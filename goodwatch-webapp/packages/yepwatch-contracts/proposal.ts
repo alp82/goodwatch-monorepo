@@ -121,8 +121,9 @@ export const ideaPending = (idea: Pick<RoomIdea, "attributes">) =>
 export interface MatchesTiebreak {
 	version: number
 	candidateIds: string[]
+	/** Installed apps' favorites round; always zero since the dice settles the tiebreak as it opens. */
 	favorites: { candidateId: string; count: number }[]
-	/** Revealed only with the outcome. */
+	/** Revealed with the outcome. */
 	seed?: string
 	outcome: { candidateId: string; spun: boolean; among: string[] } | null
 }

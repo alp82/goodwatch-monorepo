@@ -36,7 +36,10 @@ export interface AccountRoomsStore {
 export interface ProposalParticipant extends ContinuousParticipant {
 	/** This seat has used the explicit Matches confirmation flow. Private. */
 	matchesCapable?: boolean
+	/** Titles this seat is in on. A match puts every seat in on it, except the ones in `stepOuts`. */
 	ins?: string[]
+	/** Matches this seat stepped out of (set_in false): a later reconciliation never puts it back in. Absent when empty. */
+	stepOuts?: string[]
 	inRevision?: number
 	insAgreementRevision?: number
 	inOrder?: Record<string, number>

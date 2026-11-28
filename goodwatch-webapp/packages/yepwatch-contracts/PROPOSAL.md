@@ -23,6 +23,12 @@ Existing neutral activity frame shape remains, plus `inspection:{kind:'poster',c
 
 ### Matches: I'm in and favorites (`matchesIn`)
 
+**A Yep is I'm in (2026-11-28).** A match puts every active seat in on it: when the last Yep makes a title a
+match, reconciliation adds it to every seat's ins except seats that stepped out of it. `set_in` with `in: false`
+steps the seat out and is remembered (a later match or reconciliation never puts it back); `in: true` steps back
+in. Two or more titles everyone's in on settle by the dice as `confirm_in` opens the tiebreak: no favorites
+round. `pick_favorite` stays accepted for installed apps: once the dice has settled it changes nothing.
+
 `set_in { generation: number, candidateId: string, in: boolean, expectedOwnInRevision: number }`
 adds/removes one current match from the actor's multi-select. Changed values increment the actor's revision
 and the room's `inVersion`; repeated values are no-ops after checking the revision fence. A true value supplies
@@ -48,16 +54,17 @@ Own fields (also optional without capability):
 - `ins: { candidateIds: string[]; revision: number }`.
 - `favorite: { tiebreakVersion: number; candidateId: string | null } | null`.
 
-Only active seats contribute. Joins/rejoins start with no ins/favorite; departures drop selections from counts.
-Taps only change ins. `confirm_in { generation: number, inVersion: number }` confirms the current everyone-in set:
+Only active seats contribute. Joins/rejoins start with no ins/favorite (a joiner's Yep puts them in once the title
+is a match again); departures drop selections from counts. Taps only change ins. `confirm_in { generation: number, inVersion: number }` confirms the current everyone-in set:
 one title starts the fresh offer check; two or more open a tiebreak. A stale version or empty set conflicts.
 Changing the everyone-in set clears confirmation and closes its check/tiebreak; re-adding requires confirmation again.
 Repeated confirmation preserves a running check/tiebreak; confirming a failed single-title check retries it.
 Legacy `propose`/`agree` implicitly confirm a sole everyone-in title.
-An unchanged tied set keeps its version/seed/picks; a changed set gets a new monotonic version and random 16-hex
-seed, clearing picks. Every new tiebreak advances the persisted inVersion, even after closing on a roster change. The seed is omitted until outcome is set. Roster changes also re-evaluate a pending outcome. Every active seat must pick before
-settlement: most picks wins, with ties in tiebreak order resolved by unsigned UTF-16 FNV-1a of
-`seed + ":" + among.join(",")`, modulo `among.length`.
+An unchanged tied set keeps its version/seed/outcome; a changed set gets a new monotonic version and random 16-hex
+seed. Every new tiebreak advances the persisted inVersion, even after closing on a roster change. The tiebreak
+settles as it opens (the seed is public with the outcome): every tied title is in `among`, `spun` is true, and the
+winner is unsigned UTF-16 FNV-1a of `seed + ":" + among.join(",")`, modulo `among.length`, in tiebreak order.
+Roster changes re-evaluate the outcome with the same seed. Favorite counts stay on the wire (zero) for installed apps.
 
 The existing `decision.proposalVersion: number` is retained. `proposalVersion` increments when counts change
 or an outcome changes. The offer-check fence depends on the agreement candidate and its real inputs, so

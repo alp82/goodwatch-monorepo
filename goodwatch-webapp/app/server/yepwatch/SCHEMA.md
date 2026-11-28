@@ -128,7 +128,9 @@ private answers and must remain under the same access restrictions as room inter
 ### Matches I'm in (2026-11-15)
 
 `yepwatch_room.in_version BIGINT` defaults to zero when absent/null. `tiebreak_record TEXT` stores a validated
-JSON extension: `{ confirmed?: string[] | null, tiebreak, participants: [{ id, ins, inRevision, insAgreementRevision, inOrder, favorite }] }`. `tiebreak` holds version,
+JSON extension: `{ confirmed?: string[] | null, tiebreak, participants: [{ id, ins, stepOuts?, inRevision, insAgreementRevision, inOrder, favorite }] }`.
+`stepOuts` (2026-11-28) lists the matches a seat stepped out of, so a match putting everyone in skips them; it is
+written only when non-empty, so records without it stay readable by the release before it. No DDL. `tiebreak` holds version,
 candidateIds, seed and outcome; favorite counts derive from active participants on projection. Missing/null
 records upgrade existing proposal approvals to ins lazily, preserving installed clients' selections.
 
@@ -160,8 +162,8 @@ do not restart the offer check.
 `confirmed` stores the explicitly confirmed everyone-in set in match order; absent/null means unconfirmed.
 `set_in` only changes selections. `confirm_in { generation, inVersion }` starts the single-title check or opens
 a multi-title tiebreak. A changed everyone-in set clears confirmation. No additional SQL column is needed.
-Every new tiebreak advances persisted inVersion, which never resets when it closes. The seed stays private
-until outcome is set. Internal realtime responses omit ins/inVersion/tiebreak/favorite unless the gateway
+Every new tiebreak advances persisted inVersion, which never resets when it closes. Since 2026-11-28 the tiebreak
+settles by the dice as it opens, so its seed is public from the start. Internal realtime responses omit ins/inVersion/tiebreak/favorite unless the gateway
 sends `?matchesIn=1` on attach/view/views; the new gateway always sends it. Either API/gateway deployment
 order works after the migration; **gateway first is preferred**. Installed gateways continue receiving their
 strict legacy response shape when the API deploys first.

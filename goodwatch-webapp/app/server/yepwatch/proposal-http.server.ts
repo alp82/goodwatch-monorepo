@@ -840,6 +840,7 @@ export function createProposalHandler(service: ProposalService, options: HttpOpt
 							actor,
 							envelope,
 							actor.then(() => deletionCheck),
+							{ matchesIn: url.searchParams.get("matchesIn") === "1" },
 						),
 					)
 				}

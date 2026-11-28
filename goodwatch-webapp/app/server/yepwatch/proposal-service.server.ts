@@ -1221,6 +1221,8 @@ export class ProposalService {
 		credential: ActorCredential | Promise<ActorCredential>,
 		envelope: CommandEnvelope | Promise<CommandEnvelope>,
 		allowed: Promise<unknown> = Promise.resolve(),
+		/** The app asked for Matches (`matchesIn=1`): its seat confirms with Watch, never by a roster change. */
+		options: { matchesIn?: boolean } = {},
 	): Promise<CommandResult> {
 		const actorCredential = settles(Promise.resolve(credential))
 		const pendingEnvelope = settles(Promise.resolve(envelope))
@@ -1241,7 +1243,14 @@ export class ProposalService {
 		// (about a second in production), instead of waiting behind it.
 		const refill = await this.refillPage(id, actorCredential, pendingEnvelope, allowed)
 		const written = this.write(id, () =>
-			this.applyCommand(id, actorCredential, pendingEnvelope, allowed, refill),
+			this.applyCommand(
+				id,
+				actorCredential,
+				pendingEnvelope,
+				allowed,
+				refill,
+				options.matchesIn === true,
+			),
 		).catch(async (e: unknown) => {
 			await actorCredential
 			await pendingEnvelope
@@ -1356,6 +1365,7 @@ export class ProposalService {
 		pendingEnvelope: Promise<CommandEnvelope>,
 		allowed: Promise<unknown>,
 		refill?: RefillPage,
+		matchesIn = false,
 	): Promise<{
 		receipt: CommandResult["receipt"]
 		room?: { committed: ProposalRoom; published: Promise<boolean> | null }
@@ -1516,6 +1526,9 @@ export class ProposalService {
 			const room = timedSync("transition", () =>
 				proposalTransition(old.room, p.id, envelope, this.now(), page, reserved),
 			)
+			// A seat on an app with Matches confirms by itself (Watch): a roster change never confirms for it.
+			const seat = room.participants.find((x) => x.id === p.id) as ProposalParticipant | undefined
+			if (matchesIn && seat && seat.leftAt == null) seat.matchesCapable = true
 			let pending: PendingIdea | undefined
 			const rereads: PendingIdea[] = []
 			if ((command.type === "add_idea" || command.type === "edit_idea") && this.interpret) {

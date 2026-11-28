@@ -572,13 +572,14 @@ export function proposalTransition(
 				room.phase === "choosing" &&
 					room.generation === c.generation &&
 					tie &&
-					!tie.outcome &&
 					tie.version === c.tiebreakVersion &&
 					(c.candidateId === null || tie.candidateIds.includes(c.candidateId)),
 				"conflict",
 				"The tiebreak changed",
 			)
-			p.favorite = { tiebreakVersion: c.tiebreakVersion, candidateId: c.candidateId }
+			// The dice settles a tiebreak as it opens; an older phone's favorite arrives after it and changes nothing.
+			if (!tie!.outcome)
+				p.favorite = { tiebreakVersion: c.tiebreakVersion, candidateId: c.candidateId }
 		} else {
 			requireRoom(room.phase === "choosing", "conflict", "Choosing is not active")
 			requireRoom(room.generation === c.generation, "conflict", "Suggestion generation changed")
@@ -690,6 +691,7 @@ export function proposalTransition(
 			room.confirmedIns = null
 			for (const p of room.participants) {
 				p.ins = []
+				delete p.stepOuts
 				p.inRevision = (p.inRevision ?? p.agreementRevision) + 1
 				p.insAgreementRevision = p.agreementRevision
 				p.inOrder = {}

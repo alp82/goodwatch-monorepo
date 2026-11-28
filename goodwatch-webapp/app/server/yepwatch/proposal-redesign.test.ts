@@ -1200,6 +1200,18 @@ test("agree keeps its round, proposal and own-agreement fences; only the roster 
 		},
 		f.b,
 	)
+	// The match put both in; b steps out so a's legacy propose waits for b's agree.
+	const mine = (await f.service.read(f.id, f.b.credential)).own
+	await f.send(
+		{
+			type: "set_in",
+			generation: s.generation,
+			candidateId: card,
+			in: false,
+			expectedOwnInRevision: mine.ins!.revision,
+		},
+		f.b,
+	)
 	const seen = (await f.service.read(f.id, f.a.credential)).shared
 	await f.send({
 		type: "propose",
