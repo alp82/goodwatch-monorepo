@@ -1,11 +1,10 @@
-# After a match: open Matches and choose the first match. The friend stays in voting until they open Matches.
+# After a match: open Matches; a Yep is I'm in, so the match already has everyone in, with no tap.
 appId: ${APP_ID || 'dev.yepwatch.e2e'}
-name: I'm in on the match
+name: Everyone's in on the match
 tags: [gate, host]
 ---
 - extendedWaitUntil: { visible: "\\d+ match(es)?", timeout: 10000 }
 - tapOn: { text: "\\d+ match(es)?", waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { visible: { id: "matches" }, timeout: 5000 }
 - extendedWaitUntil: { visible: "What are we watching now\\?", timeout: 5000 }
-- tapOn: { text: "I’m in for .*", index: 0, waitToSettleTimeoutMs: 300 }
 - assertVisible: { text: "I’m in for .*", checked: true }

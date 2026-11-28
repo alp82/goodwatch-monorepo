@@ -76,12 +76,10 @@ export class WebPeer {
   async waitVoting() { await this.page.getByTestId('voting').waitFor({ timeout: 15000 }); }
   async yep() { await this.button('Yep').click(); }
   async openMatches() { await this.button(/^\d+ match(es)?$/).click(); await this.page.getByTestId('matches').waitFor(); }
-  /** I'm in on the first match (Matches rows are I'm in toggles). */
+  /** The first match's title (or `title`'s): a Yep is I'm in, so Matches rows start checked and need no tap. */
   async propose(title) {
     const row = this.page.getByRole('checkbox', { name: title ? new RegExp(`^I’m in for ${quoteRegex(title)},`) : /^I’m in for / }).first();
-    const chosen = inTitle(await row.getAttribute('aria-label'));
-    await row.click();
-    return chosen;
+    return inTitle(await row.getAttribute('aria-label'));
   }
   async agree(title) {
     if (!await this.page.getByTestId('matches').isVisible()) await this.openMatches();
@@ -157,7 +155,6 @@ export async function mixedHostAndroid({ phone: A, stack, runDir, timing, journe
     await web.page.getByRole('button', { name: /^\d+ match(es)?$/ }).waitFor({ timeout: 5000 });
     await A.tap(/^\d+ match(es)?$/);
     const choice = await A.find(/^I’m in for /);
-    await A.tapXY(choice.cx, choice.cy);
     await web.agree(inTitle(choice.desc));
     await A.waitFor('tonight-poster', { timeout: 10000 }); await web.waitTonight();
     if (web.errors.length) journeyFail('mixed web errors', web.errors.slice(0, 5).join(' | '));
@@ -182,7 +179,7 @@ export async function mixedHostWeb({ phone: Bp, stack, runDir, timing, journeyFa
     await Bp.waitFor(/^\d+ match(es)?$/, { timeout: 5000 });
     await web.openMatches(); const title = await web.propose();
     await Bp.tap(/^\d+ match(es)?$/);
-    await Bp.tap(new RegExp(`^I’m in for ${quoteRegex(title)},`));
+    await Bp.waitFor(new RegExp(`^I’m in for ${quoteRegex(title)},`));
     await Bp.tap(`Watch ${title}`);
     await Bp.waitFor('tonight-poster', { timeout: 10000 }); await web.waitTonight();
     if (web.errors.length) journeyFail('mixed web errors', web.errors.slice(0, 5).join(' | '));

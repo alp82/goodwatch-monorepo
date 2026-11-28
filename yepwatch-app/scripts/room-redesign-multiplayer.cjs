@@ -271,22 +271,22 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
       await expect.poll(() => shared.get('Alp')?.matches?.length ?? 0, { timeout: 15000 }).toBeGreaterThan(0);
     });
 
-    await step('Matches: everyone’s I’m in → Watch → decided with watch links', async () => {
+    await step('Matches: everyone’s in from the match → step out and back → Watch → decided with watch links', async () => {
       for (const p of people()) {
         await button(p, /^\d+ match(es)?$/).click();
         await expect(testId(p, 'matches')).toBeVisible({ timeout: 10000 });
       }
       await expect(host.getByText('What are we watching now?').first()).toBeVisible();
+      // A Yep is I'm in: the match already has everyone in.
+      for (const p of people()) await expect(p.getByText(/^Everyone’s in on /).first()).toBeVisible({ timeout: 10000 });
       await shot(host, '09-host-matches');
       const imIn = (p) => p.getByRole('checkbox', { name: /^I’m in for / }).filter({ visible: true }).first();
       await imIn(host).click();
-      await expect(mia.getByRole('checkbox', { name: /, 1 of 3 in$/ }).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
-      // Never says who is in ("Fits Alp's idea" is the idea's credit, not an I'm in).
-      await expect(mia.getByText(/Alp(’s| is) in\b/)).toHaveCount(0);
+      await expect(mia.getByRole('checkbox', { name: /, 2 of 3 in$/ }).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
+      // Never says who stepped out ("Fits Alp's idea" is the idea's credit, not an I'm in).
+      await expect(mia.getByText(/Alp(’s| is) (in|out)\b/)).toHaveCount(0);
       await expect(mia.getByRole('checkbox', { name: /Alp/ })).toHaveCount(0);
-      await imIn(mia).click();
-      await expect(sam.getByRole('checkbox', { name: /, 2 of 3 in$/ }).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
-      await imIn(sam).click();
+      await imIn(host).click();
       for (const p of people()) await expect(p.getByText(/^Everyone’s in on /).first()).toBeVisible({ timeout: 10000 });
       await shot(mia, '10-friend-everyone-in');
       const t = Date.now();

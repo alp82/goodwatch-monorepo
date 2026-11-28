@@ -2,11 +2,11 @@ appId: ${APP_ID || 'dev.yepwatch.e2e'}
 name: Choose the match and Watch together
 tags: [gate, guest]
 ---
-# A friend's choice keeps this phone in voting. Open Matches and choose the same first match.
+# A friend's Watch never pulls this phone out of voting. Open Matches: the match has everyone in, so Watch decides.
 - extendedWaitUntil: { visible: "\\d+ match(es)?", timeout: 10000 }
 - tapOn: { text: "\\d+ match(es)?", waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { visible: { id: "matches" }, timeout: 5000 }
-- tapOn: { text: "I’m in for .*", index: 0, waitToSettleTimeoutMs: 300 }
+- assertVisible: { text: "I’m in for .*", checked: true }
 - extendedWaitUntil: { visible: "Watch .+", timeout: 5000 }
 - tapOn: { text: "Watch .+", waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { visible: { id: "tonight-poster" }, timeout: 10000 }

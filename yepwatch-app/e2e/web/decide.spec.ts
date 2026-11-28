@@ -26,11 +26,13 @@ async function matchAcross(people: Person[]) {
   last.journeyFailure('no match after 15 rounds of everyone saying Yep');
 }
 
-/** A match's I'm in checkbox on Matches ("I'm in for <title>, 1 of 3 in"); `n`: which match. */
+/** A match's I'm in checkbox on Matches ("I'm in for <title>, 3 of 3 in"); `n`: which match. Tapping it steps out (or back in). */
 const imIn = (p: Person, n = 0) => p.page.getByRole('checkbox', { name: /^I’m in for / }).filter({ visible: true }).nth(n);
+/** The room's I'm in count on its first match (counts only). */
+const firstCount = (p: Person) => (p.latest?.ins as { count: number }[] | undefined)?.[0]?.count ?? 0;
 
-test.describe('match, I’m in, Tonight', () => {
-  test('match → Matches → everyone’s I’m in → Watch → Tonight → Start again @core', async ({ room }) => {
+test.describe('match, everyone’s in, Tonight', () => {
+  test('match → Matches with everyone in → step out and back → Watch → Tonight → Start again @core', async ({ room }) => {
     const host = await readyHost(room);
     const mia = await room.person('Mia');
     const sam = await room.person('Sam', { device: 'desktop', locale: 'en-US' });
@@ -42,15 +44,18 @@ test.describe('match, I’m in, Tonight', () => {
     await room.point('voting');
     await matchAcross([host, mia, sam]);
     for (const p of [host, mia, sam]) await p.tap(p.button(/^\d+ match(es)?$/), { expect: { visible: ['matches'] } });
-    await host.audit('Matches');
+    // A Yep is I'm in: the match already has everyone in, with no tap.
+    for (const p of [host, mia, sam]) {
+      await expect(p.page.getByText(/^Everyone’s in on /).first()).toBeVisible();
+      await expect(imIn(p)).toBeChecked();
+    }
+    await host.audit('Matches, everyone’s in');
     await room.point('decide');
-    // Every I'm in counts on the match; nobody's screen is taken over and nothing is decided by a tap.
-    await host.tap(imIn(host), { expect: { text: 'You’re in' }, observers: [[mia, { label: { text: ', 1 of 3 in$' } }, 'inToPeerMs'], [sam, { label: { text: ', 1 of 3 in$' } }, 'inToPeerMs']] });
-    await host.audit('Matches, I’m in');
+    // Stepping out counts on the match for everyone, never who; stepping back in restores it.
+    await host.tap(imIn(host), { expect: { text: '1 of 3 stepped out' }, observers: [[mia, { label: { text: ', 2 of 3 in$' } }, 'inToPeerMs'], [sam, { label: { text: ', 2 of 3 in$' } }, 'inToPeerMs']] });
+    await host.audit('Matches, stepped out');
     await expect(mia.page.getByText(/Alp/)).toHaveCount(0); // never says who
-    await mia.tap(imIn(mia), { expect: { label: { text: ', 2 of 3 in$' } } });
-    await sam.tap(imIn(sam), { expect: { text: 'Everyone’s in on ' }, observers: [[host, { text: 'Everyone’s in on ' }, 'inToPeerMs'], [mia, { text: 'Everyone’s in on ' }, 'inToPeerMs']] });
-    await mia.audit('Matches, everyone’s in');
+    await host.tap(imIn(host), { expect: { text: 'Everyone’s in on ' }, observers: [[mia, { label: { text: ', 3 of 3 in$' } }, 'inToPeerMs']] });
     await host.page.waitForTimeout(500);
     expect(host.latest?.phase, 'taps alone decide nothing').toBe('choosing');
     // Any one of them taps Watch: the room decides it.
@@ -69,48 +74,50 @@ test.describe('match, I’m in, Tonight', () => {
     await eventually(() => host.latest?.generation, (g) => (g ?? 0) >= 1, 'a new round (generation advanced)', host);
   });
 
-  // CI run 43605791062 (1 in 10): the proposal came back 550 ms after the press, past the 500 ms a press excuses,
-  // and Matches moved under it. Here the I'm in always comes back late; the layout-shift gate judges Matches,
-  // which shows "You're in" at once and holds still until the server's answer.
-  test('the I’m in comes back late: Matches holds still', async ({ room }) => {
+  // CI run 43605791062 (1 in 10): an answer came back 550 ms after the press, past the 500 ms a press excuses,
+  // and Matches moved under it. Here the step-out always comes back late; the layout-shift gate judges Matches,
+  // which shows it at once and holds still until the server's answer.
+  test('a step-out comes back late: Matches holds still', async ({ room }) => {
     const host = await readyHost(room);
     const mia = await room.person('Mia');
     await join(mia, await inviteLink(host), 'Mia', 'Netflix');
     await start(host, [mia]);
     await matchAcross([host, mia]);
     await host.tap(host.button(/^\d+ match(es)?$/), { expect: { visible: ['matches'] } });
+    await expect(imIn(host)).toBeChecked();
     await host.page.route(COMMANDS, async (route) => {
       if (route.request().method() === 'POST' && /"type":"set_in"/.test(route.request().postData() ?? '')) await new Promise((resolve) => setTimeout(resolve, LATE_PROPOSAL_MS));
       await route.continue().catch(() => undefined);
     });
-    await host.tap(imIn(host), { expect: { text: 'You’re in' }, timeout: 15000 });
-    await eventually(() => host.latest?.proposal ?? null, (v) => v !== null, 'the I’m in arrived', host, 15000);
+    await host.tap(imIn(host), { expect: { text: '1 of 2 stepped out' }, timeout: 15000 });
+    await eventually(() => firstCount(host), (n) => n === 1, 'the step-out arrived', host, 15000);
     await host.page.waitForTimeout(500);
     await host.harvest();
-    expect(host.recordings.at(-1)?.shifts ?? [], 'no layout shift while the I’m in arrives').toEqual([]);
+    expect(host.recordings.at(-1)?.shifts ?? [], 'no layout shift while the step-out arrives').toEqual([]);
     await expect(host.testId('matches')).toBeVisible();
   });
 
-  test('a friend’s I’m in leaves everyone where they are; Matches counts it on its row', async ({ room }) => {
+  test('a friend stepping out leaves everyone where they are; Matches counts it on its row', async ({ room }) => {
     const host = await readyHost(room);
     const mia = await room.person('Mia');
     await join(mia, await inviteLink(host), 'Mia', 'Netflix');
     await start(host, [mia]);
     await matchAcross([host, mia]);
     await host.tap(host.button(/^\d+ match(es)?$/), { expect: { visible: ['matches'] } });
-    await host.tap(imIn(host), { expect: { text: 'You’re in' } });
-    await eventually(() => mia.latest?.proposal ?? null, (v) => v !== null, 'the friend’s I’m in arrived', mia);
+    await host.tap(imIn(host), { expect: { text: 'stepped out' } });
+    await eventually(() => firstCount(mia), (n) => n === 1, 'the friend’s step-out arrived', mia);
     await expect(mia.testId('voting')).toBeVisible();
     await expect(mia.testId('proposal')).toHaveCount(0);
     await mia.tap(mia.button(/^\d+ match(es)?$/), { expect: { visible: ['matches'] } });
     await expect(mia.page.getByRole('checkbox', { name: /, 1 of 2 in$/ }).filter({ visible: true })).toHaveCount(1);
-    await mia.audit('Matches with a friend’s I’m in');
-    // The host takes it back: nobody is in any more.
-    await host.tap(imIn(host), { expect: {} });
-    await eventually(() => (host.latest?.proposal as { agreeCount: number } | null)?.agreeCount ?? 0, (n) => n === 0, 'I’m in taken back', host);
+    await mia.audit('Matches with a friend stepped out');
+    // The host steps back in: everyone's in again.
+    await host.tap(imIn(host), { expect: { text: 'Everyone’s in on ' } });
+    await eventually(() => firstCount(host), (n) => n === 2, 'back in', host);
   });
-  // Everyone in for two titles: multi-select on Matches, then someone opens the tiebreak with Pick one of 2.
-  test('everyone in for two → Pick one of 2 → favorites → most picks → Tonight', async ({ room }) => {
+
+  // Everyone in for two titles: someone taps Pick one of 2 and the dice picks Tonight on every phone, no favorites.
+  test('everyone in for two → Pick one of 2 → the dice → Tonight', async ({ room }) => {
     const host = await readyHost(room);
     const mia = await room.person('Mia');
     const sam = await room.person('Sam');
@@ -121,32 +128,24 @@ test.describe('match, I’m in, Tonight', () => {
     await matchAcross([host, mia, sam]);
     await matchAcross([host, mia, sam]);
     for (const p of [host, mia, sam]) await p.tap(p.button(/^\d+ matches$/), { expect: { visible: ['matches'] } });
-    // Every tap is its own I'm in, counted on its row; everyone stays on Matches.
-    await host.tap(imIn(host, 0), { expect: { label: { text: ', 1 of 3 in$' } }, observers: [[mia, { label: { text: ', 1 of 3 in$' } }, 'inToPeerMs']] });
-    await host.tap(imIn(host, 1), { expect: { label: { text: ', 1 of 3 in$' } } });
-    await mia.tap(imIn(mia, 0), { expect: { label: { text: ', 2 of 3 in$' } } });
-    await mia.tap(imIn(mia, 1), { expect: { label: { text: ', 2 of 3 in$' } }, observers: [[sam, { label: { text: ', 2 of 3 in$' } }, 'inToPeerMs']] });
-    await sam.tap(imIn(sam, 0), { expect: { label: { text: ', 3 of 3 in$' } } });
-    await sam.tap(imIn(sam, 1), { expect: { text: 'Everyone’s in on 2' }, observers: [[host, { text: 'Everyone’s in on 2' }, 'inToPeerMs'], [mia, { text: 'Everyone’s in on 2' }, 'inToPeerMs']] });
+    await expect(host.page.getByText('Everyone’s in on 2')).toBeVisible();
     await expect(host.page.getByRole('checkbox', { name: /, 3 of 3 in$/, checked: true }).filter({ visible: true })).toHaveCount(2);
     await mia.audit('Matches, everyone’s in on two');
     // Nothing opens or decides until someone asks for it.
     await host.page.waitForTimeout(500);
     for (const p of [host, mia, sam]) await expect(p.testId('tiebreak')).toHaveCount(0);
-    expect(host.latest?.phase, 'taps alone decide nothing').toBe('choosing');
+    expect(host.latest?.phase, 'nothing decides by itself').toBe('choosing');
     await mia.tap(mia.button('Pick one of 2'), { expect: { visible: ['tiebreak'] }, observers: [[host, { visible: ['tiebreak'] }, 'tiebreakToPeerMs'], [sam, { visible: ['tiebreak'] }, 'tiebreakToPeerMs']], timeout: 15000 });
-    await host.audit('Tiebreak');
-    // Favorites wait for everyone; the most-picked title wins and the room goes to Tonight.
-    const favorite = (p: Person, n: number) => p.page.getByRole('radio', { name: /, my favorite$/ }).filter({ visible: true }).nth(n);
-    await host.tap(favorite(host, 0), { expect: { text: 'Waiting for 2 more picks' } });
-    await mia.tap(favorite(mia, 1), { expect: { text: 'Waiting for 1 more pick' } });
-    await sam.tap(favorite(sam, 0), { expect: { visible: ['tonight'] }, observers: [[host, { visible: ['tonight'] }, 'favoriteToPeerMs'], [mia, { visible: ['tonight'] }, 'favoriteToPeerMs']], timeout: 20000 });
+    await host.audit('The dice');
+    // No favorites: the dice lands on the same title on every phone, then Tonight.
+    await expect(host.page.getByRole('radio')).toHaveCount(0);
+    for (const p of [host, mia, sam]) await expect(p.testId('tonight')).toBeVisible({ timeout: 20000 });
     await eventually(() => host.latest?.phase, (p) => p === 'decided', 'the room decided', host);
-    const tiebreak = host.latest?.tiebreak as { candidateIds: string[]; outcome: { candidateId: string; spun: boolean } | null } | null | undefined;
+    const tiebreak = host.latest?.tiebreak as { candidateIds: string[]; outcome: { candidateId: string; spun: boolean; among: string[] } | null } | null | undefined;
     const decision = host.latest?.decision as { candidateId: string } | null | undefined;
-    expect(tiebreak?.outcome?.spun, 'most picks wins without a spin').toBe(false);
-    expect(tiebreak?.outcome?.candidateId, 'the most-picked title').toBe(tiebreak?.candidateIds[0]);
-    expect(decision?.candidateId, 'Tonight is the tiebreak’s pick').toBe(tiebreak?.outcome?.candidateId);
-    await host.audit('Tonight after the tiebreak');
+    expect(tiebreak?.outcome?.spun, 'the dice rolled').toBe(true);
+    expect(tiebreak?.outcome?.among, 'among both titles').toEqual(tiebreak?.candidateIds);
+    expect(decision?.candidateId, 'Tonight is the dice’s pick').toBe(tiebreak?.outcome?.candidateId);
+    await host.audit('Tonight after the dice');
   });
 });

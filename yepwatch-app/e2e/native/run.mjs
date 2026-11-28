@@ -321,15 +321,15 @@ async function main() {
     if (!last) journeyFail('I’m in at the end of the list', 'no I’m in row on screen after scrolling to the end', A);
     else if (last.bounds[3] > bar) journeyFail('I’m in under the navigation bar', `the last I’m in row ends at y=${last.bounds[3]} px; the navigation bar starts at ${bar}`, A);
     await A.swipe(540, 500, 540, 1800, 250); await sleep(700);
+    // A Yep is I'm in: the match already has everyone in, with no tap.
     const choice = await A.find(/^I’m in for /);
     const title = choice.desc.replace(/^I’m in for /, '').replace(/, \d+ of \d+ in$/, '');
-    await A.tapXY(choice.cx, choice.cy);
-    // Someone choosing a match never pulls their friend out of voting.
+    // Opening Matches never pulls a friend out of voting.
     await Bp.waitFor('voting');
     await Bp.tap(/^\d+ match(es)?$/);
     await Bp.waitFor('matches');
     const titlePattern = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    await Bp.tap(new RegExp(`^I’m in for ${titlePattern},`));
+    await Bp.waitFor(new RegExp(`^I’m in for ${titlePattern},`));
     await audit(Bp, 'everyone’s in (friend)');
     const watch = await Bp.find(`Watch ${title}`);
     const r = await measure({ actor: Bp, phones: [A, Bp], file: vid('agree'), action: tapAction(Bp, watch),
