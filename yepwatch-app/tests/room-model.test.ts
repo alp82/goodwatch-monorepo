@@ -138,35 +138,29 @@ test('Watch and Pick one of N send confirm_in at the room’s latest inVersion, 
   assert.equal(queued[0](s), null);
 });
 
-test('Matches reads I’m in counts, your own I’m ins and the tiebreak from the room', () => {
+test('Matches reads I’m in counts, your own I’m ins and the dice from the room', () => {
   const s = room();
   s.shared.phase = 'choosing';
   s.shared.matches = [{ candidateId: 'c1', averageYepMs: null }, { candidateId: 'c2', averageYepMs: null }];
   s.shared.ins = [{ candidateId: 'c1', count: 2 }, { candidateId: 'c2', count: 1 }];
   s.own.ins = { candidateIds: ['c1'], revision: 2 };
-  s.shared.tiebreak = { version: 4, candidateIds: ['c1', 'c2'], favorites: [{ candidateId: 'c1', count: 1 }, { candidateId: 'c2', count: 0 }], outcome: null };
-  s.own.favorite = { tiebreakVersion: 4, candidateId: 'c1' };
+  s.shared.tiebreak = { version: 4, candidateIds: ['c1', 'c2'], favorites: [{ candidateId: 'c1', count: 0 }, { candidateId: 'c2', count: 0 }], seed: '0123456789abcdef', outcome: { candidateId: 'c2', spun: true, among: ['c1', 'c2'] } };
   const v = roomView(s);
   assert.deepEqual(v.ins, [{ id: 'c1', count: 2, mine: true }, { id: 'c2', count: 1, mine: false }]);
-  assert.deepEqual(v.tiebreak, { version: 4, candidateIds: ['c1', 'c2'], favorites: { c1: 1, c2: 0 }, mine: 'c1', outcome: null });
+  assert.deepEqual(v.tiebreak, { version: 4, candidateIds: ['c1', 'c2'], outcome: { winner: 'c2', spun: true, among: ['c1', 'c2'] } });
 });
 
-test('I’m in and favorites are aimed at what was tapped: another device’s change or a new tiebreak drops them', async () => {
+test('a step out or back in is aimed at what was tapped: another device’s change or a new round drops it', async () => {
   const s = room();
   s.shared.phase = 'choosing';
-  s.own.ins = { candidateIds: [], revision: 3 };
-  s.shared.tiebreak = { version: 4, candidateIds: ['c1', 'c2'], favorites: [], outcome: null };
+  s.own.ins = { candidateIds: ['c1'], revision: 3 };
   const queued: ((snapshot: RoomSnapshot) => RoomCommand | null)[] = [];
   const cmd = roomCommands(async (c) => { if (typeof c === 'function') queued.push(c); return true; }, () => s);
-  await cmd.setIn('c1', true);
-  await cmd.pickFavorite('c2');
-  const [setIn, pick] = queued;
-  assert.deepEqual(setIn(s), { type: 'set_in', generation: s.shared.generation, candidateId: 'c1', in: true, expectedOwnInRevision: 3 });
-  assert.equal(setIn({ ...s, own: { ...s.own, ins: { candidateIds: ['c1'], revision: 4 } } }), null);
-  assert.equal(setIn({ ...s, shared: { ...s.shared, generation: s.shared.generation + 1 } }), null);
-  assert.deepEqual(pick(s), { type: 'pick_favorite', generation: s.shared.generation, tiebreakVersion: 4, candidateId: 'c2' });
-  assert.equal(pick({ ...s, shared: { ...s.shared, tiebreak: { ...s.shared.tiebreak!, version: 5 } } }), null);
-  assert.equal(pick({ ...s, shared: { ...s.shared, tiebreak: { ...s.shared.tiebreak!, outcome: { candidateId: 'c1', spun: false, among: ['c1'] } } } }), null);
+  await cmd.setIn('c1', false);
+  const [stepOut] = queued;
+  assert.deepEqual(stepOut(s), { type: 'set_in', generation: s.shared.generation, candidateId: 'c1', in: false, expectedOwnInRevision: 3 });
+  assert.equal(stepOut({ ...s, own: { ...s.own, ins: { candidateIds: [], revision: 4 } } }), null);
+  assert.equal(stepOut({ ...s, shared: { ...s.shared, generation: s.shared.generation + 1 } }), null);
 });
 
 test('commands carry the redesigned names and the latest versions', async () => {

@@ -1,28 +1,33 @@
 /**
- * Matches ("What are we watching now?") and a late joiner's I'm in taking over the screen. On Matches every match
- * is a checkbox: tap every one you're in for (`set_in`, matches-in.ts). Taps only say I'm in: once everyone's in
- * on one title, Watch decides it (Tonight); on two or more, Pick one of N opens the tiebreak, which the server
- * settles. Both send `confirm_in`. Privacy: counts, never who; the late joiner's takeover reads "Someone's in".
+ * Matches ("What are we watching now?") and a late joiner's I'm in taking over the screen. A Yep is I'm in: every
+ * match starts with everyone in, and a match is a checkbox to step out of (and back in, `set_in`, matches-in.ts).
+ * Once everyone's in on one title, Watch decides it (Tonight); on two or more, Pick one of N rolls the dice,
+ * which the server settles at once. Both send `confirm_in`. A match landing while Matches is open plays MATCH.
+ * Privacy: counts, never who; the late joiner's takeover reads "Someone's in".
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Image, Pressable, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Animated, Easing, Image, Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import type { Candidate } from '@goodwatch/yepwatch-contracts/proposal';
 import { useLayout } from '../shell/layout';
 import { leaveScreen, useBackAction } from '../shell/sheet-back';
 import { R, warm } from '../shell/tokens';
-import { ErrorText, GText, Icon, glow, spaceToggles } from '../glow/theme';
+import { ErrorText, GText, Icon, glow, native, spaceToggles } from '../glow/theme';
+import { useReducedMotion } from '../../components/ui';
 import { ScorePill } from '../glow/scores';
 import { proposalKey, type RoomView } from './model';
-import { leavePage, matchesInFront, openPage, toRooms } from './nav';
+import { leavePage, openPage, toRooms } from './nav';
 import { useRoom, useRoomLive } from './RoomProvider';
 import { RoomNotes, RoomStatus } from './RoomStatus';
 import { servicesIn } from './services';
-import { everyoneIn, inWait, inWaitLine } from './matches-in';
-import { useHover, useNudge, useOn } from './matches-motion';
+import { everyoneIn, steppedOutLine } from './matches-in';
+import { useHover, useOn } from './matches-motion';
 import { Tiebreak } from './Tiebreak';
 import { Actions, Button, Dots, Label, Logos, Screen, usePinnedActions, useServices } from './ui';
+import { stageGeometry } from './vote/geometry';
+import { gainedMatches, type MatchList } from './vote/match';
+import { Moment } from './vote/moments';
 import { PosterCopy } from './vote/shapes';
 import { cardReason, offeredOn } from './Voting';
 
@@ -114,10 +119,9 @@ const BLUR = { css: 'blur(22px) saturate(1.4) brightness(0.7)', blur: 22, tints:
 /** Seats shown at most; a bigger room reads its count from "2 of 7 in". */
 const MAX_SEATS = 5;
 
-/** The poster as the checkbox: off, dimmed with an empty round box in its center; on, full brightness, an amber check pops in and an amber frame. */
-function CheckPoster({ c, width, on, hover, hero, nudge }: { c: Candidate; width: number; on: boolean; hover: Animated.Value; hero?: boolean; /** Matches waits on you: the empty box pulses. */ nudge: Animated.Value }) {
+/** The poster as the checkbox: on, full brightness, an amber check and an amber frame; stepped out, dimmed with an empty round box in its center. */
+function CheckPoster({ c, width, on, hover, hero }: { c: Candidate; width: number; on: boolean; hover: Animated.Value; hero?: boolean }) {
   const v = useOn(on, 220);
-  const pulse = { transform: [{ scale: nudge.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }] };
   const radius = hero ? 12 : 8;
   const b = hero ? Math.min(72, Math.max(44, Math.round(width * 0.24))) : Math.max(28, Math.round(width * 0.46));
   const disc = { ...FILL, borderRadius: b / 2 };
@@ -133,9 +137,9 @@ function CheckPoster({ c, width, on, hover, hero, nudge }: { c: Candidate; width
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -3, right: -3, top: -3, bottom: -3, borderRadius: radius + 3, borderWidth: 3, borderColor: glow.amber, opacity: v }} />
       <View pointerEvents="none" style={[FILL, { alignItems: 'center', justifyContent: 'center' }]}>
         <View style={{ width: b, height: b }}>
-          <Animated.View style={[disc, pulse, { backgroundColor: '#00000080', borderWidth: hero ? 2.5 : 2, borderColor: '#ffffffd9', opacity: off }]} />
-          {/* Amber on hover, and with each pulse of the nudge. */}
-          <Animated.View style={[disc, pulse, { borderWidth: hero ? 2.5 : 2, borderColor: glow.amber, opacity: Animated.multiply(off, Animated.add(hover, nudge).interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 1] })) }]} />
+          <Animated.View style={[disc, { backgroundColor: '#00000080', borderWidth: hero ? 2.5 : 2, borderColor: '#ffffffd9', opacity: off }]} />
+          {/* Amber on hover. */}
+          <Animated.View style={[disc, { borderWidth: hero ? 2.5 : 2, borderColor: glow.amber, opacity: Animated.multiply(off, hover) }]} />
           <Animated.View style={[disc, { backgroundColor: glow.amber, borderWidth: 2, borderColor: '#0d0d0d', alignItems: 'center', justifyContent: 'center', opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.3, 1.18, 1] }) }] }]}>
             <Icon name="check" size={b * 0.58} color={warm.ink} />
           </Animated.View>
@@ -220,7 +224,7 @@ function OnLayer({ on, radius }: { on: boolean; radius: number }) {
   return <Animated.View pointerEvents="none" style={[FILL, { borderRadius: radius, backgroundColor: '#fbbf240d', borderWidth: 1.5, borderColor: '#fbbf2499', opacity: v }]} />;
 }
 
-interface MatchProps { c: Candidate; on: boolean; n: number; of: number; box: number; name: string; onToggle: () => void; disabled: boolean; nudge: Animated.Value }
+interface MatchProps { c: Candidate; on: boolean; n: number; of: number; box: number; name: string; onToggle: () => void; disabled: boolean }
 
 /**
  * A whole match as one checkbox (role checkbox, checked state, Space toggles on the web). Hover: the tall
@@ -244,7 +248,7 @@ function Toggle({ on, label, onToggle, disabled, lift, inner, children }: { on: 
 const inName = (c: Candidate, n: number, of: number) => `I’m in for ${c.title}, ${n} of ${of} in`;
 
 /** Two or more matches: one wide row each on a blurred band of its own poster. The poster is the checkbox; the whole row toggles. */
-function MatchRow({ c, on, n, of, box, name, onToggle, disabled, nudge }: MatchProps) {
+function MatchRow({ c, on, n, of, box, name, onToggle, disabled }: MatchProps) {
   const { phone, z } = useLayout();
   const cw = phone ? 78 : z(112);
   const pw = phone ? 60 : z(72);
@@ -263,7 +267,7 @@ function MatchRow({ c, on, n, of, box, name, onToggle, disabled, nudge }: MatchP
           </Animated.View>
           <OnLayer on={on} radius={R.card} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: phone ? 12 : z(18), padding: phone ? 10 : z(12), paddingRight: phone ? 8 : z(18) }}>
-            <CheckPoster c={c} width={pw} on={on} hover={hover} nudge={nudge} />
+            <CheckPoster c={c} width={pw} on={on} hover={hover} />
             <View style={{ flex: 1, minWidth: 0, gap: phone ? 4 : z(5) }}>
               <GText bold size={phone ? 16 : z(20)} lines={phone ? 2 : 1} style={{ letterSpacing: -0.3 }}>{c.title}</GText>
               <GText size={phone ? 12 : z(13)} color={glow.muted} lines={1}>{phone ? meta(c) : why}</GText>
@@ -286,12 +290,16 @@ function MatchRow({ c, on, n, of, box, name, onToggle, disabled, nudge }: MatchP
   );
 }
 
-/** One match, editorial: big poster beside its facts, filling a phone and sitting wide on desktop. The poster is the checkbox; the whole card toggles. */
-function SingleMatch({ c, on, n, of, box, name, onToggle, disabled, nudge }: MatchProps) {
-  const { phone, z, max } = useLayout();
+/**
+ * One match, editorial: big poster beside its facts, filling a phone and sitting wide on desktop. The poster is the
+ * checkbox; the whole card toggles. On bigger windows the poster shrinks with the window's height, so Watch below
+ * the card stays on screen.
+ */
+function SingleMatch({ c, on, n, of, box, name, onToggle, disabled }: MatchProps) {
+  const { phone, z, max, height, header } = useLayout();
   const pad = phone ? 12 : z(24);
   const width = phone ? max : Math.min(max, z(880));
-  const posterW = phone ? Math.round((width - pad * 2) * 0.46) : z(290);
+  const posterW = phone ? Math.round((width - pad * 2) * 0.46) : Math.round(Math.max(z(170), Math.min(z(290), (height - header - z(420)) / 1.5)));
   const reason = cardReason(c);
   const seats = (
     <View style={{ minHeight: z(56), flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -312,7 +320,7 @@ function SingleMatch({ c, on, n, of, box, name, onToggle, disabled, nudge }: Mat
               <View style={{ flex: 1, height: 1, backgroundColor: warm.lineStrong }} />
             </View>
             <View style={{ flexDirection: 'row', gap: phone ? 14 : z(32), alignItems: phone ? 'flex-start' : 'stretch' }}>
-              <View style={{ boxShadow: '0 8px 18px #00000080', borderRadius: 12 }}><CheckPoster c={c} width={posterW} on={on} hover={hover} hero nudge={nudge} /></View>
+              <View style={{ boxShadow: '0 8px 18px #00000080', borderRadius: 12 }}><CheckPoster c={c} width={posterW} on={on} hover={hover} hero /></View>
               <View style={{ flex: 1, minWidth: 0, gap: phone ? 8 : z(12) }}>
                 <GText bold size={phone ? 24 : z(46)} lines={4} style={{ letterSpacing: phone ? -0.6 : -1.4 }}>{c.title}</GText>
                 <GText size={phone ? 13 : z(15)} color={glow.soft}>{meta(c)}</GText>
@@ -341,16 +349,14 @@ function MiniPosters({ cs }: { cs: Candidate[] }) {
   );
 }
 
-/** Every match, each one an I'm in checkbox; the tiebreak over them once everyone's in for two or more. */
+/** Every match, each one an I'm in checkbox to step out of; the dice over them once everyone's in for two or more. */
 export function MatchesPage() {
   const { id, view, setActivityView } = useRoom();
   useFocusEffect(useCallback(() => {
     setActivityView('matches');
-    matchesInFront(true);
-    return () => matchesInFront(false);
   }, [setActivityView]));
-  // Nobody stays on Matches once the round is decided or restarted: the room shows what's next. A friend's I'm in
-  // doesn't take you away from here: you stay to say which other ones you're in for.
+  // Nobody stays on Matches once the round is decided or restarted: the room shows what's next. A friend stepping
+  // out or back in doesn't take you away from here.
   const phase = view?.phase;
   const leaving = Boolean(phase && phase !== 'choosing');
   // A tiebreak's outcome decides the round: the winner shows here (the spin lands) before Tonight takes over.
@@ -376,6 +382,57 @@ export function MatchesPage() {
   return <Matches id={id} view={page} tiebreak={leaving ? view.tiebreak : page.tiebreak} held={leaving} onLanded={onLanded} onSkip={onSkip} />;
 }
 
+/** A match that lands while Matches is open: MATCH plays over the page, as it does on the deck (rooms of two or more). */
+function useMatchArrival(view: RoomView, held: boolean) {
+  const list: MatchList = { generation: view.generation, ids: view.matches.map((c) => c.id) };
+  const [seen, setSeen] = useState<MatchList | null>(null);
+  const [plays, setPlays] = useState(0);
+  const [playing, setPlaying] = useState<{ key: string; c: Candidate } | null>(null);
+  if (!seen || seen.generation !== list.generation || seen.ids.join() !== list.ids.join()) {
+    setSeen(list);
+    const made = gainedMatches(seen, list).at(-1);
+    const c = made ? view.matches.find((m) => m.id === made) : undefined;
+    if (c && !held && view.people.length > 1) {
+      setPlays(plays + 1);
+      setPlaying({ key: `${list.generation}:${c.id}:${plays + 1}`, c });
+    }
+  }
+  const end = useCallback(() => setPlaying(null), []);
+  return { playing, end };
+}
+
+/** MATCH over Matches below the header: the real moment, then the veil lifts as the band sweeps out. Transform and opacity only. */
+function MatchArrival({ c, onEnd }: { c: Candidate; onEnd: () => void }) {
+  const { phone, z, max, width, height, header } = useLayout();
+  const reduced = useReducedMotion();
+  const [a] = useState(() => new Animated.Value(0));
+  const [veil] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (reduced) { const t = setTimeout(onEnd, 900); return () => clearTimeout(t); }
+    const run = Animated.sequence([
+      Animated.timing(a, { toValue: 1, duration: 420, easing: Easing.out(Easing.back(1.4)), useNativeDriver: native }),
+      Animated.delay(650),
+      Animated.parallel([
+        Animated.timing(a, { toValue: 2, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: native }),
+        Animated.timing(veil, { toValue: 0, duration: 420, delay: 140, easing: Easing.out(Easing.cubic), useNativeDriver: native }),
+      ]),
+    ]);
+    run.start(({ finished }) => { if (finished) onEnd(); });
+    return () => run.stop();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const stageH = height - header;
+  const g = useMemo(() => stageGeometry({ aw: max, stageH, vw: width, phone, z }), [max, stageH, width, phone, z]);
+  return (
+    <View testID="matches-match-moment" pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: header, bottom: 0 }}>
+      <Animated.View style={[FILL, { opacity: veil }]}>
+        <View style={[FILL, { backgroundColor: glow.bg }]} />
+        <View style={[FILL, { opacity: 0.45 }]}><PosterCopy uri={sized(c.posterUrl, 342)} {...BLUR} /></View>
+      </Animated.View>
+      <View style={{ width: max, height: stageH, alignSelf: 'center' }}><Moment g={g} posterUrl={c.posterUrl} a={a} reduced={reduced} /></View>
+    </View>
+  );
+}
+
 /** How long the tiebreak's winner shows once the spin has landed, before the page leaves for Tonight. */
 const LANDED_BEAT_MS = 1400;
 
@@ -387,10 +444,9 @@ function Matches({ id, view, tiebreak, held, onLanded, onSkip }: { id: string; v
   const { cmd, disabled } = useRoom();
   const agreement = useRoomLive().snapshot?.shared.agreement;
   const { phone, z, max } = useLayout();
-  // The tiebreak opens once someone taps Pick one of N (on every phone on Matches), and again when its outcome comes;
-  // closed, Pick one of N opens it again.
+  // The dice opens on every phone on Matches once someone taps Pick one of N; closed, Pick one of N opens it again.
   const [closed, setClosed] = useState<string | null>(null);
-  const sheetKey = tiebreak ? `${tiebreak.version}:${tiebreak.outcome ? 'outcome' : 'picking'}` : null;
+  const sheetKey = tiebreak ? `${tiebreak.version}:${tiebreak.outcome ? 'outcome' : 'rolling'}` : null;
   const required = view.required;
   // The most people this round's seats made room for: someone leaving takes a seat away without moving the rest.
   const [box, setBox] = useState({ generation: view.generation, seats: required });
@@ -407,50 +463,49 @@ function Matches({ id, view, tiebreak, held, onLanded, onSkip }: { id: string; v
     void cmd.setIn(cid, !row?.mine);
   };
   const count = matches.length;
-  const sub = count === 0 ? 'When everyone says Yep to a title, it shows up here.' : count === 1 ? '1 match · Tap it if you’re in' : `${count} matches · Tap every one you’re in for`;
+  const sub = count === 0 ? 'When everyone says Yep to a title, it shows up here.'
+    : count === 1 ? 'You all said Yep, so you’re all in. Not tonight? Tap it to step out.'
+      : `You all said Yep to these ${count}, so you’re in on all of them. Tap any to step out.`;
   const one = count === 1 ? matches[0] : null;
   const name = view.me.nickname;
-  // Saying Yep while swiping isn't I'm in: until you tap one, the room waits on you, the empty boxes pulse after a
-  // while, and with one match the main button is I'm in itself. Once you're in, the line counts who's left.
-  const wait = held ? { kind: 'none' as const } : inWait(rows, required);
-  const nudge = useNudge(wait.kind === 'you');
-  const props = (c: Candidate): MatchProps => ({ c, on: byId.get(c.id)?.mine ?? false, n: byId.get(c.id)?.count ?? 0, of: required, box: box.seats, name, onToggle: () => toggle(c.id), disabled, nudge });
+  const props = (c: Candidate): MatchProps => ({ c, on: byId.get(c.id)?.mine ?? false, n: byId.get(c.id)?.count ?? 0, of: required, box: box.seats, name, onToggle: () => toggle(c.id), disabled });
   const single = tied.length === 1 ? tied[0] : null;
   const many = tied.length > 1;
-  const sayIn = one && wait.kind === 'you' ? one : null;
+  // Nobody has everyone in: someone stepped out (counts only).
+  const out = held ? '' : steppedOutLine(rows, required);
   // Watch starts the room's check of where to watch (then Tonight); it can fail, and Watch tries again.
   const check = single ? agreement?.state ?? 'none' : 'none';
   const keep = <Button secondary label="Keep swiping" onPress={() => leavePage(id)} />;
   const confirm = () => { if (!held) void cmd.confirmIn(); };
+  const arrival = useMatchArrival(view, held);
   const status = single && check === 'checking' ? <GText size={z(14)} color={glow.soft} lines={1}>Checking where to watch…</GText>
     : single && check === 'unavailable' ? <ErrorText size={z(14)} lines={1}>Couldn’t confirm where to watch</ErrorText>
     : tied.length ? <>
       <View style={{ width: 16 }}><Icon name="check" size={16} color={glow.amber} /></View>
       <GText key={single?.id ?? `many-${tied.length}`} bold size={z(14)} color={glow.amber} lines={1} style={{ flex: 1, textAlign: 'center' }}>{single ? `Everyone’s in on ${single.title}` : `Everyone’s in on ${tied.length}`}</GText>
       <View style={{ width: 54 }}>{many ? <MiniPosters cs={tied} /> : null}</View>
-    </> : wait.kind !== 'none' ? <GText bold={wait.kind === 'you'} size={z(14)} color={wait.kind === 'you' ? glow.amber : glow.soft} lines={1}>{inWaitLine(wait, count)}</GText> : null;
+    </> : out ? <GText size={z(14)} color={glow.soft} lines={1}>{out}</GText> : null;
   const footer = (
     <View style={{ gap: 10, width: phone ? '100%' : z(520), alignSelf: 'center' }}>
       {/* One line, always there: everyone getting in on a title, or the check of where to watch, moves nothing. */}
       <View accessibilityLiveRegion="polite" style={{ height: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>{status}</View>
-      {/* Both buttons always there, so everyone getting in moves nothing: with one match it's I'm in until you are;
-          then Watch waits, quiet, until everyone's in on a title; on two or more it's Pick one of N. */}
+      {/* Both buttons always there, so stepping out or back in moves nothing: Watch while everyone's in on one
+          title (quiet while nobody is), Pick one of N on two or more. */}
       <Actions>
         {keep}
         {many ? <Button key="pick" label={`Pick one of ${tied.length}`} icon={<Icon name="dice" size={17} color={warm.ink} />} disabled={disabled}
           onPress={() => (tiebreak ? setClosed(null) : confirm())} />
-          : sayIn ? <Button key="in" label="I’m in" name={`I’m in on ${sayIn.title}`} icon={<Icon name="check" size={18} color={warm.ink} />} disabled={disabled} onPress={() => toggle(sayIn.id)} />
           : <Button key="watch" label="Watch" name={single ? `Watch ${single.title}` : 'Watch'} secondary={!single} disabled={!single || disabled || check === 'checking'} onPress={confirm} />}
       </Actions>
     </View>
   );
   return (
     <Screen testID="matches" back={() => leavePage(id)} width="page" gap={phone ? 16 : z(28)} footer={footer}
+      overlay={arrival.playing ? <MatchArrival key={arrival.playing.key} c={arrival.playing.c} onEnd={arrival.end} /> : undefined}
       // Leaving, the header keeps the room as it was too (a decision would change its pill under the held page).
       pill={held ? { label: view.label, state: 'live', fresh: view.newSuggestions, beat: null } : undefined}
       sheet={sheetOpen && tiebreak ? (
-        <Tiebreak tied={tied} favorites={tiebreak.favorites} mine={tiebreak.mine} required={required} outcome={tiebreak.outcome}
-          onPick={(cid) => { if (!held) void cmd.pickFavorite(cid); }} onLanded={onLanded} onClose={() => { setClosed(sheetKey); onSkip(); }} />
+        <Tiebreak tied={tied} outcome={tiebreak.outcome} onLanded={onLanded} onClose={() => { setClosed(sheetKey); onSkip(); }} />
       ) : undefined}>
       <RoomNotes />
       <View style={{ gap: 4, alignItems: phone ? 'flex-start' : 'center' }}>

@@ -1,10 +1,10 @@
 /**
- * "I'm in" on Matches: which matches each person is in for (counts only, never who) and the tiebreak once
- * everyone's in for two or more. Read straight from the room (contract 3 with matchesIn): `shared.ins` counts
- * every current match, `own.ins` lists yours, a tap sends `set_in`. Taps never decide: once everyone's in for one
- * title, Watch (`confirm_in`) starts the room's offer check (Tonight); for two or more, Pick one of N
- * (`confirm_in`) opens `shared.tiebreak`, where the server counts favorites and settles the outcome (spinning
- * when favorites tie). Pure, so it is unit tested.
+ * "I'm in" on Matches: which matches each person is in for (counts only, never who) and the dice once everyone's
+ * in for two or more. A Yep is I'm in: when the last Yep makes a match, the server puts everyone in on it, and a
+ * tap on a match steps you out (`set_in` false) or back in. Read straight from the room (contract 3 with
+ * matchesIn): `shared.ins` counts every current match, `own.ins` lists yours. Taps never decide: once everyone's
+ * in for one title, Watch (`confirm_in`) starts the room's offer check (Tonight); for two or more, Pick one of N
+ * (`confirm_in`) opens `shared.tiebreak`, which the server settles at once by the dice. Pure, so it is unit tested.
  */
 import type { OwnPrivateSnapshot, SharedRoomSnapshot } from '@goodwatch/yepwatch-contracts/proposal';
 
@@ -28,56 +28,42 @@ export function inRows(matchIds: readonly string[], ins: SharedRoomSnapshot['ins
 export const everyoneIn = (rows: readonly InRow[], required: number) => (required > 0 ? rows.filter((r) => r.count >= required).map((r) => r.id) : []);
 
 /**
- * Who Matches waits on before anyone can Watch: `you` while you're in for no match yet (saying Yep while
- * swiping isn't I'm in), `others` with how many people the closest title you're in for still needs, or
- * `none` (no matches, or everyone's in on one already). Counts only, never who.
+ * The Matches line while no title has everyone in, counts only: how many stepped out of the one match, or that
+ * someone stepped out of each. Empty with no matches or once everyone's in on one.
  */
-export type InWait = { kind: 'you' } | { kind: 'others'; people: number } | { kind: 'none' };
-export function inWait(rows: readonly InRow[], required: number): InWait {
-  if (!rows.length || everyoneIn(rows, required).length) return { kind: 'none' };
-  const mine = rows.filter((r) => r.mine);
-  if (!mine.length) return { kind: 'you' };
-  return { kind: 'others', people: Math.max(1, required - Math.max(...mine.map((r) => r.count))) };
+export function steppedOutLine(rows: readonly InRow[], required: number) {
+  if (!rows.length || everyoneIn(rows, required).length) return '';
+  if (rows.length === 1) return `${Math.max(1, required - rows[0].count)} of ${required} stepped out · Keep swiping for more`;
+  return 'Someone stepped out of each · Keep swiping for more';
 }
-
-/** The Matches status line for a wait (empty for `none`). */
-export const inWaitLine = (wait: InWait, matches: number) => (wait.kind === 'you' ? (matches > 1 ? 'Waiting for you · Tap the ones you’re in for' : 'Waiting for you · Tap I’m in')
-  : wait.kind === 'others' ? `Waiting for ${wait.people === 1 ? '1 more person' : `${wait.people} more people`} to tap I’m in` : '');
 
 // ——— Tiebreak: everyone's in for two or more ———
 
 export interface TieOutcome {
-  /** The title that won. */
+  /** The title the dice picked. */
   winner: string;
-  /** Favorites tied too, so a spin among `among` decided. */
+  /** The dice rolled among `among` (always, with two or more titles). */
   spun: boolean;
-  /** The titles the spin chose among (the most-picked ones), or just the winner. */
+  /** The titles the dice chose among. */
   among: string[];
 }
 
 export interface TiebreakView {
-  /** Bumps whenever the tied set changes (picks start over). */
+  /** Bumps whenever the tied set changes. */
   version: number;
   /** The titles everyone's in for, in the matches' order. */
   candidateIds: string[];
-  /** Favorites per title so far (counts only). */
-  favorites: Record<string, number>;
-  /** Your favorite in this tiebreak, or null. */
-  mine: string | null;
-  /** The server's outcome once every favorite is in. */
+  /** The dice's pick (the server settles it as the tiebreak opens). */
   outcome: TieOutcome | null;
 }
 
 /** The room's open tiebreak as Matches shows it, or null. */
-export function tiebreakView(shared: Pick<SharedRoomSnapshot, 'tiebreak'>, own: Pick<OwnPrivateSnapshot, 'favorite'>): TiebreakView | null {
+export function tiebreakView(shared: Pick<SharedRoomSnapshot, 'tiebreak'>): TiebreakView | null {
   const t = shared.tiebreak;
   if (!t) return null;
-  const favorite = own.favorite && own.favorite.tiebreakVersion === t.version ? own.favorite.candidateId : null;
   return {
     version: t.version,
     candidateIds: [...t.candidateIds],
-    favorites: Object.fromEntries(t.favorites.map((f) => [f.candidateId, f.count])),
-    mine: favorite,
     outcome: t.outcome ? { winner: t.outcome.candidateId, spun: t.outcome.spun, among: [...t.outcome.among] } : null,
   };
 }

@@ -1,23 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { everyoneIn, inRows, inWait, inWaitLine, SPIN_STEPS, spinPath, tiebreakView } from '../src/features/room/matches-in';
+import { everyoneIn, inRows, SPIN_STEPS, spinPath, steppedOutLine, tiebreakView } from '../src/features/room/matches-in';
 
-test('the wait: you until you’re in for a match, then how many more the closest title you’re in for needs', () => {
-  assert.deepEqual(inWait([], 3), { kind: 'none' });
-  // Everyone said Yep, but nobody tapped I'm in: Matches waits on you.
-  assert.deepEqual(inWait([{ id: 'a', count: 2, mine: false }], 3), { kind: 'you' });
-  assert.deepEqual(inWait([{ id: 'a', count: 1, mine: true }, { id: 'b', count: 2, mine: true }, { id: 'c', count: 2, mine: false }], 4), { kind: 'others', people: 2 });
-  assert.deepEqual(inWait([{ id: 'a', count: 3, mine: true }], 3), { kind: 'none' });
-  // Everyone's in on a title you aren't in for: nothing waits on you.
-  assert.deepEqual(inWait([{ id: 'a', count: 2, mine: false }, { id: 'b', count: 1, mine: true }], 2), { kind: 'none' });
-});
-
-test('the wait line names the step left, counts only', () => {
-  assert.equal(inWaitLine({ kind: 'you' }, 1), 'Waiting for you · Tap I’m in');
-  assert.equal(inWaitLine({ kind: 'you' }, 3), 'Waiting for you · Tap the ones you’re in for');
-  assert.equal(inWaitLine({ kind: 'others', people: 1 }, 1), 'Waiting for 1 more person to tap I’m in');
-  assert.equal(inWaitLine({ kind: 'others', people: 2 }, 2), 'Waiting for 2 more people to tap I’m in');
-  assert.equal(inWaitLine({ kind: 'none' }, 2), '');
+test('the stepped-out line counts who stepped out of the one match, or says someone stepped out of each', () => {
+  assert.equal(steppedOutLine([], 3), '');
+  // A match is everyone's I'm in: with nobody out there is nothing to say.
+  assert.equal(steppedOutLine([{ id: 'a', count: 3, mine: true }], 3), '');
+  assert.equal(steppedOutLine([{ id: 'a', count: 2, mine: true }], 3), '1 of 3 stepped out · Keep swiping for more');
+  assert.equal(steppedOutLine([{ id: 'a', count: 1, mine: false }], 3), '2 of 3 stepped out · Keep swiping for more');
+  assert.equal(steppedOutLine([{ id: 'a', count: 2, mine: true }, { id: 'b', count: 2, mine: false }], 3), 'Someone stepped out of each · Keep swiping for more');
+  // Everyone's still in on one of them: the Matches screen says that instead.
+  assert.equal(steppedOutLine([{ id: 'a', count: 2, mine: true }, { id: 'b', count: 3, mine: true }], 3), '');
 });
 
 test('rows come from the room’s counts and your own I’m ins, in the matches’ order', () => {
@@ -36,16 +29,12 @@ test('everyone in: the titles whose count reaches everyone in the round', () => 
   assert.deepEqual(everyoneIn(rows, 0), []);
 });
 
-test('tiebreak: favorites as counts, your pick only in this tiebreak, the server’s outcome as is', () => {
-  const shared = { tiebreak: { version: 5, candidateIds: ['a', 'b'], favorites: [{ candidateId: 'a', count: 1 }, { candidateId: 'b', count: 1 }], seed: '0123456789abcdef', outcome: { candidateId: 'b', spun: true, among: ['a', 'b'] } } };
-  assert.deepEqual(tiebreakView(shared, { favorite: { tiebreakVersion: 5, candidateId: 'a' } }), {
-    version: 5, candidateIds: ['a', 'b'], favorites: { a: 1, b: 1 }, mine: 'a', outcome: { winner: 'b', spun: true, among: ['a', 'b'] },
-  });
-  // A pick from an earlier tiebreak is not yours in this one.
-  assert.equal(tiebreakView(shared, { favorite: { tiebreakVersion: 4, candidateId: 'a' } })?.mine, null);
-  assert.equal(tiebreakView({ tiebreak: { ...shared.tiebreak, outcome: null } }, { favorite: null })?.outcome, null);
-  assert.equal(tiebreakView({ tiebreak: null }, { favorite: null }), null);
-  assert.equal(tiebreakView({}, {}), null);
+test('tiebreak: the tied titles and the dice’s outcome as the server sent them', () => {
+  const shared = { tiebreak: { version: 5, candidateIds: ['a', 'b'], favorites: [{ candidateId: 'a', count: 0 }, { candidateId: 'b', count: 0 }], seed: '0123456789abcdef', outcome: { candidateId: 'b', spun: true, among: ['a', 'b'] } } };
+  assert.deepEqual(tiebreakView(shared), { version: 5, candidateIds: ['a', 'b'], outcome: { winner: 'b', spun: true, among: ['a', 'b'] } });
+  assert.equal(tiebreakView({ tiebreak: { ...shared.tiebreak, outcome: null } })?.outcome, null);
+  assert.equal(tiebreakView({ tiebreak: null }), null);
+  assert.equal(tiebreakView({}), null);
 });
 
 test('the spin lights one title per step and lands on the winner', () => {

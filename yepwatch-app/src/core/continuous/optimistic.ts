@@ -77,17 +77,6 @@ export function previewCommand<T extends RoomSnapshot>(s: T, commandId: string, 
           agreement: { ...s.own.agreement, revision: s.own.agreement.revision + 1 } },
       };
     }
-    case 'pick_favorite': {
-      const t = s.shared.tiebreak;
-      if (!t || t.outcome || t.version !== c.tiebreakVersion || c.generation !== s.shared.generation) return s;
-      const before = s.own.favorite?.tiebreakVersion === t.version ? s.own.favorite.candidateId : null;
-      if (before === c.candidateId) return s;
-      const favorites = t.candidateIds.map((id) => {
-        const count = t.favorites.find((f) => f.candidateId === id)?.count ?? 0;
-        return { candidateId: id, count: Math.max(0, count + (id === c.candidateId ? 1 : 0) - (id === before ? 1 : 0)) };
-      });
-      return { ...s, shared: { ...s.shared, tiebreak: { ...t, favorites } }, own: { ...s.own, favorite: { tiebreakVersion: t.version, candidateId: c.candidateId } } };
-    }
     default: return s;
   }
 }

@@ -113,19 +113,3 @@ test('I’m in shows at once: your list, the room’s count and your Yep, once, 
   assert.equal(previewCommand(full, 'c', command).shared.ins?.[0].count, 2);
 });
 
-test('a favorite shows at once in the tiebreak it was picked in; a changed or settled tiebreak drops it', () => {
-  const s = continuousFixture();
-  s.shared.tiebreak = { version: 7, candidateIds: ['c1', 'c2'], favorites: [{ candidateId: 'c1', count: 1 }, { candidateId: 'c2', count: 0 }], outcome: null };
-  s.own.favorite = null;
-  const pick = { type: 'pick_favorite', generation: s.shared.generation, tiebreakVersion: 7, candidateId: 'c2' } as const;
-  const shown = previewCommand(s, 'c', pick);
-  assert.deepEqual(shown.own.favorite, { tiebreakVersion: 7, candidateId: 'c2' });
-  assert.deepEqual(shown.shared.tiebreak?.favorites, [{ candidateId: 'c1', count: 1 }, { candidateId: 'c2', count: 1 }]);
-  assert.equal(previewCommand(shown, 'c', pick), shown);
-  // Switching moves your one pick.
-  const moved = previewCommand(shown, 'c', { ...pick, candidateId: 'c1' });
-  assert.deepEqual(moved.shared.tiebreak?.favorites, [{ candidateId: 'c1', count: 2 }, { candidateId: 'c2', count: 0 }]);
-  assert.equal(previewCommand(s, 'c', { ...pick, tiebreakVersion: 6 }), s);
-  const settled = { ...s, shared: { ...s.shared, tiebreak: { ...s.shared.tiebreak, outcome: { candidateId: 'c1', spun: false, among: ['c1'] } } } };
-  assert.equal(previewCommand(settled, 'c', pick), settled);
-});

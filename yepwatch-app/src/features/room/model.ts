@@ -90,7 +90,7 @@ export interface RoomView {
   ins: InRow[];
   /** People whose I'm in decides (everyone in the round). */
   required: number;
-  /** Everyone's in for two or more: pick a favorite (matches-in.ts). */
+  /** Everyone's in for two or more: the dice's pick (matches-in.ts). */
   tiebreak: TiebreakView | null;
   proposal: ProposalView | null;
   decision: Candidate | null;
@@ -181,7 +181,7 @@ export function roomView(snapshot: RoomSnapshot, seenIdeas: ReadonlySet<string> 
     matches,
     ins: inRows(matches.map((c) => c.id), shared.ins, own.ins),
     required: shared.proposal?.requiredCount ?? people.filter((p) => p.inRound).length,
-    tiebreak: shared.phase === 'setup' ? null : tiebreakView(shared, own),
+    tiebreak: shared.phase === 'setup' ? null : tiebreakView(shared),
     proposal: shared.proposal ? {
       candidateId: shared.proposal.candidateId,
       candidate: candidate(shared.proposal.candidateId),
@@ -292,7 +292,7 @@ export function roomCommands(send: Send, latest: () => RoomSnapshot | undefined,
       }));
     },
     /**
-     * Everyone's in, decide (one title: Watch) or open the tiebreak (two or more: Pick one of N). Aimed at the
+     * Everyone's in, decide (one title: Watch) or roll the dice (two or more: Pick one of N). Aimed at the
      * titles everyone was in on when you tapped: if that set has changed by the time it goes out, it's dropped.
      */
     confirmIn: () => {
@@ -302,15 +302,6 @@ export function roomCommands(send: Send, latest: () => RoomSnapshot | undefined,
       const tied = everyoneInIds(seen).join();
       return send((s) => (s.shared.generation !== generation || !tied || everyoneInIds(s).join() !== tied ? null : {
         type: 'confirm_in', generation, inVersion: s.shared.inVersion ?? 0,
-      }));
-    },
-    /** Your favorite in the tiebreak you saw (null takes it back); a changed tiebreak drops it. */
-    pickFavorite: (candidateId: string | null) => {
-      const seen = view()?.shared;
-      const tiebreak = seen?.tiebreak;
-      if (!seen || !tiebreak || tiebreak.outcome) return Promise.resolve(false);
-      return send((s) => (s.shared.generation !== seen.generation || s.shared.tiebreak?.version !== tiebreak.version || s.shared.tiebreak.outcome ? null : {
-        type: 'pick_favorite', generation: seen.generation, tiebreakVersion: tiebreak.version, candidateId,
       }));
     },
     agree: (agreed: boolean) => {
