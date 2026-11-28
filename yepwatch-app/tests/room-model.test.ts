@@ -98,6 +98,21 @@ test('a late joiner’s takeover: the pending title everyone else is in on, set 
   assert.equal(Object.keys(v.proposal!).some((k) => /proposer|by|who/i.test(k)), false);
 });
 
+test('someone joining never takes over the screens of people who answered the title (their own agreement may lag a frame)', () => {
+  const s = room();
+  s.shared.phase = 'choosing';
+  s.shared.matches = [];
+  s.shared.proposalVersion = 4;
+  s.shared.proposal = { candidateId: 'c2', version: 4, previousCandidateId: null, agreeCount: 2, requiredCount: 3, averageYepMs: null };
+  // Your agreement still names the previous version: without the answer check this frame would flash the takeover.
+  s.own.agreement = { proposalVersion: 3, agreed: true, revision: 2, isProposer: false };
+  s.own.votes = [{ candidateId: 'c2', value: 'watch', revision: 1, activeExposureMs: null, timingSource: 'unavailable' }];
+  assert.equal(roomView(s).proposal?.unanswered, false);
+  assert.equal(showsProposal(roomView(s), null), false);
+  s.own.votes = [];
+  assert.equal(showsProposal(roomView(s), null), true, 'a joiner who hasn’t answered it is asked');
+});
+
 test('a friend’s I’m in on a current match never takes over (Matches counts it); nor your own, nor any while a tiebreak is open', () => {
   const s = room();
   s.shared.phase = 'choosing';

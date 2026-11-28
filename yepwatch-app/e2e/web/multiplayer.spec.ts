@@ -62,13 +62,19 @@ test('a third person joins, votes and leaves during voting: the voting bar never
   }
 });
 
-/** Joins a running round from the invitation (lands straight in voting). */
+/**
+ * Joins a running round from the invitation. A match made before they joined has everyone else in, so it asks
+ * the joiner first ("Someone's in"); Keep swiping sets it aside and they land in voting.
+ */
 async function joinLate(p: Person, invite: string, name: string) {
   await p.open(invite, { settle: false });
   await p.see({ visible: ['join-screen', 'invite-head'] }, 15000, 'invitation join page');
   await p.fill(p.page.getByLabel('Your name').filter({ visible: true }), name);
   await p.tap(p.button('Join'), { expect: { visible: ['services-sheet'] } });
   await pickServices(p, ['HBO Max']);
+  const asked = p.testId('proposal');
+  await expect(asked.or(p.testId('poster')).first()).toBeVisible({ timeout: 15000 });
+  if (await asked.isVisible()) await p.tap(p.button('Keep swiping'), { expect: { visible: ['voting', 'poster'] } });
   await p.see({ visible: ['voting', 'poster'] }, 15000, `${name} lands in the running round`);
 }
 

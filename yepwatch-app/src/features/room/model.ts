@@ -44,6 +44,8 @@ export interface ProposalView {
   requiredCount: number;
   mine: boolean;
   agreed: boolean;
+  /** You haven't answered the title (a late joiner): only then does it take over your screen. */
+  unanswered: boolean;
 }
 
 export interface RoomView {
@@ -190,6 +192,7 @@ export function roomView(snapshot: RoomSnapshot, seenIdeas: ReadonlySet<string> 
       requiredCount: shared.proposal.requiredCount,
       mine: proposalOwn && own.agreement.isProposer,
       agreed: proposalOwn && own.agreement.agreed,
+      unanswered: !own.votes.some((v) => v.candidateId === shared.proposal!.candidateId && v.value !== null),
     } : null,
     decision: candidate(shared.decision?.candidateId),
   };
@@ -199,13 +202,14 @@ export function roomView(snapshot: RoomSnapshot, seenIdeas: ReadonlySet<string> 
 export const proposalKey = (view: Pick<RoomView, 'generation' | 'proposal'>) => (view.proposal ? `${view.generation}:${view.proposal.candidateId}` : null);
 
 /**
- * A late joiner's I'm in: the title everyone else was in on stopped being a match when you joined (you haven't
- * said Yep to it yet). It takes over your screen until you say I'm in or set it aside with Keep swiping. Never
- * for a title that's a current match: Matches already counts those, and the room's proposal moves with every tap.
+ * A late joiner's I'm in: the title everyone else is in on stopped being a match when you joined (you haven't
+ * answered it yet). It takes over your screen until you say I'm in or set it aside with Keep swiping. Never for a
+ * title you've answered (everyone else's screens hold still as someone joins) or one that's a current match:
+ * Matches already counts those.
  */
 export function showsProposal(view: RoomView, dismissed: string | null) {
   const p = view.proposal;
-  return view.phase === 'choosing' && Boolean(p) && view.me.inRound && !p!.mine && !p!.agreed && !view.tiebreak
+  return view.phase === 'choosing' && Boolean(p) && view.me.inRound && p!.unanswered && !p!.mine && !p!.agreed && !view.tiebreak
     && !view.matches.some((c) => c.id === p!.candidateId) && !view.ins.some((r) => r.id === p!.candidateId && r.mine) && dismissed !== proposalKey(view);
 }
 
