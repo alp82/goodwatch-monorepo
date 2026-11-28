@@ -7,6 +7,7 @@ tags: [gate, guest]
 - tapOn: { text: "\\d+ match(es)?", waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { visible: { id: "matches" }, timeout: 5000 }
 - assertVisible: { text: "I’m in for .*", checked: true }
-- extendedWaitUntil: { visible: "Watch .+", timeout: 5000 }
-- tapOn: { text: "Watch .+", waitToSettleTimeoutMs: 300 }
-- extendedWaitUntil: { visible: { id: "tonight-poster" }, timeout: 10000 }
+# One match: Watch. Several: everyone's in on all of them, and Pick one of N rolls the dice.
+- extendedWaitUntil: { visible: "Watch .+|Pick one of \\d+", timeout: 5000 }
+- tapOn: { text: "Watch .+|Pick one of \\d+", waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: { id: "tonight-poster" }, timeout: 12000 }

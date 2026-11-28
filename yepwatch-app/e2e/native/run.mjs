@@ -331,10 +331,12 @@ async function main() {
     const titlePattern = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     await Bp.waitFor(new RegExp(`^I’m in for ${titlePattern},`));
     await audit(Bp, 'everyone’s in (friend)');
-    const watch = await Bp.find(`Watch ${title}`);
-    const r = await measure({ actor: Bp, phones: [A, Bp], file: vid('agree'), action: tapAction(Bp, watch),
-      targets: { A: roiOf(A, 'tonight-poster', 8000), B: roiOf(Bp, 'tonight-poster', 8000) } });
-    timing('Watch on B -> Tonight on A (peer)', B.voteToPeerMs, r.A, { informational: true });
+    // One match: Watch decides it. Several (the earlier steps often make more): everyone's in on all of them, so
+    // Pick one of N rolls the dice and Tonight follows on both phones.
+    const decide = await Bp.find(/^(Watch .+|Pick one of \d+)$/);
+    const r = await measure({ actor: Bp, phones: [A, Bp], file: vid('agree'), action: tapAction(Bp, decide),
+      targets: { A: roiOf(A, 'tonight-poster', 10000), B: roiOf(Bp, 'tonight-poster', 10000) } });
+    timing('Watch (or the dice) on B -> Tonight on A (peer)', B.voteToPeerMs, r.A, { informational: true });
     await audit(A, 'tonight (host)');
   });
 
