@@ -1,7 +1,9 @@
 // Which uncatalogued tropes have a Browse page, and how many titles of each kind carry them. One grouped read of the
-// `trope` table per process per day (about 70k url × kind groups counted by distinct title, under ten seconds), served stale while it refreshes, so
-// resolving a slug never scans the table: a crawl over every trope page costs one read, not one per page. SELECT only.
+// `trope` table per day for the whole fleet (about 70k url × kind groups counted by distinct title, around ten seconds),
+// shared through Redis and served stale while it refreshes, so resolving a slug never scans the table: a crawl over
+// every trope page costs one read, not one per page. SELECT only.
 import type { Kind } from "~/domain/browse/address"
+import { tropeSlugOf } from "~/domain/tropes/catalog"
 import {
 	TV_TROPES_MAIN,
 	type TropeEntry,
@@ -10,6 +12,7 @@ import {
 	tropeDirectory,
 	uncataloguedIndexable,
 } from "~/domain/tropes/uncatalogued"
+import { type CachedParams, cached } from "~/utils/cache"
 import { query } from "~/utils/crate"
 
 const FRESH_MS = 24 * 60 * 60 * 1000
@@ -19,7 +22,10 @@ let current: { at: number; map: Map<string, TropeEntry> } | null = null
 let loading: Promise<Map<string, TropeEntry>> | null = null
 let failedAt = 0
 
-async function read(): Promise<Map<string, TropeEntry>> {
+/** [page id, movies, shows] of every Main page: small enough to share (about 1 MB). */
+type DirectoryRecord = [id: string, movie: number, show: number][]
+
+async function readRecord(): Promise<DirectoryRecord> {
 	const rows = await query<{ url: string; media_type: string; n: number }>(
 		`SELECT url, media_type, count(DISTINCT media_tmdb_id) AS n FROM trope
 		  WHERE url LIKE ? AND media_type IN ('movie', 'show')
@@ -27,7 +33,32 @@ async function read(): Promise<Map<string, TropeEntry>> {
 		[`${TV_TROPES_MAIN}%`],
 		{ timeoutMs: 30_000 },
 	)
-	return tropeDirectory(rows)
+	const record: DirectoryRecord = []
+	for (const e of tropeDirectory(rows).values()) record.push([e.id, e.movie, e.show])
+	if (!record.length) throw new Error("trope directory is empty")
+	return record
+}
+
+// Shared across the fleet, and served stale for a week while it refreshes: a fresh process or a slow database doesn't
+// hold up a page.
+const readShared = cached as unknown as (
+	options: CachedParams<object, DirectoryRecord>,
+) => Promise<DirectoryRecord>
+
+async function read(): Promise<Map<string, TropeEntry>> {
+	const record = await readShared({
+		name: "browse-trope-directory-v1",
+		params: {},
+		ttlMinutes: 24 * 60,
+		staleMinutes: 7 * 24 * 60,
+		target: readRecord,
+	})
+	return new Map(
+		record.map(([id, movie, show]) => [
+			tropeSlugOf(id),
+			{ id, url: `${TV_TROPES_MAIN}${id}`, movie, show },
+		]),
+	)
 }
 
 function refresh(): Promise<Map<string, TropeEntry>> {
