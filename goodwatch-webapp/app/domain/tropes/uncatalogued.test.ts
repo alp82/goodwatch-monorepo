@@ -63,8 +63,30 @@ test("slugs and the default profile", () => {
 		label: "Schmuck Bait",
 		line: null,
 		say: "with Schmuck Bait",
+		group: null,
 		spoilersOff: true,
 	})
+})
+
+test("a written profile supplies the text and a known group; write-ups stay held back", () => {
+	const url = `${M}BerserkButton`
+	assert.deepEqual(
+		tropeProfile({ url }, [
+			"Berserk Button",
+			"Say it and they snap.",
+			"with a berserk button",
+			"heroes",
+			false,
+		]),
+		{
+			label: "Berserk Button",
+			line: "Say it and they snap.",
+			say: "with a berserk button",
+			group: "heroes",
+			spoilersOff: true,
+		},
+	)
+	assert.equal(tropeProfile({ url }, ["B", "Line.", "with b", "nope", true]).group, null)
 })
 
 test("tropePath sends every Main trope to its Browse page", () => {

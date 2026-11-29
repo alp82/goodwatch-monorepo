@@ -1,5 +1,5 @@
 // A trope outside the hand-written catalog: how each best-known title uses it leads (poster card beside its write-up,
-// held back by default), a sidebar says what the trope is in TV Tropes' words and what it travels with, and a rail
+// held back by default), GoodWatch's one-liner heads the page when written, a sidebar says what the trope is in TV Tropes' words and what it travels with, and a rail
 // holds the titles without a write-up. Same parts as the curated trope page (TropePage.tsx).
 import { Link } from "@remix-run/react"
 import { useState } from "react"
@@ -21,11 +21,11 @@ import { TitlePosterCard } from "~/ui/title-card/TitlePosterCard"
 
 type To = (a: Address, extra?: Record<string, string | undefined>) => string
 
-/** Uncatalogued tropes have no group colour. */
+/** The accent of a trope without a group. */
 const TINT = "#94a3b8"
 const STEP = 8
 
-function UseRow({ e }: { e: Example }) {
+function UseRow({ e, tint }: { e: Example; tint: string }) {
 	const c = e.title.card
 	return (
 		<article className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-4 py-5 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-5">
@@ -46,7 +46,7 @@ function UseRow({ e }: { e: Example }) {
 					)}
 				</div>
 				<TwistTag example={e} className="mt-1.5" />
-				<WriteUp e={e} tint={TINT} className="mt-2 text-[15px] leading-relaxed text-gray-200" />
+				<WriteUp e={e} tint={tint} className="mt-2 text-[15px] leading-relaxed text-gray-200" />
 			</div>
 		</article>
 	)
@@ -57,7 +57,6 @@ function WhatItIs({ data, noun }: { data: UncataloguedTropePageData; noun: strin
 	return (
 		<section>
 			<h2 className={CAPTION}>What it is</h2>
-			{t.line && <p className="mt-2 text-[15px] font-semibold text-gray-100">{t.line}</p>}
 			<p className="mt-2 text-[15px] leading-relaxed text-gray-300">
 				{t.opening ?? `A storytelling device TV Tropes calls ${t.label}.`}{" "}
 				<a
@@ -87,6 +86,7 @@ export function UncataloguedTropePage({
 	to: To
 }) {
 	const t = data.trope
+	const tint = t.color ?? TINT
 	const noun = kindNoun(address.kind)
 	const cases = data.examples
 	const [count, setCount] = useState(STEP)
@@ -98,7 +98,7 @@ export function UncataloguedTropePage({
 	return (
 		<SpoilerScope>
 			<div className="pb-28">
-				<header className={`${WRAP} pt-6 pb-4 sm:pt-8`}>
+				<header className={`${WRAP} pt-6 pb-8 sm:pt-8`}>
 					<Link
 						to={to(familyPage(address.kind, "trope"))}
 						className={`inline-flex rounded-sm text-xs font-bold tracking-[0.16em] text-gray-400 uppercase hover:text-white ${FOCUS}`}
@@ -106,8 +106,11 @@ export function UncataloguedTropePage({
 						Tropes
 					</Link>
 					<h1 className="mt-3">
-						<NamePlate label={t.label} color={TINT} size="lg" />
+						<NamePlate label={t.label} color={tint} size="lg" />
 					</h1>
+					{t.line && (
+						<p className="mt-4 max-w-xl text-xl leading-snug text-gray-100 sm:text-2xl">{t.line}</p>
+					)}
 				</header>
 				<div className={`${WRAP} grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12`}>
 					{/* On phones what the trope is comes first; on wide screens it sits beside the write-ups. */}
@@ -130,12 +133,12 @@ export function UncataloguedTropePage({
 											Write-ups can give away endings, so each stays hidden until you tap it.
 										</p>
 									</div>
-									<SpoilerSwitch tint={TINT} />
+									<SpoilerSwitch tint={tint} />
 								</div>
 								<ol className="mt-3 divide-y divide-white/[0.07] border-y border-white/[0.07]">
 									{cases.slice(0, count).map((e) => (
 										<li key={e.title.card.key}>
-											<UseRow e={e} />
+											<UseRow e={e} tint={tint} />
 										</li>
 									))}
 								</ol>

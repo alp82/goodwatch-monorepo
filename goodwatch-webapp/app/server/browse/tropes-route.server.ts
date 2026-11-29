@@ -101,7 +101,7 @@ export async function uncataloguedTropeRoute(atlas: Places, kind: Kind, slug: st
 	const address = place(kind, [ing("trope", slug)])
 	const canonical = canonicalPath(address)
 	const t = data.trope
-	const title = `${NOUN[kind].charAt(0).toUpperCase()}${NOUN[kind].slice(1)} with ${t.label}`
+	const title = `${NOUN[kind].charAt(0).toUpperCase()}${NOUN[kind].slice(1)} ${t.say}`
 	const meta: MetaOptions = {
 		pageMeta: {
 			title: `${t.label}: ${title} | GoodWatch`,

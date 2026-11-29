@@ -232,6 +232,10 @@ export interface UncataloguedTropePageData {
 		label: string
 		/** GoodWatch's own one-liner, when the trope has a written profile. */
 		line: string | null
+		/** "with Schmuck Bait": after the kind noun in the page's name. */
+		say: string
+		/** The group's accent, when the trope has a written group. */
+		color: string | null
 		/** Its TV Tropes page. */
 		url: string
 		/** TV Tropes' own opening, credited on the page. */

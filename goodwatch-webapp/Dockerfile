@@ -61,6 +61,7 @@ COPY --from=busybox:1.37-musl /bin/busybox /usr/local/bin/wget
 COPY --from=models /data/gw-search-models /data/gw-search-models
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
+COPY server-data ./server-data
 COPY package.json ./
 EXPOSE 3000
 CMD ["node_modules/.bin/remix-serve", "./build/server/index.js"]

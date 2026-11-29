@@ -2,7 +2,7 @@
 // at `/<kind>/tropes/<slug>`. Pure rules shared by the page, its robots tag and the sitemap.
 import type { Kind } from "../browse/address"
 import { tropeLabel } from "../trope-filter"
-import { tropeById, tropeSlugOf } from "./catalog"
+import { TROPE_GROUPS, type TropeGroupId, tropeById, tropeSlugOf } from "./catalog"
 
 export const TV_TROPES_MAIN = "https://tvtropes.org/pmwiki/pmwiki.php/Main/"
 
@@ -54,22 +54,38 @@ export function tropeDirectory(
 	return out
 }
 
-/**
- * What the page says about the trope beyond its titles. Today the label comes from the TV Tropes id and every
- * write-up is held back whole (TV Tropes leaves spoilers unmarked on some pages and nothing tells which). Written
- * profiles (label, one-liner, phrasing, spoiler rule) slot in here.
- */
+/** What the page says about the trope beyond its titles. */
 export interface TropeProfile {
 	label: string
 	/** One line of GoodWatch's own, when written. Null: the TV Tropes opening stands alone. */
 	line: string | null
 	/** "with Schmuck Bait": how a title reads with the trope. */
 	say: string
+	/** The written group, when one fits. */
+	group: TropeGroupId | null
 	/** Hide every write-up whole, not just the parts TV Tropes marks. */
 	spoilersOff: boolean
 }
 
-export function tropeProfile(e: Pick<TropeEntry, "url">): TropeProfile {
-	const label = tropeLabel(e.url)
-	return { label, line: null, say: `with ${label}`, spoilersOff: true }
+/** A written profile as the data file stores it: label, line, say, group, and whether the trope gives away endings. */
+export type WrittenProfile = [
+	label: string,
+	line: string,
+	say: string,
+	group: string | null,
+	endings: boolean,
+]
+
+/**
+ * The trope's profile: the written one, or a default whose label comes from the TV Tropes id. Write-ups stay held back
+ * whole either way: the written ending flags haven't been reviewed, and TV Tropes leaves some spoilers unmarked.
+ */
+export function tropeProfile(e: Pick<TropeEntry, "url">, written?: WrittenProfile): TropeProfile {
+	if (!written) {
+		const label = tropeLabel(e.url)
+		return { label, line: null, say: `with ${label}`, group: null, spoilersOff: true }
+	}
+	const [label, line, say, group] = written
+	const known = TROPE_GROUPS.find((g) => g.id === group)
+	return { label, line, say, group: known?.id ?? null, spoilersOff: true }
 }
