@@ -13,6 +13,7 @@ import {
 	tropeMembers as sharedMembers,
 	tropeMembersVersion,
 } from "./trope-members.server"
+import { openingOf } from "~/domain/tropes/opening"
 import { pageTropeById } from "./written-tropes.server"
 
 /** Starts (or joins) the membership load (T1's shared cache); resolves once every trope has been tried once. */
@@ -94,11 +95,13 @@ export async function tropeExamples(id: string, keys: TitleKey[]): Promise<Trope
 	return want.flatMap((k) => byKey.get(k) ?? [])
 }
 
+const OPENING_READ = 900
+
 /** What the trope is, from the TV Tropes catalog: its first one or two sentences, plain text. */
 export async function tropeOpening(id: string): Promise<string | null> {
 	return remember(`open|${id}`, 12 * 60 * 60 * 1000, async () => {
 		const rows = await query<{ description: string | null }>(
-			"SELECT substr(description, 1, 900) AS description FROM trope_catalog_page WHERE url = ? LIMIT 1",
+			`SELECT substr(description, 1, ${OPENING_READ}) AS description FROM trope_catalog_page WHERE url = ? LIMIT 1`,
 			[tropeUrlOf(id)],
 			{ timeoutMs: 3000 },
 		).catch(() => [])
@@ -109,12 +112,8 @@ export async function tropeOpening(id: string): Promise<string | null> {
 			.map((p) => p.replace(/\s+/g, " ").trim())
 			.find((p) => p.length > 60 && !/^(?:This|The following) (?:page|trope) /i.test(p))
 		if (!para) return null
-		const sentences = para.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [para]
-		let out = ""
-		for (const s of sentences) {
-			if (out && out.length + s.length > 280) break
-			out += s
-		}
-		return out.trim()
+		// The read stops at OPENING_READ characters: the last paragraph's last sentence may be cut off.
+		const cut = raw.length >= OPENING_READ && raw.replace(/\s+/g, " ").trim().endsWith(para)
+		return openingOf(para, cut)
 	})
 }

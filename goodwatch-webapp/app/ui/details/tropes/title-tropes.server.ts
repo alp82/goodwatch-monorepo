@@ -7,16 +7,10 @@
 // The whole read is kept in the data cache (titleTropes); the pages get it in cuts (tropes-data.ts): the sub-page's
 // HTML carries the index (tropesPageState), the title page's the two cards (tropesTeaserState), the write-ups come
 // to the browser on demand (api.title-tropes).
-import {
-	type DehydratedState,
-	QueryClient,
-	dehydrate,
-} from "@tanstack/react-query"
+import { sentencesOf } from "~/domain/tropes/opening"
+import { type DehydratedState, QueryClient, dehydrate } from "@tanstack/react-query"
 import { readTropeDescriptions } from "~/server/profile/trope-catalog.server"
-import {
-	type TropePageReferences,
-	createTropeReferenceReader,
-} from "~/server/profile/trope-pages"
+import { type TropePageReferences, createTropeReferenceReader } from "~/server/profile/trope-pages"
 import { htmlToText } from "~/server/profile/trope-text"
 import { tropeTarget } from "~/server/profile/trope-uri-pool"
 import { cached } from "~/utils/cache"
@@ -39,11 +33,8 @@ interface Row {
 	length: number | null
 }
 
-const read = <T extends {}>(
-	sql: string,
-	params: (string | number)[],
-	timeoutMs = 4000,
-) => query<T>(sql, params, { timeoutMs })
+const read = <T extends {}>(sql: string, params: (string | number)[], timeoutMs = 4000) =>
+	query<T>(sql, params, { timeoutMs })
 const resolve = createTropeReferenceReader((sql, params) =>
 	read(sql, params as (string | number)[], 2500),
 )
@@ -55,8 +46,7 @@ async function batched<T extends {}>(
 ) {
 	const out: T[] = []
 	const batches: string[][] = []
-	for (let i = 0; i < keys.length; i += size)
-		batches.push(keys.slice(i, i + size))
+	for (let i = 0; i < keys.length; i += size) batches.push(keys.slice(i, i + size))
 	let next = 0
 	await Promise.all(
 		Array.from({ length: Math.min(4, batches.length) }, async () => {
@@ -82,20 +72,14 @@ export async function loadTitleTropes(
 			"SELECT name, url, coalesce(content_length, 0) AS length FROM trope WHERE media_type = ? AND media_tmdb_id = ? ORDER BY name, url LIMIT 5000",
 			[type, id],
 		),
-		read<{ tropes: string[] | null }>(
-			`SELECT tropes FROM ${type} WHERE tmdb_id = ? LIMIT 1`,
-			[id],
-		),
+		read<{ tropes: string[] | null }>(`SELECT tropes FROM ${type} WHERE tmdb_id = ? LIMIT 1`, [id]),
 	])
 	const lead = new Set(leadRun(details[0]?.tropes ?? []))
 	const urls = [...new Set(rows.flatMap((r) => r.url ?? []))]
 	const references = await resolve(urls).catch((): TropePageReferences => ({}))
 
 	// One entry per target, keeping its longest write-up.
-	const byTarget = new Map<
-		string,
-		{ row: Row; title: string | null; lead: boolean }
-	>()
+	const byTarget = new Map<string, { row: Row; title: string | null; lead: boolean }>()
 	for (const row of rows) {
 		const target = tropeTarget(row.name, row.url, references)
 		const old = byTarget.get(target)
@@ -138,9 +122,7 @@ export async function loadTitleTropes(
 		),
 	])
 	const described = new Map(descriptions.map((d) => [d.url, d]))
-	const contentOf = new Map(
-		contents.map((c) => [`${c.name}\u0000${c.url ?? ""}`, c.content ?? ""]),
-	)
+	const contentOf = new Map(contents.map((c) => [`${c.name}\u0000${c.url ?? ""}`, c.content ?? ""]))
 	const countOf = new Map(counts.map((c) => [c.url, Number(c.n)]))
 
 	const tropes: PageTrope[] = targets.map(([target, t]) => {
@@ -175,8 +157,7 @@ export const titleTropes = (type: "movie" | "show", id: number) =>
 		params: { type, id },
 		ttlMinutes: TROPES_TTL_MINUTES,
 		staleMinutes: TROPES_TTL_MINUTES,
-		target: ({ type, id }: { type: "movie" | "show"; id: number }) =>
-			loadTitleTropes(type, id),
+		target: ({ type, id }: { type: "movie" | "show"; id: number }) => loadTitleTropes(type, id),
 	})
 
 // The title page reads only its two cards, so they are kept on their own (about 1 KB) and a title page doesn't read
@@ -254,16 +235,13 @@ export async function tropesTeaserState(
 }
 
 /** The description opening for one trope, as the profile shows it. */
-export async function loadTropeOpening(
-	url: string,
-): Promise<TropeOpening | null> {
+export async function loadTropeOpening(url: string): Promise<TropeOpening | null> {
 	const d = await readTropeDescriptions([url])
 	return d[url]?.opening ?? null
 }
 
 /** A–Z ignores the leading quote or article-free punctuation ("\"Bringer of War\" Music" sorts under B). */
-export const sortKey = (name: string) =>
-	name.replace(/^[^\p{L}\p{N}]+/u, "").toLowerCase()
+export const sortKey = (name: string) => name.replace(/^[^\p{L}\p{N}]+/u, "").toLowerCase()
 
 /**
  * The most telling: the page's own signature run first, then by how much TV Tropes says about it here (write-up
@@ -272,14 +250,11 @@ export const sortKey = (name: string) =>
  */
 function signatureOf(tropes: PageTrope[], n = 6) {
 	const fit = tropes.filter((t) => t.teaser && t.meaning && t.length >= 250)
-	const score = (t: PageTrope) =>
-		t.length * Math.log(20_000 / Math.max(3, t.titles ?? 400))
+	const score = (t: PageTrope) => t.length * Math.log(20_000 / Math.max(3, t.titles ?? 400))
 	// At most two from one name family ("Adaptation …", "Adaptational …"), so the lead isn't one kind.
 	const family = (t: PageTrope) => sortKey(t.name).slice(0, 5)
 	const out: PageTrope[] = []
-	for (const t of [...fit].sort(
-		(a, b) => Number(b.lead) - Number(a.lead) || score(b) - score(a),
-	)) {
+	for (const t of [...fit].sort((a, b) => Number(b.lead) - Number(a.lead) || score(b) - score(a))) {
 		if (out.length >= n) break
 		if (out.filter((o) => family(o) === family(t)).length < 2) out.push(t)
 	}
@@ -289,8 +264,7 @@ function signatureOf(tropes: PageTrope[], n = 6) {
 /** The leading run some pages list before their A to Z (the same rule orderTropes uses). */
 function leadRun(tropes: string[]) {
 	let start = tropes.length - 1
-	while (start > 0 && tropes[start - 1].localeCompare(tropes[start]) <= 0)
-		start--
+	while (start > 0 && tropes[start - 1].localeCompare(tropes[start]) <= 0) start--
 	return start > 10 ? [] : tropes.slice(0, start)
 }
 
@@ -307,9 +281,7 @@ function meaningOf(head: string | null) {
 				!/^(?:This|The following) (?:page|trope) /i.test(p),
 		)
 	if (!paragraph) return null
-	const sentences = paragraph.match(/[^.!?]+[.!?]+["”')\]]*(?=\s|$)/g) ?? [
-		paragraph,
-	]
+	const sentences = sentencesOf(paragraph)
 	// A short opener ("This is the opposite of X.") says little alone: take the next sentence too.
 	const first =
 		sentences[0].length < 70 && sentences[1]
