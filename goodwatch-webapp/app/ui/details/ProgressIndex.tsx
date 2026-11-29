@@ -1,6 +1,7 @@
 // "On this page": one entry per section with its icon, its name, a muted gist, and a thin line that fills as the
 // section is read (written by useReading). Every section on screen is highlighted, not just one.
 import type { ComponentType } from "react"
+import { TropeNames } from "~/ui/tropes/TropeName"
 
 export interface IndexItem {
 	/** The section's element id on the page. */
@@ -12,10 +13,7 @@ export interface IndexItem {
 }
 
 /** A line that fills as section `id` is read (transform only). */
-function ReadProgress({
-	id,
-	className = "",
-}: { id: string; className?: string }) {
+function ReadProgress({ id, className = "" }: { id: string; className?: string }) {
 	return (
 		<span
 			aria-hidden="true"
@@ -34,7 +32,11 @@ function IndexEntry({
 	item,
 	on,
 	onJump,
-}: { item: IndexItem; on: boolean; onJump: (id: string) => void }) {
+}: {
+	item: IndexItem
+	on: boolean
+	onJump: (id: string) => void
+}) {
 	const Icon = item.icon
 	return (
 		<button
@@ -42,9 +44,7 @@ function IndexEntry({
 			aria-current={on ? "location" : undefined}
 			onClick={() => onJump(item.id)}
 			className={`group flex w-full cursor-pointer items-start gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-150 ${
-				on
-					? "bg-white/[.06] text-white"
-					: "text-gray-400 hover:bg-white/[.03] hover:text-gray-100"
+				on ? "bg-white/[.06] text-white" : "text-gray-400 hover:bg-white/[.03] hover:text-gray-100"
 			}`}
 		>
 			<Icon
@@ -54,7 +54,7 @@ function IndexEntry({
 				<span className="block truncate text-sm font-medium">{item.label}</span>
 				{item.peek && (
 					<span className="mt-0.5 block truncate text-xs text-gray-500">
-						{item.peek}
+						{item.id === "tropes" ? <TropeNames text={item.peek} /> : item.peek}
 					</span>
 				)}
 				<ReadProgress id={item.id} className="mt-1.5" />
@@ -78,11 +78,7 @@ export function ProgressIndex({
 			<ul className="flex flex-col gap-0.5">
 				{items.map((item) => (
 					<li key={item.id}>
-						<IndexEntry
-							item={item}
-							on={visible.includes(item.id)}
-							onJump={onJump}
-						/>
+						<IndexEntry item={item} on={visible.includes(item.id)} onJump={onJump} />
 					</li>
 				))}
 			</ul>

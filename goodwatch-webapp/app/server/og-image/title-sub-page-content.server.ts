@@ -2,6 +2,7 @@
 // details for the fingerprint and at a glance, its tropes for the tropes card. A sub-page that answers 404 (no
 // fingerprint, no tropes) has no card: its builder returns null too. Posters are TMDB URLs here; og-image.server.tsx
 // inlines them.
+import { isCrudeTrope } from "~/domain/tropes/crude"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import {
 	dollars,
@@ -19,41 +20,26 @@ import type {
 	OgTitleGlanceContent,
 	OgTitleTropesContent,
 } from "~/ui/og-image/TitleSubPageCards"
-import {
-	TITLE_SUB_PAGE_CARD_COPY as COPY,
-	MEDIA_LABELS,
-} from "~/ui/og-image/copy"
+import { TITLE_SUB_PAGE_CARD_COPY as COPY, MEDIA_LABELS } from "~/ui/og-image/copy"
 import { languageName, regionName } from "~/utils/display-names"
 import { tmdbImageUrl } from "~/utils/tmdb-image"
 
 type Media = MovieResult | ShowResult
 
 export type TitleSubPage = "fingerprint" | "tropes" | "at-a-glance"
-export const TITLE_SUB_PAGES: readonly TitleSubPage[] = [
-	"fingerprint",
-	"tropes",
-	"at-a-glance",
-]
+export const TITLE_SUB_PAGES: readonly TitleSubPage[] = ["fingerprint", "tropes", "at-a-glance"]
 
 const poster = (media: Media) =>
-	media.details.poster_path
-		? tmdbImageUrl(media.details.poster_path, "w500")
-		: null
+	media.details.poster_path ? tmdbImageUrl(media.details.poster_path, "w500") : null
 
 /** The fingerprint card: the strongest feelings the title page names, at most four. Null without a fingerprint. */
-export function fingerprintCardContent(
-	media: Media,
-): OgTitleFingerprintContent | null {
+export function fingerprintCardContent(media: Media): OgTitleFingerprintContent | null {
 	const input = fingerprintInput(media)
 	if (!input) return null
 	const reading = readTitle(input)
 	return {
 		kind: "title-fingerprint",
-		tag: [
-			COPY.fingerprintTag,
-			MEDIA_LABELS[media.mediaType],
-			media.details.release_year,
-		]
+		tag: [COPY.fingerprintTag, MEDIA_LABELS[media.mediaType], media.details.release_year]
 			.filter(Boolean)
 			.join(" · "),
 		title: media.details.title,
@@ -87,17 +73,15 @@ export function tropesCardContent(
 	const taken = new Set(signature.map((t) => t.id))
 	const rest = all.tropes
 		.filter((t) => !taken.has(t.id) && t.name.length <= MAX_NAME)
-		.sort(
-			(a, b) =>
-				(a.titles ?? Number.POSITIVE_INFINITY) -
-				(b.titles ?? Number.POSITIVE_INFINITY),
-		)
+		.sort((a, b) => (a.titles ?? Number.POSITIVE_INFINITY) - (b.titles ?? Number.POSITIVE_INFINITY))
+	// A picture can't cover a crude name, so it names the next ones instead.
+	const named = [...signature, ...rest].filter((t) => !isCrudeTrope(t.id))
 	return {
 		kind: "title-tropes",
 		title: media.details.title,
 		poster: poster(media),
 		total: all.total,
-		tropes: [...signature, ...rest].slice(0, CLOUD_NAMES).map((t) => t.name),
+		tropes: named.slice(0, CLOUD_NAMES).map((t) => t.name),
 	}
 }
 
@@ -137,9 +121,7 @@ export function glanceCardContent(media: Media): OgTitleGlanceContent {
 		rated ? { label: t.rated, value: rated } : null,
 		country ? { label: t.madeIn, value: regionName(country) } : null,
 		lang ? { label: t.language, value: languageName(lang.original) } : null,
-		d.revenue && d.revenue > 0
-			? { label: t.boxOffice, value: dollars(d.revenue) }
-			: null,
+		d.revenue && d.revenue > 0 ? { label: t.boxOffice, value: dollars(d.revenue) } : null,
 		genres.length ? { label: t.genres, value: genres[0] } : null,
 	]
 	return {

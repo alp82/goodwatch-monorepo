@@ -25,6 +25,8 @@ import { MENU, SHELL, TAP } from "~/ui/filter-bar/motion"
 import { PageTitle, SectionHeading } from "~/ui/heading"
 import { RowArrows, StepButton, useStepRow } from "~/ui/row-arrows"
 import { TitlePosterCard } from "~/ui/title-card/TitlePosterCard"
+import { PlaceName } from "~/ui/tropes/TropeName"
+import { withoutCrudeNames } from "~/domain/tropes/crude"
 import type { PlaceRef, ShowTitle, TraitWord as Trait } from "~/domain/browse/types"
 import {
 	PANEL,
@@ -819,15 +821,15 @@ export function PartLink({
 				className={`flex items-center gap-2 rounded-full text-sm font-bold text-white transition-colors hover:text-amber-200 ${RING}`}
 			>
 				<PlaceMark place={place} size={14} />
-				{place.label}
+				<PlaceName place={place} />
 			</Link>
 			{removeTo && (
 				<Link
 					to={removeTo}
 					prefetch="intent"
 					preventScrollReset
-					aria-label={`Without ${place.label}`}
-					title={`Without ${place.label}`}
+					aria-label={`Without ${withoutCrudeNames(place.label)}`}
+					title={`Without ${withoutCrudeNames(place.label)}`}
 					className={`grid h-6 w-6 place-items-center rounded-full text-gray-400 transition-colors hover:bg-white/10 hover:text-white ${RING}`}
 				>
 					<svg viewBox="0 0 12 12" className="h-2.5 w-2.5" aria-hidden>

@@ -4,41 +4,33 @@
 // with how many paragraphs follow. Spec: docs/implementation/trope-description-doc.md, step 3.
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/20/solid"
 import { Fragment, useEffect, useRef, useState } from "react"
-import {
-	type LinkRun,
-	type MarkedText,
-	type TropeOpening,
-	markRuns,
-} from "~/utils/trope-opening"
+import { crudeRanges, isCrudeTrope } from "~/domain/tropes/crude"
+import { TropeNames, TropeText } from "~/ui/tropes/TropeName"
+import { type LinkRun, type MarkedText, type TropeOpening, markRuns } from "~/utils/trope-opening"
 
 const LINK =
 	"text-sky-200 underline decoration-sky-300/60 decoration-1 underline-offset-[3px] hover:text-sky-100 hover:decoration-sky-200"
 
-function Parts({ run }: { run: LinkRun }) {
+/** `live`: the words are there to press. Under a spoiler cover a name is covered without a press of its own. */
+function Parts({ run, live, of }: { run: LinkRun; live: boolean; of: string }) {
+	const whole = run.parts.map((p) => p.text).join("")
+	// A crude name that emphasis cuts in two is covered whole.
+	if ((run.href || isCrudeTrope(of)) && crudeRanges(whole).length)
+		return <TropeNames text={whole} shown={live ? undefined : false} />
 	return run.parts.map((p) =>
-		p.em ? (
-			<em key={p.key}>{p.text}</em>
-		) : (
-			<Fragment key={p.key}>{p.text}</Fragment>
-		),
+		p.em ? <em key={p.key}>{p.text}</em> : <Fragment key={p.key}>{p.text}</Fragment>,
 	)
 }
 
-function Links({ links, live }: { links: LinkRun[]; live: boolean }) {
+function Links({ links, live, of }: { links: LinkRun[]; live: boolean; of: string }) {
 	return links.map((run) =>
 		run.href && live ? (
-			<a
-				key={run.key}
-				href={run.href}
-				target="_blank"
-				rel="noreferrer"
-				className={LINK}
-			>
-				<Parts run={run} />
+			<a key={run.key} href={run.href} target="_blank" rel="noreferrer" className={LINK}>
+				<Parts run={run} live={live} of={of} />
 				<span className="sr-only"> (opens TV Tropes in a new tab)</span>
 			</a>
 		) : (
-			<Parts key={run.key} run={run} />
+			<Parts key={run.key} run={run} live={live} of={of} />
 		),
 	)
 }
@@ -48,7 +40,7 @@ function Links({ links, live }: { links: LinkRun[]; live: boolean }) {
  * stays when the button goes and takes the focus, so keyboard and screen reader users land on the uncovered text
  * (announced as a spoiler) rather than on the page body. Only the covered text blurs, never the focus ring.
  */
-function Spoiler({ links }: { links: LinkRun[] }) {
+function Spoiler({ links, of }: { links: LinkRun[]; of: string }) {
 	const [open, setOpen] = useState(false)
 	const wrapper = useRef<HTMLSpanElement>(null)
 	const hadFocus = useRef(false)
@@ -64,7 +56,7 @@ function Spoiler({ links }: { links: LinkRun[] }) {
 			{open ? (
 				<>
 					<span className="sr-only">Spoiler: </span>
-					<Links links={links} live />
+					<Links links={links} live of={of} />
 				</>
 			) : (
 				<button
@@ -77,7 +69,7 @@ function Spoiler({ links }: { links: LinkRun[] }) {
 					className="inline cursor-pointer rounded-sm bg-white/10 text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-sky-300/70"
 				>
 					<span aria-hidden className="blur-[4px]">
-						<Links links={links} live={false} />
+						<Links links={links} live={false} of={of} />
 					</span>
 				</button>
 			)}
@@ -85,12 +77,12 @@ function Spoiler({ links }: { links: LinkRun[] }) {
 	)
 }
 
-function Marked({ m }: { m: MarkedText }) {
+function Marked({ m, of }: { m: MarkedText; of: string }) {
 	return markRuns(m).map((run) =>
 		run.spoiler ? (
-			<Spoiler key={run.key} links={run.links} />
+			<Spoiler key={run.key} links={run.links} of={of} />
 		) : (
-			<Links key={run.key} links={run.links} live />
+			<Links key={run.key} links={run.links} live of={of} />
 		),
 	)
 }
@@ -98,8 +90,15 @@ function Marked({ m }: { m: MarkedText }) {
 export function DescriptionOpening({
 	opening,
 	url,
+	of,
 	className = "",
-}: { opening: TropeOpening; url: string; className?: string }) {
+}: {
+	opening: TropeOpening
+	url: string
+	/** The trope it's about: its name is covered in the text too when crude. */
+	of: string
+	className?: string
+}) {
 	const { blocks, more } = opening
 	return (
 		<div className={className}>
@@ -113,17 +112,13 @@ export function DescriptionOpening({
 									// biome-ignore lint/suspicious/noArrayIndexKey: items never reorder
 									key={k}
 									className="relative pl-4"
-									style={
-										item.depth
-											? { marginLeft: `${item.depth * 1.25}rem` }
-											: undefined
-									}
+									style={item.depth ? { marginLeft: `${item.depth * 1.25}rem` } : undefined}
 								>
 									<span
 										aria-hidden
 										className="absolute top-[0.7em] left-0.5 size-1.5 rounded-full bg-sky-400/60"
 									/>
-									<Marked m={item} />
+									<Marked m={item} of={of} />
 								</li>
 							))}
 						</ul>
@@ -133,12 +128,12 @@ export function DescriptionOpening({
 							key={i}
 							className="pt-1 text-xs font-bold tracking-[0.12em] text-gray-400 uppercase"
 						>
-							{b.text}
+							<TropeText of={of} text={b.text} />
 						</p>
 					) : (
 						// biome-ignore lint/suspicious/noArrayIndexKey: blocks never reorder
 						<p key={i}>
-							<Marked m={b} />
+							<Marked m={b} of={of} />
 						</p>
 					),
 				)}
@@ -152,11 +147,7 @@ export function DescriptionOpening({
 				>
 					{more ? "Keep reading on TV Tropes" : "Read it on TV Tropes"}
 					{/* One paragraph left only when the opening is one long paragraph: no count then. */}
-					{more > 1 && (
-						<span className="font-normal text-gray-500">
-							· {more} more paragraphs
-						</span>
-					)}
+					{more > 1 && <span className="font-normal text-gray-500">· {more} more paragraphs</span>}
 					<ArrowTopRightOnSquareIcon className="size-4" aria-hidden />
 					<span className="sr-only">(opens in a new tab)</span>
 				</a>

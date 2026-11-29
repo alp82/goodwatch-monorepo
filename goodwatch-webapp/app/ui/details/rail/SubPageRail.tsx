@@ -4,11 +4,7 @@
 // - useSubParts: the sub-page's parts, the one being read, and a jump to one. At a glance: its rows (published by
 //   at-a-glance/AtAGlancePage.tsx). Tropes: Signature tropes and Every trope, A to Z (the tropes page's two panes; the
 //   open trope is the second's), from the tropes page's own state. The fingerprint has no parts.
-import {
-	DocumentTextIcon,
-	FingerPrintIcon,
-	TagIcon,
-} from "@heroicons/react/24/outline"
+import { DocumentTextIcon, FingerPrintIcon, TagIcon } from "@heroicons/react/24/outline"
 import { type ComponentType, type MouseEvent, useEffect, useState } from "react"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { CAPTION, fmt } from "~/ui/details/page-ui"
@@ -77,16 +73,13 @@ export function useSubParts(kind: SubKind): SubParts {
 				{
 					id: "tropes-a-z",
 					label: t?.open ? t.open.name : "Every trope, A to Z",
+					trope: t?.open?.id,
 					meta: t?.total ? fmt(t.total) : null,
 				},
 			],
 			current: t ? (t.open ? "tropes-a-z" : "tropes-signature") : null,
 			select: (id) =>
-				id === "tropes-signature"
-					? t?.showSignature()
-					: t?.open
-						? undefined
-						: t?.openFirst(),
+				id === "tropes-signature" ? t?.showSignature() : t?.open ? undefined : t?.openFirst(),
 		}
 	return { parts: [], current: null, select: () => {} }
 }
@@ -102,9 +95,7 @@ function useOwnEntry(media: Media, kind: SubKind): KeptEntry | null {
 	const hydrated = useHydrated()
 	const key = `${media.mediaType}-${media.details.tmdb_id}`
 	const find = () => keptEntries(key)?.find((e) => e.id === kind) ?? null
-	const [entry, setEntry] = useState<KeptEntry | null>(() =>
-		hydrated ? find() : null,
-	)
+	const [entry, setEntry] = useState<KeptEntry | null>(() => (hydrated ? find() : null))
 	useEffect(() => {
 		const kept = find()
 		if (kept) setEntry(kept)
@@ -117,7 +108,12 @@ export function SubPageRail({
 	kind,
 	back,
 	sub,
-}: { media: Media; kind: SubKind; back: WayBack; sub: SubParts }) {
+}: {
+	media: Media
+	kind: SubKind
+	back: WayBack
+	sub: SubParts
+}) {
 	const kept = useOwnEntry(media, kind)
 	const t = useTropesBridge()
 	const base = back.to.split("#")[0]
@@ -125,24 +121,21 @@ export function SubPageRail({
 		id: p.id,
 		label: p.label,
 		meta: p.meta,
+		trope: p.trope,
 		onSelect: () => sub.select(p.id),
 		extra:
-			p.id === "tropes-a-z" && t ? (
-				<Letters has={t.letters} onPick={t.jumpLetter} />
-			) : undefined,
+			p.id === "tropes-a-z" && t ? <Letters has={t.letters} onPick={t.jumpLetter} /> : undefined,
 		// At a glance's rows are blocks on the page: the line spans what is on screen.
-		...(kind === "tropes"
-			? {}
-			: { target: () => document.getElementById(p.id) }),
+		...(kind === "tropes" ? {} : { target: () => document.getElementById(p.id) }),
 	}))
 	const peek =
-		kept?.peek ??
-		(kind === "tropes" && t?.total ? `${fmt(t.total)} from TV Tropes` : null)
+		kept?.peek ?? (kind === "tropes" && t?.total ? `${fmt(t.total)} from TV Tropes` : null)
 	const own: NavEntry = {
 		id: kind,
 		label: kept?.label ?? SUB[kind].label,
 		icon: keptIcons.get(kind) ?? FALLBACK_ICONS[kind] ?? DocumentTextIcon,
 		peek,
+		tropes: kind === "tropes",
 		selected: true,
 		progress: `sub-${kind}`,
 		href: `${base}#${SUB[kind].section}`,
@@ -173,10 +166,7 @@ export function SubPageRail({
 }
 
 /** The tropes' letters, small, under "Every trope, A to Z": they move the list. */
-function Letters({
-	has,
-	onPick,
-}: { has: Set<string>; onPick: (l: string) => void }) {
+function Letters({ has, onPick }: { has: Set<string>; onPick: (l: string) => void }) {
 	return (
 		<fieldset className="mt-0.5 mb-1 grid min-w-0 grid-cols-9 gap-px border-0 pr-1 pl-2.5">
 			<legend className="sr-only">Jump to a letter</legend>

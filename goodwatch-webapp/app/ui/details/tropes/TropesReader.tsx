@@ -7,7 +7,9 @@ import { type ReactNode, type Ref, type RefObject, useEffect, useId, useMemo, us
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { CAPTION, Kbd, Reveal, SearchField, fmt } from "~/ui/details/page-ui"
 import type { TitleInfo } from "~/ui/details/sub-page/paths"
+import { spokenTrope } from "~/domain/tropes/crude"
 import { TINT_STICKY } from "~/ui/details/tint-surface"
+import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 import { SIGNATURE_CARD, SignatureCardFace } from "./TropeCard"
 import type { Skip } from "./TropeCard"
 import { LETTERS, type Row, type TropesPageState, letterId, letterOf, rowId } from "./model"
@@ -295,7 +297,9 @@ export function TropesReader({ s, info }: Props) {
 															<span
 																className={`min-w-0 flex-1 truncate text-[15px] ${on ? "font-semibold text-white" : "font-medium text-gray-200"}`}
 															>
-																<Marked text={t.name} q={s.q} />
+																<TropeName of={t.id} label={t.name}>
+																	<Marked text={t.name} q={s.q} />
+																</TropeName>
 															</span>
 															{t.picks && (
 																<span
@@ -313,7 +317,9 @@ export function TropesReader({ s, info }: Props) {
 															<span
 																className={`mt-0.5 truncate text-[13px] ${t.lineFromWriteUp ? "text-gray-400 italic" : "text-gray-500"}`}
 															>
-																<Marked text={t.line} q={s.q} />
+																<TropeText of={t.id} text={t.line}>
+																	<Marked text={t.line} q={s.q} />
+																</TropeText>
 															</span>
 														)}
 													</button>
@@ -385,7 +391,7 @@ function StepButtons({
 				className={btn}
 				disabled={!prev}
 				onClick={() => prev && s.setOpen(prev.id)}
-				aria-label={prev ? `Previous: ${prev.name}` : "Previous"}
+				aria-label={prev ? `Previous: ${spokenTrope(prev.id, prev.name)}` : "Previous"}
 			>
 				<ChevronLeftIcon aria-hidden className="size-4" />
 			</button>
@@ -394,7 +400,7 @@ function StepButtons({
 				className={btn}
 				disabled={!next}
 				onClick={() => next && s.setOpen(next.id)}
-				aria-label={next ? `Next: ${next.name}` : "Next"}
+				aria-label={next ? `Next: ${spokenTrope(next.id, next.name)}` : "Next"}
 			>
 				<ChevronRightIcon aria-hidden className="size-4" />
 			</button>
@@ -426,7 +432,7 @@ function TropeArticle({
 				id={headingId}
 				className="mt-5 text-balance text-[1.75rem] leading-tight font-semibold tracking-tight text-white sm:text-[2.1rem]"
 			>
-				{t.name}
+				<TropeName of={t.id} label={t.name} />
 			</h2>
 			<MetaLine t={t} signature={isSignature(s, t)} className="mt-3" />
 			<div className="mt-7">
@@ -449,10 +455,12 @@ function TropeArticle({
 					<span className="min-w-0 flex-1">
 						<span className={`${CAPTION} block`}>Next</span>
 						<span className="mt-0.5 block truncate text-base font-semibold text-white">
-							{next.name}
+							<TropeName of={next.id} label={next.name} />
 						</span>
 						{next.meaning && (
-							<span className="mt-0.5 block truncate text-sm text-gray-500">{next.meaning}</span>
+							<span className="mt-0.5 block truncate text-sm text-gray-500">
+								<TropeText of={next.id} text={next.meaning} />
+							</span>
 						)}
 					</span>
 					<ChevronRightIcon
@@ -503,7 +511,7 @@ function ReadingSheet(props: {
 			// biome-ignore lint/a11y/useSemanticElements: a full-screen layer over the page, not a modal <dialog>
 			role="dialog"
 			aria-modal="true"
-			aria-label={t.name}
+			aria-label={spokenTrope(t.id, t.name)}
 			className="fixed inset-0 z-[70] flex flex-col bg-gray-900 lg:hidden"
 		>
 			<div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] px-2">

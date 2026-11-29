@@ -25,6 +25,7 @@ import { DISPLAY, Empty, GuestPage } from "~/ui/my-pages/bits"
 import { usePathViewer } from "~/ui/navigation/NavigationContext"
 import { teaser } from "~/ui/profile/tropes/model"
 import { LicenseCredit } from "~/ui/profile/tropes/parts"
+import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 import { useUser } from "~/utils/auth"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import { openingLead } from "~/utils/trope-opening"
@@ -204,13 +205,15 @@ function TropeHead({ trope, kind }: { trope: MemberTropeRef; kind: RecKind }) {
 			>
 				← All picks for you
 			</Link>
-			<h2 className={`${DISPLAY} mt-1 text-3xl text-white sm:text-4xl`}>{trope.name}</h2>
+			<h2 className={`${DISPLAY} mt-1 text-3xl text-white sm:text-4xl`}>
+				<TropeName of={trope.id} label={trope.name} />
+			</h2>
 			<p className="mt-1 max-w-2xl text-sm text-gray-400">
 				Your #{trope.rank} trope · you scored {trope.loved} of {trope.count} titles with it 8+.
 			</p>
 			{line && (
 				<p className="mt-2 max-w-2xl text-sm text-gray-500">
-					{line}{" "}
+					<TropeText of={trope.id} text={line} />{" "}
 					<a
 						href={description?.url || trope.id}
 						target="_blank"
@@ -258,7 +261,7 @@ function YourTropes({
 								className={`inline-flex min-h-8 items-baseline gap-1 text-left hover:text-white ${t.id === current ? "font-bold text-white" : "text-gray-400"}`}
 							>
 								<span className="text-gray-600 tabular-nums">{t.rank}.</span>
-								{t.name}
+								<TropeName of={t.id} label={t.name} />
 							</Link>
 						</li>
 					))}

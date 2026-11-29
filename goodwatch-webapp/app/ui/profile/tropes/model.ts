@@ -2,6 +2,7 @@
 // choice would leave, the band tiers, and the teaser line. The page re-runs these in the browser on every filter
 // change; the owner's pool comes from loadProfileTropes. Spec: docs/implementation/taste-redesign.md, decision 3.
 import { GENRE_COLOR } from "../../../domain/genre-colors.ts"
+import { isCrudeTrope } from "../../../domain/tropes/crude.ts"
 import type { ProfileTitle } from "../../../domain/profile.ts"
 import {
 	type PoolTitle,
@@ -10,10 +11,7 @@ import {
 	leastTitles,
 	lovedZ,
 } from "../../../server/profile/tropes-model.ts"
-import {
-	type TropeOpening,
-	tropeOpening,
-} from "../../../utils/trope-opening.ts"
+import { type TropeOpening, tropeOpening } from "../../../utils/trope-opening.ts"
 
 export type Kind = "all" | "movie" | "show"
 export type MinScore = "any" | "7" | "8" | "9"
@@ -59,10 +57,8 @@ export const MINS: { key: MinScore; label: string }[] = [
 ]
 
 export const EARLY = 1960
-export const eraLabel = (era: number) =>
-	era === EARLY ? "Before 1970" : `${era}s`
-export const eraOf = (year: number) =>
-	Math.max(EARLY, Math.floor(year / 10) * 10)
+export const eraLabel = (era: number) => (era === EARLY ? "Before 1970" : `${era}s`)
+export const eraOf = (year: number) => Math.max(EARLY, Math.floor(year / 10) * 10)
 
 /** No hue of its own (type, era, score): the tiles' neutral wash. */
 export const NO_HUE = "#6b7280"
@@ -73,15 +69,9 @@ const round1 = (x: number) => Math.round(x * 10) / 10
 /** Whether a title passes the filters; `skip` leaves one filter out, for the counts its own choices show. */
 export function keeps(t: PoolTitle, f: Facets, skip?: keyof Facets) {
 	return (
-		(skip === "kind" ||
-			f.kind === "all" ||
-			t.m === (f.kind === "movie" ? 0 : 1)) &&
-		(skip === "genres" ||
-			!f.genres.length ||
-			t.g.some((g) => f.genres.includes(g))) &&
-		(skip === "eras" ||
-			!f.eras.length ||
-			(t.y != null && f.eras.includes(eraOf(t.y)))) &&
+		(skip === "kind" || f.kind === "all" || t.m === (f.kind === "movie" ? 0 : 1)) &&
+		(skip === "genres" || !f.genres.length || t.g.some((g) => f.genres.includes(g))) &&
+		(skip === "eras" || !f.eras.length || (t.y != null && f.eras.includes(eraOf(t.y)))) &&
 		(skip === "min" || f.min === "any" || t.s >= Number(f.min))
 	)
 }
@@ -113,10 +103,7 @@ export interface RankedTrope {
  * filtered set's 8+ share; ties on loved count, then name. `usual` is the filtered set's average score.
  */
 export function rankTropes(
-	pool: Pick<
-		TropePool,
-		"tropes" | "descriptions" | "urls" | "names" | "labels" | "schema"
-	>,
+	pool: Pick<TropePool, "tropes" | "descriptions" | "urls" | "names" | "labels" | "schema">,
 	subset: PoolTitle[],
 ): { ranked: RankedTrope[]; usual: number } {
 	const entries = new Map<number, { t: PoolTitle; d: number }[]>()
@@ -127,8 +114,7 @@ export function rankTropes(
 			list.push({ t, d: t.d[i] ?? 0 })
 		})
 	const least = leastTitles(subset.length)
-	const rate =
-		subset.filter((t) => t.s >= 8).length / Math.max(1, subset.length)
+	const rate = subset.filter((t) => t.s >= 8).length / Math.max(1, subset.length)
 	const ranked: RankedTrope[] = []
 	for (const [r, list] of entries) {
 		if (list.length < least) continue
@@ -148,12 +134,8 @@ export function rankTropes(
 			url: pool.urls[name] ?? "",
 		})
 	}
-	ranked.sort(
-		(a, b) => b.z - a.z || b.loved - a.loved || a.name.localeCompare(b.name),
-	)
-	const usual = subset.length
-		? round1(subset.reduce((a, t) => a + t.s, 0) / subset.length)
-		: 0
+	ranked.sort((a, b) => b.z - a.z || b.loved - a.loved || a.name.localeCompare(b.name))
+	const usual = subset.length ? round1(subset.reduce((a, t) => a + t.s, 0) / subset.length) : 0
 	return { ranked, usual }
 }
 
@@ -162,10 +144,8 @@ export function sortTropes(ranked: RankedTrope[], sort: SortKey) {
 	if (sort === "loved") return ranked
 	const by =
 		sort === "count"
-			? (a: RankedTrope, b: RankedTrope) =>
-					b.count - a.count || b.loved - a.loved
-			: (a: RankedTrope, b: RankedTrope) =>
-					b.average - a.average || b.count - a.count
+			? (a: RankedTrope, b: RankedTrope) => b.count - a.count || b.loved - a.loved
+			: (a: RankedTrope, b: RankedTrope) => b.average - a.average || b.count - a.count
 	return [...ranked].sort((a, b) => by(a, b) || a.name.localeCompare(b.name))
 }
 
@@ -217,15 +197,12 @@ export const teaser = (text: string | null | undefined) =>
 	text ? (text.match(/^[^.!?]+[.!?]+["')\]]*/)?.[0] ?? text) : null
 
 /** Classes that keep a trope name's words whole. Put `lang="en"` on the same element for the hyphens. */
-export const WHOLE_WORDS =
-	"[overflow-wrap:normal] [word-break:normal] hyphens-auto text-balance"
+export const WHOLE_WORDS = "[overflow-wrap:normal] [word-break:normal] hyphens-auto text-balance"
 
 /** The longest word, without the punctuation that hugs it ("Punctuated!", "\"Psycho\""). */
 export const longestWord = (name: string) =>
 	Math.max(
-		...name
-			.split(/\s+/)
-			.map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").length),
+		...name.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").length),
 	)
 
 /**
@@ -248,22 +225,18 @@ export function nameSize(name: string, slot: "hero" | "big") {
 			: "text-2xl sm:text-[26px]"
 }
 
-/** The page description: "The tropes @handle loves most: A, B and C." Null without ranked tropes. */
+/** The page description: "The tropes @handle loves most: A, B and C.", without crude names. Null without any. */
 export function tropesLine(
 	handle: string,
 	data:
 		| Pick<TropePool, "tropes" | "descriptions" | "urls" | "pool">
 		| { ranked: { name: string }[] },
 ) {
-	const names = (
-		"ranked" in data ? data.ranked : rankTropes(data, data.pool).ranked
-	)
-		.slice(0, 3)
+	const names = ("ranked" in data ? data.ranked : rankTropes(data, data.pool).ranked)
 		.map((t) => t.name)
+		.filter((name) => !isCrudeTrope(name))
+		.slice(0, 3)
 	if (!names.length) return undefined
-	const list =
-		names.length > 1
-			? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
-			: names[0]
+	const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]
 	return `The tropes @${handle} loves most: ${list}.`
 }

@@ -116,8 +116,6 @@ export interface Trope {
 	 * write-up is held back as a whole.
 	 */
 	spoilersOff: boolean
-	/** The name is covered until tapped. */
-	crude?: boolean
 }
 
 /** TV Tropes' Ending and Death tropes among ours, plus the karma tropes that are an ending by nature. */
@@ -716,9 +714,6 @@ export function tropeSlugOf(id: string): string {
 		.toLowerCase()
 }
 
-/** Catalogued tropes whose name is covered until tapped: a swear word, a slur or a crude term. */
-const CRUDE = new Set(["AssholeVictim"])
-
 export const TROPES: readonly Trope[] = (Object.keys(RAW) as TropeGroupId[]).flatMap((group) =>
 	RAW[group].map(([id, label, line, say, vs]) => ({
 		id,
@@ -729,7 +724,6 @@ export const TROPES: readonly Trope[] = (Object.keys(RAW) as TropeGroupId[]).fla
 		say: say ?? `with ${label}`,
 		vs,
 		spoilersOff: group === "endings" || SPOILERS_OFF.has(id),
-		crude: CRUDE.has(id) || undefined,
 	})),
 )
 

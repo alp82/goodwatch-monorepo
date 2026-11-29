@@ -21,11 +21,14 @@ import {
 	useRef,
 	useState,
 } from "react"
+import { TropeName, TropeNames } from "~/ui/tropes/TropeName"
 import { tmdbImageUrl } from "~/utils/tmdb-image"
 
 export interface NavChild {
 	id: string
 	label: string
+	/** The trope the label names (a crude name is covered). */
+	trope?: string
 	/** A count or a short note at the right. */
 	meta?: string | null
 	/** A small caption above the label (a shelf's reason). */
@@ -45,6 +48,8 @@ export interface NavEntry {
 	label: string
 	icon: ComponentType<{ className?: string }>
 	peek?: string | null
+	/** The peek names tropes: a crude name is covered. */
+	tropes?: boolean
 	/** On screen (the title page's highlight). */
 	on?: boolean
 	/** The entry this page is (a sub-page's own): highlighted, its children open. */
@@ -80,8 +85,7 @@ export const NAV_STYLE = /* css */ `
 `
 
 const reduced = () =>
-	typeof window !== "undefined" &&
-	window.matchMedia("(prefers-reduced-motion: reduce)").matches
+	typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /** Entries that moved since the last layout glide from where they were (transform only). */
 function useGlide(sig: string) {
@@ -91,21 +95,16 @@ function useGlide(sig: string) {
 		const ul = box.current
 		if (!ul) return
 		const next = new Map<string, number>()
-		for (const li of ul.querySelectorAll<HTMLElement>(
-			":scope > li[data-entry]",
-		)) {
+		for (const li of ul.querySelectorAll<HTMLElement>(":scope > li[data-entry]")) {
 			const id = li.dataset.entry ?? ""
 			const top = li.offsetTop
 			next.set(id, top)
 			const was = tops.current.get(id)
 			if (was === undefined || was === top || reduced()) continue
-			li.animate(
-				[{ transform: `translateY(${was - top}px)` }, { transform: "none" }],
-				{
-					duration: 220,
-					easing: "cubic-bezier(.2,.8,.2,1)",
-				},
-			)
+			li.animate([{ transform: `translateY(${was - top}px)` }, { transform: "none" }], {
+				duration: 220,
+				easing: "cubic-bezier(.2,.8,.2,1)",
+			})
 		}
 		tops.current = next
 	}, [sig])
@@ -116,12 +115,13 @@ export function RailNav({
 	entries,
 	label = "On this page",
 	back,
-}: { entries: NavEntry[]; label?: string; back?: NavBack }) {
+}: {
+	entries: NavEntry[]
+	label?: string
+	back?: NavBack
+}) {
 	const sig = entries
-		.map(
-			(e) =>
-				`${e.id}:${e.showChildren !== false ? (e.children?.length ?? 0) : 0}`,
-		)
+		.map((e) => `${e.id}:${e.showChildren !== false ? (e.children?.length ?? 0) : 0}`)
 		.join("|")
 	const box = useGlide(sig)
 	const nav = useRef<HTMLElement>(null)
@@ -139,22 +139,17 @@ export function RailNav({
 					return (
 						<li key={e.id} data-entry={e.id}>
 							<div className="relative">
-								<EntryRow
-									entry={e}
-									tab={e.wayIn ? (out ? room : "off") : null}
-								/>
+								<EntryRow entry={e} tab={e.wayIn ? (out ? room : "off") : null} />
 								{e.wayIn && <SideTab wayIn={e.wayIn} shown={out} room={room} />}
 							</div>
-							{e.children &&
-								e.children.length > 0 &&
-								e.showChildren !== false && (
-									<Children
-										key={`${e.id}-kids`}
-										items={e.children}
-										active={e.activeChild ?? null}
-										spanTop={e.spanTop}
-									/>
-								)}
+							{e.children && e.children.length > 0 && e.showChildren !== false && (
+								<Children
+									key={`${e.id}-kids`}
+									items={e.children}
+									active={e.activeChild ?? null}
+									spanTop={e.spanTop}
+								/>
+							)}
 						</li>
 					)
 				})}
@@ -188,12 +183,7 @@ function BackRow({ back }: { back: NavBack }) {
 			</Link>
 		)
 	return (
-		<button
-			type="button"
-			onClick={back.onSelect}
-			data-rail-back=""
-			className={className}
-		>
+		<button type="button" onClick={back.onSelect} data-rail-back="" className={className}>
 			{body}
 		</button>
 	)
@@ -216,10 +206,7 @@ function useTabRoom(nav: RefObject<HTMLElement | null>, any: boolean): Room {
 			const r = el.getBoundingClientRect()
 			if (!r.width) return
 			// The page's right edge: the body's (html's clientWidth can count a stable scrollbar gutter as room).
-			const edge = Math.min(
-				document.documentElement.clientWidth,
-				document.body.clientWidth,
-			)
+			const edge = Math.min(document.documentElement.clientWidth, document.body.clientWidth)
 			const next: Room = edge - r.right >= TAB_ROOM ? "out" : "in"
 			setRoom((now) => (now === next ? now : next))
 		}
@@ -239,7 +226,11 @@ function SideTab({
 	wayIn,
 	shown,
 	room,
-}: { wayIn: NonNullable<NavEntry["wayIn"]>; shown: boolean; room: Room }) {
+}: {
+	wayIn: NonNullable<NavEntry["wayIn"]>
+	shown: boolean
+	room: Room
+}) {
 	const out = room === "out"
 	const className = `rail-tab group/tab flex h-full w-full cursor-pointer items-center justify-center text-amber-300/80 hover:text-amber-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-300 ${
 		out
@@ -308,17 +299,12 @@ function ReadLine({ id }: { id: string | null | undefined }) {
 	)
 }
 
-function EntryRow({
-	entry: e,
-	tab = null,
-}: { entry: NavEntry; tab?: Room | "off" | null }) {
+function EntryRow({ entry: e, tab = null }: { entry: NavEntry; tab?: Room | "off" | null }) {
 	const Icon = e.icon
 	const lit = e.on || e.selected
 	// With the tab inside (no room right of the column), the entry's text leaves the tab its place.
 	const className = `rail-entry group flex w-full cursor-pointer items-start gap-3 rounded-lg py-2 pl-2.5 text-left ${tab === "in" ? "pr-9" : "pr-2.5"} focus-visible:outline-2 focus-visible:outline-amber-300 ${
-		lit
-			? "bg-white/[.06] text-white"
-			: "text-gray-400 hover:bg-white/[.03] hover:text-gray-100"
+		lit ? "bg-white/[.06] text-white" : "text-gray-400 hover:bg-white/[.03] hover:text-gray-100"
 	}`
 	const body = (
 		<>
@@ -329,18 +315,14 @@ function EntryRow({
 				<span className="block truncate text-sm font-medium">{e.label}</span>
 				{e.peek && (
 					<span className="mt-0.5 block truncate text-xs text-gray-500">
-						{e.peek}
+						{e.tropes ? <TropeNames text={e.peek} /> : e.peek}
 					</span>
 				)}
 				{e.progress !== null && <ReadLine id={e.progress ?? e.id} />}
 			</span>
 		</>
 	)
-	const current = e.selected
-		? ("page" as const)
-		: e.on
-			? ("location" as const)
-			: undefined
+	const current = e.selected ? ("page" as const) : e.on ? ("location" as const) : undefined
 	const tabbed = tab && tab !== "off" ? { "data-tabbed": tab } : {}
 	if (e.href)
 		return (
@@ -372,7 +354,11 @@ function Children({
 	items,
 	active,
 	spanTop,
-}: { items: NavChild[]; active: string | null; spanTop?: () => number }) {
+}: {
+	items: NavChild[]
+	active: string | null
+	spanTop?: () => number
+}) {
 	const box = useRef<HTMLUListElement>(null)
 	const mark = useRef<HTMLSpanElement>(null)
 	const placed = useRef(false)
@@ -387,16 +373,12 @@ function Children({
 		const ul = box.current
 		const m = mark.current
 		if (!ul || !m) return
-		const li = active
-			? ul.querySelector<HTMLElement>(`[data-kid="${CSS.escape(active)}"]`)
-			: null
+		const li = active ? ul.querySelector<HTMLElement>(`[data-kid="${CSS.escape(active)}"]`) : null
 		if (!li) {
 			m.style.opacity = "0"
 			return
 		}
-		const h =
-			(li.firstElementChild as HTMLElement | null)?.offsetHeight ??
-			li.offsetHeight
+		const h = (li.firstElementChild as HTMLElement | null)?.offsetHeight ?? li.offsetHeight
 		const inset = Math.min(6, h / 4)
 		const transform = `translateY(${li.offsetTop + inset}px) scaleY(${Math.max(0.08, (h - 2 * inset) / 100)})`
 		if (!placed.current) {
@@ -436,9 +418,7 @@ function Children({
 				const a = Math.max(r.top, top)
 				const b = Math.min(r.bottom, bottom)
 				if (b <= a) continue
-				const li = ul.querySelector<HTMLElement>(
-					`:scope > [data-kid="${CSS.escape(c.id)}"]`,
-				)
+				const li = ul.querySelector<HTMLElement>(`:scope > [data-kid="${CSS.escape(c.id)}"]`)
 				if (!li) continue
 				const h = li.offsetHeight
 				y0 = Math.min(y0, li.offsetTop + ((a - r.top) / r.height) * h)
@@ -494,6 +474,7 @@ function Children({
 
 function ChildRow({ child: c, on }: { child: NavChild; on: boolean }) {
 	const card = !!c.pile
+	const label = c.trope ? <TropeName of={c.trope} label={c.label} /> : c.label
 	const className = `group/kid flex w-full cursor-pointer items-center gap-2.5 rounded-md text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-amber-300 ${
 		card ? "py-1.5 pr-2 pl-3" : "py-1.5 pr-2 pl-3.5"
 	} ${on ? "bg-white/[.05] text-white" : "text-gray-500 hover:bg-white/[.03] hover:text-gray-200"}`
@@ -509,27 +490,17 @@ function ChildRow({ child: c, on }: { child: NavChild; on: boolean }) {
 				<span
 					className={`block truncate text-[13px] leading-5 ${on ? "font-semibold" : "font-medium text-gray-300 group-hover/kid:text-white"}`}
 				>
-					{c.label}
+					{label}
 				</span>
 			</span>
-			{c.meta && (
-				<span className="shrink-0 text-[11px] text-gray-600 tabular-nums">
-					{c.meta}
-				</span>
-			)}
+			{c.meta && <span className="shrink-0 text-[11px] text-gray-600 tabular-nums">{c.meta}</span>}
 		</>
 	) : (
 		<>
-			<span
-				className={`min-w-0 flex-1 truncate text-[13px] leading-5 ${on ? "font-medium" : ""}`}
-			>
-				{c.label}
+			<span className={`min-w-0 flex-1 truncate text-[13px] leading-5 ${on ? "font-medium" : ""}`}>
+				{label}
 			</span>
-			{c.meta && (
-				<span className="shrink-0 text-[11px] text-gray-600 tabular-nums">
-					{c.meta}
-				</span>
-			)}
+			{c.meta && <span className="shrink-0 text-[11px] text-gray-600 tabular-nums">{c.meta}</span>}
 		</>
 	)
 	const current = on ? ("location" as const) : undefined
@@ -547,12 +518,7 @@ function ChildRow({ child: c, on }: { child: NavChild; on: boolean }) {
 			</Link>
 		)
 	return (
-		<button
-			type="button"
-			aria-current={current}
-			onClick={c.onSelect}
-			className={className}
-		>
+		<button type="button" aria-current={current} onClick={c.onSelect} className={className}>
 			{body}
 		</button>
 	)

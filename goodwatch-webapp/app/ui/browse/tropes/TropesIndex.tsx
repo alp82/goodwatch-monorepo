@@ -18,6 +18,7 @@ import { NamePlate, PosterFan, TropeCard, TvTropesCredit } from "~/ui/browse/tro
 import { Kicker } from "~/ui/eyebrow"
 import { PageTitle } from "~/ui/heading"
 import { RowArrows, useStepRow } from "~/ui/row-arrows"
+import { TropeText } from "~/ui/tropes/TropeName"
 
 type To = (a: Address, extra?: Record<string, string | undefined>) => string
 
@@ -104,7 +105,7 @@ function FeatureCard({ t, to, kind }: { t: TropeRow; to: To; kind: Kind }) {
 					In the spotlight
 				</span>
 				<span className="mt-3 block">
-					<NamePlate label={t.label} color={t.color} crude={t.crude} size="lg" />
+					<NamePlate of={t.id} label={t.label} color={t.color} size="lg" />
 				</span>
 				<span className="mt-4 max-w-xl text-xl leading-snug text-gray-100 sm:text-2xl">
 					{t.line}
@@ -115,7 +116,9 @@ function FeatureCard({ t, to, kind }: { t: TropeRow; to: To; kind: Kind }) {
 							In {t.teaser.title.card.title}
 							{t.teaser.title.card.release_year ? ` · ${t.teaser.title.card.release_year}` : ""}
 						</span>
-						<span className="mt-1.5 block">{t.teaser.text}</span>
+						<span className="mt-1.5 block">
+							<TropeText of={t.id} text={t.teaser.text} />
+						</span>
 					</span>
 				)}
 				<span className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-gray-950 transition-colors group-hover:bg-amber-300">

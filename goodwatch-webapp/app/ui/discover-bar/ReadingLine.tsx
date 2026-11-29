@@ -1,3 +1,5 @@
+import { withoutCrudeNames } from "~/domain/tropes/crude"
+import { TropeNames } from "~/ui/tropes/TropeName"
 import { TitleKindControl } from "~/ui/title-kind/TitleKindControl"
 // How a search was read, on one line that never wraps and scrolls sideways when long: the fingerprint qualities the
 // ranking favors or ranks lower, then every filter. A filter's × removes it, and in Advanced its name opens it. With
@@ -89,7 +91,9 @@ export function Filter({
 	const words = (
 		<>
 			<span className="text-[12px] text-[#92a5bf]">{fieldOf(chip)}</span>
-			<strong className="text-[12px] font-[650] text-white">{chip.label}</strong>
+			<strong className="text-[12px] font-[650] text-white">
+				{chip.group === "trope" ? <TropeNames text={chip.label} /> : chip.label}
+			</strong>
 		</>
 	)
 	return (
@@ -107,7 +111,7 @@ export function Filter({
 			)}
 			<button
 				type="button"
-				aria-label={`Remove ${chip.label}`}
+				aria-label={`Remove ${withoutCrudeNames(chip.label)}`}
 				onClick={onRemove}
 				className="flex h-4 w-4 cursor-pointer items-center justify-center rounded text-gray-500 opacity-0 group-hover/filter:opacity-100 hover:text-white focus:opacity-100 [@media(hover:none)]:opacity-100"
 			>

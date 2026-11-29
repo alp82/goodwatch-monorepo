@@ -17,10 +17,12 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ProfileShell } from "~/domain/profile"
 import { tropeRecsPath } from "~/domain/trope-recs"
+import { spokenTrope } from "~/domain/tropes/crude"
 import type { TropesPreview } from "~/server/profile/tropes-preview"
 import type { ProfileTropes } from "~/server/profile/tropes.server"
 import { PosterImg, backdropUrl, posterUrl } from "~/ui/profile/parts"
 import { useMyTropes } from "~/ui/trope-recs/api"
+import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 import { describeTrope } from "~/utils/profile-trope-descriptions"
 import { openingLead } from "~/utils/trope-opening"
 import { FilterStrip } from "./FilterStrip"
@@ -107,11 +109,7 @@ export function TropesPage({
 	return (
 		<MotionConfig reducedMotion="user">
 			<div className="flex flex-col gap-4">
-				<fieldset
-					disabled={!!preview}
-					aria-busy={!!preview}
-					className="min-w-0"
-				>
+				<fieldset disabled={!!preview} aria-busy={!!preview} className="min-w-0">
 					<legend className="sr-only">Filter tropes</legend>
 					<FilterStrip m={m} wide={strip} />
 				</fieldset>
@@ -222,6 +220,7 @@ function Band({
 	wide: boolean
 	onPick: (tag: RankedTrope, title?: string) => void
 }) {
+	const of = tag.id ?? tag.name
 	const hero = tier === "hero"
 	const compact = tier === "compact"
 	const share = tag.loved / Math.max(1, tag.count)
@@ -238,8 +237,9 @@ function Band({
 			<button
 				type="button"
 				onClick={() => onPick(tag)}
+				data-card-press=""
 				aria-expanded={on}
-				aria-label={tag.name}
+				aria-label={spokenTrope(of, tag.name)}
 				className="absolute inset-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-inset"
 			/>
 			<span className="pointer-events-none flex min-w-0 flex-1 gap-3 sm:gap-4">
@@ -253,13 +253,13 @@ function Band({
 						lang="en"
 						className={`block font-black leading-[1.05] text-white ${WHOLE_WORDS} ${hero ? `pr-6 md:pr-0 ${nameSize(tag.name, "hero")}` : compact ? "text-base font-bold sm:text-lg" : nameSize(tag.name, "big")}`}
 					>
-						{tag.name}
+						<TropeName of={of} label={tag.name} />
 					</span>
 					{!on && !compact && line && (
 						<span
 							className={`mt-1.5 block ${hero ? "line-clamp-2 text-base text-gray-300" : "line-clamp-1 text-sm text-gray-400"}`}
 						>
-							{line}
+							<TropeText of={of} text={line} />
 						</span>
 					)}
 					{!compact && (
@@ -288,7 +288,7 @@ function Band({
 							key={t.key}
 							type="button"
 							onClick={() => onPick(tag, t.key)}
-							aria-label={`${tag.name} in ${t.title}`}
+							aria-label={`${spokenTrope(of, tag.name)} in ${t.title}`}
 							title={t.title}
 							className="w-11 cursor-pointer overflow-hidden rounded-[5px] ring-1 ring-white/15 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none sm:w-12"
 						>
@@ -315,11 +315,7 @@ function Band({
 }
 
 /** A hero band's first look: how the trope shows up in its top title, the excerpt's first lines. */
-function Preview({
-	tag,
-	m,
-	handle,
-}: { tag: RankedTrope; m: TropeFacets; handle: string }) {
+function Preview({ tag, m, handle }: { tag: RankedTrope; m: TropeFacets; handle: string }) {
 	const top = definingTitles(tag, m.titles)
 	const { loading, textOf } = useExcerpts(
 		handle,
@@ -337,18 +333,18 @@ function Preview({
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="flex items-baseline gap-2">
-					<span className="text-xs font-bold tracking-[0.16em] text-amber-300 uppercase">
-						In
-					</span>
-					<span className="truncate text-sm font-bold text-white">
-						{t.title}
-					</span>
+					<span className="text-xs font-bold tracking-[0.16em] text-amber-300 uppercase">In</span>
+					<span className="truncate text-sm font-bold text-white">{t.title}</span>
 				</span>
 				<span
 					className={`mt-1 line-clamp-4 text-[13px] leading-relaxed text-gray-300 transition-opacity ${loading ? "opacity-0" : "opacity-100"} ${covered ? "blur-[4px] select-none" : ""}`}
 					aria-hidden={covered || undefined}
 				>
-					{text ?? "No write-up for this title."}
+					{text === null ? (
+						"No write-up for this title."
+					) : (
+						<TropeText of={tag.id ?? tag.name} text={text} shown={covered ? false : undefined} />
+					)}
 				</span>
 			</span>
 		</span>
@@ -389,6 +385,7 @@ function Detail({
 						<DescriptionOpening
 							opening={opening}
 							url={tag.url}
+							of={tag.id ?? tag.name}
 							className="mt-1.5 max-w-3xl"
 						/>
 					</>
@@ -416,11 +413,7 @@ function Detail({
 						<ul className="grid grid-cols-6 content-start gap-2.5 pt-1">
 							{d.top.map((p) => (
 								<li key={p.key}>
-									<PosterButton
-										t={p}
-										on={p.key === d.t?.key}
-										onClick={() => onFocus(p.key)}
-									/>
+									<PosterButton t={p} on={p.key === d.t?.key} onClick={() => onFocus(p.key)} />
 								</li>
 							))}
 						</ul>
@@ -440,17 +433,12 @@ function Detail({
 	)
 }
 
-function PhoneRow({
-	d,
-	onFocus,
-}: { d: DetailState; onFocus: (key: string) => void }) {
+function PhoneRow({ d, onFocus }: { d: DetailState; onFocus: (key: string) => void }) {
 	const row = useRef<HTMLUListElement>(null)
 	const key = d.t?.key
 	useEffect(() => {
 		const list = row.current
-		const el = list?.querySelector<HTMLElement>(
-			`[data-key="${CSS.escape(key ?? "")}"]`,
-		)
+		const el = list?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key ?? "")}"]`)
 		if (!list || !el) return
 		// Scroll the row only, never the page.
 		list.scrollTo({
@@ -466,11 +454,7 @@ function PhoneRow({
 		>
 			{d.top.map((p) => (
 				<li key={p.key} data-key={p.key} className="w-[4.5rem] shrink-0">
-					<PosterButton
-						t={p}
-						on={p.key === key}
-						onClick={() => onFocus(p.key)}
-					/>
+					<PosterButton t={p} on={p.key === key} onClick={() => onFocus(p.key)} />
 				</li>
 			))}
 		</ul>
@@ -512,10 +496,7 @@ function Reader({ d, phone = false }: { d: DetailState; phone?: boolean }) {
 				<InTitle t={t} />
 				<Steps d={d} />
 			</div>
-			<ExcerptStage
-				d={d}
-				className={`mx-4 mb-4 ${phone ? "h-56" : "min-h-0 flex-1"}`}
-			/>
+			<ExcerptStage d={d} className={`mx-4 mb-4 ${phone ? "h-56" : "min-h-0 flex-1"}`} />
 		</div>
 	)
 }

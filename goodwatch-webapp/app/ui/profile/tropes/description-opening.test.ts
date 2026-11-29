@@ -14,11 +14,7 @@ import "../../../server/title-filter/test-alias.ts"
 
 const { registerHooks } = nodeModule as unknown as {
 	registerHooks(hooks: {
-		load(
-			url: string,
-			context: unknown,
-			next: (url: string, context: unknown) => unknown,
-		): unknown
+		load(url: string, context: unknown, next: (url: string, context: unknown) => unknown): unknown
 	}): void
 }
 const app = new URL("../../../", import.meta.url).href
@@ -72,6 +68,7 @@ test("uncovering a spoiler keeps the focus on the uncovered text, and links only
 					more: 0,
 				},
 				url: `${WIKI}Main/X`,
+				of: `${WIKI}Main/X`,
 			}),
 		),
 	)
@@ -79,10 +76,7 @@ test("uncovering a spoiler keeps the focus on the uncovered text, and links only
 	assert.ok(button)
 	assert.equal(button.getAttribute("aria-label"), "Spoiler, tap to show")
 	assert.equal(button.querySelector("a"), null, "no link inside the button")
-	assert.ok(
-		!button.className.includes("blur"),
-		"the button, and its focus ring, stay sharp",
-	)
+	assert.ok(!button.className.includes("blur"), "the button, and its focus ring, stay sharp")
 	assert.ok(button.querySelector("[aria-hidden]")?.className.includes("blur"))
 	const wrapper = button.parentElement
 	assert.ok(wrapper)
@@ -91,14 +85,53 @@ test("uncovering a spoiler keeps the focus on the uncovered text, and links only
 		;(button as unknown as HTMLElement).click()
 	})
 	assert.equal(container.querySelector("button"), null)
-	assert.equal(
-		window.document.activeElement,
-		wrapper,
-		"the wrapper takes the focus",
-	)
+	assert.equal(window.document.activeElement, wrapper, "the wrapper takes the focus")
 	assert.equal(wrapper.getAttribute("tabindex"), "-1")
 	assert.match(wrapper.textContent ?? "", /^Spoiler: He was the father/)
 	const link = wrapper.querySelector("a")
 	assert.equal(link?.getAttribute("href"), `${WIKI}Main/LukeIAmYourFather`)
+	await act(async () => root.unmount())
+})
+
+test("a crude trope name is covered in its own description and in a link, and shows on the first press", async () => {
+	const container = window.document.createElement("div")
+	window.document.body.appendChild(container)
+	const root = createRoot(container as unknown as Element)
+	const text = "Like a Rich Bitch, unlike the Big Bad."
+	await act(async () =>
+		root.render(
+			h(DescriptionOpening, {
+				opening: {
+					blocks: [
+						{
+							kind: "p",
+							text,
+							links: [
+								[7, 17, "Main/RichBitch"],
+								[30, 37, "Main/BigBad"],
+							],
+							em: [[12, 17]],
+						},
+					],
+					more: 0,
+				},
+				url: `${WIKI}Main/X`,
+				of: `${WIKI}Main/X`,
+			}),
+		),
+	)
+	const names = container.querySelectorAll(".gw-sp-name")
+	assert.equal(names.length, 1)
+	const name = names[0]
+	assert.equal(name.textContent, "Rich Bitch")
+	assert.equal(name.getAttribute("role"), "button")
+	assert.match(name.getAttribute("aria-label") ?? "", /^Covered name/)
+	assert.equal(name.querySelector("span")?.getAttribute("aria-hidden"), "true")
+	await act(async () => {
+		;(name as unknown as HTMLElement).click()
+	})
+	assert.ok(name.hasAttribute("data-shown"))
+	assert.equal(name.getAttribute("role"), null)
+	assert.equal(name.getAttribute("aria-label"), null)
 	await act(async () => root.unmount())
 })

@@ -29,6 +29,7 @@ import { flagBox, flagCover } from "~/ui/browse/world-map/flagBox"
 import { VIEW_BOX, WORLD_SHAPES } from "~/ui/browse/world-map/shapes"
 import { PhraseText } from "~/ui/browse/blend/parts"
 import { phrase } from "~/domain/browse/phrase"
+import { TropeName } from "~/ui/tropes/TropeName"
 import type { TropeTag } from "~/server/browse/hub/hub.server"
 import type { HubViewData } from "~/server/browse/hub/view-data"
 import { count } from "~/domain/browse/count"
@@ -182,7 +183,7 @@ export function Tropes({
 						className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full"
 						style={{ background: t.hue }}
 					/>
-					{t.label}
+					<TropeName of={t.slug} label={t.label} />
 				</Link>
 			))}
 		</div>

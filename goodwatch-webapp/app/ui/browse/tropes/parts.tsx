@@ -6,17 +6,18 @@ import { Link } from "@remix-run/react"
 import type { CSSProperties } from "react"
 import { type Example, type TropeRow, many, twistOf } from "~/domain/tropes/pages"
 import { FOCUS, GLIDE_T, QUICK_T } from "~/ui/browse/motion"
-import { TropeName } from "~/ui/browse/tropes/Spoiler"
+import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 
 /** A trope's name as a plate: the group's color as a left rule, the name set in the display face. */
 export function NamePlate({
+	of,
 	label,
 	color,
-	crude,
 	size = "md",
 }: {
+	/** The trope's page name or address segment. */
+	of: string
 	label: string
-	crude?: boolean
 	color: string
 	size?: "sm" | "md" | "lg"
 }) {
@@ -34,7 +35,7 @@ export function NamePlate({
 				style={{ background: color }}
 			/>
 			<span className={`font-display leading-[1.05] font-bold text-white ${text}`}>
-				<TropeName label={label} crude={crude} />
+				<TropeName of={of} label={label} />
 			</span>
 		</span>
 	)
@@ -143,13 +144,13 @@ export function TropeCard({
 			</span>
 			<span className="flex flex-1 flex-col p-4 pt-3.5">
 				<span className="font-display text-lg leading-tight font-bold text-white">
-					<TropeName label={t.label} crude={t.crude} />
+					<TropeName of={t.id} label={t.label} />
 				</span>
 				<span className="mt-1 text-[15px] leading-snug text-gray-200">{t.line}</span>
 				{t.teaser && (
 					<span className="mt-3 border-l-2 pl-2.5 text-[13px] leading-snug text-gray-400 [border-color:color-mix(in_oklab,var(--tint)_60%,transparent)]">
 						<span className="font-semibold text-gray-200">In {t.teaser.title.card.title}: </span>
-						{t.teaser.text}
+						<TropeText of={t.id} text={t.teaser.text} />
 					</span>
 				)}
 				<span className="mt-auto flex items-center justify-between pt-3 text-xs text-gray-500">

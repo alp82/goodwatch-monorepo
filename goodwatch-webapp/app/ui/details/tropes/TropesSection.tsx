@@ -7,6 +7,7 @@ import { fmt } from "~/ui/details/page-ui"
 import { SubPageLink } from "~/ui/details/sub-page/SubPageLinks"
 import { subPagePath } from "~/ui/details/sub-page/paths"
 import { tropeNames } from "~/ui/details/title-words"
+import { TropeNames } from "~/ui/tropes/TropeName"
 import { SIGNATURE_CARD, SignatureCardFace } from "./TropeCard"
 import { useTropesTeaser } from "./model"
 import { TEASER_CARDS } from "./tropes-data"
@@ -58,7 +59,7 @@ export function TropesSection({ media }: { media: Media }) {
 					</span>
 				) : (
 					<span className="block text-[15px] text-gray-300">
-						{fallback.names.slice(0, 6).join(", ")}
+						<TropeNames text={fallback.names.slice(0, 6).join(", ")} />
 					</span>
 				)}
 				{total > 0 && (

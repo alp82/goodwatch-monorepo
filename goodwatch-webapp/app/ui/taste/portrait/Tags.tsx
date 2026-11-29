@@ -4,25 +4,19 @@ import { Link } from "@remix-run/react"
 import type { TasteTag } from "~/domain/profile-taste"
 import { profileTabPath } from "~/ui/profile/links"
 import { PANEL, SectionHead } from "~/ui/profile/taste/parts"
+import { TropeName } from "~/ui/tropes/TropeName"
 
 export const tropesPath = (handle: string) => `${profileTabPath(handle)}/tropes`
 
 export const hasTags = (tags: TasteTag[] | null) => !!tags?.length
 
-export function TasteTags({
-	tags,
-	handle,
-}: { tags: TasteTag[] | null; handle: string | null }) {
+export function TasteTags({ tags, handle }: { tags: TasteTag[] | null; handle: string | null }) {
 	const items = tags ?? []
 	if (!items.length && !handle) return null
 	const max = Math.max(...items.map((t) => t.count))
 	const min = Math.min(...items.map((t) => t.count))
 	return (
-		<section
-			id="tags"
-			aria-labelledby="tags-head"
-			className="flex scroll-mt-44 flex-col gap-5"
-		>
+		<section id="tags" aria-labelledby="tags-head" className="flex scroll-mt-44 flex-col gap-5">
 			<SectionHead
 				id="tags-head"
 				lead="Your taste, in"
@@ -57,7 +51,7 @@ export function TasteTags({
 										fontSize: `calc(0.85rem + ${x.toFixed(2)} * clamp(0.45rem, 2.4vw, 1.25rem))`,
 									}}
 								>
-									{t.name}
+									<TropeName label={t.name} />
 									<span className="ml-1 align-baseline text-[11px] font-bold text-gray-500 tabular-nums">
 										{t.count}
 									</span>

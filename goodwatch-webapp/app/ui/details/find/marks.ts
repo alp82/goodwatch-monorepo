@@ -42,9 +42,9 @@ export function withHl(href: string) {
 type Registry = Map<string, unknown>
 type HighlightLike = { priority: number }
 
-/** Text find's own lists and fields hold, which is never marked. */
+/** Never marked: text find's own lists and fields hold, and covered words (a mark's color would show them). */
 const SKIP =
-	"input, textarea, script, style, [data-find-results], [role=listbox]"
+	"input, textarea, script, style, [data-find-results], [role=listbox], [data-spoil]:not([data-shown])"
 
 /** Every text match of `words` under <main>; the one inside the element find last rang is the current one. */
 function mark(words: string) {
@@ -60,21 +60,11 @@ function mark(words: string) {
 	const ranges: Range[] = []
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
 		acceptNode: (n) =>
-			n.parentElement?.closest(SKIP)
-				? NodeFilter.FILTER_REJECT
-				: NodeFilter.FILTER_ACCEPT,
+			n.parentElement?.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
 	})
-	for (
-		let node = walker.nextNode();
-		node && ranges.length < 400;
-		node = walker.nextNode()
-	) {
+	for (let node = walker.nextNode(); node && ranges.length < 400; node = walker.nextNode()) {
 		const text = (node.textContent ?? "").toLowerCase()
-		for (
-			let i = text.indexOf(needle);
-			i !== -1;
-			i = text.indexOf(needle, i + needle.length)
-		) {
+		for (let i = text.indexOf(needle); i !== -1; i = text.indexOf(needle, i + needle.length)) {
 			const r = new Range()
 			r.setStart(node, i)
 			r.setEnd(node, i + needle.length)
@@ -83,9 +73,7 @@ function mark(words: string) {
 	}
 	// The landed match stands out; without a landing, the first one shown.
 	const ringed = lastFlashed?.isConnected ? lastFlashed : null
-	let at = ringed
-		? ranges.findIndex((r) => ringed.contains(r.startContainer))
-		: -1
+	let at = ringed ? ranges.findIndex((r) => ringed.contains(r.startContainer)) : -1
 	if (at < 0)
 		at = ranges.findIndex((r) => {
 			const el = r.startContainer.parentElement

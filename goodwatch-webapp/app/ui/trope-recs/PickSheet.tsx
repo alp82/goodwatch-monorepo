@@ -14,6 +14,7 @@ import { useModalDialog } from "~/ui/filter-bar/useModalDialog"
 import { useOverlayRoot } from "~/ui/overlay"
 import { EASE } from "~/ui/profile/tropes/motion"
 import { Excerpt, LicenseCredit } from "~/ui/profile/tropes/parts"
+import { TropeName } from "~/ui/tropes/TropeName"
 import { type RecTitle, useExcerpt } from "./api"
 import { cardTitle } from "./card"
 
@@ -92,23 +93,12 @@ export default function PickSheet({
 			>
 				<div className="flex gap-4">
 					<div className="w-20 shrink-0 sm:w-24">
-						<MovieTvCard
-							details={cardTitle(pick)}
-							mediaType={pick.kind}
-							actions={false}
-						/>
+						<MovieTvCard details={cardTitle(pick)} mediaType={pick.kind} actions={false} />
 					</div>
 					<div className="min-w-0 flex-1">
 						<div className="flex items-start justify-between gap-2">
-							<h2
-								id="trope-pick-name"
-								className="text-xl font-black text-white"
-							>
-								<Link
-									to={pick.href}
-									prefetch="intent"
-									className="hover:underline"
-								>
+							<h2 id="trope-pick-name" className="text-xl font-black text-white">
+								<Link to={pick.href} prefetch="intent" className="hover:underline">
 									{pick.name}
 								</Link>
 							</h2>
@@ -135,11 +125,7 @@ export default function PickSheet({
 										</button>
 									</>
 								)}
-								<button
-									type="button"
-									onClick={onClose}
-									className={SHEET_BUTTON}
-								>
+								<button type="button" onClick={onClose} className={SHEET_BUTTON}>
 									Close
 								</button>
 							</div>
@@ -148,8 +134,7 @@ export default function PickSheet({
 							{[pick.year, kindName].filter(Boolean).join(" · ")}
 						</p>
 						<p className="mt-2 text-sm text-gray-300">
-							#{place} · match{" "}
-							<b className="text-white tabular-nums">{pick.match}</b> · carries{" "}
+							#{place} · match <b className="text-white tabular-nums">{pick.match}</b> · carries{" "}
 							{pick.matchedCount} of your {tropeCount} tropes
 						</p>
 					</div>
@@ -168,8 +153,7 @@ export default function PickSheet({
 				</ul>
 				{pick.matchedCount > pick.matchedTropes.length && (
 					<p className="mt-2 text-xs text-gray-500">
-						And {pick.matchedCount - pick.matchedTropes.length} more of your
-						tropes.
+						And {pick.matchedCount - pick.matchedTropes.length} more of your tropes.
 					</p>
 				)}
 				<LicenseCredit />
@@ -202,7 +186,9 @@ export function TropeBox({
 				onClick={onClose}
 				className="group flex min-h-8 w-full items-baseline justify-between gap-2 text-left text-xs font-bold text-sky-300"
 			>
-				<span className="group-hover:underline">{trope.name}</span>
+				<span className="group-hover:underline">
+					<TropeName of={trope.id} label={trope.name} />
+				</span>
 				<span className="shrink-0 font-normal text-gray-500 group-hover:text-gray-300">
 					More like this →
 				</span>
@@ -213,11 +199,10 @@ export function TropeBox({
 					<span className="block h-3 w-4/5 animate-pulse rounded bg-white/10" />
 				</span>
 			) : excerpt.isError ? (
-				<span className="mt-1.5 block text-[13px] text-gray-500">
-					The write-up could not load.
-				</span>
+				<span className="mt-1.5 block text-[13px] text-gray-500">The write-up could not load.</span>
 			) : (
 				<Excerpt
+					of={trope.id}
 					text={excerpt.data?.text ?? null}
 					covered={!open}
 					onReveal={() => setOpen(true)}

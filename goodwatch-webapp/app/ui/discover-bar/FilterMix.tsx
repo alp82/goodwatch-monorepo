@@ -8,6 +8,8 @@
 // In search mode the search applies some filters itself (year, type, anime, a genre, people, services): for a topic
 // search it counts what they keep out of the topic; otherwise their rows say "set in search" (`inSearch`), not
 // "no effect", and take no share of the hidden total.
+import { withoutCrudeNames } from "~/domain/tropes/crude"
+import { TropeNames } from "~/ui/tropes/TropeName"
 import { XMarkIcon } from "@heroicons/react/20/solid"
 import { AnimatePresence, motion } from "framer-motion"
 import { type ReactNode, Suspense, lazy, useEffect, useId, useRef, useState } from "react"
@@ -267,7 +269,7 @@ export function FilterMix({
 				type="button"
 				role="switch"
 				aria-checked={!row.off}
-				aria-label={row.label}
+				aria-label={withoutCrudeNames(row.label)}
 				whileTap={{ scale: 0.985 }}
 				onClick={() => (row.off ? switchOn(row) : switchOff(row))}
 				className="-ml-2 flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-lg pr-1 pl-2 text-left cursor-pointer outline-none hover:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-amber-400"
@@ -279,7 +281,7 @@ export function FilterMix({
 				<span
 					className={`min-w-0 flex-1 truncate ${row.off ? "text-gray-500 line-through decoration-gray-600" : "text-gray-200"}`}
 				>
-					{row.label}
+					{row.group === "trope" ? <TropeNames text={row.label} /> : row.label}
 				</span>
 				<span className="shrink-0 text-xs tabular-nums text-gray-500">
 					{row.off ? (
@@ -300,7 +302,7 @@ export function FilterMix({
 			</motion.button>
 			<button
 				type="button"
-				aria-label={`Remove ${row.label}`}
+				aria-label={`Remove ${withoutCrudeNames(row.label)}`}
 				onClick={() => remove(row)}
 				className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-gray-500 cursor-pointer outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-amber-400"
 			>

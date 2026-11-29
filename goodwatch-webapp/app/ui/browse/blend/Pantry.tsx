@@ -17,6 +17,7 @@ import { PlaceMark, poster } from "~/ui/browse/index"
 import type { PantryGroup, PantryOption, PeekData } from "~/server/browse/blend.server"
 import { PhraseText, idOf, nice, useDragSource } from "~/ui/browse/blend/parts"
 import { FAMILY_WORD, phrase } from "~/domain/browse/phrase"
+import { PlaceName } from "~/ui/tropes/TropeName"
 
 type To = (a: Address, extra?: Record<string, string | undefined>) => string
 
@@ -44,7 +45,9 @@ function Option({
 		return (
 			<span className="flex min-h-9 items-center gap-2 rounded-lg px-2 py-1.5 text-[15px] leading-tight text-gray-600 line-through decoration-gray-700">
 				{mark}
-				<span>{nice(place)}</span>
+				<span>
+					<PlaceName place={place} label={nice(place)} />
+				</span>
 			</span>
 		)
 	return (
@@ -57,7 +60,9 @@ function Option({
 			className={`flex min-h-9 items-center gap-2 rounded-lg px-2 py-1.5 text-[15px] leading-tight font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber-400 ${hot ? "bg-white/[0.12] text-white" : state === "thin" ? "text-gray-400 hover:bg-white/[0.08] hover:text-gray-100" : "text-gray-200 hover:bg-white/[0.08] hover:text-white"}`}
 		>
 			{mark}
-			<span>{nice(place)}</span>
+			<span>
+				<PlaceName place={place} label={nice(place)} />
+			</span>
 		</Link>
 	)
 }

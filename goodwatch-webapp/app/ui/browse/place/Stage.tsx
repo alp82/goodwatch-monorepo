@@ -18,6 +18,8 @@ import { SteerRows } from "~/ui/browse/place/SteerRows"
 import { WINDOW } from "~/domain/browse/window"
 import { type Props, useMoodTuner } from "~/ui/browse/place/shared"
 import { type SteerModel, type SteerRow, Token, useSteer } from "~/ui/browse/place/Steer"
+import { withoutCrudeNames } from "~/domain/tropes/crude"
+import { TropeNames } from "~/ui/tropes/TropeName"
 
 const GAP = 14
 /** The block's height from `lg`: one screen under the sticky bars, never tiny, never a wall. */
@@ -237,7 +239,8 @@ function PhoneSteer({ model }: { model: SteerModel }) {
 						</span>
 						{r.value ? (
 							<span style={open === r.id || !r.color ? undefined : { color: r.color }}>
-								{r.value}
+								{/* Its chip turns white while its control is open: the name shows. */}
+								<TropeNames text={r.value} shown={open === r.id || undefined} />
 							</span>
 						) : (
 							r.question
@@ -327,10 +330,10 @@ export function Stage({
 						key={r.id}
 						onRemove={r.clear && !r.clearTo ? r.clear : undefined}
 						removeTo={r.clearTo}
-						label={`Take off ${r.value}`}
+						label={`Take off ${withoutCrudeNames(r.value ?? "")}`}
 						color={r.color}
 					>
-						{r.value}
+						<TropeNames text={r.value ?? ""} />
 					</Token>
 				))}
 				{model.on.length > 1 && (

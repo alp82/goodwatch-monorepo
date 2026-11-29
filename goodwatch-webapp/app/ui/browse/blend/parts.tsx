@@ -8,6 +8,7 @@ import type { Kind } from "~/domain/browse/address"
 import type { PlaceRef, ShowTitle } from "~/domain/browse/types"
 import { PlaceMark, PosterTrio, wash } from "~/ui/browse/index"
 import { type Seg, phrase } from "~/domain/browse/phrase"
+import { PlaceName, TropeText } from "~/ui/tropes/TropeName"
 
 /** An ingredient's color: a mood's hue, a subject's or style's color; the other families stay neutral. */
 export const NEUTRAL = "rgba(255,255,255,0.34)"
@@ -16,6 +17,11 @@ export const BEST_COLOR = "#fbbf24"
 export const idOf = (p: { family: string; slug: string }) => `${p.family}:${p.slug}`
 /** A place's name as people say it ("Hong Kong", not "Hong Kong SAR China"). */
 export const nice = (p: PlaceRef) => p.label.replace(/ SAR China$/, "")
+
+/** A phrase's words for an ingredient. A trope's phrase rarely says its name; when it does, a crude name is covered. */
+export function SegText({ s }: { s: Extract<Seg, { t: "part" }> }) {
+	return s.part.family === "trope" ? <TropeText of={s.part.slug} text={s.text} /> : <>{s.text}</>
+}
 
 /** The two hues of a blend's moods, for a card's or a page head's wash. */
 export const moodHues = (parts: PlaceRef[]) =>
@@ -42,7 +48,7 @@ export function PhraseText({ segs, className = "" }: { segs: Seg[]; className?: 
 									s.t === "part" ? colorOf(s.part) : s.t === "best" ? BEST_COLOR : NEUTRAL,
 							}}
 						>
-							{s.text}
+							{s.t === "part" ? <SegText s={s} /> : s.text}
 						</span>
 					)}
 				</span>
@@ -122,7 +128,9 @@ export function SuggestCard({
 					<PlusIcon className="h-4 w-4" />
 				</span>
 				<PlaceMark place={place} size={15} />
-				<span className="truncate text-base leading-tight font-bold text-white">{nice(place)}</span>
+				<span className="truncate text-base leading-tight font-bold text-white">
+					<PlaceName place={place} label={nice(place)} />
+				</span>
 			</span>
 			<span className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm leading-snug text-gray-400">
 				{becomes.map((s, i) => (
@@ -130,7 +138,11 @@ export function SuggestCard({
 					<span key={i}>
 						{i > 0 && " "}
 						{s.t === "part" && idOf(s.part) === idOf(place) ? (
-							<span className="font-semibold text-white">{s.text}</span>
+							<span className="font-semibold text-white">
+								<SegText s={s} />
+							</span>
+						) : s.t === "part" ? (
+							<SegText s={s} />
 						) : (
 							s.text
 						)}

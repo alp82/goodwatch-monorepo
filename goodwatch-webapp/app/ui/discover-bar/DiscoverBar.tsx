@@ -1,6 +1,7 @@
 // The Discover bar: the four main tabs as one row of segments, Advanced's filter row under the search field. Each
 // segment shows its label with a badge and its value line (tabs.ts tabValues), led by mood hues, service logos, or You's
 // fingerprint (a lock for guests). While the desktop panel is open, the first segment turns into a field that finds titles and people.
+import { TropeNames } from "~/ui/tropes/TropeName"
 import { LockClosedIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid"
 import { FingerPrintIcon } from "@heroicons/react/24/solid"
 import { motion } from "framer-motion"
@@ -105,7 +106,9 @@ function ValueText({ value, phone }: { value: TabValue; phone: boolean }) {
 			? "font-semibold text-amber-200/80"
 			: "text-gray-500"
 	return (
-		<span className={`truncate ${phone ? "text-[13px]" : "text-[15px]"} ${tone}`}>{shown}</span>
+		<span className={`truncate ${phone ? "text-[13px]" : "text-[15px]"} ${tone}`}>
+			{value.tab === "search" ? <TropeNames text={shown} /> : shown}
+		</span>
 	)
 }
 

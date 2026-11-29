@@ -2,6 +2,7 @@
 // title's write-up at a reading measure with spoilers covered, what the trope is, and where to go next. The rarity
 // meter and the tiny poster stack are the cards' (TropeCard.tsx).
 import { ArrowUpRightIcon } from "@heroicons/react/20/solid"
+import { spokenTrope } from "~/domain/tropes/crude"
 import { tropePath } from "~/domain/tropes/destination"
 import { Link, useNavigate } from "@remix-run/react"
 import { useEffect, useRef, useState } from "react"
@@ -9,6 +10,7 @@ import { MovieTvCard } from "~/ui/MovieTvCard"
 import { TmdbImage } from "~/ui/TmdbImage"
 import { CAPTION, Reveal, fmt } from "~/ui/details/page-ui"
 import { DescriptionOpening } from "~/ui/profile/tropes/Opening"
+import { TropeText } from "~/ui/tropes/TropeName"
 import { titlePath } from "~/utils/helpers"
 import { canonicalMediaTitle } from "~/utils/media-presentation"
 import type { SizeRule } from "~/utils/tmdb-image"
@@ -61,7 +63,7 @@ export function AlsoIn({
 	const titles = q.data?.titles.slice(0, count)
 	if (q.data && !titles?.length) return null
 	return (
-		<section aria-label={`Also in, titles with ${t.name}`} className={className}>
+		<section aria-label={`Also in, titles with ${spokenTrope(t.id, t.name)}`} className={className}>
 			{heading && (
 				<div className="mb-3 flex items-baseline justify-between gap-3">
 					<h3 className={CAPTION}>
@@ -113,9 +115,12 @@ export function AlsoIn({
 
 /** The write-up at a reading measure; spoilers covered until tapped. Several paragraphs read as a quiet list. */
 export function ReadingText({
+	of,
 	paragraphs,
 	size = "lg",
 }: {
+	/** The trope it's about: its name is covered in the text too when crude. */
+	of: string
 	paragraphs: Paragraph[]
 	size?: "lg" | "md"
 }) {
@@ -136,7 +141,7 @@ export function ReadingText({
 							<Spoiler key={k} text={r.text} />
 						) : (
 							// biome-ignore lint/suspicious/noArrayIndexKey: runs never reorder
-							<span key={k}>{r.text}</span>
+							<TropeText key={k} of={of} text={r.text} />
 						),
 					)}
 				</p>
@@ -192,11 +197,11 @@ export function WhatItIs({ t, className = "" }: { t: Row; className?: string }) 
 			<p className={`${CAPTION} mb-1`}>What it is</p>
 			{more && opening.data?.opening ? (
 				<Reveal className="text-[15px] leading-relaxed text-gray-300">
-					<DescriptionOpening opening={opening.data.opening} url={t.url} />
+					<DescriptionOpening opening={opening.data.opening} url={t.url} of={t.id} />
 				</Reveal>
 			) : (
 				<p className="text-[15px] leading-relaxed text-gray-400">
-					{t.meaning}{" "}
+					<TropeText of={t.id} text={t.meaning} />{" "}
 					{t.url && (
 						<button
 							type="button"
@@ -275,7 +280,7 @@ export function InTitle({ t, title, size = "lg" }: { t: Row; title: string; size
 	return t.paragraphs ? (
 		<section aria-label={`In ${title}`}>
 			<p className={`${CAPTION} mb-2`}>In {title}</p>
-			<ReadingText paragraphs={t.paragraphs} size={size} />
+			<ReadingText of={t.id} paragraphs={t.paragraphs} size={size} />
 			{t.length > 950 && t.url && (
 				<p className="mt-2 text-xs text-gray-500">
 					The start of a longer write-up.{" "}

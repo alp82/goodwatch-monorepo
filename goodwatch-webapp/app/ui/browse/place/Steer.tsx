@@ -28,6 +28,7 @@ import { FOCUS, PlaceMark, poster } from "~/ui/browse/index"
 import { EASE, QUICK_T } from "~/ui/browse/motion"
 import { FlagShape } from "~/ui/browse/world-map/FlagShape"
 import { Dial } from "~/ui/browse/dials/Dial"
+import { PlaceName } from "~/ui/tropes/TropeName"
 import type { DialSpec, Exit } from "~/domain/browse/tune"
 import type { SteerAdd, SteerCount } from "~/server/browse/place-page.server"
 import {
@@ -359,8 +360,7 @@ export function useSteer(
 		control: (
 			<AddPicks
 				items={a.items.map((x) => ({
-					label: x.place.label,
-					hue: x.place.hue,
+					place: x.place,
 					to: blendTo(x.place.family, x.place.slug),
 				}))}
 			/>
@@ -932,11 +932,11 @@ export function CountryPicks({
 }
 
 /** Ingredients to blend in, as chips in their own color: each leads to the blend (the same page, one part more). */
-function AddPicks({ items }: { items: { label: string; hue?: string; to: string }[] }) {
+function AddPicks({ items }: { items: { place: PlaceRef; to: string }[] }) {
 	return (
 		<ul className="flex flex-wrap gap-1.5" aria-label="Blend one in">
 			{items.map((x) => (
-				<li key={x.label}>
+				<li key={x.place.slug}>
 					<Link
 						to={x.to}
 						prefetch="intent"
@@ -946,13 +946,13 @@ function AddPicks({ items }: { items: { label: string; hue?: string; to: string 
 							aria-hidden
 							className={`grid h-5 w-5 place-items-center rounded-full ${QUICK_T} group-hover/add:rotate-90`}
 							style={{
-								background: x.hue ? `${x.hue}33` : "rgba(255,255,255,0.08)",
-								color: x.hue ?? "#e5e7eb",
+								background: x.place.hue ? `${x.place.hue}33` : "rgba(255,255,255,0.08)",
+								color: x.place.hue ?? "#e5e7eb",
 							}}
 						>
 							<PlusIcon className="h-3.5 w-3.5" />
 						</span>
-						{x.label}
+						<PlaceName place={x.place} />
 					</Link>
 				</li>
 			))}

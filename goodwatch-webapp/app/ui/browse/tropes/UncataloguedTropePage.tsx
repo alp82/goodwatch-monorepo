@@ -14,9 +14,10 @@ import { WRAP } from "~/ui/browse/base"
 import { FOCUS, QUICK_T } from "~/ui/browse/motion"
 import { PosterRail, TitleGrid } from "~/ui/browse/Posters"
 import { NamePlate, TvTropesCredit, TwistTag } from "~/ui/browse/tropes/parts"
-import { SpoilerScope, SpoilerSwitch, TextWithName, WriteUp } from "~/ui/browse/tropes/Spoiler"
+import { SpoilerScope, SpoilerSwitch, WriteUp } from "~/ui/browse/tropes/Spoiler"
 import { LinkList } from "~/ui/browse/tropes/TropePage"
 import { CAPTION } from "~/ui/eyebrow"
+import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 import { TitlePosterCard } from "~/ui/title-card/TitlePosterCard"
 
 type To = (a: Address, extra?: Record<string, string | undefined>) => string
@@ -59,11 +60,11 @@ function WhatItIs({ data, noun }: { data: UncataloguedTropePageData; noun: strin
 			<h2 className={CAPTION}>What it is</h2>
 			<p className="mt-2 text-[15px] leading-relaxed text-gray-300">
 				{t.opening ? (
-					<TextWithName text={t.opening} label={t.label} crude={t.crude} />
-				) : t.crude ? (
-					"A storytelling device from TV Tropes."
+					<TropeText of={t.id} text={t.opening} />
 				) : (
-					`A storytelling device TV Tropes calls ${t.label}.`
+					<>
+						A storytelling device TV Tropes calls <TropeName of={t.id} label={t.label} />.
+					</>
 				)}{" "}
 				<a
 					href={t.url}
@@ -112,7 +113,7 @@ export function UncataloguedTropePage({
 						Tropes
 					</Link>
 					<h1 className="mt-3">
-						<NamePlate label={t.label} color={tint} crude={t.crude} size="lg" />
+						<NamePlate of={t.id} label={t.label} color={tint} size="lg" />
 					</h1>
 					{t.line && (
 						<p className="mt-4 max-w-xl text-xl leading-snug text-gray-100 sm:text-2xl">{t.line}</p>

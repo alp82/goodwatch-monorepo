@@ -3,32 +3,16 @@
 //
 // useFindItems({ media, query, index, sections, onHit, onPerson, onCastSearch }) → { items, busy }
 // <FindField …/> the field (↑ ↓ Enter Esc); <FindResults …/> the grouped list, with "Clear search" when empty.
-import {
-	MagnifyingGlassIcon,
-	UserIcon,
-	XMarkIcon,
-} from "@heroicons/react/24/outline"
-import {
-	type ComponentType,
-	Fragment,
-	type ReactNode,
-	type RefObject,
-	useEffect,
-} from "react"
+import { MagnifyingGlassIcon, UserIcon, XMarkIcon } from "@heroicons/react/24/outline"
+import { type ComponentType, Fragment, type ReactNode, type RefObject, useEffect } from "react"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { TmdbImage } from "~/ui/TmdbImage"
-import {
-	type FindEntry,
-	type FindHit,
-	findIn,
-} from "~/ui/details/find/find-index"
+import { type FindEntry, type FindHit, findIn } from "~/ui/details/find/find-index"
 import { type Span, contextLine, matchSpans } from "~/ui/details/find/snippet"
 import { CAPTION, Kbd, fmt, initials } from "~/ui/details/page-ui"
-import {
-	type PeopleRow,
-	episodesWords,
-	usePeople,
-} from "~/ui/details/people/usePeople"
+import { type PeopleRow, episodesWords, usePeople } from "~/ui/details/people/usePeople"
+import { crudeRanges } from "~/domain/tropes/crude"
+import { TropeNames } from "~/ui/tropes/TropeName"
 import { MARK, ensureMarkCss } from "./mark-style"
 
 type Media = MovieResult | ShowResult
@@ -49,6 +33,8 @@ export interface FindItem {
 	groupKey?: string
 	/** A muted word after the group's heading ("here": the sub-page find is on). */
 	groupNote?: string
+	/** Its words name tropes: a crude name is covered until the match is the active one. */
+	tropes?: boolean
 	/** Long text it was found by (a trope's write-up): the second line shows it around the match. */
 	body?: string
 }
@@ -109,6 +95,7 @@ export function useFindItems({
 			title: hit.entry.title,
 			context: hit.entry.context,
 			body: hit.entry.body,
+			tropes: hit.entry.section === "tropes",
 			at: hit.at,
 			pick: () => onHit(hit),
 		}
@@ -227,9 +214,7 @@ export function FindField({
 				placeholder={placeholder}
 				aria-label={placeholder}
 				aria-controls={query.trim() ? listId : undefined}
-				aria-activedescendant={
-					query.trim() && items[active] ? `${listId}-${active}` : undefined
-				}
+				aria-activedescendant={query.trim() && items[active] ? `${listId}-${active}` : undefined}
 				className="h-10 w-full rounded-xl border border-white/10 bg-white/[0.03] pl-9 pr-16 text-sm text-white placeholder:text-gray-500 focus:border-amber-400/50 focus:bg-white/[0.05] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
 			/>
 			{query ? (
@@ -254,7 +239,17 @@ export function FindField({
 }
 
 /** The matched words, marked as the page marks them (mark-style.ts). */
-function Marked({ text, spans }: { text: string; spans: Span[] }) {
+function Marked({
+	text,
+	spans,
+	cover,
+}: {
+	text: string
+	spans: Span[]
+	/** The text names tropes; whether a crude one shows (its match is the active one). */
+	cover?: { shown: boolean }
+}) {
+	if (cover && crudeRanges(text).length) return <TropeNames text={text} shown={cover.shown} />
 	if (!spans.length) return <>{text}</>
 	const out: ReactNode[] = []
 	let at = 0
@@ -272,11 +267,15 @@ function Marked({ text, spans }: { text: string; spans: Span[] }) {
 }
 
 /** The second line around its first match (its context, else the text it was found by). */
-function ContextLine({ item, query }: { item: FindItem; query: string }) {
+function ContextLine({ item, query, active }: { item: FindItem; query: string; active: boolean }) {
 	const line = contextLine(item.context, item.body, query)
 	return (
 		<span className="block truncate text-xs text-gray-500">
-			<Marked text={line.text} spans={line.spans} />
+			<Marked
+				text={line.text}
+				spans={line.spans}
+				cover={item.tropes ? { shown: active } : undefined}
+			/>
 		</span>
 	)
 }
@@ -311,8 +310,7 @@ export function FindResults({
 				) : (
 					<>
 						<p>
-							Nothing here matches “{query.trim()}”. Try a name, a character, a
-							job, or {example}.
+							Nothing here matches “{query.trim()}”. Try a name, a character, a job, or {example}.
 						</p>
 						<button
 							type="button"
@@ -335,9 +333,7 @@ export function FindResults({
 		<ul id={listId} role="listbox" aria-label="Matches">
 			{items.map((item, i) => {
 				const first =
-					i === 0 ||
-					(items[i - 1].groupKey ?? items[i - 1].group) !==
-						(item.groupKey ?? item.group)
+					i === 0 || (items[i - 1].groupKey ?? items[i - 1].group) !== (item.groupKey ?? item.group)
 				const Icon = item.icon
 				return (
 					<Fragment key={item.key}>
@@ -351,10 +347,7 @@ export function FindResults({
 									</span>
 								)}
 								{busy && (item.group === "Cast" || item.group === "Crew") && (
-									<span className="normal-case tracking-normal text-gray-600">
-										{" "}
-										· updating
-									</span>
+									<span className="normal-case tracking-normal text-gray-600"> · updating</span>
 								)}
 							</li>
 						)}
@@ -395,9 +388,10 @@ export function FindResults({
 									<Marked
 										text={item.title}
 										spans={matchSpans(item.title, query)}
+										cover={item.tropes ? { shown: i === active } : undefined}
 									/>
 								</span>
-								{item.context && <ContextLine item={item} query={query} />}
+								{item.context && <ContextLine item={item} query={query} active={i === active} />}
 							</span>
 						</li>
 					</Fragment>

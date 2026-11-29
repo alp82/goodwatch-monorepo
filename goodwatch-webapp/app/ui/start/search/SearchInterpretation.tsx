@@ -1,3 +1,4 @@
+import { TropeNames } from "~/ui/tropes/TropeName"
 import type { CSSProperties } from "react"
 import type { DiscoverInterpretation } from "~/server/discover-query.server"
 import type { ReadingChip } from "~/server/combined-search/reading-retrieval.server"
@@ -11,7 +12,8 @@ function Constraints({ items }: { items: Token[] }) {
 			<div className="sq-values">
 				{items.map((t, i) => (
 					<span className="sq-filter" key={`${t.field}:${i}`} title={t.note}>
-						<span>{t.field}</span> <strong>{t.value}</strong>
+						<span>{t.field}</span>{" "}
+						<strong>{t.field === "Trope" ? <TropeNames text={t.value} /> : t.value}</strong>
 						{t.assumed && <small title={t.note}>≈</small>}
 					</span>
 				))}
@@ -82,8 +84,7 @@ export default function SearchInterpretation({
 			{filters.length > 6 ? (
 				<details className="sq-filter-details" key={JSON.stringify(filters)}>
 					<summary>
-						{filters.length} filters{" "}
-						<span className="sq-show-all">Show all</span>
+						{filters.length} filters <span className="sq-show-all">Show all</span>
 						<span className="sq-show-less">Show less</span>
 					</summary>
 					<Constraints items={filters} />

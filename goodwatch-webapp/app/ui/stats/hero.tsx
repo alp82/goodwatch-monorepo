@@ -7,6 +7,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import type { StatsSnapshot } from "~/domain/stats/snapshot"
 import { Kicker } from "~/ui/info-page"
+import { TropeName } from "~/ui/tropes/TropeName"
 import { DISPLAY, WRAP } from "~/ui/my-pages/style"
 import { onFirstInteraction } from "~/utils/first-interaction"
 import { seededRandomMixed } from "~/utils/random"
@@ -39,9 +40,7 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 		s.sources.tmdbVotes +
 		s.sources.metacriticUserRatings
 	const made = new Date(s.generatedAt)
-	const startYear = Math.floor(
-		made.getUTCFullYear() + made.getUTCMonth() / 12 - watchYears,
-	)
+	const startYear = Math.floor(made.getUTCFullYear() + made.getUTCMonth() / 12 - watchYears)
 	const topTrope = s.tropes.top[0]
 	return [
 		{
@@ -50,9 +49,9 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 			line: "of watching: every movie and every episode on GoodWatch, back to back.",
 			note: (
 				<>
-					<B>{count(c.movieMinutes)}</B> minutes of movies and{" "}
-					<B>{count(c.episodeMinutes)}</B> minutes of episodes. Press play in{" "}
-					<B>{startYear}</B>, never stop, and you would finish about now.
+					<B>{count(c.movieMinutes)}</B> minutes of movies and <B>{count(c.episodeMinutes)}</B>{" "}
+					minutes of episodes. Press play in <B>{startYear}</B>, never stop, and you would finish
+					about now.
 				</>
 			),
 		},
@@ -62,8 +61,8 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 			line: "audience ratings stand behind the scores on GoodWatch.",
 			note: (
 				<>
-					IMDb, Letterboxd, TMDB and Metacritic users, read for{" "}
-					<B>{count(c.movies + c.shows)}</B> movies and shows.
+					IMDb, Letterboxd, TMDB and Metacritic users, read for <B>{count(c.movies + c.shows)}</B>{" "}
+					movies and shows.
 				</>
 			),
 		},
@@ -94,8 +93,8 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 			line: "of watching, from the first minute of the catalog to the last.",
 			note: (
 				<>
-					<B>{Math.round(watchYears)}</B> years of movies and episodes, against
-					a human life of about <B>{LIFE_YEARS}</B> years.
+					<B>{Math.round(watchYears)}</B> years of movies and episodes, against a human life of
+					about <B>{LIFE_YEARS}</B> years.
 				</>
 			),
 		},
@@ -105,8 +104,7 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 			line: "of two-hour movie nights to see everything on GoodWatch.",
 			note: (
 				<>
-					That's <B>{count(Math.round(allMinutes / 120))}</B> nights in a row,
-					one every evening.
+					That's <B>{count(Math.round(allMinutes / 120))}</B> nights in a row, one every evening.
 				</>
 			),
 		},
@@ -116,9 +114,8 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 			line: `cast and crew credits connect ${count(c.people)} people to the screen.`,
 			note: (
 				<>
-					<B>{count(c.castCredits)}</B> cast credits and{" "}
-					<B>{count(c.crewCredits)}</B> crew credits, for{" "}
-					<B>{count(c.characters)}</B> characters.
+					<B>{count(c.castCredits)}</B> cast credits and <B>{count(c.crewCredits)}</B> crew credits,
+					for <B>{count(c.characters)}</B> characters.
 				</>
 			),
 		},
@@ -128,9 +125,9 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 			line: "pictures: posters, backdrops and logos for every corner of the catalog.",
 			note: (
 				<>
-					<B>{count(c.posters)}</B> posters, <B>{count(c.backdrops)}</B>{" "}
-					backdrops and <B>{count(c.logos)}</B> logos, plus{" "}
-					<B>{count(c.characterPortraits)}</B> character portraits.
+					<B>{count(c.posters)}</B> posters, <B>{count(c.backdrops)}</B> backdrops and{" "}
+					<B>{count(c.logos)}</B> logos, plus <B>{count(c.characterPortraits)}</B> character
+					portraits.
 				</>
 			),
 		},
@@ -140,8 +137,8 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 			line: `ways to watch: streaming, rental and purchase offers in ${s.streaming.countries} countries.`,
 			note: (
 				<>
-					On <B>{count(s.streaming.services)}</B> services, for{" "}
-					<B>{count(s.streaming.titles)}</B> titles.
+					On <B>{count(s.streaming.services)}</B> services, for <B>{count(s.streaming.titles)}</B>{" "}
+					titles.
 				</>
 			),
 		},
@@ -151,8 +148,8 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 			line: `trope mentions, from ${count(s.tropes.distinct)} different tropes.`,
 			note: topTrope ? (
 				<>
-					{topTrope.name} alone turns up in <B>{count(topTrope.titles)}</B>{" "}
-					titles.
+					<TropeName of={topTrope.url} label={topTrope.name} /> alone turns up in{" "}
+					<B>{count(topTrope.titles)}</B> titles.
 				</>
 			) : null,
 		},
@@ -162,8 +159,7 @@ export function heroTotals(s: StatsSnapshot): Total[] {
 			line: `episodes, in ${count(c.seasons)} seasons of ${count(c.shows)} shows.`,
 			note: (
 				<>
-					IMDb users have cast <B>{count(s.sources.imdbEpisodeVotes)}</B> votes
-					on single episodes.
+					IMDb users have cast <B>{count(s.sources.imdbEpisodeVotes)}</B> votes on single episodes.
 				</>
 			),
 		},
@@ -261,8 +257,7 @@ export function Hero({ s, asOf }: { s: StatsSnapshot; asOf: string }) {
 	const snap = (v: number) => Math.round(v / DIE_PX) * DIE_PX
 
 	const roll = () => {
-		const random = (key: string) =>
-			seededRandomMixed(`${Date.now()}|${rolls}|${key}`)
+		const random = (key: string) => seededRandomMixed(`${Date.now()}|${rolls}|${key}`)
 		if (!bag.current.length) {
 			const others = totals.map((_, k) => k).filter((k) => k !== at)
 			for (let i = others.length - 1; i > 0; i--) {
@@ -285,21 +280,16 @@ export function Hero({ s, asOf }: { s: StatsSnapshot; asOf: string }) {
 			setAirborne(true)
 			window.clearTimeout(timer.current)
 			timer.current = window.setTimeout(() => setAirborne(false), AIRBORNE_MS)
-			st.play(
-				"stats/die-tumble",
-				snap(die.left) + 8 * DIE_PX,
-				snap(die.top) + 15 * DIE_PX,
-				{
-					x0: 0,
-					y0: 0,
-					peak: 26,
-					turns: 5,
-					spin: 1,
-					hold: 0.05,
-					face: nextFace,
-					seed,
-				},
-			)
+			st.play("stats/die-tumble", snap(die.left) + 8 * DIE_PX, snap(die.top) + 15 * DIE_PX, {
+				x0: 0,
+				y0: 0,
+				peak: 26,
+				turns: 5,
+				spin: 1,
+				hold: 0.05,
+				face: nextFace,
+				seed,
+			})
 		})
 	}
 
@@ -335,11 +325,7 @@ export function Hero({ s, asOf }: { s: StatsSnapshot; asOf: string }) {
 									at={at}
 									render={(k, current) =>
 										current ? (
-											<RollNumber
-												key={`${total.id}-${rolls}`}
-												text={total.n}
-												roll={rolls}
-											/>
+											<RollNumber key={`${total.id}-${rolls}`} text={total.n} roll={rolls} />
 										) : (
 											<RollNumber text={totals[k].n} roll={0} still />
 										)

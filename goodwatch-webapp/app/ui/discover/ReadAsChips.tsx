@@ -1,6 +1,7 @@
 // How the search read the query, as small colored chips: one per interpreted concept. Wanted fingerprint dimensions
 // wear their fingerprint color, required attributes (anime, a documentary) a quiet sky tint; what the search avoids or
 // rules out renders struck through. The text phrases show only when the reading has nothing else.
+import { TropeNames } from "~/ui/tropes/TropeName"
 import type { ReadingChip } from "~/server/combined-search/reading-retrieval.server"
 import { getFingerprintMeta } from "~/ui/fingerprint/fingerprintMeta"
 import { fingerprintChipStyle } from "~/ui/title-card/ReasonChips"
@@ -23,6 +24,10 @@ export function readAsChips(reading: ReadingChip[]): ReadingChip[] {
 	if (wants.length || avoids.length) return [...wants, ...avoids]
 	return reading.filter((chip) => chip.kind === "phrase").slice(0, WANTS)
 }
+
+/** "Trope: Rich Bitch": the search read the words as a trope's name (combined-search/resolved.server.ts). */
+export const isTropeChip = (chip: ReadingChip) =>
+	chip.kind === "attribute" && chip.text.startsWith("Trope: ")
 
 // What an avoided or ruled-out chip names, without its "Low" or "Not": the strike says it.
 function struckLabel(chip: ReadingChip) {
@@ -56,11 +61,7 @@ export function ReadAsChips({
 					)
 				if (chip.kind === "want" && chip.key)
 					return (
-						<li
-							key={id}
-							className={CHIP}
-							style={fingerprintChipStyle(chip.key)}
-						>
+						<li key={id} className={CHIP} style={fingerprintChipStyle(chip.key)}>
 							{getFingerprintMeta(chip.key).label}
 						</li>
 					)
@@ -69,7 +70,7 @@ export function ReadAsChips({
 						key={id}
 						className={`${CHIP} bg-sky-400/15 text-sky-100 ring-1 ring-inset ring-sky-400/30`}
 					>
-						{chip.text}
+						{isTropeChip(chip) ? <TropeNames text={chip.text} /> : chip.text}
 					</li>
 				)
 			})}

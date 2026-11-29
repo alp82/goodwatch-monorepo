@@ -11,6 +11,8 @@ import { FOCUS, PANEL } from "~/ui/browse/index"
 import { QUICK_T } from "~/ui/browse/motion"
 import { Together } from "~/ui/browse/place/PlaceHead"
 import { Reveal, STEER_GROUPS, type SteerModel, type SteerRow } from "~/ui/browse/place/Steer"
+import { withoutCrudeNames } from "~/domain/tropes/crude"
+import { TropeNames } from "~/ui/tropes/TropeName"
 
 function Row({ row, open, onToggle }: { row: SteerRow; open: boolean; onToggle: () => void }) {
 	const on = row.value != null
@@ -78,7 +80,7 @@ function Row({ row, open, onToggle }: { row: SteerRow; open: boolean; onToggle: 
 							className={`block truncate ${on ? "mt-0.5 text-[15px] leading-tight font-bold" : "mt-0.5 text-xs text-gray-500"}`}
 							style={on ? { color: row.color ?? "#f9fafb" } : undefined}
 						>
-							{on ? row.value : row.hint}
+							{row.value != null ? <TropeNames text={row.value} /> : row.hint}
 						</span>
 					</span>
 					{!on && (
@@ -104,8 +106,8 @@ function Row({ row, open, onToggle }: { row: SteerRow; open: boolean; onToggle: 
 							to={row.clearTo}
 							replace
 							preventScrollReset
-							aria-label={`Take off ${row.value}`}
-							title={`Take off ${row.value}`}
+							aria-label={`Take off ${withoutCrudeNames(row.value ?? "")}`}
+							title={`Take off ${withoutCrudeNames(row.value ?? "")}`}
 							className={`${xClass} mr-1.5`}
 						>
 							{x}
@@ -114,8 +116,8 @@ function Row({ row, open, onToggle }: { row: SteerRow; open: boolean; onToggle: 
 						<button
 							type="button"
 							onClick={row.clear}
-							aria-label={`Take off ${row.value}`}
-							title={`Take off ${row.value}`}
+							aria-label={`Take off ${withoutCrudeNames(row.value ?? "")}`}
+							title={`Take off ${withoutCrudeNames(row.value ?? "")}`}
 							className={`${xClass} mr-1.5`}
 						>
 							{x}

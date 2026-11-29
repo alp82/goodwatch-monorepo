@@ -3,7 +3,8 @@ import { test } from "node:test"
 import "../title-filter/test-alias.ts"
 
 const { firstPoint } = await import("./trope-write-up.ts")
-const { clean, segments, strongest, twistBand, visible } = await import("~/domain/tropes/pages")
+const { clean, strongest, twistBand, visible } = await import("~/domain/tropes/pages")
+const { segments } = await import("~/domain/tropes/ranges")
 
 const hidden = (p: { text: string; spoilers: [number, number][] }) =>
 	p.spoilers.map(([a, b]) => p.text.slice(a, b))

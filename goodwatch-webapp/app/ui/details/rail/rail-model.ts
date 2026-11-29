@@ -11,6 +11,8 @@ export interface RailPart {
 	id: string
 	label: string
 	meta?: string | null
+	/** The trope the label names. */
+	trope?: string
 }
 
 // --- A tiny external store -------------------------------------------------------------------------------------------
@@ -91,10 +93,7 @@ export interface KeptEntry {
 const KEPT = "rail-entries:"
 
 /** The title page's entry icons by id (a module's memory: there for a sub-page opened from the page). */
-export const keptIcons = new Map<
-	string,
-	ComponentType<{ className?: string }>
->()
+export const keptIcons = new Map<string, ComponentType<{ className?: string }>>()
 
 export function keepEntries(key: string, entries: KeptEntry[]) {
 	try {

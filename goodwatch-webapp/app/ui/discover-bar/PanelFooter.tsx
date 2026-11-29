@@ -1,6 +1,8 @@
 // The panel footer, the same on every tab and sub-tab: every active filter as a removal pill (an x, its color, its name,
 // and "+N" when removing it alone lets titles back in; the ones that bring back the most first), Clear all, and the
 // Show button, which carries the count. Desktop: one 68 px row. Phones: the pills over Clear all and Show.
+import { withoutCrudeNames } from "~/domain/tropes/crude"
+import { TropeNames } from "~/ui/tropes/TropeName"
 import { XMarkIcon } from "@heroicons/react/20/solid"
 import { motion } from "framer-motion"
 import type { FilterName, FilterState } from "~/domain/filter-state"
@@ -20,23 +22,14 @@ export function CountText({
 	counts: FilterBarCounts | null
 	searching: boolean
 }) {
-	const { n, words, about } = countWords(
-		counts?.total,
-		searching,
-		counts?.searchEstimate,
-	)
+	const { n, words, about } = countWords(counts?.total, searching, counts?.searchEstimate)
 	return (
-		<span
-			className="text-sm leading-5 whitespace-nowrap text-gray-400"
-			aria-live="polite"
-		>
+		<span className="text-sm leading-5 whitespace-nowrap text-gray-400" aria-live="polite">
 			{n === null ? (
 				words
 			) : about ? (
 				<>
-					About{" "}
-					<span className="font-bold text-white">{n.toLocaleString("en")}</span>{" "}
-					{words}
+					About <span className="font-bold text-white">{n.toLocaleString("en")}</span> {words}
 				</>
 			) : (
 				<>
@@ -65,10 +58,7 @@ interface Removal {
 }
 
 /** The chips by filter group, the groups that bring back the most first. */
-export function removalsOf(
-	chips: BarChip[],
-	counts: FilterBarCounts | null,
-): Removal[] {
+export function removalsOf(chips: BarChip[], counts: FilterBarCounts | null): Removal[] {
 	const out: Removal[] = []
 	for (const chip of chips) {
 		if (chip.kind === "query" || !chip.group) continue
@@ -81,8 +71,7 @@ export function removalsOf(
 				group: chip.group,
 				label: chip.label,
 				chips: [chip],
-				gain:
-					counts?.recoveries.find((r) => r.filter === chip.group)?.titles ?? 0,
+				gain: counts?.recoveries.find((r) => r.filter === chip.group)?.titles ?? 0,
 			})
 	}
 	return out.sort((a, b) => b.gain - a.gain)
@@ -118,33 +107,22 @@ export function PanelFooter({
 					type="button"
 					whileTap={TAP}
 					onClick={() =>
-						onChange((s) =>
-							r.chips.reduce((acc, c) => (c.remove ? c.remove(acc) : acc), s),
-						)
+						onChange((s) => r.chips.reduce((acc, c) => (c.remove ? c.remove(acc) : acc), s))
 					}
-					aria-label={`Remove ${r.label}${r.gain ? `, shows ${r.gain.toLocaleString("en")} more` : ""}`}
-					title={
-						r.gain
-							? `Remove to see ${r.gain.toLocaleString("en")} more`
-							: "Remove"
-					}
+					aria-label={`Remove ${withoutCrudeNames(r.label)}${r.gain ? `, shows ${r.gain.toLocaleString("en")} more` : ""}`}
+					title={r.gain ? `Remove to see ${r.gain.toLocaleString("en")} more` : "Remove"}
 					className="group flex h-10 shrink-0 items-center gap-2 rounded-xl bg-white/[0.06] pr-3 pl-2.5 text-[13px] font-semibold whitespace-nowrap text-gray-100 cursor-pointer outline-none hover:bg-white/[0.1] focus-visible:ring-2 focus-visible:ring-amber-400"
 				>
 					<XMarkIcon
 						className="h-3.5 w-3.5 shrink-0 text-gray-500 group-hover:text-white"
 						aria-hidden
 					/>
-					<span
-						className={`h-2 w-2 shrink-0 rounded-full ${filterColor(r.group)}`}
-						aria-hidden
-					/>
+					<span className={`h-2 w-2 shrink-0 rounded-full ${filterColor(r.group)}`} aria-hidden />
 					<span className="max-w-[180px] truncate group-hover:line-through group-hover:decoration-gray-400">
-						{r.label}
+						{r.group === "trope" ? <TropeNames text={r.label} /> : r.label}
 					</span>
 					{r.gain > 0 && (
-						<span className="font-bold text-amber-300">
-							+{r.gain.toLocaleString("en")}
-						</span>
+						<span className="font-bold text-amber-300">+{r.gain.toLocaleString("en")}</span>
 					)}
 				</motion.button>
 			))}

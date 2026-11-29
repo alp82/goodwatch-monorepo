@@ -12,12 +12,7 @@ import { type FindEntry, findIn } from "~/ui/details/find/find-index"
 import { SUB, type SubKind } from "~/ui/details/sub-page/paths"
 import type { TitleQuestion } from "~/ui/details/titleQuestions"
 import { useAllTropes } from "~/ui/details/tropes/model"
-import {
-	type SubEntry,
-	fingerprintEntries,
-	glanceEntries,
-	tropesEntries,
-} from "./sub-page-index"
+import { type SubEntry, fingerprintEntries, glanceEntries, tropesEntries } from "./sub-page-index"
 
 type Media = MovieResult | ShowResult
 
@@ -44,18 +39,12 @@ export function useCrossFind({
 	onPick: (entry: SubEntry) => void
 }): { items: FindItem[]; own: FindItem[]; busy: boolean } {
 	const tropes = useAllTropes(media.mediaType, media.details.tmdb_id, armed)
-	const fp = useMemo(
-		() => (armed ? fingerprintEntries(media) : []),
-		[armed, media],
-	)
+	const fp = useMemo(() => (armed ? fingerprintEntries(media) : []), [armed, media])
 	const glance = useMemo(
 		() => (armed ? glanceEntries(media, country, questions) : []),
 		[armed, media, country, questions],
 	)
-	const tr = useMemo(
-		() => (tropes.data ? tropesEntries(tropes.data) : []),
-		[tropes.data],
-	)
+	const tr = useMemo(() => (tropes.data ? tropesEntries(tropes.data) : []), [tropes.data])
 	const on = query.trim().length >= 2
 	const byKind: Record<SubKind, SubEntry[]> = {
 		fingerprint: fp,
@@ -65,9 +54,7 @@ export function useCrossFind({
 	const items: FindItem[] = []
 	const own: FindItem[] = []
 	if (on)
-		for (const kind of here === "page"
-			? ORDER
-			: [here, ...ORDER.filter((k) => k !== here)]) {
+		for (const kind of here === "page" ? ORDER : [here, ...ORDER.filter((k) => k !== here)]) {
 			const sub = SUB[kind]
 			for (const hit of findIn(byKind[kind], query, PER_SUB))
 				(kind === here ? own : items).push({
@@ -79,6 +66,7 @@ export function useCrossFind({
 					title: hit.entry.title,
 					context: hit.entry.context,
 					body: hit.entry.body,
+					tropes: kind === "tropes",
 					at: hit.at,
 					pick: () => onPick(hit.entry),
 				})
@@ -110,5 +98,4 @@ export function keptPageIndex(key: string): KeptIndex | null {
 	}
 }
 
-export const titleKey = (media: Media) =>
-	`${media.mediaType}-${media.details.tmdb_id}`
+export const titleKey = (media: Media) => `${media.mediaType}-${media.details.tmdb_id}`

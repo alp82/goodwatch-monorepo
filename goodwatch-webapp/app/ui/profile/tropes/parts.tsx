@@ -16,6 +16,7 @@ import { useState } from "react"
 import type { ProfileTitle } from "~/domain/profile"
 import { PosterImg, ScoreChip } from "~/ui/profile/parts"
 import { signed } from "~/ui/profile/taste/model"
+import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 import { DEFINING, type RankedTrope } from "./model"
 import { EASE } from "./motion"
 import { useExcerpts } from "./useExcerpts"
@@ -42,6 +43,7 @@ export function useDetail(
 	)
 	const t = top[i] ?? null
 	return {
+		of: tag.id ?? tag.name,
 		top,
 		i,
 		t,
@@ -50,16 +52,12 @@ export function useDetail(
 		labelOf,
 		covered: (key: string) => !seen(key) && !revealed.has(key),
 		reveal: (key: string) => setRevealed((s) => new Set(s).add(key)),
-		step: (d: number) =>
-			top.length && onFocus(top[(i + d + top.length) % top.length].key),
+		step: (d: number) => top.length && onFocus(top[(i + d + top.length) % top.length].key),
 	}
 }
 export type DetailState = ReturnType<typeof useDetail>
 
-export const definingTitles = (
-	tag: RankedTrope,
-	titles: Record<string, ProfileTitle>,
-) =>
+export const definingTitles = (tag: RankedTrope, titles: Record<string, ProfileTitle>) =>
 	tag.top
 		.map((k) => titles[k])
 		.filter(Boolean)
@@ -67,18 +65,13 @@ export const definingTitles = (
 
 export function WhatItIs({ className = "" }: { className?: string }) {
 	return (
-		<p
-			className={`text-xs font-bold tracking-[0.16em] text-sky-300 uppercase ${className}`}
-		>
+		<p className={`text-xs font-bold tracking-[0.16em] text-sky-300 uppercase ${className}`}>
 			What it is
 		</p>
 	)
 }
 
-export function TitleLink({
-	t,
-	className = "",
-}: { t: ProfileTitle; className?: string }) {
+export function TitleLink({ t, className = "" }: { t: ProfileTitle; className?: string }) {
 	return (
 		<Link
 			to={t.href}
@@ -91,10 +84,7 @@ export function TitleLink({
 }
 
 /** "In Training Day": the label that says the text below is about that title. The title links to its page. */
-export function InTitle({
-	t,
-	className = "",
-}: { t: ProfileTitle; className?: string }) {
+export function InTitle({ t, className = "" }: { t: ProfileTitle; className?: string }) {
 	return (
 		<p className={`flex min-w-0 items-center gap-2 ${className}`}>
 			<span className="shrink-0 text-xs font-bold tracking-[0.16em] text-amber-300 uppercase">
@@ -104,11 +94,7 @@ export function InTitle({
 				t={t}
 				className="inline-flex min-h-11 min-w-0 items-center truncate text-base leading-tight sm:text-lg"
 			/>
-			{t.year && (
-				<span className="shrink-0 text-sm text-gray-500 tabular-nums">
-					{t.year}
-				</span>
-			)}
+			{t.year && <span className="shrink-0 text-sm text-gray-500 tabular-nums">{t.year}</span>}
 			{t.score != null && (
 				<span className="shrink-0">
 					<ScoreChip score={t.score} size="sm" />
@@ -135,16 +121,11 @@ export function Numbers({
 			className={`flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-gray-400 ${className}`}
 		>
 			<span>
-				<b className="text-base font-black text-white tabular-nums">
-					{tag.count}
-				</b>{" "}
-				of {owner ? "your" : "their"} titles
+				<b className="text-base font-black text-white tabular-nums">{tag.count}</b> of{" "}
+				{owner ? "your" : "their"} titles
 			</span>
 			<span>
-				<b className="text-base font-black text-white tabular-nums">
-					{tag.loved}
-				</b>{" "}
-				scored 8 or more
+				<b className="text-base font-black text-white tabular-nums">{tag.loved}</b> scored 8 or more
 			</span>
 			<span>
 				<b
@@ -158,10 +139,7 @@ export function Numbers({
 	)
 }
 
-export function Steps({
-	d,
-	className = "",
-}: { d: DetailState; className?: string }) {
+export function Steps({ d, className = "" }: { d: DetailState; className?: string }) {
 	return (
 		<div className={`flex shrink-0 items-center gap-1 ${className}`}>
 			<span className="mr-1 text-xs text-gray-500 tabular-nums">
@@ -187,29 +165,28 @@ export function Steps({
 
 /** The excerpt, blurred behind a cover the viewer taps when they haven't seen the title. Same size either way. */
 export function Excerpt({
+	of,
 	text,
 	covered,
 	onReveal,
 	className = "",
 }: {
+	/** The trope it's about: its name is covered in the text too when crude. */
+	of: string
 	text: string | null
 	covered: boolean
 	onReveal: () => void
 	className?: string
 }) {
 	if (text === null)
-		return (
-			<span className={`block text-gray-500 ${className}`}>
-				No write-up for this title.
-			</span>
-		)
+		return <span className={`block text-gray-500 ${className}`}>No write-up for this title.</span>
 	return (
 		<span className={`relative block ${className}`}>
 			<span
 				className={`block ${covered ? "blur-[5px] select-none" : ""}`}
 				aria-hidden={covered || undefined}
 			>
-				{text}
+				<TropeText of={of} text={text} shown={covered ? false : undefined} />
 			</span>
 			{covered && (
 				<button
@@ -231,7 +208,11 @@ export function ExcerptStage({
 	d,
 	className = "h-40",
 	textClass = "text-[15px] leading-relaxed text-gray-200",
-}: { d: DetailState; className?: string; textClass?: string }) {
+}: {
+	d: DetailState
+	className?: string
+	textClass?: string
+}) {
 	const t = d.t
 	return (
 		<div className={`relative ${className}`} aria-live="polite">
@@ -246,6 +227,7 @@ export function ExcerptStage({
 						className={`absolute inset-0 overflow-y-auto pr-1 [scrollbar-width:thin] ${textClass}`}
 					>
 						<Excerpt
+							of={d.of}
 							text={d.textOf(t.key)}
 							covered={d.covered(t.key)}
 							className={d.covered(t.key) ? "h-full overflow-hidden" : ""}
@@ -253,7 +235,8 @@ export function ExcerptStage({
 						/>
 						{d.labelOf(t.key) && (
 							<p className="mt-2 text-xs text-gray-400">
-								Listed as “{d.labelOf(t.key)}”
+								Listed as “
+								<TropeName of={d.of} label={d.labelOf(t.key) ?? ""} />”
 							</p>
 						)}
 					</motion.div>
@@ -301,7 +284,11 @@ export function Credits({
 	tag,
 	link = true,
 	className = "",
-}: { tag: RankedTrope; link?: boolean; className?: string }) {
+}: {
+	tag: RankedTrope
+	link?: boolean
+	className?: string
+}) {
 	if (!tag.url) return null
 	return (
 		<div className={`flex flex-wrap items-center gap-x-6 ${className}`}>
@@ -339,9 +326,7 @@ export function LicenseCredit({ className = "" }: { className?: string }) {
 export function NoMatches({ onClear }: { onClear: () => void }) {
 	return (
 		<div className="flex min-h-[50vh] flex-col items-center justify-start gap-3 pt-16 text-center">
-			<p className="text-base font-bold text-white">
-				No tropes in these titles.
-			</p>
+			<p className="text-base font-bold text-white">No tropes in these titles.</p>
 			<button
 				type="button"
 				onClick={onClear}

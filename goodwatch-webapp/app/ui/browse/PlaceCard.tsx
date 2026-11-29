@@ -7,6 +7,7 @@ import { wash } from "~/ui/browse/base"
 import { PlaceMark } from "~/ui/browse/PlaceMark"
 import { PosterTrio } from "~/ui/browse/Posters"
 import { PeekCard } from "~/ui/browse/cards/PeekCard"
+import { PlaceName } from "~/ui/tropes/TropeName"
 
 interface PlaceCardProps {
 	place: PlaceRef
@@ -58,7 +59,7 @@ export function PlaceCardPlain({ place, to, titles, line, words, size = "md" }: 
 					<span
 						className={`font-display font-bold tracking-tight text-white ${size === "lg" ? "text-2xl" : "text-xl"}`}
 					>
-						{place.label}
+						<PlaceName place={place} />
 					</span>
 					<span
 						aria-hidden

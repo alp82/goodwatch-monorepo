@@ -25,6 +25,7 @@ import { DragProvider } from "~/ui/browse/blend/parts"
 import { inSentence, phrase, phraseText } from "~/domain/browse/phrase"
 import { lattice } from "~/ui/browse/dials/Field"
 import { Onward } from "~/ui/browse/place-parts"
+import { PlaceName, TropeText } from "~/ui/tropes/TropeName"
 import type { PlaceDisplayData } from "~/server/browse/place-display.server"
 import { type HeadState, type Props, asWord, cap } from "~/ui/browse/place/shared"
 
@@ -476,7 +477,11 @@ function BlendWays({ data, address, to }: Pick<Props, "data" | "address" | "to">
 					className={`flex h-8 items-center gap-1.5 rounded-full bg-white/[0.06] px-3 font-semibold text-gray-200 ring-1 ring-white/10 transition-colors hover:bg-white/[0.12] hover:text-white ${FOCUS}`}
 				>
 					<PlaceMark place={p} size={13} />
-					{cap(phraseText(phrase(address.kind, [p])))}
+					{p.family === "trope" ? (
+						<TropeText of={p.slug} text={cap(phraseText(phrase(address.kind, [p])))} />
+					) : (
+						cap(phraseText(phrase(address.kind, [p])))
+					)}
 				</Link>
 			))}
 			{title.hasBest && (
@@ -547,7 +552,9 @@ function SelectionAbout({ data, address }: Pick<Props, "data" | "address" | "to"
 						</span>
 						<span className="mt-1 flex items-center gap-2 text-[17px] leading-tight font-bold text-white">
 							<PlaceMark place={p.place} size={15} />
-							<span className="truncate">{p.place.label}</span>
+							<span className="truncate">
+								<PlaceName place={p.place} />
+							</span>
 						</span>
 						{p.line && <span className="mt-1.5 text-sm leading-snug text-gray-300">{p.line}</span>}
 						<Link

@@ -18,6 +18,7 @@ import { type CardTitle, MovieTvCard } from "~/ui/MovieTvCard"
 import { AccountAvatar } from "~/ui/account/AccountAvatar"
 import { CAPTION } from "~/ui/eyebrow"
 import { Portrait } from "~/ui/person/Portrait"
+import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 import type { PaletteTitle } from "~/utils/command-palette"
 import type { SizeRule } from "~/utils/tmdb-image"
 import { tmdbImage } from "./bits"
@@ -70,15 +71,16 @@ function OptionLink({
 	ctx: Ctx
 	className: string
 	activeClassName: string
-	children: ReactNode
+	children: ReactNode | ((active: boolean) => ReactNode)
 }) {
 	const { active, props } = optionProps(option, ctx)
+	const body = typeof children === "function" ? children(active) : children
 	const look = `${className} ${active ? activeClassName : ""}`
 	if (!option.href)
 		return (
 			// The combobox handles the keyboard (Up, Down, Enter from the field); the click is the pointer's way in.
 			<div {...props} onClick={runOnClick(option, ctx)} className={`cursor-pointer ${look}`}>
-				{children}
+				{body}
 			</div>
 		)
 	return (
@@ -90,7 +92,7 @@ function OptionLink({
 			onClick={runOnClick(option, ctx)}
 			className={look}
 		>
-			{children}
+			{body}
 		</Link>
 	)
 }
@@ -228,6 +230,9 @@ function Thumb({ option, size }: { option: Option; size: "sm" | "md" }) {
 	)
 }
 
+/** The TV Tropes address in a trope option's key (command-palette/tropes.server.ts). */
+const tropeOf = (option: Option) => option.key.replace(/^.*?trope-/, "")
+
 function Row({
 	option,
 	ctx,
@@ -246,19 +251,32 @@ function Row({
 			className={`flex min-w-0 shrink-0 items-center rounded-xl px-3 text-left ${compact ? "min-h-[38px] gap-2.5 py-1 text-gray-300" : "min-h-[50px] gap-3 py-1.5 text-gray-100"}`}
 			activeClassName="bg-white/[0.08]"
 		>
-			<Thumb option={option} size={big ? "md" : "sm"} />
-			<span className="flex min-w-0 flex-1 flex-col">
-				<b className={`truncate ${compact ? "text-[13.5px] font-semibold" : "text-[15px]"}`}>
-					{option.label}
-				</b>
-				{option.sub && (
-					<small
-						className={`truncate text-gray-400 ${compact ? "text-[11.5px]" : "text-[12.5px]"}`}
-					>
-						{option.sub}
-					</small>
-				)}
-			</span>
+			{(active) => (
+				<>
+					<Thumb option={option} size={big ? "md" : "sm"} />
+					<span className="flex min-w-0 flex-1 flex-col">
+						<b className={`truncate ${compact ? "text-[13.5px] font-semibold" : "text-[15px]"}`}>
+							{/* An option takes the press: a crude trope name shows while its option is the active one. */}
+							{option.group === "tropes" ? (
+								<TropeName of={tropeOf(option)} label={option.label} shown={active} />
+							) : (
+								option.label
+							)}
+						</b>
+						{option.sub && (
+							<small
+								className={`truncate text-gray-400 ${compact ? "text-[11.5px]" : "text-[12.5px]"}`}
+							>
+								{option.group === "tropes" ? (
+									<TropeText of={tropeOf(option)} text={option.sub} shown={active} />
+								) : (
+									option.sub
+								)}
+							</small>
+						)}
+					</span>
+				</>
+			)}
 		</OptionLink>
 	)
 }

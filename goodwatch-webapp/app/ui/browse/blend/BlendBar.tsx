@@ -29,12 +29,15 @@ import {
 	BEST_COLOR,
 	DRAG_TYPE,
 	NEUTRAL,
+	SegText,
 	colorOf,
 	idOf,
 	nice,
 	useDrag,
 } from "~/ui/browse/blend/parts"
 import { FAMILY_WORD, type Seg, phrase } from "~/domain/browse/phrase"
+import { withoutCrudeNames } from "~/domain/tropes/crude"
+import { PlaceName } from "~/ui/tropes/TropeName"
 
 type To = (a: Address, extra?: Record<string, string | undefined>) => string
 
@@ -262,7 +265,7 @@ export function BlendBar({
 					}}
 					aria-haspopup="dialog"
 					aria-expanded={menu === id}
-					aria-label={`${s.part.label}, ${FAMILY_WORD[
+					aria-label={`${withoutCrudeNames(s.part.label)}, ${FAMILY_WORD[
 						s.part.family
 					].toLowerCase()}: swap or take out`}
 					onClick={() => !isGhost && open(id)}
@@ -293,7 +296,7 @@ export function BlendBar({
 						/>
 					)}
 					<span className={`relative ${s.part.family === "decade" ? "tabular-nums" : ""}`}>
-						{s.text}
+						<SegText s={s} />
 						<Bar color={color} dashed={isGhost} />
 					</span>
 				</button>
@@ -301,7 +304,7 @@ export function BlendBar({
 					<Link
 						to={without(s.part)}
 						preventScrollReset
-						aria-label={`Take out ${s.part.label}`}
+						aria-label={`Take out ${withoutCrudeNames(s.part.label)}`}
 						className={REMOVE}
 					>
 						<XMarkIcon className="h-3.5 w-3.5" />
@@ -347,7 +350,10 @@ export function BlendBar({
 				}`}
 			>
 				<LayoutGroup>
-					<h1 className="contents" aria-label={segs.map((x) => x.text).join(" ")}>
+					<h1
+						className="contents"
+						aria-label={withoutCrudeNames(segs.map((x) => x.text).join(" "))}
+					>
 						<AnimatePresence initial={false} mode="popLayout">
 							{words}
 						</AnimatePresence>
@@ -409,7 +415,7 @@ export function BlendBar({
 				onClose={closeMenu}
 				anchor={anchor as never}
 				width={options.length > 16 ? 540 : 380}
-				label={current ? `${current.label}: swap or take out` : "Ingredient"}
+				label={current ? `${withoutCrudeNames(current.label)}: swap or take out` : "Ingredient"}
 			>
 				{current && (
 					<div className="p-3">
@@ -420,7 +426,7 @@ export function BlendBar({
 								</p>
 								<p className="mt-0.5 flex items-center gap-2 font-display text-xl font-bold text-white">
 									<PlaceMark place={current} size={17} />
-									{nice(current)}
+									<PlaceName place={current} label={nice(current)} />
 								</p>
 								{shorts[idOf(current)] && (
 									<p className="mt-0.5 text-sm leading-snug text-gray-400">
@@ -456,7 +462,9 @@ export function BlendBar({
 											className={MENU_LINK}
 										>
 											<PlaceMark place={o} size={15} />
-											<span className="leading-tight">{nice(o)}</span>
+											<span className="leading-tight">
+												<PlaceName place={o} label={nice(o)} />
+											</span>
 										</Link>
 									))}
 								</div>
@@ -468,7 +476,9 @@ export function BlendBar({
 								prefetch="intent"
 								className="mt-3 flex items-center justify-between border-t border-white/10 px-2 pt-3 text-sm font-semibold text-amber-300 outline-none hover:text-amber-200 focus-visible:ring-2 focus-visible:ring-amber-400"
 							>
-								<span>Just {nice(current)}, nothing else</span>
+								<span>
+									Just <PlaceName place={current} label={nice(current)} />, nothing else
+								</span>
 								<span aria-hidden>→</span>
 							</Link>
 						)}

@@ -3,6 +3,7 @@
 import { Link } from "@remix-run/react"
 import type { StatsSnapshot } from "~/domain/stats/snapshot"
 import { tropePath } from "~/domain/tropes/destination"
+import { TropeName } from "~/ui/tropes/TropeName"
 import { TROPE_SPOTS } from "../effects/trope-spots"
 import { count, titleHref } from "../format"
 import { Chapter, LABEL, PANEL, RankRows, titleRows } from "../parts"
@@ -43,7 +44,7 @@ export function Tropes({ s }: { s: StatsSnapshot }) {
 								data-fx-spot={TROPE_SPOTS[x.url.split("/").at(-1) ?? ""]}
 								className={`inline-flex items-baseline gap-1.5 rounded-full bg-white/[0.06] text-gray-200 ring-1 ring-white/10 transition-colors hover:bg-white/10 hover:text-white ${step(x.titles)}`}
 							>
-								{x.name}
+								<TropeName of={x.url} label={x.name} />
 								<b className="text-[0.75em] text-white tabular-nums">{count(x.titles)}</b>
 							</Link>
 						</li>
@@ -77,7 +78,8 @@ export function Tropes({ s }: { s: StatsSnapshot }) {
 								key={e.name}
 								className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs text-gray-300 ring-1 ring-white/10"
 							>
-								{e.name} <b className="text-white tabular-nums">{count(e.titles)}</b>
+								<TropeName label={e.name} />{" "}
+								<b className="text-white tabular-nums">{count(e.titles)}</b>
 							</li>
 						))}
 					</ul>

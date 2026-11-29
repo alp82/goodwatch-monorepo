@@ -11,6 +11,7 @@ import {
 	ing,
 	place,
 } from "~/domain/browse/address"
+import { isCrudeTrope } from "~/domain/tropes/crude"
 import { uncataloguedIndexable } from "~/domain/tropes/uncatalogued"
 import { notFound } from "~/domain/browse/not-found"
 import type { MetaOptions } from "~/utils/meta"
@@ -76,11 +77,12 @@ export async function tropesRoute(atlas: Places, address: Address) {
 		}
 		const canonical = canonicalPath(address)
 		const t = data.trope
+		const crude = isCrudeTrope(t.id)
 		const title = `${NOUN[kind].charAt(0).toUpperCase()}${NOUN[kind].slice(1)} ${t.say}`
 		const meta: MetaOptions = {
 			pageMeta: {
-				title: t.crude ? `${title} | GoodWatch` : `${t.label}: ${title} | GoodWatch`,
-				description: `${t.line} ${(!t.crude && t.opening) || ""}`.trim().slice(0, 300),
+				title: crude ? `${title} | GoodWatch` : `${t.label}: ${title} | GoodWatch`,
+				description: `${t.line} ${(!crude && t.opening) || ""}`.trim().slice(0, 300),
 				url: site(canonical),
 				image: image(address),
 				alt: title,
@@ -88,7 +90,7 @@ export async function tropesRoute(atlas: Places, address: Address) {
 			breadcrumbs: [
 				{ label: KIND_LABEL[kind], path: browsePath(hub(kind)) },
 				{ label: "Tropes", path: browsePath(familyPage(kind, "trope")) },
-				{ label: t.crude ? title : t.label, path: canonical },
+				{ label: crude ? title : t.label, path: canonical },
 			],
 			robots: (
 				data.written
@@ -120,12 +122,13 @@ export async function uncataloguedTropeRoute(atlas: Places, kind: Kind, slug: st
 	const address = place(kind, [ing("trope", slug)])
 	const canonical = canonicalPath(address)
 	const t = data.trope
+	const crude = isCrudeTrope(t.id)
 	const title = `${NOUN[kind].charAt(0).toUpperCase()}${NOUN[kind].slice(1)} ${t.say}`
 	const meta: MetaOptions = {
 		pageMeta: {
-			title: t.crude ? `${title} | GoodWatch` : `${t.label}: ${title} | GoodWatch`,
+			title: crude ? `${title} | GoodWatch` : `${t.label}: ${title} | GoodWatch`,
 			description:
-				[t.line, t.crude ? null : t.opening].filter(Boolean).join(" ").slice(0, 300) ||
+				[t.line, crude ? null : t.opening].filter(Boolean).join(" ").slice(0, 300) ||
 				`${title}, and how each one uses it.`,
 			url: site(canonical),
 			image: image(address),
@@ -134,7 +137,7 @@ export async function uncataloguedTropeRoute(atlas: Places, kind: Kind, slug: st
 		breadcrumbs: [
 			{ label: KIND_LABEL[kind], path: browsePath(hub(kind)) },
 			{ label: "Tropes", path: browsePath(familyPage(kind, "trope")) },
-			{ label: t.crude ? title : t.label, path: canonical },
+			{ label: crude ? title : t.label, path: canonical },
 		],
 		robots: uncataloguedIndexable(kind, t.count) ? undefined : "noindex, follow",
 	}

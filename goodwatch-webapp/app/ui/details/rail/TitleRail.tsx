@@ -72,9 +72,7 @@ export function TitleRail({
 			}
 		if (id === "tropes")
 			return {
-				label: tropesTotal
-					? `Open all ${fmt(tropesTotal)} tropes`
-					: "Open every trope",
+				label: tropesTotal ? `Open all ${fmt(tropesTotal)} tropes` : "Open every trope",
 				href: subPagePath("tropes", media),
 			}
 		if (id === "at-a-glance")
@@ -117,10 +115,7 @@ export function TitleRail({
 								pile: s.posters,
 								onSelect: () => shelves.hop(s.id),
 								// The shelf's block in the expanded view, for the line over what is on screen.
-								target: () =>
-									document.querySelector(
-										`[data-shelf-block="${CSS.escape(s.id)}"]`,
-									),
+								target: () => document.querySelector(`[data-shelf-block="${CSS.escape(s.id)}"]`),
 							})),
 							activeChild: opened,
 							spanTop: barBottom,
@@ -135,6 +130,7 @@ export function TitleRail({
 		label: it.label,
 		icon: it.icon,
 		peek: it.peek,
+		tropes: it.id === "tropes",
 		on: visible.includes(it.id),
 		onSelect: () => go(it.id),
 		wayIn: wayInOf(it.id),

@@ -1,14 +1,9 @@
 // A signature trope as a card: its name, how rare it is, posters of other titles with it, and how it shows up here in
 // a spoiler-free line. The Tropes sub-page's signature cards and the title page's Tropes section show the same card.
-import {
-	type CSSProperties,
-	type RefObject,
-	useEffect,
-	useRef,
-	useState,
-} from "react"
+import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react"
 import { TmdbImage } from "~/ui/TmdbImage"
 import { fmt } from "~/ui/details/page-ui"
+import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 import { type Row, commonness, useAlsoIn } from "./model"
 import type { CardTrope } from "./tropes-data"
 
@@ -22,13 +17,18 @@ export function SignatureCardFace({
 	skip,
 	size,
 	read = true,
-}: { t: CardTrope; skip: Skip; size: number; read?: boolean }) {
+}: {
+	t: CardTrope
+	skip: Skip
+	size: number
+	read?: boolean
+}) {
 	return (
 		<>
 			<span className="flex items-start justify-between gap-3">
 				<span className="min-w-0">
 					<span className="block text-[17px] leading-snug font-semibold text-white">
-						{t.name}
+						<TropeName of={t.id} label={t.name} />
 					</span>
 					<span className="mt-1.5 block">
 						<RarityMeter t={t} />
@@ -37,7 +37,7 @@ export function SignatureCardFace({
 				<PosterStack t={t} skip={skip} size={size} />
 			</span>
 			<span className="line-clamp-3 text-[15px] leading-relaxed text-gray-300">
-				{t.teaser}
+				{t.teaser && <TropeText of={t.id} text={t.teaser} />}
 			</span>
 			{read && (
 				<span className="mt-auto text-sm font-semibold text-amber-300/80 transition-colors group-hover:text-amber-300">
@@ -51,19 +51,14 @@ export function SignatureCardFace({
 export type Skip = { type: "movie" | "show"; id: number }
 
 /** True once the element has come within `margin` of the viewport (and stays true). */
-export function useSeen<T extends Element>(
-	margin = "300px",
-): [RefObject<T>, boolean] {
+export function useSeen<T extends Element>(margin = "300px"): [RefObject<T>, boolean] {
 	const ref = useRef<T>(null)
 	const [seen, setSeen] = useState(false)
 	useEffect(() => {
 		if (seen || !ref.current) return
-		const io = new IntersectionObserver(
-			(es) => es.some((e) => e.isIntersecting) && setSeen(true),
-			{
-				rootMargin: margin,
-			},
-		)
+		const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setSeen(true), {
+			rootMargin: margin,
+		})
 		io.observe(ref.current)
 		return () => io.disconnect()
 	}, [seen, margin])
@@ -74,7 +69,10 @@ export function useSeen<T extends Element>(
 export function RarityMeter({
 	t,
 	compact = false,
-}: { t: Pick<Row, "titles" | "rare">; compact?: boolean }) {
+}: {
+	t: Pick<Row, "titles" | "rare">
+	compact?: boolean
+}) {
 	if (t.titles == null) return null
 	const fill = commonness(t.titles)
 	return (
@@ -93,9 +91,7 @@ export function RarityMeter({
 			</span>
 			{!compact && (
 				<span className="tabular-nums">
-					{t.rare && (
-						<span className="font-semibold text-amber-200/90">Rare · </span>
-					)}
+					{t.rare && <span className="font-semibold text-amber-200/90">Rare · </span>}
 					in {fmt(t.titles)} titles
 				</span>
 			)}
