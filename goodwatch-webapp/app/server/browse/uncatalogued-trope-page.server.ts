@@ -93,6 +93,7 @@ async function build(
 			id: entry.id,
 			slug,
 			label: profile.label,
+			crude: profile.crude,
 			line: profile.line,
 			say: profile.say,
 			color: profile.group ? groupOf(profile.group).color : null,
@@ -126,7 +127,13 @@ function catalogued(atlas: Places): Catalogued {
 			if (!members) return []
 			for (const k of members.keys()) union.add(k)
 			const keys = new Set(atlas.knownKeys(members.keys()))
-			const link = { slug: t.slug, label: t.label, line: t.line, color: groupOf(t.group).color }
+			const link = {
+				slug: t.slug,
+				label: t.label,
+				line: t.line,
+				color: groupOf(t.group).color,
+				crude: t.crude,
+			}
 			return keys.size >= 6 ? [{ link, id: t.id, keys }] : []
 		})
 		return { universe: Math.max(1, atlas.knownKeys(union).length), known }

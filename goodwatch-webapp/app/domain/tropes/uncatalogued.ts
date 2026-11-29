@@ -72,6 +72,8 @@ export interface TropeProfile {
 	group: TropeGroupId | null
 	/** Hide every write-up whole, not just the parts TV Tropes marks. */
 	spoilersOff: boolean
+	/** The name is covered until tapped. */
+	crude?: boolean
 }
 
 /** A written profile as the data file stores it: label, line, say, group, and whether the trope gives away endings. */
@@ -81,12 +83,13 @@ export type WrittenProfile = [
 	say: string,
 	group: string | null,
 	endings: boolean,
+	crude?: boolean,
 ]
 
 /** The written tropes outside the catalog, each with the slug its page has. */
 export function writtenTropes(profiles: Record<string, WrittenProfile>): PageTrope[] {
 	const out = new Map<string, PageTrope>()
-	for (const [id, [label, line, say, group, endings]] of Object.entries(profiles)) {
+	for (const [id, [label, line, say, group, endings, crude]] of Object.entries(profiles)) {
 		const slug = tropeSlugOf(id)
 		if (tropeById(id) || tropeBySlug(slug) || out.has(slug)) continue
 		const known = TROPE_GROUPS.find((g) => g.id === group)?.id ?? null
@@ -98,6 +101,7 @@ export function writtenTropes(profiles: Record<string, WrittenProfile>): PageTro
 			say,
 			group: known,
 			spoilersOff: endings || known === "endings",
+			crude: crude || undefined,
 		})
 	}
 	return [...out.values()]
@@ -109,12 +113,12 @@ export function writtenTropes(profiles: Record<string, WrittenProfile>): PageTro
  */
 export function tropeProfile(
 	e: Pick<TropeEntry, "url">,
-	written?: Pick<PageTrope, "label" | "line" | "say" | "group">,
+	written?: Pick<PageTrope, "label" | "line" | "say" | "group" | "crude">,
 ): TropeProfile {
 	if (!written) {
 		const label = tropeLabel(e.url)
 		return { label, line: null, say: `with ${label}`, group: null, spoilersOff: true }
 	}
-	const { label, line, say, group } = written
-	return { label, line, say, group, spoilersOff: true }
+	const { label, line, say, group, crude } = written
+	return { label, line, say, group, spoilersOff: true, crude }
 }

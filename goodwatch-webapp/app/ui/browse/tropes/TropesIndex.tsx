@@ -104,7 +104,7 @@ function FeatureCard({ t, to, kind }: { t: TropeRow; to: To; kind: Kind }) {
 					In the spotlight
 				</span>
 				<span className="mt-3 block">
-					<NamePlate label={t.label} color={t.color} size="lg" />
+					<NamePlate label={t.label} color={t.color} crude={t.crude} size="lg" />
 				</span>
 				<span className="mt-4 max-w-xl text-xl leading-snug text-gray-100 sm:text-2xl">
 					{t.line}

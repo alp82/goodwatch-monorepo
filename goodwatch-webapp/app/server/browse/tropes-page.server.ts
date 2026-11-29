@@ -21,6 +21,8 @@ import {
 	type TropeRow,
 	type TropesIndexData,
 	fitsSpotlight,
+	mergeRanges,
+	nameRanges,
 	twistBand,
 } from "~/domain/tropes/pages"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
@@ -99,6 +101,7 @@ async function indexOf(atlas: Places): Promise<TropesIndexData> {
 				id: t.id,
 				slug: t.slug,
 				label: t.label,
+				crude: t.crude,
 				line: t.line,
 				group: t.group,
 				color: groupOf(t.group).color,
@@ -218,6 +221,7 @@ const link = (t: PageTrope): TropeLink => ({
 	label: t.label,
 	line: t.line,
 	color: tropeColor(t),
+	crude: t.crude,
 })
 
 /**
@@ -264,7 +268,9 @@ async function buildTropePage(atlas: Places, t: PageTrope): Promise<TropePageDat
 	const byKey = new Map(titles.map((x) => [x.card.key, x]))
 	const examples: Example[] = raw.flatMap((e) => {
 		const title = byKey.get(e.key)
-		return title ? [{ title, as: e.as, play: e.play, text: e.text, spoilers: e.spoilers }] : []
+		// A name covered on the page is covered in the write-ups too.
+		const spoilers = t.crude ? mergeRanges(e.spoilers, nameRanges(e.text, t.label)) : e.spoilers
+		return title ? [{ title, as: e.as, play: e.play, text: e.text, spoilers }] : []
 	})
 	// Which tropes it meets more, or less, than chance would have it (among well-known titles of the kind).
 	const pairs = TROPES.filter((o) => o.id !== t.id)
@@ -312,6 +318,7 @@ async function buildTropePage(atlas: Places, t: PageTrope): Promise<TropePageDat
 			id: t.id,
 			slug: t.slug,
 			label: t.label,
+			crude: t.crude,
 			line: t.line,
 			color: tropeColor(t),
 			n,
@@ -329,7 +336,7 @@ async function buildTropePage(atlas: Places, t: PageTrope): Promise<TropePageDat
 		feels: atlas.traits([me], { n: 4 }).more,
 		siblings: TROPES.filter((o) => o.group === t.group && o.id !== t.id)
 			.filter((o) => atlas.count([part(o)]) >= MIN)
-			.map((o) => ({ slug: o.slug, label: o.label })),
+			.map((o) => ({ slug: o.slug, label: o.label, crude: o.crude })),
 		timeline: decades.map((d, i) => ({ ...d, share: rate(d) / peak, titles: timelineTitles[i] })),
 		ways: blend,
 		people,

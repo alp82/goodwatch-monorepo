@@ -21,7 +21,7 @@ import { ModuleHead } from "~/ui/browse/place-parts"
 import { TraitWord } from "~/ui/browse/TraitWord"
 import { Casebook } from "~/ui/browse/tropes/Casebook"
 import { NamePlate, PosterFan, TvTropesCredit } from "~/ui/browse/tropes/parts"
-import { SpoilerScope, SpoilerSwitch } from "~/ui/browse/tropes/Spoiler"
+import { SpoilerScope, SpoilerSwitch, TextWithName, TropeName } from "~/ui/browse/tropes/Spoiler"
 import { FlagShape } from "~/ui/browse/world-map/FlagShape"
 import { CAPTION } from "~/ui/eyebrow"
 import { RowArrows, useStepRow } from "~/ui/row-arrows"
@@ -59,7 +59,7 @@ export function LinkList({
 									style={{ background: l.color }}
 								/>
 								<span className="font-semibold text-gray-100 group-hover:text-white">
-									{l.label}
+									<TropeName label={l.label} crude={l.crude} />
 								</span>
 							</span>
 							<span className="mt-0.5 block pl-4 text-[13px] leading-snug text-gray-500">
@@ -97,7 +97,7 @@ function Header({ data, address, to }: { data: TropePageData; address: Address; 
 						</Link>
 						<div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
 							<h1>
-								<NamePlate label={t.label} color={t.color} size="lg" />
+								<NamePlate label={t.label} color={t.color} crude={t.crude} size="lg" />
 							</h1>
 							<AddEntry address={address} to={to} />
 						</div>
@@ -113,7 +113,7 @@ function Header({ data, address, to }: { data: TropePageData; address: Address; 
 						</p>
 						{t.opening && (
 							<p className="mt-4 max-w-xl text-[15px] leading-relaxed text-gray-400">
-								{t.opening}{" "}
+								<TextWithName text={t.opening} label={t.label} crude={t.crude} />{" "}
 								<a
 									href={tropeUrlOf(t.id)}
 									target="_blank"
@@ -134,7 +134,7 @@ function Header({ data, address, to }: { data: TropePageData; address: Address; 
 							>
 								<span className={CAPTION}>Plays against</span>
 								<span className="mt-2 flex items-center justify-between gap-3">
-									<NamePlate label={vs.label} color={vs.color} size="md" />
+									<NamePlate label={vs.label} color={vs.color} crude={vs.crude} size="md" />
 									<span
 										aria-hidden
 										className={`text-xl text-gray-500 ${QUICK_T} group-hover:translate-x-0.5 group-hover:text-white`}
@@ -181,7 +181,7 @@ function Sidebar({ data, kind, to }: { data: TropePageData; kind: Kind; to: To }
 									prefetch="intent"
 									className={`block rounded-full bg-white/[0.05] px-2.5 py-1 text-sm font-semibold text-gray-300 ring-1 ring-white/10 ${QUICK_T} hover:bg-white/10 hover:text-white ${FOCUS}`}
 								>
-									{s.label}
+									<TropeName label={s.label} crude={s.crude} />
 								</Link>
 							</li>
 						))}
@@ -333,7 +333,7 @@ function Ways({ d, kind, to, noun }: { d: TropePageData; kind: Kind; to: To; nou
 									<span className="truncate">{s.place.label}</span>
 								</span>
 								<span className="mt-0.5 text-[13px] text-gray-400">
-									+ {d.trope.label} · {many(s.count)} {noun}
+									+ {d.trope.crude ? "this trope" : d.trope.label} · {many(s.count)} {noun}
 								</span>
 							</span>
 						</Link>

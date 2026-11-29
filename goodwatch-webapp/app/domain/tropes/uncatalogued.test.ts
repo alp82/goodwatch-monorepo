@@ -96,7 +96,10 @@ test("written tropes get a slug, a known group and the spoiler rule; catalogued 
 		say: "with a berserk button",
 		group: "heroes",
 		spoilersOff: true,
+		crude: undefined,
 	})
+	const [rude] = writtenTropes({ RichBitch: ["Rich Bitch", "L.", "with x", null, false, true] })
+	assert.equal(rude.crude, true)
 })
 
 test("tropePath sends every Main trope to its Browse page", () => {

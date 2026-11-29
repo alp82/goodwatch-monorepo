@@ -79,8 +79,8 @@ export async function tropesRoute(atlas: Places, address: Address) {
 		const title = `${NOUN[kind].charAt(0).toUpperCase()}${NOUN[kind].slice(1)} ${t.say}`
 		const meta: MetaOptions = {
 			pageMeta: {
-				title: `${t.label}: ${title} | GoodWatch`,
-				description: `${t.line} ${t.opening ?? ""}`.trim().slice(0, 300),
+				title: t.crude ? `${title} | GoodWatch` : `${t.label}: ${title} | GoodWatch`,
+				description: `${t.line} ${(!t.crude && t.opening) || ""}`.trim().slice(0, 300),
 				url: site(canonical),
 				image: image(address),
 				alt: title,
@@ -88,7 +88,7 @@ export async function tropesRoute(atlas: Places, address: Address) {
 			breadcrumbs: [
 				{ label: KIND_LABEL[kind], path: browsePath(hub(kind)) },
 				{ label: "Tropes", path: browsePath(familyPage(kind, "trope")) },
-				{ label: t.label, path: canonical },
+				{ label: t.crude ? title : t.label, path: canonical },
 			],
 			robots: (
 				data.written
@@ -123,9 +123,9 @@ export async function uncataloguedTropeRoute(atlas: Places, kind: Kind, slug: st
 	const title = `${NOUN[kind].charAt(0).toUpperCase()}${NOUN[kind].slice(1)} ${t.say}`
 	const meta: MetaOptions = {
 		pageMeta: {
-			title: `${t.label}: ${title} | GoodWatch`,
+			title: t.crude ? `${title} | GoodWatch` : `${t.label}: ${title} | GoodWatch`,
 			description:
-				[t.line, t.opening].filter(Boolean).join(" ").slice(0, 300) ||
+				[t.line, t.crude ? null : t.opening].filter(Boolean).join(" ").slice(0, 300) ||
 				`${title}, and how each one uses it.`,
 			url: site(canonical),
 			image: image(address),
@@ -134,7 +134,7 @@ export async function uncataloguedTropeRoute(atlas: Places, kind: Kind, slug: st
 		breadcrumbs: [
 			{ label: KIND_LABEL[kind], path: browsePath(hub(kind)) },
 			{ label: "Tropes", path: browsePath(familyPage(kind, "trope")) },
-			{ label: t.label, path: canonical },
+			{ label: t.crude ? title : t.label, path: canonical },
 		],
 		robots: uncataloguedIndexable(kind, t.count) ? undefined : "noindex, follow",
 	}

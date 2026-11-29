@@ -18,7 +18,7 @@ import {
 	useRef,
 	useState,
 } from "react"
-import { type Example, segments } from "~/domain/tropes/pages"
+import { type Example, nameRanges, segments } from "~/domain/tropes/pages"
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
 const REVEAL_MS = 520
@@ -134,6 +134,78 @@ export function WriteUp({
 	)
 }
 
+/**
+ * A trope's name held back the same way, for a swear word, a slur or a crude term. The first press shows it; inside a
+ * link, the next one follows the link. A name that isn't crude is plain text.
+ */
+export function TropeName({ label, crude }: { label: string; crude?: boolean }) {
+	return crude ? <CoveredName label={label} /> : <>{label}</>
+}
+
+/** A text that says a trope's name, with the name held back in it when it's crude. */
+export function TextWithName({
+	text,
+	label,
+	crude,
+}: {
+	text: string
+	label: string
+	crude?: boolean
+}) {
+	if (!crude) return <>{text}</>
+	const spoilers = nameRanges(text, label)
+	return (
+		<>
+			{segments({ text, spoilers }).map((s) =>
+				s.spoiler ? <CoveredName key={s.at} label={s.text} /> : <span key={s.at}>{s.text}</span>,
+			)}
+		</>
+	)
+}
+
+function CoveredName({ label }: { label: string }) {
+	const [shown, setShown] = useState(false)
+	const host = useRef<HTMLSpanElement>(null)
+	const canvas = useRef<HTMLCanvasElement>(null)
+	useSpecks(true, host, canvas)
+	const show = (ev: MouseEvent | KeyboardEvent) => {
+		ev.preventDefault()
+		ev.stopPropagation()
+		setShown(true)
+	}
+	return (
+		<span ref={host} className="relative inline-block">
+			<Style />
+			<span
+				{...(shown
+					? {}
+					: {
+							role: "button",
+							tabIndex: 0,
+							"aria-label": "Covered name. Press to show it.",
+							onClick: show,
+							onKeyDown: (k: KeyboardEvent) => {
+								if (k.key === "Enter" || k.key === " ") show(k)
+							},
+						})}
+				data-spoil=""
+				data-shown={shown ? "" : undefined}
+				className="gw-sp"
+				style={
+					shown ? { textDecoration: "none", background: "none", cursor: "inherit" } : undefined
+				}
+			>
+				<span aria-hidden={!shown}>{label}</span>
+			</span>
+			<canvas
+				ref={canvas}
+				aria-hidden
+				className="pointer-events-none absolute top-0 left-0 block h-full w-full"
+			/>
+		</span>
+	)
+}
+
 type Frag = { x: number; y: number; w: number; h: number }
 type Speck = {
 	x: number
@@ -195,7 +267,7 @@ function build(el: HTMLElement, frags: Frag[], seed: number): Run {
 /** Draws the specks over a write-up's hidden runs. */
 function useSpecks(
 	on: boolean,
-	p: RefObject<HTMLParagraphElement | null>,
+	p: RefObject<HTMLElement | null>,
 	canvas: RefObject<HTMLCanvasElement | null>,
 ) {
 	useEffect(() => {

@@ -20,6 +20,8 @@ export interface TropeRow {
 	id: string
 	slug: string
 	label: string
+	/** The name is covered until tapped. */
+	crude?: boolean
 	line: string
 	group: TropeGroupId
 	color: string
@@ -63,6 +65,8 @@ export interface TropeLink {
 	label: string
 	line: string
 	color: string
+	/** The name is covered until tapped. */
+	crude?: boolean
 }
 
 /** How often stories twist the trope, in words (see `twistWords`). */
@@ -85,7 +89,7 @@ export interface TropePageData {
 	rarely: TropeLink[]
 	feels: TraitWord[]
 	/** The other tropes of its group, for walking sideways. */
-	siblings: { slug: string; label: string }[]
+	siblings: { slug: string; label: string; crude?: boolean }[]
 	/** Each decade with its best-known titles that carry it; `share` against its busiest decade. */
 	timeline: { label: string; slug: string; n: number; share: number; titles: ShowTitle[] }[]
 	/** Places it blends well with (moods, genres, countries), each a full page with posters. */
@@ -212,6 +216,27 @@ export function strongest(raw: Example[]): Example[] {
 		.map((x) => x.e)
 }
 
+/** Where a text says the name, as character ranges. */
+export function nameRanges(text: string, name: string): [number, number][] {
+	const plain = name.replace(/[!?.,]+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+	if (!plain) return []
+	return [...text.matchAll(new RegExp(`${plain}(?:e?s)?`, "gi"))].map((m) => [
+		m.index,
+		m.index + m[0].length,
+	])
+}
+
+/** Two sets of ranges as one, in order and without overlaps. */
+export function mergeRanges(a: [number, number][], b: [number, number][]): [number, number][] {
+	const out: [number, number][] = []
+	for (const [from, to] of [...a, ...b].sort((x, y) => x[0] - y[0])) {
+		const last = out.at(-1)
+		if (last && from <= last[1]) last[1] = Math.max(last[1], to)
+		else out.push([from, to])
+	}
+	return out
+}
+
 /** The write-up as plain and spoiler runs, in order. */
 export function segments(
 	e: Pick<Example, "text" | "spoilers">,
@@ -233,6 +258,8 @@ export interface UncataloguedTropePageData {
 		id: string
 		slug: string
 		label: string
+		/** The name is covered until tapped. */
+		crude?: boolean
 		/** GoodWatch's own one-liner, when the trope has a written profile. */
 		line: string | null
 		/** "with Schmuck Bait": after the kind noun in the page's name. */
