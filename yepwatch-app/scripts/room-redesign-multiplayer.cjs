@@ -3,7 +3,8 @@
  * First visit → setup (name + Taste cards) → New couch → couch setup (idea, Movies and shows, services, Invite)
  * → friends join (Mia by the invitation link, Sam by code from his own start page after setup) → Mia's wish →
  * Start → Tonight (first-round how-to skipped) → idea and service switched mid-vote → everyone Yep to a match
- * → Matches: everyone's I'm in → Watch → decided (watch links) → Start again → round 2.
+ * → Matches: everyone's in, step out and back → Watch → decided (watch links) → Start again → round 2: two
+ * matches → Pick one of 2 → the dice's roll on every phone (one still swiping) → Tonight.
  * At the end the taste profiles the run made are deleted (DELETE /proposal/profile with each browser's secret).
  * Runs against the local E2E stack (front origin in e2e/.stack-s<N>.json) or production.
  * Usage: YEPWATCH_E2E_ORIGIN=https://yepwatch.com node scripts/room-redesign-multiplayer.cjs
@@ -310,6 +311,32 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
       for (const p of people()) await expect(testId(p, 'poster').first()).toBeVisible({ timeout: 20000 });
       await expect.poll(() => shared.get('Alp')?.generation ?? 0).toBeGreaterThanOrEqual(1);
       await shot(host, '12-host-round-2');
+    });
+    await step('round 2: two matches → Pick one of 2 → every phone, one still swiping, sees the roll land on the pick → Tonight', async () => {
+      for (let round = 0; round < 25 && (shared.get('Alp')?.matches?.length ?? 0) < 2; round++) {
+        for (const p of people()) await vote(p, true);
+        await host.waitForTimeout(300);
+      }
+      await expect.poll(() => shared.get('Alp')?.matches?.length ?? 0, { timeout: 15000 }).toBeGreaterThanOrEqual(2);
+      for (const p of [host, mia]) {
+        await button(p, /^\d+ matches$/).click();
+        await expect(testId(p, 'matches')).toBeVisible({ timeout: 10000 });
+      }
+      // Sam stays on the deck.
+      await expect(testId(sam, 'poster').first()).toBeVisible();
+      const t = Date.now();
+      await button(mia, /^Pick one of \d+$/).click();
+      for (const p of people()) await expect(testId(p, 'dice-roll')).toBeVisible({ timeout: 10000 });
+      log(`  Pick one of N → the roll on all three phones: ${Date.now() - t} ms`);
+      await shot(sam, '13-friend-dice-rolling');
+      await expect.poll(() => shared.get('Alp')?.phase, { timeout: 20000 }).toBe('decided');
+      const room = shared.get('Alp');
+      const title = room.candidates.find((c) => c.id === room.decision.candidateId)?.title;
+      for (const p of people()) await expect(testId(p, 'dice-roll').getByText(`The dice picked ${title}`)).toBeVisible({ timeout: 10000 });
+      await shot(sam, '14-friend-dice-landed');
+      for (const p of people()) await expect(testId(p, 'tonight')).toBeVisible({ timeout: 15000 });
+      log(`  the dice picked ${title}; Tonight on all three phones: ${Date.now() - t} ms`);
+      await shot(sam, '15-friend-tonight');
     });
     log('✔ flow complete; live room frames per person:', JSON.stringify(Object.fromEntries(frames)));
     if (['Alp', 'Mia', 'Sam'].some((n) => !frames.get(n))) problems.push('FAILED: a person got no live room frames (gateway)');
