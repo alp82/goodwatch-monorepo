@@ -39,7 +39,7 @@ import { isTuned, settingsWithFine } from "~/domain/browse/tune"
 import { rankedStageTitles, stagePosterPreloads } from "~/ui/browse/place/stage-posters"
 import { PlacePage } from "~/ui/browse/place/PlacePage"
 import { ensureTropes } from "~/server/browse/tropes.server"
-import { tropesRoute } from "~/server/browse/tropes-route.server"
+import { tropesRoute, uncataloguedTropeRoute } from "~/server/browse/tropes-route.server"
 import { TropesRoute } from "~/ui/browse/tropes/TropesRoute"
 import { crumbsOf } from "~/ui/browse/place/PlaceHead"
 import { StreamingPage, streamingMeta } from "~/ui/browse/streaming/StreamingRoute"
@@ -79,6 +79,11 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		throw error
 	}
 	const address = parse(pathname, url.searchParams, atlas)
+	// A trope outside the catalog has a page of its own; the address parser knows only catalogued ones.
+	if (!address && segs[1] === "tropes" && segs[2] && !segs[3]) {
+		const uncatalogued = await uncataloguedTropeRoute(atlas, kind, segs[2])
+		if (uncatalogued) return uncatalogued
+	}
 	if (!address) {
 		// An old genre page that has no page any more moves to its kind's genre index.
 		const fallback =
@@ -172,7 +177,8 @@ export const loader = presentCatalogLoader(canonicalLoader, { live: true })
 
 export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 	if (!data || data.page === "peek") return [{ title: "Page Not Found | GoodWatch" }]
-	if (data.page === "tropes" || data.page === "trope") return buildMeta(data.meta)
+	if (data.page === "tropes" || data.page === "trope" || data.page === "trope-uncatalogued")
+		return buildMeta(data.meta)
 	if (data.page === "stream") return streamingMeta(data.route)
 	if (data.page === "index")
 		return buildMeta({
@@ -212,7 +218,8 @@ const to = (a: Address, extra?: Record<string, string | undefined>) => browsePat
 export default function BrowsePage() {
 	const data = useLoaderData<typeof loader>()
 	if (data.page === "peek") return null
-	if (data.page === "tropes" || data.page === "trope") return <TropesRoute data={data} to={to} />
+	if (data.page === "tropes" || data.page === "trope" || data.page === "trope-uncatalogued")
+		return <TropesRoute data={data} to={to} />
 	if (data.page === "stream") return <StreamingPage data={data.route} />
 	if (data.page === "index")
 		return (

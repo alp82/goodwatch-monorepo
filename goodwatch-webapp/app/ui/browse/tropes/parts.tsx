@@ -162,7 +162,16 @@ export function TropeCard({
 }
 
 /** The credit every page with TV Tropes write-ups carries: their text is CC BY-NC-SA. */
-export function TvTropesCredit({ href, className = "" }: { href?: string; className?: string }) {
+export function TvTropesCredit({
+	href,
+	className = "",
+	ownLines = true,
+}: {
+	href?: string
+	className?: string
+	/** The page carries GoodWatch's own one-line summaries. */
+	ownLines?: boolean
+}) {
 	return (
 		<p className={`text-[13px] leading-relaxed text-gray-500 ${className}`}>
 			Trope write-ups and descriptions are from{" "}
@@ -183,7 +192,7 @@ export function TvTropesCredit({ href, className = "" }: { href?: string; classN
 			>
 				CC BY-NC-SA 3.0<span className="sr-only"> (opens in a new tab)</span>
 			</a>
-			. The one-line summaries are GoodWatch's own.
+			.{ownLines && " The one-line summaries are GoodWatch's own."}
 		</p>
 	)
 }

@@ -22,6 +22,7 @@ import {
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { type Places, openPlaces } from "./places.server"
 import { streamingCountries } from "./streaming-stats.server"
+import { indexedUncataloguedTropes } from "./trope-directory.server"
 import { ensureTropes } from "./tropes.server"
 
 function addPage(out: BrowseUrl[], a: Address, count: number) {
@@ -88,6 +89,9 @@ export function browseSitemap(request: Request): Promise<string> {
 				return p
 			}
 			urls.push(...(await browseUrls(places, kind)))
+			// Uncatalogued tropes with an indexed page. Without the directory the sitemap still goes out.
+			for (const { slug, count } of await indexedUncataloguedTropes(kind).catch(() => []))
+				urls.push({ path: browsePath(place(kind, [ing("trope", slug)])), weight: count })
 		}
 		return sitemapXml(capUrls(urls))
 	})()

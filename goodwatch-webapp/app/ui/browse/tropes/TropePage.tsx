@@ -29,7 +29,7 @@ import { RowArrows, useStepRow } from "~/ui/row-arrows"
 type To = (a: Address, extra?: Record<string, string | undefined>) => string
 type Kind = Address["kind"]
 
-function LinkList({
+export function LinkList({
 	title,
 	items,
 	kind,

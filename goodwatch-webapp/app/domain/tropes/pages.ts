@@ -223,3 +223,29 @@ export function segments(
 	if (at < e.text.length) out.push({ text: e.text.slice(at), spoiler: false, at })
 	return out
 }
+
+/** A trope outside the catalog: its titles, how the best-known use it, and what TV Tropes says it is. */
+export interface UncataloguedTropePageData {
+	trope: {
+		id: string
+		slug: string
+		label: string
+		/** GoodWatch's own one-liner, when the trope has a written profile. */
+		line: string | null
+		/** Its TV Tropes page. */
+		url: string
+		/** TV Tropes' own opening, credited on the page. */
+		opening: string | null
+		/** Well-known titles of the kind that carry it. */
+		n: number
+		/** Every title of the kind with a write-up of it (the robots rule counts these). */
+		count: number
+	}
+	twist: TwistBand
+	/** Write-ups of the best-known titles, strongest first. */
+	examples: Example[]
+	/** Well-known titles that carry it, most popular first. */
+	titles: ShowTitle[]
+	/** Catalogued tropes it meets far more often than chance. */
+	travels: TropeLink[]
+}
