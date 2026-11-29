@@ -13,6 +13,7 @@ import {
 	tropeMembers as sharedMembers,
 	tropeMembersVersion,
 } from "./trope-members.server"
+import { pageTropeById } from "./written-tropes.server"
 
 /** Starts (or joins) the membership load (T1's shared cache); resolves once every trope has been tried once. */
 export const ensureTropes = (): Promise<void> => ensureTropeMembers(TROPES.map((t) => t.id))
@@ -71,7 +72,7 @@ export async function tropeExamples(id: string, keys: TitleKey[]): Promise<Trope
 	const rows = await remember(`ex|${id}|${want.join(",")}`, 60 * 60 * 1000, async () =>
 		(await Promise.all([read("movie"), read("show")])).flat(),
 	)
-	const trope = TROPES.find((t) => t.id === id)
+	const trope = pageTropeById(id)
 	const own = trope?.label.toLowerCase()
 	const byKey = new Map<TitleKey, TropeExample>()
 	for (const r of rows) {

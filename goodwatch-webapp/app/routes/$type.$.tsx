@@ -39,6 +39,11 @@ import { isTuned, settingsWithFine } from "~/domain/browse/tune"
 import { rankedStageTitles, stagePosterPreloads } from "~/ui/browse/place/stage-posters"
 import { PlacePage } from "~/ui/browse/place/PlacePage"
 import { ensureTropes } from "~/server/browse/tropes.server"
+import {
+	ensureAddressTropes,
+	ensureWrittenTropes,
+	namesWrittenTrope,
+} from "~/server/browse/written-tropes.server"
 import { tropesRoute, uncataloguedTropeRoute } from "~/server/browse/tropes-route.server"
 import { TropesRoute } from "~/ui/browse/tropes/TropesRoute"
 import { crumbsOf } from "~/ui/browse/place/PlaceHead"
@@ -78,8 +83,9 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 			})
 		throw error
 	}
+	await ensureWrittenTropes()
 	const address = parse(pathname, url.searchParams, atlas)
-	// A trope outside the catalog has a page of its own; the address parser knows only catalogued ones.
+	// A trope without written text has a short page of its own; the address parser doesn't know it.
 	if (!address && segs[1] === "tropes" && segs[2] && !segs[3]) {
 		const uncatalogued = await uncataloguedTropeRoute(atlas, kind, segs[2])
 		if (uncatalogued) return uncatalogued
@@ -96,7 +102,8 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	// ranking starts. Family directories load their own data, including the dedicated trope directory.
 	if (address.view === "place") {
 		const memberships = ensureTropes()
-		if (address.parts.some((part) => part.family === "trope")) await memberships
+		if (address.parts.some((part) => part.family === "trope"))
+			await Promise.all([memberships, ensureAddressTropes(address)])
 	}
 
 	// The streaming index of a country (one service alone is a room page, below).
@@ -128,7 +135,7 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 				data.dz.lede ??
 				"",
 			canonical: canonicalPath(address),
-			indexable: isIndexable(address, count),
+			indexable: isIndexable(address, count) && !namesWrittenTrope(address),
 		}
 	}
 	const index = indexPageOf(address)

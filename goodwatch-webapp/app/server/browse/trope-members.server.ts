@@ -103,8 +103,77 @@ export async function tropeMembersReady(pageNames: readonly string[], ms = 3000)
 	return loaded.version > 0
 }
 
-/** A trope's titles, or null before the first load finished (a trope that failed to load is empty). */
+// Tropes outside the directory, loaded when an address names one: the most recently used stay in memory.
+const EXTRA_LIMIT = 1000
+interface Extra {
+	at: number
+	members: Promise<TropeMembers>
+	ready: TropeMembers | null
+	/** Tells one loaded membership from the next. */
+	revision: number
+}
+const extra = new Map<string, Extra>()
+let extraRevision = 0
+
+/** Drops the least recently used loaded tropes; one still loading stays for whoever waits on it. */
+function trimExtra() {
+	for (const [name, e] of extra) {
+		if (extra.size <= EXTRA_LIMIT) return
+		if (e.ready) extra.delete(name)
+	}
+}
+
+/** Loads one trope outside the directory (shared cache first). Rejects when it can't be read; the next call retries. */
+export async function ensureTropeMember(pageName: string): Promise<void> {
+	if (loaded.byName.has(pageName)) return
+	let hit = extra.get(pageName)
+	extra.delete(pageName)
+	if (!hit || Date.now() - hit.at > REFRESH_MS) {
+		const next: Extra = {
+			at: Date.now(),
+			members: tropeRecord(pageName).then((record) => {
+				const decoded = decodeTrope(record)
+				if (!decoded) throw new Error(`Browse tropes: no usable record for ${pageName}`)
+				return decoded
+			}),
+			ready: hit?.ready ?? null,
+			revision: hit?.revision ?? 0,
+		}
+		next.members.then(
+			(value) => {
+				next.ready = value
+				next.revision = ++extraRevision
+				// Just loaded is most recently used: the request waiting for it reads it next.
+				if (extra.get(pageName) === next) {
+					extra.delete(pageName)
+					extra.set(pageName, next)
+				}
+			},
+			() => {
+				if (extra.get(pageName) === next && !next.ready) extra.delete(pageName)
+			},
+		)
+		hit = next
+	}
+	extra.set(pageName, hit)
+	trimExtra()
+	if (!hit.ready) await hit.members
+}
+
+/** Identifies a trope's loaded membership outside the directory: part of derived caches' identity. 0 when not loaded. */
+export const extraTropeRevision = (pageName: string) => extra.get(pageName)?.revision ?? 0
+
+/** Whether a trope's titles are in memory (a directory trope that failed to load counts, as empty). */
+export const hasTropeMembers = (pageName: string) =>
+	loaded.byName.has(pageName) || Boolean(extra.get(pageName)?.ready)
+
+/**
+ * A trope's titles, or null before the first load finished (a directory trope that failed to load is empty). A trope
+ * outside the directory is empty until `ensureTropeMember` loaded it; nothing computed from it then may be kept.
+ */
 export function tropeMembers(pageName: string): TropeMembers | null {
+	const one = extra.get(pageName)?.ready
+	if (one && !loaded.byName.has(pageName)) return one
 	if (loaded.version === 0) return null
 	return loaded.byName.get(pageName) ?? EMPTY
 }

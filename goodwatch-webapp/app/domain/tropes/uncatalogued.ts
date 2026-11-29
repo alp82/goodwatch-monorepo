@@ -2,7 +2,14 @@
 // at `/<kind>/tropes/<slug>`. Pure rules shared by the page, its robots tag and the sitemap.
 import type { Kind } from "../browse/address"
 import { tropeLabel } from "../trope-filter"
-import { TROPE_GROUPS, type TropeGroupId, tropeById, tropeSlugOf } from "./catalog"
+import {
+	type PageTrope,
+	TROPE_GROUPS,
+	type TropeGroupId,
+	tropeById,
+	tropeBySlug,
+	tropeSlugOf,
+} from "./catalog"
 
 export const TV_TROPES_MAIN = "https://tvtropes.org/pmwiki/pmwiki.php/Main/"
 
@@ -76,16 +83,38 @@ export type WrittenProfile = [
 	endings: boolean,
 ]
 
+/** The written tropes outside the catalog, each with the slug its page has. */
+export function writtenTropes(profiles: Record<string, WrittenProfile>): PageTrope[] {
+	const out = new Map<string, PageTrope>()
+	for (const [id, [label, line, say, group, endings]] of Object.entries(profiles)) {
+		const slug = tropeSlugOf(id)
+		if (tropeById(id) || tropeBySlug(slug) || out.has(slug)) continue
+		const known = TROPE_GROUPS.find((g) => g.id === group)?.id ?? null
+		out.set(slug, {
+			id,
+			slug,
+			label,
+			line,
+			say,
+			group: known,
+			spoilersOff: endings || known === "endings",
+		})
+	}
+	return [...out.values()]
+}
+
 /**
- * The trope's profile: the written one, or a default whose label comes from the TV Tropes id. Write-ups stay held back
- * whole either way: the written ending flags haven't been reviewed, and TV Tropes leaves some spoilers unmarked.
+ * The profile a trope's short page shows: the written one, or a default whose label comes from the TV Tropes id. The
+ * short page holds every write-up back whole.
  */
-export function tropeProfile(e: Pick<TropeEntry, "url">, written?: WrittenProfile): TropeProfile {
+export function tropeProfile(
+	e: Pick<TropeEntry, "url">,
+	written?: Pick<PageTrope, "label" | "line" | "say" | "group">,
+): TropeProfile {
 	if (!written) {
 		const label = tropeLabel(e.url)
 		return { label, line: null, say: `with ${label}`, group: null, spoilersOff: true }
 	}
-	const [label, line, say, group] = written
-	const known = TROPE_GROUPS.find((g) => g.id === group)
-	return { label, line, say, group: known?.id ?? null, spoilersOff: true }
+	const { label, line, say, group } = written
+	return { label, line, say, group, spoilersOff: true }
 }

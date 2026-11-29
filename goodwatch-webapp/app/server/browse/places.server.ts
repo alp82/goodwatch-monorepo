@@ -97,9 +97,10 @@ import type {
 } from "~/domain/browse/types"
 import { BAND_WORDS, blendName, comparative } from "~/domain/browse/words"
 import { kindNameOf } from "~/domain/browse/kind-names"
-import { groupOf, tropeById } from "~/domain/tropes/catalog"
+import { tropeColor } from "~/domain/tropes/catalog"
 import { breathe, mapBreathing } from "./breathe"
 import { createVersionMemo } from "./version-memo"
+import { pageTropeById } from "./written-tropes.server"
 
 export class PlacesNotReady extends Error {
 	constructor() {
@@ -298,8 +299,8 @@ export class Places {
 			out.logo = brand ? this.logoMap.get(brand.logo) : undefined
 		}
 		if (p.family === "trope") {
-			const t = tropeById(val.id)
-			out.hue = t ? groupOf(t.group).color : undefined
+			const t = pageTropeById(val.id)
+			out.hue = t ? tropeColor(t) : undefined
 			out.say = t?.say
 		}
 		if (p.family === "trait") {

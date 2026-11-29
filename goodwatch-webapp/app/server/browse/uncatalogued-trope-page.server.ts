@@ -13,15 +13,15 @@ import {
 	twistBand,
 } from "~/domain/tropes/pages"
 import { playOf } from "~/domain/tropes/play"
-import { type TropeEntry, entryCount } from "~/domain/tropes/uncatalogued"
+import { type TropeEntry, entryCount, tropeProfile } from "~/domain/tropes/uncatalogued"
 import { htmlToText } from "~/server/profile/trope-text"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { query } from "~/utils/crate"
 import { cachedPage } from "./page-cache.server"
 import type { Places } from "./places.server"
 import { resolveTropeSlug } from "./trope-directory.server"
-import { profileOf } from "./trope-profiles.server"
 import { tropeMembers, tropeMembersVersion } from "./trope-members.server"
+import { writtenTropeBySlug } from "./written-tropes.server"
 import { ensureTropes, tropeExamples, tropeOpening } from "./tropes.server"
 import { createVersionMemo } from "./version-memo"
 
@@ -64,7 +64,7 @@ async function build(
 	slug: string,
 	entry: TropeEntry,
 ): Promise<UncataloguedTropePageData> {
-	const profile = await profileOf(entry)
+	const profile = tropeProfile(entry, writtenTropeBySlug(slug))
 	const heads = await rowsOf(entry.url, atlas)
 	const known = atlas.knownKeys(heads.keys())
 	// A trope only lesser-known titles carry still shows them, rather than an empty page.

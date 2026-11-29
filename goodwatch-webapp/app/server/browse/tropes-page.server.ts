@@ -7,10 +7,11 @@ import type { ShowTitle, Suggestion } from "~/domain/browse/types"
 import {
 	TROPES,
 	TROPE_GROUPS,
+	type PageTrope,
 	type Trope,
 	groupOf,
 	tropeById,
-	tropeBySlug,
+	tropeColor,
 } from "~/domain/tropes/catalog"
 import {
 	type Example,
@@ -25,12 +26,13 @@ import {
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import type { TitleKey } from "~/utils/title-key"
 import type { Places } from "./places.server"
-import { tropeMembers, tropeMembersVersion } from "./trope-members.server"
+import { ensureTropeMember, tropeMembers, tropeMembersVersion } from "./trope-members.server"
 import { ensureTropes, tropeExamples, tropeOpening } from "./tropes.server"
 import { cachedPage } from "./page-cache.server"
 import { createVersionMemo } from "./version-memo"
+import { pageTropeBySlug } from "./written-tropes.server"
 
-const part = (t: Trope): Ingredient => ing("trope", t.slug)
+const part = (t: PageTrope): Ingredient => ing("trope", t.slug)
 /** A trope needs this many well-known titles of the kind to get a card. */
 const MIN = 6
 
@@ -211,28 +213,37 @@ function documented(atlas: Places): number {
 	})
 }
 
-const link = (t: Trope): TropeLink => ({
+const link = (t: PageTrope): TropeLink => ({
 	slug: t.slug,
 	label: t.label,
 	line: t.line,
-	color: groupOf(t.group).color,
+	color: tropeColor(t),
 })
 
-/** One trope's page, or null when the slug names no trope of the directory. */
+/**
+ * One trope's page, or null when the slug names no trope with a full page, or a written one that too few well-known
+ * titles of the kind carry (it has the short page, uncatalogued-trope-page.server.ts).
+ */
 export async function loadTropePage(atlas: Places, slug: string): Promise<TropePageData | null> {
 	await ensureTropes()
-	const t = tropeBySlug(atlas.canon("trope", slug))
+	const t = pageTropeBySlug(atlas.canon("trope", slug))
 	if (!t) return null
+	const written = !tropeById(t.id)
+	if (written) {
+		await ensureTropeMember(t.id)
+		if (atlas.count([part(t)]) < MIN) return null
+	}
 	return cachedPage(atlas, {
 		name: "trope",
 		key: `${atlas.kind}|${t.slug}`,
 		build: () => buildTropePage(atlas, t),
 		complete: () => tropeMembersVersion() > 0,
-		shared: true,
+		// Thousands of written tropes: their pages stay in this process.
+		shared: !written,
 	})
 }
 
-async function buildTropePage(atlas: Places, t: Trope): Promise<TropePageData> {
+async function buildTropePage(atlas: Places, t: PageTrope): Promise<TropePageData> {
 	const me = part(t)
 	const n = atlas.count([me])
 	// Chance is measured among titles that have trope write-ups at all: most well-known titles have none, and against
@@ -295,21 +306,21 @@ async function buildTropePage(atlas: Places, t: Trope): Promise<TropePageData> {
 				: Promise.resolve([] as ShowTitle[]),
 		),
 	)
-	const group = groupOf(t.group)
+	const group = t.group ? groupOf(t.group) : null
 	return {
 		trope: {
 			id: t.id,
 			slug: t.slug,
 			label: t.label,
 			line: t.line,
-			group: t.group,
-			color: group.color,
+			color: tropeColor(t),
 			n,
 			posters: list.titles.slice(0, 5),
 			opening,
 			say: t.say,
 		},
-		group: { id: t.group, name: group.name, color: group.color },
+		group: group && { id: group.id, name: group.name, color: group.color },
+		written: !tropeById(t.id),
 		twist: twistBand(members?.twistShare ?? 0),
 		examples,
 		contrast: vs ? link(vs) : null,

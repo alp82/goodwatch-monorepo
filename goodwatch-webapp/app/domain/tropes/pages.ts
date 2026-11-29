@@ -69,8 +69,11 @@ export interface TropeLink {
 export type TwistBand = "rare" | "sometimes" | "often" | "half"
 
 export interface TropePageData {
-	trope: Omit<TropeRow, "teaser"> & { opening: string | null; say: string }
-	group: { id: TropeGroupId; name: string; color: string }
+	trope: Omit<TropeRow, "teaser" | "group"> & { opening: string | null; say: string }
+	/** Its index; a written trope may fit none. */
+	group: { id: TropeGroupId; name: string; color: string } | null
+	/** Outside the hand-written catalog: its blends aren't crawled or indexed. */
+	written: boolean
 	/** How often it's twisted, among every write-up of it (not only the well-known titles). */
 	twist: TwistBand
 	/** Write-ups of well-known titles: the most watched first, then every twisted one found. */

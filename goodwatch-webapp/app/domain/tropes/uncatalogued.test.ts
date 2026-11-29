@@ -8,6 +8,7 @@ const {
 	entryCount,
 	isTropeSlug,
 	tropeProfile,
+	writtenTropes,
 	TV_TROPES_MAIN,
 } = await import("./uncatalogued.ts")
 const { tropePath } = await import("./destination.ts")
@@ -68,25 +69,34 @@ test("slugs and the default profile", () => {
 	})
 })
 
-test("a written profile supplies the text and a known group; write-ups stay held back", () => {
-	const url = `${M}BerserkButton`
-	assert.deepEqual(
-		tropeProfile({ url }, [
+test("written tropes get a slug, a known group and the spoiler rule; catalogued ones stay out", () => {
+	const all = writtenTropes({
+		BerserkButton: [
 			"Berserk Button",
 			"Say it and they snap.",
 			"with a berserk button",
 			"heroes",
 			false,
-		]),
-		{
-			label: "Berserk Button",
-			line: "Say it and they snap.",
-			say: "with a berserk button",
-			group: "heroes",
-			spoilersOff: true,
-		},
+		],
+		TheMole: ["The Mole", "One of them reports back.", "with a mole", "nope", true],
+		Cliffhanger: ["Cliffhanger", "You'll have to wait.", "with cliffhangers", "endings", false],
+		ChekhovsGun: ["x", "y", "with z", null, false],
+	})
+	assert.deepEqual(
+		all.map((t) => [t.slug, t.group, t.spoilersOff]),
+		[
+			["berserk-button", "heroes", false],
+			["the-mole", null, true],
+			["cliffhanger", "endings", true],
+		],
 	)
-	assert.equal(tropeProfile({ url }, ["B", "Line.", "with b", "nope", true]).group, null)
+	assert.deepEqual(tropeProfile({ url: `${M}BerserkButton` }, all[0]), {
+		label: "Berserk Button",
+		line: "Say it and they snap.",
+		say: "with a berserk button",
+		group: "heroes",
+		spoilersOff: true,
+	})
 })
 
 test("tropePath sends every Main trope to its Browse page", () => {

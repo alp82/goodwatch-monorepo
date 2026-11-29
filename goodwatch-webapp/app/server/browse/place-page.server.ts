@@ -9,7 +9,6 @@ import { type PantryGroup, pantry, shortsOf } from "~/server/browse/blend.server
 import { pitchFor } from "~/domain/browse/pitches"
 import type { DialsData, FieldPlace } from "~/server/browse/dials.server"
 import { copyFor } from "~/domain/browse/copy-lookup"
-import { tropeBySlug } from "~/domain/tropes/catalog"
 import type { PoolItem } from "~/domain/browse/tune"
 import type { PlaceData } from "~/server/browse/place-data.server"
 import { loadPlaceDials } from "~/server/browse/dials.server"
@@ -17,6 +16,7 @@ import type { BrowseLoadArgs } from "~/server/browse/load-args"
 import { loadPlaceContent } from "~/server/browse/place-data.server"
 import { cachedPage } from "./page-cache.server"
 import { tropeMembersVersion } from "./trope-members.server"
+import { pageTropeBySlug } from "./written-tropes.server"
 import { WINDOW } from "~/domain/browse/window"
 import { mapBreathing } from "./breathe"
 
@@ -415,7 +415,7 @@ async function buildPlacePage(args: BrowseLoadArgs): Promise<BuiltPlacePage> {
 			family: familyWord[p.family],
 			line:
 				p.family === "trope"
-					? (tropeBySlug(p.slug)?.line ?? null)
+					? (pageTropeBySlug(p.slug)?.line ?? null)
 					: (copyFor(address.kind, p.family, p.slug)?.short ?? null),
 			to: one(p),
 		})),

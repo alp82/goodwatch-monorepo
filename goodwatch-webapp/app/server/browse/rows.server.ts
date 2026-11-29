@@ -17,7 +17,9 @@ import { VALID_FINGERPRINT_KEYS } from "~/server/utils/fingerprint"
 import { getCounts } from "./counts.server"
 import type { Family, Ingredient, Kind, Level } from "~/domain/browse/address"
 import { TROPES } from "~/domain/tropes/catalog"
+import { extraTropeRevision, hasTropeMembers } from "./trope-members.server"
 import { tropeMembers, tropesVersion } from "./tropes.server"
+import { writtenTropeBySlug } from "./written-tropes.server"
 
 export type Snap = NonNullable<ReturnType<typeof getTitleSnapshot>>
 
@@ -360,9 +362,23 @@ export function withEveryCountry(catalog: Catalog, b: Base): Catalog {
 }
 
 /** A place's catalog entry, by its slug or by a slug that leads to it. */
-export const valueOf = (catalog: Catalog, p: Ingredient) =>
+export const valueOf = (catalog: Catalog, p: Ingredient): CatalogValue | undefined =>
 	catalog[p.family]?.find((v) => v.slug === p.slug) ??
-	catalog[p.family]?.find((v) => v.aliases?.includes(p.slug))
+	catalog[p.family]?.find((v) => v.aliases?.includes(p.slug)) ??
+	(p.family === "trope" ? writtenValue(p.slug) : undefined)
+
+/** A written trope is a place too, though no list of the family's places has it. */
+function writtenValue(slug: string): CatalogValue | undefined {
+	const t = writtenTropeBySlug(slug)
+	return t && { family: "trope", slug: t.slug, label: t.label, id: t.id }
+}
+
+/** A written trope whose titles aren't in memory: its rows are unknown, so nothing read from them is kept. */
+const unloadedTrope = (parts: Ingredient[]) =>
+	parts.some((p) => {
+		const t = p.family === "trope" ? writtenTropeBySlug(p.slug) : undefined
+		return t ? !hasTropeMembers(t.id) : false
+	})
 
 // ---------------------------------------------------------------------------------------------------------
 // Membership
@@ -475,8 +491,15 @@ export function levelOf(
 const partsId = (parts: Ingredient[]) => parts.map((p) => `${p.family}:${p.slug}`).join("+")
 const usesCountry = (parts: Ingredient[]) => parts.some((p) => p.family === "service")
 /** A trope's members arrive after the snapshot; rows read before them must not stay cached. */
-const tropeStamp = (parts: Ingredient[]) =>
-	parts.some((p) => p.family === "trope") ? `|t${tropesVersion()}` : ""
+const tropeStamp = (parts: Ingredient[]) => {
+	const tropes = parts.filter((p) => p.family === "trope")
+	if (!tropes.length) return ""
+	const written = tropes.flatMap((p) => {
+		const t = writtenTropeBySlug(p.slug)
+		return t ? [extraTropeRevision(t.id)] : []
+	})
+	return `|t${tropesVersion()}${written.length ? `.${written.join(".")}` : ""}`
+}
 
 const rowCache = new Map<string, number[]>()
 const maskCache = new Map<string, Uint8Array>()
@@ -644,6 +667,7 @@ export function rowsOf(b: Base, catalog: Catalog, parts: Ingredient[], country: 
 	const id = rowsId(b, parts, country)
 	const hit = rowCache.get(id)
 	if (hit) return hit
+	if (unloadedTrope(parts)) return []
 	let rows: number[]
 	if (parts.length > 1) {
 		const plan = blendPlan(b, catalog, parts, country)
@@ -680,6 +704,7 @@ export function countOf(
 	if (rows) return rows.length
 	const hit = countCache.get(id)
 	if (hit !== undefined) return hit
+	if (unloadedTrope(parts)) return 0
 	const plan = blendPlan(b, catalog, parts, country, added)
 	let n = 0
 	if (plan?.masks.length === 1) {

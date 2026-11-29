@@ -89,11 +89,11 @@ function Header({ data, address, to }: { data: TropePageData; address: Address; 
 				<div className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
 					<div className="min-w-0">
 						<Link
-							to={`${to(familyPage(kind, "trope"))}#index-${data.group.id}`}
+							to={`${to(familyPage(kind, "trope"))}${data.group ? `#index-${data.group.id}` : ""}`}
 							className={`inline-flex items-center gap-2 rounded-sm text-xs font-bold tracking-[0.16em] uppercase ${FOCUS}`}
-							style={{ color: data.group.color }}
+							style={{ color: data.group?.color ?? t.color }}
 						>
-							{data.group.name}
+							{data.group?.name ?? "Tropes"}
 						</Link>
 						<div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
 							<h1>
@@ -170,7 +170,7 @@ function Sidebar({ data, kind, to }: { data: TropePageData; kind: Kind; to: To }
 		<aside className="space-y-7 lg:sticky lg:top-32 lg:self-start">
 			<LinkList title="Often seen with" items={data.travels} kind={kind} to={to} />
 			<LinkList title="Rarely seen with" items={data.rarely} kind={kind} to={to} />
-			{data.siblings.length > 0 && (
+			{data.group && data.siblings.length > 0 && (
 				<section>
 					<h2 className={CAPTION}>Also in {data.group.name}</h2>
 					<ul className="mt-2 flex flex-wrap gap-1.5">
@@ -217,6 +217,7 @@ function Timeline({ d, kind, to, noun }: { d: TropePageData; kind: Kind; to: To;
 						<li key={x.slug} className="min-w-[6.5rem] flex-1">
 							<Link
 								to={to(place(kind, [ing("trope", d.trope.slug), ing("decade", x.slug)]))}
+								rel={d.written ? "nofollow" : undefined}
 								prefetch="intent"
 								className={`group flex h-full flex-col items-center rounded-xl px-2 pt-3 pb-3 ${QUICK_T} hover:bg-white/[0.04] ${FOCUS}`}
 							>
@@ -311,6 +312,7 @@ function Ways({ d, kind, to, noun }: { d: TropePageData; kind: Kind; to: To; nou
 					<li key={`${s.place.family}-${s.place.slug}`}>
 						<Link
 							to={to(place(kind, [ing(s.place.family, s.place.slug), ing("trope", d.trope.slug)]))}
+							rel={d.written ? "nofollow" : undefined}
 							prefetch="intent"
 							className={`group flex h-full flex-col overflow-hidden rounded-2xl bg-white/[0.03] ring-1 ring-white/10 ${GLIDE_T} hover:-translate-y-0.5 hover:bg-white/[0.05] hover:ring-white/20 ${FOCUS}`}
 						>

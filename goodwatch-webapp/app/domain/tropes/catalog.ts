@@ -727,6 +727,14 @@ export const TROPES: readonly Trope[] = (Object.keys(RAW) as TropeGroupId[]).fla
 	})),
 )
 
+/** A trope with a full page: one of the catalog's, or a written one, which may fit no group. */
+export type PageTrope = Omit<Trope, "group"> & { group: TropeGroupId | null }
+
+/** The accent of a trope without a group. */
+export const NO_GROUP_COLOR = "#94a3b8"
+export const tropeColor = (t: Pick<PageTrope, "group">) =>
+	t.group ? groupOf(t.group).color : NO_GROUP_COLOR
+
 export const tropeById = (id: string) => TROPES.find((t) => t.id === id)
 export const tropeBySlug = (slug: string) => TROPES.find((t) => t.slug === slug)
 export const groupOf = (id: TropeGroupId) => TROPE_GROUPS.find((g) => g.id === id) as TropeGroup

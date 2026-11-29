@@ -16,8 +16,16 @@ import { notFound } from "~/domain/browse/not-found"
 import type { MetaOptions } from "~/utils/meta"
 import { loadAddEntry } from "./add-entry.server"
 import { MIN_PAGE, type Places } from "./places.server"
+import { tropeMembers } from "./trope-members.server"
 import { loadTropePage, loadTropesIndex } from "./tropes-page.server"
 import { loadUncataloguedTropePage } from "./uncatalogued-trope-page.server"
+
+/** Every title of the kind with a write-up of the trope (its members are loaded). */
+function tropeCount(id: string, kind: Kind): number {
+	const m = tropeMembers(id)
+	if (!m) return 0
+	return kind === "movie" ? m.movies.length : kind === "show" ? m.shows.length : m.size
+}
 
 const site = (path: string) => `https://goodwatch.app${path}`
 const NOUN = { movie: "movies", show: "shows", all: "movies and shows" } as const
@@ -59,8 +67,13 @@ export async function tropesRoute(atlas: Places, address: Address) {
 		address.parts.length === 1 &&
 		address.parts[0].family === "trope"
 	) {
-		const data = await loadTropePage(atlas, address.parts[0].slug)
-		if (!data) throw notFound()
+		const slug = address.parts[0].slug
+		const data = await loadTropePage(atlas, slug)
+		if (!data) {
+			const short = await uncataloguedTropeRoute(atlas, kind, slug)
+			if (short) return short
+			throw notFound()
+		}
 		const canonical = canonicalPath(address)
 		const t = data.trope
 		const title = `${NOUN[kind].charAt(0).toUpperCase()}${NOUN[kind].slice(1)} ${t.say}`
@@ -77,7 +90,13 @@ export async function tropesRoute(atlas: Places, address: Address) {
 				{ label: "Tropes", path: browsePath(familyPage(kind, "trope")) },
 				{ label: t.label, path: canonical },
 			],
-			robots: kind === "all" || t.n < MIN_PAGE ? "noindex, follow" : undefined,
+			robots: (
+				data.written
+					? uncataloguedIndexable(kind, tropeCount(t.id, kind))
+					: kind !== "all" && t.n >= MIN_PAGE
+			)
+				? undefined
+				: "noindex, follow",
 		}
 		return {
 			page: "trope" as const,

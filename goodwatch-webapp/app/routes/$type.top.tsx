@@ -15,6 +15,7 @@ import { TopRanking } from "~/ui/top-lists/TopRanking"
 import type { Crumb } from "~/ui/nav/breadcrumb-trail"
 import { buildMeta } from "~/utils/meta"
 import { EXPLORE_AFTER_PAINT } from "~/utils/start-after-paint"
+import { ensureAddressTropes, ensureWrittenTropes } from "~/server/browse/written-tropes.server"
 
 export const handle = EXPLORE_AFTER_PAINT
 
@@ -34,8 +35,10 @@ export const loader = async ({ params, request }: LoaderFunctionArgs) => {
 		throw error
 	}
 	const pathname = url.pathname.replace(/\/+$/, "")
+	await ensureWrittenTropes()
 	const address = parse(pathname, url.searchParams, places)
 	if (!address || address.view !== "top") throw notFound()
+	await ensureAddressTropes(address)
 	const page = await loadTopPage(places, address, url.searchParams)
 	if (!page) throw notFound()
 	return {
