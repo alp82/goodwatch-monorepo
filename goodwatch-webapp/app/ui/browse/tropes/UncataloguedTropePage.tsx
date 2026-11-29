@@ -70,7 +70,8 @@ function WhatItIs({ data, noun }: { data: UncataloguedTropePageData; noun: strin
 				</a>
 			</p>
 			<p className="mt-3 text-sm text-gray-400">
-				{many(t.n)} well-known {noun} · {twistWords[data.twist]}
+				{t.n > 0 ? `${many(t.n)} well-known ${noun}` : `${many(t.count)} ${noun}`} ·{" "}
+				{twistWords[data.twist]}
 			</p>
 		</section>
 	)

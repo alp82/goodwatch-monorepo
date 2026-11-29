@@ -1,5 +1,5 @@
 // Which uncatalogued tropes have a Browse page, and how many titles of each kind carry them. One grouped read of the
-// `trope` table per process per day (about 70k url × kind groups, a few seconds), served stale while it refreshes, so
+// `trope` table per process per day (about 70k url × kind groups counted by distinct title, under ten seconds), served stale while it refreshes, so
 // resolving a slug never scans the table: a crawl over every trope page costs one read, not one per page. SELECT only.
 import type { Kind } from "~/domain/browse/address"
 import {
@@ -21,7 +21,7 @@ let failedAt = 0
 
 async function read(): Promise<Map<string, TropeEntry>> {
 	const rows = await query<{ url: string; media_type: string; n: number }>(
-		`SELECT url, media_type, count(*) AS n FROM trope
+		`SELECT url, media_type, count(DISTINCT media_tmdb_id) AS n FROM trope
 		  WHERE url LIKE ? AND media_type IN ('movie', 'show')
 		  GROUP BY url, media_type LIMIT 500000`,
 		[`${TV_TROPES_MAIN}%`],

@@ -66,13 +66,15 @@ async function build(
 	const profile = tropeProfile(entry)
 	const heads = await rowsOf(entry.url, atlas)
 	const known = atlas.knownKeys(heads.keys())
+	// A trope only lesser-known titles carry still shows them, rather than an empty page.
+	const shown = known.length ? known : [...heads.keys()]
 	let bent = 0
 	for (const head of heads.values())
 		if (head && playOf(htmlToText(head.replace(/<[^>]*$/, ""))) !== "straight") bent++
 	const [opening, raw, titles] = await Promise.all([
 		tropeOpening(entry.id),
-		tropeExamples(entry.id, known.slice(0, 40)),
-		atlas.titlesOf(known.slice(0, 60)),
+		tropeExamples(entry.id, shown.slice(0, 40)),
+		atlas.titlesOf(shown.slice(0, 60)),
 	])
 	const byKey = new Map(titles.map((t) => [t.card.key, t]))
 	const missing = raw.map((e) => e.key).filter((k) => !byKey.has(k))

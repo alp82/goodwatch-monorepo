@@ -75,6 +75,7 @@ let built: { version: string; xml: Promise<string> } | null = null
 export function browseSitemap(request: Request): Promise<string> {
 	const version = String(getTitleSnapshot()?.version ?? "none")
 	if (built?.version === version) return built.xml
+	let incomplete = false
 	const xml = (async () => {
 		await ensureTropes()
 		const urls: BrowseUrl[] = []
@@ -90,14 +91,22 @@ export function browseSitemap(request: Request): Promise<string> {
 			}
 			urls.push(...(await browseUrls(places, kind)))
 			// Uncatalogued tropes with an indexed page. Without the directory the sitemap still goes out.
-			for (const { slug, count } of await indexedUncataloguedTropes(kind).catch(() => []))
+			const tropes = await indexedUncataloguedTropes(kind).catch(() => null)
+			if (!tropes) incomplete = true
+			for (const { slug, count } of tropes ?? [])
 				urls.push({ path: browsePath(place(kind, [ing("trope", slug)])), weight: count })
 		}
 		return sitemapXml(capUrls(urls))
 	})()
 	built = { version, xml }
-	xml.catch(() => {
-		if (built?.xml === xml) built = null
-	})
+	// A failed build, or one that went out without the trope directory, isn't kept: the next request builds again.
+	xml.then(
+		() => {
+			if (incomplete && built?.xml === xml) built = null
+		},
+		() => {
+			if (built?.xml === xml) built = null
+		},
+	)
 	return xml
 }
