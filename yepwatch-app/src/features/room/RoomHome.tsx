@@ -1,6 +1,7 @@
 /** /room/<id>: the screen for where the room is (setup, choosing, a proposal, Tonight); `?sheet=` opens one of its sheets. */
 import { memo, useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
+import { holdsDeck, useDiceState } from './dice-roll';
 import { showsProposal, type RoomView } from './model';
 import { toRooms } from './nav';
 import { isRoomSheet, useRoom } from './RoomProvider';
@@ -51,11 +52,13 @@ export function RoomHome() {
     if (params.signin || params.fresh) router.setParams({ signin: undefined, fresh: undefined });
   }, [params.signin, params.fresh]);
   const round = useRoundEntry(view);
+  const dice = useDiceState();
   const setup = view?.phase === 'setup' || (view?.phase === 'choosing' && !view.me.inRound);
   useBackAction(toRooms, setup);
   // Leaving ends your access on purpose: the room stays as it was until the start page takes over.
   if (!view || ((state.terminal || state.access === null) && !leaving)) return <RoomStatus />;
-  if (view.phase === 'decided') return <Tonight />;
+  // The dice decided the round while a finger is on the card: the deck stays until it lifts, then the roll plays.
+  if (view.phase === 'decided') return holdsDeck(view, dice) ? <Voting entering={false} onEntered={round.entered} /> : <Tonight />;
   if (showsProposal(view, dismissedProposal)) return <Proposal />;
   if (view.phase === 'choosing' && view.me.inRound && !entry.required) return <Voting entering={round.entering} onEntered={round.entered} />;
   return view.isHost && view.phase === 'setup' ? <RoomSetup /> : <Waiting />;

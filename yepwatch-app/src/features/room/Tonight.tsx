@@ -5,6 +5,7 @@
  * button or hint: everyone sees it, and the marquee lights when everyone holds). The host can start
  * again; everyone else sees who can.
  */
+import { diceRoll, diceStore, roundOf } from './dice-roll';
 import { useCallback, useEffect, useState } from 'react';
 import { Animated, Easing, Image, Platform, Pressable, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
@@ -68,7 +69,9 @@ export function Tonight() {
   const metadata = useQuery({ queryKey: ['continuous-metadata', country ?? undefined], queryFn: () => continuousApi.metadata(country || undefined), enabled: Boolean(country), staleTime: 300_000 });
   const reduced = useReducedMotion();
   const key = shared && decision ? `${shared.roomId}:${shared.generation}:${decision.decidedAt}` : '';
-  const [play] = useState(() => Boolean(key) && !revealed.has(key) && state.activityNow() - (decision?.decidedAt ?? 0) < REVEAL_FRESH_MS);
+  // The dice's roll is this round's reveal: its poster glides into this one, so the film reveal doesn't play too.
+  const [play] = useState(() => Boolean(key) && !revealed.has(key) && state.activityNow() - (decision?.decidedAt ?? 0) < REVEAL_FRESH_MS
+    && !(view && diceRoll(view) && diceStore.get().choosing.has(roundOf(view))));
   const onPlay = useCallback(() => { revealed.add(key); }, [key]);
   const [poster, setPoster] = useState<PosterRect>({ x: 0, y: 0, width: 0, height: 0 });
   const spring = usePosterSpring(reduced);

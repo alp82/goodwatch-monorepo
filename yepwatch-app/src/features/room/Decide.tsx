@@ -23,7 +23,6 @@ import { RoomNotes, RoomStatus } from './RoomStatus';
 import { servicesIn } from './services';
 import { everyoneIn, steppedOutLine } from './matches-in';
 import { useHover, useOn } from './matches-motion';
-import { Tiebreak } from './Tiebreak';
 import { Actions, Button, Dots, Label, Logos, Screen, usePinnedActions, useServices } from './ui';
 import { stageGeometry } from './vote/geometry';
 import { gainedMatches, type MatchList } from './vote/match';
@@ -349,37 +348,25 @@ function MiniPosters({ cs }: { cs: Candidate[] }) {
   );
 }
 
-/** Every match, each one an I'm in checkbox to step out of; the dice over them once everyone's in for two or more. */
+/** Every match, each one an I'm in checkbox to step out of; Pick one of N rolls the dice once everyone's in for two or more. */
 export function MatchesPage() {
   const { id, view, setActivityView } = useRoom();
   useFocusEffect(useCallback(() => {
     setActivityView('matches');
   }, [setActivityView]));
-  // Nobody stays on Matches once the round is decided or restarted: the room shows what's next. A friend stepping
-  // out or back in doesn't take you away from here.
+  // Nobody stays on Matches once the round is decided or restarted: the room shows what's next (a dice roll plays
+  // over it on every phone, DiceMoment.tsx). A friend stepping out or back in doesn't take you away from here.
   const phase = view?.phase;
   const leaving = Boolean(phase && phase !== 'choosing');
-  // A tiebreak's outcome decides the round: the winner shows here (the spin lands) before Tonight takes over.
-  const outcome = view?.tiebreak?.outcome ? `${view.generation}:${view.tiebreak.version}` : null;
-  const [landed, setLanded] = useState<string | null>(null);
-  const holding = leaving && phase === 'decided' && outcome !== null && landed !== outcome;
-  const onLanded = useCallback(() => {
-    if (!outcome) return;
-    // A beat to read the winner before the page goes.
-    const timer = setTimeout(() => setLanded(outcome), LANDED_BEAT_MS);
-    return () => clearTimeout(timer);
-  }, [outcome]);
-  // The tiebreak closed (by hand, or to let the page go): nothing holds the page any more.
-  const onSkip = useCallback(() => { if (outcome) setLanded(outcome); }, [outcome]);
   // Sheets close first: a sheet holds a navigation away, and this page would stay.
-  useEffect(() => { if (leaving && !holding) leaveScreen(() => leavePage(id)); }, [leaving, holding, id]);
+  useEffect(() => { if (leaving) leaveScreen(() => leavePage(id)); }, [leaving, id]);
   // While it leaves, the page keeps the last layout it showed: drawn for a frame or two before the room's page
   // replaced it, another layout would move Keep swiping (CI run 43605791062).
   const [shown, setShown] = useState(view);
   if (view && !leaving && view !== shown) setShown(view);
   const page = leaving ? shown ?? view : view;
   if (!page || !view) return <RoomStatus />;
-  return <Matches id={id} view={page} tiebreak={leaving ? view.tiebreak : page.tiebreak} held={leaving} onLanded={onLanded} onSkip={onSkip} />;
+  return <Matches id={id} view={page} tiebreak={leaving ? view.tiebreak : page.tiebreak} held={leaving} />;
 }
 
 /** A match that lands while Matches is open: MATCH plays over the page, as it does on the deck (rooms of two or more). */
@@ -433,20 +420,14 @@ function MatchArrival({ c, onEnd }: { c: Candidate; onEnd: () => void }) {
   );
 }
 
-/** How long the tiebreak's winner shows once the spin has landed, before the page leaves for Tonight. */
-const LANDED_BEAT_MS = 1400;
-
 /**
  * `held`: the layout from before the page began leaving, shown until it's gone; its toggles do nothing.
  * `tiebreak`: the room's latest (the decided room still carries the outcome the held layout lacks).
  */
-function Matches({ id, view, tiebreak, held, onLanded, onSkip }: { id: string; view: RoomView; tiebreak: RoomView['tiebreak']; held: boolean; onLanded: () => void | (() => void); onSkip: () => void }) {
+function Matches({ id, view, tiebreak, held }: { id: string; view: RoomView; tiebreak: RoomView['tiebreak']; held: boolean }) {
   const { cmd, disabled } = useRoom();
   const agreement = useRoomLive().snapshot?.shared.agreement;
   const { phone, z, max } = useLayout();
-  // The dice opens on every phone on Matches once someone taps Pick one of N; closed, Pick one of N opens it again.
-  const [closed, setClosed] = useState<string | null>(null);
-  const sheetKey = tiebreak ? `${tiebreak.version}:${tiebreak.outcome ? 'outcome' : 'rolling'}` : null;
   const required = view.required;
   // The most people this round's seats made room for: someone leaving takes a seat away without moving the rest.
   const [box, setBox] = useState({ generation: view.generation, seats: required });
@@ -456,7 +437,6 @@ function Matches({ id, view, tiebreak, held, onLanded, onSkip }: { id: string; v
   const byId = new Map(rows.map((r) => [r.id, r]));
   const tiedIds = tiebreak?.candidateIds ?? everyoneIn(rows, required);
   const tied = tiedIds.map((cid) => matches.find((c) => c.id === cid)).filter((c): c is Candidate => Boolean(c));
-  const sheetOpen = Boolean(tiebreak && tied.length > 1 && closed !== sheetKey);
   const toggle = (cid: string) => {
     if (held) return;
     const row = byId.get(cid);
@@ -493,8 +473,8 @@ function Matches({ id, view, tiebreak, held, onLanded, onSkip }: { id: string; v
           title (quiet while nobody is), Pick one of N on two or more. */}
       <Actions>
         {keep}
-        {many ? <Button key="pick" label={`Pick one of ${tied.length}`} icon={<Icon name="dice" size={17} color={warm.ink} />} disabled={disabled}
-          onPress={() => (tiebreak ? setClosed(null) : confirm())} />
+        {many ? <Button key="pick" label={`Pick one of ${tied.length}`} icon={<Icon name="dice" size={17} color={warm.ink} />} disabled={disabled || Boolean(tiebreak?.outcome)}
+          onPress={confirm} />
           : <Button key="watch" label="Watch" name={single ? `Watch ${single.title}` : 'Watch'} secondary={!single} disabled={!single || disabled || check === 'checking'} onPress={confirm} />}
       </Actions>
     </View>
@@ -503,10 +483,7 @@ function Matches({ id, view, tiebreak, held, onLanded, onSkip }: { id: string; v
     <Screen testID="matches" back={() => leavePage(id)} width="page" gap={phone ? 16 : z(28)} footer={footer}
       overlay={arrival.playing ? <MatchArrival key={arrival.playing.key} c={arrival.playing.c} onEnd={arrival.end} /> : undefined}
       // Leaving, the header keeps the room as it was too (a decision would change its pill under the held page).
-      pill={held ? { label: view.label, state: 'live', fresh: view.newSuggestions, beat: null } : undefined}
-      sheet={sheetOpen && tiebreak ? (
-        <Tiebreak tied={tied} outcome={tiebreak.outcome} onLanded={onLanded} onClose={() => { setClosed(sheetKey); onSkip(); }} />
-      ) : undefined}>
+      pill={held ? { label: view.label, state: 'live', fresh: view.newSuggestions, beat: null } : undefined}>
       <RoomNotes />
       <View style={{ gap: 4, alignItems: phone ? 'flex-start' : 'center' }}>
         <GText bold size={phone ? 28 : z(40)} style={{ letterSpacing: -1.1, textAlign: phone ? 'left' : 'center' }}>What are we watching now?</GText>

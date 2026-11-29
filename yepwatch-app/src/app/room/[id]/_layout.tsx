@@ -1,4 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { DiceRollLayer } from '../../../features/room/DiceMoment';
 import { RoomProvider } from '../../../features/room/RoomProvider';
 import { renderRoomSheet } from '../../../features/room/Sheets';
 import { ROOM_SCREENS } from '../../../features/shell/route-order';
@@ -28,6 +29,8 @@ export default function RoomLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#070707' } }}>
         {ROOM_SCREENS.map((name) => <Stack.Screen key={name} name={name} options={ROOM_SCREEN_OPTIONS[name]} />)}
       </Stack>
+      {/* The dice's roll plays over whichever room screen is in front, on every phone. */}
+      <DiceRollLayer />
     </RoomProvider>
   );
 }

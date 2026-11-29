@@ -50,6 +50,7 @@ import { stageGeometry, stageRim, type Rim } from './vote/geometry';
 import type { A } from './vote/paint';
 import { LookDealer, harnessLooksFrom, pinnedLookFrom } from './vote/looks';
 import { gainedMatches, matchList, nextCandidate, sameMatches, type MatchList } from './vote/match';
+import { diceStore } from './dice-roll';
 import { VoteStage, type DragValues, type MatchMoment, type VoteStageControls } from './vote/VoteStage';
 import { YepsButton, YepsSheet } from './YourYeps';
 
@@ -328,9 +329,13 @@ export function Voting({ entering = false, onEntered }: { entering?: boolean; on
   const onDetails = useCallback(() => setPanel('details'), []);
   const onGesture = useStableCallback((gesture: GesturePhase) => {
     if (gesture === 'reach') grabbed.current = true;
+    // A finger on the card holds the dice's roll (and the deck) until it lifts.
+    diceStore.finger(gesture !== 'release');
     setLocalReaction(reaction({ gesture }));
     state.activity(gesture);
   });
+  // A deck that goes away mid-drag takes its finger with it.
+  useEffect(() => () => diceStore.finger(false), []);
   const onPointer = useStableCallback((pointer: ActivityPointer | null) => {
     state.pointer(pointer);
     if (pointer && Date.now() - pointerAt.current > 280) {

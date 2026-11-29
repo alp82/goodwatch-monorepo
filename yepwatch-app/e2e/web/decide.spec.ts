@@ -116,8 +116,9 @@ test.describe('match, everyone’s in, Tonight', () => {
     await eventually(() => firstCount(host), (n) => n === 2, 'back in', host);
   });
 
-  // Everyone in for two titles: someone taps Pick one of 2 and the dice picks Tonight on every phone, no favorites.
-  test('everyone in for two → Pick one of 2 → the dice → Tonight', async ({ room }) => {
+  // Everyone in for two titles: someone on Matches taps Pick one of 2, and every phone sees the roll, including one
+  // still swiping, and lands on the server's pick before Tonight.
+  async function twoAllIn(room: Parameters<typeof readyHost>[0]) {
     const host = await readyHost(room);
     const mia = await room.person('Mia');
     const sam = await room.person('Sam');
@@ -127,25 +128,71 @@ test.describe('match, everyone’s in, Tonight', () => {
     await start(host, [mia, sam]);
     await matchAcross([host, mia, sam]);
     await matchAcross([host, mia, sam]);
-    for (const p of [host, mia, sam]) await p.tap(p.button(/^\d+ matches$/), { expect: { visible: ['matches'] } });
-    await expect(host.page.getByText('Everyone’s in on 2')).toBeVisible();
-    await expect(host.page.getByRole('checkbox', { name: /, 3 of 3 in$/, checked: true }).filter({ visible: true })).toHaveCount(2);
+    for (const p of [mia, sam]) await p.tap(p.button(/^\d+ matches$/), { expect: { visible: ['matches'] } });
+    await expect(mia.page.getByText('Everyone’s in on 2')).toBeVisible();
+    return { host, mia, sam };
+  }
+  /** The decided title's name, from the room as the server sent it. */
+  const pickedTitle = (p: Person) => {
+    const id = (p.latest?.decision as { candidateId: string } | null | undefined)?.candidateId;
+    return (p.latest?.candidates as { id: string; title: string }[] | undefined)?.find((c) => c.id === id)?.title ?? '';
+  };
+
+  test('everyone in for two → Pick one of 2 → every phone, swiping or on Matches, sees the roll land on the pick → Tonight', async ({ room }) => {
+    const { host, mia, sam } = await twoAllIn(room);
+    await expect(host.testId('voting')).toBeVisible();
     await mia.audit('Matches, everyone’s in on two');
-    // Nothing opens or decides until someone asks for it.
+    // Nothing rolls or decides until someone asks for it.
     await host.page.waitForTimeout(500);
-    for (const p of [host, mia, sam]) await expect(p.testId('tiebreak')).toHaveCount(0);
+    for (const p of [host, mia, sam]) await expect(p.testId('dice-roll')).toHaveCount(0);
     expect(host.latest?.phase, 'nothing decides by itself').toBe('choosing');
-    await mia.tap(mia.button('Pick one of 2'), { expect: { visible: ['tiebreak'] }, observers: [[host, { visible: ['tiebreak'] }, 'tiebreakToPeerMs'], [sam, { visible: ['tiebreak'] }, 'tiebreakToPeerMs']], timeout: 15000 });
-    await host.audit('The dice');
-    // No favorites: the dice lands on the same title on every phone, then Tonight.
-    await expect(host.page.getByRole('radio')).toHaveCount(0);
-    for (const p of [host, mia, sam]) await expect(p.testId('tonight')).toBeVisible({ timeout: 20000 });
+    await mia.tap(mia.button('Pick one of 2'), { expect: { visible: ['dice-roll'] }, observers: [[host, { visible: ['dice-roll'] }, 'rollToPeerMs'], [sam, { visible: ['dice-roll'] }, 'rollToPeerMs']], timeout: 15000 });
+    await host.audit('The dice rolling (swiping phone)');
     await eventually(() => host.latest?.phase, (p) => p === 'decided', 'the room decided', host);
     const tiebreak = host.latest?.tiebreak as { candidateIds: string[]; outcome: { candidateId: string; spun: boolean; among: string[] } | null } | null | undefined;
     const decision = host.latest?.decision as { candidateId: string } | null | undefined;
     expect(tiebreak?.outcome?.spun, 'the dice rolled').toBe(true);
-    expect(tiebreak?.outcome?.among, 'among both titles').toEqual(tiebreak?.candidateIds);
     expect(decision?.candidateId, 'Tonight is the dice’s pick').toBe(tiebreak?.outcome?.candidateId);
+    // Every phone lands on the server's pick, then the roll lets go and Tonight shows it.
+    const title = pickedTitle(host);
+    for (const p of [host, mia, sam]) await expect(p.testId('dice-roll').getByText(`The dice picked ${title}`)).toBeVisible({ timeout: 8000 });
+    await host.audit('The dice landed');
+    for (const p of [host, mia, sam]) await expect(p.testId('dice-roll')).toHaveCount(0, { timeout: 8000 });
+    for (const p of [host, mia, sam]) await expect(p.testId('tonight')).toBeVisible();
     await host.audit('Tonight after the dice');
+  });
+
+  test('a finger on the card holds the roll until it lifts; the deck stays put', async ({ room }) => {
+    const { host, mia } = await twoAllIn(room);
+    const box = await host.testId('poster').first().boundingBox();
+    expect(box, 'the card').not.toBeNull();
+    await host.page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await host.page.mouse.down();
+    await host.page.mouse.move(box!.x + box!.width / 2 + 30, box!.y + box!.height / 2, { steps: 4 });
+    await mia.tap(mia.button('Pick one of 2'), { expect: { visible: ['dice-roll'] }, timeout: 15000 });
+    await eventually(() => host.latest?.phase, (p) => p === 'decided', 'the room decided', host);
+    await host.page.waitForTimeout(800);
+    await expect(host.testId('dice-roll'), 'no roll under the finger').toHaveCount(0);
+    await expect(host.testId('voting'), 'the deck stays while the finger is down').toBeVisible();
+    await expect(host.testId('tonight')).toHaveCount(0);
+    await host.page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2, { steps: 4 });
+    await host.page.mouse.up();
+    await expect(host.testId('dice-roll')).toBeVisible({ timeout: 3000 });
+    await expect(host.testId('dice-roll').getByText(`The dice picked ${pickedTitle(host)}`)).toBeVisible({ timeout: 8000 });
+    await expect(host.testId('tonight')).toBeVisible({ timeout: 8000 });
+  });
+
+  test('a tap lands the roll at once on that phone only', async ({ room }) => {
+    const { host, mia, sam } = await twoAllIn(room);
+    await mia.tap(mia.button('Pick one of 2'), { expect: { visible: ['dice-roll'] }, observers: [[sam, { visible: ['dice-roll'] }, 'rollToPeerMs']], timeout: 15000 });
+    await eventually(() => sam.latest?.phase, (p) => p === 'decided', 'the room decided', sam);
+    const title = pickedTitle(sam);
+    const t = Date.now();
+    await sam.testId('dice-roll').click();
+    await expect(sam.testId('dice-roll').getByText(`The dice picked ${title}`)).toBeVisible({ timeout: 700 });
+    expect(Date.now() - t, 'landed on the tap, before the roll would have').toBeLessThan(1000);
+    // The other phone keeps its own pace and lands on the same title.
+    await expect(host.testId('dice-roll').getByText(`The dice picked ${title}`)).toBeVisible({ timeout: 8000 });
+    for (const p of [host, mia, sam]) await expect(p.testId('tonight')).toBeVisible({ timeout: 10000 });
   });
 });
