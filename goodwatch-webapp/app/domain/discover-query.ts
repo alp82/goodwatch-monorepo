@@ -106,13 +106,12 @@ export function interpret(
 	now = new Date(),
 	additions: Proposal[] = [],
 	providers: readonly QueryProvider[] = [],
-	// Internal: false once a kept cited year turned out to follow only filter words ("netflix 1999").
-	keepCitedYear = true,
+	confirmedTitle?: string,
 ): ReturnType<typeof interpretOnce> {
-	const view = interpretOnce(query, existing, now, additions, providers, keepCitedYear)
-	const kept = keepCitedYear ? citedYear(query.trim().slice(0, 512), now) : null
+	const view = interpretOnce(query, existing, now, additions, providers, true, confirmedTitle)
+	const kept = citedYear(query.trim().slice(0, 512), now)
 	if (kept && citedYear(view.residual, now)?.year !== kept.year)
-		return interpret(query, existing, now, additions, providers, false)
+		return interpretOnce(query, existing, now, additions, providers, false, confirmedTitle)
 	return view
 }
 
@@ -123,13 +122,14 @@ function interpretOnce(
 	additions: Proposal[],
 	providers: readonly QueryProvider[],
 	keepCitedYear: boolean,
+	confirmedTitle?: string,
 ) {
 	query = query.trim().slice(0, 512)
 	const proposals: Proposal[] = []
 	const warnings: string[] = []
 	const entities: Entity[] = []
 	const used = Array(query.length).fill(false) as boolean[]
-	const protectedText = Array(query.length).fill(false) as boolean[]
+	const protectedText = Array(query.length).fill(query === confirmedTitle) as boolean[]
 	for (const m of query.matchAll(/"[^"]*"|“[^”]*”/g))
 		for (let i = m.index!; i < m.index! + m[0].length; i++) protectedText[i] = true
 	const consume = (start: number, length: number) => {
