@@ -68,6 +68,20 @@ class RottenTomatoesParserTests(unittest.TestCase):
         self.assertEqual([(s.number, s.critic_score) for s in page.seasons], [(1, 86), (2, 97)])
         self.assertEqual(page.seasons[1].url, "https://www.rottentomatoes.com/tv/breaking_bad/s02")
 
+    def test_percentage_scorecard_on_title_and_season(self):
+        card = {"criticsScore": {"scorePercent": "77%", "reviewCount": 44},
+                "audienceScore": {"scorePercent": "73%", "bandedRatingCount": "1,000+ Ratings"}}
+        html = rt_page(rt.BASE + "/tv/1899", {"@type": "TVSeries", "name": "1899"}, card)
+        for scores in (rt.parse_title_page(html), rt.parse_season_page(html)):
+            self.assertEqual((scores.critic_score, scores.critic_count), (77, 44))
+            self.assertEqual((scores.audience_score, scores.audience_count), (73, 1000))
+
+    def test_malformed_reported_percentage_rejects_page(self):
+        card = {"criticsScore": {"scorePercent": "unknown"}, "audienceScore": {"scorePercent": "0%"}}
+        html = rt_page(rt.BASE + "/tv/1899", {"@type": "TVSeries", "name": "1899"}, card)
+        self.assertIsNone(rt.parse_title_page(html))
+        self.assertIsNone(rt.parse_season_page(html))
+
     def test_unscored_seasons_and_part_seasons(self):
         html = rt_page(
             "https://www.rottentomatoes.com/tv/the_simpsons",

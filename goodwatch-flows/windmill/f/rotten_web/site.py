@@ -81,18 +81,37 @@ def _scorecard(html: str) -> Optional[dict]:
     return data if isinstance(data, dict) else None
 
 
-def _scores(card: dict) -> SeasonScores:
-    critics = card.get("criticsScore") or {}
-    critic_score = to_float(critics.get("score"))
-    critic_count = to_int(critics.get("reviewCount") or critics.get("ratingCount")) if critic_score is not None else None
+def _percentage(block: dict) -> Optional[float]:
+    for field in ("scorePercent", "score"):
+        raw = block.get(field)
+        if raw is None or raw == "":
+            continue
+        value = to_float(str(raw).strip().removesuffix("%"))
+        if value is not None and 0 <= value <= 100:
+            return value
+        raise ValueError("Unrecognized Rotten Tomatoes percentage")
+    if block.get("sentiment") in {"POSITIVE", "NEGATIVE"}:
+        raise ValueError("Rated Rotten Tomatoes scorecard has no readable percentage")
+    return None
 
+
+def _scores(card: dict) -> Optional[SeasonScores]:
+    if not any(isinstance(card.get(key), dict) for key in ("criticsScore", "audienceScore")):
+        return None
+    critics = card.get("criticsScore") or {}
     audience_all = (card.get("overlay") or {}).get("audienceAll") or {}
     audience = card.get("audienceScore") or {}
-    audience_score = to_float(audience_all.get("score"))
     source = audience_all
-    if audience_score is None:
-        audience_score = to_float(audience.get("score"))
-        source = audience
+    try:
+        critic_score = _percentage(critics)
+        audience_score = _percentage(audience_all)
+        if audience_score is None:
+            source = audience
+            audience_score = _percentage(audience)
+    except ValueError:
+        return None
+    critic_count = to_int(critics.get("reviewCount") or critics.get("ratingCount")) if critic_score is not None else None
+
     audience_count = None
     if audience_score is not None:
         liked, not_liked = source.get("likedCount"), source.get("notLikedCount")
@@ -143,6 +162,8 @@ def parse_title_page(html: str) -> Optional[ParsedTitle]:
         release = RELEASE_YEAR.search(html)
         year = int(release.group(1)) if release else None
     scores = _scores(card)
+    if scores is None:
+        return None
     return ParsedTitle(
         canonical_url=url, kind=kind, title=title, year=year,
         critic_score=scores.critic_score, critic_count=scores.critic_count,
