@@ -13,7 +13,10 @@
 # container starts. One of them is SOURCE_COMMIT, the build's commit: the image doesn't hold it, and nothing reads it at
 # build time (see "The build's commit" in docs/webapp-deploys.md).
 
-ARG NODE_IMAGE=node:24-bookworm-slim
+# Pinned: from 24.23.0 Node reads a request's raw headers by their original count after `http.server.request.start`, and
+# dropOtherRepresentations (app/server/edge-client-address.server.ts) has shortened them by then, so the first request
+# through Cloudflare ends the process. Unpin once that code keeps the list's length.
+ARG NODE_IMAGE=node:24.22.3-bookworm-slim
 
 # All dependencies, for the build.
 FROM ${NODE_IMAGE} AS deps
