@@ -86,9 +86,9 @@ Only tropes with at least one well-known title have a line. A trope without a pa
 
 ## Windmill rebuild
 
-`f/sync/copy/trope_index` uses Redis for its lock, checkpoints, and publication. Configure the workspace variable
-`f/sync/copy/trope_index_pages` with the single line printed by the following offline command. Re-export it when the
-shipped app's page directory, HTML entities, or fallback artifact changes. It includes the catalog and written page IDs
+`f/sync/copy/trope_index` uses Redis for its lock, checkpoints, and publication. The page list is the
+generated module `f/sync/copy/trope_index_pages.py` (too large for a Windmill variable). Regenerate it with the following
+command when the app's page directory, HTML entities, or shipped file changes; a test fails until you do. It includes the catalog and written page IDs
 after the app's slug collision rules, the app's HTML entity table, and the fallback counts for the first publication.
 
 ```sh

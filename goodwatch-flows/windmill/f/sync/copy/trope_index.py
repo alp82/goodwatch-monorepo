@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from f.sync.copy import trope_index_format as fmt
+from f.sync.copy.trope_index_pages import PAGES
 
 PREFIX = "trope-index"
 CURRENT_KEY = f"{{{PREFIX}}}:current"
@@ -26,7 +27,6 @@ SWEEP_ANCHOR = f"{{{PREFIX}}}:last-publication:v2"
 CHECKPOINT = f"{PREFIX}:checkpoint:v2"
 CHECKPOINT_TTL = 90 * 24 * 60 * 60
 BUCKETS = 1024
-PAGES_VARIABLE = "f/sync/copy/trope_index_pages"
 TV_TROPES = "https://tvtropes.org/pmwiki/pmwiki.php/Main/"
 URL_BATCH = 48
 PAGE = 1_000
@@ -628,7 +628,7 @@ def main(force: bool = False):
     from f.db.redis import RedisConnector
     from f.dna.models import CoreScores
 
-    config = load_inputs(wmill.get_variable(PAGES_VARIABLE))
+    config = load_inputs(PAGES)
     redis = RedisConnector(decode_responses=False).get_redis()
     connection = None
     cursor = None

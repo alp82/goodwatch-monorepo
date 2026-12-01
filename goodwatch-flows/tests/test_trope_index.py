@@ -399,7 +399,6 @@ process.stdout.write(JSON.stringify(index.header))
             "u/Alp/CRATE_HOSTS": "http://crate.local:4200,another.local",
             "u/Alp/CRATE_USER": "test",
             "u/Alp/CRATE_PASS": "fixture",
-            job.PAGES_VARIABLE: "manifest",
         }
         module_stubs = {
             "psycopg2": SimpleNamespace(connect=connect),
@@ -435,11 +434,7 @@ process.stdout.write(JSON.stringify(index.header))
         self.assertIn("    force:\n      type: boolean", metadata)
 
     def test_exported_page_manifest_hash_matches_python(self):
-        exported = subprocess.run(
-            ["node", "app/server/browse/tropes-hub/page-manifest.ts"], cwd=WEB,
-            capture_output=True, check=True,
-        )
-        manifest = job.load_inputs(exported.stdout)
+        manifest = job.load_inputs(job.PAGES)
         self.assertEqual(manifest["directory"], job.directory_hash(manifest["ids"]))
 
     def test_missing_title_page_rereads_its_original_range(self):

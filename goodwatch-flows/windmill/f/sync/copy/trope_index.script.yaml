@@ -1,8 +1,8 @@
 summary: Rebuild the Browse trope index
 description: >-
   Advances a bounded Crate reconciliation in Redis and publishes a verified
-  version 1 trope index when the sweep is complete. Uses the workspace variable
-  f/sync/copy/trope_index_pages for the app's page manifest.
+  version 1 trope index when the sweep is complete. The page list is the generated module
+  f/sync/copy/trope_index_pages.
 lock: '!inline f/sync/copy/trope_index.script.lock'
 kind: script
 schema:

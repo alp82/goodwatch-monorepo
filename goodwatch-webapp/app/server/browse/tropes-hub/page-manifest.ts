@@ -1,5 +1,5 @@
-// Run from goodwatch-webapp to produce the offline input for Windmill's trope_index_pages variable.
-import { readFileSync } from "node:fs"
+// Run from goodwatch-webapp to write the Windmill job's page list (goodwatch-flows/windmill/f/sync/copy/trope_index_pages.py).
+import { readFileSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { gunzipSync, gzipSync } from "node:zlib"
 import "../../title-filter/test-alias.ts"
@@ -26,6 +26,23 @@ export async function pageManifest() {
 	}
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.stdout.write(`${gzipSync(JSON.stringify(await pageManifest())).toString("base64")}\n`)
+/** The generated module the Windmill job imports: regenerate it with this file when the page directory changes. */
+export async function pageModule(): Promise<string> {
+	const blob = gzipSync(JSON.stringify(await pageManifest()), { level: 9 }).toString("base64")
+	const lines = blob.match(/.{1,100}/g) ?? []
+	return [
+		"# Generated: cd goodwatch-webapp && node app/server/browse/tropes-hub/page-manifest.ts",
+		"PAGES = (",
+		...lines.map((line) => `    "${line}"`),
+		")",
+		"",
+	].join("\n")
 }
+
+export const PAGES_FILE = new URL(
+	"../../../../../goodwatch-flows/windmill/f/sync/copy/trope_index_pages.py",
+	import.meta.url,
+)
+
+if (process.argv[1] === fileURLToPath(import.meta.url))
+	writeFileSync(PAGES_FILE, await pageModule())

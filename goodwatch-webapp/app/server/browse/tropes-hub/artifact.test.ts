@@ -1,13 +1,14 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 import { setImmediate, setTimeout } from "node:timers/promises"
-import { gzipSync } from "node:zlib"
+import { gunzipSync, gzipSync } from "node:zlib"
 import "../../title-filter/test-alias.ts"
 import { pageDirectoryHash } from "./page-directory.ts"
 
 const { CURRENT_KEY, tropeIndexLoader } = await import("./artifact.server.ts")
-const { pageManifest } = await import("./page-manifest.ts")
+const { PAGES_FILE, pageManifest } = await import("./page-manifest.ts")
 
 function fixture({
 	built = "2026-11-30",
@@ -275,4 +276,12 @@ test("the deployment page manifest uses the app directory and shipped counts", a
 	assert.equal(manifest.directory, pageDirectoryHash([...manifest.ids].reverse()))
 	assert.equal(manifest.entities.ldquo, "“")
 	assert.equal(manifest.version, 1)
+})
+
+test("the Windmill job's generated page list is the app's current one", async () => {
+	const blob = [...(await readFile(PAGES_FILE, "utf8")).matchAll(/^ {4}"([^"]+)"$/gm)]
+		.map((m) => m[1])
+		.join("")
+	const stored = JSON.parse(gunzipSync(Buffer.from(blob, "base64")).toString("utf8"))
+	assert.deepEqual(stored, await pageManifest())
 })
