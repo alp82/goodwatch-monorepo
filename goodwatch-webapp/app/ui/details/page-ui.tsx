@@ -4,6 +4,7 @@ import { CheckIcon, LinkIcon, MagnifyingGlassIcon, XMarkIcon } from "@heroicons/
 import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react"
 import { CAPTION } from "~/ui/eyebrow"
 import { SectionHeading } from "~/ui/heading"
+import { isPlainPress } from "~/utils/plain-press"
 
 /** The caption (sub-headings, rail labels) lives with the kicker in `~/ui/eyebrow`; title page modules take it from here. */
 export { CAPTION }
@@ -181,21 +182,20 @@ export function SearchField({
 export function MoreRow({
 	children,
 	onClick,
+	href,
 	busy = false,
 	className = "",
 }: {
 	children: ReactNode
 	onClick: () => void
+	/** The address of what it adds: a link for crawlers and for a new tab; a plain press adds it in place. */
+	href?: string
 	busy?: boolean
 	className?: string
 }) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			disabled={busy}
-			className={`flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white/[0.04] text-sm font-semibold text-gray-200 ring-1 ring-white/10 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white active:bg-white/[0.1] disabled:cursor-wait ${className}`}
-		>
+	const cls = `flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white/[0.04] text-sm font-semibold text-gray-200 ring-1 ring-white/10 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white active:bg-white/[0.1] disabled:cursor-wait ${className}`
+	const inner = (
+		<>
 			{busy && (
 				<span
 					aria-hidden="true"
@@ -203,22 +203,46 @@ export function MoreRow({
 				/>
 			)}
 			{children}
+		</>
+	)
+	if (href)
+		return (
+			<a
+				href={href}
+				onClick={(e) => {
+					if (!isPlainPress(e)) return
+					e.preventDefault()
+					if (!busy) onClick()
+				}}
+				className={cls}
+			>
+				{inner}
+			</a>
+		)
+	return (
+		<button type="button" onClick={onClick} disabled={busy} className={cls}>
+			{inner}
 		</button>
 	)
 }
 
-/** Fades and lifts its content in when it mounts (opacity and transform only), for things that open in place. */
+/** Fades and lifts an element in (opacity and transform only; nothing for reduced motion). */
+export function revealIn(el: HTMLElement) {
+	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+	el.animate(
+		[
+			{ opacity: 0, transform: "translateY(6px)" },
+			{ opacity: 1, transform: "none" },
+		],
+		{ duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" },
+	)
+}
+
+/** Fades and lifts its content in when it mounts, for things that open in place. */
 export function Reveal({ children, className = "" }: { children: ReactNode; className?: string }) {
 	const ref = useRef<HTMLDivElement>(null)
 	useEffect(() => {
-		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-		ref.current?.animate(
-			[
-				{ opacity: 0, transform: "translateY(6px)" },
-				{ opacity: 1, transform: "none" },
-			],
-			{ duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" },
-		)
+		if (ref.current) revealIn(ref.current)
 	}, [])
 	return (
 		<div ref={ref} className={className}>

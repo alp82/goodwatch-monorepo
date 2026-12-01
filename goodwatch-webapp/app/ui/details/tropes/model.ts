@@ -17,6 +17,7 @@ import {
 	type TropeTexts,
 	type TropesIndex,
 	type TropesTeaser,
+	tropeNamed,
 	tropeTextsKey,
 	tropesIndexKey,
 	tropesTeaserKey,
@@ -192,7 +193,7 @@ export function useTropesPage(
 		return t ? [{ ...t, line: t.meaning, lineFromWriteUp: false } as Row] : []
 	})
 
-	const selected = selectedId ? byId.get(selectedId) : undefined
+	const selected = selectedId ? (byId.get(selectedId) ?? tropeNamed(base, selectedId)) : undefined
 	const open = selected ? { ...selected, line: selected.meaning, lineFromWriteUp: false } : null
 
 	return {

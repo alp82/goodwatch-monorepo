@@ -23,6 +23,7 @@ import {
 	type TropesTeaser,
 	tropesIndexKey,
 	tropesIndexOf,
+	pageName,
 	tropesTeaserKey,
 	tropesTeaserOf,
 } from "./tropes-data"
@@ -78,13 +79,17 @@ export async function loadTitleTropes(
 	const urls = [...new Set(rows.flatMap((r) => r.url ?? []))]
 	const references = await resolve(urls).catch((): TropePageReferences => ({}))
 
-	// One entry per target, keeping its longest write-up.
+	// One entry per target, keeping its longest write-up and the other pages that lead to it.
 	const byTarget = new Map<string, { row: Row; title: string | null; lead: boolean }>()
+	const aliases = new Map<string, Set<string>>()
 	for (const row of rows) {
 		const target = tropeTarget(row.name, row.url, references)
 		const old = byTarget.get(target)
 		const title = (row.url && references[row.url]?.title) || old?.title || null
 		const isLead = lead.has(row.name) || !!old?.lead
+		const name = pageName(row.url)
+		if (name && name !== pageName(target))
+			aliases.set(target, (aliases.get(target) ?? new Set()).add(name))
 		if (!old || (row.length ?? 0) > (old.row.length ?? 0))
 			byTarget.set(target, { row, title, lead: isLead })
 		else old.lead = isLead
@@ -139,6 +144,7 @@ export async function loadTitleTropes(
 			length: t.row.length ?? 0,
 			titles: (t.row.url && countOf.get(t.row.url)) || null,
 			lead: t.lead,
+			...(aliases.has(target) ? { aliases: [...(aliases.get(target) as Set<string>)] } : {}),
 		}
 	})
 	tropes.sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name)))

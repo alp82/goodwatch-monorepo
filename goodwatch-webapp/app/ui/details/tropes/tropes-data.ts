@@ -31,6 +31,29 @@ export interface PageTrope {
 	titles: number | null
 	/** In the title's leading signature run on its TV Tropes page (listed before the A to Z). */
 	lead: boolean
+	/** The page names of the TV Tropes pages that lead to it from this title, when they aren't its own. */
+	aliases?: string[]
+}
+
+/** A TV Tropes page's name: `ChekhovsGun` in `.../pmwiki.php/Main/ChekhovsGun`. Empty for anything else. */
+export const pageName = (url: string | null | undefined) =>
+	/\/pmwiki\.php\/Main\/([^/?#]+)/.exec(url ?? "")?.[1] ?? ""
+
+/**
+ * The trope of a title that a link names: by its identity, by the page name alone (`ChekhovsGun`), or by a page that
+ * leads to it (as an identity or a page name).
+ */
+export function tropeNamed<T extends Pick<PageTrope, "id" | "aliases">>(
+	tropes: readonly T[],
+	named: string | null,
+): T | undefined {
+	if (!named) return undefined
+	const name = (pageName(named) || named).toLowerCase()
+	return (
+		tropes.find((t) => t.id === named) ??
+		tropes.find((t) => pageName(t.id).toLowerCase() === name) ??
+		tropes.find((t) => t.aliases?.some((a) => a.toLowerCase() === name))
+	)
 }
 
 // A type, not an interface: the data cache takes plain object types only.
@@ -45,10 +68,7 @@ export type AllTropesResponse = {
 export type TropesIndex = AllTropesResponse
 
 /** Every write-up by trope id. */
-export type TropeTexts = Record<
-	string,
-	{ paragraphs: Paragraph[] | null; teaser: string | null }
->
+export type TropeTexts = Record<string, { paragraphs: Paragraph[] | null; teaser: string | null }>
 
 /** What a trope card shows. */
 export type CardTrope = {
@@ -70,10 +90,8 @@ export type TropesTeaser = {
 export const TEASER_CARDS = 2
 
 type Kind = "movie" | "show"
-export const tropesIndexKey = (type: Kind, id: number) =>
-	["title-tropes", type, id] as const
-export const tropeTextsKey = (type: Kind, id: number) =>
-	["title-trope-texts", type, id] as const
+export const tropesIndexKey = (type: Kind, id: number) => ["title-tropes", type, id] as const
+export const tropeTextsKey = (type: Kind, id: number) => ["title-trope-texts", type, id] as const
 export const tropesTeaserKey = (type: Kind, id: number) =>
 	["title-tropes-teaser", type, id] as const
 
@@ -96,10 +114,7 @@ export function tropeTextsOf(all: AllTropesResponse): TropeTexts {
 }
 
 /** The index with the texts put back (each trope's write-up once it is there). */
-export function withTexts(
-	index: TropesIndex,
-	texts: TropeTexts | undefined,
-): AllTropesResponse {
+export function withTexts(index: TropesIndex, texts: TropeTexts | undefined): AllTropesResponse {
 	if (!texts) return index
 	return {
 		...index,
@@ -120,19 +135,13 @@ const card = (t: PageTrope): CardTrope => ({
 })
 
 /** The signature tropes as cards, those whose write-up opens without a spoiler first. */
-export function signatureCards(
-	all: AllTropesResponse,
-	n = Number.POSITIVE_INFINITY,
-) {
+export function signatureCards(all: AllTropesResponse, n = Number.POSITIVE_INFINITY) {
 	const byId = new Map(all.tropes.map((t) => [t.id, t]))
 	const sig = all.signature.flatMap((id) => {
 		const t = byId.get(id)
 		return t ? [card(t)] : []
 	})
-	return [
-		...sig.filter((t) => t.teaser),
-		...sig.filter((t) => !t.teaser),
-	].slice(0, n)
+	return [...sig.filter((t) => t.teaser), ...sig.filter((t) => !t.teaser)].slice(0, n)
 }
 
 export const tropesTeaserOf = (all: AllTropesResponse): TropesTeaser => ({

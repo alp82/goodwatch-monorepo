@@ -181,6 +181,8 @@
         "/movies/streaming/us",
         "/movies/streaming/us/netflix",
         "/movies/tropes",
+        "/movies/tropes/groups/villains",
+        "/movies/tropes/letters/b",
         "/movies/tropes/final-girl",
         "/movies/themes/crime",
         "/movies/styles/animated",
@@ -1762,6 +1764,10 @@
     },
     {
       "route": "api.trope-titles.ts",
+      "reason": "API resource; no HTML page"
+    },
+    {
+      "route": "api.tropes.ts",
       "reason": "API resource; no HTML page"
     },
     {

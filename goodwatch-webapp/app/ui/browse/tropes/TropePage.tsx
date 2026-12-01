@@ -6,6 +6,7 @@ import { Link } from "@remix-run/react"
 import { type CSSProperties, useMemo } from "react"
 import { type Address, familyPage, ing, kindNoun, place } from "~/domain/browse/address"
 import { tropeUrlOf } from "~/domain/tropes/catalog"
+import { hubListPath } from "~/domain/tropes/hub-address"
 import {
 	type TropeLink,
 	type TropePageData,
@@ -90,7 +91,11 @@ function Header({ data, address, to }: { data: TropePageData; address: Address; 
 				<div className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
 					<div className="min-w-0">
 						<Link
-							to={`${to(familyPage(kind, "trope"))}${data.group ? `#index-${data.group.id}` : ""}`}
+							to={
+								data.group
+									? hubListPath(kind, { group: data.group.id })
+									: to(familyPage(kind, "trope"))
+							}
 							className={`inline-flex items-center gap-2 rounded-sm text-xs font-bold tracking-[0.16em] uppercase ${FOCUS}`}
 							style={{ color: data.group?.color ?? t.color }}
 						>

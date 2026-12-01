@@ -7,7 +7,7 @@ import path from "node:path"
 import { promisify } from "node:util"
 import { gunzip } from "node:zlib"
 import type { Address } from "~/domain/browse/address"
-import { type PageTrope, tropeById, tropeBySlug } from "~/domain/tropes/catalog"
+import { type PageTrope, TROPES, tropeById, tropeBySlug } from "~/domain/tropes/catalog"
 import { type WrittenProfile, writtenTropes } from "~/domain/tropes/uncatalogued"
 import { ensureTropeMember } from "./trope-members.server"
 
@@ -33,6 +33,9 @@ export const ensureWrittenTropes = (): Promise<void> => (loading ??= read())
 
 /** A trope with written text, outside the catalog. Undefined before `ensureWrittenTropes` resolved. */
 export const writtenTropeBySlug = (slug: string) => bySlug.get(slug)
+
+/** Every trope with a full page. Only the catalogued ones before `ensureWrittenTropes` resolved. */
+export const pageTropes = (): PageTrope[] => [...TROPES, ...byId.values()]
 
 /** A trope with a full page: catalogued, or written. */
 export const pageTropeById = (id: string): PageTrope | undefined => tropeById(id) ?? byId.get(id)

@@ -35,7 +35,7 @@ function useSpotlight(data: TropesIndexData) {
 	return { t, next, can: pool.length > 1 }
 }
 
-function Surprise({ onPick }: { onPick: () => void }) {
+export function Surprise({ onPick }: { onPick: () => void }) {
 	return (
 		<button
 			type="button"

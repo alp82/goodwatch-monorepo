@@ -44,7 +44,11 @@ import {
 	ensureWrittenTropes,
 	namesWrittenTrope,
 } from "~/server/browse/written-tropes.server"
-import { tropesRoute, uncataloguedTropeRoute } from "~/server/browse/tropes-route.server"
+import {
+	tropeListRoute,
+	tropesRoute,
+	uncataloguedTropeRoute,
+} from "~/server/browse/tropes-route.server"
 import { TropesRoute } from "~/ui/browse/tropes/TropesRoute"
 import { crumbsOf } from "~/ui/browse/place/PlaceHead"
 import { StreamingPage, streamingMeta } from "~/ui/browse/streaming/StreamingRoute"
@@ -84,6 +88,11 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		throw error
 	}
 	await ensureWrittenTropes()
+	// A group's or a letter's list on the tropes page: not a place, so the address parser doesn't know it.
+	if (segs[1] === "tropes") {
+		const list = await tropeListRoute(atlas, segs.slice(2), url.searchParams)
+		if (list) return list
+	}
 	const address = parse(pathname, url.searchParams, atlas)
 	// A trope without written text has a short page of its own; the address parser doesn't know it.
 	if (!address && segs[1] === "tropes" && segs[2] && !segs[3]) {
@@ -115,7 +124,7 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		return { page: "peek" as const, data: await peekOf(atlas, address.parts) }
 
 	// The tropes index and a single trope's page (a trope blended with anything else is a place page).
-	const tropes = await tropesRoute(atlas, address)
+	const tropes = await tropesRoute(atlas, address, url.searchParams)
 	if (tropes) return tropes
 
 	if (isPlacePage(address)) {
@@ -180,12 +189,23 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	throw notFound()
 }
 
+type PageData = Awaited<ReturnType<typeof canonicalLoader>>
+type TropesPage = "tropes-hub" | "tropes" | "trope" | "trope-uncatalogued"
+const TROPES_PAGES: ReadonlySet<string> = new Set<TropesPage>([
+	"tropes-hub",
+	"tropes",
+	"trope",
+	"trope-uncatalogued",
+])
+const isTropesPage = <D extends { page: PageData["page"] }>(
+	data: D,
+): data is Extract<D, { page: TropesPage }> => TROPES_PAGES.has(data.page)
+
 export const loader = presentCatalogLoader(canonicalLoader, { live: true })
 
 export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 	if (!data || data.page === "peek") return [{ title: "Page Not Found | GoodWatch" }]
-	if (data.page === "tropes" || data.page === "trope" || data.page === "trope-uncatalogued")
-		return buildMeta(data.meta)
+	if (isTropesPage(data)) return buildMeta(data.meta)
 	if (data.page === "stream") return streamingMeta(data.route)
 	if (data.page === "index")
 		return buildMeta({
@@ -225,8 +245,7 @@ const to = (a: Address, extra?: Record<string, string | undefined>) => browsePat
 export default function BrowsePage() {
 	const data = useLoaderData<typeof loader>()
 	if (data.page === "peek") return null
-	if (data.page === "tropes" || data.page === "trope" || data.page === "trope-uncatalogued")
-		return <TropesRoute data={data} to={to} />
+	if (isTropesPage(data)) return <TropesRoute data={data} to={to} />
 	if (data.page === "stream") return <StreamingPage data={data.route} />
 	if (data.page === "index")
 		return (

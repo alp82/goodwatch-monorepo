@@ -4,6 +4,8 @@ import "../../../server/title-filter/test-alias.ts"
 
 const {
 	signatureCards,
+	pageName,
+	tropeNamed,
 	tropeTextsOf,
 	tropesIndexOf,
 	tropesTeaserOf,
@@ -82,4 +84,37 @@ test("an unknown signature id is skipped", () => {
 		signatureCards({ ...all, signature: ["x", "a"] }).map((c) => c.id),
 		["a"],
 	)
+})
+
+test("a link names a trope by its identity, its page name, or a page that leads to it", () => {
+	const main = (name: string) => `https://tvtropes.org/pmwiki/pmwiki.php/Main/${name}`
+	const tropes = [
+		{ id: main("ChekhovsGun") },
+		{ id: main("MultipleEndings"), aliases: ["BadEnd", "TrueEnd"] },
+		{ id: "label:Homemade Trope" },
+		// Its own page wins over another trope's alias.
+		{ id: main("TrueEnd") },
+	]
+	const found = (named: string | null) => tropeNamed(tropes, named)?.id
+	assert.equal(found(main("ChekhovsGun")), main("ChekhovsGun"))
+	assert.equal(found("ChekhovsGun"), main("ChekhovsGun"))
+	assert.equal(found("chekhovsgun"), main("ChekhovsGun"))
+	assert.equal(found("BadEnd"), main("MultipleEndings"))
+	assert.equal(found(main("BadEnd")), main("MultipleEndings"))
+	assert.equal(found("TrueEnd"), main("TrueEnd"))
+	assert.equal(found("label:Homemade Trope"), "label:Homemade Trope")
+	for (const named of [null, "", "Nothing", main("Nothing"), "label:Nothing", "Homemade Trope"])
+		assert.equal(found(named), undefined, String(named))
+})
+
+test("a page's name is its Main page's", () => {
+	assert.equal(pageName("https://tvtropes.org/pmwiki/pmwiki.php/Main/BigBad"), "BigBad")
+	assert.equal(pageName("https://tvtropes.org/pmwiki/pmwiki.php/Main/BigBad?from=x"), "BigBad")
+	for (const url of [
+		"https://tvtropes.org/pmwiki/pmwiki.php/Film/BigBad",
+		"label:BigBad",
+		"",
+		null,
+	])
+		assert.equal(pageName(url), "", String(url))
 })

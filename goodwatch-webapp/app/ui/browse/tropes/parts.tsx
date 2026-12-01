@@ -3,7 +3,7 @@
 import { HERO_TIMING } from "~/utils/start-after-paint"
 import { TmdbImage } from "~/ui/TmdbImage"
 import { Link } from "@remix-run/react"
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { type Example, type TropeRow, many, twistOf } from "~/domain/tropes/pages"
 import { FOCUS, GLIDE_T, QUICK_T } from "~/ui/browse/motion"
 import { TropeName, TropeText } from "~/ui/tropes/TropeName"
@@ -14,31 +14,35 @@ export function NamePlate({
 	label,
 	color,
 	size = "md",
+	children,
 }: {
 	/** The trope's page name or address segment. */
 	of: string
 	label: string
 	color: string
-	size?: "sm" | "md" | "lg"
+	size?: keyof typeof PLATE
+	/** The name as this spot shows it. */
+	children?: ReactNode
 }) {
-	const text =
-		size === "lg"
-			? "text-4xl sm:text-6xl tracking-tight"
-			: size === "md"
-				? "text-xl sm:text-2xl"
-				: "text-base"
 	return (
-		<span className="inline-flex items-stretch gap-3">
+		<span className="inline-flex max-w-full items-stretch gap-3">
 			<span
 				aria-hidden
-				className={`w-1 shrink-0 rounded-full ${size === "lg" ? "my-1.5" : "my-0.5"}`}
+				className={`w-1 shrink-0 rounded-full ${size === "lg" || size === "stage" ? "my-1.5" : "my-0.5"}`}
 				style={{ background: color }}
 			/>
-			<span className={`font-display leading-[1.05] font-bold text-white ${text}`}>
-				<TropeName of={of} label={label} />
+			<span className={`font-display min-w-0 leading-[1.05] font-bold text-white ${PLATE[size]}`}>
+				{children ?? <TropeName of={of} label={label} />}
 			</span>
 		</span>
 	)
+}
+
+const PLATE = {
+	sm: "text-base",
+	md: "text-xl sm:text-2xl",
+	stage: "text-3xl sm:text-5xl tracking-tight",
+	lg: "text-4xl sm:text-6xl tracking-tight",
 }
 
 /** How an example twists the trope, in plain words; nothing for a trope played straight. */

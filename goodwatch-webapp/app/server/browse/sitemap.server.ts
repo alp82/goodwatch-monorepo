@@ -12,6 +12,8 @@ import {
 	place,
 } from "~/domain/browse/address"
 import { isIndexable } from "~/domain/browse/indexing"
+import { hubListIndexable, hubListPath } from "~/domain/tropes/hub-address"
+import { HUB_GROUPS } from "~/domain/tropes/hub"
 import {
 	type BrowseUrl,
 	PLACE_FAMILIES,
@@ -23,10 +25,25 @@ import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { type Places, openPlaces } from "./places.server"
 import { streamingCountries } from "./streaming-stats.server"
 import { indexedUncataloguedTropes } from "./trope-directory.server"
+import { tropesHub } from "./tropes-hub/data.server"
+import { groupCounts } from "./tropes-hub/lists.server"
 import { ensureTropes } from "./tropes.server"
 
 function addPage(out: BrowseUrl[], a: Address, count: number) {
 	if (isIndexable(a, count)) out.push({ path: browsePath(a), weight: count })
+}
+
+/** The tropes page's group lists (eleven per kind); none without its data. */
+async function tropeGroupUrls(kind: Kind): Promise<BrowseUrl[]> {
+	const data = await tropesHub()
+	if (!data) return []
+	const counts = groupCounts(data, kind)
+	return HUB_GROUPS.flatMap(({ id }) => {
+		const count = counts.get(id) ?? 0
+		return hubListIndexable(kind, { group: id }, count)
+			? [{ path: hubListPath(kind, { group: id }), weight: count }]
+			: []
+	})
 }
 
 /** The indexable Browse pages of one kind, at the US address (streaming per country). */
@@ -89,7 +106,7 @@ export function browseSitemap(request: Request): Promise<string> {
 				}
 				return p
 			}
-			urls.push(...(await browseUrls(places, kind)))
+			urls.push(...(await browseUrls(places, kind)), ...(await tropeGroupUrls(kind)))
 			// Uncatalogued tropes with an indexed page. Without the directory the sitemap still goes out.
 			const tropes = await indexedUncataloguedTropes(kind).catch(() => null)
 			if (!tropes) incomplete = true
