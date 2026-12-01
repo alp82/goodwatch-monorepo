@@ -201,7 +201,7 @@ the shipped file. It must also match the deployed page directory hash or contain
 0.5% of the deployed pages. With a matching directory, a page without well-known titles can be absent, as the
 format specifies. The app verifies that the file's build day and counts match the pointer, and prepares
 the replacement hub in slices. An incompatible or failed candidate leaves the existing hub in
-place, and the same failed generation is tried again after 15 minutes. Chunks expire after 90 days.
+place, and the same failed generation is tried again after 15 minutes. Published chunks have no expiry: the cache evicts keys that do.
 
 The dependency locks follow the neighboring Python 3.12 lock format. To regenerate the
 workspace-resolved locks, run these from `goodwatch-flows/windmill` with the GoodWatch workspace
@@ -234,3 +234,8 @@ PYTHONPATH=goodwatch-flows/windmill python -m f.sync.copy.trope_index \
 The fixture uses synthetic ratings and write-ups. It checks the artifact contract and selected shipped values.
 `goodwatch-flows/tests/test_trope_index.py` covers the remaining computation, checkpoints and publication
 with fixture Crate rows and in-memory Redis.
+
+**Measured first run (2026-12-01, 18:22, production):** 671 statements, 402,598 rows (200,729 memberships, 199,547
+heads), 64 MB, 227 s, no slow statement, worker peak 66 MB, one statement at a time; it stopped at the 200,000-head cap
+after 52 of 1,024 buckets, so bootstrap takes about 20 runs. Redis: 1.4 MB for those buckets (about 28 MB in all). The
+cache nodes use `volatile-lfu` with 3.8 of 7.5 GB used; they have evicted keys before, so a checkpoint can be lost.

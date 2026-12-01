@@ -463,7 +463,7 @@ def publish(redis, blob, directory, token, baseline, previous, *, force):
         "built": header["built"], "directory": directory,
     }
     for i, chunk in enumerate(chunks):
-        redis.set(chunk_key(version, i), chunk, ex=CHECKPOINT_TTL)
+        redis.set(chunk_key(version, i), chunk)
     reread = [redis.get(chunk_key(version, i)) for i in range(len(chunks))]
     if any(not chunk for chunk in reread):
         raise ValueError("Trope index is missing a Redis chunk")
