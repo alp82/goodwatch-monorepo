@@ -1,13 +1,10 @@
 // The tropes page's data, in memory: every trope with a page, what it's called and what it is (the catalog and the
 // written profiles), and the facts of the data file (index-format.ts): how many well-known titles carry it, which ones
 // people know best, how often it's bent, what its titles feel like, how TV Tropes' description opens. The only module
-// that reads the file. It is read once per process, on the first request that needs it, and worked through in slices.
-// Null when the file is missing, isn't the format this build knows, or isn't whole: the page then shows the
-// hand-written index.
+// that prepares the index. It reads a published Redis version or the shipped file, in slices. With neither,
+// the page shows the hand-written index.
 import { readFile } from "node:fs/promises"
 import path from "node:path"
-import { promisify } from "node:util"
-import { gunzip } from "node:zlib"
 import { type Kind, ing } from "~/domain/browse/address"
 import type { TraitWord } from "~/domain/browse/types"
 import { FAMILY_COLOR } from "~/domain/fingerprint-effects/palette"
@@ -28,14 +25,15 @@ import { type TwistBand, twistBand } from "~/domain/tropes/pages"
 import { mayLead } from "~/domain/tropes/sensitive"
 import { adjective, label as scoreLabel, meaning } from "~/server/taste-portrait/words.server"
 import { sortInSlices, timeSlice } from "~/server/time-slice"
+import { getRedisCluster } from "~/utils/cache"
 import { parseTitleKey } from "~/utils/title-key"
 import { traitSlug } from "../rows.server"
 import { ensureWrittenTropes, pageTropes } from "../written-tropes.server"
-import { type IndexTitle, type TropeIndexFile, parseTropeIndex } from "./index-format"
+import { decodeTropeIndex, tropeIndexLoader } from "./artifact.server"
+import type { IndexTitle, TropeIndexFile } from "./index-format"
 import { TextSearch } from "./text-search"
 
 const FILE = path.join(process.cwd(), "server-data", "trope-index.jsonl.gz")
-const unzip = promisify(gunzip)
 
 /** The order of the kinds in the file's `usual` and `feels`. */
 const KIND_AT: Record<Kind, 0 | 1 | 2> = { movie: 0, show: 1, all: 2 }
@@ -156,65 +154,77 @@ const byTurns = <T>(movies: T[], shows: T[]): T[] =>
 		...shows.slice(i, i + 1),
 	]).flat()
 
-async function read(): Promise<Hub | null> {
-	try {
-		const [file] = await Promise.all([readFile(FILE), ensureWrittenTropes()])
-		const slice = timeSlice()
-		const { header, titles, tropes } = await parseTropeIndex(
-			(await unzip(file)).toString("utf8"),
+async function prepare({ header, titles, tropes }: TropeIndexFile): Promise<Hub> {
+	await ensureWrittenTropes()
+	const slice = timeSlice()
+	const pages = new Map(pageTropes().map((t) => [t.id, t]))
+	const catalog = new Set(TROPES.map((t) => t.id))
+	const entries: Entry[] = []
+	for (const [at, f] of tropes.entries()) {
+		if (slice.due()) await slice.pause()
+		const t = pages.get(f.id)
+		if (t) entries.push(entryOf(t, f, at, catalog.has(t.id)))
+	}
+	if (!entries.length) throw new Error("Trope index: no trope with a page")
+	const known = async (kind: Kind) =>
+		sortInSlices(
+			entries.filter((e) => e.known[kind] > 0),
+			(a, b) => b.known[kind] - a.known[kind] || (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0),
 			slice,
 		)
-		const pages = new Map(pageTropes().map((t) => [t.id, t]))
-		const catalog = new Set(TROPES.map((t) => t.id))
-		const entries: Entry[] = []
-		for (const [at, f] of tropes.entries()) {
-			if (slice.due()) await slice.pause()
-			const t = pages.get(f.id)
-			if (t) entries.push(entryOf(t, f, at, catalog.has(t.id)))
-		}
-		if (!entries.length) throw new Error("Trope index: no trope with a page")
-		const known = async (kind: Kind) =>
-			sortInSlices(
-				entries.filter((e) => e.known[kind] > 0),
-				(a, b) => b.known[kind] - a.known[kind] || (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0),
-				slice,
-			)
-		const prior = (kind: Kind) =>
-			Float32Array.from(entries, (e) => 2.2 * Math.log10(e.known[kind] + 1))
-		const pickable = titles.filter((t) => t[4])
-		if (titles.slice(0, pickable.length).some((t) => !t[4]))
-			throw new Error("Trope index: the pickable titles don't come first")
-		const movies = pickable.filter((t) => mediaOf(t) === "movie")
-		const shows = pickable.filter((t) => mediaOf(t) === "show")
-		return {
-			header,
-			titles,
-			packed: await packed(tropes, titles, slice),
-			entries,
-			byId: new Map(entries.map((e) => [e.t.id, e])),
-			bySlug: new Map(entries.map((e) => [e.t.slug, e])),
-			known: { movie: await known("movie"), show: await known("show"), all: await known("all") },
-			search: await TextSearch.of(
-				entries.map((e) => e.t),
-				slice,
-			),
-			prior: { movie: prior("movie"), show: prior("show"), all: prior("all") },
-			startTitles: { movie: movies, show: shows, all: byTurns(movies, shows) },
-			titleSearch: await TextSearch.of(
-				titles
-					.slice(0, pickable.length)
-					.map(([, label, year]) => ({ label, line: "", say: year ? String(year) : "" })),
-				slice,
-			),
-		}
-	} catch (error) {
-		console.error("Trope index unavailable", error)
-		return null
+	const prior = (kind: Kind) =>
+		Float32Array.from(entries, (e) => 2.2 * Math.log10(e.known[kind] + 1))
+	const pickable = titles.filter((t) => t[4])
+	if (titles.slice(0, pickable.length).some((t) => !t[4]))
+		throw new Error("Trope index: the pickable titles don't come first")
+	const movies = pickable.filter((t) => mediaOf(t) === "movie")
+	const shows = pickable.filter((t) => mediaOf(t) === "show")
+	return {
+		header,
+		titles,
+		packed: await packed(tropes, titles, slice),
+		entries,
+		byId: new Map(entries.map((e) => [e.t.id, e])),
+		bySlug: new Map(entries.map((e) => [e.t.slug, e])),
+		known: { movie: await known("movie"), show: await known("show"), all: await known("all") },
+		search: await TextSearch.of(
+			entries.map((e) => e.t),
+			slice,
+		),
+		prior: { movie: prior("movie"), show: prior("show"), all: prior("all") },
+		startTitles: { movie: movies, show: shows, all: byTurns(movies, shows) },
+		titleSearch: await TextSearch.of(
+			titles
+				.slice(0, pickable.length)
+				.map(([, label, year]) => ({ label, line: "", say: year ? String(year) : "" })),
+			slice,
+		),
 	}
 }
 
-let loading: Promise<Hub | null> | null = null
-export const tropesHub = (): Promise<Hub | null> => (loading ??= read())
+async function readShipped() {
+	let built: string | null = null
+	try {
+		const index = await decodeTropeIndex(await readFile(FILE))
+		built = index.header.built
+		return { value: await prepare(index), built }
+	} catch (error) {
+		console.error("Trope index unavailable", error)
+		return { value: null, built }
+	}
+}
+
+const loader = tropeIndexLoader({
+	redis: getRedisCluster,
+	fallback: readShipped,
+	pageIds: async () => {
+		await ensureWrittenTropes()
+		return pageTropes().map(({ id }) => id)
+	},
+	prepare,
+	onError: (error) => console.error("Trope index Redis refresh failed", error),
+})
+export const tropesHub = loader.get
 
 // ---------------------------------------------------------------------------------------------------------
 // A trope as the page shows it

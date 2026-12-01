@@ -43,6 +43,7 @@ RUNTIME_HOURS = {
     "f/tmdb_api/tmdb_fetch_episodes_from_api/changes": 1,
     "f/tmdb_api/tmdb_fetch_details_from_api/awaited": 0.25,
     "f/sync/copy/title_snapshot": 1,
+    "f/sync/copy/trope_index": 1 / 3,
     "f/sync/populate_crate": 12,
     "f/dna/initialize_dna": 6,
     "f/tmdb_web/tmdb_init_providers": 6,

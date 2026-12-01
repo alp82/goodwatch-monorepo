@@ -1,0 +1,64 @@
+{
+  "facts": [
+    [
+      1000000010206,
+      "Buffy the Vampire Slayer",
+      1992,
+      "/tcF3S4UdFpuoZEWovMDq5AXazNF.jpg",
+      true,
+      9000,
+      {}
+    ],
+    [
+      1000000011980,
+      "The Prophecy",
+      1995,
+      "/4ZWFhQipzBHJze2llzCzhrSIZsn.jpg",
+      true,
+      5000,
+      {}
+    ],
+    [
+      2000000000478,
+      "Captain Planet and the Planeteers",
+      1990,
+      "/dYHburcl1LKnUQrmB7BOUpOiHx.jpg",
+      true,
+      3500,
+      {}
+    ]
+  ],
+  "membership_counts": {
+    "1000000010206": 20,
+    "1000000011980": 20,
+    "2000000000478": 20
+  },
+  "entities": {},
+  "tropes": [
+    [
+      "AllergicToEvil",
+      "This trope is explained below.\n\nSometimes, the act of coming close to something or someone evil has a severe weakening effect on the character. This can be used as or a result of Detect Evil type abilities, but much less useful or pleasant for the character. Characters in denial about the power will often insist this is Definitely Just a Cold.",
+      [
+        [
+          1000000010206,
+          "<p>Escaping the vampire.</p>"
+        ],
+        [
+          1000000011980,
+          "<p>The angel appears.</p>"
+        ],
+        [
+          2000000000478,
+          null
+        ]
+      ]
+    ]
+  ],
+  "compare_trope_fields": [
+    "known",
+    "bent",
+    "titles",
+    "opening",
+    "feels"
+  ]
+}

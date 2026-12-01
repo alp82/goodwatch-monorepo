@@ -1,0 +1,19 @@
+summary: Rebuild the Browse trope index
+description: >-
+  Advances a bounded Crate reconciliation in Redis and publishes a verified
+  version 1 trope index when the sweep is complete. Uses the workspace variable
+  f/sync/copy/trope_index_pages for the app's page manifest.
+lock: '!inline f/sync/copy/trope_index.script.lock'
+kind: script
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  order:
+    - force
+  properties:
+    force:
+      type: boolean
+      description: Publish a completed sweep even if its title or trope count shrank by more than five percent.
+      default: false
+  required: []
+timeout: 1200

@@ -5,6 +5,8 @@ import { timeSlice } from "~/server/time-slice"
 
 export const FORMAT = "goodwatch-trope-index"
 export const VERSION = 1
+export const MAX_TITLES = 0xffff
+export const MAX_TROPES = 100_000
 
 /** The first line. */
 export interface IndexHeader {
@@ -64,25 +66,46 @@ function headerOf(line: string): IndexHeader {
 	const h = JSON.parse(line) as Partial<IndexHeader>
 	if (h.format !== FORMAT || h.version !== VERSION)
 		throw bad(`${h.format} version ${h.version} is not ${FORMAT} version ${VERSION}`)
-	if (!Array.isArray(h.scores) || !Number.isInteger(h.titles) || !Number.isInteger(h.tropes))
+	if (
+		!Array.isArray(h.scores) ||
+		typeof h.built !== "string" ||
+		!/^\d{4}-\d{2}-\d{2}$/.test(h.built) ||
+		typeof h.titles !== "number" ||
+		!Number.isInteger(h.titles) ||
+		h.titles < 1 ||
+		h.titles > MAX_TITLES ||
+		typeof h.tropes !== "number" ||
+		!Number.isInteger(h.tropes) ||
+		h.tropes < 1 ||
+		h.tropes > MAX_TROPES
+	)
 		throw bad("the first line is incomplete")
 	if (h.scores.length > 200 || h.scores.some((score) => typeof score !== "string"))
 		throw bad("`scores` isn't a list of names")
 	if (
 		!Array.isArray(h.usual) ||
 		h.usual.length !== 3 ||
-		h.usual.some((u) => !Array.isArray(u) || u.length !== h.scores?.length)
+		h.usual.some(
+			(u) =>
+				!Array.isArray(u) ||
+				u.length !== h.scores?.length ||
+				u.some((v) => !Number.isFinite(v) || v < 0 || v > 10),
+		)
 	)
 		throw bad("`usual` doesn't match `scores`")
 	return h as IndexHeader
 }
 
 /** Parses the unpacked file in slices. Throws when it isn't this format and version, or isn't whole. */
-export async function parseTropeIndex(text: string, slice = timeSlice()): Promise<TropeIndexFile> {
+export async function parseTropeIndex(
+	text: string | Buffer,
+	slice = timeSlice(),
+): Promise<TropeIndexFile> {
 	let from = 0
 	const next = () => {
 		const end = text.indexOf("\n", from)
-		const line = text.slice(from, end < 0 ? undefined : end)
+		const to = end < 0 ? text.length : end
+		const line = typeof text === "string" ? text.slice(from, to) : text.toString("utf8", from, to)
 		from = end < 0 ? text.length : end + 1
 		return line
 	}
@@ -102,6 +125,8 @@ export async function parseTropeIndex(text: string, slice = timeSlice()): Promis
 		"title",
 		(t) =>
 			Array.isArray(t) &&
+			t.length === 5 &&
+			(t[4] === 0 || t[4] === 1) &&
 			Number.isInteger(t[0]) &&
 			typeof t[1] === "string" &&
 			(t[2] === null || Number.isInteger(t[2])) &&
@@ -125,12 +150,15 @@ export async function parseTropeIndex(text: string, slice = timeSlice()): Promis
 			typeof t.id === "string" &&
 			Array.isArray(t.known) &&
 			t.known.length === 2 &&
-			t.known.every(Number.isInteger) &&
-			Number.isFinite(t.bent) &&
+			t.known.every((n) => Number.isInteger(n) && n >= 0) &&
+			Number.isInteger(t.bent) &&
+			t.bent >= 0 &&
+			t.bent <= 100 &&
 			Array.isArray(t.titles) &&
 			t.titles.every((i) => Number.isInteger(i) && i >= 0 && i < titles.length) &&
 			(t.opening === undefined || typeof t.opening === "string") &&
 			areFeels(t.feels),
 	)
+	if (from < text.length) throw bad("extra lines after the declared records")
 	return { header, titles, tropes }
 }
