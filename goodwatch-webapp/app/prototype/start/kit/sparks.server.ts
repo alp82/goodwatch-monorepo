@@ -67,17 +67,17 @@ const MIN_SHOWN = 10
  * "Heard of", then "has an audience": rating counts (all sources together, so a hit has millions) that split a
  * spark's titles into three tiers. On the movie scale; rows.server's votesOf puts shows on it when both are listed.
  */
-const TIERS: Record<Kind, [number, number]> = {
+export const TIERS: Record<Kind, [number, number]> = {
 	movie: [200_000, 20_000],
 	show: [40_000, 4_000],
 	all: [200_000, 20_000],
 }
 /** No title shows twice among the first this many of each spark in a deal. */
-const LEAD = 6
+export const LEAD = 6
 /** How many typical titles Browse's showcase is asked for; the first titles are picked among them. */
 const SHOWCASE = 30
 
-const PART_KIND: Partial<Record<Family, SparkPartKind>> = {
+export const PART_KIND: Partial<Record<Family, SparkPartKind>> = {
 	mood: "mood",
 	theme: "theme",
 	style: "style",
@@ -116,7 +116,7 @@ export function parseSparkId(id: string): { media: Kind; parts: Ingredient[] } |
 // ---------------------------------------------------------------------------------------------------------
 // The atlas of each kind, as a guest sees it
 
-type Atlases = Record<Kind, Places>
+export type Atlases = Record<Kind, Places>
 const GUEST = guestContext(undefined, "US")
 
 async function openAtlases(): Promise<Atlases> {
@@ -198,7 +198,7 @@ async function displaysOf(keys: number[]): Promise<Map<number, TitleDisplay>> {
 // ---------------------------------------------------------------------------------------------------------
 // Candidates
 
-interface Seed {
+export interface Seed {
 	media: Kind
 	parts: Ingredient[]
 	/** A hand-written name; without one Browse names the blend (words.ts blendName). */
@@ -207,7 +207,7 @@ interface Seed {
 }
 
 /** A spark and what the pool keeps beside it. */
-interface Entry extends Spark {
+export interface Entry extends Spark {
 	ingredients: Ingredient[]
 	/** The first titles' keys, in the order of `titles`. */
 	head: number[]
@@ -216,9 +216,9 @@ interface Entry extends Spark {
 /** For the kit's check: the hand-named sparks that came out thin. */
 const thin = new Map<string, string>()
 
-const SKIP_GENRES = new Set(["tv-movie", "news", "talk", "soap", "reality"])
+export const SKIP_GENRES = new Set(["tv-movie", "news", "talk", "soap", "reality"])
 // Styles and themes that a genre already says ("Animated movies" twice), or that don't make a shelf of their own.
-const SKIP_STYLES = new Set([
+export const SKIP_STYLES = new Set([
 	"graphic",
 	"talky",
 	"music",
@@ -227,9 +227,9 @@ const SKIP_STYLES = new Set([
 	"fast-paced",
 	"stylized",
 ])
-const SKIP_THEMES = new Set(["crime", "mystery", "war", "history", "family", "fantasy", "growing-up"])
+export const SKIP_THEMES = new Set(["crime", "mystery", "war", "history", "family", "fantasy", "growing-up"])
 /** The places whose films travel: a country's shelf leads with titles a newcomer may know. */
-const PLACES = new Set(["GB", "FR", "JP", "KR", "IT", "DE", "ES", "IN", "HK", "MX", "SE", "DK", "AU", "CN"])
+export const PLACES = new Set(["GB", "FR", "JP", "KR", "IT", "DE", "ES", "IN", "HK", "MX", "SE", "DK", "AU", "CN"])
 /** Where Browse's own name doesn't read well for a single place. */
 const RELABEL: Record<string, string> = {
 	"movies.theme-future": "Movies about the future",
@@ -261,7 +261,7 @@ function plainSeeds(atlases: Atlases): Seed[] {
 	return seeds
 }
 
-function tropeSeeds(): Seed[] {
+export function tropeSeeds(): Seed[] {
 	const seeds: Seed[] = []
 	for (const trope of TROPES) {
 		if (trope.group === "endings" || trope.spoilersOff) continue
@@ -277,7 +277,7 @@ function tropeSeeds(): Seed[] {
 	return seeds
 }
 
-function partOf(atlas: Places, p: Ingredient): SparkPart | null {
+export function partOf(atlas: Places, p: Ingredient): SparkPart | null {
 	const kind = PART_KIND[p.family]
 	if (!kind) return null
 	const ref = atlas.ref(p)
@@ -298,7 +298,7 @@ function partOf(atlas: Places, p: Ingredient): SparkPart | null {
 }
 
 /** The seed as a spark without titles yet, or null: an unknown part, or too few titles to be worth a visit. */
-function entryOf(atlases: Atlases, seed: Seed, extra?: Pick<Spark, "personal" | "because">): Entry | null {
+export function entryOf(atlases: Atlases, seed: Seed, extra?: Pick<Spark, "personal" | "because">): Entry | null {
 	const atlas = atlases[seed.media]
 	const b = base(seed.media)
 	if (!b) return null
@@ -349,7 +349,7 @@ function entryOf(atlases: Atlases, seed: Seed, extra?: Pick<Spark, "personal" | 
  * the ones most people have heard of first, one per franchise; topped up from the page's own list when the showcase
  * is short.
  */
-async function fill(atlases: Atlases, entry: Entry): Promise<void> {
+export async function fill(atlases: Atlases, entry: Entry): Promise<void> {
 	const atlas = atlases[entry.media]
 	const b = base(entry.media)
 	if (!b) return
@@ -400,7 +400,7 @@ async function fill(atlases: Atlases, entry: Entry): Promise<void> {
 // ---------------------------------------------------------------------------------------------------------
 // The pool
 
-interface Pool {
+export interface Pool {
 	key: string
 	atlases: Atlases
 	entries: Entry[]
@@ -458,7 +458,7 @@ async function build(key: string): Promise<void> {
 const wait = (ms: number) => new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))
 
 /** The pool as far as it is built after at most `budgetMs`; null while the snapshot loads. */
-async function readyPool(budgetMs = POOL_BUDGET_MS): Promise<Pool | null> {
+export async function readyPool(budgetMs = POOL_BUDGET_MS): Promise<Pool | null> {
 	const key = poolKey()
 	if (!key) return null
 	if (pool?.key === key && pool.complete) return pool
@@ -478,7 +478,7 @@ async function readyPool(budgetMs = POOL_BUDGET_MS): Promise<Pool | null> {
 // A deal
 
 /** A small seeded generator (mulberry32 over a string hash): the same seed deals the same sparks. */
-function seeded(seed: string): () => number {
+export function seeded(seed: string): () => number {
 	let h = 1779033703 ^ seed.length
 	for (let i = 0; i < seed.length; i++) {
 		h = Math.imul(h ^ seed.charCodeAt(i), 3432918353)
@@ -495,7 +495,7 @@ function seeded(seed: string): () => number {
 	}
 }
 
-function shuffled<T>(items: readonly T[], random: () => number): T[] {
+export function shuffled<T>(items: readonly T[], random: () => number): T[] {
 	const out = [...items]
 	for (let i = out.length - 1; i > 0; i--) {
 		const j = Math.floor(random() * (i + 1))
@@ -584,7 +584,7 @@ function deal(
 	return picked
 }
 
-const sparkOf = ({ ingredients: _ingredients, head: _head, ...spark }: Entry): Spark => spark
+export const sparkOf = ({ ingredients: _ingredients, head: _head, ...spark }: Entry): Spark => spark
 
 // ---------------------------------------------------------------------------------------------------------
 // A member's own sparks
@@ -641,7 +641,7 @@ async function readPersonal(atlases: Atlases, userId: string): Promise<Entry[]> 
 }
 
 /** The member's sparks, waited for at most PERSONAL_BUDGET_MS (the read goes on and serves the next request). */
-async function personalEntries(atlases: Atlases, userId: string): Promise<Entry[]> {
+export async function personalEntries(atlases: Atlases, userId: string): Promise<Entry[]> {
 	let kept = personalKept.get(userId)
 	if (!kept || Date.now() - kept.at > PERSONAL_KEEP_MS) {
 		const entries = readPersonal(atlases, userId).catch((error) => {
@@ -671,10 +671,26 @@ export interface LoadSparksOptions {
 	kinds?: readonly SparkKind[]
 	/** A member: up to three sparks from their own taste groups come first, on top of `count`. */
 	userId?: string | null
+	/**
+	 * Round 3. "2-3": only sparks of two or three parts, each with a line and a hue (multi.server.ts deals them; a
+	 * member's own sparks stay when they have two or three parts). `kinds` doesn't apply: they are all mixes.
+	 */
+	parts?: "2-3"
+}
+
+/** Round 3. multi.server.ts hands its dealer in when it loads, so this file doesn't import it (and its pool stays). */
+let multiDealer: ((options: LoadSparksOptions) => Promise<Spark[]>) | null = null
+export function registerMultiDealer(dealer: (options: LoadSparksOptions) => Promise<Spark[]>): void {
+	multiDealer = dealer
 }
 
 /** A deal of sparks with their first titles. Empty while the title snapshot loads. Never throws. */
 export async function loadSparks(options: LoadSparksOptions): Promise<Spark[]> {
+	if (options.parts === "2-3") {
+		if (multiDealer) return multiDealer(options)
+		console.error("Start prototype: the two-or-three-part deal was asked for before multi.server.ts loaded")
+		return []
+	}
 	try {
 		const ready = await readyPool()
 		if (!ready) return []
@@ -705,6 +721,8 @@ export async function loadSparks(options: LoadSparksOptions): Promise<Spark[]> {
 export async function loadSparkTitles(options: {
 	id: string
 	page?: number
+	/** Round 3: sparks a caller keeps beside the pool (the two-or-three-part deal's), answered without a new read. */
+	extra?: ReadonlyMap<string, Entry>
 }): Promise<{ spark: Spark | null; titles: SparkTitle[]; hasMore: boolean; page: number }> {
 	const page = Math.max(1, Math.floor(options.page ?? 1))
 	const none = { spark: null, titles: [], hasMore: false, page }
@@ -715,7 +733,7 @@ export async function loadSparkTitles(options: {
 	if (!b) return none
 	if (parsed.parts.some((p) => p.family === "trope")) await ensureTropes()
 	const atlas = ready.atlases[parsed.media]
-	let entry = ready.byId.get(options.id) ?? null
+	let entry = ready.byId.get(options.id) ?? options.extra?.get(options.id) ?? null
 	if (!entry?.titles.length) {
 		// Not in the pool (a member's own spark, any other blend), or the pool hasn't read it yet.
 		entry = entryOf(ready.atlases, parsed)

@@ -72,7 +72,45 @@ export const SPARK_TITLES = 18
 export const SPARK_PAGE = 36
 
 export type SparksResponse = { sparks: Spark[]; seed: string }
+
+/** Round 3. A tag without its description, as the tag choices carry it. */
+export type TagPart = Pick<SparkPart, "kind" | "key" | "name" | "hue">
+
+/** Round 3. One thing a tag can become: the spark the parts that stay make with it. */
+export type TagChoice = {
+	/** The resulting spark: pass it to `useSparkResults` (or `/prototype/start-spark?id=…&lines=1`). */
+	sparkId: string
+	media: "movie" | "show" | "all"
+	/** The new tag. */
+	part: TagPart
+	/** The resulting spark's label, line, accent and tags, so the page can show it before its titles arrive. */
+	label: string
+	line: string
+	hue: string
+	/** The Browse page that lists the resulting spark's titles. */
+	href: string
+	parts: TagPart[]
+	/** Somebody wrote this spark's label and line by hand (a mix of the first pool). */
+	written: boolean
+}
+
+/** Round 3. `/prototype/start-tag-choices`. */
+export type TagChoicesResponse = {
+	/** The spark asked about, as its id spells it; null for an id that names no blend. */
+	spark: { id: string; parts: TagPart[] } | null
+	slot: number | "add" | null
+	/** The tag's own kind first, then the other kinds. Empty when nothing can change (or be added). */
+	choices: TagChoice[]
+	/** A spark of three tags, asked about one of them: the spark the other two make, when it is one. */
+	remove: Omit<TagChoice, "part" | "written"> | null
+}
 export type SparkResponse = { spark: Spark | null; titles: SparkTitle[]; hasMore: boolean; page: number }
+
+/** Round 3. A title as the quiz's requests name it. */
+export type QuizTitle = { tmdb_id: number; media_type: "movie" | "show" }
+export type QuizRec = QuizTitle & { match_percentage: number; fingerprint_keys?: string[] }
+/** Round 3. `/prototype/start-quiz-picks`: "fallback" when the answer came from the title snapshot, not Qdrant. */
+export type QuizRecsResponse = { recommendations: QuizRec[]; source: "real" | "fallback" }
 
 /** What every guest variant gets. */
 export type StartVariantProps = {
@@ -100,10 +138,31 @@ export type StartVariant = {
 	notes: string
 	Guest: ComponentType<StartVariantProps>
 	Member: ComponentType<MemberVariantProps>
+	/**
+	 * Round 3. How the page's loader deals this variant's sparks. `parts: "2-3"`: only sparks of two or three tags,
+	 * each with a line and a hue. Without it the variant gets the round 1 deal.
+	 */
+	deal?: { parts?: "2-3" }
 }
 
 /** A fresh seed for a re-deal (browser only; the server makes the first one). */
 export const newSeed = () => Math.random().toString(36).slice(2, 10)
+
+/**
+ * Round 3. The spark a tag choice (or its `remove`) leads to, without its titles yet: enough to show the title card
+ * at once while `useSparkResults(choice.sparkId, undefined, { lines: true })` brings the titles.
+ */
+export const sparkOfChoice = (choice: Omit<TagChoice, "part" | "written">): Spark => ({
+	id: choice.sparkId,
+	kind: "mix",
+	media: choice.media,
+	label: choice.label,
+	line: choice.line,
+	parts: choice.parts.map((part) => ({ ...part, description: null })),
+	hue: choice.hue,
+	href: choice.href,
+	titles: [],
+})
 
 export const titleId = (title: Pick<SparkTitle, "media_type" | "tmdb_id">) =>
 	`${title.media_type}-${title.tmdb_id}`

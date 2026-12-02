@@ -8,3 +8,15 @@ export { SparkPoster, SPARK_POSTER_SIZES } from "./SparkPoster"
 export { DiscoverLink } from "./DiscoverLink"
 export { useProtoState, type ProtoState } from "./proto-state"
 export { useMemberData } from "./useMemberData"
+// Round 3
+export { useTagChoices, type UseTagChoices } from "./useTagChoices"
+export {
+	useQuiz,
+	QuizCard,
+	QuizTapThree,
+	QuizPicks,
+	quizCard,
+	type Quiz,
+	type QuizInput,
+	type QuizPicks as QuizPicksState,
+} from "./quiz"

@@ -44,7 +44,10 @@ const empty = (id: string | null, first: readonly SparkTitle[] = []): State => (
 export function useSparkResults(
 	sparkId: string | null,
 	first?: readonly SparkTitle[],
+	/** Round 3. `lines: true`: the spark always comes with a line and a hue (a free blend's line is composed). */
+	options: { lines?: boolean } = {},
 ): UseSparkResults {
+	const lines = options.lines ? "&lines=1" : ""
 	const [state, setState] = useState<State>(() => empty(sparkId, first))
 	const request = useRef<AbortController | null>(null)
 	const latest = useRef(state)
@@ -57,7 +60,7 @@ export function useSparkResults(
 		const controller = new AbortController()
 		request.current = controller
 		setState((s) => (s.id === id ? { ...s, loading: true, failed: false } : s))
-		fetch(`/prototype/start-spark?id=${encodeURIComponent(id)}&page=${page}`, {
+		fetch(`/prototype/start-spark?id=${encodeURIComponent(id)}&page=${page}${lines}`, {
 			signal: controller.signal,
 		})
 			.then((response) => {
@@ -92,7 +95,7 @@ export function useSparkResults(
 				console.error("Start prototype: loading a spark's results failed", error)
 				setState((s) => (s.id === id ? { ...s, loading: false, failed: true } : s))
 			})
-	}, [])
+	}, [lines])
 
 	useEffect(() => {
 		request.current?.abort()

@@ -203,3 +203,233 @@ by the variant, so it remounts on a switch.
 - The typed search (`/api/search…`, `combinedSearch`) stays off limits (BRIEF). Free reads: these two endpoints,
   `/api/discover/results`, Browse pages.
 - The existing console warning about `fetchPriority` comes from the site's poster component, not from your code.
+
+---
+
+# Round 3 (added 2026-12-03; nothing above changed, variants a to j get what they got)
+
+Three additions: a deal of sparks with **two or three tags, always**; **tag choices** (what a tag can become); the
+**quiz** ("Tap three you loved", then picks). See them work together, away from the variants, on
+`/prototype/start-kit-check?seed=abc` (`routes/prototype.start-kit-check.tsx`: plain boxes, every piece below in ~150
+lines; browser check: `node ~/.cache/gw-start-proto-harness/shot-kit3.mjs`).
+
+Minimal use of all three:
+
+```tsx
+// variants/<key>/index.tsx
+import { QuizCard, sparkOfChoice, useQuiz, useSparkResults, useSparks, useTagChoices,
+	type Spark, type StartVariant, type StartVariantProps } from "~/prototype/start/kit"
+
+function Guest({ sparks, seed }: StartVariantProps) {
+	const deal = useSparks(sparks, seed, { parts: "2-3" })           // shuffles stay two-or-three-part
+	const [spark, setSpark] = useState<Spark>(deal.sparks[0])          // the spark on show
+	const [slot, setSlot] = useState<number | "add" | null>(null)      // the tag whose choices are open
+	const choices = useTagChoices(spark.id, slot)                      // asked only while a tag is open
+	const results = useSparkResults(spark.id, spark.titles, { lines: true })
+	const quiz = useQuiz()
+	return (
+		<>
+			{spark.parts.map((part, i) => <button key={part.key} onClick={() => setSlot(i)}>{part.name}</button>)}
+			{spark.parts.length < 3 ? <button onClick={() => setSlot("add")}>Add a tag</button> : null}
+			{choices.choices.map((choice) => (
+				<button key={choice.sparkId} onClick={() => { setSpark(sparkOfChoice(choice)); setSlot(null) }}>
+					{choice.part.name}
+				</button>
+			))}
+			{/* results.titles … */}
+			<QuizCard quiz={quiz} titles={results.titles.slice(0, 18)} hue={spark.hue ?? undefined} />
+		</>
+	)
+}
+const variant: StartVariant = { key: "k", name: "…", notes: "…", Guest, Member, deal: { parts: "2-3" } }
+```
+
+## 1. The two-or-three-part deal
+
+Ask for it on your variant's export: **`deal: { parts: "2-3" }`**. The page's loader then deals `props.sparks` from
+the two-or-three-part pool (16, a member's own in front). `/?variant=<any>&parts=2-3` does the same for any variant
+(handy for comparing). Pass `{ parts: "2-3" }` to `useSparks` too, or its `shuffle()` deals the round 1 mix again.
+
+`GET /prototype/start-sparks?parts=2-3&seed=&count=&exclude=id,id` → `{ sparks, seed }` (`&pool=1&parts=2-3` lists
+the pool). Every spark of such a deal has:
+
+- `parts.length` 2 or 3, `kind: "mix"`;
+- `line`: never null. Hand-written for the 85 mixes of the round 1 pool; composed for the rest from what the site
+  says about the parts (`kit/lines.ts`: the most telling part's own sentence, then one short tail for another part);
+- `hue`: never null (the first colored part's; a spark with no colored part, like "Action movies from the 1990s",
+  gets the site's amber `#fbbf24`). **A part's own `hue` can still be null** (genres, eras, places): give those tags
+  a neutral look;
+- 12 to 18 `titles` (18 for nearly all); no title twice among the first 6 of the sparks in one deal; no tag word
+  twice in a deal while there is a choice; the same seed deals the same sparks.
+
+The pool holds about 730 sparks (600 of two parts, 130 of three; 530 movies, 200 shows): the 85 written mixes, and
+free blends found the way variant g's reels found them (a Browse blend with enough well-known titles: 24 with 10 most
+people have heard of for a pair, 20 with 8 for a triple). A deal takes turns: a written mix about every third spark,
+between them a mood with a genre, a trope with something, a place, an era, a theme or style, a three-part mix.
+
+```json
+{ "id": "movies.mood-sad.country-japan", "kind": "mix", "media": "movie", "label": "Sad Japanese movies",
+  "line": "For when you need a good cry. Japanese style.",
+  "parts": [ { "kind": "mood", "key": "sad", "name": "Sad", "hue": "#94a3b8", "description": "…" },
+             { "kind": "place", "key": "japan", "name": "Japan", "hue": null, "description": "…" } ],
+  "hue": "#94a3b8", "href": "/movies/moods/sad?with=country%3Ajapan", "titles": [ "…18…" ] }
+```
+
+More labels and lines as dealt: "Otherworldly Australian action movies / Chases, fights, and things blowing up.
+Somewhere far from this world." · "80s movies with a last-second rescue / The cavalry arrives at the last second.
+Neon included." · "Tense dramas about money / Rich, poor, and the gap between. Good luck breathing." · "Mystery shows
+about growing up / One question, a whole season to answer it. And someone comes of age along the way."
+
+A member's own sparks (`personal`, `because`) stay in front when they have two or three parts (one-part ones are
+left out), and get a composed `line` here (round 1 leaves it null).
+
+**Any spark by id, dressed the same way:** `/prototype/start-spark?id=…&lines=1`, or
+`useSparkResults(id, first, { lines: true })`: the spark comes back with a line and a hue even when it is a free
+blend nobody wrote a pitch for (without `lines` a free blend's `line` is null, as in round 1). Use it for every spark
+a tag choice leads to.
+
+## 2. Tag choices
+
+`GET /prototype/start-tag-choices?id=<spark id>&slot=<index in spark.parts | add>[&limit=24][&kind=mood]`
+
+What that tag can become so that, with the tags that stay, it is a real spark (a pool spark where there is one, else
+a Browse blend with at least 20 well-known titles, 6 of them widely known). `slot=add` is a third tag for a spark of
+two. **The answer never leads to one tag or to four**: `add` on a spark of three and any slot of a one-part spark
+give `choices: []`. 404 with `spark: null` for an id that names no blend.
+
+```json
+{ "spark": { "id": "movies.mood-trippy.trope-unreliable-narrator", "parts": [ "…the two tags, without description…" ] },
+  "slot": 0,
+  "choices": [
+    { "sparkId": "movies.mood-funny.trope-unreliable-narrator", "media": "movie",
+      "part": { "kind": "mood", "key": "funny", "name": "Funny", "hue": "#facc15" },
+      "label": "Funny movies with an unreliable narrator",
+      "line": "The one telling the story can't be trusted. Played for laughs.",
+      "hue": "#facc15", "href": "/movies/moods/funny?with=trope%3Aunreliable-narrator",
+      "parts": [ { "kind": "mood", "key": "funny", "name": "Funny", "hue": "#facc15" },
+                 { "kind": "trope", "key": "unreliable-narrator", "name": "Unreliable Narrator", "hue": "#38bdf8" } ],
+      "written": false },
+    "…Cozy, Romantic, Thrilling, Scary, Mysterious, Sad, … then Drama, Thriller, The mind, Showbiz, Stylized, Nonlinear, 1970s, 1980s, United Kingdom, France" ],
+  "remove": null }
+```
+
+- Order: the tag's own kind first (up to two thirds of `limit`: moods in the site's order, decades by year, the rest
+  hand-written sparks first, then the fullest shelves), then the other kinds in turn, grouped: mood, trope, genre,
+  theme, style, era, place. `choice.part.kind` tells the group; group them or show one list. `&kind=trope&limit=60`
+  gives one kind alone (a full "pick a trope" list).
+- `written: true`: the resulting spark is a hand-written mix (its label is a phrase like "Sci-fi that bends your
+  brain", not a composed name).
+- `remove` (only for a spark of three, asked about one tag): the spark the other two make, in a choice's shape
+  without `part`. Offer it as "remove this tag" if you like; null when those two alone aren't a spark.
+- `media` can differ from the spark's: when the visitor's kind has no such blend, the other one answers ("Dark French
+  crime movies" from a shows spark). The label says which.
+- Two tropes, two genres or two decades are never combined (the names read badly); two moods are ("Cozy and romantic
+  movies"). Pairs that say one thing twice ("Funny comedies") are left out.
+
+Client: `useTagChoices(sparkId, slot, { limit?, kind? })` → `{ choices, remove, loading, failed }`. `slot: null`
+asks nothing (no tag open). Answers are kept for the page's life, so reopening a tag is instant.
+`sparkOfChoice(choice)` (also takes `remove`) makes a `Spark` with empty `titles` from a choice: set it as the spark
+on show at once (label, line, tags, hue, href are final), and `useSparkResults(spark.id, spark.titles, { lines: true })`
+brings the titles (page 1 of a free blend takes 150 to 400 ms the first time). A spark from a choice has no
+`description` on its parts; show `results.spark ?? spark` and it fills in when the first page arrives.
+
+## 3. The quiz
+
+Today's guest page: tap three titles you loved among the ones shown, a short beat, then "For you" picks. The real
+parts are tied to the page's search, so the kit gives the same rules and the same look for any titles you show.
+
+```ts
+const quiz = useQuiz({ save?: boolean, source?: "auto" | "free" })
+quiz.loved            // SparkTitle[]: the loved titles in tap order (0 to 3)
+quiz.needed           // 3
+quiz.left             // how many still to tap
+quiz.isLoved(title)   // boolean
+quiz.toggle(title)    // "loved" | "undone" | "full" (three already) | "refused" (only with save); a SparkTitle or one of props.titles
+quiz.reset()          // empties the three, forgets the picks
+quiz.done             // three loved and the 450 ms beat is over: show the picks
+quiz.picks            // null until done; then { status: "loading" } | { status: "ready", titles, why, pick, source }
+quiz.panel            // the same state in the shape the real panels take
+```
+
+`picks.titles` are up to 10 `SparkTitle`s, best first (render with `<SparkPoster>`); `picks.why[titleId(title)]` is up
+to three `{ label, color }` qualities ("Absurdist Humor", "Camp & Irony"); `titles: []` means nothing was left to
+pick (say so, offer `reset`). Tapping a loved title again takes it back; a fourth tap answers "full" and changes
+nothing; after `reset()` the same three count as a new choice.
+
+The real look, if you want it (it is the site's own, so it fits):
+
+| component | what it renders |
+| --- | --- |
+| `<QuizTapThree quiz titles heading? line? hue? seeAllHref? onShuffle? shuffleLabel? className? style? />` | Today's tap-three panel: dark rounded panel, heading "Tap three you loved" (Gabarito), a line under it, three hearts with "Loved none yet" / "2 more", one sideways row of real poster cards that are the toggles (hover lifts; tapped: amber ring and a heart badge, the others dim a little; with three loved the rest go inert), blue edge arrows on desktop, dots and small arrows on phones. `hue` tints the top edge. `onShuffle` adds the die button beside the heading (`shuffleLabel`, "Other titles"); `seeAllHref` adds "See all". The first 24 `titles` show. |
+| `<QuizPicks quiz heading? className? style? />` | Today's For you card: heading, "Because you loved A, B and C", "Change my picks" (= `reset`), the three loved posters (tap one to take it back), then the real `ForYouPanel`: its skeleton while loading, then the accordion (one pick open with backdrop, score ring, services, "Picked for you" qualities and Details; the others as slim posters, click to open), and the "Make these recommendations yours / Create an account" bar. "No picks for these three yet…" when empty. |
+| `<QuizCard …QuizTapThree's props picksClassName? picksStyle? />` | Both in one place: tap-three until `quiz.done`, then the picks. |
+
+- **Size:** each fills its box; `className` replaces the box's height classes. Defaults are today's:
+  tap-three `h-[330px] sm:h-[380px] lg:h-[410px]`, picks `h-[560px] sm:h-[480px]` (the card grows for the picks on
+  today's page too; leave room or set both). The tap-three posters fill the panel's height, so the box height sets
+  the poster size: about 82 px of head on desktop (66 on phones) plus 28 px (56 on phones) of padding, the rest is
+  poster height at 2:3. Don't go under ~300 px, the cards drop parts below 120 px wide. The picks need ~440 px
+  (desktop) to show an open pick whole.
+- **Width:** they take their container's width. The picks' open card wants 620 px on desktop; under ~700 px of
+  container it gets tight.
+- **CSS:** nothing to add. The panels' classes (`.tap-*`, `.loved-*`, `.spotlight-*`) are in the start page's sheet
+  (`ui/start/start-page.css` → `spotlight/spotlight.css`), which this route links for every variant; the picks'
+  accordion (`.fy-*`) comes with the kit's import of `ForYouPanel`. Don't restyle those classes. On another route
+  link `START_SHEETS` as `prototype.start-kit-check.tsx` does.
+- They are client-rendered state: server HTML shows the tap-three panel with nothing loved. The posters inside are
+  real links-with-a-toggle (the small "i" opens the title page).
+- Members don't need the quiz (ROUND3.md).
+
+**Do the picks really work here? Not the real ones.** Today's page asks `/api/guest-recommendations`, which reads
+Qdrant; this harness has no Qdrant (the port is closed), so that request answers 500 here (checked with curl) and
+today's own code (`findPick`) then comes back empty: "No picks for these three yet". The kit therefore asks
+`GET /prototype/start-quiz-picks?loved=movie:603,movie:27205,show:1396[&exclude=…][&limit=8][&source=free]`, which
+tries the same server function and, when it fails, answers **from the title snapshot in memory** (the three loved
+titles as a taste vector, the formula a search's "loved" titles use; then the best-fitting titles with an audience of
+each kind loved): `{ recommendations: [{ tmdb_id, media_type, match_percentage, fingerprint_keys }], source:
+"fallback" }`. The cards (poster, backdrop, score, services) then come from `/api/intro?cards=…`, the same free read
+today's page uses. `picks.source` says which answered ("fallback" here, always). Both are GET, read-only, free; the
+typed search is never called (checked in a browser run: requests are `/prototype/start-quiz-picks` and `/api/intro`
+only). Picks arrive 100 to 200 ms after the third tap. The fallback's picks are plausible (three comedies bring
+comedies) but not identical to production's.
+
+`save` (default off): on today's page a loved title is stored as the guest's score of 9 (their browser's progress,
+carried into sign-up). That store takes 20 ratings, then refuses with the site's sign-up prompt, which a prototype
+tried over and over runs into within seven quiz rounds; so the kit keeps the three in the hook unless you pass
+`save: true`.
+
+## Type check (the whole project no longer fits the gate)
+
+`~/.cache/gw-start-proto-harness/tsc-variant.sh <key>` checks your variant folder (plus `routes/prototype.start-<key>-*.ts`)
+and everything it imports, through the gate, in about 5 s and under 1 GB, and prints only errors in the prototype's
+files (`tsc-variant.sh kit` checks the kit). It writes `tsconfig.<key>.json` beside itself: the webapp's tsconfig
+extended, `include` narrowed to those files.
+
+## Round 3 timings (dev server, measured)
+
+- Two-or-three-part deal: 4 to 6 ms warm. Cold (server seconds old, or right after a kit file was saved): the first
+  request waits 1.5 s and deals from what is ready: the written mixes first, so a deal can be short (fewer than 16,
+  on a truly cold process even none: guard `sparks[0]`, as in round 1). The pool is whole 3 to 18 s after the round 1
+  pool is.
+- Tag choices: 15 to 40 ms the first time for a spark and slot, 3 to 5 ms after (server cache), instant on the same
+  page (hook cache).
+- `/prototype/start-spark?…&lines=1`: 4 ms for a pool spark; 150 to 400 ms for a free blend's page 1.
+- Quiz picks: 35 to 45 ms (290 ms the very first), plus `/api/intro?cards=` about 200 ms cold, less warm.
+
+## Round 3 limits and pitfalls
+
+- Trope membership is loose (round 1 limit), and it shows most in free blends with a trope: "2000s movies with jump
+  scares" can lead with a title that merely has one. The dealt free blends use only tropes whose name reads in a
+  sentence ("with a final girl", "set in a haunted house"); the tag choices offer every trope of the pool.
+- Composed lines come from about 16 moods x 2 tails, so the same tail returns across deals ("Played for laughs.");
+  within one deal a mood appears once. Three-part sparks mention two of their parts in the line; the label and the
+  tags carry all three.
+- A choice can change the kind (movies ↔ shows), see `media`. Free-blend labels are Browse's names: correct, sometimes
+  long ("Funny movies and shows set in a zombie apocalypse"): let labels wrap to two lines.
+- `kinds` on the endpoint and in `shuffle({ kinds })` means nothing with `parts=2-3` (every spark is a mix).
+- A server-only kit file (`*.server.ts`) can't be imported from a variant or from a route's component code, not even
+  for a side effect: Vite then fails that route's script and every open page shows its error overlay.
+- A `403 /api/e` in the browser console now and then is the site's own event endpoint being refused by the read-only
+  harness, not the kit and not your variant.
+- The harness logs one `ECONNREFUSED 127.0.0.1:16333` with a stack every five minutes of quiz use: that is the real
+  recommendations being tried, not an error of yours.

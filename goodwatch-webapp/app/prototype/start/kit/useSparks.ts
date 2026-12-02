@@ -24,7 +24,14 @@ export interface UseSparks {
 export function useSparks(
 	initial: Spark[],
 	seed: string,
-	{ keepPersonal = true }: { keepPersonal?: boolean } = {},
+	{
+		keepPersonal = true,
+		parts,
+	}: {
+		keepPersonal?: boolean
+		/** Round 3. "2-3": a shuffle deals only sparks of two or three tags, like the loader's deal for the variant. */
+		parts?: "2-3"
+	} = {},
 ): UseSparks {
 	const [deal, setDeal] = useState({ sparks: initial, seed })
 	const [loading, setLoading] = useState(false)
@@ -58,6 +65,7 @@ export function useSparks(
 				exclude: shown.map((spark) => spark.id).join(","),
 			})
 			if (options.kinds?.length) params.set("kinds", options.kinds.join(","))
+			if (parts) params.set("parts", parts)
 			setLoading(true)
 			setFailed(false)
 			fetch(`/prototype/start-sparks?${params}`, { signal: controller.signal })
@@ -78,7 +86,7 @@ export function useSparks(
 					setLoading(false)
 				})
 		},
-		[keepPersonal],
+		[keepPersonal, parts],
 	)
 
 	return { sparks: deal.sparks, seed: deal.seed, loading, failed, shuffle }

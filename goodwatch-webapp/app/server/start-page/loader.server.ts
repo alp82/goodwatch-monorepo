@@ -36,6 +36,10 @@ import {
 } from "~/ui/start/member/member-data"
 // PROTOTYPE (start page, round 1) - throwaway, never merge: the sparks of the prototype's variants.
 import { loadSparks } from "~/prototype/start/kit/sparks.server"
+// PROTOTYPE (round 3): the two-or-three-part deal registers itself with loadSparks when this loads; the registry
+// tells which variants ask for it (`deal: { parts: "2-3" }` on the variant's export).
+import "~/prototype/start/kit/multi.server"
+import { LIVE, resolveVariant } from "~/prototype/start/kit/registry"
 import type { Spark } from "~/prototype/start/kit/types"
 import { loadStartBrowse } from "./browse.server"
 import { loadMemberStart } from "./member.server"
@@ -60,7 +64,13 @@ function protoSparks(request: Request, userId: string | null): Promise<ProtoData
 	const params = new URL(request.url).searchParams
 	if (params.get("variant") === "live") return Promise.resolve({})
 	const seed = (params.get("seed") ?? "").slice(0, 40) || Math.random().toString(36).slice(2, 10)
-	return loadSparks({ seed, count: PROTO_SPARKS, userId }).then((sparks) => ({ sparks, seed }))
+	// Round 3: a variant that asks for it (or `?parts=2-3` on any variant) gets only sparks of two or three tags.
+	const chosen = resolveVariant(params.get("variant"))
+	const parts =
+		params.get("parts") === "2-3" || (chosen !== LIVE && chosen.deal?.parts === "2-3")
+			? ("2-3" as const)
+			: undefined
+	return loadSparks({ seed, count: PROTO_SPARKS, userId, parts }).then((sparks) => ({ sparks, seed }))
 }
 
 export async function loadStartPage(request: Request): Promise<{
