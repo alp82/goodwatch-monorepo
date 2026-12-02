@@ -7,14 +7,14 @@ import { loadShellCode } from "~/app"
 import { installWriteWatch } from "~/navigation/instant-navigation"
 import { assetBase, manifestAt } from "~/utils/asset-url"
 import { setBrowserCookie } from "~/utils/browser-cookie"
+import { type HydrationWindow, loadHydrationCode } from "~/utils/hydration-code"
 import { installLoaderRetry } from "~/utils/loader-request-retry"
 import { stopRecordingTaps } from "~/utils/replay-tap"
 
 // The build's file list names paths. On a page whose scripts came from the static hostname, the files of a later
 // navigation (route scripts, their preloads and style sheets) come from there too.
-const files = (
-	window as unknown as { __remixManifest?: Parameters<typeof manifestAt>[0] }
-).__remixManifest
+const files = (window as unknown as { __remixManifest?: Parameters<typeof manifestAt>[0] })
+	.__remixManifest
 if (files) Object.assign(files, manifestAt(files, assetBase()))
 
 setBrowserCookie()
@@ -33,7 +33,10 @@ const rootData = (
 
 // Without the root's data the page is the error page, and nothing is known about its shell.
 const shellCode = rootData
-	? loadShellCode({ member: Boolean(rootData.user) })
+	? loadShellCode({
+			member: Boolean(rootData.user),
+			page: loadHydrationCode(window as unknown as HydrationWindow),
+		})
 	: Promise.resolve()
 
 shellCode.then(() => {

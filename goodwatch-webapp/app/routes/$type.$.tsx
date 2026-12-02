@@ -49,14 +49,18 @@ import {
 	tropesRoute,
 	uncataloguedTropeRoute,
 } from "~/server/browse/tropes-route.server"
-import { TropesRoute } from "~/ui/browse/tropes/TropesRoute"
+import { TropesRoute, tropesIndexCode } from "~/ui/browse/tropes/TropesRoute"
 import { crumbsOf } from "~/ui/browse/place/PlaceHead"
 import { StreamingPage, streamingMeta } from "~/ui/browse/streaming/StreamingRoute"
 import { legacyGenreDocumentForLoader } from "~/server/browse/genre-data-request.server"
 import { buildMeta } from "~/utils/meta"
+import type { HydrationCodeHandle } from "~/utils/hydration-code"
 import { EXPLORE_AFTER_PAINT } from "~/utils/start-after-paint"
 
-export const handle = EXPLORE_AFTER_PAINT
+export const handle = {
+	...EXPLORE_AFTER_PAINT,
+	hydrationCode: tropesIndexCode,
+} satisfies HydrationCodeHandle
 
 const trimmed = (pathname: string) => pathname.replace(/\/+$/, "") || "/"
 

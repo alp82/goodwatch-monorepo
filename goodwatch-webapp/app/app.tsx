@@ -26,8 +26,9 @@ const AccountTransfer = lazy(loadAccountTransfer)
 const SHELL_CODE_TIMEOUT_MS = 3000
 
 /**
- * Loads the code of the lazy parts that the server rendered into this page's shell. The browser entry waits for it
- * before it hydrates. Without the wait, React hydrates the rest of the page first and leaves these parts for later.
+ * Loads the code of the lazy parts that the server rendered into this page's shell, and the page's own (`page`, from
+ * utils/hydration-code.ts). The browser entry waits for it before it hydrates. Without the wait, React hydrates the
+ * rest of the page first and leaves these parts for later.
  * Any urgent state change above them in that time (the search provider's first effects, a query's answer, the
  * sign-in client) makes React drop their server markup, render them again in the browser, and report React
  * error 421.
@@ -35,13 +36,16 @@ const SHELL_CODE_TIMEOUT_MS = 3000
  */
 export function loadShellCode({
 	member,
+	page = [],
 }: {
 	member: boolean
+	page?: Promise<unknown>[]
 }): Promise<unknown> {
-	if (!member) return Promise.resolve()
+	// A failed load is not this function's to report: `lazy` asks again and handles it.
+	const loads = member ? [...page, loadAccountTransfer().catch(() => {})] : page
+	if (loads.length === 0) return Promise.resolve()
 	return Promise.race([
-		// A failed load is not this function's to report: `lazy` asks again and handles it.
-		loadAccountTransfer().catch(() => {}),
+		Promise.all(loads),
 		new Promise((resolve) => setTimeout(resolve, SHELL_CODE_TIMEOUT_MS)),
 	])
 }

@@ -294,6 +294,21 @@ const FEATURE_CHUNKS = [
 		"title-page",
 		/\/app\/ui\/(title-actions\/(TitleControl|SeenScore)|details\/hero\/(seen-score-faces|RatingChips)|tracking\/gate|details\/episode-grid\/(EpisodeSkeleton|SeasonOverview|SeasonStrip|ScoreTile|strip-layout|grid-model|scale))\.tsx?$/,
 	],
+	// The title page's modules that a lazy part or the tropes page uses too, on the first view of a title page and its
+	// sub-pages: the page's small controls (page-ui: the tropes page's lists and search use them) and the episode grid's
+	// view state (the season details). Rollup gave each a file of its own on the title page. The episode link's model
+	// is a group of its own because the stats page uses it too: pulled in here, it would bring these parts there.
+	[
+		"title-page-parts",
+		/\/app\/ui\/details\/(page-ui|episode-grid\/(episode-view|use-episode-link))\.tsx?$/,
+	],
+	["episode-link", /\/app\/domain\/(episode-link|tracking\/episode-alignment)\.ts$/],
+	// Small modules that a first view of a title page and of Discover needs: the crude trope names and the name that
+	// covers them, the characters' portrait addresses. As two files they were one request more.
+	[
+		"first-view-names",
+		/\/app\/(domain\/(tropes\/crude|character-portraits)|ui\/(tropes\/TropeName|character-quick-view\/portraits))\.tsx?$/,
+	],
 ]
 
 // Rule 3a: the title page's small modules that its lazy parts and its sub-pages share too (the reading line, the video
