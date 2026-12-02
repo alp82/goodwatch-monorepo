@@ -41,10 +41,7 @@ const titleItems = (titles: PaletteTitle[]) =>
  * Movies and shows from the old title fields, for an answer without groups: a search role still on the code from
  * before groups (deploys are rolling) answers only those. The "more" is shared out by each kind's part of the titles.
  */
-function groupsFromTitles(
-	titles: PaletteTitle[],
-	more: number,
-): PaletteGroup[] {
+function groupsFromTitles(titles: PaletteTitle[], more: number): PaletteGroup[] {
 	const kinds: [PaletteGroupKey, string, PaletteTitle["mediaType"]][] = [
 		["movies", "Movies", "movie"],
 		["shows", "Shows", "show"],
@@ -75,10 +72,7 @@ export async function fetchPaletteAnswer(
 	language?: string,
 ): Promise<PaletteAnswer> {
 	const url = `/api/command-palette?q=${encodeURIComponent(prefix)}`
-	const response = await fetch(
-		language ? mediaLanguageUrl(url, language) : url,
-		{ signal },
-	)
+	const response = await fetch(language ? mediaLanguageUrl(url, language) : url, { signal })
 	if (!response.ok) throw new Error(`Command palette: ${response.status}`)
 	const body: unknown = await response.json()
 	const { titles, more, groups } = (body ?? {}) as {
@@ -86,15 +80,12 @@ export async function fetchPaletteAnswer(
 		more?: unknown
 		groups?: unknown
 	}
-	if (!Array.isArray(titles))
-		throw new Error("Command palette: not a list of titles")
+	if (!Array.isArray(titles)) throw new Error("Command palette: not a list of titles")
 	const count = typeof more === "number" && more > 0 ? Math.floor(more) : 0
 	return {
 		titles,
 		more: count,
-		groups: Array.isArray(groups)
-			? groups.filter(isGroup)
-			: groupsFromTitles(titles, count),
+		groups: Array.isArray(groups) ? groups.filter(isGroup) : groupsFromTitles(titles, count),
 	}
 }
 
@@ -105,8 +96,7 @@ export async function fetchPaletteAnswer(
  */
 export const paletteAnswerQuery = (prefix: string, language?: string) => ({
 	queryKey: ["command-palette", prefix, ...(language ? [language] : [])],
-	queryFn: ({ signal }: { signal: AbortSignal }) =>
-		fetchPaletteAnswer(prefix, signal, language),
+	queryFn: ({ signal }: { signal: AbortSignal }) => fetchPaletteAnswer(prefix, signal, language),
 	enabled: prefix.length >= MIN_PREFIX_CHARS,
 	staleTime: 5 * 60 * 1000,
 	// While the next prefix loads, the last answer stays, so the panel doesn't jump on every keystroke.
@@ -125,14 +115,10 @@ export const shownPaletteAnswer = (
 
 const isStart = (value: unknown): value is PaletteStart => {
 	const start = value as Partial<PaletteStart> | null
-	return (
-		typeof start?.forYou?.state === "string" && Array.isArray(start.trending)
-	)
+	return typeof start?.forYou?.state === "string" && Array.isArray(start.trending)
 }
 
-export async function fetchPaletteStart(
-	signal: AbortSignal,
-): Promise<PaletteStart> {
+export async function fetchPaletteStart(signal: AbortSignal): Promise<PaletteStart> {
 	const response = await fetch("/api/command-palette-start", { signal })
 	if (!response.ok) throw new Error(`Palette start: ${response.status}`)
 	const body: unknown = await response.json()
@@ -145,3 +131,27 @@ export const paletteStartQuery = (viewer: string) => ({
 	queryKey: ["command-palette-start", viewer],
 	queryFn: ({ signal }: { signal: AbortSignal }) => fetchPaletteStart(signal),
 })
+
+const nameKey = (text: string) =>
+	text
+		.normalize("NFKD")
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}]+/gu, "")
+
+/**
+ * Where the Search action goes when the typed text is one trope's shown name (ignoring case, spaces and punctuation:
+ * "chekhovs gun", not "chekhov"): that trope's page, not Discover. Only when the groups answer the text as it is now;
+ * anything else (no match, an alias, several, an older answer) searches as usual.
+ */
+export function exactTropeHref(
+	groups: readonly PaletteGroup[],
+	settled: boolean,
+	text: string,
+): string | null {
+	const typed = nameKey(text)
+	if (!settled || !typed) return null
+	const exact =
+		groups.find((g) => g.key === "tropes")?.items.filter((item) => nameKey(item.label) === typed) ??
+		[]
+	return exact.length === 1 ? exact[0].href : null
+}

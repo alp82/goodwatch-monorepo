@@ -4,8 +4,8 @@
 // the member's For you picks (or the For you page's call to action), trending titles, moods, popular tropes, and pages
 // to go to (/api/command-palette-start). How each answer is laid out lives in palette-layout.ts.
 //
-// The "Search ↵" button at the field's end searches Discover for the text: it is the active option while nothing
-// else is, so Enter with nothing chosen runs it. A combobox over a listbox: focus stays in the field, Up and Down move
+// The "Search ↵" button at the field's end searches Discover for the text, or opens the trope page when the text is
+// exactly one trope's name: it is the active option while nothing else is, so Enter with nothing chosen runs it. A combobox over a listbox: focus stays in the field, Up and Down move
 // the active option (group headers, cards, rows), Enter runs it; Alt+Left and Alt+Right switch the rail's tabs when the
 // rail shows, and Tab moves through the Search button, the rail and the cards' own buttons as usual; Escape closes the dialog around it.
 import { searchNavigationState } from "~/ui/search/search-attribution"
@@ -43,7 +43,12 @@ import { useGuestInteractions } from "~/utils/guest-progress"
 import useLocale from "~/utils/locale"
 import { useSignUpHref } from "./bits"
 import { currentDestination, searchHref } from "./destinations"
-import { paletteAnswerQuery, paletteStartQuery, shownPaletteAnswer } from "./palette-answer"
+import {
+	exactTropeHref,
+	paletteAnswerQuery,
+	paletteStartQuery,
+	shownPaletteAnswer,
+} from "./palette-answer"
 import {
 	type Option,
 	type PanelGroup,
@@ -317,8 +322,13 @@ export function CommandPalette({ onDone }: { onDone: () => void }) {
 			field.current?.focus()
 		} else go(option.href, option.action, trigger)
 	}
+	// An exact trope name opens its page; everything else searches Discover.
 	const search = (trigger: SearchTrigger = "search_button") =>
-		go(searchHref(trimmed), undefined, trigger)
+		go(
+			exactTropeHref(server.groups, server.settled, trimmed) ?? searchHref(trimmed),
+			undefined,
+			trigger,
+		)
 
 	const ctx: Ctx = {
 		indexOf: (option) => positions.get(option.key) ?? -1,
@@ -391,7 +401,8 @@ export function CommandPalette({ onDone }: { onDone: () => void }) {
 					{trimmed && (
 						<>
 							<span id={`${id}-search-hint`} className="sr-only">
-								Enter searches Discover unless a suggestion is chosen.
+								Enter searches Discover unless a suggestion is chosen, or opens the trope its name
+								matches.
 							</span>
 							<button
 								id={optionId(-1)}

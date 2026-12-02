@@ -5,10 +5,7 @@ import assert from "node:assert/strict"
 import { type TestContext, test } from "node:test"
 import { QueryClient, QueryObserver } from "@tanstack/react-query"
 import "../../server/title-filter/test-alias.ts"
-import type {
-	PaletteAnswer,
-	PaletteTitle,
-} from "../../utils/command-palette.ts"
+import type { PaletteAnswer, PaletteTitle } from "../../utils/command-palette.ts"
 import {
 	busyAnswer,
 	gatewayAnswers,
@@ -16,7 +13,7 @@ import {
 	stubFetch,
 } from "../search/search-test-answers.ts"
 
-const { fetchPaletteAnswer, paletteAnswerQuery, shownPaletteAnswer } =
+const { exactTropeHref, fetchPaletteAnswer, paletteAnswerQuery, shownPaletteAnswer } =
 	await import("./palette-answer.ts")
 
 const matrix: PaletteTitle = {
@@ -35,10 +32,7 @@ const typeMatr = async (
 		defaultOptions: { queries: { retryDelay: 0 } },
 	}),
 ) => {
-	const observer = new QueryObserver<PaletteAnswer>(
-		client,
-		paletteAnswerQuery("matr"),
-	)
+	const observer = new QueryObserver<PaletteAnswer>(client, paletteAnswerQuery("matr"))
 	t.after(observer.subscribe(() => {}))
 	t.after(() => client.clear())
 	while (observer.getCurrentResult().isFetching)
@@ -58,10 +52,7 @@ test("the lookup's titles are the palette's title rows", async (t) => {
 	const fetched = stubFetch(t, () => Response.json({ titles: [matrix] }))
 	const palette = await typeMatr(t)
 	assert.deepEqual(palette.rows, [matrix])
-	assert.equal(
-		(fetched.mock.calls[0].arguments as unknown[])[0],
-		"/api/command-palette?q=matr",
-	)
+	assert.equal((fetched.mock.calls[0].arguments as unknown[])[0], "/api/command-palette?q=matr")
 })
 
 test("the lookup's count of more matches comes along; a missing or odd one reads as none", async (t) => {
@@ -69,10 +60,7 @@ test("the lookup's count of more matches comes along; a missing or odd one reads
 	assert.equal((await typeMatr(t)).more, 42)
 	for (const more of [undefined, -3, "42", null]) {
 		stubFetch(t, () => Response.json({ titles: [matrix], more }))
-		const answer = await fetchPaletteAnswer(
-			"matr",
-			new AbortController().signal,
-		)
+		const answer = await fetchPaletteAnswer("matr", new AbortController().signal)
 		assert.deepEqual([answer.titles, answer.more], [[matrix], 0])
 	}
 })
@@ -80,12 +68,9 @@ test("the lookup's count of more matches comes along; a missing or odd one reads
 const failures: Record<string, () => Response> = {
 	...gatewayAnswers,
 	"the search role's busy answer": busyAnswer,
-	"a 200 with an HTML body": () =>
-		new Response("<html><body>Welcome</body></html>"),
-	"a 200 with JSON that has no titles": () =>
-		Response.json({ error: "Not found" }),
-	"a 200 whose titles aren't a list": () =>
-		Response.json({ titles: "The Matrix" }),
+	"a 200 with an HTML body": () => new Response("<html><body>Welcome</body></html>"),
+	"a 200 with JSON that has no titles": () => Response.json({ error: "Not found" }),
+	"a 200 whose titles aren't a list": () => Response.json({ titles: "The Matrix" }),
 	"a 200 with the JSON null": () => Response.json(null),
 }
 for (const [name, answer] of Object.entries(failures))
@@ -115,26 +100,25 @@ test("a failed lookup isn't kept as an empty answer: the same text is looked up 
 test("text that's too short asks nothing and shows no title rows", async (t) => {
 	const fetched = stubFetch(t, () => Response.json({ titles: [matrix] }))
 	const client = new QueryClient()
-	const observer = new QueryObserver<PaletteAnswer>(
-		client,
-		paletteAnswerQuery("m"),
-	)
+	const observer = new QueryObserver<PaletteAnswer>(client, paletteAnswerQuery("m"))
 	t.after(observer.subscribe(() => {}))
 	assert.equal(fetched.mock.callCount(), 0)
-	assert.deepEqual(
-		shownPaletteAnswer(false, { titles: [matrix], more: 3, groups: [] }),
-		{ titles: [], more: 0, groups: [] },
-	)
+	assert.deepEqual(shownPaletteAnswer(false, { titles: [matrix], more: 3, groups: [] }), {
+		titles: [],
+		more: 0,
+		groups: [],
+	})
 })
 
 test("the lookup itself rejects, so the query can tell a failure from no matches", async (t) => {
 	stubFetch(t, gatewayAnswers["a 504 without a body"])
 	await assert.rejects(fetchPaletteAnswer("matr", new AbortController().signal))
 	stubFetch(t, () => Response.json({ titles: [] }))
-	assert.deepEqual(
-		await fetchPaletteAnswer("matr", new AbortController().signal),
-		{ titles: [], more: 0, groups: [] },
-	)
+	assert.deepEqual(await fetchPaletteAnswer("matr", new AbortController().signal), {
+		titles: [],
+		more: 0,
+		groups: [],
+	})
 })
 
 test("an answer without groups (a search role on older code) groups its titles into movies and shows", async (t) => {
@@ -175,4 +159,30 @@ test("the answer's groups come through; malformed and empty ones are left out", 
 		}),
 	)
 	assert.deepEqual((await typeMatr(t)).groups, [people])
+})
+
+test("the Search action opens a trope's page only when the text is one trope's shown name", () => {
+	const trope = (label: string, match = 1) => ({
+		key: `trope-${label}`,
+		label,
+		href: `/all/tropes/${label.toLowerCase().replace(/\W+/g, "-")}`,
+		match,
+	})
+	const tropes = (...items: ReturnType<typeof trope>[]) => [
+		{ key: "tropes" as const, label: "Tropes", total: items.length, items },
+	]
+	const backfire = tropes(trope("Surrender Backfire"))
+	assert.equal(
+		exactTropeHref(backfire, true, "surrender backfire"),
+		"/all/tropes/surrender-backfire",
+	)
+	assert.equal(
+		exactTropeHref(tropes(trope("Chekhov's Gun")), true, "chekhovs gun"),
+		"/all/tropes/chekhov-s-gun",
+	)
+	assert.equal(exactTropeHref(tropes(trope("Chekhov's Gun")), true, "chekhov"), null)
+	assert.equal(exactTropeHref(backfire, false, "surrender backfire"), null)
+	assert.equal(exactTropeHref(backfire, true, "surrender"), null)
+	assert.equal(exactTropeHref(tropes(trope("Twins"), trope("Twins!")), true, "twins"), null)
+	assert.equal(exactTropeHref([], true, "anything"), null)
 })
