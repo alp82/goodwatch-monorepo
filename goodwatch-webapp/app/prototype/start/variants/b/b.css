@@ -1,0 +1,1063 @@
+/* PROTOTYPE (start page, round 1) - throwaway, never merge. Variant b, "One roll".
+   One spark at a time over the painted room; the page under it is that spark's results. Every class starts with b-.
+   Only transform and opacity animate. */
+
+.b-page {
+	--b-bg: var(--color-gray-900, #101828);
+	--b-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.b-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.b-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room behind the roll. The room's own sheet (start.css) places the painting from these numbers. */
+
+.start-stage.b-stage {
+	--b-h: 420px;
+	--start-img-w: 150cqw;
+	--start-img-h: calc(var(--start-img-w) * var(--start-hw));
+	--start-img-left: calc(50cqw - var(--start-img-w) * var(--start-fcx));
+	--start-img-top: calc(var(--start-img-h) * -0.035);
+	min-height: var(--b-h);
+	background: var(--b-bg);
+}
+@media (min-width: 768px) {
+	.start-stage.b-stage {
+		--b-h: 404px;
+		--start-img-w: clamp(940px, 80cqw, 1240px);
+		--start-img-left: calc(100cqw - var(--start-img-w) * 0.95);
+		--start-img-top: calc(var(--b-h) * 0.5 - var(--start-img-h) * 0.47);
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.b-stage {
+		--b-h: 412px;
+	}
+}
+
+.b-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way to the page: night under the words, and the page's own color at the foot. */
+.b-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(to bottom, rgb(16 24 40 / 0) 46%, rgb(16 24 40 / 0.82) 78%, var(--b-bg) 97%),
+		linear-gradient(to bottom, rgb(8 12 24 / 0.5) 0%, rgb(8 12 24 / 0.34) 40%, rgb(8 12 24 / 0.3) 100%);
+}
+@media (min-width: 768px) {
+	.b-veil {
+		background:
+			linear-gradient(to bottom, rgb(16 24 40 / 0) 52%, rgb(16 24 40 / 0.7) 82%, var(--b-bg) 99%),
+			linear-gradient(
+				to right,
+				var(--b-bg) 0%,
+				var(--b-bg) max(0%, calc(var(--start-img-left) + var(--start-img-w) * 0.02)),
+				rgb(16 24 40 / 0.9) max(34%, calc(var(--start-img-left) + var(--start-img-w) * 0.13)),
+				rgb(16 24 40 / 0.62) max(46%, calc(var(--start-img-left) + var(--start-img-w) * 0.27)),
+				rgb(16 24 40 / 0.16) max(60%, calc(var(--start-img-left) + var(--start-img-w) * 0.44)),
+				rgb(16 24 40 / 0) max(70%, calc(var(--start-img-left) + var(--start-img-w) * 0.56))
+			),
+			linear-gradient(to bottom, rgb(8 12 24 / 0.5) 0%, rgb(8 12 24 / 0) 26%);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.b-glow {
+	position: absolute;
+	left: -12%;
+	top: -30%;
+	width: 70%;
+	height: 150%;
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--b-hue), transparent 72%);
+	opacity: 0.13;
+	animation: b-fade-glow 0.7s ease-out both;
+}
+@keyframes b-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+.b-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	min-height: var(--b-h);
+	padding-block: 12px 10px;
+	pointer-events: none;
+}
+.b-stage-in > * {
+	pointer-events: auto;
+}
+@media (min-width: 768px) {
+	.b-stage-in {
+		padding-block: 18px 14px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists. */
+
+.b-strip {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 36px;
+}
+.b-pitch {
+	max-width: 44rem;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.b-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.b-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.b-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.b-pitch a:focus-visible,
+.b-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+@media (min-width: 768px) {
+	.b-pitch {
+		font-size: 14px;
+	}
+}
+.b-peeks-top {
+	display: flex;
+	grid-column: 1 / -1;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 24px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.b-discover {
+	display: flex;
+	align-items: center;
+	margin-left: auto;
+}
+@media (min-width: 768px) {
+	.b-strip {
+		padding-right: 270px;
+	}
+	.b-peeks-top {
+		min-height: 16px;
+	}
+	.b-discover {
+		position: absolute;
+		top: 18px;
+		right: 32px;
+		min-height: 36px;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.b-doors {
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+@media (min-width: 640px) {
+	.b-doors {
+		margin-inline: -32px;
+		padding-inline: 32px;
+	}
+}
+.b-doors::-webkit-scrollbar {
+	display: none;
+}
+.b-doors > div {
+	width: max-content;
+	max-width: none;
+	background: rgb(3 7 18 / 0.55);
+}
+.b-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the parts. Each is a reel
+   of fixed height, so nothing under them moves when the words change, and the dice stays under the thumb. */
+
+.b-words {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: flex-end;
+	max-width: 100%;
+	padding-top: 6px;
+}
+@media (min-width: 768px) {
+	.b-words {
+		max-width: min(62%, 720px);
+	}
+}
+
+.b-reel {
+	position: relative;
+	height: var(--b-row);
+}
+.b-reel[data-rolling] {
+	overflow: hidden;
+}
+.b-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.b-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: var(--b-row);
+	min-width: 0;
+}
+.b-reel[data-rolling] > .b-reel-strip {
+	will-change: transform;
+	animation: b-reel var(--b-dur, 760ms) both;
+	animation-delay: var(--b-delay, 0ms);
+}
+.b-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes b-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--b-row) * var(--b-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--b-row) * var(--b-rows) * -1));
+	}
+}
+
+.b-head {
+	--b-row: 96px;
+	--b-dur: 640ms;
+}
+.b-head .b-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 6px;
+}
+.b-kicker {
+	margin-bottom: 5px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.b-name {
+	margin: 0;
+	font-size: 30px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.b-name-long {
+	font-size: 27px;
+}
+.b-line {
+	--b-row: 46px;
+	--b-dur: 620ms;
+	--b-delay: 110ms;
+	margin-top: 2px;
+}
+.b-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: pretty;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.b-head {
+		--b-row: 124px;
+	}
+	.b-name {
+		font-size: 40px;
+	}
+	.b-name-long {
+		font-size: 36px;
+	}
+	.b-line {
+		--b-row: 54px;
+		margin-top: 4px;
+	}
+	.b-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.b-head {
+		--b-row: 136px;
+	}
+	.b-name {
+		font-size: 50px;
+		line-height: 1.06;
+	}
+	.b-name-long {
+		font-size: 44px;
+	}
+	.b-line {
+		--b-row: 54px;
+	}
+	.b-line-text {
+		font-size: 18px;
+		line-height: 1.4;
+	}
+}
+
+/* The parts: what the spark is made of. Each word in its own color; a part other sparks share can be kept. */
+.b-parts {
+	display: flex;
+	align-items: flex-start;
+	gap: 2px;
+	min-height: 64px;
+	margin: 6px 0 0 -10px;
+}
+.b-plus {
+	flex: none;
+	align-self: flex-start;
+	margin-top: 9px;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1;
+	color: rgb(107 114 128);
+}
+.b-part-held {
+	flex: none;
+	max-width: 60%;
+}
+.b-part-row {
+	--b-row: 64px;
+	--b-dur: 560ms;
+	flex: 1;
+	min-width: 0;
+}
+.b-part-row .b-reel-row {
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 2px;
+}
+.b-part {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 7px 10px 6px;
+	border-radius: 12px;
+	text-align: left;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+button.b-part {
+	cursor: pointer;
+	outline: none;
+}
+@media (hover: hover) {
+	button.b-part:hover {
+		background: rgb(255 255 255 / 0.07);
+	}
+}
+button.b-part:active {
+	background: rgb(255 255 255 / 0.1);
+}
+button.b-part:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+button.b-part[aria-pressed="true"] {
+	background: rgb(255 255 255 / 0.12);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+button.b-part[aria-pressed="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.15),
+		0 0 0 2px #fbbf24;
+}
+.b-part-name {
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--b-part-hue, #fff);
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.b-part-foot {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(156 163 175);
+}
+.b-keep {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	color: rgb(209 213 219);
+	transition: opacity 0.3s ease-out;
+}
+.b-keep[data-off] {
+	opacity: 0;
+}
+.b-keep svg {
+	width: 12px;
+	height: 12px;
+}
+button.b-part[aria-pressed="true"] .b-keep {
+	color: #fcd34d;
+}
+@media (min-width: 768px) {
+	.b-parts {
+		min-height: 62px;
+		margin-top: 4px;
+	}
+	.b-part-row {
+		--b-row: 62px;
+	}
+	.b-part-name {
+		font-size: 19px;
+	}
+	.b-plus {
+		margin-top: 10px;
+		font-size: 20px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice and the ways on. */
+
+.b-go {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 6px;
+}
+@media (min-width: 768px) {
+	.b-go {
+		flex-direction: row;
+		align-items: center;
+		gap: 26px;
+		margin-top: 12px;
+	}
+}
+
+.b-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: 60px;
+	padding: 0 26px 0 9px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.b-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.b-dice:active {
+	transform: scale(0.96);
+}
+.b-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.b-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.b-die {
+	width: 26px;
+	height: 26px;
+}
+.b-dice[data-rolled] .b-die {
+	animation: b-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes b-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.b-dice[data-busy] .b-die {
+	animation: b-spin 0.7s linear infinite;
+}
+@keyframes b-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.b-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.b-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.b-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (max-width: 767.98px) {
+	.b-dice {
+		justify-content: center;
+		width: 100%;
+		height: 56px;
+	}
+	.b-dice-disc {
+		width: 40px;
+		height: 40px;
+	}
+}
+@media (min-width: 1024px) {
+	.b-dice {
+		height: 68px;
+		gap: 14px;
+		padding: 0 32px 0 10px;
+	}
+	.b-dice-disc {
+		width: 48px;
+		height: 48px;
+	}
+	.b-die {
+		width: 28px;
+		height: 28px;
+	}
+	.b-dice-label {
+		font-size: 23px;
+	}
+}
+
+/* The next two rolls, to pick instead of gamble. */
+.b-peeks {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 2px 8px;
+	min-width: 0;
+	min-height: 60px;
+}
+.b-peek {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	min-width: 0;
+	min-height: 40px;
+	padding: 5px 8px 5px 0;
+	border-radius: 8px;
+	cursor: pointer;
+	text-align: left;
+	font-size: 13.5px;
+	font-weight: 600;
+	line-height: 1.25;
+	color: rgb(243 244 246);
+	outline: none;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+	animation: b-fade 0.3s ease-out both;
+}
+.b-peek i {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin-top: 4px;
+	border-radius: 999px;
+	background: var(--b-part-hue, rgb(156 163 175));
+}
+.b-peek span {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+@media (hover: hover) {
+	.b-peek:hover span {
+		text-decoration: underline;
+		text-decoration-color: rgb(255 255 255 / 0.5);
+		text-underline-offset: 3px;
+	}
+}
+.b-peek:active {
+	color: #fff;
+}
+.b-peek:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 2px;
+}
+@media (min-width: 768px) {
+	.b-peeks {
+		display: flex;
+		flex-direction: column;
+		gap: 0;
+		min-height: 68px;
+	}
+	.b-peek {
+		align-items: center;
+		min-height: 26px;
+		padding: 2px 8px 2px 0;
+		font-size: 14.5px;
+	}
+	.b-peek i {
+		margin-top: 0;
+	}
+	.b-peek span {
+		display: block;
+		white-space: nowrap;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: the rolls so far and the list's own page, then the results. */
+
+.b-bar {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	min-height: 36px;
+}
+.b-trail {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px 0;
+	padding-inline: 16px 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+.b-trail::-webkit-scrollbar {
+	display: none;
+}
+.b-trail > p {
+	flex: none;
+	margin-right: 6px;
+}
+.b-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 32px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: b-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.b-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--b-part-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.b-crumb:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+}
+.b-crumb:active {
+	background: rgb(255 255 255 / 0.12);
+}
+.b-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.b-crumb[aria-current="true"] {
+	color: #fff;
+	background: rgb(255 255 255 / 0.12);
+	cursor: default;
+}
+@keyframes b-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+.b-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	margin-left: auto;
+	border-radius: 4px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.b-quiet:hover {
+	color: #fcd34d;
+}
+.b-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.b-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.b-results {
+	position: relative;
+	margin-top: 6px;
+}
+.b-grid {
+	--b-cols: 3;
+	display: grid;
+	grid-template-columns: repeat(var(--b-cols), minmax(0, 1fr));
+	gap: 14px 10px;
+}
+.b-grid > li {
+	min-width: 0;
+}
+@media (min-width: 640px) {
+	.b-grid {
+		--b-cols: 4;
+		gap: 18px 14px;
+	}
+}
+@media (min-width: 768px) {
+	.b-grid {
+		--b-cols: 5;
+	}
+}
+@media (min-width: 1024px) {
+	.b-grid {
+		--b-cols: 6;
+	}
+}
+@media (min-width: 1280px) {
+	.b-grid {
+		--b-cols: 7;
+	}
+}
+
+@media (min-width: 640px) {
+	.b-grid-own {
+		--b-cols: 4;
+	}
+}
+@media (min-width: 1024px) {
+	.b-grid-own {
+		--b-cols: 6;
+	}
+}
+
+/* The hand-over: every column is a reel. The posters on show leave upward, column after column, while the new
+   ones come up from below and settle. */
+.b-grid[data-roll] > li:nth-child(-n + 28) {
+	animation: b-in 0.56s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(mod(var(--i), var(--b-cols)) * 36ms + 110ms);
+}
+@keyframes b-in {
+	0% {
+		opacity: 0;
+		transform: translateY(52px);
+	}
+	50% {
+		opacity: 1;
+	}
+	76% {
+		transform: translateY(-5px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.b-leaving {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	pointer-events: none;
+}
+.b-leaving > ul > li {
+	animation: b-out 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+	animation-delay: calc(mod(var(--i), var(--b-cols)) * 36ms);
+}
+@keyframes b-out {
+	to {
+		opacity: 0;
+		transform: translateY(-40px);
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.b-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.b-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.b-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.b-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.04);
+}
+.b-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.6);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.b-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(251 191 36 / 0.08);
+}
+.b-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.b-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.b-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+.b-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 64px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+
+/* The roll again, kept in reach once the dice has scrolled away. */
+.b-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.b-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.b-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.92);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.b-mini[data-on] .b-mini-in {
+	pointer-events: auto;
+}
+.b-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.b-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.b-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.b-mini-roll .b-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes b-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Where the page goes on under the results. */
+.b-after {
+	margin-top: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.b-reel[data-rolling] > .b-reel-strip {
+		animation: b-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.b-reel-row[aria-hidden] {
+		display: none;
+	}
+	.b-grid[data-roll] > li:nth-child(-n + 28) {
+		animation: b-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.b-leaving {
+		display: none;
+	}
+	.b-dice,
+	.b-mini {
+		transition: none;
+	}
+	.b-dice:hover,
+	.b-dice:active {
+		transform: none;
+	}
+	.b-dice[data-rolled] .b-die,
+	.b-dice[data-busy] .b-die,
+	.b-crumb,
+	.b-peek,
+	.b-glow {
+		animation: none;
+	}
+}

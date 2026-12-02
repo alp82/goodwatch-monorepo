@@ -1,0 +1,1184 @@
+/* PROTOTYPE (start page, round 1) - throwaway, never merge. Variant c, "Pull a thread".
+   A wall of posters; every poster hangs on a thread (a spark). Only transform and opacity animate. */
+
+.c-page {
+	--c-gap: 8px;
+	position: relative;
+	max-width: 80rem;
+	margin: 0 auto;
+	padding: 24px 16px 0;
+}
+@media (min-width: 640px) {
+	.c-page {
+		--c-gap: 12px;
+		padding: 36px 24px 0;
+	}
+}
+@media (min-width: 1024px) {
+	.c-page {
+		padding: 44px 32px 0;
+	}
+}
+/* The lamp: a soft warm light over the page's top, behind everything. */
+.c-lamp {
+	position: absolute;
+	inset: 0 0 auto 0;
+	height: 420px;
+	pointer-events: none;
+	background: radial-gradient(44% 100% at 46% 0%, rgb(251 191 36 / 0.07), transparent 100%);
+}
+
+/* ------------------------------------------------------------------------------------------------ the page's top */
+.c-intro {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px 40px;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.c-intro {
+		margin-bottom: 32px;
+	}
+}
+/* Inside a thread the page's top is only its title: the thread says the rest. */
+.c-intro[data-thread] .c-lede,
+.c-intro[data-thread] .c-deal-small,
+.c-intro[data-thread] .c-deal {
+	display: none;
+}
+.c-lede {
+	margin-top: 8px;
+	max-width: 39rem;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	color: #d1d5db;
+	text-wrap: pretty;
+}
+@media (min-width: 640px) {
+	.c-lede {
+		font-size: 1.125rem;
+	}
+}
+.c-intro-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+.c-deal-small {
+	display: inline-flex;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	align-items: center;
+	justify-content: center;
+}
+.c-deal-small svg {
+	width: 20px;
+	height: 20px;
+}
+.c-deal-small:active:not(:disabled) {
+	transform: scale(0.94);
+}
+.c-deal-small[data-busy] svg {
+	animation: c-spin 700ms linear infinite;
+}
+.c-wide,
+.c-intro-acts {
+	display: none;
+}
+.c-how-touch {
+	display: none;
+}
+@media not all and (hover: hover) and (pointer: fine) {
+	.c-how-touch {
+		display: inline;
+	}
+	.c-how-point {
+		display: none;
+	}
+}
+@media (min-width: 640px) {
+	.c-wide {
+		display: inline;
+	}
+	.c-deal-small,
+	.c-foot-discover {
+		display: none;
+	}
+	.c-intro-acts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 20px;
+	}
+}
+@media (min-width: 1024px) {
+	.c-intro-acts {
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 12px;
+	}
+}
+.c-deal {
+	display: inline-flex;
+	height: 44px;
+	align-items: center;
+	gap: 8px;
+	padding: 0 20px;
+	font-size: 0.875rem;
+}
+.c-deal svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.c-deal:not(:disabled):hover svg {
+	transform: rotate(90deg);
+}
+.c-deal:active:not(:disabled) {
+	transform: scale(0.97);
+}
+.c-deal[data-busy] svg {
+	animation: c-spin 700ms linear infinite;
+}
+.c-deal:focus-visible,
+.c-deal-small:focus-visible,
+.c-back:focus-visible,
+.c-name:focus-visible,
+.c-more:focus-visible,
+.c-tag-open:focus-visible,
+.c-tag-go:focus-visible,
+.c-redeal:focus-visible,
+.c-own-page:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+
+/* -------------------------------------------------------------------------------------------------------- the wall */
+.c-wall {
+	position: relative;
+	display: grid;
+	gap: 26px;
+}
+@media (min-width: 640px) {
+	.c-wall {
+		gap: 34px;
+	}
+}
+.c-block {
+	position: relative;
+	display: grid;
+	gap: 10px;
+	min-width: 0;
+}
+@media (min-width: 1280px) {
+	.c-block {
+		grid-template-columns: 224px minmax(0, 1fr);
+		column-gap: 44px;
+		row-gap: 0;
+	}
+}
+
+/* The threads of a block, as words: a line of names over the posters, a margin beside them on a wide screen. */
+.c-names {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 16px;
+	min-width: 0;
+}
+@media (min-width: 640px) {
+	.c-names {
+		grid-template-columns: none;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: 0 20px;
+	}
+}
+@media (min-width: 1280px) {
+	/* The margin: the names share the block's height, the first at its top and the last at its foot. */
+	.c-names {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		gap: 12px;
+		padding-bottom: 6px;
+	}
+}
+.c-name {
+	display: block;
+	padding: 9px 0 9px;
+	min-height: 40px;
+	border-radius: 6px;
+	--c-ink: color-mix(in oklab, var(--c-hue) 74%, white);
+}
+.c-name-eye {
+	display: none;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.45;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #6b7280;
+}
+.c-name-word {
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	color: var(--c-ink);
+}
+.c-name-line {
+	display: none;
+	margin-top: 3px;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: #9ca3af;
+	transition: opacity 160ms;
+}
+.c-name[data-own] .c-name-line,
+.c-name[data-personal] .c-name-line {
+	color: #d6c79a;
+}
+@media (min-width: 640px) {
+	.c-name {
+		padding: 4px 0 10px;
+	}
+	.c-name-eye {
+		display: block;
+		margin-bottom: 2px;
+	}
+	.c-name-word {
+		font-size: 1.0625rem;
+	}
+	.c-name-line {
+		display: block;
+		text-wrap: pretty;
+	}
+}
+@media (min-width: 1280px) {
+	.c-name {
+		padding: 2px 0 0;
+	}
+	.c-name-word {
+		font-size: 1.1875rem;
+		line-height: 1.25;
+	}
+	.c-name-line {
+		font-size: 0.84375rem;
+	}
+}
+@media (hover: hover) and (pointer: fine) {
+	.c-name:hover .c-name-line {
+		color: #e5e7eb;
+	}
+}
+.c-name:active .c-name-word {
+	opacity: 0.8;
+}
+
+.c-grid {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--c-gap);
+	min-width: 0;
+	padding-bottom: 4px;
+}
+@media (min-width: 640px) {
+	.c-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+@media (min-width: 1024px) {
+	.c-grid {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+.c-cell {
+	position: relative;
+	min-width: 0;
+	/* 1: the poster hangs on the gutter under it; -1: on the gutter over it (threadlines.ts, hangsUp). */
+	--c-dir: 1;
+	--c-pull: 3px;
+}
+@media (max-width: 639.98px) {
+	/* Two rows share a gutter: room for both rows' stitches. */
+	.c-wall .c-grid {
+		row-gap: calc(var(--c-gap) + 2px);
+	}
+	.c-wall .c-cell:nth-child(n + 4):nth-child(-n + 6),
+	.c-wall .c-cell:nth-child(n + 10) {
+		--c-dir: -1;
+	}
+}
+@media (min-width: 640px) {
+	.c-cell {
+		--c-pull: 4px;
+	}
+}
+@media (min-width: 640px) and (max-width: 1023.98px) {
+	.c-wall .c-cell:nth-child(n + 5) {
+		--c-dir: -1;
+	}
+}
+@media (min-width: 1024px) {
+	.c-wall .c-cell:nth-child(n + 7) {
+		--c-dir: -1;
+	}
+}
+/* The stitch: every poster on the wall hangs on its thread's color. */
+.c-wall .c-cell::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: calc(50% + var(--c-dir) * (50% + 2.5px) - 1.5px);
+	width: 16px;
+	height: 3px;
+	margin-left: -8px;
+	border-radius: 2px;
+	background: var(--c-hue);
+	opacity: 0.85;
+	pointer-events: none;
+}
+.c-lift {
+	position: relative;
+	z-index: 1;
+	transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The thread's color around a poster that answers. */
+.c-wall .c-lift::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	border-radius: 8px;
+	box-shadow:
+		inset 0 0 0 3px var(--c-hue),
+		0 0 22px -6px var(--c-hue);
+	opacity: 0;
+	transition: opacity 200ms;
+	pointer-events: none;
+}
+/* A poster that answers is drawn to its thread. */
+.c-wall .c-cell[data-lit] .c-lift {
+	transform: translateY(calc(var(--c-dir) * var(--c-pull))) scale(1.02);
+	transition-delay: var(--c-d, 0ms);
+}
+.c-wall .c-cell[data-lit] .c-lift::after {
+	opacity: 1;
+	transition-delay: var(--c-d, 0ms);
+}
+.c-cell[data-anchor] {
+	z-index: 40;
+}
+.c-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.04);
+}
+
+/* A new deal: the wall's posters arrive one after the other. A thread's further results arrive the same way. */
+.c-wall[data-arrive="deal"] .c-cell .c-lift,
+.c-thread .c-cell[data-arrive] .c-lift {
+	/* `backwards` only: once arrived, the poster's own lift is free again. */
+	animation: c-arrive 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+	animation-delay: calc(var(--c-i, 0) * 14ms);
+}
+.c-wall[data-arrive="deal"] .c-cell::after {
+	animation: c-stitch 420ms ease-out backwards;
+	animation-delay: calc(var(--c-i, 0) * 14ms);
+}
+.c-wall[data-arrive="deal"] .c-name {
+	animation: c-fade 420ms ease-out both;
+}
+/* The wall coming back: everything but the returning thread's posters fades in together. */
+.c-wall[data-arrive="back"] .c-cell:not([data-lead]) .c-lift {
+	animation: c-fade 300ms ease-out backwards;
+}
+.c-wall[data-arrive="back"] .c-cell:not([data-lead])::after {
+	animation: c-stitch 300ms ease-out backwards;
+}
+.c-wall[data-arrive="back"] .c-name {
+	animation: c-fade 300ms ease-out both;
+}
+/* A thread was followed: the rest of the wall lets go. */
+.c-wall[data-leaving] .c-cell:not([data-lit]) .c-lift,
+.c-wall[data-leaving] .c-cell:not([data-lit])::after,
+.c-wall[data-leaving] .c-name:not([data-lit]) {
+	opacity: 0;
+	transition: opacity 150ms ease-out;
+}
+
+/* The thread itself: thin lines in the gutters, from the name to its posters. */
+.c-lines {
+	position: absolute;
+	inset: 0;
+	z-index: 6;
+	pointer-events: none;
+}
+.c-seg {
+	position: absolute;
+	border-radius: 2px;
+	background: var(--c-hue);
+	transform-origin: left center;
+	animation: c-draw-x var(--c-dur, 120ms) linear var(--c-delay, 0ms) both;
+}
+.c-seg[data-axis="y"] {
+	transform-origin: center top;
+	animation-name: c-draw-y;
+}
+.c-seg[data-axis="x"][data-origin="end"] {
+	transform-origin: right center;
+}
+.c-seg[data-axis="y"][data-origin="end"] {
+	transform-origin: center bottom;
+}
+.c-seg[data-origin="center"] {
+	transform-origin: center center;
+}
+
+/* The thread's name, by the poster. */
+.c-tag {
+	position: absolute;
+	left: -6px;
+	bottom: calc(100% + 8px);
+	z-index: 40;
+	width: 296px;
+	padding: 12px 14px 14px;
+	border-radius: 14px;
+	background: #060606;
+	box-shadow:
+		0 0 0 1px rgb(255 255 255 / 0.12),
+		0 25px 50px -12px rgb(0 0 0 / 0.7);
+	cursor: pointer;
+	animation: c-tag-in 170ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	--c-ink: color-mix(in oklab, var(--c-hue) 74%, white);
+	--c-caret: 34px;
+}
+/* The way from the poster to the tag stays the tag's. */
+.c-tag::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 100%;
+	height: 12px;
+}
+.c-tag::after {
+	content: "";
+	position: absolute;
+	left: var(--c-caret);
+	bottom: -5px;
+	width: 10px;
+	height: 10px;
+	background: rgb(6 6 6);
+	box-shadow: 1px 1px 0 0 rgb(255 255 255 / 0.12);
+	transform: rotate(45deg);
+}
+.c-tag[data-below] {
+	bottom: auto;
+	top: calc(100% + var(--c-gap) + 6px);
+	animation-name: c-tag-in-below;
+}
+.c-tag[data-below]::before {
+	top: auto;
+	bottom: 100%;
+	height: calc(var(--c-gap) + 8px);
+}
+.c-tag[data-below]::after {
+	bottom: auto;
+	top: -5px;
+	box-shadow: -1px -1px 0 0 rgb(255 255 255 / 0.12);
+}
+@media (min-width: 1024px) {
+	.c-cell:nth-child(6n) > .c-tag,
+	.c-cell:nth-child(6n-1) > .c-tag {
+		left: auto;
+		right: -6px;
+	}
+	.c-cell:nth-child(6n) > .c-tag::after,
+	.c-cell:nth-child(6n-1) > .c-tag::after {
+		left: auto;
+		right: var(--c-caret);
+	}
+}
+@media (min-width: 640px) and (max-width: 1023.98px) {
+	.c-cell:nth-child(4n) > .c-tag,
+	.c-cell:nth-child(4n-1) > .c-tag {
+		left: auto;
+		right: -6px;
+	}
+	.c-cell:nth-child(4n) > .c-tag::after,
+	.c-cell:nth-child(4n-1) > .c-tag::after {
+		left: auto;
+		right: var(--c-caret);
+	}
+}
+/* A phone: the tag is as wide as the wall, its tip under the tapped poster. */
+@media (max-width: 639.98px) {
+	.c-tag {
+		left: 0;
+		width: calc(300% + 2 * var(--c-gap));
+		--c-caret: calc(16.666% - 5px);
+	}
+	.c-cell:nth-child(3n + 2) > .c-tag {
+		left: calc(-100% - var(--c-gap));
+		--c-caret: calc(50% - 5px);
+	}
+	.c-cell:nth-child(3n) > .c-tag {
+		left: calc(-200% - 2 * var(--c-gap));
+		--c-caret: calc(83.333% - 5px);
+	}
+}
+.c-tag-note {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	margin-bottom: 8px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid rgb(255 255 255 / 0.08);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.35;
+	color: #fcd34d;
+}
+.c-tag-note b {
+	font-weight: 900;
+	font-variant-numeric: tabular-nums;
+	color: #fbbf24;
+}
+.c-tag-note span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.c-tag-note[data-why] span {
+	font-weight: 400;
+	color: #d1d5db;
+}
+.c-tag-eye {
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.45;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #6b7280;
+}
+.c-tag-name {
+	margin-top: 1px;
+	font-size: 1.1875rem;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+	color: var(--c-ink);
+	text-wrap: balance;
+}
+.c-tag-line {
+	margin-top: 4px;
+	font-size: 0.875rem;
+	line-height: 1.43;
+	color: #d1d5db;
+	text-wrap: pretty;
+}
+.c-tag-acts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 12px;
+	min-width: 0;
+}
+.c-tag-go {
+	display: inline-flex;
+	flex: none;
+	height: 36px;
+	align-items: center;
+	gap: 6px;
+	padding: 0 14px 0 16px;
+	font-size: 0.875rem;
+}
+.c-tag-go svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 200ms;
+}
+.c-tag:hover .c-tag-go svg {
+	transform: translateX(2px);
+}
+.c-tag-go:active {
+	transform: scale(0.97);
+}
+.c-tag-open {
+	display: none;
+	min-width: 0;
+	max-width: 100%;
+	height: 36px;
+	align-items: center;
+	padding: 0 14px;
+	border-radius: 9999px;
+	background: rgb(255 255 255 / 0.1);
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: #f3f4f6;
+}
+.c-tag-open span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.c-tag-open:active {
+	background: rgb(255 255 255 / 0.2);
+}
+@media not all and (hover: hover) and (pointer: fine) {
+	.c-tag-open {
+		display: inline-flex;
+	}
+	.c-tag-go,
+	.c-tag-open {
+		height: 40px;
+	}
+}
+
+/* The wall's foot. */
+.c-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 12px 20px;
+	margin-top: 44px;
+	padding: 0 0 8px;
+	text-align: center;
+}
+.c-foot p {
+	font-size: 1rem;
+	color: #d1d5db;
+}
+.c-status {
+	min-height: 20px;
+	margin-top: 12px;
+	font-size: 0.875rem;
+	color: #9ca3af;
+	text-align: center;
+}
+
+/* ------------------------------------------------------------------------------------------------ a followed thread */
+.c-thread {
+	position: relative;
+	display: grid;
+	gap: 20px;
+	min-width: 0;
+	--c-ink: color-mix(in oklab, var(--c-hue) 74%, white);
+}
+.c-panel {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 12px;
+	min-width: 0;
+	animation: c-fade 320ms ease-out both;
+}
+.c-back {
+	display: inline-flex;
+	justify-self: start;
+	height: 40px;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 14px;
+	padding: 0 16px 0 12px;
+	border-radius: 9999px;
+	font-size: 0.875rem;
+	font-weight: 700;
+	color: #f3f4f6;
+	background: rgb(255 255 255 / 0.1);
+	transition: background-color 150ms;
+}
+.c-back svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 200ms;
+}
+.c-back:hover {
+	background: rgb(255 255 255 / 0.2);
+}
+.c-back:hover svg {
+	transform: translateX(-2px);
+}
+.c-back:active {
+	transform: scale(0.97);
+}
+/* A fresh wall from inside a thread: a round button beside Back, a text link at the panel's foot on a wide screen. */
+.c-redeal {
+	display: inline-flex;
+	justify-self: end;
+	width: 40px;
+	height: 40px;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin-bottom: 14px;
+	border-radius: 9999px;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: #fcd34d;
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.55);
+	transition: background-color 150ms;
+}
+.c-redeal:hover {
+	background: rgb(251 191 36 / 0.12);
+}
+.c-redeal:active {
+	transform: scale(0.95);
+}
+.c-redeal svg {
+	width: 18px;
+	height: 18px;
+}
+.c-redeal span {
+	display: none;
+}
+.c-panel-eye {
+	min-width: 0;
+}
+.c-own-page {
+	display: inline-flex;
+	justify-self: end;
+	align-items: center;
+	gap: 6px;
+	min-height: 28px;
+	border-radius: 4px;
+	font-size: 0.875rem;
+	font-weight: 600;
+	white-space: nowrap;
+	color: #fbbf24;
+	transition: color 150ms;
+}
+.c-own-page:hover {
+	color: #fcd34d;
+}
+.c-own-page svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 200ms;
+}
+.c-own-page:hover svg {
+	transform: translateX(2px);
+}
+.c-panel-name,
+.c-panel-line,
+.c-panel-because,
+.c-onward {
+	grid-column: 1 / -1;
+}
+.c-panel-name {
+	color: var(--c-ink);
+	text-wrap: balance;
+}
+.c-panel-name::after {
+	content: "";
+	display: block;
+	width: 44px;
+	height: 3px;
+	margin-top: 8px;
+	border-radius: 2px;
+	background: var(--c-hue);
+}
+.c-panel-line {
+	margin-top: 8px;
+	max-width: 34rem;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	color: #d1d5db;
+	text-wrap: pretty;
+}
+.c-panel-because {
+	margin-top: 4px;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: #d6c79a;
+}
+/* Where the thread leads: one line that scrolls sideways under the name; a list in the panel on a wide screen. */
+.c-onward {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	margin: 10px -16px 0 0;
+	padding-right: 40px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+	mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+	animation: c-fade 320ms ease-out both;
+}
+.c-onward::-webkit-scrollbar {
+	display: none;
+}
+.c-onward-head {
+	flex: none;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.45;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #6b7280;
+}
+.c-part {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 16px;
+}
+.c-part-name {
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.3;
+	white-space: nowrap;
+	color: color-mix(in oklab, var(--c-hue) 74%, white);
+}
+.c-part-desc {
+	display: none;
+	margin-top: 1px;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: #9ca3af;
+}
+.c-part-kin {
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	white-space: nowrap;
+	color: #9ca3af;
+}
+.c-part ul {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+.c-more {
+	display: flex;
+	min-height: 40px;
+	align-items: center;
+	gap: 8px;
+	border-radius: 4px;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: left;
+	white-space: nowrap;
+	color: #e5e7eb;
+}
+.c-more i {
+	flex: none;
+	width: 12px;
+	height: 3px;
+	border-radius: 2px;
+	background: var(--c-hue);
+	transform-origin: left center;
+	transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.c-more span {
+	transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.c-more:active {
+	opacity: 0.75;
+}
+@media (hover: hover) and (pointer: fine) {
+	.c-more:hover {
+		color: #fff;
+	}
+	.c-more:hover i {
+		transform: scaleX(1.7);
+	}
+	.c-more:hover span {
+		transform: translateX(6px);
+	}
+}
+@media (min-width: 640px) {
+	.c-redeal {
+		width: auto;
+		padding: 0 16px 0 14px;
+	}
+	.c-redeal span {
+		display: inline;
+	}
+	.c-onward {
+		margin-right: -24px;
+	}
+}
+@media (min-width: 1280px) {
+	.c-thread {
+		grid-template-columns: 224px minmax(0, 1fr);
+		column-gap: 44px;
+		align-items: start;
+	}
+	.c-panel {
+		position: sticky;
+		top: 88px;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		max-height: calc(100vh - 104px);
+		overflow-y: auto;
+		scrollbar-width: none;
+	}
+	.c-back {
+		order: 1;
+	}
+	.c-panel-eye {
+		order: 2;
+	}
+	.c-panel-name {
+		order: 3;
+		margin-top: 2px;
+	}
+	.c-panel-name::after {
+		margin-top: 10px;
+	}
+	.c-panel-line {
+		order: 4;
+		margin-top: 10px;
+	}
+	.c-panel-because {
+		order: 5;
+	}
+	.c-own-page {
+		order: 6;
+		margin-top: 10px;
+		min-height: 32px;
+	}
+	.c-onward {
+		order: 7;
+		display: grid;
+		align-self: stretch;
+		gap: 14px;
+		margin: 16px 0 0;
+		padding: 16px 0 0;
+		overflow: visible;
+		border-top: 1px solid rgb(255 255 255 / 0.08);
+		-webkit-mask-image: none;
+		mask-image: none;
+	}
+	.c-part {
+		display: block;
+	}
+	.c-part-name {
+		font-size: 0.9375rem;
+		white-space: normal;
+	}
+	.c-part-desc {
+		display: block;
+	}
+	.c-part-kin {
+		white-space: normal;
+	}
+	.c-part ul {
+		display: block;
+		margin-top: 4px;
+	}
+	.c-more {
+		width: 100%;
+		min-height: 32px;
+		padding: 3px 0;
+		white-space: normal;
+	}
+	.c-redeal {
+		order: 8;
+		align-self: stretch;
+		justify-content: flex-start;
+		width: auto;
+		height: auto;
+		min-height: 32px;
+		margin: 16px 0 0;
+		padding: 14px 0 0;
+		border-radius: 0;
+		border-top: 1px solid rgb(255 255 255 / 0.08);
+		box-shadow: none;
+		color: #fbbf24;
+	}
+	.c-redeal:hover {
+		background: none;
+		color: #fcd34d;
+	}
+}
+.c-note {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.c-note[data-why] {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: #d1d5db;
+}
+.c-note[data-why] b {
+	flex: none;
+	font-weight: 900;
+	font-variant-numeric: tabular-nums;
+	color: #fbbf24;
+}
+.c-note[data-why] span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.c-thread .c-grid {
+	gap: var(--c-gap);
+}
+.c-thread .c-grid[data-notes] {
+	row-gap: 18px;
+}
+.c-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border-radius: 8px;
+	border: 2px solid #1f2937;
+	background: rgb(3 7 18 / 0.6);
+	text-align: center;
+	transition:
+		border-color 150ms,
+		background-color 150ms;
+}
+.c-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(251 191 36 / 0.08);
+}
+.c-tile b {
+	font-size: 0.875rem;
+	line-height: 1.25;
+	color: #fff;
+}
+.c-tile span {
+	font-size: 0.75rem;
+	line-height: 1.25;
+	color: #9ca3af;
+}
+.c-tile svg {
+	width: 20px;
+	height: 20px;
+	color: #fbbf24;
+}
+
+/* ------------------------------------------------------------------------------------------------- under the wall */
+.c-under {
+	margin-top: 24px;
+}
+.c-end {
+	height: 72px;
+}
+
+@keyframes c-arrive {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes c-stitch {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 0.85;
+	}
+}
+@keyframes c-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+@keyframes c-draw-x {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+@keyframes c-draw-y {
+	from {
+		transform: scaleY(0);
+	}
+	to {
+		transform: scaleY(1);
+	}
+}
+@keyframes c-tag-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes c-tag-in-below {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes c-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.c-lift,
+	.c-wall .c-lift::after,
+	.c-deal svg,
+	.c-deal-small svg,
+	.c-more i,
+	.c-more span,
+	.c-back svg,
+	.c-tag-go svg {
+		transition: none;
+	}
+	.c-wall .c-cell[data-lit] .c-lift {
+		transform: none;
+	}
+	.c-seg,
+	.c-tag,
+	.c-panel,
+	.c-onward,
+	.c-wall[data-arrive] .c-name,
+	.c-wall[data-arrive] .c-cell .c-lift,
+	.c-wall[data-arrive] .c-cell::after,
+	.c-thread .c-cell[data-arrive] .c-lift,
+	.c-deal[data-busy] svg,
+	.c-deal-small[data-busy] svg {
+		animation: none;
+	}
+}

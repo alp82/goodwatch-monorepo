@@ -1,0 +1,1161 @@
+/* PROTOTYPE (start page, round 1) - variant a, "The wall". Throwaway, never merge.
+   Every class is prefixed `a-`. Motion is transform and opacity only (and the browser's own view transition).
+
+   The wall's arithmetic: a tile is `--a-n` poster units wide. On the desktop a row is eight units; a tile's flex
+   basis is its own padding less one poster gap, and it grows by its units, so every poster in a row comes out the
+   same width whatever the tiles' sizes are. Below 1200 px the wall is one column and `--a-cols` posters go across. */
+
+.a-main {
+	--a-side: 12px;
+	--a-G: 12px;
+	--a-pad: 10px;
+	--a-g: 6px;
+	--a-cols: 3;
+	position: relative;
+	max-width: 80rem;
+	margin: 0 auto;
+	padding: 20px var(--a-side) 28px;
+	color: #f3f4f6;
+}
+/* The lamp: a little warm light behind the page's first words. */
+.a-main::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: min(100%, 860px);
+	height: 280px;
+	background: radial-gradient(50% 100% at 45% 0%, rgb(251 191 36 / 0.08), transparent);
+	pointer-events: none;
+}
+@media (min-width: 520px) {
+	.a-main {
+		--a-cols: 4;
+	}
+}
+/* From here the page's sides are Where to start's (start.css `.sb`), so the wall and the rails share an edge. */
+@media (min-width: 640px) {
+	.a-main {
+		--a-side: 32px;
+		padding-top: 28px;
+	}
+}
+@media (min-width: 760px) {
+	.a-main {
+		--a-cols: 5;
+	}
+}
+@media (min-width: 980px) {
+	.a-main {
+		--a-cols: 6;
+	}
+}
+@media (min-width: 1200px) {
+	.a-main {
+		--a-G: 16px;
+		--a-pad: 12px;
+		--a-g: 8px;
+		padding-top: 36px;
+	}
+}
+
+/* ------------------------------------------------------------------------------------------------ the first words */
+.a-top {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+.a-h1 {
+	font-size: 30px;
+	line-height: 1.1;
+	color: #fff;
+}
+.a-intro {
+	max-width: 41rem;
+	margin-top: 8px;
+	font-size: 15px;
+	line-height: 1.5;
+	color: #d1d5db;
+	text-wrap: pretty;
+}
+.a-top-acts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 20px;
+}
+.a-roll,
+.a-again-roll {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	height: 44px;
+	padding: 0 20px 0 15px;
+	font-size: 15px;
+	white-space: nowrap;
+}
+.a-roll:active,
+.a-again-roll:active {
+	transform: scale(0.97);
+}
+.a-roll[aria-disabled="true"] {
+	cursor: default;
+}
+.a-die {
+	width: 20px;
+	height: 20px;
+	flex: none;
+	color: #0a0a0a;
+	--a-pip: #fbbf24;
+	transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.a-again-roll .a-die {
+	color: #fcd34d;
+	--a-pip: #111827;
+}
+.a-fail {
+	font-size: 14px;
+	color: #fca5a5;
+}
+.a-fail:not(:empty) {
+	margin-top: 10px;
+}
+@media (min-width: 640px) {
+	.a-h1 {
+		font-size: 40px;
+	}
+	.a-intro {
+		font-size: 17px;
+	}
+}
+@media (min-width: 980px) {
+	.a-top {
+		flex-direction: row;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 32px;
+	}
+	.a-top-acts {
+		flex: none;
+		padding-bottom: 2px;
+	}
+}
+@media (min-width: 1200px) {
+	.a-h1 {
+		font-size: 44px;
+	}
+}
+
+/* ------------------------------------------------------------------------------------------------------- the wall */
+.a-wall {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--a-G);
+	margin-top: 20px;
+}
+.a-row {
+	display: flex;
+	flex-direction: column;
+	gap: var(--a-G);
+	min-width: 0;
+}
+.a-stack {
+	display: contents;
+}
+
+.a-tile {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 10px;
+	min-width: 0;
+	padding: var(--a-pad);
+	border-radius: 16px;
+	background: rgb(255 255 255 / 0.04);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	transition: transform 0.14s ease-out;
+}
+/* Hover and focus: the tile lights up a step (a veil's opacity, so nothing but opacity animates). */
+.a-tile::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	border-radius: inherit;
+	background: rgb(255 255 255 / 0.035);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+	opacity: 0;
+	transition: opacity 0.15s ease-out;
+	pointer-events: none;
+}
+.a-tile:has(.a-cover:focus-visible)::before {
+	opacity: 1;
+}
+.a-tile:active {
+	transform: scale(0.992);
+}
+@media (hover: hover) {
+	.a-tile:hover::before {
+		opacity: 1;
+	}
+	.a-tile:hover .a-posters > li {
+		transform: translateY(-3px);
+	}
+	.a-tile:hover .a-grow {
+		background: rgb(251 191 36 / 0.15);
+		box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+		color: #fcd34d;
+		transform: scale(1.08);
+	}
+}
+/* The one target: the spark's own page as a link, opened in place with scripts. */
+.a-cover {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	border-radius: 16px;
+}
+.a-cover:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: -2px;
+}
+
+/* A hue as light: a strip on the top edge and its spill behind the words. Under the posters, never over them. */
+.a-glow,
+.a-edge {
+	display: none;
+	position: absolute;
+	z-index: 0;
+	pointer-events: none;
+}
+.a-glow {
+	inset: 0 0 auto 0;
+	height: 150px;
+	border-radius: 16px 16px 0 0;
+	background: radial-gradient(
+		90% 100% at 20% 0%,
+		color-mix(in srgb, var(--a-hue) 26%, transparent),
+		transparent 72%
+	);
+}
+.a-edge {
+	top: 0;
+	left: 18px;
+	right: 18px;
+	height: 3px;
+	border-radius: 0 0 3px 3px;
+	background: var(--a-edge);
+}
+.a-look-feel > .a-glow,
+.a-look-feel > .a-edge,
+.a-look-mix > .a-glow,
+.a-look-mix > .a-edge,
+.a-look-yours > .a-glow,
+.a-look-yours > .a-edge {
+	display: block;
+}
+.a-look-mix > .a-glow {
+	opacity: 0.6;
+}
+.a-look-yours > .a-glow {
+	opacity: 0.55;
+}
+
+/* The words */
+.a-head {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	min-width: 0;
+	padding: 2px 2px 0;
+}
+.a-head-text {
+	flex: 1;
+	min-width: 0;
+}
+.a-eye {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	font-size: 11px;
+	line-height: 16px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #9ca3af;
+}
+.a-eye-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.a-eye--yours {
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.18em;
+	color: #fbbf24;
+}
+.a-because {
+	font-size: 13px;
+	line-height: 16px;
+	font-weight: 600;
+	color: #fcd34d;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.a-dot {
+	display: inline-block;
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 9999px;
+}
+/* A mix's ingredients: stacked circles, as the site's "Any mood" pill draws them. */
+.a-dots {
+	display: inline-flex;
+	flex: none;
+}
+.a-dots .a-dot {
+	width: 12px;
+	height: 12px;
+	box-shadow: 0 0 0 2px #1b2230;
+}
+.a-dots .a-dot + .a-dot {
+	margin-left: -4px;
+}
+.a-label {
+	width: fit-content;
+	max-width: 100%;
+	margin-top: 4px;
+	font-size: 20px;
+	line-height: 1.2;
+	font-weight: 700;
+	letter-spacing: -0.015em;
+	color: #fff;
+	text-wrap: balance;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.a-line {
+	margin-top: 4px;
+	font-size: 14px;
+	line-height: 1.4;
+	color: #d1d5db;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.a-partsline {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 14px;
+	margin-top: 6px;
+	font-size: 14px;
+	line-height: 1.4;
+	color: #d1d5db;
+}
+.a-partsline > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+}
+/* "This opens right here." */
+.a-grow {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 28px;
+	height: 28px;
+	border-radius: 9999px;
+	background: rgb(255 255 255 / 0.06);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	color: #9ca3af;
+	transition: transform 0.15s ease-out;
+}
+.a-grow svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* A trope: its name as a marked phrase, and its posters first. */
+.a-mark {
+	margin: 0 -4px;
+	padding: 0 4px;
+	background-image: linear-gradient(
+		to top,
+		transparent 6%,
+		color-mix(in srgb, var(--a-hue) 45%, transparent) 6%,
+		color-mix(in srgb, var(--a-hue) 45%, transparent) 42%,
+		transparent 42%
+	);
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+.a-tile.a-look-trope:not(.a-lead) {
+	flex-direction: column-reverse;
+}
+.a-look-trope .a-label {
+	padding-left: 4px;
+	margin-left: -4px;
+}
+
+/* An era: the decade in big outlined numerals. */
+.a-look-era .a-label {
+	display: block;
+	overflow: visible;
+}
+.a-look-era .a-label {
+	margin-top: 0;
+}
+.a-era-pre {
+	display: block;
+	font-size: 11px;
+	line-height: 16px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #9ca3af;
+}
+.a-era-num {
+	display: block;
+	margin-top: 3px;
+	font-size: 46px;
+	line-height: 1;
+	font-weight: 900;
+	letter-spacing: -0.02em;
+	color: transparent;
+	-webkit-text-stroke: 1.5px rgb(255 255 255 / 0.88);
+}
+
+/* The posters: the site's cards, the same size across a row. */
+.a-posters {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	grid-template-columns: repeat(var(--a-cols), minmax(0, 1fr));
+	gap: var(--a-g);
+}
+.a-posters > li {
+	min-width: 0;
+	transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+	transition-delay: calc(var(--a-i, 0) * 18ms);
+}
+.a-skel {
+	aspect-ratio: 2 / 3;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.05);
+}
+/* The lead's ingredient list shows where there is room for it (the desktop's lead). */
+.a-tile .a-lead-parts {
+	display: none;
+}
+
+/* One column (below 1200 px): `--a-cols` posters across, a lead two rows of them. */
+@media (max-width: 1199.98px) {
+	.a-posters > li {
+		display: none;
+	}
+	.a-posters > li:nth-child(-n + 3),
+	.a-lead .a-posters > li:nth-child(-n + 6) {
+		display: block;
+	}
+	.a-lead .a-label {
+		font-size: 24px;
+	}
+	/* A member's lists: a rail of tiles, two posters each. */
+	.a-row--band {
+		flex-direction: row;
+		margin-inline: calc(-1 * var(--a-side));
+		padding-inline: var(--a-side);
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--a-side);
+		scrollbar-width: none;
+	}
+	.a-row--band::-webkit-scrollbar {
+		display: none;
+	}
+	.a-row--band > .a-tile {
+		--a-cols: 2;
+		flex: 0 0 min(76vw, 292px);
+		scroll-snap-align: start;
+	}
+	.a-main .a-row--band > .a-tile .a-posters > li:nth-child(n + 3) {
+		display: none;
+	}
+}
+@media (min-width: 520px) and (max-width: 1199.98px) {
+	.a-posters > li:nth-child(-n + 4),
+	.a-lead .a-posters > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 760px) and (max-width: 1199.98px) {
+	.a-posters > li:nth-child(-n + 5),
+	.a-lead .a-posters > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 980px) and (max-width: 1199.98px) {
+	.a-posters > li:nth-child(-n + 6),
+	.a-lead .a-posters > li:nth-child(-n + 12) {
+		display: block;
+	}
+}
+
+/* The bento (from 1200 px) */
+@media (min-width: 1200px) {
+	.a-row {
+		flex-direction: row;
+		align-items: stretch;
+	}
+	.a-row--right {
+		flex-direction: row-reverse;
+	}
+	.a-row > .a-tile,
+	.a-stack {
+		flex: var(--a-n) 1 calc(2 * var(--a-pad) - var(--a-g));
+	}
+	.a-stack {
+		--a-n: 3;
+		display: flex;
+		flex-direction: column;
+		gap: var(--a-G);
+		min-width: 0;
+	}
+	.a-stack > .a-tile {
+		flex: 1 1 auto;
+	}
+	.a-head {
+		min-height: 88px;
+	}
+	.a-tile[data-n="2"] .a-label {
+		font-size: 19px;
+	}
+	.a-tile[data-n="4"] .a-label,
+	.a-tile[data-n="5"] .a-label,
+	.a-tile[data-n="8"] .a-label {
+		font-size: 22px;
+	}
+	.a-posters {
+		grid-template-columns: repeat(var(--a-n), minmax(0, 1fr));
+	}
+	.a-posters > li {
+		display: none;
+	}
+	.a-tile[data-n="2"] .a-posters > li:nth-child(-n + 2),
+	.a-tile[data-n="3"] .a-posters > li:nth-child(-n + 3),
+	.a-tile[data-n="4"] .a-posters > li:nth-child(-n + 4),
+	.a-tile[data-n="5"] .a-posters > li:nth-child(-n + 5),
+	.a-tile[data-n="8"] .a-posters > li:nth-child(-n + 8) {
+		display: block;
+	}
+	/* The lead: two rows of four larger posters, and a header with room for its ingredients. */
+	.a-tile.a-lead {
+		justify-content: flex-start;
+		gap: 12px;
+	}
+	.a-lead .a-head {
+		flex: 1;
+		gap: 20px;
+		padding: 4px 4px 0;
+	}
+	.a-tile.a-lead .a-label {
+		margin-top: 6px;
+		font-size: 34px;
+		line-height: 1.06;
+		font-weight: 800;
+		letter-spacing: -0.02em;
+	}
+	.a-lead .a-line,
+	.a-lead .a-partsline {
+		margin-top: 8px;
+		font-size: 16px;
+		line-height: 1.45;
+	}
+	.a-lead .a-era-num {
+		font-size: 72px;
+	}
+	.a-lead .a-posters {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	.a-tile.a-lead .a-posters > li {
+		display: none;
+	}
+	.a-tile.a-lead .a-posters > li:nth-child(-n + 8) {
+		display: block;
+	}
+	.a-tile.a-lead .a-lead-parts {
+		display: flex;
+		flex: none;
+		flex-direction: column;
+		flex-wrap: nowrap;
+		gap: 8px;
+		width: 248px;
+		margin-top: 2px;
+	}
+}
+
+/* An ingredient list with what each one means. */
+.a-parts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 24px;
+	margin-top: 14px;
+}
+.a-parts > li {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	max-width: 24rem;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #9ca3af;
+}
+.a-parts b {
+	margin-right: 6px;
+	font-weight: 600;
+	color: #fff;
+}
+.a-parts .a-dot {
+	transform: translateY(-1px);
+}
+
+/* A re-deal: the old tiles leave in a wave, the new ones come in the same way. */
+.a-out {
+	animation: a-out 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+	animation-delay: calc(var(--a-wave, 0) * 30ms);
+	pointer-events: none;
+}
+.a-in {
+	animation: a-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+	animation-delay: calc(var(--a-wave, 0) * 70ms);
+}
+@keyframes a-out {
+	to {
+		opacity: 0;
+		transform: translateY(10px) scale(0.97);
+	}
+}
+@keyframes a-in {
+	from {
+		opacity: 0;
+		transform: translateY(18px) scale(0.97);
+	}
+}
+
+.a-again {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 12px 18px;
+	margin-top: 28px;
+	font-size: 15px;
+	color: #9ca3af;
+}
+
+/* ---------------------------------------------------------------------------------------------------- an open tile */
+.a-open {
+	position: relative;
+	isolation: isolate;
+	min-width: 0;
+	padding: 0 var(--a-pad) 20px;
+	border-radius: 16px;
+	background: rgb(255 255 255 / 0.04);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	/* Under the site header, with a little air. */
+	scroll-margin-top: 76px;
+}
+.a-open > .a-glow {
+	height: 240px;
+}
+.a-open--plain {
+	animation: a-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The bar: back to the wall, and the next tile. It pins under the site header while the results scroll. */
+.a-bar {
+	position: sticky;
+	top: 64px;
+	z-index: 30;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 60px;
+	margin: 0 calc(-1 * var(--a-pad));
+	padding: 0 var(--a-pad);
+}
+.a-bar::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: #0a0d14;
+	box-shadow:
+		0 1px 0 rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+	opacity: 0;
+	transition: opacity 0.15s ease-out;
+}
+.a-bar[data-pinned]::before {
+	opacity: 1;
+}
+.a-back,
+.a-next {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	flex: none;
+	height: 40px;
+	border-radius: 9999px;
+	background: rgb(255 255 255 / 0.1);
+	font-size: 14px;
+	font-weight: 700;
+	color: #f3f4f6;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.a-back {
+	padding: 0 16px 0 12px;
+}
+/* The next tile joins the bar once the hops beside the header have scrolled away. */
+.a-next {
+	min-width: 0;
+	max-width: min(52%, 420px);
+	margin-left: auto;
+	padding: 0 12px 0 16px;
+	flex: 0 1 auto;
+	opacity: 0;
+	visibility: hidden;
+	transition:
+		opacity 0.15s ease-out,
+		visibility 0s 0.15s;
+}
+.a-bar[data-past] .a-next {
+	opacity: 1;
+	visibility: visible;
+	transition:
+		opacity 0.15s ease-out,
+		visibility 0s;
+}
+.a-back:hover,
+.a-next:hover {
+	background: rgb(255 255 255 / 0.2);
+}
+.a-back:active,
+.a-next:active {
+	transform: scale(0.97);
+}
+.a-back:focus-visible,
+.a-next:focus-visible,
+.a-hop:focus-visible,
+.a-pagelink:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 2px;
+}
+.a-back svg,
+.a-next svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+}
+.a-back-short {
+	display: none;
+}
+.a-next-pre {
+	font-weight: 600;
+	color: #9ca3af;
+}
+.a-next-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.a-bar-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+	opacity: 0;
+	transform: translateY(4px);
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.15s ease-out;
+}
+.a-bar[data-past] .a-bar-name {
+	opacity: 1;
+	transform: none;
+}
+@media (max-width: 639.98px) {
+	.a-bar {
+		height: 56px;
+		gap: 10px;
+	}
+	/* On the phone the pinned bar's ground runs from edge to edge. */
+	.a-bar::before {
+		inset: 0 calc(-1 * var(--a-side));
+	}
+	.a-back-long {
+		display: none;
+	}
+	.a-back-short {
+		display: inline;
+	}
+	/* Once the header has scrolled away the tile's own name needs the room. */
+	.a-bar[data-past] .a-next-name {
+		display: none;
+	}
+	.a-next {
+		max-width: 62%;
+	}
+}
+
+.a-open-head {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	gap: 20px;
+	padding: 4px 4px 20px;
+}
+.a-open-what {
+	min-width: 0;
+}
+.a-open-label {
+	width: fit-content;
+	max-width: 100%;
+	margin-top: 6px;
+	font-size: 30px;
+	line-height: 1.08;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+	color: #fff;
+	text-wrap: balance;
+}
+.a-open-label .a-era-pre {
+	letter-spacing: 0.14em;
+}
+.a-open-label .a-era-num {
+	font-size: 72px;
+}
+.a-open-line {
+	max-width: 42rem;
+	margin-top: 8px;
+	font-size: 16px;
+	line-height: 1.5;
+	color: #d1d5db;
+}
+.a-pagelink {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 14px;
+	border-radius: 4px;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+}
+.a-pagelink:hover {
+	color: #fcd34d;
+}
+.a-pagelink svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.a-pagelink:hover svg {
+	transform: translateX(3px);
+}
+
+/* Hops: other tiles of the wall, one press away. A rail on the phone, a short list beside the words on the desktop. */
+.a-open-hops {
+	min-width: 0;
+}
+.a-hops {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(200px, 68%);
+	gap: 8px;
+	margin: 8px calc(-1 * var(--a-pad) - 4px) 0;
+	padding: 0 calc(var(--a-pad) + 4px);
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scroll-padding-inline: calc(var(--a-pad) + 4px);
+	scrollbar-width: none;
+}
+.a-hops::-webkit-scrollbar {
+	display: none;
+}
+.a-hops > li {
+	min-width: 0;
+	scroll-snap-align: start;
+}
+.a-hop {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 100%;
+	min-height: 46px;
+	padding: 8px 12px 8px 16px;
+	border-radius: 12px;
+	background: rgb(255 255 255 / 0.05);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.a-hop::before {
+	content: "";
+	position: absolute;
+	top: 11px;
+	bottom: 11px;
+	left: 0;
+	width: 3px;
+	border-radius: 0 3px 3px 0;
+	background: var(--a-hue);
+}
+.a-hop:hover {
+	background: rgb(255 255 255 / 0.1);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+.a-hop:active {
+	transform: scale(0.985);
+}
+.a-hop-name {
+	flex: 1;
+	min-width: 0;
+	font-size: 15px;
+	line-height: 1.25;
+	font-weight: 700;
+	color: #fff;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.a-hop-arrow {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: #9ca3af;
+	transition: transform 0.2s ease-out;
+}
+.a-hop:hover .a-hop-arrow {
+	color: #fcd34d;
+	transform: translateX(3px);
+}
+@media (min-width: 760px) {
+	.a-open-label {
+		font-size: 40px;
+	}
+	.a-open-line {
+		font-size: 17px;
+	}
+}
+@media (min-width: 980px) {
+	.a-open-head {
+		grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+		align-items: start;
+		gap: 40px;
+		padding-bottom: 24px;
+	}
+	.a-hops {
+		grid-auto-flow: row;
+		grid-auto-columns: auto;
+		margin-inline: 0;
+		padding: 0;
+		overflow: visible;
+	}
+}
+@media (min-width: 1200px) {
+	.a-open {
+		padding-inline: 16px;
+	}
+	.a-bar {
+		margin-inline: -16px;
+		padding-inline: 16px;
+	}
+	.a-open-label {
+		font-size: 44px;
+	}
+}
+
+/* The results: all of them, growing as the visitor scrolls. */
+.a-results {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	grid-template-columns: repeat(var(--a-cols), minmax(0, 1fr));
+	gap: 10px var(--a-g);
+}
+.a-results > li {
+	min-width: 0;
+}
+@media (min-width: 1200px) {
+	.a-results {
+		grid-template-columns: repeat(8, minmax(0, 1fr));
+		gap: 12px 10px;
+	}
+}
+/* More on its way: quiet slots after the last poster. */
+@media (max-width: 519.98px) {
+	.a-slot:nth-last-child(-n + 2) {
+		display: none;
+	}
+}
+.a-under {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	min-width: 0;
+	margin-top: 6px;
+	font-size: 12px;
+	line-height: 1.375;
+	color: #d1d5db;
+}
+.a-under b {
+	flex: none;
+	font-weight: 900;
+	font-variant-numeric: tabular-nums;
+	color: #fbbf24;
+}
+.a-under span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.a-under--next {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.a-strip {
+	position: relative;
+	z-index: 1;
+	margin: 0 4px 16px;
+	font-size: 14px;
+	color: #d1d5db;
+}
+.a-strip b {
+	color: #fff;
+}
+.a-status {
+	font-size: 14px;
+	color: #fca5a5;
+}
+.a-status:not(:empty) {
+	margin-top: 16px;
+}
+.a-end {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 14px;
+	padding: 24px 4px 4px;
+}
+.a-end-line {
+	font-size: 14px;
+	color: #9ca3af;
+}
+.a-end-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 24px;
+}
+.a-end-row .a-pagelink {
+	margin-top: 0;
+}
+.a-end-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 44px;
+	padding: 0 18px 0 14px;
+	font-size: 14px;
+}
+.a-end-back svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* ------------------------------------------------------------------------------- open and close: the view transition
+   The rules only count while motion.ts has put `a-vt` on the root (the site has view transitions of its own).
+   A tile and its panel share a name, so the box grows from one into the other; the tile's posters and its name fly
+   to their places. Tiles that leave drift down and fade; tiles that come back rise. */
+html.a-vt::view-transition-group(*) {
+	animation-duration: 0.46s;
+	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+	overflow: clip;
+}
+/* The old picture goes quickly and the new one follows, so the two are never both half there for long. */
+html.a-vt::view-transition-old(*) {
+	animation-duration: 0.14s;
+	animation-timing-function: ease-out;
+}
+html.a-vt::view-transition-new(*) {
+	animation-duration: 0.26s;
+	animation-timing-function: ease-out;
+}
+html.a-vt::view-transition-old(*):only-child {
+	animation: a-vt-out 0.24s cubic-bezier(0.4, 0, 1, 1) both;
+}
+html.a-vt::view-transition-new(*):only-child {
+	animation: a-vt-in 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes a-vt-out {
+	to {
+		opacity: 0;
+		transform: translateY(24px) scale(0.98);
+	}
+}
+@keyframes a-vt-in {
+	from {
+		opacity: 0;
+		transform: translateY(24px) scale(0.98);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.a-out,
+	.a-in,
+	.a-open--plain {
+		animation: none;
+	}
+	.a-tile,
+	.a-tile::before,
+	.a-posters > li,
+	.a-grow,
+	.a-die,
+	.a-bar::before,
+	.a-bar-name,
+	.a-pagelink svg,
+	.a-hop-arrow {
+		transition: none;
+	}
+	.a-tile:hover .a-posters > li,
+	.a-tile:active,
+	.a-tile:hover .a-grow {
+		transform: none;
+	}
+}
