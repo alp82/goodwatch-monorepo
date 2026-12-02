@@ -1,0 +1,56 @@
+/* PROTOTYPE (start page) - the kit's check. Plain on purpose: a data check, not a design.
+   A variant's own CSS: imported from its index.tsx (`import "./z.css"`), class names prefixed with the variant's key. */
+.pz {
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: 24px 16px 120px;
+}
+.pz-list {
+	display: grid;
+	gap: 28px;
+	margin-top: 24px;
+}
+.pz-spark {
+	border-left: 3px solid var(--hue, #4b5563);
+	padding-left: 12px;
+	min-width: 0;
+}
+.pz-row,
+.pz-grid {
+	display: grid;
+	gap: 8px;
+	margin-top: 10px;
+	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+@media (min-width: 640px) {
+	.pz-row,
+	.pz-grid {
+		grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+	}
+}
+/* One line of posters: the row clips what doesn't fit instead of wrapping. */
+.pz-row {
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(104px, 1fr);
+	grid-template-columns: none;
+	overflow: hidden;
+}
+@media (min-width: 640px) {
+	.pz-row {
+		grid-auto-columns: 132px;
+	}
+}
+.pz-part {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: 10px;
+	font-size: 12px;
+	color: #9ca3af;
+}
+.pz-part i {
+	width: 8px;
+	height: 8px;
+	border-radius: 9999px;
+	background: var(--hue, #6b7280);
+}

@@ -15,7 +15,6 @@
 import { type TypedResponse, defer, json } from "@remix-run/node"
 import { isbot } from "isbot"
 import { cacheIdentity } from "~/server/cache-identity.server"
-import { INCOMPLETE_PAGE_HEADERS } from "~/server/incomplete-page"
 import { livingRoomAuth } from "~/server/living-room/data.server"
 import { loadStartTitles } from "~/server/living-room/start-titles.server"
 import {
@@ -35,17 +34,34 @@ import {
 	type MemberStartLater,
 	UNREAD_MEMBER,
 } from "~/ui/start/member/member-data"
+// PROTOTYPE (start page, round 1) - throwaway, never merge: the sparks of the prototype's variants.
+import { loadSparks } from "~/prototype/start/kit/sparks.server"
+import type { Spark } from "~/prototype/start/kit/types"
 import { loadStartBrowse } from "./browse.server"
 import { loadMemberStart } from "./member.server"
 
+/** PROTOTYPE: the variants' deal (kit/README.md). Absent on today's page (`?variant=live`). */
+type ProtoData = { sparks?: Spark[]; seed?: string }
+
 export type StartPageData =
-	| { member: false; titles: StartTitle[]; browse: StartBrowseData }
-	| {
+	| ({ member: false; titles: StartTitle[]; browse: StartBrowseData } & ProtoData)
+	| ({
 			member: true
 			titles: StartTitle[]
 			start: MemberStartData
 			browse: StartBrowseData
-	  }
+	  } & ProtoData)
+
+/** PROTOTYPE: how many sparks the first deal holds (a member's own, up to three, come on top). */
+const PROTO_SPARKS = 16
+
+/** PROTOTYPE: the deal for the request, unless it asks for today's page. `?seed=` deals the same sparks again. */
+function protoSparks(request: Request, userId: string | null): Promise<ProtoData> {
+	const params = new URL(request.url).searchParams
+	if (params.get("variant") === "live") return Promise.resolve({})
+	const seed = (params.get("seed") ?? "").slice(0, 40) || Math.random().toString(36).slice(2, 10)
+	return loadSparks({ seed, count: PROTO_SPARKS, userId }).then((sparks) => ({ sparks, seed }))
+}
 
 export async function loadStartPage(request: Request): Promise<{
 	data: StartPageData
@@ -55,14 +71,16 @@ export async function loadStartPage(request: Request): Promise<{
 	const { user, headers } = await livingRoomAuth(request)
 	const shelf = loadStartTitles(getTitleSnapshot(), getDisplayFields)
 	const browsing = loadStartBrowse(cacheIdentity(request).country)
+	// PROTOTYPE: a prototype page is never stored (each load deals new sparks).
+	const sparking = protoSparks(request, user?.id ?? null)
+	headers.set("Cache-Control", "private, no-store")
 	if (!user) {
-		const [titles, browse] = await Promise.all([shelf, browsing])
-		if (!titles.length || !browse.complete)
-			headers.set("Cache-Control", INCOMPLETE_PAGE_HEADERS["Cache-Control"])
-		return { data: { member: false, titles, browse: browse.value }, headers }
+		const [titles, browse, proto] = await Promise.all([shelf, browsing, sparking])
+		return { data: { member: false, titles, browse: browse.value, ...proto }, headers }
 	}
 	// The member's own start never fails the page: without it they get the search and the first steps.
-	const [titles, start, browse] = await Promise.all([
+	const [proto, titles, start, browse] = await Promise.all([
+		sparking,
 		shelf,
 		loadMemberStart(request, user.id).catch((error) => {
 			console.error("Member start: reading the member failed", error)
@@ -74,7 +92,7 @@ export async function loadStartPage(request: Request): Promise<{
 		}),
 	])
 	return {
-		data: { member: true, titles, start: start.data, browse: browse.value },
+		data: { member: true, titles, start: start.data, browse: browse.value, ...proto },
 		headers,
 		later: { userId: user.id, lists: start.later },
 	}

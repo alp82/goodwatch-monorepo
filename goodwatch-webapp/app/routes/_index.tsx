@@ -7,8 +7,16 @@
 // The page is complete in the server's HTML (the H1, the room's painting) and its scripts start after it has painted
 // (utils/start-after-paint.ts). Searches run in the browser only, never from the loader.
 import type { LinksFunction, MetaFunction } from "@remix-run/node"
-import { type ShouldRevalidateFunction, useLoaderData } from "@remix-run/react"
+import {
+	type ShouldRevalidateFunction,
+	useLoaderData,
+	useSearchParams,
+} from "@remix-run/react"
 import { type ComponentProps, useMemo } from "react"
+// PROTOTYPE (start page, round 1) - throwaway, never merge: the variants and their switcher (prototype/start/).
+import { PrototypeSwitcher } from "~/prototype/start/kit/PrototypeSwitcher"
+import { ProtoStateProvider } from "~/prototype/start/kit/proto-state"
+import { LIVE, resolveVariant } from "~/prototype/start/kit/registry"
 import type { startPageLoader } from "~/server/start-page/loader.server"
 import type { StartTitle } from "~/ui/living-room/living-room-data"
 import { StartBrowse } from "~/ui/start/browse/StartBrowse"
@@ -127,7 +135,47 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 		? false
 		: defaultShouldRevalidate
 
+/**
+ * PROTOTYPE: `/?variant=a…e` (or z, the kit's check) renders that variant with the loader's sparks; `?variant=live`
+ * is today's page; no `variant` is the first registered variant. The switcher floats over all of them.
+ */
 export default function Index() {
+	const data = useLoaderData<typeof startPageLoader>()
+	const [params] = useSearchParams()
+	const chosen = resolveVariant(params.get("variant"))
+	const later = useMemo(
+		() => ({
+			forYou: "forYouLater" in data ? data.forYouLater : undefined,
+			hot: "hotLater" in data ? data.hotLater : undefined,
+		}),
+		[data],
+	)
+	// Until the loader's data for a variant is there (coming from today's page), today's page stays.
+	const sparks = chosen === LIVE ? undefined : data.sparks
+	const seed = data.seed ?? ""
+	let page = <LiveStart />
+	if (chosen !== LIVE && sparks) {
+		const shared = { sparks, seed, titles: data.titles, browse: data.browse }
+		page = data.member ? (
+			<chosen.Member key={chosen.key} {...shared} start={data.start} later={later} />
+		) : (
+			<chosen.Guest key={chosen.key} {...shared} />
+		)
+	}
+	return (
+		<ProtoStateProvider>
+			{page}
+			<PrototypeSwitcher
+				current={chosen === LIVE ? LIVE : chosen.key}
+				member={data.member}
+				seed={chosen === LIVE ? undefined : seed}
+			/>
+		</ProtoStateProvider>
+	)
+}
+
+/** Today's page, as on main. */
+function LiveStart() {
 	const data = useLoaderData<typeof startPageLoader>()
 	if (!data.member)
 		return <GuestStart titles={data.titles} browse={data.browse} />
