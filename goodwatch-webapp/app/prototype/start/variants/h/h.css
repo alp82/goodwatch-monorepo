@@ -1,0 +1,1469 @@
+/* PROTOTYPE (start page, round 2) - throwaway, never merge. Variant h, "The whole room".
+   The painted room is the whole first screen: the roll's words stand over the wall and the window like a title
+   card, and the spark's list begins as one row of posters on the floor. The page under the room is the rest of that
+   list. Every class starts with h-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width. `--h-H` is the room's height: the screen under the header. `--h-floor` is what the row takes of it
+   (its bar, one row of posters, the space under them); the painting hangs so that the row stands on the floor in
+   front of the sofa. */
+
+.h-page {
+	--h-bg: var(--color-gray-900, #101828);
+	--h-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.h-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.h-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.h-stage {
+	/* The screen under the site's header. */
+	--h-v: calc(100svh - 4rem);
+	/* The row: how many posters stand across, a poster's width and height. */
+	--h-pad: 16px;
+	--h-n: 2.8;
+	--h-gaps: 2;
+	--h-gx: 10px;
+	--h-col: calc(min(100cqw, 1280px) - var(--h-pad) * 2);
+	--h-cw: calc((var(--h-col) - var(--h-gaps) * var(--h-gx)) / var(--h-n));
+	--h-ph: calc(var(--h-cw) * 1.5 - 4px);
+	--h-barh: 34px;
+	/* The space under the row: the dock's on a phone. */
+	--h-foot: calc(var(--nav-dock-height, 76px) + 8px);
+	--h-floor: calc(var(--h-barh) + var(--h-ph) + var(--h-foot));
+
+	/* Stacked (a phone): the name on the wall, the window and the sofa, then the parts and the dice over the row.
+	   `--h-wall` and `--h-ctrl` are the heights of the two blocks; `--h-p` is where the parts stand in the painting
+	   (a share of its height: the sofa's seat). */
+	--h-wall: 180px;
+	--h-ctrl: 116px;
+	--h-p: 0.66;
+	--h-ih: calc(100cqw * var(--start-hw));
+	--h-H: clamp(
+		calc(var(--h-wall) + 64px + var(--h-ctrl) + var(--h-floor)),
+		var(--h-v),
+		calc(var(--h-ih) * var(--h-p) + 12px + var(--h-ctrl) + var(--h-floor))
+	);
+	--h-ctrl-top: calc(var(--h-H) - var(--h-floor) - var(--h-ctrl));
+	--h-rail-top: calc(var(--h-H) - var(--h-foot) - var(--h-ph));
+
+	--start-img-w: 100cqw;
+	--start-img-h: var(--h-ih);
+	--start-img-left: 0px;
+	--start-img-top: clamp(
+		calc(var(--h-ih) * -0.16),
+		calc(var(--h-ctrl-top) - var(--h-ih) * var(--h-p)),
+		12px
+	);
+	background: var(--h-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.h-stage {
+		--h-pad: 32px;
+		--h-n: 4;
+		--h-gaps: 3;
+		--h-gx: 14px;
+	}
+}
+/* The title card (a wide screen): the words stand centered over the wall and the window, the sofa and the lamp
+   show under them, and the row stands on the floor. `--h-cardh` is the words' height, `--h-band` the strip of the
+   room kept clear between them and the row: from the sofa's top to its seat. The painting is as wide as the
+   screen; its top is cut so the row's posters begin at the sofa's seat (70% of its height). On a very wide screen
+   it stops growing and night closes its sides. */
+@media (min-width: 768px) {
+	.start-stage.h-stage {
+		--h-n: 5;
+		--h-gaps: 4;
+		--h-barh: 44px;
+		--h-strip: 54px;
+		--h-cardh: 354px;
+		--h-min: calc(var(--h-strip) + var(--h-cardh) + 36px + var(--h-floor));
+		--h-v0: max(var(--h-v), var(--h-min));
+		--h-iw: min(100cqw, calc(var(--h-v0) / 0.72 / var(--start-hw)));
+		--h-ih: calc(var(--h-iw) * var(--start-hw));
+		--h-H: max(var(--h-min), min(var(--h-v0), calc(var(--h-ih) * 0.7 + var(--h-ph) + var(--h-foot))));
+		--h-band: calc(var(--h-ih) * 0.16 - var(--h-barh));
+		/* The middle of the words, for the night behind them. */
+		--h-cy: calc(
+			var(--h-strip) + (var(--h-H) - var(--h-floor) - var(--h-band) - var(--h-strip)) / 2
+		);
+		--start-img-w: var(--h-iw);
+		--start-img-left: calc(50cqw - var(--h-iw) * var(--start-fcx));
+		--start-img-top: min(0px, calc(var(--h-rail-top) - var(--h-ih) * 0.7));
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.h-stage {
+		--h-n: 6;
+		--h-gaps: 5;
+		--h-foot: 18px;
+	}
+}
+@media (min-width: 1100px) {
+	.start-stage.h-stage {
+		--h-cardh: 312px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.h-stage {
+		--h-n: 7;
+		--h-gaps: 6;
+	}
+}
+/* A short screen: one more poster across, so the row is lower and the room keeps its place. */
+@media (min-width: 1024px) and (max-height: 800px) {
+	.start-stage.h-stage {
+		--h-n: 7;
+		--h-gaps: 6;
+	}
+}
+@media (min-width: 1280px) and (max-height: 800px) {
+	.start-stage.h-stage {
+		--h-n: 8;
+		--h-gaps: 7;
+	}
+}
+
+.h-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the parts, the dice
+   and the row going over into the page's own color where the painting ends. */
+.h-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--h-ctrl-top) - 64px),
+			rgb(16 24 40 / 0.5) calc(var(--h-ctrl-top) + 8px),
+			rgb(16 24 40 / 0.74) calc(var(--h-ctrl-top) + var(--h-ctrl)),
+			var(--h-bg) min(calc(var(--start-img-top) + var(--h-ih) - 2px), calc(var(--h-H) - var(--h-foot)))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.7) calc(var(--h-wall) - 60px),
+			rgb(8 12 24 / 0) calc(var(--h-wall) + 36px)
+		);
+}
+@media (min-width: 768px) {
+	.h-veil {
+		/* The side fade: none while the painting is as wide as the screen. */
+		--h-e: max(0px, min(180px, calc((100cqw - var(--h-iw)) * 1000)));
+		background:
+			/* The floor under the row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--h-rail-top) - var(--h-barh) - 64px),
+				rgb(16 24 40 / 0.46) calc(var(--h-rail-top) - 6px),
+				rgb(16 24 40 / 0.66) calc(var(--h-rail-top) + var(--h-ph) * 0.5),
+				var(--h-bg) calc(var(--h-H) - 2px)
+			),
+			/* A pool of night behind the words: every one of them reads over the window. */
+			radial-gradient(
+				ellipse 660px 260px at 50% var(--h-cy),
+				rgb(8 12 24 / 0.78) 0,
+				rgb(8 12 24 / 0.66) 38%,
+				rgb(8 12 24 / 0.3) 72%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night under the header. */
+			linear-gradient(to bottom, rgb(8 12 24 / 0.8) 0, rgb(8 12 24 / 0.46) 56px, rgb(8 12 24 / 0) 150px),
+			/* The painting's sides, when a very wide screen shows them. */
+			linear-gradient(
+				to right,
+				var(--h-bg) var(--start-img-left),
+				rgb(16 24 40 / 0) calc(var(--start-img-left) + var(--h-e)),
+				rgb(16 24 40 / 0) calc(var(--start-img-left) + var(--h-iw) - var(--h-e)),
+				var(--h-bg) calc(var(--start-img-left) + var(--h-iw))
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.h-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--h-wall) + 60px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--h-hue), transparent 76%);
+	opacity: 0.12;
+	animation: h-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 768px) {
+	.h-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--h-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.14;
+	}
+}
+@keyframes h-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The row's place on the floor: the shelf keeps its covers out from under it. */
+.h-hold {
+	position: absolute;
+	inset: calc(var(--h-rail-top) - var(--h-barh)) max(0px, calc((100cqw - 1280px) / 2)) 0;
+	pointer-events: none;
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.h-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	min-height: var(--h-H);
+	pointer-events: none;
+}
+.h-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: calc(var(--h-H) - var(--h-floor));
+}
+.h-card {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+.h-gap {
+	flex: 1;
+	min-height: 0;
+}
+.h-band {
+	display: none;
+}
+@media (min-width: 768px) {
+	.h-card {
+		flex: none;
+		align-items: center;
+		margin-block: auto;
+		padding-inline: 32px;
+	}
+	.h-gap {
+		display: none;
+	}
+	.h-band {
+		display: block;
+		flex: 0 1 var(--h-band);
+		min-height: 36px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.h-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	padding-top: 8px;
+}
+.h-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.h-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.h-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.h-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.h-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.h-pitch a:focus-visible,
+.h-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.h-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.h-strip {
+		min-height: var(--h-strip);
+		padding-top: 18px;
+	}
+	.h-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1100px) {
+	.h-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.h-strip-mid {
+		grid-column: 2;
+	}
+	.h-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+	.h-discover-rest {
+		display: none;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.h-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.h-doors::-webkit-scrollbar {
+	display: none;
+}
+.h-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.h-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the parts. Each is a reel
+   of fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.h-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 768px) {
+	.h-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.h-reel {
+	position: relative;
+	height: var(--h-row);
+}
+.h-reel[data-rolling] {
+	overflow: hidden;
+}
+.h-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.h-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--h-row);
+	min-width: 0;
+}
+.h-reel[data-rolling] > .h-reel-strip {
+	will-change: transform;
+	animation: h-reel var(--h-dur, 760ms) both;
+	animation-delay: var(--h-delay, 0ms);
+}
+.h-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes h-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--h-row) * var(--h-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--h-row) * var(--h-rows) * -1));
+	}
+}
+
+.h-head {
+	--h-row: 90px;
+	--h-dur: 640ms;
+}
+.h-head .h-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.h-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.h-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.h-name-long {
+	font-size: 25px;
+}
+.h-line {
+	--h-row: 44px;
+	--h-dur: 620ms;
+	--h-delay: 110ms;
+	margin-top: 2px;
+}
+.h-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.h-head {
+		--h-row: 124px;
+	}
+	.h-head .h-reel-row {
+		padding-bottom: 6px;
+	}
+	.h-kicker {
+		margin-bottom: 6px;
+	}
+	.h-name {
+		font-size: 40px;
+	}
+	.h-name-long {
+		font-size: 36px;
+	}
+	.h-line {
+		--h-row: 54px;
+		margin-top: 4px;
+	}
+	.h-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.h-head {
+		--h-row: 92px;
+	}
+	.h-name {
+		font-size: 52px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.h-name-long {
+		font-size: 44px;
+	}
+	.h-line {
+		--h-row: 34px;
+	}
+	.h-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The parts and the dice. Stacked, they stand over the row, in the thumb's reach. */
+.h-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	height: var(--h-ctrl);
+	padding-inline: 16px;
+}
+@media (min-width: 768px) {
+	.h-ctrl {
+		width: auto;
+		max-width: 100%;
+		height: auto;
+		padding-inline: 0;
+	}
+}
+
+/* The parts: what the spark is made of. Each word in its own color; a part other sparks share can be kept. A kept
+   part stands left of the middle and the others roll right of it, so it never moves. */
+.h-parts {
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px;
+	width: 100%;
+	height: 58px;
+	pointer-events: auto;
+}
+.h-parts[data-held] {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.h-plus {
+	flex: none;
+	align-self: flex-start;
+	margin-top: 9px;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1;
+	color: rgb(156 163 175);
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.h-part-held {
+	display: flex;
+	justify-content: flex-end;
+	min-width: 0;
+}
+.h-part-row {
+	--h-row: 58px;
+	--h-dur: 560ms;
+	flex: 0 1 auto;
+	min-width: 0;
+}
+.h-part-row .h-reel-row {
+	flex-direction: row;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px;
+}
+.h-parts[data-held] .h-part-row .h-reel-row {
+	justify-content: flex-start;
+}
+.h-part {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 3px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 7px 10px 6px;
+	border-radius: 12px;
+	text-align: center;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+button.h-part,
+a.h-part {
+	cursor: pointer;
+	outline: none;
+}
+@media (hover: hover) {
+	button.h-part:hover,
+	a.h-part:hover {
+		background: rgb(255 255 255 / 0.09);
+	}
+}
+button.h-part:active,
+a.h-part:active {
+	background: rgb(255 255 255 / 0.13);
+}
+button.h-part:focus-visible,
+a.h-part:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+button.h-part[aria-pressed="true"] {
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+button.h-part[aria-pressed="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.2),
+		0 0 0 2px #fbbf24;
+}
+.h-part-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--h-part-hue, #fff);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 12px rgb(3 7 18 / 0.9);
+}
+.h-part-foot {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.h-keep {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	color: #fff;
+	transition: opacity 0.3s ease-out;
+}
+.h-keep[data-off] {
+	opacity: 0;
+}
+.h-keep svg {
+	width: 12px;
+	height: 12px;
+}
+button.h-part[aria-pressed="true"] .h-keep {
+	color: #fcd34d;
+}
+@media (min-width: 768px) {
+	.h-parts {
+		height: 62px;
+		margin-top: 4px;
+	}
+	.h-part-row {
+		--h-row: 62px;
+	}
+	.h-part-name {
+		font-size: 19px;
+	}
+	.h-plus {
+		margin-top: 10px;
+		font-size: 20px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice and the ways on. */
+
+.h-go {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+}
+@media (min-width: 768px) {
+	.h-go {
+		margin-top: 12px;
+	}
+}
+
+.h-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: 56px;
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.h-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.h-dice:active {
+	transform: scale(0.96);
+}
+.h-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.h-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.h-die {
+	width: 26px;
+	height: 26px;
+}
+.h-dice[data-rolled] .h-die {
+	animation: h-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes h-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.h-dice[data-busy] .h-die {
+	animation: h-spin 0.7s linear infinite;
+}
+@keyframes h-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.h-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.h-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.h-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.h-dice {
+		height: 60px;
+		padding: 0 28px 0 9px;
+	}
+	.h-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1100px) {
+	.h-dice {
+		height: 68px;
+		gap: 14px;
+		padding: 0 32px 0 10px;
+	}
+	.h-dice-disc {
+		width: 48px;
+		height: 48px;
+	}
+	.h-die {
+		width: 28px;
+		height: 28px;
+	}
+	.h-dice-label {
+		font-size: 23px;
+	}
+}
+
+/* The next two rolls, to pick instead of gamble: one line under the dice (a wide screen only). */
+.h-peeks {
+	display: none;
+}
+@media (min-width: 768px) {
+	.h-peeks {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 18px;
+		max-width: 100%;
+		height: 28px;
+		pointer-events: auto;
+	}
+	.h-peeks > p {
+		flex: none;
+		color: rgb(209 213 219);
+		text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+	}
+}
+.h-peek {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	height: 28px;
+	border-radius: 8px;
+	cursor: pointer;
+	font-size: 14.5px;
+	font-weight: 600;
+	line-height: 1.25;
+	color: rgb(243 244 246);
+	outline: none;
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.9);
+	animation: h-fade 0.3s ease-out both;
+}
+.h-peek i {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 999px;
+	background: var(--h-part-hue, rgb(156 163 175));
+}
+.h-peek span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+@media (hover: hover) {
+	.h-peek:hover span {
+		text-decoration: underline;
+		text-decoration-color: rgb(255 255 255 / 0.5);
+		text-underline-offset: 3px;
+	}
+}
+.h-peek:active {
+	color: #fff;
+}
+.h-peek:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The floor: the rolls so far and the list's own page on the row's top edge, then the row of posters. */
+
+.h-floor {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	min-height: var(--h-floor);
+	padding-bottom: var(--h-foot);
+}
+/* Without a dock under it, the row keeps its foot on the screen's edge: a member's list with a line under each
+   poster stands that much higher on the floor, and the room stays one screen. */
+@media (min-width: 1024px) {
+	.h-floor {
+		justify-content: flex-end;
+		height: var(--h-floor);
+	}
+}
+.h-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--h-barh);
+	padding-bottom: 4px;
+}
+.h-bar > * {
+	pointer-events: auto;
+}
+@media (min-width: 768px) {
+	.h-bar {
+		gap: 16px;
+		padding-bottom: 8px;
+	}
+}
+.h-trail {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px 0;
+	padding-inline: 16px 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+.h-trail::-webkit-scrollbar {
+	display: none;
+}
+.h-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.h-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 30px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.5);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: h-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.h-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--h-part-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.h-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.8);
+	}
+}
+.h-crumb:active {
+	background: rgb(3 7 18 / 0.9);
+}
+.h-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.h-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes h-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+.h-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 30px;
+	margin-left: auto;
+	padding: 0 12px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: #fbbf24;
+	background: rgb(3 7 18 / 0.55);
+	transition: color 0.15s ease-out;
+}
+.h-quiet:hover {
+	color: #fcd34d;
+}
+.h-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.h-quiet:hover svg {
+	transform: translateX(2px);
+}
+/* The row's arrows: where a mouse is. A full view a step. */
+.h-arrows {
+	display: none;
+}
+@media (min-width: 768px) and (hover: hover) {
+	.h-arrows {
+		display: inline-flex;
+		flex: none;
+		gap: 8px;
+		transition: opacity 0.2s ease-out;
+	}
+	.h-arrows:first-child {
+		margin-left: auto;
+	}
+	.h-arrows[data-off] {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+.h-rail-box {
+	position: relative;
+	flex: none;
+	min-height: var(--h-ph);
+}
+/* The row: a native scroll row that snaps to each poster. On a phone it runs to the screen's edges; on a wide
+   screen its ends fade where the posters leave. */
+.h-rail {
+	position: relative;
+	display: flex;
+	gap: var(--h-gx);
+	margin: -8px calc(var(--h-pad) * -1) -12px;
+	padding: 8px var(--h-pad) 12px;
+	scroll-padding-inline: var(--h-pad);
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+	pointer-events: auto;
+}
+.h-rail::-webkit-scrollbar {
+	display: none;
+}
+.h-rail > li {
+	flex: 0 0 var(--h-cw);
+	min-width: 0;
+	scroll-snap-align: start;
+}
+@media (min-width: 768px) {
+	.h-rail {
+		mask-image: linear-gradient(
+			to right,
+			transparent 0,
+			transparent calc(var(--h-pad) - var(--h-gx)),
+			#000 var(--h-pad),
+			#000 calc(100% - var(--h-pad)),
+			transparent calc(100% - var(--h-pad) + var(--h-gx)),
+			transparent 100%
+		);
+	}
+}
+
+/* The hand-over: the posters in sight leave upward, one after another, while the new ones come up from the floor
+   and settle. */
+.h-rail[data-roll] > li:nth-child(-n + 9) {
+	animation: h-in 0.56s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(var(--i) * 36ms + 110ms);
+}
+@keyframes h-in {
+	0% {
+		opacity: 0;
+		transform: translateY(52px);
+	}
+	50% {
+		opacity: 1;
+	}
+	76% {
+		transform: translateY(-5px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.h-leaving {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	pointer-events: none;
+}
+.h-leaving > ul {
+	overflow: visible;
+	mask-image: none;
+	pointer-events: none;
+}
+.h-leaving > ul > li {
+	animation: h-out 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+	animation-delay: calc(var(--i) * 36ms);
+}
+@keyframes h-out {
+	to {
+		opacity: 0;
+		transform: translateY(-40px);
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.h-rail-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: var(--h-ph);
+	pointer-events: none;
+}
+.h-rail-empty[data-roll] {
+	animation: h-fade 0.4s ease-out 0.15s both;
+}
+.h-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	pointer-events: auto;
+}
+.h-note-wide {
+	max-width: none;
+	margin-bottom: 18px;
+	background: rgb(255 255 255 / 0.035);
+}
+@media (min-width: 640px) {
+	.h-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.h-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.h-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.h-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.h-rail .h-under {
+	text-shadow: 0 1px 6px rgb(3 7 18 / 0.9);
+}
+.h-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.05);
+}
+.h-rail .h-blank {
+	background: rgb(3 7 18 / 0.5);
+}
+.h-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.h-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.h-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.h-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.h-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the room: the rest of the list. */
+
+/* Where the dock is (under 1024 px), the room keeps the dock's height free under the row. The rest of the list
+   starts in that space, so nothing empty stands between the row and the grid once the page scrolls. */
+.h-below {
+	position: relative;
+	margin-top: calc((var(--nav-dock-height, 76px) - 12px) * -1);
+	padding-top: 20px;
+}
+@media (min-width: 1024px) {
+	.h-below {
+		margin-top: 0;
+		padding-top: 22px;
+	}
+}
+.h-rest-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 6px 20px;
+	margin-bottom: 14px;
+}
+.h-rest-name {
+	min-width: 0;
+	text-wrap: balance;
+}
+.h-discover-rest {
+	margin-left: auto;
+}
+.h-grid {
+	--h-cols: 3;
+	display: grid;
+	grid-template-columns: repeat(var(--h-cols), minmax(0, 1fr));
+	gap: 14px 10px;
+}
+.h-grid > li {
+	min-width: 0;
+}
+@media (min-width: 640px) {
+	.h-grid {
+		--h-cols: 4;
+		gap: 18px 14px;
+	}
+}
+@media (min-width: 768px) {
+	.h-grid {
+		--h-cols: 5;
+	}
+}
+@media (min-width: 1024px) {
+	.h-grid {
+		--h-cols: 6;
+	}
+}
+@media (min-width: 1280px) {
+	.h-grid {
+		--h-cols: 7;
+	}
+}
+/* The server's grid starts after a phone's first view of the row (three titles); a wider row's first view holds
+   more, and the grid leaves those out too (the same counts as `--h-n` above). Scripts then count for themselves. */
+@media (min-width: 640px) {
+	.h-grid[data-h-base] > li:nth-child(-n + 1) {
+		display: none;
+	}
+}
+@media (min-width: 768px) {
+	.h-grid[data-h-base] > li:nth-child(-n + 2) {
+		display: none;
+	}
+}
+@media (min-width: 1024px) {
+	.h-grid[data-h-base] > li:nth-child(-n + 3) {
+		display: none;
+	}
+}
+@media (min-width: 1280px), (min-width: 1024px) and (max-height: 800px) {
+	.h-grid[data-h-base] > li:nth-child(-n + 4) {
+		display: none;
+	}
+}
+@media (min-width: 1280px) and (max-height: 800px) {
+	.h-grid[data-h-base] > li:nth-child(-n + 5) {
+		display: none;
+	}
+}
+
+.h-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.h-foot:empty {
+	min-height: 0;
+	padding: 8px 0 0;
+}
+
+/* The roll again, kept in reach once the dice has scrolled away. */
+.h-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.h-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.h-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.h-mini[data-on] .h-mini-in {
+	pointer-events: auto;
+}
+.h-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.h-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.h-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.h-mini-roll .h-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes h-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Where the page goes on under the list. */
+.h-after {
+	margin-top: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.h-reel[data-rolling] > .h-reel-strip {
+		animation: h-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.h-reel-row[aria-hidden] {
+		display: none;
+	}
+	.h-rail[data-roll] > li:nth-child(-n + 9) {
+		animation: h-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.h-leaving {
+		display: none;
+	}
+	.h-dice,
+	.h-mini,
+	.h-arrows {
+		transition: none;
+	}
+	.h-dice:hover,
+	.h-dice:active {
+		transform: none;
+	}
+	.h-dice[data-rolled] .h-die,
+	.h-dice[data-busy] .h-die,
+	.h-crumb,
+	.h-peek,
+	.h-glow,
+	.h-rail-empty[data-roll] {
+		animation: none;
+	}
+}

@@ -1,0 +1,1119 @@
+/* PROTOTYPE (start page, round 2) - throwaway, never merge. Variant j, "Quiet roll".
+   Today's start page, almost untouched: the words centered on the wall over the window, the room whole under them,
+   and where the ledge is, the results module standing on the floor and going on down the page. One roll in place of
+   the search. Every class starts with j-. Only transform and opacity animate.
+
+   The numbers. `--j-block` is where the words end (the dice's bottom edge): the sum of the fixed boxes above it, so
+   a roll never moves anything. `--j-top` is where the results module's top edge stands in the stage: what the screen
+   leaves above the module's heading row and most of one row of posters. The painting is sized from the two (the
+   window's top hangs at the dice's foot, the floor in front of the sofa is at the module's top edge), as start.css sizes
+   it from the search block and the ledge. The stage goes on `--j-under` behind the module, which is pulled up over
+   it by the same amount. */
+
+.j-page {
+	--j-bg: var(--color-gray-900, #101828);
+	--j-night: #050a16;
+	/* The screen under the site's header. */
+	--j-v: calc(100svh - 4rem);
+
+	/* The words: the top line, the name (two lines' room), its line, its parts, the dice; and the gaps between. */
+	--j-pad-top: 10px;
+	--j-strip-h: 38px;
+	--j-head-h: 86px;
+	--j-line-h: 42px;
+	--j-parts-h: 44px;
+	--j-dice-h: 52px;
+	--j-gap-strip: 4px;
+	--j-gap-line: 2px;
+	--j-gap-parts: 4px;
+	--j-gap-dice: 8px;
+	--j-block: calc(
+		var(--j-pad-top) + var(--j-strip-h) + var(--j-gap-strip) + var(--j-head-h) + var(--j-gap-line) +
+			var(--j-line-h) + var(--j-gap-parts) + var(--j-parts-h) + var(--j-gap-dice) + var(--j-dice-h)
+	);
+	/* The window's top hangs just behind the dice's foot, so the window shows whole under it. */
+	--j-lift: 26px;
+	--j-win: calc(var(--j-block) - var(--j-lift));
+
+	/* The results module: the page's side padding around it, its heading row, the space under that row, how much of
+	   the first row of posters the first screen shows, and the space kept under it (the dock's on a phone). */
+	--j-pad: 0px;
+	--j-mhead: 46px;
+	--j-lip: calc(var(--j-mhead) + 8px);
+	--j-see: 150px;
+	--j-foot: calc(var(--nav-dock-height, 72px) + 6px);
+	--j-room: 150px;
+	--j-under: 44px;
+
+	/* The painting (room/scene.ts): its height per width, the window's top, and where the module's top edge stands
+	   in it (shares of its height: the floor at the sofa's feet); and the widest it is drawn. */
+	--j-hw: 0.66667;
+	--j-wtop: 0.33;
+	--j-p: 0.655;
+	--j-wmin: 72vw;
+	--j-wmax: max(100vw, 1000px);
+	/* The module's top edge: what the screen leaves above its heading row and most of a row of posters; at least
+	   `--j-room` under the words, and no lower than the painting at its widest reaches (so no bare wall opens up
+	   between the dice and the window on a tall screen). */
+	--j-top: clamp(
+		calc(var(--j-block) + var(--j-room)),
+		calc(var(--j-v) - var(--j-foot) - var(--j-lip) - var(--j-see)),
+		max(
+			calc(var(--j-block) + var(--j-room)),
+			calc(var(--j-win) + var(--j-wmax) * var(--j-hw) * (var(--j-p) - var(--j-wtop)))
+		)
+	);
+
+	position: relative;
+	padding-bottom: 16px;
+}
+@media (min-width: 640px) {
+	.j-page {
+		--j-pad-top: 14px;
+		--j-strip-h: 42px;
+		--j-head-h: 110px;
+		--j-line-h: 50px;
+		--j-parts-h: 48px;
+		--j-dice-h: 56px;
+		--j-gap-strip: 6px;
+		--j-gap-parts: 6px;
+		--j-gap-dice: 12px;
+		--j-pad: 24px;
+		--j-mhead: 52px;
+		--j-lip: calc(var(--j-mhead) + 12px);
+		--j-see: 170px;
+		--j-room: 170px;
+		--j-under: 150px;
+	}
+}
+@media (min-width: 1024px) {
+	.j-page {
+		--j-strip-h: 22px;
+		--j-head-h: 130px;
+		--j-line-h: 26px;
+		--j-gap-line: 4px;
+		--j-gap-parts: 8px;
+		--j-gap-dice: 14px;
+		--j-lift: 22px;
+		--j-pad: 32px;
+		--j-see: 190px;
+		--j-foot: 12px;
+		--j-room: 160px;
+		--j-under: 260px;
+	}
+}
+/* The phone's painting (start.css draws it on an upright phone): its sofa stands lower, and it may run a little past
+   the screen's sides, as today. */
+@media (max-width: 767.98px) and (orientation: portrait), (max-width: 767.98px) and (min-height: 540.02px) {
+	.j-page {
+		--j-hw: 1.5;
+		--j-wtop: 0.29;
+		--j-p: 0.705;
+		--j-wmin: 102vw;
+		--j-wmax: 118vw;
+	}
+}
+/* A short window (a small laptop): a smaller name, so more of the room is left. */
+@media (min-width: 1024px) and (max-height: 820px) {
+	.j-page {
+		--j-head-h: 112px;
+		--j-gap-dice: 10px;
+	}
+}
+
+.j-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: var(--j-pad);
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. The room's own sheet (start.css) places the painting from these numbers. The painting is as
+   tall as the window's top at `--j-win` and the floor line at `--j-top` ask for, within limits that keep the
+   bookcases in view; at a limit the floor line stays put and the window moves. */
+
+.start-stage.j-stage {
+	--j-fit: calc((var(--j-top) - var(--j-win)) / (var(--j-p) - var(--j-wtop)));
+	--start-img-w: clamp(var(--j-wmin), calc(var(--j-fit) / var(--j-hw)), var(--j-wmax));
+	--start-img-h: calc(var(--start-img-w) * var(--j-hw));
+	--start-img-top: calc(var(--j-top) - var(--start-img-h) * var(--j-p));
+	--start-img-left: calc(50cqw - var(--start-img-w) * var(--start-fcx));
+	/* The module's left edge in the stage. */
+	--j-ml: max(var(--j-pad), calc((100cqw - 1280px) / 2 + var(--j-pad)));
+	height: calc(var(--j-top) + var(--j-under));
+	background: var(--j-night);
+}
+
+.j-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting ends, as today's veil: night on the wall above the window (the words stand on it), the page's
+   own color at the stage's foot, and night beside the picture when it is narrower than the stage. */
+.j-veil {
+	--j-n1: calc(var(--start-img-top) + var(--start-img-h) * var(--j-wtop) + 4px);
+	--j-n0: max(0px, var(--start-img-top), calc(var(--j-n1) - 190px));
+	--j-b1: min(calc(var(--j-top) + var(--j-under)), calc(var(--start-img-top) + var(--start-img-h)));
+	--j-e: max(0px, min(160px, calc(var(--start-img-w) * 0.12), calc((100cqw - var(--start-img-w)) * 1000)));
+	--j-x1: calc(var(--start-img-left) + var(--j-e));
+	--j-x3: calc(var(--start-img-left) + var(--start-img-w));
+	--j-x2: calc(var(--j-x3) - var(--j-e));
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			var(--j-night) 0,
+			rgb(5 10 22 / 0.94) var(--j-n0),
+			rgb(5 10 22 / 0.5) calc(var(--j-n0) * 0.4 + var(--j-n1) * 0.6),
+			rgb(5 10 22 / 0) var(--j-n1)
+		),
+		linear-gradient(to bottom, rgb(16 24 40 / 0) calc(var(--j-b1) - 200px), var(--j-bg) var(--j-b1)),
+		linear-gradient(
+			to right,
+			var(--j-night) var(--start-img-left),
+			rgb(5 10 22 / 0) var(--j-x1),
+			rgb(5 10 22 / 0) var(--j-x2),
+			var(--j-night) var(--j-x3)
+		);
+}
+
+/* The module's place over the stage's foot: the shelf keeps its covers out from under it. */
+.j-hold {
+	position: absolute;
+	inset: var(--j-top) var(--j-ml) 0;
+	pointer-events: none;
+}
+
+/* The column over the room. Only its controls take the pointer, so the shelf's covers stay in reach. */
+.j-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	height: var(--j-top);
+	padding: var(--j-pad-top) 16px 0;
+	text-align: center;
+	pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The quiet top line: a guest's one sentence about GoodWatch with the way to Discover; a member's, the way alone. */
+
+.j-strip {
+	display: flex;
+	flex: none;
+	align-items: flex-start;
+	justify-content: center;
+	width: 100%;
+	height: var(--j-strip-h);
+	margin-bottom: var(--j-gap-strip);
+}
+.j-pitch {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: center;
+	gap: 0 10px;
+	max-width: 100%;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(209 213 219);
+	pointer-events: auto;
+}
+.j-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.j-pitch-more {
+	display: none;
+}
+.j-pitch-links {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 10px;
+	white-space: nowrap;
+}
+.j-pitch-links > i {
+	align-self: center;
+	width: 3px;
+	height: 3px;
+	border-radius: 999px;
+	background: rgb(107 114 128);
+}
+.j-pitch-links a {
+	font-size: inherit;
+	line-height: inherit;
+}
+.j-how {
+	font-weight: 600;
+	color: #fbbf24;
+	border-radius: 4px;
+	transition: color 0.15s ease-out;
+}
+.j-how:hover {
+	color: #fcd34d;
+}
+.j-how:focus-visible,
+.j-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+@media (min-width: 640px) {
+	.j-pitch {
+		font-size: 14px;
+		line-height: 20px;
+	}
+	.j-pitch-more {
+		display: inline;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) under its eyebrow, the line, the parts, the dice. Each is a reel of fixed
+   height, so nothing under them moves when the words change, and the dice stays under the thumb. */
+
+.j-words {
+	position: relative;
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: min(100%, 780px);
+}
+.j-words > :not(.j-pool) {
+	position: relative;
+}
+/* A soft pool of shadow under the words, so they read where the night thins out (as today's search block has). */
+.j-pool {
+	position: absolute;
+	left: 50%;
+	top: -40px;
+	width: min(1100px, 190%);
+	height: calc(100% + 70px);
+	translate: -50% 0;
+	pointer-events: none;
+	background: radial-gradient(
+		ellipse 50% 50% at 50% 46%,
+		rgb(2 4 10 / 0.72) 0%,
+		rgb(2 4 10 / 0.5) 42%,
+		rgb(2 4 10 / 0.18) 76%,
+		rgb(2 4 10 / 0) 100%
+	);
+}
+
+.j-reel {
+	position: relative;
+	width: 100%;
+	height: var(--j-row);
+}
+.j-reel[data-rolling] {
+	overflow: hidden;
+}
+.j-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.j-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--j-row);
+	min-width: 0;
+}
+.j-reel[data-rolling] > .j-reel-strip {
+	will-change: transform;
+	animation: j-reel var(--j-dur, 760ms) both;
+	animation-delay: var(--j-delay, 0ms);
+}
+.j-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes j-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--j-row) * var(--j-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--j-row) * var(--j-rows) * -1));
+	}
+}
+
+.j-head {
+	--j-row: var(--j-head-h);
+	--j-dur: 640ms;
+}
+.j-head .j-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 4px;
+}
+.j-kicker {
+	margin-bottom: 5px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.j-name {
+	max-width: 100%;
+	margin: 0;
+	font-size: 27px;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow:
+		0 2px 4px rgb(0 0 0 / 0.6),
+		0 8px 40px rgb(0 0 0 / 0.85);
+}
+.j-name-long {
+	font-size: 24px;
+}
+.j-line {
+	--j-row: var(--j-line-h);
+	--j-dur: 620ms;
+	--j-delay: 110ms;
+	margin-top: var(--j-gap-line);
+}
+.j-line-text {
+	max-width: 46rem;
+	margin: 0;
+	font-size: 15px;
+	line-height: 21px;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow:
+		0 1px 3px rgb(0 0 0 / 0.9),
+		0 4px 18px rgb(0 0 0 / 0.8);
+}
+@media (min-width: 640px) {
+	.j-kicker {
+		margin-bottom: 6px;
+	}
+	.j-name {
+		font-size: 36px;
+		line-height: 1.08;
+	}
+	.j-name-long {
+		font-size: 32px;
+	}
+	.j-line-text {
+		font-size: 17px;
+		line-height: 25px;
+	}
+}
+@media (min-width: 1024px) {
+	.j-name {
+		font-size: 48px;
+		line-height: 1.06;
+		letter-spacing: -0.02em;
+	}
+	.j-name-long {
+		font-size: 40px;
+	}
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+	.j-name {
+		font-size: 40px;
+	}
+	.j-name-long {
+		font-size: 34px;
+	}
+}
+
+/* The parts: what the spark is made of, each word in its own color with what kind of thing it is under it. */
+.j-part-row {
+	--j-row: var(--j-parts-h);
+	--j-dur: 560ms;
+	margin-top: var(--j-gap-parts);
+}
+.j-parts {
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px;
+	width: 100%;
+}
+.j-part {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	padding: 3px 8px 0;
+	border-radius: 8px;
+	pointer-events: auto;
+}
+a.j-part {
+	pointer-events: auto;
+	outline: none;
+}
+a.j-part:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.j-part-name {
+	white-space: nowrap;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--j-part-hue, #fff);
+	text-shadow:
+		0 1px 3px rgb(0 0 0 / 0.9),
+		0 2px 14px rgb(0 0 0 / 0.85);
+}
+.j-part-foot {
+	white-space: nowrap;
+	font-size: 10.5px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(156 163 175);
+	text-shadow: 0 1px 8px rgb(0 0 0 / 0.9);
+}
+.j-plus {
+	flex: none;
+	margin-top: 4px;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1;
+	color: rgb(156 163 175);
+	text-shadow: 0 1px 8px rgb(0 0 0 / 0.9);
+}
+/* A phone, and more words than one line holds: the words wrap onto two lines, without their kinds. */
+@media (max-width: 639.98px) {
+	.j-parts[data-tight] {
+		flex-wrap: wrap;
+		align-content: flex-start;
+		gap: 3px 0;
+	}
+	.j-parts[data-tight] .j-part {
+		padding: 0 5px;
+	}
+	.j-parts[data-tight] .j-part-foot {
+		display: none;
+	}
+	.j-parts[data-tight] .j-plus {
+		margin-top: 1px;
+	}
+}
+@media (min-width: 640px) {
+	.j-part-name {
+		font-size: 18px;
+	}
+	.j-part-foot {
+		font-size: 11px;
+	}
+	.j-plus {
+		margin-top: 5px;
+		font-size: 18px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice: the page's one amber button, where the search field was. */
+
+.j-go {
+	display: flex;
+	justify-content: center;
+	margin-top: var(--j-gap-dice);
+}
+.j-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 11px;
+	height: var(--j-dice-h);
+	padding: 0 24px 0 7px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.55),
+		0 8px 28px rgb(251 191 36 / 0.26);
+	outline: none;
+	pointer-events: auto;
+	-webkit-tap-highlight-color: transparent;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.j-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.j-dice:active {
+	transform: scale(0.96);
+}
+.j-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.j-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: calc(var(--j-dice-h) - 14px);
+	height: calc(var(--j-dice-h) - 14px);
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.j-die {
+	width: 24px;
+	height: 24px;
+}
+.j-dice[data-rolled] .j-die {
+	animation: j-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes j-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.j-dice[data-busy] .j-die {
+	animation: j-spin 0.7s linear infinite;
+}
+@keyframes j-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.j-dice-label {
+	white-space: nowrap;
+	font-size: 18px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+@media (min-width: 640px) {
+	.j-dice {
+		gap: 12px;
+		padding: 0 28px 0 8px;
+	}
+	.j-dice-disc {
+		width: calc(var(--j-dice-h) - 16px);
+		height: calc(var(--j-dice-h) - 16px);
+	}
+	.j-dice-label {
+		font-size: 20px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The results module: the site's framed card (spotlight/spotlight.css), standing on the room's floor where the
+   ledge is and going on down the page. Its heading row says what it shows; the posters start right under it. */
+
+.j-below {
+	position: relative;
+	z-index: 11;
+	margin-top: calc(var(--j-under) * -1);
+}
+.j-module {
+	--j-r: 20px;
+	--j-mx: 8px;
+	position: relative;
+	padding: 0 var(--j-mx) 4px;
+	border-radius: var(--j-r) var(--j-r) 0 0;
+	background: #030712;
+	box-shadow:
+		0 -22px 70px rgb(0 0 0 / 0.6),
+		0 12px 30px rgb(0 0 0 / 0.35),
+		inset 0 1px 0 rgb(255 255 255 / 0.07),
+		0 0 0 1px rgb(251 191 36 / 0.22);
+}
+@media (min-width: 640px) {
+	.j-module {
+		--j-r: 24px;
+		--j-mx: 20px;
+		border-radius: var(--j-r);
+	}
+}
+
+.j-mhead {
+	position: relative;
+	z-index: 3;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	height: var(--j-mhead);
+	margin-inline: calc(var(--j-mx) * -1);
+	padding-inline: 14px;
+	border-bottom: 1px solid rgb(255 255 255 / 0.06);
+	border-radius: var(--j-r) var(--j-r) 0 0;
+	background: #030712;
+}
+@media (min-width: 640px) {
+	.j-mhead {
+		padding-inline: var(--j-mx);
+	}
+}
+/* What the module shows, and the rolls before it: one row that scrolls sideways when it is long. */
+.j-run {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	height: 100%;
+	margin-left: -14px;
+	padding-left: 14px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
+}
+.j-run::-webkit-scrollbar {
+	display: none;
+}
+.j-mtitle {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	margin: 0 6px 0 0;
+	white-space: nowrap;
+	font-size: 14.5px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: #fff;
+}
+.j-crumb i {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 999px;
+	background: var(--j-part-hue, rgb(107 114 128));
+}
+@media (min-width: 640px) {
+	.j-mtitle {
+		font-size: 16px;
+	}
+}
+.j-trail {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 2px;
+	padding-left: 12px;
+	border-left: 1px solid rgb(255 255 255 / 0.1);
+	animation: j-fade 0.35s ease-out both;
+}
+.j-trail > p {
+	flex: none;
+	margin-right: 6px;
+}
+.j-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 32px;
+	padding: 0 10px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(156 163 175);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: j-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.j-crumb i {
+	width: 6px;
+	height: 6px;
+	opacity: 0.8;
+}
+@media (hover: hover) {
+	.j-crumb:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+}
+.j-crumb:active {
+	color: #fff;
+	background: rgb(255 255 255 / 0.12);
+}
+.j-crumb:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+@keyframes j-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+/* A member's lists: quiet tabs in the module's heading row. */
+.j-tabs {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 2px;
+	margin-left: -2px;
+	padding-right: 22px;
+}
+.j-tab {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 32px;
+	padding: 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: rgb(156 163 175);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.j-tab:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.06);
+	}
+}
+.j-tab:active {
+	background: rgb(255 255 255 / 0.1);
+}
+.j-tab:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.j-tab[aria-checked="true"] {
+	color: #fff;
+	background: rgb(255 255 255 / 0.12);
+}
+.j-tab-die {
+	width: 15px;
+	height: 15px;
+}
+
+.j-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	margin-left: auto;
+	border-radius: 4px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.j-quiet:hover {
+	color: #fcd34d;
+}
+.j-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.j-quiet:hover svg {
+	transform: translateX(2px);
+}
+@media (min-width: 640px) {
+	.j-quiet {
+		font-size: 14px;
+	}
+}
+
+.j-results {
+	position: relative;
+	padding-top: calc(var(--j-lip) - var(--j-mhead));
+}
+.j-grid {
+	--j-cols: 3;
+	display: grid;
+	grid-template-columns: repeat(var(--j-cols), minmax(0, 1fr));
+	gap: 12px 7px;
+}
+.j-grid > li {
+	min-width: 0;
+}
+@media (min-width: 640px) {
+	.j-grid {
+		--j-cols: 4;
+		gap: 18px 14px;
+	}
+}
+@media (min-width: 768px) {
+	.j-grid {
+		--j-cols: 5;
+	}
+}
+@media (min-width: 1024px) {
+	.j-grid {
+		--j-cols: 6;
+	}
+}
+@media (min-width: 1280px) {
+	.j-grid {
+		--j-cols: 7;
+	}
+}
+
+@media (min-width: 640px) {
+	.j-grid-own {
+		--j-cols: 4;
+	}
+}
+@media (min-width: 1024px) {
+	.j-grid-own {
+		--j-cols: 6;
+	}
+}
+
+/* The hand-over: every column is a reel. The posters on show leave upward, column after column, while the new
+   ones come up from below and settle. */
+.j-grid[data-roll] > li:nth-child(-n + 28) {
+	animation: j-in 0.56s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(mod(var(--i), var(--j-cols)) * 36ms + 110ms);
+}
+@keyframes j-in {
+	0% {
+		opacity: 0;
+		transform: translateY(52px);
+	}
+	50% {
+		opacity: 1;
+	}
+	76% {
+		transform: translateY(-5px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.j-leaving {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	pointer-events: none;
+}
+.j-leaving > ul > li {
+	animation: j-out 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+	animation-delay: calc(mod(var(--i), var(--j-cols)) * 36ms);
+}
+@keyframes j-out {
+	to {
+		opacity: 0;
+		transform: translateY(-40px);
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.j-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.j-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.j-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.j-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.04);
+}
+.j-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.03);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.j-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(251 191 36 / 0.08);
+}
+.j-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.j-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.j-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+.j-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 64px;
+	padding: 26px 0 22px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+
+/* The roll again, kept in reach once the dice has scrolled away. */
+.j-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.j-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.j-mini-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: max(12px, var(--j-pad, 0px));
+}
+.j-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.94);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.j-mini[data-on] .j-mini-in {
+	pointer-events: auto;
+}
+.j-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.j-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.j-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.j-mini-roll .j-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes j-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Where the page goes on under the results. */
+.j-after {
+	margin-top: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.j-reel[data-rolling] > .j-reel-strip {
+		animation: j-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.j-reel-row[aria-hidden] {
+		display: none;
+	}
+	.j-grid[data-roll] > li:nth-child(-n + 28) {
+		animation: j-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.j-leaving {
+		display: none;
+	}
+	.j-dice,
+	.j-mini {
+		transition: none;
+	}
+	.j-dice:hover,
+	.j-dice:active {
+		transform: none;
+	}
+	.j-dice[data-rolled] .j-die,
+	.j-dice[data-busy] .j-die,
+	.j-crumb,
+	.j-trail {
+		animation: none;
+	}
+}

@@ -1,0 +1,1799 @@
+/* PROTOTYPE (start page, round 2) - throwaway, never merge. Variant i, "Tonight's pick".
+   One spark at a time inside the whole painted room, and its lead title standing in the room as a spotlight card;
+   the rest of the spark is the page under the room. Every class starts with i-. Only transform and opacity animate.
+
+   The numbers. On a wide screen `--i-top` is the room's height: what the screen leaves above the results' heading
+   and a strip of their first row, so it is plain that the list goes on. The painting is as tall as that, the card as
+   tall as the room allows, and its poster takes what the card's words leave. Stacked (phones, upright screens):
+   `--i-card-top` is where the card stands, under the words and a gap that shows the window and the sofa.
+   Lengths in cqw are resolved where they are used: inside the stage, the size container of the page's width. */
+
+.i-page {
+	--i-bg: var(--color-gray-900, #101828);
+	--i-hue: #fbbf24;
+	/* The screen under the site's header. */
+	--i-v: calc(100svh - 4rem);
+	--i-pad: 16px;
+	/* The content column's left edge. */
+	--i-wl: max(var(--i-pad), calc((100cqw - 1280px) / 2 + var(--i-pad)));
+	/* The space kept free at the screen's foot: the dock's on a phone. */
+	--i-foot: calc(var(--nav-dock-height, 76px) + 8px);
+
+	/* Stacked: the words' block (the strip, the name, the line) ends at `--i-words-b`; the gap under it shows the
+	   room; then the card (`--i-card-h`) and the dice, all on the first screen, clear of the dock (and of the
+	   prototype's switcher over it). On a phone the parts and the next two follow under the dice. */
+	--i-words-b: 198px;
+	--i-card-h: 200px;
+	--i-gap: clamp(56px, calc(var(--i-v) - var(--i-foot) - var(--i-words-b) - var(--i-card-h) - 136px), 236px);
+	--i-card-top: calc(var(--i-words-b) + var(--i-gap));
+
+	position: relative;
+	padding-bottom: 16px;
+}
+@media (min-width: 640px) {
+	.i-page {
+		--i-pad: 32px;
+	}
+}
+@media (min-width: 768px) {
+	.i-page {
+		--i-words-b: 246px;
+		--i-card-h: 216px;
+		--i-foot: 16px;
+		--i-gap: clamp(72px, calc(var(--i-v) - var(--i-foot) - var(--i-words-b) - var(--i-card-h) - 170px), 230px);
+	}
+}
+/* Side by side (a desktop): the words on the left, the card on the right, the room as tall as the stage. The card's
+   poster is what the room's height leaves: `--i-rest` is everything else in the card (i.css `.i-lead-card`). */
+@media (min-width: 1200px) and (orientation: landscape) {
+	.i-page {
+		--i-top: clamp(620px, calc(var(--i-v) - 126px), 740px);
+		--i-facts: 170px;
+		--i-rest: calc(var(--i-facts) + 114px);
+		--i-card-h: calc(var(--i-top) - 90px);
+		--i-poster-h: calc(var(--i-card-h) - var(--i-rest));
+		--i-card-w: calc(var(--i-poster-h) * 0.66667 + 24px);
+	}
+}
+/* A low screen: the card says less, so its poster keeps its size. */
+@media (min-width: 1200px) and (orientation: landscape) and (max-height: 860px) {
+	.i-page {
+		--i-facts: 128px;
+	}
+}
+
+.i-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: var(--i-pad);
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. The room's own sheet (start.css) places the painting from these numbers. */
+
+.start-stage.i-stage {
+	--start-img-w: 100cqw;
+	--start-img-h: calc(var(--start-img-w) * var(--start-hw));
+	--start-img-left: 0px;
+	/* The card stands on the floor: its top edge a little above the sofa's feet (`--i-sofa` of the painting's
+	   height). On a tall screen the painting hangs from the top and the card stands lower on the rug. */
+	--i-sofa: 0.7;
+	--start-img-top: clamp(
+		calc(var(--start-img-h) * -0.16),
+		calc(var(--i-card-top) - var(--start-img-h) * var(--i-sofa)),
+		0px
+	);
+	/* Where the painting ends. */
+	--i-img-b: calc(var(--start-img-top) + var(--start-img-h));
+	background: var(--i-bg);
+}
+@media (min-width: 768px) {
+	.start-stage.i-stage {
+		--i-sofa: 0.78;
+	}
+}
+@media (min-width: 1200px) and (orientation: landscape) {
+	.start-stage.i-stage {
+		height: var(--i-top);
+		--start-img-h: calc(var(--i-top) * 1.02);
+		--start-img-w: calc(var(--start-img-h) / var(--start-hw));
+		--start-img-top: 0px;
+		/* The card's left edge. The lamp (its shade ends at 82% of the painting's width) stands right beside it, a
+		   third of the shade behind the card; the bookcase on the right is the card's backdrop. */
+		--i-card-left: calc(100cqw - var(--i-wl) - var(--i-card-w));
+		--start-img-left: calc(var(--i-card-left) + 10px - var(--start-img-w) * 0.792);
+	}
+}
+
+.i-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the words, a shade over the floor that the card
+   and the dice stand on, and the page's own color where the painting ends. */
+.i-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) min(calc(var(--i-card-top) - 64px), calc(var(--i-img-b) - 190px)),
+			rgb(16 24 40 / 0.5) min(calc(var(--i-card-top) + 10px), calc(var(--i-img-b) - 110px)),
+			rgb(16 24 40 / 0.84) min(calc(var(--i-card-top) + var(--i-card-h) * 0.7), calc(var(--i-img-b) - 40px)),
+			var(--i-bg) min(calc(var(--i-card-top) + var(--i-card-h) + 30px), calc(var(--i-img-b) - 2px))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.82) 0,
+			rgb(8 12 24 / 0.64) calc(var(--i-words-b) - 46px),
+			rgb(8 12 24 / 0) calc(var(--i-words-b) + 26px)
+		);
+}
+@media (min-width: 1200px) and (orientation: landscape) {
+	.i-veil {
+		--i-il: var(--start-img-left);
+		--i-iw: var(--start-img-w);
+		background:
+			/* The floor gives way to the page, where the list begins. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--i-top) - 150px),
+				rgb(16 24 40 / 0.5) calc(var(--i-top) - 56px),
+				var(--i-bg) calc(var(--i-top) - 2px)
+			),
+			/* The words' side: the bookcase on the left stays, dimmed; the window and the sofa are clear. */
+			linear-gradient(
+				to right,
+				var(--i-bg) 0,
+				var(--i-bg) calc(var(--i-il) + var(--i-iw) * 0.012),
+				rgb(16 24 40 / 0.9) calc(var(--i-il) + var(--i-iw) * 0.07),
+				rgb(16 24 40 / 0.76) calc(var(--i-il) + var(--i-iw) * 0.2),
+				rgb(16 24 40 / 0.5) calc(var(--i-il) + var(--i-iw) * 0.3),
+				rgb(16 24 40 / 0.16) calc(var(--i-il) + var(--i-iw) * 0.39),
+				rgb(16 24 40 / 0) calc(var(--i-il) + var(--i-iw) * 0.46)
+			),
+			/* The painting's right edge, behind and above the card. */
+			linear-gradient(
+				to right,
+				rgb(16 24 40 / 0) calc(var(--i-il) + var(--i-iw) * 0.9),
+				var(--i-bg) calc(var(--i-il) + var(--i-iw) * 0.996)
+			),
+			/* Night under the header. */
+			linear-gradient(to bottom, rgb(8 12 24 / 0.8) 0, rgb(8 12 24 / 0.5) 50px, rgb(8 12 24 / 0) 128px);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.i-glow {
+	position: absolute;
+	left: -12%;
+	top: -20%;
+	width: 70%;
+	height: 110%;
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--i-hue), transparent 72%);
+	opacity: 0.12;
+	animation: i-fade-glow 0.7s ease-out both;
+}
+@keyframes i-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its blocks take pointer events, so the shelf's covers stay in reach.
+   Stacked, in this order: the strip, the words, the gap (the room), the card, the parts, the dice, the trail. */
+.i-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	padding-block: 10px 6px;
+	pointer-events: none;
+}
+.i-stage-in > * {
+	pointer-events: auto;
+}
+.i-stage-in > .i-gap {
+	flex: none;
+	height: var(--i-gap);
+	pointer-events: none;
+}
+.i-card-slot {
+	flex: none;
+	min-height: var(--i-card-h);
+}
+.i-trail-slot {
+	display: flex;
+	order: 4;
+	align-items: center;
+	min-width: 0;
+}
+/* A phone: the dice right under the card, in the thumb's reach; what the spark is made of and the next two after it. */
+@media (max-width: 767.98px) {
+	.i-stage-in > .i-go {
+		display: contents;
+	}
+	.i-stage-in .i-dice {
+		order: 1;
+		margin-top: 8px;
+	}
+	.i-stage-in > .i-parts {
+		order: 2;
+		margin-top: 10px;
+	}
+	.i-stage-in .i-peeks {
+		order: 3;
+		margin-top: 2px;
+	}
+}
+.i-trail-slot:not(:empty) {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.i-stage-in {
+		padding-block: 18px 10px;
+	}
+	.i-card-slot {
+		max-width: 480px;
+	}
+}
+/* Side by side: the words' blocks in the left column, a little above the middle; the card in the right one, on the
+   floor; the trail at the left column's foot. */
+@media (min-width: 1200px) and (orientation: landscape) {
+	.i-stage-in {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) var(--i-card-w);
+		grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1.3fr) auto;
+		grid-template-areas:
+			"strip strip"
+			". card"
+			"words card"
+			"parts card"
+			"go card"
+			". card"
+			"trail card";
+		column-gap: 40px;
+		height: var(--i-top);
+		padding-block: 18px 0;
+	}
+	.i-stage-in > .i-gap {
+		display: none;
+	}
+	.i-strip {
+		grid-area: strip;
+	}
+	.i-words {
+		grid-area: words;
+	}
+	.i-parts {
+		grid-area: parts;
+	}
+	.i-go {
+		grid-area: go;
+	}
+	.i-parts,
+	.i-go {
+		max-width: 520px;
+	}
+	/* A soft pool of shadow under the words and under the next two, so they read where the veil is thin (as
+	   today's search block has). The dice's row stays unpositioned: the Discover link in it is placed from the
+	   stage's corner. */
+	.i-words {
+		position: relative;
+		isolation: isolate;
+	}
+	.i-words::before {
+		content: "";
+		position: absolute;
+		inset: -36px -110px -30px -120px;
+		z-index: -1;
+		pointer-events: none;
+		background: radial-gradient(ellipse 50% 50% at 46% 50%, rgb(8 12 24 / 0.46), rgb(8 12 24 / 0) 100%);
+	}
+	.i-go .i-peeks {
+		margin: -22px -70px -22px -26px;
+		padding: 22px 70px 22px 26px;
+		background: radial-gradient(ellipse 50% 50% at 50% 50%, rgb(8 12 24 / 0.5), rgb(8 12 24 / 0) 100%);
+	}
+	.i-card-slot {
+		grid-area: card;
+		align-self: end;
+		max-width: none;
+		min-height: 0;
+		margin-bottom: 24px;
+	}
+	.i-trail-slot,
+	.i-trail-slot:not(:empty) {
+		grid-area: trail;
+		height: 36px;
+		margin: 0 0 14px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists. */
+
+.i-strip {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 36px;
+}
+.i-pitch {
+	max-width: 44rem;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.i-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.i-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.i-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.i-pitch a:focus-visible,
+.i-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+@media (min-width: 768px) {
+	.i-pitch {
+		font-size: 14px;
+	}
+}
+.i-peeks-top {
+	display: flex;
+	grid-column: 1 / -1;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 24px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.i-discover {
+	display: flex;
+	align-items: center;
+	margin-left: auto;
+}
+@media (min-width: 768px) {
+	.i-strip {
+		padding-right: 270px;
+	}
+	.i-peeks-top {
+		min-height: 16px;
+	}
+	.i-discover {
+		position: absolute;
+		top: 18px;
+		right: 32px;
+		min-height: 36px;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.i-doors {
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+@media (min-width: 640px) {
+	.i-doors {
+		margin-inline: -32px;
+		padding-inline: 32px;
+	}
+}
+.i-doors::-webkit-scrollbar {
+	display: none;
+}
+.i-doors > div {
+	width: max-content;
+	max-width: none;
+	background: rgb(3 7 18 / 0.55);
+}
+.i-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, and the line under it. Each is a reel of fixed
+   height, so nothing under them moves when the words change, and the dice stays under the thumb. */
+
+.i-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	max-width: 100%;
+	padding-top: 4px;
+}
+@media (min-width: 768px) {
+	.i-words {
+		max-width: min(100%, 640px);
+		padding-top: 6px;
+	}
+}
+@media (min-width: 1200px) and (orientation: landscape) {
+	.i-words {
+		max-width: 520px;
+	}
+}
+
+.i-reel {
+	position: relative;
+	height: var(--i-row);
+}
+.i-reel[data-rolling] {
+	overflow: hidden;
+}
+.i-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.i-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: var(--i-row);
+	min-width: 0;
+}
+.i-reel[data-rolling] > .i-reel-strip {
+	will-change: transform;
+	animation: i-reel var(--i-dur, 760ms) both;
+	animation-delay: var(--i-delay, 0ms);
+}
+.i-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes i-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--i-row) * var(--i-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--i-row) * var(--i-rows) * -1));
+	}
+}
+
+.i-head {
+	--i-row: 96px;
+	--i-dur: 640ms;
+}
+.i-head .i-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 6px;
+}
+.i-kicker {
+	margin-bottom: 5px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.i-name {
+	margin: 0;
+	font-size: 30px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.i-name-long {
+	font-size: 27px;
+}
+.i-line {
+	--i-row: 46px;
+	--i-dur: 620ms;
+	--i-delay: 110ms;
+	margin-top: 2px;
+}
+.i-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: pretty;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.i-head {
+		--i-row: 124px;
+	}
+	.i-name {
+		font-size: 40px;
+	}
+	.i-name-long {
+		font-size: 36px;
+	}
+	.i-line {
+		--i-row: 54px;
+		margin-top: 4px;
+	}
+	.i-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.i-head {
+		--i-row: 136px;
+	}
+	.i-name {
+		font-size: 46px;
+		line-height: 1.06;
+	}
+	.i-name-long {
+		font-size: 38px;
+		line-height: 1.1;
+	}
+	.i-line {
+		--i-row: 54px;
+	}
+	.i-line-text {
+		font-size: 18px;
+		line-height: 1.4;
+	}
+}
+
+/* The parts: what the spark is made of. Each word in its own color; a part other sparks share can be kept. */
+.i-parts {
+	display: flex;
+	align-items: flex-start;
+	gap: 2px;
+	min-height: 64px;
+	margin: 6px 0 0 -10px;
+}
+.i-plus {
+	flex: none;
+	align-self: flex-start;
+	margin-top: 9px;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1;
+	color: rgb(107 114 128);
+}
+.i-part-held {
+	flex: none;
+	max-width: 60%;
+}
+.i-part-row {
+	--i-row: 64px;
+	--i-dur: 560ms;
+	flex: 1;
+	min-width: 0;
+}
+.i-part-row .i-reel-row {
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 2px;
+}
+.i-part {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 7px 10px 6px;
+	border-radius: 12px;
+	text-align: left;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+button.i-part {
+	cursor: pointer;
+	outline: none;
+}
+@media (hover: hover) {
+	button.i-part:hover {
+		background: rgb(255 255 255 / 0.07);
+	}
+}
+button.i-part:active {
+	background: rgb(255 255 255 / 0.1);
+}
+button.i-part:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+button.i-part[aria-pressed="true"] {
+	background: rgb(255 255 255 / 0.12);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+button.i-part[aria-pressed="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.15),
+		0 0 0 2px #fbbf24;
+}
+.i-part-name {
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--i-part-hue, #fff);
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.i-part-foot {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(156 163 175);
+}
+.i-keep {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	color: rgb(209 213 219);
+	transition: opacity 0.3s ease-out;
+}
+.i-keep[data-off] {
+	opacity: 0;
+}
+.i-keep svg {
+	width: 12px;
+	height: 12px;
+}
+button.i-part[aria-pressed="true"] .i-keep {
+	color: #fcd34d;
+}
+@media (min-width: 768px) {
+	.i-parts {
+		min-height: 62px;
+		margin-top: 4px;
+	}
+	.i-part-row {
+		--i-row: 62px;
+	}
+	.i-part-name {
+		font-size: 19px;
+	}
+	.i-plus {
+		margin-top: 10px;
+		font-size: 20px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice and the ways on. */
+
+.i-go {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 6px;
+}
+@media (min-width: 768px) {
+	.i-go {
+		flex-direction: row;
+		align-items: center;
+		gap: 26px;
+		margin-top: 12px;
+	}
+}
+
+.i-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: 60px;
+	padding: 0 26px 0 9px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.i-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.i-dice:active {
+	transform: scale(0.96);
+}
+.i-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.i-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.i-die {
+	width: 26px;
+	height: 26px;
+}
+.i-dice[data-rolled] .i-die {
+	animation: i-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes i-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.i-dice[data-busy] .i-die {
+	animation: i-spin 0.7s linear infinite;
+}
+@keyframes i-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.i-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.i-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.i-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (max-width: 767.98px) {
+	.i-dice {
+		justify-content: center;
+		width: 100%;
+		height: 56px;
+	}
+	.i-dice-disc {
+		width: 40px;
+		height: 40px;
+	}
+}
+@media (min-width: 1024px) {
+	.i-dice {
+		height: 68px;
+		gap: 14px;
+		padding: 0 32px 0 10px;
+	}
+	.i-dice-disc {
+		width: 48px;
+		height: 48px;
+	}
+	.i-die {
+		width: 28px;
+		height: 28px;
+	}
+	.i-dice-label {
+		font-size: 23px;
+	}
+}
+
+/* The next two rolls, to pick instead of gamble. */
+.i-peeks {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 2px 8px;
+	min-width: 0;
+	min-height: 60px;
+}
+.i-peek {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	min-width: 0;
+	min-height: 40px;
+	padding: 5px 8px 5px 0;
+	border-radius: 8px;
+	cursor: pointer;
+	text-align: left;
+	font-size: 13.5px;
+	font-weight: 600;
+	line-height: 1.25;
+	color: rgb(243 244 246);
+	outline: none;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+	animation: i-fade 0.3s ease-out both;
+}
+.i-peek i {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin-top: 4px;
+	border-radius: 999px;
+	background: var(--i-part-hue, rgb(156 163 175));
+}
+.i-peek span {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+@media (hover: hover) {
+	.i-peek:hover span {
+		text-decoration: underline;
+		text-decoration-color: rgb(255 255 255 / 0.5);
+		text-underline-offset: 3px;
+	}
+}
+.i-peek:active {
+	color: #fff;
+}
+.i-peek:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 2px;
+}
+@media (min-width: 768px) {
+	.i-peeks {
+		display: flex;
+		flex-direction: column;
+		gap: 0;
+		min-height: 68px;
+	}
+	.i-peek {
+		align-items: center;
+		min-height: 26px;
+		padding: 2px 8px 2px 0;
+		font-size: 14.5px;
+	}
+	.i-peek i {
+		margin-top: 0;
+	}
+	.i-peek span {
+		display: block;
+		white-space: nowrap;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the room: what the list is ("More like this: all of ..."), its own page, then the list. */
+
+.i-bar {
+	display: flex;
+	align-items: flex-end;
+	gap: 16px;
+	min-height: 44px;
+	padding-top: 6px;
+}
+.i-more {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 10px;
+	min-width: 0;
+}
+.i-more-of {
+	margin: 0;
+	min-width: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: rgb(156 163 175);
+}
+.i-more-of b {
+	font-weight: 600;
+	color: rgb(229 231 235);
+}
+@media (min-width: 640px) {
+	.i-more-of {
+		font-size: 15px;
+	}
+}
+.i-trail {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px 0;
+	padding-inline: 16px 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+.i-trail::-webkit-scrollbar {
+	display: none;
+}
+.i-trail > p {
+	flex: none;
+	margin-right: 6px;
+}
+.i-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 32px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: i-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.i-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--i-part-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.i-crumb:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+}
+.i-crumb:active {
+	background: rgb(255 255 255 / 0.12);
+}
+.i-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.i-crumb[aria-current="true"] {
+	color: #fff;
+	background: rgb(255 255 255 / 0.12);
+	cursor: default;
+}
+@keyframes i-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+.i-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	margin-left: auto;
+	border-radius: 4px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.i-quiet:hover {
+	color: #fcd34d;
+}
+.i-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.i-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.i-results {
+	position: relative;
+	margin-top: 6px;
+}
+.i-grid {
+	--i-cols: 3;
+	display: grid;
+	grid-template-columns: repeat(var(--i-cols), minmax(0, 1fr));
+	gap: 14px 10px;
+}
+.i-grid > li {
+	min-width: 0;
+}
+@media (min-width: 640px) {
+	.i-grid {
+		--i-cols: 4;
+		gap: 18px 14px;
+	}
+}
+@media (min-width: 768px) {
+	.i-grid {
+		--i-cols: 5;
+	}
+}
+@media (min-width: 1024px) {
+	.i-grid {
+		--i-cols: 6;
+	}
+}
+@media (min-width: 1280px) {
+	.i-grid {
+		--i-cols: 7;
+	}
+}
+
+@media (min-width: 640px) {
+	.i-grid-own {
+		--i-cols: 4;
+	}
+}
+@media (min-width: 1024px) {
+	.i-grid-own {
+		--i-cols: 6;
+	}
+}
+
+/* The hand-over: every column is a reel. The posters on show leave upward, column after column, while the new
+   ones come up from below and settle. */
+.i-grid[data-roll] > li:nth-child(-n + 28) {
+	animation: i-in 0.56s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(mod(var(--i), var(--i-cols)) * 36ms + 110ms);
+}
+@keyframes i-in {
+	0% {
+		opacity: 0;
+		transform: translateY(52px);
+	}
+	50% {
+		opacity: 1;
+	}
+	76% {
+		transform: translateY(-5px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.i-leaving {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	pointer-events: none;
+}
+.i-leaving > ul > li {
+	animation: i-out 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+	animation-delay: calc(mod(var(--i), var(--i-cols)) * 36ms);
+}
+@keyframes i-out {
+	to {
+		opacity: 0;
+		transform: translateY(-40px);
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.i-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.i-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.i-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.i-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.04);
+}
+.i-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.6);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.i-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(251 191 36 / 0.08);
+}
+.i-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.i-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.i-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+.i-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 64px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+
+/* The roll again, kept in reach once the dice has scrolled away. */
+.i-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.i-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.i-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.92);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.i-mini[data-on] .i-mini-in {
+	pointer-events: auto;
+}
+.i-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.i-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.i-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.i-mini-roll .i-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes i-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Where the page goes on under the results. */
+.i-after {
+	margin-top: 40px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The spotlight card: the spark's lead title, standing in the room. Today's spotlight card's panel (its near-black
+   surface, ring and shadow, the light behind it) around the For you panel's parts. Its box never changes size:
+   stacked, the poster on the left and the words beside it; side by side, the poster over the words. */
+
+.i-lead {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+}
+/* The light behind the card, in the spark's color. */
+.i-lead-halo {
+	position: absolute;
+	inset: -34% -12%;
+	z-index: -1;
+	pointer-events: none;
+	opacity: 0.8;
+	background: radial-gradient(
+		ellipse 50% 50% at 50% 52%,
+		color-mix(in oklab, var(--i-hue) 30%, transparent) 0%,
+		color-mix(in oklab, var(--i-hue) 13%, transparent) 46%,
+		transparent 76%
+	);
+}
+.i-lead-card {
+	position: relative;
+	display: grid;
+	grid-template-columns: 120px minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-areas:
+		"poster head"
+		"poster facts"
+		"poster foot";
+	column-gap: 12px;
+	height: var(--i-card-h);
+	padding: 10px;
+	/* Clipped, not hidden: the words that swap never show outside the panel. */
+	overflow: hidden;
+	overflow: clip;
+	border-radius: 20px;
+	background: #030712;
+	box-shadow:
+		0 24px 60px rgb(0 0 0 / 0.7),
+		0 8px 22px rgb(0 0 0 / 0.5),
+		inset 0 1px 0 rgb(255 255 255 / 0.07),
+		0 0 0 1px rgb(251 191 36 / 0.25);
+}
+.i-lead-head {
+	display: flex;
+	grid-area: head;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	height: 18px;
+	margin-bottom: 4px;
+}
+.i-lead-head > p {
+	font-size: 11px;
+	white-space: nowrap;
+}
+.i-lead-dots {
+	display: flex;
+	flex: none;
+	gap: 4px;
+}
+.i-lead-dots i {
+	width: 5px;
+	height: 5px;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.2);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.i-lead-dots i[data-on] {
+	background: #fbbf24;
+	transform: scale(1.3);
+}
+
+/* A part that changes with the title: the one on show, and for a moment the one that leaves, over it. */
+.i-swap {
+	position: relative;
+	min-width: 0;
+}
+.i-swap-face[data-out] {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+/* The words leave first, then the new ones come: the two are never read over each other. */
+.i-swap-face[data-in="next"] {
+	animation: i-swap-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: 150ms;
+}
+.i-swap-face[data-out="next"] {
+	animation: i-swap-out 0.17s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+.i-swap-face[data-in="roll"] {
+	animation: i-swap-up 0.46s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: 230ms;
+}
+.i-swap-face[data-out="roll"] {
+	animation: i-swap-off 0.22s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+@keyframes i-swap-in {
+	from {
+		opacity: 0;
+		transform: translateX(16px);
+	}
+}
+@keyframes i-swap-out {
+	to {
+		opacity: 0;
+		transform: translateX(-14px);
+	}
+}
+@keyframes i-swap-up {
+	from {
+		opacity: 0;
+		transform: translateY(30px);
+	}
+}
+@keyframes i-swap-off {
+	to {
+		opacity: 0;
+		transform: translateY(-24px);
+	}
+}
+
+.i-lead-poster {
+	grid-area: poster;
+	align-self: start;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	overflow: hidden;
+	overflow: clip;
+	border-radius: 10px;
+	background: rgb(255 255 255 / 0.05);
+	box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.i-lead-poster > .i-swap-face {
+	height: 100%;
+}
+/* The poster is flicked away sideways and the next one slides in after it. */
+.i-lead-poster > .i-swap-face[data-in="next"] {
+	animation-name: i-poster-in;
+	animation-duration: 0.44s;
+	animation-delay: 0ms;
+}
+.i-lead-poster > .i-swap-face[data-out="next"] {
+	animation-name: i-poster-out;
+	animation-duration: 0.34s;
+}
+.i-lead-poster > .i-swap-face[data-in="roll"] {
+	animation-delay: 150ms;
+}
+@keyframes i-poster-in {
+	from {
+		opacity: 0.4;
+		transform: translateX(100%);
+	}
+}
+@keyframes i-poster-out {
+	to {
+		opacity: 0;
+		transform: translateX(-60%);
+	}
+}
+.i-lead-art {
+	display: grid;
+	width: 100%;
+	height: 100%;
+	place-items: center;
+	padding: 0;
+	text-align: center;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+}
+.i-lead-art img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+	.i-lead-art:hover img {
+		transform: scale(1.03);
+	}
+}
+.i-lead-blank {
+	background: rgb(255 255 255 / 0.03);
+}
+
+.i-lead-facts {
+	grid-area: facts;
+}
+.i-lead-title {
+	margin: 0;
+	display: -webkit-box;
+	overflow: hidden;
+	font-size: 16px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+	color: #fff;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.i-lead-title a {
+	border-radius: 4px;
+	outline: none;
+}
+@media (hover: hover) {
+	.i-lead-title a:hover {
+		text-decoration: underline;
+		text-decoration-color: rgb(255 255 255 / 0.5);
+		text-underline-offset: 3px;
+	}
+}
+.i-lead-title a:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.i-lead-meta {
+	margin: 2px 0 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	line-height: 16px;
+	color: rgb(156 163 175);
+}
+.i-lead-score {
+	margin-top: 6px;
+	color: #fff;
+}
+.i-lead-line,
+.i-lead-on {
+	display: none;
+}
+.i-lead-note {
+	margin: 2px 0 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 16px;
+	color: #fcd34d;
+}
+.i-lead-note b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+/* Stacked, a member's line takes the place of the year and the genres. */
+.i-lead-facts .i-swap-face:has(.i-lead-note) .i-lead-meta {
+	display: none;
+}
+
+.i-lead-foot {
+	display: flex;
+	grid-area: foot;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	height: 34px;
+	margin-top: 6px;
+}
+.i-lead-open {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 34px;
+	padding: 0 14px;
+	font-size: 13px;
+	outline: none;
+}
+.i-lead-open svg {
+	width: 15px;
+	height: 15px;
+	transition: transform 0.2s ease-out;
+}
+.i-lead-open:hover svg {
+	transform: translateX(2px);
+}
+.i-lead-open:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.i-lead-next {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 34px;
+	margin-right: -2px;
+	padding: 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.i-lead-next svg {
+	width: 15px;
+	height: 15px;
+	color: rgb(156 163 175);
+	transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+	.i-lead-next:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+	.i-lead-next:hover svg {
+		transform: rotate(90deg);
+	}
+}
+.i-lead-next:active {
+	background: rgb(255 255 255 / 0.13);
+}
+.i-lead-next:active svg {
+	transform: rotate(180deg);
+}
+.i-lead-next:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+@media (min-width: 768px) {
+	.i-lead-card {
+		grid-template-columns: 128px minmax(0, 1fr);
+		column-gap: 16px;
+	}
+	.i-lead-title {
+		font-size: 19px;
+	}
+	.i-lead-line {
+		display: -webkit-box;
+		margin: 6px 0 0;
+		overflow: hidden;
+		font-size: 13px;
+		line-height: 18px;
+		color: rgb(209 213 219);
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 1;
+	}
+}
+
+/* Side by side: the card stands upright, the poster over the words. */
+@media (min-width: 1200px) and (orientation: landscape) {
+	.i-lead-halo {
+		inset: -12% -34%;
+	}
+	.i-lead-card {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto auto auto auto;
+		grid-template-areas:
+			"head"
+			"poster"
+			"facts"
+			"foot";
+		height: var(--i-card-h);
+		padding: 12px;
+		border-radius: 22px;
+		box-shadow:
+			0 40px 100px rgb(0 0 0 / 0.75),
+			0 12px 30px rgb(0 0 0 / 0.5),
+			inset 0 1px 0 rgb(255 255 255 / 0.07),
+			0 0 0 1px rgb(251 191 36 / 0.25);
+	}
+	.i-lead-head {
+		height: 22px;
+		margin-bottom: 8px;
+		padding-inline: 2px;
+	}
+	.i-lead-head > p {
+		font-size: 12px;
+	}
+	.i-lead-poster {
+		border-radius: 12px;
+	}
+	.i-lead-facts {
+		height: var(--i-facts);
+		margin-top: 12px;
+		padding-inline: 2px;
+	}
+	.i-lead-title {
+		font-size: 19px;
+	}
+	.i-lead-meta {
+		margin-top: 4px;
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.i-lead-score {
+		margin-top: 10px;
+	}
+	.i-lead-line {
+		margin-top: 10px;
+		-webkit-line-clamp: 2;
+	}
+	/* The film's own line, in its quotes. */
+	.i-lead-line::before {
+		content: "\201C";
+	}
+	.i-lead-line::after {
+		content: "\201D";
+	}
+	.i-lead-on {
+		display: block;
+		margin: 4px 0 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 12px;
+		line-height: 18px;
+		color: rgb(156 163 175);
+	}
+	.i-lead-on b {
+		font-weight: 600;
+		color: rgb(229 231 235);
+	}
+	.i-lead-line:has(+ .i-lead-on) {
+		-webkit-line-clamp: 1;
+	}
+	.i-lead-note {
+		margin-top: 10px;
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.i-lead-note[data-why] {
+		display: -webkit-box;
+		white-space: normal;
+		font-weight: 400;
+		color: rgb(209 213 219);
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+	.i-lead-facts .i-swap-face:has(.i-lead-note) .i-lead-meta {
+		display: block;
+	}
+	.i-lead-foot {
+		height: 38px;
+		margin-top: 10px;
+	}
+	.i-lead-open,
+	.i-lead-next {
+		height: 36px;
+	}
+}
+@media (min-width: 1200px) and (orientation: landscape) and (max-height: 860px) {
+	.i-lead-line,
+	.i-lead-on {
+		display: none;
+	}
+	.i-lead-note,
+	.i-lead-note[data-why] {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.i-lead-open svg,
+	.i-lead-next svg {
+		display: none;
+	}
+}
+
+/* A title the card let go comes back into the list. */
+.i-results > .i-grid > li[data-i-back] {
+	animation: i-back 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: 120ms;
+}
+@keyframes i-back {
+	from {
+		opacity: 0;
+		transform: translateY(-18px) scale(0.94);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.i-reel[data-rolling] > .i-reel-strip {
+		animation: i-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.i-reel-row[aria-hidden] {
+		display: none;
+	}
+	.i-grid[data-roll] > li:nth-child(-n + 28) {
+		animation: i-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.i-leaving,
+	.i-swap-face[data-out] {
+		display: none;
+	}
+	.i-swap-face[data-in],
+	.i-lead-poster > .i-swap-face[data-in] {
+		animation: i-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.i-results > .i-grid > li[data-i-back] {
+		animation: i-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.i-lead-dots i,
+	.i-lead-next svg,
+	.i-lead-open svg,
+	.i-lead-art img {
+		transition: none;
+	}
+	.i-lead-art:hover img {
+		transform: none;
+	}
+	.i-dice,
+	.i-mini {
+		transition: none;
+	}
+	.i-dice:hover,
+	.i-dice:active {
+		transform: none;
+	}
+	.i-dice[data-rolled] .i-die,
+	.i-dice[data-busy] .i-die,
+	.i-crumb,
+	.i-peek,
+	.i-glow {
+		animation: none;
+	}
+}

@@ -1,0 +1,1257 @@
+/* PROTOTYPE (start page, round 2) - throwaway, never merge. Variant g, "Three reels".
+   Variant b's roll inside the whole painted room: one spark at a time, its ingredients on three reels over the room,
+   and the page under it is that spark's results. Every class starts with g-. Only transform and opacity animate. */
+
+.g-page {
+	--g-bg: var(--color-gray-900, #101828);
+	--g-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.g-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.g-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The room: the whole painting behind the header and on under it, so the first posters stand on its rug. The
+   room's own sheet (start.css) places the painting from the numbers set here on `.start-stage.g-stage`.
+   `--g-h` is the header's height: from 768 px the screen under the site header, less the bar and one row of posters. */
+
+.g-top {
+	--g-h: 396px;
+	--g-floor: 170px;
+	position: relative;
+	isolation: isolate;
+}
+@media (min-width: 768px) {
+	.g-top {
+		--g-h: clamp(470px, calc(100svh - 400px), 640px);
+		--g-floor: 200px;
+	}
+}
+
+.start-stage.g-stage {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: -1;
+	height: calc(var(--g-h) + var(--g-floor));
+	background: var(--g-bg);
+	/* A phone: the upright painting a little wider than the screen, the blue wall behind the name. */
+	--start-img-w: 124cqw;
+	--start-img-h: calc(var(--start-img-w) * var(--start-hw));
+	--start-img-left: calc(50cqw - var(--start-img-w) * var(--start-fcx));
+	--start-img-top: calc(var(--start-img-h) * -0.045);
+}
+@media (min-width: 768px) {
+	.start-stage.g-stage {
+		/* The sofa stands right of the words, its feet just above the bar. */
+		--start-img-w: clamp(800px, 93cqw, 960px);
+		--start-img-left: calc(73cqw - var(--start-img-w) * var(--start-fcx));
+		--start-img-top: calc(var(--g-h) + 2px - var(--start-img-h) * 0.82);
+	}
+}
+@media (min-width: 1200px) {
+	.start-stage.g-stage {
+		/* Room for the right-hand bookcase too, its covers in sight. */
+		--start-img-w: clamp(960px, 76cqw, 1536px);
+		--start-img-left: calc(66cqw - var(--start-img-w) * var(--start-fcx));
+	}
+}
+
+.g-room {
+	position: absolute;
+	inset: 0;
+}
+
+/* Where the painting gives way to the page: night behind the words, and the page's own color under the rug. */
+.g-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--g-h) - 150px),
+			rgb(16 24 40 / 0.74) calc(var(--g-h) + 10px),
+			var(--g-bg) calc(var(--g-h) + var(--g-floor) - 30px)
+		),
+		linear-gradient(to bottom, rgb(8 12 24 / 0.62) 0%, rgb(8 12 24 / 0.46) 34%, rgb(8 12 24 / 0.4) 100%);
+}
+@media (min-width: 768px) {
+	.g-veil {
+		background:
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--g-h) - 34px),
+				rgb(16 24 40 / 0.66) calc(var(--g-h) + 46px),
+				var(--g-bg) calc(var(--start-img-top) + var(--start-img-h) - 6px)
+			),
+			linear-gradient(
+				to right,
+				var(--g-bg) 0%,
+				var(--g-bg) max(0%, calc(var(--start-img-left) + var(--start-img-w) * 0.015)),
+				rgb(16 24 40 / 0.88) max(20%, calc(var(--start-img-left) + var(--start-img-w) * 0.1)),
+				rgb(16 24 40 / 0.66) max(32%, calc(var(--start-img-left) + var(--start-img-w) * 0.2)),
+				rgb(16 24 40 / 0.24) max(42%, calc(var(--start-img-left) + var(--start-img-w) * 0.285)),
+				rgb(16 24 40 / 0) max(50%, calc(var(--start-img-left) + var(--start-img-w) * 0.36))
+			),
+			linear-gradient(
+				to right,
+				rgb(16 24 40 / 0) calc(var(--start-img-left) + var(--start-img-w) - 180px),
+				var(--g-bg) calc(var(--start-img-left) + var(--start-img-w) - 2px)
+			),
+			linear-gradient(to bottom, var(--g-bg) var(--start-img-top), rgb(16 24 40 / 0) calc(var(--start-img-top) + 150px)),
+			linear-gradient(to bottom, rgb(8 12 24 / 0.5) 0, rgb(8 12 24 / 0) 120px);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.g-glow {
+	position: absolute;
+	left: -12%;
+	top: -30%;
+	width: 70%;
+	height: 130%;
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--g-hue), transparent 72%);
+	opacity: 0.13;
+	animation: g-fade-glow 0.7s ease-out both;
+}
+@keyframes g-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The header over the room. Only its own boxes take the pointer, so the shelf's covers beside them stay in reach. */
+.g-head {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	min-height: var(--g-h);
+	padding-block: 10px 6px;
+	pointer-events: none;
+}
+.g-head > * {
+	pointer-events: auto;
+}
+@media (min-width: 768px) {
+	.g-head {
+		padding-block: 18px 12px;
+	}
+}
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists. */
+
+.g-strip {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 36px;
+}
+.g-pitch {
+	max-width: 44rem;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.g-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.g-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.g-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.g-pitch a:focus-visible,
+.g-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+@media (min-width: 768px) {
+	.g-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 768px) {
+	.g-strip {
+		padding-right: 270px;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.g-doors {
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+@media (min-width: 640px) {
+	.g-doors {
+		margin-inline: -32px;
+		padding-inline: 32px;
+	}
+}
+.g-doors::-webkit-scrollbar {
+	display: none;
+}
+.g-doors > div {
+	width: max-content;
+	max-width: none;
+	background: rgb(3 7 18 / 0.55);
+}
+.g-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the parts. Each is a reel
+   of fixed height, so nothing under them moves when the words change, and the dice stays under the thumb. */
+
+.g-words {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: flex-end;
+	max-width: 100%;
+	padding-top: 6px;
+}
+@media (min-width: 768px) {
+	.g-words {
+		max-width: min(56%, 520px);
+	}
+	.g-reels,
+	.g-door {
+		max-width: 460px;
+	}
+}
+
+.g-reel {
+	position: relative;
+	height: var(--g-row);
+}
+.g-reel[data-rolling] {
+	overflow: hidden;
+}
+.g-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.g-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: var(--g-row);
+	min-width: 0;
+}
+.g-reel[data-rolling] > .g-reel-strip {
+	will-change: transform;
+	animation: g-reel var(--g-dur, 760ms) both;
+	animation-delay: var(--g-delay, 0ms);
+}
+/* Turning the other way: the new row comes down from above. */
+.g-reel[data-rolling="down"] > .g-reel-strip {
+	flex-direction: column-reverse;
+	animation-name: g-reel-down;
+}
+.g-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes g-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--g-row) * var(--g-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--g-row) * var(--g-rows) * -1));
+	}
+}
+
+@keyframes g-reel-down {
+	0% {
+		transform: translateY(calc(var(--g-row) * var(--g-rows) * -1));
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(8px);
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(0);
+	}
+}
+
+.g-title {
+	--g-row: 92px;
+	--g-dur: 640ms;
+}
+.g-title .g-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 6px;
+}
+.g-kicker {
+	margin-bottom: 5px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.g-name {
+	margin: 0;
+	font-size: 30px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.g-name-long {
+	font-size: 27px;
+}
+.g-name-xl {
+	font-size: 22px;
+	line-height: 1.12;
+}
+.g-line {
+	--g-row: 44px;
+	--g-dur: 620ms;
+	--g-delay: 110ms;
+	margin-top: 1px;
+}
+.g-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: pretty;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.g-title {
+		--g-row: 124px;
+	}
+	.g-name {
+		font-size: 40px;
+	}
+	.g-name-long {
+		font-size: 36px;
+	}
+	.g-name-xl {
+		font-size: 29px;
+	}
+	.g-line {
+		--g-row: 54px;
+		margin-top: 4px;
+	}
+	.g-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1200px) {
+	.g-title {
+		--g-row: 136px;
+	}
+	.g-name {
+		font-size: 50px;
+		line-height: 1.06;
+	}
+	.g-name-long {
+		font-size: 42px;
+	}
+	.g-name-xl {
+		font-size: 34px;
+		line-height: 1.1;
+	}
+	.g-line {
+		--g-row: 54px;
+	}
+	.g-line-text {
+		font-size: 18px;
+		line-height: 1.4;
+	}
+}
+
+/* The three reels: what the spark is made of. Each is a window with its word in the word's own color; the word is
+   a button that keeps it, and the two arrows beside it turn that reel alone. On a phone the reels are three rows. */
+.g-reels {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 4px;
+	margin-top: 6px;
+}
+.g-slot {
+	--g-row: 40px;
+	position: relative;
+	display: flex;
+	min-width: 0;
+	height: var(--g-row);
+	border-radius: 12px;
+	background: rgb(3 7 18 / 0.56);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.g-slot[data-kept] {
+	background: rgb(3 7 18 / 0.7);
+	box-shadow: inset 0 0 0 1px rgb(252 211 77 / 0.5);
+}
+.g-slot-reel {
+	--g-dur: 560ms;
+	flex: 1;
+	min-width: 0;
+	transition: opacity 0.15s ease-out;
+}
+.g-slot[data-waiting] .g-slot-reel {
+	opacity: 0.45;
+}
+.g-part {
+	display: grid;
+	grid-template-columns: 50px minmax(0, 1fr) auto;
+	grid-template-areas: "kind name keep";
+	align-items: center;
+	gap: 0 8px;
+	width: 100%;
+	height: var(--g-row);
+	padding: 0 10px 0 12px;
+	border-radius: 12px 0 0 12px;
+	text-align: left;
+}
+button.g-part {
+	cursor: pointer;
+	outline: none;
+	transition: background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	button.g-part:hover {
+		background: rgb(255 255 255 / 0.09);
+	}
+	button.g-part:hover .g-keep {
+		color: #fff;
+	}
+}
+button.g-part:active {
+	background: rgb(255 255 255 / 0.11);
+}
+button.g-part:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.g-part-name {
+	grid-area: name;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: var(--g-part-hue, #fff);
+}
+.g-part-kind,
+.g-keep {
+	white-space: nowrap;
+	font-size: 10.5px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.13em;
+	text-transform: uppercase;
+}
+.g-part-kind {
+	grid-area: kind;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: rgb(156 163 175);
+}
+.g-keep {
+	grid-area: keep;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	color: rgb(209 213 219);
+}
+.g-keep svg {
+	width: 12px;
+	height: 12px;
+}
+button.g-part[aria-pressed="true"] .g-keep {
+	color: #fcd34d;
+}
+/* A narrow phone: the padlock alone says Keep, and the word gets the room. */
+@media (max-width: 419.98px) {
+	.g-keep-text {
+		display: none;
+	}
+	.g-keep svg {
+		width: 14px;
+		height: 14px;
+	}
+	.g-part {
+		grid-template-columns: 46px minmax(0, 1fr) auto;
+	}
+	.g-part-name[data-long] {
+		font-size: 14.5px;
+	}
+	.g-part-any .g-part-name {
+		font-size: clamp(13.5px, 3.8vw, 16px);
+	}
+}
+/* A reel that holds nothing: any mood, any story, any kind. Its two wordings: one row on a phone, two lines above. */
+.g-wide {
+	display: none;
+}
+@media (min-width: 1200px) {
+	.g-wide {
+		display: inline;
+	}
+	.g-narrow {
+		display: none;
+	}
+}
+.g-part-any .g-part-name {
+	font-weight: 600;
+	color: rgb(156 163 175);
+}
+.g-part-any .g-part-kind {
+	color: rgb(107 114 128);
+}
+
+.g-step {
+	display: flex;
+	flex: none;
+	border-left: 1px solid rgb(255 255 255 / 0.08);
+}
+.g-step button {
+	display: grid;
+	place-items: center;
+	width: 38px;
+	cursor: pointer;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out,
+		opacity 0.15s ease-out;
+}
+.g-step button:last-child {
+	border-radius: 0 12px 12px 0;
+}
+.g-step svg {
+	width: 14px;
+	height: 14px;
+}
+@media (hover: hover) {
+	.g-step button:not(:disabled):hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.09);
+	}
+}
+.g-step button:not(:disabled):active {
+	color: #fff;
+	background: rgb(255 255 255 / 0.16);
+}
+.g-step button:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.g-step button:disabled {
+	cursor: default;
+	opacity: 0.28;
+}
+.g-step button[data-on] {
+	color: #fcd34d;
+}
+@media (max-width: 419.98px) {
+	.g-step button {
+		width: 36px;
+	}
+}
+
+@media (min-width: 1200px) {
+	.g-words {
+		max-width: min(58%, 624px);
+	}
+	.g-reels,
+	.g-door {
+		max-width: none;
+	}
+	.g-reels {
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 1.1fr);
+		gap: 8px;
+		margin-top: 8px;
+	}
+	.g-slot {
+		--g-row: 66px;
+		border-radius: 14px;
+	}
+	.g-part {
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-areas:
+			"name name"
+			"kind keep";
+		align-content: center;
+		gap: 4px 9px;
+		padding: 0 8px 0 14px;
+		border-radius: 14px 0 0 14px;
+	}
+	.g-part-name {
+		font-size: 17.5px;
+	}
+	.g-part-name[data-long] {
+		font-size: 15px;
+	}
+	.g-part-name[data-long="2"] {
+		font-size: 13.5px;
+	}
+	.g-keep {
+		justify-self: start;
+	}
+	.g-step {
+		flex-direction: column;
+	}
+	.g-step button {
+		flex: 1;
+		width: 30px;
+	}
+	.g-step button:first-child {
+		border-radius: 0 14px 0 0;
+	}
+	.g-step button:last-child {
+		border-radius: 0 0 14px 0;
+	}
+}
+
+/* A member's list on show: where the reels were, the way to its page. */
+.g-door {
+	display: flex;
+	align-items: center;
+	min-height: 128px;
+	margin-top: 6px;
+	animation: g-fade 0.3s ease-out both;
+}
+.g-door a {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 9px 14px;
+	border-radius: 12px;
+	background: rgb(3 7 18 / 0.56);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	outline: none;
+	transition: background-color 0.15s ease-out;
+}
+.g-door a:hover {
+	background: rgb(3 7 18 / 0.75);
+}
+.g-door a:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.g-door-top {
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: #fff;
+}
+.g-door-sub {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.13em;
+	text-transform: uppercase;
+	color: rgb(156 163 175);
+}
+@media (min-width: 1200px) {
+	.g-door {
+		min-height: 66px;
+		margin-top: 8px;
+	}
+	.g-door-top {
+		font-size: 17.5px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice and the ways on. */
+
+.g-go {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.g-go {
+		flex-direction: row;
+		align-items: center;
+		gap: 26px;
+		margin-top: 12px;
+	}
+}
+
+.g-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: 60px;
+	padding: 0 26px 0 9px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.g-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.g-dice:active {
+	transform: scale(0.96);
+}
+.g-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.g-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.g-die {
+	width: 26px;
+	height: 26px;
+}
+.g-dice[data-rolled] .g-die {
+	animation: g-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes g-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.g-dice[data-busy] .g-die {
+	animation: g-spin 0.7s linear infinite;
+}
+@keyframes g-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.g-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.g-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.g-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (max-width: 767.98px) {
+	.g-dice {
+		justify-content: center;
+		width: 100%;
+		height: 52px;
+	}
+
+	.g-dice-disc {
+		width: 40px;
+		height: 40px;
+	}
+}
+@media (min-width: 1024px) {
+	.g-dice {
+		height: 68px;
+		gap: 14px;
+		padding: 0 32px 0 10px;
+	}
+	.g-dice-disc {
+		width: 48px;
+		height: 48px;
+	}
+	.g-die {
+		width: 28px;
+		height: 28px;
+	}
+	.g-dice-label {
+		font-size: 23px;
+	}
+}
+
+/* The one way out to Discover: top right of the room on a wide screen; on a phone it shares the row under the dice
+   with the spark's own page. */
+.g-discover {
+	display: flex;
+	align-items: center;
+	min-height: 32px;
+	margin-right: auto;
+}
+.g-discover a {
+	font-size: 13.5px;
+}
+@media (min-width: 768px) {
+	.g-discover {
+		position: absolute;
+		top: 18px;
+		right: max(32px, calc(50% - 608px));
+		z-index: 11;
+		min-height: 36px;
+		margin: 0;
+	}
+	.g-discover a {
+		font-size: 14px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: the rolls so far and the list's own page, then the results. */
+
+.g-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 12px;
+	min-height: 32px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.g-bar {
+		flex-wrap: nowrap;
+		gap: 16px;
+		min-height: 36px;
+	}
+}
+.g-trail {
+	display: flex;
+	flex: 1 0 100%;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px 0;
+	padding-inline: 16px 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+.g-trail::-webkit-scrollbar {
+	display: none;
+}
+@media (min-width: 768px) {
+	.g-trail {
+		flex: 1;
+	}
+}
+.g-trail > p {
+	flex: none;
+	margin-right: 6px;
+}
+.g-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 32px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: g-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.g-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--g-part-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.g-crumb:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+}
+.g-crumb:active {
+	background: rgb(255 255 255 / 0.12);
+}
+.g-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.g-crumb[aria-current="true"] {
+	color: #fff;
+	background: rgb(255 255 255 / 0.12);
+	cursor: default;
+}
+@media (max-width: 767.98px) {
+	.g-crumb {
+		height: 30px;
+	}
+}
+@keyframes g-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+.g-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	margin-left: auto;
+	border-radius: 4px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+@media (min-width: 768px) {
+	.g-quiet {
+		min-height: 36px;
+		font-size: 14px;
+	}
+}
+.g-quiet:hover {
+	color: #fcd34d;
+}
+.g-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.g-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.g-results {
+	position: relative;
+	margin-top: 6px;
+}
+.g-grid {
+	--g-cols: 3;
+	display: grid;
+	grid-template-columns: repeat(var(--g-cols), minmax(0, 1fr));
+	gap: 14px 10px;
+}
+.g-grid > li {
+	min-width: 0;
+}
+@media (min-width: 640px) {
+	.g-grid {
+		--g-cols: 4;
+		gap: 18px 14px;
+	}
+}
+@media (min-width: 768px) {
+	.g-grid {
+		--g-cols: 5;
+	}
+}
+@media (min-width: 1024px) {
+	.g-grid {
+		--g-cols: 6;
+	}
+}
+@media (min-width: 1280px) {
+	.g-grid {
+		--g-cols: 7;
+	}
+}
+
+@media (min-width: 640px) {
+	.g-grid-own {
+		--g-cols: 4;
+	}
+}
+@media (min-width: 1024px) {
+	.g-grid-own {
+		--g-cols: 6;
+	}
+}
+
+/* The hand-over: every column is a reel. The posters on show leave upward, column after column, while the new
+   ones come up from below and settle. */
+.g-grid[data-roll] > li:nth-child(-n + 28) {
+	animation: g-in 0.56s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(mod(var(--i), var(--g-cols)) * 36ms + 110ms);
+}
+@keyframes g-in {
+	0% {
+		opacity: 0;
+		transform: translateY(52px);
+	}
+	50% {
+		opacity: 1;
+	}
+	76% {
+		transform: translateY(-5px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.g-leaving {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	pointer-events: none;
+}
+.g-leaving > ul > li {
+	animation: g-out 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+	animation-delay: calc(mod(var(--i), var(--g-cols)) * 36ms);
+}
+@keyframes g-out {
+	to {
+		opacity: 0;
+		transform: translateY(-40px);
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.g-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.g-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.g-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.g-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.04);
+}
+.g-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.6);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.g-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(251 191 36 / 0.08);
+}
+.g-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.g-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.g-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+.g-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 64px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+
+/* The roll again, kept in reach once the dice has scrolled away. */
+.g-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.g-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.g-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.92);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.g-mini[data-on] .g-mini-in {
+	pointer-events: auto;
+}
+.g-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.g-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.g-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.g-mini-roll .g-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes g-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Where the page goes on under the results. */
+.g-after {
+	margin-top: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.g-reel[data-rolling] > .g-reel-strip {
+		animation: g-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.g-reel-row[aria-hidden] {
+		display: none;
+	}
+	.g-grid[data-roll] > li:nth-child(-n + 28) {
+		animation: g-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.g-leaving {
+		display: none;
+	}
+	.g-dice,
+	.g-mini {
+		transition: none;
+	}
+	.g-dice:hover,
+	.g-dice:active {
+		transform: none;
+	}
+	.g-dice[data-rolled] .g-die,
+	.g-dice[data-busy] .g-die,
+	.g-crumb,
+	.g-door,
+	.g-glow {
+		animation: none;
+	}
+}

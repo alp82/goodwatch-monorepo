@@ -1,0 +1,1300 @@
+/* PROTOTYPE (start page, round 2) - throwaway, never merge. Variant f, "Roll in the room".
+   One spark at a time inside the whole painted room; its results rise from the room's floor and go on as the page.
+   Every class starts with f-. Only transform and opacity animate.
+
+   The numbers: `--f-top` is where the results begin in the stage (the top of their bar, on the floor in front of the
+   sofa). It is what the screen leaves above one whole row of posters, so that row is on the first screen; the
+   painting is sized from it. The stage is taller than that by the bar and the first row (`--f-under`), and the
+   results are pulled up by the same amount, so the first row stands in the picture. Lengths in cqw are resolved
+   where they are used: the stage and the results' box are both size containers of the page's width. */
+
+.f-page {
+	--f-bg: var(--color-gray-900, #101828);
+	--f-hue: #fbbf24;
+	/* The screen under the site's header. */
+	--f-v: calc(100svh - 4rem);
+	/* The results grid (.f-grid): a poster's width and a row's height, known before anything is measured. */
+	--f-pad: 16px;
+	--f-cols: 3;
+	--f-gx: 10px;
+	--f-card: calc(
+		(min(100cqw, 1280px) - var(--f-pad) * 2 - (var(--f-cols) - 1) * var(--f-gx)) / var(--f-cols)
+	);
+	--f-prow: calc(var(--f-card) * 1.478);
+	/* The bar on the results' top edge: the rolls so far and the list's own page. */
+	--f-lip: 40px;
+	/* What of the results stands in the room: the bar, the first row, and a little of the page's own color. */
+	--f-under: calc(var(--f-lip) + var(--f-prow) + 16px);
+	/* The space kept under the first row: the dock's on a phone. */
+	--f-foot: calc(var(--nav-dock-height, 76px) + 4px);
+	/* The content column's left edge. */
+	--f-wl: max(var(--f-pad), calc((100cqw - 1280px) / 2 + var(--f-pad)));
+	/* The painting's height per width: the landscape one (the phone's below). */
+	--f-hw: 0.66667;
+
+	/* Stacked (phones and upright screens): the words on the wall, the window and the sofa, then the parts and the
+	   dice on the floor. `--f-head` and `--f-ctrl` are the heights of the two blocks. */
+	--f-head: 196px;
+	--f-ctrl: 132px;
+	--f-top: clamp(
+		calc(var(--f-head) + var(--f-ctrl) + 110px),
+		calc(var(--f-v) - var(--f-foot) - var(--f-lip) - var(--f-prow)),
+		calc(100cqw * var(--f-hw) * 0.7 + var(--f-ctrl))
+	);
+
+	position: relative;
+	padding-bottom: 16px;
+}
+/* An upright phone draws the phone's painting (utils/upright-phone.ts UPRIGHT_PHONE). */
+@media (max-width: 767.98px) and (orientation: portrait), (max-width: 767.98px) and (min-height: 540.02px) {
+	.f-page {
+		--f-hw: 1.5;
+	}
+}
+@media (min-width: 640px) {
+	.f-page {
+		--f-pad: 32px;
+		--f-cols: 4;
+		--f-gx: 14px;
+	}
+}
+@media (min-width: 768px) {
+	.f-page {
+		--f-cols: 5;
+		--f-head: 246px;
+		--f-ctrl: 160px;
+	}
+}
+@media (min-width: 1024px) {
+	.f-page {
+		--f-cols: 6;
+		--f-foot: 12px;
+	}
+}
+@media (min-width: 1280px) {
+	.f-page {
+		--f-cols: 7;
+	}
+}
+/* Side by side (a desktop): the words on the left, the whole room on their right. `--f-block` is the words' height;
+   `--f-p` is where the results' top edge stands in the painting (a share of its height: the sofa's seat) and `--f-c`
+   how much of the painting's top is left out. The room is never wider than the screen. */
+@media (min-width: 1024px) and (orientation: landscape) {
+	.f-page {
+		--f-block: 400px;
+		--f-p: 0.75;
+		--f-c: 0.06;
+		--f-top: min(
+			clamp(var(--f-block), calc(var(--f-v) - var(--f-foot) - var(--f-lip) - var(--f-prow)), 780px),
+			calc(100cqw * var(--f-hw) * (var(--f-p) - var(--f-c)))
+		);
+	}
+}
+@media (min-width: 1100px) and (orientation: landscape) {
+	.f-page {
+		--f-block: 412px;
+	}
+}
+@media (min-width: 1100px) and (orientation: landscape) and (max-height: 800px) {
+	.f-page {
+		--f-block: 380px;
+	}
+}
+
+.f-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: var(--f-pad);
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. The room's own sheet (start.css) places the painting from these numbers. */
+
+.start-stage.f-stage {
+	--f-ctrl-top: calc(var(--f-top) - var(--f-ctrl));
+	--f-p: 0.635;
+	--start-img-w: 100cqw;
+	--start-img-h: calc(var(--start-img-w) * var(--start-hw));
+	--start-img-left: 0px;
+	/* The parts and the dice stand on the floor in front of the sofa; on a tall phone the painting hangs from the
+	   top and they stand lower on the rug. */
+	--start-img-top: clamp(
+		calc(var(--start-img-h) * -0.14),
+		calc(var(--f-ctrl-top) - var(--start-img-h) * var(--f-p)),
+		0px
+	);
+	/* Where the painting ends. */
+	--f-img-b: calc(var(--start-img-top) + var(--start-img-h));
+	height: calc(var(--f-top) + var(--f-under));
+	background: var(--f-bg);
+}
+@media (min-width: 768px) {
+	.start-stage.f-stage {
+		--f-p: 0.7;
+	}
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+	.start-stage.f-stage {
+		--f-p: inherit;
+		--start-img-h: calc(var(--f-top) / (var(--f-p) - var(--f-c)));
+		--start-img-w: calc(var(--start-img-h) / var(--start-hw));
+		--start-img-top: calc(var(--start-img-h) * var(--f-c) * -1);
+		/* The painting's right edge is the screen's (a little of the far bookcase left out); on a very wide screen it
+		   stays near the content column. */
+		--start-img-left: min(
+			calc(100cqw - var(--start-img-w) * 0.97),
+			calc(100cqw - var(--f-wl) - var(--start-img-w) * 0.78)
+		);
+	}
+}
+
+.f-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way: night under the header, the page's own color where the painting ends, and a
+   shade over the floor that the results stand on. Stacked: more night on the wall under the words. */
+.f-veil {
+	--f-fade: min(calc(var(--f-top) + var(--f-lip) + var(--f-prow) * 0.6), calc(var(--f-img-b) - 2px));
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--f-ctrl-top) - 84px),
+			rgb(16 24 40 / 0.6) calc(var(--f-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.8) calc(var(--f-ctrl-top) + 34px),
+			rgb(16 24 40 / 0.86) min(var(--f-top), var(--f-fade)),
+			var(--f-bg) var(--f-fade)
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.78) 0,
+			rgb(8 12 24 / 0.6) calc(var(--f-head) - 56px),
+			rgb(8 12 24 / 0) calc(var(--f-head) + 40px)
+		);
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+	.f-veil {
+		--f-il: var(--start-img-left);
+		--f-iw: var(--start-img-w);
+		background:
+			/* The floor, from the sofa's seat down: the results stand on it. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--f-top) - 70px),
+				rgb(16 24 40 / 0.42) var(--f-top),
+				rgb(16 24 40 / 0.6) calc(var(--f-top) + var(--f-lip)),
+				var(--f-bg) var(--f-fade)
+			),
+			/* The words' side. */
+			linear-gradient(
+				to right,
+				var(--f-bg) 0,
+				var(--f-bg) calc(var(--f-il) + var(--f-iw) * 0.02),
+				rgb(16 24 40 / 0.9) max(calc(var(--f-wl) + 220px), calc(var(--f-il) + var(--f-iw) * 0.12)),
+				rgb(16 24 40 / 0.62) max(calc(var(--f-wl) + 430px), calc(var(--f-il) + var(--f-iw) * 0.22)),
+				rgb(16 24 40 / 0.2) max(calc(var(--f-wl) + 630px), calc(var(--f-il) + var(--f-iw) * 0.34)),
+				rgb(16 24 40 / 0) max(calc(var(--f-wl) + 780px), calc(var(--f-il) + var(--f-iw) * 0.46))
+			),
+			/* The painting's right edge, when a very wide screen shows it. */
+			linear-gradient(
+				to right,
+				rgb(16 24 40 / 0) calc(var(--f-il) + var(--f-iw) * 0.9),
+				var(--f-bg) calc(var(--f-il) + var(--f-iw) * 0.995)
+			),
+			/* Night under the header. */
+			linear-gradient(to bottom, rgb(8 12 24 / 0.82) 0, rgb(8 12 24 / 0.55) 48px, rgb(8 12 24 / 0) 132px);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.f-glow {
+	position: absolute;
+	left: -12%;
+	top: -20%;
+	width: 70%;
+	height: 110%;
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--f-hue), transparent 72%);
+	opacity: 0.12;
+	animation: f-fade-glow 0.7s ease-out both;
+}
+@keyframes f-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* What stands over the bookcase from outside the stage: the shelf keeps its covers out from under these boxes. */
+.f-hold {
+	position: absolute;
+	pointer-events: none;
+}
+.f-hold-floor {
+	inset: var(--f-top) var(--f-wl) 0;
+}
+.f-hold-corner {
+	display: none;
+}
+@media (min-width: 768px) {
+	.f-hold-corner {
+		display: block;
+		top: 10px;
+		right: calc(var(--f-wl) - 8px);
+		width: 264px;
+		height: 52px;
+	}
+}
+
+/* The column over the room. Only its blocks take pointer events, so the shelf's covers stay in reach. */
+.f-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	height: var(--f-top);
+	padding-top: 10px;
+	pointer-events: none;
+}
+.f-stage-in > * {
+	pointer-events: auto;
+}
+/* Stacked: the window and the sofa show between the words and the dice. */
+.f-stage-in > .f-gap {
+	flex: 1;
+	min-height: 0;
+	pointer-events: none;
+}
+@media (min-width: 768px) {
+	.f-stage-in {
+		padding-top: 18px;
+	}
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+	.f-stage-in > .f-gap {
+		display: none;
+	}
+	.f-stage-in > .f-strip {
+		margin-bottom: auto;
+	}
+	/* The words keep to the left of the window: their column ends where the curtain begins. */
+	.f-words,
+	.f-ctrl {
+		position: relative;
+		width: clamp(
+			520px,
+			calc(var(--start-img-left) + var(--start-img-w) * 0.3 - var(--f-wl)),
+			min(62cqw, 720px)
+		);
+	}
+	/* A soft pool of shadow under them, so they read where the veil is thin (as today's search block has). */
+	.f-words::before,
+	.f-ctrl::before {
+		content: "";
+		position: absolute;
+		inset: -40px -150px -30px -160px;
+		z-index: -1;
+		pointer-events: none;
+		background: radial-gradient(ellipse 50% 50% at 42% 50%, rgb(8 12 24 / 0.5), rgb(8 12 24 / 0) 100%);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists. */
+
+.f-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 36px;
+	margin-bottom: 6px;
+}
+.f-pitch {
+	max-width: 44rem;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.f-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.f-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.f-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.f-pitch a:focus-visible,
+.f-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+@media (min-width: 768px) {
+	.f-pitch {
+		font-size: 14px;
+	}
+	.f-strip {
+		padding-right: 270px;
+	}
+}
+.f-peeks-top {
+	display: flex;
+	grid-column: 1 / -1;
+	align-items: center;
+	min-height: 16px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.f-doors {
+	min-width: 0;
+	margin-inline: calc(var(--f-pad) * -1);
+	padding-inline: var(--f-pad);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.f-doors::-webkit-scrollbar {
+	display: none;
+}
+.f-doors > div {
+	width: max-content;
+	max-width: none;
+	background: rgb(3 7 18 / 0.62);
+}
+.f-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, and the line under it; then the parts and the
+   dice. Each is a reel of fixed height, so nothing under them moves when the words change, and the dice stays
+   under the thumb. */
+
+.f-words,
+.f-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	min-width: 0;
+}
+.f-ctrl {
+	padding-block: 6px 10px;
+}
+@media (min-width: 768px) {
+	.f-ctrl {
+		padding-block: 0 14px;
+	}
+}
+
+.f-reel {
+	position: relative;
+	height: var(--f-row);
+}
+.f-reel[data-rolling] {
+	overflow: hidden;
+}
+.f-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.f-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: var(--f-row);
+	min-width: 0;
+}
+.f-reel[data-rolling] > .f-reel-strip {
+	will-change: transform;
+	animation: f-reel var(--f-dur, 760ms) both;
+	animation-delay: var(--f-delay, 0ms);
+}
+.f-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes f-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--f-row) * var(--f-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--f-row) * var(--f-rows) * -1));
+	}
+}
+
+.f-head {
+	--f-row: 96px;
+	--f-dur: 640ms;
+}
+.f-head .f-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 6px;
+}
+.f-kicker {
+	margin-bottom: 5px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.f-name {
+	margin: 0;
+	font-size: 30px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.f-name-long {
+	font-size: 27px;
+}
+.f-line {
+	--f-row: 46px;
+	--f-dur: 620ms;
+	--f-delay: 110ms;
+	margin-top: 2px;
+}
+.f-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: pretty;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.f-head {
+		--f-row: 124px;
+	}
+	.f-name {
+		font-size: 40px;
+	}
+	.f-name-long {
+		font-size: 36px;
+	}
+	.f-line {
+		--f-row: 54px;
+		margin-top: 4px;
+	}
+	.f-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.f-head {
+		--f-row: 136px;
+	}
+	.f-name {
+		font-size: 50px;
+		line-height: 1.06;
+	}
+	.f-name-long {
+		font-size: 44px;
+	}
+	.f-line {
+		--f-row: 54px;
+	}
+	.f-line-text {
+		font-size: 18px;
+		line-height: 1.4;
+	}
+}
+
+/* The parts: what the spark is made of. Each word in its own color; a part other sparks share can be kept. */
+.f-parts {
+	display: flex;
+	align-items: flex-start;
+	gap: 2px;
+	min-height: 54px;
+	margin: 0 0 0 -10px;
+}
+.f-plus {
+	flex: none;
+	align-self: flex-start;
+	margin-top: 9px;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1;
+	color: rgb(107 114 128);
+}
+.f-part-held {
+	flex: none;
+	max-width: 60%;
+}
+.f-part-row {
+	--f-row: 54px;
+	--f-dur: 560ms;
+	flex: 1;
+	min-width: 0;
+}
+.f-part-row .f-reel-row {
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 2px;
+}
+.f-part {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 7px 10px 6px;
+	border-radius: 12px;
+	text-align: left;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+button.f-part {
+	cursor: pointer;
+	outline: none;
+}
+@media (hover: hover) {
+	button.f-part:hover {
+		background: rgb(255 255 255 / 0.07);
+	}
+}
+button.f-part:active {
+	background: rgb(255 255 255 / 0.1);
+}
+button.f-part:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+button.f-part[aria-pressed="true"] {
+	background: rgb(255 255 255 / 0.12);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+button.f-part[aria-pressed="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.15),
+		0 0 0 2px #fbbf24;
+}
+.f-part-name {
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--f-part-hue, #fff);
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.f-part-foot {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(156 163 175);
+}
+.f-keep {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	color: rgb(209 213 219);
+	transition: opacity 0.3s ease-out;
+}
+.f-keep[data-off] {
+	opacity: 0;
+}
+.f-keep svg {
+	width: 12px;
+	height: 12px;
+}
+button.f-part[aria-pressed="true"] .f-keep {
+	color: #fcd34d;
+}
+@media (min-width: 768px) {
+	.f-parts {
+		min-height: 62px;
+		margin-top: 4px;
+	}
+	.f-part-row {
+		--f-row: 62px;
+	}
+	.f-part-name {
+		font-size: 19px;
+	}
+	.f-plus {
+		margin-top: 10px;
+		font-size: 20px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice and the ways on. */
+
+.f-go {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 4px;
+}
+@media (min-width: 768px) {
+	.f-go {
+		flex-direction: row;
+		align-items: center;
+		gap: 26px;
+		margin-top: 12px;
+	}
+}
+
+.f-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: 60px;
+	padding: 0 26px 0 9px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.f-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.f-dice:active {
+	transform: scale(0.96);
+}
+.f-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.f-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.f-die {
+	width: 26px;
+	height: 26px;
+}
+.f-dice[data-rolled] .f-die {
+	animation: f-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes f-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.f-dice[data-busy] .f-die {
+	animation: f-spin 0.7s linear infinite;
+}
+@keyframes f-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.f-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.f-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.f-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (max-width: 767.98px) {
+	.f-dice {
+		justify-content: center;
+		width: 100%;
+		height: 56px;
+	}
+	.f-dice-disc {
+		width: 40px;
+		height: 40px;
+	}
+}
+@media (min-width: 1024px) {
+	.f-dice {
+		height: 68px;
+		gap: 14px;
+		padding: 0 32px 0 10px;
+	}
+	.f-dice-disc {
+		width: 48px;
+		height: 48px;
+	}
+	.f-die {
+		width: 28px;
+		height: 28px;
+	}
+	.f-dice-label {
+		font-size: 23px;
+	}
+}
+
+/* The next two rolls, to pick instead of gamble. */
+.f-peeks {
+	display: none;
+	min-width: 0;
+}
+.f-peek {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	min-width: 0;
+	min-height: 40px;
+	padding: 5px 8px 5px 0;
+	border-radius: 8px;
+	cursor: pointer;
+	text-align: left;
+	font-size: 13.5px;
+	font-weight: 600;
+	line-height: 1.25;
+	color: rgb(243 244 246);
+	outline: none;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+	animation: f-fade 0.3s ease-out both;
+}
+.f-peek i {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin-top: 4px;
+	border-radius: 999px;
+	background: var(--f-part-hue, rgb(156 163 175));
+}
+.f-peek span {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+@media (hover: hover) {
+	.f-peek:hover span {
+		text-decoration: underline;
+		text-decoration-color: rgb(255 255 255 / 0.5);
+		text-underline-offset: 3px;
+	}
+}
+.f-peek:active {
+	color: #fff;
+}
+.f-peek:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 2px;
+}
+@media (min-width: 768px) {
+	.f-peeks {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0;
+		min-height: 68px;
+	}
+	.f-peek {
+		align-items: center;
+		min-height: 26px;
+		padding: 2px 8px 2px 0;
+		font-size: 14.5px;
+	}
+	.f-peek i {
+		margin-top: 0;
+	}
+	.f-peek span {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+
+/* ---------------------------------------------------------------------------------------------------------
+   The results: they begin on the room's floor (pulled up over the stage by `--f-under`) and go on as the page.
+   Their top edge is the bar: the rolls so far, the way to Discover, and the list's own page. */
+
+.f-below {
+	position: relative;
+	z-index: 1;
+	container-type: inline-size;
+}
+.f-rise {
+	margin-top: calc(var(--f-under) * -1);
+}
+
+.f-bar {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	height: var(--f-lip);
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+/* A phone: the rolls so far and the way to Discover share one row that scrolls sideways. */
+.f-bar-run {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-left: calc(var(--f-pad) * -1);
+	padding-left: var(--f-pad);
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+}
+.f-bar-run::-webkit-scrollbar {
+	display: none;
+}
+.f-trail {
+	display: contents;
+}
+.f-trail > p {
+	flex: none;
+	margin-right: 6px;
+}
+.f-discover {
+	display: flex;
+	flex: none;
+	align-items: center;
+	min-height: 36px;
+	padding-right: 24px;
+	white-space: nowrap;
+}
+/* The two links that stand on the painting have a dark backing, so they read in any light. */
+.f-discover > a,
+.f-quiet {
+	height: 32px;
+	padding-inline: 12px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.6);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	text-shadow: none;
+}
+.f-trail + .f-discover {
+	margin-left: 10px;
+}
+.f-discover-more {
+	display: none;
+}
+/* Wider: the way to Discover stands in the stage's top corner, as far above this box as the stage is tall. */
+@media (min-width: 768px) {
+	.f-bar-run {
+		display: contents;
+	}
+	.f-trail {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		gap: 4px;
+		min-width: 0;
+		margin-left: calc(var(--f-pad) * -1);
+		padding-left: var(--f-pad);
+		overflow-x: auto;
+		scrollbar-width: none;
+		mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+	}
+	.f-trail::-webkit-scrollbar {
+		display: none;
+	}
+	.f-discover {
+		position: absolute;
+		top: calc(18px - var(--f-top) - var(--f-under));
+		right: var(--f-wl);
+		margin: 0;
+		padding: 0;
+	}
+	.f-discover-more {
+		display: inline;
+	}
+}
+.f-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 32px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	outline: none;
+	text-shadow: inherit;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: f-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.f-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--f-part-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.f-crumb:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.1);
+	}
+}
+.f-crumb:active {
+	background: rgb(255 255 255 / 0.14);
+}
+.f-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.f-crumb[aria-current="true"] {
+	color: #fff;
+	background: rgb(3 7 18 / 0.55);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	cursor: default;
+}
+@keyframes f-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+.f-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.f-quiet:hover {
+	color: #fcd34d;
+}
+.f-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.f-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.f-results {
+	position: relative;
+}
+/* The columns are the page's (`--f-cols`, with the row's height the stage counts on). */
+.f-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--f-cols), minmax(0, 1fr));
+	gap: 14px var(--f-gx);
+}
+.f-grid > li {
+	min-width: 0;
+}
+@media (min-width: 640px) {
+	.f-grid {
+		row-gap: 18px;
+	}
+	.f-grid-own {
+		--f-cols: 4;
+	}
+}
+@media (min-width: 1024px) {
+	.f-grid-own {
+		--f-cols: 6;
+	}
+}
+
+/* The hand-over: every column is a reel. The posters on show leave upward, column after column, while the new
+   ones come up from below and settle. */
+.f-grid[data-roll] > li:nth-child(-n + 28) {
+	animation: f-in 0.56s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(mod(var(--i), var(--f-cols)) * 36ms + 110ms);
+}
+@keyframes f-in {
+	0% {
+		opacity: 0;
+		transform: translateY(52px);
+	}
+	50% {
+		opacity: 1;
+	}
+	76% {
+		transform: translateY(-5px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.f-leaving {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	pointer-events: none;
+}
+.f-leaving > ul > li {
+	animation: f-out 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+	animation-delay: calc(mod(var(--i), var(--f-cols)) * 36ms);
+}
+@keyframes f-out {
+	to {
+		opacity: 0;
+		transform: translateY(-40px);
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.f-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.f-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.f-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.f-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.04);
+}
+.f-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.6);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.f-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(251 191 36 / 0.08);
+}
+.f-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.f-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.f-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+.f-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 64px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+
+/* The roll again, kept in reach once the dice has scrolled away. */
+.f-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.f-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.f-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.92);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.f-mini[data-on] .f-mini-in {
+	pointer-events: auto;
+}
+.f-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.f-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.f-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.f-mini-roll .f-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes f-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Where the page goes on under the results. */
+.f-after {
+	margin-top: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.f-reel[data-rolling] > .f-reel-strip {
+		animation: f-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.f-reel-row[aria-hidden] {
+		display: none;
+	}
+	.f-grid[data-roll] > li:nth-child(-n + 28) {
+		animation: f-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.f-leaving {
+		display: none;
+	}
+	.f-dice,
+	.f-mini {
+		transition: none;
+	}
+	.f-dice:hover,
+	.f-dice:active {
+		transform: none;
+	}
+	.f-dice[data-rolled] .f-die,
+	.f-dice[data-busy] .f-die,
+	.f-crumb,
+	.f-peek,
+	.f-glow {
+		animation: none;
+	}
+}
+
+/* A short desktop screen: smaller words, so the first row stays on the first screen. */
+@media (min-width: 1100px) and (orientation: landscape) and (max-height: 800px) {
+	.f-stage-in {
+		padding-top: 12px;
+	}
+	.f-head {
+		--f-row: 112px;
+	}
+	.f-name {
+		font-size: 42px;
+	}
+	.f-name-long {
+		font-size: 38px;
+	}
+}

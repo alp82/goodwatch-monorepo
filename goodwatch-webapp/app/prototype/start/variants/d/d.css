@@ -1,0 +1,957 @@
+/* PROTOTYPE (start page, round 1) - throwaway, never merge. Variant d, "The room deals".
+   The painted room with a hand of five cards lying in front of the sofa; a chosen card opens its whole list under the
+   room. Every class starts with d-. Only transform and opacity animate. */
+
+.d-page {
+	/* A card of the hand: its width, and its height from it (the fan is 60% of the width, the words take the rest). */
+	--d-card-w: 224px;
+	--d-card-h: calc(var(--d-card-w) * 0.6 + 156px);
+	--d-hand-pad: 18px;
+	/* How far the opened list rises over the room's foot: the hand's place. */
+	--d-rise: calc(var(--d-card-h) + var(--d-hand-pad) - 6px);
+	position: relative;
+	padding-bottom: 56px;
+}
+@media (min-width: 1024px) {
+	.d-page {
+		--d-card-w: min(224px, calc((100cqw - 96px) / 5));
+		--d-hand-pad: 24px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage. The room's own sheet (start.css) places the painting from these numbers: the window's top hangs at
+   `--d-win` (under the heading's line), and the sofa's foot stands a little under the hand's top edge. */
+
+.start-stage.d-stage {
+	--d-top: 14px;
+	--d-win: 132px;
+	/* The sofa's foot, as a share of the painting's height. */
+	--d-sofa: 0.81;
+	--d-hand-top: 372px;
+	--d-min: 100cqw;
+	--d-fit: calc((var(--d-hand-top) + 24px - var(--d-win)) / (var(--d-sofa) - var(--start-wtop)));
+	--start-img-w: clamp(var(--d-min), calc(var(--d-fit) / var(--start-hw)), 130cqw);
+	--start-img-h: calc(var(--start-img-w) * var(--start-hw));
+	--start-img-top: calc(var(--d-win) - var(--start-img-h) * var(--start-wtop));
+	--start-img-left: calc(50cqw - var(--start-img-w) * var(--start-fcx));
+	min-height: calc(var(--d-hand-top) + var(--d-card-h) + var(--d-hand-pad));
+}
+/* The phone's painting (start.css draws it on an upright phone): its sofa stands higher. */
+@media (max-width: 767.98px) and (orientation: portrait), (max-width: 767.98px) and (min-height: 540.02px) {
+	.start-stage.d-stage {
+		--d-sofa: 0.735;
+	}
+}
+@media (min-width: 640px) {
+	.start-stage.d-stage {
+		--d-top: 24px;
+		--d-win: 152px;
+		--d-hand-top: 430px;
+		--d-min: 72cqw;
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.d-stage {
+		--d-h: clamp(700px, calc(100svh - 4rem), 1000px);
+		--d-top: clamp(18px, calc(var(--d-h) * 0.04), 40px);
+		--d-win: calc(var(--d-top) + 124px);
+		--d-hand-top: calc(var(--d-h) - var(--d-hand-pad) - var(--d-card-h));
+		--start-img-w: clamp(72cqw, calc(var(--d-fit) / var(--start-hw)), 118cqw);
+		min-height: var(--d-h);
+	}
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+	.start-stage.d-stage {
+		--d-win: calc(var(--d-top) + 110px);
+	}
+}
+/* A short window (a small laptop): smaller cards and a smaller room, so the whole hand is on the first screen. */
+@media (min-width: 1024px) and (max-height: 760px) {
+	.d-page {
+		--d-card-w: min(200px, calc((100cqw - 96px) / 5));
+		--d-hand-pad: 16px;
+	}
+	.start-stage.d-stage {
+		--d-h: clamp(590px, calc(100svh - 4rem), 1000px);
+		--start-img-w: clamp(60cqw, calc(var(--d-fit) / var(--start-hw)), 118cqw);
+	}
+}
+
+.d-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting ends: night over the heading, under the picture's lower edge, and beside it when the picture is
+   narrower than the stage (as start.css's own veil does). */
+.d-veil {
+	--d-b1: calc(var(--start-img-top) + var(--start-img-h));
+	--d-e: max(0px, min(160px, calc(var(--start-img-w) * 0.12), calc((100cqw - var(--start-img-w)) * 1000)));
+	--d-x1: calc(var(--start-img-left) + var(--d-e));
+	--d-x3: calc(var(--start-img-left) + var(--start-img-w));
+	--d-x2: calc(var(--d-x3) - var(--d-e));
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			#050a16 0,
+			rgb(5 10 22 / 0.88) calc(var(--d-win) * 0.5),
+			rgb(5 10 22 / 0.42) var(--d-win),
+			rgb(5 10 22 / 0) calc(var(--d-win) + 72px)
+		),
+		linear-gradient(to bottom, rgb(5 10 22 / 0) calc(var(--d-b1) - 170px), #050a16 var(--d-b1)),
+		linear-gradient(
+			to right,
+			#050a16 var(--start-img-left),
+			rgb(5 10 22 / 0) var(--d-x1),
+			rgb(5 10 22 / 0) var(--d-x2),
+			#050a16 var(--d-x3)
+		);
+}
+
+/* Everything over the room. Only the controls take the pointer, so the shelf's covers stay in reach. */
+.d-over {
+	position: absolute;
+	inset: 0;
+	z-index: 10;
+	pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The heading, its line, and the dice, where the search field and the mood picker hung */
+
+.d-head {
+	position: relative;
+	padding: var(--d-top) 16px 0;
+	text-align: center;
+}
+.d-pool {
+	position: absolute;
+	left: 50%;
+	top: -48px;
+	z-index: -1;
+	width: min(1200px, 170%);
+	height: calc(100% + 150px);
+	translate: -50% 0;
+	background: radial-gradient(
+		ellipse 50% 50% at 50% 42%,
+		rgb(2 4 10 / 0.74) 0%,
+		rgb(2 4 10 / 0.52) 42%,
+		rgb(2 4 10 / 0.18) 78%,
+		rgb(2 4 10 / 0) 100%
+	);
+}
+.d-head-words {
+	position: relative;
+	width: fit-content;
+	max-width: 100%;
+	margin-inline: auto;
+}
+.d-title {
+	font-size: min(26px, calc((100cqw - 32px) / 13));
+	line-height: 32px;
+	font-weight: 800;
+	letter-spacing: -0.025em;
+	white-space: nowrap;
+	color: #fff;
+	text-shadow:
+		0 2px 4px rgb(0 0 0 / 0.6),
+		0 8px 40px rgb(0 0 0 / 0.85);
+}
+.d-sub {
+	max-width: 34rem;
+	margin: 6px auto 0;
+	font-size: 14.5px;
+	line-height: 20px;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow:
+		0 1px 3px rgb(0 0 0 / 0.9),
+		0 4px 18px rgb(0 0 0 / 0.8);
+}
+.d-actions {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: fit-content;
+	max-width: 100%;
+	margin: 12px auto 0;
+	pointer-events: auto;
+}
+.d-deal {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 11px;
+	font-size: 14px;
+	box-shadow: 0 8px 28px rgb(251 191 36 / 0.28);
+	transition:
+		background-color 0.15s ease-out,
+		transform 0.15s ease-out;
+	-webkit-tap-highlight-color: transparent;
+}
+.d-deal:active {
+	transform: scale(0.96);
+}
+.d-deal:focus-visible,
+.d-bar-deal:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 2px;
+}
+.d-die {
+	flex: none;
+	width: 22px;
+	height: 22px;
+}
+.d-discover {
+	display: inline-flex;
+	align-items: center;
+	height: 40px;
+	padding: 0 14px;
+	border-radius: 9999px;
+	background: rgb(3 7 18 / 0.74);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	white-space: nowrap;
+}
+.d-failed {
+	margin-top: 8px;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(254 202 202);
+	text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+@media (min-width: 640px) {
+	.d-title {
+		font-size: min(44px, calc((100cqw - 48px) / 13));
+		line-height: 1.1;
+	}
+	.d-sub {
+		margin-top: 8px;
+		font-size: 16px;
+		line-height: 24px;
+	}
+	/* A sentence a line. */
+	.d-sub > span {
+		display: block;
+	}
+	.d-actions {
+		gap: 10px;
+	}
+}
+@media (min-width: 1024px) {
+	.d-title {
+		font-size: 52px;
+	}
+	.d-sub {
+		font-size: 17px;
+		line-height: 26px;
+	}
+	.d-actions {
+		margin-top: 14px;
+	}
+	.d-deal,
+	.d-discover {
+		height: 44px;
+	}
+	.d-deal {
+		padding: 0 20px 0 14px;
+		font-size: 15px;
+	}
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+	.d-title {
+		font-size: 40px;
+	}
+	.d-actions {
+		margin-top: 12px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The hand: a swipe row under the room's picture on a phone, five cards across from 1024 px */
+
+.d-hand {
+	position: absolute;
+	inset: var(--d-hand-top) 0 auto;
+	transition:
+		opacity 0.3s ease-out 0.05s,
+		transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s;
+}
+.d-stage[data-chosen] .d-hand {
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(22px) scale(0.975);
+	transition:
+		opacity 0.18s ease-out,
+		transform 0.22s ease-in,
+		visibility 0s linear 0.22s;
+}
+.d-hand-list {
+	display: flex;
+	gap: 10px;
+	margin-block: -14px -30px;
+	padding: 14px 16px 30px;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scroll-padding-inline: 16px;
+	scrollbar-width: none;
+	pointer-events: auto;
+}
+.d-hand-list::-webkit-scrollbar {
+	display: none;
+}
+.d-slot {
+	flex: 0 0 var(--d-card-w);
+	height: var(--d-card-h);
+	scroll-snap-align: start;
+}
+@media (min-width: 640px) {
+	.d-hand-list {
+		gap: 12px;
+		padding-inline: 24px;
+		scroll-padding-inline: 24px;
+	}
+}
+@media (min-width: 1024px) {
+	.d-hand-list {
+		display: grid;
+		grid-template-columns: repeat(5, var(--d-card-w));
+		justify-content: center;
+		margin: 0;
+		padding: 0 24px;
+		overflow: visible;
+		scroll-snap-type: none;
+		pointer-events: none;
+	}
+	.d-slot {
+		pointer-events: auto;
+	}
+}
+
+/* A card: the site's mood tile (start.css `.sb-tile`) as an object in the room. */
+.d-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	border-radius: 14px;
+	background: #111827;
+	color: #fff;
+	box-shadow: 0 16px 32px -10px rgb(0 0 0 / 0.78);
+	transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+	-webkit-tap-highlight-color: transparent;
+}
+/* The word's color, washed down from the top (as the mood tiles have it). */
+.d-card::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 64%;
+	border-radius: 14px 14px 0 0;
+	background: linear-gradient(180deg, color-mix(in srgb, var(--d-hue, #9ca3af) 36%, transparent), transparent);
+	pointer-events: none;
+}
+.d-card::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+	pointer-events: none;
+}
+.d-card:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.d-card:active {
+	transform: scale(0.985);
+}
+@media (min-width: 1024px) {
+	.d-card {
+		transform: rotate(var(--d-tilt, 0deg));
+	}
+	.d-card:focus-visible {
+		transform: translateY(-10px);
+	}
+	.d-card:active {
+		transform: translateY(-4px) scale(0.985);
+	}
+}
+@media (hover: hover) and (min-width: 1024px) {
+	.d-card:hover {
+		transform: translateY(-10px);
+	}
+	.d-card:hover:active {
+		transform: translateY(-4px) scale(0.985);
+	}
+}
+@media (hover: hover) {
+	.d-card:hover::after {
+		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--d-hue, #e5e7eb) 78%, #fff);
+	}
+}
+
+/* Three posters fanned out from the bottom center, the first in front. */
+.d-fan {
+	position: relative;
+	flex: none;
+	width: 100%;
+	aspect-ratio: 1 / 0.6;
+	margin-top: 14px;
+}
+.d-fan img {
+	position: absolute;
+	bottom: 0;
+	left: 50%;
+	width: 38%;
+	height: auto;
+	max-width: none;
+	aspect-ratio: 2 / 3;
+	border-radius: 6px;
+	background: #1f2937;
+	object-fit: cover;
+	box-shadow:
+		0 10px 15px -3px rgb(0 0 0 / 0.5),
+		0 0 0 1px rgb(255 255 255 / 0.1);
+	transform-origin: 50% 100%;
+	transform: translateX(calc(-50% + var(--x))) rotate(var(--r));
+	transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+	user-select: none;
+}
+.d-fan-l {
+	--x: -60%;
+	--r: -6deg;
+	z-index: 1;
+}
+.d-fan-r {
+	--x: 60%;
+	--r: 6deg;
+	z-index: 2;
+}
+.d-fan-c {
+	--x: 0%;
+	--r: 0deg;
+	z-index: 3;
+}
+@media (hover: hover) {
+	.d-card:hover .d-fan img,
+	.d-card:focus-visible .d-fan img {
+		transform: translateX(calc(-50% + var(--x) * 1.16)) rotate(calc(var(--r) * 1.35)) translateY(-3%);
+	}
+}
+
+.d-card-words {
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	padding: 10px 14px 12px;
+}
+.d-card-kicker,
+.d-sheet-kicker {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 10.5px;
+	font-weight: 700;
+	line-height: 14px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: color-mix(in srgb, var(--d-hue, #cbd5e1) 58%, #fff);
+}
+.d-card-kicker::before,
+.d-sheet-kicker > i {
+	content: "";
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 9999px;
+	background: var(--d-hue, #9ca3af);
+}
+/* A member's own spark: amber, as the site marks what is theirs. */
+.d-card[data-own] .d-card-kicker,
+.d-sheet-kicker[data-own] {
+	color: #fcd34d;
+}
+.d-card-name {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	margin-top: 4px;
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 22px;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+.d-card-line {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+	margin-top: 5px;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(209 213 219);
+}
+.d-card-parts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px 10px;
+	margin-top: 7px;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(209 213 219);
+}
+.d-card-parts > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	white-space: nowrap;
+}
+.d-card-parts i {
+	width: 7px;
+	height: 7px;
+	border-radius: 9999px;
+	background: var(--d-hue, #9ca3af);
+}
+@media (min-width: 1024px) and (max-width: 1179.98px) {
+	.d-card-words {
+		padding-inline: 12px;
+	}
+	.d-card-name {
+		font-size: 16px;
+		line-height: 20px;
+	}
+	.d-card-line,
+	.d-card-parts {
+		font-size: 12.5px;
+		line-height: 17px;
+	}
+}
+
+/* The card on its way into the sheet's heading (Page.tsx moves it). */
+.d-ghost {
+	position: absolute;
+	z-index: 60;
+	margin: 0;
+	pointer-events: none;
+	will-change: transform, opacity;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Opened: the hand's row and the sheet, risen over the room's foot */
+
+.d-open {
+	position: relative;
+	z-index: 20;
+	margin-top: calc(-1 * var(--d-rise));
+	margin-bottom: 28px;
+}
+.d-bar-stick {
+	position: sticky;
+	top: 72px;
+}
+.d-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 52px;
+	padding: 0 6px;
+	overflow: hidden;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.9);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+	animation: d-bar-in 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.d-tabs {
+	display: flex;
+	flex: 1;
+	gap: 6px;
+	min-width: 0;
+	padding: 6px 18px 6px 8px;
+	margin-left: -6px;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	-webkit-mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 22px), transparent);
+	mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 22px), transparent);
+}
+.d-tabs::-webkit-scrollbar {
+	display: none;
+}
+.d-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 14px 0 12px;
+	border-radius: 9999px;
+	background: rgb(255 255 255 / 0.06);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+	color: rgb(229 231 235);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	-webkit-tap-highlight-color: transparent;
+}
+.d-tab > i {
+	flex: none;
+	width: 9px;
+	height: 9px;
+	border-radius: 9999px;
+	background: var(--d-hue, #9ca3af);
+}
+.d-tab:hover {
+	background: rgb(255 255 255 / 0.1);
+	color: #fff;
+}
+.d-tab:active {
+	background: rgb(255 255 255 / 0.16);
+}
+/* The card on show: the site's quiet selected tab, ringed in the word's color. */
+.d-tab[aria-current] {
+	background: rgb(255 255 255 / 0.12);
+	box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--d-hue, #e5e7eb) 80%, #fff);
+	color: #fff;
+}
+.d-tab:focus-visible,
+.d-close:focus-visible,
+.d-link:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 2px;
+}
+.d-bar-deal {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 40px;
+	height: 40px;
+	font-size: 14px;
+	-webkit-tap-highlight-color: transparent;
+}
+.d-bar-deal:active {
+	transform: scale(0.96);
+}
+/* On a phone the dice stands alone; its words stay for screen readers. */
+.d-bar-deal > span {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+@media (min-width: 640px) {
+	.d-bar {
+		padding: 0 6px 0 8px;
+	}
+	.d-bar-deal {
+		width: auto;
+		padding: 0 16px 0 11px;
+	}
+	.d-bar-deal > span {
+		position: static;
+		width: auto;
+		height: auto;
+		overflow: visible;
+		clip-path: none;
+	}
+}
+
+/* The sheet: the site's open-door panel (ui/start/member/Doors.tsx), its top edge in the spark's color, and the
+   room's light falling onto its head. */
+.d-sheet {
+	position: relative;
+	margin: 10px -16px 0;
+	padding: 18px 12px 20px;
+	border-top: 2px solid color-mix(in srgb, var(--d-hue, #9ca3af) 88%, #fff);
+	background: var(--color-gray-900, #101828);
+	box-shadow: 0 0 0 1px rgb(255 255 255 / 0.05);
+	animation: d-rise 0.44s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.d-sheet-light {
+	position: absolute;
+	inset: 0 0 auto;
+	height: 240px;
+	border-radius: inherit;
+	background: radial-gradient(
+		ellipse 62% 100% at 50% 0%,
+		color-mix(in srgb, var(--d-hue, #fcd9a0) 20%, transparent),
+		transparent 72%
+	);
+	pointer-events: none;
+}
+.d-sheet-in {
+	position: relative;
+	animation: d-swap 0.3s ease-out both;
+}
+.d-sheet-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+.d-sheet-words {
+	min-width: 0;
+}
+.d-sheet-kicker {
+	font-size: 11px;
+}
+.d-sheet-name {
+	margin-top: 3px;
+	font-size: 24px;
+	font-weight: 900;
+	line-height: 1.2;
+	letter-spacing: -0.03em;
+	text-wrap: balance;
+	color: #fff;
+}
+.d-sheet-line {
+	margin-top: 3px;
+	font-size: 14px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+.d-sheet-parts {
+	margin-top: 5px;
+	font-size: 14px;
+}
+.d-sheet-links {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+}
+.d-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	border-radius: 6px;
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+	color: #fbbf24;
+	text-underline-offset: 4px;
+	transition: color 0.15s ease-out;
+}
+.d-link:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+}
+.d-link > svg {
+	transition: transform 0.2s ease-out;
+}
+.d-link:hover > svg {
+	transform: translateX(3px);
+}
+.d-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 9999px;
+	background: rgb(255 255 255 / 0.1);
+	color: rgb(229 231 235);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	-webkit-tap-highlight-color: transparent;
+}
+.d-close:hover {
+	background: rgb(255 255 255 / 0.2);
+	color: #fff;
+}
+.d-close:active {
+	transform: scale(0.94);
+}
+.d-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+.d-grid > li {
+	min-width: 0;
+}
+.d-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 20px;
+	min-height: 64px;
+	padding-top: 20px;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+@media (min-width: 640px) {
+	.d-sheet {
+		margin-inline: 0;
+		padding: 20px 24px 24px;
+		border-radius: 16px;
+	}
+	.d-sheet-name {
+		font-size: 30px;
+	}
+	.d-sheet-line {
+		font-size: 15px;
+		line-height: 22px;
+	}
+	.d-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 12px;
+	}
+}
+@media (min-width: 768px) {
+	.d-grid {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+}
+@media (min-width: 1024px) {
+	.d-grid {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the room */
+
+.d-doors {
+	padding-top: 4px;
+}
+@media (min-width: 1024px) {
+	.d-doors {
+		padding-top: 36px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Motion: dealing, gathering, opening. Transform and opacity only. */
+
+@keyframes d-bar-in {
+	from {
+		opacity: 0;
+		transform: translateY(18px);
+	}
+}
+@keyframes d-rise {
+	from {
+		opacity: 0;
+		transform: translateY(56px);
+	}
+}
+@keyframes d-swap {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+}
+@keyframes d-tumble {
+	from {
+		transform: rotate(-200deg) scale(0.7);
+	}
+}
+@keyframes d-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+/* A phone's hand comes in from the side it is swiped from. */
+@keyframes d-deal-side {
+	from {
+		opacity: 0;
+		transform: translateX(110px) rotate(5deg);
+	}
+}
+@keyframes d-gather-side {
+	to {
+		opacity: 0;
+		transform: translateX(-70px) rotate(-4deg) scale(0.95);
+	}
+}
+/* From 1024 px the cards are dealt from the dice over the window, each to its place. */
+@keyframes d-deal {
+	from {
+		opacity: 0;
+		transform: translate(calc((2 - var(--i)) * 104%), -300px) rotate(calc((var(--i) - 2) * 11deg + 5deg))
+			scale(0.5);
+	}
+	45% {
+		opacity: 1;
+	}
+}
+@keyframes d-gather {
+	to {
+		opacity: 0;
+		transform: translate(calc((2 - var(--i)) * 84%), -210px) rotate(calc((2 - var(--i)) * 9deg)) scale(0.5);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.d-deal[data-dealt] .d-die,
+	.d-bar-deal .d-die {
+		animation: d-tumble 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.d-deal[data-busy] .d-die {
+		animation: d-spin 0.8s linear infinite;
+	}
+	.d-hand-list[data-dealt] .d-slot {
+		animation: d-deal-side 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+		animation-delay: calc(var(--i) * 60ms);
+	}
+	.d-hand[data-away] .d-slot {
+		animation: d-gather-side 0.22s ease-in both;
+		animation-delay: calc(var(--i) * 22ms);
+	}
+	@media (min-width: 1024px) {
+		.d-hand-list[data-dealt] .d-slot {
+			animation: d-deal 0.56s cubic-bezier(0.18, 0.84, 0.3, 1.04) both;
+			animation-delay: calc(var(--i) * 75ms);
+		}
+		.d-hand[data-away] .d-slot {
+			animation: d-gather 0.24s cubic-bezier(0.5, 0, 0.85, 0.4) both;
+			animation-delay: calc((4 - var(--i)) * 22ms);
+		}
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.d-hand,
+	.d-stage[data-chosen] .d-hand,
+	.d-card,
+	.d-fan img,
+	.d-link > svg {
+		transition: none;
+	}
+	.d-bar,
+	.d-sheet,
+	.d-sheet-in {
+		animation: none;
+	}
+	.d-hand[data-away] .d-slot {
+		opacity: 0;
+	}
+}
