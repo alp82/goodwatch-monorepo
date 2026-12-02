@@ -3,7 +3,7 @@
 // and its database adapter) on their first use with BETTER_AUTH_ENABLED on, so a server with the flag off never loads
 // it and starts as fast as before.
 import type { Cluster } from "ioredis"
-import { registerBetterAuthResolver } from "../../utils/auth-session.ts"
+import { registerBetterAuthResolver, registerLocalPreviewResolver } from "../../utils/auth-session.ts"
 import { addReadinessCheck } from "../lifecycle.server.ts"
 import { authMaintenanceGuard } from "./cutover-notice.server.ts"
 
@@ -79,3 +79,18 @@ export async function handleAuthRequest(request: Request): Promise<Response> {
 	if (refused) return refused
 	return (await loadAuthRuntime()).handleAuthRequest(request)
 }
+
+// HARNESS: preview session - never merge. No auth runtime, keys, or production auth service.
+registerLocalPreviewResolver(async (id) => {
+	if (process.env.NODE_ENV === "production" || !process.env.LOCAL_PREVIEW_USER_ID) return null
+	const { query } = await import("../../utils/crate.ts")
+	const rows = await query<{ user_id: string }>(
+		`SELECT user_id FROM doc.user_profile WHERE user_id = ? AND deleted_at IS NULL
+		 UNION ALL SELECT user_id FROM user_setting WHERE user_id = ?
+		 UNION ALL SELECT user_id FROM user_score WHERE user_id = ? LIMIT 1`, [id, id, id],
+	)
+	if (!rows.length) return null
+	// Same Supabase User interface as resolveBetterAuthSession / JWT resolution. Real email,
+	// avatar and account dates need Supabase or encrypted auth payload keys, intentionally unavailable.
+	return { id, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "" }
+})

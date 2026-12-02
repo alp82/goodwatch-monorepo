@@ -38,6 +38,12 @@ const memo = new Map<
 >()
 const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>()
 const algorithms = ["ES256", "RS256", "EdDSA"]
+// HARNESS: preview session - never merge. Server registration keeps Crate out of browser bundles.
+let localPreviewResolver: ((id: string) => Promise<User | null>) | undefined
+export function registerLocalPreviewResolver(resolver: typeof localPreviewResolver) {
+	localPreviewResolver = resolver
+}
+
 let betterAuthResolver: ((cookie: string | null) => Promise<ResolvedSession>) | undefined
 // The server entry supplies this boundary; shared client utilities never import
 // the database, SMTP transport or Better Auth server implementation.
@@ -96,6 +102,16 @@ function resolveSessionValue(
 	cookieHeader: string | null,
 	options?: { fresh?: boolean },
 ): Promise<ResolvedSession> {
+	// HARNESS: preview session - never merge. Runs before either real auth provider.
+	if (process.env.NODE_ENV !== "production" && process.env.LOCAL_PREVIEW_USER_ID &&
+		/(?:^|;)[ \t]*gw_preview=1(?:;|$)/.test(cookieHeader ?? "")) {
+		const id = process.env.LOCAL_PREVIEW_USER_ID
+		return Promise.resolve().then(async () => ({
+			user: await localPreviewResolver?.(id) ?? null,
+			setCookies: [],
+			source: "local" as const,
+		}))
+	}
 	if (process.env.BETTER_AUTH_ENABLED === "true") {
 		if (!/(?:^|;)[ \t]*(?:__Secure-)?gw\.session_token=/.test(cookieHeader ?? "")) {
 			authCheckCounts.none++

@@ -117,7 +117,8 @@ export function cacheIdentityOf({
 	acceptLanguage?: string | null
 	identityHeader?: string | null
 }): CacheIdentity {
-	const member = hasAuthCookie(cookie)
+	// HARNESS: preview session - never merge.
+	const member = hasAuthCookie(cookie) || (process.env.NODE_ENV !== "production" && !!process.env.LOCAL_PREVIEW_USER_ID && /(?:^|;)[ \t]*gw_preview=1(?:;|$)/.test(cookie ?? ""))
 	const saved = parseLocalizationCookie(cookie)
 	const fallback = readLocale(
 		identityHeader,
