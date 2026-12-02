@@ -4,6 +4,6 @@ timezone: Europe/Berlin
 script_path: f/sync/copy/trope_index
 is_flow: false
 args: {}
-enabled: false
+enabled: true
 no_flow_overlap: true
 cron_version: v2
