@@ -1,0 +1,1615 @@
+/* PROTOTYPE (start page, round 3) - throwaway, never merge. Variant k, "Title card".
+   The roll's words stand centered over the painted room like a title card: the name, its line, its two or three
+   tags as large hued words (each opens its choices), the amber dice. The spark's list starts right under the card:
+   two rows of posters, the first on the room's floor, then "Show all". Every class starts with k-. Only transform
+   and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--k-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--k-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand whole between the dice and the posters, so the window and the sofa
+     sit high on the screen and the bookcases fade into the night at its sides. */
+
+.k-page {
+	--k-bg: var(--color-gray-900, #101828);
+	--k-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.k-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.k-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.k-stage {
+	/* The screen under the site's header. */
+	--k-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--k-pad: 16px;
+	--k-n: 3;
+	--k-gx: 10px;
+	--k-gy: 14px;
+	--k-col: calc(min(100cqw, 1280px) - var(--k-pad) * 2);
+	--k-cw: calc((var(--k-col) - (var(--k-n) - 1) * var(--k-gx)) / var(--k-n));
+	--k-ph: calc(var(--k-cw) * 1.5);
+	--k-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--k-strip: 50px;
+	--k-head: 90px;
+	--k-line: 44px;
+	--k-gap: 84px;
+	--k-tags: 116px;
+	--k-dice: 56px;
+	--k-gap-top: calc(var(--k-strip) + var(--k-head) + var(--k-line) + 2px);
+	--k-ctrl-top: calc(var(--k-gap-top) + var(--k-gap));
+	/* Where the posters begin. */
+	--k-top: calc(var(--k-ctrl-top) + var(--k-tags) + 10px + var(--k-dice) + 8px + var(--k-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--k-seat: 0.648;
+	--k-sink: 8px;
+
+	--k-iw: 100cqw;
+	--k-ih: calc(var(--k-iw) * var(--start-hw));
+	--start-img-w: var(--k-iw);
+	--start-img-h: var(--k-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--k-ctrl-top) + var(--k-sink) - var(--k-ih) * var(--k-seat));
+	/* Where the painting ends. */
+	--k-img-b: calc(var(--start-img-top) + var(--k-ih));
+	background: var(--k-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.k-stage {
+		--k-pad: 32px;
+		--k-n: 4;
+		--k-gx: 14px;
+		--k-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.k-stage {
+		--k-n: 5;
+		--k-barh: 36px;
+		--k-strip: 56px;
+		--k-head: 124px;
+		--k-line: 56px;
+		--k-gap: 150px;
+		--k-tags: 76px;
+		--k-dice: 60px;
+		--k-seat: 0.7;
+		--k-sink: -24px;
+		--k-top: calc(var(--k-ctrl-top) + var(--k-tags) + 14px + var(--k-dice) + 12px + var(--k-barh));
+	}
+}
+/* The title card. `--k-cardh` is the words' height; `--k-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.k-stage {
+		--k-n: 7;
+		--k-strip: 54px;
+		--k-head: 124px;
+		--k-line: 56px;
+		--k-tags: 76px;
+		--k-dice: 64px;
+		--k-card-top: calc(var(--k-strip) + 6px);
+		--k-cardh: calc(var(--k-head) + 2px + var(--k-line) + 16px + var(--k-tags) + 14px + var(--k-dice));
+		--k-band: clamp(84px, calc(92px + (var(--k-v) - 836px) * 0.5), 190px);
+		--k-top: calc(var(--k-card-top) + var(--k-cardh) + var(--k-band) + var(--k-barh));
+		--k-ih: min(calc((var(--k-band) + var(--k-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--k-iw: calc(var(--k-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--k-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--k-top) - var(--k-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--k-cy: calc(var(--k-card-top) + var(--k-cardh) * 0.5);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.k-stage {
+		--k-head: 90px;
+		--k-line: 34px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.k-stage {
+		--k-n: 8;
+	}
+}
+
+.k-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.k-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--k-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--k-ctrl-top) + var(--k-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--k-top) - var(--k-barh) - 16px),
+			var(--k-bg) min(calc(var(--k-img-b) - 2px), calc(var(--k-top) + var(--k-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--k-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--k-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.k-veil {
+		--k-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--k-top) - var(--k-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--k-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--k-top) + var(--k-ph) * 0.45),
+				var(--k-bg) min(calc(var(--k-img-b) - 2px), calc(var(--k-top) + var(--k-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--k-cardh) * 0.62) at 50% var(--k-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--k-bg) 0,
+				var(--k-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--k-bg) 97%
+				)
+				var(--k-il) var(--start-img-top) / var(--k-iw) var(--k-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--k-bg) calc(var(--k-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--k-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--k-il) + var(--k-iw) - 44px),
+				var(--k-bg) calc(var(--k-il) + var(--k-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.k-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--k-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--k-hue), transparent 76%);
+	opacity: 0.12;
+	animation: k-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.k-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--k-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes k-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.k-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.k-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.k-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.k-gap {
+	flex: none;
+	height: var(--k-gap);
+}
+.k-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.k-top {
+		height: calc(var(--k-top) - var(--k-barh));
+	}
+	.k-card {
+		align-items: center;
+		height: var(--k-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.k-gap {
+		display: none;
+	}
+	.k-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.k-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--k-strip);
+	padding-top: 6px;
+}
+.k-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.k-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.k-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.k-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.k-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.k-pitch a:focus-visible,
+.k-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.k-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.k-strip {
+		padding-top: 14px;
+	}
+	.k-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.k-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.k-strip-mid {
+		grid-column: 2;
+	}
+	.k-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.k-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.k-doors::-webkit-scrollbar {
+	display: none;
+}
+.k-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.k-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.k-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.k-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.k-reel {
+	position: relative;
+	height: var(--k-row);
+}
+.k-reel[data-rolling] {
+	overflow: hidden;
+}
+.k-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.k-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--k-row);
+	min-width: 0;
+}
+.k-reel[data-rolling] > .k-reel-strip {
+	will-change: transform;
+	animation: k-reel var(--k-dur, 760ms) both;
+	animation-delay: var(--k-delay, 0ms);
+}
+.k-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes k-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--k-row) * var(--k-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--k-row) * var(--k-rows) * -1));
+	}
+}
+
+.k-head {
+	--k-row: var(--k-head);
+	--k-dur: 640ms;
+}
+.k-head .k-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.k-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.k-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.k-name-long {
+	font-size: 25px;
+}
+.k-name-longer {
+	font-size: 22px;
+}
+.k-line {
+	--k-row: var(--k-line);
+	--k-dur: 620ms;
+	--k-delay: 110ms;
+	margin-top: 2px;
+}
+.k-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.k-head .k-reel-row {
+		padding-bottom: 6px;
+	}
+	.k-kicker {
+		margin-bottom: 6px;
+	}
+	.k-name {
+		font-size: 40px;
+	}
+	.k-name-long {
+		font-size: 36px;
+	}
+	.k-name-longer {
+		font-size: 32px;
+	}
+	.k-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.k-name {
+		font-size: 50px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.k-name-long {
+		font-size: 43px;
+	}
+	.k-name-longer {
+		font-size: 35px;
+	}
+	.k-name-longest {
+		font-size: 30px;
+	}
+	.k-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.k-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.k-ctrl {
+		width: auto;
+		max-width: 100%;
+		margin-top: 16px;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.k-tags-box {
+	width: 100%;
+}
+.k-tags {
+	--k-row: var(--k-tags);
+	--k-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.k-tags .k-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.k-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.k-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.k-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.k-tag:hover .k-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.k-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.k-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.k-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.k-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.k-tag[aria-expanded="true"] .k-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.k-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--k-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.k-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.k-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.k-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.k-tag[data-kept] .k-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.k-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.k-tag-row[data-size="1"] .k-tag-name {
+		font-size: 20px;
+	}
+	.k-tag-row[data-size="2"] .k-tag-name {
+		font-size: 17px;
+	}
+	.k-tag-row[data-size="3"] .k-tag-name {
+		font-size: 15px;
+	}
+	.k-tag-row[data-size="2"] .k-tag {
+		padding-inline: 9px;
+	}
+	.k-tag-row[data-size="3"] .k-tag {
+		padding-inline: 7px;
+	}
+	.k-tag-row .k-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.k-tag-row[data-size="2"] .k-tag-name,
+	.k-tag-row[data-size="3"] .k-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.k-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.k-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.k-tag-add:hover .k-tag-plus,
+.k-tag-add[aria-expanded="true"] .k-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.k-tags .k-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.k-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.k-tag-name {
+		font-size: 26px;
+	}
+	.k-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1100px) {
+	.k-tags .k-reel-row {
+		gap: 0 34px;
+	}
+	.k-tag-name {
+		font-size: 29px;
+	}
+	.k-tag-plus {
+		width: 35px;
+		height: 35px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.k-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.k-go {
+		margin-top: 14px;
+	}
+}
+
+.k-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--k-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.k-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.k-dice:active {
+	transform: scale(0.96);
+}
+.k-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.k-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.k-die {
+	width: 26px;
+	height: 26px;
+}
+.k-dice[data-rolled] .k-die {
+	animation: k-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes k-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.k-dice[data-busy] .k-die {
+	animation: k-spin 0.7s linear infinite;
+}
+@keyframes k-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.k-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.k-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.k-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.k-dice {
+		padding: 0 28px 0 9px;
+	}
+	.k-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.k-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.k-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.k-die {
+		width: 28px;
+		height: 28px;
+	}
+	.k-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.k-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.k-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.k-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.k-results {
+		margin-top: 0;
+	}
+}
+.k-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--k-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.k-bar > * {
+	pointer-events: auto;
+}
+.k-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.k-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.k-trail::-webkit-scrollbar {
+	display: none;
+}
+.k-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.k-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: k-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.k-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--k-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.k-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.k-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.k-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.k-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes k-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.k-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--k-n), minmax(0, 1fr));
+	gap: var(--k-gy) var(--k-gx);
+}
+.k-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.k-grid[data-k-spark] {
+	min-height: calc(var(--k-ph) * 2 + var(--k-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--k-n` above). Scripts then count for themselves. */
+.k-grid[data-k-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.k-grid[data-k-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.k-grid[data-k-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.k-grid[data-k-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.k-grid[data-k-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.k-grid[data-roll] > li {
+	animation: k-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes k-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.k-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--k-ph) * 0.9);
+}
+.k-grid-empty[data-roll] {
+	animation: k-fade 0.4s ease-out 0.15s both;
+}
+.k-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.k-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.k-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.k-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.k-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.k-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.k-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.k-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.k-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.k-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.k-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.k-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under the two rows: "Show all" (the rest opens right under it) and the list's own page. */
+.k-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 22px;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.k-more:empty {
+	display: none;
+}
+.k-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.k-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.k-show svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.k-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.k-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 4px;
+	border-radius: 6px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.k-quiet:hover {
+	color: #fcd34d;
+}
+.k-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.k-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.k-rest {
+	margin-top: 18px;
+	animation: k-rest-in 0.3s ease-out both;
+}
+@keyframes k-rest-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+.k-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.k-foot:empty {
+	min-height: 0;
+	padding: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   A tag's choices: the popover (the site's menu surface) and, on a phone, the sheet's inside. */
+
+.k-menu {
+	position: absolute;
+	z-index: 80;
+	display: flex;
+	flex-direction: column;
+	transform-origin: var(--k-arrow) 0;
+	animation: k-menu-in 0.16s ease-out both;
+}
+@keyframes k-menu-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px) scale(0.98);
+	}
+}
+.k-menu-arrow {
+	position: absolute;
+	top: -6px;
+	left: calc(var(--k-arrow) - 6px);
+	width: 12px;
+	height: 12px;
+	border-top: 1px solid rgb(255 255 255 / 0.14);
+	border-left: 1px solid rgb(255 255 255 / 0.14);
+	border-top-left-radius: 3px;
+	background: rgb(16 24 40);
+	transform: rotate(45deg);
+}
+.k-menu-head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	min-height: 44px;
+	padding: 6px 18px 0;
+}
+.k-menu-title,
+.k-menu-peek {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(156 163 175);
+}
+.k-menu-title b {
+	font-size: 15px;
+	font-weight: 800;
+	color: var(--k-tag-hue, #f3f4f6);
+}
+.k-menu-title span {
+	margin-left: 8px;
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(107 114 128);
+}
+.k-menu-peek {
+	font-size: 14px;
+	color: #fff;
+}
+.k-menu-body {
+	flex: 1;
+	min-height: 0;
+	padding: 2px 10px 10px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+.k-menu-group + .k-menu-group {
+	margin-top: 10px;
+}
+.k-menu-kind {
+	padding: 6px 8px 3px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(107 114 128);
+}
+.k-menu-words {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 2px;
+}
+.k-choice {
+	max-width: 100%;
+	padding: 6px 9px;
+	overflow: hidden;
+	border-radius: 9px;
+	cursor: pointer;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15.5px;
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--k-tag-hue, #e5e7eb);
+	outline: none;
+	transition: background-color 0.12s ease-out;
+}
+@media (hover: hover) {
+	.k-choice:hover {
+		background: rgb(255 255 255 / 0.08);
+	}
+}
+.k-choice:active {
+	background: rgb(255 255 255 / 0.14);
+}
+.k-choice:focus-visible {
+	background: rgb(255 255 255 / 0.08);
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.k-menu-none {
+	padding: 14px 8px 12px;
+	font-size: 14px;
+	line-height: 1.45;
+	color: rgb(156 163 175);
+}
+.k-menu-wait {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 14px 8px;
+}
+.k-menu-wait i {
+	display: block;
+	width: 78%;
+	height: 14px;
+	border-radius: 7px;
+	background: rgb(255 255 255 / 0.07);
+	animation: k-wait 1.1s ease-in-out infinite alternate;
+}
+.k-menu-wait i:nth-child(2) {
+	width: 92%;
+	animation-delay: 0.15s;
+}
+.k-menu-wait i:nth-child(3) {
+	width: 60%;
+	animation-delay: 0.3s;
+}
+@keyframes k-wait {
+	to {
+		opacity: 0.4;
+	}
+}
+.k-menu-foot {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 6px 8px;
+	border-top: 1px solid rgb(255 255 255 / 0.07);
+}
+.k-keep,
+.k-remove {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	height: 36px;
+	padding: 0 10px;
+	border-radius: 10px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.12s ease-out,
+		color 0.12s ease-out;
+}
+.k-keep[aria-checked="true"] {
+	color: #fff;
+}
+.k-keep:disabled {
+	cursor: default;
+	opacity: 0.45;
+}
+@media (hover: hover) {
+	.k-keep:not(:disabled):hover,
+	.k-remove:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.06);
+	}
+}
+.k-keep:focus-visible,
+.k-remove:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.k-remove {
+	gap: 5px;
+	color: rgb(156 163 175);
+}
+.k-remove svg {
+	width: 16px;
+	height: 16px;
+}
+/* In the sheet: the same words at a thumb's size. */
+.k-menu-body[data-sheet] {
+	padding: 4px 14px 16px;
+}
+.k-menu-body[data-sheet] .k-choice {
+	padding: 10px 12px;
+	font-size: 17px;
+}
+.k-menu-body[data-sheet] .k-menu-words {
+	gap: 2px 0;
+}
+.k-menu-body[data-sheet] .k-menu-kind {
+	padding: 10px 12px 2px;
+}
+.k-menu-foot[data-sheet] {
+	justify-content: flex-start;
+	gap: 14px;
+	padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.k-menu-foot[data-sheet] .k-keep,
+.k-menu-foot[data-sheet] .k-remove {
+	height: 44px;
+	font-size: 14.5px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The roll again, kept in reach once the dice has scrolled away. */
+
+.k-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.k-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.k-mini[data-on] .k-mini-in {
+	pointer-events: auto;
+}
+.k-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.k-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.k-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.k-mini-roll .k-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes k-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the list: a guest's quiz, then How GoodWatch works and Where to start. */
+
+.k-quiz {
+	margin-top: 6px;
+}
+/* The way to Discover where the strip on top has no room for it. */
+.k-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.k-discover-rest {
+		display: none;
+	}
+}
+.k-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.k-reel[data-rolling] > .k-reel-strip {
+		animation: k-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.k-reel-row[aria-hidden] {
+		display: none;
+	}
+	.k-grid[data-roll] > li {
+		animation: k-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.k-dice,
+	.k-mini,
+	.k-tag-chev,
+	.k-show svg,
+	.k-quiet svg {
+		transition: none;
+	}
+	.k-dice:hover,
+	.k-dice:active {
+		transform: none;
+	}
+	.k-dice[data-rolled] .k-die,
+	.k-dice[data-busy] .k-die,
+	.k-crumb,
+	.k-glow,
+	.k-grid-empty[data-roll],
+	.k-menu,
+	.k-rest,
+	.k-menu-wait i {
+		animation: none;
+	}
+}

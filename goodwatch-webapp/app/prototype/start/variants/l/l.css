@@ -1,0 +1,1696 @@
+/* PROTOTYPE (start page, round 3) - throwaway, never merge. Variant l, "Roll, then tap three".
+   A centered title card over the painted room (the name, the line, big tags, the dice), and on the room's floor one
+   framed module with the rolled spark's results. For a guest every poster in it carries the loved heart: tap three
+   across as many rolls as it takes, and the module turns into the picks. Every class starts with l-. Only transform
+   and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width. The title card's blocks have fixed heights, so nothing under them moves when the words change;
+   `--l-top` is their sum: where the module begins. */
+
+.l-page {
+	--l-bg: var(--color-gray-900, #101828);
+	--l-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.l-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.l-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.l-stage {
+	/* The screen under the site's header. */
+	--l-v: calc(100svh - 4rem);
+	/* The title card's blocks, top to bottom. */
+	--l-strip: 48px;
+	--l-headh: 78px;
+	--l-lineh: 44px;
+	--l-tagsh: 98px;
+	--l-sloth: 42px;
+	--l-diceh: 56px;
+	--l-band: 14px;
+	--l-top: calc(
+		var(--l-strip) + var(--l-headh) + var(--l-lineh) + var(--l-tagsh) + var(--l-sloth) + var(--l-diceh) +
+			var(--l-band)
+	);
+	/* The room ends a little under the module's head, going over into the page's own color. */
+	--l-roomh: calc(var(--l-top) + 210px);
+
+	/* The painting: a little wider than the screen, so the bookcases leave at both edges, and hung so the sofa's back
+	   (`--l-back` of its height) begins at `--l-back-y`: where the dice stands. */
+	--l-iw: 122cqw;
+	--l-ih: calc(var(--l-iw) * var(--start-hw));
+	--l-back: 0.515;
+	--l-back-y: calc(var(--l-top) - var(--l-band) - var(--l-diceh) - 6px);
+	--start-img-w: var(--l-iw);
+	--start-img-h: var(--l-ih);
+	--start-img-left: calc(50cqw - var(--l-iw) * var(--start-fcx));
+	--start-img-top: calc(var(--l-back-y) - var(--l-ih) * var(--l-back));
+	/* The middle of the words, for the night behind them. */
+	--l-cy: calc(var(--l-strip) + (var(--l-headh) + var(--l-lineh) + var(--l-tagsh)) / 2);
+	background: var(--l-bg);
+}
+/* The title card on a wide screen: the sofa's back shows between the dice and the module. */
+@media (min-width: 768px) {
+	.start-stage.l-stage {
+		--l-strip: 56px;
+		--l-headh: 124px;
+		--l-lineh: 58px;
+		--l-tagsh: 70px;
+		--l-sloth: 48px;
+		--l-diceh: 60px;
+		--l-band: clamp(40px, calc(var(--l-v) - 800px), 96px);
+		--l-roomh: calc(var(--l-top) + 250px);
+		--l-iw: min(120cqw, 2100px);
+		--l-back: 0.505;
+		--l-back-y: calc(var(--l-top) - var(--l-band) - var(--l-diceh) - 22px);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.l-stage {
+		--l-headh: 92px;
+		--l-lineh: 38px;
+		--l-tagsh: 76px;
+		--l-diceh: 64px;
+	}
+}
+
+.l-room {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 0;
+	height: var(--l-roomh);
+	overflow: hidden;
+}
+
+/* Where the painting gives way: the floor under the module going over into the page's own color, a pool of night
+   behind the words, night under the header, and night over the bookcases at both edges, so they never stand as
+   tall lit columns. */
+.l-veil {
+	--l-x0: max(0px, var(--start-img-left));
+	--l-x1: min(100cqw, calc(var(--start-img-left) + var(--l-iw)));
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--l-top) - 70px),
+			rgb(16 24 40 / 0.5) calc(var(--l-top) + 30px),
+			rgb(16 24 40 / 0.86) calc(var(--l-top) + 130px),
+			var(--l-bg) calc(var(--l-roomh) - 2px)
+		),
+		radial-gradient(
+			ellipse 96% 150px at 50% var(--l-cy),
+			rgb(8 12 24 / 0.8) 0,
+			rgb(8 12 24 / 0.68) 46%,
+			rgb(8 12 24 / 0.34) 78%,
+			rgb(8 12 24 / 0) 100%
+		),
+		linear-gradient(to bottom, rgb(8 12 24 / 0.84) 0, rgb(8 12 24 / 0.5) 60px, rgb(8 12 24 / 0) 150px),
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.92) var(--l-x0),
+			rgb(16 24 40 / 0.5) calc(var(--l-x0) + 7cqw),
+			rgb(16 24 40 / 0) calc(var(--l-x0) + 16cqw),
+			rgb(16 24 40 / 0) calc(var(--l-x1) - 16cqw),
+			rgb(16 24 40 / 0.5) calc(var(--l-x1) - 7cqw),
+			rgb(16 24 40 / 0.92) var(--l-x1)
+		);
+}
+@media (min-width: 768px) {
+	.l-veil {
+		background:
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--l-top) - 30px),
+				rgb(16 24 40 / 0.5) calc(var(--l-top) + 60px),
+				rgb(16 24 40 / 0.86) calc(var(--l-top) + 160px),
+				var(--l-bg) calc(var(--l-roomh) - 2px)
+			),
+			radial-gradient(
+				ellipse 640px 190px at 50% var(--l-cy),
+				rgb(8 12 24 / 0.8) 0,
+				rgb(8 12 24 / 0.68) 40%,
+				rgb(8 12 24 / 0.32) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			linear-gradient(to bottom, rgb(8 12 24 / 0.8) 0, rgb(8 12 24 / 0.46) 56px, rgb(8 12 24 / 0) 150px),
+			linear-gradient(
+				to right,
+				var(--l-bg) var(--l-x0),
+				rgb(16 24 40 / 0.94) calc(var(--l-x0) + 5cqw),
+				rgb(16 24 40 / 0.78) calc(var(--l-x0) + 10cqw),
+				rgb(16 24 40 / 0.4) calc(var(--l-x0) + 16cqw),
+				rgb(16 24 40 / 0) calc(var(--l-x0) + 23cqw),
+				rgb(16 24 40 / 0) calc(var(--l-x1) - 23cqw),
+				rgb(16 24 40 / 0.4) calc(var(--l-x1) - 16cqw),
+				rgb(16 24 40 / 0.78) calc(var(--l-x1) - 10cqw),
+				rgb(16 24 40 / 0.94) calc(var(--l-x1) - 5cqw),
+				var(--l-bg) var(--l-x1)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.l-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--l-strip) + var(--l-headh) + 80px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--l-hue), transparent 76%);
+	opacity: 0.12;
+	animation: l-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 768px) {
+	.l-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--l-cy) - 230px);
+		width: 840px;
+		height: 460px;
+		opacity: 0.14;
+	}
+}
+@keyframes l-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.l-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.l-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: var(--l-top);
+}
+.l-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	min-width: 0;
+}
+@media (min-width: 768px) {
+	.l-card {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.l-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--l-strip);
+	padding-top: 8px;
+}
+.l-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.l-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.l-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.l-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.l-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.l-pitch a:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.l-discover-top {
+	display: none;
+}
+.l-discover-low {
+	display: flex;
+	justify-content: center;
+	padding: 18px 16px 0;
+}
+@media (min-width: 768px) {
+	.l-strip {
+		padding-top: 16px;
+	}
+	.l-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1100px) {
+	.l-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.l-strip-mid {
+		grid-column: 2;
+	}
+	.l-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+	.l-discover-low {
+		display: none;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.l-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.l-doors::-webkit-scrollbar {
+	display: none;
+}
+.l-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.l-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, and the line under it. Each is a reel of fixed
+   height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.l-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 768px) {
+	.l-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.l-reel {
+	position: relative;
+	height: var(--l-row);
+}
+.l-reel[data-rolling] {
+	overflow: hidden;
+}
+.l-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.l-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--l-row);
+	min-width: 0;
+}
+.l-reel[data-rolling] > .l-reel-strip {
+	will-change: transform;
+	animation: l-reel var(--l-dur, 760ms) both;
+	animation-delay: var(--l-delay, 0ms);
+}
+.l-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes l-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--l-row) * var(--l-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--l-row) * var(--l-rows) * -1));
+	}
+}
+
+.l-head {
+	--l-row: var(--l-headh);
+	--l-dur: 640ms;
+}
+.l-head .l-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.l-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.l-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 27px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.l-name-long {
+	font-size: 24px;
+}
+.l-name-xlong {
+	font-size: 20px;
+	line-height: 1.15;
+}
+.l-line {
+	--l-row: var(--l-lineh);
+	--l-dur: 620ms;
+	--l-delay: 110ms;
+}
+.l-line .l-reel-row {
+	padding-top: 2px;
+}
+.l-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+.l-line-long {
+	font-size: 14px;
+}
+@media (min-width: 768px) {
+	.l-head .l-reel-row {
+		padding-bottom: 6px;
+	}
+	.l-kicker {
+		margin-bottom: 6px;
+	}
+	.l-name {
+		font-size: 40px;
+	}
+	.l-name-long {
+		font-size: 36px;
+	}
+	.l-name-xlong {
+		font-size: 31px;
+		line-height: 1.1;
+	}
+	.l-line .l-reel-row {
+		padding-top: 4px;
+	}
+	.l-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.l-name {
+		font-size: 52px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.l-name-long {
+		font-size: 44px;
+	}
+	/* The longest names take two lines. */
+	.l-name-xlong {
+		font-size: 36px;
+		line-height: 1.1;
+		white-space: normal;
+	}
+	.l-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The tags: what the spark is made of, two or three big words, each in its own color with what kind of thing it
+   is under it. A word opens its choices in the line under the tags; the pin keeps it while rolling. */
+
+.l-tags {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	align-content: center;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 14px;
+	width: 100%;
+	height: var(--l-tagsh);
+	padding-inline: 12px;
+	pointer-events: none;
+}
+.l-tags > * {
+	pointer-events: auto;
+}
+@media (min-width: 768px) {
+	.l-tags {
+		flex-wrap: nowrap;
+		gap: 34px;
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+@media (min-width: 1100px) {
+	.l-tags {
+		gap: 46px;
+	}
+}
+.l-tag {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+}
+/* A tag that came with this roll lands from above, a little past its place, like the reels over it. */
+.l-tag[data-land] {
+	animation: l-land 0.56s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(var(--i, 0) * 70ms + 170ms);
+}
+@keyframes l-land {
+	0% {
+		opacity: 0;
+		transform: translateY(-34px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(5px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.l-tag-word {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+	max-width: 100%;
+	height: 32px;
+	padding: 0 6px 0 10px;
+	border-radius: 10px;
+	cursor: pointer;
+	outline: none;
+	color: var(--l-tag-hue, #fff);
+	transition: background-color 0.15s ease-out;
+}
+a.l-tag-word {
+	padding-inline: 10px;
+}
+@media (hover: hover) {
+	.l-tag-word:hover {
+		background: rgb(255 255 255 / 0.1);
+	}
+}
+.l-tag-word:active {
+	background: rgb(255 255 255 / 0.16);
+}
+.l-tag-word:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.l-tag-word[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.72);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.l-tag-word[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.22),
+		0 0 0 2px #fbbf24;
+}
+.l-tag-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.l-tag-chev {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: rgb(255 255 255 / 0.62);
+	filter: drop-shadow(0 1px 3px rgb(3 7 18 / 0.9));
+	transition: transform 0.2s ease-out;
+}
+.l-tag-word[aria-expanded="true"] .l-tag-chev {
+	transform: rotate(180deg);
+	color: #fff;
+}
+.l-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 16px;
+	padding-left: 8px;
+	white-space: nowrap;
+	font-size: 10.5px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.l-pin {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 3px;
+	height: 22px;
+	padding: 0 5px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	letter-spacing: 0.1em;
+	color: rgb(255 255 255 / 0.72);
+	transition:
+		opacity 0.3s ease-out,
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* A finger gets a larger target than the pin's own size. */
+.l-pin::before {
+	content: "";
+	position: absolute;
+	inset: -9px -8px;
+}
+.l-pin svg {
+	width: 13px;
+	height: 13px;
+	filter: drop-shadow(0 1px 3px rgb(3 7 18 / 0.9));
+}
+@media (hover: hover) {
+	.l-pin:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.14);
+	}
+}
+.l-pin:active {
+	background: rgb(255 255 255 / 0.2);
+}
+.l-pin:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.l-pin[aria-pressed="true"] {
+	color: #fcd34d;
+	background: rgb(3 7 18 / 0.62);
+}
+/* Until the pool says which tags can be kept, the pin keeps its room, unseen. */
+.l-pin[data-off] {
+	opacity: 0;
+	pointer-events: none;
+}
+/* A spark of two can take a third tag. */
+.l-tag-add {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 12px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 700;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.45);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+	text-shadow: 0 1px 6px rgb(3 7 18 / 0.9);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.l-tag-add svg {
+	width: 16px;
+	height: 16px;
+}
+@media (hover: hover) {
+	.l-tag-add:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.75);
+	}
+}
+.l-tag-add:active {
+	background: rgb(3 7 18 / 0.9);
+}
+.l-tag-add:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.l-tag-add[aria-expanded="true"] {
+	color: #fff;
+	background: rgb(3 7 18 / 0.8);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+@media (min-width: 768px) {
+	.l-tag-word {
+		height: 40px;
+		gap: 6px;
+		padding: 0 8px 0 12px;
+		border-radius: 12px;
+	}
+	a.l-tag-word {
+		padding-inline: 12px;
+	}
+	.l-tag-name {
+		font-size: 25px;
+	}
+	.l-tag-chev {
+		width: 18px;
+		height: 18px;
+	}
+	.l-tag-foot {
+		height: 20px;
+		padding-left: 10px;
+		font-size: 11px;
+	}
+	.l-tag-add {
+		height: 36px;
+		margin-top: 2px;
+	}
+}
+@media (min-width: 1100px) {
+	.l-tag-word {
+		height: 44px;
+	}
+	.l-tag-name {
+		font-size: 29px;
+	}
+	.l-tag-add {
+		margin-top: 4px;
+	}
+}
+/* A member's list instead of a spark: the way to its own page stands where the tags do. */
+.l-tag-foot svg.l-go-arrow {
+	width: 12px;
+	height: 12px;
+	margin-left: 4px;
+}
+
+/* The line under the tags: empty until a tag is opened, then that tag's choices, one line that scrolls sideways.
+   Its room is always there, so opening it moves nothing. */
+.l-slot {
+	position: relative;
+	flex: none;
+	width: 100%;
+	height: var(--l-sloth);
+	pointer-events: none;
+}
+.l-chooser {
+	position: absolute;
+	left: 50%;
+	top: 2px;
+	display: flex;
+	align-items: center;
+	width: max-content;
+	max-width: min(calc(100cqw - 24px), 940px);
+	height: 40px;
+	padding: 0 4px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.9);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 10px 28px rgb(0 0 0 / 0.5);
+	pointer-events: auto;
+	transform: translateX(-50%);
+	animation: l-chooser-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes l-chooser-in {
+	from {
+		opacity: 0;
+		transform: translateX(-50%) translateY(-6px);
+	}
+}
+/* A small notch under the tag that is open. */
+.l-chooser::before {
+	content: "";
+	position: absolute;
+	left: clamp(22px, var(--l-notch, 50%), calc(100% - 22px));
+	top: -5px;
+	width: 10px;
+	height: 10px;
+	margin-left: -5px;
+	border-radius: 2px 0 0;
+	background: rgb(3 7 18);
+	box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.16);
+	transform: rotate(45deg);
+}
+.l-chooser-line {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	height: 100%;
+	padding-inline: 8px 18px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 26px), transparent 100%);
+}
+.l-chooser-line::-webkit-scrollbar {
+	display: none;
+}
+.l-chooser-kind {
+	flex: none;
+	padding: 0 6px 0 12px;
+	white-space: nowrap;
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(156 163 175);
+}
+.l-chooser-kind:first-child {
+	padding-left: 4px;
+}
+.l-choice {
+	flex: none;
+	height: 30px;
+	padding: 0 9px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	font-size: 14.5px;
+	font-weight: 700;
+	color: var(--l-tag-hue, rgb(243 244 246));
+	transition: background-color 0.12s ease-out;
+}
+@media (hover: hover) {
+	.l-choice:hover {
+		background: rgb(255 255 255 / 0.12);
+	}
+}
+.l-choice:active {
+	background: rgb(255 255 255 / 0.2);
+}
+.l-choice:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.l-choice-quiet {
+	font-weight: 600;
+	color: rgb(209 213 219);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.l-chooser-note {
+	flex: none;
+	padding: 0 12px 0 6px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	color: rgb(209 213 219);
+}
+.l-choice-wait {
+	flex: none;
+	width: 64px;
+	height: 14px;
+	margin: 0 8px;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.12);
+	animation: l-wait 1.1s ease-in-out infinite;
+}
+@keyframes l-wait {
+	50% {
+		opacity: 0.4;
+	}
+}
+.l-chooser-btn {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	color: rgb(209 213 219);
+	transition:
+		background-color 0.12s ease-out,
+		opacity 0.15s ease-out;
+}
+.l-chooser-btn svg {
+	width: 18px;
+	height: 18px;
+}
+@media (hover: hover) {
+	.l-chooser-btn:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.12);
+	}
+}
+.l-chooser-btn:active {
+	background: rgb(255 255 255 / 0.2);
+}
+.l-chooser-btn:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.l-chooser-btn:disabled {
+	opacity: 0.3;
+	cursor: default;
+	background: none;
+}
+/* The line's arrows: where a mouse is. */
+.l-chooser-step {
+	display: none;
+}
+@media (min-width: 768px) and (hover: hover) {
+	.l-chooser-step {
+		display: grid;
+	}
+	.l-chooser-step[data-off] {
+		display: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice, and the way back to the roll before. */
+
+.l-go {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--l-diceh);
+}
+.l-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: 100%;
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.l-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.l-dice:active {
+	transform: scale(0.96);
+}
+.l-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.l-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.l-die {
+	width: 26px;
+	height: 26px;
+}
+.l-dice[data-rolled] .l-die {
+	animation: l-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes l-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.l-dice[data-busy] .l-die {
+	animation: l-spin 0.7s linear infinite;
+}
+@keyframes l-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.l-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.l-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.l-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.l-dice {
+		padding: 0 28px 0 9px;
+	}
+	.l-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1100px) {
+	.l-dice {
+		gap: 14px;
+		padding: 0 30px 0 9px;
+	}
+	.l-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.l-die {
+		width: 28px;
+		height: 28px;
+	}
+	.l-dice-label {
+		font-size: 22px;
+	}
+}
+/* Back to the roll before: a round button left of the dice, there once there is a roll to go back to. */
+.l-back {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	margin-right: 10px;
+	/* The dice stays in the middle: the button's room is taken back on its other side. */
+	margin-left: -54px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.72);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+	pointer-events: auto;
+	transition:
+		opacity 0.25s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+		background-color 0.15s ease-out;
+}
+.l-back svg {
+	width: 20px;
+	height: 20px;
+}
+.l-back[data-off] {
+	opacity: 0;
+	pointer-events: none;
+	transform: translateX(14px);
+}
+@media (hover: hover) {
+	.l-back:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.92);
+	}
+}
+.l-back:active {
+	transform: scale(0.94);
+}
+.l-back:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The module on the room's floor: today's spotlight card (the sheet's own `.spotlight-card`, `.spotlight-head`,
+   `.spotlight-pad`, `.spotlight-title`) around the results. Its head says what is shown and carries the quiz. */
+
+.l-floor {
+	position: relative;
+	padding-bottom: 8px;
+	pointer-events: auto;
+}
+.l-module {
+	--spotlight-radius: 22px;
+	position: relative;
+	scroll-margin-top: 84px;
+}
+@media (min-width: 640px) {
+	.l-module {
+		--spotlight-radius: 24px;
+	}
+}
+/* A thin line of the spark's color along the module's top, as on today's tap-three panel. */
+.l-module[data-l-view="results"]::before {
+	content: "";
+	position: absolute;
+	inset: 0 18% auto;
+	z-index: 3;
+	height: 1px;
+	pointer-events: none;
+	background: linear-gradient(to right, transparent, var(--l-hue), transparent);
+	opacity: 0.85;
+}
+.l-swap {
+	animation: l-swap 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes l-swap {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+/* The card is as tall as its results (the sheet's card fills a box of fixed height on today's page). */
+.l-module .l-results.spotlight-card {
+	height: auto;
+}
+.l-mhead.spotlight-head {
+	height: auto;
+	min-height: 68px;
+	padding-block: 10px;
+}
+@media (min-width: 640px) {
+	.l-mhead.spotlight-head {
+		min-height: 78px;
+	}
+}
+@media (min-width: 1024px) {
+	.l-mhead.spotlight-head {
+		min-height: 86px;
+	}
+}
+/* The name takes a second line when it needs one (the sheet's title cuts at one). */
+.l-mname.spotlight-title {
+	display: -webkit-box;
+	overflow: hidden;
+	line-height: 1.2;
+	text-wrap: balance;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.l-prompt {
+	margin-top: 2px;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(209 213 219);
+	text-wrap: pretty;
+}
+.l-prompt b {
+	font-weight: 600;
+	color: #fff;
+}
+.l-prompt svg {
+	display: inline-block;
+	width: 15px;
+	height: 15px;
+	margin: -3px 3px 0 1px;
+	color: #fbbf24;
+	vertical-align: middle;
+}
+/* On a phone the short question stays in the head; the rest is said by the hearts on the posters. */
+.l-prompt-wide {
+	display: none;
+}
+@media (min-width: 640px) {
+	.l-prompt {
+		margin-top: 3px;
+		font-size: 14px;
+		line-height: 20px;
+	}
+	.l-prompt-wide {
+		display: inline;
+	}
+	.l-prompt-narrow {
+		display: none;
+	}
+}
+.l-own {
+	display: none;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 36px;
+	padding: 0 12px;
+	border-radius: 8px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.l-own:hover {
+	color: #fcd34d;
+	background: rgb(251 191 36 / 0.1);
+}
+.l-own:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.l-own svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.l-own:hover svg {
+	transform: translateX(2px);
+}
+@media (min-width: 640px) {
+	.l-own {
+		display: inline-flex;
+	}
+}
+.l-mfoot .l-own {
+	display: inline-flex;
+}
+@media (min-width: 640px) {
+	.l-mfoot .l-own {
+		display: none;
+	}
+}
+
+/* The results: two rows, then "Show all" opens the whole list in place. */
+.l-grid {
+	--l-cols: 3;
+	display: grid;
+	grid-template-columns: repeat(var(--l-cols), minmax(0, 1fr));
+	gap: 16px 10px;
+	padding-block: 18px 4px;
+}
+.l-grid > li {
+	min-width: 0;
+}
+.l-grid[data-l-short] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.l-grid {
+		--l-cols: 4;
+		gap: 20px 14px;
+		padding-block: 20px 4px;
+	}
+	.l-grid[data-l-short] > li:nth-child(n + 7) {
+		display: list-item;
+	}
+	.l-grid[data-l-short] > li:nth-child(n + 9) {
+		display: none;
+	}
+}
+@media (min-width: 768px) {
+	.l-grid {
+		--l-cols: 5;
+	}
+	.l-grid[data-l-short] > li:nth-child(n + 9) {
+		display: list-item;
+	}
+	.l-grid[data-l-short] > li:nth-child(n + 11) {
+		display: none;
+	}
+}
+@media (min-width: 1024px) {
+	.l-grid {
+		--l-cols: 6;
+	}
+	.l-grid[data-l-short] > li:nth-child(n + 11) {
+		display: list-item;
+	}
+	.l-grid[data-l-short] > li:nth-child(n + 13) {
+		display: none;
+	}
+}
+@media (min-width: 1280px) {
+	.l-grid {
+		--l-cols: 7;
+	}
+	.l-grid[data-l-short] > li:nth-child(n + 13) {
+		display: list-item;
+	}
+	.l-grid[data-l-short] > li:nth-child(n + 15) {
+		display: none;
+	}
+}
+/* A roll deals the posters in, one after another. */
+.l-grid[data-roll] > li:nth-child(-n + 14) {
+	animation: l-in 0.5s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(var(--i, 0) * 28ms + 120ms);
+}
+@keyframes l-in {
+	0% {
+		opacity: 0;
+		transform: translateY(28px);
+	}
+	60% {
+		opacity: 1;
+	}
+	80% {
+		transform: translateY(-3px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.l-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.05);
+	animation: l-wait 1.2s ease-in-out infinite;
+}
+
+/* The heart on a result's poster: a round button in the corner the score leaves free. Loved, it is today's amber
+   heart, inside today's ring. */
+.l-heart {
+	position: absolute;
+	left: 4px;
+	top: 4px;
+	z-index: 33;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	color: #fff;
+	background: rgb(3 7 18 / 0.7);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.24),
+		0 2px 8px rgb(0 0 0 / 0.4);
+	transition:
+		transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1),
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* A finger gets a larger target than the button's own size. */
+.l-heart::before {
+	content: "";
+	position: absolute;
+	inset: -7px;
+}
+.l-heart svg {
+	width: 17px;
+	height: 17px;
+}
+@media (hover: hover) {
+	.l-heart:hover {
+		color: #fcd34d;
+		background: rgb(3 7 18 / 0.95);
+		transform: scale(1.1);
+	}
+}
+.l-heart:active {
+	transform: scale(0.9);
+}
+.l-heart:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.l-heart[aria-pressed="true"] {
+	color: #111827;
+	background: #fbbf24;
+	box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
+	animation: l-heart-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.l-heart[aria-pressed="true"]:hover {
+	color: #111827;
+	background: #fcd34d;
+}
+.l-heart:disabled {
+	cursor: default;
+}
+@keyframes l-heart-pop {
+	from {
+		transform: scale(0.4);
+	}
+}
+@media (min-width: 1024px) {
+	.l-heart {
+		left: 7px;
+		top: 7px;
+		width: 32px;
+		height: 32px;
+	}
+	.l-heart svg {
+		width: 18px;
+		height: 18px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.l-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.l-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.l-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.l-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.03);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.l-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.l-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.l-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.l-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+/* A member's list without titles: why, and where to go. */
+.l-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-block: 18px 6px;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(255 255 255 / 0.04);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+@media (min-width: 640px) {
+	.l-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The module's foot: the way to the whole list. */
+.l-mfoot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px 14px;
+	min-height: 40px;
+	padding: 14px 16px 18px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.l-mfoot:empty {
+	min-height: 0;
+	padding: 6px 0 12px;
+}
+
+/* Under the picks: the way back to rolling. */
+.l-picks-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 18px;
+	padding: 18px 8px 4px;
+	text-align: center;
+	font-size: 14px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+}
+.l-picks-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 18px 0 13px;
+	font-size: 14px;
+	outline: none;
+	cursor: pointer;
+}
+.l-picks-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.l-picks-roll .l-die {
+	width: 20px;
+	height: 20px;
+}
+
+/* The roll again, kept in reach once the dice has scrolled away. */
+.l-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.l-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.l-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.l-mini[data-on] .l-mini-in {
+	pointer-events: auto;
+}
+.l-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.l-mini-less {
+	flex: none;
+	height: 40px;
+	padding: 0 14px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+}
+.l-mini-less:hover {
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+}
+.l-mini-less:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.l-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+	cursor: pointer;
+}
+.l-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.l-mini-roll .l-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes l-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Where the page goes on under the module. */
+.l-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.l-reel[data-rolling] > .l-reel-strip {
+		animation: l-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.l-reel-row[aria-hidden] {
+		display: none;
+	}
+	.l-tag[data-land],
+	.l-grid[data-roll] > li:nth-child(-n + 14),
+	.l-swap {
+		animation: l-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.l-chooser {
+		animation: none;
+	}
+	.l-dice,
+	.l-mini,
+	.l-back,
+	.l-heart {
+		transition: none;
+	}
+	.l-dice:hover,
+	.l-dice:active,
+	.l-heart:hover,
+	.l-heart:active {
+		transform: none;
+	}
+	.l-dice[data-rolled] .l-die,
+	.l-dice[data-busy] .l-die,
+	.l-heart[aria-pressed="true"],
+	.l-glow,
+	.l-blank,
+	.l-choice-wait {
+		animation: none;
+	}
+}
