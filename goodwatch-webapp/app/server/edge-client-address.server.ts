@@ -14,9 +14,8 @@
 // - GW-Edge-Key carries one of the keys in EDGE_ORIGIN_KEYS. A request header transform rule in the zone sets it on
 //   every proxied request, overwriting anything the visitor sent. The ranges alone aren't enough: someone else's
 //   Worker reaches the origin from the same ranges, and can choose CF-Connecting-IP.
-// Then X-Real-Ip and X-Forwarded-For become CF-Connecting-IP. In every other case CF-Connecting-IP and True-Client-IP
-// are removed, so nobody can name their own address through them, and nothing else changes. GW-Edge-Key is always
-// removed, from `headers` and the raw list, so the key never reaches the app, its logs or its caches.
+// Then X-Real-Ip and X-Forwarded-For become the validated visitor address. The app always receives headers without
+// GW-Edge-Key, CF-Connecting-IP, True-Client-IP or X-Client-IP, and CF-IPCountry only from keyed requests.
 //
 // Without EDGE_ORIGIN_KEYS nothing is restored: behind Cloudflare, the limits would count edges. Set it before the
 // flip. Keys are comma-separated (two during a rotation), at least 32 characters each.
@@ -24,8 +23,8 @@
 // The ranges are Cloudflare's published lists (https://www.cloudflare.com/ips-v4 and /ips-v6), read on November 13,
 // 2026. Cloudflare announces changes ahead; the cut-over doc says what else to update with them.
 //
-// Settings: EDGE_ORIGIN_KEYS (see above); EDGE_CLIENT_ADDRESS=off stops the address rewriting (the key header is
-// still removed). The metric goodwatch_edge_client_address_total counts the outcomes.
+// Settings: EDGE_ORIGIN_KEYS (see above); EDGE_CLIENT_ADDRESS=off stops the address rewriting. The metric
+// goodwatch_edge_client_address_total counts the outcomes.
 import { BROWSE_EDGE_HEADER, BROWSE_EDGE_PATH, BROWSE_EDGE_PROOF } from "../utils/browse-edge.ts"
 import { browseProofs, canonicalBrowseTarget, trustedBrowseProof } from "./browse-edge.server.ts"
 import { createHash, timingSafeEqual } from "node:crypto"
@@ -66,9 +65,12 @@ for (const range of CLOUDFLARE_RANGES) {
 	cloudflare.addSubnet(network, Number(prefix), isIPv4(network) ? "ipv4" : "ipv6")
 }
 
-// Headers only Cloudflare may set. Removed from requests that didn't come through the zone.
-const EDGE_HEADERS = ["cf-connecting-ip", "true-client-ip"] as const
 export const EDGE_KEY_HEADER = "gw-edge-key"
+// Headers that name a client or its place. Only Cloudflare may set them; X-Client-IP is one more that address
+// helpers (remix-utils' getClientIPAddress) read first, so it never reaches the app either.
+const EDGE_HEADERS = [EDGE_KEY_HEADER, "cf-connecting-ip", "true-client-ip", "x-client-ip"] as const
+/** Cloudflare's country of the visitor: kept only on requests that came through the zone with its key. */
+const EDGE_COUNTRY = "cf-ipcountry"
 const MIN_KEY_LENGTH = 32
 
 const single = (value: string | string[] | undefined) =>
@@ -103,48 +105,24 @@ const keyMatches = (value: string | string[] | undefined, keys: Buffer[]) => {
 export type EdgeOutcome = "cloudflare" | "unkeyed" | "invalid" | "direct" | "unknown"
 
 /**
- * Rewrites the request's address headers in place and removes the key header. Returns what it found: `cloudflare`
- * (headers now name the visitor), `unkeyed` (a Cloudflare address without a valid key: another account's Worker, or a
- * key mismatch), `invalid` (through the zone, but no single valid CF-Connecting-IP), `direct` (not from Cloudflare) or
- * `unknown` (no single connecting address). Only `cloudflare` changes X-Real-Ip and X-Forwarded-For; every other
- * outcome removes CF-Connecting-IP and True-Client-IP.
+ * Strips edge headers from the supplied header map. Only a verified Cloudflare visitor address replaces X-Real-Ip
+ * and X-Forwarded-For.
  */
 export function restoreClientAddress(headers: IncomingHttpHeaders, keys: Buffer[]): EdgeOutcome {
 	const peer = single(headers["x-real-ip"])
 	const fromCloudflare = peer !== null && cloudflare.check(peer, isIPv4(peer) ? "ipv4" : "ipv6")
 	const keyed = fromCloudflare && keyMatches(headers[EDGE_KEY_HEADER], keys)
-	Reflect.deleteProperty(headers, EDGE_KEY_HEADER)
 	const visitor = keyed ? single(headers["cf-connecting-ip"]) : null
+	for (const name of EDGE_HEADERS) delete headers[name]
+	if (!keyed) delete headers[EDGE_COUNTRY]
 	if (!visitor) {
-		for (const name of EDGE_HEADERS) Reflect.deleteProperty(headers, name)
 		if (!peer) return "unknown"
 		if (!fromCloudflare) return "direct"
 		return keyed ? "invalid" : "unkeyed"
 	}
 	headers["x-real-ip"] = visitor
 	headers["x-forwarded-for"] = visitor
-	headers["cf-connecting-ip"] = visitor
-	Reflect.deleteProperty(headers, "true-client-ip")
 	return "cloudflare"
-}
-
-/**
- * Removes headers from the request's other representations: the raw list and `headersDistinct`. Node builds
- * `headersDistinct` lazily from the raw list with the original count, so it's built (and cleaned) first, then the raw
- * list is shortened. Only requests that carry one of the names pay for this.
- */
-export function dropOtherRepresentations(
-	request: Pick<IncomingMessage, "rawHeaders" | "headersDistinct">,
-	names: readonly string[],
-): void {
-	const raw = request.rawHeaders
-	let found = false
-	for (let i = 0; i < raw.length && !found; i += 2) found = names.includes(raw[i].toLowerCase())
-	if (!found) return
-	const distinct = request.headersDistinct
-	for (const name of names) Reflect.deleteProperty(distinct, name)
-	for (let i = raw.length - 2; i >= 0; i -= 2)
-		if (names.includes(raw[i].toLowerCase())) raw.splice(i, 2)
 }
 
 const outcomes = counter(
@@ -154,36 +132,25 @@ const outcomes = counter(
 	6,
 )
 
-/**
- * What one request goes through, in place: the key header leaves every representation of the request, and unless
- * `restore` is false, the address headers are rewritten.
- */
+/** Publish a sanitized header map for the webapp and the Express and Vite Remix adapters. */
 export function sanitizeRequest(
-	request: Pick<IncomingMessage, "headers" | "rawHeaders" | "headersDistinct">,
+	request: Pick<IncomingMessage, "headers">,
 	keys: Buffer[],
 	restore: boolean,
 ): EdgeOutcome | null {
-	// `headers` is built from the raw list on first read, so read it before the raw list loses the key.
-	const headers = request.headers
-	if (!restore) {
-		dropOtherRepresentations(request, [EDGE_KEY_HEADER])
-		Reflect.deleteProperty(headers, EDGE_KEY_HEADER)
-		return null
-	}
-	const outcome = restoreClientAddress(headers, keys)
-	dropOtherRepresentations(
-		request,
-		outcome === "cloudflare"
-			? [EDGE_KEY_HEADER, "true-client-ip"]
-			: [EDGE_KEY_HEADER, ...EDGE_HEADERS],
-	)
+	// Node still scans rawHeaders using its original count after the diagnostics callback.
+	// App code should use headers, which both Remix adapters use to build the Fetch Request.
+	const headers = { ...request.headers }
+	const outcome = restore ? restoreClientAddress(headers, keys) : null
+	if (!restore) for (const name of [...EDGE_HEADERS, EDGE_COUNTRY]) delete headers[name]
+	request.headers = headers
 	return outcome
 }
 
 let started = false
 
 /**
- * Before the server's request listeners run, once per process: removes the key header from every request, and
+ * Before the server's request listeners run, once per process: strips edge headers from the app's header map, and
  * rewrites the address headers unless EDGE_CLIENT_ADDRESS is off.
  */
 export function startEdgeClientAddress(): void {
@@ -201,12 +168,10 @@ export function startEdgeClientAddress(): void {
 	subscribe("http.server.request.start", (message) => {
 		const request = (message as { request: IncomingMessage }).request
 		const outcome = sanitizeRequest(request, keys, restore)
-		const proof = request.headers[BROWSE_EDGE_PROOF]
-		if (proof !== undefined) {
-			delete request.headers[BROWSE_EDGE_PROOF]
-			dropOtherRepresentations(request, [BROWSE_EDGE_PROOF])
-		}
-		const variant = request.headers[BROWSE_EDGE_HEADER]
+		const { headers } = request
+		const proof = headers[BROWSE_EDGE_PROOF]
+		delete headers[BROWSE_EDGE_PROOF]
+		const variant = headers[BROWSE_EDGE_HEADER]
 		if (variant !== undefined) {
 			if (
 				request.method === "GET" &&
@@ -218,17 +183,11 @@ export function startEdgeClientAddress(): void {
 			) {
 				request.url = BROWSE_EDGE_PATH
 			} else {
-				delete request.headers[BROWSE_EDGE_HEADER]
-				dropOtherRepresentations(request, [BROWSE_EDGE_HEADER])
+				delete headers[BROWSE_EDGE_HEADER]
 			}
 		}
-		if (
-			(request.url === BROWSE_EDGE_PATH || variant !== undefined) &&
-			request.headers["gw-cache-identity"] !== undefined
-		) {
-			delete request.headers["gw-cache-identity"]
-			dropOtherRepresentations(request, ["gw-cache-identity"])
-		}
+		if (request.url === BROWSE_EDGE_PATH || variant !== undefined)
+			delete headers["gw-cache-identity"]
 		if (outcome) outcomes.inc([outcome])
 	})
 }

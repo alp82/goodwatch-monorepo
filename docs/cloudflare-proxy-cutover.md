@@ -315,12 +315,11 @@ request carries a secret header that only this zone adds.
 - If `X-Real-Ip` is in Cloudflare's published ranges, `GW-Edge-Key` matches one of the keys in `EDGE_ORIGIN_KEYS`, and
   `CF-Connecting-IP` is one valid address: `X-Real-Ip` and `X-Forwarded-For` become that address. Every reader in the
   table above then counts the visitor without further changes.
-- Otherwise `CF-Connecting-IP` and `True-Client-IP` are removed, so nobody can name their own address through them.
-  Behavior is otherwise as today.
-- `GW-Edge-Key` is always removed before the app sees the request. Comparison is constant-time.
+- The app receives no `GW-Edge-Key`, `CF-Connecting-IP` or `True-Client-IP`. Key comparison is constant-time.
 - Without `EDGE_ORIGIN_KEYS` nothing is restored (fail closed). Two comma-separated keys allow a rotation.
-- `EDGE_CLIENT_ADDRESS=off` stops the rewriting; the key header is still removed.
-- The key header is removed from every representation Node keeps (`headers`, `headersDistinct`, `rawHeaders`).
+- `EDGE_CLIENT_ADDRESS=off` stops address rewriting. The edge headers are still stripped.
+- The webapp and Remix adapters read the sanitized `request.headers` map. Node retains the original wire headers in
+  `rawHeaders` and exposes them through `headersDistinct`. Use `request.headers` for app code and logging.
 - `goodwatch_edge_client_address_total{outcome}` counts each request: `cloudflare` (restored), `unkeyed` (a Cloudflare
   address without a valid key), `invalid`, `direct`, `unknown`. It's the positive evidence that restoration works.
 

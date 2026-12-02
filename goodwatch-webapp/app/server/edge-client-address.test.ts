@@ -1,9 +1,10 @@
 // The visitor's address behind Cloudflare: which requests count as coming through GoodWatch's zone, what is rewritten,
-// and that a real server's request listeners see the rewritten headers.
+// and what Node's request listeners and Remix receive.
+import { createRemixRequest } from "@remix-run/express/dist/server.js"
+import { installGlobals } from "@remix-run/node"
 import assert from "node:assert/strict"
-import type { IncomingHttpHeaders } from "node:http"
+import type { IncomingHttpHeaders, RequestListener } from "node:http"
 import { createServer } from "node:http"
-import type { AddressInfo } from "node:net"
 import { test } from "node:test"
 import {
 	EDGE_KEY_HEADER,
@@ -13,6 +14,7 @@ import {
 	sanitizeRequest,
 	startEdgeClientAddress,
 } from "./edge-client-address.server.ts"
+import { requestJsonInMemory } from "./http-request.test-support.ts"
 
 const EDGE_V4 = "172.70.1.2"
 const EDGE_V6 = "2a06:98c0:3600::103"
@@ -53,7 +55,7 @@ test("through the zone, the headers name the visitor and the key is removed", ()
 	assert.equal(restoreClientAddress(headers, KEYS), "cloudflare")
 	assert.equal(headers["x-real-ip"], VISITOR)
 	assert.equal(headers["x-forwarded-for"], VISITOR)
-	assert.equal(headers["cf-connecting-ip"], VISITOR)
+	assert.equal(headers["cf-connecting-ip"], undefined)
 	assert.equal(headers["true-client-ip"], undefined)
 	assert.equal(headers[EDGE_KEY_HEADER], undefined)
 })
@@ -74,13 +76,7 @@ test("an IPv6 visitor through an IPv6 edge keeps the canonical address", () => {
 })
 
 test("from Cloudflare's ranges without the zone's key (another account's Worker), nothing is restored", () => {
-	for (const key of [
-		undefined,
-		"",
-		"wrong".repeat(10),
-		`${KEY}x`,
-		`${KEY}, ${KEY}`,
-	]) {
+	for (const key of [undefined, "", "wrong".repeat(10), `${KEY}x`, `${KEY}, ${KEY}`]) {
 		const headers = fromZone()
 		if (key === undefined) Reflect.deleteProperty(headers, EDGE_KEY_HEADER)
 		else headers[EDGE_KEY_HEADER] = key
@@ -136,124 +132,144 @@ test("without a single connecting address, nothing is trusted", () => {
 	}
 })
 
-test("the key leaves the raw headers too, also with the rewriting switched off", () => {
-	const raw = () => [
-		"Host",
-		"goodwatch.app",
-		"X-Real-Ip",
-		EDGE_V4,
-		"CF-Connecting-IP",
-		VISITOR,
-		"GW-Edge-Key",
-		KEY,
-		"gw-edge-key",
-		"second",
-	]
-	const request = (headers: IncomingHttpHeaders) => {
-		const rawHeaders = raw()
-		const distinct: Record<string, string[]> = {}
-		for (let i = 0; i < rawHeaders.length; i += 2) {
-			const name = rawHeaders[i].toLowerCase()
-			distinct[name] = [...(distinct[name] ?? []), rawHeaders[i + 1]]
-		}
-		return { headers, rawHeaders, headersDistinct: distinct }
-	}
-	const through = request(fromZone())
+test("sanitization publishes a copy and strips edge headers when restoration is off", () => {
+	const original = Object.freeze(fromZone({ "true-client-ip": "198.51.100.10" }))
+	const through = { headers: original }
 	assert.equal(sanitizeRequest(through, KEYS, true), "cloudflare")
-	assert.deepEqual(through.rawHeaders, [
-		"Host",
-		"goodwatch.app",
-		"X-Real-Ip",
-		EDGE_V4,
-		"CF-Connecting-IP",
-		VISITOR,
-	])
-	assert.equal(through.headers[EDGE_KEY_HEADER], undefined)
-	assert.equal(through.headersDistinct[EDGE_KEY_HEADER], undefined)
+	assert.deepEqual(through.headers, {
+		"x-real-ip": VISITOR,
+		"x-forwarded-for": VISITOR,
+	})
 
-	const unkeyed = request(fromZone({ [EDGE_KEY_HEADER]: "wrong" }))
-	assert.equal(sanitizeRequest(unkeyed, KEYS, true), "unkeyed")
-	assert.deepEqual(unkeyed.rawHeaders, [
-		"Host",
-		"goodwatch.app",
-		"X-Real-Ip",
-		EDGE_V4,
-	])
-
-	const off = request(fromZone())
+	const off = { headers: original }
 	assert.equal(sanitizeRequest(off, KEYS, false), null)
-	assert.equal(off.headers[EDGE_KEY_HEADER], undefined)
-	assert.equal(off.headersDistinct[EDGE_KEY_HEADER], undefined)
-	assert.deepEqual(off.headersDistinct["cf-connecting-ip"], [VISITOR])
-	assert.equal(off.headers["x-real-ip"], EDGE_V4)
-	assert.deepEqual(off.rawHeaders, [
-		"Host",
-		"goodwatch.app",
-		"X-Real-Ip",
-		EDGE_V4,
-		"CF-Connecting-IP",
-		VISITOR,
-	])
+	assert.deepEqual(off.headers, {
+		"x-real-ip": EDGE_V4,
+		"x-forwarded-for": EDGE_V4,
+	})
+	assert.equal(original[EDGE_KEY_HEADER], KEY)
+	assert.equal(original["cf-connecting-ip"], VISITOR)
 })
 
-test("a real server's request listener sees the rewritten headers", async () => {
+test("Node request listeners and the Remix Express adapter only receive sanitized headers", async () => {
+	// Express is installed by remix-serve and has no type declarations in this app.
+	const express = (
+		(await import(
+			// @ts-expect-error -- no declaration file for express
+			"express"
+		)) as { default: () => RequestListener & { use(handler: RequestListener): void } }
+	).default
+	installGlobals()
 	const before = process.env.EDGE_ORIGIN_KEYS
+	const previousRestore = process.env.EDGE_CLIENT_ADDRESS
 	process.env.EDGE_ORIGIN_KEYS = KEY
+	delete process.env.EDGE_CLIENT_ADDRESS
 	startEdgeClientAddress()
-	if (before === undefined)
-		Reflect.deleteProperty(process.env, "EDGE_ORIGIN_KEYS")
+	if (before === undefined) delete process.env.EDGE_ORIGIN_KEYS
 	else process.env.EDGE_ORIGIN_KEYS = before
-	const server = createServer((request, response) => {
+	if (previousRestore !== undefined) process.env.EDGE_CLIENT_ADDRESS = previousRestore
+
+	const names = [
+		EDGE_KEY_HEADER,
+		"cf-connecting-ip",
+		"true-client-ip",
+		"x-real-ip",
+		"x-forwarded-for",
+		"x-fixture",
+		"gw-cache-identity",
+	]
+	const readHeaders = (read: (name: string) => string | string[] | null | undefined) =>
+		Object.fromEntries(names.map((name) => [name, read(name) ?? null]))
+
+	const app = express()
+	const server = createServer(app)
+	// Express initializes the same request properties that remix-serve uses.
+	app.use((request, response) => {
+		const remix = createRemixRequest(request, response)
 		response.end(
 			JSON.stringify({
-				real: request.headers["x-real-ip"],
-				forwarded: request.headers["x-forwarded-for"],
-				cf: request.headers["cf-connecting-ip"] ?? null,
-				key: request.headers[EDGE_KEY_HEADER] ?? null,
-				distinct: request.headersDistinct[EDGE_KEY_HEADER] ?? null,
-				raw: request.rawHeaders.some(
-					(name) => name.toLowerCase() === EDGE_KEY_HEADER,
-				),
+				node: readHeaders((name) => request.headers[name]),
+				remix: readHeaders((name) => remix.headers.get(name)),
 			}),
 		)
 	})
-	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
-	try {
-		const { port } = server.address() as AddressInfo
-		const ask = async (headers: Record<string, string>) =>
-			(await fetch(`http://127.0.0.1:${port}/`, { headers })).json()
-		assert.deepEqual(
-			await ask({
-				"X-Real-Ip": EDGE_V4,
-				"X-Forwarded-For": EDGE_V4,
-				"CF-Connecting-IP": VISITOR,
-				"GW-Edge-Key": KEY,
-			}),
-			{
-				real: VISITOR,
-				forwarded: VISITOR,
-				cf: VISITOR,
-				key: null,
-				distinct: null,
-				raw: false,
-			},
-		)
-		assert.deepEqual(
-			await ask({
-				"X-Real-Ip": EDGE_V4,
-				"X-Forwarded-For": EDGE_V4,
-				"CF-Connecting-IP": VISITOR,
-			}),
-			{
-				real: EDGE_V4,
-				forwarded: EDGE_V4,
-				cf: null,
-				key: null,
-				distinct: null,
-				raw: false,
-			},
-		)
-	} finally {
-		await new Promise((resolve) => server.close(resolve))
+
+	const common = [
+		`X-Real-Ip: ${EDGE_V4}`,
+		`X-Forwarded-For: ${EDGE_V4}`,
+		"True-Client-IP: 198.51.100.10",
+		"true-client-ip: 198.51.100.11",
+		"X-Fixture: first",
+		"x-fixture: second",
+		"GW-Cache-Identity: anon;US;en",
+	]
+	const expectedPeer = {
+		[EDGE_KEY_HEADER]: null,
+		"cf-connecting-ip": null,
+		"true-client-ip": null,
+		"x-real-ip": EDGE_V4,
+		"x-forwarded-for": EDGE_V4,
+		"x-fixture": "first, second",
+		"gw-cache-identity": "anon;US;en",
 	}
+	for (const ambiguous of [
+		[`GW-Edge-Key: ${KEY}`, `gw-edge-key: ${KEY}`, `CF-Connecting-IP: ${VISITOR}`],
+		[`GW-Edge-Key: ${KEY}`, `CF-Connecting-IP: ${VISITOR}`, "cf-connecting-ip: 198.51.100.9"],
+	]) {
+		assert.deepEqual(await requestJsonInMemory(server, "/", [...common, ...ambiguous]), {
+			node: expectedPeer,
+			remix: expectedPeer,
+		})
+	}
+	const trusted = {
+		...expectedPeer,
+		"x-real-ip": VISITOR,
+		"x-forwarded-for": VISITOR,
+	}
+	assert.deepEqual(
+		await requestJsonInMemory(server, "/", [
+			...common,
+			`GW-Edge-Key: ${KEY}`,
+			`CF-Connecting-IP: ${VISITOR}`,
+		]),
+		{ node: trusted, remix: trusted },
+	)
+})
+
+test("X-Client-IP never passes, and the visitor's country only from the keyed zone", () => {
+	const keyed = fromZone({ "x-client-ip": "198.51.100.9", "cf-ipcountry": "DE" })
+	restoreClientAddress(keyed, KEYS)
+	assert.equal(keyed["x-client-ip"], undefined)
+	assert.equal(keyed["cf-ipcountry"], "DE")
+	const forged = fromZone({ [EDGE_KEY_HEADER]: "x".repeat(40), "cf-ipcountry": "DE" })
+	restoreClientAddress(forged, KEYS)
+	assert.equal(forged["cf-ipcountry"], undefined)
+	const direct: IncomingHttpHeaders = {
+		"x-real-ip": VISITOR,
+		"cf-ipcountry": "DE",
+		"x-client-ip": "1.2.3.4",
+	}
+	restoreClientAddress(direct, KEYS)
+	assert.deepEqual([direct["cf-ipcountry"], direct["x-client-ip"]], [undefined, undefined])
+	const off = { headers: { "cf-ipcountry": "DE", "x-client-ip": "1.2.3.4" } as IncomingHttpHeaders }
+	sanitizeRequest(off, KEYS, false)
+	assert.deepEqual(
+		[off.headers["cf-ipcountry"], off.headers["x-client-ip"]],
+		[undefined, undefined],
+	)
+})
+
+test("app code never reads Node's raw header lists, which still hold the edge key", async () => {
+	const { readdir, readFile } = await import("node:fs/promises")
+	const root = new URL("../", import.meta.url)
+	const hits: string[] = []
+	for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
+		if (!entry.isFile() || !/\.(ts|tsx|js|mjs)$/.test(entry.name)) continue
+		if (/\.test\.|test-support/.test(entry.name)) continue
+		const path = `${entry.parentPath}/${entry.name}`
+		const text = await readFile(path, "utf8")
+		if (/\b(rawHeaders|headersDistinct|rawTrailers)\b/.test(text.replace(/\/\/.*$/gm, "")))
+			hits.push(path.slice(root.pathname.length))
+	}
+	assert.deepEqual(hits, [])
 })

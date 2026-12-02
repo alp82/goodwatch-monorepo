@@ -13,10 +13,10 @@
 # container starts. One of them is SOURCE_COMMIT, the build's commit: the image doesn't hold it, and nothing reads it at
 # build time (see "The build's commit" in docs/webapp-deploys.md).
 
-# Pinned: from 24.23.0 Node reads a request's raw headers by their original count after `http.server.request.start`, and
-# dropOtherRepresentations (app/server/edge-client-address.server.ts) has shortened them by then, so the first request
-# through Cloudflare ends the process. Unpin once that code keeps the list's length.
-ARG NODE_IMAGE=node:24.22.3-bookworm-slim
+# An exact Node release: a patch release changed how a request's raw headers are read after `http.server.request.start`
+# and broke the app once (24.23.0). Move it on purpose, after the edge-client-address tests pass on the new version. The
+# webapp leaves Node's raw header lists intact and sanitizes its own copy of the headers.
+ARG NODE_IMAGE=node:24.23.0-bookworm-slim
 
 # All dependencies, for the build.
 FROM ${NODE_IMAGE} AS deps

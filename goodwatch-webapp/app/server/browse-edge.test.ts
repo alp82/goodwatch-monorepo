@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { createServer } from "node:http"
 import test from "node:test"
 import { BROWSE_EDGE_HEADER as marker, BROWSE_EDGE_PATH as path } from "../utils/browse-edge.ts"
 import {
@@ -7,6 +8,7 @@ import {
 	canonicalBrowseTarget,
 } from "./browse-edge.server.ts"
 import { applyCachePolicy } from "./cache-identity.server.ts"
+import { requestJsonInMemory } from "./http-request.test-support.ts"
 
 const commit = "a".repeat(40)
 const generation = browseGeneration(commit, "https://static.goodwatch.app")!
@@ -92,15 +94,17 @@ test("only a completed canonical public result earns limited Cloudflare freshnes
 })
 
 test("public zone traffic cannot activate a fill by naming the known variant", async () => {
-	const { createServer } = await import("node:http")
 	const { createHmac } = await import("node:crypto")
 	const { startEdgeClientAddress } = await import("./edge-client-address.server.ts")
 	const fixtureKey = "test-sad-show-secret".repeat(3)
 	const previous = process.env.EDGE_ORIGIN_KEYS
+	const previousRestore = process.env.EDGE_CLIENT_ADDRESS
 	process.env.EDGE_ORIGIN_KEYS = fixtureKey
+	delete process.env.EDGE_CLIENT_ADDRESS
 	startEdgeClientAddress()
 	if (previous === undefined) delete process.env.EDGE_ORIGIN_KEYS
 	else process.env.EDGE_ORIGIN_KEYS = previous
+	if (previousRestore !== undefined) process.env.EDGE_CLIENT_ADDRESS = previousRestore
 	const proof = createHmac("sha256", fixtureKey)
 		.update("goodwatch:edge:public-browse-fill:v1")
 		.digest("hex")
@@ -108,45 +112,31 @@ test("public zone traffic cannot activate a fill by naming the known variant", a
 		response.end(
 			JSON.stringify({
 				url: request.url,
-				marker: request.headers[marker],
-				proofLeaked: Boolean(
-					request.headers["gw-browse-proof"] ||
-					request.headersDistinct["gw-browse-proof"] ||
-					request.rawHeaders.some(
-						(part) => part === proof || part.toLowerCase() === "gw-browse-proof",
-					),
-				),
+				marker: request.headers[marker] ?? null,
+				proof: request.headers["gw-browse-proof"] ?? null,
+				cacheIdentity: request.headers["gw-cache-identity"] ?? null,
 			}),
 		),
 	)
-	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
-	try {
-		const address = server.address()
-		assert.ok(address && typeof address !== "string")
-		for (const [peer, sentProof, approved] of [
-			["172.70.1.2", undefined, false],
-			["172.70.1.2", "0".repeat(64), false],
-			["10.0.0.1", proof, false],
-			["172.70.1.2", proof, true],
-		] as const) {
-			const headers = new Headers({
-				"x-real-ip": peer,
-				"gw-edge-key": fixtureKey,
-				"cf-connecting-ip": "203.0.113.7",
-				[marker]: variant,
-			})
-			if (sentProof) headers.set("gw-browse-proof", sentProof)
-			const response: Response = await fetch(`http://127.0.0.1:${address.port}${target}`, {
-				headers,
-			})
-			assert.deepEqual(
-				await response.json(),
-				approved
-					? { url: path, marker: variant, proofLeaked: false }
-					: { url: target, proofLeaked: false },
-			)
-		}
-	} finally {
-		await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())))
+	for (const [peer, sentProof, approved] of [
+		["172.70.1.2", undefined, false],
+		["172.70.1.2", "0".repeat(64), false],
+		["10.0.0.1", proof, false],
+		["172.70.1.2", proof, true],
+	] as const) {
+		const headers = [
+			`X-Real-Ip: ${peer}`,
+			`GW-Edge-Key: ${fixtureKey}`,
+			"CF-Connecting-IP: 203.0.113.7",
+			`${marker}: ${variant}`,
+			"GW-Cache-Identity: anon;US;en",
+		]
+		if (sentProof) headers.push(`GW-Browse-Proof: ${sentProof}`)
+		assert.deepEqual(await requestJsonInMemory(server, target, headers), {
+			url: approved ? path : target,
+			marker: approved ? variant : null,
+			proof: null,
+			cacheIdentity: null,
+		})
 	}
 })
