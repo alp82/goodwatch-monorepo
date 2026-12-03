@@ -2,7 +2,8 @@
 // color taken away (`.gw-sp`, main.css), so it keeps exactly their width, line breaks and the paragraph's height. Over
 // it, a canvas draws drifting light specks (ui/tropes/specks.ts). A shown run keeps a faint dotted underline and tint,
 // and another click (or Enter) hides it again. The page switch shows or hides them all; a run can still be flipped on
-// its own. A crude trope name is covered the same way (ui/tropes/TropeName.tsx).
+// its own. A crude trope name is covered the same way (ui/tropes/TropeName.tsx). Links to other tropes' pages live in
+// the plain runs and in shown ones; under a cover there is nothing to press but the cover.
 import {
 	type CSSProperties,
 	type KeyboardEvent,
@@ -14,8 +15,11 @@ import {
 	useRef,
 	useState,
 } from "react"
+import type { Kind } from "~/domain/browse/address"
 import type { Example } from "~/domain/tropes/pages"
 import { segments } from "~/domain/tropes/ranges"
+import { linksWithin } from "~/domain/tropes/text-links"
+import { LinkedText } from "~/ui/tropes/LinkedText"
 import { useSpecks } from "~/ui/tropes/useSpecks"
 
 const SpoilerContext = createContext<{ shown: boolean; set: (v: boolean) => void }>({
@@ -33,10 +37,13 @@ export function SpoilerScope({ children }: { children: ReactNode }) {
 export function WriteUp({
 	e,
 	tint,
+	kind,
 	className = "",
 }: {
-	e: Pick<Example, "text" | "spoilers">
+	e: Pick<Example, "text" | "spoilers" | "links">
 	tint: string
+	/** The page's kind: the links go to trope pages of that kind. */
+	kind: Kind
 	className?: string
 }) {
 	const { shown: all } = useContext(SpoilerContext)
@@ -55,10 +62,20 @@ export function WriteUp({
 			else n.add(at)
 			return n
 		})
+	// A link is whole inside one run, or it is left out.
+	const words = (s: (typeof segs)[number], live: boolean) => (
+		<LinkedText
+			of=""
+			text={s.text}
+			links={linksWithin(e.links, s.at, s.at + s.text.length)}
+			kind={kind}
+			live={live}
+		/>
+	)
 	return (
 		<p ref={p} className={`relative ${className}`}>
 			{segs.map((s) => {
-				if (!s.spoiler) return <span key={s.at}>{s.text}</span>
+				if (!s.spoiler) return <span key={s.at}>{words(s, true)}</span>
 				const shown = all !== flip.has(s.at)
 				return (
 					<span
@@ -79,13 +96,15 @@ export function WriteUp({
 							toggle(s.at)
 						}}
 						onKeyDown={(k: KeyboardEvent) => {
+							// Enter on a link inside a shown spoiler follows the link.
+							if (k.target !== k.currentTarget) return
 							if (k.key === "Enter" || k.key === " ") {
 								k.preventDefault()
 								toggle(s.at)
 							}
 						}}
 					>
-						<span aria-hidden={!shown}>{s.text}</span>
+						<span aria-hidden={!shown}>{words(s, shown)}</span>
 					</span>
 				)
 			})}

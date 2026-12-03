@@ -1,32 +1,29 @@
-// A trope's page. The header (group, name, + Add, our one-liner, how often it's twisted, what TV Tropes says it is,
-// what it plays against, what its titles feel like) and the sticky sidebar (tropes often and rarely seen with it,
-// others in its index) frame the casebook of examples. Under them: how it grew decade by decade as a tall row, the
-// moods, genres and countries it blends well with (each a real blend page), and the people behind it.
+// A trope's page, two columns from the top. Left, what you read: group, name, + Add, our one-liner, TV Tropes'
+// description as prose (TropeHeader.tsx), then the casebook of examples. Right, one column of facts: how many titles,
+// how often it's twisted, what its titles feel like, what it plays against, then the tropes often and rarely seen with
+// it and the others in its index (these stay in view while the casebook scrolls). On a phone: name and description,
+// the facts, the casebook, the lists. Under them: how it grew decade by decade as a tall row, the moods, genres and
+// countries it blends well with (each a real blend page), and the people behind it.
 import { Link } from "@remix-run/react"
 import { type CSSProperties, useMemo } from "react"
-import { type Address, familyPage, ing, kindNoun, place } from "~/domain/browse/address"
+import { type Address, ing, kindNoun, place } from "~/domain/browse/address"
+import { tropeDiscoverPath } from "~/domain/trope-filter"
 import { tropeUrlOf } from "~/domain/tropes/catalog"
-import { hubListPath } from "~/domain/tropes/hub-address"
-import {
-	type TropeLink,
-	type TropePageData,
-	many,
-	strongest,
-	twistWords,
-} from "~/domain/tropes/pages"
+import { type TropeLink, type TropePageData, many, strongest } from "~/domain/tropes/pages"
 import { WRAP, poster } from "~/ui/browse/base"
-import { AddEntry } from "~/ui/browse/blend/AddEntry"
+import { DiscoverOut } from "~/ui/browse/ListControls"
 import { FOCUS, GLIDE_T, QUICK_T } from "~/ui/browse/motion"
 import { PeopleStrip } from "~/ui/browse/People"
 import { ModuleHead } from "~/ui/browse/place-parts"
-import { TraitWord } from "~/ui/browse/TraitWord"
 import { Casebook } from "~/ui/browse/tropes/Casebook"
-import { NamePlate, PosterFan, TvTropesCredit } from "~/ui/browse/tropes/parts"
+import { PosterFan, TvTropesCredit } from "~/ui/browse/tropes/parts"
 import { SpoilerScope, SpoilerSwitch } from "~/ui/browse/tropes/Spoiler"
+import { TropeFacts, TropeHead } from "~/ui/browse/tropes/TropeHeader"
 import { FlagShape } from "~/ui/browse/world-map/FlagShape"
 import { CAPTION } from "~/ui/eyebrow"
 import { RowArrows, useStepRow } from "~/ui/row-arrows"
-import { TropeName, TropeText } from "~/ui/tropes/TropeName"
+import { ASIDE_UNDER_SUBNAV } from "~/ui/navigation/AreaTabs"
+import { TropeName } from "~/ui/tropes/TropeName"
 
 type To = (a: Address, extra?: Record<string, string | undefined>) => string
 type Kind = Address["kind"]
@@ -75,105 +72,20 @@ export function LinkList({
 	)
 }
 
-function Header({ data, address, to }: { data: TropePageData; address: Address; to: To }) {
-	const t = data.trope
-	const kind = address.kind
-	const noun = kindNoun(kind)
-	const vs = data.contrast
+/** The facts column's lists: what it's often and rarely seen with, the rest of its group. */
+function SeenWith({
+	data,
+	kind,
+	to,
+	className = "",
+}: {
+	data: TropePageData
+	kind: Kind
+	to: To
+	className?: string
+}) {
 	return (
-		<header
-			className="relative isolate overflow-hidden"
-			style={{
-				background: `radial-gradient(90% 120% at 10% 0%, color-mix(in oklab, ${t.color} 16%, transparent), transparent 70%)`,
-			}}
-		>
-			<div className={`${WRAP} pt-8 pb-8 sm:pt-10 sm:pb-10`}>
-				<div className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
-					<div className="min-w-0">
-						<Link
-							to={
-								data.group
-									? hubListPath(kind, { group: data.group.id })
-									: to(familyPage(kind, "trope"))
-							}
-							className={`inline-flex items-center gap-2 rounded-sm text-xs font-bold tracking-[0.16em] uppercase ${FOCUS}`}
-							style={{ color: data.group?.color ?? t.color }}
-						>
-							{data.group?.name ?? "Tropes"}
-						</Link>
-						<div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-							<h1>
-								<NamePlate of={t.id} label={t.label} color={t.color} size="lg" />
-							</h1>
-							<AddEntry address={address} to={to} />
-						</div>
-						<p className="mt-4 max-w-xl text-xl leading-snug text-gray-100 sm:text-2xl">{t.line}</p>
-						<p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-gray-300">
-							<span className="font-semibold text-white">
-								{many(t.n)} well-known {noun}
-							</span>
-							<span aria-hidden className="text-gray-600">
-								·
-							</span>
-							<span>{twistWords[data.twist]}</span>
-						</p>
-						{t.opening && (
-							<p className="mt-4 max-w-xl text-[15px] leading-relaxed text-gray-400">
-								<TropeText of={t.id} text={t.opening} />{" "}
-								<a
-									href={tropeUrlOf(t.id)}
-									target="_blank"
-									rel="noreferrer"
-									className={`rounded-sm font-semibold whitespace-nowrap text-gray-300 underline decoration-white/20 underline-offset-2 hover:text-white ${FOCUS}`}
-								>
-									More on TV Tropes<span className="sr-only"> (opens in a new tab)</span>
-								</a>
-							</p>
-						)}
-					</div>
-					<aside className="flex min-w-0 flex-col gap-6 lg:pt-8">
-						{vs && (
-							<Link
-								to={to(place(kind, [ing("trope", vs.slug)]))}
-								prefetch="intent"
-								className={`group block rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10 ${QUICK_T} hover:bg-white/[0.07] ${FOCUS}`}
-							>
-								<span className={CAPTION}>Plays against</span>
-								<span className="mt-2 flex items-center justify-between gap-3">
-									<NamePlate of={vs.slug} label={vs.label} color={vs.color} size="md" />
-									<span
-										aria-hidden
-										className={`text-xl text-gray-500 ${QUICK_T} group-hover:translate-x-0.5 group-hover:text-white`}
-									>
-										›
-									</span>
-								</span>
-								<span className="mt-1.5 block pl-4 text-sm text-gray-400">{vs.line}</span>
-							</Link>
-						)}
-						{data.feels.length > 0 && (
-							<div>
-								<p className={CAPTION}>What these {noun} feel like</p>
-								<p className="mt-2 text-lg leading-relaxed text-gray-300">
-									{data.feels.map((w, i) => (
-										<span key={w.key}>
-											{i > 0 && (i === data.feels.length - 1 ? " and " : ", ")}
-											<TraitWord trait={w} noun={noun} className="font-semibold" />
-										</span>
-									))}
-								</p>
-							</div>
-						)}
-					</aside>
-				</div>
-			</div>
-		</header>
-	)
-}
-
-function Sidebar({ data, kind, to }: { data: TropePageData; kind: Kind; to: To }) {
-	return (
-		<aside className="space-y-7 lg:sticky lg:top-32 lg:self-start">
+		<div className={`space-y-7 ${className}`}>
 			<LinkList title="Often seen with" items={data.travels} kind={kind} to={to} />
 			<LinkList title="Rarely seen with" items={data.rarely} kind={kind} to={to} />
 			{data.group && data.siblings.length > 0 && (
@@ -194,7 +106,7 @@ function Sidebar({ data, kind, to }: { data: TropePageData; kind: Kind; to: To }
 					</ul>
 				</section>
 			)}
-		</aside>
+		</div>
 	)
 }
 
@@ -362,24 +274,49 @@ export function TropePage({
 	const cases = useMemo(() => strongest(data.examples), [data])
 	const noun = kindNoun(address.kind)
 	const kind = address.kind
+	const t = data.trope
 	return (
 		<SpoilerScope>
-			<div className="pb-24">
-				<Header data={data} address={address} to={to} />
-				<div className={`${WRAP} grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-12`}>
-					<section aria-label="Examples" className="min-w-0">
-						<Casebook
-							cases={cases}
-							noun={noun}
-							tint={data.trope.color}
-							tools={
-								cases.some((e) => e.spoilers.length) ? (
-									<SpoilerSwitch tint={data.trope.color} />
-								) : undefined
-							}
+			<div className="relative isolate pb-24">
+				{/* The header's wash, behind the top of both columns. */}
+				<div
+					aria-hidden
+					className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[36rem] overflow-hidden"
+					style={{
+						background: `radial-gradient(90% 120% at 10% 0%, color-mix(in oklab, ${t.color} 16%, transparent), transparent 70%)`,
+					}}
+				/>
+				<div
+					className={`${WRAP} grid gap-x-12 gap-y-8 pt-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_17rem]`}
+				>
+					{/* On a phone the halves of both columns are rows of one list, in reading order. From `lg` up each
+					    column is one block, so neither leaves a gap for the other. */}
+					<div className="min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-12">
+						<TropeHead data={data} address={address} to={to} className="max-lg:order-1" />
+						<section aria-label="Examples" className="min-w-0 max-lg:order-3">
+							<Casebook
+								cases={cases}
+								noun={noun}
+								kind={kind}
+								tint={t.color}
+								tools={
+									<div className="flex items-center gap-2">
+										<DiscoverOut href={tropeDiscoverPath(tropeUrlOf(t.id), kind)} />
+										{cases.some((e) => e.spoilers.length) && <SpoilerSwitch tint={t.color} />}
+									</div>
+								}
+							/>
+						</section>
+					</div>
+					<aside className="min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-7 lg:pt-9">
+						<TropeFacts data={data} address={address} to={to} className="max-lg:order-2" />
+						<SeenWith
+							data={data}
+							kind={kind}
+							to={to}
+							className={`max-lg:order-4 lg:sticky ${ASIDE_UNDER_SUBNAV}`}
 						/>
-					</section>
-					<Sidebar data={data} kind={kind} to={to} />
+					</aside>
 				</div>
 				<div className={`${WRAP} mt-16 space-y-14`}>
 					<Timeline d={data} kind={kind} to={to} noun={noun} />

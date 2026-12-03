@@ -12,6 +12,5 @@ export function tropePath(url: string, kind: Kind = "all"): string {
 	if (trope) return browsePath(place(kind, [ing("trope", trope.slug)]))
 	if (id && /^[A-Za-z0-9]+$/.test(id))
 		return browsePath(place(kind, [ing("trope", tropeSlugOf(id))]))
-	const href = tropeDiscoverPath(url)
-	return kind !== "all" && id ? href + "&type=" + kind : href
+	return id ? tropeDiscoverPath(url, kind) : tropeDiscoverPath(url)
 }

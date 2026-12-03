@@ -8,7 +8,16 @@ import {
 	type HubTitle,
 	hubGroup,
 } from "~/domain/tropes/hub"
-import { type Entry, type Hub, feelsOf, hubTitle, kindOfEntry, rowOf, seenOf } from "./data.server"
+import {
+	type Entry,
+	type Hub,
+	feelsOf,
+	hubTitle,
+	kindOfEntry,
+	openingOf,
+	rowOf,
+	seenOf,
+} from "./data.server"
 
 /** Rows per page of a search's answer. */
 export const SEARCH_PAGE = 12
@@ -20,7 +29,7 @@ function resultRow(hub: Hub, e: Entry, asked: Kind): HubRow {
 	return {
 		...rowOf(e, kind),
 		only,
-		opening: e.opening,
+		...openingOf(hub, e, kind),
 		seen: seenOf(hub, e, kind, 3),
 		feels: feelsOf(hub, e, kind).slice(0, 3),
 	}

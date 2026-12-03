@@ -4,6 +4,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react"
+import type { Kind } from "~/domain/browse/address"
 import type { Example } from "~/domain/tropes/pages"
 import { TmdbImage } from "~/ui/TmdbImage"
 import { HERO_TIMING } from "~/utils/start-after-paint"
@@ -34,7 +35,7 @@ function TitleLine({ e, big = false }: { e: Example; big?: boolean }) {
 }
 
 /** A big case: number, wide still, title, twist, the write-up as a quote. */
-function Case({ e, n, tint }: { e: Example; n: number; tint: string }) {
+function Case({ e, n, tint, kind }: { e: Example; n: number; tint: string; kind: Kind }) {
 	const { backdrop_path, poster_path } = e.title.card
 	return (
 		<article
@@ -74,7 +75,12 @@ function Case({ e, n, tint }: { e: Example; n: number; tint: string }) {
 				<TitleLine e={e} big />
 				<TwistTag example={e} className="mt-2" />
 				<blockquote className="mt-3 border-l-2 border-[color-mix(in_oklab,var(--tint)_55%,transparent)] pl-4">
-					<WriteUp e={e} tint={tint} className="text-[16px] leading-relaxed text-gray-200" />
+					<WriteUp
+						e={e}
+						tint={tint}
+						kind={kind}
+						className="text-[16px] leading-relaxed text-gray-200"
+					/>
 				</blockquote>
 			</div>
 		</article>
@@ -82,7 +88,7 @@ function Case({ e, n, tint }: { e: Example; n: number; tint: string }) {
 }
 
 /** A compact row: small poster, title and year, twist, the whole write-up. */
-function Row({ e, n, tint }: { e: Example; n: number; tint: string }) {
+function Row({ e, n, tint, kind }: { e: Example; n: number; tint: string; kind: Kind }) {
 	return (
 		<article className="group grid grid-cols-[3.25rem_minmax(0,1fr)] gap-3.5 py-4">
 			<Link
@@ -108,7 +114,12 @@ function Row({ e, n, tint }: { e: Example; n: number; tint: string }) {
 					<TitleLine e={e} />
 					<TwistTag example={e} />
 				</div>
-				<WriteUp e={e} tint={tint} className="mt-1.5 text-[14.5px] leading-relaxed text-gray-300" />
+				<WriteUp
+					e={e}
+					tint={tint}
+					kind={kind}
+					className="mt-1.5 text-[14.5px] leading-relaxed text-gray-300"
+				/>
 			</div>
 		</article>
 	)
@@ -195,6 +206,7 @@ function PageFade({ k, children }: { k: number; children: ReactNode }) {
 export function Casebook({
 	cases,
 	noun,
+	kind,
 	tint,
 	tools,
 }: {
@@ -202,15 +214,22 @@ export function Casebook({
 	cases: Example[]
 	/** "movies", "shows", "movies and shows". */
 	noun: string
+	/** The page's kind, where the write-ups' links go. */
+	kind: Kind
 	tint: string
-	/** The page-level spoiler switch, by the heading. */
+	/** By the heading: the Discover link and the page-level spoiler switch. */
 	tools?: ReactNode
 }) {
 	const lead = cases.slice(0, LEAD)
 	const rest = cases.slice(LEAD)
 	const paged = usePaged(rest, PER)
 	if (!cases.length)
-		return <p className="py-10 text-gray-400">No write-ups for these {noun} yet.</p>
+		return (
+			<div className="flex flex-wrap items-center justify-between gap-3 py-10">
+				<p className="text-gray-400">No write-ups for these {noun} yet.</p>
+				{tools}
+			</div>
+		)
 	return (
 		<div>
 			<div className="flex flex-wrap items-end justify-between gap-3">
@@ -223,7 +242,7 @@ export function Casebook({
 			<ol className="mt-4 divide-y divide-white/[0.07] border-y border-white/[0.07]">
 				{lead.map((e, i) => (
 					<li key={e.title.card.key}>
-						<Case e={e} n={i + 1} tint={tint} />
+						<Case e={e} n={i + 1} tint={tint} kind={kind} />
 					</li>
 				))}
 			</ol>
@@ -242,7 +261,7 @@ export function Casebook({
 						<ol className="mt-2 divide-y divide-white/[0.07]">
 							{paged.slice.map((e, i) => (
 								<li key={e.title.card.key}>
-									<Row e={e} n={LEAD + paged.from + i + 1} tint={tint} />
+									<Row e={e} n={LEAD + paged.from + i + 1} tint={tint} kind={kind} />
 								</li>
 							))}
 						</ol>

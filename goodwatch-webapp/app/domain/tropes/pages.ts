@@ -4,6 +4,7 @@
 import type { Kind } from "~/domain/browse/address"
 import type { Person, ShowTitle, Suggestion, TraitWord } from "~/domain/browse/types"
 import type { Play, TropeGroupId } from "~/domain/tropes/catalog"
+import type { TropeLinkTo } from "~/domain/tropes/text-links"
 import { hideBucket } from "~/ui/discover-bar/hide-count"
 
 /** One title's write-up of the trope: the first point, spoilers marked as character ranges. */
@@ -14,6 +15,14 @@ export interface Example {
 	play: Play
 	text: string
 	spoilers: [number, number][]
+	/** Its links to other tropes' pages of the page's kind. */
+	links?: TropeLinkTo[]
+}
+
+/** TV Tropes' description as the trope page's header sets it: whole paragraphs, with their links (per paragraph). */
+export interface TropeProse {
+	paragraphs: string[]
+	links: TropeLinkTo[][]
 }
 
 export interface TropeRow {
@@ -69,7 +78,12 @@ export interface TropeLink {
 export type TwistBand = "rare" | "sometimes" | "often" | "half"
 
 export interface TropePageData {
-	trope: Omit<TropeRow, "teaser" | "group"> & { opening: string | null; say: string }
+	trope: Omit<TropeRow, "teaser" | "group"> & {
+		opening: string | null
+		say: string
+		/** The description for the header; none without one. */
+		prose: TropeProse | null
+	}
 	/** Its index; a written trope may fit none. */
 	group: { id: TropeGroupId; name: string; color: string } | null
 	/** Outside the hand-written catalog: its blends aren't crawled or indexed. */
@@ -149,7 +163,7 @@ const VIA = /^\s*(with|by|but)\s+/i
 const SHORT_THING = /^(?:a|an|the) [^.!?]{1,40}[.!?]\s+/i
 
 /** The write-up without a leading twist word when the tag already says it; spoiler marks move with the text. */
-export function clean<E extends Pick<Example, "play" | "text" | "spoilers">>(e: E): E {
+export function clean<E extends Pick<Example, "play" | "text" | "spoilers" | "links">>(e: E): E {
 	if (e.play === "straight") return e
 	const head = HEAD.exec(e.text)
 	if (!head) return e
@@ -178,6 +192,14 @@ export function clean<E extends Pick<Example, "play" | "text" | "spoilers">>(e: 
 		spoilers: e.spoilers
 			.map(([a, b]) => [Math.max(0, a - cut), b - cut] as [number, number])
 			.filter(([, b]) => b > 0),
+		// A link the cut went through goes; the rest move with the text.
+		...(e.links
+			? {
+					links: e.links
+						.filter(([a]) => a >= cut)
+						.map(([a, b, slug, color]): TropeLinkTo => [a - cut, b - cut, slug, color]),
+				}
+			: {}),
 	}
 }
 
@@ -228,6 +250,8 @@ export interface UncataloguedTropePageData {
 		url: string
 		/** TV Tropes' own opening, credited on the page. */
 		opening: string | null
+		/** The opening's links to other tropes' pages of the page's kind. */
+		openingLinks?: TropeLinkTo[]
 		/** Well-known titles of the kind that carry it. */
 		n: number
 		/** Every title of the kind with a write-up of it (the robots rule counts these). */

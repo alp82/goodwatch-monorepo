@@ -46,6 +46,8 @@ export const UNDER_SUBNAV = {
 	one: "top-[calc(4rem_+_var(--visitor-bar-h,0px))] lg:top-[calc(4rem_+_var(--visitor-bar-h,0px)_+_93px)]",
 	two: "top-[calc(4rem_+_var(--visitor-bar-h,0px))] lg:top-[calc(4rem_+_var(--visitor-bar-h,0px)_+_105px)]",
 } as const
+/** Where a page's side column sticks beside its content (from `lg`), a little below the tab row and a SubNav (one). */
+export const ASIDE_UNDER_SUBNAV = "lg:top-[calc(4rem_+_var(--visitor-bar-h,0px)_+_93px_+_1.25rem)]"
 /** The tab row's own height, by kind (TAB_ROW_PX). */
 const ROW_H = {
 	one: "h-[45px] lg:h-[49px]",

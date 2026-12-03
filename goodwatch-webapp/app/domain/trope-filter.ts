@@ -5,9 +5,7 @@ export function tropeUrl(value: unknown): string | undefined {
 		/^https?:\/\/(?:www\.)?tvtropes\.org\/pmwiki\/pmwiki\.php\/(Main\/[A-Za-z0-9_-]+)\/?$/.exec(
 			value,
 		)
-	return match
-		? `https://tvtropes.org/pmwiki/pmwiki.php/${match[1]}`
-		: undefined
+	return match ? `https://tvtropes.org/pmwiki/pmwiki.php/${match[1]}` : undefined
 }
 
 export function tropeLabel(url: string): string {
@@ -16,9 +14,11 @@ export function tropeLabel(url: string): string {
 		.replace(/_/g, " ")
 }
 
-export function tropeDiscoverPath(url: string): string {
+/** Discover filtered by the trope, for movies, shows or both (`all`, the default). */
+export function tropeDiscoverPath(url: string, kind: "movie" | "show" | "all" = "all"): string {
 	const canonical = tropeUrl(url)
-	return canonical
-		? `/discover?${new URLSearchParams({ trope: canonical })}`
-		: "/discover"
+	if (!canonical) return "/discover"
+	const params = new URLSearchParams({ trope: canonical })
+	if (kind !== "all") params.set("type", kind)
+	return `/discover?${params}`
 }

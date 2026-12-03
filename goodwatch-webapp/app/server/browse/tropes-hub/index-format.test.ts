@@ -60,8 +60,25 @@ test("refuses another format, another version, and a file that isn't whole", asy
 		file(header, ...titles, { ...trope, feels: [{}, [], []] }),
 		file(header, ...titles, { ...trope, feels: [[[2, 5]], [], []] }),
 		file(header, ...titles, { ...trope, feels: [[["tension", 5]], [], []] }),
+		file(header, ...titles, { ...trope, links: [[2, 7, "Gun"]] }),
+		file(header, ...titles, {
+			...trope,
+			links: [
+				[2, 5, "Gun"],
+				[3, 4, "X"],
+			],
+		}),
+		file(header, ...titles, { ...trope, links: [[2, 2, "Gun"]] }),
+		file(header, ...titles, { ...trope, links: [] }),
+		file(header, ...titles, { ...trope, opening: undefined, links: [[0, 1, "Gun"]] }),
 	])
 		await assert.rejects(parseTropeIndex(text))
+})
+
+test("an opening's links are optional, so a file without them reads too", async () => {
+	const linked = { ...trope, links: [[2, 5, "Gun"]] }
+	const read = await parseTropeIndex(file(header, ...titles, linked))
+	assert.deepEqual(read.tropes[0].links, [[2, 5, "Gun"]])
 })
 
 test("lets the event loop run between slices", async () => {

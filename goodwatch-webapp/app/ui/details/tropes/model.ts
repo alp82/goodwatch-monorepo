@@ -89,13 +89,19 @@ export function useTropesTeaser(type: Kind, id: number) {
 	})
 }
 
-/** The description opening for one trope, once `enabled`. */
-export function useTropeOpening(url: string, enabled: boolean) {
-	return useQuery<{ opening: TropeOpening | null }>({
-		queryKey: ["trope-opening", url],
+/**
+ * The description opening for one trope, once `enabled`, and where its links to other tropes go from the title's
+ * kind (`targets`: our page's address segment and color by Main page name).
+ */
+export function useTropeOpening(url: string, enabled: boolean, kind: Kind) {
+	return useQuery<{
+		opening: TropeOpening | null
+		targets?: Record<string, [slug: string, color: string]>
+	}>({
+		queryKey: ["trope-opening", url, kind],
 		enabled: enabled && !!url,
 		staleTime: 30 * 60_000,
-		queryFn: ({ signal }) => getJson({ trope: url }, signal, "the description"),
+		queryFn: ({ signal }) => getJson({ trope: url, kind }, signal, "the description"),
 	})
 }
 

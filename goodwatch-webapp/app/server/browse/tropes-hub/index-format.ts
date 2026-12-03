@@ -50,6 +50,11 @@ export interface IndexTrope {
 	titles: number[]
 	/** How the first paragraph of its description starts, up to 400 characters. */
 	opening?: string
+	/**
+	 * The opening's links to Main pages: `[start, end)` in UTF-16 units and the page name as the link spells it, in
+	 * order, none overlapping. Only with `opening`.
+	 */
+	links?: [start: number, end: number, page: string][]
 	/** Per kind (movies, shows, all) the scores its titles have most above the usual, strongest first. */
 	feels?: [movies: Feel[], shows: Feel[], all: Feel[]]
 }
@@ -61,6 +66,28 @@ export interface TropeIndexFile {
 }
 
 const bad = (what: string) => new Error(`Trope index: ${what}`)
+
+/** Links in order, inside the opening, none overlapping or empty. */
+function areLinks(links: unknown, opening: string | undefined): boolean {
+	if (links === undefined) return true
+	if (!Array.isArray(links) || !links.length || opening === undefined) return false
+	let end = 0
+	for (const link of links) {
+		if (
+			!Array.isArray(link) ||
+			link.length !== 3 ||
+			!Number.isInteger(link[0]) ||
+			!Number.isInteger(link[1]) ||
+			typeof link[2] !== "string" ||
+			link[0] < end ||
+			link[1] <= link[0] ||
+			link[1] > opening.length
+		)
+			return false
+		end = link[1]
+	}
+	return true
+}
 
 function headerOf(line: string): IndexHeader {
 	const h = JSON.parse(line) as Partial<IndexHeader>
@@ -157,6 +184,7 @@ export async function parseTropeIndex(
 			Array.isArray(t.titles) &&
 			t.titles.every((i) => Number.isInteger(i) && i >= 0 && i < titles.length) &&
 			(t.opening === undefined || typeof t.opening === "string") &&
+			areLinks(t.links, t.opening) &&
 			areFeels(t.feels),
 	)
 	if (from < text.length) throw bad("extra lines after the declared records")

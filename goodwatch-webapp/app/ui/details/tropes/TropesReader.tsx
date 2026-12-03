@@ -442,9 +442,9 @@ function TropeArticle({
 			</h2>
 			<MetaLine t={t} signature={isSignature(s, t)} className="mt-3" />
 			<div className="mt-7">
-				<InTitle t={t} title={info.title} />
+				<InTitle t={t} title={info.title} kind={skip.type} />
 			</div>
-			<WhatItIs t={t} className="mt-8" />
+			<WhatItIs t={t} kind={skip.type} className="mt-8" />
 			<NextLinks t={t} type={skip.type} className="mt-4" />
 			<AlsoIn
 				t={t}

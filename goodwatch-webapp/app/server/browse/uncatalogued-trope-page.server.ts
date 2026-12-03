@@ -22,7 +22,8 @@ import type { Places } from "./places.server"
 import { resolveTropeSlug } from "./trope-directory.server"
 import { tropeMembers, tropeMembersVersion } from "./trope-members.server"
 import { writtenTropeBySlug } from "./written-tropes.server"
-import { ensureTropes, tropeExamples, tropeOpening } from "./tropes.server"
+import { tropeLinkResolver } from "./trope-links.server"
+import { ensureTropes, tropeDescription, tropeExamples } from "./tropes.server"
 import { createVersionMemo } from "./version-memo"
 
 /** The uncatalogued trope's page, or null when the slug names none or no title of the kind carries it. */
@@ -72,11 +73,14 @@ async function build(
 	let bent = 0
 	for (const head of heads.values())
 		if (head && playOf(htmlToText(head.replace(/<[^>]*$/, ""))) !== "straight") bent++
-	const [opening, raw, titles] = await Promise.all([
-		tropeOpening(entry.id),
+	const [description, raw, titles, resolve] = await Promise.all([
+		tropeDescription(entry.id),
 		tropeExamples(entry.id, shown.slice(0, 40)),
 		atlas.titlesOf(shown.slice(0, 60)),
+		tropeLinkResolver(atlas.kind, entry.id),
 	])
+	const { opening } = description
+	const openingLinks = resolve(description.openingLinks)
 	const byKey = new Map(titles.map((t) => [t.card.key, t]))
 	const missing = raw.map((e) => e.key).filter((k) => !byKey.has(k))
 	if (missing.length) for (const t of await atlas.titlesOf(missing)) byKey.set(t.card.key, t)
@@ -86,7 +90,8 @@ async function build(
 		const spoilers: [number, number][] = profile.spoilersOff ? [[0, e.text.length]] : e.spoilers
 		const as =
 			e.as && e.as.toLowerCase().replace(/\W/g, "") !== entry.id.toLowerCase() ? e.as : null
-		return [{ title, as, play: e.play, text: e.text, spoilers }]
+		const links = resolve(e.links)
+		return [{ title, as, play: e.play, text: e.text, spoilers, ...(links.length ? { links } : {}) }]
 	})
 	return {
 		trope: {
@@ -98,6 +103,7 @@ async function build(
 			color: profile.group ? groupOf(profile.group).color : null,
 			url: entry.url,
 			opening,
+			...(openingLinks.length ? { openingLinks } : {}),
 			n: known.length,
 			count: heads.size,
 		},

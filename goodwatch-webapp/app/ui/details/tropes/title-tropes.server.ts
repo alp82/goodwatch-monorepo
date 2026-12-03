@@ -8,6 +8,8 @@
 // HTML carries the index (tropesPageState), the title page's the two cards (tropesTeaserState), the write-ups come
 // to the browser on demand (api.title-tropes).
 import { sentencesOf } from "~/domain/tropes/opening"
+import { linksWithin, locate, mainPageOf, sourceOfHtml } from "~/domain/tropes/text-links"
+import { type ResolveLinks, tropeLinkResolver } from "~/server/browse/trope-links.server"
 import { type DehydratedState, QueryClient, dehydrate } from "@tanstack/react-query"
 import { readTropeDescriptions } from "~/server/profile/trope-catalog.server"
 import { type TropePageReferences, createTropeReferenceReader } from "~/server/profile/trope-pages"
@@ -15,7 +17,7 @@ import { htmlToText } from "~/server/profile/trope-text"
 import { tropeTarget } from "~/server/profile/trope-uri-pool"
 import { cached } from "~/utils/cache"
 import { query } from "~/utils/crate"
-import type { TropeOpening } from "~/utils/trope-opening"
+import { type TropeOpening, pageHref } from "~/utils/trope-opening"
 import { type Paragraph, safeTeaser } from "./excerpt"
 import {
 	type AllTropesResponse,
@@ -126,6 +128,8 @@ export async function loadTitleTropes(
 			[] as { url: string; n: number }[],
 		),
 	])
+	// The write-ups' links go to our trope pages of the title's kind.
+	const linkTo = await tropeLinkResolver(type)
 	const described = new Map(descriptions.map((d) => [d.url, d]))
 	const contentOf = new Map(contents.map((c) => [`${c.name}\u0000${c.url ?? ""}`, c.content ?? ""]))
 	const countOf = new Map(counts.map((c) => [c.url, Number(c.n)]))
@@ -133,7 +137,7 @@ export async function loadTitleTropes(
 	const tropes: PageTrope[] = targets.map(([target, t]) => {
 		const d = described.get(target)
 		const html = contentOf.get(`${t.row.name}\u0000${t.row.url ?? ""}`) ?? ""
-		const paragraphs = html ? excerptParagraphs(html) : []
+		const paragraphs = html ? withLinks(excerptParagraphs(html), html, linkTo) : []
 		return {
 			id: target,
 			name: d?.title?.trim() || t.title || t.row.name,
@@ -153,7 +157,7 @@ export async function loadTitleTropes(
 
 // A title's tropes change when the TV Tropes import runs (weekly at most): a day is fresh enough. The whole read is
 // 30 KB to 1.8 MB (The Simpsons, 2,108 tropes) and takes 0.3 to 2.7 s cold.
-const TROPES_CACHE = "title-tropes-v1"
+const TROPES_CACHE = "title-tropes-v2"
 const TROPES_TTL_MINUTES = 12 * 60
 
 /** The whole read, from the data cache. */
@@ -246,6 +250,32 @@ export async function loadTropeOpening(url: string): Promise<TropeOpening | null
 	return d[url]?.opening ?? null
 }
 
+/**
+ * Where the opening's links to other tropes go from a page of the kind: our trope page's address segment and its
+ * color, by the Main page name the link uses. Not the trope itself.
+ */
+export async function openingTargets(
+	opening: TropeOpening | null,
+	kind: "movie" | "show",
+	self: string,
+): Promise<Record<string, [slug: string, color: string]>> {
+	const pages = new Set<string>()
+	for (const b of opening?.blocks ?? [])
+		for (const m of b.kind === "list" ? b.items : b.kind === "p" ? [b] : [])
+			for (const [, , path] of m.links ?? []) {
+				const page = mainPageOf(pageHref(path) ?? "")
+				if (page) pages.add(page)
+			}
+	if (!pages.size) return {}
+	const linkTo = await tropeLinkResolver(kind, mainPageOf(self) ?? undefined)
+	const out: Record<string, [string, string]> = {}
+	for (const page of pages) {
+		const [hit] = linkTo([[0, 1, page]])
+		if (hit) out[page] = [hit[2], hit[3]]
+	}
+	return out
+}
+
 /** A–Z ignores the leading quote or article-free punctuation ("\"Bringer of War\" Music" sorts under B). */
 export const sortKey = (name: string) => name.replace(/^[^\p{L}\p{N}]+/u, "").toLowerCase()
 
@@ -297,6 +327,35 @@ function meaningOf(head: string | null) {
 }
 
 const MAX = 900
+
+/**
+ * A write-up's paragraphs (runs as excerptParagraphs cuts them from `html`) with their links to our trope pages. A
+ * link is whole inside one run or left out; a paragraph that doesn't read like its HTML keeps its text without links.
+ */
+export function withLinks(
+	paragraphs: Paragraph[],
+	html: string,
+	resolve: ResolveLinks,
+): Paragraph[] {
+	if (!paragraphs.length || !/<a\b/i.test(html)) return paragraphs
+	// The excerpt is about 900 characters of the write-up: its anchors are near the start.
+	const source = sourceOfHtml(html.slice(0, 16_000), htmlToText)
+	if (!source.links.length) return paragraphs
+	let from = 0
+	return paragraphs.map((p) => {
+		const hit = locate(p.map((r) => r.text).join(""), source, from)
+		if (!hit) return p
+		from = hit.end
+		const links = resolve(hit.links)
+		if (!links.length) return p
+		let at = 0
+		return p.map((r) => {
+			const mine = linksWithin(links, at, at + r.text.length)
+			at += r.text.length
+			return mine.length ? { ...r, links: mine } : r
+		})
+	})
+}
 
 /** Paragraphs of runs, trimmed to about `max` characters at a paragraph or sentence end. */
 function excerptParagraphs(html: string, max = MAX): Paragraph[] {

@@ -14,6 +14,16 @@ import {
 	tropeMembersVersion,
 } from "./trope-members.server"
 import { openingOf } from "~/domain/tropes/opening"
+import { PROSE_READ, proseOf } from "~/domain/tropes/prose"
+import {
+	type Source,
+	type TextLink,
+	overlay,
+	sourceOfHtml,
+	sourcesOfDoc,
+} from "~/domain/tropes/text-links"
+import { htmlToText } from "~/server/profile/trope-text"
+import { parseDescriptionDoc } from "~/utils/trope-opening"
 import { pageTropeById } from "./written-tropes.server"
 
 /** Starts (or joins) the membership load (T1's shared cache); resolves once every trope has been tried once. */
@@ -42,6 +52,8 @@ export interface TropeExample {
 	text: string
 	/** Character ranges of `text` that TV Tropes marks as spoilers. */
 	spoilers: [number, number][]
+	/** Its links to Main pages, by page name. */
+	links: TextLink[]
 }
 
 const cache = new Map<string, { at: number; value: unknown }>()
@@ -90,6 +102,7 @@ export async function tropeExamples(id: string, keys: TitleKey[]): Promise<Trope
 			play: playOf(text),
 			text,
 			spoilers,
+			links: overlay(text, [sourceOfHtml(r.content, htmlToText)]),
 		})
 	}
 	return want.flatMap((k) => byKey.get(k) ?? [])
@@ -97,23 +110,47 @@ export async function tropeExamples(id: string, keys: TitleKey[]): Promise<Trope
 
 const OPENING_READ = 900
 
-/** What the trope is, from the TV Tropes catalog: its first one or two sentences, plain text. */
-export async function tropeOpening(id: string): Promise<string | null> {
-	return remember(`open|${id}`, 12 * 60 * 60 * 1000, async () => {
-		const rows = await query<{ description: string | null }>(
-			`SELECT substr(description, 1, ${OPENING_READ}) AS description FROM trope_catalog_page WHERE url = ? LIMIT 1`,
+/** What TV Tropes says a trope is: the opening the short page shows, the header's prose, and their links. */
+export interface TropeDescription {
+	/** Its first one or two sentences, plain text. */
+	opening: string | null
+	openingLinks: TextLink[]
+	/** Its leading paragraphs (domain/tropes/prose.ts). */
+	prose: string[]
+	/** Per paragraph of `prose`. */
+	proseLinks: TextLink[][]
+}
+
+/** The first paragraph that says something, cut at a sentence end; `raw` may stop mid-sentence. */
+function openingOfRaw(raw: string): string | null {
+	const para = raw
+		.split(/\n\s*\n/)
+		.map((p) => p.replace(/\s+/g, " ").trim())
+		.find((p) => p.length > 60 && !/^(?:This|The following) (?:page|trope) /i.test(p))
+	if (!para) return null
+	// The read stops at OPENING_READ characters: the last paragraph's last sentence may be cut off.
+	const cut = raw.length >= OPENING_READ && raw.replace(/\s+/g, " ").trim().endsWith(para)
+	return openingOf(para, cut)
+}
+
+/** The trope's TV Tropes description: one row by its address, kept for half a day. */
+export function tropeDescription(id: string): Promise<TropeDescription> {
+	return remember(`text|${id}`, 12 * 60 * 60 * 1000, async () => {
+		const rows = await query<{ description: string | null; description_doc: string | null }>(
+			`SELECT substr(description, 1, ${PROSE_READ}) AS description, description_doc FROM trope_catalog_page WHERE url = ? LIMIT 1`,
 			[tropeUrlOf(id)],
 			{ timeoutMs: 3000 },
 		).catch(() => [])
-		const raw = rows[0]?.description
-		if (!raw) return null
-		const para = raw
-			.split(/\n\s*\n/)
-			.map((p) => p.replace(/\s+/g, " ").trim())
-			.find((p) => p.length > 60 && !/^(?:This|The following) (?:page|trope) /i.test(p))
-		if (!para) return null
-		// The read stops at OPENING_READ characters: the last paragraph's last sentence may be cut off.
-		const cut = raw.length >= OPENING_READ && raw.replace(/\s+/g, " ").trim().endsWith(para)
-		return openingOf(para, cut)
+		const raw = rows[0]?.description ?? ""
+		const doc = parseDescriptionDoc(rows[0]?.description_doc)
+		const sources: Source[] = doc ? sourcesOfDoc(doc.blocks) : []
+		const opening = raw ? openingOfRaw(raw.slice(0, OPENING_READ)) : null
+		const prose = proseOf(raw)
+		return {
+			opening,
+			openingLinks: opening ? overlay(opening, sources) : [],
+			prose,
+			proseLinks: prose.map((p) => overlay(p, sources)),
+		}
 	})
 }

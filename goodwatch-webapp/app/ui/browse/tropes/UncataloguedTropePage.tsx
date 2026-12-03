@@ -4,6 +4,7 @@
 import { Link } from "@remix-run/react"
 import { useState } from "react"
 import { type Address, familyPage, kindNoun } from "~/domain/browse/address"
+import { tropeDiscoverPath } from "~/domain/trope-filter"
 import {
 	type Example,
 	type UncataloguedTropePageData,
@@ -11,13 +12,16 @@ import {
 	twistWords,
 } from "~/domain/tropes/pages"
 import { WRAP } from "~/ui/browse/base"
+import { DiscoverOut } from "~/ui/browse/ListControls"
 import { FOCUS, QUICK_T } from "~/ui/browse/motion"
 import { PosterRail, TitleGrid } from "~/ui/browse/Posters"
 import { NamePlate, TvTropesCredit, TwistTag } from "~/ui/browse/tropes/parts"
 import { SpoilerScope, SpoilerSwitch, WriteUp } from "~/ui/browse/tropes/Spoiler"
 import { LinkList } from "~/ui/browse/tropes/TropePage"
 import { CAPTION } from "~/ui/eyebrow"
-import { TropeName, TropeText } from "~/ui/tropes/TropeName"
+import { ASIDE_UNDER_SUBNAV } from "~/ui/navigation/AreaTabs"
+import { LinkedText } from "~/ui/tropes/LinkedText"
+import { TropeName } from "~/ui/tropes/TropeName"
 import { TitlePosterCard } from "~/ui/title-card/TitlePosterCard"
 
 type To = (a: Address, extra?: Record<string, string | undefined>) => string
@@ -26,7 +30,7 @@ type To = (a: Address, extra?: Record<string, string | undefined>) => string
 const TINT = "#94a3b8"
 const STEP = 8
 
-function UseRow({ e, tint }: { e: Example; tint: string }) {
+function UseRow({ e, tint, kind }: { e: Example; tint: string; kind: Address["kind"] }) {
 	const c = e.title.card
 	return (
 		<article className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-4 py-5 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-5">
@@ -47,20 +51,33 @@ function UseRow({ e, tint }: { e: Example; tint: string }) {
 					)}
 				</div>
 				<TwistTag example={e} className="mt-1.5" />
-				<WriteUp e={e} tint={tint} className="mt-2 text-[15px] leading-relaxed text-gray-200" />
+				<WriteUp
+					e={e}
+					tint={tint}
+					kind={kind}
+					className="mt-2 text-[15px] leading-relaxed text-gray-200"
+				/>
 			</div>
 		</article>
 	)
 }
 
-function WhatItIs({ data, noun }: { data: UncataloguedTropePageData; noun: string }) {
+function WhatItIs({
+	data,
+	noun,
+	kind,
+}: {
+	data: UncataloguedTropePageData
+	noun: string
+	kind: Address["kind"]
+}) {
 	const t = data.trope
 	return (
 		<section>
 			<h2 className={CAPTION}>What it is</h2>
 			<p className="mt-2 text-[15px] leading-relaxed text-gray-300">
 				{t.opening ? (
-					<TropeText of={t.id} text={t.opening} />
+					<LinkedText of={t.id} text={t.opening} links={t.openingLinks} kind={kind} />
 				) : (
 					<>
 						A storytelling device TV Tropes calls <TropeName of={t.id} label={t.label} />.
@@ -102,6 +119,7 @@ export function UncataloguedTropePage({
 	const seenWith = (
 		<LinkList title="Often seen with" items={data.travels} kind={address.kind} to={to} />
 	)
+	const discover = <DiscoverOut href={tropeDiscoverPath(t.url, address.kind)} />
 	return (
 		<SpoilerScope>
 			<div className="pb-28">
@@ -121,8 +139,10 @@ export function UncataloguedTropePage({
 				</header>
 				<div className={`${WRAP} grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12`}>
 					{/* On phones what the trope is comes first; on wide screens it sits beside the write-ups. */}
-					<aside className="min-w-0 space-y-7 lg:sticky lg:top-40 lg:col-start-2 lg:row-start-1 lg:self-start">
-						<WhatItIs data={data} noun={noun} />
+					<aside
+						className={`min-w-0 space-y-7 lg:sticky ${ASIDE_UNDER_SUBNAV} lg:col-start-2 lg:row-start-1 lg:self-start`}
+					>
+						<WhatItIs data={data} noun={noun} kind={address.kind} />
 						<div className="hidden lg:block">{seenWith}</div>
 					</aside>
 					<section
@@ -140,12 +160,15 @@ export function UncataloguedTropePage({
 											Write-ups can give away endings, so each stays hidden until you tap it.
 										</p>
 									</div>
-									<SpoilerSwitch tint={tint} />
+									<div className="flex items-center gap-2">
+										{discover}
+										<SpoilerSwitch tint={tint} />
+									</div>
 								</div>
 								<ol className="mt-3 divide-y divide-white/[0.07] border-y border-white/[0.07]">
 									{cases.slice(0, count).map((e) => (
 										<li key={e.title.card.key}>
-											<UseRow e={e} tint={tint} />
+											<UseRow e={e} tint={tint} kind={address.kind} />
 										</li>
 									))}
 								</ol>
@@ -160,7 +183,10 @@ export function UncataloguedTropePage({
 								)}
 							</>
 						) : (
-							<TitleGrid titles={data.titles.slice(0, 18)} />
+							<>
+								<div className="mb-3 flex justify-end">{discover}</div>
+								<TitleGrid titles={data.titles.slice(0, 18)} />
+							</>
 						)}
 					</section>
 					<div className="lg:hidden">{seenWith}</div>

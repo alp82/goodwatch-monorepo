@@ -3,8 +3,11 @@
 // One link closes it: "Read it on TV Tropes" when the opening is the whole text, else "Keep reading on TV Tropes"
 // with how many paragraphs follow. Spec: docs/implementation/trope-description-doc.md, step 3.
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/20/solid"
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, createContext, useContext, useEffect, useRef, useState } from "react"
+import type { Kind } from "~/domain/browse/address"
 import { crudeRanges, isCrudeTrope } from "~/domain/tropes/crude"
+import { mainPageOf } from "~/domain/tropes/text-links"
+import { TropeTextLink } from "~/ui/tropes/LinkedText"
 import { TropeNames, TropeText } from "~/ui/tropes/TropeName"
 import { type LinkRun, type MarkedText, type TropeOpening, markRuns } from "~/utils/trope-opening"
 
@@ -22,7 +25,30 @@ function Parts({ run, live, of }: { run: LinkRun; live: boolean; of: string }) {
 	)
 }
 
+/**
+ * Where the links go instead of TV Tropes, when a page says so: to our trope pages of `kind`, by the Main page name
+ * a link uses (`targets`); every other link is plain text.
+ */
+export interface OurTropePages {
+	kind: Kind
+	targets: Record<string, [slug: string, color: string]>
+}
+const Ours = createContext<OurTropePages | undefined>(undefined)
+
 function Links({ links, live, of }: { links: LinkRun[]; live: boolean; of: string }) {
+	const ours = useContext(Ours)
+	if (ours)
+		return links.map((run) => {
+			const page = run.href && live ? mainPageOf(run.href) : null
+			const to = page ? ours.targets[page] : undefined
+			return to ? (
+				<TropeTextLink key={run.key} slug={to[0]} color={to[1]} kind={ours.kind}>
+					<Parts run={run} live={live} of={of} />
+				</TropeTextLink>
+			) : (
+				<Parts key={run.key} run={run} live={live} of={of} />
+			)
+		})
 	return links.map((run) =>
 		run.href && live ? (
 			<a key={run.key} href={run.href} target="_blank" rel="noreferrer" className={LINK}>
@@ -91,15 +117,32 @@ export function DescriptionOpening({
 	opening,
 	url,
 	of,
+	ours,
 	className = "",
 }: {
 	opening: TropeOpening
 	url: string
 	/** The trope it's about: its name is covered in the text too when crude. */
 	of: string
+	/** Links to our trope pages instead of TV Tropes. */
+	ours?: OurTropePages
 	className?: string
 }) {
 	const { blocks, more } = opening
+	return (
+		<Ours.Provider value={ours}>
+			<OpeningBody blocks={blocks} more={more} url={url} of={of} className={className} />
+		</Ours.Provider>
+	)
+}
+
+function OpeningBody({
+	blocks,
+	more,
+	url,
+	of,
+	className,
+}: Pick<TropeOpening, "blocks" | "more"> & { url: string; of: string; className: string }) {
 	return (
 		<div className={className}>
 			<div className="space-y-3 text-[16px] leading-relaxed text-gray-200 sm:text-[17px]">

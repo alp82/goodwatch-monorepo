@@ -29,7 +29,8 @@ import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import type { TitleKey } from "~/utils/title-key"
 import type { Places } from "./places.server"
 import { ensureTropeMember, tropeMembers, tropeMembersVersion } from "./trope-members.server"
-import { ensureTropes, tropeExamples, tropeOpening } from "./tropes.server"
+import { tropeLinkResolver } from "./trope-links.server"
+import { ensureTropes, tropeDescription, tropeExamples } from "./tropes.server"
 import { cachedPage } from "./page-cache.server"
 import { createVersionMemo } from "./version-memo"
 import { pageTropeBySlug } from "./written-tropes.server"
@@ -236,7 +237,8 @@ export async function loadTropePage(atlas: Places, slug: string): Promise<TropeP
 		if (atlas.count([part(t)]) < MIN) return null
 	}
 	return cachedPage(atlas, {
-		name: "trope",
+		// Its own name since the header's prose and the links in its texts: earlier pages have neither.
+		name: "trope-page",
 		key: `${atlas.kind}|${t.slug}`,
 		build: () => buildTropePage(atlas, t),
 		complete: () => tropeMembersVersion() > 0,
@@ -257,10 +259,11 @@ async function buildTropePage(atlas: Places, t: PageTrope): Promise<TropePageDat
 	const twisted = [...(members?.bent().keys() ?? [])].filter((k) => knownSet.has(k))
 	// Write-ups: the 40 most watched, then the twisted ones among well-known titles (they are rare and the best part).
 	const keys = [...new Set([...known.slice(0, 40), ...atlas.knownKeys(twisted).slice(0, 40)])]
-	const [raw, opening, list] = await Promise.all([
+	const [raw, description, list, resolve] = await Promise.all([
 		tropeExamples(t.id, keys),
-		tropeOpening(t.id),
+		tropeDescription(t.id),
 		atlas.list([me], { size: 60 }),
+		tropeLinkResolver(atlas.kind, t.id),
 	])
 	const titles = await atlas.titlesOf(raw.map((e) => e.key))
 	const byKey = new Map(titles.map((x) => [x.card.key, x]))
@@ -269,7 +272,19 @@ async function buildTropePage(atlas: Places, t: PageTrope): Promise<TropePageDat
 		const title = byKey.get(e.key)
 		// A name covered on the page is covered in the write-ups too.
 		const spoilers = crude ? mergeRanges(e.spoilers, crudeRanges(e.text)) : e.spoilers
-		return title ? [{ title, as: e.as, play: e.play, text: e.text, spoilers }] : []
+		const links = resolve(e.links)
+		return title
+			? [
+					{
+						title,
+						as: e.as,
+						play: e.play,
+						text: e.text,
+						spoilers,
+						...(links.length ? { links } : {}),
+					},
+				]
+			: []
 	})
 	// Which tropes it meets more, or less, than chance would have it (among well-known titles of the kind).
 	const pairs = TROPES.filter((o) => o.id !== t.id)
@@ -321,8 +336,11 @@ async function buildTropePage(atlas: Places, t: PageTrope): Promise<TropePageDat
 			color: tropeColor(t),
 			n,
 			posters: list.titles.slice(0, 5),
-			opening,
+			opening: description.opening,
 			say: t.say,
+			prose: description.prose.length
+				? { paragraphs: description.prose, links: description.proseLinks.map(resolve) }
+				: null,
 		},
 		group: group && { id: group.id, name: group.name, color: group.color },
 		written: !tropeById(t.id),

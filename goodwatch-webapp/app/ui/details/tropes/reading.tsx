@@ -5,12 +5,14 @@ import { ArrowUpRightIcon } from "@heroicons/react/20/solid"
 import { spokenTrope } from "~/domain/tropes/crude"
 import { tropePath } from "~/domain/tropes/destination"
 import { Link, useNavigate } from "@remix-run/react"
-import { useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
+import { type TropeLinkTo, overlay, sourcesOfDoc } from "~/domain/tropes/text-links"
 import { MovieTvCard } from "~/ui/MovieTvCard"
 import { TmdbImage } from "~/ui/TmdbImage"
 import { CAPTION, Reveal, fmt } from "~/ui/details/page-ui"
 import { DescriptionOpening } from "~/ui/profile/tropes/Opening"
-import { TropeText } from "~/ui/tropes/TropeName"
+import { LinkedText } from "~/ui/tropes/LinkedText"
+import { pageHref } from "~/utils/trope-opening"
 import { titlePath } from "~/utils/helpers"
 import { canonicalMediaTitle } from "~/utils/media-presentation"
 import type { SizeRule } from "~/utils/tmdb-image"
@@ -117,11 +119,14 @@ export function AlsoIn({
 export function ReadingText({
 	of,
 	paragraphs,
+	kind,
 	size = "lg",
 }: {
 	/** The trope it's about: its name is covered in the text too when crude. */
 	of: string
 	paragraphs: Paragraph[]
+	/** The title's kind: the links go to trope pages of that kind. */
+	kind: "movie" | "show"
 	size?: "lg" | "md"
 }) {
 	const many = paragraphs.length > 1
@@ -138,10 +143,12 @@ export function ReadingText({
 					{p.map((r, k) =>
 						r.spoiler ? (
 							// biome-ignore lint/suspicious/noArrayIndexKey: runs never reorder
-							<Spoiler key={k} text={r.text} />
+							<Spoiler key={k} text={r.text}>
+								<LinkedText of="" text={r.text} links={r.links} kind={kind} />
+							</Spoiler>
 						) : (
 							// biome-ignore lint/suspicious/noArrayIndexKey: runs never reorder
-							<TropeText key={k} of={of} text={r.text} />
+							<LinkedText key={k} of={of} text={r.text} links={r.links} kind={kind} />
 						),
 					)}
 				</p>
@@ -154,13 +161,14 @@ export function ReadingText({
  * A spoiler: a small "Spoiler" tag, then the words blurred on a faint wash; a tap shows them (and they stay shown).
  * Opacity and filter fade only.
  */
-function Spoiler({ text }: { text: string }) {
+function Spoiler({ text, children }: { text: string; children: ReactNode }) {
 	const [open, setOpen] = useState(false)
+	// Shown, the words come with their links; covered, there is only the cover to press.
 	if (open)
 		return (
 			<span className="rounded-sm bg-amber-200/[0.06]">
 				<span className="sr-only">Spoiler: </span>
-				{text}
+				{children}
 			</span>
 		)
 	return (
@@ -184,10 +192,41 @@ function Spoiler({ text }: { text: string }) {
 	)
 }
 
-/** What the trope is: its first sentence, the TV Tropes opening on demand. */
-export function WhatItIs({ t, className = "" }: { t: Row; className?: string }) {
+/**
+ * What the trope is: its first sentence, the TV Tropes opening on demand. Both link the tropes they name to our pages
+ * of the title's kind; the opening's other links stay plain.
+ */
+export function WhatItIs({
+	t,
+	kind,
+	className = "",
+}: {
+	t: Row
+	kind: "movie" | "show"
+	className?: string
+}) {
 	const [more, setMore] = useState(false)
-	const opening = useTropeOpening(t.url, more)
+	// Read when the trope opens: the first sentence's links come from it.
+	const opening = useTropeOpening(t.url, true, kind)
+	const targets = opening.data?.targets
+	const links = useMemo((): TropeLinkTo[] => {
+		const blocks = opening.data?.opening?.blocks
+		if (!blocks || !targets || !t.meaning) return []
+		const withHrefs = blocks.map((b) => {
+			const href = <M extends { links?: [number, number, string][] }>(m: M): M => ({
+				...m,
+				links: m.links?.map(([s, e, path]): [number, number, string] => [
+					s,
+					e,
+					pageHref(path) ?? "",
+				]),
+			})
+			return b.kind === "list" ? { ...b, items: b.items.map(href) } : href(b)
+		})
+		return overlay(t.meaning, sourcesOfDoc(withHrefs)).flatMap(([s, e, page]): TropeLinkTo[] =>
+			targets[page] ? [[s, e, ...targets[page]]] : [],
+		)
+	}, [opening.data, targets, t.meaning])
 	if (!t.meaning) return null
 	return (
 		<section
@@ -197,11 +236,16 @@ export function WhatItIs({ t, className = "" }: { t: Row; className?: string }) 
 			<p className={`${CAPTION} mb-1`}>What it is</p>
 			{more && opening.data?.opening ? (
 				<Reveal className="text-[15px] leading-relaxed text-gray-300">
-					<DescriptionOpening opening={opening.data.opening} url={t.url} of={t.id} />
+					<DescriptionOpening
+						opening={opening.data.opening}
+						url={t.url}
+						of={t.id}
+						ours={targets && { kind, targets }}
+					/>
 				</Reveal>
 			) : (
 				<p className="text-[15px] leading-relaxed text-gray-400">
-					<TropeText of={t.id} text={t.meaning} />{" "}
+					<LinkedText of={t.id} text={t.meaning} links={links} kind={kind} />{" "}
 					{t.url && (
 						<button
 							type="button"
@@ -265,7 +309,18 @@ export function NextLinks({
 }
 
 /** This title's write-up under a small "In <title>" label, or the plain note when TV Tropes lists the name only. */
-export function InTitle({ t, title, size = "lg" }: { t: Row; title: string; size?: "lg" | "md" }) {
+export function InTitle({
+	t,
+	title,
+	kind,
+	size = "lg",
+}: {
+	t: Row
+	title: string
+	/** The title's kind, where the write-up's links go. */
+	kind: "movie" | "show"
+	size?: "lg" | "md"
+}) {
 	// The write-up is on its way (the index carries only the signature tropes' own).
 	if (t.paragraphs === undefined)
 		return (
@@ -280,7 +335,7 @@ export function InTitle({ t, title, size = "lg" }: { t: Row; title: string; size
 	return t.paragraphs ? (
 		<section aria-label={`In ${title}`}>
 			<p className={`${CAPTION} mb-2`}>In {title}</p>
-			<ReadingText of={t.id} paragraphs={t.paragraphs} size={size} />
+			<ReadingText of={t.id} paragraphs={t.paragraphs} kind={kind} size={size} />
 			{t.length > 950 && t.url && (
 				<p className="mt-2 text-xs text-gray-500">
 					The start of a longer write-up.{" "}

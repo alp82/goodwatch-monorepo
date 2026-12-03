@@ -20,3 +20,12 @@ test("unbounded or arbitrary URLs cannot become trope filters", () => {
 	])
 		assert.equal(tropeUrl(value), undefined)
 })
+test("a trope page's Discover link keeps the page's kind", () => {
+	const of = (kind: "movie" | "show" | "all") =>
+		new URL(tropeDiscoverPath(url, kind), "https://goodwatch.app").searchParams
+	assert.equal(of("movie").get("type"), "movie")
+	assert.equal(of("show").get("type"), "show")
+	assert.equal(of("all").has("type"), false)
+	assert.equal(of("movie").get("trope"), url)
+	assert.equal(tropeDiscoverPath("not a trope", "movie"), "/discover")
+})

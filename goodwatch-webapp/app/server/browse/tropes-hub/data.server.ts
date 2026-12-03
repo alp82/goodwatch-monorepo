@@ -23,6 +23,7 @@ import {
 } from "~/domain/tropes/hub"
 import { type TwistBand, twistBand } from "~/domain/tropes/pages"
 import { mayLead } from "~/domain/tropes/sensitive"
+import { type TextLink, type TropeLinkTo, overlay, resolveLinks } from "~/domain/tropes/text-links"
 import { adjective, label as scoreLabel, meaning } from "~/server/taste-portrait/words.server"
 import { sortInSlices, timeSlice } from "~/server/time-slice"
 import { getRedisCluster } from "~/utils/cache"
@@ -56,6 +57,8 @@ export interface Entry {
 	twist: TwistBand
 	/** TV Tropes' opening, where it explains the trope. */
 	opening: string | null
+	/** Its links to other Main pages, by the name each link uses. */
+	links?: TextLink[]
 	/** Its place in the packed facts (`Packed`). */
 	at: number
 }
@@ -108,6 +111,8 @@ async function packed(
 }
 
 export interface Hub {
+	/** Page IDs in lower case: TV Tropes reads a page name in any case ("Disproportionateretribution"). */
+	byName: Map<string, Entry>
 	header: TropeIndexFile["header"]
 	titles: IndexTitle[]
 	packed: Packed
@@ -131,6 +136,9 @@ function entryOf(
 	at: number,
 	catalogued: boolean,
 ): Entry {
+	const opening = explainedOpening(t.label, f.opening)
+	const links =
+		opening && f.opening && f.links ? overlay(opening, [{ text: f.opening, links: f.links }]) : []
 	return {
 		t,
 		catalogued,
@@ -142,7 +150,8 @@ function entryOf(
 		letter: letterOf(t.label),
 		known: { movie: f.known[0], show: f.known[1], all: f.known[0] + f.known[1] },
 		twist: twistBand(f.bent / 100),
-		opening: explainedOpening(t.label, f.opening),
+		opening,
+		...(links.length ? { links } : {}),
 		at,
 	}
 }
@@ -185,6 +194,7 @@ async function prepare({ header, titles, tropes }: TropeIndexFile): Promise<Hub>
 		packed: await packed(tropes, titles, slice),
 		entries,
 		byId: new Map(entries.map((e) => [e.t.id, e])),
+		byName: new Map(entries.map((e) => [e.t.id.toLowerCase(), e])),
 		bySlug: new Map(entries.map((e) => [e.t.slug, e])),
 		known: { movie: await known("movie"), show: await known("show"), all: await known("all") },
 		search: await TextSearch.of(
@@ -316,6 +326,27 @@ export function seenOf(hub: Hub, e: Entry, kind: Kind, n: number, used?: Set<num
 	return out
 }
 
+/**
+ * Where a link to a page goes from a page of the kind: the trope's page, when it has written text (every trope of the
+ * index has) and a well-known title of the kind. Never the trope `self`.
+ */
+export function linkTarget(hub: Hub, kind: Kind, self?: string) {
+	return (page: string): { slug: string; color: string } | null => {
+		const e = hub.byId.get(page) ?? hub.byName.get(page.toLowerCase())
+		return e && e.t.id !== self && e.known[kind] > 0 ? { slug: e.t.slug, color: e.color } : null
+	}
+}
+
+/** A trope's opening with the links that lead somewhere from a page of the kind. */
+export function openingOf(
+	hub: Hub,
+	e: Entry,
+	kind: Kind,
+): { opening: string | null; openingLinks?: TropeLinkTo[] } {
+	const links: TropeLinkTo[] = resolveLinks(e.links, linkTarget(hub, kind, e.t.id))
+	return { opening: e.opening, ...(links.length ? { openingLinks: links } : {}) }
+}
+
 export const tropeOf = (
 	hub: Hub,
 	e: Entry,
@@ -324,7 +355,7 @@ export const tropeOf = (
 	used?: Set<number>,
 ): HubTrope => ({
 	...rowOf(e, kind),
-	opening: e.opening,
+	...openingOf(hub, e, kind),
 	seen: seenOf(hub, e, kind, seen, used),
 	feels: feelsOf(hub, e, kind),
 })

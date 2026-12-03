@@ -11,7 +11,7 @@ import { NamePlate } from "~/ui/browse/tropes/parts"
 import { MoreRow } from "~/ui/details/page-ui"
 import { CAPTION } from "~/ui/eyebrow"
 import { SHELL } from "~/ui/filter-bar/motion"
-import { TropeText } from "~/ui/tropes/TropeName"
+import { LinkedText } from "~/ui/tropes/LinkedText"
 import { type To, tropeHref } from "./links"
 import type { SearchState } from "./requests"
 import { FeelLine, Seen, counted } from "./trope"
@@ -134,8 +134,16 @@ function ResultRow({ t, kind, to, answer }: { t: HubRow; kind: Kind; to: To; ans
 					<Marked text={t.line} answer={answer} />
 				</p>
 				{t.opening && (
-					<p className="mt-1.5 line-clamp-2 max-w-3xl pl-4 text-sm leading-relaxed text-gray-400">
-						<TropeText of={t.id} text={t.opening} />
+					<p className="mt-1.5 line-clamp-2 max-w-3xl pl-4 text-sm leading-relaxed text-gray-400 focus-within:line-clamp-none">
+						{/* The row is one big link to the trope; a link in its opening sits above it. A link the clamp
+						    hides opens the whole opening when the keyboard reaches it. */}
+						<LinkedText
+							of={t.id}
+							text={t.opening}
+							links={t.openingLinks}
+							kind={t.only ?? kind}
+							linkClassName="relative z-10"
+						/>
 					</p>
 				)}
 				<p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-4 text-[13px] text-gray-400">

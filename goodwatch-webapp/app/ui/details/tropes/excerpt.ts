@@ -1,9 +1,13 @@
 // A title's TV Tropes write-up for one trope as paragraphs of runs with the spoilers marked, so the page can cover
 // them. The types and the teaser rule; the parsing is in title-tropes.server.ts.
 
+import type { TropeLinkTo } from "~/domain/tropes/text-links"
+
 export interface Run {
 	text: string
 	spoiler?: true
+	/** Links to other tropes' pages of the title's kind, in `text`'s offsets. */
+	links?: TropeLinkTo[]
 }
 export type Paragraph = Run[]
 
@@ -27,8 +31,7 @@ export function safeTeaser(ps: Paragraph[], max = 240): string | null {
 			if (out.length > 90) break
 		}
 		out = out.trim()
-		if (out.length >= 24)
-			return out.length > max ? `${out.slice(0, max - 1).trimEnd()}…` : out
+		if (out.length >= 24) return out.length > max ? `${out.slice(0, max - 1).trimEnd()}…` : out
 	}
 	return null
 }

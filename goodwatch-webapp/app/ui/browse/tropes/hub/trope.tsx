@@ -22,7 +22,8 @@ import {
 	uncover,
 	useUncovered,
 } from "~/ui/tropes/covered"
-import { TropeName, TropeText } from "~/ui/tropes/TropeName"
+import { LinkedText } from "~/ui/tropes/LinkedText"
+import { TropeName } from "~/ui/tropes/TropeName"
 import { type To, titleTropesHref, tropeHref } from "./links"
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -299,7 +300,15 @@ export function Told({
 				{t.opening && (
 					<p className="mt-4 max-w-xl text-[15px] leading-relaxed text-gray-400">
 						<Covered of={t.id} on={covered} tint={t.color} press="also">
-							<TropeText of={t.id} text={t.opening} />
+							{/* Its links sit above the card's own press; under the cover there are none. */}
+							<LinkedText
+								of={t.id}
+								text={t.opening}
+								links={t.openingLinks}
+								kind={kindOf(t, kind)}
+								live={!held}
+								linkClassName="relative z-10"
+							/>
 						</Covered>{" "}
 						<MoreOnTvTropes t={t} held={held} />
 					</p>

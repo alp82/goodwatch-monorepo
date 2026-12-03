@@ -4,6 +4,7 @@ import type { Kind } from "~/domain/browse/address"
 import type { TraitWord } from "~/domain/browse/types"
 import { NO_GROUP_COLOR, TROPE_GROUPS, type TropeGroupId } from "./catalog"
 import type { TwistBand } from "./pages"
+import type { TropeLinkTo } from "./text-links"
 
 /** A written group, or the tropes that fit none. */
 export type HubGroupId = TropeGroupId | "none"
@@ -67,6 +68,8 @@ export interface HubRow {
 	play?: string
 	/** What TV Tropes says it is, where that explains it by itself. With the two below: only where asked for. */
 	opening?: string | null
+	/** The opening's links to other tropes' pages of the kind it is told for. */
+	openingLinks?: TropeLinkTo[]
 	seen?: HubTitle[]
 	feels?: TraitWord[]
 }
