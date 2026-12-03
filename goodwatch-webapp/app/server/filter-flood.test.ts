@@ -44,6 +44,9 @@ test("distributed browser impersonators are rejected without DNS or rendering", 
 		for (const path of [
 			"/shows?with=genre:drama",
 			"/movies?year=2022",
+			"/shows/top?with=genre:drama&year=2025",
+			"/movies/top?with=mood:sad",
+			"/all/top?with=genre:drama",
 			"/all?love=dark",
 			"/person/1-test?genre=Drama",
 		]) {

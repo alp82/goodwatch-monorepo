@@ -49,7 +49,7 @@ function filtered(request: Head): boolean {
 	if (params.has("_data")) return false
 	if (/^\/person\/[^/]+\/?$/.test(path)) return true
 	return (
-		/^\/(?:shows|movies|all)\/?$/.test(path) &&
+		/^\/(?:shows|movies|all)(?:\/|$)/.test(path) &&
 		[...params.keys()].some((key) =>
 			["with", "without", "year", "age", "love", "tone", "k", "at"].includes(key),
 		)
