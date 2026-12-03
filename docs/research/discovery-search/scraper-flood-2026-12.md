@@ -109,19 +109,24 @@ fresh public GETs returned:
 | `/shows/top?with=genre:drama`, no cookie | 429, `GW-Filter-Flood: check` |
 | Same filtered browse URL with `gw_browser=1` | 200 |
 
-Before mitigation, complete ten-minute origin windows were:
+Complete ten-minute origin windows before and after mitigation:
 
 | UTC window | Requests | 200 | 200 share | 503 | 503 share |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 21:50–21:59 | 107,497 | 5,926 | 5.51% | 92,050 | 85.63% |
 | 22:00–22:09 | 114,239 | 6,099 | 5.34% | 94,614 | 82.82% |
 | 22:10–22:19 | 121,829 | 6,006 | 4.93% | 56,760 | 46.59% |
+| 22:46–22:55 (after) | 56,410 | 6,214 | 11.02% | 439 | 0.78% |
 
-At 22:46, abio's latest minute contained 45 shed responses, down from hundreds
-to thousands per minute before the complete fix. That initial minute is not a
-full recovery window. The final incident handover reports the complete
-22:46–22:56 UTC aggregate, including 429s: the traffic denominator includes the
-scraper and should not be mistaken for real-visitor availability.
+The after window is exactly `[22:46:00, 22:56:00)` UTC. It includes the rolling
+documentation deployment (same runtime guard). There were also 49,234 responses
+with 429 (87.28%). The denominator includes the scraper; it is not a measure
+of real-visitor availability. Fresh no-cookie homepage and movie GETs both
+returned 200 again at 22:56 UTC. At 22:53, abio logged 14 shed responses in the
+latest minute and a 269 ms maximum event-loop delay. Recovery is substantial,
+not a claim of zero errors. Cloudflare activation remains unconfirmed, so the
+observed improvement cannot be apportioned between origin mitigation, scraper
+backoff and any owner-side edge action.
 
 Rollback: revert the two mitigation commits and redeploy. That restores the
 previous person/browse behavior but reopens the measured flood path; retain
