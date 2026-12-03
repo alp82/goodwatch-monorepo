@@ -6,6 +6,7 @@ is_flow: false
 args:
   max_hours: 24
   batch_size: 100
-enabled: true
+# First sweep completed on 2026-12-03; ordinary crawl handles new titles and refreshes.
+enabled: false
 no_flow_overlap: true
 cron_version: v2
