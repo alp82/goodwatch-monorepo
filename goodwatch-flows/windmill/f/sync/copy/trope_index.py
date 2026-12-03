@@ -33,6 +33,8 @@ PAGE = 1_000
 TITLE_PAGE = 400
 DESCRIPTION_BATCH = 8
 DESCRIPTION_CHARS = 32_768
+# The opening's paragraph comes first in a description document (blocks lead its sorted keys): a prefix holds it.
+DOC_CHARS = 8_192
 CHUNK_BYTES = 1024 * 1024
 MAX_CHUNKS = 32
 LOCK_SECONDS = 1_800  # Longer than the Windmill hard timeout.
@@ -199,9 +201,10 @@ LIMIT %s
 """
 CATALOG_SQL = "SELECT url, description_hash FROM trope_catalog_page WHERE url = ANY(%s)"
 DESCRIPTIONS_SQL = (
-    f"SELECT url, description_hash, substr(description, 1, {DESCRIPTION_CHARS + 1})"
-    " FROM trope_catalog_page WHERE url = ANY(%s)"
+    f"SELECT url, description_hash, substr(description, 1, {DESCRIPTION_CHARS + 1}),"
+    f" substr(description_doc, 1, {DOC_CHARS}) FROM trope_catalog_page WHERE url = ANY(%s)"
 )
+DOCS_SQL = f"SELECT url, substr(description_doc, 1, {DOC_CHARS}) FROM trope_catalog_page WHERE url = ANY(%s)"
 
 
 def writeups(rows):
@@ -288,6 +291,7 @@ def read_member_page(reads, urls, old, since, after, entities, heads_only):
 
 
 def read_openings(reads, urls, previous):
+    """Per URL: (description hash, opening, its links). An unchanged description keeps what was read before."""
     openings = {}
     changed = []
     for url, fingerprint in reads.read(CATALOG_SQL, (urls,)):
@@ -296,10 +300,26 @@ def read_openings(reads, urls, previous):
         else:
             changed.append(url)
     for batch in groups(changed, DESCRIPTION_BATCH):
-        for url, fingerprint, description in reads.read(DESCRIPTIONS_SQL, (batch,)):
+        for url, fingerprint, description, doc in reads.read(DESCRIPTIONS_SQL, (batch,)):
             truncated = description is not None and len(description.encode("utf-16-le")) // 2 > DESCRIPTION_CHARS
-            openings[url] = (fingerprint, fmt.opening_of(description, truncated=truncated))
+            opening = fmt.opening_of(description, truncated=truncated)
+            openings[url] = (fingerprint, opening, fmt.opening_links(opening, doc, url[len(TV_TROPES):]))
     return openings
+
+
+def relink(redis, reads, number, ids):
+    """Adds the links to openings checkpointed before they were read (two-field entries), from the documents only."""
+    key = bucket_key(number)
+    complete = get_checkpoint(redis, key, {})
+    stale = [id for id in ids if id in complete and len(complete[id]["opening"]) < 3]
+    for batch in groups(stale, URL_BATCH):
+        wanted = [id for id in batch if complete[id]["opening"][1]]
+        docs = dict(reads.read(DOCS_SQL, ([TV_TROPES + id for id in wanted],))) if wanted else {}
+        for id in batch:
+            fingerprint, opening = complete[id]["opening"][:2]
+            links = fmt.opening_links(opening, docs.get(TV_TROPES + id), id)
+            complete[id]["opening"] = (fingerprint, opening, links)
+        save_checkpoint(redis, key, complete)
 
 
 def pending_ids(ids, complete, cycle, entities_hash):
@@ -367,7 +387,7 @@ def reconcile(redis, reads, number, ids, cycle, entities, entities_hash, now):
         for id, url in zip(targets, urls):
             complete[id] = {
                 "cycle": cycle, "entities": work["entities"], "since": work["since"],
-                "members": pack_members(members[url]), "opening": openings.get(url, (None, None)),
+                "members": pack_members(members[url]), "opening": openings.get(url, (None, None, [])),
             }
         # A directory edit never changes which bucket owns a surviving ID.
         save_checkpoint(redis, key, {id: complete[id] for id in ids if id in complete})
@@ -383,7 +403,9 @@ def records(redis, buckets, cycle, entities_hash):
             if page.get("cycle") != cycle or page["entities"] != entities_hash:
                 raise CheckpointMissing(f"Missing trope index checkpoint for bucket {number}")
             keys, _, heads, bends = page["members"]
-            yield id, page["opening"][1], dict(zip(keys, zip(heads, bends, strict=True), strict=True))
+            opening = page["opening"]
+            yield (id, opening[1], opening[2] if len(opening) > 2 else [],
+                   dict(zip(keys, zip(heads, bends, strict=True), strict=True)))
 
 
 def title_rows(reads, media, scores, *, after=None, through=None, ids=None):
@@ -561,11 +583,12 @@ def advance(redis, reads, config, scores, now, token, *, force):
         complete = 0
         today = now.date()
         try:
-            for number, ids in sorted(buckets.items()):
-                reconcile(redis, reads, number, ids, cycle, entities, entities_hash, now)
+            for number, bucket in sorted(buckets.items()):
+                reconcile(redis, reads, number, bucket, cycle, entities, entities_hash, now)
+                relink(redis, reads, number, bucket)
                 complete += 1
             counts = Counter()
-            for _, _, members in records(redis, buckets, cycle, entities_hash):
+            for _, _, _, members in records(redis, buckets, cycle, entities_hash):
                 counts.update(members.keys())
             facts = build_facts(redis, reads, cycle, scores, counts, today)
             index = fmt.build_index(today.isoformat(), scores, facts, counts,
@@ -593,13 +616,15 @@ def dry_run(fixture, shipped):
     facts = {t[0]: fmt.Title(*t) for t in source["facts"]}
     counts = Counter({int(key): n for key, n in source["membership_counts"].items()})
     rows = []
-    for id, description, writeups in source["tropes"]:
+    for id, description, writeups, *rest in source["tropes"]:
+        doc = rest[0] if rest else None
         members = defaultdict(lambda: [0, 0])
         for key, head in writeups:
             play = fmt.writeup_play(head, source["entities"])
             members[key][0] += play is not None
             members[key][1] += play not in (None, "straight")
-        rows.append((id, fmt.opening_of(description), members))
+        opening = fmt.opening_of(description)
+        rows.append((id, opening, fmt.opening_links(opening, doc, id), members))
     built = fmt.build_index(reference["built"], reference["scores"], facts, counts, rows)
     header, titles, tropes = fmt.parse(fmt.encode(built))
     ref_titles = {t[0]: t for t in reference_titles}

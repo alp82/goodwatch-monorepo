@@ -1,8 +1,9 @@
 # The trope index's data
 
-`/movies/tropes`, `/shows/tropes`, and `/all/tropes` get their counts, example titles, bent rates, openings,
-and fingerprint summaries from a version 1 artifact. The app starts with the shipped
-`goodwatch-webapp/server-data/trope-index.jsonl.gz` (built 2026-11-30) and checks Redis in the background.
+`/movies/tropes`, `/shows/tropes`, and `/all/tropes` get their counts, example titles, bent rates, openings
+with their links, and fingerprint summaries from a version 1 artifact. The app starts with the shipped
+`goodwatch-webapp/server-data/trope-index.jsonl.gz` (built 2026-11-30, links added 2026-12-03) and checks Redis in
+the background.
 If neither provides a usable index, the page shows the hand-written index and group and letter addresses
 redirect to it. The parser is in `app/server/browse/tropes-hub/index-format.ts`. The job's computation is
 in `trope_index_format.py`.
@@ -54,6 +55,7 @@ count ties by title key and writes other titles in key order. It writes trope li
 | `bent` | The share of its write-ups that bend it, in percent, rounded |
 | `titles` | Positions among the title lines: its 12 best-known movies, then its 12 best-known shows, each the most rated first |
 | `opening` | Optional. How the first paragraph of its TV Tropes description starts |
+| `links` | Optional, only with `opening`. Its links to other Main pages: `[start, end, page]` per link, `[start, end)` in UTF-16 units of `opening`, in order, none overlapping; `page` as the link spells it |
 | `feels` | Optional. Three lists (movies, shows, both) of `[score, average]`, strongest first |
 
 Only tropes with at least one well-known title have a line. A trope without a page in the app is ignored.
@@ -74,6 +76,14 @@ Only tropes with at least one well-known title have a line. A trope without a pa
   `substr(content, 1, 96)` through `trope-text.ts` and `play.ts` (including subverted, inverted, averted,
   lampshaded, exaggerated, downplayed and played with). Empty heads contribute no write-up. With no
   write-ups, the result is 0. Percentages round to the nearest integer, with ties rounded up.
+- **`links`:** from `trope_catalog_page.description_doc`, whose blocks carry TV Tropes' links. The opening is laid
+  over the document's paragraphs and list items (spaces, quotes and the cut may differ) and keeps the links whose
+  words it holds whole: a link the cut goes through is left out. Every link to a Main page counts, spelled as the
+  link spells it (TV Tropes reads names in any case); a link to the trope itself, to a work, a creator or another
+  namespace is left out. The app decides where a link goes: a trope with a page and a well-known title of the page's
+  kind, so a page the directory gains later needs no new file. The description hash covers the plain text only: a
+  link whose target changes while the words stay is refreshed when the text next changes. The document's blocks come first in its sorted keys, so its first 8,192 characters hold the opening's
+  paragraph (all 22,710 openings of 2026-12-03).
 - **`opening`:** from `trope_catalog_page.description`. Paragraphs are split at blank lines and white space is
   collapsed. Take the first paragraph longer than 60 characters that doesn't start with "This page", "This trope", "The
   following page" or "The following trope". Cut it to 400 characters at a word, without an ellipsis: the app cuts at
@@ -121,8 +131,10 @@ be checked against the live schedule before enabling.
   head query against a separate **200,000-head daily cap**. Hitting a budget preserves the in-flight
   TMDB ID cursor and compact counts for the next run.
 - **Descriptions and title facts.** Compare `trope_catalog_page.description_hash` by URL before reading
-  changed descriptions, up to eight prefixes of 32,769 UTF-16 units per statement. A prefix with no
-  determinable opening leaves that field absent for the trope. Title facts select the 74 typed
+  changed descriptions, up to eight prefixes of 32,769 UTF-16 units per statement, each with the first 8,192
+  characters of its description document for the links. A prefix with no determinable opening leaves that field
+  absent for the trope. Pages checkpointed before links were read (two-field openings) get theirs from the
+  documents alone, one statement per bucket of up to 48 URLs, before the artifact is built. Title facts select the 74 typed
   `fingerprint_scores['…']` subcolumns in model order, as in `title_snapshot.py`, with 400 rows per
   query. Read all well-known titles for the baseline, and look up lower-vote members if a pickable
   quota is unfilled. Title page boundaries survive a lost page and let the job repair just its range.
@@ -211,6 +223,14 @@ configured.
 wmill script generate-metadata --lock-only f/sync/copy/trope_index.py
 wmill script generate-metadata --lock-only f/sync/copy/trope_index_format.py
 ```
+
+### Adding the links to the shipped file
+
+The shipped file got its links on 2026-12-03 without rebuilding the rest: `description_doc` for its 22,710
+openings, read 200 URLs per statement one at a time with a pause between statements (250 ms, two seconds after a
+read over 1.5 s; a read over three seconds stopped it), then `trope_index_format.opening_links`, the
+same code as the job: 16,209 openings carry 41,783 links (+0.57 MB gzipped). `links` is a new optional field, so the version stays 1:
+an app without it reads the new file and an artifact with it, and this app reads files and artifacts without it.
 
 ## Checking a new file
 

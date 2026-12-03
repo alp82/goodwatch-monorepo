@@ -68,6 +68,14 @@ class FixtureCrate:
         self.fingerprint = "hash"
         self.calls = []
 
+    @property
+    def doc(self):
+        # "description" links to a directory page in another case, "story" to the trope itself, "early" to a work.
+        links = [[2, 13, job.TV_TROPES + "other"], [55, 60, job.TV_TROPES + "ChekhovsGun"],
+                 [41, 46, "https://tvtropes.org/pmwiki/pmwiki.php/Film/Early"]]
+        return json.dumps({"blocks": [{"kind": "p", "links": links, "text": self.opening}],
+                           "source": "crawl", "v": 1}, sort_keys=True)
+
     def select(self, sql, args):
         self.calls.append((sql, args))
         assert not any(isinstance(arg, list) and not arg for arg in args), args
@@ -96,7 +104,9 @@ class FixtureCrate:
             return [(URL, self.fingerprint)] if URL in args[0] else []
         if sql == job.DESCRIPTIONS_SQL:
             assert URL in args[0]
-            return [(URL, self.fingerprint, self.opening[:job.DESCRIPTION_CHARS + 1])]
+            return [(URL, self.fingerprint, self.opening[:job.DESCRIPTION_CHARS + 1], self.doc[:job.DOC_CHARS])]
+        if sql == job.DOCS_SQL:
+            return [(URL, self.doc[:job.DOC_CHARS])] if URL in args[0] else []
         if "FROM movie" in sql:
             return [(603, "The Matrix", 1999, "/a.jpg", NOW, 12_000, 7)]
         if "FROM show" in sql:
@@ -157,7 +167,7 @@ class FormatTest(unittest.TestCase):
         members = {fmt.MOVIE + n: (1, 1) if n in (1, 2) else (1, 0) for n in range(1, 9)}
         members[facts[SHOW].key] = (0, 0)
         members[low] = (0, 0)
-        index = fmt.build_index("2026-12-01", scores, facts, counts, [("Gun", None, members)])
+        index = fmt.build_index("2026-12-01", scores, facts, counts, [("Gun", None, [], members)])
         header, titles, tropes = index
         self.assertEqual(titles, [(low, "A lower-vote movie", None, "/poster", 1),
                                   (SHOW, "A show", 2002, "/show", 0)])
@@ -166,6 +176,34 @@ class FormatTest(unittest.TestCase):
             "id": "Gun", "known": [8, 1], "bent": 25, "titles": [0, 1],
             "feels": [[[i, 9.0] for i in range(4)], [], [[i, 9.0] for i in range(4)]],
         }])
+
+    def test_opening_links_keep_main_pages_in_utf16_offsets(self):
+        main = job.TV_TROPES
+        text = "😀 The Hero meets the Big Bad... in Film Name, a Chekhov's Gun story."
+        links = [[3, 11, main + "TheHero"], [22, 29, main + "bigbad"], [36, 45, main.replace("Main", "Film") + "Name"],
+                 [47, 59, main + "ChekhovsGun"], [60, 65, main + "NotInTheDirectory"]]
+        doc = json.dumps({"blocks": [{"kind": "heading", "text": "😀 The Hero"},
+                                     {"kind": "p", "links": links, "text": text}], "source": "crawl", "v": 1},
+                         sort_keys=True)
+        opening = "😀 The Hero meets the Big Bad… in Film Name, a Chekhov's"
+        found = fmt.opening_links(opening, doc, "ChekhovsGun")
+        self.assertEqual(found, [[3, 11, "TheHero"], [22, 29, "bigbad"]])
+        units = opening.encode("utf-16-le")
+        self.assertEqual([units[2 * s:2 * e].decode("utf-16-le") for s, e, _ in found], ["The Hero", "Big Bad"])
+        # A prefix of the document still holds the whole first block; a cut inside it holds nothing.
+        self.assertEqual(fmt.opening_links(opening, doc[:doc.index('"source"')], "ChekhovsGun"), found)
+        self.assertEqual(fmt.opening_links(opening, doc[:120], "ChekhovsGun"), [])
+        self.assertEqual(fmt.opening_links("Something else entirely.", doc, "X"), [])
+        self.assertEqual(fmt.opening_links(opening, None, "X"), [])
+
+    def test_parse_refuses_links_out_of_order_or_outside_the_opening(self):
+        index = fmt.build_index("2026-12-01", ["one"], {MOVIE: fmt.Title(MOVIE, "M", 1999, "/m", True, 2000, {})},
+                                Counter({MOVIE: 20}), [("Gun", "An opening.", [[3, 10, "Other"]], {MOVIE: (1, 0)})])
+        self.assertEqual(fmt.parse(fmt.encode(index))[2][0]["links"], [[3, 10, "Other"]])
+        for links in ([[3, 12, "Other"]], [[3, 10, "A"], [5, 8, "B"]], [[3, 3, "A"]], [], [[1, 2]]):
+            index[2][0]["links"] = links
+            with self.subTest(links=links), self.assertRaises(ValueError):
+                fmt.parse(fmt.encode(index))
 
     def test_dry_run_against_shipped(self):
         result = job.dry_run(ROOT / "goodwatch-flows/tests/fixtures/trope_index_dry_run.json", SHIPPED)
@@ -483,6 +521,33 @@ process.stdout.write(JSON.stringify(index.header))
         columns = ", ".join(f"fingerprint_scores['{score}']" for score in scores)
         self.assertEqual([args for _, args in calls], [(-1, 400), ([1396], 400)])
         self.assertTrue(all(columns in sql and "LIMIT %s" in sql for sql, _ in calls))
+
+    def test_published_openings_carry_their_links(self):
+        self.assertTrue(self.run_once()["published"])
+        trope = fmt.parse(self.stored()[1])[2][0]
+        self.assertEqual(trope["links"], [[2, 13, "other"]])
+        self.assertEqual(trope["opening"][2:13], "description")
+
+    def test_openings_checkpointed_without_links_get_them_from_the_documents_alone(self):
+        bucket = {"ChekhovsGun": 0, "Other": 1}
+        with patch.object(job, "bucket_for", side_effect=bucket.__getitem__):
+            self.run_once()
+            key = job.bucket_key(0)
+            pages = job.get_checkpoint(self.redis, key)
+            pages["ChekhovsGun"]["opening"] = pages["ChekhovsGun"]["opening"][:2]
+            job.save_checkpoint(self.redis, key, pages)
+            self.redis.delete(job.CURRENT_KEY)
+            self.redis.delete(job.SWEEP_ANCHOR)
+            # The sweep is the same one: a bucket of an earlier run, read again only for its document.
+            self.crate.calls.clear()
+            self.crate.updates.clear()
+            reads = job.Reads(self.crate.select, sleep=lambda _: None)
+            job.relink(self.redis, reads, 0, ["ChekhovsGun"])
+        self.assertEqual([sql for sql, _ in self.crate.calls if sql != job.HEALTH_SQL], [job.DOCS_SQL])
+        self.assertEqual(job.get_checkpoint(self.redis, key)["ChekhovsGun"]["opening"][2], [[2, 13, "other"]])
+        self.crate.calls.clear()
+        job.relink(self.redis, job.Reads(self.crate.select, sleep=lambda _: None), 0, ["ChekhovsGun"])
+        self.assertEqual(self.crate.calls, [])
 
     def test_long_boilerplate_omits_opening_and_still_publishes(self):
         self.crate.opening = "This page " * 4000
