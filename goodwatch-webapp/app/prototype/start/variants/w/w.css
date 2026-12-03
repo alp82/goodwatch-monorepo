@@ -1,0 +1,2158 @@
+/* PROTOTYPE (start page, round 5) - throwaway, never merge. Variant w, "Because you loved".
+   Above the results it is round 3's "Title card" (k): the roll's words centered over the painted room (the name, its
+   line, its two or three tags as large hued words, the amber dice), and the spark's list right under the card: two
+   rows of posters, the first on the room's floor, then "Show all". A guest's posters stand seven across, a size up,
+   and are love toggles; right under them the picks panel: three lanes, one per loved title (its last section here).
+   Every class starts with w-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--w-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--w-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand whole between the dice and the posters, so the window and the sofa
+     sit high on the screen and the bookcases fade into the night at its sides. */
+
+.w-page {
+	--w-bg: var(--color-gray-900, #101828);
+	--w-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.w-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.w-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.w-stage {
+	/* The screen under the site's header. */
+	--w-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--w-pad: 16px;
+	--w-n: 3;
+	--w-gx: 10px;
+	--w-gy: 14px;
+	--w-col: calc(min(100cqw, 1280px) - var(--w-pad) * 2);
+	--w-cw: calc((var(--w-col) - (var(--w-n) - 1) * var(--w-gx)) / var(--w-n));
+	--w-ph: calc(var(--w-cw) * 1.5);
+	--w-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--w-strip: 50px;
+	--w-head: 90px;
+	--w-line: 44px;
+	--w-gap: 84px;
+	--w-tags: 116px;
+	--w-dice: 56px;
+	--w-gap-top: calc(var(--w-strip) + var(--w-head) + var(--w-line) + 2px);
+	--w-ctrl-top: calc(var(--w-gap-top) + var(--w-gap));
+	/* Where the posters begin. */
+	--w-top: calc(var(--w-ctrl-top) + var(--w-tags) + 10px + var(--w-dice) + 8px + var(--w-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--w-seat: 0.648;
+	--w-sink: 8px;
+
+	--w-iw: 100cqw;
+	--w-ih: calc(var(--w-iw) * var(--start-hw));
+	--start-img-w: var(--w-iw);
+	--start-img-h: var(--w-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--w-ctrl-top) + var(--w-sink) - var(--w-ih) * var(--w-seat));
+	/* Where the painting ends. */
+	--w-img-b: calc(var(--start-img-top) + var(--w-ih));
+	background: var(--w-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.w-stage {
+		--w-pad: 32px;
+		--w-n: 4;
+		--w-gx: 14px;
+		--w-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.w-stage {
+		--w-n: 5;
+		--w-barh: 36px;
+		--w-strip: 56px;
+		--w-head: 124px;
+		--w-line: 56px;
+		--w-gap: 150px;
+		--w-tags: 76px;
+		--w-dice: 60px;
+		--w-seat: 0.7;
+		--w-sink: -24px;
+		--w-top: calc(var(--w-ctrl-top) + var(--w-tags) + 14px + var(--w-dice) + 12px + var(--w-barh));
+	}
+}
+/* The title card. `--w-cardh` is the words' height; `--w-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.w-stage {
+		--w-n: 7;
+		--w-strip: 54px;
+		--w-head: 124px;
+		--w-line: 56px;
+		--w-tags: 76px;
+		--w-dice: 64px;
+		--w-card-top: calc(var(--w-strip) + 6px);
+		--w-cardh: calc(var(--w-head) + 2px + var(--w-line) + 16px + var(--w-tags) + 14px + var(--w-dice));
+		--w-band: clamp(84px, calc(92px + (var(--w-v) - 836px) * 0.5), 190px);
+		--w-top: calc(var(--w-card-top) + var(--w-cardh) + var(--w-band) + var(--w-barh));
+		--w-ih: min(calc((var(--w-band) + var(--w-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--w-iw: calc(var(--w-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--w-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--w-top) - var(--w-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--w-cy: calc(var(--w-card-top) + var(--w-cardh) * 0.5);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.w-stage {
+		--w-head: 90px;
+		--w-line: 34px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.w-stage {
+		--w-n: 8;
+	}
+}
+
+/* A guest's posters are what a guest taps: a size up, six and seven across where a member has seven and eight
+   (model.ts GUEST_COLUMNS). Everything that follows from a poster's size follows by itself. */
+@media (min-width: 1024px) {
+	.w-page[data-w-guest] .start-stage.w-stage {
+		--w-n: 6;
+	}
+}
+@media (min-width: 1280px) {
+	.w-page[data-w-guest] .start-stage.w-stage {
+		--w-n: 7;
+	}
+}
+
+.w-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.w-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--w-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--w-ctrl-top) + var(--w-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--w-top) - var(--w-barh) - 16px),
+			var(--w-bg) min(calc(var(--w-img-b) - 2px), calc(var(--w-top) + var(--w-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--w-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--w-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.w-veil {
+		--w-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--w-top) - var(--w-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--w-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--w-top) + var(--w-ph) * 0.45),
+				var(--w-bg) min(calc(var(--w-img-b) - 2px), calc(var(--w-top) + var(--w-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--w-cardh) * 0.62) at 50% var(--w-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--w-bg) 0,
+				var(--w-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--w-bg) 97%
+				)
+				var(--w-il) var(--start-img-top) / var(--w-iw) var(--w-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--w-bg) calc(var(--w-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--w-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--w-il) + var(--w-iw) - 44px),
+				var(--w-bg) calc(var(--w-il) + var(--w-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.w-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--w-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--w-hue), transparent 76%);
+	opacity: 0.12;
+	animation: w-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.w-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--w-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes w-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.w-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.w-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.w-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.w-gap {
+	flex: none;
+	height: var(--w-gap);
+}
+.w-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.w-top {
+		height: calc(var(--w-top) - var(--w-barh));
+	}
+	.w-card {
+		align-items: center;
+		height: var(--w-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.w-gap {
+		display: none;
+	}
+	.w-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.w-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--w-strip);
+	padding-top: 6px;
+}
+.w-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.w-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.w-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.w-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.w-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.w-pitch a:focus-visible,
+.w-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.w-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.w-strip {
+		padding-top: 14px;
+	}
+	.w-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.w-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.w-strip-mid {
+		grid-column: 2;
+	}
+	.w-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.w-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.w-doors::-webkit-scrollbar {
+	display: none;
+}
+.w-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.w-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.w-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.w-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.w-reel {
+	position: relative;
+	height: var(--w-row);
+}
+.w-reel[data-rolling] {
+	overflow: hidden;
+}
+.w-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.w-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--w-row);
+	min-width: 0;
+}
+.w-reel[data-rolling] > .w-reel-strip {
+	will-change: transform;
+	animation: w-reel var(--w-dur, 760ms) both;
+	animation-delay: var(--w-delay, 0ms);
+}
+.w-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes w-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--w-row) * var(--w-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--w-row) * var(--w-rows) * -1));
+	}
+}
+
+.w-head {
+	--w-row: var(--w-head);
+	--w-dur: 640ms;
+}
+.w-head .w-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.w-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.w-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.w-name-long {
+	font-size: 25px;
+}
+.w-name-longer {
+	font-size: 22px;
+}
+.w-line {
+	--w-row: var(--w-line);
+	--w-dur: 620ms;
+	--w-delay: 110ms;
+	margin-top: 2px;
+}
+.w-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.w-head .w-reel-row {
+		padding-bottom: 6px;
+	}
+	.w-kicker {
+		margin-bottom: 6px;
+	}
+	.w-name {
+		font-size: 40px;
+	}
+	.w-name-long {
+		font-size: 36px;
+	}
+	.w-name-longer {
+		font-size: 32px;
+	}
+	.w-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.w-name {
+		font-size: 50px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.w-name-long {
+		font-size: 43px;
+	}
+	.w-name-longer {
+		font-size: 35px;
+	}
+	.w-name-longest {
+		font-size: 30px;
+	}
+	.w-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.w-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.w-ctrl {
+		width: auto;
+		max-width: 100%;
+		margin-top: 16px;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.w-tags-box {
+	width: 100%;
+}
+.w-tags {
+	--w-row: var(--w-tags);
+	--w-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.w-tags .w-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.w-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.w-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.w-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.w-tag:hover .w-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.w-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.w-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.w-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.w-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.w-tag[aria-expanded="true"] .w-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.w-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--w-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.w-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.w-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.w-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.w-tag[data-kept] .w-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.w-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.w-tag-row[data-size="1"] .w-tag-name {
+		font-size: 20px;
+	}
+	.w-tag-row[data-size="2"] .w-tag-name {
+		font-size: 17px;
+	}
+	.w-tag-row[data-size="3"] .w-tag-name {
+		font-size: 15px;
+	}
+	.w-tag-row[data-size="2"] .w-tag {
+		padding-inline: 9px;
+	}
+	.w-tag-row[data-size="3"] .w-tag {
+		padding-inline: 7px;
+	}
+	.w-tag-row .w-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.w-tag-row[data-size="2"] .w-tag-name,
+	.w-tag-row[data-size="3"] .w-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.w-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.w-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.w-tag-add:hover .w-tag-plus,
+.w-tag-add[aria-expanded="true"] .w-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.w-tags .w-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.w-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.w-tag-name {
+		font-size: 26px;
+	}
+	.w-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1100px) {
+	.w-tags .w-reel-row {
+		gap: 0 34px;
+	}
+	.w-tag-name {
+		font-size: 29px;
+	}
+	.w-tag-plus {
+		width: 35px;
+		height: 35px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.w-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.w-go {
+		margin-top: 14px;
+	}
+}
+
+.w-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--w-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.w-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.w-dice:active {
+	transform: scale(0.96);
+}
+.w-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.w-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.w-die {
+	width: 26px;
+	height: 26px;
+}
+.w-dice[data-rolled] .w-die {
+	animation: w-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes w-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.w-dice[data-busy] .w-die {
+	animation: w-spin 0.7s linear infinite;
+}
+@keyframes w-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.w-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.w-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.w-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.w-dice {
+		padding: 0 28px 0 9px;
+	}
+	.w-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.w-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.w-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.w-die {
+		width: 28px;
+		height: 28px;
+	}
+	.w-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.w-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.w-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.w-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.w-results {
+		margin-top: 0;
+	}
+}
+.w-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--w-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.w-bar > * {
+	pointer-events: auto;
+}
+.w-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.w-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.w-trail::-webkit-scrollbar {
+	display: none;
+}
+.w-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.w-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: w-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.w-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--w-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.w-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.w-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.w-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.w-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes w-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.w-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--w-n), minmax(0, 1fr));
+	gap: var(--w-gy) var(--w-gx);
+}
+.w-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.w-grid[data-w-spark] {
+	min-height: calc(var(--w-ph) * 2 + var(--w-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--w-n` above). Scripts then count for themselves. */
+.w-grid[data-w-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.w-grid[data-w-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.w-grid[data-w-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.w-grid[data-w-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.w-grid[data-w-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A guest's server grid holds two rows of seven; six across leaves the last two out. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+	.w-page[data-w-guest] .w-grid[data-w-base] > li:nth-child(n + 13) {
+		display: none;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.w-grid[data-roll] > li {
+	animation: w-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes w-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.w-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--w-ph) * 0.9);
+}
+.w-grid-empty[data-roll] {
+	animation: w-fade 0.4s ease-out 0.15s both;
+}
+.w-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.w-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.w-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.w-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.w-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.w-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.w-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.w-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.w-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.w-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.w-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.w-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under the two rows: "Show all" (the rest opens right under it) and the list's own page. */
+.w-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 22px;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.w-more:empty {
+	display: none;
+}
+.w-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.w-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.w-show svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.w-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.w-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 4px;
+	border-radius: 6px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.w-quiet:hover {
+	color: #fcd34d;
+}
+.w-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.w-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.w-rest {
+	margin-top: 18px;
+	animation: w-rest-in 0.3s ease-out both;
+}
+@keyframes w-rest-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+.w-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.w-foot:empty {
+	min-height: 0;
+	padding: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The roll again, kept in reach once the dice has scrolled away. */
+
+.w-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.w-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.w-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.w-mini[data-on] .w-mini-in {
+	pointer-events: auto;
+}
+.w-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.w-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.w-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+/* A guest's way down to the picks, once anything is loved. */
+.w-mini-picks {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 12px 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: rgb(243 244 246);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	outline: none;
+	transition: background-color 0.15s ease-out;
+	animation: w-fade 0.3s ease-out both;
+}
+.w-mini-picks svg {
+	width: 16px;
+	height: 16px;
+	color: rgb(156 163 175);
+}
+.w-mini-picks svg.w-mini-heart {
+	color: #fbbf24;
+}
+@media (hover: hover) {
+	.w-mini-picks:hover {
+		background: rgb(255 255 255 / 0.1);
+	}
+}
+.w-mini-picks:active {
+	background: rgb(255 255 255 / 0.16);
+}
+.w-mini-picks:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A phone's bar holds two things: the way to the picks takes the name's place. */
+@media (max-width: 479.98px) {
+	.w-mini-in:has(.w-mini-picks) {
+		padding-left: 6px;
+	}
+	.w-mini-in:has(.w-mini-picks) .w-mini-name {
+		display: none;
+	}
+	.w-mini-picks {
+		margin-right: auto;
+	}
+}
+.w-mini-roll .w-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes w-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the list: a guest's picks panel (the last section of this sheet), then How GoodWatch works and Where to
+   start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.w-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.w-discover-rest {
+		display: none;
+	}
+}
+.w-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.w-reel[data-rolling] > .w-reel-strip {
+		animation: w-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.w-reel-row[aria-hidden] {
+		display: none;
+	}
+	.w-grid[data-roll] > li {
+		animation: w-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.w-dice,
+	.w-mini,
+	.w-tag-chev,
+	.w-show svg,
+	.w-quiet svg {
+		transition: none;
+	}
+	.w-dice:hover,
+	.w-dice:active {
+		transform: none;
+	}
+	.w-dice[data-rolled] .w-die,
+	.w-dice[data-busy] .w-die,
+	.w-crumb,
+	.w-glow,
+	.w-grid-empty[data-roll],
+	.w-rest {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   A guest's prompt on the grid's top edge: what a tap on a poster does. Stacked, it is a line of its own between the
+   rolls so far and the posters; on the title card it stands in the bar's row, at its left, and the rolls so far move
+   to the right. Its room is always kept. */
+
+.w-ask {
+	display: flex;
+	flex: none;
+	align-items: center;
+	align-self: flex-start;
+	gap: 7px;
+	height: 30px;
+	padding-bottom: 6px;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.2;
+	color: #fff;
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+.w-ask svg {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: #fbbf24;
+	filter: drop-shadow(0 1px 3px rgb(3 7 18 / 0.8));
+}
+@media (min-width: 1024px) {
+	.w-ask {
+		height: var(--w-barh);
+		margin-top: calc(var(--w-barh) * -1);
+		font-size: 16px;
+	}
+	/* The rolls so far stand at the right, clear of the prompt and of the sofa. */
+	.w-bar[data-w-ask] {
+		justify-content: flex-end;
+		padding-left: 24rem;
+	}
+	.w-bar[data-w-ask] .w-trail {
+		margin-inline: 0 -16px;
+		max-width: 100%;
+	}
+}
+/* A guest's list ends closer to the panel that answers it. */
+.w-page[data-w-guest] .w-results {
+	padding-bottom: 10px;
+}
+.w-page[data-w-guest] .w-more {
+	margin-top: 12px;
+}
+@media (min-width: 1024px) {
+	.w-page[data-w-guest] .start-stage.w-stage {
+		--w-gy: 14px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The picks panel: "Your picks so far" over three lanes, one per loved title, and a foot.
+   The surface is round 4's "This or that" panel (q). Every height is fixed, so a lane is as tall empty as full and
+   nothing under the panel ever moves:
+   - below 1024 px a lane is a line of words, then the loved title pinned at the left of a rail of picks to swipe;
+   - from 1024 px the loved title and its words stand in a column at the lane's left, the picks in a row beside it:
+     five across, six from 1120 px, seven from 1280 px (never under 120 px wide). */
+
+.w-picks {
+	margin-top: 2px;
+}
+.w-panel {
+	/* The panel's side padding; the loved title's width; a pick's width on the rail; the gap between picks. */
+	--w-px: 14px;
+	--w-lw: 62px;
+	--w-pw: 108px;
+	--w-pg: 10px;
+	/* A pick's poster and the line under it. */
+	--w-pickh: calc(var(--w-pw) * 1.5 + 24px);
+	/* The foot's room: the sign-up nudge's height. */
+	--w-footh: 122px;
+	padding: 14px var(--w-px) 14px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.82);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.06),
+		0 24px 60px rgb(0 0 0 / 0.5);
+}
+.w-panel-title {
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 24px;
+	letter-spacing: -0.005em;
+	color: #fff;
+}
+/* What to do, then what the lanes are; for a moment, who took whose lane. Two lines on a phone, one from 768 px:
+   the same room whatever it says. */
+.w-panel-line {
+	height: 40px;
+	margin-top: 3px;
+	overflow: hidden;
+	font-size: 13.5px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+.w-panel-say,
+.w-handover {
+	display: block;
+	animation: w-fade 0.3s ease-out both;
+}
+.w-handover {
+	color: rgb(229 231 235);
+}
+.w-handover b {
+	font-weight: 700;
+	color: #fff;
+}
+.w-undo {
+	display: inline;
+	margin-left: 2px;
+	cursor: pointer;
+	border-radius: 4px;
+	font-weight: 700;
+	color: #fbbf24;
+	text-decoration: underline;
+	text-decoration-color: rgb(251 191 36 / 0.5);
+	text-underline-offset: 3px;
+	outline: none;
+}
+@media (hover: hover) {
+	.w-undo:hover {
+		color: #fcd34d;
+		text-decoration-color: currentColor;
+	}
+}
+.w-undo:active {
+	color: #fde68a;
+}
+.w-undo:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.w-wide {
+	display: none;
+}
+
+/* The lanes. */
+.w-lanes {
+	display: flex;
+	flex-direction: column;
+	margin-top: 10px;
+}
+.w-lane {
+	position: relative;
+	display: grid;
+	grid-template-columns: var(--w-lw) minmax(0, 1fr);
+	grid-template-rows: 20px var(--w-pickh);
+	grid-template-areas:
+		"label label"
+		"loved picks";
+	gap: 6px 0;
+	padding: 11px 0 9px;
+	border-top: 1px solid rgb(255 255 255 / 0.07);
+}
+/* A fourth loved title took this lane: it glows once, so the eye finds which. */
+.w-lane::before {
+	content: "";
+	position: absolute;
+	inset: 3px calc(var(--w-px) * -1 + 4px);
+	border-radius: 12px;
+	pointer-events: none;
+	background: rgb(251 191 36 / 0.07);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.45);
+	opacity: 0;
+}
+.w-lane[data-swapped]::before {
+	animation: w-swapped 2.6s ease-out both;
+}
+@keyframes w-swapped {
+	0% {
+		opacity: 0;
+	}
+	12%,
+	55% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+/* The lane's words: "Because you loved Arrival". */
+.w-lane-label {
+	grid-area: label;
+	min-width: 0;
+	height: 20px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 13.5px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+.w-lane-label-in {
+	animation: w-fade 0.35s ease-out both;
+}
+.w-lane-name {
+	border-radius: 3px;
+	font-weight: 700;
+	color: #fff;
+	outline: none;
+}
+@media (hover: hover) {
+	.w-lane-name:hover {
+		color: #fcd34d;
+	}
+}
+.w-lane-name:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.w-lane-wait {
+	color: rgb(107 114 128);
+}
+/* The name to come: a dashed word. */
+.w-lane-blank {
+	display: inline-block;
+	width: 72px;
+	height: 11px;
+	margin-left: 3px;
+	border: 1.5px dashed rgb(75 85 99);
+	border-radius: 6px;
+	vertical-align: -1px;
+}
+
+/* The loved title, small: a dashed place until a tap fills it. On the rail it stands level with the picks' middle. */
+.w-lane-loved {
+	position: relative;
+	z-index: 2;
+	grid-area: loved;
+	width: var(--w-lw);
+	height: calc(var(--w-lw) * 1.5);
+	margin-top: calc((var(--w-pw) - var(--w-lw)) * 0.75);
+}
+.w-loved-ghost {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	border: 2px dashed rgb(31 41 55);
+	border-radius: 8px;
+	color: rgb(55 65 81);
+}
+.w-loved-ghost svg {
+	width: 22px;
+	height: 22px;
+}
+/* The next place a tap fills. */
+.w-lane[data-next] .w-loved-ghost {
+	border-color: rgb(251 191 36 / 0.42);
+	color: rgb(251 191 36 / 0.75);
+}
+.w-loved {
+	position: absolute;
+	inset: 0;
+	border-radius: 8px;
+	background: rgb(17 24 39);
+	box-shadow:
+		0 0 0 2px #fbbf24,
+		0 8px 20px rgb(0 0 0 / 0.5);
+	animation: w-loved-in 0.42s cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+.w-loved img,
+.w-loved-blank {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 8px;
+	object-fit: cover;
+}
+@keyframes w-loved-in {
+	from {
+		opacity: 0;
+		transform: scale(0.7);
+	}
+}
+.w-loved-x {
+	position: absolute;
+	top: -9px;
+	right: -9px;
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* A finger's room around the small button. */
+.w-loved-x::before {
+	content: "";
+	position: absolute;
+	inset: -9px;
+}
+.w-loved-x svg {
+	width: 16px;
+	height: 16px;
+}
+@media (hover: hover) {
+	.w-loved-x:hover {
+		color: #fff;
+		background: rgb(55 65 81);
+	}
+}
+.w-loved-x:active {
+	background: rgb(75 85 99);
+}
+.w-loved-x:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* The lane's places: a rail to swipe, running out under the panel's right edge. */
+.w-lane-picks {
+	grid-area: picks;
+	display: flex;
+	gap: var(--w-pg);
+	min-width: 0;
+	margin-right: calc(var(--w-px) * -1);
+	padding: 0 var(--w-px) 0 12px;
+	overflow-x: auto;
+	overflow-y: hidden;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: 12px;
+	scrollbar-width: none;
+	/* What swipes past goes under the loved title softly. */
+	mask-image: linear-gradient(to right, transparent 0, #000 12px);
+}
+.w-lane-picks::-webkit-scrollbar {
+	display: none;
+}
+.w-place {
+	position: relative;
+	flex: none;
+	width: var(--w-pw);
+	min-width: 0;
+	scroll-snap-align: start;
+}
+/* A place's dashed outline, and the room of the line under a pick. */
+.w-ghost {
+	transition: opacity 0.25s ease-out;
+}
+.w-ghost i {
+	display: block;
+	aspect-ratio: 2 / 3;
+	border: 2px dashed rgb(31 41 55);
+	border-radius: 10px;
+}
+.w-ghost::after {
+	content: "";
+	display: block;
+	height: 24px;
+}
+.w-place[data-has] .w-ghost {
+	opacity: 0;
+}
+/* The outlines thin out along the lane, and the lanes that wait their turn stand back: places to come, not a wall of
+   boxes. */
+.w-lane[data-state="empty"] .w-place:nth-child(n + 3) .w-ghost {
+	opacity: 0.8;
+}
+.w-lane[data-state="empty"] .w-place:nth-child(n + 5) .w-ghost {
+	opacity: 0.6;
+}
+.w-lane[data-state="empty"] .w-place:nth-child(n + 7) .w-ghost {
+	opacity: 0.42;
+}
+.w-lane[data-state="empty"]:not([data-next]) > .w-lane-loved,
+.w-lane[data-state="empty"]:not([data-next]) > .w-lane-picks {
+	opacity: 0.66;
+}
+.w-lane[data-state="empty"]:not([data-next]) ~ .w-lane[data-state="empty"] > .w-lane-loved,
+.w-lane[data-state="empty"]:not([data-next]) ~ .w-lane[data-state="empty"] > .w-lane-picks {
+	opacity: 0.4;
+}
+/* A lane whose picks are on their way: its places breathe. */
+.w-lane[data-state="loading"] .w-place:not([data-has]) .w-ghost i {
+	border-color: rgb(251 191 36 / 0.4);
+	animation: w-wait 0.9s ease-in-out infinite alternate;
+	animation-delay: calc(var(--i) * 70ms);
+}
+@keyframes w-wait {
+	from {
+		opacity: 0.35;
+	}
+}
+
+/* A pick: the site's card with its match pill, and under it what it shares with the loved title. A new pick comes up
+   into its place, over the one it replaces: that one stays whole under it until the new one is in, then goes. */
+.w-pick {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+}
+.w-pick-card {
+	position: relative;
+}
+.w-why {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 4px;
+	height: 18px;
+	margin-top: 6px;
+	overflow: hidden;
+	font-size: 12px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+.w-why span {
+	flex: none;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* The second quality wraps out of sight where the line can't hold both. */
+.w-why span + span::before {
+	content: "· ";
+	color: rgb(107 114 128);
+}
+.w-pick-in {
+	animation: w-pick-in 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: calc(min(var(--i), 8) * 55ms);
+}
+@keyframes w-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(20px) scale(0.97);
+	}
+}
+.w-pick-old {
+	z-index: 0;
+	pointer-events: none;
+	animation: w-pick-old 0.5s linear both;
+	animation-delay: calc(min(var(--i), 8) * 55ms);
+}
+.w-pick-old .w-why {
+	visibility: hidden;
+}
+@keyframes w-pick-old {
+	0%,
+	70% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+/* A lane that has nothing to show says so, in the picks' room. */
+.w-lane-say {
+	grid-area: picks;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 12px;
+	min-width: 0;
+	padding-left: 14px;
+	font-size: 14px;
+	line-height: 1.45;
+	color: rgb(209 213 219);
+	animation: w-fade 0.3s ease-out both;
+}
+.w-lane-again {
+	height: 38px;
+	padding: 0 18px;
+	font-size: 14px;
+}
+
+/* The foot: three hearts for the three lanes; with all three taken, today's sign-up nudge in the same room. */
+.w-panel-foot {
+	height: calc(var(--w-footh) + 13px);
+	padding-top: 12px;
+	border-top: 1px solid rgb(255 255 255 / 0.07);
+}
+.w-count {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: var(--w-footh);
+	padding: 12px 16px;
+	border: 1px dashed rgb(255 255 255 / 0.14);
+	border-radius: 12px;
+	text-align: center;
+}
+.w-count p {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(156 163 175);
+}
+.w-count b {
+	font-size: 14px;
+	font-weight: 700;
+	color: rgb(243 244 246);
+}
+.w-nudge {
+	height: var(--w-footh);
+	animation: w-nudge-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes w-nudge-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+.w-nudge-cta {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	min-height: 44px;
+	padding: 0 22px;
+	font-size: 15px;
+}
+.w-nudge:hover .w-nudge-cta {
+	background: rgb(251 191 36 / 0.12);
+}
+.w-nudge:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+
+@media (min-width: 640px) {
+	.w-panel {
+		--w-px: 18px;
+		--w-lw: 72px;
+		--w-pw: 124px;
+		--w-pg: 12px;
+		--w-footh: 74px;
+		padding-block: 16px;
+	}
+	.w-count {
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 16px;
+		padding: 0 18px;
+		text-align: left;
+	}
+	.w-count p {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 2px 10px;
+		font-size: 14px;
+	}
+	.w-count b {
+		font-size: 15px;
+	}
+}
+@media (min-width: 768px) {
+	.w-panel-line {
+		height: 20px;
+		font-size: 14px;
+	}
+	.w-wide {
+		display: inline;
+	}
+	.w-narrow {
+		display: none;
+	}
+}
+/* The title card: the loved title and its words in a column at the lane's left, the picks in a row beside it. */
+@media (min-width: 1024px) {
+	.w-panel {
+		--w-px: 20px;
+		--w-lw: 80px;
+		--w-ln: 5;
+		--w-pg: 12px;
+		/* The words' column, and the gap to the picks. */
+		--w-ww: 108px;
+		--w-lg: 20px;
+		/* A pick's width: what the row leaves each of them (the lanes are the size container). */
+		--w-pw: calc(
+			(100cqw - var(--w-lw) - 12px - var(--w-ww) - var(--w-lg) - (var(--w-ln) - 1) * var(--w-pg)) / var(--w-ln)
+		);
+		padding: 18px var(--w-px) 18px;
+	}
+	.w-lanes {
+		container-type: inline-size;
+		margin-top: 14px;
+	}
+	.w-lane {
+		grid-template-columns: var(--w-lw) var(--w-ww) minmax(0, 1fr);
+		grid-template-rows: var(--w-pickh);
+		grid-template-areas: "loved label picks";
+		gap: 0 12px;
+		padding: 14px 0 10px;
+	}
+	.w-lane::before {
+		inset: 4px -10px;
+	}
+	.w-lane-loved {
+		margin-top: 0;
+	}
+	.w-lane-label {
+		display: flex;
+		height: auto;
+		max-height: calc(var(--w-lw) * 1.5);
+		margin-top: -2px;
+		white-space: normal;
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.w-lane-label-in,
+	.w-lane-wait {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.w-lane-blank {
+		width: 84px;
+		height: 13px;
+		margin: 5px 0 0;
+	}
+	.w-lane-name {
+		display: -webkit-box;
+		overflow: hidden;
+		font-size: 15px;
+		line-height: 19px;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 4;
+	}
+	.w-lane-picks {
+		display: grid;
+		grid-template-columns: repeat(var(--w-ln), minmax(0, 1fr));
+		margin: 0 0 0 calc(var(--w-lg) - 12px);
+		padding: 0;
+		overflow: visible;
+		mask-image: none;
+	}
+	.w-place {
+		width: auto;
+	}
+	.w-place:nth-child(n + 6) {
+		display: none;
+	}
+	.w-lane-say {
+		padding-left: calc(var(--w-lg) - 12px);
+	}
+}
+@media (min-width: 1120px) {
+	.w-panel {
+		--w-ln: 6;
+	}
+	.w-place:nth-child(6) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.w-panel {
+		--w-ln: 7;
+	}
+	.w-place:nth-child(7) {
+		display: block;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.w-pick-in,
+	.w-loved,
+	.w-nudge {
+		animation: w-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.w-pick-old {
+		animation-duration: 0.2s;
+		animation-delay: 0ms;
+	}
+	.w-lane[data-state="loading"] .w-place:not([data-has]) .w-ghost i,
+	.w-lane[data-swapped]::before {
+		animation: none;
+	}
+	.w-lane[data-swapped]::before {
+		opacity: 0;
+	}
+	.w-ghost,
+	.w-loved-x {
+		transition: none;
+	}
+}

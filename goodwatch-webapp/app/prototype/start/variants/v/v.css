@@ -1,0 +1,2346 @@
+/* PROTOTYPE (start page, round 5) - throwaway, never merge. Variant v, "One screen".
+   Variant k's title card (the roll's words centered over the painted room, the tags, the amber dice) and, for a
+   member, k's page as it was. A guest's page is the last part of this sheet ("Round 5"): the rolled results as one
+   rail of bigger posters that are love toggles, and right under it the picks' panel with one row of places, so the
+   tap and what it brings are on one screen. Every class starts with v-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--v-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--v-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand whole between the dice and the posters, so the window and the sofa
+     sit high on the screen and the bookcases fade into the night at its sides. */
+
+.v-page {
+	--v-bg: var(--color-gray-900, #101828);
+	--v-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.v-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.v-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.v-stage {
+	/* The screen under the site's header. */
+	--v-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--v-pad: 16px;
+	--v-n: 3;
+	--v-gx: 10px;
+	--v-gy: 14px;
+	--v-col: calc(min(100cqw, 1280px) - var(--v-pad) * 2);
+	--v-cw: calc((var(--v-col) - (var(--v-n) - 1) * var(--v-gx)) / var(--v-n));
+	--v-ph: calc(var(--v-cw) * 1.5);
+	--v-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--v-strip: 50px;
+	--v-head: 90px;
+	--v-line: 44px;
+	--v-gap: 84px;
+	--v-tags: 116px;
+	--v-dice: 56px;
+	--v-gap-top: calc(var(--v-strip) + var(--v-head) + var(--v-line) + 2px);
+	--v-ctrl-top: calc(var(--v-gap-top) + var(--v-gap));
+	/* Where the posters begin. */
+	--v-top: calc(var(--v-ctrl-top) + var(--v-tags) + 10px + var(--v-dice) + 8px + var(--v-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--v-seat: 0.648;
+	--v-sink: 8px;
+
+	--v-iw: 100cqw;
+	--v-ih: calc(var(--v-iw) * var(--start-hw));
+	--start-img-w: var(--v-iw);
+	--start-img-h: var(--v-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--v-ctrl-top) + var(--v-sink) - var(--v-ih) * var(--v-seat));
+	/* Where the painting ends. */
+	--v-img-b: calc(var(--start-img-top) + var(--v-ih));
+	background: var(--v-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.v-stage {
+		--v-pad: 32px;
+		--v-n: 4;
+		--v-gx: 14px;
+		--v-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.v-stage {
+		--v-n: 5;
+		--v-barh: 36px;
+		--v-strip: 56px;
+		--v-head: 124px;
+		--v-line: 56px;
+		--v-gap: 150px;
+		--v-tags: 76px;
+		--v-dice: 60px;
+		--v-seat: 0.7;
+		--v-sink: -24px;
+		--v-top: calc(var(--v-ctrl-top) + var(--v-tags) + 14px + var(--v-dice) + 12px + var(--v-barh));
+	}
+}
+/* The title card. `--v-cardh` is the words' height; `--v-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.v-stage {
+		--v-n: 7;
+		--v-strip: 54px;
+		--v-head: 124px;
+		--v-line: 56px;
+		--v-tags: 76px;
+		--v-dice: 64px;
+		--v-card-top: calc(var(--v-strip) + 6px);
+		--v-cardh: calc(var(--v-head) + 2px + var(--v-line) + 16px + var(--v-tags) + 14px + var(--v-dice));
+		--v-band: clamp(84px, calc(92px + (var(--v-v) - 836px) * 0.5), 190px);
+		--v-top: calc(var(--v-card-top) + var(--v-cardh) + var(--v-band) + var(--v-barh));
+		--v-ih: min(calc((var(--v-band) + var(--v-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--v-iw: calc(var(--v-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--v-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--v-top) - var(--v-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--v-cy: calc(var(--v-card-top) + var(--v-cardh) * 0.5);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.v-stage {
+		--v-head: 90px;
+		--v-line: 34px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.v-stage {
+		--v-n: 8;
+	}
+}
+
+.v-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.v-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--v-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--v-ctrl-top) + var(--v-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--v-top) - var(--v-barh) - 16px),
+			var(--v-bg) min(calc(var(--v-img-b) - 2px), calc(var(--v-top) + var(--v-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--v-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--v-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.v-veil {
+		--v-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--v-top) - var(--v-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--v-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--v-top) + var(--v-ph) * 0.45),
+				var(--v-bg) min(calc(var(--v-img-b) - 2px), calc(var(--v-top) + var(--v-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--v-cardh) * 0.62) at 50% var(--v-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--v-bg) 0,
+				var(--v-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--v-bg) 97%
+				)
+				var(--v-il) var(--start-img-top) / var(--v-iw) var(--v-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--v-bg) calc(var(--v-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--v-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--v-il) + var(--v-iw) - 44px),
+				var(--v-bg) calc(var(--v-il) + var(--v-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.v-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--v-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--v-hue), transparent 76%);
+	opacity: 0.12;
+	animation: v-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.v-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--v-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes v-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.v-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.v-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.v-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.v-gap {
+	flex: none;
+	height: var(--v-gap);
+}
+.v-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.v-top {
+		height: calc(var(--v-top) - var(--v-barh));
+	}
+	.v-card {
+		align-items: center;
+		height: var(--v-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.v-gap {
+		display: none;
+	}
+	.v-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.v-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--v-strip);
+	padding-top: 6px;
+}
+.v-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.v-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.v-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.v-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.v-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.v-pitch a:focus-visible,
+.v-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.v-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.v-strip {
+		padding-top: 14px;
+	}
+	.v-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.v-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.v-strip-mid {
+		grid-column: 2;
+	}
+	.v-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.v-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.v-doors::-webkit-scrollbar {
+	display: none;
+}
+.v-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.v-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.v-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.v-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.v-reel {
+	position: relative;
+	height: var(--v-row);
+}
+.v-reel[data-rolling] {
+	overflow: hidden;
+}
+.v-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.v-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--v-row);
+	min-width: 0;
+}
+.v-reel[data-rolling] > .v-reel-strip {
+	will-change: transform;
+	animation: v-reel var(--v-dur, 760ms) both;
+	animation-delay: var(--v-delay, 0ms);
+}
+.v-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes v-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--v-row) * var(--v-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--v-row) * var(--v-rows) * -1));
+	}
+}
+
+.v-head {
+	--v-row: var(--v-head);
+	--v-dur: 640ms;
+}
+.v-head .v-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.v-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.v-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.v-name-long {
+	font-size: 25px;
+}
+.v-name-longer {
+	font-size: 22px;
+}
+.v-line {
+	--v-row: var(--v-line);
+	--v-dur: 620ms;
+	--v-delay: 110ms;
+	margin-top: 2px;
+}
+.v-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.v-head .v-reel-row {
+		padding-bottom: 6px;
+	}
+	.v-kicker {
+		margin-bottom: 6px;
+	}
+	.v-name {
+		font-size: 40px;
+	}
+	.v-name-long {
+		font-size: 36px;
+	}
+	.v-name-longer {
+		font-size: 32px;
+	}
+	.v-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.v-name {
+		font-size: 50px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.v-name-long {
+		font-size: 43px;
+	}
+	.v-name-longer {
+		font-size: 35px;
+	}
+	.v-name-longest {
+		font-size: 30px;
+	}
+	.v-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.v-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.v-ctrl {
+		width: auto;
+		max-width: 100%;
+		margin-top: 16px;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.v-tags-box {
+	width: 100%;
+}
+.v-tags {
+	--v-row: var(--v-tags);
+	--v-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.v-tags .v-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.v-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.v-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.v-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.v-tag:hover .v-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.v-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.v-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.v-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.v-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.v-tag[aria-expanded="true"] .v-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.v-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--v-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.v-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.v-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.v-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.v-tag[data-kept] .v-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.v-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.v-tag-row[data-size="1"] .v-tag-name {
+		font-size: 20px;
+	}
+	.v-tag-row[data-size="2"] .v-tag-name {
+		font-size: 17px;
+	}
+	.v-tag-row[data-size="3"] .v-tag-name {
+		font-size: 15px;
+	}
+	.v-tag-row[data-size="2"] .v-tag {
+		padding-inline: 9px;
+	}
+	.v-tag-row[data-size="3"] .v-tag {
+		padding-inline: 7px;
+	}
+	.v-tag-row .v-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.v-tag-row[data-size="2"] .v-tag-name,
+	.v-tag-row[data-size="3"] .v-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.v-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.v-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.v-tag-add:hover .v-tag-plus,
+.v-tag-add[aria-expanded="true"] .v-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.v-tags .v-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.v-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.v-tag-name {
+		font-size: 26px;
+	}
+	.v-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1100px) {
+	.v-tags .v-reel-row {
+		gap: 0 34px;
+	}
+	.v-tag-name {
+		font-size: 29px;
+	}
+	.v-tag-plus {
+		width: 35px;
+		height: 35px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.v-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.v-go {
+		margin-top: 14px;
+	}
+}
+
+.v-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--v-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.v-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.v-dice:active {
+	transform: scale(0.96);
+}
+.v-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.v-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.v-die {
+	width: 26px;
+	height: 26px;
+}
+.v-dice[data-rolled] .v-die {
+	animation: v-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes v-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.v-dice[data-busy] .v-die {
+	animation: v-spin 0.7s linear infinite;
+}
+@keyframes v-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.v-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.v-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.v-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.v-dice {
+		padding: 0 28px 0 9px;
+	}
+	.v-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.v-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.v-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.v-die {
+		width: 28px;
+		height: 28px;
+	}
+	.v-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.v-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.v-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.v-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.v-results {
+		margin-top: 0;
+	}
+}
+.v-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--v-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.v-bar > * {
+	pointer-events: auto;
+}
+.v-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.v-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.v-trail::-webkit-scrollbar {
+	display: none;
+}
+.v-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.v-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: v-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.v-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--v-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.v-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.v-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.v-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.v-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes v-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.v-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--v-n), minmax(0, 1fr));
+	gap: var(--v-gy) var(--v-gx);
+}
+.v-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.v-grid[data-v-spark] {
+	min-height: calc(var(--v-ph) * 2 + var(--v-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--v-n` above). Scripts then count for themselves. */
+.v-grid[data-v-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.v-grid[data-v-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.v-grid[data-v-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.v-grid[data-v-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.v-grid[data-v-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.v-grid[data-roll] > li {
+	animation: v-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes v-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.v-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--v-ph) * 0.9);
+}
+.v-grid-empty[data-roll] {
+	animation: v-fade 0.4s ease-out 0.15s both;
+}
+.v-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.v-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.v-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.v-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.v-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.v-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.v-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.v-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.v-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.v-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.v-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.v-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under the two rows: "Show all" (the rest opens right under it) and the list's own page. */
+.v-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 22px;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.v-more:empty {
+	display: none;
+}
+.v-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.v-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.v-show svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.v-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.v-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 4px;
+	border-radius: 6px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.v-quiet:hover {
+	color: #fcd34d;
+}
+.v-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.v-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.v-rest {
+	margin-top: 18px;
+	animation: v-rest-in 0.3s ease-out both;
+}
+@keyframes v-rest-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+.v-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.v-foot:empty {
+	min-height: 0;
+	padding: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The roll again, kept in reach once the dice has scrolled away. */
+
+.v-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.v-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.v-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.v-mini[data-on] .v-mini-in {
+	pointer-events: auto;
+}
+.v-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.v-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.v-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.v-mini-roll .v-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes v-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the list: How GoodWatch works and Where to start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.v-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.v-discover-rest {
+		display: none;
+	}
+}
+.v-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.v-reel[data-rolling] > .v-reel-strip {
+		animation: v-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.v-reel-row[aria-hidden] {
+		display: none;
+	}
+	.v-grid[data-roll] > li {
+		animation: v-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.v-dice,
+	.v-mini,
+	.v-tag-chev,
+	.v-show svg,
+	.v-quiet svg {
+		transition: none;
+	}
+	.v-dice:hover,
+	.v-dice:active {
+		transform: none;
+	}
+	.v-dice[data-rolled] .v-die,
+	.v-dice[data-busy] .v-die,
+	.v-crumb,
+	.v-glow,
+	.v-grid-empty[data-roll],
+	.v-rest {
+		animation: none;
+	}
+}
+
+/* =========================================================================================================
+   Round 5, a guest's page: the question and its answer on one screen.
+
+   The stage's numbers for a guest. The rail shows `--v-vis` posters in one view with `--v-gaps` gaps among them
+   (`--v-rw` wide: below 768 px it runs out at the screen's right edge); the grid it opens into has `--v-n` columns.
+   The picks' places under it have the same width and gaps, so a place stands under every poster.
+   On the title card the posters begin 24 px higher than in k (they stand a little further over the sofa's foot; the
+   painting keeps k's size and its place under the dice), so the picks' heading and the top of their places are on
+   the first screen of a 900 px tall window. */
+
+.start-stage.v-stage[data-v-guest] {
+	--v-vis: 2.5;
+	--v-gaps: 2;
+	--v-n: 3;
+	--v-barh: 34px;
+	--v-rw: calc(var(--v-col) + var(--v-pad));
+	--v-cw: calc((var(--v-rw) - var(--v-gaps) * var(--v-gx)) / var(--v-vis));
+	--v-ph: calc(var(--v-cw) * 1.5);
+}
+@media (min-width: 640px) {
+	.start-stage.v-stage[data-v-guest] {
+		--v-vis: 3.5;
+		--v-gaps: 3;
+		--v-n: 4;
+	}
+}
+@media (min-width: 768px) {
+	.start-stage.v-stage[data-v-guest] {
+		--v-vis: 4;
+		--v-gaps: 3;
+		--v-barh: 40px;
+		--v-rw: var(--v-col);
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.v-stage[data-v-guest] {
+		--v-vis: 5;
+		--v-gaps: 4;
+		--v-n: 5;
+		--v-band: calc(clamp(84px, calc(92px + (var(--v-v) - 836px) * 0.5), 190px) - 28px);
+		--v-ih: min(calc((var(--v-band) + 64px) / 0.18), calc(92cqw * var(--start-hw)));
+		--start-img-top: calc(var(--v-top) + 24px - var(--v-ih) * 0.7);
+	}
+}
+@media (min-width: 1140px) {
+	.start-stage.v-stage[data-v-guest] {
+		--v-vis: 6;
+		--v-gaps: 5;
+		--v-n: 6;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The question: the prompt on the rail's top edge, "Show all" and the list's own page beside it. */
+
+.v-ask {
+	position: relative;
+}
+/* The bar stands over the rail's upper padding (the room for a loved poster's heart). */
+.v-ask-bar {
+	position: relative;
+	z-index: 2;
+	gap: 10px;
+}
+.v-prompt {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: #fff;
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 12px rgb(3 7 18 / 0.95);
+}
+.v-prompt svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: #fbbf24;
+}
+.v-prompt-of {
+	display: none;
+}
+.v-ask-acts {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	margin-left: auto;
+}
+.v-ask-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 3px;
+	height: 28px;
+	padding: 0 7px 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.62);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+.v-ask-show svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.v-ask-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+@media (hover: hover) {
+	.v-ask-show:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.88);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34);
+	}
+}
+.v-ask-show:active {
+	background: rgb(3 7 18 / 0.95);
+}
+.v-ask-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.v-ask-bar .v-quiet {
+	height: 28px;
+	padding: 0 2px;
+	font-size: 13px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.95);
+}
+.v-ask-bar .v-quiet svg {
+	width: 14px;
+	height: 14px;
+}
+/* A phone: the three stand on one line; the prompt's heart is the posters' own. */
+@media (max-width: 479.98px) {
+	.v-prompt svg {
+		display: none;
+	}
+}
+/* A small phone: without their arrows too. */
+@media (max-width: 379.98px) {
+	.v-ask-bar {
+		gap: 6px;
+	}
+	.v-prompt {
+		font-size: 14px;
+	}
+	.v-prompt svg,
+	.v-ask-bar .v-quiet svg {
+		display: none;
+	}
+	.v-ask-acts {
+		gap: 6px;
+	}
+}
+@media (min-width: 768px) {
+	.v-ask-bar {
+		gap: 12px;
+		padding-bottom: 8px;
+	}
+	.v-prompt {
+		gap: 8px;
+		font-size: 17px;
+	}
+	.v-prompt svg {
+		width: 18px;
+		height: 18px;
+	}
+	.v-ask-acts {
+		gap: 16px;
+	}
+	.v-ask-show {
+		gap: 4px;
+		height: 32px;
+		padding: 0 9px 0 14px;
+		font-size: 14px;
+	}
+	.v-ask-show svg {
+		width: 18px;
+		height: 18px;
+	}
+	.v-ask-bar .v-quiet {
+		height: 32px;
+		font-size: 14px;
+	}
+	.v-ask-bar .v-quiet svg {
+		width: 16px;
+		height: 16px;
+	}
+}
+.v-ask-roll {
+	display: none;
+}
+/* The list's name beside the prompt, for when the title card has scrolled away; and the roll with it, once the
+   dice is out of sight. */
+@media (min-width: 1024px) {
+	.v-ask-roll {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 6px;
+		height: 32px;
+		padding: 0 12px 0 9px;
+		border-radius: 999px;
+		cursor: pointer;
+		white-space: nowrap;
+		font-size: 14px;
+		font-weight: 600;
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.62);
+		box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.3);
+		outline: none;
+		opacity: 0;
+		pointer-events: none;
+		transform: translateX(-6px);
+		transition:
+			opacity 0.2s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+			background-color 0.15s ease-out;
+	}
+	.v-ask-roll[data-on] {
+		opacity: 1;
+		pointer-events: auto;
+		transform: none;
+	}
+	.v-ask-roll:hover {
+		color: #fcd34d;
+		background: rgb(3 7 18 / 0.9);
+	}
+	.v-ask-roll:active {
+		background: rgb(40 30 8 / 0.9);
+	}
+	.v-ask-roll:focus-visible {
+		box-shadow: 0 0 0 2px #fbbf24;
+	}
+	.v-prompt-of {
+		display: block;
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 14px;
+		font-weight: 500;
+		color: rgb(209 213 219);
+		text-shadow: 0 1px 10px rgb(3 7 18 / 0.95);
+	}
+	.v-prompt-of::before {
+		content: "in ";
+		color: rgb(156 163 175);
+	}
+}
+
+/* The rail. Its padding is room for a loved poster's ring, heart and lift (the rail clips what leaves it); the
+   margins take the padding back, so the row is exactly a poster tall and its first poster stands on the page's
+   left edge. */
+.v-rail-box {
+	position: relative;
+	display: flow-root;
+	min-height: var(--v-ph);
+}
+.v-rail {
+	display: flex;
+	gap: var(--v-gx);
+	margin: -14px -8px -12px;
+	padding: 14px 8px 12px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scroll-padding-inline: 8px;
+	scrollbar-width: none;
+}
+.v-rail::-webkit-scrollbar {
+	display: none;
+}
+.v-rail > li {
+	flex: none;
+	width: var(--v-cw);
+	min-width: 0;
+	scroll-snap-align: start;
+}
+@media (max-width: 767.98px) {
+	.v-rail {
+		margin-right: calc(var(--v-pad) * -1);
+		padding-right: var(--v-pad);
+	}
+}
+/* A new list's posters come up from the floor, one after another, and settle (k's). */
+.v-rail[data-roll] > li {
+	animation: v-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 7) * 30ms + 90ms);
+}
+/* "Show all": the same list as rows, in place. */
+.v-rail[data-open] {
+	display: grid;
+	grid-template-columns: repeat(var(--v-n), minmax(0, 1fr));
+	gap: var(--v-gy) var(--v-gx);
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+	scroll-snap-type: none;
+}
+.v-rail[data-open] > li {
+	width: auto;
+}
+.v-rail[data-open] > li[data-rest] {
+	animation: v-rest-in 0.3s ease-out both;
+}
+.v-rail-none {
+	max-width: 30rem;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(209 213 219);
+}
+.v-ask .v-grid-empty {
+	min-height: var(--v-ph);
+}
+/* The site's rail arrows, over the first and the last poster (and over the posters' own tap layer). */
+.v-rail-box .sb-edge {
+	top: calc(var(--v-ph) / 2);
+	z-index: 36;
+}
+/* Inside the row's ends, clear of the site's feedback tab at the screen's edge. */
+.v-rail-box .sb-prev {
+	left: 6px;
+}
+.v-rail-box .sb-next {
+	right: 6px;
+}
+@media (max-width: 767.98px) {
+	.v-rail-box .sb-edge {
+		display: none;
+	}
+}
+.v-ask .v-foot {
+	padding-top: 22px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The answer: "Your picks so far" (variant q's panel) right under the rail. The panel reaches a little past the
+   page's edges, so its places stand in the rail's columns. Its top edge is the seam: a thin line that lights up
+   when a poster above is loved. Every height is fixed. */
+
+.v-panel {
+	position: relative;
+	margin: 10px calc(var(--v-pad) * -1) 0;
+	padding: 10px var(--v-pad);
+	background: rgb(3 7 18 / 0.82);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.07),
+		inset 0 -1px 0 rgb(255 255 255 / 0.07);
+}
+.v-seam {
+	position: absolute;
+	top: 0;
+	right: var(--v-pad);
+	left: var(--v-pad);
+	height: 2px;
+	border-radius: 2px;
+	pointer-events: none;
+	background: linear-gradient(to right, #fbbf24 0, rgb(251 191 36 / 0.55) 34%, rgb(251 191 36 / 0) 78%);
+	opacity: 0.32;
+}
+.v-panel-head {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	height: 64px;
+	min-width: 0;
+}
+.v-panel-title {
+	flex: none;
+	margin: 0;
+	white-space: nowrap;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 22px;
+	color: #fff;
+}
+.v-panel-line {
+	display: -webkit-box;
+	margin: 0;
+	overflow: hidden;
+	font-size: 13px;
+	line-height: 19px;
+	color: rgb(156 163 175);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.v-because {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 40px;
+	min-width: 0;
+}
+.v-because > span {
+	flex: none;
+	white-space: nowrap;
+	font-size: 13px;
+	line-height: 19px;
+	color: rgb(156 163 175);
+}
+/* What was loved: small posters, the first loved first. A tap takes one back. */
+.v-stack {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	margin: -6px -4px;
+	padding: 6px 8px 6px 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.v-stack::-webkit-scrollbar {
+	display: none;
+}
+.v-stack > li {
+	flex: none;
+}
+.v-stack > li[data-new] {
+	animation: v-chip-in 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) 430ms both;
+}
+@keyframes v-chip-in {
+	from {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+.v-chip {
+	position: relative;
+	display: block;
+	width: 26px;
+	height: 39px;
+	border-radius: 5px;
+	cursor: pointer;
+	background: rgb(31 41 55);
+	box-shadow: 0 0 0 1.5px rgb(251 191 36 / 0.9);
+	outline: none;
+	transition: transform 0.15s ease-out;
+}
+.v-chip img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 5px;
+	object-fit: cover;
+}
+.v-chip-x {
+	position: absolute;
+	top: -5px;
+	right: -5px;
+	display: grid;
+	place-items: center;
+	width: 14px;
+	height: 14px;
+	border-radius: 999px;
+	color: #fff;
+	background: rgb(3 7 18);
+	box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4);
+	opacity: 0;
+	transition: opacity 0.12s ease-out;
+}
+.v-chip-x svg {
+	width: 10px;
+	height: 10px;
+}
+@media (hover: hover) {
+	.v-chip:hover {
+		transform: translateY(-2px);
+	}
+	.v-chip:hover .v-chip-x {
+		opacity: 1;
+	}
+}
+@media (hover: none) {
+	.v-chip-x {
+		opacity: 1;
+	}
+}
+.v-chip:active {
+	transform: scale(0.94);
+}
+.v-chip:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.v-chip:focus-visible .v-chip-x {
+	opacity: 1;
+}
+
+/* The places: one row, the rail's own widths and gaps. Empty, a place is a dashed outline. */
+.v-slots {
+	display: flex;
+	gap: var(--v-gx);
+	margin: 2px calc(var(--v-pad) * -1) -6px -8px;
+	padding: 6px var(--v-pad) 6px 8px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: 8px;
+	scrollbar-width: none;
+}
+.v-slots::-webkit-scrollbar {
+	display: none;
+}
+.v-slot {
+	position: relative;
+	flex: none;
+	width: var(--v-cw);
+	height: var(--v-ph);
+	border-radius: 10px;
+	scroll-snap-align: start;
+}
+.v-slot-ghost {
+	position: absolute;
+	inset: 0;
+	border: 2px dashed rgb(51 65 85);
+	border-radius: 10px;
+}
+/* A place that holds a pick shows no outline around it (once the pick is there). */
+.v-slot[data-v-pick] .v-slot-ghost {
+	opacity: 0;
+	transition: opacity 0.2s ease-out 0.7s;
+}
+.v-slots[data-wait] .v-slot-ghost {
+	animation: v-wait 0.8s ease-in-out infinite alternate;
+}
+@keyframes v-wait {
+	to {
+		opacity: 0.45;
+	}
+}
+/* While a tap's copy is on its way (and the page may be moving to show both rows), the picks take no press: the
+   pointer that tapped a poster above must not open a pick that has just slid under it. */
+.v-panel[data-v-landing] .v-slots {
+	pointer-events: none;
+}
+/* A pick comes down into its place; the one it replaces fades over it. */
+.v-pick {
+	position: absolute;
+	inset: 0;
+	border-radius: 8px;
+	animation: v-pick-in 0.46s cubic-bezier(0.2, 0.75, 0.25, 1) var(--v-wait, 0ms) both;
+}
+@keyframes v-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(-18px) scale(0.96);
+	}
+}
+.v-pick-out {
+	pointer-events: none;
+	animation: v-pick-out 0.3s ease-in var(--v-wait, 0ms) both;
+}
+@keyframes v-pick-out {
+	to {
+		opacity: 0;
+		transform: scale(0.96);
+	}
+}
+/* The picks a loved title brought, while a pointer is on it. */
+.v-slot::after {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	z-index: 40;
+	border: 2px solid #fbbf24;
+	border-radius: 11px;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.15s ease-out;
+}
+.v-slot[data-hot]::after {
+	opacity: 1;
+}
+
+/* The foot: the way on, or the nudge. One height. */
+.v-panel-foot {
+	position: relative;
+	height: 52px;
+	margin-top: 8px;
+}
+.v-foot-say {
+	display: flex;
+	align-items: center;
+	gap: 4px 10px;
+	height: 100%;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.35;
+	color: rgb(156 163 175);
+}
+.v-say-act {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 10px;
+	margin-inline: -4px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: #fbbf24;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.v-say-act:hover {
+		color: #fcd34d;
+		background: rgb(251 191 36 / 0.1);
+	}
+}
+.v-say-act:active {
+	background: rgb(251 191 36 / 0.16);
+}
+.v-say-act:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.v-say-die {
+	width: 16px;
+	height: 16px;
+}
+/* Today's nudge (`.fy-save`), on one line. */
+.v-panel-foot .v-nudge {
+	flex-direction: row;
+	align-items: center;
+	gap: 12px;
+	height: 100%;
+	padding: 0 8px 0 14px;
+	animation: v-nudge-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+}
+.v-panel-foot .v-nudge > div {
+	min-width: 0;
+}
+.v-panel-foot .v-nudge h3 {
+	font-size: 13.5px;
+	line-height: 1.25;
+}
+.v-panel-foot .v-nudge p {
+	display: none;
+}
+.v-nudge-cta {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 36px;
+	padding: 0 14px;
+	white-space: nowrap;
+	font-size: 13px;
+}
+@keyframes v-nudge-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+@media (min-width: 768px) {
+	.v-panel {
+		margin: 12px -16px 0;
+		padding: 8px 16px 12px;
+		border-radius: 16px;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.07),
+			0 18px 50px rgb(0 0 0 / 0.45);
+	}
+	.v-seam {
+		right: 18px;
+		left: 18px;
+	}
+	.v-panel-head {
+		flex-direction: row;
+		align-items: center;
+		gap: 14px;
+		height: 40px;
+	}
+	.v-panel-title {
+		font-size: 17px;
+	}
+	.v-panel-line {
+		display: block;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 14px;
+	}
+	.v-because > span {
+		font-size: 14px;
+	}
+	.v-slots {
+		margin: 2px -8px -6px;
+		padding: 6px 8px;
+	}
+	.v-panel-foot {
+		height: 56px;
+		margin-top: 10px;
+	}
+	.v-foot-say,
+	.v-say-act {
+		font-size: 14px;
+	}
+	.v-panel-foot .v-nudge {
+		gap: 18px;
+		padding: 0 10px 0 16px;
+	}
+	.v-panel-foot .v-nudge > div {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 12px;
+	}
+	.v-panel-foot .v-nudge h3 {
+		font-size: 15px;
+	}
+	.v-panel-foot .v-nudge p {
+		display: block;
+		margin: 0;
+		font-size: 13px;
+	}
+	.v-nudge-cta {
+		height: 38px;
+		padding: 0 18px;
+		font-size: 14px;
+	}
+}
+/* From here the six places fit: nothing scrolls, so nothing a pick shows on hover is cut. */
+@media (min-width: 1140px) {
+	.v-slots {
+		overflow: visible;
+	}
+}
+
+/* A guest's rolls so far, under the panel (the rail's top edge is the prompt's). Its room is always there. */
+.v-trail-box {
+	display: flex;
+	align-items: center;
+	min-height: 36px;
+	margin-top: 10px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The loved poster's copy on its way down (fly.ts), and the picks as a bar at the screen's foot. */
+
+.v-fly {
+	position: absolute;
+	z-index: 45;
+	overflow: hidden;
+	border-radius: 10px;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 3px #fbbf24,
+		0 10px 30px rgb(0 0 0 / 0.55);
+	transform-origin: 0 0;
+	will-change: transform, opacity;
+}
+.v-fly img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* Over the phone's dock and the prototype's switcher; beside nothing else. */
+.v-dock {
+	position: fixed;
+	inset: auto 0 calc(var(--nav-dock-height, 76px) + 82px);
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(12px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 1024px) {
+	.v-dock {
+		bottom: 62px;
+	}
+}
+.v-dock[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.v-dock-in {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	width: 100%;
+	height: 52px;
+	padding: 0 10px 0 9px;
+	border-radius: 16px;
+	cursor: pointer;
+	text-align: left;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.14),
+		inset 0 2px 0 -1px rgb(251 191 36 / 0.5),
+		0 10px 30px rgb(0 0 0 / 0.6);
+	outline: none;
+}
+.v-dock[data-on] .v-dock-in {
+	pointer-events: auto;
+}
+.v-dock-in:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.v-dock-heart {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.14);
+}
+.v-dock-heart svg {
+	width: 16px;
+	height: 16px;
+}
+.v-dock-title {
+	flex: none;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 700;
+	color: #fff;
+}
+.v-dock-count {
+	font-weight: 500;
+	color: rgb(156 163 175);
+}
+.v-dock-picks {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	overflow: hidden;
+}
+.v-dock-picks > img,
+.v-dock-picks > i {
+	display: block;
+	flex: none;
+	width: 20px;
+	height: 30px;
+	border-radius: 4px;
+}
+.v-dock-picks > img {
+	object-fit: cover;
+	background: rgb(31 41 55);
+	animation: v-chip-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) var(--v-wait, 0ms) both;
+}
+.v-dock-picks > i {
+	border: 1.5px dashed rgb(71 85 105);
+}
+.v-dock-go {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+	font-size: 13px;
+	font-weight: 600;
+	color: #fbbf24;
+}
+.v-dock-go > span {
+	display: none;
+}
+.v-dock-go svg {
+	width: 18px;
+	height: 18px;
+}
+@media (hover: hover) {
+	.v-dock-in:hover {
+		background: rgb(10 15 30);
+	}
+	.v-dock-in:hover .v-dock-go {
+		color: #fcd34d;
+	}
+	.v-dock-in:hover .v-dock-go svg {
+		transform: translateY(2px);
+	}
+}
+.v-dock-go svg {
+	transition: transform 0.2s ease-out;
+}
+@media (min-width: 640px) {
+	.v-dock-in {
+		gap: 12px;
+		padding: 0 16px 0 11px;
+	}
+	.v-dock-title {
+		font-size: 15px;
+	}
+	.v-dock-picks {
+		gap: 6px;
+	}
+	.v-dock-picks > img,
+	.v-dock-picks > i {
+		width: 24px;
+		height: 36px;
+	}
+	.v-dock-go > span {
+		display: inline;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.v-rail[data-roll] > li {
+		animation: v-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.v-rail[data-open] > li[data-rest],
+	.v-stack > li[data-new],
+	.v-slots[data-wait] .v-slot-ghost,
+	.v-pick,
+	.v-pick-out,
+	.v-panel-foot .v-nudge,
+	.v-dock-picks > img {
+		animation: none;
+	}
+	.v-pick-out {
+		display: none;
+	}
+	.v-chip,
+	.v-chip-x,
+	.v-ask-roll,
+	.v-ask-show svg,
+	.v-dock,
+	.v-dock-go svg,
+	.v-slot-ghost,
+	.v-slot::after {
+		transition: none;
+	}
+	.v-chip:hover,
+	.v-chip:active {
+		transform: none;
+	}
+}

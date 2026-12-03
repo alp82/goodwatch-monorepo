@@ -1,0 +1,2834 @@
+/* PROTOTYPE (start page, round 5) - throwaway, never merge. Variant x, "The tray" (variant u on variant k's title card, plus the tray: the last block).
+   The roll's words stand centered over the painted room like a title card: the name, its line, its two or three
+   tags as large hued words (each opens its choices), the amber dice. The spark's list starts right under the card:
+   two rows of posters, the first on the room's floor. For a guest the posters are a bit bigger and each is a love
+   toggle, and the picks panel stands right under them in the same columns (the last block of this sheet). Every
+   class starts with x-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--x-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--x-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand whole between the dice and the posters, so the window and the sofa
+     sit high on the screen and the bookcases fade into the night at its sides. */
+
+.x-page {
+	--x-bg: var(--color-gray-900, #101828);
+	--x-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.x-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.x-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.x-stage {
+	/* The screen under the site's header. */
+	--x-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--x-pad: 16px;
+	--x-n: 3;
+	--x-gx: 10px;
+	--x-gy: 14px;
+	--x-col: calc(min(100cqw, 1280px) - var(--x-pad) * 2);
+	--x-cw: calc((var(--x-col) - (var(--x-n) - 1) * var(--x-gx)) / var(--x-n));
+	--x-ph: calc(var(--x-cw) * 1.5);
+	--x-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--x-strip: 50px;
+	--x-head: 90px;
+	--x-line: 44px;
+	--x-gap: 84px;
+	--x-tags: 116px;
+	--x-dice: 56px;
+	--x-gap-top: calc(var(--x-strip) + var(--x-head) + var(--x-line) + 2px);
+	--x-ctrl-top: calc(var(--x-gap-top) + var(--x-gap));
+	/* Where the posters begin. */
+	--x-top: calc(var(--x-ctrl-top) + var(--x-tags) + 10px + var(--x-dice) + 8px + var(--x-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--x-seat: 0.648;
+	--x-sink: 8px;
+
+	--x-iw: 100cqw;
+	--x-ih: calc(var(--x-iw) * var(--start-hw));
+	--start-img-w: var(--x-iw);
+	--start-img-h: var(--x-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--x-ctrl-top) + var(--x-sink) - var(--x-ih) * var(--x-seat));
+	/* Where the painting ends. */
+	--x-img-b: calc(var(--start-img-top) + var(--x-ih));
+	background: var(--x-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.x-stage {
+		--x-pad: 32px;
+		--x-n: 4;
+		--x-gx: 14px;
+		--x-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.x-stage {
+		--x-n: 5;
+		--x-barh: 36px;
+		--x-strip: 56px;
+		--x-head: 124px;
+		--x-line: 56px;
+		--x-gap: 150px;
+		--x-tags: 76px;
+		--x-dice: 60px;
+		--x-seat: 0.7;
+		--x-sink: -24px;
+		--x-top: calc(var(--x-ctrl-top) + var(--x-tags) + 14px + var(--x-dice) + 12px + var(--x-barh));
+	}
+}
+/* The title card. `--x-cardh` is the words' height; `--x-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.x-stage {
+		--x-n: 7;
+		--x-strip: 54px;
+		--x-head: 124px;
+		--x-line: 56px;
+		--x-tags: 76px;
+		--x-dice: 64px;
+		--x-card-top: calc(var(--x-strip) + 6px);
+		--x-cardh: calc(var(--x-head) + 2px + var(--x-line) + 16px + var(--x-tags) + 14px + var(--x-dice));
+		--x-band: clamp(84px, calc(92px + (var(--x-v) - 836px) * 0.5), 190px);
+		--x-top: calc(var(--x-card-top) + var(--x-cardh) + var(--x-band) + var(--x-barh));
+		--x-ih: min(calc((var(--x-band) + var(--x-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--x-iw: calc(var(--x-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--x-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--x-top) - var(--x-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--x-cy: calc(var(--x-card-top) + var(--x-cardh) * 0.5);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.x-stage {
+		--x-head: 90px;
+		--x-line: 34px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.x-stage {
+		--x-n: 8;
+	}
+}
+
+.x-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.x-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--x-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--x-ctrl-top) + var(--x-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--x-top) - var(--x-barh) - 16px),
+			var(--x-bg) min(calc(var(--x-img-b) - 2px), calc(var(--x-top) + var(--x-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--x-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--x-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.x-veil {
+		--x-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--x-top) - var(--x-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--x-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--x-top) + var(--x-ph) * 0.45),
+				var(--x-bg) min(calc(var(--x-img-b) - 2px), calc(var(--x-top) + var(--x-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--x-cardh) * 0.62) at 50% var(--x-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--x-bg) 0,
+				var(--x-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--x-bg) 97%
+				)
+				var(--x-il) var(--start-img-top) / var(--x-iw) var(--x-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--x-bg) calc(var(--x-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--x-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--x-il) + var(--x-iw) - 44px),
+				var(--x-bg) calc(var(--x-il) + var(--x-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.x-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--x-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--x-hue), transparent 76%);
+	opacity: 0.12;
+	animation: x-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.x-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--x-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes x-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.x-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.x-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.x-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.x-gap {
+	flex: none;
+	height: var(--x-gap);
+}
+.x-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.x-top {
+		height: calc(var(--x-top) - var(--x-barh));
+	}
+	.x-card {
+		align-items: center;
+		height: var(--x-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.x-gap {
+		display: none;
+	}
+	.x-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.x-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--x-strip);
+	padding-top: 6px;
+}
+.x-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.x-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.x-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.x-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.x-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.x-pitch a:focus-visible,
+.x-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.x-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.x-strip {
+		padding-top: 14px;
+	}
+	.x-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.x-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.x-strip-mid {
+		grid-column: 2;
+	}
+	.x-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.x-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.x-doors::-webkit-scrollbar {
+	display: none;
+}
+.x-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.x-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.x-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.x-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.x-reel {
+	position: relative;
+	height: var(--x-row);
+}
+.x-reel[data-rolling] {
+	overflow: hidden;
+}
+.x-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.x-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--x-row);
+	min-width: 0;
+}
+.x-reel[data-rolling] > .x-reel-strip {
+	will-change: transform;
+	animation: x-reel var(--x-dur, 760ms) both;
+	animation-delay: var(--x-delay, 0ms);
+}
+.x-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes x-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--x-row) * var(--x-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--x-row) * var(--x-rows) * -1));
+	}
+}
+
+.x-head {
+	--x-row: var(--x-head);
+	--x-dur: 640ms;
+}
+.x-head .x-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.x-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.x-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.x-name-long {
+	font-size: 25px;
+}
+.x-name-longer {
+	font-size: 22px;
+}
+.x-line {
+	--x-row: var(--x-line);
+	--x-dur: 620ms;
+	--x-delay: 110ms;
+	margin-top: 2px;
+}
+.x-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.x-head .x-reel-row {
+		padding-bottom: 6px;
+	}
+	.x-kicker {
+		margin-bottom: 6px;
+	}
+	.x-name {
+		font-size: 40px;
+	}
+	.x-name-long {
+		font-size: 36px;
+	}
+	.x-name-longer {
+		font-size: 32px;
+	}
+	.x-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.x-name {
+		font-size: 50px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.x-name-long {
+		font-size: 43px;
+	}
+	.x-name-longer {
+		font-size: 35px;
+	}
+	.x-name-longest {
+		font-size: 30px;
+	}
+	.x-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.x-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.x-ctrl {
+		width: auto;
+		max-width: 100%;
+		margin-top: 16px;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.x-tags-box {
+	width: 100%;
+}
+.x-tags {
+	--x-row: var(--x-tags);
+	--x-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.x-tags .x-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.x-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.x-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.x-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.x-tag:hover .x-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.x-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.x-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.x-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.x-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.x-tag[aria-expanded="true"] .x-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.x-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--x-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.x-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.x-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.x-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.x-tag[data-kept] .x-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.x-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.x-tag-row[data-size="1"] .x-tag-name {
+		font-size: 20px;
+	}
+	.x-tag-row[data-size="2"] .x-tag-name {
+		font-size: 17px;
+	}
+	.x-tag-row[data-size="3"] .x-tag-name {
+		font-size: 15px;
+	}
+	.x-tag-row[data-size="2"] .x-tag {
+		padding-inline: 9px;
+	}
+	.x-tag-row[data-size="3"] .x-tag {
+		padding-inline: 7px;
+	}
+	.x-tag-row .x-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.x-tag-row[data-size="2"] .x-tag-name,
+	.x-tag-row[data-size="3"] .x-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.x-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.x-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.x-tag-add:hover .x-tag-plus,
+.x-tag-add[aria-expanded="true"] .x-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.x-tags .x-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.x-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.x-tag-name {
+		font-size: 26px;
+	}
+	.x-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1100px) {
+	.x-tags .x-reel-row {
+		gap: 0 34px;
+	}
+	.x-tag-name {
+		font-size: 29px;
+	}
+	.x-tag-plus {
+		width: 35px;
+		height: 35px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.x-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.x-go {
+		margin-top: 14px;
+	}
+}
+
+.x-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--x-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.x-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.x-dice:active {
+	transform: scale(0.96);
+}
+.x-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.x-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.x-die {
+	width: 26px;
+	height: 26px;
+}
+.x-dice[data-rolled] .x-die {
+	animation: x-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes x-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.x-dice[data-busy] .x-die {
+	animation: x-spin 0.7s linear infinite;
+}
+@keyframes x-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.x-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.x-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.x-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.x-dice {
+		padding: 0 28px 0 9px;
+	}
+	.x-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.x-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.x-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.x-die {
+		width: 28px;
+		height: 28px;
+	}
+	.x-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.x-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.x-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.x-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.x-results {
+		margin-top: 0;
+	}
+}
+.x-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--x-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.x-bar > * {
+	pointer-events: auto;
+}
+.x-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.x-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.x-trail::-webkit-scrollbar {
+	display: none;
+}
+.x-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.x-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: x-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.x-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--x-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.x-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.x-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.x-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.x-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes x-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.x-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--x-n), minmax(0, 1fr));
+	gap: var(--x-gy) var(--x-gx);
+}
+.x-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.x-grid[data-x-spark] {
+	min-height: calc(var(--x-ph) * 2 + var(--x-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--x-n` above). Scripts then count for themselves. */
+.x-grid[data-x-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.x-grid[data-x-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.x-grid[data-x-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.x-grid[data-x-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.x-grid[data-x-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.x-grid[data-roll] > li {
+	animation: x-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes x-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.x-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--x-ph) * 0.9);
+}
+.x-grid-empty[data-roll] {
+	animation: x-fade 0.4s ease-out 0.15s both;
+}
+.x-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.x-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.x-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.x-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.x-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.x-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.x-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.x-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.x-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.x-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.x-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.x-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under the two rows: "Show all" (the rest opens right under it) and the list's own page. */
+.x-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 22px;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.x-more:empty {
+	display: none;
+}
+.x-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.x-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.x-show svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.x-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.x-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 4px;
+	border-radius: 6px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.x-quiet:hover {
+	color: #fcd34d;
+}
+.x-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.x-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.x-rest {
+	margin-top: 18px;
+	animation: x-rest-in 0.3s ease-out both;
+}
+@keyframes x-rest-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+.x-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.x-foot:empty {
+	min-height: 0;
+	padding: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The roll again, kept in reach once the dice has scrolled away. */
+
+.x-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.x-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.x-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.x-mini[data-on] .x-mini-in {
+	pointer-events: auto;
+}
+.x-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.x-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.x-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.x-mini-roll .x-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes x-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: How GoodWatch works and Where to start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.x-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.x-discover-rest {
+		display: none;
+	}
+}
+.x-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.x-reel[data-rolling] > .x-reel-strip {
+		animation: x-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.x-reel-row[aria-hidden] {
+		display: none;
+	}
+	.x-grid[data-roll] > li {
+		animation: x-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.x-dice,
+	.x-mini,
+	.x-tag-chev,
+	.x-show svg,
+	.x-quiet svg {
+		transition: none;
+	}
+	.x-dice:hover,
+	.x-dice:active {
+		transform: none;
+	}
+	.x-dice[data-rolled] .x-die,
+	.x-dice[data-busy] .x-die,
+	.x-crumb,
+	.x-glow,
+	.x-grid-empty[data-roll],
+	.x-rest {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 5, a guest's page: the results are what they tap, the picks stand right under them.
+   The grid is a bit bigger than a member's: 3, 4, 5, 6 and 7 across (model.ts GUEST_LAYOUT). */
+
+@media (min-width: 1024px) {
+	.start-stage.x-stage[data-x-guest] {
+		--x-n: 6;
+		--x-gy: 16px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.x-stage[data-x-guest] {
+		--x-n: 7;
+	}
+}
+/* The server draws two rows of seven; six across leaves two of them out. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+	.x-grid[data-x-base][data-x-love] > li:nth-child(n + 13) {
+		display: none;
+	}
+}
+.start-stage.x-stage[data-x-guest] .x-results {
+	position: relative;
+	padding-bottom: 0;
+}
+/* "Show all" stands on the top edge there: the rest goes on as the next row. */
+@media (min-width: 768px) {
+	.start-stage.x-stage[data-x-guest] .x-rest {
+		margin-top: var(--x-gy);
+	}
+}
+
+/* What a tap does, on the results' top edge. */
+.x-prompt {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 14px;
+	line-height: 20px;
+	color: rgb(229 231 235);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+.x-prompt b {
+	font-weight: 700;
+	color: #fff;
+}
+.x-prompt-heart {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: #fbbf24;
+	filter: drop-shadow(0 1px 3px rgb(3 7 18 / 0.9));
+}
+/* What the taps bring, said where the edge has room for it. */
+.x-prompt-then {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.x-prompt-then {
+		display: inline;
+	}
+}
+/* The way to a title's page, said once where there is room. */
+.x-prompt-more {
+	display: none;
+	align-items: center;
+	gap: 4px;
+	margin-left: 12px;
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+.x-prompt-more svg {
+	width: 16px;
+	height: 16px;
+	color: rgb(209 213 219);
+}
+@media (min-width: 768px) {
+	.x-prompt {
+		gap: 8px;
+		font-size: 15px;
+	}
+	.x-prompt-heart {
+		width: 18px;
+		height: 18px;
+	}
+}
+@media (min-width: 1100px) {
+	.x-prompt-more {
+		display: inline-flex;
+	}
+}
+
+/* "Show all" and the list's own page as quiet pills: on the top edge beside the prompt, so nothing stands between
+   the two rows and the picks; in a slim row under the grid where the edge has no room. */
+.x-pill {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 34px;
+	padding: 0 12px 0 14px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.x-pill svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.x-pill.x-own {
+	color: #fbbf24;
+}
+@media (hover: hover) {
+	.x-pill:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.88);
+	}
+	.x-pill.x-own:hover {
+		color: #fcd34d;
+	}
+	.x-pill.x-own:hover svg {
+		transform: translateX(2px);
+	}
+}
+.x-pill:active {
+	background: rgb(3 7 18 / 0.95);
+}
+.x-pill:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.x-pill.x-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.x-pill.x-fold svg {
+	transform: rotate(180deg);
+}
+.x-more[data-x-edge] {
+	gap: 8px;
+	min-height: 34px;
+	margin-top: 12px;
+}
+@media (min-width: 768px) {
+	.x-pill {
+		height: 28px;
+		padding: 0 9px 0 12px;
+	}
+	.x-more[data-x-edge] {
+		position: absolute;
+		top: 0;
+		right: var(--x-pad);
+		flex-wrap: nowrap;
+		height: calc(var(--x-barh) - 6px);
+		min-height: 0;
+		margin: 0;
+	}
+}
+
+/* A poster that is the love toggle (the kit's LovePoster, the start page's own `loved-*`). Here, under x-love only:
+   its "i" is smaller and quieter, and says what it does; a pointer over a poster shows the heart a tap will pin. */
+.x-love {
+	position: relative;
+}
+.x-love .loved-info {
+	width: 26px;
+	height: 26px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.x-love .loved-info svg {
+	width: 17px;
+	height: 17px;
+}
+/* A finger's target, a little larger than the mark. */
+.x-love .loved-info::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.x-love .loved-info:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A touch screen shows it on every poster: there it is a mark more than a button. */
+@media (hover: none) {
+	.x-love .loved-info {
+		width: 24px;
+		height: 24px;
+		color: rgb(255 255 255 / 0.9);
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: none;
+	}
+	.x-love .loved-info svg {
+		width: 16px;
+		height: 16px;
+	}
+	.x-love .loved-info::before {
+		inset: -6px;
+	}
+}
+@media (hover: hover) {
+	.x-love .loved-info:hover {
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.92);
+	}
+	.x-love .loved-info::after {
+		content: "Open title";
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 6px);
+		padding: 3px 8px;
+		border-radius: 6px;
+		pointer-events: none;
+		white-space: nowrap;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 16px;
+		color: #fff;
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity 0.12s ease-out;
+	}
+	.x-love .loved-info:hover::after,
+	.x-love .loved-info:focus-visible::after {
+		opacity: 1;
+	}
+	/* The heart to come, where the tap pins it. */
+	.x-love::after {
+		content: "";
+		position: absolute;
+		top: -7px;
+		right: -7px;
+		z-index: 34;
+		width: 26px;
+		height: 26px;
+		border-radius: 999px;
+		pointer-events: none;
+		background: rgb(3 7 18 / 0.92)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
+		box-shadow:
+			inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+			0 3px 10px rgb(0 0 0 / 0.5);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity 0.15s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.x-love:hover::after {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+	.x-love:has([data-loved])::after,
+	.x-love:has(.loved-info:hover)::after {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   "Your picks so far": variant q's panel (the dark ledge card, the heading, one line, dashed places), right under
+   the results. Its frame stands out from the column by its own padding, so its places are the results' columns
+   exactly. Every part has its height from the start: the head (the line, or "Because you loved ..." with the small
+   loved posters), the places (a poster and one line under it), the foot (the count to three, then the nudge). */
+
+.x-picks {
+	margin-top: 14px;
+	pointer-events: auto;
+}
+.x-panel {
+	--x-ppad: 10px;
+	margin-inline: calc(var(--x-ppad) * -1);
+	padding: 10px var(--x-ppad) 10px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.82);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.06),
+		0 24px 60px rgb(0 0 0 / 0.5);
+}
+.x-panel-head {
+	display: grid;
+	grid-template: "title loved" 36px "line line" 40px / minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 12px;
+}
+.x-panel-title {
+	grid-area: title;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 22px;
+	color: #fff;
+}
+/* One line on a wide screen, two on a phone: the same room for either sentence. */
+.x-panel-line {
+	display: -webkit-box;
+	grid-area: line;
+	align-self: start;
+	max-height: 40px;
+	overflow: hidden;
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.x-panel-line b {
+	font-weight: 600;
+	color: rgb(229 231 235);
+}
+.x-panel-line[data-x-line="loved"] {
+	animation: x-fade 0.3s ease-out both;
+}
+/* The loved titles, small: a tap takes one back. */
+.x-loved {
+	display: flex;
+	grid-area: loved;
+	align-items: center;
+	gap: 8px;
+	height: 36px;
+	padding-right: 4px;
+}
+.x-loved > li {
+	flex: none;
+	animation: x-loved-in 0.32s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes x-loved-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px) scale(0.8);
+	}
+}
+.x-loved-one {
+	position: relative;
+	display: block;
+	width: 24px;
+	height: 36px;
+	border-radius: 4px;
+	cursor: pointer;
+	outline: none;
+	box-shadow: 0 0 0 1.5px rgb(251 191 36 / 0.85);
+}
+.x-loved-one::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.x-loved-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	object-fit: cover;
+	transition: opacity 0.15s ease-out;
+}
+.x-loved-x {
+	position: absolute;
+	top: -6px;
+	right: -6px;
+	display: grid;
+	place-items: center;
+	width: 15px;
+	height: 15px;
+	border-radius: 999px;
+	color: rgb(229 231 235);
+	background: rgb(17 24 39);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.x-loved-x svg {
+	width: 11px;
+	height: 11px;
+}
+@media (hover: hover) {
+	.x-loved-one:hover img {
+		opacity: 0.45;
+	}
+	.x-loved-one:hover .x-loved-x {
+		color: rgb(17 24 39);
+		background: #fbbf24;
+	}
+}
+.x-loved-one:active img {
+	opacity: 0.3;
+}
+.x-loved-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+
+/* The places: the results' own columns. */
+.x-places {
+	display: grid;
+	grid-template-columns: repeat(var(--x-n), minmax(0, 1fr));
+	gap: 6px var(--x-gx);
+	margin-top: 8px;
+}
+.x-place {
+	position: relative;
+	min-width: 0;
+}
+.x-place-ghost {
+	display: block;
+	aspect-ratio: 2 / 3;
+	border: 2px dashed rgb(31 41 55);
+	border-radius: 10px;
+	transition: opacity 0.2s ease-out;
+}
+/* The line under a pick has its room whether it is said or not. */
+.x-place::after {
+	content: "";
+	display: block;
+	height: 22px;
+}
+/* The outlines thin out: the picks to come, not a wall of boxes. */
+.x-place:nth-child(n + 3) > .x-place-ghost {
+	opacity: 0.8;
+}
+.x-place:nth-child(n + 5) > .x-place-ghost {
+	opacity: 0.6;
+}
+.x-place:nth-child(n + 7) > .x-place-ghost {
+	opacity: 0.42;
+}
+.x-place:nth-child(n + 9) > .x-place-ghost {
+	opacity: 0.3;
+}
+.x-place[data-on] > .x-place-ghost {
+	opacity: 0;
+	transition-delay: 0.4s;
+}
+/* A loved title's picks are on their way: the empty places breathe. */
+.x-places[aria-busy] > .x-place:not([data-on]) {
+	animation: x-place-wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes x-place-wait {
+	to {
+		opacity: 0.45;
+	}
+}
+/* The server draws ten places; a width shows what its row (or its two rows) holds, as model.ts `picksFor` counts. */
+.x-places[data-x-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) and (max-width: 767.98px) {
+	.x-places[data-x-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.x-places[data-x-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.x-places[data-x-base] > li:nth-child(-n + 7) {
+		display: block;
+	}
+}
+.x-pick {
+	position: absolute;
+	inset: 0 0 auto;
+	animation: x-pick-in 0.46s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--x-wait, 0ms);
+}
+@keyframes x-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(16px) scale(0.96);
+	}
+}
+/* The pick that gives way fades under the one that comes. */
+.x-pick-gone {
+	pointer-events: none;
+	animation: x-pick-out 0.3s ease-out both;
+}
+@keyframes x-pick-out {
+	to {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+}
+.x-pick-why {
+	display: block;
+	height: 18px;
+	margin-top: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 11.5px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+.x-pick-why b {
+	font-weight: 600;
+	color: rgb(209 213 219);
+}
+
+/* The foot: the count to three, then today's nudge, in the same room. */
+.x-panel-foot {
+	display: flex;
+	align-items: center;
+	height: 58px;
+	margin-top: 4px;
+}
+.x-foot-line {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding-inline: 2px;
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+.x-hearts {
+	display: inline-flex;
+	flex: none;
+	gap: 3px;
+}
+.x-hearts svg {
+	width: 16px;
+	height: 16px;
+	color: rgb(75 85 99);
+}
+.x-hearts svg[data-on] {
+	color: #fbbf24;
+	animation: x-heart-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes x-heart-in {
+	from {
+		transform: scale(0.4);
+	}
+}
+.x-foot-retry {
+	height: 30px;
+	padding: 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	outline: none;
+}
+.x-foot-retry:hover {
+	background: rgb(255 255 255 / 0.06);
+}
+.x-foot-retry:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* The nudge (the start page's own `fy-save`), fitted to the foot: one row on every width, its button an outline. */
+.x-panel .fy-save.x-save {
+	flex: 1;
+	flex-direction: row;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	height: 58px;
+	padding: 0 10px 0 14px;
+	animation: x-save-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.x-panel .x-save > div {
+	min-width: 0;
+}
+.x-panel .x-save h3 {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 14px;
+}
+.x-panel .x-save p,
+.x-save-long {
+	display: none;
+}
+@keyframes x-save-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+.x-save-cta {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 38px;
+	padding: 0 14px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 700;
+	color: #fcd34d;
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.55);
+	transition: background-color 0.15s ease-out;
+}
+.x-save:hover .x-save-cta {
+	background: rgb(251 191 36 / 0.12);
+}
+
+@media (min-width: 640px) {
+	.x-panel {
+		--x-ppad: 14px;
+		padding-block: 12px;
+	}
+}
+@media (min-width: 768px) {
+	/* The heading over the line, and the loved posters right after the sentence that names them. */
+	.x-panel-head {
+		grid-template: "title loved ." 22px "line loved ." 20px / fit-content(74%) auto minmax(0, 1fr);
+		row-gap: 2px;
+		column-gap: 18px;
+	}
+	.x-panel-line {
+		display: block;
+		max-height: 20px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.x-loved {
+		height: 44px;
+	}
+	.x-loved-one {
+		width: 28px;
+		height: 42px;
+	}
+	.x-places {
+		margin-top: 10px;
+	}
+	.x-panel .x-save h3 {
+		font-size: 15px;
+	}
+	.x-panel .x-save p {
+		display: block;
+	}
+	.x-save-long {
+		display: inline;
+	}
+	.x-save-short {
+		display: none;
+	}
+	.x-panel .fy-save.x-save {
+		padding: 0 12px 0 16px;
+	}
+	.x-save-cta {
+		gap: 10px;
+		height: 40px;
+		padding: 0 20px;
+		font-size: 14px;
+	}
+}
+
+/* The rolls so far, under the panel. The row is there before the second roll, so that roll moves nothing. */
+.x-trail-row {
+	display: flex;
+	align-items: center;
+	height: 44px;
+	margin-top: 6px;
+	pointer-events: none;
+}
+.x-trail-row > * {
+	pointer-events: auto;
+}
+.x-trail-row .x-trail {
+	max-width: 100%;
+}
+.x-trail-row .x-crumb {
+	background: rgb(3 7 18 / 0.7);
+}
+@media (hover: hover) {
+	.x-trail-row .x-crumb:hover {
+		background: rgb(3 7 18 / 0.95);
+	}
+}
+.x-trail-row .x-crumb[aria-current="true"] {
+	background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.x-pick,
+	.x-pick-gone,
+	.x-loved > li,
+	.x-panel .fy-save.x-save,
+	.x-hearts svg[data-on] {
+		animation: x-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.x-pick-gone {
+		animation: none;
+		opacity: 0;
+	}
+	.x-places[aria-busy] > .x-place:not([data-on]) {
+		animation: none;
+	}
+	.x-pill,
+	.x-pill svg,
+	.x-love::after,
+	.x-love .loved-info::after,
+	.x-place-ghost,
+	.x-loved-one img,
+	.x-loved-x,
+	.x-save-cta {
+		transition: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The tray (Tray.tsx): the picks panel's top edge, kept at the foot of the screen while the panel itself is under
+   it. It stands in the panel's own column (the same frame: `--x-tpad` is the panel's `--x-ppad`), on the room's
+   panel surface (the start page's own ledge card: night, a breath of amber from the top left, a ring, no heavy
+   shadow), flush with the foot of the screen, or with the dock on a phone. It overlays: nothing in the page moves
+   when it rises or folds. Only transform and opacity animate.
+   - `[data-x-on]`: on show (off: the real panel has taken over).
+   - `[data-x-tray="slim" | "tall"]`: the bar, or risen with the first picks. Both layers stand on the same foot; the
+     risen one comes up from behind the bar. */
+
+.x-page[data-x-guest] {
+	/* Room at the page's end for the bar (and the prototype's switcher over it). */
+	padding-bottom: 60px;
+}
+.x-tray {
+	--x-slim: 40px;
+	--x-tpad: 10px;
+	--x-tray-card: 88px;
+	position: fixed;
+	inset: auto 0 var(--nav-dock-height, 76px);
+	z-index: 40;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(10px);
+	transition:
+		opacity 0.18s ease-out,
+		transform 0.22s ease-out,
+		visibility 0s 0.22s;
+}
+.x-tray[data-x-on] {
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+.x-tray-sheet {
+	position: relative;
+	height: var(--x-slim);
+	margin-inline: calc(var(--x-tpad) * -1);
+}
+.x-tray-slim,
+.x-tray-tall {
+	position: absolute;
+	inset: auto 0 0;
+	border-radius: 14px 14px 0 0;
+	background:
+		radial-gradient(ellipse 44% 150px at 9% -40px, rgb(251 191 36 / 0.1), transparent 72%),
+		linear-gradient(to bottom, rgb(12 17 30), rgb(4 8 19));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.08),
+		0 0 0 1px rgb(255 255 255 / 0.07),
+		0 -10px 18px -8px rgb(0 0 0 / 0.5);
+}
+/* A hair of amber along the top edge, as on the start page's own card. */
+.x-tray-slim::before,
+.x-tray-tall::before {
+	content: "";
+	position: absolute;
+	inset: 0 22% auto;
+	height: 1px;
+	pointer-events: none;
+	background: linear-gradient(to right, transparent, rgb(251 191 36 / 0.5), transparent);
+}
+
+/* The slim bar. On a phone the dock's round button in the middle stands 26 px into it, so the bar has two halves:
+   the words left of the button, the places (or, folded, the way back up) right of it. */
+.x-tray-slim {
+	--x-half: calc(50vw - 59px);
+	display: grid;
+	grid-template: "title slots" 17px "line slots" 15px / minmax(0, var(--x-half)) minmax(0, 1fr);
+	align-content: center;
+	align-items: center;
+	height: var(--x-slim);
+	padding: 0 6px 0 var(--x-tpad);
+	transition:
+		opacity 0.2s ease-out 0.08s,
+		visibility 0s;
+}
+.x-tray[data-x-on] .x-tray-slim {
+	pointer-events: auto;
+}
+.x-tray[data-x-tray="tall"] .x-tray-slim {
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		opacity 0.1s ease-out,
+		visibility 0s 0.1s;
+}
+.x-tray-slim[data-x-folded] {
+	display: flex;
+	gap: 10px;
+	cursor: pointer;
+}
+.x-tray-title {
+	flex: none;
+	grid-area: title;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 20px;
+	color: #fff;
+}
+.x-tray-slim .x-tray-title {
+	font-size: 13px;
+	line-height: 17px;
+}
+.x-tray-line {
+	flex: 1;
+	grid-area: line;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+.x-tray-slim .x-tray-line {
+	font-size: 11px;
+	line-height: 15px;
+	letter-spacing: -0.01em;
+}
+.x-tray-line b {
+	font-weight: 600;
+	color: rgb(229 231 235);
+}
+.x-tray-long {
+	display: none;
+}
+/* The places to come, small: the first clear, the rest thinning out. */
+.x-tray-slots {
+	display: flex;
+	flex: none;
+	grid-area: slots;
+	justify-self: end;
+	gap: 5px;
+	padding-right: 6px;
+}
+.x-tray-slots i {
+	width: 16px;
+	height: 24px;
+	border: 1.5px dashed rgb(107 114 128);
+	border-radius: 4px;
+}
+.x-tray-slots i:nth-child(2) {
+	opacity: 0.8;
+}
+.x-tray-slots i:nth-child(3) {
+	opacity: 0.6;
+}
+.x-tray-slots i:nth-child(4) {
+	opacity: 0.42;
+}
+.x-tray-slots i:nth-child(5) {
+	display: none;
+	opacity: 0.3;
+}
+
+/* The loved titles, small: a tap takes one back (the panel's own small posters, a size down). */
+.x-tray-loved {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+}
+.x-tray-loved > li {
+	flex: none;
+	animation: x-loved-in 0.32s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.x-loved-one.x-tray-mini {
+	width: 18px;
+	height: 27px;
+	border-radius: 3px;
+}
+.x-loved-one.x-tray-mini img {
+	border-radius: 3px;
+}
+.x-loved-one.x-tray-mini::before {
+	inset: -6px -3px;
+}
+.x-tray-mini .x-loved-x {
+	top: -5px;
+	right: -5px;
+	width: 13px;
+	height: 13px;
+}
+.x-tray-mini .x-loved-x svg {
+	width: 9px;
+	height: 9px;
+}
+/* The folded bar on a phone: the small posters left of the dock's button, the way back up right of it. */
+.x-tray-slim[data-x-folded] .x-tray-title {
+	display: none;
+}
+.x-tray-slim[data-x-folded] .x-tray-line {
+	visibility: hidden;
+	flex: 1 1 0;
+	order: 2;
+	width: 0;
+}
+.x-tray-slim[data-x-folded] .x-tray-loved {
+	order: 1;
+	gap: 5px;
+}
+.x-tray-slim[data-x-folded] .x-tray-open {
+	order: 3;
+}
+
+/* "Show picks": the folded bar's way back up. */
+.x-tray-open {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 3px;
+	height: 28px;
+	padding: 0 6px 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(255 255 255 / 0.06);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.x-tray-open svg {
+	width: 18px;
+	height: 18px;
+}
+.x-tray-open:active {
+	background: rgb(255 255 255 / 0.16);
+}
+.x-tray-open:focus-visible,
+.x-tray-fold:focus-visible,
+.x-tray-all:focus-visible,
+.x-tray-keep:focus-visible,
+.x-tray-retry:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* Risen: the first picks. A phone: the heading with its ways on, the loved titles, then the picks as a rail. */
+.x-tray-tall {
+	--x-drop: calc(100% - var(--x-slim));
+	display: grid;
+	grid-template:
+		"title acts fold" 30px
+		"row row row" auto
+		"line loved loved" 30px
+		/ minmax(0, 1fr) auto 30px;
+	column-gap: 8px;
+	padding: 5px 6px 0 var(--x-tpad);
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(var(--x-drop));
+	transition:
+		transform 0.26s cubic-bezier(0.4, 0, 0.6, 1),
+		opacity 0.18s ease-out 0.06s,
+		visibility 0s 0.26s;
+}
+.x-tray[data-x-tray="tall"] .x-tray-tall {
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.14s ease-out,
+		visibility 0s;
+}
+.x-tray[data-x-on][data-x-tray="tall"] .x-tray-tall {
+	pointer-events: auto;
+}
+.x-tray-side {
+	display: contents;
+}
+.x-tray-tall .x-tray-title {
+	grid-area: title;
+	align-self: center;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.x-tray-tall .x-tray-line {
+	grid-area: line;
+	align-self: center;
+}
+/* A phone: the small posters are the names (and the dock's button stands where the names would). */
+.x-tray-tall .x-tray-line b {
+	display: none;
+}
+.x-tray-count {
+	display: none;
+}
+.x-tray-tall .x-tray-loved {
+	grid-area: loved;
+	justify-self: end;
+	padding-right: 6px;
+}
+.x-tray-acts {
+	display: flex;
+	grid-area: acts;
+	align-items: center;
+	align-self: center;
+	gap: 6px;
+}
+/* "See all picks": a quiet way to the whole panel. */
+.x-tray-all {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 3px;
+	height: 28px;
+	padding: 0 7px 0 10px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.x-tray-all svg {
+	width: 14px;
+	height: 14px;
+	transition: transform 0.2s ease-out;
+}
+.x-tray-all-long {
+	display: none;
+}
+/* "Keep these picks", from three loved: an outline (the dice is the page's one amber fill). */
+.x-tray-keep {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 700;
+	color: #fcd34d;
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.5);
+	outline: none;
+	animation: x-fade 0.3s ease-out both;
+	transition: background-color 0.15s ease-out;
+}
+.x-tray-keep:active {
+	background: rgb(251 191 36 / 0.2);
+}
+.x-tray-retry {
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	outline: none;
+}
+/* A narrow phone has room for one of the two ways on: both lead to the panel. */
+@media (max-width: 389.98px) {
+	.x-tray-keep + .x-tray-all {
+		display: none;
+	}
+}
+.x-tray-fold {
+	display: grid;
+	grid-area: fold;
+	place-items: center;
+	align-self: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.x-tray-fold svg {
+	width: 20px;
+	height: 20px;
+}
+.x-tray-fold:active {
+	background: rgb(255 255 255 / 0.16);
+}
+@media (hover: hover) {
+	.x-tray-open:hover,
+	.x-tray-fold:hover,
+	.x-tray-all:hover,
+	.x-tray-retry:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.1);
+	}
+	.x-tray-all:hover svg {
+		transform: translateY(2px);
+	}
+	.x-tray-keep:hover {
+		background: rgb(251 191 36 / 0.12);
+	}
+	.x-tray-slim[data-x-folded]:hover .x-tray-open {
+		color: #fff;
+		background: rgb(255 255 255 / 0.1);
+	}
+}
+
+/* The picks. A phone: a rail that goes on under the tray's right edge. */
+.x-tray-row {
+	display: flex;
+	grid-area: row;
+	gap: 8px;
+	margin: 2px -6px 0 calc(var(--x-tpad) * -1);
+	padding: 2px 6px 2px var(--x-tpad);
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: var(--x-tpad);
+	scrollbar-width: none;
+}
+.x-tray-row::-webkit-scrollbar {
+	display: none;
+}
+.x-tray-place {
+	position: relative;
+	flex: none;
+	width: var(--x-tray-card);
+	scroll-snap-align: start;
+}
+.x-tray-ghost {
+	display: block;
+	aspect-ratio: 2 / 3;
+	border: 1.5px dashed rgb(55 65 81);
+	border-radius: 8px;
+	transition: opacity 0.2s ease-out;
+}
+.x-tray-place:nth-child(n + 3) > .x-tray-ghost {
+	opacity: 0.8;
+}
+.x-tray-place:nth-child(n + 5) > .x-tray-ghost {
+	opacity: 0.6;
+}
+.x-tray-place:nth-child(n + 7) > .x-tray-ghost {
+	opacity: 0.42;
+}
+.x-tray-place[data-on] > .x-tray-ghost {
+	opacity: 0;
+	transition-delay: 0.4s;
+}
+.x-tray-row[aria-busy] > .x-tray-place:not([data-on]) {
+	animation: x-place-wait 0.9s ease-in-out infinite alternate;
+}
+.x-tray-pick {
+	position: absolute;
+	inset: 0 0 auto;
+	animation: x-tray-pick-in 0.4s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--x-wait, 0ms);
+}
+@keyframes x-tray-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px) scale(0.96);
+	}
+}
+
+@media (min-width: 640px) {
+	.x-tray {
+		--x-tpad: 14px;
+	}
+}
+/* From 768 px: one bar with the line said whole; risen, the words stand beside the cards, which are the site's
+   own size (122 px, over the card's 120 px floor). */
+@media (min-width: 768px) {
+	.x-tray {
+		--x-slim: 44px;
+		--x-tray-card: 122px;
+	}
+	.x-tray-slim,
+	.x-tray-slim[data-x-folded] {
+		display: flex;
+		gap: 14px;
+		padding-right: 8px;
+	}
+	.x-tray-title,
+	.x-tray-slim .x-tray-title {
+		font-size: 15px;
+		line-height: 22px;
+	}
+	.x-tray-line,
+	.x-tray-slim .x-tray-line {
+		font-size: 13px;
+		line-height: 20px;
+		letter-spacing: 0;
+	}
+	.x-tray-slim[data-x-folded] .x-tray-title {
+		display: block;
+	}
+	.x-tray-slim[data-x-folded] .x-tray-loved {
+		gap: 7px;
+	}
+	.x-tray-slots {
+		gap: 6px;
+	}
+	.x-tray-slots i {
+		width: 18px;
+		height: 27px;
+	}
+	.x-tray-slots i:nth-child(5) {
+		display: block;
+	}
+	.x-loved-one.x-tray-mini {
+		width: 20px;
+		height: 30px;
+	}
+	.x-tray-open {
+		padding-left: 12px;
+	}
+
+	.x-tray-tall {
+		grid-template: "side row fold" auto / 204px minmax(0, 1fr) 28px;
+		column-gap: 12px;
+		/* An upright tablet has the dock too: the cards end over its round button. */
+		padding: 10px 8px 30px var(--x-tpad);
+	}
+	.x-tray-side {
+		display: flex;
+		grid-area: side;
+		flex-direction: column;
+		min-width: 0;
+		height: calc(var(--x-tray-card) * 1.5);
+	}
+	.x-tray-tall .x-tray-title {
+		align-self: auto;
+	}
+	.x-tray-tall .x-tray-line {
+		display: -webkit-box;
+		flex: none;
+		align-self: auto;
+		max-height: 36px;
+		margin-top: 2px;
+		white-space: normal;
+		font-size: 12.5px;
+		line-height: 18px;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+	.x-tray-tall .x-tray-line b {
+		display: inline;
+	}
+	.x-tray-tall .x-tray-loved {
+		align-self: auto;
+		justify-self: auto;
+		gap: 9px;
+		margin-top: 10px;
+		padding: 0;
+	}
+	.x-tray-count {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: auto;
+		font-size: 12.5px;
+		line-height: 18px;
+		color: rgb(156 163 175);
+	}
+	.x-tray-count .x-hearts svg {
+		width: 14px;
+		height: 14px;
+	}
+	.x-tray-count + .x-tray-acts {
+		margin-top: 6px;
+	}
+	.x-tray-tall .x-loved-one.x-tray-mini {
+		width: 24px;
+		height: 36px;
+		border-radius: 4px;
+	}
+	.x-tray-tall .x-loved-one.x-tray-mini img {
+		border-radius: 4px;
+	}
+	.x-tray-acts {
+		align-self: auto;
+		gap: 4px;
+		margin-top: auto;
+		margin-left: -2px;
+	}
+	.x-tray-all-long {
+		display: inline;
+	}
+	.x-tray-all-short {
+		display: none;
+	}
+	.x-tray-keep + .x-tray-all .x-tray-all-long {
+		display: none;
+	}
+	.x-tray-keep + .x-tray-all .x-tray-all-short {
+		display: inline;
+	}
+	.x-tray-row {
+		gap: 10px;
+		margin: 0;
+		padding: 0;
+		overflow: visible;
+	}
+	/* The row holds whole cards only (Tray.tsx counts them). */
+	.x-tray-place[data-x-over] {
+		display: none;
+	}
+	.x-tray-fold {
+		align-self: start;
+		width: 28px;
+		height: 28px;
+	}
+}
+@media (min-width: 1024px) {
+	/* No dock: flush with the foot of the screen. */
+	.x-tray {
+		bottom: 0;
+	}
+	.x-tray-tall {
+		grid-template-columns: 248px minmax(0, 1fr) 28px;
+		padding-bottom: 10px;
+	}
+	/* Room for the line said whole, and on the folded bar for the sentence that names the loved titles. */
+	.x-tray-long {
+		display: inline;
+	}
+	.x-tray-slim[data-x-folded] .x-tray-line {
+		visibility: visible;
+		flex: 0 1 auto;
+		order: 1;
+		width: auto;
+	}
+	.x-tray-slim[data-x-folded] .x-tray-loved {
+		order: 2;
+		margin-right: auto;
+	}
+	.x-tray-keep + .x-tray-all .x-tray-all-long {
+		display: inline;
+	}
+	.x-tray-keep + .x-tray-all .x-tray-all-short {
+		display: none;
+	}
+}
+
+/* The door (Tray.tsx): an empty stop between the results and the panel that hands the keyboard's focus to the tray. */
+.x-tray-door {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	outline: none;
+	pointer-events: none;
+}
+/* What takes the focus in the results or the panel comes to stand clear of the tray (and of a phone's dock), not
+   under it: so the keyboard never works behind the tray, and the panel it walks into has taken over by then. */
+.x-page[data-x-guest] .x-results :is(a, button),
+.x-page[data-x-guest] .x-picks :is(a, button, h2) {
+	scroll-margin-bottom: calc(var(--x-tray-h, 44px) + 96px);
+}
+
+/* The prototype's switcher (chrome, not design) stands over the tray while the tray is on show. */
+html:has(.x-tray) [data-proto-switcher] {
+	transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html:has(.x-tray[data-x-on]) [data-proto-switcher] {
+	transform: translateY(calc(26px - var(--x-tray-h, 40px)));
+}
+@media (min-width: 768px) {
+	html:has(.x-tray[data-x-on]) [data-proto-switcher] {
+		transform: translateY(calc(26px - var(--x-tray-h, 44px)));
+	}
+}
+@media (min-width: 1024px) {
+	html:has(.x-tray[data-x-on]) [data-proto-switcher] {
+		transform: translateY(calc(8px - var(--x-tray-h, 44px)));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.x-tray,
+	.x-tray[data-x-on] {
+		transform: none;
+		transition:
+			opacity 0.15s ease-out,
+			visibility 0s;
+	}
+	.x-tray-tall,
+	.x-tray[data-x-tray="tall"] .x-tray-tall {
+		transform: none;
+		transition:
+			opacity 0.15s ease-out,
+			visibility 0s;
+	}
+	.x-tray-pick,
+	.x-tray-loved > li {
+		animation: x-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.x-tray-row[aria-busy] > .x-tray-place:not([data-on]) {
+		animation: none;
+	}
+	.x-tray-ghost,
+	.x-tray-all svg,
+	html:has(.x-tray) [data-proto-switcher] {
+		transition: none;
+	}
+}
