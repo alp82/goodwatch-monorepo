@@ -36,6 +36,11 @@ def collect(remote):
     group = {
         "_id": None,
         "queued": {"$sum": 1},
+        # The crawler excludes deleted TMDB titles; they are not remaining sweep work.
+        "excluded_unattempted": {"$sum": {"$cond": [{"$and": [
+            {"$eq": ["$tmdb_deleted", True]},
+            {"$eq": [{"$ifNull": ["$crawled_at", None]}, None]},
+        ]}, 1, 0]}},
         "attempted": {"$sum": {"$cond": [{"$ne": [{"$ifNull": ["$crawled_at", None]}, None]}, 1, 0]}},
         "scored": {"$sum": {"$cond": [{"$gt": [{"$ifNull": ["$user_score_original", 0]}, 0]}, 1, 0]}},
         "attempted_last_two_hours": {"$sum": {"$cond": [{"$gte": ["$crawled_at", cutoff]}, 1, 0]}},

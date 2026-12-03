@@ -16,7 +16,14 @@ def progress_lines(snapshot, previous):
     lines = [f"Progress: {100 * mongo['scored'] / total:.1f}% scored (Mongo), "
              f"{100 * snapshot['crate']['scored'] / total:.1f}% scored (Crate); "
              f"{100 * mongo['attempted'] / total:.1f}% attempted (Mongo queue denominator)."]
-    remaining = max(0, total - mongo["attempted"])
+    excluded = mongo.get("excluded_unattempted", 0)
+    sweep_total = max(0, total - excluded)
+    remaining = max(0, sweep_total - mongo["attempted"])
+    if excluded:
+        coverage = 100 * (sweep_total - remaining) / sweep_total if sweep_total else 100
+        lines.append(f"First-sweep coverage: {coverage:.1f}%; "
+                     f"{remaining:,} eligible titles remain; "
+                     f"{excluded:,} unattempted deleted TMDB titles excluded.")
     if not remaining:
         return lines + ["First sweep: complete."]
     if snapshot.get("source_block"):

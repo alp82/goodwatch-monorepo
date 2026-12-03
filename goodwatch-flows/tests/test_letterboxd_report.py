@@ -12,6 +12,24 @@ import letterboxd_report
 
 
 class ReportTests(unittest.TestCase):
+    def test_deleted_unattempted_titles_do_not_extend_the_first_sweep(self):
+        snapshot = self.snapshot()
+        snapshot["mongo"].update(queued=1000, attempted=900, excluded_unattempted=100)
+        previous = {"checked_at": "2026-10-31T16:41:00+00:00", "mongo": {"attempted": 899}}
+        lines = "\n".join(letterboxd_report.progress_lines(snapshot, previous))
+        self.assertIn("First sweep: complete", lines)
+        self.assertIn("100.0%", lines)
+        self.assertIn("100 unattempted deleted", lines)
+        self.assertNotIn("First-sweep ETA", lines)
+
+    def test_eta_uses_only_remaining_eligible_titles(self):
+        snapshot = self.snapshot()
+        snapshot["mongo"].update(queued=1000, attempted=800, excluded_unattempted=100)
+        previous = {"checked_at": "2026-10-31T16:41:00+00:00", "mongo": {"attempted": 700}}
+        lines = "\n".join(letterboxd_report.progress_lines(snapshot, previous))
+        self.assertIn("about 1.0 days", lines)
+        self.assertIn("100 unattempted deleted", lines)
+
     def snapshot(self):
         return {"checked_at": "2026-11-01T16:41:00+00:00", "mongo": {"scored": 120, "attempted": 130,
                 "queued": 1000, "unrated": 8, "error": 2}, "crate": {"scored": 115, "with_vote_count": 115,
