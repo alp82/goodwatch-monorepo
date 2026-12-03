@@ -1,0 +1,464 @@
+/* PROTOTYPE (start page, round 4) - throwaway, never merge. The kit's shared tag picker (TagPicker.tsx).
+   A popover on the site's menu surface (ui/filter-bar/motion MENU) under the tag, and on a phone the inside of the
+   site's bottom sheet. Every class is prefixed `sk-`. Only transform and opacity move. */
+
+.sk-pick {
+	--sk-row: 32px;
+	position: absolute;
+	z-index: 80;
+	display: flex;
+	flex-direction: column;
+	transform-origin: var(--sk-arrow, 50%) 0;
+	animation: sk-pick-in 0.16s ease-out both;
+}
+.sk-pick[data-above] {
+	transform-origin: var(--sk-arrow, 50%) 100%;
+}
+@keyframes sk-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px) scale(0.98);
+	}
+}
+.sk-pick[data-above] {
+	animation-name: sk-pick-in-above;
+}
+@keyframes sk-pick-in-above {
+	from {
+		opacity: 0;
+		transform: translateY(6px) scale(0.98);
+	}
+}
+.sk-pick-arrow {
+	position: absolute;
+	top: -6px;
+	left: calc(var(--sk-arrow, 50%) - 6px);
+	width: 12px;
+	height: 12px;
+	border-top: 1px solid rgb(255 255 255 / 0.14);
+	border-left: 1px solid rgb(255 255 255 / 0.14);
+	border-top-left-radius: 3px;
+	background: rgb(18 26 42);
+	transform: rotate(45deg);
+}
+.sk-pick[data-above] .sk-pick-arrow {
+	top: auto;
+	bottom: -6px;
+	transform: rotate(225deg);
+}
+
+/* The search field: the site's filter search (ui/filter-bar/FilterGroups FilterSearchField), a size smaller. */
+.sk-search {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 9px;
+	height: 36px;
+	margin: 10px 10px 0;
+	padding: 0 11px;
+	border-radius: 11px;
+	background: rgb(255 255 255 / 0.06);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	transition: box-shadow 0.12s ease-out;
+}
+.sk-search:focus-within {
+	box-shadow: inset 0 0 0 1px rgb(245 158 11 / 0.7);
+}
+.sk-search > svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: rgb(107 114 128);
+}
+.sk-search input {
+	flex: 1;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-size: 14px;
+	color: #fff;
+	outline: none;
+	box-shadow: none;
+}
+.sk-search input::placeholder {
+	color: rgb(107 114 128);
+}
+.sk-search input::-webkit-search-cancel-button {
+	display: none;
+}
+.sk-search-clear {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 9999px;
+	cursor: pointer;
+	color: rgb(107 114 128);
+	outline: none;
+}
+.sk-search-clear:hover,
+.sk-search-clear:focus-visible {
+	color: #fff;
+}
+.sk-search-clear svg {
+	width: 16px;
+	height: 16px;
+}
+.sk-search-busy {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 9999px;
+	background: #fbbf24;
+	animation: sk-wait 0.5s ease-in-out infinite alternate;
+}
+
+/* The tabs: the first view, then one per kind of tag. Quiet selection (ui/selection: never a solid amber fill). */
+.sk-tabs {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 1px;
+	padding: 7px 10px 5px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.sk-tabs::-webkit-scrollbar {
+	display: none;
+}
+.sk-tab {
+	flex: none;
+	height: 26px;
+	padding: 0 9px;
+	border-radius: 8px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(156 163 175);
+	outline: none;
+	transition:
+		background-color 0.12s ease-out,
+		color 0.12s ease-out;
+}
+@media (hover: hover) {
+	.sk-tab:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.06);
+	}
+}
+.sk-tab[aria-selected="true"] {
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.sk-tab:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+
+/* The words. Six rows show; a longer list (the tropes, a search) scrolls inside. */
+.sk-body {
+	flex: none;
+	height: calc(var(--sk-row) * 6);
+	margin: 0 6px;
+	padding: 0 4px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+.sk-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--sk-cols, 3), minmax(0, 1fr));
+	column-gap: 2px;
+}
+.sk-word {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	height: var(--sk-row);
+	padding: 0 9px;
+	border-radius: 8px;
+	cursor: pointer;
+	text-align: left;
+	outline: none;
+	transition: background-color 0.1s ease-out;
+}
+.sk-word b {
+	flex: 0 0 auto;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 14.5px;
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--sk-hue, #e5e7eb);
+}
+/* The kind's small caption gives way before the name does. */
+.sk-word small {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: rgb(107 114 128);
+}
+/* One to a row (a search): the name keeps its width, the site's line about the tag takes the rest. */
+.sk-grid[data-rows] .sk-word b {
+	flex: none;
+	max-width: 62%;
+}
+.sk-word em {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-style: normal;
+	color: rgb(156 163 175);
+}
+@media (hover: hover) {
+	.sk-word:hover {
+		background: rgb(255 255 255 / 0.07);
+	}
+}
+.sk-word:active {
+	background: rgb(255 255 255 / 0.14);
+}
+.sk-word[data-active],
+.sk-word:focus-visible {
+	background: rgb(255 255 255 / 0.09);
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.sk-more {
+	padding: 8px 9px 10px;
+	font-size: 12.5px;
+	color: rgb(107 114 128);
+}
+.sk-none {
+	padding: 16px 9px;
+	font-size: 14px;
+	line-height: 1.45;
+	color: rgb(156 163 175);
+}
+.sk-wait {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 2px;
+}
+.sk-wait i {
+	display: block;
+	height: 14px;
+	margin: 9px 9px;
+	border-radius: 7px;
+	background: rgb(255 255 255 / 0.07);
+	animation: sk-wait 0.9s ease-in-out infinite alternate;
+}
+.sk-wait i:nth-child(3n) {
+	width: 62%;
+}
+.sk-wait i:nth-child(3n + 1) {
+	width: 78%;
+	animation-delay: 0.15s;
+}
+.sk-wait i:nth-child(3n + 2) {
+	width: 48%;
+	animation-delay: 0.3s;
+}
+@keyframes sk-wait {
+	to {
+		opacity: 0.4;
+	}
+}
+
+/* What the word under the pointer (or the keys) makes: "Funny movies with an unreliable narrator". */
+.sk-peek {
+	flex: none;
+	height: 28px;
+	margin-top: 4px;
+	padding: 0 19px;
+	overflow: hidden;
+	border-top: 1px solid rgb(255 255 255 / 0.07);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12.5px;
+	line-height: 27px;
+	color: rgb(107 114 128);
+}
+.sk-peek[data-on] {
+	color: #f3f4f6;
+}
+.sk-pick > .sk-peek:last-child {
+	height: 32px;
+	padding-bottom: 4px;
+}
+
+/* Keep this tag for the next rolls; take it away (a spark of three). */
+.sk-foot {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 4px 8px 6px;
+	border-top: 1px solid rgb(255 255 255 / 0.07);
+}
+.sk-keep,
+.sk-remove {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	height: 34px;
+	padding: 0 10px;
+	border-radius: 10px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.12s ease-out,
+		color 0.12s ease-out;
+}
+.sk-keep[aria-checked="true"] {
+	color: #fff;
+}
+.sk-keep:disabled {
+	cursor: default;
+	opacity: 0.45;
+}
+@media (hover: hover) {
+	.sk-keep:not(:disabled):hover,
+	.sk-remove:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.06);
+	}
+}
+.sk-keep:focus-visible,
+.sk-remove:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.sk-remove {
+	gap: 5px;
+	margin-left: auto;
+	color: rgb(156 163 175);
+}
+.sk-remove svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* In the phone's sheet: the same parts at a thumb's size; the sheet scrolls, not the list. */
+.sk-sheet-head {
+	padding-bottom: 2px;
+}
+.sk-sheet-head .sk-search {
+	height: 42px;
+	margin: 2px 14px 0;
+}
+.sk-sheet-head .sk-search input {
+	font-size: 16px;
+}
+.sk-sheet-head .sk-tabs {
+	padding: 9px 14px 7px;
+}
+.sk-sheet-head .sk-tab {
+	height: 32px;
+	padding: 0 11px;
+	font-size: 14px;
+}
+.sk-body[data-sheet] {
+	--sk-row: 44px;
+	height: auto;
+	min-height: calc(var(--sk-row) * 4);
+	margin: 0 8px;
+	padding: 0 4px 10px;
+	overflow: visible;
+}
+.sk-body[data-sheet] .sk-word b {
+	font-size: 16px;
+}
+.sk-body[data-sheet] .sk-word em {
+	font-size: 13px;
+}
+.sk-foot[data-sheet] {
+	justify-content: flex-start;
+	gap: 12px;
+	padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.sk-foot[data-sheet] .sk-keep,
+.sk-foot[data-sheet] .sk-remove {
+	height: 44px;
+	font-size: 14.5px;
+}
+/* Beside the switch, not in the corner (thumbs, and whatever floats at the bottom right of a phone). */
+.sk-foot[data-sheet] .sk-remove {
+	margin-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sk-pick,
+	.sk-wait i,
+	.sk-search-busy {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 4: the match badge on a poster (MatchBadge in recs.tsx) and the poster that is the love toggle
+   (LovePoster): the start page's own `.loved-*` look (ui/start/spotlight/spotlight.css), which this route links. */
+
+.sk-match-box {
+	position: relative;
+	width: 100%;
+}
+.sk-match {
+	position: absolute;
+	z-index: 34;
+	display: flex;
+	pointer-events: none;
+}
+/* Where the site hangs it on a member's cards: under the GoodWatch score, at the poster's top right. */
+.sk-match[data-at="under-score"] {
+	top: 33px;
+	right: 5px;
+}
+.sk-match[data-at="top-left"] {
+	top: 6px;
+	left: 6px;
+}
+.sk-match[data-at="bottom-left"] {
+	bottom: 6px;
+	left: 6px;
+}
+.sk-match[data-at="bottom-right"] {
+	right: 6px;
+	bottom: 6px;
+}
+.sk-match > span {
+	margin-top: 0;
+	pointer-events: auto;
+}
+.sk-match-in {
+	animation: sk-match-in 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes sk-match-in {
+	from {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.sk-match-in {
+		animation: none;
+	}
+}

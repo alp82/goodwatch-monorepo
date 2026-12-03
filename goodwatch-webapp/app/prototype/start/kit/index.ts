@@ -20,3 +20,27 @@ export {
 	type QuizInput,
 	type QuizPicks as QuizPicksState,
 } from "./quiz"
+// Round 4
+export { TagPicker, type TagPickerProps } from "./TagPicker"
+export {
+	useTagPicker,
+	choicesOfTab,
+	pickerUrl,
+	PICKER_TAB_NAME,
+	type UseTagPicker,
+	type PickerTab,
+} from "./useTagPicker"
+export {
+	useRecs,
+	fetchRecs,
+	recsUrl,
+	matchFor,
+	useMatches,
+	MatchBadge,
+	LovePoster,
+	type RecsInput,
+	type UseRecs,
+	type UseMatches,
+	type MatchAt,
+} from "./recs"
+export { DEMO_TASTES } from "./demo-tastes"

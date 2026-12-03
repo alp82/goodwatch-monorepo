@@ -166,3 +166,75 @@ export const sparkOfChoice = (choice: Omit<TagChoice, "part" | "written">): Spar
 
 export const titleId = (title: Pick<SparkTitle, "media_type" | "tmdb_id">) =>
 	`${title.media_type}-${title.tmdb_id}`
+
+// ---------------------------------------------------------------------------------------------------------
+// Round 4: the shared tag picker and the recommendations read (README.md, "Round 4").
+
+/** Round 4. A tag choice as the picker shows it: with what the tag itself is, in one line, when the site says it. */
+export type PickerChoice = TagChoice & {
+	/** The tag's own one-liner ("The one telling the story can't be trusted."), for a hint under the search. */
+	about: string | null
+}
+
+/** Round 4. `/prototype/start-tag-choices?view=picker`: everything `<TagPicker>` shows for one tag of one spark. */
+export type TagPickerResponse = {
+	spark: { id: string; parts: TagPart[] } | null
+	slot: number | "add" | null
+	/** The search as the server read it; "" for the whole picker. */
+	q: string
+	/** The kinds that have choices, in tab order (mood, trope, genre, era, place, theme, style). */
+	kinds: SparkPartKind[]
+	/**
+	 * Without `q`: every kind's choices, kind after kind (a kind's own order: moods as the site lists them, decades by
+	 * year, the rest the fullest first). With `q`: only the matches, best first, across all kinds.
+	 */
+	choices: PickerChoice[]
+	/** Without `q`: the first view, "Good with <the other tags>": about 12 `sparkId`s across kinds, tropes among them. */
+	best: string[]
+	/** A spark of three tags, asked about one of them: the spark the other two make, when it is one. */
+	remove: TagChoicesResponse["remove"]
+	/** With `q`: the search also looked through every trope with a page (false while that index loads). */
+	deep: boolean
+}
+
+/** Round 4. A title key as the recommendations' requests spell it: "movie:603", "show:1396". */
+export type RecKey = string
+export const recKey = (title: Pick<SparkTitle, "media_type" | "tmdb_id">): RecKey =>
+	`${title.media_type}:${title.tmdb_id}`
+
+/** Round 4. One recommended title. */
+export type RecTitle = SparkTitle & {
+	/** The site's GoodWatch match for this taste, 50 to 99 (see README "Round 4": what the number is). */
+	match: number
+	/** "Because you loved Arrival": the loved title this one is closest to. */
+	because: string
+	/** That loved title's key ("movie:329865"). */
+	becauseKey: RecKey
+	/** Up to three fingerprint keys that drive the match ("psychological", "slow_burn"); labels via `reasonLabel`. */
+	reasons: string[]
+}
+
+/** Round 4. `/prototype/start-recs`. */
+export type RecsResponse = {
+	/** Best first. Empty when no loved title is known to the snapshot. */
+	titles: RecTitle[]
+	/** The loved titles as the server read them (the ones it knows), in the order asked. */
+	loved: SparkTitle[]
+	/** The spark ranked, when `within` was asked and names one. */
+	within: string | null
+	/** Always "snapshot" here: the in-memory taste vector (the harness has no Qdrant). */
+	source: "snapshot"
+}
+
+/** Round 4. `/prototype/start-recs?match=…`: the match of titles already on screen, by `recKey`. */
+export type MatchResponse = { match: Record<RecKey, number>; reasons: Record<RecKey, string[]> }
+
+/** Round 4. A ready taste to try on: three loved titles everybody knows. */
+export type DemoTaste = {
+	key: string
+	/** "Big ideas in space". */
+	name: string
+	/** One short line of what this taste is after. */
+	line: string
+	loved: SparkTitle[]
+}

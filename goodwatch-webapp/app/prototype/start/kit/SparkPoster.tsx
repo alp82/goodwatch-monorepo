@@ -5,6 +5,7 @@
 import type { ReactNode } from "react"
 import { MovieTvCard } from "~/ui/MovieTvCard"
 import type { SizeRule } from "~/utils/tmdb-image"
+import { type MatchAt, MatchBadge } from "./recs"
 import type { SparkTitle } from "./types"
 
 /** The card's width is its box's: these say how wide that is per viewport, so the right poster file loads. */
@@ -20,6 +21,9 @@ export function SparkPoster({
 	maxWidth = 200,
 	priority,
 	actions,
+	match,
+	matchReasons,
+	matchAt,
 }: {
 	title: SparkTitle
 	/** The poster's displayed widths (`[media query | null, length][]`), when the box isn't a rail card's. */
@@ -30,8 +34,14 @@ export function SparkPoster({
 	priority?: "eager" | "high"
 	/** `false` leaves the hover actions off (a click still opens the title page). */
 	actions?: false
+	/** Round 4. With a number (50 to 99, from `useRecs` or `useMatches`), the site's match pill sits on the poster. */
+	match?: number | null
+	/** Round 4. Fingerprint keys shown as chips when the pill is hovered (`RecTitle.reasons`). */
+	matchReasons?: string[]
+	/** Round 4. Where the pill sits: "under-score" (default, as on a member's cards), "top-left", "bottom-left", "bottom-right". */
+	matchAt?: MatchAt
 }): ReactNode {
-	return (
+	const card = (
 		<MovieTvCard
 			details={{
 				tmdb_id: title.tmdb_id,
@@ -48,5 +58,13 @@ export function SparkPoster({
 			posterPriority={priority}
 			{...(actions === false ? { actions: false as const } : {})}
 		/>
+	)
+	// Without a match the card is exactly what it was in rounds 1 to 3.
+	if (match === null || match === undefined) return card
+	return (
+		<div className="sk-match-box">
+			{card}
+			<MatchBadge match={match} reasons={matchReasons} at={matchAt} />
+		</div>
 	)
 }

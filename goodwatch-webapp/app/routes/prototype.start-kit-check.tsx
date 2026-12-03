@@ -1,17 +1,26 @@
-// PROTOTYPE (start page, round 3) - throwaway, never merge. The kit's own check of its round 3 pieces, away from the
+// PROTOTYPE (start page, round 3 and 4) - throwaway, never merge. The kit's own check of its round 3 pieces, away from the
 // variants: /prototype/start-kit-check?seed=abc. A two-or-three-part deal, a tag's choices, and the quiz (the hook
 // alone, and the real panels). Not a design: plain boxes.
+// Round 4 (the first two sections): the shared tag picker (<TagPicker>) and the recommendations (useRecs, useMatches,
+// <LovePoster>, DEMO_TASTES). Browser check: node ~/.cache/gw-start-proto-harness/shot-kit4.mjs
 import type { LinksFunction, LoaderFunctionArgs } from "@remix-run/node"
 import { json } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import {
+	DEMO_TASTES,
+	LovePoster,
 	QuizCard,
 	type Spark,
 	SparkPoster,
+	type SparkTitle,
+	TagPicker,
+	recKey,
 	sparkOfChoice,
 	titleId,
+	useMatches,
 	useQuiz,
+	useRecs,
 	useSparkResults,
 	useSparks,
 	useTagChoices,
@@ -31,6 +40,175 @@ export async function loader({ request }: LoaderFunctionArgs) {
 	return json({ sparks, seed }, { headers: { "Cache-Control": "private, no-store" } })
 }
 
+/** Round 4: the spark's tags as buttons, each opening the kit's one picker. */
+function PickerCheck({ spark, onSpark }: { spark: Spark; onSpark: (spark: Spark) => void }) {
+	const [slot, setSlot] = useState<number | "add" | null>(null)
+	const [keptKey, setKeptKey] = useState<string | null>(null)
+	const [said, setSaid] = useState("nothing chosen yet")
+	const anchor = useRef<HTMLElement | null>(null)
+	const part = typeof slot === "number" ? spark.parts[slot] : null
+	const open = (next: number | "add", el: HTMLElement) => {
+		anchor.current = el
+		setSlot((was) => (was === next ? null : next))
+	}
+	return (
+		<section data-check="r4-picker" className="space-y-3">
+			<h2 className="text-lg font-semibold">Round 4: the tag picker (TagPicker)</h2>
+			<p className="text-2xl font-bold" data-r4-spark={spark.id}>
+				{spark.label}
+			</p>
+			<p className="text-gray-300">{spark.line}</p>
+			<div className="flex flex-wrap items-center gap-4">
+				{spark.parts.map((p, i) => (
+					<button
+						key={`${p.kind}:${p.key}`}
+						type="button"
+						data-r4-tag={i}
+						aria-expanded={slot === i}
+						className="cursor-pointer rounded-xl px-3 py-1 text-2xl font-extrabold outline-none ring-1 ring-white/15 focus-visible:ring-2 focus-visible:ring-amber-400"
+						style={{ color: p.hue ?? undefined }}
+						onClick={(event) => open(i, event.currentTarget)}
+					>
+						{p.name}
+						{keptKey === `${p.kind}:${p.key}` ? <small className="ml-2 text-xs text-amber-300">kept</small> : null}
+					</button>
+				))}
+				{spark.parts.length < 3 ? (
+					<button
+						type="button"
+						data-r4-tag="add"
+						aria-expanded={slot === "add"}
+						className="cursor-pointer rounded-xl px-3 py-1 text-2xl font-extrabold text-gray-400 outline-none ring-1 ring-white/15 focus-visible:ring-2 focus-visible:ring-amber-400"
+						onClick={(event) => open("add", event.currentTarget)}
+					>
+						+
+					</button>
+				) : null}
+			</div>
+			<p className="text-sm text-gray-400" data-r4-said="">
+				{said}
+			</p>
+			<TagPicker
+				spark={spark}
+				slot={slot ?? 0}
+				anchorRef={anchor}
+				open={slot !== null}
+				onClose={() => setSlot(null)}
+				onChoose={(choice, next, byKey) => {
+					setSaid(`chose ${choice.part.kind} ${choice.part.name} → ${choice.label}`)
+					onSpark(next)
+					// Chosen with Enter: the new tag's button takes the focus (the old one is gone).
+					if (byKey)
+						setTimeout(() => {
+							const at = next.parts.findIndex((p) => p.kind === choice.part.kind && p.key === choice.part.key)
+							document.querySelector<HTMLElement>(`[data-r4-tag="${at}"]`)?.focus()
+						}, 50)
+				}}
+				kept={!!part && keptKey === `${part.kind}:${part.key}`}
+				onToggleKeep={() => part && setKeptKey((was) => (was === `${part.kind}:${part.key}` ? null : `${part.kind}:${part.key}`))}
+				onRemove={(next) => {
+					setSaid(`removed → ${next.label}`)
+					onSpark(next)
+				}}
+			/>
+		</section>
+	)
+}
+
+/** Round 4: try a taste on, or tap posters; picks from the whole catalog or from the spark, and match badges. */
+function RecsCheck({ spark, titles }: { spark: Spark | null; titles: SparkTitle[] }) {
+	const [loved, setLoved] = useState<SparkTitle[]>([])
+	const [inside, setInside] = useState(false)
+	const [taste, setTaste] = useState<string | null>(null)
+	const recs = useRecs({ loved, within: inside ? spark?.id : null, count: 12 })
+	const matches = useMatches(titles, loved)
+	const isLoved = (title: SparkTitle) => loved.some((t) => recKey(t) === recKey(title))
+	return (
+		<section data-check="r4-recs" className="space-y-3">
+			<h2 className="text-lg font-semibold">Round 4: recommendations (useRecs, useMatches, LovePoster, DEMO_TASTES)</h2>
+			<div className="flex flex-wrap gap-2">
+				{DEMO_TASTES.map((t) => (
+					<button
+						key={t.key}
+						type="button"
+						data-r4-taste={t.key}
+						aria-pressed={taste === t.key}
+						title={`${t.line} (${t.loved.map((l) => l.title).join(", ")})`}
+						className={`flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1 text-sm ring-1 ${taste === t.key ? "bg-white/10 ring-white/40" : "ring-white/15"}`}
+						onClick={() => {
+							setTaste(t.key)
+							setLoved(t.loved)
+						}}
+					>
+						<span className="flex">
+							{t.loved.map((l) => (
+								<img
+									key={l.tmdb_id}
+									alt=""
+									className="-ml-1 h-9 w-6 rounded-sm object-cover first:ml-0"
+									src={`https://image.tmdb.org/t/p/w92${l.poster_path}`}
+								/>
+							))}
+						</span>
+						{t.name}
+					</button>
+				))}
+				<button
+					type="button"
+					data-r4-clear=""
+					className="cursor-pointer rounded-xl px-3 py-1 text-sm ring-1 ring-white/15"
+					onClick={() => {
+						setTaste(null)
+						setLoved([])
+					}}
+				>
+					Clear
+				</button>
+				<label className="flex items-center gap-2 text-sm">
+					<input type="checkbox" data-r4-inside="" checked={inside} onChange={(e) => setInside(e.target.checked)} />
+					only from this spark
+				</label>
+			</div>
+			<p className="text-sm text-gray-400">
+				Tap posters you loved (the whole poster is the toggle; the pills are each title's match for the taste so far):
+			</p>
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-4" data-r4-love="">
+				{titles.slice(0, 12).map((title) => (
+					<LovePoster
+						key={titleId(title)}
+						title={title}
+						loved={isLoved(title)}
+						inert={loved.length >= 10}
+						match={isLoved(title) ? null : matches.of(title)}
+						onToggle={() => {
+							setTaste(null)
+							setLoved((was) =>
+								was.some((t) => recKey(t) === recKey(title))
+									? was.filter((t) => recKey(t) !== recKey(title))
+									: [...was, title].slice(0, 10),
+							)
+						}}
+					/>
+				))}
+			</div>
+			<p className="text-sm text-gray-400" data-r4-recs-state="">
+				loved {loved.length} ({loved.map((t) => t.title).join(", ") || "none"}), picks {recs.titles.length}
+				{recs.loading ? ", loading" : ""}
+				{recs.stale ? ", stale" : ""}
+				{recs.failed ? ", failed" : ""}
+			</p>
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-4" data-r4-picks="">
+				{recs.titles.map((title) => (
+					<div key={titleId(title)} style={{ opacity: recs.stale ? 0.5 : 1 }}>
+						<SparkPoster title={title} match={title.match} matchReasons={title.reasons} />
+						<p className="mt-1 text-xs text-gray-400">{title.because}</p>
+					</div>
+				))}
+			</div>
+		</section>
+	)
+}
+
 export default function KitCheck() {
 	const data = useLoaderData<typeof loader>()
 	const deal = useSparks(data.sparks, data.seed, { parts: "2-3" })
@@ -44,7 +222,18 @@ export default function KitCheck() {
 	const titles = results.titles.slice(0, 18)
 	return (
 		<main className="mx-auto max-w-6xl space-y-10 px-4 pt-6 pb-40 text-gray-100" data-kit-check="">
-			<h1 className="text-2xl font-bold">Start prototype: kit check (round 3)</h1>
+			<h1 className="text-2xl font-bold">Start prototype: kit check (rounds 3 and 4)</h1>
+
+			{shown ? (
+				<PickerCheck
+					spark={shown}
+					onSpark={(next) => {
+						setSpark(next)
+						setSlot(null)
+					}}
+				/>
+			) : null}
+			<RecsCheck spark={shown} titles={titles} />
 
 			<section data-check="deal" className="space-y-2">
 				<h2 className="text-lg font-semibold">Two-or-three-part deal ({deal.seed})</h2>

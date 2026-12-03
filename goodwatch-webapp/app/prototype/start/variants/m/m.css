@@ -1,0 +1,1852 @@
+/* PROTOTYPE (start page, round 3) - throwaway, never merge. Variant m, "Tonight I want" (from h, "The whole room").
+   The spark's tags are the headline: one large sentence over the painted room, every tag a word that can be changed.
+   Under it the spark's line, the dice, and the spark's list as one row of posters on the room's floor, higher on the
+   first screen than in h. Every class starts with m-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width. The stage is a column of fixed heights down to the row: the strip, the sentence (`--m-sayh`, as many
+   lines as a sentence may take), the line under it, the dice, a band of room, the row's bar. So the row starts at
+   `--m-rail-top` whatever is rolled, and the painting hangs so that the row stands on the floor in front of the
+   sofa. */
+
+.m-page {
+	--m-bg: var(--color-gray-900, #101828);
+	--m-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.m-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.m-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.m-stage {
+	/* The screen under the site's header. */
+	--m-v: calc(100svh - 4rem);
+	/* The row: how many posters stand across, a poster's width and height. */
+	--m-pad: 16px;
+	--m-n: 2.8;
+	--m-gaps: 2;
+	--m-gx: 10px;
+	--m-col: calc(min(100cqw, 1280px) - var(--m-pad) * 2);
+	--m-cw: calc((var(--m-col) - var(--m-gaps) * var(--m-gx)) / var(--m-n));
+	--m-ph: calc(var(--m-cw) * 1.5 - 4px);
+	--m-barh: 46px;
+
+	/* The column above the row (a phone): the strip, the sentence (three lines; a long one is set smaller), its
+	   line (three), the dice. */
+	--m-strip: 50px;
+	--m-sayl: 50px;
+	--m-sayh: calc(var(--m-sayl) * 3 + 24px);
+	--m-lineh: 66px;
+	--m-goh: 84px;
+	--m-band: 0px;
+	--m-top: calc(var(--m-strip) + var(--m-sayh) + var(--m-lineh) + var(--m-goh) + var(--m-band));
+	--m-rail-top: calc(var(--m-top) + var(--m-barh));
+	--m-H: calc(var(--m-rail-top) + var(--m-ph) + 12px);
+
+	/* The painting: a little wider than the screen, so the bookcases are mostly off its edges; the sofa's foot
+	   (`--m-sofa` of the painting's height) stands where the row begins. */
+	--m-sofa: 0.74;
+	--m-iw: 112cqw;
+	--m-ih: calc(var(--m-iw) * var(--start-hw));
+	--start-img-w: var(--m-iw);
+	--start-img-h: var(--m-ih);
+	--start-img-left: calc(50cqw - var(--m-iw) * var(--start-fcx));
+	--start-img-top: min(0px, calc(var(--m-rail-top) + 14px - var(--m-ih) * var(--m-sofa)));
+	background: var(--m-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.m-stage {
+		--m-pad: 32px;
+		--m-n: 4;
+		--m-gaps: 3;
+		--m-gx: 14px;
+	}
+}
+/* The title card (a wide screen): the sentence stands centered over the window, the sofa shows in the band under
+   the dice, and the row stands on the floor in front of it. The painting is as tall as the column needs: its top is
+   cut (the wall above the window), so the window and the sofa sit high; it is narrower than a wide screen, and its
+   sides (the bookcases) go over into night. */
+@media (min-width: 768px) {
+	.start-stage.m-stage {
+		--m-n: 5;
+		--m-gaps: 4;
+		--m-strip: 54px;
+		--m-sayl: 60px;
+		--m-sayh: calc(var(--m-sayl) * 2 + 24px);
+		--m-lineh: 54px;
+		--m-goh: 88px;
+		--m-band: clamp(36px, calc(var(--m-v) - 700px), 110px);
+		--m-sofa: 0.81;
+		--m-ih: min(calc((var(--m-rail-top) + 14px) / 0.58), calc(116cqw * var(--start-hw)));
+		--m-iw: calc(var(--m-ih) / var(--start-hw));
+		/* The middle of the words, for the night behind them. */
+		--m-cy: calc(var(--m-strip) + (var(--m-sayh) + var(--m-lineh)) / 2 + 8px);
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.m-stage {
+		--m-n: 6;
+		--m-gaps: 5;
+	}
+}
+@media (min-width: 900px) {
+	.start-stage.m-stage {
+		--m-sayl: 64px;
+	}
+}
+@media (min-width: 1100px) {
+	.start-stage.m-stage {
+		--m-sayl: 72px;
+		--m-band: clamp(36px, calc(var(--m-v) - 724px), 110px);
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.m-stage {
+		--m-n: 7;
+		--m-gaps: 6;
+	}
+}
+/* A short screen: one more poster across, so the row is lower and the page under it still shows. */
+@media (min-width: 1024px) and (max-height: 800px) {
+	.start-stage.m-stage {
+		--m-n: 7;
+		--m-gaps: 6;
+	}
+}
+@media (min-width: 1280px) and (max-height: 800px) {
+	.start-stage.m-stage {
+		--m-n: 8;
+		--m-gaps: 7;
+	}
+}
+
+/* A member's row has nothing on its bar but the arrows: where there are none (touch), the bar is a small gap. */
+@media (max-width: 767.98px), (hover: none) {
+	.start-stage.m-stage[data-m-bare] {
+		--m-barh: 18px;
+	}
+}
+
+.m-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way: night under the header and behind the words, the floor under the row going over
+   into the page's own color, and the bookcases at the painting's sides fading out, so they never stand as walls. */
+.m-veil {
+	--m-il: var(--start-img-left);
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		/* The floor under the row, going over into the page's own color. */
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--m-top) - 40px),
+			rgb(16 24 40 / 0.5) calc(var(--m-rail-top) - 4px),
+			rgb(16 24 40 / 0.78) calc(var(--m-rail-top) + var(--m-ph) * 0.45),
+			var(--m-bg) calc(var(--m-rail-top) + var(--m-ph) - 6px)
+		),
+		/* Night behind the sentence and its line. */
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.82) 0,
+			rgb(8 12 24 / 0.66) calc(var(--m-strip) + var(--m-sayh) * 0.5),
+			rgb(8 12 24 / 0.6) calc(var(--m-strip) + var(--m-sayh) + var(--m-lineh) * 0.6),
+			rgb(8 12 24 / 0.18) calc(var(--m-strip) + var(--m-sayh) + var(--m-lineh) + 40px),
+			rgb(8 12 24 / 0) calc(var(--m-top) - 6px)
+		),
+		/* The bookcases at the sides. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.86) 0,
+			rgb(16 24 40 / 0.5) calc(var(--m-il) + var(--m-iw) * 0.14),
+			rgb(16 24 40 / 0) calc(var(--m-il) + var(--m-iw) * 0.24),
+			rgb(16 24 40 / 0) calc(var(--m-il) + var(--m-iw) * 0.78),
+			rgb(16 24 40 / 0.5) calc(var(--m-il) + var(--m-iw) * 0.88),
+			rgb(16 24 40 / 0.86) 100%
+		);
+}
+@media (min-width: 768px) {
+	.m-veil {
+		background:
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--m-top) - 56px),
+				rgb(16 24 40 / 0.46) calc(var(--m-rail-top) - 6px),
+				rgb(16 24 40 / 0.7) calc(var(--m-rail-top) + var(--m-ph) * 0.5),
+				var(--m-bg) calc(var(--m-rail-top) + var(--m-ph) - 4px)
+			),
+			/* A pool of night behind the words: every one of them reads over the window. */
+			radial-gradient(
+				ellipse 640px 230px at 50% var(--m-cy),
+				rgb(8 12 24 / 0.8) 0,
+				rgb(8 12 24 / 0.7) 40%,
+				rgb(8 12 24 / 0.34) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night under the header. */
+			linear-gradient(to bottom, rgb(8 12 24 / 0.8) 0, rgb(8 12 24 / 0.4) 60px, rgb(8 12 24 / 0) 150px),
+			/* The bookcases' upper shelves go dark first: what is left of them stands low, beside the sofa. */
+			radial-gradient(
+				ellipse calc(var(--m-il) + var(--m-iw) * 0.3) 82% at 0 0,
+				rgb(16 24 40 / 0.96) 0,
+				rgb(16 24 40 / 0.9) 46%,
+				rgb(16 24 40 / 0.5) 76%,
+				rgb(16 24 40 / 0) 100%
+			),
+			radial-gradient(
+				ellipse calc(var(--m-il) + var(--m-iw) * 0.3) 82% at 100% 0,
+				rgb(16 24 40 / 0.96) 0,
+				rgb(16 24 40 / 0.9) 46%,
+				rgb(16 24 40 / 0.5) 76%,
+				rgb(16 24 40 / 0) 100%
+			),
+			/* The painting's sides: the bookcases go over into night, and the night into the page. */
+			linear-gradient(
+				to right,
+				var(--m-bg) var(--m-il),
+				rgb(16 24 40 / 0.95) calc(var(--m-il) + var(--m-iw) * 0.06),
+				rgb(16 24 40 / 0.8) calc(var(--m-il) + var(--m-iw) * 0.14),
+				rgb(16 24 40 / 0.42) calc(var(--m-il) + var(--m-iw) * 0.205),
+				rgb(16 24 40 / 0) calc(var(--m-il) + var(--m-iw) * 0.285),
+				rgb(16 24 40 / 0) calc(var(--m-il) + var(--m-iw) * 0.725),
+				rgb(16 24 40 / 0.42) calc(var(--m-il) + var(--m-iw) * 0.805),
+				rgb(16 24 40 / 0.8) calc(var(--m-il) + var(--m-iw) * 0.87),
+				rgb(16 24 40 / 0.95) calc(var(--m-il) + var(--m-iw) * 0.94),
+				var(--m-bg) calc(var(--m-il) + var(--m-iw))
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind the sentence. Crossfades with the roll (opacity only). */
+.m-glow {
+	position: absolute;
+	left: 5%;
+	top: 20px;
+	width: 90%;
+	height: calc(var(--m-strip) + var(--m-sayh));
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--m-hue), transparent 76%);
+	opacity: 0.1;
+	animation: m-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 768px) {
+	.m-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--m-cy) - 230px);
+		width: 840px;
+		height: 460px;
+		opacity: 0.13;
+	}
+}
+@keyframes m-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.m-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	min-height: var(--m-H);
+	pointer-events: none;
+}
+.m-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: var(--m-top);
+}
+.m-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	padding-inline: 16px;
+}
+@media (min-width: 768px) {
+	.m-card {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.m-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--m-strip);
+	padding-top: 8px;
+}
+.m-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.m-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.m-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.m-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.m-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.m-pitch a:focus-visible,
+.m-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.m-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.m-strip {
+		padding-top: 14px;
+	}
+	.m-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1100px) {
+	.m-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.m-strip-mid {
+		grid-column: 2;
+	}
+	.m-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.m-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.m-doors::-webkit-scrollbar {
+	display: none;
+}
+.m-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.m-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the sentence (the page's H1) and the spark's line under it. Both boxes are of fixed height, the
+   sentence standing on its box's bottom edge, so the line and the dice never move when the words change. */
+
+.m-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	max-width: 1060px;
+	text-align: center;
+}
+.m-say-box {
+	display: flex;
+	flex: none;
+	align-items: flex-end;
+	justify-content: center;
+	width: 100%;
+	height: var(--m-sayh);
+	/* Room for the small label under the last line's words. */
+	padding-bottom: 22px;
+}
+
+.m-say {
+	margin: 0;
+	max-width: 100%;
+	font-size: 27px;
+	line-height: var(--m-sayl);
+	letter-spacing: -0.012em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.85),
+		0 2px 22px rgb(3 7 18 / 0.9);
+}
+/* A long sentence is set a size smaller, so it keeps to its box's lines. */
+.m-say[data-long] {
+	font-size: 24px;
+}
+.m-say[data-longer] {
+	font-size: 22px;
+}
+.m-say[data-longest] {
+	font-size: 20.5px;
+}
+@media (max-width: 389.98px) {
+	.m-say {
+		font-size: 24px;
+	}
+	.m-say[data-long] {
+		font-size: 21.5px;
+	}
+	.m-say[data-longer] {
+		font-size: 20px;
+	}
+	.m-say[data-longest] {
+		font-size: 19px;
+	}
+}
+@media (max-width: 339.98px) {
+	.m-say {
+		font-size: 21px;
+	}
+	.m-say[data-long] {
+		font-size: 19px;
+	}
+	.m-say[data-longer] {
+		font-size: 18px;
+	}
+	.m-say[data-longest] {
+		font-size: 17px;
+	}
+}
+.m-say-t {
+	color: rgb(229 231 235);
+}
+.m-say-t[data-in] {
+	animation: m-fade 0.5s ease-out 0.08s both;
+}
+/* A tag: its word, and under it what kind of thing it is. The label hangs under the line (its height is taken back
+   by a margin), so every line of the sentence is as high as the next. */
+.m-tag {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	max-width: 100%;
+	margin-inline: 0.04em;
+	vertical-align: baseline;
+}
+.m-word {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.1em;
+	max-width: 100%;
+	margin: 0;
+	padding: 0 0.12em 0 0.16em;
+	border-radius: 0.26em;
+	font: inherit;
+	line-height: 1.16;
+	letter-spacing: inherit;
+	text-align: left;
+	/* The word's own color, a little lighter so the dark ones (Dark, Deep) still read over the room. */
+	color: color-mix(in oklab, var(--m-tag-hue, #fff) 74%, #fff);
+	text-shadow: inherit;
+	cursor: pointer;
+	outline: none;
+	pointer-events: auto;
+	transition: background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.m-word:hover {
+		background: rgb(255 255 255 / 0.1);
+	}
+}
+.m-word:active {
+	background: rgb(255 255 255 / 0.16);
+}
+.m-word:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.m-word[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.62);
+	box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--m-tag-hue, #fff) 60%, transparent);
+}
+/* The word's reel: every row lies in the same cell, so the reel is as wide as the word that lands and one line
+   high; the old word and the ones that flick past take no width. */
+.m-slot {
+	display: inline-grid;
+	min-width: 0;
+	padding-bottom: 0.14em;
+	margin-bottom: -0.14em;
+}
+.m-slot[data-rolling] {
+	overflow: hidden;
+}
+.m-slot-row {
+	grid-area: 1 / 1;
+	min-width: 0;
+}
+.m-slot-live {
+	text-decoration: underline;
+	text-decoration-thickness: 0.055em;
+	text-underline-offset: 0.17em;
+	text-decoration-color: color-mix(in oklab, var(--m-tag-hue, #fff) 50%, transparent);
+	text-decoration-skip-ink: none;
+}
+.m-word:hover .m-slot-live,
+.m-word[aria-expanded="true"] .m-slot-live {
+	text-decoration-color: var(--m-tag-hue, #fff);
+}
+.m-slot-from,
+.m-slot-ghost {
+	width: 0;
+	white-space: nowrap;
+}
+.m-slot[data-rolling] > .m-slot-live {
+	animation: m-land 720ms both;
+	animation-delay: var(--m-d, 0ms);
+}
+.m-slot[data-rolling] > .m-slot-from {
+	animation: m-leave 240ms cubic-bezier(0.5, 0, 0.9, 0.5) both;
+	animation-delay: var(--m-d, 0ms);
+}
+.m-slot[data-rolling] > .m-slot-ghost {
+	animation: m-pass 280ms linear both;
+	animation-delay: calc(var(--m-d, 0ms) + 110ms + var(--m-k, 0) * 140ms);
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes m-land {
+	0%,
+	52% {
+		opacity: 0;
+		transform: translateY(105%);
+		animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+	}
+	53% {
+		opacity: 1;
+	}
+	86% {
+		opacity: 1;
+		transform: translateY(-7%);
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes m-leave {
+	to {
+		opacity: 0;
+		transform: translateY(-105%);
+	}
+}
+@keyframes m-pass {
+	0% {
+		opacity: 0;
+		transform: translateY(105%);
+	}
+	25%,
+	75% {
+		opacity: 0.42;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-105%);
+	}
+}
+.m-caret {
+	flex: none;
+	align-self: center;
+	width: 0.6em;
+	height: 0.6em;
+	margin-top: 0.12em;
+	opacity: 0.85;
+	transition: transform 0.2s ease-out;
+}
+.m-word[aria-expanded="true"] .m-caret {
+	transform: rotate(180deg);
+}
+/* What kind of thing the word is; where the word can be kept for the next rolls, the label is the lock. */
+.m-kind {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 18px;
+	margin: 1px 0 -19px;
+	padding: 0 7px;
+	border-radius: 999px;
+	font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+	font-size: 10.5px;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 6px rgb(3 7 18 / 0.95);
+}
+.m-kind::before {
+	content: attr(data-kind);
+}
+.m-lock {
+	flex: none;
+	width: 11px;
+	height: 11px;
+}
+button.m-kind {
+	position: relative;
+	cursor: pointer;
+	outline: none;
+	pointer-events: auto;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* A finger's worth of room around the small lock. */
+button.m-kind::after {
+	content: "";
+	position: absolute;
+	inset: -2px -8px -10px;
+}
+button.m-kind .m-lock {
+	opacity: 0.8;
+}
+@media (hover: hover) {
+	button.m-kind:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.12);
+	}
+}
+button.m-kind:active {
+	background: rgb(255 255 255 / 0.18);
+}
+button.m-kind:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+button.m-kind[aria-pressed="true"] {
+	color: #fcd34d;
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(252 211 77 / 0.45);
+}
+button.m-kind[aria-pressed="true"] .m-lock {
+	opacity: 1;
+}
+/* No sentence for these tags: they stand as large words with a plus between them. */
+.m-say[data-plain] .m-say-t {
+	margin-inline: 0.22em;
+	color: rgb(156 163 175);
+}
+/* A member's list instead of a spark: its name is the headline. */
+.m-say-door {
+	animation: m-fade 0.3s ease-out both;
+}
+.m-say-kicker {
+	margin-bottom: 2px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.m-door-head {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+@media (min-width: 768px) {
+	.m-caret {
+		width: 0.46em;
+		height: 0.46em;
+	}
+	.m-say {
+		font-size: 34px;
+		letter-spacing: -0.015em;
+	}
+	.m-say[data-long],
+	.m-say[data-longer] {
+		font-size: 31px;
+	}
+	.m-say[data-longest] {
+		font-size: 28px;
+	}
+	.m-slot-row {
+		white-space: nowrap;
+	}
+	.m-kind {
+		font-size: 11px;
+	}
+}
+@media (min-width: 900px) {
+	.m-say {
+		font-size: 38px;
+	}
+	.m-say[data-long],
+	.m-say[data-longer] {
+		font-size: 35px;
+	}
+	.m-say[data-longest] {
+		font-size: 32px;
+	}
+}
+@media (min-width: 1100px) {
+	.m-say {
+		font-size: 46px;
+	}
+	.m-say[data-long],
+	.m-say[data-longer] {
+		font-size: 44px;
+	}
+	.m-say[data-longest] {
+		font-size: 39px;
+	}
+}
+
+.m-reel {
+	position: relative;
+	height: var(--m-row);
+}
+.m-reel[data-rolling] {
+	overflow: hidden;
+}
+.m-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.m-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--m-row);
+	min-width: 0;
+}
+.m-reel[data-rolling] > .m-reel-strip {
+	will-change: transform;
+	animation: m-reel var(--m-dur, 760ms) both;
+	animation-delay: var(--m-delay, 0ms);
+}
+.m-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes m-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--m-row) * var(--m-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--m-row) * var(--m-rows) * -1));
+	}
+}
+
+/* The spark's line: its name first where the name says more than the sentence does. */
+.m-line {
+	--m-row: var(--m-lineh);
+	--m-dur: 600ms;
+	--m-delay: 260ms;
+	flex: none;
+	width: 100%;
+}
+.m-line .m-reel-row {
+	justify-content: flex-start;
+}
+.m-line-text {
+	display: -webkit-box;
+	margin: 0;
+	max-width: 40rem;
+	overflow: hidden;
+	font-size: 15.5px;
+	line-height: 22px;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.8),
+		0 1px 12px rgb(3 7 18 / 0.9);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+}
+.m-line-text b {
+	font-weight: 700;
+	color: #fff;
+}
+@media (min-width: 768px) {
+	.m-line-text {
+		max-width: 46rem;
+		font-size: 18px;
+		line-height: 27px;
+		-webkit-line-clamp: 2;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice, and the way back to the spark before. */
+
+.m-go {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	width: 100%;
+	height: var(--m-goh);
+}
+/* Beside the dice: the way back to the spark before on its left, one more tag for a spark of two on its right.
+   Both are as wide as each other, so the dice stays in the middle. */
+.m-side {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 700;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.6);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	cursor: pointer;
+	outline: none;
+	pointer-events: auto;
+	transition:
+		opacity 0.2s ease-out,
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.m-side svg {
+	flex: none;
+	width: 18px;
+	height: 18px;
+}
+.m-side > span {
+	display: none;
+}
+.m-side[data-off] {
+	opacity: 0;
+	pointer-events: none;
+}
+@media (hover: hover) {
+	.m-side:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.m-side:active {
+	background: rgb(255 255 255 / 0.14);
+}
+.m-side:focus-visible,
+.m-add[aria-expanded="true"] {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* On a wide screen the sides say what they do. */
+@media (min-width: 768px) {
+	.m-side {
+		width: 124px;
+		height: 40px;
+	}
+	.m-side > span {
+		display: inline;
+	}
+}
+
+.m-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: 56px;
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.m-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.m-dice:active {
+	transform: scale(0.96);
+}
+.m-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.m-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.m-die {
+	width: 26px;
+	height: 26px;
+}
+.m-dice[data-rolled] .m-die {
+	animation: m-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes m-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.m-dice[data-busy] .m-die {
+	animation: m-spin 0.7s linear infinite;
+}
+@keyframes m-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.m-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.m-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.m-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.m-dice {
+		height: 60px;
+		padding: 0 28px 0 9px;
+	}
+	.m-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1100px) {
+	.m-dice {
+		height: 68px;
+		gap: 14px;
+		padding: 0 32px 0 10px;
+	}
+	.m-dice-disc {
+		width: 48px;
+		height: 48px;
+	}
+	.m-die {
+		width: 28px;
+		height: 28px;
+	}
+	.m-dice-label {
+		font-size: 23px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The floor: the row's bar (a guest's two tabs, the arrows), the row of posters, and under it the ways to the
+   rest. */
+
+.m-floor {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 12px;
+}
+.m-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--m-barh);
+	padding-bottom: 8px;
+}
+.m-bar > * {
+	pointer-events: auto;
+}
+/* What the floor shows: the spark's results, or the quiz. The quiet tab look (ui/selection). */
+.m-tabs {
+	display: inline-flex;
+	flex: none;
+	gap: 2px;
+	padding: 3px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.m-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 13px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 700;
+	color: rgb(209 213 219);
+	cursor: pointer;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.m-tab svg {
+	width: 15px;
+	height: 15px;
+	color: #fb7185;
+}
+@media (hover: hover) {
+	.m-tab:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.07);
+	}
+}
+.m-tab:active {
+	background: rgb(255 255 255 / 0.14);
+}
+.m-tab:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.m-tab[aria-selected="true"] {
+	color: #fff;
+	background: rgb(255 255 255 / 0.14);
+}
+/* Under the row: all of the list in place, and the list's own page. */
+.m-ways {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 12px;
+	padding-top: 14px;
+}
+.m-ways > * {
+	pointer-events: auto;
+}
+.m-more {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 36px;
+	padding: 0 14px 0 16px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 700;
+	color: #fff;
+	background: rgb(255 255 255 / 0.09);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+	cursor: pointer;
+	outline: none;
+	transition: background-color 0.15s ease-out;
+}
+.m-more svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.m-more[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+@media (hover: hover) {
+	.m-more:hover {
+		background: rgb(255 255 255 / 0.16);
+	}
+}
+.m-more:active {
+	background: rgb(255 255 255 / 0.22);
+}
+.m-more:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.m-ways .m-quiet {
+	height: 36px;
+	margin-left: 0;
+	padding: 0 14px;
+	font-size: 14px;
+	background: none;
+}
+.m-discover-rest {
+	display: flex;
+	flex-basis: 100%;
+	justify-content: center;
+	padding-top: 2px;
+}
+@media (min-width: 1100px) {
+	.m-discover-rest {
+		display: none;
+	}
+}
+/* The quiz on the floor instead of the row. */
+.m-instead {
+	pointer-events: auto;
+	animation: m-fade 0.3s ease-out both;
+}
+.m-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 30px;
+	margin-left: auto;
+	padding: 0 12px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: #fbbf24;
+	background: rgb(3 7 18 / 0.55);
+	transition: color 0.15s ease-out;
+}
+.m-quiet:hover {
+	color: #fcd34d;
+}
+.m-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.m-quiet:hover svg {
+	transform: translateX(2px);
+}
+/* The row's arrows: where a mouse is. A full view a step. */
+.m-arrows {
+	display: none;
+}
+@media (min-width: 768px) and (hover: hover) {
+	.m-arrows {
+		display: inline-flex;
+		flex: none;
+		gap: 8px;
+		margin-left: auto;
+		transition: opacity 0.2s ease-out;
+	}
+	.m-arrows[data-off] {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+.m-rail-box {
+	position: relative;
+	flex: none;
+	min-height: var(--m-ph);
+}
+/* The row: a native scroll row that snaps to each poster. On a phone it runs to the screen's edges; on a wide
+   screen its ends fade where the posters leave. */
+.m-rail {
+	position: relative;
+	display: flex;
+	gap: var(--m-gx);
+	margin: -8px calc(var(--m-pad) * -1) -12px;
+	padding: 8px var(--m-pad) 12px;
+	scroll-padding-inline: var(--m-pad);
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+	pointer-events: auto;
+}
+.m-rail::-webkit-scrollbar {
+	display: none;
+}
+.m-rail > li {
+	flex: 0 0 var(--m-cw);
+	min-width: 0;
+	scroll-snap-align: start;
+}
+@media (min-width: 768px) {
+	.m-rail {
+		mask-image: linear-gradient(
+			to right,
+			transparent 0,
+			transparent calc(var(--m-pad) - var(--m-gx)),
+			#000 var(--m-pad),
+			#000 calc(100% - var(--m-pad)),
+			transparent calc(100% - var(--m-pad) + var(--m-gx)),
+			transparent 100%
+		);
+	}
+}
+
+/* The hand-over: the posters in sight leave upward, one after another, while the new ones come up from the floor
+   and settle. */
+.m-rail[data-roll] > li:nth-child(-n + 9) {
+	animation: m-in 0.56s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(var(--i) * 36ms + 110ms);
+}
+@keyframes m-in {
+	0% {
+		opacity: 0;
+		transform: translateY(52px);
+	}
+	50% {
+		opacity: 1;
+	}
+	76% {
+		transform: translateY(-5px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.m-leaving {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	pointer-events: none;
+}
+.m-leaving > ul {
+	overflow: visible;
+	mask-image: none;
+	pointer-events: none;
+}
+.m-leaving > ul > li {
+	animation: m-out 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+	animation-delay: calc(var(--i) * 36ms);
+}
+@keyframes m-out {
+	to {
+		opacity: 0;
+		transform: translateY(-40px);
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.m-rail-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: var(--m-ph);
+	pointer-events: none;
+}
+.m-rail-empty[data-roll] {
+	animation: m-fade 0.4s ease-out 0.15s both;
+}
+.m-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	pointer-events: auto;
+}
+.m-note-wide {
+	max-width: none;
+	margin-bottom: 18px;
+	background: rgb(255 255 255 / 0.035);
+}
+@media (min-width: 640px) {
+	.m-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.m-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.m-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.m-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.m-rail .m-under {
+	text-shadow: 0 1px 6px rgb(3 7 18 / 0.9);
+}
+.m-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.05);
+}
+.m-rail .m-blank {
+	background: rgb(3 7 18 / 0.5);
+}
+.m-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.m-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.m-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.m-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.m-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the room, once "Show all" is open: the rest of the list. */
+
+.m-below {
+	position: relative;
+	padding-top: 22px;
+	animation: m-fade 0.35s ease-out both;
+}
+.m-rest-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 20px;
+	margin-bottom: 14px;
+}
+.m-rest-name {
+	min-width: 0;
+	text-wrap: balance;
+}
+.m-grid {
+	--m-cols: 3;
+	display: grid;
+	grid-template-columns: repeat(var(--m-cols), minmax(0, 1fr));
+	gap: 14px 10px;
+}
+.m-grid > li {
+	min-width: 0;
+}
+@media (min-width: 640px) {
+	.m-grid {
+		--m-cols: 4;
+		gap: 18px 14px;
+	}
+}
+@media (min-width: 768px) {
+	.m-grid {
+		--m-cols: 5;
+	}
+}
+@media (min-width: 1024px) {
+	.m-grid {
+		--m-cols: 6;
+	}
+}
+@media (min-width: 1280px) {
+	.m-grid {
+		--m-cols: 7;
+	}
+}
+
+.m-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.m-foot:empty {
+	min-height: 0;
+	padding: 8px 0 0;
+}
+
+/* The roll again, kept in reach once the dice has scrolled away. */
+.m-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.m-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.m-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.m-mini[data-on] .m-mini-in {
+	pointer-events: auto;
+}
+.m-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.m-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.m-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.m-mini-roll .m-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes m-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Where the page goes on under the list. */
+.m-after {
+	margin-top: 40px;
+}
+
+
+/* ---------------------------------------------------------------------------------------------------------
+   A word's menu: what it can become. Under the word on a wide screen; a sheet from the bottom edge on a phone. */
+
+.m-menu-shade {
+	display: none;
+}
+.m-menu {
+	position: absolute;
+	left: var(--m-x);
+	top: var(--m-y);
+	z-index: 60;
+	display: flex;
+	flex-direction: column;
+	width: min(560px, calc(100% - 32px));
+	max-height: min(500px, var(--m-room, 500px));
+	border-radius: 18px;
+	background: #0b111f;
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.13),
+		0 24px 60px rgb(0 0 0 / 0.65);
+	outline: none;
+	transform: translateX(-50%);
+	animation: m-menu-in 0.18s ease-out both;
+}
+@keyframes m-menu-in {
+	from {
+		opacity: 0;
+		transform: translateX(-50%) translateY(-6px);
+	}
+}
+.m-menu-head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 10px 6px 18px;
+}
+.m-menu-title {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+}
+.m-menu-title b {
+	font-weight: 800;
+	color: #fff;
+}
+.m-menu-x {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 999px;
+	color: rgb(156 163 175);
+	cursor: pointer;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.m-menu-x svg {
+	width: 20px;
+	height: 20px;
+}
+.m-menu-x:hover {
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+}
+.m-menu-x:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.m-menu-body {
+	flex: 1;
+	min-height: 0;
+	padding: 0 10px 10px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.m-menu-kind {
+	padding: 10px 8px 5px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(107 114 128);
+}
+.m-menu-group:first-child .m-menu-kind {
+	padding-top: 4px;
+}
+.m-opts {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 2px 4px;
+}
+.m-opts[data-wide] {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.m-opt {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	width: 100%;
+	min-height: 38px;
+	padding: 6px 9px;
+	border-radius: 10px;
+	text-align: left;
+	font-size: 15px;
+	line-height: 1.25;
+	color: rgb(209 213 219);
+	cursor: pointer;
+	outline: none;
+	transition: background-color 0.12s ease-out;
+}
+.m-opt > i {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 999px;
+	background: var(--m-tag-hue, rgb(107 114 128));
+}
+.m-opt-words {
+	min-width: 0;
+}
+.m-opt b {
+	font-weight: 700;
+	color: var(--m-tag-hue, #fff);
+}
+.m-opt-lead {
+	color: rgb(156 163 175);
+}
+.m-opt-note {
+	font-size: 12.5px;
+	color: rgb(107 114 128);
+}
+@media (hover: hover) {
+	.m-opt:hover {
+		background: rgb(255 255 255 / 0.09);
+	}
+}
+.m-opt:active {
+	background: rgb(255 255 255 / 0.15);
+}
+.m-opt:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.m-menu-note {
+	padding: 14px 8px 12px;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.m-menu-wait {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 6px;
+	padding: 8px 4px 6px;
+}
+.m-menu-wait > i {
+	height: 30px;
+	border-radius: 10px;
+	background: rgb(255 255 255 / 0.06);
+}
+.m-menu-foot {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 10px 12px 12px;
+	border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.m-menu-act {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	height: 34px;
+	padding: 0 13px;
+	border-radius: 999px;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(255 255 255 / 0.07);
+	cursor: pointer;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.m-menu-act:hover {
+	background: rgb(255 255 255 / 0.13);
+}
+.m-menu-act:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.m-menu-act[aria-pressed="true"] {
+	color: #fcd34d;
+	background: rgb(251 191 36 / 0.14);
+}
+.m-menu-act .m-lock {
+	width: 13px;
+	height: 13px;
+}
+@media (max-width: 767.98px) {
+	.m-menu-shade {
+		position: fixed;
+		inset: 0;
+		z-index: 1099;
+		display: block;
+		background: rgb(3 7 18 / 0.62);
+		animation: m-fade 0.2s ease-out both;
+	}
+	.m-menu {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 1100;
+		width: auto;
+		max-height: 74svh;
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		border-radius: 22px 22px 0 0;
+		transform: none;
+		animation: m-sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	}
+	.m-menu-head {
+		padding: 16px 12px 8px 20px;
+	}
+	.m-menu-title {
+		font-size: 16px;
+	}
+	.m-menu-body {
+		padding: 0 12px 12px;
+	}
+	.m-opts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.m-opts[data-wide] {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.m-opt {
+		min-height: 44px;
+		font-size: 16px;
+	}
+	.m-menu-foot {
+		padding: 12px 14px 14px;
+	}
+	.m-menu-act {
+		height: 40px;
+	}
+}
+@keyframes m-sheet-in {
+	from {
+		transform: translateY(100%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.m-reel[data-rolling] > .m-reel-strip {
+		animation: m-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.m-reel-row[aria-hidden],
+	.m-slot-from,
+	.m-slot-ghost {
+		display: none;
+	}
+	.m-slot[data-rolling] > .m-slot-live {
+		animation: m-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.m-rail[data-roll] > li:nth-child(-n + 9) {
+		animation: m-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.m-leaving {
+		display: none;
+	}
+	.m-dice,
+	.m-mini,
+	.m-arrows,
+	.m-caret,
+	.m-more svg,
+	.m-side {
+		transition: none;
+	}
+	.m-dice:hover,
+	.m-dice:active {
+		transform: none;
+	}
+	.m-dice[data-rolled] .m-die,
+	.m-dice[data-busy] .m-die,
+	.m-glow,
+	.m-say-t[data-in],
+	.m-say-door,
+	.m-instead,
+	.m-below,
+	.m-menu,
+	.m-menu-shade,
+	.m-rail-empty[data-roll] {
+		animation: none;
+	}
+}

@@ -433,3 +433,250 @@ extended, `include` narrowed to those files.
   harness, not the kit and not your variant.
 - The harness logs one `ECONNREFUSED 127.0.0.1:16333` with a stack every five minutes of quiz use: that is the real
   recommendations being tried, not an error of yours.
+
+---
+
+# Round 4 (added 2026-12-03; nothing above changed, variants a to n get what they got)
+
+Owner on round 3: "The tag popup should be more concise without too much scrolling and include a search; tropes are
+missing. When quizzing, the love action should be the whole poster. […] Ideally we find a better way for showing off
+the recommendations, try different things!"
+
+Two additions: **one shared tag picker** (`<TagPicker>`, every round 4 variant uses it) and **a recommendations read
+for demos** (`useRecs`, `useMatches`, `<LovePoster>`, `<MatchBadge>`, `DEMO_TASTES`). Both work on
+`/prototype/start-kit-check?seed=abc` (its first two sections; browser check: `node ~/.cache/gw-start-proto-harness/shot-kit4.mjs [desk|phone]`).
+
+```tsx
+import { DEMO_TASTES, LovePoster, SparkPoster, TagPicker, recKey, useRecs, useMatches, useSparkResults, useSparks,
+	type Spark, type SparkTitle, type StartVariantProps } from "~/prototype/start/kit"
+
+function Guest({ sparks, seed }: StartVariantProps) {
+	const deal = useSparks(sparks, seed, { parts: "2-3" })
+	const [spark, setSpark] = useState<Spark>(deal.sparks[0])
+	const [slot, setSlot] = useState<number | "add" | null>(null)
+	const anchor = useRef<HTMLElement | null>(null)
+	const results = useSparkResults(spark.id, spark.titles, { lines: true })
+	const [loved, setLoved] = useState<SparkTitle[]>([])           // or DEMO_TASTES[0].loved
+	const recs = useRecs({ loved, count: 12 })                       // { titles, loved, loading, stale, failed }
+	const matches = useMatches(results.titles, loved)                // matches.of(title) → 50..99 | null
+	return (
+		<>
+			{spark.parts.map((part, i) => (
+				<button key={part.key} onClick={(e) => { anchor.current = e.currentTarget; setSlot(i) }}>{part.name}</button>
+			))}
+			{spark.parts.length < 3 ? (
+				<button onClick={(e) => { anchor.current = e.currentTarget; setSlot("add") }}>+</button>
+			) : null}
+			{/* Rendered once, always; `open` shows it. It closes itself after a choice (calls onClose). */}
+			<TagPicker spark={spark} slot={slot ?? 0} anchorRef={anchor} open={slot !== null} onClose={() => setSlot(null)}
+				onChoose={(choice, next) => setSpark(next)}
+				kept={false} onToggleKeep={() => {}} onRemove={(next) => setSpark(next)} />
+			{results.titles.slice(0, 12).map((title) => (
+				<LovePoster key={recKey(title)} title={title} loved={loved.some((t) => recKey(t) === recKey(title))}
+					match={matches.of(title)}
+					onToggle={() => setLoved((was) => was.some((t) => recKey(t) === recKey(title))
+						? was.filter((t) => recKey(t) !== recKey(title)) : [...was, title])} />
+			))}
+			{recs.titles.map((title) => (
+				<div key={recKey(title)}>
+					<SparkPoster title={title} match={title.match} matchReasons={title.reasons} />
+					<small>{title.because}</small>
+				</div>
+			))}
+		</>
+	)
+}
+```
+
+## 1. `<TagPicker>`: one picker for every variant
+
+```ts
+<TagPicker
+	spark: Spark                    // the spark on show
+	slot: number | "add"            // the tag's place in spark.parts, or "add" (a third tag for a spark of two)
+	anchorRef: RefObject<HTMLElement | null>   // the tag's button: the popover hangs from it and it gets the focus back
+	open: boolean
+	onClose: () => void             // a press outside, Escape, the sheet dragged away, and after every choice
+	onChoose: (choice: PickerChoice, spark: Spark, byKey: boolean) => void   // spark = sparkOfChoice(choice)
+	kept?: boolean                  // "Keep while rolling" for this tag: yours to hold (variant k's roll.hold)
+	canKeep?: boolean               // false: the switch shows, inert ("No other roll has …")
+	onToggleKeep?: () => void       // without it, no switch
+	onRemove?: (spark: Spark) => void   // "Remove" (only shown for a spark of three whose other two tags are a spark)
+	phoneMedia?: string             // where the sheet starts; "(max-width: 767.98px)"
+/>
+```
+
+What it is: on desktop a popover under the tag (432 × 353 px with the foot, 312 without; the site's menu surface;
+above the tag when there is no room below), on phones the site's bottom sheet (`SnapSheet`). Inside, top to bottom:
+
+- a **search field** (focused on opening on desktop; on phones only when tapped, and the sheet then rises);
+- **tabs**: `Top` (the first view: 12 words that go best with the tags that stay, the tag's own kind first, **always
+  with tropes**: at least 4 where there are any), then `Mood · Trope · Genre · Era · Place · Theme · Style` (only
+  kinds that have a choice; a spark with a genre has no Genre tab, two genres aren't combined);
+- **six rows of hued words** (two columns for Top and Trope, three for the other kinds, one for a search with the
+  site's one-liner about the tag beside it). Nothing scrolls except the Trope tab (36 listed) and a long search;
+- one line that says what the word under the pointer or the keys makes ("Funny movies with an unreliable narrator");
+  at rest "Good with Comedy";
+- **Keep while rolling** and **Remove** (a tag of a three-tag spark). `slot="add"` shows neither.
+
+Keys (desktop): type to search at once; ↓ ↑ ← → walk the words while the focus stays in the field; ← → with an empty
+field and no word marked change the tab; Enter chooses the marked word (or a search's first); Escape empties the
+search, then closes and gives the focus back to `anchorRef`. The picker calls `preventDefault` on its arrows, so the
+prototype's switcher never cycles under it. After a choice by Enter (`byKey`) the old tag button is usually gone:
+focus the new tag yourself (the check page does).
+
+CSS: `kit/tag-picker.css` (classes `sk-…`), loaded by importing the component. Test hooks: `[data-sk-picker]`,
+`[data-sk-search]`, `[data-sk-tab="trope"]`, `[data-sk-choice="<sparkId>"]` (+ `data-sk-kind`), `[data-sk-keep]`,
+`[data-sk-remove]`, `[data-sk-peek]`.
+
+### The read behind it
+
+`GET /prototype/start-tag-choices?view=picker&id=<spark id>&slot=<index | add>[&q=<text>]` → `TagPickerResponse`
+(404 with `spark: null` for an id that names no blend). Round 3's answer (no `view`) is unchanged.
+
+```json
+{ "spark": { "id": "movies.mood-dark.genre-comedy", "parts": [ "…" ] }, "slot": 0, "q": "narr",
+  "kinds": ["trope"],
+  "choices": [ { "sparkId": "movies.genre-comedy.trope-unreliable-narrator", "media": "movie",
+      "part": { "kind": "trope", "key": "unreliable-narrator", "name": "Unreliable Narrator", "hue": "#38bdf8" },
+      "label": "Comedies with an unreliable narrator",
+      "line": "The one telling the story can't be trusted. The comedy version.", "hue": "#38bdf8",
+      "href": "/movies/genres/comedy?with=trope%3Aunreliable-narrator", "parts": [ "…" ], "written": false,
+      "about": "The one telling the story can't be trusted." } ],
+  "best": [], "remove": null, "deep": true }
+```
+
+- Without `q`: `choices` is **every kind's whole list** (about 60 to 130 choices, kind after kind in tab order) and
+  `best` the 12 `sparkId`s of the first view. One request serves all tabs.
+- With `q`: only the matches (24 at most), best first, across all kinds: names (start of the name, then a word in it),
+  a few everyday words ("sci fi", "nineties", "french", "uk", "twist", "romcom"), and **every trope with a page**
+  (the tropes hub's index, about 23,000, typos not forgiven here): "heist" → Heist Clash, Heist Episode; "narrator"
+  → Unreliable Narrator, Narrator, Character Narrator, Lemony Narrator… A match is only listed when its blend with
+  the tags that stay has real titles. `deep: false` means the tropes index was still loading (first search of a
+  process); the hook asks once more.
+- `PickerChoice` is a `TagChoice` plus `about` (the site's one-liner about the tag itself, or null).
+- `useTagPicker(sparkId, slot | null, q)` → `{ data, results, loading, searching, failed }` if you ever need the data
+  without the component (`choicesOfTab(data, "best" | kind)`, `PICKER_TAB_NAME`). Typing shows the names found in
+  the loaded lists at once, the server's answer 110 ms after the last key.
+
+### Why tropes were missing in round 3, and what changed
+
+1. **The cap.** Round 3's answer was 24 choices (30 in k), two thirds for the tag's own kind, the rest shared by six
+   kinds: a mood's list ended with 2 to 4 tropes below the fold. Now nothing is capped: a tab per kind, and tropes
+   hold 4 of the first view's 12 places.
+2. **A spark with a trope got no tropes** in its other tags and none to add (two tropes were never combined). Now two
+   tropes combine, said as one phrase: "Movies with an anti-hero and an unreliable narrator".
+   `/prototype/start-spark?…&lines=1` says the label the same way.
+3. **The vocabulary** was the 43 catalog tropes the first pool deals. Now the Trope tab lists the catalog (without
+   endings, spoilers and crude names; the insider ones like Shout-Out last, 36 shown), and the search reaches every
+   trope with a page. A found trope's titles are read on demand (`ensureSparkTropes`, also called by the spark and
+   tag choices routes), so its sparks answer `/prototype/start-spark` like any other.
+
+### Picker timings (dev server)
+
+- The whole picker for a tag: 35 to 110 ms the first time for a spark and slot, 5 ms after; instant on the same page.
+- A search, warm: **3 to 6 ms** per keystroke. The first time a word finds tropes outside the catalog their titles are
+  read from Crate (one statement each, up to 14 at once): 200 to 500 ms once, kept for six hours.
+
+### Picker limits and pitfalls
+
+- Render one `<TagPicker>` per page, always mounted (`open` shows it); pass any valid `slot` while closed. Set
+  `anchorRef.current` in the tag's click handler (as above) or give each tag its own ref.
+- A choice can change the kind (`media`: movies → shows → both), most often for searched tropes: a rare trope's blend
+  often only has enough titles as "movies and shows" (`all.…` ids). Labels say so.
+- A searched trope's spark can be thin: the floor is the spark floor (12 titles, 6 most people know), not the lists'
+  20. Your two rows may not fill.
+- Sparks made by a search aren't in the pool, so "keep while rolling" may find no other roll for that tag: pass
+  `canKeep={false}` then (k's `roll.canKeep(part)` already answers that).
+- Trope membership stays loose (round 1 limit); "Genre Mashup" answers "heist" because its one-liner says heist.
+- The popover is `position: absolute` in the page at z-index 80 (under the site header): it scrolls with the tag.
+- If the server fails mid-read the spark of a found trope can stay 404 until the next pool rebuild: show
+  `results.failed` as you already do.
+
+## 2. Recommendations for demos
+
+Round 3's `/prototype/start-quiz-picks` answers exactly the quiz. This is the general read: any 1 to 10 loved titles.
+
+`GET /prototype/start-recs?loved=movie:157336,movie:329865[&disliked=…][&within=<spark id>][&media=movie|show|all][&count=12][&exclude=…]`
+(or POST the same fields as JSON) → `RecsResponse`:
+
+```json
+{ "titles": [ { "media_type": "movie", "tmdb_id": 419704, "title": "Ad Astra", "release_year": 2019,
+      "poster_path": "/xBHvZcjRiWyobQ9kxBhO6B2dtRI.jpg", "backdrop_path": "/duengnNbJdTdjR329SmAAJO4stC.jpg",
+      "score": 71, "href": "/movie/419704-ad-astra",
+      "match": 85, "because": "Because you loved Interstellar", "becauseKey": "movie:157336",
+      "reasons": ["futuristic", "technology_and_humanity", "philosophical"] }, "…" ],
+  "loved": [ "…the loved titles as SparkTitles…" ], "within": null, "source": "snapshot" }
+```
+
+- Without `within`: the best picks of the whole catalog, of the kinds loved (three movies bring movies; `media=all`
+  for both), among titles with an audience and a GoodWatch score of 58 or more, one per franchise.
+- With `within`: that spark's titles ranked for this taste (any spark id; the better known a little ahead). Matches
+  are naturally lower there (a space taste inside "Cozy comedies" tops out around 73).
+- `titles` are best match first. `because` names the loved title whose fingerprint is closest to the pick's.
+  `reasons` are fingerprint keys; `reasonLabel(key)` from `~/ui/title-card/ReasonChips` gives "Philosophical".
+- `/prototype/start-recs?loved=…&match=movie:603,show:1396[&reasons=1]` → `{ match: { "movie:603": 77 }, reasons }`:
+  the match of titles already on screen (up to 300).
+
+**What `match` is: the site's real number.** It comes from `taste.match(keys)` (`server/taste/taste.server.ts` →
+`domain/taste-match.ts`), the function behind a member's match pills: where the title falls among well-known titles
+for this taste (top half 65, top 10 % 80, top 1 % 90), scaled by how few titles the taste is built from. The taste
+itself is `inlineTaste` (the mean of the loved titles' fingerprints; with dislikes 2P − N), the formula a search's
+loved titles use. A taste of 1 to 5 loved titles counts as 5, so **matches end at 85** here (about 87 with 10
+loved); the pill turns gray under 60. Qdrant is not involved (`source` is always "snapshot"), so picks can differ
+from production's guest recommendations, the numbers' meaning doesn't.
+
+```ts
+useRecs({ loved, disliked?, within?, media?, count?, exclude?, debounce? })   // loved: SparkTitle[] | "movie:603"[]
+	→ { titles: RecTitle[], loved: SparkTitle[], loading, stale, failed }
+	// debounced 150 ms, the earlier request aborted, the previous titles stay while loading (stale: true);
+	// loved: [] asks nothing and answers [].
+fetchRecs(input, signal?)                // the same read outside React (hover preview, prefetch); shares the cache
+useMatches(titles, loved, { disliked?, reasons? }) → { match, reasons, of(title), loading }
+matchFor(titles, loved, { disliked?, reasons?, signal? }) → Promise<{ match, reasons }>   // keys: recKey(title)
+recKey(title)                            // "movie:603"
+<MatchBadge match reasons? at? />        // the site's TasteMatchPill placed on a poster (parent: position relative)
+<SparkPoster title match? matchReasons? matchAt? />   // the same pill on the kit's poster card
+<LovePoster title loved onToggle inert? priority? match? matchReasons? matchAt? />
+DEMO_TASTES                              // readonly DemoTaste[]: { key, name, line, loved: SparkTitle[3] }
+```
+
+- **The match pill** is the site's own (`ui/title-card/TasteMatchPill`): amber with a fingerprint, the qualities
+  behind it as chips on hover. `MovieTvCard` has no match prop, so the kit lays it over the card. `at`:
+  `"under-score"` (default: under the GoodWatch score at the top right, where a member's cards carry it),
+  `"top-left"`, `"bottom-left"`, `"bottom-right"`.
+- **`<LovePoster>`: the whole poster is the love toggle.** It is today's real `LovedToggle` (tap anywhere: amber
+  ring, heart badge, the poster lifts; tap again to undo; the small "i" at the top left opens the title, on hover
+  with a mouse, always on touch) for any `SparkTitle`. It fills its box's width. It stores nothing: you hold `loved`.
+  `inert` fades it and takes the tap away (your cap is reached).
+- **`DEMO_TASTES`** (browser-safe, posters included, usable in server HTML): Big ideas in space (Interstellar,
+  Arrival, Blade Runner 2049) · Warm and a little odd (Paddington 2, Amélie, Little Miss Sunshine) · Crime, done
+  properly (The Godfather, GoodFellas, Heat) · Scares that stay (Hereditary, The Shining, Get Out) · Friends being
+  idiots (Superbad, The Hangover, Bridesmaids) · Love, the hard way (Before Sunrise, Eternal Sunshine, La La Land) ·
+  Nothing is what it seems (Fight Club, Gone Girl, The Prestige) · Hand-drawn wonder (Spirited Away, Princess
+  Mononoke, Howl's Moving Castle) · One more episode (Breaking Bad, The Sopranos, The Wire). Checked: each brings
+  twelve plausible picks, and of the 108 only one title turns up for two tastes ("Obsession", scares and twists) (space → Ad Astra, Moon, Contact, 2001; crime → Carlito's Way,
+  Léon, The Departed; ghibli → Castle in the Sky, The Boy and the Heron, Suzume; prestige → Better Call Saul,
+  Justified, Ozark).
+
+### Recs timings (dev server)
+
+- Picks: 100 to 430 ms the first time (most of it the cards' display fields), 20 to 60 ms for a new taste whose
+  cards are known, 3 ms for the same request again. In the page add the hook's 150 ms debounce.
+- Matches for 12 to 40 titles: 15 ms.
+
+### Recs limits and pitfalls
+
+- Free and read-only: only `/prototype/start-recs` (and the cards' own reads) are asked; never the typed search, and
+  nothing is written to the guest's stores. Unlike today's page a loved title is not kept as the guest's score.
+- Two very different loved titles average out (Arrival + Superbad bring gentle dramedies): fine for a demo of "it
+  listens", poor for "it knows me". Three of one kind are sharp. One title alone works well (Arrival → Interstellar,
+  Contact, Solaris).
+- Movies loved bring movies only, unless `media: "all"`. A show among them brings shows too.
+- Numbers of one answer sit close together (79 to 85): rank and "because" tell more than the digits.
+- Recent or little-known titles appear ("Hokum", "Voicemails for Isabelle"): the floor is an audience, not fame.
+- `<LovePoster>` and the pill need the start page's sheet (the `.loved-*` classes): on `/` it is there; on another
+  route link `START_SHEETS`. The ring reaches 4 px outside the poster and the heart 7 px: don't clip the row
+  (`overflow: hidden`) without that much padding.
+- English only, the same in every country, no streaming filter (as the sparks).
+- Saving a kit route file reloads every open page of the dev server (the owner's too): batch such edits.
