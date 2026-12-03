@@ -1,0 +1,110 @@
+[
+  {
+    "variant": "baseline",
+    "run": 1,
+    "score": 98.0,
+    "lcpMs": 2404.3,
+    "fcpMs": 1204.3,
+    "tbtMs": 0,
+    "cls": 0.003199636136359867,
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36",
+    "throttling": {
+      "rttMs": 150,
+      "throughputKbps": 1638.4,
+      "requestLatencyMs": 562.5,
+      "downloadThroughputKbps": 1474.5600000000002,
+      "uploadThroughputKbps": 675,
+      "cpuSlowdownMultiplier": 4
+    }
+  },
+  {
+    "variant": "baseline",
+    "run": 2,
+    "score": 99.0,
+    "lcpMs": 2101.93,
+    "fcpMs": 1201.92,
+    "tbtMs": 0.5,
+    "cls": 0.003199613664795694,
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36",
+    "throttling": {
+      "rttMs": 150,
+      "throughputKbps": 1638.4,
+      "requestLatencyMs": 562.5,
+      "downloadThroughputKbps": 1474.5600000000002,
+      "uploadThroughputKbps": 675,
+      "cpuSlowdownMultiplier": 4
+    }
+  },
+  {
+    "variant": "baseline",
+    "run": 3,
+    "score": 98.0,
+    "lcpMs": 2326.53,
+    "fcpMs": 1201.53,
+    "tbtMs": 0,
+    "cls": 0.003199643626881258,
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36",
+    "throttling": {
+      "rttMs": 150,
+      "throughputKbps": 1638.4,
+      "requestLatencyMs": 562.5,
+      "downloadThroughputKbps": 1474.5600000000002,
+      "uploadThroughputKbps": 675,
+      "cpuSlowdownMultiplier": 4
+    }
+  },
+  {
+    "variant": "candidate",
+    "run": 1,
+    "score": 97.0,
+    "lcpMs": 2550.98,
+    "fcpMs": 1200.98,
+    "tbtMs": 0.5,
+    "cls": 0.003204512465785443,
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36",
+    "throttling": {
+      "rttMs": 150,
+      "throughputKbps": 1638.4,
+      "requestLatencyMs": 562.5,
+      "downloadThroughputKbps": 1474.5600000000002,
+      "uploadThroughputKbps": 675,
+      "cpuSlowdownMultiplier": 4
+    }
+  },
+  {
+    "variant": "candidate",
+    "run": 2,
+    "score": 99.0,
+    "lcpMs": 2102.07,
+    "fcpMs": 1202.07,
+    "tbtMs": 5,
+    "cls": 0.00320448999422127,
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36",
+    "throttling": {
+      "rttMs": 150,
+      "throughputKbps": 1638.4,
+      "requestLatencyMs": 562.5,
+      "downloadThroughputKbps": 1474.5600000000002,
+      "uploadThroughputKbps": 675,
+      "cpuSlowdownMultiplier": 4
+    }
+  },
+  {
+    "variant": "candidate",
+    "run": 3,
+    "score": 98.0,
+    "lcpMs": 2329.07,
+    "fcpMs": 1204.07,
+    "tbtMs": 0,
+    "cls": 0.003204482503699878,
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36",
+    "throttling": {
+      "rttMs": 150,
+      "throughputKbps": 1638.4,
+      "requestLatencyMs": 562.5,
+      "downloadThroughputKbps": 1474.5600000000002,
+      "uploadThroughputKbps": 675,
+      "cpuSlowdownMultiplier": 4
+    }
+  }
+]

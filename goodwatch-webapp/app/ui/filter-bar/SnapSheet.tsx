@@ -7,6 +7,7 @@ import {
 	motion,
 	useMotionValue,
 	useReducedMotion,
+	useTransform,
 } from "framer-motion"
 import {
 	type PointerEvent,
@@ -37,6 +38,7 @@ export function SnapSheet({
 	footer,
 	children,
 	initialFocus,
+	fixedHeight = false,
 }: {
 	/** The snap shown; -1 is closed. */
 	index: number
@@ -48,17 +50,22 @@ export function SnapSheet({
 	footer?: ReactNode
 	children?: ReactNode
 	initialFocus?: RefObject<HTMLElement>
+	/** One premeasured snap: retain its contents while closed and slide its fixed box instead of resizing. */
+	fixedHeight?: boolean
 }) {
 	const wrap = useRef<HTMLDivElement>(null)
 	const panel = useRef<HTMLDivElement>(null)
 	const reduced = useReducedMotion()
 	const [height, setHeight] = useState(800)
 	const h = useMotionValue(0)
-	const drag = useRef<{ y: number; h: number; t: number; v: number } | null>(
-		null,
-	)
+	const drag = useRef<{ y: number; h: number; t: number; v: number } | null>(null)
 	const open = index >= 0
 	const px = useCallback((snap: number) => snap * height, [height])
+	// Content-fit navigation has one snap. Keep its box at that height and slide it, so opening/dragging does not
+	// relayout the page on every animation frame. Multi-snap filters retain their resizable content area.
+	const fitted = fixedHeight && snaps.length === 1
+	const fitHeight = px(snaps[0])
+	const fitY = useTransform(h, (visible) => fitHeight - visible)
 	const close = useCallback(() => onIndex(-1), [onIndex])
 	useModalDialog({ open, onClose: close, container: panel, initialFocus })
 
@@ -100,7 +107,7 @@ export function SnapSheet({
 		const now = performance.now()
 		const next = Math.max(
 			0,
-			Math.min(height * 0.98, d.h + (d.y - event.clientY)),
+			Math.min(fitted ? fitHeight : height * 0.98, d.h + (d.y - event.clientY)),
 		)
 		d.v = (next - h.get()) / Math.max(1, now - d.t)
 		d.t = now
@@ -119,8 +126,7 @@ export function SnapSheet({
 		const points = snaps.map(px)
 		let best = 0
 		for (let i = 1; i < points.length; i++)
-			if (Math.abs(points[i] - projected) < Math.abs(points[best] - projected))
-				best = i
+			if (Math.abs(points[i] - projected) < Math.abs(points[best] - projected)) best = i
 		if (projected < points[0] * CLOSE_BELOW) best = -1
 		if (best === index) animate(h, points[best], SHEET_SPRING)
 		onIndex(best)
@@ -148,7 +154,7 @@ export function SnapSheet({
 				aria-modal="true"
 				aria-label={label}
 				aria-hidden={!open}
-				style={{ height: h }}
+				style={fitted ? { height: fitHeight, y: fitY } : { height: h }}
 				className={`pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-[28px] bg-gray-950/95 backdrop-blur-2xl ${shown ? "ring-1 ring-white/10 shadow-[0_-20px_60px_-10px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,255,255,.08)]" : "invisible"}`}
 			>
 				<div
@@ -164,7 +170,7 @@ export function SnapSheet({
 					{header}
 				</div>
 				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-					{shown && children}
+					{(shown || fitted) && children}
 				</div>
 				{shown && footer}
 			</motion.div>

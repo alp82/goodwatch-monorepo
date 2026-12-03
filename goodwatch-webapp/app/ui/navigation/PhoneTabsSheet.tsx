@@ -18,10 +18,26 @@ function useFitSnap(chrome: number) {
 		if (!el) return
 		const measure = () =>
 			setSnap(Math.min(0.9, Math.max(0.15, (el.scrollHeight + chrome) / window.innerHeight)))
-		measure()
-		const observer = new ResizeObserver(measure)
+		let frame: number | undefined
+		let task: ReturnType<typeof setTimeout> | undefined
+		const schedule = () => {
+			if (frame !== undefined || task !== undefined) return
+			frame = requestAnimationFrame(() => {
+				frame = undefined
+				task = setTimeout(() => {
+					task = undefined
+					measure()
+				}, 0)
+			})
+		}
+		schedule()
+		const observer = new ResizeObserver(schedule)
 		observer.observe(el)
-		return () => observer.disconnect()
+		return () => {
+			observer.disconnect()
+			if (frame !== undefined) cancelAnimationFrame(frame)
+			if (task !== undefined) clearTimeout(task)
+		}
 	})
 	return { ref, snaps: useMemo(() => [snap], [snap]) }
 }
@@ -68,7 +84,9 @@ function SheetRow({ tab }: { tab: AreaTab }) {
 export default function PhoneTabsSheet({ bar }: { bar: Bar }) {
 	const navigation = useNavigation()
 	const viewer = usePathViewer()
-	const asked = navigation.sheetArea
+	// Prepare the home dock's Watch rows while closed, before the first press needs their layout.
+	const asked =
+		navigation.sheetArea ?? (!navigation.tabsOpen && bar.kind === "home" ? "watch" : null)
 	const other =
 		asked && asked !== bar.area
 			? (() => {
@@ -84,6 +102,7 @@ export default function PhoneTabsSheet({ bar }: { bar: Bar }) {
 	const fit = useFitSnap(72)
 	return (
 		<SnapSheet
+			fixedHeight
 			index={navigation.tabsOpen ? 0 : -1}
 			onIndex={(index) => navigation.setTabsOpen(index >= 0)}
 			label={label}

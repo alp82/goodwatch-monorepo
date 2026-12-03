@@ -35,7 +35,7 @@ function useMenuKey() {
 			"data-account-key": true,
 			"aria-expanded": open,
 			"aria-controls": open ? ACCOUNT_MENU_ID : undefined,
-			onClick: () => navigation.setAccountOpen(!open),
+			onClick: () => navigation.setAccountOpen((current) => !current),
 		},
 	}
 }

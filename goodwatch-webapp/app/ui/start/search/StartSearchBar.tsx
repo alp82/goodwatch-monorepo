@@ -2,7 +2,16 @@
 // with one example at a time under the placeholder. Examples and typed requests use the same commit rule; the
 // interpretation loads when a request is present and uses that request's actual result, in a box under the pill.
 import { ArrowRightIcon, MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/20/solid"
-import { type FocusEvent, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react"
+import {
+	type FocusEvent,
+	Suspense,
+	lazy,
+	startTransition,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react"
 import type { SearchTrigger } from "~/domain/search-attribution"
 import { SEARCH_MAX_CHARS } from "~/domain/discover-search"
 import { preloadSearchRequest } from "~/ui/search/search-client"
@@ -10,6 +19,7 @@ import { SEARCH_EXAMPLES } from "~/ui/search/search-examples"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import type { StartQuery, StartResults } from "../stage/start-query"
 import { createFieldCommit } from "./field-commit"
+import { NATIVE_SEARCH_KEY, NATIVE_SEARCH_SCRIPT, type NativeSearchWindow } from "./native-search"
 import { PLACEHOLDER, SEARCH_LABEL } from "./presets"
 
 const SearchInterpretation = lazy(reloadOnStaleChunk(() => import("./SearchInterpretation")))
@@ -109,6 +119,19 @@ export function StartSearchBar({
 		commit.cancel()
 		setDraft(query.draft)
 	}, [searchRevision, query.draft, commit])
+	useEffect(() => {
+		const gate = (window as NativeSearchWindow)[NATIVE_SEARCH_KEY]
+		if (!gate) return
+		const submitted = gate.finish(startTransition)
+		if (document.activeElement === field.current) preloadSearchRequest()
+		const value = field.current?.value ?? latest.current.query.draft
+		if (value !== latest.current.query.draft) setDraft(value)
+		if (submitted) {
+			startTransition(() => {
+				if (commit.submit(value, gate.trigger ?? "enter")) onAsk?.()
+			})
+		} else if (value !== latest.current.query.draft) commit.type(value)
+	}, [commit, onAsk])
 	const filled = draft.trim().length > 0
 	const own = JSON.parse(results.signature)[0] === query.text
 	const onBlur = (event: FocusEvent<HTMLFormElement>) => {
@@ -132,6 +155,9 @@ export function StartSearchBar({
 				onAsk?.()
 			}}
 		>
+			{/* The native field stays usable while scripts download and React hydrates. */}
+			{/* oxlint-disable-next-line react/no-danger -- Static application code; no user input. */}
+			<script dangerouslySetInnerHTML={{ __html: NATIVE_SEARCH_SCRIPT }} />
 			<span aria-hidden className="start-bar-floor" />
 			<span aria-hidden className="start-bar-shadow" />
 			<span aria-hidden className="start-bar-glow" />

@@ -182,6 +182,14 @@
 	}
 }
 
+/* Keep the card owner outside :is(... *). Tailwind's group-has descendant form makes focus changes anywhere
+   invalidate unrelated subtrees, including the homepage's search. Preserve the same link-focus condition. */
+@custom-variant card-focus {
+	.group\/card:has(a:focus-visible) & {
+		@slot;
+	}
+}
+
 /* A mouse or trackpad that can hover, and everything else (phones, tablets): the title cards show their quick actions
    on hover for the first and a "more" button for the second. app/ui/title-actions/pointer.ts asks the same question. */
 @custom-variant can-hover {

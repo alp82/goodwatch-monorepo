@@ -151,7 +151,7 @@ export function PosterFan({
 				return (
 					<span
 						key={t.card.key}
-						className="block shrink-0 [transform:translateY(var(--ry))_rotate(var(--rr))] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover/card:[transform:translate(var(--fx),var(--fy))_rotate(var(--fr))] group-has-[a:focus-visible]/card:[transform:translate(var(--fx),var(--fy))_rotate(var(--fr))] motion-reduce:transition-none"
+						className="block shrink-0 [transform:translateY(var(--ry))_rotate(var(--rr))] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover/card:[transform:translate(var(--fx),var(--fy))_rotate(var(--fr))] card-focus:[transform:translate(var(--fx),var(--fy))_rotate(var(--fr))] motion-reduce:transition-none"
 						style={
 							{
 								width,
@@ -216,7 +216,7 @@ export function PosterRow({ titles, className = "" }: { titles: ShowTitle[]; cla
 					width={96}
 					alt=""
 					style={{ transitionDelay: `${i * 25}ms` }}
-					className="block aspect-[2/3] w-[6rem] rounded-lg bg-gray-800 object-cover shadow-lg shadow-black/50 ring-1 ring-white/15 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:-translate-y-1 group-has-[a:focus-visible]/card:-translate-y-1 motion-reduce:transition-none"
+					className="block aspect-[2/3] w-[6rem] rounded-lg bg-gray-800 object-cover shadow-lg shadow-black/50 ring-1 ring-white/15 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:-translate-y-1 card-focus:-translate-y-1 motion-reduce:transition-none"
 				/>
 			))}
 		</span>

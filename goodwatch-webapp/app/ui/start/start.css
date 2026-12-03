@@ -411,7 +411,8 @@
 	display: none;
 }
 
-.start-pill-field[data-filled] input {
+.start-pill-field[data-filled] input,
+.start-pill-field input:not(:placeholder-shown) {
 	translate: 0 0;
 }
 
@@ -422,7 +423,8 @@
 	transition: opacity 0.15s ease-out;
 }
 
-.start-pill-field[data-filled] .start-pill-examples {
+.start-pill-field[data-filled] .start-pill-examples,
+.start-pill-field input:not(:placeholder-shown) ~ .start-pill-examples {
 	opacity: 0;
 	pointer-events: none;
 }

@@ -4,7 +4,7 @@
 import { ChevronDownIcon, ChevronLeftIcon } from "@heroicons/react/24/outline"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/solid"
 import { Link, useLocation, useMatches, useNavigate } from "@remix-run/react"
-import { lazy, Suspense, useEffect, useState } from "react"
+import { lazy, Suspense, startTransition, useEffect, useState } from "react"
 import { GoodWatchWordmark } from "~/ui/brand/GoodWatchWordmark"
 import { useUser } from "~/utils/auth"
 import { useAuthHref } from "~/utils/auth-href"
@@ -15,6 +15,7 @@ import { type PhoneBar as Bar, phoneBarOf } from "./phone-bar"
 import { CAPTION, Caption } from "~/ui/eyebrow"
 
 import { useOpenedOnce } from "~/utils/first-use"
+import { whenInteractive } from "~/utils/page-interactive"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 
 const PhoneTabsSheet = lazy(reloadOnStaleChunk(() => import("./PhoneTabsSheet")))
@@ -210,6 +211,15 @@ export function PhoneBar({ surface }: { surface: string }) {
 	const bar = phoneBarOf({ pathname, search, viewer })
 	const navigation = useNavigation()
 	const opened = useOpenedOnce(navigation.tabsOpen)
+	const [prepared, setPrepared] = useState(false)
+	useEffect(
+		() =>
+			whenInteractive(() => {
+				if (window.matchMedia("(max-width: 1023px)").matches)
+					startTransition(() => setPrepared(true))
+			}),
+		[],
+	)
 	const away = useScrollAway(!bar.pinned && !navigation.tabsOpen)
 	// Bars that stick under this one (FOLLOW_PHONE_BAR in ~/ui/layers) move up with it: one attribute, CSS does the rest.
 	useEffect(() => {
@@ -245,7 +255,7 @@ export function PhoneBar({ surface }: { surface: string }) {
 					</>
 				)}
 			</div>
-			{opened && (
+			{(opened || prepared) && (
 				<Suspense fallback={null}>
 					<PhoneTabsSheet bar={bar} />
 				</Suspense>

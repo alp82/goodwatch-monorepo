@@ -4,7 +4,10 @@
 import { useLocation } from "@remix-run/react"
 import {
 	type ReactNode,
+	type Dispatch,
+	type SetStateAction,
 	createContext,
+	startTransition,
 	useCallback,
 	useContext,
 	useEffect,
@@ -18,7 +21,7 @@ import { useUser } from "~/utils/auth"
 
 interface NavigationState {
 	accountOpen: boolean
-	setAccountOpen: (open: boolean) => void
+	setAccountOpen: Dispatch<SetStateAction<boolean>>
 	searchOpen: boolean
 	setSearchOpen: (open: boolean) => void
 	/** How many pages ask the phone dock to step back (see useQuietDock); the dock's keys hide while one does. */
@@ -59,18 +62,33 @@ const NavigationContext = createContext<NavigationState>({
 })
 
 export function NavigationProvider({ children }: { children: ReactNode }) {
-	const [accountOpen, setAccountOpen] = useState(false)
-	const [searchOpen, setSearchOpen] = useState(false)
+	const [accountOpen, setAccountOpenState] = useState(false)
+	// An opening can arrive while a sibling's server markup still hydrates. Let that finish rather than dropping
+	// the sibling's HTML (React error 421). Explicit closes (Escape and route changes) remain urgent.
+	const setAccountOpen = useCallback((open: SetStateAction<boolean>) => {
+		if (open === false) setAccountOpenState(false)
+		else startTransition(() => setAccountOpenState(open))
+	}, [])
+	const [searchOpen, setSearchOpenState] = useState(false)
+	const setSearchOpen = useCallback((open: boolean) => {
+		if (open) startTransition(() => setSearchOpenState(true))
+		else setSearchOpenState(false)
+	}, [])
 	const [quietDock, setQuietDock] = useState(0)
 	const [tabsOpen, setTabsOpenState] = useState(false)
 	const [sheetArea, setSheetArea] = useState<AreaKey | null>(null)
 	const setTabsOpen = useCallback((open: boolean) => {
-		setTabsOpenState(open)
-		if (!open) setSheetArea(null)
+		if (open) startTransition(() => setTabsOpenState(true))
+		else {
+			setTabsOpenState(false)
+			setSheetArea(null)
+		}
 	}, [])
 	const openSheet = useCallback((area: AreaKey | null) => {
-		setSheetArea(area)
-		setTabsOpenState(true)
+		startTransition(() => {
+			setSheetArea(area)
+			setTabsOpenState(true)
+		})
 	}, [])
 	const [phoneRow, setPhoneRow] = useState<PhoneRow | null>(null)
 	const { pathname, search } = useLocation()
@@ -80,7 +98,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 		setAccountOpen(false)
 		setSearchOpen(false)
 		setTabsOpen(false)
-	}, [pathname, search])
+	}, [pathname, search, setAccountOpen, setSearchOpen, setTabsOpen])
 
 	const value = useMemo(
 		() => ({
@@ -99,7 +117,9 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 		}),
 		[
 			accountOpen,
+			setAccountOpen,
 			searchOpen,
+			setSearchOpen,
 			quietDock,
 			tabsOpen,
 			setTabsOpen,
@@ -108,11 +128,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 			phoneRow,
 		],
 	)
-	return (
-		<NavigationContext.Provider value={value}>
-			{children}
-		</NavigationContext.Provider>
-	)
+	return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>
 }
 
 /** The navigation's shared state. */
