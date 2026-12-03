@@ -12,8 +12,7 @@ import {
 
 const CHROME =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
-const GOOGLEBOT =
-	"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+const GOOGLEBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
 const FILTERED = "/person/287-brad-pitt?genre=Drama&trait=crime"
 const browser = { "user-agent": CHROME }
 const withCookie = { ...browser, cookie: "a=b; gw_browser=1; c=d" }
@@ -26,21 +25,14 @@ test("a filtered person URL without the cookie gets the check at that URL", () =
 	assert.equal(answer?.headers["Cache-Control"], "private, no-store")
 	assert.equal(answer?.headers["X-Robots-Tag"], "noindex")
 	assert.equal(answer?.headers.Vary, "Cookie")
-	assert.equal(
-		answer?.headers["Content-Length"],
-		String(Buffer.byteLength(answer?.body ?? "")),
-	)
+	assert.equal(answer?.headers["Content-Length"], String(Buffer.byteLength(answer?.body ?? "")))
 	assert.match(answer?.body ?? "", /<meta name="robots" content="noindex">/)
 	assert.match(answer?.body ?? "", /location\.reload\(\)/)
 })
 
 test("the check is the same small response for every URL and echoes nothing", () => {
 	const one = gateAnswer("GET", FILTERED, browser)
-	const other = gateAnswer(
-		"GET",
-		'/person/1-x?genre="><script>alert(1)</script>',
-		browser,
-	)
+	const other = gateAnswer("GET", '/person/1-x?genre="><script>alert(1)</script>', browser)
 	assert.equal(one, other)
 	assert.ok(Buffer.byteLength(one?.body ?? "") < 700)
 	assert.doesNotMatch(one?.body ?? "", /person|genre/)
@@ -53,19 +45,12 @@ test("the check is the same small response for every URL and echoes nothing", ()
 
 test("a filtered person URL with the cookie goes to the app", () => {
 	assert.equal(gateAnswer("GET", FILTERED, withCookie), null)
-	assert.equal(
-		gateAnswer("GET", FILTERED, { ...browser, cookie: "gw_browser=1" }),
-		null,
-	)
+	assert.equal(gateAnswer("GET", FILTERED, { ...browser, cookie: "gw_browser=1" }), null)
 })
 
 test("a cookie with another name or value doesn't pass", () => {
 	for (const cookie of ["xgw_browser=1", "gw_browser=10", "gw_browser=0", ""])
-		assert.equal(
-			gateAnswer("GET", FILTERED, { ...browser, cookie })?.kind,
-			"check",
-			cookie,
-		)
+		assert.equal(gateAnswer("GET", FILTERED, { ...browser, cookie })?.kind, "check", cookie)
 })
 
 test("an unfiltered person URL goes to the app, with or without the cookie", () => {
@@ -114,11 +99,7 @@ test("other pages, loader data requests and other methods go to the app", () => 
 
 test("the old check page is gone for everyone", () => {
 	for (const headers of [browser, withCookie, { "user-agent": GOOGLEBOT }]) {
-		const answer = gateAnswer(
-			"GET",
-			"/browser-check?to=%2Fperson%2F1-x%3Fa%3Db",
-			headers,
-		)
+		const answer = gateAnswer("GET", "/browser-check?to=%2Fperson%2F1-x%3Fa%3Db", headers)
 		assert.equal(answer?.status, 410)
 		assert.equal(answer?.headers["Cache-Control"], "private, no-store")
 		assert.equal(answer?.headers.Location, undefined)
@@ -144,11 +125,7 @@ before(async () => {
 })
 after(() => server.close())
 
-const get = (
-	path: string,
-	headers: Record<string, string> = {},
-	method = "GET",
-) =>
+const get = (path: string, headers: Record<string, string> = {}, method = "GET") =>
 	fetch(origin + path, {
 		method,
 		redirect: "manual",
@@ -159,7 +136,7 @@ test("the first request to a server is already answered by the gate", async () =
 	reachedApp = []
 	takeGateCounts()
 	const response = await get(FILTERED)
-	assert.equal(response.status, 403)
+	assert.equal(response.status, 429)
 	assert.equal(response.headers.get("cache-control"), "private, no-store")
 	assert.match(await response.text(), /gw_browser=1/)
 	assert.deepEqual(reachedApp, [])
@@ -169,18 +146,20 @@ test("one request per filtered URL: no redirect, and the app never runs", async 
 	reachedApp = []
 	takeGateCounts()
 	for (let i = 0; i < 5; i++) {
-		const response = await get(`/person/287-brad-pitt?genre=Drama&decade=${1970 + i * 10}&trait=crime`)
-		assert.equal(response.status, 403)
+		const response = await get(
+			`/person/287-brad-pitt?genre=Drama&decade=${1970 + i * 10}&trait=crime`,
+		)
+		assert.equal(response.status, 429)
 		assert.equal(response.headers.get("location"), null)
 		await response.arrayBuffer()
 	}
 	const head = await get(FILTERED, {}, "HEAD")
-	assert.equal(head.status, 403)
+	assert.equal(head.status, 429)
 	assert.equal(await head.text(), "")
-	assert.equal((await get(FILTERED, { "user-agent": GOOGLEBOT })).status, 301)
+	assert.equal((await get(FILTERED, { "user-agent": GOOGLEBOT })).status, 200)
 	assert.equal((await get("/browser-check?to=%2F")).status, 410)
-	assert.deepEqual(reachedApp, [])
-	assert.deepEqual(takeGateCounts(), { check: 6, crawler: 1, gone: 1 })
+	assert.deepEqual(reachedApp, [FILTERED])
+	assert.deepEqual(takeGateCounts(), { check: 0, crawler: 0, gone: 1 })
 	assert.deepEqual(takeGateCounts(), { check: 0, crawler: 0, gone: 0 })
 })
 
@@ -205,7 +184,7 @@ test("putting the gate first keeps the listeners that were there", async () => {
 	const at = `http://127.0.0.1:${(other.address() as AddressInfo).port}`
 	try {
 		const headers = { "user-agent": CHROME }
-		assert.equal((await fetch(`${at}${FILTERED}`, { headers })).status, 403)
+		assert.equal((await fetch(`${at}${FILTERED}`, { headers })).status, 429)
 		assert.deepEqual(seen, [])
 		assert.equal(await (await fetch(`${at}/`, { headers })).text(), "app")
 		assert.deepEqual(seen, ["first", "second"])

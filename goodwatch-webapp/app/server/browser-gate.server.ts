@@ -1,12 +1,13 @@
-import {
-	checkPersonRequest,
-	type PersonAnswer,
-} from "./person-request.server.ts"
+import { checkFilterFlood, type FilterFloodAnswer } from "./filter-flood.server.ts"
+import { checkPersonRequest, type PersonAnswer } from "./person-request.server.ts"
 // Answers requests for the site's endless URL sets before Express and Remix see them: the filtered views of a person
 // page, and sign-in and sign-up with a return page. A client without the cookie that every page sets with a script
 // (see ~/utils/browser-cookie) gets the browser check at the URL it asked for: one small fixed response, with no
 // redirect, no session lookup, no database and no render. A browser sets the cookie there and reloads, and gets the
 // page. A crawler that doesn't run scripts gets the same few hundred bytes for every such URL.
+//
+// The filter-flood policy runs before the person limiter and this legacy gate: filtered browse/person documents
+// without browser/member cookies get a cheap 429; DNS-confirmed search crawlers pass directly to the app.
 //
 // Rule for a page cache in front of the webapp: never store the check (it is 403 with `private, no-store`), and send a
 // request that it can't answer from its store to the webapp with its Cookie header, so that this file can tell a
@@ -101,8 +102,7 @@ export function gateAnswer(
 	const query = at < 0 ? "" : url.slice(at + 1)
 	if (pathname === "/browser-check") return GONE
 	if (!query || LOADER_DATA.test(query)) return null
-	const endless =
-		PERSON.test(pathname) || (AUTH.test(pathname) && RETURN_PAGE.test(query))
+	const endless = PERSON.test(pathname) || (AUTH.test(pathname) && RETURN_PAGE.test(query))
 	if (!endless || hasBrowserCookieIn(headers.cookie)) return null
 	return isbot(headers["user-agent"]) ? toUnfiltered(pathname) : CHECK
 }
@@ -140,40 +140,45 @@ export function putGateFirst(
 	server: Server,
 	staticHost = isStaticHost,
 	personPolicy = checkPersonRequest,
+	floodPolicy = checkFilterFlood,
 ): void {
 	if (state.gated.has(server)) return
 	state.gated.add(server)
 	const listeners = server.listeners("request")
 	server.removeAllListeners("request")
 	server.on("request", (request: IncomingMessage, response: ServerResponse) => {
-		const answerWith = (answer: GateAnswer | PersonAnswer) => {
+		const answerWith = (answer: GateAnswer | PersonAnswer | FilterFloodAnswer) => {
 			if (response.destroyed || response.writableEnded) return
 			if (answer.kind in counts) counts[answer.kind as keyof typeof counts]++
 			response.writeHead(answer.status, answer.headers)
 			response.end(request.method === "HEAD" ? undefined : answer.body)
 		}
-		const serve = () => {
+		const serve = (verifiedCrawler = false) => {
 			if (response.destroyed || response.writableEnded) return
 			let answer: GateAnswer | null = null
 			try {
-				if (!staticHost(request.headers.host))
+				if (!verifiedCrawler && !staticHost(request.headers.host))
 					answer = gateAnswer(request.method, request.url, request.headers)
 			} catch {
 				/* The app answers. */
 			}
 			if (answer) return answerWith(answer)
-			for (const listener of listeners)
-				Reflect.apply(listener, server, [request, response])
+			for (const listener of listeners) Reflect.apply(listener, server, [request, response])
 		}
-		if (
-			!staticHost(request.headers.host) &&
-			request.url?.startsWith("/person/")
+		const existingPolicy = () => {
+			if (!staticHost(request.headers.host) && request.url?.startsWith("/person/"))
+				void personPolicy(request).then(
+					(answer) => (answer ? answerWith(answer) : serve()),
+					() => serve(),
+				)
+			else serve()
+		}
+		if (staticHost(request.headers.host)) return serve()
+		void floodPolicy(request).then(
+			(answer) =>
+				answer === "crawler" ? serve(true) : answer ? answerWith(answer) : existingPolicy(),
+			existingPolicy,
 		)
-			void personPolicy(request).then(
-				(answer) => (answer ? answerWith(answer) : serve()),
-				serve,
-			)
-		else serve()
 	})
 }
 
