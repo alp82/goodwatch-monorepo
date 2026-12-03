@@ -47,7 +47,7 @@ export const FAMILY: Record<Family, { one: string; many: string; seg: string }> 
 }
 
 /** The families that have an index page and appear in the Browse row. */
-export const INDEXED: readonly Family[] = ["mood", "genre", "decade", "country", "service", "trope"]
+export const INDEXED: readonly Family[] = ["mood", "trope", "genre", "decade", "country", "service"]
 
 export interface Ingredient {
 	family: Family

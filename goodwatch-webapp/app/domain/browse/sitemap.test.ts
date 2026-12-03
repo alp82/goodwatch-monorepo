@@ -7,9 +7,9 @@ const { capUrls, pathPairs, sitemapXml } = await import("./sitemap.ts")
 test("the sitemap lists the path pairs the tree holds, never a ?with= pair", () => {
 	assert.deepEqual(pathPairs(), [
 		["mood", "genre"],
+		["trope", "decade"],
 		["genre", "decade"],
 		["country", "genre"],
-		["trope", "decade"],
 	])
 })
 

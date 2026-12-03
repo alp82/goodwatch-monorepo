@@ -6,7 +6,7 @@ import { type Family, PAIR } from "./address"
 export const SITEMAP_URL_LIMIT = 50_000
 
 /** The families with a place page and an index of their own (streaming is per country, below). */
-export const PLACE_FAMILIES: readonly Family[] = ["mood", "genre", "decade", "country", "trope"]
+export const PLACE_FAMILIES: readonly Family[] = ["mood", "trope", "genre", "decade", "country"]
 
 export interface BrowseUrl {
 	path: string

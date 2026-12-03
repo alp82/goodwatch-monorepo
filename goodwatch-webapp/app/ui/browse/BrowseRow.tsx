@@ -1,5 +1,5 @@
-// The Browse row under Explore's tabs: Movies & Shows, then the rooms (Overview · Moods · Genres · Eras · Places ·
-// Streaming · Tropes). It is the site's third-level row (ui/navigation/SubNav.tsx) with the kind control at its start:
+// The Browse row under Explore's tabs: Movies & Shows, then the rooms (Overview · Moods · Tropes · Genres · Eras ·
+// Places · Streaming). It is the site's third-level row (ui/navigation/SubNav.tsx) with the kind control at its start:
 // the same bar color, item type and amber dot. From `lg` it sticks under the tab row; on a phone it is a quiet row in
 // the page that scrolls away (two persistent bars at most). Top has its own Explore tab and no Browse row.
 import { Link, useNavigation } from "@remix-run/react"
@@ -31,11 +31,11 @@ export type RoomKey = "overview" | "mood" | "genre" | "decade" | "country" | "se
 export const ROOMS: readonly { key: RoomKey; label: string }[] = [
 	{ key: "overview", label: "Overview" },
 	{ key: "mood", label: "Moods" },
+	{ key: "trope", label: "Tropes" },
 	{ key: "genre", label: "Genres" },
 	{ key: "decade", label: "Eras" },
 	{ key: "country", label: "Places" },
 	{ key: "service", label: "Streaming" },
-	{ key: "trope", label: "Tropes" },
 ]
 
 /** Themes and styles (blend parts without an index) live in the Genres room. */
