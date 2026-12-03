@@ -1,0 +1,2065 @@
+/* PROTOTYPE (start page, round 4) - throwaway, never merge. Variant q, "This or that" (variant k's title card, kept as it is).
+   The roll's words stand centered over the painted room like a title card: the name, its line, its two or three
+   tags as large hued words (each opens its choices), the amber dice. The spark's list starts right under the card:
+   two rows of posters, the first on the room's floor, then "Show all". Under it, for a guest, "This or that": the
+   duel and the picks it makes (the last block of this sheet). Every class starts with q-. Only transform and opacity
+   animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--q-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--q-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand whole between the dice and the posters, so the window and the sofa
+     sit high on the screen and the bookcases fade into the night at its sides. */
+
+.q-page {
+	--q-bg: var(--color-gray-900, #101828);
+	--q-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.q-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.q-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.q-stage {
+	/* The screen under the site's header. */
+	--q-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--q-pad: 16px;
+	--q-n: 3;
+	--q-gx: 10px;
+	--q-gy: 14px;
+	--q-col: calc(min(100cqw, 1280px) - var(--q-pad) * 2);
+	--q-cw: calc((var(--q-col) - (var(--q-n) - 1) * var(--q-gx)) / var(--q-n));
+	--q-ph: calc(var(--q-cw) * 1.5);
+	--q-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--q-strip: 50px;
+	--q-head: 90px;
+	--q-line: 44px;
+	--q-gap: 84px;
+	--q-tags: 116px;
+	--q-dice: 56px;
+	--q-gap-top: calc(var(--q-strip) + var(--q-head) + var(--q-line) + 2px);
+	--q-ctrl-top: calc(var(--q-gap-top) + var(--q-gap));
+	/* Where the posters begin. */
+	--q-top: calc(var(--q-ctrl-top) + var(--q-tags) + 10px + var(--q-dice) + 8px + var(--q-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--q-seat: 0.648;
+	--q-sink: 8px;
+
+	--q-iw: 100cqw;
+	--q-ih: calc(var(--q-iw) * var(--start-hw));
+	--start-img-w: var(--q-iw);
+	--start-img-h: var(--q-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--q-ctrl-top) + var(--q-sink) - var(--q-ih) * var(--q-seat));
+	/* Where the painting ends. */
+	--q-img-b: calc(var(--start-img-top) + var(--q-ih));
+	background: var(--q-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.q-stage {
+		--q-pad: 32px;
+		--q-n: 4;
+		--q-gx: 14px;
+		--q-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.q-stage {
+		--q-n: 5;
+		--q-barh: 36px;
+		--q-strip: 56px;
+		--q-head: 124px;
+		--q-line: 56px;
+		--q-gap: 150px;
+		--q-tags: 76px;
+		--q-dice: 60px;
+		--q-seat: 0.7;
+		--q-sink: -24px;
+		--q-top: calc(var(--q-ctrl-top) + var(--q-tags) + 14px + var(--q-dice) + 12px + var(--q-barh));
+	}
+}
+/* The title card. `--q-cardh` is the words' height; `--q-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.q-stage {
+		--q-n: 7;
+		--q-strip: 54px;
+		--q-head: 124px;
+		--q-line: 56px;
+		--q-tags: 76px;
+		--q-dice: 64px;
+		--q-card-top: calc(var(--q-strip) + 6px);
+		--q-cardh: calc(var(--q-head) + 2px + var(--q-line) + 16px + var(--q-tags) + 14px + var(--q-dice));
+		--q-band: clamp(84px, calc(92px + (var(--q-v) - 836px) * 0.5), 190px);
+		--q-top: calc(var(--q-card-top) + var(--q-cardh) + var(--q-band) + var(--q-barh));
+		--q-ih: min(calc((var(--q-band) + var(--q-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--q-iw: calc(var(--q-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--q-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--q-top) - var(--q-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--q-cy: calc(var(--q-card-top) + var(--q-cardh) * 0.5);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.q-stage {
+		--q-head: 90px;
+		--q-line: 34px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.q-stage {
+		--q-n: 8;
+	}
+}
+
+.q-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.q-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--q-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--q-ctrl-top) + var(--q-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--q-top) - var(--q-barh) - 16px),
+			var(--q-bg) min(calc(var(--q-img-b) - 2px), calc(var(--q-top) + var(--q-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--q-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--q-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.q-veil {
+		--q-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--q-top) - var(--q-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--q-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--q-top) + var(--q-ph) * 0.45),
+				var(--q-bg) min(calc(var(--q-img-b) - 2px), calc(var(--q-top) + var(--q-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--q-cardh) * 0.62) at 50% var(--q-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--q-bg) 0,
+				var(--q-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--q-bg) 97%
+				)
+				var(--q-il) var(--start-img-top) / var(--q-iw) var(--q-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--q-bg) calc(var(--q-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--q-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--q-il) + var(--q-iw) - 44px),
+				var(--q-bg) calc(var(--q-il) + var(--q-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.q-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--q-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--q-hue), transparent 76%);
+	opacity: 0.12;
+	animation: q-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.q-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--q-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes q-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.q-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.q-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.q-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.q-gap {
+	flex: none;
+	height: var(--q-gap);
+}
+.q-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.q-top {
+		height: calc(var(--q-top) - var(--q-barh));
+	}
+	.q-card {
+		align-items: center;
+		height: var(--q-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.q-gap {
+		display: none;
+	}
+	.q-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.q-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--q-strip);
+	padding-top: 6px;
+}
+.q-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.q-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.q-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.q-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.q-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.q-pitch a:focus-visible,
+.q-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.q-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.q-strip {
+		padding-top: 14px;
+	}
+	.q-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.q-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.q-strip-mid {
+		grid-column: 2;
+	}
+	.q-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.q-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.q-doors::-webkit-scrollbar {
+	display: none;
+}
+.q-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.q-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.q-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.q-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.q-reel {
+	position: relative;
+	height: var(--q-row);
+}
+.q-reel[data-rolling] {
+	overflow: hidden;
+}
+.q-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.q-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--q-row);
+	min-width: 0;
+}
+.q-reel[data-rolling] > .q-reel-strip {
+	will-change: transform;
+	animation: q-reel var(--q-dur, 760ms) both;
+	animation-delay: var(--q-delay, 0ms);
+}
+.q-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes q-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--q-row) * var(--q-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--q-row) * var(--q-rows) * -1));
+	}
+}
+
+.q-head {
+	--q-row: var(--q-head);
+	--q-dur: 640ms;
+}
+.q-head .q-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.q-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.q-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.q-name-long {
+	font-size: 25px;
+}
+.q-name-longer {
+	font-size: 22px;
+}
+.q-line {
+	--q-row: var(--q-line);
+	--q-dur: 620ms;
+	--q-delay: 110ms;
+	margin-top: 2px;
+}
+.q-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.q-head .q-reel-row {
+		padding-bottom: 6px;
+	}
+	.q-kicker {
+		margin-bottom: 6px;
+	}
+	.q-name {
+		font-size: 40px;
+	}
+	.q-name-long {
+		font-size: 36px;
+	}
+	.q-name-longer {
+		font-size: 32px;
+	}
+	.q-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.q-name {
+		font-size: 50px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.q-name-long {
+		font-size: 43px;
+	}
+	.q-name-longer {
+		font-size: 35px;
+	}
+	.q-name-longest {
+		font-size: 30px;
+	}
+	.q-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.q-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.q-ctrl {
+		width: auto;
+		max-width: 100%;
+		margin-top: 16px;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.q-tags-box {
+	width: 100%;
+}
+.q-tags {
+	--q-row: var(--q-tags);
+	--q-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.q-tags .q-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.q-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.q-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.q-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.q-tag:hover .q-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.q-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.q-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.q-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.q-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.q-tag[aria-expanded="true"] .q-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.q-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--q-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.q-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.q-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.q-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.q-tag[data-kept] .q-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.q-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.q-tag-row[data-size="1"] .q-tag-name {
+		font-size: 20px;
+	}
+	.q-tag-row[data-size="2"] .q-tag-name {
+		font-size: 17px;
+	}
+	.q-tag-row[data-size="3"] .q-tag-name {
+		font-size: 15px;
+	}
+	.q-tag-row[data-size="2"] .q-tag {
+		padding-inline: 9px;
+	}
+	.q-tag-row[data-size="3"] .q-tag {
+		padding-inline: 7px;
+	}
+	.q-tag-row .q-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.q-tag-row[data-size="2"] .q-tag-name,
+	.q-tag-row[data-size="3"] .q-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.q-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.q-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.q-tag-add:hover .q-tag-plus,
+.q-tag-add[aria-expanded="true"] .q-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.q-tags .q-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.q-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.q-tag-name {
+		font-size: 26px;
+	}
+	.q-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1100px) {
+	.q-tags .q-reel-row {
+		gap: 0 34px;
+	}
+	.q-tag-name {
+		font-size: 29px;
+	}
+	.q-tag-plus {
+		width: 35px;
+		height: 35px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.q-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.q-go {
+		margin-top: 14px;
+	}
+}
+
+.q-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--q-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.q-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.q-dice:active {
+	transform: scale(0.96);
+}
+.q-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.q-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.q-die {
+	width: 26px;
+	height: 26px;
+}
+.q-dice[data-rolled] .q-die {
+	animation: q-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes q-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.q-dice[data-busy] .q-die {
+	animation: q-spin 0.7s linear infinite;
+}
+@keyframes q-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.q-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.q-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.q-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.q-dice {
+		padding: 0 28px 0 9px;
+	}
+	.q-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.q-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.q-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.q-die {
+		width: 28px;
+		height: 28px;
+	}
+	.q-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.q-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.q-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.q-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.q-results {
+		margin-top: 0;
+	}
+}
+.q-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--q-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.q-bar > * {
+	pointer-events: auto;
+}
+.q-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.q-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.q-trail::-webkit-scrollbar {
+	display: none;
+}
+.q-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.q-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: q-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.q-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--q-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.q-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.q-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.q-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.q-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes q-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.q-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--q-n), minmax(0, 1fr));
+	gap: var(--q-gy) var(--q-gx);
+}
+.q-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.q-grid[data-q-spark] {
+	min-height: calc(var(--q-ph) * 2 + var(--q-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--q-n` above). Scripts then count for themselves. */
+.q-grid[data-q-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.q-grid[data-q-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.q-grid[data-q-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.q-grid[data-q-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.q-grid[data-q-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.q-grid[data-roll] > li {
+	animation: q-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes q-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.q-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--q-ph) * 0.9);
+}
+.q-grid-empty[data-roll] {
+	animation: q-fade 0.4s ease-out 0.15s both;
+}
+.q-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.q-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.q-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.q-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.q-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.q-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.q-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.q-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.q-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.q-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.q-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.q-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under the two rows: "Show all" (the rest opens right under it) and the list's own page. */
+.q-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 22px;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.q-more:empty {
+	display: none;
+}
+.q-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.q-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.q-show svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.q-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.q-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 4px;
+	border-radius: 6px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.q-quiet:hover {
+	color: #fcd34d;
+}
+.q-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.q-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.q-rest {
+	margin-top: 18px;
+	animation: q-rest-in 0.3s ease-out both;
+}
+@keyframes q-rest-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+.q-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.q-foot:empty {
+	min-height: 0;
+	padding: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The roll again, kept in reach once the dice has scrolled away. */
+
+.q-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.q-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.q-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.q-mini[data-on] .q-mini-in {
+	pointer-events: auto;
+}
+.q-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.q-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.q-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.q-mini-roll .q-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes q-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the list: a guest's duel (the block at the end of this sheet), then How GoodWatch works and Where to
+   start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.q-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.q-discover-rest {
+		display: none;
+	}
+}
+.q-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.q-reel[data-rolling] > .q-reel-strip {
+		animation: q-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.q-reel-row[aria-hidden] {
+		display: none;
+	}
+	.q-grid[data-roll] > li {
+		animation: q-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.q-dice,
+	.q-mini,
+	.q-tag-chev,
+	.q-show svg,
+	.q-quiet svg {
+		transition: none;
+	}
+	.q-dice:hover,
+	.q-dice:active {
+		transform: none;
+	}
+	.q-dice[data-rolled] .q-die,
+	.q-dice[data-busy] .q-die,
+	.q-crumb,
+	.q-glow,
+	.q-grid-empty[data-roll],
+	.q-rest {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   "This or that": one framed module under the list. Left (on top where the screen is narrow) the duel: two
+   posters and one question; right (below) the picks the choices make. After five choices the module turns into the
+   picks at full width with the sign-up nudge. The frame, the sides and the motion are the member page's own
+   (ui/start/member/ThisOrThat.tsx: the dark ledge card, `start-duel-view`, `data-duel-side`, `data-nod`).
+
+   The module's height is fixed per width (`--q-tot-h`), whatever it shows, so nothing under it ever moves:
+   - below 640 px: the duel's posters side by side, the picks as a row that scrolls sideways; one phone screen;
+   - from 640 px: the same, larger;
+   - from 1024 px: side by side, the picks as two rows of four; from 1280 px two rows of five. */
+
+.q-tot {
+	margin-top: 10px;
+}
+.q-tot-panel {
+	/* A duel poster's width, the gap between the two, and the picks' columns. */
+	--q-tot-w: min(164px, calc((100% - 16px) / 2));
+	--q-tot-gap: 16px;
+	--q-tot-h: 700px;
+	--q-tot-pw: 120px;
+	position: relative;
+	height: var(--q-tot-h);
+	padding: 14px 14px 12px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.82);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.06),
+		0 24px 60px rgb(0 0 0 / 0.5);
+	outline: none;
+}
+.q-tot-view {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-width: 0;
+}
+
+/* The duel. */
+.q-tot-duel {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	min-width: 0;
+	outline: none;
+}
+.q-tot-prompt {
+	display: flex;
+	align-items: center;
+	min-height: 26px;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: #fff;
+	text-wrap: balance;
+	outline: none;
+}
+.q-tot-sides {
+	display: grid;
+	grid-template-columns: repeat(2, var(--q-tot-w));
+	justify-content: center;
+	gap: var(--q-tot-gap);
+	margin-top: 10px;
+}
+.q-tot-side {
+	display: block;
+	min-width: 0;
+	cursor: pointer;
+	text-align: left;
+	outline: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.q-tot-side-in {
+	display: block;
+}
+.q-tot-art {
+	position: relative;
+	display: block;
+	aspect-ratio: 2 / 3;
+	overflow: hidden;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 10px;
+	background: rgb(17 24 39);
+	transition: border-color 0.15s ease-out;
+}
+.q-tot-art img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+@media (hover: hover) {
+	.q-tot-side:hover .q-tot-art {
+		border-color: rgb(245 158 11 / 0.7);
+	}
+	.q-tot-side:hover .q-tot-name {
+		color: #fcd34d;
+	}
+}
+.q-tot-side:focus-visible .q-tot-art,
+.q-tot-side-in[data-nod] .q-tot-art {
+	border-color: #fbbf24;
+}
+.q-tot-side:focus-visible .q-tot-art {
+	box-shadow: 0 0 0 2px rgb(251 191 36 / 0.35);
+}
+.q-tot-side:active .q-tot-art {
+	border-color: #fbbf24;
+}
+/* The arrow keys choose while the keyboard is in the module: each poster says which. */
+.q-tot-key {
+	position: absolute;
+	left: 8px;
+	bottom: 8px;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 7px;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1;
+	color: #fff;
+	background: rgb(3 7 18 / 0.86);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.q-tot-side[data-q-side="right"] .q-tot-key {
+	right: 8px;
+	left: auto;
+}
+.q-tot-panel:has(:focus-visible) .q-tot-key {
+	display: flex;
+}
+.q-tot-text {
+	display: block;
+	height: 40px;
+	margin-top: 7px;
+	min-width: 0;
+}
+.q-tot-name {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: #fff;
+	transition: color 0.15s ease-out;
+}
+.q-tot-meta {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	line-height: 1.4;
+	color: rgb(156 163 175);
+}
+.q-tot-foot {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 36px;
+	margin-top: 8px;
+}
+.q-tot-marks {
+	display: flex;
+	flex: none;
+	gap: 4px;
+}
+.q-tot-marks i {
+	width: 18px;
+	height: 6px;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.15);
+	transition: background-color 0.2s ease-out;
+}
+.q-tot-marks i[data-on="done"] {
+	background: #fbbf24;
+}
+.q-tot-marks i[data-on="now"] {
+	background: rgb(251 191 36 / 0.4);
+}
+.q-tot-count {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: rgb(156 163 175);
+}
+.q-tot-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 36px;
+	padding: 0 14px;
+	border-radius: 8px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: rgb(243 244 246);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+	outline: none;
+	transition: background-color 0.15s ease-out;
+}
+.q-tot-quiet svg {
+	width: 16px;
+	height: 16px;
+}
+@media (hover: hover) {
+	.q-tot-quiet:hover {
+		background: rgb(255 255 255 / 0.1);
+	}
+}
+.q-tot-quiet:active {
+	background: rgb(255 255 255 / 0.16);
+}
+.q-tot-quiet:focus-visible {
+	outline: 2px solid #fcd34d;
+	outline-offset: 2px;
+}
+.q-tot-icon {
+	width: 36px;
+	padding: 0;
+	color: rgb(209 213 219);
+	box-shadow: none;
+}
+
+/* The picks. */
+.q-tot-picks {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.q-tot-picks-head {
+	flex: none;
+	min-width: 0;
+}
+.q-tot-title {
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.25;
+	color: #fff;
+}
+/* What the choices say: one or two lines, the same room either way. */
+.q-tot-learned {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	align-content: flex-start;
+	gap: 4px 6px;
+	height: 44px;
+	margin-top: 4px;
+	overflow: hidden;
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+.q-tot-learned b {
+	font-weight: 600;
+	color: rgb(229 231 235);
+}
+.q-tot-chip {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 20px;
+	padding: 0 7px;
+	border-radius: 5px;
+	font-size: 12px;
+	font-weight: 650;
+	white-space: nowrap;
+	color: color-mix(in oklab, var(--q-quality, #94a3b8) 35%, #f1f5f9);
+	background: rgb(255 255 255 / 0.06);
+	box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--q-quality, #94a3b8) 45%, transparent);
+	animation: q-tot-chip 0.3s ease-out both;
+}
+.q-tot-chip i {
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
+	background: var(--q-quality, #94a3b8);
+}
+/* What the choices lean away from: the words and the quality stay together. */
+.q-tot-less {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+}
+@media (max-width: 639.98px) {
+	.q-tot-chip[data-q-spare] {
+		display: none;
+	}
+	/* The marks say it on a phone. */
+	.q-tot-count {
+		visibility: hidden;
+	}
+}
+@keyframes q-tot-chip {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+}
+
+.q-tot-row {
+	display: flex;
+	flex: none;
+	gap: 10px;
+	margin: 4px -14px 0;
+	padding: 4px 14px 0;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: 14px;
+	scrollbar-width: none;
+}
+.q-tot-row::-webkit-scrollbar {
+	display: none;
+}
+.q-tot-pick {
+	position: relative;
+	flex: none;
+	width: var(--q-tot-pw);
+	min-width: 0;
+	scroll-snap-align: start;
+}
+.q-tot-pick[data-q-new] {
+	animation: q-tot-in 0.46s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i, 0), 9) * 34ms);
+}
+@keyframes q-tot-in {
+	from {
+		opacity: 0;
+		transform: translateY(18px) scale(0.96);
+	}
+}
+.q-tot-why {
+	display: block;
+	height: 18px;
+	margin-top: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 11.5px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+.q-tot-why b {
+	font-weight: 600;
+	color: rgb(209 213 219);
+}
+/* A pick's place before the first choice. */
+.q-tot-ghost {
+	flex: none;
+	width: var(--q-tot-pw);
+	scroll-snap-align: start;
+}
+.q-tot-ghost i {
+	display: block;
+	aspect-ratio: 2 / 3;
+	border: 2px dashed rgb(31 41 55);
+	border-radius: 10px;
+}
+.q-tot-ghost::after {
+	content: "";
+	display: block;
+	height: 22px;
+}
+/* The outlines thin out: the picks to come, not a wall of boxes. */
+.q-tot-ghost:nth-child(n + 3) {
+	opacity: 0.8;
+}
+.q-tot-ghost:nth-child(n + 5) {
+	opacity: 0.6;
+}
+.q-tot-ghost:nth-child(n + 7) {
+	opacity: 0.42;
+}
+.q-tot-ghost:nth-child(n + 9) {
+	opacity: 0.28;
+}
+
+/* Enough: the picks at full width, the nudge, and the way on. On a phone "Keep going" stands last. */
+.q-tot-enough {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	height: 100%;
+	min-width: 0;
+}
+.q-tot-enough-head {
+	flex: none;
+	min-width: 0;
+}
+.q-tot-enough .q-tot-prompt {
+	min-height: 44px;
+}
+.q-tot-enough .q-tot-row {
+	--q-tot-pw: 180px;
+	order: 1;
+	margin-block: auto;
+}
+.q-tot-fill {
+	display: none;
+}
+.q-tot-save {
+	order: 3;
+}
+.q-tot-acts {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	order: 4;
+	margin-top: 10px;
+}
+.q-tot-acts .q-tot-quiet:first-child {
+	flex: 1;
+}
+.q-tot-save-cta {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	min-height: 42px;
+	padding: 8px 20px;
+	border-radius: 999px;
+	font-size: 14px;
+	font-weight: 700;
+	color: #fcd34d;
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.55);
+	transition: background-color 0.15s ease-out;
+}
+.q-tot-save:hover .q-tot-save-cta {
+	background: rgb(251 191 36 / 0.12);
+}
+
+@media (min-width: 640px) {
+	.q-tot-panel {
+		--q-tot-w: 184px;
+		--q-tot-gap: 24px;
+		--q-tot-h: 792px;
+		--q-tot-pw: 136px;
+		padding: 20px 20px 18px;
+		border-radius: 22px;
+	}
+	.q-tot-prompt {
+		justify-content: center;
+		min-height: 30px;
+		font-size: 20px;
+		text-align: center;
+	}
+	.q-tot-text {
+		height: 44px;
+		margin-top: 8px;
+	}
+	.q-tot-name {
+		font-size: 16px;
+	}
+	.q-tot-meta {
+		font-size: 13px;
+	}
+	.q-tot-foot {
+		width: calc(var(--q-tot-w) * 2 + var(--q-tot-gap));
+		margin-inline: auto;
+	}
+	.q-tot-row {
+		gap: 12px;
+		margin-inline: -20px;
+		padding-inline: 20px;
+		scroll-padding-inline: 20px;
+	}
+	/* Enough: the head with the way on beside it, the picks as a grid, the nudge at the foot. */
+	.q-tot-enough {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: auto auto minmax(0, 1fr) auto;
+		column-gap: 16px;
+	}
+	.q-tot-enough-head {
+		grid-area: 1 / 1;
+	}
+	.q-tot-enough .q-tot-prompt {
+		justify-content: flex-start;
+		min-height: 30px;
+		text-align: left;
+	}
+	.q-tot-acts {
+		grid-area: 1 / 2;
+		align-self: start;
+		margin-top: 0;
+	}
+	.q-tot-acts .q-tot-quiet:first-child {
+		flex: none;
+	}
+	.q-tot-enough .q-tot-row {
+		--q-tot-n: 3;
+		display: grid;
+		grid-area: 2 / 1 / auto / -1;
+		grid-template-columns: repeat(var(--q-tot-n), minmax(0, var(--q-tot-max, 170px)));
+		justify-content: space-between;
+		gap: 12px;
+		margin: 10px 0 0;
+		padding: 0;
+		overflow: visible;
+	}
+	.q-tot-enough .q-tot-pick,
+	.q-tot-enough .q-tot-ghost {
+		width: auto;
+	}
+	/* Two rows of them. */
+	.q-tot-enough .q-tot-row > li:nth-child(n + 7) {
+		display: none;
+	}
+	.q-tot-fill {
+		display: block;
+		grid-area: 3 / 1 / auto / -1;
+	}
+	.q-tot-save {
+		grid-area: 4 / 1 / auto / -1;
+	}
+}
+@media (min-width: 768px) {
+	.q-tot-enough .q-tot-row {
+		--q-tot-n: 4;
+	}
+	.q-tot-enough .q-tot-row > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 900px) {
+	.q-tot-enough .q-tot-row {
+		--q-tot-n: 5;
+	}
+	.q-tot-enough .q-tot-row > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+
+/* Side by side: the duel left, the picks right as a grid of two rows. The module is the size container: a duel
+   poster is as wide as the picks' columns leave (`--q-tot-need`: what the columns need at least, with the gap and
+   the rule between the halves), between 180 and 224 px. The picks' columns have a widest width, so the two rows
+   never outgrow the module's height. */
+@media (min-width: 1024px) {
+	.q-tot-panel {
+		--q-tot-n: 3;
+		--q-tot-need: 465px;
+		--q-tot-w: clamp(180px, calc((100cqw - var(--q-tot-need)) / 2), 224px);
+		--q-tot-gap: 18px;
+		--q-tot-h: 550px;
+		--q-tot-max: 128px;
+		container-type: inline-size;
+	}
+	.q-tot-view {
+		flex-direction: row;
+		gap: 28px;
+	}
+	.q-tot-duel {
+		justify-content: space-between;
+		width: calc(var(--q-tot-w) * 2 + var(--q-tot-gap));
+	}
+	.q-tot-prompt {
+		justify-content: flex-start;
+		text-align: left;
+		font-size: 18px;
+	}
+	.q-tot-sides {
+		margin-top: 0;
+	}
+	.q-tot-foot {
+		margin-top: 0;
+	}
+	.q-tot-picks {
+		margin-top: 0;
+		padding-top: 0;
+		padding-left: 28px;
+		border-top: 0;
+		border-left: 1px solid rgb(255 255 255 / 0.08);
+	}
+	.q-tot-row {
+		display: grid;
+		grid-template-columns: repeat(var(--q-tot-n), minmax(0, var(--q-tot-max)));
+		justify-content: space-between;
+		gap: 10px 12px;
+		margin: auto 0 0;
+		padding: 0;
+		overflow: visible;
+	}
+	.q-tot-pick,
+	.q-tot-ghost {
+		width: auto;
+	}
+	.q-tot-row > li:nth-child(n + 7) {
+		display: none;
+	}
+	/* Enough: one row of large posters over the nudge. */
+	.q-tot-enough .q-tot-row {
+		--q-tot-n: 5;
+		--q-tot-max: 200px;
+		margin: 14px 0 0;
+	}
+	.q-tot-enough .q-tot-row > li:nth-child(n + 6) {
+		display: none;
+	}
+}
+@media (min-width: 1120px) {
+	.q-tot-panel {
+		--q-tot-n: 4;
+		--q-tot-need: 599px;
+	}
+	.q-tot-row > li:nth-child(-n + 8) {
+		display: block;
+	}
+	.q-tot-enough .q-tot-row > li:nth-child(n + 6) {
+		display: none;
+	}
+}
+@media (min-width: 1290px) {
+	.q-tot-panel {
+		--q-tot-n: 5;
+		--q-tot-need: 735px;
+	}
+	.q-tot-view {
+		gap: 32px;
+	}
+	.q-tot-prompt {
+		font-size: 20px;
+	}
+	.q-tot-picks {
+		padding-left: 32px;
+	}
+	.q-tot-row > li:nth-child(-n + 10) {
+		display: block;
+	}
+	.q-tot-enough .q-tot-row {
+		--q-tot-n: 6;
+	}
+	.q-tot-enough .q-tot-row > li:nth-child(-n + 6) {
+		display: block;
+	}
+	.q-tot-enough .q-tot-row > li:nth-child(n + 7) {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.q-tot-pick[data-q-new],
+	.q-tot-chip {
+		animation: q-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.q-tot-art,
+	.q-tot-name,
+	.q-tot-marks i,
+	.q-tot-quiet,
+	.q-tot-save-cta {
+		transition: none;
+	}
+}

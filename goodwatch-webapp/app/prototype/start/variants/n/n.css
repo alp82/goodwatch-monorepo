@@ -1,0 +1,1938 @@
+/* PROTOTYPE (start page, round 3) - throwaway, never merge. Variant n, "Big reels".
+   A centered title card over the painted room: the name, the line, then two or three wide reel windows, each showing
+   one tag as a large word in its own color. A reel turns by hand (drag, arrows, wheel, keys), opens its list on a
+   tap, and can be kept with its lock; the amber dice under the reels spins every reel that isn't kept. On the room's
+   floor, the spark's results: two rows, then "Show all". Every class starts with n-. Only transform and opacity
+   animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width. The title card's blocks have fixed heights, so nothing under them moves when the words change or a
+   reel comes or goes; `--n-top` is their sum: where the results begin. */
+
+.n-page {
+	--n-bg: var(--color-gray-900, #101828);
+	--n-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.n-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.n-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.n-stage {
+	/* The screen under the site's header. */
+	--n-v: calc(100svh - 4rem);
+	/* The title card's blocks, top to bottom. On a phone the reels lie down: three rows, always (the third is the
+	   way to add a tag while there are two). */
+	--n-strip: 48px;
+	--n-headh: 84px;
+	--n-lineh: 44px;
+	--n-reelh: 56px;
+	--n-reelsh: calc(10px + var(--n-reelh) * 3 + 16px);
+	--n-gap: 12px;
+	--n-diceh: 54px;
+	--n-band: 14px;
+	--n-top: calc(
+		var(--n-strip) + var(--n-headh) + var(--n-lineh) + var(--n-reelsh) + var(--n-gap) + var(--n-diceh) +
+			var(--n-band)
+	);
+	/* The room ends under the first row of posters, going over into the page's own color. */
+	--n-roomh: calc(var(--n-top) + 230px);
+
+	/* The painting: a little wider than the screen, so the bookcases leave at both edges, and hung so the sofa's back
+	   (`--n-back` of its height) begins at `--n-back-y`: where the dice stands. */
+	--n-iw: 122cqw;
+	--n-ih: calc(var(--n-iw) * var(--start-hw));
+	--n-back: 0.515;
+	--n-back-y: calc(var(--n-top) - var(--n-band) - var(--n-diceh) - 6px);
+	--start-img-w: var(--n-iw);
+	--start-img-h: var(--n-ih);
+	--start-img-left: calc(50cqw - var(--n-iw) * var(--start-fcx));
+	--start-img-top: calc(var(--n-back-y) - var(--n-ih) * var(--n-back));
+	/* The middle of the words, for the night behind them. */
+	--n-cy: calc(var(--n-strip) + (var(--n-headh) + var(--n-lineh)) / 2);
+	background: var(--n-bg);
+}
+/* On a wide screen the reels stand side by side: windows over the room's window, the dice on the sofa's back. */
+@media (min-width: 768px) {
+	.start-stage.n-stage {
+		--n-strip: 56px;
+		--n-headh: 124px;
+		--n-lineh: 58px;
+		--n-reelh: 142px;
+		--n-reelsh: calc(8px + var(--n-reelh));
+		--n-gap: 16px;
+		--n-diceh: 58px;
+		--n-band: clamp(18px, calc(var(--n-v) - 800px), 44px);
+		--n-roomh: calc(var(--n-top) + 300px);
+		--n-iw: min(120cqw, 2100px);
+		--n-back: 0.505;
+		--n-back-y: calc(var(--n-top) - var(--n-band) - var(--n-diceh) - 20px);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.n-stage {
+		--n-headh: 90px;
+		--n-lineh: 36px;
+	}
+}
+
+.n-room {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 0;
+	height: var(--n-roomh);
+	overflow: hidden;
+}
+
+/* Where the painting gives way: the floor under the results going over into the page's own color, a pool of night
+   behind the words, night under the header, and night over the bookcases at both edges, so they never stand as
+   tall lit columns. */
+.n-veil {
+	--n-x0: max(0px, var(--start-img-left));
+	--n-x1: min(100cqw, calc(var(--start-img-left) + var(--n-iw)));
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--n-top) - 70px),
+			rgb(16 24 40 / 0.5) calc(var(--n-top) + 30px),
+			rgb(16 24 40 / 0.86) calc(var(--n-top) + 130px),
+			var(--n-bg) calc(var(--n-roomh) - 2px)
+		),
+		radial-gradient(
+			ellipse 96% 150px at 50% var(--n-cy),
+			rgb(8 12 24 / 0.8) 0,
+			rgb(8 12 24 / 0.68) 46%,
+			rgb(8 12 24 / 0.34) 78%,
+			rgb(8 12 24 / 0) 100%
+		),
+		linear-gradient(to bottom, rgb(8 12 24 / 0.84) 0, rgb(8 12 24 / 0.5) 60px, rgb(8 12 24 / 0) 150px),
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.92) var(--n-x0),
+			rgb(16 24 40 / 0.5) calc(var(--n-x0) + 7cqw),
+			rgb(16 24 40 / 0) calc(var(--n-x0) + 16cqw),
+			rgb(16 24 40 / 0) calc(var(--n-x1) - 16cqw),
+			rgb(16 24 40 / 0.5) calc(var(--n-x1) - 7cqw),
+			rgb(16 24 40 / 0.92) var(--n-x1)
+		);
+}
+@media (min-width: 768px) {
+	.n-veil {
+		background:
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--n-top) - 30px),
+				rgb(16 24 40 / 0.5) calc(var(--n-top) + 60px),
+				rgb(16 24 40 / 0.86) calc(var(--n-top) + 160px),
+				var(--n-bg) calc(var(--n-roomh) - 2px)
+			),
+			radial-gradient(
+				ellipse 680px 150px at 50% var(--n-cy),
+				rgb(8 12 24 / 0.8) 0,
+				rgb(8 12 24 / 0.68) 40%,
+				rgb(8 12 24 / 0.32) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			linear-gradient(to bottom, rgb(8 12 24 / 0.8) 0, rgb(8 12 24 / 0.46) 56px, rgb(8 12 24 / 0) 150px),
+			linear-gradient(
+				to right,
+				var(--n-bg) var(--n-x0),
+				rgb(16 24 40 / 0.94) calc(var(--n-x0) + 5cqw),
+				rgb(16 24 40 / 0.78) calc(var(--n-x0) + 10cqw),
+				rgb(16 24 40 / 0.4) calc(var(--n-x0) + 16cqw),
+				rgb(16 24 40 / 0) calc(var(--n-x0) + 23cqw),
+				rgb(16 24 40 / 0) calc(var(--n-x1) - 23cqw),
+				rgb(16 24 40 / 0.4) calc(var(--n-x1) - 16cqw),
+				rgb(16 24 40 / 0.78) calc(var(--n-x1) - 10cqw),
+				rgb(16 24 40 / 0.94) calc(var(--n-x1) - 5cqw),
+				var(--n-bg) var(--n-x1)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.n-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--n-strip) + var(--n-headh) + 80px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--n-hue), transparent 76%);
+	opacity: 0.12;
+	animation: n-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 768px) {
+	.n-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--n-cy) - 230px);
+		width: 840px;
+		height: 460px;
+		opacity: 0.14;
+	}
+}
+@keyframes n-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.n-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.n-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: var(--n-top);
+}
+.n-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	min-width: 0;
+}
+@media (min-width: 768px) {
+	.n-card {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.n-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--n-strip);
+	padding-top: 8px;
+}
+.n-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.n-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.n-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.n-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.n-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.n-pitch a:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.n-discover-top {
+	display: none;
+}
+.n-discover-low {
+	display: flex;
+	justify-content: center;
+	padding: 18px 16px 0;
+}
+@media (min-width: 768px) {
+	.n-strip {
+		padding-top: 16px;
+	}
+	.n-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1100px) {
+	.n-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.n-strip-mid {
+		grid-column: 2;
+	}
+	.n-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+	.n-discover-low {
+		display: none;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.n-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.n-doors::-webkit-scrollbar {
+	display: none;
+}
+.n-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.n-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, and the line under it. Each is a reel of fixed
+   height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.n-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 768px) {
+	.n-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.n-roll {
+	position: relative;
+	height: var(--n-row);
+}
+.n-roll[data-rolling] {
+	overflow: hidden;
+}
+.n-roll-strip {
+	display: flex;
+	flex-direction: column;
+}
+.n-roll-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--n-row);
+	min-width: 0;
+}
+.n-roll[data-rolling] > .n-roll-strip {
+	will-change: transform;
+	animation: n-roll var(--n-dur, 760ms) both;
+	animation-delay: var(--n-delay, 0ms);
+}
+.n-roll-ghost {
+	opacity: 0.3;
+}
+/* A reel turned by hand: the words follow at once, in one short step. */
+.n-roll[data-quick] {
+	--n-dur: 340ms;
+	--n-delay: 0ms;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes n-roll {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--n-row) * var(--n-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--n-row) * var(--n-rows) * -1));
+	}
+}
+
+.n-head {
+	--n-row: var(--n-headh);
+	--n-dur: 640ms;
+}
+.n-head .n-roll-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.n-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.n-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 27px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.n-name-long {
+	font-size: 24px;
+}
+.n-name-xlong {
+	font-size: 20px;
+	line-height: 1.15;
+}
+.n-line {
+	--n-row: var(--n-lineh);
+	--n-dur: 620ms;
+	--n-delay: 110ms;
+}
+.n-line .n-roll-row {
+	padding-top: 2px;
+}
+.n-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+.n-line-long {
+	font-size: 14px;
+}
+@media (min-width: 768px) {
+	.n-head .n-roll-row {
+		padding-bottom: 6px;
+	}
+	.n-kicker {
+		margin-bottom: 6px;
+	}
+	.n-name {
+		font-size: 40px;
+	}
+	.n-name-long {
+		font-size: 36px;
+	}
+	.n-name-xlong {
+		font-size: 31px;
+		line-height: 1.1;
+	}
+	.n-line .n-roll-row {
+		padding-top: 4px;
+	}
+	.n-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.n-name {
+		font-size: 52px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.n-name-long {
+		font-size: 44px;
+	}
+	/* The longest names take two lines. */
+	.n-name-xlong {
+		font-size: 36px;
+		line-height: 1.1;
+		white-space: normal;
+	}
+	.n-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The reels: what the spark is made of, and the machine that changes it. Two or three wide windows on the site's
+   translucent panel (white 7% on a dark base, blurred), each showing one tag as a large word in its own color, with
+   the stops before and after it peeking in faintly. Under the window: the lock, what kind of tag it is (which also
+   opens the list), and the arrows.
+
+   On a phone a reel lies down: a full-width row that turns sideways, since an upright swipe there scrolls the page.
+   The block's height never changes with the number of reels, so the dice and the results stay where they are. */
+
+.n-reels-box {
+	display: flex;
+	flex: none;
+	align-items: flex-end;
+	justify-content: center;
+	width: 100%;
+	height: var(--n-reelsh);
+	pointer-events: none;
+}
+.n-reels {
+	--n-reelw: 296px;
+	--n-reelgap: 26px;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+	padding-inline: 16px;
+	pointer-events: none;
+}
+.n-reels > * {
+	pointer-events: auto;
+}
+@media (min-width: 768px) {
+	.n-reels {
+		flex-direction: row;
+		gap: var(--n-reelgap);
+		/* As wide as its reels, with room at both sides for the way to add a third. */
+		width: min(
+			calc(100% - 168px),
+			calc(var(--n-count, 2) * var(--n-reelw) + (var(--n-count, 2) - 1) * var(--n-reelgap))
+		);
+		padding-inline: 0;
+	}
+	/* Three reels: nothing to add, so they take the whole width. */
+	.n-reels[data-n-reels="3"] {
+		width: min(100%, calc(3 * var(--n-reelw) + 2 * var(--n-reelgap)));
+	}
+}
+
+.n-reel {
+	--n-win: 100%;
+	position: relative;
+	display: grid;
+	flex: none;
+	grid-template: "lock prev win next" var(--n-reelh) / 40px 30px minmax(0, 1fr) 38px;
+	align-items: center;
+	height: var(--n-reelh);
+	min-width: 0;
+	border-radius: 14px;
+	background: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07)), rgb(3 7 18 / 0.52);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.12),
+		0 12px 30px rgb(0 0 0 / 0.34);
+	-webkit-backdrop-filter: blur(22px) saturate(1.4);
+	backdrop-filter: blur(22px) saturate(1.4);
+	container-type: inline-size;
+	transition: box-shadow 0.18s ease-out;
+}
+@media (min-width: 768px) {
+	.n-reel {
+		flex: 1 1 0;
+		grid-template:
+			"win win win win" minmax(0, 1fr)
+			"lock kind prev next" 34px / auto minmax(0, 1fr) 30px 38px;
+		border-radius: 16px;
+	}
+	/* Where the word stands: a soft band across the middle of the window, in the word's own color. */
+	.n-reel::before {
+		content: "";
+		position: absolute;
+		inset: calc((var(--n-reelh) - 34px - 44px) / 2) 8px auto;
+		height: 44px;
+		border-radius: 11px;
+		background:
+			linear-gradient(
+				color-mix(in srgb, var(--n-hue, #fff) 9%, transparent),
+				color-mix(in srgb, var(--n-hue, #fff) 9%, transparent)
+			),
+			rgb(255 255 255 / 0.04);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+		pointer-events: none;
+	}
+	/* A hairline between the window and its controls. */
+	.n-reel::after {
+		content: "";
+		position: absolute;
+		inset: auto 0 34px;
+		height: 1px;
+		background: rgb(255 255 255 / 0.08);
+		pointer-events: none;
+	}
+}
+@media (hover: hover) {
+	.n-reel:hover {
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.22),
+			0 12px 30px rgb(0 0 0 / 0.34);
+	}
+}
+/* A kept reel: the lamp's amber around it. */
+.n-reel[data-locked] {
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.62),
+		0 12px 30px rgb(0 0 0 / 0.34);
+}
+.n-reel:has(.n-reel-win:focus-visible) {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.22),
+		0 0 0 2px #fbbf24,
+		0 12px 30px rgb(0 0 0 / 0.34);
+}
+/* A third reel comes in beside the other two. */
+.n-reel[data-new] {
+	animation: n-reel-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes n-reel-in {
+	from {
+		opacity: 0;
+		transform: scale(0.92);
+	}
+}
+
+/* The window. The strip of stops moves under it (transform only); the mask lets its neighbors fade out toward the
+   window's edges. An upright swipe over it scrolls the page; a mouse drags it. */
+.n-reel-win {
+	position: relative;
+	grid-area: win;
+	align-self: stretch;
+	min-width: 0;
+	overflow: hidden;
+	outline: none;
+	cursor: grab;
+	touch-action: pan-y;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	-webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%);
+	mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%);
+}
+.n-reel-win[data-dragging] {
+	cursor: grabbing;
+}
+.n-reel-strip {
+	position: absolute;
+	left: 50%;
+	top: 0;
+	bottom: 15px;
+	display: flex;
+	width: max-content;
+	align-items: center;
+	gap: 24px;
+	/* One stop, before the scripts place the strip: in the middle. */
+	transform: translateX(-50%);
+	will-change: transform;
+}
+.n-stop {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: max-content;
+	max-width: 190px;
+	text-align: center;
+	white-space: nowrap;
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.04;
+	letter-spacing: -0.01em;
+	/* The word's own color, a touch lighter so the darkest ones (Dark, Deep) still read on the panel. */
+	color: color-mix(in srgb, var(--n-stop-hue, #fff) 84%, #fff);
+	text-shadow: 0 1px 2px rgb(3 7 18 / 0.6);
+	/* The stops beside the one on show: smaller and faint. */
+	opacity: 0.4;
+	transform: scale(0.84);
+	transition:
+		opacity 0.18s ease-out,
+		transform 0.18s ease-out;
+}
+.n-stop[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.n-stop[data-len="m"] {
+	font-size: 19px;
+}
+/* The longest names take two lines. */
+.n-stop[data-len="l"] {
+	max-width: 170px;
+	white-space: normal;
+	font-size: 15px;
+	line-height: 1;
+	text-wrap: balance;
+}
+@starting-style {
+	.n-stop:not([data-on]) {
+		opacity: 0;
+	}
+}
+@media (min-width: 768px) {
+	.n-reel-win {
+		border-radius: 16px 16px 0 0;
+		/* Lowercase letters sit low in their line, so the stop below shows less of itself: its edge fades later. */
+		-webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 89%, transparent 100%);
+		mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 89%, transparent 100%);
+	}
+	.n-reel-strip {
+		left: 0;
+		right: 0;
+		top: 50%;
+		bottom: auto;
+		width: auto;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0;
+		transform: translateY(-50%);
+	}
+	.n-stop {
+		width: auto;
+		max-width: none;
+		height: 38px;
+		padding-inline: 16px;
+		font-size: min(28px, 10.2cqw);
+	}
+	.n-stop[data-len="m"] {
+		font-size: min(24px, 8.6cqw);
+	}
+	.n-stop[data-len="l"] {
+		max-width: none;
+		font-size: min(20px, 7.4cqw);
+		line-height: 1.04;
+	}
+}
+
+/* The controls. */
+.n-reel-lock,
+.n-reel-kind,
+.n-reel-step,
+.n-reel-drop {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	outline: none;
+	color: rgb(209 213 219);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out,
+		opacity 0.15s ease-out;
+}
+@media (hover: hover) {
+	.n-reel-lock:hover,
+	.n-reel-kind:hover,
+	.n-reel-step:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.12);
+	}
+}
+.n-reel-lock:active,
+.n-reel-kind:active,
+.n-reel-step:active {
+	background: rgb(255 255 255 / 0.2);
+}
+.n-reel-lock:focus-visible,
+.n-reel-kind:focus-visible,
+.n-reel-step:focus-visible,
+.n-reel-drop:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A finger gets a larger target than the button's own size. */
+.n-reel-lock::before,
+.n-reel-step::before,
+.n-reel-drop::before {
+	content: "";
+	position: absolute;
+	inset: -7px -3px;
+}
+
+.n-reel-lock {
+	grid-area: lock;
+	justify-self: center;
+	gap: 5px;
+	width: 32px;
+	height: 32px;
+	border-radius: 999px;
+	font-size: 10.5px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+.n-reel-lock svg {
+	flex: none;
+	width: 14px;
+	height: 14px;
+}
+.n-reel-lock span {
+	display: none;
+}
+.n-reel-lock[aria-pressed="true"] {
+	color: #fcd34d;
+}
+.n-reel-kind {
+	z-index: 1;
+	grid-area: win;
+	align-self: end;
+	justify-self: center;
+	gap: 1px;
+	height: 16px;
+	margin-bottom: 4px;
+	padding: 0 3px 0 7px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+.n-reel-kind svg {
+	width: 13px;
+	height: 13px;
+	opacity: 0.8;
+}
+.n-reel-step {
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	color: rgb(229 231 235);
+}
+.n-reel-step[data-dir="-1"] {
+	grid-area: prev;
+}
+.n-reel-step[data-dir="1"] {
+	grid-area: next;
+	justify-self: start;
+}
+.n-reel-step svg {
+	width: 20px;
+	height: 20px;
+}
+/* Nothing to turn to: this tag is the only one that goes with the others. */
+.n-reel-step[data-off] {
+	opacity: 0.28;
+	cursor: default;
+	background: none;
+}
+.n-step-tall {
+	display: none;
+}
+/* Take this reel away (a spark of three): on a wide screen a small button on the window's corner; on a phone it is
+   the last line of the reel's list. */
+.n-reel-drop {
+	display: none;
+}
+@media (min-width: 768px) {
+	.n-reel-lock {
+		justify-self: start;
+		width: auto;
+		height: 26px;
+		margin-left: 6px;
+		padding: 0 8px 0 7px;
+	}
+	.n-reel-lock span {
+		display: inline;
+	}
+	.n-reel-kind {
+		grid-area: kind;
+		align-self: center;
+		height: 24px;
+		margin-bottom: 0;
+		padding: 0 5px 0 9px;
+		font-size: 10.5px;
+	}
+	.n-reel-kind svg {
+		width: 15px;
+		height: 15px;
+	}
+	.n-reel-step {
+		width: 28px;
+		height: 28px;
+	}
+	.n-reel-step[data-dir="1"] {
+		justify-self: start;
+	}
+	.n-step-flat {
+		display: none;
+	}
+	.n-step-tall {
+		display: block;
+	}
+	.n-reel-drop {
+		position: absolute;
+		top: -9px;
+		right: -9px;
+		z-index: 2;
+		display: inline-flex;
+		width: 24px;
+		height: 24px;
+		border-radius: 999px;
+		color: rgb(229 231 235);
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24);
+	}
+	.n-reel-drop svg {
+		width: 14px;
+		height: 14px;
+	}
+	.n-reel-drop::before {
+		inset: -8px;
+	}
+	/* A narrow reel (three on a small screen): the lock without its word. */
+	@container (max-width: 236px) {
+		.n-reel-lock span {
+			display: none;
+		}
+		.n-reel-lock {
+			padding-inline: 7px;
+		}
+	}
+}
+@media (min-width: 768px) and (hover: hover) {
+	.n-reel-drop:hover {
+		color: #fff;
+		background: rgb(31 41 55);
+	}
+}
+
+/* A third tag: on a wide screen a round button beside the reels; on a phone the third row. */
+.n-add {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: var(--n-reelh);
+	border-radius: 14px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.34);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	text-shadow: 0 1px 6px rgb(3 7 18 / 0.9);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out,
+		opacity 0.2s ease-out;
+}
+.n-add i {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 999px;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+}
+.n-add svg {
+	width: 16px;
+	height: 16px;
+}
+.n-add-short {
+	display: none;
+}
+@media (hover: hover) {
+	.n-add:not(:disabled):hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.62);
+	}
+}
+.n-add:not(:disabled):active {
+	background: rgb(3 7 18 / 0.8);
+}
+.n-add:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.n-add[aria-expanded="true"] {
+	color: #fff;
+	background: rgb(3 7 18 / 0.7);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+}
+.n-add:disabled {
+	cursor: default;
+	color: rgb(156 163 175);
+	box-shadow: none;
+	background: none;
+}
+.n-add:disabled i {
+	display: none;
+}
+@media (min-width: 768px) {
+	.n-add {
+		position: absolute;
+		left: 100%;
+		top: calc((var(--n-reelh) - 34px) / 2 - 22px);
+		flex-direction: column;
+		gap: 6px;
+		width: 56px;
+		height: auto;
+		margin-left: 14px;
+		padding: 0;
+		border-radius: 12px;
+		font-size: 10.5px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		background: none;
+		box-shadow: none;
+	}
+	.n-add i {
+		width: 44px;
+		height: 44px;
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.26);
+		-webkit-backdrop-filter: blur(22px) saturate(1.4);
+		backdrop-filter: blur(22px) saturate(1.4);
+		transition: background-color 0.15s ease-out;
+	}
+	.n-add svg {
+		width: 20px;
+		height: 20px;
+	}
+	.n-add-long {
+		display: none;
+	}
+	.n-add-short {
+		display: inline;
+	}
+	.n-add:not(:disabled):hover,
+	.n-add:not(:disabled):active,
+	.n-add[aria-expanded="true"] {
+		background: none;
+		box-shadow: none;
+	}
+	.n-add:not(:disabled):hover i,
+	.n-add[aria-expanded="true"] i {
+		background: rgb(3 7 18 / 0.86);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+	}
+	.n-add:focus-visible {
+		box-shadow: none;
+	}
+	.n-add:focus-visible i {
+		box-shadow: 0 0 0 2px #fbbf24;
+	}
+	/* Nothing more goes with these two: no button. */
+	.n-add:disabled {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+/* A member's list instead of a spark: the way to its own page stands where the reels do. */
+.n-doorway {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	/* In the middle of the reels' room, with the window around it. */
+	align-self: center;
+	min-width: min(100% - 32px, 320px);
+	height: 92px;
+	padding-inline: 36px;
+	border-radius: 16px;
+	text-align: center;
+	outline: none;
+	background: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07)), rgb(3 7 18 / 0.52);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.12),
+		0 12px 30px rgb(0 0 0 / 0.34);
+	-webkit-backdrop-filter: blur(22px) saturate(1.4);
+	backdrop-filter: blur(22px) saturate(1.4);
+	pointer-events: auto;
+	transition: box-shadow 0.18s ease-out;
+	animation: n-fade 0.3s ease-out both;
+}
+.n-doorway:hover {
+	box-shadow:
+		inset 0 0 0 1px rgb(251 191 36 / 0.6),
+		0 12px 30px rgb(0 0 0 / 0.34);
+}
+.n-doorway:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.22),
+		0 0 0 2px #fbbf24;
+}
+.n-doorway b {
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+	color: #fff;
+}
+.n-doorway span {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+}
+.n-doorway svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.n-doorway:hover svg {
+	transform: translateX(2px);
+}
+@media (min-width: 768px) {
+	.n-doorway {
+		height: 100px;
+		margin-top: 8px;
+	}
+	.n-doorway b {
+		font-size: 28px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   A reel's list: everything this reel can show, for people who would rather pick from a list. On a wide screen a
+   menu under the reel; on a phone a sheet from the bottom. Rendered in a portal (n- classes only). */
+
+.n-sheet-back {
+	position: fixed;
+	inset: 0;
+	z-index: 1099;
+	background: rgb(0 0 0 / 0.6);
+	animation: n-fade 0.2s ease-out both;
+}
+.n-chooser {
+	position: fixed;
+	inset: auto 0 0;
+	z-index: 1100;
+	display: flex;
+	flex-direction: column;
+	max-height: min(74svh, 620px);
+	border-radius: 24px 24px 0 0;
+	outline: none;
+	color: #fff;
+	background: var(--color-gray-950, #030712);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.1),
+		0 -12px 40px rgb(0 0 0 / 0.5);
+	animation: n-sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes n-sheet-in {
+	from {
+		opacity: 0;
+		transform: translateY(28px);
+	}
+}
+/* The sheet's grab handle. */
+.n-chooser::before {
+	content: "";
+	flex: none;
+	align-self: center;
+	width: 40px;
+	height: 4px;
+	margin-top: 8px;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.2);
+}
+.n-chooser-head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px 8px 20px;
+}
+.n-chooser-title {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 16px;
+	font-weight: 700;
+	color: #fff;
+}
+.n-chooser-title b {
+	font-weight: 700;
+	color: var(--n-stop-hue, #fff);
+}
+.n-chooser-close {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	color: rgb(209 213 219);
+	transition: background-color 0.12s ease-out;
+}
+.n-chooser-close svg {
+	width: 20px;
+	height: 20px;
+}
+.n-chooser-close:hover {
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+}
+.n-chooser-close:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.n-chooser-body {
+	flex: 1;
+	min-height: 0;
+	padding: 0 12px calc(20px + env(safe-area-inset-bottom, 0px));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+.n-chooser-kind {
+	margin: 0;
+	padding: 12px 8px 6px;
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(156 163 175);
+}
+.n-chooser-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.n-pick {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	width: 100%;
+	min-height: 40px;
+	padding: 6px 8px;
+	border-radius: 10px;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--n-stop-hue, rgb(243 244 246));
+	transition: background-color 0.12s ease-out;
+}
+.n-pick i {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 999px;
+	background: var(--n-stop-hue, rgb(156 163 175));
+}
+@media (hover: hover) {
+	.n-pick:hover {
+		background: rgb(255 255 255 / 0.1);
+	}
+}
+.n-pick:active {
+	background: rgb(255 255 255 / 0.16);
+}
+.n-pick:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+/* The tag the reel shows now: marked, not a choice. */
+.n-pick[aria-current="true"] {
+	cursor: default;
+	background: rgb(255 255 255 / 0.07);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.n-pick[aria-current="true"] svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin-left: auto;
+	color: #fff;
+}
+.n-pick-quiet {
+	justify-content: center;
+	margin-top: 10px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+.n-pick-quiet svg {
+	width: 16px;
+	height: 16px;
+}
+.n-chooser-note {
+	margin: 0;
+	padding: 14px 8px 18px;
+	font-size: 14px;
+	line-height: 1.45;
+	color: rgb(209 213 219);
+}
+.n-pick-wait {
+	height: 40px;
+	border-radius: 10px;
+	background: rgb(255 255 255 / 0.05);
+	animation: n-wait 1.1s ease-in-out infinite;
+}
+@keyframes n-wait {
+	50% {
+		opacity: 0.4;
+	}
+}
+@media (min-width: 768px) {
+	.n-sheet-back {
+		display: none;
+	}
+	.n-chooser {
+		position: absolute;
+		inset: var(--n-y, 0) auto auto var(--n-x, 50%);
+		z-index: 40;
+		width: 404px;
+		max-width: calc(100vw - 24px);
+		max-height: clamp(250px, calc(100svh - 440px), 470px);
+		border-radius: 16px;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.12),
+			0 10px 15px -3px rgb(0 0 0 / 0.5),
+			0 24px 60px rgb(0 0 0 / 0.45);
+		transform: translateX(-50%);
+		animation: n-pop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	}
+	.n-chooser::before {
+		display: none;
+	}
+	.n-chooser-head {
+		padding: 10px 8px 4px 18px;
+	}
+	.n-chooser-title {
+		font-size: 15px;
+	}
+	.n-chooser-body {
+		padding: 0 10px 12px;
+	}
+	.n-pick {
+		min-height: 36px;
+		padding: 5px 8px;
+		font-size: 14.5px;
+	}
+}
+@keyframes n-pop-in {
+	from {
+		opacity: 0;
+		transform: translateX(-50%) translateY(-6px);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice, under the reels: it spins every reel that isn't kept. */
+
+.n-go {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--n-diceh);
+	margin-top: var(--n-gap);
+}
+.n-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: 100%;
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.n-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.n-dice:active {
+	transform: scale(0.96);
+}
+.n-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.n-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.n-die {
+	width: 26px;
+	height: 26px;
+}
+.n-dice[data-rolled] .n-die {
+	animation: n-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes n-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.n-dice[data-busy] .n-die {
+	animation: n-spin 0.7s linear infinite;
+}
+@keyframes n-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.n-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.n-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.n-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.n-dice {
+		padding: 0 28px 0 9px;
+	}
+	.n-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1100px) {
+	.n-dice {
+		gap: 14px;
+		padding: 0 30px 0 9px;
+	}
+	.n-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.n-die {
+		width: 28px;
+		height: 28px;
+	}
+	.n-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* The button's inside shakes its head when every reel is kept and nothing can turn. */
+.n-dice-in {
+	display: inline-flex;
+	align-items: center;
+	gap: 12px;
+}
+@media (min-width: 1100px) {
+	.n-dice-in {
+		gap: 14px;
+	}
+}
+.n-dice-in[data-stuck] {
+	animation: n-shake 0.4s ease-out;
+}
+@keyframes n-shake {
+	20% {
+		transform: translateX(-7px);
+	}
+	45% {
+		transform: translateX(6px);
+	}
+	70% {
+		transform: translateX(-3px);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The results, on the room's floor: two rows, then one clear way to the rest. */
+
+.n-floor {
+	position: relative;
+	pointer-events: auto;
+}
+/* Under the two rows: "Show all" opens the whole list in place, beside the spark's own page. */
+.n-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px 12px;
+	min-height: 44px;
+	padding-top: 16px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.n-foot:empty {
+	min-height: 0;
+	padding-top: 6px;
+}
+.n-own {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 14px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.n-own:hover {
+	color: #fcd34d;
+	background: rgb(251 191 36 / 0.1);
+}
+.n-own:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.n-own svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.n-own:hover svg {
+	transform: translateX(2px);
+}
+.n-less {
+	display: inline-flex;
+	align-items: center;
+	height: 40px;
+	padding: 0 16px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	font-size: 14px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	transition: background-color 0.15s ease-out;
+}
+.n-less:hover {
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+}
+.n-less:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* The way to Discover where the strip on top has no room for it. */
+.n-discover-low {
+	display: flex;
+	justify-content: center;
+	padding: 22px 16px 0;
+}
+@media (min-width: 1100px) {
+	.n-discover-low {
+		display: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the results: a guest's quiz (the kit's card, today's look), then How GoodWatch works and Where to start. */
+
+.n-quiz {
+	margin-top: 26px;
+}
+/* The quiz's room until the card comes: its own surface, so nothing jumps and nothing flashes. */
+.n-quiz-room {
+	padding: 16px 16px 0;
+	border-radius: 24px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.n-quiz-room h2 {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 800;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	color: #fff;
+}
+.n-quiz-room p {
+	margin: 4px 0 0;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+}
+@media (min-width: 640px) {
+	.n-quiz-room {
+		padding: 20px 24px 0;
+	}
+	.n-quiz-room h2 {
+		font-size: 22px;
+	}
+	.n-quiz-room p {
+		font-size: 14px;
+	}
+}
+@media (min-width: 768px) {
+	.n-quiz {
+		margin-top: 34px;
+	}
+}
+
+/* The results: two rows, then "Show all" opens the whole list in place. */
+.n-grid {
+	--n-cols: 3;
+	display: grid;
+	grid-template-columns: repeat(var(--n-cols), minmax(0, 1fr));
+	gap: 16px 10px;
+	padding-block: 0 4px;
+}
+.n-grid > li {
+	min-width: 0;
+}
+.n-grid[data-n-short] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.n-grid {
+		--n-cols: 4;
+		gap: 20px 14px;
+		padding-block: 0 4px;
+	}
+	.n-grid[data-n-short] > li:nth-child(n + 7) {
+		display: list-item;
+	}
+	.n-grid[data-n-short] > li:nth-child(n + 9) {
+		display: none;
+	}
+}
+@media (min-width: 768px) {
+	.n-grid {
+		--n-cols: 5;
+	}
+	.n-grid[data-n-short] > li:nth-child(n + 9) {
+		display: list-item;
+	}
+	.n-grid[data-n-short] > li:nth-child(n + 11) {
+		display: none;
+	}
+}
+@media (min-width: 1024px) {
+	.n-grid {
+		--n-cols: 6;
+	}
+	.n-grid[data-n-short] > li:nth-child(n + 11) {
+		display: list-item;
+	}
+	.n-grid[data-n-short] > li:nth-child(n + 13) {
+		display: none;
+	}
+}
+@media (min-width: 1280px) {
+	.n-grid {
+		--n-cols: 7;
+	}
+	.n-grid[data-n-short] > li:nth-child(n + 13) {
+		display: list-item;
+	}
+	.n-grid[data-n-short] > li:nth-child(n + 15) {
+		display: none;
+	}
+}
+/* A roll deals the posters in, one after another. */
+.n-grid[data-roll] > li:nth-child(-n + 14) {
+	animation: n-in 0.5s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(var(--i, 0) * 28ms + 120ms);
+}
+@keyframes n-in {
+	0% {
+		opacity: 0;
+		transform: translateY(28px);
+	}
+	60% {
+		opacity: 1;
+	}
+	80% {
+		transform: translateY(-3px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.n-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.05);
+	animation: n-wait 1.2s ease-in-out infinite;
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.n-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.n-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.n-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.n-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.03);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.n-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.n-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.n-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.n-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+/* A member's list without titles: why, and where to go. */
+.n-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-block: 18px 6px;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(255 255 255 / 0.04);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+@media (min-width: 640px) {
+	.n-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The roll again, kept in reach once the dice has scrolled away. */
+.n-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.n-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.n-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.n-mini[data-on] .n-mini-in {
+	pointer-events: auto;
+}
+.n-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.n-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+	cursor: pointer;
+}
+.n-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.n-mini-roll .n-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes n-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Where the page goes on under the results. */
+.n-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.n-roll[data-rolling] > .n-roll-strip {
+		animation: n-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.n-roll-row[aria-hidden] {
+		display: none;
+	}
+	.n-grid[data-roll] > li:nth-child(-n + 14),
+	.n-doorway {
+		animation: n-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.n-chooser,
+	.n-sheet-back,
+	.n-reel[data-new] {
+		animation: none;
+	}
+	.n-dice,
+	.n-mini,
+	.n-stop,
+	.n-reel {
+		transition: none;
+	}
+	.n-dice:hover,
+	.n-dice:active {
+		transform: none;
+	}
+	.n-dice[data-rolled] .n-die,
+	.n-dice[data-busy] .n-die,
+	.n-dice-in[data-stuck],
+	.n-glow,
+	.n-blank,
+	.n-pick-wait {
+		animation: none;
+	}
+}

@@ -1,0 +1,254 @@
+// PROTOTYPE (start page, round 4) - throwaway, never merge. Variant q, "Title card": the pure parts.
+import { MOODS } from "~/domain/moods"
+import { WORDS } from "~/domain/taste-picker"
+import type { Spark, SparkPart, SparkPartKind, SparkResponse, SparksResponse } from "~/prototype/start/kit"
+import { phonePosterSrcSet, PHONE_THUMBNAIL_MEDIA } from "~/utils/poster-thumbnail"
+import { type SizeRule, tmdbFluidImage } from "~/utils/tmdb-image"
+import { GRADE_KEYS, type Grade, type GradeKey, gradeOfWord } from "~/ui/start/lighting/grades"
+
+/** A poster's drawn width in the results grid, per viewport: 3, 4, 5, 7 and 8 across (q.css `--q-n`). */
+export const GRID_SIZES: SizeRule[] = [
+	["(min-width: 1280px)", "142px"],
+	["(min-width: 1024px)", "13vw"],
+	["(min-width: 768px)", "18vw"],
+	["(min-width: 640px)", "22vw"],
+	[null, "30vw"],
+]
+export const GRID_MAX = 200
+
+/** The grid's columns at each width (q.css `--q-n`), widest first; 3 below the last. */
+export const COLUMNS: [query: string, columns: number][] = [
+	["(min-width: 1280px)", 8],
+	["(min-width: 1024px)", 7],
+	["(min-width: 768px)", 5],
+	["(min-width: 640px)", 4],
+]
+export const COLUMNS_PHONE = 3
+/** The most a row holds: the server draws two rows of these, and q.css leaves out what a narrower screen can't hold. */
+export const COLUMNS_MAX = 8
+
+/** The short list: this many rows, then "Show all". */
+export const SHORT_ROWS = 2
+
+/** Opened, the list loads by itself this far; then one button asks for more, so the page under it stays in reach. */
+export const AUTO_TITLES = 108
+
+// ---------------------------------------------------------------------------------------------------------
+// The order of the rolls
+
+/** A member's own sparks take turns with the deal's: theirs first, then one of the deal, then theirs again. */
+export function rollOrder(sparks: readonly Spark[]): Spark[] {
+	const own = sparks.filter((spark) => spark.personal)
+	const rest = sparks.filter((spark) => !spark.personal)
+	const out: Spark[] = []
+	for (let i = 0; i < Math.max(own.length, rest.length); i++) {
+		if (own[i]) out.push(own[i])
+		if (rest[i]) out.push(rest[i])
+	}
+	return out
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Tags: a spark's id is `<media>.<family>-<slug>...`, one token per tag, in the tags' order
+
+export const tokensOf = (id: string): string[] => id.split(".").slice(1)
+
+/** The id token of a spark's tag ("mood-cozy"), or null when the id and the tags don't line up. */
+export function tokenOfPart(spark: Spark, part: Pick<SparkPart, "kind" | "key">): string | null {
+	const tokens = tokensOf(spark.id)
+	if (tokens.length !== spark.parts.length) return null
+	const at = spark.parts.findIndex((p) => p.kind === part.kind && p.key === part.key)
+	return at < 0 ? null : tokens[at]
+}
+
+export type PoolEntry = { id: string; label: string }
+/** Every spark of the pool by tag token. */
+export type PoolIndex = Map<string, PoolEntry[]>
+
+export function indexPool(sparks: readonly PoolEntry[]): PoolIndex {
+	const index: PoolIndex = new Map()
+	for (const spark of sparks)
+		for (const token of tokensOf(spark.id)) {
+			const list = index.get(token)
+			if (list) list.push({ id: spark.id, label: spark.label })
+			else index.set(token, [{ id: spark.id, label: spark.label }])
+		}
+	return index
+}
+
+/** What a tag is called as a kind, for the small label under it. */
+export const KIND_NAME: Record<SparkPartKind, string> = {
+	mood: "Mood",
+	theme: "Theme",
+	style: "Style",
+	trope: "Trope",
+	genre: "Genre",
+	era: "Era",
+	place: "From",
+}
+
+/** What a group of choices is called in a tag's menu. */
+export const KIND_GROUP: Record<SparkPartKind, string> = {
+	mood: "Moods",
+	trope: "Tropes",
+	genre: "Genres",
+	theme: "Themes",
+	style: "Styles",
+	era: "Decades",
+	place: "Countries",
+}
+
+/**
+ * How large the tags stand on a phone, 0 (full size) to 3, so that they never take more than two lines: the widest
+ * size at which the names (and the ghost tag, for a spark of two) fit two lines of a small phone. q.css
+ * `.q-tag-row[data-size]` has the same sizes. Most sparks get 0.
+ */
+export function tagsSize(names: readonly string[], ghost: boolean): number {
+	const line = 336
+	const sizes = [
+		{ font: 23, pad: 24 },
+		{ font: 20, pad: 24 },
+		{ font: 17, pad: 18 },
+		{ font: 15, pad: 14 },
+	]
+	for (let size = 0; size < sizes.length; size++) {
+		const { font, pad } = sizes[size]
+		const widths = [...names.map((name) => name.length * font * 0.47 + pad), ...(ghost ? [46] : [])]
+		let lines = 1
+		let used = 0
+		for (const width of widths) {
+			if (used > 0 && used + 6 + width > line) {
+				lines++
+				used = width
+			} else used += (used ? 6 : 0) + width
+		}
+		if (lines <= 2) return size
+	}
+	return sizes.length - 1
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The room's light for a spark
+
+const isGradeKey = (key: string): key is GradeKey => (GRADE_KEYS as readonly string[]).includes(key)
+
+/**
+ * The room's grade for a spark: its first mood, theme or style lights it as on today's page; a trope by its color
+ * (softly: Light.tsx). A spark of plain tags only (a genre from a decade) leaves the room as it is.
+ */
+export function gradeOf(spark: Spark | null): Grade {
+	if (!spark) return null
+	for (const part of spark.parts) {
+		if (part.kind === "mood") {
+			const mood = MOODS.find((m) => m.name === part.name)
+			if (mood && isGradeKey(mood.key)) return mood.key
+		}
+		if (part.kind === "theme" || part.kind === "style") {
+			const word = WORDS.find((w) => w.kind === part.kind && w.name === part.name)
+			if (word) return gradeOfWord(word.id)
+		}
+	}
+	const hue = spark.parts.find((part) => part.hue)?.hue
+	return hue ? `color:${hue}` : null
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The die
+
+/** A face from 1 to 6 for a spark: the same spark always shows the same face (the server's HTML included). */
+export function faceOf(id: string): number {
+	let hash = 7
+	for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
+	return (hash % 6) + 1
+}
+
+/** The pips of a face on a 3 x 3 board (0 to 8, row by row). */
+export const PIPS: Record<number, number[]> = {
+	1: [4],
+	2: [2, 6],
+	3: [2, 4, 6],
+	4: [0, 2, 6, 8],
+	5: [0, 2, 4, 6, 8],
+	6: [0, 2, 3, 5, 6, 8],
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Reads (the kit's endpoints, always the two-or-three-tag deal, every spark with its line)
+
+export async function fetchSpark(id: string, signal?: AbortSignal): Promise<Spark | null> {
+	const response = await fetch(`/prototype/start-spark?id=${encodeURIComponent(id)}&page=1&lines=1`, { signal })
+	if (response.status === 404) return null
+	if (!response.ok) throw new Error(`spark ${response.status}`)
+	return ((await response.json()) as SparkResponse).spark
+}
+
+export async function fetchDeal(
+	options: { seed: string; count: number; exclude: readonly string[] },
+	signal?: AbortSignal,
+): Promise<Spark[]> {
+	const params = new URLSearchParams({
+		parts: "2-3",
+		seed: options.seed,
+		count: String(options.count),
+		exclude: options.exclude.slice(-190).join(","),
+	})
+	const response = await fetch(`/prototype/start-sparks?${params}`, { signal })
+	if (!response.ok) throw new Error(`sparks ${response.status}`)
+	return ((await response.json()) as SparksResponse).sparks
+}
+
+export async function fetchPool(signal?: AbortSignal): Promise<PoolIndex> {
+	const response = await fetch("/prototype/start-sparks?pool=1&parts=2-3", { signal })
+	if (!response.ok) throw new Error(`pool ${response.status}`)
+	const data = (await response.json()) as { sparks: PoolEntry[] }
+	return indexPool(data.sparks)
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Small browser helpers
+
+/** Fetches a spark's first posters ahead of the roll that shows them, as the grid's cards will ask for them. */
+export function warmPosters(spark: Spark, count: number): void {
+	if (typeof window === "undefined") return
+	const phone = window.matchMedia(PHONE_THUMBNAIL_MEDIA).matches
+	for (const title of spark.titles.slice(0, count)) {
+		if (!title.poster_path) continue
+		const source = tmdbFluidImage("poster", title.poster_path, GRID_SIZES, {
+			fallbackWidth: GRID_MAX,
+			minWidth: 100,
+			maxWidth: GRID_MAX,
+		})
+		const image = new Image()
+		image.decoding = "async"
+		if (source.sizes) image.sizes = source.sizes
+		const srcset = phone ? phonePosterSrcSet(title.poster_path) : source.srcSet
+		if (srcset) image.srcset = srcset
+		image.src = source.src
+	}
+}
+
+export const reducedMotion = () =>
+	typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+/** A phone's width: a tag's choices open as a sheet from the bottom there (q.css stacks the title card below it). */
+export const PHONE_MEDIA = "(max-width: 767.98px)"
+
+export function shuffled<T>(items: readonly T[]): T[] {
+	const out = [...items]
+	for (let i = out.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1))
+		;[out[i], out[j]] = [out[j], out[i]]
+	}
+	return out
+}
+
+/** The address of the page with this spark on show (the deal's seed with it, so a reload deals the same sparks). */
+export function addressOf(search: string, state: { seed: string; spark: string; door: string | null }): string {
+	const params = new URLSearchParams(search)
+	if (!params.get("variant")) params.set("variant", "q")
+	params.set("seed", state.seed)
+	params.set("spark", state.spark)
+	if (state.door) params.set("door", state.door)
+	else params.delete("door")
+	return `?${params}`
+}

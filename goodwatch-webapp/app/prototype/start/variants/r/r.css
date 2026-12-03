@@ -1,0 +1,2044 @@
+/* PROTOTYPE (start page, round 4) - throwaway, never merge. Variant r, "It sorts for you": variant k's title card,
+   and the list under it as the place where the recommendations show (the last section of this sheet).
+   The roll's words stand centered over the painted room like a title card: the name, its line, its two or three
+   tags as large hued words (each opens its choices), the amber dice. The spark's list starts right under the card:
+   two rows of posters, the first on the room's floor, then "Show all". Every class starts with r-. Only transform
+   and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--r-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--r-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand whole between the dice and the posters, so the window and the sofa
+     sit high on the screen and the bookcases fade into the night at its sides. */
+
+.r-page {
+	--r-bg: var(--color-gray-900, #101828);
+	--r-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.r-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.r-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.r-stage {
+	/* The screen under the site's header. */
+	--r-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--r-pad: 16px;
+	--r-n: 3;
+	--r-gx: 10px;
+	--r-gy: 14px;
+	--r-col: calc(min(100cqw, 1280px) - var(--r-pad) * 2);
+	--r-cw: calc((var(--r-col) - (var(--r-n) - 1) * var(--r-gx)) / var(--r-n));
+	--r-ph: calc(var(--r-cw) * 1.5);
+	--r-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--r-strip: 50px;
+	--r-head: 90px;
+	--r-line: 44px;
+	--r-gap: 84px;
+	--r-tags: 116px;
+	--r-dice: 56px;
+	--r-gap-top: calc(var(--r-strip) + var(--r-head) + var(--r-line) + 2px);
+	--r-ctrl-top: calc(var(--r-gap-top) + var(--r-gap));
+	/* Where the posters begin. */
+	--r-top: calc(var(--r-ctrl-top) + var(--r-tags) + 10px + var(--r-dice) + 8px + var(--r-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--r-seat: 0.648;
+	--r-sink: 8px;
+
+	--r-iw: 100cqw;
+	--r-ih: calc(var(--r-iw) * var(--start-hw));
+	--start-img-w: var(--r-iw);
+	--start-img-h: var(--r-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--r-ctrl-top) + var(--r-sink) - var(--r-ih) * var(--r-seat));
+	/* Where the painting ends. */
+	--r-img-b: calc(var(--start-img-top) + var(--r-ih));
+	background: var(--r-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.r-stage {
+		--r-pad: 32px;
+		--r-n: 4;
+		--r-gx: 14px;
+		--r-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.r-stage {
+		--r-n: 5;
+		--r-barh: 36px;
+		--r-strip: 56px;
+		--r-head: 124px;
+		--r-line: 56px;
+		--r-gap: 150px;
+		--r-tags: 76px;
+		--r-dice: 60px;
+		--r-seat: 0.7;
+		--r-sink: -24px;
+		--r-top: calc(var(--r-ctrl-top) + var(--r-tags) + 14px + var(--r-dice) + 12px + var(--r-barh));
+	}
+}
+/* The title card. `--r-cardh` is the words' height; `--r-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.r-stage {
+		--r-n: 7;
+		--r-strip: 54px;
+		--r-head: 124px;
+		--r-line: 56px;
+		--r-tags: 76px;
+		--r-dice: 64px;
+		--r-card-top: calc(var(--r-strip) + 6px);
+		--r-cardh: calc(var(--r-head) + 2px + var(--r-line) + 16px + var(--r-tags) + 14px + var(--r-dice));
+		--r-band: clamp(84px, calc(92px + (var(--r-v) - 836px) * 0.5), 190px);
+		--r-top: calc(var(--r-card-top) + var(--r-cardh) + var(--r-band) + var(--r-barh));
+		--r-ih: min(calc((var(--r-band) + var(--r-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--r-iw: calc(var(--r-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--r-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--r-top) - var(--r-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--r-cy: calc(var(--r-card-top) + var(--r-cardh) * 0.5);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.r-stage {
+		--r-head: 90px;
+		--r-line: 34px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.r-stage {
+		--r-n: 8;
+	}
+}
+
+.r-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.r-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--r-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--r-ctrl-top) + var(--r-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--r-top) - var(--r-barh) - 16px),
+			var(--r-bg) min(calc(var(--r-img-b) - 2px), calc(var(--r-top) + var(--r-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--r-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--r-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.r-veil {
+		--r-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--r-top) - var(--r-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--r-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--r-top) + var(--r-ph) * 0.45),
+				var(--r-bg) min(calc(var(--r-img-b) - 2px), calc(var(--r-top) + var(--r-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--r-cardh) * 0.62) at 50% var(--r-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--r-bg) 0,
+				var(--r-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--r-bg) 97%
+				)
+				var(--r-il) var(--start-img-top) / var(--r-iw) var(--r-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--r-bg) calc(var(--r-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--r-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--r-il) + var(--r-iw) - 44px),
+				var(--r-bg) calc(var(--r-il) + var(--r-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.r-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--r-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--r-hue), transparent 76%);
+	opacity: 0.12;
+	animation: r-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.r-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--r-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes r-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.r-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.r-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.r-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.r-gap {
+	flex: none;
+	height: var(--r-gap);
+}
+.r-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.r-top {
+		height: calc(var(--r-top) - var(--r-barh));
+	}
+	.r-card {
+		align-items: center;
+		height: var(--r-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.r-gap {
+		display: none;
+	}
+	.r-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.r-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--r-strip);
+	padding-top: 6px;
+}
+.r-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.r-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.r-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.r-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.r-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.r-pitch a:focus-visible,
+.r-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.r-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.r-strip {
+		padding-top: 14px;
+	}
+	.r-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.r-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.r-strip-mid {
+		grid-column: 2;
+	}
+	.r-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.r-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.r-doors::-webkit-scrollbar {
+	display: none;
+}
+.r-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.r-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.r-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.r-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.r-reel {
+	position: relative;
+	height: var(--r-row);
+}
+.r-reel[data-rolling] {
+	overflow: hidden;
+}
+.r-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.r-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--r-row);
+	min-width: 0;
+}
+.r-reel[data-rolling] > .r-reel-strip {
+	will-change: transform;
+	animation: r-reel var(--r-dur, 760ms) both;
+	animation-delay: var(--r-delay, 0ms);
+}
+.r-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes r-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--r-row) * var(--r-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--r-row) * var(--r-rows) * -1));
+	}
+}
+
+.r-head {
+	--r-row: var(--r-head);
+	--r-dur: 640ms;
+}
+.r-head .r-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.r-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.r-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.r-name-long {
+	font-size: 25px;
+}
+.r-name-longer {
+	font-size: 22px;
+}
+.r-line {
+	--r-row: var(--r-line);
+	--r-dur: 620ms;
+	--r-delay: 110ms;
+	margin-top: 2px;
+}
+.r-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.r-head .r-reel-row {
+		padding-bottom: 6px;
+	}
+	.r-kicker {
+		margin-bottom: 6px;
+	}
+	.r-name {
+		font-size: 40px;
+	}
+	.r-name-long {
+		font-size: 36px;
+	}
+	.r-name-longer {
+		font-size: 32px;
+	}
+	.r-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.r-name {
+		font-size: 50px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.r-name-long {
+		font-size: 43px;
+	}
+	.r-name-longer {
+		font-size: 35px;
+	}
+	.r-name-longest {
+		font-size: 30px;
+	}
+	.r-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.r-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.r-ctrl {
+		width: auto;
+		max-width: 100%;
+		margin-top: 16px;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.r-tags-box {
+	width: 100%;
+}
+.r-tags {
+	--r-row: var(--r-tags);
+	--r-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.r-tags .r-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.r-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.r-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.r-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.r-tag:hover .r-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.r-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.r-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.r-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.r-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.r-tag[aria-expanded="true"] .r-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.r-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--r-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.r-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.r-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.r-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.r-tag[data-kept] .r-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.r-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.r-tag-row[data-size="1"] .r-tag-name {
+		font-size: 20px;
+	}
+	.r-tag-row[data-size="2"] .r-tag-name {
+		font-size: 17px;
+	}
+	.r-tag-row[data-size="3"] .r-tag-name {
+		font-size: 15px;
+	}
+	.r-tag-row[data-size="2"] .r-tag {
+		padding-inline: 9px;
+	}
+	.r-tag-row[data-size="3"] .r-tag {
+		padding-inline: 7px;
+	}
+	.r-tag-row .r-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.r-tag-row[data-size="2"] .r-tag-name,
+	.r-tag-row[data-size="3"] .r-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.r-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.r-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.r-tag-add:hover .r-tag-plus,
+.r-tag-add[aria-expanded="true"] .r-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.r-tags .r-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.r-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.r-tag-name {
+		font-size: 26px;
+	}
+	.r-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1100px) {
+	.r-tags .r-reel-row {
+		gap: 0 34px;
+	}
+	.r-tag-name {
+		font-size: 29px;
+	}
+	.r-tag-plus {
+		width: 35px;
+		height: 35px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.r-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.r-go {
+		margin-top: 14px;
+	}
+}
+
+.r-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--r-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.r-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.r-dice:active {
+	transform: scale(0.96);
+}
+.r-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.r-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.r-die {
+	width: 26px;
+	height: 26px;
+}
+.r-dice[data-rolled] .r-die {
+	animation: r-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes r-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.r-dice[data-busy] .r-die {
+	animation: r-spin 0.7s linear infinite;
+}
+@keyframes r-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.r-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.r-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.r-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.r-dice {
+		padding: 0 28px 0 9px;
+	}
+	.r-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.r-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.r-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.r-die {
+		width: 28px;
+		height: 28px;
+	}
+	.r-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.r-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.r-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.r-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.r-results {
+		margin-top: 0;
+	}
+}
+.r-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--r-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.r-bar > * {
+	pointer-events: auto;
+}
+.r-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.r-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.r-trail::-webkit-scrollbar {
+	display: none;
+}
+.r-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.r-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: r-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.r-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--r-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.r-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.r-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.r-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.r-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes r-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.r-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--r-n), minmax(0, 1fr));
+	gap: var(--r-gy) var(--r-gx);
+}
+.r-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.r-grid[data-r-spark] {
+	min-height: calc(var(--r-ph) * 2 + var(--r-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--r-n` above). Scripts then count for themselves. */
+.r-grid[data-r-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.r-grid[data-r-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.r-grid[data-r-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.r-grid[data-r-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.r-grid[data-r-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.r-grid[data-roll] > li {
+	animation: r-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes r-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.r-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--r-ph) * 0.9);
+}
+.r-grid-empty[data-roll] {
+	animation: r-fade 0.4s ease-out 0.15s both;
+}
+.r-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.r-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.r-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.r-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.r-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.r-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.r-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.r-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.r-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.r-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.r-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.r-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under the two rows: "Show all" (the rest opens right under it) and the list's own page. */
+.r-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 22px;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.r-more:empty {
+	display: none;
+}
+.r-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.r-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.r-show svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.r-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.r-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 4px;
+	border-radius: 6px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.r-quiet:hover {
+	color: #fcd34d;
+}
+.r-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.r-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.r-rest {
+	margin-top: 18px;
+	animation: r-rest-in 0.3s ease-out both;
+}
+@keyframes r-rest-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+.r-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.r-foot:empty {
+	min-height: 0;
+	padding: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The roll again, kept in reach once the dice has scrolled away. */
+
+.r-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.r-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.r-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.r-mini[data-on] .r-mini-in {
+	pointer-events: auto;
+}
+.r-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.r-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.r-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.r-mini-roll .r-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes r-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the list: How GoodWatch works and Where to start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.r-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.r-discover-rest {
+		display: none;
+	}
+}
+.r-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.r-reel[data-rolling] > .r-reel-strip {
+		animation: r-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.r-reel-row[aria-hidden] {
+		display: none;
+	}
+	.r-grid[data-roll] > li {
+		animation: r-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.r-dice,
+	.r-mini,
+	.r-tag-chev,
+	.r-show svg,
+	.r-quiet svg {
+		transition: none;
+	}
+	.r-dice:hover,
+	.r-dice:active {
+		transform: none;
+	}
+	.r-dice[data-rolled] .r-die,
+	.r-dice[data-busy] .r-die,
+	.r-crumb,
+	.r-glow,
+	.r-grid-empty[data-roll],
+	.r-rest {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 4, "It sorts for you": the list is where the recommendations show.
+   The bar on the list's top edge carries the one mode switch (left) and k's rolls so far (right; on a phone a row
+   of their own above it). Under the bar, once the visitor is picking or has loved something, one line says what
+   the list did. Under the two rows: the ways on. */
+
+/* A thumb needs more of the bar than the trail's crumbs did. */
+@media (max-width: 767.98px) {
+	.r-page[data-r-guest] .start-stage.r-stage {
+		--r-barh: 40px;
+	}
+}
+.r-bar {
+	justify-content: space-between;
+}
+/* A phone's bar is the switch's (and, once something is loved, the order's): the rolls so far stand under the two
+   rows there. */
+.r-trail-under {
+	display: none;
+}
+@media (max-width: 639.98px) {
+	.r-page[data-r-guest] .r-bar > .r-trail {
+		display: none;
+	}
+	.r-trail-under {
+		display: flex;
+		height: 30px;
+		margin-top: 16px;
+	}
+}
+.r-bar > .r-order-press {
+	display: none;
+	flex: none;
+	margin-left: auto;
+	padding: 6px 2px 6px 6px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+@media (max-width: 639.98px) {
+	.r-bar > .r-order-press {
+		display: inline-block;
+	}
+}
+
+/* The switch: a quiet dark pill with the site's switch at its end. */
+.r-love {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	align-self: flex-start;
+	gap: 8px;
+	height: 30px;
+	max-width: 100%;
+	padding: 0 6px 0 10px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* The whole height of the bar takes the press. */
+.r-love::before {
+	content: "";
+	position: absolute;
+	inset: -7px -4px;
+}
+.r-love b {
+	font-weight: 700;
+	color: #fcd34d;
+}
+.r-love-words {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.r-love-tail {
+	display: none;
+	font-weight: 500;
+	color: rgb(209 213 219);
+}
+.r-love-narrow,
+.r-love-short {
+	display: none;
+}
+/* A small phone: the switch and the order share 328 px. */
+@media (max-width: 379.98px) {
+	.r-page[data-r-guest] .r-bar {
+		gap: 8px;
+	}
+	.r-page[data-r-guest] .r-love {
+		gap: 6px;
+		padding: 0 6px 0 9px;
+		font-size: 13px;
+	}
+	.r-bar > .r-order-press {
+		padding-left: 2px;
+		font-size: 13px;
+	}
+	.r-love-long {
+		display: none;
+	}
+	.r-love-short {
+		display: inline;
+	}
+}
+@media (max-width: 639.98px) {
+	.r-love {
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+	.r-love-wide {
+		display: none;
+	}
+	.r-love-narrow {
+		display: inline;
+	}
+}
+@media (min-width: 900px) {
+	.r-love-tail {
+		display: inline;
+	}
+}
+.r-love-heart {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: #fbbf24;
+}
+/* Twice, a moment after the page stands: the heart beats, so the eye finds the switch. */
+.r-love[aria-checked="false"] .r-love-heart {
+	animation: r-beat 0.9s ease-in-out 1.6s 2 both;
+}
+@keyframes r-beat {
+	0%,
+	100% {
+		transform: none;
+	}
+	30% {
+		transform: scale(1.32);
+	}
+	55% {
+		transform: scale(0.94);
+	}
+}
+@media (hover: hover) {
+	.r-love:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.9);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.32);
+	}
+}
+.r-love:active {
+	background: rgb(3 7 18 / 0.96);
+}
+.r-love[aria-checked="true"] {
+	color: #fff;
+	background: rgb(3 7 18 / 0.86);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.5);
+}
+.r-love:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+@media (max-width: 767.98px) {
+	.r-love {
+		height: 34px;
+		padding: 0 7px 0 11px;
+		font-size: 13.5px;
+	}
+}
+
+/* What the list did, in words; the loved titles; the order. */
+.r-sorted {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px 12px;
+	height: 48px;
+	padding-bottom: 8px;
+	animation: r-fade 0.25s ease-out both;
+}
+.r-sorted-words {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	font-size: 14.5px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.r-sorted-words > svg {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: #fbbf24;
+}
+.r-sorted-words > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.r-sorted-words b {
+	font-weight: 700;
+	color: #fff;
+}
+.r-sorted-names {
+	font-weight: 600;
+	color: #fff;
+}
+.r-sorted-hint {
+	color: rgb(209 213 219);
+}
+.r-loved {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+	max-width: min(38%, 166px);
+	margin: -4px 0;
+	padding: 4px 2px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.r-loved::-webkit-scrollbar {
+	display: none;
+}
+.r-loved > li {
+	flex: none;
+	animation: r-loved-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes r-loved-in {
+	from {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+}
+.r-loved-one {
+	position: relative;
+	display: block;
+	width: 26px;
+	height: 39px;
+	border-radius: 4px;
+	cursor: pointer;
+	outline: none;
+	box-shadow:
+		0 0 0 1.5px #fbbf24,
+		0 2px 6px rgb(0 0 0 / 0.5);
+	transition: transform 0.15s ease-out;
+}
+.r-loved-one::before {
+	content: "";
+	position: absolute;
+	inset: -4px -3px;
+}
+.r-loved-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: inherit;
+	object-fit: cover;
+}
+/* The way to take it back: a small cross on the corner (always there for a finger, on hover for a mouse). */
+.r-loved-x {
+	position: absolute;
+	top: -5px;
+	right: -5px;
+	display: grid;
+	place-items: center;
+	width: 15px;
+	height: 15px;
+	border-radius: 999px;
+	color: #fff;
+	background: rgb(3 7 18);
+	box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4);
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.15s ease-out;
+}
+.r-loved-x svg {
+	width: 11px;
+	height: 11px;
+}
+@media (hover: hover) {
+	.r-loved-x {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+	.r-loved-one:hover,
+	.r-loved-one:focus-visible {
+		transform: translateY(-2px);
+	}
+	.r-loved-one:hover .r-loved-x,
+	.r-loved-one:focus-visible .r-loved-x {
+		opacity: 1;
+		transform: none;
+	}
+}
+.r-loved-one:focus-visible {
+	box-shadow:
+		0 0 0 2px #fff,
+		0 2px 6px rgb(0 0 0 / 0.5);
+}
+.r-order {
+	flex: none;
+	margin-left: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+@media (max-width: 639.98px) {
+	.r-sorted {
+		height: 46px;
+		gap: 8px;
+	}
+	.r-sorted-words {
+		font-size: 14px;
+	}
+	/* The small posters say which: the names would push them off the line. */
+	.r-sorted-names,
+	.r-sorted-more,
+	.r-order {
+		display: none;
+	}
+	.r-loved {
+		flex: 1 1 0;
+		max-width: none;
+	}
+}
+
+/* The grid's cards: the match pill and the hearts hang on the card's own box. */
+.r-grid > li {
+	position: relative;
+}
+.r-grid-box {
+	position: relative;
+}
+.r-ghosts {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+.r-ghost {
+	position: absolute;
+	display: block;
+	margin: 0;
+	list-style: none;
+}
+.r-ghost .sk-match-in,
+.r-ghost .r-hint {
+	animation: none;
+}
+/* The pills come up one after another, behind the re-sort. */
+.r-grid > li .sk-match-in {
+	animation-delay: calc(min(var(--i, 0), 15) * 16ms + 120ms);
+}
+/* Picking: for a breath after the switch every poster shows where its heart goes (the loved badge's place), then
+   the posters stand clean again, scores readable; a mouse over a poster shows its heart once more. */
+.r-hint {
+	position: absolute;
+	top: -7px;
+	right: -7px;
+	z-index: 33;
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 999px;
+	color: #fff;
+	background: rgb(3 7 18 / 0.92);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(255 255 255 / 0.6),
+		0 3px 10px rgb(0 0 0 / 0.5);
+	pointer-events: none;
+	opacity: 0;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.r-hint svg {
+	width: 15px;
+	height: 15px;
+	stroke-width: 2;
+}
+.r-grid[data-r-wave] .r-hint {
+	animation: r-hint-wave 2s ease-out both;
+	animation-delay: calc(min(var(--i, 0), 15) * 34ms + 60ms);
+}
+@keyframes r-hint-wave {
+	0% {
+		opacity: 0;
+		transform: scale(0.3);
+	}
+	12% {
+		opacity: 1;
+		transform: scale(1.14);
+	}
+	20% {
+		transform: none;
+	}
+	74% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: none;
+	}
+}
+@media (hover: hover) {
+	.r-grid > li:hover .r-hint {
+		opacity: 1;
+		transform: translateY(-3px);
+		color: #fbbf24;
+		box-shadow:
+			inset 0 0 0 1.5px #fbbf24,
+			0 3px 10px rgb(0 0 0 / 0.5);
+	}
+}
+/* Not picking: a loved title keeps its heart. */
+.r-mark {
+	position: absolute;
+	top: -7px;
+	right: -7px;
+	z-index: 33;
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 999px;
+	color: #111827;
+	background: #fbbf24;
+	box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
+	pointer-events: none;
+}
+.r-mark svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* Under the two rows. */
+.r-text {
+	display: inline;
+	border-radius: 4px;
+	cursor: pointer;
+	font-weight: 600;
+	color: #fbbf24;
+	outline: none;
+	transition: color 0.15s ease-out;
+}
+.r-text:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.r-text:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.r-others {
+	margin-top: 18px;
+	text-align: center;
+	font-size: 14.5px;
+	color: rgb(209 213 219);
+	animation: r-fade 0.3s ease-out both;
+}
+.r-fav {
+	margin-top: 18px;
+	padding: 12px 16px 2px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	animation: r-rest-in 0.3s ease-out both;
+}
+.r-fav-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 28px;
+	font-size: 14.5px;
+	color: rgb(209 213 219);
+}
+.r-fav-head b {
+	color: #fff;
+}
+.r-fav-head .r-text {
+	flex: none;
+	padding: 4px 6px;
+}
+/* A row of posters (the site's rail) inside a panel: it runs to the panel's edges, with room on top for a loved
+   poster's ring, heart and lift. */
+.r-fav,
+.r-beyond {
+	overflow: hidden;
+}
+.r-fav .r-row,
+.r-beyond .r-row {
+	margin: 0 -16px;
+	padding: 16px 16px 12px;
+	scroll-padding: 0 16px;
+}
+.r-row-card {
+	position: relative;
+	width: 112px;
+}
+@media (min-width: 768px) {
+	.r-row-card {
+		width: 132px;
+	}
+}
+.r-row-wait {
+	display: flex;
+	gap: 12px;
+	overflow: hidden;
+}
+.r-row-wait .r-row-card {
+	flex: none;
+	padding-bottom: 48px;
+}
+.r-because {
+	display: -webkit-box;
+	height: 32px;
+	margin-top: 6px;
+	overflow: hidden;
+	font-size: 12px;
+	line-height: 16px;
+	color: rgb(156 163 175);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+/* The picks from everything: a slim strip that opens. */
+.r-beyond {
+	margin-top: 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.22);
+	animation: r-rest-in 0.3s ease-out both;
+}
+.r-beyond-bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	min-height: 48px;
+	padding: 8px 14px 8px 16px;
+	border-radius: 16px;
+	cursor: pointer;
+	text-align: left;
+	font-size: 15px;
+	color: rgb(209 213 219);
+	outline: none;
+	transition: background-color 0.15s ease-out;
+}
+.r-beyond-bar b {
+	font-weight: 700;
+	color: #fff;
+}
+@media (hover: hover) {
+	.r-beyond-bar:hover {
+		background: rgb(251 191 36 / 0.07);
+	}
+}
+.r-beyond-bar:active {
+	background: rgb(251 191 36 / 0.11);
+}
+.r-beyond-bar:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.r-beyond-print {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	color: #fbbf24;
+}
+.r-beyond-words {
+	flex: 1;
+	min-width: 0;
+}
+.r-beyond-chev {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	color: #fbbf24;
+	transition: transform 0.2s ease-out;
+}
+.r-beyond-bar[aria-expanded="true"] .r-beyond-chev {
+	transform: rotate(180deg);
+}
+.r-beyond-body {
+	padding: 0 16px 16px;
+	animation: r-rest-in 0.3s ease-out both;
+}
+.r-beyond-note {
+	padding: 18px 0 22px;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.r-beyond .r-row > li {
+	animation: r-fade 0.3s ease-out both;
+	animation-delay: calc(min(var(--i, 0), 10) * 30ms);
+}
+/* Today's nudge (ForYouPanel's frame), with an outline for its button. */
+.r-nudge {
+	margin-top: 4px;
+	outline: none;
+}
+.r-nudge:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.r-nudge-cta {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	min-height: 42px;
+	padding: 8px 20px;
+	font-size: 14.5px;
+}
+.r-nudge:hover .r-nudge-cta {
+	background: rgb(251 191 36 / 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.r-love[aria-checked="false"] .r-love-heart,
+	.r-sorted,
+	.r-loved > li,
+	.r-grid[data-r-wave] .r-hint,
+	.r-others,
+	.r-fav,
+	.r-beyond,
+	.r-beyond-body,
+	.r-beyond .r-row > li {
+		animation: none;
+	}
+	.r-grid > li .sk-match-in {
+		animation-delay: 0ms;
+	}
+	.r-love,
+	.r-hint,
+	.r-loved-one,
+	.r-loved-x,
+	.r-beyond-chev {
+		transition: none;
+	}
+}
