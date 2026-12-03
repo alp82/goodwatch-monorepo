@@ -255,7 +255,7 @@ export function TropesReader({ s, info }: Props) {
 						/>
 						<div
 							ref={list}
-							className="-ml-3 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:[mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]"
+							className="-ml-3 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 						>
 							{[...groups.entries()].map(([l, rows]) => (
 								<section
@@ -330,6 +330,12 @@ export function TropesReader({ s, info }: Props) {
 								</section>
 							))}
 						</div>
+						{/* The list fades out at its foot. Not a mask on the list: under a mask the letter headers' blur sees
+						    nothing, and the rows scrolling under a header showed through it. */}
+						<div
+							aria-hidden
+							className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-8 bg-gradient-to-t from-black/80 to-transparent lg:block"
+						/>
 					</div>
 				</aside>
 				<div ref={article} className="hidden min-w-0 lg:block">
