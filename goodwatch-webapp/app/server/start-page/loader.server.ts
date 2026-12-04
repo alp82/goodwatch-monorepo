@@ -1,17 +1,20 @@
 // The start page's loader (docs/implementation/start-page-redesign.md).
 //
-// A guest gets the start titles, which fill the room's shelf: nothing personal, so the HTML is the same for every
-// guest and the page is stored under the shared cache policy (`livingRoomAuth`). Without start titles (the snapshot is
-// still loading, or they couldn't be read) the page is incomplete and no cache keeps it. A member's page is never
-// stored; a member gets the same start titles for the shelf, and their own start (member.server.ts), read alongside.
-// A member's slower lists (For you, Hot on socials) come later in the same response, through Remix's `defer`: the
-// HTML doesn't wait for them, and their titles are shown in the member's language like the rest of the page.
+// A guest gets the start titles, which fill the room's shelf, and the page's rolls (page-rolls.ts): nothing personal,
+// so the HTML is the same for every guest and the page is stored under the shared cache policy (`livingRoomAuth`). A
+// guest's rolls are dealt by the clock's 30-minute period alone, so every process renders the same first roll while a
+// stored page may be shared. Without start titles or rolls (the snapshot is still loading, the roll pool hasn't been
+// built yet, or they couldn't be read) the page is incomplete and no cache keeps it. A member's page is never
+// stored; a member gets the same start titles for the shelf, a deal of their own, and their own start
+// (member.server.ts), read alongside. A member's slower lists (For you, Hot on socials) come later in the same
+// response, through Remix's `defer`: the HTML doesn't wait for them, and their titles are shown in the member's
+// language like the rest of the page.
 //
 // Both pages have the Where to start section (browse.server.ts), the same for everyone of a country, the country the
 // page cache keys on. Without one of its rails a guest's page is incomplete too; a member's page is never stored, so a
 // missing rail only leaves it out.
 //
-// Searches never run here: they cost money and write history. The browser asks for them when the guest searches.
+// Searches never run here: they cost money and write history.
 import { type TypedResponse, defer, json } from "@remix-run/node"
 import { isbot } from "isbot"
 import { cacheIdentity } from "~/server/cache-identity.server"
@@ -25,11 +28,9 @@ import {
 } from "~/server/media-payload.server"
 import { getDisplayFields } from "~/server/title-cards.server"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
+import type { Roll } from "~/domain/start-roll/roll"
 import type { StartTitle } from "~/ui/living-room/living-room-data"
-import {
-	EMPTY_BROWSE,
-	type StartBrowseData,
-} from "~/ui/start/browse/browse-data"
+import { EMPTY_BROWSE, type StartBrowseData } from "~/ui/start/browse/browse-data"
 import {
 	type MemberStartData,
 	type MemberStartLater,
@@ -37,12 +38,22 @@ import {
 } from "~/ui/start/member/member-data"
 import { loadStartBrowse } from "./browse.server"
 import { loadMemberStart } from "./member.server"
+import { pageRolls } from "./page-rolls"
+import { dealStartRolls } from "./roll-pool.server"
 
 export type StartPageData =
-	| { member: false; titles: StartTitle[]; browse: StartBrowseData }
+	| {
+			member: false
+			titles: StartTitle[]
+			/** The page's rolls: the first with its titles. Empty while the roll pool isn't built yet. */
+			rolls: Roll[]
+			browse: StartBrowseData
+	  }
 	| {
 			member: true
 			titles: StartTitle[]
+			/** A member's own rolls first (whole), then the page's: the first of those with its titles. */
+			rolls: Roll[]
 			start: MemberStartData
 			browse: StartBrowseData
 	  }
@@ -55,15 +66,21 @@ export async function loadStartPage(request: Request): Promise<{
 	const { user, headers } = await livingRoomAuth(request)
 	const shelf = loadStartTitles(getTitleSnapshot(), getDisplayFields)
 	const browsing = loadStartBrowse(cacheIdentity(request).country)
+	// Never fails and never waits long: without a pool to deal from it answers no rolls.
+	const rolling = pageRolls(dealStartRolls, user?.id ?? null)
 	if (!user) {
-		const [titles, browse] = await Promise.all([shelf, browsing])
-		if (!titles.length || !browse.complete)
+		const [titles, browse, rolls] = await Promise.all([shelf, browsing, rolling])
+		if (!titles.length || !browse.complete || !rolls.length)
 			headers.set("Cache-Control", INCOMPLETE_PAGE_HEADERS["Cache-Control"])
-		return { data: { member: false, titles, browse: browse.value }, headers }
+		return {
+			data: { member: false, titles, rolls, browse: browse.value },
+			headers,
+		}
 	}
 	// The member's own start never fails the page: without it they get the search and the first steps.
-	const [titles, start, browse] = await Promise.all([
+	const [titles, rolls, start, browse] = await Promise.all([
 		shelf,
+		rolling,
 		loadMemberStart(request, user.id).catch((error) => {
 			console.error("Member start: reading the member failed", error)
 			return { data: UNREAD_MEMBER, later: {} }
@@ -74,17 +91,20 @@ export async function loadStartPage(request: Request): Promise<{
 		}),
 	])
 	return {
-		data: { member: true, titles, start: start.data, browse: browse.value },
+		data: {
+			member: true,
+			titles,
+			rolls,
+			start: start.data,
+			browse: browse.value,
+		},
 		headers,
 		later: { userId: user.id, lists: start.later },
 	}
 }
 
 /** The lists that come later, kept for the request until the page's data has been presented. */
-const laterOf = new WeakMap<
-	Request,
-	{ userId: string; lists: MemberStartLater }
->()
+const laterOf = new WeakMap<Request, { userId: string; lists: MemberStartLater }>()
 
 async function canonicalStartLoader({ request }: { request: Request }) {
 	const { data, headers, later } = await loadStartPage(request)
@@ -128,10 +148,7 @@ export async function startPageLoader(args: { request: Request }): Promise<
 	laterOf.delete(args.request)
 	const { forYou, hot } = later?.lists ?? {}
 	if (!later || (!forYou && !hot) || response.status !== 200) return response
-	const data = (await response.json()) as Extract<
-		StartPageData,
-		{ member: true }
-	>
+	const data = (await response.json()) as Extract<StartPageData, { member: true }>
 	const headers = new Headers(response.headers)
 	headers.delete("Content-Type")
 	headers.delete("Content-Length")
