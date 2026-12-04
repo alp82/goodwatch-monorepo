@@ -54,6 +54,8 @@ export function createFilterAdmission(now = Date.now) {
 				ramp = 1
 				healthy = 0
 			}
+			// Fresh loop samples advance recovery even when every request is a cache hit.
+			roll()
 		},
 		enter() {
 			roll()
@@ -78,7 +80,12 @@ export function createFilterAdmission(now = Date.now) {
 				}
 			}
 		},
-		state: () => ({ active, protected: protectedUntil > 0, cap: ramp, rejected }),
+		state: () => ({
+			active,
+			protected: process.env.FILTER_PRESSURE_MODE !== "off" && protectedUntil > 0,
+			cap: process.env.FILTER_PRESSURE_MODE === "off" ? 4 : ramp,
+			rejected,
+		}),
 	}
 }
 export const filterAdmission = createFilterAdmission()
