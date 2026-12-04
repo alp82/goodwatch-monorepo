@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import math
 import re
 
-SERIES = re.compile(r'^goodwatch_(?:overload_admission_total\{eligibility="(?:eligible|exempt)",outcome="(?:pass|canonical-reserve|shed)"\}|filter_(?:admission_total\{outcome="(?:admitted|rejected)"\}|pressure|active|cache\{kind="(?:entries|bytes|flights|waiters)"\}|result_total\{result="(?:aborted|busy|timeout|private|hit|stale|coalesced|miss)"\})|process_(?:resident_memory_bytes|heap_used_bytes|uptime_seconds|event_loop_delay_seconds\{quantile="(?:0.5|0.99|max)"\})|edge_client_address_total\{outcome="(?:cloudflare|unkeyed|invalid|direct|unknown)"\})$')
+SERIES = re.compile(r'^goodwatch_(?:overload_admission_total\{eligibility="(?:eligible|exempt)",outcome="(?:pass|canonical-reserve|shed)"\}|filter_(?:admission_total\{outcome="(?:admitted|rejected)"\}|pressure|active|cache\{kind="(?:entries|bytes|flights|waiters)"\}|result_total\{result="(?:aborted|busy|timeout|private|hit|stale|coalesced|miss)"\})|process_(?:resident_memory_bytes|heap_used_bytes|uptime_seconds|event_loop_delay_seconds\{quantile="(?:0.5|0.99|max)"\})|edge_client_address_unknown_total\{kind="(?:health|metrics|static|data|document|other)"\}|edge_client_address_total\{outcome="(?:cloudflare|unkeyed|invalid|direct|unknown)"\})$')
 EVIDENCE_KEYS = {'robots', 'sitemap'} | {bot + ':' + page for bot in ('google', 'bing') for page in ('home', 'title', 'person', 'browse')}
 PROXY_KEYS = {'documents', 'unavailable', 'seconds', 'proxy_refused', 'origin_refused', 'origin_errors', 'successes', 'redirects', 'crawler_limited'}
 

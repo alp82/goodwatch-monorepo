@@ -13,8 +13,10 @@ import {
 	restoreClientAddress,
 	sanitizeRequest,
 	startEdgeClientAddress,
+	unknownAddressKind,
 } from "./edge-client-address.server.ts"
 import { requestJsonInMemory } from "./http-request.test-support.ts"
+import { renderMetrics } from "./metrics/registry.server.ts"
 
 const EDGE_V4 = "172.70.1.2"
 const EDGE_V6 = "2a06:98c0:3600::103"
@@ -281,4 +283,27 @@ test("proxy-only verified-search proof is stripped even when address restoration
 		assert.equal(request.headers["gw-verified-search"], undefined)
 		assert.equal(request.headers[EDGE_KEY_HEADER], undefined)
 	}
+})
+
+test("unknown-address diagnostics distinguish internal probes from documents and loaders without granting trust", async () => {
+	const server = createServer((request, response) => {
+		response.end(JSON.stringify({ kind: unknownAddressKind(request) }))
+	})
+	server.on("connection", (socket) => {
+		Object.defineProperty(socket, "localPort", { value: Number(process.env.METRICS_PORT ?? 9464) })
+	})
+	for (const [path, accept, kind] of [
+		["/health/ready", "text/html", "health"],
+		["/metrics", "*/*", "metrics"],
+		["/assets/fixture.js", "*/*", "static"],
+		["/movies/top?_data=", "*/*", "data"],
+		["/movie/fixture", "text/html", "document"],
+		["/api/fixture", "*/*", "other"],
+	]) {
+		assert.deepEqual(await requestJsonInMemory(server, path, [`Accept: ${accept}`]), { kind })
+	}
+	assert.match(
+		renderMetrics(),
+		/goodwatch_edge_client_address_unknown_total\{kind="health"\} [1-9]/,
+	)
 })

@@ -57,3 +57,39 @@ Collection is independent of `FILTER_PRESSURE_MODE=off`, which disables automati
 pressure changes while retaining the static work cap. This monitor does not claim
 that HTTP admission bounds work continuing after a client disconnect; the isolated
 application replay must measure that separately.
+
+## Alert stability and the initial setup notices
+
+On December 4 the first monitor runs overlapped rolling application starts. Fresh
+processes need a new two-minute counter baseline: that is unknown availability,
+not a stale-collector incident. Separately, proxy hosts use Python3.8, so all
+RFC3339Nano fractional timestamp lengths are normalized to microseconds before
+parsing. Unsupported scoped records make coverage incomplete.
+
+The 05:22:40 UTC run used the primary snapshot observed at05:22:09.472278 UTC.
+All 33 unavailable records in its 05:17:09–05:22:09 window were intentional 429s
+from `gw-webapp-crawler-https`, with zero origin duration and no Google/Bing
+identity. Its snapshot predates the separate `crawler_limited` count. The other
+33 `origin_refused` records were a separate breakdown, not another 33 failures in
+the availability numerator. The current collector separates named-crawler limits
+and filter429s from canonical visitor failures; it retains all counts for diagnosis.
+
+Availability and stale-telemetry alerts now require two consecutive observations
+of the same cause. Recovery requires three consecutive complete healthy checks;
+unknowns, changed causes and gaps reset the appropriate streak. A verified search
+crawler denial still alerts immediately. Existing durable incident delivery sends
+transitions rather than a message on every run. Missing verified origin evidence
+must hold on two distinct UTC days before raising follow-up; same-day retries
+and manual checks do not advance that streak. If recent independently
+attested Google and Bing 200s exist, an expected Free-plan edge-coverage gap stays
+unknown and diagnostic, without an Action needed notice or a claimed pass.
+
+The original address-restoration `unknown` outcome means no single usable
+`X-Real-IP` header was present; it does not mean an unverified visitor was trusted.
+The hook runs before health handling and also observes the private metrics server,
+so internal health and metrics probes are included in that total. The new bounded
+`goodwatch_edge_client_address_unknown_total{kind}` counter distinguishes health,
+metrics, static files, documents, loader data and other requests. `direct` remains
+the separate outcome for a usable proxy address outside Cloudflare's ranges.
+Only aggregate request kinds leave the host; no source addresses or raw targets
+are introduced into telemetry.

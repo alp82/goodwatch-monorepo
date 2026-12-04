@@ -33,6 +33,7 @@ import type { IncomingHttpHeaders, IncomingMessage } from "node:http"
 import { BlockList, isIPv4 } from "node:net"
 import { counter } from "./metrics/registry.server.ts"
 import { canonicalAddress } from "./search-bot-verification.server.ts"
+import { isHealthPath } from "./lifecycle.server.ts"
 
 export const CLOUDFLARE_RANGES = [
 	"173.245.48.0/20",
@@ -138,6 +139,23 @@ const outcomes = counter(
 	["outcome"],
 	6,
 )
+const unknownKinds = counter(
+	"goodwatch_edge_client_address_unknown_total",
+	"Requests without a usable proxy address header, by bounded request kind.",
+	["kind"],
+	6,
+)
+export function unknownAddressKind(request: Pick<IncomingMessage, "url" | "headers" | "socket">) {
+	if (isHealthPath(request.url)) return "health"
+	const path = (request.url ?? "").split("?", 1)[0]
+	if (path === "/metrics" && request.socket.localPort === Number(process.env.METRICS_PORT ?? 9464))
+		return "metrics"
+	if (path.startsWith("/assets/")) return "static"
+	if (new URLSearchParams((request.url ?? "").split("?", 2)[1]).has("_data")) return "data"
+	if (typeof request.headers.accept === "string" && request.headers.accept.includes("text/html"))
+		return "document"
+	return "other"
+}
 
 /** Publish a sanitized header map for the webapp and the Express and Vite Remix adapters. */
 export function sanitizeRequest(
@@ -196,5 +214,6 @@ export function startEdgeClientAddress(): void {
 		if (request.url === BROWSE_EDGE_PATH || variant !== undefined)
 			delete headers["gw-cache-identity"]
 		if (outcome) outcomes.inc([outcome])
+		if (outcome === "unknown") unknownKinds.inc([unknownAddressKind(request)])
 	})
 }

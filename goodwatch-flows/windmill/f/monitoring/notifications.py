@@ -112,8 +112,8 @@ def format_notification(notice: dict[str, Any]) -> str:
         problem = "An independently verified search crawler was denied or repeatedly received server errors."
         action = "Inspect all edge security phases and origin outcomes; preserve the verified crawler exception."
     elif "crawler_evidence_missing" in causes:
-        problem = "Daily verified crawler coverage is unknown."
-        action = "Check collector freshness and edge coverage; missing visits are not success evidence."
+        problem = "Recent verified Google or Bing origin fetch evidence is missing across daily checks."
+        action = "Check collector freshness and authentic crawler visits; incomplete edge coverage alone is diagnostic."
     elif "site_telemetry_missing" in causes:
         problem = "Website telemetry is missing or stale on at least one instance."
         action = "Check both host collectors and their scoped ingestion credential; missing data is not healthy."

@@ -1,0 +1,7 @@
+summary: Stable website incident policy
+lock: '!inline f/monitoring/site_alert_policy.script.lock'
+kind: script
+schema:
+  type: object
+  properties: {}
+  required: []
