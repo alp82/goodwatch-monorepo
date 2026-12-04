@@ -31,15 +31,18 @@ The daily schedule invokes the same checker with `daily_crawler=true`. Its resul
 is **pass / fail / unknown**. An attested denial or repeated server error is a
 failure immediately in the minute check too. Successful origin visits cannot
 establish complete Cloudflare edge coverage: until independently complete edge
-evidence is available, the daily result remains **unknown**, and raises follow-up
-through Discord. No fake Google user agent or missing edge event becomes success.
+evidence is available, the daily result remains **unknown**. Missing origin evidence
+raises follow-up only after two distinct UTC days; expected edge-only incompleteness
+with attested Google and Bing successes stays diagnostic. No fake Google user agent
+or missing edge event becomes success.
 
 Both schedules reuse the existing durable monitoring ledger, global delivery
 lease, backoff and configured Discord webhook. The minute job retries on the next
 minute if another checker owns the lease. The daily job fails on contention and
-has six scheduled retries at three minute intervals. One failed synthetic probe
-prevents recovery; two simultaneous failures or a repeated failure of the same
-probe raise urgency. Stale telemetry has its own alert. Daily evidence and minute
+has six scheduled retries at three minute intervals. A failed synthetic probe
+prevents recovery and contributes to the same-cause two-check incident threshold.
+Recovery requires three complete healthy checks. Stale telemetry has its own alert.
+Daily evidence and minute
 availability use separate incident identities, so a healthy availability check
 cannot resolve an unknown crawler incident.
 
@@ -69,8 +72,8 @@ parsing. Unsupported scoped records make coverage incomplete.
 The 05:22:40 UTC run used the primary snapshot observed at05:22:09.472278 UTC.
 All 33 unavailable records in its 05:17:09–05:22:09 window were intentional 429s
 from `gw-webapp-crawler-https`, with zero origin duration and no Google/Bing
-identity. Its snapshot predates the separate `crawler_limited` count. The other
-33 `origin_refused` records were a separate breakdown, not another 33 failures in
+identity. Its snapshot predates the separate `crawler_limited` count. The simultaneous
+33 `origin_refused` count was a separate breakdown, not another 33 failures in
 the availability numerator. The current collector separates named-crawler limits
 and filter429s from canonical visitor failures; it retains all counts for diagnosis.
 
@@ -93,3 +96,12 @@ metrics, static files, documents, loader data and other requests. `direct` remai
 the separate outcome for a usable proxy address outside Cloudflare's ranges.
 Only aggregate request kinds leave the host; no source addresses or raw targets
 are introduced into telemetry.
+
+At 06:00 UTC on December 4, the deployed counter fully accounted for unknowns:
+page-a had 233 unknown = 205 health + 28 metrics requests; page-b had 76 unknown = 53
+health + 23 metrics requests. Neither sample had unknown documents, loaders,
+static files or other requests. The older aggregate 407 unknown requests was not
+partitioned, so it cannot be retroactively classified request by request from
+that counter alone. The new live evidence identifies internal probing rather
+than an address-restoration failure on ordinary documents. Direct requests with
+a usable non-Cloudflare proxy address remain a separate outcome.
