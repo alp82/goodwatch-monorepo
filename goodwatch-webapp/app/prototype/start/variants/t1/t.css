@@ -1,0 +1,5268 @@
+/* PROTOTYPE (start page, round 9) - throwaway, never merge. Variants s1 to s5: r4 ("Warm above, cool below") optimized
+   after the owner's verdict (ROUND9.md). One sheet for all five; what differs is switched by the page's attributes
+   (Page.tsx): `data-t-results` (a phone's results), `data-t-cue` (what says a rail scrolls), `data-t-slogan`,
+   `data-t-hero` (the tags' setting), `data-t-cta` (the button that saves the taste).
+   The title card: a small eyebrow, the roll's two or three tags as the headline (each opens its choices), the amber
+   dice. The spark's list starts right under the card. A member's page: two rows of posters, the first on the room's
+   floor. A guest's page: a shorter room, the results as a rail of love toggles, the taste band on the seam, the
+   recommendations on a cooler surface, and the dock at the foot of the screen. Every class starts with s-. Only
+   transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the eyebrow, the tags (one line) and the dice, then a gap that shows the sofa, then the
+     posters. `--t-ctrl-top` is where the tags begin, `--t-gap-top` where the gap begins (the dice's foot, or the
+     slogan's where it stands under the dice); the painting hangs so the sofa's feet stand at the gap's end.
+   - The title card (from 1024 px): `--t-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand between the dice and the posters, so the window and the sofa sit high
+     on the screen and the bookcases fade into the night at its sides. */
+
+.t-page {
+	--t-bg: var(--color-gray-900, #101828);
+	--t-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.t-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.t-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.t-stage {
+	/* The screen under the site's header. */
+	--t-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--t-pad: 16px;
+	--t-n: 3;
+	--t-gx: 10px;
+	--t-gy: 14px;
+	--t-col: calc(min(100cqw, 1280px) - var(--t-pad) * 2);
+	--t-cw: calc((var(--t-col) - (var(--t-n) - 1) * var(--t-gx)) / var(--t-n));
+	--t-ph: calc(var(--t-cw) * 1.5);
+	--t-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. The tags stand on one line (model.ts `tagsSize`). */
+	--t-strip: 40px;
+	--t-eyebrow: 24px;
+	--t-tags: 66px;
+	--t-go: 8px;
+	--t-dice: 56px;
+	/* The slogan under the dice (one variant's). */
+	--t-foot: 0px;
+	/* The strip of room under the dice, where the sofa shows: what a short screen can spare, so the first row of
+	   posters stays whole over the dock. */
+	--t-gap: clamp(14px, calc(100svh - 644px), 150px);
+	--t-ctrl-top: calc(var(--t-strip) + var(--t-eyebrow));
+	--t-gap-top: calc(var(--t-ctrl-top) + var(--t-tags) + var(--t-go) + var(--t-dice) + var(--t-foot));
+	/* Where the posters begin. */
+	--t-top: calc(var(--t-gap-top) + var(--t-gap) + var(--t-barh));
+	/* The sofa's feet in the painting (a share of its height): they stand at the gap's end. */
+	--t-seat: 0.648;
+	--t-sink: 4px;
+
+	--t-iw: 100cqw;
+	--t-ih: calc(var(--t-iw) * var(--start-hw));
+	--start-img-w: var(--t-iw);
+	--start-img-h: var(--t-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--t-gap-top) + var(--t-gap) + var(--t-sink) - var(--t-ih) * var(--t-seat));
+	/* Where the painting ends. */
+	--t-img-b: calc(var(--start-img-top) + var(--t-ih));
+	background: var(--t-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.t-stage {
+		--t-pad: 32px;
+		--t-n: 4;
+		--t-gx: 14px;
+		--t-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.t-stage {
+		--t-n: 5;
+		--t-barh: 36px;
+		--t-strip: 50px;
+		--t-eyebrow: 28px;
+		--t-gap: clamp(60px, calc(100svh - 712px), 190px);
+		--t-tags: 84px;
+		--t-go: 12px;
+		--t-dice: 60px;
+		--t-seat: 0.7;
+		--t-sink: 0px;
+	}
+}
+/* The title card. `--t-cardh` is its height (the eyebrow, the tags, the dice); `--t-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.t-stage {
+		--t-n: 7;
+		--t-strip: 54px;
+		--t-dice: 64px;
+		--t-card-top: calc(var(--t-strip) + 6px);
+		--t-cardh: calc(var(--t-eyebrow) + var(--t-tags) + 14px + var(--t-dice) + var(--t-foot));
+		--t-band: clamp(96px, calc(124px + (var(--t-v) - 836px) * 0.5), 210px);
+		--t-top: calc(var(--t-card-top) + var(--t-cardh) + var(--t-band) + var(--t-barh));
+		--t-ih: min(calc((var(--t-band) + var(--t-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--t-iw: calc(var(--t-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--t-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--t-top) - var(--t-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--t-cy: calc(var(--t-card-top) + var(--t-cardh) * 0.5);
+	}
+}
+/* From here the tags stand at their full headline size. */
+@media (min-width: 1100px) {
+	.start-stage.t-stage {
+		--t-tags: 94px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.t-stage {
+		--t-n: 8;
+	}
+}
+
+.t-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.t-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		/* The floor under the sofa's feet, going over into the page's own color where the posters begin. */
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--t-top) - var(--t-barh) - 18px),
+			rgb(16 24 40 / 0.78) calc(var(--t-top) - var(--t-barh) + 10px),
+			var(--t-bg) min(calc(var(--t-img-b) - 2px), calc(var(--t-top) + var(--t-ph) * 0.3))
+		),
+		/* Night on the wall behind the name, its line, the tags and the dice; it lifts over the sofa. */
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.78) calc(var(--t-ctrl-top) + 12px),
+			rgb(8 12 24 / 0.6) calc(var(--t-gap-top) - var(--t-dice)),
+			rgb(8 12 24 / 0) calc(var(--t-gap-top) + 12px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.t-veil {
+		--t-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--t-top) - var(--t-floor, calc(var(--t-barh) + 40px))),
+				rgb(16 24 40 / 0.4) calc(var(--t-top) - var(--t-floor-end, 4px)),
+				rgb(16 24 40 / 0.7) calc(var(--t-top) + var(--t-ph) * 0.45),
+				var(--t-bg) min(calc(var(--t-img-b) - 2px), calc(var(--t-top) + var(--t-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--t-cardh) * var(--t-pool, 0.62)) at 50% var(--t-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--t-bg) 0,
+				var(--t-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--t-bg) 97%
+				)
+				var(--t-il) var(--start-img-top) / var(--t-iw) var(--t-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--t-bg) calc(var(--t-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--t-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--t-il) + var(--t-iw) - 44px),
+				var(--t-bg) calc(var(--t-il) + var(--t-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.t-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--t-gap-top) - 10px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--t-hue), transparent 76%);
+	opacity: 0.12;
+	animation: t-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.t-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--t-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes t-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.t-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.t-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.t-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+/* Stacked: the strip of room comes after the tags and the dice. */
+.t-gap {
+	flex: none;
+	height: var(--t-gap);
+}
+.t-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.t-top {
+		height: calc(var(--t-top) - var(--t-barh));
+	}
+	.t-card {
+		align-items: center;
+		height: var(--t-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.t-gap {
+		display: none;
+	}
+	.t-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.t-strip {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--t-strip);
+	padding-top: 6px;
+}
+.t-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+@media (min-width: 768px) {
+	.t-strip {
+		padding-top: 12px;
+	}
+}
+
+/* The slogan (round 9: "distracting and competing with the rest: more subtle?"): one small line, low in contrast. Its
+   sentence is the page's H1; "How it works" is a quiet text link with a tiny play mark (the intro film). */
+.t-pitch {
+	display: flex;
+	align-items: baseline;
+	justify-content: center;
+	gap: 0.6em;
+	white-space: nowrap;
+	font-size: 12.5px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.9);
+	pointer-events: auto;
+}
+.t-pitch-say {
+	display: inline;
+	margin: 0;
+	font: inherit;
+	font-weight: 500;
+	color: inherit;
+}
+.t-how {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 18px;
+	color: rgb(209 213 219);
+	border-radius: 4px;
+	cursor: pointer;
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.9);
+	pointer-events: auto;
+	transition: color 0.15s ease-out;
+}
+.t-how-play {
+	flex: none;
+	width: 12px;
+	height: 12px;
+	margin-top: -1px;
+}
+/* A finger's target, taller than the words. */
+.t-how::before {
+	content: "";
+	position: absolute;
+	inset: -13px -8px;
+}
+@media (hover: hover) {
+	.t-how:hover {
+		color: #fff;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+}
+.t-how:active {
+	color: #fff;
+}
+.t-how:focus-visible,
+.t-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+/* The slogan under the dice (one variant's): the room shows behind it, so its words are a step lighter. */
+.t-pitch-foot {
+	flex: none;
+	align-items: center;
+	height: var(--t-foot);
+	padding-top: 4px;
+	color: rgb(209 213 219);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.95),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+.t-pitch-foot .t-how {
+	color: rgb(243 244 246);
+	text-shadow: inherit;
+}
+/* Only "How it works", at the hero's top right (one variant's). */
+.t-corner {
+	position: absolute;
+	top: 14px;
+	right: 16px;
+	display: flex;
+	align-items: center;
+}
+@media (min-width: 640px) {
+	.t-corner {
+		right: 32px;
+	}
+}
+@media (min-width: 1024px) {
+	.t-corner {
+		top: 8px;
+		bottom: 0;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.t-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.t-doors::-webkit-scrollbar {
+	display: none;
+}
+.t-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.t-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The title card: the eyebrow, then the tags (a reel of fixed height, so nothing under it moves when the roll
+   changes, and the dice stays where it is). */
+
+.t-eyebrow {
+	display: flex;
+	flex: none;
+	align-items: flex-end;
+	justify-content: center;
+	width: 100%;
+	height: var(--t-eyebrow);
+	padding-bottom: 2px;
+}
+.t-kicker {
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+
+.t-reel {
+	position: relative;
+	height: var(--t-row);
+}
+.t-reel[data-rolling] {
+	overflow: hidden;
+}
+.t-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.t-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--t-row);
+	min-width: 0;
+}
+.t-reel[data-rolling] > .t-reel-strip {
+	will-change: transform;
+	animation: t-reel var(--t-dur, 760ms) both;
+	animation-delay: var(--t-delay, 0ms);
+}
+.t-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes t-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--t-row) * var(--t-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--t-row) * var(--t-rows) * -1));
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.t-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.t-ctrl {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, and since round 9 the roll's headline: large words in their own colors with
+   air between them, each over its kind. Each is a button that opens what it can become. They stand on one line:
+   three tags, or two long ones, step down in size (model.ts `tagsSize`: `data-size` on a phone, `data-wide` from
+   768 px). */
+.t-tags-box {
+	width: 100%;
+}
+.t-tags {
+	--t-row: var(--t-tags);
+	--t-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.t-tags .t-reel-row {
+	flex-flow: row nowrap;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 0 4px;
+}
+.t-tag {
+	display: flex;
+	flex: 0 1 auto;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.t-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.t-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.t-tag:hover .t-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.t-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.t-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.t-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.t-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.t-tag[aria-expanded="true"] .t-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.t-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 28px;
+	font-weight: 800;
+	line-height: 1.16;
+	letter-spacing: -0.012em;
+	color: var(--t-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.t-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.t-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.t-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.t-tag[data-kept] .t-tag-foot {
+	color: #fde68a;
+}
+/* Long names step down in size, so the tags stay on one line (model.ts `tagsSize`). */
+.t-tag-row {
+	display: contents;
+}
+/* A member's own list: its name is the headline, the way to its page under it. */
+.t-tag-door .t-tag-foot {
+	letter-spacing: 0.08em;
+}
+@media (max-width: 767.98px) {
+	.t-tag-row[data-size="1"] .t-tag-name {
+		font-size: 25px;
+	}
+	.t-tag-row[data-size="2"] .t-tag-name {
+		font-size: 22px;
+	}
+	.t-tag-row[data-size="3"] .t-tag-name {
+		font-size: 19.5px;
+	}
+	.t-tag-row[data-size="4"] .t-tag-name {
+		font-size: 17px;
+	}
+	.t-tag-row[data-size="5"] .t-tag-name {
+		font-size: 15px;
+	}
+	.t-tag-row[data-size="0"] .t-tag {
+		padding-inline: 11px;
+	}
+	.t-tag-row[data-size="1"] .t-tag {
+		padding-inline: 10px;
+	}
+	.t-tag-row[data-size="2"] .t-tag {
+		padding-inline: 9px;
+	}
+	.t-tag-row[data-size="3"] .t-tag {
+		padding-inline: 7px;
+	}
+	.t-tag-row[data-size="4"] .t-tag {
+		padding-inline: 6px;
+	}
+	.t-tag-row[data-size="5"] .t-tag {
+		padding-inline: 5px;
+	}
+	.t-tag-row[data-size="4"] .t-tag-foot,
+	.t-tag-row[data-size="5"] .t-tag-foot {
+		font-size: 10px;
+		letter-spacing: 0.1em;
+	}
+	.t-tag-row .t-tag-add {
+		flex: none;
+		padding-inline: 6px;
+	}
+	.t-tag-door .t-tag-name {
+		font-size: 26px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.t-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.t-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.t-tag-add:hover .t-tag-plus,
+.t-tag-add[aria-expanded="true"] .t-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.t-tags .t-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 14px;
+	}
+	.t-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 7px 14px 8px;
+	}
+	.t-tag-name {
+		font-size: 36px;
+		line-height: 1.12;
+	}
+	.t-tag-row[data-wide="1"] .t-tag-name {
+		font-size: 32px;
+	}
+	.t-tag-row[data-wide="2"] .t-tag-name {
+		font-size: 28px;
+	}
+	.t-tag-row[data-wide="3"] .t-tag-name {
+		font-size: 24px;
+	}
+	.t-tag-plus {
+		width: 34px;
+		height: 34px;
+	}
+}
+@media (min-width: 1100px) {
+	.t-tags .t-reel-row {
+		gap: 0 30px;
+	}
+	.t-tags .t-reel-row:has([data-wide="1"]) {
+		gap: 0 26px;
+	}
+	.t-tags .t-reel-row:has([data-wide="2"]) {
+		gap: 0 22px;
+	}
+	.t-tags .t-reel-row:has([data-wide="3"]) {
+		gap: 0 18px;
+	}
+	.t-tag {
+		padding: 8px 16px 9px;
+	}
+	.t-tag-name {
+		font-size: 46px;
+		line-height: 1.1;
+	}
+	.t-tag-row[data-wide="1"] .t-tag-name {
+		font-size: 40px;
+	}
+	.t-tag-row[data-wide="2"] .t-tag-name {
+		font-size: 34px;
+	}
+	.t-tag-row[data-wide="3"] .t-tag-name {
+		font-size: 29px;
+	}
+	.t-tag-plus {
+		width: 40px;
+		height: 40px;
+	}
+	.t-tag-plus svg {
+		width: 20px;
+		height: 20px;
+	}
+}
+
+/* The tags as one phrase (one variant's hero): the same hued words on one centered line, "+" between them, a small
+   chevron after each; the kinds are in the tooltip and for screen readers. On a phone the phrase may take two lines. */
+.t-phrase {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	align-content: center;
+	justify-content: center;
+	gap: 0 2px;
+	width: 100%;
+	height: 100%;
+	font-size: 27px;
+	line-height: 1.16;
+}
+@media (max-width: 767.98px) {
+	.t-phrase[data-size="1"] {
+		font-size: 24px;
+	}
+	.t-phrase[data-size="2"] {
+		font-size: 21px;
+	}
+}
+.t-phrase-unit {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0 2px;
+	max-width: 100%;
+	white-space: nowrap;
+}
+.t-phrase-unit .t-phrase-plus {
+	margin-inline: 0.28em 0.2em;
+}
+.t-phrase-word {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.06em;
+	max-width: 100%;
+	padding: 1px 0.16em 2px 0.24em;
+	border-radius: 12px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+.t-phrase-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-weight: 800;
+	letter-spacing: -0.012em;
+	color: var(--t-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.t-phrase-chev {
+	flex: none;
+	width: 0.6em;
+	height: 0.6em;
+	margin-top: 0.12em;
+	color: var(--t-tag-hue, rgb(229 231 235));
+	opacity: 0.75;
+	filter: drop-shadow(0 1px 2px rgb(3 7 18 / 0.9));
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.t-phrase-word .t-tag-lock {
+	width: 0.48em;
+	height: 0.48em;
+	margin-right: 0.12em;
+}
+.t-phrase-plus {
+	flex: none;
+	font-size: 0.62em;
+	font-weight: 700;
+	color: rgb(156 163 175);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.t-phrase-add {
+	margin-left: 0.2em;
+	padding: 3px;
+	border-radius: 999px;
+}
+.t-phrase-add .t-tag-plus {
+	width: 0.95em;
+	height: 0.95em;
+	min-width: 26px;
+	min-height: 26px;
+}
+@media (hover: hover) {
+	.t-phrase-word:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.t-phrase-word:hover .t-phrase-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+	.t-phrase-add:hover .t-tag-plus {
+		border-color: rgb(255 255 255 / 0.85);
+		background: rgb(3 7 18 / 0.7);
+	}
+}
+.t-phrase-word:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.t-phrase-word:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.t-phrase-word[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.t-phrase-word[aria-expanded="true"] .t-phrase-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+@media (min-width: 768px) {
+	.t-phrase {
+		flex-wrap: nowrap;
+		gap: 0 5px;
+		font-size: 36px;
+	}
+	.t-phrase[data-wide="1"] {
+		font-size: 32px;
+	}
+	.t-phrase[data-wide="2"] {
+		font-size: 28px;
+	}
+	.t-phrase[data-wide="3"] {
+		font-size: 24px;
+	}
+}
+@media (min-width: 1100px) {
+	.t-phrase {
+		gap: 0 8px;
+		font-size: 46px;
+		line-height: 1.1;
+	}
+	.t-phrase[data-wide="1"] {
+		font-size: 40px;
+	}
+	.t-phrase[data-wide="2"] {
+		font-size: 34px;
+	}
+	.t-phrase[data-wide="3"] {
+		font-size: 29px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.t-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: var(--t-go, 10px);
+}
+@media (min-width: 1024px) {
+	.t-go {
+		margin-top: 14px;
+	}
+}
+
+.t-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--t-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.t-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.t-dice:active {
+	transform: scale(0.96);
+}
+.t-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.t-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.t-die {
+	width: 26px;
+	height: 26px;
+}
+.t-dice[data-rolled] .t-die {
+	animation: t-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes t-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.t-dice[data-busy] .t-die {
+	animation: t-spin 0.7s linear infinite;
+}
+@keyframes t-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.t-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.t-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.t-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.t-dice {
+		padding: 0 28px 0 9px;
+	}
+	.t-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.t-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.t-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.t-die {
+		width: 28px;
+		height: 28px;
+	}
+	.t-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* The dice's box (one dice: it just rolls). */
+.t-go-in {
+	position: relative;
+	display: inline-flex;
+	max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.t-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: right under the strip of room (the card's own gap). */
+.t-results {
+	margin-top: 0;
+}
+.t-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--t-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.t-bar > * {
+	pointer-events: auto;
+}
+.t-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.t-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.t-trail::-webkit-scrollbar {
+	display: none;
+}
+.t-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.t-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: t-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.t-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--t-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.t-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.t-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.t-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.t-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes t-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.t-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--t-n), minmax(0, 1fr));
+	gap: var(--t-gy) var(--t-gx);
+}
+.t-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.t-grid[data-t-spark] {
+	min-height: calc(var(--t-ph) * 2 + var(--t-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--t-n` above). Scripts then count for themselves. */
+.t-grid[data-t-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.t-grid[data-t-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.t-grid[data-t-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.t-grid[data-t-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.t-grid[data-t-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.t-grid[data-roll] > li {
+	animation: t-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes t-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.t-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--t-ph) * 0.9);
+}
+.t-grid-empty[data-roll] {
+	animation: t-fade 0.4s ease-out 0.15s both;
+}
+.t-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.t-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.t-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.t-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.t-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.t-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.t-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.t-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.t-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.t-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.t-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.t-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under a member's two rows: "Show all", the way to the list's own page. */
+.t-more {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.t-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	font-size: 14px;
+	outline: none;
+}
+.t-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.t-show svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.t-show:hover svg {
+	transform: translateX(2px);
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The one slim bar under the site's header (Bar.tsx). Its "taste" face: the loved posters as a tiny fan, the
+   taste's words in their colors on one line, "See recommendations". Its "name" face: the roll's name. "Roll again"
+   at its right end on both, whenever the dice is out of sight. */
+
+.t-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.t-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.t-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 46px;
+	margin-top: 6px;
+	padding: 0 5px 0 16px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.t-mini[data-on] .t-mini-in {
+	pointer-events: auto;
+}
+.t-mini-name {
+	flex: 1;
+	min-width: 0;
+	padding-left: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.t-mini-tags b {
+	font-weight: 700;
+	letter-spacing: -0.005em;
+}
+.t-mini-tags i {
+	margin-inline: 7px;
+	font-style: normal;
+	font-weight: 600;
+	color: rgb(107 114 128);
+}
+.t-mini-fan {
+	display: flex;
+	flex: none;
+	align-items: center;
+	height: 100%;
+	cursor: pointer;
+}
+.t-mini-taste {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+	height: 100%;
+	cursor: pointer;
+	text-align: left;
+	outline: none;
+}
+.t-mini-words {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	line-height: 22px;
+	transition: opacity 0.2s ease-out;
+}
+/* A newly loved title's read is on its way: the words that stand step back a little, then the new ones come. */
+.t-mini-words[data-t-reading] {
+	opacity: 0.55;
+}
+.t-mini-words b {
+	font-weight: 700;
+	letter-spacing: -0.005em;
+	animation: t-fade 0.35s ease-out both;
+}
+.t-mini-words i {
+	margin-inline: 8px;
+	font-style: normal;
+	font-weight: 700;
+	color: rgb(107 114 128);
+}
+.t-mini-short {
+	display: none;
+}
+.t-mini-wait {
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+.t-mini-see {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	height: 30px;
+	padding: 0 10px 0 13px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.t-mini-see svg {
+	width: 14px;
+	height: 14px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.t-mini-taste:hover .t-mini-see {
+		color: #fff;
+		background: rgb(255 255 255 / 0.07);
+	}
+	.t-mini-taste:hover .t-mini-see svg {
+		transform: translateY(2px);
+	}
+}
+.t-mini-taste:active .t-mini-see {
+	background: rgb(255 255 255 / 0.12);
+}
+.t-mini-taste:focus-visible .t-mini-see {
+	color: #fff;
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.t-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 36px;
+	margin-left: auto;
+	padding: 0 16px 0 12px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.t-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.t-mini-roll .t-die {
+	width: 20px;
+	height: 20px;
+}
+/* A phone: the traits by their short names, the two actions as round marks (the taste needs the line). */
+@media (max-width: 639.98px) {
+	.t-mini-in {
+		gap: 8px;
+		padding-left: 12px;
+	}
+	.t-mini-taste {
+		gap: 8px;
+	}
+	.t-mini-words {
+		flex: 1;
+		font-size: 14px;
+	}
+	.t-mini-words i {
+		margin-inline: 5px;
+	}
+	.t-mini-long {
+		display: none;
+	}
+	.t-mini-short {
+		display: inline;
+	}
+	.t-mini-see {
+		width: 32px;
+		height: 32px;
+		padding: 0;
+	}
+	.t-mini-see span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.t-mini-see svg {
+		width: 16px;
+		height: 16px;
+	}
+	.t-mini[data-t-bar="taste"] .t-mini-roll {
+		width: 36px;
+		padding: 0;
+	}
+	.t-mini[data-t-bar="taste"] .t-mini-roll span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+/* The loved posters in tiny (MiniFan.tsx): in the bar, and on the card that keeps the taste. A poster's place is a
+   number, turned into a transform here. */
+.t-tinies {
+	--t-tw: 22px;
+	--t-th: 33px;
+	--t-ts: 13px;
+	position: relative;
+	display: block;
+	flex: none;
+	width: calc(var(--t-tw) + var(--t-tn) * var(--t-ts));
+	height: var(--t-th);
+}
+.t-tiny {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: block;
+	width: var(--t-tw);
+	height: var(--t-th);
+	transform: translateX(calc(var(--t-p) * var(--t-ts)));
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.t-tiny-fly {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.t-tiny-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1px rgb(251 191 36 / 0.9),
+		0 2px 6px rgb(0 0 0 / 0.55);
+	transform: rotate(var(--t-turn, 0deg));
+	transform-origin: 50% 130%;
+}
+.t-tiny-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	object-fit: cover;
+}
+.t-tiny-heart {
+	position: absolute;
+	top: -5px;
+	left: -5px;
+	width: 12px;
+	height: 12px;
+	color: #fbbf24;
+	filter: drop-shadow(0 0 1px rgb(3 7 18)) drop-shadow(0 0 1.5px rgb(3 7 18));
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.t-tiny[data-t-flying] {
+	z-index: 60 !important;
+	transition: none;
+}
+.t-tiny[data-t-flying] .t-tiny-fly {
+	will-change: transform;
+}
+.t-tiny[data-t-born="fade"] > .t-tiny-fly {
+	animation: t-fade 0.3s ease-out both;
+}
+
+@keyframes t-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: How GoodWatch works and Where to start. */
+
+.t-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.t-reel[data-rolling] > .t-reel-strip {
+		animation: t-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.t-reel-row[aria-hidden] {
+		display: none;
+	}
+	.t-grid[data-roll] > li {
+		animation: t-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.t-dice,
+	.t-mini,
+	.t-mini-words,
+	.t-mini-see,
+	.t-mini-see svg,
+	.t-tiny,
+	.t-tag-chev,
+	.t-show svg {
+		transition: none;
+	}
+	.t-mini-words b,
+	.t-tiny[data-t-born="fade"] > .t-tiny-fly {
+		animation: none;
+	}
+	.t-dice:hover,
+	.t-dice:active {
+		transform: none;
+	}
+	.t-dice[data-rolled] .t-die,
+	.t-dice[data-busy] .t-die,
+	.t-crumb,
+	.t-glow,
+	.t-grid-empty[data-roll] {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   A guest's page: compact (round 7), with more air around the results' prompt (round 8). The room is shorter, so
+   the dice sits over the results with the sofa between them: its back just behind the dice's foot, its feet at the
+   prompt's top edge, and the prompt on the calm floor under it, clear of the posters. */
+
+@media (max-width: 767.98px) {
+	.start-stage.t-stage[data-t-guest] {
+		--t-barh: 38px;
+		--t-strip: 30px;
+		/* The results' rows, and what stands under them (the rail's cue). */
+		--t-rows: 1;
+		--t-cueh: 0px;
+		--t-resh: calc(var(--t-ph) * var(--t-rows) + var(--t-gy) * (var(--t-rows) - 1) + var(--t-cueh));
+		/* The strip of room under the dice: what the screen can spare so that the results stand whole over the dock's
+		   floor. */
+		--t-gap: clamp(
+			var(--t-gap-least, 14px),
+			calc(100svh - 4rem - 172px - var(--t-gap-top) - var(--t-barh) - var(--t-resh)),
+			var(--t-gap-most, 320px)
+		);
+	}
+	.t-page:is([data-t-slogan="icon"], [data-t-slogan="foot"]) .start-stage.t-stage[data-t-guest] {
+		--t-strip: 12px;
+	}
+	.t-page[data-t-slogan="foot"] .start-stage.t-stage[data-t-guest] {
+		--t-foot: 28px;
+	}
+	.t-page[data-t-hero="sentence"] .start-stage.t-stage {
+		--t-tags: 70px;
+	}
+}
+@media (min-width: 768px) {
+	.t-page[data-t-slogan="foot"] .start-stage.t-stage[data-t-guest] {
+		--t-foot: 30px;
+	}
+	.t-page[data-t-hero="sentence"] .start-stage.t-stage {
+		--t-tags: 60px;
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.t-stage[data-t-guest] {
+		--t-n: 6;
+		--t-strip: 34px;
+		--t-eyebrow: 26px;
+		--t-tags: 80px;
+		--t-dice: 58px;
+		--t-barh: 42px;
+		--t-card-top: calc(var(--t-strip) + 2px);
+		--t-cardh: calc(var(--t-eyebrow) + var(--t-tags) + 12px + var(--t-dice) + var(--t-foot));
+		/* The clear strip between the dice and the prompt; a taller screen gives the sofa a little more. */
+		--t-band: calc(clamp(88px, calc(88px + (var(--t-v) - 836px) * 0.3), 156px) + var(--t-band-more, 0px));
+		/* The sofa's body (from 53.4% to 65.6% of the painting's height) stands in that strip: its back a little
+		   behind the dice's foot, its feet at the prompt's top edge. */
+		--t-ih: min(calc((var(--t-band) + 16px) / 0.122), calc(92cqw * var(--start-hw)));
+		--start-img-top: calc(var(--t-top) - var(--t-barh) + 2px - var(--t-ih) * 0.656);
+		/* The floor's shade begins under the sofa's feet: the prompt stands on it. */
+		--t-floor: calc(var(--t-barh) + 8px);
+		--t-floor-end: 22px;
+		--t-pool: 0.62;
+		--t-cy: calc(var(--t-card-top) + var(--t-cardh) * 0.5);
+	}
+	.t-page[data-t-slogan="foot"] .start-stage.t-stage[data-t-guest] {
+		--t-strip: 14px;
+	}
+	/* The phrase is lower than the tags over their kinds: the sofa's strip takes what it leaves, so the results stand
+	   where they do in the other variants. */
+	.t-page[data-t-hero="sentence"] .start-stage.t-stage[data-t-guest] {
+		--t-band-more: 20px;
+	}
+	.start-stage.t-stage[data-t-guest] .t-strip {
+		padding-top: 8px;
+	}
+	.start-stage.t-stage[data-t-guest] .t-card {
+		margin-top: 2px;
+	}
+	.start-stage.t-stage[data-t-guest] .t-go {
+		margin-top: 12px;
+	}
+	.start-stage.t-stage[data-t-guest] .t-tag {
+		padding-block: 5px 6px;
+	}
+	.start-stage.t-stage[data-t-guest] .t-dice-disc {
+		width: 42px;
+		height: 42px;
+	}
+}
+@media (min-width: 1100px) {
+	.start-stage.t-stage[data-t-guest] {
+		--t-tags: 88px;
+	}
+	.t-page[data-t-hero="sentence"] .start-stage.t-stage,
+	.t-page[data-t-hero="sentence"] .start-stage.t-stage[data-t-guest] {
+		--t-tags: 66px;
+		--t-band-more: 22px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.t-stage[data-t-guest] {
+		--t-n: 7;
+	}
+}
+.start-stage.t-stage[data-t-guest] .t-results {
+	position: relative;
+	padding-bottom: 0;
+}
+/* The rail keeps 8 px over its posters for their rings and hearts: the top edge gives them up. What stands on it
+   stands at its top, so there is air between the prompt and the posters. */
+.start-stage.t-stage[data-t-guest] .t-bar {
+	position: relative;
+	z-index: 1;
+	align-items: flex-start;
+	height: calc(var(--t-barh) - 8px);
+	padding-bottom: 0;
+}
+
+/* The results: one row, the site's own rail (ui/start/browse/Rail: `.sb-rail`, `.sb-row`, its blue edge arrows),
+   in this page's columns. Seven posters stand in sight on a wide screen, three on a phone; the next one shows at
+   the edge. The room over and under the posters is the rail's own, so a loved poster's ring and heart aren't cut. */
+.t-rail-box {
+	position: relative;
+	min-height: calc(var(--t-ph) + 18px);
+}
+
+/* A phone's results (round 9, point 4: "seeing just 3 posters on mobile is suboptimal; indicator for scrolling is also
+   not obvious"). One of three (Page.tsx `data-t-results`), all from the same list in the server's HTML:
+   - `peek`: one rail of smaller posters, 3.5 in sight, the fourth clearly cut;
+   - `rail2`: two rows that scroll sideways together, 3.5 columns in sight (the list runs down each column);
+   - `grid2`: two rows of four, the list's first eight, no sideways scrolling ("Show all" has the rest). */
+@media (max-width: 639.98px) {
+	.t-page:is([data-t-results="peek"], [data-t-results="rail2"]) .start-stage.t-stage[data-t-guest] {
+		--t-gx: 8px;
+		--t-cw: calc((100cqw - var(--t-pad) - 3 * var(--t-gx)) / 3.5);
+	}
+	.t-page:is([data-t-results="peek"], [data-t-results="rail2"]):is([data-t-cue="track"], [data-t-cue="dots"])
+		.start-stage.t-stage[data-t-guest] {
+		--t-cueh: 14px;
+	}
+	.t-page[data-t-results="rail2"] .start-stage.t-stage[data-t-guest] {
+		--t-rows: 2;
+		--t-gy: 10px;
+	}
+	.t-page[data-t-results="grid2"] .start-stage.t-stage[data-t-guest] {
+		--t-rows: 2;
+		--t-n: 4;
+		--t-gx: 8px;
+		--t-gy: 10px;
+	}
+	.t-page:is([data-t-results="rail2"], [data-t-results="grid2"]) .t-rail-box {
+		min-height: calc(var(--t-ph) * 2 + var(--t-gy) + 18px);
+	}
+	.t-page[data-t-results="rail2"] .sb-row.t-rail-row {
+		display: grid;
+		grid-auto-flow: column;
+		grid-template-rows: repeat(2, auto);
+		grid-auto-columns: var(--t-cw);
+		gap: var(--t-gy) var(--t-gx);
+	}
+	/* Round 10 (point 1): the grid is a row of pages, each two rows of four and exactly one view wide (four columns
+	   and a spacer; Results.tsx gives every card its row and column), so the two pills slide the next eight in: the
+	   same posters, the same height. It snaps page by page, so a sideways swipe turns a page too. */
+	.t-page[data-t-results="grid2"] .sb-row.t-rail-row {
+		--t-paged: 1;
+		display: grid;
+		grid-template-rows: repeat(2, auto);
+		grid-auto-flow: column;
+		grid-auto-columns: var(--t-cw) var(--t-cw) var(--t-cw) var(--t-cw) calc(var(--t-pad) * 2 - var(--t-gx) * 2);
+		gap: var(--t-gy) var(--t-gx);
+		margin-inline: -16px;
+		padding-inline: var(--t-pad);
+		scroll-snap-type: x mandatory;
+		scroll-padding: 0 var(--t-pad);
+	}
+	.t-page[data-t-results="grid2"] .t-rail-card {
+		grid-row: var(--t-gr);
+		grid-column: var(--t-gc);
+		width: auto;
+		scroll-snap-align: none;
+	}
+	.t-page[data-t-results="grid2"] .t-rail-card:nth-child(8n + 1) {
+		scroll-snap-align: start;
+		scroll-snap-stop: always;
+	}
+	/* The posters are small here: the "i" and the title band give way a little. */
+	.t-page:is([data-t-results="peek"], [data-t-results="rail2"], [data-t-results="grid2"]) .t-love .loved-info {
+		width: 22px;
+		height: 22px;
+	}
+	.t-page:is([data-t-results="peek"], [data-t-results="rail2"], [data-t-results="grid2"]) .t-love .loved-info svg {
+		width: 15px;
+		height: 15px;
+	}
+}
+/* A short phone: the two rows of a rail stand whole over the dock's floor (the title card gives up a few px). */
+@media (max-width: 639.98px) and (max-height: 780px) {
+	.t-page[data-t-results="rail2"] .start-stage.t-stage[data-t-guest] {
+		--t-eyebrow: 22px;
+		--t-tags: 64px;
+		--t-go: 6px;
+		--t-dice: 52px;
+		--t-barh: 34px;
+		--t-gy: 8px;
+		--t-gap-least: 8px;
+	}
+	.t-page[data-t-results="rail2"][data-t-slogan="foot"] .start-stage.t-stage[data-t-guest] {
+		--t-foot: 24px;
+	}
+	.t-page[data-t-results="rail2"][data-t-hero="sentence"] .start-stage.t-stage[data-t-guest] {
+		--t-tags: 70px;
+	}
+	.t-page[data-t-results="rail2"] .start-stage.t-stage[data-t-guest] .t-dice-disc {
+		width: 38px;
+		height: 38px;
+	}
+}
+/* A narrow phone's grid keeps its posters at 80 px: a slimmer gutter. */
+@media (max-width: 374.98px) {
+	.t-page[data-t-results="grid2"] .start-stage.t-stage[data-t-guest] {
+		--t-pad: 12px;
+		--t-gx: 6px;
+	}
+}
+
+/* What says that a phone's rail scrolls (Cue.tsx; Page.tsx `data-t-cue`). Every rail cuts its last poster in sight.
+   `fade`, `track`, `dots`: the cut poster fades out at the right edge while there is more that way. `track` / `dots`:
+   a thin track or pager dots under the rail. `arrows`: the site's round rail arrows at the rail's edges, small. */
+.t-cue {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 4px;
+	pointer-events: none;
+}
+.t-cue[data-t-cue-at="none"] {
+	visibility: hidden;
+}
+.t-cue-track {
+	justify-content: flex-start;
+	width: 64px;
+	margin-inline: auto;
+	overflow: hidden;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.16);
+}
+.t-cue-track i {
+	display: block;
+	flex: none;
+	width: 30%;
+	height: 100%;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.82);
+	will-change: transform;
+}
+.t-cue-dots {
+	gap: 6px;
+	height: 6px;
+}
+.t-cue-dots i {
+	display: block;
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
+	background: #fff;
+	opacity: 0.26;
+	transition:
+		transform 0.2s ease-out,
+		opacity 0.2s ease-out;
+}
+.t-cue-dots i[data-on] {
+	opacity: 1;
+	transform: scale(1.25);
+}
+.t-rail-cue {
+	display: none;
+}
+.t-cue-arrows {
+	display: contents;
+}
+.sb-arrow.t-cue-arrow {
+	position: absolute;
+	top: 50%;
+	z-index: 6;
+	width: 30px;
+	height: 30px;
+	transform: translateY(-50%);
+	pointer-events: auto;
+}
+.t-cue-arrow svg {
+	width: 18px;
+	height: 18px;
+}
+.t-cue-arrow:disabled {
+	opacity: 0;
+	pointer-events: none;
+}
+.t-cue-prev {
+	left: -8px;
+}
+.t-cue-next {
+	right: -8px;
+}
+@media (max-width: 639.98px) {
+	.t-rail-cue {
+		display: flex;
+		margin-top: 2px;
+	}
+	.t-page:not([data-t-cue="arrows"]):is([data-t-results="peek"], [data-t-results="rail2"])
+		.sb-row.t-rail-row:not([data-t-at="end"], [data-t-at="none"]) {
+		-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+		mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+	}
+	/* The rail's own arrows (ui/start/browse/Rail), which the site shows from 640 px: here on a phone too, small. */
+	.t-page[data-t-cue="arrows"]:not([data-t-results="grid2"]) .t-rail-box .sb-edge {
+		position: absolute;
+		display: flex;
+		width: 30px;
+		height: 30px;
+		transform: translateY(-50%);
+	}
+	.t-page[data-t-cue="arrows"] .t-rail-box .sb-edge svg {
+		width: 18px;
+		height: 18px;
+	}
+	.t-page[data-t-cue="arrows"] .t-rail-box .sb-edge:disabled {
+		opacity: 0;
+		pointer-events: none;
+	}
+	.t-page[data-t-cue="arrows"] .t-rail-box .sb-prev {
+		left: -8px;
+	}
+	.t-page[data-t-cue="arrows"] .t-rail-box .sb-next {
+		right: -8px;
+	}
+}
+@media (max-width: 1023.98px) {
+	.t-page:not([data-t-cue="arrows"]) :is(.t-hz-recs, .t-tray-row):not([data-t-at="end"], [data-t-at="none"]) {
+		-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+		mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+	}
+}
+.sb-row.t-rail-row {
+	gap: var(--t-gx);
+	margin: -8px calc(var(--t-pad) * -1) 0;
+	padding: 16px var(--t-pad) 10px;
+	scroll-padding: 0 var(--t-pad);
+}
+.t-rail-card {
+	width: var(--t-cw);
+}
+/* The arrows stand at the posters' middle (the rail's box is 2 px taller under them than over them). */
+.t-rail-box .sb-edge {
+	top: calc(50% + 3px);
+	/* Over the posters' own layers (a loved poster's marks stand at 34). */
+	z-index: 40;
+}
+/* A loved poster's heart reaches over the top edge: the rail starts 8 px higher, under the prompt. */
+/* A new list's posters come up from the floor, one after another, and settle. */
+.t-rail-box[data-roll] .t-rail-card {
+	animation: t-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 8) * 26ms + 90ms);
+}
+.t-rail-note {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 10px;
+	text-align: center;
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+
+/* What a tap does, in a few words, on the rail's top edge; at its right, "Show all". */
+.t-prompt {
+	flex: 0 1 auto;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 14.5px;
+	font-weight: 700;
+	line-height: 26px;
+	color: #fff;
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+@media (min-width: 768px) {
+	.t-prompt {
+		font-size: 15.5px;
+	}
+}
+.t-bar-link {
+	display: flex;
+	flex: none;
+	margin-left: auto;
+}
+
+/* A quiet pill: "Show all" (the spark's own page), "Try again". */
+.t-pill {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 9px 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* A finger's target, taller than the pill. */
+.t-pill::before {
+	content: "";
+	position: absolute;
+	inset: -9px -4px;
+}
+.t-pill svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.t-pill.t-own {
+	color: #fbbf24;
+}
+@media (hover: hover) {
+	.t-pill:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.88);
+	}
+	.t-pill.t-own:hover {
+		color: #fcd34d;
+	}
+	.t-pill.t-own:hover svg {
+		transform: translateX(2px);
+	}
+}
+.t-pill:active {
+	background: rgb(3 7 18 / 0.95);
+}
+.t-pill:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* A poster that is the love toggle (the kit's LovePoster, the start page's own `loved-*`). Here, under t-love only:
+   its "i" is smaller and quieter, and says what it does; a pointer over a poster shows the heart a tap will pin. */
+.t-love {
+	position: relative;
+}
+.t-love .loved-info {
+	width: 26px;
+	height: 26px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.t-love .loved-info svg {
+	width: 17px;
+	height: 17px;
+}
+/* A finger's target, a little larger than the mark. */
+.t-love .loved-info::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.t-love .loved-info:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A touch screen shows it on every poster: there it is a mark more than a button. */
+@media (hover: none) {
+	.t-love .loved-info {
+		width: 24px;
+		height: 24px;
+		color: rgb(255 255 255 / 0.9);
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: none;
+	}
+	.t-love .loved-info svg {
+		width: 16px;
+		height: 16px;
+	}
+	.t-love .loved-info::before {
+		inset: -6px;
+	}
+}
+@media (hover: hover) {
+	.t-love .loved-info:hover {
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.92);
+	}
+	.t-love .loved-info::after {
+		content: "Open title";
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 6px);
+		padding: 3px 8px;
+		border-radius: 6px;
+		pointer-events: none;
+		white-space: nowrap;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 16px;
+		color: #fff;
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity 0.12s ease-out;
+	}
+	.t-love .loved-info:hover::after,
+	.t-love .loved-info:focus-visible::after {
+		opacity: 1;
+	}
+	/* The heart to come, where the tap pins it. */
+	.t-love::after {
+		content: "";
+		position: absolute;
+		top: -7px;
+		right: -7px;
+		z-index: 34;
+		width: 26px;
+		height: 26px;
+		border-radius: 999px;
+		pointer-events: none;
+		background: rgb(3 7 18 / 0.92)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
+		box-shadow:
+			inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+			0 3px 10px rgb(0 0 0 / 0.5);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity 0.15s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.t-love:hover::after {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+	.t-love:has([data-loved])::after,
+	.t-love:has(.loved-info:hover)::after {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The rolls so far, for a guest: beside "Show all" on a wide screen, in a slim line under the results below that. */
+
+.t-bar-trail {
+	display: none;
+}
+.t-below {
+	display: flex;
+	align-items: center;
+	min-height: 40px;
+	margin-top: 4px;
+	pointer-events: none;
+}
+.t-below > * {
+	pointer-events: auto;
+}
+.t-below .t-trail {
+	margin-inline: 0;
+	padding-inline: 0 20px;
+	mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+}
+.t-below .t-crumb,
+.t-bar-trail .t-crumb {
+	background: rgb(3 7 18 / 0.7);
+}
+@media (hover: hover) {
+	.t-below .t-crumb:hover,
+	.t-bar-trail .t-crumb:hover {
+		background: rgb(3 7 18 / 0.95);
+	}
+}
+.t-below .t-crumb[aria-current="true"],
+.t-bar-trail .t-crumb[aria-current="true"] {
+	background: #fff;
+}
+@media (min-width: 1024px) {
+	.t-below {
+		display: none;
+	}
+	.t-bar-trail {
+		display: flex;
+		flex: 0 1 auto;
+		justify-content: flex-end;
+		min-width: 0;
+		margin: -1px 0 0 auto;
+	}
+	.t-bar-trail .t-trail {
+		margin-inline: 0;
+		padding-inline: 0 14px;
+		mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+	}
+	.t-bar-trail ~ .t-bar-link {
+		margin-left: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The site's light button (DESIGN.md: a white pill with black text, hover to light gray): what keeps the taste. */
+
+.t-light {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-weight: 700;
+	color: rgb(3 7 18);
+	background: #fff;
+	outline: none;
+	transition: background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.t-light:hover {
+		background: rgb(229 231 235);
+	}
+	.t-light:hover .t-cap-arrow {
+		transform: translateX(2px);
+	}
+}
+.t-light:active {
+	background: rgb(209 213 219);
+}
+.t-light:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+.t-cap-arrow {
+	transition: transform 0.2s ease-out;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The loved posters as a small fan (Fan.tsx), in the dock's tray. A poster's place is a number, turned into a
+   transform here; the hand stands in the middle of its box whatever it holds, so the lines under it start from the
+   middle. In an amber ring, no heart each (round 8): the hand carries one. */
+
+.t-fan {
+	/* The room a hand of five takes; a smaller one stands in its middle. (The sizes are the taste block's: `.t-tt`.) */
+	--t-off: calc((4 - var(--t-gn, 0)) * var(--t-step) / 2);
+	position: relative;
+	width: calc(var(--t-kw) + 4 * var(--t-step));
+	height: var(--t-kh);
+	margin: 0;
+}
+.t-keep {
+	--t-place: translateX(calc(var(--t-off) + var(--t-p) * var(--t-step)));
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--t-kw);
+	height: var(--t-kh);
+	transform: var(--t-place);
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.t-keep-fly {
+	width: 100%;
+	height: 100%;
+}
+.t-keep-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 6px;
+	cursor: pointer;
+	outline: none;
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.9),
+		0 6px 14px rgb(0 0 0 / 0.55);
+	transform: translateY(var(--t-drop, 0px)) rotate(var(--t-turn, 0deg));
+	transform-origin: 50% 110%;
+	transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A finger's target, a little larger than the poster. */
+.t-keep-one::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.t-keep-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 6px;
+	object-fit: cover;
+}
+/* A cross while the poster is lifted: a press takes it back. */
+.t-keep-mark {
+	position: absolute;
+	top: -7px;
+	right: -7px;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(255 255 255 / 0.5),
+		0 2px 6px rgb(0 0 0 / 0.5);
+	opacity: 0;
+	transform: scale(0.6);
+	transition:
+		opacity 0.12s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.t-keep-mark svg {
+	width: 12px;
+	height: 12px;
+	color: #fff;
+}
+.t-keep[data-t-armed],
+.t-keep:has(.t-keep-one:focus-visible) {
+	z-index: 9 !important;
+}
+.t-keep[data-t-armed] .t-keep-one,
+.t-keep-one:focus-visible {
+	transform: translateY(-4px) scale(1.08);
+}
+.t-keep[data-t-armed] .t-keep-mark,
+.t-keep-one:focus-visible .t-keep-mark {
+	opacity: 1;
+	transform: none;
+}
+.t-keep-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+@media (hover: hover) {
+	.t-keep:hover {
+		z-index: 9 !important;
+	}
+	.t-keep:hover .t-keep-one {
+		transform: translateY(-4px) scale(1.08);
+	}
+	.t-keep:hover .t-keep-mark {
+		opacity: 1;
+		transform: none;
+	}
+}
+.t-keep-one:active {
+	transform: translateY(-3px) scale(1.04);
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.t-keep[data-t-flying] {
+	z-index: 60 !important;
+	transition: none;
+	pointer-events: none;
+}
+.t-keep[data-t-flying] .t-keep-fly {
+	will-change: transform;
+}
+.t-keep[data-t-born="fade"] .t-keep-fly {
+	animation: t-fade 0.3s ease-out both;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Variant r4: the dock (Dock.tsx). The visitor's taste at the foot of the screen, over a phone's own dock (and
+   over that dock's round button, which stands 26 px proud): a slim pill that grows with every loved title and
+   rises into a tray that alone holds the recommendations. It overlays: nothing in the page moves when it changes.
+   Only transform and opacity animate.
+   - `[data-t-on]`: on show (off: nothing is loved and the row is out of sight).
+   - `[data-t-risen]`: the tray. Both layers stand on the same foot; the tray comes up from behind the pill.
+   - `[data-t-shape]`: the tray as one row with four cards (from 1280 px), with three (from 1024 px), or stacked:
+     a phone's sheet, over a scrim.
+   - `[data-t-seen]`: the tray has been on show once this session. */
+
+.t-page[data-t-guest] {
+	/* How far over the screen's foot the dock stands: over a phone's own dock and its round button. */
+	--t-foot: calc(var(--nav-dock-height, 76px) + 30px);
+	padding-bottom: 24px;
+}
+@media (min-width: 1024px) {
+	.t-page[data-t-guest] {
+		--t-foot: 12px;
+	}
+}
+/* The page's very end: its last links stand clear of the pill. */
+body:has(.t-page[data-t-guest]) footer {
+	padding-bottom: 96px;
+}
+@media (min-width: 1024px) {
+	body:has(.t-page[data-t-guest]) footer {
+		padding-bottom: 64px;
+	}
+}
+/* The door (Dock.tsx): an empty stop after the results that hands the keyboard's focus to the dock. */
+.t-dock-door {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	outline: none;
+	pointer-events: none;
+}
+/* What takes the focus in the results comes to stand clear of the dock (and of a phone's own), not under it. */
+.t-page[data-t-guest] .t-results :is(a, button),
+.t-page[data-t-guest] .t-below :is(a, button) {
+	scroll-margin-bottom: calc(var(--t-dock-h, 46px) + var(--t-foot) + 4px);
+}
+
+.t-dock {
+	--t-pill-h: 44px;
+	--t-tray-card: 120px;
+	--t-tray-cardh: calc((var(--t-tray-card) - 8px) * 1.5 + 10px);
+	position: fixed;
+	inset: auto 0 var(--t-foot);
+	z-index: 40;
+	display: flex;
+	justify-content: center;
+	height: var(--t-pill-h);
+	padding-inline: 8px;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(12px);
+	transition:
+		opacity 0.18s ease-out,
+		transform 0.22s ease-out,
+		visibility 0s 0.22s;
+}
+.t-dock[data-t-on] {
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.22s ease-out,
+		transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+
+/* The floor the dock stands on. A phone: what the page shows behind the pill and in the strip down to the phone's
+   own dock goes into the night, so no cut-off line of the page stands around the pill. A wide screen: the pill
+   stands alone, quiet, over whatever the page shows; under the risen tray what scrolls by goes into the night, so
+   the tray is a surface of its own. */
+.t-dock::before {
+	--t-fade: 18px;
+	content: "";
+	position: absolute;
+	right: 0;
+	bottom: calc(var(--t-foot) * -1);
+	left: 0;
+	height: calc(var(--t-foot) + var(--t-pill-h) + 8px + var(--t-fade));
+	pointer-events: none;
+	background: linear-gradient(to top, rgb(8 12 24), rgb(8 12 24) calc(100% - var(--t-fade)), rgb(8 12 24 / 0));
+	transition: opacity 0.25s ease-out;
+}
+@media (min-width: 1024px) {
+	.t-dock::before {
+		--t-fade: 64px;
+		height: calc(var(--t-dock-h, 225px) + var(--t-foot) + var(--t-fade));
+		background: linear-gradient(to top, rgb(8 12 24), rgb(8 12 24 / 0.94) calc(100% - var(--t-fade)), rgb(8 12 24 / 0));
+		opacity: 0;
+	}
+	.t-dock[data-t-risen]::before {
+		opacity: 1;
+	}
+	/* A strip of the page's own taste band shows at the screen's foot, too little for it to take over: it goes
+	   into the night under the pill (as everything does on a phone), so the two never say the same thing at once. */
+	.t-dock[data-t-under]:not([data-t-risen])::before {
+		--t-fade: 14px;
+		height: calc(var(--t-pill-h) + var(--t-foot) + 8px + var(--t-fade));
+		background: linear-gradient(to top, rgb(8 12 24), rgb(8 12 24) calc(100% - var(--t-fade)), rgb(8 12 24 / 0));
+		opacity: 1;
+	}
+}
+
+/* A phone's sheet: the page steps back behind it. A tap there folds the sheet (and is not a tap on the page). */
+.t-dock-scrim {
+	position: fixed;
+	inset: 0;
+	display: none;
+	pointer-events: none;
+	background: rgb(3 7 18 / 0.62);
+	opacity: 0;
+	touch-action: none;
+	transition: opacity 0.2s ease-out;
+}
+.t-dock[data-t-shape="stack"] .t-dock-scrim {
+	display: block;
+}
+.t-dock[data-t-shape="stack"][data-t-risen] .t-dock-scrim {
+	pointer-events: auto;
+	opacity: 1;
+}
+
+/* --- The pill. Its skin is the start page's own ledge surface (night, a ring, a hair of light along the top edge);
+   it is a layer of its own, so the pill can widen by a transform. */
+.t-pill-dock {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+	height: var(--t-pill-h);
+	border-radius: 999px;
+	transition:
+		opacity 0.18s ease-out 0.06s,
+		transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+.t-dock[data-t-on] .t-pill-dock {
+	pointer-events: auto;
+}
+.t-dock[data-t-risen] .t-pill-dock {
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+	transform: translateY(6px) scale(0.97);
+	transition:
+		opacity 0.1s ease-out,
+		transform 0.14s ease-out,
+		visibility 0s 0.14s;
+}
+.t-dock-skin,
+.t-tray-skin {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	pointer-events: none;
+	background: linear-gradient(to bottom, rgb(20 27 45), rgb(9 13 26));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.1),
+		inset 0 0 0 1px rgb(255 255 255 / 0.09),
+		0 14px 30px -8px rgb(0 0 0 / 0.78),
+		0 3px 8px rgb(0 0 0 / 0.45);
+}
+
+/* Nothing loved: three tiny places and where taps go. */
+.t-dock-empty {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	height: 100%;
+	padding: 0 18px 0 13px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	color: rgb(229 231 235);
+}
+.t-dock-slots {
+	display: flex;
+	gap: 3px;
+	margin-right: 2px;
+}
+.t-dock-slots i {
+	display: block;
+	width: 17px;
+	height: 25px;
+	border: 1.5px dashed rgb(107 114 128);
+	border-radius: 4px;
+	transform-origin: 50% 130%;
+}
+.t-dock-slots i:nth-child(1) {
+	transform: rotate(-7deg);
+}
+.t-dock-slots i:nth-child(3) {
+	transform: rotate(7deg);
+}
+
+/* Loved: the tiny fan, the taste's words, the way up. One button. */
+.t-dock-main {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	height: 100%;
+	padding: 0 7px 0 15px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+}
+.t-dock-main:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* The tiny posters are a picture, never a target: one that flies in from under the pointer must not count as the
+   pointer resting on the pill. */
+.t-tinies.t-dock-fan {
+	--t-ts: 9px;
+	margin-right: 2px;
+	pointer-events: none;
+}
+/* The hand's one heart, on its first poster's corner. */
+.t-tinies-heart {
+	position: absolute;
+	top: -6px;
+	left: -7px;
+	z-index: 20;
+	width: 14px;
+	height: 14px;
+	color: #fbbf24;
+	filter: drop-shadow(0 0 1px rgb(3 7 18)) drop-shadow(0 0 1.5px rgb(3 7 18));
+}
+/* A phone: the traits by their short names, on two lines where one is too short for them. */
+.t-dock-words {
+	display: flex;
+	flex: 0 1 auto;
+	flex-wrap: wrap;
+	align-content: center;
+	gap: 0 8px;
+	min-width: 0;
+	max-height: 34px;
+	overflow: hidden;
+	font-size: 13.5px;
+	line-height: 17px;
+	transition: opacity 0.2s ease-out;
+}
+.t-dock-words[data-t-reading] {
+	opacity: 0.55;
+}
+.t-dock-words b {
+	display: inline-block;
+	font-weight: 700;
+	letter-spacing: -0.005em;
+	animation: t-word-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes t-word-in {
+	from {
+		opacity: 0;
+		transform: translateY(5px);
+	}
+}
+.t-dock-words > i {
+	display: none;
+	font-style: normal;
+	font-weight: 700;
+	color: rgb(107 114 128);
+}
+.t-dock-long {
+	display: none;
+}
+.t-dock-wait {
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+/* The way up. Until the tray has been seen it says what is there ("See what fits"), lit; after that it is quiet. */
+.t-dock-more {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	height: 28px;
+	padding: 0 6px 0 11px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 700;
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: t-fade 0.4s ease-out 0.5s both;
+}
+.t-dock-more-seen {
+	display: none;
+}
+.t-dock-more[data-t-more="seen"] {
+	width: 28px;
+	padding: 0;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	background: none;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	animation: none;
+}
+.t-dock-more[data-t-more="seen"] .t-dock-more-new {
+	display: none;
+}
+.t-dock-more svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.t-dock-main:hover .t-dock-more {
+		color: #fff;
+		background: rgb(255 255 255 / 0.14);
+	}
+	.t-dock-main:hover .t-dock-more[data-t-more="seen"] {
+		background: rgb(255 255 255 / 0.07);
+	}
+	.t-dock-main:hover .t-dock-more svg {
+		transform: translateY(-2px);
+	}
+}
+.t-dock-main:active .t-dock-more {
+	background: rgb(255 255 255 / 0.16);
+}
+
+/* --- What keeps the taste, on the pill: the small light button, from three loved on. A phone's pill is short: it
+   shows it once the tray has been seen (until then the pill's end says "See what fits"; the sheet has the button). */
+.t-cap-pill {
+	display: none;
+	flex: none;
+	align-items: center;
+	margin: 0 7px 0 1px;
+	animation: t-cap-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+}
+.t-dock[data-t-seen] .t-cap-pill {
+	display: flex;
+}
+@keyframes t-cap-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px) scale(0.94);
+	}
+}
+.t-cap-btn {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	height: 30px;
+	padding: 0 13px;
+	white-space: nowrap;
+	font-size: 13px;
+	outline: none;
+}
+.t-cap-btn:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fff;
+}
+.t-cap-long {
+	display: none;
+}
+
+/* --- The tray. A phone: a sheet, stacked: the taste (the fan, a line per trait, the columns), the recommendations
+   as a rail, and the foot that keeps the taste. */
+.t-tray {
+	position: absolute;
+	inset: auto 8px 0;
+	isolation: isolate;
+	box-sizing: border-box;
+	display: grid;
+	grid-template:
+		"taste" auto
+		"recs" auto
+		"end" auto
+		/ minmax(0, 1fr);
+	row-gap: 14px;
+	max-width: 560px;
+	margin-inline: auto;
+	padding: 20px 14px 0;
+	border-radius: 22px;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(26px);
+	touch-action: none;
+	transition:
+		opacity 0.14s ease-out,
+		transform 0.2s ease-out,
+		visibility 0s 0.2s;
+}
+.t-dock[data-t-risen] .t-tray {
+	pointer-events: auto;
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.14s ease-out,
+		transform 0.36s cubic-bezier(0.2, 0.85, 0.25, 1.04),
+		visibility 0s;
+}
+.t-tray-skin {
+	background: linear-gradient(to bottom, rgb(24 31 51), rgb(13 18 33));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.12),
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 -14px 40px -14px rgb(0 0 0 / 0.7),
+		0 14px 30px -8px rgb(0 0 0 / 0.78);
+}
+/* The sheet's grip: it goes with a pull down. */
+.t-tray-grip {
+	position: absolute;
+	top: 7px;
+	left: calc(50% - 18px);
+	width: 36px;
+	height: 4px;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.22);
+}
+.t-tray-zone {
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+}
+.t-tray-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 18px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 700;
+	line-height: 18px;
+	color: #fff;
+}
+.t-tray-title svg {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	color: rgb(148 163 184);
+}
+
+/* Your taste (Taste.tsx): the fan in the middle, one short line per trait down to its column. */
+.t-tray-taste {
+	grid-area: taste;
+}
+.t-tray-taste:has([data-t-flying]) {
+	z-index: 5;
+}
+.t-tt {
+	--t-kw: 40px;
+	--t-kh: 60px;
+	--t-step: 23px;
+	--t-tline: 22px;
+	display: grid;
+	grid-template-rows: auto var(--t-tline) auto;
+	justify-items: center;
+	margin-top: -6px;
+}
+.t-tt-fan {
+	display: flex;
+	justify-content: center;
+	padding-top: 4px;
+}
+.t-tt-hand {
+	position: relative;
+}
+/* The hand's one heart: on the corner of its first poster (it glides with the hand). */
+.t-tt-heart {
+	position: absolute;
+	top: -7px;
+	left: -8px;
+	z-index: 30;
+	width: 20px;
+	height: 20px;
+	padding: 4px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 2px 6px rgb(0 0 0 / 0.5);
+	pointer-events: none;
+	transform: translateX(calc((4 - var(--t-gn, 0)) * var(--t-step) / 2));
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.t-tt-lines {
+	position: relative;
+	justify-self: stretch;
+	margin-top: 5px;
+}
+.t-tt-lines svg {
+	position: absolute;
+	inset: 0 0 5px;
+	display: block;
+	width: 100%;
+	height: calc(100% - 5px);
+	overflow: visible;
+}
+.t-tt-lines path {
+	fill: none;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	vector-effect: non-scaling-stroke;
+	opacity: 0.8;
+	animation: t-fade 0.5s ease-out 0.15s both;
+}
+.t-tt-lines i {
+	position: absolute;
+	bottom: 2px;
+	width: 6px;
+	height: 6px;
+	margin-left: -3px;
+	border-radius: 999px;
+	animation: t-fade 0.5s ease-out 0.25s both;
+}
+.t-tt-cols {
+	display: grid;
+	grid-template-columns: repeat(var(--t-tn), minmax(0, 1fr));
+	grid-template-rows: auto auto auto;
+	justify-self: stretch;
+	margin: 3px 0 0;
+	text-align: center;
+	transition: opacity 0.2s ease-out;
+}
+.t-tt[data-t-reading] .t-tt-cols {
+	opacity: 0.6;
+}
+.t-tt-pre,
+.t-tt-post {
+	font-size: 12px;
+	line-height: 15px;
+	font-weight: 400;
+	color: rgb(156 163 175);
+	text-wrap: balance;
+}
+.t-tt-pre {
+	grid-row: 1;
+	align-self: end;
+	padding: 0 5px 1px;
+}
+/* A trait's own words, and right under them what they describe ("stories"). */
+.t-tt-body {
+	grid-row: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding-inline: 5px;
+}
+.t-tt-word {
+	padding-bottom: 2px;
+	font-size: 21px;
+	font-weight: 800;
+	line-height: 1.12;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+	animation: t-word-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.t-tt-cols[data-t-size="mid"] .t-tt-word {
+	font-size: 18px;
+}
+.t-tt-cols[data-t-size="small"] .t-tt-word {
+	font-size: 16px;
+}
+.t-tt-cols[data-t-size="tiny"] .t-tt-word {
+	font-size: 14px;
+	line-height: 1.16;
+}
+.t-tt-wait {
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+/* A trait's words are its button (round 9, point 5): pointing at it, or a tap, shows its recommendations. Its mark
+   stands under its column; the line starts there. The other traits' words step back (never a card). */
+.t-tt-say {
+	position: relative;
+	border-radius: 8px;
+	cursor: pointer;
+	outline: none;
+	transition: opacity 0.2s ease-out;
+}
+.t-tt-pre {
+	transition: opacity 0.2s ease-out;
+}
+/* A finger's target: the column's small words above it, and down to its mark. */
+.t-tt-say::before {
+	content: "";
+	position: absolute;
+	inset: -20px 0 -14px;
+}
+.t-tt-say:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.t-tt-cols[data-t-active] :is(.t-tt-say, .t-tt-pre):not([data-t-on]) {
+	opacity: 0.45;
+}
+.t-tt-mark {
+	grid-row: 3;
+	justify-self: center;
+	width: 24px;
+	height: 3px;
+	margin-top: 9px;
+	border-radius: 999px;
+	transition:
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+}
+.t-tt-cols[data-t-active] .t-tt-mark:not([data-t-on]) {
+	opacity: 0.35;
+}
+.t-tt-mark[data-t-on] {
+	transform: scaleX(1.5);
+}
+
+/* Recommended for you: plain poster cards, the site's card size, a rail in the sheet. Under each a thin bar in the
+   colors of the traits the card has. */
+.t-tray-recs {
+	grid-area: recs;
+}
+.t-tray-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	height: 18px;
+}
+.t-tray-title .t-tray-spark {
+	color: rgb(226 232 240);
+}
+.t-tray-link {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	height: 24px;
+	margin-block: -3px;
+	padding: 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.t-tray-link:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.07);
+	}
+}
+.t-tray-link:focus-visible,
+.t-tray-fold:focus-visible {
+	color: #fff;
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.t-tray-rail {
+	position: relative;
+}
+.t-tray-cue {
+	margin-top: 10px;
+}
+.t-tray-row {
+	position: relative;
+	display: flex;
+	gap: 8px;
+	margin: 0 -14px;
+	padding: 14px 14px 0;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: 14px;
+	scrollbar-width: none;
+	touch-action: pan-x;
+}
+.t-tray-row::-webkit-scrollbar {
+	display: none;
+}
+.t-tray-place {
+	position: relative;
+	flex: none;
+	width: var(--t-tray-card);
+	scroll-snap-align: start;
+}
+.t-tray-card {
+	position: relative;
+	width: var(--t-tray-card);
+	height: var(--t-tray-cardh);
+	transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A trait is pointed at: its cards rise (in a phone's sheet each on a short drop from the wire's bus). */
+.t-tray-place[data-t-hit] .t-tray-card {
+	transform: translateY(-4px);
+}
+.t-tray-bus {
+	top: 3px;
+}
+.t-tray-drop {
+	position: absolute;
+	top: -11px;
+	left: calc(50% - 1px);
+	width: 2px;
+	height: 6px;
+	border-radius: 0 0 2px 2px;
+	pointer-events: none;
+	background: var(--t-act, transparent);
+	opacity: 0;
+	transform: scaleY(0);
+	transform-origin: 50% 0;
+	transition:
+		transform 0.2s ease-out,
+		opacity 0.1s ease-out;
+}
+.t-dock[data-t-shape="stack"] .t-tray-place[data-t-hit] .t-tray-drop {
+	opacity: 1;
+	transform: none;
+	transition:
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.52s,
+		opacity 0.1s ease-out 0.52s;
+}
+.t-dock[data-t-shape="stack"] .t-tray-place[data-t-hit] .t-tray-card {
+	transition-delay: 0.3s;
+}
+.t-tray-ghost {
+	position: absolute;
+	inset: 0 4px 10px;
+	border: 2px dashed rgb(55 65 81);
+	border-radius: 8px;
+	transition: opacity 0.2s ease-out;
+}
+.t-tray-place:nth-child(n + 3) .t-tray-ghost {
+	border-color: rgb(55 65 81 / 0.7);
+}
+.t-tray-place[data-on] .t-tray-ghost {
+	opacity: 0;
+}
+.t-tray-row[aria-busy] .t-tray-place:not([data-on]) .t-tray-ghost {
+	animation: t-tray-wait 1.1s ease-in-out infinite alternate;
+}
+@keyframes t-tray-wait {
+	from {
+		opacity: 0.45;
+	}
+}
+.t-tray-pick {
+	position: absolute;
+	inset: 0;
+	animation: t-tray-pick-in 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--t-wait, 0ms);
+}
+@keyframes t-tray-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px) scale(0.96);
+	}
+}
+.t-tray-bar {
+	display: flex;
+	gap: 3px;
+	height: 3px;
+	margin: 0 4px;
+}
+.t-tray-bar i {
+	display: block;
+	flex: 1;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.08);
+	transition: opacity 0.2s ease-out;
+	animation: t-fade 0.4s ease-out 0.3s both;
+}
+.t-tray[data-t-active] .t-tray-bar i[data-t-has]:not([data-t-on]) {
+	opacity: 0.3;
+}
+
+/* The foot (a wide screen: the right end): the count to three, then what keeps the taste: what it is, one line,
+   the light button. On the tray's own surface, set off by a hairline. */
+.t-tray-end {
+	grid-area: end;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-height: 60px;
+	margin-inline: -14px;
+	padding: 12px 14px 14px;
+	border-top: 1px solid rgb(255 255 255 / 0.09);
+}
+.t-keep-say {
+	min-width: 0;
+}
+.t-keep-title {
+	font-size: 16px;
+	font-weight: 800;
+	line-height: 20px;
+	letter-spacing: -0.005em;
+	color: #fff;
+}
+.t-keep-line {
+	font-size: 12.5px;
+	line-height: 17px;
+	color: rgb(156 163 175);
+	text-wrap: pretty;
+}
+.t-keep-wait {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+}
+/* The count to three: a place per loved title, as on the empty pill. */
+.t-keep-count {
+	display: flex;
+	flex: none;
+	gap: 3px;
+}
+.t-keep-count i {
+	display: block;
+	width: 13px;
+	height: 19px;
+	border: 1.5px dashed rgb(107 114 128);
+	border-radius: 3px;
+}
+.t-keep-count i[data-on] {
+	border: 0;
+	background: #fbbf24;
+}
+
+.t-tray-fold {
+	position: absolute;
+	top: 12px;
+	right: 10px;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	color: rgb(209 213 219);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.t-tray-fold svg {
+	width: 16px;
+	height: 16px;
+}
+/* A finger's target, larger than the mark. */
+.t-tray-fold::before {
+	content: "";
+	position: absolute;
+	inset: -8px;
+}
+@media (hover: hover) {
+	.t-tray-fold:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+}
+.t-tray-fold:active {
+	background: rgb(255 255 255 / 0.14);
+}
+
+/* From 640 px the pill has room for the traits' words as the sentence says them, on one line, for "Recommendations"
+   and for the light button. */
+@media (min-width: 640px) {
+	.t-dock {
+		--t-pill-h: 46px;
+	}
+	.t-tinies.t-dock-fan {
+		--t-ts: 13px;
+	}
+	.t-dock-words {
+		display: block;
+		max-height: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 15px;
+		line-height: 22px;
+	}
+	.t-dock-words > i {
+		display: inline;
+		margin-inline: 8px;
+	}
+	.t-dock-long {
+		display: inline;
+	}
+	.t-dock-short {
+		display: none;
+	}
+	.t-dock-more,
+	.t-dock-more[data-t-more="seen"] {
+		width: auto;
+		height: 30px;
+		padding: 0 8px 0 12px;
+	}
+	.t-dock-more[data-t-more="seen"] .t-dock-more-seen {
+		display: inline;
+	}
+	.t-cap-pill {
+		display: flex;
+	}
+	.t-cap-long {
+		display: inline;
+	}
+	.t-cap-short {
+		display: none;
+	}
+}
+/* From 1024 px: no dock of the phone's under it, no sheet. The tray is one row on one grid: the taste, the cards
+   (three, four from 1280 px), the right end. The headings share a line; the fan's top edge is the cards', and the
+   columns' foot the bars'. */
+@media (min-width: 1024px) {
+	.t-dock {
+		--t-ttw: 336px;
+		--t-tend: 196px;
+	}
+	.t-tray {
+		grid-template: "taste recs end" auto / var(--t-ttw) auto var(--t-tend);
+		gap: 0 28px;
+		width: fit-content;
+		max-width: calc(100% - 16px);
+		padding: 10px 0 10px 20px;
+		border-radius: 20px;
+		touch-action: auto;
+	}
+	.t-tray-grip {
+		display: none;
+	}
+	.t-tray-title,
+	.t-tray-head {
+		height: 16px;
+		line-height: 16px;
+	}
+	.t-tray-taste {
+		display: grid;
+		grid-template-rows: 16px minmax(0, 1fr);
+		row-gap: 8px;
+	}
+	.t-tt {
+		--t-kw: 48px;
+		--t-kh: 72px;
+		--t-step: 26px;
+		--t-tline: minmax(18px, 1fr);
+		margin-top: 0;
+	}
+	.t-tt-fan {
+		padding-top: 2px;
+	}
+	.t-tt-pre,
+	.t-tt-post {
+		font-size: 12.5px;
+		line-height: 16px;
+	}
+	.t-tt-body {
+		padding-inline: 2px;
+	}
+	.t-tt-word {
+		font-size: 24px;
+	}
+	.t-tt-cols[data-t-size="mid"] .t-tt-word {
+		font-size: 21px;
+	}
+	.t-tt-cols[data-t-size="small"] .t-tt-word {
+		font-size: 18px;
+	}
+	.t-tt-cols[data-t-size="tiny"] .t-tt-word {
+		font-size: 15px;
+	}
+	.t-tray-row {
+		gap: 10px;
+		margin: 8px 0 0;
+		padding: 0;
+		overflow: visible;
+		touch-action: auto;
+	}
+	.t-tray-rail .t-cue,
+	.t-tray-rail .t-cue-arrows {
+		display: none;
+	}
+	.t-tray-bar {
+		margin-top: 0;
+	}
+	.t-tray-end {
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: flex-end;
+		gap: 12px;
+		min-height: 0;
+		margin: -10px 0;
+		padding: 46px 14px 14px;
+		border-top: 0;
+		border-left: 1px solid rgb(255 255 255 / 0.09);
+	}
+	/* The tray's end is a narrow column: the button a step smaller, as wide as the column. */
+	.t-tray-end .start-ledge-go.t-cta-go {
+		gap: 8px;
+		height: 44px;
+		padding: 0 12px 0 6px;
+	}
+	.t-tray-end .t-cta-go .start-ledge-go-icon {
+		width: 32px;
+		height: 32px;
+	}
+	.t-tray-end .t-cta-go .start-ledge-go-label {
+		font-size: 15px;
+	}
+	.t-tray-end .fy-save-cta.t-cta-glow {
+		padding-inline: 12px;
+	}
+	.t-keep-wait {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+	}
+	.t-keep-title {
+		font-size: 18px;
+		line-height: 22px;
+	}
+	.t-keep-line {
+		margin-top: 3px;
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.t-tray-fold {
+		top: 8px;
+		right: 8px;
+		width: 28px;
+		height: 28px;
+	}
+}
+@media (min-width: 1280px) {
+	.t-dock {
+		--t-ttw: 408px;
+		--t-tend: 204px;
+	}
+}
+
+/* The prototype's switcher (chrome, not design) stands over the dock while the dock is on show. */
+html:has(.t-dock) [data-proto-switcher] {
+	transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html:has(.t-dock[data-t-on]) [data-proto-switcher] {
+	transform: translateY(calc(-4px - var(--t-dock-h, 46px)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.t-rail-box[data-roll] .t-rail-card {
+		animation: t-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.t-dock,
+	.t-dock[data-t-on],
+	.t-pill-dock,
+	.t-dock[data-t-risen] .t-pill-dock,
+	.t-tray,
+	.t-dock[data-t-risen] .t-tray {
+		transform: none;
+		transition:
+			opacity 0.15s ease-out,
+			visibility 0s;
+	}
+	.t-dock-words b,
+	.t-tt-word,
+	.t-cap-pill,
+	.t-tray-pick {
+		animation: t-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.t-tray-row[aria-busy] .t-tray-place:not([data-on]) .t-tray-ghost,
+	.t-keep[data-t-born="fade"] .t-keep-fly {
+		animation: none;
+	}
+	.t-tray-card,
+	.t-tray-drop,
+	.t-dock[data-t-shape="stack"] .t-tray-place[data-t-hit] .t-tray-drop,
+	.t-tt-say,
+	.t-tt-pre,
+	.t-tt-mark,
+	.t-tray-bar i,
+	.t-cue-dots i,
+	.t-how,
+	.t-phrase-word,
+	.t-phrase-chev,
+	.t-cta-glow,
+	.t-cta-glow span,
+	.t-pill,
+	.t-pill svg,
+	.t-love::after,
+	.t-love .loved-info::after,
+	.t-keep,
+	.t-keep-one,
+	.t-keep-mark,
+	.t-tt-heart,
+	.t-dock-more,
+	.t-dock-more svg,
+	.t-cap-arrow,
+	.t-light,
+	.t-tray-link,
+	.t-tray-ghost,
+	.t-tray-fold,
+	.t-dock-scrim,
+	html:has(.t-dock) [data-proto-switcher] {
+		transition: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Variant r4: the horizon (Horizon.tsx). Two worlds, split by the taste band.
+   - `.t-hz-band`: the split. Full width, the last warm surface: the room's lamp light on the floor. Its foot is the
+     horizon; each trait has a short mark on it.
+   - `.t-hz-cool`: under it, from edge to edge: flat, cooler, darker (between the site's Night and Deep Night, on
+     the same blue-gray ramp). No panel, no tray, no frames. It ends in a hairline and the page is Night again.
+   One grid from 1024 px: the results' own left and right edges, in the recommendations' columns (one more than the
+   results have, so a card is a step smaller): the loved posters and the section's heading in the first column, the
+   traits over the cards, what keeps the taste at the right end. Stacked below that.
+   The section is a size container: `100cqw` is the page's width, as on the stage. */
+
+.t-hz {
+	--t-hpad: 16px;
+	--t-hgx: 8px;
+	/* A card's width (stacked: a rail's card), and the air between the horizon and the cards. */
+	--t-rw: 124px;
+	--t-air: 18px;
+	--t-lift: 4px;
+	position: relative;
+	container-type: inline-size;
+}
+/* The two worlds' colors. Warm: the site's Night with the room's lamp in it (as dark as Night, toward amber).
+   Cool: the same blue-gray ramp one step under Night, a touch bluer. */
+.t-page[data-t-guest] {
+	--t-warm: oklch(23% 0.016 62);
+	--t-warm-top: oklch(25.5% 0.018 64);
+	--t-warm-line: rgb(251 191 36 / 0.22);
+	--t-cool: oklch(16% 0.034 258);
+}
+@media (min-width: 640px) {
+	.t-hz {
+		--t-hpad: 32px;
+		--t-hgx: 12px;
+		--t-rw: 140px;
+	}
+}
+@media (min-width: 1024px) {
+	.t-hz {
+		--t-rn: 7;
+		--t-hgx: 14px;
+		--t-air: 26px;
+		--t-lift: 5px;
+		--t-hcol: calc(min(100cqw, 1280px) - var(--t-hpad) * 2);
+		--t-rw: calc((var(--t-hcol) - (var(--t-rn) - 1) * var(--t-hgx)) / var(--t-rn));
+	}
+}
+@media (min-width: 1280px) {
+	.t-hz {
+		--t-rn: 8;
+	}
+}
+/* The results stand a little clear of the band, and the room's floor warms toward it: the lamp's light, flat and
+   even, from the posters' middle down to the band (no glow: one straight ramp behind the row). */
+.t-page[data-t-guest] .t-stage-in {
+	padding-bottom: 6px;
+}
+/* The stage cuts the painting off at its foot but is never a scroller of its own: with the band right under the
+   results, a poster that takes the focus (its room over the dock is a scroll margin) would otherwise move the
+   stage's inside up instead of the page. */
+.start-stage.t-stage[data-t-guest] {
+	overflow: clip;
+}
+.start-stage.t-stage[data-t-guest] .t-room::after {
+	content: "";
+	position: absolute;
+	inset: auto 0 0;
+	height: calc(var(--t-ph) + var(--t-barh) + 34px);
+	pointer-events: none;
+	background: linear-gradient(to bottom, oklch(23% 0.016 62 / 0), oklch(23% 0.016 62 / 0.55) 55%, oklch(23% 0.016 62));
+}
+.t-page[data-t-guest] .t-after {
+	margin-top: 44px;
+}
+
+/* --- The band. */
+.t-hz-band {
+	position: relative;
+	z-index: 1;
+	background: linear-gradient(to bottom, var(--t-warm-top), var(--t-warm));
+	box-shadow: inset 0 1px 0 var(--t-warm-line);
+}
+.t-hz-band-in {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	padding-block: 16px 0;
+}
+.t-hz[data-t-hz="empty"] .t-hz-band-in {
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	column-gap: 16px;
+	padding-block: 16px;
+}
+
+/* The loved posters: upright, side by side, in the amber ring (Fan.tsx, flat). Places still to fill are dashed. */
+.t-hz-loved {
+	--t-kw: 40px;
+	--t-kh: 60px;
+	--t-step: 46px;
+	position: relative;
+	height: var(--t-kh);
+}
+.t-hz-loved .t-fan {
+	--t-off: 0px;
+	width: calc(var(--t-kw) + var(--t-gn, 2) * var(--t-step));
+}
+.t-hz-loved .t-keep-one {
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.9),
+		0 4px 10px rgb(0 0 0 / 0.4);
+}
+.t-hz-loved .t-keep-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+.t-keep-ghost {
+	box-sizing: border-box;
+	border: 1.5px dashed rgb(148 163 184 / 0.42);
+	border-radius: 6px;
+}
+/* The band's one heart, on the corner of its first poster. */
+.t-hz-heart {
+	position: absolute;
+	top: -7px;
+	left: -8px;
+	z-index: 30;
+	width: 20px;
+	height: 20px;
+	padding: 4px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 2px 6px rgb(0 0 0 / 0.5);
+	pointer-events: none;
+	animation: t-fade 0.3s ease-out both;
+}
+
+/* Nothing loved yet: one line. */
+.t-hz-empty {
+	max-width: 30em;
+	font-size: 14.5px;
+	line-height: 21px;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+}
+.t-hz-reading {
+	margin-top: 12px;
+	padding-bottom: 16px;
+	color: rgb(156 163 175);
+}
+
+/* The taste: a column per trait. The sentence's small words, then the trait's own, large, in its color; read across
+   they say the kit's sentence. Each is a button: it shows which recommendations have the trait. */
+.t-hz-traits {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--t-tn), minmax(0, 1fr));
+	column-gap: 10px;
+	margin: 12px 0 0;
+	padding-bottom: 16px;
+	transition: opacity 0.2s ease-out;
+}
+.t-hz-traits[data-t-reading] {
+	opacity: 0.6;
+}
+.t-hz-trait {
+	min-width: 0;
+}
+.t-hz-say {
+	display: block;
+	width: 100%;
+	border-radius: 8px;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+	transition: opacity 0.2s ease-out;
+}
+.t-hz-say:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.t-hz-pre,
+.t-hz-post {
+	font-size: 12.5px;
+	font-weight: 400;
+	line-height: 17px;
+	color: rgb(156 163 175);
+}
+.t-hz-pre {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.t-hz-body {
+	display: block;
+	margin-top: 1px;
+}
+.t-hz-word {
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.12;
+	letter-spacing: -0.01em;
+	color: var(--t-ink);
+	animation: t-word-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.t-hz-traits[data-t-size="mid"] .t-hz-word {
+	font-size: 18px;
+}
+.t-hz-traits[data-t-size="small"] .t-hz-word {
+	font-size: 16px;
+}
+.t-hz-traits[data-t-size="tiny"] .t-hz-word {
+	font-size: 14.5px;
+	line-height: 1.16;
+}
+.t-hz-post {
+	white-space: nowrap;
+}
+/* A trait is pointed at: the others step back. */
+.t-hz[data-t-active] .t-hz-trait:not([data-t-on]) .t-hz-say {
+	opacity: 0.45;
+}
+/* A trait's mark on the horizon (stacked: on the hairline under the traits). */
+.t-hz-mark {
+	position: absolute;
+	bottom: -1.5px;
+	width: 24px;
+	height: 3px;
+	border-radius: 999px;
+	background: var(--t-ink);
+	transition:
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+	transform-origin: 0 50%;
+}
+.t-hz[data-t-active] .t-hz-trait:not([data-t-on]) .t-hz-mark {
+	opacity: 0.35;
+}
+.t-hz-trait[data-t-on] .t-hz-mark {
+	transform: scaleX(1.6);
+}
+
+/* What saves the taste (round 9, point 6): "Save your taste", "It's free", and the amber button (Keep.tsx). Words
+   until three are loved. A wide screen: the band's right end. Stacked: the section's foot, under the rail, set off by
+   a hairline (as in the dock's sheet). */
+.t-hz-end {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-width: 0;
+}
+.t-hz-end[data-t-place="band"] {
+	display: none;
+}
+.t-hz-end[data-t-place="foot"] {
+	min-height: 48px;
+	margin-top: 18px;
+	padding-top: 16px;
+	border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.t-hz-end[data-t-cap="wait"][data-t-place="foot"] {
+	min-height: 0;
+	margin-top: 14px;
+	padding-top: 12px;
+}
+.t-hz-wait {
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+	text-wrap: pretty;
+}
+.t-cta-words {
+	min-width: 0;
+}
+.t-cta-title {
+	white-space: nowrap;
+	font-size: 17px;
+	font-weight: 800;
+	line-height: 21px;
+	letter-spacing: -0.005em;
+	color: #fff;
+}
+.t-cta-line {
+	white-space: nowrap;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+/* The member start page's big amber pill ("Choose what to watch next", start.css `.start-ledge-go`: fill, dark disc,
+   shadow and amber glow, the slow float, the hover), at this row's height. */
+.start-ledge-go.t-cta-go {
+	flex: none;
+	gap: 10px;
+	height: 48px;
+	padding: 0 20px 0 7px;
+	box-shadow:
+		0 10px 24px rgb(0 0 0 / 0.5),
+		0 6px 24px rgb(251 191 36 / 0.32);
+}
+.start-ledge-go.t-cta-go:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 10px 24px rgb(0 0 0 / 0.5);
+}
+.t-cta-go .start-ledge-go-icon {
+	width: 34px;
+	height: 34px;
+}
+.t-cta-go .start-ledge-go-icon svg {
+	width: 20px;
+	height: 20px;
+}
+.t-cta-go .start-ledge-go-label {
+	font-size: 17px;
+}
+/* Today's "Create an account" on the For you card (for-you-accordion.css `.fy-save-cta`: the amber rectangle, its
+   glow, its arrow), as it is. */
+.fy-save-cta.t-cta-glow {
+	flex: none;
+	gap: 10px;
+	width: auto;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color 0.15s ease-out;
+}
+.fy-save-cta.t-cta-glow span {
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.fy-save-cta.t-cta-glow:hover span {
+		transform: translateX(3px);
+	}
+}
+/* The line along the horizon, from a trait's mark to the cards that have the trait (from 1024 px). */
+.t-hz-run {
+	position: absolute;
+	bottom: -2px;
+	z-index: 2;
+	height: 3px;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--t-act);
+	animation: t-hz-run 0.32s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+@keyframes t-hz-run {
+	from {
+		transform: scaleX(0.02);
+	}
+}
+
+/* --- Under the horizon. */
+.t-hz-cool {
+	position: relative;
+	background: var(--t-cool);
+	box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.06);
+}
+.t-hz-cool-in {
+	padding-block: 20px 26px;
+}
+.t-hz-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-width: 0;
+}
+.t-hz .t-hz-h {
+	text-wrap: balance;
+}
+.t-hz-recs {
+	position: relative;
+	display: flex;
+	gap: var(--t-hgx);
+	margin: 0 calc(var(--t-hpad) * -1);
+	padding: var(--t-air) var(--t-hpad) 2px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	overflow-anchor: none;
+	scrollbar-width: none;
+}
+.t-hz-recs::-webkit-scrollbar {
+	display: none;
+}
+.t-hz-rec {
+	position: relative;
+	flex: none;
+	width: var(--t-rw);
+	min-width: 0;
+}
+.t-hz-card {
+	position: relative;
+	height: calc((var(--t-rw) - 8px) * 1.5 + 10px);
+	transition:
+		transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+}
+/* A place without its card yet: a flat, quiet shape (no frame). */
+.t-hz-ghost {
+	position: absolute;
+	inset: 0 4px 10px;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.035);
+	transition: opacity 0.2s ease-out;
+}
+.t-hz-rec[data-on] .t-hz-ghost {
+	opacity: 0;
+}
+.t-hz-recs[aria-busy] .t-hz-rec:not([data-on]) .t-hz-ghost {
+	animation: t-tray-wait 1.1s ease-in-out infinite alternate;
+}
+.t-hz-pick {
+	position: absolute;
+	inset: 0;
+	animation: t-tray-pick-in 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--t-wait, 0ms);
+}
+/* What a card has of the taste: a thin bar in those traits' colors. */
+.t-hz-bar {
+	display: flex;
+	gap: 3px;
+	height: 3px;
+	margin: 0 4px;
+	transition: opacity 0.2s ease-out;
+}
+.t-hz-bar i {
+	display: block;
+	flex: 1;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.07);
+	transition: opacity 0.2s ease-out;
+	animation: t-fade 0.4s ease-out 0.3s both;
+}
+/* A trait is pointed at: its cards rise, each on a short line from the horizon. The other cards stay as they are
+   (round 9: never dim a poster); only the other traits' words and bar marks step back. */
+.t-hz[data-t-active] .t-hz-bar i[data-t-has]:not([data-t-on]) {
+	opacity: 0.3;
+}
+.t-hz-rec[data-t-hit] .t-hz-card {
+	transform: translateY(calc(var(--t-lift) * -1));
+}
+.t-hz-drop {
+	position: absolute;
+	top: calc(6px - var(--t-air));
+	left: calc(50% - 1px);
+	width: 2px;
+	height: calc(var(--t-air) - 6px - var(--t-lift) - 1px);
+	border-radius: 0 0 2px 2px;
+	pointer-events: none;
+	background: var(--t-act, transparent);
+	opacity: 0;
+	transform: scaleY(0);
+	transform-origin: 50% 0;
+	transition:
+		transform 0.2s ease-out,
+		opacity 0.1s ease-out;
+}
+.t-hz-rec[data-t-hit] .t-hz-drop {
+	opacity: 1;
+	transform: none;
+	transition:
+		transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.14s,
+		opacity 0.1s ease-out 0.14s;
+}
+/* Stacked (round 9, point 5): a tap on a trait's word runs its line to its recommendations, as a wide screen's hover
+   does. The heading stands between the band and the rail, so the line is a wire of three stretches (useTrait.ts):
+   along the horizon from the trait's mark to the page's left gutter, down the gutter, and over the rail's cards that
+   have the trait (the bus: it scrolls with them); then each of those cards' short drop, and the card rises. */
+.t-wire {
+	position: absolute;
+	z-index: 3;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--t-act);
+}
+.t-wire-run {
+	height: 3px;
+	transform-origin: 100% 50%;
+	animation: t-wire-x 0.2s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+.t-wire-riser {
+	width: 2px;
+	transform-origin: 50% 0;
+	animation: t-wire-y 0.18s ease-out 0.16s both;
+}
+@keyframes t-wire-x {
+	from {
+		transform: scaleX(0.02);
+	}
+}
+@keyframes t-wire-y {
+	from {
+		transform: scaleY(0);
+	}
+}
+.t-hz-bus,
+.t-tray-bus {
+	position: absolute;
+	top: 5px;
+	height: 2px;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--t-act);
+	transform-origin: 0 50%;
+	animation: t-hz-run 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) 0.3s both;
+}
+.t-hz[data-t-hz-shape="rail"] .t-hz-rec[data-t-hit] .t-hz-drop {
+	transition:
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.52s,
+		opacity 0.1s ease-out 0.52s;
+}
+.t-hz[data-t-hz-shape="rail"] .t-hz-rec[data-t-hit] .t-hz-card {
+	transition-delay: 0.3s;
+}
+/* The rail and what says that it scrolls (Cue.tsx). */
+.t-hz-rail {
+	position: relative;
+}
+.t-hz-cue {
+	margin-top: 12px;
+}
+
+/* --- From 1024 px: one row on one grid. */
+@media (min-width: 1024px) {
+	.t-hz-band-in,
+	.t-hz[data-t-hz="empty"] .t-hz-band-in {
+		grid-template-columns: repeat(var(--t-rn), minmax(0, 1fr));
+		align-items: center;
+		column-gap: var(--t-hgx);
+		min-height: 92px;
+		padding-block: 13px 16px;
+	}
+	.t-hz-loved {
+		--t-kw: 42px;
+		--t-kh: 63px;
+		--t-step: min(48px, calc((var(--t-rw) - var(--t-kw) - 3px) / max(var(--t-gn, 2), 1)));
+		grid-column: 1;
+	}
+	.t-hz-traits,
+	.t-hz-empty {
+		grid-column: 2 / -3;
+	}
+	.t-hz-traits {
+		position: static;
+		column-gap: var(--t-hgx);
+		margin: 0;
+		padding: 0;
+		box-shadow: none;
+	}
+	.t-hz-empty {
+		font-size: 15.5px;
+		line-height: 22px;
+	}
+	.t-hz-reading {
+		margin-top: 0;
+		padding-bottom: 0;
+	}
+	.t-hz-say {
+		padding-right: 10px;
+	}
+	.t-hz-pre,
+	.t-hz-post {
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.t-hz-word {
+		font-size: 24px;
+	}
+	.t-hz-traits[data-t-size="mid"] .t-hz-word {
+		font-size: 21px;
+	}
+	.t-hz-traits[data-t-size="small"] .t-hz-word {
+		font-size: 18px;
+	}
+	.t-hz-traits[data-t-size="tiny"] .t-hz-word {
+		font-size: 16px;
+	}
+	.t-hz-mark {
+		bottom: -1.5px;
+		width: 28px;
+	}
+	.t-hz-run {
+		bottom: -1.5px;
+	}
+	.t-hz-end[data-t-place="foot"] {
+		display: none;
+	}
+	.t-hz-end[data-t-place="band"] {
+		grid-column: -3 / -1;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 9px;
+	}
+	/* The title and its subtitle share a line here, so the band stays a slim row. */
+	.t-hz-keep {
+		display: flex;
+		align-items: baseline;
+		gap: 9px;
+	}
+	.t-hz-wait {
+		max-width: 15em;
+	}
+
+	.t-hz-cool-in {
+		display: grid;
+		grid-template-columns: repeat(var(--t-rn), minmax(0, 1fr));
+		column-gap: var(--t-hgx);
+		padding-block: 0 30px;
+	}
+	.t-hz-head {
+		grid-column: 1;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: flex-start;
+		gap: 10px;
+		padding-top: calc(var(--t-air) + 1px);
+	}
+	.t-hz .t-hz-h {
+		font-size: 19px;
+		line-height: 1.16;
+	}
+	.t-hz-h span {
+		display: block;
+	}
+	.t-hz-retry {
+		margin-left: -8px;
+		white-space: normal;
+		height: auto;
+		padding-block: 4px;
+		border-radius: 8px;
+		text-align: left;
+	}
+	.t-hz-rail {
+		display: contents;
+	}
+	.t-hz-rail .t-cue,
+	.t-hz-rail .t-cue-arrows {
+		display: none;
+	}
+	.t-hz-recs {
+		grid-column: 2 / -1;
+		display: grid;
+		grid-template-columns: subgrid;
+		gap: 0 var(--t-hgx);
+		margin: 0;
+		padding: var(--t-air) 0 0;
+		overflow: visible;
+	}
+	.t-hz-rec {
+		width: auto;
+	}
+	.t-hz-rec:nth-child(n + 7) {
+		display: none;
+	}
+	.t-hz-drop {
+		top: calc(var(--t-air) * -1);
+		height: calc(var(--t-air) - var(--t-lift) - 1px);
+	}
+}
+@media (min-width: 1280px) {
+	.t-hz-word {
+		font-size: 27px;
+	}
+	.t-hz-traits[data-t-size="mid"] .t-hz-word {
+		font-size: 24px;
+	}
+	.t-hz-traits[data-t-size="small"] .t-hz-word {
+		font-size: 20px;
+	}
+	.t-hz-traits[data-t-size="tiny"] .t-hz-word {
+		font-size: 17px;
+	}
+	.t-hz .t-hz-h {
+		font-size: 20px;
+	}
+	.t-hz-rec:nth-child(n + 7) {
+		display: block;
+	}
+	.t-hz-rec:nth-child(n + 8) {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.t-hz-run,
+	.t-hz-bus,
+	.t-tray-bus,
+	.t-wire,
+	.t-hz-pick,
+	.t-hz-word,
+	.t-hz-heart {
+		animation: t-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.t-hz-recs[aria-busy] .t-hz-rec:not([data-on]) .t-hz-ghost {
+		animation: none;
+	}
+	.t-hz-card,
+	.t-hz-drop,
+	.t-hz-rec[data-t-hit] .t-hz-drop,
+	.t-hz-mark,
+	.t-hz-say,
+	.t-hz-bar,
+	.t-hz-ghost {
+		transition: none;
+	}
+	.t-hz-rec[data-t-hit] .t-hz-card,
+	.t-tray-place[data-t-hit] .t-tray-card {
+		transform: none;
+	}
+}
+
+/* =========================================================================================================
+   ROUND 10 (variants t1 to t5; ROUND10.md). What follows is new with this round; it comes last, so it has the last
+   word over the rules above.
+   ========================================================================================================= */
+
+/* ---------------------------------------------------------------------------------------------------------
+   Point 2: the slogan row on top is gone. Its strip is a sliver, the tags and the dice stand that much higher, and
+   the strip of room under the dice is that much taller: the mini trailer button stands in it, over the sofa's back.
+   Nothing under it moves: the results stand where s2 has them. */
+.t-page[data-t-trailer] .start-stage.t-stage[data-t-guest] {
+	--t-foot: 0px;
+	--t-strip: 12px;
+	/* The trailer button: how far under the dice it starts, and how tall it is. */
+	--t-tr-top: 18px;
+	--t-tr-h: 44px;
+}
+@media (min-width: 1024px) {
+	.t-page[data-t-trailer] .start-stage.t-stage[data-t-guest] {
+		--t-strip: 14px;
+		--t-band-more: 20px;
+		--t-tr-top: 16px;
+	}
+	.t-page[data-t-trailer][data-t-hero="sentence"] .start-stage.t-stage[data-t-guest] {
+		--t-band-more: 42px;
+	}
+}
+/* A short phone has little room between the dice and the results: the title card gives up a few px (as round 9's
+   two-row rail did there) and the button is smaller, so it still stands clear of the dice and of the prompt. */
+@media (max-width: 639.98px) and (max-height: 780px) {
+	.t-page[data-t-trailer] .start-stage.t-stage[data-t-guest] {
+		--t-strip: 6px;
+		--t-eyebrow: 22px;
+		--t-tags: 64px;
+		--t-go: 6px;
+		--t-dice: 52px;
+		--t-tr-top: 14px;
+		--t-tr-h: 34px;
+	}
+	.t-page[data-t-trailer] .start-stage.t-stage[data-t-guest] .t-dice-disc {
+		width: 38px;
+		height: 38px;
+	}
+}
+
+.t-trailer {
+	position: relative;
+	z-index: 2;
+	flex: none;
+	width: 100%;
+	height: 0;
+}
+.t-tr {
+	position: absolute;
+	top: var(--t-tr-top, 16px);
+	left: 50%;
+	display: inline-flex;
+	align-items: center;
+	height: var(--t-tr-h, 44px);
+	white-space: nowrap;
+	cursor: pointer;
+	outline: none;
+	pointer-events: auto;
+	color: #fff;
+	transform: translateX(-50%);
+	transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+	-webkit-tap-highlight-color: transparent;
+}
+/* A finger's target, larger than the button. */
+.t-tr::after {
+	content: "";
+	position: absolute;
+	inset: -8px -10px;
+}
+.t-tr:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 4px;
+}
+@media (hover: hover) {
+	.t-tr:hover {
+		transform: translateX(-50%) translateY(-1px);
+	}
+}
+.t-tr:active {
+	transform: translateX(-50%) scale(0.97);
+	transition-duration: 60ms;
+}
+.t-tr-tri {
+	display: block;
+	flex: none;
+	width: 12px;
+	height: 12px;
+}
+.t-tr-title {
+	font-size: 13.5px;
+	font-weight: 700;
+	line-height: 17px;
+	letter-spacing: -0.003em;
+}
+.t-tr-len {
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 16px;
+	font-variant-numeric: tabular-nums;
+	color: rgb(156 163 175);
+}
+
+/* `still`: a small 16:9 still of the intro's room, cut to its TV, with a play triangle on the screen; the words
+   beside it. One dark plate under both, so it reads over the sofa. */
+.t-tr-thumb {
+	position: relative;
+	flex: none;
+	width: calc((var(--t-tr-h, 44px) - 8px) * 16 / 9);
+	height: calc(var(--t-tr-h, 44px) - 8px);
+	overflow: hidden;
+	border-radius: 7px;
+	background: #0b0d14;
+	box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+/* The painting (1536 x 1024), placed so its TV (28% of its width, its middle at 44.7% / 38.2%) stands in the still's
+   middle and takes two thirds of its width: the wall over it and the sideboard under it show. */
+.t-tr-thumb img {
+	position: absolute;
+	top: -55.7%;
+	left: -54.3%;
+	display: block;
+	width: 234%;
+	max-width: none;
+	height: auto;
+	user-select: none;
+	transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+	transform-origin: 43% 40%;
+}
+.t-tr-still-play {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	margin: -12px 0 0 -11px;
+	border-radius: 999px;
+	color: #fff;
+	background: rgb(3 7 18 / 0.55);
+	box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.85);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.t-tr-still-play .t-tr-tri {
+	width: 11px;
+	height: 11px;
+	margin-left: 1px;
+}
+.t-tr.t-tr-still {
+	gap: 10px;
+	padding: 4px 14px 4px 4px;
+	border-radius: 11px;
+	background: rgb(3 7 18 / 0.58);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 8px 20px rgb(0 0 0 / 0.35);
+}
+.t-tr-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+.t-tr-sub {
+	font-size: 11.5px;
+	font-weight: 500;
+	line-height: 15px;
+	font-variant-numeric: tabular-nums;
+	color: rgb(176 184 196);
+}
+@media (hover: hover) {
+	.t-tr-still:hover img {
+		transform: scale(1.06);
+	}
+	.t-tr-still:hover .t-tr-still-play {
+		color: rgb(3 7 18);
+		background: #fff;
+		transform: scale(1.08);
+	}
+}
+@media (max-width: 639.98px) and (max-height: 780px) {
+	.t-tr.t-tr-still {
+		gap: 8px;
+		padding: 3px 11px 3px 3px;
+		border-radius: 9px;
+	}
+	.t-tr-still .t-tr-thumb {
+		width: calc((var(--t-tr-h) - 6px) * 16 / 9);
+		height: calc(var(--t-tr-h) - 6px);
+		border-radius: 6px;
+	}
+	.t-tr-still-play {
+		width: 18px;
+		height: 18px;
+		margin: -9px 0 0 -9px;
+	}
+	.t-tr-still-play .t-tr-tri {
+		width: 9px;
+		height: 9px;
+	}
+	.t-tr-still .t-tr-title {
+		font-size: 12.5px;
+		line-height: 14px;
+	}
+	.t-tr-still .t-tr-sub {
+		font-size: 10.5px;
+		line-height: 13px;
+	}
+}
+
+/* `pill`: a compact dark pill: a tiny TV screen with a play triangle, the words, the film's length. */
+.t-tr.t-tr-pill {
+	gap: 9px;
+	height: min(var(--t-tr-h, 44px), 38px);
+	padding: 0 15px 0 9px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.66);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.14),
+		0 8px 20px rgb(0 0 0 / 0.35);
+	transition:
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+		background-color 0.15s ease-out;
+}
+.t-tr-screen {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 28px;
+	height: 19px;
+	margin-bottom: 3px;
+	border-radius: 4px;
+	color: #fff;
+	box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.82);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* The screen's foot. */
+.t-tr-screen::after {
+	content: "";
+	position: absolute;
+	bottom: -4px;
+	left: calc(50% - 6px);
+	width: 12px;
+	height: 1.5px;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.82);
+}
+.t-tr-screen .t-tr-tri {
+	width: 10px;
+	height: 10px;
+	margin-left: 1px;
+}
+.t-tr-pill .t-tr-len {
+	padding-left: 9px;
+	box-shadow: -1px 0 0 rgb(255 255 255 / 0.16);
+}
+@media (hover: hover) {
+	.t-tr.t-tr-pill:hover {
+		background: rgb(3 7 18 / 0.9);
+	}
+	.t-tr-pill:hover .t-tr-screen {
+		color: rgb(3 7 18);
+		background: #fff;
+	}
+}
+
+/* `ticket`: text-led, between two thin film-strip edges (a row of sprocket holes over and under the words). */
+.t-tr.t-tr-ticket {
+	gap: 8px;
+	height: min(var(--t-tr-h, 44px), 38px);
+	padding: 0 16px;
+	border-radius: 2px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.62);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.2),
+		inset 0 -1px 0 rgb(255 255 255 / 0.2),
+		0 8px 20px rgb(0 0 0 / 0.3);
+	transition:
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* The sprocket holes: small squares along both edges. */
+.t-tr.t-tr-ticket::before {
+	content: "";
+	position: absolute;
+	inset: 3.5px 0;
+	pointer-events: none;
+	background:
+		repeating-linear-gradient(to right, transparent 0 3px, rgb(255 255 255 / 0.4) 3px 6.5px, transparent 6.5px 9px) top / 100% 3.5px no-repeat,
+		repeating-linear-gradient(to right, transparent 0 3px, rgb(255 255 255 / 0.4) 3px 6.5px, transparent 6.5px 9px) bottom / 100% 3.5px no-repeat;
+}
+.t-tr.t-tr-ticket {
+	height: min(var(--t-tr-h, 44px), 40px);
+	padding: 0 18px;
+}
+.t-tr-ticket .t-tr-title {
+	font-size: 13px;
+	font-weight: 600;
+}
+.t-tr-ticket .t-tr-tri {
+	width: 11px;
+	height: 11px;
+}
+.t-tr-ticket .t-tr-len {
+	font-size: 11.5px;
+}
+@media (hover: hover) {
+	.t-tr.t-tr-ticket:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.82);
+	}
+}
+
+/* `ring`: a round play button with a slow breathing ring (the site's own idle cue, how-it-works.css
+   `start-how-glow`: the "Watch the intro" pill's), the words under it. An amber outline, never a fill. */
+.t-tr.t-tr-ring {
+	flex-direction: column;
+	gap: 4px;
+	height: auto;
+}
+.t-tr-disc {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 999px;
+	color: rgb(252 211 77);
+	background: rgb(3 7 18 / 0.85);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 6px 16px rgb(0 0 0 / 0.5);
+	transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.t-tr.t-tr-ring:focus-visible {
+	outline: none;
+}
+.t-tr-ring:focus-visible .t-tr-disc {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+.t-tr-disc::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+	z-index: -1;
+	border-radius: inherit;
+	pointer-events: none;
+	box-shadow: 0 0 14px 4px rgb(251 191 36 / 0.5);
+	opacity: 0.25;
+	animation: start-how-glow 3.6s ease-in-out infinite;
+}
+.t-tr-disc .t-tr-tri {
+	width: 16px;
+	height: 16px;
+	margin-left: 2px;
+}
+.t-tr-ring .t-tr-title {
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 16px;
+	color: rgb(229 231 235);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.95),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+@media (hover: hover) {
+	.t-tr-ring:hover .t-tr-disc {
+		transform: scale(1.07);
+	}
+	.t-tr-ring:hover .t-tr-title {
+		color: #fff;
+	}
+}
+/* A short phone: the words stand beside the disc. */
+@media (max-width: 639.98px) and (max-height: 780px) {
+	.t-tr.t-tr-ring {
+		flex-direction: row;
+		gap: 8px;
+		height: var(--t-tr-h);
+	}
+	.t-tr-disc {
+		width: 32px;
+		height: 32px;
+	}
+	.t-tr-disc .t-tr-tri {
+		width: 14px;
+		height: 14px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Point 1: the two paging pills (Pager.tsx), where "Show all" stood, in its quiet pill style. The back one keeps its
+   place while it is not on show (a row's start), so the forward one never moves. */
+.t-pager {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+}
+.t-pill.t-pg {
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out,
+		opacity 0.2s ease-out,
+		visibility 0s;
+}
+.t-pill.t-pg-back {
+	padding: 0 12px 0 8px;
+}
+.t-pill.t-pg-more {
+	padding: 0 8px 0 12px;
+}
+.t-pg:disabled,
+.t-pg[aria-disabled="true"] {
+	opacity: 0.4;
+	cursor: default;
+	pointer-events: none;
+}
+.t-pg-back:disabled {
+	visibility: hidden;
+	opacity: 0;
+	transition:
+		opacity 0.2s ease-out,
+		visibility 0s 0.2s;
+}
+.t-pg-short {
+	display: none;
+}
+@media (max-width: 639.98px) {
+	.t-pg-long {
+		display: none;
+	}
+	.t-pg-short {
+		display: inline;
+	}
+}
+@media (hover: hover) {
+	.t-pill.t-pg-back:hover svg {
+		transform: translateX(-2px);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Point 3: a phone's recommendations (Shelf.tsx), in the dock's sheet and in the page's own section: small posters
+   with the thin trait bar under each, as a grid of eight, a rail, or a marquee. */
+.t-sh {
+	--t-sh-gx: 8px;
+	--t-sh-pad: 14px;
+	/* The air over every row: the wire's bus and a card's short drop stand in it. */
+	--t-sh-air: 13px;
+	/* A rail's (and the marquee's) card: 4.5 in sight, the fifth cut at the edge. */
+	--t-sh-cw: calc((100cqw + var(--t-sh-pad) - 4 * var(--t-sh-gx)) / 4.5);
+	position: relative;
+	z-index: 1;
+	container-type: inline-size;
+	min-width: 0;
+}
+.t-sh[data-t-sh-where="page"] {
+	--t-sh-pad: var(--t-hpad);
+}
+.t-sh-list {
+	position: relative;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.t-sh-item {
+	position: relative;
+	min-width: 0;
+}
+.t-sh-card {
+	position: relative;
+	aspect-ratio: 2 / 3;
+	transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A place without its card yet: a flat, quiet shape. */
+.t-sh-ghost {
+	position: absolute;
+	inset: 0;
+	border-radius: 6px;
+	background: rgb(255 255 255 / 0.045);
+	transition: opacity 0.2s ease-out;
+}
+.t-sh-item[data-on] .t-sh-ghost {
+	opacity: 0;
+}
+.t-sh-list[aria-busy] .t-sh-item:not([data-on]) .t-sh-ghost {
+	animation: t-tray-wait 1.1s ease-in-out infinite alternate;
+}
+.t-sh-pick {
+	position: absolute;
+	inset: 0;
+	animation: t-tray-pick-in 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--t-wait, 0ms);
+}
+/* What a card has of the taste: a thin bar in those traits' colors. */
+.t-sh-bar {
+	display: flex;
+	gap: 2px;
+	height: 3px;
+	margin: 5px 1px 0;
+}
+.t-sh-bar i {
+	display: block;
+	flex: 1;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.08);
+	transition: opacity 0.2s ease-out;
+	animation: t-fade 0.4s ease-out 0.3s both;
+}
+.t-sh[data-t-sh-active] .t-sh-bar i[data-t-has]:not([data-t-on]) {
+	opacity: 0.3;
+}
+/* A trait is pointed at: its cards rise, each on a short drop from the wire's bus over its row. No card is dimmed. */
+.t-sh-item[data-t-hit] .t-sh-card {
+	transform: translateY(-3px);
+	transition-delay: 0.3s;
+}
+.t-sh-drop {
+	position: absolute;
+	top: -7px;
+	left: calc(50% - 1px);
+	width: 2px;
+	height: 4px;
+	border-radius: 0 0 2px 2px;
+	pointer-events: none;
+	background: var(--t-act, transparent);
+	opacity: 0;
+	transform: scaleY(0);
+	transform-origin: 50% 0;
+	transition:
+		transform 0.2s ease-out,
+		opacity 0.1s ease-out;
+}
+.t-sh-item[data-t-hit] .t-sh-drop {
+	opacity: 1;
+	transform: none;
+	transition:
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.52s,
+		opacity 0.1s ease-out 0.52s;
+}
+.t-sh-bus {
+	position: absolute;
+	height: 2px;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--t-act);
+	transform-origin: 0 50%;
+	animation: t-hz-run 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) 0.3s both;
+}
+
+/* The grid: four across, two rows; eight across in one row where there is room. */
+.t-sh[data-t-sh="grid"] .t-sh-list {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--t-sh-air) var(--t-sh-gx);
+	padding-top: var(--t-sh-air);
+}
+@media (min-width: 640px) {
+	.t-sh[data-t-sh="grid"] .t-sh-list {
+		grid-template-columns: repeat(8, minmax(0, 1fr));
+	}
+}
+
+/* The rail: it bleeds to the edge; its fifth poster is cut there and fades out while there is more that way. */
+.t-sh[data-t-sh="rail"] .t-sh-list {
+	display: flex;
+	gap: var(--t-sh-gx);
+	margin-inline: calc(var(--t-sh-pad) * -1);
+	padding: var(--t-sh-air) var(--t-sh-pad) 0;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	overflow-anchor: none;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: var(--t-sh-pad);
+	scrollbar-width: none;
+}
+.t-sh[data-t-sh="rail"] .t-sh-list::-webkit-scrollbar,
+.t-sh-mq::-webkit-scrollbar {
+	display: none;
+}
+.t-sh[data-t-sh="rail"] .t-sh-item {
+	flex: none;
+	width: var(--t-sh-cw);
+	scroll-snap-align: start;
+}
+.t-sh[data-t-sh="rail"] .t-sh-list:not([data-t-at="end"], [data-t-at="none"]) {
+	-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+	mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+}
+.t-sh-cue {
+	margin-top: 10px;
+}
+
+/* The marquee: each row a scroller that bleeds to both edges and fades out there; its track holds the row twice
+   while it drifts (the copies show only then) and glides by a transform (Shelf.tsx sets the length and the time). */
+.t-sh[data-t-sh="marquee"] {
+	display: flex;
+	flex-direction: column;
+}
+.t-sh-mq {
+	margin-inline: calc(var(--t-sh-pad) * -1);
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	overflow-anchor: none;
+	scrollbar-width: none;
+	-webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 32px), transparent);
+	mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 32px), transparent);
+}
+/* A trait is pointed at: the row stands, its first card at the gutter (the bus starts left of it). */
+.t-sh[data-t-sh-active] .t-sh-mq {
+	-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+	mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+}
+.t-sh-track {
+	display: flex;
+	gap: var(--t-sh-gx);
+	width: max-content;
+	padding: var(--t-sh-air) var(--t-sh-pad) 0;
+}
+.t-sh-track .t-sh-item {
+	flex: none;
+	width: var(--t-sh-cw);
+}
+.t-sh-track [data-t-copy] {
+	display: none;
+}
+.t-sh-track[data-t-loop] [data-t-copy] {
+	display: block;
+}
+.t-sh-track[data-t-drift] {
+	will-change: transform;
+	animation: t-mq var(--t-mq-dur, 60s) linear infinite;
+}
+@keyframes t-mq {
+	to {
+		transform: translateX(calc(var(--t-mq-half, 0px) * -1));
+	}
+}
+
+/* --- In the dock's sheet. The sheet takes a pull down anywhere; its rails take the sideways ones. */
+.t-tray .t-sh[data-t-sh="rail"] .t-sh-list,
+.t-tray .t-sh-mq {
+	touch-action: pan-x;
+}
+.t-tray-head {
+	height: auto;
+	min-height: 18px;
+}
+.t-tray-pager {
+	margin-block: -4px;
+}
+.t-tray-pager .t-pill {
+	background: rgb(255 255 255 / 0.06);
+}
+@media (hover: hover) {
+	.t-tray-pager .t-pill:hover {
+		background: rgb(255 255 255 / 0.12);
+	}
+}
+/* The sheet never grows into the site's header. */
+.t-dock[data-t-shape="stack"] .t-tray {
+	row-gap: 12px;
+}
+
+/* Round 9's roomy head over the grid or the two-row marquee (only by the address: no variant has it) is tall: on a
+   short phone its fan and its lines give way, so the sheet stays under the site's header. */
+@media (max-width: 1023.98px) and (max-height: 780px) {
+	.t-tray[data-t-head="roomy"]:is([data-t-recs="grid"], [data-t-recs="marquee"]) .t-tt {
+		--t-kw: 30px;
+		--t-kh: 45px;
+		--t-step: 18px;
+		--t-tline: 12px;
+	}
+}
+
+/* The compact head (`Options.head`): "Your taste" and the loved posters, small and upright, in one line; right
+   under it the trait columns, set left and close; and at the foot what saves the taste as one slim strip. */
+.t-tray[data-t-head="compact"] {
+	padding-top: 22px;
+}
+.t-tray-line {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 34px;
+	margin-top: -4px;
+	padding-right: 40px;
+}
+.t-tc-hand {
+	--t-kw: 22px;
+	--t-kh: 33px;
+	--t-step: 19px;
+	position: relative;
+	flex: none;
+}
+.t-tc-hand .t-fan {
+	--t-off: 0px;
+	width: calc(var(--t-kw) + var(--t-gn, 0) * var(--t-step));
+}
+.t-tc-hand .t-keep-one,
+.t-tc-hand .t-keep-one img {
+	border-radius: 4px;
+}
+.t-tc-hand .t-keep-one {
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.9),
+		0 3px 8px rgb(0 0 0 / 0.45);
+}
+.t-tc-hand .t-keep-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+/* A finger's target: the whole of the small poster's height and then some. */
+.t-tc-hand .t-keep-one::before {
+	inset: -7px -1px;
+}
+.t-tc-hand .t-keep-mark {
+	top: -6px;
+	right: -6px;
+	width: 16px;
+	height: 16px;
+}
+.t-tc-hand .t-keep-mark svg {
+	width: 10px;
+	height: 10px;
+}
+/* The hand's one heart, on the corner of its first poster. */
+.t-tc-heart {
+	position: absolute;
+	top: -6px;
+	left: -7px;
+	z-index: 30;
+	width: 16px;
+	height: 16px;
+	padding: 3px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18);
+	box-shadow: inset 0 0 0 1.5px rgb(251 191 36 / 0.6);
+	pointer-events: none;
+}
+.t-tc {
+	margin-top: 9px;
+}
+.t-tc[data-t-reading] .t-tt-cols {
+	opacity: 0.6;
+}
+.t-tc-wait {
+	margin-top: 9px;
+}
+.t-tt-cols.t-tc-cols {
+	column-gap: 12px;
+	margin: 0;
+	text-align: left;
+}
+.t-tc-cols .t-tt-pre {
+	padding: 0 0 1px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.t-tc-cols .t-tt-body {
+	align-items: flex-start;
+	padding-inline: 0;
+	text-align: left;
+}
+.t-tc-cols .t-tt-word {
+	font-size: 19px;
+}
+.t-tc-cols[data-t-size="mid"] .t-tt-word {
+	font-size: 17px;
+}
+.t-tc-cols[data-t-size="small"] .t-tt-word {
+	font-size: 15.5px;
+}
+.t-tc-cols[data-t-size="tiny"] .t-tt-word {
+	font-size: 13.5px;
+}
+.t-tc-cols .t-tt-mark {
+	justify-self: start;
+	margin-top: 7px;
+	transform-origin: 0 50%;
+}
+.t-tc-cols .t-tt-say::before {
+	inset: -18px 0 -12px;
+}
+/* The strip. */
+.t-tray-end[data-t-strip] {
+	gap: 10px;
+	min-height: 0;
+	padding: 9px 10px 10px 14px;
+}
+.t-strip-say {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 12.5px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+.t-strip-say b {
+	font-size: 15px;
+	font-weight: 800;
+	letter-spacing: -0.005em;
+	color: #fff;
+}
+.t-strip-say i {
+	font-style: normal;
+	color: rgb(107 114 128);
+}
+.t-tray-end[data-t-strip] .start-ledge-go.t-cta-go {
+	gap: 7px;
+	height: 34px;
+	padding: 0 14px 0 5px;
+	box-shadow:
+		0 6px 14px rgb(0 0 0 / 0.45),
+		0 4px 14px rgb(251 191 36 / 0.26);
+}
+.t-tray-end[data-t-strip] .t-cta-go .start-ledge-go-icon {
+	width: 24px;
+	height: 24px;
+}
+.t-tray-end[data-t-strip] .t-cta-go .start-ledge-go-icon svg {
+	width: 15px;
+	height: 15px;
+}
+.t-tray-end[data-t-strip] .t-cta-go .start-ledge-go-label {
+	font-size: 14px;
+}
+.t-tray-end[data-t-strip] .fy-save-cta.t-cta-glow {
+	min-height: 0;
+	height: 34px;
+	padding: 0 14px;
+	font-size: 14px;
+}
+.t-tray-end[data-t-strip][data-t-cap="wait"] {
+	padding-block: 10px 11px;
+}
+@media (max-width: 374.98px) {
+	.t-strip-say {
+		gap: 5px;
+		font-size: 12px;
+	}
+	.t-strip-say b {
+		font-size: 14px;
+	}
+	.t-tray-end[data-t-strip] .start-ledge-go.t-cta-go {
+		padding: 0 12px 0 5px;
+	}
+	.t-tray-end[data-t-strip] .t-cta-go .start-ledge-go-label {
+		font-size: 13.5px;
+	}
+}
+
+/* --- In the page's own section. Stacked: the heading with the grid's pills beside it, then the shelf. A wide screen
+   keeps its one row (the shelf is not there), and the pills stand under the heading, the forward one first. */
+@media (max-width: 1023.98px) {
+	.t-hz-rail {
+		display: none;
+	}
+	.t-hz-head {
+		min-height: 28px;
+	}
+	.t-hz .t-sh {
+		margin-top: 2px;
+	}
+}
+@media (min-width: 1024px) {
+	.t-hz .t-sh {
+		display: none;
+	}
+	.t-hz-pager {
+		flex-direction: column-reverse;
+		align-items: flex-start;
+		margin-top: 4px;
+	}
+}
+.t-hz-pager .t-pill {
+	background: rgb(255 255 255 / 0.06);
+}
+@media (hover: hover) {
+	.t-hz-pager .t-pill:hover {
+		background: rgb(255 255 255 / 0.12);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.t-tr,
+	.t-tr-still img,
+	.t-tr-still-play,
+	.t-tr-screen,
+	.t-tr-disc,
+	.t-pill.t-pg,
+	.t-sh-card,
+	.t-sh-drop,
+	.t-sh-item[data-t-hit] .t-sh-drop,
+	.t-sh-ghost,
+	.t-sh-bar i {
+		transition: none;
+	}
+	.t-tr-disc::before,
+	.t-sh-list[aria-busy] .t-sh-item:not([data-on]) .t-sh-ghost {
+		animation: none;
+	}
+	.t-sh-pick,
+	.t-sh-bus {
+		animation: t-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.t-sh-item[data-t-hit] .t-sh-card {
+		transform: none;
+	}
+	/* No drift: a plain rail, the row once. */
+	.t-sh-track[data-t-drift] {
+		animation: none;
+	}
+	.t-sh-track [data-t-copy],
+	.t-sh-track[data-t-loop] [data-t-copy] {
+		display: none;
+	}
+}
