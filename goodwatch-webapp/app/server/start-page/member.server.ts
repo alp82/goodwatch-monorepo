@@ -1,25 +1,29 @@
-// A member's own start (docs/implementation/start-page-redesign.md, "Member start"): the titles of their lists, which
-// the start page shows as tabs beside the roll. A member's page is never stored, so everything here is the member's
-// own.
+// A member's own start (docs/implementation/start-page-redesign.md, "Member start" and "Member lists"): the titles of
+// their lists, which the start page shows as tabs beside the roll. A member's page is never stored, so everything here
+// is the member's own.
 //
 // The reads are the site's own, each with its cache:
-// - The shows to continue: `getTonightParts` (home-doors.server.ts), as the TV's loader reads them.
+// - Your shows: `getTonightParts` (home-doors.server.ts), as the TV's loader reads them, with the Next episode of up
+//   to MEMBER_DEAL_SIZE shows (My shows reads 30): Continue, Pick up, and the Wishlist's shows to start.
 // - The Wishlist's movies: every movie of Watch next's plan over the Wishlist (`planWatchNext`), the ones My movies
 //   counts. Its sort facts are kept in process memory (`sortFactsOutsideSnapshot`); the plan itself is in memory.
 // - For you: the first FOR_YOU_POOL_PER_KIND movies and shows of Discover's results with For you on
 //   (`getDiscoverResults`, its pages read side by side so they share one filter run). Not read without a single
 //   rating: without taste it would only be the popular titles.
-// - Hot on socials: the page's ranking (`getHotOnSocials`, shared and kept 10 minutes), while the surface is on.
+// - Popular now: Hot on socials' ranking (`getHotOnSocials`, shared and kept 10 minutes), while the surface is on,
+//   filled with the week's trending titles (`getWeekTrending`, shared and kept an hour) on the member's services
+//   (the availability index, in memory).
 // - The cards: `getTitleCards`, one read per list for the titles it shows.
 // Every read starts as soon as what it needs is there, side by side; none waits for another list. A read that fails
 // leaves its list `null` (its tab says it couldn't load) and never fails the page.
 //
 // The Wishlist and For you show a random deal of MEMBER_DEAL_SIZE titles from their whole pool (`dealOrder`), dealt
 // per request (the page is never stored, and the deal travels in the loader's data, so the browser hydrates the
-// same). The pools are kept in process memory per member for POOL_KEEP_MS, so the dice's next deal
-// (`dealMemberList`, api.start.member-list.ts) only reads the cards it shows.
+// same). Your shows keeps its order and shows its Wishlist part in My shows' order. The pools are kept in process
+// memory per member for POOL_KEEP_MS, so the dice's next deal (`dealMemberList`, `dealYourShows`,
+// api.start.member-list.ts) only reads the cards it shows.
 //
-// The page waits for the member's own lists (Continue, the Wishlist). For you and Hot on socials are the slow reads
+// The page waits for the member's own lists (Your shows, the Wishlist). For you and Popular now are the slow reads
 // (Discover's ranking, the shared ranking and its cards), so they come later in the same response (`later`, streamed
 // with Remix's `defer`) and the page doesn't wait for them: it opens on the roll, and their tabs show empty places
 // until they arrive.
@@ -35,17 +39,21 @@ import {
 	FOR_YOU_POOL_PER_KIND,
 	type HotPick,
 	MEMBER_DEAL_SIZE,
-	MEMBER_LIST_SIZE,
 	type MemberList,
 	type MemberStartData,
 	type MemberStartLater,
-	continueRows,
+	type PopularTitle,
+	type ShowPick,
+	type YourShows,
 	dealOrder,
-	episodeLine,
 	hotTitles,
 	interleave,
+	popularTitles,
+	showPicks,
+	trendingFill,
+	yourShows,
 } from "~/ui/start/member/member-data"
-import { type TitleKey, titleKey } from "~/utils/title-key"
+import { type TitleKey, parseTitleKey, titleKey } from "~/utils/title-key"
 
 export type { MemberStartData, MemberStartLater }
 
@@ -53,6 +61,7 @@ export type { MemberStartData, MemberStartLater }
 export interface MemberStartReads {
 	viewer(request: Request, userId: string): Promise<ViewerContext>
 	taste(userId: string): Promise<Taste>
+	/** My shows' groups, with the Next episode of up to MEMBER_DEAL_SIZE shows. */
 	tonightParts(ctx: ViewerContext, taste: Taste, now: number): Promise<TonightParts>
 	/** Every movie of the Wishlist that My movies counts. */
 	wishlist(ctx: ViewerContext, taste: Taste): Promise<TitleKey[]>
@@ -62,6 +71,8 @@ export interface MemberStartReads {
 	hotEnabled(userId: string): boolean
 	/** Hot on socials' ranking, its first titles with why each is talked about; null when there is none. */
 	hot(): Promise<HotPick[] | null>
+	/** The week's trending titles on the member's services (all of them without saved services), best first. */
+	trending(ctx: ViewerContext): Promise<TitleKey[]>
 	cards(keys: TitleKey[], ctx: ViewerContext, taste: Taste): Promise<TitleCard[]>
 }
 
@@ -76,7 +87,7 @@ export const memberStartReads: MemberStartReads = {
 	},
 	async tonightParts(ctx, taste, now) {
 		const { getTonightParts } = await import("~/server/home-doors.server")
-		return getTonightParts(ctx, taste, now)
+		return getTonightParts(ctx, taste, now, { episodeLists: MEMBER_DEAL_SIZE })
 	},
 	async wishlist(ctx, taste) {
 		const { planWatchNext, sortFactsOutsideSnapshot } = await import("~/server/watch-next.server")
@@ -129,6 +140,17 @@ export const memberStartReads: MemberStartReads = {
 		const row = await getHotOnSocials()
 		return row ? hotTitles(row, why) : null
 	},
+	async trending(ctx) {
+		const [{ getWeekTrending }, { isOnServices }] = await Promise.all([
+			import("./week-trending.server"),
+			import("~/server/availability-index.server"),
+		])
+		const keys = await getWeekTrending()
+		// While the country's availability loads (null), a title counts as on the services: its line says no service.
+		return ctx.services.length
+			? keys.filter((key) => isOnServices(ctx.country, ctx.services, key) !== false)
+			: keys
+	},
 	async cards(keys, ctx, taste) {
 		const { getTitleCards } = await import("~/server/title-cards.server")
 		return getTitleCards(keys, ctx, taste)
@@ -148,82 +170,190 @@ const orNull =
 
 /** How long a member's pool serves the dice before it is read again. */
 export const POOL_KEEP_MS = 10 * 60 * 1000
-/** The most pools kept (a member has two); the oldest go first. */
-const POOLS_KEPT = 2000
+/** The most pools kept (a member has three); the oldest go first. */
+const POOLS_KEPT = 3000
 
-type Pool = { keys: TitleKey[]; at: number }
-const pools = new Map<string, Pool>()
+/** A list's pool: the titles the dice deals from, and (Your shows) the shows that stay before them. */
+type Pool = { keys: TitleKey[]; picks: ShowPick[] }
+const pools = new Map<string, Pool & { at: number }>()
 const poolId = (userId: string, list: DealtList) => `${userId}:${list}`
 
-function keepPool(userId: string, list: DealtList, keys: TitleKey[], now: number) {
+function keepPool(userId: string, list: DealtList, pool: Pool, now: number) {
 	const id = poolId(userId, list)
 	pools.delete(id)
-	pools.set(id, { keys, at: now })
+	pools.set(id, { ...pool, at: now })
 	for (const oldest of pools.keys()) {
 		if (pools.size <= POOLS_KEPT) break
 		pools.delete(oldest)
 	}
 }
 
-function keptPool(userId: string, list: DealtList, now: number): TitleKey[] | null {
+function keptPool(userId: string, list: DealtList, now: number): Pool | null {
 	const kept = pools.get(poolId(userId, list))
-	return kept && now - kept.at < POOL_KEEP_MS ? kept.keys : null
+	return kept && now - kept.at < POOL_KEEP_MS ? kept : null
 }
 
-/** The pool of one dealt list, read fresh. For you's movies and shows take turns; empty without a rating. */
+/**
+ * The pool of one list, read fresh. For you's movies and shows take turns; empty without a rating. Your shows: the
+ * Wishlist's shows not started, in My shows' order, after the shows in progress and with news (`showPicks`).
+ */
 async function readPool(
 	list: DealtList,
 	ctx: ViewerContext,
 	taste: Taste,
 	reads: MemberStartReads,
-): Promise<TitleKey[]> {
-	if (list === "wishlist") return reads.wishlist(ctx, taste)
-	if (!taste.ratings) return []
+	now: number,
+): Promise<Pool> {
+	if (list === "shows") {
+		const { shows } = await reads.tonightParts(ctx, taste, now)
+		return {
+			keys: shows.start.map((show) => titleKey("show", show.id)),
+			picks: showPicks(shows),
+		}
+	}
+	if (list === "wishlist") return { keys: await reads.wishlist(ctx, taste), picks: [] }
+	if (!taste.ratings) return { keys: [], picks: [] }
 	const [movies, shows] = await Promise.all([reads.forYou(ctx, "movie"), reads.forYou(ctx, "show")])
-	return interleave(movies, shows)
+	return { keys: interleave(movies, shows), picks: [] }
+}
+
+/** The member's pool of a list: the kept one while it is fresh, else read again (and kept). */
+async function poolOf(
+	userId: string,
+	list: DealtList,
+	ctx: ViewerContext,
+	taste: Taste,
+	reads: MemberStartReads,
+	now: number,
+): Promise<Pool> {
+	const kept = keptPool(userId, list, now)
+	if (kept) return kept
+	const pool = await readPool(list, ctx, taste, reads, now)
+	keepPool(userId, list, pool, now)
+	return pool
 }
 
 /** A title the catalog lacks is left out of the cards; a deal reads a few more so the grid stays full. */
 const SPARE_CARDS = 4
 
+/** The cards of some titles, by key; no read for none. */
+async function cardsOf(
+	keys: TitleKey[],
+	ctx: ViewerContext,
+	taste: Taste,
+	reads: MemberStartReads,
+): Promise<Map<TitleKey, TitleCard>> {
+	const cards = keys.length ? await reads.cards(keys, ctx, taste) : []
+	return new Map(cards.map((card) => [card.key, card]))
+}
+
 /** A random deal of MEMBER_DEAL_SIZE cards from `pool`, the titles of `shown` last (dealOrder). */
 async function deal(
-	pool: TitleKey[],
+	pool: Pool,
 	shown: readonly TitleKey[],
 	ctx: ViewerContext,
 	taste: Taste,
 	reads: MemberStartReads,
 	random: () => number,
 ): Promise<MemberList<TitleCard>> {
-	const keys = dealOrder(pool, new Set(shown), random).slice(0, MEMBER_DEAL_SIZE + SPARE_CARDS)
-	const cards = keys.length ? await reads.cards(keys, ctx, taste) : []
-	const byKey = new Map(cards.map((card) => [card.key, card]))
+	const keys = dealOrder(pool.keys, new Set(shown), random).slice(0, MEMBER_DEAL_SIZE + SPARE_CARDS)
+	const byKey = await cardsOf(keys, ctx, taste, reads)
 	return {
 		titles: keys.flatMap((key) => byKey.get(key) ?? []).slice(0, MEMBER_DEAL_SIZE),
-		total: pool.length,
+		total: pool.keys.length,
 	}
 }
 
 /**
- * The dice's next deal of a dealt list: MEMBER_DEAL_SIZE titles of its whole pool, never only the ones on screen
- * (`shown`) while the pool has others. From the kept pool while it is fresh, else read again (and kept).
+ * Your shows from its pool: the shows in progress and with news in their order, then Wishlist shows in `toStart`'s
+ * order (My shows' order on the page, a deal for the dice) for the places left. One card read for all of them.
+ */
+async function showsOf(
+	pool: Pool,
+	toStart: readonly TitleKey[],
+	ctx: ViewerContext,
+	taste: Taste,
+	reads: MemberStartReads,
+): Promise<YourShows> {
+	const picks = pool.picks.slice(0, MEMBER_DEAL_SIZE + SPARE_CARDS)
+	const room = Math.max(0, MEMBER_DEAL_SIZE - picks.length)
+	const starts = room ? toStart.slice(0, room + SPARE_CARDS) : []
+	const byKey = await cardsOf(
+		[...picks.map((pick) => titleKey("show", pick.id)), ...starts],
+		ctx,
+		taste,
+		reads,
+	)
+	return {
+		titles: yourShows(
+			picks,
+			starts.map((key) => parseTitleKey(key).tmdbId),
+			byKey,
+		),
+		total: pool.picks.length + pool.keys.length,
+		toStart: pool.keys.length,
+	}
+}
+
+/**
+ * The dice's next deal of the Wishlist or For you: MEMBER_DEAL_SIZE titles of its whole pool, never only the ones on
+ * screen (`shown`) while the pool has others. From the kept pool while it is fresh, else read again (and kept).
  */
 export async function dealMemberList(
 	request: Request,
 	userId: string,
-	list: DealtList,
+	list: Exclude<DealtList, "shows">,
 	shown: readonly TitleKey[],
 	reads: MemberStartReads = memberStartReads,
 	random: () => number = Math.random,
 	now = Date.now(),
 ): Promise<MemberList<TitleCard>> {
 	const [ctx, taste] = await Promise.all([reads.viewer(request, userId), reads.taste(userId)])
-	let pool = keptPool(userId, list, now)
-	if (!pool) {
-		pool = await readPool(list, ctx, taste, reads)
-		keepPool(userId, list, pool, now)
-	}
-	return deal(pool, shown, ctx, taste, reads, random)
+	return deal(await poolOf(userId, list, ctx, taste, reads, now), shown, ctx, taste, reads, random)
+}
+
+/**
+ * The dice's next Your shows: the shows in progress and with news stay as they are; the Wishlist part is a random
+ * deal of all the Wishlist's shows not started, the ones on screen (`shown`) last.
+ */
+export async function dealYourShows(
+	request: Request,
+	userId: string,
+	shown: readonly TitleKey[],
+	reads: MemberStartReads = memberStartReads,
+	random: () => number = Math.random,
+	now = Date.now(),
+): Promise<YourShows> {
+	const [ctx, taste] = await Promise.all([reads.viewer(request, userId), reads.taste(userId)])
+	const pool = await poolOf(userId, "shows", ctx, taste, reads, now)
+	return showsOf(pool, dealOrder(pool.keys, new Set(shown), random), ctx, taste, reads)
+}
+
+/**
+ * Popular now: the ranking's titles first, then the week's trending titles on the member's services that they
+ * haven't seen (scored or tracked) or hidden (Not interested, Dropped), as Not seen yet leaves them out elsewhere.
+ */
+async function popularOf(
+	ranking: HotPick[],
+	trending: TitleKey[],
+	ctx: ViewerContext,
+	taste: Taste,
+	reads: MemberStartReads,
+): Promise<MemberList<PopularTitle>> {
+	const listed = ranking.slice(0, MEMBER_DEAL_SIZE)
+	const fill = trendingFill(
+		listed,
+		trending,
+		(key) => !ctx.seen.has(key) && !ctx.hidden.has(key),
+	).slice(0, Math.max(0, MEMBER_DEAL_SIZE - listed.length) + SPARE_CARDS)
+	const byKey = await cardsOf(
+		[...listed.map((title) => titleKey(title.mediaType, title.tmdbId)), ...fill],
+		ctx,
+		taste,
+		reads,
+	)
+	const titles = popularTitles(listed, fill, byKey, new Set(ctx.services))
+	return { titles, total: titles.length }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -246,63 +376,47 @@ export async function loadMemberStart(
 	const hotRow = hotOn ? reads.hot().catch(orNull("Hot on socials")) : null
 	const both = Promise.all([viewer, taste])
 
-	const shows = both.then(async ([ctx, t]) => {
-		const parts = await reads.tonightParts(ctx, t, now)
-		const rows = continueRows(parts.shows)
-		const listed = rows.slice(0, MEMBER_LIST_SIZE)
-		const keys = listed.map((row) => titleKey("show", row.id))
-		const cards = keys.length ? await reads.cards(keys, ctx, t) : []
-		const byKey = new Map(cards.map((card) => [card.key, card]))
-		const list = listed.flatMap((row) => {
-			const card = byKey.get(titleKey("show", row.id))
-			return card ? [{ card, episode: row.next ? episodeLine(row.next) : null }] : []
-		})
-		return { list, total: rows.length }
-	})
-
-	// The dealt lists read their pools fresh (a page load sees the Wishlist as it is now) and keep them for the dice.
-	const dealt = (list: DealtList) =>
-		both.then(async ([ctx, t]) => {
-			const pool = await readPool(list, ctx, t, reads)
+	// Every list reads its pool fresh (a page load sees the lists as they are now) and keeps it for the dice.
+	const fresh = (list: DealtList, ctx: ViewerContext, t: Taste) =>
+		readPool(list, ctx, t, reads, now).then((pool) => {
 			keepPool(userId, list, pool, now)
-			return deal(pool, [], ctx, t, reads, random)
+			return pool
 		})
+	// Your shows in its own order: the Wishlist part in My shows' order, not dealt.
+	const shows = both.then(async ([ctx, t]) => {
+		const pool = await fresh("shows", ctx, t)
+		return showsOf(pool, pool.keys, ctx, t, reads)
+	})
+	const dealt = (list: Exclude<DealtList, "shows">) =>
+		both.then(async ([ctx, t]) => deal(await fresh(list, ctx, t), [], ctx, t, reads, random))
 	const wishlist = dealt("wishlist")
 	const forYou = dealt("forYou").catch(orNull("For you"))
 
-	const hot = hotRow
-		? Promise.all([hotRow, both])
-				.then(async ([row, [ctx, t]]) => {
-					if (!row) return null
-					const cards = row.length
-						? await reads.cards(
-								row.map((title) => titleKey(title.mediaType, title.tmdbId)),
-								ctx,
-								t,
-							)
-						: []
-					const byKey = new Map(cards.map((card) => [card.key, card]))
-					const titles = row.flatMap((title) => {
-						const card = byKey.get(titleKey(title.mediaType, title.tmdbId))
-						return card ? [{ card, rank: title.rank, why: title.why }] : []
-					})
-					return { titles, total: titles.length }
-				})
-				.catch(orNull("Hot on socials"))
+	// Popular now: the ranking, filled with the week's trending titles. Either part alone still makes the list.
+	const trending = hotOn
+		? both.then(([ctx]) => reads.trending(ctx)).catch(orNull("the week's trending"))
 		: null
+	const popular =
+		hotRow && trending
+			? Promise.all([hotRow, trending, both])
+					.then(([ranking, week, [ctx, t]]) =>
+						ranking || week ? popularOf(ranking ?? [], week ?? [], ctx, t, reads) : null,
+					)
+					.catch(orNull("Popular now"))
+			: null
 
 	const [t, own, movies] = await Promise.all([
 		taste,
-		shows.catch(orNull("shows")),
+		shows.catch(orNull("Your shows")),
 		wishlist.catch(orNull("the Wishlist")),
 	])
 	const data: MemberStartData = {
 		ratings: t.ratings,
-		continue: own ? { titles: own.list, total: own.total } : null,
+		shows: own,
 		wishlist: movies,
 		hotOn,
-		// Without Hot on socials there is nothing to wait for.
-		...(hot ? {} : { hot: null }),
+		// Without Hot on socials there is no Popular now, nothing to wait for.
+		...(popular ? {} : { popular: null }),
 	}
 	// Without a rating For you isn't read: it is known to be empty, nothing to wait for.
 	if (!t.ratings) data.forYou = await forYou
@@ -311,7 +425,7 @@ export async function loadMemberStart(
 		data,
 		later: {
 			...(data.forYou === undefined ? { forYou } : {}),
-			...(data.hot === undefined && hot ? { hot } : {}),
+			...(data.popular === undefined && popular ? { popular } : {}),
 		},
 	}
 }

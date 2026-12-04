@@ -13,10 +13,7 @@ import { getLandings, newOnOf } from "~/server/newly-available.server"
 import type { Taste } from "~/server/taste/index.server"
 import { type TitleCard, getTitleCards } from "~/server/title-cards.server"
 import type { ViewerContext } from "~/server/viewer.server"
-import {
-	planWatchNext,
-	sortFactsOutsideSnapshot,
-} from "~/server/watch-next.server"
+import { planWatchNext, sortFactsOutsideSnapshot } from "~/server/watch-next.server"
 
 /** How many movies Tonight reads. */
 const FAN = 3
@@ -38,12 +35,14 @@ export interface TonightParts {
 /**
  * A member's shows and first movies for tonight. `ctx` is a member's. `movies` is how many of My movies' first
  * movies to read: three for home's doors, more for the TV's Watch next stack. The order is the same either way.
+ * `episodeLists` is how many shows get their Next episode (every Continue show, then Pick up up to that many in all):
+ * three by default, more for the start page's Your shows.
  */
 export async function getTonightParts(
 	ctx: ViewerContext,
 	taste: Taste,
 	now = Date.now(),
-	{ movies: movieCount = FAN }: { movies?: number } = {},
+	{ movies: movieCount = FAN, episodeLists = FAN }: { movies?: number; episodeLists?: number } = {},
 ): Promise<TonightParts> {
 	if (ctx.viewer.kind !== "member") throw new Error("Members only")
 	const [shows, outside, landed] = await Promise.all([
@@ -57,7 +56,7 @@ export async function getTonightParts(
 			},
 			// The first three Continue rows' Next episodes are shown (the new TV's My shows; home's Continue door shows
 			// the first), and no waiting show.
-			{ episodeLists: 3, now, upcoming: false },
+			{ episodeLists, now, upcoming: false },
 		),
 		sortFactsOutsideSnapshot(ctx.wishlist.keys()),
 		// A door led by what landed is an addition: without it the doors are in their own order.
@@ -66,12 +65,7 @@ export async function getTonightParts(
 			return { movies: [], shows: [] }
 		}),
 	])
-	const plan = planWatchNext(
-		ctx,
-		taste,
-		{ onMyServices: true, moods: [], kind: "movie" },
-		outside,
-	)
+	const plan = planWatchNext(ctx, taste, { onMyServices: true, moods: [], kind: "movie" }, outside)
 	// A landed movie leads when it is one of tonight's: on the member's services, as every landed movie is.
 	const fits = (key: number) => {
 		const entry = plan.entries.get(key)
@@ -112,10 +106,7 @@ export async function getTonightParts(
 		movieByMatch: plan.sort === "match",
 		newOn: {
 			// The card of a title the catalog lacks is left out, and the movie after it is then first.
-			movie:
-				ledBy.movie && movies[0]?.key === ledBy.movie.key
-					? serviceOf(ledBy.movie)
-					: null,
+			movie: ledBy.movie && movies[0]?.key === ledBy.movie.key ? serviceOf(ledBy.movie) : null,
 			start: serviceOf(ledBy.start),
 		},
 	}

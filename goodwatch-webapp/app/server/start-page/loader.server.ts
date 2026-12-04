@@ -6,7 +6,7 @@
 // stored page may be shared. Without start titles or rolls (the snapshot is still loading, the roll pool hasn't been
 // built yet, or they couldn't be read) the page is incomplete and no cache keeps it. A member's page is never
 // stored; a member gets the same start titles for the shelf, a deal of their own, and their own start
-// (member.server.ts), read alongside. A member's slower lists (For you, Hot on socials) come later in the same
+// (member.server.ts), read alongside. A member's slower lists (For you, Popular now) come later in the same
 // response, through Remix's `defer`: the HTML doesn't wait for them, and their titles are shown in the member's
 // language like the rest of the page.
 //
@@ -130,7 +130,7 @@ function presented<T>(list: Promise<T>, language: Promise<string | null>) {
 
 /**
  * The page's data. A guest's is presentCatalogLoader's JSON as it is. A member's is the same data with the lists that
- * come later as promises at its top level (`forYouLater`, `hotLater`; `defer` streams top-level promises only).
+ * come later as promises at its top level (`forYouLater`, `popularLater`; `defer` streams top-level promises only).
  */
 export async function startPageLoader(args: { request: Request }): Promise<
 	| TypedResponse<StartPageData>
@@ -138,7 +138,7 @@ export async function startPageLoader(args: { request: Request }): Promise<
 			typeof defer<
 				Extract<StartPageData, { member: true }> & {
 					forYouLater?: NonNullable<MemberStartLater["forYou"]>
-					hotLater?: NonNullable<MemberStartLater["hot"]>
+					popularLater?: NonNullable<MemberStartLater["popular"]>
 				}
 			>
 	  >
@@ -146,8 +146,8 @@ export async function startPageLoader(args: { request: Request }): Promise<
 	const response = await presentStart(args)
 	const later = laterOf.get(args.request)
 	laterOf.delete(args.request)
-	const { forYou, hot } = later?.lists ?? {}
-	if (!later || (!forYou && !hot) || response.status !== 200) return response
+	const { forYou, popular } = later?.lists ?? {}
+	if (!later || (!forYou && !popular) || response.status !== 200) return response
 	const data = (await response.json()) as Extract<StartPageData, { member: true }>
 	const headers = new Headers(response.headers)
 	headers.delete("Content-Type")
@@ -159,7 +159,7 @@ export async function startPageLoader(args: { request: Request }): Promise<
 		{
 			...data,
 			...(forYou ? { forYouLater: presented(forYou, language) } : {}),
-			...(hot ? { hotLater: presented(hot, language) } : {}),
+			...(popular ? { popularLater: presented(popular, language) } : {}),
 		},
 		{ headers },
 	)

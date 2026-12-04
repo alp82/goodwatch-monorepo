@@ -5,26 +5,29 @@ import {
 	WATCH_PATHS,
 	tasteHome,
 } from "../../../domain/member-paths.ts"
-// A member's own lists as the start page's tabs: Continue watching, Wishlist, For you, Hot. Pure, so the order and
+// A member's own lists as the start page's tabs: Your shows, Wishlist, For you, Popular now. Pure, so the order and
 // the empty and sparse states are tested without React (tabs.test.ts); MemberStart.tsx draws them.
 //
 // - The tabs follow what the member has: lists with titles first, in their usual order, then the lists with none,
 //   in the same order.
-// - For you and Hot can still be on their way (server/start-page/member.server.ts): such a list counts as one with
+// - For you and Popular now can still be on their way (server/start-page/member.server.ts): such a list counts as one with
 //   titles, since it is only read when it is expected to have some, so the order is known before it arrives and
 //   doesn't change when it does.
 // - A list with few or no titles, or one that couldn't be read, says why in one slim note and where to go next.
 import type { TitleCard } from "~/server/title-cards.server"
+import { reshuffled } from "../roll/roll-model"
 import {
 	DEALT_LISTS,
 	type DealtList,
-	MEMBER_LIST_SIZE,
+	MEMBER_DEAL_SIZE,
 	type MemberList,
 	type MemberStartData,
 	PERSONAL_AT,
+	type PopularTitle,
+	type YourShow,
 } from "./member-data"
 
-export type TabKey = "continue" | "wishlist" | "forYou" | "hot"
+export type TabKey = "shows" | "wishlist" | "forYou" | "popular"
 
 export type Cta = { label: string; href: string }
 
@@ -43,10 +46,15 @@ export const MEMBER_HREF = {
 const BRING: Cta = { label: "Bring your ratings", href: MEMBER_HREF.imports }
 const RATE: Cta = { label: "Rate a few titles", href: MEMBER_HREF.taste }
 
-/** A poster in a list's grid, with the line under it: the next episode, or a hot title's place and why. */
+/**
+ * A poster in a list's grid, with the line under it: a fact in one line (the next episode, a show's news), or why the
+ * title is here in two quieter lines (`why`; with `rank`, its place in Hot on socials' ranking).
+ */
 export type TabTitle = {
 	card: TitleCard
-	line?: { text: string; rank?: number }
+	line?: { text: string; rank?: number; why?: boolean }
+	/** Stays in its place when the dice shuffles the list (Your shows' shows in progress and with news). */
+	fixed?: boolean
 }
 
 /** What a list says above its grid when it is short, empty or unread. */
@@ -73,6 +81,8 @@ export type MemberTab = {
 	strip: Strip | null
 	/** The list is still on its way. */
 	pending: boolean
+	/** How many titles the dice can deal the list's titles that aren't `fixed` from; 0: it reorders what is shown. */
+	dealFrom: number
 }
 
 const UNREAD: Strip = {
@@ -81,22 +91,40 @@ const UNREAD: Strip = {
 	ctas: [],
 }
 
-/** The four lists, in their usual order. Hot only when the member sees it. */
+/** A show of Your shows as a poster: its line, and (but on the Wishlist) its place kept. */
+export function showTitle(show: YourShow): TabTitle {
+	const wishlist = show.part === "wishlist"
+	return {
+		card: show.card,
+		...(show.line ? { line: wishlist ? { text: show.line, why: true } : { text: show.line } } : {}),
+		...(wishlist ? {} : { fixed: true }),
+	}
+}
+
+/** A title of Popular now as a poster: its place and why, or where it trends. */
+export function popularTitle(title: PopularTitle): TabTitle {
+	return {
+		card: title.card,
+		line:
+			title.rank === null
+				? { text: title.line, why: true }
+				: { text: title.line, rank: title.rank },
+	}
+}
+
+/** The four lists, in their usual order. Popular now only when the member sees Hot on socials. */
 export function tabsOf(data: MemberStartData, viewer: PathViewer = GUEST): MemberTab[] {
 	const rate = { ...RATE, href: tasteHome(viewer) }
 	const forming = data.ratings < PERSONAL_AT
-	const shows = data.continue
+	const shows = data.shows
 	const movies = data.wishlist
 	const forYou = data.forYou
-	const hot = data.hot
+	const popular = data.popular
 	const tabs: MemberTab[] = [
 		{
-			key: "continue",
-			label: "Continue watching",
-			titles: (shows?.titles ?? []).map((show) => ({
-				card: show.card,
-				...(show.episode ? { line: { text: show.episode } } : {}),
-			})),
+			key: "shows",
+			label: "Your shows",
+			titles: (shows?.titles ?? []).map(showTitle),
 			total: shows?.total ?? 0,
 			href: MEMBER_HREF.shows,
 			pageName: "My shows",
@@ -107,10 +135,11 @@ export function tabsOf(data: MemberStartData, viewer: PathViewer = GUEST): Membe
 					? null
 					: {
 							title: "No shows yet",
-							body: "Track a show and its next episode waits here.",
+							body: "Track a show or add one to your Wishlist, and it waits here.",
 							ctas: [{ label: "Find a show", href: MEMBER_HREF.findShow }, BRING],
 						},
 			pending: false,
+			dealFrom: shows?.toStart ?? 0,
 		},
 		{
 			key: "wishlist",
@@ -133,6 +162,7 @@ export function tabsOf(data: MemberStartData, viewer: PathViewer = GUEST): Membe
 							],
 						},
 			pending: false,
+			dealFrom: movies?.total ?? 0,
 		},
 		{
 			key: "forYou",
@@ -160,31 +190,31 @@ export function tabsOf(data: MemberStartData, viewer: PathViewer = GUEST): Membe
 									ctas: [rate],
 								},
 			pending: forYou === undefined,
+			dealFrom: forYou?.total ?? 0,
 		},
 	]
 	if (data.hotOn)
 		tabs.push({
-			key: "hot",
-			label: "Hot",
-			titles: (hot?.titles ?? []).map((title) => ({
-				card: title.card,
-				line: { text: title.why, rank: title.rank },
-			})),
-			total: hot?.total ?? 0,
+			key: "popular",
+			label: "Popular now",
+			titles: (popular?.titles ?? []).map(popularTitle),
+			total: popular?.total ?? 0,
 			href: MEMBER_HREF.hot,
-			pageName: "Hot",
+			pageName: "Hot on socials",
 			counted: false,
 			strip:
-				hot === null
+				popular === null
 					? UNREAD
-					: !hot || hot.titles.length
+					: !popular || popular.titles.length
 						? null
 						: {
 								title: "Nothing measured yet today",
 								body: "The ranking updates once a day.",
-								ctas: [{ label: "Open Hot", href: MEMBER_HREF.hot }],
+								ctas: [{ label: "Open Hot on socials", href: MEMBER_HREF.hot }],
 							},
-			pending: hot === undefined,
+			pending: popular === undefined,
+			// The dice reorders what is shown.
+			dealFrom: 0,
 		})
 	return tabs
 }
@@ -199,9 +229,10 @@ export function orderTabs(tabs: readonly MemberTab[]): MemberTab[] {
 
 /** The end tile's two lines: a count only when the tile stands for more titles than the page has of the list. */
 export function tileText(tab: MemberTab, shown: number): { top: string; sub: string } {
-	if (tab.key === "hot") return { top: "See all", sub: `on ${tab.pageName}` }
+	// Popular now's page is the ranking's: its trending part has no page.
+	if (tab.key === "popular") return { top: "The ranking", sub: `on ${tab.pageName}` }
 	if (!tab.counted) return { top: "More", sub: `in ${tab.pageName}` }
-	if (tab.total >= MEMBER_LIST_SIZE - 1 || tab.total > shown)
+	if (tab.total >= MEMBER_DEAL_SIZE - 1 || tab.total > shown)
 		return { top: `See all ${tab.total}`, sub: `in ${tab.pageName}` }
 	return { top: "Open", sub: tab.pageName }
 }
@@ -217,17 +248,47 @@ export function inOrder(list: MemberTab, order: readonly number[] | undefined): 
 	return { ...list, titles: [...list.titles].sort((a, b) => at(a.card.key) - at(b.card.key)) }
 }
 
+/** The titles the dice moves: all but the `fixed` ones. */
+export const movable = (list: MemberTab) => list.titles.filter((title) => !title.fixed)
+
 /**
  * The list the dice deals anew from its whole pool (api.start.member-list.ts) rather than reordering what the page
- * has: the Wishlist and For you, while they have more titles than the page shows.
+ * has: the Wishlist and For you, and Your shows' Wishlist part, while their pool has more titles than the page shows
+ * of it.
  */
 export function dealtKey(list: MemberTab): DealtList | null {
 	const key = DEALT_LISTS.find((dealt) => dealt === list.key)
-	return key && !list.pending && list.total > list.titles.length ? key : null
+	const shown = movable(list).length
+	return key && !list.pending && shown > 0 && list.dealFrom > shown ? key : null
 }
 
 /** A list with the dice's deal in place of its titles. A deal with no titles leaves the list as it was. */
-export function withDeal(list: MemberTab, deal: MemberList<TitleCard> | undefined): MemberTab {
+export function withDeal(list: MemberTab, deal: MemberList<TabTitle> | undefined): MemberTab {
 	if (!deal?.titles.length) return list
-	return { ...list, titles: deal.titles.map((card) => ({ card })), total: deal.total }
+	return { ...list, titles: deal.titles, total: deal.total }
+}
+
+/** A deal as the list's posters: Your shows' shows with their lines, a Wishlist's or For you's cards as they are. */
+export function dealTitles(
+	list: DealtList,
+	deal: MemberList<TitleCard> | MemberList<YourShow>,
+): MemberList<TabTitle> {
+	return {
+		total: deal.total,
+		titles:
+			list === "shows"
+				? (deal as MemberList<YourShow>).titles.map(showTitle)
+				: (deal as MemberList<TitleCard>).titles.map((card) => ({ card })),
+	}
+}
+
+/**
+ * The dice's reorder of what a list shows (by the cards' keys): the titles it moves in a new order, the `fixed` ones
+ * in their places. Null when fewer than two titles move.
+ */
+export function shuffleOrder(list: MemberTab): number[] | null {
+	const moved = reshuffled(movable(list))
+	if (moved.length < 2) return null
+	let next = 0
+	return list.titles.map((title) => (title.fixed ? title.card.key : moved[next++].card.key))
 }

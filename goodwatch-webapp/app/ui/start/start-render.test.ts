@@ -164,29 +164,29 @@ test("a member's tabs: Something new is open, then the lists, the ones with titl
 	const order = (name: Member) => tabs(members[name]).map((tab) => tab.label)
 	assert.deepEqual(order("full"), [
 		"Something new",
-		"Continue watching",
+		"Your shows",
 		"Wishlist",
 		"For you",
-		"Hot",
+		"Popular now",
 	])
 	assert.deepEqual(order("noShows"), [
 		"Something new",
 		"Wishlist",
 		"For you",
-		"Hot",
-		"Continue watching",
+		"Popular now",
+		"Your shows",
 	])
 	assert.deepEqual(order("noWishlist"), [
 		"Something new",
-		"Continue watching",
+		"Your shows",
 		"For you",
-		"Hot",
+		"Popular now",
 		"Wishlist",
 	])
 	assert.deepEqual(order("new"), [
 		"Something new",
-		"Hot",
-		"Continue watching",
+		"Popular now",
+		"Your shows",
 		"Wishlist",
 		"For you",
 	])

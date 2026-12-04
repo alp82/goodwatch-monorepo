@@ -1,14 +1,15 @@
 // A member's start page (docs/implementation/start-page-redesign.md): the same room and roll as a guest's, without
 // the taste quiz (a member has For you), and with their own lists as tabs over the title card: Something new (the
-// roll), then Continue watching, Wishlist, For you and Hot, the ones with titles first. A tab fills the results with
+// roll), then Your shows, Wishlist, For you and Popular now, the ones with titles first. A tab fills the results with
 // its list, two rows of the site's cards and the way to the list's page.
 //
 // The dice acts on the tab that is open: on Something new it rolls another roll; on a list it shuffles that list with
 // the roll's motion, so a press always brings other titles up. The Wishlist and For you show a random deal of their
-// whole list, and the dice deals a new one (api.start.member-list.ts) that leaves out the titles on screen; a list the
-// page has whole (and Continue watching, Hot) is reordered in place.
+// whole list, and the dice deals a new one (api.start.member-list.ts) that leaves out the titles on screen; Your shows
+// keeps its shows in progress and with news in place and deals its Wishlist part the same way. A list the page has
+// whole (and Popular now) is reordered in place.
 //
-// For you and Hot can come later than the page (server/start-page/member.server.ts); their tabs are there from the
+// For you and Popular now can come later than the page (server/start-page/member.server.ts); their tabs are there from the
 // start and show empty places until the list arrives, so nothing moves when it does. A member with nothing on any
 // list gets the first steps under the results. Nothing on this page writes.
 import { ArrowRightIcon } from "@heroicons/react/20/solid"
@@ -16,7 +17,6 @@ import { Link } from "@remix-run/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type { Roll } from "~/domain/start-roll/roll"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
-import type { TitleCard } from "~/server/title-cards.server"
 import type { StartTitle } from "~/ui/living-room/living-room-data"
 import { usePathViewer } from "~/ui/navigation/NavigationContext"
 import { Segmented } from "~/ui/selection/Segmented"
@@ -31,7 +31,7 @@ import { RollStage } from "../roll/RollStage"
 import { RollTrail } from "../roll/RollTrail"
 import { StickyRoll } from "../roll/StickyRoll"
 import { useLayout } from "../roll/browser"
-import { MEMBER_LAYOUT, faceOf, reshuffled, tagKey } from "../roll/roll-model"
+import { MEMBER_LAYOUT, faceOf, tagKey } from "../roll/roll-model"
 import { useOutOfSight } from "../roll/useOutOfSight"
 import { useRoll } from "../roll/useRoll"
 import { useRollPage } from "../roll/useRollPage"
@@ -39,9 +39,12 @@ import { FirstSteps } from "./FirstSteps"
 import { fetchListDeal } from "./list-deal"
 import {
 	type TabKey,
+	type TabTitle,
 	type Strip,
 	dealtKey,
 	inOrder,
+	movable,
+	shuffleOrder,
 	tabsOf,
 	orderTabs,
 	tileText,
@@ -92,9 +95,9 @@ function ListNote({ strip, wide }: { strip: Strip; wide?: boolean }) {
 	)
 }
 
-/** A list's shuffles: the dice's last deal (the Wishlist, For you), its order after a reorder, and how many. */
+/** A list's shuffles: the dice's last deal (Your shows, the Wishlist, For you), its order after a reorder, and how many. */
 type Shuffles = Partial<
-	Record<TabKey, { deal?: MemberList<TitleCard>; order?: number[]; count: number }>
+	Record<TabKey, { deal?: MemberList<TabTitle>; order?: number[]; count: number }>
 >
 
 export function MemberStart({
@@ -155,24 +158,21 @@ export function MemberStart({
 	const onShuffle = useCallback(() => {
 		if (!list || dealing) return
 		const key = list.key
-		const shuffled = (next: { deal?: MemberList<TitleCard>; order?: number[] }) => {
+		const shuffled = (next: { deal?: MemberList<TabTitle>; order?: number[] }) => {
 			setShuffles((was) => ({ ...was, [key]: { ...next, count: (was[key]?.count ?? 0) + 1 } }))
 			setChanges((n) => n + 1)
 		}
 		// What the page has, in a new order (also when a deal can't be read, so the press still shows).
 		const reorder = () => {
-			if (list.titles.length < 2) return
-			shuffled({
-				deal: shuffle?.deal,
-				order: reshuffled(list.titles).map((title) => title.card.key),
-			})
+			const order = shuffleOrder(list)
+			if (order) shuffled({ deal: shuffle?.deal, order })
 		}
 		const dealt = dealtKey(list)
 		if (!dealt) return reorder()
 		setDealing(key)
 		fetchListDeal(
 			dealt,
-			list.titles.map((title) => title.card.key),
+			movable(list).map((title) => title.card.key),
 			language,
 		)
 			.then((deal) => (deal.titles.length ? shuffled({ deal }) : reorder()))
@@ -192,7 +192,7 @@ export function MemberStart({
 		const all = memberShelf(
 			{
 				wishlist: listKey === "wishlist" ? null : data.wishlist,
-				continue: listKey === "continue" ? null : data.continue,
+				shows: listKey === "shows" ? null : data.shows,
 				forYou: listKey === "forYou" ? null : data.forYou,
 			},
 			titles,
@@ -214,17 +214,17 @@ export function MemberStart({
 
 	// A member with nothing on any list (and nothing still on its way): the first steps.
 	const fresh =
-		!!data.continue &&
+		!!data.shows &&
 		!!data.wishlist &&
 		data.forYou !== undefined &&
-		!data.continue.titles.length &&
+		!data.shows.titles.length &&
 		!data.wishlist.titles.length &&
 		!data.forYou?.titles.length
 
 	const others = useMemo(() => rolls.filter((other) => other.id !== roll?.id), [rolls, roll?.id])
 	const name = list?.label ?? roll?.label ?? "Something new"
 	const tile = list ? tileText(list, list.titles.length) : null
-	const canShuffle = !!list && !list.pending && (list.titles.length > 1 || !!dealtKey(list))
+	const canShuffle = !!list && !list.pending && (movable(list).length > 1 || !!dealtKey(list))
 	const dice = list
 		? {
 				face: faceOf(`${list.key}:${shuffle?.count ?? 0}`),
@@ -382,7 +382,7 @@ export function MemberStart({
 function useArrived(data: MemberStartData, later: MemberStartLater | undefined): MemberStartData {
 	const [arrived, setArrived] = useState<ArrivedLists>({})
 	const forYou = later?.forYou
-	const hot = later?.hot
+	const popular = later?.popular
 	useEffect(() => {
 		let live = true
 		const join = <K extends keyof ArrivedLists>(
@@ -398,10 +398,13 @@ function useArrived(data: MemberStartData, later: MemberStartLater | undefined):
 				},
 			)
 		join("forYou", forYou)
-		join("hot", hot)
+		join("popular", popular)
 		return () => {
 			live = false
 		}
-	}, [forYou, hot])
-	return useMemo(() => withArrived(data, { forYou, hot }, arrived), [data, forYou, hot, arrived])
+	}, [forYou, popular])
+	return useMemo(
+		() => withArrived(data, { forYou, popular }, arrived),
+		[data, forYou, popular, arrived],
+	)
 }

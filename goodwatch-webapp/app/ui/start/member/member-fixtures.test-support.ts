@@ -1,7 +1,7 @@
 // Members with more and less on their lists, for the tabs' and the render tests: one with a full start,
 // a few of everything, no shows, an empty Wishlist, and a brand new member with nothing yet.
 import type { TitleCard } from "~/server/title-cards.server"
-import type { MemberStartData } from "./member-data"
+import type { MemberStartData, YourShow } from "./member-data"
 
 export function card(
 	mediaType: "movie" | "show",
@@ -31,47 +31,52 @@ export function card(
 
 const range = (from: number, n: number) => Array.from({ length: n }, (_, i) => from + i)
 
-const shows = (n: number) =>
-	range(1, n).map((id) => ({
-		card: card("show", id),
-		episode: `S1 E${id} · Pilot`,
-	}))
+/** Your shows: two in progress, one with a new season, then Wishlist shows (`n` in all). */
+const shows = (n: number): YourShow[] =>
+	range(1, n).map((id) =>
+		id <= 2
+			? { card: card("show", id), part: "watching", line: `S1 E${id} · Pilot` }
+			: id === 3
+				? { card: card("show", id), part: "new", line: "New season · S2 E1" }
+				: { card: card("show", id), part: "wishlist", line: "On your Wishlist" },
+	)
 const movies = (n: number) => range(101, n).map((id) => card("movie", id))
 const forYou = (n: number) =>
 	range(201, n).map((id) => card(id % 2 ? "movie" : "show", id, { match: 90 - (id % 10) }))
-const hot = (n: number) =>
-	range(301, n).map((id, i) => ({
-		card: card("movie", id),
-		rank: i + 1,
-		why: "New trailer · today",
-	}))
+/** Popular now: `ranked` titles of the ranking, then trending ones up to `n`. */
+const popular = (n: number, ranked = 10) =>
+	range(301, n).map((id, i) =>
+		i < ranked
+			? { card: card("movie", id), rank: i + 1, line: "New trailer · today" }
+			: { card: card("show", id), rank: null, line: "Trending this week on Netflix" },
+	)
 
 const list = <T>(titles: T[], total = titles.length) => ({ titles, total })
 
 /**
- * Everything on every list: twelve shows and hot titles, a deal of sixteen from the Wishlist and For you (more in
- * all), 905 ratings, Hot on socials on.
+ * Everything on every list: sixteen of each, Your shows with 13 of its 30 Wishlist shows, a deal of sixteen from the
+ * Wishlist and For you (more in all), 905 ratings, Hot on socials on.
  */
 export const FULL: MemberStartData = {
 	ratings: 905,
-	continue: list(shows(12), 14),
+	shows: { ...list(shows(16), 33), toStart: 30 },
 	wishlist: list(movies(16), 40),
 	forYou: list(forYou(16), 160),
 	hotOn: true,
-	hot: list(hot(12)),
+	popular: list(popular(16)),
 }
 
 /** One show in progress, two Wishlist movies, four ratings: For you is still forming. */
 export const FEW: MemberStartData = {
 	...FULL,
 	ratings: 4,
-	continue: list(shows(1)),
+	shows: { ...list(shows(1)), toStart: 0 },
 	wishlist: list(movies(2)),
 	forYou: list(forYou(9)),
 }
 
-/** No shows to continue. */
-export const NO_SHOWS: MemberStartData = { ...FULL, continue: list([]) }
+/** No shows at all. */
+export const NO_SHOWS: MemberStartData = { ...FULL, shows: { ...list([]), toStart: 0 } }
 
 /** An empty Wishlist. */
 export const NO_WISHLIST: MemberStartData = { ...FULL, wishlist: list([]) }
@@ -80,7 +85,7 @@ export const NO_WISHLIST: MemberStartData = { ...FULL, wishlist: list([]) }
 export const NEW: MemberStartData = {
 	...FULL,
 	ratings: 0,
-	continue: list([]),
+	shows: { ...list([]), toStart: 0 },
 	wishlist: list([]),
 	forYou: list([]),
 }

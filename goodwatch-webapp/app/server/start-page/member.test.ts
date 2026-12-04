@@ -9,7 +9,8 @@ import type { Taste } from "~/server/taste/index.server"
 import type { ViewerContext } from "~/server/viewer.server"
 import type { MemberStart, MemberStartReads } from "./member.server.ts"
 
-const { POOL_KEEP_MS, dealMemberList, loadMemberStart } = await import("./member.server.ts")
+const { POOL_KEEP_MS, dealMemberList, dealYourShows, loadMemberStart } =
+	await import("./member.server.ts")
 const { card, seeded } = await import("../../ui/start/member/member-fixtures.test-support.ts")
 const { MEMBER_DEAL_SIZE } = await import("../../ui/start/member/member-data.ts")
 
@@ -21,7 +22,13 @@ const sorted = (keys: readonly number[]) => [...keys].sort((a, b) => a - b)
 let members = 0
 const member = () => `member-${++members}`
 
-const ctx = { services: [8, 9], country: "DE" } as unknown as ViewerContext
+const ctx = {
+	services: [8, 9],
+	country: "DE",
+	// Seen: a trending movie; hidden: a trending show.
+	seen: new Set([1e12 + 403]),
+	hidden: new Set([2e12 + 404]),
+} as unknown as ViewerContext
 const taste = (ratings: number) => ({ ratings }) as unknown as Taste
 
 const row = (id: number, activeAt: number, next = true) =>
@@ -70,6 +77,9 @@ function fakeReads(over: Partial<MemberStartReads> = {}, ratings = 40) {
 		forYou: async (_ctx, kind) =>
 			note(`forYou:${kind}`, kind === "movie" ? [movie(201), movie(203)] : [show(202)]),
 		hotEnabled: () => true,
+		// The week's trending, best first: one in the ranking, one seen, one hidden.
+		trending: async () =>
+			note("trending", [show(302), movie(401), movie(403), show(404), show(405)]),
 		hot: async () =>
 			note("hot", [
 				{
@@ -102,7 +112,7 @@ async function settled({ data, later }: MemberStart) {
 	return {
 		...data,
 		...(later.forYou ? { forYou: await later.forYou } : {}),
-		...(later.hot ? { hot: await later.hot } : {}),
+		...(later.popular ? { popular: await later.popular } : {}),
 	}
 }
 
@@ -128,16 +138,18 @@ test("reads every list and shapes it for the start", async () => {
 	const { reads } = fakeReads()
 	const start = await settled(await loadMemberStart(request, member(), reads))
 	assert.equal(start.ratings, 40)
-	// Continue, then Pick up; a show without a next episode has no line.
+	// In progress, then Pick up (a show without a next episode has no line), then the Wishlist's shows.
 	assert.deepEqual(
-		start.continue?.titles.map((s) => [s.card.tmdb_id, s.episode]),
+		start.shows?.titles.map((s) => [s.card.tmdb_id, s.part, s.line]),
 		[
-			[1, "S2 E1 · Episode name 1"],
-			[2, "S2 E2 · Episode name 2"],
-			[3, null],
+			[1, "watching", "S2 E1 · Episode name 1"],
+			[2, "watching", "S2 E2 · Episode name 2"],
+			[3, "pickUp", null],
+			[50, "wishlist", "On your Wishlist"],
 		],
 	)
-	assert.equal(start.continue?.total, 3)
+	assert.equal(start.shows?.total, 4)
+	assert.equal(start.shows?.toStart, 1)
 	// The Wishlist and For you: their whole (short) lists, in a dealt order.
 	assert.deepEqual(sorted(start.wishlist?.titles.map((c) => c.key) ?? []), [movie(101), movie(102)])
 	assert.equal(start.wishlist?.total, 2)
@@ -148,13 +160,17 @@ test("reads every list and shapes it for the start", async () => {
 	])
 	assert.equal(start.forYou?.total, 3)
 	assert.equal(start.hotOn, true)
+	// The ranking, then the week's trending: not twice, not seen, not hidden.
 	assert.deepEqual(
-		start.hot?.titles.map((t) => [t.card.key, t.rank, t.why]),
+		start.popular?.titles.map((t) => [t.card.key, t.rank, t.line]),
 		[
 			[1e12 + 301, 1, "New trailer · today"],
 			[2e12 + 302, 2, "New season · yesterday"],
+			[1e12 + 401, null, "Trending this week"],
+			[2e12 + 405, null, "Trending this week"],
 		],
 	)
+	assert.equal(start.popular?.total, 4)
 })
 
 test("the reads start side by side: none waits for another list", async () => {
@@ -173,6 +189,7 @@ test("the reads start side by side: none waits for another list", async () => {
 		wishlist: held("wishlist", () => [] as number[]),
 		forYou: (_ctx, kind) => held(`forYou:${kind}`, () => [] as number[])(),
 		hot: held("hot", () => []),
+		trending: held("trending", () => []),
 	})
 	const pending = loadMemberStart(request, member(), reads)
 	await new Promise((resolve) => setTimeout(resolve, 0))
@@ -181,6 +198,7 @@ test("the reads start side by side: none waits for another list", async () => {
 		"forYou:show",
 		"hot",
 		"tonightParts",
+		"trending",
 		"wishlist",
 	])
 	for (const open of Object.values(gates)) open()
@@ -194,12 +212,13 @@ test("For you isn't read without a single rating", async () => {
 	assert.deepEqual(start.forYou, { titles: [], total: 0 })
 })
 
-test("Hot on socials isn't read while the member doesn't see it", async () => {
+test("Popular now isn't read while the member doesn't see Hot on socials", async () => {
 	const { reads, asked } = fakeReads({ hotEnabled: () => false })
 	const start = await settled(await loadMemberStart(request, member(), reads))
 	assert.ok(!asked.includes("hot"))
+	assert.ok(!asked.includes("trending"))
 	assert.equal(start.hotOn, false)
-	assert.equal(start.hot, null)
+	assert.equal(start.popular, null)
 })
 
 test("a failed read leaves its list null and the rest of the start", async () => {
@@ -212,40 +231,133 @@ test("a failed read leaves its list null and the rest of the start", async () =>
 		const { reads } = fakeReads({
 			wishlist: fail,
 			hot: fail,
+			trending: fail,
 			tonightParts: fail,
 		})
 		const start = await settled(await loadMemberStart(request, member(), reads))
 		assert.equal(start.wishlist, null)
-		assert.equal(start.hot, null)
+		assert.equal(start.popular, null)
 		assert.equal(start.hotOn, true)
-		assert.equal(start.continue, null)
+		assert.equal(start.shows, null)
 		assert.equal(start.forYou?.titles.length, 3)
 	} finally {
 		console.error = error
 	}
 })
 
-test("Continue lists its first shows and counts them all", async () => {
-	const shows = Array.from({ length: 13 }, (_, i) => row(i + 1, i === 12 ? 99 : 1))
+test("Your shows lists its first sixteen in order and counts them all; one card read for them", async () => {
+	const shows = Array.from({ length: 13 }, (_, i) => row(i + 1, 100 - i))
 	const { reads, asked } = fakeReads({
 		tonightParts: async () =>
 			parts({
 				shows: {
 					continue: shows,
 					pickUp: [],
-					start: [],
+					start: Array.from({ length: 10 }, (_, i) => ({ id: 60 + i })),
 				} as unknown as TonightParts["shows"],
 			}),
 	})
 	const { data: start } = await loadMemberStart(request, member(), reads)
-	assert.equal(start.continue?.titles.length, 12)
-	assert.ok(!start.continue?.titles.some((s) => s.card.tmdb_id === 13))
-	assert.equal(start.continue?.total, 13)
-	// One read for the twelve listed shows.
-	assert.ok(asked.includes("cards:12"))
+	// Thirteen in progress, then the Wishlist's first three, in My shows' order (not dealt).
+	assert.deepEqual(
+		start.shows?.titles.map((s) => s.card.tmdb_id),
+		[...Array.from({ length: 13 }, (_, i) => i + 1), 60, 61, 62],
+	)
+	assert.equal(start.shows?.total, 23)
+	assert.equal(start.shows?.toStart, 10)
+	// The thirteen and the room left (three) with a few spare.
+	assert.ok(asked.includes("cards:20"))
 })
 
-test("the page doesn't wait for For you and Hot on socials", async () => {
+test("the dice on Your shows keeps the shows in progress and deals the Wishlist part from all its shows", async () => {
+	const userId = member()
+	const toStart = Array.from({ length: 40 }, (_, i) => ({ id: 600 + i }))
+	let partsReads = 0
+	const { reads } = fakeReads({
+		tonightParts: async () => {
+			partsReads++
+			return parts({
+				shows: {
+					continue: [row(1, 10), row(2, 20)],
+					pickUp: [],
+					start: toStart,
+				} as unknown as TonightParts["shows"],
+			})
+		},
+	})
+	const { data } = await loadMemberStart(request, userId, reads, 0, seeded(1))
+	const first = data.shows?.titles ?? []
+	assert.deepEqual(
+		first.map((s) => s.card.tmdb_id),
+		[1, 2, ...Array.from({ length: 14 }, (_, i) => 600 + i)],
+	)
+	const shown = first.filter((s) => s.part === "wishlist").map((s) => s.card.key)
+	const next = await dealYourShows(request, userId, shown, reads, seeded(2), 1000)
+	assert.equal(next.titles.length, MEMBER_DEAL_SIZE)
+	assert.deepEqual(
+		next.titles.slice(0, 2).map((s) => s.card.tmdb_id),
+		[1, 2],
+	)
+	const dealt = next.titles.slice(2)
+	assert.ok(dealt.every((s) => s.part === "wishlist" && s.line === "On your Wishlist"))
+	assert.ok(!dealt.some((s) => shown.includes(s.card.key)))
+	assert.equal(next.toStart, 40)
+	assert.equal(next.total, 42)
+	// The kept pool served the dice.
+	assert.equal(partsReads, 1)
+})
+
+test("Popular now: the ranking first, filled to sixteen with the week's trending; either part alone still makes it", async () => {
+	const ranking = Array.from({ length: 6 }, (_, i) => ({
+		mediaType: "movie" as const,
+		tmdbId: 300 + i,
+		rank: i + 1,
+		why: "Talked about",
+	}))
+	const week = Array.from({ length: 30 }, (_, i) => show(700 + i))
+	const { reads, asked } = fakeReads({ hot: async () => ranking, trending: async () => week })
+	const start = await settled(await loadMemberStart(request, member(), reads))
+	assert.equal(start.popular?.titles.length, MEMBER_DEAL_SIZE)
+	assert.deepEqual(
+		start.popular?.titles.map((t) => t.rank),
+		[1, 2, 3, 4, 5, 6, ...Array(10).fill(null)],
+	)
+	assert.deepEqual(
+		start.popular?.titles.slice(6).map((t) => t.card.tmdb_id),
+		Array.from({ length: 10 }, (_, i) => 700 + i),
+	)
+	// One card read: the six, the ten to fill and a few spare.
+	assert.ok(asked.includes("cards:20"))
+
+	const error = console.error
+	console.error = () => {}
+	try {
+		const fail = async () => {
+			throw new Error("down")
+		}
+		const noRanking = await settled(
+			await loadMemberStart(
+				request,
+				member(),
+				fakeReads({ hot: fail, trending: async () => week }).reads,
+			),
+		)
+		assert.equal(noRanking.popular?.titles.length, MEMBER_DEAL_SIZE)
+		assert.ok(noRanking.popular?.titles.every((t) => t.rank === null))
+		const noTrending = await settled(
+			await loadMemberStart(
+				request,
+				member(),
+				fakeReads({ hot: async () => ranking, trending: fail }).reads,
+			),
+		)
+		assert.equal(noTrending.popular?.titles.length, 6)
+	} finally {
+		console.error = error
+	}
+})
+
+test("the page doesn't wait for For you and Popular now", async () => {
 	const forYou = gated(() => [movie(201)])
 	const hot = gated(() => [
 		{ mediaType: "movie" as const, tmdbId: 301, rank: 1, why: "New trailer" },
@@ -255,9 +367,9 @@ test("the page doesn't wait for For you and Hot on socials", async () => {
 	// Both were asked for at once, and the page came without them.
 	assert.ok(forYou.asked && hot.asked)
 	assert.equal(data.forYou, undefined)
-	assert.equal(data.hot, undefined)
-	assert.ok(data.continue?.titles.length)
-	assert.ok(later.forYou && later.hot)
+	assert.equal(data.popular, undefined)
+	assert.ok(data.shows?.titles.length)
+	assert.ok(later.forYou && later.popular)
 	forYou.open()
 	hot.open()
 	assert.deepEqual(
@@ -265,8 +377,8 @@ test("the page doesn't wait for For you and Hot on socials", async () => {
 		[1e12 + 201],
 	)
 	assert.deepEqual(
-		(await later.hot)?.titles.map((t) => t.card.key),
-		[1e12 + 301],
+		(await later.popular)?.titles.map((t) => t.card.key),
+		[1e12 + 301, 2e12 + 302, 1e12 + 401, 2e12 + 405],
 	)
 })
 
@@ -288,10 +400,10 @@ test("a member with nothing on their own lists still doesn't wait: the page open
 		hot: hot.read,
 	})
 	const { data, later } = await loadMemberStart(request, member(), reads)
-	assert.deepEqual(data.continue, { titles: [], total: 0 })
+	assert.deepEqual(data.shows, { titles: [], total: 0, toStart: 0 })
 	assert.equal(data.forYou, undefined)
-	assert.equal(data.hot, undefined)
-	assert.ok(later.forYou && later.hot)
+	assert.equal(data.popular, undefined)
+	assert.ok(later.forYou && later.popular)
 	forYou.open()
 	hot.open()
 })
@@ -300,7 +412,7 @@ test("For you without ratings is known to be empty: nothing to wait for", async 
 	const { reads } = fakeReads({ hotEnabled: () => false }, 0)
 	const { data, later } = await loadMemberStart(request, member(), reads)
 	assert.deepEqual(data.forYou, { titles: [], total: 0 })
-	assert.equal(data.hot, null)
+	assert.equal(data.popular, null)
 	assert.deepEqual(later, {})
 })
 

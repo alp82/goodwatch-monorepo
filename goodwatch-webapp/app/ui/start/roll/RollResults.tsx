@@ -166,7 +166,7 @@ function listCards(list: MemberTab, layout: Layout): Card[] {
 						<p
 							className="roll-under"
 							title={title.line.text}
-							{...(title.line.rank !== undefined ? { "data-why": "" } : {})}
+							{...(title.line.rank !== undefined || title.line.why ? { "data-why": "" } : {})}
 						>
 							{title.line.rank !== undefined ? <b>{title.line.rank}</b> : null}
 							{title.line.text}

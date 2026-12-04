@@ -96,7 +96,7 @@ export default function Index() {
 	const later = useMemo(
 		() => ({
 			forYou: "forYouLater" in data ? data.forYouLater : undefined,
-			hot: "hotLater" in data ? data.hotLater : undefined,
+			popular: "popularLater" in data ? data.popularLater : undefined,
 		}),
 		[data],
 	)

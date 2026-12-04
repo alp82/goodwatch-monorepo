@@ -1,15 +1,17 @@
-// The dice on a member's Wishlist or For you tab (docs/implementation/start-page-redesign.md): a new random deal from
-// the whole list. GET only, read only, signed-in members only, nothing stored or recorded (no list exposure, no
-// history), never cached.
+// The dice on a member's Your shows, Wishlist or For you tab (docs/implementation/start-page-redesign.md, "Member
+// lists"): a new random deal from the whole list. GET only, read only, signed-in members only, nothing stored or
+// recorded (no list exposure, no history), never cached.
 // /api/start/member-list?list=wishlist&shown=key,key  ->  { titles, total }: MEMBER_DEAL_SIZE of the member's titles,
 // leaving out the ones on screen (`shown`, their title keys) while the list has others.
+// /api/start/member-list?list=shows&shown=key,key  ->  { titles, total, toStart }: Your shows, the shows in progress
+// and with news as they are, the Wishlist part dealt anew.
 import { type LoaderFunctionArgs, json } from "@remix-run/node"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { rateLimiter } from "~/server/rate-limit.server"
-import { dealMemberList } from "~/server/start-page/member.server"
+import { dealMemberList, dealYourShows } from "~/server/start-page/member.server"
 import { NO_STORE, memberListQuery, refuseStartRead } from "~/server/start-page/start-api.server"
 import type { TitleCard } from "~/server/title-cards.server"
-import type { MemberList } from "~/ui/start/member/member-data"
+import type { MemberList, YourShows } from "~/ui/start/member/member-data"
 import { getUserIdFromRequest } from "~/utils/auth"
 
 async function canonicalLoader({ request }: LoaderFunctionArgs) {
@@ -19,10 +21,16 @@ async function canonicalLoader({ request }: LoaderFunctionArgs) {
 	if (!userId) return json({ error: "Sign in required" }, { status: 401, headers: NO_STORE })
 	const query = memberListQuery(new URL(request.url).searchParams)
 	if (!query)
-		return json({ error: "list must be wishlist or forYou" }, { status: 400, headers: NO_STORE })
+		return json(
+			{ error: "list must be shows, wishlist or forYou" },
+			{ status: 400, headers: NO_STORE },
+		)
 	try {
-		const list = await dealMemberList(request, userId, query.list, query.shown)
-		return json<MemberList<TitleCard>>(list, { headers: NO_STORE })
+		const list =
+			query.list === "shows"
+				? await dealYourShows(request, userId, query.shown)
+				: await dealMemberList(request, userId, query.list, query.shown)
+		return json<MemberList<TitleCard> | YourShows>(list, { headers: NO_STORE })
 	} catch (error) {
 		console.error("Member start: dealing a list failed", error)
 		return json({ error: "Couldn't deal the list" }, { status: 503, headers: NO_STORE })

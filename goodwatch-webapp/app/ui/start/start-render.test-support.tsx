@@ -95,11 +95,11 @@ console.log(
 		members: Object.fromEntries(
 			Object.entries(MEMBERS).map(([name, data]) => [name, member(data)]),
 		),
-		// For you and Hot still on their way, as the server sends a full member's page.
+		// For you and Popular now still on their way, as the server sends a full member's page.
 		later: (() => {
-			const { forYou: _f, hot: _h, ...data } = FULL
+			const { forYou: _f, popular: _p, ...data } = FULL
 			const never = new Promise<never>(() => {})
-			return member(data, { forYou: never, hot: never })
+			return member(data, { forYou: never, popular: never })
 		})(),
 		plain: member(FULL, undefined, [DARK_COMEDY, NEXT]),
 	})}`,

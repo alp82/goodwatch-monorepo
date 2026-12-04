@@ -9,6 +9,7 @@
 //
 // Framework-free with the limiter passed in, so start-api.test.ts runs it as it is.
 import { createHash } from "node:crypto"
+import type { DealtList } from "~/ui/start/member/member-data"
 
 type Window = { limit: number; seconds: number }
 type Verdict = { allowed: true } | { allowed: false; retryAfterSeconds: number }
@@ -32,7 +33,7 @@ export const START_LIMITS = {
 		{ limit: 60, seconds: 60 },
 		{ limit: 600, seconds: 3600 },
 	],
-	// A member's dice on the Wishlist or For you: one deal per press, its cards read each time.
+	// A member's dice on Your shows, the Wishlist or For you: one deal per press, its cards read each time.
 	"member-list": [
 		{ limit: 60, seconds: 60 },
 		{ limit: 600, seconds: 3600 },
@@ -131,20 +132,23 @@ export function tagChoicesQuery(
 	}
 }
 
+/** The lists a member's dice deals (member-data.ts DEALT_LISTS; repeated here so this module loads without it). */
+const DEALT: readonly DealtList[] = ["shows", "wishlist", "forYou"]
+
 /** The title keys a request may name: a movie's (1e12 + id) or a show's (2e12 + id). */
 const TITLE_KEY = /^[12]\d{12}$/
 /** The most titles a deal leaves out: the deal on screen, with room to spare. */
 const MAX_SHOWN = 40
 
 /**
- * `/api/start/member-list`: which dealt list (`wishlist` or `forYou`), and the titles on screen to leave out (their
- * keys); null when `list` is neither. Keys that can't be a title's are dropped.
+ * `/api/start/member-list`: which dealt list (`shows`, `wishlist` or `forYou`), and the titles on screen to leave out
+ * (their keys); null for any other list. Keys that can't be a title's are dropped.
  */
 export function memberListQuery(
 	params: URLSearchParams,
-): { list: "wishlist" | "forYou"; shown: number[] } | null {
-	const list = params.get("list")
-	if (list !== "wishlist" && list !== "forYou") return null
+): { list: DealtList; shown: number[] } | null {
+	const list = DEALT.find((dealt) => dealt === params.get("list"))
+	if (!list) return null
 	return {
 		list,
 		shown: [

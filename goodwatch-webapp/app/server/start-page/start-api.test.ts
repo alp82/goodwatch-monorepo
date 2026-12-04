@@ -185,13 +185,24 @@ test("a tag menu's request: a roll's id, a tag's place or add, and a short searc
 		assert.equal(tagChoicesQuery(params(query)), null, query)
 })
 
-test("a member list's deal: the Wishlist or For you, and only title keys left out", () => {
+test("a member list's deal: Your shows, the Wishlist or For you, and only title keys left out", () => {
 	assert.deepEqual(memberListQuery(params("list=wishlist&shown=1000000000603,2000000001399")), {
 		list: "wishlist",
 		shown: [1000000000603, 2000000001399],
 	})
 	assert.deepEqual(memberListQuery(params("list=forYou")), { list: "forYou", shown: [] })
-	for (const query of ["", "list=continue", "list=hot", "list=WISHLIST", "list=wishlist,forYou"])
+	assert.deepEqual(memberListQuery(params("list=shows&shown=2000000001399")), {
+		list: "shows",
+		shown: [2000000001399],
+	})
+	for (const query of [
+		"",
+		"list=continue",
+		"list=hot",
+		"list=popular",
+		"list=WISHLIST",
+		"list=wishlist,forYou",
+	])
 		assert.equal(memberListQuery(params(query)), null, query)
 	// Anything that can't be a title's key is dropped; a key named twice counts once.
 	assert.deepEqual(
