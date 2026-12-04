@@ -15,22 +15,11 @@ import {
 import type { AddressInfo, Socket } from "node:net"
 import { Duplex } from "node:stream"
 import { type TestContext, test } from "node:test"
-import {
-	brotliCompressSync,
-	brotliDecompressSync,
-	gunzipSync,
-	gzipSync,
-} from "node:zlib"
-import {
-	SHARED_PAGE_CACHE_CONTROL,
-	applyCachePolicy,
-} from "./cache-identity.server.ts"
+import { brotliCompressSync, brotliDecompressSync, gunzipSync, gzipSync } from "node:zlib"
+import { SHARED_PAGE_CACHE_CONTROL, applyCachePolicy } from "./cache-identity.server.ts"
 import { SHARE_LIST_PAGE_CACHE_CONTROL } from "../utils/auth-cookie.ts"
 import { HtmlStream } from "./html-stream.server.ts"
-import {
-	renderMetrics,
-	resetMetricsForTest,
-} from "./metrics/registry.server.ts"
+import { renderMetrics, resetMetricsForTest } from "./metrics/registry.server.ts"
 import {
 	type PageCacheOptions,
 	TRACKING_PARAMETERS,
@@ -95,35 +84,27 @@ async function fixture(t: TestContext, options: PageCacheOptions = {}) {
 		app.urls.push(incoming.url ?? "")
 		const headers = new Headers()
 		for (const [name, value] of Object.entries(incoming.headers))
-			if (value !== undefined)
-				headers.set(name, Array.isArray(value) ? value.join(", ") : value)
-		const request = new Request(
-			`http://${incoming.headers.host}${incoming.url}`,
-			{ method: incoming.method, headers },
-		)
-		const body = Buffer.from(
-			`${app.body}:${headers.get("accept-language") ?? "en-US"}`,
-		)
+			if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value)
+		const request = new Request(`http://${incoming.headers.host}${incoming.url}`, {
+			method: incoming.method,
+			headers,
+		})
+		const body = Buffer.from(`${app.body}:${headers.get("accept-language") ?? "en-US"}`)
 		if (app.delay) await app.delay
 		if (response.destroyed) return
 		const outgoing = new Headers({
 			"Cache-Control": app.policy,
 			"Content-Type": "text/html",
 			"X-Custom": "preserved",
-			"Server-Timing": "data;dur=500.0, stats_details;dur=120.0, stats_cache_miss;dur=1.0, portrait_fingerprint;dur=50.0, portrait_fingerprint_cache_hit;dur=2.0, render;dur=30.0",
+			"Server-Timing":
+				"data;dur=500.0, stats_details;dur=120.0, stats_cache_miss;dur=1.0, portrait_fingerprint;dur=50.0, portrait_fingerprint_cache_hit;dur=2.0, render;dur=30.0",
 		})
 		if (app.cookie) outgoing.set("Set-Cookie", "foo=bar")
 		if (app.location) response.setHeader("Location", app.location)
 		if (app.mediaFailed) noteMediaReadFailure()
 		protectMediaResponse(outgoing)
 		const decision = applyCachePolicy(request, app.status, outgoing)
-		const offer = cache.wants(
-			request,
-			app.status,
-			outgoing,
-			decision,
-			app.policy,
-		)
+		const offer = cache.wants(request, app.status, outgoing, decision, app.policy)
 		if (app.mediaFailedAfterOffer) {
 			noteMediaReadFailure()
 			protectMediaResponse(outgoing)
@@ -144,11 +125,7 @@ async function fixture(t: TestContext, options: PageCacheOptions = {}) {
 		server.close()
 	})
 	const port = memory ? 0 : (server.address() as AddressInfo).port
-	function inMemory(
-		path: string,
-		headers: Record<string, string>,
-		method: string,
-	) {
+	function inMemory(path: string, headers: Record<string, string>, method: string) {
 		const parts: Buffer[] = []
 		const socket = new Duplex({
 			read() {},
@@ -169,15 +146,9 @@ async function fixture(t: TestContext, options: PageCacheOptions = {}) {
 				const wire = Buffer.concat(parts)
 				const split = wire.indexOf("\r\n\r\n")
 				const result: IncomingHttpHeaders = {}
-				for (const line of wire
-					.subarray(0, split)
-					.toString()
-					.split("\r\n")
-					.slice(1)) {
+				for (const line of wire.subarray(0, split).toString().split("\r\n").slice(1)) {
 					const colon = line.indexOf(":")
-					result[line.slice(0, colon).toLowerCase()] = line
-						.slice(colon + 1)
-						.trim()
+					result[line.slice(0, colon).toLowerCase()] = line.slice(colon + 1).trim()
 				}
 				response.emit("close")
 				resolve({
@@ -196,11 +167,8 @@ async function fixture(t: TestContext, options: PageCacheOptions = {}) {
 		method = "GET",
 	): Promise<Answer> {
 		if (memory)
-			return inMemory(
-				path,
-				{ host: "example.test", "accept-encoding": "gzip", ...headers },
-				method,
-			).promise
+			return inMemory(path, { host: "example.test", "accept-encoding": "gzip", ...headers }, method)
+				.promise
 		return new Promise((resolve, reject) => {
 			const req = httpRequest(
 				{
@@ -277,20 +245,14 @@ test("normalization drops only decoded tracking names and keeps exact real param
 	for (const name of TRACKING_PARAMETERS) {
 		const tracking = name === "utm_*" ? "utm_source" : name
 		assert.equal(normalizePageUrl(`/x?${tracking}=value`), "/x")
-		assert.equal(
-			normalizePageUrl(`/x?a=%2f+%20&${tracking}=value&b=2`),
-			"/x?a=%2f+%20&b=2",
-		)
+		assert.equal(normalizePageUrl(`/x?a=%2f+%20&${tracking}=value&b=2`), "/x?a=%2f+%20&b=2")
 	}
 	assert.equal(
 		normalizePageUrl("/x?%75tm_source=z&UTM_source=kept&%xx=kept"),
 		"/x?UTM_source=kept&%xx=kept",
 	)
 	assert.equal(normalizePageUrl("/x?"), "/x")
-	assert.equal(
-		normalizePageUrl("http://example.test/a/../x?q=1&fbclid=2"),
-		"/x?q=1",
-	)
+	assert.equal(normalizePageUrl("http://example.test/a/../x?q=1&fbclid=2"), "/x?q=1")
 	assert.deepEqual(
 		pageCacheKey({ url: "/x?a=1", host: "EXAMPLE.test" }),
 		pageCacheKey({ url: "http://example.test/x?a=1", host: "example.test" }),
@@ -306,14 +268,9 @@ test("tracking variants hit the same entry; query and host remain separate; the 
 		"/page?fbclid=y&a=%2f&b=2",
 	])
 		assert.equal((await f.get(path)).headers["gw-page-cache"], "hit")
+	assert.equal((await f.get("/page?a=%2F&b=2")).headers["gw-page-cache"], "miss")
 	assert.equal(
-		(await f.get("/page?a=%2F&b=2")).headers["gw-page-cache"],
-		"miss",
-	)
-	assert.equal(
-		(await f.get("/page?a=%2f&b=2", { host: "other.test" })).headers[
-			"gw-page-cache"
-		],
+		(await f.get("/page?a=%2f&b=2", { host: "other.test" })).headers["gw-page-cache"],
 		"miss",
 	)
 	await f.get("/other?utm_source=one&fbclid=visitor-one")
@@ -359,10 +316,7 @@ test("stripTracking works on the raw target and restoreTracking puts the paramet
 	})
 	assert.equal(restoreTracking("/y", "fbclid=f"), "/y?fbclid=f")
 	assert.equal(restoreTracking("/y?a=1#top", "fbclid=f"), "/y?a=1&fbclid=f#top")
-	assert.equal(
-		restoreTracking("https://other.test/y", "fbclid=f"),
-		"https://other.test/y",
-	)
+	assert.equal(restoreTracking("https://other.test/y", "fbclid=f"), "https://other.test/y")
 	assert.equal(restoreTracking("//other.test/y", "fbclid=f"), "//other.test/y")
 	assert.equal(restoreTracking("/y", ""), "/y")
 })
@@ -373,10 +327,7 @@ test("a redirect of a request with tracking parameters keeps them", async (t) =>
 	f.app.location = "/canonical?a=1"
 	const answer = await f.get("/old?a=1&utm_source=share&fbclid=abc")
 	assert.equal(answer.status, 301)
-	assert.equal(
-		answer.headers.location,
-		"/canonical?a=1&utm_source=share&fbclid=abc",
-	)
+	assert.equal(answer.headers.location, "/canonical?a=1&utm_source=share&fbclid=abc")
 	assert.equal(f.app.urls.at(-1), "/old?a=1")
 	const plain = await f.get("/old?a=1")
 	assert.equal(plain.headers.location, "/canonical?a=1")
@@ -400,8 +351,7 @@ test("the fresh time can be capped below the response's own policy", async (t) =
 
 test("locale and front-cache policy have separate entries and replay their headers", async (t) => {
 	const f = await fixture(t)
-	for (const language of ["de-DE", "en-US"])
-		await f.warm("/page", { "accept-language": language })
+	for (const language of ["de-DE", "en-US"]) await f.warm("/page", { "accept-language": language })
 	await f.warm("/page", {
 		"gw-cache-identity": "anon;DE;de",
 		"accept-language": "de-DE",
@@ -423,8 +373,7 @@ test("members never read, count, lead or join; ordinary cookies do not bypass", 
 	const previous = process.env.SUPABASE_URL
 	process.env.SUPABASE_URL = "https://pagecache.supabase.co"
 	t.after(() => {
-		if (previous === undefined)
-			Reflect.deleteProperty(process.env, "SUPABASE_URL")
+		if (previous === undefined) Reflect.deleteProperty(process.env, "SUPABASE_URL")
 		else process.env.SUPABASE_URL = previous
 	})
 	resetMetricsForTest()
@@ -433,8 +382,7 @@ test("members never read, count, lead or join; ordinary cookies do not bypass", 
 	const before = f.cache.stats()
 	for (const path of ["/page", "/member", "/member", "/member"])
 		assert.equal(
-			(await f.get(path, { cookie: "sb-pagecache-auth-token.0=forged" }))
-				.headers["gw-page-cache"],
+			(await f.get(path, { cookie: "sb-pagecache-auth-token.0=forged" })).headers["gw-page-cache"],
 			"bypass",
 		)
 	assert.deepEqual(f.cache.stats(), before)
@@ -448,8 +396,9 @@ test("members never read, count, lead or join; ordinary cookies do not bypass", 
 		/goodwatch_page_cache_requests_total\{[^}]*result="(?:hit|stale|joined|miss)",audience="member"\}/,
 	)
 	assert.equal(
-		(await f.get("/page", { cookie: "_ga=123; ph_foo=bar; gw_browser=1" }))
-			.headers["gw-page-cache"],
+		(await f.get("/page", { cookie: "_ga=123; ph_foo=bar; gw_browser=1" })).headers[
+			"gw-page-cache"
+		],
 		"hit",
 	)
 })
@@ -466,23 +415,13 @@ test("non-pages pass untouched; eligibility and gate bypass precede lookup", asy
 		"/page?_data=routes/x",
 	])
 		assert.equal((await f.get(path)).headers["gw-page-cache"], undefined)
-	assert.equal(
-		(await f.get("/page", {}, "POST")).headers["gw-page-cache"],
-		undefined,
-	)
-	assert.equal(
-		(await f.get(`/page?x=${"a".repeat(2048)}`)).headers["gw-page-cache"],
-		"bypass",
-	)
+	assert.equal((await f.get("/page", {}, "POST")).headers["gw-page-cache"], undefined)
+	assert.equal((await f.get(`/page?x=${"a".repeat(2048)}`)).headers["gw-page-cache"], "bypass")
 	const gated = "/person/123-name?genre=Drama"
-	for (let i = 0; i < 3; i++)
-		assert.equal((await f.get(gated)).headers["gw-page-cache"], "bypass")
+	for (let i = 0; i < 3; i++) assert.equal((await f.get(gated)).headers["gw-page-cache"], "bypass")
 	assert.equal(f.cache.stats().admission_keys, 0)
 	await f.warm(gated, { cookie: "gw_browser=1" })
-	assert.equal(
-		(await f.get(gated, { cookie: "gw_browser=1" })).headers["gw-page-cache"],
-		"hit",
-	)
+	assert.equal((await f.get(gated, { cookie: "gw_browser=1" })).headers["gw-page-cache"], "hit")
 	assert.equal((await f.get(gated)).headers["gw-page-cache"], "bypass")
 })
 
@@ -515,13 +454,7 @@ test("HEAD, all encodings, cross-variant validators and stored headers", async (
 	})
 	const original = await f.warm()
 	const tags: string[] = []
-	for (const encoding of [
-		"br",
-		"gzip",
-		"identity",
-		"br;q=0,gzip;q=1",
-		"*;q=0",
-	]) {
+	for (const encoding of ["br", "gzip", "identity", "br;q=0,gzip;q=1", "*;q=0"]) {
 		const hit = await f.get("/page", { "accept-encoding": encoding })
 		assert.equal(decode(hit), decode(original))
 		assert.equal(
@@ -543,10 +476,7 @@ test("HEAD, all encodings, cross-variant validators and stored headers", async (
 		assert.equal(answer.headers["cache-control"], "private, max-age=0")
 		assert.equal(answer.headers.etag, tags[1])
 	}
-	assert.equal(
-		(await f.get("/page", { "if-none-match": '"wrong"' })).status,
-		200,
-	)
+	assert.equal((await f.get("/page", { "if-none-match": '"wrong"' })).status, 200)
 })
 
 test("50 cold requests share one admitted render", async (t) => {
@@ -600,10 +530,7 @@ test("unstorable leaders release waiters; pass periods double and probes never c
 		blocked.resolve()
 		await pending
 		await until(() => f.cache.stats().flights === 0)
-		assert.equal(
-			row.passUntil - now,
-			Math.min(5000 * 2 ** (streak - 1), 300_000),
-		)
+		assert.equal(row.passUntil - now, Math.min(5000 * 2 ** (streak - 1), 300_000))
 	}
 })
 
@@ -665,9 +592,7 @@ test("stale refresh is single-flight, renders the URL without tracking parameter
 	}
 	for (let i = 0; i < 5; i++)
 		assert.equal(
-			(await f.get("/page?utm_source=original", triggering)).headers[
-				"gw-page-cache"
-			],
+			(await f.get("/page?utm_source=original", triggering)).headers["gw-page-cache"],
 			"stale",
 		)
 	assert.equal(renders, 1)
@@ -765,10 +690,7 @@ test("LRU entry and byte bounds preserve recently served entries and account exa
 	})
 	for (const path of ["/a", "/b", "/c"]) await bytes.warm(path)
 	assert.equal(bytes.cache.stats().entries, 2)
-	assert.equal(
-		bytes.cache.stats().bytes,
-		2148,
-	)
+	assert.equal(bytes.cache.stats().bytes, 2148)
 	for (const limits of [{ MAX_HTML_BYTES: 1 }, { MAX_ENTRY_BYTES: 1 }]) {
 		const small = await fixture(t, { limits })
 		await small.warm()
@@ -848,11 +770,9 @@ test("stop releases waiters and further requests miss without growing state", as
 test("off switch disables page-cache offers but preserves request media-health isolation", async (t) => {
 	const previous = { node: process.env.NODE_ENV, cache: process.env.PAGE_CACHE }
 	t.after(() => {
-		if (previous.node === undefined)
-			Reflect.deleteProperty(process.env, "NODE_ENV")
+		if (previous.node === undefined) Reflect.deleteProperty(process.env, "NODE_ENV")
 		else process.env.NODE_ENV = previous.node
-		if (previous.cache === undefined)
-			Reflect.deleteProperty(process.env, "PAGE_CACHE")
+		if (previous.cache === undefined) Reflect.deleteProperty(process.env, "PAGE_CACHE")
 		else process.env.PAGE_CACHE = previous.cache
 	})
 	process.env.NODE_ENV = "production"
@@ -875,10 +795,7 @@ test("off switch disables page-cache offers but preserves request media-health i
 		server.emit("request", {}, new ServerResponse({ method: "GET" } as IncomingMessage))
 		assert.equal(called, true)
 		assert.equal(mediaReadFailed(), false)
-		assert.equal(
-			pageCacheWants(new Request("http://x/page"), 200, new Headers(), "keyed"),
-			null,
-		)
+		assert.equal(pageCacheWants(new Request("http://x/page"), 200, new Headers(), "keyed"), null)
 	}
 	const f = await fixture(t, { enabled: () => false })
 	assert.equal((await f.get()).headers["gw-page-cache"], undefined)
@@ -934,9 +851,7 @@ test("refresh flight limits include compression, and policy lifetimes come from 
 	assert.equal(renders, 1)
 	blocked.resolve()
 	await until(() => f.cache.stats().flights === 0)
-	const entry = [...f.cache.entries.values()].find(
-		(entry) => entry.path === "/a",
-	)
+	const entry = [...f.cache.entries.values()].find((entry) => entry.path === "/a")
 	assert.ok(entry)
 	assert.equal(entry.freshUntil, now + 1000)
 	assert.equal(entry.staleUntil, now + 3000)
@@ -986,21 +901,14 @@ for (const shared of [false, true]) {
 					const status = refresh === "404" ? 404 : 200
 					const headers = new Headers({ "Cache-Control": "private, no-store" })
 					assert.equal(
-						f.cache.wants(
-							request,
-							status,
-							headers,
-							applyCachePolicy(request, status, headers),
-						),
+						f.cache.wants(request, status, headers, applyCachePolicy(request, status, headers)),
 						null,
 					)
 					return { status }
 				},
 			})
 			const path = "/u/filmfan/lists/AbCd012345"
-			const headers: Record<string, string> = shared
-				? { "gw-cache-identity": "anon;US;en" }
-				: {}
+			const headers: Record<string, string> = shared ? { "gw-cache-identity": "anon;US;en" } : {}
 			f.app.policy = SHARE_LIST_PAGE_CACHE_CONTROL
 			await f.get(path, headers)
 			await until(() => f.cache.stats().flights === 0)
@@ -1020,36 +928,24 @@ for (const shared of [false, true]) {
 			now = 9999
 			assert.equal((await f.get(path, headers)).headers["gw-page-cache"], "hit")
 			const cookie = `sb-${new URL(process.env.SUPABASE_URL ?? "https://test.supabase.co").hostname.split(".")[0]}-auth-token=x`
-			assert.equal(
-				(await f.get(path, { ...headers, cookie })).headers["gw-page-cache"],
-				"bypass",
-			)
+			assert.equal((await f.get(path, { ...headers, cookie })).headers["gw-page-cache"], "bypass")
 			now = 10_000
 			for (let i = 0; i < 3; i++)
-				assert.equal(
-					(await f.get(path, headers)).headers["gw-page-cache"],
-					"stale",
-				)
+				assert.equal((await f.get(path, headers)).headers["gw-page-cache"], "stale")
 			assert.equal(renders, 1)
 			gate.resolve()
 			await until(() => f.cache.stats().flights === 0)
 			if (refresh === "404") assert.equal(f.cache.stats().entries, 0)
 			else {
 				now = 19_999
-				assert.equal(
-					(await f.get(path, headers)).headers["gw-page-cache"],
-					"stale",
-				)
+				assert.equal((await f.get(path, headers)).headers["gw-page-cache"], "stale")
 				assert.equal(renders, 1)
 			}
 			f.app.policy = "private, no-store"
 			now = 20_000
 			for (const time of [20_000, 21_000]) {
 				now = time
-				assert.equal(
-					(await f.get(path, headers)).headers["gw-page-cache"],
-					"miss",
-				)
+				assert.equal((await f.get(path, headers)).headers["gw-page-cache"], "miss")
 				await until(() => f.cache.stats().flights === 0)
 				assert.equal(f.cache.stats().entries, 0)
 			}
@@ -1158,10 +1054,7 @@ test("a slow lead bounds timed out and late requests and frees slots on close", 
 		renderMetrics(),
 		/goodwatch_page_cache_busy_total\{route="page",reason="wait_timeout"\} 46/,
 	)
-	assert.match(
-		renderMetrics(),
-		/goodwatch_page_cache_busy_total\{route="page",reason="busy"\} 1/,
-	)
+	assert.match(renderMetrics(), /goodwatch_page_cache_busy_total\{route="page",reason="busy"\} 1/)
 	gate.resolve()
 	await Promise.all([leader, ...pending])
 	assert.equal((await f.get()).status, 200)
@@ -1384,10 +1277,7 @@ test("busy answers have retry HTML and HEAD headers while members bypass", async
 	const f = await fixture(t, { limits: { MAX_WAITERS: 0 } })
 	const gate = deferred()
 	f.app.delay = gate.promise
-	const pending = Array.from(
-		{ length: f.cache.limits.MAX_RENDERS_PER_KEY },
-		() => f.get(),
-	)
+	const pending = Array.from({ length: f.cache.limits.MAX_RENDERS_PER_KEY }, () => f.get())
 	await until(() => f.app.calls === f.cache.limits.MAX_RENDERS_PER_KEY)
 	const answer = await f.get()
 	assert.equal(answer.status, 503)
@@ -1419,9 +1309,7 @@ test("busy answers preserve preset connection headers during drain", () => {
 		draining: () => true,
 		limits: { MAX_RENDERS_PER_KEY: 0 },
 	})
-	const request = new IncomingMessage(
-		new Duplex({ read() {}, write() {} }) as Socket,
-	)
+	const request = new IncomingMessage(new Duplex({ read() {}, write() {} }) as Socket)
 	request.method = "GET"
 	request.url = "/page"
 	const response = new ServerResponse(request)
@@ -1495,20 +1383,12 @@ test("a render offered after an asset switch finds no flight and is not stored",
 
 test("root country/language is shareable regardless of default/browser provenance", () => {
 	const defaults = pageCacheKey({ url: "/page" })
-	assert.deepEqual(
-		defaults,
-		pageCacheKey({ url: "/page", acceptLanguage: "en" }),
-	)
-	assert.deepEqual(
-		defaults,
-		pageCacheKey({ url: "/page", acceptLanguage: "en-US" }),
-	)
+	assert.deepEqual(defaults, pageCacheKey({ url: "/page", acceptLanguage: "en" }))
+	assert.deepEqual(defaults, pageCacheKey({ url: "/page", acceptLanguage: "en-US" }))
 })
 
 test("saved guests share an HTML key across revisions, writer sequences and explicit/browser mode", async () => {
-	const { serializeLocalizationCookie } = await import(
-		"../utils/media-language.ts"
-	)
+	const { serializeLocalizationCookie } = await import("../utils/media-language.ts")
 	const key = (version: string, language: "de" | "browser", sequence: number) =>
 		pageCacheKey({
 			url: "/page",
@@ -1521,14 +1401,8 @@ test("saved guests share an HTML key across revisions, writer sequences and expl
 				writer: { clientId: "different-visitor", sequence },
 			}),
 		})
-	assert.deepEqual(
-		key("first-device", "de", 1),
-		key("second-device", "de", 200),
-	)
-	assert.deepEqual(
-		key("first-device", "de", 1),
-		key("third-device", "browser", 30),
-	)
+	assert.deepEqual(key("first-device", "de", 1), key("second-device", "de", 200))
+	assert.deepEqual(key("first-device", "de", 1), key("third-device", "browser", 30))
 	assert.deepEqual(
 		key("first-device", "de", 1),
 		pageCacheKey({ url: "/page", acceptLanguage: "de-DE" }),
@@ -1536,9 +1410,7 @@ test("saved guests share an HTML key across revisions, writer sequences and expl
 })
 
 test("a saved guest's warmed HTML is a cache hit for another revision of the same pair", async (t) => {
-	const { serializeLocalizationCookie } = await import(
-		"../utils/media-language.ts"
-	)
+	const { serializeLocalizationCookie } = await import("../utils/media-language.ts")
 	const f = await fixture(t)
 	const cookie = (version: string) =>
 		serializeLocalizationCookie({
@@ -1603,21 +1475,24 @@ test("identity cache hits do not wait for the shared compression and crypto pool
 	await until(() => f.cache.stats().entries === 1)
 	const jobs = Array.from(
 		{ length: Number(process.env.UV_THREADPOOL_SIZE) || 4 },
-		() => new Promise<void>((resolve, reject) =>
-			pbkdf2("fixture", "fixture", 2_000_000, 32, "sha256", (error) =>
-				error ? reject(error) : resolve(),
+		() =>
+			new Promise<void>((resolve, reject) =>
+				pbkdf2("fixture", "fixture", 2_000_000, 32, "sha256", (error) =>
+					error ? reject(error) : resolve(),
+				),
 			),
-		),
 	)
 	t.after(() => Promise.all(jobs))
 	const compressed = await f.get("/page", { "accept-encoding": "gzip" })
 	assert.equal(compressed.headers["gw-page-cache"], "hit")
 	const answer = await Promise.race([
 		f.get("/page", { "accept-encoding": "" }),
-		new Promise<never>((_, reject) => setTimeout(
-			() => reject(new Error("identity cache hit waited over 100 ms for the thread pool")),
-			100,
-		)),
+		new Promise<never>((_, reject) =>
+			setTimeout(
+				() => reject(new Error("identity cache hit waited over 100 ms for the thread pool")),
+				100,
+			),
+		),
 	])
 	assert.equal(answer.headers["gw-page-cache"], "hit")
 	assert.equal(answer.body.toString(), decode(compressed))
@@ -1636,4 +1511,70 @@ test("cached pages discard Stats read durations and cache outcomes from the rend
 		assert.equal(cached.headers["server-timing"], 'page_cache;desc="hit"')
 	}
 	assert.equal(f.app.calls, 1)
+})
+
+test("clean canonical pass periods wait for render capacity without sharing incomplete responses", async (t) => {
+	for (const path of ["/movie/157336-interstellar", "/all/top"]) {
+		const f = await fixture(t)
+		f.app.policy = "private, no-store"
+		await f.get(path)
+		await f.get(path)
+		const gate = deferred()
+		f.app.delay = gate.promise
+		const pending = Array.from({ length: 12 }, () => f.get(path))
+		await until(() => f.app.calls === 6)
+		await new Promise((resolve) => setTimeout(resolve, 30))
+		const waiting = f.cache.stats().waiters
+		gate.resolve()
+		const answers = await Promise.all(pending)
+		assert.equal(waiting, 8)
+		assert.ok(answers.every((answer) => answer.status === 200))
+		assert.equal(f.app.calls, 14)
+		assert.equal(f.cache.stats().entries, 0)
+		assert.equal(f.cache.stats().waiters, 0)
+	}
+})
+
+test("canonical capacity waiters retain the global count, abort cleanup and deadline bounds", async (t) => {
+	const f = await fixture(t, {
+		limits: { MAX_WAITERS: 1, JOIN_WAIT_MS: 80, MAX_RENDERS_PER_KEY: 1 },
+	})
+	f.app.policy = "private, no-store"
+	const path = "/person/42-fixture"
+	await f.get(path)
+	await f.get(path)
+	const gate = deferred()
+	f.app.delay = gate.promise
+	const leader = f.get(path)
+	await until(() => f.app.calls === 3)
+	const aborted = f.disconnectable(path)
+	await until(() => f.cache.stats().waiters === 1)
+	assert.equal((await f.get(path)).status, 503)
+	aborted.destroy()
+	await until(() => f.cache.stats().waiters === 0)
+	const timed = await f.get(path)
+	assert.equal(timed.status, 503)
+	assert.equal(timed.headers["gw-page-cache"], "busy")
+	assert.equal(f.app.calls, 3)
+	assert.equal(f.cache.stats().waiters, 0)
+	gate.resolve()
+	assert.equal((await leader).status, 200)
+})
+
+test("a canonical join timeout cannot acquire a second capacity-wait deadline", async (t) => {
+	const f = await fixture(t, { limits: { MAX_RENDERS_PER_KEY: 1, JOIN_WAIT_MS: 80 } })
+	const gate = deferred()
+	f.app.delay = gate.promise
+	const leader = f.get("/all/top")
+	await until(() => f.app.calls === 1)
+	const waiter = f.get("/all/top")
+	const answer = await Promise.race([
+		waiter,
+		new Promise<null>((resolve) => setTimeout(() => resolve(null), 120)),
+	])
+	gate.resolve()
+	await Promise.all([leader, waiter])
+	assert.ok(answer, "The original join deadline must also bound capacity waits")
+	assert.equal(answer.status, 503)
+	assert.equal(f.cache.stats().waiters, 0)
 })

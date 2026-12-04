@@ -41,8 +41,10 @@ request -> browser gate -> static files -> page cache -> health endpoints -> Exp
    background render for the key.
 5. **Miss:** the app renders the page, and the response says `GW-Page-Cache: miss`. If the URL repeats, the render is
    stored, and requests that arrive while it runs wait for it.
-6. **Busy:** the key already has four renders in flight. The cache answers 503 with `GW-Page-Cache: busy` and the app
-   isn't called. See [Four renders per key](#four-renders-per-key).
+6. **Busy:** the key already has four renders in flight. Clean canonical documents first wait for a free render
+   slot, bounded by the existing global waiter cap and one three-second deadline shared with flight joining.
+   Otherwise the cache answers 503 with `GW-Page-Cache: busy`; the app is not called. See
+   [Four renders per key](#four-renders-per-key).
 
 A process that is shutting down answers hits and stale pages in the same way. See
 [During a shutdown](#during-a-shutdown).
@@ -425,3 +427,20 @@ and the Node process about 0.5 ms. A cache in front must follow [cache-identity.
 - Purge its own copies. `resetPageCache` doesn't reach it.
 - Not store the busy answer (503 with `GW-Page-Cache: busy`), which says `private, no-store`. It may answer with its
   own stale copy instead.
+
+## Canonical capacity during a pass period
+
+A complete but non-storable response can put its key into a pass period. Four slow
+renders of that key previously made the next canonical visitor fail immediately,
+including during a brief backing-cache outage. Clean home, title, person and
+movie/show/all browse documents now wait for a render slot. Tracking parameters
+are normalized before this decision; filter/data requests retain their existing
+policy. No UA or cookie buys priority, and members still bypass the page cache.
+
+This shares the existing 2,000-waiter process budget and three-second join deadline;
+switching from a flight wait to a capacity wait cannot restart that deadline.
+Disconnects detach immediately, shutdown releases waiters, and the per-key render
+cap remains four. Each released capacity waiter runs its own request or consumes
+an independently eligible stored page; incomplete/private responses are never
+shared or stored. Capacity/deadline exhaustion still returns the bounded busy
+response. No backend timeout or performance budget was increased.

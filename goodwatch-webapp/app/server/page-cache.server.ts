@@ -23,8 +23,8 @@ import { isbot } from "isbot"
 //   instead of rendering. A URL that turned out not to be storable isn't waited for again (a pass period that
 //   doubles from 5 seconds to 5 minutes). Released waiters share one retry render within their original deadline.
 // - At most four renders of one key are in flight, whatever the reason: a lead render that is slow or failed, a pass
-//   period, a shutdown. A request beyond that gets a busy answer: 503 with `no-store` and `Retry-After`, and a page
-//   that reloads by itself.
+//   period, a shutdown. Clean canonical documents first wait for capacity within the same three-second deadline
+//   and global waiter cap. Otherwise the busy answer is 503 with no-store, Retry-After and automatic reload.
 // - Lifetime: from the response's own policy (`s-maxage`, `stale-while-revalidate`). A stale page is served while one
 //   background render refreshes it. Lifetime and Age count from the render's start, including compression.
 //   A failed refresh keeps the page only until that deadline and pauses for 30 seconds.
@@ -248,6 +248,8 @@ export function createPageCache(options: PageCacheOptions = {}) {
 	const admission = new Map<string, Admission>()
 	const flights = new Map<string, Flight>()
 	const renders = new Map<string, number>()
+	const capacityWaiters = new Map<string, Set<() => void>>()
+	const waitDeadlines = new WeakMap<ServerResponse, number>()
 	const pauses = new Map<string, number>()
 	const context = new AsyncLocalStorage<Flight>()
 	const busyBody = Buffer.from(
@@ -473,15 +475,57 @@ export function createPageCache(options: PageCacheOptions = {}) {
 			})
 			response.end(request.method === "HEAD" ? undefined : busyBody)
 		}
+		const remainingWaitMs = () => {
+			const at = performance.now()
+			const deadline = waitDeadlines.get(response) ?? at + limits.JOIN_WAIT_MS
+			waitDeadlines.set(response, deadline)
+			return Math.max(0, deadline - at)
+		}
+		const waitForCapacity = (reason: string) => {
+			// A brief no-store pass period (for example during Redis recovery) must
+			// not turn four occupied render slots into instant canonical refusals.
+			// Keep the same render, waiter and deadline bounds; each caller still
+			// renders its own response once capacity is released.
+			const target = normalizePageUrl(request.url ?? "/")
+			const canonical =
+				/^(?:\/|\/(?:movie|show|person)\/[^/?]+|\/(?:movies|shows|all)(?:\/[^?]*)?)$/.test(target)
+			if (!canonical || draining() || waiters >= limits.MAX_WAITERS) return busy(reason)
+			const remaining = remainingWaitMs()
+			if (remaining <= 0) return busy("capacity_timeout")
+			const queue = capacityWaiters.get(page.key) ?? new Set<() => void>()
+			let waiting = true
+			const finish = (why: "retry" | "closed" | "timeout") => {
+				if (!waiting) return
+				waiting = false
+				clearTimeout(timer)
+				response.removeListener("close", closed)
+				queue.delete(retry)
+				if (!queue.size) capacityWaiters.delete(page.key)
+				waiters--
+				if (why === "retry") handle(request, response, next)
+				else if (why === "timeout") busy("capacity_timeout")
+			}
+			const closed = () => finish("closed")
+			const retry = () => finish("retry")
+			const timer = setTimeout(() => finish("timeout"), remaining)
+			timer.unref()
+			queue.add(retry)
+			capacityWaiters.set(page.key, queue)
+			waiters++
+			response.once("close", closed)
+		}
 		const pass = (reason: string, flight?: Flight) => {
 			if (response.destroyed || response.writableEnded) return
-			if (full()) return busy(reason)
+			if (full()) return waitForCapacity(reason)
 			renders.set(page.key, (renders.get(page.key) ?? 0) + 1)
 			// Before the other close listeners: a lead render gives its slot back before it releases its waiters.
 			response.prependOnceListener("close", () => {
 				const remaining = (renders.get(page.key) ?? 1) - 1
 				if (remaining) renders.set(page.key, remaining)
 				else renders.delete(page.key)
+				const queue = capacityWaiters.get(page.key)
+				while (queue?.size && (renders.get(page.key) ?? 0) < limits.MAX_RENDERS_PER_KEY)
+					queue.values().next().value?.()
 			})
 			const route = routeLabel(page.path)
 			response.setHeader("GW-Page-Cache", "miss")
@@ -555,6 +599,8 @@ export function createPageCache(options: PageCacheOptions = {}) {
 			admitted(page.key) &&
 			waiters < limits.MAX_WAITERS
 		) {
+			const remaining = remainingWaitMs()
+			if (remaining <= 0) return pass("wait_timeout")
 			const waiter: Waiter = {
 				flight: existing,
 				finish(entry, reason = "released") {
@@ -579,7 +625,7 @@ export function createPageCache(options: PageCacheOptions = {}) {
 				},
 			}
 			const closed = () => waiter.finish(undefined, "closed")
-			const timer = setTimeout(() => waiter.finish(undefined, "wait_timeout"), limits.JOIN_WAIT_MS)
+			const timer = setTimeout(() => waiter.finish(undefined, "wait_timeout"), remaining)
 			timer.unref()
 			response.once("close", closed)
 			existing.waiters.add(waiter)
@@ -588,7 +634,7 @@ export function createPageCache(options: PageCacheOptions = {}) {
 		}
 		if (!existing && flights.size < limits.MAX_FLIGHTS) {
 			const reason = !admitted(page.key) ? "not_admitted" : row.passStreak === 0 ? "lead" : "probe"
-			if (full()) return busy(reason)
+			if (full()) return waitForCapacity(reason)
 			return lead(reason)
 		}
 		pass("busy")
@@ -737,6 +783,7 @@ export function createPageCache(options: PageCacheOptions = {}) {
 		},
 		stop() {
 			stopped = true
+			for (const queue of [...capacityWaiters.values()]) for (const retry of [...queue]) retry()
 			reset()
 			admission.clear()
 			pauses.clear()
