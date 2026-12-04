@@ -1,0 +1,4318 @@
+/* PROTOTYPE (start page, round 9) - throwaway, never merge. Variants s1 to s5: r4 ("Warm above, cool below") optimized
+   after the owner's verdict (ROUND9.md). One sheet for all five; what differs is switched by the page's attributes
+   (Page.tsx): `data-s-results` (a phone's results), `data-s-cue` (what says a rail scrolls), `data-s-slogan`,
+   `data-s-hero` (the tags' setting), `data-s-cta` (the button that saves the taste).
+   The title card: a small eyebrow, the roll's two or three tags as the headline (each opens its choices), the amber
+   dice. The spark's list starts right under the card. A member's page: two rows of posters, the first on the room's
+   floor. A guest's page: a shorter room, the results as a rail of love toggles, the taste band on the seam, the
+   recommendations on a cooler surface, and the dock at the foot of the screen. Every class starts with s-. Only
+   transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the eyebrow, the tags (one line) and the dice, then a gap that shows the sofa, then the
+     posters. `--s-ctrl-top` is where the tags begin, `--s-gap-top` where the gap begins (the dice's foot, or the
+     slogan's where it stands under the dice); the painting hangs so the sofa's feet stand at the gap's end.
+   - The title card (from 1024 px): `--s-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand between the dice and the posters, so the window and the sofa sit high
+     on the screen and the bookcases fade into the night at its sides. */
+
+.s-page {
+	--s-bg: var(--color-gray-900, #101828);
+	--s-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.s-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.s-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.s-stage {
+	/* The screen under the site's header. */
+	--s-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--s-pad: 16px;
+	--s-n: 3;
+	--s-gx: 10px;
+	--s-gy: 14px;
+	--s-col: calc(min(100cqw, 1280px) - var(--s-pad) * 2);
+	--s-cw: calc((var(--s-col) - (var(--s-n) - 1) * var(--s-gx)) / var(--s-n));
+	--s-ph: calc(var(--s-cw) * 1.5);
+	--s-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. The tags stand on one line (model.ts `tagsSize`). */
+	--s-strip: 40px;
+	--s-eyebrow: 24px;
+	--s-tags: 66px;
+	--s-go: 8px;
+	--s-dice: 56px;
+	/* The slogan under the dice (one variant's). */
+	--s-foot: 0px;
+	/* The strip of room under the dice, where the sofa shows: what a short screen can spare, so the first row of
+	   posters stays whole over the dock. */
+	--s-gap: clamp(14px, calc(100svh - 644px), 150px);
+	--s-ctrl-top: calc(var(--s-strip) + var(--s-eyebrow));
+	--s-gap-top: calc(var(--s-ctrl-top) + var(--s-tags) + var(--s-go) + var(--s-dice) + var(--s-foot));
+	/* Where the posters begin. */
+	--s-top: calc(var(--s-gap-top) + var(--s-gap) + var(--s-barh));
+	/* The sofa's feet in the painting (a share of its height): they stand at the gap's end. */
+	--s-seat: 0.648;
+	--s-sink: 4px;
+
+	--s-iw: 100cqw;
+	--s-ih: calc(var(--s-iw) * var(--start-hw));
+	--start-img-w: var(--s-iw);
+	--start-img-h: var(--s-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--s-gap-top) + var(--s-gap) + var(--s-sink) - var(--s-ih) * var(--s-seat));
+	/* Where the painting ends. */
+	--s-img-b: calc(var(--start-img-top) + var(--s-ih));
+	background: var(--s-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.s-stage {
+		--s-pad: 32px;
+		--s-n: 4;
+		--s-gx: 14px;
+		--s-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.s-stage {
+		--s-n: 5;
+		--s-barh: 36px;
+		--s-strip: 50px;
+		--s-eyebrow: 28px;
+		--s-gap: clamp(60px, calc(100svh - 712px), 190px);
+		--s-tags: 84px;
+		--s-go: 12px;
+		--s-dice: 60px;
+		--s-seat: 0.7;
+		--s-sink: 0px;
+	}
+}
+/* The title card. `--s-cardh` is its height (the eyebrow, the tags, the dice); `--s-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.s-stage {
+		--s-n: 7;
+		--s-strip: 54px;
+		--s-dice: 64px;
+		--s-card-top: calc(var(--s-strip) + 6px);
+		--s-cardh: calc(var(--s-eyebrow) + var(--s-tags) + 14px + var(--s-dice) + var(--s-foot));
+		--s-band: clamp(96px, calc(124px + (var(--s-v) - 836px) * 0.5), 210px);
+		--s-top: calc(var(--s-card-top) + var(--s-cardh) + var(--s-band) + var(--s-barh));
+		--s-ih: min(calc((var(--s-band) + var(--s-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--s-iw: calc(var(--s-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--s-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--s-top) - var(--s-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--s-cy: calc(var(--s-card-top) + var(--s-cardh) * 0.5);
+	}
+}
+/* From here the tags stand at their full headline size. */
+@media (min-width: 1100px) {
+	.start-stage.s-stage {
+		--s-tags: 94px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.s-stage {
+		--s-n: 8;
+	}
+}
+
+.s-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.s-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		/* The floor under the sofa's feet, going over into the page's own color where the posters begin. */
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--s-top) - var(--s-barh) - 18px),
+			rgb(16 24 40 / 0.78) calc(var(--s-top) - var(--s-barh) + 10px),
+			var(--s-bg) min(calc(var(--s-img-b) - 2px), calc(var(--s-top) + var(--s-ph) * 0.3))
+		),
+		/* Night on the wall behind the name, its line, the tags and the dice; it lifts over the sofa. */
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.78) calc(var(--s-ctrl-top) + 12px),
+			rgb(8 12 24 / 0.6) calc(var(--s-gap-top) - var(--s-dice)),
+			rgb(8 12 24 / 0) calc(var(--s-gap-top) + 12px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.s-veil {
+		--s-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--s-top) - var(--s-floor, calc(var(--s-barh) + 40px))),
+				rgb(16 24 40 / 0.4) calc(var(--s-top) - var(--s-floor-end, 4px)),
+				rgb(16 24 40 / 0.7) calc(var(--s-top) + var(--s-ph) * 0.45),
+				var(--s-bg) min(calc(var(--s-img-b) - 2px), calc(var(--s-top) + var(--s-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--s-cardh) * var(--s-pool, 0.62)) at 50% var(--s-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--s-bg) 0,
+				var(--s-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--s-bg) 97%
+				)
+				var(--s-il) var(--start-img-top) / var(--s-iw) var(--s-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--s-bg) calc(var(--s-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--s-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--s-il) + var(--s-iw) - 44px),
+				var(--s-bg) calc(var(--s-il) + var(--s-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.s-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--s-gap-top) - 10px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--s-hue), transparent 76%);
+	opacity: 0.12;
+	animation: s-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.s-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--s-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes s-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.s-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.s-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.s-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+/* Stacked: the strip of room comes after the tags and the dice. */
+.s-gap {
+	flex: none;
+	height: var(--s-gap);
+}
+.s-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.s-top {
+		height: calc(var(--s-top) - var(--s-barh));
+	}
+	.s-card {
+		align-items: center;
+		height: var(--s-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.s-gap {
+		display: none;
+	}
+	.s-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.s-strip {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--s-strip);
+	padding-top: 6px;
+}
+.s-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+@media (min-width: 768px) {
+	.s-strip {
+		padding-top: 12px;
+	}
+}
+
+/* The slogan (round 9: "distracting and competing with the rest: more subtle?"): one small line, low in contrast. Its
+   sentence is the page's H1; "How it works" is a quiet text link with a tiny play mark (the intro film). */
+.s-pitch {
+	display: flex;
+	align-items: baseline;
+	justify-content: center;
+	gap: 0.6em;
+	white-space: nowrap;
+	font-size: 12.5px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.9);
+	pointer-events: auto;
+}
+.s-pitch-say {
+	display: inline;
+	margin: 0;
+	font: inherit;
+	font-weight: 500;
+	color: inherit;
+}
+.s-how {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 18px;
+	color: rgb(209 213 219);
+	border-radius: 4px;
+	cursor: pointer;
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.9);
+	pointer-events: auto;
+	transition: color 0.15s ease-out;
+}
+.s-how-play {
+	flex: none;
+	width: 12px;
+	height: 12px;
+	margin-top: -1px;
+}
+/* A finger's target, taller than the words. */
+.s-how::before {
+	content: "";
+	position: absolute;
+	inset: -13px -8px;
+}
+@media (hover: hover) {
+	.s-how:hover {
+		color: #fff;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+}
+.s-how:active {
+	color: #fff;
+}
+.s-how:focus-visible,
+.s-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+/* The slogan under the dice (one variant's): the room shows behind it, so its words are a step lighter. */
+.s-pitch-foot {
+	flex: none;
+	align-items: center;
+	height: var(--s-foot);
+	padding-top: 4px;
+	color: rgb(209 213 219);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.95),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+.s-pitch-foot .s-how {
+	color: rgb(243 244 246);
+	text-shadow: inherit;
+}
+/* Only "How it works", at the hero's top right (one variant's). */
+.s-corner {
+	position: absolute;
+	top: 14px;
+	right: 16px;
+	display: flex;
+	align-items: center;
+}
+@media (min-width: 640px) {
+	.s-corner {
+		right: 32px;
+	}
+}
+@media (min-width: 1024px) {
+	.s-corner {
+		top: 8px;
+		bottom: 0;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.s-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.s-doors::-webkit-scrollbar {
+	display: none;
+}
+.s-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.s-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The title card: the eyebrow, then the tags (a reel of fixed height, so nothing under it moves when the roll
+   changes, and the dice stays where it is). */
+
+.s-eyebrow {
+	display: flex;
+	flex: none;
+	align-items: flex-end;
+	justify-content: center;
+	width: 100%;
+	height: var(--s-eyebrow);
+	padding-bottom: 2px;
+}
+.s-kicker {
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+
+.s-reel {
+	position: relative;
+	height: var(--s-row);
+}
+.s-reel[data-rolling] {
+	overflow: hidden;
+}
+.s-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.s-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--s-row);
+	min-width: 0;
+}
+.s-reel[data-rolling] > .s-reel-strip {
+	will-change: transform;
+	animation: s-reel var(--s-dur, 760ms) both;
+	animation-delay: var(--s-delay, 0ms);
+}
+.s-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes s-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--s-row) * var(--s-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--s-row) * var(--s-rows) * -1));
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.s-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.s-ctrl {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, and since round 9 the roll's headline: large words in their own colors with
+   air between them, each over its kind. Each is a button that opens what it can become. They stand on one line:
+   three tags, or two long ones, step down in size (model.ts `tagsSize`: `data-size` on a phone, `data-wide` from
+   768 px). */
+.s-tags-box {
+	width: 100%;
+}
+.s-tags {
+	--s-row: var(--s-tags);
+	--s-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.s-tags .s-reel-row {
+	flex-flow: row nowrap;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 0 4px;
+}
+.s-tag {
+	display: flex;
+	flex: 0 1 auto;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.s-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.s-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.s-tag:hover .s-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.s-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.s-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.s-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.s-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.s-tag[aria-expanded="true"] .s-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.s-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 28px;
+	font-weight: 800;
+	line-height: 1.16;
+	letter-spacing: -0.012em;
+	color: var(--s-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.s-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.s-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.s-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.s-tag[data-kept] .s-tag-foot {
+	color: #fde68a;
+}
+/* Long names step down in size, so the tags stay on one line (model.ts `tagsSize`). */
+.s-tag-row {
+	display: contents;
+}
+/* A member's own list: its name is the headline, the way to its page under it. */
+.s-tag-door .s-tag-foot {
+	letter-spacing: 0.08em;
+}
+@media (max-width: 767.98px) {
+	.s-tag-row[data-size="1"] .s-tag-name {
+		font-size: 25px;
+	}
+	.s-tag-row[data-size="2"] .s-tag-name {
+		font-size: 22px;
+	}
+	.s-tag-row[data-size="3"] .s-tag-name {
+		font-size: 19.5px;
+	}
+	.s-tag-row[data-size="4"] .s-tag-name {
+		font-size: 17px;
+	}
+	.s-tag-row[data-size="5"] .s-tag-name {
+		font-size: 15px;
+	}
+	.s-tag-row[data-size="0"] .s-tag {
+		padding-inline: 11px;
+	}
+	.s-tag-row[data-size="1"] .s-tag {
+		padding-inline: 10px;
+	}
+	.s-tag-row[data-size="2"] .s-tag {
+		padding-inline: 9px;
+	}
+	.s-tag-row[data-size="3"] .s-tag {
+		padding-inline: 7px;
+	}
+	.s-tag-row[data-size="4"] .s-tag {
+		padding-inline: 6px;
+	}
+	.s-tag-row[data-size="5"] .s-tag {
+		padding-inline: 5px;
+	}
+	.s-tag-row[data-size="4"] .s-tag-foot,
+	.s-tag-row[data-size="5"] .s-tag-foot {
+		font-size: 10px;
+		letter-spacing: 0.1em;
+	}
+	.s-tag-row .s-tag-add {
+		flex: none;
+		padding-inline: 6px;
+	}
+	.s-tag-door .s-tag-name {
+		font-size: 26px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.s-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.s-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.s-tag-add:hover .s-tag-plus,
+.s-tag-add[aria-expanded="true"] .s-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.s-tags .s-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 14px;
+	}
+	.s-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 7px 14px 8px;
+	}
+	.s-tag-name {
+		font-size: 36px;
+		line-height: 1.12;
+	}
+	.s-tag-row[data-wide="1"] .s-tag-name {
+		font-size: 32px;
+	}
+	.s-tag-row[data-wide="2"] .s-tag-name {
+		font-size: 28px;
+	}
+	.s-tag-row[data-wide="3"] .s-tag-name {
+		font-size: 24px;
+	}
+	.s-tag-plus {
+		width: 34px;
+		height: 34px;
+	}
+}
+@media (min-width: 1100px) {
+	.s-tags .s-reel-row {
+		gap: 0 30px;
+	}
+	.s-tags .s-reel-row:has([data-wide="1"]) {
+		gap: 0 26px;
+	}
+	.s-tags .s-reel-row:has([data-wide="2"]) {
+		gap: 0 22px;
+	}
+	.s-tags .s-reel-row:has([data-wide="3"]) {
+		gap: 0 18px;
+	}
+	.s-tag {
+		padding: 8px 16px 9px;
+	}
+	.s-tag-name {
+		font-size: 46px;
+		line-height: 1.1;
+	}
+	.s-tag-row[data-wide="1"] .s-tag-name {
+		font-size: 40px;
+	}
+	.s-tag-row[data-wide="2"] .s-tag-name {
+		font-size: 34px;
+	}
+	.s-tag-row[data-wide="3"] .s-tag-name {
+		font-size: 29px;
+	}
+	.s-tag-plus {
+		width: 40px;
+		height: 40px;
+	}
+	.s-tag-plus svg {
+		width: 20px;
+		height: 20px;
+	}
+}
+
+/* The tags as one phrase (one variant's hero): the same hued words on one centered line, "+" between them, a small
+   chevron after each; the kinds are in the tooltip and for screen readers. On a phone the phrase may take two lines. */
+.s-phrase {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	align-content: center;
+	justify-content: center;
+	gap: 0 2px;
+	width: 100%;
+	height: 100%;
+	font-size: 27px;
+	line-height: 1.16;
+}
+@media (max-width: 767.98px) {
+	.s-phrase[data-size="1"] {
+		font-size: 24px;
+	}
+	.s-phrase[data-size="2"] {
+		font-size: 21px;
+	}
+}
+.s-phrase-unit {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0 2px;
+	max-width: 100%;
+	white-space: nowrap;
+}
+.s-phrase-unit .s-phrase-plus {
+	margin-inline: 0.28em 0.2em;
+}
+.s-phrase-word {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.06em;
+	max-width: 100%;
+	padding: 1px 0.16em 2px 0.24em;
+	border-radius: 12px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+.s-phrase-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-weight: 800;
+	letter-spacing: -0.012em;
+	color: var(--s-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.s-phrase-chev {
+	flex: none;
+	width: 0.6em;
+	height: 0.6em;
+	margin-top: 0.12em;
+	color: var(--s-tag-hue, rgb(229 231 235));
+	opacity: 0.75;
+	filter: drop-shadow(0 1px 2px rgb(3 7 18 / 0.9));
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.s-phrase-word .s-tag-lock {
+	width: 0.48em;
+	height: 0.48em;
+	margin-right: 0.12em;
+}
+.s-phrase-plus {
+	flex: none;
+	font-size: 0.62em;
+	font-weight: 700;
+	color: rgb(156 163 175);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.s-phrase-add {
+	margin-left: 0.2em;
+	padding: 3px;
+	border-radius: 999px;
+}
+.s-phrase-add .s-tag-plus {
+	width: 0.95em;
+	height: 0.95em;
+	min-width: 26px;
+	min-height: 26px;
+}
+@media (hover: hover) {
+	.s-phrase-word:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.s-phrase-word:hover .s-phrase-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+	.s-phrase-add:hover .s-tag-plus {
+		border-color: rgb(255 255 255 / 0.85);
+		background: rgb(3 7 18 / 0.7);
+	}
+}
+.s-phrase-word:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.s-phrase-word:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.s-phrase-word[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.s-phrase-word[aria-expanded="true"] .s-phrase-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+@media (min-width: 768px) {
+	.s-phrase {
+		flex-wrap: nowrap;
+		gap: 0 5px;
+		font-size: 36px;
+	}
+	.s-phrase[data-wide="1"] {
+		font-size: 32px;
+	}
+	.s-phrase[data-wide="2"] {
+		font-size: 28px;
+	}
+	.s-phrase[data-wide="3"] {
+		font-size: 24px;
+	}
+}
+@media (min-width: 1100px) {
+	.s-phrase {
+		gap: 0 8px;
+		font-size: 46px;
+		line-height: 1.1;
+	}
+	.s-phrase[data-wide="1"] {
+		font-size: 40px;
+	}
+	.s-phrase[data-wide="2"] {
+		font-size: 34px;
+	}
+	.s-phrase[data-wide="3"] {
+		font-size: 29px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.s-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: var(--s-go, 10px);
+}
+@media (min-width: 1024px) {
+	.s-go {
+		margin-top: 14px;
+	}
+}
+
+.s-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--s-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.s-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.s-dice:active {
+	transform: scale(0.96);
+}
+.s-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.s-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.s-die {
+	width: 26px;
+	height: 26px;
+}
+.s-dice[data-rolled] .s-die {
+	animation: s-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes s-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.s-dice[data-busy] .s-die {
+	animation: s-spin 0.7s linear infinite;
+}
+@keyframes s-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.s-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.s-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.s-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.s-dice {
+		padding: 0 28px 0 9px;
+	}
+	.s-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.s-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.s-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.s-die {
+		width: 28px;
+		height: 28px;
+	}
+	.s-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* The dice's box (one dice: it just rolls). */
+.s-go-in {
+	position: relative;
+	display: inline-flex;
+	max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.s-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: right under the strip of room (the card's own gap). */
+.s-results {
+	margin-top: 0;
+}
+.s-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--s-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.s-bar > * {
+	pointer-events: auto;
+}
+.s-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.s-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.s-trail::-webkit-scrollbar {
+	display: none;
+}
+.s-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.s-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: s-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.s-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--s-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.s-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.s-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.s-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.s-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes s-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.s-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--s-n), minmax(0, 1fr));
+	gap: var(--s-gy) var(--s-gx);
+}
+.s-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.s-grid[data-s-spark] {
+	min-height: calc(var(--s-ph) * 2 + var(--s-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--s-n` above). Scripts then count for themselves. */
+.s-grid[data-s-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.s-grid[data-s-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.s-grid[data-s-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.s-grid[data-s-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.s-grid[data-s-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.s-grid[data-roll] > li {
+	animation: s-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes s-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.s-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--s-ph) * 0.9);
+}
+.s-grid-empty[data-roll] {
+	animation: s-fade 0.4s ease-out 0.15s both;
+}
+.s-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.s-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.s-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.s-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.s-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.s-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.s-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.s-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.s-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.s-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.s-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.s-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under a member's two rows: "Show all", the way to the list's own page. */
+.s-more {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.s-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	font-size: 14px;
+	outline: none;
+}
+.s-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.s-show svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.s-show:hover svg {
+	transform: translateX(2px);
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The one slim bar under the site's header (Bar.tsx). Its "taste" face: the loved posters as a tiny fan, the
+   taste's words in their colors on one line, "See recommendations". Its "name" face: the roll's name. "Roll again"
+   at its right end on both, whenever the dice is out of sight. */
+
+.s-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.s-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.s-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 46px;
+	margin-top: 6px;
+	padding: 0 5px 0 16px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.s-mini[data-on] .s-mini-in {
+	pointer-events: auto;
+}
+.s-mini-name {
+	flex: 1;
+	min-width: 0;
+	padding-left: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.s-mini-tags b {
+	font-weight: 700;
+	letter-spacing: -0.005em;
+}
+.s-mini-tags i {
+	margin-inline: 7px;
+	font-style: normal;
+	font-weight: 600;
+	color: rgb(107 114 128);
+}
+.s-mini-fan {
+	display: flex;
+	flex: none;
+	align-items: center;
+	height: 100%;
+	cursor: pointer;
+}
+.s-mini-taste {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+	height: 100%;
+	cursor: pointer;
+	text-align: left;
+	outline: none;
+}
+.s-mini-words {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	line-height: 22px;
+	transition: opacity 0.2s ease-out;
+}
+/* A newly loved title's read is on its way: the words that stand step back a little, then the new ones come. */
+.s-mini-words[data-s-reading] {
+	opacity: 0.55;
+}
+.s-mini-words b {
+	font-weight: 700;
+	letter-spacing: -0.005em;
+	animation: s-fade 0.35s ease-out both;
+}
+.s-mini-words i {
+	margin-inline: 8px;
+	font-style: normal;
+	font-weight: 700;
+	color: rgb(107 114 128);
+}
+.s-mini-short {
+	display: none;
+}
+.s-mini-wait {
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+.s-mini-see {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	height: 30px;
+	padding: 0 10px 0 13px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.s-mini-see svg {
+	width: 14px;
+	height: 14px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.s-mini-taste:hover .s-mini-see {
+		color: #fff;
+		background: rgb(255 255 255 / 0.07);
+	}
+	.s-mini-taste:hover .s-mini-see svg {
+		transform: translateY(2px);
+	}
+}
+.s-mini-taste:active .s-mini-see {
+	background: rgb(255 255 255 / 0.12);
+}
+.s-mini-taste:focus-visible .s-mini-see {
+	color: #fff;
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.s-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 36px;
+	margin-left: auto;
+	padding: 0 16px 0 12px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.s-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.s-mini-roll .s-die {
+	width: 20px;
+	height: 20px;
+}
+/* A phone: the traits by their short names, the two actions as round marks (the taste needs the line). */
+@media (max-width: 639.98px) {
+	.s-mini-in {
+		gap: 8px;
+		padding-left: 12px;
+	}
+	.s-mini-taste {
+		gap: 8px;
+	}
+	.s-mini-words {
+		flex: 1;
+		font-size: 14px;
+	}
+	.s-mini-words i {
+		margin-inline: 5px;
+	}
+	.s-mini-long {
+		display: none;
+	}
+	.s-mini-short {
+		display: inline;
+	}
+	.s-mini-see {
+		width: 32px;
+		height: 32px;
+		padding: 0;
+	}
+	.s-mini-see span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.s-mini-see svg {
+		width: 16px;
+		height: 16px;
+	}
+	.s-mini[data-s-bar="taste"] .s-mini-roll {
+		width: 36px;
+		padding: 0;
+	}
+	.s-mini[data-s-bar="taste"] .s-mini-roll span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+/* The loved posters in tiny (MiniFan.tsx): in the bar, and on the card that keeps the taste. A poster's place is a
+   number, turned into a transform here. */
+.s-tinies {
+	--s-tw: 22px;
+	--s-th: 33px;
+	--s-ts: 13px;
+	position: relative;
+	display: block;
+	flex: none;
+	width: calc(var(--s-tw) + var(--s-tn) * var(--s-ts));
+	height: var(--s-th);
+}
+.s-tiny {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: block;
+	width: var(--s-tw);
+	height: var(--s-th);
+	transform: translateX(calc(var(--s-p) * var(--s-ts)));
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.s-tiny-fly {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.s-tiny-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1px rgb(251 191 36 / 0.9),
+		0 2px 6px rgb(0 0 0 / 0.55);
+	transform: rotate(var(--s-turn, 0deg));
+	transform-origin: 50% 130%;
+}
+.s-tiny-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	object-fit: cover;
+}
+.s-tiny-heart {
+	position: absolute;
+	top: -5px;
+	left: -5px;
+	width: 12px;
+	height: 12px;
+	color: #fbbf24;
+	filter: drop-shadow(0 0 1px rgb(3 7 18)) drop-shadow(0 0 1.5px rgb(3 7 18));
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.s-tiny[data-s-flying] {
+	z-index: 60 !important;
+	transition: none;
+}
+.s-tiny[data-s-flying] .s-tiny-fly {
+	will-change: transform;
+}
+.s-tiny[data-s-born="fade"] > .s-tiny-fly {
+	animation: s-fade 0.3s ease-out both;
+}
+
+@keyframes s-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: How GoodWatch works and Where to start. */
+
+.s-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.s-reel[data-rolling] > .s-reel-strip {
+		animation: s-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.s-reel-row[aria-hidden] {
+		display: none;
+	}
+	.s-grid[data-roll] > li {
+		animation: s-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.s-dice,
+	.s-mini,
+	.s-mini-words,
+	.s-mini-see,
+	.s-mini-see svg,
+	.s-tiny,
+	.s-tag-chev,
+	.s-show svg {
+		transition: none;
+	}
+	.s-mini-words b,
+	.s-tiny[data-s-born="fade"] > .s-tiny-fly {
+		animation: none;
+	}
+	.s-dice:hover,
+	.s-dice:active {
+		transform: none;
+	}
+	.s-dice[data-rolled] .s-die,
+	.s-dice[data-busy] .s-die,
+	.s-crumb,
+	.s-glow,
+	.s-grid-empty[data-roll] {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   A guest's page: compact (round 7), with more air around the results' prompt (round 8). The room is shorter, so
+   the dice sits over the results with the sofa between them: its back just behind the dice's foot, its feet at the
+   prompt's top edge, and the prompt on the calm floor under it, clear of the posters. */
+
+@media (max-width: 767.98px) {
+	.start-stage.s-stage[data-s-guest] {
+		--s-barh: 38px;
+		--s-strip: 30px;
+		/* The results' rows, and what stands under them (the rail's cue). */
+		--s-rows: 1;
+		--s-cueh: 0px;
+		--s-resh: calc(var(--s-ph) * var(--s-rows) + var(--s-gy) * (var(--s-rows) - 1) + var(--s-cueh));
+		/* The strip of room under the dice: what the screen can spare so that the results stand whole over the dock's
+		   floor. */
+		--s-gap: clamp(
+			var(--s-gap-least, 14px),
+			calc(100svh - 4rem - 172px - var(--s-gap-top) - var(--s-barh) - var(--s-resh)),
+			var(--s-gap-most, 320px)
+		);
+	}
+	.s-page:is([data-s-slogan="icon"], [data-s-slogan="foot"]) .start-stage.s-stage[data-s-guest] {
+		--s-strip: 12px;
+	}
+	.s-page[data-s-slogan="foot"] .start-stage.s-stage[data-s-guest] {
+		--s-foot: 28px;
+	}
+	.s-page[data-s-hero="sentence"] .start-stage.s-stage {
+		--s-tags: 70px;
+	}
+}
+@media (min-width: 768px) {
+	.s-page[data-s-slogan="foot"] .start-stage.s-stage[data-s-guest] {
+		--s-foot: 30px;
+	}
+	.s-page[data-s-hero="sentence"] .start-stage.s-stage {
+		--s-tags: 60px;
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.s-stage[data-s-guest] {
+		--s-n: 6;
+		--s-strip: 34px;
+		--s-eyebrow: 26px;
+		--s-tags: 80px;
+		--s-dice: 58px;
+		--s-barh: 42px;
+		--s-card-top: calc(var(--s-strip) + 2px);
+		--s-cardh: calc(var(--s-eyebrow) + var(--s-tags) + 12px + var(--s-dice) + var(--s-foot));
+		/* The clear strip between the dice and the prompt; a taller screen gives the sofa a little more. */
+		--s-band: calc(clamp(88px, calc(88px + (var(--s-v) - 836px) * 0.3), 156px) + var(--s-band-more, 0px));
+		/* The sofa's body (from 53.4% to 65.6% of the painting's height) stands in that strip: its back a little
+		   behind the dice's foot, its feet at the prompt's top edge. */
+		--s-ih: min(calc((var(--s-band) + 16px) / 0.122), calc(92cqw * var(--start-hw)));
+		--start-img-top: calc(var(--s-top) - var(--s-barh) + 2px - var(--s-ih) * 0.656);
+		/* The floor's shade begins under the sofa's feet: the prompt stands on it. */
+		--s-floor: calc(var(--s-barh) + 8px);
+		--s-floor-end: 22px;
+		--s-pool: 0.62;
+		--s-cy: calc(var(--s-card-top) + var(--s-cardh) * 0.5);
+	}
+	.s-page[data-s-slogan="foot"] .start-stage.s-stage[data-s-guest] {
+		--s-strip: 14px;
+	}
+	/* The phrase is lower than the tags over their kinds: the sofa's strip takes what it leaves, so the results stand
+	   where they do in the other variants. */
+	.s-page[data-s-hero="sentence"] .start-stage.s-stage[data-s-guest] {
+		--s-band-more: 20px;
+	}
+	.start-stage.s-stage[data-s-guest] .s-strip {
+		padding-top: 8px;
+	}
+	.start-stage.s-stage[data-s-guest] .s-card {
+		margin-top: 2px;
+	}
+	.start-stage.s-stage[data-s-guest] .s-go {
+		margin-top: 12px;
+	}
+	.start-stage.s-stage[data-s-guest] .s-tag {
+		padding-block: 5px 6px;
+	}
+	.start-stage.s-stage[data-s-guest] .s-dice-disc {
+		width: 42px;
+		height: 42px;
+	}
+}
+@media (min-width: 1100px) {
+	.start-stage.s-stage[data-s-guest] {
+		--s-tags: 88px;
+	}
+	.s-page[data-s-hero="sentence"] .start-stage.s-stage,
+	.s-page[data-s-hero="sentence"] .start-stage.s-stage[data-s-guest] {
+		--s-tags: 66px;
+		--s-band-more: 22px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.s-stage[data-s-guest] {
+		--s-n: 7;
+	}
+}
+.start-stage.s-stage[data-s-guest] .s-results {
+	position: relative;
+	padding-bottom: 0;
+}
+/* The rail keeps 8 px over its posters for their rings and hearts: the top edge gives them up. What stands on it
+   stands at its top, so there is air between the prompt and the posters. */
+.start-stage.s-stage[data-s-guest] .s-bar {
+	position: relative;
+	z-index: 1;
+	align-items: flex-start;
+	height: calc(var(--s-barh) - 8px);
+	padding-bottom: 0;
+}
+
+/* The results: one row, the site's own rail (ui/start/browse/Rail: `.sb-rail`, `.sb-row`, its blue edge arrows),
+   in this page's columns. Seven posters stand in sight on a wide screen, three on a phone; the next one shows at
+   the edge. The room over and under the posters is the rail's own, so a loved poster's ring and heart aren't cut. */
+.s-rail-box {
+	position: relative;
+	min-height: calc(var(--s-ph) + 18px);
+}
+
+/* A phone's results (round 9, point 4: "seeing just 3 posters on mobile is suboptimal; indicator for scrolling is also
+   not obvious"). One of three (Page.tsx `data-s-results`), all from the same list in the server's HTML:
+   - `peek`: one rail of smaller posters, 3.5 in sight, the fourth clearly cut;
+   - `rail2`: two rows that scroll sideways together, 3.5 columns in sight (the list runs down each column);
+   - `grid2`: two rows of four, the list's first eight, no sideways scrolling ("Show all" has the rest). */
+@media (max-width: 639.98px) {
+	.s-page:is([data-s-results="peek"], [data-s-results="rail2"]) .start-stage.s-stage[data-s-guest] {
+		--s-gx: 8px;
+		--s-cw: calc((100cqw - var(--s-pad) - 3 * var(--s-gx)) / 3.5);
+	}
+	.s-page:is([data-s-results="peek"], [data-s-results="rail2"]):is([data-s-cue="track"], [data-s-cue="dots"])
+		.start-stage.s-stage[data-s-guest] {
+		--s-cueh: 14px;
+	}
+	.s-page[data-s-results="rail2"] .start-stage.s-stage[data-s-guest] {
+		--s-rows: 2;
+		--s-gy: 10px;
+	}
+	.s-page[data-s-results="grid2"] .start-stage.s-stage[data-s-guest] {
+		--s-rows: 2;
+		--s-n: 4;
+		--s-gx: 8px;
+		--s-gy: 10px;
+	}
+	.s-page:is([data-s-results="rail2"], [data-s-results="grid2"]) .s-rail-box {
+		min-height: calc(var(--s-ph) * 2 + var(--s-gy) + 18px);
+	}
+	.s-page[data-s-results="rail2"] .sb-row.s-rail-row {
+		display: grid;
+		grid-auto-flow: column;
+		grid-template-rows: repeat(2, auto);
+		grid-auto-columns: var(--s-cw);
+		gap: var(--s-gy) var(--s-gx);
+	}
+	.s-page[data-s-results="grid2"] .sb-row.s-rail-row {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-gy) var(--s-gx);
+		margin-inline: -16px;
+		padding-inline: var(--s-pad);
+		overflow: visible;
+		scroll-snap-type: none;
+	}
+	.s-page[data-s-results="grid2"] .s-rail-card {
+		width: auto;
+	}
+	.s-page[data-s-results="grid2"] .s-rail-card:nth-child(n + 9) {
+		display: none;
+	}
+	/* The posters are small here: the "i" and the title band give way a little. */
+	.s-page:is([data-s-results="peek"], [data-s-results="rail2"], [data-s-results="grid2"]) .s-love .loved-info {
+		width: 22px;
+		height: 22px;
+	}
+	.s-page:is([data-s-results="peek"], [data-s-results="rail2"], [data-s-results="grid2"]) .s-love .loved-info svg {
+		width: 15px;
+		height: 15px;
+	}
+}
+/* A short phone: the two rows of a rail stand whole over the dock's floor (the title card gives up a few px). */
+@media (max-width: 639.98px) and (max-height: 780px) {
+	.s-page[data-s-results="rail2"] .start-stage.s-stage[data-s-guest] {
+		--s-eyebrow: 22px;
+		--s-tags: 64px;
+		--s-go: 6px;
+		--s-dice: 52px;
+		--s-barh: 34px;
+		--s-gy: 8px;
+		--s-gap-least: 8px;
+	}
+	.s-page[data-s-results="rail2"][data-s-slogan="foot"] .start-stage.s-stage[data-s-guest] {
+		--s-foot: 24px;
+	}
+	.s-page[data-s-results="rail2"][data-s-hero="sentence"] .start-stage.s-stage[data-s-guest] {
+		--s-tags: 70px;
+	}
+	.s-page[data-s-results="rail2"] .start-stage.s-stage[data-s-guest] .s-dice-disc {
+		width: 38px;
+		height: 38px;
+	}
+}
+/* A narrow phone's grid keeps its posters at 80 px: a slimmer gutter. */
+@media (max-width: 374.98px) {
+	.s-page[data-s-results="grid2"] .start-stage.s-stage[data-s-guest] {
+		--s-pad: 12px;
+		--s-gx: 6px;
+	}
+}
+
+/* What says that a phone's rail scrolls (Cue.tsx; Page.tsx `data-s-cue`). Every rail cuts its last poster in sight.
+   `fade`, `track`, `dots`: the cut poster fades out at the right edge while there is more that way. `track` / `dots`:
+   a thin track or pager dots under the rail. `arrows`: the site's round rail arrows at the rail's edges, small. */
+.s-cue {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 4px;
+	pointer-events: none;
+}
+.s-cue[data-s-cue-at="none"] {
+	visibility: hidden;
+}
+.s-cue-track {
+	justify-content: flex-start;
+	width: 64px;
+	margin-inline: auto;
+	overflow: hidden;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.16);
+}
+.s-cue-track i {
+	display: block;
+	flex: none;
+	width: 30%;
+	height: 100%;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.82);
+	will-change: transform;
+}
+.s-cue-dots {
+	gap: 6px;
+	height: 6px;
+}
+.s-cue-dots i {
+	display: block;
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
+	background: #fff;
+	opacity: 0.26;
+	transition:
+		transform 0.2s ease-out,
+		opacity 0.2s ease-out;
+}
+.s-cue-dots i[data-on] {
+	opacity: 1;
+	transform: scale(1.25);
+}
+.s-rail-cue {
+	display: none;
+}
+.s-cue-arrows {
+	display: contents;
+}
+.sb-arrow.s-cue-arrow {
+	position: absolute;
+	top: 50%;
+	z-index: 6;
+	width: 30px;
+	height: 30px;
+	transform: translateY(-50%);
+	pointer-events: auto;
+}
+.s-cue-arrow svg {
+	width: 18px;
+	height: 18px;
+}
+.s-cue-arrow:disabled {
+	opacity: 0;
+	pointer-events: none;
+}
+.s-cue-prev {
+	left: -8px;
+}
+.s-cue-next {
+	right: -8px;
+}
+@media (max-width: 639.98px) {
+	.s-rail-cue {
+		display: flex;
+		margin-top: 2px;
+	}
+	.s-page:not([data-s-cue="arrows"]):is([data-s-results="peek"], [data-s-results="rail2"])
+		.sb-row.s-rail-row:not([data-s-at="end"], [data-s-at="none"]) {
+		-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+		mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+	}
+	/* The rail's own arrows (ui/start/browse/Rail), which the site shows from 640 px: here on a phone too, small. */
+	.s-page[data-s-cue="arrows"]:not([data-s-results="grid2"]) .s-rail-box .sb-edge {
+		position: absolute;
+		display: flex;
+		width: 30px;
+		height: 30px;
+		transform: translateY(-50%);
+	}
+	.s-page[data-s-cue="arrows"] .s-rail-box .sb-edge svg {
+		width: 18px;
+		height: 18px;
+	}
+	.s-page[data-s-cue="arrows"] .s-rail-box .sb-edge:disabled {
+		opacity: 0;
+		pointer-events: none;
+	}
+	.s-page[data-s-cue="arrows"] .s-rail-box .sb-prev {
+		left: -8px;
+	}
+	.s-page[data-s-cue="arrows"] .s-rail-box .sb-next {
+		right: -8px;
+	}
+}
+@media (max-width: 1023.98px) {
+	.s-page:not([data-s-cue="arrows"]) :is(.s-hz-recs, .s-tray-row):not([data-s-at="end"], [data-s-at="none"]) {
+		-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+		mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+	}
+}
+.sb-row.s-rail-row {
+	gap: var(--s-gx);
+	margin: -8px calc(var(--s-pad) * -1) 0;
+	padding: 16px var(--s-pad) 10px;
+	scroll-padding: 0 var(--s-pad);
+}
+.s-rail-card {
+	width: var(--s-cw);
+}
+/* The arrows stand at the posters' middle (the rail's box is 2 px taller under them than over them). */
+.s-rail-box .sb-edge {
+	top: calc(50% + 3px);
+	/* Over the posters' own layers (a loved poster's marks stand at 34). */
+	z-index: 40;
+}
+/* A loved poster's heart reaches over the top edge: the rail starts 8 px higher, under the prompt. */
+/* A new list's posters come up from the floor, one after another, and settle. */
+.s-rail-box[data-roll] .s-rail-card {
+	animation: s-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 8) * 26ms + 90ms);
+}
+.s-rail-note {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 10px;
+	text-align: center;
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+
+/* What a tap does, in a few words, on the rail's top edge; at its right, "Show all". */
+.s-prompt {
+	flex: 0 1 auto;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 14.5px;
+	font-weight: 700;
+	line-height: 26px;
+	color: #fff;
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+@media (min-width: 768px) {
+	.s-prompt {
+		font-size: 15.5px;
+	}
+}
+.s-bar-link {
+	display: flex;
+	flex: none;
+	margin-left: auto;
+}
+
+/* A quiet pill: "Show all" (the spark's own page), "Try again". */
+.s-pill {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 9px 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* A finger's target, taller than the pill. */
+.s-pill::before {
+	content: "";
+	position: absolute;
+	inset: -9px -4px;
+}
+.s-pill svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.s-pill.s-own {
+	color: #fbbf24;
+}
+@media (hover: hover) {
+	.s-pill:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.88);
+	}
+	.s-pill.s-own:hover {
+		color: #fcd34d;
+	}
+	.s-pill.s-own:hover svg {
+		transform: translateX(2px);
+	}
+}
+.s-pill:active {
+	background: rgb(3 7 18 / 0.95);
+}
+.s-pill:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* A poster that is the love toggle (the kit's LovePoster, the start page's own `loved-*`). Here, under s-love only:
+   its "i" is smaller and quieter, and says what it does; a pointer over a poster shows the heart a tap will pin. */
+.s-love {
+	position: relative;
+}
+.s-love .loved-info {
+	width: 26px;
+	height: 26px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.s-love .loved-info svg {
+	width: 17px;
+	height: 17px;
+}
+/* A finger's target, a little larger than the mark. */
+.s-love .loved-info::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.s-love .loved-info:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A touch screen shows it on every poster: there it is a mark more than a button. */
+@media (hover: none) {
+	.s-love .loved-info {
+		width: 24px;
+		height: 24px;
+		color: rgb(255 255 255 / 0.9);
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: none;
+	}
+	.s-love .loved-info svg {
+		width: 16px;
+		height: 16px;
+	}
+	.s-love .loved-info::before {
+		inset: -6px;
+	}
+}
+@media (hover: hover) {
+	.s-love .loved-info:hover {
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.92);
+	}
+	.s-love .loved-info::after {
+		content: "Open title";
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 6px);
+		padding: 3px 8px;
+		border-radius: 6px;
+		pointer-events: none;
+		white-space: nowrap;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 16px;
+		color: #fff;
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity 0.12s ease-out;
+	}
+	.s-love .loved-info:hover::after,
+	.s-love .loved-info:focus-visible::after {
+		opacity: 1;
+	}
+	/* The heart to come, where the tap pins it. */
+	.s-love::after {
+		content: "";
+		position: absolute;
+		top: -7px;
+		right: -7px;
+		z-index: 34;
+		width: 26px;
+		height: 26px;
+		border-radius: 999px;
+		pointer-events: none;
+		background: rgb(3 7 18 / 0.92)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
+		box-shadow:
+			inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+			0 3px 10px rgb(0 0 0 / 0.5);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity 0.15s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.s-love:hover::after {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+	.s-love:has([data-loved])::after,
+	.s-love:has(.loved-info:hover)::after {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The rolls so far, for a guest: beside "Show all" on a wide screen, in a slim line under the results below that. */
+
+.s-bar-trail {
+	display: none;
+}
+.s-below {
+	display: flex;
+	align-items: center;
+	min-height: 40px;
+	margin-top: 4px;
+	pointer-events: none;
+}
+.s-below > * {
+	pointer-events: auto;
+}
+.s-below .s-trail {
+	margin-inline: 0;
+	padding-inline: 0 20px;
+	mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+}
+.s-below .s-crumb,
+.s-bar-trail .s-crumb {
+	background: rgb(3 7 18 / 0.7);
+}
+@media (hover: hover) {
+	.s-below .s-crumb:hover,
+	.s-bar-trail .s-crumb:hover {
+		background: rgb(3 7 18 / 0.95);
+	}
+}
+.s-below .s-crumb[aria-current="true"],
+.s-bar-trail .s-crumb[aria-current="true"] {
+	background: #fff;
+}
+@media (min-width: 1024px) {
+	.s-below {
+		display: none;
+	}
+	.s-bar-trail {
+		display: flex;
+		flex: 0 1 auto;
+		justify-content: flex-end;
+		min-width: 0;
+		margin: -1px 0 0 auto;
+	}
+	.s-bar-trail .s-trail {
+		margin-inline: 0;
+		padding-inline: 0 14px;
+		mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+	}
+	.s-bar-trail ~ .s-bar-link {
+		margin-left: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The site's light button (DESIGN.md: a white pill with black text, hover to light gray): what keeps the taste. */
+
+.s-light {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-weight: 700;
+	color: rgb(3 7 18);
+	background: #fff;
+	outline: none;
+	transition: background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.s-light:hover {
+		background: rgb(229 231 235);
+	}
+	.s-light:hover .s-cap-arrow {
+		transform: translateX(2px);
+	}
+}
+.s-light:active {
+	background: rgb(209 213 219);
+}
+.s-light:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+.s-cap-arrow {
+	transition: transform 0.2s ease-out;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The loved posters as a small fan (Fan.tsx), in the dock's tray. A poster's place is a number, turned into a
+   transform here; the hand stands in the middle of its box whatever it holds, so the lines under it start from the
+   middle. In an amber ring, no heart each (round 8): the hand carries one. */
+
+.s-fan {
+	/* The room a hand of five takes; a smaller one stands in its middle. (The sizes are the taste block's: `.s-tt`.) */
+	--s-off: calc((4 - var(--s-gn, 0)) * var(--s-step) / 2);
+	position: relative;
+	width: calc(var(--s-kw) + 4 * var(--s-step));
+	height: var(--s-kh);
+	margin: 0;
+}
+.s-keep {
+	--s-place: translateX(calc(var(--s-off) + var(--s-p) * var(--s-step)));
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--s-kw);
+	height: var(--s-kh);
+	transform: var(--s-place);
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.s-keep-fly {
+	width: 100%;
+	height: 100%;
+}
+.s-keep-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 6px;
+	cursor: pointer;
+	outline: none;
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.9),
+		0 6px 14px rgb(0 0 0 / 0.55);
+	transform: translateY(var(--s-drop, 0px)) rotate(var(--s-turn, 0deg));
+	transform-origin: 50% 110%;
+	transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A finger's target, a little larger than the poster. */
+.s-keep-one::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.s-keep-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 6px;
+	object-fit: cover;
+}
+/* A cross while the poster is lifted: a press takes it back. */
+.s-keep-mark {
+	position: absolute;
+	top: -7px;
+	right: -7px;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(255 255 255 / 0.5),
+		0 2px 6px rgb(0 0 0 / 0.5);
+	opacity: 0;
+	transform: scale(0.6);
+	transition:
+		opacity 0.12s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.s-keep-mark svg {
+	width: 12px;
+	height: 12px;
+	color: #fff;
+}
+.s-keep[data-s-armed],
+.s-keep:has(.s-keep-one:focus-visible) {
+	z-index: 9 !important;
+}
+.s-keep[data-s-armed] .s-keep-one,
+.s-keep-one:focus-visible {
+	transform: translateY(-4px) scale(1.08);
+}
+.s-keep[data-s-armed] .s-keep-mark,
+.s-keep-one:focus-visible .s-keep-mark {
+	opacity: 1;
+	transform: none;
+}
+.s-keep-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+@media (hover: hover) {
+	.s-keep:hover {
+		z-index: 9 !important;
+	}
+	.s-keep:hover .s-keep-one {
+		transform: translateY(-4px) scale(1.08);
+	}
+	.s-keep:hover .s-keep-mark {
+		opacity: 1;
+		transform: none;
+	}
+}
+.s-keep-one:active {
+	transform: translateY(-3px) scale(1.04);
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.s-keep[data-s-flying] {
+	z-index: 60 !important;
+	transition: none;
+	pointer-events: none;
+}
+.s-keep[data-s-flying] .s-keep-fly {
+	will-change: transform;
+}
+.s-keep[data-s-born="fade"] .s-keep-fly {
+	animation: s-fade 0.3s ease-out both;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Variant r4: the dock (Dock.tsx). The visitor's taste at the foot of the screen, over a phone's own dock (and
+   over that dock's round button, which stands 26 px proud): a slim pill that grows with every loved title and
+   rises into a tray that alone holds the recommendations. It overlays: nothing in the page moves when it changes.
+   Only transform and opacity animate.
+   - `[data-s-on]`: on show (off: nothing is loved and the row is out of sight).
+   - `[data-s-risen]`: the tray. Both layers stand on the same foot; the tray comes up from behind the pill.
+   - `[data-s-shape]`: the tray as one row with four cards (from 1280 px), with three (from 1024 px), or stacked:
+     a phone's sheet, over a scrim.
+   - `[data-s-seen]`: the tray has been on show once this session. */
+
+.s-page[data-s-guest] {
+	/* How far over the screen's foot the dock stands: over a phone's own dock and its round button. */
+	--s-foot: calc(var(--nav-dock-height, 76px) + 30px);
+	padding-bottom: 24px;
+}
+@media (min-width: 1024px) {
+	.s-page[data-s-guest] {
+		--s-foot: 12px;
+	}
+}
+/* The page's very end: its last links stand clear of the pill. */
+body:has(.s-page[data-s-guest]) footer {
+	padding-bottom: 96px;
+}
+@media (min-width: 1024px) {
+	body:has(.s-page[data-s-guest]) footer {
+		padding-bottom: 64px;
+	}
+}
+/* The door (Dock.tsx): an empty stop after the results that hands the keyboard's focus to the dock. */
+.s-dock-door {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	outline: none;
+	pointer-events: none;
+}
+/* What takes the focus in the results comes to stand clear of the dock (and of a phone's own), not under it. */
+.s-page[data-s-guest] .s-results :is(a, button),
+.s-page[data-s-guest] .s-below :is(a, button) {
+	scroll-margin-bottom: calc(var(--s-dock-h, 46px) + var(--s-foot) + 4px);
+}
+
+.s-dock {
+	--s-pill-h: 44px;
+	--s-tray-card: 120px;
+	--s-tray-cardh: calc((var(--s-tray-card) - 8px) * 1.5 + 10px);
+	position: fixed;
+	inset: auto 0 var(--s-foot);
+	z-index: 40;
+	display: flex;
+	justify-content: center;
+	height: var(--s-pill-h);
+	padding-inline: 8px;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(12px);
+	transition:
+		opacity 0.18s ease-out,
+		transform 0.22s ease-out,
+		visibility 0s 0.22s;
+}
+.s-dock[data-s-on] {
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.22s ease-out,
+		transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+
+/* The floor the dock stands on. A phone: what the page shows behind the pill and in the strip down to the phone's
+   own dock goes into the night, so no cut-off line of the page stands around the pill. A wide screen: the pill
+   stands alone, quiet, over whatever the page shows; under the risen tray what scrolls by goes into the night, so
+   the tray is a surface of its own. */
+.s-dock::before {
+	--s-fade: 18px;
+	content: "";
+	position: absolute;
+	right: 0;
+	bottom: calc(var(--s-foot) * -1);
+	left: 0;
+	height: calc(var(--s-foot) + var(--s-pill-h) + 8px + var(--s-fade));
+	pointer-events: none;
+	background: linear-gradient(to top, rgb(8 12 24), rgb(8 12 24) calc(100% - var(--s-fade)), rgb(8 12 24 / 0));
+	transition: opacity 0.25s ease-out;
+}
+@media (min-width: 1024px) {
+	.s-dock::before {
+		--s-fade: 64px;
+		height: calc(var(--s-dock-h, 225px) + var(--s-foot) + var(--s-fade));
+		background: linear-gradient(to top, rgb(8 12 24), rgb(8 12 24 / 0.94) calc(100% - var(--s-fade)), rgb(8 12 24 / 0));
+		opacity: 0;
+	}
+	.s-dock[data-s-risen]::before {
+		opacity: 1;
+	}
+	/* A strip of the page's own taste band shows at the screen's foot, too little for it to take over: it goes
+	   into the night under the pill (as everything does on a phone), so the two never say the same thing at once. */
+	.s-dock[data-s-under]:not([data-s-risen])::before {
+		--s-fade: 14px;
+		height: calc(var(--s-pill-h) + var(--s-foot) + 8px + var(--s-fade));
+		background: linear-gradient(to top, rgb(8 12 24), rgb(8 12 24) calc(100% - var(--s-fade)), rgb(8 12 24 / 0));
+		opacity: 1;
+	}
+}
+
+/* A phone's sheet: the page steps back behind it. A tap there folds the sheet (and is not a tap on the page). */
+.s-dock-scrim {
+	position: fixed;
+	inset: 0;
+	display: none;
+	pointer-events: none;
+	background: rgb(3 7 18 / 0.62);
+	opacity: 0;
+	touch-action: none;
+	transition: opacity 0.2s ease-out;
+}
+.s-dock[data-s-shape="stack"] .s-dock-scrim {
+	display: block;
+}
+.s-dock[data-s-shape="stack"][data-s-risen] .s-dock-scrim {
+	pointer-events: auto;
+	opacity: 1;
+}
+
+/* --- The pill. Its skin is the start page's own ledge surface (night, a ring, a hair of light along the top edge);
+   it is a layer of its own, so the pill can widen by a transform. */
+.s-pill-dock {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+	height: var(--s-pill-h);
+	border-radius: 999px;
+	transition:
+		opacity 0.18s ease-out 0.06s,
+		transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+.s-dock[data-s-on] .s-pill-dock {
+	pointer-events: auto;
+}
+.s-dock[data-s-risen] .s-pill-dock {
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+	transform: translateY(6px) scale(0.97);
+	transition:
+		opacity 0.1s ease-out,
+		transform 0.14s ease-out,
+		visibility 0s 0.14s;
+}
+.s-dock-skin,
+.s-tray-skin {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	pointer-events: none;
+	background: linear-gradient(to bottom, rgb(20 27 45), rgb(9 13 26));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.1),
+		inset 0 0 0 1px rgb(255 255 255 / 0.09),
+		0 14px 30px -8px rgb(0 0 0 / 0.78),
+		0 3px 8px rgb(0 0 0 / 0.45);
+}
+
+/* Nothing loved: three tiny places and where taps go. */
+.s-dock-empty {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	height: 100%;
+	padding: 0 18px 0 13px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	color: rgb(229 231 235);
+}
+.s-dock-slots {
+	display: flex;
+	gap: 3px;
+	margin-right: 2px;
+}
+.s-dock-slots i {
+	display: block;
+	width: 17px;
+	height: 25px;
+	border: 1.5px dashed rgb(107 114 128);
+	border-radius: 4px;
+	transform-origin: 50% 130%;
+}
+.s-dock-slots i:nth-child(1) {
+	transform: rotate(-7deg);
+}
+.s-dock-slots i:nth-child(3) {
+	transform: rotate(7deg);
+}
+
+/* Loved: the tiny fan, the taste's words, the way up. One button. */
+.s-dock-main {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	height: 100%;
+	padding: 0 7px 0 15px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+}
+.s-dock-main:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* The tiny posters are a picture, never a target: one that flies in from under the pointer must not count as the
+   pointer resting on the pill. */
+.s-tinies.s-dock-fan {
+	--s-ts: 9px;
+	margin-right: 2px;
+	pointer-events: none;
+}
+/* The hand's one heart, on its first poster's corner. */
+.s-tinies-heart {
+	position: absolute;
+	top: -6px;
+	left: -7px;
+	z-index: 20;
+	width: 14px;
+	height: 14px;
+	color: #fbbf24;
+	filter: drop-shadow(0 0 1px rgb(3 7 18)) drop-shadow(0 0 1.5px rgb(3 7 18));
+}
+/* A phone: the traits by their short names, on two lines where one is too short for them. */
+.s-dock-words {
+	display: flex;
+	flex: 0 1 auto;
+	flex-wrap: wrap;
+	align-content: center;
+	gap: 0 8px;
+	min-width: 0;
+	max-height: 34px;
+	overflow: hidden;
+	font-size: 13.5px;
+	line-height: 17px;
+	transition: opacity 0.2s ease-out;
+}
+.s-dock-words[data-s-reading] {
+	opacity: 0.55;
+}
+.s-dock-words b {
+	display: inline-block;
+	font-weight: 700;
+	letter-spacing: -0.005em;
+	animation: s-word-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes s-word-in {
+	from {
+		opacity: 0;
+		transform: translateY(5px);
+	}
+}
+.s-dock-words > i {
+	display: none;
+	font-style: normal;
+	font-weight: 700;
+	color: rgb(107 114 128);
+}
+.s-dock-long {
+	display: none;
+}
+.s-dock-wait {
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+/* The way up. Until the tray has been seen it says what is there ("See what fits"), lit; after that it is quiet. */
+.s-dock-more {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	height: 28px;
+	padding: 0 6px 0 11px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 700;
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: s-fade 0.4s ease-out 0.5s both;
+}
+.s-dock-more-seen {
+	display: none;
+}
+.s-dock-more[data-s-more="seen"] {
+	width: 28px;
+	padding: 0;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	background: none;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	animation: none;
+}
+.s-dock-more[data-s-more="seen"] .s-dock-more-new {
+	display: none;
+}
+.s-dock-more svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.s-dock-main:hover .s-dock-more {
+		color: #fff;
+		background: rgb(255 255 255 / 0.14);
+	}
+	.s-dock-main:hover .s-dock-more[data-s-more="seen"] {
+		background: rgb(255 255 255 / 0.07);
+	}
+	.s-dock-main:hover .s-dock-more svg {
+		transform: translateY(-2px);
+	}
+}
+.s-dock-main:active .s-dock-more {
+	background: rgb(255 255 255 / 0.16);
+}
+
+/* --- What keeps the taste, on the pill: the small light button, from three loved on. A phone's pill is short: it
+   shows it once the tray has been seen (until then the pill's end says "See what fits"; the sheet has the button). */
+.s-cap-pill {
+	display: none;
+	flex: none;
+	align-items: center;
+	margin: 0 7px 0 1px;
+	animation: s-cap-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+}
+.s-dock[data-s-seen] .s-cap-pill {
+	display: flex;
+}
+@keyframes s-cap-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px) scale(0.94);
+	}
+}
+.s-cap-btn {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	height: 30px;
+	padding: 0 13px;
+	white-space: nowrap;
+	font-size: 13px;
+	outline: none;
+}
+.s-cap-btn:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fff;
+}
+.s-cap-long {
+	display: none;
+}
+
+/* --- The tray. A phone: a sheet, stacked: the taste (the fan, a line per trait, the columns), the recommendations
+   as a rail, and the foot that keeps the taste. */
+.s-tray {
+	position: absolute;
+	inset: auto 8px 0;
+	isolation: isolate;
+	box-sizing: border-box;
+	display: grid;
+	grid-template:
+		"taste" auto
+		"recs" auto
+		"end" auto
+		/ minmax(0, 1fr);
+	row-gap: 14px;
+	max-width: 560px;
+	margin-inline: auto;
+	padding: 20px 14px 0;
+	border-radius: 22px;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(26px);
+	touch-action: none;
+	transition:
+		opacity 0.14s ease-out,
+		transform 0.2s ease-out,
+		visibility 0s 0.2s;
+}
+.s-dock[data-s-risen] .s-tray {
+	pointer-events: auto;
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.14s ease-out,
+		transform 0.36s cubic-bezier(0.2, 0.85, 0.25, 1.04),
+		visibility 0s;
+}
+.s-tray-skin {
+	background: linear-gradient(to bottom, rgb(24 31 51), rgb(13 18 33));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.12),
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 -14px 40px -14px rgb(0 0 0 / 0.7),
+		0 14px 30px -8px rgb(0 0 0 / 0.78);
+}
+/* The sheet's grip: it goes with a pull down. */
+.s-tray-grip {
+	position: absolute;
+	top: 7px;
+	left: calc(50% - 18px);
+	width: 36px;
+	height: 4px;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.22);
+}
+.s-tray-zone {
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+}
+.s-tray-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 18px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 700;
+	line-height: 18px;
+	color: #fff;
+}
+.s-tray-title svg {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	color: rgb(148 163 184);
+}
+
+/* Your taste (Taste.tsx): the fan in the middle, one short line per trait down to its column. */
+.s-tray-taste {
+	grid-area: taste;
+}
+.s-tray-taste:has([data-s-flying]) {
+	z-index: 5;
+}
+.s-tt {
+	--s-kw: 40px;
+	--s-kh: 60px;
+	--s-step: 23px;
+	--s-tline: 22px;
+	display: grid;
+	grid-template-rows: auto var(--s-tline) auto;
+	justify-items: center;
+	margin-top: -6px;
+}
+.s-tt-fan {
+	display: flex;
+	justify-content: center;
+	padding-top: 4px;
+}
+.s-tt-hand {
+	position: relative;
+}
+/* The hand's one heart: on the corner of its first poster (it glides with the hand). */
+.s-tt-heart {
+	position: absolute;
+	top: -7px;
+	left: -8px;
+	z-index: 30;
+	width: 20px;
+	height: 20px;
+	padding: 4px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 2px 6px rgb(0 0 0 / 0.5);
+	pointer-events: none;
+	transform: translateX(calc((4 - var(--s-gn, 0)) * var(--s-step) / 2));
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.s-tt-lines {
+	position: relative;
+	justify-self: stretch;
+	margin-top: 5px;
+}
+.s-tt-lines svg {
+	position: absolute;
+	inset: 0 0 5px;
+	display: block;
+	width: 100%;
+	height: calc(100% - 5px);
+	overflow: visible;
+}
+.s-tt-lines path {
+	fill: none;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	vector-effect: non-scaling-stroke;
+	opacity: 0.8;
+	animation: s-fade 0.5s ease-out 0.15s both;
+}
+.s-tt-lines i {
+	position: absolute;
+	bottom: 2px;
+	width: 6px;
+	height: 6px;
+	margin-left: -3px;
+	border-radius: 999px;
+	animation: s-fade 0.5s ease-out 0.25s both;
+}
+.s-tt-cols {
+	display: grid;
+	grid-template-columns: repeat(var(--s-tn), minmax(0, 1fr));
+	grid-template-rows: auto auto auto;
+	justify-self: stretch;
+	margin: 3px 0 0;
+	text-align: center;
+	transition: opacity 0.2s ease-out;
+}
+.s-tt[data-s-reading] .s-tt-cols {
+	opacity: 0.6;
+}
+.s-tt-pre,
+.s-tt-post {
+	font-size: 12px;
+	line-height: 15px;
+	font-weight: 400;
+	color: rgb(156 163 175);
+	text-wrap: balance;
+}
+.s-tt-pre {
+	grid-row: 1;
+	align-self: end;
+	padding: 0 5px 1px;
+}
+/* A trait's own words, and right under them what they describe ("stories"). */
+.s-tt-body {
+	grid-row: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding-inline: 5px;
+}
+.s-tt-word {
+	padding-bottom: 2px;
+	font-size: 21px;
+	font-weight: 800;
+	line-height: 1.12;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+	animation: s-word-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.s-tt-cols[data-s-size="mid"] .s-tt-word {
+	font-size: 18px;
+}
+.s-tt-cols[data-s-size="small"] .s-tt-word {
+	font-size: 16px;
+}
+.s-tt-cols[data-s-size="tiny"] .s-tt-word {
+	font-size: 14px;
+	line-height: 1.16;
+}
+.s-tt-wait {
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+/* A trait's words are its button (round 9, point 5): pointing at it, or a tap, shows its recommendations. Its mark
+   stands under its column; the line starts there. The other traits' words step back (never a card). */
+.s-tt-say {
+	position: relative;
+	border-radius: 8px;
+	cursor: pointer;
+	outline: none;
+	transition: opacity 0.2s ease-out;
+}
+.s-tt-pre {
+	transition: opacity 0.2s ease-out;
+}
+/* A finger's target: the column's small words above it, and down to its mark. */
+.s-tt-say::before {
+	content: "";
+	position: absolute;
+	inset: -20px 0 -14px;
+}
+.s-tt-say:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.s-tt-cols[data-s-active] :is(.s-tt-say, .s-tt-pre):not([data-s-on]) {
+	opacity: 0.45;
+}
+.s-tt-mark {
+	grid-row: 3;
+	justify-self: center;
+	width: 24px;
+	height: 3px;
+	margin-top: 9px;
+	border-radius: 999px;
+	transition:
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+}
+.s-tt-cols[data-s-active] .s-tt-mark:not([data-s-on]) {
+	opacity: 0.35;
+}
+.s-tt-mark[data-s-on] {
+	transform: scaleX(1.5);
+}
+
+/* Recommended for you: plain poster cards, the site's card size, a rail in the sheet. Under each a thin bar in the
+   colors of the traits the card has. */
+.s-tray-recs {
+	grid-area: recs;
+}
+.s-tray-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	height: 18px;
+}
+.s-tray-title .s-tray-spark {
+	color: rgb(226 232 240);
+}
+.s-tray-link {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	height: 24px;
+	margin-block: -3px;
+	padding: 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.s-tray-link:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.07);
+	}
+}
+.s-tray-link:focus-visible,
+.s-tray-fold:focus-visible {
+	color: #fff;
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.s-tray-rail {
+	position: relative;
+}
+.s-tray-cue {
+	margin-top: 10px;
+}
+.s-tray-row {
+	position: relative;
+	display: flex;
+	gap: 8px;
+	margin: 0 -14px;
+	padding: 14px 14px 0;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: 14px;
+	scrollbar-width: none;
+	touch-action: pan-x;
+}
+.s-tray-row::-webkit-scrollbar {
+	display: none;
+}
+.s-tray-place {
+	position: relative;
+	flex: none;
+	width: var(--s-tray-card);
+	scroll-snap-align: start;
+}
+.s-tray-card {
+	position: relative;
+	width: var(--s-tray-card);
+	height: var(--s-tray-cardh);
+	transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A trait is pointed at: its cards rise (in a phone's sheet each on a short drop from the wire's bus). */
+.s-tray-place[data-s-hit] .s-tray-card {
+	transform: translateY(-4px);
+}
+.s-tray-bus {
+	top: 3px;
+}
+.s-tray-drop {
+	position: absolute;
+	top: -11px;
+	left: calc(50% - 1px);
+	width: 2px;
+	height: 6px;
+	border-radius: 0 0 2px 2px;
+	pointer-events: none;
+	background: var(--s-act, transparent);
+	opacity: 0;
+	transform: scaleY(0);
+	transform-origin: 50% 0;
+	transition:
+		transform 0.2s ease-out,
+		opacity 0.1s ease-out;
+}
+.s-dock[data-s-shape="stack"] .s-tray-place[data-s-hit] .s-tray-drop {
+	opacity: 1;
+	transform: none;
+	transition:
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.52s,
+		opacity 0.1s ease-out 0.52s;
+}
+.s-dock[data-s-shape="stack"] .s-tray-place[data-s-hit] .s-tray-card {
+	transition-delay: 0.3s;
+}
+.s-tray-ghost {
+	position: absolute;
+	inset: 0 4px 10px;
+	border: 2px dashed rgb(55 65 81);
+	border-radius: 8px;
+	transition: opacity 0.2s ease-out;
+}
+.s-tray-place:nth-child(n + 3) .s-tray-ghost {
+	border-color: rgb(55 65 81 / 0.7);
+}
+.s-tray-place[data-on] .s-tray-ghost {
+	opacity: 0;
+}
+.s-tray-row[aria-busy] .s-tray-place:not([data-on]) .s-tray-ghost {
+	animation: s-tray-wait 1.1s ease-in-out infinite alternate;
+}
+@keyframes s-tray-wait {
+	from {
+		opacity: 0.45;
+	}
+}
+.s-tray-pick {
+	position: absolute;
+	inset: 0;
+	animation: s-tray-pick-in 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--s-wait, 0ms);
+}
+@keyframes s-tray-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px) scale(0.96);
+	}
+}
+.s-tray-bar {
+	display: flex;
+	gap: 3px;
+	height: 3px;
+	margin: 0 4px;
+}
+.s-tray-bar i {
+	display: block;
+	flex: 1;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.08);
+	transition: opacity 0.2s ease-out;
+	animation: s-fade 0.4s ease-out 0.3s both;
+}
+.s-tray[data-s-active] .s-tray-bar i[data-s-has]:not([data-s-on]) {
+	opacity: 0.3;
+}
+
+/* The foot (a wide screen: the right end): the count to three, then what keeps the taste: what it is, one line,
+   the light button. On the tray's own surface, set off by a hairline. */
+.s-tray-end {
+	grid-area: end;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-height: 60px;
+	margin-inline: -14px;
+	padding: 12px 14px 14px;
+	border-top: 1px solid rgb(255 255 255 / 0.09);
+}
+.s-keep-say {
+	min-width: 0;
+}
+.s-keep-title {
+	font-size: 16px;
+	font-weight: 800;
+	line-height: 20px;
+	letter-spacing: -0.005em;
+	color: #fff;
+}
+.s-keep-line {
+	font-size: 12.5px;
+	line-height: 17px;
+	color: rgb(156 163 175);
+	text-wrap: pretty;
+}
+.s-keep-wait {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+}
+/* The count to three: a place per loved title, as on the empty pill. */
+.s-keep-count {
+	display: flex;
+	flex: none;
+	gap: 3px;
+}
+.s-keep-count i {
+	display: block;
+	width: 13px;
+	height: 19px;
+	border: 1.5px dashed rgb(107 114 128);
+	border-radius: 3px;
+}
+.s-keep-count i[data-on] {
+	border: 0;
+	background: #fbbf24;
+}
+
+.s-tray-fold {
+	position: absolute;
+	top: 12px;
+	right: 10px;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	color: rgb(209 213 219);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.s-tray-fold svg {
+	width: 16px;
+	height: 16px;
+}
+/* A finger's target, larger than the mark. */
+.s-tray-fold::before {
+	content: "";
+	position: absolute;
+	inset: -8px;
+}
+@media (hover: hover) {
+	.s-tray-fold:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+}
+.s-tray-fold:active {
+	background: rgb(255 255 255 / 0.14);
+}
+
+/* From 640 px the pill has room for the traits' words as the sentence says them, on one line, for "Recommendations"
+   and for the light button. */
+@media (min-width: 640px) {
+	.s-dock {
+		--s-pill-h: 46px;
+	}
+	.s-tinies.s-dock-fan {
+		--s-ts: 13px;
+	}
+	.s-dock-words {
+		display: block;
+		max-height: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 15px;
+		line-height: 22px;
+	}
+	.s-dock-words > i {
+		display: inline;
+		margin-inline: 8px;
+	}
+	.s-dock-long {
+		display: inline;
+	}
+	.s-dock-short {
+		display: none;
+	}
+	.s-dock-more,
+	.s-dock-more[data-s-more="seen"] {
+		width: auto;
+		height: 30px;
+		padding: 0 8px 0 12px;
+	}
+	.s-dock-more[data-s-more="seen"] .s-dock-more-seen {
+		display: inline;
+	}
+	.s-cap-pill {
+		display: flex;
+	}
+	.s-cap-long {
+		display: inline;
+	}
+	.s-cap-short {
+		display: none;
+	}
+}
+/* From 1024 px: no dock of the phone's under it, no sheet. The tray is one row on one grid: the taste, the cards
+   (three, four from 1280 px), the right end. The headings share a line; the fan's top edge is the cards', and the
+   columns' foot the bars'. */
+@media (min-width: 1024px) {
+	.s-dock {
+		--s-ttw: 336px;
+		--s-tend: 196px;
+	}
+	.s-tray {
+		grid-template: "taste recs end" auto / var(--s-ttw) auto var(--s-tend);
+		gap: 0 28px;
+		width: fit-content;
+		max-width: calc(100% - 16px);
+		padding: 10px 0 10px 20px;
+		border-radius: 20px;
+		touch-action: auto;
+	}
+	.s-tray-grip {
+		display: none;
+	}
+	.s-tray-title,
+	.s-tray-head {
+		height: 16px;
+		line-height: 16px;
+	}
+	.s-tray-taste {
+		display: grid;
+		grid-template-rows: 16px minmax(0, 1fr);
+		row-gap: 8px;
+	}
+	.s-tt {
+		--s-kw: 48px;
+		--s-kh: 72px;
+		--s-step: 26px;
+		--s-tline: minmax(18px, 1fr);
+		margin-top: 0;
+	}
+	.s-tt-fan {
+		padding-top: 2px;
+	}
+	.s-tt-pre,
+	.s-tt-post {
+		font-size: 12.5px;
+		line-height: 16px;
+	}
+	.s-tt-body {
+		padding-inline: 2px;
+	}
+	.s-tt-word {
+		font-size: 24px;
+	}
+	.s-tt-cols[data-s-size="mid"] .s-tt-word {
+		font-size: 21px;
+	}
+	.s-tt-cols[data-s-size="small"] .s-tt-word {
+		font-size: 18px;
+	}
+	.s-tt-cols[data-s-size="tiny"] .s-tt-word {
+		font-size: 15px;
+	}
+	.s-tray-row {
+		gap: 10px;
+		margin: 8px 0 0;
+		padding: 0;
+		overflow: visible;
+		touch-action: auto;
+	}
+	.s-tray-rail .s-cue,
+	.s-tray-rail .s-cue-arrows {
+		display: none;
+	}
+	.s-tray-bar {
+		margin-top: 0;
+	}
+	.s-tray-end {
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: flex-end;
+		gap: 12px;
+		min-height: 0;
+		margin: -10px 0;
+		padding: 46px 14px 14px;
+		border-top: 0;
+		border-left: 1px solid rgb(255 255 255 / 0.09);
+	}
+	/* The tray's end is a narrow column: the button a step smaller, as wide as the column. */
+	.s-tray-end .start-ledge-go.s-cta-go {
+		gap: 8px;
+		height: 44px;
+		padding: 0 12px 0 6px;
+	}
+	.s-tray-end .s-cta-go .start-ledge-go-icon {
+		width: 32px;
+		height: 32px;
+	}
+	.s-tray-end .s-cta-go .start-ledge-go-label {
+		font-size: 15px;
+	}
+	.s-tray-end .fy-save-cta.s-cta-glow {
+		padding-inline: 12px;
+	}
+	.s-keep-wait {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+	}
+	.s-keep-title {
+		font-size: 18px;
+		line-height: 22px;
+	}
+	.s-keep-line {
+		margin-top: 3px;
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.s-tray-fold {
+		top: 8px;
+		right: 8px;
+		width: 28px;
+		height: 28px;
+	}
+}
+@media (min-width: 1280px) {
+	.s-dock {
+		--s-ttw: 408px;
+		--s-tend: 204px;
+	}
+}
+
+/* The prototype's switcher (chrome, not design) stands over the dock while the dock is on show. */
+html:has(.s-dock) [data-proto-switcher] {
+	transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html:has(.s-dock[data-s-on]) [data-proto-switcher] {
+	transform: translateY(calc(-4px - var(--s-dock-h, 46px)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.s-rail-box[data-roll] .s-rail-card {
+		animation: s-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.s-dock,
+	.s-dock[data-s-on],
+	.s-pill-dock,
+	.s-dock[data-s-risen] .s-pill-dock,
+	.s-tray,
+	.s-dock[data-s-risen] .s-tray {
+		transform: none;
+		transition:
+			opacity 0.15s ease-out,
+			visibility 0s;
+	}
+	.s-dock-words b,
+	.s-tt-word,
+	.s-cap-pill,
+	.s-tray-pick {
+		animation: s-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.s-tray-row[aria-busy] .s-tray-place:not([data-on]) .s-tray-ghost,
+	.s-keep[data-s-born="fade"] .s-keep-fly {
+		animation: none;
+	}
+	.s-tray-card,
+	.s-tray-drop,
+	.s-dock[data-s-shape="stack"] .s-tray-place[data-s-hit] .s-tray-drop,
+	.s-tt-say,
+	.s-tt-pre,
+	.s-tt-mark,
+	.s-tray-bar i,
+	.s-cue-dots i,
+	.s-how,
+	.s-phrase-word,
+	.s-phrase-chev,
+	.s-cta-glow,
+	.s-cta-glow span,
+	.s-pill,
+	.s-pill svg,
+	.s-love::after,
+	.s-love .loved-info::after,
+	.s-keep,
+	.s-keep-one,
+	.s-keep-mark,
+	.s-tt-heart,
+	.s-dock-more,
+	.s-dock-more svg,
+	.s-cap-arrow,
+	.s-light,
+	.s-tray-link,
+	.s-tray-ghost,
+	.s-tray-fold,
+	.s-dock-scrim,
+	html:has(.s-dock) [data-proto-switcher] {
+		transition: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Variant r4: the horizon (Horizon.tsx). Two worlds, split by the taste band.
+   - `.s-hz-band`: the split. Full width, the last warm surface: the room's lamp light on the floor. Its foot is the
+     horizon; each trait has a short mark on it.
+   - `.s-hz-cool`: under it, from edge to edge: flat, cooler, darker (between the site's Night and Deep Night, on
+     the same blue-gray ramp). No panel, no tray, no frames. It ends in a hairline and the page is Night again.
+   One grid from 1024 px: the results' own left and right edges, in the recommendations' columns (one more than the
+   results have, so a card is a step smaller): the loved posters and the section's heading in the first column, the
+   traits over the cards, what keeps the taste at the right end. Stacked below that.
+   The section is a size container: `100cqw` is the page's width, as on the stage. */
+
+.s-hz {
+	--s-hpad: 16px;
+	--s-hgx: 8px;
+	/* A card's width (stacked: a rail's card), and the air between the horizon and the cards. */
+	--s-rw: 124px;
+	--s-air: 18px;
+	--s-lift: 4px;
+	position: relative;
+	container-type: inline-size;
+}
+/* The two worlds' colors. Warm: the site's Night with the room's lamp in it (as dark as Night, toward amber).
+   Cool: the same blue-gray ramp one step under Night, a touch bluer. */
+.s-page[data-s-guest] {
+	--s-warm: oklch(23% 0.016 62);
+	--s-warm-top: oklch(25.5% 0.018 64);
+	--s-warm-line: rgb(251 191 36 / 0.22);
+	--s-cool: oklch(16% 0.034 258);
+}
+@media (min-width: 640px) {
+	.s-hz {
+		--s-hpad: 32px;
+		--s-hgx: 12px;
+		--s-rw: 140px;
+	}
+}
+@media (min-width: 1024px) {
+	.s-hz {
+		--s-rn: 7;
+		--s-hgx: 14px;
+		--s-air: 26px;
+		--s-lift: 5px;
+		--s-hcol: calc(min(100cqw, 1280px) - var(--s-hpad) * 2);
+		--s-rw: calc((var(--s-hcol) - (var(--s-rn) - 1) * var(--s-hgx)) / var(--s-rn));
+	}
+}
+@media (min-width: 1280px) {
+	.s-hz {
+		--s-rn: 8;
+	}
+}
+/* The results stand a little clear of the band, and the room's floor warms toward it: the lamp's light, flat and
+   even, from the posters' middle down to the band (no glow: one straight ramp behind the row). */
+.s-page[data-s-guest] .s-stage-in {
+	padding-bottom: 6px;
+}
+/* The stage cuts the painting off at its foot but is never a scroller of its own: with the band right under the
+   results, a poster that takes the focus (its room over the dock is a scroll margin) would otherwise move the
+   stage's inside up instead of the page. */
+.start-stage.s-stage[data-s-guest] {
+	overflow: clip;
+}
+.start-stage.s-stage[data-s-guest] .s-room::after {
+	content: "";
+	position: absolute;
+	inset: auto 0 0;
+	height: calc(var(--s-ph) + var(--s-barh) + 34px);
+	pointer-events: none;
+	background: linear-gradient(to bottom, oklch(23% 0.016 62 / 0), oklch(23% 0.016 62 / 0.55) 55%, oklch(23% 0.016 62));
+}
+.s-page[data-s-guest] .s-after {
+	margin-top: 44px;
+}
+
+/* --- The band. */
+.s-hz-band {
+	position: relative;
+	z-index: 1;
+	background: linear-gradient(to bottom, var(--s-warm-top), var(--s-warm));
+	box-shadow: inset 0 1px 0 var(--s-warm-line);
+}
+.s-hz-band-in {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	padding-block: 16px 0;
+}
+.s-hz[data-s-hz="empty"] .s-hz-band-in {
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	column-gap: 16px;
+	padding-block: 16px;
+}
+
+/* The loved posters: upright, side by side, in the amber ring (Fan.tsx, flat). Places still to fill are dashed. */
+.s-hz-loved {
+	--s-kw: 40px;
+	--s-kh: 60px;
+	--s-step: 46px;
+	position: relative;
+	height: var(--s-kh);
+}
+.s-hz-loved .s-fan {
+	--s-off: 0px;
+	width: calc(var(--s-kw) + var(--s-gn, 2) * var(--s-step));
+}
+.s-hz-loved .s-keep-one {
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.9),
+		0 4px 10px rgb(0 0 0 / 0.4);
+}
+.s-hz-loved .s-keep-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+.s-keep-ghost {
+	box-sizing: border-box;
+	border: 1.5px dashed rgb(148 163 184 / 0.42);
+	border-radius: 6px;
+}
+/* The band's one heart, on the corner of its first poster. */
+.s-hz-heart {
+	position: absolute;
+	top: -7px;
+	left: -8px;
+	z-index: 30;
+	width: 20px;
+	height: 20px;
+	padding: 4px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 2px 6px rgb(0 0 0 / 0.5);
+	pointer-events: none;
+	animation: s-fade 0.3s ease-out both;
+}
+
+/* Nothing loved yet: one line. */
+.s-hz-empty {
+	max-width: 30em;
+	font-size: 14.5px;
+	line-height: 21px;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+}
+.s-hz-reading {
+	margin-top: 12px;
+	padding-bottom: 16px;
+	color: rgb(156 163 175);
+}
+
+/* The taste: a column per trait. The sentence's small words, then the trait's own, large, in its color; read across
+   they say the kit's sentence. Each is a button: it shows which recommendations have the trait. */
+.s-hz-traits {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--s-tn), minmax(0, 1fr));
+	column-gap: 10px;
+	margin: 12px 0 0;
+	padding-bottom: 16px;
+	transition: opacity 0.2s ease-out;
+}
+.s-hz-traits[data-s-reading] {
+	opacity: 0.6;
+}
+.s-hz-trait {
+	min-width: 0;
+}
+.s-hz-say {
+	display: block;
+	width: 100%;
+	border-radius: 8px;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+	transition: opacity 0.2s ease-out;
+}
+.s-hz-say:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.s-hz-pre,
+.s-hz-post {
+	font-size: 12.5px;
+	font-weight: 400;
+	line-height: 17px;
+	color: rgb(156 163 175);
+}
+.s-hz-pre {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.s-hz-body {
+	display: block;
+	margin-top: 1px;
+}
+.s-hz-word {
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.12;
+	letter-spacing: -0.01em;
+	color: var(--s-ink);
+	animation: s-word-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.s-hz-traits[data-s-size="mid"] .s-hz-word {
+	font-size: 18px;
+}
+.s-hz-traits[data-s-size="small"] .s-hz-word {
+	font-size: 16px;
+}
+.s-hz-traits[data-s-size="tiny"] .s-hz-word {
+	font-size: 14.5px;
+	line-height: 1.16;
+}
+.s-hz-post {
+	white-space: nowrap;
+}
+/* A trait is pointed at: the others step back. */
+.s-hz[data-s-active] .s-hz-trait:not([data-s-on]) .s-hz-say {
+	opacity: 0.45;
+}
+/* A trait's mark on the horizon (stacked: on the hairline under the traits). */
+.s-hz-mark {
+	position: absolute;
+	bottom: -1.5px;
+	width: 24px;
+	height: 3px;
+	border-radius: 999px;
+	background: var(--s-ink);
+	transition:
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+	transform-origin: 0 50%;
+}
+.s-hz[data-s-active] .s-hz-trait:not([data-s-on]) .s-hz-mark {
+	opacity: 0.35;
+}
+.s-hz-trait[data-s-on] .s-hz-mark {
+	transform: scaleX(1.6);
+}
+
+/* What saves the taste (round 9, point 6): "Save your taste", "It's free", and the amber button (Keep.tsx). Words
+   until three are loved. A wide screen: the band's right end. Stacked: the section's foot, under the rail, set off by
+   a hairline (as in the dock's sheet). */
+.s-hz-end {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-width: 0;
+}
+.s-hz-end[data-s-place="band"] {
+	display: none;
+}
+.s-hz-end[data-s-place="foot"] {
+	min-height: 48px;
+	margin-top: 18px;
+	padding-top: 16px;
+	border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.s-hz-end[data-s-cap="wait"][data-s-place="foot"] {
+	min-height: 0;
+	margin-top: 14px;
+	padding-top: 12px;
+}
+.s-hz-wait {
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+	text-wrap: pretty;
+}
+.s-cta-words {
+	min-width: 0;
+}
+.s-cta-title {
+	white-space: nowrap;
+	font-size: 17px;
+	font-weight: 800;
+	line-height: 21px;
+	letter-spacing: -0.005em;
+	color: #fff;
+}
+.s-cta-line {
+	white-space: nowrap;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+/* The member start page's big amber pill ("Choose what to watch next", start.css `.start-ledge-go`: fill, dark disc,
+   shadow and amber glow, the slow float, the hover), at this row's height. */
+.start-ledge-go.s-cta-go {
+	flex: none;
+	gap: 10px;
+	height: 48px;
+	padding: 0 20px 0 7px;
+	box-shadow:
+		0 10px 24px rgb(0 0 0 / 0.5),
+		0 6px 24px rgb(251 191 36 / 0.32);
+}
+.start-ledge-go.s-cta-go:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 10px 24px rgb(0 0 0 / 0.5);
+}
+.s-cta-go .start-ledge-go-icon {
+	width: 34px;
+	height: 34px;
+}
+.s-cta-go .start-ledge-go-icon svg {
+	width: 20px;
+	height: 20px;
+}
+.s-cta-go .start-ledge-go-label {
+	font-size: 17px;
+}
+/* Today's "Create an account" on the For you card (for-you-accordion.css `.fy-save-cta`: the amber rectangle, its
+   glow, its arrow), as it is. */
+.fy-save-cta.s-cta-glow {
+	flex: none;
+	gap: 10px;
+	width: auto;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color 0.15s ease-out;
+}
+.fy-save-cta.s-cta-glow span {
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.fy-save-cta.s-cta-glow:hover span {
+		transform: translateX(3px);
+	}
+}
+/* The line along the horizon, from a trait's mark to the cards that have the trait (from 1024 px). */
+.s-hz-run {
+	position: absolute;
+	bottom: -2px;
+	z-index: 2;
+	height: 3px;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--s-act);
+	animation: s-hz-run 0.32s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+@keyframes s-hz-run {
+	from {
+		transform: scaleX(0.02);
+	}
+}
+
+/* --- Under the horizon. */
+.s-hz-cool {
+	position: relative;
+	background: var(--s-cool);
+	box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.06);
+}
+.s-hz-cool-in {
+	padding-block: 20px 26px;
+}
+.s-hz-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-width: 0;
+}
+.s-hz .s-hz-h {
+	text-wrap: balance;
+}
+.s-hz-recs {
+	position: relative;
+	display: flex;
+	gap: var(--s-hgx);
+	margin: 0 calc(var(--s-hpad) * -1);
+	padding: var(--s-air) var(--s-hpad) 2px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	overflow-anchor: none;
+	scrollbar-width: none;
+}
+.s-hz-recs::-webkit-scrollbar {
+	display: none;
+}
+.s-hz-rec {
+	position: relative;
+	flex: none;
+	width: var(--s-rw);
+	min-width: 0;
+}
+.s-hz-card {
+	position: relative;
+	height: calc((var(--s-rw) - 8px) * 1.5 + 10px);
+	transition:
+		transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+}
+/* A place without its card yet: a flat, quiet shape (no frame). */
+.s-hz-ghost {
+	position: absolute;
+	inset: 0 4px 10px;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.035);
+	transition: opacity 0.2s ease-out;
+}
+.s-hz-rec[data-on] .s-hz-ghost {
+	opacity: 0;
+}
+.s-hz-recs[aria-busy] .s-hz-rec:not([data-on]) .s-hz-ghost {
+	animation: s-tray-wait 1.1s ease-in-out infinite alternate;
+}
+.s-hz-pick {
+	position: absolute;
+	inset: 0;
+	animation: s-tray-pick-in 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--s-wait, 0ms);
+}
+/* What a card has of the taste: a thin bar in those traits' colors. */
+.s-hz-bar {
+	display: flex;
+	gap: 3px;
+	height: 3px;
+	margin: 0 4px;
+	transition: opacity 0.2s ease-out;
+}
+.s-hz-bar i {
+	display: block;
+	flex: 1;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.07);
+	transition: opacity 0.2s ease-out;
+	animation: s-fade 0.4s ease-out 0.3s both;
+}
+/* A trait is pointed at: its cards rise, each on a short line from the horizon. The other cards stay as they are
+   (round 9: never dim a poster); only the other traits' words and bar marks step back. */
+.s-hz[data-s-active] .s-hz-bar i[data-s-has]:not([data-s-on]) {
+	opacity: 0.3;
+}
+.s-hz-rec[data-s-hit] .s-hz-card {
+	transform: translateY(calc(var(--s-lift) * -1));
+}
+.s-hz-drop {
+	position: absolute;
+	top: calc(6px - var(--s-air));
+	left: calc(50% - 1px);
+	width: 2px;
+	height: calc(var(--s-air) - 6px - var(--s-lift) - 1px);
+	border-radius: 0 0 2px 2px;
+	pointer-events: none;
+	background: var(--s-act, transparent);
+	opacity: 0;
+	transform: scaleY(0);
+	transform-origin: 50% 0;
+	transition:
+		transform 0.2s ease-out,
+		opacity 0.1s ease-out;
+}
+.s-hz-rec[data-s-hit] .s-hz-drop {
+	opacity: 1;
+	transform: none;
+	transition:
+		transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.14s,
+		opacity 0.1s ease-out 0.14s;
+}
+/* Stacked (round 9, point 5): a tap on a trait's word runs its line to its recommendations, as a wide screen's hover
+   does. The heading stands between the band and the rail, so the line is a wire of three stretches (useTrait.ts):
+   along the horizon from the trait's mark to the page's left gutter, down the gutter, and over the rail's cards that
+   have the trait (the bus: it scrolls with them); then each of those cards' short drop, and the card rises. */
+.s-wire {
+	position: absolute;
+	z-index: 3;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--s-act);
+}
+.s-wire-run {
+	height: 3px;
+	transform-origin: 100% 50%;
+	animation: s-wire-x 0.2s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+.s-wire-riser {
+	width: 2px;
+	transform-origin: 50% 0;
+	animation: s-wire-y 0.18s ease-out 0.16s both;
+}
+@keyframes s-wire-x {
+	from {
+		transform: scaleX(0.02);
+	}
+}
+@keyframes s-wire-y {
+	from {
+		transform: scaleY(0);
+	}
+}
+.s-hz-bus,
+.s-tray-bus {
+	position: absolute;
+	top: 5px;
+	height: 2px;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--s-act);
+	transform-origin: 0 50%;
+	animation: s-hz-run 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) 0.3s both;
+}
+.s-hz[data-s-hz-shape="rail"] .s-hz-rec[data-s-hit] .s-hz-drop {
+	transition:
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.52s,
+		opacity 0.1s ease-out 0.52s;
+}
+.s-hz[data-s-hz-shape="rail"] .s-hz-rec[data-s-hit] .s-hz-card {
+	transition-delay: 0.3s;
+}
+/* The rail and what says that it scrolls (Cue.tsx). */
+.s-hz-rail {
+	position: relative;
+}
+.s-hz-cue {
+	margin-top: 12px;
+}
+
+/* --- From 1024 px: one row on one grid. */
+@media (min-width: 1024px) {
+	.s-hz-band-in,
+	.s-hz[data-s-hz="empty"] .s-hz-band-in {
+		grid-template-columns: repeat(var(--s-rn), minmax(0, 1fr));
+		align-items: center;
+		column-gap: var(--s-hgx);
+		min-height: 92px;
+		padding-block: 13px 16px;
+	}
+	.s-hz-loved {
+		--s-kw: 42px;
+		--s-kh: 63px;
+		--s-step: min(48px, calc((var(--s-rw) - var(--s-kw) - 3px) / max(var(--s-gn, 2), 1)));
+		grid-column: 1;
+	}
+	.s-hz-traits,
+	.s-hz-empty {
+		grid-column: 2 / -3;
+	}
+	.s-hz-traits {
+		position: static;
+		column-gap: var(--s-hgx);
+		margin: 0;
+		padding: 0;
+		box-shadow: none;
+	}
+	.s-hz-empty {
+		font-size: 15.5px;
+		line-height: 22px;
+	}
+	.s-hz-reading {
+		margin-top: 0;
+		padding-bottom: 0;
+	}
+	.s-hz-say {
+		padding-right: 10px;
+	}
+	.s-hz-pre,
+	.s-hz-post {
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.s-hz-word {
+		font-size: 24px;
+	}
+	.s-hz-traits[data-s-size="mid"] .s-hz-word {
+		font-size: 21px;
+	}
+	.s-hz-traits[data-s-size="small"] .s-hz-word {
+		font-size: 18px;
+	}
+	.s-hz-traits[data-s-size="tiny"] .s-hz-word {
+		font-size: 16px;
+	}
+	.s-hz-mark {
+		bottom: -1.5px;
+		width: 28px;
+	}
+	.s-hz-run {
+		bottom: -1.5px;
+	}
+	.s-hz-end[data-s-place="foot"] {
+		display: none;
+	}
+	.s-hz-end[data-s-place="band"] {
+		grid-column: -3 / -1;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 9px;
+	}
+	/* The title and its subtitle share a line here, so the band stays a slim row. */
+	.s-hz-keep {
+		display: flex;
+		align-items: baseline;
+		gap: 9px;
+	}
+	.s-hz-wait {
+		max-width: 15em;
+	}
+
+	.s-hz-cool-in {
+		display: grid;
+		grid-template-columns: repeat(var(--s-rn), minmax(0, 1fr));
+		column-gap: var(--s-hgx);
+		padding-block: 0 30px;
+	}
+	.s-hz-head {
+		grid-column: 1;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: flex-start;
+		gap: 10px;
+		padding-top: calc(var(--s-air) + 1px);
+	}
+	.s-hz .s-hz-h {
+		font-size: 19px;
+		line-height: 1.16;
+	}
+	.s-hz-h span {
+		display: block;
+	}
+	.s-hz-retry {
+		margin-left: -8px;
+		white-space: normal;
+		height: auto;
+		padding-block: 4px;
+		border-radius: 8px;
+		text-align: left;
+	}
+	.s-hz-rail {
+		display: contents;
+	}
+	.s-hz-rail .s-cue,
+	.s-hz-rail .s-cue-arrows {
+		display: none;
+	}
+	.s-hz-recs {
+		grid-column: 2 / -1;
+		display: grid;
+		grid-template-columns: subgrid;
+		gap: 0 var(--s-hgx);
+		margin: 0;
+		padding: var(--s-air) 0 0;
+		overflow: visible;
+	}
+	.s-hz-rec {
+		width: auto;
+	}
+	.s-hz-rec:nth-child(n + 7) {
+		display: none;
+	}
+	.s-hz-drop {
+		top: calc(var(--s-air) * -1);
+		height: calc(var(--s-air) - var(--s-lift) - 1px);
+	}
+}
+@media (min-width: 1280px) {
+	.s-hz-word {
+		font-size: 27px;
+	}
+	.s-hz-traits[data-s-size="mid"] .s-hz-word {
+		font-size: 24px;
+	}
+	.s-hz-traits[data-s-size="small"] .s-hz-word {
+		font-size: 20px;
+	}
+	.s-hz-traits[data-s-size="tiny"] .s-hz-word {
+		font-size: 17px;
+	}
+	.s-hz .s-hz-h {
+		font-size: 20px;
+	}
+	.s-hz-rec:nth-child(n + 7) {
+		display: block;
+	}
+	.s-hz-rec:nth-child(n + 8) {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.s-hz-run,
+	.s-hz-bus,
+	.s-tray-bus,
+	.s-wire,
+	.s-hz-pick,
+	.s-hz-word,
+	.s-hz-heart {
+		animation: s-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.s-hz-recs[aria-busy] .s-hz-rec:not([data-on]) .s-hz-ghost {
+		animation: none;
+	}
+	.s-hz-card,
+	.s-hz-drop,
+	.s-hz-rec[data-s-hit] .s-hz-drop,
+	.s-hz-mark,
+	.s-hz-say,
+	.s-hz-bar,
+	.s-hz-ghost {
+		transition: none;
+	}
+	.s-hz-rec[data-s-hit] .s-hz-card,
+	.s-tray-place[data-s-hit] .s-tray-card {
+		transform: none;
+	}
+}
