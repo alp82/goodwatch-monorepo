@@ -27,9 +27,9 @@ These are conservative initial limits, not calibrated healthy-navigation maxima.
 Focused parser, cache, admission, identity, guard, profile and shedder tests pass. Full quality check has zero new type diagnostics (170 existing) and the two pre-existing `EpisodeList.tsx` hook warnings outside this change, alongside 1,519 baseline lint diagnostics. No baseline or performance budget changes.
 
 
-## Held crawl-policy patch
+## Crawl-policy source rollout — December 4
 
-The prepared robots patterns cover browse roots and subpaths only at exact route boundaries. The matching tests and early HTTP noindex-follow tests pass, including clean canonical/data-only routes and crawler files. This patch is **not pushed or deployed**: the plan puts crawl rollout after full isolated application acceptance. Check whether indexed filter variants need a bounded allow/noindex migration before disallowing them, and append the actual deployment timestamp and commit to the experiment log when released. The current challenge remains in place. No per-cohort title behavior, page text or sitemap content is changed.
+The prepared robots patterns cover browse roots and subpaths only at exact route boundaries. The matching tests and early HTTP noindex-follow tests pass, including clean canonical/data-only routes and crawler files. The owner explicitly authorized pushing the reviewed crawl patch `84a453e4b` on December 4. Runtime deployment verification and full isolated application acceptance remain separate outstanding checks. Check whether indexed filter variants need a bounded allow/noindex migration before disallowing them, and append the actual deployment timestamp and commit to the experiment log when released. The current challenge remains in place. No per-cohort title behavior, page text or sitemap content is changed.
 
 
 The follow-up [canonical crawler 429 investigation](canonical-crawler-429-2026-12.md) confirms real Google traffic at the reported failure windows but cannot yet join the exact origin rejection. The anonymous proxy in-flight gate is the leading candidate; no crawler-safe ingress fix is claimed. The reported roughly 5% canonical anonymous failures keep end-to-end availability acceptance open.
