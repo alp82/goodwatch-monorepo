@@ -15,11 +15,7 @@ import {
 
 const SAFARI =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15"
-const page = (
-	url: string,
-	headers: Record<string, string> = {},
-	method = "GET",
-) => ({
+const page = (url: string, headers: Record<string, string> = {}, method = "GET") => ({
 	method,
 	url,
 	headers: { "user-agent": SAFARI, ...headers },
@@ -37,45 +33,18 @@ test("an anonymous page request without the script cookie may be shed", () => {
 		"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.3; +https://openai.com/gptbot)",
 		"",
 	])
-		assert.equal(
-			isSheddable(page("/movie/1-x", { "user-agent": agent })),
-			true,
-			agent,
-		)
+		assert.equal(isSheddable(page("/movie/1-x", { "user-agent": agent })), true, agent)
 })
 
 test("a browser that ran the site's scripts, and a member, are never shed", () => {
-	assert.equal(
-		isSheddable(page("/movie/1-x", { cookie: "a=b; gw_browser=1; c=d" })),
-		false,
-	)
-	assert.equal(
-		isSheddable(page("/movie/1-x", { cookie: "gw_browser=1" })),
-		false,
-	)
-	assert.equal(
-		isSheddable(page("/movie/1-x", { cookie: "gw.session_token=abc" })),
-		false,
-	)
-	assert.equal(
-		isSheddable(
-			page("/movie/1-x", { cookie: "__Secure-gw.session_token=abc" }),
-		),
-		false,
-	)
-	assert.equal(
-		isSheddable(page("/movie/1-x", { cookie: "sb-abc-auth-token=x" })),
-		false,
-	)
+	assert.equal(isSheddable(page("/movie/1-x", { cookie: "a=b; gw_browser=1; c=d" })), false)
+	assert.equal(isSheddable(page("/movie/1-x", { cookie: "gw_browser=1" })), false)
+	assert.equal(isSheddable(page("/movie/1-x", { cookie: "gw.session_token=abc" })), false)
+	assert.equal(isSheddable(page("/movie/1-x", { cookie: "__Secure-gw.session_token=abc" })), false)
+	assert.equal(isSheddable(page("/movie/1-x", { cookie: "sb-abc-auth-token=x" })), false)
 	// Not the cookie, only a similar name.
-	assert.equal(
-		isSheddable(page("/movie/1-x", { cookie: "gw_browser=0" })),
-		true,
-	)
-	assert.equal(
-		isSheddable(page("/movie/1-x", { cookie: "xgw_browser=1" })),
-		true,
-	)
+	assert.equal(isSheddable(page("/movie/1-x", { cookie: "gw_browser=0" })), true)
+	assert.equal(isSheddable(page("/movie/1-x", { cookie: "xgw_browser=1" })), true)
 })
 
 test("APIs, data requests, writes, health, share cards and crawler files are never shed", () => {
@@ -103,10 +72,7 @@ test("APIs, data requests, writes, health, share cards and crawler files are nev
 	])
 		assert.equal(isSheddable(page(url)), false, url)
 	assert.equal(isSheddable(page("/movie/1-x", {}, "POST")), false)
-	assert.equal(
-		isSheddable({ method: "GET", url: undefined, headers: {} }),
-		false,
-	)
+	assert.equal(isSheddable({ method: "GET", url: undefined, headers: {} }), false)
 })
 
 test("search engines, link previews and the status monitor are let through", () => {
@@ -120,11 +86,7 @@ test("search engines, link previews and the status monitor are let through", () 
 		"WhatsApp/2.23.20.0",
 		"Uptime-Kuma/1.23.16",
 	])
-		assert.equal(
-			isSheddable(page("/movie/1-x", { "user-agent": agent })),
-			false,
-			agent,
-		)
+		assert.equal(isSheddable(page("/movie/1-x", { "user-agent": agent })), false, agent)
 })
 
 test("overloaded means a late event loop or too many requests in the app", () => {
@@ -155,7 +117,7 @@ function clockedShedder() {
 		},
 	}
 }
-const BOT = page("/movie/1-x")
+const BOT = page("/discover?q=fixture")
 const BROWSER = page("/movie/1-x", { cookie: "gw_browser=1" })
 
 test("a process that runs on time sheds nothing", () => {
@@ -261,14 +223,8 @@ test("on a real server: the busy page goes to the anonymous request while the ap
 	assert.match(body, /location\.reload\(\)/)
 	assert.ok(Buffer.byteLength(body) < 1_000)
 	// A browser with the cookie, a member, an API call and a health check still reach the app.
-	assert.equal(
-		(await fetchAs("/movie/2-y", { cookie: "gw_browser=1" })).status,
-		200,
-	)
-	assert.equal(
-		(await fetchAs("/movie/2-y", { cookie: "gw.session_token=t" })).status,
-		200,
-	)
+	assert.equal((await fetchAs("/movie/2-y", { cookie: "gw_browser=1" })).status, 200)
+	assert.equal((await fetchAs("/movie/2-y", { cookie: "gw.session_token=t" })).status, 200)
 	assert.equal((await fetchAs("/api/award-marks")).status, 200)
 	assert.equal((await fetchAs("/health/live")).status, 200)
 	await fetchAs("/release", { cookie: "gw_browser=1" })
@@ -289,8 +245,7 @@ test("a request whose client left before it was handed on is neither served nor 
 	late.removeAllListeners("request")
 	late.on("request", (request, response) => {
 		setTimeout(() => {
-			for (const listener of inner)
-				Reflect.apply(listener, late, [request, response])
+			for (const listener of inner) Reflect.apply(listener, late, [request, response])
 		}, 100)
 	})
 	await new Promise<void>((resolve, reject) => {
@@ -316,5 +271,70 @@ test("a request whose client left before it was handed on is neither served nor 
 	} finally {
 		late.closeAllConnections()
 		late.close()
+	}
+})
+
+test("isolated stalls do not refuse first-time canonical visitors at healthy concurrency", () => {
+	let time = 1000
+	const shedder = createShedder({ now: () => time, limits: { lagMs: 200, inFlight: 64 } })
+	for (let n = 0; n < 13; n++) shedder.entered()
+	time += 600
+	shedder.tick()
+	for (const url of [
+		"/movie/1-example",
+		"/show/2-example",
+		"/person/3-example",
+		"/movies",
+		"/awards",
+	]) {
+		assert.equal(shedder.shouldShed(page(url)), false, url)
+	}
+})
+
+test("canonical lag reserve stays bounded by slots and starts, without changing hard caps", () => {
+	let time = 1000
+	const shedder = createShedder({ now: () => time, limits: { lagMs: 200, inFlight: 64 } })
+	time += 600
+	shedder.tick()
+	for (let n = 0; n < 31; n++) shedder.entered()
+	assert.equal(shedder.shouldShed(page("/movie/fixture?utm_source=search")), false)
+	shedder.entered()
+	assert.equal(shedder.shouldShed(page("/show/fixture")), true)
+	for (let n = 0; n < 32; n++) shedder.left()
+	for (let n = 0; n < 31; n++) assert.equal(shedder.shouldShed(page("/movie/fixture")), false)
+	assert.equal(shedder.shouldShed(page("/movie/fixture")), true)
+	time += 125
+	assert.equal(shedder.shouldShed(page("/movie/fixture")), false)
+	assert.equal(shedder.shouldShed(page("/movie/fixture")), true)
+	for (let n = 0; n < 64; n++) shedder.entered()
+	assert.equal(shedder.shouldShed(page("/movie/fixture")), true)
+	assert.deepEqual(shedder.limits, { lagMs: 200, inFlight: 64 })
+})
+
+test("real HTTP first visits get the canonical page during low-concurrency lag holds", async () => {
+	let time = 1000
+	const shedder = createShedder({ now: () => time, limits: { lagMs: 200, inFlight: 64 } })
+	for (let n = 0; n < 13; n++) shedder.entered()
+	time += 600
+	shedder.tick()
+	const server = createServer((_, response) =>
+		response.end('<html><title>Canonical fixture</title><a href="/movie/fixture">Title</a></html>'),
+	)
+	putShedderFirst(server, shedder)
+	await new Promise<void>((resolve) => server.listen(0, "localhost", resolve))
+	try {
+		const base = `http://localhost:${(server.address() as AddressInfo).port}`
+		const response = await fetch(base + "/movie/fixture", { headers: { "user-agent": SAFARI } })
+		assert.equal(response.status, 200)
+		assert.equal(response.headers.get("gw-overload"), null)
+		assert.match(await response.text(), /Canonical fixture/)
+		const filtered = await fetch(base + "/discover?q=fixture", {
+			headers: { "user-agent": SAFARI },
+		})
+		assert.equal(filtered.status, 503)
+		await filtered.text()
+	} finally {
+		server.closeAllConnections()
+		server.close()
 	}
 })

@@ -1,3 +1,4 @@
+import { stripTracking } from "./request-tracking.ts"
 import { filterAdmission } from "./filter-admission.server.ts"
 // Answers anonymous page requests from clients that never ran the site's scripts with a short busy page while this
 // process is overloaded, before the page cache misses, the loaders and the render. Measured in the proxy's access log on
@@ -19,6 +20,8 @@ import { filterAdmission } from "./filter-admission.server.ts"
 //   same small answer until the load is gone.
 // - Health checks and static files never get here: they are answered by the wrappers inside and outside this one.
 //
+// Clean documents have a bounded half-capacity reserve during lag holds (32-request burst, 8/second refill with default settings), so isolated stalls
+// do not require first-time visitors to carry a JS cookie. The 200 ms threshold, 64 hard cap and 3 s hold stay.
 // Settings: OVERLOAD_SHED=off turns it off; OVERLOAD_LAG_MS (default 200) and OVERLOAD_IN_FLIGHT (default 64).
 import { subscribe } from "node:diagnostics_channel"
 import type { IncomingMessage, Server, ServerResponse } from "node:http"
@@ -27,6 +30,14 @@ import { BROWSER_COOKIE } from "../utils/browser-cookie.ts"
 import { isHealthPath, onShutdown } from "./lifecycle.server.ts"
 import { counter } from "./metrics/registry.server.ts"
 
+const admissions = counter(
+	"goodwatch_overload_admission_total",
+	"Shedder outcomes including reserved cookie-free document admission.",
+	["eligibility", "outcome"],
+	6,
+)
+
+export const CANONICAL_REFILL_PER_SECOND = 8
 export const TICK_MS = 100
 // How much of the last delay is left after a tick.
 const DECAY = 0.7
@@ -101,6 +112,11 @@ export function createShedder(options: { now?: () => number; limits?: ShedLimits
 	const state: ShedState = { lagMs: 0, inFlight: 0 }
 	let overloadedUntil = Number.NEGATIVE_INFINITY
 	let expected = now() + TICK_MS
+	// Reserve half the unchanged hard cap for ordinary query-free documents during lag holds.
+	// A small refill budget keeps a unique-title flood from turning the reserve into unbounded work.
+	const reserve = Math.max(1, Math.floor(limits.inFlight / 2))
+	let canonicalTokens = reserve
+	let canonicalRefill = now()
 	const report = { shed: 0, maxLagMs: 0, maxInFlight: 0 }
 
 	/** One timer tick: how late it ran feeds the delay. */
@@ -123,7 +139,24 @@ export function createShedder(options: { now?: () => number; limits?: ShedLimits
 			inFlight: state.inFlight,
 		}
 		if (isOverloaded(current, limits)) overloadedUntil = at + HOLD_MS
-		return at < overloadedUntil && isSheddable(request)
+		const eligible = isSheddable(request)
+		const decide = (shed: boolean, outcome: string) => {
+			admissions.inc([eligible ? "eligible" : "exempt", outcome])
+			return shed
+		}
+		if (at >= overloadedUntil || !eligible) return decide(false, "pass")
+		if (!stripTracking(request.url ?? "/").url.includes("?") && current.inFlight < reserve) {
+			canonicalTokens = Math.min(
+				reserve,
+				canonicalTokens + (Math.max(0, at - canonicalRefill) * CANONICAL_REFILL_PER_SECOND) / 1000,
+			)
+			canonicalRefill = at
+			if (canonicalTokens >= 1) {
+				canonicalTokens--
+				return decide(false, "canonical-reserve")
+			}
+		}
+		return decide(true, "shed")
 	}
 
 	return {
