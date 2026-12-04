@@ -1,6 +1,5 @@
-/* How it works on the start page (how/HowItWorksCorner.tsx): the TV corner's crop, its "Watch the intro" pill, the
-   theater's controls, and the card's pulse when the intro hands the guest to the search (how/hand-off.ts).
-   Opacity and transform only. */
+/* How it works on the start page (how/HowItWorksCorner.tsx): the TV corner's crop, its "Watch the intro" pill, and
+   the theater's controls. Opacity and transform only. */
 
 .start-how {
 	max-width: 72rem;
@@ -189,51 +188,6 @@
 @keyframes start-intro-fade {
 	from {
 		opacity: 0;
-	}
-}
-
-/* Try it, with something asked: the card's amber ring and glow pulse once (hand-off.ts sets `data-pulse`). The ring
-   runs `--ring` outside the card, round by the card's own radius plus that (spotlight/spotlight.css). */
-#start-card[data-pulse]::after {
-	--ring: 6px;
-	content: "";
-	position: absolute;
-	inset: calc(-1 * var(--ring));
-	z-index: 1;
-	border-radius: calc(var(--spotlight-radius, 22px) + var(--ring));
-	pointer-events: none;
-	box-shadow:
-		0 0 0 3px #fbbf24,
-		0 0 0 8px rgba(251, 191, 36, 0.16),
-		0 0 60px 8px rgba(251, 191, 36, 0.4);
-	opacity: 0;
-	animation: start-card-pulse 1.5s ease-out;
-}
-@media (min-width: 640px) {
-	#start-card[data-pulse]::after {
-		--ring: 8px;
-	}
-}
-@keyframes start-card-pulse {
-	0% {
-		opacity: 0;
-		transform: scale(1.035);
-	}
-	22% {
-		opacity: 1;
-		transform: scale(1);
-	}
-	50% {
-		opacity: 0.35;
-		transform: scale(1);
-	}
-	70% {
-		opacity: 1;
-		transform: scale(1);
-	}
-	100% {
-		opacity: 0;
-		transform: scale(1.01);
 	}
 }
 

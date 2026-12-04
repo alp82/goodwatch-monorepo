@@ -1,5 +1,5 @@
 // The film's end on the start page (film.ts, FILM_ENDING_ON_YOUR_TURN): "Your turn", one line, and one amber Try it.
-// The start page's search is right under the film, so the film doesn't run its own quiz: Try it, or a few quiet
+// The start page's own roll is right under the film, so the film doesn't run its own quiz: Try it, or a few quiet
 // seconds, hands the visitor to the page (the theater around the film decides how, through YourTurnExit). The TV's
 // film keeps its quiz (scenes/quiz.tsx).
 import { createContext, useContext, useEffect, useRef } from "react"
@@ -27,13 +27,7 @@ export function YourTurn(_: SceneProps) {
 			clearTimeout(timer)
 			timer = setTimeout(() => go.current(), QUIET_MS)
 		}
-		const events = [
-			"pointerdown",
-			"pointermove",
-			"keydown",
-			"wheel",
-			"touchstart",
-		] as const
+		const events = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const
 		for (const e of events) window.addEventListener(e, poke, { passive: true })
 		return () => {
 			clearTimeout(timer)
@@ -42,10 +36,7 @@ export function YourTurn(_: SceneProps) {
 	}, [])
 	// Keyboard users land on the button once it has risen in.
 	useEffect(() => {
-		const t = setTimeout(
-			() => button.current?.focus({ preventScroll: true }),
-			FOCUS_AT,
-		)
+		const t = setTimeout(() => button.current?.focus({ preventScroll: true }), FOCUS_AT)
 		return () => clearTimeout(t)
 	}, [])
 	return (
@@ -57,16 +48,8 @@ export function YourTurn(_: SceneProps) {
 			>
 				Tap three titles you loved and get your first recommendations.
 			</p>
-			<span
-				className="intro-turn-a inline-block"
-				style={at(["intro-your-turn-rise", 720, 700])}
-			>
-				<button
-					ref={button}
-					type="button"
-					onClick={tryIt}
-					className="intro-your-turn-try"
-				>
+			<span className="intro-turn-a inline-block" style={at(["intro-your-turn-rise", 720, 700])}>
+				<button ref={button} type="button" onClick={tryIt} className="intro-your-turn-try">
 					Try it
 				</button>
 			</span>

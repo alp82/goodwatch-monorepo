@@ -1,7 +1,7 @@
-// What a member with nothing on any list sees in the open card, where "this or that" would be: rating a few titles as
-// the main step, a fan of start titles beside it, and the two other ways in as rows next to it (under it on phones):
-// bringing their ratings from another site (the import sources' marks), and finding something now (the moods' colors).
-// Every step is one link, so nothing here waits for data.
+// What a member with nothing on any list sees under the start page's results: rating a few titles as the main step,
+// a fan of start titles beside it, and the two other ways in as rows next to it (under it on phones): bringing their
+// ratings from another site (the import sources' marks), and finding something now (the moods' colors). Every step is
+// one link, so nothing here waits for data.
 import { ArrowRightIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
 import type { CSSProperties } from "react"
@@ -10,7 +10,7 @@ import { featuredImportLogos } from "~/ui/imports/featured-import-logos"
 import { assetUrl } from "~/utils/asset-url"
 import { tmdbImageUrl } from "~/utils/tmdb-image"
 import type { ShelfTitle } from "../room/ShelfCovers"
-import { MEMBER_HREF } from "./doors"
+import { MEMBER_HREF } from "./tabs"
 import { PERSONAL_AT } from "./member-data"
 
 // Four decorative dots in a fixed-size fan.
@@ -70,7 +70,7 @@ export function FirstSteps({
 					</span>
 					<span className="first-way-words">
 						<span className="first-way-title">Find something now</span>
-						<span className="first-way-line">Search by mood above, or browse Discover.</span>
+						<span className="first-way-line">Roll the dice above, or browse Discover.</span>
 					</span>
 					<ArrowRightIcon className="first-chev" aria-hidden />
 				</Link>

@@ -1,9 +1,9 @@
-// A member's own start (docs/implementation/start-page-redesign.md, "Member start"): the titles of their lists that
-// "this or that" deals from, and the "Go deeper" doors' sections. A member's page is never stored, so everything here
-// is the member's own.
+// A member's own start (docs/implementation/start-page-redesign.md, "Member start"): the titles of their lists, which
+// the start page shows as tabs beside the roll. A member's page is never stored, so everything here is the member's
+// own.
 //
 // The reads are the site's own, each with its cache:
-// - Tonight's pick and the shows to continue: `getTonightParts` (home-doors.server.ts), as the TV's loader reads them.
+// - The shows to continue: `getTonightParts` (home-doors.server.ts), as the TV's loader reads them.
 // - The Wishlist's movies: Watch next's plan over the Wishlist (`planWatchNext`), in My movies' order. Its sort facts
 //   are kept in process memory (`sortFactsOutsideSnapshot`); the plan itself is in memory.
 // - For you: Discover's results with For you on (`getDiscoverResults`), movies and shows, through Discover's filter
@@ -11,23 +11,19 @@
 // - Hot on socials: the page's ranking (`getHotOnSocials`, shared and kept 10 minutes), while the surface is on.
 // - The cards: `getTitleCards`, one read for the shows and one for the hot titles.
 // Every read starts as soon as what it needs is there, side by side; none waits for another list. A read that fails
-// leaves its list `null` (the door says it couldn't load) and never fails the page.
+// leaves its list `null` (its tab says it couldn't load) and never fails the page.
 //
-// The page waits for the member's own lists (Tonight's pick, Continue, the Wishlist): "this or that" deals from them
-// and the first door is usually one of them. For you and Hot on socials are the slow reads (Discover's ranking, the
-// shared ranking and its cards), so they come later in the same response (`later`, streamed with Remix's `defer`)
-// and the page doesn't wait for them, except for the one door that opens on load: the open door's section is in the
-// server's HTML. The open door is decided before they arrive (`openDoorOf`, from the own lists, the ratings and
-// whether Hot on socials shows), so when it is For you or Hot on socials, that list is read before the page and the
-// other still comes later.
+// The page waits for the member's own lists (Continue, the Wishlist). For you and Hot on socials are the slow reads
+// (Discover's ranking, the shared ranking and its cards), so they come later in the same response (`later`, streamed
+// with Remix's `defer`) and the page doesn't wait for them: it opens on the roll, and their tabs show empty places
+// until they arrive.
 //
-// Nothing here writes: no list exposure, no history. "This or that" happens in the browser and writes nothing either.
+// Nothing here writes: no list exposure, no history.
 import type { TonightParts } from "~/server/home-doors.server"
 import { talkedAboutNowEnabled } from "~/server/talked-about-now/flags.server"
 import type { Taste } from "~/server/taste/index.server"
 import type { TitleCard } from "~/server/title-cards.server"
 import type { ViewerContext } from "~/server/viewer.server"
-import { openDoorOf } from "~/ui/start/member/doors"
 import {
 	type HotPick,
 	MEMBER_LIST_SIZE,
@@ -37,7 +33,6 @@ import {
 	episodeLine,
 	hotTitles,
 	interleave,
-	tonightChoice,
 } from "~/ui/start/member/member-data"
 import { type TitleKey, titleKey } from "~/utils/title-key"
 
@@ -47,27 +42,16 @@ export type { MemberStartData, MemberStartLater }
 export interface MemberStartReads {
 	viewer(request: Request, userId: string): Promise<ViewerContext>
 	taste(userId: string): Promise<Taste>
-	tonightParts(
-		ctx: ViewerContext,
-		taste: Taste,
-		now: number,
-	): Promise<TonightParts>
+	tonightParts(ctx: ViewerContext, taste: Taste, now: number): Promise<TonightParts>
 	/** The Wishlist's movies in My movies' order (at most MEMBER_LIST_SIZE), and how many there are. */
-	wishlist(
-		ctx: ViewerContext,
-		taste: Taste,
-	): Promise<{ cards: TitleCard[]; total: number }>
+	wishlist(ctx: ViewerContext, taste: Taste): Promise<{ cards: TitleCard[]; total: number }>
 	/** For you's first titles of one kind. */
 	forYou(ctx: ViewerContext, kind: "movie" | "show"): Promise<TitleCard[]>
 	/** Whether the member sees Hot on socials. */
 	hotEnabled(userId: string): boolean
 	/** Hot on socials' ranking, its first titles with why each is talked about; null when there is none. */
 	hot(): Promise<HotPick[] | null>
-	cards(
-		keys: TitleKey[],
-		ctx: ViewerContext,
-		taste: Taste,
-	): Promise<TitleCard[]>
+	cards(keys: TitleKey[], ctx: ViewerContext, taste: Taste): Promise<TitleCard[]>
 }
 
 export const memberStartReads: MemberStartReads = {
@@ -84,11 +68,10 @@ export const memberStartReads: MemberStartReads = {
 		return getTonightParts(ctx, taste, now)
 	},
 	async wishlist(ctx, taste) {
-		const [{ planWatchNext, sortFactsOutsideSnapshot }, { getTitleCards }] =
-			await Promise.all([
-				import("~/server/watch-next.server"),
-				import("~/server/title-cards.server"),
-			])
+		const [{ planWatchNext, sortFactsOutsideSnapshot }, { getTitleCards }] = await Promise.all([
+			import("~/server/watch-next.server"),
+			import("~/server/title-cards.server"),
+		])
 		const outside = await sortFactsOutsideSnapshot(ctx.wishlist.keys())
 		// My movies' first view: Best match (Last added without taste), on the member's services first, any mood.
 		const plan = planWatchNext(
@@ -104,11 +87,7 @@ export const memberStartReads: MemberStartReads = {
 			]),
 		]
 		// A title the catalog lacks is left out of the cards; read a few more so the grid stays full.
-		const cards = await getTitleCards(
-			keys.slice(0, MEMBER_LIST_SIZE + 4),
-			ctx,
-			taste,
-		)
+		const cards = await getTitleCards(keys.slice(0, MEMBER_LIST_SIZE + 4), ctx, taste)
 		return { cards: cards.slice(0, MEMBER_LIST_SIZE), total: plan.total }
 	},
 	async forYou(ctx, kind) {
@@ -176,51 +155,14 @@ export async function loadMemberStart(
 		const parts = await reads.tonightParts(ctx, t, now)
 		const rows = continueRows(parts.shows)
 		const listed = rows.slice(0, MEMBER_LIST_SIZE)
-		const choice = tonightChoice(parts)
-		// Tonight's pick is the show last active on, while Continue is in its own order: the pick's show can be past the
-		// first titles, so its card is read with them.
-		const chosen =
-			choice?.kind === "episode" || choice?.kind === "start"
-				? titleKey("show", choice.showId)
-				: null
-		const keys = [
-			...new Set([
-				...listed.map((row) => titleKey("show", row.id)),
-				...(chosen === null ? [] : [chosen]),
-			]),
-		]
+		const keys = listed.map((row) => titleKey("show", row.id))
 		const cards = keys.length ? await reads.cards(keys, ctx, t) : []
 		const byKey = new Map(cards.map((card) => [card.key, card]))
 		const list = listed.flatMap((row) => {
 			const card = byKey.get(titleKey("show", row.id))
-			return card
-				? [{ card, episode: row.next ? episodeLine(row.next) : null }]
-				: []
+			return card ? [{ card, episode: row.next ? episodeLine(row.next) : null }] : []
 		})
-		const chosenCard = chosen === null ? undefined : byKey.get(chosen)
-		const chosenRow =
-			choice?.kind === "episode"
-				? rows.find((row) => row.id === choice.showId)
-				: undefined
-		const tonight =
-			choice?.kind === "episode"
-				? chosenCard
-					? {
-							card: chosenCard,
-							episode: chosenRow?.next ? episodeLine(chosenRow.next) : null,
-							source: "continue" as const,
-						}
-					: null
-				: choice?.kind === "movie" && parts.movies[0]
-					? {
-							card: parts.movies[0],
-							episode: null,
-							source: "wishlist" as const,
-						}
-					: choice?.kind === "start" && chosenCard
-						? { card: chosenCard, episode: null, source: "wishlist" as const }
-						: null
-		return { list, total: rows.length, tonight }
+		return { list, total: rows.length }
 	})
 
 	const wishlist = both.then(([ctx, t]) => reads.wishlist(ctx, t))
@@ -258,16 +200,13 @@ export async function loadMemberStart(
 				.catch(orNull("Hot on socials"))
 		: null
 
-	const [ctx, t, own, movies] = await Promise.all([
-		viewer,
+	const [t, own, movies] = await Promise.all([
 		taste,
 		shows.catch(orNull("shows")),
 		wishlist.catch(orNull("the Wishlist")),
 	])
 	const data: MemberStartData = {
 		ratings: t.ratings,
-		services: ctx.services,
-		tonight: own?.tonight ?? null,
 		continue: own ? { titles: own.list, total: own.total } : null,
 		wishlist: movies ? { titles: movies.cards, total: movies.total } : null,
 		hotOn,
@@ -276,18 +215,7 @@ export async function loadMemberStart(
 	}
 	// Without a rating For you isn't read: it is known to be empty, nothing to wait for.
 	if (!t.ratings) data.forYou = await forYou
-	// The open door's list is read before the page. If it turns out empty, the next door opens instead: read that too.
-	for (;;) {
-		const open = openDoorOf(data)
-		if (open === "forYou" && data.forYou === undefined)
-			data.forYou = await forYou
-		else if (open === "hot" && data.hot === undefined)
-			data.hot = hot ? await hot : null
-		else break
-	}
-	console.info(
-		`Member start computed in ${Math.round(performance.now() - started)} ms`,
-	)
+	console.info(`Member start computed in ${Math.round(performance.now() - started)} ms`)
 	return {
 		data,
 		later: {

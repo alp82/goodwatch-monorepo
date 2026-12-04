@@ -13,8 +13,7 @@ import tvCornerAvif from "~/img/start-room/tv-corner.avif"
 import tvCornerWebp from "~/img/start-room/tv-corner.webp"
 import { assetBase, assetUrl } from "~/utils/asset-url"
 import { NOT_UPRIGHT_PHONE, UPRIGHT_PHONE } from "~/utils/upright-phone"
-import { pictureSizes } from "./room-picture-sizes"
-import { START_ROOM, START_ROOM_PHONE } from "./scene"
+import { pictureSizes } from "../stage/placement"
 
 export const START_ROOM_ART = {
 	avif: startRoomAvif,
@@ -29,14 +28,14 @@ export const START_ROOM_ART = {
 		{ width: 1280, src: startRoom1280Webp },
 		{ width: 1536, src: startRoomWebp },
 	],
-	sizes: pictureSizes(START_ROOM),
+	sizes: pictureSizes(),
 } as const
 export const START_ROOM_PHONE_ART = {
 	avif: startRoomPhoneAvif,
 	webp: startRoomPhoneWebp,
 	avifCandidates: [{ width: 1024, src: startRoomPhoneAvif }],
 	webpCandidates: [{ width: 1024, src: startRoomPhoneWebp }],
-	sizes: pictureSizes(START_ROOM_PHONE),
+	sizes: pictureSizes(),
 } as const
 /** How it works' TV corner: below the fold, loaded lazily. */
 export const TV_CORNER_ART = { avif: tvCornerAvif, webp: tvCornerWebp } as const

@@ -1,6 +1,6 @@
-/* Preserve page-sheet ordering while sharing one render-blocking request. */
+/* The start page's first-view styles as one render-blocking request, in the order they cascade: the room and what
+   stands under the stage, the stage with the roll, the taste band and dock, How it works. */
 @import "./start.css";
-@import "./spotlight/spotlight.css";
-@import "../living-room/intro/boot.css";
-@import "./opening/opening.css";
+@import "./roll/roll.css";
+@import "./taste/taste.css";
 @import "./how/how-it-works.css";

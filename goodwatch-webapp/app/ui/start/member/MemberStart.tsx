@@ -1,130 +1,341 @@
-// A member's start (docs/implementation/start-page-redesign.md, "Member start"): the same room, search bar and mood
-// picker as a guest's, with no boot and no opening steps. Until the card opens, the ledge on the room's floor shows one
-// big button, "Choose what to watch next" ("Get your first picks" with nothing on any list yet), with My movies and My
-// shows under it, or the search's titles while a search is on (ledge/ledge-models.ts). The button, Enter in the
-// search, a preset or the mood picker's Done opens the card: "this or that" from the member's own lists, the first
-// steps, or the search's results, with My movies and My shows as tabs on its top edge. Under the room, the "Go deeper"
-// doors open each list inline. The room's shelf shows the member's Watch next movies, else their shows to continue,
-// else For you (`memberShelf`).
+// A member's start page (docs/implementation/start-page-redesign.md): the same room and roll as a guest's, without
+// the taste quiz (a member has For you), and with their own lists as tabs over the title card: Something new (the
+// roll), then Continue watching, Wishlist, For you and Hot, the ones with titles first. A tab fills the results with
+// its list, two rows of the site's cards and the way to the list's page.
 //
-// For you and Hot on socials can come later than the page (member.server.ts); they join the deck and the doors once
-// they arrive, without moving anything: the doors' order and the open door are decided before (doors.ts).
+// The dice acts on the tab that is open: on Something new it rolls another roll; on a list it shuffles that list (a
+// real shuffle of every title the page has of it, with the roll's motion), so a press always brings other titles up.
 //
-// Nothing on this page writes: "this or that" only moves its round on, and the doors only switch sections.
-import { useEffect, useMemo, useState } from "react"
-import { ListLinks, StartLedge, useCardOpen, useLamp } from "../ledge/StartLedge"
-import { listLinks, memberLedge } from "../ledge/ledge-models"
-import { StartMoodPicker } from "../moods/StartMoodPicker"
-import type { ShelfTitle } from "../room/ShelfCovers"
-import { StartSearchBar } from "../search/StartSearchBar"
-import { useStartSearch } from "../search/useStartSearch"
-import { StartStage } from "../stage/StartStage"
-import { memberNight } from "../stage/room-steps"
-import { hasQuery } from "../stage/start-query"
-import { useStartQuery } from "../stage/useStartQuery"
-import { Doors } from "./Doors"
+// For you and Hot can come later than the page (server/start-page/member.server.ts); their tabs are there from the
+// start and show empty places until the list arrives, so nothing moves when it does. A member with nothing on any
+// list gets the first steps under the results. Nothing on this page writes.
+import { ArrowRightIcon } from "@heroicons/react/20/solid"
+import { Link } from "@remix-run/react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import type { Roll } from "~/domain/start-roll/roll"
+import { PrimaryButton } from "~/ui/button/PrimaryButton"
+import type { StartTitle } from "~/ui/living-room/living-room-data"
+import { usePathViewer } from "~/ui/navigation/NavigationContext"
+import { Segmented } from "~/ui/selection/Segmented"
+import { StartBrowse } from "../browse/StartBrowse"
+import type { StartBrowseData } from "../browse/browse-data"
+import { gradeOfRoll } from "../lighting/grades"
+import { Die } from "../roll/Dice"
+import { RollHero } from "../roll/RollHero"
+import { RollResults, useColumns, useResultsList } from "../roll/RollResults"
+import { RollStage } from "../roll/RollStage"
+import { RollTrail } from "../roll/RollTrail"
+import { StickyRoll } from "../roll/StickyRoll"
+import { useLayout } from "../roll/browser"
+import { MEMBER_LAYOUT, faceOf, reshuffled, tagKey } from "../roll/roll-model"
+import { useOutOfSight } from "../roll/useOutOfSight"
+import { useRoll } from "../roll/useRoll"
+import { useRollPage } from "../roll/useRollPage"
 import { FirstSteps } from "./FirstSteps"
-import { MemberResults } from "./MemberResults"
-import { ThisOrThat } from "./ThisOrThat"
-import { buildDeck } from "./deck"
+import { type MemberTab, type TabKey, type Strip, tabsOf, orderTabs, tileText } from "./tabs"
 import {
 	type ArrivedLists,
 	type MemberStartData,
 	type MemberStartLater,
+	PERSONAL_AT,
 	memberShelf,
 	withArrived,
 } from "./member-data"
 
+const NO_TAGS: Roll["tags"] = []
+/** The tab of the roll. */
+const ROLL_TAB = "roll"
+
+/** What a member's list says when it is short, empty or couldn't be read, and where to go. */
+function ListNote({ strip, wide }: { strip: Strip; wide?: boolean }) {
+	return (
+		<div className={wide ? "roll-note roll-note-wide" : "roll-note"}>
+			<div className="min-w-0 flex-1">
+				<p className="text-sm font-bold text-white sm:text-[15px]">{strip.title}</p>
+				{strip.body ? <p className="mt-0.5 text-sm text-gray-400">{strip.body}</p> : null}
+				{strip.progress !== undefined ? (
+					<p className="mt-0.5 text-sm text-gray-400">
+						{Math.min(strip.progress, PERSONAL_AT)} of {PERSONAL_AT} ratings so far.
+					</p>
+				) : null}
+			</div>
+			{strip.ctas.length ? (
+				<div className="flex flex-wrap gap-2">
+					{strip.ctas.map((cta) => (
+						<Link
+							key={cta.href}
+							to={cta.href}
+							discover="none"
+							className="inline-flex h-9 shrink-0 items-center justify-center rounded-full px-4 text-sm font-semibold text-gray-200 ring-1 ring-inset ring-white/15 outline-none hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+						>
+							{cta.label}
+						</Link>
+					))}
+				</div>
+			) : null}
+		</div>
+	)
+}
+
+/** A list in its shuffled order: the titles the order names first, in its order, then any it doesn't know yet. */
+function inOrder(list: MemberTab, order: readonly number[] | undefined): MemberTab {
+	if (!order) return list
+	const place = new Map(order.map((key, at) => [key, at]))
+	const at = (key: number) => place.get(key) ?? order.length
+	return { ...list, titles: [...list.titles].sort((a, b) => at(a.card.key) - at(b.card.key)) }
+}
+
+type Shuffles = Partial<Record<TabKey, { order: number[]; count: number }>>
+
 export function MemberStart({
-	shelf,
+	rolls,
+	titles,
 	data: first,
 	later,
+	browse,
 }: {
-	shelf: readonly ShelfTitle[]
+	/** The server's deal, the member's own rolls among them. */
+	rolls: readonly Roll[]
+	/** Popular titles, for the shelf's cases the member's own titles leave free. */
+	titles: readonly StartTitle[]
 	data: MemberStartData
 	later?: MemberStartLater
+	browse: StartBrowseData
 }) {
 	const data = useArrived(first, later)
-	const start = useStartQuery()
-	const member = useMemo(() => ({ services: data.services }), [data.services])
-	const results = useStartSearch(start.query, { member })
-	const deck = useMemo(() => buildDeck(data), [data])
-	const unread = !data.continue && !data.wishlist && !data.forYou
-	const ownShelf = useMemo(() => memberShelf(data, shelf), [data, shelf])
-	// A link with a query opens as asked.
-	const card = useCardOpen(hasQuery(start.query))
-	const lamp = useLamp()
-	const lists = {
-		movies: data.wishlist?.total ?? null,
-		shows: data.continue?.total ?? null,
+	const viewer = usePathViewer()
+	const lists = useMemo(() => tabsOf(data, viewer), [data, viewer])
+	// The tabs' order is fixed from the first render: a list that arrives later fills its tab in place.
+	const [tabOrder] = useState(() => orderTabs(lists).map((list) => list.key))
+	const [tab, setTab] = useState<TabKey | null>(null)
+	/** Each list's shuffle: its order (by the cards' keys), and how often it was shuffled. */
+	const [shuffles, setShuffles] = useState<Shuffles>({})
+	/** How often the results changed without a roll (a tab, a shuffle): they come up anew each time. */
+	const [changes, setChanges] = useState(0)
+
+	const state = useRoll(rolls, tab)
+	const page = useRollPage(state, false)
+	const roll = state.roll
+	const gone = useOutOfSight(false)
+
+	// The way back to this history entry opens the tab it had.
+	const returnTab = state.returnTab
+	useLayout(() => {
+		if (returnTab && tabOrder.includes(returnTab as TabKey)) setTab(returnTab as TabKey)
+	}, [returnTab, tabOrder])
+
+	const open = lists.find((list) => list.key === tab) ?? null
+	const shuffle = open ? shuffles[open.key] : undefined
+	const list = useMemo(() => (open ? inOrder(open, shuffle?.order) : null), [open, shuffle])
+	const turn = state.turn + changes
+
+	const closeMenu = page.menu.close
+	const showTab = (key: TabKey | null) => {
+		if (key === tab) return
+		closeMenu()
+		setTab(key)
+		setChanges((n) => n + 1)
 	}
-	const searching = hasQuery(start.query)
-	const fresh = !searching && !deck.length && !unread
-	const ledge = memberLedge({
-		query: start.query,
-		results,
-		hasDeck: deck.length > 0,
-		unread,
-		lists,
-	})
+	const onShuffle = useCallback(() => {
+		if (!list || list.titles.length < 2) return
+		const order = reshuffled(list.titles).map((title) => title.card.key)
+		setShuffles((was) => ({
+			...was,
+			[list.key]: { order, count: (was[list.key]?.count ?? 0) + 1 },
+		}))
+		setChanges((n) => n + 1)
+	}, [list])
+	// One of the trail's rolls: the page is the roll again.
+	const onShow = (shown: Roll) => {
+		setTab(null)
+		page.onShow(shown)
+	}
+
+	// The room's shelf: the member's own titles, without any the results are showing (a list on show leaves the shelf
+	// to the member's other lists).
+	const listKey = list?.key
+	const shelf = useMemo(() => {
+		const all = memberShelf(
+			{
+				wishlist: listKey === "wishlist" ? null : data.wishlist,
+				continue: listKey === "continue" ? null : data.continue,
+				forYou: listKey === "forYou" ? null : data.forYou,
+			},
+			titles,
+		)
+		const shown = new Set(
+			listKey ? [] : (roll?.titles ?? []).map((title) => `${title.media_type}:${title.tmdb_id}`),
+		)
+		return all.filter((title) => !shown.has(`${title.media_type}:${title.tmdb_id}`))
+	}, [data, titles, roll, listKey])
+
+	const columns = useColumns(MEMBER_LAYOUT)
+	const results = useResultsList(roll, list, shuffle?.count ?? 0, MEMBER_LAYOUT, null)
+	// A roll made by changing a tag is shown at once; its titles and its tags' descriptions follow.
+	const whole = results.roll
+	const fill = state.fill
+	useEffect(() => {
+		if (whole) fill(whole)
+	}, [whole, fill])
+
+	// A member with nothing on any list (and nothing still on its way): the first steps.
+	const fresh =
+		!!data.continue &&
+		!!data.wishlist &&
+		data.forYou !== undefined &&
+		!data.continue.titles.length &&
+		!data.wishlist.titles.length &&
+		!data.forYou?.titles.length
+
+	const others = useMemo(() => rolls.filter((other) => other.id !== roll?.id), [rolls, roll?.id])
+	const name = list?.label ?? roll?.label ?? "Something new"
+	const tile = list ? tileText(list, list.titles.length) : null
+	const canShuffle = !!list && !list.pending && list.titles.length > 1
+	const dice = list
+		? {
+				face: faceOf(`${list.key}:${shuffle?.count ?? 0}`),
+				busy: false,
+				note: null,
+				label: "Shuffle",
+				disabled: !canShuffle,
+				onRoll: onShuffle,
+			}
+		: {
+				face: page.face,
+				busy: state.busy || !roll,
+				note: page.keepNote,
+				label: "Roll again",
+				onRoll: page.onRoll,
+			}
+	const { Menu } = page.menu
 	return (
-		<div className="start-member" {...(fresh ? { "data-first": "" } : {})}>
-			<StartStage
-				shelf={ownShelf}
-				night={memberNight({ lamp, open: card.open })}
-				open={card.open}
-				search={
-					<StartSearchBar
-						query={start.query}
-						results={results}
-						searchRevision={start.searchRevision}
-						search={start.search}
-						clearSearch={start.clearSearch}
-						onAsk={card.show}
-						// The Choose button, when it shows, is the page's main action.
-						outline={ledge.kind === "choose"}
-					/>
-				}
-				moods={
-					<StartMoodPicker
-						query={start.query}
-						results={results}
-						scope={results.scope}
-						setPicks={start.setPicks}
-						clearPicks={start.clearPicks}
-						member
-						onDone={card.show}
-					/>
-				}
-				card={
-					<StartLedge
-						open={card.open}
-						ledge={ledge}
-						onOpen={card.show}
-						tabs={<ListLinks links={listLinks(lists)} />}
-					>
-						{searching ? (
-							<MemberResults
-								query={start.query}
-								results={results}
-								scope={results.scope}
-								onBack={() => {
-									start.clearSearch()
-									start.clearPicks()
-								}}
-								onRetry={results.retry}
+		<div className="roll-page">
+			<RollStage
+				grade={list ? null : gradeOfRoll(roll?.tags ?? NO_TAGS)}
+				hue={list ? null : (roll?.hue ?? null)}
+				shelf={shelf}
+				guest={false}
+			>
+				<RollHero
+					tabs={
+						<div className="roll-tabs">
+							<Segmented
+								label="What the page shows"
+								value={tab ?? ROLL_TAB}
+								onChange={(key) => showTab(key === ROLL_TAB ? null : (key as TabKey))}
+								options={[
+									{
+										key: ROLL_TAB,
+										label: (
+											<>
+												<Die face={5} className="roll-tab-die" />
+												Something new
+											</>
+										),
+									},
+									...tabOrder.flatMap((key) => {
+										const found = lists.find((other) => other.key === key)
+										return found ? [{ key: found.key as string, label: found.label }] : []
+									}),
+								]}
 							/>
-						) : deck.length ? (
-							<ThisOrThat deck={deck} />
-						) : unread ? (
-							<Unread />
-						) : (
-							<FirstSteps ratings={data.ratings} posters={ownShelf} />
-						)}
-					</StartLedge>
-				}
+						</div>
+					}
+					kicker={
+						list ? "Yours" : roll?.personal ? "From your taste" : roll ? "How about" : "One moment"
+					}
+					roll={roll}
+					list={
+						list && tile
+							? { label: list.label, href: list.href, more: `${tile.top} ${tile.sub}` }
+							: null
+					}
+					id={list ? `list:${list.key}` : (roll?.id ?? "none")}
+					label={
+						list
+							? list.label
+							: roll
+								? `${roll.personal ? "From your taste" : "How about"}: ${roll.tags.map((tag) => tag.name).join(" + ")}`
+								: undefined
+					}
+					others={others}
+					turn={turn}
+					keptKey={!list && state.kept ? tagKey(state.kept.tag) : null}
+					openSlot={page.menu.slot}
+					tagsBox={page.tagsBox}
+					onTag={page.onTag}
+					onTagsNear={page.onTagsNear}
+					dice={dice}
+					intro={false}
+				/>
+				<div className="roll-wrap roll-results" data-start-obstacle="">
+					<RollResults
+						list={results}
+						layout={MEMBER_LAYOUT}
+						columns={columns}
+						guest={false}
+						turn={turn}
+						name={name}
+						head={
+							list ? null : (
+								<RollTrail visited={state.visited} current={roll?.id ?? null} onShow={onShow} />
+							)
+						}
+						href={null}
+						link={
+							// A list has its page over the dice and as its last card already.
+							list || !roll ? null : (
+								<PrimaryButton variant="outline" href={roll.href} className="roll-show">
+									Show all
+									<ArrowRightIcon aria-hidden />
+								</PrimaryButton>
+							)
+						}
+						empty={list?.strip && !list.pending ? <ListNote strip={list.strip} /> : null}
+						note={
+							list?.strip && !list.pending && list.titles.length > 0 ? (
+								<ListNote strip={list.strip} wide />
+							) : null
+						}
+					/>
+				</div>
+			</RollStage>
+
+			{fresh ? (
+				<section className="roll-wrap roll-first" aria-label="First steps">
+					<FirstSteps ratings={data.ratings} posters={shelf} />
+				</section>
+			) : null}
+
+			{Menu && roll && !list ? (
+				<Menu
+					roll={roll}
+					slot={page.menu.slot ?? 0}
+					anchorRef={page.menu.anchor}
+					open={page.menu.slot !== null}
+					onClose={page.menu.close}
+					onChoose={page.onChoose}
+					kept={page.menuKept}
+					canKeep={page.menuKept || (!!page.menuTag && state.canKeep(page.menuTag))}
+					onToggleKeep={() => page.menuTag && state.toggleKeep(page.menuTag)}
+					onRemove={page.onRemove}
+				/>
+			) : null}
+
+			<StickyRoll
+				on={gone.dice && !gone.stage}
+				name={name}
+				tags={list ? NO_TAGS : (roll?.tags ?? NO_TAGS)}
+				canRoll={gone.dice}
+				rollLabel={dice.label}
+				rollDisabled={!!list && !canShuffle}
+				dieFace={dice.face}
+				onRoll={dice.onRoll}
 			/>
-			<Doors data={data} />
+
+			<div className="roll-after">
+				<StartBrowse data={browse} />
+			</div>
 		</div>
 	)
 }
@@ -149,11 +360,7 @@ function useArrived(data: MemberStartData, later: MemberStartLater | undefined):
 					if (live) setArrived((now) => ({ ...now, [key]: { from: list, value } }))
 				},
 				() => {
-					if (live)
-						setArrived((now) => ({
-							...now,
-							[key]: { from: list, value: null },
-						}))
+					if (live) setArrived((now) => ({ ...now, [key]: { from: list, value: null } }))
 				},
 			)
 		join("forYou", forYou)
@@ -163,14 +370,4 @@ function useArrived(data: MemberStartData, later: MemberStartLater | undefined):
 		}
 	}, [forYou, hot])
 	return useMemo(() => withArrived(data, { forYou, hot }, arrived), [data, forYou, hot, arrived])
-}
-
-/** None of the member's lists could be read. */
-function Unread() {
-	return (
-		<div className="start-member-box flex h-full flex-col justify-center pt-3 text-center">
-			<h2 className="text-base font-bold text-white lg:text-lg">Couldn't load your lists</h2>
-			<p className="mt-1 text-sm text-gray-400">Reload the page to try again, or search above.</p>
-		</div>
-	)
 }

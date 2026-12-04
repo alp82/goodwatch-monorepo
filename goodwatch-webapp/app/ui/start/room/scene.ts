@@ -6,9 +6,7 @@
 //   quad (top-left, top-right, bottom-right, bottom-left) and the room's light around it, read from the painting
 //   once: the tint a cover is multiplied with, and the angle and strength of the shade away from the light.
 // - `fcx`: the sofa's center across, which the picture keeps in the stage's middle.
-// - `window` and `floor`, as shares of the picture's height (stage/placement.ts): the window's top and middle (the
-//   search block ends over its middle until the card opens), and the strip of floor in front of the sofa that the
-//   ledge stands on (the card grows up from its bottom edge).
+// - `sofaBack`: the middle of the sofa's backrest, where the "How it works" button stands (roll/IntroButton.tsx).
 import type { Quad } from "./homography"
 
 export type SlotLight = {
@@ -26,8 +24,7 @@ export type RoomScene = {
 	height: number
 	slots: readonly ShelfSlot[]
 	fcx: number
-	window: { top: number; middle: number }
-	floor: { top: number; bottom: number }
+	sofaBack: { x: number; y: number }
 }
 
 const slot = (
@@ -45,8 +42,7 @@ export const START_ROOM: RoomScene = {
 	width: 1536,
 	height: 1024,
 	fcx: 0.5,
-	window: { top: 0.33, middle: 0.44 },
-	floor: { top: 0.625, bottom: 0.895 },
+	sofaBack: { x: 0.5, y: 0.59 },
 	slots: [
 		slot(
 			[
@@ -177,8 +173,7 @@ export const START_ROOM_PHONE: RoomScene = {
 	width: 1024,
 	height: 1536,
 	fcx: 0.4903,
-	window: { top: 0.29, middle: 0.42 },
-	floor: { top: 0.64, bottom: 0.955 },
+	sofaBack: { x: 0.4903, y: 0.575 },
 	slots: [
 		slot(
 			[

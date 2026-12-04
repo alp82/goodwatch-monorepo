@@ -10,32 +10,28 @@ test("every style sheet of the start page's first load is in START_SHEETS, none 
 	// start-sheets.ts instead, which _index.tsx links. Modules loaded on demand (`import()`) bring their sheets after
 	// the paint, and aren't walked.
 	const { modules, imports } = staticImportGraph("app/routes/_index.tsx")
-	assert.ok(
-		modules.has("app/ui/start/start-sheets.ts"),
-		`walked ${modules.size} modules`,
-	)
+	assert.ok(modules.has("app/ui/start/start-sheets.ts"), `walked ${modules.size} modules`)
 	assert.deepEqual(
-		imports
-			.filter(({ spec }) => /\.css$/.test(spec))
-			.map(({ from, spec }) => `${from}: ${spec}`),
+		imports.filter(({ spec }) => /\.css$/.test(spec)).map(({ from, spec }) => `${from}: ${spec}`),
 		[],
 	)
-	assert.match(
-		readFileSync("app/ui/start/start-sheets.ts", "utf8"),
-		/start-page\.css\?url/,
-	)
+	assert.match(readFileSync("app/ui/start/start-sheets.ts", "utf8"), /start-page\.css\?url/)
 	const bundle = readFileSync("app/ui/start/start-page.css", "utf8")
 	for (const source of [
 		"./start.css",
-		"./spotlight/spotlight.css",
-		"../living-room/intro/boot.css",
-		"./opening/opening.css",
+		"./roll/roll.css",
+		"./taste/taste.css",
 		"./how/how-it-works.css",
 	])
 		assert.ok(bundle.includes(`@import "${source}"`), source)
-	// Nothing of the old TV home is in the start page's first load but its boot screen, which a guest's opening plays
-	// (opening/OpeningBoot.tsx).
-	for (const path of modules)
-		if (!/^app\/ui\/living-room\/intro\/boot\.(tsx|css)$/.test(path))
-			assert.doesNotMatch(path, /ui\/living-room\/(tv|intro)\//, path)
+	// The bundle imports nothing else, and every sheet it names is there.
+	const named = [...bundle.matchAll(/@import "([^"]+)"/g)].map(([, source]) => source)
+	assert.equal(named.length, 4)
+	for (const source of named)
+		assert.ok(readFileSync(`app/ui/start/${source}`, "utf8").length > 0, source)
+	// Nothing of the old TV home is in the start page's first load.
+	for (const path of modules) assert.doesNotMatch(path, /ui\/living-room\/(tv|intro)\//, path)
+	// The tag menu and the intro film come on demand, with their sheets.
+	assert.ok(!modules.has("app/ui/start/roll/TagMenu.tsx"))
+	assert.ok(!modules.has("app/ui/start/how/IntroTheater.tsx"))
 })

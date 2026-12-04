@@ -1,15 +1,13 @@
-import { episodeCode, tonightsPickOf } from "~/domain/my-shows"
+import { episodeCode } from "~/domain/my-shows"
 // What a member's start is built from (server/start-page/member.server.ts reads it), and the pure steps that shape
-// the reads into it. The browser gets MemberStartData from the loader; the deck and the doors are built from it
-// (deck.ts, doors.ts).
+// the reads into it. The browser gets MemberStartData from the loader; the tabs are built from it (tabs.ts).
 import type { TalkedRow, TalkedTitle } from "~/domain/talked-about-now"
-import type { TonightParts } from "~/server/home-doors.server"
 import type { MyShows, NextEpisode } from "~/server/my-shows.server"
 import type { TitleCard } from "~/server/title-cards.server"
 import type { ShelfTitle } from "../room/ShelfCovers"
 import { START_ROOM, START_ROOM_PHONE } from "../room/scene"
 
-/** How many titles each list carries: a door's grid shows eleven and its page tile. */
+/** How many titles each list carries: a shuffle has that many to bring up, and the end tile counts the rest. */
 export const MEMBER_LIST_SIZE = 12
 
 /** For you gets personal from this many ratings; below it, its titles are first guesses ("still forming"). */
@@ -27,21 +25,13 @@ export type MemberList<T> = { titles: T[]; total: number }
 export type MemberStartData = {
 	/** The member's ratings: For you is still forming below PERSONAL_AT. */
 	ratings: number
-	/** Their saved services, for the search's scope. */
-	services: number[]
-	/** Tonight's pick, as the navigation dock and Watch next pick it; null without one. */
-	tonight: {
-		card: TitleCard
-		episode: string | null
-		source: "continue" | "wishlist"
-	} | null
 	/** Each list is null when it couldn't be read. */
 	continue: MemberList<ContinueShow> | null
 	/** The Wishlist's movies, in My movies' order. */
 	wishlist: MemberList<TitleCard> | null
 	/** Movies and shows taking turns; empty without ratings. Undefined while it is on its way (MemberStartLater). */
 	forYou?: MemberList<TitleCard> | null
-	/** Whether the member sees Hot on socials at all (its door). */
+	/** Whether the member sees Hot on socials at all (its tab). */
 	hotOn: boolean
 	/** Undefined while it is on its way (MemberStartLater). */
 	hot?: MemberList<HotTitle> | null
@@ -75,12 +65,7 @@ export function withArrived(
 		own: T | undefined,
 		promise: Promise<T> | undefined,
 		settled: Settled<T> | undefined,
-	) =>
-		own !== undefined
-			? own
-			: settled && settled.from === promise
-				? settled.value
-				: undefined
+	) => (own !== undefined ? own : settled && settled.from === promise ? settled.value : undefined)
 	return {
 		...data,
 		forYou: pick(data.forYou, later?.forYou, arrived.forYou),
@@ -89,10 +74,7 @@ export function withArrived(
 }
 
 /** As many titles as the room with the most shelf cases holds. */
-export const MEMBER_SHELF_SIZE = Math.max(
-	START_ROOM.slots.length,
-	START_ROOM_PHONE.slots.length,
-)
+export const MEMBER_SHELF_SIZE = Math.max(START_ROOM.slots.length, START_ROOM_PHONE.slots.length)
 
 /**
  * The titles on a member's shelf: Watch next's movies (the Wishlist in My movies' order); without any, the shows to
@@ -123,8 +105,6 @@ export function memberShelf(
 /** A member with nothing read: what the page shows when the member's data couldn't be read at all. */
 export const UNREAD_MEMBER: MemberStartData = {
 	ratings: 0,
-	services: [],
-	tonight: null,
 	continue: null,
 	wishlist: null,
 	forYou: null,
@@ -149,10 +129,6 @@ export function continueRows(shows: Pick<MyShows, "continue" | "pickUp">) {
 	})
 }
 
-/** Tonight's pick as Watch next decides it from the same parts. */
-export const tonightChoice = (parts: Pick<TonightParts, "shows" | "movies">) =>
-	tonightsPickOf(parts.shows, parts.movies[0]?.tmdb_id ?? null)
-
 /** One hot title before its card is read. */
 export type HotPick = {
 	mediaType: "movie" | "show"
@@ -162,13 +138,10 @@ export type HotPick = {
 }
 
 /**
- * The hot titles a door shows: the first MEMBER_LIST_SIZE with a poster, with why each is talked about (`whyOf`:
+ * The hot titles the Hot tab shows: the first MEMBER_LIST_SIZE with a poster, with why each is talked about (`whyOf`:
  * Hot on socials' own line, ui/talked-about-now/parts.tsx).
  */
-export function hotTitles(
-	row: TalkedRow,
-	whyOf: (title: TalkedTitle) => string,
-): HotPick[] {
+export function hotTitles(row: TalkedRow, whyOf: (title: TalkedTitle) => string): HotPick[] {
 	return row.titles
 		.filter((title) => title.poster)
 		.slice(0, MEMBER_LIST_SIZE)
@@ -181,10 +154,7 @@ export function hotTitles(
 }
 
 /** Two lists taking turns, each title once. */
-export function interleave<T extends { key: number }>(
-	a: readonly T[],
-	b: readonly T[],
-): T[] {
+export function interleave<T extends { key: number }>(a: readonly T[], b: readonly T[]): T[] {
 	const out: T[] = []
 	const keys = new Set<number>()
 	for (let i = 0; i < Math.max(a.length, b.length); i++)

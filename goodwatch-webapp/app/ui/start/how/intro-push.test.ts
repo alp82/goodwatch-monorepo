@@ -1,7 +1,6 @@
-// How it works' TV corner and the camera push (intro-push.ts), and where Try it scrolls (hand-off.ts).
+// How it works' TV corner and the camera push (intro-push.ts).
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { handOffPlan } from "./hand-off.ts"
 import {
 	CORNER_TV,
 	CORNER_ZOOM,
@@ -42,8 +41,7 @@ test("the painting always covers the crop, the TV whole and in the middle", () =
 		assert.ok(tv.left + tv.width <= w && tv.top + tv.height <= h)
 		near(tv.left + tv.width / 2, w / 2, 1)
 		// Room for the pill under the TV on the small crops (how-it-works.css: 10 px under it, 40 px tall).
-		if (w < 540)
-			assert.ok(tv.top + tv.height + 10 + 40 <= h - 4, `${w}x${h} pill`)
+		if (w < 540) assert.ok(tv.top + tv.height + 10 + 40 <= h - 4, `${w}x${h} pill`)
 	}
 })
 
@@ -63,19 +61,11 @@ test("the film's box is as large as fits, between 16:9 and 1.85:1", () => {
 })
 
 /** A frame's transform, applied to a point of the room copy (origin top-left, at the room's box). */
-function apply(
-	transform: string,
-	room: { left: number; top: number },
-	x: number,
-	y: number,
-) {
+function apply(transform: string, room: { left: number; top: number }, x: number, y: number) {
 	const m = /translate\((.+)px, (.+)px\) scale\((.+)\)/.exec(transform)
 	assert.ok(m, transform)
 	const [tx, ty, s] = m.slice(1).map(Number)
-	return [
-		room.left + tx + (x - room.left) * s,
-		room.top + ty + (y - room.top) * s,
-	]
+	return [room.left + tx + (x - room.left) * s, room.top + ty + (y - room.top) * s]
 }
 
 test("the push starts where the corner is and ends with the TV covering the film's box", () => {
@@ -113,48 +103,4 @@ test("Close pulls back to the corner only in the window it was measured in", () 
 	// Turned sideways after "Turn your phone sideways": the corner moved, so the theater fades out.
 	assert.equal(pullsBack(phone, { w: 844, h: 390 }), false)
 	assert.equal(pullsBack({ w: 1280, h: 800 }, { w: 1024, h: 800 }), false)
-})
-
-test("Try it: nothing asked goes to the page's top, something asked centers the card under the header", () => {
-	assert.deepEqual(
-		handOffPlan({
-			asked: false,
-			stageTop: 0,
-			cardTop: 600,
-			cardHeight: 306,
-			viewport: 740,
-		}),
-		{ kind: "search", top: 0 },
-	)
-	const plan = handOffPlan({
-		asked: true,
-		stageTop: 0,
-		cardTop: 600,
-		cardHeight: 306,
-		viewport: 740,
-	})
-	assert.equal(plan.kind, "card")
-	// 64 px header, then (676 - 306) / 2 above the card.
-	assert.equal(plan.top, 600 - 64 - 185)
-	// A card taller than the screen keeps 16 px under the header; never above the page's top.
-	assert.equal(
-		handOffPlan({
-			asked: true,
-			stageTop: 0,
-			cardTop: 100,
-			cardHeight: 900,
-			viewport: 740,
-		}).top,
-		20,
-	)
-	assert.equal(
-		handOffPlan({
-			asked: true,
-			stageTop: 0,
-			cardTop: 10,
-			cardHeight: 300,
-			viewport: 740,
-		}).top,
-		0,
-	)
 })

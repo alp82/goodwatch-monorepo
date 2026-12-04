@@ -1,0 +1,414 @@
+/* A roll's tag menu (TagMenu.tsx): what a tag can become. A popover on the site's menu surface (ui/filter-bar/motion
+   MENU) under the tag, and on a phone the inside of the site's bottom sheet. The sheet loads with the menu's code, on
+   the first press of a tag. Only transform and opacity move. */
+
+.tag-menu {
+	--tag-menu-row: 32px;
+	position: absolute;
+	z-index: 80;
+	display: flex;
+	flex-direction: column;
+	transform-origin: var(--tag-menu-arrow, 50%) 0;
+	animation: tag-menu-in 0.16s ease-out both;
+}
+.tag-menu[data-above] {
+	transform-origin: var(--tag-menu-arrow, 50%) 100%;
+}
+@keyframes tag-menu-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px) scale(0.98);
+	}
+}
+.tag-menu[data-above] {
+	animation-name: tag-menu-in-above;
+}
+@keyframes tag-menu-in-above {
+	from {
+		opacity: 0;
+		transform: translateY(6px) scale(0.98);
+	}
+}
+.tag-menu-arrow {
+	position: absolute;
+	top: -6px;
+	left: calc(var(--tag-menu-arrow, 50%) - 6px);
+	width: 12px;
+	height: 12px;
+	border-top: 1px solid rgb(255 255 255 / 0.14);
+	border-left: 1px solid rgb(255 255 255 / 0.14);
+	border-top-left-radius: 3px;
+	background: rgb(18 26 42);
+	transform: rotate(45deg);
+}
+.tag-menu[data-above] .tag-menu-arrow {
+	top: auto;
+	bottom: -6px;
+	transform: rotate(225deg);
+}
+
+/* The search field: the site's filter search (ui/filter-bar/FilterGroups FilterSearchField), a size smaller. */
+.tag-menu-search {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 9px;
+	height: 36px;
+	margin: 10px 10px 0;
+	padding: 0 11px;
+	border-radius: 11px;
+	background: rgb(255 255 255 / 0.06);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	transition: box-shadow 0.12s ease-out;
+}
+.tag-menu-search:focus-within {
+	box-shadow: inset 0 0 0 1px rgb(245 158 11 / 0.7);
+}
+.tag-menu-search > svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: rgb(107 114 128);
+}
+.tag-menu-search input {
+	flex: 1;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-size: 14px;
+	color: #fff;
+	outline: none;
+	box-shadow: none;
+}
+.tag-menu-search input::placeholder {
+	color: rgb(107 114 128);
+}
+.tag-menu-search input::-webkit-search-cancel-button {
+	display: none;
+}
+.tag-menu-search-clear {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 9999px;
+	cursor: pointer;
+	color: rgb(107 114 128);
+	outline: none;
+}
+.tag-menu-search-clear:hover,
+.tag-menu-search-clear:focus-visible {
+	color: #fff;
+}
+.tag-menu-search-clear svg {
+	width: 16px;
+	height: 16px;
+}
+.tag-menu-search-busy {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 9999px;
+	background: #fbbf24;
+	animation: tag-menu-wait 0.5s ease-in-out infinite alternate;
+}
+
+/* The tabs: the first view, then one per kind of tag. Quiet selection (ui/selection: never a solid amber fill). */
+.tag-menu-tabs {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 1px;
+	padding: 7px 10px 5px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.tag-menu-tabs::-webkit-scrollbar {
+	display: none;
+}
+.tag-menu-tab {
+	flex: none;
+	height: 26px;
+	padding: 0 9px;
+	border-radius: 8px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(156 163 175);
+	outline: none;
+	transition:
+		background-color 0.12s ease-out,
+		color 0.12s ease-out;
+}
+@media (hover: hover) {
+	.tag-menu-tab:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.06);
+	}
+}
+.tag-menu-tab[aria-selected="true"] {
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.tag-menu-tab:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+
+/* The words. Six rows show; a longer list (the tropes, a search) scrolls inside. */
+.tag-menu-body {
+	flex: none;
+	height: calc(var(--tag-menu-row) * 6);
+	margin: 0 6px;
+	padding: 0 4px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+.tag-menu-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--tag-menu-cols, 3), minmax(0, 1fr));
+	column-gap: 2px;
+}
+.tag-menu-word {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	height: var(--tag-menu-row);
+	padding: 0 9px;
+	border-radius: 8px;
+	cursor: pointer;
+	text-align: left;
+	outline: none;
+	transition: background-color 0.1s ease-out;
+}
+.tag-menu-word b {
+	flex: 0 0 auto;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 14.5px;
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--tag-menu-hue, #e5e7eb);
+}
+/* The kind's small caption gives way before the name does. */
+.tag-menu-word small {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: rgb(107 114 128);
+}
+/* One to a row (a search): the name keeps its width, the site's line about the tag takes the rest. */
+.tag-menu-grid[data-rows] .tag-menu-word b {
+	flex: none;
+	max-width: 62%;
+}
+.tag-menu-word em {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-style: normal;
+	color: rgb(156 163 175);
+}
+@media (hover: hover) {
+	.tag-menu-word:hover {
+		background: rgb(255 255 255 / 0.07);
+	}
+}
+.tag-menu-word:active {
+	background: rgb(255 255 255 / 0.14);
+}
+.tag-menu-word[data-active],
+.tag-menu-word:focus-visible {
+	background: rgb(255 255 255 / 0.09);
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.tag-menu-more {
+	padding: 8px 9px 10px;
+	font-size: 12.5px;
+	color: rgb(107 114 128);
+}
+.tag-menu-none {
+	padding: 16px 9px;
+	font-size: 14px;
+	line-height: 1.45;
+	color: rgb(156 163 175);
+}
+.tag-menu-wait {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 2px;
+}
+.tag-menu-wait i {
+	display: block;
+	height: 14px;
+	margin: 9px 9px;
+	border-radius: 7px;
+	background: rgb(255 255 255 / 0.07);
+	animation: tag-menu-wait 0.9s ease-in-out infinite alternate;
+}
+.tag-menu-wait i:nth-child(3n) {
+	width: 62%;
+}
+.tag-menu-wait i:nth-child(3n + 1) {
+	width: 78%;
+	animation-delay: 0.15s;
+}
+.tag-menu-wait i:nth-child(3n + 2) {
+	width: 48%;
+	animation-delay: 0.3s;
+}
+@keyframes tag-menu-wait {
+	to {
+		opacity: 0.4;
+	}
+}
+
+/* What the word under the pointer (or the keys) makes: "Funny movies with an unreliable narrator". */
+.tag-menu-peek {
+	flex: none;
+	height: 28px;
+	margin-top: 4px;
+	padding: 0 19px;
+	overflow: hidden;
+	border-top: 1px solid rgb(255 255 255 / 0.07);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12.5px;
+	line-height: 27px;
+	color: rgb(107 114 128);
+}
+.tag-menu-peek[data-on] {
+	color: #f3f4f6;
+}
+.tag-menu > .tag-menu-peek:last-child {
+	height: 32px;
+	padding-bottom: 4px;
+}
+
+/* Keep this tag for the next rolls; take it away (a roll of three). */
+.tag-menu-foot {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 4px 8px 6px;
+	border-top: 1px solid rgb(255 255 255 / 0.07);
+}
+.tag-menu-keep,
+.tag-menu-remove {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	height: 34px;
+	padding: 0 10px;
+	border-radius: 10px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	outline: none;
+	transition:
+		background-color 0.12s ease-out,
+		color 0.12s ease-out;
+}
+.tag-menu-keep[aria-checked="true"] {
+	color: #fff;
+}
+.tag-menu-keep:disabled {
+	cursor: default;
+	opacity: 0.45;
+}
+@media (hover: hover) {
+	.tag-menu-keep:not(:disabled):hover,
+	.tag-menu-remove:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.06);
+	}
+}
+.tag-menu-keep:focus-visible,
+.tag-menu-remove:focus-visible {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.tag-menu-remove {
+	gap: 5px;
+	margin-left: auto;
+	color: rgb(156 163 175);
+}
+.tag-menu-remove svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* In the phone's sheet: the same parts at a thumb's size; the sheet scrolls, not the list. */
+.tag-menu-sheet-head {
+	padding-bottom: 2px;
+}
+.tag-menu-sheet-head .tag-menu-search {
+	height: 42px;
+	margin: 2px 14px 0;
+}
+.tag-menu-sheet-head .tag-menu-search input {
+	font-size: 16px;
+}
+.tag-menu-sheet-head .tag-menu-tabs {
+	padding: 9px 14px 7px;
+}
+.tag-menu-sheet-head .tag-menu-tab {
+	height: 32px;
+	padding: 0 11px;
+	font-size: 14px;
+}
+.tag-menu-body[data-sheet] {
+	--tag-menu-row: 44px;
+	height: auto;
+	min-height: calc(var(--tag-menu-row) * 4);
+	margin: 0 8px;
+	padding: 0 4px 10px;
+	overflow: visible;
+}
+.tag-menu-body[data-sheet] .tag-menu-word b {
+	font-size: 16px;
+}
+.tag-menu-body[data-sheet] .tag-menu-word em {
+	font-size: 13px;
+}
+.tag-menu-foot[data-sheet] {
+	justify-content: flex-start;
+	gap: 12px;
+	padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.tag-menu-foot[data-sheet] .tag-menu-keep,
+.tag-menu-foot[data-sheet] .tag-menu-remove {
+	height: 44px;
+	font-size: 14.5px;
+}
+/* Beside the switch, not in the corner (thumbs, and whatever floats at the bottom right of a phone). */
+.tag-menu-foot[data-sheet] .tag-menu-remove {
+	margin-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tag-menu,
+	.tag-menu-wait i,
+	.tag-menu-search-busy {
+		animation: none;
+	}
+}

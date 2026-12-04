@@ -3,24 +3,20 @@
 // start.css), so a change of grade is a crossfade.
 //
 // The resting dim is in the server's HTML and shows while no grade is on. A grade's layers mount the first time it is
-// used (at opacity 0, faded in two frames after they commit) and stay, so going back to it is a crossfade too. The
-// layers sit in a wrapper that makes no stacking context, so they blend with the room.
+// used (at opacity 0, faded in two frames after they commit) and stay, so going back to it is a crossfade too; only
+// the last few grades stay mounted (a visitor can roll through many colors). The layers sit in a wrapper that makes
+// no stacking context, so they blend with the room.
 import { useEffect, useRef, useState } from "react"
 import { type Grade, REST_DIM, layersOf } from "./grades"
+
+/** The grades kept mounted, the latest last. */
+const GRADES_KEPT = 8
 
 /** Grades that share their layers mount once (mystery looks like crime). */
 const layerKey = (grade: Exclude<Grade, null>) => (grade === "mystery" ? "mysterious" : grade)
 
-export function RoomGrade({
-	grade,
-}: {
-	/** The grade on show; undefined keeps the last one (a search's reading is on its way). */
-	grade: Grade | undefined
-}) {
-	const last = useRef<Grade>(null)
-	if (grade !== undefined) last.current = grade
-	const wanted = grade === undefined ? last.current : grade
-	const target = wanted === null ? null : layerKey(wanted)
+export function RoomGrade({ grade }: { grade: Grade }) {
+	const target = grade === null ? null : layerKey(grade)
 	const [mounted, setMounted] = useState<Exclude<Grade, null>[]>([])
 	const [on, setOn] = useState<Grade>(null)
 	/** Grades whose layers have painted at 0 at least once, so they can fade in at once. */
@@ -29,7 +25,13 @@ export function RoomGrade({
 	// Mounting: a grade used for the first time adds its layers at 0; the grade on show stays meanwhile.
 	useEffect(() => {
 		if (target && !mounted.includes(target))
-			setMounted((m) => (m.includes(target) ? m : [...m, target]))
+			setMounted((m) => {
+				if (m.includes(target)) return m
+				// The oldest grades leave; they fade in from 0 again if they come back.
+				const kept = m.slice(1 - GRADES_KEPT)
+				for (const grade of m) if (!kept.includes(grade)) painted.current.delete(grade)
+				return [...kept, target]
+			})
 	}, [target, mounted])
 	// Activating, once the target's layers have committed: new layers wait two frames (one paint at 0), so the
 	// fade runs. Only a change of target cancels the wait.

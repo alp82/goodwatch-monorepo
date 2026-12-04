@@ -1,0 +1,2222 @@
+.roll-page {
+	--roll-bg: var(--color-gray-900, #101828);
+	--roll-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.roll-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+
+@media (min-width: 640px) {
+	.roll-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.roll-stage {
+	/* The screen under the site's header. */
+	--roll-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--roll-pad: 16px;
+	--roll-n: 3;
+	--roll-gx: 10px;
+	--roll-gy: 14px;
+	--roll-col: calc(min(100cqw, 1280px) - var(--roll-pad) * 2);
+	--roll-cw: calc((var(--roll-col) - (var(--roll-n) - 1) * var(--roll-gx)) / var(--roll-n));
+	--roll-ph: calc(var(--roll-cw) * 1.5);
+	--roll-barh: 30px;
+	--roll-strip: 40px;
+	--roll-eyebrow: 24px;
+	--roll-tags: 66px;
+	--roll-go: 8px;
+	--roll-dice: 56px;
+	--roll-foot: 0px;
+	/* The strip of room under the dice, where the sofa shows: what a short screen can spare, so the first row of
+	   posters stays whole over the dock. */
+	--roll-gap: clamp(14px, calc(100svh - 644px), 150px);
+	--roll-ctrl-top: calc(var(--roll-strip) + var(--roll-eyebrow));
+	--roll-gap-top: calc(
+		var(--roll-ctrl-top) + var(--roll-tags) + var(--roll-go) + var(--roll-dice) + var(--roll-foot)
+	);
+	/* Where the posters begin. */
+	--roll-top: calc(var(--roll-gap-top) + var(--roll-gap) + var(--roll-barh));
+	/* The sofa's feet in the painting (a share of its height): they stand at the gap's end. */
+	--roll-seat: 0.648;
+	--roll-sink: 4px;
+
+	--roll-iw: 100cqw;
+	--roll-ih: calc(var(--roll-iw) * var(--start-hw));
+	--start-img-w: var(--roll-iw);
+	--start-img-h: var(--roll-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(
+		var(--roll-gap-top) + var(--roll-gap) + var(--roll-sink) - var(--roll-ih) * var(--roll-seat)
+	);
+	/* Where the painting ends. */
+	--roll-img-b: calc(var(--start-img-top) + var(--roll-ih));
+	background: var(--roll-bg);
+}
+
+@media (min-width: 640px) {
+	.start-stage.roll-stage {
+		--roll-pad: 32px;
+		--roll-n: 4;
+		--roll-gx: 14px;
+		--roll-gy: 18px;
+	}
+}
+
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+
+@media (min-width: 768px) {
+	.start-stage.roll-stage {
+		--roll-n: 5;
+		--roll-barh: 36px;
+		--roll-strip: 50px;
+		--roll-eyebrow: 28px;
+		--roll-gap: clamp(60px, calc(100svh - 712px), 190px);
+		--roll-tags: 84px;
+		--roll-go: 12px;
+		--roll-dice: 60px;
+		--roll-seat: 0.7;
+		--roll-sink: 0px;
+	}
+}
+
+/* The title card. `--roll-cardh` is its height (the eyebrow, the tags, the dice); `--roll-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+
+@media (min-width: 1024px) {
+	.start-stage.roll-stage {
+		--roll-n: 7;
+		--roll-strip: 54px;
+		--roll-dice: 64px;
+		--roll-card-top: calc(var(--roll-strip) + 6px);
+		--roll-cardh: calc(
+			var(--roll-eyebrow) + var(--roll-tags) + 14px + var(--roll-dice) + var(--roll-foot)
+		);
+		--roll-band: clamp(96px, calc(124px + (var(--roll-v) - 836px) * 0.5), 210px);
+		--roll-top: calc(
+			var(--roll-card-top) + var(--roll-cardh) + var(--roll-band) + var(--roll-barh)
+		);
+		--roll-ih: min(
+			calc((var(--roll-band) + var(--roll-barh)) / 0.18),
+			calc(92cqw * var(--start-hw))
+		);
+		--roll-iw: calc(var(--roll-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--roll-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--roll-top) - var(--roll-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--roll-cy: calc(var(--roll-card-top) + var(--roll-cardh) * 0.5);
+	}
+}
+
+/* From here the tags stand at their full headline size. */
+
+@media (min-width: 1100px) {
+	.start-stage.roll-stage {
+		--roll-tags: 94px;
+	}
+}
+
+@media (min-width: 1280px) {
+	.start-stage.roll-stage {
+		--roll-n: 8;
+	}
+}
+
+.roll-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+
+.roll-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		/* The floor under the sofa's feet, going over into the page's own color where the posters begin. */
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--roll-top) - var(--roll-barh) - 18px),
+			rgb(16 24 40 / 0.78) calc(var(--roll-top) - var(--roll-barh) + 10px),
+			var(--roll-bg)
+				min(calc(var(--roll-img-b) - 2px), calc(var(--roll-top) + var(--roll-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.78) calc(var(--roll-ctrl-top) + 12px),
+			rgb(8 12 24 / 0.6) calc(var(--roll-gap-top) - var(--roll-dice)),
+			rgb(8 12 24 / 0) calc(var(--roll-gap-top) + 12px)
+		),
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+
+@media (min-width: 1024px) {
+	.roll-veil {
+		--roll-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--roll-top) - var(--roll-floor, calc(var(--roll-barh) + 40px))),
+				rgb(16 24 40 / 0.4) calc(var(--roll-top) - var(--roll-floor-end, 4px)),
+				rgb(16 24 40 / 0.7) calc(var(--roll-top) + var(--roll-ph) * 0.45),
+				var(--roll-bg)
+					min(calc(var(--roll-img-b) - 2px), calc(var(--roll-top) + var(--roll-ph) * 0.96))
+			),
+			radial-gradient(
+				ellipse 620px calc(var(--roll-cardh) * var(--roll-pool, 0.62)) at 50% var(--roll-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			linear-gradient(
+				to bottom,
+				var(--roll-bg) 0,
+				var(--roll-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--roll-bg) 97%
+				)
+				var(--roll-il) var(--start-img-top) / var(--roll-iw) var(--roll-ih) no-repeat,
+			linear-gradient(
+				to right,
+				var(--roll-bg) calc(var(--roll-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--roll-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--roll-il) + var(--roll-iw) - 44px),
+				var(--roll-bg) calc(var(--roll-il) + var(--roll-iw) - 3px)
+			);
+	}
+}
+
+/* The roll's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+
+.roll-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--roll-gap-top) - 10px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--roll-hue), transparent 76%);
+	opacity: 0.12;
+	animation: roll-fade-glow 0.7s ease-out both;
+}
+
+@media (min-width: 1024px) {
+	.roll-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--roll-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+
+@keyframes roll-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+
+.roll-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+
+.roll-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+
+.roll-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+
+/* Stacked: the strip of room comes after the tags and the dice. */
+
+.roll-gap {
+	flex: none;
+	height: var(--roll-gap);
+}
+
+.roll-band {
+	display: none;
+}
+
+@media (min-width: 1024px) {
+	.roll-top {
+		height: calc(var(--roll-top) - var(--roll-barh));
+	}
+	.roll-card {
+		align-items: center;
+		height: var(--roll-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.roll-gap {
+		display: none;
+	}
+	.roll-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.roll-strip {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--roll-strip);
+	padding-top: 6px;
+}
+
+.roll-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+
+@media (min-width: 768px) {
+	.roll-strip {
+		padding-top: 12px;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+
+.roll-tabs {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.roll-tabs::-webkit-scrollbar {
+	display: none;
+}
+
+.roll-tabs > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+
+.roll-tab-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The title card: the eyebrow, then the tags (a reel of fixed height, so nothing under it moves when the roll
+   changes, and the dice stays where it is). */
+
+.roll-eyebrow {
+	display: flex;
+	flex: none;
+	align-items: flex-end;
+	justify-content: center;
+	width: 100%;
+	height: var(--roll-eyebrow);
+	padding-bottom: 2px;
+}
+
+.roll-kicker {
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+
+.roll-reel {
+	position: relative;
+	height: var(--roll-row);
+}
+
+.roll-reel[data-rolling] {
+	overflow: hidden;
+}
+
+.roll-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+
+.roll-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--roll-row);
+	min-width: 0;
+}
+
+.roll-reel[data-rolling] > .roll-reel-strip {
+	will-change: transform;
+	animation: roll-reel var(--roll-dur, 760ms) both;
+	animation-delay: var(--roll-delay, 0ms);
+}
+
+.roll-reel-ghost {
+	opacity: 0.3;
+}
+
+/* A reel lands a little past its place and settles, like a slot machine's. */
+
+@keyframes roll-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--roll-row) * var(--roll-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--roll-row) * var(--roll-rows) * -1));
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+
+.roll-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+
+@media (min-width: 1024px) {
+	.roll-ctrl {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.roll-tags-box {
+	width: 100%;
+}
+
+.roll-tags {
+	--roll-row: var(--roll-tags);
+	--roll-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+
+.roll-tags .roll-reel-row {
+	flex-flow: row nowrap;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 0 4px;
+}
+
+.roll-tag {
+	display: flex;
+	flex: 0 1 auto;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+
+a.roll-tag {
+	padding-block: 9px;
+}
+
+@media (hover: hover) {
+	.roll-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.roll-tag:hover .roll-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+
+.roll-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+
+.roll-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+.roll-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+.roll-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+
+.roll-tag[aria-expanded="true"] .roll-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+
+.roll-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 28px;
+	font-weight: 800;
+	line-height: 1.16;
+	letter-spacing: -0.012em;
+	color: var(--roll-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+
+.roll-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+
+.roll-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+
+.roll-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+
+.roll-tag[data-kept] .roll-tag-foot {
+	color: #fde68a;
+}
+
+.roll-tag-row {
+	display: contents;
+}
+
+/* A member's own list: its name is the headline, the way to its page under it. */
+
+.roll-tag-list .roll-tag-foot {
+	letter-spacing: 0.08em;
+}
+
+@media (max-width: 767.98px) {
+	.roll-tag-row[data-size="1"] .roll-tag-name {
+		font-size: 25px;
+	}
+	.roll-tag-row[data-size="2"] .roll-tag-name {
+		font-size: 22px;
+	}
+	.roll-tag-row[data-size="3"] .roll-tag-name {
+		font-size: 19.5px;
+	}
+	.roll-tag-row[data-size="4"] .roll-tag-name {
+		font-size: 17px;
+	}
+	.roll-tag-row[data-size="5"] .roll-tag-name {
+		font-size: 15px;
+	}
+	.roll-tag-row[data-size="0"] .roll-tag {
+		padding-inline: 11px;
+	}
+	.roll-tag-row[data-size="1"] .roll-tag {
+		padding-inline: 10px;
+	}
+	.roll-tag-row[data-size="2"] .roll-tag {
+		padding-inline: 9px;
+	}
+	.roll-tag-row[data-size="3"] .roll-tag {
+		padding-inline: 7px;
+	}
+	.roll-tag-row[data-size="4"] .roll-tag {
+		padding-inline: 6px;
+	}
+	.roll-tag-row[data-size="5"] .roll-tag {
+		padding-inline: 5px;
+	}
+	.roll-tag-row[data-size="4"] .roll-tag-foot,
+	.roll-tag-row[data-size="5"] .roll-tag-foot {
+		font-size: 10px;
+		letter-spacing: 0.1em;
+	}
+	.roll-tag-row .roll-tag-add {
+		flex: none;
+		padding-inline: 6px;
+	}
+	.roll-tag-list .roll-tag-name {
+		font-size: 26px;
+	}
+}
+
+/* The ghost tag: a third, when there are two. */
+
+.roll-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+
+.roll-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+
+.roll-tag-add:hover .roll-tag-plus,
+.roll-tag-add[aria-expanded="true"] .roll-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+
+@media (min-width: 768px) {
+	.roll-tags .roll-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 14px;
+	}
+	.roll-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 7px 14px 8px;
+	}
+	.roll-tag-name {
+		font-size: 36px;
+		line-height: 1.12;
+	}
+	.roll-tag-row[data-wide="1"] .roll-tag-name {
+		font-size: 32px;
+	}
+	.roll-tag-row[data-wide="2"] .roll-tag-name {
+		font-size: 28px;
+	}
+	.roll-tag-row[data-wide="3"] .roll-tag-name {
+		font-size: 24px;
+	}
+	.roll-tag-plus {
+		width: 34px;
+		height: 34px;
+	}
+}
+
+@media (min-width: 1100px) {
+	.roll-tags .roll-reel-row {
+		gap: 0 30px;
+	}
+	.roll-tags .roll-reel-row:has([data-wide="1"]) {
+		gap: 0 26px;
+	}
+	.roll-tags .roll-reel-row:has([data-wide="2"]) {
+		gap: 0 22px;
+	}
+	.roll-tags .roll-reel-row:has([data-wide="3"]) {
+		gap: 0 18px;
+	}
+	.roll-tag {
+		padding: 8px 16px 9px;
+	}
+	.roll-tag-name {
+		font-size: 46px;
+		line-height: 1.1;
+	}
+	.roll-tag-row[data-wide="1"] .roll-tag-name {
+		font-size: 40px;
+	}
+	.roll-tag-row[data-wide="2"] .roll-tag-name {
+		font-size: 34px;
+	}
+	.roll-tag-row[data-wide="3"] .roll-tag-name {
+		font-size: 29px;
+	}
+	.roll-tag-plus {
+		width: 40px;
+		height: 40px;
+	}
+	.roll-tag-plus svg {
+		width: 20px;
+		height: 20px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.roll-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: var(--roll-go, 10px);
+}
+
+@media (min-width: 1024px) {
+	.roll-go {
+		margin-top: 14px;
+	}
+}
+
+.roll-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--roll-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+
+@media (hover: hover) {
+	.roll-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+
+.roll-dice:active {
+	transform: scale(0.96);
+}
+
+.roll-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+
+.roll-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+
+.roll-die {
+	width: 26px;
+	height: 26px;
+}
+
+.roll-dice[data-rolled] .roll-die {
+	animation: roll-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes roll-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+
+.roll-dice[data-busy] .roll-die {
+	animation: roll-spin 0.7s linear infinite;
+}
+
+@keyframes roll-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.roll-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+
+.roll-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+
+.roll-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+
+@media (min-width: 768px) {
+	.roll-dice {
+		padding: 0 28px 0 9px;
+	}
+	.roll-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+
+@media (min-width: 1024px) {
+	.roll-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.roll-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.roll-die {
+		width: 28px;
+		height: 28px;
+	}
+	.roll-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* The dice's box (one dice: it just rolls). */
+
+.roll-go-in {
+	position: relative;
+	display: inline-flex;
+	max-width: 100%;
+}
+
+.roll-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+
+/* Stacked: right under the strip of room (the card's own gap). */
+
+.roll-results {
+	margin-top: 0;
+}
+
+.roll-head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--roll-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+
+.roll-head > * {
+	pointer-events: auto;
+}
+
+.roll-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(
+		to right,
+		transparent 0,
+		#000 16px,
+		#000 calc(100% - 28px),
+		transparent 100%
+	);
+}
+
+/* On a wide screen the trail stays left of the sofa. */
+
+@media (min-width: 1024px) {
+	.roll-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+
+.roll-trail::-webkit-scrollbar {
+	display: none;
+}
+
+.roll-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+
+.roll-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: roll-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.roll-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--roll-tag-hue, rgb(107 114 128));
+}
+
+@media (hover: hover) {
+	.roll-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+
+.roll-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+
+.roll-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+.roll-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+
+@keyframes roll-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.roll-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--roll-n), minmax(0, 1fr));
+	gap: var(--roll-gy) var(--roll-gx);
+}
+
+.roll-grid > li {
+	min-width: 0;
+}
+
+/* A roll's two rows keep their height while its titles are on their way, so nothing under them moves. */
+
+.roll-grid[data-start-roll] {
+	min-height: calc(var(--roll-ph) * 2 + var(--roll-gy));
+	align-content: start;
+}
+
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--roll-n` above). Scripts then count for themselves. */
+
+.roll-grid[data-start-base] > li:nth-child(n + 7) {
+	display: none;
+}
+
+@media (min-width: 640px) {
+	.roll-grid[data-start-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+
+@media (min-width: 768px) {
+	.roll-grid[data-start-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+
+@media (min-width: 1024px) {
+	.roll-grid[data-start-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+
+@media (min-width: 1280px) {
+	.roll-grid[data-start-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+
+.roll-grid[data-roll] > li {
+	animation: roll-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+
+@keyframes roll-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+
+.roll-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--roll-ph) * 0.9);
+}
+
+.roll-grid-empty[data-roll] {
+	animation: roll-fade 0.4s ease-out 0.15s both;
+}
+
+.roll-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.roll-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+
+@media (min-width: 640px) {
+	.roll-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+
+.roll-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+
+.roll-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.roll-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+
+.roll-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+.roll-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+
+.roll-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+
+.roll-tile:focus-visible {
+	border-color: #fcd34d;
+}
+
+.roll-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+
+.roll-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+.roll-more {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	margin-top: 18px;
+}
+
+.roll-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	font-size: 14px;
+	outline: none;
+}
+
+.roll-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+.roll-show svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+
+.roll-show:hover svg {
+	transform: translateX(2px);
+}
+
+.roll-sticky {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.roll-sticky[data-on] {
+	opacity: 1;
+	transform: none;
+}
+
+.roll-sticky-in {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 46px;
+	margin-top: 6px;
+	padding: 0 5px 0 16px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+
+.roll-sticky[data-on] .roll-sticky-in {
+	pointer-events: auto;
+}
+
+.roll-sticky-name {
+	flex: 1;
+	min-width: 0;
+	padding-left: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+
+.roll-sticky-tags b {
+	font-weight: 700;
+	letter-spacing: -0.005em;
+}
+
+.roll-sticky-tags i {
+	margin-inline: 7px;
+	font-style: normal;
+	font-weight: 600;
+	color: rgb(107 114 128);
+}
+
+/* A newly loved title's read is on its way: the words that stand step back a little, then the new ones come. */
+
+.roll-sticky-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 36px;
+	margin-left: auto;
+	padding: 0 16px 0 12px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+
+.roll-sticky-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+
+.roll-sticky-roll .roll-die {
+	width: 20px;
+	height: 20px;
+}
+
+@media (max-width: 639.98px) {
+	.roll-sticky-in {
+		gap: 8px;
+		padding-left: 12px;
+	}
+}
+
+@keyframes roll-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: How GoodWatch works and Where to start. */
+
+.roll-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.roll-reel[data-rolling] > .roll-reel-strip {
+		animation: roll-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.roll-reel-row[aria-hidden] {
+		display: none;
+	}
+	.roll-grid[data-roll] > li {
+		animation: roll-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.roll-dice,
+	.roll-sticky,
+	.roll-tag-chev,
+	.roll-show svg {
+		transition: none;
+	}
+	.roll-dice:hover,
+	.roll-dice:active {
+		transform: none;
+	}
+	.roll-dice[data-rolled] .roll-die,
+	.roll-dice[data-busy] .roll-die,
+	.roll-crumb,
+	.roll-glow,
+	.roll-grid-empty[data-roll] {
+		animation: none;
+	}
+}
+
+@media (max-width: 767.98px) {
+	.start-stage.roll-stage[data-start-guest] {
+		--roll-barh: 38px;
+		--roll-strip: 30px;
+		/* The results' rows, and what stands under them (the rail's cue). */
+		--roll-rows: 1;
+		--roll-cueh: 0px;
+		--roll-resh: calc(
+			var(--roll-ph) * var(--roll-rows) + var(--roll-gy) * (var(--roll-rows) - 1) + var(--roll-cueh)
+		);
+		/* The strip of room under the dice: what the screen can spare so that the results stand whole over the dock's
+		   floor. */
+		--roll-gap: clamp(
+			var(--roll-gap-least, 14px),
+			calc(100svh - 4rem - 172px - var(--roll-gap-top) - var(--roll-barh) - var(--roll-resh)),
+			var(--roll-gap-most, 320px)
+		);
+	}
+}
+
+@media (min-width: 1024px) {
+	.start-stage.roll-stage[data-start-guest] {
+		--roll-n: 6;
+		--roll-strip: 34px;
+		--roll-eyebrow: 26px;
+		--roll-tags: 80px;
+		--roll-dice: 58px;
+		--roll-barh: 42px;
+		--roll-card-top: calc(var(--roll-strip) + 2px);
+		--roll-cardh: calc(
+			var(--roll-eyebrow) + var(--roll-tags) + 12px + var(--roll-dice) + var(--roll-foot)
+		);
+		/* The clear strip between the dice and the prompt; a taller screen gives the sofa a little more. */
+		--roll-band: calc(
+			clamp(88px, calc(88px + (var(--roll-v) - 836px) * 0.3), 156px) + var(--roll-band-more, 0px)
+		);
+		/* The sofa's body (from 53.4% to 65.6% of the painting's height) stands in that strip: its back a little
+		   behind the dice's foot, its feet at the prompt's top edge. */
+		--roll-ih: min(calc((var(--roll-band) + 16px) / 0.122), calc(92cqw * var(--start-hw)));
+		--start-img-top: calc(var(--roll-top) - var(--roll-barh) + 2px - var(--roll-ih) * 0.656);
+		/* The floor's shade begins under the sofa's feet: the prompt stands on it. */
+		--roll-floor: calc(var(--roll-barh) + 8px);
+		--roll-floor-end: 22px;
+		--roll-pool: 0.62;
+		--roll-cy: calc(var(--roll-card-top) + var(--roll-cardh) * 0.5);
+	}
+	.start-stage.roll-stage[data-start-guest] .roll-strip {
+		padding-top: 8px;
+	}
+	.start-stage.roll-stage[data-start-guest] .roll-card {
+		margin-top: 2px;
+	}
+	.start-stage.roll-stage[data-start-guest] .roll-go {
+		margin-top: 12px;
+	}
+	.start-stage.roll-stage[data-start-guest] .roll-tag {
+		padding-block: 5px 6px;
+	}
+	.start-stage.roll-stage[data-start-guest] .roll-dice-disc {
+		width: 42px;
+		height: 42px;
+	}
+}
+
+@media (min-width: 1100px) {
+	.start-stage.roll-stage[data-start-guest] {
+		--roll-tags: 88px;
+	}
+}
+
+@media (min-width: 1280px) {
+	.start-stage.roll-stage[data-start-guest] {
+		--roll-n: 7;
+	}
+}
+
+.start-stage.roll-stage[data-start-guest] .roll-results {
+	position: relative;
+	padding-bottom: 0;
+}
+
+/* The rail keeps 8 px over its posters for their rings and hearts: the top edge gives them up. What stands on it
+   stands at its top, so there is air between the prompt and the posters. */
+
+.start-stage.roll-stage[data-start-guest] .roll-head {
+	position: relative;
+	z-index: 1;
+	align-items: flex-start;
+	height: calc(var(--roll-barh) - 8px);
+	padding-bottom: 0;
+}
+
+/* The results: one row, the site's own rail (ui/start/browse/Rail: `.sb-rail`, `.sb-row`, its blue edge arrows),
+   in this page's columns. Seven posters stand in sight on a wide screen, three on a phone; the next one shows at
+   the edge. The room over and under the posters is the rail's own, so a loved poster's ring and heart aren't cut. */
+
+.roll-rail-box {
+	position: relative;
+	min-height: calc(var(--roll-ph) + 18px);
+}
+
+@media (max-width: 639.98px) {
+	.roll-page .start-stage.roll-stage[data-start-guest] {
+		--roll-rows: 2;
+		--roll-n: 4;
+		--roll-gx: 8px;
+		--roll-gy: 10px;
+	}
+	.roll-page .roll-rail-box {
+		min-height: calc(var(--roll-ph) * 2 + var(--roll-gy) + 18px);
+	}
+	.roll-page .sb-row.roll-rail-row {
+		--roll-paged: 1;
+		display: grid;
+		grid-template-rows: repeat(2, auto);
+		grid-auto-flow: column;
+		grid-auto-columns: var(--roll-cw) var(--roll-cw) var(--roll-cw) var(--roll-cw)
+			calc(var(--roll-pad) * 2 - var(--roll-gx) * 2);
+		gap: var(--roll-gy) var(--roll-gx);
+		margin-inline: -16px;
+		padding-inline: var(--roll-pad);
+		scroll-snap-type: x mandatory;
+		scroll-padding: 0 var(--roll-pad);
+	}
+	.roll-page .roll-rail-card {
+		grid-row: var(--roll-gr);
+		grid-column: var(--roll-gc);
+		width: auto;
+		scroll-snap-align: none;
+	}
+	.roll-page .roll-rail-card:nth-child(8n + 1) {
+		scroll-snap-align: start;
+		scroll-snap-stop: always;
+	}
+	/* The posters are small here: the "i" and the title band give way a little. */
+	.roll-page .roll-love .roll-love-info {
+		width: 22px;
+		height: 22px;
+	}
+	.roll-page .roll-love .roll-love-info svg {
+		width: 15px;
+		height: 15px;
+	}
+}
+
+/* A narrow phone's grid keeps its posters at 80 px: a slimmer gutter. */
+
+@media (max-width: 374.98px) {
+	.roll-page .start-stage.roll-stage[data-start-guest] {
+		--roll-pad: 12px;
+		--roll-gx: 6px;
+	}
+}
+
+.sb-row.roll-rail-row {
+	gap: var(--roll-gx);
+	margin: -8px calc(var(--roll-pad) * -1) 0;
+	padding: 16px var(--roll-pad) 10px;
+	scroll-padding: 0 var(--roll-pad);
+}
+
+.roll-rail-card {
+	width: var(--roll-cw);
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+
+.roll-rail-box[data-roll] .roll-rail-card {
+	animation: roll-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 8) * 26ms + 90ms);
+}
+
+.roll-rail-note {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 10px;
+	text-align: center;
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+
+.roll-prompt {
+	flex: 0 1 auto;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 14.5px;
+	font-weight: 700;
+	line-height: 26px;
+	color: #fff;
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+
+@media (min-width: 768px) {
+	.roll-prompt {
+		font-size: 15.5px;
+	}
+}
+
+.roll-head-link {
+	display: flex;
+	flex: none;
+	margin-left: auto;
+}
+
+.roll-pill {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 9px 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+
+/* A finger's target, taller than the pill. */
+
+.roll-pill::before {
+	content: "";
+	position: absolute;
+	inset: -9px -4px;
+}
+
+.roll-pill svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+
+.roll-pill.roll-pill-amber {
+	color: #fbbf24;
+}
+
+@media (hover: hover) {
+	.roll-pill:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.88);
+	}
+	.roll-pill.roll-pill-amber:hover {
+		color: #fcd34d;
+	}
+	.roll-pill.roll-pill-amber:hover svg {
+		transform: translateX(2px);
+	}
+}
+
+.roll-pill:active {
+	background: rgb(3 7 18 / 0.95);
+}
+
+.roll-pill:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   A guest's poster in the results (RollPoster.tsx `LovePoster`): the whole poster is the "I loved this" toggle. It
+   lifts under a pointer; loved, it stays lifted in an amber ring with a heart at its corner. Its small "i" opens the
+   title's page: there on a touch screen, under a pointer elsewhere. */
+
+.roll-love-lift {
+	position: relative;
+	transition:
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+}
+
+@media (hover: hover) {
+	.roll-love-toggle:hover .roll-love-lift {
+		transform: translateY(-3px);
+	}
+}
+
+.roll-love-toggle:active .roll-love-lift {
+	transform: scale(0.96);
+}
+
+.roll-love-toggle[data-on] .roll-love-lift,
+.roll-love-toggle[data-on]:hover .roll-love-lift {
+	transform: translateY(-6px);
+}
+
+.roll-love-ring {
+	position: absolute;
+	inset: -4px;
+	z-index: 32;
+	border: 3px solid #fbbf24;
+	border-radius: 12px;
+	pointer-events: none;
+	box-shadow: 0 0 18px rgb(251 191 36 / 0.5);
+	opacity: 0;
+	transform: scale(1.06);
+	transition:
+		opacity 0.18s ease-out,
+		transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.roll-love-toggle[data-on] .roll-love-ring {
+	opacity: 1;
+	transform: none;
+}
+
+.roll-love-badge {
+	position: absolute;
+	top: -7px;
+	right: -7px;
+	z-index: 33;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 9999px;
+	pointer-events: none;
+	color: #111827;
+	background: #fbbf24;
+	box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
+	opacity: 0;
+	transform: scale(0.4);
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.3s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.roll-love-toggle[data-on] .roll-love-badge {
+	opacity: 1;
+	transform: none;
+}
+
+.roll-love-tap {
+	position: absolute;
+	inset: 0;
+	z-index: 30;
+	border-radius: 8px;
+	cursor: pointer;
+	outline: none;
+}
+
+.roll-love-tap:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+.roll-love-info {
+	transition: opacity 0.15s ease-out;
+}
+
+@media (hover: hover) {
+	.roll-love-info {
+		opacity: 0;
+	}
+	.roll-love-toggle:hover .roll-love-info,
+	.roll-love-info:focus-visible {
+		opacity: 1;
+	}
+}
+
+.roll-love {
+	position: relative;
+}
+
+.roll-love .roll-love-info {
+	width: 26px;
+	height: 26px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+.roll-love .roll-love-info svg {
+	width: 17px;
+	height: 17px;
+}
+
+/* A finger's target, a little larger than the mark. */
+
+.roll-love .roll-love-info::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+
+.roll-love .roll-love-info:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* A touch screen shows it on every poster: there it is a mark more than a button. */
+
+@media (hover: none) {
+	.roll-love .roll-love-info {
+		width: 24px;
+		height: 24px;
+		color: rgb(255 255 255 / 0.9);
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: none;
+	}
+	.roll-love .roll-love-info svg {
+		width: 16px;
+		height: 16px;
+	}
+	.roll-love .roll-love-info::before {
+		inset: -6px;
+	}
+}
+
+@media (hover: hover) {
+	.roll-love .roll-love-info:hover {
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.92);
+	}
+	.roll-love .roll-love-info::after {
+		content: "Open title";
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 6px);
+		padding: 3px 8px;
+		border-radius: 6px;
+		pointer-events: none;
+		white-space: nowrap;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 16px;
+		color: #fff;
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity 0.12s ease-out;
+	}
+	.roll-love .roll-love-info:hover::after,
+	.roll-love .roll-love-info:focus-visible::after {
+		opacity: 1;
+	}
+	/* The heart to come, where the tap pins it. */
+	.roll-love::after {
+		content: "";
+		position: absolute;
+		top: -7px;
+		right: -7px;
+		z-index: 34;
+		width: 26px;
+		height: 26px;
+		border-radius: 999px;
+		pointer-events: none;
+		background: rgb(3 7 18 / 0.92)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
+		box-shadow:
+			inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+			0 3px 10px rgb(0 0 0 / 0.5);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity 0.15s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.roll-love:hover::after {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+	.roll-love[data-loved]::after,
+	.roll-love:has(.roll-love-info:hover)::after {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+.roll-head-trail {
+	display: none;
+}
+
+.roll-below {
+	display: flex;
+	align-items: center;
+	min-height: 40px;
+	margin-top: 4px;
+	pointer-events: none;
+}
+
+.roll-below > * {
+	pointer-events: auto;
+}
+
+.roll-below .roll-trail {
+	margin-inline: 0;
+	padding-inline: 0 20px;
+	mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+}
+
+.roll-below .roll-crumb,
+.roll-head-trail .roll-crumb {
+	background: rgb(3 7 18 / 0.7);
+}
+
+@media (hover: hover) {
+	.roll-below .roll-crumb:hover,
+	.roll-head-trail .roll-crumb:hover {
+		background: rgb(3 7 18 / 0.95);
+	}
+}
+
+.roll-below .roll-crumb[aria-current="true"],
+.roll-head-trail .roll-crumb[aria-current="true"] {
+	background: #fff;
+}
+
+@media (min-width: 1024px) {
+	.roll-below {
+		display: none;
+	}
+	.roll-head-trail {
+		display: flex;
+		flex: 0 1 auto;
+		justify-content: flex-end;
+		min-width: 0;
+		margin: -1px 0 0 auto;
+	}
+	.roll-head-trail .roll-trail {
+		margin-inline: 0;
+		padding-inline: 0 14px;
+		mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+	}
+	.roll-head-trail ~ .roll-head-link {
+		margin-left: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The site's light button (DESIGN.md: a white pill with black text, hover to light gray): what keeps the taste. */
+
+.roll-page[data-start-guest] {
+	--roll-foot: calc(var(--nav-dock-height, 76px) + 30px);
+	padding-bottom: 24px;
+}
+
+@media (min-width: 1024px) {
+	.roll-page[data-start-guest] {
+		--roll-foot: 12px;
+	}
+}
+
+/* The page's very end: its last links stand clear of the pill. */
+
+body:has(.roll-page[data-start-guest]) footer {
+	padding-bottom: 96px;
+}
+
+@media (min-width: 1024px) {
+	body:has(.roll-page[data-start-guest]) footer {
+		padding-bottom: 64px;
+	}
+}
+
+/* What takes the focus in the results comes to stand clear of the dock (and of a phone's own), not under it. */
+
+.roll-page[data-start-guest] .roll-results :is(a, button),
+.roll-page[data-start-guest] .roll-below :is(a, button) {
+	scroll-margin-bottom: calc(var(--roll-dock-h, 46px) + var(--roll-foot) + 4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.roll-rail-box[data-roll] .roll-rail-card {
+		animation: roll-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.roll-pill,
+	.roll-pill svg,
+	.roll-love-lift,
+	.roll-love-ring,
+	.roll-love-badge,
+	.roll-love::after,
+	.roll-love .roll-love-info::after {
+		transition: none;
+	}
+}
+
+/* The two worlds' colors. Warm: the site's Night with the room's lamp in it (as dark as Night, toward amber).
+   Cool: the same blue-gray ramp one step under Night, a touch bluer. */
+
+.roll-page[data-start-guest] {
+	--roll-warm: oklch(23% 0.016 62);
+	--roll-warm-top: oklch(25.5% 0.018 64);
+	--roll-warm-line: rgb(251 191 36 / 0.22);
+	--roll-cool: oklch(16% 0.034 258);
+}
+
+/* The results stand a little clear of the band, and the room's floor warms toward it: the lamp's light, flat and
+   even, from the posters' middle down to the band (no glow: one straight ramp behind the row). */
+
+.roll-page[data-start-guest] .roll-stage-in {
+	padding-bottom: 6px;
+}
+
+/* The stage cuts the painting off at its foot but is never a scroller of its own: with the band right under the
+   results, a poster that takes the focus (its room over the dock is a scroll margin) would otherwise move the
+   stage's inside up instead of the page. */
+
+.start-stage.roll-stage[data-start-guest] {
+	overflow: clip;
+}
+
+.start-stage.roll-stage[data-start-guest] .roll-room::after {
+	content: "";
+	position: absolute;
+	inset: auto 0 0;
+	height: calc(var(--roll-ph) + var(--roll-barh) + 34px);
+	pointer-events: none;
+	background: linear-gradient(
+		to bottom,
+		oklch(23% 0.016 62 / 0),
+		oklch(23% 0.016 62 / 0.55) 55%,
+		oklch(23% 0.016 62)
+	);
+}
+
+.roll-page[data-start-guest] .roll-after {
+	margin-top: 44px;
+}
+
+/* A guest's stage has no strip on top (a member's tabs stand there): the tags and the dice stand that much higher,
+   and the strip of room under the dice is that much taller. */
+
+.roll-page .start-stage.roll-stage[data-start-guest] {
+	--roll-foot: 0px;
+	--roll-strip: 12px;
+}
+
+@media (min-width: 1024px) {
+	.roll-page .start-stage.roll-stage[data-start-guest] {
+		--roll-strip: 14px;
+		--roll-band-more: 20px;
+	}
+}
+
+/* A short phone has little room between the dice and the results: the title card gives up a few px. */
+
+@media (max-width: 639.98px) and (max-height: 780px) {
+	.roll-page .start-stage.roll-stage[data-start-guest] {
+		--roll-strip: 6px;
+		--roll-eyebrow: 22px;
+		--roll-tags: 64px;
+		--roll-go: 6px;
+		--roll-dice: 52px;
+	}
+	.roll-page .start-stage.roll-stage[data-start-guest] .roll-dice-disc {
+		width: 38px;
+		height: 38px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   "How it works" (IntroButton.tsx): a round play button on the middle of the sofa's backrest, its words under it.
+   It is placed in the painting's own coordinates (`--start-sbx`, `--start-sby`: room/scene.ts `sofaBack`), so it
+   stays on the sofa at every width, between the dice above and the results below. Quiet beside the dice: a dark
+   disc, a thin amber ring, and a faint glow that breathes slowly (opacity and transform only). */
+
+.roll-intro-box {
+	position: absolute;
+	z-index: 2;
+	left: calc(var(--start-img-left) + var(--roll-iw) * var(--start-sbx));
+	top: calc(var(--start-img-top) + var(--roll-ih) * var(--start-sby));
+	width: 0;
+	height: 0;
+}
+
+.roll-intro {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+	cursor: pointer;
+	outline: none;
+	pointer-events: auto;
+	color: #fff;
+	transform: translate(-50%, -50%);
+	transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* A finger's target, larger than the button. */
+
+.roll-intro::after {
+	content: "";
+	position: absolute;
+	inset: -8px -10px;
+}
+
+@media (hover: hover) {
+	.roll-intro:hover {
+		transform: translate(-50%, -50%) translateY(-1px);
+	}
+	.roll-intro:hover .roll-intro-disc {
+		transform: scale(1.07);
+	}
+	.roll-intro:hover .roll-intro-title {
+		color: #fff;
+	}
+}
+
+.roll-intro:active {
+	transform: translate(-50%, -50%) scale(0.97);
+	transition-duration: 60ms;
+}
+
+.roll-intro-disc {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 999px;
+	color: rgb(253 230 138);
+	background: rgb(3 7 18 / 0.82);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.42),
+		0 6px 16px rgb(0 0 0 / 0.5);
+	transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.roll-intro:focus-visible .roll-intro-disc {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+
+.roll-intro-disc::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+	z-index: -1;
+	border-radius: inherit;
+	pointer-events: none;
+	box-shadow: 0 0 10px 2px rgb(251 191 36 / 0.32);
+	opacity: 0.2;
+	animation: roll-intro-breathe 4.2s ease-in-out infinite;
+}
+
+@keyframes roll-intro-breathe {
+	0%,
+	100% {
+		opacity: 0.15;
+		transform: scale(0.97);
+	}
+	50% {
+		opacity: 0.6;
+		transform: scale(1.03);
+	}
+}
+
+.roll-intro-play {
+	display: block;
+	width: 16px;
+	height: 16px;
+	margin-left: 2px;
+}
+
+.roll-intro-title {
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 16px;
+	color: rgb(229 231 235);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.95),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+
+/* A short phone: the words stand beside the disc, so the button stays clear of the dice and of the results. */
+
+@media (max-width: 639.98px) and (max-height: 780px) {
+	.roll-intro {
+		flex-direction: row;
+		gap: 8px;
+	}
+	.roll-intro-disc {
+		width: 32px;
+		height: 32px;
+	}
+	.roll-intro-play {
+		width: 14px;
+		height: 14px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The two pills that page a row of posters (PagePills.tsx). The back one keeps its place while it is not on show (a
+   row's start), so the forward one never moves. */
+
+.roll-pager {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+}
+
+.roll-pill.roll-step {
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out,
+		opacity 0.2s ease-out,
+		visibility 0s;
+}
+
+.roll-pill.roll-step-back {
+	padding: 0 12px 0 8px;
+}
+
+.roll-pill.roll-step-more {
+	padding: 0 8px 0 12px;
+}
+
+.roll-step:disabled,
+.roll-step[aria-disabled="true"] {
+	opacity: 0.4;
+	cursor: default;
+	pointer-events: none;
+}
+
+.roll-step-back:disabled {
+	visibility: hidden;
+	opacity: 0;
+	transition:
+		opacity 0.2s ease-out,
+		visibility 0s 0.2s;
+}
+
+@media (hover: hover) {
+	.roll-pill.roll-step-back:hover svg {
+		transform: translateX(-2px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.roll-intro,
+	.roll-intro-disc,
+	.roll-pill.roll-step {
+		transition: none;
+	}
+	.roll-intro-disc::before {
+		animation: none;
+	}
+}

@@ -22,10 +22,7 @@ const { html } = JSON.parse(
 test("an H2 section with a real link to /how-it-works and no H1", () => {
 	assert.doesNotMatch(html, /<h1\b/)
 	assert.match(html, /<section aria-labelledby="start-how-heading"[^>]*>/)
-	assert.match(
-		html,
-		/<h2 id="start-how-heading"[^>]*>How GoodWatch works<\/h2>/,
-	)
+	assert.match(html, /<h2 id="start-how-heading"[^>]*>How GoodWatch works<\/h2>/)
 	assert.match(html, /<a [^>]*href="\/how-it-works"[^>]*>Read how it works/)
 	for (const title of [
 		"One score from all the big sites",
@@ -39,10 +36,7 @@ test("the TV corner is one button named Watch the intro; its picture isn't in th
 	const buttons = html.match(/<button\b[^>]*>/g) ?? []
 	assert.equal(buttons.length, 1)
 	assert.match(buttons[0], /type="button"/)
-	assert.match(
-		html,
-		/<button[^>]*>[\s\S]*Watch the intro<\/span><\/span><\/button>/,
-	)
+	assert.match(html, /<button[^>]*>[\s\S]*Watch the intro<\/span><\/span><\/button>/)
 	// A lazy picture this near the first view is fetched with the room: it joins once the page has started.
 	assert.equal((html.match(/<img\b[^>]*>/g) ?? []).length, 0)
 	assert.doesNotMatch(html, /tv-corner/)
@@ -52,9 +46,8 @@ test("the film's code and intro.css load only on press", () => {
 	const { modules, imports } = staticImportGraph("app/routes/_index.tsx")
 	assert.ok(modules.has("app/ui/start/how/HowItWorksCorner.tsx"))
 	assert.ok(!modules.has("app/ui/start/how/IntroTheater.tsx"))
-	// The guest's opening reuses the old TV's boot screen (start-sheets.test.ts); nothing else of the TV home loads.
+	// Nothing of the TV home loads with the page (its start titles' type is only a type).
 	for (const path of modules)
-		if (!/^app\/ui\/living-room\/intro\/boot\.(tsx|css)$/.test(path))
-			assert.doesNotMatch(path, /ui\/living-room\//, path)
+		assert.doesNotMatch(path, /ui\/living-room\/(?!living-room-data\.ts$)/, path)
 	assert.ok(!imports.some(({ spec }) => spec.includes("intro.css")))
 })

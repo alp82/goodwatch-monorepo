@@ -7,29 +7,17 @@
 //   into the TV from where the corner is on screen. Nothing of the film is on the page's first load. A tab opened
 //   before a deploy reloads once for the new build's chunk (reloadOnStaleChunk); when the code still doesn't come, the
 //   pill says so and the next press tries again.
-// - Close gives the focus back to the corner; Try it hands the guest to the search (hand-off.ts).
+// - Close gives the focus back to the corner; Try it brings the visitor back to the dice (hand-off.ts).
 import { Link } from "@remix-run/react"
-import {
-	type CSSProperties,
-	type ComponentType,
-	useCallback,
-	useRef,
-	useState,
-} from "react"
+import { type CSSProperties, type ComponentType, useCallback, useRef, useState } from "react"
 import { assetUrl } from "~/utils/asset-url"
 import { useHydrated } from "~/utils/hydrated"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import { TV_CORNER_ART } from "../room/room-pictures"
 import { TV_CORNER } from "../room/scene"
 import type { IntroTheaterProps } from "./IntroTheater"
-import { bringToSearch } from "./hand-off"
-import {
-	CORNER_FOCUS,
-	CORNER_TV,
-	CORNER_ZOOM,
-	type IntroFrom,
-	introFrom,
-} from "./intro-push"
+import { bringToDice } from "./hand-off"
+import { CORNER_FOCUS, CORNER_TV, CORNER_ZOOM, type IntroFrom, introFrom } from "./intro-push"
 
 /** The three essentials beside the corner. */
 export const ESSENTIALS = [
@@ -106,11 +94,7 @@ export function HowItWorksCorner({
 				// Measured once the code is there: where the TV is on screen now is where the camera starts.
 				const box = button.current
 				const img = picture.current
-				setFrom(
-					box && img
-						? introFrom(rectOf(box), rectOf(img), img.currentSrc || img.src)
-						: null,
-				)
+				setFrom(box && img ? introFrom(rectOf(box), rectOf(img), img.currentSrc || img.src) : null)
 				setFailed(false)
 				setTheater(() => C)
 			})
@@ -125,7 +109,7 @@ export function HowItWorksCorner({
 	}, [])
 	const tryIt = useCallback(() => {
 		setTheater(null)
-		bringToSearch()
+		bringToDice()
 	}, [])
 
 	return (
@@ -144,10 +128,7 @@ export function HowItWorksCorner({
 						    the room, and 136 KB of it delays the room's paint on a slow phone. The box is the same either way. */}
 						{hydrated && (
 							<picture>
-								<source
-									type="image/avif"
-									srcSet={assetUrl(TV_CORNER_ART.avif)}
-								/>
+								<source type="image/avif" srcSet={assetUrl(TV_CORNER_ART.avif)} />
 								<img
 									ref={picture}
 									src={assetUrl(TV_CORNER_ART.webp)}
@@ -172,9 +153,7 @@ export function HowItWorksCorner({
 					</span>
 				</button>
 				<output className="sr-only">
-					{failed
-						? "The intro couldn't load. Press the button to try again."
-						: ""}
+					{failed ? "The intro couldn't load. Press the button to try again." : ""}
 				</output>
 				<div>
 					<p className="text-xs font-bold uppercase tracking-[0.22em] text-amber-300/85">

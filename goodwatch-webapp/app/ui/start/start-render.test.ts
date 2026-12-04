@@ -1,0 +1,237 @@
+// The start page in the server's HTML (guest/GuestStart.tsx, member/MemberStart.tsx): what a crawler reads, and what
+// the first paint shows before any script runs.
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import { test } from "node:test"
+
+type Member = "full" | "few" | "noShows" | "noWishlist" | "new"
+
+const rendered = JSON.parse(
+	execFileSync(
+		"node_modules/.bin/vite-node",
+		[
+			"--config",
+			"app/ui/imports/source-import-test-vite.config.ts",
+			"app/ui/start/start-render.test-support.tsx",
+		],
+		{ encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 },
+	)
+		.split("__START_RENDER__")
+		.at(-1) ?? "",
+) as {
+	guest: string
+	warming: string
+	members: Record<Member, string>
+	later: string
+	plain: string
+}
+
+const { guest, warming, members } = rendered
+const everyPage: [string, string][] = [
+	["guest", guest],
+	["warming", warming],
+	["later", rendered.later],
+	["plain", rendered.plain],
+	...Object.entries(members),
+]
+const imgs = (html: string) => [...html.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag)
+const links = (html: string) =>
+	[...html.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map(([, href]) => href)
+/** The stage's HTML: the page up to what stands under it. */
+const stage = (html: string) => html.slice(0, html.indexOf("</section>"))
+const tabs = (html: string) =>
+	[
+		...html.matchAll(
+			/<button type="button" role="radio" aria-checked="(true|false)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]*)</g,
+		),
+	].map(([, on, label]) => ({ on: on === "true", label }))
+
+test("one H1 on every page, the same words, hidden from sight; no other H1 and nothing below H3", () => {
+	for (const [name, html] of everyPage) {
+		assert.equal(html.match(/<h1\b/g)?.length, 1, name)
+		assert.match(html, /<h1 id="start-heading" class="sr-only">Find something to watch<\/h1>/, name)
+		assert.match(
+			html,
+			/<section aria-labelledby="start-heading" class="start-stage roll-stage"/,
+			name,
+		)
+		assert.ok(!/<h[4-6]\b/.test(html), name)
+	}
+})
+
+test("both paintings are in the HTML at full opacity, each blanked where the other one is drawn", () => {
+	for (const [name, html] of everyPage) {
+		const pictures = imgs(html).filter((tag) => /start-room/.test(tag))
+		assert.equal(pictures.length, 2, name)
+		for (const tag of pictures) {
+			assert.match(tag, /fetchpriority="high"/)
+			assert.match(tag, /elementtiming="hero"/)
+			assert.doesNotMatch(tag, /opacity/)
+		}
+	}
+})
+
+test("no search field, no way to Discover from the stage, and no match percentages anywhere", () => {
+	for (const [name, html] of everyPage) {
+		assert.doesNotMatch(html, /<(input|textarea)\b/, name)
+		assert.ok(
+			!links(stage(html)).some((href) => href.startsWith("/discover")) || name === "warming",
+			name,
+		)
+		assert.doesNotMatch(html, /\d+\s?% match|match_percentage|taste match/i, name)
+	}
+})
+
+test("a guest's roll: its tags are the headline, each a button to its menu, with the dice and the intro", () => {
+	assert.match(guest, /role="group" aria-label="How about: Dark \+ Comedy"/)
+	assert.match(guest, />How about<\/p>/)
+	const tagButtons = [
+		...guest.matchAll(/<button type="button" class="roll-tag[^"]*"[^>]*aria-label="([^"]*)"/g),
+	].map(([, label]) => label)
+	assert.deepEqual(tagButtons, [
+		"Dark, Mood. Change it",
+		"Comedy, Genre. Change it",
+		"Add a third tag",
+	])
+	// A tag with a color wears it; a genre has none.
+	assert.match(guest, /style="--roll-tag-hue:#6d5bd0"[^>]*aria-label="Dark, Mood/)
+	assert.match(
+		guest,
+		/<button type="button" class="roll-dice" data-start-dice="">[\s\S]*?Roll again/,
+	)
+	// The intro works without scripts: a real link to the page that explains GoodWatch.
+	assert.match(guest, /<a href="\/how-it-works" aria-haspopup="dialog"[^>]*class="roll-intro"/)
+	assert.match(guest, />How it works<\/span><\/a>/)
+	// A guest has no tabs.
+	assert.deepEqual(tabs(guest), [])
+})
+
+test("a guest's results: every title of the roll as a love toggle with a real link, and the roll's own page", () => {
+	const cards = guest.match(/<li class="roll-rail-card"/g) ?? []
+	assert.equal(cards.length, 18)
+	for (let i = 0; i < 18; i++) {
+		const href = `/movie/${1000 + i}-roll-title-${1000 + i}`
+		assert.ok(links(guest).includes(href), href)
+	}
+	assert.equal((guest.match(/class="roll-love-tap" aria-pressed="false"/g) ?? []).length, 18)
+	assert.match(guest, />Tap the ones you loved<\/p>/)
+	// The forward pill is a real link to the roll's page; the back one waits at the row's start.
+	assert.match(
+		guest,
+		/<a href="\/movies\/moods\/dark\/comedy" class="roll-pill roll-pill-amber roll-step roll-step-more"/,
+	)
+	assert.match(
+		guest,
+		/<button type="button" class="roll-pill roll-step roll-step-back"[^>]*disabled=""/,
+	)
+	// The first row's posters are asked for with the page; the rest wait.
+	const posters = imgs(guest).filter((tag) => /\/roll1\d{3}\.jpg/.test(tag))
+	assert.equal(posters.length, 18)
+	assert.equal(posters.filter((tag) => /fetchpriority="high"/.test(tag)).length, 7)
+	assert.ok(posters.slice(7).every((tag) => /loading="lazy"/.test(tag)))
+	// One roll so far: no trail yet.
+	assert.doesNotMatch(guest, /Rolled so far/)
+})
+
+test("a guest's taste: the band and the recommendations wait empty, hidden without scripts", () => {
+	assert.match(guest, /Tap a poster you loved and your taste takes shape here\./)
+	assert.match(guest, /Recommended <span>for you<\/span>/)
+	assert.match(guest, /<noscript><style>\.taste\{display:none\}<\/style><\/noscript>/)
+	assert.match(guest, /data-start-dock-door=""/)
+	// How GoodWatch works follows the stage for a guest.
+	assert.match(guest, /<h2 id="start-how-heading"[^>]*>How GoodWatch works<\/h2>/)
+})
+
+test("without a roll yet the page is not empty: popular titles stand in and the dice waits", () => {
+	assert.match(warming, />One moment<\/p>/)
+	assert.match(
+		warming,
+		/<button type="button" class="roll-dice" data-start-dice="" aria-busy="true" data-busy="">/,
+	)
+	assert.equal((warming.match(/<li class="roll-rail-card"/g) ?? []).length, 16)
+	assert.match(warming, /aria-label="Popular right now"/)
+	assert.ok(links(warming).includes("/movie/900-popular-1"))
+	// No tag buttons while there is no roll.
+	assert.doesNotMatch(warming, /class="roll-tag /)
+})
+
+test("a member's tabs: Something new is open, then the lists, the ones with titles first", () => {
+	const order = (name: Member) => tabs(members[name]).map((tab) => tab.label)
+	assert.deepEqual(order("full"), [
+		"Something new",
+		"Continue watching",
+		"Wishlist",
+		"For you",
+		"Hot",
+	])
+	assert.deepEqual(order("noShows"), [
+		"Something new",
+		"Wishlist",
+		"For you",
+		"Hot",
+		"Continue watching",
+	])
+	assert.deepEqual(order("noWishlist"), [
+		"Something new",
+		"Continue watching",
+		"For you",
+		"Hot",
+		"Wishlist",
+	])
+	assert.deepEqual(order("new"), [
+		"Something new",
+		"Hot",
+		"Continue watching",
+		"Wishlist",
+		"For you",
+	])
+	for (const html of [...Object.values(members), rendered.later])
+		assert.deepEqual(
+			tabs(html)
+				.filter((tab) => tab.on)
+				.map((tab) => tab.label),
+			["Something new"],
+		)
+	// Lists still on their way keep their tabs and their place.
+	assert.deepEqual(
+		tabs(rendered.later).map((tab) => tab.label),
+		order("full"),
+	)
+})
+
+test("a member's page opens on a roll of their own taste, as two rows of the site's cards with the way to its page", () => {
+	const html = members.full
+	assert.match(html, />From your taste<\/p>/)
+	assert.match(html, /role="group" aria-label="From your taste: Cozy \+ Found Family \+ Japan"/)
+	// Three tags: nothing to add.
+	assert.doesNotMatch(html, /Add a third tag/)
+	assert.match(
+		html,
+		/<ul class="roll-grid" aria-label="Warm, hopeful stories" data-start-base="" data-start-roll="">/,
+	)
+	assert.equal((html.match(/<li style="--i:\d+">/g) ?? []).length, 16)
+	assert.ok(links(html).includes("/movie/2000-roll-title-2000"))
+	assert.match(html, /<a [^>]*href="\/shows\/moods\/cozy\?with=trope%3Afound-family"[^>]*>Show all/)
+	// A roll from the deal says "How about".
+	assert.match(rendered.plain, />How about<\/p>/)
+})
+
+test("a member's page has no taste quiz, no dock, no intro button, and no How it works", () => {
+	for (const html of [...Object.values(members), rendered.later]) {
+		assert.doesNotMatch(html, /roll-love-tap/)
+		assert.doesNotMatch(html, /class="taste/)
+		assert.doesNotMatch(html, /data-start-dock-door/)
+		assert.doesNotMatch(html, /class="roll-intro"/)
+		assert.doesNotMatch(html, /start-how-heading/)
+	}
+})
+
+test("only a member with nothing on any list gets the first steps, under the stage", () => {
+	assert.match(members.new, /<section class="roll-wrap roll-first" aria-label="First steps">/)
+	assert.match(members.new, /Rate a few titles you&#x27;ve seen/)
+	assert.match(members.new, /0<!-- --> of <!-- -->10<!-- --> ratings/)
+	for (const name of ["full", "few", "noShows", "noWishlist"] as const)
+		assert.doesNotMatch(members[name], /roll-first/, name)
+	// While For you is still on its way nobody is told they have nothing yet.
+	assert.doesNotMatch(rendered.later, /roll-first/)
+})

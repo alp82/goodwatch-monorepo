@@ -1,26 +1,21 @@
-// The room lighting's mapping (grades.ts): every picker word and every reading key lights the room, picks lead, a
-// typed search grades when its reading arrives.
+// The room lighting's mapping (grades.ts): every picker word lights the room, and a roll is lit by its first mood,
+// theme or style, else softly by its own color.
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../../../server/title-filter/test-alias.ts"
 
 const {
-	COLOR_STRONG,
+	COLOR_LIGHT,
 	GRADES,
 	GRADE_KEYS,
-	GRADE_OF_KEY,
 	GRADE_OF_WORD,
 	REST_DIM,
-	gradeOfReading,
+	gradeOfRoll,
 	gradeOfWord,
 	layersOf,
-	roomGrade,
 } = await import("./grades.ts")
 const { WORDS, WORD_BY_ID } = await import("~/domain/taste-picker")
-const { FP_KEYS } = await import("~/domain/for-you-page/contract")
 const { MOOD_BY_KEY } = await import("~/domain/moods")
-const { querySignature } = await import("../stage/start-query.ts")
-const { pickMix } = await import("../moods/mixes.ts")
 
 const BLENDS = ["soft-light", "screen", "multiply", "saturation", "color", "overlay"]
 
@@ -60,7 +55,7 @@ test("the spec's values, exactly: crime multiplies at 0.37, the bright moods lif
 		{ bg: "rgb(24 28 40)", blend: "multiply", o: 0.2 },
 		{ bg: "#808080", blend: "saturation", o: 0.14 },
 	])
-	assert.equal(COLOR_STRONG, 0.72)
+	assert.equal(COLOR_LIGHT, 0.5)
 })
 
 test("every picker word lights the room: a mood its own grade, a theme or style its grade or its own color", () => {
@@ -81,60 +76,47 @@ test("every picker word lights the room: a mood its own grade, a theme or style 
 		{
 			bg: WORD_BY_ID["s:documentary"].hue,
 			blend: "soft-light",
-			o: COLOR_STRONG,
+			o: COLOR_LIGHT,
 		},
 	])
 	assert.equal(gradeOfWord("m:nope"), null)
 })
 
-test("every reading key is a title analysis key with a grade", () => {
-	for (const [key, grade] of Object.entries(GRADE_OF_KEY)) {
-		assert.ok((FP_KEYS as readonly string[]).includes(key), key)
-		assert.ok(GRADE_KEYS.includes(grade), grade)
-	}
-})
+const tag = (kind: string, name: string, hue: string | null = "#123456") => ({ kind, name, hue })
 
-test("a reading's grade: the most want chips win, the first seen on a tie; other chips don't count", () => {
-	const want = (key: string) => ({ text: key, kind: "want" as const, key })
-	assert.equal(gradeOfReading(null), null)
-	assert.equal(gradeOfReading([]), null)
-	assert.equal(gradeOfReading([want("mystery"), want("wit_wordplay"), want("intrigue")]), "mystery")
-	assert.equal(gradeOfReading([want("romance"), want("scare")]), "romance")
+test("a roll is lit by its first mood, theme or style, wherever it stands among the tags", () => {
+	assert.equal(gradeOfRoll([tag("mood", "Scary"), tag("trope", "Big Damn Heroes")]), "scary")
+	assert.equal(gradeOfRoll([tag("genre", "Comedy", null), tag("mood", "Funny")]), "funny")
+	// A theme or a style by its picker word's grade.
 	assert.equal(
-		gradeOfReading([
-			{ text: "funny", kind: "avoid", key: "wit_wordplay" },
-			{ text: "space", kind: "phrase" },
-			want("unknown_key"),
-		]),
-		null,
+		gradeOfRoll([tag("trope", "Heist"), tag("theme", WORD_BY_ID["t:crime"].name)]),
+		"mysterious",
 	)
+	assert.equal(
+		gradeOfRoll([tag("style", WORD_BY_ID["s:slow"].name), tag("mood", "Funny")]),
+		"heavy",
+	)
+	// Every mood and every picker word, as a roll names them, lights the room.
+	for (const word of WORDS) assert.ok(gradeOfRoll([tag(word.kind, word.name, word.hue)]), word.id)
 })
 
-test("what lights the room: the picks' lead word, else the reading once it arrives, else nothing", () => {
-	const want = (key: string) => ({ text: key, kind: "want" as const, key })
-	const results = (
-		query: { text: string; picks: string[] },
-		status: "idle" | "loading" | "ready" | "error",
-		reading: { text: string; kind: "want"; key: string }[] | null,
-	) => ({ signature: querySignature(query), status, reading })
-
-	const none = { text: "", picks: [] }
-	assert.equal(roomGrade(none, results(none, "idle", null)), null)
-
-	// A mix leads with its first part, over a search's reading.
-	const mixed = { text: "rainy day whodunit", picks: pickMix([], "g8") }
-	assert.equal(roomGrade(mixed, results(mixed, "ready", [want("mystery")])), "otherworldly")
-
-	// A typed search: undefined (keep the last grade) until its reading arrives.
-	const typed = { text: "rainy day whodunit", picks: [] }
-	assert.equal(roomGrade(typed, results(none, "idle", null)), undefined)
-	assert.equal(roomGrade(typed, results(typed, "loading", null)), undefined)
-	assert.equal(roomGrade(typed, results(typed, "loading", [want("mystery")])), "mystery")
-	// Results for another query don't light this one.
-	const other = { text: "cheer me up", picks: [] }
-	assert.equal(roomGrade(typed, results(other, "ready", [want("wholesome")])), undefined)
-	// Answered without a reading, or failed: the resting room.
-	assert.equal(roomGrade(typed, results(typed, "ready", null)), null)
-	assert.equal(roomGrade(typed, results(typed, "error", null)), null)
-	assert.equal(roomGrade(typed, results(typed, "ready", [want("unknown_key")])), null)
+test("a roll without such a tag takes its own color, softly; one of plain tags leaves the room as it rests", () => {
+	const trope = gradeOfRoll([tag("era", "1980s", null), tag("trope", "Chekhov's Gun", "#38bdf8")])
+	assert.equal(trope, "color:#38bdf8")
+	assert.deepEqual(layersOf(trope ?? "funny"), [
+		{ bg: "#38bdf8", blend: "soft-light", o: COLOR_LIGHT },
+	])
+	// A style without a grade of its own tints with its own color, not another tag's.
+	const talky = WORD_BY_ID["s:talky"]
+	assert.equal(
+		gradeOfRoll([tag("trope", "Heist", "#ff0000"), tag("style", talky.name, talky.hue)]),
+		`color:${talky.hue}`,
+	)
+	// A word the site doesn't know is passed over.
+	assert.equal(
+		gradeOfRoll([tag("mood", "Nope", null), tag("trope", "Heist", "#ff0000")]),
+		"color:#ff0000",
+	)
+	assert.equal(gradeOfRoll([tag("genre", "Action", null), tag("era", "1990s", null)]), null)
+	assert.equal(gradeOfRoll([]), null)
 })

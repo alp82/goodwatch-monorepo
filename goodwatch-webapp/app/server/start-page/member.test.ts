@@ -11,9 +11,7 @@ import type { ViewerContext } from "~/server/viewer.server"
 import type { MemberStart, MemberStartReads } from "./member.server.ts"
 
 const { loadMemberStart } = await import("./member.server.ts")
-const { card } = await import(
-	"../../ui/start/member/member-fixtures.test-support.ts"
-)
+const { card } = await import("../../ui/start/member/member-fixtures.test-support.ts")
 
 const ctx = { services: [8, 9], country: "DE" } as unknown as ViewerContext
 const taste = (ratings: number) => ({ ratings }) as unknown as Taste
@@ -68,9 +66,7 @@ function fakeReads(over: Partial<MemberStartReads> = {}, ratings = 40) {
 		forYou: async (_ctx, kind) =>
 			note(
 				`forYou:${kind}`,
-				kind === "movie"
-					? [card("movie", 201), card("movie", 203)]
-					: [card("show", 202)],
+				kind === "movie" ? [card("movie", 201), card("movie", 203)] : [card("show", 202)],
 			),
 		hotEnabled: () => true,
 		hot: async () =>
@@ -91,9 +87,7 @@ function fakeReads(over: Partial<MemberStartReads> = {}, ratings = 40) {
 		cards: async (keys) =>
 			note(
 				`cards:${keys.length}`,
-				keys.map((key) =>
-					key >= 2e12 ? card("show", key - 2e12) : card("movie", key - 1e12),
-				),
+				keys.map((key) => (key >= 2e12 ? card("show", key - 2e12) : card("movie", key - 1e12))),
 			),
 		...over,
 	}
@@ -133,11 +127,6 @@ test("reads every list and shapes it for the start", async () => {
 	const { reads } = fakeReads()
 	const start = await settled(await loadMemberStart(request, "member-1", reads))
 	assert.equal(start.ratings, 40)
-	assert.deepEqual(start.services, [8, 9])
-	// Show 2 was active last: its next episode is Tonight's pick.
-	assert.equal(start.tonight?.card.key, 2e12 + 2)
-	assert.equal(start.tonight?.episode, "S2 E2 · Episode name 2")
-	assert.equal(start.tonight?.source, "continue")
 	// Continue, then Pick up; a show without a next episode has no line.
 	assert.deepEqual(
 		start.continue?.titles.map((s) => [s.card.tmdb_id, s.episode]),
@@ -225,46 +214,19 @@ test("a failed read leaves its list null and the rest of the start", async () =>
 			hot: fail,
 			tonightParts: fail,
 		})
-		const start = await settled(
-			await loadMemberStart(request, "member-1", reads),
-		)
+		const start = await settled(await loadMemberStart(request, "member-1", reads))
 		assert.equal(start.wishlist, null)
 		assert.equal(start.hot, null)
 		assert.equal(start.hotOn, true)
 		assert.equal(start.continue, null)
-		assert.equal(start.tonight, null)
 		assert.equal(start.forYou?.titles.length, 3)
 	} finally {
 		console.error = error
 	}
 })
 
-test("Tonight's pick is the first movie without a show to continue, and the show to start without either", async () => {
-	const noShows = parts({
-		shows: {
-			continue: [],
-			pickUp: [],
-			start: [{ id: 50 }],
-		} as unknown as TonightParts["shows"],
-	})
-	let { reads } = fakeReads({ tonightParts: async () => noShows })
-	let start = await settled(await loadMemberStart(request, "member-1", reads))
-	assert.equal(start.tonight?.card.key, 1e12 + 101)
-	assert.equal(start.tonight?.source, "wishlist")
-	;({ reads } = fakeReads({
-		tonightParts: async () => ({ ...noShows, movies: [] }),
-	}))
-	start = await settled(await loadMemberStart(request, "member-1", reads))
-	assert.equal(start.tonight?.card.key, 2e12 + 50)
-	assert.equal(start.tonight?.source, "wishlist")
-	assert.deepEqual(start.continue?.titles, [])
-})
-
-test("Tonight's pick stays when its show is past the first titles of Continue", async () => {
-	// Thirteen shows: Continue lists them by its own order, the pick is the one last active on (show 13, the last).
-	const shows = Array.from({ length: 13 }, (_, i) =>
-		row(i + 1, i === 12 ? 99 : 1),
-	)
+test("Continue lists its first shows and counts them all", async () => {
+	const shows = Array.from({ length: 13 }, (_, i) => row(i + 1, i === 12 ? 99 : 1))
 	const { reads, asked } = fakeReads({
 		tonightParts: async () =>
 			parts({
@@ -279,14 +241,11 @@ test("Tonight's pick stays when its show is past the first titles of Continue", 
 	assert.equal(start.continue?.titles.length, 12)
 	assert.ok(!start.continue?.titles.some((s) => s.card.tmdb_id === 13))
 	assert.equal(start.continue?.total, 13)
-	assert.equal(start.tonight?.card.key, 2e12 + 13)
-	assert.equal(start.tonight?.episode, "S2 E13 · Episode name 13")
-	assert.equal(start.tonight?.source, "continue")
-	// One read for the twelve listed shows and the pick's show.
-	assert.ok(asked.includes("cards:13"))
+	// One read for the twelve listed shows.
+	assert.ok(asked.includes("cards:12"))
 })
 
-test("the page doesn't wait for For you and Hot on socials while an own list opens first", async () => {
+test("the page doesn't wait for For you and Hot on socials", async () => {
 	const forYou = gated(() => [card("movie", 201)])
 	const hot = gated(() => [
 		{ mediaType: "movie" as const, tmdbId: 301, rank: 1, why: "New trailer" },
@@ -311,7 +270,8 @@ test("the page doesn't wait for For you and Hot on socials while an own list ope
 	)
 })
 
-test("when For you is the door that opens, the page waits for it and Hot on socials still comes later", async () => {
+test("a member with nothing on their own lists still doesn't wait: the page opens on the roll", async () => {
+	const forYou = gated(() => [card("movie", 201)])
 	const hot = gated(() => [])
 	const { reads } = fakeReads({
 		tonightParts: async () =>
@@ -324,54 +284,22 @@ test("when For you is the door that opens, the page waits for it and Hot on soci
 				movies: [],
 			}),
 		wishlist: async () => ({ cards: [], total: 0 }),
+		forYou: forYou.read,
 		hot: hot.read,
 	})
 	const { data, later } = await loadMemberStart(request, "member-1", reads)
-	assert.equal(data.forYou?.titles.length, 3)
-	assert.equal(later.forYou, undefined)
+	assert.deepEqual(data.continue, { titles: [], total: 0 })
+	assert.equal(data.forYou, undefined)
 	assert.equal(data.hot, undefined)
-	assert.ok(later.hot)
+	assert.ok(later.forYou && later.hot)
+	forYou.open()
 	hot.open()
 })
 
-test("a new member opens Hot on socials: the page waits for it; For you without ratings is known to be empty", async () => {
-	const { reads } = fakeReads(
-		{
-			tonightParts: async () =>
-				parts({
-					shows: {
-						continue: [],
-						pickUp: [],
-						start: [],
-					} as unknown as TonightParts["shows"],
-					movies: [],
-				}),
-			wishlist: async () => ({ cards: [], total: 0 }),
-		},
-		0,
-	)
+test("For you without ratings is known to be empty: nothing to wait for", async () => {
+	const { reads } = fakeReads({ hotEnabled: () => false }, 0)
 	const { data, later } = await loadMemberStart(request, "member-1", reads)
 	assert.deepEqual(data.forYou, { titles: [], total: 0 })
-	assert.equal(data.hot?.titles.length, 2)
-	assert.deepEqual(later, {})
-})
-
-test("an open door that turns out empty passes the opening on, and the page waits for the next one", async () => {
-	const { reads } = fakeReads({
-		tonightParts: async () =>
-			parts({
-				shows: {
-					continue: [],
-					pickUp: [],
-					start: [],
-				} as unknown as TonightParts["shows"],
-				movies: [],
-			}),
-		wishlist: async () => ({ cards: [], total: 0 }),
-		forYou: async () => [],
-	})
-	const { data, later } = await loadMemberStart(request, "member-1", reads)
-	assert.deepEqual(data.forYou, { titles: [], total: 0 })
-	assert.equal(data.hot?.titles.length, 2)
+	assert.equal(data.hot, null)
 	assert.deepEqual(later, {})
 })

@@ -22,8 +22,7 @@ function setup() {
 	const root = createRoot(container)
 	const wrapper = () => container.firstElementChild as HTMLElement
 	return {
-		render: (grade: Grade) =>
-			act(async () => root.render(createElement(RoomGrade, { grade }))),
+		render: (grade: Grade) => act(async () => root.render(createElement(RoomGrade, { grade }))),
 		on: () => wrapper().dataset.grade,
 		/** The opacities of a grade's layers, as the DOM has them now. */
 		opacities: (count: number, from: number) =>
@@ -76,8 +75,28 @@ test("only a new target cancels a pending fade; the grade on show stays until th
 	assert.equal(room.on(), "action", "scary's cancelled wait never lands")
 	await frame()
 	assert.equal(room.on(), "action")
-	// Undefined keeps the last grade (a search's reading is on its way).
-	await room.render(undefined)
-	assert.equal(room.on(), "action")
+	await act(async () => room.root.unmount())
+})
+
+test("only the last few grades stay mounted; one that left fades in from 0 again", async () => {
+	const room = setup()
+	const colors = Array.from({ length: 9 }, (_, i) => `color:#00000${i}` as Grade)
+	for (const color of colors) {
+		await room.render(color)
+		await frame()
+		await frame()
+	}
+	// The rest dim's two layers, then one layer per color that is kept.
+	const layers = () => [...(document.querySelectorAll(".start-grade")[0]?.children ?? [])].length
+	const wrapper = [...document.querySelectorAll(".start-grade")].at(-1) as HTMLElement
+	assert.equal(wrapper.children.length, 2 + 8)
+	assert.equal(room.on(), colors[8])
+	assert.ok(layers() > 0)
+	// The first color left: coming back, it commits at 0 and fades in after a paint again.
+	await room.render(colors[0])
+	assert.equal(room.on(), colors[8])
+	await frame()
+	await frame()
+	assert.equal(room.on(), colors[0])
 	await act(async () => room.root.unmount())
 })

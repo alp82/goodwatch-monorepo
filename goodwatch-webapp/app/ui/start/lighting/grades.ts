@@ -1,15 +1,12 @@
-import { MOOD_BY_KEY, type MoodKey } from "~/domain/moods"
-import { WORD_BY_ID } from "~/domain/taste-picker"
+import { MOODS, MOOD_BY_KEY, type MoodKey } from "~/domain/moods"
+import { WORDS, WORD_BY_ID } from "~/domain/taste-picker"
 // The start page's room lighting (docs/implementation/start-page-redesign.md, "Room lighting"): the room takes on the
-// color of what the guest asked for, as full-size color layers over the painting that crossfade (RoomGrade.tsx). Only
-// the color grade and the resting dim ship; no moving effects.
+// color of the roll on show, as full-size color layers over the painting that crossfade (RoomGrade.tsx). Only the
+// color grade and the resting dim ship; no moving effects.
 //
-// What lights the room: the picks' lead word (a mix leads with its first part), otherwise the search's reading (its
-// "want" chips, the grade with the most of them), otherwise nothing. A typed search grades when its reading arrives,
-// not per keystroke. Pure, so the mapping is tested without React (grades.test.ts).
-import type { ReadingChip } from "~/server/combined-search/reading-retrieval.server"
-import { leadWord } from "../moods/mixes"
-import { type StartQuery, type StartResults, querySignature } from "../stage/start-query"
+// What lights the room: the roll's first mood, theme or style; without one, the roll's own color, softly; a roll of
+// plain tags (a genre from a decade) leaves the room as it rests. Pure, so the mapping is tested without React
+// (grades.test.ts).
 
 export type Blend = "soft-light" | "screen" | "multiply" | "saturation" | "color" | "overlay"
 
@@ -42,7 +39,7 @@ export const GRADE_KEYS = [
 ] as const
 export type GradeKey = (typeof GRADE_KEYS)[number]
 
-/** A grade key, a word's own color (`color:#hex`), or null for the resting room. */
+/** A grade key, a color of the roll's own (`color:#hex`), or null for the resting room. */
 export type Grade = GradeKey | `color:${string}` | null
 
 const GRAY = "#808080"
@@ -135,8 +132,11 @@ export const REST_DIM: readonly Layer[] = [
 	{ bg: GRAY, blend: "saturation", o: 0.14 },
 ]
 
-/** A word without a grade tints the room with its own color, soft-light at this opacity. */
-export const COLOR_STRONG = 0.72
+/**
+ * A color without a grade (a trope's, or a theme's or style's that has none) tints the room softly, soft-light at
+ * this opacity: stronger, a warm color turns the whole room hot.
+ */
+export const COLOR_LIGHT = 0.5
 
 /** Themes and styles onto a grade (by taste picker id); null tints with the word's own color. Moods are their own. */
 export const GRADE_OF_WORD: Readonly<Record<string, GradeKey | null>> = {
@@ -166,51 +166,6 @@ export const GRADE_OF_WORD: Readonly<Record<string, GradeKey | null>> = {
 	"s:graphic": "scary",
 }
 
-/** A reading's fingerprint keys (its "want" chips) onto a grade. */
-export const GRADE_OF_KEY: Readonly<Record<string, GradeKey>> = {
-	scare: "scary",
-	uncanny: "scary",
-	grotesque: "scary",
-	tension: "mysterious",
-	crime: "mysterious",
-	mystery: "mystery",
-	intrigue: "mystery",
-	adrenaline: "action",
-	violence: "action",
-	fast_pace: "action",
-	spectacle: "action",
-	romance: "romance",
-	eroticism: "romance",
-	wholesome: "feelgood",
-	hopefulness: "feelgood",
-	nostalgia: "feelgood",
-	situational_comedy: "funny",
-	wit_wordplay: "funny",
-	physical_comedy: "funny",
-	absurdist_humor: "funny",
-	satire_parody: "funny",
-	melancholy: "heavy",
-	pathos: "heavy",
-	bleakness: "heavy",
-	catharsis: "heavy",
-	warfare: "heavy",
-	wonder: "otherworldly",
-	fantasy: "otherworldly",
-	futuristic: "otherworldly",
-	world_immersion: "otherworldly",
-	psychological: "mind",
-	surrealism: "mind",
-	psychedelic: "mind",
-	complexity: "mind",
-	non_linear_narrative: "mind",
-	meta_narrative: "mind",
-	philosophical: "mind",
-	historical: "history",
-	biographical: "history",
-	coming_of_age: "growing",
-	family_dynamics: "growing",
-}
-
 const isGradeKey = (key: string): key is GradeKey => (GRADE_KEYS as readonly string[]).includes(key)
 
 /** A word's grade: a mood's own, a theme's or style's from GRADE_OF_WORD, else its own color; null for no word. */
@@ -221,39 +176,32 @@ export function gradeOfWord(id: string): Grade {
 	return GRADE_OF_WORD[id] ?? `color:${word.hue}`
 }
 
-/** A reading's grade: the grade with the most "want" chips, the first seen on a tie; null when none has one. */
-export function gradeOfReading(reading: readonly ReadingChip[] | null): GradeKey | null {
-	if (!reading) return null
-	const tally = new Map<GradeKey, number>()
-	for (const chip of reading) {
-		const grade = chip.kind === "want" && chip.key ? GRADE_OF_KEY[chip.key] : undefined
-		if (grade) tally.set(grade, (tally.get(grade) ?? 0) + 1)
-	}
-	let best: GradeKey | null = null
-	for (const [grade, n] of tally) if (!best || n > (tally.get(best) ?? 0)) best = grade
-	return best
-}
-
 /**
- * The room's grade for a query and the results on show. Undefined while a typed search's reading is on its way (the
- * room keeps its last grade until it arrives).
+ * The room's grade for a roll (roll/RollStage.tsx): its first mood, theme or style lights the room; without one, the
+ * first tag's color that has one (a trope's) tints it softly; a roll of plain tags (a genre from a decade) leaves the
+ * room as it rests. A tag is matched by its name: a roll spells its tags as Browse does, not by picker id.
  */
-export function roomGrade(
-	query: Pick<StartQuery, "text" | "picks">,
-	results: Pick<StartResults, "signature" | "status" | "reading">,
-): Grade | undefined {
-	const lead = leadWord(query.picks)
-	if (lead) return gradeOfWord(lead)
-	if (!query.text) return null
-	const current = results.signature === querySignature(query)
-	if (current && results.reading) return gradeOfReading(results.reading)
-	if (current && (results.status === "ready" || results.status === "error")) return null
-	return undefined
+export function gradeOfRoll(
+	tags: readonly { kind: string; name: string; hue: string | null }[],
+): Grade {
+	for (const tag of tags) {
+		if (tag.kind === "mood") {
+			const mood = MOODS.find((m) => m.name === tag.name)
+			if (mood && isGradeKey(mood.key)) return mood.key
+		}
+		if (tag.kind === "theme" || tag.kind === "style") {
+			const word = WORDS.find((w) => w.kind === tag.kind && w.name === tag.name)
+			const grade = word ? gradeOfWord(word.id) : null
+			if (grade) return grade
+		}
+	}
+	const hue = tags.find((tag) => tag.hue)?.hue
+	return hue ? `color:${hue}` : null
 }
 
-/** A grade's layers: its table entry, or one soft-light layer of a word's color. */
+/** A grade's layers: its table entry, or one soft-light layer of a color. */
 export function layersOf(grade: Exclude<Grade, null>): readonly Layer[] {
 	if (grade.startsWith("color:"))
-		return [{ bg: grade.slice(6), blend: "soft-light", o: COLOR_STRONG }]
+		return [{ bg: grade.slice(6), blend: "soft-light", o: COLOR_LIGHT }]
 	return isGradeKey(grade) ? GRADES[grade] : []
 }
