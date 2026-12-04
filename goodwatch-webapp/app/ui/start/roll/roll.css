@@ -166,7 +166,7 @@
 		--roll-rows: 1;
 		--roll-resh: calc(var(--roll-ph) * var(--roll-rows) + var(--roll-gy) * (var(--roll-rows) - 1));
 		--roll-gap: clamp(
-			14px,
+			var(--roll-gap-least, 14px),
 			calc(100svh - 4rem - 172px - var(--roll-gap-top) - var(--roll-barh) - var(--roll-resh)),
 			320px
 		);
@@ -195,6 +195,8 @@
 
 @media (max-width: 639.98px) and (max-height: 780px) {
 	.start-stage.roll-stage[data-start-guest] {
+		/* The strip of room always holds the "How it works" button (its words beside it here). */
+		--roll-gap-least: 46px;
 		--roll-strip: 6px;
 		--roll-eyebrow: 22px;
 		--roll-tags: 64px;
@@ -2138,9 +2140,27 @@ body:has(.roll-page[data-start-guest]) footer {
 		0 1px 10px rgb(3 7 18 / 0.95);
 }
 
+/* Stacked, the button never stands on the dice or on the results' prompt: where the screen is too short for the
+   sofa's back to show between them, it stands where the strip of room left allows, nearest to the sofa.
+   `--roll-intro-half` is half the button's height and a little air. */
+
+@media (max-width: 1023.98px) {
+	.start-stage.roll-stage[data-start-guest] .roll-intro-box {
+		--roll-intro-half: 34px;
+		top: clamp(
+			calc(var(--roll-gap-top) + var(--roll-intro-half)),
+			calc(var(--start-img-top) + var(--roll-ih) * var(--start-sby)),
+			calc(var(--roll-top) - var(--roll-barh) - var(--roll-intro-half))
+		);
+	}
+}
+
 /* A short phone: the words stand beside the disc, so the button stays clear of the dice and of the results. */
 
 @media (max-width: 639.98px) and (max-height: 780px) {
+	.start-stage.roll-stage[data-start-guest] .roll-intro-box {
+		--roll-intro-half: 21px;
+	}
 	.roll-intro {
 		flex-direction: row;
 		gap: 8px;
