@@ -36,9 +36,7 @@ test("details cache stores trimmed values in versioned normalized keys for the l
 		coverage: "partial" as const,
 		source: "TVDB" as const,
 		note: "Reported results from TVDB. Coverage is incomplete, so these results don't establish award totals.",
-		wins: [
-			{ award: "Academy Awards", category: "Cinematography", year: "2024" },
-		],
+		wins: [{ award: "Academy Awards", category: "Cinematography", year: "2024" }],
 		nominations: [],
 	}
 	const award_results = [
@@ -78,16 +76,8 @@ test("details cache stores trimmed values in versioned normalized keys for the l
 		assert.equal(fetches, 2)
 		assert.deepEqual(seen[0], ["movie", "658039", "US", "en"])
 		assert.equal(store.size, 2)
-		assert.ok(
-			[...store.keys()].some((key) =>
-				key.startsWith("cached-details-movie-v8:"),
-			),
-		)
-		assert.ok(
-			[...store.keys()].some((key) =>
-				key.startsWith("cached-details-show-v9:"),
-			),
-		)
+		assert.ok([...store.keys()].some((key) => key.startsWith("cached-details-movie-v9:")))
+		assert.ok([...store.keys()].some((key) => key.startsWith("cached-details-show-v10:")))
 		assert.ok(
 			reads.every(
 				(key) =>
@@ -100,7 +90,7 @@ test("details cache stores trimmed values in versioned normalized keys for the l
 					!key.startsWith("cached-details-movie-v6:") &&
 					!key.startsWith("cached-details-show-v7:") &&
 					!key.startsWith("cached-details-movie-v7:") &&
-					!key.startsWith("cached-details-show-v8:"),
+					!key.startsWith("cached-details-show-v9:"),
 			),
 		)
 		for (const value of store.values()) {
@@ -134,10 +124,7 @@ test("details cache stores trimmed values in versioned normalized keys for the l
 				),
 			)
 		}
-		assert.deepEqual(
-			ttls,
-			Array(2).fill((DETAILS_TTL_MINUTES + DETAILS_STALE_MINUTES) * 60),
-		)
+		assert.deepEqual(ttls, Array(2).fill((DETAILS_TTL_MINUTES + DETAILS_STALE_MINUTES) * 60))
 		const readCount = reads.length
 		for (const movieId of ["garbage", "1e2", "", "42;DROP"])
 			await assert.rejects(
@@ -225,7 +212,10 @@ test("a title whose award read was late is stored for the same lifetime but fres
 		assert.equal(fetches, 1)
 		await new Promise((r) => setTimeout(r, 20))
 		const refreshed = JSON.parse(store.get(key) ?? "")
-		assert.ok(Date.now() - refreshed.timestamp < 5000, "a complete refresh is fresh for the lifetime")
+		assert.ok(
+			Date.now() - refreshed.timestamp < 5000,
+			"a complete refresh is fresh for the lifetime",
+		)
 	} finally {
 		setRedisClusterForTest(null)
 	}
