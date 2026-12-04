@@ -563,7 +563,7 @@ async function readBlend(
 }
 
 /** The roll an id names, from the pool or read on demand; null for an id that names no roll with titles. */
-export async function findRoll(id: string): Promise<PoolRoll | null> {
+async function findRoll(id: string): Promise<PoolRoll | null> {
 	const parsed = parseRollId(id)
 	if (!parsed || !isRollSize(parsed.parts.length)) return null
 	const pool = await readyPool()
