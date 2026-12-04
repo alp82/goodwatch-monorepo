@@ -198,3 +198,14 @@ export function tileText(tab: MemberTab, shown: number): { top: string; sub: str
 		return { top: `See all ${tab.total}`, sub: `in ${tab.pageName}` }
 	return { top: "Open", sub: tab.pageName }
 }
+
+/**
+ * A list in the order a shuffle left it (the cards' keys): the titles the order names first, in its order, then any it
+ * doesn't name (a list that grew since), in their own order.
+ */
+export function inOrder(list: MemberTab, order: readonly number[] | undefined): MemberTab {
+	if (!order) return list
+	const place = new Map(order.map((key, at) => [key, at]))
+	const at = (key: number) => place.get(key) ?? order.length
+	return { ...list, titles: [...list.titles].sort((a, b) => at(a.card.key) - at(b.card.key)) }
+}

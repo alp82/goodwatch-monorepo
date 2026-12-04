@@ -32,7 +32,7 @@ import { useOutOfSight } from "../roll/useOutOfSight"
 import { useRoll } from "../roll/useRoll"
 import { useRollPage } from "../roll/useRollPage"
 import { FirstSteps } from "./FirstSteps"
-import { type MemberTab, type TabKey, type Strip, tabsOf, orderTabs, tileText } from "./tabs"
+import { type TabKey, type Strip, inOrder, tabsOf, orderTabs, tileText } from "./tabs"
 import {
 	type ArrivedLists,
 	type MemberStartData,
@@ -75,14 +75,6 @@ function ListNote({ strip, wide }: { strip: Strip; wide?: boolean }) {
 			) : null}
 		</div>
 	)
-}
-
-/** A list in its shuffled order: the titles the order names first, in its order, then any it doesn't know yet. */
-function inOrder(list: MemberTab, order: readonly number[] | undefined): MemberTab {
-	if (!order) return list
-	const place = new Map(order.map((key, at) => [key, at]))
-	const at = (key: number) => place.get(key) ?? order.length
-	return { ...list, titles: [...list.titles].sort((a, b) => at(a.card.key) - at(b.card.key)) }
 }
 
 type Shuffles = Partial<Record<TabKey, { order: number[]; count: number }>>

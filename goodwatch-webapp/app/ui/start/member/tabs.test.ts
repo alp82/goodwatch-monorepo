@@ -4,7 +4,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../../../server/title-filter/test-alias.ts"
 
-const { orderTabs, tabsOf, tileText } = await import("./tabs.ts")
+const { inOrder, orderTabs, tabsOf, tileText } = await import("./tabs.ts")
+const { reshuffled } = await import("../roll/roll-model.ts")
 const { FEW, FULL, NEW, NO_SHOWS, NO_WISHLIST } = await import("./member-fixtures.test-support.ts")
 
 const order = (data: typeof FULL) => orderTabs(tabsOf(data)).map((tab) => tab.key)
@@ -99,4 +100,39 @@ test("the end tile counts only what it can promise", () => {
 	assert.deepEqual(tileText(tab(FEW, "wishlist"), 2), { top: "Open", sub: "My movies" })
 	assert.deepEqual(tileText(tab(FULL, "forYou"), 11), { top: "More", sub: "in For you" })
 	assert.deepEqual(tileText(tab(FULL, "hot"), 11), { top: "See all", sub: "on Hot" })
+})
+
+test("the dice on a list: a real shuffle of every title the page has, each with its own line", () => {
+	const list = tab(FULL, "continue")
+	assert.ok(list.titles.length > 2)
+	const order = reshuffled(list.titles).map((title) => title.card.key)
+	const shuffled = inOrder(list, order)
+	assert.deepEqual(
+		shuffled.titles.map((title) => title.card.key),
+		order,
+	)
+	assert.notDeepEqual(
+		order,
+		list.titles.map((title) => title.card.key),
+	)
+	// Every title keeps its next episode, and the list itself is the same.
+	for (const title of shuffled.titles)
+		assert.deepEqual(
+			title,
+			list.titles.find((other) => other.card.key === title.card.key),
+		)
+	assert.equal(shuffled.key, list.key)
+	assert.equal(shuffled.total, list.total)
+})
+
+test("a shuffled list that grew keeps the shuffle and puts the new titles after it; no shuffle keeps its order", () => {
+	const list = tab(FULL, "wishlist")
+	const [first, second, ...rest] = list.titles
+	assert.ok(first && second)
+	const order = [second.card.key, first.card.key]
+	assert.deepEqual(
+		inOrder(list, order).titles.map((title) => title.card.key),
+		[second.card.key, first.card.key, ...rest.map((title) => title.card.key)],
+	)
+	assert.equal(inOrder(list, undefined), list)
 })
