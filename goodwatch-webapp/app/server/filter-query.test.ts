@@ -8,6 +8,7 @@ test("route semantics normalize once, retain transport and ignore arbitrary unkn
 	)!
 	assert.equal(result.target, "/shows/top?_data=routes%2Fx&with=genre%3Acomedy%2Cgenre%3Adrama")
 	assert.equal(parseFilterTarget(result.target)!.target, result.target)
+	assert.equal(result.redirect, true)
 	assert.equal(result.location, "/shows/top?with=genre%3Acomedy%2Cgenre%3Adrama")
 	assert.equal(parseFilterTarget("/movie/a?x=1"), null)
 })
@@ -31,4 +32,15 @@ test("malformed, conflicting, oversize and deep queries fail before work", () =>
 		`x=${"a".repeat(2049)}`,
 	])
 		assert.throws(() => parseFilterTarget("/movies/top?" + q))
+})
+
+test("Remix can fetch a canonical sort, offset, or both without another redirect", () => {
+	const path = "/movies/moods/funny"
+	for (const search of ["sort=top", "at=10", "at=10&sort=newest"]) {
+		const location = path + "?" + search
+		const request = location + "&_data=routes%2F%24type.%24"
+		assert.equal(parseFilterTarget(request)!.redirect, false)
+		assert.equal(parseFilterTarget(request)!.location, location)
+		assert.equal(parseFilterTarget(location)!.target, location)
+	}
 })

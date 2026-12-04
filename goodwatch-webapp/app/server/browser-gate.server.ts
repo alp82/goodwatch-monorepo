@@ -179,7 +179,7 @@ export function putGateFirst(
 			try {
 				const target = parseFilterTarget(request.url ?? "/")
 				if (target?.filtered) response.setHeader("X-Robots-Tag", "noindex, follow")
-				if (target && target.target !== request.url) {
+				if (target?.redirect) {
 					const data = target.query.has("_data")
 					response.writeHead(data ? 204 : 308, {
 						"Cache-Control": "private, no-store",

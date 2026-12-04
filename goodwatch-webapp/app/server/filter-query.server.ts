@@ -97,11 +97,15 @@ export function parseFilterTarget(target: string) {
 	semantic.delete("_data")
 	const search = query.toString(),
 		clean = semantic.toString()
+	const canonical = path + (search ? "?" + search : "")
+	// Remix adds _data back after the document query whenever it follows a loader redirect.
+	input.delete("_data")
 	return {
+		redirect: query.has("_data") ? input.toString() !== clean : target !== canonical,
 		path,
 		query,
 		filtered: !!clean,
-		target: path + (search ? "?" + search : ""),
+		target: canonical,
 		location: path + (clean ? "?" + clean : ""),
 	}
 }
