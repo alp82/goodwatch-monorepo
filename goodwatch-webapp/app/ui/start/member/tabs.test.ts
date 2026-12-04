@@ -4,9 +4,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../../../server/title-filter/test-alias.ts"
 
-const { inOrder, orderTabs, tabsOf, tileText } = await import("./tabs.ts")
+const { dealtKey, inOrder, orderTabs, tabsOf, tileText, withDeal } = await import("./tabs.ts")
 const { reshuffled } = await import("../roll/roll-model.ts")
-const { FEW, FULL, NEW, NO_SHOWS, NO_WISHLIST } = await import("./member-fixtures.test-support.ts")
+const { FEW, FULL, NEW, NO_SHOWS, NO_WISHLIST, card } =
+	await import("./member-fixtures.test-support.ts")
 
 const order = (data: typeof FULL) => orderTabs(tabsOf(data)).map((tab) => tab.key)
 const tab = (data: typeof FULL, key: string) =>
@@ -135,4 +136,29 @@ test("a shuffled list that grew keeps the shuffle and puts the new titles after 
 		[second.card.key, first.card.key, ...rest.map((title) => title.card.key)],
 	)
 	assert.equal(inOrder(list, undefined), list)
+})
+
+test("the dice deals the Wishlist and For you anew while they have more than the page shows; otherwise it reorders", () => {
+	assert.equal(dealtKey(tab(FULL, "wishlist")), "wishlist")
+	assert.equal(dealtKey(tab(FULL, "forYou")), "forYou")
+	// Continue watching and Hot keep their shuffle of what the page has.
+	assert.equal(dealtKey(tab(FULL, "continue")), null)
+	assert.equal(dealtKey(tab(FULL, "hot")), null)
+	// A Wishlist the page has whole, and a list still on its way.
+	assert.equal(dealtKey(tab(FEW, "wishlist")), null)
+	const { forYou: _f, ...waiting } = FULL
+	assert.equal(dealtKey(tab(waiting, "forYou")), null)
+})
+
+test("a deal takes the list's titles' place; an empty deal leaves the list", () => {
+	const list = tab(FULL, "wishlist")
+	const dealt = withDeal(list, { titles: [card("movie", 777), card("movie", 778)], total: 41 })
+	assert.deepEqual(
+		dealt.titles.map((title) => title.card.tmdb_id),
+		[777, 778],
+	)
+	assert.equal(dealt.total, 41)
+	assert.equal(dealt.key, "wishlist")
+	assert.equal(withDeal(list, { titles: [], total: 0 }), list)
+	assert.equal(withDeal(list, undefined), list)
 })

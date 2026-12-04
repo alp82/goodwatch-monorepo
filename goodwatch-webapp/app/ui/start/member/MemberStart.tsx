@@ -3,8 +3,10 @@
 // roll), then Continue watching, Wishlist, For you and Hot, the ones with titles first. A tab fills the results with
 // its list, two rows of the site's cards and the way to the list's page.
 //
-// The dice acts on the tab that is open: on Something new it rolls another roll; on a list it shuffles that list (a
-// real shuffle of every title the page has of it, with the roll's motion), so a press always brings other titles up.
+// The dice acts on the tab that is open: on Something new it rolls another roll; on a list it shuffles that list with
+// the roll's motion, so a press always brings other titles up. The Wishlist and For you show a random deal of their
+// whole list, and the dice deals a new one (api.start.member-list.ts) that leaves out the titles on screen; a list the
+// page has whole (and Continue watching, Hot) is reordered in place.
 //
 // For you and Hot can come later than the page (server/start-page/member.server.ts); their tabs are there from the
 // start and show empty places until the list arrives, so nothing moves when it does. A member with nothing on any
@@ -14,9 +16,11 @@ import { Link } from "@remix-run/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type { Roll } from "~/domain/start-roll/roll"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
+import type { TitleCard } from "~/server/title-cards.server"
 import type { StartTitle } from "~/ui/living-room/living-room-data"
 import { usePathViewer } from "~/ui/navigation/NavigationContext"
 import { Segmented } from "~/ui/selection/Segmented"
+import useLocale from "~/utils/locale"
 import { StartBrowse } from "../browse/StartBrowse"
 import type { StartBrowseData } from "../browse/browse-data"
 import { gradeOfRoll } from "../lighting/grades"
@@ -32,9 +36,20 @@ import { useOutOfSight } from "../roll/useOutOfSight"
 import { useRoll } from "../roll/useRoll"
 import { useRollPage } from "../roll/useRollPage"
 import { FirstSteps } from "./FirstSteps"
-import { type TabKey, type Strip, inOrder, tabsOf, orderTabs, tileText } from "./tabs"
+import { fetchListDeal } from "./list-deal"
+import {
+	type TabKey,
+	type Strip,
+	dealtKey,
+	inOrder,
+	tabsOf,
+	orderTabs,
+	tileText,
+	withDeal,
+} from "./tabs"
 import {
 	type ArrivedLists,
+	type MemberList,
 	type MemberStartData,
 	type MemberStartLater,
 	PERSONAL_AT,
@@ -77,7 +92,10 @@ function ListNote({ strip, wide }: { strip: Strip; wide?: boolean }) {
 	)
 }
 
-type Shuffles = Partial<Record<TabKey, { order: number[]; count: number }>>
+/** A list's shuffles: the dice's last deal (the Wishlist, For you), its order after a reorder, and how many. */
+type Shuffles = Partial<
+	Record<TabKey, { deal?: MemberList<TitleCard>; order?: number[]; count: number }>
+>
 
 export function MemberStart({
 	rolls,
@@ -96,6 +114,7 @@ export function MemberStart({
 }) {
 	const data = useArrived(first, later)
 	const viewer = usePathViewer()
+	const { language } = useLocale().locale
 	const lists = useMemo(() => tabsOf(data, viewer), [data, viewer])
 	// The tabs' order is fixed from the first render: a list that arrives later fills its tab in place.
 	const [tabOrder] = useState(() => orderTabs(lists).map((list) => list.key))
@@ -104,6 +123,8 @@ export function MemberStart({
 	const [shuffles, setShuffles] = useState<Shuffles>({})
 	/** How often the results changed without a roll (a tab, a shuffle): they come up anew each time. */
 	const [changes, setChanges] = useState(0)
+	/** The list whose next deal is on its way. */
+	const [dealing, setDealing] = useState<TabKey | null>(null)
 
 	const state = useRoll(rolls, tab)
 	const page = useRollPage(state, false)
@@ -118,7 +139,10 @@ export function MemberStart({
 
 	const open = lists.find((list) => list.key === tab) ?? null
 	const shuffle = open ? shuffles[open.key] : undefined
-	const list = useMemo(() => (open ? inOrder(open, shuffle?.order) : null), [open, shuffle])
+	const list = useMemo(
+		() => (open ? inOrder(withDeal(open, shuffle?.deal), shuffle?.order) : null),
+		[open, shuffle],
+	)
 	const turn = state.turn + changes
 
 	const closeMenu = page.menu.close
@@ -129,14 +153,32 @@ export function MemberStart({
 		setChanges((n) => n + 1)
 	}
 	const onShuffle = useCallback(() => {
-		if (!list || list.titles.length < 2) return
-		const order = reshuffled(list.titles).map((title) => title.card.key)
-		setShuffles((was) => ({
-			...was,
-			[list.key]: { order, count: (was[list.key]?.count ?? 0) + 1 },
-		}))
-		setChanges((n) => n + 1)
-	}, [list])
+		if (!list || dealing) return
+		const key = list.key
+		const shuffled = (next: { deal?: MemberList<TitleCard>; order?: number[] }) => {
+			setShuffles((was) => ({ ...was, [key]: { ...next, count: (was[key]?.count ?? 0) + 1 } }))
+			setChanges((n) => n + 1)
+		}
+		// What the page has, in a new order (also when a deal can't be read, so the press still shows).
+		const reorder = () => {
+			if (list.titles.length < 2) return
+			shuffled({
+				deal: shuffle?.deal,
+				order: reshuffled(list.titles).map((title) => title.card.key),
+			})
+		}
+		const dealt = dealtKey(list)
+		if (!dealt) return reorder()
+		setDealing(key)
+		fetchListDeal(
+			dealt,
+			list.titles.map((title) => title.card.key),
+			language,
+		)
+			.then((deal) => (deal.titles.length ? shuffled({ deal }) : reorder()))
+			.catch(reorder)
+			.finally(() => setDealing(null))
+	}, [list, dealing, shuffle, language])
 	// One of the trail's rolls: the page is the roll again.
 	const onShow = (shown: Roll) => {
 		setTab(null)
@@ -182,11 +224,11 @@ export function MemberStart({
 	const others = useMemo(() => rolls.filter((other) => other.id !== roll?.id), [rolls, roll?.id])
 	const name = list?.label ?? roll?.label ?? "Something new"
 	const tile = list ? tileText(list, list.titles.length) : null
-	const canShuffle = !!list && !list.pending && list.titles.length > 1
+	const canShuffle = !!list && !list.pending && (list.titles.length > 1 || !!dealtKey(list))
 	const dice = list
 		? {
 				face: faceOf(`${list.key}:${shuffle?.count ?? 0}`),
-				busy: false,
+				busy: dealing === list.key,
 				note: null,
 				label: "Shuffle",
 				disabled: !canShuffle,

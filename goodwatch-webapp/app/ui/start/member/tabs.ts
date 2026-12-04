@@ -15,7 +15,14 @@ import {
 //   doesn't change when it does.
 // - A list with few or no titles, or one that couldn't be read, says why in one slim note and where to go next.
 import type { TitleCard } from "~/server/title-cards.server"
-import { MEMBER_LIST_SIZE, type MemberStartData, PERSONAL_AT } from "./member-data"
+import {
+	DEALT_LISTS,
+	type DealtList,
+	MEMBER_LIST_SIZE,
+	type MemberList,
+	type MemberStartData,
+	PERSONAL_AT,
+} from "./member-data"
 
 export type TabKey = "continue" | "wishlist" | "forYou" | "hot"
 
@@ -208,4 +215,19 @@ export function inOrder(list: MemberTab, order: readonly number[] | undefined): 
 	const place = new Map(order.map((key, at) => [key, at]))
 	const at = (key: number) => place.get(key) ?? order.length
 	return { ...list, titles: [...list.titles].sort((a, b) => at(a.card.key) - at(b.card.key)) }
+}
+
+/**
+ * The list the dice deals anew from its whole pool (api.start.member-list.ts) rather than reordering what the page
+ * has: the Wishlist and For you, while they have more titles than the page shows.
+ */
+export function dealtKey(list: MemberTab): DealtList | null {
+	const key = DEALT_LISTS.find((dealt) => dealt === list.key)
+	return key && !list.pending && list.total > list.titles.length ? key : null
+}
+
+/** A list with the dice's deal in place of its titles. A deal with no titles leaves the list as it was. */
+export function withDeal(list: MemberTab, deal: MemberList<TitleCard> | undefined): MemberTab {
+	if (!deal?.titles.length) return list
+	return { ...list, titles: deal.titles.map((card) => ({ card })), total: deal.total }
 }

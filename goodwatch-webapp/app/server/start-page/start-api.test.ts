@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { StartLimiter } from "./start-api.server.ts"
 
-const { START_LIMITS, dealQuery, refuseStartRead, rollQuery, tagChoicesQuery } =
+const { START_LIMITS, dealQuery, memberListQuery, refuseStartRead, rollQuery, tagChoicesQuery } =
 	await import("./start-api.server.ts")
 
 const allowing = () => {
@@ -183,4 +183,37 @@ test("a tag menu's request: a roll's id, a tag's place or add, and a short searc
 		"id=bad id&slot=0",
 	])
 		assert.equal(tagChoicesQuery(params(query)), null, query)
+})
+
+test("a member list's deal: the Wishlist or For you, and only title keys left out", () => {
+	assert.deepEqual(memberListQuery(params("list=wishlist&shown=1000000000603,2000000001399")), {
+		list: "wishlist",
+		shown: [1000000000603, 2000000001399],
+	})
+	assert.deepEqual(memberListQuery(params("list=forYou")), { list: "forYou", shown: [] })
+	for (const query of ["", "list=continue", "list=hot", "list=WISHLIST", "list=wishlist,forYou"])
+		assert.equal(memberListQuery(params(query)), null, query)
+	// Anything that can't be a title's key is dropped; a key named twice counts once.
+	assert.deepEqual(
+		memberListQuery(
+			params(
+				"list=wishlist&shown=1000000000603,1000000000603,603,3000000000001,1e12,-1000000000603,abc,10000000006030",
+			),
+		)?.shown,
+		[1000000000603],
+	)
+	const many = Array.from({ length: 500 }, (_, i) => 1e12 + i).join(",")
+	assert.equal(memberListQuery(params(`list=forYou&shown=${many}`))?.shown.length, 40)
+})
+
+test("a member list's deal has its own limit, by the minute and by the hour", async () => {
+	const { limiter, taken } = allowing()
+	assert.equal(await refuseStartRead(get(), "member-list", limiter), null)
+	assert.equal(taken[0].name, "start-member-list")
+	assert.deepEqual(taken[0].windows, START_LIMITS["member-list"])
+	assert.equal(START_LIMITS["member-list"].length, 2)
+	const refused = await refuseStartRead(get({ "Sec-Fetch-Site": "cross-site" }), "member-list", {
+		take: async () => ({ allowed: true }),
+	})
+	assert.equal(refused?.status, 403)
 })

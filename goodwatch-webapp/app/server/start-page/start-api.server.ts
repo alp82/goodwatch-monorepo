@@ -1,4 +1,5 @@
 // What the start page's own reads (routes/api.start.*.ts) share: they are GET only, read only, and answer JSON.
+// (The one member read, api.start.member-list.ts, also asks for a signed-in member; it answers only their own lists.)
 //
 // - A browser on another site is refused. Browsers send no Origin header on a same-origin GET, so the POST helpers of
 //   server/site-origin.server.ts can't tell here; Sec-Fetch-Site can, and pages can't change it. A request without it
@@ -28,6 +29,11 @@ export const START_LIMITS = {
 	"taste-facts": [{ limit: 120, seconds: 60 }],
 	// The one read that can reach the recommender: also bounded by the hour.
 	recommendations: [
+		{ limit: 60, seconds: 60 },
+		{ limit: 600, seconds: 3600 },
+	],
+	// A member's dice on the Wishlist or For you: one deal per press, its cards read each time.
+	"member-list": [
 		{ limit: 60, seconds: 60 },
 		{ limit: 600, seconds: 3600 },
 	],
@@ -122,5 +128,33 @@ export function tagChoicesQuery(
 		id,
 		slot: slot === "add" ? "add" : Number(slot),
 		q: (params.get("q") ?? "").trim().slice(0, MAX_QUERY_TEXT),
+	}
+}
+
+/** The title keys a request may name: a movie's (1e12 + id) or a show's (2e12 + id). */
+const TITLE_KEY = /^[12]\d{12}$/
+/** The most titles a deal leaves out: the deal on screen, with room to spare. */
+const MAX_SHOWN = 40
+
+/**
+ * `/api/start/member-list`: which dealt list (`wishlist` or `forYou`), and the titles on screen to leave out (their
+ * keys); null when `list` is neither. Keys that can't be a title's are dropped.
+ */
+export function memberListQuery(
+	params: URLSearchParams,
+): { list: "wishlist" | "forYou"; shown: number[] } | null {
+	const list = params.get("list")
+	if (list !== "wishlist" && list !== "forYou") return null
+	return {
+		list,
+		shown: [
+			...new Set(
+				(params.get("shown") ?? "")
+					.split(",", MAX_SHOWN + 1)
+					.slice(0, MAX_SHOWN)
+					.filter((key) => TITLE_KEY.test(key))
+					.map(Number),
+			),
+		],
 	}
 }
