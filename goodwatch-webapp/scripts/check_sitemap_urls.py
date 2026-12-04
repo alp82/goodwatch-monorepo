@@ -40,6 +40,11 @@ BUSY_PAUSE_SECONDS = 10.0
 # An overload lasts seconds to minutes; a URL still busy after the last round, more than 20 minutes after its first
 # answer, fails like a broken page.
 RETRY_COOLDOWNS_SECONDS = (60.0, 300.0, 900.0)
+# When more than this share of the requests so far got a busy answer (after at least BUSY_GIVE_UP_AFTER requests), the
+# site is down rather than shedding a moment's load: the check stops, so it fails in time with its summary instead of
+# running into the job's timeout.
+BUSY_GIVE_UP_SHARE = 0.5
+BUSY_GIVE_UP_AFTER = 100
 # robots.txt is asked again after these waits when it gets a busy answer.
 ROBOTS_RETRY_SECONDS = (10.0, 60.0, 300.0)
 # The canonical link and the robots meta tag are in the head: the HTML is kept up to its end, or this far for a page
@@ -280,8 +285,11 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
             last_busy = True
             return f"no answer ({type(error).__name__}: {error})", None, True
         last_busy = response.status in BUSY_STATUSES
-        reason = judge(url, *response)
-        return reason, None if reason else warn(response), last_busy
+        try:
+            reason = judge(url, *response)
+            return reason, None if reason else warn(response), last_busy
+        except Exception as error:  # A page the check can't read fails; the run goes on to the next one.
+            return f"could not judge the page ({type(error).__name__}: {error})", None, False
 
     def record(url: str, reason: Optional[str], warning: Optional[str]):
         if reason:
@@ -292,6 +300,12 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
             report(f"WARN {url}: {warning}")
 
     for index, url in enumerate(urls):
+        if requested >= BUSY_GIVE_UP_AFTER and len(busy) > BUSY_GIVE_UP_SHARE * requested:
+            report(f"{len(busy)} of {requested} requests got a busy answer: the site is down, stopping")
+            for left in urls[index:]:
+                record(left, "not checked: the site answered busy to most requests", None)
+            busy_rounds = ()
+            break
         parts = urlsplit(url)
         if parts.scheme != "https" or parts.netloc != SITE_HOST:
             record(url, f"not a URL on https://{SITE_HOST}, not requested", None)
@@ -307,16 +321,22 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
                 record(url, reason, warning)
         if (index + 1) % 50 == 0:
             report(f"{index + 1} of {len(urls)} checked, {len(failures)} failed, {len(busy)} busy")
-    for round_number, cooldown in enumerate(RETRY_COOLDOWNS_SECONDS, 1):
+    else:
+        busy_rounds = RETRY_COOLDOWNS_SECONDS
+    if busy and len(busy) > BUSY_GIVE_UP_SHARE * requested and requested >= BUSY_GIVE_UP_AFTER:
+        busy_rounds = ()
+    tries: dict = {url: 1 for url in busy}
+    for round_number, cooldown in enumerate(busy_rounds, 1):
         if not busy:
             break
         report(f"{len(busy)} URLs got a busy answer; asking again in {cooldown:g} seconds "
-               f"(round {round_number} of {len(RETRY_COOLDOWNS_SECONDS)})")
+               f"(round {round_number} of {len(busy_rounds)})")
         wait(cooldown)
         last_busy = False
         requested = 0
         for url in list(busy):
             reason, warning, was_busy = ask(url)
+            tries[url] += 1
             if was_busy:
                 busy[url] = reason
             else:
@@ -324,8 +344,8 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
                 record(url, reason, warning)
         report(f"Round {round_number}: {len(busy)} still busy")
     for url, reason in busy.items():
-        record(url, f"{reason} on every try ({len(RETRY_COOLDOWNS_SECONDS) + 1} tries over at least "
-                    f"{sum(RETRY_COOLDOWNS_SECONDS) / 60:g} minutes)", None)
+        count = tries[url]
+        record(url, f"busy on every try ({count} answer{'s' if count != 1 else ''}, the last {reason})", None)
     return failures
 
 

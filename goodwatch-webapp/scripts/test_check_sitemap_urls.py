@@ -158,7 +158,7 @@ class CheckUrlsTest(unittest.TestCase):
 
         failures = check_urls([MOVIE, SHOW, "https://goodwatch.app/"], fetch, lambda: None, wait=lambda seconds: None)
         self.assertEqual(failures, [(SHOW, "status 404"), (
-            MOVIE, "no answer (TimeoutError: timed out) on every try (4 tries over at least 21 minutes)")])
+            MOVIE, "busy on every try (4 answers, the last no answer (TimeoutError: timed out))")])
 
     def test_asks_a_busy_url_again_after_a_cooldown_and_passes_it(self):
         events, answers = [], {MOVIE: [503, 429, 200]}
@@ -180,7 +180,27 @@ class CheckUrlsTest(unittest.TestCase):
         waits = []
         failures = check_urls([MOVIE], lambda url: (503, "", None), lambda: None, wait=waits.append)
         self.assertEqual(waits, [60.0, 300.0, 900.0])
-        self.assertEqual(failures, [(MOVIE, "status 503 on every try (4 tries over at least 21 minutes)")])
+        self.assertEqual(failures, [(MOVIE, "busy on every try (4 answers, the last status 503)")])
+
+    def test_stops_when_most_answers_are_busy(self):
+        urls = [f"https://goodwatch.app/movie/{i}" for i in range(300)]
+        requested, lines = [], []
+
+        def fetch(url):
+            requested.append(url)
+            return 503, "", None
+
+        failures = check_urls(urls, fetch, lambda: None, lines.append, wait=lambda seconds: None)
+        # Stops after 100 requests, with no retry rounds; every URL fails, so the summary lists them.
+        self.assertEqual(len(requested), 100)
+        self.assertEqual(len(failures), 300)
+        self.assertIn("not checked: the site answered busy to most requests", dict(failures)[urls[-1]])
+        self.assertFalse(any("asking again in" in line for line in lines))
+
+    def test_a_page_the_check_cannot_read_fails_alone(self):
+        failures = check_urls([MOVIE, SHOW], lambda url: (200, None, None), lambda: None, wait=lambda seconds: None)
+        self.assertEqual([url for url, _ in failures], [MOVIE, SHOW])
+        self.assertTrue(failures[0][1].startswith("could not judge the page"))
 
     def test_a_broken_page_fails_without_retries(self):
         requested = []
