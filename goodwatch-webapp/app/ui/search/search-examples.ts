@@ -1,6 +1,5 @@
 /**
- * The example searches Discover's field (discover-bar/DescribeField.tsx) and the start page's (start/search/StartSearchBar.tsx)
- * show one at a time. Each one was run through Discover's field and checked for relevant results; rerun new ones the same way.
+ * The example searches Discover's field (discover-bar/DescribeField.tsx) shows one at a time. Each one was run through Discover's field and checked for relevant results; rerun new ones the same way.
  */
 export const SEARCH_EXAMPLES = [
 	"cozy anime",

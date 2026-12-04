@@ -1,10 +1,9 @@
 import { GuestProgressNotice } from "~/ui/GuestProgressNotice"
 import { SignInAgainBanner } from "~/ui/auth/SignInAgainBanner"
-import { Outlet, useLocation, useMatches } from "@remix-run/react"
+import { Outlet, useMatches } from "@remix-run/react"
 import { Suspense, lazy, useEffect } from "react"
 
 import { SiteChrome } from "~/ui/navigation"
-import { OpeningGate } from "~/ui/start/opening/OpeningGate"
 import { TvWayBackHost } from "~/ui/living-room/TvWayBackHost"
 import { WatchLogHost } from "~/ui/watch-log/WatchLogHost"
 import { useUser } from "~/utils/auth"
@@ -51,7 +50,6 @@ export function loadShellCode({
 }
 
 export default function App() {
-	const location = useLocation()
 	const { user } = useUser()
 	const standalone = useMatches().some(
 		(match) => (match.handle as { chrome?: string } | undefined)?.chrome === STANDALONE.chrome,
@@ -68,7 +66,6 @@ export default function App() {
 
 	return (
 		<SiteChrome
-			beforeHeader={location.pathname === "/" && !user ? <OpeningGate /> : null}
 			afterHeader={
 				// Show smart onboarding banner for logged-in users
 				user && (
