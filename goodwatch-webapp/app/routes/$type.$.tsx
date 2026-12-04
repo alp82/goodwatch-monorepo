@@ -1,3 +1,4 @@
+import { boundedFilterLoader } from "~/server/filter-loader.server"
 // Every Browse address below a kind (`/movies/moods/cozy`, `/all/moods/cozy/comedy?with=trope:final-girl`,
 // `/movies/streaming/us/netflix`, ...). An old address answers 301 straight to its final new address
 // (domain/browse/redirects.ts); an address the tree doesn't know answers 404, never a redirect to a hub.
@@ -205,7 +206,7 @@ const isTropesPage = <D extends { page: PageData["page"] }>(
 	data: D,
 ): data is Extract<D, { page: TropesPage }> => TROPES_PAGES.has(data.page)
 
-export const loader = presentCatalogLoader(canonicalLoader, { live: true })
+export const loader = presentCatalogLoader(boundedFilterLoader(canonicalLoader), { live: true })
 
 export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 	if (!data || data.page === "peek") return [{ title: "Page Not Found | GoodWatch" }]

@@ -1,3 +1,4 @@
+import { boundedFilterLoader } from "~/server/filter-loader.server"
 // /movies/top, /shows/top and /all/top: the Top lists (server/top-page.server.ts). Without filters each is the
 // published ranking, 250 a page; a later page is `?page=N`, its own address with its own canonical, and a page past the
 // last answers 404. A mood, genre, decade or year (`?with=`, `?year=`) narrows the ranking on a page of its own that
@@ -19,7 +20,7 @@ import { ensureAddressTropes, ensureWrittenTropes } from "~/server/browse/writte
 
 export const handle = EXPLORE_AFTER_PAINT
 
-export const loader = async ({ params, request }: LoaderFunctionArgs) => {
+const unboundedLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	const kind = kindOfSeg(params.type)
 	if (!kind) throw notFound()
 	const url = new URL(request.url)
@@ -51,6 +52,8 @@ export const loader = async ({ params, request }: LoaderFunctionArgs) => {
 		})),
 	}
 }
+
+export const loader = boundedFilterLoader(unboundedLoader)
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
 	if (!data) return [{ title: "Page Not Found | GoodWatch" }]

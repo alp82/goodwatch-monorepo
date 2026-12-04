@@ -1,3 +1,4 @@
+import { boundedFilterLoader } from "~/server/filter-loader.server"
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from "@heroicons/react/20/solid"
 // Cast and crew page: who the person is, what their work feels like compared with the
 // catalog, who they work with, and all their titles, filtered and grouped on the server.
@@ -1186,7 +1187,7 @@ function Titles({ data }: { data: Data }) {
 	)
 }
 
-export const loader = presentCatalogLoader(canonicalLoader, { live: true })
+export const loader = presentCatalogLoader(boundedFilterLoader(canonicalLoader), { live: true })
 
 // Page changes read this route's data from the browser's cache when they can (docs/navigation-cache.md).
 const loadPerson = cachedClientLoader("routes/person.$personKey")

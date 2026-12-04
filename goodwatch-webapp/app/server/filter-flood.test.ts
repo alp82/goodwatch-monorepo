@@ -47,7 +47,7 @@ test("distributed browser impersonators are rejected without DNS or rendering", 
 			"/shows/top?with=genre:drama&year=2025",
 			"/movies/top?with=mood:sad",
 			"/all/top?with=genre:drama",
-			"/all?love=dark",
+			"/all?love=3",
 			"/person/1-test?genre=Drama",
 		]) {
 			const response = await fetch(origin + path, { headers: { "user-agent": chrome } })

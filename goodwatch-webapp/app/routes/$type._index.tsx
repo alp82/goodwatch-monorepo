@@ -1,3 +1,4 @@
+import { boundedFilterLoader } from "~/server/filter-loader.server"
 // The Browse hub: `/movies`, `/shows`, and `/all` (movies and shows together). Any other first segment that no route
 // names answers 404 here: a redirect to a hub would read as a soft 404 to a crawler.
 import type { LoaderFunctionArgs, MetaFunction } from "@remix-run/node"
@@ -43,7 +44,7 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 
 const to = (a: Address, extra?: Record<string, string | undefined>) => browsePath(a, extra)
 
-export const loader = presentCatalogLoader(canonicalLoader, { live: true })
+export const loader = presentCatalogLoader(boundedFilterLoader(canonicalLoader), { live: true })
 
 const HEADINGS = { movie: "Movies", show: "Shows", all: "Movies and shows" } as const
 

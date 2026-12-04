@@ -1,3 +1,4 @@
+import { parseFilterTarget } from "./filter-query.server.ts"
 import { checkFilterFlood, type FilterFloodAnswer } from "./filter-flood.server.ts"
 import { checkPersonRequest, type PersonAnswer } from "./person-request.server.ts"
 // Answers requests for the site's endless URL sets before Express and Remix see them: the filtered views of a person
@@ -174,6 +175,26 @@ export function putGateFirst(
 			else serve()
 		}
 		if (staticHost(request.headers.host)) return serve()
+		if (request.method === "GET" || request.method === "HEAD") {
+			try {
+				const target = parseFilterTarget(request.url ?? "/")
+				if (target && target.target !== request.url) {
+					const data = target.query.has("_data")
+					response.writeHead(data ? 204 : 308, {
+						"Cache-Control": "private, no-store",
+						...(data
+							? { "X-Remix-Redirect": target.location, "X-Remix-Status": "308" }
+							: { Location: target.target }),
+					})
+					response.end()
+					return
+				}
+			} catch {
+				response.writeHead(400, { "Cache-Control": "private, no-store", "X-Remix-Catch": "yes" })
+				response.end(request.method === "HEAD" ? undefined : "Unsupported filter query")
+				return
+			}
+		}
 		void floodPolicy(request).then(
 			(answer) =>
 				answer === "crawler" ? serve(true) : answer ? answerWith(answer) : existingPolicy(),

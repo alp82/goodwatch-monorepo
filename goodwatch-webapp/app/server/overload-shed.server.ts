@@ -1,3 +1,4 @@
+import { filterAdmission } from "./filter-admission.server.ts"
 // Answers anonymous page requests from clients that never ran the site's scripts with a short busy page while this
 // process is overloaded, before the page cache misses, the loaders and the render. Measured in the proxy's access log on
 // November 12 and 13, 2026: over 99% of the site's requests are anonymous, about three quarters of the render time goes
@@ -57,13 +58,11 @@ const LET_THROUGH =
 /** Whether a request may be shed: an anonymous page request from a client that never ran the site's scripts. */
 export function isSheddable({ method, url, headers }: Head): boolean {
 	if (method !== "GET" && method !== "HEAD") return false
-	if (!url || NEVER.test(url) || isHealthPath(url) || LOADER_DATA.test(url))
-		return false
+	if (!url || NEVER.test(url) || isHealthPath(url) || LOADER_DATA.test(url)) return false
 	const at = url.indexOf("?")
 	if (FILE.test(at < 0 ? url : url.slice(0, at))) return false
 	const cookie = headers.cookie
-	if (cookie && (HAS_BROWSER_COOKIE.test(cookie) || hasAuthCookie(cookie)))
-		return false
+	if (cookie && (HAS_BROWSER_COOKIE.test(cookie) || hasAuthCookie(cookie))) return false
 	return !LET_THROUGH.test(headers["user-agent"] ?? "")
 }
 
@@ -86,18 +85,14 @@ const BUSY_HEADERS = {
 
 const setting = (name: string, fallback: number) => {
 	const value = Number(process.env[name])
-	return process.env[name] && Number.isFinite(value) && value > 0
-		? value
-		: fallback
+	return process.env[name] && Number.isFinite(value) && value > 0 ? value : fallback
 }
 
 /**
  * The shedder of one process: how late the event loop runs, how many requests are in the app, and what it shed.
  * `now` and `limits` are for tests.
  */
-export function createShedder(
-	options: { now?: () => number; limits?: ShedLimits } = {},
-) {
+export function createShedder(options: { now?: () => number; limits?: ShedLimits } = {}) {
 	const now = options.now ?? (() => performance.now())
 	const limits = options.limits ?? {
 		lagMs: setting("OVERLOAD_LAG_MS", 200),
@@ -113,6 +108,7 @@ export function createShedder(
 		const at = now()
 		const late = Math.max(0, at - expected)
 		state.lagMs = Math.max(late, state.lagMs * DECAY)
+		filterAdmission.lag(state.lagMs)
 		report.maxLagMs = Math.max(report.maxLagMs, late)
 		expected = at + TICK_MS
 	}
@@ -188,8 +184,7 @@ export function putShedderFirst(server: Server, shedder: Shedder): void {
 			shedder.entered()
 			response.once("close", shedder.left)
 		}
-		for (const listener of listeners)
-			Reflect.apply(listener, server, [request, response])
+		for (const listener of listeners) Reflect.apply(listener, server, [request, response])
 	})
 }
 
