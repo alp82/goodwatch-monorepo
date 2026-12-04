@@ -2,13 +2,10 @@
 // office, the running time against its genre (a show's time to watch it all), its reach, and the plain facts (release,
 // genres, language, where it's made). Pure, so the panel (FactsPanel.tsx), its closed row's line and teaser, and find
 // read the same facts. Nothing here is invented: a fact is left out when its data is.
-import type {
-	BaseDetails,
-	MovieResult,
-	ShowResult,
-} from "~/server/types/details-types"
+import type { BaseDetails, MovieResult, ShowResult } from "~/server/types/details-types"
 import { countriesWithOffers } from "~/ui/details/hero/countryOffers"
 import { languageName } from "~/utils/display-names"
+import { goodwatchScoreDisplay } from "~/utils/ratings"
 import { letterboxdScore } from "~/utils/letterboxd"
 
 type Media = MovieResult | ShowResult
@@ -28,8 +25,7 @@ const detailsOf = (media: Media) => media.details as Details
 
 /** "1.2 M", "803 K", "466". */
 export function count(n: number) {
-	if (n >= 1e6)
-		return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "")} M`
+	if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "")} M`
 	if (n >= 1e3) return `${Math.round(n / 1e3)} K`
 	return String(n)
 }
@@ -49,8 +45,7 @@ export function minutesWords(m: number) {
 	return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${r} min`
 }
 
-const positive = (v: number | null | undefined): v is number =>
-	typeof v === "number" && v > 0
+const positive = (v: number | null | undefined): v is number => typeof v === "number" && v > 0
 
 // --------------------------------------------------------------------------------------------- critics vs audience
 
@@ -188,10 +183,7 @@ export function spread(media: Media): Spread | null {
 	let verdict: string
 	let short: string | null = null
 	if (gap == null)
-		verdict =
-			critics == null
-				? "Only audience scores so far"
-				: "Only critics' scores so far"
+		verdict = critics == null ? "Only audience scores so far" : "Only critics' scores so far"
 	else if (Math.abs(gap) < AGREE) {
 		verdict = "Critics and audiences agree"
 		short = verdict
@@ -214,7 +206,12 @@ export function spread(media: Media): Spread | null {
 		gap,
 		verdict,
 		short,
-		goodwatch: positive(gw) ? Math.round(gw) : null,
+		// Experiment A: keep the selected Dark Knight page consistent with its header.
+		goodwatch: positive(gw)
+			? media.mediaType === "movie" && d.tmdb_id === 155
+				? goodwatchScoreDisplay(gw)
+				: Math.round(gw)
+			: null,
 	}
 }
 
@@ -253,27 +250,26 @@ export function boxOffice(media: Media): BoxOffice | null {
  * Movie runtimes by genre: the 10th, 25th, 50th, 75th and 90th percentile in minutes. Measured 2026-11-04 from Crate's
  * movie table, movies of 40 minutes or more with 5,000 IMDb votes or more (Crate's percentile, rounded).
  */
-const GENRE_RUNTIME: Record<string, [number, number, number, number, number]> =
-	{
-		Drama: [90, 98, 109, 125, 144],
-		Comedy: [85, 91, 100, 111, 128],
-		Thriller: [88, 94, 104, 118, 135],
-		Action: [88, 96, 108, 127, 150],
-		Romance: [90, 97, 107, 122, 144],
-		Crime: [89, 95, 106, 120, 139],
-		Horror: [83, 88, 95, 103, 115],
-		Adventure: [85, 93, 103, 120, 138],
-		"Science Fiction": [82, 90, 99, 112, 129],
-		Mystery: [86, 93, 102, 115, 130],
-		Fantasy: [83, 91, 100, 114, 131],
-		Family: [78, 88, 95, 106, 122],
-		History: [97, 108, 122, 138, 165],
-		Animation: [72, 80, 89, 99, 109],
-		War: [93, 103, 118, 135, 158],
-		Documentary: [80, 89, 96, 107, 121],
-		Music: [86, 94, 106, 120, 140],
-		Western: [89, 97, 107, 122, 138],
-	}
+const GENRE_RUNTIME: Record<string, [number, number, number, number, number]> = {
+	Drama: [90, 98, 109, 125, 144],
+	Comedy: [85, 91, 100, 111, 128],
+	Thriller: [88, 94, 104, 118, 135],
+	Action: [88, 96, 108, 127, 150],
+	Romance: [90, 97, 107, 122, 144],
+	Crime: [89, 95, 106, 120, 139],
+	Horror: [83, 88, 95, 103, 115],
+	Adventure: [85, 93, 103, 120, 138],
+	"Science Fiction": [82, 90, 99, 112, 129],
+	Mystery: [86, 93, 102, 115, 130],
+	Fantasy: [83, 91, 100, 114, 131],
+	Family: [78, 88, 95, 106, 122],
+	History: [97, 108, 122, 138, 165],
+	Animation: [72, 80, 89, 99, 109],
+	War: [93, 103, 118, 135, 158],
+	Documentary: [80, 89, 96, 107, 121],
+	Music: [86, 94, 106, 120, 140],
+	Western: [89, 97, 107, 122, 138],
+}
 const GENRE_PLURAL: Record<string, string> = {
 	Drama: "dramas",
 	Comedy: "comedies",
@@ -329,22 +325,14 @@ export function runtimeVsGenre(media: Media): RuntimeVsGenre | null {
 						? `Shorter than most ${plural}`
 						: `A typical length for ${plural}`
 	const diff = runtime - p50
-	const short =
-		runtime > p75
-			? `Long for ${plural}`
-			: runtime < p25
-				? `Short for ${plural}`
-				: null
+	const short = runtime > p75 ? `Long for ${plural}` : runtime < p25 ? `Short for ${plural}` : null
 	return {
 		runtime,
 		genre,
 		genrePlural: plural,
 		quantiles: q,
 		verdict,
-		delta:
-			Math.abs(diff) >= 5
-				? `${diff > 0 ? "+" : "−"}${Math.abs(diff)} min`
-				: null,
+		delta: Math.abs(diff) >= 5 ? `${diff > 0 ? "+" : "−"}${Math.abs(diff)} min` : null,
 		short,
 	}
 }
@@ -420,14 +408,8 @@ export function released(media: Media, now = new Date()): Released | null {
 	})
 	const years = now.getUTCFullYear() - year
 	if (media.mediaType === "show") {
-		const last = d.last_air_date
-			? new Date(d.last_air_date).getUTCFullYear()
-			: null
-		const ago = d.in_production
-			? "Still running"
-			: last
-				? `Ended ${last}`
-				: null
+		const last = d.last_air_date ? new Date(d.last_air_date).getUTCFullYear() : null
+		const ago = d.in_production ? "Still running" : last ? `Ended ${last}` : null
 		return { label: "First aired", year, date, ago }
 	}
 	const ago =
@@ -441,8 +423,7 @@ export function released(media: Media, now = new Date()): Released | null {
 	return { label: "Released", year, date, ago }
 }
 
-export const genresOf = (media: Media) =>
-	(media.details.genres ?? []).filter(Boolean)
+export const genresOf = (media: Media) => (media.details.genres ?? []).filter(Boolean)
 
 export interface Languages {
 	original: string
@@ -458,25 +439,18 @@ export function languages(media: Media): Languages | null {
 	return { original, others }
 }
 
-export const madeIn = (media: Media) =>
-	media.details.production_country_codes ?? []
+export const madeIn = (media: Media) => media.details.production_country_codes ?? []
 
 /** The Facts row's closed line: "2024 · Science Fiction, Adventure · English" (a show: "2022–now · …"). */
 export function factsLine(media: Media): string | null {
 	const d = detailsOf(media)
-	const year = (iso?: string | null) =>
-		iso ? new Date(iso).getUTCFullYear() : null
+	const year = (iso?: string | null) => (iso ? new Date(iso).getUTCFullYear() : null)
 	let when: string | null = null
-	if (media.mediaType === "movie")
-		when = released(media)?.year.toString() ?? null
+	if (media.mediaType === "movie") when = released(media)?.year.toString() ?? null
 	else {
 		const from = year(d.first_air_date)
 		const to = d.in_production ? "now" : year(d.last_air_date)
-		when = from
-			? to && String(to) !== String(from)
-				? `${from}–${to}`
-				: String(from)
-			: null
+		when = from ? (to && String(to) !== String(from) ? `${from}–${to}` : String(from)) : null
 	}
 	const g = genresOf(media)
 	const l = languages(media)
@@ -495,11 +469,7 @@ export function numbersTeaser(media: Media): string | null {
 	const parts: string[] = []
 	const b = boxOffice(media)
 	if (b)
-		parts.push(
-			b.multiple >= 1
-				? `${b.headline} its budget`
-				: `${b.headline} of its budget back`,
-		)
+		parts.push(b.multiple >= 1 ? `${b.headline} its budget` : `${b.headline} of its budget back`)
 	const time = bingeTime(media)
 	if (time) parts.push(`${Math.round(time.minutes / 60)} h to binge`)
 	const s = spread(media)

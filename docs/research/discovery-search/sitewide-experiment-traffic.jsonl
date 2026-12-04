@@ -1,0 +1,10 @@
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "test", "url": "https://goodwatch.app/show/108978-reacher", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "control", "url": "https://goodwatch.app/show/2316-the-office", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "test", "url": "https://goodwatch.app/show/456-the-simpsons", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "control", "url": "https://goodwatch.app/show/1416-greys-anatomy", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "test", "url": "https://goodwatch.app/movie/157336-interstellar", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "control", "url": "https://goodwatch.app/movie/27205-inception", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "test", "url": "https://goodwatch.app/movie/155-the-dark-knight", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "control", "url": "https://goodwatch.app/movie/496243-parasite", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "test", "url": "https://goodwatch.app/movie/238-the-godfather", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}
+{"run_date": "2026-12-04", "phase": "baseline", "arm": "control", "url": "https://goodwatch.app/movie/863-toy-story-2", "startDate": "2026-11-25", "endDate": "2026-12-01", "queries": []}

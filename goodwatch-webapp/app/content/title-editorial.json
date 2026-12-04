@@ -1,0 +1,92 @@
+{
+	"show:108978": {
+		"title": "A conspiracy to follow, not a case of the week",
+		"recommendation": "Choose Reacher when you want a capable outsider to work through a criminal conspiracy, with physical confrontation as part of the solution. Start with season one for the introduction rather than choosing an episode like a weekly police case.",
+		"caveat": "This is adult action: the US TV-MA certification takes precedence over the model-inferred teen suitability elsewhere in the fingerprint. Expect violence rather than a light mystery.",
+		"source": "https://www.aboutamazon.com/news/entertainment/prime-video-reacher-how-to-watch",
+		"alternatives": [
+			[
+				"Jack Reacher",
+				"/movie/75780-jack-reacher",
+				"The same investigator in a single movie, with Tom Cruise instead of Alan Ritchson: a self-contained evening rather than a season."
+			],
+			[
+				"Justified",
+				"/show/1436-justified",
+				"Another forceful lawman confronting criminal networks, but Raylan Givens works as a US Marshal amid Kentucky relationships rather than traveling as a civilian outsider."
+			]
+		]
+	},
+	"show:456": {
+		"title": "Visit Springfield without a completion project",
+		"recommendation": "Pick The Simpsons for a short visit to a whole comic town. Homer’s household anchors it, but Springfield makes room for jokes about work, school and public life. Try an episode around a character or theme rather than treating decades of television as a completion task.",
+		"caveat": "References and tone vary across the run. Animated family characters do not make every episode suitable for young children. A service listing also need not include every season; check the episode you want.",
+		"source": "https://www.disneyplus.com/explore/articles/the-simpsons-collection-guide",
+		"alternatives": [
+			[
+				"Futurama",
+				"/show/615-futurama",
+				"Animated satire from the same creator, Matt Groening, but a delivery crew in the future replaces the present-day family and town. Choose it for science-fiction situations."
+			],
+			[
+				"Bob’s Burgers",
+				"/show/32726-bobs-burgers",
+				"Keeps the household-and-neighborhood comedy, but the Belchers’ restaurant gives the family and workplace stories a tighter focus than Springfield’s civic canvas."
+			]
+		]
+	},
+	"movie:157336": {
+		"title": "Make time for both the expedition and the family",
+		"recommendation": "Choose Interstellar for a space expedition with a parent-child separation at its center. The journey is tied to what leaving home costs, rather than only the mechanics of reaching another planet. Reserve a long, attentive sitting: GoodWatch lists nearly three hours, and the mission and family strands both matter.",
+		"caveat": "A science-fiction setting does not make this an uncomplicated action escape. It asks you to stay with explanation as well as family stakes; choose a different film if tonight calls for something brief.",
+		"source": "https://www.paramount.com/movies/interstellar",
+		"alternatives": [
+			[
+				"Arrival",
+				"/movie/329865-arrival",
+				"Also combines scientific discovery with personal stakes, but follows a linguist communicating with visitors on Earth instead of astronauts traveling away from it. Its 116 minutes make a smaller evening commitment."
+			],
+			[
+				"Contact",
+				"/movie/686-contact",
+				"Pairs cosmic inquiry with an individual perspective, but begins with a radio astronomer detecting a signal rather than a crew’s survival mission. Choose it for receiving and interpreting evidence."
+			]
+		]
+	},
+	"movie:155": {
+		"title": "Gotham’s institutions are part of the thriller",
+		"recommendation": "Choose The Dark Knight for a crime thriller that tests a superhero’s methods alongside the city’s institutions. Gordon and Dent matter to that setup, so its appeal extends beyond a Batman-versus-villain match. It suits a viewer who wants pressure on both the action and the decisions behind it.",
+		"caveat": "The sustained threat and violent imagery make this a demanding 152-minute evening. PG-13 and a comic-book origin should not be read as a light family adventure.",
+		"source": "https://www.dc.com/movies/the-dark-knight-2008",
+		"alternatives": [
+			[
+				"Batman Begins",
+				"/movie/272-batman-begins",
+				"The same Nolan/Bale continuity and Gotham setting, but concentrates on how Bruce becomes Batman. Choose it first for the origin and relationships."
+			],
+			[
+				"Heat",
+				"/movie/949-heat",
+				"Law enforcement and criminals under pressure in a major city, but a detective and a professional thief supply the conflict without a superhero premise."
+			]
+		]
+	},
+	"movie:238": {
+		"title": "Follow the obligations as closely as the violence",
+		"recommendation": "Choose The Godfather to follow how family obligations and criminal power become entangled. Its interest is in succession and the cost of belonging rather than a string of heists. GoodWatch’s 175-minute runtime makes it a deliberate long-evening choice: give the names, alliances and conversations your attention.",
+		"caveat": "The family setting is not comforting viewing. Coercion and violent retaliation are central, and the US certification is R.",
+		"source": "https://www.paramount.com/movies/the-godfather",
+		"alternatives": [
+			[
+				"The Godfather Part II",
+				"/movie/240-the-godfather-part-ii",
+				"Continues the Corleone story while alternating Michael’s leadership with young Vito’s rise. Choose it after the first film for a two-generation comparison, rather than as an interchangeable starting point."
+			],
+			[
+				"Goodfellas",
+				"/movie/769-goodfellas",
+				"Also follows belonging and advancement inside organized crime, but through Henry Hill’s rise among New York mobsters rather than a fictional dynasty’s succession."
+			]
+		]
+	}
+}

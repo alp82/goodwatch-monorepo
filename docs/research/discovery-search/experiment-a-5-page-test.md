@@ -1,0 +1,82 @@
+# Experiment A: five title pages
+
+Owner authorized Experiment A from [the November 16 proposal](sitewide-indexing.md) (190faa0a). Assignment frozen December 4, 2026, before treatment. No hub, person, category, sitemap, robots, canonical, bot gate, Cloudflare or rate-limit changes. No indexing requests or Indexing API use; this manifest is for **read-only measurement**, never a submission list. No outreach, directory submission, paid links or link exchanges.
+
+## Timing and exposure
+
+Checked Google's [November incident](https://status.search.google.com/incidents/WLxcJyC6jMWMfryxsKMc) December 4: rollout ended **November 24, 2026, 06:03 PST = 14:03 UTC**. The seven-day wait ended **December 1, 14:03 UTC**. December 4 deployment is permitted. The [December incident](https://status.search.google.com/incidents/AXrqxXXdtSjj3672ux7X) currently only preannounces a December release; it does not report a rollout start. Record its actual start/end at every reading and avoid crediting overlapping recovery to this treatment.
+
+Deployment: pending live verification; version **editorial-v1**. The six-week clock starts when the five public pages actually serve this content, not at commit or baseline. Exact exposure and verification will be appended below.
+
+## Frozen cohort and baseline
+
+All ten are the original pre-registered pairs, matched by movie/show and baseline crawl state. They are approximate popular-catalog comparisons, not randomized or exact popularity matches. The Office and Reacher are established live-action shows; Simpsons and Grey's Anatomy are long-running shows with substantial catalogs. Films have millions of catalogued Letterboxd ratings, a rough awareness proxy, not Google demand: Interstellar 6.61M / Inception 4.57M; Dark Knight 4.98M / Parasite 5.99M; Godfather 3.02M / Toy Story 2 1.85M (public GoodWatch HTML December 4). Genre, age and reach differ, especially Godfather/Toy Story 2; retaining the original assignment avoids outcome-driven substitutions. Interpret each pair and each movie/show stratum separately.
+
+Read-only baseline **December 4, 03:04:01–03:05:08 UTC**, after the allowed launch date but before deployment. Raw fields and exact observation times: [inspection record](sitewide-experiment-record.csv). Assignment and intended eligibility/version: [manifest](sitewide-experiment-sample.csv). Blank baseline change dates mean no treatment was live yet; editorial-v1 in that row is the assigned version, not exposure evidence.
+
+| Pair | Test URL | Control URL | Baseline in both arms | Last successful crawl (test / control, UTC) |
+| --- | --- | --- | --- | --- |
+| 1 | https://goodwatch.app/show/108978-reacher | https://goodwatch.app/show/2316-the-office | Crawled - currently not indexed | Oct 20 04:25:44 / Oct 20 04:17:24 |
+| 2 | https://goodwatch.app/show/456-the-simpsons | https://goodwatch.app/show/1416-greys-anatomy | Crawled - currently not indexed | Oct 20 04:23:25 / Oct 20 04:25:44 |
+| 3 | https://goodwatch.app/movie/157336-interstellar | https://goodwatch.app/movie/27205-inception | URL is unknown to Google | Neither reported |
+| 4 | https://goodwatch.app/movie/155-the-dark-knight | https://goodwatch.app/movie/496243-parasite | URL is unknown to Google | Neither reported |
+| 5 | https://goodwatch.app/movie/238-the-godfather | https://goodwatch.app/movie/863-toy-story-2 | URL is unknown to Google | Neither reported |
+
+Baseline indexed: **0/5 test, 0/5 control**. All four shows report successful fetch, indexing allowed, robots allowed and the intended Google/user canonicals. All six movie responses have unspecified fetch/indexing/robots fields and no crawl/canonical. Do not equate API “unknown” with the Pages report's “discovered.”
+
+Search Analytics window **November 25–December 1** returned no query rows for any of the ten exact URLs. This is absent reported query data, not proof of zero impressions: low-volume queries can be withheld. [Raw traffic readings](sitewide-experiment-traffic.jsonl).
+
+The [November 14–27 Googlebot 403](googlebot-403-2026-11.md) and [December 3 scraper flood](scraper-flood-2026-12.md) affect interpretation. Homepage indexing after its December 1 crawl is supplied incident context, not a title outcome. First readings measure access recovery as well as treatment. A prep GET of Reacher returned 503 once, then 200 on a spaced retry; other nine checks returned 200. Record recurring failures and pause causal interpretation; protection work stays in its separate thread.
+
+## Five changes
+
+Original research-based guidance is rendered in Summary on exactly five media-type/ID keys. It has a title-specific recommendation, attention/tone caveat, two alternatives with a concrete similarity and difference, dated source-check method, and an official source link. [Evidence and offer snapshots](experiment-a-editorial-evidence.md) record the underlying research. This is AI-assisted source review; no first-hand viewing or human editorial endorsement is claimed. Model-inferred fingerprint/fit cards are distinguished from this researched judgment and catalog facts. Current offers stay dynamic in the existing country selector/Where to watch; dated service names are not frozen into public recommendations.
+
+| Test | Added value | Scoped consistency work |
+| --- | --- | --- |
+| Reacher | Season-one entry point, conspiracy versus weekly-case expectation, adult-action caveat; Jack Reacher for one evening, Justified for a locally embedded lawman | Replaces the collapsed Content row's generic “Teens and up” with “Adults (US: TV-MA)”; recommendation explicitly prioritizes certification over inferred suitability |
+| Simpsons | Theme/character entry point rather than catalog completion; decades of references and season availability caveats; Futurama's science fiction and Bob's Burgers' restaurant focus | No catalog/model fact changes |
+| Interstellar | Parent-child separation versus expedition appeal, long attentive sitting; Arrival's Earthbound communication and Contact's signal interpretation | Prior 80/81 discrepancy no longer present in baseline; no score change |
+| Dark Knight | Gordon/Dent and institutional pressure as the viewing reason, threat/runtime caveat; Batman Begins' origin and Heat's human crime conflict | Uses the same floor display as the hero for this ID's GoodWatch comparison value (89 instead of rounded 90) |
+| Godfather | Succession, obligations and attentive viewing, coercion/R caveat; Part II as continuation and Goodfellas' insider viewpoint | No catalog/model fact changes |
+
+The five controls render no editorial markup. Existing ratings, offers, member actions, tracking, personalization and indexable scope are retained. Shared components receive ID-gated additions only; formatting changes have no intended behavior effect. No shared methodology page intervention.
+
+## One-command weekly reading
+
+From the repository root, with the same private `GSC_KEY_FILE` configuration as `gsc.py`:
+
+```sh
+uv run goodwatch-webapp/scripts/gsc_experiment_a.py
+```
+
+This reads exactly ten manifest URLs, appends inspection rows to the sidecar CSV and exact-page-filtered query rows to the JSONL, and refuses duplicate dates. No service key is printed. One run uses **10 inspections**, plus ten Search Analytics queries (pagination if necessary). One transient inspection retry per URL caps this at 20 inspections; with the unchanged 50-URL job, at most 120 if both need every retry, below the 150 pilot budget and 2,000/day inspection limit. Do not replace or edit the existing sample/history. The stored query window is seven days ending three days before the UTC run date. API failure before completion writes no partial reading; inspect both output files after any local disk-write failure before rerunning.
+
+Every Saturday: run the command, inspect each row's successful fetch, last crawl **after actual exposure**, indexing permission and both intended canonicals. Count indexed only when verdict PASS, successful fetch and Google canonical equals the cohort URL. Compare indexed counts, fresh-crawl counts and retention with the preceding Saturday; do not infer retention from an unchanged old crawl alone. Review reported queries manually: “nonbranded” excludes GoodWatch/Good Watch and domain/spelling variants; separately label discovery intent (“like”, “similar”, mood and German equivalents). Title-only queries are weaker audience evidence. Record query impressions and clicks, not inferred visits; absent query rows cannot establish zero demand. At six weeks consult the existing #348/PostHog procedure for engaged search landings without changing analytics here.
+
+Check the ranking dashboard and existing verified-bot/incident summaries; append outages, core updates, deployments, major data changes and any independently earned links as confounds. Do not request indexing or add links to stimulate either arm. Commit both sidecars and append an actual reading entry below with the date, indexed/fresh-crawl counts per arm, query evidence and decision. The command supports a repeatable manual procedure; no new scheduled automation is installed.
+
+## Decision rule
+
+Six weeks from live deployment; one extension to eight weeks only for delayed crawls. At week six require **4/5 in each arm** to have successful post-treatment crawls with the intended canonical before interpreting the content comparison.
+
+Continue narrowly only if **the same at least 3/5 improved pages remain indexed for two consecutive weekly readings**, the test arm beats controls by **at least two indexed pages on both readings**, and improved pages receive reported nonbranded impressions. Expand only to five more editorial pages after that decision. Ten URLs give directional evidence, not causal proof.
+
+Similar gains in both arms or movement overlapping a core update suggest common recovery/reassessment; retain useful guidance without crediting or scaling treatment. Successful fresh crawls without retained indexing fail this small-rewrite business test. At eight weeks stop active SEO expansion: classify inadequate fresh-crawl exposure as **crawl-demand test inconclusive**, or adequate fetching without retention as **fetched but not retained**. Positive subthreshold results mean hold, not automatic expansion. Take #359's channel hold/drop decision; no automatic Experiment B. No reported discovery queries/engaged landings by the hard stop also means hold useful pages without further SEO expansion, even if indexing improves.
+
+## Reading log
+
+| Actual reading date (UTC) | Phase | Indexed test / control | Fresh post-treatment crawls test / control | Query evidence / decision |
+| --- | --- | --- | --- | --- |
+| 2026-12-04 | Baseline | 0 / 0 | Not applicable | No reported rows Nov 25–Dec 1; proceed with five-page treatment |
+
+Planned first Saturday checks: December 5 (partial-day exposure only), 12, 19, 26; January 2, 9, 16, 23, 30. These are **planned**, not completed readings. Six-week checkpoint January 15, 2027, reviewed with January 16's Saturday reading; eight-week hard stop January 29, reviewed January 30. If actual deployment slips past December 4, shift both checkpoints from the recorded exposure timestamp.
+
+## Implementation verification
+
+- Root and webapp dependencies installed in this worktree (`npm ci`; webapp needed documented `SHARP_IGNORE_GLOBAL_LIBVIPS=1`). No local app server or production environment file used.
+- `npm run format` passed; `npm run check` reports **zero new type errors**, 170 existing type diagnostics, 1,519 baseline lint diagnostics and the two already-existing `EpisodeList.tsx` hook-dependency diagnostics. That file is identical to both the task base and fetched main; no rule or baseline was changed. Thus the overall check exits nonzero for existing debt.
+- `cd goodwatch-webapp && node_modules/.bin/vite-node --config app/ui/imports/source-import-test-vite.config.ts scripts/check-experiment-a.tsx` passed: actual SSR for all five selected IDs, no markup on all five controls or a wrong-media-type ID, and the scoped score/advisory corrections.
+- `node --test app/ui/details/titleQuestions.test.ts app/ui/details/title-words.test.ts` passed 31 tests. `python3 -m unittest discover -s scripts -p 'test_gsc*.py'` passed 17 offline sampler tests, including exact URL query filtering. Live baseline exercised all ten inspections and query reads.
+- Pre-treatment public HTML for all ten is 200 on the final check, self canonical and `index, follow`. One earlier Reacher 503 is logged above. Before screenshots captured at 1650×1100; browser checks block non-GET and image-warm writes.
+- Render budget and post-deployment checks will be recorded with the exposure entry.

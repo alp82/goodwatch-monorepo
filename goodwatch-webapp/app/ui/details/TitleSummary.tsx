@@ -1,10 +1,6 @@
 // The title page's Summary section body: the synopsis (whole unless long), every essence tag as a Discover search, then
 // who it's for and who should skip it as two cards side by side.
-import {
-	ArrowUpRightIcon,
-	CheckIcon,
-	XMarkIcon,
-} from "@heroicons/react/20/solid"
+import { ArrowUpRightIcon, CheckIcon, XMarkIcon } from "@heroicons/react/20/solid"
 import { searchNavigationState } from "~/ui/search/search-attribution"
 import { Link } from "@remix-run/react"
 import { useState } from "react"
@@ -12,17 +8,22 @@ import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { foldSynopsis } from "~/ui/details/synopsis-fold"
 import { mediaTextAttributes, presentedText } from "~/ui/media-text/media-text"
 
+import { TitleEditorial } from "~/ui/details/TitleEditorial"
+
 type Media = MovieResult | ShowResult
 
 /** A Discover search for a tag or a trope's name. */
-export const discoverQueryPath = (q: string) =>
-	`/discover?${new URLSearchParams({ q })}`
+export const discoverQueryPath = (q: string) => `/discover?${new URLSearchParams({ q })}`
 
 export function TitleSummary({
 	media,
 	goodFor,
 	skip,
-}: { media: Media; goodFor: string[]; skip: string[] }) {
+}: {
+	media: Media
+	goodFor: string[]
+	skip: string[]
+}) {
 	const tags = media.fingerprint?.essenceTags ?? []
 	const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
 	return (
@@ -32,24 +33,19 @@ export function TitleSummary({
 				<EssenceTags tags={tags} />
 			</div>
 			{(goodFor.length > 0 || skip.length > 0) && (
-				<div
-					className={`grid gap-3 ${goodFor.length && skip.length ? "sm:grid-cols-2" : ""}`}
-				>
+				<div className={`grid gap-3 ${goodFor.length && skip.length ? "sm:grid-cols-2" : ""}`}>
 					<FitCard tone="good" title="Good for" items={goodFor.map(cap)} />
 					<FitCard tone="skip" title="Skip it if" items={skip.map(cap)} />
 				</div>
 			)}
+			<TitleEditorial mediaType={media.mediaType} tmdbId={media.details.tmdb_id} />
 		</div>
 	)
 }
 
 /** The synopsis in one paragraph; "More" continues it in place, in the same size. */
 function SynopsisText({ media }: { media: Media }) {
-	const synopsis = presentedText(
-		media.details,
-		"overview",
-		media.details.synopsis,
-	)
+	const synopsis = presentedText(media.details, "overview", media.details.synopsis)
 	const [open, setOpen] = useState(false)
 	if (!synopsis.text) return null
 	const { shown, hidden, cut } = foldSynopsis(synopsis.text)
@@ -107,7 +103,11 @@ function FitCard({
 	tone,
 	title,
 	items,
-}: { tone: "good" | "skip"; title: string; items: string[] }) {
+}: {
+	tone: "good" | "skip"
+	title: string
+	items: string[]
+}) {
 	if (!items.length) return null
 	const good = tone === "good"
 	const Icon = good ? CheckIcon : XMarkIcon

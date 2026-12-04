@@ -1,0 +1,11 @@
+pair,arm,url,eligibility,change_date,change_version
+1,test,https://goodwatch.app/show/108978-reacher,indexable,,editorial-v1
+1,control,https://goodwatch.app/show/2316-the-office,indexable,,unchanged
+2,test,https://goodwatch.app/show/456-the-simpsons,indexable,,editorial-v1
+2,control,https://goodwatch.app/show/1416-greys-anatomy,indexable,,unchanged
+3,test,https://goodwatch.app/movie/157336-interstellar,indexable,,editorial-v1
+3,control,https://goodwatch.app/movie/27205-inception,indexable,,unchanged
+4,test,https://goodwatch.app/movie/155-the-dark-knight,indexable,,editorial-v1
+4,control,https://goodwatch.app/movie/496243-parasite,indexable,,unchanged
+5,test,https://goodwatch.app/movie/238-the-godfather,indexable,,editorial-v1
+5,control,https://goodwatch.app/movie/863-toy-story-2,indexable,,unchanged

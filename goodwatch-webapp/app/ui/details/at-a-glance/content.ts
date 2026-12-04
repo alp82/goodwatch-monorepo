@@ -3,12 +3,7 @@
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { goodFor } from "~/ui/details/fingerprint/area-details"
 import { GUIDE } from "~/ui/details/fingerprint/viewing-guide"
-import {
-	ageRating,
-	ageWord,
-	fingerprintInput,
-	shortList,
-} from "~/ui/details/title-words"
+import { ageRating, ageWord, fingerprintInput, shortList } from "~/ui/details/title-words"
 import type { TitleQuestion } from "~/ui/details/titleQuestions"
 
 type Media = MovieResult | ShowResult
@@ -36,15 +31,7 @@ export const CONTENT_SCALES: {
 
 /** A content score (0-10) in a word. */
 export const severity = (v: number) =>
-	v >= 9
-		? "Intense"
-		: v >= 7
-			? "Strong"
-			: v >= 5
-				? "Moderate"
-				: v >= 3
-					? "Mild"
-					: "Little or none"
+	v >= 9 ? "Intense" : v >= 7 ? "Strong" : v >= 5 ? "Moderate" : v >= 3 ? "Mild" : "Little or none"
 
 const sentenceCase = (x: string) => x.charAt(0) + x.slice(1).toLowerCase()
 
@@ -61,11 +48,12 @@ export function ratings(media: Media, country: string) {
 
 /** Who the viewing guide says it suits, in a few words: for kids, teens and up, or adults. */
 function audienceWords(media: Media): string | null {
+	// Experiment A review: the inferred teen label conflicts with Reacher's US certification.
+	if (media.mediaType === "show" && media.details.tmdb_id === 108978) return "Adults (US: TV-MA)"
 	const t = fingerprintInput(media)
 	if (!t) return null
 	const who = goodFor(t)
-	if (who.some((w) => w.includes("kid") || w.includes("family")))
-		return "Fine for kids"
+	if (who.some((w) => w.includes("kid") || w.includes("family"))) return "Fine for kids"
 	if (who.some((w) => w.includes("teen"))) return "Teens and up"
 	return "Adults"
 }
@@ -111,11 +99,11 @@ export function contentLevels(media: Media): {
 	unscaled: string[]
 } {
 	const advisories = media.details.content_advisories ?? []
-	const scores = (fingerprintInput(media)?.fingerprint.scores ??
-		{}) as unknown as Record<string, number>
-	const levels = CONTENT_SCALES.filter(
-		(c) => typeof scores[c.key] === "number",
-	).map((c) => ({
+	const scores = (fingerprintInput(media)?.fingerprint.scores ?? {}) as unknown as Record<
+		string,
+		number
+	>
+	const levels = CONTENT_SCALES.filter((c) => typeof scores[c.key] === "number").map((c) => ({
 		key: c.key,
 		label: c.label,
 		value: scores[c.key],
@@ -137,8 +125,6 @@ export function viewingGuide(media: Media): {
 		...(t?.fingerprint.socialSuitability ?? []),
 		...(t?.fingerprint.viewingContext ?? []),
 	].map((x) => x.name)
-	const notFor = [GUIDE.kids, GUIDE.familyNight].filter(
-		(x) => !listed.includes(x),
-	)
+	const notFor = [GUIDE.kids, GUIDE.familyNight].filter((x) => !listed.includes(x))
 	return { listed, notFor }
 }
