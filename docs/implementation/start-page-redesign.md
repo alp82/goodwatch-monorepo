@@ -23,12 +23,13 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
   phone). "Save your taste · It's free" with the amber "Create account" leads into sign-up with the loved titles kept.
   Under that: How GoodWatch works and Where to start.
 - **Members.** The same room and roll without the taste quiz, and the member's lists as tabs over the title card:
-  Something new (the roll, from the member's own taste first), Continue watching, Wishlist, For you, Hot. A list tab
+  Something new (the roll, from the member's own taste first), Your shows, Wishlist, For you, Popular now. A list tab
   fills the results with that list (two rows of the site's cards, its page as the last card where the titles leave a
-  place); its headline is the list's name with "See all N in My shows" under it. The Wishlist and For you show
-  **sixteen titles dealt at random from the whole list** (see [Member lists](#member-lists)). **The dice acts on the
-  open tab:** on Something new it rolls a new roll; on the Wishlist and For you it deals a new sixteen ("Shuffle");
-  on Continue watching and Hot it shuffles the titles the page has; always with the roll's motion. Under the stage:
+  place); its headline is the list's name with "See all N in My shows" under it. Every list shows **sixteen titles**:
+  the Wishlist and For you dealt at random from the whole list, Your shows and Popular now filled in parts (see
+  [Member lists](#member-lists)). **The dice acts on the open tab:** on Something new it rolls a new roll; on the
+  Wishlist and For you it deals a new sixteen ("Shuffle"); on Your shows it deals its Wishlist part anew and keeps the
+  rest in place; on Popular now it shuffles the titles the page has; always with the roll's motion. Under the stage:
   first steps for a member with nothing on any list, then Where to start.
 - **Both.** No search field on the page (the site header has search), no Discover pill, no match percentages, one
   server-rendered H1 ("Find something to watch", visually hidden), and every title, roll and list a real link in the
@@ -43,6 +44,7 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
 | Phone: `t1`'s layouts (results as a two-row grid of eight with Back / More pills; dock sheet and in-page recommendations as a 4 × 2 grid; compact sheet head) | "mobile: t1" |
 | Members: the dice randomizes the order of the selected tab's list | "we need to update the members page so that the dice is randomizing the order for the current tab selected above" |
 | Members: the Wishlist and For you show 16 titles, a random sample of the whole list | Owner, 2026-12-04: "for users, the Wishlist and For you items need to display 16 titles. And by random order, so that any of the xxx can be shown." |
+| Members: Continue watching becomes Your shows (in progress, then new episodes or a new season, then Wishlist shows not started, filled to 16); Hot becomes Popular now (Hot on socials' ranking, then filled to 16 with what is trending this week on the member's services, each part with its own line) | Owner, 2026-12-04: "do both as suggested" |
 | No "Show all" link and no round blue arrows over posters; paging pills instead | Round 10 |
 | The tapped posters are "loved", the suggested ones "Recommended for you"; never "picks" for recommendations | Round 6 |
 | One hidden H1 "Find something to watch" | Round 9 |
@@ -53,7 +55,7 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
 | Area | Files |
 |---|---|
 | Route | `app/routes/_index.tsx` (`START_AFTER_PAINT`, meta, JSON-LD, links `START_SHEETS`) |
-| Loader | `app/server/start-page/loader.server.ts`, `page-rolls.ts` (the page's first rolls), `member.server.ts`, `browse.server.ts` |
+| Loader | `app/server/start-page/loader.server.ts`, `page-rolls.ts` (the page's first rolls), `member.server.ts`, `week-trending.server.ts` (+ `app/domain/week-trending.ts`), `browse.server.ts` |
 | The roll's rules (pure, browser-safe) | `app/domain/start-roll/`: `roll.ts` (the contract), `roll-id.ts`, `deal.ts`, `blends.ts`, `labels.ts`, `tag-menu.ts` |
 | Roll pool and reads | `app/server/start-page/roll-pool.server.ts`, `roll-blends.server.ts`, `tag-choices.server.ts` |
 | Taste read | `app/domain/taste-read.ts` (+ `taste-read.fixture.json`), `app/domain/taste-facts.ts`, `app/server/start-page/taste-facts.server.ts` |
@@ -121,8 +123,54 @@ from the HTML head as before.
 
 A member's lists are read per request (`server/start-page/member.server.ts`); the page is never stored.
 
-- **Continue watching and Hot** carry their first 12 titles (`MEMBER_LIST_SIZE`), in their own order; the dice
-  shuffles those 12.
+- **Every tab** shows up to 16 titles (`MEMBER_DEAL_SIZE`: two full rows of the widest grid, eight across).
+- **Your shows** (was Continue watching; the label says whose and what, beside the Wishlist tab that holds movies)
+  is My shows' groups in four parts, each show once, in this order, filled to 16 (`showPicks`, `yourShows` in
+  `member-data.ts`):
+  1. **In progress**: Continue's Watching shows (active in the last 90 days), in Continue's order (the freshest Next
+     episode first, then the most recent watch). Line: the Next episode ("S2 E1 · Name"), amber.
+  2. **Something new**: a Seen show with new episodes (My shows' `seenNew`, in Continue today), and a Pick up show
+     whose Next episode aired after the day of the member's last watch of it (`newSinceLastWatch`), freshest air date
+     first. Line from the Next episode: "New season · S3 E1" when it opens a season after the first, else
+     "New · S3 E5"; without an episode list, "N new episodes". These come before the quiet Pick up shows: a new
+     season of a show the member follows is more to the point than a show left for months with nothing new.
+  3. **Pick up, nothing new**: the rest of Pick up (Watching, no watch in 90 days), most recent first, with the Next
+     episode line. This keeps today's "Continue, then Pick up" for the shows in progress; the news only moves up.
+  4. **On the Wishlist, not started**: My shows' Start group (Want to See shows not started, best match first, a
+     show that landed on the member's services in the last 14 days first, as the TV and home order it). Line: "On
+     your Wishlist", in the quieter two-line style. On the page they come in this order, not dealt.
+
+  The reads are the ones Continue used: `getTonightParts` (member data and the catalog by key), now with the Next
+  episode of up to 16 shows (`episodeLists`; it was 3, My shows itself reads 30), each from the show's episode list
+  (kept 10 minutes in Valkey), plus one log read for the shows with a gap. That is what lets a Pick up show carry its
+  line and be told apart as new; no new query. One card read for the 16 (plus 4 spare). The page still waits for Your
+  shows, as it waited for Continue. "See all N in My shows" counts all four parts. The tab's link stays My shows.
+  The empty state ("No shows yet") shows only when all four parts are empty.
+
+  **The dice on Your shows** keeps parts 1 to 3 in place and deals part 4 anew from every Wishlist show not started
+  (`dealYourShows`, `list=shows` on the read below), the shows on screen last. Reshuffling the shows in progress would
+  undo the order that says what to watch next; the Wishlist part is the backlog where a new face helps. When the
+  shows in progress fill all 16, or every Wishlist show is on screen and fewer than two are, the dice has nothing to
+  move and is off; with every Wishlist show on screen it reorders just those.
+- **Popular now** (was Hot) is two parts, each title once, up to 16 (`popularTitles`):
+  1. **Hot on socials' ranking**: its titles with a poster (the daily snapshot keeps its top 20), up to 16, each with
+     its place and why it is talked about, as before. The ranking is shown as it is, seen titles too, as the Hot on
+     socials page shows it.
+  2. **Trending this week** fills the places left: TMDB's daily trending as the buzz flow keeps it
+     (`doc.buzz_trending`, up to 100 movies and 100 shows a day), summed over the last 7 days (a title earns 101 −
+     its rank each day it trended; `domain/week-trending.ts`), one read of about 1,300 rows kept an hour in Valkey for
+     everyone (`getWeekTrending`). Only titles on the member's services in their country (the availability index in
+     memory; every title for a member without saved services, and while the country's index loads), not in the
+     ranking, and not seen (scored or tracked) or hidden (Not interested, Dropped), as Not seen yet leaves them out on
+     Discover and For you. Line, in the quieter two-line style: "Trending this week on Netflix" (the first of the
+     member's services on the title's card), or "Trending this week" when none can be named.
+
+  It comes later in the response, as Hot did, and either part alone still makes the list (a failed or empty ranking
+  leaves the trending titles, and the other way round). The tab is there while the member sees Hot on socials
+  (`TALKED_ABOUT_NOW_ROW`), as Hot was. Its headline link and end tile say "The ranking on Hot on socials" and go to
+  `/hot`: the trending part has no page of its own. The dice reorders the 16 on screen, as it did Hot's 12. With
+  today's snapshot (20 titles, 16 with a poster and a card) the ranking alone fills the 16; the trending part shows
+  on a day the ranking has fewer.
 - **The Wishlist and For you** show 16 titles (`MEMBER_DEAL_SIZE`: two full rows of the widest grid, eight across),
   dealt at random from the list's whole **pool** (`dealOrder` in `member-data.ts`: a Fisher-Yates shuffle, every
   order equally likely). The server deals per request and sends the deal in the loader's data, so the browser
@@ -135,18 +183,19 @@ A member's lists are read per request (`server/start-page/member.server.ts`); th
     side by side they share one filter run, so the pool costs one more page of cards per kind than the 12 titles did;
     it is ten deals of 16 before one repeats, and further down the ranking the matches thin out. Without a single
     rating the pool is empty, as before.
-- **Shuffle** on the Wishlist or For you deals a new 16 from the whole pool through `GET /api/start/member-list?list=
-  wishlist|forYou&shown=<keys on screen>` (`routes/api.start.member-list.ts`): signed-in members only (401 otherwise),
+- **Shuffle** on the Wishlist or For you deals a new 16 from the whole pool (on Your shows, its Wishlist part) through
+  `GET /api/start/member-list?list=shows|wishlist|forYou&shown=<keys on screen>` (`routes/api.start.member-list.ts`): signed-in members only (401 otherwise),
   the start reads' checks (GET/HEAD only, no cross-site requests, a limit per client of 60 a minute and 600 an hour),
   `private, no-store`, the page's display language, no writes (no list exposure, no history). The titles on screen go
   to the back of the deal, so the new 16 never repeat the 16 on screen while the list has more than 16 (with 17 to
   31, every title not on screen comes up and the rest is filled from the screen). A list the page has whole (16 or
   fewer) is reordered in place without asking. If the deal can't be read, the dice reorders what is on screen.
-- **Pools kept.** The loader reads both pools fresh (the Wishlist as it is now) and keeps them in process memory per
-  member for 10 minutes (`POOL_KEEP_MS`, at most 2000 pools); a shuffle deals from the kept pool and only reads the
-  16 cards (plus 4 spare for a title the catalog lacks). After 10 minutes, or on another process, the shuffle reads the
+- **Pools kept.** The loader reads the three pools fresh (the lists as they are now) and keeps them in process memory
+  per member for 10 minutes (`POOL_KEEP_MS`, at most 3000 pools; Your shows' pool holds its parts 1 to 3 and the
+  Wishlist shows); a shuffle deals from the kept pool and only reads the 16 cards (plus 4 spare for a title the
+  catalog lacks). After 10 minutes, or on another process, the shuffle reads the
   pool again.
-- **On a phone** the grid is three across, so the two rows show 6 of the 16 (as they showed 6 of the 12 before); on the
+- **On a phone** the grid is three across, so the two rows show 6 of the 16 (the rest behind More); on the
   widest grid the 16 fill both rows and the list's page stays as the headline's link. The places a list waits in
   while it is on its way are two full rows, so nothing moves when it arrives.
 
@@ -227,8 +276,8 @@ Past a limit: 429 with how long to wait, never stored.
 | Continue watching, Wishlist, For you, Hot on socials ("Go deeper" doors) | **Moved** to the tabs over the title card, same order rule (lists with titles first) |
 | Empty, sparse and unread states with their links ("Bring your ratings", "Rate a few titles", "Find a show"), ratings toward 10 | **Kept**, as the note in the results (`ListNote`, `tabs.ts`) |
 | Each list's link to its page and the "See all N" tile | **Kept**: under the tab's headline, and as the last card where the two rows leave it a place |
-| Next episode under a show, Hot's place and why | **Kept** |
-| For you and Hot loading later (Remix `defer`) | **Kept**: their tabs are there from the start with reserved cards, nothing moves when they arrive |
+| Next episode under a show, Hot's place and why | **Kept**, in Your shows and Popular now |
+| For you and Hot loading later (Remix `defer`) | **Kept**: For you and Popular now have their tabs from the start with reserved cards, nothing moves when they arrive |
 | First steps for a member with nothing on any list | **Kept**, under the stage |
 | The room's shelf from the member's lists | **Kept** (a list on show leaves the shelf to the others) |
 | Where to start | **Kept** |
@@ -252,11 +301,14 @@ pages use stayed (Discover's search, My movies' picker, the intro film, How it w
 - Pure rules: `domain/start-roll/*.test.ts` (deal, blends, labels, the two-or-three-tag rule, tag menu, roll ids),
   `domain/taste-read.test.ts`, `domain/taste-facts.test.ts`, `ui/start/roll/roll-model.test.ts` (order, arrivals,
   shuffles, paging), `ui/start/taste/*.test.ts` (loved titles, ranking, recommendations, segments, dock), and
-  `ui/start/member/tabs.test.ts` (tab order, states, the list shuffle, which lists deal anew),
-  `ui/start/member/member-deal.test.ts` (a deal's size, no duplicates, even odds, the titles on screen last).
+  `ui/start/member/tabs.test.ts` (tab order, states, lines, the list shuffle, which lists deal anew, Your shows'
+  fixed places), `ui/start/member/member-deal.test.ts` (a deal's size, no duplicates, even odds, the titles on screen
+  last), `ui/start/member/member-parts.test.ts` (Your shows' parts and lines, news since the last watch, Popular
+  now's fill), `domain/week-trending.test.ts` (the week's points and order).
 - Server: `server/start-page/page-rolls.test.ts` (the loader's deal: period seed, member seed, failure),
   `start-api.test.ts` (origin, methods, limits, input, the member list's query), `recommendations.test.ts`,
-  `member.test.ts` (the reads, the page's deals, the dice's deal and the kept pools).
+  `member.test.ts` (the reads, Your shows and Popular now as the loader builds them, the page's deals, the dice's
+  deals and the kept pools).
 - Render: `ui/start/start-render.test.ts` (one H1, no search, no Discover, no match numbers, the guest's roll and
   results, the stand-in while the pool warms, a member's tabs, first steps), `taste/taste-render.test.ts`,
   `start-sheets.test.ts` (one sheet bundle, nothing of the TV in the first load, the tag menu and film on demand).
