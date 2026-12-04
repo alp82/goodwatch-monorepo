@@ -1,0 +1,3078 @@
+/* PROTOTYPE (start page, round 7) - throwaway, never merge. Variant z5, "Your taste card" (a copy of z2, re-laid).
+   The roll's words stand centered over the painted room like a title card: the name, its line, then one row with
+   its two or three tags as hued words (each opens its choices) and the amber dice. The room is z2's short one:
+   the window behind the words, the sofa whole under the tags and the dice, and right under it the band.
+   A guest's band is two columns (from 1100 px). Left: the rolled results as ONE row of posters, each a love toggle,
+   and under them "Recommended for you", one row of framed cards on a lit tray. Right, sticky: the taste card (the
+   last blocks of this sheet): the loved posters as a fan, the taste in very large type, the count to three and
+   then "Keep this card". Below 1100 px: the results rail, the card, the recommendations, one under the other.
+   A member's page is y1's, under the shorter room.
+   Every class starts with z5-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--z5-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--z5-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand between the dice and the posters, so the window and the sofa sit high
+     on the screen and the bookcases fade into the night at its sides. */
+
+.z5-page {
+	--z5-bg: var(--color-gray-900, #101828);
+	--z5-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.z5-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.z5-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.z5-stage {
+	/* The screen under the site's header. */
+	--z5-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--z5-pad: 16px;
+	--z5-n: 3;
+	--z5-gx: 10px;
+	--z5-gy: 14px;
+	/* The page's column, and the list's (a guest's list stands beside the taste column on a wide screen). */
+	--z5-page: calc(min(100cqw, 1280px) - var(--z5-pad) * 2);
+	--z5-col: var(--z5-page);
+	--z5-cw: calc((var(--z5-col) - (var(--z5-n) - 1) * var(--z5-gx)) / var(--z5-n));
+	--z5-ph: calc(var(--z5-cw) * 1.5);
+	--z5-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--z5-strip: 46px;
+	--z5-head: 80px;
+	--z5-line: 42px;
+	--z5-gap: 60px;
+	--z5-tags: 112px;
+	--z5-dice: 52px;
+	--z5-gap-top: calc(var(--z5-strip) + var(--z5-head) + var(--z5-line) + 2px);
+	--z5-ctrl-top: calc(var(--z5-gap-top) + var(--z5-gap));
+	/* Where the posters begin. */
+	--z5-top: calc(var(--z5-ctrl-top) + var(--z5-tags) + 10px + var(--z5-dice) + 8px + var(--z5-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--z5-seat: 0.648;
+	--z5-sink: 24px;
+
+	--z5-iw: 100cqw;
+	--z5-ih: calc(var(--z5-iw) * var(--start-hw));
+	--start-img-w: var(--z5-iw);
+	--start-img-h: var(--z5-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--z5-ctrl-top) + var(--z5-sink) - var(--z5-ih) * var(--z5-seat));
+	/* Where the painting ends. */
+	--z5-img-b: calc(var(--start-img-top) + var(--z5-ih));
+	background: var(--z5-bg);
+	/* The painting is cut at the stage's edges without making the stage a scroller: the taste column sticks to the
+	   screen, not to the stage. */
+	overflow: clip;
+}
+/* A guest's list below 1100 px is one rail: a poster's width is its own, two and a half in sight on a phone. */
+.start-stage.z5-stage[data-z5-guest] {
+	--z5-cw: max(120px, calc((var(--z5-page) + var(--z5-pad) - 2.6 * var(--z5-gx)) / 2.62));
+}
+@media (min-width: 640px) {
+	.start-stage.z5-stage {
+		--z5-pad: 32px;
+		--z5-n: 4;
+		--z5-gx: 14px;
+		--z5-gy: 18px;
+	}
+	.start-stage.z5-stage[data-z5-guest] {
+		--z5-gx: 12px;
+		--z5-cw: 148px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.z5-stage {
+		--z5-n: 5;
+		--z5-barh: 36px;
+		--z5-strip: 56px;
+		--z5-head: 104px;
+		--z5-line: 48px;
+		--z5-gap: 104px;
+		--z5-tags: 76px;
+		--z5-dice: 58px;
+		--z5-seat: 0.7;
+		--z5-sink: -24px;
+		--z5-top: calc(var(--z5-ctrl-top) + var(--z5-tags) + 14px + var(--z5-dice) + 12px + var(--z5-barh));
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.z5-stage {
+		--z5-n: 7;
+	}
+}
+/* The title card (from 1024 px). `--z5-cardh` is the words' height (the name, its line, then the tags and the dice in one row);
+   `--z5-band` the strip of room kept clear under them, where the sofa stands (with the bar over its foot). The
+   painting's height follows from it: the sofa (18% of the painting) fills the band and the bar, its foot (70%)
+   where the posters begin. On a low screen the band is short and the sofa's back stands behind the tags. */
+@media (min-width: 1024px) {
+	.start-stage.z5-stage {
+		--z5-strip: 52px;
+		--z5-head: 64px;
+		--z5-line: 28px;
+		--z5-ctrl: 64px;
+		--z5-tags: 64px;
+		--z5-dice: 56px;
+		--z5-card-top: var(--z5-strip);
+		--z5-cardh: calc(var(--z5-head) + var(--z5-line) + 10px + var(--z5-ctrl));
+		--z5-band: clamp(34px, calc(48px + (var(--z5-v) - 836px) * 0.4), 150px);
+		--z5-top: calc(var(--z5-card-top) + var(--z5-cardh) + var(--z5-band) + var(--z5-barh));
+		--z5-ih: clamp(520px, calc((var(--z5-band) + var(--z5-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--z5-iw: calc(var(--z5-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--z5-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--z5-top) - var(--z5-ih) * 0.7);
+		/* The middle of the words, for the night behind them. */
+		--z5-cy: calc(var(--z5-card-top) + var(--z5-cardh) * 0.5);
+	}
+}
+/* Side by side: the taste card's width, the gap, and what is left for the results: four across, then five.
+   `--z5-tcard-h`: the taste card is as tall as the screen under the title card allows (it ends 12 px over the screen's
+   foot on arrival), within reason. */
+@media (min-width: 1100px) {
+	.start-stage.z5-stage[data-z5-guest] {
+		--z5-side: 420px;
+		--z5-colgap: 24px;
+		--z5-n: 4;
+		--z5-gx: 12px;
+		--z5-gy: 18px;
+		--z5-barh: 40px;
+		--z5-col: calc(var(--z5-page) - var(--z5-side) - var(--z5-colgap));
+		--z5-cw: calc((var(--z5-col) - (var(--z5-n) - 1) * var(--z5-gx)) / var(--z5-n));
+		--z5-tcard-h: clamp(392px, calc(var(--z5-v) - var(--z5-top) + var(--z5-barh) - 12px), 600px);
+	}
+}
+@media (min-width: 1200px) {
+	.start-stage.z5-stage[data-z5-guest] {
+		--z5-n: 5;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.z5-stage {
+		--z5-n: 8;
+	}
+	.start-stage.z5-stage[data-z5-guest] {
+		--z5-n: 5;
+		--z5-side: 456px;
+		--z5-colgap: 28px;
+	}
+}
+
+.z5-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.z5-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--z5-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--z5-ctrl-top) + var(--z5-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--z5-top) - var(--z5-barh) - 16px),
+			var(--z5-bg) min(calc(var(--z5-img-b) - 2px), calc(var(--z5-top) + var(--z5-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--z5-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--z5-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.z5-veil {
+		--z5-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--z5-top) - var(--z5-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--z5-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--z5-top) + var(--z5-ph) * 0.45),
+				var(--z5-bg) min(calc(var(--z5-img-b) - 2px), calc(var(--z5-top) + var(--z5-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--z5-cardh) * 0.62) at 50% var(--z5-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--z5-bg) 0,
+				var(--z5-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--z5-bg) 97%
+				)
+				var(--z5-il) var(--start-img-top) / var(--z5-iw) var(--z5-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--z5-bg) calc(var(--z5-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--z5-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--z5-il) + var(--z5-iw) - 44px),
+				var(--z5-bg) calc(var(--z5-il) + var(--z5-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.z5-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--z5-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--z5-hue), transparent 76%);
+	opacity: 0.12;
+	animation: z5-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.z5-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--z5-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes z5-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.z5-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.z5-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.z5-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.z5-gap {
+	flex: none;
+	height: var(--z5-gap);
+}
+.z5-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.z5-top {
+		height: calc(var(--z5-top) - var(--z5-barh));
+	}
+	.z5-card {
+		align-items: center;
+		height: var(--z5-cardh);
+		padding-inline: 32px;
+	}
+	.z5-gap {
+		display: none;
+	}
+	.z5-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.z5-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--z5-strip);
+	padding-top: 6px;
+}
+.z5-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.z5-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.z5-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.z5-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.z5-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.z5-pitch a:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.z5-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.z5-strip {
+		padding-top: 14px;
+	}
+	.z5-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.z5-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.z5-strip-mid {
+		grid-column: 2;
+	}
+	.z5-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.z5-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.z5-doors::-webkit-scrollbar {
+	display: none;
+}
+.z5-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.z5-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.z5-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.z5-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.z5-reel {
+	position: relative;
+	height: var(--z5-row);
+}
+.z5-reel[data-rolling] {
+	overflow: hidden;
+}
+.z5-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.z5-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--z5-row);
+	min-width: 0;
+}
+.z5-reel[data-rolling] > .z5-reel-strip {
+	will-change: transform;
+	animation: z5-reel var(--z5-dur, 760ms) both;
+	animation-delay: var(--z5-delay, 0ms);
+}
+.z5-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes z5-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--z5-row) * var(--z5-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--z5-row) * var(--z5-rows) * -1));
+	}
+}
+
+.z5-head {
+	--z5-row: var(--z5-head);
+	--z5-dur: 640ms;
+}
+.z5-head .z5-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.z5-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.z5-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.z5-name-long {
+	font-size: 25px;
+}
+.z5-name-longer {
+	font-size: 22px;
+}
+.z5-line {
+	--z5-row: var(--z5-line);
+	--z5-dur: 620ms;
+	--z5-delay: 110ms;
+	margin-top: 2px;
+}
+.z5-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.z5-head .z5-reel-row {
+		padding-bottom: 6px;
+	}
+	.z5-kicker {
+		margin-bottom: 6px;
+	}
+	.z5-name {
+		font-size: 40px;
+	}
+	.z5-name-long {
+		font-size: 36px;
+	}
+	.z5-name-longer {
+		font-size: 32px;
+	}
+	.z5-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1024px) {
+	.z5-head .z5-reel-row {
+		padding-bottom: 3px;
+	}
+	.z5-kicker {
+		margin-bottom: 2px;
+	}
+	.z5-name {
+		font-size: 40px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.z5-name-long {
+		font-size: 36px;
+	}
+	.z5-name-longer {
+		font-size: 31px;
+	}
+	.z5-name-longest {
+		font-size: 27px;
+	}
+	.z5-line {
+		margin-top: 0;
+	}
+	.z5-line-text {
+		max-width: none;
+		font-size: 16px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.z5-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+/* The title card: the tags and the dice in one row. The dice has its own place just right of the middle and never
+   moves; the tags stand left of it and grow away from it, so a roll changes the words and nothing else. */
+@media (min-width: 1024px) {
+	.z5-ctrl {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: center;
+		column-gap: 30px;
+		width: 100%;
+		max-width: 1216px;
+		height: var(--z5-ctrl);
+		margin-top: 10px;
+		padding-inline: 0;
+		/* Tags are wider than the dice, more often than not: the pair stands a little right of the middle. */
+		transform: translateX(64px);
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.z5-tags-box {
+	width: 100%;
+}
+.z5-tags {
+	--z5-row: var(--z5-tags);
+	--z5-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.z5-tags .z5-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.z5-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.z5-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.z5-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.z5-tag:hover .z5-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.z5-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.z5-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z5-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.z5-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.z5-tag[aria-expanded="true"] .z5-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.z5-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--z5-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.z5-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.z5-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.z5-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.z5-tag[data-kept] .z5-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.z5-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.z5-tag-row[data-size="1"] .z5-tag-name {
+		font-size: 20px;
+	}
+	.z5-tag-row[data-size="2"] .z5-tag-name {
+		font-size: 17px;
+	}
+	.z5-tag-row[data-size="3"] .z5-tag-name {
+		font-size: 15px;
+	}
+	.z5-tag-row[data-size="2"] .z5-tag {
+		padding-inline: 9px;
+	}
+	.z5-tag-row[data-size="3"] .z5-tag {
+		padding-inline: 7px;
+	}
+	.z5-tag-row .z5-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.z5-tag-row[data-size="2"] .z5-tag-name,
+	.z5-tag-row[data-size="3"] .z5-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.z5-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.z5-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.z5-tag-add:hover .z5-tag-plus,
+.z5-tag-add[aria-expanded="true"] .z5-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.z5-tags .z5-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.z5-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.z5-tag-name {
+		font-size: 26px;
+	}
+	.z5-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1024px) {
+	.z5-tags-box {
+		min-width: 0;
+	}
+	/* Long names step down in size, so the tags stand whole beside the dice (model.ts `tagsWide`). */
+	.z5-tag-row[data-wide="1"] .z5-tag-name {
+		font-size: 19px;
+		line-height: 30px;
+	}
+	.z5-tag-row[data-wide="2"] .z5-tag-name {
+		font-size: 16px;
+		line-height: 30px;
+	}
+	.z5-tag-row[data-wide="1"] .z5-tag,
+	.z5-tag-row[data-wide="2"] .z5-tag {
+		padding-inline: 9px;
+	}
+	.z5-tags .z5-reel-row {
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0 14px;
+	}
+	.z5-tag {
+		gap: 2px;
+		padding: 6px 13px 7px;
+	}
+	.z5-tag-name {
+		font-size: 25px;
+	}
+	.z5-tag-foot {
+		font-size: 10.5px;
+	}
+	.z5-tag-plus {
+		width: 30px;
+		height: 30px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.z5-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.z5-go {
+		margin-top: 14px;
+	}
+}
+
+.z5-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--z5-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.z5-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.z5-dice:active {
+	transform: scale(0.96);
+}
+.z5-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.z5-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.z5-die {
+	width: 26px;
+	height: 26px;
+}
+.z5-dice[data-rolled] .z5-die {
+	animation: z5-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes z5-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.z5-dice[data-busy] .z5-die {
+	animation: z5-spin 0.7s linear infinite;
+}
+@keyframes z5-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.z5-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.z5-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.z5-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.z5-dice {
+		padding: 0 28px 0 9px;
+	}
+	.z5-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.z5-go {
+		align-items: flex-start;
+		width: auto;
+		margin-top: 0;
+	}
+	.z5-dice {
+		gap: 12px;
+		padding: 0 28px 0 8px;
+	}
+	.z5-dice-disc {
+		width: 42px;
+		height: 42px;
+	}
+	.z5-die {
+		width: 26px;
+		height: 26px;
+	}
+	.z5-dice-label {
+		font-size: 20px;
+	}
+}
+
+/* The dice's box (one dice: it just rolls). */
+.z5-go-in {
+	position: relative;
+	display: inline-flex;
+	max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.z5-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.z5-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.z5-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.z5-results {
+		margin-top: 0;
+	}
+}
+.z5-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--z5-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.z5-bar > * {
+	pointer-events: auto;
+}
+.z5-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.z5-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.z5-trail::-webkit-scrollbar {
+	display: none;
+}
+.z5-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.z5-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: z5-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.z5-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--z5-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.z5-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.z5-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.z5-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z5-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes z5-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.z5-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--z5-n), minmax(0, 1fr));
+	gap: var(--z5-gy) var(--z5-gx);
+}
+.z5-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.z5-grid[data-z5-spark] {
+	min-height: calc(var(--z5-ph) * 2 + var(--z5-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--z5-n` above). Scripts then count for themselves. */
+.z5-grid[data-z5-base]:not([data-z5-love]) > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.z5-grid[data-z5-base]:not([data-z5-love]) > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.z5-grid[data-z5-base]:not([data-z5-love]) > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.z5-grid[data-z5-base]:not([data-z5-love]) > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.z5-grid[data-z5-base]:not([data-z5-love]) > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.z5-grid[data-roll] > li {
+	animation: z5-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes z5-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.z5-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--z5-ph) * 0.9);
+}
+.z5-grid-empty[data-roll] {
+	animation: z5-fade 0.4s ease-out 0.15s both;
+}
+.z5-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.z5-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.z5-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.z5-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.z5-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.z5-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.z5-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.z5-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.z5-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.z5-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.z5-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.z5-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* A member's "Show all", under the two rows: the one way on, to the spark's own page. */
+.z5-more {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.z5-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	font-size: 14px;
+	outline: none;
+}
+.z5-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z5-show svg {
+	width: 17px;
+	height: 17px;
+	transition: transform 0.2s ease-out;
+}
+.z5-show:hover svg {
+	transform: translateX(2px);
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The one slim bar under the header (Bar.tsx): the roll again, once the dice has scrolled away, and the taste
+   where its panel can't be seen (the loved posters in small, the traits in their colors). */
+
+.z5-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z5-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.z5-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.12),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.z5-mini[data-z5-taste] .z5-mini-in {
+	padding-left: 8px;
+}
+.z5-mini[data-on] .z5-mini-in {
+	pointer-events: auto;
+}
+.z5-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+/* The taste, in small: a tap goes to its panel. */
+.z5-mini-taste {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	height: 44px;
+	padding: 0 10px 0 6px;
+	border-radius: 999px;
+	cursor: pointer;
+	text-align: left;
+	outline: none;
+	transition: background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.z5-mini-taste:hover {
+		background: rgb(255 255 255 / 0.06);
+	}
+}
+.z5-mini-taste:active {
+	background: rgb(255 255 255 / 0.1);
+}
+.z5-mini-taste:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z5-mini-fan {
+	display: flex;
+	flex: none;
+	align-items: center;
+	padding-left: 9px;
+}
+.z5-mini-keep {
+	display: block;
+	width: 22px;
+	height: 33px;
+	margin-left: -9px;
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.85),
+		0 2px 6px rgb(0 0 0 / 0.5);
+}
+.z5-mini-keep:nth-child(odd) {
+	transform: rotate(-4deg);
+}
+.z5-mini-keep:nth-child(even) {
+	transform: rotate(3deg);
+}
+.z5-mini-keep[data-z5-flying] {
+	position: relative;
+	z-index: 2;
+	will-change: transform;
+}
+.z5-mini-keep img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	object-fit: cover;
+}
+.z5-mini-words {
+	display: -webkit-box;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 17px;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.z5-mini-words i {
+	margin-inline: 5px;
+	font-style: normal;
+	color: rgb(255 255 255 / 0.4);
+}
+.z5-mini-words b {
+	font-weight: 700;
+}
+.z5-mini-reading {
+	color: rgb(156 163 175);
+}
+.z5-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.z5-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.z5-mini-roll .z5-die {
+	width: 20px;
+	height: 20px;
+}
+.z5-mini-roll-short {
+	display: none;
+}
+/* Beside the taste a phone has room for the short word only. */
+@media (max-width: 639.98px) {
+	.z5-mini[data-z5-taste] .z5-mini-roll-long {
+		display: none;
+	}
+	.z5-mini[data-z5-taste] .z5-mini-roll-short {
+		display: inline;
+	}
+}
+
+@keyframes z5-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: How GoodWatch works and Where to start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.z5-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.z5-discover-rest {
+		display: none;
+	}
+}
+@media (min-width: 1024px) {
+	.z5-discover-rest[data-z5-guest] {
+		display: none;
+	}
+}
+.z5-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.z5-reel[data-rolling] > .z5-reel-strip {
+		animation: z5-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z5-reel-row[aria-hidden] {
+		display: none;
+	}
+	.z5-grid[data-roll] > li {
+		animation: z5-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z5-dice,
+	.z5-mini,
+	.z5-mini-taste,
+	.z5-tag-chev,
+	.z5-show svg {
+		transition: none;
+	}
+	.z5-dice:hover,
+	.z5-dice:active {
+		transform: none;
+	}
+	.z5-dice[data-rolled] .z5-die,
+	.z5-dice[data-busy] .z5-die,
+	.z5-crumb,
+	.z5-glow,
+	.z5-grid-empty[data-roll] {
+		animation: none;
+	}
+}
+
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 7, a guest's page: the band. The results are what they tap, and the taste answers beside them.
+   - below 1100 px: the results are one rail, the taste panel stands under it, the rolls so far under that;
+   - from 1100 px: two columns. Left, the results in two rows of smaller posters (four across, five from 1200 px),
+     the prompt and "Show all" on their top edge, the rolls so far at their foot. Right, the taste column: it sticks
+     under the site's header while the page scrolls, until the band ends. */
+
+.z5-duo {
+	position: relative;
+	display: grid;
+	grid-template: "results" auto "side" auto "recs" auto "trail" auto / minmax(0, 1fr);
+	flex: none;
+	pointer-events: none;
+}
+.z5-duo > * {
+	pointer-events: auto;
+}
+.z5-duo {
+	margin-top: 8px;
+}
+.z5-duo > .z5-results {
+	margin-top: 0;
+}
+@media (min-width: 768px) {
+	.z5-duo {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.z5-duo {
+		margin-top: 0;
+	}
+}
+.z5-duo > .z5-results {
+	grid-area: results;
+	min-width: 0;
+	padding-bottom: 0;
+}
+/* Over the results' cards (their marks stand at 34), so a loved poster flies into the card's fan above everything. */
+.z5-side {
+	position: relative;
+	z-index: 40;
+	grid-area: side;
+	min-width: 0;
+	margin-top: 4px;
+}
+@media (min-width: 1100px) {
+	.z5-duo {
+		grid-template: "results side" auto "recs side" auto "trail side" minmax(0, 1fr) / minmax(0, 1fr) var(--z5-side);
+		column-gap: var(--z5-colgap);
+		align-items: start;
+	}
+	.z5-side {
+		margin-top: 0;
+	}
+	.z5-duo > .z5-trail-row {
+		align-self: start;
+		margin-top: 10px;
+	}
+}
+/* The card sticks where the screen can hold all of it under the header: nothing in it ever scrolls. */
+@media (min-width: 1100px) and (min-height: 520px) {
+	.z5-side {
+		position: sticky;
+		top: calc(4rem + 10px);
+	}
+}
+
+/* A guest's list is one rail at every width. It has the room over and under its cards that a loved poster's ring
+   and heart reach into. Below 1100 px it bleeds to the screen's edges and is swiped; beside the card exactly four
+   or five posters stand in sight, and the arrows on the top edge bring the next ones. */
+.z5-grid[data-z5-love] {
+	display: flex;
+	gap: var(--z5-gx);
+	margin: -12px calc(var(--z5-pad) * -1) 0;
+	padding: 12px var(--z5-pad) 8px;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: var(--z5-pad);
+	scrollbar-width: none;
+}
+.z5-grid[data-z5-love]::-webkit-scrollbar {
+	display: none;
+}
+.z5-grid[data-z5-love] > li {
+	flex: none;
+	width: var(--z5-cw);
+	scroll-snap-align: start;
+}
+.z5-grid[data-z5-love][data-z5-spark] {
+	min-height: calc(var(--z5-ph) + 20px);
+}
+@media (min-width: 1100px) {
+	.z5-grid[data-z5-love] {
+		--z5-rp: 10px;
+		margin-inline: calc(var(--z5-rp) * -1);
+		padding-inline: var(--z5-rp);
+		scroll-padding-inline: var(--z5-rp);
+	}
+}
+
+/* What a tap does, on the results' top edge. */
+.z5-prompt {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 14px;
+	line-height: 20px;
+	color: rgb(229 231 235);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+.z5-prompt > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.z5-prompt b {
+	font-weight: 700;
+	color: #fff;
+}
+.z5-prompt-heart {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: #fbbf24;
+	filter: drop-shadow(0 1px 3px rgb(3 7 18 / 0.9));
+}
+/* What the taps bring, said where the edge has room for it: under the list, or beside it. */
+.z5-prompt-then,
+.z5-prompt-lead {
+	display: none;
+}
+@media (min-width: 480px) {
+	.z5-prompt-lead {
+		display: inline;
+	}
+}
+@media (min-width: 768px) {
+	.z5-prompt {
+		gap: 8px;
+		font-size: 15px;
+	}
+	.z5-prompt-heart {
+		width: 18px;
+		height: 18px;
+	}
+	.z5-prompt-below {
+		display: inline;
+	}
+}
+@media (min-width: 1100px) {
+	.z5-prompt-below {
+		display: none;
+	}
+}
+@media (min-width: 1280px) {
+	.z5-prompt-beside {
+		display: inline;
+	}
+}
+
+/* "Show all": the one way on, to the spark's own page. A quiet pill at the end of the top edge. */
+.z5-bar-end {
+	display: flex;
+	flex: none;
+	align-items: center;
+	margin-left: auto;
+}
+/* The rail's arrows (beside the card, where the rail shows exactly one row's worth). */
+.z5-arrows {
+	display: none;
+	flex: none;
+	gap: 4px;
+	margin-right: 8px;
+}
+@media (min-width: 1100px) {
+	.z5-arrows {
+		display: inline-flex;
+	}
+}
+.z5-arrow-btn {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.6);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out,
+		opacity 0.15s ease-out;
+}
+/* A finger's target, larger than the button. */
+.z5-arrow-btn::before {
+	content: "";
+	position: absolute;
+	inset: -8px -2px;
+}
+.z5-arrow-btn svg {
+	width: 17px;
+	height: 17px;
+}
+.z5-arrow-btn:disabled {
+	cursor: default;
+	opacity: 0.32;
+}
+@media (hover: hover) {
+	.z5-arrow-btn:not(:disabled):hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.92);
+	}
+}
+.z5-arrow-btn:not(:disabled):active {
+	background: rgb(3 7 18);
+}
+.z5-arrow-btn:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z5-pill {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 28px;
+	padding: 0 9px 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: #fcd34d;
+	background: rgb(3 7 18 / 0.6);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* A finger's target, taller than the pill. */
+.z5-pill::before {
+	content: "";
+	position: absolute;
+	inset: -8px -4px;
+}
+.z5-pill {
+	position: relative;
+}
+.z5-pill svg {
+	width: 15px;
+	height: 15px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.z5-pill:hover {
+		color: #fde68a;
+		background: rgb(3 7 18 / 0.9);
+	}
+	.z5-pill:hover svg {
+		transform: translateX(2px);
+	}
+}
+.z5-pill:active {
+	background: rgb(3 7 18 / 0.95);
+}
+.z5-pill:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* A poster that is the love toggle (the kit's LovePoster, the start page's own `loved-*`). Here, under z5-love only:
+   its "i" is smaller and quieter, and says what it does; a pointer over a poster shows the heart a tap will pin. */
+.z5-love {
+	position: relative;
+}
+.z5-love .loved-info {
+	width: 26px;
+	height: 26px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.z5-love .loved-info svg {
+	width: 17px;
+	height: 17px;
+}
+/* A finger's target, a little larger than the mark. */
+.z5-love .loved-info::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.z5-love .loved-info:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A touch screen shows it on every poster: there it is a mark more than a button. */
+@media (hover: none) {
+	.z5-love .loved-info {
+		width: 24px;
+		height: 24px;
+		color: rgb(255 255 255 / 0.9);
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: none;
+	}
+	.z5-love .loved-info svg {
+		width: 16px;
+		height: 16px;
+	}
+	.z5-love .loved-info::before {
+		inset: -6px;
+	}
+}
+@media (hover: hover) {
+	.z5-love .loved-info:hover {
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.92);
+	}
+	.z5-love .loved-info::after {
+		content: "Open title";
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 6px);
+		padding: 3px 8px;
+		border-radius: 6px;
+		pointer-events: none;
+		white-space: nowrap;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 16px;
+		color: #fff;
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity 0.12s ease-out;
+	}
+	.z5-love .loved-info:hover::after,
+	.z5-love .loved-info:focus-visible::after {
+		opacity: 1;
+	}
+	/* The heart to come, where the tap pins it. */
+	.z5-love::after {
+		content: "";
+		position: absolute;
+		top: -7px;
+		right: -7px;
+		z-index: 34;
+		width: 26px;
+		height: 26px;
+		border-radius: 999px;
+		pointer-events: none;
+		background: rgb(3 7 18 / 0.92)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
+		box-shadow:
+			inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+			0 3px 10px rgb(0 0 0 / 0.5);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity 0.15s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.z5-love:hover::after {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+	.z5-love:has([data-loved])::after,
+	.z5-love:has(.loved-info:hover)::after {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+/* The rolls so far: under the recommendations, at the page's (side by side: the left column's) foot. The row is there before
+   the second roll, so that roll moves nothing. */
+.z5-trail-row {
+	display: flex;
+	grid-area: trail;
+	align-items: center;
+	min-width: 0;
+	height: 44px;
+	margin-top: 6px;
+	pointer-events: none;
+}
+.z5-trail-row > * {
+	pointer-events: auto;
+}
+/* Side by side, the row is the left column's foot: the rolls so far, and the way to Discover at its end. */
+.z5-trail-discover {
+	display: none;
+}
+@media (min-width: 1100px) {
+	.z5-trail-row {
+		gap: 16px;
+	}
+	.z5-trail-row .z5-trail {
+		flex: 0 1 auto;
+		max-width: none;
+	}
+	.z5-trail-discover {
+		display: flex;
+		flex: none;
+		align-items: center;
+		height: 32px;
+		margin-left: auto;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+	}
+}
+.z5-trail-row .z5-trail {
+	max-width: 100%;
+}
+.z5-trail-row .z5-crumb {
+	background: rgb(3 7 18 / 0.7);
+}
+@media (hover: hover) {
+	.z5-trail-row .z5-crumb:hover {
+		background: rgb(3 7 18 / 0.95);
+	}
+}
+.z5-trail-row .z5-crumb[aria-current="true"] {
+	background: #fff;
+}
+
+
+/* ---------------------------------------------------------------------------------------------------------
+   The taste card (Card.tsx): ONE object. A tall card in the site's warm night: lamp light from its top left corner,
+   an edge that catches it (amber going over into a thin white line), a facet of sheen. Head: "Your taste" and the
+   loved posters as a small fan. Middle: the taste set in type (Say.tsx), very large, over a soft light made of the
+   traits' own colors. Foot: the count to three, then "Keep this card".
+   Blank (nothing loved): the same card as a dashed outline.
+   Its height is fixed (`--z5-tcard-h`), so nothing a tap brings moves the page. */
+
+.z5-tcard {
+	--z5-cp: 20px;
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	grid-template: "head" auto "say" minmax(0, 1fr) "foot" auto / minmax(0, 1fr);
+	row-gap: 10px;
+	height: var(--z5-tcard-h, 412px);
+	padding: 18px var(--z5-cp) 18px;
+	border-radius: 22px;
+}
+.z5-tcard-blank,
+.z5-tcard-face,
+.z5-tcard-edge {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	transition: opacity 0.5s ease-out;
+}
+/* Blank: an outline to fill in. */
+.z5-tcard-blank {
+	border: 1.5px dashed rgb(255 255 255 / 0.22);
+	background: rgb(3 7 18 / 0.74);
+}
+.z5-tcard[data-z5-tcard="loved"] .z5-tcard-blank {
+	opacity: 0;
+}
+/* The face: warm night. The lamp's light falls on its top left corner and is gone by the middle. */
+.z5-tcard-face {
+	overflow: hidden;
+	background:
+		radial-gradient(125% 85% at 0% 0%, rgb(251 191 36 / 0.19), rgb(251 191 36 / 0.06) 36%, transparent 60%),
+		linear-gradient(168deg, rgb(33 26 17) 0%, rgb(17 17 28) 40%, rgb(6 9 20) 100%);
+	box-shadow:
+		0 30px 60px -22px rgb(0 0 0 / 0.85),
+		0 0 0 1px rgb(3 7 18 / 0.6);
+	opacity: 0;
+}
+.z5-tcard[data-z5-tcard="loved"] .z5-tcard-face {
+	opacity: 1;
+}
+/* A facet of sheen across the top left corner, as on a laminated card: one quiet, straight edge. */
+.z5-tcard-face::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		122deg,
+		rgb(255 255 255 / 0.065) 0%,
+		rgb(255 255 255 / 0.02) 27%,
+		rgb(255 255 255 / 0) 27.3%
+	);
+}
+/* The edge: a hairline that catches the lamp at the top left, thins to white, and warms again at the far corner. */
+.z5-tcard-edge {
+	z-index: 1;
+	padding: 1px;
+	background: linear-gradient(
+		148deg,
+		rgb(253 230 138 / 0.8) 0%,
+		rgb(251 191 36 / 0.36) 14%,
+		rgb(255 255 255 / 0.12) 40%,
+		rgb(255 255 255 / 0.07) 72%,
+		rgb(251 191 36 / 0.34) 100%
+	);
+	/* Only the 1 px of padding shows. */
+	-webkit-mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask-composite: exclude;
+	opacity: 0;
+}
+.z5-tcard[data-z5-tcard="loved"] .z5-tcard-edge {
+	opacity: 0.7;
+}
+/* Three loved: the card is the visitor's to keep, and its edge is fully lit. */
+.z5-tcard[data-z5-enough] .z5-tcard-edge {
+	opacity: 1;
+}
+/* A glint that follows the pointer (Card.tsx sets where). */
+.z5-tcard-glint {
+	position: absolute;
+	top: -170px;
+	left: -170px;
+	width: 340px;
+	height: 340px;
+	border-radius: 999px;
+	background: radial-gradient(closest-side, rgb(255 255 255 / 0.075), transparent);
+	opacity: 0;
+	transform: translate(var(--z5-gx, 50%), var(--z5-gy, 50%));
+	transition: opacity 0.3s ease-out;
+}
+@media (hover: hover) {
+	.z5-tcard[data-z5-tcard="loved"]:hover .z5-tcard-glint {
+		opacity: 1;
+	}
+}
+/* A slow sheen across the whole card, once, when it becomes the visitor's to keep. */
+.z5-tcard-sweep {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(104deg, transparent 36%, rgb(255 255 255 / 0.11) 50%, transparent 64%);
+	transform: translateX(-100%);
+	animation: z5-sweep 1.25s ease-out 0.25s both;
+}
+@keyframes z5-sweep {
+	to {
+		transform: translateX(100%);
+	}
+}
+
+/* The taste's own light: one soft pool per trait, in its color, behind its line. A pool's place is a number
+   (Card.tsx), turned into a transform here, so a change of the taste is a glide and a fade. Its strongest point
+   is a quarter of the color over near-black: the words over it keep their contrast (measured: shot-z5-contrast.mjs). */
+.z5-aura {
+	position: absolute;
+	inset: 0;
+}
+.z5-aura i {
+	--z5-px: -22%;
+	--z5-py: 22%;
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 86%;
+	height: 44%;
+	background: radial-gradient(closest-side, var(--z5-hue), transparent);
+	opacity: 0.26;
+	transform: translate(var(--z5-px), var(--z5-py));
+	transition:
+		transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1),
+		opacity 0.7s ease-out;
+	animation: z5-aura-in 0.9s ease-out backwards;
+}
+@keyframes z5-aura-in {
+	from {
+		opacity: 0;
+	}
+}
+.z5-aura i[data-gone] {
+	opacity: 0;
+}
+.z5-aura i[data-z5-at="1"] {
+	--z5-px: 36%;
+	--z5-py: 62%;
+}
+.z5-aura i[data-z5-at="2"] {
+	--z5-px: -14%;
+	--z5-py: 100%;
+}
+.z5-aura i[data-z5-of="2"][data-z5-at="0"] {
+	--z5-py: 34%;
+}
+.z5-aura i[data-z5-of="2"][data-z5-at="1"] {
+	--z5-px: 32%;
+	--z5-py: 86%;
+}
+
+/* --- The head: whose card this is, and what it is made from. */
+.z5-tcard-head {
+	position: relative;
+	z-index: 3;
+	display: flex;
+	grid-area: head;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	height: 60px;
+}
+.z5-tcard-name {
+	min-width: 0;
+	padding-top: 2px;
+}
+.z5-tcard-kicker {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 16px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: #fbbf24;
+}
+.z5-tcard-kicker svg {
+	flex: none;
+	width: 14px;
+	height: 14px;
+}
+.z5-tcard-brand {
+	margin-top: 5px;
+	font-size: 13px;
+	font-weight: 800;
+	line-height: 16px;
+	letter-spacing: -0.005em;
+	color: rgb(255 255 255 / 0.62);
+}
+.z5-tcard-brand b {
+	font-weight: 800;
+	color: rgb(251 191 36 / 0.72);
+}
+.z5-tcard[data-z5-tcard="blank"] .z5-tcard-kicker {
+	color: rgb(209 213 219);
+}
+.z5-tcard[data-z5-tcard="blank"] .z5-tcard-brand {
+	opacity: 0.5;
+}
+
+/* The loved posters, small, fanned, a heart on each. A poster's place is a number (Fan.tsx), turned into a
+   transform here. */
+.z5-fan {
+	--z5-kw: 40px;
+	--z5-kh: 60px;
+	--z5-fan-max: 30px;
+	--z5-fan-w: 164px;
+	position: relative;
+	flex: none;
+	width: var(--z5-fan-w);
+	height: var(--z5-kh);
+	margin-right: 2px;
+}
+.z5-keep {
+	/* The room the fan has, and a poster's step in it. */
+	--z5-room: calc(var(--z5-fan-w) - var(--z5-kw));
+	--z5-step: min(var(--z5-fan-max), calc(var(--z5-room) / max(1, var(--z5-gn))));
+	/* The fan stands at the card's right edge and grows to the left. */
+	--z5-place: translateX(calc(var(--z5-room) - var(--z5-gn) * var(--z5-step) + var(--z5-p) * var(--z5-step)));
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--z5-kw);
+	height: var(--z5-kh);
+	transform: var(--z5-place);
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.z5-keep-fly {
+	width: 100%;
+	height: 100%;
+}
+.z5-keep-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 5px;
+	cursor: pointer;
+	outline: none;
+	box-shadow:
+		0 0 0 1.5px var(--z5-keep-ink, rgb(251 191 36 / 0.85)),
+		0 6px 14px rgb(0 0 0 / 0.55);
+	transform: translateY(var(--z5-drop, 0px)) rotate(var(--z5-turn, 0deg));
+	transform-origin: 50% 110%;
+	transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A finger's target, a little larger than the poster. */
+.z5-keep-one::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.z5-keep-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 5px;
+	object-fit: cover;
+}
+/* The heart every loved poster carries; a cross while the poster is lifted (a press takes it back). */
+.z5-keep-mark {
+	position: absolute;
+	top: -6px;
+	left: -6px;
+	display: grid;
+	place-items: center;
+	width: 17px;
+	height: 17px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 2px 6px rgb(0 0 0 / 0.5);
+}
+.z5-keep-mark svg {
+	grid-area: 1 / 1;
+	width: 10px;
+	height: 10px;
+	transition:
+		opacity 0.12s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z5-keep-heart {
+	color: #fbbf24;
+}
+.z5-keep-x {
+	color: #fff;
+	opacity: 0;
+	transform: scale(0.5) rotate(-45deg);
+}
+/* Lit by a trait of the taste it has: it rises a little, in a ring of that trait's color. */
+.z5-keep[data-z5-lit] .z5-keep-one {
+	transform: translateY(calc(var(--z5-drop, 0px) - 5px)) rotate(var(--z5-turn, 0deg));
+}
+.z5-keep[data-z5-armed],
+.z5-keep:has(.z5-keep-one:focus-visible) {
+	z-index: 9 !important;
+}
+.z5-keep[data-z5-armed] .z5-keep-one,
+.z5-keep-one:focus-visible {
+	transform: translateY(-3px) scale(1.12);
+}
+.z5-keep[data-z5-armed] .z5-keep-heart,
+.z5-keep-one:focus-visible .z5-keep-heart {
+	opacity: 0;
+	transform: scale(0.5);
+}
+.z5-keep[data-z5-armed] .z5-keep-x,
+.z5-keep-one:focus-visible .z5-keep-x {
+	opacity: 1;
+	transform: none;
+}
+.z5-keep-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+@media (hover: hover) {
+	.z5-keep:hover {
+		z-index: 9 !important;
+	}
+	.z5-keep:hover .z5-keep-one {
+		transform: translateY(-3px) scale(1.12);
+	}
+	.z5-keep:hover .z5-keep-heart {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+	.z5-keep:hover .z5-keep-x {
+		opacity: 1;
+		transform: none;
+	}
+}
+.z5-keep-one:active {
+	transform: translateY(-2px) scale(1.06);
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.z5-keep[data-z5-flying] {
+	z-index: 60 !important;
+	transition: none;
+	pointer-events: none;
+}
+.z5-keep[data-z5-flying] .z5-keep-fly {
+	will-change: transform;
+}
+/* The whole way it stays over the card's other parts. */
+.z5-tcard-head:has([data-z5-flying]) {
+	z-index: 45;
+}
+.z5-keep[data-z5-born="fade"] .z5-keep-fly {
+	animation: z5-fade 0.3s ease-out both;
+}
+/* Nothing loved yet: three dashed places, fanned the same way. */
+.z5-keep-ghost {
+	border: 1.5px dashed rgb(255 255 255 / 0.26);
+	border-radius: 5px;
+	transform: var(--z5-place) translateY(var(--z5-drop, 0px)) rotate(var(--z5-turn, 0deg));
+	transform-origin: 50% 110%;
+	background: rgb(3 7 18 / 0.85)
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+		center / 14px no-repeat;
+}
+
+/* --- The taste, set in type (Say.tsx). One trait per line, each as large as its own words allow (the sizes are
+   worked out in Say.tsx and set on the lines), in its own color; the sentence's small words between them. */
+.z5-say {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	grid-area: say;
+	flex-direction: column;
+	justify-content: center;
+	min-width: 0;
+	min-height: 0;
+}
+.z5-say-in {
+	position: relative;
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: flex-start;
+}
+/* The one frame before the lines are measured. */
+.z5-say-in[data-z5-unset] {
+	visibility: hidden;
+}
+.z5-line {
+	display: block;
+	max-width: 100%;
+	transform-origin: 0 0;
+}
+.z5-small {
+	padding: 1px 0 2px 2px;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 19px;
+	color: rgb(209 213 219);
+}
+.z5-big {
+	/* A margin, not padding: Say.tsx counts a trait's own height as its rows alone. */
+	margin-bottom: 2px;
+	font-size: 34px;
+	font-weight: 800;
+	line-height: 1.03;
+	letter-spacing: -0.02em;
+}
+.z5-q {
+	display: block;
+	border-radius: 6px;
+	cursor: default;
+	font-weight: inherit;
+	outline: none;
+	/* The taste's words carry a little of their own light. */
+	text-shadow: 0 0 34px color-mix(in srgb, currentColor 36%, transparent);
+	transition: opacity 0.18s ease-out;
+}
+.z5-row {
+	display: block;
+	white-space: nowrap;
+}
+.z5-tail {
+	font-style: normal;
+	color: rgb(255 255 255 / 0.36);
+	text-shadow: none;
+}
+/* Something is pointed at: the traits that have nothing to do with it step back. */
+.z5-say-in[data-z5-hot] .z5-q:not([data-z5-lit]) {
+	opacity: 0.38;
+}
+.z5-q:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+
+/* Blank: one line, in the voice the taste will have. */
+.z5-say-blank {
+	max-width: 12.5em;
+	font-size: 26px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+	color: rgb(255 255 255 / 0.86);
+	text-wrap: balance;
+}
+.z5-say-blank span {
+	display: block;
+}
+.z5-say-blank span + span {
+	margin-top: 8px;
+	color: rgb(255 255 255 / 0.36);
+}
+/* A loved title's read is on its way: the lines to come. */
+.z5-say-wait {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	animation: z5-place-wait 0.9s ease-in-out infinite alternate;
+}
+.z5-say-wait i {
+	display: block;
+	width: 58%;
+	height: 34px;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.07);
+}
+.z5-say-wait i:nth-child(2) {
+	width: 82%;
+}
+.z5-say-wait i:nth-child(3) {
+	width: 46%;
+}
+.z5-say-note {
+	font-size: 14px;
+	line-height: 20px;
+	color: rgb(209 213 219);
+}
+.z5-say-retry,
+.z5-recs-retry {
+	height: 30px;
+	margin-left: 6px;
+	padding: 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	outline: none;
+}
+.z5-say-retry:hover,
+.z5-recs-retry:hover {
+	background: rgb(255 255 255 / 0.06);
+}
+.z5-say-retry:focus-visible,
+.z5-recs-retry:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* --- The foot: the conversion. One line, and under it the button's place: dashed, with a heart per loved title,
+   until three are loved; then the button. The same room either way. */
+.z5-foot {
+	position: relative;
+	z-index: 3;
+	display: flex;
+	grid-area: foot;
+	flex-direction: column;
+	gap: 9px;
+	padding-top: 12px;
+}
+.z5-foot::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 1px;
+	background: rgb(255 255 255 / 0.1);
+}
+.z5-foot-line {
+	height: 18px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(209 213 219);
+	animation: z5-fade 0.35s ease-out both;
+}
+.z5-foot-slot {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	height: 46px;
+	border: 1.5px dashed rgb(255 255 255 / 0.2);
+	border-radius: 999px;
+}
+.z5-foot-slot svg {
+	width: 21px;
+	height: 21px;
+	color: rgb(107 114 128);
+}
+.z5-foot-slot svg[data-on] {
+	color: #fbbf24;
+	animation: z5-heart-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes z5-heart-in {
+	from {
+		transform: scale(0.4);
+	}
+}
+/* "Keep this card": the site's light button, full width. The only white button on the screen; the dice keeps the
+   amber fill. */
+.z5-keep-btn {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 46px;
+	border-radius: 999px;
+	outline: none;
+	white-space: nowrap;
+	font-size: 16px;
+	font-weight: 800;
+	color: rgb(3 7 18);
+	background: #fff;
+	box-shadow: 0 12px 28px -10px rgb(0 0 0 / 0.7);
+	transition:
+		background-color 0.15s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+	animation: z5-keep-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@keyframes z5-keep-in {
+	from {
+		opacity: 0;
+		transform: scale(0.94);
+	}
+}
+.z5-keep-btn svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.z5-keep-btn:hover {
+		background: rgb(229 231 235);
+		transform: translateY(-1px);
+	}
+	.z5-keep-btn:hover svg {
+		transform: translateX(3px);
+	}
+}
+.z5-keep-btn:active {
+	background: rgb(209 213 219);
+	transform: scale(0.98);
+}
+.z5-keep-btn:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+
+/* Between a phone and the side-by-side layout the card lies on its side: who and how to keep it on the left, the
+   words on the right. */
+@media (min-width: 640px) {
+	.z5-tcard {
+		--z5-cp: 26px;
+		grid-template: "head say" auto "foot say" minmax(0, 1fr) / minmax(0, 17.5rem) minmax(0, 1fr);
+		column-gap: 36px;
+		height: var(--z5-tcard-h, 292px);
+		padding-block: 22px;
+	}
+	.z5-foot {
+		align-self: end;
+	}
+	/* The narrow column: the line may take two. */
+	.z5-foot-line {
+		height: auto;
+		white-space: normal;
+		text-wrap: balance;
+	}
+	.z5-small {
+		font-size: 15px;
+		line-height: 21px;
+	}
+	.z5-say-blank {
+		font-size: 30px;
+	}
+}
+/* Side by side: the card stands upright, as tall as the screen under the title card allows. */
+@media (min-width: 1100px) {
+	.z5-tcard {
+		--z5-cp: 28px;
+		grid-template: "head" auto "say" minmax(0, 1fr) "foot" auto / minmax(0, 1fr);
+		row-gap: 14px;
+		height: var(--z5-tcard-h, 556px);
+		padding-block: 24px 24px;
+		border-radius: 24px;
+	}
+	.z5-tcard-head {
+		height: 66px;
+	}
+	.z5-fan {
+		--z5-kw: 44px;
+		--z5-kh: 66px;
+		--z5-fan-max: 32px;
+		--z5-fan-w: 176px;
+	}
+	.z5-foot {
+		align-self: auto;
+		gap: 10px;
+		padding-top: 14px;
+	}
+	.z5-foot-line {
+		height: 18px;
+		white-space: nowrap;
+		font-size: 13.5px;
+	}
+	.z5-foot-slot,
+	.z5-keep-btn {
+		height: 48px;
+	}
+}
+/* A low screen: the card is shorter, so its head and foot give up a little. */
+@media (min-width: 1100px) and (max-height: 779.98px) {
+	.z5-tcard {
+		row-gap: 10px;
+		padding-block: 18px;
+	}
+	.z5-tcard-head {
+		height: 56px;
+	}
+	.z5-fan {
+		--z5-kw: 36px;
+		--z5-kh: 54px;
+		--z5-fan-max: 27px;
+		--z5-fan-w: 148px;
+	}
+	.z5-foot {
+		gap: 8px;
+		padding-top: 10px;
+	}
+	.z5-foot-slot,
+	.z5-keep-btn {
+		height: 42px;
+	}
+	.z5-small {
+		padding-block: 0 1px;
+		font-size: 13.5px;
+		line-height: 18px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Recommended for you (Recs.tsx): one row of framed cards on its own lit tray, under the results. Under each card
+   a dot per trait of the taste it has, in the trait's color; the tray's top edge names the dots once. */
+
+.z5-recs-row {
+	position: relative;
+	grid-area: recs;
+	min-width: 0;
+	margin-top: 12px;
+}
+.z5-recs {
+	/* A card's frame around its poster, the room under a card (its dots), the tray's padding, how many cards stand. */
+	--z5-fp: 4px;
+	--z5-under: 17px;
+	--z5-tp: 8px;
+	--z5-pn: 6;
+	position: relative;
+	margin-inline: -6px;
+	padding: 9px var(--z5-tp) var(--z5-tp);
+	border-radius: 16px;
+	background:
+		radial-gradient(80% 90px at 50% 0, rgb(186 230 253 / 0.12), transparent),
+		linear-gradient(180deg, rgb(148 163 184 / 0.14), rgb(148 163 184 / 0.06) 55%, rgb(148 163 184 / 0.04)),
+		rgb(3 7 18 / 0.86);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.16),
+		inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+/* A phone: the name, and under it what the dots mean. */
+.z5-recs-head {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	height: 44px;
+	padding-inline: 2px;
+}
+.z5-recs-title {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 20px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 20px;
+	color: #fff;
+}
+.z5-recs-title svg {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	color: rgb(226 232 240);
+}
+.z5-recs-note {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: 12.5px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+.z5-key {
+	display: flex;
+	gap: 14px;
+	min-width: 0;
+	height: 20px;
+	overflow: hidden;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 20px;
+	color: rgb(209 213 219);
+	animation: z5-fade 0.4s ease-out both;
+}
+.z5-key li {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	cursor: default;
+	transition: color 0.15s ease-out;
+}
+.z5-key li i {
+	display: block;
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--z5-ink);
+	transition: transform 0.15s ease-out;
+}
+.z5-key li[data-z5-lit] {
+	color: var(--z5-ink);
+}
+.z5-key li[data-z5-lit] i {
+	transform: scale(1.5);
+}
+
+/* A phone: a rail, two and a half cards in sight, so the next one shows there is more. */
+.z5-rail {
+	margin: 0 calc(var(--z5-tp) * -1) calc(var(--z5-tp) * -1 + 2px);
+	/* The room over the cards is the rail's own, so a lit card's ring isn't cut where the rail clips. */
+	padding: 7px var(--z5-tp) 0;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+.z5-rail::-webkit-scrollbar {
+	display: none;
+}
+.z5-track {
+	--z5-pw: calc((var(--z5-page) + var(--z5-pad) - 2.6 * var(--z5-gx)) / 2.62);
+	position: relative;
+	width: calc(var(--z5-pn) * var(--z5-pw) + (var(--z5-pn) - 1) * var(--z5-gx));
+}
+.z5-ghosts {
+	display: grid;
+	grid-template-columns: repeat(var(--z5-pn), minmax(0, 1fr));
+	column-gap: var(--z5-gx);
+}
+/* A place: as tall as a frame (its padding around a card, which is a 2:3 poster with a 4 px edge). */
+.z5-ghosts > li::before {
+	content: "";
+	display: block;
+	box-sizing: border-box;
+	height: 0;
+	padding-top: calc((100% - var(--z5-fp) * 2 - 8px) * 1.5 + 8px + var(--z5-fp) * 2 - 3px);
+	border: 1.5px dashed rgb(71 85 105 / 0.8);
+	border-radius: 11px;
+	/* What stands here: a recommendation (the fan's empty places carry a heart). */
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23475569'%3E%3Cpath d='M15.98 1.804a1 1 0 0 0-1.96 0l-.24 1.192a1 1 0 0 1-.784.785l-1.192.238a1 1 0 0 0 0 1.962l1.192.238a1 1 0 0 1 .785.785l.238 1.192a1 1 0 0 0 1.962 0l.238-1.192a1 1 0 0 1 .785-.785l1.192-.238a1 1 0 0 0 0-1.962l-1.192-.238a1 1 0 0 1-.785-.785l-.238-1.192ZM6.949 5.684a1 1 0 0 0-1.898 0l-.683 2.051a1 1 0 0 1-.633.633l-2.051.683a1 1 0 0 0 0 1.898l2.051.684a1 1 0 0 1 .633.632l.683 2.051a1 1 0 0 0 1.898 0l.683-2.051a1 1 0 0 1 .633-.633l2.051-.683a1 1 0 0 0 0-1.898l-2.051-.683a1 1 0 0 1-.633-.633L6.95 5.684ZM13.949 13.684a1 1 0 0 0-1.898 0l-.184.551a1 1 0 0 1-.632.633l-.551.183a1 1 0 0 0 0 1.898l.551.183a1 1 0 0 1 .633.633l.183.551a1 1 0 0 0 1.898 0l.184-.551a1 1 0 0 1 .632-.633l.551-.183a1 1 0 0 0 0-1.898l-.551-.184a1 1 0 0 1-.633-.632l-.183-.551Z'/%3E%3C/svg%3E")
+		center / 20px no-repeat;
+	transition: opacity 0.2s ease-out;
+}
+.z5-ghosts > li::after {
+	content: "";
+	display: block;
+	height: var(--z5-under);
+}
+/* The outlines thin out: the cards to come, not a wall of boxes. */
+.z5-ghosts > li:nth-child(n + 2)::before {
+	opacity: 0.82;
+}
+.z5-ghosts > li:nth-child(n + 3)::before {
+	opacity: 0.64;
+}
+.z5-ghosts > li:nth-child(n + 4)::before {
+	opacity: 0.48;
+}
+.z5-ghosts > li:nth-child(n + 5)::before {
+	opacity: 0.36;
+}
+.z5-ghosts > li[data-on]::before {
+	opacity: 0;
+	transition-delay: 0.4s;
+}
+/* A loved title's recommendations are on their way: the empty places breathe. */
+.z5-track[data-z5-busy] .z5-ghosts > li:not([data-on]) {
+	animation: z5-place-wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes z5-place-wait {
+	to {
+		opacity: 0.45;
+	}
+}
+.z5-places {
+	position: absolute;
+	inset: 0;
+}
+/* A card's place is its number in the row: the transform is worked out from it (100% is the card's own width), so a
+   new order is a glide, transform only. */
+.z5-pick {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: calc((100% - (var(--z5-pn) - 1) * var(--z5-gx)) / var(--z5-pn));
+	transform: translateX(calc(var(--i) * (100% + var(--z5-gx))));
+	transition: transform 0.6s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.z5-pick:hover,
+.z5-pick:focus-within {
+	z-index: 2;
+}
+.z5-pick[data-gone] {
+	pointer-events: none;
+}
+.z5-pick-in {
+	animation: z5-pick-in 0.46s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--z5-wait, 0ms);
+}
+@keyframes z5-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(16px) scale(0.96);
+	}
+}
+/* The one that leaves fades where it stood, under whoever comes. */
+.z5-pick[data-gone] .z5-pick-in {
+	animation: z5-pick-out 0.3s ease-out both;
+}
+@keyframes z5-pick-out {
+	to {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+}
+/* The frame: what only a recommendation has. Lit by a trait of the taste it shares, it rises into a ring of that
+   trait's color. */
+.z5-frame {
+	position: relative;
+	padding: var(--z5-fp);
+	border-radius: 11px;
+	background: linear-gradient(180deg, rgb(226 232 240 / 0.2), rgb(148 163 184 / 0.1));
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.12),
+		0 10px 22px rgb(0 0 0 / 0.42);
+	transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z5-frame::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 2px var(--z5-ring, transparent),
+		0 0 var(--z5-ring-glow, 7px) -2px var(--z5-ring, transparent);
+	opacity: 0;
+	transition: opacity 0.15s ease-out;
+}
+.z5-pick[data-z5-lit] {
+	z-index: 1;
+}
+.z5-pick[data-z5-lit] .z5-frame {
+	transform: translateY(-3px);
+}
+.z5-pick[data-z5-lit] .z5-frame::after {
+	opacity: 1;
+}
+/* A card's traits as dots of their colors (a rail; a row has the threads). */
+.z5-dots {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: var(--z5-under);
+}
+.z5-dots i {
+	display: block;
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	transition: transform 0.15s ease-out;
+}
+.z5-dots i[data-z5-lit] {
+	transform: scale(1.5);
+}
+
+/* From 640 px the recommendations are one row, every card in sight; the dots' key stands at the top edge's end. */
+@media (min-width: 640px) {
+	.z5-recs {
+		--z5-ring-glow: 22px;
+		--z5-pn: 4;
+		--z5-tp: 10px;
+		--z5-gx: 8px;
+		margin-inline: -10px;
+		padding-top: 10px;
+	}
+	.z5-recs-head {
+		flex-direction: row;
+		align-items: center;
+		gap: 16px;
+		height: 22px;
+	}
+	.z5-recs-note,
+	.z5-key {
+		margin-left: auto;
+	}
+	.z5-rail {
+		margin: 8px 0 0;
+		padding: 0;
+		overflow: visible;
+	}
+	.z5-track {
+		width: auto;
+	}
+	.z5-track[data-z5-base] .z5-ghosts > li:nth-child(n + 5) {
+		display: none;
+	}
+}
+@media (min-width: 768px) {
+	.z5-recs {
+		--z5-pn: 5;
+	}
+	.z5-track[data-z5-base] .z5-ghosts > li:nth-child(5) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.z5-recs {
+		--z5-pn: 6;
+	}
+	.z5-track[data-z5-base] .z5-ghosts > li:nth-child(6) {
+		display: block;
+	}
+}
+/* Side by side: the tray is the left column's, under the results. Four cards, five from 1200 px. */
+@media (min-width: 1100px) {
+	.z5-recs-row {
+		margin-top: 2px;
+	}
+	.z5-recs {
+		--z5-pn: 4;
+		margin-inline: 0;
+	}
+	.z5-track[data-z5-base] .z5-ghosts > li:nth-child(n + 5) {
+		display: none;
+	}
+	.z5-pick[data-z5-lit] .z5-frame {
+		transform: translateY(-4px);
+	}
+}
+@media (min-width: 1200px) {
+	.z5-recs {
+		--z5-pn: 5;
+	}
+	.z5-track[data-z5-base] .z5-ghosts > li:nth-child(5) {
+		display: block;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.z5-pick-in,
+	.z5-keep-btn,
+	.z5-key,
+	.z5-foot-slot svg[data-on] {
+		animation: z5-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z5-pick[data-gone] .z5-pick-in {
+		animation: none;
+		opacity: 0;
+	}
+	.z5-track[data-z5-busy] .z5-ghosts > li:not([data-on]),
+	.z5-say-wait,
+	.z5-aura i,
+	.z5-foot-line,
+	.z5-keep[data-z5-born="fade"] .z5-keep-fly {
+		animation: none;
+	}
+	.z5-tcard-sweep,
+	.z5-tcard-glint {
+		display: none;
+	}
+	/* A new taste, a new order, a lifted card, a lit trait: all stand at once. */
+	.z5-tcard-blank,
+	.z5-tcard-face,
+	.z5-tcard-edge,
+	.z5-aura i,
+	.z5-q,
+	.z5-pick,
+	.z5-pill,
+	.z5-pill svg,
+	.z5-arrow-btn,
+	.z5-love::after,
+	.z5-love .loved-info::after,
+	.z5-ghosts > li::before,
+	.z5-keep,
+	.z5-keep-one,
+	.z5-keep-mark svg,
+	.z5-frame,
+	.z5-frame::after,
+	.z5-dots i,
+	.z5-key li,
+	.z5-key li i,
+	.z5-keep-btn,
+	.z5-keep-btn svg {
+		transition: none;
+	}
+}
+
+/* The title card's strip sits a little higher: the pitch has air over the name. */
+@media (min-width: 1024px) {
+	.z5-strip {
+		padding-top: 6px;
+	}
+}
+
+/* From 1280 px the tags have more room beside the dice. */
+@media (min-width: 1280px) {
+	.z5-tag-row[data-wide="1"] .z5-tag-name {
+		font-size: 22px;
+	}
+	.z5-tag-row[data-wide="2"] .z5-tag-name {
+		font-size: 19px;
+	}
+	.z5-tag-row[data-wide="1"] .z5-tag,
+	.z5-tag-row[data-wide="2"] .z5-tag {
+		padding-inline: 11px;
+	}
+}

@@ -1,0 +1,4122 @@
+/* PROTOTYPE (start page, round 7) - throwaway, never merge. Variant z4, "Taste dock" (y1's page, made to
+   fit a screen; variant k's title card).
+   The roll's words stand centered over the painted room like a title card: the name, its line, its two or three
+   tags as large hued words (each opens its choices), the amber dice. The spark's list starts right under the card.
+   A member's page is y1's: two rows of posters, the first on the room's floor.
+   A guest's page (from "Round 7, a guest's page" on): a shorter room, ONE row of posters as a rail, each a love
+   toggle, and a lower panel right under it. Every class starts with z4-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--z4-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--z4-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand between the dice and the posters, so the window and the sofa sit high
+     on the screen and the bookcases fade into the night at its sides. */
+
+.z4-page {
+	--z4-bg: var(--color-gray-900, #101828);
+	--z4-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.z4-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.z4-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.z4-stage {
+	/* The screen under the site's header. */
+	--z4-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--z4-pad: 16px;
+	--z4-n: 3;
+	--z4-gx: 10px;
+	--z4-gy: 14px;
+	--z4-col: calc(min(100cqw, 1280px) - var(--z4-pad) * 2);
+	--z4-cw: calc((var(--z4-col) - (var(--z4-n) - 1) * var(--z4-gx)) / var(--z4-n));
+	--z4-ph: calc(var(--z4-cw) * 1.5);
+	--z4-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--z4-strip: 50px;
+	--z4-head: 90px;
+	--z4-line: 44px;
+	--z4-gap: 84px;
+	--z4-tags: 116px;
+	--z4-dice: 56px;
+	--z4-gap-top: calc(var(--z4-strip) + var(--z4-head) + var(--z4-line) + 2px);
+	--z4-ctrl-top: calc(var(--z4-gap-top) + var(--z4-gap));
+	/* Where the posters begin. */
+	--z4-top: calc(var(--z4-ctrl-top) + var(--z4-tags) + 10px + var(--z4-dice) + 8px + var(--z4-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--z4-seat: 0.648;
+	--z4-sink: 8px;
+
+	--z4-iw: 100cqw;
+	--z4-ih: calc(var(--z4-iw) * var(--start-hw));
+	--start-img-w: var(--z4-iw);
+	--start-img-h: var(--z4-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--z4-ctrl-top) + var(--z4-sink) - var(--z4-ih) * var(--z4-seat));
+	/* Where the painting ends. */
+	--z4-img-b: calc(var(--start-img-top) + var(--z4-ih));
+	background: var(--z4-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.z4-stage {
+		--z4-pad: 32px;
+		--z4-n: 4;
+		--z4-gx: 14px;
+		--z4-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.z4-stage {
+		--z4-n: 5;
+		--z4-barh: 36px;
+		--z4-strip: 56px;
+		--z4-head: 124px;
+		--z4-line: 56px;
+		--z4-gap: 150px;
+		--z4-tags: 76px;
+		--z4-dice: 60px;
+		--z4-seat: 0.7;
+		--z4-sink: -24px;
+		--z4-top: calc(var(--z4-ctrl-top) + var(--z4-tags) + 14px + var(--z4-dice) + 12px + var(--z4-barh));
+	}
+}
+/* The title card. `--z4-cardh` is the words' height; `--z4-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.z4-stage {
+		--z4-n: 7;
+		--z4-strip: 54px;
+		--z4-head: 124px;
+		--z4-line: 56px;
+		--z4-tags: 76px;
+		--z4-dice: 64px;
+		--z4-card-top: calc(var(--z4-strip) + 6px);
+		--z4-cardh: calc(var(--z4-head) + 2px + var(--z4-line) + 16px + var(--z4-tags) + 14px + var(--z4-dice));
+		--z4-band: clamp(84px, calc(92px + (var(--z4-v) - 836px) * 0.5), 190px);
+		--z4-top: calc(var(--z4-card-top) + var(--z4-cardh) + var(--z4-band) + var(--z4-barh));
+		--z4-ih: min(calc((var(--z4-band) + var(--z4-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--z4-iw: calc(var(--z4-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--z4-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--z4-top) - var(--z4-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--z4-cy: calc(var(--z4-card-top) + var(--z4-cardh) * 0.5);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.z4-stage {
+		--z4-head: 90px;
+		--z4-line: 34px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.z4-stage {
+		--z4-n: 8;
+	}
+}
+
+.z4-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.z4-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--z4-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--z4-ctrl-top) + var(--z4-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--z4-top) - var(--z4-barh) - 16px),
+			var(--z4-bg) min(calc(var(--z4-img-b) - 2px), calc(var(--z4-top) + var(--z4-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--z4-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--z4-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.z4-veil {
+		--z4-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--z4-top) - var(--z4-floor, calc(var(--z4-barh) + 40px))),
+				rgb(16 24 40 / 0.4) calc(var(--z4-top) - var(--z4-floor-end, 4px)),
+				rgb(16 24 40 / 0.7) calc(var(--z4-top) + var(--z4-ph) * 0.45),
+				var(--z4-bg) min(calc(var(--z4-img-b) - 2px), calc(var(--z4-top) + var(--z4-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--z4-cardh) * var(--z4-pool, 0.62)) at 50% var(--z4-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--z4-bg) 0,
+				var(--z4-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--z4-bg) 97%
+				)
+				var(--z4-il) var(--start-img-top) / var(--z4-iw) var(--z4-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--z4-bg) calc(var(--z4-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--z4-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--z4-il) + var(--z4-iw) - 44px),
+				var(--z4-bg) calc(var(--z4-il) + var(--z4-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.z4-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--z4-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--z4-hue), transparent 76%);
+	opacity: 0.12;
+	animation: z4-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.z4-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--z4-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes z4-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.z4-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.z4-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.z4-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.z4-gap {
+	flex: none;
+	height: var(--z4-gap);
+}
+.z4-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.z4-top {
+		height: calc(var(--z4-top) - var(--z4-barh));
+	}
+	.z4-card {
+		align-items: center;
+		height: var(--z4-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.z4-gap {
+		display: none;
+	}
+	.z4-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.z4-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--z4-strip);
+	padding-top: 6px;
+}
+.z4-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.z4-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.z4-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.z4-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.z4-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.z4-pitch a:focus-visible,
+.z4-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.z4-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.z4-strip {
+		padding-top: 14px;
+	}
+	.z4-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.z4-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.z4-strip-mid {
+		grid-column: 2;
+	}
+	.z4-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.z4-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.z4-doors::-webkit-scrollbar {
+	display: none;
+}
+.z4-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.z4-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.z4-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.z4-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.z4-reel {
+	position: relative;
+	height: var(--z4-row);
+}
+.z4-reel[data-rolling] {
+	overflow: hidden;
+}
+.z4-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.z4-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--z4-row);
+	min-width: 0;
+}
+.z4-reel[data-rolling] > .z4-reel-strip {
+	will-change: transform;
+	animation: z4-reel var(--z4-dur, 760ms) both;
+	animation-delay: var(--z4-delay, 0ms);
+}
+.z4-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes z4-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--z4-row) * var(--z4-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--z4-row) * var(--z4-rows) * -1));
+	}
+}
+
+.z4-head {
+	--z4-row: var(--z4-head);
+	--z4-dur: 640ms;
+}
+.z4-head .z4-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.z4-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.z4-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.z4-name-long {
+	font-size: 25px;
+}
+.z4-name-longer {
+	font-size: 22px;
+}
+.z4-line {
+	--z4-row: var(--z4-line);
+	--z4-dur: 620ms;
+	--z4-delay: 110ms;
+	margin-top: 2px;
+}
+.z4-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.z4-head .z4-reel-row {
+		padding-bottom: 6px;
+	}
+	.z4-kicker {
+		margin-bottom: 6px;
+	}
+	.z4-name {
+		font-size: 40px;
+	}
+	.z4-name-long {
+		font-size: 36px;
+	}
+	.z4-name-longer {
+		font-size: 32px;
+	}
+	.z4-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.z4-name {
+		font-size: 50px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.z4-name-long {
+		font-size: 43px;
+	}
+	.z4-name-longer {
+		font-size: 35px;
+	}
+	.z4-name-longest {
+		font-size: 30px;
+	}
+	.z4-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.z4-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.z4-ctrl {
+		width: auto;
+		max-width: 100%;
+		margin-top: 16px;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.z4-tags-box {
+	width: 100%;
+}
+.z4-tags {
+	--z4-row: var(--z4-tags);
+	--z4-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.z4-tags .z4-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.z4-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.z4-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.z4-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.z4-tag:hover .z4-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.z4-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.z4-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z4-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.z4-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.z4-tag[aria-expanded="true"] .z4-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.z4-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--z4-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.z4-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.z4-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.z4-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.z4-tag[data-kept] .z4-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.z4-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.z4-tag-row[data-size="1"] .z4-tag-name {
+		font-size: 20px;
+	}
+	.z4-tag-row[data-size="2"] .z4-tag-name {
+		font-size: 17px;
+	}
+	.z4-tag-row[data-size="3"] .z4-tag-name {
+		font-size: 15px;
+	}
+	.z4-tag-row[data-size="2"] .z4-tag {
+		padding-inline: 9px;
+	}
+	.z4-tag-row[data-size="3"] .z4-tag {
+		padding-inline: 7px;
+	}
+	.z4-tag-row .z4-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.z4-tag-row[data-size="2"] .z4-tag-name,
+	.z4-tag-row[data-size="3"] .z4-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.z4-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.z4-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.z4-tag-add:hover .z4-tag-plus,
+.z4-tag-add[aria-expanded="true"] .z4-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.z4-tags .z4-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.z4-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.z4-tag-name {
+		font-size: 26px;
+	}
+	.z4-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1100px) {
+	.z4-tags .z4-reel-row {
+		gap: 0 34px;
+	}
+	.z4-tag-name {
+		font-size: 29px;
+	}
+	.z4-tag-plus {
+		width: 35px;
+		height: 35px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.z4-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.z4-go {
+		margin-top: 14px;
+	}
+}
+
+.z4-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--z4-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.z4-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.z4-dice:active {
+	transform: scale(0.96);
+}
+.z4-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.z4-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.z4-die {
+	width: 26px;
+	height: 26px;
+}
+.z4-dice[data-rolled] .z4-die {
+	animation: z4-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes z4-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.z4-dice[data-busy] .z4-die {
+	animation: z4-spin 0.7s linear infinite;
+}
+@keyframes z4-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.z4-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.z4-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.z4-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.z4-dice {
+		padding: 0 28px 0 9px;
+	}
+	.z4-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.z4-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.z4-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.z4-die {
+		width: 28px;
+		height: 28px;
+	}
+	.z4-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* The dice's box (one dice: it just rolls). */
+.z4-go-in {
+	position: relative;
+	display: inline-flex;
+	max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.z4-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.z4-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.z4-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.z4-results {
+		margin-top: 0;
+	}
+}
+.z4-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--z4-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.z4-bar > * {
+	pointer-events: auto;
+}
+.z4-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.z4-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.z4-trail::-webkit-scrollbar {
+	display: none;
+}
+.z4-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.z4-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: z4-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.z4-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--z4-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.z4-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.z4-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.z4-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z4-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes z4-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.z4-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--z4-n), minmax(0, 1fr));
+	gap: var(--z4-gy) var(--z4-gx);
+}
+.z4-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.z4-grid[data-z4-spark] {
+	min-height: calc(var(--z4-ph) * 2 + var(--z4-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--z4-n` above). Scripts then count for themselves. */
+.z4-grid[data-z4-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.z4-grid[data-z4-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.z4-grid[data-z4-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.z4-grid[data-z4-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.z4-grid[data-z4-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.z4-grid[data-roll] > li {
+	animation: z4-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes z4-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.z4-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--z4-ph) * 0.9);
+}
+.z4-grid-empty[data-roll] {
+	animation: z4-fade 0.4s ease-out 0.15s both;
+}
+.z4-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.z4-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.z4-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.z4-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.z4-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.z4-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.z4-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.z4-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.z4-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.z4-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.z4-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.z4-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under a member's two rows: "Show all", the way to the list's own page. */
+.z4-more {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.z4-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	font-size: 14px;
+	outline: none;
+}
+.z4-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z4-show svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.z4-show:hover svg {
+	transform: translateX(2px);
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The one slim bar under the site's header (Bar.tsx). Its "taste" face: the loved posters as a tiny fan, the
+   taste's words in their colors on one line, "See recommendations". Its "name" face: the roll's name. "Roll again"
+   at its right end on both, whenever the dice is out of sight. */
+
+.z4-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z4-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.z4-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 46px;
+	margin-top: 6px;
+	padding: 0 5px 0 16px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.z4-mini[data-on] .z4-mini-in {
+	pointer-events: auto;
+}
+.z4-mini-name {
+	flex: 1;
+	min-width: 0;
+	padding-left: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.z4-mini-fan {
+	display: flex;
+	flex: none;
+	align-items: center;
+	height: 100%;
+	cursor: pointer;
+}
+.z4-mini-taste {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+	height: 100%;
+	cursor: pointer;
+	text-align: left;
+	outline: none;
+}
+.z4-mini-words {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	line-height: 22px;
+	transition: opacity 0.2s ease-out;
+}
+/* A newly loved title's read is on its way: the words that stand step back a little, then the new ones come. */
+.z4-mini-words[data-z4-reading] {
+	opacity: 0.55;
+}
+.z4-mini-words b {
+	font-weight: 700;
+	letter-spacing: -0.005em;
+	animation: z4-fade 0.35s ease-out both;
+}
+.z4-mini-words i {
+	margin-inline: 8px;
+	font-style: normal;
+	font-weight: 700;
+	color: rgb(107 114 128);
+}
+.z4-mini-short {
+	display: none;
+}
+.z4-mini-wait {
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+.z4-mini-see {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	height: 30px;
+	padding: 0 10px 0 13px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.z4-mini-see svg {
+	width: 14px;
+	height: 14px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.z4-mini-taste:hover .z4-mini-see {
+		color: #fff;
+		background: rgb(255 255 255 / 0.07);
+	}
+	.z4-mini-taste:hover .z4-mini-see svg {
+		transform: translateY(2px);
+	}
+}
+.z4-mini-taste:active .z4-mini-see {
+	background: rgb(255 255 255 / 0.12);
+}
+.z4-mini-taste:focus-visible .z4-mini-see {
+	color: #fff;
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z4-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 36px;
+	margin-left: auto;
+	padding: 0 16px 0 12px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.z4-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.z4-mini-roll .z4-die {
+	width: 20px;
+	height: 20px;
+}
+/* A phone: the traits by their short names, the two actions as round marks (the taste needs the line). */
+@media (max-width: 639.98px) {
+	.z4-mini-in {
+		gap: 8px;
+		padding-left: 12px;
+	}
+	.z4-mini-taste {
+		gap: 8px;
+	}
+	.z4-mini-words {
+		flex: 1;
+		font-size: 14px;
+	}
+	.z4-mini-words i {
+		margin-inline: 5px;
+	}
+	.z4-mini-long {
+		display: none;
+	}
+	.z4-mini-short {
+		display: inline;
+	}
+	.z4-mini-see {
+		width: 32px;
+		height: 32px;
+		padding: 0;
+	}
+	.z4-mini-see span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.z4-mini-see svg {
+		width: 16px;
+		height: 16px;
+	}
+	.z4-mini[data-z4-bar="taste"] .z4-mini-roll {
+		width: 36px;
+		padding: 0;
+	}
+	.z4-mini[data-z4-bar="taste"] .z4-mini-roll span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+/* The loved posters in tiny (MiniFan.tsx): in the bar, and on the card that keeps the taste. A poster's place is a
+   number, turned into a transform here. */
+.z4-tinies {
+	--z4-tw: 22px;
+	--z4-th: 33px;
+	--z4-ts: 13px;
+	position: relative;
+	display: block;
+	flex: none;
+	width: calc(var(--z4-tw) + var(--z4-tn) * var(--z4-ts));
+	height: var(--z4-th);
+}
+.z4-tiny {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: block;
+	width: var(--z4-tw);
+	height: var(--z4-th);
+	transform: translateX(calc(var(--z4-p) * var(--z4-ts)));
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.z4-tiny-fly {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.z4-tiny-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1px rgb(251 191 36 / 0.9),
+		0 2px 6px rgb(0 0 0 / 0.55);
+	transform: rotate(var(--z4-turn, 0deg));
+	transform-origin: 50% 130%;
+}
+.z4-tiny-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	object-fit: cover;
+}
+.z4-tiny-heart {
+	position: absolute;
+	top: -5px;
+	left: -5px;
+	width: 12px;
+	height: 12px;
+	color: #fbbf24;
+	filter: drop-shadow(0 0 1px rgb(3 7 18)) drop-shadow(0 0 1.5px rgb(3 7 18));
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.z4-tiny[data-z4-flying] {
+	z-index: 60 !important;
+	transition: none;
+}
+.z4-tiny[data-z4-flying] .z4-tiny-fly {
+	will-change: transform;
+}
+.z4-tiny[data-z4-born="fade"] > .z4-tiny-fly {
+	animation: z4-fade 0.3s ease-out both;
+}
+
+@keyframes z4-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: How GoodWatch works and Where to start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.z4-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.z4-discover-rest {
+		display: none;
+	}
+}
+.z4-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.z4-reel[data-rolling] > .z4-reel-strip {
+		animation: z4-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z4-reel-row[aria-hidden] {
+		display: none;
+	}
+	.z4-grid[data-roll] > li {
+		animation: z4-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z4-dice,
+	.z4-mini,
+	.z4-mini-words,
+	.z4-mini-see,
+	.z4-mini-see svg,
+	.z4-tiny,
+	.z4-tag-chev,
+	.z4-show svg {
+		transition: none;
+	}
+	.z4-mini-words b,
+	.z4-tiny[data-z4-born="fade"] > .z4-tiny-fly {
+		animation: none;
+	}
+	.z4-dice:hover,
+	.z4-dice:active {
+		transform: none;
+	}
+	.z4-dice[data-rolled] .z4-die,
+	.z4-dice[data-busy] .z4-die,
+	.z4-crumb,
+	.z4-glow,
+	.z4-grid-empty[data-roll] {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 7, a guest's page: compact. The room is shorter, so the dice sits right over the results with the sofa
+   between them (the painting no longer grows to give the sofa a band of its own: the dice stands just over its
+   back, the row of posters in front of its feet); the results are one row. Measured at 1440 x 900: the dice, the
+   row and the panel down to the recommendations' upper half are on the first screen. */
+
+@media (max-width: 767.98px) {
+	.start-stage.z4-stage[data-z4-guest] {
+		--z4-gap: 58px;
+		--z4-barh: 36px;
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.z4-stage[data-z4-guest] {
+		--z4-n: 6;
+		--z4-strip: 44px;
+		--z4-tags: 66px;
+		--z4-dice: 58px;
+		--z4-barh: 34px;
+		--z4-card-top: calc(var(--z4-strip) + 2px);
+		--z4-cardh: calc(var(--z4-head) + 2px + var(--z4-line) + 12px + var(--z4-tags) + 12px + var(--z4-dice));
+		/* The clear strip between the dice and the row's top edge; a taller screen gives the sofa a little more. */
+		--z4-band: clamp(40px, calc(48px + (var(--z4-v) - 836px) * 0.3), 120px);
+		/* The sofa's body (from 53.4% to 65.6% of the painting's height) stands in that strip and the top edge under
+		   it: its back right under the dice, its feet just behind the row of posters. */
+		--z4-ih: min(calc((var(--z4-band) + var(--z4-barh) - 4px) / 0.122), calc(92cqw * var(--start-hw)));
+		--start-img-top: calc(var(--z4-top) + 8px - var(--z4-ih) * 0.656);
+		/* The floor's shade begins at the posters, not over the sofa; the night behind the words ends over it. */
+		--z4-floor: 46px;
+		--z4-floor-end: 12px;
+		--z4-pool: 0.55;
+		--z4-cy: calc(var(--z4-card-top) + var(--z4-cardh) * 0.44);
+	}
+	.start-stage.z4-stage[data-z4-guest] .z4-strip {
+		padding-top: 8px;
+	}
+	.start-stage.z4-stage[data-z4-guest] .z4-card {
+		margin-top: 2px;
+	}
+	.start-stage.z4-stage[data-z4-guest] .z4-ctrl,
+	.start-stage.z4-stage[data-z4-guest] .z4-go {
+		margin-top: 12px;
+	}
+	.start-stage.z4-stage[data-z4-guest] .z4-tag {
+		padding-block: 5px 6px;
+	}
+	.start-stage.z4-stage[data-z4-guest] .z4-dice-disc {
+		width: 42px;
+		height: 42px;
+	}
+}
+@media (min-width: 1100px) {
+	.start-stage.z4-stage[data-z4-guest] {
+		--z4-head: 84px;
+		--z4-line: 30px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.z4-stage[data-z4-guest] {
+		--z4-n: 7;
+	}
+}
+.start-stage.z4-stage[data-z4-guest] .z4-results {
+	position: relative;
+	padding-bottom: 0;
+}
+/* The rail keeps 8 px over its posters for their rings and hearts: the top edge gives them up. */
+.start-stage.z4-stage[data-z4-guest] .z4-bar {
+	position: relative;
+	z-index: 1;
+	height: calc(var(--z4-barh) - 8px);
+	padding-bottom: 0;
+}
+
+/* The results: one row, the site's own rail (ui/start/browse/Rail: `.sb-rail`, `.sb-row`, its blue edge arrows),
+   in this page's columns. Seven posters stand in sight on a wide screen, three on a phone; the next one shows at
+   the edge. The room over and under the posters is the rail's own, so a loved poster's ring and heart aren't cut. */
+.z4-rail-box {
+	position: relative;
+	min-height: calc(var(--z4-ph) + 18px);
+}
+.sb-row.z4-rail-row {
+	gap: var(--z4-gx);
+	margin: -8px calc(var(--z4-pad) * -1) 0;
+	padding: 16px var(--z4-pad) 10px;
+	scroll-padding: 0 var(--z4-pad);
+}
+.z4-rail-card {
+	width: var(--z4-cw);
+}
+/* The arrows stand at the posters' middle (the rail's box is 2 px taller under them than over them). */
+.z4-rail-box .sb-edge {
+	top: calc(50% + 3px);
+	/* Over the posters' own layers (a loved poster's marks stand at 34). */
+	z-index: 40;
+}
+/* A loved poster's heart reaches over the top edge: the rail starts 8 px higher, under the prompt. */
+/* A new list's posters come up from the floor, one after another, and settle. */
+.z4-rail-box[data-roll] .z4-rail-card {
+	animation: z4-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 8) * 26ms + 90ms);
+}
+.z4-rail-note {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 10px;
+	text-align: center;
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+
+/* What a tap does, on the rail's top edge; at its right, "Show all". */
+.z4-prompt {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 14px;
+	line-height: 20px;
+	color: rgb(229 231 235);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+.z4-prompt b {
+	font-weight: 700;
+	color: #fff;
+}
+.z4-prompt-heart {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: #fbbf24;
+	filter: drop-shadow(0 1px 3px rgb(3 7 18 / 0.9));
+}
+/* The question before it, and what the taps bring after it, said where the edge has room for them. */
+.z4-prompt-seen,
+.z4-prompt-then {
+	display: none;
+}
+@media (min-width: 480px) {
+	.z4-prompt-seen {
+		display: inline;
+	}
+}
+@media (min-width: 1024px) {
+	.z4-prompt-then {
+		display: inline;
+	}
+}
+/* The way to a title's page, said once where there is room. */
+.z4-prompt-more {
+	display: none;
+	align-items: center;
+	gap: 4px;
+	margin-left: 12px;
+	font-size: 13px;
+	color: rgb(209 213 219);
+}
+.z4-prompt-more svg {
+	width: 16px;
+	height: 16px;
+	color: rgb(209 213 219);
+}
+@media (min-width: 768px) {
+	.z4-prompt {
+		gap: 8px;
+		font-size: 15px;
+	}
+	.z4-prompt-heart {
+		width: 18px;
+		height: 18px;
+	}
+}
+@media (min-width: 1100px) {
+	.z4-prompt-more {
+		display: inline-flex;
+	}
+}
+.z4-bar-link {
+	display: flex;
+	flex: none;
+	margin-left: auto;
+}
+
+/* A quiet pill: "Show all" (the spark's own page), "Try again". */
+.z4-pill {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 9px 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* A finger's target, taller than the pill. */
+.z4-pill::before {
+	content: "";
+	position: absolute;
+	inset: -9px -4px;
+}
+.z4-pill svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.z4-pill.z4-own {
+	color: #fbbf24;
+}
+@media (hover: hover) {
+	.z4-pill:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.88);
+	}
+	.z4-pill.z4-own:hover {
+		color: #fcd34d;
+	}
+	.z4-pill.z4-own:hover svg {
+		transform: translateX(2px);
+	}
+}
+.z4-pill:active {
+	background: rgb(3 7 18 / 0.95);
+}
+.z4-pill:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* A poster that is the love toggle (the kit's LovePoster, the start page's own `loved-*`). Here, under z4-love only:
+   its "i" is smaller and quieter, and says what it does; a pointer over a poster shows the heart a tap will pin. */
+.z4-love {
+	position: relative;
+}
+.z4-love .loved-info {
+	width: 26px;
+	height: 26px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.z4-love .loved-info svg {
+	width: 17px;
+	height: 17px;
+}
+/* A finger's target, a little larger than the mark. */
+.z4-love .loved-info::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.z4-love .loved-info:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A touch screen shows it on every poster: there it is a mark more than a button. */
+@media (hover: none) {
+	.z4-love .loved-info {
+		width: 24px;
+		height: 24px;
+		color: rgb(255 255 255 / 0.9);
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: none;
+	}
+	.z4-love .loved-info svg {
+		width: 16px;
+		height: 16px;
+	}
+	.z4-love .loved-info::before {
+		inset: -6px;
+	}
+}
+@media (hover: hover) {
+	.z4-love .loved-info:hover {
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.92);
+	}
+	.z4-love .loved-info::after {
+		content: "Open title";
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 6px);
+		padding: 3px 8px;
+		border-radius: 6px;
+		pointer-events: none;
+		white-space: nowrap;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 16px;
+		color: #fff;
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity 0.12s ease-out;
+	}
+	.z4-love .loved-info:hover::after,
+	.z4-love .loved-info:focus-visible::after {
+		opacity: 1;
+	}
+	/* The heart to come, where the tap pins it. */
+	.z4-love::after {
+		content: "";
+		position: absolute;
+		top: -7px;
+		right: -7px;
+		z-index: 34;
+		width: 26px;
+		height: 26px;
+		border-radius: 999px;
+		pointer-events: none;
+		background: rgb(3 7 18 / 0.92)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
+		box-shadow:
+			inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+			0 3px 10px rgb(0 0 0 / 0.5);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity 0.15s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.z4-love:hover::after {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+	.z4-love:has([data-loved])::after,
+	.z4-love:has(.loved-info:hover)::after {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The panel under a guest's results: y1's flow in three parts that look nothing alike, lower.
+   "You loved": small posters, fanned, a heart on each. "Your taste": the read, a trait to a line. "Recommended for
+   you": cards in frames on one lit surface, and as the row's last place the card that keeps the taste.
+   - below 1280 px the fan and the sentence share a row over the cards: a rail on a phone, from 640 px one row that
+     fills the width (the keep card at its right end);
+   - from 1280 px it runs left to right in one row: fan, sentence, four cards a step smaller than a result, the
+     keep card; the threads are drawn over it (Threads.tsx) and hang under the cards.
+   Every part has its height from the start, so nothing a tap brings moves the page. */
+
+.z4-picks {
+	margin-top: 8px;
+	pointer-events: auto;
+}
+.z4-panel {
+	--z4-ppad: 10px;
+	margin-inline: calc(var(--z4-ppad) * -1);
+	padding: 10px var(--z4-ppad) 2px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.86);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.06),
+		0 24px 60px rgb(0 0 0 / 0.5);
+}
+.z4-flow {
+	/* A card's frame around its poster, and the room under a card (its dots, or the threads' strip). */
+	--z4-fp: 4px;
+	--z4-under: 20px;
+	/* The gap between the sentence and the recommendations (the strands fall through it). */
+	--z4-l2: 16px;
+	/* The fan's column, and the card that keeps the taste. */
+	--z4-fan-zone: 116px;
+	--z4-keepw: 200px;
+	position: relative;
+	display: grid;
+	grid-template:
+		"fan l1 read" auto
+		"l2 l2 l2" var(--z4-l2)
+		"recs recs recs" auto
+		/ var(--z4-fan-zone) 22px minmax(0, 1fr);
+}
+.z4-zone {
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+}
+.z4-zone-fan {
+	grid-area: fan;
+}
+/* A warm light where the visitor's own posters lie; the recommendations stand in a cool one. */
+.z4-zone-fan::before {
+	content: "";
+	position: absolute;
+	inset: 10px -16px -10px -14px;
+	z-index: -1;
+	pointer-events: none;
+	background: radial-gradient(closest-side, rgb(251 191 36 / 0.09), transparent);
+}
+.z4-zone-read {
+	grid-area: read;
+}
+.z4-zone-recs {
+	grid-area: recs;
+	padding-top: 8px;
+}
+.z4-zone-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 20px;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 20px;
+	color: #fff;
+}
+.z4-zone-title svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: rgb(148 163 184);
+}
+.z4-zone-title .z4-zone-heart {
+	color: #fbbf24;
+}
+
+/* --- You loved: the fan. A poster's place is a number (Fan.tsx), turned into a transform here: the posters share
+   the fan's width, a step apart at most. */
+.z4-fan {
+	--z4-kw: 44px;
+	--z4-kh: 66px;
+	--z4-fan-max: 22px;
+	--z4-fan-in: 6px;
+	--z4-fan-out: 4px;
+	--z4-fan-w: var(--z4-fan-zone);
+	position: relative;
+	width: var(--z4-fan-w);
+	height: var(--z4-kh);
+	margin: 16px 0 0;
+}
+.z4-keep {
+	--z4-room: calc(var(--z4-fan-w) - var(--z4-fan-in) - var(--z4-fan-out) - var(--z4-kw));
+	--z4-step: min(var(--z4-fan-max), calc(var(--z4-room) / max(1, var(--z4-gn))));
+	--z4-place: translateX(calc(var(--z4-fan-in) + var(--z4-p) * var(--z4-step)));
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--z4-kw);
+	height: var(--z4-kh);
+	transform: var(--z4-place);
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.z4-keep-fly {
+	width: 100%;
+	height: 100%;
+}
+.z4-keep-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 6px;
+	cursor: pointer;
+	outline: none;
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.85),
+		0 6px 14px rgb(0 0 0 / 0.55);
+	transform: translateY(var(--z4-drop, 0px)) rotate(var(--z4-turn, 0deg));
+	transform-origin: 50% 110%;
+	transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A finger's target, a little larger than the poster. */
+.z4-keep-one::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.z4-keep-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 6px;
+	object-fit: cover;
+}
+/* The heart every loved poster carries; a cross while the poster is lifted (a press takes it back). */
+.z4-keep-mark {
+	position: absolute;
+	top: -7px;
+	left: -7px;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 2px 6px rgb(0 0 0 / 0.5);
+}
+.z4-keep-mark svg {
+	grid-area: 1 / 1;
+	width: 12px;
+	height: 12px;
+	transition:
+		opacity 0.12s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z4-keep-heart {
+	color: #fbbf24;
+}
+.z4-keep-x {
+	color: #fff;
+	opacity: 0;
+	transform: scale(0.5) rotate(-45deg);
+}
+.z4-keep[data-z4-armed],
+.z4-keep:has(.z4-keep-one:focus-visible) {
+	z-index: 9 !important;
+}
+.z4-keep[data-z4-armed] .z4-keep-one,
+.z4-keep-one:focus-visible {
+	transform: translateY(-4px) scale(1.08);
+}
+.z4-keep[data-z4-armed] .z4-keep-heart,
+.z4-keep-one:focus-visible .z4-keep-heart {
+	opacity: 0;
+	transform: scale(0.5);
+}
+.z4-keep[data-z4-armed] .z4-keep-x,
+.z4-keep-one:focus-visible .z4-keep-x {
+	opacity: 1;
+	transform: none;
+}
+.z4-keep-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+/* The trait that is pointed at is said of this one: it rises a little out of the fan. */
+.z4-keep[data-z4-lit] .z4-keep-one {
+	transform: translateY(calc(var(--z4-drop, 0px) - 7px)) rotate(var(--z4-turn, 0deg));
+}
+@media (hover: hover) {
+	.z4-keep:hover {
+		z-index: 9 !important;
+	}
+	.z4-keep:hover .z4-keep-one {
+		transform: translateY(-4px) scale(1.08);
+	}
+	.z4-keep:hover .z4-keep-heart {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+	.z4-keep:hover .z4-keep-x {
+		opacity: 1;
+		transform: none;
+	}
+}
+.z4-keep-one:active {
+	transform: translateY(-3px) scale(1.04);
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.z4-keep[data-z4-flying] {
+	z-index: 60 !important;
+	transition: none;
+	pointer-events: none;
+}
+.z4-keep[data-z4-flying] .z4-keep-fly {
+	will-change: transform;
+}
+/* The whole way it stays over the results' cards (their marks stand at 34). */
+.z4-zone-fan:has([data-z4-flying]) {
+	z-index: 45;
+}
+.z4-keep[data-z4-born="fade"] .z4-keep-fly {
+	animation: z4-fade 0.3s ease-out both;
+}
+/* Nothing loved yet: three dashed places, fanned the same way. */
+.z4-keep-ghost {
+	border: 2px dashed rgb(55 65 81);
+	border-radius: 6px;
+	transform: var(--z4-place) translateY(var(--z4-drop, 0px)) rotate(var(--z4-turn, 0deg));
+	transform-origin: 50% 110%;
+	background: rgb(3 7 18 / 0.9)
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+		center / 14px no-repeat;
+}
+
+/* --- Your taste: the read. Below 1280 px one sentence beside the fan, its traits a size up (four lines' room). */
+.z4-read {
+	display: flex;
+	flex-direction: column;
+	height: 98px;
+	margin-top: 8px;
+	min-width: 0;
+}
+.z4-read > * {
+	flex: none;
+}
+.z4-read-text {
+	font-size: 14px;
+	line-height: 23px;
+	color: rgb(209 213 219);
+}
+/* A line of the sentence: the plain words that lead in and a trait's own; it moves as one when the sentence
+   re-forms. */
+.z4-ln {
+	position: relative;
+	display: block;
+	width: fit-content;
+	max-width: 100%;
+	padding-left: 13px;
+}
+/* Below 1280 px a trait's line starts with a bead in its color: the same color as the dots under the cards that have
+   that trait (a wide screen draws the bead as the end of the thread). */
+.z4-ln-word::before {
+	content: "";
+	position: absolute;
+	top: 0.62lh;
+	left: 0;
+	width: 7px;
+	height: 7px;
+	margin-top: -4px;
+	border-radius: 999px;
+	background: var(--z4-ink, rgb(203 213 225));
+}
+.z4-ln-word i {
+	font-style: normal;
+	font-weight: 700;
+	color: rgb(156 163 175);
+}
+/* A trait: the tags' own voice (the display face, its color). */
+.z4-q,
+.z4-ln-word i {
+	font-size: 18px;
+	letter-spacing: -0.005em;
+}
+.z4-q {
+	border-radius: 4px;
+	cursor: default;
+	font-weight: 700;
+	outline: none;
+	/* The taste's words carry a little of their own light. */
+	text-shadow: 0 0 22px color-mix(in srgb, currentColor 38%, transparent);
+	text-decoration: underline 2px transparent;
+	text-underline-offset: 4px;
+}
+/* A short trait never breaks in two: it goes to the next line whole. */
+.z4-q[data-z4-whole] {
+	white-space: nowrap;
+}
+.z4-q[data-z4-lit],
+.z4-q:focus-visible {
+	text-decoration-color: currentColor;
+}
+.z4-read-text[data-z4-size="small"] {
+	font-size: 13px;
+	line-height: 21px;
+}
+.z4-read-text[data-z4-size="small"] .z4-q,
+.z4-read-text[data-z4-size="small"] .z4-ln-word i {
+	font-size: 16px;
+}
+.z4-read-text[data-z4-size="tiny"] {
+	font-size: 12.5px;
+	line-height: 19px;
+}
+.z4-read-text[data-z4-size="tiny"] .z4-q,
+.z4-read-text[data-z4-size="tiny"] .z4-ln-word i {
+	font-size: 14.5px;
+}
+.z4-read-ghosts {
+	display: flex;
+	gap: 6px;
+	padding-top: 3px;
+}
+.z4-read-ghosts i {
+	display: block;
+	width: 30%;
+	height: 18px;
+	border: 2px dashed rgb(55 65 81);
+	border-radius: 7px;
+}
+.z4-read-ghosts i:nth-child(2) {
+	width: 38%;
+	opacity: 0.75;
+}
+.z4-read-ghosts i:nth-child(3) {
+	width: 22%;
+	opacity: 0.5;
+}
+.z4-read-hint {
+	margin-top: 7px;
+	font-size: 12.5px;
+	line-height: 17px;
+	color: rgb(156 163 175);
+	text-wrap: pretty;
+}
+
+/* --- Between two parts, while nothing is loved: a dashed arrow. */
+.z4-link {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: rgb(100 116 139);
+}
+.z4-link-1 {
+	grid-area: l1;
+	padding-top: 22px;
+}
+.z4-link-2 {
+	grid-area: l2;
+	justify-content: flex-start;
+	padding-left: calc(var(--z4-fan-zone) + 22px + 14px);
+}
+.z4-arrow {
+	flex: none;
+	width: 22px;
+	height: 10px;
+}
+.z4-link-2 .z4-arrow {
+	transform: rotate(90deg);
+}
+.z4-picks[data-z4-panel="loved"] .z4-arrow {
+	display: none;
+}
+
+/* --- Recommended for you: one lit surface, a frame around every card. */
+.z4-surface {
+	grid-area: recs;
+	z-index: 0;
+	margin-inline: calc(var(--z4-ppad) * -1 + 3px);
+	border-radius: 13px;
+	pointer-events: none;
+	background:
+		radial-gradient(80% 90px at 50% 0, rgb(186 230 253 / 0.13), transparent),
+		linear-gradient(180deg, rgb(148 163 184 / 0.12), rgb(148 163 184 / 0.05) 55%, rgb(148 163 184 / 0.035));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.14),
+		inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+.z4-recs-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 20px;
+}
+.z4-zone-recs .z4-zone-title svg {
+	color: rgb(226 232 240);
+}
+.z4-recs-failed {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
+	white-space: nowrap;
+	font-size: 12.5px;
+	color: rgb(156 163 175);
+}
+.z4-foot-retry {
+	height: 26px;
+	padding: 0 10px;
+	border-radius: 999px;
+	cursor: pointer;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	outline: none;
+}
+.z4-foot-retry:hover {
+	background: rgb(255 255 255 / 0.06);
+}
+.z4-foot-retry:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A phone: a rail, two and a half cards in sight, so the next one shows there is more; the keep card is its last. */
+.z4-rail {
+	margin-inline: calc(var(--z4-ppad) * -1);
+	/* The room over the cards is the rail's own, so a lit card's ring isn't cut where the rail clips. */
+	padding: 8px var(--z4-ppad) 0;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+.z4-rail::-webkit-scrollbar {
+	display: none;
+}
+.z4-track {
+	--z4-pn: 6;
+	--z4-pw: calc((var(--z4-col) - 1.6 * var(--z4-gx)) / 2.6);
+	display: grid;
+	grid-template-columns: calc(var(--z4-pn) * var(--z4-pw) + (var(--z4-pn) - 1) * var(--z4-gx)) var(--z4-keepw);
+	column-gap: var(--z4-gx);
+	width: max-content;
+}
+.z4-row {
+	position: relative;
+	min-width: 0;
+}
+.z4-ghosts {
+	display: grid;
+	grid-template-columns: repeat(var(--z4-pn), minmax(0, 1fr));
+	column-gap: var(--z4-gx);
+}
+/* A place: as tall as a frame (its padding around a card, which is a 2:3 poster with a 4 px edge). */
+.z4-ghosts > li::before {
+	content: "";
+	display: block;
+	box-sizing: border-box;
+	height: 0;
+	padding-top: calc((100% - var(--z4-fp) * 2 - 8px) * 1.5 + 10px + var(--z4-fp) * 2 - 4px);
+	border: 2px dashed rgb(71 85 105 / 0.75);
+	border-radius: 12px;
+	/* What stands here: a recommendation (the fan's empty places carry a heart). */
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23475569'%3E%3Cpath d='M15.98 1.804a1 1 0 0 0-1.96 0l-.24 1.192a1 1 0 0 1-.784.785l-1.192.238a1 1 0 0 0 0 1.962l1.192.238a1 1 0 0 1 .785.785l.238 1.192a1 1 0 0 0 1.962 0l.238-1.192a1 1 0 0 1 .785-.785l1.192-.238a1 1 0 0 0 0-1.962l-1.192-.238a1 1 0 0 1-.785-.785l-.238-1.192ZM6.949 5.684a1 1 0 0 0-1.898 0l-.683 2.051a1 1 0 0 1-.633.633l-2.051.683a1 1 0 0 0 0 1.898l2.051.684a1 1 0 0 1 .633.632l.683 2.051a1 1 0 0 0 1.898 0l.683-2.051a1 1 0 0 1 .633-.633l2.051-.683a1 1 0 0 0 0-1.898l-2.051-.683a1 1 0 0 1-.633-.633L6.95 5.684ZM13.949 13.684a1 1 0 0 0-1.898 0l-.184.551a1 1 0 0 1-.632.633l-.551.183a1 1 0 0 0 0 1.898l.551.183a1 1 0 0 1 .633.633l.183.551a1 1 0 0 0 1.898 0l.184-.551a1 1 0 0 1 .632-.633l.551-.183a1 1 0 0 0 0-1.898l-.551-.184a1 1 0 0 1-.633-.632l-.183-.551Z'/%3E%3C/svg%3E")
+		center / 20px no-repeat;
+	transition: opacity 0.2s ease-out;
+}
+.z4-ghosts > li::after {
+	content: "";
+	display: block;
+	height: var(--z4-under);
+}
+/* The outlines thin out: the cards to come, not a wall of boxes. */
+.z4-ghosts > li:nth-child(n + 2)::before {
+	opacity: 0.8;
+}
+.z4-ghosts > li:nth-child(n + 3)::before {
+	opacity: 0.62;
+}
+.z4-ghosts > li:nth-child(n + 4)::before {
+	opacity: 0.46;
+}
+.z4-ghosts > li:nth-child(n + 5)::before {
+	opacity: 0.34;
+}
+.z4-ghosts > li[data-on]::before {
+	opacity: 0;
+	transition-delay: 0.4s;
+}
+/* A loved title's recommendations are on their way: the empty places breathe. */
+.z4-track[data-z4-busy] .z4-ghosts > li:not([data-on]) {
+	animation: z4-place-wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes z4-place-wait {
+	to {
+		opacity: 0.45;
+	}
+}
+.z4-places {
+	position: absolute;
+	inset: 0;
+}
+/* A card's place is its number in the row: the transform is worked out from it (100% is the card's own width), so a
+   new order is a glide, transform only. */
+.z4-pick {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: calc((100% - (var(--z4-pn) - 1) * var(--z4-gx)) / var(--z4-pn));
+	transform: translateX(calc(var(--i) * (100% + var(--z4-gx))));
+	transition: transform 0.6s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.z4-pick:hover,
+.z4-pick:focus-within {
+	z-index: 2;
+}
+.z4-pick[data-gone] {
+	pointer-events: none;
+}
+.z4-pick-in {
+	animation: z4-pick-in 0.46s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--z4-wait, 0ms);
+}
+@keyframes z4-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(16px) scale(0.96);
+	}
+}
+/* The one that leaves fades where it stood, under whoever comes. */
+.z4-pick[data-gone] .z4-pick-in {
+	animation: z4-pick-out 0.3s ease-out both;
+}
+@keyframes z4-pick-out {
+	to {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+}
+/* The frame: what only a recommendation has. Lit by a trait of the taste it has, it rises into a ring of that
+   trait's color. */
+.z4-frame {
+	position: relative;
+	padding: var(--z4-fp);
+	border-radius: 12px;
+	background: linear-gradient(180deg, rgb(226 232 240 / 0.2), rgb(148 163 184 / 0.1));
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.12),
+		0 10px 22px rgb(0 0 0 / 0.42);
+	transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z4-frame::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 2px var(--z4-ring, transparent),
+		0 0 var(--z4-ring-glow, 7px) -2px var(--z4-ring, transparent);
+	opacity: 0;
+	transition: opacity 0.15s ease-out;
+}
+.z4-pick[data-z4-lit] {
+	z-index: 1;
+}
+.z4-pick[data-z4-lit] .z4-frame {
+	transform: translateY(-3px);
+}
+.z4-pick[data-z4-lit] .z4-frame::after {
+	opacity: 1;
+}
+/* A card's traits as dots of their colors (below 1280 px). */
+.z4-dots {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: var(--z4-under);
+}
+.z4-dots i {
+	display: block;
+	width: 8px;
+	height: 8px;
+	border-radius: 999px;
+	transition: transform 0.15s ease-out;
+}
+.z4-dots i[data-z4-lit] {
+	transform: scale(1.5);
+}
+.z4-dots .z4-dot-bare {
+	box-shadow: inset 0 0 0 1.5px rgb(148 163 184 / 0.75);
+}
+
+/* --- The card that keeps the taste: the row's last place, as tall as a frame. Until three are loved it is a dashed
+   card that counts the hearts. Then a membership card: warm and dark where the recommendations' frames are cool and
+   pale, the visitor's own posters and traits on it over a dashed fold, its title, one line, the button. The button
+   is the strong outline while the dice is on screen and the view's amber fill once it isn't (`data-z4-fill`). */
+.z4-pass {
+	position: relative;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	margin-bottom: var(--z4-under);
+	border-radius: 14px;
+}
+.z4-pass-wait {
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 14px 18px;
+	border: 2px dashed rgb(146 114 44 / 0.5);
+	text-align: center;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+	text-wrap: balance;
+}
+.z4-hearts {
+	display: inline-flex;
+	flex: none;
+	gap: 3px;
+}
+.z4-hearts svg {
+	width: 18px;
+	height: 18px;
+	color: rgb(120 113 108);
+}
+.z4-hearts svg[data-on] {
+	color: #fbbf24;
+	animation: z4-heart-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes z4-heart-in {
+	from {
+		transform: scale(0.4);
+	}
+}
+.z4-pass-ready {
+	padding: 11px 12px 12px;
+	text-align: left;
+	color: #fff;
+	background:
+		radial-gradient(130% 70% at 100% 0, rgb(251 191 36 / 0.2), transparent 62%),
+		linear-gradient(162deg, #33260c 0%, #1a1409 48%, #0d0b07 100%);
+	box-shadow:
+		inset 0 0 0 1px rgb(251 191 36 / 0.5),
+		inset 0 1px 0 rgb(253 230 138 / 0.4),
+		0 10px 22px rgb(0 0 0 / 0.42);
+	outline: none;
+	transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+	animation: z4-card-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes z4-card-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.96);
+	}
+}
+@media (hover: hover) {
+	.z4-pass-ready:hover {
+		transform: translateY(-3px);
+	}
+}
+.z4-pass-ready:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+/* Whose card it is: the loved posters, and the traits by their short names. */
+.z4-pass-top {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 11px;
+	min-height: 45px;
+	margin-bottom: 9px;
+	padding: 2px 0 9px 4px;
+	border-bottom: 1px dashed rgb(251 191 36 / 0.3);
+}
+.z4-tinies.z4-pass-fan {
+	--z4-tw: 26px;
+	--z4-th: 39px;
+	--z4-ts: 9px;
+}
+.z4-pass-words {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.z4-pass-words b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 700;
+	line-height: 15px;
+}
+.z4-pass-title {
+	flex: none;
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 22px;
+	letter-spacing: -0.01em;
+}
+.z4-pass-line {
+	flex: none;
+	margin-top: 2px;
+	font-size: 12px;
+	line-height: 16px;
+	color: rgb(214 211 209);
+	text-wrap: pretty;
+}
+.z4-pass-btn {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 34px;
+	margin-top: auto;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 800;
+	color: #fcd34d;
+	box-shadow: inset 0 0 0 2px #fbbf24;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.z4-pass-btn[data-z4-fill] {
+	color: rgb(3 7 18);
+	background: #fbbf24;
+}
+.z4-pass-btn > span {
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.z4-pass-ready:hover .z4-pass-btn {
+		background: rgb(251 191 36 / 0.16);
+	}
+	.z4-pass-ready:hover .z4-pass-btn[data-z4-fill] {
+		background: #fcd34d;
+	}
+	.z4-pass-ready:hover .z4-pass-btn > span {
+		transform: translateX(2px);
+	}
+}
+
+/* A phone: the same as one slim line under the rail (the card is the rail's last, a few swipes away): the count to
+   three, then the way to an account. One height either way. */
+.z4-panel-foot {
+	display: flex;
+	align-items: center;
+	height: 42px;
+}
+.z4-keepline {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	width: 100%;
+	min-width: 0;
+	padding-inline: 2px;
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+.z4-keepline .z4-hearts svg {
+	width: 16px;
+	height: 16px;
+}
+.z4-keepline-ready {
+	height: 100%;
+	color: rgb(209 213 219);
+	outline: none;
+	animation: z4-fade 0.4s ease-out both;
+}
+.z4-keepline-ready b {
+	font-weight: 700;
+	color: #fff;
+}
+.z4-keepline-heart {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: #fbbf24;
+}
+.z4-keepline-go {
+	flex: none;
+	margin-left: auto;
+	white-space: nowrap;
+	font-weight: 700;
+	color: #fbbf24;
+}
+.z4-keepline-ready:focus-visible .z4-keepline-go {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* --- The threads (from 1280 px). Thin, in the traits' colors, quiet until pointed at. */
+.z4-threads {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 0;
+	overflow: visible;
+	pointer-events: none;
+	transition: opacity 0.18s ease-out;
+}
+.z4-threads[data-z4-pending] {
+	opacity: 0;
+}
+.z4-th,
+.z4-th-lit {
+	fill: none;
+	stroke: var(--z4-ink, rgb(203 213 225));
+	stroke-linecap: round;
+}
+.z4-th {
+	stroke-width: 1.25px;
+	stroke-opacity: 0.62;
+	stroke-dasharray: 1;
+}
+.z4-thread-bare .z4-th {
+	stroke-opacity: 0.3;
+}
+.z4-th-a {
+	animation: z4-draw 0.45s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+.z4-th-b {
+	animation: z4-draw 0.85s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+	animation-delay: 0.38s;
+}
+.z4-thread-bare .z4-th-b {
+	animation-delay: 0s;
+}
+@keyframes z4-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+}
+.z4-th-lit {
+	stroke-width: 2px;
+	opacity: 0;
+	transition: opacity 0.15s ease-out;
+}
+.z4-thread[data-z4-lit] .z4-th-lit {
+	opacity: 1;
+}
+.z4-bead,
+.z4-dot {
+	fill: var(--z4-ink, rgb(203 213 225));
+	transform-box: fill-box;
+	transform-origin: center;
+}
+.z4-bead {
+	animation: z4-dot-in 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+	animation-delay: 0.36s;
+}
+/* A pin: where a thread holds on to a card's foot. */
+.z4-dot {
+	stroke: rgb(11 16 30);
+	stroke-width: 2px;
+	paint-order: stroke;
+	transition: transform 0.15s ease-out;
+	animation: z4-dot-in 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+	animation-delay: calc(0.8s + var(--z4-at, 0) * 110ms);
+}
+.z4-dot[data-z4-lit] {
+	transform: scale(1.45);
+}
+@keyframes z4-dot-in {
+	from {
+		opacity: 0;
+		transform: scale(0);
+	}
+}
+
+/* From 640 px: one row of cards that fills the width, the keep card at its right end; no slim line. */
+@media (min-width: 640px) {
+	.z4-panel {
+		--z4-ppad: 14px;
+		padding-block: 12px 12px;
+	}
+	.z4-flow {
+		--z4-l2: 16px;
+		--z4-ring-glow: 24px;
+		--z4-fan-zone: 190px;
+	}
+	.z4-fan {
+		--z4-kw: 50px;
+		--z4-kh: 75px;
+		--z4-fan-max: 30px;
+		margin-top: 14px;
+	}
+	.z4-link-1 {
+		padding-top: 30px;
+	}
+	.z4-arrow {
+		width: 34px;
+		height: 15px;
+	}
+	.z4-read {
+		height: 92px;
+		margin-top: 8px;
+	}
+	.z4-read-text {
+		font-size: 15px;
+		line-height: 29px;
+	}
+	/* The column is wide here: the lines stand side by side, as one sentence. */
+	.z4-ln {
+		display: inline-block;
+		margin-right: 10px;
+		vertical-align: top;
+	}
+	.z4-q,
+	.z4-ln-word i {
+		font-size: 21px;
+	}
+	.z4-read-hint {
+		font-size: 13.5px;
+		line-height: 19px;
+	}
+	.z4-rail {
+		margin: 8px 0 0;
+		padding: 0;
+		overflow: visible;
+	}
+	.z4-track {
+		--z4-pn: 2;
+		grid-template-columns: minmax(0, 1fr) var(--z4-keepw);
+		width: auto;
+	}
+	.z4-track[data-z4-base] .z4-ghosts > li:nth-child(n + 3) {
+		display: none;
+	}
+	.z4-panel-foot {
+		display: none;
+	}
+}
+@media (min-width: 768px) {
+	.z4-track {
+		--z4-pn: 3;
+	}
+	.z4-track[data-z4-base] .z4-ghosts > li:nth-child(3) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.z4-track {
+		--z4-pn: 5;
+	}
+	.z4-track[data-z4-base] .z4-ghosts > li:nth-child(-n + 5) {
+		display: block;
+	}
+}
+/* From 1280 px: left to right, in one row. The fan, the sentence (a trait to a line), four cards a step smaller than
+   a result, the keep card; the threads are drawn over the whole flow and hang in the strip under the cards. */
+@media (min-width: 1280px) {
+	.z4-flow {
+		--z4-under: 30px;
+		--z4-rn: 4;
+		--z4-slot: 132px;
+		--z4-fan-zone: 138px;
+		--z4-frame-h: calc((var(--z4-slot) - var(--z4-fp) * 2 - 8px) * 1.5 + 10px + var(--z4-fp) * 2);
+		grid-template:
+			"fan l1 read l2 recs" calc(34px + var(--z4-frame-h) + var(--z4-under))
+			/ var(--z4-fan-zone) 26px minmax(0, 1fr) 40px calc(
+				var(--z4-rn) * var(--z4-slot) + var(--z4-rn) * var(--z4-gx) + var(--z4-keepw)
+			);
+	}
+	.z4-zone-fan,
+	.z4-zone-read {
+		display: grid;
+		grid-template-rows: 20px minmax(0, 1fr);
+		padding-block: 6px 22px;
+	}
+	.z4-zone-recs {
+		padding-top: 6px;
+	}
+	.z4-fan {
+		--z4-kw: 58px;
+		--z4-kh: 87px;
+		--z4-fan-max: 30px;
+		--z4-fan-in: 8px;
+		--z4-fan-out: 4px;
+		align-self: center;
+		margin: 0;
+	}
+	/* The fan stands in the middle of its column. */
+	.z4-keep {
+		--z4-place: translateX(
+			calc(var(--z4-fan-in) + (var(--z4-room) - var(--z4-gn) * var(--z4-step)) / 2 + var(--z4-p) * var(--z4-step))
+		);
+	}
+	.z4-keep-ghost {
+		background-size: 16px;
+	}
+	/* The hinge: a trait to a line, large, at the end of the plain words that lead to it. */
+	.z4-zone-read {
+		padding-left: 14px;
+	}
+	.z4-read {
+		justify-content: center;
+		height: auto;
+		margin: 0;
+	}
+	.z4-ln {
+		display: block;
+		margin-right: 0;
+		padding-left: 0;
+	}
+	.z4-ln-word::before {
+		display: none;
+	}
+	.z4-read-text {
+		font-size: 14px;
+		line-height: 29px;
+		color: rgb(156 163 175);
+	}
+	.z4-q,
+	.z4-ln-word i {
+		font-size: 23px;
+	}
+	.z4-read-text[data-z4-size="small"] {
+		font-size: 13px;
+		line-height: 24px;
+	}
+	.z4-read-text[data-z4-size="small"] .z4-q,
+	.z4-read-text[data-z4-size="small"] .z4-ln-word i {
+		font-size: 19px;
+	}
+	.z4-read-text[data-z4-size="tiny"] {
+		font-size: 12.5px;
+		line-height: 20px;
+	}
+	.z4-read-text[data-z4-size="tiny"] .z4-q,
+	.z4-read-text[data-z4-size="tiny"] .z4-ln-word i {
+		font-size: 16px;
+	}
+	.z4-read-ghosts {
+		flex-direction: column;
+		gap: 8px;
+		padding: 0;
+	}
+	.z4-read-ghosts i {
+		width: 56%;
+		height: 22px;
+		border-radius: 8px;
+	}
+	.z4-read-ghosts i:nth-child(2) {
+		width: 78%;
+	}
+	.z4-read-ghosts i:nth-child(3) {
+		width: 44%;
+	}
+	.z4-read-hint {
+		margin-top: 12px;
+		font-size: 13.5px;
+		line-height: 19px;
+	}
+	.z4-link,
+	.z4-link-1,
+	.z4-link-2 {
+		justify-content: center;
+		padding: 0 0 16px;
+	}
+	.z4-link-1 .z4-arrow {
+		width: 30px;
+		height: 13px;
+		transform: translateX(3px);
+	}
+	.z4-link-2 .z4-arrow {
+		width: 40px;
+		height: 17px;
+		transform: none;
+	}
+	.z4-surface {
+		margin-inline: -9px;
+		border-radius: 14px;
+	}
+	.z4-rail {
+		margin-top: 8px;
+	}
+	.z4-track {
+		--z4-pn: var(--z4-rn);
+		grid-template-columns: calc(var(--z4-rn) * var(--z4-slot) + (var(--z4-rn) - 1) * var(--z4-gx)) var(--z4-keepw);
+	}
+	.z4-track[data-z4-base] .z4-ghosts > li:nth-child(n + 5) {
+		display: none;
+	}
+	.z4-dots {
+		display: none;
+	}
+}
+
+/* The rolls so far, under the panel. The row is there before the second roll, so that roll moves nothing. */
+.z4-trail-row {
+	display: flex;
+	align-items: center;
+	height: 44px;
+	margin-top: 6px;
+	pointer-events: none;
+}
+.z4-trail-row > * {
+	pointer-events: auto;
+}
+.z4-trail-row .z4-trail {
+	max-width: 100%;
+}
+.z4-trail-row .z4-crumb {
+	background: rgb(3 7 18 / 0.7);
+}
+@media (hover: hover) {
+	.z4-trail-row .z4-crumb:hover {
+		background: rgb(3 7 18 / 0.95);
+	}
+}
+.z4-trail-row .z4-crumb[aria-current="true"] {
+	background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.z4-rail-box[data-roll] .z4-rail-card,
+	.z4-pick-in,
+	.z4-pass-ready,
+	.z4-hearts svg[data-on] {
+		animation: z4-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z4-pick[data-gone] .z4-pick-in {
+		animation: none;
+		opacity: 0;
+	}
+	/* The threads stand at once: nothing is drawn in. */
+	.z4-track[data-z4-busy] .z4-ghosts > li:not([data-on]),
+	.z4-th-a,
+	.z4-th-b,
+	.z4-thread-bare .z4-th-b,
+	.z4-bead,
+	.z4-dot,
+	.z4-keepline-ready,
+	.z4-keep[data-z4-born="fade"] .z4-keep-fly {
+		animation: none;
+	}
+	/* A new order, a lifted card, a lit thread: all stand at once. */
+	.z4-pick,
+	.z4-pill,
+	.z4-pill svg,
+	.z4-love::after,
+	.z4-love .loved-info::after,
+	.z4-ghosts > li::before,
+	.z4-keep,
+	.z4-keep-one,
+	.z4-keep-mark svg,
+	.z4-frame,
+	.z4-frame::after,
+	.z4-pass-ready,
+	.z4-pass-btn,
+	.z4-pass-btn > span,
+	.z4-threads,
+	.z4-th-lit,
+	.z4-dot,
+	.z4-dots i {
+		transition: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Variant z4: the taste dock (Dock.tsx). The visitor's taste at the foot of the screen, over a phone's own dock
+   (and over that dock's round button, which stands 26 px proud): a slim pill that grows with every loved title and
+   rises into a tray with the panel's flow in small. It overlays: nothing in the page moves when it changes. Only
+   transform and opacity animate.
+   - `[data-z4-on]`: on show (off: the real panel has taken over, or nothing is loved and the row is out of sight).
+   - `[data-z4-risen]`: the tray. Both layers stand on the same foot; the tray comes up from behind the pill.
+   - `[data-z4-shape]`: the tray as one row with four cards (from 1280 px), with three (from 1024 px), or stacked. */
+
+.z4-page[data-z4-guest] {
+	/* How far over the screen's foot the dock stands: over a phone's own dock and its round button. */
+	--z4-foot: calc(var(--nav-dock-height, 76px) + 30px);
+	/* Room at the page's end for the pill (and the prototype's switcher over it). */
+	padding-bottom: 76px;
+}
+@media (min-width: 1024px) {
+	.z4-page[data-z4-guest] {
+		--z4-foot: 12px;
+	}
+}
+/* A phone: the row of posters ends 14 px higher, so the pill stands under it and over the dock's round button. */
+@media (max-width: 767.98px) {
+	.start-stage.z4-stage[data-z4-guest] {
+		--z4-gap: 44px;
+	}
+}
+/* The door (Dock.tsx): an empty stop between the results and the panel that hands the keyboard's focus to the dock. */
+.z4-dock-door {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	outline: none;
+	pointer-events: none;
+}
+/* What takes the focus in the results or the panel comes to stand clear of the dock (and of a phone's own), not
+   under it. */
+.z4-page[data-z4-guest] .z4-results :is(a, button),
+.z4-page[data-z4-guest] .z4-picks :is(a, button, h2) {
+	scroll-margin-bottom: calc(var(--z4-dock-h, 46px) + var(--z4-foot) + 4px);
+}
+
+.z4-dock {
+	--z4-pill-h: 44px;
+	--z4-tray-card: 112px;
+	--z4-tray-cardh: calc((var(--z4-tray-card) - 8px) * 1.5 + 10px);
+	--z4-tray-under: 16px;
+	--z4-tfan: 132px;
+	position: fixed;
+	inset: auto 0 var(--z4-foot);
+	z-index: 40;
+	display: flex;
+	justify-content: center;
+	height: var(--z4-pill-h);
+	padding-inline: 8px;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(12px);
+	transition:
+		opacity 0.18s ease-out,
+		transform 0.22s ease-out,
+		visibility 0s 0.22s;
+}
+.z4-dock[data-z4-on] {
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.22s ease-out,
+		transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+
+/* The floor the dock stands on. Under the risen tray: what scrolls under it goes into the night, so the real
+   panel's edges never show beside the tray that says the same. Under the pill, on a phone only: the strip between
+   the pill and the phone's own dock, so no cut-off line of the panel shows in it. */
+.z4-dock-floor {
+	--z4-fade: 14px;
+	position: absolute;
+	right: 0;
+	bottom: calc(var(--z4-foot) * -1);
+	left: 0;
+	height: calc(var(--z4-foot) + var(--z4-pill-h) * 0.5 + var(--z4-fade));
+	pointer-events: none;
+	background: linear-gradient(to top, rgb(8 12 24), rgb(8 12 24) calc(100% - var(--z4-fade)), rgb(8 12 24 / 0));
+	transition: opacity 0.2s ease-out;
+}
+.z4-dock[data-z4-risen] .z4-dock-floor {
+	--z4-fade: 56px;
+	height: calc(var(--z4-dock-h, 232px) + var(--z4-foot) + var(--z4-fade));
+}
+/* Only the real panel's top edge shows, behind the pill or right over it: that sliver goes into the floor too. */
+.z4-dock[data-z4-near]:not([data-z4-risen]) .z4-dock-floor {
+	--z4-fade: 16px;
+	height: calc(var(--z4-foot) + var(--z4-pill-h) + 10px + var(--z4-fade));
+}
+@media (min-width: 1024px) {
+	.z4-dock-floor {
+		opacity: 0;
+	}
+	.z4-dock[data-z4-near] .z4-dock-floor {
+		opacity: 1;
+	}
+	.z4-dock[data-z4-risen] .z4-dock-floor {
+		opacity: 1;
+		transition: opacity 0.3s ease-out 0.05s;
+	}
+}
+
+/* --- The pill. Its skin is the start page's own ledge surface (night, a breath of amber from the top left, a ring,
+   a hair of amber along the top edge); it is a layer of its own, so the pill can widen by a transform. */
+.z4-pill-dock {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+	height: var(--z4-pill-h);
+	border-radius: 999px;
+	transition:
+		opacity 0.18s ease-out 0.06s,
+		transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+.z4-dock[data-z4-on] .z4-pill-dock {
+	pointer-events: auto;
+}
+.z4-dock[data-z4-risen] .z4-pill-dock {
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+	transform: translateY(6px) scale(0.97);
+	transition:
+		opacity 0.1s ease-out,
+		transform 0.14s ease-out,
+		visibility 0s 0.14s;
+}
+.z4-dock-skin,
+.z4-tray-skin {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	pointer-events: none;
+	background:
+		radial-gradient(ellipse 58% 130% at 12% -34%, rgb(251 191 36 / 0.13), transparent 70%),
+		linear-gradient(to bottom, rgb(17 23 39), rgb(5 9 20));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.1),
+		inset 0 0 0 1px rgb(255 255 255 / 0.08),
+		0 14px 30px -8px rgb(0 0 0 / 0.78),
+		0 3px 8px rgb(0 0 0 / 0.45);
+}
+.z4-dock-skin::before,
+.z4-tray-skin::before {
+	content: "";
+	position: absolute;
+	inset: 0 24% auto;
+	height: 1px;
+	background: linear-gradient(to right, transparent, rgb(251 191 36 / 0.55), transparent);
+}
+/* A loved poster has landed: a glow in the taste's own colors goes through the dock, once. */
+.z4-dock-glow,
+.z4-tray-glow {
+	position: absolute;
+	inset: -2px;
+	z-index: -2;
+	border-radius: inherit;
+	pointer-events: none;
+	background: linear-gradient(90deg, var(--z4-g1), var(--z4-g2), var(--z4-g3));
+	filter: blur(11px);
+	opacity: 0;
+	animation: z4-glow 1.3s cubic-bezier(0.3, 0.6, 0.3, 1) both;
+}
+@keyframes z4-glow {
+	0% {
+		opacity: 0;
+		transform: scale(0.95);
+	}
+	24% {
+		opacity: 0.9;
+		transform: scale(1.01);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.05);
+	}
+}
+
+/* Nothing loved: three tiny places and where taps go. */
+.z4-dock-empty {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 100%;
+	padding: 0 18px 0 13px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	color: rgb(229 231 235);
+}
+.z4-dock-slots {
+	display: flex;
+	gap: 3px;
+	margin-right: 3px;
+}
+.z4-dock-slots i {
+	display: block;
+	width: 17px;
+	height: 25px;
+	border: 1.5px dashed rgb(107 114 128);
+	border-radius: 4px;
+	transform-origin: 50% 130%;
+}
+.z4-dock-slots i:nth-child(1) {
+	transform: rotate(-7deg);
+}
+.z4-dock-slots i:nth-child(3) {
+	transform: rotate(7deg);
+}
+.z4-dock-heart {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: #fbbf24;
+	animation: z4-beat 3.2s ease-in-out 1.2s infinite;
+}
+@keyframes z4-beat {
+	0%,
+	12%,
+	100% {
+		transform: none;
+	}
+	5% {
+		transform: scale(1.22);
+	}
+}
+
+/* Loved: the tiny fan, the taste's words, the way up. One button. */
+.z4-dock-main {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	height: 100%;
+	padding: 0 7px 0 13px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+}
+.z4-dock-main:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* The tiny posters are a picture, never a target: one that flies in from under the pointer must not count as the
+   pointer resting on the pill. */
+.z4-tinies.z4-dock-fan {
+	--z4-ts: 9px;
+	margin-right: 2px;
+	pointer-events: none;
+}
+/* A phone: the traits by their short names, on two lines where one is too short for them (never cut). */
+.z4-dock-words {
+	display: flex;
+	flex: 0 1 auto;
+	flex-wrap: wrap;
+	align-content: center;
+	gap: 0 9px;
+	min-width: 0;
+	max-height: 34px;
+	overflow: hidden;
+	font-size: 13.5px;
+	line-height: 17px;
+	transition: opacity 0.2s ease-out;
+}
+.z4-dock-words[data-z4-reading] {
+	opacity: 0.55;
+}
+.z4-dock-words b {
+	display: inline-block;
+	font-weight: 700;
+	letter-spacing: -0.005em;
+	animation: z4-word-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes z4-word-in {
+	from {
+		opacity: 0;
+		transform: translateY(5px);
+	}
+}
+.z4-dock-words > i {
+	display: none;
+	font-style: normal;
+	font-weight: 700;
+	color: rgb(107 114 128);
+}
+.z4-dock-long {
+	display: none;
+}
+.z4-dock-wait {
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+.z4-dock-more {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	width: 26px;
+	height: 26px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.z4-dock-more span {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+.z4-dock-more svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.z4-dock-main:hover .z4-dock-more {
+		color: #fff;
+		background: rgb(255 255 255 / 0.07);
+	}
+	.z4-dock-main:hover .z4-dock-more svg {
+		transform: translateY(-2px);
+	}
+}
+.z4-dock-main:active .z4-dock-more {
+	background: rgb(255 255 255 / 0.12);
+}
+
+/* The handle: while a part of the real panel shows, the pill says nothing the panel says. The tiny fan and the way
+   up are left. */
+.z4-dock[data-z4-dock="handle"] .z4-dock-words {
+	display: none;
+}
+
+/* --- The cap that keeps the taste: the dock's right end from three loved on. Warm and dark, as the panel's
+   membership card; its button is the site's primary one (the strong outline while the dice is the view's fill). */
+.z4-cap {
+	background:
+		radial-gradient(130% 120% at 100% 0, rgb(251 191 36 / 0.2), transparent 62%),
+		linear-gradient(162deg, #33260c 0%, #1a1409 52%, #0d0b07 100%);
+	box-shadow:
+		inset 0 0 0 1px rgb(251 191 36 / 0.45),
+		inset 0 1px 0 rgb(253 230 138 / 0.35);
+}
+/* A phone: the cap is its button alone (the pill's line is short). */
+.z4-cap-pill {
+	display: flex;
+	flex: none;
+	align-items: center;
+	align-self: stretch;
+	gap: 10px;
+	margin: 0 6px 0 0;
+	padding: 0;
+	border-radius: 999px;
+	background: none;
+	box-shadow: none;
+	animation: z4-cap-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+}
+@keyframes z4-cap-in {
+	from {
+		opacity: 0;
+		transform: translateX(-14px) scale(0.94);
+	}
+}
+.z4-cap-say {
+	display: none;
+	white-space: nowrap;
+	font-size: 14.5px;
+	font-weight: 700;
+	line-height: 20px;
+	letter-spacing: -0.005em;
+	color: #fff;
+}
+.z4-cap-btn {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 13px 0 15px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	outline: none;
+}
+.z4-cap-btn[data-z4-cap-btn="outline"] {
+	color: #fcd34d;
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.z4-cap-btn:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fff;
+}
+.z4-cap-arrow {
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.z4-cap-btn:hover .z4-cap-arrow {
+		transform: translateX(2px);
+	}
+}
+.z4-cap-long {
+	display: none;
+}
+
+/* --- The tray: the panel's flow in small, on the pill's foot. */
+.z4-tray {
+	position: absolute;
+	inset: auto 8px 0;
+	isolation: isolate;
+	box-sizing: border-box;
+	display: grid;
+	grid-template:
+		"fan read" auto
+		"recs recs" auto
+		"end end" auto
+		/ var(--z4-tfan) minmax(0, 1fr);
+	gap: 8px 12px;
+	max-width: 560px;
+	margin-inline: auto;
+	padding: 10px 12px 0;
+	border-radius: 20px;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(22px);
+	transition:
+		opacity 0.14s ease-out,
+		transform 0.2s ease-out,
+		visibility 0s 0.2s;
+}
+.z4-dock[data-z4-risen] .z4-tray {
+	pointer-events: auto;
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.14s ease-out,
+		transform 0.36s cubic-bezier(0.2, 0.85, 0.25, 1.06),
+		visibility 0s;
+}
+.z4-tray-skin {
+	background:
+		radial-gradient(ellipse 34% 170px at 7% -50px, rgb(251 191 36 / 0.13), transparent 72%),
+		linear-gradient(to bottom, rgb(22 29 49), rgb(11 16 31));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.12),
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 -14px 40px -14px rgb(0 0 0 / 0.7),
+		0 14px 30px -8px rgb(0 0 0 / 0.78);
+}
+.z4-tray-glow {
+	inset: 8px auto 8px calc(var(--z4-tfan) + 12px);
+	width: 46%;
+	border-radius: 40px;
+	filter: blur(26px);
+	animation-name: z4-glow-soft;
+}
+@keyframes z4-glow-soft {
+	0% {
+		opacity: 0;
+	}
+	24% {
+		opacity: 0.34;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+.z4-tray-threads {
+	z-index: 2;
+}
+.z4-tray-zone {
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+}
+.z4-tray-title {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	height: 16px;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 700;
+	line-height: 16px;
+	color: rgb(229 231 235);
+}
+.z4-tray-title svg {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	color: rgb(148 163 184);
+}
+.z4-tray-title .z4-tray-heart {
+	color: #fbbf24;
+}
+.z4-tray-title .z4-tray-spark {
+	color: rgb(226 232 240);
+}
+
+/* You loved: the panel's fan, smaller, from the zone's left edge. A press takes a poster back. */
+.z4-tray-fan {
+	grid-area: fan;
+}
+.z4-tray-fan:has([data-z4-flying]) {
+	z-index: 5;
+}
+.z4-tray .z4-fan {
+	--z4-kw: 40px;
+	--z4-kh: 60px;
+	--z4-fan-max: 21px;
+	--z4-fan-in: 6px;
+	--z4-fan-out: 4px;
+	--z4-fan-w: var(--z4-tfan);
+	margin: 12px 0 4px;
+}
+.z4-tray .z4-keep {
+	--z4-place: translateX(calc(var(--z4-fan-in) + var(--z4-p) * var(--z4-step)));
+}
+
+/* Your taste: the sentence. Stacked, it runs on; in the row, a trait to a line. */
+.z4-tray-read {
+	grid-area: read;
+	padding-right: 30px;
+}
+.z4-tray-say-box {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 64px;
+	margin-top: 6px;
+}
+.z4-tray-say {
+	font-size: 13.5px;
+	line-height: 22px;
+	color: rgb(176 184 196);
+	text-wrap: pretty;
+}
+.z4-tl b,
+.z4-tl i {
+	font-size: 16.5px;
+	font-style: normal;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+.z4-tl i {
+	color: var(--z4-ink);
+}
+.z4-tray-wait {
+	color: rgb(156 163 175);
+}
+
+/* Recommended for you: real poster cards, the site's card size. Stacked, a rail with each card's traits as dots. */
+.z4-tray-recs {
+	grid-area: recs;
+}
+.z4-tray-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	height: 16px;
+}
+.z4-tray-link {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	height: 24px;
+	margin-block: -4px;
+	padding: 0 4px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.z4-tray-link svg {
+	width: 14px;
+	height: 14px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.z4-tray-link:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.07);
+	}
+	.z4-tray-link:hover svg {
+		transform: translateY(2px);
+	}
+}
+.z4-tray-link:focus-visible,
+.z4-tray-fold:focus-visible {
+	color: #fff;
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z4-tray-row {
+	display: flex;
+	gap: 9px;
+	margin: 6px -12px 0;
+	padding: 0 12px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+.z4-tray-row::-webkit-scrollbar {
+	display: none;
+}
+.z4-tray-place {
+	flex: none;
+	width: var(--z4-tray-card);
+}
+.z4-tray-card {
+	position: relative;
+	width: var(--z4-tray-card);
+	height: var(--z4-tray-cardh);
+}
+.z4-tray-ghost {
+	position: absolute;
+	inset: 0 4px 10px;
+	border: 2px dashed rgb(55 65 81);
+	border-radius: 8px;
+	transition: opacity 0.2s ease-out;
+}
+.z4-tray-place:nth-child(n + 3) .z4-tray-ghost {
+	border-color: rgb(55 65 81 / 0.7);
+}
+.z4-tray-place[data-on] .z4-tray-ghost {
+	opacity: 0;
+}
+.z4-tray-row[aria-busy] .z4-tray-place:not([data-on]) .z4-tray-ghost {
+	animation: z4-tray-wait 1.1s ease-in-out infinite alternate;
+}
+@keyframes z4-tray-wait {
+	from {
+		opacity: 0.45;
+	}
+}
+.z4-tray-pick {
+	position: absolute;
+	inset: 0;
+	animation: z4-tray-pick-in 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--z4-wait, 0ms);
+}
+@keyframes z4-tray-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px) scale(0.96);
+	}
+}
+.z4-tray-dots {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	height: 14px;
+}
+.z4-tray-dots i {
+	display: block;
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+}
+.z4-tray-dots .z4-tray-dot-bare {
+	box-shadow: inset 0 0 0 1.5px rgb(148 163 184 / 0.75);
+}
+
+/* The right end (stacked: the foot): the count to three, then the cap. */
+.z4-tray-end {
+	grid-area: end;
+	display: flex;
+	align-items: center;
+	min-height: 46px;
+	margin: 0 -12px;
+	padding: 0 12px;
+	border-top: 1px dashed rgb(255 255 255 / 0.12);
+	border-radius: 0 0 20px 20px;
+}
+.z4-tray-count {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	min-width: 0;
+	font-size: 12.5px;
+	line-height: 17px;
+	color: rgb(156 163 175);
+}
+.z4-tray-count .z4-hearts svg {
+	width: 15px;
+	height: 15px;
+}
+.z4-tray-end[data-z4-cap="tray"] {
+	padding: 0;
+	border-top: 0;
+}
+.z4-cap-tray {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	align-items: center;
+	align-self: stretch;
+	gap: 0 10px;
+	min-width: 0;
+	padding: 7px 10px 7px 14px;
+	border-radius: 0 0 20px 20px;
+	animation: z4-fade 0.4s ease-out both;
+}
+.z4-cap-tray .z4-cap-say {
+	display: block;
+	font-size: 15.5px;
+}
+.z4-cap-tray .z4-hearts {
+	display: none;
+}
+.z4-cap-line {
+	display: none;
+	font-size: 12.5px;
+	line-height: 17px;
+	color: rgb(214 211 209);
+	text-wrap: pretty;
+}
+.z4-cap-tray .z4-cap-btn {
+	margin-left: auto;
+}
+.z4-tray-fold {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	color: rgb(209 213 219);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.z4-tray-fold svg {
+	width: 16px;
+	height: 16px;
+}
+@media (hover: hover) {
+	.z4-tray-fold:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+}
+.z4-tray-fold:active {
+	background: rgb(255 255 255 / 0.14);
+}
+
+/* From 640 px the pill has room for the traits' words as the sentence says them, on one line, and for the cap. */
+@media (min-width: 640px) {
+	.z4-dock {
+		--z4-pill-h: 46px;
+		--z4-tray-card: 122px;
+	}
+	.z4-tinies.z4-dock-fan {
+		--z4-ts: 13px;
+	}
+	.z4-dock-words {
+		display: block;
+		max-height: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 15px;
+		line-height: 22px;
+	}
+	.z4-dock-words > i {
+		display: inline;
+		margin-inline: 8px;
+	}
+	.z4-dock-more {
+		height: 30px;
+	}
+	.z4-dock-long {
+		display: inline;
+	}
+	.z4-dock-short {
+		display: none;
+	}
+	.z4-dock-more {
+		width: auto;
+		padding: 0 8px 0 12px;
+	}
+	.z4-dock-more span {
+		position: static;
+		width: auto;
+		height: auto;
+		overflow: visible;
+		clip-path: none;
+	}
+	.z4-cap-pill {
+		margin: 3px 3px 3px 0;
+		padding: 0 3px 0 15px;
+		background:
+			radial-gradient(130% 120% at 100% 0, rgb(251 191 36 / 0.2), transparent 62%),
+			linear-gradient(162deg, #33260c 0%, #1a1409 52%, #0d0b07 100%);
+		box-shadow:
+			inset 0 0 0 1px rgb(251 191 36 / 0.45),
+			inset 0 1px 0 rgb(253 230 138 / 0.35);
+	}
+	.z4-cap-pill .z4-cap-say {
+		display: block;
+	}
+	.z4-cap-long {
+		display: inline;
+	}
+	.z4-cap-short {
+		display: none;
+	}
+	.z4-cap-line {
+		display: block;
+		flex: 1 1 200px;
+	}
+	.z4-cap-tray .z4-cap-say {
+		flex: none;
+	}
+}
+/* From 1024 px: no dock of the phone's under it; the tray is one row. Fan, sentence (a trait to a line), three
+   cards (four from 1280 px) with the threads hung under them, and the right end. */
+@media (min-width: 1024px) {
+	.z4-dock {
+		--z4-tfan: 140px;
+		--z4-tend: 172px;
+	}
+	.z4-tray {
+		grid-template: "fan read recs end" auto / var(--z4-tfan) minmax(190px, 250px) auto var(--z4-tend);
+		gap: 0 22px;
+		width: fit-content;
+		max-width: calc(100% - 16px);
+		padding: 10px 0 4px 16px;
+	}
+	.z4-tray-fan,
+	.z4-tray-read {
+		display: grid;
+		grid-template-rows: 16px minmax(0, 1fr);
+		padding-bottom: var(--z4-tray-under);
+	}
+	.z4-tray .z4-fan {
+		--z4-kw: 46px;
+		--z4-kh: 69px;
+		--z4-fan-max: 22px;
+		align-self: center;
+		margin: 0;
+	}
+	.z4-tray-read {
+		padding-right: 0;
+	}
+	.z4-tray-say-box {
+		min-height: 0;
+		margin: 0;
+	}
+	.z4-tray-say {
+		line-height: 25px;
+		color: rgb(156 163 175);
+	}
+	.z4-tl {
+		display: block;
+	}
+	.z4-tl b,
+	.z4-tl i {
+		font-size: 20px;
+	}
+	.z4-tray-say[data-z4-size="small"] {
+		font-size: 12.5px;
+		line-height: 21px;
+	}
+	.z4-tray-say[data-z4-size="small"] :is(b, i) {
+		font-size: 16.5px;
+	}
+	.z4-tray-row {
+		gap: 10px;
+		margin: 6px 0 0;
+		padding: 0 0 var(--z4-tray-under);
+		overflow: visible;
+	}
+	.z4-tray-place:nth-child(n + 4) {
+		display: none;
+	}
+	.z4-tray-dots {
+		display: none;
+	}
+	.z4-tray-end {
+		align-items: stretch;
+		min-height: 0;
+		margin: -10px 0 -4px;
+		padding: 46px 14px 14px;
+		border-top: 0;
+		border-left: 1px dashed rgb(255 255 255 / 0.12);
+		border-radius: 0 20px 20px 0;
+	}
+	.z4-tray-count {
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 8px;
+		padding-bottom: 30px;
+		font-size: 13px;
+		line-height: 18px;
+		text-wrap: balance;
+	}
+	.z4-tray-end[data-z4-cap="tray"] {
+		border-left: 0;
+	}
+	.z4-cap-tray {
+		flex-direction: column;
+		flex-wrap: nowrap;
+		align-items: stretch;
+		justify-content: flex-end;
+		gap: 0;
+		padding: 46px 14px 14px 16px;
+		border-radius: 0 20px 20px 0;
+	}
+	.z4-cap-tray .z4-hearts {
+		display: inline-flex;
+		margin-bottom: 9px;
+	}
+	.z4-cap-tray .z4-hearts svg {
+		width: 16px;
+		height: 16px;
+		animation: none;
+	}
+	.z4-cap-tray .z4-cap-say {
+		font-size: 18px;
+		line-height: 22px;
+	}
+	.z4-cap-line {
+		flex: none;
+		margin-top: 4px;
+	}
+	.z4-cap-tray .z4-cap-btn {
+		height: 36px;
+		margin: 14px 0 0;
+	}
+	.z4-tray-fold {
+		top: 8px;
+		right: 8px;
+		width: 28px;
+		height: 28px;
+	}
+}
+@media (min-width: 1280px) {
+	.z4-dock {
+		--z4-tfan: 150px;
+		--z4-tend: 184px;
+	}
+	.z4-tray-place:nth-child(n + 4) {
+		display: block;
+	}
+}
+
+/* The prototype's switcher (chrome, not design) stands over the dock while the dock is on show. */
+html:has(.z4-dock) [data-proto-switcher] {
+	transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html:has(.z4-dock[data-z4-on]) [data-proto-switcher] {
+	transform: translateY(calc(-4px - var(--z4-dock-h, 46px)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.z4-dock,
+	.z4-dock[data-z4-on],
+	.z4-pill-dock,
+	.z4-dock[data-z4-risen] .z4-pill-dock,
+	.z4-tray,
+	.z4-dock[data-z4-risen] .z4-tray {
+		transform: none;
+		transition:
+			opacity 0.15s ease-out,
+			visibility 0s;
+	}
+	.z4-dock-glow,
+	.z4-tray-glow {
+		transform: none;
+		animation-name: z4-glow-soft;
+	}
+	.z4-dock-words b,
+	.z4-cap-pill,
+	.z4-cap-tray,
+	.z4-tray-pick {
+		animation: z4-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z4-dock-heart,
+	.z4-tray-row[aria-busy] .z4-tray-place:not([data-on]) .z4-tray-ghost {
+		animation: none;
+	}
+	.z4-dock-more,
+	.z4-dock-more svg,
+	.z4-cap-arrow,
+	.z4-tray-link,
+	.z4-tray-link svg,
+	.z4-tray-ghost,
+	.z4-tray-fold,
+	.z4-dock-floor,
+	html:has(.z4-dock) [data-proto-switcher] {
+		transition: none;
+	}
+}
