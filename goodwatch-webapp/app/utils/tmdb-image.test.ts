@@ -215,6 +215,10 @@ describe("which images are eager", () => {
 		assert.deepEqual(imageLoadingProps("eager"), {})
 	})
 
+	it("asks for a quiet image with the page, below the page's largest image", () => {
+		assert.deepEqual(imageLoadingProps("quiet"), { fetchpriority: "low" })
+	})
+
 	it("loads the first row of a poster grid without waiting, and the rest lazily", () => {
 		assert.deepEqual([0, 1, 2, 5, 6, 40].map(gridPosterPriority), [
 			"high",

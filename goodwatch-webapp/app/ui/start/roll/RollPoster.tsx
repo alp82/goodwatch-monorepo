@@ -57,7 +57,10 @@ export function LovePoster({
 	sizes: SizeRule[]
 	loved: boolean
 	onToggle: () => void
-	/** For posters on the first screen. */
+	/**
+	 * For posters on the first screen: asked for with the page, at low priority. The room's painting is the page's
+	 * LCP, and posters from the image host at a higher priority would stand in its way.
+	 */
 	priority?: boolean
 }) {
 	return (
@@ -70,7 +73,7 @@ export function LovePoster({
 					phoneThumbnail
 					posterSizes={sizes}
 					posterMaxWidth={POSTER_MAX}
-					posterPriority={priority ? "high" : undefined}
+					posterPriority={priority ? "quiet" : undefined}
 					actions={false}
 					// The ring and the heart say that the guest loved it: the pill stays GoodWatch's score.
 					skipScore

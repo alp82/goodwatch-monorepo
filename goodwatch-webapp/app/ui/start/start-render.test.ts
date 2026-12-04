@@ -124,10 +124,15 @@ test("a guest's results: every title of the roll as a love toggle with a real li
 		guest,
 		/<button type="button" class="roll-pill roll-step roll-step-back"[^>]*disabled=""/,
 	)
-	// The first row's posters are asked for with the page; the rest wait.
+	// The first row's posters are asked for with the page at low priority (the room's painting is the LCP); the rest
+	// wait.
 	const posters = imgs(guest).filter((tag) => /\/roll1\d{3}\.jpg/.test(tag))
 	assert.equal(posters.length, 18)
-	assert.equal(posters.filter((tag) => /fetchpriority="high"/.test(tag)).length, 7)
+	assert.ok(
+		posters
+			.slice(0, 7)
+			.every((tag) => /fetchpriority="low"/.test(tag) && !/loading="lazy"/.test(tag)),
+	)
 	assert.ok(posters.slice(7).every((tag) => /loading="lazy"/.test(tag)))
 	// One roll so far: no trail yet.
 	assert.doesNotMatch(guest, /Rolled so far/)

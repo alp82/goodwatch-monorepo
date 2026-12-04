@@ -168,12 +168,15 @@ export function tmdbFluidImage(
 
 /**
  * "lazy" waits until the image is near the viewport. "eager" is for an image that is visible
- * without scrolling. "high" is for the page's largest image: eager, and fetched first.
+ * without scrolling. "high" is for the page's largest image: eager, and fetched first. "quiet" is
+ * visible without scrolling but must never compete with the page's largest image: asked for with
+ * the page, at low priority (Chrome would otherwise raise an image in view to high).
  */
-export type ImagePriority = "lazy" | "low" | "eager" | "high"
+export type ImagePriority = "lazy" | "low" | "quiet" | "eager" | "high"
 
 /** The loading attributes of an image. Lazy is the default everywhere. */
 export function imageLoadingProps(priority: ImagePriority = "lazy") {
+	if (priority === "quiet") return { fetchpriority: "low" } as const
 	if (priority === "low")
 		return { loading: "lazy", decoding: "async", fetchpriority: "low" } as const
 	if (priority === "lazy") return { loading: "lazy", decoding: "async" } as const
