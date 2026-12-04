@@ -5,6 +5,13 @@ Disallow: /go/
 Disallow: /person/*?
 Disallow: /discover?
 Disallow: /discover/*?
+# Query facets only; exact route boundaries preserve clean browse and title routes.
+Disallow: /movies?
+Disallow: /movies/*?
+Disallow: /shows?
+Disallow: /shows/*?
+Disallow: /all?
+Disallow: /all/*?
 
 Allow: /
 

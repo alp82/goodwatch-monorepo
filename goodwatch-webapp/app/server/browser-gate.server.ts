@@ -178,6 +178,7 @@ export function putGateFirst(
 		if (request.method === "GET" || request.method === "HEAD") {
 			try {
 				const target = parseFilterTarget(request.url ?? "/")
+				if (target?.filtered) response.setHeader("X-Robots-Tag", "noindex, follow")
 				if (target && target.target !== request.url) {
 					const data = target.query.has("_data")
 					response.writeHead(data ? 204 : 308, {
