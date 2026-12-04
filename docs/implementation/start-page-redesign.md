@@ -24,10 +24,12 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
   Under that: How GoodWatch works and Where to start.
 - **Members.** The same room and roll without the taste quiz, and the member's lists as tabs over the title card:
   Something new (the roll, from the member's own taste first), Continue watching, Wishlist, For you, Hot. A list tab
-  fills the results with that list (two rows of the site's cards and its page as the last card); its headline is the
-  list's name with "See all N in My shows" under it. **The dice acts on the open tab:** on Something new it rolls a new
-  roll; on a list it shuffles that list ("Shuffle": a real shuffle of every title the page has of it, with the roll's
-  motion). Under the stage: first steps for a member with nothing on any list, then Where to start.
+  fills the results with that list (two rows of the site's cards, its page as the last card where the titles leave a
+  place); its headline is the list's name with "See all N in My shows" under it. The Wishlist and For you show
+  **sixteen titles dealt at random from the whole list** (see [Member lists](#member-lists)). **The dice acts on the
+  open tab:** on Something new it rolls a new roll; on the Wishlist and For you it deals a new sixteen ("Shuffle");
+  on Continue watching and Hot it shuffles the titles the page has; always with the roll's motion. Under the stage:
+  first steps for a member with nothing on any list, then Where to start.
 - **Both.** No search field on the page (the site header has search), no Discover pill, no match percentages, one
   server-rendered H1 ("Find something to watch", visually hidden), and every title, roll and list a real link in the
   server HTML. Hearts mean "loved".
@@ -40,6 +42,7 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
 | Trailer button: `t4`'s round play button with the breathing ring and "How it works", lower, at the center of the sofa's backrest, at every width | "use the trailer button from t4 but further below to the center of the couch back" |
 | Phone: `t1`'s layouts (results as a two-row grid of eight with Back / More pills; dock sheet and in-page recommendations as a 4 × 2 grid; compact sheet head) | "mobile: t1" |
 | Members: the dice randomizes the order of the selected tab's list | "we need to update the members page so that the dice is randomizing the order for the current tab selected above" |
+| Members: the Wishlist and For you show 16 titles, a random sample of the whole list | Owner, 2026-12-04: "for users, the Wishlist and For you items need to display 16 titles. And by random order, so that any of the xxx can be shown." |
 | No "Show all" link and no round blue arrows over posters; paging pills instead | Round 10 |
 | The tapped posters are "loved", the suggested ones "Recommended for you"; never "picks" for recommendations | Round 6 |
 | One hidden H1 "Find something to watch" | Round 9 |
@@ -55,8 +58,8 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
 | Roll pool and reads | `app/server/start-page/roll-pool.server.ts`, `roll-blends.server.ts`, `tag-choices.server.ts` |
 | Taste read | `app/domain/taste-read.ts` (+ `taste-read.fixture.json`), `app/domain/taste-facts.ts`, `app/server/start-page/taste-facts.server.ts` |
 | Recommendations | `app/server/start-page/recommendations.ts` (rules), `recommendations.server.ts` (reads) |
-| Endpoints | `app/routes/api.start.rolls.ts`, `api.start.roll.ts`, `api.start.tag-choices.ts`, `api.start.taste-facts.ts`, `api.start.recommendations.ts`; shared checks in `app/server/start-page/start-api.server.ts` |
-| Page | `app/ui/start/guest/GuestStart.tsx`, `app/ui/start/member/MemberStart.tsx` (+ `tabs.ts`, `member-data.ts`, `FirstSteps.tsx`) |
+| Endpoints | `app/routes/api.start.rolls.ts`, `api.start.roll.ts`, `api.start.tag-choices.ts`, `api.start.taste-facts.ts`, `api.start.recommendations.ts`, `api.start.member-list.ts` (a member's next deal); shared checks in `app/server/start-page/start-api.server.ts` |
+| Page | `app/ui/start/guest/GuestStart.tsx`, `app/ui/start/member/MemberStart.tsx` (+ `tabs.ts`, `member-data.ts`, `list-deal.ts`, `FirstSteps.tsx`) |
 | Roll UI | `app/ui/start/roll/`: `RollStage`, `RollHero`, `RollTags`, `TagReel`, `Dice`, `IntroButton`, `RollResults`, `RollPoster`, `PagePills`, `RollTrail`, `StickyRoll`, `TagMenu` (loaded on first press), `useRoll`, `useRollPage`, `roll-model.ts`, `roll-return.ts`, `roll.css`, `tag-menu.css` |
 | Taste UI | `app/ui/start/taste/`: `TasteSection`, `TasteDock`, `TrayTaste`, `LovedFan`, `TinyFan`, `TraitBar`, `SmallRecommendations`, `SaveTaste`, `loved-titles.ts`, `taste-facts.ts`, `segments.ts`, `ranked.ts`, `recommendations.ts`, `dock-sight.ts`, `taste.css` |
 | Room, lighting, How it works, Where to start | `app/ui/start/room/`, `lighting/`, `how/`, `browse/`, `stage/placement.ts` (kept from the previous page) |
@@ -113,6 +116,39 @@ stored: their deal has a seed of its own and their own rolls (from their taste) 
 
 `START_AFTER_PAINT` stays on the route, and the 103 Early Hints still name the start sheets; the room pictures preload
 from the HTML head as before.
+
+## Member lists
+
+A member's lists are read per request (`server/start-page/member.server.ts`); the page is never stored.
+
+- **Continue watching and Hot** carry their first 12 titles (`MEMBER_LIST_SIZE`), in their own order; the dice
+  shuffles those 12.
+- **The Wishlist and For you** show 16 titles (`MEMBER_DEAL_SIZE`: two full rows of the widest grid, eight across),
+  dealt at random from the list's whole **pool** (`dealOrder` in `member-data.ts`: a Fisher-Yates shuffle, every
+  order equally likely). The server deals per request and sends the deal in the loader's data, so the browser
+  hydrates the same titles.
+  - The Wishlist's pool is every movie of the Wishlist that My movies counts (Watch next's plan: movies with catalog
+    facts), so its "See all N in My movies" counts the same pool the titles come from.
+  - For you's pool is the first 80 movies and the first 80 shows of For you's ranking under its own defaults (on the
+    member's services, not seen; `FOR_YOU_POOL_PER_KIND`), taking turns: 160 titles. The ranking covers the whole
+    catalog, so "any title" means any of its strong matches. 80 is Discover's first two pages per kind (40 each): read
+    side by side they share one filter run, so the pool costs one more page of cards per kind than the 12 titles did;
+    it is ten deals of 16 before one repeats, and further down the ranking the matches thin out. Without a single
+    rating the pool is empty, as before.
+- **Shuffle** on the Wishlist or For you deals a new 16 from the whole pool through `GET /api/start/member-list?list=
+  wishlist|forYou&shown=<keys on screen>` (`routes/api.start.member-list.ts`): signed-in members only (401 otherwise),
+  the start reads' checks (GET/HEAD only, no cross-site requests, a limit per client of 60 a minute and 600 an hour),
+  `private, no-store`, the page's display language, no writes (no list exposure, no history). The titles on screen go
+  to the back of the deal, so the new 16 never repeat the 16 on screen while the list has more than 16 (with 17 to
+  31, every title not on screen comes up and the rest is filled from the screen). A list the page has whole (16 or
+  fewer) is reordered in place without asking. If the deal can't be read, the dice reorders what is on screen.
+- **Pools kept.** The loader reads both pools fresh (the Wishlist as it is now) and keeps them in process memory per
+  member for 10 minutes (`POOL_KEEP_MS`, at most 2000 pools); a shuffle deals from the kept pool and only reads the
+  16 cards (plus 4 spare for a title the catalog lacks). After 10 minutes, or on another process, the shuffle reads the
+  pool again.
+- **On a phone** the grid is three across, so the two rows show 6 of the 16 (as they showed 6 of the 12 before); on the
+  widest grid the 16 fill both rows and the list's page stays as the headline's link. The places a list waits in
+  while it is on its way are two full rows, so nothing moves when it arrives.
 
 ## Loved titles
 
@@ -190,7 +226,7 @@ Past a limit: 429 with how long to wait, never stored.
 |---|---|
 | Continue watching, Wishlist, For you, Hot on socials ("Go deeper" doors) | **Moved** to the tabs over the title card, same order rule (lists with titles first) |
 | Empty, sparse and unread states with their links ("Bring your ratings", "Rate a few titles", "Find a show"), ratings toward 10 | **Kept**, as the note in the results (`ListNote`, `tabs.ts`) |
-| Each list's link to its page and the "See all N" tile | **Kept**: under the tab's headline and as the last card |
+| Each list's link to its page and the "See all N" tile | **Kept**: under the tab's headline, and as the last card where the two rows leave it a place |
 | Next episode under a show, Hot's place and why | **Kept** |
 | For you and Hot loading later (Remix `defer`) | **Kept**: their tabs are there from the start with reserved cards, nothing moves when they arrive |
 | First steps for a member with nothing on any list | **Kept**, under the stage |
@@ -216,9 +252,11 @@ pages use stayed (Discover's search, My movies' picker, the intro film, How it w
 - Pure rules: `domain/start-roll/*.test.ts` (deal, blends, labels, the two-or-three-tag rule, tag menu, roll ids),
   `domain/taste-read.test.ts`, `domain/taste-facts.test.ts`, `ui/start/roll/roll-model.test.ts` (order, arrivals,
   shuffles, paging), `ui/start/taste/*.test.ts` (loved titles, ranking, recommendations, segments, dock), and
-  `ui/start/member/tabs.test.ts` (tab order, states, the list shuffle).
+  `ui/start/member/tabs.test.ts` (tab order, states, the list shuffle, which lists deal anew),
+  `ui/start/member/member-deal.test.ts` (a deal's size, no duplicates, even odds, the titles on screen last).
 - Server: `server/start-page/page-rolls.test.ts` (the loader's deal: period seed, member seed, failure),
-  `start-api.test.ts` (origin, methods, limits, input), `recommendations.test.ts`, `member.test.ts`.
+  `start-api.test.ts` (origin, methods, limits, input, the member list's query), `recommendations.test.ts`,
+  `member.test.ts` (the reads, the page's deals, the dice's deal and the kept pools).
 - Render: `ui/start/start-render.test.ts` (one H1, no search, no Discover, no match numbers, the guest's roll and
   results, the stand-in while the pool warms, a member's tabs, first steps), `taste/taste-render.test.ts`,
   `start-sheets.test.ts` (one sheet bundle, nothing of the TV in the first load, the tag menu and film on demand).
