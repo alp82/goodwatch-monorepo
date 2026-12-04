@@ -6,7 +6,7 @@ is_flow: false
 args:
   daily_crawler: true
   notify: true
-enabled: false
+enabled: true
 no_flow_overlap: true
 retry:
   constant:

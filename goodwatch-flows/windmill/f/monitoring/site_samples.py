@@ -5,7 +5,7 @@ import re
 
 SERIES = re.compile(r'^goodwatch_(?:overload_admission_total\{eligibility="(?:eligible|exempt)",outcome="(?:pass|canonical-reserve|shed)"\}|filter_(?:admission_total\{outcome="(?:admitted|rejected)"\}|pressure|active|cache\{kind="(?:entries|bytes|flights|waiters)"\}|result_total\{result="(?:aborted|busy|timeout|private|hit|stale|coalesced|miss)"\})|process_(?:resident_memory_bytes|heap_used_bytes|uptime_seconds|event_loop_delay_seconds\{quantile="(?:0.5|0.99|max)"\})|edge_client_address_total\{outcome="(?:cloudflare|unkeyed|invalid|direct|unknown)"\})$')
 EVIDENCE_KEYS = {'robots', 'sitemap'} | {bot + ':' + page for bot in ('google', 'bing') for page in ('home', 'title', 'person', 'browse')}
-PROXY_KEYS = {'documents', 'unavailable', 'seconds', 'proxy_refused', 'origin_refused', 'origin_errors', 'successes', 'redirects'}
+PROXY_KEYS = {'documents', 'unavailable', 'seconds', 'proxy_refused', 'origin_refused', 'origin_errors', 'successes', 'redirects', 'crawler_limited'}
 
 
 def timestamp(value):
@@ -33,7 +33,8 @@ def validate(sample, now):
     if sample['instance'] == 'page-b' and set(sample) & {'proxy', 'crawler', 'proxy_complete'}:
         raise ValueError('Proxy telemetry belongs to primary')
     if 'proxy' in sample:
-        if set(sample['proxy']) != PROXY_KEYS or sample['proxy']['seconds'] != 300 or type(sample['proxy_complete']) is not bool:
+        if (set(sample['proxy']) - PROXY_KEYS or (PROXY_KEYS - {'crawler_limited'}) - set(sample['proxy'])
+                or sample['proxy']['seconds'] != 300 or type(sample['proxy_complete']) is not bool):
             raise ValueError('Invalid proxy window')
         if any(type(value) is not int or not 0 <= value <= 100000 for value in sample['proxy'].values()):
             raise ValueError('Invalid proxy counts')
@@ -108,6 +109,7 @@ def observation(states, now, canonical_failures):
     if len(fresh) == 2 and shed_complete:
         result['shed'] = {'eligible': eligible, 'rejected': rejected, 'seconds': 120}
     primary = next((item for item in fresh if item['instance'] == 'page-a'), {})
+    result['telemetry_fresh'] = len(fresh) == 2 and primary.get('proxy_complete') is True
     if primary.get('proxy_complete'):
         result['origin'] = primary['proxy']
     result['availability_complete'] = len(fresh) == 2 and shed_complete and primary.get('proxy_complete') is True

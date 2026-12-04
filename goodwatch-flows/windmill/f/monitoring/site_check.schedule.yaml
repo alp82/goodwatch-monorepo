@@ -6,6 +6,6 @@ is_flow: false
 args:
   daily_crawler: false
   notify: true
-enabled: false
+enabled: true
 no_flow_overlap: true
 cron_version: v2

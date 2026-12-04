@@ -20,4 +20,6 @@ Tracking parsing is shared with the page cache through a pure helper; existing p
 
 The deterministic regression sets thirteen in-flight requests and a 500 ms timer delay: the old code rejects the first canonical visit; the correction admits it. Tests cover real cookie-free HTTP delivery, unchanged filtered-document shedding, tracking equivalents, burst/refill exhaustion, reserved concurrency and the unchanged hard cap. The page-cache suite checks the tracking extraction.
 
-Live before/after comparison, full isolated application replay and calibration against healthy navigation remain required before declaring overall B+D+E acceptance complete.
+Both instances served the fix by 2026-12-04 05:01:52 UTC. The same forty cookie-free title requests returned **40/40 HTTP200** from 05:03:47–05:04:45 UTC, versus33/40 before deployment. This matched diagnostic does not establish a permanent zero-error rate. Full isolated application replay and calibration against healthy navigation remain required before declaring overall B+D+E acceptance complete.
+
+A separate 05:14–05:19 UTC proxy window contained43 clean canonical429s. All came from the existing named non-search-crawler router, with no origin duration; all carried crawler user agents and none carried a Google/Bing or sitemap-check identity. These are the existing per-UA crawler rate limit, rather than ordinary visitor failures. Monitoring retains these counts separately from the availability numerator. No proxy limit was raised or removed.

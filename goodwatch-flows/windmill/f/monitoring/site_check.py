@@ -44,9 +44,9 @@ def main(daily_crawler: bool = False, notify: bool = True):
         report['status'] = 'unhealthy' if report['causes'] else 'healthy'
     else:
         report['causes'] = [cause for cause in report['causes'] if cause != 'crawler_evidence_missing']
-        if not seen['availability_complete']:
+        if not seen['telemetry_fresh']:
             report['causes'].append('site_telemetry_missing')
-        report['status'] = 'unhealthy' if report['causes'] else 'unknown' if failures else 'healthy'
+        report['status'] = 'unhealthy' if report['causes'] else 'unknown' if failures or not seen['availability_complete'] else 'healthy'
     report['observation'] = seen
     report['latest_job_id'] = os.environ.get('WM_JOB_ID')
     store = MonitoringStore()

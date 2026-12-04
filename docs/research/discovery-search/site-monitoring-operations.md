@@ -20,7 +20,8 @@ itself is neither logged nor collected.
 cookie-free HTML probes using an ordinary, non-exempt monitor identity, aggregates
 eligible/shed deltas across both processes, and checks the primary proxy's five
 minute document window. Proxy windows overlap and are never summed. Deliberate
-filter429s have a separate count; 5xx and clean canonical429s contribute to the
+Filter429s and the existing named non-search-crawler rate limit have separate
+counts; 5xx and other clean canonical429s contribute to the
 availability alarm. Missing samples, process resets without enough new history,
 an empty/unparseable log stream, a truncated recent log tail, or failed ingestion
 cannot produce a healthy observation. The report retains per-instance pressure,

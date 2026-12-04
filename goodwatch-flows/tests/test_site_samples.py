@@ -58,6 +58,12 @@ class SiteSamplesTests(unittest.TestCase):
         state = merge({}, fresh, NOW)
         self.assertNotIn('origin', observation([state, {}], NOW, 0))
 
+    def test_fresh_restart_is_unknown_without_a_false_stale_collector_alarm(self):
+        states = [merge({}, sample(instance), NOW) for instance in ('page-a', 'page-b')]
+        seen = observation(states, NOW, 0)
+        self.assertTrue(seen['telemetry_fresh'])
+        self.assertFalse(seen['availability_complete'])
+
     def test_schema_rejects_raw_data_and_nonfinite_or_unbounded_inputs(self):
         for field, value in [('address', 'private'), ('metrics', {'unknown': 1}), ('metrics', {'goodwatch_filter_pressure{user="handle"}': 1}), ('metrics', {PASS: float('nan')}), ('instance', 'other')]:
             bad = sample()
@@ -113,8 +119,24 @@ class SiteSamplesTests(unittest.TestCase):
         self.assertTrue(complete)
         self.assertEqual(window['documents'], 2)
         self.assertEqual(window['unavailable'], 1)
+        named = {**canonical, 'RouterName': 'gw-webapp-crawler-https@file'}
+        window, _, _ = collector.summarize_logs([json.dumps(named)], NOW, [])
+        self.assertEqual(window['unavailable'], 0)
+        self.assertEqual(window['crawler_limited'], 1)
         for rows in ([], ['plain log'], [json.dumps(foreign)]):
             self.assertFalse(collector.summarize_logs(rows, NOW, [])[2])
+        invalid = {**canonical, 'StartUTC': 'unreadable'}
+        self.assertFalse(collector.summarize_logs(map(json.dumps, [canonical, invalid]), NOW, [])[2])
+
+    def test_nanosecond_proxy_timestamps_are_truncated_for_old_host_python(self):
+        row = {'RequestHost': 'goodwatch.app', 'StartUTC': NOW.isoformat().replace('+00:00', '.123456789Z'),
+               'RequestPath': '/show/fixture', 'RequestMethod': 'GET', 'DownstreamStatus': 200}
+        window, _, complete = collector.summarize_logs([json.dumps(row)], NOW + timedelta(seconds=1), [])
+        self.assertTrue(complete)
+        self.assertEqual(window['successes'], 1)
+        # RFC3339Nano also trims trailing zeroes, producing fractions of any length.
+        row['StartUTC'] = NOW.isoformat().replace('+00:00', '.12345Z')
+        self.assertTrue(collector.summarize_logs([json.dumps(row)], NOW + timedelta(seconds=1), [])[2])
 
     def test_crawler_denials_survive_overlapping_windows_then_expire(self):
         value = sample()

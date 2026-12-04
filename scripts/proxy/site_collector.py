@@ -53,20 +53,24 @@ def summarize_logs(lines, now, cloudflare_ranges):
     networks = [ipaddress.ip_network(value) for value in cloudflare_ranges]
     window = {'documents': 0, 'unavailable': 0, 'seconds': 300,
               'proxy_refused': 0, 'origin_refused': 0, 'origin_errors': 0,
-              'successes': 0, 'redirects': 0}
+              'successes': 0, 'redirects': 0, 'crawler_limited': 0}
     evidence = {'successes': {}, 'denials': {}, 'errors': {}}
     count = 0
     recognized = 0
     covers_boundary = False
+    invalid = 0
     for line in lines:
         count += 1
         if count > LIMIT:
             break
+        row = None
         try:
             row = json.loads(line)
             if row.get('RequestHost') != 'goodwatch.app':
                 continue
-            at = datetime.fromisoformat(row['StartUTC'].replace('Z', '+00:00'))
+            # Proxy hosts include Python3.8: its ISO parser rejects Traefik nanoseconds.
+            stamp = re.sub(r'\.(\d+)(?=[+-]|$)', lambda match: '.' + (match.group(1) + '000000')[:6], row['StartUTC'].replace('Z', '+00:00'))
+            at = datetime.fromisoformat(stamp)
             if at <= now - timedelta(minutes=5):
                 covers_boundary = True
             if not now - timedelta(minutes=5) <= at <= now:
@@ -84,14 +88,20 @@ def summarize_logs(lines, now, cloudflare_ranges):
                 window['successes'] += int(200 <= status < 300)
                 window['redirects'] += int(300 <= status < 400)
                 refused = status in {429, 503}
+                crawler_limit = status == 429 and row.get('RouterName') == 'gw-webapp-crawler-https@file'
+                window['crawler_limited'] += int(crawler_limit)
                 # Deliberate filter429 is a separate outcome, not a site outage.
-                window['unavailable'] += int(status >= 500 or (status == 429 and '?' not in path))
+                window['unavailable'] += int(status >= 500 or (status == 429 and '?' not in path and not crawler_limit))
                 source = 'proxy_refused' if row.get('OriginDuration', 0) == 0 else 'origin_refused'
                 window[source] += int(refused)
                 window['origin_errors'] += int(status >= 500 and not refused)
             if row.get('RouterName') != 'gw-webapp-verified-search-https@file':
                 continue
-            peer = ipaddress.ip_address(row['ClientHost'])
+            try:
+                peer = ipaddress.ip_address(row['ClientHost'])
+            except (KeyError, ValueError, TypeError):
+                # Missing identity is unknown crawler evidence; the document outcome remains valid.
+                continue
             if not any(peer in network for network in networks):
                 continue
             ua = row.get('request_User-Agent', '').lower()
@@ -108,9 +118,11 @@ def summarize_logs(lines, now, cloudflare_ranges):
                 if len(errors) < 100:
                     errors.append(at.isoformat())
         except (ValueError, KeyError, TypeError):
+            if isinstance(row, dict) and row.get('RequestHost') == 'goodwatch.app':
+                invalid += 1
             continue
     # A saturated tail is never complete evidence.
-    return window, evidence, (count < LIMIT or covers_boundary) and recognized > 0
+    return window, evidence, (count < LIMIT or covers_boundary) and recognized > 0 and invalid == 0
 
 
 def command(args, timeout=15):
