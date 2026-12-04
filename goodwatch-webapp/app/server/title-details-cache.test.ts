@@ -76,8 +76,8 @@ test("details cache stores trimmed values in versioned normalized keys for the l
 		assert.equal(fetches, 2)
 		assert.deepEqual(seen[0], ["movie", "658039", "US", "en"])
 		assert.equal(store.size, 2)
-		assert.ok([...store.keys()].some((key) => key.startsWith("cached-details-movie-v9:")))
-		assert.ok([...store.keys()].some((key) => key.startsWith("cached-details-show-v10:")))
+		assert.ok([...store.keys()].some((key) => key.startsWith("cached-details-movie-v10:")))
+		assert.ok([...store.keys()].some((key) => key.startsWith("cached-details-show-v11:")))
 		assert.ok(
 			reads.every(
 				(key) =>
@@ -90,7 +90,9 @@ test("details cache stores trimmed values in versioned normalized keys for the l
 					!key.startsWith("cached-details-movie-v6:") &&
 					!key.startsWith("cached-details-show-v7:") &&
 					!key.startsWith("cached-details-movie-v7:") &&
-					!key.startsWith("cached-details-show-v9:"),
+					!key.startsWith("cached-details-show-v9:") &&
+					!key.startsWith("cached-details-movie-v9:") &&
+					!key.startsWith("cached-details-show-v10:"),
 			),
 		)
 		for (const value of store.values()) {

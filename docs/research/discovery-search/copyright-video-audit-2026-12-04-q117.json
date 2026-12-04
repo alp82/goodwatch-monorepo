@@ -1,0 +1,969 @@
+{
+ "checked_at_utc": "2026-12-04T04:31:05.020439+00:00",
+ "decision": "Owner Q117, 2026-12-04: official YouTube first per category, unofficial YouTube fallback",
+ "database_access": "SELECT only, goodwatch_readonly (identity confirmed by current_user); no webapp startup or production dotenv",
+ "identity": [
+  [
+   "goodwatch_readonly"
+  ]
+ ],
+ "coverage": {
+  "sql": "SELECT media_type, count(*) AS titles_with_videos, sum(CASE WHEN official_count > 0 THEN 1 ELSE 0 END) AS with_official_youtube, sum(CASE WHEN youtube_count > 0 THEN 1 ELSE 0 END) AS with_youtube, sum(CASE WHEN playable_count > 0 THEN 1 ELSE 0 END) AS with_playable_youtube FROM (SELECT media_type,media_tmdb_id, count(*) FILTER (WHERE site = 'YouTube' AND site_key ~ '([A-Za-z0-9_]|-){11}' AND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8') AND official = true) AS official_count, count(*) FILTER (WHERE site = 'YouTube') AS youtube_count, count(*) FILTER (WHERE site = 'YouTube' AND site_key ~ '([A-Za-z0-9_]|-){11}' AND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')) AS playable_count FROM media_video WHERE ((media_type = 'movie' AND media_tmdb_id IN (SELECT tmdb_id FROM movie)) OR (media_type = 'show' AND media_tmdb_id IN (SELECT tmdb_id FROM show))) AND video_type IN ('Trailer','Clip','Featurette') GROUP BY media_type,media_tmdb_id) v GROUP BY media_type",
+  "cols": [
+   "media_type",
+   "titles_with_videos",
+   "with_official_youtube",
+   "with_youtube",
+   "with_playable_youtube"
+  ],
+  "rows": [
+   [
+    "movie",
+    204721,
+    50428,
+    188029,
+    188029
+   ],
+   [
+    "show",
+    25010,
+    12926,
+    24653,
+    24653
+   ]
+  ]
+ },
+ "samples_after_q117": {
+  "Naruto|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 46260 AS val), params_media_type AS (SELECT 'show' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "-G9BqkgZXRA",
+     true,
+     "Official Trailer"
+    ]
+   ]
+  },
+  "Naruto|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 46260 AS val), params_media_type AS (SELECT 'show' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": []
+  },
+  "Naruto|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 46260 AS val), params_media_type AS (SELECT 'show' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "QczGoCmX-pI",
+     true,
+     "ROAD OF NARUTO | NARUTO 20th Anniversary Trailer | VIZ"
+    ]
+   ]
+  },
+  "Breaking Bad|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 1396 AS val), params_media_type AS (SELECT 'show' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "VFkjBy2b50Q",
+     false,
+     "Breaking Bad - Full Series Trailer"
+    ]
+   ]
+  },
+  "Breaking Bad|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 1396 AS val), params_media_type AS (SELECT 'show' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": []
+  },
+  "Breaking Bad|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 1396 AS val), params_media_type AS (SELECT 'show' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": []
+  },
+  "Game of Thrones|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 1399 AS val), params_media_type AS (SELECT 'show' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "BpJYNVhGf1s",
+     true,
+     "Official Trailer"
+    ],
+    [
+     "KPLWWIOCOOQ",
+     true,
+     "Official Series Trailer"
+    ]
+   ]
+  },
+  "Game of Thrones|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 1399 AS val), params_media_type AS (SELECT 'show' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": []
+  },
+  "Game of Thrones|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 1399 AS val), params_media_type AS (SELECT 'show' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "nf5YvIn6XB8",
+     true,
+     "Inside Game of Thrones"
+    ]
+   ]
+  },
+  "Coraline|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 14836 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "P8lfdvXkhu0",
+     true,
+     "Official Theatrical Trailer"
+    ],
+    [
+     "T6iQnnHNF50",
+     true,
+     "\u201cIt's Time To Go Back\u201d - 15th Anniversary Official Trailer"
+    ],
+    [
+     "txGOUJ5gegc",
+     true,
+     "Re-release Trailer"
+    ],
+    [
+     "vlv4yzsmwyI",
+     true,
+     "Official Trailer"
+    ]
+   ]
+  },
+  "Coraline|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 14836 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "Sny4Rvr5Yag",
+     true,
+     "\"You\u2019ll Never Leave\" - Coraline vs. Other Mother"
+    ],
+    [
+     "Xtsn2j2GVQk",
+     true,
+     "\"Coraline Explores the Pink Palace\" Clip"
+    ],
+    [
+     "iXdeU6vDC2k",
+     true,
+     "\"Passage to the Other World\" Clip"
+    ],
+    [
+     "lWMsWXUljIg",
+     true,
+     "\"Jumping Mouse Circus\" Clip"
+    ],
+    [
+     "x25Zlcgjvcs",
+     true,
+     "Dinner With The \"Other\" Family"
+    ]
+   ]
+  },
+  "Coraline|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 14836 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "84Nwahf0XME",
+     true,
+     "\"Unwinding the Web\" Live Action Scene"
+    ],
+    [
+     "REqK9TacNFs",
+     true,
+     "Coraline\u2019s Pink Palace ASMR Soundscape"
+    ],
+    [
+     "T2UPq8Z7ffw",
+     true,
+     "Henry Selick on Coraline and his love of stop-motion animation | BFI in Conversation"
+    ],
+    [
+     "Uva51G-JsX8",
+     true,
+     "Evolution of a Scene: \u201cCall Him Mr.B\u201d"
+    ],
+    [
+     "d9yKN4NHoew",
+     true,
+     "Recreate the Coraline Tunnel at Home"
+    ],
+    [
+     "kr-keubVdEA",
+     true,
+     "Coraline Ambience: Sounds from the Other World"
+    ],
+    [
+     "vwLwl5Bube4",
+     true,
+     "Coraline actor Teri Hatcher and director Henry Selick | BFI Q&A"
+    ],
+    [
+     "xgY1oREjf74",
+     true,
+     "Sketch to Screen: Animating Coraline\u2019s Garden Party"
+    ]
+   ]
+  },
+  "The Boxtrolls|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 170687 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "FR5PuJNMTFc",
+     true,
+     "\u201dDare to be Square\u201d Theatrical Trailer"
+    ],
+    [
+     "eduq1KghxZo",
+     true,
+     "10 Years of The Boxtrolls"
+    ],
+    [
+     "hJHIcJYc2uc",
+     true,
+     "International Teaser Trailer"
+    ],
+    [
+     "j1El1xVRrkA",
+     true,
+     "Official International Trailer"
+    ],
+    [
+     "xafnQ1-gXKo",
+     true,
+     "Dare to be Square: Theatrical Trailer"
+    ]
+   ]
+  },
+  "The Boxtrolls|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 170687 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "5fWql-I8Mmo",
+     true,
+     "Eggs in High Society"
+    ],
+    [
+     "BB1OBPk5KJc",
+     true,
+     "\"Exterminators of Justice\""
+    ],
+    [
+     "NyiyoL9N1a8",
+     true,
+     "\"Don Your White Hats\""
+    ],
+    [
+     "m4vaFaiAsVM",
+     true,
+     "\"Raised by Boxtrolls\""
+    ]
+   ]
+  },
+  "The Boxtrolls|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 170687 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "0h6jffXCI_0",
+     true,
+     "\u201dThe Cheese Fits\u201c Script to Screen"
+    ],
+    [
+     "1ToEISphkqI",
+     true,
+     "The Boxtrolls Ambience: \u201cSounds of a Cheesebridge Fireplace\u201d"
+    ],
+    [
+     "Z3T5xXoF8fs",
+     true,
+     "Battle Scene \u2013 Audio Soundscape"
+    ],
+    [
+     "lKyvkAGVZ4I",
+     true,
+     "Academy Conversations: The Boxtrolls"
+    ]
+   ]
+  },
+  "Kubo and the Two Strings|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 313297 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "Pz49Ml_rB34",
+     true,
+     "Theatrical Trailer"
+    ]
+   ]
+  },
+  "Kubo and the Two Strings|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 313297 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "9o_Bn83qqsU",
+     true,
+     "\"Messing with Monkey\" Clip"
+    ],
+    [
+     "cDA-3F_hqoU",
+     true,
+     "\"The Legend of Hanzo\" Clip"
+    ],
+    [
+     "clVblcweapQ",
+     true,
+     "\u201dWe\u2019ve Been Looking for You, Kubo\u201d Clip"
+    ],
+    [
+     "y5TI1KVFisc",
+     true,
+     "\"Kubo and Mother\" Clip"
+    ]
+   ]
+  },
+  "Kubo and the Two Strings|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 313297 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "L0ZtTFsvMiw",
+     true,
+     "Celebrating 10 Years of Kubo and the Two Strings"
+    ]
+   ]
+  },
+  "ParaNorman|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 77174 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "BG1XNzPy9FI",
+     true,
+     "Trailer"
+    ],
+    [
+     "C2ruKLygb0k",
+     true,
+     "Original Theatrical Trailer: Season of the Witch"
+    ],
+    [
+     "OtiT5PlKD3k",
+     true,
+     "Home Video Trailer"
+    ],
+    [
+     "hwPgC45wBWE",
+     true,
+     "Official Movie Trailer #2"
+    ],
+    [
+     "mI4L-H0TeNI",
+     true,
+     "Re-Release Teaser Trailer"
+    ]
+   ]
+  },
+  "ParaNorman|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 77174 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "QdYfld0SQRE",
+     true,
+     "\"Meet the Ghosts of Blithe Hollow\""
+    ],
+    [
+     "kQ4rhQ9bz7o",
+     true,
+     "\u201cAlvin Does the Worm\u201d"
+    ],
+    [
+     "nWRl0FpfIZE",
+     true,
+     "\u201cActing Lessons from Mrs. Henscher\u201d"
+    ]
+   ]
+  },
+  "ParaNorman|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 77174 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "-snqwXz7XQ8",
+     true,
+     "Paranorman - Casey Affleck - Look for it on Blu-ray & DVD"
+    ],
+    [
+     "3-z-M_70m98",
+     true,
+     "\u201cThe History of Blithe Hollow\u201d Storyboard to Scene \u2014 ParaNorman | LAIKA Studios"
+    ],
+    [
+     "3oJAInSi_uM",
+     true,
+     "Puppet Featurette: Mitch - Paranorman | LAIKA Studios"
+    ],
+    [
+     "4GeNhsJLjyI",
+     true,
+     "Anna Kendrick Reunited with Courtney Puppet"
+    ],
+    [
+     "5PN5NNOMKmI",
+     true,
+     "ParaNorman - Animators - 11/27 on Blu-ray Combo Pack & DVD"
+    ],
+    [
+     "6yYXFM5t5gQ",
+     true,
+     "Puppet Featurette: Courtney - ParaNorman | LAIKA Studios"
+    ],
+    [
+     "8gN2ndLnt5g",
+     true,
+     "ParaNorman - Voicing the Characters - 11/27 on Blu-ray Combo Pack & DVD"
+    ],
+    [
+     "FAwB99niT0Y",
+     true,
+     "Letterboxd Visits LAIKA Studios | 20th Anniversary"
+    ],
+    [
+     "FqywAhBNtaw",
+     true,
+     "ParaNorman (2021) - Bonus Clip: Tell A Story (HD)"
+    ],
+    [
+     "J1Kfq_Fb6RQ",
+     true,
+     "Puppet Featurette: Neil - ParaNorman | LAIKA Studios"
+    ],
+    [
+     "NcrwttNzRa0",
+     true,
+     "\u201cBreakdance Breakdown\u201d Storyboard to Scene \u2014 ParaNorman | LAIKA Studios"
+    ],
+    [
+     "Q4VMpYg3zas",
+     true,
+     "Anna Kendrick as Courtney"
+    ],
+    [
+     "RXDe7FyjXEM",
+     true,
+     "\"Teaching a Ghost Dog New Tricks\" 3-Tier Clip \u2014 ParaNorman | LAIKA Studios"
+    ],
+    [
+     "UOuDqOkfyyI",
+     true,
+     "\u201cNice Deltoids\u201d"
+    ],
+    [
+     "Z2X90wYjx0k",
+     true,
+     "How to Draw Norman from ParaNorman"
+    ],
+    [
+     "ZDDMFC2HaSA",
+     true,
+     "\"Van on the Run\" Storyboard to Scene - ParaNorman | LAIKA Studios"
+    ],
+    [
+     "cTLlRgMUakQ",
+     true,
+     "ParaNorman writer-director Chris Butler and director Sam Fell | BFI Q&A"
+    ],
+    [
+     "gpqPsMtuHSM",
+     true,
+     "\"An Unexpected Visit\u201d Script to Screen - Paranorman | LAIKA Studios"
+    ],
+    [
+     "lpwT-QYpJt4",
+     true,
+     "ParaNorman (2021) - Bonus Clip: Zombies (HD)"
+    ],
+    [
+     "ogxOGYUToI0",
+     true,
+     "\"Bub Beyond the Grave\" Storyboard to Scene - ParaNorman | LAIKA Studios"
+    ],
+    [
+     "sJ9ltLniLwg",
+     true,
+     "ParaNorman - Facial Expressions - 11/27 on Blu-ray Combo Pack & DVD"
+    ],
+    [
+     "sKUtlgxlXTo",
+     true,
+     "\"Zombie Movie\" Storyboard to Scene\u2014 ParaNorman | LAIKA Studios"
+    ],
+    [
+     "t200OCbQDRc",
+     true,
+     "LAIKA | ParaNorman | Halloween Makeup Tutorial - Kika Studio"
+    ],
+    [
+     "wYsZvjFqaDk",
+     true,
+     "Finn Wolfhard\u2019s Favorite ParaNorman Scene"
+    ],
+    [
+     "xWJuCazmseE",
+     true,
+     "Isolating ParaNorman\u2019s Witch Cloud Sound Effects"
+    ]
+   ]
+  },
+  "Inception|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 27205 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "JE9z-gy4De4",
+     true,
+     "Official New UK Trailer"
+    ],
+    [
+     "Jvurpf91omw",
+     true,
+     "Official Trailer"
+    ]
+   ]
+  },
+  "Inception|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 27205 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "k5DTbekB86s",
+     true,
+     "The Final Scene"
+    ],
+    [
+     "mpj9dL7swwk",
+     true,
+     "The Dream Sequence"
+    ]
+   ]
+  },
+  "Inception|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 27205 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "54Od-ZJHox0",
+     true,
+     "\"Inception\" winning the Oscar\u00ae for Sound Editing"
+    ],
+    [
+     "Ms56yWZak9w",
+     true,
+     "Michael Caine explains the ending of Inception at Film4 Summer Screen"
+    ],
+    [
+     "SBmxYERafeU",
+     true,
+     "Christopher Nolan & Leonardo DiCaprio on Inception | Film4 Interview Special Archives"
+    ],
+    [
+     "fn6vJ8WPpvw",
+     true,
+     "IMAX\u00ae Presents: Inception's Christopher Nolan"
+    ],
+    [
+     "hW0M4xXxqpw",
+     true,
+     "Characters"
+    ],
+    [
+     "if_IcKvxBDA",
+     true,
+     "\"Inception\" winning the Oscar\u00ae for Sound Mixing"
+    ],
+    [
+     "rTWI33cOMF0",
+     true,
+     "\"Inception\" winning the Oscar\u00ae for Visual Effects"
+    ]
+   ]
+  },
+  "Interstellar|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 157336 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "827FNDpQWrQ",
+     true,
+     "Teaser Trailer"
+    ],
+    [
+     "LY19rHKAaAg",
+     true,
+     "Trailer 4"
+    ],
+    [
+     "R8teZZ-loaI",
+     true,
+     ":60 International Trailer"
+    ],
+    [
+     "ePbKGoIGAXY",
+     true,
+     "Trailer 3"
+    ],
+    [
+     "zSWdZVtXT7E",
+     true,
+     "Trailer"
+    ]
+   ]
+  },
+  "Interstellar|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 157336 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "0srwuYOgXsk",
+     true,
+     "DON\u2019T LET ME LEAVE MURPH"
+    ],
+    [
+     "60h6lpnSgck",
+     true,
+     "\u201cTidal Wave\" Full Scene"
+    ],
+    [
+     "DVmckc2kIrs",
+     true,
+     "A young Timoth\u00e9e Chalamet stars alongside Matthew McConaughey in Interstellar."
+    ],
+    [
+     "Rvns5DaW-ug",
+     true,
+     "Murph Saves The World - Full Scene"
+    ],
+    [
+     "u-ElPzExvPA",
+     true,
+     "Entering the Wormhole in 4K Ultra HD"
+    ],
+    [
+     "v2H1s9gj5DA",
+     true,
+     "Docking Scene"
+    ],
+    [
+     "xGrbLfi1VJ8",
+     true,
+     "Cooper Watches Back All His Messages from 23 years"
+    ]
+   ]
+  },
+  "Interstellar|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 157336 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "1aT4fOdqqhM",
+     true,
+     "\"Interstellar\" mixes personal, universal"
+    ],
+    [
+     "7YwSoLCTbz8",
+     true,
+     "The Science of Interstellar 2"
+    ],
+    [
+     "C_qBaqv7C_o",
+     true,
+     "Interstellar Experience"
+    ],
+    [
+     "IIFd8NPCj-E",
+     true,
+     "Interstellar Live"
+    ],
+    [
+     "Pfg34mY-0gU",
+     true,
+     "The Science of Interstellar 3"
+    ],
+    [
+     "WqNirxasldY",
+     true,
+     "Christopher Nolan"
+    ],
+    [
+     "_F5cmjqt5I8",
+     true,
+     "BAFTA 2015 Special Visual Effects Winner | Backstage Interview"
+    ],
+    [
+     "djMep33GSt0",
+     true,
+     "Examining the science of \"Interstellar\""
+    ],
+    [
+     "dz_928ZO19Y",
+     true,
+     "AFI AWARDS 2014 Video Almanac: INTERSTELLAR"
+    ],
+    [
+     "fCzvSlAnDh0",
+     true,
+     "IMAX\u00ae on the Red Carpet: Interstellar"
+    ],
+    [
+     "gJEAbk44Lrk",
+     true,
+     "Oculus Rift Experience New York"
+    ],
+    [
+     "nQD_erRnmBE",
+     true,
+     "European Premiere"
+    ],
+    [
+     "qGYonVfG6gI",
+     true,
+     "The Science of Interstellar 1"
+    ],
+    [
+     "w7JZCsSD92E",
+     true,
+     "\"Interstellar\" winning the Oscar\u00ae for Visual Effects"
+    ],
+    [
+     "xaMN10L27pc",
+     true,
+     "Academy Conversations: Interstellar"
+    ]
+   ]
+  },
+  "The Dark Knight|Trailer": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 155 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Trailer' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "LDG9bisJEaI",
+     true,
+     "Trailer"
+    ],
+    [
+     "TQfATDZY5Y4",
+     true,
+     "Official Trailer 2"
+    ],
+    [
+     "_PZpmTj1Q8Q",
+     true,
+     "Original Theatrical Trailer"
+    ],
+    [
+     "jXAYAN6jO5k",
+     true,
+     "Official Trailer 3"
+    ],
+    [
+     "kmJLuwP3MbY",
+     true,
+     "Official Trailer"
+    ]
+   ]
+  },
+  "The Dark Knight|Clip": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 155 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Clip' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "7pVaGNOp5Vc",
+     true,
+     "DC Super Scenes: The Hero Gotham Deserves"
+    ],
+    [
+     "7zJ0DLJmXl8",
+     true,
+     "Mr. Reese's Plan Clip"
+    ],
+    [
+     "O4Ytmpb-ReQ",
+     true,
+     "Harvey Dent and The Joker Clip"
+    ],
+    [
+     "QEBCT-Lsh-A",
+     true,
+     "Batman Becomes the Villain Clip"
+    ],
+    [
+     "_XGnc0rz_Nc",
+     true,
+     "The Joker's Interrogation Clip"
+    ],
+    [
+     "bS8TNDFBAHE",
+     true,
+     "Car Chase Scene"
+    ],
+    [
+     "co2bs_OjLG8",
+     true,
+     "Batman INTERROGATES The Joker - Movie Clip"
+    ],
+    [
+     "sW7Ihg_o5E8",
+     true,
+     "The Joker Visits Gotham Hospital Clip"
+    ]
+   ]
+  },
+  "The Dark Knight|Featurette": {
+   "sql": "WITH params_media_tmdb_id AS (SELECT 155 AS val), params_media_type AS (SELECT 'movie' AS val)\nSELECT site_key, official, name FROM media_video WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\tAND coalesce(official, false) = (\n\t\tSELECT count(*) > 0 FROM media_video\n\t\tWHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)\n\t\tAND media_type = (SELECT val FROM params_media_type)\n\t\tAND video_type = 'Featurette' AND official = true AND site = 'YouTube'\n\tAND site_key ~ '([A-Za-z0-9_]|-){11}'\n\tAND site_key NOT IN ('j2hiC9BmJlQ', 'aRDEd1BAdc8')\n\t) ORDER BY official DESC, site_key",
+   "cols": [
+    "site_key",
+    "official",
+    "name"
+   ],
+   "rows": [
+    [
+     "lNLmk7CPtOw",
+     true,
+     "Best Joker Scenes in The Dark Knight"
+    ]
+   ]
+  }
+ }
+}

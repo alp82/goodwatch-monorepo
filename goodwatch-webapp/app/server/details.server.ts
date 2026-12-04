@@ -1,4 +1,4 @@
-import { TITLE_VIDEO_PREDICATE } from "./title-video-sql"
+import { titleVideoPredicate } from "./title-video-sql"
 import { PERSON_PHOTO_COLUMN } from "~/server/person-photo-sql"
 import { readTitleAwardData } from "./title-awards-read"
 import type { AwardDisplayRow } from "./title-awards"
@@ -20,6 +20,11 @@ export {
 	DETAILS_TTL_MINUTES,
 	DETAILS_STALE_MINUTES,
 } from "./title-details-cache"
+
+const sameTitleVideos = (category: "Clip" | "Trailer" | "Featurette") =>
+	`media_tmdb_id = (SELECT val FROM params_media_tmdb_id)
+		AND media_type = (SELECT val FROM params_media_type)
+		AND video_type = '${category}'`
 
 const _fetchFromDB = async (
 	mediaType: "movie" | "show",
@@ -225,10 +230,8 @@ const _fetchFromDB = async (
 										published_at = published_at
 								} AS obj
 								FROM media_video
-								WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)
-									AND media_type = (SELECT val FROM params_media_type)
-									AND video_type = 'Clip'
-									AND ${TITLE_VIDEO_PREDICATE}
+								WHERE ${sameTitleVideos("Clip")}
+									AND ${titleVideoPredicate(sameTitleVideos("Clip"))}
 								GROUP BY 1
 						) as sub
 				),
@@ -248,10 +251,8 @@ const _fetchFromDB = async (
 										published_at = published_at
 								} AS obj
 								FROM media_video
-								WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)
-									AND media_type = (SELECT val FROM params_media_type)
-									AND video_type = 'Trailer'
-									AND ${TITLE_VIDEO_PREDICATE}
+								WHERE ${sameTitleVideos("Trailer")}
+									AND ${titleVideoPredicate(sameTitleVideos("Trailer"))}
 								GROUP BY 1
 						) as sub
 				),
@@ -271,10 +272,8 @@ const _fetchFromDB = async (
 										published_at = published_at
 								} AS obj
 								FROM media_video
-								WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)
-									AND media_type = (SELECT val FROM params_media_type)
-									AND video_type = 'Featurette'
-									AND ${TITLE_VIDEO_PREDICATE}
+								WHERE ${sameTitleVideos("Featurette")}
+									AND ${titleVideoPredicate(sameTitleVideos("Featurette"))}
 								GROUP BY 1
 						) as sub
 				),
