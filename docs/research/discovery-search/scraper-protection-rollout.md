@@ -43,3 +43,25 @@ no-store pass period. `033938875` keeps the four-render cap and shares the exist
 waiter/deadline bounds while waiting for a slot. The corrected application replay
 passed all2,600 reserved search fixtures at12,147 requests/minute, including a
 backing-cache outage; limits and caveats are in the measured report.
+
+## Shipped commits
+
+All changes below reached main after focused checks and review. Runtime dates and
+shared experiment exposures are recorded in the Experiment A changes log.
+
+| Area | Commits | Verification |
+| --- | --- | --- |
+| B parsing, normalization, public results and cold-work bounds | `ba3598dd6`, `c7f91c29c` | Parser/admission/coalescing tests; real auth bypass and four-locale HTTP contracts |
+| D local pressure, warm-navigation recovery and kill switch | `ba3598dd6`, `6c07c76eb` | Both processes entered and recovered; separate automatic-mode-off application flood |
+| E robots and filtered-document noindex | `84a453e4b` via `6e8bde944` | Live rollout and actual application canonical/filter/robots/sitemap contracts |
+| E evaluator, host telemetry and live Discord | `e338f1033`, `e2defc6da`, `61f101428` | Two installed host collectors, enabled minute/daily schedules, confirmed delivery |
+| E stable alerts, address diagnosis and durable observations | `fc475440a`, `ca826e33c` | Consecutive failure/recovery, daily coverage, busy delivery lock and pending-incident regressions |
+| First-visit anonymous canonical reserve | `8a7d8a7ab` | Same40 cookie-free public titles: seven shed responses before,40 successful responses after |
+| Attested verified-search proxy capacity | `98370e8cd` | Actual Traefik integration and genuine verified Bingbot200; fresh Google observation remains open |
+| Canonical HTML render-capacity wait | `033938875` | 62 page-cache tests and corrected full application flood with all2,600 crawler fixtures200 |
+| Reproducible application replay and cohort-safe probe | `46ccd2bac` | Approximately12,147 requests/minute, native members/locales, backing-cache outage, private aggregates and CSV probe exclusion |
+
+Both page instances served `46ccd2bac` by07:38:56 UTC December4. Windmill's new
+non-cohort probe source was created at07:37:27; the matching-hash scheduled job
+passed both public probes by07:39:40. Earlier setup used Godfather, a test-arm
+page; its possible cache-warming confound is explicitly logged, with no reassignment.

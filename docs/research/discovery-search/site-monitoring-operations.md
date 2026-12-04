@@ -125,3 +125,8 @@ Experiment A cohort URLs; a regression checks the authoritative CSV manifest.
 The original probe used Godfather (pair5, test arm). Its possible read-cache warming
 confound and the actual replacement deployment are recorded in the experiment log.
 No title content or cohort-specific request policy is changed by the probe.
+
+The replacement deployed as `46ccd2bac`: Windmill created the source at07:37:27 UTC
+December4, and the scheduled job with that source hash passed both probes by
+07:39:40. Both page instances ran the same version by07:38:56. This is a verified
+cutover, not a proposed probe target.
