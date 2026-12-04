@@ -1,7 +1,4 @@
-import type {
-	DetailsMovieParams,
-	DetailsShowParams,
-} from "~/server/types/details-types"
+import type { DetailsMovieParams, DetailsShowParams } from "~/server/types/details-types"
 import { cached, readCacheMarker, writeCacheMarker } from "~/utils/cache"
 import { canonicalTitleId } from "~/utils/title-identity"
 import { type RawTitleDetails, trimTitleDetails } from "./title-details-shape"
@@ -10,8 +7,9 @@ import { type RawTitleDetails, trimTitleDetails } from "./title-details-shape"
 // fallback, so entries holding the previous department-wide selection must never be reused. Movie v4
 // adds the Letterboxd score fields. Show v5 adds the show's status (the title page's status chip): a v4
 // entry has none, so the chip would be missing for up to a day after a deploy.
-export const DETAILS_MOVIE_CACHE_NAME = "details-movie-v8"
-export const DETAILS_SHOW_CACHE_NAME = "details-show-v9"
+export const DETAILS_MOVIE_CACHE_NAME = "details-movie-v9"
+export const DETAILS_SHOW_CACHE_NAME = "details-show-v10"
+// Movie v9 and show v10 exclude unofficial and non-YouTube videos; older cached selections must not be served.
 // Movie v8 and show v9 add every reported award result (award_results) for the title page's awards link and At a
 // glance's Awards row. Movie v7 and show v8 read the combined TVDB and Wikidata award view.
 // Movie v6 and show v7 include bounded, partial TVDB title award observations.
@@ -44,9 +42,7 @@ class TitleNotFound extends Error {
 	}
 }
 const notFound = (error: unknown): never => {
-	throw error instanceof TitleNotFound
-		? new Response("Not Found", { status: 404 })
-		: error
+	throw error instanceof TitleNotFound ? new Response("Not Found", { status: 404 }) : error
 }
 
 /** Resolves with null when the title doesn't exist, and rejects when the lookup itself failed. */
@@ -56,19 +52,11 @@ type FetchDetails = (
 	country: string,
 	language: string,
 ) => Promise<RawTitleDetails | null>
-function normalized(
-	id: string,
-	country: string,
-	language: string,
-	mediaType: "movie" | "show",
-) {
+function normalized(id: string, country: string, language: string, mediaType: "movie" | "show") {
 	if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)))
 		throw new Response("Not Found", { status: 404 })
 	return {
-		id:
-			mediaType === "movie"
-				? String(canonicalTitleId(mediaType, Number(id)))
-				: id,
+		id: mediaType === "movie" ? String(canonicalTitleId(mediaType, Number(id))) : id,
 		country: /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : "",
 		language: /^[a-z]{2}$/i.test(language) ? language.toLowerCase() : "en",
 	}
@@ -86,21 +74,13 @@ export function createTitleDetailsGetters(fetchDetails: FetchDetails) {
 		const marker = { mediaType, id }
 		if (
 			useMarker &&
-			(await readCacheMarker(
-				DETAILS_MISSING_CACHE_NAME,
-				marker,
-				DETAILS_MISSING_TTL_SECONDS,
-			))
+			(await readCacheMarker(DETAILS_MISSING_CACHE_NAME, marker, DETAILS_MISSING_TTL_SECONDS))
 		)
 			throw new TitleNotFound()
 		const details = await fetchDetails(mediaType, id, country, language)
 		if (details === null) {
 			if (useMarker)
-				await writeCacheMarker(
-					DETAILS_MISSING_CACHE_NAME,
-					marker,
-					DETAILS_MISSING_TTL_SECONDS,
-				)
+				await writeCacheMarker(DETAILS_MISSING_CACHE_NAME, marker, DETAILS_MISSING_TTL_SECONDS)
 			throw new TitleNotFound()
 		}
 		return details
@@ -118,20 +98,14 @@ export function createTitleDetailsGetters(fetchDetails: FetchDetails) {
 		if (raw.awards_late) awardsLate.add(value)
 		return value
 	}
-	const showTarget = async (
-		{ showId, country, language }: DetailsShowParams,
-		useMarker = true,
-	) => {
+	const showTarget = async ({ showId, country, language }: DetailsShowParams, useMarker = true) => {
 		const raw = await fetchExisting("show", showId, country, language, useMarker)
 		const value = { ...trimTitleDetails(raw, "show", country) }
 		if (raw.awards_late) awardsLate.add(value)
 		return value
 	}
 	return {
-		async getDetailsForMovie(
-			params: DetailsMovieParams,
-			options?: { bypassCache: boolean },
-		) {
+		async getDetailsForMovie(params: DetailsMovieParams, options?: { bypassCache: boolean }) {
 			const {
 				id: movieId,
 				country,
@@ -151,10 +125,7 @@ export function createTitleDetailsGetters(fetchDetails: FetchDetails) {
 						})
 			).catch(notFound)
 		},
-		async getDetailsForShow(
-			params: DetailsShowParams,
-			options?: { bypassCache: boolean },
-		) {
+		async getDetailsForShow(params: DetailsShowParams, options?: { bypassCache: boolean }) {
 			const {
 				id: showId,
 				country,

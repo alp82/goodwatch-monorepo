@@ -1,3 +1,4 @@
+import { TITLE_VIDEO_PREDICATE } from "./title-video-sql"
 import { PERSON_PHOTO_COLUMN } from "~/server/person-photo-sql"
 import { readTitleAwardData } from "./title-awards-read"
 import type { AwardDisplayRow } from "./title-awards"
@@ -9,10 +10,7 @@ import { CAST_DOCUMENT_SIZE } from "~/utils/title-cast"
 import { castRowsCTEs, selectedCastRows } from "./title-cast-sql"
 import { createTitleDetailsGetters } from "./title-details-cache"
 import { crewPeople, selectedCrewCTEs, type CrewRole } from "./title-crew-sql.ts"
-import {
-	generateMediaFieldAssignments,
-	getFieldsByMediaType,
-} from "./title-details-fields"
+import { generateMediaFieldAssignments, getFieldsByMediaType } from "./title-details-fields"
 import type { RawTitleDetails } from "./title-details-shape"
 export {
 	DETAILS_MISSING_CACHE_NAME,
@@ -230,6 +228,7 @@ const _fetchFromDB = async (
 								WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)
 									AND media_type = (SELECT val FROM params_media_type)
 									AND video_type = 'Clip'
+									AND ${TITLE_VIDEO_PREDICATE}
 								GROUP BY 1
 						) as sub
 				),
@@ -252,6 +251,7 @@ const _fetchFromDB = async (
 								WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)
 									AND media_type = (SELECT val FROM params_media_type)
 									AND video_type = 'Trailer'
+									AND ${TITLE_VIDEO_PREDICATE}
 								GROUP BY 1
 						) as sub
 				),
@@ -274,6 +274,7 @@ const _fetchFromDB = async (
 								WHERE media_tmdb_id = (SELECT val FROM params_media_tmdb_id)
 									AND media_type = (SELECT val FROM params_media_type)
 									AND video_type = 'Featurette'
+									AND ${TITLE_VIDEO_PREDICATE}
 								GROUP BY 1
 						) as sub
 				),
@@ -299,9 +300,7 @@ const _fetchFromDB = async (
                 cast_lead_rows = ARRAY(SELECT {id = id, name = name} FROM cast_rows ORDER BY order_default ASC, id ASC LIMIT 5),
                 cast_rows = ${selectedCastRows("top_cast")},
                 crew = {${Object.entries(CREW_ROLES)
-									.map(
-										([key]) => `${key} = ${crewPeople(key as CrewRole)}`,
-									)
+									.map(([key]) => `${key} = ${crewPeople(key as CrewRole)}`)
 									.join(",")}},
                 credits = {
                   directors = ${crewPeople("directors", 5)},

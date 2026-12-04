@@ -35,17 +35,13 @@ export default function Disclaimer() {
 			<h2 className="mt-16 mb-4 text-2xl">Legal Disclaimer</h2>
 			<section className="prose prose-invert lg:prose-xl mx-auto">
 				<p>
-					The information provided by GoodWatch (“we,” “us” or “our”) on goodwatch.com (the “Site”)
-					is for general informational purposes only. All information on the Site is provided in
-					good faith, however we make no representation or warranty of any kind, express or implied,
-					regarding the accuracy, adequacy, validity, reliability, availability, or completeness of
-					any information on the Site.
+					GoodWatch (goodwatch.app) shows information about movies and TV shows and links to where
+					they stream. Trailers and other promotional videos play through YouTube’s own embedded
+					player. GoodWatch does not host or stream movies or episodes.
 				</p>
 				<p>
-					Under no circumstance shall we have any liability to you for any loss or damage of any
-					kind incurred as a result of the use of the site or reliance on any information provided
-					on the site. Your use of the site and your reliance on any information on the site is
-					solely at your own risk.
+					Information and streaming availability may change or be incomplete. Please check the
+					streaming service for current availability and terms.
 				</p>
 			</section>
 		</div>
