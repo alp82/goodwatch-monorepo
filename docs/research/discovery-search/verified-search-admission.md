@@ -34,6 +34,7 @@ For rollback, disable/remove the owned setter rule first, leaving removal of cli
 - An actual isolated Traefik v2.10.7 test fills the anonymous pool: missing/forged proofs, APIs, unrelated routes and POST remain on ordinary admission, while proof-bearing canonical title/person/browse/robots/sitemap requests succeed. A reduced two-slot verified fixture rejects its third concurrent request, proving pool isolation and its bound. No application, dotenv or database is started.
 - Live origin probes of `/robots.txt` and the incident's canonical title returned 200 through the new router; no proof was reflected in responses. These are credential-controlled origin probes, not genuine crawler fetches.
 - A real external request sent the genuine private credential with an unverified probe UA. Cloudflare removed it: the proxy recorded a 200 on the ordinary `gw-webapp-https` router, not the verified router.
+- The robots/noindex version was verified on both serving instances and through public robots at 04:18 UTC, with canonical title/sitemap responses retaining indexability headers.
 - Fresh independently verified Google/Bing fetches on the new router remain an observation requirement; an operator probe or absence of blocks is not that evidence.
 
 Run the isolated tests with `python3 -m unittest discover -s scripts/proxy -p 'test_verified_search*.py'`. They use a temporary Docker container and localhost fixture server and clean both up.
