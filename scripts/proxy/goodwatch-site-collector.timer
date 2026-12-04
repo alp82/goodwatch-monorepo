@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect both page hosts every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:05
+RandomizedDelaySec=5
+Persistent=true
+Unit=goodwatch-site-collector.service
+
+[Install]
+WantedBy=timers.target

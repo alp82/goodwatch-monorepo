@@ -1,0 +1,13 @@
+summary: Accept bounded private host telemetry
+lock: '!inline f/monitoring/site_ingest.script.lock'
+kind: script
+concurrent_limit: 1
+concurrency_time_window_s: 0
+timeout: 90
+schema:
+  type: object
+  properties:
+    sample:
+      type: object
+      description: Aggregate collector sample; no raw request data.
+  required: [sample]

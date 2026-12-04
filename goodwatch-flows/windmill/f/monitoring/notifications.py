@@ -49,7 +49,7 @@ CAUSES = {
     "crate_translog_oversized",
     "crate_disk_near_watermark",
     "crate_disk_watermark",
-    "site_unavailable", "site_urgent", "crawler_denied", "crawler_evidence_missing",
+    "site_unavailable", "site_urgent", "crawler_denied", "crawler_evidence_missing", "site_telemetry_missing",
     "crate_backup_stale",
     "crate_backup_missing",
     "crate_backup_unreadable",
@@ -78,6 +78,7 @@ def failure(
 # Fixed copy only: raw job errors, arguments and provider responses never enter Discord.
 NAMES = {
     "f/monitoring/site_health": "Website availability and crawler access",
+    "f/monitoring/site_crawlers": "Daily verified crawler evidence",
     "f/tmdb_web/tmdb_crawl_providers": "Streaming availability",
     "f/monitoring/tmdb_watch_upstream": "Streaming availability upstream",
     "f/priority/crawl_all": "Catalog updates",
@@ -113,6 +114,9 @@ def format_notification(notice: dict[str, Any]) -> str:
     elif "crawler_evidence_missing" in causes:
         problem = "Daily verified crawler coverage is unknown."
         action = "Check collector freshness and edge coverage; missing visits are not success evidence."
+    elif "site_telemetry_missing" in causes:
+        problem = "Website telemetry is missing or stale on at least one instance."
+        action = "Check both host collectors and their scoped ingestion credential; missing data is not healthy."
     elif "upstream_blocked" in causes:
         problem = f"TMDB has blocked availability refreshes for at least {TMDB_UPSTREAM_ALERT_HOURS} hours."
         action = "Inspect the upstream reason and next health probe in the monitor; the crawler will reopen after a verified fetch."

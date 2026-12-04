@@ -21,7 +21,7 @@ def actionable_causes(report: dict[str, Any]) -> list[str]:
         "country_backlog_stalled", "publication_unacknowledged",
         "publication_retry_exhausted", "publication_failed",
         "crate_checkpoint_stalled", "crate_disk_near_watermark", "crate_disk_watermark",
-        "site_unavailable", "site_urgent", "crawler_denied", "crawler_evidence_missing",
+        "site_unavailable", "site_urgent", "crawler_denied", "crawler_evidence_missing", "site_telemetry_missing",
         "crate_backup_stale", "crate_backup_missing", "crate_backup_unreadable",
     }
     if (report.get("path") == "f/monitoring/tmdb_watch_upstream"

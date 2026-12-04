@@ -1,0 +1,7 @@
+summary: Bounded website telemetry module
+lock: '!inline f/monitoring/site_samples.script.lock'
+kind: script
+schema:
+  type: object
+  properties: {}
+  required: []

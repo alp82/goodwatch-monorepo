@@ -1,0 +1,11 @@
+summary: Website minute availability
+schedule: 40 * * * * *
+timezone: UTC
+script_path: f/monitoring/site_check
+is_flow: false
+args:
+  daily_crawler: false
+  notify: true
+enabled: false
+no_flow_overlap: true
+cron_version: v2

@@ -1,0 +1,16 @@
+summary: Check website availability and daily crawler evidence
+lock: '!inline f/monitoring/site_check.script.lock'
+kind: script
+concurrent_limit: 1
+concurrency_time_window_s: 0
+timeout: 90
+schema:
+  type: object
+  properties:
+    daily_crawler:
+      type: boolean
+      default: false
+    notify:
+      type: boolean
+      default: true
+  required: []
