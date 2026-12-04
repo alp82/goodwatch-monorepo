@@ -263,8 +263,9 @@
 }
 /* The floor the dock stands on. A phone: what the page shows behind the pill and in the strip down to the phone's
    own dock goes into the night, so no cut-off line of the page stands around the pill. A wide screen: the pill
-   stands alone, quiet, over whatever the page shows; under the risen tray (`--roll-tray-h`, measured) what scrolls
-   by goes into the night, so the tray is a surface of its own. */
+   stands alone, quiet, over whatever the page shows; under the risen tray (`--roll-dock-h`: the dock's measured
+   height, which the dock sets on the page's root) what scrolls by goes into the night, so the tray is a surface of
+   its own. */
 .taste-dock::before {
 	--roll-fade: 18px;
 	content: "";
@@ -285,7 +286,7 @@
 @media (min-width: 1024px) {
 	.taste-dock::before {
 		--roll-fade: 64px;
-		height: calc(var(--roll-tray-h, 225px) + var(--roll-foot) + var(--roll-fade));
+		height: calc(var(--roll-dock-h, 225px) + var(--roll-foot) + var(--roll-fade));
 		background: linear-gradient(
 			to top,
 			rgb(8 12 24),

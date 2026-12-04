@@ -424,6 +424,17 @@ export function TasteDock({
 		if (event.type === "pointerup" && event.clientY - now.y > PULL) fold()
 	}
 
+	// --- The dock's height as it shows, for the page: what takes the keyboard's focus in the results scrolls clear of
+	// it (roll.css), and the night under the risen tray is as tall as the tray (taste.css).
+	const height = risen ? heights.tray : heights.pill
+	useEffect(() => {
+		const root = document.documentElement
+		root.style.setProperty("--roll-dock-h", `${height}px`)
+		return () => {
+			root.style.removeProperty("--roll-dock-h")
+		}
+	}, [height])
+
 	// --- The pill widens: its skin stretches from the width it had (a transform; the words stand as they are).
 	const widthWas = useRef(0)
 	useEffect(() => {
@@ -546,7 +557,6 @@ export function TasteDock({
 				ref={box}
 				className="taste-dock"
 				aria-label="Your taste and your recommendations"
-				style={{ "--roll-tray-h": `${heights.tray}px` } as CSSProperties}
 				data-start-dock={mode}
 				data-start-shape={shape}
 				{...(on ? { "data-start-on": "" } : away(true))}
