@@ -71,7 +71,7 @@ parsing. Unsupported scoped records make coverage incomplete.
 
 The 05:22:40 UTC run used the primary snapshot observed at05:22:09.472278 UTC.
 All 33 unavailable records in its 05:17:09–05:22:09 window were intentional 429s
-from `gw-webapp-crawler-https`, with zero origin duration and no Google/Bing
+from PerplexityBot on `gw-webapp-crawler-https`, with zero origin duration and no Google/Bing
 identity. Its snapshot predates the separate `crawler_limited` count. The simultaneous
 33 `origin_refused` count was a separate breakdown, not another 33 failures in
 the availability numerator. The current collector separates named-crawler limits
@@ -119,3 +119,9 @@ incident ledger confirms its causes were announced; delivery failures keep it
 pending. Current healthy observations continue counting toward the three-check
 recovery and are applied after that handoff. This avoids silently losing a short
 but sustained outage while another monitor is delivering.
+
+The canonical title probe targets the historical incident title outside the ten
+Experiment A cohort URLs; a regression checks the authoritative CSV manifest.
+The original probe used Godfather (pair5, test arm). Its possible read-cache warming
+confound and the actual replacement deployment are recorded in the experiment log.
+No title content or cohort-specific request policy is changed by the probe.

@@ -8,7 +8,7 @@ from f.monitoring.site_samples import observation, resource_api
 from f.monitoring.site_health import assess_site
 from f.monitoring.site_alert_policy import stabilize
 
-PROBES = ('https://goodwatch.app/', 'https://goodwatch.app/movie/238-the-godfather')
+PROBES = ('https://goodwatch.app/', 'https://goodwatch.app/movie/581526-deliver-us-from-evil')
 
 
 class NoRedirect(HTTPRedirectHandler):

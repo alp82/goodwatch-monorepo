@@ -8,7 +8,7 @@ The temporary challenge and verified search crawler exception remain unchanged. 
 
 The daily crawler evidence contains a UTC observation time, independently verified success coverage for `google:home`, `google:title`, `bing:home`, `bing:title`, `robots`, `sitemap`, verified denial count, and explicit edge completeness. Never derive verified identity from a user-agent. An incomplete edge view or absent visit is **unknown**, never success. Raw addresses, request headers and logs stay in private storage. A sampled edge event stream cannot establish completeness.
 
-Operational wiring is still required: private proxy/edge collectors, independent probes and the minute/daily schedules are not installed by a source push. Until that is done there is no live site alarm or daily crawler verdict. This is a collector contract and tested evaluator, not a claim of monitoring coverage. The existing Discord destination fits; no new destination is necessary.
+Both private host collectors and the minute/daily Windmill schedules are installed and enabled. Actual Discord delivery was confirmed during setup. See [operations and alert stability](site-monitoring-operations.md): incidents require sustained failures and recover after three healthy checks; attested denials remain immediate. Full edge coverage is unavailable, so crawler unknown remains an explicit diagnostic. The existing Discord destination is reused; no owner destination is needed.
 
 ## Origin controls
 
@@ -18,7 +18,7 @@ New data caching is deliberately restricted to public Top loader objects: 60 sec
 
 Local pressure enters after two consecutive one-minute cold-demand windows with >2% rejects and >=100 requests, or lag >=200ms with rejected work. It holds ten minutes, requires ten healthy observed windows, then ramps one slot per minute. Rejected demand prevents recovery; missing lag telemetry cannot establish health. `FILTER_PRESSURE_MODE=off` disables automatic tightening while retaining hard caps. Metrics on each existing private metrics listener: sum `goodwatch_filter_active` and admission counters across the two page targets; max `goodwatch_filter_pressure`. Never expose the metrics listener publicly.
 
-These are conservative initial limits, not calibrated healthy-navigation maxima. There is no shared fleet controller or distributed cache lock. The component replay uses fixture computations, not a booted Remix app or database. It cannot certify application readiness, root-loader/auth lookup cost, DB cancellation, browser UX, or actual crawler access. Keep the Cloudflare challenge and do not call flood acceptance complete until a full isolated application replay with representative data passes. Independent probes/collectors and genuine post-deploy Google/Bing evidence are still required.
+There is no shared fleet controller or distributed cache lock. Healthy navigation and real application behavior were subsequently measured in the [full isolated replay](scraper-protection-application-replay.md), including two native members, locale partitioning, HTML/data floods, browser navigation, backing-cache loss, pressure recovery and the kill switch. Healthy filter navigation passed with the existing limits. These synthetic-scale results do not model production storage latency or prove SQL cancellation. Keep the Cloudflare challenge; complete real crawler coverage remains an observation requirement.
 
 ## Isolated component replay — 2026-12-04
 
@@ -29,7 +29,17 @@ Focused parser, cache, admission, identity, guard, profile and shedder tests pas
 
 ## Crawl-policy source rollout — December 4
 
-The prepared robots patterns cover browse roots and subpaths only at exact route boundaries. The matching tests and early HTTP noindex-follow tests pass, including clean canonical/data-only routes and crawler files. The owner explicitly authorized pushing the reviewed crawl patch `84a453e4b` on December 4. Both serving instances started the crawl-policy version at 04:14:57 and 04:16:23 UTC. At 04:18:17, public robots returned the new exclusions; origin checks returned filtered Top 200/noindex-follow and canonical title/sitemap 200 without noindex. Full isolated application acceptance remains outstanding. Check whether indexed filter variants need a bounded allow/noindex migration before disallowing them, and append the actual deployment timestamp and commit to the experiment log when released. The current challenge remains in place. No per-cohort title behavior, page text or sitemap content is changed.
+The prepared robots patterns cover browse roots and subpaths only at exact route boundaries. The matching tests and early HTTP noindex-follow tests pass, including clean canonical/data-only routes and crawler files. The owner explicitly authorized pushing the reviewed crawl patch `84a453e4b` on December 4. Both serving instances started the crawl-policy version at 04:14:57 and 04:16:23 UTC. At 04:18:17, public robots returned the new exclusions; origin checks returned filtered Top 200/noindex-follow and canonical title/sitemap 200 without noindex. The full isolated application subsequently passed clean-page/indexability, filtered noindex and redirect contracts. Actual deployment times are recorded in the experiment changes log. Watch indexed filter variants for a possible bounded allow/noindex migration. The current challenge remains in place. No per-cohort title behavior, page text or sitemap content is changed.
 
 
-The follow-up [canonical crawler 429 investigation](canonical-crawler-429-2026-12.md) confirms the December origin rejections came from the anonymous proxy in-flight gate. A separately attested and bounded [verified-search pool](verified-search-admission.md) is deployed; a genuine DNS-verified Bingbot homepage success was observed at 04:19:29 UTC, while fresh Googlebot use remains an observation requirement. The reported roughly 5% canonical anonymous failures keep end-to-end availability acceptance open.
+The follow-up [canonical crawler 429 investigation](canonical-crawler-429-2026-12.md) confirms the December origin rejections came from the anonymous proxy in-flight gate. A separately attested and bounded [verified-search pool](verified-search-admission.md) is deployed; a genuine DNS-verified Bingbot homepage success was observed at 04:19:29 UTC, while fresh Googlebot use remains an observation requirement. The roughly 5% canonical anonymous failures were separately attributed to the app lag shedder, repaired with bounded canonical capacity, and rechecked with the same forty cookie-free titles: 40/40 returned 200. See [the normal-load investigation](anonymous-canonical-503-2026-12.md). Ongoing live monitoring remains necessary.
+
+## Final application verification
+
+See the [full application replay report](scraper-protection-application-replay.md) for measured ingress, healthy navigation, private-result checks, recovery and limitations. The pressure recovery follow-up `6c07c76eb` is live on both page instances since 06:02:47 UTC December 4. No performance-budget baseline, cohort content or sitemap payload was changed by scraper protection.
+
+The full replay also caught immediate canonical503s in the existing HTML cache's
+no-store pass period. `033938875` keeps the four-render cap and shares the existing
+waiter/deadline bounds while waiting for a slot. The corrected application replay
+passed all2,600 reserved search fixtures at12,147 requests/minute, including a
+backing-cache outage; limits and caveats are in the measured report.

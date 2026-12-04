@@ -1,0 +1,146 @@
+{
+  "date": "2026-12-04",
+  "application_revision": "033938875",
+  "accepted_flood": {
+    "issued": 26000,
+    "workers": 8,
+    "phases": {
+      "baseline": {
+        "probes": 60,
+        "http_failures": 0,
+        "canonical_failures": 0,
+        "privacy_assertion_failures": 0,
+        "auth_unavailable": 0,
+        "readiness_failures": 0
+      },
+      "flood": {
+        "probes": 260,
+        "http_failures": 0,
+        "canonical_failures": 0,
+        "privacy_assertion_failures": 0,
+        "auth_unavailable": 14,
+        "readiness_failures": 0
+      }
+    },
+    "instances": [
+      {
+        "pressure_max": 1.0,
+        "pressure_final": 1.0,
+        "active_max": 0.0,
+        "entries_max": 100.0,
+        "cache_bytes_max": 3230312.0,
+        "flights_max": 0.0,
+        "waiters_max": 0.0,
+        "rss_max": 1032032256.0,
+        "oom_killed": false
+      },
+      {
+        "pressure_max": 1.0,
+        "pressure_final": 1.0,
+        "active_max": 0.0,
+        "entries_max": 98.0,
+        "cache_bytes_max": 5164272.0,
+        "flights_max": 0.0,
+        "waiters_max": 0.0,
+        "rss_max": 1010233344.0,
+        "oom_killed": false
+      }
+    ],
+    "db_active_sample_max": 1,
+    "db_sample_errors": 0,
+    "proxy": {
+      "requests": 26434,
+      "clients": {
+        "healthy": 435,
+        "load": 23399,
+        "search_fixture": 2600
+      },
+      "search_routes": {
+        "gw-webapp-verified-search-https-fixture-http@file": 2600
+      },
+      "search_statuses": {
+        "200": 2600
+      },
+      "seconds": 130.575,
+      "requests_per_minute": 12146.59
+    }
+  },
+  "prior_recovery_validation": {
+    "application_revision": "6c07c76eb",
+    "recovery": {
+      "probes": 1561,
+      "http_failures": 0,
+      "canonical_failures": 0,
+      "privacy_assertion_failures": 0,
+      "auth_unavailable": 0,
+      "readiness_failures": 0
+    },
+    "seconds": 781.946,
+    "pressure_final": [
+      0.0,
+      0.0
+    ],
+    "db_active_sample_max": 1,
+    "flood_crawler_statuses_before_capacity_fix": {
+      "200": 2597,
+      "503": 3
+    }
+  },
+  "kill_switch": {
+    "issued": 26000,
+    "workers": 8,
+    "phases": {
+      "baseline": {
+        "probes": 61,
+        "http_failures": 0,
+        "canonical_failures": 0,
+        "privacy_assertion_failures": 0,
+        "auth_unavailable": 0,
+        "readiness_failures": 0
+      },
+      "flood": {
+        "probes": 261,
+        "http_failures": 22,
+        "canonical_failures": 0,
+        "privacy_assertion_failures": 0,
+        "auth_unavailable": 0,
+        "readiness_failures": 0
+      }
+    },
+    "instances": [
+      {
+        "pressure_max": 0.0,
+        "pressure_final": 0.0,
+        "active_max": 0.0,
+        "entries_max": 128.0,
+        "cache_bytes_max": 5300314.0,
+        "flights_max": 0.0,
+        "waiters_max": 0.0,
+        "rss_max": 1026854912.0
+      },
+      {
+        "pressure_max": 0.0,
+        "pressure_final": 0.0,
+        "active_max": 0.0,
+        "entries_max": 128.0,
+        "cache_bytes_max": 5113168.0,
+        "flights_max": 0.0,
+        "waiters_max": 0.0,
+        "rss_max": 1067929600.0
+      }
+    ],
+    "proxy": {
+      "requests": 26300,
+      "clients": {
+        "healthy": 301,
+        "load": 23399,
+        "search_fixture": 2600
+      },
+      "search_routes": {
+        "gw-webapp-verified-search-https-fixture-http@file": 2600
+      },
+      "seconds": 132.485,
+      "requests_per_minute": 11910.75
+    }
+  }
+}
