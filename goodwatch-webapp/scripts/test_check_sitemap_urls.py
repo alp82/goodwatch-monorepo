@@ -156,8 +156,62 @@ class CheckUrlsTest(unittest.TestCase):
                 raise TimeoutError("timed out")
             return (404, "", None) if url == SHOW else (200, page(url), None)
 
-        failures = check_urls([MOVIE, SHOW, "https://goodwatch.app/"], fetch, lambda: None)
-        self.assertEqual(failures, [(MOVIE, "no answer (TimeoutError: timed out)"), (SHOW, "status 404")])
+        failures = check_urls([MOVIE, SHOW, "https://goodwatch.app/"], fetch, lambda: None, wait=lambda seconds: None)
+        self.assertEqual(failures, [(SHOW, "status 404"), (
+            MOVIE, "busy on every try (4 answers, the last no answer (TimeoutError: timed out))")])
+
+    def test_asks_a_busy_url_again_after_a_cooldown_and_passes_it(self):
+        events, answers = [], {MOVIE: [503, 429, 200]}
+
+        def fetch(url):
+            events.append(url)
+            status = answers.get(url, [200]).pop(0) if answers.get(url) else 200
+            return status, page(url) if status == 200 else "", None
+
+        lines = []
+        failures = check_urls([MOVIE, SHOW], fetch, lambda: events.append("pause"), lines.append,
+                              wait=lambda seconds: events.append(seconds))
+        self.assertEqual(failures, [])
+        # The busy answer slows the next request, and the retries come after the first pass, each after its cooldown.
+        self.assertEqual(events, [MOVIE, 10.0, SHOW, 60.0, MOVIE, 300.0, MOVIE])
+        self.assertTrue(any(line.startswith(f"BUSY {MOVIE}: status 503") for line in lines))
+
+    def test_a_url_busy_on_every_try_fails(self):
+        waits = []
+        failures = check_urls([MOVIE], lambda url: (503, "", None), lambda: None, wait=waits.append)
+        self.assertEqual(waits, [60.0, 300.0, 900.0])
+        self.assertEqual(failures, [(MOVIE, "busy on every try (4 answers, the last status 503)")])
+
+    def test_stops_when_most_answers_are_busy(self):
+        urls = [f"https://goodwatch.app/movie/{i}" for i in range(300)]
+        requested, lines = [], []
+
+        def fetch(url):
+            requested.append(url)
+            return 503, "", None
+
+        failures = check_urls(urls, fetch, lambda: None, lines.append, wait=lambda seconds: None)
+        # Stops after 100 requests, with no retry rounds; every URL fails, so the summary lists them.
+        self.assertEqual(len(requested), 100)
+        self.assertEqual(len(failures), 300)
+        self.assertIn("not checked: the site answered busy to most requests", dict(failures)[urls[-1]])
+        self.assertFalse(any("asking again in" in line for line in lines))
+
+    def test_a_page_the_check_cannot_read_fails_alone(self):
+        failures = check_urls([MOVIE, SHOW], lambda url: (200, None, None), lambda: None, wait=lambda seconds: None)
+        self.assertEqual([url for url, _ in failures], [MOVIE, SHOW])
+        self.assertTrue(failures[0][1].startswith("could not judge the page"))
+
+    def test_a_broken_page_fails_without_retries(self):
+        requested = []
+
+        def fetch(url):
+            requested.append(url)
+            return 500, "", None
+
+        failures = check_urls([MOVIE], fetch, lambda: None, wait=lambda seconds: self.fail("waited"))
+        self.assertEqual(requested, [MOVIE])
+        self.assertEqual(failures, [(MOVIE, "status 500")])
 
     def test_never_requests_another_site(self):
         requested = []
@@ -383,11 +437,26 @@ class InformationalResponseTest(unittest.TestCase):
         self.assertIsNone(problem)
         self.assertIsNone(robots.blocking_rule(self.base + "/private"))
 
-    def test_robots_final_503_still_fails_closed(self):
+    def test_robots_final_503_still_fails_closed_after_retries(self):
         self.server.final_status = 503
-        robots, problem = fetch_robots(self.base)
+        waits = []
+        robots, problem = fetch_robots(self.base, (1.0, 2.0), waits.append)
         self.assertIsNone(robots)
         self.assertIn("status 503", problem)
+        self.assertEqual(waits, [1.0, 2.0])
+        self.assertEqual(self.server.paths, ["/robots.txt"] * 3)
+
+    def test_robots_429_is_busy_not_missing(self):
+        self.server.final_status = 429
+        robots, problem = fetch_robots(self.base, (), lambda seconds: None)
+        self.assertIsNone(robots)
+        self.assertIn("status 429", problem)
+
+    def test_robots_500_fails_without_retries(self):
+        self.server.final_status = 500
+        robots, problem = fetch_robots(self.base, (1.0,), lambda seconds: self.fail("waited"))
+        self.assertIsNone(robots)
+        self.assertIn("status 500", problem)
 
     def test_pages_index_reads_final_body(self):
         self.server.body = b'{"pages": [], "failed": []}'

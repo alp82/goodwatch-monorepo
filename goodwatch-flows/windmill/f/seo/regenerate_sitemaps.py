@@ -54,13 +54,20 @@ def request(url, method="GET", data=None, token=None, raw=False):
     return body if raw else json.loads(body)
 
 
-def snapshot():
-    head = request(API + "/git/ref/heads/main")["object"]["sha"]
-    tree = request(API + f"/git/trees/{head}?recursive=1")
+def read_tree(commit, token=None):
+    tree = request(API + f"/git/trees/{commit}?recursive=1", token=token)
     if tree.get("truncated"):
         raise RuntimeError("GitHub tree is truncated; refusing incomplete comparison")
-    return head, tree["sha"], {item["path"]: item["sha"] for item in tree["tree"]
-                              if item["type"] == "blob"}
+    return tree["sha"], {item["path"]: item["sha"] for item in tree["tree"] if item["type"] == "blob"}
+
+
+def snapshot():
+    head = request(API + "/git/ref/heads/main")["object"]["sha"]
+    return (head, *read_tree(head))
+
+
+def sitemap_path(path):
+    return path.startswith(OUTPUT) and "/" not in path[len(OUTPUT):] and Path(path).match("sitemap*.xml")
 
 
 def load_sources(root, head):
@@ -222,9 +229,6 @@ def blob_sha(content):
 
 
 def changes_for(files, existing):
-    def sitemap_path(path):
-        return path.startswith(OUTPUT) and "/" not in path[len(OUTPUT):] and Path(path).match("sitemap*.xml")
-
     if not files or not all(sitemap_path(path) for path in files):
         raise ValueError("Refusing files outside the generated sitemap scope")
     changes = [{"path": path, "mode": "100644", "type": "blob", "content": content.decode("utf-8")}
@@ -234,15 +238,23 @@ def changes_for(files, existing):
     return changes
 
 
-def publish(head, tree, changes):
+def publish(head, tree, changes, existing=None):
     token = wmill.get_variable(TOKEN_VARIABLE)
     if not token:
         raise RuntimeError(f"Missing secret workspace variable {TOKEN_VARIABLE}")
-    # Do not rebase stale generation over a newer main. The final non-force ref
-    # update also rejects a race after this check, preserving concurrent changes.
+    # Do not rebase stale generation over a newer main: when main changed during the live check (about an hour), the
+    # commit goes on top of it only if no generator source and no sitemap file changed, so the generated files are what
+    # the new main would generate. The final non-force ref update also rejects a race after this check, preserving
+    # concurrent changes.
     current = request(API + "/git/ref/heads/main", token=token)["object"]["sha"]
     if current != head:
-        raise RuntimeError("main changed during the live check; rerun with fresh sources")
+        if existing is None:
+            raise RuntimeError("main changed during the live check; rerun with fresh sources")
+        current_tree, blobs = read_tree(current, token)
+        watched = set(SOURCE_FILES) | {path for path in (*existing, *blobs) if sitemap_path(path)}
+        if any(existing.get(path) != blobs.get(path) for path in watched):
+            raise RuntimeError("main changed the sitemap sources or files during the live check; rerun with fresh sources")
+        head, tree = current, current_tree
     new_tree = request(API + "/git/trees", "POST", {"base_tree": tree, "tree": changes}, token)
     today = datetime.now(timezone.utc).date().isoformat()
     commit = request(API + "/git/commits", "POST", {
@@ -265,6 +277,6 @@ def main(dry_run: bool = True):
                   "changed_files": [item["path"] for item in changes], "dry_run": dry_run,
                   "commit": None}
         if changes and not dry_run:
-            result["commit"] = publish(head, tree, changes)
+            result["commit"] = publish(head, tree, changes, existing)
         print(json.dumps(result), flush=True)
         return result

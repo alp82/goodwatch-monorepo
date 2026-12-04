@@ -1,6 +1,6 @@
 # Experiment A: five title pages
 
-Owner authorized Experiment A from [the November 16 proposal](sitewide-indexing.md) (190faa0a). Assignment frozen December 4, 2026, before treatment. No hub, person, category, sitemap, robots, canonical, bot gate, Cloudflare or rate-limit changes. No indexing requests or Indexing API use; this manifest is for **read-only measurement**, never a submission list. No outreach, directory submission, paid links or link exchanges.
+Owner authorized Experiment A from [the November 16 proposal](sitewide-indexing.md) (190faa0a). Assignment frozen December 4, 2026, before treatment. This implementation changes no hub, person, category, sitemap, robots, canonical, bot gate, Cloudflare or rate-limit configuration. This is a task boundary, not a six-week ban on separately authorized sitewide work. No indexing requests or Indexing API use; this manifest is for **read-only measurement**, never a submission list. No outreach, directory submission, paid links or link exchanges.
 
 ## Timing and exposure
 
@@ -40,7 +40,7 @@ Original research-based guidance is rendered in Summary on exactly five media-ty
 | Dark Knight | Gordon/Dent and institutional pressure as the viewing reason, threat/runtime caveat; Batman Begins' origin and Heat's human crime conflict | Uses the same floor display as the hero for this ID's GoodWatch comparison value (89 instead of rounded 90) |
 | Godfather | Succession, obligations and attentive viewing, coercion/R caveat; Part II as continuation and Goodfellas' insider viewpoint | No catalog/model fact changes |
 
-The five controls render no editorial markup. Existing ratings, offers, member actions, tracking, personalization and indexable scope are retained. Shared components receive ID-gated additions only; formatting changes have no intended behavior effect. No shared methodology page intervention.
+The five controls render no editorial markup. Existing ratings, offers, member actions, tracking, personalization and indexable scope are retained. Shared components receive ID-gated additions only; formatting changes have no intended behavior effect. No shared methodology page intervention. The editorial JSON is bundled with the shared Summary component, so all title pages can receive a small shared script-payload increase even when no editorial markup renders. Treat that transfer change as common exposure, not a control content rewrite; compare render-budget bytes before/after.
 
 ## One-command weekly reading
 
@@ -54,7 +54,22 @@ This reads exactly ten manifest URLs, appends inspection rows to the sidecar CSV
 
 Every Saturday: run the command, inspect each row's successful fetch, last crawl **after actual exposure**, indexing permission and both intended canonicals. Count indexed only when verdict PASS, successful fetch and Google canonical equals the cohort URL. Compare indexed counts, fresh-crawl counts and retention with the preceding Saturday; do not infer retention from an unchanged old crawl alone. Review reported queries manually: “nonbranded” excludes GoodWatch/Good Watch and domain/spelling variants; separately label discovery intent (“like”, “similar”, mood and German equivalents). Title-only queries are weaker audience evidence. Record query impressions and clicks, not inferred visits; absent query rows cannot establish zero demand. At six weeks consult the existing #348/PostHog procedure for engaged search landings without changing analytics here.
 
-Check the ranking dashboard and existing verified-bot/incident summaries; append outages, core updates, deployments, major data changes and any independently earned links as confounds. Do not request indexing or add links to stimulate either arm. Commit both sidecars and append an actual reading entry below with the date, indexed/fresh-crawl counts per arm, query evidence and decision. The command supports a repeatable manual procedure; no new scheduled automation is installed.
+Check the ranking dashboard and existing verified-bot/incident summaries; append outages, core updates, deployments, major data changes and any independently earned links to the exposure/changes log below as confounds. Do not request indexing or add links to stimulate either arm. Commit both sidecars and append an actual reading entry below with the date, indexed/fresh-crawl counts per arm, query evidence and decision. The command supports a repeatable manual procedure; no new scheduled automation is installed.
+
+## Freeze and exposure/changes log
+
+Owner clarification December 4: **freeze per-page changes to the ten cohort URLs**, after the initial editorial-v1 treatment and its documented consistency corrections. Do not selectively rewrite, promote, add links to, alter eligibility/canonical, or replace individual test/control pages during observation. Essential per-page repairs require an explicit logged protocol deviation; retain the original assignment and identify the affected pair/exposure rather than silently resetting the baseline.
+
+**Sitewide changes that treat both arms equally are allowed.** In particular, the separately owner-approved permanent scraper protection (bounded filter work, pressure mode, robots/noindex for filter URLs only) and weekly sitemap regeneration repair may proceed. This experiment does not authorize or implement that infrastructure work. A shared deployment can change the background recovery rate; controls help compare the arms under the common exposure, but do not eliminate every confound. Confirm equal treatment of all ten canonical cohort URLs and record any unequal outcomes.
+
+For every such deployment, append the actual UTC deployment date/time, commit/version, scope, expected effect on both arms and observed access/indexability differences to this log. Include subsequent normal sitemap refreshes/data updates when material to exposure. Do not record a proposal or approved job as deployed.
+
+| Actual UTC deploy/event time | Version/event | Scope and treatment of arms | Interpretation |
+| --- | --- | --- | --- |
+| 2026-11-14–2026-11-27 | Verified Googlebot 403 incident | Shared edge access failure before treatment | Baseline/early readings include recovery |
+| 2026-12-03 | Scraper flood and mitigation (see incident report for exact times) | Shared availability disturbance before treatment | Early recovery confound |
+| Not deployed at registration | Permanent scraper protection, owner-approved separate thread | Bounded filter work, pressure mode, filter-URL robots/noindex; canonical cohort URLs must receive equal treatment | Append actual deploy time/version here when shipped |
+| Not deployed at registration | Weekly sitemap regeneration repair, owner-approved separate thread | Restore regular shared sitemap refresh; no selective cohort promotion | Append actual deploy time/version and first successful refresh here |
 
 ## Decision rule
 
