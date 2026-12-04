@@ -1,0 +1,3039 @@
+/* PROTOTYPE (start page, round 7) - throwaway, never merge. Variant z2, "Side by side" (a copy of y1, re-laid).
+   The roll's words stand centered over the painted room like a title card: the name, its line, then one row with
+   its two or three tags as hued words (each opens its choices) and the amber dice. The room is shorter than y1's:
+   the window behind the words, the sofa whole under the tags and the dice, and right under it the band.
+   A guest's band is two columns (from 1100 px): the rolled results on the left, two rows of smaller posters, each a
+   love toggle; the taste on the right, a sticky column (the last block of this sheet): You loved, Your taste,
+   Recommended for you, top to bottom, and the sign-up card at its foot. Below 1100 px the results are one rail and
+   the panel stands under them. A member's page is y1's, under the shorter room.
+   Every class starts with z2-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--z2-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--z2-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand between the dice and the posters, so the window and the sofa sit high
+     on the screen and the bookcases fade into the night at its sides. */
+
+.z2-page {
+	--z2-bg: var(--color-gray-900, #101828);
+	--z2-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.z2-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.z2-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.z2-stage {
+	/* The screen under the site's header. */
+	--z2-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--z2-pad: 16px;
+	--z2-n: 3;
+	--z2-gx: 10px;
+	--z2-gy: 14px;
+	/* The page's column, and the list's (a guest's list stands beside the taste column on a wide screen). */
+	--z2-page: calc(min(100cqw, 1280px) - var(--z2-pad) * 2);
+	--z2-col: var(--z2-page);
+	--z2-cw: calc((var(--z2-col) - (var(--z2-n) - 1) * var(--z2-gx)) / var(--z2-n));
+	--z2-ph: calc(var(--z2-cw) * 1.5);
+	--z2-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--z2-strip: 46px;
+	--z2-head: 80px;
+	--z2-line: 42px;
+	--z2-gap: 60px;
+	--z2-tags: 112px;
+	--z2-dice: 52px;
+	--z2-gap-top: calc(var(--z2-strip) + var(--z2-head) + var(--z2-line) + 2px);
+	--z2-ctrl-top: calc(var(--z2-gap-top) + var(--z2-gap));
+	/* Where the posters begin. */
+	--z2-top: calc(var(--z2-ctrl-top) + var(--z2-tags) + 10px + var(--z2-dice) + 8px + var(--z2-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--z2-seat: 0.648;
+	--z2-sink: 24px;
+
+	--z2-iw: 100cqw;
+	--z2-ih: calc(var(--z2-iw) * var(--start-hw));
+	--start-img-w: var(--z2-iw);
+	--start-img-h: var(--z2-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--z2-ctrl-top) + var(--z2-sink) - var(--z2-ih) * var(--z2-seat));
+	/* Where the painting ends. */
+	--z2-img-b: calc(var(--start-img-top) + var(--z2-ih));
+	background: var(--z2-bg);
+	/* The painting is cut at the stage's edges without making the stage a scroller: the taste column sticks to the
+	   screen, not to the stage. */
+	overflow: clip;
+}
+/* A guest's list below 1100 px is one rail: a poster's width is its own, two and a half in sight on a phone. */
+.start-stage.z2-stage[data-z2-guest] {
+	--z2-cw: max(120px, calc((var(--z2-page) + var(--z2-pad) - 2.6 * var(--z2-gx)) / 2.62));
+}
+@media (min-width: 640px) {
+	.start-stage.z2-stage {
+		--z2-pad: 32px;
+		--z2-n: 4;
+		--z2-gx: 14px;
+		--z2-gy: 18px;
+	}
+	.start-stage.z2-stage[data-z2-guest] {
+		--z2-gx: 12px;
+		--z2-cw: 148px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.z2-stage {
+		--z2-n: 5;
+		--z2-barh: 36px;
+		--z2-strip: 56px;
+		--z2-head: 104px;
+		--z2-line: 48px;
+		--z2-gap: 104px;
+		--z2-tags: 76px;
+		--z2-dice: 58px;
+		--z2-seat: 0.7;
+		--z2-sink: -24px;
+		--z2-top: calc(var(--z2-ctrl-top) + var(--z2-tags) + 14px + var(--z2-dice) + 12px + var(--z2-barh));
+	}
+}
+@media (min-width: 1024px) {
+	.start-stage.z2-stage {
+		--z2-n: 7;
+	}
+}
+/* The title card (from 1024 px). `--z2-cardh` is the words' height (the name, its line, then the tags and the dice in one row);
+   `--z2-band` the strip of room kept clear under them, where the sofa stands (with the bar over its foot). The
+   painting's height follows from it: the sofa (18% of the painting) fills the band and the bar, its foot (70%)
+   where the posters begin. On a low screen the band is short and the sofa's back stands behind the tags. */
+@media (min-width: 1024px) {
+	.start-stage.z2-stage {
+		--z2-strip: 52px;
+		--z2-head: 64px;
+		--z2-line: 28px;
+		--z2-ctrl: 64px;
+		--z2-tags: 64px;
+		--z2-dice: 56px;
+		--z2-card-top: var(--z2-strip);
+		--z2-cardh: calc(var(--z2-head) + var(--z2-line) + 10px + var(--z2-ctrl));
+		--z2-band: clamp(34px, calc(48px + (var(--z2-v) - 836px) * 0.4), 150px);
+		--z2-top: calc(var(--z2-card-top) + var(--z2-cardh) + var(--z2-band) + var(--z2-barh));
+		--z2-ih: clamp(520px, calc((var(--z2-band) + var(--z2-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--z2-iw: calc(var(--z2-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--z2-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--z2-top) - var(--z2-ih) * 0.7);
+		/* The middle of the words, for the night behind them. */
+		--z2-cy: calc(var(--z2-card-top) + var(--z2-cardh) * 0.5);
+	}
+}
+/* Side by side: the taste column's width, the gap, and what is left for the results: four across, then five. */
+@media (min-width: 1100px) {
+	.start-stage.z2-stage[data-z2-guest] {
+		--z2-side: 440px;
+		--z2-colgap: 24px;
+		--z2-n: 4;
+		--z2-gx: 12px;
+		--z2-gy: 18px;
+		--z2-barh: 40px;
+		--z2-col: calc(var(--z2-page) - var(--z2-side) - var(--z2-colgap));
+		--z2-cw: calc((var(--z2-col) - (var(--z2-n) - 1) * var(--z2-gx)) / var(--z2-n));
+	}
+}
+@media (min-width: 1200px) {
+	.start-stage.z2-stage[data-z2-guest] {
+		--z2-n: 5;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.z2-stage {
+		--z2-n: 8;
+	}
+	.start-stage.z2-stage[data-z2-guest] {
+		--z2-n: 5;
+		--z2-colgap: 28px;
+	}
+}
+
+.z2-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.z2-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--z2-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--z2-ctrl-top) + var(--z2-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--z2-top) - var(--z2-barh) - 16px),
+			var(--z2-bg) min(calc(var(--z2-img-b) - 2px), calc(var(--z2-top) + var(--z2-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--z2-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--z2-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.z2-veil {
+		--z2-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--z2-top) - var(--z2-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--z2-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--z2-top) + var(--z2-ph) * 0.45),
+				var(--z2-bg) min(calc(var(--z2-img-b) - 2px), calc(var(--z2-top) + var(--z2-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--z2-cardh) * 0.62) at 50% var(--z2-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--z2-bg) 0,
+				var(--z2-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--z2-bg) 97%
+				)
+				var(--z2-il) var(--start-img-top) / var(--z2-iw) var(--z2-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--z2-bg) calc(var(--z2-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--z2-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--z2-il) + var(--z2-iw) - 44px),
+				var(--z2-bg) calc(var(--z2-il) + var(--z2-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.z2-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--z2-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--z2-hue), transparent 76%);
+	opacity: 0.12;
+	animation: z2-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.z2-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--z2-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes z2-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.z2-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.z2-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.z2-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.z2-gap {
+	flex: none;
+	height: var(--z2-gap);
+}
+.z2-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.z2-top {
+		height: calc(var(--z2-top) - var(--z2-barh));
+	}
+	.z2-card {
+		align-items: center;
+		height: var(--z2-cardh);
+		padding-inline: 32px;
+	}
+	.z2-gap {
+		display: none;
+	}
+	.z2-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.z2-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--z2-strip);
+	padding-top: 6px;
+}
+.z2-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.z2-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.z2-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.z2-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.z2-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.z2-pitch a:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.z2-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.z2-strip {
+		padding-top: 14px;
+	}
+	.z2-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.z2-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.z2-strip-mid {
+		grid-column: 2;
+	}
+	.z2-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.z2-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.z2-doors::-webkit-scrollbar {
+	display: none;
+}
+.z2-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.z2-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.z2-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.z2-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.z2-reel {
+	position: relative;
+	height: var(--z2-row);
+}
+.z2-reel[data-rolling] {
+	overflow: hidden;
+}
+.z2-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.z2-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--z2-row);
+	min-width: 0;
+}
+.z2-reel[data-rolling] > .z2-reel-strip {
+	will-change: transform;
+	animation: z2-reel var(--z2-dur, 760ms) both;
+	animation-delay: var(--z2-delay, 0ms);
+}
+.z2-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes z2-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--z2-row) * var(--z2-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--z2-row) * var(--z2-rows) * -1));
+	}
+}
+
+.z2-head {
+	--z2-row: var(--z2-head);
+	--z2-dur: 640ms;
+}
+.z2-head .z2-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.z2-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.z2-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.z2-name-long {
+	font-size: 25px;
+}
+.z2-name-longer {
+	font-size: 22px;
+}
+.z2-line {
+	--z2-row: var(--z2-line);
+	--z2-dur: 620ms;
+	--z2-delay: 110ms;
+	margin-top: 2px;
+}
+.z2-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.z2-head .z2-reel-row {
+		padding-bottom: 6px;
+	}
+	.z2-kicker {
+		margin-bottom: 6px;
+	}
+	.z2-name {
+		font-size: 40px;
+	}
+	.z2-name-long {
+		font-size: 36px;
+	}
+	.z2-name-longer {
+		font-size: 32px;
+	}
+	.z2-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1024px) {
+	.z2-head .z2-reel-row {
+		padding-bottom: 3px;
+	}
+	.z2-kicker {
+		margin-bottom: 2px;
+	}
+	.z2-name {
+		font-size: 40px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.z2-name-long {
+		font-size: 36px;
+	}
+	.z2-name-longer {
+		font-size: 31px;
+	}
+	.z2-name-longest {
+		font-size: 27px;
+	}
+	.z2-line {
+		margin-top: 0;
+	}
+	.z2-line-text {
+		max-width: none;
+		font-size: 16px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.z2-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+/* The title card: the tags and the dice in one row. The dice has its own place just right of the middle and never
+   moves; the tags stand left of it and grow away from it, so a roll changes the words and nothing else. */
+@media (min-width: 1024px) {
+	.z2-ctrl {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: center;
+		column-gap: 30px;
+		width: 100%;
+		max-width: 1216px;
+		height: var(--z2-ctrl);
+		margin-top: 10px;
+		padding-inline: 0;
+		/* Tags are wider than the dice, more often than not: the pair stands a little right of the middle. */
+		transform: translateX(64px);
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.z2-tags-box {
+	width: 100%;
+}
+.z2-tags {
+	--z2-row: var(--z2-tags);
+	--z2-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.z2-tags .z2-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.z2-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.z2-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.z2-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.z2-tag:hover .z2-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.z2-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.z2-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z2-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.z2-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.z2-tag[aria-expanded="true"] .z2-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.z2-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--z2-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.z2-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.z2-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.z2-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.z2-tag[data-kept] .z2-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.z2-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.z2-tag-row[data-size="1"] .z2-tag-name {
+		font-size: 20px;
+	}
+	.z2-tag-row[data-size="2"] .z2-tag-name {
+		font-size: 17px;
+	}
+	.z2-tag-row[data-size="3"] .z2-tag-name {
+		font-size: 15px;
+	}
+	.z2-tag-row[data-size="2"] .z2-tag {
+		padding-inline: 9px;
+	}
+	.z2-tag-row[data-size="3"] .z2-tag {
+		padding-inline: 7px;
+	}
+	.z2-tag-row .z2-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.z2-tag-row[data-size="2"] .z2-tag-name,
+	.z2-tag-row[data-size="3"] .z2-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.z2-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.z2-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.z2-tag-add:hover .z2-tag-plus,
+.z2-tag-add[aria-expanded="true"] .z2-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.z2-tags .z2-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.z2-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.z2-tag-name {
+		font-size: 26px;
+	}
+	.z2-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1024px) {
+	.z2-tags-box {
+		min-width: 0;
+	}
+	/* Long names step down in size, so the tags stand whole beside the dice (model.ts `tagsWide`). */
+	.z2-tag-row[data-wide="1"] .z2-tag-name {
+		font-size: 19px;
+		line-height: 30px;
+	}
+	.z2-tag-row[data-wide="2"] .z2-tag-name {
+		font-size: 16px;
+		line-height: 30px;
+	}
+	.z2-tag-row[data-wide="1"] .z2-tag,
+	.z2-tag-row[data-wide="2"] .z2-tag {
+		padding-inline: 9px;
+	}
+	.z2-tags .z2-reel-row {
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0 14px;
+	}
+	.z2-tag {
+		gap: 2px;
+		padding: 6px 13px 7px;
+	}
+	.z2-tag-name {
+		font-size: 25px;
+	}
+	.z2-tag-foot {
+		font-size: 10.5px;
+	}
+	.z2-tag-plus {
+		width: 30px;
+		height: 30px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.z2-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.z2-go {
+		margin-top: 14px;
+	}
+}
+
+.z2-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--z2-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.z2-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.z2-dice:active {
+	transform: scale(0.96);
+}
+.z2-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.z2-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.z2-die {
+	width: 26px;
+	height: 26px;
+}
+.z2-dice[data-rolled] .z2-die {
+	animation: z2-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes z2-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.z2-dice[data-busy] .z2-die {
+	animation: z2-spin 0.7s linear infinite;
+}
+@keyframes z2-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.z2-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.z2-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.z2-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.z2-dice {
+		padding: 0 28px 0 9px;
+	}
+	.z2-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.z2-go {
+		align-items: flex-start;
+		width: auto;
+		margin-top: 0;
+	}
+	.z2-dice {
+		gap: 12px;
+		padding: 0 28px 0 8px;
+	}
+	.z2-dice-disc {
+		width: 42px;
+		height: 42px;
+	}
+	.z2-die {
+		width: 26px;
+		height: 26px;
+	}
+	.z2-dice-label {
+		font-size: 20px;
+	}
+}
+
+/* The dice's box (one dice: it just rolls). */
+.z2-go-in {
+	position: relative;
+	display: inline-flex;
+	max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.z2-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.z2-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.z2-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.z2-results {
+		margin-top: 0;
+	}
+}
+.z2-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--z2-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.z2-bar > * {
+	pointer-events: auto;
+}
+.z2-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.z2-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.z2-trail::-webkit-scrollbar {
+	display: none;
+}
+.z2-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.z2-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: z2-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.z2-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--z2-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.z2-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.z2-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.z2-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z2-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes z2-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.z2-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--z2-n), minmax(0, 1fr));
+	gap: var(--z2-gy) var(--z2-gx);
+}
+.z2-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.z2-grid[data-z2-spark] {
+	min-height: calc(var(--z2-ph) * 2 + var(--z2-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--z2-n` above). Scripts then count for themselves. */
+.z2-grid[data-z2-base]:not([data-z2-love]) > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.z2-grid[data-z2-base]:not([data-z2-love]) > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.z2-grid[data-z2-base]:not([data-z2-love]) > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.z2-grid[data-z2-base]:not([data-z2-love]) > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.z2-grid[data-z2-base]:not([data-z2-love]) > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.z2-grid[data-roll] > li {
+	animation: z2-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes z2-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.z2-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--z2-ph) * 0.9);
+}
+.z2-grid-empty[data-roll] {
+	animation: z2-fade 0.4s ease-out 0.15s both;
+}
+.z2-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.z2-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.z2-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.z2-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.z2-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.z2-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.z2-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.z2-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.z2-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.z2-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.z2-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.z2-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* A member's "Show all", under the two rows: the one way on, to the spark's own page. */
+.z2-more {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.z2-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	font-size: 14px;
+	outline: none;
+}
+.z2-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z2-show svg {
+	width: 17px;
+	height: 17px;
+	transition: transform 0.2s ease-out;
+}
+.z2-show:hover svg {
+	transform: translateX(2px);
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The one slim bar under the header (Bar.tsx): the roll again, once the dice has scrolled away, and the taste
+   where its panel can't be seen (the loved posters in small, the traits in their colors). */
+
+.z2-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z2-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.z2-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.12),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.z2-mini[data-z2-taste] .z2-mini-in {
+	padding-left: 8px;
+}
+.z2-mini[data-on] .z2-mini-in {
+	pointer-events: auto;
+}
+.z2-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+/* The taste, in small: a tap goes to its panel. */
+.z2-mini-taste {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	height: 44px;
+	padding: 0 10px 0 6px;
+	border-radius: 999px;
+	cursor: pointer;
+	text-align: left;
+	outline: none;
+	transition: background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.z2-mini-taste:hover {
+		background: rgb(255 255 255 / 0.06);
+	}
+}
+.z2-mini-taste:active {
+	background: rgb(255 255 255 / 0.1);
+}
+.z2-mini-taste:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.z2-mini-fan {
+	display: flex;
+	flex: none;
+	align-items: center;
+	padding-left: 9px;
+}
+.z2-mini-keep {
+	display: block;
+	width: 22px;
+	height: 33px;
+	margin-left: -9px;
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.85),
+		0 2px 6px rgb(0 0 0 / 0.5);
+}
+.z2-mini-keep:nth-child(odd) {
+	transform: rotate(-4deg);
+}
+.z2-mini-keep:nth-child(even) {
+	transform: rotate(3deg);
+}
+.z2-mini-keep[data-z2-flying] {
+	position: relative;
+	z-index: 2;
+	will-change: transform;
+}
+.z2-mini-keep img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	object-fit: cover;
+}
+.z2-mini-words {
+	display: -webkit-box;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 17px;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.z2-mini-words i {
+	margin-inline: 5px;
+	font-style: normal;
+	color: rgb(255 255 255 / 0.4);
+}
+.z2-mini-words b {
+	font-weight: 700;
+}
+.z2-mini-reading {
+	color: rgb(156 163 175);
+}
+.z2-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.z2-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.z2-mini-roll .z2-die {
+	width: 20px;
+	height: 20px;
+}
+.z2-mini-roll-short {
+	display: none;
+}
+/* Beside the taste a phone has room for the short word only. */
+@media (max-width: 639.98px) {
+	.z2-mini[data-z2-taste] .z2-mini-roll-long {
+		display: none;
+	}
+	.z2-mini[data-z2-taste] .z2-mini-roll-short {
+		display: inline;
+	}
+}
+
+@keyframes z2-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: How GoodWatch works and Where to start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.z2-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.z2-discover-rest {
+		display: none;
+	}
+}
+@media (min-width: 1024px) {
+	.z2-discover-rest[data-z2-guest] {
+		display: none;
+	}
+}
+.z2-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.z2-reel[data-rolling] > .z2-reel-strip {
+		animation: z2-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z2-reel-row[aria-hidden] {
+		display: none;
+	}
+	.z2-grid[data-roll] > li {
+		animation: z2-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z2-dice,
+	.z2-mini,
+	.z2-mini-taste,
+	.z2-tag-chev,
+	.z2-show svg {
+		transition: none;
+	}
+	.z2-dice:hover,
+	.z2-dice:active {
+		transform: none;
+	}
+	.z2-dice[data-rolled] .z2-die,
+	.z2-dice[data-busy] .z2-die,
+	.z2-crumb,
+	.z2-glow,
+	.z2-grid-empty[data-roll] {
+		animation: none;
+	}
+}
+
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 7, a guest's page: the band. The results are what they tap, and the taste answers beside them.
+   - below 1100 px: the results are one rail, the taste panel stands under it, the rolls so far under that;
+   - from 1100 px: two columns. Left, the results in two rows of smaller posters (four across, five from 1200 px),
+     the prompt and "Show all" on their top edge, the rolls so far at their foot. Right, the taste column: it sticks
+     under the site's header while the page scrolls, until the band ends. */
+
+.z2-duo {
+	position: relative;
+	display: grid;
+	grid-template: "results" auto "side" auto "trail" auto / minmax(0, 1fr);
+	flex: none;
+	pointer-events: none;
+}
+.z2-duo > * {
+	pointer-events: auto;
+}
+.z2-duo {
+	margin-top: 8px;
+}
+.z2-duo > .z2-results {
+	margin-top: 0;
+}
+@media (min-width: 768px) {
+	.z2-duo {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.z2-duo {
+		margin-top: 0;
+	}
+}
+.z2-duo > .z2-results {
+	grid-area: results;
+	min-width: 0;
+	padding-bottom: 0;
+}
+/* Over the results' cards (their marks stand at 34), so a loved poster flies into the fan above everything. */
+.z2-side {
+	position: relative;
+	z-index: 40;
+	grid-area: side;
+	min-width: 0;
+	margin-top: 6px;
+}
+@media (min-width: 1100px) {
+	.z2-duo {
+		grid-template: "results side" auto "trail side" minmax(0, 1fr) / minmax(0, 1fr) var(--z2-side);
+		column-gap: var(--z2-colgap);
+		align-items: start;
+	}
+	.z2-side {
+		margin-top: 0;
+	}
+	.z2-duo > .z2-trail-row {
+		align-self: start;
+		margin-top: 10px;
+	}
+}
+/* It sticks where the screen can hold all of it under the header: nothing in it ever scrolls. */
+@media (min-width: 1100px) and (min-height: 640px) {
+	.z2-side {
+		position: sticky;
+		top: calc(4rem + 10px);
+	}
+}
+
+/* A guest's list as one rail (below 1100 px): it bleeds to the screen's edges, and has the room over and under
+   its cards that a loved poster's ring and heart reach into. */
+.z2-grid[data-z2-love] {
+	display: flex;
+	gap: var(--z2-gx);
+	margin: -8px calc(var(--z2-pad) * -1) 0;
+	padding: 8px var(--z2-pad) 8px;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: var(--z2-pad);
+	scrollbar-width: none;
+}
+.z2-grid[data-z2-love]::-webkit-scrollbar {
+	display: none;
+}
+.z2-grid[data-z2-love] > li {
+	flex: none;
+	width: var(--z2-cw);
+	scroll-snap-align: start;
+}
+.z2-grid[data-z2-love][data-z2-spark] {
+	min-height: calc(var(--z2-ph) + 16px);
+}
+@media (min-width: 1100px) {
+	.z2-grid[data-z2-love] {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		overflow: visible;
+	}
+	.z2-grid[data-z2-love] > li {
+		width: auto;
+	}
+	.z2-grid[data-z2-love][data-z2-spark] {
+		min-height: calc(var(--z2-ph) * 2 + var(--z2-gy));
+	}
+	/* The server draws the rail's twelve; two rows of four or five leave the rest out. */
+	.z2-grid[data-z2-love][data-z2-base] > li:nth-child(n + 9) {
+		display: none;
+	}
+}
+@media (min-width: 1200px) {
+	.z2-grid[data-z2-love][data-z2-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+
+/* What a tap does, on the results' top edge. */
+.z2-prompt {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 14px;
+	line-height: 20px;
+	color: rgb(229 231 235);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+.z2-prompt > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.z2-prompt b {
+	font-weight: 700;
+	color: #fff;
+}
+.z2-prompt-heart {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: #fbbf24;
+	filter: drop-shadow(0 1px 3px rgb(3 7 18 / 0.9));
+}
+/* What the taps bring, said where the edge has room for it: under the list, or beside it. */
+.z2-prompt-then,
+.z2-prompt-lead {
+	display: none;
+}
+@media (min-width: 480px) {
+	.z2-prompt-lead {
+		display: inline;
+	}
+}
+@media (min-width: 768px) {
+	.z2-prompt {
+		gap: 8px;
+		font-size: 15px;
+	}
+	.z2-prompt-heart {
+		width: 18px;
+		height: 18px;
+	}
+	.z2-prompt-below {
+		display: inline;
+	}
+}
+@media (min-width: 1100px) {
+	.z2-prompt-below {
+		display: none;
+	}
+}
+@media (min-width: 1280px) {
+	.z2-prompt-beside {
+		display: inline;
+	}
+}
+
+/* "Show all": the one way on, to the spark's own page. A quiet pill at the end of the top edge. */
+.z2-bar-end {
+	display: flex;
+	flex: none;
+	align-items: center;
+	margin-left: auto;
+}
+.z2-pill {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 28px;
+	padding: 0 9px 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: #fcd34d;
+	background: rgb(3 7 18 / 0.6);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+/* A finger's target, taller than the pill. */
+.z2-pill::before {
+	content: "";
+	position: absolute;
+	inset: -8px -4px;
+}
+.z2-pill {
+	position: relative;
+}
+.z2-pill svg {
+	width: 15px;
+	height: 15px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.z2-pill:hover {
+		color: #fde68a;
+		background: rgb(3 7 18 / 0.9);
+	}
+	.z2-pill:hover svg {
+		transform: translateX(2px);
+	}
+}
+.z2-pill:active {
+	background: rgb(3 7 18 / 0.95);
+}
+.z2-pill:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* A poster that is the love toggle (the kit's LovePoster, the start page's own `loved-*`). Here, under z2-love only:
+   its "i" is smaller and quieter, and says what it does; a pointer over a poster shows the heart a tap will pin. */
+.z2-love {
+	position: relative;
+}
+.z2-love .loved-info {
+	width: 26px;
+	height: 26px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.z2-love .loved-info svg {
+	width: 17px;
+	height: 17px;
+}
+/* A finger's target, a little larger than the mark. */
+.z2-love .loved-info::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.z2-love .loved-info:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A touch screen shows it on every poster: there it is a mark more than a button. */
+@media (hover: none) {
+	.z2-love .loved-info {
+		width: 24px;
+		height: 24px;
+		color: rgb(255 255 255 / 0.9);
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: none;
+	}
+	.z2-love .loved-info svg {
+		width: 16px;
+		height: 16px;
+	}
+	.z2-love .loved-info::before {
+		inset: -6px;
+	}
+}
+@media (hover: hover) {
+	.z2-love .loved-info:hover {
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.92);
+	}
+	.z2-love .loved-info::after {
+		content: "Open title";
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 6px);
+		padding: 3px 8px;
+		border-radius: 6px;
+		pointer-events: none;
+		white-space: nowrap;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 16px;
+		color: #fff;
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity 0.12s ease-out;
+	}
+	.z2-love .loved-info:hover::after,
+	.z2-love .loved-info:focus-visible::after {
+		opacity: 1;
+	}
+	/* The heart to come, where the tap pins it. */
+	.z2-love::after {
+		content: "";
+		position: absolute;
+		top: -7px;
+		right: -7px;
+		z-index: 34;
+		width: 26px;
+		height: 26px;
+		border-radius: 999px;
+		pointer-events: none;
+		background: rgb(3 7 18 / 0.92)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
+		box-shadow:
+			inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+			0 3px 10px rgb(0 0 0 / 0.5);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity 0.15s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.z2-love:hover::after {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+	.z2-love:has([data-loved])::after,
+	.z2-love:has(.loved-info:hover)::after {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+/* The rolls so far: under the panel (stacked), at the left column's foot (side by side). The row is there before
+   the second roll, so that roll moves nothing. */
+.z2-trail-row {
+	display: flex;
+	grid-area: trail;
+	align-items: center;
+	min-width: 0;
+	height: 44px;
+	margin-top: 6px;
+	pointer-events: none;
+}
+.z2-trail-row > * {
+	pointer-events: auto;
+}
+/* Side by side, the row is the left column's foot: the rolls so far, and the way to Discover at its end. */
+.z2-trail-discover {
+	display: none;
+}
+@media (min-width: 1100px) {
+	.z2-trail-row {
+		gap: 16px;
+	}
+	.z2-trail-row .z2-trail {
+		flex: 0 1 auto;
+		max-width: none;
+	}
+	.z2-trail-discover {
+		display: flex;
+		flex: none;
+		align-items: center;
+		height: 32px;
+		margin-left: auto;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+	}
+}
+.z2-trail-row .z2-trail {
+	max-width: 100%;
+}
+.z2-trail-row .z2-crumb {
+	background: rgb(3 7 18 / 0.7);
+}
+@media (hover: hover) {
+	.z2-trail-row .z2-crumb:hover {
+		background: rgb(3 7 18 / 0.95);
+	}
+}
+.z2-trail-row .z2-crumb[aria-current="true"] {
+	background: #fff;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The taste panel (Panel.tsx): one flow in three parts that look nothing alike, top to bottom.
+   "You loved": small posters, fanned, a heart on each. "Your taste": the read, a column per trait, its hued words
+   large. "Recommended for you": framed cards on one lit tray. Between them the threads (an SVG over the flow);
+   empty, a small dashed arrow down. At its foot the count to three, then the "Keep this taste" card.
+   Every part has its height from the start, so nothing a tap brings moves the page. */
+
+.z2-panel {
+	--z2-ppad: 10px;
+	margin-inline: calc(var(--z2-ppad) * -1 + 2px);
+	padding: 10px var(--z2-ppad) var(--z2-ppad);
+	border-radius: 18px;
+	background: rgb(3 7 18 / 0.9);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.07),
+		0 24px 60px rgb(0 0 0 / 0.5);
+}
+.z2-flow {
+	/* A card's frame around its poster, the room under a card (a rail's dots), and the two gaps the threads run in. */
+	--z2-fp: 4px;
+	--z2-under: 18px;
+	--z2-l1: 28px;
+	--z2-l2: 30px;
+	/* The first two parts have their names in a column on the left (a phone: the first by name, the second by its
+	   mark), so the threads never cross a name. */
+	--z2-label: 30px;
+	/* The tray's padding, and how many cards stand in it. */
+	--z2-tp: 8px;
+	--z2-pn: 6;
+	position: relative;
+	display: grid;
+	grid-template: "fan" auto "l1" var(--z2-l1) "read" auto "l2" var(--z2-l2) "recs" auto / minmax(0, 1fr);
+}
+.z2-zone {
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+}
+.z2-zone-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 20px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 20px;
+	color: #fff;
+}
+.z2-zone-title svg {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	color: rgb(148 163 184);
+}
+.z2-zone-title .z2-zone-heart {
+	color: #fbbf24;
+}
+
+/* --- You loved: its title in the corner, the fan in the middle. A poster's place is a number (Fan.tsx), turned
+   into a transform here. */
+.z2-zone-fan {
+	grid-area: fan;
+	height: 66px;
+	padding-left: var(--z2-label);
+}
+.z2-zone-fan .z2-zone-title {
+	position: absolute;
+	top: 0;
+	left: 2px;
+}
+/* A warm light where the visitor's own posters lie; the recommendations stand in a cool one. */
+.z2-zone-fan::before {
+	content: "";
+	position: absolute;
+	inset: -6px calc(18% - var(--z2-label) / 2) -22px calc(18% + var(--z2-label) / 2);
+	z-index: -1;
+	pointer-events: none;
+	background: radial-gradient(closest-side, rgb(251 191 36 / 0.1), transparent);
+}
+.z2-fan {
+	--z2-kw: 40px;
+	--z2-kh: 60px;
+	--z2-fan-max: 31px;
+	--z2-fan-w: 172px;
+	position: relative;
+	width: var(--z2-fan-w);
+	height: var(--z2-kh);
+	margin: 3px auto 0;
+}
+.z2-keep {
+	/* The room the fan has, and a poster's step in it: the fan stays centered however many it holds. */
+	--z2-room: calc(var(--z2-fan-w) - var(--z2-kw));
+	--z2-step: min(var(--z2-fan-max), calc(var(--z2-room) / max(1, var(--z2-gn))));
+	--z2-place: translateX(calc((var(--z2-room) - var(--z2-gn) * var(--z2-step)) / 2 + var(--z2-p) * var(--z2-step)));
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--z2-kw);
+	height: var(--z2-kh);
+	transform: var(--z2-place);
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.z2-keep-fly {
+	width: 100%;
+	height: 100%;
+}
+.z2-keep-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 5px;
+	cursor: pointer;
+	outline: none;
+	box-shadow:
+		0 0 0 1.5px var(--z2-keep-ink, rgb(251 191 36 / 0.85)),
+		0 6px 14px rgb(0 0 0 / 0.55);
+	transform: translateY(var(--z2-drop, 0px)) rotate(var(--z2-turn, 0deg));
+	transform-origin: 50% 110%;
+	transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A finger's target, a little larger than the poster. */
+.z2-keep-one::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.z2-keep-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 5px;
+	object-fit: cover;
+}
+/* The heart every loved poster carries; a cross while the poster is lifted (a press takes it back). */
+.z2-keep-mark {
+	position: absolute;
+	top: -6px;
+	left: -6px;
+	display: grid;
+	place-items: center;
+	width: 17px;
+	height: 17px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 2px 6px rgb(0 0 0 / 0.5);
+}
+.z2-keep-mark svg {
+	grid-area: 1 / 1;
+	width: 10px;
+	height: 10px;
+	transition:
+		opacity 0.12s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z2-keep-heart {
+	color: #fbbf24;
+}
+.z2-keep-x {
+	color: #fff;
+	opacity: 0;
+	transform: scale(0.5) rotate(-45deg);
+}
+/* Lit by a trait of the taste it has: it rises a little, in a ring of that trait's color. */
+.z2-keep[data-z2-lit] .z2-keep-one {
+	transform: translateY(calc(var(--z2-drop, 0px) - 5px)) rotate(var(--z2-turn, 0deg));
+}
+.z2-keep[data-z2-armed],
+.z2-keep:has(.z2-keep-one:focus-visible) {
+	z-index: 9 !important;
+}
+.z2-keep[data-z2-armed] .z2-keep-one,
+.z2-keep-one:focus-visible {
+	transform: translateY(-3px) scale(1.12);
+}
+.z2-keep[data-z2-armed] .z2-keep-heart,
+.z2-keep-one:focus-visible .z2-keep-heart {
+	opacity: 0;
+	transform: scale(0.5);
+}
+.z2-keep[data-z2-armed] .z2-keep-x,
+.z2-keep-one:focus-visible .z2-keep-x {
+	opacity: 1;
+	transform: none;
+}
+.z2-keep-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+@media (hover: hover) {
+	.z2-keep:hover {
+		z-index: 9 !important;
+	}
+	.z2-keep:hover .z2-keep-one {
+		transform: translateY(-3px) scale(1.12);
+	}
+	.z2-keep:hover .z2-keep-heart {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+	.z2-keep:hover .z2-keep-x {
+		opacity: 1;
+		transform: none;
+	}
+}
+.z2-keep-one:active {
+	transform: translateY(-2px) scale(1.06);
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.z2-keep[data-z2-flying] {
+	z-index: 60 !important;
+	transition: none;
+	pointer-events: none;
+}
+.z2-keep[data-z2-flying] .z2-keep-fly {
+	will-change: transform;
+}
+/* The whole way it stays over the panel's other parts. */
+.z2-zone-fan:has([data-z2-flying]) {
+	z-index: 45;
+}
+.z2-keep[data-z2-born="fade"] .z2-keep-fly {
+	animation: z2-fade 0.3s ease-out both;
+}
+/* Nothing loved yet: three dashed places, fanned the same way. */
+.z2-keep-ghost {
+	border: 1.5px dashed rgb(71 85 105);
+	border-radius: 5px;
+	transform: var(--z2-place) translateY(var(--z2-drop, 0px)) rotate(var(--z2-turn, 0deg));
+	transform-origin: 50% 110%;
+	background: rgb(3 7 18 / 0.9)
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+		center / 14px no-repeat;
+}
+
+/* --- Between two parts. Empty: a small dashed arrow down. Loved: the threads run here. */
+.z2-link {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: rgb(100 116 139);
+}
+.z2-link-1 {
+	grid-area: l1;
+	padding-top: 6px;
+}
+.z2-link-2 {
+	grid-area: l2;
+}
+.z2-arrow {
+	flex: none;
+	width: 13px;
+	height: 21px;
+}
+.z2-picks[data-z2-panel="loved"] .z2-arrow {
+	display: none;
+}
+
+/* --- Your taste: the read, as the hinge. Its title stands in the corner of the gap above (the threads swing wide
+   of it); the sentence is cut at its traits, a column each: the small words over and under, the hued words large. */
+.z2-zone-read {
+	display: grid;
+	grid-area: read;
+	grid-template-columns: var(--z2-label) minmax(0, 1fr);
+}
+/* Its name stands beside the traits, on their line. */
+.z2-read-title {
+	align-self: start;
+	margin: 18px 0 0 2px;
+}
+.z2-read-title > span {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.z2-read {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	height: 84px;
+	min-width: 0;
+	padding-inline: 4px;
+}
+.z2-read > * {
+	flex: none;
+}
+.z2-read-text {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--z2-tn, 3), auto);
+	grid-template-rows: auto auto;
+	justify-content: space-around;
+	column-gap: 12px;
+	width: 100%;
+	text-align: center;
+}
+.z2-trait {
+	display: contents;
+}
+.z2-cell {
+	grid-column: var(--z2-c);
+	justify-self: center;
+	min-width: 0;
+}
+.z2-pre,
+.z2-post {
+	font-size: 12.5px;
+	line-height: 16px;
+	color: rgb(156 163 175);
+	text-wrap: balance;
+}
+.z2-pre {
+	grid-row: 1;
+	align-self: end;
+	padding-bottom: 1px;
+}
+.z2-main {
+	display: flex;
+	grid-row: 2;
+	flex-direction: column;
+	align-items: center;
+}
+.z2-post {
+	padding-top: 1px;
+}
+/* A trait: the tags' own voice (the display face, its color). */
+.z2-q {
+	border-radius: 4px;
+	cursor: default;
+	font-size: 21px;
+	font-weight: 700;
+	line-height: 25px;
+	letter-spacing: -0.005em;
+	outline: none;
+	text-wrap: balance;
+	/* The taste's words carry a little of their own light. */
+	text-shadow: 0 0 22px color-mix(in srgb, currentColor 38%, transparent);
+	text-decoration: underline 2px transparent;
+	text-underline-offset: 4px;
+}
+.z2-q[data-z2-lit],
+.z2-q:focus-visible {
+	text-decoration-color: currentColor;
+}
+.z2-read-text[data-z2-size="small"] .z2-q {
+	font-size: 18px;
+	line-height: 21px;
+}
+.z2-read-text[data-z2-size="tiny"] .z2-q {
+	font-size: 15.5px;
+	line-height: 18px;
+}
+.z2-read-text[data-z2-size="tiny"] .z2-pre,
+.z2-read-text[data-z2-size="tiny"] .z2-post {
+	font-size: 11.5px;
+	line-height: 14px;
+}
+.z2-read-ghosts {
+	display: flex;
+	justify-content: center;
+	gap: 12px;
+	width: 100%;
+	padding-top: 16px;
+}
+.z2-read-ghosts i {
+	display: block;
+	width: 22%;
+	height: 24px;
+	border: 1.5px dashed rgb(71 85 105);
+	border-radius: 8px;
+}
+.z2-read-ghosts i:nth-child(2) {
+	width: 30%;
+}
+.z2-read-ghosts i:nth-child(3) {
+	width: 18%;
+}
+.z2-read-ghosts[data-z2-wait] {
+	animation: z2-place-wait 0.9s ease-in-out infinite alternate;
+}
+.z2-read-hint {
+	max-width: 23rem;
+	margin-top: 8px;
+	text-align: center;
+	font-size: 12.5px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+	text-wrap: balance;
+}
+
+/* --- Recommended for you: one lit tray, a frame around every card. The threads end in dots on its rim. */
+.z2-zone-recs {
+	grid-area: recs;
+	padding: var(--z2-tp);
+	border-radius: 14px;
+	background:
+		radial-gradient(80% 90px at 50% 0, rgb(186 230 253 / 0.13), transparent),
+		linear-gradient(180deg, rgb(148 163 184 / 0.12), rgb(148 163 184 / 0.05) 55%, rgb(148 163 184 / 0.035));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.16),
+		inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+.z2-zone-recs .z2-zone-title {
+	padding-left: 1px;
+}
+.z2-zone-recs .z2-zone-title svg {
+	color: rgb(226 232 240);
+}
+/* A phone: a rail, two and a half cards in sight, so the next one shows there is more. */
+.z2-rail {
+	margin: 0 calc(var(--z2-tp) * -1) calc(var(--z2-tp) * -1 + 2px);
+	/* The room over the cards is the rail's own, so a lit card's ring isn't cut where the rail clips. */
+	padding: 7px var(--z2-tp) 0;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+.z2-rail::-webkit-scrollbar {
+	display: none;
+}
+.z2-track {
+	--z2-pw: calc((var(--z2-page) + var(--z2-pad) - 2.6 * var(--z2-gx)) / 2.62);
+	position: relative;
+	width: calc(var(--z2-pn) * var(--z2-pw) + (var(--z2-pn) - 1) * var(--z2-gx));
+}
+.z2-ghosts {
+	display: grid;
+	grid-template-columns: repeat(var(--z2-pn), minmax(0, 1fr));
+	column-gap: var(--z2-gx);
+}
+/* A place: as tall as a frame (its padding around a card, which is a 2:3 poster with a 4 px edge). */
+.z2-ghosts > li::before {
+	content: "";
+	display: block;
+	box-sizing: border-box;
+	height: 0;
+	padding-top: calc((100% - var(--z2-fp) * 2 - 8px) * 1.5 + 8px + var(--z2-fp) * 2 - 3px);
+	border: 1.5px dashed rgb(71 85 105 / 0.8);
+	border-radius: 11px;
+	/* What stands here: a recommendation (the fan's empty places carry a heart). */
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23475569'%3E%3Cpath d='M15.98 1.804a1 1 0 0 0-1.96 0l-.24 1.192a1 1 0 0 1-.784.785l-1.192.238a1 1 0 0 0 0 1.962l1.192.238a1 1 0 0 1 .785.785l.238 1.192a1 1 0 0 0 1.962 0l.238-1.192a1 1 0 0 1 .785-.785l1.192-.238a1 1 0 0 0 0-1.962l-1.192-.238a1 1 0 0 1-.785-.785l-.238-1.192ZM6.949 5.684a1 1 0 0 0-1.898 0l-.683 2.051a1 1 0 0 1-.633.633l-2.051.683a1 1 0 0 0 0 1.898l2.051.684a1 1 0 0 1 .633.632l.683 2.051a1 1 0 0 0 1.898 0l.683-2.051a1 1 0 0 1 .633-.633l2.051-.683a1 1 0 0 0 0-1.898l-2.051-.683a1 1 0 0 1-.633-.633L6.95 5.684ZM13.949 13.684a1 1 0 0 0-1.898 0l-.184.551a1 1 0 0 1-.632.633l-.551.183a1 1 0 0 0 0 1.898l.551.183a1 1 0 0 1 .633.633l.183.551a1 1 0 0 0 1.898 0l.184-.551a1 1 0 0 1 .632-.633l.551-.183a1 1 0 0 0 0-1.898l-.551-.184a1 1 0 0 1-.633-.632l-.183-.551Z'/%3E%3C/svg%3E")
+		center / 20px no-repeat;
+	transition: opacity 0.2s ease-out;
+}
+.z2-ghosts > li::after {
+	content: "";
+	display: block;
+	height: var(--z2-under);
+}
+/* The outlines thin out: the cards to come, not a wall of boxes. */
+.z2-ghosts > li:nth-child(n + 2)::before {
+	opacity: 0.82;
+}
+.z2-ghosts > li:nth-child(n + 3)::before {
+	opacity: 0.64;
+}
+.z2-ghosts > li:nth-child(n + 4)::before {
+	opacity: 0.48;
+}
+.z2-ghosts > li:nth-child(n + 5)::before {
+	opacity: 0.36;
+}
+.z2-ghosts > li[data-on]::before {
+	opacity: 0;
+	transition-delay: 0.4s;
+}
+/* A loved title's recommendations are on their way: the empty places breathe. */
+.z2-track[data-z2-busy] .z2-ghosts > li:not([data-on]) {
+	animation: z2-place-wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes z2-place-wait {
+	to {
+		opacity: 0.45;
+	}
+}
+.z2-places {
+	position: absolute;
+	inset: 0;
+}
+/* A card's place is its number in the row: the transform is worked out from it (100% is the card's own width), so a
+   new order is a glide, transform only. */
+.z2-pick {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: calc((100% - (var(--z2-pn) - 1) * var(--z2-gx)) / var(--z2-pn));
+	transform: translateX(calc(var(--i) * (100% + var(--z2-gx))));
+	transition: transform 0.6s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.z2-pick:hover,
+.z2-pick:focus-within {
+	z-index: 2;
+}
+.z2-pick[data-gone] {
+	pointer-events: none;
+}
+.z2-pick-in {
+	animation: z2-pick-in 0.46s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--z2-wait, 0ms);
+}
+@keyframes z2-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(16px) scale(0.96);
+	}
+}
+/* The one that leaves fades where it stood, under whoever comes. */
+.z2-pick[data-gone] .z2-pick-in {
+	animation: z2-pick-out 0.3s ease-out both;
+}
+@keyframes z2-pick-out {
+	to {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+}
+/* The frame: what only a recommendation has. Lit by a trait of the taste it shares, it rises into a ring of that
+   trait's color. */
+.z2-frame {
+	position: relative;
+	padding: var(--z2-fp);
+	border-radius: 11px;
+	background: linear-gradient(180deg, rgb(226 232 240 / 0.2), rgb(148 163 184 / 0.1));
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.12),
+		0 10px 22px rgb(0 0 0 / 0.42);
+	transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z2-frame::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 2px var(--z2-ring, transparent),
+		0 0 var(--z2-ring-glow, 7px) -2px var(--z2-ring, transparent);
+	opacity: 0;
+	transition: opacity 0.15s ease-out;
+}
+.z2-pick[data-z2-lit] {
+	z-index: 1;
+}
+.z2-pick[data-z2-lit] .z2-frame {
+	transform: translateY(-3px);
+}
+.z2-pick[data-z2-lit] .z2-frame::after {
+	opacity: 1;
+}
+/* A card's traits as dots of their colors (a rail; a row has the threads). */
+.z2-dots {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: var(--z2-under);
+}
+.z2-dots i {
+	display: block;
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	transition: transform 0.15s ease-out;
+}
+.z2-dots i[data-z2-lit] {
+	transform: scale(1.5);
+}
+
+/* --- The threads. Thin, in the traits' colors, quiet until pointed at. */
+.z2-threads {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 2;
+	overflow: visible;
+	pointer-events: none;
+	transition: opacity 0.18s ease-out;
+}
+.z2-threads[data-z2-pending] {
+	opacity: 0;
+}
+.z2-th {
+	fill: none;
+	stroke: var(--z2-ink, rgb(203 213 225));
+	stroke-width: 1.25px;
+	stroke-linecap: round;
+	stroke-opacity: 0.6;
+	stroke-dasharray: 1;
+}
+.z2-th-a {
+	animation: z2-draw 0.42s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+	animation-delay: calc(var(--z2-k, 0) * 60ms);
+}
+.z2-th-b {
+	animation: z2-draw 0.5s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+	animation-delay: calc(0.42s + var(--z2-k, 0) * 60ms + var(--z2-j, 0) * 70ms);
+}
+@keyframes z2-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+}
+.z2-thread[data-z2-lit] .z2-th-a,
+.z2-th-b[data-z2-lit] {
+	stroke-width: 2px;
+	stroke-opacity: 1;
+}
+.z2-bead,
+.z2-dot {
+	fill: var(--z2-ink, rgb(203 213 225));
+	transform-box: fill-box;
+	transform-origin: center;
+}
+.z2-bead {
+	animation: z2-dot-in 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+	animation-delay: calc(0.34s + var(--z2-k, 0) * 60ms);
+}
+.z2-dot {
+	stroke: rgb(13 19 34);
+	stroke-width: 2px;
+	paint-order: stroke;
+	transition: transform 0.15s ease-out;
+	animation: z2-dot-in 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+	animation-delay: calc(0.84s + var(--z2-k, 0) * 60ms + var(--z2-j, 0) * 70ms);
+}
+.z2-dot[data-z2-lit] {
+	transform: scale(1.45);
+}
+@keyframes z2-dot-in {
+	from {
+		opacity: 0;
+		transform: scale(0);
+	}
+}
+
+/* --- The foot: the count to three as one more dashed place, then the card, in the same room. */
+.z2-panel-foot {
+	display: flex;
+	align-items: stretch;
+	height: 98px;
+	margin-top: 10px;
+}
+.z2-foot-line {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-width: 0;
+	padding: 0 14px;
+	border-radius: 14px;
+	/* The card to come, unlit. */
+	background: linear-gradient(135deg, rgb(251 191 36 / 0.05), rgb(255 255 255 / 0.02) 60%);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.14);
+	text-align: center;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+	text-wrap: balance;
+}
+.z2-hearts {
+	display: inline-flex;
+	flex: none;
+	gap: 4px;
+}
+.z2-hearts svg {
+	width: 17px;
+	height: 17px;
+	color: rgb(75 85 99);
+}
+.z2-hearts svg[data-on] {
+	color: #fbbf24;
+	animation: z2-heart-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes z2-heart-in {
+	from {
+		transform: scale(0.4);
+	}
+}
+.z2-foot-retry {
+	height: 30px;
+	padding: 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	outline: none;
+}
+.z2-foot-retry:hover {
+	background: rgb(255 255 255 / 0.06);
+}
+.z2-foot-retry:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* "Keep this taste": the sign-up moment, its own thing. A warm card (lamp light from its corner, an amber edge),
+   the traits on it like a signature over one stroke of their colors, one line, and the site's light button. */
+.z2-sign {
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 6px;
+	min-width: 0;
+	padding: 10px 12px 11px 14px;
+	overflow: hidden;
+	border-radius: 14px;
+	outline: none;
+	background:
+		radial-gradient(120% 150% at 0 0, rgb(251 191 36 / 0.2), transparent 58%),
+		radial-gradient(90% 120% at 100% 100%, rgb(244 114 182 / 0.08), transparent 60%),
+		linear-gradient(135deg, rgb(41 30 10), rgb(17 17 30) 62%);
+	box-shadow:
+		inset 0 0 0 1px rgb(251 191 36 / 0.42),
+		inset 0 1px 0 rgb(253 230 138 / 0.35),
+		0 10px 26px rgb(0 0 0 / 0.5),
+		0 0 30px rgb(251 191 36 / 0.1);
+	animation: z2-sign-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes z2-sign-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.98);
+	}
+}
+/* A slow sheen across the card, once, as it arrives. */
+.z2-sign-light {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.09) 50%, transparent 60%);
+	transform: translateX(-100%);
+	animation: z2-sheen 1.1s ease-out 0.35s both;
+}
+@keyframes z2-sheen {
+	to {
+		transform: translateX(100%);
+	}
+}
+.z2-sign:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+.z2-sign-top {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+}
+.z2-sign-kicker {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 10.5px;
+	font-weight: 700;
+	line-height: 14px;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: #fcd34d;
+}
+.z2-sign-kicker svg {
+	width: 12px;
+	height: 12px;
+}
+/* The signature: the traits in their colors, a little askew, over one stroke. */
+.z2-sign-words {
+	position: relative;
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: baseline;
+	align-self: flex-start;
+	max-width: 100%;
+	padding-bottom: 4px;
+	overflow: hidden;
+	white-space: nowrap;
+	font-size: 19px;
+	font-weight: 800;
+	line-height: 24px;
+	letter-spacing: -0.01em;
+	transform: rotate(-1.2deg);
+	transform-origin: 0 100%;
+}
+.z2-sign-words[data-z2-long] {
+	font-size: 16px;
+}
+.z2-sign-words > span > i {
+	margin-inline: 6px;
+	font-style: normal;
+	color: rgb(255 255 255 / 0.4);
+}
+.z2-sign-words b {
+	font-weight: 800;
+	text-shadow: 0 0 18px color-mix(in srgb, currentColor 35%, transparent);
+}
+.z2-sign-stroke {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 2.5px;
+	border-radius: 999px 40% 999px 60%;
+	opacity: 0.9;
+	transform-origin: 0 50%;
+	animation: z2-stroke 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) 0.3s backwards;
+}
+@keyframes z2-stroke {
+	from {
+		transform: scaleX(0);
+	}
+}
+.z2-sign-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+.z2-sign-line {
+	flex: 1;
+	min-width: 0;
+	font-size: 12.5px;
+	line-height: 16px;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+}
+/* A phone has room for the short one beside the button. */
+.z2-sign-long {
+	display: none;
+}
+@media (min-width: 640px) {
+	.z2-sign-long {
+		display: inline;
+	}
+	.z2-sign-short {
+		display: none;
+	}
+}
+/* The site's light button: a white pill, black words. */
+.z2-sign-cta {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	height: 36px;
+	padding: 0 13px 0 16px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 700;
+	color: rgb(3 7 18);
+	background: #fff;
+	box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+	transition:
+		background-color 0.15s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.z2-sign-cta svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.z2-sign:hover .z2-sign-cta {
+		background: #fde68a;
+		transform: scale(1.03);
+	}
+	.z2-sign:hover .z2-sign-cta svg {
+		transform: translateX(3px);
+	}
+}
+.z2-sign:active .z2-sign-cta {
+	transform: scale(0.97);
+}
+
+/* From 640 px the recommendations are one row, every card in sight: the threads reach each of them. The fan and the
+   words keep a narrow measure in the middle, so the threads spread out to the row like a tree. */
+@media (min-width: 640px) {
+	.z2-panel {
+		--z2-ppad: 14px;
+		margin-inline: -12px;
+		padding-top: 12px;
+	}
+	.z2-flow {
+		--z2-under: 0px;
+		--z2-ring-glow: 22px;
+		--z2-pn: 4;
+		--z2-tp: 10px;
+		--z2-label: 90px;
+		--z2-gx: 8px;
+	}
+	.z2-zone-fan .z2-zone-title {
+		top: 22px;
+	}
+	.z2-read-title > span {
+		position: static;
+		width: auto;
+		height: auto;
+		overflow: visible;
+		clip-path: none;
+	}
+	.z2-read {
+		height: 80px;
+	}
+	.z2-read-text {
+		max-width: 560px;
+	}
+	.z2-rail {
+		margin: 6px 0 0;
+		padding: 0;
+		overflow: visible;
+	}
+	.z2-track {
+		width: auto;
+	}
+	.z2-track[data-z2-base] .z2-ghosts > li:nth-child(n + 5) {
+		display: none;
+	}
+	.z2-dots {
+		display: none;
+	}
+	.z2-panel-foot {
+		height: 76px;
+	}
+	.z2-foot-line {
+		flex-direction: row;
+		gap: 12px;
+	}
+	/* Stacked, the card is wide: the signature on the left, the line and the button on the right. */
+	.z2-sign {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 0 14px 0 18px;
+	}
+	.z2-sign-top {
+		flex: 1;
+	}
+	.z2-sign-row {
+		flex: 0 1 auto;
+		gap: 16px;
+	}
+	.z2-sign-line {
+		flex: 0 1 15rem;
+	}
+	.z2-sign-cta {
+		height: 40px;
+		padding: 0 16px 0 20px;
+	}
+}
+@media (min-width: 768px) {
+	.z2-flow {
+		--z2-pn: 5;
+	}
+	.z2-track[data-z2-base] .z2-ghosts > li:nth-child(5) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.z2-flow {
+		--z2-pn: 6;
+	}
+	.z2-track[data-z2-base] .z2-ghosts > li:nth-child(6) {
+		display: block;
+	}
+}
+/* Side by side: the column. Three cards in the tray; the card is the column's foot, upright again. */
+@media (min-width: 1100px) {
+	.z2-panel {
+		--z2-ppad: 12px;
+		margin-inline: 0;
+		padding-top: 10px;
+	}
+	.z2-flow {
+		--z2-pn: 3;
+		--z2-tp: 8px;
+		--z2-gx: 8px;
+	}
+	.z2-read-text {
+		max-width: none;
+	}
+	.z2-rail {
+		margin-top: 6px;
+	}
+	.z2-track[data-z2-base] .z2-ghosts > li:nth-child(n + 4) {
+		display: none;
+	}
+	.z2-pick[data-z2-lit] .z2-frame {
+		transform: translateY(-4px);
+	}
+	.z2-panel-foot {
+		height: 98px;
+	}
+	.z2-foot-line {
+		flex-direction: column;
+		gap: 8px;
+	}
+	.z2-sign {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 6px;
+		padding: 10px 12px 11px 14px;
+	}
+	.z2-sign-top {
+		flex: none;
+	}
+	.z2-sign-row {
+		flex: none;
+		gap: 12px;
+	}
+	.z2-sign-line {
+		flex: 1;
+	}
+	.z2-sign-cta {
+		height: 36px;
+		padding: 0 13px 0 16px;
+	}
+}
+/* A low screen: the column gives up a little height everywhere, so all of it stays in sight under the header. */
+@media (min-width: 1100px) and (max-height: 739.98px) {
+	.z2-zone-fan {
+		height: 60px;
+	}
+	.z2-fan {
+		--z2-kw: 36px;
+		--z2-kh: 54px;
+	}
+	.z2-flow {
+		--z2-l1: 24px;
+		--z2-l2: 26px;
+	}
+	.z2-read {
+		height: 76px;
+	}
+	.z2-panel-foot {
+		height: 94px;
+		margin-top: 8px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.z2-pick-in,
+	.z2-sign,
+	.z2-hearts svg[data-on] {
+		animation: z2-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.z2-pick[data-gone] .z2-pick-in {
+		animation: none;
+		opacity: 0;
+	}
+	/* The threads stand at once: nothing is drawn in. */
+	.z2-track[data-z2-busy] .z2-ghosts > li:not([data-on]),
+	.z2-read-ghosts[data-z2-wait],
+	.z2-th-a,
+	.z2-th-b,
+	.z2-bead,
+	.z2-dot,
+	.z2-sign-light,
+	.z2-sign-stroke,
+	.z2-keep[data-z2-born="fade"] .z2-keep-fly {
+		animation: none;
+	}
+	.z2-sign-light {
+		display: none;
+	}
+	/* A new order, a lifted card, a lit thread: all stand at once. */
+	.z2-pick,
+	.z2-pill,
+	.z2-pill svg,
+	.z2-love::after,
+	.z2-love .loved-info::after,
+	.z2-ghosts > li::before,
+	.z2-keep,
+	.z2-keep-one,
+	.z2-keep-mark svg,
+	.z2-frame,
+	.z2-frame::after,
+	.z2-threads,
+	.z2-dot,
+	.z2-dots i,
+	.z2-sign-cta,
+	.z2-sign-cta svg {
+		transition: none;
+	}
+}
+
+/* The title card's strip sits a little higher: the pitch has air over the name. */
+@media (min-width: 1024px) {
+	.z2-strip {
+		padding-top: 6px;
+	}
+}
+
+/* From 1280 px the tags have more room beside the dice. */
+@media (min-width: 1280px) {
+	.z2-tag-row[data-wide="1"] .z2-tag-name {
+		font-size: 22px;
+	}
+	.z2-tag-row[data-wide="2"] .z2-tag-name {
+		font-size: 19px;
+	}
+	.z2-tag-row[data-wide="1"] .z2-tag,
+	.z2-tag-row[data-wide="2"] .z2-tag {
+		padding-inline: 11px;
+	}
+}
