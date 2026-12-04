@@ -24,6 +24,6 @@ The owner's contemporaneous sitemap live check reports roughly 5% 429/503 on pla
 
 ## Fix and remaining evidence
 
-The deployed [verified-search admission](verified-search-admission.md) uses a private Cloudflare-attested header and a separate bounded proxy pool. The existing challenge, verified crawler skip and unrelated transform remain unchanged. No UA-only bypass was introduced. Origin and external forged-proof checks passed; fresh authentic crawler successes through the new pool remain to be observed.
+The deployed [verified-search admission](verified-search-admission.md) uses a private Cloudflare-attested header and a separate bounded proxy pool. The existing challenge, verified crawler skip and unrelated transform remain unchanged. No UA-only bypass was introduced. Origin and external forged-proof checks passed. A genuine, independently DNS-verified Bingbot homepage request returned 200 through the new pool at 04:19:29 UTC; fresh Googlebot use remains unobserved.
 
 The separately reviewed robots/noindex change `84a453e4b` was explicitly authorized for source rollout on December 4 and is logged in the indexing experiment. No request-indexing action is authorized. The reported roughly 5% anonymous canonical failures still require observation after this change; isolating crawler admission does not itself solve every ordinary-user overload condition.

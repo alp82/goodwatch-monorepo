@@ -35,6 +35,8 @@ For rollback, disable/remove the owned setter rule first, leaving removal of cli
 - Live origin probes of `/robots.txt` and the incident's canonical title returned 200 through the new router; no proof was reflected in responses. These are credential-controlled origin probes, not genuine crawler fetches.
 - A real external request sent the genuine private credential with an unverified probe UA. Cloudflare removed it: the proxy recorded a 200 on the ordinary `gw-webapp-https` router, not the verified router.
 - The robots/noindex version was verified on both serving instances and through public robots at 04:18 UTC, with canonical title/sitemap responses retaining indexability headers.
-- Fresh independently verified Google/Bing fetches on the new router remain an observation requirement; an operator probe or absence of blocks is not that evidence.
+- A genuine Bingbot homepage request used the authenticated pool at 04:19:29 UTC and returned 200. Its Cloudflare-peer origin record correlates with a 04:19:28 UTC edge skip event classified `Search Engine Crawler`; the source independently passed forward-confirmed DNS as Bing. Raw identity evidence remains private. This is a real crawler success, not an operator probe.
+- Both page instances started the defensive application patch `98370e8cd` at 04:21:08 and 04:22:35 UTC. Final controlled origin and forged-proof checks passed at 04:24:54 UTC.
+- Fresh Googlebot use of the new pool and broader homepage/title coverage remain observation requirements; one Bing success is not a complete daily pass or an indexing-recovery claim.
 
 Run the isolated tests with `python3 -m unittest discover -s scripts/proxy -p 'test_verified_search*.py'`. They use a temporary Docker container and localhost fixture server and clean both up.
