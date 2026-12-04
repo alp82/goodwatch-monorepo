@@ -6,7 +6,7 @@ Owner authorized Experiment A from [the November 16 proposal](sitewide-indexing.
 
 Checked Google's [November incident](https://status.search.google.com/incidents/WLxcJyC6jMWMfryxsKMc) December 4: rollout ended **November 24, 2026, 06:03 PST = 14:03 UTC**. The seven-day wait ended **December 1, 14:03 UTC**. December 4 deployment is permitted. The [December incident](https://status.search.google.com/incidents/AXrqxXXdtSjj3672ux7X) currently only preannounces a December release; it does not report a rollout start. Record its actual start/end at every reading and avoid crediting overlapping recovery to this treatment.
 
-Deployment: pending live verification; version **editorial-v1**. The six-week clock starts when the five public pages actually serve this content, not at commit or baseline. Exact exposure and verification will be appended below.
+Deployment: **editorial-v1**, code commit **03fc7559df2af233b976363db1c22cbda85c1891**. Both serving hosts reported this commit. First partial exposure was observed at 03:22 UTC; the complete public ten-page sweep passed **December 4, 03:25:20–03:25:39 UTC**. Use **2026-12-04T03:25:39Z** as the conservative full-cohort exposure start. Six-week checkpoint: **January 15, 2027, 03:25:39 UTC**; eight-week hard stop: **January 29, 03:25:39 UTC**.
 
 ## Frozen cohort and baseline
 
@@ -67,7 +67,10 @@ For every such deployment, append the actual UTC deployment date/time, commit/ve
 | Actual UTC deploy/event time | Version/event | Scope and treatment of arms | Interpretation |
 | --- | --- | --- | --- |
 | 2026-11-14–2026-11-27 | Verified Googlebot 403 incident | Shared edge access failure before treatment | Baseline/early readings include recovery |
+| 2026-12-04 03:22:47–03:22:55 | Partial rollout of 03fc7559d | Public sweep saw editorial on Interstellar/Godfather while other test pages still served old markup; all ten returned 200, self canonical and indexable | Not yet the full-cohort exposure start; wait for both serving hosts |
 | 2026-12-03 | Scraper flood and mitigation (see incident report for exact times) | Shared availability disturbance before treatment | Early recovery confound |
+| 2026-12-04 03:25:39 | editorial-v1 / 03fc7559d | All five test recommendations present, all five controls absent; both serving hosts on treatment commit | Full-cohort exposure start; a Toy Story 2 control GET first returned 503, then 200 after 10 seconds |
+| 2026-12-04: container starts 03:28:29 (first host), 03:29:44 (second); verified at 03:31 UTC | edef904f7, disclaimer and official-video selection; followed by dd28f021c integration | Shared title-loader/video-source change; no editorial changes to either arm | Common exposure during the render-budget follow-up; four cache/video tests and experiment SSR rechecked after integration |
 | 2026-12-04 push; runtime deployment unverified | `ba3598dd6` (with monitoring evaluator `e338f1033`) | Shared browse/person query normalization, bounded cold work and local pressure; ten canonical title cohort URLs are outside these route controls | Possible shared availability confound; no per-arm content or sitemap change; confirm live deploy time separately |
 | Not deployed; prepared 2026-12-04 | Crawl-policy follow-up in scraper-protection worktree | Proposed browse-query robots and filter-only noindex; canonical cohort URLs excluded equally | Held until full isolated application acceptance and indexed-variant migration evidence; no live robots/noindex change claimed |
 | Not deployed at registration | Permanent scraper protection, owner-approved separate thread | Bounded filter work, pressure mode, filter-URL robots/noindex; canonical cohort URLs must receive equal treatment | Append actual deploy time/version here when shipped |
@@ -87,7 +90,7 @@ Similar gains in both arms or movement overlapping a core update suggest common 
 | --- | --- | --- | --- | --- |
 | 2026-12-04 | Baseline | 0 / 0 | Not applicable | No reported rows Nov 25–Dec 1; proceed with five-page treatment |
 
-Planned first Saturday checks: December 5 (partial-day exposure only), 12, 19, 26; January 2, 9, 16, 23, 30. These are **planned**, not completed readings. Six-week checkpoint January 15, 2027, reviewed with January 16's Saturday reading; eight-week hard stop January 29, reviewed January 30. If actual deployment slips past December 4, shift both checkpoints from the recorded exposure timestamp.
+Planned first Saturday checks: December 5 (partial-day exposure only), 12, 19, 26; January 2, 9, 16, 23, 30. These are **planned**, not completed readings. Six-week checkpoint January 15, 2027, reviewed with January 16's Saturday reading; eight-week hard stop January 29, reviewed January 30. These checkpoints are anchored to the verified December 4 exposure timestamp.
 
 ## Implementation verification
 
@@ -96,4 +99,7 @@ Planned first Saturday checks: December 5 (partial-day exposure only), 12, 19, 2
 - `cd goodwatch-webapp && node_modules/.bin/vite-node --config app/ui/imports/source-import-test-vite.config.ts scripts/check-experiment-a.tsx` passed: actual SSR for all five selected IDs, no markup on all five controls or a wrong-media-type ID, and the scoped score/advisory corrections.
 - `node --test app/ui/details/titleQuestions.test.ts app/ui/details/title-words.test.ts` passed 31 tests. `python3 -m unittest discover -s scripts -p 'test_gsc*.py'` passed 17 offline sampler tests, including exact URL query filtering. Live baseline exercised all ten inspections and query reads.
 - Pre-treatment public HTML for all ten is 200 on the final check, self canonical and `index, follow`. One earlier Reacher 503 is logged above. Before screenshots captured at 1650×1100; browser checks block non-GET and image-warm writes.
-- Render budget and post-deployment checks will be recorded with the exposure entry.
+- Public post-deployment sweep passed all ten URLs: five editorial sections present, five absent, 200/self-canonical/indexable on the successful responses. Toy Story 2 first returned 503 and passed on a 10-second retry. Reacher preparation and Interstellar deployment polling also saw transient 503s; these shared availability failures are a continuing confound, not evidence against the content treatment. No protection changes were made here.
+- Following integration of current main, four additional title cache/video-source tests and the experiment SSR check passed; the full format/lint/type regression check again found zero new type errors and the same two unchanged EpisodeList lint errors.
+- `./bench.sh budget --runs 1 --path public` was run before and after deployment. All six surfaces fail the overall budget in both phases; limits were not changed. The title script-byte caps still pass. See [the measured comparison](experiment-a-render-budget.md), including exact failing lines, shared payload cost and the rollout confounds. The intermediate mixed-rollout audit is retained but excluded from the final comparison.
+- Saved 15 browser screenshots (1650×1100): each test opener before, then the live opener and recommendation after. Screenshot index: `/home/alp/.local/share/ghostex/i/experiment-a-screenshots.md`. Raw live verification and complete benchmark artifacts are retained at `/home/alp/.local/share/ghostex/experiment-a-2026-12-04/`.

@@ -33,7 +33,7 @@ export default function Disclaimer() {
 			</section>
 
 			<h2 className="mt-16 mb-4 text-2xl">Legal Disclaimer</h2>
-			<section className="prose prose-invert lg:prose-xl mx-auto">
+			<section className="prose prose-invert lg:prose-xl mx-auto w-full max-w-3xl space-y-4 px-6 leading-relaxed">
 				<p>
 					GoodWatch (goodwatch.app) shows information about movies and TV shows and links to where
 					they stream. Trailers and other promotional videos play through YouTube’s own embedded
