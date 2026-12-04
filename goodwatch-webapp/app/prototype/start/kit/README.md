@@ -680,3 +680,181 @@ DEMO_TASTES                              // readonly DemoTaste[]: { key, name, l
   (`overflow: hidden`) without that much padding.
 - English only, the same in every country, no streaming filter (as the sparks).
 - Saving a kit route file reloads every open page of the dev server (the owner's too): batch such edits.
+
+---
+
+# Round 7 (added 2026-12-04; nothing above changed)
+
+## The taste read: always two or three diverse traits
+
+The owner on y1's read: "At first it showed 3 traits, then after selecting more only one. Every selection should lead
+to a diverse selection of 2-3 attributes." It was y1's rule, not the data: a trait had to be shared by all (or nearly
+all) loved titles, so the more titles, the fewer traits. The kit's read replaces it. **Use it and delete the
+variant's own `taste.ts`, `facts.ts`, `useTaste.ts`, `hues.ts`** (and rewire `ties.ts`, `ranked.ts`, `useRanked.ts`
+as below).
+
+Files: `kit/taste-read.ts` (pure: the rules, the words, the colors), `kit/useTasteRead.ts` (the hook and the shared
+facts store). No new route: the facts are read from `/prototype/start-y-taste` as it stands (GET, free, nothing
+stored). All of it is exported from `~/prototype/start/kit`.
+
+```ts
+type TasteTrait = {
+	key: string      // "wit_wordplay", "political", "animated", "from_japan" ...
+	word: string     // phrase form: "witty", "about politics", "with something to say about society", "from Japan"
+	label: string    // standalone: "Witty", "Politics", "Society", "Japan"
+	hue: string      // "hsl(50 92% 66%)": ink for the dark panel; never within 30 degrees of another trait of the read
+	family: string   // one trait per family: humour, tone, fear, grit, pace, adventure, feeling, love, mind, strange,
+	                 // world, form, place, subject, life, society, style, genre
+	reach: number    // how many of the loved titles have it
+	of: number       // how many loved titles the facts know
+	titles: string[] // their keys ("movie:603"), for threads from the loved posters to the word
+	said: "all" | "mostly" | "often" | "sometimes" | "one" // how the sentence qualifies it
+}
+type TasteRead = {
+	traits: TasteTrait[] // ALWAYS 2 or 3 once a title is loved and its facts are in; in the sentence's order
+	sentence: { text: string; parts: Array<{ text: string; trait?: string }> } // a part with `trait` is that trait's words
+	state: "empty" | "loading" | "ready"
+}
+
+// Pure (kit/taste-read.ts). `facts`: { traits, titles } as the route answers (y1's FACTS have the same shape).
+readTaste(facts, lovedKeys, prev?): TasteRead            // prev: the read before, so what was said stays while it holds
+hasTrait(facts, titleKey, traitKey): boolean             // `has` in taste-read.ts: the title has the trait at its bar
+traitsOf(read, facts, titleKey): string[]                // the read's traits a title has itself, in the read's order
+strengthOf(facts, titleKey, traitKey): number            // how far it stands above the average title (for "two at most")
+rankFor(read, candidateFacts, candidateKeys?): { order: string[]; traits: Record<string, string[]> }
+allTraitsOf(facts, titleKey): string[]                   // every trait of the table a title has (a debug readout)
+
+// The hook (kit/useTasteRead.ts)
+useTasteRead(loved: SparkTitle[] /* oldest first */): TasteRead & {
+	reading: boolean; failed: boolean; retry(): void
+	facts: TasteFacts; version: number                     // the shared store (changed in place) and its counter
+	ensure(keys): Promise<void>                            // read the facts of recommendation candidates
+	has(titleKey, traitKey): boolean; traitsOf(titleKey): string[]; strengthOf(titleKey, traitKey): number
+	rankFor(candidateKeys): { order; traits }
+}
+// Outside React (a module like y1's useRanked.ts): TASTE_FACTS, ensureTasteFacts(keys), tasteFactsKnown(keys),
+// useTasteFactsVersion(). They replace y1's FACTS, ensureFacts, factsKnown, useFactsVersion one for one.
+```
+
+### The rule, in five lines
+
+1. A title **has** a trait at y1's bars (its own score 7 of 10, or 8 or 9 where most well-known titles score high
+   anyway; or it belongs to the site's mood, style or country). Nothing is said that no loved title has at its bar.
+2. The read is a **cover** of the loved titles, not their intersection: a trait counts by how many loved titles have
+   it (strongly), how far those stand above the average well-known title, and whether they have it more often than
+   well-known titles do anyway.
+3. Two or three are picked for **diversity**: one per family, never two near-synonyms, a bonus for touching a loved
+   title no picked trait touches yet; from four loved titles on a trait had by only one is hardly ever said.
+4. **Stability**: a trait of the read before stays while it still qualifies and is within reach of the best
+   candidate, and at least one always stays (or gives way to one of its own family). Kept traits keep their color.
+5. **Honest wording by reach**: "You go for …" (all), "You mostly go for …" (all but one, or two in three), "You
+   often go for …" (half or more), then ", mostly / often / just as often / sometimes / one of them …" per trait;
+   "A mix so far: two dark, two about war, one with big spectacle." when less than half share anything; "Two sides
+   so far: a … story and a … story." for two with nothing in common; "So far: a … story." for one.
+
+### Sample output (real titles, `taste-read-check.mjs`; reach in brackets)
+
+```
++ True Blood          So far: a steamy, tongue-in-cheek, fantastical story.                           [1/1 1/1 1/1]
++ Spartacus           You go for macabre, steamy stories about politics.                              [2/2 2/2 2/2]
++ The Lord of the R.  You mostly go for macabre, steamy stories, often fantastical.                   [2/3 2/3 2/3]
++ Troy                You mostly go for stories about war, with big spectacle, often steamy.          [3/4 3/4 2/4]
++ Deadwood            You mostly go for violent stories, often about war, often with big spectacle.   [4/5 3/5 3/5]
+                      (y1 at this point: "You mostly go for violent stories.")
+Troy, Deadwood, Gladiator, Braveheart, Rome:
+                      You go for violent stories set in the past, mostly about war.                   [5/5 5/5 4/5]
+The Matrix, Breaking Bad, Spirited Away, The Office, Parasite:
+                      You often go for witty stories, just as often layered, sometimes with a strong visual style. [3/5 3/5 2/5]
+Nine unrelated:       A mix so far: four dark, four fantastical, four about growing up.               [4/9 4/9 4/9]
+Two unrelated:        Two sides so far: a witty, fantastical story and a macabre story.               [1/2 1/2 1/2]
+```
+
+### Usage (the sentence with hued spans, recommendations tied to the traits they have)
+
+```tsx
+const taste = useTasteRead(loved) // SparkTitle[], oldest first
+const recKeys = useMemo(() => recs.map(recKey), [recs])
+useEffect(() => void taste.ensure(recKeys).catch(() => {}), [taste.ensure, recKeys]) // the candidates' facts
+const ranked = taste.rankFor(recKeys) // most of the read's traits first, then your order; none last
+const hue = (key: string) => taste.traits.find((t) => t.key === key)?.hue
+return (
+	<>
+		<p aria-live="polite" data-state={taste.state}>
+			{taste.sentence.parts.map((part, i) =>
+				part.trait ? <b key={i} data-trait={part.trait} style={{ color: hue(part.trait) }}>{part.text}</b> : part.text,
+			)}
+		</p>
+		{ranked.order.map((key) => (
+			<RecCard key={key} title={byKey.get(key)} threads={ranked.traits[key].map((t) => ({ trait: t, color: hue(t) }))} />
+		))}
+	</>
+)
+// A thread from a loved poster to a word: taste.traits.find((t) => t.key === key).titles has the loved keys.
+// "empty": nothing loved (traits [], sentence ""): show your own first line. "loading": the read before stays.
+```
+
+The kit's check page has exactly this running: `/prototype/start-kit-check?seed=abc`, section "Round 7".
+
+### Moving a y1 copy onto it
+
+| y1 | kit |
+| --- | --- |
+| `useTaste(loved)` → `{ learned, read, reading }` | `useTasteRead(loved)` → `{ traits, sentence, state, reading, … }` |
+| `taste.read` (pieces `{ text, key? }`), `textOf(read)` | `taste.sentence.parts` (`{ text, trait? }`), `taste.sentence.text` |
+| `learned.keys`, `inOrder(keys)` | `taste.traits.map((t) => t.key)` (already in the sentence's order) |
+| `inkOf(key, words)` | `trait.hue` |
+| `shortOf(key)` | `trait.label` (or `trait.word` with its preposition) |
+| `sharedBy(FACTS, key, learned)` (ranked.ts `sharedOf`) | `taste.traitsOf(key)` / `traitsOf(read, TASTE_FACTS, key)` |
+| `scoreOf(facts, fact, key).z` (ties.ts) | `strengthOf(TASTE_FACTS, titleKey, key)` |
+| `withinRead(...)` (which loved posters a read of "some" lights) | `trait.titles` per trait |
+| `learned.reach === "none"` ("all quite different") | gone: there are always two or three traits |
+| `FACTS`, `ensureFacts`, `factsKnown`, `useFactsVersion` | `TASTE_FACTS`, `ensureTasteFacts`, `tasteFactsKnown`, `useTasteFactsVersion` |
+| useRanked's `learnedIs` (rank once per read) | `taste.sentence.text` (it changes exactly when the read does) |
+
+`rankFor` is the plain order (most traits first, then yours). y1's own `rank` (loved titles take turns, what is on
+show stays) still works: hand it `(key) => taste.traitsOf(key)` as `sharedOf`.
+
+### Check scripts
+
+- `node ~/.cache/gw-start-proto-harness/taste-read-check.mjs [--quiet] [--rolls=24] [--orders=3]`: real rolls from
+  the dev server; loves 1 to 6 titles of every roll in random orders, mixed sets of up to ten titles from different
+  rolls, two tastes blended, the owner's cases before (y1) and after, every rolled title alone. Prints every
+  sentence with its reach and asserts: 2 or 3 traits always, no family twice, no two colors alike, every trait had
+  by a loved title at its bar, reach right, nothing shrinking to one trait, at least one trait kept between
+  consecutive loves (or one giving way to one of its own family: 4 of 3,213 steps). 2026-12-04: 24 rolls, 1,073
+  reads, all hold; `--rolls=150 --orders=4`, 5,513 reads, all hold.
+- `node ~/.cache/gw-start-proto-harness/shot-kit7.mjs [seed]`: the hook in a browser on the kit's check page.
+
+### Taste read timings (dev server)
+
+- `readTaste`: 0.06 ms on average, 0.2 ms at the 95th percentile, 1 to 3.5 ms at most (the first calls).
+- The facts of one loved title: 10 to 15 ms; of 200 titles: 10 to 15 ms. From tap to new sentence in a browser:
+  100 to 150 ms for the first title, 40 to 80 ms after.
+
+### Taste read limits and pitfalls
+
+- A trait is only as good as the title's scores: "about the big questions" is said of many titles (the score is 7 or
+  more for 18 in 100), and now and then a word is debatable for one title (Scrubs is "dreamlike"). The bars are
+  y1's; "about games" now needs 8 (The Matrix was "about games" at 7).
+- About 5 of 100 rolled titles have only two things to say (they get two traits); about 1 in 100 has so little that
+  its genre is said ("So far: a high-adrenaline thriller.", "a scary horror story"). 3,185 rolled titles alone: all
+  give two or three (3,039 three, 146 two). A title the snapshot doesn't know is left out of the read (`of` counts the known ones); if
+  none is known the read is empty.
+- A place ("from Japan", "from Britain") is only said of two loved titles or more: one title's country can be a
+  co-producer's (Paddington 2 is "from France" in the snapshot).
+- "Documentary" goes by TMDB's genre, so a concert film or a panel show can be "a documentary about show business".
+- The second loved title changes two of the three words in about one case in three (217 of 631 steps measured),
+  the third in one in nine, later ones in 1 to 4 in 100: the second title shows what is really shared, and a word
+  only one of two has is not kept ahead of what both have. All three words stay in 61 of 100 steps, two in 29.
+  Reads are not order-free: `readTaste(facts, keys, prev)` leans on `prev`.
+- With many unrelated titles three traits cannot touch every one: 99.1% of loved titles are touched by a trait
+  across 150 rolls, 96.4% in the default run, where sixteen sets grow to ten unrelated titles.
+- Colors are each trait's own fingerprint color as y1 lifts it for ink; when two of a read are within 32 degrees
+  the newer one moves 40 degrees aside (a kept trait keeps its color), so "dark" is slate beside "witty" and
+  periwinkle beside "darkly funny".
+- `hasTrait` / `traitsOf` answer false / [] until a title's facts are read: `ensure(keys)` first, and rank again
+  when `taste.version` moves.
+- English only. The words are a fixed table (`TRAITS` in taste-read.ts): a score without a natural phrase is left
+  out (Pop Culture, Music Centrality, Nostalgia), as in y1.
+- Saving `kit/taste-read.ts`, `kit/useTasteRead.ts`, `kit/index.ts` or even this README reloads every open page
+  of the dev server (the owner's too; Vite logs "page reload … kit/README.md"): batch edits.

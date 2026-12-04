@@ -6,7 +6,7 @@
 import type { LinksFunction, LoaderFunctionArgs } from "@remix-run/node"
 import { json } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
-import { useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
 	DEMO_TASTES,
 	LovePoster,
@@ -24,6 +24,7 @@ import {
 	useSparkResults,
 	useSparks,
 	useTagChoices,
+	useTasteRead,
 } from "~/prototype/start/kit"
 import { loadMultiSparks } from "~/prototype/start/kit/multi.server"
 import { START_SHEETS } from "~/ui/start/start-sheets"
@@ -209,6 +210,70 @@ function RecsCheck({ spark, titles }: { spark: Spark | null; titles: SparkTitle[
 	)
 }
 
+/**
+ * Round 7: the taste read. Tap posters; the sentence (always two or three hued traits, each with its reach) and the
+ * recommendations ranked by the traits they have themselves. Browser check: node shot-kit7.mjs
+ */
+function TasteCheck({ titles }: { titles: SparkTitle[] }) {
+	const [loved, setLoved] = useState<SparkTitle[]>([])
+	const taste = useTasteRead(loved)
+	const recs = useRecs({ loved, count: 12 })
+	const keys = useMemo(() => recs.titles.map(recKey), [recs.titles])
+	// The candidates' facts, before they are ranked.
+	useEffect(() => {
+		taste.ensure(keys).catch(() => {})
+	}, [taste.ensure, keys])
+	const ranked = taste.rankFor(keys)
+	const byKey = new Map(recs.titles.map((title) => [recKey(title), title]))
+	const hueOf = (trait: string) => taste.traits.find((t) => t.key === trait)?.hue
+	return (
+		<section data-check="r7-taste" className="space-y-3">
+			<h2 className="text-lg font-semibold">Round 7: the taste read (useTasteRead)</h2>
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-3" data-r7-love="">
+				{titles.slice(0, 12).map((title) => (
+					<LovePoster
+						key={titleId(title)}
+						title={title}
+						loved={loved.some((t) => recKey(t) === recKey(title))}
+						onToggle={() =>
+							setLoved((was) =>
+								was.some((t) => recKey(t) === recKey(title))
+									? was.filter((t) => recKey(t) !== recKey(title))
+									: [...was, title].slice(0, 10),
+							)
+						}
+					/>
+				))}
+			</div>
+			<p className="text-2xl font-semibold" data-r7-sentence="" data-r7-state={taste.state} aria-live="polite">
+				{taste.sentence.parts.map((part, i) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence, in order
+					<span key={i} style={part.trait ? { color: hueOf(part.trait) } : undefined}>
+						{part.text}
+					</span>
+				))}
+				{taste.state === "empty" ? <span className="text-gray-500">Tap a poster you loved.</span> : null}
+			</p>
+			<p className="text-sm text-gray-400" data-r7-traits="">
+				{taste.traits.map((t) => `${t.label} ${t.reach}/${t.of} (${t.family}, ${t.said})`).join(" · ")}
+				{taste.reading ? " · reading" : ""}
+			</p>
+			<ol className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-4 gap-y-1 text-sm" data-r7-ranked="">
+				{ranked.order.map((key) => (
+					<li key={key} data-r7-has={ranked.traits[key].length}>
+						{ranked.traits[key].map((trait) => (
+							<span key={trait} title={trait} style={{ color: hueOf(trait) }}>
+								●{" "}
+							</span>
+						))}
+						{byKey.get(key)?.title}
+					</li>
+				))}
+			</ol>
+		</section>
+	)
+}
+
 export default function KitCheck() {
 	const data = useLoaderData<typeof loader>()
 	const deal = useSparks(data.sparks, data.seed, { parts: "2-3" })
@@ -234,6 +299,7 @@ export default function KitCheck() {
 				/>
 			) : null}
 			<RecsCheck spark={shown} titles={titles} />
+			<TasteCheck titles={titles} />
 
 			<section data-check="deal" className="space-y-2">
 				<h2 className="text-lg font-semibold">Two-or-three-part deal ({deal.seed})</h2>

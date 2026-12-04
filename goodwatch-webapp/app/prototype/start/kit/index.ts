@@ -44,3 +44,27 @@ export {
 	type MatchAt,
 } from "./recs"
 export { DEMO_TASTES } from "./demo-tastes"
+// Round 7: the taste read (always two or three diverse traits). README.md, "Round 7".
+export {
+	readTaste,
+	rankFor,
+	traitsOf,
+	strengthOf,
+	allTraitsOf,
+	has as hasTrait,
+	NO_TASTE,
+	type TasteTrait,
+	type TasteRead,
+	type TastePart,
+	type TasteFact,
+	type TasteFacts,
+	type TasteRanked,
+} from "./taste-read"
+export {
+	useTasteRead,
+	ensureTasteFacts,
+	tasteFactsKnown,
+	useTasteFactsVersion,
+	TASTE_FACTS,
+	type UseTasteRead,
+} from "./useTasteRead"
