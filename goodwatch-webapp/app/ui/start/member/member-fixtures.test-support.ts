@@ -48,12 +48,15 @@ const hot = (n: number) =>
 
 const list = <T>(titles: T[], total = titles.length) => ({ titles, total })
 
-/** Everything on every list: twelve of each (more in all), 905 ratings, Hot on socials on. */
+/**
+ * Everything on every list: twelve shows and hot titles, a deal of sixteen from the Wishlist and For you (more in
+ * all), 905 ratings, Hot on socials on.
+ */
 export const FULL: MemberStartData = {
 	ratings: 905,
 	continue: list(shows(12), 14),
-	wishlist: list(movies(12), 40),
-	forYou: list(forYou(12)),
+	wishlist: list(movies(16), 40),
+	forYou: list(forYou(16), 160),
 	hotOn: true,
 	hot: list(hot(12)),
 }
@@ -88,4 +91,16 @@ export const MEMBERS = {
 	noShows: NO_SHOWS,
 	noWishlist: NO_WISHLIST,
 	new: NEW,
+}
+
+/** A seeded random (mulberry32), so a test's draws are the same on every run. */
+export function seeded(seed: number): () => number {
+	let a = seed >>> 0
+	return () => {
+		a = (a + 0x6d2b79f5) >>> 0
+		let t = a
+		t = Math.imul(t ^ (t >>> 15), t | 1)
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+	}
 }

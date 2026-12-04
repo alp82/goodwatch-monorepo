@@ -6,9 +6,26 @@ import type { MyShows, NextEpisode } from "~/server/my-shows.server"
 import type { TitleCard } from "~/server/title-cards.server"
 import type { ShelfTitle } from "../room/ShelfCovers"
 import { START_ROOM, START_ROOM_PHONE } from "../room/scene"
+import { shuffled } from "../roll/roll-model"
 
-/** How many titles each list carries: a shuffle has that many to bring up, and the end tile counts the rest. */
+/** How many titles Continue watching and Hot carry: a shuffle reorders that many, and the end tile counts the rest. */
 export const MEMBER_LIST_SIZE = 12
+
+/**
+ * How many titles the Wishlist and For you tabs show: two full rows of the widest grid. They are a random deal from
+ * the whole list (`dealOrder`), and the dice deals another (api.start.member-list.ts).
+ */
+export const MEMBER_DEAL_SIZE = 16
+
+/**
+ * For you's pool per kind: the first titles of For you's ranking under its own defaults (on the member's services, not
+ * seen), two of Discover's pages. The ranking covers the whole catalog; these are its strong matches.
+ */
+export const FOR_YOU_POOL_PER_KIND = 80
+
+/** The lists the page deals from their whole pool. */
+export type DealtList = "wishlist" | "forYou"
+export const DEALT_LISTS: readonly DealtList[] = ["wishlist", "forYou"]
 
 /** For you gets personal from this many ratings; below it, its titles are first guesses ("still forming"). */
 export const PERSONAL_AT = 10
@@ -27,9 +44,12 @@ export type MemberStartData = {
 	ratings: number
 	/** Each list is null when it couldn't be read. */
 	continue: MemberList<ContinueShow> | null
-	/** The Wishlist's movies, in My movies' order. */
+	/** A random deal of the Wishlist's movies; `total` counts them all, as My movies does. */
 	wishlist: MemberList<TitleCard> | null
-	/** Movies and shows taking turns; empty without ratings. Undefined while it is on its way (MemberStartLater). */
+	/**
+	 * A random deal of For you's pool, movies and shows; `total` is the pool's size. Empty without ratings. Undefined
+	 * while it is on its way (MemberStartLater).
+	 */
 	forYou?: MemberList<TitleCard> | null
 	/** Whether the member sees Hot on socials at all (its tab). */
 	hotOn: boolean
@@ -77,7 +97,7 @@ export function withArrived(
 export const MEMBER_SHELF_SIZE = Math.max(START_ROOM.slots.length, START_ROOM_PHONE.slots.length)
 
 /**
- * The titles on a member's shelf: Watch next's movies (the Wishlist in My movies' order); without any, the shows to
+ * The titles on a member's shelf: the Wishlist's dealt movies; without any, the shows to
  * continue; without those either, For you. Cases left over take the next lists' titles, then everyone's start titles
  * (`everyone`), each title once and only with a poster. Until For you arrives, its titles are simply not there yet.
  */
@@ -153,15 +173,37 @@ export function hotTitles(row: TalkedRow, whyOf: (title: TalkedTitle) => string)
 		}))
 }
 
-/** Two lists taking turns, each title once. */
-export function interleave<T extends { key: number }>(a: readonly T[], b: readonly T[]): T[] {
+/** Two lists of keys taking turns, each key once. */
+export function interleave<T>(a: readonly T[], b: readonly T[]): T[] {
 	const out: T[] = []
-	const keys = new Set<number>()
+	const keys = new Set<T>()
 	for (let i = 0; i < Math.max(a.length, b.length); i++)
 		for (const item of [a[i], b[i]])
-			if (item && !keys.has(item.key)) {
-				keys.add(item.key)
+			if (item !== undefined && !keys.has(item)) {
+				keys.add(item)
 				out.push(item)
 			}
 	return out
+}
+
+/**
+ * A whole list in a random order, to deal from its front: every order equally likely, with the titles of `shown` (the
+ * deal on screen) after all the others, so the next deal brings other titles up while the list has any.
+ */
+export function dealOrder<T>(
+	pool: readonly T[],
+	shown: ReadonlySet<T>,
+	random: () => number = Math.random,
+): T[] {
+	const unique = [...new Set(pool)]
+	return [
+		...shuffled(
+			unique.filter((item) => !shown.has(item)),
+			random,
+		),
+		...shuffled(
+			unique.filter((item) => shown.has(item)),
+			random,
+		),
+	]
 }

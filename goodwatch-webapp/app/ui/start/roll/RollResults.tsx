@@ -136,7 +136,8 @@ const blankCards = (count: number): Card[] =>
 
 /** One of a member's own lists: the site's cards, the line under each, and the list's page as the last card. */
 function listCards(list: MemberTab, layout: Layout): Card[] {
-	if (list.pending) return blankCards(12)
+	// Two rows of empty places while the list is on its way, so nothing moves when it arrives.
+	if (list.pending) return blankCards(layout.max * MEMBER_ROWS)
 	if (!list.titles.length) return []
 	const tile = tileText(list, list.titles.length)
 	return [
