@@ -1,0 +1,2871 @@
+/* PROTOTYPE (start page, round 6) - throwaway, never merge. variant y3, "Yours on the wall" (variant y's page; its own: the
+   wall's frames in the room and the panel, the last two blocks of this sheet).
+   The roll's words stand centered over the painted room like a title card: the name, its line, its two or three
+   tags as large hued words (each opens its choices), the amber dice. The spark's list starts right under the card:
+   two rows of posters, the first on the room's floor. For a guest the posters are a bit bigger and each is a love
+   toggle, and the picks panel stands right under them in the same columns (the last block of this sheet). Every
+   class starts with y3-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--y3-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--y3-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand whole between the dice and the posters, so the window and the sofa
+     sit high on the screen and the bookcases fade into the night at its sides. */
+
+.y3-page {
+	--y3-bg: var(--color-gray-900, #101828);
+	--y3-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.y3-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.y3-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.y3-stage {
+	/* The screen under the site's header. */
+	--y3-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--y3-pad: 16px;
+	--y3-n: 3;
+	--y3-gx: 10px;
+	--y3-gy: 14px;
+	--y3-col: calc(min(100cqw, 1280px) - var(--y3-pad) * 2);
+	--y3-cw: calc((var(--y3-col) - (var(--y3-n) - 1) * var(--y3-gx)) / var(--y3-n));
+	--y3-ph: calc(var(--y3-cw) * 1.5);
+	--y3-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--y3-strip: 50px;
+	--y3-head: 90px;
+	--y3-line: 44px;
+	--y3-gap: 84px;
+	--y3-tags: 116px;
+	--y3-dice: 56px;
+	--y3-gap-top: calc(var(--y3-strip) + var(--y3-head) + var(--y3-line) + 2px);
+	--y3-ctrl-top: calc(var(--y3-gap-top) + var(--y3-gap));
+	/* Where the posters begin. */
+	--y3-top: calc(var(--y3-ctrl-top) + var(--y3-tags) + 10px + var(--y3-dice) + 8px + var(--y3-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--y3-seat: 0.648;
+	--y3-sink: 8px;
+
+	--y3-iw: 100cqw;
+	--y3-ih: calc(var(--y3-iw) * var(--start-hw));
+	--start-img-w: var(--y3-iw);
+	--start-img-h: var(--y3-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--y3-ctrl-top) + var(--y3-sink) - var(--y3-ih) * var(--y3-seat));
+	/* Where the painting ends. */
+	--y3-img-b: calc(var(--start-img-top) + var(--y3-ih));
+	background: var(--y3-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.y3-stage {
+		--y3-pad: 32px;
+		--y3-n: 4;
+		--y3-gx: 14px;
+		--y3-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.y3-stage {
+		--y3-n: 5;
+		--y3-barh: 36px;
+		--y3-strip: 56px;
+		--y3-head: 124px;
+		--y3-line: 56px;
+		--y3-gap: 150px;
+		--y3-tags: 76px;
+		--y3-dice: 60px;
+		--y3-seat: 0.7;
+		--y3-sink: -24px;
+		--y3-top: calc(var(--y3-ctrl-top) + var(--y3-tags) + 14px + var(--y3-dice) + 12px + var(--y3-barh));
+	}
+}
+/* The title card. `--y3-cardh` is the words' height; `--y3-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.y3-stage {
+		--y3-n: 7;
+		--y3-strip: 54px;
+		--y3-head: 124px;
+		--y3-line: 56px;
+		--y3-tags: 76px;
+		--y3-dice: 64px;
+		--y3-card-top: calc(var(--y3-strip) + 6px);
+		--y3-cardh: calc(var(--y3-head) + 2px + var(--y3-line) + 16px + var(--y3-tags) + 14px + var(--y3-dice));
+		--y3-band: clamp(84px, calc(92px + (var(--y3-v) - 836px) * 0.5), 190px);
+		--y3-top: calc(var(--y3-card-top) + var(--y3-cardh) + var(--y3-band) + var(--y3-barh));
+		--y3-ih: min(calc((var(--y3-band) + var(--y3-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--y3-iw: calc(var(--y3-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--y3-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--y3-top) - var(--y3-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--y3-cy: calc(var(--y3-card-top) + var(--y3-cardh) * 0.5);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.y3-stage {
+		--y3-head: 90px;
+		--y3-line: 34px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.y3-stage {
+		--y3-n: 8;
+	}
+}
+
+.y3-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.y3-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--y3-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--y3-ctrl-top) + var(--y3-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--y3-top) - var(--y3-barh) - 16px),
+			var(--y3-bg) min(calc(var(--y3-img-b) - 2px), calc(var(--y3-top) + var(--y3-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--y3-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--y3-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.y3-veil {
+		--y3-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--y3-top) - var(--y3-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--y3-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--y3-top) + var(--y3-ph) * 0.45),
+				var(--y3-bg) min(calc(var(--y3-img-b) - 2px), calc(var(--y3-top) + var(--y3-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--y3-cardh) * 0.62) at 50% var(--y3-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--y3-bg) 0,
+				var(--y3-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--y3-bg) 97%
+				)
+				var(--y3-il) var(--start-img-top) / var(--y3-iw) var(--y3-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--y3-bg) calc(var(--y3-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--y3-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--y3-il) + var(--y3-iw) - 44px),
+				var(--y3-bg) calc(var(--y3-il) + var(--y3-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.y3-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--y3-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--y3-hue), transparent 76%);
+	opacity: 0.12;
+	animation: y3-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.y3-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--y3-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes y3-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.y3-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.y3-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.y3-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.y3-gap {
+	flex: none;
+	height: var(--y3-gap);
+}
+.y3-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.y3-top {
+		height: calc(var(--y3-top) - var(--y3-barh));
+	}
+	.y3-card {
+		align-items: center;
+		height: var(--y3-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.y3-gap {
+		display: none;
+	}
+	.y3-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.y3-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--y3-strip);
+	padding-top: 6px;
+}
+.y3-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.y3-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.y3-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.y3-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.y3-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.y3-pitch a:focus-visible,
+.y3-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.y3-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.y3-strip {
+		padding-top: 14px;
+	}
+	.y3-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.y3-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.y3-strip-mid {
+		grid-column: 2;
+	}
+	.y3-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.y3-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.y3-doors::-webkit-scrollbar {
+	display: none;
+}
+.y3-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.y3-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.y3-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.y3-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.y3-reel {
+	position: relative;
+	height: var(--y3-row);
+}
+.y3-reel[data-rolling] {
+	overflow: hidden;
+}
+.y3-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.y3-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--y3-row);
+	min-width: 0;
+}
+.y3-reel[data-rolling] > .y3-reel-strip {
+	will-change: transform;
+	animation: y3-reel var(--y3-dur, 760ms) both;
+	animation-delay: var(--y3-delay, 0ms);
+}
+.y3-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes y3-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--y3-row) * var(--y3-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--y3-row) * var(--y3-rows) * -1));
+	}
+}
+
+.y3-head {
+	--y3-row: var(--y3-head);
+	--y3-dur: 640ms;
+}
+.y3-head .y3-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.y3-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.y3-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.y3-name-long {
+	font-size: 25px;
+}
+.y3-name-longer {
+	font-size: 22px;
+}
+.y3-line {
+	--y3-row: var(--y3-line);
+	--y3-dur: 620ms;
+	--y3-delay: 110ms;
+	margin-top: 2px;
+}
+.y3-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.y3-head .y3-reel-row {
+		padding-bottom: 6px;
+	}
+	.y3-kicker {
+		margin-bottom: 6px;
+	}
+	.y3-name {
+		font-size: 40px;
+	}
+	.y3-name-long {
+		font-size: 36px;
+	}
+	.y3-name-longer {
+		font-size: 32px;
+	}
+	.y3-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.y3-name {
+		font-size: 50px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.y3-name-long {
+		font-size: 43px;
+	}
+	.y3-name-longer {
+		font-size: 35px;
+	}
+	.y3-name-longest {
+		font-size: 30px;
+	}
+	.y3-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.y3-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.y3-ctrl {
+		width: auto;
+		max-width: 100%;
+		margin-top: 16px;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.y3-tags-box {
+	width: 100%;
+}
+.y3-tags {
+	--y3-row: var(--y3-tags);
+	--y3-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.y3-tags .y3-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.y3-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.y3-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.y3-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.y3-tag:hover .y3-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.y3-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.y3-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.y3-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.y3-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.y3-tag[aria-expanded="true"] .y3-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.y3-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--y3-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.y3-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.y3-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.y3-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.y3-tag[data-kept] .y3-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.y3-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.y3-tag-row[data-size="1"] .y3-tag-name {
+		font-size: 20px;
+	}
+	.y3-tag-row[data-size="2"] .y3-tag-name {
+		font-size: 17px;
+	}
+	.y3-tag-row[data-size="3"] .y3-tag-name {
+		font-size: 15px;
+	}
+	.y3-tag-row[data-size="2"] .y3-tag {
+		padding-inline: 9px;
+	}
+	.y3-tag-row[data-size="3"] .y3-tag {
+		padding-inline: 7px;
+	}
+	.y3-tag-row .y3-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.y3-tag-row[data-size="2"] .y3-tag-name,
+	.y3-tag-row[data-size="3"] .y3-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.y3-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.y3-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.y3-tag-add:hover .y3-tag-plus,
+.y3-tag-add[aria-expanded="true"] .y3-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.y3-tags .y3-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.y3-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.y3-tag-name {
+		font-size: 26px;
+	}
+	.y3-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1100px) {
+	.y3-tags .y3-reel-row {
+		gap: 0 34px;
+	}
+	.y3-tag-name {
+		font-size: 29px;
+	}
+	.y3-tag-plus {
+		width: 35px;
+		height: 35px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.y3-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.y3-go {
+		margin-top: 14px;
+	}
+}
+
+.y3-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--y3-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.y3-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.y3-dice:active {
+	transform: scale(0.96);
+}
+.y3-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.y3-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.y3-die {
+	width: 26px;
+	height: 26px;
+}
+.y3-dice[data-rolled] .y3-die {
+	animation: y3-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes y3-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.y3-dice[data-busy] .y3-die {
+	animation: y3-spin 0.7s linear infinite;
+}
+@keyframes y3-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.y3-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.y3-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.y3-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.y3-dice {
+		padding: 0 28px 0 9px;
+	}
+	.y3-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.y3-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.y3-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.y3-die {
+		width: 28px;
+		height: 28px;
+	}
+	.y3-dice-label {
+		font-size: 22px;
+	}
+}
+
+.y3-go-in {
+	position: relative;
+	display: inline-flex;
+	max-width: 100%;
+}
+/* A tag of a roll for the visitor that fits what they loved. */
+.y3-tag-heart {
+	width: 11px;
+	height: 11px;
+	margin-right: 3px;
+	color: #fbbf24;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.y3-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.y3-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.y3-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.y3-results {
+		margin-top: 0;
+	}
+}
+.y3-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--y3-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.y3-bar > * {
+	pointer-events: auto;
+}
+.y3-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.y3-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.y3-trail::-webkit-scrollbar {
+	display: none;
+}
+.y3-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.y3-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: y3-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.y3-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--y3-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.y3-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.y3-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.y3-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.y3-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes y3-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.y3-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--y3-n), minmax(0, 1fr));
+	gap: var(--y3-gy) var(--y3-gx);
+}
+.y3-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.y3-grid[data-y3-spark] {
+	min-height: calc(var(--y3-ph) * 2 + var(--y3-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--y3-n` above). Scripts then count for themselves. */
+.y3-grid[data-y3-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.y3-grid[data-y3-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.y3-grid[data-y3-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.y3-grid[data-y3-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.y3-grid[data-y3-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.y3-grid[data-roll] > li {
+	animation: y3-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes y3-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.y3-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--y3-ph) * 0.9);
+}
+.y3-grid-empty[data-roll] {
+	animation: y3-fade 0.4s ease-out 0.15s both;
+}
+.y3-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.y3-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.y3-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.y3-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.y3-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.y3-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.y3-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.y3-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.y3-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.y3-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.y3-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.y3-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under the two rows: "Show all" (the rest opens right under it) and the list's own page. */
+.y3-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 22px;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.y3-more:empty {
+	display: none;
+}
+.y3-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.y3-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.y3-show svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.y3-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.y3-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 4px;
+	border-radius: 6px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.y3-quiet:hover {
+	color: #fcd34d;
+}
+.y3-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.y3-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.y3-rest {
+	margin-top: 18px;
+	animation: y3-rest-in 0.3s ease-out both;
+}
+@keyframes y3-rest-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+.y3-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.y3-foot:empty {
+	min-height: 0;
+	padding: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The roll again, kept in reach once the dice has scrolled away. */
+
+.y3-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.y3-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.y3-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.y3-mini[data-on] .y3-mini-in {
+	pointer-events: auto;
+}
+.y3-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.y3-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.y3-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.y3-mini-roll .y3-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes y3-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: How GoodWatch works and Where to start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.y3-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.y3-discover-rest {
+		display: none;
+	}
+}
+.y3-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.y3-reel[data-rolling] > .y3-reel-strip {
+		animation: y3-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.y3-reel-row[aria-hidden] {
+		display: none;
+	}
+	.y3-grid[data-roll] > li {
+		animation: y3-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.y3-dice,
+	.y3-mini,
+	.y3-tag-chev,
+	.y3-show svg,
+	.y3-quiet svg {
+		transition: none;
+	}
+	.y3-dice:hover,
+	.y3-dice:active {
+		transform: none;
+	}
+	.y3-dice[data-rolled] .y3-die,
+	.y3-dice[data-busy] .y3-die,
+	.y3-crumb,
+	.y3-glow,
+	.y3-grid-empty[data-roll],
+	.y3-rest {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 5, a guest's page: the results are what they tap, the picks stand right under them.
+   The grid is a bit bigger than a member's: 3, 4, 5, 6 and 7 across (model.ts GUEST_LAYOUT). */
+
+@media (min-width: 1024px) {
+	.start-stage.y3-stage[data-y3-guest] {
+		--y3-n: 6;
+		--y3-gy: 16px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.y3-stage[data-y3-guest] {
+		--y3-n: 7;
+	}
+}
+/* The server draws two rows of seven; six across leaves two of them out. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+	.y3-grid[data-y3-base][data-y3-love] > li:nth-child(n + 13) {
+		display: none;
+	}
+}
+.start-stage.y3-stage[data-y3-guest] .y3-results {
+	position: relative;
+	padding-bottom: 0;
+}
+/* "Show all" stands on the top edge there: the rest goes on as the next row. */
+@media (min-width: 768px) {
+	.start-stage.y3-stage[data-y3-guest] .y3-rest {
+		margin-top: var(--y3-gy);
+	}
+}
+
+/* What a tap does, on the results' top edge. */
+.y3-prompt {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 14px;
+	line-height: 20px;
+	color: rgb(229 231 235);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+.y3-prompt b {
+	font-weight: 700;
+	color: #fff;
+}
+.y3-prompt-heart {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: #fbbf24;
+	filter: drop-shadow(0 1px 3px rgb(3 7 18 / 0.9));
+}
+/* Where the taps go, said where the room has frames (from 768 px). Between 768 and 1023 px the edge is short: the
+   lead-in steps aside there. */
+.y3-prompt-then {
+	display: none;
+}
+@media (min-width: 768px) {
+	.y3-prompt-then {
+		display: inline;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.y3-prompt-lead {
+		display: none;
+	}
+}
+/* The way to a title's page, said once where there is room. */
+.y3-prompt-more {
+	display: none;
+	align-items: center;
+	gap: 4px;
+	margin-left: 12px;
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+.y3-prompt-more svg {
+	width: 16px;
+	height: 16px;
+	color: rgb(209 213 219);
+}
+@media (min-width: 768px) {
+	.y3-prompt {
+		gap: 8px;
+		font-size: 15px;
+	}
+	.y3-prompt-heart {
+		width: 18px;
+		height: 18px;
+	}
+}
+@media (min-width: 1100px) {
+	.y3-prompt-more {
+		display: inline-flex;
+	}
+}
+
+/* "Show all" and the list's own page as quiet pills: on the top edge beside the prompt, so nothing stands between
+   the two rows and the picks; in a slim row under the grid where the edge has no room. */
+.y3-pill {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 34px;
+	padding: 0 12px 0 14px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.y3-pill svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.y3-pill.y3-own {
+	color: #fbbf24;
+}
+@media (hover: hover) {
+	.y3-pill:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.88);
+	}
+	.y3-pill.y3-own:hover {
+		color: #fcd34d;
+	}
+	.y3-pill.y3-own:hover svg {
+		transform: translateX(2px);
+	}
+}
+.y3-pill:active {
+	background: rgb(3 7 18 / 0.95);
+}
+.y3-pill:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.y3-pill.y3-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.y3-pill.y3-fold svg {
+	transform: rotate(180deg);
+}
+.y3-more[data-y3-edge] {
+	gap: 8px;
+	min-height: 34px;
+	margin-top: 12px;
+}
+@media (min-width: 768px) {
+	.y3-pill {
+		height: 28px;
+		padding: 0 9px 0 12px;
+	}
+	.y3-more[data-y3-edge] {
+		position: absolute;
+		top: 0;
+		right: var(--y3-pad);
+		flex-wrap: nowrap;
+		height: calc(var(--y3-barh) - 6px);
+		min-height: 0;
+		margin: 0;
+	}
+}
+
+/* A poster that is the love toggle (the kit's LovePoster, the start page's own `loved-*`). Here, under y3-love only:
+   its "i" is smaller and quieter, and says what it does; a pointer over a poster shows the heart a tap will pin. */
+.y3-love {
+	position: relative;
+}
+.y3-love .loved-info {
+	width: 26px;
+	height: 26px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.y3-love .loved-info svg {
+	width: 17px;
+	height: 17px;
+}
+/* A finger's target, a little larger than the mark. */
+.y3-love .loved-info::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.y3-love .loved-info:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A touch screen shows it on every poster: there it is a mark more than a button. */
+@media (hover: none) {
+	.y3-love .loved-info {
+		width: 24px;
+		height: 24px;
+		color: rgb(255 255 255 / 0.9);
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: none;
+	}
+	.y3-love .loved-info svg {
+		width: 16px;
+		height: 16px;
+	}
+	.y3-love .loved-info::before {
+		inset: -6px;
+	}
+}
+@media (hover: hover) {
+	.y3-love .loved-info:hover {
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.92);
+	}
+	.y3-love .loved-info::after {
+		content: "Open title";
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 6px);
+		padding: 3px 8px;
+		border-radius: 6px;
+		pointer-events: none;
+		white-space: nowrap;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 16px;
+		color: #fff;
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity 0.12s ease-out;
+	}
+	.y3-love .loved-info:hover::after,
+	.y3-love .loved-info:focus-visible::after {
+		opacity: 1;
+	}
+	/* The heart to come, where the tap pins it. */
+	.y3-love::after {
+		content: "";
+		position: absolute;
+		top: -7px;
+		right: -7px;
+		z-index: 34;
+		width: 26px;
+		height: 26px;
+		border-radius: 999px;
+		pointer-events: none;
+		background: rgb(3 7 18 / 0.92)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
+		box-shadow:
+			inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+			0 3px 10px rgb(0 0 0 / 0.5);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity 0.15s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.y3-love:hover::after {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+	.y3-love:has([data-loved])::after,
+	.y3-love:has(.loved-info:hover)::after {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 6, "Yours on the wall". What the visitor loved lives in the painted room, in small wooden frames; what
+   GoodWatch recommends stays below, on a cool surface. Warm wood and lamp light are theirs, cool blue is ours.
+
+   The wall: four frames, two on each side of the sofa, over the bookcases' inner shelves. They are placed in the
+   painting's own coordinates (`--y3-fx`, `--y3-fy`: shares of its width and height, from the `--start-img-*` numbers
+   the room's sheet places the painting with), so they stay glued to it at every width. Their places are the ones the
+   title card never reaches: the outer two hang beside the tags, clear of the widest tag row; the inner two hang
+   lower, beside the dice. On a tablet (the stacked card) all four hang in one row beside the sofa, in the gap the
+   card keeps for it. A phone's room has no free wall: there the frames stand on the panel's top edge only. */
+
+.y3-warm {
+	position: absolute;
+	top: var(--start-img-top);
+	left: var(--start-img-left);
+	width: var(--start-img-w);
+	height: var(--start-img-h);
+	pointer-events: none;
+	background: radial-gradient(
+		ellipse 60% 56% at 50% 58%,
+		rgb(255 178 96 / 0.95) 0,
+		rgb(255 150 70 / 0.4) 55%,
+		rgb(255 150 70 / 0) 100%
+	);
+	mix-blend-mode: soft-light;
+	opacity: calc(var(--y3-loved, 0) * 0.13);
+	transition: opacity 0.9s ease-out;
+}
+
+.y3-wall {
+	position: absolute;
+	inset: 0;
+	display: none;
+	pointer-events: none;
+}
+@media (min-width: 768px) {
+	.y3-wall {
+		display: block;
+	}
+}
+.y3-wall > .y3-frame {
+	--y3-fw: clamp(56px, calc(var(--start-img-w) * 0.074), 132px);
+	position: absolute;
+	top: calc(var(--start-img-top) + var(--start-img-h) * var(--y3-fy) - var(--y3-fw) * 0.75);
+	left: calc(var(--start-img-left) + var(--start-img-w) * var(--y3-fx) - var(--y3-fw) / 2);
+	pointer-events: auto;
+}
+/* The stacked card: one row beside the sofa. */
+.y3-wall > .y3-frame:nth-child(1) {
+	--y3-fx: 0.152;
+	--y3-fy: 0.63;
+}
+.y3-wall > .y3-frame:nth-child(2) {
+	--y3-fx: 0.848;
+	--y3-fy: 0.63;
+}
+.y3-wall > .y3-frame:nth-child(3) {
+	--y3-fx: 0.064;
+	--y3-fy: 0.61;
+}
+.y3-wall > .y3-frame:nth-child(4) {
+	--y3-fx: 0.936;
+	--y3-fy: 0.61;
+}
+/* The title card: the inner two beside the dice, the outer two a step higher, beside the tags. */
+@media (min-width: 1024px) {
+	.y3-wall > .y3-frame:nth-child(1),
+	.y3-wall > .y3-frame:nth-child(2) {
+		--y3-fy: 0.528;
+	}
+	.y3-wall > .y3-frame:nth-child(3),
+	.y3-wall > .y3-frame:nth-child(4) {
+		--y3-fy: 0.412;
+	}
+}
+
+/* A frame: the picture light over it, its pool of light on the wall, the moulding, the window the poster stands in.
+   The moulding is drawn by its four borders (so its corners are mitred, as a joiner cuts them): the top one catches
+   the light, the bottom one is in shade. Empty, it is a bare moulding in the room's evening and the bookcase shows
+   through; lit, a second, warm moulding fades in over it (opacity only). */
+.y3-frame {
+	--y3-fw: 54px;
+	/* The moulding's width. */
+	--y3-m: max(4px, calc(var(--y3-fw) * 0.075));
+	position: relative;
+	flex: none;
+	width: var(--y3-fw);
+	height: calc(var(--y3-fw) * 1.5);
+	transition: opacity 0.35s ease-out;
+}
+/* The fourth frame is hung when a fourth title is loved. Until then its place is kept (a flight needs to know it). */
+.y3-frame[data-y3-spare] {
+	opacity: 0;
+	pointer-events: none !important;
+}
+.y3-frame-halo {
+	position: absolute;
+	top: -62%;
+	left: -110%;
+	width: 320%;
+	height: 230%;
+	pointer-events: none;
+	background: radial-gradient(
+		ellipse 50% 50% at 50% 42%,
+		rgb(255 196 128 / 0.36) 0,
+		rgb(255 170 96 / 0.16) 42%,
+		rgb(255 160 80 / 0) 72%
+	);
+	opacity: 0;
+	transition: opacity 0.7s ease-out;
+}
+.y3-frame[data-on] > .y3-frame-halo {
+	opacity: 1;
+}
+/* The picture light: a small brass bar over the frame. Unlit it is a dark line; lit, it glows. */
+.y3-frame-lamp {
+	position: absolute;
+	top: calc(var(--y3-fw) * -0.115);
+	left: 27%;
+	width: 46%;
+	height: max(2px, calc(var(--y3-fw) * 0.042));
+	border-radius: 2px 2px 1px 1px;
+	pointer-events: none;
+	background: linear-gradient(to bottom, #4a3620, #2a1d0f);
+	box-shadow: 0 1px 1px rgb(0 0 0 / 0.4);
+	opacity: 0.8;
+}
+.y3-frame-lamp::before {
+	content: "";
+	position: absolute;
+	top: 100%;
+	left: calc(50% - 0.5px);
+	width: 1px;
+	height: calc(var(--y3-fw) * 0.075);
+	background: #33230f;
+}
+.y3-frame-lamp::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: linear-gradient(to bottom, #ffe9bd, #ffc66e);
+	box-shadow:
+		0 0 5px 1px rgb(255 206 130 / 0.85),
+		0 3px 12px 2px rgb(255 180 92 / 0.55);
+	opacity: 0;
+	transition: opacity 0.35s ease-out;
+}
+.y3-frame[data-on] > .y3-frame-lamp {
+	opacity: 1;
+}
+.y3-frame[data-on] > .y3-frame-lamp::after {
+	opacity: 1;
+}
+.y3-frame-wood {
+	position: absolute;
+	inset: 0;
+	display: block;
+	padding: var(--y3-m);
+	border-radius: 1.5px;
+	outline: none;
+	transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+button.y3-frame-wood {
+	cursor: pointer;
+}
+/* The moulding in the room's evening, and the shadow the frame throws on what it hangs on (the light is above). */
+.y3-frame-wood::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: var(--y3-m) solid;
+	border-color: #523a27 #36251a #20150d #432e1f;
+	border-radius: inherit;
+	box-shadow:
+		0 0 0 1px rgb(12 7 4 / 0.5),
+		inset 0 0 0 1px rgb(8 5 3 / 0.55),
+		0 9px 14px -3px rgb(0 0 0 / 0.55),
+		0 2px 3px rgb(0 0 0 / 0.4);
+	opacity: 0.74;
+	transition: opacity 0.5s ease-out;
+}
+.y3-frame[data-on] > .y3-frame-wood::before {
+	opacity: 1;
+}
+/* The same moulding under its picture light: warm oak, the top edge bright. */
+.y3-frame-lit {
+	position: absolute;
+	inset: 0;
+	border: var(--y3-m) solid;
+	border-color: #dba465 #a26a35 #744520 #b97f43;
+	border-radius: 1.5px;
+	pointer-events: none;
+	box-shadow:
+		inset 0 0 0 1px rgb(58 30 10 / 0.7),
+		inset 0 0 0 2px rgb(240 196 130 / 0.45);
+	opacity: 0;
+	transition: opacity 0.5s ease-out;
+}
+/* A thin bright line along the moulding's outer top edge: where the lamp hits it. */
+.y3-frame-lit::before {
+	content: "";
+	position: absolute;
+	top: calc(var(--y3-m) * -1);
+	right: calc(1px - var(--y3-m));
+	left: calc(1px - var(--y3-m));
+	height: 1px;
+	background: rgb(255 236 204 / 0.7);
+}
+.y3-frame[data-on] > .y3-frame-wood > .y3-frame-lit {
+	opacity: 1;
+}
+.y3-frame-window {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background: #0b1120;
+}
+/* An empty frame: the bookcase shows through, a little in shade. */
+.y3-frame:not([data-on]) > .y3-frame-wood > .y3-frame-window {
+	background: rgb(6 9 20 / 0.3);
+}
+/* The moulding's lip shades the picture's top edge. */
+.y3-frame-window::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	box-shadow: inset 0 3px 4px -2px rgb(0 0 0 / 0.55);
+}
+.y3-frame:not([data-on]) > .y3-frame-wood > .y3-frame-window::after {
+	box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.3);
+}
+.y3-frame-window img {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	opacity: 0;
+	transition: opacity 0.14s ease-out;
+}
+.y3-frame[data-on] .y3-frame-window img {
+	opacity: 1;
+}
+/* Taken down (or its frame given to a newer one): the poster drops out of the frame. */
+.y3-frame-window img.y3-frame-down {
+	z-index: 1;
+	animation: y3-frame-down 0.32s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+@keyframes y3-frame-down {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+		transform: translateY(22%) rotate(5deg);
+	}
+}
+.y3-frame-wait {
+	width: 34%;
+	min-width: 14px;
+	color: rgb(226 178 124 / 0.4);
+	stroke-width: 1.5;
+	transition: color 0.2s ease-out;
+}
+/* The poster has landed: the frame settles. */
+.y3-frame[data-on] > .y3-frame-wood {
+	animation: y3-frame-land 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes y3-frame-land {
+	from {
+		transform: scale(1.09);
+	}
+}
+/* The tiny amber heart, on the wood's lower edge. */
+.y3-frame-heart {
+	position: absolute;
+	bottom: -7px;
+	left: calc(50% - 8px);
+	display: grid;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18 / 0.94);
+	box-shadow:
+		inset 0 0 0 1px rgb(251 191 36 / 0.5),
+		0 2px 5px rgb(0 0 0 / 0.5);
+	opacity: 0;
+	transform: scale(0.3);
+	transition:
+		opacity 0.2s ease-out 0.2s,
+		transform 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) 0.2s;
+}
+.y3-frame-heart svg {
+	width: 10px;
+	height: 10px;
+}
+.y3-frame[data-on] .y3-frame-heart {
+	opacity: 1;
+	transform: none;
+}
+/* Taking it down: the × shows on hover and focus, always on a touch screen. */
+.y3-frame-x {
+	position: absolute;
+	top: -8px;
+	right: -8px;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	color: rgb(17 24 39);
+	background: #fff;
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.6);
+	opacity: 0;
+	transform: scale(0.6);
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.y3-frame-x svg {
+	width: 14px;
+	height: 14px;
+}
+.y3-frame-wood::after {
+	/* A finger's target, larger than a small frame. */
+	content: "";
+	position: absolute;
+	inset: -6px;
+}
+.y3-frame-name {
+	position: absolute;
+	top: calc(100% + 12px);
+	left: 50%;
+	z-index: 3;
+	max-width: 190px;
+	padding: 3px 8px;
+	overflow: hidden;
+	border-radius: 6px;
+	pointer-events: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 11.5px;
+	font-weight: 600;
+	line-height: 16px;
+	color: #fff;
+	background: rgb(3 7 18 / 0.94);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+	opacity: 0;
+	transform: translate(-50%, -3px);
+	transition:
+		opacity 0.12s ease-out,
+		transform 0.15s ease-out;
+}
+@media (hover: hover) {
+	button.y3-frame-wood:hover {
+		transform: translateY(-2px);
+	}
+	button.y3-frame-wood:hover .y3-frame-x {
+		opacity: 1;
+		transform: none;
+	}
+	button.y3-frame-wood:hover .y3-frame-name {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+}
+/* A touch screen shows it on every frame, small and quiet: there it is a mark more than a button. */
+@media (hover: none) {
+	.y3-frame-x {
+		top: -6px;
+		right: -6px;
+		width: 17px;
+		height: 17px;
+		color: rgb(229 231 235);
+		background: rgb(17 24 39);
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.3),
+			0 2px 6px rgb(0 0 0 / 0.5);
+	}
+	.y3-frame-x svg {
+		width: 12px;
+		height: 12px;
+	}
+	.y3-frame[data-on] .y3-frame-x {
+		opacity: 1;
+		transform: none;
+	}
+}
+/* A pointer rests on a poster that isn't loved yet: the frame it would go to stirs (its wood catches some light, its
+   heart turns amber). */
+@media (hover: hover) {
+	.y3-stage:has(.y3-love:hover):not(:has(.y3-love:hover [data-loved])) .y3-frame[data-y3-next] .y3-frame-lit {
+		opacity: 0.5;
+	}
+	.y3-stage:has(.y3-love:hover):not(:has(.y3-love:hover [data-loved])) .y3-frame[data-y3-next] .y3-frame-wait {
+		color: #fbbf24;
+	}
+}
+button.y3-frame-wood:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+button.y3-frame-wood:focus-visible .y3-frame-x {
+	opacity: 1;
+	transform: none;
+}
+button.y3-frame-wood:active {
+	transform: scale(0.97);
+}
+.y3-frame:hover,
+.y3-frame:focus-within {
+	z-index: 2;
+}
+
+/* The way up: a copy of the tapped poster, over the page (flight.ts moves it; transform and opacity only). */
+.y3-fly {
+	position: fixed;
+	z-index: 70;
+	pointer-events: none;
+	will-change: transform, opacity;
+}
+.y3-fly-lift {
+	width: 100%;
+	height: 100%;
+	will-change: transform;
+}
+.y3-fly img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 8px;
+	object-fit: cover;
+	box-shadow:
+		0 0 0 3px rgb(251 191 36 / 0.95),
+		0 22px 44px rgb(0 0 0 / 0.6);
+	will-change: transform;
+}
+/* The room is out of sight: the tapped poster says where it went. */
+.y3-onwall {
+	position: absolute;
+	bottom: 34%;
+	left: 50%;
+	z-index: 36;
+	width: max-content;
+	max-width: calc(100% + 12px);
+	padding: 5px 11px;
+	border-radius: 14px;
+	pointer-events: none;
+	text-align: center;
+	text-wrap: balance;
+	font-size: 12.5px;
+	font-weight: 700;
+	line-height: 18px;
+	color: #fff;
+	background: rgb(3 7 18 / 0.94);
+	box-shadow:
+		inset 0 0 0 1px rgb(251 191 36 / 0.55),
+		0 6px 16px rgb(0 0 0 / 0.55);
+	animation: y3-onwall 2.1s ease-out both;
+}
+@keyframes y3-onwall {
+	0% {
+		opacity: 0;
+		transform: translate(-50%, 8px);
+	}
+	9%,
+	80% {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(-50%, -8px);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The panel under a guest's results holds two things, side by side from 1024 px in the results' own columns:
+   - the taste (the first two columns): the wall once more, small, on the panel's top edge (the reminder once the
+     room has scrolled away; a phone's only wall), and under it the read, large, with one small line that points up;
+   - "Recommended for you" (the other columns): GoodWatch's cards with their match, on a cool blue surface.
+   Every part has its height from the start: nothing jumps when a title is loved. */
+
+.y3-picks {
+	margin-top: 16px;
+	pointer-events: auto;
+}
+.y3-panel-in {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	row-gap: 14px;
+}
+.y3-panel-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 22px;
+	color: #fff;
+}
+
+/* The taste. A phone: the frames (its wall), then the read. */
+.y3-taste {
+	display: grid;
+	grid-template: "yours" 112px "read" 86px / minmax(0, 1fr);
+	row-gap: 6px;
+	min-width: 0;
+	padding-top: 4px;
+}
+.y3-yours {
+	grid-area: yours;
+	min-width: 0;
+}
+.y3-yours-label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 18px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	line-height: 18px;
+	text-transform: uppercase;
+	color: rgb(222 170 116);
+}
+.y3-yours-label svg {
+	width: 12px;
+	height: 12px;
+	color: #fbbf24;
+}
+.y3-wallrow {
+	display: flex;
+	gap: 12px;
+	margin-top: 9px;
+	padding-left: 3px;
+}
+/* 52 px of frame is 44 px of poster: the smallest a poster stays itself at. */
+.y3-wallrow > .y3-frame {
+	--y3-fw: 52px;
+}
+/* The row's frames are too small for a picture light: the wood and the heart say it. */
+.y3-wallrow .y3-frame-lamp,
+.y3-wallrow .y3-frame-halo {
+	display: none;
+}
+
+/* The read, large. Its room is three lines on a phone, more beside the recommendations: the longest read fits. */
+.y3-read {
+	grid-area: read;
+	min-width: 0;
+	overflow: hidden;
+}
+.y3-read-ghost {
+	display: block;
+	width: 88%;
+	height: 21px;
+	border-bottom: 2px dashed rgb(55 65 81);
+}
+.y3-read-hint {
+	margin-top: 9px;
+	font-size: 13px;
+	line-height: 19px;
+	color: rgb(156 163 175);
+	text-wrap: pretty;
+}
+.y3-read-in {
+	animation: y3-fade 0.4s ease-out both;
+}
+.y3-read-text {
+	font-size: 15px;
+	line-height: 28px;
+	color: rgb(209 213 219);
+	text-wrap: pretty;
+}
+/* A quality: the tags' own voice (the display face, its color). The mark after it stays on its last word's line. */
+.y3-q-end {
+	white-space: nowrap;
+}
+.y3-q {
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: -0.005em;
+}
+/* The small line under the read: where it comes from. From 1024 px, where the frames hang in the room, it points up
+   and goes there. */
+.y3-from {
+	display: none;
+	align-items: center;
+	gap: 6px;
+	max-width: 100%;
+	margin-top: 8px;
+	border-radius: 6px;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+	transition: color 0.15s ease-out;
+}
+.y3-from svg {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	color: rgb(222 170 116);
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.y3-from:hover {
+		color: #fff;
+	}
+	.y3-from:hover svg {
+		transform: translateY(-2px);
+	}
+}
+.y3-from:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+
+/* Recommended for you: GoodWatch's own, on a cool surface. */
+.y3-recs {
+	--y3-rpad: 12px;
+	min-width: 0;
+	padding: 12px var(--y3-rpad) 8px;
+	border-radius: 16px;
+	background:
+		radial-gradient(120% 90% at 100% 0, rgb(56 132 255 / 0.2) 0, rgb(56 132 255 / 0) 60%),
+		linear-gradient(to bottom, rgb(30 52 96 / 0.72), rgb(16 28 58 / 0.78));
+	box-shadow:
+		inset 0 0 0 1px rgb(147 187 255 / 0.2),
+		inset 0 1px 0 rgb(186 214 255 / 0.22),
+		0 24px 60px rgb(0 0 0 / 0.45);
+}
+.y3-recs-head {
+	display: grid;
+	grid-template-rows: 22px 36px;
+	row-gap: 2px;
+}
+.y3-recs-head .y3-panel-title {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+}
+.y3-recs-head .y3-panel-title svg {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: rgb(147 197 253);
+}
+.y3-panel-line {
+	display: -webkit-box;
+	max-height: 36px;
+	overflow: hidden;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(191 208 235);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.y3-panel-line b {
+	font-weight: 700;
+}
+.y3-panel-line i {
+	font-style: normal;
+	color: rgb(125 145 180);
+}
+/* A phone: a rail, two and a half cards in sight, so the next one shows there is more. */
+.y3-rail {
+	margin-inline: calc(var(--y3-rpad) * -1);
+	margin-top: 4px;
+	padding: 4px var(--y3-rpad) 0;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+.y3-rail::-webkit-scrollbar {
+	display: none;
+}
+.y3-track {
+	--y3-pn: 6;
+	--y3-pw: calc((var(--y3-col) - 2 * var(--y3-rpad) - 1.6 * var(--y3-gx)) / 2.6);
+	position: relative;
+	width: calc(var(--y3-pn) * var(--y3-pw) + (var(--y3-pn) - 1) * var(--y3-gx));
+}
+.y3-ghosts {
+	display: grid;
+	grid-template-columns: repeat(var(--y3-pn), minmax(0, 1fr));
+	column-gap: var(--y3-gx);
+}
+.y3-ghosts > li::before {
+	content: "";
+	display: block;
+	aspect-ratio: 2 / 3;
+	border: 2px dashed rgb(147 187 255 / 0.3);
+	border-radius: 10px;
+	transition: opacity 0.2s ease-out;
+}
+/* The line under a card has its room whether it is said or not. */
+.y3-ghosts > li::after {
+	content: "";
+	display: block;
+	height: 38px;
+}
+/* The outlines thin out: the cards to come, not a wall of boxes. */
+.y3-ghosts > li:nth-child(n + 2)::before {
+	opacity: 0.8;
+}
+.y3-ghosts > li:nth-child(n + 3)::before {
+	opacity: 0.62;
+}
+.y3-ghosts > li:nth-child(n + 4)::before {
+	opacity: 0.46;
+}
+.y3-ghosts > li:nth-child(n + 5)::before {
+	opacity: 0.34;
+}
+.y3-ghosts > li[data-on]::before {
+	opacity: 0;
+	transition-delay: 0.4s;
+}
+/* A loved title's recommendations are on their way: the empty places breathe. */
+.y3-track[data-y3-busy] .y3-ghosts > li:not([data-on]) {
+	animation: y3-place-wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes y3-place-wait {
+	to {
+		opacity: 0.45;
+	}
+}
+.y3-places {
+	position: absolute;
+	inset: 0;
+}
+/* A card's place is its number in the row: the transform is worked out from it (100% is the card's own width), so a
+   new order is a glide, transform only. */
+.y3-pick {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: calc((100% - (var(--y3-pn) - 1) * var(--y3-gx)) / var(--y3-pn));
+	transform: translateX(calc(var(--i) * (100% + var(--y3-gx))));
+	transition: transform 0.6s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.y3-pick:hover,
+.y3-pick:focus-within {
+	z-index: 2;
+}
+.y3-pick[data-gone] {
+	pointer-events: none;
+}
+.y3-pick-in {
+	animation: y3-pick-in 0.46s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--y3-wait, 0ms);
+}
+@keyframes y3-pick-in {
+	from {
+		opacity: 0;
+		transform: translateY(16px) scale(0.96);
+	}
+}
+/* The card that leaves fades where it stood, under whoever comes. */
+.y3-pick[data-gone] .y3-pick-in {
+	animation: y3-pick-out 0.3s ease-out both;
+}
+@keyframes y3-pick-out {
+	to {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+}
+.y3-pick-why {
+	display: -webkit-box;
+	height: 34px;
+	margin-top: 4px;
+	overflow: hidden;
+	font-size: 11.5px;
+	line-height: 17px;
+	color: rgb(170 186 214);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.y3-pick-why b {
+	font-weight: 700;
+}
+.y3-pick-why i {
+	font-style: normal;
+	color: rgb(110 128 160);
+}
+.y3-pick-why em {
+	font-style: normal;
+	font-weight: 600;
+	color: rgb(226 232 240);
+}
+/* "All three": a dot in each quality's color, the read's own. */
+.y3-pick-dots {
+	display: inline-flex;
+	gap: 3px;
+	margin-right: 6px;
+	vertical-align: 1px;
+}
+.y3-pick-dots i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+}
+
+/* The foot: the count to three, then today's nudge, in the same room. */
+.y3-panel-foot {
+	display: flex;
+	align-items: center;
+	height: 58px;
+	margin-top: 8px;
+}
+.y3-foot-line {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding-inline: 2px;
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+.y3-hearts {
+	display: inline-flex;
+	flex: none;
+	gap: 3px;
+}
+.y3-hearts svg {
+	width: 16px;
+	height: 16px;
+	color: rgb(75 85 99);
+}
+.y3-hearts svg[data-on] {
+	color: #fbbf24;
+	animation: y3-heart-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes y3-heart-in {
+	from {
+		transform: scale(0.4);
+	}
+}
+.y3-foot-retry {
+	height: 30px;
+	padding: 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	outline: none;
+}
+.y3-foot-retry:hover {
+	background: rgb(255 255 255 / 0.06);
+}
+.y3-foot-retry:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* The nudge (the start page's own `fy-save`), fitted to the foot: one row on every width, its button an outline. */
+.y3-picks .fy-save.y3-save {
+	flex: 1;
+	flex-direction: row;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	height: 58px;
+	padding: 0 10px 0 14px;
+	animation: y3-save-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.y3-picks .y3-save > div {
+	min-width: 0;
+}
+.y3-picks .y3-save h3,
+.y3-picks .y3-save p {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.y3-picks .y3-save h3 {
+	font-size: 14px;
+}
+.y3-picks .y3-save p,
+.y3-save-long {
+	display: none;
+}
+@keyframes y3-save-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+.y3-save-cta {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 38px;
+	padding: 0 14px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 700;
+	color: #fcd34d;
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.55);
+	transition: background-color 0.15s ease-out;
+}
+.y3-save:hover .y3-save-cta {
+	background: rgb(251 191 36 / 0.12);
+}
+
+/* From 640 px the recommendations are one row in the results' columns, and the read stands beside the frames. */
+@media (min-width: 640px) {
+	.y3-taste {
+		grid-template: "yours read" 112px / auto minmax(0, 1fr);
+		column-gap: 28px;
+	}
+	.y3-read {
+		align-self: center;
+	}
+	.y3-read-text {
+		font-size: 16px;
+		line-height: 30px;
+	}
+	.y3-q {
+		font-size: 22px;
+	}
+	.y3-recs {
+		--y3-rpad: 14px;
+		padding-block: 14px 10px;
+	}
+	.y3-recs-head {
+		grid-template-rows: 22px 20px;
+	}
+	.y3-panel-line {
+		display: block;
+		max-height: 20px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		line-height: 20px;
+	}
+	.y3-rail {
+		margin: 10px 0 0;
+		padding: 0;
+		overflow: visible;
+	}
+	.y3-track {
+		--y3-pn: 4;
+		width: auto;
+	}
+	.y3-track[data-y3-base] .y3-ghosts > li:nth-child(n + 5) {
+		display: none;
+	}
+}
+@media (min-width: 768px) {
+	.y3-track {
+		--y3-pn: 5;
+	}
+	.y3-track[data-y3-base] .y3-ghosts > li:nth-child(5) {
+		display: block;
+	}
+	.y3-picks .y3-save h3 {
+		font-size: 15px;
+	}
+	.y3-picks .y3-save p {
+		display: block;
+	}
+	.y3-save-long {
+		display: inline;
+	}
+	.y3-save-short {
+		display: none;
+	}
+	.y3-picks .fy-save.y3-save {
+		padding: 0 12px 0 16px;
+	}
+	.y3-save-cta {
+		gap: 10px;
+		height: 40px;
+		padding: 0 20px;
+		font-size: 14px;
+	}
+}
+/* Side by side, in the results' columns: the taste in the first two, the recommendations' surface under the others
+   (it stands out from its columns by its own padding, so a card stands right under a result). */
+@media (min-width: 1024px) {
+	.y3-panel-in {
+		grid-template-columns: repeat(var(--y3-n), minmax(0, 1fr));
+		column-gap: var(--y3-gx);
+	}
+	.y3-taste {
+		grid-column: 1 / span 2;
+		grid-template: "yours" 116px "read" minmax(0, 1fr) / minmax(0, 1fr);
+		row-gap: 10px;
+		padding: 14px 16px 0 2px;
+	}
+	.y3-wallrow {
+		gap: 11px;
+	}
+	.y3-read {
+		align-self: start;
+	}
+	.y3-read-text {
+		font-size: 17px;
+		line-height: 35px;
+	}
+	.y3-q {
+		font-size: 26px;
+	}
+	.y3-read-text[data-y3-size="long"] {
+		font-size: 16px;
+		line-height: 29px;
+	}
+	.y3-read-text[data-y3-size="long"] .y3-q {
+		font-size: 21px;
+	}
+	.y3-read-text[data-y3-size="short"] {
+		font-size: 18px;
+		line-height: 39px;
+	}
+	.y3-read-text[data-y3-size="short"] .y3-q {
+		font-size: 30px;
+	}
+	.y3-read-hint {
+		margin-top: 12px;
+		font-size: 14px;
+		line-height: 21px;
+	}
+	.y3-from {
+		display: inline-flex;
+	}
+	.y3-recs {
+		grid-column: 3 / -1;
+		margin-inline: calc(var(--y3-rpad) * -1);
+	}
+	.y3-track {
+		--y3-pn: 4;
+	}
+	.y3-track[data-y3-base] .y3-ghosts > li:nth-child(5) {
+		display: none;
+	}
+}
+@media (min-width: 1280px) {
+	.y3-read-text {
+		font-size: 18px;
+		line-height: 37px;
+	}
+	.y3-q {
+		font-size: 28px;
+	}
+	/* The longest reads (three qualities, two of them after "stories") step down a size, so they fit whole; a short
+	   one stands a size up. */
+	.y3-read-text[data-y3-size="long"] {
+		font-size: 17px;
+		line-height: 31px;
+	}
+	.y3-read-text[data-y3-size="long"] .y3-q {
+		font-size: 23px;
+	}
+	.y3-read-text[data-y3-size="short"] {
+		font-size: 20px;
+		line-height: 44px;
+	}
+	.y3-read-text[data-y3-size="short"] .y3-q {
+		font-size: 34px;
+	}
+	.y3-track {
+		--y3-pn: 5;
+	}
+	.y3-track[data-y3-base] .y3-ghosts > li:nth-child(5) {
+		display: block;
+	}
+}
+
+/* A wide screen: the read a size larger still (its column has the room). */
+@media (min-width: 1440px) {
+	.y3-read-text {
+		font-size: 19px;
+		line-height: 42px;
+	}
+	.y3-q {
+		font-size: 32px;
+	}
+	.y3-read-text[data-y3-size="short"] {
+		font-size: 21px;
+		line-height: 48px;
+	}
+	.y3-read-text[data-y3-size="short"] .y3-q {
+		font-size: 38px;
+	}
+}
+
+/* The rolls so far, under the panel. The row is there before the second roll, so that roll moves nothing. */
+.y3-trail-row {
+	display: flex;
+	align-items: center;
+	height: 44px;
+	margin-top: 6px;
+	pointer-events: none;
+}
+.y3-trail-row > * {
+	pointer-events: auto;
+}
+.y3-trail-row .y3-trail {
+	max-width: 100%;
+}
+.y3-trail-row .y3-crumb {
+	background: rgb(3 7 18 / 0.7);
+}
+@media (hover: hover) {
+	.y3-trail-row .y3-crumb:hover {
+		background: rgb(3 7 18 / 0.95);
+	}
+}
+.y3-trail-row .y3-crumb[aria-current="true"] {
+	background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.y3-pick-in,
+	.y3-picks .fy-save.y3-save,
+	.y3-hearts svg[data-on] {
+		animation: y3-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.y3-pick[data-gone] .y3-pick-in {
+		animation: none;
+		opacity: 0;
+	}
+	.y3-track[data-y3-busy] .y3-ghosts > li:not([data-on]),
+	.y3-read-in,
+	.y3-frame[data-on] > .y3-frame-wood,
+	.y3-frame-window img.y3-frame-down {
+		animation: none;
+	}
+	.y3-frame-window img.y3-frame-down {
+		opacity: 0;
+	}
+	/* The line that says where a poster went still shows, without moving. */
+	.y3-onwall {
+		animation: y3-onwall-still 2.1s linear both;
+	}
+	/* A new order stands at once, and a frame is lit at once. */
+	.y3-pick,
+	.y3-pill,
+	.y3-pill svg,
+	.y3-love::after,
+	.y3-love .loved-info::after,
+	.y3-ghosts > li::before,
+	.y3-save-cta,
+	.y3-warm,
+	.y3-frame-halo,
+	.y3-frame-lamp::after,
+	.y3-frame,
+	.y3-frame-wood,
+	.y3-frame-wood::before,
+	.y3-frame-lit,
+	.y3-frame-wait,
+	.y3-frame-window img,
+	.y3-frame-heart,
+	.y3-frame-x,
+	.y3-frame-name,
+	.y3-from,
+	.y3-from svg {
+		transition: none;
+	}
+}
+@keyframes y3-onwall-still {
+	0%,
+	85% {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(-50%, 0);
+	}
+}

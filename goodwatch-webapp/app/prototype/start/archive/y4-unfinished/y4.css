@@ -1,0 +1,3268 @@
+/* PROTOTYPE (start page, round 6) - throwaway, never merge. Variant y4, "The one for you" (variant y, so variant k's title card, kept as it is).
+   The roll's words stand centered over the painted room like a title card: the name, its line, its two or three
+   tags as large hued words (each opens its choices), the amber dice. The spark's list starts right under the card:
+   two rows of posters, the first on the room's floor. For a guest the posters are a bit bigger and each is a love
+   toggle, and the panel of what they loved and what GoodWatch recommends stands right under them (the last block of
+   this sheet). Every class starts with y4-. Only transform and opacity animate.
+
+   The numbers live on the stage (the room's own sheet, start.css, places the painting from `--start-img-*`).
+   Lengths in cqw are resolved where they are used, inside the stage, which is the size container: 100cqw is the
+   page's width.
+   - Stacked (below 1024 px): the name on the wall, a gap that shows the sofa, the tags and the dice on the floor.
+     `--y4-gap-top` is where the gap begins; the painting hangs so the sofa stands in it.
+   - The title card (from 1024 px): `--y4-top` is where the posters begin. The painting is narrower than the screen:
+     as tall as it takes for the sofa to stand whole between the dice and the posters, so the window and the sofa
+     sit high on the screen and the bookcases fade into the night at its sides. */
+
+.y4-page {
+	--y4-bg: var(--color-gray-900, #101828);
+	--y4-hue: #fbbf24;
+	position: relative;
+	padding-bottom: 16px;
+}
+
+.y4-wrap {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+@media (min-width: 640px) {
+	.y4-wrap {
+		padding-inline: 32px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The stage: the room. */
+
+.start-stage.y4-stage {
+	/* The screen under the site's header. */
+	--y4-v: calc(100svh - 4rem);
+	/* The grid: how many posters stand across, a poster's width and height. */
+	--y4-pad: 16px;
+	--y4-n: 3;
+	--y4-gx: 10px;
+	--y4-gy: 14px;
+	--y4-col: calc(min(100cqw, 1280px) - var(--y4-pad) * 2);
+	--y4-cw: calc((var(--y4-col) - (var(--y4-n) - 1) * var(--y4-gx)) / var(--y4-n));
+	--y4-ph: calc(var(--y4-cw) * 1.5);
+	--y4-barh: 30px;
+
+	/* Stacked: the blocks' heights, top to bottom. */
+	--y4-strip: 50px;
+	--y4-head: 90px;
+	--y4-line: 44px;
+	--y4-gap: 84px;
+	--y4-tags: 116px;
+	--y4-dice: 56px;
+	--y4-gap-top: calc(var(--y4-strip) + var(--y4-head) + var(--y4-line) + 2px);
+	--y4-ctrl-top: calc(var(--y4-gap-top) + var(--y4-gap));
+	/* Where the posters begin. */
+	--y4-top: calc(var(--y4-ctrl-top) + var(--y4-tags) + 10px + var(--y4-dice) + 8px + var(--y4-barh));
+	/* The sofa's foot in the painting (a share of its height), and how far under the gap it stands. */
+	--y4-seat: 0.648;
+	--y4-sink: 8px;
+
+	--y4-iw: 100cqw;
+	--y4-ih: calc(var(--y4-iw) * var(--start-hw));
+	--start-img-w: var(--y4-iw);
+	--start-img-h: var(--y4-ih);
+	--start-img-left: 0px;
+	--start-img-top: calc(var(--y4-ctrl-top) + var(--y4-sink) - var(--y4-ih) * var(--y4-seat));
+	/* Where the painting ends. */
+	--y4-img-b: calc(var(--start-img-top) + var(--y4-ih));
+	background: var(--y4-bg);
+}
+@media (min-width: 640px) {
+	.start-stage.y4-stage {
+		--y4-pad: 32px;
+		--y4-n: 4;
+		--y4-gx: 14px;
+		--y4-gy: 18px;
+	}
+}
+/* An upright tablet: the wide painting, as wide as the screen; the tags stand on one line. */
+@media (min-width: 768px) {
+	.start-stage.y4-stage {
+		--y4-n: 5;
+		--y4-barh: 36px;
+		--y4-strip: 56px;
+		--y4-head: 124px;
+		--y4-line: 56px;
+		--y4-gap: 150px;
+		--y4-tags: 76px;
+		--y4-dice: 60px;
+		--y4-seat: 0.7;
+		--y4-sink: -24px;
+		--y4-top: calc(var(--y4-ctrl-top) + var(--y4-tags) + 14px + var(--y4-dice) + 12px + var(--y4-barh));
+	}
+}
+/* The title card. `--y4-cardh` is the words' height; `--y4-band` the strip of room kept clear under the dice, where
+   the sofa stands (with the bar over its foot). The painting's height follows from it: the sofa (18% of the
+   painting) fills the band and the bar, its foot (70%) where the posters begin. */
+@media (min-width: 1024px) {
+	.start-stage.y4-stage {
+		--y4-n: 7;
+		--y4-strip: 54px;
+		--y4-head: 124px;
+		--y4-line: 56px;
+		--y4-tags: 76px;
+		--y4-dice: 64px;
+		--y4-card-top: calc(var(--y4-strip) + 6px);
+		--y4-cardh: calc(var(--y4-head) + 2px + var(--y4-line) + 16px + var(--y4-tags) + 14px + var(--y4-dice));
+		--y4-band: clamp(84px, calc(92px + (var(--y4-v) - 836px) * 0.5), 190px);
+		--y4-top: calc(var(--y4-card-top) + var(--y4-cardh) + var(--y4-band) + var(--y4-barh));
+		--y4-ih: min(calc((var(--y4-band) + var(--y4-barh)) / 0.18), calc(92cqw * var(--start-hw)));
+		--y4-iw: calc(var(--y4-ih) / var(--start-hw));
+		--start-img-left: calc(50cqw - var(--y4-iw) * var(--start-fcx));
+		--start-img-top: calc(var(--y4-top) - var(--y4-ih) * 0.7);
+		/* The middle of the tags, for the night behind the words. */
+		--y4-cy: calc(var(--y4-card-top) + var(--y4-cardh) * 0.5);
+	}
+}
+/* From here every name stands on one line and every line on one. */
+@media (min-width: 1100px) {
+	.start-stage.y4-stage {
+		--y4-head: 90px;
+		--y4-line: 34px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.y4-stage {
+		--y4-n: 8;
+	}
+}
+
+.y4-room {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* Where the painting gives way. Stacked: night on the wall under the name, and the floor under the tags and the
+   dice going over into the page's own color where the posters begin. */
+.y4-veil {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(
+			to bottom,
+			rgb(16 24 40 / 0) calc(var(--y4-ctrl-top) - 6px),
+			rgb(16 24 40 / 0.52) calc(var(--y4-ctrl-top) + var(--y4-tags) * 0.55),
+			rgb(16 24 40 / 0.8) calc(var(--y4-top) - var(--y4-barh) - 16px),
+			var(--y4-bg) min(calc(var(--y4-img-b) - 2px), calc(var(--y4-top) + var(--y4-ph) * 0.3))
+		),
+		linear-gradient(
+			to bottom,
+			rgb(8 12 24 / 0.86) 0,
+			rgb(8 12 24 / 0.72) calc(var(--y4-gap-top) - 26px),
+			rgb(8 12 24 / 0) calc(var(--y4-gap-top) + 34px)
+		),
+		/* The bookcases at the screen's edges step back. */
+		linear-gradient(
+			to right,
+			rgb(16 24 40 / 0.62) 0,
+			rgb(16 24 40 / 0) 24%,
+			rgb(16 24 40 / 0) 76%,
+			rgb(16 24 40 / 0.62) 100%
+		);
+}
+@media (min-width: 1024px) {
+	.y4-veil {
+		--y4-il: var(--start-img-left);
+		background:
+			/* The floor under the first row, going over into the page's own color. */
+			linear-gradient(
+				to bottom,
+				rgb(16 24 40 / 0) calc(var(--y4-top) - var(--y4-barh) - 40px),
+				rgb(16 24 40 / 0.4) calc(var(--y4-top) - 4px),
+				rgb(16 24 40 / 0.7) calc(var(--y4-top) + var(--y4-ph) * 0.45),
+				var(--y4-bg) min(calc(var(--y4-img-b) - 2px), calc(var(--y4-top) + var(--y4-ph) * 0.96))
+			),
+			/* A pool of night behind the words: every one of them reads over the wall and the window. */
+			radial-gradient(
+				ellipse 620px calc(var(--y4-cardh) * 0.62) at 50% var(--y4-cy),
+				rgb(8 12 24 / 0.74) 0,
+				rgb(8 12 24 / 0.62) 40%,
+				rgb(8 12 24 / 0.26) 74%,
+				rgb(8 12 24 / 0) 100%
+			),
+			/* Night above the painting and under the header. */
+			linear-gradient(
+				to bottom,
+				var(--y4-bg) 0,
+				var(--y4-bg) calc(max(0px, var(--start-img-top)) + 3px),
+				rgb(16 24 40 / 0.5) calc(max(0px, var(--start-img-top)) + 70px),
+				rgb(16 24 40 / 0) calc(max(0px, var(--start-img-top)) + 170px)
+			),
+			/* The room as a pool of lamp light: the painting goes over into the night all around, so the bookcases
+			   show their inner shelves and fade out instead of standing as walls. */
+			radial-gradient(
+					farthest-side at 50% 56%,
+					rgb(16 24 40 / 0) 0,
+					rgb(16 24 40 / 0) 56%,
+					rgb(16 24 40 / 0.34) 70%,
+					rgb(16 24 40 / 0.72) 84%,
+					var(--y4-bg) 97%
+				)
+				var(--y4-il) var(--start-img-top) / var(--y4-iw) var(--y4-ih) no-repeat,
+			/* The painting's very edges, whatever the rounding. */
+			linear-gradient(
+				to right,
+				var(--y4-bg) calc(var(--y4-il) + 3px),
+				rgb(16 24 40 / 0) calc(var(--y4-il) + 44px),
+				rgb(16 24 40 / 0) calc(var(--y4-il) + var(--y4-iw) - 44px),
+				var(--y4-bg) calc(var(--y4-il) + var(--y4-iw) - 3px)
+			);
+	}
+}
+
+/* The spark's own color, a soft glow behind its name. Crossfades with the roll (opacity only). */
+.y4-glow {
+	position: absolute;
+	left: 5%;
+	top: 0;
+	width: 90%;
+	height: calc(var(--y4-gap-top) + 40px);
+	pointer-events: none;
+	background: radial-gradient(closest-side, var(--y4-hue), transparent 76%);
+	opacity: 0.12;
+	animation: y4-fade-glow 0.7s ease-out both;
+}
+@media (min-width: 1024px) {
+	.y4-glow {
+		left: calc(50% - 420px);
+		top: calc(var(--y4-cy) - 250px);
+		width: 840px;
+		height: 500px;
+		opacity: 0.13;
+	}
+}
+@keyframes y4-fade-glow {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The column over the room. Only its controls take pointer events, so the shelf's covers stay in reach. */
+.y4-stage-in {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+.y4-top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.y4-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.y4-gap {
+	flex: none;
+	height: var(--y4-gap);
+}
+.y4-band {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.y4-top {
+		height: calc(var(--y4-top) - var(--y4-barh));
+	}
+	.y4-card {
+		align-items: center;
+		height: var(--y4-cardh);
+		margin-top: 6px;
+		padding-inline: 32px;
+	}
+	.y4-gap {
+		display: none;
+	}
+	.y4-band {
+		display: block;
+		flex: 1;
+		min-height: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The strip on top: a guest's one sentence about GoodWatch, a member's own lists; the way to Discover. */
+
+.y4-strip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: var(--y4-strip);
+	padding-top: 6px;
+}
+.y4-strip-mid {
+	min-width: 0;
+	max-width: 100%;
+	pointer-events: auto;
+}
+.y4-pitch {
+	max-width: 44rem;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.4;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.y4-pitch b {
+	font-weight: 700;
+	color: #fff;
+}
+.y4-pitch a {
+	font-weight: 600;
+	color: #fbbf24;
+	white-space: nowrap;
+	border-radius: 4px;
+}
+.y4-pitch a:hover {
+	color: #fcd34d;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.y4-pitch a:focus-visible,
+.y4-quiet:focus-visible {
+	outline: 2px solid #fbbf24;
+	outline-offset: 3px;
+}
+.y4-discover-top {
+	display: none;
+}
+@media (min-width: 768px) {
+	.y4-strip {
+		padding-top: 14px;
+	}
+	.y4-pitch {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1200px) {
+	.y4-strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+	}
+	.y4-strip-mid {
+		grid-column: 2;
+	}
+	.y4-discover-top {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		white-space: nowrap;
+		background: rgb(3 7 18 / 0.55);
+		pointer-events: auto;
+	}
+}
+
+/* A member's lists: the site's solid pill group, scrolling sideways on a phone. */
+.y4-doors {
+	display: flex;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.y4-doors::-webkit-scrollbar {
+	display: none;
+}
+.y4-doors > div {
+	flex: none;
+	width: max-content;
+	max-width: none;
+	margin-inline: auto;
+	background: rgb(3 7 18 / 0.6);
+}
+.y4-door-die {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The words: the name (the page's H1) with the line above it, the line under it, the tags. Each is a reel of
+   fixed height, so nothing under them moves when the words change, and the dice stays where it is. */
+
+.y4-words {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 100%;
+	padding-inline: 16px;
+	text-align: center;
+}
+/* The title card's blocks are as wide as their words, so the shelf keeps its covers beside them. */
+@media (min-width: 1024px) {
+	.y4-words {
+		width: auto;
+		max-width: 100%;
+		padding-inline: 0;
+	}
+}
+
+.y4-reel {
+	position: relative;
+	height: var(--y4-row);
+}
+.y4-reel[data-rolling] {
+	overflow: hidden;
+}
+.y4-reel-strip {
+	display: flex;
+	flex-direction: column;
+}
+.y4-reel-row {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	height: var(--y4-row);
+	min-width: 0;
+}
+.y4-reel[data-rolling] > .y4-reel-strip {
+	will-change: transform;
+	animation: y4-reel var(--y4-dur, 760ms) both;
+	animation-delay: var(--y4-delay, 0ms);
+}
+.y4-reel-ghost {
+	opacity: 0.3;
+}
+/* A reel lands a little past its place and settles, like a slot machine's. */
+@keyframes y4-reel {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+	}
+	80% {
+		transform: translateY(calc(var(--y4-row) * var(--y4-rows) * -1 - 8px));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+	}
+	100% {
+		transform: translateY(calc(var(--y4-row) * var(--y4-rows) * -1));
+	}
+}
+
+.y4-head {
+	--y4-row: var(--y4-head);
+	--y4-dur: 640ms;
+}
+.y4-head .y4-reel-row {
+	justify-content: flex-end;
+	padding-bottom: 5px;
+}
+.y4-kicker {
+	margin-bottom: 4px;
+	text-shadow: 0 1px 10px rgb(3 7 18 / 0.9);
+}
+.y4-name {
+	margin: 0;
+	max-width: 100%;
+	font-size: 28px;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgb(3 7 18 / 0.85);
+}
+.y4-name-long {
+	font-size: 25px;
+}
+.y4-name-longer {
+	font-size: 22px;
+}
+.y4-line {
+	--y4-row: var(--y4-line);
+	--y4-dur: 620ms;
+	--y4-delay: 110ms;
+	margin-top: 2px;
+}
+.y4-line-text {
+	margin: 0;
+	max-width: 40rem;
+	font-size: 15px;
+	line-height: 1.4;
+	color: rgb(229 231 235);
+	text-wrap: balance;
+	text-shadow: 0 1px 12px rgb(3 7 18 / 0.9);
+}
+@media (min-width: 768px) {
+	.y4-head .y4-reel-row {
+		padding-bottom: 6px;
+	}
+	.y4-kicker {
+		margin-bottom: 6px;
+	}
+	.y4-name {
+		font-size: 40px;
+	}
+	.y4-name-long {
+		font-size: 36px;
+	}
+	.y4-name-longer {
+		font-size: 32px;
+	}
+	.y4-line-text {
+		font-size: 17px;
+		line-height: 1.45;
+	}
+}
+@media (min-width: 1100px) {
+	.y4-name {
+		font-size: 50px;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+	.y4-name-long {
+		font-size: 43px;
+	}
+	.y4-name-longer {
+		font-size: 35px;
+	}
+	.y4-name-longest {
+		font-size: 30px;
+	}
+	.y4-line-text {
+		max-width: none;
+		font-size: 18px;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+}
+
+/* The tags and the dice. Stacked, they stand on the floor, in the thumb's reach. */
+.y4-ctrl {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding-inline: 12px;
+}
+@media (min-width: 1024px) {
+	.y4-ctrl {
+		width: auto;
+		max-width: 100%;
+		margin-top: 16px;
+		padding-inline: 0;
+	}
+}
+
+/* The tags: what the spark is made of, as large words in their own colors with air between them. Each is a button
+   that opens what it can become. On a phone three tags (or two long ones) take two lines: the box always has room
+   for both and the tags stand at its foot, so the dice never moves. */
+.y4-tags-box {
+	width: 100%;
+}
+.y4-tags {
+	--y4-row: var(--y4-tags);
+	--y4-dur: 560ms;
+	width: 100%;
+	pointer-events: auto;
+}
+.y4-tags .y4-reel-row {
+	flex-flow: row wrap;
+	align-content: flex-end;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 2px 6px;
+}
+.y4-tag {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 12px 6px;
+	border-radius: 14px;
+	cursor: pointer;
+	text-align: center;
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		box-shadow 0.15s ease-out;
+}
+a.y4-tag {
+	padding-block: 9px;
+}
+@media (hover: hover) {
+	.y4-tag:hover {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.y4-tag:hover .y4-tag-chev {
+		opacity: 1;
+		transform: translateY(1px);
+	}
+}
+.y4-tag:active {
+	background: rgb(3 7 18 / 0.62);
+}
+.y4-tag:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.y4-tag[aria-expanded="true"] {
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.y4-tag[aria-expanded="true"]:focus-visible {
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.16),
+		0 0 0 2px #fbbf24;
+}
+.y4-tag[aria-expanded="true"] .y4-tag-chev {
+	opacity: 1;
+	transform: rotate(180deg);
+}
+.y4-tag-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.005em;
+	color: var(--y4-tag-hue, #f3f4f6);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 14px rgb(3 7 18 / 0.9);
+}
+.y4-tag-foot {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.y4-tag-chev {
+	width: 14px;
+	height: 14px;
+	margin-right: -4px;
+	opacity: 0.7;
+	transition:
+		opacity 0.15s ease-out,
+		transform 0.2s ease-out;
+}
+.y4-tag-lock {
+	width: 12px;
+	height: 12px;
+	margin-right: 2px;
+	color: #fcd34d;
+}
+.y4-tag[data-kept] .y4-tag-foot {
+	color: #fde68a;
+}
+/* A phone: long names step down in size, so the tags never take a third line (model.ts `tagsSize`). */
+.y4-tag-row {
+	display: contents;
+}
+@media (max-width: 767.98px) {
+	.y4-tag-row[data-size="1"] .y4-tag-name {
+		font-size: 20px;
+	}
+	.y4-tag-row[data-size="2"] .y4-tag-name {
+		font-size: 17px;
+	}
+	.y4-tag-row[data-size="3"] .y4-tag-name {
+		font-size: 15px;
+	}
+	.y4-tag-row[data-size="2"] .y4-tag {
+		padding-inline: 9px;
+	}
+	.y4-tag-row[data-size="3"] .y4-tag {
+		padding-inline: 7px;
+	}
+	.y4-tag-row .y4-tag-add {
+		padding-inline: 7px;
+	}
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.y4-tag-row[data-size="2"] .y4-tag-name,
+	.y4-tag-row[data-size="3"] .y4-tag-name {
+		font-size: 21px;
+	}
+}
+/* The ghost tag: a third, when there are two. */
+.y4-tag-plus {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px dashed rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	color: rgb(243 244 246);
+	background: rgb(3 7 18 / 0.4);
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.y4-tag-plus svg {
+	width: 16px;
+	height: 16px;
+}
+.y4-tag-add:hover .y4-tag-plus,
+.y4-tag-add[aria-expanded="true"] .y4-tag-plus {
+	border-color: rgb(255 255 255 / 0.85);
+	background: rgb(3 7 18 / 0.7);
+}
+@media (min-width: 768px) {
+	.y4-tags .y4-reel-row {
+		flex-wrap: nowrap;
+		align-content: center;
+		gap: 0 22px;
+	}
+	.y4-tag {
+		flex: 0 1 auto;
+		gap: 3px;
+		padding: 8px 16px 9px;
+	}
+	.y4-tag-name {
+		font-size: 26px;
+	}
+	.y4-tag-plus {
+		width: 31px;
+		height: 31px;
+	}
+}
+@media (min-width: 1100px) {
+	.y4-tags .y4-reel-row {
+		gap: 0 34px;
+	}
+	.y4-tag-name {
+		font-size: 29px;
+	}
+	.y4-tag-plus {
+		width: 35px;
+		height: 35px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dice. */
+
+.y4-go {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 10px;
+}
+@media (min-width: 768px) {
+	.y4-go {
+		margin-top: 14px;
+	}
+}
+
+.y4-dice {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--y4-dice);
+	padding: 0 26px 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	color: rgb(3 7 18);
+	background: #fbbf24;
+	box-shadow:
+		0 14px 34px rgb(0 0 0 / 0.5),
+		0 8px 28px rgb(251 191 36 / 0.28);
+	outline: none;
+	pointer-events: auto;
+	transition:
+		transform 0.2s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.y4-dice:hover {
+		transform: scale(1.03);
+		background: #fcd34d;
+	}
+}
+.y4-dice:active {
+	transform: scale(0.96);
+}
+.y4-dice:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 14px 34px rgb(0 0 0 / 0.5);
+}
+.y4-dice-disc {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 999px;
+	color: #fcd34d;
+	background: rgb(3 7 18);
+}
+.y4-die {
+	width: 26px;
+	height: 26px;
+}
+.y4-dice[data-rolled] .y4-die {
+	animation: y4-tumble 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes y4-tumble {
+	0% {
+		transform: rotate(-380deg) scale(0.7);
+	}
+	70% {
+		transform: rotate(14deg) scale(1.12);
+	}
+	100% {
+		transform: rotate(0) scale(1);
+	}
+}
+.y4-dice[data-busy] .y4-die {
+	animation: y4-spin 0.7s linear infinite;
+}
+@keyframes y4-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.y4-dice-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.y4-dice-label {
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.y4-dice-sub {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: rgb(3 7 18 / 0.72);
+}
+@media (min-width: 768px) {
+	.y4-dice {
+		padding: 0 28px 0 9px;
+	}
+	.y4-dice-disc {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (min-width: 1024px) {
+	.y4-dice {
+		gap: 13px;
+		padding: 0 30px 0 9px;
+	}
+	.y4-dice-disc {
+		width: 46px;
+		height: 46px;
+	}
+	.y4-die {
+		width: 28px;
+		height: 28px;
+	}
+	.y4-dice-label {
+		font-size: 22px;
+	}
+}
+
+/* The dice's box (round 6: one dice, nothing beside it). */
+.y4-go-in {
+	position: relative;
+	display: inline-flex;
+	max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The list: the rolls so far on the grid's top edge, two rows of posters, "Show all" and the list's own page. */
+
+.y4-results {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-bottom: 26px;
+	pointer-events: auto;
+}
+/* Stacked: the dice's foot. */
+.y4-results {
+	margin-top: 8px;
+}
+@media (min-width: 768px) {
+	.y4-results {
+		margin-top: 12px;
+	}
+}
+@media (min-width: 1024px) {
+	.y4-results {
+		margin-top: 0;
+	}
+}
+.y4-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: var(--y4-barh);
+	padding-bottom: 6px;
+	pointer-events: none;
+}
+.y4-bar > * {
+	pointer-events: auto;
+}
+.y4-trail {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-inline: -16px;
+	padding-inline: 16px 28px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+/* On a wide screen the trail stays left of the sofa. */
+@media (min-width: 1024px) {
+	.y4-trail {
+		max-width: min(100%, 36rem);
+	}
+}
+.y4-trail::-webkit-scrollbar {
+	display: none;
+}
+.y4-trail > p {
+	flex: none;
+	margin-right: 6px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(3 7 18 / 0.95);
+}
+.y4-crumb {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 11px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: y4-crumb-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.y4-crumb i {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--y4-tag-hue, rgb(107 114 128));
+}
+@media (hover: hover) {
+	.y4-crumb:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.85);
+	}
+}
+.y4-crumb:active {
+	background: rgb(3 7 18 / 0.92);
+}
+.y4-crumb:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.y4-crumb[aria-current="true"] {
+	color: rgb(3 7 18);
+	background: #fff;
+	cursor: default;
+}
+@keyframes y4-crumb-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+
+.y4-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--y4-n), minmax(0, 1fr));
+	gap: var(--y4-gy) var(--y4-gx);
+}
+.y4-grid > li {
+	min-width: 0;
+}
+/* A spark's two rows keep their height while its titles are on their way, so nothing under them moves. */
+.y4-grid[data-y4-spark] {
+	min-height: calc(var(--y4-ph) * 2 + var(--y4-gy));
+	align-content: start;
+}
+/* The server's grid holds two rows of the widest screen (16); a narrower one leaves out what its two rows can't
+   hold (the same counts as `--y4-n` above). Scripts then count for themselves. */
+.y4-grid[data-y4-base] > li:nth-child(n + 7) {
+	display: none;
+}
+@media (min-width: 640px) {
+	.y4-grid[data-y4-base] > li:nth-child(-n + 8) {
+		display: block;
+	}
+}
+@media (min-width: 768px) {
+	.y4-grid[data-y4-base] > li:nth-child(-n + 10) {
+		display: block;
+	}
+}
+@media (min-width: 1024px) {
+	.y4-grid[data-y4-base] > li:nth-child(-n + 14) {
+		display: block;
+	}
+}
+@media (min-width: 1280px) {
+	.y4-grid[data-y4-base] > li:nth-child(-n + 16) {
+		display: block;
+	}
+}
+
+/* A new list's posters come up from the floor, one after another, and settle. */
+.y4-grid[data-roll] > li {
+	animation: y4-in 0.52s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: calc(min(var(--i), 15) * 26ms + 90ms);
+}
+@keyframes y4-in {
+	0% {
+		opacity: 0;
+		transform: translateY(36px);
+	}
+	55% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-4px);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A member's list without titles: why, and where to go. */
+.y4-grid-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--y4-ph) * 0.9);
+}
+.y4-grid-empty[data-roll] {
+	animation: y4-fade 0.4s ease-out 0.15s both;
+}
+.y4-note {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 34rem;
+	padding: 16px 18px;
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.78);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.y4-note-wide {
+	max-width: none;
+	margin-bottom: 14px;
+}
+@media (min-width: 640px) {
+	.y4-note {
+		flex-direction: row;
+		align-items: center;
+		gap: 24px;
+		padding: 14px 20px;
+	}
+}
+
+/* The line under a poster of a member's own list: the next episode, or why a hot title is talked about. */
+.y4-under {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fcd34d;
+}
+.y4-under[data-why] {
+	display: -webkit-box;
+	white-space: normal;
+	font-weight: 400;
+	line-height: 1.375;
+	color: rgb(209 213 219);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.y4-under b {
+	margin-right: 5px;
+	font-weight: 900;
+	color: #fbbf24;
+}
+.y4-blank {
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.y4-tile {
+	display: flex;
+	aspect-ratio: 2 / 3;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border: 2px solid rgb(31 41 55);
+	border-radius: 8px;
+	background: rgb(3 7 18 / 0.7);
+	text-align: center;
+	outline: none;
+	transition:
+		border-color 0.15s ease-out,
+		background-color 0.15s ease-out;
+}
+.y4-tile:hover {
+	border-color: rgb(251 191 36 / 0.7);
+	background: rgb(40 30 8 / 0.8);
+}
+.y4-tile:focus-visible {
+	border-color: #fcd34d;
+}
+.y4-tile-arrow {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(251 191 36 / 0.15);
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+}
+.y4-tile-arrow svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Under the two rows: "Show all" (the rest opens right under it) and the list's own page. */
+.y4-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 22px;
+	min-height: 40px;
+	margin-top: 18px;
+}
+.y4-more:empty {
+	display: none;
+}
+.y4-show {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 20px;
+	cursor: pointer;
+	font-size: 14px;
+	outline: none;
+}
+.y4-show:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.y4-show svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.y4-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.y4-quiet {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 4px;
+	border-radius: 6px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fbbf24;
+	transition: color 0.15s ease-out;
+}
+.y4-quiet:hover {
+	color: #fcd34d;
+}
+.y4-quiet svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.y4-quiet:hover svg {
+	transform: translateX(2px);
+}
+
+.y4-rest {
+	margin-top: 18px;
+	animation: y4-rest-in 0.3s ease-out both;
+}
+@keyframes y4-rest-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+.y4-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-height: 40px;
+	padding: 28px 0 8px;
+	text-align: center;
+	font-size: 14px;
+	color: rgb(156 163 175);
+}
+.y4-foot:empty {
+	min-height: 0;
+	padding: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The roll again, kept in reach once the dice has scrolled away. */
+
+.y4-mini {
+	position: fixed;
+	inset: 64px 0 auto;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.2s ease-out,
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.y4-mini[data-on] {
+	opacity: 1;
+	transform: none;
+}
+.y4-mini-in {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 52px;
+	margin-top: 8px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background: rgb(3 7 18 / 0.97);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+.y4-mini[data-on] .y4-mini-in {
+	pointer-events: auto;
+}
+.y4-mini-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+.y4-mini-roll {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	font-size: 14px;
+	outline: none;
+}
+.y4-mini-roll:focus-visible {
+	box-shadow: 0 0 0 2px #fff;
+}
+.y4-mini-roll .y4-die {
+	width: 20px;
+	height: 20px;
+}
+
+@keyframes y4-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Under the stage: How GoodWatch works and Where to start. */
+
+/* The way to Discover where the strip on top has no room for it. */
+.y4-discover-rest {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	margin-top: 10px;
+}
+@media (min-width: 1200px) {
+	.y4-discover-rest {
+		display: none;
+	}
+}
+.y4-after {
+	margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.y4-reel[data-rolling] > .y4-reel-strip {
+		animation: y4-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.y4-reel-row[aria-hidden] {
+		display: none;
+	}
+	.y4-grid[data-roll] > li {
+		animation: y4-fade 0.25s ease-out both;
+		animation-delay: 0ms;
+	}
+	.y4-dice,
+	.y4-mini,
+	.y4-tag-chev,
+	.y4-show svg,
+	.y4-quiet svg {
+		transition: none;
+	}
+	.y4-dice:hover,
+	.y4-dice:active {
+		transform: none;
+	}
+	.y4-dice[data-rolled] .y4-die,
+	.y4-dice[data-busy] .y4-die,
+	.y4-crumb,
+	.y4-glow,
+	.y4-grid-empty[data-roll],
+	.y4-rest {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 5, a guest's page: the results are what they tap, the picks stand right under them.
+   The grid is a bit bigger than a member's: 3, 4, 5, 6 and 7 across (model.ts GUEST_LAYOUT). */
+
+@media (min-width: 1024px) {
+	.start-stage.y4-stage[data-y4-guest] {
+		--y4-n: 6;
+		--y4-gy: 16px;
+	}
+}
+@media (min-width: 1280px) {
+	.start-stage.y4-stage[data-y4-guest] {
+		--y4-n: 7;
+	}
+}
+/* The server draws two rows of seven; six across leaves two of them out. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+	.y4-grid[data-y4-base][data-y4-love] > li:nth-child(n + 13) {
+		display: none;
+	}
+}
+.start-stage.y4-stage[data-y4-guest] .y4-results {
+	position: relative;
+	padding-bottom: 0;
+}
+/* "Show all" stands on the top edge there: the rest goes on as the next row. */
+@media (min-width: 768px) {
+	.start-stage.y4-stage[data-y4-guest] .y4-rest {
+		margin-top: var(--y4-gy);
+	}
+}
+
+/* What a tap does, on the results' top edge. */
+.y4-prompt {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 14px;
+	line-height: 20px;
+	color: rgb(229 231 235);
+	text-shadow:
+		0 1px 2px rgb(3 7 18 / 0.9),
+		0 1px 10px rgb(3 7 18 / 0.95);
+}
+.y4-prompt b {
+	font-weight: 700;
+	color: #fff;
+}
+.y4-prompt-heart {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: #fbbf24;
+	filter: drop-shadow(0 1px 3px rgb(3 7 18 / 0.9));
+}
+/* What the taps bring, said where the edge has room for it. */
+.y4-prompt-then {
+	display: none;
+}
+@media (min-width: 1024px) {
+	.y4-prompt-then {
+		display: inline;
+	}
+}
+/* The way to a title's page, said once where there is room. */
+.y4-prompt-more {
+	display: none;
+	align-items: center;
+	gap: 4px;
+	margin-left: 12px;
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+.y4-prompt-more svg {
+	width: 16px;
+	height: 16px;
+	color: rgb(209 213 219);
+}
+@media (min-width: 768px) {
+	.y4-prompt {
+		gap: 8px;
+		font-size: 15px;
+	}
+	.y4-prompt-heart {
+		width: 18px;
+		height: 18px;
+	}
+}
+@media (min-width: 1100px) {
+	.y4-prompt-more {
+		display: inline-flex;
+	}
+}
+
+/* "Show all" and the list's own page as quiet pills: on the top edge beside the prompt, so nothing stands between
+   the two rows and the picks; in a slim row under the grid where the edge has no room. */
+.y4-pill {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	height: 34px;
+	padding: 0 12px 0 14px;
+	border-radius: 999px;
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.55);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	outline: none;
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.y4-pill svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+.y4-pill.y4-own {
+	color: #fbbf24;
+}
+@media (hover: hover) {
+	.y4-pill:hover {
+		color: #fff;
+		background: rgb(3 7 18 / 0.88);
+	}
+	.y4-pill.y4-own:hover {
+		color: #fcd34d;
+	}
+	.y4-pill.y4-own:hover svg {
+		transform: translateX(2px);
+	}
+}
+.y4-pill:active {
+	background: rgb(3 7 18 / 0.95);
+}
+.y4-pill:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.y4-pill.y4-show[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.y4-pill.y4-fold svg {
+	transform: rotate(180deg);
+}
+.y4-more[data-y4-edge] {
+	gap: 8px;
+	min-height: 34px;
+	margin-top: 12px;
+}
+@media (min-width: 768px) {
+	.y4-pill {
+		height: 28px;
+		padding: 0 9px 0 12px;
+	}
+	.y4-more[data-y4-edge] {
+		position: absolute;
+		top: 0;
+		right: var(--y4-pad);
+		flex-wrap: nowrap;
+		height: calc(var(--y4-barh) - 6px);
+		min-height: 0;
+		margin: 0;
+	}
+}
+
+/* A poster that is the love toggle (the kit's LovePoster, the start page's own `loved-*`). Here, under y4-love only:
+   its "i" is smaller and quieter, and says what it does; a pointer over a poster shows the heart a tap will pin. */
+.y4-love {
+	position: relative;
+}
+.y4-love .loved-info {
+	width: 26px;
+	height: 26px;
+	color: rgb(229 231 235);
+	background: rgb(3 7 18 / 0.66);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.y4-love .loved-info svg {
+	width: 17px;
+	height: 17px;
+}
+/* A finger's target, a little larger than the mark. */
+.y4-love .loved-info::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.y4-love .loved-info:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* A touch screen shows it on every poster: there it is a mark more than a button. */
+@media (hover: none) {
+	.y4-love .loved-info {
+		width: 24px;
+		height: 24px;
+		color: rgb(255 255 255 / 0.9);
+		background: rgb(3 7 18 / 0.5);
+		box-shadow: none;
+	}
+	.y4-love .loved-info svg {
+		width: 16px;
+		height: 16px;
+	}
+	.y4-love .loved-info::before {
+		inset: -6px;
+	}
+}
+@media (hover: hover) {
+	.y4-love .loved-info:hover {
+		color: #fbbf24;
+		background: rgb(3 7 18 / 0.92);
+	}
+	.y4-love .loved-info::after {
+		content: "Open title";
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 6px);
+		padding: 3px 8px;
+		border-radius: 6px;
+		pointer-events: none;
+		white-space: nowrap;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 16px;
+		color: #fff;
+		background: rgb(3 7 18 / 0.94);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity 0.12s ease-out;
+	}
+	.y4-love .loved-info:hover::after,
+	.y4-love .loved-info:focus-visible::after {
+		opacity: 1;
+	}
+	/* The heart to come, where the tap pins it. */
+	.y4-love::after {
+		content: "";
+		position: absolute;
+		top: -7px;
+		right: -7px;
+		z-index: 34;
+		width: 26px;
+		height: 26px;
+		border-radius: 999px;
+		pointer-events: none;
+		background: rgb(3 7 18 / 0.92)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
+		box-shadow:
+			inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+			0 3px 10px rgb(0 0 0 / 0.5);
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity 0.15s ease-out,
+			transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.y4-love:hover::after {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+	.y4-love:has([data-loved])::after,
+	.y4-love:has(.loved-info:hover)::after {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Round 6, the panel under a guest's results (Panel.tsx, Hero.tsx, Queue.tsx): variant q's dark ledge card.
+   What the visitor chose and what GoodWatch recommends differ in scale and in number:
+   - the band "You loved": the tapped posters, several, small and upright with their hearts, the read large
+     beside them;
+   - "Recommended for you": ONE title, big (the hero), and the ones that wait as small numbered stills
+     ("Up next for you");
+   - the foot: the count to three, then the nudge.
+   Every part has its height from the start: the band (the posters' places, the read's lines), the hero (a
+   desktop: one fixed height; stacked: a 16:9 still and the room of its facts), the queue's places, the foot. */
+
+.y4-picks {
+	margin-top: 14px;
+	pointer-events: auto;
+}
+.y4-panel {
+	--y4-ppad: 10px;
+	/* The hero's night: what its still fades into. */
+	--y4-ink: 8 12 23;
+	margin-inline: calc(var(--y4-ppad) * -1);
+	padding: 10px var(--y4-ppad);
+	border-radius: 16px;
+	background: rgb(3 7 18 / 0.82);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.06),
+		0 24px 60px rgb(0 0 0 / 0.5);
+}
+.y4-panel-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 20px;
+	color: #fff;
+}
+
+/* The band: what the visitor chose, and what it says about them. Stacked, the title and the posters share a row. */
+.y4-yours {
+	display: grid;
+	grid-template: "title loved" 57px "read read" 81px / auto minmax(0, 1fr);
+	gap: 10px 14px;
+	padding: 12px 12px 10px;
+	border-radius: 12px;
+	background: rgb(255 255 255 / 0.04);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+.y4-yours-title {
+	display: flex;
+	grid-area: title;
+	align-items: center;
+	align-self: center;
+	gap: 6px;
+}
+.y4-yours-title svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: #fbbf24;
+}
+.y4-loved {
+	display: flex;
+	grid-area: loved;
+	gap: 8px;
+}
+.y4-loved > li {
+	--y4-lw: 38px;
+	flex: none;
+	width: var(--y4-lw);
+}
+.y4-loved-ghost::before {
+	content: "";
+	display: block;
+	height: calc(var(--y4-lw) * 1.5);
+	border: 2px dashed rgb(55 65 81);
+	border-radius: 6px;
+}
+.y4-loved-ghost:nth-child(2) {
+	opacity: 0.75;
+}
+.y4-loved-ghost:nth-child(3) {
+	opacity: 0.5;
+}
+.y4-loved-in {
+	animation: y4-loved-in 0.36s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes y4-loved-in {
+	from {
+		opacity: 0;
+		transform: translateY(-14px) scale(0.8);
+	}
+}
+.y4-loved-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: calc(var(--y4-lw) * 1.5);
+	border-radius: 6px;
+	cursor: pointer;
+	outline: none;
+	box-shadow: 0 0 0 1.5px rgb(251 191 36 / 0.9);
+}
+.y4-loved-one::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.y4-loved-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 6px;
+	object-fit: cover;
+}
+/* Its heart, where the poster above carries it. A pointer over it shows what a tap does: it takes the title back. */
+.y4-loved-mark {
+	position: absolute;
+	top: -7px;
+	right: -7px;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.75),
+		0 2px 6px rgb(0 0 0 / 0.5);
+}
+.y4-loved-mark svg {
+	grid-area: 1 / 1;
+	width: 12px;
+	height: 12px;
+	transition:
+		opacity 0.12s ease-out,
+		transform 0.18s ease-out;
+}
+.y4-loved-x {
+	color: #fff;
+	opacity: 0;
+	transform: scale(0.5);
+}
+@media (hover: hover) {
+	.y4-loved-one:hover .y4-loved-heart {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+	.y4-loved-one:hover .y4-loved-x {
+		opacity: 1;
+		transform: none;
+	}
+}
+.y4-loved-one:active {
+	transform: scale(0.94);
+}
+.y4-loved-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+.y4-loved-one:focus-visible .y4-loved-heart {
+	opacity: 0;
+}
+.y4-loved-one:focus-visible .y4-loved-x {
+	opacity: 1;
+	transform: none;
+}
+
+/* The read. Its room is three lines on a phone, and what the band's height gives beside the posters. */
+.y4-read {
+	grid-area: read;
+	align-self: center;
+	min-width: 0;
+	max-height: 81px;
+	overflow: hidden;
+}
+.y4-read-ghost {
+	display: block;
+	width: 88%;
+	max-width: 420px;
+	height: 21px;
+	border-bottom: 2px dashed rgb(55 65 81);
+}
+.y4-read-hint {
+	margin-top: 9px;
+	max-width: 620px;
+	font-size: 13px;
+	line-height: 19px;
+	color: rgb(156 163 175);
+	text-wrap: pretty;
+}
+.y4-read-in {
+	animation: y4-fade 0.4s ease-out both;
+}
+.y4-read-text {
+	font-size: 14px;
+	line-height: 27px;
+	color: rgb(209 213 219);
+	text-wrap: pretty;
+}
+.y4-read-in[data-long] .y4-read-text {
+	font-size: 13px;
+	line-height: 24px;
+}
+/* What comes next, with one loved title: one small line. A phone leaves it to the foot's count. */
+.y4-read-aside {
+	display: none;
+	margin-top: 2px;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+/* A quality: the tags' own voice (the display face, its color). In the read and in the hero's why. */
+.y4-q {
+	font-weight: 700;
+	letter-spacing: -0.005em;
+}
+.y4-read-text .y4-q {
+	font-size: 18px;
+}
+.y4-read-in[data-long] .y4-q {
+	font-size: 16px;
+}
+
+/* ---- "Recommended for you": the hero, and the queue behind it. */
+.y4-recs {
+	min-width: 0;
+	margin-top: 12px;
+}
+
+/* The hero. Stacked: a tall card, the still on top (16:9, as wide as the card) and the facts in their own room
+   under it (`--y4-facts`). From 1024 px: one wide picture of a fixed height (`--y4-hh`), the facts at the left
+   and the still whole at the right. The height comes from `::before`, so no state and no title changes it. */
+.y4-hero {
+	--y4-pw: 96px;
+	--y4-facts: 330px;
+	position: relative;
+	display: grid;
+	overflow: hidden;
+	border-radius: 14px;
+	isolation: isolate;
+}
+.y4-hero::before {
+	content: "";
+	grid-area: 1 / 1;
+	padding-top: calc(56.25% + var(--y4-facts));
+}
+/* Its edge, over everything it shows. */
+.y4-hero::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	border-radius: inherit;
+	pointer-events: none;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	opacity: 0;
+	transition: opacity 0.4s ease-out;
+}
+.y4-hero[data-y4-landed]::after {
+	opacity: 1;
+}
+
+/* The empty hero: a dashed frame of film (perforated along its long edges, the picture gate's corners marked),
+   and one line. */
+.y4-hero-frame {
+	--y4-holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7'%3E%3Crect x='6' width='12' height='7' rx='2' fill='%231f2937'/%3E%3C/svg%3E");
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	display: grid;
+	place-items: center;
+	border: 2px dashed rgb(55 65 81);
+	border-radius: inherit;
+	background: rgb(255 255 255 / 0.015);
+	transition: opacity 0.3s ease-out;
+}
+.y4-hero-frame::before,
+.y4-hero-frame::after {
+	content: "";
+	position: absolute;
+	right: 12px;
+	left: 12px;
+	height: 7px;
+	background-image: var(--y4-holes);
+	background-size: 24px 7px;
+	background-repeat: round no-repeat;
+}
+.y4-hero-frame::before {
+	top: 19px;
+	left: 204px;
+}
+.y4-hero-frame::after {
+	bottom: 19px;
+}
+.y4-hero-gate {
+	position: absolute;
+	inset: 48px 20px 44px;
+	border: 2px solid rgb(75 85 99 / 0.7);
+	border-radius: 12px;
+	-webkit-mask:
+		linear-gradient(#000 0 0) top left / 26px 26px no-repeat,
+		linear-gradient(#000 0 0) top right / 26px 26px no-repeat,
+		linear-gradient(#000 0 0) bottom left / 26px 26px no-repeat,
+		linear-gradient(#000 0 0) bottom right / 26px 26px no-repeat;
+	mask:
+		linear-gradient(#000 0 0) top left / 26px 26px no-repeat,
+		linear-gradient(#000 0 0) top right / 26px 26px no-repeat,
+		linear-gradient(#000 0 0) bottom left / 26px 26px no-repeat,
+		linear-gradient(#000 0 0) bottom right / 26px 26px no-repeat;
+}
+.y4-hero-line {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	max-width: 280px;
+	padding: 0 16px;
+	text-align: center;
+	font-size: 15px;
+	line-height: 22px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+	animation: y4-fade 0.3s ease-out both;
+}
+.y4-hero-line svg {
+	flex: none;
+	width: 26px;
+	height: 26px;
+	color: #fbbf24;
+}
+/* The recommendation is on its way: the frame breathes. */
+.y4-hero-frame[data-y4-wait] {
+	animation: y4-place-wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes y4-place-wait {
+	to {
+		opacity: 0.45;
+	}
+}
+.y4-hero[data-y4-landed] .y4-hero-frame {
+	opacity: 0;
+	transition-delay: 0.5s;
+}
+
+/* A recommendation as the hero shows it. The one on show lies over the one before it and dissolves in; the one
+   before it stays whole under it until it is covered (so the picture never dips to black between two), and only
+   lets go of its words at once. */
+.y4-face {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: inherit;
+	background: rgb(var(--y4-ink));
+	opacity: 0;
+}
+.y4-face[data-y4-ready] {
+	opacity: 1;
+	animation: y4-face-in 0.76s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+@keyframes y4-face-in {
+	from {
+		opacity: 0;
+	}
+}
+.y4-face[data-y4-gone] {
+	pointer-events: none;
+	animation: none;
+}
+/* Nothing follows it (the last loved title was taken back): it dissolves into the empty frame. */
+.y4-hero:not([data-on]) > .y4-face[data-y4-gone] {
+	animation: y4-face-out 0.6s ease-in forwards;
+}
+@keyframes y4-face-out {
+	to {
+		opacity: 0;
+	}
+}
+
+/* The still's own colors, as a soft light behind the facts. It never moves. */
+.y4-face-light {
+	position: absolute;
+	top: 34%;
+	left: -15%;
+	z-index: 0;
+	width: 130%;
+	max-width: none;
+	height: 86%;
+	object-fit: cover;
+	pointer-events: none;
+	filter: blur(44px) saturate(1.5) brightness(0.5);
+	opacity: 0.6;
+}
+
+/* The still. 16:9 like the picture itself, so nothing of it is cut; it fades into the card at its lower edge (a
+   desktop: at its left edge). The fade lies on the picture only. */
+.y4-face-still {
+	position: relative;
+	z-index: 1;
+	display: block;
+	flex: none;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	-webkit-mask-image: linear-gradient(to bottom, #000 50%, rgb(0 0 0 / 0.5) 78%, transparent);
+	mask-image: linear-gradient(to bottom, #000 50%, rgb(0 0 0 / 0.5) 78%, transparent);
+}
+.y4-face-img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 30%;
+	transform-origin: 62% 40%;
+}
+/* The handover's slight push: the new still comes in from a little closer and a little to the right, while the
+   one before it drifts on the other way. */
+.y4-face[data-y4-ready] .y4-face-img {
+	animation: y4-push-in 1.3s cubic-bezier(0.16, 0.7, 0.2, 1) backwards;
+}
+@keyframes y4-push-in {
+	from {
+		transform: scale(1.1) translate3d(2%, 0, 0);
+	}
+}
+.y4-face[data-y4-gone] .y4-face-img {
+	animation: y4-push-out 0.76s cubic-bezier(0.4, 0, 0.8, 0.6) forwards;
+}
+@keyframes y4-push-out {
+	to {
+		transform: scale(1.045) translate3d(-1.4%, 0, 0);
+	}
+}
+/* No still worth showing: a strip of film in its place, lit by the poster's colors. */
+.y4-face-film {
+	position: absolute;
+	inset: 0;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7'%3E%3Crect x='6' width='12' height='7' rx='2' fill='%23ffffff' fill-opacity='.09'/%3E%3C/svg%3E")
+			0 14px / 24px 7px repeat-x,
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7'%3E%3Crect x='6' width='12' height='7' rx='2' fill='%23ffffff' fill-opacity='.09'/%3E%3C/svg%3E")
+			0 calc(100% - 14px) / 24px 7px repeat-x;
+}
+.y4-face[data-y4-nostill] .y4-face-light {
+	top: -20%;
+	height: 140%;
+	filter: blur(56px) saturate(1.4) brightness(0.62);
+	opacity: 0.8;
+}
+/* The title's own line: a desktop sets it on the picture's lower edge. */
+.y4-face-tag {
+	display: none;
+}
+
+/* The facts. Stacked: the poster stands in front of the still's lower edge, the title beside it, then the
+   figures, then the why. Each has its room. */
+.y4-face-body {
+	position: relative;
+	z-index: 2;
+	display: grid;
+	flex: 1;
+	grid-template: "poster head" 84px "figs figs" auto "why why" auto / var(--y4-pw) minmax(0, 1fr);
+	align-content: start;
+	column-gap: 14px;
+	min-height: 0;
+	padding: 0 14px;
+}
+.y4-face[data-y4-ready] .y4-face-body > * {
+	animation: y4-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.y4-face[data-y4-ready] .y4-face-body > .y4-face-poster {
+	animation-delay: 0.14s;
+}
+.y4-face[data-y4-ready] .y4-face-body > .y4-face-head {
+	animation-delay: 0.22s;
+}
+.y4-face[data-y4-ready] .y4-face-body > .y4-face-figs {
+	animation-delay: 0.31s;
+}
+.y4-face[data-y4-ready] .y4-face-body > .y4-face-why {
+	animation-delay: 0.4s;
+}
+@keyframes y4-rise {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 12px, 0);
+	}
+}
+.y4-face[data-y4-gone] .y4-face-body,
+.y4-face[data-y4-gone] .y4-face-tag {
+	animation: y4-words-out 0.2s ease-out forwards;
+}
+@keyframes y4-words-out {
+	to {
+		opacity: 0;
+	}
+}
+/* The poster, at a card's size, in front: a white hairline, no heart, no amber. */
+.y4-face-poster {
+	position: relative;
+	display: block;
+	grid-area: poster;
+	align-self: end;
+	width: var(--y4-pw);
+	aspect-ratio: 2 / 3;
+	overflow: hidden;
+	border-radius: 8px;
+	background: rgb(31 41 55);
+	box-shadow:
+		0 0 0 1px rgb(255 255 255 / 0.3),
+		0 16px 34px rgb(0 0 0 / 0.65);
+}
+.y4-face-poster img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.y4-face-head {
+	grid-area: head;
+	align-self: end;
+	min-width: 0;
+}
+.y4-face-title {
+	display: -webkit-box;
+	overflow: hidden;
+	font-size: 23px;
+	font-weight: 700;
+	line-height: 27px;
+	letter-spacing: -0.01em;
+	color: #fff;
+	text-shadow: 0 1px 14px rgb(var(--y4-ink) / 0.9);
+	text-wrap: balance;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+/* A long name steps down in size (Hero.tsx marks it); the longest takes a third line, over the still's faded edge. */
+.y4-face-title[data-long="1"] {
+	font-size: 20px;
+	line-height: 24px;
+}
+.y4-face-title[data-long="2"] {
+	font-size: 17px;
+	line-height: 21px;
+	-webkit-line-clamp: 3;
+}
+/* What is known of it. A phone gives it a second line before it cuts a genre short. */
+.y4-face-meta {
+	display: -webkit-box;
+	margin-top: 3px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	font-size: 13px;
+	line-height: 18px;
+	font-variant-numeric: tabular-nums;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 8px rgb(var(--y4-ink) / 0.9);
+}
+.y4-face-figs {
+	display: flex;
+	grid-area: figs;
+	align-items: center;
+	gap: 16px;
+	height: 56px;
+	margin-top: 14px;
+}
+/* The match: the hero's large figure. */
+.y4-match {
+	display: grid;
+	flex: none;
+	justify-items: start;
+}
+.y4-match-fig {
+	display: flex;
+	align-items: baseline;
+	font-size: 42px;
+	font-weight: 900;
+	line-height: 38px;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	color: #fcd34d;
+}
+.y4-match-fig i {
+	margin-left: 1px;
+	font-size: 22px;
+	font-style: normal;
+	font-weight: 800;
+	letter-spacing: 0;
+}
+.y4-match-cap {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-top: 3px;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 15px;
+	color: rgb(156 163 175);
+}
+.y4-match-cap svg {
+	flex: none;
+	width: 13px;
+	height: 13px;
+	color: rgb(252 211 77 / 0.85);
+}
+.y4-face-rule {
+	flex: none;
+	width: 1px;
+	height: 40px;
+	background: rgb(255 255 255 / 0.14);
+}
+.y4-face-score {
+	display: flex;
+	min-width: 0;
+	color: #fff;
+}
+/* The why, written out. Four lines of room on a phone. */
+.y4-face-why {
+	grid-area: why;
+	max-height: 92px;
+	margin-top: 12px;
+	overflow: hidden;
+}
+.y4-why {
+	font-size: 15px;
+	line-height: 23px;
+	color: rgb(209 213 219);
+	text-shadow: 0 1px 10px rgb(var(--y4-ink) / 0.9);
+	text-wrap: pretty;
+	animation: y4-fade 0.45s ease-out both;
+}
+.y4-why .y4-q {
+	font-size: 17.5px;
+}
+.y4-why em {
+	font-style: normal;
+	font-weight: 600;
+	color: #fff;
+}
+
+/* Over the faces, and there in every state: whose this is, where it stands among them, and the note. */
+.y4-hero-top {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	left: 10px;
+	z-index: 4;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	pointer-events: none;
+}
+.y4-hero-label,
+.y4-hero-count,
+.y4-hero-note {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	height: 28px;
+	border-radius: 999px;
+	white-space: nowrap;
+	background: rgb(3 7 18 / 0.74);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.y4-hero-label {
+	gap: 7px;
+	padding: 0 12px 0 7px;
+	font-size: 13px;
+	font-weight: 700;
+	color: #fff;
+}
+.y4-hero-label img {
+	width: 18px;
+	height: 18px;
+	object-fit: contain;
+}
+.y4-hero-count {
+	gap: 4px;
+	margin-left: auto;
+	padding: 0 11px;
+	font-size: 12.5px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: #fff;
+}
+.y4-hero-count i {
+	font-style: normal;
+	font-weight: 500;
+	color: rgb(156 163 175);
+}
+.y4-hero-note {
+	position: absolute;
+	top: 34px;
+	left: 0;
+	height: 24px;
+	padding: 0 10px;
+	font-size: 12px;
+	font-weight: 700;
+	color: #fcd34d;
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.4);
+	opacity: 0;
+	transform: translate3d(0, -4px, 0);
+	transition:
+		opacity 0.35s ease-out,
+		transform 0.35s ease-out;
+}
+.y4-hero-note[data-on] {
+	opacity: 1;
+	transform: none;
+}
+
+/* The one link to the title's page, and "Next". */
+.y4-hero-acts {
+	position: absolute;
+	right: 14px;
+	bottom: 14px;
+	left: 14px;
+	z-index: 4;
+	display: flex;
+	gap: 10px;
+	transition: opacity 0.3s ease-out;
+}
+.y4-hero:not([data-on]) > .y4-hero-acts {
+	opacity: 0;
+	pointer-events: none;
+}
+.y4-hero-open,
+.y4-hero-next {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	border-radius: 999px;
+	outline: none;
+	white-space: nowrap;
+	font-size: 15px;
+	transition: background-color 0.15s ease-out;
+}
+.y4-hero-open {
+	flex: 1;
+	gap: 8px;
+	min-width: 0;
+	padding: 0 18px;
+	font-weight: 700;
+	color: rgb(3 7 18);
+	background: #fff;
+}
+.y4-hero-open > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.y4-hero-open svg {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	transition: transform 0.2s ease-out;
+}
+.y4-hero-next {
+	flex: none;
+	gap: 2px;
+	padding: 0 12px 0 20px;
+	cursor: pointer;
+	font-weight: 600;
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.y4-hero-next svg {
+	width: 20px;
+	height: 20px;
+	transition: transform 0.2s ease-out;
+}
+.y4-hero-next:disabled {
+	cursor: default;
+	opacity: 0.4;
+}
+@media (hover: hover) {
+	a.y4-hero-open:hover {
+		background: rgb(229 231 235);
+	}
+	a.y4-hero-open:hover svg,
+	.y4-hero-next:enabled:hover svg {
+		transform: translateX(3px);
+	}
+	.y4-hero-next:enabled:hover {
+		background: rgb(255 255 255 / 0.2);
+	}
+}
+.y4-hero-open:focus-visible,
+.y4-hero-next:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+.y4-hero-next:enabled:active,
+a.y4-hero-open:active {
+	transform: scale(0.97);
+}
+
+/* "Up next for you": the ones that wait, small and numbered. A rail on a phone. */
+.y4-queue {
+	margin-top: 12px;
+}
+.y4-queue-title {
+	padding-inline: 2px;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 18px;
+	color: #fff;
+}
+.y4-queue-title span {
+	font-weight: 500;
+	color: rgb(156 163 175);
+}
+.y4-queue-rail {
+	margin: 6px calc(var(--y4-ppad) * -1) 0;
+	padding: 2px var(--y4-ppad);
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: var(--y4-ppad);
+	scrollbar-width: none;
+}
+.y4-queue-rail::-webkit-scrollbar {
+	display: none;
+}
+.y4-queue-list {
+	--y4-tw: 124px;
+	display: grid;
+	grid-auto-columns: var(--y4-tw);
+	grid-auto-flow: column;
+	column-gap: 10px;
+	width: max-content;
+}
+.y4-queue-place {
+	position: relative;
+	min-width: 0;
+	/* A still, and two lines under it. */
+	height: calc(var(--y4-tw) * 0.5625 + 37px);
+	scroll-snap-align: start;
+}
+.y4-queue-ghost {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--y4-tw);
+	aspect-ratio: 16 / 9;
+	border: 2px dashed rgb(55 65 81);
+	border-radius: 8px;
+	transition: opacity 0.25s ease-out;
+}
+.y4-queue-place:nth-child(2) > .y4-queue-ghost {
+	opacity: 0.8;
+}
+.y4-queue-place:nth-child(3) > .y4-queue-ghost {
+	opacity: 0.62;
+}
+.y4-queue-place:nth-child(4) > .y4-queue-ghost {
+	opacity: 0.46;
+}
+.y4-queue-place:nth-child(n + 5) > .y4-queue-ghost {
+	opacity: 0.32;
+}
+.y4-queue-place[data-on] > .y4-queue-ghost {
+	opacity: 0;
+}
+.y4-queue[data-y4-busy] .y4-queue-place:not([data-on]) {
+	animation: y4-place-wait 0.9s ease-in-out infinite alternate;
+}
+.y4-queue-item {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	row-gap: 6px;
+	width: 100%;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+	animation: y4-fade 0.4s ease-out both;
+}
+.y4-queue-thumb {
+	position: relative;
+	display: block;
+	width: var(--y4-tw);
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border-radius: 8px;
+	background: rgb(31 41 55);
+}
+.y4-queue-thumb::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	transition: opacity 0.2s ease-out;
+}
+.y4-queue-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 30%;
+	transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.y4-queue-thumb[data-y4-nostill] img {
+	object-position: 50% 18%;
+}
+/* Its place among the recommendations. */
+.y4-queue-num {
+	position: absolute;
+	top: 5px;
+	left: 5px;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 5px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	color: #fff;
+	background: rgb(3 7 18 / 0.82);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.y4-queue-words {
+	display: grid;
+	min-width: 0;
+}
+.y4-queue-words b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 16px;
+	color: rgb(229 231 235);
+}
+.y4-queue-words i {
+	font-size: 11.5px;
+	font-style: normal;
+	line-height: 15px;
+	font-variant-numeric: tabular-nums;
+	color: rgb(156 163 175);
+}
+@media (hover: hover) {
+	.y4-queue-item:hover .y4-queue-thumb img {
+		transform: scale(1.07);
+	}
+	.y4-queue-item:hover .y4-queue-thumb::after {
+		box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.6);
+	}
+	.y4-queue-item:hover .y4-queue-words b {
+		color: #fff;
+	}
+}
+.y4-queue-item:focus-visible .y4-queue-thumb::after {
+	box-shadow: inset 0 0 0 2px #fbbf24;
+}
+.y4-queue-item:active .y4-queue-thumb {
+	transform: scale(0.97);
+}
+
+/* The foot: the count to three, then today's nudge, in the same room. */
+.y4-panel-foot {
+	display: flex;
+	align-items: center;
+	height: 58px;
+	margin-top: 8px;
+}
+.y4-foot-line {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding-inline: 2px;
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+.y4-hearts {
+	display: inline-flex;
+	flex: none;
+	gap: 3px;
+}
+.y4-hearts svg {
+	width: 16px;
+	height: 16px;
+	color: rgb(75 85 99);
+}
+.y4-hearts svg[data-on] {
+	color: #fbbf24;
+	animation: y4-heart-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes y4-heart-in {
+	from {
+		transform: scale(0.4);
+	}
+}
+.y4-foot-retry {
+	height: 30px;
+	padding: 0 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	font-size: 13px;
+	font-weight: 600;
+	color: rgb(229 231 235);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+	outline: none;
+}
+.y4-foot-retry:hover {
+	background: rgb(255 255 255 / 0.06);
+}
+.y4-foot-retry:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* The nudge (the start page's own `fy-save`), fitted to the foot: one row on every width, its button an outline. */
+.y4-panel .fy-save.y4-save {
+	flex: 1;
+	flex-direction: row;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	height: 58px;
+	padding: 0 10px 0 14px;
+	animation: y4-save-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.y4-panel .y4-save > div {
+	min-width: 0;
+}
+.y4-panel .y4-save h3,
+.y4-panel .y4-save p {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.y4-panel .y4-save h3 {
+	font-size: 14px;
+}
+.y4-panel .y4-save p,
+.y4-save-long {
+	display: none;
+}
+@keyframes y4-save-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+.y4-save-cta {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 38px;
+	padding: 0 14px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 700;
+	color: #fcd34d;
+	box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.55);
+	transition: background-color 0.15s ease-out;
+}
+.y4-save:hover .y4-save-cta {
+	background: rgb(251 191 36 / 0.12);
+}
+
+/* From 640 px the read stands beside the loved titles, and the stacked hero's still keeps to a height. */
+@media (min-width: 640px) {
+	.y4-panel {
+		--y4-ppad: 14px;
+		padding-block: 14px 12px;
+	}
+	.y4-yours {
+		grid-template: "title read" 20px "loved read" 72px / auto minmax(0, 1fr);
+		gap: 8px 26px;
+		padding: 12px 16px;
+	}
+	.y4-yours-title {
+		align-self: start;
+	}
+	.y4-loved {
+		gap: 10px;
+	}
+	.y4-loved > li {
+		--y4-lw: 48px;
+	}
+	.y4-read {
+		max-height: 100px;
+	}
+	.y4-read-text {
+		font-size: 16px;
+		line-height: 31px;
+	}
+	.y4-read-text .y4-q {
+		font-size: 22px;
+	}
+	.y4-read-in[data-long] .y4-read-text {
+		font-size: 15px;
+		line-height: 28px;
+	}
+	.y4-read-in[data-long] .y4-q {
+		font-size: 19px;
+	}
+	.y4-read-aside {
+		display: block;
+	}
+	.y4-hero {
+		--y4-pw: 120px;
+		--y4-facts: 324px;
+	}
+	.y4-hero::before {
+		padding-top: calc(320px + var(--y4-facts));
+	}
+	.y4-face-still {
+		height: 320px;
+		aspect-ratio: auto;
+	}
+	.y4-face-body {
+		grid-template-rows: 96px auto auto;
+		column-gap: 18px;
+		padding: 0 18px;
+	}
+	.y4-face-title,
+	.y4-face-title[data-long="1"] {
+		font-size: 28px;
+		line-height: 32px;
+	}
+	.y4-face-meta {
+		display: block;
+		white-space: nowrap;
+	}
+	.y4-face-title[data-long="2"] {
+		font-size: 22px;
+		line-height: 26px;
+		-webkit-line-clamp: 2;
+	}
+	.y4-face-why {
+		max-height: 69px;
+	}
+	.y4-hero-top {
+		top: 14px;
+		right: 14px;
+		left: 14px;
+	}
+	.y4-hero-acts {
+		right: 18px;
+		bottom: 18px;
+		left: 18px;
+	}
+	.y4-hero-open {
+		flex: none;
+		max-width: 320px;
+	}
+	.y4-hero-line {
+		max-width: 340px;
+		font-size: 16px;
+		line-height: 23px;
+	}
+	.y4-queue-list {
+		--y4-tw: 148px;
+	}
+}
+@media (min-width: 768px) {
+	.y4-panel .y4-save h3 {
+		font-size: 15px;
+	}
+	.y4-panel .y4-save p {
+		display: block;
+	}
+	.y4-save-long {
+		display: inline;
+	}
+	.y4-save-short {
+		display: none;
+	}
+	.y4-panel .fy-save.y4-save {
+		padding: 0 12px 0 16px;
+	}
+	.y4-save-cta {
+		gap: 10px;
+		height: 40px;
+		padding: 0 20px;
+		font-size: 14px;
+	}
+}
+
+/* From 1024 px the hero is one wide picture: the facts at the left, the still whole at the right, fading into
+   the hero at its left edge; the queue is a row of five under it. */
+@media (min-width: 1024px) {
+	.y4-yours {
+		gap: 8px 36px;
+		padding: 12px 20px;
+	}
+	.y4-loved {
+		gap: 12px;
+	}
+	.y4-read-text {
+		font-size: 19px;
+		line-height: 38px;
+	}
+	.y4-read-text .y4-q {
+		font-size: 29px;
+	}
+	.y4-read-in[data-long] .y4-read-text {
+		font-size: 16px;
+		line-height: 31px;
+	}
+	.y4-read-in[data-long] .y4-q {
+		font-size: 23px;
+	}
+	.y4-read-aside {
+		font-size: 14px;
+		line-height: 20px;
+	}
+	.y4-read-hint {
+		font-size: 14px;
+		line-height: 21px;
+	}
+
+	.y4-hero {
+		--y4-pw: 168px;
+		--y4-hh: 410px;
+		/* The facts' left edge, and where the text column begins. */
+		--y4-hx: 24px;
+		--y4-hg: 26px;
+	}
+	.y4-hero::before {
+		height: var(--y4-hh);
+		padding-top: 0;
+	}
+	.y4-face {
+		display: block;
+	}
+	.y4-face-still {
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: 64.3%;
+		height: auto;
+		-webkit-mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.2) 16%, rgb(0 0 0 / 0.6) 36%, #000 58%);
+		mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.2) 16%, rgb(0 0 0 / 0.6) 36%, #000 58%);
+	}
+	/* Where the facts reach over the picture, a shade on the picture: the words stay readable on a bright still. */
+	.y4-face-still::before {
+		content: "";
+		position: absolute;
+		inset: 0 44% 0 0;
+		z-index: 1;
+		pointer-events: none;
+		background: linear-gradient(to right, rgb(var(--y4-ink) / 0.62), rgb(var(--y4-ink) / 0.4) 55%, rgb(var(--y4-ink) / 0));
+	}
+	/* Under the title's own line only. */
+	.y4-face-still::after {
+		content: "";
+		position: absolute;
+		inset: 66% 0 0 0;
+		pointer-events: none;
+		background: linear-gradient(to top, rgb(3 7 18 / 0.74), rgb(3 7 18 / 0));
+		-webkit-mask-image: linear-gradient(to right, transparent 34%, #000 74%);
+		mask-image: linear-gradient(to right, transparent 34%, #000 74%);
+	}
+	.y4-face-light {
+		top: -30%;
+		left: -8%;
+		width: 74%;
+		height: 160%;
+		filter: blur(60px) saturate(1.6) brightness(0.5);
+		opacity: 0.62;
+	}
+	.y4-face[data-y4-nostill] .y4-face-light {
+		top: -30%;
+		left: 0;
+		width: 100%;
+		height: 160%;
+	}
+	.y4-face-tag {
+		position: absolute;
+		right: 22px;
+		bottom: 18px;
+		z-index: 2;
+		display: block;
+		max-width: 34%;
+		text-align: right;
+		font-size: 14px;
+		font-style: italic;
+		line-height: 19px;
+		color: rgb(255 255 255 / 0.88);
+		text-shadow: 0 1px 6px rgb(3 7 18 / 0.9);
+		text-wrap: balance;
+	}
+	.y4-face[data-y4-ready]:not([data-y4-gone]) .y4-face-tag {
+		animation: y4-fade 0.7s ease-out 0.7s backwards;
+	}
+	.y4-face-body {
+		position: absolute;
+		inset: 58px auto 20px var(--y4-hx);
+		grid-template:
+			"poster head" auto
+			"poster figs" auto
+			"poster why" auto
+			"poster ." minmax(0, 1fr)
+			/ var(--y4-pw) minmax(0, 400px);
+		column-gap: var(--y4-hg);
+		padding: 0;
+	}
+	.y4-face-poster {
+		align-self: start;
+		border-radius: 10px;
+		transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.y4-face-head {
+		align-self: start;
+		margin-top: -4px;
+	}
+	.y4-face-title {
+		font-size: 36px;
+		line-height: 40px;
+	}
+	.y4-face-title[data-long="1"] {
+		font-size: 30px;
+		line-height: 34px;
+	}
+	.y4-face-title[data-long="2"] {
+		font-size: 25px;
+		line-height: 30px;
+	}
+	.y4-face-meta {
+		margin-top: 6px;
+		font-size: 15px;
+		line-height: 22px;
+	}
+	.y4-face-figs {
+		gap: 20px;
+		height: 68px;
+		margin-top: 16px;
+	}
+	.y4-match-fig {
+		font-size: 54px;
+		line-height: 48px;
+	}
+	.y4-match-fig i {
+		font-size: 28px;
+	}
+	.y4-match-cap {
+		margin-top: 4px;
+		font-size: 12.5px;
+		line-height: 16px;
+	}
+	.y4-face-rule {
+		height: 48px;
+	}
+	.y4-face-why {
+		max-height: 84px;
+		margin-top: 14px;
+	}
+	.y4-why {
+		font-size: 16px;
+		line-height: 28px;
+	}
+	.y4-why .y4-q {
+		font-size: 21px;
+	}
+	.y4-hero-top {
+		top: 16px;
+		right: auto;
+		left: var(--y4-hx);
+		gap: 10px;
+	}
+	.y4-hero-label,
+	.y4-hero-count {
+		background: rgb(3 7 18 / 0.5);
+	}
+	.y4-hero-count {
+		margin-left: 0;
+	}
+	.y4-hero-note {
+		position: static;
+		height: 28px;
+	}
+	.y4-hero-acts {
+		right: auto;
+		bottom: 20px;
+		left: calc(var(--y4-hx) + var(--y4-pw) + var(--y4-hg));
+	}
+	.y4-hero-open {
+		max-width: 300px;
+		padding: 0 20px 0 22px;
+	}
+	.y4-hero-frame::before {
+		top: 25px;
+		left: 238px;
+	}
+	.y4-hero-frame::after {
+		bottom: 25px;
+	}
+	.y4-hero-gate {
+		inset: 58px 28px 56px;
+	}
+
+	.y4-queue-rail {
+		margin: 8px 0 0;
+		padding: 0;
+		overflow: visible;
+	}
+	.y4-queue-list {
+		--y4-tw: 96px;
+		grid-auto-flow: row;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		column-gap: 12px;
+		width: auto;
+	}
+	.y4-queue-place {
+		height: calc(var(--y4-tw) * 0.5625);
+	}
+	.y4-queue-item {
+		grid-template-columns: var(--y4-tw) minmax(0, 1fr);
+		align-items: center;
+		column-gap: 10px;
+	}
+	.y4-queue-words b {
+		display: -webkit-box;
+		white-space: normal;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+}
+@media (min-width: 1024px) and (hover: hover) {
+	.y4-face-poster:hover {
+		transform: translate3d(0, -3px, 0) scale(1.015);
+	}
+}
+@media (min-width: 1280px) {
+	.y4-read-text {
+		font-size: 20px;
+		line-height: 40px;
+	}
+	.y4-read-text .y4-q {
+		font-size: 32px;
+	}
+	.y4-read-in[data-long] .y4-read-text {
+		font-size: 17px;
+		line-height: 32px;
+	}
+	.y4-read-in[data-long] .y4-q {
+		font-size: 25px;
+	}
+	.y4-hero {
+		--y4-pw: 188px;
+		--y4-hh: 440px;
+		--y4-hg: 30px;
+	}
+	.y4-face-body {
+		top: 62px;
+		grid-template-columns: var(--y4-pw) minmax(0, 440px);
+	}
+	.y4-face-title {
+		font-size: 40px;
+		line-height: 44px;
+	}
+	.y4-face-title[data-long="1"] {
+		font-size: 34px;
+		line-height: 38px;
+	}
+	.y4-face-title[data-long="2"] {
+		font-size: 28px;
+		line-height: 32px;
+	}
+	.y4-match-fig {
+		font-size: 58px;
+		line-height: 50px;
+	}
+	.y4-why {
+		font-size: 17px;
+	}
+	.y4-why .y4-q {
+		font-size: 22px;
+	}
+	/* The queue's name stands before its row. */
+	.y4-queue {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		column-gap: 22px;
+	}
+	.y4-queue-title {
+		font-size: 14px;
+		line-height: 19px;
+	}
+	.y4-queue-title span {
+		display: block;
+	}
+	.y4-queue-rail {
+		margin-top: 0;
+	}
+	.y4-queue-list {
+		--y4-tw: 108px;
+	}
+}
+
+/* The rolls so far, under the panel. The row is there before the second roll, so that roll moves nothing. */
+.y4-trail-row {
+	display: flex;
+	align-items: center;
+	height: 44px;
+	margin-top: 6px;
+	pointer-events: none;
+}
+.y4-trail-row > * {
+	pointer-events: auto;
+}
+.y4-trail-row .y4-trail {
+	max-width: 100%;
+}
+.y4-trail-row .y4-crumb {
+	background: rgb(3 7 18 / 0.7);
+}
+@media (hover: hover) {
+	.y4-trail-row .y4-crumb:hover {
+		background: rgb(3 7 18 / 0.95);
+	}
+}
+.y4-trail-row .y4-crumb[aria-current="true"] {
+	background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.y4-loved-in,
+	.y4-panel .fy-save.y4-save,
+	.y4-hearts svg[data-on] {
+		animation: y4-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	/* The hero hands over at once: the new one stands, the one before it is gone. */
+	.y4-face[data-y4-ready],
+	.y4-face[data-y4-ready] .y4-face-img,
+	.y4-face[data-y4-ready] .y4-face-body > *,
+	.y4-face[data-y4-ready] .y4-face-tag,
+	.y4-face[data-y4-gone] .y4-face-img,
+	.y4-hero-frame[data-y4-wait],
+	.y4-queue[data-y4-busy] .y4-queue-place:not([data-on]),
+	.y4-queue-item,
+	.y4-hero-line,
+	.y4-why,
+	.y4-read-in {
+		animation: none;
+	}
+	.y4-face[data-y4-gone],
+	.y4-hero:not([data-on]) > .y4-face[data-y4-gone] {
+		animation: none;
+		opacity: 0;
+	}
+	.y4-hero::after,
+	.y4-hero-frame,
+	.y4-hero[data-y4-landed] .y4-hero-frame,
+	.y4-hero-note,
+	.y4-hero-acts,
+	.y4-hero-open,
+	.y4-hero-open svg,
+	.y4-hero-next,
+	.y4-hero-next svg,
+	.y4-face-poster,
+	.y4-queue-ghost,
+	.y4-queue-thumb img,
+	.y4-queue-thumb::after,
+	.y4-pill,
+	.y4-pill svg,
+	.y4-love::after,
+	.y4-love .loved-info::after,
+	.y4-loved-mark svg,
+	.y4-save-cta {
+		transition: none;
+	}
+	.y4-hero-note {
+		transform: none;
+	}
+	.y4-face-poster:hover,
+	.y4-queue-item:hover .y4-queue-thumb img,
+	.y4-queue-item:active .y4-queue-thumb,
+	.y4-hero-next:enabled:active,
+	a.y4-hero-open:active,
+	.y4-loved-one:active {
+		transform: none;
+	}
+}
