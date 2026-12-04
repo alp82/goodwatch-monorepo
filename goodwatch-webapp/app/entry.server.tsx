@@ -45,6 +45,7 @@ import { configurePageCache, pageCacheWants, startPageCache } from "~/server/pag
 import { startProcessStats } from "~/server/process-stats.server"
 import { withoutRelatedMapMarkup } from "~/server/related-map-handoff"
 import { logProcessRole, processRole } from "~/server/role.server"
+import { startRollPool } from "~/server/start-page/roll-pool.server"
 import { startStallProfiler } from "~/server/stall-profiler.server"
 import { startStaticFiles } from "~/server/static-files.server"
 import { startStatsRefresh } from "~/server/stats/stats.server"
@@ -93,6 +94,9 @@ startMetrics()
 if (processRole() === "search") startProcessStats()
 startTitleSnapshot()
 if (processRole() !== "search") startFingerprintPopulation()
+// The start page's roll pool is built once the snapshot is there, so the first visitor after a deploy finds rolls
+// (see start-page/roll-pool.server.ts). A search role serves no page.
+if (processRole() !== "search") startRollPool()
 startHotOnSocialsWarmup()
 // The title pages' "What's new on" links read the links of the /new pages that this keeps loaded (#489).
 if (processRole() !== "search") startNewPagesRefresh()

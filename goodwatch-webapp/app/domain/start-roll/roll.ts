@@ -64,7 +64,8 @@ export type Roll = {
 	href: string
 	/**
 	 * Its first titles (up to ROLL_TITLES), the best known first, one per franchise. Empty for a roll whose titles
-	 * haven't been read yet (`/api/start/roll?id=` brings them).
+	 * haven't been read yet: `/api/start/roll?id=` brings them, and the tags' descriptions with them (a roll without
+	 * titles carries its tags without).
 	 */
 	titles: RollTitle[]
 	/** Made from the member's own taste. */

@@ -1,0 +1,186 @@
+// The start page's reads' shared refusals (start-api.server.ts).
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import type { StartLimiter } from "./start-api.server.ts"
+
+const { START_LIMITS, dealQuery, refuseStartRead, rollQuery, tagChoicesQuery } =
+	await import("./start-api.server.ts")
+
+const allowing = () => {
+	const taken: { name: string; client: string; windows: { limit: number; seconds: number }[] }[] =
+		[]
+	const limiter: StartLimiter = {
+		async take(name, client, windows) {
+			taken.push({ name, client, windows })
+			return { allowed: true }
+		},
+	}
+	return { limiter, taken }
+}
+const get = (headers: Record<string, string> = {}, method = "GET") =>
+	new Request("https://goodwatch.app/api/start/roll?id=movies.mood-cozy.genre-comedy", {
+		method,
+		headers,
+	})
+
+test("the page's own read goes on and counts once, under the read's own limit", async () => {
+	const { limiter, taken } = allowing()
+	assert.equal(
+		await refuseStartRead(get({ "Sec-Fetch-Site": "same-origin" }), "roll", limiter),
+		null,
+	)
+	assert.equal(taken.length, 1)
+	assert.equal(taken[0].name, "start-roll")
+	assert.deepEqual(taken[0].windows, START_LIMITS.roll)
+})
+
+test("a request without Sec-Fetch-Site goes on (a script is bounded by the limit); a direct visit too", async () => {
+	const { limiter } = allowing()
+	assert.equal(await refuseStartRead(get(), "rolls", limiter), null)
+	assert.equal(await refuseStartRead(get({ "Sec-Fetch-Site": "none" }), "rolls", limiter), null)
+	assert.equal(
+		await refuseStartRead(get({ "Sec-Fetch-Site": "same-site" }), "rolls", limiter),
+		null,
+	)
+})
+
+test("a page of another site is refused before anything is counted", async () => {
+	const { limiter, taken } = allowing()
+	const refused = await refuseStartRead(
+		get({ "Sec-Fetch-Site": "cross-site" }),
+		"recommendations",
+		limiter,
+	)
+	assert.equal(refused?.status, 403)
+	assert.equal(refused?.headers.get("Cache-Control"), "private, no-store")
+	assert.match(refused?.headers.get("Content-Type") ?? "", /^application\/json/)
+	assert.deepEqual(await refused?.json(), { error: "Not from this site" })
+	assert.equal(taken.length, 0)
+})
+
+test("only GET and HEAD", async () => {
+	const { limiter, taken } = allowing()
+	const refused = await refuseStartRead(get({}, "POST"), "roll", limiter)
+	assert.equal(refused?.status, 405)
+	assert.equal(refused?.headers.get("Allow"), "GET, HEAD")
+	assert.equal(await refuseStartRead(get({}, "HEAD"), "roll", limiter), null)
+	assert.equal(taken.length, 1)
+})
+
+test("past the limit: 429 as JSON with how long to wait, never stored", async () => {
+	const limiter: StartLimiter = { take: async () => ({ allowed: false, retryAfterSeconds: 17 }) }
+	const refused = await refuseStartRead(get(), "tag-choices", limiter)
+	assert.equal(refused?.status, 429)
+	assert.equal(refused?.headers.get("Retry-After"), "17")
+	assert.equal(refused?.headers.get("Cache-Control"), "private, no-store")
+	assert.deepEqual(await refused?.json(), { error: "Too many requests" })
+})
+
+test("clients are told apart by the address the ingress states, and only its hash is counted", async () => {
+	const { limiter, taken } = allowing()
+	await refuseStartRead(get({ "X-Forwarded-For": "203.0.113.7, 10.0.0.1" }), "roll", limiter)
+	await refuseStartRead(get({ "X-Forwarded-For": "203.0.113.7" }), "roll", limiter)
+	await refuseStartRead(get({ "X-Forwarded-For": "203.0.113.8" }), "roll", limiter)
+	await refuseStartRead(get(), "roll", limiter)
+	const [a, b, c, none] = taken.map((take) => take.client)
+	assert.equal(a, b)
+	assert.notEqual(a, c)
+	assert.notEqual(none, a)
+	for (const client of [a, c, none]) assert.match(client, /^[0-9a-f]{64}$/)
+	assert.ok(!taken.some((take) => take.client.includes("203.0.113")))
+})
+
+test("every read has a limit", () => {
+	for (const [read, windows] of Object.entries(START_LIMITS)) {
+		assert.ok(windows.length >= 1, read)
+		for (const window of windows) assert.ok(window.limit > 0 && window.seconds > 0, read)
+	}
+})
+
+const params = (query: string) => new URLSearchParams(query)
+const deal = (query: string) =>
+	dealQuery(params(query), { defaultCount: 8, maxCount: 40, newSeed: () => "fresh" })
+
+test("a deal's request: a seed as given or a new one, a bounded count, only roll ids left out", () => {
+	assert.deepEqual(
+		deal("seed=k3x9&count=14&exclude=movies.mood-cozy.genre-comedy,shows.mood-dark.genre-crime"),
+		{
+			index: false,
+			seed: "k3x9",
+			count: 14,
+			exclude: ["movies.mood-cozy.genre-comedy", "shows.mood-dark.genre-crime"],
+			personal: false,
+		},
+	)
+	assert.deepEqual(deal(""), {
+		index: false,
+		seed: "fresh",
+		count: 8,
+		exclude: [],
+		personal: false,
+	})
+	assert.equal(deal("seed=<script>").seed, "fresh")
+	assert.equal(deal(`seed=${"a".repeat(41)}`).seed, "fresh")
+	assert.equal(deal("count=0").count, 1)
+	assert.equal(deal("count=9999").count, 40)
+	assert.equal(deal("count=abc").count, 8)
+	assert.equal(deal("count=-5").count, 8)
+	assert.equal(deal("count=1e3").count, 8)
+	assert.deepEqual(deal("exclude=,UPPER,ok.mood-x.genre-y,a b,../../etc").exclude, [
+		"ok.mood-x.genre-y",
+	])
+	const many = Array.from({ length: 500 }, (_, i) => `movies.mood-a.genre-g${i}`).join(",")
+	assert.equal(deal(`exclude=${many}`).exclude.length, 200)
+	assert.equal(deal("personal=1").personal, true)
+	assert.equal(deal("personal=true").personal, false)
+	assert.equal(deal("index=1").index, true)
+})
+
+test("a roll's request: an id that can be one, and a bounded page", () => {
+	assert.deepEqual(rollQuery(params("id=movies.mood-cozy.genre-comedy")), {
+		id: "movies.mood-cozy.genre-comedy",
+		page: 1,
+	})
+	assert.deepEqual(rollQuery(params("id=movies.mood-cozy.genre-comedy&page=3")), {
+		id: "movies.mood-cozy.genre-comedy",
+		page: 3,
+	})
+	assert.equal(rollQuery(params("id=movies.mood-cozy.genre-comedy&page=0"))?.page, 1)
+	assert.equal(rollQuery(params("id=movies.mood-cozy.genre-comedy&page=99999"))?.page, 200)
+	assert.equal(rollQuery(params("id=movies.mood-cozy.genre-comedy&page=2.5"))?.page, 1)
+	assert.equal(rollQuery(params("")), null)
+	assert.equal(rollQuery(params("id=Movies.Mood-Cozy")), null)
+	assert.equal(rollQuery(params(`id=${"a".repeat(201)}`)), null)
+	assert.equal(rollQuery(params("id=movies.mood-cozy%0A")), null)
+})
+
+test("a tag menu's request: a roll's id, a tag's place or add, and a short search", () => {
+	assert.deepEqual(tagChoicesQuery(params("id=movies.mood-cozy.genre-comedy&slot=1")), {
+		id: "movies.mood-cozy.genre-comedy",
+		slot: 1,
+		q: "",
+	})
+	assert.deepEqual(
+		tagChoicesQuery(params("id=movies.mood-cozy.genre-comedy&slot=add&q=%20narr%20")),
+		{
+			id: "movies.mood-cozy.genre-comedy",
+			slot: "add",
+			q: "narr",
+		},
+	)
+	assert.equal(
+		tagChoicesQuery(params(`id=movies.mood-cozy.genre-comedy&slot=0&q=${"x".repeat(500)}`))?.q
+			.length,
+		100,
+	)
+	for (const query of [
+		"slot=0",
+		"id=movies.mood-cozy.genre-comedy",
+		"id=movies.mood-cozy.genre-comedy&slot=3",
+		"id=movies.mood-cozy.genre-comedy&slot=-1",
+		"id=movies.mood-cozy.genre-comedy&slot=01",
+		"id=movies.mood-cozy.genre-comedy&slot=ADD",
+		"id=bad id&slot=0",
+	])
+		assert.equal(tagChoicesQuery(params(query)), null, query)
+})
