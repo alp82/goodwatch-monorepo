@@ -1,0 +1,45 @@
+{
+  "fixtureOnly": true,
+  "seconds": 125.08008030599999,
+  "requests": 25140,
+  "requestsPerMinute": 12059.47418893401,
+  "success": 8954,
+  "busy": 16186,
+  "canonical": 2514,
+  "canonicalErrors": 0,
+  "maxCanonicalMs": 21.064658999996027,
+  "maxWarmMs": 21.07933900000353,
+  "rssDeltaBytes": 142819328,
+  "instances": [
+    {
+      "computes": 488,
+      "maximum": 3,
+      "cache": {
+        "entries": 128,
+        "bytes": 1920,
+        "flights": 0
+      },
+      "pressure": {
+        "active": 0,
+        "protected": true,
+        "cap": 1,
+        "rejected": 316
+      }
+    },
+    {
+      "computes": 488,
+      "maximum": 3,
+      "cache": {
+        "entries": 128,
+        "bytes": 1920,
+        "flights": 0
+      },
+      "pressure": {
+        "active": 0,
+        "protected": true,
+        "cap": 1,
+        "rejected": 336
+      }
+    }
+  ]
+}
