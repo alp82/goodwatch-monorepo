@@ -7,8 +7,9 @@ import { type RawTitleDetails, trimTitleDetails } from "./title-details-shape"
 // fallback, so entries holding the previous department-wide selection must never be reused. Movie v4
 // adds the Letterboxd score fields. Show v5 adds the show's status (the title page's status chip): a v4
 // entry has none, so the chip would be missing for up to a day after a deploy.
-export const DETAILS_MOVIE_CACHE_NAME = "details-movie-v9"
-export const DETAILS_SHOW_CACHE_NAME = "details-show-v10"
+export const DETAILS_MOVIE_CACHE_NAME = "details-movie-v10"
+export const DETAILS_SHOW_CACHE_NAME = "details-show-v11"
+// Movie v10 and show v11 bring back unofficial YouTube uploads where a category has no official one.
 // Movie v9 and show v10 exclude unofficial and non-YouTube videos; older cached selections must not be served.
 // Movie v8 and show v9 add every reported award result (award_results) for the title page's awards link and At a
 // glance's Awards row. Movie v7 and show v8 read the combined TVDB and Wikidata award view.
