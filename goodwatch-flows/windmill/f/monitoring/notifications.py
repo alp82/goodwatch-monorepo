@@ -49,6 +49,7 @@ CAUSES = {
     "crate_translog_oversized",
     "crate_disk_near_watermark",
     "crate_disk_watermark",
+    "site_unavailable", "site_urgent", "crawler_denied", "crawler_evidence_missing",
     "crate_backup_stale",
     "crate_backup_missing",
     "crate_backup_unreadable",
@@ -76,6 +77,7 @@ def failure(
 
 # Fixed copy only: raw job errors, arguments and provider responses never enter Discord.
 NAMES = {
+    "f/monitoring/site_health": "Website availability and crawler access",
     "f/tmdb_web/tmdb_crawl_providers": "Streaming availability",
     "f/monitoring/tmdb_watch_upstream": "Streaming availability upstream",
     "f/priority/crawl_all": "Catalog updates",
@@ -99,7 +101,19 @@ def format_notification(notice: dict[str, Any]) -> str:
             return "Resolved: Streaming availability upstream. A verified watch-page fetch reopened the crawl gate."
         return f"{prefix}Resolved: {name}. Checks are back to normal."
     causes = set(notice["causes"])
-    if "upstream_blocked" in causes:
+    if "site_urgent" in causes:
+        problem = "Urgent: canonical probes repeatedly failed or document errors exceeded ten percent."
+        action = "Inspect edge and origin availability immediately."
+    elif "site_unavailable" in causes:
+        problem = "Document errors or overload shedding exceeded two percent."
+        action = "Inspect separate edge, proxy and origin outcomes and canonical probes."
+    elif "crawler_denied" in causes:
+        problem = "An independently verified search crawler was denied or repeatedly received server errors."
+        action = "Inspect all edge security phases and origin outcomes; preserve the verified crawler exception."
+    elif "crawler_evidence_missing" in causes:
+        problem = "Daily verified crawler coverage is unknown."
+        action = "Check collector freshness and edge coverage; missing visits are not success evidence."
+    elif "upstream_blocked" in causes:
         problem = f"TMDB has blocked availability refreshes for at least {TMDB_UPSTREAM_ALERT_HOURS} hours."
         action = "Inspect the upstream reason and next health probe in the monitor; the crawler will reopen after a verified fetch."
     elif "crate_checkpoint_stalled" in causes:

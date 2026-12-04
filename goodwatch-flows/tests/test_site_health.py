@@ -1,0 +1,33 @@
+from datetime import datetime, timezone
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0, str(Path(__file__).parents[1] / 'windmill'))
+from f.monitoring.site_health import assess_site
+
+NOW = datetime(2026, 12, 4, tzinfo=timezone.utc)
+
+class SiteHealthTests(unittest.TestCase):
+    def test_missing_is_unknown(self):
+        self.assertEqual(assess_site({}, NOW)['crawler'], 'unknown')
+
+    def test_verified_denial_beats_success(self):
+        evidence = {'observed_at': NOW.isoformat(), 'edge_complete': True,
+                    'verified_successes': ['google:home','google:title','bing:home','bing:title','robots','sitemap']}
+        self.assertEqual(assess_site({'crawler': evidence}, NOW)['crawler'], 'pass')
+        evidence['verified_denials'] = 1
+        self.assertEqual(assess_site({'crawler': evidence}, NOW)['crawler'], 'fail')
+        evidence['observed_at'] = '2026-12-01T00:00:00+00:00'
+        self.assertEqual(assess_site({'crawler': evidence}, NOW)['crawler'], 'unknown')
+
+    def test_missing_availability_never_resolves(self):
+        evidence = {'observed_at': NOW.isoformat(), 'edge_complete': True,
+                    'verified_successes': ['google:home','google:title','bing:home','bing:title','robots','sitemap']}
+        self.assertEqual(assess_site({'crawler': evidence}, NOW)['status'], 'unknown')
+        evidence['persistent_verified_errors'] = 1
+        self.assertEqual(assess_site({'crawler': evidence}, NOW)['crawler'], 'fail')
+
+    def test_availability_denominators(self):
+        self.assertIn('site_urgent', assess_site({'origin': {'documents': 100, 'unavailable': 11, 'seconds': 300}}, NOW)['causes'])
+        self.assertNotIn('site_unavailable', assess_site({'edge': {'documents': 99, 'unavailable': 99, 'seconds': 300}}, NOW)['causes'])
+        self.assertIn('site_unavailable', assess_site({'shed': {'eligible': 100, 'rejected': 3, 'seconds': 120}}, NOW)['causes'])
