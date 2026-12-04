@@ -90,6 +90,32 @@ class SitemapRegenerationTests(unittest.TestCase):
             worker.publish("head", "tree", [{}])
         api.assert_called_once()
 
+    def unrelated_main_change(self, newer):
+        existing = {path: "same" for path in worker.SOURCE_FILES} | {worker.OUTPUT + "sitemap.xml": "old",
+                                                                       "README.md": "a"}
+        changes = [{"path": worker.OUTPUT + "sitemap.xml", "content": "xml"}]
+        with (patch.object(worker.wmill, "get_variable", return_value="test-secret"),
+              patch.object(worker, "request", side_effect=[
+                  {"object": {"sha": "new-head"}},
+                  {"sha": "new-tree", "tree": [{"path": p, "sha": h, "type": "blob"} for p, h in newer(existing).items()]},
+                  {"sha": "built-tree"}, {"sha": "new-commit"}, {},
+              ]) as api):
+            return worker.publish("head", "tree", changes, existing), api.call_args_list
+
+    def test_an_unrelated_main_change_is_built_on(self):
+        commit, calls = self.unrelated_main_change(lambda existing: existing | {"README.md": "b"})
+        self.assertEqual(commit, "new-commit")
+        self.assertEqual(calls[2].args[2]["base_tree"], "new-tree")
+        self.assertEqual(calls[3].args[2]["parents"], ["new-head"])
+        self.assertEqual(calls[4].args[2], {"sha": "new-commit", "force": False})
+
+    def test_a_main_change_to_sources_or_sitemaps_prevents_any_write(self):
+        for newer in (lambda e: e | {worker.SOURCE_FILES[0]: "changed"},
+                      lambda e: e | {worker.OUTPUT + "sitemap.xml": "changed"},
+                      lambda e: e | {worker.OUTPUT + "sitemap_extra.xml": "added"}):
+            with self.subTest(), self.assertRaisesRegex(RuntimeError, "main changed the sitemap"):
+                self.unrelated_main_change(newer)
+
     def test_http_error_does_not_expose_response_or_secret(self):
         error = HTTPError("https://api.github.com", 403, "private", {}, io.BytesIO(b"private"))
         with patch.object(worker, "urlopen", side_effect=error), self.assertRaisesRegex(RuntimeError, "HTTP 403") as caught:
@@ -276,10 +302,16 @@ class SitemapRegenerationTests(unittest.TestCase):
                         module.SitemapHistory = lambda directory: history_class(directory, today=generation_day[0])
                         minimum = sys.modules["sitemap_new"].MIN_TITLES
                         sys.modules["sitemap_new"].fetch_index = lambda url=None: new_index(minimum)
+                        # Profiles are held out of the scheduled run (sitemap_profiles.PROFILES_IN_SITEMAP); these
+                        # tests cover the path that lists them.
+                        sys.modules["sitemap_profiles"].PROFILES_IN_SITEMAP = True
+                        module.PROFILES_IN_SITEMAP = True
                     if name == "sitemap_checker":
                         module.fetch = lambda url: (live[0](url), f'<link rel="canonical" href="{url}">', None)
                         module.fetch_robots = lambda: (module.RobotsRules("User-agent: *\nDisallow: /api/\n"), None)
                         module.MIN_DELAY_SECONDS = 0
+                        module.BUSY_PAUSE_SECONDS = 0
+                        module.RETRY_COOLDOWNS_SECONDS = (0, 0)
                     return module
 
                 with (patch.object(worker.client, "connect", return_value=connection),

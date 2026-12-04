@@ -3,8 +3,9 @@ a redirect, the page's <link rel="canonical"> equals the listed URL, neither a r
 header says noindex, and the live robots.txt lets Googlebot fetch it. A page whose HTML is larger than Google reads
 gets a warning. How and when to run it: docs/sitemap.md.
   uv run check_sitemap_urls.py [<directory>] [--delay <seconds>]
-robots.txt and then each URL are requested once, with a pause between requests, so about 1,100 URLs take 50 minutes.
-Exits 0 when every URL passes and 1 otherwise. Warnings don't change the exit code."""
+robots.txt and then each URL are requested once, with a pause between requests, so about 1,350 URLs take 55 minutes.
+A URL that gets a busy answer (the site shedding load, 429, 502-504, no answer) is asked again in later rounds, up to
+about 21 minutes later. Exits 0 when every URL passes and 1 otherwise. Warnings don't change the exit code."""
 from html.parser import HTMLParser
 from typing import Callable, List, NamedTuple, Optional, Tuple
 from urllib.parse import urlsplit
@@ -28,6 +29,19 @@ USER_AGENT = "goodwatch-sitemap-check (+https://goodwatch.app)"
 # The check runs against production. Two seconds between requests keep it far below what a crawler sends.
 MIN_DELAY_SECONDS = 2.0
 TIMEOUT_SECONDS = 30
+# Answers that say the site was too busy to answer, not that the page is broken: the overload shedder's busy page (503,
+# app/server/overload-shed.server.ts), the proxy's request limits (429), a gateway on the way (502, 504), or no answer.
+# The check names itself and runs no script, so a crawler flood that overloads the site sheds it like any anonymous
+# client; no allowlist lets it past, since a scraper could send the same user agent.
+BUSY_STATUSES = frozenset({429, 502, 503, 504})
+# After a busy answer, the next request waits this long instead of MIN_DELAY_SECONDS: the site is shedding load.
+BUSY_PAUSE_SECONDS = 10.0
+# A URL that got a busy answer is asked again after the first pass, in rounds that each start after a longer cooldown.
+# An overload lasts seconds to minutes; a URL still busy after the last round, more than 20 minutes after its first
+# answer, fails like a broken page.
+RETRY_COOLDOWNS_SECONDS = (60.0, 300.0, 900.0)
+# robots.txt is asked again after these waits when it gets a busy answer.
+ROBOTS_RETRY_SECONDS = (10.0, 60.0, 300.0)
 # The canonical link and the robots meta tag are in the head: the HTML is kept up to its end, or this far for a page
 # without one. The rest of the page is only counted.
 MAX_HEAD_BYTES = 5_000_000
@@ -233,42 +247,85 @@ class RobotsRules:
 def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[], None],
                report: Callable[[str], None] = lambda line: None,
                robots: Optional[RobotsRules] = None,
-               warnings: Optional[List[Tuple[str, str]]] = None) -> List[Tuple[str, str]]:
-    """Requests each URL once, pausing between requests. Returns (URL, reason) for every URL that fails, and adds
+               warnings: Optional[List[Tuple[str, str]]] = None,
+               wait: Optional[Callable[[float], None]] = None) -> List[Tuple[str, str]]:
+    """Requests each URL, pausing between requests. Returns (URL, reason) for every URL that fails, and adds
     (URL, warning) to `warnings` for a URL that passes with one. With `robots`, a URL that robots.txt keeps Googlebot
-    from fails without being requested: a compliant crawler wouldn't request it either. The weekly Windmill job
-    (goodwatch-flows/windmill/f/seo/regenerate_sitemaps.py) calls this from the file on main, so its signature only
+    from fails without being requested: a compliant crawler wouldn't request it either. A URL that gets a busy answer
+    (BUSY_STATUSES, or none) is asked again after the first pass, after each of RETRY_COOLDOWNS_SECONDS, and fails only
+    when every answer was busy; `wait(seconds)` sleeps for those cooldowns and BUSY_PAUSE_SECONDS. The weekly Windmill
+    job (goodwatch-flows/windmill/f/seo/regenerate_sitemaps.py) calls this from the file on main, so its signature only
     grows."""
     failures: List[Tuple[str, str]] = []
     if warnings is None:
         warnings = []
+    if wait is None:
+        wait = time.sleep
     requested = 0
-    for index, url in enumerate(urls):
-        parts = urlsplit(url)
-        warning: Optional[str] = None
-        blocking = robots.blocking_rule(url) if robots else None
-        if parts.scheme != "https" or parts.netloc != SITE_HOST:
-            reason: Optional[str] = f"not a URL on https://{SITE_HOST}, not requested"
-        elif blocking:
-            reason = f"robots.txt disallows it for Googlebot (Disallow: {blocking}), not requested"
-        else:
-            if requested:
-                pause()
-            requested += 1
-            try:
-                response = Response(*fetch(url))
-                reason = judge(url, *response)
-                warning = None if reason else warn(response)
-            except Exception as error:  # A URL without an answer fails; the run goes on to the next one.
-                reason = f"no answer ({type(error).__name__}: {error})"
+    last_busy = False
+    # URL -> the reason of its last busy answer.
+    busy: dict = {}
+
+    def ask(url: str) -> Tuple[Optional[str], Optional[str], bool]:
+        """Requests the URL after the pause. Returns the reason it fails, its warning, and whether the answer was busy."""
+        nonlocal requested, last_busy
+        if requested and last_busy:
+            wait(BUSY_PAUSE_SECONDS)
+        elif requested:
+            pause()
+        requested += 1
+        try:
+            response = Response(*fetch(url))
+        except Exception as error:  # No answer: asked again later, like a busy answer.
+            last_busy = True
+            return f"no answer ({type(error).__name__}: {error})", None, True
+        last_busy = response.status in BUSY_STATUSES
+        reason = judge(url, *response)
+        return reason, None if reason else warn(response), last_busy
+
+    def record(url: str, reason: Optional[str], warning: Optional[str]):
         if reason:
             failures.append((url, reason))
             report(f"FAIL {url}: {reason}")
         if warning:
             warnings.append((url, warning))
             report(f"WARN {url}: {warning}")
+
+    for index, url in enumerate(urls):
+        parts = urlsplit(url)
+        if parts.scheme != "https" or parts.netloc != SITE_HOST:
+            record(url, f"not a URL on https://{SITE_HOST}, not requested", None)
+        elif robots and robots.blocking_rule(url):
+            record(url, f"robots.txt disallows it for Googlebot (Disallow: {robots.blocking_rule(url)}), not requested",
+                   None)
+        else:
+            reason, warning, was_busy = ask(url)
+            if was_busy:
+                busy[url] = reason
+                report(f"BUSY {url}: {reason}, asking again later")
+            else:
+                record(url, reason, warning)
         if (index + 1) % 50 == 0:
-            report(f"{index + 1} of {len(urls)} checked, {len(failures)} failed")
+            report(f"{index + 1} of {len(urls)} checked, {len(failures)} failed, {len(busy)} busy")
+    for round_number, cooldown in enumerate(RETRY_COOLDOWNS_SECONDS, 1):
+        if not busy:
+            break
+        report(f"{len(busy)} URLs got a busy answer; asking again in {cooldown:g} seconds "
+               f"(round {round_number} of {len(RETRY_COOLDOWNS_SECONDS)})")
+        wait(cooldown)
+        last_busy = False
+        requested = 0
+        for url in list(busy):
+            reason, warning, was_busy = ask(url)
+            if was_busy:
+                busy[url] = reason
+            else:
+                del busy[url]
+                record(url, reason, warning)
+        report(f"Round {round_number}: {len(busy)} still busy")
+    for url, reason in busy.items():
+        record(url, f"{reason} on every try ({len(RETRY_COOLDOWNS_SECONDS) + 1} tries over at least "
+                    f"{sum(RETRY_COOLDOWNS_SECONDS) / 60:g} minutes)", None)
     return failures
 
 
@@ -322,20 +379,29 @@ def fetch(url: str) -> Response:
                             tuple(error.headers.get_all("X-Robots-Tag") or ()))
 
 
-def fetch_robots(base: str = f"https://{SITE_HOST}") -> Tuple[Optional[RobotsRules], Optional[str]]:
+def fetch_robots(base: str = f"https://{SITE_HOST}", retry_seconds: Tuple[float, ...] = ROBOTS_RETRY_SECONDS,
+                 wait: Callable[[float], None] = time.sleep) -> Tuple[Optional[RobotsRules], Optional[str]]:
     """The live robots.txt. Returns its rules, or a problem when it can't be read. Google reads a missing robots.txt
-    (4xx) as no rules, and stops crawling the site when it can't get an answer (5xx, no response)."""
+    (4xx) as no rules, and stops crawling the site when it can't get an answer (5xx, 429, no response). A busy answer
+    is asked again after each of `retry_seconds`."""
     request = urllib.request.Request(f"{base}/robots.txt", headers={"User-Agent": USER_AGENT})
-    try:
-        with build_opener().open(request, timeout=TIMEOUT_SECONDS) as response:
-            return RobotsRules(response.read(MAX_HEAD_BYTES).decode("utf-8", errors="replace")), None
-    except urllib.error.HTTPError as error:
-        with error:
-            if 400 <= error.code < 500:
-                return RobotsRules(""), None
-            return None, f"robots.txt: status {error.code}, Google crawls nothing while it can't read it"
-    except Exception as error:
-        return None, f"robots.txt: no answer ({type(error).__name__}: {error})"
+    problem = ""
+    for retry in (None, *retry_seconds):
+        if retry is not None:
+            wait(retry)
+        try:
+            with build_opener().open(request, timeout=TIMEOUT_SECONDS) as response:
+                return RobotsRules(response.read(MAX_HEAD_BYTES).decode("utf-8", errors="replace")), None
+        except urllib.error.HTTPError as error:
+            with error:
+                if 400 <= error.code < 500 and error.code != 429:
+                    return RobotsRules(""), None
+                problem = f"robots.txt: status {error.code}, Google crawls nothing while it can't read it"
+                if error.code not in BUSY_STATUSES:
+                    return None, problem
+        except Exception as error:
+            problem = f"robots.txt: no answer ({type(error).__name__}: {error})"
+    return None, problem
 
 
 def main() -> int:
