@@ -37,3 +37,23 @@ test("coalesced errors have independent Remix response bodies", async () => {
 			assert.equal(await (result.reason as Response).text(), "fixture failure")
 	}
 })
+
+test("loader wiring detaches aborted callers while the shared computation retains its slot", async () => {
+	await new Promise((resolve) => setTimeout(resolve, 1100))
+	let finish!: (value: { ok: boolean }) => void
+	const loader = boundedFilterLoader(
+		async () =>
+			new Promise<{ ok: boolean }>((resolve) => {
+				finish = resolve
+			}),
+	)
+	const controller = new AbortController()
+	const pending = loader({
+		request: new Request("http://localhost/movies/top?year=2022", { signal: controller.signal }),
+	})
+	await new Promise(setImmediate)
+	controller.abort()
+	await assert.rejects(pending)
+	finish({ ok: true })
+	await new Promise(setImmediate)
+})

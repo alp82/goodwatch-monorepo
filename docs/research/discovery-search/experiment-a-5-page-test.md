@@ -68,6 +68,8 @@ For every such deployment, append the actual UTC deployment date/time, commit/ve
 | --- | --- | --- | --- |
 | 2026-11-14–2026-11-27 | Verified Googlebot 403 incident | Shared edge access failure before treatment | Baseline/early readings include recovery |
 | 2026-12-03 | Scraper flood and mitigation (see incident report for exact times) | Shared availability disturbance before treatment | Early recovery confound |
+| 2026-12-04 push; runtime deployment unverified | `ba3598dd6` (with monitoring evaluator `e338f1033`) | Shared browse/person query normalization, bounded cold work and local pressure; ten canonical title cohort URLs are outside these route controls | Possible shared availability confound; no per-arm content or sitemap change; confirm live deploy time separately |
+| Not deployed; prepared 2026-12-04 | Crawl-policy follow-up in scraper-protection worktree | Proposed browse-query robots and filter-only noindex; canonical cohort URLs excluded equally | Held until full isolated application acceptance and indexed-variant migration evidence; no live robots/noindex change claimed |
 | Not deployed at registration | Permanent scraper protection, owner-approved separate thread | Bounded filter work, pressure mode, filter-URL robots/noindex; canonical cohort URLs must receive equal treatment | Append actual deploy time/version here when shipped |
 | Not deployed at registration | Weekly sitemap regeneration repair, owner-approved separate thread | Restore regular shared sitemap refresh; no selective cohort promotion | Append actual deploy time/version and first successful refresh here |
 

@@ -55,3 +55,38 @@ test("expired public data coalesces, serves bounded stale only and cold flights 
 	releases.forEach((r) => r())
 	await Promise.all(flights)
 })
+
+test("coalesced waiter count, time and abort are bounded without releasing ongoing compute", async () => {
+	let active = 0,
+		finish!: (value: number) => void
+	const cache = createPublicFilterCache({
+		maxWaiters: 2,
+		waitMs: 15,
+		admit: () => {
+			active++
+			return () => {
+				active--
+			}
+		},
+	})
+	const controller = new AbortController()
+	const first = cache.run(
+		"slow",
+		() =>
+			new Promise<number>((resolve) => {
+				finish = resolve
+			}),
+		controller.signal,
+	)
+	const second = cache.run("slow", async () => 2)
+	await assert.rejects(cache.run("slow", async () => 3))
+	controller.abort()
+	await assert.rejects(first)
+	assert.equal(active, 1)
+	await assert.rejects(second)
+	assert.equal(cache.stats().waiters, 0)
+	assert.equal(active, 1)
+	finish(1)
+	await new Promise(setImmediate)
+	assert.equal(active, 0)
+})
