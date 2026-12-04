@@ -273,3 +273,12 @@ test("app code never reads Node's raw header lists, which still hold the edge ke
 	}
 	assert.deepEqual(hits, [])
 })
+
+test("proxy-only verified-search proof is stripped even when address restoration is disabled", () => {
+	for (const restore of [true, false]) {
+		const request = { headers: fromZone({ "gw-verified-search": "fixture-proof" }) }
+		sanitizeRequest(request, KEYS, restore)
+		assert.equal(request.headers["gw-verified-search"], undefined)
+		assert.equal(request.headers[EDGE_KEY_HEADER], undefined)
+	}
+})

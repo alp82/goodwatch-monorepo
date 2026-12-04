@@ -68,7 +68,14 @@ for (const range of CLOUDFLARE_RANGES) {
 export const EDGE_KEY_HEADER = "gw-edge-key"
 // Headers that name a client or its place. Only Cloudflare may set them; X-Client-IP is one more that address
 // helpers (remix-utils' getClientIPAddress) read first, so it never reaches the app either.
-const EDGE_HEADERS = [EDGE_KEY_HEADER, "cf-connecting-ip", "true-client-ip", "x-client-ip"] as const
+// This proxy-only credential never grants application admission or enters cache identity.
+const EDGE_HEADERS = [
+	EDGE_KEY_HEADER,
+	"gw-verified-search",
+	"cf-connecting-ip",
+	"true-client-ip",
+	"x-client-ip",
+] as const
 /** Cloudflare's country of the visitor: kept only on requests that came through the zone with its key. */
 const EDGE_COUNTRY = "cf-ipcountry"
 const MIN_KEY_LENGTH = 32

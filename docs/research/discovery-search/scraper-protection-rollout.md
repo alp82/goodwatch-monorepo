@@ -1,6 +1,6 @@
 # Scraper protection rollout
 
-Cloudflare remains unchanged. The temporary challenge and verified search crawler exception remain required.
+The temporary challenge and verified search crawler exception remain unchanged. The owner separately authorized two narrow request-header transforms for [verified-search proxy admission](verified-search-admission.md) on December 4.
 
 ## Monitoring contract
 
@@ -32,4 +32,4 @@ Focused parser, cache, admission, identity, guard, profile and shedder tests pas
 The prepared robots patterns cover browse roots and subpaths only at exact route boundaries. The matching tests and early HTTP noindex-follow tests pass, including clean canonical/data-only routes and crawler files. The owner explicitly authorized pushing the reviewed crawl patch `84a453e4b` on December 4. Runtime deployment verification and full isolated application acceptance remain separate outstanding checks. Check whether indexed filter variants need a bounded allow/noindex migration before disallowing them, and append the actual deployment timestamp and commit to the experiment log when released. The current challenge remains in place. No per-cohort title behavior, page text or sitemap content is changed.
 
 
-The follow-up [canonical crawler 429 investigation](canonical-crawler-429-2026-12.md) confirms real Google traffic at the reported failure windows but cannot yet join the exact origin rejection. The anonymous proxy in-flight gate is the leading candidate; no crawler-safe ingress fix is claimed. The reported roughly 5% canonical anonymous failures keep end-to-end availability acceptance open.
+The follow-up [canonical crawler 429 investigation](canonical-crawler-429-2026-12.md) confirms the December origin rejections came from the anonymous proxy in-flight gate. A separately attested and bounded [verified-search pool](verified-search-admission.md) is deployed; authentic post-change crawler traffic is still an observation requirement. The reported roughly 5% canonical anonymous failures keep end-to-end availability acceptance open.
