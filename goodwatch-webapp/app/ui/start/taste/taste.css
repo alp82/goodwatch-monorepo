@@ -1,0 +1,2191 @@
+/* The taste half of a guest's start page (docs/implementation/start-page-redesign.md): the loved posters, the taste
+   read from them, the recommendations it brings, and what saves it. Three places speak this one language:
+   - the page's own section under the results (TasteSection.tsx): `.taste`, its band and its row of recommendations;
+   - the dock at the foot of the screen (TasteDock.tsx): `.taste-dock`, its pill and its tray (a sheet on a phone);
+   - a phone's small grid of recommendations in both (SmallRecommendations.tsx): `.taste-small`.
+   Only transform and opacity move. Numbers the components set: `--roll-p` (a poster's place in its fan),
+   `--roll-gn` and `--roll-tn` (a fan's and the read's count), `--roll-turn` and `--roll-drop` (a fanned poster's
+   tilt), `--roll-ink` (a trait's color), `--roll-act` (the pointed trait's color), `--roll-wait` (a card's turn to
+   come up). The page's root gives `--roll-foot` (where the dock stands over the screen's foot) and the band's and
+   the recommendations' surfaces (`--roll-warm`, `--roll-warm-top`, `--roll-warm-line`, `--roll-cool`). */
+
+@keyframes taste-fade {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes taste-word-in {
+	from {
+		opacity: 0;
+		transform: translateY(5px);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The loved posters in tiny (TinyFan.tsx), in the dock's pill. A poster's place is a number, turned into a transform
+   here. */
+.taste-tinies {
+	--roll-tw: 22px;
+	--roll-th: 33px;
+	--roll-ts: 13px;
+	position: relative;
+	display: block;
+	flex: none;
+	width: calc(var(--roll-tw) + var(--roll-tn) * var(--roll-ts));
+	height: var(--roll-th);
+}
+.taste-tiny {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: block;
+	width: var(--roll-tw);
+	height: var(--roll-th);
+	transform: translateX(calc(var(--roll-p) * var(--roll-ts)));
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.taste-tiny-fly {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.taste-tiny-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1px rgb(251 191 36 / 0.9),
+		0 2px 6px rgb(0 0 0 / 0.55);
+	transform: rotate(var(--roll-turn, 0deg));
+	transform-origin: 50% 130%;
+}
+.taste-tiny-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	object-fit: cover;
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.taste-tiny[data-start-flying] {
+	z-index: 60 !important;
+	transition: none;
+}
+.taste-tiny[data-start-flying] .taste-tiny-fly {
+	will-change: transform;
+}
+.taste-tiny[data-start-born="fade"] > .taste-tiny-fly {
+	animation: taste-fade 0.3s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+	.taste-tiny {
+		transition: none;
+	}
+	.taste-tiny[data-start-born="fade"] > .taste-tiny-fly {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The loved posters as a small fan (LovedFan.tsx). A poster's place is a number, turned into a transform here; the
+   hand stands in the middle of its box whatever it holds, so the lines under it start from the middle. Each in an
+   amber ring, without a heart of its own: the hand carries one. The box that holds the fan sets a poster's size
+   (`--roll-kw`, `--roll-kh`) and the step from one to the next (`--roll-step`). */
+.taste-fan {
+	/* The room a hand of five takes; a smaller one stands in its middle. */
+	--roll-off: calc((4 - var(--roll-gn, 0)) * var(--roll-step) / 2);
+	position: relative;
+	width: calc(var(--roll-kw) + 4 * var(--roll-step));
+	height: var(--roll-kh);
+	margin: 0;
+}
+.taste-loved {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--roll-kw);
+	height: var(--roll-kh);
+	transform: translateX(calc(var(--roll-off) + var(--roll-p) * var(--roll-step)));
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.taste-loved-fly {
+	width: 100%;
+	height: 100%;
+}
+.taste-loved-one {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 6px;
+	cursor: pointer;
+	outline: none;
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.9),
+		0 6px 14px rgb(0 0 0 / 0.55);
+	transform: translateY(var(--roll-drop, 0px)) rotate(var(--roll-turn, 0deg));
+	transform-origin: 50% 110%;
+	transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A finger's target, a little larger than the poster. */
+.taste-loved-one::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.taste-loved-one img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 6px;
+	object-fit: cover;
+}
+/* A cross while the poster is lifted: a press takes it back. */
+.taste-loved-mark {
+	position: absolute;
+	top: -7px;
+	right: -7px;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(255 255 255 / 0.5),
+		0 2px 6px rgb(0 0 0 / 0.5);
+	opacity: 0;
+	transform: scale(0.6);
+	transition:
+		opacity 0.12s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.taste-loved-mark svg {
+	width: 12px;
+	height: 12px;
+	color: #fff;
+}
+.taste-loved[data-start-armed],
+.taste-loved:has(.taste-loved-one:focus-visible) {
+	z-index: 9 !important;
+}
+.taste-loved[data-start-armed] .taste-loved-one,
+.taste-loved-one:focus-visible {
+	transform: translateY(-4px) scale(1.08);
+}
+.taste-loved[data-start-armed] .taste-loved-mark,
+.taste-loved-one:focus-visible .taste-loved-mark {
+	opacity: 1;
+	transform: none;
+}
+.taste-loved-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+@media (hover: hover) {
+	.taste-loved:hover {
+		z-index: 9 !important;
+	}
+	.taste-loved:hover .taste-loved-one {
+		transform: translateY(-4px) scale(1.08);
+	}
+	.taste-loved:hover .taste-loved-mark {
+		opacity: 1;
+		transform: none;
+	}
+}
+.taste-loved-one:active {
+	transform: translateY(-3px) scale(1.04);
+}
+/* On its way from the poster that was tapped: over everything, and its place is not a glide. */
+.taste-loved[data-start-flying] {
+	z-index: 60 !important;
+	transition: none;
+	pointer-events: none;
+}
+.taste-loved[data-start-flying] .taste-loved-fly {
+	will-change: transform;
+}
+.taste-loved[data-start-born="fade"] .taste-loved-fly {
+	animation: taste-fade 0.3s ease-out both;
+}
+/* A place no loved title stands in yet. */
+.taste-loved-ghost {
+	box-sizing: border-box;
+	border: 1.5px dashed rgb(148 163 184 / 0.42);
+	border-radius: 6px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The dock (TasteDock.tsx). */
+
+/* The door: an empty stop after the results that hands the keyboard's focus to the dock. */
+[data-start-dock-door] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	outline: none;
+	pointer-events: none;
+}
+.taste-dock {
+	--roll-pill-h: 44px;
+	/* A recommendation's card in a wide screen's tray, and its height with the room under the poster. */
+	--roll-tray-card: 120px;
+	--roll-tray-cardh: calc((var(--roll-tray-card) - 8px) * 1.5 + 10px);
+	position: fixed;
+	inset: auto 0 var(--roll-foot);
+	z-index: 40;
+	display: flex;
+	justify-content: center;
+	height: var(--roll-pill-h);
+	padding-inline: 8px;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(12px);
+	transition:
+		opacity 0.18s ease-out,
+		transform 0.22s ease-out,
+		visibility 0s 0.22s;
+}
+.taste-dock[data-start-on] {
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.22s ease-out,
+		transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+/* The floor the dock stands on. A phone: what the page shows behind the pill and in the strip down to the phone's
+   own dock goes into the night, so no cut-off line of the page stands around the pill. A wide screen: the pill
+   stands alone, quiet, over whatever the page shows; under the risen tray (`--roll-tray-h`, measured) what scrolls
+   by goes into the night, so the tray is a surface of its own. */
+.taste-dock::before {
+	--roll-fade: 18px;
+	content: "";
+	position: absolute;
+	right: 0;
+	bottom: calc(var(--roll-foot) * -1);
+	left: 0;
+	height: calc(var(--roll-foot) + var(--roll-pill-h) + 8px + var(--roll-fade));
+	pointer-events: none;
+	background: linear-gradient(
+		to top,
+		rgb(8 12 24),
+		rgb(8 12 24) calc(100% - var(--roll-fade)),
+		rgb(8 12 24 / 0)
+	);
+	transition: opacity 0.25s ease-out;
+}
+@media (min-width: 1024px) {
+	.taste-dock::before {
+		--roll-fade: 64px;
+		height: calc(var(--roll-tray-h, 225px) + var(--roll-foot) + var(--roll-fade));
+		background: linear-gradient(
+			to top,
+			rgb(8 12 24),
+			rgb(8 12 24 / 0.94) calc(100% - var(--roll-fade)),
+			rgb(8 12 24 / 0)
+		);
+		opacity: 0;
+	}
+	.taste-dock[data-start-risen]::before {
+		opacity: 1;
+	}
+	/* A strip of the page's own taste band shows at the screen's foot, too little for it to take over: it goes
+	   into the night under the pill (as everything does on a phone), so the two never say the same thing at once. */
+	.taste-dock[data-start-under]:not([data-start-risen])::before {
+		--roll-fade: 14px;
+		height: calc(var(--roll-pill-h) + var(--roll-foot) + 8px + var(--roll-fade));
+		background: linear-gradient(
+			to top,
+			rgb(8 12 24),
+			rgb(8 12 24) calc(100% - var(--roll-fade)),
+			rgb(8 12 24 / 0)
+		);
+		opacity: 1;
+	}
+}
+/* A phone's sheet: the page steps back behind it. A tap there folds the sheet (and is not a tap on the page). */
+.taste-dock-scrim {
+	position: fixed;
+	inset: 0;
+	display: none;
+	pointer-events: none;
+	background: rgb(3 7 18 / 0.62);
+	opacity: 0;
+	touch-action: none;
+	transition: opacity 0.2s ease-out;
+}
+.taste-dock[data-start-shape="stack"] .taste-dock-scrim {
+	display: block;
+}
+.taste-dock[data-start-shape="stack"][data-start-risen] .taste-dock-scrim {
+	pointer-events: auto;
+	opacity: 1;
+}
+
+/* --- The pill. Its skin (night, a ring, a hair of light along the top edge) is a layer of its own, so the pill can
+   widen by a transform. */
+.taste-dock-pill {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+	height: var(--roll-pill-h);
+	border-radius: 999px;
+	transition:
+		opacity 0.18s ease-out 0.06s,
+		transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+.taste-dock[data-start-on] .taste-dock-pill {
+	pointer-events: auto;
+}
+.taste-dock[data-start-risen] .taste-dock-pill {
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+	transform: translateY(6px) scale(0.97);
+	transition:
+		opacity 0.1s ease-out,
+		transform 0.14s ease-out,
+		visibility 0s 0.14s;
+}
+.taste-dock-skin,
+.taste-tray-skin {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	pointer-events: none;
+	background: linear-gradient(to bottom, rgb(20 27 45), rgb(9 13 26));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.1),
+		inset 0 0 0 1px rgb(255 255 255 / 0.09),
+		0 14px 30px -8px rgb(0 0 0 / 0.78),
+		0 3px 8px rgb(0 0 0 / 0.45);
+}
+/* Nothing loved: three tiny places and where taps go. */
+.taste-dock-empty {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	height: 100%;
+	padding: 0 18px 0 13px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	color: rgb(229 231 235);
+}
+.taste-dock-slots {
+	display: flex;
+	gap: 3px;
+	margin-right: 2px;
+}
+.taste-dock-slots i {
+	display: block;
+	width: 17px;
+	height: 25px;
+	border: 1.5px dashed rgb(107 114 128);
+	border-radius: 4px;
+	transform-origin: 50% 130%;
+}
+.taste-dock-slots i:nth-child(1) {
+	transform: rotate(-7deg);
+}
+.taste-dock-slots i:nth-child(3) {
+	transform: rotate(7deg);
+}
+/* Loved: the tiny fan, the taste's words, the way up. One button. */
+.taste-dock-main {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	height: 100%;
+	padding: 0 7px 0 15px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+}
+.taste-dock-main:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+/* The tiny posters are a picture, never a target: one that flies in from under the pointer must not count as the
+   pointer resting on the pill. */
+.taste-tinies.taste-dock-fan {
+	--roll-ts: 9px;
+	margin-right: 2px;
+	pointer-events: none;
+}
+/* The hand's one heart, on its first poster's corner. */
+.taste-tinies-heart {
+	position: absolute;
+	top: -6px;
+	left: -7px;
+	z-index: 20;
+	width: 14px;
+	height: 14px;
+	color: #fbbf24;
+	filter: drop-shadow(0 0 1px rgb(3 7 18)) drop-shadow(0 0 1.5px rgb(3 7 18));
+}
+/* A phone: the traits by their short names, on two lines where one is too short for them. */
+.taste-dock-words {
+	display: flex;
+	flex: 0 1 auto;
+	flex-wrap: wrap;
+	align-content: center;
+	gap: 0 8px;
+	min-width: 0;
+	max-height: 34px;
+	overflow: hidden;
+	font-size: 13.5px;
+	line-height: 17px;
+	transition: opacity 0.2s ease-out;
+}
+.taste-dock-words[data-start-reading] {
+	opacity: 0.55;
+}
+.taste-dock-words b {
+	display: inline-block;
+	font-weight: 700;
+	letter-spacing: -0.005em;
+	animation: taste-word-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: calc(var(--i, 0) * 70ms);
+}
+.taste-dock-words > i {
+	display: none;
+	font-style: normal;
+	font-weight: 700;
+	color: rgb(107 114 128);
+}
+.taste-dock-long {
+	display: none;
+}
+.taste-dock-wait {
+	font-size: 13px;
+	color: rgb(156 163 175);
+}
+/* The way up. Until the tray has been seen it says what is there ("See what fits"), lit; after that it is quiet. */
+.taste-dock-more {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	height: 28px;
+	padding: 0 6px 0 11px;
+	border-radius: 999px;
+	white-space: nowrap;
+	font-size: 13px;
+	font-weight: 700;
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+	animation: taste-fade 0.4s ease-out 0.5s both;
+}
+.taste-dock-more-seen {
+	display: none;
+}
+.taste-dock-more[data-start-more="seen"] {
+	width: 28px;
+	padding: 0;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	background: none;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	animation: none;
+}
+.taste-dock-more[data-start-more="seen"] .taste-dock-more-new {
+	display: none;
+}
+.taste-dock-more svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+	.taste-dock-main:hover .taste-dock-more {
+		color: #fff;
+		background: rgb(255 255 255 / 0.14);
+	}
+	.taste-dock-main:hover .taste-dock-more[data-start-more="seen"] {
+		background: rgb(255 255 255 / 0.07);
+	}
+	.taste-dock-main:hover .taste-dock-more svg {
+		transform: translateY(-2px);
+	}
+}
+.taste-dock-main:active .taste-dock-more {
+	background: rgb(255 255 255 / 0.16);
+}
+/* --- What saves the taste, on the pill: the small amber button, from three loved on. A phone's pill is short: it
+   shows it once the tray has been seen (until then the pill's end says "See what fits"; the sheet has the button). */
+.taste-cap-pill {
+	display: none;
+	flex: none;
+	align-items: center;
+	margin: 0 7px 0 1px;
+	animation: taste-cap-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+}
+.taste-dock[data-start-seen] .taste-cap-pill {
+	display: flex;
+}
+@keyframes taste-cap-in {
+	from {
+		opacity: 0;
+		transform: translateX(-10px) scale(0.94);
+	}
+}
+.taste-cap-btn {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	height: 30px;
+	padding: 0 13px;
+	white-space: nowrap;
+	font-size: 13px;
+	outline: none;
+}
+.taste-cap-btn:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fff;
+}
+.taste-cap-long {
+	display: none;
+}
+
+/* --- The tray. A phone: a sheet, stacked: the taste (the loved posters in the heading's line, the trait columns),
+   the recommendations as a small grid, and the foot that saves the taste. It never grows into the site's header. */
+.taste-tray {
+	position: absolute;
+	inset: auto 8px 0;
+	isolation: isolate;
+	box-sizing: border-box;
+	display: grid;
+	grid-template:
+		"taste" auto
+		"recs" auto
+		"end" auto
+		/ minmax(0, 1fr);
+	row-gap: 12px;
+	max-width: 560px;
+	margin-inline: auto;
+	padding: 22px 14px 0;
+	border-radius: 22px;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(26px);
+	touch-action: none;
+	transition:
+		opacity 0.14s ease-out,
+		transform 0.2s ease-out,
+		visibility 0s 0.2s;
+}
+.taste-dock[data-start-risen] .taste-tray {
+	pointer-events: auto;
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.14s ease-out,
+		transform 0.36s cubic-bezier(0.2, 0.85, 0.25, 1.04),
+		visibility 0s;
+}
+.taste-tray-skin {
+	background: linear-gradient(to bottom, rgb(24 31 51), rgb(13 18 33));
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.12),
+		inset 0 0 0 1px rgb(255 255 255 / 0.1),
+		0 -14px 40px -14px rgb(0 0 0 / 0.7),
+		0 14px 30px -8px rgb(0 0 0 / 0.78);
+}
+/* The sheet's grip: it goes with a pull down. */
+.taste-tray-grip {
+	position: absolute;
+	top: 7px;
+	left: calc(50% - 18px);
+	width: 36px;
+	height: 4px;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.22);
+}
+.taste-tray-zone {
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+}
+.taste-tray-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 18px;
+	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 700;
+	line-height: 18px;
+	color: #fff;
+}
+.taste-tray-title svg {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	color: rgb(148 163 184);
+}
+/* Your taste (TrayTaste.tsx). A poster that flies in stands over the tray's other zones. */
+.taste-tray-taste {
+	grid-area: taste;
+}
+.taste-tray-taste:has([data-start-flying]) {
+	z-index: 5;
+}
+/* A wide screen's tray: the fan in the middle, one short line per trait down to its column. */
+.taste-read {
+	--roll-kw: 48px;
+	--roll-kh: 72px;
+	--roll-step: 26px;
+	display: grid;
+	grid-template-rows: auto minmax(18px, 1fr) auto;
+	justify-items: center;
+}
+.taste-read-fan {
+	display: flex;
+	justify-content: center;
+	padding-top: 2px;
+}
+.taste-read-hand {
+	position: relative;
+}
+/* The hand's one heart: on the corner of its first poster (it glides with the hand). */
+.taste-read-heart {
+	position: absolute;
+	top: -7px;
+	left: -8px;
+	z-index: 30;
+	width: 20px;
+	height: 20px;
+	padding: 4px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 2px 6px rgb(0 0 0 / 0.5);
+	pointer-events: none;
+	transform: translateX(calc((4 - var(--roll-gn, 0)) * var(--roll-step) / 2));
+	transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.taste-read-lines {
+	position: relative;
+	justify-self: stretch;
+	margin-top: 5px;
+}
+.taste-read-lines svg {
+	position: absolute;
+	inset: 0 0 5px;
+	display: block;
+	width: 100%;
+	height: calc(100% - 5px);
+	overflow: visible;
+}
+.taste-read-lines path {
+	fill: none;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	vector-effect: non-scaling-stroke;
+	opacity: 0.8;
+	animation: taste-fade 0.5s ease-out 0.15s both;
+}
+.taste-read-lines i {
+	position: absolute;
+	bottom: 2px;
+	width: 6px;
+	height: 6px;
+	margin-left: -3px;
+	border-radius: 999px;
+	animation: taste-fade 0.5s ease-out 0.25s both;
+}
+/* The taste as columns, one per trait (`--roll-tn` of them): the sentence's small words, the trait's own words in
+   its color, its mark. In a wide screen's tray and, set left and close, in a phone's sheet (`.taste-compact-cols`). */
+.taste-read-cols {
+	display: grid;
+	grid-template-columns: repeat(var(--roll-tn), minmax(0, 1fr));
+	grid-template-rows: auto auto auto;
+	justify-self: stretch;
+	margin: 3px 0 0;
+	text-align: center;
+	transition: opacity 0.2s ease-out;
+}
+.taste-read[data-start-reading] .taste-read-cols {
+	opacity: 0.6;
+}
+.taste-read-pre,
+.taste-read-post {
+	font-size: 12px;
+	line-height: 15px;
+	font-weight: 400;
+	color: rgb(156 163 175);
+	text-wrap: balance;
+}
+.taste-read-pre {
+	grid-row: 1;
+	align-self: end;
+	padding: 0 5px 1px;
+}
+/* A trait's own words, and right under them what they describe ("stories"). */
+.taste-read-body {
+	grid-row: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding-inline: 5px;
+}
+.taste-read-word {
+	padding-bottom: 2px;
+	font-size: 21px;
+	font-weight: 800;
+	line-height: 1.12;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+	animation: taste-word-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.taste-read-cols[data-start-size="mid"] .taste-read-word {
+	font-size: 18px;
+}
+.taste-read-cols[data-start-size="small"] .taste-read-word {
+	font-size: 16px;
+}
+.taste-read-cols[data-start-size="tiny"] .taste-read-word {
+	font-size: 14px;
+	line-height: 1.16;
+}
+.taste-read-wait {
+	font-size: 13px;
+	line-height: 20px;
+	color: rgb(156 163 175);
+}
+/* A trait's words are its button: pointing at it, or a tap, shows its recommendations. Its mark stands under its
+   column; the line starts there. The other traits' words step back (never a card). */
+.taste-read-say {
+	position: relative;
+	border-radius: 8px;
+	cursor: pointer;
+	outline: none;
+	transition: opacity 0.2s ease-out;
+}
+.taste-read-pre {
+	transition: opacity 0.2s ease-out;
+}
+/* A finger's target: the column's small words above it, and down to its mark. */
+.taste-read-say::before {
+	content: "";
+	position: absolute;
+	inset: -20px 0 -14px;
+}
+.taste-read-say:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.taste-read-cols[data-start-active] :is(.taste-read-say, .taste-read-pre):not([data-start-on]) {
+	opacity: 0.45;
+}
+.taste-read-mark {
+	grid-row: 3;
+	justify-self: center;
+	width: 24px;
+	height: 3px;
+	margin-top: 9px;
+	border-radius: 999px;
+	transition:
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+}
+.taste-read-cols[data-start-active] .taste-read-mark:not([data-start-on]) {
+	opacity: 0.35;
+}
+.taste-read-mark[data-start-on] {
+	transform: scaleX(1.5);
+}
+/* Recommended for you. A wide screen's tray: one row of plain poster cards at the site's card size, under each a
+   thin bar in the colors of the traits the card has. (A phone's sheet has the small grid: `.taste-small`.) */
+.taste-tray-recs {
+	grid-area: recs;
+}
+.taste-tray-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 18px;
+}
+.taste-tray-title .taste-tray-recs-icon {
+	color: rgb(226 232 240);
+}
+/* A quiet text button: "Try again" where the recommendations couldn't be read. */
+.taste-tray-link {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	height: 24px;
+	margin-block: -3px;
+	padding: 0 8px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	white-space: nowrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: rgb(209 213 219);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+@media (hover: hover) {
+	.taste-tray-link:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.07);
+	}
+}
+.taste-tray-link:focus-visible,
+.taste-tray-fold:focus-visible {
+	color: #fff;
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.taste-tray-row {
+	position: relative;
+	display: flex;
+	gap: 10px;
+	margin: 8px 0 0;
+}
+.taste-tray-place {
+	position: relative;
+	flex: none;
+	width: var(--roll-tray-card);
+}
+.taste-tray-card {
+	position: relative;
+	width: var(--roll-tray-card);
+	height: var(--roll-tray-cardh);
+	transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A trait is pointed at: its cards rise. */
+.taste-tray-place[data-start-hit] .taste-tray-card {
+	transform: translateY(-4px);
+}
+/* A place without its card yet. */
+.taste-tray-ghost {
+	position: absolute;
+	inset: 0 4px 10px;
+	border: 2px dashed rgb(55 65 81);
+	border-radius: 8px;
+	transition: opacity 0.2s ease-out;
+}
+.taste-tray-place:nth-child(n + 3) .taste-tray-ghost {
+	border-color: rgb(55 65 81 / 0.7);
+}
+.taste-tray-place[data-on] .taste-tray-ghost {
+	opacity: 0;
+}
+.taste-tray-row[aria-busy] .taste-tray-place:not([data-on]) .taste-tray-ghost {
+	animation: taste-place-wait 1.1s ease-in-out infinite alternate;
+}
+@keyframes taste-place-wait {
+	from {
+		opacity: 0.45;
+	}
+}
+/* A card comes up in its place, after `--roll-wait`. */
+.taste-tray-pick {
+	position: absolute;
+	inset: 0;
+	animation: taste-card-in 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--roll-wait, 0ms);
+}
+@keyframes taste-card-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px) scale(0.96);
+	}
+}
+.taste-tray-bar {
+	display: flex;
+	gap: 3px;
+	height: 3px;
+	margin: 0 4px;
+}
+.taste-tray-bar i {
+	display: block;
+	flex: 1;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.08);
+	transition: opacity 0.2s ease-out;
+	animation: taste-fade 0.4s ease-out 0.3s both;
+}
+.taste-tray[data-start-active] .taste-tray-bar i[data-start-has]:not([data-start-on]) {
+	opacity: 0.3;
+}
+/* The foot (a wide screen: the right end): the count to three, then what saves the taste. On the tray's own
+   surface, set off by a hairline. */
+.taste-tray-end {
+	grid-area: end;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-height: 60px;
+	margin-inline: -14px;
+	padding: 12px 14px 14px;
+	border-top: 1px solid rgb(255 255 255 / 0.09);
+}
+.taste-save-say {
+	min-width: 0;
+}
+.taste-save-line {
+	font-size: 12.5px;
+	line-height: 17px;
+	color: rgb(156 163 175);
+	text-wrap: pretty;
+}
+.taste-save-wait {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+}
+/* The count to three: a place per loved title, as on the empty pill. */
+.taste-save-count {
+	display: flex;
+	flex: none;
+	gap: 3px;
+}
+.taste-save-count i {
+	display: block;
+	width: 13px;
+	height: 19px;
+	border: 1.5px dashed rgb(107 114 128);
+	border-radius: 3px;
+}
+.taste-save-count i[data-on] {
+	border: 0;
+	background: #fbbf24;
+}
+.taste-tray-fold {
+	position: absolute;
+	top: 12px;
+	right: 10px;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	cursor: pointer;
+	outline: none;
+	color: rgb(209 213 219);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	transition:
+		background-color 0.15s ease-out,
+		color 0.15s ease-out;
+}
+.taste-tray-fold svg {
+	width: 16px;
+	height: 16px;
+}
+/* A finger's target, larger than the mark. */
+.taste-tray-fold::before {
+	content: "";
+	position: absolute;
+	inset: -8px;
+}
+@media (hover: hover) {
+	.taste-tray-fold:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+}
+.taste-tray-fold:active {
+	background: rgb(255 255 255 / 0.14);
+}
+/* From 640 px the pill has room for the traits' words as the sentence says them, on one line, for "Recommendations"
+   and for the button that saves the taste. */
+@media (min-width: 640px) {
+	.taste-dock {
+		--roll-pill-h: 46px;
+	}
+	.taste-tinies.taste-dock-fan {
+		--roll-ts: 13px;
+	}
+	.taste-dock-words {
+		display: block;
+		max-height: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 15px;
+		line-height: 22px;
+	}
+	.taste-dock-words > i {
+		display: inline;
+		margin-inline: 8px;
+	}
+	.taste-dock-long {
+		display: inline;
+	}
+	.taste-dock-short {
+		display: none;
+	}
+	.taste-dock-more,
+	.taste-dock-more[data-start-more="seen"] {
+		width: auto;
+		height: 30px;
+		padding: 0 8px 0 12px;
+	}
+	.taste-dock-more[data-start-more="seen"] .taste-dock-more-seen {
+		display: inline;
+	}
+	.taste-cap-pill {
+		display: flex;
+	}
+	.taste-cap-long {
+		display: inline;
+	}
+	.taste-cap-short {
+		display: none;
+	}
+}
+/* From 1024 px: no dock of the phone's under it, no sheet. The tray is one row on one grid: the taste (`--roll-ttw`
+   wide), the cards (three, four from 1280 px), the right end (`--roll-tend`). The headings share a line; the fan's
+   top edge is the cards', and the columns' foot the bars'. */
+@media (min-width: 1024px) {
+	.taste-dock {
+		--roll-ttw: 336px;
+		--roll-tend: 196px;
+	}
+	.taste-tray {
+		grid-template: "taste recs end" auto / var(--roll-ttw) auto var(--roll-tend);
+		gap: 0 28px;
+		width: fit-content;
+		max-width: calc(100% - 16px);
+		padding: 10px 0 10px 20px;
+		border-radius: 20px;
+		touch-action: auto;
+	}
+	.taste-tray-grip {
+		display: none;
+	}
+	.taste-tray-title {
+		height: 16px;
+		line-height: 16px;
+	}
+	.taste-tray-head {
+		line-height: 16px;
+	}
+	.taste-tray-taste {
+		display: grid;
+		grid-template-rows: 16px minmax(0, 1fr);
+		row-gap: 8px;
+	}
+	.taste-read-pre,
+	.taste-read-post {
+		font-size: 12.5px;
+		line-height: 16px;
+	}
+	.taste-read-body {
+		padding-inline: 2px;
+	}
+	.taste-read-word {
+		font-size: 24px;
+	}
+	.taste-read-cols[data-start-size="mid"] .taste-read-word {
+		font-size: 21px;
+	}
+	.taste-read-cols[data-start-size="small"] .taste-read-word {
+		font-size: 18px;
+	}
+	.taste-read-cols[data-start-size="tiny"] .taste-read-word {
+		font-size: 15px;
+	}
+	.taste-tray-end {
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: flex-end;
+		gap: 12px;
+		min-height: 0;
+		margin: -10px 0;
+		padding: 46px 14px 14px;
+		border-top: 0;
+		border-left: 1px solid rgb(255 255 255 / 0.09);
+	}
+	.taste-save-wait {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+	}
+	.taste-save-line {
+		margin-top: 3px;
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.taste-tray-fold {
+		top: 8px;
+		right: 8px;
+		width: 28px;
+		height: 28px;
+	}
+}
+@media (min-width: 1280px) {
+	.taste-dock {
+		--roll-ttw: 408px;
+		--roll-tend: 204px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.taste-dock,
+	.taste-dock[data-start-on],
+	.taste-dock-pill,
+	.taste-dock[data-start-risen] .taste-dock-pill,
+	.taste-tray,
+	.taste-dock[data-start-risen] .taste-tray {
+		transform: none;
+		transition:
+			opacity 0.15s ease-out,
+			visibility 0s;
+	}
+	.taste-dock-words b,
+	.taste-read-word,
+	.taste-cap-pill,
+	.taste-tray-pick {
+		animation: taste-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.taste-tray-row[aria-busy] .taste-tray-place:not([data-on]) .taste-tray-ghost,
+	.taste-loved[data-start-born="fade"] .taste-loved-fly {
+		animation: none;
+	}
+	.taste-tray-card,
+	.taste-read-say,
+	.taste-read-pre,
+	.taste-read-mark,
+	.taste-tray-bar i,
+	.taste-loved,
+	.taste-loved-one,
+	.taste-loved-mark,
+	.taste-read-heart,
+	.taste-dock-more,
+	.taste-dock-more svg,
+	.taste-tray-link,
+	.taste-tray-ghost,
+	.taste-tray-fold,
+	.taste-dock-scrim {
+		transition: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   The page's own section (TasteSection.tsx). Two worlds, split by the taste band.
+   - `.taste-band`: the split. Full width, the last warm surface: the room's lamp light on the floor. Its foot is the
+     horizon; each trait has a short mark on it.
+   - `.taste-cool`: under it, from edge to edge: flat, cooler, darker. No panel, no tray, no frames. It ends in a
+     hairline and the page is night again.
+   One grid from 1024 px: the results' own left and right edges, in the recommendations' columns (`--roll-rn`, one
+   more than the results have, so a card is a step smaller): the loved posters and the section's heading in the first
+   column, the traits over the cards, what saves the taste at the right end. Stacked below that.
+   The section is a size container: `100cqw` is the page's width, as on the stage. */
+.taste {
+	position: relative;
+	container-type: inline-size;
+}
+@media (min-width: 1024px) {
+	.taste {
+		--roll-rn: 7;
+		/* The page's gutter and the gap between two columns. */
+		--roll-hpad: 32px;
+		--roll-hgx: 14px;
+		/* The air between the horizon and the cards, and how far a pointed trait's cards rise into it. */
+		--roll-air: 26px;
+		--roll-lift: 5px;
+		/* The grid's width, and one column of it: a card's width. */
+		--roll-hcol: calc(min(100cqw, 1280px) - var(--roll-hpad) * 2);
+		--roll-rw: calc((var(--roll-hcol) - (var(--roll-rn) - 1) * var(--roll-hgx)) / var(--roll-rn));
+	}
+}
+@media (min-width: 1280px) {
+	.taste {
+		--roll-rn: 8;
+	}
+}
+/* --- The band. */
+.taste-band {
+	position: relative;
+	z-index: 1;
+	background: linear-gradient(to bottom, var(--roll-warm-top), var(--roll-warm));
+	box-shadow: inset 0 1px 0 var(--roll-warm-line);
+}
+.taste-band-in {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	padding-block: 16px 0;
+}
+.taste[data-start-taste="empty"] .taste-band-in {
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	column-gap: 16px;
+	padding-block: 16px;
+}
+/* The loved posters: upright, side by side, in the amber ring (LovedFan.tsx, flat). */
+.taste-band-loved {
+	--roll-kw: 40px;
+	--roll-kh: 60px;
+	--roll-step: 46px;
+	position: relative;
+	height: var(--roll-kh);
+}
+.taste-band-loved .taste-fan {
+	--roll-off: 0px;
+	width: calc(var(--roll-kw) + var(--roll-gn, 2) * var(--roll-step));
+}
+.taste-band-loved .taste-loved-one {
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.9),
+		0 4px 10px rgb(0 0 0 / 0.4);
+}
+.taste-band-loved .taste-loved-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+/* The band's one heart, on the corner of its first poster. */
+.taste-heart {
+	position: absolute;
+	top: -7px;
+	left: -8px;
+	z-index: 30;
+	width: 20px;
+	height: 20px;
+	padding: 4px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18);
+	box-shadow:
+		inset 0 0 0 1.5px rgb(251 191 36 / 0.6),
+		0 2px 6px rgb(0 0 0 / 0.5);
+	pointer-events: none;
+	animation: taste-fade 0.3s ease-out both;
+}
+/* Nothing loved yet: one line. */
+.taste-empty {
+	max-width: 30em;
+	font-size: 14.5px;
+	line-height: 21px;
+	color: rgb(209 213 219);
+	text-wrap: balance;
+}
+.taste-reading {
+	margin-top: 12px;
+	padding-bottom: 16px;
+	color: rgb(156 163 175);
+}
+/* The taste: a column per trait (`--roll-tn` of them). The sentence's small words, then the trait's own, large, in
+   its color (`--roll-ink`); read across they say the read's sentence. Each is a button: it shows which
+   recommendations have the trait. */
+.taste-traits {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--roll-tn), minmax(0, 1fr));
+	column-gap: 10px;
+	margin: 12px 0 0;
+	padding-bottom: 16px;
+	transition: opacity 0.2s ease-out;
+}
+.taste-traits[data-start-reading] {
+	opacity: 0.6;
+}
+.taste-trait {
+	min-width: 0;
+}
+.taste-say {
+	display: block;
+	width: 100%;
+	border-radius: 8px;
+	cursor: pointer;
+	outline: none;
+	text-align: left;
+	transition: opacity 0.2s ease-out;
+}
+.taste-say:focus-visible {
+	box-shadow: 0 0 0 2px #fbbf24;
+}
+.taste-pre,
+.taste-post {
+	font-size: 12.5px;
+	font-weight: 400;
+	line-height: 17px;
+	color: rgb(156 163 175);
+}
+.taste-pre {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.taste-body {
+	display: block;
+	margin-top: 1px;
+}
+.taste-word {
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.12;
+	letter-spacing: -0.01em;
+	color: var(--roll-ink);
+	animation: taste-word-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.taste-traits[data-start-size="mid"] .taste-word {
+	font-size: 18px;
+}
+.taste-traits[data-start-size="small"] .taste-word {
+	font-size: 16px;
+}
+.taste-traits[data-start-size="tiny"] .taste-word {
+	font-size: 14.5px;
+	line-height: 1.16;
+}
+.taste-post {
+	white-space: nowrap;
+}
+/* A trait is pointed at: the others step back. */
+.taste[data-start-active] .taste-trait:not([data-start-on]) .taste-say {
+	opacity: 0.45;
+}
+/* A trait's mark on the horizon (stacked: on the band's foot, under the traits). */
+.taste-mark {
+	position: absolute;
+	bottom: -1.5px;
+	width: 24px;
+	height: 3px;
+	border-radius: 999px;
+	background: var(--roll-ink);
+	transition:
+		transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+	transform-origin: 0 50%;
+}
+.taste[data-start-active] .taste-trait:not([data-start-on]) .taste-mark {
+	opacity: 0.35;
+}
+.taste-trait[data-start-on] .taste-mark {
+	transform: scaleX(1.6);
+}
+/* What saves the taste (SaveTaste.tsx): "Save your taste", "It's free", and the amber button. One line of words
+   until three are loved. A wide screen: the band's right end. Stacked: the section's foot, under the grid, set off
+   by a hairline (as in the dock's sheet). */
+.taste-end {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-width: 0;
+}
+.taste-end[data-start-place="band"] {
+	display: none;
+}
+.taste-end[data-start-place="foot"] {
+	min-height: 48px;
+	margin-top: 18px;
+	padding-top: 16px;
+	border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.taste-end[data-start-cap="wait"][data-start-place="foot"] {
+	min-height: 0;
+	margin-top: 14px;
+	padding-top: 12px;
+}
+.taste-wait {
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+	text-wrap: pretty;
+}
+.taste-cta-words {
+	min-width: 0;
+}
+.taste-cta-title {
+	white-space: nowrap;
+	font-size: 17px;
+	font-weight: 800;
+	line-height: 21px;
+	letter-spacing: -0.005em;
+	color: #fff;
+}
+.taste-cta-line {
+	white-space: nowrap;
+	font-size: 13px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+/* The button that saves the taste: the site's showy amber pill (flat amber-400, near-black bold text, a dark disc
+   with the icon, a shadow with an amber glow, a slow float), at this row's height. */
+.taste-cta-go {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	height: 48px;
+	padding: 0 20px 0 7px;
+	border-radius: 999px;
+	cursor: pointer;
+	text-shadow: none;
+	color: rgb(3 7 18);
+	background: rgb(251 191 36);
+	box-shadow:
+		0 10px 24px rgb(0 0 0 / 0.5),
+		0 6px 24px rgb(251 191 36 / 0.32);
+	outline: none;
+	animation: taste-cta-float 4.5s ease-in-out infinite;
+	transition:
+		scale 0.25s cubic-bezier(0.22, 0.75, 0.18, 1),
+		background-color 0.15s ease-out;
+}
+.taste-cta-go:hover {
+	scale: 1.03;
+	background: rgb(252 211 77);
+}
+.taste-cta-go:active {
+	scale: 0.98;
+}
+.taste-cta-go:focus-visible {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 10px 24px rgb(0 0 0 / 0.5);
+}
+@keyframes taste-cta-float {
+	50% {
+		translate: 0 -5px;
+	}
+}
+.taste-cta-go-icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 999px;
+	color: rgb(252 211 77);
+	background: rgb(3 7 18);
+}
+.taste-cta-go-icon svg {
+	width: 20px;
+	height: 20px;
+}
+.taste-cta-go-label {
+	white-space: nowrap;
+	font-family: Gabarito, ui-sans-serif, system-ui, sans-serif;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.02em;
+}
+/* The line along the horizon, from a trait's mark to the cards that have the trait (from 1024 px). */
+.taste-run {
+	position: absolute;
+	bottom: -2px;
+	z-index: 2;
+	height: 3px;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--roll-act);
+	animation: taste-run 0.32s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+@keyframes taste-run {
+	from {
+		transform: scaleX(0.02);
+	}
+}
+/* --- Under the horizon. */
+.taste-cool {
+	position: relative;
+	background: var(--roll-cool);
+	box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.06);
+}
+.taste-cool-in {
+	padding-block: 20px 26px;
+}
+.taste-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-width: 0;
+}
+.taste .taste-heading {
+	text-wrap: balance;
+}
+/* A wide screen's row: the cards stand in the section's own columns, beside the heading. */
+.taste-rail {
+	display: contents;
+}
+.taste-recs {
+	position: relative;
+	grid-column: 2 / -1;
+	display: grid;
+	grid-template-columns: subgrid;
+	gap: 0 var(--roll-hgx);
+	margin: 0;
+	padding: var(--roll-air) 0 0;
+	overflow-anchor: none;
+}
+.taste-rec {
+	position: relative;
+	min-width: 0;
+}
+.taste-card {
+	position: relative;
+	height: calc((var(--roll-rw) - 8px) * 1.5 + 10px);
+	transition:
+		transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.2s ease-out;
+}
+/* A place without its card yet: a flat, quiet shape (no frame). */
+.taste-ghost {
+	position: absolute;
+	inset: 0 4px 10px;
+	border-radius: 8px;
+	background: rgb(255 255 255 / 0.035);
+	transition: opacity 0.2s ease-out;
+}
+.taste-rec[data-on] .taste-ghost {
+	opacity: 0;
+}
+.taste-recs[aria-busy] .taste-rec:not([data-on]) .taste-ghost {
+	animation: taste-place-wait 1.1s ease-in-out infinite alternate;
+}
+.taste-pick {
+	position: absolute;
+	inset: 0;
+	animation: taste-card-in 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--roll-wait, 0ms);
+}
+/* What a card has of the taste: a thin bar in those traits' colors. */
+.taste-bar {
+	display: flex;
+	gap: 3px;
+	height: 3px;
+	margin: 0 4px;
+	transition: opacity 0.2s ease-out;
+}
+.taste-bar i {
+	display: block;
+	flex: 1;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.07);
+	transition: opacity 0.2s ease-out;
+	animation: taste-fade 0.4s ease-out 0.3s both;
+}
+/* A trait is pointed at: its cards rise, each on a short line from the horizon. The other cards stay as they are
+   (a poster is never dimmed); only the other traits' words and bar marks step back. */
+.taste[data-start-active] .taste-bar i[data-start-has]:not([data-start-on]) {
+	opacity: 0.3;
+}
+.taste-rec[data-start-hit] .taste-card {
+	transform: translateY(calc(var(--roll-lift) * -1));
+}
+.taste-drop {
+	position: absolute;
+	top: calc(var(--roll-air) * -1);
+	left: calc(50% - 1px);
+	width: 2px;
+	height: calc(var(--roll-air) - var(--roll-lift) - 1px);
+	border-radius: 0 0 2px 2px;
+	pointer-events: none;
+	background: var(--roll-act, transparent);
+	opacity: 0;
+	transform: scaleY(0);
+	transform-origin: 50% 0;
+	transition:
+		transform 0.2s ease-out,
+		opacity 0.1s ease-out;
+}
+.taste-rec[data-start-hit] .taste-drop {
+	opacity: 1;
+	transform: none;
+	transition:
+		transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.14s,
+		opacity 0.1s ease-out 0.14s;
+}
+/* Stacked, and in a phone's sheet: a tap on a trait's word runs its line to its recommendations, as a wide screen's
+   hover does. The heading stands between the traits and the grid, so the line is a wire of three stretches
+   (wire.ts): along from the trait's mark to the left gutter (the run), down the gutter (the riser), and over each
+   row's cards that have the trait (a bus, `.taste-small-bus`); then each of those cards' short drop, and the card
+   rises. */
+.taste-wire {
+	position: absolute;
+	z-index: 3;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--roll-act);
+}
+.taste-wire-run {
+	height: 3px;
+	transform-origin: 100% 50%;
+	animation: taste-wire-x 0.2s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+.taste-wire-riser {
+	width: 2px;
+	transform-origin: 50% 0;
+	animation: taste-wire-y 0.18s ease-out 0.16s both;
+}
+@keyframes taste-wire-x {
+	from {
+		transform: scaleX(0.02);
+	}
+}
+@keyframes taste-wire-y {
+	from {
+		transform: scaleY(0);
+	}
+}
+/* --- From 1024 px: one row on one grid. */
+@media (min-width: 1024px) {
+	.taste-band-in,
+	.taste[data-start-taste="empty"] .taste-band-in {
+		grid-template-columns: repeat(var(--roll-rn), minmax(0, 1fr));
+		align-items: center;
+		column-gap: var(--roll-hgx);
+		min-height: 92px;
+		padding-block: 13px 16px;
+	}
+	.taste-band-loved {
+		--roll-kw: 42px;
+		--roll-kh: 63px;
+		--roll-step: min(
+			48px,
+			calc((var(--roll-rw) - var(--roll-kw) - 3px) / max(var(--roll-gn, 2), 1))
+		);
+		grid-column: 1;
+	}
+	.taste-traits,
+	.taste-empty {
+		grid-column: 2 / -3;
+	}
+	.taste-traits {
+		position: static;
+		column-gap: var(--roll-hgx);
+		margin: 0;
+		padding: 0;
+	}
+	.taste-empty {
+		font-size: 15.5px;
+		line-height: 22px;
+	}
+	.taste-reading {
+		margin-top: 0;
+		padding-bottom: 0;
+	}
+	.taste-say {
+		padding-right: 10px;
+	}
+	.taste-pre,
+	.taste-post {
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.taste-word {
+		font-size: 24px;
+	}
+	.taste-traits[data-start-size="mid"] .taste-word {
+		font-size: 21px;
+	}
+	.taste-traits[data-start-size="small"] .taste-word {
+		font-size: 18px;
+	}
+	.taste-traits[data-start-size="tiny"] .taste-word {
+		font-size: 16px;
+	}
+	.taste-mark {
+		width: 28px;
+	}
+	.taste-run {
+		bottom: -1.5px;
+	}
+	.taste-end[data-start-place="foot"] {
+		display: none;
+	}
+	.taste-end[data-start-place="band"] {
+		grid-column: -3 / -1;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 9px;
+	}
+	/* The title and its subtitle share a line here, so the band stays a slim row. */
+	.taste-band-save {
+		display: flex;
+		align-items: baseline;
+		gap: 9px;
+	}
+	.taste-wait {
+		max-width: 15em;
+	}
+
+	.taste-cool-in {
+		display: grid;
+		grid-template-columns: repeat(var(--roll-rn), minmax(0, 1fr));
+		column-gap: var(--roll-hgx);
+		padding-block: 0 30px;
+	}
+	.taste-head {
+		grid-column: 1;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: flex-start;
+		gap: 10px;
+		padding-top: calc(var(--roll-air) + 1px);
+	}
+	.taste .taste-heading {
+		font-size: 19px;
+		line-height: 1.16;
+	}
+	.taste-heading span {
+		display: block;
+	}
+	.taste-retry {
+		margin-left: -8px;
+		white-space: normal;
+		height: auto;
+		padding-block: 4px;
+		border-radius: 8px;
+		text-align: left;
+	}
+	/* Six cards beside the heading; seven from 1280 px. */
+	.taste-rec:nth-child(n + 7) {
+		display: none;
+	}
+}
+@media (min-width: 1280px) {
+	.taste-word {
+		font-size: 27px;
+	}
+	.taste-traits[data-start-size="mid"] .taste-word {
+		font-size: 24px;
+	}
+	.taste-traits[data-start-size="small"] .taste-word {
+		font-size: 20px;
+	}
+	.taste-traits[data-start-size="tiny"] .taste-word {
+		font-size: 17px;
+	}
+	.taste .taste-heading {
+		font-size: 20px;
+	}
+	.taste-rec:nth-child(n + 7) {
+		display: block;
+	}
+	.taste-rec:nth-child(n + 8) {
+		display: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.taste-run,
+	.taste-wire,
+	.taste-pick,
+	.taste-word,
+	.taste-heart {
+		animation: taste-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.taste-recs[aria-busy] .taste-rec:not([data-on]) .taste-ghost,
+	.taste-cta-go {
+		animation: none;
+	}
+	.taste-card,
+	.taste-drop,
+	.taste-rec[data-start-hit] .taste-drop,
+	.taste-mark,
+	.taste-say,
+	.taste-bar,
+	.taste-ghost,
+	.taste-cta-go {
+		transition: none;
+	}
+	.taste-rec[data-start-hit] .taste-card,
+	.taste-tray-place[data-start-hit] .taste-tray-card {
+		transform: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   A phone's recommendations (SmallRecommendations.tsx), in the dock's sheet and in the page's own section: small
+   posters with the thin trait bar under each, four across in two rows; eight across in one row where there is
+   room. */
+.taste-small {
+	--roll-small-gap: 8px;
+	/* The air over every row: the wire's bus and a card's short drop stand in it. */
+	--roll-small-air: 13px;
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+}
+.taste-small-list {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--roll-small-air) var(--roll-small-gap);
+	margin: 0;
+	padding: var(--roll-small-air) 0 0;
+	list-style: none;
+}
+@media (min-width: 640px) {
+	.taste-small-list {
+		grid-template-columns: repeat(8, minmax(0, 1fr));
+	}
+}
+.taste-small-item {
+	position: relative;
+	min-width: 0;
+}
+.taste-small-card {
+	position: relative;
+	aspect-ratio: 2 / 3;
+	transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A place without its card yet: a flat, quiet shape. */
+.taste-small-ghost {
+	position: absolute;
+	inset: 0;
+	border-radius: 6px;
+	background: rgb(255 255 255 / 0.045);
+	transition: opacity 0.2s ease-out;
+}
+.taste-small-item[data-on] .taste-small-ghost {
+	opacity: 0;
+}
+.taste-small-list[aria-busy] .taste-small-item:not([data-on]) .taste-small-ghost {
+	animation: taste-place-wait 1.1s ease-in-out infinite alternate;
+}
+.taste-small-pick {
+	position: absolute;
+	inset: 0;
+	animation: taste-card-in 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+	animation-delay: var(--roll-wait, 0ms);
+}
+/* What a card has of the taste: a thin bar in those traits' colors. */
+.taste-small-bar {
+	display: flex;
+	gap: 2px;
+	height: 3px;
+	margin: 5px 1px 0;
+}
+.taste-small-bar i {
+	display: block;
+	flex: 1;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.08);
+	transition: opacity 0.2s ease-out;
+	animation: taste-fade 0.4s ease-out 0.3s both;
+}
+.taste-small[data-start-active] .taste-small-bar i[data-start-has]:not([data-start-on]) {
+	opacity: 0.3;
+}
+/* A trait is pointed at: its cards rise, each on a short drop from the wire's bus over its row. No card is dimmed. */
+.taste-small-item[data-start-hit] .taste-small-card {
+	transform: translateY(-3px);
+	transition-delay: 0.3s;
+}
+.taste-small-drop {
+	position: absolute;
+	top: -7px;
+	left: calc(50% - 1px);
+	width: 2px;
+	height: 4px;
+	border-radius: 0 0 2px 2px;
+	pointer-events: none;
+	background: var(--roll-act, transparent);
+	opacity: 0;
+	transform: scaleY(0);
+	transform-origin: 50% 0;
+	transition:
+		transform 0.2s ease-out,
+		opacity 0.1s ease-out;
+}
+.taste-small-item[data-start-hit] .taste-small-drop {
+	opacity: 1;
+	transform: none;
+	transition:
+		transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.52s,
+		opacity 0.1s ease-out 0.52s;
+}
+.taste-small-bus {
+	position: absolute;
+	height: 2px;
+	border-radius: 999px;
+	pointer-events: none;
+	background: var(--roll-act);
+	transform-origin: 0 50%;
+	animation: taste-run 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) 0.3s both;
+}
+
+/* --- In the dock's sheet: the pills that page the grid stand in the heading's line. */
+.taste-tray-pager {
+	margin-block: -4px;
+}
+.taste-tray-pager .roll-pill {
+	background: rgb(255 255 255 / 0.06);
+}
+@media (hover: hover) {
+	.taste-tray-pager .roll-pill:hover {
+		background: rgb(255 255 255 / 0.12);
+	}
+}
+/* The sheet's head: "Your taste" and the loved posters, small and upright, in one line; right under it the trait
+   columns, set left and close; and at the foot what saves the taste as one slim strip. */
+.taste-tray-line {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 34px;
+	margin-top: -4px;
+	padding-right: 40px;
+}
+.taste-compact-hand {
+	--roll-kw: 22px;
+	--roll-kh: 33px;
+	--roll-step: 19px;
+	position: relative;
+	flex: none;
+}
+.taste-compact-hand .taste-fan {
+	--roll-off: 0px;
+	width: calc(var(--roll-kw) + var(--roll-gn, 0) * var(--roll-step));
+}
+.taste-compact-hand .taste-loved-one,
+.taste-compact-hand .taste-loved-one img {
+	border-radius: 4px;
+}
+.taste-compact-hand .taste-loved-one {
+	box-shadow:
+		0 0 0 1.5px rgb(251 191 36 / 0.9),
+		0 3px 8px rgb(0 0 0 / 0.45);
+}
+.taste-compact-hand .taste-loved-one:focus-visible {
+	box-shadow:
+		0 0 0 2px rgb(3 7 18),
+		0 0 0 4px #fbbf24;
+}
+/* A finger's target: the whole of the small poster's height and then some. */
+.taste-compact-hand .taste-loved-one::before {
+	inset: -7px -1px;
+}
+.taste-compact-hand .taste-loved-mark {
+	top: -6px;
+	right: -6px;
+	width: 16px;
+	height: 16px;
+}
+.taste-compact-hand .taste-loved-mark svg {
+	width: 10px;
+	height: 10px;
+}
+/* The hand's one heart, on the corner of its first poster. */
+.taste-compact-heart {
+	position: absolute;
+	top: -6px;
+	left: -7px;
+	z-index: 30;
+	width: 16px;
+	height: 16px;
+	padding: 3px;
+	border-radius: 999px;
+	color: #fbbf24;
+	background: rgb(3 7 18);
+	box-shadow: inset 0 0 0 1.5px rgb(251 191 36 / 0.6);
+	pointer-events: none;
+}
+.taste-compact {
+	margin-top: 9px;
+}
+.taste-compact[data-start-reading] .taste-read-cols {
+	opacity: 0.6;
+}
+.taste-compact-wait {
+	margin-top: 9px;
+}
+.taste-read-cols.taste-compact-cols {
+	column-gap: 12px;
+	margin: 0;
+	text-align: left;
+}
+.taste-compact-cols .taste-read-pre {
+	padding: 0 0 1px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.taste-compact-cols .taste-read-body {
+	align-items: flex-start;
+	padding-inline: 0;
+	text-align: left;
+}
+.taste-compact-cols .taste-read-word {
+	font-size: 19px;
+}
+.taste-compact-cols[data-start-size="mid"] .taste-read-word {
+	font-size: 17px;
+}
+.taste-compact-cols[data-start-size="small"] .taste-read-word {
+	font-size: 15.5px;
+}
+.taste-compact-cols[data-start-size="tiny"] .taste-read-word {
+	font-size: 13.5px;
+}
+.taste-compact-cols .taste-read-mark {
+	justify-self: start;
+	margin-top: 7px;
+	transform-origin: 0 50%;
+}
+.taste-compact-cols .taste-read-say::before {
+	inset: -18px 0 -12px;
+}
+/* The strip at the sheet's foot. */
+.taste-tray-end[data-start-strip] {
+	gap: 10px;
+	min-height: 0;
+	padding: 9px 10px 10px 14px;
+}
+.taste-strip-say {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: 12.5px;
+	line-height: 18px;
+	color: rgb(156 163 175);
+}
+.taste-strip-say b {
+	font-size: 15px;
+	font-weight: 800;
+	letter-spacing: -0.005em;
+	color: #fff;
+}
+.taste-strip-say i {
+	font-style: normal;
+	color: rgb(107 114 128);
+}
+.taste-tray-end[data-start-strip] .taste-cta-go {
+	gap: 7px;
+	height: 34px;
+	padding: 0 14px 0 5px;
+	box-shadow:
+		0 6px 14px rgb(0 0 0 / 0.45),
+		0 4px 14px rgb(251 191 36 / 0.26);
+}
+.taste-tray-end[data-start-strip] .taste-cta-go-icon {
+	width: 24px;
+	height: 24px;
+}
+.taste-tray-end[data-start-strip] .taste-cta-go-icon svg {
+	width: 15px;
+	height: 15px;
+}
+.taste-tray-end[data-start-strip] .taste-cta-go-label {
+	font-size: 14px;
+}
+.taste-tray-end[data-start-strip][data-start-cap="wait"] {
+	padding-block: 10px 11px;
+}
+@media (max-width: 374.98px) {
+	.taste-strip-say {
+		gap: 5px;
+		font-size: 12px;
+	}
+	.taste-strip-say b {
+		font-size: 14px;
+	}
+	.taste-tray-end[data-start-strip] .taste-cta-go {
+		padding: 0 12px 0 5px;
+	}
+	.taste-tray-end[data-start-strip] .taste-cta-go-label {
+		font-size: 13.5px;
+	}
+}
+/* A wide screen's tray: its end is a narrow column, the button a step smaller and as wide as the column. */
+@media (min-width: 1024px) {
+	.taste-tray-end .taste-cta-go {
+		gap: 8px;
+		height: 44px;
+		padding: 0 12px 0 6px;
+	}
+	.taste-tray-end .taste-cta-go-icon {
+		width: 32px;
+		height: 32px;
+	}
+	.taste-tray-end .taste-cta-go-label {
+		font-size: 15px;
+	}
+}
+
+/* --- In the page's own section. Stacked: the heading with the grid's pills beside it, then the grid. A wide screen
+   keeps its one row (the grid is not there), and the pills stand under the heading, the forward one first. */
+@media (max-width: 1023.98px) {
+	.taste-rail {
+		display: none;
+	}
+	.taste-head {
+		min-height: 28px;
+	}
+	.taste .taste-small {
+		margin-top: 2px;
+	}
+}
+@media (min-width: 1024px) {
+	.taste .taste-small {
+		display: none;
+	}
+	.taste-pager {
+		flex-direction: column-reverse;
+		align-items: flex-start;
+		margin-top: 4px;
+	}
+}
+.taste-pager .roll-pill {
+	background: rgb(255 255 255 / 0.06);
+}
+@media (hover: hover) {
+	.taste-pager .roll-pill:hover {
+		background: rgb(255 255 255 / 0.12);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.taste-small-card,
+	.taste-small-drop,
+	.taste-small-item[data-start-hit] .taste-small-drop,
+	.taste-small-ghost,
+	.taste-small-bar i {
+		transition: none;
+	}
+	.taste-small-list[aria-busy] .taste-small-item:not([data-on]) .taste-small-ghost {
+		animation: none;
+	}
+	.taste-small-pick,
+	.taste-small-bus {
+		animation: taste-fade 0.2s ease-out both;
+		animation-delay: 0ms;
+	}
+	.taste-small-item[data-start-hit] .taste-small-card {
+		transform: none;
+	}
+}
