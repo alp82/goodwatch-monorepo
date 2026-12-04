@@ -45,6 +45,27 @@ def build_report(seen, failed, daily_crawler, now):
     return report
 
 
+
+def persist_stability(request, report, now, daily_crawler):
+    # This script has concurrency_limit=1. Observations must survive contention
+    # on the separate global Discord delivery lease, without touching its ledger.
+    path = 'f/monitoring/site_' + ('crawler' if daily_crawler else 'availability') + '_stability'
+    old = request('GET', 'resources/get/' + path)
+    report = stabilize(old['value'] if old else None, report, now, daily_crawler)
+    pending = old['value'].get('pending') if old else None
+    if report['status'] == 'unhealthy':
+        if pending:
+            pending = {**pending, 'causes': sorted(set(pending['causes']) | set(report['causes']))}
+        else:
+            pending = {key: report[key] for key in ('path', 'status', 'causes', 'latest_job_id', 'observed_at')}
+    value = {'stability': report['stability'], 'pending': pending}
+    if old:
+        request('POST', 'resources/update_value/' + path, json={'value': value})
+    else:
+        request('POST', 'resources/create', json={'path': path, 'value': value, 'resource_type': 'state'})
+    return report, path, value
+
+
 def main(daily_crawler: bool = False, notify: bool = True):
     import wmill
     from f.monitoring.store import MonitoringStore
@@ -60,6 +81,7 @@ def main(daily_crawler: bool = False, notify: bool = True):
     seen = observation(states, now, failures)
     report = build_report(seen, failed, daily_crawler, now)
     report['latest_job_id'] = os.environ.get('WM_JOB_ID')
+    report, state_path, stability = persist_stability(request, report, now, daily_crawler)
     store = MonitoringStore()
     store.initialize()
     # Share the existing global lease and Discord backoff; never race delivery.
@@ -69,11 +91,16 @@ def main(daily_crawler: bool = False, notify: bool = True):
             raise RuntimeError('Daily crawler monitor lease busy; retry scheduled')
         return {**report, 'notification': 'lease_busy_retry_next_minute'}
     try:
-        previous = store.get('pipeline:' + report['path']) or {}
-        previous_report = previous.get('report', {})
-        report = stabilize(previous_report, report, now, daily_crawler)
         webhook = wmill.get_variable('f/monitoring/discord_webhook_url') if notify else None
-        report['notification'] = record_incident(store, report, now, webhook)
+        pending = stability.get('pending')
+        delivery_report = pending or report
+        report['notification'] = record_incident(store, delivery_report, now, webhook)
+        if pending:
+            report['delivery_observed_at'] = pending['observed_at']
+            incident = (store.get('pipeline:' + report['path']) or {}).get('incident', {})
+            if incident.get('last_notified_at') and set(pending['causes']).issubset(incident.get('announced_causes', [])):
+                stability['pending'] = None
+                request('POST', 'resources/update_value/' + state_path, json={'value': stability})
     finally:
         store.release()
     return report

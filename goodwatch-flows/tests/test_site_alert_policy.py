@@ -96,3 +96,81 @@ class SiteAlertPolicyTests(unittest.TestCase):
             state = stabilize(state, {**report(value), 'path': 'f/monitoring/site_health'}, at)
             record_incident(store, state, at, 'fixture-webhook', deliver)
         self.assertEqual(sent, ['incident', 'recovery'])
+
+    def test_completed_observations_survive_delivery_lease_contention(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from f.monitoring import site_check
+        resources = {}
+        def request(method, path, **kwargs):
+            if method == 'GET':
+                value = resources.get(path.removeprefix('resources/get/'))
+                return {'value': value} if value is not None else None
+            data = kwargs['json']
+            key = data.get('path') or path.removeprefix('resources/update_value/')
+            resources[key] = data['value']
+        class BusyStore:
+            def initialize(self):
+                pass
+            def acquire(self):
+                return False
+        with patch.dict(sys.modules, {'wmill': SimpleNamespace(), 'f.monitoring.store': SimpleNamespace(MonitoringStore=BusyStore)}), patch.object(site_check, 'resource_api', return_value=request), patch.object(site_check, 'probe', return_value=True), patch.object(site_check, 'observation', return_value={}), patch.object(site_check, 'build_report', side_effect=lambda *args: {**report(['site_unavailable']), 'path': 'f/monitoring/site_health', 'observed_at': args[-1].isoformat()}), patch.object(site_check, 'datetime') as clock:
+            clock.now.return_value = NOW
+            first = site_check.main(notify=False)
+            clock.now.return_value = NOW + timedelta(minutes=1)
+            second = site_check.main(notify=False)
+        self.assertEqual(first['status'], 'unknown')
+        self.assertEqual(second['status'], 'unhealthy')
+        self.assertEqual(second['causes'], ['site_unavailable'])
+        self.assertEqual(second['notification'], 'lease_busy_retry_next_minute')
+        self.assertEqual(resources['f/monitoring/site_availability_stability']['stability']['bad'], {'site_unavailable': 2})
+
+    def test_sustained_incident_is_retained_when_healthy_before_delivery_lock(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from f.monitoring import site_check
+        resources, ledger = {}, {}
+        attempts = iter([False, False, True, True, True])
+        def request(method, path, **kwargs):
+            if method == 'GET':
+                value = resources.get(path.removeprefix('resources/get/'))
+                return {'value': value} if value is not None else None
+            data = kwargs['json']
+            resources[data.get('path') or path.removeprefix('resources/update_value/')] = data['value']
+        class Store:
+            def initialize(self):
+                pass
+            def acquire(self):
+                return next(attempts)
+            def release(self):
+                pass
+            def assert_owner(self):
+                pass
+            def get(self, key):
+                return ledger.get(key)
+            def put(self, key, kind, path, payload):
+                ledger[key] = payload
+        reports = iter([report(['site_unavailable']), report(['site_unavailable']), report(), report(), report()])
+        def build(*args):
+            return {**next(reports), 'path': 'f/monitoring/site_health', 'observed_at': args[-1].isoformat()}
+        with patch.dict(sys.modules, {'wmill': SimpleNamespace(), 'f.monitoring.store': SimpleNamespace(MonitoringStore=Store)}), patch.object(site_check, 'resource_api', return_value=request), patch.object(site_check, 'probe', return_value=True), patch.object(site_check, 'observation', return_value={}), patch.object(site_check, 'build_report', side_effect=build), patch.object(site_check, 'datetime') as clock:
+            for minute in range(3):
+                clock.now.return_value = NOW + timedelta(minutes=minute)
+                result = site_check.main(notify=False)
+        incident = ledger['pipeline:f/monitoring/site_health']['incident']
+        self.assertTrue(incident['active'])
+        self.assertEqual(incident['pending_notification']['causes'], ['site_unavailable'])
+        self.assertEqual(result['status'], 'unknown')
+        self.assertEqual(result['delivery_observed_at'], (NOW + timedelta(minutes=1)).isoformat())
+        self.assertIsNotNone(resources['f/monitoring/site_availability_stability']['pending'])
+        # Simulate confirmed Discord delivery in the durable ledger. The next
+        # check acknowledges the retained observation; the third healthy check
+        # may then resolve normally without opening another incident.
+        incident.update(last_notified_at=NOW.isoformat(), announced_causes=['site_unavailable'], pending_notification=None)
+        with patch.dict(sys.modules, {'wmill': SimpleNamespace(), 'f.monitoring.store': SimpleNamespace(MonitoringStore=Store)}), patch.object(site_check, 'resource_api', return_value=request), patch.object(site_check, 'probe', return_value=True), patch.object(site_check, 'observation', return_value={}), patch.object(site_check, 'build_report', side_effect=build), patch.object(site_check, 'datetime') as clock:
+            for minute in (3, 4):
+                clock.now.return_value = NOW + timedelta(minutes=minute)
+                result = site_check.main(notify=False)
+        self.assertIsNone(resources['f/monitoring/site_availability_stability']['pending'])
+        self.assertEqual(result['status'], 'healthy')
+        self.assertFalse(ledger['pipeline:f/monitoring/site_health']['incident']['active'])

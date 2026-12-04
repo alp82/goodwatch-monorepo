@@ -105,3 +105,17 @@ partitioned, so it cannot be retroactively classified request by request from
 that counter alone. The new live evidence identifies internal probing rather
 than an address-restoration failure on ordinary documents. Direct requests with
 a usable non-Cloudflare proxy address remain a separate outcome.
+
+Each completed check persists its bounded stability state before trying the shared
+Discord delivery lease. The site-check script is serialized, and daily/minute
+states use separate fixed resources. Other monitors can delay delivery but cannot
+erase consecutive website observations or manufacture recovery. Incident ledger
+writes and Discord delivery still require the existing global lease. A live review
+found several minute checks contending on that lease; a regression test covers two
+completed bad checks while delivery remains busy.
+A compact pending observation also retains a qualified incident across a busy
+lease and subsequent healthy samples. It is acknowledged only after the durable
+incident ledger confirms its causes were announced; delivery failures keep it
+pending. Current healthy observations continue counting toward the three-check
+recovery and are applied after that handoff. This avoids silently losing a short
+but sustained outage while another monitor is delivering.
