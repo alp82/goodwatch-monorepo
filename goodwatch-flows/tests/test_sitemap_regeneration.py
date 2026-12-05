@@ -109,6 +109,14 @@ class SitemapRegenerationTests(unittest.TestCase):
         self.assertEqual(calls[3].args[2]["parents"], ["new-head"])
         self.assertEqual(calls[4].args[2], {"sha": "new-commit", "force": False})
 
+    def test_an_unrelated_route_change_is_built_on_and_a_landing_route_change_is_not(self):
+        with patch.object(worker, "LANDING_ROUTE_FILES", ["goodwatch-webapp/app/routes/hot.tsx"]):
+            commit, _ = self.unrelated_main_change(
+                lambda e: e | {"goodwatch-webapp/app/routes/api.start.rolls.ts": "changed"})
+            self.assertEqual(commit, "new-commit")
+            with self.assertRaisesRegex(RuntimeError, "main changed the sitemap"):
+                self.unrelated_main_change(lambda e: e | {"goodwatch-webapp/app/routes/hot.tsx": "changed"})
+
     def test_a_main_change_to_sources_or_sitemaps_prevents_any_write(self):
         for newer in (lambda e: e | {worker.SOURCE_FILES[0]: "changed"},
                       lambda e: e | {worker.OUTPUT + "sitemap.xml": "changed"},

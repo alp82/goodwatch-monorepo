@@ -69,6 +69,11 @@ def snapshot():
     return (head, *read_tree(head))
 
 
+# The route modules whose blob hashes date the landing pages, as the checked generator named them
+# (sitemap_fingerprint.STATIC_ROUTE_FILES); generate_and_check fills it.
+LANDING_ROUTE_FILES = []
+
+
 def sitemap_path(path):
     return path.startswith(OUTPUT) and "/" not in path[len(OUTPUT):] and Path(path).match("sitemap*.xml")
 
@@ -243,6 +248,9 @@ def generate_and_check(root, existing=None, head=None):
         if failures or problems or not urls:
             raise RuntimeError(f"Sitemap check failed: {len(failures)} URLs, {len(problems)} file problems; nothing committed")
         # Every URL passed: date each one by its fingerprint (sitemap_fingerprint.py) and update the state.
+        fingerprint = sys.modules["sitemap_fingerprint"]
+        LANDING_ROUTE_FILES[:] = sorted({fingerprint.ROUTES_DIR + name
+                                        for name in fingerprint.STATIC_ROUTE_FILES.values()})
         existing = existing or {}
         state = root / STATE
         state.parent.mkdir(parents=True, exist_ok=True)
@@ -287,9 +295,9 @@ def publish(head, tree, changes, existing=None):
         if existing is None:
             raise RuntimeError("main changed during the live check; rerun with fresh sources")
         current_tree, blobs = read_tree(current, token)
-        # The landing pages' route files too: their hashes date those pages.
-        routes = {path for path in (*existing, *blobs) if path.startswith("goodwatch-webapp/app/routes/")}
-        watched = set(SOURCE_FILES) | {STATE} | routes | {path for path in (*existing, *blobs) if sitemap_path(path)}
+        # The landing pages' route modules too: their hashes date those pages (sitemap_fingerprint.STATIC_ROUTE_FILES).
+        watched = (set(SOURCE_FILES) | {STATE} | set(LANDING_ROUTE_FILES)
+                   | {path for path in (*existing, *blobs) if sitemap_path(path)})
         if any(existing.get(path) != blobs.get(path) for path in watched):
             raise RuntimeError("main changed the sitemap sources or files during the live check; rerun with fresh sources")
         head, tree = current, current_tree
