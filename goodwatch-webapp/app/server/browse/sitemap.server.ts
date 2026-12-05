@@ -154,6 +154,8 @@ export function browseSitemap(request: Request): Promise<string> {
 		// Without the stored dates (Valkey unreachable) the sitemap goes out undated, and is built again later.
 		// A build without the trope directory or a country's availability doesn't store its dates.
 		const ready = !incomplete && !loading.streaming
+		// A country whose availability is still loading lists none of its service pages: build again later.
+		if (loading.streaming) incomplete = true
 		const lastmods = await browseLastmods(paths, prints, ready).catch((error: unknown) => {
 			console.error("Browse sitemap dates failed", error)
 			return null
@@ -162,8 +164,8 @@ export function browseSitemap(request: Request): Promise<string> {
 		return sitemapXml(paths, undefined, lastmods ?? undefined)
 	})()
 	built = { version, xml }
-	// A failed build isn't kept: the next request builds again. One that went out without the trope directory or its
-	// dates is built again after RETRY_INCOMPLETE_MS.
+	// A failed build isn't kept: the next request builds again. One that went out without the trope directory, a
+	// country's availability or its dates is built again after RETRY_INCOMPLETE_MS.
 	xml.then(
 		() => {
 			if (incomplete && built?.xml === xml) built.until = Date.now() + RETRY_INCOMPLETE_MS
