@@ -113,15 +113,28 @@ export async function browseUrls(
 	return out
 }
 
-let built: { version: string; xml: Promise<string>; until?: number } | null = null
+let built: { version: string; xml: Promise<string>; until?: number; done?: boolean } | null = null
+// The last finished sitemap. While a new one builds (a new snapshot, or a retry), requests get this one at once instead
+// of waiting several seconds for the build.
+let served: string | null = null
 // An incomplete build (no trope directory, or no stored dates) is served this long before the next try, so a lasting
 // Valkey or directory failure doesn't rebuild every listed page on each request.
 const RETRY_INCOMPLETE_MS = 10 * 60_000
 
-/** The Browse sitemap for the loaded snapshot, built once per snapshot version (a failed build isn't kept). */
+/**
+ * The Browse sitemap for the loaded snapshot, built once per snapshot version (a failed build isn't kept). While a
+ * build runs, the previous finished sitemap is answered.
+ */
 export function browseSitemap(request: Request): Promise<string> {
 	const version = String(getTitleSnapshot()?.version ?? "none")
-	if (built?.version === version && !(built.until && Date.now() > built.until)) return built.xml
+	if (built?.version === version && !(built.until && Date.now() > built.until))
+		return !built.done && served !== null ? Promise.resolve(served) : built.xml
+	const previous = served
+	const next = buildSitemap(request, version)
+	return previous !== null ? Promise.resolve(previous) : next
+}
+
+function buildSitemap(request: Request, version: string): Promise<string> {
 	let incomplete = false
 	const loading = { streaming: false }
 	const xml = (async () => {
@@ -163,11 +176,14 @@ export function browseSitemap(request: Request): Promise<string> {
 		if (!lastmods) incomplete = true
 		return sitemapXml(paths, undefined, lastmods ?? undefined)
 	})()
-	built = { version, xml }
+	const entry: NonNullable<typeof built> = { version, xml }
+	built = entry
 	// A failed build isn't kept: the next request builds again. One that went out without the trope directory, a
 	// country's availability or its dates is built again after RETRY_INCOMPLETE_MS.
 	xml.then(
-		() => {
+		(text) => {
+			entry.done = true
+			served = text
 			if (incomplete && built?.xml === xml) built.until = Date.now() + RETRY_INCOMPLETE_MS
 		},
 		() => {
