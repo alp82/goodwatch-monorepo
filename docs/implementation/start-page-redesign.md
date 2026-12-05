@@ -28,8 +28,8 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
   place); its headline is the list's name with "See all N in My shows" under it. Every list shows **sixteen titles**:
   the Wishlist and For you dealt at random from the whole list, Your shows and Popular now filled in parts (see
   [Member lists](#member-lists)). **The dice acts on the open tab:** on Something new it rolls a new roll; on the
-  Wishlist and For you it deals a new sixteen ("Shuffle"); on Your shows it deals its Wishlist part anew and keeps the
-  rest in place; on Popular now it shuffles the titles the page has; always with the roll's motion. Under the stage:
+  Wishlist, For you and Your shows it deals a new sixteen ("Shuffle"; Your shows keeps the show watched most recently
+  first); on Popular now it shuffles the titles the page has; always with the roll's motion. Under the stage:
   first steps for a member with nothing on any list, then Where to start.
 - **Both.** No search field on the page (the site header has search), no Discover pill, no match percentages, one
   server-rendered H1 ("Find something to watch", visually hidden), and every title, roll and list a real link in the
@@ -45,6 +45,7 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
 | Members: the dice randomizes the order of the selected tab's list | "we need to update the members page so that the dice is randomizing the order for the current tab selected above" |
 | Members: the Wishlist and For you show 16 titles, a random sample of the whole list | Owner, 2026-12-04: "for users, the Wishlist and For you items need to display 16 titles. And by random order, so that any of the xxx can be shown." |
 | Members: Continue watching becomes Your shows (in progress, then new episodes or a new season, then Wishlist shows not started, filled to 16); Hot becomes Popular now (Hot on socials' ranking, then filled to 16 with what is trending this week on the member's services, each part with its own line) | Owner, 2026-12-04: "do both as suggested" |
+| Members: Your shows is a weighted random 16 of all its parts on every load and every Shuffle, the show watched most recently first | Owner, 2026-12-05: "good but Your shows order is always very similar" |
 | No "Show all" link and no round blue arrows over posters; paging pills instead | Round 10 |
 | The tapped posters are "loved", the suggested ones "Recommended for you"; never "picks" for recommendations | Round 6 |
 | One hidden H1 "Find something to watch" | Round 9 |
@@ -125,33 +126,41 @@ A member's lists are read per request (`server/start-page/member.server.ts`); th
 
 - **Every tab** shows up to 16 titles (`MEMBER_DEAL_SIZE`: two full rows of the widest grid, eight across).
 - **Your shows** (was Continue watching; the label says whose and what, beside the Wishlist tab that holds movies)
-  is My shows' groups in four parts, each show once, in this order, filled to 16 (`showPicks`, `yourShows` in
-  `member-data.ts`):
-  1. **In progress**: Continue's Watching shows (active in the last 90 days), in Continue's order (the freshest Next
-     episode first, then the most recent watch). Line: the Next episode ("S2 E1 · Name"), amber.
+  is drawn from My shows' groups in four parts, each show once (`showPicks`, `showPool` in `member-data.ts`):
+  1. **In progress**: Continue's Watching shows (active in the last 90 days). Line: the Next episode ("S2 E1 · Name"),
+     amber. The one the member watched most recently (latest `activeAt`: the last watch, or the move to Watching) is
+     the **latest** show.
   2. **Something new**: a Seen show with new episodes (My shows' `seenNew`, in Continue today), and a Pick up show
-     whose Next episode aired after the day of the member's last watch of it (`newSinceLastWatch`), freshest air date
-     first. Line from the Next episode: "New season · S3 E1" when it opens a season after the first, else
-     "New · S3 E5"; without an episode list, "N new episodes". These come before the quiet Pick up shows: a new
-     season of a show the member follows is more to the point than a show left for months with nothing new.
-  3. **Pick up, nothing new**: the rest of Pick up (Watching, no watch in 90 days), most recent first, with the Next
-     episode line. This keeps today's "Continue, then Pick up" for the shows in progress; the news only moves up.
-  4. **On the Wishlist, not started**: My shows' Start group (Want to See shows not started, best match first, a
-     show that landed on the member's services in the last 14 days first, as the TV and home order it). Line: "On
-     your Wishlist", in the quieter two-line style. On the page they come in this order, not dealt.
+     whose Next episode aired after the day of the member's last watch of it (`newSinceLastWatch`). Line from the Next
+     episode: "New season · S3 E1" when it opens a season after the first, else "New · S3 E5"; without an episode
+     list, "N new episodes".
+  3. **Pick up, nothing new**: the rest of Pick up (Watching, no watch in 90 days), with the Next episode line.
+  4. **On the Wishlist, not started**: My shows' Start group (Want to See shows not started). Line: "On your
+     Wishlist", in the quieter two-line style.
 
-  The reads are the ones Continue used: `getTonightParts` (member data and the catalog by key), now with the Next
-  episode of up to 16 shows (`episodeLists`; it was 3, My shows itself reads 30), each from the show's episode list
-  (kept 10 minutes in Valkey), plus one log read for the shows with a gap. That is what lets a Pick up show carry its
-  line and be told apart as new; no new query. One card read for the 16 (plus 4 spare). The page still waits for Your
-  shows, as it waited for Continue. "See all N in My shows" counts all four parts. The tab's link stays My shows.
-  The empty state ("No shows yet") shows only when all four parts are empty.
+  **The deal.** Like the other list tabs, Your shows is a random 16 of its whole pool on every page load, so any of
+  the member's shows can come up (`showDealOrder`, `yourShows`):
+  - The **latest** show is always first, so "what was I just watching" is one glance away. Without a show in
+    progress, none is kept first.
+  - The other 15 are a weighted draw without replacement from all four parts (Efraimidis and Spirakis' keys:
+    `random ^ (1 / weight)`, highest first), `SHOW_PART_WEIGHTS` **in progress 3, something new 2, Pick up 1,
+    Wishlist 1**: a show with something to watch now is three (or two) times as likely to be drawn first as a quiet
+    or Wishlist one, and every show of the pool can come up. With a pool of 16 or fewer, every show is there.
+  - The 15 are then shown in a plain random order: the weights choose which shows, not their places, so the shows in
+    progress don't always lead.
+  - Each card keeps its part's line.
 
-  **The dice on Your shows** keeps parts 1 to 3 in place and deals part 4 anew from every Wishlist show not started
-  (`dealYourShows`, `list=shows` on the read below), the shows on screen last. Reshuffling the shows in progress would
-  undo the order that says what to watch next; the Wishlist part is the backlog where a new face helps. When the
-  shows in progress fill all 16, or every Wishlist show is on screen and fewer than two are, the dice has nothing to
-  move and is off; with every Wishlist show on screen it reorders just those.
+  The reads are the ones Continue used: `getTonightParts` (member data and the catalog by key), with the Next episode
+  of up to 16 shows (`episodeLists`; My shows itself reads 30), each from the show's episode list (kept 10 minutes in
+  Valkey), plus one log read for the shows with a gap. That is what lets a Pick up show carry its line and be told
+  apart as new; no new query. One card read for the 16 (plus 4 spare). The page still waits for Your shows, as it
+  waited for Continue. "See all N in My shows" counts all four parts. The tab's link stays My shows. The empty state
+  ("No shows yet") shows only when all four parts are empty.
+
+  **The dice on Your shows** deals a new 16 the same way from the whole pool (`dealYourShows`, `list=shows` on the
+  read below): the latest show stays first and the shows on screen go to the back of the draw, so with more than 16
+  shows the next 15 are other shows while there are any. With 16 or fewer, the page reorders what it has in place,
+  the latest show kept first.
 - **Popular now** (was Hot) is two parts, each title once, up to 16 (`popularTitles`):
   1. **Hot on socials' ranking**: its titles with a poster (the daily snapshot keeps its top 20), up to 16, each with
      its place and why it is talked about, as before. The ranking is shown as it is, seen titles too, as the Hot on
@@ -183,7 +192,7 @@ A member's lists are read per request (`server/start-page/member.server.ts`); th
     side by side they share one filter run, so the pool costs one more page of cards per kind than the 12 titles did;
     it is ten deals of 16 before one repeats, and further down the ranking the matches thin out. Without a single
     rating the pool is empty, as before.
-- **Shuffle** on the Wishlist or For you deals a new 16 from the whole pool (on Your shows, its Wishlist part) through
+- **Shuffle** on Your shows, the Wishlist or For you deals a new 16 from the whole pool through
   `GET /api/start/member-list?list=shows|wishlist|forYou&shown=<keys on screen>` (`routes/api.start.member-list.ts`): signed-in members only (401 otherwise),
   the start reads' checks (GET/HEAD only, no cross-site requests, a limit per client of 60 a minute and 600 an hour),
   `private, no-store`, the page's display language, no writes (no list exposure, no history). The titles on screen go
@@ -191,8 +200,8 @@ A member's lists are read per request (`server/start-page/member.server.ts`); th
   31, every title not on screen comes up and the rest is filled from the screen). A list the page has whole (16 or
   fewer) is reordered in place without asking. If the deal can't be read, the dice reorders what is on screen.
 - **Pools kept.** The loader reads the three pools fresh (the lists as they are now) and keeps them in process memory
-  per member for 10 minutes (`POOL_KEEP_MS`, at most 3000 pools; Your shows' pool holds its parts 1 to 3 and the
-  Wishlist shows); a shuffle deals from the kept pool and only reads the 16 cards (plus 4 spare for a title the
+  per member for 10 minutes (`POOL_KEEP_MS`, at most 3000 pools; Your shows' pool holds all four parts with their
+  lines); a shuffle deals from the kept pool and only reads the 16 cards (plus 4 spare for a title the
   catalog lacks). After 10 minutes, or on another process, the shuffle reads the
   pool again.
 - **On a phone** the grid is three across, so the two rows show 6 of the 16 (the rest behind More); on the
