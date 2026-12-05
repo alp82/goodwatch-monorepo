@@ -179,16 +179,25 @@ export function putGateFirst(
 			try {
 				const target = parseFilterTarget(request.url ?? "/")
 				if (target?.filtered) response.setHeader("X-Robots-Tag", "noindex, follow")
-				if (target?.redirect) {
+				if (target) {
 					const data = target.query.has("_data")
-					response.writeHead(data ? 204 : 308, {
-						"Cache-Control": "private, no-store",
-						...(data
-							? { "X-Remix-Redirect": target.location, "X-Remix-Status": "308" }
-							: { Location: target.target }),
-					})
-					response.end()
-					return
+					const peek = target.query.has("peek")
+					if (peek && target.query.get("_data") === "routes/$type.$") {
+						// Remix turns even a fetcher's redirect into page navigation. Normalize the preview in place.
+						request.url = target.target
+					} else if (target.redirect || (peek && !data)) {
+						// A saved preview URL should open the full blend.
+						if (peek && !data) target.query.delete("peek")
+						const query = target.query.toString()
+						response.writeHead(data ? 204 : 308, {
+							"Cache-Control": "private, no-store",
+							...(data
+								? { "X-Remix-Redirect": target.location, "X-Remix-Status": "308" }
+								: { Location: target.path + (query ? `?${query}` : "") }),
+						})
+						response.end()
+						return
+					}
 				}
 			} catch {
 				response.writeHead(400, { "Cache-Control": "private, no-store", "X-Remix-Catch": "yes" })

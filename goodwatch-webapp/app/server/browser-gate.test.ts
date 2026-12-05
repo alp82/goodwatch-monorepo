@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { type Server, createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { after, before, test } from "node:test"
+import { add, browsePath, ing, place } from "../domain/browse/address.ts"
 import {
 	gateAnswer,
 	putGateFirst,
@@ -170,6 +171,28 @@ test("with the cookie, and for unfiltered pages, the app answers", async () => {
 	const unfiltered = await get("/person/287-brad-pitt")
 	assert.equal(await unfiltered.text(), "app")
 	assert.deepEqual(reachedApp, [FILTERED, "/person/287-brad-pitt"])
+})
+
+test("the pantry preview for Quirky in the 2000s loads without navigating Browse", async () => {
+	reachedApp = []
+	const blend = place("all", [ing("mood", "quirky"), ing("decade", "2000s")])
+	const preview = browsePath(add(blend, ing("mood", "funny")), { peek: "1" })
+	const response = await get(`${preview}&_data=routes%2F%24type.%24`)
+	assert.equal(response.headers.get("x-remix-redirect"), null)
+	assert.equal(await response.text(), "app")
+	assert.deepEqual(reachedApp, [
+		"/all/moods/funny?_data=routes%2F%24type.%24&peek=1&with=decade%3A2000s%2Cmood%3Aquirky",
+	])
+})
+
+test("opening an old pantry preview URL returns to the blend with its ingredients", async () => {
+	reachedApp = []
+	const response = await get("/all/moods/funny?peek=1&with=decade%3A2000s%2Cmood%3Aquirky")
+	const blend = "/all/moods/funny?with=decade%3A2000s%2Cmood%3Aquirky"
+	assert.equal(response.status, 308)
+	assert.equal(response.headers.get("location"), blend)
+	assert.equal(await (await get(blend, { cookie: "gw_browser=1" })).text(), "app")
+	assert.deepEqual(reachedApp, [blend])
 })
 
 test("putting the gate first keeps the listeners that were there", async () => {
