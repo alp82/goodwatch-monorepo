@@ -3,8 +3,8 @@
 // - /api/start/rolls?seed=&count=&exclude=id,id  ->  { rolls, seed }: `count` rolls (1 to 40, 8 by default) without
 //   their titles (/api/start/roll brings a roll's), leaving out the ids the page has shown and holds (the last of
 //   them is the roll before the deal's first). The same seed deals the same rolls while the dice's table is the same;
-//   without a seed the answer names the one it used. `personal=1` puts a member's own rolls in front, with their
-//   titles.
+//   without a seed the answer names the one it used. `personal=1` mixes a member's own rolls in, with their titles
+//   (one of them first for about every other seed).
 // - `keep=movies.mood-funny`: every roll has this tag (the roll's kind and the tag's id token).
 // A deal is made for one page and never stored.
 import { type LoaderFunctionArgs, json } from "@remix-run/node"

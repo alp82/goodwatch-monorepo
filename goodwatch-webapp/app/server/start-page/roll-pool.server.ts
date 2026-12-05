@@ -44,6 +44,7 @@ import {
 	MAX_DEAL,
 	type Turn,
 	dealRolls,
+	placeOwn,
 	seededRandom,
 	shuffled,
 	turnOf,
@@ -525,7 +526,8 @@ function dealFromSteps(
 
 /**
  * A deal of rolls: `count` for `seed` (the same seed deals the same rolls while the dice's table, or the pool it
- * falls back on, is the same), after a member's own, which come first and on top. The dice's table deals once a
+ * falls back on, is the same), and a member's own on top: one of them first in about every other deal, the others
+ * mixed in (deal.ts `placeOwn`, by the seed). The dice's table deals once a
  * process has built it (step-deal.ts); until then the pool's seeded sample does (deal.ts). `keep`: every roll has
  * this tag ("movies.mood-funny"). The first `titled` rolls and a member's own come with their titles (a member's own
  * exist only in their deal: their name and `because` can't be read again by id); the rest come without, and
@@ -536,7 +538,7 @@ export async function dealStartRolls(options: {
 	count: number
 	/** Roll ids to leave out (what the page has shown and holds; the last is the roll before the deal's first). */
 	exclude?: readonly string[]
-	/** A member: their own rolls come first. */
+	/** A member: their own rolls come with the deal. */
 	userId?: string | null
 	/** How many of the dealt rolls carry their titles. */
 	titled?: number
@@ -581,7 +583,7 @@ export async function dealStartRolls(options: {
 			rolls = dealRolls(from, { seed: options.seed, count, exclude }).map(({ roll }) => roll)
 		}
 		const titled = options.titled ?? 0
-		const out: Roll[] = personal.map(({ roll }) => roll)
+		const out: Roll[] = []
 		for (const [i, roll] of rolls.entries()) {
 			if (i >= titled) {
 				out.push(withoutTitles(roll))
@@ -595,7 +597,12 @@ export async function dealStartRolls(options: {
 			const read = await findRoll(roll.id)
 			if (read?.roll.titles.length) out.push({ ...read.roll, label: roll.label })
 		}
-		return out
+		// A member's own rolls lead about every other view, a different one each time, the rest mixed in.
+		return placeOwn(
+			personal.map(({ roll }) => roll),
+			out,
+			seededRandom(`${options.seed}|own`),
+		)
 	} catch (error) {
 		console.error("Start page: dealing rolls failed", error)
 		return []

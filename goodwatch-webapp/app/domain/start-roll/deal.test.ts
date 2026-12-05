@@ -5,7 +5,8 @@ import { test } from "node:test"
 import "../../server/title-filter/test-alias.ts"
 import type { Dealable, Turn } from "./deal.ts"
 
-const { MAX_DEAL, dealRolls, seededRandom, shuffled, turnOf } = await import("./deal.ts")
+const { MAX_DEAL, OWN_LEAD, dealRolls, placeOwn, seededRandom, shuffled, turnOf } =
+	await import("./deal.ts")
 
 const MOODS = [
 	"cozy",
@@ -161,4 +162,41 @@ test("the turn of a blend nobody named goes by its most telling part", () => {
 	assert.equal(turnOf([part("mood"), part("theme")]), "theme")
 	assert.equal(turnOf([part("style"), part("genre")]), "theme")
 	assert.equal(turnOf([part("mood"), part("genre"), part("trope")]), "three")
+})
+
+test("a member's own rolls lead about every other view, shuffled, the rest mixed in after the deal's first", () => {
+	const own = ["own-1", "own-2", "own-3"]
+	const dealt = ["a", "b", "c", "d", "e", "f", "g", "h"]
+	const leads = new Map<string, number>()
+	const views = 2000
+	for (let view = 0; view < views; view++) {
+		const out = placeOwn(own, dealt, seededRandom(`view-${view}`))
+		// Nothing lost, nothing twice, the deal's own order kept.
+		assert.deepEqual([...out].sort(), [...own, ...dealt].sort())
+		assert.deepEqual(
+			out.filter((id) => !own.includes(id)),
+			dealt,
+		)
+		// Either an own roll leads and the deal's first comes next, or the deal's first leads.
+		const ownLeads = own.includes(out[0])
+		assert.equal(out[ownLeads ? 1 : 0], "a")
+		leads.set(out[0], (leads.get(out[0]) ?? 0) + 1)
+	}
+	const ownShare = own.reduce((sum, id) => sum + (leads.get(id) ?? 0), 0) / views
+	assert.ok(Math.abs(ownShare - OWN_LEAD) < 0.05, `own rolls lead ${ownShare}`)
+	// Each of them leads in turn, not always the first one.
+	for (const id of own)
+		assert.ok((leads.get(id) ?? 0) > views * 0.1, `${id} leads ${leads.get(id)}`)
+})
+
+test("placing own rolls with an injected random: a draw under OWN_LEAD leads with one, else none leads", () => {
+	const draws = (...values: number[]) => {
+		let at = 0
+		return () => values[at++] ?? 0
+	}
+	// Shuffle of two (one draw), the lead coin, then one place for the other.
+	assert.deepEqual(placeOwn(["x", "y"], ["a", "b"], draws(0.9, 0.1, 0.99)), ["x", "a", "b", "y"])
+	assert.deepEqual(placeOwn(["x", "y"], ["a", "b"], draws(0.9, 0.9, 0, 0)), ["a", "y", "x", "b"])
+	assert.deepEqual(placeOwn([], ["a", "b"], draws(0.1)), ["a", "b"])
+	assert.deepEqual(placeOwn(["x"], [], draws(0.9)), ["x"])
 })

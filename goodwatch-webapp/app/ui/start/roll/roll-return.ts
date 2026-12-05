@@ -1,9 +1,10 @@
 // What a visit to the start page leaves behind, so that coming back finds it.
 //
 // - The roll on show (and a member's open tab) belongs to its browser-history entry: opening a title and going back
-//   shows the same roll, not a new deal. It is kept in `history.state`, so a fresh visit has none.
-// - The rolls this browser already arrived on are remembered across visits (localStorage), so a guest whose page comes
-//   from the shared cache doesn't start on the same roll twice (roll-model.ts `arrivalRoll`).
+//   shows the same roll, not a new deal. It is kept in `history.state`, so a fresh visit has none. A reload keeps
+//   `history.state` too, but a reload asks for a new roll: the entry's roll is passed over then (`isReload`).
+// - The rolls this browser already arrived on are remembered across visits (localStorage), so a visit doesn't start
+//   on the same roll twice (roll-model.ts `arrivalRoll`).
 // Storage that is missing or throws never breaks the page: nothing is remembered then.
 import type { Roll } from "~/domain/start-roll/roll"
 import { withArrival } from "./roll-model"
@@ -44,6 +45,16 @@ export function saveRollReturn(value: RollReturn): void {
 		)
 	} catch {
 		// Navigation still works when the browser can't keep the entry's state.
+	}
+}
+
+/** The page's document was reloaded (not opened anew, not reached by Back or Forward). */
+export function isReload(): boolean {
+	try {
+		const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[]
+		return entry?.type === "reload"
+	} catch {
+		return false
 	}
 }
 

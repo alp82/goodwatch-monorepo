@@ -3,9 +3,10 @@
 // A guest's page is stored and shared by everyone of a country (docs/page-cache.md: fresh for 30 minutes, then served
 // stale while one render refreshes it), so a roll drawn per request would be whichever the storing request drew.
 // Instead a guest's deal is seeded by the clock alone: every process renders the same first roll for the same
-// 30 minutes, whoever asks and from wherever, and the stored page is simply that period's page. The browser moves a
-// visitor on to a fresh roll only when they already arrived on this one (ui/start/roll). A member's page is never
-// stored: their deal has a seed of its own, and their own rolls in front.
+// 30 minutes, whoever asks and from wherever, and the stored page is simply that period's page. Right after hydration
+// the browser deals anew from a seed of its own and the dice walks that deal; a visitor who already arrived on the
+// stored roll moves on to the new deal's first they haven't (ui/start/roll useRoll). A member's page is never stored:
+// their deal has a seed of its own, and their own rolls mixed in (one of them first about every other view).
 //
 // The page gets PAGE_ROLLS rolls: the first with its titles (it is drawn in the HTML), the rest as their tags only
 // (the page reads each ahead of the roll that shows it, through /api/start/roll). A member's own rolls come whole.

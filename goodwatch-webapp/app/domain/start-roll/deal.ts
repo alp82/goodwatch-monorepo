@@ -144,3 +144,21 @@ export function dealRolls<T extends Dealable>(
 	}
 	return picked
 }
+
+/** How often one of a member's own rolls leads their page: about every other view. */
+export const OWN_LEAD = 0.5
+
+/**
+ * A member's own rolls among a deal, so they don't lead every view in the same order: shuffled, one of them first with
+ * `OWN_LEAD` (else the deal's first roll leads), the others at random places after the deal's first.
+ */
+export function placeOwn<T>(own: readonly T[], dealt: readonly T[], random: () => number): T[] {
+	const mine = shuffled(own, random)
+	const lead = mine.length && random() < OWN_LEAD ? mine.splice(0, 1) : []
+	const out = [...lead, ...dealt]
+	// The deal's first roll keeps its place: it is the one the page draws whole when no own roll leads.
+	const from = Math.min(out.length, lead.length + 1)
+	for (const roll of mine)
+		out.splice(from + Math.floor(random() * (out.length - from + 1)), 0, roll)
+	return out
+}

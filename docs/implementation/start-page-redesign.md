@@ -87,8 +87,11 @@ the old TV home may come back as an easter egg.
   (`/api/start/rolls?keep=movies.mood-funny`): the page asks for one when the tag's menu opens (so the switch knows
   whether other rolls keep it) and for more while the kept rolls run low; a deal that brings nothing new lets the tag
   go after the last kept roll.
+- **Every view a new roll.** A reload or a new visit starts on a roll this browser didn't start on the view before,
+  and the dice's next rolls differ from visit to visit ([Page cache and the first roll](#page-cache-and-the-first-roll)).
 - **Coming back.** The roll on show (and a member's open tab) belongs to its history entry (`history.state`), so
-  opening a title and going back shows the same roll.
+  opening a title and going back (Back, in the page or across documents) shows the same roll. A reload keeps
+  `history.state` too, but passes over the entry's roll (`roll-return.ts` `isReload`): a reload asks for a new roll.
 
 ## The dice's deal
 
@@ -197,11 +200,27 @@ period alone** (`page-rolls.ts`): every process renders the same first roll for 
 simply that period's page. The server HTML has the first roll whole (tags, titles, links); the other seven rolls carry
 their tags only.
 
-After hydration the browser moves a guest on only when this browser already arrived on that roll (the arrivals it
-remembers, 40 at most, in `localStorage`), and only while the visitor is at the top of the page (under 40 px scrolled):
-it reads the first roll of the deal it hasn't arrived on, with its posters, and shows it in place. The stage's boxes
-are the same for every roll, so nothing moves. A first visit keeps the server's roll. A member's page is never
-stored: their deal has a seed of its own and their own rolls (from their taste) in front.
+**Right after hydration a guest's page deals its own rolls**: `/api/start/rolls` with a seed of its own, 14 rolls,
+leaving out the rolls this browser arrived on (its arrivals, 40 at most, in `localStorage`; the roll on show last, so
+the deal's first shares no word with it). The dice walks that deal, not the stored page's other seven, so the rolls
+after the first differ from visit to visit; nothing of the stored deal is read ahead meanwhile. A visitor at the top
+of the page (under 40 px scrolled) who already arrived on the stored roll moves on to the new deal's first roll they
+haven't arrived on (`roll-model.ts` `arrivalRoll`): it reads that roll's titles and posters and shows it in place, as
+before. The stage's boxes are the same for every roll, so nothing moves. The arrivals never run dry: each view's deal
+leaves them out, so it brings new ones. A first visit keeps the server's roll; a deal that fails falls back to the
+stored page's rolls.
+
+A member's page is never stored: their deal has a seed of its own per view, and their own rolls (from their taste, up
+to three, read once per 10 minutes) are mixed in by that seed (`deal.ts` `placeOwn`): shuffled, one of them first in
+about half the views (`OWN_LEAD`), the others at random places after the deal's first. A member moves on (as a guest
+does, at the top of the page) only from the roll they arrived on last time, to the next of their deal: their own few
+rolls may lead again, never twice in a row.
+
+Measured on the preview (2026-12-05, 20 reloads in one browser, at the top of the page): before, a guest saw 1
+distinct first roll without using the dice (the reload brought back the history entry's roll) and 4 with a dice roll
+between reloads; a member 1 and 11. After, a guest 20 of 20 (the server's roll the same in all 20, as a stored page's
+is) and a member 14 (their own three rolls lead about half), never the same first roll twice in a row; the roll after
+the first dice press was different on all 20 views for both.
 
 `START_AFTER_PAINT` stays on the route, and the 103 Early Hints still name the start sheets; the room pictures preload
 from the HTML head as before.
@@ -392,9 +411,10 @@ pages use stayed (Discover's search, My movies' picker, the intro film, How it w
 ## Tests
 
 - Pure rules: `domain/start-roll/*.test.ts` (the dice's deal over a made-up table: always full, the written and
-  three-tag shares, no repeats, the own kind first, keep, narrow words; the pool's sample, blends, labels, the
+  three-tag shares, no repeats, the own kind first, keep, narrow words; the pool's sample, a member's own rolls among
+  a deal, blends, labels, the
   two-or-three-tag rule, the tag menu's tab order, 18 cap and genre rule, roll ids),
-  `domain/taste-read.test.ts`, `domain/taste-facts.test.ts`, `ui/start/roll/roll-model.test.ts` (order, arrivals,
+  `domain/taste-read.test.ts`, `domain/taste-facts.test.ts`, `ui/start/roll/roll-model.test.ts` (arrivals and the roll a visit moves on to,
   shuffles, paging), `ui/start/taste/*.test.ts` (loved titles, ranking, recommendations, segments, dock), and
   `ui/start/member/tabs.test.ts` (tab order, states, lines, the list shuffle, which lists deal anew, Your shows'
   fixed places), `ui/start/member/member-deal.test.ts` (a deal's size, no duplicates, even odds, the titles on screen

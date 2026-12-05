@@ -64,27 +64,36 @@ export const PHONE_ACROSS = 4
 export const RESULTS_HELD = 36
 
 // ---------------------------------------------------------------------------------------------------------
-// The order of the rolls
+// The roll a visit starts on
 
-/** A member's own rolls take turns with the deal's: theirs first, then one of the deal, then theirs again. */
-export function rollOrder(rolls: readonly Roll[]): Roll[] {
-	const own = rolls.filter((roll) => roll.personal)
-	const rest = rolls.filter((roll) => !roll.personal)
-	const out: Roll[] = []
-	for (let i = 0; i < Math.max(own.length, rest.length); i++) {
-		if (own[i]) out.push(own[i])
-		if (rest[i]) out.push(rest[i])
-	}
-	return out
+/**
+ * Whether the page's first roll is one this browser arrived on before. A guest's page is stored and its first roll is
+ * the same for everyone for half an hour, so any remembered arrival counts; a member's deal is new on every view, so
+ * only the roll they arrived on last time does (their own few rolls may lead again, just not twice in a row).
+ */
+export function arrivedBefore(id: string, arrivals: readonly string[], shared: boolean): boolean {
+	return shared ? arrivals.includes(id) : arrivals.at(-1) === id
 }
 
 /**
- * The roll a visit starts on. The server's deal is the same for every guest of a cache period (the page's HTML is
- * stored and shared), so a browser that already arrived on its first roll starts on the next one it hasn't arrived
- * on; when it has arrived on all of them, on the first again.
+ * The roll a visit moves on to when it arrived on the page's first roll before (`arrivedBefore`): the first of
+ * `candidates` (a guest's fresh deal, a member's page deal) it hasn't arrived on, else the first that isn't the one it
+ * arrived on last time. Null: it stays on the first roll (it is new to this browser, or there is nothing else).
  */
-export function arrivalRoll(order: readonly Roll[], arrivedOn: ReadonlySet<string>): Roll | null {
-	return order.find((roll) => !arrivedOn.has(roll.id)) ?? order[0] ?? null
+export function arrivalRoll(
+	first: Roll | null,
+	candidates: readonly Roll[],
+	arrivals: readonly string[],
+	shared: boolean,
+): Roll | null {
+	if (!first || !arrivedBefore(first.id, arrivals, shared)) return null
+	const others = candidates.filter((roll) => roll.id !== first.id)
+	const last = arrivals.at(-1)
+	return (
+		others.find((roll) => !arrivedBefore(roll.id, arrivals, shared)) ??
+		others.find((roll) => roll.id !== last) ??
+		null
+	)
 }
 
 /** The most arrivals a browser remembers: a few cache periods' deals. */

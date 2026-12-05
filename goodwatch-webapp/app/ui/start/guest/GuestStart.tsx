@@ -64,7 +64,7 @@ export function GuestStart({
 	titles: readonly StartTitle[]
 	browse: StartBrowseData
 }) {
-	const state = useRoll(rolls)
+	const state = useRoll(rolls, null, { shared: true })
 	const page = useRollPage(state, true)
 	const roll = state.roll
 	const gone = useOutOfSight(true)

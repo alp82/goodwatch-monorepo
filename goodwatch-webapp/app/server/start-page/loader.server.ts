@@ -52,7 +52,7 @@ export type StartPageData =
 	| {
 			member: true
 			titles: StartTitle[]
-			/** A member's own rolls first (whole), then the page's: the first of those with its titles. */
+			/** The page's deal (its first with its titles) with a member's own rolls (whole) mixed in, one maybe first. */
 			rolls: Roll[]
 			start: MemberStartData
 			browse: StartBrowseData

@@ -1,4 +1,4 @@
-// The pure parts of the roll's state (roll-model.ts): the order of the rolls, the roll a visit starts on, what a
+// The pure parts of the roll's state (roll-model.ts): the roll a visit starts on, what a
 // roll can come from next, the shuffles, the tags' sizes and the paging of a row.
 import assert from "node:assert/strict"
 import { test } from "node:test"
@@ -6,13 +6,13 @@ import type { Roll } from "../../../domain/start-roll/roll.ts"
 import {
 	ARRIVALS_KEPT,
 	arrivalRoll,
+	arrivedBefore,
 	faceOf,
 	gridPageTarget,
 	keptTagOf,
 	PIPS,
 	railPageTarget,
 	reshuffled,
-	rollOrder,
 	shuffled,
 	tagsSize,
 	tokenOfTag,
@@ -40,31 +40,51 @@ const draws = (...values: number[]) => {
 	return () => values[at++] ?? 0
 }
 
-test("a member's own rolls take turns with the deal's, theirs first", () => {
-	const order = rollOrder([
-		roll("own-1", { personal: true }),
-		roll("own-2", { personal: true }),
-		roll("a"),
-		roll("b"),
-		roll("c"),
-	])
-	assert.deepEqual(
-		order.map((r) => r.id),
-		["own-1", "a", "own-2", "b", "c"],
-	)
-	assert.deepEqual(
-		rollOrder([roll("a"), roll("b")]).map((r) => r.id),
-		["a", "b"],
-	)
-	assert.deepEqual(rollOrder([]), [])
+test("a guest's stored roll counts as arrived on by any remembered arrival, a member's by the last one only", () => {
+	assert.equal(arrivedBefore("a", ["a", "b"], true), true)
+	assert.equal(arrivedBefore("c", ["a", "b"], true), false)
+	assert.equal(arrivedBefore("a", ["a", "b"], false), false)
+	assert.equal(arrivedBefore("b", ["a", "b"], false), true)
+	assert.equal(arrivedBefore("a", [], false), false)
 })
 
-test("a visit starts on the first roll this browser hasn't arrived on, and on the first again once it has seen all", () => {
-	const order = [roll("a"), roll("b"), roll("c")]
-	assert.equal(arrivalRoll(order, new Set())?.id, "a")
-	assert.equal(arrivalRoll(order, new Set(["a"]))?.id, "b")
-	assert.equal(arrivalRoll(order, new Set(["a", "b", "c"]))?.id, "a")
-	assert.equal(arrivalRoll([], new Set(["a"])), null)
+test("a guest who arrived on the stored roll before moves on to the fresh deal's first roll they haven't arrived on", () => {
+	const stored = roll("stored")
+	const fresh = [roll("seen-1"), roll("new-1"), roll("new-2")]
+	// A first visit stays on the stored roll.
+	assert.equal(arrivalRoll(stored, fresh, [], true), null)
+	assert.equal(arrivalRoll(stored, fresh, ["other"], true), null)
+	// Seen before: the fresh deal's first unseen.
+	assert.equal(arrivalRoll(stored, fresh, ["seen-1", "stored"], true)?.id, "new-1")
+	// The deal never runs dry the way the page's eight did: a later reload's fresh deal has others again.
+	const later = [roll("new-3"), roll("new-4")]
+	assert.equal(
+		arrivalRoll(stored, later, ["stored", "seen-1", "new-1", "new-2"], true)?.id,
+		"new-3",
+	)
+	// Everything seen: anything but the roll arrived on last time.
+	assert.equal(
+		arrivalRoll(stored, [roll("new-1"), roll("new-2")], ["stored", "new-1", "new-2"], true)?.id,
+		"new-1",
+	)
+	assert.equal(
+		arrivalRoll(stored, [roll("stored"), roll("new-2")], ["new-2", "stored"], true)?.id,
+		"new-2",
+	)
+	// Nothing else to move to, or no roll at all: stay.
+	assert.equal(arrivalRoll(stored, [stored], ["stored"], true), null)
+	assert.equal(arrivalRoll(stored, [], ["stored"], true), null)
+	assert.equal(arrivalRoll(null, fresh, ["stored"], true), null)
+})
+
+test("a member moves on only from the roll they arrived on last time, to the next of their deal", () => {
+	const own = roll("own-1", { personal: true })
+	const deal = [own, roll("a"), roll("own-2", { personal: true })]
+	// Their own roll led an earlier view, not the last: it may lead again.
+	assert.equal(arrivalRoll(own, deal, ["own-1", "x"], false), null)
+	// It led the last view: the next roll of this deal.
+	assert.equal(arrivalRoll(own, deal, ["x", "own-1"], false)?.id, "a")
+	assert.equal(arrivalRoll(roll("a"), [roll("a"), own], ["a"], false)?.id, "own-1")
 })
 
 test("the remembered arrivals keep the latest, each once", () => {

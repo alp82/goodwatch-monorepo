@@ -1,5 +1,6 @@
-// The roll's state. One roll is on show. The rolls go through the server's deal in order (a member's own taking turns
-// with it), then through new deals that leave out everything seen. While a tag is kept, the rolls come from deals that
+// The roll's state. One roll is on show. The rolls go through the page's deal in order (a guest's page, stored and
+// shared, deals anew in the browser right after hydration; a member's own rolls come mixed into theirs), then through
+// new deals that leave out everything seen. While a tag is kept, the rolls come from deals that
 // keep it (asked for when the tag's menu is about to open, so "Keep while rolling" knows whether there are any). A roll can also be shown by hand: one the visitor made by changing a tag, or one of the
 // trail. Rolls of the deal come without their titles (all but the first): the next few are read ahead of the roll
 // that shows them, with their first posters, so a roll lands on pictures.
@@ -19,13 +20,13 @@ import { loadPosters } from "./browser"
 import {
 	GUEST_LAYOUT,
 	arrivalRoll,
+	arrivedBefore,
 	keptTagOf,
-	rollOrder,
 	sameTag,
 	tokenOfTag,
 	upcomingRolls,
 } from "./roll-model"
-import { noteArrival, readArrivals, readRollReturn, saveRollReturn } from "./roll-return"
+import { isReload, noteArrival, readArrivals, readRollReturn, saveRollReturn } from "./roll-return"
 
 export type KeptTag = {
 	/** The kept tag's id token: "mood-funny". */
@@ -91,13 +92,18 @@ export function useRoll(
 	deal: readonly Roll[],
 	/** A member's open tab, kept with the roll for this history entry. */
 	tab: string | null = null,
+	/**
+	 * `shared`: the page's HTML is stored and shared (a guest's), so its deal is the same for everyone for half an hour:
+	 * the page deals its own right after hydration and rolls through that.
+	 */
+	{ shared = false }: { shared?: boolean } = {},
 ): RollState & {
 	/** The tab this history entry had open, on the way back to it. */ returnTab: string | null
 } {
 	const inBrowser = useMountsInBrowser()
 	const { language } = useLocale().locale
 	// The first deal only: a later read of the loader doesn't take the page away from under the visitor.
-	const [order] = useState(() => rollOrder(deal))
+	const [order] = useState(() => [...deal])
 	// The page starts on the deal's first roll: the server's HTML does, and its hydration must. A page that mounts in
 	// the browser on the way back to its history entry starts on what the entry holds. What else the browser remembers
 	// (the rolls it already arrived on) comes in an effect, for both.
@@ -121,6 +127,8 @@ export function useRoll(
 	)
 	/** Ids that turned out not to be rolls (any more), or couldn't be read. */
 	const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set())
+	/** The page's own deal has come (or isn't needed): until then nothing of the shared deal is read ahead. */
+	const [dealt, setDealt] = useState(!shared)
 	const asking = useRef(new Set<string>())
 	const warmed = useRef(new Set<string>())
 	const dealing = useRef(false)
@@ -193,17 +201,23 @@ export function useRoll(
 		[learn],
 	)
 
-	// What this browser remembers, once the page has mounted. After a reload the roll its history entry holds comes
-	// back. Else a visitor who already arrived on the deal's first roll moves on to one they haven't arrived on (the
-	// deal is the same for every guest of a cache period), unless they are already looking further down the page.
+	// What this browser remembers, once the page has mounted. Coming back to the history entry (not a reload) brings
+	// back the roll it holds. Else a shared page deals anew, from a seed of its own, leaving out the rolls this browser
+	// arrived on, and the dice walks that deal. A visitor at the top of the page who arrived on the page's first roll
+	// before moves on to one they haven't (`arrivalRoll`): a guest to the new deal's first, a member (whose deal is new
+	// on every view) past the one they arrived on last time. One looking further down the page keeps what they see.
 	const settled = useRef(false)
 	const first = shown.roll
 	useEffect(() => {
 		if (settled.current) return
 		settled.current = true
-		if (returned) return
-		const held = readRollReturn()
+		if (returned) {
+			setDealt(true)
+			return
+		}
+		const held = isReload() ? null : readRollReturn()
 		if (held) {
+			setDealt(true)
 			if (held.tab) setReturnTab(held.tab)
 			if (held.roll.id !== first?.id && whole(held.roll)) {
 				learn(held.roll)
@@ -211,14 +225,43 @@ export function useRoll(
 			}
 			return
 		}
-		const fresh = arrivalRoll(order, new Set(readArrivals()))
-		if (fresh && fresh.id !== first?.id && window.scrollY < ARRIVAL_SCROLL) {
-			noteArrival(fresh.id)
-			setBusy(true)
-			setWanted(fresh.id)
-			read(fresh.id)
-		} else if (first) noteArrival(first.id)
-	}, [returned, first, order, learn, go, read])
+		const arrivals = readArrivals()
+		const moving =
+			!!first && window.scrollY < ARRIVAL_SCROLL && arrivedBefore(first.id, arrivals, shared)
+		const arrive = (from: readonly Roll[]) => {
+			const fresh = moving ? arrivalRoll(first, from, arrivals, shared) : null
+			if (fresh) {
+				noteArrival(fresh.id)
+				setBusy(true)
+				setWanted(fresh.id)
+				read(fresh.id)
+				return
+			}
+			if (moving) setBusy(false)
+			if (first) noteArrival(first.id)
+		}
+		// Without a first roll the server had none yet: the page's next deal comes as for any page.
+		if (!shared || !first) {
+			setDealt(true)
+			arrive(order)
+			return
+		}
+		if (moving) setBusy(true)
+		fetchDeal({
+			seed: newSeed(),
+			count: DEAL_SIZE,
+			// The last left out is the roll before the deal's first: the roll on show.
+			exclude: [...arrivals.filter((id) => id !== first.id), first.id],
+			language: now.current.language,
+		})
+			.then((rolls) => {
+				for (const roll of rolls) learn(roll)
+				if (rolls.length) setQueue(rolls.map((roll) => roll.id))
+				arrive(rolls.length ? rolls : order)
+			})
+			.catch(() => arrive(order))
+			.finally(() => setDealt(true))
+	}, [returned, first, order, shared, learn, go, read])
 
 	// The history entry keeps what is on show.
 	useEffect(() => {
@@ -261,8 +304,9 @@ export function useRoll(
 
 	// The next rolls are read before they are rolled, and their first posters with them.
 	useEffect(() => {
+		if (!dealt) return
 		for (const id of upcoming.ids.slice(0, AHEAD)) read(id)
-	}, [upcoming, read])
+	}, [dealt, upcoming, read])
 	useEffect(() => {
 		for (const roll of ready.slice(0, 2)) {
 			if (warmed.current.has(roll.id)) continue

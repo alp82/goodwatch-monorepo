@@ -54,7 +54,7 @@ test("every guest of a period gets the same deal; the next period deals anew", a
 	assert.notEqual(seeds[3], seeds[0])
 })
 
-test("a member's deal: a seed of their own each time, and their own rolls in front", async () => {
+test("a member's deal: a seed of their own each time, their own rolls placed by it", async () => {
 	const { asked, deal } = recording()
 	let n = 0
 	const options = { now: () => Date.UTC(2026, 11, 4, 16, 0), newSeed: () => `seed-${++n}` }
