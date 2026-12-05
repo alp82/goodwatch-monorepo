@@ -7,10 +7,11 @@ robots.txt and then each URL are requested once, with a pause between requests, 
 A URL that gets a busy answer (the site shedding load, 429, 502-504, no answer) is asked again in later rounds, up to
 about 21 minutes later. Exits 0 when every URL passes and 1 otherwise. Warnings don't change the exit code."""
 from html.parser import HTMLParser
-from typing import Callable, List, NamedTuple, Optional, Tuple
+from typing import Callable, Dict, List, NamedTuple, Optional, Tuple
 from urllib.parse import urlsplit
 import argparse
 import glob
+import json
 import os
 import re
 import sys
@@ -20,6 +21,7 @@ import urllib.request
 import xml.etree.ElementTree as ElementTree
 
 from sitemap_http import build_opener
+from sitemap_fingerprint import page_fingerprint
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_DIR = os.path.join(SCRIPT_DIR, "../public/sitemaps/")
@@ -56,6 +58,8 @@ MAX_HEAD_BYTES = 5_000_000
 GOOGLE_HTML_LIMIT_BYTES = 2_000_000
 # Counting stops here, so a page that never ends can't hold up the run.
 MAX_COUNTED_BYTES = 50_000_000
+# The whole page is kept this far for its fingerprint (sitemap_fingerprint.py): its loader data is at the end.
+MAX_BODY_BYTES = 10_000_000
 NAMESPACE = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 # The crawler whose rules in robots.txt apply, and whose name an X-Robots-Tag or meta tag may address.
 CRAWLER = "googlebot"
@@ -71,6 +75,8 @@ class Response(NamedTuple):
     robots_headers: Tuple[str, ...] = ()
     # The size of the body in bytes, uncompressed; None when it wasn't read.
     size: Optional[int] = None
+    # The fingerprint of a title or person page's significant content (sitemap_fingerprint.py), or None.
+    fingerprint: Optional[str] = None
 
 
 # Sitemap files the site builds itself, from the data it has loaded, instead of a file in the directory: the Browse
@@ -253,12 +259,14 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
                report: Callable[[str], None] = lambda line: None,
                robots: Optional[RobotsRules] = None,
                warnings: Optional[List[Tuple[str, str]]] = None,
-               wait: Optional[Callable[[float], None]] = None) -> List[Tuple[str, str]]:
+               wait: Optional[Callable[[float], None]] = None,
+               fingerprints: Optional[Dict[str, Optional[str]]] = None) -> List[Tuple[str, str]]:
     """Requests each URL, pausing between requests. Returns (URL, reason) for every URL that fails, and adds
     (URL, warning) to `warnings` for a URL that passes with one. With `robots`, a URL that robots.txt keeps Googlebot
     from fails without being requested: a compliant crawler wouldn't request it either. A URL that gets a busy answer
     (BUSY_STATUSES, or none) is asked again after the first pass, after each of RETRY_COOLDOWNS_SECONDS, and fails only
-    when every answer was busy; `wait(seconds)` sleeps for those cooldowns and BUSY_PAUSE_SECONDS. The weekly Windmill
+    when every answer was busy; `wait(seconds)` sleeps for those cooldowns and BUSY_PAUSE_SECONDS. With
+    `fingerprints`, each URL that passes is added with its answer's fingerprint (sitemap_fingerprint.py). The weekly Windmill
     job (goodwatch-flows/windmill/f/seo/regenerate_sitemaps.py) calls this from the file on main, so its signature only
     grows."""
     failures: List[Tuple[str, str]] = []
@@ -286,7 +294,9 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
             return f"no answer ({type(error).__name__}: {error})", None, True
         last_busy = response.status in BUSY_STATUSES
         try:
-            reason = judge(url, *response)
+            reason = judge(url, *response[:5])
+            if not reason and fingerprints is not None:
+                fingerprints[url] = response.fingerprint
             return reason, None if reason else warn(response), last_busy
         except Exception as error:  # A page the check can't read fails; the run goes on to the next one.
             return f"could not judge the page ({type(error).__name__}: {error})", None, False
@@ -369,9 +379,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def read_page(stream) -> Tuple[str, int]:
+def read_page(stream, body: Optional[List[bytes]] = None) -> Tuple[str, int]:
     """Reads a response body to its end, or to MAX_COUNTED_BYTES. Returns the HTML up to the end of the head and the
-    number of bytes."""
+    number of bytes. With `body`, the chunks up to MAX_BODY_BYTES are added to it."""
     head = b""
     size = 0
     while size < MAX_COUNTED_BYTES:
@@ -381,6 +391,8 @@ def read_page(stream) -> Tuple[str, int]:
         size += len(chunk)
         if b"</head>" not in head and len(head) < MAX_HEAD_BYTES:
             head += chunk
+        if body is not None and size <= MAX_BODY_BYTES:
+            body.append(chunk)
     return head.decode("utf-8", errors="replace"), size
 
 
@@ -390,9 +402,11 @@ def fetch(url: str) -> Response:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-            html, size = read_page(response)
+            body: List[bytes] = []
+            html, size = read_page(response, body)
+            fingerprint = page_fingerprint(url, b"".join(body).decode("utf-8", errors="replace"))
             return Response(response.status, html, None, tuple(response.headers.get_all("X-Robots-Tag") or ()),
-                            size)
+                            size, fingerprint)
     except urllib.error.HTTPError as error:
         with error:
             return Response(error.code, "", error.headers.get("Location"),
@@ -428,6 +442,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Check every URL the sitemap files list against the live site.")
     parser.add_argument("directory", nargs="?", default=DEFAULT_DIR,
                         help="directory with the sitemap files (default: public/sitemaps)")
+    parser.add_argument("--fingerprints", metavar="PATH",
+                        help="write each passing URL's page fingerprint to this JSON file (create_sitemaps.py "
+                             "--apply-lastmods reads it)")
     parser.add_argument("--delay", type=float, default=MIN_DELAY_SECONDS,
                         help=f"seconds between requests, at least {MIN_DELAY_SECONDS:g}")
     args = parser.parse_args()
@@ -446,8 +463,13 @@ def main() -> int:
         report(f"FILE {robots_problem}")
     time.sleep(args.delay)
     warnings: List[Tuple[str, str]] = []
-    failures = check_urls(urls, fetch, lambda: time.sleep(args.delay), report, robots, warnings)
+    fingerprints: Dict[str, Optional[str]] = {}
+    failures = check_urls(urls, fetch, lambda: time.sleep(args.delay), report, robots, warnings,
+                          fingerprints=fingerprints)
     report(summary(len(urls), failures, problems, warnings))
+    if args.fingerprints:
+        with open(args.fingerprints, "w", encoding="utf-8") as file:
+            json.dump(fingerprints, file)
     return 0 if not failures and not problems and urls else 1
 
 

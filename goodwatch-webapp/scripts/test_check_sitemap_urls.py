@@ -396,7 +396,7 @@ class InformationalResponseTest(unittest.TestCase):
         response = fetch(self.base + "/page")
         self.assertEqual(response, Response(200, page(MOVIE), None,
                                            ("index", "googlebot: follow"), len(self.server.body)))
-        self.assertIsNone(judge(MOVIE, *response))
+        self.assertIsNone(judge(MOVIE, *response[:5]))
         self.assertEqual(self.server.paths, ["/page"])
 
     def test_page_reports_final_404_and_its_headers(self):

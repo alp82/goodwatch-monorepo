@@ -12,6 +12,11 @@ export interface BrowseUrl {
 	path: string
 	/** Well-known titles on the page; family indexes rank first, then the biggest places. */
 	weight: number
+	/**
+	 * What the page shows that dates it (its <lastmod>): its title count and the titles of its first page as a set
+	 * (their order follows popularity, which moves every day), or an index's places and counts. See lastmodsOf.
+	 */
+	print?: string
 }
 
 /** Two-part path blends: a lead family and the family its path holds next (`/moods/cozy/comedy`). */
@@ -36,7 +41,38 @@ export function capUrls(urls: BrowseUrl[], limit = SITEMAP_URL_LIMIT): string[] 
 const escape = (s: string) =>
 	s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 
-export function sitemapXml(paths: string[], origin = "https://goodwatch.app"): string {
-	const body = paths.map((p) => `<url><loc>${escape(origin + p)}</loc></url>`).join("\n")
+/**
+ * Each path's <lastmod>, from its print's hash and the stored "hash day" per path. A path keeps its day while its
+ * hash stays; a changed or new hash dates it `today` (the first dated build, 2026-12, dates every page). `set` holds
+ * the entries to store. A stored path that isn't listed now keeps its entry: a page can drop out for a build while the
+ * snapshot or a country's availability loads, and comes back with its old day when nothing changed.
+ */
+export function lastmodsOf(
+	hashes: ReadonlyMap<string, string>,
+	stored: Readonly<Record<string, string>>,
+	today: string,
+): { dates: Map<string, string>; set: Record<string, string> } {
+	const dates = new Map<string, string>()
+	const set: Record<string, string> = {}
+	for (const [path, hash] of hashes) {
+		const [was, day] = (stored[path] ?? "").split(" ")
+		const date = was === hash && /^\d{4}-\d{2}-\d{2}$/.test(day ?? "") ? day! : today
+		dates.set(path, date)
+		if (stored[path] !== `${hash} ${date}`) set[path] = `${hash} ${date}`
+	}
+	return { dates, set }
+}
+
+export function sitemapXml(
+	paths: string[],
+	origin = "https://goodwatch.app",
+	lastmods?: ReadonlyMap<string, string>,
+): string {
+	const body = paths
+		.map((p) => {
+			const day = lastmods?.get(p)
+			return `<url><loc>${escape(origin + p)}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}</url>`
+		})
+		.join("\n")
 	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`
 }

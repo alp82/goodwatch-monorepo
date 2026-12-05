@@ -14,10 +14,11 @@ sitemaps-checked:
 	@set -e; \
 	new=$$(mktemp -d); \
 	uv run create_sitemaps.py --output-dir "$$new"; \
-	if ! uv run check_sitemap_urls.py "$$new"; then \
+	if ! uv run check_sitemap_urls.py "$$new" --fingerprints "$$new/fingerprints.json"; then \
 		echo "Check failed: $(SITEMAP_DIR) is unchanged. The rejected files are in $$new"; \
 		exit 1; \
 	fi; \
+	uv run create_sitemaps.py --output-dir "$$new" --apply-lastmods "$$new/fingerprints.json"; \
 	mkdir -p $(SITEMAP_DIR); \
 	rm -f $(SITEMAP_DIR)/sitemap*.xml; \
 	cp "$$new"/sitemap*.xml $(SITEMAP_DIR)/; \
@@ -25,7 +26,7 @@ sitemaps-checked:
 	echo "Replaced $(SITEMAP_DIR). Review with git diff, then commit and push to main."
 
 sitemaps-test:
-	python3 -m unittest test_sitemap_query test_sitemap_selection test_sitemap_people test_sitemap_lastmod test_sitemap_blog test_check_sitemap_urls test_sitemap_crate test_sitemap_new test_sitemap_profiles
+	python3 -m unittest test_sitemap_query test_sitemap_selection test_sitemap_people test_sitemap_lastmod test_sitemap_blog test_check_sitemap_urls test_sitemap_crate test_sitemap_new test_sitemap_profiles test_sitemap_fingerprint
 
 # The data of /blog/streaming-by-country-2026 from a fresh, read-only TMDB snapshot (about 5 minutes). Needs the
 # Crate variables in .env and TMDB_API_KEY in ../.env. See docs/launch/streaming-study.md.

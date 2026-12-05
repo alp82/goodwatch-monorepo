@@ -1,11 +1,14 @@
 """Writes the sitemap files. How and when to run it: docs/sitemap.md.
   uv run create_sitemaps.py [--output-dir <directory>]"""
 from datetime import date
-from typing import Literal, List, Optional
+from typing import Callable, Dict, Literal, List, Optional
 from xml.sax.saxutils import escape
 import argparse
 import glob
+import html
+import json
 import os
+import re
 from crate import client
 from dotenv import load_dotenv
 
@@ -14,6 +17,8 @@ from sitemap_crate import connect_args
 from sitemap_lastmod import SitemapHistory, title_lastmod
 from sitemap_query import detail_query
 from sitemap_selection import select_titles, state_comment
+from sitemap_fingerprint import (ROUTES_DIR, STATE_FILE, STATIC_ROUTE_FILES, advance, read_state, static_fingerprint,
+                                 write_state)
 from sitemap_people import select_people
 from sitemap_profiles import PROFILES_IN_SITEMAP, select_profiles
 from sitemap_new import select_new_pages
@@ -178,7 +183,7 @@ def create_master_sitemap_index(file_lastmods: dict):
     # Keep the legacy detail indexes for their existing Search Console submissions.
     sitemap_files = [
         ("sitemap_static.xml", file_lastmods["static"]),
-        (BROWSE_SITEMAP, None),
+        (BROWSE_SITEMAP, file_lastmods.get("browse")),
         ("sitemap_movie_detail_0.xml", file_lastmods["movie"]),
         ("sitemap_show_detail_0.xml", file_lastmods["show"]),
         ("sitemap_people.xml", file_lastmods["people"]),
@@ -193,6 +198,75 @@ def create_master_sitemap_index(file_lastmods: dict):
         "master_index_created": True,
         "sitemap_count": len(sitemap_files)
     }
+
+
+# The files whose URL entries get a <lastmod> from their fingerprints (sitemap_fingerprint.py). The blog URLs in the
+# static file and the new-on-services pages carry their own dates already.
+DATED_FILES = {"movie": "sitemap_movie_detail_0.xml", "show": "sitemap_show_detail_0.xml",
+               "people": "sitemap_people.xml", "static": "sitemap_static.xml"}
+UNDATED_ENTRY = re.compile(r"    <loc>([^<]*)</loc>\n(?!    <lastmod>)")
+
+
+def date_urls(dates: Dict[str, date]) -> Dict[str, Optional[date]]:
+    """Adds each URL's date to its entry in the DATED_FILES that has none. Returns each file's index lastmod."""
+    lastmods = {}
+    for key, name in DATED_FILES.items():
+        path = os.path.join(SITEMAP_DIR, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as file:
+            text = file.read()
+
+        def add(match):
+            day = dates.get(html.unescape(match.group(1)))
+            return match.group(0) + (f"    <lastmod>{day.isoformat()}</lastmod>\n" if day else "")
+
+        content = UNDATED_ENTRY.sub(add, text).encode("utf-8")
+        with open(path, "wb") as file:
+            file.write(content)
+        lastmods[key] = PREVIOUS_SITEMAPS.lastmod(name, content)
+    return lastmods
+
+
+def browse_index_lastmod(newest: Optional[date]) -> Optional[date]:
+    """The index date of the Browse sitemap, which the site builds itself: the newest lastmod of its URLs, else the
+    previous index date."""
+    return newest or PREVIOUS_SITEMAPS.dates.get(BROWSE_SITEMAP)
+
+
+def newest_lastmod(xml: str) -> Optional[date]:
+    days = re.findall(r"<lastmod>(\d{4}-\d{2}-\d{2})</lastmod>", xml)
+    return date.fromisoformat(max(days)) if days else None
+
+
+def apply_lastmods(fingerprints: Dict[str, Optional[str]], file_lastmods: dict, state_path: str,
+                   source_hash: Callable[[str], Optional[str]], source_date: Callable[[str], Optional[date]],
+                   browse_lastmod: Optional[date] = None) -> dict:
+    """After a passing live check: dates every title, person and landing URL by its fingerprint, writes the new state
+    to `state_path`, and rewrites the indexes. `fingerprints` maps the checked URLs to their page fingerprints;
+    `source_hash(path)` and `source_date(path)` give a repository file's git blob hash and last commit day. Returns
+    the file lastmods for the master index."""
+    fingerprints = dict(fingerprints)
+    statics = {}
+    for route, name in STATIC_ROUTE_FILES.items():
+        url = BASE_URL + route
+        if url in fingerprints:
+            fingerprints[url] = static_fingerprint(route, source_hash)
+            statics[url] = ROUTES_DIR + name
+
+    def first_date(url):
+        return source_date(statics[url]) if url in statics else None
+
+    state, dates = advance(read_state(state_path), fingerprints, PREVIOUS_SITEMAPS.today, first_date)
+    write_state(state_path, state)
+    lastmods = dict(file_lastmods)
+    lastmods.update(date_urls(dates))
+    for kind in ("movie", "show"):
+        if kind in lastmods:
+            write_sitemap_index(f"sitemap_index_{kind}_detail.xml", [(DATED_FILES[kind], lastmods[kind])])
+    lastmods["browse"] = browse_index_lastmod(browse_lastmod)
+    create_master_sitemap_index(lastmods)
+    return lastmods
 
 
 def remove_old_sitemaps():
@@ -216,9 +290,39 @@ if __name__ == "__main__":
                         help="directory for the files (default: public/sitemaps); its sitemap*.xml are replaced")
     parser.add_argument("--previous-dir", default=SITEMAP_DIR,
                         help="previous sitemap files (default: public/sitemaps, even with --output-dir)")
+    parser.add_argument("--apply-lastmods", metavar="FINGERPRINTS",
+                        help="after a passing check: date the URLs of the files in --output-dir from the fingerprints "
+                             "that check_sitemap_urls.py --fingerprints wrote, and update sitemap_lastmod_state.json")
     args = parser.parse_args()
     prepare_sitemaps(args.previous_dir)
     SITEMAP_DIR = os.path.abspath(args.output_dir)
+    if args.apply_lastmods:
+        import subprocess
+        import urllib.request
+
+        def git(*command):
+            return subprocess.run(["git", *command], cwd=SCRIPT_DIR, capture_output=True, text=True).stdout.strip()
+
+        def source_hash(path):
+            return git("rev-parse", f"HEAD:{path}") or None
+
+        def source_date(path):
+            day = git("log", "-1", "--format=%cs", "--", os.path.join(git("rev-parse", "--show-toplevel"), path))
+            return date.fromisoformat(day) if day else None
+
+        with open(args.apply_lastmods, encoding="utf-8") as file:
+            checked = json.load(file)
+        generated = {}
+        with open(os.path.join(SITEMAP_DIR, "sitemap.xml"), encoding="utf-8") as file:
+            for name, day in re.findall(r"/sitemaps/([^<]+)</loc>\n(?:    <lastmod>([^<]+)</lastmod>)?", file.read()):
+                generated[name] = date.fromisoformat(day) if day else None
+        keys = {**{v: k for k, v in DATED_FILES.items()}, "sitemap_profiles.xml": "profiles", "sitemap_new.xml": "new"}
+        file_lastmods = {keys[name]: day for name, day in generated.items() if name in keys}
+        request = urllib.request.Request(f"{BASE_URL}/sitemaps/{BROWSE_SITEMAP}", headers={"User-Agent": "goodwatch-sitemaps"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            browse = newest_lastmod(response.read().decode("utf-8", errors="replace"))
+        print(apply_lastmods(checked, file_lastmods, STATE_FILE, source_hash, source_date, browse))
+        raise SystemExit(0)
     print(f"Writing sitemaps to {SITEMAP_DIR}")
 
     crate_connection = init_crate()

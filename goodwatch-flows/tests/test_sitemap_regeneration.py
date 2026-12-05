@@ -175,6 +175,19 @@ class SitemapRegenerationTests(unittest.TestCase):
         self.run_real_generator(lambda url: 200, 200)
         self.run_real_generator(lambda url: 404, 404)
 
+    def test_a_visible_change_dates_only_that_page(self):
+        first, again = self.run_real_generator(lambda url: 200, 200, replay_changed="/movie/7-")
+        movies = again[worker.OUTPUT + "sitemap_movie_detail_0.xml"].decode()
+        self.assertIn("/movie/7-example</loc>\n    <lastmod>2026-10-25</lastmod>", movies)
+        self.assertEqual(movies.count("<lastmod>2026-10-25</lastmod>"), 1)
+        self.assertEqual(movies.count("<lastmod>2026-10-18</lastmod>"), 699)
+        # The changed file gets the run's day in the indexes; the unchanged ones keep theirs.
+        index = again[worker.OUTPUT + "sitemap.xml"].decode()
+        self.assertIn("sitemap_movie_detail_0.xml</loc>\n    <lastmod>2026-10-25</lastmod>", index)
+        self.assertIn("sitemap_show_detail_0.xml</loc>\n    <lastmod>2026-10-18</lastmod>", index)
+        state = json.loads(again[worker.STATE])
+        self.assertEqual(state["urls"]["https://goodwatch.app/movie/7-example"]["date"], "2026-10-25")
+
     def test_a_failing_profile_is_left_out_not_fatal(self):
         # A member who hides their scores after the list was read answers noindex: the rest still publishes.
         files = self.run_real_generator(lambda url: 404 if "/u/" in url else 200, 200, profiles=0)
@@ -239,7 +252,7 @@ class SitemapRegenerationTests(unittest.TestCase):
             generator.write_new_sitemap.assert_not_called()
 
     def run_real_generator(self, status_of, status, profiles=1, new_pages=0, new_rows=False, replay_index=None,
-                           replay_status_of=None):
+                           replay_status_of=None, replay_changed=None):
         import shutil
         repo = Path(__file__).resolve().parents[2]
         files = None
@@ -283,6 +296,13 @@ class SitemapRegenerationTests(unittest.TestCase):
                 # sitemap, from the generator's own minimum.
                 index_mode = ["full"]
                 live = [status_of]
+                # The landing pages' route files in the pinned tree (their blob hashes fingerprint them).
+                route_blobs = {f"goodwatch-webapp/app/routes/{name}": f"blob-{name}" for name in (
+                    "_index.tsx", "$type._index.tsx", "$type.top.tsx", "people.tsx", "awards._index.tsx",
+                    "discover.($type).tsx", "map.tsx", "hot.tsx", "how-it-works.tsx", "about.tsx", "stats.tsx",
+                    "disclaimer.tsx", "privacy.tsx", "support.tsx", "use-with-ai.tsx", "discord._index.tsx")}
+                # Each URL's content version; a replay can change one page's.
+                changed = [lambda url: 1]
 
                 def new_index(minimum):
                     if index_mode[0] == "error":
@@ -307,7 +327,10 @@ class SitemapRegenerationTests(unittest.TestCase):
                         sys.modules["sitemap_profiles"].PROFILES_IN_SITEMAP = True
                         module.PROFILES_IN_SITEMAP = True
                     if name == "sitemap_checker":
-                        module.fetch = lambda url: (live[0](url), f'<link rel="canonical" href="{url}">', None)
+                        # The page fingerprint: the URL's content version (sitemap_fingerprint.py reads it from the page).
+                        module.fetch = lambda url: (live[0](url), f'<link rel="canonical" href="{url}">', None, (), None,
+                                                    f"{url}@{changed[0](url)}" if "/movie/" in url or "/show/" in url
+                                                    or "/person/" in url else None)
                         module.fetch_robots = lambda: (module.RobotsRules("User-agent: *\nDisallow: /api/\n"), None)
                         module.MIN_DELAY_SECONDS = 0
                         module.BUSY_PAUSE_SECONDS = 0
@@ -315,11 +338,13 @@ class SitemapRegenerationTests(unittest.TestCase):
                     return module
 
                 with (patch.object(worker.client, "connect", return_value=connection),
+                      patch.object(worker, "commit_day", return_value=lambda path: date(2026, 9, 1)),
+                      patch.object(worker, "browse_newest", return_value=date(2026, 10, 17)),
                       patch.object(worker.wmill, "get_variable", return_value="test"),
                       patch.object(worker, "load_module", side_effect=load),
                       patch("builtins.print")):
                     if status == 200:
-                        count, files = worker.generate_and_check(root)
+                        count, files = worker.generate_and_check(root, route_blobs)
                         # Titles, people, static pages (with the Top lists), blog pages, profiles and the
                         # new-on-services pages. Static pages come from the generator's own list, so a new landing page
                         # doesn't make this count stale. The Browse pages are listed by the site itself
@@ -328,16 +353,24 @@ class SitemapRegenerationTests(unittest.TestCase):
                         static_pages = len(generator.STATIC_ROUTES) + 3
                         self.assertEqual(count, 700 + 300 + 30 + static_pages + profiles + new_pages)
                         index = files[worker.OUTPUT + "sitemap.xml"].decode()
-                        self.assertIn("/sitemaps/sitemap_browse.xml</loc>", index)
+                        self.assertIn("/sitemaps/sitemap_browse.xml</loc>\n    <lastmod>2026-10-17</lastmod>", index)
                         self.assertNotIn("sitemap_categories", index)
                         static = files[worker.OUTPUT + "sitemap_static.xml"].decode()
                         self.assertIn("<loc>https://goodwatch.app/blog</loc>\n    <lastmod>2026-10-12</lastmod>", static)
                         self.assertIn("<loc>https://goodwatch.app/blog/a-post</loc>\n    <lastmod>2026-10-02</lastmod>", static)
                         self.assertIn("<loc>https://goodwatch.app/blog/b-post</loc>\n    <lastmod>2026-10-12</lastmod>", static)
-                        self.assertEqual(static.count("<lastmod>"), 3)
+                        # The blog URLs keep their own dates; a landing page without state gets its route file's
+                        # last commit day.
+                        self.assertEqual(static.count("<lastmod>"), 3 + len(generator.STATIC_ROUTES))
+                        self.assertIn("<loc>https://goodwatch.app/hot</loc>\n    <lastmod>2026-09-01</lastmod>", static)
+                        for path, content in files.items():
+                            if "detail_0" in path or "people" in path:
+                                # The first fingerprint run dates every title and person with its own day.
+                                self.assertEqual(content.count(b"<url>"), content.count(b"<lastmod>2026-10-18</lastmod>"))
                         self.assertLess(static.index("/use-with-ai<"), static.index("/blog<"))
                         self.assertLess(static.index("/blog/a-post<"), static.index("/blog/b-post<"))
-                        self.assertEqual(len(files), 7 + profiles + (1 if new_pages else 0))
+                        self.assertEqual(len(files), 8 + profiles + (1 if new_pages else 0))
+                        self.assertIn(worker.STATE, files)
                         # Replay from the exact generated artifacts: history and cohort
                         # state must preserve every byte on an unchanged rerun.
                         previous = root / "previous-sitemaps"
@@ -348,20 +381,22 @@ class SitemapRegenerationTests(unittest.TestCase):
                         generation_day[0] = date(2026, 10, 25)
                         if replay_index:
                             index_mode[0] = replay_index
+                        if replay_changed:
+                            changed[0] = lambda url: 2 if replay_changed in url else 1
                         if replay_status_of:
                             live[0] = replay_status_of
                             with self.assertRaisesRegex(RuntimeError, "Sitemap check failed"):
-                                worker.generate_and_check(root)
+                                worker.generate_and_check(root, route_blobs)
                             return files
-                        again_count, again = worker.generate_and_check(root)
+                        again_count, again = worker.generate_and_check(root, route_blobs)
                         self.assertEqual(again_count, count)
+                        if replay_changed:
+                            return files, again
+                        # Unchanged content keeps every date, so the files are the same bytes.
                         self.assertEqual(again, files)
-                        for path, content in files.items():
-                            if "detail_0" in path or "people" in path:
-                                self.assertNotIn(b"<lastmod>", content)
                     else:
                         with self.assertRaisesRegex(RuntimeError, "Sitemap check failed"):
-                            worker.generate_and_check(root)
+                            worker.generate_and_check(root, route_blobs)
                 self.assertEqual(connection.close.call_count, 2 if status == 200 else 1)
                 self.assertEqual(connection.cursor.return_value.close.call_count, 2 if status == 200 else 1)
         return files

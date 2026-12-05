@@ -2,6 +2,8 @@
 // the loaded title snapshot so it always lists the places that have a page today. The page's own robots rule
 // (domain/browse/indexing.ts) decides what goes in, so the sitemap never lists a page that says noindex.
 // The hubs and Top live in the static sitemap. docs/implementation/explore-rethink/spec.md, section 4.
+// Each URL's <lastmod> is the day what its page shows last changed (BrowseUrl.print, sitemap-lastmod.server):
+// docs/sitemap.md, section Dates.
 import {
 	type Address,
 	type Ingredient,
@@ -22,6 +24,8 @@ import {
 	sitemapXml,
 } from "~/domain/browse/sitemap"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
+import { breathe } from "./breathe"
+import { browseLastmods } from "./sitemap-lastmod.server"
 import { type Places, openPlaces } from "./places.server"
 import { streamingCountries } from "./streaming-stats.server"
 import { indexedUncataloguedTropes } from "./trope-directory.server"
@@ -29,9 +33,25 @@ import { tropesHub } from "./tropes-hub/data.server"
 import { groupCounts } from "./tropes-hub/lists.server"
 import { ensureTropes } from "./tropes.server"
 
-function addPage(out: BrowseUrl[], a: Address, count: number) {
-	if (isIndexable(a, count)) out.push({ path: browsePath(a), weight: count })
+async function addPage(
+	out: BrowseUrl[],
+	a: Address,
+	count: number,
+	atlas: Places,
+	parts: Ingredient[],
+) {
+	if (!isIndexable(a, count)) return
+	await breathe()
+	out.push({
+		path: browsePath(a),
+		weight: count,
+		print: `${count}|${atlas.firstPageKeys(parts).join(",")}`,
+	})
 }
+
+/** An index page's print: its places and their counts. */
+const indexPrint = (atlas: Places, family: Ingredient["family"], refs: { slug: string }[]) =>
+	refs.map((ref) => `${ref.slug}:${atlas.count([ing(family, ref.slug)])}`).join(",")
 
 /** The tropes page's group lists (eleven per kind); none without its data. */
 async function tropeGroupUrls(kind: Kind): Promise<BrowseUrl[]> {
@@ -41,7 +61,7 @@ async function tropeGroupUrls(kind: Kind): Promise<BrowseUrl[]> {
 	return HUB_GROUPS.flatMap(({ id }) => {
 		const count = counts.get(id) ?? 0
 		return hubListIndexable(kind, { group: id }, count)
-			? [{ path: hubListPath(kind, { group: id }), weight: count }]
+			? [{ path: hubListPath(kind, { group: id }), weight: count, print: `${id}:${count}` }]
 			: []
 	})
 }
@@ -50,14 +70,20 @@ async function tropeGroupUrls(kind: Kind): Promise<BrowseUrl[]> {
 export async function browseUrls(
 	places: (country: string) => Promise<Places>,
 	kind: Kind,
+	loading: { streaming: boolean } = { streaming: false },
 ): Promise<BrowseUrl[]> {
 	const out: BrowseUrl[] = []
 	const us = await places("us")
 	for (const family of PLACE_FAMILIES) {
-		out.push({ path: browsePath(familyPage(kind, family)), weight: Number.MAX_SAFE_INTEGER })
-		for (const ref of us.members(family)) {
+		const members = us.members(family)
+		out.push({
+			path: browsePath(familyPage(kind, family)),
+			weight: Number.MAX_SAFE_INTEGER,
+			print: indexPrint(us, family, members),
+		})
+		for (const ref of members) {
 			const parts: Ingredient[] = [ing(family, ref.slug)]
-			addPage(out, place(kind, parts), us.count(parts))
+			await addPage(out, place(kind, parts), us.count(parts), us, parts)
 		}
 	}
 	for (const [lead, tail] of pathPairs()) {
@@ -65,22 +91,24 @@ export async function browseUrls(
 		for (const a of us.members(lead))
 			for (const b of tails) {
 				const parts = [ing(lead, a.slug), ing(tail, b.slug)]
-				addPage(out, place(kind, parts), us.count(parts))
+				await addPage(out, place(kind, parts), us.count(parts), us, parts)
 			}
 	}
 	// Streaming: each country's index, then each service with a full page there.
 	for (const { code } of await streamingCountries()) {
 		const country = code.toLowerCase()
 		const atlas = country === "us" ? us : await places(country)
+		if (!atlas.streamingReady) loading.streaming = true
 		const services = atlas.members("service", 1)
 		if (!services.length) continue
 		out.push({
 			path: browsePath(familyPage(kind, "service", country)),
 			weight: Number.MAX_SAFE_INTEGER - 1,
+			print: indexPrint(atlas, "service", services),
 		})
 		for (const ref of services) {
 			const parts = [ing("service", ref.slug)]
-			addPage(out, place(kind, parts, country), atlas.count(parts))
+			await addPage(out, place(kind, parts, country), atlas.count(parts), atlas, parts)
 		}
 	}
 	return out
@@ -93,6 +121,7 @@ export function browseSitemap(request: Request): Promise<string> {
 	const version = String(getTitleSnapshot()?.version ?? "none")
 	if (built?.version === version) return built.xml
 	let incomplete = false
+	const loading = { streaming: false }
 	const xml = (async () => {
 		await ensureTropes()
 		const urls: BrowseUrl[] = []
@@ -106,14 +135,29 @@ export function browseSitemap(request: Request): Promise<string> {
 				}
 				return p
 			}
-			urls.push(...(await browseUrls(places, kind)), ...(await tropeGroupUrls(kind)))
+			urls.push(...(await browseUrls(places, kind, loading)), ...(await tropeGroupUrls(kind)))
 			// Uncatalogued tropes with an indexed page. Without the directory the sitemap still goes out.
 			const tropes = await indexedUncataloguedTropes(kind).catch(() => null)
 			if (!tropes) incomplete = true
 			for (const { slug, count } of tropes ?? [])
-				urls.push({ path: browsePath(place(kind, [ing("trope", slug)])), weight: count })
+				urls.push({
+					path: browsePath(place(kind, [ing("trope", slug)])),
+					weight: count,
+					print: `${slug}:${count}`,
+				})
 		}
-		return sitemapXml(capUrls(urls))
+		const paths = capUrls(urls)
+		const prints = new Map<string, string>()
+		for (const url of urls) if (url.print && !prints.has(url.path)) prints.set(url.path, url.print)
+		// Without the stored dates (Valkey unreachable) the sitemap goes out undated, and isn't kept.
+		// A build without the trope directory or a country's availability doesn't store its dates.
+		const ready = !incomplete && !loading.streaming
+		const lastmods = await browseLastmods(paths, prints, ready).catch((error: unknown) => {
+			console.error("Browse sitemap dates failed", error)
+			return null
+		})
+		if (!lastmods) incomplete = true
+		return sitemapXml(paths, undefined, lastmods ?? undefined)
 	})()
 	built = { version, xml }
 	// A failed build, or one that went out without the trope directory, isn't kept: the next request builds again.

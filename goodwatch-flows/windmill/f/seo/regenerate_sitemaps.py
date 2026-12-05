@@ -15,7 +15,7 @@ import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from urllib.request import Request, urlopen
 
 import wmill
@@ -27,10 +27,13 @@ OUTPUT = "goodwatch-webapp/public/sitemaps/"
 SCRIPTS = "goodwatch-webapp/scripts/"
 BLOG_POSTS = "goodwatch-webapp/app/content/blog/posts.json"
 TOKEN_VARIABLE = "u/Alp/GITHUB_SITEMAP_TOKEN"
+# Each listed URL's fingerprint and lastmod (sitemap_fingerprint.py), published with the sitemap files.
+STATE = SCRIPTS + "sitemap_lastmod_state.json"
+SITE = "https://goodwatch.app"
 SOURCE_FILES = [SCRIPTS + name for name in (
     "create_sitemaps.py", "check_sitemap_urls.py", "sitemap_query.py",
     "sitemap_lastmod.py", "sitemap_selection.py", "sitemap_people.py", "sitemap_profiles.py", "sitemap_crate.py",
-    "sitemap_blog.py", "sitemap_new.py", "sitemap_http.py",
+    "sitemap_blog.py", "sitemap_new.py", "sitemap_http.py", "sitemap_fingerprint.py",
     "utils.py",
 )] + [BLOG_POSTS]
 
@@ -79,9 +82,12 @@ def load_sources(root, head):
 
 
 def load_previous(root, head, existing):
-    """Read the previous artifacts from the same pinned revision as the code."""
+    """Read the previous artifacts (and the lastmod state) from the same pinned revision as the code."""
     directory = root / "previous-sitemaps"
     directory.mkdir()
+    if STATE in existing:
+        (root / STATE).parent.mkdir(parents=True, exist_ok=True)
+        (root / STATE).write_bytes(request(f"https://raw.githubusercontent.com/{REPOSITORY}/{head}/{STATE}", raw=True))
     for path in existing:
         if path.startswith(OUTPUT) and "/" not in path[len(OUTPUT):] and Path(path).match("sitemap*.xml"):
             (directory / Path(path).name).write_bytes(request(
@@ -127,7 +133,26 @@ def new_on_services_sitemap(generator, root):
     return generator.write_new_sitemap(pages)
 
 
-def generate_and_check(root):
+def commit_day(head):
+    """The day of the last commit on `head` that changed a file, from GitHub; None when it can't tell."""
+    def day(path):
+        try:
+            commits = request(API + f"/commits?path={quote(path)}&sha={head}&per_page=1")
+            return date.fromisoformat(commits[0]["commit"]["committer"]["date"][:10]) if commits else None
+        except (RuntimeError, LookupError, ValueError, TypeError):
+            return None
+    return day
+
+
+def browse_newest(generator):
+    """The newest lastmod in the Browse sitemap that the site serves, or None."""
+    try:
+        return generator.newest_lastmod(request(SITE + "/sitemaps/sitemap_browse.xml", raw=True).decode("utf-8", "replace"))
+    except RuntimeError:
+        return None
+
+
+def generate_and_check(root, existing=None, head=None):
     """Import the exact same generator/checker used by make sitemaps-checked."""
     scripts = root / SCRIPTS
     sys.path.insert(0, str(scripts))
@@ -183,9 +208,10 @@ def generate_and_check(root):
             problems.append(robots_problem)
         time.sleep(checker.MIN_DELAY_SECONDS)
         warnings = []
+        fingerprints = {}
         failures = checker.check_urls(
             urls, checker.fetch, lambda: time.sleep(checker.MIN_DELAY_SECONDS),
-            lambda line: print(line, flush=True), robots, warnings,
+            lambda line: print(line, flush=True), robots, warnings, fingerprints=fingerprints,
         )
         print(checker.summary(len(urls), failures, problems, warnings), flush=True)
         # A member profile that left (its owner hid their scores or lost some since the list was read: noindex, or 404
@@ -216,11 +242,21 @@ def generate_and_check(root):
             urls = [url for url in urls if url not in skip]
         if failures or problems or not urls:
             raise RuntimeError(f"Sitemap check failed: {len(failures)} URLs, {len(problems)} file problems; nothing committed")
-        return len(urls), {OUTPUT + p.name: p.read_bytes() for p in sorted(output.glob("sitemap*.xml"))}
+        # Every URL passed: date each one by its fingerprint (sitemap_fingerprint.py) and update the state.
+        existing = existing or {}
+        state = root / STATE
+        state.parent.mkdir(parents=True, exist_ok=True)
+        lastmods = generator.apply_lastmods(
+            {url: fingerprints.get(url) for url in urls}, lastmods, str(state),
+            lambda path: existing.get(path), commit_day(head or "main"), browse_newest(generator))
+        print(f"Dated the URLs; index lastmods {json.dumps({k: str(v) for k, v in lastmods.items()})}", flush=True)
+        files = {OUTPUT + p.name: p.read_bytes() for p in sorted(output.glob("sitemap*.xml"))}
+        files[STATE] = state.read_bytes()
+        return len(urls), files
     finally:
         sys.path.remove(str(scripts))
         for name in ("sitemap_lastmod", "sitemap_selection", "sitemap_people", "sitemap_profiles", "sitemap_query",
-                     "sitemap_crate", "sitemap_blog", "sitemap_new", "utils"):
+                     "sitemap_crate", "sitemap_blog", "sitemap_new", "sitemap_fingerprint", "sitemap_http", "utils"):
             sys.modules.pop(name, None)
 
 
@@ -229,7 +265,7 @@ def blob_sha(content):
 
 
 def changes_for(files, existing):
-    if not files or not all(sitemap_path(path) for path in files):
+    if not any(sitemap_path(path) for path in files) or not all(sitemap_path(path) or path == STATE for path in files):
         raise ValueError("Refusing files outside the generated sitemap scope")
     changes = [{"path": path, "mode": "100644", "type": "blob", "content": content.decode("utf-8")}
                for path, content in files.items() if existing.get(path) != blob_sha(content)]
@@ -251,7 +287,7 @@ def publish(head, tree, changes, existing=None):
         if existing is None:
             raise RuntimeError("main changed during the live check; rerun with fresh sources")
         current_tree, blobs = read_tree(current, token)
-        watched = set(SOURCE_FILES) | {path for path in (*existing, *blobs) if sitemap_path(path)}
+        watched = set(SOURCE_FILES) | {STATE} | {path for path in (*existing, *blobs) if sitemap_path(path)}
         if any(existing.get(path) != blobs.get(path) for path in watched):
             raise RuntimeError("main changed the sitemap sources or files during the live check; rerun with fresh sources")
         head, tree = current, current_tree
@@ -271,7 +307,7 @@ def main(dry_run: bool = True):
         root = Path(directory)
         load_sources(root, head)
         load_previous(root, head, existing)
-        url_count, files = generate_and_check(root)
+        url_count, files = generate_and_check(root, existing, head)
         changes = changes_for(files, existing)
         result = {"source_commit": head, "url_count": url_count, "check": "passed",
                   "changed_files": [item["path"] for item in changes], "dry_run": dry_run,

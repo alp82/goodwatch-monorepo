@@ -17,6 +17,8 @@ CrateDB was queried read-only using the existing selection before changing it. A
 
 `dna_updated_at` copies MongoDB analysis `updated_at`. The active vector repair writers (`goodwatch-flows/windmill/f/dna/generate/vectors.py` and `release_fresh_dna` in `generate/fetch.py`) also advance that clock for vector repairs while leaving the visible analysis unchanged. Generation saves without a significant-content equality check. A current CrateDB snapshot has no analysis-version history with which to prove that a particular timestamp means visible content changed. TMDB details timestamps already represent refreshes. Therefore **zero title entries retain lastmod**, and the synthetic rebuild floor is removed.
 
+**Built 2026-12-05** (see [docs/sitemap.md, Dates](../../sitemap.md#dates)): every title, person, landing and Browse URL now carries the day its fingerprint last changed, starting from the first fingerprint run. The paragraph below is the original recommendation.
+
 **Build a content-hash-based significant-change timestamp later.** Normalize significant public fields when publishing title content and advance the timestamp only on a changed hash. Cover analysis, metadata and independently changing offers/episodes; define meaningful rating/availability thresholds first. Exclude refresh clocks and incidental popularity changes. Template changes need separately evidenced deployment dates. Hashing is not implemented in this branch.
 
 ## Before/after XML

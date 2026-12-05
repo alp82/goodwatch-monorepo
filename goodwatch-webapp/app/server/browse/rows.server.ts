@@ -668,6 +668,29 @@ export function rowsOf(b: Base, catalog: Catalog, parts: Ingredient[], country: 
 	const hit = rowCache.get(id)
 	if (hit) return hit
 	if (unloadedTrope(parts)) return []
+	const rows = computeRows(b, catalog, parts, country)
+	if (rowCache.size > 4000) rowCache.clear()
+	rowCache.set(id, rows)
+	return rows
+}
+
+/**
+ * rowsOf without filling the cache: for a pass over every place (the sitemap), which would otherwise push the cache
+ * past its size and clear it for the pages being served.
+ */
+export function rowsPassing(
+	b: Base,
+	catalog: Catalog,
+	parts: Ingredient[],
+	country: string,
+): number[] {
+	if (!parts.length) return b.rows
+	const hit = rowCache.get(rowsId(b, parts, country))
+	if (hit) return hit
+	return unloadedTrope(parts) ? [] : computeRows(b, catalog, parts, country)
+}
+
+function computeRows(b: Base, catalog: Catalog, parts: Ingredient[], country: string): number[] {
 	let rows: number[]
 	if (parts.length > 1) {
 		const plan = blendPlan(b, catalog, parts, country)
@@ -685,8 +708,6 @@ export function rowsOf(b: Base, catalog: Catalog, parts: Ingredient[], country: 
 			rows = test ? b.rows.filter(test) : []
 		}
 	}
-	if (rowCache.size > 4000) rowCache.clear()
-	rowCache.set(id, rows)
 	return rows
 }
 

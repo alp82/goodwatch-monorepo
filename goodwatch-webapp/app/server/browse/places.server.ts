@@ -64,6 +64,7 @@ import {
 	released,
 	countOf,
 	rowsOf,
+	rowsPassing,
 	similarity,
 	testOf,
 	topTraits,
@@ -753,6 +754,19 @@ export class Places {
 					? null
 					: this.discoverHref(sorted, sort, opts),
 		}
+	}
+
+	/**
+	 * The titles of the first page of a place's list (popular order), as a sorted set: what dates the place's sitemap
+	 * entry (server/browse/sitemap.server). Sorted, because the order inside the page follows popularity.
+	 */
+	firstPageKeys(parts: Ingredient[], size = PAGE): TitleKey[] {
+		const rank = this.b.rank
+		const sorted = this.norm(parts)
+		const rows = [...rowsPassing(this.b, this.catalog, sorted, this.country)]
+			.sort((x, y) => rank[x] - rank[y])
+			.slice(0, size)
+		return rows.map(this.keyOf).sort()
 	}
 
 	/** the well-known titles among these keys, most popular first. */
