@@ -21,7 +21,7 @@ import urllib.request
 import xml.etree.ElementTree as ElementTree
 
 from sitemap_http import build_opener
-from sitemap_fingerprint import page_fingerprint
+from sitemap_fingerprint import fingerprinted, page_fingerprint
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_DIR = os.path.join(SCRIPT_DIR, "../public/sitemaps/")
@@ -404,7 +404,8 @@ def fetch(url: str) -> Response:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             body: List[bytes] = []
             html, size = read_page(response, body)
-            fingerprint = page_fingerprint(url, b"".join(body).decode("utf-8", errors="replace"))
+            fingerprint = (page_fingerprint(url, b"".join(body).decode("utf-8", errors="replace"))
+                           if fingerprinted(url) else None)
             return Response(response.status, html, None, tuple(response.headers.get_all("X-Robots-Tag") or ()),
                             size, fingerprint)
     except urllib.error.HTTPError as error:

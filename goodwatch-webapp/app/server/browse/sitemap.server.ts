@@ -45,13 +45,12 @@ async function addPage(
 	out.push({
 		path: browsePath(a),
 		weight: count,
-		print: `${count}|${atlas.firstPageKeys(parts).join(",")}`,
+		print: atlas.memberKeys(parts).join(","),
 	})
 }
 
-/** An index page's print: its places and their counts. */
-const indexPrint = (atlas: Places, family: Ingredient["family"], refs: { slug: string }[]) =>
-	refs.map((ref) => `${ref.slug}:${atlas.count([ing(family, ref.slug)])}`).join(",")
+/** An index page's print: its places (their counts move whenever a title in any of them crosses the vote line). */
+const indexPrint = (refs: { slug: string }[]) => refs.map((ref) => ref.slug).join(",")
 
 /** The tropes page's group lists (eleven per kind); none without its data. */
 async function tropeGroupUrls(kind: Kind): Promise<BrowseUrl[]> {
@@ -79,7 +78,7 @@ export async function browseUrls(
 		out.push({
 			path: browsePath(familyPage(kind, family)),
 			weight: Number.MAX_SAFE_INTEGER,
-			print: indexPrint(us, family, members),
+			print: indexPrint(members),
 		})
 		for (const ref of members) {
 			const parts: Ingredient[] = [ing(family, ref.slug)]
@@ -104,7 +103,7 @@ export async function browseUrls(
 		out.push({
 			path: browsePath(familyPage(kind, "service", country)),
 			weight: Number.MAX_SAFE_INTEGER - 1,
-			print: indexPrint(atlas, "service", services),
+			print: indexPrint(services),
 		})
 		for (const ref of services) {
 			const parts = [ing("service", ref.slug)]
@@ -114,12 +113,15 @@ export async function browseUrls(
 	return out
 }
 
-let built: { version: string; xml: Promise<string> } | null = null
+let built: { version: string; xml: Promise<string>; until?: number } | null = null
+// An incomplete build (no trope directory, or no stored dates) is served this long before the next try, so a lasting
+// Valkey or directory failure doesn't rebuild every listed page on each request.
+const RETRY_INCOMPLETE_MS = 10 * 60_000
 
 /** The Browse sitemap for the loaded snapshot, built once per snapshot version (a failed build isn't kept). */
 export function browseSitemap(request: Request): Promise<string> {
 	const version = String(getTitleSnapshot()?.version ?? "none")
-	if (built?.version === version) return built.xml
+	if (built?.version === version && !(built.until && Date.now() > built.until)) return built.xml
 	let incomplete = false
 	const loading = { streaming: false }
 	const xml = (async () => {
@@ -149,7 +151,7 @@ export function browseSitemap(request: Request): Promise<string> {
 		const paths = capUrls(urls)
 		const prints = new Map<string, string>()
 		for (const url of urls) if (url.print && !prints.has(url.path)) prints.set(url.path, url.print)
-		// Without the stored dates (Valkey unreachable) the sitemap goes out undated, and isn't kept.
+		// Without the stored dates (Valkey unreachable) the sitemap goes out undated, and is built again later.
 		// A build without the trope directory or a country's availability doesn't store its dates.
 		const ready = !incomplete && !loading.streaming
 		const lastmods = await browseLastmods(paths, prints, ready).catch((error: unknown) => {
@@ -160,10 +162,11 @@ export function browseSitemap(request: Request): Promise<string> {
 		return sitemapXml(paths, undefined, lastmods ?? undefined)
 	})()
 	built = { version, xml }
-	// A failed build, or one that went out without the trope directory, isn't kept: the next request builds again.
+	// A failed build isn't kept: the next request builds again. One that went out without the trope directory or its
+	// dates is built again after RETRY_INCOMPLETE_MS.
 	xml.then(
 		() => {
-			if (incomplete && built?.xml === xml) built = null
+			if (incomplete && built?.xml === xml) built.until = Date.now() + RETRY_INCOMPLETE_MS
 		},
 		() => {
 			if (built?.xml === xml) built = null

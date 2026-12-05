@@ -757,16 +757,11 @@ export class Places {
 	}
 
 	/**
-	 * The titles of the first page of a place's list (popular order), as a sorted set: what dates the place's sitemap
-	 * entry (server/browse/sitemap.server). Sorted, because the order inside the page follows popularity.
+	 * Every well-known title of a place, as a sorted set: what dates the place's sitemap entry
+	 * (server/browse/sitemap.server). A set and the whole place, because which titles lead it follows popularity.
 	 */
-	firstPageKeys(parts: Ingredient[], size = PAGE): TitleKey[] {
-		const rank = this.b.rank
-		const sorted = this.norm(parts)
-		const rows = [...rowsPassing(this.b, this.catalog, sorted, this.country)]
-			.sort((x, y) => rank[x] - rank[y])
-			.slice(0, size)
-		return rows.map(this.keyOf).sort()
+	memberKeys(parts: Ingredient[]): TitleKey[] {
+		return rowsPassing(this.b, this.catalog, this.norm(parts), this.country).map(this.keyOf).sort()
 	}
 
 	/** the well-known titles among these keys, most popular first. */

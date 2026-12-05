@@ -13,8 +13,8 @@ export interface BrowseUrl {
 	/** Well-known titles on the page; family indexes rank first, then the biggest places. */
 	weight: number
 	/**
-	 * What the page shows that dates it (its <lastmod>): its title count and the titles of its first page as a set
-	 * (their order follows popularity, which moves every day), or an index's places and counts. See lastmodsOf.
+	 * What the page shows that dates it (its <lastmod>): a place's titles as a set (which of them lead the page follows
+	 * popularity, which moves every day), an index's places, or a trope list's size. See lastmodsOf.
 	 */
 	print?: string
 }

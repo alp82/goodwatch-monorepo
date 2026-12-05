@@ -17,8 +17,12 @@ from sitemap_crate import connect_args
 from sitemap_lastmod import SitemapHistory, title_lastmod
 from sitemap_query import detail_query
 from sitemap_selection import select_titles, state_comment
-from sitemap_fingerprint import (ROUTES_DIR, STATE_FILE, STATIC_ROUTE_FILES, advance, read_state, static_fingerprint,
-                                 write_state)
+from sitemap_fingerprint import (ROUTES_DIR, STATE_FILE, STATIC_ROUTE_FILES, advance, fingerprinted, read_state,
+                                 static_fingerprint, write_state)
+
+# More title and person pages than this share without a fingerprint means the page data changed shape (a renamed
+# route, another way of embedding it): the run fails rather than freezing every date.
+MAX_UNREAD_SHARE = 0.05
 from sitemap_people import select_people
 from sitemap_profiles import PROFILES_IN_SITEMAP, select_profiles
 from sitemap_new import select_new_pages
@@ -247,6 +251,12 @@ def apply_lastmods(fingerprints: Dict[str, Optional[str]], file_lastmods: dict, 
     `source_hash(path)` and `source_date(path)` give a repository file's git blob hash and last commit day. Returns
     the file lastmods for the master index."""
     fingerprints = dict(fingerprints)
+    pages = [url for url in fingerprints if fingerprinted(url)]
+    unread = [url for url in pages if fingerprints[url] is None]
+    print(f"Fingerprints: {len(pages) - len(unread)} of {len(pages)} title and person pages read", flush=True)
+    if pages and len(unread) > MAX_UNREAD_SHARE * len(pages):
+        raise RuntimeError(f"{len(unread)} of {len(pages)} title and person pages had no readable data, e.g. "
+                           f"{', '.join(unread[:3])}; nothing dated")
     statics = {}
     for route, name in STATIC_ROUTE_FILES.items():
         url = BASE_URL + route

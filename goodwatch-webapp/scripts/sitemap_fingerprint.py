@@ -70,10 +70,12 @@ def title_fields(data: dict) -> dict:
         "cast": _people(media.get("cast"), "id", "name", "characters"),
         "cast_total": media.get("cast_total"),
         "crew": {role: _people(rows, "id", "name") for role, rows in sorted((media.get("crew") or {}).items())},
-        # Where to watch: the country's offers and every country's services.
+        # Where to watch: the page country's offers (service, type, quality; prices move too often to date a page),
+        # and which other countries have any offer. Their per-country offer counts are left out: some country's rent
+        # or buy list changes most weeks for a popular title.
         "offers": sorted(_people(media.get("streaming_availabilities"),
-                                 "streaming_service_id", "streaming_type", "quality", "price_dollar"), key=str),
-        "countries": media.get("streaming_countries"),
+                                 "streaming_service_id", "streaming_type", "quality"), key=str),
+        "countries": sorted(((media.get("streaming_countries") or {}).get("counts") or {}).keys()),
         # Sorted: the database hands them out in no fixed order. The page's own pick among them is part of the template.
         "videos": {kind: sorted(_people(rows, "key", "name"), key=str) for kind, rows in sorted(videos.items())},
         "awards": sorted(_people(media.get("award_results"), "award", "category", "year", "won"), key=str),
@@ -86,10 +88,12 @@ def person_fields(data: dict) -> dict:
     profile = data.get("profile") or {}
     return {
         "profile": {f: profile.get(f) for f in ("name", "profile_path", "known_for_department")},
-        # The filmography: each group's size and its titles (as a set: their order inside a group follows popularity).
+        # The filmography: each group's size, and its titles (as a set) when the group shows all of them. A group
+        # with more titles shows a dozen picked by prominence, which popularity moves, so only its size counts.
         "groups": [[g.get("key"), g.get("label"), g.get("total"),
-                    sorted([i.get("key"), i.get("title"), i.get("release_year"), i.get("characters"), i.get("jobs")]
-                           for i in g.get("items") or [])]
+                    sorted(([i.get("key"), i.get("title"), i.get("release_year"), i.get("characters"), i.get("jobs")]
+                            for i in g.get("items") or []), key=str)
+                    if len(g.get("items") or []) >= (g.get("total") or 0) else None]
                    for g in data.get("groups") or []],
         "characters": sorted(_people(data.get("characters"), "mediaType", "tmdbId", "character", "title"), key=str),
         "awards": _people((data.get("awards") or {}).get("results"), "award", "category", "year", "won", "ceremony"),
@@ -131,13 +135,23 @@ def loader_data(html: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def fingerprinted(url: str) -> bool:
+    """Whether the URL is a page that page_fingerprint reads (a title or a person)."""
+    path = urlsplit(url).path
+    return any(path.startswith(prefix) for prefix, _, _ in ROUTES)
+
+
 def page_fingerprint(url: str, html: str) -> Optional[str]:
-    """The fingerprint of a title or person page's significant content, or None for another page or no data."""
+    """The fingerprint of a title or person page's significant content, or None for another page or no data. Never
+    raises: a page in a shape the fields don't expect has no fingerprint (the run counts those, see advance)."""
     path = urlsplit(url).path
     for prefix, route, fields in ROUTES:
         if path.startswith(prefix):
-            data = (loader_data(html) or {}).get(route)
-            return digest([FIELDS_VERSION, fields(data)]) if isinstance(data, dict) else None
+            try:
+                data = (loader_data(html) or {}).get(route)
+                return digest([FIELDS_VERSION, fields(data)]) if isinstance(data, dict) else None
+            except Exception:  # Any shape surprise: no fingerprint, never a failed page.
+                return None
     return None
 
 
@@ -169,7 +183,8 @@ def advance(state: Dict[str, Any], fingerprints: Dict[str, Optional[str]], today
             first_date: Callable[[str], Optional[date]] = lambda url: None) -> Tuple[Dict[str, Any], Dict[str, date]]:
     """The new state and each URL's lastmod. A URL keeps its date while its fingerprint stays, and gets `today` when
     it changes. Without a stored entry it gets first_date(url), or `today`. A URL without a fingerprint this run (no
-    loader data) keeps its stored entry, or gets no date. URLs not listed now leave the state."""
+    loader data) keeps its stored entry, or gets `today` with no hash, so that every listed URL has a date. URLs not
+    listed now leave the state."""
     old = state.get("urls") or {}
     same_fields = state.get("version") == FIELDS_VERSION
     urls: Dict[str, Dict[str, str]] = {}
@@ -177,9 +192,10 @@ def advance(state: Dict[str, Any], fingerprints: Dict[str, Optional[str]], today
     for url, fingerprint in fingerprints.items():
         before = old.get(url)
         if fingerprint is None:
-            if before:
-                urls[url] = before
-                dates[url] = date.fromisoformat(before["date"])
+            if not before:
+                before = {"hash": None, "date": (first_date(url) or today).isoformat()}
+            urls[url] = before
+            dates[url] = date.fromisoformat(before["date"])
             continue
         if before and (before["hash"] == fingerprint or not same_fields):
             day = date.fromisoformat(before["date"])

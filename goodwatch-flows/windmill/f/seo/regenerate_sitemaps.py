@@ -287,7 +287,9 @@ def publish(head, tree, changes, existing=None):
         if existing is None:
             raise RuntimeError("main changed during the live check; rerun with fresh sources")
         current_tree, blobs = read_tree(current, token)
-        watched = set(SOURCE_FILES) | {STATE} | {path for path in (*existing, *blobs) if sitemap_path(path)}
+        # The landing pages' route files too: their hashes date those pages.
+        routes = {path for path in (*existing, *blobs) if path.startswith("goodwatch-webapp/app/routes/")}
+        watched = set(SOURCE_FILES) | {STATE} | routes | {path for path in (*existing, *blobs) if sitemap_path(path)}
         if any(existing.get(path) != blobs.get(path) for path in watched):
             raise RuntimeError("main changed the sitemap sources or files during the live check; rerun with fresh sources")
         head, tree = current, current_tree

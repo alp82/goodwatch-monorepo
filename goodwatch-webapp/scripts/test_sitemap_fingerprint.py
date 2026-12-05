@@ -65,7 +65,7 @@ class FingerprintTest(unittest.TestCase):
                             ("media.fingerprint", {"scores": {"psychological": 9}}),
                             ("media.cast", []), ("media.videos", {"trailers": [{"key": "new", "name": "Trailer 2"}]}),
                             ("media.streaming_availabilities", []),
-                            ("media.streaming_countries", {"counts": {"US": [1, 2, 4]}})):
+                            ("media.streaming_countries", {"counts": {"US": [1, 2, 3], "DE": [1, 0, 0]}})):
             with self.subTest(path=path):
                 self.assertNotEqual(page_fingerprint(MOVIE, title_page(changed(path, value))), before)
 
@@ -78,7 +78,9 @@ class FingerprintTest(unittest.TestCase):
                             # The page shows 8.7 either way.
                             ("media.details.imdb_user_score_original", 8.69),
                             ("media.details.goodwatch_overall_score_normalized_percent", 86.2),
-                            ("relatedMap", {"titles": [3]}), ("similar", [7])):
+                            ("relatedMap", {"titles": [3]}), ("similar", [7]),
+                            # Another country's offer count, and a price.
+                            ("media.streaming_countries", {"counts": {"US": [1, 2, 4]}})):
             with self.subTest(path=path):
                 self.assertEqual(page_fingerprint(MOVIE, title_page(changed(path, value))), before)
         offers = changed("media.streaming_availabilities", [dict(TITLE["media"]["streaming_availabilities"][0],
@@ -99,8 +101,26 @@ class FingerprintTest(unittest.TestCase):
         moved["knownFor"] = [{"tmdb_id": 2}]
         moved["profile"]["signature"] = {"lift": 1.3}
         self.assertEqual(page_fingerprint(PERSON, page(route, moved)), before)
-        moved["groups"][0]["total"] = 3
+        moved["groups"][0]["items"][0]["title"] = "A (renamed)"
         self.assertNotEqual(page_fingerprint(PERSON, page(route, moved)), before)
+
+    def test_a_group_that_shows_a_pick_counts_only_its_size(self):
+        route = "routes/person.$personKey"
+        items = [{"key": f"movie:{i}", "title": str(i), "release_year": 2020} for i in range(12)]
+        person = {"profile": {"name": "Emily Blunt"}, "groups": [{"key": "2010", "label": "2010s", "total": 22,
+                                                                   "items": items}]}
+        before = page_fingerprint(PERSON, page(route, person))
+        swapped = copy.deepcopy(person)
+        # Popularity swaps the twelfth title for the thirteenth.
+        swapped["groups"][0]["items"][-1] = {"key": "movie:99", "title": "99", "release_year": 2019}
+        self.assertEqual(page_fingerprint(PERSON, page(route, swapped)), before)
+        swapped["groups"][0]["total"] = 23
+        self.assertNotEqual(page_fingerprint(PERSON, page(route, swapped)), before)
+
+    def test_a_page_in_an_unexpected_shape_has_no_fingerprint(self):
+        self.assertIsNone(page_fingerprint(MOVIE, title_page({"media": {"details": "not a dict"}})))
+        self.assertIsNone(page_fingerprint(PERSON, page("routes/person.$personKey", {"groups": [{"items": [
+            {"key": None}, {"key": 3}]}], "characters": 5})))
 
     def test_other_pages_have_no_page_fingerprint(self):
         self.assertIsNone(page_fingerprint("https://goodwatch.app/hot", title_page(TITLE)))
@@ -126,11 +146,14 @@ class AdvanceTest(unittest.TestCase):
                            lambda url: date(2026, 11, 18) if url == PERSON else None)
         self.assertEqual(dates, {MOVIE: self.DAY1, PERSON: date(2026, 11, 18)})
 
-    def test_a_page_without_a_fingerprint_keeps_its_entry_or_stays_undated(self):
+    def test_a_page_without_a_fingerprint_keeps_its_entry_or_gets_the_day(self):
         state, _ = advance({}, {MOVIE: "h1"}, self.DAY1)
         state, dates = advance(state, {MOVIE: None, PERSON: None}, self.DAY2)
-        self.assertEqual(dates, {MOVIE: self.DAY1})
-        self.assertNotIn(PERSON, state["urls"])
+        self.assertEqual(dates, {MOVIE: self.DAY1, PERSON: self.DAY2})
+        self.assertEqual(state["urls"][PERSON], {"hash": None, "date": "2026-12-12"})
+        # Its first fingerprint later is a change: the day it was read.
+        _, dates = advance(state, {PERSON: "h2"}, date(2026, 12, 19))
+        self.assertEqual(dates[PERSON], date(2026, 12, 19))
 
     def test_new_field_lists_keep_every_date(self):
         old = {"version": FIELDS_VERSION - 1, "urls": {MOVIE: {"hash": "old", "date": "2026-12-05"}}}
