@@ -8,6 +8,10 @@ import { lastmodsOf } from "~/domain/browse/sitemap"
 import { getRedisCluster, withRedisDeadline } from "~/utils/cache"
 
 export const BROWSE_LASTMOD_KEY = "sitemap:browse-lastmod:v1"
+// The last complete Browse sitemap, for a new process to answer while it builds its own (sitemap.server). It expires
+// after a week, so the cache may evict it; a process without it builds as before.
+export const BROWSE_XML_KEY = "sitemap:browse-xml:v1"
+const XML_TTL_SECONDS = 7 * 24 * 3600
 // Fields written per HSET, so no command carries thousands of them.
 const BATCH = 500
 
@@ -46,4 +50,27 @@ export async function browseLastmods(
 			store.hset(BROWSE_LASTMOD_KEY, Object.fromEntries(entries.slice(i, i + BATCH))),
 		)
 	return dates
+}
+
+type XmlStore = {
+	get(key: string): Promise<string | null>
+	set(key: string, value: string, mode: "EX", seconds: number): Promise<unknown>
+}
+
+const xmlStore = () => getRedisCluster() as unknown as XmlStore | null
+
+/** The last complete Browse sitemap any instance stored, or null. */
+export async function readSharedSitemap(
+	store: XmlStore | null = xmlStore(),
+): Promise<string | null> {
+	if (!store) return null
+	return withRedisDeadline(store.get(BROWSE_XML_KEY))
+}
+
+/** Stores a complete Browse sitemap for the next new process. */
+export async function storeSharedSitemap(
+	xml: string,
+	store: XmlStore | null = xmlStore(),
+): Promise<void> {
+	if (store) await withRedisDeadline(store.set(BROWSE_XML_KEY, xml, "EX", XML_TTL_SECONDS))
 }

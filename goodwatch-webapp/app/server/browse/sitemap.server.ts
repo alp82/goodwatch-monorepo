@@ -25,7 +25,7 @@ import {
 } from "~/domain/browse/sitemap"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { breathe } from "./breathe"
-import { browseLastmods } from "./sitemap-lastmod.server"
+import { browseLastmods, readSharedSitemap, storeSharedSitemap } from "./sitemap-lastmod.server"
 import { type Places, openPlaces } from "./places.server"
 import { streamingCountries } from "./streaming-stats.server"
 import { indexedUncataloguedTropes } from "./trope-directory.server"
@@ -117,6 +117,8 @@ let built: { version: string; xml: Promise<string>; until?: number; done?: boole
 // The last finished sitemap. While a new one builds (a new snapshot, or a retry), requests get this one at once instead
 // of waiting several seconds for the build.
 let served: string | null = null
+let shared: Promise<string | null> | null = null
+const sharedSitemap = () => (shared ??= readSharedSitemap().catch(() => null))
 // An incomplete build (no trope directory, or no stored dates) is served this long before the next try, so a lasting
 // Valkey or directory failure doesn't rebuild every listed page on each request.
 const RETRY_INCOMPLETE_MS = 10 * 60_000
@@ -125,7 +127,13 @@ const RETRY_INCOMPLETE_MS = 10 * 60_000
  * The Browse sitemap for the loaded snapshot, built once per snapshot version (a failed build isn't kept). While a
  * build runs, the previous finished sitemap is answered.
  */
-export function browseSitemap(request: Request): Promise<string> {
+export async function browseSitemap(request: Request): Promise<string> {
+	// A new process answers the last complete sitemap any instance stored while it builds its own: its first build
+	// runs before the countries' availability loads, lists few streaming pages, and takes seconds.
+	if (served === null) {
+		const shared = await sharedSitemap()
+		if (served === null && shared !== null) served = shared
+	}
 	const version = String(getTitleSnapshot()?.version ?? "none")
 	if (built?.version === version && !(built.until && Date.now() > built.until))
 		return !built.done && served !== null ? Promise.resolve(served) : built.xml
@@ -187,6 +195,7 @@ function buildSitemap(request: Request, version: string): Promise<string> {
 			entry.done = true
 			served = text
 			if (incomplete && built?.xml === xml) built.until = Date.now() + RETRY_INCOMPLETE_MS
+			else void storeSharedSitemap(text).catch(() => {})
 		},
 		() => {
 			if (built?.xml === xml) built = null

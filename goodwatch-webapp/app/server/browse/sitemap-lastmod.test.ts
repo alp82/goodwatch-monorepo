@@ -2,7 +2,13 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../title-filter/test-alias.ts"
 
-const { BROWSE_LASTMOD_KEY, browseLastmods } = await import("./sitemap-lastmod.server.ts")
+const {
+	BROWSE_LASTMOD_KEY,
+	BROWSE_XML_KEY,
+	browseLastmods,
+	readSharedSitemap,
+	storeSharedSitemap,
+} = await import("./sitemap-lastmod.server.ts")
 
 function memoryStore(initial: Record<string, string> = {}) {
 	const data: Record<string, string> = { ...initial }
@@ -70,4 +76,24 @@ test("an empty print still dates its page", async () => {
 		"2026-12-05",
 	)
 	assert.equal(dates.get("/movies/decades"), "2026-12-05")
+})
+
+test("a complete sitemap is stored for a week and read back by a new process", async () => {
+	const kept = new Map<string, string>()
+	const store = {
+		async get(key: string) {
+			return kept.get(key) ?? null
+		},
+		async set(key: string, value: string, mode: "EX", seconds: number) {
+			assert.equal(key, BROWSE_XML_KEY)
+			assert.equal(mode, "EX")
+			assert.equal(seconds, 7 * 24 * 3600)
+			kept.set(key, value)
+			return "OK"
+		},
+	}
+	assert.equal(await readSharedSitemap(store), null)
+	await storeSharedSitemap("<urlset/>", store)
+	assert.equal(await readSharedSitemap(store), "<urlset/>")
+	assert.equal(await readSharedSitemap(null), null)
 })
