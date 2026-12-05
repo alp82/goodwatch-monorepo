@@ -124,6 +124,13 @@ class SitemapRegenerationTests(unittest.TestCase):
             with self.subTest(), self.assertRaisesRegex(RuntimeError, "main changed the sitemap"):
                 self.unrelated_main_change(newer)
 
+    def test_browse_dates_survive_a_slow_site(self):
+        generator = type("G", (), {"newest_lastmod": staticmethod(lambda xml: date(2026, 12, 5))})
+        with patch.object(worker, "request", side_effect=[TimeoutError("read timed out"), b"<urlset/>"]):
+            self.assertEqual(worker.browse_newest(generator, pause=0), date(2026, 12, 5))
+        with patch.object(worker, "request", side_effect=TimeoutError("read timed out")):
+            self.assertIsNone(worker.browse_newest(generator, pause=0))
+
     def test_http_error_does_not_expose_response_or_secret(self):
         error = HTTPError("https://api.github.com", 403, "private", {}, io.BytesIO(b"private"))
         with patch.object(worker, "urlopen", side_effect=error), self.assertRaisesRegex(RuntimeError, "HTTP 403") as caught:

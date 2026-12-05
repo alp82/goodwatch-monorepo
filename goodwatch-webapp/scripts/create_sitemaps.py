@@ -234,8 +234,8 @@ def date_urls(dates: Dict[str, date]) -> Dict[str, Optional[date]]:
 
 def browse_index_lastmod(newest: Optional[date]) -> Optional[date]:
     """The index date of the Browse sitemap, which the site builds itself: the newest lastmod of its URLs, else the
-    previous index date."""
-    return newest or PREVIOUS_SITEMAPS.dates.get(BROWSE_SITEMAP)
+    previous index date, else the run's day (the site rebuilds it with every title snapshot)."""
+    return newest or PREVIOUS_SITEMAPS.dates.get(BROWSE_SITEMAP) or PREVIOUS_SITEMAPS.today
 
 
 def newest_lastmod(xml: str) -> Optional[date]:

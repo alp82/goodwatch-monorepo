@@ -52,7 +52,7 @@ def request(url, method="GET", data=None, token=None, raw=False):
             body = response.read()
     except HTTPError as error:
         raise RuntimeError(f"GitHub request failed: HTTP {error.code}") from None
-    except URLError:
+    except (URLError, OSError):  # OSError: a socket timeout while reading the body.
         raise RuntimeError("GitHub request failed: network error") from None
     return body if raw else json.loads(body)
 
@@ -149,12 +149,18 @@ def commit_day(head):
     return day
 
 
-def browse_newest(generator):
-    """The newest lastmod in the Browse sitemap that the site serves, or None."""
-    try:
-        return generator.newest_lastmod(request(SITE + "/sitemaps/sitemap_browse.xml", raw=True).decode("utf-8", "replace"))
-    except RuntimeError:
-        return None
+def browse_newest(generator, tries=3, pause=30):
+    """The newest lastmod in the Browse sitemap that the site serves, or None. The site builds it on request and may
+    still be building after a restart, so a failed read is tried again."""
+    for attempt in range(tries):
+        if attempt:
+            time.sleep(pause)
+        try:
+            xml = request(SITE + "/sitemaps/sitemap_browse.xml", raw=True).decode("utf-8", "replace")
+            return generator.newest_lastmod(xml)
+        except Exception:  # Any failure: the index keeps its previous date, or gets the run's day.
+            continue
+    return None
 
 
 def generate_and_check(root, existing=None, head=None):
