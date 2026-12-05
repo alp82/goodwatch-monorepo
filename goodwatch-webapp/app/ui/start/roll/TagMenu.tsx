@@ -1,8 +1,9 @@
 // A roll's tag menu: pressing a tag opens what it can become. A search field, a tab for the first view ("Top": what
-// goes best with the tags that stay, tropes among them) and one per kind of tag, six rows of hued words, the roll a
-// word makes on the line under them, and "Keep while rolling" / "Remove".
+// goes best with the tags that stay, tropes among them) and one per kind of tag (genres last), six rows of hued words
+// (up to 18 a tab, three to a row), the roll a word makes on the line under them, and "Keep while rolling" /
+// "Remove".
 // - Where a mouse is: a popover under the tag on the site's menu surface, in a portal, placed in the page so it
-//   scrolls with the tag. Nothing scrolls except the trope list and a long search.
+//   scrolls with the tag. Nothing scrolls except the trope list (two to a row) and a long search.
 // - On a phone: the site's bottom sheet (ui/filter-bar/SnapSheet), the same parts at a thumb's size; the search field
 //   doesn't take the focus by itself (no keyboard until asked).
 // The page loads this file on the first press of a tag (TagMenuLoader.tsx).
@@ -19,7 +20,14 @@ import {
 	useState,
 } from "react"
 import { createPortal } from "react-dom"
-import { type Roll, type RollTag, type TagChoice, rollOfChoice } from "~/domain/start-roll/roll"
+import {
+	MENU_TAB_MOST,
+	type Roll,
+	type RollTag,
+	type TagChoice,
+	rollOfChoice,
+} from "~/domain/start-roll/roll"
+import { tabItems } from "~/domain/start-roll/tag-menu"
 import { SnapSheet } from "~/ui/filter-bar/SnapSheet"
 import { Knob, MENU } from "~/ui/filter-bar/motion"
 import "./tag-menu.css"
@@ -57,8 +65,6 @@ export type TagMenuProps = {
 
 const WIDTH = 432
 const SHEET_SNAPS = [0.64, 0.93]
-/** The trope tab lists this many (the best first); the rest are a search away. */
-const TROPES_SHOWN = 36
 /** Where the sheet takes over from the popover. */
 const PHONE = "(max-width: 767.98px)"
 /** The popover's height before it is measured, with and without its foot, in px. */
@@ -209,15 +215,16 @@ export function TagMenu({
 	const shownTab = tabs.includes(tab) ? tab : "best"
 	const model: Model = useMemo(() => {
 		const all = q.trim() ? (choices.results ?? []) : choicesOfTab(choices.data, shownTab)
-		const cut = !q.trim() && shownTab === "trope" && all.length > TROPES_SHOWN
+		// A tab lists its best MENU_TAB_MOST; the rest are a search away (the tropes say so: there are hundreds).
+		const cut = !q.trim() && shownTab !== "best" && all.length > MENU_TAB_MOST
 		return {
 			tag,
 			others: roll.tags.filter((other) => other !== tag).map((other) => other.name),
 			choices,
 			q: q.trim() ? q : "",
 			tab: shownTab,
-			items: cut ? all.slice(0, TROPES_SHOWN) : all,
-			more: cut ? all.length - TROPES_SHOWN : 0,
+			items: cut ? tabItems(all) : all,
+			more: cut && shownTab === "trope" ? all.length - MENU_TAB_MOST : 0,
 			cols: q.trim() ? 1 : shownTab === "best" || shownTab === "trope" ? 2 : 3,
 		}
 	}, [choices, q, shownTab, tag, roll.tags])
@@ -362,6 +369,13 @@ export function TagMenu({
 
 	const label = tag ? `Change ${tag.name}` : "Add a third tag"
 	const others = joinNames(view.others)
+	// A roll holds one genre: on the genre tab a choice may also take the roll's genre's place.
+	const firstGenre = view.tab === "genre" ? view.items[0] : undefined
+	const replaced = firstGenre
+		? roll.tags.filter(
+				(old) => !firstGenre.tags.some((next) => next.kind === old.kind && next.key === old.key),
+			)
+		: []
 	const marked = active >= 0 ? view.items[active]?.label : null
 	const peekLine =
 		peek ??
@@ -372,7 +386,9 @@ export function TagMenu({
 				: `Tags that go with ${others}`
 			: view.tab === "best"
 				? `Good with ${others}`
-				: `${MENU_TAB_NAME[view.tab]}s that go with ${others}`)
+				: replaced.some((old) => old !== tag)
+					? `Genres in place of ${joinNames(replaced.map((old) => old.name))}`
+					: `${MENU_TAB_NAME[view.tab]}s that go with ${others}`)
 
 	const search = (sheet: boolean) => (
 		<label className="tag-menu-search">

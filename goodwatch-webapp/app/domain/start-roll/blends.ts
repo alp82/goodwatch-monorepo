@@ -313,8 +313,13 @@ export const WRITTEN_FLOOR: Floor = { titles: 12, known: 6 }
 /** A dealt blend of two tags that nobody named, and one of three. */
 export const PAIR_FLOOR: Floor = { titles: 24, known: 10 }
 export const TRIPLE_FLOOR: Floor = { titles: 20, known: 8 }
-/** A blend a visitor reaches by changing a tag from the menu's lists. */
+/**
+ * A full roll: it fills the page. What the dice deals (step-deal.ts) and what the tag menu offers, measured the same
+ * way (roll-blends.server.ts `fullBlend`).
+ */
 export const CHOICE_FLOOR: Floor = { titles: 20, known: 6 }
+/** A word the dice may start a roll on has this much alone (and many full partners, step-deal.ts MIN_PARTNERS). */
+export const FIRST_WORD_FLOOR: Floor = { titles: 100, known: 20 }
 /** A blend with a trope a visitor searched for: what a roll needs to answer at all. */
 export const SEARCH_FLOOR: Floor = WRITTEN_FLOOR
 /** A roll of the pool shows at least this many titles once its cards are read; a blend somebody named may be a little shorter. */

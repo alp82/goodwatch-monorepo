@@ -1,5 +1,6 @@
-// A deal: which rolls of the pool a page gets, in what order. Pure and seeded, so the same seed over the same pool
-// deals the same rolls in every process (the start page's loader deals one seed per cache period).
+// The pool's deal: which rolls of the pool a page gets, in what order, while a process has no dice table yet (the dice
+// then deals step by step, step-deal.ts). Pure and seeded, so the same seed over the same pool deals the same rolls in
+// every process (the start page's loader deals one seed per cache period).
 //
 // - The rolls take turns by what marks them: a blend somebody named by hand about every third roll, between them a
 //   mood with a genre, a trope with something, a place, an era, a theme or style, a blend of three.

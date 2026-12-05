@@ -1,6 +1,6 @@
 // The roll's state. One roll is on show. The rolls go through the server's deal in order (a member's own taking turns
-// with it), then through new deals that leave out everything seen. While a tag is kept, the rolls come from the
-// pool's rolls that share it. A roll can also be shown by hand: one the visitor made by changing a tag, or one of the
+// with it), then through new deals that leave out everything seen. While a tag is kept, the rolls come from deals that
+// keep it (asked for when the tag's menu is about to open, so "Keep while rolling" knows whether there are any). A roll can also be shown by hand: one the visitor made by changing a tag, or one of the
 // trail. Rolls of the deal come without their titles (all but the first): the next few are read ahead of the roll
 // that shows them, with their first posters, so a roll lands on pictures.
 import {
@@ -14,15 +14,14 @@ import {
 } from "react"
 import { type Roll, type RollTag, tagTokensOf } from "~/domain/start-roll/roll"
 import useLocale from "~/utils/locale"
-import { fetchDeal, fetchRoll, fetchRollIndex, newSeed } from "./api"
+import { fetchDeal, fetchRoll, newSeed } from "./api"
 import { loadPosters } from "./browser"
 import {
 	GUEST_LAYOUT,
-	type RollIndex,
 	arrivalRoll,
+	keptTagOf,
 	rollOrder,
 	sameTag,
-	shuffled,
 	tokenOfTag,
 	upcomingRolls,
 } from "./roll-model"
@@ -31,8 +30,10 @@ import { noteArrival, readArrivals, readRollReturn, saveRollReturn } from "./rol
 export type KeptTag = {
 	/** The kept tag's id token: "mood-funny". */
 	token: string
+	/** As the deal asks for it: "movies.mood-funny". */
+	keep: string
 	tag: RollTag
-	/** The pool's rolls that share it, in the order they will be rolled. */
+	/** The rolls dealt with it, in the order they will be rolled. */
 	queue: string[]
 }
 
@@ -48,10 +49,10 @@ export interface RollState {
 	lastKept: boolean
 	/** A roll was asked for and it is still on its way. */
 	busy: boolean
-	/** Other rolls share this tag, so the rolls can keep it (known once `needIndex` has been answered). */
+	/** Other rolls keep this tag, so the rolls can keep it (known once `needKeep` has been answered). */
 	canKeep(tag: RollTag): boolean
-	/** A tag menu is about to open: what "Keep while rolling" needs is read. */
-	needIndex(): void
+	/** A tag's menu is about to open: the rolls that would keep it are dealt. */
+	needKeep(tag: RollTag): void
 	next(): void
 	/** Shows a roll picked by hand: a tag's choice, or one of the trail. */
 	show(roll: Roll): void
@@ -65,6 +66,8 @@ type Shown = { roll: Roll | null; visited: Roll[]; turn: number }
 /** A new deal is asked for when fewer rolls than this are waiting. */
 const DEAL_BELOW = 4
 const DEAL_SIZE = 14
+/** A deal that keeps a tag. */
+const KEEP_SIZE = 12
 /** How many rolls are read ahead, and how many posters of each. */
 const AHEAD = 3
 const AHEAD_POSTERS = 8
@@ -107,7 +110,8 @@ export function useRoll(
 	const [returnTab, setReturnTab] = useState<string | null>(returned?.tab ?? null)
 	const [queue, setQueue] = useState<string[]>(() => order.map((roll) => roll.id))
 	const [kept, setKept] = useState<KeptTag | null>(null)
-	const [index, setIndex] = useState<RollIndex | null>(null)
+	/** The rolls dealt to keep a tag, by kept tag ("movies.mood-funny"). */
+	const [keepable, setKeepable] = useState<ReadonlyMap<string, string[]>>(() => new Map())
 	const [busy, setBusy] = useState(false)
 	/** The roll that is shown in place of the one on show as soon as its titles are there. */
 	const [wanted, setWanted] = useState<string | null>(null)
@@ -143,8 +147,8 @@ export function useRoll(
 		[upcoming, known],
 	)
 	// What the callbacks read as it stands when they run.
-	const now = useRef({ known, gone, seen, queue, language })
-	now.current = { known, gone, seen, queue, language }
+	const now = useRef({ known, gone, seen, queue, language, roll: shown.roll })
+	now.current = { known, gone, seen, queue, language, roll: shown.roll }
 
 	/** A roll the page has heard of: what is known whole stays whole. */
 	const learn = useCallback((roll: Roll) => {
@@ -221,18 +225,39 @@ export function useRoll(
 		if (shown.roll && whole(shown.roll)) saveRollReturn({ roll: shown.roll, tab })
 	}, [shown.roll, tab])
 
-	// The pool's index (which rolls share a tag) is only needed for a tag menu's "Keep while rolling": it is read when
-	// a menu is about to open, once.
-	const indexAsked = useRef(false)
-	const needIndex = useCallback(() => {
-		if (indexAsked.current) return
-		indexAsked.current = true
-		fetchRollIndex()
-			.then(setIndex)
-			.catch(() => {
-				indexAsked.current = false
+	// The rolls that would keep a tag are dealt when its menu is about to open, once a tag (and again while a kept tag
+	// runs low). The last id left out is the roll on show: the deal's first roll shares no other tag with it.
+	const keepAsked = useRef(new Set<string>())
+	const dealKept = useCallback(
+		(keep: string, also: readonly string[] = []) => {
+			const { seen: seenNow, queue: queueNow, language: languageNow } = now.current
+			return fetchDeal({
+				seed: newSeed(),
+				count: KEEP_SIZE,
+				exclude: [...queueNow, ...also, ...seenNow],
+				language: languageNow,
+				keep,
+			}).then((rolls) => {
+				for (const roll of rolls) learn(roll)
+				return rolls.map((roll) => roll.id)
 			})
-	}, [])
+		},
+		[learn],
+	)
+	const needKeep = useCallback(
+		(tag: RollTag) => {
+			const roll = now.current.roll
+			const keep = roll ? keptTagOf(roll, tag) : null
+			if (!keep || keepAsked.current.has(keep)) return
+			keepAsked.current.add(keep)
+			dealKept(keep)
+				.then((ids) => setKeepable((was) => new Map(was).set(keep, ids)))
+				.catch(() => {
+					keepAsked.current.delete(keep)
+				})
+		},
+		[dealKept],
+	)
 
 	// The next rolls are read before they are rolled, and their first posters with them.
 	useEffect(() => {
@@ -286,6 +311,33 @@ export function useRoll(
 			})
 		return () => window.clearTimeout(timer)
 	}, [waiting, retry, learn])
+
+	// A kept tag running low: more rolls that keep it, until a deal brings none.
+	const keptLeft = kept ? upcoming.ids.length : 0
+	const keptDealing = useRef<string | null>(null)
+	/** A kept tag whose last deal brought nothing new. */
+	const keptDone = useRef<string | null>(null)
+	useEffect(() => {
+		if (!kept || upcoming.lastKept || keptLeft >= DEAL_BELOW) return
+		const { keep, queue: had } = kept
+		if (keptDealing.current || keptDone.current === keep) return
+		keptDealing.current = keep
+		dealKept(keep, had)
+			.then((ids) => {
+				const added = ids.filter((id) => !had.includes(id))
+				if (!added.length) {
+					keptDone.current = keep
+					return
+				}
+				setKept((was) => (was?.keep === keep ? { ...was, queue: [...was.queue, ...added] } : was))
+			})
+			.catch(() => {
+				keptDone.current = keep
+			})
+			.finally(() => {
+				keptDealing.current = null
+			})
+	}, [kept, keptLeft, upcoming.lastKept, dealKept])
 
 	const nextReady = ready[0] ?? null
 	const lastKept = upcoming.lastKept
@@ -343,16 +395,17 @@ export function useRoll(
 		[learn],
 	)
 
+	/** The rolls dealt to keep this tag of the roll on show that haven't been shown. */
 	const candidates = useCallback(
-		(tag: RollTag): string[] => {
-			const token = shown.roll ? tokenOfTag(shown.roll, tag) : null
-			if (!token || !index) return []
-			return (index.get(token) ?? []).filter((id) => !seen.has(id))
+		(tag: RollTag): { keep: string; ids: string[] } | null => {
+			const keep = shown.roll ? keptTagOf(shown.roll, tag) : null
+			const ids = keep ? keepable.get(keep) : undefined
+			return keep && ids ? { keep, ids: ids.filter((id) => !seen.has(id) && !gone.has(id)) } : null
 		},
-		[shown.roll, index, seen],
+		[shown.roll, keepable, seen, gone],
 	)
 
-	const canKeep = useCallback((tag: RollTag) => candidates(tag).length > 0, [candidates])
+	const canKeep = useCallback((tag: RollTag) => !!candidates(tag)?.ids.length, [candidates])
 
 	const toggleKeep = useCallback(
 		(tag: RollTag) => {
@@ -363,10 +416,11 @@ export function useRoll(
 				return
 			}
 			const token = tokenOfTag(roll, tag)
-			const ids = candidates(tag)
-			if (!token || !ids.length) return
+			const found = candidates(tag)
+			if (!token || !found?.ids.length) return
 			setBusy(false)
-			setKept({ token, tag, queue: shuffled(ids) })
+			keptDone.current = null
+			setKept({ token, keep: found.keep, tag, queue: found.ids })
 		},
 		[shown.roll, kept, candidates],
 	)
@@ -379,7 +433,7 @@ export function useRoll(
 		lastKept,
 		busy,
 		canKeep,
-		needIndex,
+		needKeep,
 		next,
 		show,
 		fill,

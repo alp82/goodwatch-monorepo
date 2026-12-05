@@ -34,18 +34,18 @@ export function useRollPage(roll: RollState, guest: boolean) {
 	const closeMenu = menu.close
 	// A pointer or the keyboard's focus near the tags: the menu's code and what it needs may be wanted soon.
 	const loadMenu = menu.load
-	const needIndex = roll.needIndex
-	const onTagsNear = useCallback(() => {
-		loadMenu()
-		needIndex()
-	}, [loadMenu, needIndex])
+	const onTagsNear = loadMenu
+	const needKeep = roll.needKeep
+	const shownTags = roll.roll?.tags
 	const toggleMenu = menu.toggle
 	const onTag = useCallback(
 		(slot: number | "add", anchor: HTMLElement) => {
-			needIndex()
+			// "Keep while rolling" asks the server whether other rolls keep this tag.
+			const tag = typeof slot === "number" ? shownTags?.[slot] : undefined
+			if (tag) needKeep(tag)
 			toggleMenu(slot, anchor)
 		},
-		[needIndex, toggleMenu],
+		[needKeep, shownTags, toggleMenu],
 	)
 	const tagsBox = useRef<HTMLDivElement>(null)
 	/** The tag that takes the focus once a choice has landed ("first": whichever stands first). */

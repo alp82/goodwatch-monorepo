@@ -1,18 +1,20 @@
-// The start page's roll pool (docs/implementation/start-page-redesign.md): every roll the dice can land on, with its
-// first titles, held in memory. A roll is a Browse blend of two or three tags (roll-blends.server.ts reads one):
-// Browse's own curated blends and the hand-named ones (domain/start-roll/blends.ts), plus several hundred blends
-// nobody named, found by trying every combination of the tag families' patterns and keeping the ones whose Browse
-// page has enough well-known titles.
+// The start page's roll pool (docs/implementation/start-page-redesign.md), and the deal and reads of rolls. A roll is a
+// Browse blend of two or three tags (roll-blends.server.ts reads one).
 //
-// - Built in the background, once per title snapshot version and UTC day (a title's release day decides whether it
-//   is listed), by `startRollPool` when a page process starts and by the first request that finds the pool out of
-//   date. A search role never builds it (it serves no page).
+// - The dice deals from its measured table (roll-steps.server.ts, domain/start-roll/step-deal.ts): only full rolls,
+//   built tag by tag. Until a process has built that table, the pool's seeded sample deals (domain/start-roll/deal.ts).
+// - The pool: Browse's own curated blends and the hand-named ones (domain/start-roll/blends.ts), plus several hundred
+//   blends nobody named, found by trying every combination of the tag families' patterns and keeping the ones whose
+//   Browse page has enough well-known titles; each with its first titles, in memory. Built in the background, once
+//   per title snapshot version and UTC day (a title's release day decides whether it is listed), by `startRollPool`
+//   when a page process starts and by the first request that finds the pool out of date. A search role never builds
+//   it (it serves no page).
 // - While a new pool is built, the pool before it keeps dealing: nobody waits for a rebuild. Only the very first
 //   build of a process has nothing to deal from: a request then waits at most POOL_BUDGET_MS and deals from what is
 //   ready (the named blends come first, within the first seconds), or gets no rolls.
-// - After that a deal is a seeded sample in memory (domain/start-roll/deal.ts), and a pool roll's first titles come
-//   from memory too. Only what the pool doesn't hold is read on demand and kept in small bounded caches: a blend a
-//   visitor made in the tag menu, and the pages of a roll's list after its first titles.
+// - A pool roll's first titles come from memory. What the pool doesn't hold is read on demand and kept in small
+//   bounded caches: a roll the dice built or a visitor made in the tag menu, and the pages of a roll's list after its
+//   first titles.
 import type { Ingredient, Kind } from "~/domain/browse/address"
 import { FAVORITES, FEATURED, ODD } from "~/domain/browse/curated"
 import { demonym } from "~/domain/browse/words"
@@ -35,23 +37,20 @@ import {
 	combinationsOf,
 	fairSample,
 	saysTwice,
+	wordOf,
 } from "~/domain/start-roll/blends"
 import {
 	type Dealable,
+	MAX_DEAL,
 	type Turn,
 	dealRolls,
 	seededRandom,
 	shuffled,
 	turnOf,
 } from "~/domain/start-roll/deal"
-import {
-	ROLL_PAGE,
-	type Roll,
-	type RollIndexResponse,
-	type RollResponse,
-	type RollTitle,
-} from "~/domain/start-roll/roll"
+import { ROLL_PAGE, type Roll, type RollResponse, type RollTitle } from "~/domain/start-roll/roll"
 import { isRollSize, parseRollId, rollId } from "~/domain/start-roll/roll-id"
+import { type DealMedia, type StepDeal, dealSteps, partOf } from "~/domain/start-roll/step-deal"
 import { WORD_BY_ID } from "~/domain/taste-picker"
 import { TROPES } from "~/domain/tropes/catalog"
 import { isCrudeTrope } from "~/domain/tropes/crude"
@@ -76,6 +75,7 @@ import {
 	rollOf,
 	rollTitleOf,
 } from "./roll-blends.server"
+import { type Steps, fullAs, idOf, readySteps, tableWith } from "./roll-steps.server"
 
 /** How long a request waits for the pool of a process that has none yet. */
 export const POOL_BUDGET_MS = 600
@@ -366,16 +366,17 @@ export async function readyPool(budgetMs = POOL_BUDGET_MS): Promise<RollPool | n
 let started = false
 
 /**
- * Builds the pool as soon as the title snapshot is loaded, so the first visitor after a deploy finds rolls. Later
- * rebuilds (a new snapshot, a new day) start with the first request that finds the pool out of date. Not in a search
- * role. Safe to call more than once.
+ * Builds the pool and the dice's table (roll-steps.server.ts) as soon as the title snapshot is loaded, so the first
+ * visitor after a deploy finds rolls. Later rebuilds (a new snapshot, a new day) start with the first request that
+ * finds them out of date. Not in a search role. Safe to call more than once.
  */
 export function startRollPool(): void {
 	if (started || processRole() === "search") return
 	started = true
 	// Until the first whole pool: the snapshot may still load, and a build can fail on a store that isn't up yet.
 	const check = () => {
-		if (current?.complete) return
+		const steps = poolKey() ? readySteps(vocabularyOf, writtenSeeds) : null
+		if (current?.complete && steps) return
 		if (poolKey()) void readyPool(0)
 		setTimeout(check, 5000).unref()
 	}
@@ -473,49 +474,131 @@ const withoutTitles = (roll: Roll): Roll => ({
 	titles: [],
 })
 
+/** A kept tag as `dealStartRolls` reads it: "movies.mood-funny" (the roll's kind and the tag's id token). */
+const keptOf = (atlases: Atlases, keep: string): { media: DealMedia; part: Ingredient } | null => {
+	const parsed = parseRollId(keep)
+	if (!parsed || parsed.parts.length !== 1) return null
+	// A roll of both kinds keeps its tag among movies first (the deal's fallback takes it on to both).
+	const media: DealMedia = parsed.media === "show" ? "show" : "movie"
+	const part = canonical(atlases, media, parsed.parts)?.[0]
+	return part ? { media, part } : null
+}
+
+/** The dice's deal from its measured table (roll-steps.server.ts): rolls without titles, the pool's where it has them. */
+function dealFromSteps(
+	steps: Steps,
+	pool: RollPool | null,
+	options: {
+		seed: string
+		count: number
+		exclude: ReadonlySet<string>
+		previous?: string
+		keep?: string
+	},
+): Roll[] | null {
+	const { atlases } = steps
+	const kept = options.keep ? keptOf(atlases, options.keep) : null
+	if (options.keep && !kept) return []
+	let deal: StepDeal = steps
+	if (kept) {
+		const table = tableWith(steps, kept.media, wordOf(kept.part))
+		if (!table) return []
+		deal = { tables: { ...steps.tables, [kept.media]: table }, written: steps.written }
+	}
+	const previous = options.previous ? parseRollId(options.previous) : null
+	const dealt = dealSteps(deal, {
+		random: seededRandom(options.seed),
+		count: options.count,
+		exclude: options.exclude,
+		previous: previous?.parts.map(wordOf),
+		keep: kept ? { word: wordOf(kept.part), media: kept.media } : undefined,
+		idOf: (media, words) => idOf(atlases, media, words),
+		tripleOf: (media, words) => fullAs(atlases, media, words),
+	})
+	return dealt.flatMap((rolled) => {
+		const pooled = pool?.byId.get(rolled.id)?.roll
+		if (pooled) return [pooled]
+		const sorted = canonical(atlases, rolled.media, rolled.words.map(partOf))
+		return sorted ? [rollOf(atlases, rolled.media, sorted, rolled.label)] : []
+	})
+}
+
 /**
- * A deal of rolls: `count` of the pool for `seed` (the same seed deals the same rolls while the pool is the same),
- * after a member's own, which come first and on top. The first `titled` rolls and a member's own come with their
- * titles (a member's own exist only in their deal: their name and `because` can't be read again by id); the rest
- * come without, and `loadRoll` brings them. Empty while there is no pool yet. Never throws.
+ * A deal of rolls: `count` for `seed` (the same seed deals the same rolls while the dice's table, or the pool it
+ * falls back on, is the same), after a member's own, which come first and on top. The dice's table deals once a
+ * process has built it (step-deal.ts); until then the pool's seeded sample does (deal.ts). `keep`: every roll has
+ * this tag ("movies.mood-funny"). The first `titled` rolls and a member's own come with their titles (a member's own
+ * exist only in their deal: their name and `because` can't be read again by id); the rest come without, and
+ * `loadRoll` brings them. Empty while there is nothing to deal from yet. Never throws.
  */
 export async function dealStartRolls(options: {
 	seed: string
 	count: number
-	/** Roll ids to leave out (what the page has shown). */
+	/** Roll ids to leave out (what the page has shown and holds; the last is the roll before the deal's first). */
 	exclude?: readonly string[]
 	/** A member: their own rolls come first. */
 	userId?: string | null
 	/** How many of the dealt rolls carry their titles. */
 	titled?: number
+	/** A kept tag: the roll's kind and the tag's id token, "movies.mood-funny". */
+	keep?: string | null
 	budgetMs?: number
 }): Promise<Roll[]> {
 	try {
-		const pool = await readyPool(options.budgetMs)
-		if (!pool?.rolls.length) return []
+		const steps = readySteps(vocabularyOf, writtenSeeds)
+		const pool = await readyPool(steps ? 0 : options.budgetMs)
 		const exclude = new Set(options.exclude ?? [])
-		const personal = options.userId
-			? (await personalRolls(options.userId)).filter((roll) => !exclude.has(roll.id))
-			: []
-		const dealt = dealRolls(
-			// A pool that is still filling has no order of its own yet.
-			pool.complete ? pool.rolls : [...pool.rolls].sort((a, b) => a.id.localeCompare(b.id)),
-			{ seed: options.seed, count: options.count, exclude, first: personal },
-		)
-		const titled = personal.length + (options.titled ?? 0)
-		return dealt.map(({ roll }, i) => (i < titled ? roll : withoutTitles(roll)))
+		const personal =
+			options.userId && !options.keep
+				? (await personalRolls(options.userId)).filter((roll) => !exclude.has(roll.id))
+				: []
+		for (const roll of personal) exclude.add(roll.id)
+		const count = Math.max(0, Math.min(MAX_DEAL, Math.floor(options.count)))
+		let rolls = steps
+			? dealFromSteps(steps, pool, {
+					seed: options.seed,
+					count,
+					exclude,
+					previous: options.exclude?.at(-1),
+					keep: options.keep ?? undefined,
+				})
+			: null
+		if (!rolls) {
+			if (!pool?.rolls.length) return personal.map(({ roll }) => roll)
+			const ordered = pool.complete
+				? pool.rolls
+				: [...pool.rolls].sort((a, b) => a.id.localeCompare(b.id))
+			const keptPart = options.keep ? parseRollId(options.keep)?.parts[0] : undefined
+			const from = options.keep
+				? ordered.filter(
+						(roll) =>
+							!!keptPart &&
+							roll.parts.some(
+								(part) => part.family === keptPart.family && part.slug === keptPart.slug,
+							),
+					)
+				: ordered
+			rolls = dealRolls(from, { seed: options.seed, count, exclude }).map(({ roll }) => roll)
+		}
+		const titled = options.titled ?? 0
+		const out: Roll[] = personal.map(({ roll }) => roll)
+		for (const [i, roll] of rolls.entries()) {
+			if (i >= titled) {
+				out.push(withoutTitles(roll))
+				continue
+			}
+			if (roll.titles.length) {
+				out.push(roll)
+				continue
+			}
+			// A roll the page draws whole: its titles are read now (a roll that can't be read is left out).
+			const read = await findRoll(roll.id)
+			if (read?.roll.titles.length) out.push({ ...read.roll, label: roll.label })
+		}
+		return out
 	} catch (error) {
 		console.error("Start page: dealing rolls failed", error)
 		return []
-	}
-}
-
-/** Every roll of the pool by id and label: the page finds the rolls that share a tag in it. */
-export async function loadRollIndex(): Promise<RollIndexResponse & { complete: boolean }> {
-	const pool = await readyPool()
-	return {
-		rolls: (pool?.rolls ?? []).map(({ roll }) => ({ id: roll.id, label: roll.label })),
-		complete: pool?.complete ?? false,
 	}
 }
 

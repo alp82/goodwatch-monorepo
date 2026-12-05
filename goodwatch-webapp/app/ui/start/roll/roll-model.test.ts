@@ -8,7 +8,7 @@ import {
 	arrivalRoll,
 	faceOf,
 	gridPageTarget,
-	indexRolls,
+	keptTagOf,
 	PIPS,
 	railPageTarget,
 	reshuffled,
@@ -115,27 +115,19 @@ test("a shuffle keeps every item, and a reshuffle never answers the order it was
 	assert.deepEqual(reshuffled(["a", "b"], draws(0)), ["b", "a"])
 })
 
-test("a tag's id token, and the pool's rolls by tag", () => {
+test("a tag's id token, and a kept tag as the deal asks for it", () => {
 	const cozy = roll("movies.mood-cozy.genre-comedy")
 	assert.equal(tokenOfTag(cozy, { kind: "mood", key: "cozy" }), "mood-cozy")
 	assert.equal(tokenOfTag(cozy, { kind: "genre", key: "comedy" }), "genre-comedy")
 	assert.equal(tokenOfTag(cozy, { kind: "trope", key: "heist" }), null)
 	// An id whose tokens don't line up with the tags names none.
 	assert.equal(tokenOfTag(roll("movies.mood-cozy"), { kind: "mood", key: "cozy" }), null)
-	const index = indexRolls([
-		{ id: "movies.mood-cozy.genre-comedy" },
-		{ id: "shows.mood-cozy.country-japan" },
-		{ id: "movies.mood-dark.genre-comedy" },
-	])
-	assert.deepEqual(index.get("mood-cozy"), [
-		"movies.mood-cozy.genre-comedy",
-		"shows.mood-cozy.country-japan",
-	])
-	assert.deepEqual(index.get("genre-comedy"), [
-		"movies.mood-cozy.genre-comedy",
-		"movies.mood-dark.genre-comedy",
-	])
-	assert.equal(index.get("mood-sad"), undefined)
+	assert.equal(keptTagOf(cozy, { kind: "mood", key: "cozy" }), "movies.mood-cozy")
+	assert.equal(
+		keptTagOf(roll("shows.mood-cozy.genre-comedy"), { kind: "genre", key: "comedy" }),
+		"shows.genre-comedy",
+	)
+	assert.equal(keptTagOf(cozy, { kind: "trope", key: "heist" }), null)
 })
 
 test("the tags stand at headline size and step down until they fit one line", () => {

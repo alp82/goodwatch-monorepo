@@ -10,7 +10,7 @@ import { type Ingredient, type Kind, browsePath, place, sortParts } from "~/doma
 import { copyFor } from "~/domain/browse/copy-lookup"
 import { demonym } from "~/domain/browse/words"
 import { MOODS } from "~/domain/moods"
-import { AUDIENCE, type Floor } from "~/domain/start-roll/blends"
+import { AUDIENCE, CHOICE_FLOOR, type Floor } from "~/domain/start-roll/blends"
 import { rollLabel } from "~/domain/start-roll/labels"
 import {
 	ROLL_PLAIN_HUE,
@@ -269,6 +269,44 @@ export function measure(
 
 export const reaches = (found: Measure, floor: Floor) =>
 	found.titles >= floor.titles && found.known >= floor.known
+
+/** The kinds a blend is looked for in: the roll's own first, then the other, then both together. */
+export const MEDIA_ORDER: Record<Kind, readonly Kind[]> = {
+	movie: ["movie", "show", "all"],
+	show: ["show", "movie", "all"],
+	all: ["all", "movie", "show"],
+}
+
+/**
+ * The roll these parts make when it reaches `floor`, in the first kind of `own`'s order that has it there; null when
+ * none has. `kept`: as `measure`.
+ */
+export function blendAbove(
+	atlases: Atlases,
+	own: Kind,
+	parts: readonly Ingredient[],
+	floor: Floor,
+	kept?: Map<string, Measure>,
+): { media: Kind; sorted: Ingredient[]; found: Measure } | null {
+	for (const media of MEDIA_ORDER[own]) {
+		const sorted = canonical(atlases, media, parts)
+		if (!sorted) continue
+		const found = measure(atlases, media, sorted, kept)
+		if (reaches(found, floor)) return { media, sorted, found }
+	}
+	return null
+}
+
+/**
+ * The roll these parts make when it is full (CHOICE_FLOOR: it fills the page), in the first kind of `own`'s order
+ * that has it full. The one rule the dice's deal and the tag menu share.
+ */
+export const fullBlend = (
+	atlases: Atlases,
+	own: Kind,
+	parts: readonly Ingredient[],
+	kept?: Map<string, Measure>,
+) => blendAbove(atlases, own, parts, CHOICE_FLOOR, kept)
 
 // ---------------------------------------------------------------------------------------------------------
 // A roll's titles

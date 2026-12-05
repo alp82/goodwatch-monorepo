@@ -101,11 +101,11 @@ const params = (query: string) => new URLSearchParams(query)
 const deal = (query: string) =>
 	dealQuery(params(query), { defaultCount: 8, maxCount: 40, newSeed: () => "fresh" })
 
-test("a deal's request: a seed as given or a new one, a bounded count, only roll ids left out", () => {
+test("a deal's request: a seed as given or a new one, a bounded count, only roll ids left out, one kept tag", () => {
 	assert.deepEqual(
 		deal("seed=k3x9&count=14&exclude=movies.mood-cozy.genre-comedy,shows.mood-dark.genre-crime"),
 		{
-			index: false,
+			keep: null,
 			seed: "k3x9",
 			count: 14,
 			exclude: ["movies.mood-cozy.genre-comedy", "shows.mood-dark.genre-crime"],
@@ -113,7 +113,7 @@ test("a deal's request: a seed as given or a new one, a bounded count, only roll
 		},
 	)
 	assert.deepEqual(deal(""), {
-		index: false,
+		keep: null,
 		seed: "fresh",
 		count: 8,
 		exclude: [],
@@ -133,7 +133,12 @@ test("a deal's request: a seed as given or a new one, a bounded count, only roll
 	assert.equal(deal(`exclude=${many}`).exclude.length, 200)
 	assert.equal(deal("personal=1").personal, true)
 	assert.equal(deal("personal=true").personal, false)
-	assert.equal(deal("index=1").index, true)
+	assert.equal(deal("keep=movies.mood-funny").keep, "movies.mood-funny")
+	assert.equal(deal("keep=shows.trope-anti-hero").keep, "shows.trope-anti-hero")
+	// A kept tag is one tag of a kind.
+	assert.equal(deal("keep=movies.mood-funny.genre-comedy").keep, null)
+	assert.equal(deal("keep=mood-funny").keep, null)
+	assert.equal(deal("keep=movies.MOOD").keep, null)
 })
 
 test("a roll's request: an id that can be one, and a bounded page", () => {

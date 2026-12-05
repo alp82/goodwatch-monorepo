@@ -159,18 +159,13 @@ export function tokenOfTag(
 	return at < 0 ? null : tokens[at]
 }
 
-/** Every roll of the pool by tag token: which rolls share a tag (for "keep while rolling"). */
-export type RollIndex = Map<string, string[]>
-
-export function indexRolls(rolls: readonly { id: string }[]): RollIndex {
-	const index: RollIndex = new Map()
-	for (const roll of rolls)
-		for (const token of tagTokensOf(roll.id)) {
-			const list = index.get(token)
-			if (list) list.push(roll.id)
-			else index.set(token, [roll.id])
-		}
-	return index
+/** A tag kept while rolling as the deal asks for it: the roll's kind and the tag's id token ("movies.mood-funny"). */
+export function keptTagOf(
+	roll: Pick<Roll, "id" | "tags">,
+	tag: Pick<RollTag, "kind" | "key">,
+): string | null {
+	const token = tokenOfTag(roll, tag)
+	return token ? `${roll.id.slice(0, roll.id.indexOf("."))}.${token}` : null
 }
 
 /** What a tag is called as a kind, for the small label under it. */

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../../server/title-filter/test-alias.ts"
+import type { Ingredient } from "../browse/address.ts"
 import type { ChoiceRank } from "./tag-menu.ts"
 import type { RollTagKind } from "./roll.ts"
 
@@ -14,9 +15,12 @@ const {
 	holdsQuery,
 	nameScore,
 	queryOf,
+	partsAfterChoice,
 	searchTextOf,
 	sizeAfterChoice,
+	tabItems,
 } = await import("./tag-menu.ts")
+const { MENU_TAB_MOST, ROLL_TAG_KINDS } = await import("./roll.ts")
 
 test("a choice never leads to a roll of one tag or of four", () => {
 	// A roll of two: either tag can change (still two), and a third can be added.
@@ -34,6 +38,58 @@ test("a choice never leads to a roll of one tag or of four", () => {
 	assert.equal(sizeAfterChoice(1, 0), null)
 	assert.equal(sizeAfterChoice(1, "add"), 2)
 	assert.equal(sizeAfterChoice(4, 0), null)
+})
+
+test("the tabs: genres last; a tab shows its best eighteen, six rows of three", () => {
+	assert.deepEqual(ROLL_TAG_KINDS, ["mood", "trope", "era", "place", "theme", "style", "genre"])
+	assert.equal(MENU_TAB_MOST, 18)
+	const places = Array.from({ length: 31 }, (_, i) => `place-${i}`)
+	assert.deepEqual(tabItems(places), places.slice(0, 18))
+	// Fewer: all of them.
+	assert.deepEqual(tabItems(["a", "b"]), ["a", "b"])
+	assert.deepEqual(tabItems([]), [])
+})
+
+const p = (family: Ingredient["family"], slug: string): Ingredient => ({ family, slug })
+const said = (parts: Ingredient[] | null) =>
+	parts?.map((part) => `${part.family}:${part.slug}`).sort() ?? null
+
+test("a choice takes the tapped tag's place; a genre takes the roll's genre's place too", () => {
+	const funny = p("mood", "funny")
+	const scifi = p("genre", "sci-fi-fantasy")
+	const evil = p("trope", "affably-evil")
+	const three = [funny, scifi, evil]
+	// A mood for the mood.
+	assert.deepEqual(said(partsAfterChoice(three, 0, p("mood", "dark"))), [
+		"genre:sci-fi-fantasy",
+		"mood:dark",
+		"trope:affably-evil",
+	])
+	// A genre in Affably Evil's place: the roll's genre goes as well, so the tapped tag and the old genre make way.
+	assert.deepEqual(said(partsAfterChoice(three, 2, p("genre", "animation"))), [
+		"genre:animation",
+		"mood:funny",
+	])
+	// A genre for the genre: a plain swap.
+	assert.deepEqual(said(partsAfterChoice(three, 1, p("genre", "drama"))), [
+		"genre:drama",
+		"mood:funny",
+		"trope:affably-evil",
+	])
+	// A roll of a genre and a trope, the trope tapped: the trope stays rather than leave one tag.
+	assert.deepEqual(said(partsAfterChoice([scifi, evil], 1, p("genre", "crime"))), [
+		"genre:crime",
+		"trope:affably-evil",
+	])
+	// "Add" a genre to a roll that has one: it swaps the genre (still two tags).
+	assert.deepEqual(said(partsAfterChoice([funny, scifi], "add", p("genre", "crime"))), [
+		"genre:crime",
+		"mood:funny",
+	])
+	// What says one thing twice, or is already there, is no choice; nor is a fourth tag.
+	assert.equal(partsAfterChoice([funny, scifi], 1, p("genre", "comedy")), null)
+	assert.equal(partsAfterChoice(three, 0, p("genre", "sci-fi-fantasy")), null)
+	assert.equal(partsAfterChoice(three, "add", p("mood", "dark")), null)
 })
 
 const rank = (over: Partial<ChoiceRank>): ChoiceRank => ({

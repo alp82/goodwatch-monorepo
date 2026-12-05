@@ -6,15 +6,15 @@
 /** What a tag is. Genres, eras and places have no color of their own. */
 export type RollTagKind = "mood" | "theme" | "style" | "trope" | "genre" | "era" | "place"
 
-/** The kinds in the order the tag menu lists them. */
+/** The kinds in the order the tag menu's tabs list them: genres last (a roll's genre is its broadest word). */
 export const ROLL_TAG_KINDS: readonly RollTagKind[] = [
 	"mood",
 	"trope",
-	"genre",
 	"era",
 	"place",
 	"theme",
 	"style",
+	"genre",
 ]
 
 export type RollTag = {
@@ -78,14 +78,13 @@ export type Roll = {
 export const ROLL_TITLES = 18
 /** A page of a roll's whole list (`/api/start/roll?id=&page=`). */
 export const ROLL_PAGE = 36
+/** A tag menu's tab lists this many: six rows of three, the menu's grid without scrolling (tropes stand two to a row). */
+export const MENU_TAB_MOST = 18
 /** The accent of a roll whose tags have no color (the site's amber-400). */
 export const ROLL_PLAIN_HUE = "#fbbf24"
 
-/** `GET /api/start/rolls?seed=&count=&exclude=id,id`: a deal of rolls without their titles. */
+/** `GET /api/start/rolls?seed=&count=&exclude=id,id[&keep=movies.mood-funny]`: a deal of rolls without their titles. */
 export type RollsResponse = { rolls: Roll[]; seed: string }
-
-/** `GET /api/start/rolls?index=1`: every roll of the pool, for "keep this tag while rolling". */
-export type RollIndexResponse = { rolls: { id: string; label: string }[] }
 
 /** `GET /api/start/roll?id=&page=`: one roll with a page of its titles; 404 with `roll: null` for an unknown id. */
 export type RollResponse = {

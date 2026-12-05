@@ -1,8 +1,10 @@
-// The rules of the tag menu (what a roll's tag can become): which slots can change at all, how a kind's list is
-// ordered, what the first view holds, and how a search reads a choice. Pure; the reads are in
-// server/start-page/tag-choices.server.ts.
+// The rules of the tag menu (what a roll's tag can become): which slots can change at all, what a choice leaves the
+// roll with (one genre a roll), how a kind's list is ordered and filled, what the first view holds, and how a search
+// reads a choice. Pure; the reads are in server/start-page/tag-choices.server.ts.
+import type { Ingredient } from "~/domain/browse/address"
 import { norm } from "~/domain/tropes/search-words"
-import { ROLL_TAG_KINDS, type RollTagKind } from "./roll"
+import { mayJoin } from "./blends"
+import { MENU_TAB_MOST, type RollTagKind } from "./roll"
 import { MAX_TAGS, MIN_TAGS } from "./roll-id"
 
 /**
@@ -14,6 +16,38 @@ export function sizeAfterChoice(tags: number, slot: number | "add"): number | nu
 	const size = slot === "add" ? tags + 1 : tags
 	return size >= MIN_TAGS && size <= MAX_TAGS ? size : null
 }
+
+/**
+ * The tags a word chosen in this slot leaves the roll with, or null when it can't go there. The word takes the
+ * tapped tag's place (or joins the roll, for "add"). A roll holds one genre, so a genre chosen while the roll keeps
+ * another takes that genre's place too: the tapped tag goes as well ("Funny sci-fi shows with an affably evil
+ * villain", Affably Evil's menu, Animation: "Funny animated shows"), and stays only when the roll would otherwise be
+ * left with one tag (a roll of a genre and Affably Evil becomes Animation and Affably Evil; "Add" on a roll of two
+ * swaps its genre).
+ */
+export function partsAfterChoice(
+	own: readonly Ingredient[],
+	slot: number | "add",
+	word: Ingredient,
+): Ingredient[] | null {
+	if (sizeAfterChoice(own.length, slot) === null) return null
+	if (own.some((part) => part.family === word.family && part.slug === word.slug)) return null
+	let keep = slot === "add" ? [...own] : own.filter((_, i) => i !== slot)
+	const genre = word.family === "genre" ? keep.find((part) => part.family === "genre") : undefined
+	if (genre) {
+		const without = keep.filter((part) => part !== genre)
+		keep = without.length + 1 >= MIN_TAGS ? without : own.filter((part) => part !== genre)
+	}
+	if (!mayJoin(keep, word)) return null
+	const parts = [...keep, word]
+	return parts.length >= MIN_TAGS && parts.length <= MAX_TAGS ? parts : null
+}
+
+/**
+ * What a kind's tab shows of its list (the best first): up to MENU_TAB_MOST, six rows of three without scrolling. The
+ * rest of a long list (tropes, places) is a search away.
+ */
+export const tabItems = <T>(list: readonly T[]): T[] => list.slice(0, MENU_TAB_MOST)
 
 /** What a kind's list is ordered by. */
 export type ChoiceRank = {
@@ -31,8 +65,8 @@ export type ChoiceRank = {
 }
 
 /**
- * A kind's list: moods in the site's order, decades by year; the rest the named blends first, then tropes that say
- * themselves, then the fullest shelves, with the tropes only insiders know at the end.
+ * A kind's list: moods in the site's order, decades by year (both fit a tab whole); the rest the best first: the named
+ * blends, then tropes that say themselves, then the fullest shelves, with the tropes only insiders know at the end.
  */
 export function compareChoices(kind: RollTagKind, a: ChoiceRank, b: ChoiceRank): number {
 	if (kind === "era" || kind === "mood") return a.order - b.order
@@ -67,17 +101,29 @@ const FIRST_VIEW_SHARE: Record<RollTagKind, number> = {
 /** Tropes never hold fewer than their share of the first view, and the tag's own kind at least as many. */
 const OWN_KIND_SHARE = 4
 
+/** The first view's kinds in its own order (the tabs put genres last). */
+const FIRST_VIEW_KINDS: readonly RollTagKind[] = [
+	"mood",
+	"trope",
+	"genre",
+	"era",
+	"place",
+	"theme",
+	"style",
+]
+
 /**
  * The first view: about twelve choices across kinds that go best with the tags that stay. `lists` holds each kind's
- * choices, the best first. The tag's own kind leads with at least four (a mood is most often swapped for a mood),
- * tropes hold four places where there are that many, and what a kind can't fill goes to the others in turn.
- * Returns the picked ids kind after kind, in ROLL_TAG_KINDS order.
+ * choices, the best first (the caller leaves out thin rolls and genres that take another tag's place). The tag's own
+ * kind leads with at least four (a mood is most often swapped for a mood), tropes hold four places where there are
+ * that many, and what a kind can't fill goes to the others in turn. Returns the picked ids kind after kind: moods,
+ * tropes, genres, eras, places, themes, styles.
  */
 export function firstView(
 	lists: ReadonlyMap<RollTagKind, readonly string[]>,
 	ownKind: RollTagKind | null,
 ): string[] {
-	const kinds = ROLL_TAG_KINDS.filter((kind) => lists.get(kind)?.length)
+	const kinds = FIRST_VIEW_KINDS.filter((kind) => lists.get(kind)?.length)
 	const taken = new Map<RollTagKind, number>()
 	let total = 0
 	const take = (kind: RollTagKind, most: number) => {

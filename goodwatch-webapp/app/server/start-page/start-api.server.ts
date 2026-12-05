@@ -93,7 +93,10 @@ const whole = (value: string | null, fallback: number, least: number, most: numb
 	return Math.max(least, Math.min(most, n))
 }
 
-/** `/api/start/rolls`: a seeded deal (a seed that isn't one is replaced by a new one), or the pool's index. */
+/** A kept tag: the roll's kind and one tag's id token, "movies.mood-funny". */
+const KEPT_TAG = /^(movies|shows|all)\.[a-z]+-[a-z0-9-]{1,80}$/
+
+/** `/api/start/rolls`: a seeded deal (a seed that isn't one is replaced by a new one), with a kept tag or without. */
 export function dealQuery(
 	params: URLSearchParams,
 	options: { defaultCount: number; maxCount: number; newSeed?: () => string },
@@ -101,7 +104,7 @@ export function dealQuery(
 	const seed = params.get("seed") ?? ""
 	const newSeed = options.newSeed ?? (() => Math.random().toString(36).slice(2, 10))
 	return {
-		index: params.get("index") === "1",
+		keep: KEPT_TAG.test(params.get("keep") ?? "") ? (params.get("keep") as string) : null,
 		seed: SEED.test(seed) ? seed : newSeed(),
 		count: whole(params.get("count"), options.defaultCount, 1, options.maxCount),
 		exclude: (params.get("exclude") ?? "")

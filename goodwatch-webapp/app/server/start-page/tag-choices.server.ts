@@ -1,8 +1,10 @@
 // The tag menu's read: what one tag of a roll can become (or, for a roll of two, what a third tag can be) so that the
-// tags that stay and the new one are a real roll: one of the pool's where there is one, else a Browse blend with
-// enough well-known titles. A choice never leads to a roll of one tag or of four.
+// tags that stay and the new one are a full roll, by the same rule the dice deals by (roll-blends.server.ts
+// `fullBlend`: the roll's kind, else the other, else both). A choice never leads to a roll of one tag or of four; a
+// genre chosen while the roll has another takes its place (tag-menu.ts `partsAfterChoice`).
 //
-// - Without a search: every kind's whole list (a tab each in the menu) and the first view, in one answer.
+// - Without a search: every kind's whole list, the best first (a tab each in the menu, which shows up to 18; genres
+//   always have a tab, the last), and the first view, in one answer. A kind with fewer full choices has fewer.
 // - With a search: the matches across all kinds, and every trope with a page (the tropes hub's index, some 23,000,
 //   beyond the catalog's 119): a found trope's titles are read on demand, and it is only listed when its blend with
 //   the tags that stay has real titles.
@@ -16,8 +18,8 @@ import {
 	type Floor,
 	OBSCURE_TROPES,
 	SEARCH_FLOOR,
+	SKIPPED_GENRES,
 	SPOKEN_TROPES,
-	mayJoin,
 } from "~/domain/start-roll/blends"
 import {
 	ROLL_PLAIN_HUE,
@@ -43,6 +45,7 @@ import {
 	firstView,
 	holdsQuery,
 	nameScore,
+	partsAfterChoice,
 	queryOf,
 	searchTextOf,
 	sizeAfterChoice,
@@ -56,12 +59,11 @@ import { tropesVersion } from "~/server/browse/tropes.server"
 import {
 	type Atlases,
 	aboutOf,
+	blendAbove,
 	canonical,
 	ensureTropesOf,
 	labelOf,
-	measure,
 	namingAtlases,
-	reaches,
 	tagOf,
 } from "./roll-blends.server"
 import { type RollPool, offeredTrope, readyPool, vocabularyOf } from "./roll-pool.server"
@@ -76,11 +78,11 @@ const MENU_TTL_MS = 10 * 60_000
 const MENUS_KEPT = 120
 const SEARCHES_KEPT = 300
 
-/** The kinds a blend is looked for in: the roll's own first. */
+/** The kinds a menu's words come from: the roll's own and the next one. */
 const MEDIA_ORDER: Record<Kind, readonly Kind[]> = {
-	movie: ["movie", "show", "all"],
-	show: ["show", "movie", "all"],
-	all: ["all", "movie", "show"],
+	movie: ["movie", "show"],
+	show: ["show", "movie"],
+	all: ["all", "movie"],
 }
 
 const NOTHING: TagChoicesResponse = {
@@ -106,24 +108,44 @@ const nameOfTag = (tag: RollTagName): RollTagName => ({
 
 type Found = { media: Kind; sorted: Ingredient[]; id: string; known: number }
 
-/** The roll these parts make: in the first kind (the roll's own first) that has it in the pool or above the floor. */
+/** The roll these parts make where it reaches the floor (full by default), the roll's own kind first. */
 function blendOf(
 	atlases: Atlases,
-	pool: RollPool | null,
 	own: Kind,
 	parts: readonly Ingredient[],
-	floor: Floor,
+	floor: Floor = CHOICE_FLOOR,
 ): Found | null {
-	for (const media of MEDIA_ORDER[own]) {
-		const sorted = canonical(atlases, media, parts)
-		if (!sorted) continue
-		const id = rollId(media, sorted)
-		const found = measure(atlases, media, sorted)
-		if (pool?.byId.has(id) || reaches(found, floor))
-			return { media, sorted, id, known: found.known }
-	}
-	return null
+	const found = blendAbove(atlases, own, parts, floor)
+	return found && { ...found, id: rollId(found.media, found.sorted), known: found.found.known }
 }
+
+/**
+ * The menu's words of a kind on top of the pool's vocabulary: every decade, every country Browse says as an adjective
+ * (but the United States: nearly every well-known title is American), every theme and style but the ones a genre or
+ * a mood already names (a theme "Crime", a style "Animated"), every genre with a shelf.
+ */
+function menuWordsOf(atlases: Atlases, media: Kind): [Ingredient["family"], string][] {
+	const atlas = atlases[media]
+	const said = new Set(
+		[...atlas.catalog.genre, ...atlas.catalog.mood].map((value) => value.label.toLowerCase()),
+	)
+	const unsaid = (values: readonly { slug: string; label: string }[]) =>
+		values.filter((value) => !said.has(value.label.toLowerCase()) && !SAID_BY_GENRE.has(value.slug))
+	return [
+		...atlas.catalog.decade.map((value) => ["decade", value.slug] as const),
+		...atlas
+			.members("country")
+			.filter((ref) => ref.code && ref.code !== "US" && demonym(ref.code))
+			.map((ref) => ["country", ref.slug] as const),
+		...unsaid(atlas.catalog.theme).map((value) => ["theme", value.slug] as const),
+		...unsaid(atlas.catalog.style).map((value) => ["style", value.slug] as const),
+		...atlas.catalog.genre
+			.filter((value) => !SKIPPED_GENRES.has(value.slug))
+			.map((value) => ["genre", value.slug] as const),
+	].map(([family, slug]) => [family, slug])
+}
+/** Styles a genre says in other words ("Animated" is Animation). */
+const SAID_BY_GENRE: ReadonlySet<string> = new Set(["animated"])
 
 /** The roll a blend makes, as a choice carries it. */
 function removalOf(atlases: Atlases, pool: RollPool | null, found: Found): TagRemoval {
@@ -164,7 +186,7 @@ type Menu = {
 	at: number
 	media: Kind
 	own: Ingredient[]
-	keep: Ingredient[]
+	slot: number | "add"
 	/** How many tags a choice's roll has; null when nothing can change in this slot. */
 	size: number | null
 	atlases: Atlases
@@ -198,7 +220,6 @@ async function menuOf(id: string, slot: number | "add"): Promise<Menu | null> {
 	const own = canonical(atlases, parsed.media, parsed.parts)
 	if (!own) return null
 	const size = sizeAfterChoice(own.length, slot)
-	const keep = slot === "add" ? own : own.filter((_, i) => i !== slot)
 	const ownKind: RollTagKind | null =
 		slot === "add" ? null : (TAG_KIND_OF_FAMILY[own[slot]?.family] ?? null)
 	const roll = {
@@ -212,24 +233,35 @@ async function menuOf(id: string, slot: number | "add"): Promise<Menu | null> {
 	// A roll of three without this tag, when the other two are a roll.
 	let remove: TagRemoval | null = null
 	if (slot !== "add" && own.length === 3 && slot >= 0 && slot < own.length) {
-		const found = blendOf(atlases, pool, parsed.media, keep, CHOICE_FLOOR)
+		const found = blendOf(
+			atlases,
+			parsed.media,
+			own.filter((_, i) => i !== slot),
+		)
 		if (found) remove = removalOf(atlases, pool, found)
 	}
 
-	const lists = new Map<RollTagKind, { choice: TagChoice; rank: ChoiceRank }[]>()
+	type Item = {
+		choice: TagChoice
+		rank: ChoiceRank
+		/** A genre that takes the place of the roll's own genre as well as the tapped tag's. */
+		swaps: boolean
+	}
+	const lists = new Map<RollTagKind, Item[]>()
 	if (size !== null) {
-		// The words: the vocabulary of the roll's kind and the next one, every word a pool roll is made of, and every
-		// trope of the catalog.
+		// The words: the vocabulary of the roll's kind and the next one with the menu's own, every word a pool roll is
+		// made of, and every trope of the catalog.
 		const words = new Map<Ingredient["family"], Set<string>>()
 		const add = (family: Ingredient["family"], slug: string) => {
 			const set = words.get(family)
 			if (set) set.add(slug)
 			else words.set(family, new Set([slug]))
 		}
-		for (const media of MEDIA_ORDER[parsed.media].slice(0, 2)) {
+		for (const media of MEDIA_ORDER[parsed.media]) {
 			const vocabulary = vocabularyOf(atlases, media)
 			for (const family of Object.keys(vocabulary) as (keyof typeof vocabulary)[])
 				for (const slug of vocabulary[family]) add(family, slug)
+			for (const [family, slug] of menuWordsOf(atlases, media)) add(family, slug)
 		}
 		for (const pooled of pool?.rolls ?? [])
 			for (const part of pooled.parts) add(part.family, part.slug)
@@ -239,14 +271,14 @@ async function menuOf(id: string, slot: number | "add"): Promise<Menu | null> {
 		const named = new Set<string>()
 		for (const kind of ROLL_TAG_KINDS) {
 			const family = FAMILY_OF_TAG_KIND[kind]
-			const list: { choice: TagChoice; rank: ChoiceRank }[] = []
+			const list: Item[] = []
 			for (const slug of words.get(family) ?? []) {
 				await breathe()
 				const word = { family, slug }
-				if (!mayJoin(keep, word)) continue
-				if (own.some((part) => part.family === family && part.slug === slug)) continue
-				const found = blendOf(atlases, pool, parsed.media, [...keep, word], CHOICE_FLOOR)
-				if (!found || found.sorted.length !== size || seen.has(found.id)) continue
+				const parts = partsAfterChoice(own, slot, word)
+				if (!parts) continue
+				const found = blendOf(atlases, parsed.media, parts)
+				if (!found || found.sorted.length !== parts.length) continue
 				const catalog = atlases[found.media].catalog
 				const value = valueOf(catalog, word)
 				// The same word under another slug (movies' "science-fiction" inside shows' "sci-fi-fantasy") is no change.
@@ -257,12 +289,9 @@ async function menuOf(id: string, slot: number | "add"): Promise<Menu | null> {
 					continue
 				const choice = choiceOf(atlases, pool, found, word)
 				if (!choice) continue
-				const name = `${choice.tag.kind}:${choice.tag.name}`
-				if (named.has(name)) continue
-				seen.add(found.id)
-				named.add(name)
 				list.push({
 					choice,
+					swaps: own.some((part, i) => i !== slot && !parts.includes(part)),
 					rank: {
 						name: choice.tag.name,
 						written: !!pool?.byId.get(found.id)?.written,
@@ -279,7 +308,17 @@ async function menuOf(id: string, slot: number | "add"): Promise<Menu | null> {
 				})
 			}
 			list.sort((a, b) => compareChoices(kind, a.rank, b.rank))
-			if (list.length) lists.set(kind, list)
+			// The same roll or the same name twice: the better one stays.
+			const kept: Item[] = []
+			for (const item of list) {
+				const name = `${item.choice.tag.kind}:${item.choice.tag.name}`
+				if (seen.has(item.choice.rollId) || named.has(name)) continue
+				seen.add(item.choice.rollId)
+				named.add(name)
+				kept.push(item)
+			}
+			// Genres always have their tab, the last (what a genre would change is said there).
+			if (kept.length || kind === "genre") lists.set(kind, kept)
 		}
 	}
 
@@ -311,10 +350,12 @@ async function menuOf(id: string, slot: number | "add"): Promise<Menu | null> {
 		new Map(
 			kinds.map((kind) => {
 				const list = lists.get(kind) ?? []
+				// What goes best with the tags that stay: no genre that takes another tag away.
+				const fit = list.filter((item) => !item.swaps)
 				const ranked =
 					kind === "mood" || kind === "era"
-						? [...list].sort((a, b) => compareForFirstView(a.rank, b.rank))
-						: list
+						? fit.sort((a, b) => compareForFirstView(a.rank, b.rank))
+						: fit
 				return [kind, ranked.map((item) => item.choice.rollId)]
 			}),
 		),
@@ -325,7 +366,7 @@ async function menuOf(id: string, slot: number | "add"): Promise<Menu | null> {
 		at: Date.now(),
 		media: parsed.media,
 		own,
-		keep,
+		slot,
 		size,
 		atlases,
 		pool,
@@ -409,15 +450,10 @@ async function searchOf(
 			])
 			entries.forEach((entry, at) => {
 				const word: Ingredient = { family: "trope", slug: entry.t.slug }
-				if (!mayJoin(menu.keep, word)) return
-				const blend = blendOf(
-					menu.atlases,
-					menu.pool,
-					menu.media,
-					[...menu.keep, word],
-					SEARCH_FLOOR,
-				)
-				if (!blend || blend.sorted.length !== menu.size) return
+				const parts = partsAfterChoice(menu.own, menu.slot, word)
+				if (!parts) return
+				const blend = blendOf(menu.atlases, menu.media, parts, SEARCH_FLOOR)
+				if (!blend || blend.sorted.length !== parts.length) return
 				const choice = choiceOf(menu.atlases, menu.pool, blend, word)
 				// After the listed tags whose name answers, in the hub's order.
 				if (choice) scored.push({ choice, score: 40 - at })
