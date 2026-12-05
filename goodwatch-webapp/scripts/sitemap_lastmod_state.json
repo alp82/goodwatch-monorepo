@@ -1,0 +1,5397 @@
+{
+"urls": {
+"https://goodwatch.app/": {
+"date": "2026-12-04",
+"hash": "0f74b9d388499d3a2f8136fcbbfb17f4"
+},
+"https://goodwatch.app/about": {
+"date": "2026-11-18",
+"hash": "aa96cded2bbe766b5d596837712805eb"
+},
+"https://goodwatch.app/awards": {
+"date": "2026-11-06",
+"hash": "7524aec6872f985ef5c206715af16925"
+},
+"https://goodwatch.app/disclaimer": {
+"date": "2026-12-04",
+"hash": "5b922f4d5690ce3df9bc2192ca04c98d"
+},
+"https://goodwatch.app/discord": {
+"date": "2026-11-18",
+"hash": "b1c9d66383273c4b63c39e7eabc3c5de"
+},
+"https://goodwatch.app/discover": {
+"date": "2026-11-22",
+"hash": "d3415ddc55d435107018aff65cb6ccac"
+},
+"https://goodwatch.app/hot": {
+"date": "2026-10-30",
+"hash": "551b97763ba5e3d1b2491b2d767fe3ba"
+},
+"https://goodwatch.app/how-it-works": {
+"date": "2026-11-18",
+"hash": "cfe4f9db02e890f197d72b38e23b69b8"
+},
+"https://goodwatch.app/map": {
+"date": "2026-10-30",
+"hash": "7051e1fe544b9b0cf6b33c0a0da626eb"
+},
+"https://goodwatch.app/movie/10020-beauty-and-the-beast": {
+"date": "2026-12-05",
+"hash": "06926d22cb5e107cd2f1b5f1ec3093c6"
+},
+"https://goodwatch.app/movie/100402-captain-america-the-winter-soldier": {
+"date": "2026-12-05",
+"hash": "29b3203d86d6f798e1da6f0c088ae065"
+},
+"https://goodwatch.app/movie/1007757-swapped": {
+"date": "2026-12-05",
+"hash": "e4522be877706278d1ad7e4bebec2144"
+},
+"https://goodwatch.app/movie/101-lon-the-professional": {
+"date": "2026-12-05",
+"hash": "b3d108802814492b4e24ee2a30f040b4"
+},
+"https://goodwatch.app/movie/101299-the-hunger-games-catching-fire": {
+"date": "2026-12-05",
+"hash": "65537b21113d4530fb197c444ced5ed7"
+},
+"https://goodwatch.app/movie/10138-iron-man-2": {
+"date": "2026-12-05",
+"hash": "fc6013b9ee4e0e2c30042cf4d3388a8e"
+},
+"https://goodwatch.app/movie/10144-the-little-mermaid": {
+"date": "2026-12-05",
+"hash": "3d7fd1de828549a17ed7ff8f5705e9b6"
+},
+"https://goodwatch.app/movie/1018-mulholland-drive": {
+"date": "2026-12-05",
+"hash": "842b29f9f4ef16b121c612100bc9c362"
+},
+"https://goodwatch.app/movie/10189-pineapple-express": {
+"date": "2026-12-05",
+"hash": "9241c195d4bf24674788a40cac2dafbe"
+},
+"https://goodwatch.app/movie/10191-how-to-train-your-dragon": {
+"date": "2026-12-05",
+"hash": "0e659310905557f108daef95dfeff6d8"
+},
+"https://goodwatch.app/movie/10193-toy-story-3": {
+"date": "2026-12-05",
+"hash": "e943c1e9c98e280eb17e18f043197917"
+},
+"https://goodwatch.app/movie/10195-thor": {
+"date": "2026-12-05",
+"hash": "ff2bade07508a741f9a9b542f4aaa76b"
+},
+"https://goodwatch.app/movie/1022789-inside-out-2": {
+"date": "2026-12-05",
+"hash": "31c6d6b555440b0227ccc472361be98f"
+},
+"https://goodwatch.app/movie/102651-maleficent": {
+"date": "2026-12-05",
+"hash": "ccfd84618ee2872991151e2dfd2f45eb"
+},
+"https://goodwatch.app/movie/103-taxi-driver": {
+"date": "2026-12-05",
+"hash": "0057707013699d22c82a02ed22266ef1"
+},
+"https://goodwatch.app/movie/10315-fantastic-mr-fox": {
+"date": "2026-12-05",
+"hash": "047a909cf9cb061e14372e2538f3f83b"
+},
+"https://goodwatch.app/movie/103663-the-hunt": {
+"date": "2026-12-05",
+"hash": "f6930b61d76cc892be1a8b29414dd96b"
+},
+"https://goodwatch.app/movie/105-back-to-the-future": {
+"date": "2026-12-05",
+"hash": "1f50302ae5c9fbffe8d135799ab01c86"
+},
+"https://goodwatch.app/movie/10527-madagascar-escape-2-africa": {
+"date": "2026-12-05",
+"hash": "7e8808315413c5399254bfbd33c04ff7"
+},
+"https://goodwatch.app/movie/10528-sherlock-holmes": {
+"date": "2026-12-05",
+"hash": "f93c15bdcee0e9e7a04780e91c73f48d"
+},
+"https://goodwatch.app/movie/1054867-one-battle-after-another": {
+"date": "2026-12-05",
+"hash": "be7b432b6ccb810707bbc92d41fe061e"
+},
+"https://goodwatch.app/movie/1058424-hope": {
+"date": "2026-12-05",
+"hash": "3b8253757fb4652a0153af575211953b"
+},
+"https://goodwatch.app/movie/1061474-superman": {
+"date": "2026-12-05",
+"hash": "7fe30eff4280d71958228e4b7e52dcbb"
+},
+"https://goodwatch.app/movie/10625-mean-girls": {
+"date": "2026-12-05",
+"hash": "d6f2c23613d11273ab91b29aef729dd2"
+},
+"https://goodwatch.app/movie/1062722-frankenstein": {
+"date": "2026-12-05",
+"hash": "3f6be3ec1939c85faa5bd04d11cb09f7"
+},
+"https://goodwatch.app/movie/10637-remember-the-titans": {
+"date": "2026-12-05",
+"hash": "77163dff923e4fceb093b6f13529597a"
+},
+"https://goodwatch.app/movie/106646-the-wolf-of-wall-street": {
+"date": "2026-12-05",
+"hash": "245632721a77a5ef1c4f5d50bb492eb0"
+},
+"https://goodwatch.app/movie/10674-mulan": {
+"date": "2026-12-05",
+"hash": "5fbe3b1cf392fd5e886b434ab210d434"
+},
+"https://goodwatch.app/movie/10681-walle": {
+"date": "2026-12-05",
+"hash": "ac0cab1976f37980d4e24813ebff808d"
+},
+"https://goodwatch.app/movie/107-snatch": {
+"date": "2026-12-05",
+"hash": "7b68f3a2011c9506868e50ce2077ff54"
+},
+"https://goodwatch.app/movie/1078605-weapons": {
+"date": "2026-12-05",
+"hash": "b955c333a4c0fd77c185d27b6cce7c0b"
+},
+"https://goodwatch.app/movie/107985-the-worlds-end": {
+"date": "2026-12-05",
+"hash": "8e413fbafc7448d6977c1437d8226ad9"
+},
+"https://goodwatch.app/movie/1083381-backrooms": {
+"date": "2026-12-05",
+"hash": "9aa753d718fb54b5d9eb0c1d482509bd"
+},
+"https://goodwatch.app/movie/1084242-zootopia-2": {
+"date": "2026-12-05",
+"hash": "391863f83315bd09a714006b971652bc"
+},
+"https://goodwatch.app/movie/1084244-toy-story-5": {
+"date": "2026-12-05",
+"hash": "2808379eb058194fb0bdbb4e718df688"
+},
+"https://goodwatch.app/movie/1091-the-thing": {
+"date": "2026-12-05",
+"hash": "f55284994e0fe3abd03a797f1b9e2ccf"
+},
+"https://goodwatch.app/movie/109414-this-is-the-end": {
+"date": "2026-12-05",
+"hash": "80b853e61be40c9ebab1f910bd85891b"
+},
+"https://goodwatch.app/movie/109424-captain-phillips": {
+"date": "2026-12-05",
+"hash": "3c4ff8d3e501eeceb1be6e9249e1dc61"
+},
+"https://goodwatch.app/movie/109445-frozen": {
+"date": "2026-12-05",
+"hash": "2d7a4be981ab2ca64ab25534df8c0621"
+},
+"https://goodwatch.app/movie/11-star-wars": {
+"date": "2026-12-05",
+"hash": "bfb05e8f296921e945dd0e2e26670ae0"
+},
+"https://goodwatch.app/movie/1101383-the-end-of-oak-street": {
+"date": "2026-12-05",
+"hash": "cb5fc2b046cf3b73cdeb1f3c1ebb3290"
+},
+"https://goodwatch.app/movie/11036-the-notebook": {
+"date": "2026-12-05",
+"hash": "9c9b7baf3ec1f8eeca0c7903b6800a00"
+},
+"https://goodwatch.app/movie/111-scarface": {
+"date": "2026-12-05",
+"hash": "0eca19813059a643378e17ac40ed2dbc"
+},
+"https://goodwatch.app/movie/1124-the-prestige": {
+"date": "2026-12-05",
+"hash": "3b09d35b2ecd2b9b0f820e9fec4bf205"
+},
+"https://goodwatch.app/movie/11253-hellboy-ii-the-golden-army": {
+"date": "2026-12-05",
+"hash": "24465dc07067ad373a0c255dba766a38"
+},
+"https://goodwatch.app/movie/11324-shutter-island": {
+"date": "2026-12-05",
+"hash": "94a525f9dff3dbbd0cbbc6d8b5e382a1"
+},
+"https://goodwatch.app/movie/114-pretty-woman": {
+"date": "2026-12-05",
+"hash": "1cb0ae81202c70c2b1758d716607ad5b"
+},
+"https://goodwatch.app/movie/114150-pitch-perfect": {
+"date": "2026-12-05",
+"hash": "6f069fa8f33f403ad8a878ffc77a9729"
+},
+"https://goodwatch.app/movie/115-the-big-lebowski": {
+"date": "2026-12-05",
+"hash": "8cecc3e035976767c062c1bec3008851"
+},
+"https://goodwatch.app/movie/1164-babel": {
+"date": "2026-12-05",
+"hash": "837cb0057b392d626f994d92bc965f5d"
+},
+"https://goodwatch.app/movie/116745-the-secret-life-of-walter-mitty": {
+"date": "2026-12-05",
+"hash": "1b5ba96257754645f98508a8adb7c6be"
+},
+"https://goodwatch.app/movie/11778-the-deer-hunter": {
+"date": "2026-12-05",
+"hash": "a7587baaaaacfe96b89a70efb35d54b0"
+},
+"https://goodwatch.app/movie/118-charlie-and-the-chocolate-factory": {
+"date": "2026-12-05",
+"hash": "ca65d4de1e6aef732e4f5ce3ce3e47cd"
+},
+"https://goodwatch.app/movie/118340-guardians-of-the-galaxy": {
+"date": "2026-12-05",
+"hash": "42fc80284137bb20b089d5605fdd990b"
+},
+"https://goodwatch.app/movie/1184918-the-wild-robot": {
+"date": "2026-12-05",
+"hash": "f8cf3890b2779991777b75b91db532be"
+},
+"https://goodwatch.app/movie/119450-dawn-of-the-planet-of-the-apes": {
+"date": "2026-12-05",
+"hash": "36eb558a95b2d4f69689ab5157e776f6"
+},
+"https://goodwatch.app/movie/1195803-wicker": {
+"date": "2026-12-05",
+"hash": "7a2699bc7f74e0c04bbbed5471b923f7"
+},
+"https://goodwatch.app/movie/12-finding-nemo": {
+"date": "2026-12-05",
+"hash": "663f8803656db0368270395367d0b8a1"
+},
+"https://goodwatch.app/movie/120-the-lord-of-the-rings-the-fellowship-of-the-ring": {
+"date": "2026-12-05",
+"hash": "7c42693fdbaa5dc143d8fd39018d4985"
+},
+"https://goodwatch.app/movie/120467-the-grand-budapest-hotel": {
+"date": "2026-12-05",
+"hash": "0d601cd77fa928574d289373239b6448"
+},
+"https://goodwatch.app/movie/1204680-coyote-vs-acme": {
+"date": "2026-12-05",
+"hash": "3ed59cc9bf62d5ccf0c40d0b79620e4b"
+},
+"https://goodwatch.app/movie/121-the-lord-of-the-rings-the-two-towers": {
+"date": "2026-12-05",
+"hash": "7035b71247e3ce9cbb580983d57b49a9"
+},
+"https://goodwatch.app/movie/1212763-evil-dead-burn": {
+"date": "2026-12-05",
+"hash": "401d87c2c625011b7b3b1dbf1718208d"
+},
+"https://goodwatch.app/movie/12133-step-brothers": {
+"date": "2026-12-05",
+"hash": "222df7187dbfbca9730985bc7ed03832"
+},
+"https://goodwatch.app/movie/12162-the-hurt-locker": {
+"date": "2026-12-05",
+"hash": "618916322a9ed30cab8b466522152e93"
+},
+"https://goodwatch.app/movie/12163-the-wrestler": {
+"date": "2026-12-05",
+"hash": "58e5c2914ccd395eba8d95b4744d9132"
+},
+"https://goodwatch.app/movie/1218925-chainsaw-man---the-movie-reze-arc": {
+"date": "2026-12-05",
+"hash": "663cc83e147d5548ded914f0d6374f49"
+},
+"https://goodwatch.app/movie/122-the-lord-of-the-rings-the-return-of-the-king": {
+"date": "2026-12-05",
+"hash": "ab05763ec667dd4e5001858c516fdb39"
+},
+"https://goodwatch.app/movie/1228710-the-mandalorian-and-grogu": {
+"date": "2026-12-05",
+"hash": "bcaa262d00f8629d09eba36c36acbd52"
+},
+"https://goodwatch.app/movie/122906-about-time": {
+"date": "2026-12-05",
+"hash": "a4b364cde87959ef54383b4f9fdaf5c8"
+},
+"https://goodwatch.app/movie/122917-the-hobbit-the-battle-of-the-five-armies": {
+"date": "2026-12-05",
+"hash": "5612693c6026c6dd2fd75b52e0c75558"
+},
+"https://goodwatch.app/movie/1233413-sinners": {
+"date": "2026-12-05",
+"hash": "23f8a8234a81c1af6324a6e0fd0a99d5"
+},
+"https://goodwatch.app/movie/1234139-jailer-2": {
+"date": "2026-12-05",
+"hash": "503805e52369674d39142b204241e041"
+},
+"https://goodwatch.app/movie/12405-slumdog-millionaire": {
+"date": "2026-12-05",
+"hash": "bee965a5880642b41304198fa9d924a7"
+},
+"https://goodwatch.app/movie/12444-harry-potter-and-the-deathly-hallows-part-1": {
+"date": "2026-12-05",
+"hash": "97e59412c8e3e8602f4bbdcad8e51a12"
+},
+"https://goodwatch.app/movie/12445-harry-potter-and-the-deathly-hallows-part-2": {
+"date": "2026-12-05",
+"hash": "9d2437c8ae03bdedbaf5c57d3991d483"
+},
+"https://goodwatch.app/movie/12477-grave-of-the-fireflies": {
+"date": "2026-12-05",
+"hash": "132cde259c33a96e845e90bbb4f3fe7a"
+},
+"https://goodwatch.app/movie/1248832-digger": {
+"date": "2026-12-05",
+"hash": "40ac987840d712e98a9bfd884eb80f22"
+},
+"https://goodwatch.app/movie/124905-godzilla": {
+"date": "2026-12-05",
+"hash": "28a7d59bd2f21a2de299ca84f97480bb"
+},
+"https://goodwatch.app/movie/1255833-whalefall": {
+"date": "2026-12-05",
+"hash": "6e5f1f97ea64b7ec58dc7f6b72e18429"
+},
+"https://goodwatch.app/movie/1263337-heart-of-the-beast": {
+"date": "2026-12-05",
+"hash": "8015d73e36db56551c39e89645ef2e9c"
+},
+"https://goodwatch.app/movie/126889-alien-covenant": {
+"date": "2026-12-05",
+"hash": "a1509dc41c967ef3913ca23cc730367a"
+},
+"https://goodwatch.app/movie/1269325-drishyam-the-conclusion": {
+"date": "2026-12-05",
+"hash": "aff2fbc81c5f94554a9476330e77d04d"
+},
+"https://goodwatch.app/movie/1271-300": {
+"date": "2026-12-05",
+"hash": "0f843a28605a971311e4a8eb920735ac"
+},
+"https://goodwatch.app/movie/127380-finding-dory": {
+"date": "2026-12-05",
+"hash": "f0be36fcc979e143434cdb2cb803609d"
+},
+"https://goodwatch.app/movie/1275779-disclosure-day": {
+"date": "2026-12-05",
+"hash": "a6da4f248923e1ed8aa73677bbcb9be3"
+},
+"https://goodwatch.app/movie/128-princess-mononoke": {
+"date": "2026-12-05",
+"hash": "114e5fa077d8b39c1dad007fc1786b9e"
+},
+"https://goodwatch.app/movie/1280738-the-furious": {
+"date": "2026-12-05",
+"hash": "1c6e1624ebee2dc70c5b3a06cfc2898d"
+},
+"https://goodwatch.app/movie/1286656-i-play-rocky": {
+"date": "2026-12-05",
+"hash": "1be43ecc39b4c9826399c00584c1f887"
+},
+"https://goodwatch.app/movie/129-spirited-away": {
+"date": "2026-12-05",
+"hash": "db90fd781b81bad8b32b9154b82ae5ce"
+},
+"https://goodwatch.app/movie/13-forrest-gump": {
+"date": "2026-12-05",
+"hash": "629e1946bc846c94fb9da2b05393f1fb"
+},
+"https://goodwatch.app/movie/1300968-the-hunger-games-sunrise-on-the-reaping": {
+"date": "2026-12-05",
+"hash": "28307db7cf06b6754408dfc50e618c8e"
+},
+"https://goodwatch.app/movie/1311031-demon-slayer-kimetsu-no-yaiba-infinity-castle": {
+"date": "2026-12-05",
+"hash": "ff48505ceae38c1bbb2a94bd1669f17d"
+},
+"https://goodwatch.app/movie/1315772-minions-monsters": {
+"date": "2026-12-05",
+"hash": "d7ba144c6ec831a3d86159c5521357da"
+},
+"https://goodwatch.app/movie/131631-the-hunger-games-mockingjay---part-1": {
+"date": "2026-12-05",
+"hash": "c4b661f097e50c149d57228b1cea4ed1"
+},
+"https://goodwatch.app/movie/131634-the-hunger-games-mockingjay---part-2": {
+"date": "2026-12-05",
+"hash": "a2eb93cba824efd125705d944010c2ae"
+},
+"https://goodwatch.app/movie/13183-watchmen": {
+"date": "2026-12-05",
+"hash": "0207e2a46c3a8b21c3e0044d84b03bae"
+},
+"https://goodwatch.app/movie/13223-gran-torino": {
+"date": "2026-12-05",
+"hash": "f36b23d18dad0abdf74970bbb65fa8a6"
+},
+"https://goodwatch.app/movie/1327819-hoppers": {
+"date": "2026-12-05",
+"hash": "173d420a40a4bedfbdd5a2f06dd34494"
+},
+"https://goodwatch.app/movie/1339713-obsession": {
+"date": "2026-12-05",
+"hash": "cb937a4ad469a35b526655542cd30b91"
+},
+"https://goodwatch.app/movie/1359-american-psycho": {
+"date": "2026-12-05",
+"hash": "98e27af936c442def8f28511aff54f57"
+},
+"https://goodwatch.app/movie/1366-rocky": {
+"date": "2026-12-05",
+"hash": "edb1fdfb657e146311d4d84e72364e6f"
+},
+"https://goodwatch.app/movie/1368166-the-housemaid": {
+"date": "2026-12-05",
+"hash": "8cc2eeb7ff2ed71ff7ad4470487741a2"
+},
+"https://goodwatch.app/movie/1368337-the-odyssey": {
+"date": "2026-12-05",
+"hash": "53fa54bbf737985f0c5a9e5ae1594773"
+},
+"https://goodwatch.app/movie/137-groundhog-day": {
+"date": "2026-12-05",
+"hash": "ebb5a7b9ef5fed7b25ebde2a6d869590"
+},
+"https://goodwatch.app/movie/137106-the-lego-movie": {
+"date": "2026-12-05",
+"hash": "c5b415d8277aa94364e240db334f222c"
+},
+"https://goodwatch.app/movie/137113-edge-of-tomorrow": {
+"date": "2026-12-05",
+"hash": "e5546d6d94da258c62f04dc066b59188"
+},
+"https://goodwatch.app/movie/1372-blood-diamond": {
+"date": "2026-12-05",
+"hash": "e155ecd6d60dbf574c2963b1d375956e"
+},
+"https://goodwatch.app/movie/1375441-primetime": {
+"date": "2026-12-05",
+"hash": "65f3ac03a9099cd7050c38cbb4bb5c04"
+},
+"https://goodwatch.app/movie/1375646-colony": {
+"date": "2026-12-05",
+"hash": "f5e6690594e11594397619e78e3c62d4"
+},
+"https://goodwatch.app/movie/1377237-runner": {
+"date": "2026-12-05",
+"hash": "abef9cb3eb7dc9d43ff0b1acbfcbc93f"
+},
+"https://goodwatch.app/movie/1381-the-fountain": {
+"date": "2026-12-05",
+"hash": "d50fd2e317c05be4be382d579ddfdc3e"
+},
+"https://goodwatch.app/movie/1381071-godzilla-minus-zero": {
+"date": "2026-12-05",
+"hash": "1a3eaf629d8f5c6cd670b14381d04df6"
+},
+"https://goodwatch.app/movie/138843-the-conjuring": {
+"date": "2026-12-05",
+"hash": "19caa369993ea19bc99eccfca2013075"
+},
+"https://goodwatch.app/movie/14-american-beauty": {
+"date": "2026-12-05",
+"hash": "17bb667909eebf7046b5620d1694a196"
+},
+"https://goodwatch.app/movie/1400940-clayface": {
+"date": "2026-12-05",
+"hash": "cf0a1bbc7ee1142d32bda5a27c050948"
+},
+"https://goodwatch.app/movie/1402181-scene": {
+"date": "2026-12-05",
+"hash": "c8741662561f51f196ba4bd890f34bc8"
+},
+"https://goodwatch.app/movie/140607-star-wars-the-force-awakens": {
+"date": "2026-12-05",
+"hash": "5deddadb864a2f5ccf5f195b892e6b6b"
+},
+"https://goodwatch.app/movie/1406492-la-venganza-del-charro-negro": {
+"date": "2026-12-05",
+"hash": "fd0643d72ab572f3d577313cc1844c77"
+},
+"https://goodwatch.app/movie/141-donnie-darko": {
+"date": "2026-12-05",
+"hash": "667c0e02455dd2dbf3d9667ce67096d1"
+},
+"https://goodwatch.app/movie/14160-up": {
+"date": "2026-12-05",
+"hash": "35c8642e04be1a8d9937ed5651d68469"
+},
+"https://goodwatch.app/movie/1417-pans-labyrinth": {
+"date": "2026-12-05",
+"hash": "8f4186d4351878c33309fbb05c313a89"
+},
+"https://goodwatch.app/movie/1419406-the-shadows-edge": {
+"date": "2026-12-05",
+"hash": "dda2dcb4c21141306949495c0a31b6fe"
+},
+"https://goodwatch.app/movie/142-brokeback-mountain": {
+"date": "2026-12-05",
+"hash": "edd4fab4452c2196eb9cdc1287085dcf"
+},
+"https://goodwatch.app/movie/1422-the-departed": {
+"date": "2026-12-05",
+"hash": "6eb05cdf9e8bff9c431ca478245ae3c9"
+},
+"https://goodwatch.app/movie/1422041-la-bola-negra": {
+"date": "2026-12-05",
+"hash": "27a89fc6c8d85721d867c67b3737e373"
+},
+"https://goodwatch.app/movie/1423191-resident-evil": {
+"date": "2026-12-05",
+"hash": "071636e3c4ba91cff9c0ccf9f50f68b6"
+},
+"https://goodwatch.app/movie/1427-perfume-the-story-of-a-murderer": {
+"date": "2026-12-05",
+"hash": "e7a9c52efd713123d2a13c13126aa4b8"
+},
+"https://goodwatch.app/movie/1457866-the-further-mis-adventures-of-cliff-booth": {
+"date": "2026-12-05",
+"hash": "61cdeb8dd3bd6aed9a06dc63d263a75c"
+},
+"https://goodwatch.app/movie/146-crouching-tiger-hidden-dragon": {
+"date": "2026-12-05",
+"hash": "487164c5a06ff138826c2c36b295ffe1"
+},
+"https://goodwatch.app/movie/146233-prisoners": {
+"date": "2026-12-05",
+"hash": "f99d1ad7d0c26b3dccba0ab3f6b3ee15"
+},
+"https://goodwatch.app/movie/1465063-forgotten-island": {
+"date": "2026-12-05",
+"hash": "4f74225b6aed431bee47ec70b6e3104a"
+},
+"https://goodwatch.app/movie/14836-coraline": {
+"date": "2026-12-05",
+"hash": "145660f164d4a12bd7ce2be5ce8363a9"
+},
+"https://goodwatch.app/movie/1487-hellboy": {
+"date": "2026-12-05",
+"hash": "2a233a468de6fe1e8bb415d007d3e588"
+},
+"https://goodwatch.app/movie/1495-kingdom-of-heaven": {
+"date": "2026-12-05",
+"hash": "57e3e7f8da4009d0446337e314135e7b"
+},
+"https://goodwatch.app/movie/15-citizen-kane": {
+"date": "2026-12-05",
+"hash": "1eeb5fa32dd3440ba9289866728ffe23"
+},
+"https://goodwatch.app/movie/150540-inside-out": {
+"date": "2026-12-05",
+"hash": "deca2c4d563d51bae5eafb2a2c482876"
+},
+"https://goodwatch.app/movie/1514026-buddy": {
+"date": "2026-12-05",
+"hash": "c9b00b77f432af3008b94089506a97ae"
+},
+"https://goodwatch.app/movie/152532-dallas-buyers-club": {
+"date": "2026-12-05",
+"hash": "ae1c00b3815a4dabe68f90e50c2c0d79"
+},
+"https://goodwatch.app/movie/152601-her": {
+"date": "2026-12-05",
+"hash": "c3143957e4af25159bd910c22e60714e"
+},
+"https://goodwatch.app/movie/153-lost-in-translation": {
+"date": "2026-12-05",
+"hash": "20c96fd125bab417b43ad8524bd43f8c"
+},
+"https://goodwatch.app/movie/1538-collateral": {
+"date": "2026-12-05",
+"hash": "ce604e87a189b65c69ad5d4719002b78"
+},
+"https://goodwatch.app/movie/1538497-hexed": {
+"date": "2026-12-05",
+"hash": "14e0a5c4fe5362d4c4f84cd4b3979015"
+},
+"https://goodwatch.app/movie/1542-office-space": {
+"date": "2026-12-05",
+"hash": "31e27f372bbcba590f2015c7d37e2db3"
+},
+"https://goodwatch.app/movie/155-the-dark-knight": {
+"date": "2026-12-05",
+"hash": "b46a8a641cb5ce12abcdd888e1932e51"
+},
+"https://goodwatch.app/movie/1551025-guarding-stars": {
+"date": "2026-12-05",
+"hash": "76020d4931dad802d90eda081c05685b"
+},
+"https://goodwatch.app/movie/156022-the-equalizer": {
+"date": "2026-12-05",
+"hash": "a5f2baf4850157ea78a4b34366a5667e"
+},
+"https://goodwatch.app/movie/1567605-ebenezer": {
+"date": "2026-12-05",
+"hash": "40d5a7ad166a45e2c813f25f966ac31b"
+},
+"https://goodwatch.app/movie/1571-live-free-or-die-hard": {
+"date": "2026-12-05",
+"hash": "f345b571b6a1bbd60f04638f01481424"
+},
+"https://goodwatch.app/movie/1572-die-hard-with-a-vengeance": {
+"date": "2026-12-05",
+"hash": "c04fb59e9f514f7aa1f779855e16aa86"
+},
+"https://goodwatch.app/movie/157336-interstellar": {
+"date": "2026-12-05",
+"hash": "c88edf9c8a61fb6e583c24fff7aaf32a"
+},
+"https://goodwatch.app/movie/1578-raging-bull": {
+"date": "2026-12-05",
+"hash": "d26c4163e87ced71a937f3be800214b5"
+},
+"https://goodwatch.app/movie/1579-apocalypto": {
+"date": "2026-12-05",
+"hash": "0579cf0b23d35d4d73bc3f14c298051d"
+},
+"https://goodwatch.app/movie/1581-the-holiday": {
+"date": "2026-12-05",
+"hash": "f91d73ad5b06d90478f8c95c388825b1"
+},
+"https://goodwatch.app/movie/1584-the-school-of-rock": {
+"date": "2026-12-05",
+"hash": "afc2155ee9a0975423ef3f5ee0599ccd"
+},
+"https://goodwatch.app/movie/1585-its-a-wonderful-life": {
+"date": "2026-12-05",
+"hash": "d376951243ec763432b2f102011c657d"
+},
+"https://goodwatch.app/movie/1587-whats-eating-gilbert-grape": {
+"date": "2026-12-05",
+"hash": "9b0fba1e6ffd8cbbcfefc88260b38623"
+},
+"https://goodwatch.app/movie/1592-primal-fear": {
+"date": "2026-12-05",
+"hash": "ec89f4fc9b519c5ee7977edb42df66ec"
+},
+"https://goodwatch.app/movie/1594516-holiday-ever-after-a-disney-world-wish-come-true": {
+"date": "2026-12-05",
+"hash": "9e909760f4ad730613969e185ce64577"
+},
+"https://goodwatch.app/movie/1595124-steps": {
+"date": "2026-12-05",
+"hash": "3190160f0aeaed17ad0c18a478de91cd"
+},
+"https://goodwatch.app/movie/1596275-drive---the-pretenders": {
+"date": "2026-12-05",
+"hash": "feb41d26180d2760517d7c2048879645"
+},
+"https://goodwatch.app/movie/161-oceans-eleven": {
+"date": "2026-12-05",
+"hash": "862cb42646b005d405b216f086431856"
+},
+"https://goodwatch.app/movie/1616687-never-surrender": {
+"date": "2026-12-05",
+"hash": "4839d32a44cd7a98f1ff3ca2e8f22a52"
+},
+"https://goodwatch.app/movie/162-edward-scissorhands": {
+"date": "2026-12-05",
+"hash": "d9b45dfde6d1fc97c0e19b14d87c0084"
+},
+"https://goodwatch.app/movie/1624-liar-liar": {
+"date": "2026-12-05",
+"hash": "b6ee6a99f14456b865d3dbc7513df7d0"
+},
+"https://goodwatch.app/movie/16320-serenity": {
+"date": "2026-12-05",
+"hash": "884585d9bc3e46c12bb1d2b4c27f94f7"
+},
+"https://goodwatch.app/movie/1637-speed": {
+"date": "2026-12-05",
+"hash": "6bdbbdfd071e80a9affb40d5597f54fe"
+},
+"https://goodwatch.app/movie/165-back-to-the-future-part-ii": {
+"date": "2026-12-05",
+"hash": "1d8a9f8c14f335b4788520201f3b80da"
+},
+"https://goodwatch.app/movie/16869-inglourious-basterds": {
+"date": "2026-12-05",
+"hash": "92bcf4361169e4a04c5059f9841215b4"
+},
+"https://goodwatch.app/movie/170-28-days-later": {
+"date": "2026-12-05",
+"hash": "f1ecc181e25e519522c39317fa5fa7f2"
+},
+"https://goodwatch.app/movie/1701-con-air": {
+"date": "2026-12-05",
+"hash": "0018fc9b2831512fbc89dc3efbb9d8c2"
+},
+"https://goodwatch.app/movie/1724-the-incredible-hulk": {
+"date": "2026-12-05",
+"hash": "290c5fe9812236d34535571306549cd9"
+},
+"https://goodwatch.app/movie/1726-iron-man": {
+"date": "2026-12-05",
+"hash": "8efbf0452c68d14b43a0236ee09c1dc1"
+},
+"https://goodwatch.app/movie/17431-moon": {
+"date": "2026-12-05",
+"hash": "1b3fa97615e5913bd37f27d855bba8b5"
+},
+"https://goodwatch.app/movie/176-saw": {
+"date": "2026-12-05",
+"hash": "9ba579c9fd7df75e207ab51cf66d825f"
+},
+"https://goodwatch.app/movie/1765072-you-can-see-everything": {
+"date": "2026-12-05",
+"hash": "68c57bccb3b730b0e8ab168f0300df94"
+},
+"https://goodwatch.app/movie/17654-district-9": {
+"date": "2026-12-05",
+"hash": "5ccddf714f95248c599383d0d85101a9"
+},
+"https://goodwatch.app/movie/1771-captain-america-the-first-avenger": {
+"date": "2026-12-05",
+"hash": "fe22abd969f574c1951b21781c2fc090"
+},
+"https://goodwatch.app/movie/177572-big-hero-6": {
+"date": "2026-12-05",
+"hash": "e69788802b62da847288d22aa63b4b91"
+},
+"https://goodwatch.app/movie/177677-mission-impossible---rogue-nation": {
+"date": "2026-12-05",
+"hash": "01f8cc0dad6a7076e8eaaec69b23a638"
+},
+"https://goodwatch.app/movie/180-minority-report": {
+"date": "2026-12-05",
+"hash": "62b5b22678bab598db9e0214c7466fee"
+},
+"https://goodwatch.app/movie/1813-the-devils-advocate": {
+"date": "2026-12-05",
+"hash": "37dacb25f4e1d919ab189a7e2b60c797"
+},
+"https://goodwatch.app/movie/1813355-a-story-of-derry": {
+"date": "2026-12-05",
+"hash": "cf218c9e32d72d4965a44f7995bbc2d3"
+},
+"https://goodwatch.app/movie/1817-phone-booth": {
+"date": "2026-12-05",
+"hash": "f6d1f86a4cbd4fae6cdc8a377769f9b9"
+},
+"https://goodwatch.app/movie/1830-lord-of-war": {
+"date": "2026-12-05",
+"hash": "610f011ba051eeaae644e76945ab7b1a"
+},
+"https://goodwatch.app/movie/184-jackie-brown": {
+"date": "2026-12-05",
+"hash": "6cb2b708cc408026ddc39afd6aff2656"
+},
+"https://goodwatch.app/movie/185-a-clockwork-orange": {
+"date": "2026-12-05",
+"hash": "0433e6e1ca244f48948cba43b9115411"
+},
+"https://goodwatch.app/movie/186-lucky-number-slevin": {
+"date": "2026-12-05",
+"hash": "bf424079de343de25b8197d7839957e0"
+},
+"https://goodwatch.app/movie/187-sin-city": {
+"date": "2026-12-05",
+"hash": "58cc618b6dbf10c8cf21fe0b0f6f185a"
+},
+"https://goodwatch.app/movie/187017-22-jump-street": {
+"date": "2026-12-05",
+"hash": "d8091d2588c178e9a760f6507de392fa"
+},
+"https://goodwatch.app/movie/1878-fear-and-loathing-in-las-vegas": {
+"date": "2026-12-05",
+"hash": "4571bbf5456d6fbf88988c04bab8629e"
+},
+"https://goodwatch.app/movie/18785-the-hangover": {
+"date": "2026-12-05",
+"hash": "5a203ef22a6ec640b23afaa71528906a"
+},
+"https://goodwatch.app/movie/1891-the-empire-strikes-back": {
+"date": "2026-12-05",
+"hash": "ff717336e0fdfc373b8c016f5435026b"
+},
+"https://goodwatch.app/movie/1892-return-of-the-jedi": {
+"date": "2026-12-05",
+"hash": "48a42e428fb8a307e8db5002449adf54"
+},
+"https://goodwatch.app/movie/1894-star-wars-episode-ii---attack-of-the-clones": {
+"date": "2026-12-05",
+"hash": "9b1552410cd34e408d50ec9d9e8da8a9"
+},
+"https://goodwatch.app/movie/1895-star-wars-episode-iii---revenge-of-the-sith": {
+"date": "2026-12-05",
+"hash": "938b53baa70b5daa4d7e202a80836ff4"
+},
+"https://goodwatch.app/movie/190859-american-sniper": {
+"date": "2026-12-05",
+"hash": "cfc2354aa7ba1fc5504d62777b10c34a"
+},
+"https://goodwatch.app/movie/1933-the-others": {
+"date": "2026-12-05",
+"hash": "9c35d6fc2974b257a5098dcece6bca92"
+},
+"https://goodwatch.app/movie/194-amlie": {
+"date": "2026-12-05",
+"hash": "bda85816266a4a3020ad2ccab8c11011"
+},
+"https://goodwatch.app/movie/194662-birdman-or-the-unexpected-virtue-of-ignorance": {
+"date": "2026-12-05",
+"hash": "b491679950893b864326c77f293d958b"
+},
+"https://goodwatch.app/movie/1948-crank": {
+"date": "2026-12-05",
+"hash": "955f121172e313f937acb33a56ce9828"
+},
+"https://goodwatch.app/movie/1949-zodiac": {
+"date": "2026-12-05",
+"hash": "8111742a8409079aade098268c4b2211"
+},
+"https://goodwatch.app/movie/195589-neighbors": {
+"date": "2026-12-05",
+"hash": "8b0b16aabc863537ed3424e18dc86fea"
+},
+"https://goodwatch.app/movie/196-back-to-the-future-part-iii": {
+"date": "2026-12-05",
+"hash": "516e2c39cbc38daed9a65ba1fe2db1f7"
+},
+"https://goodwatch.app/movie/197-braveheart": {
+"date": "2026-12-05",
+"hash": "2410aca49cbacfd3df824b0fa5b6ecbb"
+},
+"https://goodwatch.app/movie/198663-the-maze-runner": {
+"date": "2026-12-05",
+"hash": "6e35ef783e1c8a41a322d25721be0dd0"
+},
+"https://goodwatch.app/movie/19908-zombieland": {
+"date": "2026-12-05",
+"hash": "7c57768ae7012828788ad7e226c1a6e2"
+},
+"https://goodwatch.app/movie/1991-death-proof": {
+"date": "2026-12-05",
+"hash": "1ed04dbf012f0694a79a90bc3fd444df"
+},
+"https://goodwatch.app/movie/19913-500-days-of-summer": {
+"date": "2026-12-05",
+"hash": "a4d7f703056ea521e2f5d79e9ba88e58"
+},
+"https://goodwatch.app/movie/19995-avatar": {
+"date": "2026-12-05",
+"hash": "9345d46b8e7bda7b6d0f6f1f33c11acf"
+},
+"https://goodwatch.app/movie/2024-the-patriot": {
+"date": "2026-12-05",
+"hash": "7f9ba1ccdc9510bef703f10047613ddb"
+},
+"https://goodwatch.app/movie/2034-training-day": {
+"date": "2026-12-05",
+"hash": "b894bcd3239584dcc473b225bae1f649"
+},
+"https://goodwatch.app/movie/20352-despicable-me": {
+"date": "2026-12-05",
+"hash": "7d9a377b3ff7c9e46bdc0766513b7496"
+},
+"https://goodwatch.app/movie/203801-the-man-from-uncle": {
+"date": "2026-12-05",
+"hash": "19253dbea018df93d8ed2f9264d8b0a3"
+},
+"https://goodwatch.app/movie/20453-3-idiots": {
+"date": "2026-12-05",
+"hash": "482319394f2dc335e6f1d8ea6e8f4f8a"
+},
+"https://goodwatch.app/movie/205596-the-imitation-game": {
+"date": "2026-12-05",
+"hash": "2c804d28af41d42e6bbfc0bafd3cb783"
+},
+"https://goodwatch.app/movie/2062-ratatouille": {
+"date": "2026-12-05",
+"hash": "696ed447e13484e3ecf2d01a05141024"
+},
+"https://goodwatch.app/movie/206487-predestination": {
+"date": "2026-12-05",
+"hash": "84f66981d0ccba5bc210aabd521e6c5d"
+},
+"https://goodwatch.app/movie/206647-spectre": {
+"date": "2026-12-05",
+"hash": "187942f6c700bf19b386f25e28655c70"
+},
+"https://goodwatch.app/movie/207-dead-poets-society": {
+"date": "2026-12-05",
+"hash": "a0abab95721eb6167e906eabc4d6272f"
+},
+"https://goodwatch.app/movie/207703-kingsman-the-secret-service": {
+"date": "2026-12-05",
+"hash": "3a71580a2369d77515a37cec564673fd"
+},
+"https://goodwatch.app/movie/2105-american-pie": {
+"date": "2026-12-05",
+"hash": "00b14d98386e47d0b0a6cbe6b84b0a64"
+},
+"https://goodwatch.app/movie/210577-gone-girl": {
+"date": "2026-12-05",
+"hash": "e7c8b4a4a9ce0bbbd96d84eb15c95f57"
+},
+"https://goodwatch.app/movie/2108-the-breakfast-club": {
+"date": "2026-12-05",
+"hash": "a2448a2bd8b5286d07b4ca5db990990f"
+},
+"https://goodwatch.app/movie/2118-la-confidential": {
+"date": "2026-12-05",
+"hash": "45510e76620426596bd0b3ba1e1072bb"
+},
+"https://goodwatch.app/movie/213-north-by-northwest": {
+"date": "2026-12-05",
+"hash": "305bbd29884c47c577bb3a6b1d459ed7"
+},
+"https://goodwatch.app/movie/217-indiana-jones-and-the-kingdom-of-the-crystal-skull": {
+"date": "2026-12-05",
+"hash": "3d218f8aa55ee0d9aaeea3f205aecf7d"
+},
+"https://goodwatch.app/movie/218-the-terminator": {
+"date": "2026-12-05",
+"hash": "2e6bf709fefb4e2f0499f46d0b883df9"
+},
+"https://goodwatch.app/movie/22-pirates-of-the-caribbean-the-curse-of-the-black-pearl": {
+"date": "2026-12-05",
+"hash": "e6d0f18ef8f5a81c776627e13b13455b"
+},
+"https://goodwatch.app/movie/222935-the-fault-in-our-stars": {
+"date": "2026-12-05",
+"hash": "fdb2900637b36282d81536d626c60f64"
+},
+"https://goodwatch.app/movie/2252-eastern-promises": {
+"date": "2026-12-05",
+"hash": "5403d12fc7318d48fd9a92f3e1d15083"
+},
+"https://goodwatch.app/movie/22538-scott-pilgrim-vs-the-world": {
+"date": "2026-12-05",
+"hash": "81659c24f6aadd043f135febc2d87259"
+},
+"https://goodwatch.app/movie/225574-non-stop": {
+"date": "2026-12-05",
+"hash": "27759d545f58dfec89aa080a250ccc59"
+},
+"https://goodwatch.app/movie/22794-cloudy-with-a-chance-of-meatballs": {
+"date": "2026-12-05",
+"hash": "a21d2378eab58c262ed89ffd5ae7df9d"
+},
+"https://goodwatch.app/movie/228150-fury": {
+"date": "2026-12-05",
+"hash": "7d9b03c1ab130b831fdbfa9d05b27336"
+},
+"https://goodwatch.app/movie/22881-the-blind-side": {
+"date": "2026-12-05",
+"hash": "1d70ac24e6e127b156db5b217976f9d6"
+},
+"https://goodwatch.app/movie/22947-up-in-the-air": {
+"date": "2026-12-05",
+"hash": "68a172883bb8be1570a5267ed1252d48"
+},
+"https://goodwatch.app/movie/22970-the-cabin-in-the-woods": {
+"date": "2026-12-05",
+"hash": "77d07d3907653fd5b20f046fe1458ffe"
+},
+"https://goodwatch.app/movie/23483-kick-ass": {
+"date": "2026-12-05",
+"hash": "7fb073d7d99f4a16b860116620050ac7"
+},
+"https://goodwatch.app/movie/238-the-godfather": {
+"date": "2026-12-05",
+"hash": "978d130f4c297a6ae08c55166e43d77e"
+},
+"https://goodwatch.app/movie/238713-spy": {
+"date": "2026-12-05",
+"hash": "7263c9dc6f1b98fa52780e982707d31b"
+},
+"https://goodwatch.app/movie/239-some-like-it-hot": {
+"date": "2026-12-05",
+"hash": "cb90ad5319dd7902caed9023f918ac4b"
+},
+"https://goodwatch.app/movie/24-kill-bill-vol-1": {
+"date": "2026-12-05",
+"hash": "fbfba38254dd7e28bb7308e78f27d324"
+},
+"https://goodwatch.app/movie/240-the-godfather-part-ii": {
+"date": "2026-12-05",
+"hash": "3c7c728fee4d59e06e5dd453d5e81cdc"
+},
+"https://goodwatch.app/movie/240832-lucy": {
+"date": "2026-12-05",
+"hash": "b1653d65418e4604073c2d7849d92095"
+},
+"https://goodwatch.app/movie/242-the-godfather-part-iii": {
+"date": "2026-12-05",
+"hash": "edb06128dedda1de86fe72bc1146aa85"
+},
+"https://goodwatch.app/movie/242582-nightcrawler": {
+"date": "2026-12-05",
+"hash": "cac6838323e4071944fe3c25984798e9"
+},
+"https://goodwatch.app/movie/24428-the-avengers": {
+"date": "2026-12-05",
+"hash": "53b085ca1a279ced0dc910eeab1bb1ee"
+},
+"https://goodwatch.app/movie/244786-whiplash": {
+"date": "2026-12-05",
+"hash": "0d1b5758224b762f9b6805e5c99b293f"
+},
+"https://goodwatch.app/movie/2454-the-chronicles-of-narnia-prince-caspian": {
+"date": "2026-12-05",
+"hash": "3bd54311405efc14f18585e16460139a"
+},
+"https://goodwatch.app/movie/245891-john-wick": {
+"date": "2026-12-05",
+"hash": "ec2b66f632856164dad2a76aa3ddaad7"
+},
+"https://goodwatch.app/movie/2493-the-princess-bride": {
+"date": "2026-12-05",
+"hash": "cc693c8e87099f2b97ba78d523369579"
+},
+"https://goodwatch.app/movie/2502-the-bourne-supremacy": {
+"date": "2026-12-05",
+"hash": "5e3eccc40de383495b867f1fcb14e819"
+},
+"https://goodwatch.app/movie/2503-the-bourne-ultimatum": {
+"date": "2026-12-05",
+"hash": "2febba65209f6af3a1b99aeb33d507db"
+},
+"https://goodwatch.app/movie/254-king-kong": {
+"date": "2026-12-05",
+"hash": "dfd8e0c18ca3aaaa6552d0bbd906c3f6"
+},
+"https://goodwatch.app/movie/254320-the-lobster": {
+"date": "2026-12-05",
+"hash": "8713a2b4384929a3c1508108fd4c2375"
+},
+"https://goodwatch.app/movie/257211-the-intern": {
+"date": "2026-12-05",
+"hash": "504f4e1fd31c36afaa69e257bf0c06dd"
+},
+"https://goodwatch.app/movie/259316-fantastic-beasts-and-where-to-find-them": {
+"date": "2026-12-05",
+"hash": "9d32dc023ccd25687b1573f17861b3bc"
+},
+"https://goodwatch.app/movie/259693-the-conjuring-2": {
+"date": "2026-12-05",
+"hash": "21b3a84af15daea1a7ea3a725bcade9e"
+},
+"https://goodwatch.app/movie/260513-incredibles-2": {
+"date": "2026-12-05",
+"hash": "c4d59a68781e183a7401b308bb08e2ac"
+},
+"https://goodwatch.app/movie/263115-logan": {
+"date": "2026-12-05",
+"hash": "c82d1905f097ecd36755534ae9f643b8"
+},
+"https://goodwatch.app/movie/264644-room": {
+"date": "2026-12-05",
+"hash": "dccd3d03fb500c51c72abe731c889e44"
+},
+"https://goodwatch.app/movie/264660-ex-machina": {
+"date": "2026-12-05",
+"hash": "33e460d7a6c3f45652852f7fa70fc8a3"
+},
+"https://goodwatch.app/movie/2649-the-game": {
+"date": "2026-12-05",
+"hash": "2367b3542130201ebfd748608e3cd853"
+},
+"https://goodwatch.app/movie/2668-sleepy-hollow": {
+"date": "2026-12-05",
+"hash": "0e156bab31863426bb175d22d647b60f"
+},
+"https://goodwatch.app/movie/266856-the-theory-of-everything": {
+"date": "2026-12-05",
+"hash": "24fec63255163050ba7ee524c4c379f0"
+},
+"https://goodwatch.app/movie/2675-signs": {
+"date": "2026-12-05",
+"hash": "2b682fd9ce27de809493d997ec05fd8b"
+},
+"https://goodwatch.app/movie/268-batman": {
+"date": "2026-12-05",
+"hash": "da9ed331fb9e227b6a5d0c9ee31077db"
+},
+"https://goodwatch.app/movie/269149-zootopia": {
+"date": "2026-12-05",
+"hash": "6d233b63afaa5ab963ee2a0bb143d114"
+},
+"https://goodwatch.app/movie/271110-captain-america-civil-war": {
+"date": "2026-12-05",
+"hash": "65f18b7abbfb17177aafb188323de87f"
+},
+"https://goodwatch.app/movie/272-batman-begins": {
+"date": "2026-12-05",
+"hash": "e49ea74f76426c9d1f14097bd0b1d484"
+},
+"https://goodwatch.app/movie/27205-inception": {
+"date": "2026-12-05",
+"hash": "d9959cd883eff5e57689a390a642f955"
+},
+"https://goodwatch.app/movie/273248-the-hateful-eight": {
+"date": "2026-12-05",
+"hash": "83889fc8728a18c5feff6346e8dc2bd1"
+},
+"https://goodwatch.app/movie/273481-sicario": {
+"date": "2026-12-05",
+"hash": "905287018d71bbe2ad02fe8ae22145a5"
+},
+"https://goodwatch.app/movie/274-the-silence-of-the-lambs": {
+"date": "2026-12-05",
+"hash": "2b24ab97a72ab3d9d8f285ebf0ea265a"
+},
+"https://goodwatch.app/movie/275-fargo": {
+"date": "2026-12-05",
+"hash": "4eeb8e2dc87cf879e6c6ae55b9b7e03e"
+},
+"https://goodwatch.app/movie/27581-the-other-guys": {
+"date": "2026-12-05",
+"hash": "fca4bb28fec7524bc2b09c142e71a677"
+},
+"https://goodwatch.app/movie/277834-moana": {
+"date": "2026-12-05",
+"hash": "1f76c6ab95d44e0269ae1527a4cc4bc8"
+},
+"https://goodwatch.app/movie/278-the-shawshank-redemption": {
+"date": "2026-12-05",
+"hash": "9ae7492cb49bb0caac70a64a99ee10af"
+},
+"https://goodwatch.app/movie/279-amadeus": {
+"date": "2026-12-05",
+"hash": "cf776f9f9748b5a94965ed5300947a1e"
+},
+"https://goodwatch.app/movie/28-apocalypse-now": {
+"date": "2026-12-05",
+"hash": "250eef11e530b319342c652c614e7d8c"
+},
+"https://goodwatch.app/movie/280-terminator-2-judgment-day": {
+"date": "2026-12-05",
+"hash": "be2e14e26a918782fbe3bde408039b4f"
+},
+"https://goodwatch.app/movie/281338-war-for-the-planet-of-the-apes": {
+"date": "2026-12-05",
+"hash": "07dddb339c757537b9f284a61814db6e"
+},
+"https://goodwatch.app/movie/28178-hachi-a-dogs-tale": {
+"date": "2026-12-05",
+"hash": "8c30548093ff7d62407584a8dc47798c"
+},
+"https://goodwatch.app/movie/281957-the-revenant": {
+"date": "2026-12-05",
+"hash": "236f1591a332e1176b8de2857091b569"
+},
+"https://goodwatch.app/movie/2832-identity": {
+"date": "2026-12-05",
+"hash": "6aae0c87c0d3547d4118a50af573ac0b"
+},
+"https://goodwatch.app/movie/283995-guardians-of-the-galaxy-vol-2": {
+"date": "2026-12-05",
+"hash": "054da1593ee63ffe3fbfa46b6e45c7fd"
+},
+"https://goodwatch.app/movie/284052-doctor-strange": {
+"date": "2026-12-05",
+"hash": "bb6822ffb0ec41c35b9ed8336579f730"
+},
+"https://goodwatch.app/movie/284053-thor-ragnarok": {
+"date": "2026-12-05",
+"hash": "63ccae5b5171e131f34f9f55eb4f6360"
+},
+"https://goodwatch.app/movie/284054-black-panther": {
+"date": "2026-12-05",
+"hash": "11baf313015741e5fba4dc275bec0adf"
+},
+"https://goodwatch.app/movie/286217-the-martian": {
+"date": "2026-12-05",
+"hash": "329d4fca64bf88d461e671613caa9936"
+},
+"https://goodwatch.app/movie/287947-shazam": {
+"date": "2026-12-05",
+"hash": "8fc160ef6da27f8ed2e02f0deec659ca"
+},
+"https://goodwatch.app/movie/289-casablanca": {
+"date": "2026-12-05",
+"hash": "b9a79279e262b135782db3a279193307"
+},
+"https://goodwatch.app/movie/2898-as-good-as-it-gets": {
+"date": "2026-12-05",
+"hash": "f0673a7febe80649843e0a4761042716"
+},
+"https://goodwatch.app/movie/290098-the-handmaiden": {
+"date": "2026-12-05",
+"hash": "fb82b1ba7e9f603a5d866ef583548ab1"
+},
+"https://goodwatch.app/movie/290250-the-nice-guys": {
+"date": "2026-12-05",
+"hash": "fcad20e9892b91c60995f225617d7909"
+},
+"https://goodwatch.app/movie/293660-deadpool": {
+"date": "2026-12-05",
+"hash": "426c26f94bf2ac749bc2edf342e8f97d"
+},
+"https://goodwatch.app/movie/296-terminator-3-rise-of-the-machines": {
+"date": "2026-12-05",
+"hash": "589e0fbcb9e97423f7ed039fa43e66ab"
+},
+"https://goodwatch.app/movie/296096-me-before-you": {
+"date": "2026-12-05",
+"hash": "d7e896f5850ee408bc73e1539d9febce"
+},
+"https://goodwatch.app/movie/296098-bridge-of-spies": {
+"date": "2026-12-05",
+"hash": "749f402a90dfe65f29599e2d00428792"
+},
+"https://goodwatch.app/movie/297762-wonder-woman": {
+"date": "2026-12-05",
+"hash": "a14359cd2fedd8c53cafed9e6ba64146"
+},
+"https://goodwatch.app/movie/298-oceans-thirteen": {
+"date": "2026-12-05",
+"hash": "c6b15611e27f176a3c7ffd404b74ee82"
+},
+"https://goodwatch.app/movie/299534-avengers-endgame": {
+"date": "2026-12-05",
+"hash": "9c896cee2b32ac34335c4ec035731231"
+},
+"https://goodwatch.app/movie/299536-avengers-infinity-war": {
+"date": "2026-12-05",
+"hash": "ae66e4b95f07e77b1b383423521e037f"
+},
+"https://goodwatch.app/movie/299537-captain-marvel": {
+"date": "2026-12-05",
+"hash": "2b6bc1080c7c2852ead5bad458a5e896"
+},
+"https://goodwatch.app/movie/300668-annihilation": {
+"date": "2026-12-05",
+"hash": "e7e6112da3c771eb5f0222bfdb4c44b4"
+},
+"https://goodwatch.app/movie/300669-dont-breathe": {
+"date": "2026-12-05",
+"hash": "08f1284424dee3706e329a8103354e19"
+},
+"https://goodwatch.app/movie/301528-toy-story-4": {
+"date": "2026-12-05",
+"hash": "91c1b628973899e570dbe23e65509dc1"
+},
+"https://goodwatch.app/movie/3021-1408": {
+"date": "2026-12-05",
+"hash": "b002f14259ec2c58ca0350f1d966ed56"
+},
+"https://goodwatch.app/movie/302946-the-accountant": {
+"date": "2026-12-05",
+"hash": "f454fe6f9dc38fe476f89066043f92fa"
+},
+"https://goodwatch.app/movie/307081-southpaw": {
+"date": "2026-12-05",
+"hash": "2719231704eddd01062e8620e71564c6"
+},
+"https://goodwatch.app/movie/308266-war-dogs": {
+"date": "2026-12-05",
+"hash": "c2885ad59a29554fcec1b65af6c57632"
+},
+"https://goodwatch.app/movie/312221-creed": {
+"date": "2026-12-05",
+"hash": "ef7e68f2737160ac73c47e29c6333a10"
+},
+"https://goodwatch.app/movie/313369-la-la-land": {
+"date": "2026-12-05",
+"hash": "d8258dcbef954df6f0fc137accea4bdd"
+},
+"https://goodwatch.app/movie/314365-spotlight": {
+"date": "2026-12-05",
+"hash": "e9e5dae94d82de36f4d30ba972026531"
+},
+"https://goodwatch.app/movie/315635-spider-man-homecoming": {
+"date": "2026-12-05",
+"hash": "2866c94aac731809c1eeb577b6c952ab"
+},
+"https://goodwatch.app/movie/318846-the-big-short": {
+"date": "2026-12-05",
+"hash": "9e1f1115a94061138ee20aad004a140d"
+},
+"https://goodwatch.app/movie/320-insomnia": {
+"date": "2026-12-05",
+"hash": "f39b160e4118f92144984a611377ea26"
+},
+"https://goodwatch.app/movie/321612-beauty-and-the-beast": {
+"date": "2026-12-05",
+"hash": "583dbeffe9c56516d90eeefe15ad5736"
+},
+"https://goodwatch.app/movie/322-mystic-river": {
+"date": "2026-12-05",
+"hash": "92d448bd9317d506ce5c9c02518ec523"
+},
+"https://goodwatch.app/movie/324552-john-wick-chapter-2": {
+"date": "2026-12-05",
+"hash": "f8d071a0f9cac966aea4e114e817af7b"
+},
+"https://goodwatch.app/movie/324786-hacksaw-ridge": {
+"date": "2026-12-05",
+"hash": "70c99b7ec47913e6d028160413c6e6a0"
+},
+"https://goodwatch.app/movie/324857-spider-man-into-the-spider-verse": {
+"date": "2026-12-05",
+"hash": "a4273c1a1ba197afbb70a895b14c7b53"
+},
+"https://goodwatch.app/movie/329-jurassic-park": {
+"date": "2026-12-05",
+"hash": "2a762ca095ca2bd4b37ad0b582158560"
+},
+"https://goodwatch.app/movie/329865-arrival": {
+"date": "2026-12-05",
+"hash": "b1d5bbf489050ff17c49b999c0642fcd"
+},
+"https://goodwatch.app/movie/330-the-lost-world-jurassic-park": {
+"date": "2026-12-05",
+"hash": "7195538e438da176f16fe96bc6a42976"
+},
+"https://goodwatch.app/movie/330457-frozen-ii": {
+"date": "2026-12-05",
+"hash": "38c16de3a98c6da3419ce10b6a3d8dec"
+},
+"https://goodwatch.app/movie/330459-rogue-one-a-star-wars-story": {
+"date": "2026-12-05",
+"hash": "7cfd0c8ffa141eec1f9dce2a044a0a52"
+},
+"https://goodwatch.app/movie/331482-little-women": {
+"date": "2026-12-05",
+"hash": "156ad4afc82410f4992a8fd7e9fc34b3"
+},
+"https://goodwatch.app/movie/332562-a-star-is-born": {
+"date": "2026-12-05",
+"hash": "e0df654219b5c0051145d5db6fe3afce"
+},
+"https://goodwatch.app/movie/333371-10-cloverfield-lane": {
+"date": "2026-12-05",
+"hash": "0b578f38fecd1650dd5919ece4215bb7"
+},
+"https://goodwatch.app/movie/334-magnolia": {
+"date": "2026-12-05",
+"hash": "cfc9cc244676b02a36a1b563213a8874"
+},
+"https://goodwatch.app/movie/334541-manchester-by-the-sea": {
+"date": "2026-12-05",
+"hash": "3333c1ef48deddf485ae930d60644119"
+},
+"https://goodwatch.app/movie/335-once-upon-a-time-in-the-west": {
+"date": "2026-12-05",
+"hash": "5a0ad5e0882a2e857a9bc7f3f8a0f2c7"
+},
+"https://goodwatch.app/movie/335797-sing": {
+"date": "2026-12-05",
+"hash": "b608a020a64e7a6fea71775557debbcc"
+},
+"https://goodwatch.app/movie/335984-blade-runner-2049": {
+"date": "2026-12-05",
+"hash": "4b884a15bebe0c614b2833b28651690e"
+},
+"https://goodwatch.app/movie/337339-the-fate-of-the-furious": {
+"date": "2026-12-05",
+"hash": "fce449d15368ac26b9b9a3b7b3b432aa"
+},
+"https://goodwatch.app/movie/337404-cruella": {
+"date": "2026-12-05",
+"hash": "08144ab350c62c1ff284eb2f484dafcc"
+},
+"https://goodwatch.app/movie/338766-hell-or-high-water": {
+"date": "2026-12-05",
+"hash": "b5a34fc13e7e069552d52521821528cb"
+},
+"https://goodwatch.app/movie/339403-baby-driver": {
+"date": "2026-12-05",
+"hash": "e3892d31273508b63d0f8a18253e4284"
+},
+"https://goodwatch.app/movie/345-eyes-wide-shut": {
+"date": "2026-12-05",
+"hash": "0a4c3a18d97656a4057e43034af1c04a"
+},
+"https://goodwatch.app/movie/346-seven-samurai": {
+"date": "2026-12-05",
+"hash": "e25be37a4f802578277e4676f5e2b2d3"
+},
+"https://goodwatch.app/movie/346364-it": {
+"date": "2026-12-05",
+"hash": "996e9e3032aa7d58e4f8724ffbc6afbf"
+},
+"https://goodwatch.app/movie/346698-barbie": {
+"date": "2026-12-05",
+"hash": "3cc72b1e0f02e462b34c3e5312e5d0b4"
+},
+"https://goodwatch.app/movie/348-alien": {
+"date": "2026-12-05",
+"hash": "8cb1d2356d6836bc277fafb2f82618f5"
+},
+"https://goodwatch.app/movie/35-the-simpsons-movie": {
+"date": "2026-12-05",
+"hash": "6699c456f8b05bc6c78fa69d9102ce2d"
+},
+"https://goodwatch.app/movie/350-the-devil-wears-prada": {
+"date": "2026-12-05",
+"hash": "933fc3104b5c1a2d9c6b6a133d064881"
+},
+"https://goodwatch.app/movie/353081-mission-impossible---fallout": {
+"date": "2026-12-05",
+"hash": "a29d94668531d632e97ec043694b31eb"
+},
+"https://goodwatch.app/movie/353486-jumanji-welcome-to-the-jungle": {
+"date": "2026-12-05",
+"hash": "f9979039f841354da3d7fc6d6532ce30"
+},
+"https://goodwatch.app/movie/354912-coco": {
+"date": "2026-12-05",
+"hash": "54ee65eaf8d0c89f8d6c06ee18e32632"
+},
+"https://goodwatch.app/movie/3580-changeling": {
+"date": "2026-12-05",
+"hash": "181326680f3f415e32fae1caac865d27"
+},
+"https://goodwatch.app/movie/359724-ford-v-ferrari": {
+"date": "2026-12-05",
+"hash": "cbe62ffcf260277757b35f5b89992479"
+},
+"https://goodwatch.app/movie/361743-top-gun-maverick": {
+"date": "2026-12-05",
+"hash": "6ab15eb2c240af141236a4f697c67441"
+},
+"https://goodwatch.app/movie/363088-ant-man-and-the-wasp": {
+"date": "2026-12-05",
+"hash": "11f50ebd1d1b164d3271f53b6d461f30"
+},
+"https://goodwatch.app/movie/364-batman-returns": {
+"date": "2026-12-05",
+"hash": "81273336a2d4f73e61dd1e427b493dd5"
+},
+"https://goodwatch.app/movie/36557-casino-royale": {
+"date": "2026-12-05",
+"hash": "f8c84ec670ec303b9bfc8a677293932b"
+},
+"https://goodwatch.app/movie/36647-blade": {
+"date": "2026-12-05",
+"hash": "8165846e14001d3577644ca718e7e47a"
+},
+"https://goodwatch.app/movie/36657-x-men": {
+"date": "2026-12-05",
+"hash": "a9214a85d6d6888306fe3bc0fb110633"
+},
+"https://goodwatch.app/movie/36658-x2": {
+"date": "2026-12-05",
+"hash": "89cec86687d5d37a33756fbd1b908d85"
+},
+"https://goodwatch.app/movie/36955-true-lies": {
+"date": "2026-12-05",
+"hash": "b2da053e8d91632b5b1e887575db26b4"
+},
+"https://goodwatch.app/movie/37165-the-truman-show": {
+"date": "2026-12-05",
+"hash": "bae596a0f601c99a309738cbec08b24f"
+},
+"https://goodwatch.app/movie/372058-your-name": {
+"date": "2026-12-05",
+"hash": "5493e9558735ea8f881cbb0c80022d31"
+},
+"https://goodwatch.app/movie/374720-dunkirk": {
+"date": "2026-12-05",
+"hash": "c2c69349b4e77c2d4cb317365b0911b3"
+},
+"https://goodwatch.app/movie/37686-super-8": {
+"date": "2026-12-05",
+"hash": "12d9c1ac324b94a8091859d543b0eae8"
+},
+"https://goodwatch.app/movie/376867-moonlight": {
+"date": "2026-12-05",
+"hash": "0765d2ddbacee3157afd124b230a4eff"
+},
+"https://goodwatch.app/movie/377-a-nightmare-on-elm-street": {
+"date": "2026-12-05",
+"hash": "bc0756514486d6bf7686f9cb8c18c34e"
+},
+"https://goodwatch.app/movie/37724-skyfall": {
+"date": "2026-12-05",
+"hash": "6f43fc3fdaeabb6394838ccfaefa1a44"
+},
+"https://goodwatch.app/movie/37735-easy-a": {
+"date": "2026-12-05",
+"hash": "8d895b3603e6a7daab676c320e823a18"
+},
+"https://goodwatch.app/movie/37799-the-social-network": {
+"date": "2026-12-05",
+"hash": "de29564694d7bc2d7cd5ccf21a1a9bf7"
+},
+"https://goodwatch.app/movie/38-eternal-sunshine-of-the-spotless-mind": {
+"date": "2026-12-05",
+"hash": "5a0da76ee9e5e97c9918b168249e076e"
+},
+"https://goodwatch.app/movie/380-rain-man": {
+"date": "2026-12-05",
+"hash": "3d353b37d06ffd2440fe4d4c07056d4b"
+},
+"https://goodwatch.app/movie/38055-megamind": {
+"date": "2026-12-05",
+"hash": "7a127cb2897b78634a3790b5734e30d9"
+},
+"https://goodwatch.app/movie/381288-split": {
+"date": "2026-12-05",
+"hash": "4d4a82433a2c9c4389fc4343b717dcae"
+},
+"https://goodwatch.app/movie/383498-deadpool-2": {
+"date": "2026-12-05",
+"hash": "b44e6be662551876630554fce1c87214"
+},
+"https://goodwatch.app/movie/38757-tangled": {
+"date": "2026-12-05",
+"hash": "eca32304c0456ca15309093849edd55f"
+},
+"https://goodwatch.app/movie/388-inside-man": {
+"date": "2026-12-05",
+"hash": "4fb5efba31f997822db7d62d37c1ae0a"
+},
+"https://goodwatch.app/movie/389-12-angry-men": {
+"date": "2026-12-05",
+"hash": "51a7dbab4ca15d4895676fc45aad51c7"
+},
+"https://goodwatch.app/movie/391713-lady-bird": {
+"date": "2026-12-05",
+"hash": "830e2987c182aa3990e482e75265688a"
+},
+"https://goodwatch.app/movie/39254-real-steel": {
+"date": "2026-12-05",
+"hash": "b903b8dba116b1e2dba6fe0f23b61cc4"
+},
+"https://goodwatch.app/movie/393-kill-bill-vol-2": {
+"date": "2026-12-05",
+"hash": "f2190010f3a63bdceb0bcd9bbf023f90"
+},
+"https://goodwatch.app/movie/39513-paul": {
+"date": "2026-12-05",
+"hash": "b8da94a7062ed46135a335c5fc520e2a"
+},
+"https://goodwatch.app/movie/39538-contagion": {
+"date": "2026-12-05",
+"hash": "bda6782f2901cf11cd89509c272a04d0"
+},
+"https://goodwatch.app/movie/395834-wind-river": {
+"date": "2026-12-05",
+"hash": "04fda1d794527534ac5e215f9c842114"
+},
+"https://goodwatch.app/movie/396535-train-to-busan": {
+"date": "2026-12-05",
+"hash": "f564016b6e4d1146442cbbcd44b62af0"
+},
+"https://goodwatch.app/movie/398818-call-me-by-your-name": {
+"date": "2026-12-05",
+"hash": "bf84f206ade1664837b83268dfc68cd1"
+},
+"https://goodwatch.app/movie/398978-the-irishman": {
+"date": "2026-12-05",
+"hash": "36f98c04395bb25559115c02802c4643"
+},
+"https://goodwatch.app/movie/399055-the-shape-of-water": {
+"date": "2026-12-05",
+"hash": "8fd28f827b17e7d3119e484570c6a5ab"
+},
+"https://goodwatch.app/movie/399579-alita-battle-angel": {
+"date": "2026-12-05",
+"hash": "34679de063f8ce2076896e731d844d17"
+},
+"https://goodwatch.app/movie/402431-wicked": {
+"date": "2026-12-05",
+"hash": "30b7fe79b4563724a22d459824f68b86"
+},
+"https://goodwatch.app/movie/411-the-chronicles-of-narnia-the-lion-the-witch-and-the-wardrobe": {
+"date": "2026-12-05",
+"hash": "b2e9ad7b5c430f96252f1320938b1add"
+},
+"https://goodwatch.app/movie/4133-blow": {
+"date": "2026-12-05",
+"hash": "f6b28a817b01b17d04129e74325e00b4"
+},
+"https://goodwatch.app/movie/4147-road-to-perdition": {
+"date": "2026-12-05",
+"hash": "8c0ecbcdc4fe6c2a36840403e93bdd16"
+},
+"https://goodwatch.app/movie/414906-the-batman": {
+"date": "2026-12-05",
+"hash": "359ad687fd7f55bb67f73a38cc9f9634"
+},
+"https://goodwatch.app/movie/419430-get-out": {
+"date": "2026-12-05",
+"hash": "7bbcca3b816b65f7d6440118a372fe8b"
+},
+"https://goodwatch.app/movie/419704-ad-astra": {
+"date": "2026-12-05",
+"hash": "93eb616b1455e3175ca0a184ea141771"
+},
+"https://goodwatch.app/movie/420818-the-lion-king": {
+"date": "2026-12-05",
+"hash": "72f38718c7836eb6fdebedd83327bc06"
+},
+"https://goodwatch.app/movie/423-the-pianist": {
+"date": "2026-12-05",
+"hash": "78f5fb17538d1c11612fca0079f2ec6b"
+},
+"https://goodwatch.app/movie/4232-scream": {
+"date": "2026-12-05",
+"hash": "b2a7d42eef64258c0ee9939c80fc6e52"
+},
+"https://goodwatch.app/movie/424-schindlers-list": {
+"date": "2026-12-05",
+"hash": "e76838eb69173fd58aee6a8829754f23"
+},
+"https://goodwatch.app/movie/424694-bohemian-rhapsody": {
+"date": "2026-12-05",
+"hash": "c3309aa106fea7476cedf008cd10ed6c"
+},
+"https://goodwatch.app/movie/425-ice-age": {
+"date": "2026-12-05",
+"hash": "c4412cb523f311b65ebaca20aebc14d9"
+},
+"https://goodwatch.app/movie/426-vertigo": {
+"date": "2026-12-05",
+"hash": "05332a00eae450ceaf72ee6b13e922f6"
+},
+"https://goodwatch.app/movie/429-the-good-the-bad-and-the-ugly": {
+"date": "2026-12-05",
+"hash": "be7116ed341b135e8e7c9f82e8a3ad4f"
+},
+"https://goodwatch.app/movie/429617-spider-man-far-from-home": {
+"date": "2026-12-05",
+"hash": "8cf613981aa585f664035fe60c8ace67"
+},
+"https://goodwatch.app/movie/4347-atonement": {
+"date": "2026-12-05",
+"hash": "7fc5acf5f6d87f33f43c6c2047d00e81"
+},
+"https://goodwatch.app/movie/4348-pride-prejudice": {
+"date": "2026-12-05",
+"hash": "b73959146dcfaa40a9b21408bcde3f97"
+},
+"https://goodwatch.app/movie/436969-the-suicide-squad": {
+"date": "2026-12-05",
+"hash": "0d16b939fe4de5d3666ede3f20e6ac48"
+},
+"https://goodwatch.app/movie/438631-dune": {
+"date": "2026-12-05",
+"hash": "941cae60d57fe4ff9faaab03cdc11e66"
+},
+"https://goodwatch.app/movie/44115-127-hours": {
+"date": "2026-12-05",
+"hash": "c87da58d0d66c07ae519457f83671f65"
+},
+"https://goodwatch.app/movie/44214-black-swan": {
+"date": "2026-12-05",
+"hash": "60cecbc557041d0db54fccf74d045618"
+},
+"https://goodwatch.app/movie/44264-true-grit": {
+"date": "2026-12-05",
+"hash": "6ac830f0887eacaabf7b60e55c5fb248"
+},
+"https://goodwatch.app/movie/447332-a-quiet-place": {
+"date": "2026-12-05",
+"hash": "ccb07549b63eb97b8326a7952489c425"
+},
+"https://goodwatch.app/movie/447365-guardians-of-the-galaxy-vol-3": {
+"date": "2026-12-05",
+"hash": "dcb91c5262934ecbb6402a41647f435d"
+},
+"https://goodwatch.app/movie/44896-rango": {
+"date": "2026-12-05",
+"hash": "2feca28663e9b045a269816e3a49590d"
+},
+"https://goodwatch.app/movie/4523-enchanted": {
+"date": "2026-12-05",
+"hash": "2943c8d481051871232f593d6e3aa359"
+},
+"https://goodwatch.app/movie/45269-the-kings-speech": {
+"date": "2026-12-05",
+"hash": "f97c3d11e5ff63b5059285e9ab96e1c9"
+},
+"https://goodwatch.app/movie/453-a-beautiful-mind": {
+"date": "2026-12-05",
+"hash": "e049541099fe8e39692ff659dab387f8"
+},
+"https://goodwatch.app/movie/453395-doctor-strange-in-the-multiverse-of-madness": {
+"date": "2026-12-05",
+"hash": "e9faec8fc4215c79a6915841a62e1813"
+},
+"https://goodwatch.app/movie/454-romeo-juliet": {
+"date": "2026-12-05",
+"hash": "09d557b2338c271cda31306ca66ad2e2"
+},
+"https://goodwatch.app/movie/4547-panic-room": {
+"date": "2026-12-05",
+"hash": "3b584fc2d70efd93d89e14f9dc2fb5d2"
+},
+"https://goodwatch.app/movie/4553-the-machinist": {
+"date": "2026-12-05",
+"hash": "2da50139118a129e2b12d582199ef173"
+},
+"https://goodwatch.app/movie/458723-us": {
+"date": "2026-12-05",
+"hash": "e61aa3e49791c8df4350ac18a1c477bb"
+},
+"https://goodwatch.app/movie/46195-rio": {
+"date": "2026-12-05",
+"hash": "3b56fc9832cb2121f6241e78b4d610ee"
+},
+"https://goodwatch.app/movie/4638-hot-fuzz": {
+"date": "2026-12-05",
+"hash": "9f3e794ac275c3a52b233b3bdf925c44"
+},
+"https://goodwatch.app/movie/466272-once-upon-a-time-in-hollywood": {
+"date": "2026-12-05",
+"hash": "876026241c3d2b0f0b4850ad3a1eb079"
+},
+"https://goodwatch.app/movie/475557-joker": {
+"date": "2026-12-05",
+"hash": "11028c59575286de48f1de03efad5b7e"
+},
+"https://goodwatch.app/movie/4771-gone-baby-gone": {
+"date": "2026-12-05",
+"hash": "ac3396d4d22cbab18a69588bcc7e60c8"
+},
+"https://goodwatch.app/movie/489-good-will-hunting": {
+"date": "2026-12-05",
+"hash": "76286888d40764d7583bbaf405d1426e"
+},
+"https://goodwatch.app/movie/490132-green-book": {
+"date": "2026-12-05",
+"hash": "bbf01eb25a3bdba37f92cdefadcb1d71"
+},
+"https://goodwatch.app/movie/49018-insidious": {
+"date": "2026-12-05",
+"hash": "966a0a28a8385c954a882b5f5d02c9ca"
+},
+"https://goodwatch.app/movie/49026-the-dark-knight-rises": {
+"date": "2026-12-05",
+"hash": "1a990b0b07556e102ab149c94b4b50b9"
+},
+"https://goodwatch.app/movie/49046-all-quiet-on-the-western-front": {
+"date": "2026-12-05",
+"hash": "c660a0f85711002d92ba679041da05c3"
+},
+"https://goodwatch.app/movie/49047-gravity": {
+"date": "2026-12-05",
+"hash": "48125eced4fce57f5f827f613014ded2"
+},
+"https://goodwatch.app/movie/49049-dredd": {
+"date": "2026-12-05",
+"hash": "cb858e9833cc7e7d00bdff33c10ccf4f"
+},
+"https://goodwatch.app/movie/49051-the-hobbit-an-unexpected-journey": {
+"date": "2026-12-05",
+"hash": "5b707789081f3f8443ed6b25bedcbf43"
+},
+"https://goodwatch.app/movie/492-being-john-malkovich": {
+"date": "2026-12-05",
+"hash": "b036869436fae28378f9d3b37d804ae8"
+},
+"https://goodwatch.app/movie/492188-marriage-story": {
+"date": "2026-12-05",
+"hash": "21d40ccbba473a03ae652acab1f215a5"
+},
+"https://goodwatch.app/movie/4922-the-curious-case-of-benjamin-button": {
+"date": "2026-12-05",
+"hash": "d2346d8dd2758b2949a8fc7aa176a640"
+},
+"https://goodwatch.app/movie/4935-howls-moving-castle": {
+"date": "2026-12-05",
+"hash": "ff39d6935712581fa6112eed819b9212"
+},
+"https://goodwatch.app/movie/493922-hereditary": {
+"date": "2026-12-05",
+"hash": "9d883a9aeb1ede45f87c85c2186f55c5"
+},
+"https://goodwatch.app/movie/4944-burn-after-reading": {
+"date": "2026-12-05",
+"hash": "0ac72c29a06e83a4333a5c994e00cbac"
+},
+"https://goodwatch.app/movie/49444-kung-fu-panda-2": {
+"date": "2026-12-05",
+"hash": "38b2da989db062cb3d2fb533171760ac"
+},
+"https://goodwatch.app/movie/4951-10-things-i-hate-about-you": {
+"date": "2026-12-05",
+"hash": "6a4e3e093e7262ad4ba4ffa232e9bf87"
+},
+"https://goodwatch.app/movie/49521-man-of-steel": {
+"date": "2026-12-05",
+"hash": "6744121d9ecf36f807a789b8d34c012d"
+},
+"https://goodwatch.app/movie/49538-x-men-first-class": {
+"date": "2026-12-05",
+"hash": "9cbe1cc8fdd11c380ceaf29b41647c3b"
+},
+"https://goodwatch.app/movie/495764-birds-of-prey-and-the-fantabulous-emancipation-of-one-harley-quinn": {
+"date": "2026-12-05",
+"hash": "ca482878b932be5165a56d1d165da00c"
+},
+"https://goodwatch.app/movie/496-borat-cultural-learnings-of-america-for-make-benefit-glorious-nation-of-kazakhstan": {
+"date": "2026-12-05",
+"hash": "a712da8630f91cba513d38a3869e0f75"
+},
+"https://goodwatch.app/movie/496243-parasite": {
+"date": "2026-12-05",
+"hash": "85ef94af6e1ee6d645573325f47aefe5"
+},
+"https://goodwatch.app/movie/4964-knocked-up": {
+"date": "2026-12-05",
+"hash": "f3b6a7b3120882bae58a056e2dfcc820"
+},
+"https://goodwatch.app/movie/497-the-green-mile": {
+"date": "2026-12-05",
+"hash": "081e5979d3120ce2452023672cc694d8"
+},
+"https://goodwatch.app/movie/497698-black-widow": {
+"date": "2026-12-05",
+"hash": "c89571271bf652bdb9b8e1985b6cb39c"
+},
+"https://goodwatch.app/movie/500-reservoir-dogs": {
+"date": "2026-12-05",
+"hash": "381fdc98c3c6eb384724bb3578c5d90c"
+},
+"https://goodwatch.app/movie/502356-the-super-mario-bros-movie": {
+"date": "2026-12-05",
+"hash": "ee307c8d0fe51f4003e6c864929baa79"
+},
+"https://goodwatch.app/movie/505642-black-panther-wakanda-forever": {
+"date": "2026-12-05",
+"hash": "f8cf8d4c9fe6eb8b06fd408b4e368020"
+},
+"https://goodwatch.app/movie/50646-crazy-stupid-love": {
+"date": "2026-12-05",
+"hash": "b8fef93f4b0c2a3ee054b0cfec3c823a"
+},
+"https://goodwatch.app/movie/508-love-actually": {
+"date": "2026-12-05",
+"hash": "968c70967c16c20ea31094dc85af7cda"
+},
+"https://goodwatch.app/movie/508442-soul": {
+"date": "2026-12-05",
+"hash": "264f3227704a13d4bcf6ea4c02f89a14"
+},
+"https://goodwatch.app/movie/510-one-flew-over-the-cuckoos-nest": {
+"date": "2026-12-05",
+"hash": "7a5bff7a4d16fd276be72537d469ca47"
+},
+"https://goodwatch.app/movie/51497-fast-five": {
+"date": "2026-12-05",
+"hash": "b442679b8a17dd231a4b4611d3aca71c"
+},
+"https://goodwatch.app/movie/515001-jojo-rabbit": {
+"date": "2026-12-05",
+"hash": "e7da68ffeaa009b3403a2988e2a7708d"
+},
+"https://goodwatch.app/movie/5176-310-to-yuma": {
+"date": "2026-12-05",
+"hash": "d2bbc0c0ab13147be403aca41e74d3a3"
+},
+"https://goodwatch.app/movie/51876-limitless": {
+"date": "2026-12-05",
+"hash": "a8fac22e4021a1ba2e640476ff88acfb"
+},
+"https://goodwatch.app/movie/520763-a-quiet-place-part-ii": {
+"date": "2026-12-05",
+"hash": "723749b04809da70fbd39439bc95ba8a"
+},
+"https://goodwatch.app/movie/522627-the-gentlemen": {
+"date": "2026-12-05",
+"hash": "b6c0c85dcb6b6e31a106d814aef8979b"
+},
+"https://goodwatch.app/movie/524-casino": {
+"date": "2026-12-05",
+"hash": "b2366de873be086097ac22af84269958"
+},
+"https://goodwatch.app/movie/530385-midsommar": {
+"date": "2026-12-05",
+"hash": "c5eda4221f45242b74c00ac00b9a7946"
+},
+"https://goodwatch.app/movie/530915-1917": {
+"date": "2026-12-05",
+"hash": "52f33e65d670811b0bb5261ec4b08269"
+},
+"https://goodwatch.app/movie/533535-deadpool-wolverine": {
+"date": "2026-12-05",
+"hash": "19a653ad49a3a165f43cd53f027a5500"
+},
+"https://goodwatch.app/movie/539-psycho": {
+"date": "2026-12-05",
+"hash": "f153e2a0323dbe6f0eb38ad670c5c54c"
+},
+"https://goodwatch.app/movie/54138-star-trek-into-darkness": {
+"date": "2026-12-05",
+"hash": "5ce7afeb2ec3413c7bf43e841804e506"
+},
+"https://goodwatch.app/movie/544-theres-something-about-mary": {
+"date": "2026-12-05",
+"hash": "bdc33e631fe68a179856d2a7fc793fd4"
+},
+"https://goodwatch.app/movie/545609-extraction": {
+"date": "2026-12-05",
+"hash": "a0616ecaccefe8bf82c267db48bf3c39"
+},
+"https://goodwatch.app/movie/545611-everything-everywhere-all-at-once": {
+"date": "2026-12-05",
+"hash": "07cf274984cdf26c21d0e21d2537b7e8"
+},
+"https://goodwatch.app/movie/546554-knives-out": {
+"date": "2026-12-05",
+"hash": "61ea94f9616299be5864abef30f49b0a"
+},
+"https://goodwatch.app/movie/550-fight-club": {
+"date": "2026-12-05",
+"hash": "ef8952020d1af20ffab5a4a2d323997e"
+},
+"https://goodwatch.app/movie/5503-the-fugitive": {
+"date": "2026-12-05",
+"hash": "3bc474fbfbd0bdfd1a6c15d9640ec96d"
+},
+"https://goodwatch.app/movie/557-spider-man": {
+"date": "2026-12-05",
+"hash": "ec326495def9c10a61d946ec2b320863"
+},
+"https://goodwatch.app/movie/55721-bridesmaids": {
+"date": "2026-12-05",
+"hash": "6af54d742f7818cb805ffd5126fdd235"
+},
+"https://goodwatch.app/movie/558-spider-man-2": {
+"date": "2026-12-05",
+"hash": "243a4f3dd5ea57187cd8ab13e7babc18"
+},
+"https://goodwatch.app/movie/559-spider-man-3": {
+"date": "2026-12-05",
+"hash": "ea085259f5f9a133200bfd08dff176a6"
+},
+"https://goodwatch.app/movie/559969-el-camino-a-breaking-bad-movie": {
+"date": "2026-12-05",
+"hash": "3ba43ca9119f282e9c054650d926a9c7"
+},
+"https://goodwatch.app/movie/562-die-hard": {
+"date": "2026-12-05",
+"hash": "579aff2a9b1eb9b8f5c0ed01a2a567c4"
+},
+"https://goodwatch.app/movie/56292-mission-impossible---ghost-protocol": {
+"date": "2026-12-05",
+"hash": "83b6245e585c7f09b37f6b9477fe10ab"
+},
+"https://goodwatch.app/movie/563-starship-troopers": {
+"date": "2026-12-05",
+"hash": "bc3499136fc942173b76daf5b031743c"
+},
+"https://goodwatch.app/movie/566525-shang-chi-and-the-legend-of-the-ten-rings": {
+"date": "2026-12-05",
+"hash": "12c0ee706150e52a9c48747027d50138"
+},
+"https://goodwatch.app/movie/567-rear-window": {
+"date": "2026-12-05",
+"hash": "61a88d29cb39c72364a404e0deb47abf"
+},
+"https://goodwatch.app/movie/568-apollo-13": {
+"date": "2026-12-05",
+"hash": "ba30a22089bc758dca04e1cabfb1bfd9"
+},
+"https://goodwatch.app/movie/569094-spider-man-across-the-spider-verse": {
+"date": "2026-12-05",
+"hash": "a74ab292b4739356e3e0050cc30ede60"
+},
+"https://goodwatch.app/movie/570670-the-invisible-man": {
+"date": "2026-12-05",
+"hash": "2eb38c68cca79457c8656a6796178747"
+},
+"https://goodwatch.app/movie/57158-the-hobbit-the-desolation-of-smaug": {
+"date": "2026-12-05",
+"hash": "b078bc4c2d02f9296379c8496b47f0eb"
+},
+"https://goodwatch.app/movie/575264-mission-impossible---dead-reckoning-part-one": {
+"date": "2026-12-05",
+"hash": "803273e8892960860aa9b9ae9c81e224"
+},
+"https://goodwatch.app/movie/575265-mission-impossible---the-final-reckoning": {
+"date": "2026-12-05",
+"hash": "16d07b4ba484d4de9856809980cb52f0"
+},
+"https://goodwatch.app/movie/577922-tenet": {
+"date": "2026-12-05",
+"hash": "5dfc6abd6db6d1980558b845b96a5f72"
+},
+"https://goodwatch.app/movie/578-jaws": {
+"date": "2026-12-05",
+"hash": "6da2c328e7fa5b8d127d18b012047328"
+},
+"https://goodwatch.app/movie/58-pirates-of-the-caribbean-dead-mans-chest": {
+"date": "2026-12-05",
+"hash": "ac1a36fe1982a5272f4362e7613b17bb"
+},
+"https://goodwatch.app/movie/582-the-lives-of-others": {
+"date": "2026-12-05",
+"hash": "05ffbcfd3b0faa6510bf5e5471e68129"
+},
+"https://goodwatch.app/movie/583-life-of-brian": {
+"date": "2026-12-05",
+"hash": "df986657adbdc1999dd5b3c656a919ee"
+},
+"https://goodwatch.app/movie/585-monsters-inc": {
+"date": "2026-12-05",
+"hash": "dff3fc9df8b6b62ad85043c35a10fbcf"
+},
+"https://goodwatch.app/movie/587-big-fish": {
+"date": "2026-12-05",
+"hash": "991266d8f764c27f77fd129c6ed31432"
+},
+"https://goodwatch.app/movie/59-a-history-of-violence": {
+"date": "2026-12-05",
+"hash": "97b2254f8ba45e07b3ccaebe389517c0"
+},
+"https://goodwatch.app/movie/593643-the-menu": {
+"date": "2026-12-05",
+"hash": "6b1af37116f88b06190680b9b8f82f46"
+},
+"https://goodwatch.app/movie/594-the-terminal": {
+"date": "2026-12-05",
+"hash": "43ff02bff475e63c2037ef5a79c9e183"
+},
+"https://goodwatch.app/movie/59436-midnight-in-paris": {
+"date": "2026-12-05",
+"hash": "74024fcbd76ab39ee064d27b672744b1"
+},
+"https://goodwatch.app/movie/59440-warrior": {
+"date": "2026-12-05",
+"hash": "f29fe3892fa2657cdb7f794730eba731"
+},
+"https://goodwatch.app/movie/595-to-kill-a-mockingbird": {
+"date": "2026-12-05",
+"hash": "3ee43266227055f21e807123bf9bc79c"
+},
+"https://goodwatch.app/movie/597-titanic": {
+"date": "2026-12-05",
+"hash": "cae0fd2c1cf93accc35f787bd1643114"
+},
+"https://goodwatch.app/movie/598-city-of-god": {
+"date": "2026-12-05",
+"hash": "94a3ce055b89c1d8a695799108095111"
+},
+"https://goodwatch.app/movie/59967-looper": {
+"date": "2026-12-05",
+"hash": "e2d669ba7a5c78fd23826a6b2ae8935c"
+},
+"https://goodwatch.app/movie/600-full-metal-jacket": {
+"date": "2026-12-05",
+"hash": "7d3d455b8b6961255b75717e5a04368b"
+},
+"https://goodwatch.app/movie/601-et-the-extra-terrestrial": {
+"date": "2026-12-05",
+"hash": "f08dd2268836f09388f9946efce95107"
+},
+"https://goodwatch.app/movie/602-independence-day": {
+"date": "2026-12-05",
+"hash": "39e5fb15f0f9b9e6d7f57c66552b8ded"
+},
+"https://goodwatch.app/movie/603-the-matrix": {
+"date": "2026-12-05",
+"hash": "42e3d63197e9e90749363adf6a604d15"
+},
+"https://goodwatch.app/movie/60308-moneyball": {
+"date": "2026-12-05",
+"hash": "3173fd9e7b9bcbf6deba8a3775298e5a"
+},
+"https://goodwatch.app/movie/603692-john-wick-chapter-4": {
+"date": "2026-12-05",
+"hash": "22866b160e2b30e8ccd09faba98abc29"
+},
+"https://goodwatch.app/movie/604-the-matrix-reloaded": {
+"date": "2026-12-05",
+"hash": "8d313adcd0de0c1f1a5087b352cf9e41"
+},
+"https://goodwatch.app/movie/607-men-in-black": {
+"date": "2026-12-05",
+"hash": "35011a70c5df18daae8c25bee9f62fab"
+},
+"https://goodwatch.app/movie/613-downfall": {
+"date": "2026-12-05",
+"hash": "9e805c38528ff0bafeb071e7f2778a14"
+},
+"https://goodwatch.app/movie/615457-nobody": {
+"date": "2026-12-05",
+"hash": "157c02d5af669433197ebd201894cde9"
+},
+"https://goodwatch.app/movie/616-the-last-samurai": {
+"date": "2026-12-05",
+"hash": "c0403ac2ec3bc99f1eb54ca1ac57b776"
+},
+"https://goodwatch.app/movie/617126-the-fantastic-4-first-steps": {
+"date": "2026-12-05",
+"hash": "62493a86057e0770e555974494f88517"
+},
+"https://goodwatch.app/movie/61791-rise-of-the-planet-of-the-apes": {
+"date": "2026-12-05",
+"hash": "2b38042ec47716011ef8ad25237bfd23"
+},
+"https://goodwatch.app/movie/619264-the-platform": {
+"date": "2026-12-05",
+"hash": "cc2dd1bdc5a4dc07c38cd77f8d094f65"
+},
+"https://goodwatch.app/movie/62-2001-a-space-odyssey": {
+"date": "2026-12-05",
+"hash": "85aa724437c2635013f8c542a57ed48e"
+},
+"https://goodwatch.app/movie/620-ghostbusters": {
+"date": "2026-12-05",
+"hash": "e3da410f6cc631354da33bb526c93cd8"
+},
+"https://goodwatch.app/movie/621-grease": {
+"date": "2026-12-05",
+"hash": "64e76e8cdd35fb0582803edd0c26558c"
+},
+"https://goodwatch.app/movie/62177-brave": {
+"date": "2026-12-05",
+"hash": "7d4699540b1db0c4668bbf59dbebdbd3"
+},
+"https://goodwatch.app/movie/62211-monsters-university": {
+"date": "2026-12-05",
+"hash": "6da3ebaf30ee00b896250c3f2052d4e4"
+},
+"https://goodwatch.app/movie/627-trainspotting": {
+"date": "2026-12-05",
+"hash": "16623352d9be8f78321325e012a07927"
+},
+"https://goodwatch.app/movie/628-interview-with-the-vampire": {
+"date": "2026-12-05",
+"hash": "d0025af3deb985562560912257108c90"
+},
+"https://goodwatch.app/movie/629-the-usual-suspects": {
+"date": "2026-12-05",
+"hash": "0a4e6a68d026303de90ade3200eebf37"
+},
+"https://goodwatch.app/movie/63-twelve-monkeys": {
+"date": "2026-12-05",
+"hash": "48d9ac27d2d8a6ec6101e98313f847bf"
+},
+"https://goodwatch.app/movie/630-the-wizard-of-oz": {
+"date": "2026-12-05",
+"hash": "843c2ac1ee8dd28dece6042435a3b3e6"
+},
+"https://goodwatch.app/movie/634-bridget-joness-diary": {
+"date": "2026-12-05",
+"hash": "ab21d167ac725fee4617fcbc58270b32"
+},
+"https://goodwatch.app/movie/634649-spider-man-no-way-home": {
+"date": "2026-12-05",
+"hash": "6945fc86cf6d8c1dd0ae473c34abbd4d"
+},
+"https://goodwatch.app/movie/637-life-is-beautiful": {
+"date": "2026-12-05",
+"hash": "a51b630cf6c98bcbc9f0dfe97acf85c9"
+},
+"https://goodwatch.app/movie/639-when-harry-met-sally": {
+"date": "2026-12-05",
+"hash": "0336ff3a08ba7314bf80aa4cc4ae0078"
+},
+"https://goodwatch.app/movie/639933-the-northman": {
+"date": "2026-12-05",
+"hash": "c646d966a0d1d714559b25aa15048855"
+},
+"https://goodwatch.app/movie/640-catch-me-if-you-can": {
+"date": "2026-12-05",
+"hash": "b00a720a3feba10e8e33552e59ca1362"
+},
+"https://goodwatch.app/movie/641-requiem-for-a-dream": {
+"date": "2026-12-05",
+"hash": "f041b62248ede68827021a0b09a737eb"
+},
+"https://goodwatch.app/movie/644-ai-artificial-intelligence": {
+"date": "2026-12-05",
+"hash": "78b419a6fb2131f0b6538b1a624c17f1"
+},
+"https://goodwatch.app/movie/646380-dont-look-up": {
+"date": "2026-12-05",
+"hash": "46ec3547f7edd05ae238ad074f574247"
+},
+"https://goodwatch.app/movie/64682-the-great-gatsby": {
+"date": "2026-12-05",
+"hash": "334b4d5ed88a237eac85284b63445fca"
+},
+"https://goodwatch.app/movie/64688-21-jump-street": {
+"date": "2026-12-05",
+"hash": "6a0e7542b063639ef50868d9720c5955"
+},
+"https://goodwatch.app/movie/6479-i-am-legend": {
+"date": "2026-12-05",
+"hash": "b3577f3a95dc5c96d419fde9f040554d"
+},
+"https://goodwatch.app/movie/65-8-mile": {
+"date": "2026-12-05",
+"hash": "d76fdc0a826b8ec311ea4b1d5090ba56"
+},
+"https://goodwatch.app/movie/656908-ramayana-rise-of-a-legend": {
+"date": "2026-12-05",
+"hash": "149d4e75b2595fb3e014a0df9c74136f"
+},
+"https://goodwatch.app/movie/65754-the-girl-with-the-dragon-tattoo": {
+"date": "2026-12-05",
+"hash": "05d1345051e9647e6783bf0832e90d96"
+},
+"https://goodwatch.app/movie/661374-glass-onion-a-knives-out-mystery": {
+"date": "2026-12-05",
+"hash": "1238ba30b80803ba1f0e9cc0667e53c9"
+},
+"https://goodwatch.app/movie/670-oldboy": {
+"date": "2026-12-05",
+"hash": "98f4f1c96fead7adfb5e893c95eee040"
+},
+"https://goodwatch.app/movie/671-harry-potter-and-the-philosophers-stone": {
+"date": "2026-12-05",
+"hash": "9c056a8c567000593ad84c80fe7dc516"
+},
+"https://goodwatch.app/movie/672-harry-potter-and-the-chamber-of-secrets": {
+"date": "2026-12-05",
+"hash": "efc0d37a984edd85096ef64f9c98b887"
+},
+"https://goodwatch.app/movie/673-harry-potter-and-the-prisoner-of-azkaban": {
+"date": "2026-12-05",
+"hash": "64a26bd0202e5eb16270831484eb1c59"
+},
+"https://goodwatch.app/movie/674-harry-potter-and-the-goblet-of-fire": {
+"date": "2026-12-05",
+"hash": "32bb5069802ef76505ce9ca0eba4c3e5"
+},
+"https://goodwatch.app/movie/674324-the-banshees-of-inisherin": {
+"date": "2026-12-05",
+"hash": "b8b201f0a74e4179bc73decef4b643ae"
+},
+"https://goodwatch.app/movie/675-harry-potter-and-the-order-of-the-phoenix": {
+"date": "2026-12-05",
+"hash": "40601a1d636d5bbf24d6d319423e2b95"
+},
+"https://goodwatch.app/movie/679-aliens": {
+"date": "2026-12-05",
+"hash": "98ab8df8cff57f6740fd518afe96cb52"
+},
+"https://goodwatch.app/movie/680-pulp-fiction": {
+"date": "2026-12-05",
+"hash": "9a7964dff3289369d3258639ab449263"
+},
+"https://goodwatch.app/movie/687163-project-hail-mary": {
+"date": "2026-12-05",
+"hash": "935838b1932e1cde97ef11c493b711e1"
+},
+"https://goodwatch.app/movie/68718-django-unchained": {
+"date": "2026-12-05",
+"hash": "b72075c155be3d80a56f679b682a6e6a"
+},
+"https://goodwatch.app/movie/68721-iron-man-3": {
+"date": "2026-12-05",
+"hash": "3f1a752bcff79d66259b5511f79dde93"
+},
+"https://goodwatch.app/movie/68726-pacific-rim": {
+"date": "2026-12-05",
+"hash": "25df144f9e9e13a4e296b240b5831169"
+},
+"https://goodwatch.app/movie/68734-argo": {
+"date": "2026-12-05",
+"hash": "354b871a619fc85bf7b24283890d7021"
+},
+"https://goodwatch.app/movie/69-walk-the-line": {
+"date": "2026-12-05",
+"hash": "1c10e4e94af1ef8ac8cdee112a2322b6"
+},
+"https://goodwatch.app/movie/693134-dune-part-two": {
+"date": "2026-12-05",
+"hash": "f142d0ac1da1f441789ba9cd3e091eef"
+},
+"https://goodwatch.app/movie/694-the-shining": {
+"date": "2026-12-05",
+"hash": "3a47e78de6e6b8df82bc2874a4e8593b"
+},
+"https://goodwatch.app/movie/695721-the-hunger-games-the-ballad-of-songbirds-snakes": {
+"date": "2026-12-05",
+"hash": "121a71f0c53e67d28bc289cadb93243d"
+},
+"https://goodwatch.app/movie/6977-no-country-for-old-men": {
+"date": "2026-12-05",
+"hash": "a4c5cd15f473f6441ac1ff4098da70f7"
+},
+"https://goodwatch.app/movie/70-million-dollar-baby": {
+"date": "2026-12-05",
+"hash": "b098718c82d0cd25d5807899f38696be"
+},
+"https://goodwatch.app/movie/70160-the-hunger-games": {
+"date": "2026-12-05",
+"hash": "b34dfbeb0cfc624a8da986740401d742"
+},
+"https://goodwatch.app/movie/70981-prometheus": {
+"date": "2026-12-05",
+"hash": "5bd034e8540676c15a367a4d3b8a78e9"
+},
+"https://goodwatch.app/movie/718930-bullet-train": {
+"date": "2026-12-05",
+"hash": "f6a6ddd872089e5e7f5e9aebe87c7e35"
+},
+"https://goodwatch.app/movie/7191-cloverfield": {
+"date": "2026-12-05",
+"hash": "319cd5ea0b4a3859fb95084c97c6b450"
+},
+"https://goodwatch.app/movie/72105-ted": {
+"date": "2026-12-05",
+"hash": "3dfe903fafccd2a361a3dee26fe49cbf"
+},
+"https://goodwatch.app/movie/72976-lincoln": {
+"date": "2026-12-05",
+"hash": "63bce3ecbca023c8a3846f6316ed45d7"
+},
+"https://goodwatch.app/movie/73-american-history-x": {
+"date": "2026-12-05",
+"hash": "51d232e948858e8bf24ee9c710a68005"
+},
+"https://goodwatch.app/movie/7345-there-will-be-blood": {
+"date": "2026-12-05",
+"hash": "497eaf7034aa02662650d6d07d015f13"
+},
+"https://goodwatch.app/movie/744-top-gun": {
+"date": "2026-12-05",
+"hash": "23bce881471041db250c064b3a60359b"
+},
+"https://goodwatch.app/movie/7446-tropic-thunder": {
+"date": "2026-12-05",
+"hash": "894ea381bdb4ba59fd1447b1db639982"
+},
+"https://goodwatch.app/movie/745-the-sixth-sense": {
+"date": "2026-12-05",
+"hash": "51e8c59c31117a3a611c24a0bf53959f"
+},
+"https://goodwatch.app/movie/7485-shooter": {
+"date": "2026-12-05",
+"hash": "91d0c26053e95951115ca44bf22152c8"
+},
+"https://goodwatch.app/movie/75174-the-grey": {
+"date": "2026-12-05",
+"hash": "247ce79ea82a318e869b8aec88f861c4"
+},
+"https://goodwatch.app/movie/752-v-for-vendetta": {
+"date": "2026-12-05",
+"hash": "0350f5c7c04104f05719ec3ad78c3164"
+},
+"https://goodwatch.app/movie/755-from-dusk-till-dawn": {
+"date": "2026-12-05",
+"hash": "02130b9ba86d7577d854a19834a9bd10"
+},
+"https://goodwatch.app/movie/7551-dj-vu": {
+"date": "2026-12-05",
+"hash": "ebfdfec5a396a2f3215e5617cd785098"
+},
+"https://goodwatch.app/movie/75656-now-you-see-me": {
+"date": "2026-12-05",
+"hash": "150caee579438d9fbb5019c434bc7956"
+},
+"https://goodwatch.app/movie/75780-jack-reacher": {
+"date": "2026-12-05",
+"hash": "20808699bda9c1561b6277c968781402"
+},
+"https://goodwatch.app/movie/76-before-sunrise": {
+"date": "2026-12-05",
+"hash": "c091111581b22efbb3a9c0a45ccf734b"
+},
+"https://goodwatch.app/movie/760104-x": {
+"date": "2026-12-05",
+"hash": "7145bef3cf98d30e987f8893c971373c"
+},
+"https://goodwatch.app/movie/76170-the-wolverine": {
+"date": "2026-12-05",
+"hash": "09230fc836d9842fcd9737c280bc785d"
+},
+"https://goodwatch.app/movie/762-monty-python-and-the-holy-grail": {
+"date": "2026-12-05",
+"hash": "032a33d10779fe206b11925ba034968a"
+},
+"https://goodwatch.app/movie/76203-12-years-a-slave": {
+"date": "2026-12-05",
+"hash": "360f4c99b48c8b6755b54c15889cfb24"
+},
+"https://goodwatch.app/movie/76341-mad-max-fury-road": {
+"date": "2026-12-05",
+"hash": "522962d44d5fdf47058fb214dc7b1077"
+},
+"https://goodwatch.app/movie/76600-avatar-the-way-of-water": {
+"date": "2026-12-05",
+"hash": "063008203549b3c693349408efafb4a2"
+},
+"https://goodwatch.app/movie/767-harry-potter-and-the-half-blood-prince": {
+"date": "2026-12-05",
+"hash": "5b3998d5275573bf43165fc48a255147"
+},
+"https://goodwatch.app/movie/769-goodfellas": {
+"date": "2026-12-05",
+"hash": "7501bb16f6b178ae12c13155b9461f51"
+},
+"https://goodwatch.app/movie/77-memento": {
+"date": "2026-12-05",
+"hash": "60af9ece76daea4b9f18c7d98bae6bea"
+},
+"https://goodwatch.app/movie/77016-end-of-watch": {
+"date": "2026-12-05",
+"hash": "50ad0a4849d60790991ccbba440fdbfd"
+},
+"https://goodwatch.app/movie/771-home-alone": {
+"date": "2026-12-05",
+"hash": "95ffe7fd4cceb73bb6c9980ac14f8eaf"
+},
+"https://goodwatch.app/movie/773-little-miss-sunshine": {
+"date": "2026-12-05",
+"hash": "bd790f125c72d2c1b8a6292f5383d3d0"
+},
+"https://goodwatch.app/movie/77338-the-intouchables": {
+"date": "2026-12-05",
+"hash": "170772b286f32bbd74d9c33beece0250"
+},
+"https://goodwatch.app/movie/78-blade-runner": {
+"date": "2026-12-05",
+"hash": "445402190fb348aadf982699f0746cad"
+},
+"https://goodwatch.app/movie/782-gattaca": {
+"date": "2026-12-05",
+"hash": "f89bfff8712b783c95aef1f455b135ef"
+},
+"https://goodwatch.app/movie/785084-the-whale": {
+"date": "2026-12-05",
+"hash": "9c5503539ebd652e0ca34c4845e0cef9"
+},
+"https://goodwatch.app/movie/786-almost-famous": {
+"date": "2026-12-05",
+"hash": "575ed97ab3f5286bbde2bb75508404c0"
+},
+"https://goodwatch.app/movie/787-mr-mrs-smith": {
+"date": "2026-12-05",
+"hash": "cbc7690a398c59d3c17146f9a4223611"
+},
+"https://goodwatch.app/movie/788-mrs-doubtfire": {
+"date": "2026-12-05",
+"hash": "b362eb949d90f2dd13913715ace626d0"
+},
+"https://goodwatch.app/movie/791373-zack-snyders-justice-league": {
+"date": "2026-12-05",
+"hash": "c843124ab357734ee064482ebd3fc2c5"
+},
+"https://goodwatch.app/movie/791523-wildwood": {
+"date": "2026-12-05",
+"hash": "ea670abf8192077410166da0f4723bba"
+},
+"https://goodwatch.app/movie/792307-poor-things": {
+"date": "2026-12-05",
+"hash": "a47fc5546ddbb009b8ac2c773d2d986a"
+},
+"https://goodwatch.app/movie/80-before-sunset": {
+"date": "2026-12-05",
+"hash": "2a2556737482e8669b0a59ca576a582b"
+},
+"https://goodwatch.app/movie/801688-kalki-2898-ad": {
+"date": "2026-12-05",
+"hash": "cfacad17ce2bbeaeb051b34e355a1d42"
+},
+"https://goodwatch.app/movie/80274-enders-game": {
+"date": "2026-12-05",
+"hash": "5a7669392d4309ac304cc0cdd2c74868"
+},
+"https://goodwatch.app/movie/803796-kpop-demon-hunters": {
+"date": "2026-12-05",
+"hash": "3ce6ae94781d4c1a8838a494270eb3b9"
+},
+"https://goodwatch.app/movie/807-se7en": {
+"date": "2026-12-05",
+"hash": "6b62bf2002ddd8030f6c40c7c5ec69eb"
+},
+"https://goodwatch.app/movie/808-shrek": {
+"date": "2026-12-05",
+"hash": "5be2f8d8e17fb5d7f59609618f910957"
+},
+"https://goodwatch.app/movie/809-shrek-2": {
+"date": "2026-12-05",
+"hash": "322ad0c9963e0c8c7959f81117328f1d"
+},
+"https://goodwatch.app/movie/812-aladdin": {
+"date": "2026-12-05",
+"hash": "dc893bdba11f7861864a3d84290615c5"
+},
+"https://goodwatch.app/movie/813-airplane": {
+"date": "2026-12-05",
+"hash": "42d65ede9f2e9b93701b53ec5b6e3c40"
+},
+"https://goodwatch.app/movie/817-austin-powers-the-spy-who-shagged-me": {
+"date": "2026-12-05",
+"hash": "f6de410ad5eef9e5e054f3774323357c"
+},
+"https://goodwatch.app/movie/8193-napoleon-dynamite": {
+"date": "2026-12-05",
+"hash": "dd228ca37ea2c843c7bc9b11ec412070"
+},
+"https://goodwatch.app/movie/824-moulin-rouge": {
+"date": "2026-12-05",
+"hash": "69831a7520e332b801e675167f811217"
+},
+"https://goodwatch.app/movie/82507-sinister": {
+"date": "2026-12-05",
+"hash": "dc28f4276e8afefefe9ea5dfbecade0a"
+},
+"https://goodwatch.app/movie/82690-wreck-it-ralph": {
+"date": "2026-12-05",
+"hash": "0b77baa739e69ca37861be9cd605a8a2"
+},
+"https://goodwatch.app/movie/82693-silver-linings-playbook": {
+"date": "2026-12-05",
+"hash": "0b791eeb7528133abee1cd5f11e897e6"
+},
+"https://goodwatch.app/movie/82695-les-misrables": {
+"date": "2026-12-05",
+"hash": "693e97f8438f91be2529fb2c3b7b020b"
+},
+"https://goodwatch.app/movie/82702-how-to-train-your-dragon-2": {
+"date": "2026-12-05",
+"hash": "e59523d713d1b58255f7c9c241e812c4"
+},
+"https://goodwatch.app/movie/8271-disturbia": {
+"date": "2026-12-05",
+"hash": "8a88ad055c196bcafce1683dc6d7343b"
+},
+"https://goodwatch.app/movie/829-chinatown": {
+"date": "2026-12-05",
+"hash": "a0eba8215011ed95bf5cc7a38a033c83"
+},
+"https://goodwatch.app/movie/82992-fast-furious-6": {
+"date": "2026-12-05",
+"hash": "d3acb7934061393ce8b9e1545e5bfaa9"
+},
+"https://goodwatch.app/movie/8321-in-bruges": {
+"date": "2026-12-05",
+"hash": "33a037d6cb620e9cec861e8c3452ea85"
+},
+"https://goodwatch.app/movie/83533-avatar-fire-and-ash": {
+"date": "2026-12-05",
+"hash": "38ed9e17cd91ab2e1395302e9b831432"
+},
+"https://goodwatch.app/movie/8358-cast-away": {
+"date": "2026-12-05",
+"hash": "3a3271817f3d023e8fdcd7ccaa88940c"
+},
+"https://goodwatch.app/movie/8363-superbad": {
+"date": "2026-12-05",
+"hash": "dd5486b3bd25163f1ad003fd54e33ba6"
+},
+"https://goodwatch.app/movie/83666-moonrise-kingdom": {
+"date": "2026-12-05",
+"hash": "bea5c865dc7009fd112c5527872383d6"
+},
+"https://goodwatch.app/movie/8392-my-neighbor-totoro": {
+"date": "2026-12-05",
+"hash": "e61a48b6cf8b60bfc25427f2d56a8878"
+},
+"https://goodwatch.app/movie/8467-dumb-and-dumber": {
+"date": "2026-12-05",
+"hash": "09028466a1d03cbdd5826eed500879ef"
+},
+"https://goodwatch.app/movie/84892-the-perks-of-being-a-wallflower": {
+"date": "2026-12-05",
+"hash": "4cb95ec669ffce4d071c6379a2944fca"
+},
+"https://goodwatch.app/movie/85-raiders-of-the-lost-ark": {
+"date": "2026-12-05",
+"hash": "ce6637a788eeb5ee93b44be113194391"
+},
+"https://goodwatch.app/movie/857-saving-private-ryan": {
+"date": "2026-12-05",
+"hash": "0d16708039078781af21b6d37923d585"
+},
+"https://goodwatch.app/movie/8587-the-lion-king": {
+"date": "2026-12-05",
+"hash": "8a4a4ccefd08ca9b72214f22d8e7dfd4"
+},
+"https://goodwatch.app/movie/861-total-recall": {
+"date": "2026-12-05",
+"hash": "2fe93e5b9a9c35fa55c5fcc0874b189b"
+},
+"https://goodwatch.app/movie/862-toy-story": {
+"date": "2026-12-05",
+"hash": "b2343e40c22dd57701b25f50da4c66da"
+},
+"https://goodwatch.app/movie/863-toy-story-2": {
+"date": "2026-12-05",
+"hash": "5945048b818c83ced339dfdf83dbb425"
+},
+"https://goodwatch.app/movie/8681-taken": {
+"date": "2026-12-05",
+"hash": "c8384143c7a9f0ac7cc05c8fff2742e8"
+},
+"https://goodwatch.app/movie/86838-seven-psychopaths": {
+"date": "2026-12-05",
+"hash": "53bc42d62eb58998df857b370395aafe"
+},
+"https://goodwatch.app/movie/8699-anchorman-the-legend-of-ron-burgundy": {
+"date": "2026-12-05",
+"hash": "392c62e4c5f4ad4356a44d7a59942b18"
+},
+"https://goodwatch.app/movie/87-indiana-jones-and-the-temple-of-doom": {
+"date": "2026-12-05",
+"hash": "e8e6e93168425aeaa6f7fe6e10d4d907"
+},
+"https://goodwatch.app/movie/872-singin-in-the-rain": {
+"date": "2026-12-05",
+"hash": "82e87d0939773733107d407cf9451a98"
+},
+"https://goodwatch.app/movie/872585-oppenheimer": {
+"date": "2026-12-05",
+"hash": "7b6ebf0426d4f4290be40b083b74ebf4"
+},
+"https://goodwatch.app/movie/87827-life-of-pi": {
+"date": "2026-12-05",
+"hash": "0b6344d91401c31038400784866a59cd"
+},
+"https://goodwatch.app/movie/88-dirty-dancing": {
+"date": "2026-12-05",
+"hash": "8ac583e4d4abb2a2a3b0870904761988"
+},
+"https://goodwatch.app/movie/8835-legally-blonde": {
+"date": "2026-12-05",
+"hash": "55d11623b828e55efa10ad4deda7c102"
+},
+"https://goodwatch.app/movie/89-indiana-jones-and-the-last-crusade": {
+"date": "2026-12-05",
+"hash": "a50d2c17ec04b95854802eae19cf64ba"
+},
+"https://goodwatch.app/movie/8909-wanted": {
+"date": "2026-12-05",
+"hash": "296907d459a0246b6c25bdff13f48493"
+},
+"https://goodwatch.app/movie/891621-wild-horse-nine": {
+"date": "2026-12-05",
+"hash": "4070be0c741ea2f6ff003f5deed7066e"
+},
+"https://goodwatch.app/movie/911430-f1": {
+"date": "2026-12-05",
+"hash": "b6ad3b5d60304482f89c28056b253df1"
+},
+"https://goodwatch.app/movie/920-cars": {
+"date": "2026-12-05",
+"hash": "5d1616c663407862ac83328d0cb3f884"
+},
+"https://goodwatch.app/movie/924-dawn-of-the-dead": {
+"date": "2026-12-05",
+"hash": "ea2f390dd1e1d465e959fd96d7c92613"
+},
+"https://goodwatch.app/movie/9277-the-sting": {
+"date": "2026-12-05",
+"hash": "3c12cac867964991a50119b3bcdd5542"
+},
+"https://goodwatch.app/movie/930564-saltburn": {
+"date": "2026-12-05",
+"hash": "5cfa94ca2d34c3bf8355cea754ed919a"
+},
+"https://goodwatch.app/movie/933260-the-substance": {
+"date": "2026-12-05",
+"hash": "fbe153935ec459a36eae6b0782852832"
+},
+"https://goodwatch.app/movie/9340-the-goonies": {
+"date": "2026-12-05",
+"hash": "e706cfde754b9a3811c94ba654a06bd3"
+},
+"https://goodwatch.app/movie/93456-despicable-me-2": {
+"date": "2026-12-05",
+"hash": "49e80ed64fb24c787545aa819419bad4"
+},
+"https://goodwatch.app/movie/935-dr-strangelove-or-how-i-learned-to-stop-worrying-and-love-the-bomb": {
+"date": "2026-12-05",
+"hash": "458242f254c9b205a34d8f64844319a4"
+},
+"https://goodwatch.app/movie/9366-donnie-brasco": {
+"date": "2026-12-05",
+"hash": "c6a4b3d495c4b0e0111114e147141191"
+},
+"https://goodwatch.app/movie/9377-ferris-buellers-day-off": {
+"date": "2026-12-05",
+"hash": "05860e41a8228c36a3bdbf3bd1c3c1f7"
+},
+"https://goodwatch.app/movie/938-for-a-few-dollars-more": {
+"date": "2026-12-05",
+"hash": "068615fc1f7945d7aa16e2e52cd53b7d"
+},
+"https://goodwatch.app/movie/9390-jerry-maguire": {
+"date": "2026-12-05",
+"hash": "363c516f682455d5e51d7e336c3d2756"
+},
+"https://goodwatch.app/movie/9398-zoolander": {
+"date": "2026-12-05",
+"hash": "8da4b73f2112c6edd9ced32082dd0de1"
+},
+"https://goodwatch.app/movie/940721-godzilla-minus-one": {
+"date": "2026-12-05",
+"hash": "9710c6c68e267d93d0c2d2d40e0bc16c"
+},
+"https://goodwatch.app/movie/941-lethal-weapon": {
+"date": "2026-12-05",
+"hash": "adb380214ae3900dce1e827c4ef45dc5"
+},
+"https://goodwatch.app/movie/9428-the-royal-tenenbaums": {
+"date": "2026-12-05",
+"hash": "7f3c2837ed57035763e50bd7a41f8f6a"
+},
+"https://goodwatch.app/movie/945961-alien-romulus": {
+"date": "2026-12-05",
+"hash": "1a64f34820aff89be54a9008a5968dc8"
+},
+"https://goodwatch.app/movie/947-lawrence-of-arabia": {
+"date": "2026-12-05",
+"hash": "0dbea125d7acf45e1861a1dd2c88e6e2"
+},
+"https://goodwatch.app/movie/9472-dodgeball-a-true-underdog-story": {
+"date": "2026-12-05",
+"hash": "27d2ba75b17cf47c7c0010165d957e65"
+},
+"https://goodwatch.app/movie/9479-the-nightmare-before-christmas": {
+"date": "2026-12-05",
+"hash": "2edca60f2e4ba4d15a4c0db53466ff8e"
+},
+"https://goodwatch.app/movie/949-heat": {
+"date": "2026-12-05",
+"hash": "8d03c3a2a0f2ae8805f0122082a6e80f"
+},
+"https://goodwatch.app/movie/950-ice-age-the-meltdown": {
+"date": "2026-12-05",
+"hash": "bb13cb3c2fddd7aa093638d3a31283a9"
+},
+"https://goodwatch.app/movie/9502-kung-fu-panda": {
+"date": "2026-12-05",
+"hash": "7390d94f08d6259931c17b5f180c3fbb"
+},
+"https://goodwatch.app/movie/9509-man-on-fire": {
+"date": "2026-12-05",
+"hash": "9f80a64be438102910778caf95840776"
+},
+"https://goodwatch.app/movie/9522-wedding-crashers": {
+"date": "2026-12-05",
+"hash": "8c52ac089c0a30281c8f6df0c505bdb8"
+},
+"https://goodwatch.app/movie/953-madagascar": {
+"date": "2026-12-05",
+"hash": "d714ce453d3cd47127d945a865772861"
+},
+"https://goodwatch.app/movie/9533-red-dragon": {
+"date": "2026-12-05",
+"hash": "6f59ee7fedf500c61ecaec78e70a6e65"
+},
+"https://goodwatch.app/movie/954-mission-impossible": {
+"date": "2026-12-05",
+"hash": "24cff4715b006b2cf8d0797013e16a65"
+},
+"https://goodwatch.app/movie/956-mission-impossible-iii": {
+"date": "2026-12-05",
+"hash": "251e918d03e91897e8c5c0c009a5f264"
+},
+"https://goodwatch.app/movie/9603-clueless": {
+"date": "2026-12-05",
+"hash": "70f86e023407dbee7702c75660ae5b1d"
+},
+"https://goodwatch.app/movie/9654-the-italian-job": {
+"date": "2026-12-05",
+"hash": "82a16de1b6e0bac80d16f888f3b18417"
+},
+"https://goodwatch.app/movie/96721-rush": {
+"date": "2026-12-05",
+"hash": "fc296118ee835ee2efecc327de8435b8"
+},
+"https://goodwatch.app/movie/968-dog-day-afternoon": {
+"date": "2026-12-05",
+"hash": "967d9a3baf87a57818cbe754809102aa"
+},
+"https://goodwatch.app/movie/9693-children-of-men": {
+"date": "2026-12-05",
+"hash": "61c6e58f652f12e679200293206b3043"
+},
+"https://goodwatch.app/movie/969681-spider-man-brand-new-day": {
+"date": "2026-12-05",
+"hash": "72021fe32f3d6b1f9ffe389681d9dd01"
+},
+"https://goodwatch.app/movie/97367-the-place-beyond-the-pines": {
+"date": "2026-12-05",
+"hash": "ede4225c350adfc0af4714504be4e946"
+},
+"https://goodwatch.app/movie/9741-unbreakable": {
+"date": "2026-12-05",
+"hash": "67a908b590198116f4e11fe638e743f8"
+},
+"https://goodwatch.app/movie/9799-the-fast-and-the-furious": {
+"date": "2026-12-05",
+"hash": "75c482491492f3e85945ed3b689f7766"
+},
+"https://goodwatch.app/movie/98-gladiator": {
+"date": "2026-12-05",
+"hash": "b2e04d4e66d9c0b9755eabb4286bda4b"
+},
+"https://goodwatch.app/movie/9802-the-rock": {
+"date": "2026-12-05",
+"hash": "c5865121334a01b4eca0801d5a12b652"
+},
+"https://goodwatch.app/movie/980431-avatar-aang-the-last-airbender": {
+"date": "2026-12-05",
+"hash": "cd5ed3e69ac5f22770f388664c28f8c3"
+},
+"https://goodwatch.app/movie/9806-the-incredibles": {
+"date": "2026-12-05",
+"hash": "fe7d6262f2ecd1fd2ad7c8976c89a3ce"
+},
+"https://goodwatch.app/movie/986056-thunderbolts": {
+"date": "2026-12-05",
+"hash": "5f4618c03f3fa6351dee0063e123314d"
+},
+"https://goodwatch.app/movie/99861-avengers-age-of-ultron": {
+"date": "2026-12-05",
+"hash": "67daafc093467602b06695cb0f845384"
+},
+"https://goodwatch.app/movies": {
+"date": "2026-12-04",
+"hash": "baf7c1a9ff0e8de20bb04801b7fa94f8"
+},
+"https://goodwatch.app/movies/top": {
+"date": "2026-12-04",
+"hash": "0dba33b71bf4ad6fd433615ad7eb1aa3"
+},
+"https://goodwatch.app/new/ad": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ad/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ad/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ad/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ae": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ag": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ag/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ag/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/al": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/al/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/al/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ar": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ar/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ar/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/at": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/at/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/au": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/au/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/au/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/az": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ba": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ba/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bb": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bb/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bb/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/be": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/be/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/be/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bf": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bf/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bg": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bh": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bm": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bm/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bm/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bo": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bo/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bo/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/br": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/br/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/br/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bs": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bs/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bs/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bz": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bz/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/bz/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ca": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ca/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ca/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cd": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cd/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ch": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ch/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ci": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ci/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cl": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cl/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cl/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cm": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cm/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/co": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/co/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/co/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cr": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cr/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cr/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cu": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cu/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cv": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cv/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cy": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/cz": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/de": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/de/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/dk": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/dk/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/do": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/do/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/do/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/dz": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ec": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ec/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ec/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ee": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ee/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/eg": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/es": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/es/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/es/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/fi": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/fi/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/fj": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/fj/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/fj/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/fr": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/fr/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/fr/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gb": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gb/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gb/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gf": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gf/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gf/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gh": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gh/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gh/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gi": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gi/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gq": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gq/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gr": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gt": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gt/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gt/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gy": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/gy/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/hk": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/hk/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/hn": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/hn/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/hn/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/hr": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/hr/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/hu": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/hu/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/id": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/id/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/id/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ie": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ie/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ie/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/il": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/in": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/in/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/iq": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/is": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/is/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/it": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/it/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/jm": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/jm/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/jm/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/jo": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/jp": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/jp/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/jp/hulu": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/jp/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ke": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ke/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/kr": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/kr/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/kw": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lb": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lc": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lc/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lc/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/li": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/li/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lt": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lt/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lu": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lu/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lv": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/lv/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ly": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ma": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mc": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mc/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mc/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/md": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/me": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/me/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mg": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mg/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mk": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mk/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mk/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ml": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ml/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mt": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mt/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mt/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mw": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mw/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mx": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mx/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mx/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/my": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/my/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/my/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mz": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/mz/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ne": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ne/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ng": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ng/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ni": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ni/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ni/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/nl": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/nl/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/nl/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/no": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/no/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/nz": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/nz/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/om": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pa": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pa/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pa/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pe": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pe/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pe/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pf": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pf/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pf/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pg": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pg/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ph": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ph/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ph/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pk": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pl": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pl/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ps": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pt": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/pt/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/py": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/py/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/py/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/qa": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ro": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/rs": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/rs/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sa": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sc": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sc/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sc/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/se": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/se/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sg": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sg/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sg/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sg/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/si": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/si/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sk": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sk/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sm": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sm/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sn": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sn/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sv": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sv/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/sv/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tc": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tc/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tc/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/td": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/td/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/th": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/th/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/th/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tn": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tr": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tr/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tt": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tt/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tt/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tw": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tw/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tw/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tz": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/tz/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ua": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ug": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ug/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/us": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/us/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/us/disney-plus": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/us/hulu": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/us/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/us/peacock": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/uy": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/uy/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/uy/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/va": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/va/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ve": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ve/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ve/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/ye": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/za": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/za/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/za/netflix": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/zm": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/zm/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/zw": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/new/zw/amazon-prime": {
+"date": "2026-12-05",
+"hash": null
+},
+"https://goodwatch.app/people": {
+"date": "2026-11-21",
+"hash": "1c5f10b7cff5c8167397bc0eae793919"
+},
+"https://goodwatch.app/person/1136406-tom-holland": {
+"date": "2026-12-05",
+"hash": "d51ec887ae40cccfe2d74b15bf2cac6f"
+},
+"https://goodwatch.app/person/1245-scarlett-johansson": {
+"date": "2026-12-05",
+"hash": "73dfbb69a012638cf7109278a9024d61"
+},
+"https://goodwatch.app/person/1253360-pedro-pascal": {
+"date": "2026-12-05",
+"hash": "2170d9f8ef974b641b987a396ed59de8"
+},
+"https://goodwatch.app/person/1373737-florence-pugh": {
+"date": "2026-12-05",
+"hash": "fb475ac7b3256888629350e0ca65f79e"
+},
+"https://goodwatch.app/person/1392137-margaret-qualley": {
+"date": "2026-12-05",
+"hash": "4a2a2df8e7fd92669cedf9719f90a98c"
+},
+"https://goodwatch.app/person/1397778-anya-taylor-joy": {
+"date": "2026-12-05",
+"hash": "033d01fd1cc9e86002bad1ebfe82e678"
+},
+"https://goodwatch.app/person/16483-sylvester-stallone": {
+"date": "2026-12-05",
+"hash": "fea5efeeca90fa33ed49bcfc58db5d07"
+},
+"https://goodwatch.app/person/16851-josh-brolin": {
+"date": "2026-12-05",
+"hash": "719bfaa2a3352d9c7f299291ff649f91"
+},
+"https://goodwatch.app/person/1813-anne-hathaway": {
+"date": "2026-12-05",
+"hash": "0e3d5ad89bbda52f6f67dd177445e65e"
+},
+"https://goodwatch.app/person/1817-linda-cardellini": {
+"date": "2026-12-05",
+"hash": "ac7f1ed425cf71f1643e7a4e494e7897"
+},
+"https://goodwatch.app/person/18277-sandra-bullock": {
+"date": "2026-12-05",
+"hash": "3def996551a53a0017cf6e0e67944096"
+},
+"https://goodwatch.app/person/19498-jon-bernthal": {
+"date": "2026-12-05",
+"hash": "b5429aab800d84491de902cc8ac1944c"
+},
+"https://goodwatch.app/person/2227-nicole-kidman": {
+"date": "2026-12-05",
+"hash": "15567db2dc01a06341536d62c3cd5c05"
+},
+"https://goodwatch.app/person/234352-margot-robbie": {
+"date": "2026-12-05",
+"hash": "bb9203ec29dfb91b2ce396ba14f5cca7"
+},
+"https://goodwatch.app/person/2524-tom-hardy": {
+"date": "2026-12-05",
+"hash": "0f7dc36bc0a104cd6a20bb9b5c31f69e"
+},
+"https://goodwatch.app/person/27972-josh-hutcherson": {
+"date": "2026-12-05",
+"hash": "1bca8fa389a72ff7176b355b47dcfe27"
+},
+"https://goodwatch.app/person/287-brad-pitt": {
+"date": "2026-12-05",
+"hash": "0bb0294dbe1da3c67af475da07961dd2"
+},
+"https://goodwatch.app/person/2963-nicolas-cage": {
+"date": "2026-12-05",
+"hash": "8f885e5b68c754130fa482c467ace8ad"
+},
+"https://goodwatch.app/person/31-tom-hanks": {
+"date": "2026-12-05",
+"hash": "5817868c0d6fb5a7553d39f30d67d693"
+},
+"https://goodwatch.app/person/3223-robert-downey-jr": {
+"date": "2026-12-05",
+"hash": "b69dd56de6e36d526bff2d99a77ffb0c"
+},
+"https://goodwatch.app/person/3895-michael-caine": {
+"date": "2026-12-05",
+"hash": "aca24a48d4b20734dc188661613b11e8"
+},
+"https://goodwatch.app/person/500-tom-cruise": {
+"date": "2026-12-05",
+"hash": "e28c532db21120ef036fff0906d31349"
+},
+"https://goodwatch.app/person/505710-zendaya": {
+"date": "2026-12-05",
+"hash": "e87d8c9cd8ab1c929390cb6524e63ae8"
+},
+"https://goodwatch.app/person/5081-emily-blunt": {
+"date": "2026-12-05",
+"hash": "7be559ca57c650209ce183873cd6e4ed"
+},
+"https://goodwatch.app/person/54882-morena-baccarin": {
+"date": "2026-12-05",
+"hash": "759f840b45ba604435b43b379bb25d84"
+},
+"https://goodwatch.app/person/6161-jennifer-connelly": {
+"date": "2026-12-05",
+"hash": "012afda6e33ab8161ae9e347c2a3afaf"
+},
+"https://goodwatch.app/person/71070-amanda-seyfried": {
+"date": "2026-12-05",
+"hash": "7842c5ed2d32c691a1919a8a4a98c8a8"
+},
+"https://goodwatch.app/person/73968-henry-cavill": {
+"date": "2026-12-05",
+"hash": "b77418b87c85e3da1e589c20144328ad"
+},
+"https://goodwatch.app/person/933238-rebecca-ferguson": {
+"date": "2026-12-05",
+"hash": "4b2be988fdb1214740c2e5fd51e460aa"
+},
+"https://goodwatch.app/person/976-jason-statham": {
+"date": "2026-12-05",
+"hash": "24b47673bec4ccafac817e466bcd6f17"
+},
+"https://goodwatch.app/privacy": {
+"date": "2026-11-18",
+"hash": "ba09377a9ce9b1cb697bb0f610c59898"
+},
+"https://goodwatch.app/show/100088-the-last-of-us": {
+"date": "2026-12-05",
+"hash": "c88cca61a1a7ae38e5c13c9f4d6d513b"
+},
+"https://goodwatch.app/show/10283-archer": {
+"date": "2026-12-05",
+"hash": "2521a661e1014773f9b9b99c2f6bdb83"
+},
+"https://goodwatch.app/show/1044-planet-earth": {
+"date": "2026-12-05",
+"hash": "bf110a70870b0ca8348487c24d2865de"
+},
+"https://goodwatch.app/show/105-sex-and-the-city": {
+"date": "2026-12-05",
+"hash": "766447a8b985f5f33c77ed99d104b319"
+},
+"https://goodwatch.app/show/105248-cyberpunk-edgerunners": {
+"date": "2026-12-05",
+"hash": "8734dcee7bff99a47a37e3281eee3b04"
+},
+"https://goodwatch.app/show/10545-true-blood": {
+"date": "2026-12-05",
+"hash": "86d2647f59322a1df2bc7fc1eb899ca5"
+},
+"https://goodwatch.app/show/106379-fallout": {
+"date": "2026-12-05",
+"hash": "8acc4a5897276eb68e5f77c750db3203"
+},
+"https://goodwatch.app/show/107113-only-murders-in-the-building": {
+"date": "2026-12-05",
+"hash": "9afd11377c7ac646c58c16ba0a9c1948"
+},
+"https://goodwatch.app/show/108545-3-body-problem": {
+"date": "2026-12-05",
+"hash": "b7cd74ae9b87ddadbb72b7b1837a8137"
+},
+"https://goodwatch.app/show/108978-reacher": {
+"date": "2026-12-05",
+"hash": "3b48cd504f1d5617ade7c3c05ec57686"
+},
+"https://goodwatch.app/show/109958-the-haunting-of-bly-manor": {
+"date": "2026-12-05",
+"hash": "4815180a6251e67b2d9eef16faa05990"
+},
+"https://goodwatch.app/show/1100-how-i-met-your-mother": {
+"date": "2026-12-05",
+"hash": "001dfed09aba9bb5cc2aba4c780dfc1f"
+},
+"https://goodwatch.app/show/110316-alice-in-borderland": {
+"date": "2026-12-05",
+"hash": "26c31125a376666f5c16276447249907"
+},
+"https://goodwatch.app/show/1104-mad-men": {
+"date": "2026-12-05",
+"hash": "a7118a086a74c6b810db11e822a5ec40"
+},
+"https://goodwatch.app/show/110492-peacemaker": {
+"date": "2026-12-05",
+"hash": "c24458bd97010184e285cc417f1b0258"
+},
+"https://goodwatch.app/show/111110-one-piece": {
+"date": "2026-12-05",
+"hash": "cfd95bc12324cdecbbc153f53e7ab55c"
+},
+"https://goodwatch.app/show/111188-scam-1992-the-harshad-mehta-story": {
+"date": "2026-12-05",
+"hash": "0bf08126741bb2ff3bf5c39b3d1c9cf5"
+},
+"https://goodwatch.app/show/111803-the-white-lotus": {
+"date": "2026-12-05",
+"hash": "0894201a25b8796c6717b9cfbce99101"
+},
+"https://goodwatch.app/show/114461-ahsoka": {
+"date": "2026-12-05",
+"hash": "4bc59484854532ad9b5969ec4cad9e10"
+},
+"https://goodwatch.app/show/115004-mare-of-easttown": {
+"date": "2026-12-05",
+"hash": "fb3425f2daa093dec7d870d34543110e"
+},
+"https://goodwatch.app/show/115036-the-book-of-boba-fett": {
+"date": "2026-12-05",
+"hash": "4475400948f4f2949f5d9e7e9c308532"
+},
+"https://goodwatch.app/show/118357-1883": {
+"date": "2026-12-05",
+"hash": "465932ecac83a33fdb4f5bd235d756fb"
+},
+"https://goodwatch.app/show/119051-wednesday": {
+"date": "2026-12-05",
+"hash": "b886f2cfa34993d6fda2fcea84f88bbf"
+},
+"https://goodwatch.app/show/120911-the-terminal-list": {
+"date": "2026-12-05",
+"hash": "03d5c6e24130820198c96de33bc16de9"
+},
+"https://goodwatch.app/show/121-doctor-who": {
+"date": "2026-12-05",
+"hash": "ddf21cd06c6accc0b17c2af1815b7f6b"
+},
+"https://goodwatch.app/show/1215-californication": {
+"date": "2026-12-05",
+"hash": "f0e0f4ca3ec54148d8e29903de520115"
+},
+"https://goodwatch.app/show/124364-from": {
+"date": "2026-12-05",
+"hash": "f40e698cf15fb33a740f7895a595587d"
+},
+"https://goodwatch.app/show/124411-aspirants": {
+"date": "2026-12-05",
+"hash": "5698bf7d813b2a5bf588bd146f6b9e68"
+},
+"https://goodwatch.app/show/125988-silo": {
+"date": "2026-12-05",
+"hash": "5fa1237da10a3221195301c141953895"
+},
+"https://goodwatch.app/show/126308-shgun": {
+"date": "2026-12-05",
+"hash": "d3de3579456587a03f0565904a13f815"
+},
+"https://goodwatch.app/show/1274-six-feet-under": {
+"date": "2026-12-05",
+"hash": "d8f1bace8b71253ce3bd80628617bb9d"
+},
+"https://goodwatch.app/show/129552-the-night-agent": {
+"date": "2026-12-05",
+"hash": "ab91027cff640354cd89b34ef6cf4ef1"
+},
+"https://goodwatch.app/show/131927-dexter-new-blood": {
+"date": "2026-12-05",
+"hash": "88cfb821dc23101964ab48e4ce0ea227"
+},
+"https://goodwatch.app/show/136311-shrinking": {
+"date": "2026-12-05",
+"hash": "f1acb0129efb43bccebaf767d4b301cc"
+},
+"https://goodwatch.app/show/136315-the-bear": {
+"date": "2026-12-05",
+"hash": "2f0b920686a0ea4993e4cb3b7186ad4e"
+},
+"https://goodwatch.app/show/13916-death-note": {
+"date": "2026-12-05",
+"hash": "e3d3d4a50e04b54605d23206c33447c3"
+},
+"https://goodwatch.app/show/1395-gossip-girl": {
+"date": "2026-12-05",
+"hash": "e67b7412dce6858359cb8014a9166f02"
+},
+"https://goodwatch.app/show/1396-breaking-bad": {
+"date": "2026-12-05",
+"hash": "e6773598a9ac17cd78433239c067dafe"
+},
+"https://goodwatch.app/show/1398-the-sopranos": {
+"date": "2026-12-05",
+"hash": "c1afc14599a41bfb51e0ff1a2407017c"
+},
+"https://goodwatch.app/show/1399-game-of-thrones": {
+"date": "2026-12-05",
+"hash": "e3258a63524a58f0154d8071c327d455"
+},
+"https://goodwatch.app/show/1400-seinfeld": {
+"date": "2026-12-05",
+"hash": "1c7c4c1372ef64fda31e1b16dc7aa6f3"
+},
+"https://goodwatch.app/show/1402-the-walking-dead": {
+"date": "2026-12-05",
+"hash": "d323fda65f0f00cd94a0c356fe0d171a"
+},
+"https://goodwatch.app/show/1403-marvels-agents-of-shield": {
+"date": "2026-12-05",
+"hash": "7174491006eb7030cca5191b3bc9b25f"
+},
+"https://goodwatch.app/show/1404-chuck": {
+"date": "2026-12-05",
+"hash": "7658fdd0189ab87fcc1d9216429be993"
+},
+"https://goodwatch.app/show/1405-dexter": {
+"date": "2026-12-05",
+"hash": "4304b04daf96de77aa6836855bf32436"
+},
+"https://goodwatch.app/show/1407-homeland": {
+"date": "2026-12-05",
+"hash": "c42e9a6fd6948f57cce64690ecffb52c"
+},
+"https://goodwatch.app/show/1408-house": {
+"date": "2026-12-05",
+"hash": "236275fd48d998669e35cb2002dca30e"
+},
+"https://goodwatch.app/show/1409-sons-of-anarchy": {
+"date": "2026-12-05",
+"hash": "fb2809e651b0685fd61684afe9c2dc97"
+},
+"https://goodwatch.app/show/1411-person-of-interest": {
+"date": "2026-12-05",
+"hash": "29d0d11058cb42f5c93470eb724b53f5"
+},
+"https://goodwatch.app/show/1412-arrow": {
+"date": "2026-12-05",
+"hash": "8669f59421da2dfa9300687fb8fcf0c9"
+},
+"https://goodwatch.app/show/1413-american-horror-story": {
+"date": "2026-12-05",
+"hash": "4e7dc068ebc37891f240c7573c832809"
+},
+"https://goodwatch.app/show/1416-greys-anatomy": {
+"date": "2026-12-05",
+"hash": "ab9b31bde20b110894fe63f141d5713f"
+},
+"https://goodwatch.app/show/1417-glee": {
+"date": "2026-12-05",
+"hash": "313d69b3a367318c9af4a80ce9425504"
+},
+"https://goodwatch.app/show/1418-the-big-bang-theory": {
+"date": "2026-12-05",
+"hash": "c4eedadee85d538baa908c12c1c0a9aa"
+},
+"https://goodwatch.app/show/1419-castle": {
+"date": "2026-12-05",
+"hash": "cecc245337cce0a23fe9ef87e780de7a"
+},
+"https://goodwatch.app/show/1420-new-girl": {
+"date": "2026-12-05",
+"hash": "efe6d7d16db35d636454cb55f1a5a0c5"
+},
+"https://goodwatch.app/show/1421-modern-family": {
+"date": "2026-12-05",
+"hash": "cc8eddedd38a1b21e9ac371a4c5ed3b1"
+},
+"https://goodwatch.app/show/1424-orange-is-the-new-black": {
+"date": "2026-12-05",
+"hash": "b628573da4395f14785d4ec814715f01"
+},
+"https://goodwatch.app/show/1425-house-of-cards": {
+"date": "2026-12-05",
+"hash": "d168b56171f9c4a688174f3ff2d6f3fe"
+},
+"https://goodwatch.app/show/1426-luther": {
+"date": "2026-12-05",
+"hash": "eba018b2c6ed5193ab279482c86da936"
+},
+"https://goodwatch.app/show/1427-broadchurch": {
+"date": "2026-12-05",
+"hash": "1b1a247422f8ea9c6dd862a48d0aef7c"
+},
+"https://goodwatch.app/show/1429-attack-on-titan": {
+"date": "2026-12-05",
+"hash": "dfddd73adebf7154c161b129413461ad"
+},
+"https://goodwatch.app/show/1431-csi-crime-scene-investigation": {
+"date": "2026-12-05",
+"hash": "9df68c692509067cda310c98c42b11b6"
+},
+"https://goodwatch.app/show/1434-family-guy": {
+"date": "2026-12-05",
+"hash": "1ac3b883c62b83875a72925d4cfa78df"
+},
+"https://goodwatch.app/show/1436-justified": {
+"date": "2026-12-05",
+"hash": "2cd2ed4c3292ea36c1eea9866d96f467"
+},
+"https://goodwatch.app/show/1437-firefly": {
+"date": "2026-12-05",
+"hash": "664eeb44b507b4c4104d8592e0f9030e"
+},
+"https://goodwatch.app/show/1438-the-wire": {
+"date": "2026-12-05",
+"hash": "99a1df548c199c51ef73950fca543842"
+},
+"https://goodwatch.app/show/15226-cid": {
+"date": "2026-12-05",
+"hash": "c91f613a12951e04cb4a605951822b41"
+},
+"https://goodwatch.app/show/15260-adventure-time": {
+"date": "2026-12-05",
+"hash": "8eb328e46c2fcb8b57eaa01d5fbe22eb"
+},
+"https://goodwatch.app/show/153312-tulsa-king": {
+"date": "2026-12-05",
+"hash": "1a194a03ca33c66c385e2754632f44a7"
+},
+"https://goodwatch.app/show/154385-beef": {
+"date": "2026-12-05",
+"hash": "7431ccf795474acd803b17ff8c188f33"
+},
+"https://goodwatch.app/show/155-3rd-rock-from-the-sun": {
+"date": "2026-12-05",
+"hash": "28334d7e929ccc06da649672ef49d95c"
+},
+"https://goodwatch.app/show/155537-black-bird": {
+"date": "2026-12-05",
+"hash": "dfe8ccadcc757edaf8a735f7ea321413"
+},
+"https://goodwatch.app/show/15621-the-newsroom": {
+"date": "2026-12-05",
+"hash": "654dc7d36ef0747e8e17893b5a8b4849"
+},
+"https://goodwatch.app/show/157065-the-fall-of-the-house-of-usher": {
+"date": "2026-12-05",
+"hash": "3c4591c7f37ab9158b8ccb4be28f56ab"
+},
+"https://goodwatch.app/show/1620-csi-miami": {
+"date": "2026-12-05",
+"hash": "4871f80faddc7ed929db380ac48390c6"
+},
+"https://goodwatch.app/show/1621-boardwalk-empire": {
+"date": "2026-12-05",
+"hash": "fae47d4235ed3760c632b124f5c4e47a"
+},
+"https://goodwatch.app/show/1622-supernatural": {
+"date": "2026-12-05",
+"hash": "0ffffd03a14a94eb3bca871877752617"
+},
+"https://goodwatch.app/show/1639-heroes": {
+"date": "2026-12-05",
+"hash": "8feabae4fe3580cd84b8d1bae812849c"
+},
+"https://goodwatch.app/show/1668-friends": {
+"date": "2026-12-05",
+"hash": "f69b43eb611169488cf2598582da57a5"
+},
+"https://goodwatch.app/show/16997-the-pacific": {
+"date": "2026-12-05",
+"hash": "616593d175a1ceb86465d76971a9e65d"
+},
+"https://goodwatch.app/show/1705-fringe": {
+"date": "2026-12-05",
+"hash": "ab68d25f5c0bba3f23f2424cb78ca1c1"
+},
+"https://goodwatch.app/show/171802-blade-runner-2099": {
+"date": "2026-12-05",
+"hash": "343c5f9db3bb768d29bc6622c72b570b"
+},
+"https://goodwatch.app/show/18053-nurse-jackie": {
+"date": "2026-12-05",
+"hash": "5108fa57e4d8ecacc1ff19b011158bce"
+},
+"https://goodwatch.app/show/18165-the-vampire-diaries": {
+"date": "2026-12-05",
+"hash": "79cebe9089f1b59a760c9cdbf8bb445a"
+},
+"https://goodwatch.app/show/18347-community": {
+"date": "2026-12-05",
+"hash": "28980bc00e963d63442a29f5875091e8"
+},
+"https://goodwatch.app/show/1877-phineas-and-ferb": {
+"date": "2026-12-05",
+"hash": "8764d9add133d5349d91696056443b2e"
+},
+"https://goodwatch.app/show/1891-rome": {
+"date": "2026-12-05",
+"hash": "9cd3c5215c3a6113483162bb1be7d410"
+},
+"https://goodwatch.app/show/1892-the-fresh-prince-of-bel-air": {
+"date": "2026-12-05",
+"hash": "707e4e2c35d5b3ef44a3266db36d67a2"
+},
+"https://goodwatch.app/show/1911-bones": {
+"date": "2026-12-05",
+"hash": "8d794bed962c391fb19f3a6708528016"
+},
+"https://goodwatch.app/show/1920-twin-peaks": {
+"date": "2026-12-05",
+"hash": "0f05f0cbe6bfd2f424ae8df4c0042ee2"
+},
+"https://goodwatch.app/show/1940-entourage": {
+"date": "2026-12-05",
+"hash": "36e8ee3c80556231703abe52e0870aaf"
+},
+"https://goodwatch.app/show/194764-the-penguin": {
+"date": "2026-12-05",
+"hash": "998dd547fc79a100fcecf08ad190ff8d"
+},
+"https://goodwatch.app/show/194766-the-summer-i-turned-pretty": {
+"date": "2026-12-05",
+"hash": "da7dc062fbf8fb593b4e74c5135fcd27"
+},
+"https://goodwatch.app/show/19614-it": {
+"date": "2026-12-05",
+"hash": "c1fe490ad332a8da460a1d38b409c4bd"
+},
+"https://goodwatch.app/show/1972-battlestar-galactica": {
+"date": "2026-12-05",
+"hash": "335a34f7e7a68728a1946ee0d076a2c9"
+},
+"https://goodwatch.app/show/1973-24": {
+"date": "2026-12-05",
+"hash": "3b274666b54fbb90ea350c2e71b48448"
+},
+"https://goodwatch.app/show/198004-king-the-land": {
+"date": "2026-12-05",
+"hash": "b6a071a3b7c50ebf123ebc404203e415"
+},
+"https://goodwatch.app/show/19885-sherlock": {
+"date": "2026-12-05",
+"hash": "3d78dd63f9992d571fff33ec741ab526"
+},
+"https://goodwatch.app/show/2004-malcolm-in-the-middle": {
+"date": "2026-12-05",
+"hash": "cb0f7edd806aebe5e65403ad171b6f73"
+},
+"https://goodwatch.app/show/2025-beverly-hills-90210": {
+"date": "2026-12-05",
+"hash": "87b3759a5d4b69e99210f6219d46a06f"
+},
+"https://goodwatch.app/show/205715-gen-v": {
+"date": "2026-12-05",
+"hash": "c7c5604346c208d2082a16e8e7535a88"
+},
+"https://goodwatch.app/show/2098-batman-the-animated-series": {
+"date": "2026-12-05",
+"hash": "18ad6ec49fe7b3577084420d243cabbc"
+},
+"https://goodwatch.app/show/21510-white-collar": {
+"date": "2026-12-05",
+"hash": "82e542524af8f504cf830b0afcee7255"
+},
+"https://goodwatch.app/show/2190-south-park": {
+"date": "2026-12-05",
+"hash": "09575e5940b571c27febf8075cb2768b"
+},
+"https://goodwatch.app/show/222766-the-day-of-the-jackal": {
+"date": "2026-12-05",
+"hash": "0c93e665f21d80e5ad1e4a3b0e3ecbd0"
+},
+"https://goodwatch.app/show/224372-a-knight-of-the-seven-kingdoms": {
+"date": "2026-12-05",
+"hash": "4644a1cf732dea370083abbf5d62126f"
+},
+"https://goodwatch.app/show/225171-pluribus": {
+"date": "2026-12-05",
+"hash": "425cce37f6817bc7b785ef8aee9a3085"
+},
+"https://goodwatch.app/show/2288-prison-break": {
+"date": "2026-12-05",
+"hash": "32bc03977fc2b148521fdf172660f453"
+},
+"https://goodwatch.app/show/2316-the-office": {
+"date": "2026-12-05",
+"hash": "b045c51d64afda73482feefd0d2e9955"
+},
+"https://goodwatch.app/show/236235-the-gentlemen": {
+"date": "2026-12-05",
+"hash": "863de1dcd5ad5aabceab40761dcbcd87"
+},
+"https://goodwatch.app/show/2382-freaks-and-geeks": {
+"date": "2026-12-05",
+"hash": "759963918a2dba328a164a0d985f637b"
+},
+"https://goodwatch.app/show/241259-baby-reindeer": {
+"date": "2026-12-05",
+"hash": "e401c4a78fe5698106f567c3262ede1b"
+},
+"https://goodwatch.app/show/246-avatar-the-last-airbender": {
+"date": "2026-12-05",
+"hash": "60af7f7b0528dfdb16b684ae8da1d3f4"
+},
+"https://goodwatch.app/show/247718-mobland": {
+"date": "2026-12-05",
+"hash": "a6d88537830c873a07f832ab495addcd"
+},
+"https://goodwatch.app/show/2490-the-it-crowd": {
+"date": "2026-12-05",
+"hash": "8e6672b8961408284af17fce62dfc8bf"
+},
+"https://goodwatch.app/show/249042-adolescence": {
+"date": "2026-12-05",
+"hash": "a75316b67c82070b8c814e6f2052a835"
+},
+"https://goodwatch.app/show/250307-the-pitt": {
+"date": "2026-12-05",
+"hash": "2cb7e38b42549696c8e5968be00ea4c9"
+},
+"https://goodwatch.app/show/259909-dexter-resurrection": {
+"date": "2026-12-05",
+"hash": "45c9052e05af945b29a4fc1a640bfccb"
+},
+"https://goodwatch.app/show/2691-two-and-a-half-men": {
+"date": "2026-12-05",
+"hash": "02e1d6b246afe2da3d65b355a2dc7e6e"
+},
+"https://goodwatch.app/show/2710-its-always-sunny-in-philadelphia": {
+"date": "2026-12-05",
+"hash": "36c063e527ee1217f731b123eb0f511a"
+},
+"https://goodwatch.app/show/2734-law-order-special-victims-unit": {
+"date": "2026-12-05",
+"hash": "8a25026d9bcdc2eb0a65a625f22aa7de"
+},
+"https://goodwatch.app/show/27745-the-heroes": {
+"date": "2026-12-05",
+"hash": "d6d04a751c6962e29ccf8a380a9fb2f5"
+},
+"https://goodwatch.app/show/288673-carrie": {
+"date": "2026-12-05",
+"hash": "cf258c9d33b82fb483245306ca6f1758"
+},
+"https://goodwatch.app/show/2996-the-office": {
+"date": "2026-12-05",
+"hash": "27df8af3cda9bd8f4a133000b198fd7d"
+},
+"https://goodwatch.app/show/30983-detective-conan": {
+"date": "2026-12-05",
+"hash": "d5dee4ae26a03a92b4b84a58a38582d3"
+},
+"https://goodwatch.app/show/30984-bleach": {
+"date": "2026-12-05",
+"hash": "6651b2b83c146624f7820b1815a94705"
+},
+"https://goodwatch.app/show/30991-cowboy-bebop": {
+"date": "2026-12-05",
+"hash": "0202cb4827c84064a9c2e3c2f345b53b"
+},
+"https://goodwatch.app/show/31910-naruto-shippden": {
+"date": "2026-12-05",
+"hash": "4ff808240ce45bc6fd667309eae024d7"
+},
+"https://goodwatch.app/show/31911-fullmetal-alchemist-brotherhood": {
+"date": "2026-12-05",
+"hash": "efa0b94862f938ba0c6668b8a321f28b"
+},
+"https://goodwatch.app/show/31917-pretty-little-liars": {
+"date": "2026-12-05",
+"hash": "0c283b81f031c72083976bca9c1c9bfc"
+},
+"https://goodwatch.app/show/32692-blue-bloods": {
+"date": "2026-12-05",
+"hash": "2cdd56b61644f8fac7951ee4ed7162cf"
+},
+"https://goodwatch.app/show/32798-hawaii-five-0": {
+"date": "2026-12-05",
+"hash": "697d856f79ad62016537b98c4b2cb053"
+},
+"https://goodwatch.app/show/33880-the-legend-of-korra": {
+"date": "2026-12-05",
+"hash": "ff5e2bc6cae705d4015f260fccd22e72"
+},
+"https://goodwatch.app/show/33907-downton-abbey": {
+"date": "2026-12-05",
+"hash": "3ffd7d78a78cdeae8194e9f896211d6b"
+},
+"https://goodwatch.app/show/34307-shameless": {
+"date": "2026-12-05",
+"hash": "97d4f0f7c8e347292bd5a2a461599619"
+},
+"https://goodwatch.app/show/34415-the-killing": {
+"date": "2026-12-05",
+"hash": "3e216d2289d749c2acdcd9e57c209390"
+},
+"https://goodwatch.app/show/34524-teen-wolf": {
+"date": "2026-12-05",
+"hash": "9a21b60e384127231a91d7ac92cceeb7"
+},
+"https://goodwatch.app/show/37680-suits": {
+"date": "2026-12-05",
+"hash": "3b00ae7c9928c01d80e1109ea096a406"
+},
+"https://goodwatch.app/show/37854-one-piece": {
+"date": "2026-12-05",
+"hash": "6c9398cf01e6c224d4c11f26080a11a5"
+},
+"https://goodwatch.app/show/38472-marvels-jessica-jones": {
+"date": "2026-12-05",
+"hash": "e5b2010e11c91ac915c2b61f0176c95d"
+},
+"https://goodwatch.app/show/39272-once-upon-a-time": {
+"date": "2026-12-05",
+"hash": "352afa61e3cd73ec2acd1d6582a51284"
+},
+"https://goodwatch.app/show/39351-grimm": {
+"date": "2026-12-05",
+"hash": "b78916565e7e876a8ca2ce49507874f9"
+},
+"https://goodwatch.app/show/39793-call-the-midwife": {
+"date": "2026-12-05",
+"hash": "72d08851cbc24dd506053584e75482a9"
+},
+"https://goodwatch.app/show/39852-the-sinner": {
+"date": "2026-12-05",
+"hash": "3608f5f88237f511c7e698928f599624"
+},
+"https://goodwatch.app/show/40008-hannibal": {
+"date": "2026-12-05",
+"hash": "dd5ecbfd92c7bb5c321a13e0111d5b51"
+},
+"https://goodwatch.app/show/40075-gravity-falls": {
+"date": "2026-12-05",
+"hash": "2ec60eeab110d4da8ecc8e97ce73c53c"
+},
+"https://goodwatch.app/show/4057-criminal-minds": {
+"date": "2026-12-05",
+"hash": "ece54363ac22a08fe57a851ecc17d68e"
+},
+"https://goodwatch.app/show/4087-the-x-files": {
+"date": "2026-12-05",
+"hash": "bd49819fe904668e91c11104384e6e49"
+},
+"https://goodwatch.app/show/41727-banshee": {
+"date": "2026-12-05",
+"hash": "4254264e31bed58c9cbffa2da5dff44e"
+},
+"https://goodwatch.app/show/4194-star-wars-the-clone-wars": {
+"date": "2026-12-05",
+"hash": "f0ad0b69de09e1832f2e6c66eb79171d"
+},
+"https://goodwatch.app/show/42009-black-mirror": {
+"date": "2026-12-05",
+"hash": "87300390f39f4df0ccb88e58536d45f6"
+},
+"https://goodwatch.app/show/4327-mr-bean": {
+"date": "2026-12-05",
+"hash": "a0bba9bc690c11efb3422871b1aa0056"
+},
+"https://goodwatch.app/show/44006-chicago-fire": {
+"date": "2026-12-05",
+"hash": "e2a19c352910b4675190e4fdba7f40fc"
+},
+"https://goodwatch.app/show/44217-vikings": {
+"date": "2026-12-05",
+"hash": "4c0a75ee39351fe9a0565455a008ef27"
+},
+"https://goodwatch.app/show/45016-the-bridge": {
+"date": "2026-12-05",
+"hash": "22cbebdc5c9dff44d9cdcddf74abe3dd"
+},
+"https://goodwatch.app/show/4546-curb-your-enthusiasm": {
+"date": "2026-12-05",
+"hash": "9eff80b207925dc6eb0f2cc573fc1b5f"
+},
+"https://goodwatch.app/show/4556-scrubs": {
+"date": "2026-12-05",
+"hash": "4440c721754d4de76fad9437ae8352a7"
+},
+"https://goodwatch.app/show/456-the-simpsons": {
+"date": "2026-12-05",
+"hash": "500eb5a438504425b8b965fcd301eb7c"
+},
+"https://goodwatch.app/show/4586-gilmore-girls": {
+"date": "2026-12-05",
+"hash": "fa923231cf4defc5edfdd7eaec33be7a"
+},
+"https://goodwatch.app/show/4588-er": {
+"date": "2026-12-05",
+"hash": "1b2b6e8c481f0ac4665eff8a8ed776cb"
+},
+"https://goodwatch.app/show/4589-arrested-development": {
+"date": "2026-12-05",
+"hash": "1eeca63b450c7fe2db9fd8cba684fe77"
+},
+"https://goodwatch.app/show/4604-smallville": {
+"date": "2026-12-05",
+"hash": "dc7ed6e600576613ddde823e6d7cafc7"
+},
+"https://goodwatch.app/show/4607-lost": {
+"date": "2026-12-05",
+"hash": "843f6fedef96eea91066ec24c717e8ed"
+},
+"https://goodwatch.app/show/4608-30-rock": {
+"date": "2026-12-05",
+"hash": "c551b89edad64f2ce35be686c9cbdbc5"
+},
+"https://goodwatch.app/show/4613-band-of-brothers": {
+"date": "2026-12-05",
+"hash": "bf848dc060061f04f9e954f4b2835c22"
+},
+"https://goodwatch.app/show/4614-ncis": {
+"date": "2026-12-05",
+"hash": "806fd473ec36ffc02dca20ef95fc39fa"
+},
+"https://goodwatch.app/show/4616-xena-warrior-princess": {
+"date": "2026-12-05",
+"hash": "7f20f128a81c356ccc4446ab40f8945d"
+},
+"https://goodwatch.app/show/4620-eureka": {
+"date": "2026-12-05",
+"hash": "6549ed43b2451752d516ae87f2d94e90"
+},
+"https://goodwatch.app/show/46260-naruto": {
+"date": "2026-12-05",
+"hash": "ce7b0d21fc99aed7bc236403a43877c8"
+},
+"https://goodwatch.app/show/46296-spartacus": {
+"date": "2026-12-05",
+"hash": "f4f2e7a281ed79ec29b3319e1e9531bd"
+},
+"https://goodwatch.app/show/46298-hunter-x-hunter": {
+"date": "2026-12-05",
+"hash": "7a05ad08393b0f4967514854ac11b49e"
+},
+"https://goodwatch.app/show/46648-true-detective": {
+"date": "2026-12-05",
+"hash": "47e4a204d45512a8f84cb82bac0a1880"
+},
+"https://goodwatch.app/show/46896-the-originals": {
+"date": "2026-12-05",
+"hash": "ebd6af327f43b1e8095d63db4ca840f9"
+},
+"https://goodwatch.app/show/46952-the-blacklist": {
+"date": "2026-12-05",
+"hash": "d790c868635c486a5939774bef284027"
+},
+"https://goodwatch.app/show/48866-the-100": {
+"date": "2026-12-05",
+"hash": "d74ccf7ee4af401fee657b619fb11fac"
+},
+"https://goodwatch.app/show/48891-brooklyn-nine-nine": {
+"date": "2026-12-05",
+"hash": "dff752f59c49d85a6531388cf11bedeb"
+},
+"https://goodwatch.app/show/49010-the-fall": {
+"date": "2026-12-05",
+"hash": "2ef608d21fba4a8a62e377eaf3903dc1"
+},
+"https://goodwatch.app/show/52-that-70s-show": {
+"date": "2026-12-05",
+"hash": "538125e254e59a6aaf79d0d214fca79b"
+},
+"https://goodwatch.app/show/54344-the-leftovers": {
+"date": "2026-12-05",
+"hash": "a7207ee6bbed1f68686ab2dbbd664a3a"
+},
+"https://goodwatch.app/show/54671-penny-dreadful": {
+"date": "2026-12-05",
+"hash": "50c2d68976ed629888f8bbc82e03bc7d"
+},
+"https://goodwatch.app/show/549-law-order": {
+"date": "2026-12-05",
+"hash": "317a29a9a1f24023113060179ae23d87"
+},
+"https://goodwatch.app/show/56570-outlander": {
+"date": "2026-12-05",
+"hash": "b30d46dd0904c128738b737f57aa367b"
+},
+"https://goodwatch.app/show/57243-doctor-who": {
+"date": "2026-12-05",
+"hash": "9a84cb2a79b390a47480e07931bce8a1"
+},
+"https://goodwatch.app/show/58474-cosmos": {
+"date": "2026-12-05",
+"hash": "c2f91c1d89de89bbdb3a7a9985104bda"
+},
+"https://goodwatch.app/show/58841-chicago-pd": {
+"date": "2026-12-05",
+"hash": "ebbc1c76671d1c714e6f63a698eabc84"
+},
+"https://goodwatch.app/show/5920-the-mentalist": {
+"date": "2026-12-05",
+"hash": "5e4a2f02d7f3e4630a8fc83219af5749"
+},
+"https://goodwatch.app/show/60059-better-call-saul": {
+"date": "2026-12-05",
+"hash": "d3f53619c53669ba9c1d1a4507884677"
+},
+"https://goodwatch.app/show/60572-pokmon": {
+"date": "2026-12-05",
+"hash": "6a53d18fb94b4d05e2607bfb45fb1bc1"
+},
+"https://goodwatch.app/show/60573-silicon-valley": {
+"date": "2026-12-05",
+"hash": "e424dae9fb7a7dff085818283481f5b9"
+},
+"https://goodwatch.app/show/60574-peaky-blinders": {
+"date": "2026-12-05",
+"hash": "49e02d7570c47434fff6b31d422bb2f4"
+},
+"https://goodwatch.app/show/60622-fargo": {
+"date": "2026-12-05",
+"hash": "34d8b91e29d1265e0c16ffd3622ffa36"
+},
+"https://goodwatch.app/show/60625-rick-and-morty": {
+"date": "2026-12-05",
+"hash": "65eaa69d28abaead41822e8f374630dd"
+},
+"https://goodwatch.app/show/60708-gotham": {
+"date": "2026-12-05",
+"hash": "1448da42b28b9c8c5509f86b18412961"
+},
+"https://goodwatch.app/show/60735-the-flash": {
+"date": "2026-12-05",
+"hash": "ef7c6e07b01837d209e552455948f751"
+},
+"https://goodwatch.app/show/61056-how-to-get-away-with-murder": {
+"date": "2026-12-05",
+"hash": "686a094f9c0c43575badae4a9b22a418"
+},
+"https://goodwatch.app/show/61222-bojack-horseman": {
+"date": "2026-12-05",
+"hash": "efd5dafb6e9e453f106e5237b23c6aae"
+},
+"https://goodwatch.app/show/615-futurama": {
+"date": "2026-12-05",
+"hash": "f644536f707cb66bc87c614a280937f3"
+},
+"https://goodwatch.app/show/61662-schitts-creek": {
+"date": "2026-12-05",
+"hash": "fd943524dd0d72791905cf953ff4cc7c"
+},
+"https://goodwatch.app/show/61664-sense8": {
+"date": "2026-12-05",
+"hash": "91196aed11e37d32a8891939806d7357"
+},
+"https://goodwatch.app/show/61859-the-night-manager": {
+"date": "2026-12-05",
+"hash": "690f1f283bd185018b79eb0561039d3a"
+},
+"https://goodwatch.app/show/61889-marvels-daredevil": {
+"date": "2026-12-05",
+"hash": "8b4366ea83fbdd56a7ad10ce1a4526dd"
+},
+"https://goodwatch.app/show/62126-marvels-luke-cage": {
+"date": "2026-12-05",
+"hash": "a8f6a791652666288858836c9ef03fcd"
+},
+"https://goodwatch.app/show/62285-marvels-the-defenders": {
+"date": "2026-12-05",
+"hash": "b54d413c1bdab95a721cf7664b1b9d08"
+},
+"https://goodwatch.app/show/62286-fear-the-walking-dead": {
+"date": "2026-12-05",
+"hash": "6ae8ceda7c4b87d7cc1eecca065de719"
+},
+"https://goodwatch.app/show/62560-mr-robot": {
+"date": "2026-12-05",
+"hash": "93d169e5493894c35f93cafaba0d05ea"
+},
+"https://goodwatch.app/show/62688-supergirl": {
+"date": "2026-12-05",
+"hash": "1a9027b59713e11928d7e29c2ab6ffcc"
+},
+"https://goodwatch.app/show/63174-lucifer": {
+"date": "2026-12-05",
+"hash": "5c0bee681b54d9aeb3a99c9478390920"
+},
+"https://goodwatch.app/show/63247-westworld": {
+"date": "2026-12-05",
+"hash": "e66b789bc8af0a2140aff10e318aa7dd"
+},
+"https://goodwatch.app/show/63333-the-last-kingdom": {
+"date": "2026-12-05",
+"hash": "89cd3b9ec895732bd41ae39d54c65c1c"
+},
+"https://goodwatch.app/show/63351-narcos": {
+"date": "2026-12-05",
+"hash": "113020014f942106d6bf639272d24aa7"
+},
+"https://goodwatch.app/show/63639-the-expanse": {
+"date": "2026-12-05",
+"hash": "0596a9f46400ad1fa0a74326b65332a9"
+},
+"https://goodwatch.app/show/63926-one-punch-man": {
+"date": "2026-12-05",
+"hash": "3eb58a7147861922359f9294991d4b35"
+},
+"https://goodwatch.app/show/65334-miraculous-tales-of-ladybug-cat-noir": {
+"date": "2026-12-05",
+"hash": "3a87b726beeeced793b1c8ac372918ed"
+},
+"https://goodwatch.app/show/65494-the-crown": {
+"date": "2026-12-05",
+"hash": "bd0f9d07a6354fb22da4457b7e78ab65"
+},
+"https://goodwatch.app/show/655-star-trek-the-next-generation": {
+"date": "2026-12-05",
+"hash": "fa588231f69a6ac913e74e709a3d0b72"
+},
+"https://goodwatch.app/show/65708-taboo": {
+"date": "2026-12-05",
+"hash": "be3e37e85d9f0d23e9056b636b75b9d0"
+},
+"https://goodwatch.app/show/65930-my-hero-academia": {
+"date": "2026-12-05",
+"hash": "7b533958c9e983650849cad9efed3b2c"
+},
+"https://goodwatch.app/show/66276-the-night-of": {
+"date": "2026-12-05",
+"hash": "e310ddd8360e49e8af9029706b791a09"
+},
+"https://goodwatch.app/show/66292-big-little-lies": {
+"date": "2026-12-05",
+"hash": "713ef7dcc8456a996c07470b4e330a61"
+},
+"https://goodwatch.app/show/66573-the-good-place": {
+"date": "2026-12-05",
+"hash": "0b974eed19bd4f36b2287d4ea7e12b10"
+},
+"https://goodwatch.app/show/66732-stranger-things": {
+"date": "2026-12-05",
+"hash": "adddfb8001e743e219a56ecdfb77dd03"
+},
+"https://goodwatch.app/show/67070-fleabag": {
+"date": "2026-12-05",
+"hash": "e8cda740289ecfbd5c28991e9a306a34"
+},
+"https://goodwatch.app/show/67136-this-is-us": {
+"date": "2026-12-05",
+"hash": "fd412745a5e1f96ed4b0da43d8f3b171"
+},
+"https://goodwatch.app/show/67178-marvels-the-punisher": {
+"date": "2026-12-05",
+"hash": "661c2f81b0efd7450f7d00f2e8522114"
+},
+"https://goodwatch.app/show/67198-star-trek-discovery": {
+"date": "2026-12-05",
+"hash": "4e5f4e0787412f49303e03e57ed0f2c1"
+},
+"https://goodwatch.app/show/67744-mindhunter": {
+"date": "2026-12-05",
+"hash": "5b5fdc53c273800b51a3b1ccd943680b"
+},
+"https://goodwatch.app/show/68421-altered-carbon": {
+"date": "2026-12-05",
+"hash": "63ba90aa550cc63394a9aca39ee47a4c"
+},
+"https://goodwatch.app/show/68595-planet-earth-ii": {
+"date": "2026-12-05",
+"hash": "d3af2c7a0c2b2aff88ef9ce449804c2a"
+},
+"https://goodwatch.app/show/688-the-west-wing": {
+"date": "2026-12-05",
+"hash": "aa99852b61293f53650c6e434fa1db70"
+},
+"https://goodwatch.app/show/69050-riverdale": {
+"date": "2026-12-05",
+"hash": "6ec1d7eb99b41ec110eee31512f8c019"
+},
+"https://goodwatch.app/show/69061-the-oa": {
+"date": "2026-12-05",
+"hash": "fef3b4179073b257501a057037bd10fe"
+},
+"https://goodwatch.app/show/693-desperate-housewives": {
+"date": "2026-12-05",
+"hash": "e9baa18a868ea2c96035aea2e5e0b3b6"
+},
+"https://goodwatch.app/show/69478-the-handmaids-tale": {
+"date": "2026-12-05",
+"hash": "df9438b5e898e925f2a0eb4954c72ee7"
+},
+"https://goodwatch.app/show/69740-ozark": {
+"date": "2026-12-05",
+"hash": "38384353386782039af061c778d253aa"
+},
+"https://goodwatch.app/show/70453-sharp-objects": {
+"date": "2026-12-05",
+"hash": "61736c9def47291755a759a40ac10947"
+},
+"https://goodwatch.app/show/70523-dark": {
+"date": "2026-12-05",
+"hash": "5093fc7a0445e184d20805358fa0be6d"
+},
+"https://goodwatch.app/show/70796-the-marvelous-mrs-maisel": {
+"date": "2026-12-05",
+"hash": "243ab012b92422ccfc90d2f5db0a44fb"
+},
+"https://goodwatch.app/show/71446-money-heist": {
+"date": "2026-12-05",
+"hash": "baa64b20e7e8ed9011ad7b1bffdd25af"
+},
+"https://goodwatch.app/show/71712-the-good-doctor": {
+"date": "2026-12-05",
+"hash": "f97b1fcbc3bfda69a0b32cdb4078e487"
+},
+"https://goodwatch.app/show/71728-young-sheldon": {
+"date": "2026-12-05",
+"hash": "d882f7a65bef505c1fcf194ffdff97e8"
+},
+"https://goodwatch.app/show/71912-the-witcher": {
+"date": "2026-12-05",
+"hash": "46ba27af4a617e1d7c02afc131a4dd3b"
+},
+"https://goodwatch.app/show/71914-the-wheel-of-time": {
+"date": "2026-12-05",
+"hash": "45780133d2498567108dea358f191a2c"
+},
+"https://goodwatch.app/show/71915-good-omens": {
+"date": "2026-12-05",
+"hash": "0634b862930a632093caa85ae64d30b0"
+},
+"https://goodwatch.app/show/72750-killing-eve": {
+"date": "2026-12-05",
+"hash": "8d4a5b76034122999511cc6d79f597a3"
+},
+"https://goodwatch.app/show/72844-the-haunting-of-hill-house": {
+"date": "2026-12-05",
+"hash": "d82012d2d27e2fb2089106128f93dd63"
+},
+"https://goodwatch.app/show/73107-barry": {
+"date": "2026-12-05",
+"hash": "ab96e948be86345b865cf6c96a89acfd"
+},
+"https://goodwatch.app/show/73375-tom-clancys-jack-ryan": {
+"date": "2026-12-05",
+"hash": "d99b694ce1e7edaf1b85af6a1d7a6a86"
+},
+"https://goodwatch.app/show/73586-yellowstone": {
+"date": "2026-12-05",
+"hash": "eaf18733dd12dbbf2018d354df4155c7"
+},
+"https://goodwatch.app/show/74577-the-end-of-the-fing-world": {
+"date": "2026-12-05",
+"hash": "0b28688e9ecbf84be86bd7598627a4ba"
+},
+"https://goodwatch.app/show/75006-the-umbrella-academy": {
+"date": "2026-12-05",
+"hash": "926d928725c5e22e2cdafecbf4f89c36"
+},
+"https://goodwatch.app/show/76331-succession": {
+"date": "2026-12-05",
+"hash": "ce21755c2d4554f6ac033733f3e29b1c"
+},
+"https://goodwatch.app/show/764-midsomer-murders": {
+"date": "2026-12-05",
+"hash": "402a92a72dd6331058686089cad60e9e"
+},
+"https://goodwatch.app/show/76479-the-boys": {
+"date": "2026-12-05",
+"hash": "6e94ef077ffb6ad232fb0c4252ff06d5"
+},
+"https://goodwatch.app/show/77169-cobra-kai": {
+"date": "2026-12-05",
+"hash": "0687d6070004bae09d46bf9e72751851"
+},
+"https://goodwatch.app/show/78191-you": {
+"date": "2026-12-05",
+"hash": "3d0a14c4d9ff102306dc7ee54307d323"
+},
+"https://goodwatch.app/show/79410-after-life": {
+"date": "2026-12-05",
+"hash": "5944a68f5f1b5e45e3dc76524a7992b8"
+},
+"https://goodwatch.app/show/79525-the-last-dance": {
+"date": "2026-12-05",
+"hash": "e67ed5ee418038fbe2bc3f8e3ecef0aa"
+},
+"https://goodwatch.app/show/79744-the-rookie": {
+"date": "2026-12-05",
+"hash": "7e9fa14abf6304ffd5f8d244346e1d7d"
+},
+"https://goodwatch.app/show/79788-watchmen": {
+"date": "2026-12-05",
+"hash": "45a95d581f2fcc7c7256566af6f8ec0e"
+},
+"https://goodwatch.app/show/80307-bodyguard": {
+"date": "2026-12-05",
+"hash": "b3570abe36bd32e15af3fbf1b331a86f"
+},
+"https://goodwatch.app/show/81355-when-they-see-us": {
+"date": "2026-12-05",
+"hash": "13269296cf3566ae23f28a45c143ca46"
+},
+"https://goodwatch.app/show/81356-sex-education": {
+"date": "2026-12-05",
+"hash": "3650d766b2748beb3cbbeb2edc9930c2"
+},
+"https://goodwatch.app/show/81723-the-gilded-age": {
+"date": "2026-12-05",
+"hash": "4ead2576903ede8e1a32b0a959b57794"
+},
+"https://goodwatch.app/show/82856-the-mandalorian": {
+"date": "2026-12-05",
+"hash": "f3032fcda23aee14158c769b7115b7e5"
+},
+"https://goodwatch.app/show/8358-lie-to-me": {
+"date": "2026-12-05",
+"hash": "99e4caf795907deb6c962c67ace37e47"
+},
+"https://goodwatch.app/show/83867-andor": {
+"date": "2026-12-05",
+"hash": "2f3c936c142a73ddf56ec6b69125b53c"
+},
+"https://goodwatch.app/show/84773-the-lord-of-the-rings-the-rings-of-power": {
+"date": "2026-12-05",
+"hash": "4e605fc6cf8aa6e398b8bd487976f1ce"
+},
+"https://goodwatch.app/show/84958-loki": {
+"date": "2026-12-05",
+"hash": "8a095129f8408c3ccdb047f049905262"
+},
+"https://goodwatch.app/show/85271-wandavision": {
+"date": "2026-12-05",
+"hash": "096fa43c705cf53fa97912d5ec795894"
+},
+"https://goodwatch.app/show/85552-euphoria": {
+"date": "2026-12-05",
+"hash": "3c8b58b70c8c9b98ba5c9a9a1bf3744e"
+},
+"https://goodwatch.app/show/8592-parks-and-recreation": {
+"date": "2026-12-05",
+"hash": "7745e7026de908f46d7b42c403a55f36"
+},
+"https://goodwatch.app/show/85937-demon-slayer-kimetsu-no-yaiba": {
+"date": "2026-12-05",
+"hash": "d67c7af33cb04daa217ad1dcf9e1def9"
+},
+"https://goodwatch.app/show/86423-locke-key": {
+"date": "2026-12-05",
+"hash": "0e3cd13da624c74b415f452c8764e115"
+},
+"https://goodwatch.app/show/86831-love-death-robots": {
+"date": "2026-12-05",
+"hash": "88ee5e299869d87ca13b3587bc90e54e"
+},
+"https://goodwatch.app/show/87108-chernobyl": {
+"date": "2026-12-05",
+"hash": "aa1f21f6134308e8a349833c02f2c42e"
+},
+"https://goodwatch.app/show/87739-the-queens-gambit": {
+"date": "2026-12-05",
+"hash": "51efb12d3bb04fb2a7f7cf59e7b387e0"
+},
+"https://goodwatch.app/show/88329-hawkeye": {
+"date": "2026-12-05",
+"hash": "f209f4d8d9c95f13a827abda56739f94"
+},
+"https://goodwatch.app/show/88396-the-falcon-and-the-winter-soldier": {
+"date": "2026-12-05",
+"hash": "166451809536e1fb09bfc2812ab44000"
+},
+"https://goodwatch.app/show/88803-vinland-saga": {
+"date": "2026-12-05",
+"hash": "104d110f5e5d1ab78aa5c11d0bf94c9b"
+},
+"https://goodwatch.app/show/90282-the-morning-show": {
+"date": "2026-12-05",
+"hash": "6a8849f1d8b63bce4a112e3214f632c6"
+},
+"https://goodwatch.app/show/90802-the-sandman": {
+"date": "2026-12-05",
+"hash": "9b61cc22c83d72012c2cf1e21a5b4f43"
+},
+"https://goodwatch.app/show/91239-bridgerton": {
+"date": "2026-12-05",
+"hash": "6d32de6b9299ea7f21d0924816167618"
+},
+"https://goodwatch.app/show/91275-unbelievable": {
+"date": "2026-12-05",
+"hash": "c19b22d8326475f9c12fd5bb21325524"
+},
+"https://goodwatch.app/show/91363-what-if": {
+"date": "2026-12-05",
+"hash": "c3d2b284866d96f165ba4e3d3605b38d"
+},
+"https://goodwatch.app/show/92749-moon-knight": {
+"date": "2026-12-05",
+"hash": "0b15c3b672eb01622ab858b88c2f89ed"
+},
+"https://goodwatch.app/show/92782-ms-marvel": {
+"date": "2026-12-05",
+"hash": "d3e727d690f5520ba4101a9736877bec"
+},
+"https://goodwatch.app/show/92830-obi-wan-kenobi": {
+"date": "2026-12-05",
+"hash": "51d1637c85f30dc1baa8c9745939f6f6"
+},
+"https://goodwatch.app/show/93405-squid-game": {
+"date": "2026-12-05",
+"hash": "3d76c31ae58accf975b7e83792c1ff5d"
+},
+"https://goodwatch.app/show/93740-foundation": {
+"date": "2026-12-05",
+"hash": "5d6968aa8cebb45855524a6b6232ea0e"
+},
+"https://goodwatch.app/show/94605-arcane": {
+"date": "2026-12-05",
+"hash": "5c488e11a4dec16e04ad7582d68553e7"
+},
+"https://goodwatch.app/show/94997-house-of-the-dragon": {
+"date": "2026-12-05",
+"hash": "230eec88a121939ecdb40ef5a9ce2ef5"
+},
+"https://goodwatch.app/show/95-buffy-the-vampire-slayer": {
+"date": "2026-12-05",
+"hash": "6f5cb1a133c962977b95ae079bd6074a"
+},
+"https://goodwatch.app/show/95396-severance": {
+"date": "2026-12-05",
+"hash": "d308ec3c4900a665002f2608722cc8c0"
+},
+"https://goodwatch.app/show/95479-jujutsu-kaisen": {
+"date": "2026-12-05",
+"hash": "5f0b4c25192f551f590b6d1159ab4e79"
+},
+"https://goodwatch.app/show/95480-slow-horses": {
+"date": "2026-12-05",
+"hash": "4f76f54462fd80332a9c23e7f8e58718"
+},
+"https://goodwatch.app/show/95557-invincible": {
+"date": "2026-12-05",
+"hash": "e55ee864edcb73ea0c7eda1b175e1f0f"
+},
+"https://goodwatch.app/show/96677-lupin": {
+"date": "2026-12-05",
+"hash": "60027bd2d46a817c0879ca08c16b8624"
+},
+"https://goodwatch.app/show/97400-midnight-mass": {
+"date": "2026-12-05",
+"hash": "652f2c999568a97b6b892a588d5ef185"
+},
+"https://goodwatch.app/show/97546-ted-lasso": {
+"date": "2026-12-05",
+"hash": "1a3bf102500fa0c0ca999896e2d7ce97"
+},
+"https://goodwatch.app/shows": {
+"date": "2026-12-04",
+"hash": "baf7c1a9ff0e8de20bb04801b7fa94f8"
+},
+"https://goodwatch.app/shows/top": {
+"date": "2026-12-04",
+"hash": "0dba33b71bf4ad6fd433615ad7eb1aa3"
+},
+"https://goodwatch.app/stats": {
+"date": "2026-11-15",
+"hash": "cbfba7503c0d78d00f4af8bc1d90302b"
+},
+"https://goodwatch.app/support": {
+"date": "2026-11-18",
+"hash": "7b39cef40e88044476de7f121eea9af9"
+},
+"https://goodwatch.app/use-with-ai": {
+"date": "2026-11-18",
+"hash": "81ba4f299d4a461f25f9b8f5ffd867a0"
+}
+},
+"version": 1
+}
