@@ -138,18 +138,20 @@ test("reads every list and shapes it for the start", async () => {
 	const { reads } = fakeReads()
 	const start = await settled(await loadMemberStart(request, member(), reads))
 	assert.equal(start.ratings, 40)
-	// In progress, then Pick up (a show without a next episode has no line), then the Wishlist's shows.
+	// Every part, each show with its line (a show without a next episode has none): the show watched most recently
+	// first, the others dealt.
+	const shows = start.shows?.titles.map((s) => [s.card.tmdb_id, s.part, s.line]) ?? []
+	assert.deepEqual(shows[0], [2, "watching", "S2 E2 · Episode name 2"])
+	assert.equal(start.shows?.titles[0].latest, true)
 	assert.deepEqual(
-		start.shows?.titles.map((s) => [s.card.tmdb_id, s.part, s.line]),
+		shows.slice(1).sort((a, b) => Number(a[0]) - Number(b[0])),
 		[
 			[1, "watching", "S2 E1 · Episode name 1"],
-			[2, "watching", "S2 E2 · Episode name 2"],
 			[3, "pickUp", null],
 			[50, "wishlist", "On your Wishlist"],
 		],
 	)
 	assert.equal(start.shows?.total, 4)
-	assert.equal(start.shows?.toStart, 1)
 	// The Wishlist and For you: their whole (short) lists, in a dealt order.
 	assert.deepEqual(sorted(start.wishlist?.titles.map((c) => c.key) ?? []), [movie(101), movie(102)])
 	assert.equal(start.wishlist?.total, 2)
@@ -245,31 +247,40 @@ test("a failed read leaves its list null and the rest of the start", async () =>
 	}
 })
 
-test("Your shows lists its first sixteen in order and counts them all; one card read for them", async () => {
-	const shows = Array.from({ length: 13 }, (_, i) => row(i + 1, 100 - i))
+test("Your shows deals sixteen of all its parts, the show watched most recently first; one card read for them", async () => {
+	// Thirteen in progress (13 watched most recently), three with a new season, four left in Pick up, ten Wishlist shows.
+	const inProgress = Array.from({ length: 13 }, (_, i) => row(i + 1, 100 + i))
+	const news = [21, 22, 23].map((id) => ({ ...row(id, 5), kind: "seenNew" }) as MyShowsRow)
+	const quiet = [31, 32, 33, 34].map((id) => row(id, 1))
 	const { reads, asked } = fakeReads({
 		tonightParts: async () =>
 			parts({
 				shows: {
-					continue: shows,
-					pickUp: [],
+					continue: [...inProgress, ...news],
+					pickUp: quiet,
 					start: Array.from({ length: 10 }, (_, i) => ({ id: 60 + i })),
 				} as unknown as TonightParts["shows"],
 			}),
 	})
-	const { data: start } = await loadMemberStart(request, member(), reads)
-	// Thirteen in progress, then the Wishlist's first three, in My shows' order (not dealt).
-	assert.deepEqual(
-		start.shows?.titles.map((s) => s.card.tmdb_id),
-		[...Array.from({ length: 13 }, (_, i) => i + 1), 60, 61, 62],
-	)
-	assert.equal(start.shows?.total, 23)
-	assert.equal(start.shows?.toStart, 10)
-	// The thirteen and the room left (three) with a few spare.
+	const deals: number[][] = []
+	for (let seed = 1; seed <= 30; seed++) {
+		const { data: start } = await loadMemberStart(request, member(), reads, 0, seeded(seed))
+		const ids = start.shows?.titles.map((s) => s.card.tmdb_id) ?? []
+		assert.equal(ids.length, MEMBER_DEAL_SIZE)
+		assert.equal(new Set(ids).size, MEMBER_DEAL_SIZE)
+		assert.equal(ids[0], 13)
+		assert.equal(start.shows?.total, 30)
+		deals.push(ids)
+	}
+	// The deals differ, and every part comes up: a quiet Pick up show and a Wishlist show too.
+	assert.ok(new Set(deals.map((ids) => ids.join())).size > 25)
+	const all = new Set(deals.flat())
+	for (const id of [1, 21, 31, 60, 69]) assert.ok(all.has(id), `${id}`)
+	// Sixteen and a few spare.
 	assert.ok(asked.includes("cards:20"))
 })
 
-test("the dice on Your shows keeps the shows in progress and deals the Wishlist part from all its shows", async () => {
+test("the dice on Your shows deals a new sixteen from the whole pool, the show watched most recently still first", async () => {
 	const userId = member()
 	const toStart = Array.from({ length: 40 }, (_, i) => ({ id: 600 + i }))
 	let partsReads = 0
@@ -287,21 +298,21 @@ test("the dice on Your shows keeps the shows in progress and deals the Wishlist 
 	})
 	const { data } = await loadMemberStart(request, userId, reads, 0, seeded(1))
 	const first = data.shows?.titles ?? []
-	assert.deepEqual(
-		first.map((s) => s.card.tmdb_id),
-		[1, 2, ...Array.from({ length: 14 }, (_, i) => 600 + i)],
-	)
-	const shown = first.filter((s) => s.part === "wishlist").map((s) => s.card.key)
+	assert.equal(first.length, MEMBER_DEAL_SIZE)
+	assert.equal(first[0].card.tmdb_id, 2)
+	// The page sends the shows the dice moves: all but the first.
+	const shown = first.slice(1).map((s) => s.card.key)
 	const next = await dealYourShows(request, userId, shown, reads, seeded(2), 1000)
 	assert.equal(next.titles.length, MEMBER_DEAL_SIZE)
-	assert.deepEqual(
-		next.titles.slice(0, 2).map((s) => s.card.tmdb_id),
-		[1, 2],
-	)
-	const dealt = next.titles.slice(2)
-	assert.ok(dealt.every((s) => s.part === "wishlist" && s.line === "On your Wishlist"))
+	assert.equal(next.titles[0].card.tmdb_id, 2)
+	assert.equal(next.titles[0].line, "S2 E2 · Episode name 2")
+	const dealt = next.titles.slice(1)
 	assert.ok(!dealt.some((s) => shown.includes(s.card.key)))
-	assert.equal(next.toStart, 40)
+	assert.ok(
+		dealt.every((s) =>
+			s.part === "wishlist" ? s.line === "On your Wishlist" : s.line === "S2 E1 · Episode name 1",
+		),
+	)
 	assert.equal(next.total, 42)
 	// The kept pool served the dice.
 	assert.equal(partsReads, 1)
@@ -400,7 +411,7 @@ test("a member with nothing on their own lists still doesn't wait: the page open
 		hot: hot.read,
 	})
 	const { data, later } = await loadMemberStart(request, member(), reads)
-	assert.deepEqual(data.shows, { titles: [], total: 0, toStart: 0 })
+	assert.deepEqual(data.shows, { titles: [], total: 0 })
 	assert.equal(data.forYou, undefined)
 	assert.equal(data.popular, undefined)
 	assert.ok(later.forYou && later.popular)

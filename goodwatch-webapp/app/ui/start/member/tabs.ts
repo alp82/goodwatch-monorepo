@@ -53,7 +53,7 @@ const RATE: Cta = { label: "Rate a few titles", href: MEMBER_HREF.taste }
 export type TabTitle = {
 	card: TitleCard
 	line?: { text: string; rank?: number; why?: boolean }
-	/** Stays in its place when the dice shuffles the list (Your shows' shows in progress and with news). */
+	/** Stays in its place when the dice shuffles the list (Your shows' show watched most recently, first). */
 	fixed?: boolean
 }
 
@@ -91,13 +91,13 @@ const UNREAD: Strip = {
 	ctas: [],
 }
 
-/** A show of Your shows as a poster: its line, and (but on the Wishlist) its place kept. */
+/** A show of Your shows as a poster: its line, and (the show watched most recently) its place kept. */
 export function showTitle(show: YourShow): TabTitle {
 	const wishlist = show.part === "wishlist"
 	return {
 		card: show.card,
 		...(show.line ? { line: wishlist ? { text: show.line, why: true } : { text: show.line } } : {}),
-		...(wishlist ? {} : { fixed: true }),
+		...(show.latest ? { fixed: true } : {}),
 	}
 }
 
@@ -139,7 +139,8 @@ export function tabsOf(data: MemberStartData, viewer: PathViewer = GUEST): Membe
 							ctas: [{ label: "Find a show", href: MEMBER_HREF.findShow }, BRING],
 						},
 			pending: false,
-			dealFrom: shows?.toStart ?? 0,
+			// The show watched most recently stays first; the dice deals the others from the rest of the pool.
+			dealFrom: shows ? shows.total - shows.titles.filter((show) => show.latest).length : 0,
 		},
 		{
 			key: "wishlist",
@@ -253,8 +254,7 @@ export const movable = (list: MemberTab) => list.titles.filter((title) => !title
 
 /**
  * The list the dice deals anew from its whole pool (api.start.member-list.ts) rather than reordering what the page
- * has: the Wishlist and For you, and Your shows' Wishlist part, while their pool has more titles than the page shows
- * of it.
+ * has: Your shows, the Wishlist and For you, while their pool has more titles than the page shows of it.
  */
 export function dealtKey(list: MemberTab): DealtList | null {
 	const key = DEALT_LISTS.find((dealt) => dealt === list.key)

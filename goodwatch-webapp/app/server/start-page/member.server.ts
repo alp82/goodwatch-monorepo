@@ -19,9 +19,9 @@
 //
 // The Wishlist and For you show a random deal of MEMBER_DEAL_SIZE titles from their whole pool (`dealOrder`), dealt
 // per request (the page is never stored, and the deal travels in the loader's data, so the browser hydrates the
-// same). Your shows keeps its order and shows its Wishlist part in My shows' order. The pools are kept in process
-// memory per member for POOL_KEEP_MS, so the dice's next deal (`dealMemberList`, `dealYourShows`,
-// api.start.member-list.ts) only reads the cards it shows.
+// same). Your shows is dealt the same way from all its parts, weighted toward the shows to watch now, the show
+// watched most recently first (`showDealOrder`). The pools are kept in process memory per member for POOL_KEEP_MS, so
+// the dice's next deal (`dealMemberList`, `dealYourShows`, api.start.member-list.ts) only reads the cards it shows.
 //
 // The page waits for the member's own lists (Your shows, the Wishlist). For you and Popular now are the slow reads
 // (Discover's ranking, the shared ranking and its cards), so they come later in the same response (`later`, streamed
@@ -49,7 +49,9 @@ import {
 	hotTitles,
 	interleave,
 	popularTitles,
+	showDealOrder,
 	showPicks,
+	showPool,
 	trendingFill,
 	yourShows,
 } from "~/ui/start/member/member-data"
@@ -173,7 +175,7 @@ export const POOL_KEEP_MS = 10 * 60 * 1000
 /** The most pools kept (a member has three); the oldest go first. */
 const POOLS_KEPT = 3000
 
-/** A list's pool: the titles the dice deals from, and (Your shows) the shows that stay before them. */
+/** A list's pool: the titles the dice deals from (`picks` for Your shows, with their parts and lines). */
 type Pool = { keys: TitleKey[]; picks: ShowPick[] }
 const pools = new Map<string, Pool & { at: number }>()
 const poolId = (userId: string, list: DealtList) => `${userId}:${list}`
@@ -194,8 +196,8 @@ function keptPool(userId: string, list: DealtList, now: number): Pool | null {
 }
 
 /**
- * The pool of one list, read fresh. For you's movies and shows take turns; empty without a rating. Your shows: the
- * Wishlist's shows not started, in My shows' order, after the shows in progress and with news (`showPicks`).
+ * The pool of one list, read fresh. For you's movies and shows take turns; empty without a rating. Your shows: its
+ * four parts (`showPool`): in progress, something new, the rest of Pick up, the Wishlist's shows not started.
  */
 async function readPool(
 	list: DealtList,
@@ -207,8 +209,11 @@ async function readPool(
 	if (list === "shows") {
 		const { shows } = await reads.tonightParts(ctx, taste, now)
 		return {
-			keys: shows.start.map((show) => titleKey("show", show.id)),
-			picks: showPicks(shows),
+			keys: [],
+			picks: showPool(
+				showPicks(shows),
+				shows.start.map((show) => show.id),
+			),
 		}
 	}
 	if (list === "wishlist") return { keys: await reads.wishlist(ctx, taste), picks: [] }
@@ -265,34 +270,28 @@ async function deal(
 }
 
 /**
- * Your shows from its pool: the shows in progress and with news in their order, then Wishlist shows in `toStart`'s
- * order (My shows' order on the page, a deal for the dice) for the places left. One card read for all of them.
+ * A deal of Your shows from its pool (`showDealOrder`): the show watched most recently first, then MEMBER_DEAL_SIZE
+ * in all drawn from every part, weighted toward the shows to watch now, the shows of `shown` last. One card read.
  */
 async function showsOf(
 	pool: Pool,
-	toStart: readonly TitleKey[],
+	shown: readonly TitleKey[],
 	ctx: ViewerContext,
 	taste: Taste,
 	reads: MemberStartReads,
+	random: () => number,
 ): Promise<YourShows> {
-	const picks = pool.picks.slice(0, MEMBER_DEAL_SIZE + SPARE_CARDS)
-	const room = Math.max(0, MEMBER_DEAL_SIZE - picks.length)
-	const starts = room ? toStart.slice(0, room + SPARE_CARDS) : []
+	const ids = new Set(
+		shown.map(parseTitleKey).flatMap((key) => (key.mediaType === "show" ? [key.tmdbId] : [])),
+	)
+	const order = showDealOrder(pool.picks, ids, random).slice(0, MEMBER_DEAL_SIZE + SPARE_CARDS)
 	const byKey = await cardsOf(
-		[...picks.map((pick) => titleKey("show", pick.id)), ...starts],
+		order.map((pick) => titleKey("show", pick.id)),
 		ctx,
 		taste,
 		reads,
 	)
-	return {
-		titles: yourShows(
-			picks,
-			starts.map((key) => parseTitleKey(key).tmdbId),
-			byKey,
-		),
-		total: pool.picks.length + pool.keys.length,
-		toStart: pool.keys.length,
-	}
+	return { titles: yourShows(order, byKey, random), total: pool.picks.length }
 }
 
 /**
@@ -313,8 +312,8 @@ export async function dealMemberList(
 }
 
 /**
- * The dice's next Your shows: the shows in progress and with news stay as they are; the Wishlist part is a random
- * deal of all the Wishlist's shows not started, the ones on screen (`shown`) last.
+ * The dice's next Your shows: a new weighted deal of its whole pool, the show watched most recently still first, the
+ * shows on screen (`shown`) last.
  */
 export async function dealYourShows(
 	request: Request,
@@ -326,7 +325,7 @@ export async function dealYourShows(
 ): Promise<YourShows> {
 	const [ctx, taste] = await Promise.all([reads.viewer(request, userId), reads.taste(userId)])
 	const pool = await poolOf(userId, "shows", ctx, taste, reads, now)
-	return showsOf(pool, dealOrder(pool.keys, new Set(shown), random), ctx, taste, reads)
+	return showsOf(pool, shown, ctx, taste, reads, random)
 }
 
 /**
@@ -382,11 +381,9 @@ export async function loadMemberStart(
 			keepPool(userId, list, pool, now)
 			return pool
 		})
-	// Your shows in its own order: the Wishlist part in My shows' order, not dealt.
-	const shows = both.then(async ([ctx, t]) => {
-		const pool = await fresh("shows", ctx, t)
-		return showsOf(pool, pool.keys, ctx, t, reads)
-	})
+	const shows = both.then(async ([ctx, t]) =>
+		showsOf(await fresh("shows", ctx, t), [], ctx, t, reads, random),
+	)
 	const dealt = (list: Exclude<DealtList, "shows">) =>
 		both.then(async ([ctx, t]) => deal(await fresh(list, ctx, t), [], ctx, t, reads, random))
 	const wishlist = dealt("wishlist")

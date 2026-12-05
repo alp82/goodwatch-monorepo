@@ -1,5 +1,5 @@
-// Your shows' and Popular now's parts (member-data.ts): which show goes in which part and in what order, the line
-// each part says, and how Popular now fills its ranking with the week's trending titles.
+// Your shows' and Popular now's parts (member-data.ts): which show goes in which part, the line each part says, how
+// Your shows takes its sixteen from a deal, and how Popular now fills its ranking with the week's trending titles.
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../../../server/title-filter/test-alias.ts"
@@ -11,11 +11,12 @@ const {
 	newsLine,
 	popularTitles,
 	showPicks,
+	showPool,
 	trendingFill,
 	trendingLine,
 	yourShows,
 } = await import("./member-data.ts")
-const { card } = await import("./member-fixtures.test-support.ts")
+const { card, seeded } = await import("./member-fixtures.test-support.ts")
 
 const at = (day: string) => Date.parse(`${day}T20:00:00Z`)
 const show = (id: number) => 2e12 + id
@@ -64,9 +65,11 @@ test("new since the last watch: the Next episode aired after the day of the last
 	assert.ok(!newSinceLastWatch(row(1, "next", "2026-06-01", [2, 1, null])))
 })
 
-test("Your shows: in progress in Continue's order, then the news freshest first, then the rest of Pick up", () => {
+test("Your shows' parts: in progress (the one watched most recently first), the news freshest first, the rest of Pick up", () => {
 	const picks = showPicks({
 		continue: [
+			// Continue puts the freshest Next episode first; the show watched most recently leads Your shows.
+			row(8, "next", "2026-11-02", [3, 2, "2026-11-25"]),
 			row(1, "next", "2026-12-03", [1, 3, "2026-11-01"]),
 			row(2, "seenNew", "2026-01-01", [4, 1, "2026-11-28"]),
 			row(3, "next", "2026-11-30", null),
@@ -84,52 +87,75 @@ test("Your shows: in progress in Continue's order, then the news freshest first,
 		],
 	})
 	assert.deepEqual(
-		picks.map((pick) => [pick.id, pick.part, pick.line]),
+		picks.map((pick) => [pick.id, pick.part, pick.line, !!pick.latest]),
 		[
-			[1, "watching", "S1 E3"],
-			[3, "watching", null],
-			[4, "new", "New · S2 E6"],
-			[2, "new", "New season · S4 E1"],
-			[5, "new", "New · S2 E3"],
-			[6, "pickUp", "S1 E2"],
-			[7, "pickUp", null],
+			[1, "watching", "S1 E3", true],
+			[8, "watching", "S3 E2", false],
+			[3, "watching", null, false],
+			[4, "new", "New · S2 E6", false],
+			[2, "new", "New season · S4 E1", false],
+			[5, "new", "New · S2 E3", false],
+			[6, "pickUp", "S1 E2", false],
+			[7, "pickUp", null, false],
 		],
 	)
 })
 
-test("Your shows fills to sixteen with Wishlist shows, each once, leaving out a show without a card", () => {
+test("Your shows' pool: every part, then the Wishlist shows not started, each show once", () => {
 	const picks = [
-		{ id: 1, part: "watching" as const, line: "S1 E3" },
+		{ id: 1, part: "watching" as const, line: "S1 E3", latest: true as const },
 		{ id: 2, part: "new" as const, line: "New season · S2 E1" },
 		{ id: 3, part: "pickUp" as const, line: null },
 	]
-	const toStart = [3, 10, 11, ...Array.from({ length: 30 }, (_, i) => 100 + i)]
-	const cards = new Map(
-		[1, 2, 3, 10, ...Array.from({ length: 30 }, (_, i) => 100 + i)].map((id) => [
-			show(id),
-			card("show", id),
-		]),
-	)
-	const shows = yourShows(picks, toStart, cards)
-	assert.equal(shows.length, MEMBER_DEAL_SIZE)
 	assert.deepEqual(
-		shows.slice(0, 5).map((s) => [s.card.tmdb_id, s.part, s.line]),
+		showPool(picks, [3, 10, 11]).map((pick) => [pick.id, pick.part, pick.line]),
 		[
 			[1, "watching", "S1 E3"],
 			[2, "new", "New season · S2 E1"],
 			[3, "pickUp", null],
-			// 3 again is left out, 11 has no card.
+			// 3 again is left out.
 			[10, "wishlist", "On your Wishlist"],
-			[100, "wishlist", "On your Wishlist"],
+			[11, "wishlist", "On your Wishlist"],
 		],
 	)
-	// More picks than places: the first sixteen, no Wishlist show.
-	const many = Array.from({ length: 20 }, (_, i) => ({
-		id: 100 + i,
-		part: "watching" as const,
-		line: null,
-	}))
-	assert.ok(yourShows(many, [10], cards).every((s) => s.part === "watching"))
+	assert.deepEqual(showPool([], []), [])
+})
+
+test("Your shows takes sixteen of a deal's order with a card, the latest first and the rest in a new order", () => {
+	const order = [
+		{ id: 1, part: "watching" as const, line: "S1 E3", latest: true as const },
+		{ id: 2, part: "new" as const, line: "New season · S2 E1" },
+		{ id: 11, part: "wishlist" as const, line: "On your Wishlist" },
+		...Array.from({ length: 30 }, (_, i) => ({
+			id: 100 + i,
+			part: "wishlist" as const,
+			line: "On your Wishlist",
+		})),
+	]
+	const cards = new Map(
+		[1, 2, ...Array.from({ length: 30 }, (_, i) => 100 + i)].map((id) => [
+			show(id),
+			card("show", id),
+		]),
+	)
+	const shows = yourShows(order, cards, seeded(3))
+	assert.equal(shows.length, MEMBER_DEAL_SIZE)
+	assert.deepEqual(
+		[shows[0].card.tmdb_id, shows[0].part, shows[0].line, shows[0].latest],
+		[1, "watching", "S1 E3", true],
+	)
+	// 11 has no card: the next one takes its place. The sixteen are the order's first fifteen with a card after the latest.
+	const ids = shows.map((s) => s.card.tmdb_id)
+	assert.deepEqual(
+		[...ids].sort((a, b) => a - b),
+		[1, 2, ...Array.from({ length: 14 }, (_, i) => 100 + i)],
+	)
+	assert.notDeepEqual(ids.slice(1), [2, ...Array.from({ length: 14 }, (_, i) => 100 + i)])
+	assert.equal(shows.find((s) => s.card.tmdb_id === 2)?.line, "New season · S2 E1")
+	assert.ok(shows.slice(1).every((s) => !s.latest))
+	// Without a card for the latest, no show is kept first.
+	const without = new Map([...cards].filter(([key]) => key !== show(1)))
+	assert.ok(yourShows(order, without, seeded(4)).every((s) => !s.latest))
 })
 
 test("Popular now: the ranking with its places, then trending titles not in it that fit, with where they trend", () => {

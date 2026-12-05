@@ -31,11 +31,16 @@ export function card(
 
 const range = (from: number, n: number) => Array.from({ length: n }, (_, i) => from + i)
 
-/** Your shows: two in progress, one with a new season, then Wishlist shows (`n` in all). */
+/** Your shows: two in progress (the first watched most recently), one with a new season, then Wishlist shows (`n` in all). */
 const shows = (n: number): YourShow[] =>
 	range(1, n).map((id) =>
 		id <= 2
-			? { card: card("show", id), part: "watching", line: `S1 E${id} · Pilot` }
+			? {
+					card: card("show", id),
+					part: "watching",
+					line: `S1 E${id} · Pilot`,
+					...(id === 1 ? { latest: true as const } : {}),
+				}
 			: id === 3
 				? { card: card("show", id), part: "new", line: "New season · S2 E1" }
 				: { card: card("show", id), part: "wishlist", line: "On your Wishlist" },
@@ -54,12 +59,12 @@ const popular = (n: number, ranked = 10) =>
 const list = <T>(titles: T[], total = titles.length) => ({ titles, total })
 
 /**
- * Everything on every list: sixteen of each, Your shows with 13 of its 30 Wishlist shows, a deal of sixteen from the
+ * Everything on every list: sixteen of each, Your shows with sixteen of its 33 shows, a deal of sixteen from the
  * Wishlist and For you (more in all), 905 ratings, Hot on socials on.
  */
 export const FULL: MemberStartData = {
 	ratings: 905,
-	shows: { ...list(shows(16), 33), toStart: 30 },
+	shows: list(shows(16), 33),
 	wishlist: list(movies(16), 40),
 	forYou: list(forYou(16), 160),
 	hotOn: true,
@@ -70,13 +75,13 @@ export const FULL: MemberStartData = {
 export const FEW: MemberStartData = {
 	...FULL,
 	ratings: 4,
-	shows: { ...list(shows(1)), toStart: 0 },
+	shows: list(shows(1)),
 	wishlist: list(movies(2)),
 	forYou: list(forYou(9)),
 }
 
 /** No shows at all. */
-export const NO_SHOWS: MemberStartData = { ...FULL, shows: { ...list([]), toStart: 0 } }
+export const NO_SHOWS: MemberStartData = { ...FULL, shows: list([]) }
 
 /** An empty Wishlist. */
 export const NO_WISHLIST: MemberStartData = { ...FULL, wishlist: list([]) }
@@ -85,7 +90,7 @@ export const NO_WISHLIST: MemberStartData = { ...FULL, wishlist: list([]) }
 export const NEW: MemberStartData = {
 	...FULL,
 	ratings: 0,
-	shows: { ...list([]), toStart: 0 },
+	shows: list([]),
 	wishlist: list([]),
 	forYou: list([]),
 }
