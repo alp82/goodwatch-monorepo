@@ -163,7 +163,9 @@ function buildSitemap(request: Request, version: string): Promise<string> {
 		}
 		const paths = capUrls(urls)
 		const prints = new Map<string, string>()
-		for (const url of urls) if (url.print && !prints.has(url.path)) prints.set(url.path, url.print)
+		// An empty print (an index whose places are still loading) is a print too: every listed page gets a date.
+		for (const url of urls)
+			if (url.print !== undefined && !prints.has(url.path)) prints.set(url.path, url.print)
 		// Without the stored dates (Valkey unreachable) the sitemap goes out undated, and is built again later.
 		// A build without the trope directory or a country's availability doesn't store its dates.
 		const ready = !incomplete && !loading.streaming

@@ -60,3 +60,14 @@ test("an incomplete build reads the days but stores nothing", async () => {
 test("without Valkey the build fails, so the sitemap goes out undated and is built again", async () => {
 	await assert.rejects(browseLastmods(paths, prints, true, null, "2026-12-05"))
 })
+
+test("an empty print still dates its page", async () => {
+	const dates = await browseLastmods(
+		["/movies/decades"],
+		new Map([["/movies/decades", ""]]),
+		true,
+		memoryStore(),
+		"2026-12-05",
+	)
+	assert.equal(dates.get("/movies/decades"), "2026-12-05")
+})
