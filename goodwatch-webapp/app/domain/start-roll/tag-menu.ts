@@ -19,12 +19,16 @@ export function sizeAfterChoice(tags: number, slot: number | "add"): number | nu
 
 /**
  * The tags a word chosen in this slot leaves the roll with, or null when it can't go there. The word takes the
- * tapped tag's place (or joins the roll, for "add"). A roll holds one genre, so a genre chosen while the roll keeps
- * another takes that genre's place too: the tapped tag goes as well ("Funny sci-fi shows with an affably evil
+ * tapped tag's place (or joins the roll, for "add"). A roll holds one genre, era, place, theme and style (only moods
+ * and tropes pair with their own kind, `mayJoin`), so a word of such a kind chosen while the roll keeps another of
+ * its kind takes that one's place too: the tapped tag goes as well ("Funny sci-fi shows with an affably evil
  * villain", Affably Evil's menu, Animation: "Funny animated shows"), and stays only when the roll would otherwise be
  * left with one tag (a roll of a genre and Affably Evil becomes Animation and Affably Evil; "Add" on a roll of two
- * swaps its genre).
+ * swaps its tag of that kind). So every kind has its tab whatever the roll holds.
  */
+/** The kinds a roll may hold two of ("Cozy and romantic", two tropes said as one phrase); every other kind, one. */
+const PAIRS_WITH_OWN_KIND: ReadonlySet<Ingredient["family"]> = new Set(["mood", "trope"])
+
 export function partsAfterChoice(
 	own: readonly Ingredient[],
 	slot: number | "add",
@@ -33,10 +37,12 @@ export function partsAfterChoice(
 	if (sizeAfterChoice(own.length, slot) === null) return null
 	if (own.some((part) => part.family === word.family && part.slug === word.slug)) return null
 	let keep = slot === "add" ? [...own] : own.filter((_, i) => i !== slot)
-	const genre = word.family === "genre" ? keep.find((part) => part.family === "genre") : undefined
-	if (genre) {
-		const without = keep.filter((part) => part !== genre)
-		keep = without.length + 1 >= MIN_TAGS ? without : own.filter((part) => part !== genre)
+	const same = PAIRS_WITH_OWN_KIND.has(word.family)
+		? undefined
+		: keep.find((part) => part.family === word.family)
+	if (same) {
+		const without = keep.filter((part) => part !== same)
+		keep = without.length + 1 >= MIN_TAGS ? without : own.filter((part) => part !== same)
 	}
 	if (!mayJoin(keep, word)) return null
 	const parts = [...keep, word]

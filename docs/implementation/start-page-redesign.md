@@ -171,7 +171,9 @@ can be.
   six rows of three without a scrollbar on a desktop; tropes stand two to a row, so their 18 scroll, and "Many more
   tropes: search for one" says the rest are a search away. Moods in the site's order, eras by year, the other kinds
   the best first (written mixes, tropes whose name says itself, the most well-known titles; insiders' tropes last).
-- **One genre a roll** (`partsAfterChoice`): a genre chosen in another tag's place also takes the place of the
+- **One genre, era, place, theme and style a roll** (`partsAfterChoice`; moods and tropes pair with their own
+  kind): such a word chosen in another tag's place also takes the place of the roll's tag of that kind, so every
+  kind keeps its tab. For a genre: it takes the place of the
   roll's genre ("Funny" + "Sci-Fi & Fantasy" + "Affably Evil", Affably Evil's menu, Animation: "Funny animated
   shows"); the tapped tag stays only when the roll would otherwise be left with one tag. "Add" on a roll with a genre
   swaps the genre. The menu's line says it: "Genres in place of Affably Evil and Sci-Fi & Fantasy".

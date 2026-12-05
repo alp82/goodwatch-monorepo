@@ -54,7 +54,7 @@ const p = (family: Ingredient["family"], slug: string): Ingredient => ({ family,
 const said = (parts: Ingredient[] | null) =>
 	parts?.map((part) => `${part.family}:${part.slug}`).sort() ?? null
 
-test("a choice takes the tapped tag's place; a genre takes the roll's genre's place too", () => {
+test("a choice takes the tapped tag's place; a genre (or any kind a roll holds one of) takes its namesake's place too", () => {
 	const funny = p("mood", "funny")
 	const scifi = p("genre", "sci-fi-fantasy")
 	const evil = p("trope", "affably-evil")
@@ -84,6 +84,23 @@ test("a choice takes the tapped tag's place; a genre takes the roll's genre's pl
 	// "Add" a genre to a roll that has one: it swaps the genre (still two tags).
 	assert.deepEqual(said(partsAfterChoice([funny, scifi], "add", p("genre", "crime"))), [
 		"genre:crime",
+		"mood:funny",
+	])
+	// Every kind a roll holds one of works the same way: a style in Affably Evil's place takes Spectacle's place too.
+	const spectacle = p("style", "spectacle")
+	assert.deepEqual(said(partsAfterChoice([funny, spectacle, evil], 2, p("style", "slow-burn"))), [
+		"mood:funny",
+		"style:slow-burn",
+	])
+	// "Add" a style to a roll that has one: it swaps the style.
+	assert.deepEqual(said(partsAfterChoice([funny, spectacle], "add", p("style", "slow-burn"))), [
+		"mood:funny",
+		"style:slow-burn",
+	])
+	// Moods and tropes still pair with their own kind: a mood in the trope's place keeps the roll's mood.
+	assert.deepEqual(said(partsAfterChoice(three, 2, p("mood", "dark"))), [
+		"genre:sci-fi-fantasy",
+		"mood:dark",
 		"mood:funny",
 	])
 	// What says one thing twice, or is already there, is no choice; nor is a fourth tag.

@@ -369,11 +369,13 @@ export function TagMenu({
 
 	const label = tag ? `Change ${tag.name}` : "Add a third tag"
 	const others = joinNames(view.others)
-	// A roll holds one genre: on the genre tab a choice may also take the roll's genre's place.
-	const firstGenre = view.tab === "genre" ? view.items[0] : undefined
-	const replaced = firstGenre
+	// A roll holds one genre, era, place, theme and style: on such a tab a choice may also take the place of the
+	// roll's tag of that kind.
+	const firstChoice =
+		view.tab !== "best" && view.tab !== "mood" && view.tab !== "trope" ? view.items[0] : undefined
+	const replaced = firstChoice
 		? roll.tags.filter(
-				(old) => !firstGenre.tags.some((next) => next.kind === old.kind && next.key === old.key),
+				(old) => !firstChoice.tags.some((next) => next.kind === old.kind && next.key === old.key),
 			)
 		: []
 	const marked = active >= 0 ? view.items[active]?.label : null
@@ -387,7 +389,7 @@ export function TagMenu({
 			: view.tab === "best"
 				? `Good with ${others}`
 				: replaced.some((old) => old !== tag)
-					? `Genres in place of ${joinNames(replaced.map((old) => old.name))}`
+					? `${MENU_TAB_NAME[view.tab]}s in place of ${joinNames(replaced.map((old) => old.name))}`
 					: `${MENU_TAB_NAME[view.tab]}s that go with ${others}`)
 
 	const search = (sheet: boolean) => (
