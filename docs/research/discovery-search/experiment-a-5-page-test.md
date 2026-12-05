@@ -102,6 +102,7 @@ Similar gains in both arms or movement overlapping a core update suggest common 
 | Actual reading date (UTC) | Phase | Indexed test / control | Fresh post-treatment crawls test / control | Query evidence / decision |
 | --- | --- | --- | --- | --- |
 | 2026-12-04 | Baseline | 0 / 0 | Not applicable | No reported rows Nov 25–Dec 1; proceed with five-page treatment |
+| 2026-12-05 17:08 UTC | Per-URL sitemap lastmod from content fingerprints (2606b262b..e3dea2269), first dated sitemaps d3ca1d6d1 | Sitewide: every title, person, landing and Browse URL dated by the same rule; all ten cohort URLs got 2026-12-05 like every other title (first fingerprint run), no special-casing | Shared crawl-hint change for both arms; later dates move only when a page's fingerprint changes |
 
 Planned first Saturday checks: December 5 (partial-day exposure only), 12, 19, 26; January 2, 9, 16, 23, 30. These are **planned**, not completed readings. Six-week checkpoint January 15, 2027, reviewed with January 16's Saturday reading; eight-week hard stop January 29, reviewed January 30. These checkpoints are anchored to the verified December 4 exposure timestamp.
 
