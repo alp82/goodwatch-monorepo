@@ -47,14 +47,11 @@ export const SHOW_PART_WEIGHTS: Readonly<Record<ShowPart, number>> = {
 	wishlist: 1,
 }
 
-/**
- * A show of Your shows before its card is read: its part and the line under it. `latest`: the show in progress the
- * member watched most recently, which every deal puts first.
- */
-export type ShowPick = { id: number; part: ShowPart; line: string | null; latest?: true }
+/** A show of Your shows before its card is read: its part and the line under it. */
+export type ShowPick = { id: number; part: ShowPart; line: string | null }
 
-/** A show of Your shows, with the line under it; `latest` stays first. */
-export type YourShow = { card: TitleCard; part: ShowPart; line: string | null; latest?: true }
+/** A show of Your shows, with the line under it. */
+export type YourShow = { card: TitleCard; part: ShowPart; line: string | null }
 
 /** A list's first titles and how many it has in all. */
 export type MemberList<T> = { titles: T[]; total: number }
@@ -191,8 +188,8 @@ export function newSinceLastWatch(
 export const WISHLIST_LINE = "On your Wishlist"
 
 /**
- * Your shows before the Wishlist part, each once: the shows in progress (Continue's Watching rows, the one watched
- * most recently first and `latest`, then Continue's order), then the shows with something new (a Seen show with new
+ * Your shows before the Wishlist part, each once: the shows in progress (Continue's Watching rows, in Continue's
+ * order), then the shows with something new (a Seen show with new
  * episodes, a Pick up show whose Next episode aired after the last watch), freshest first, then the rest of Pick up,
  * most recent first.
  */
@@ -205,12 +202,6 @@ export function showPicks(shows: Pick<MyShows, "continue" | "pickUp">): ShowPick
 			return true
 		})
 	const inProgress = once(shows.continue.filter((row) => row.kind !== "seenNew"))
-	const latest = inProgress.reduce<MyShowsRow | undefined>(
-		(best, row) =>
-			!best || (row.activeAt ?? -Infinity) > (best.activeAt ?? -Infinity) ? row : best,
-		undefined,
-	)
-	const watching = latest ? [latest, ...inProgress.filter((row) => row !== latest)] : []
 	const news = once(
 		[
 			...shows.continue.filter((row) => row.kind === "seenNew"),
@@ -220,12 +211,7 @@ export function showPicks(shows: Pick<MyShows, "continue" | "pickUp">): ShowPick
 	const quiet = once(shows.pickUp)
 	const episode = (row: MyShowsRow) => (row.next ? episodeLine(row.next) : null)
 	return [
-		...watching.map((row) => ({
-			id: row.id,
-			part: "watching" as const,
-			line: episode(row),
-			...(row === latest ? { latest: true as const } : {}),
-		})),
+		...inProgress.map((row) => ({ id: row.id, part: "watching" as const, line: episode(row) })),
 		...news.map((row) => ({ id: row.id, part: "new" as const, line: newsLine(row) })),
 		...quiet.map((row) => ({ id: row.id, part: "pickUp" as const, line: episode(row) })),
 	]
@@ -245,8 +231,7 @@ export function showPool(picks: readonly ShowPick[], toStart: readonly number[])
 }
 
 /**
- * The order to deal Your shows from: the `latest` show first, then the others in a weighted random order (each part
- * as likely as SHOW_PART_WEIGHTS says: a draw without replacement, Efraimidis and Spirakis' keys), the shows of
+ * The order to deal Your shows from: a weighted random order (each part as likely as SHOW_PART_WEIGHTS says: a draw without replacement, Efraimidis and Spirakis' keys), the shows of
  * `shown` (the deal on screen) after all the others, so the next deal brings other shows up while the pool has any.
  */
 export function showDealOrder(
@@ -254,23 +239,20 @@ export function showDealOrder(
 	shown: ReadonlySet<number>,
 	random: () => number = Math.random,
 ): ShowPick[] {
-	const latest = pool.find((pick) => pick.latest)
 	const drawn = (picks: readonly ShowPick[]) =>
 		picks
 			.map((pick) => ({ pick, key: random() ** (1 / SHOW_PART_WEIGHTS[pick.part]) }))
 			.sort((a, b) => b.key - a.key)
 			.map(({ pick }) => pick)
-	const rest = pool.filter((pick) => pick !== latest)
 	return [
-		...(latest ? [latest] : []),
-		...drawn(rest.filter((pick) => !shown.has(pick.id))),
-		...drawn(rest.filter((pick) => shown.has(pick.id))),
+		...drawn(pool.filter((pick) => !shown.has(pick.id))),
+		...drawn(pool.filter((pick) => shown.has(pick.id))),
 	]
 }
 
 /**
- * Your shows from a deal's order (`showDealOrder`): its first MEMBER_DEAL_SIZE shows with a card, each once, the
- * `latest` one first and the others in a random order (the draw favours the shows to watch now; their places don't).
+ * Your shows from a deal's order (`showDealOrder`): its first MEMBER_DEAL_SIZE shows with a card, each once, in a
+ * random order (the draw favours the shows to watch now; their places don't).
  * A show without a card is left out and the next one takes its place.
  */
 export function yourShows(
@@ -284,16 +266,10 @@ export function yourShows(
 		const card = cards.get(titleKey("show", pick.id))
 		if (!card || seen.has(pick.id)) continue
 		seen.add(pick.id)
-		shows.push({
-			card,
-			part: pick.part,
-			line: pick.line,
-			...(pick.latest ? { latest: true as const } : {}),
-		})
+		shows.push({ card, part: pick.part, line: pick.line })
 		if (shows.length === MEMBER_DEAL_SIZE) break
 	}
-	const first = shows[0]?.latest ? shows.slice(0, 1) : []
-	return [...first, ...shuffled(shows.slice(first.length), random)]
+	return shuffled(shows, random)
 }
 
 /** One hot title before its card is read. */

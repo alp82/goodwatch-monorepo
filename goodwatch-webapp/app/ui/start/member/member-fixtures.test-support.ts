@@ -31,7 +31,7 @@ export function card(
 
 const range = (from: number, n: number) => Array.from({ length: n }, (_, i) => from + i)
 
-/** Your shows: two in progress (the first watched most recently), one with a new season, then Wishlist shows (`n` in all). */
+/** Your shows: two in progress, one with a new season, then Wishlist shows (`n` in all). */
 const shows = (n: number): YourShow[] =>
 	range(1, n).map((id) =>
 		id <= 2
@@ -39,7 +39,6 @@ const shows = (n: number): YourShow[] =>
 					card: card("show", id),
 					part: "watching",
 					line: `S1 E${id} · Pilot`,
-					...(id === 1 ? { latest: true as const } : {}),
 				}
 			: id === 3
 				? { card: card("show", id), part: "new", line: "New season · S2 E1" }

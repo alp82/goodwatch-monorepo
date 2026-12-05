@@ -19,8 +19,8 @@
 //
 // The Wishlist and For you show a random deal of MEMBER_DEAL_SIZE titles from their whole pool (`dealOrder`), dealt
 // per request (the page is never stored, and the deal travels in the loader's data, so the browser hydrates the
-// same). Your shows is dealt the same way from all its parts, weighted toward the shows to watch now, the show
-// watched most recently first (`showDealOrder`). The pools are kept in process memory per member for POOL_KEEP_MS, so
+// same). Your shows is dealt the same way from all its parts, weighted toward the shows to watch now
+// (`showDealOrder`). The pools are kept in process memory per member for POOL_KEEP_MS, so
 // the dice's next deal (`dealMemberList`, `dealYourShows`, api.start.member-list.ts) only reads the cards it shows.
 //
 // The page waits for the member's own lists (Your shows, the Wishlist). For you and Popular now are the slow reads
@@ -270,8 +270,7 @@ async function deal(
 }
 
 /**
- * A deal of Your shows from its pool (`showDealOrder`): the show watched most recently first, then MEMBER_DEAL_SIZE
- * in all drawn from every part, weighted toward the shows to watch now, the shows of `shown` last. One card read.
+ * A deal of Your shows from its pool (`showDealOrder`): MEMBER_DEAL_SIZE drawn from every part, weighted toward the shows to watch now, the shows of `shown` last. One card read.
  */
 async function showsOf(
 	pool: Pool,
@@ -312,8 +311,8 @@ export async function dealMemberList(
 }
 
 /**
- * The dice's next Your shows: a new weighted deal of its whole pool, the show watched most recently still first, the
- * shows on screen (`shown`) last.
+ * The dice's next Your shows: a new weighted deal of its whole pool, the shows on screen (`shown`)
+ * last.
  */
 export async function dealYourShows(
 	request: Request,

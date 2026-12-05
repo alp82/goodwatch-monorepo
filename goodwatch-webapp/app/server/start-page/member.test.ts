@@ -138,15 +138,13 @@ test("reads every list and shapes it for the start", async () => {
 	const { reads } = fakeReads()
 	const start = await settled(await loadMemberStart(request, member(), reads))
 	assert.equal(start.ratings, 40)
-	// Every part, each show with its line (a show without a next episode has none): the show watched most recently
-	// first, the others dealt.
+	// Every part, each show with its line (a show without a next episode has none), in a dealt order.
 	const shows = start.shows?.titles.map((s) => [s.card.tmdb_id, s.part, s.line]) ?? []
-	assert.deepEqual(shows[0], [2, "watching", "S2 E2 · Episode name 2"])
-	assert.equal(start.shows?.titles[0].latest, true)
 	assert.deepEqual(
-		shows.slice(1).sort((a, b) => Number(a[0]) - Number(b[0])),
+		[...shows].sort((a, b) => Number(a[0]) - Number(b[0])),
 		[
 			[1, "watching", "S2 E1 · Episode name 1"],
+			[2, "watching", "S2 E2 · Episode name 2"],
 			[3, "pickUp", null],
 			[50, "wishlist", "On your Wishlist"],
 		],
@@ -247,8 +245,8 @@ test("a failed read leaves its list null and the rest of the start", async () =>
 	}
 })
 
-test("Your shows deals sixteen of all its parts, the show watched most recently first; one card read for them", async () => {
-	// Thirteen in progress (13 watched most recently), three with a new season, four left in Pick up, ten Wishlist shows.
+test("Your shows deals sixteen of all its parts, no show kept first; one card read for them", async () => {
+	// Thirteen in progress, three with a new season, four left in Pick up, ten Wishlist shows.
 	const inProgress = Array.from({ length: 13 }, (_, i) => row(i + 1, 100 + i))
 	const news = [21, 22, 23].map((id) => ({ ...row(id, 5), kind: "seenNew" }) as MyShowsRow)
 	const quiet = [31, 32, 33, 34].map((id) => row(id, 1))
@@ -268,19 +266,19 @@ test("Your shows deals sixteen of all its parts, the show watched most recently 
 		const ids = start.shows?.titles.map((s) => s.card.tmdb_id) ?? []
 		assert.equal(ids.length, MEMBER_DEAL_SIZE)
 		assert.equal(new Set(ids).size, MEMBER_DEAL_SIZE)
-		assert.equal(ids[0], 13)
 		assert.equal(start.shows?.total, 30)
 		deals.push(ids)
 	}
-	// The deals differ, and every part comes up: a quiet Pick up show and a Wishlist show too.
+	// The deals differ, open with different shows, and every part comes up: a quiet Pick up show and a Wishlist show too.
 	assert.ok(new Set(deals.map((ids) => ids.join())).size > 25)
+	assert.ok(new Set(deals.map((ids) => ids[0])).size > 5)
 	const all = new Set(deals.flat())
 	for (const id of [1, 21, 31, 60, 69]) assert.ok(all.has(id), `${id}`)
 	// Sixteen and a few spare.
 	assert.ok(asked.includes("cards:20"))
 })
 
-test("the dice on Your shows deals a new sixteen from the whole pool, the show watched most recently still first", async () => {
+test("the dice on Your shows deals a new sixteen from the whole pool", async () => {
 	const userId = member()
 	const toStart = Array.from({ length: 40 }, (_, i) => ({ id: 600 + i }))
 	let partsReads = 0
@@ -299,18 +297,15 @@ test("the dice on Your shows deals a new sixteen from the whole pool, the show w
 	const { data } = await loadMemberStart(request, userId, reads, 0, seeded(1))
 	const first = data.shows?.titles ?? []
 	assert.equal(first.length, MEMBER_DEAL_SIZE)
-	assert.equal(first[0].card.tmdb_id, 2)
-	// The page sends the shows the dice moves: all but the first.
-	const shown = first.slice(1).map((s) => s.card.key)
+	// The page sends every show on screen.
+	const shown = first.map((s) => s.card.key)
 	const next = await dealYourShows(request, userId, shown, reads, seeded(2), 1000)
 	assert.equal(next.titles.length, MEMBER_DEAL_SIZE)
-	assert.equal(next.titles[0].card.tmdb_id, 2)
-	assert.equal(next.titles[0].line, "S2 E2 · Episode name 2")
-	const dealt = next.titles.slice(1)
-	assert.ok(!dealt.some((s) => shown.includes(s.card.key)))
+	assert.ok(!next.titles.some((s) => shown.includes(s.card.key)))
+	const lines: Record<number, string> = { 1: "S2 E1 · Episode name 1", 2: "S2 E2 · Episode name 2" }
 	assert.ok(
-		dealt.every((s) =>
-			s.part === "wishlist" ? s.line === "On your Wishlist" : s.line === "S2 E1 · Episode name 1",
+		next.titles.every((s) =>
+			s.part === "wishlist" ? s.line === "On your Wishlist" : s.line === lines[s.card.tmdb_id],
 		),
 	)
 	assert.equal(next.total, 42)

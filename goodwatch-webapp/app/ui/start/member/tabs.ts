@@ -53,7 +53,7 @@ const RATE: Cta = { label: "Rate a few titles", href: MEMBER_HREF.taste }
 export type TabTitle = {
 	card: TitleCard
 	line?: { text: string; rank?: number; why?: boolean }
-	/** Stays in its place when the dice shuffles the list (Your shows' show watched most recently, first). */
+	/** Stays in its place when the dice shuffles the list. */
 	fixed?: boolean
 }
 
@@ -91,13 +91,12 @@ const UNREAD: Strip = {
 	ctas: [],
 }
 
-/** A show of Your shows as a poster: its line, and (the show watched most recently) its place kept. */
+/** A show of Your shows as a poster, with its line. */
 export function showTitle(show: YourShow): TabTitle {
 	const wishlist = show.part === "wishlist"
 	return {
 		card: show.card,
 		...(show.line ? { line: wishlist ? { text: show.line, why: true } : { text: show.line } } : {}),
-		...(show.latest ? { fixed: true } : {}),
 	}
 }
 
@@ -139,8 +138,8 @@ export function tabsOf(data: MemberStartData, viewer: PathViewer = GUEST): Membe
 							ctas: [{ label: "Find a show", href: MEMBER_HREF.findShow }, BRING],
 						},
 			pending: false,
-			// The show watched most recently stays first; the dice deals the others from the rest of the pool.
-			dealFrom: shows ? shows.total - shows.titles.filter((show) => show.latest).length : 0,
+			// The dice deals a fresh sixteen from the whole pool.
+			dealFrom: shows?.total ?? 0,
 		},
 		{
 			key: "wishlist",

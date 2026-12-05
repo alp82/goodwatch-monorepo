@@ -4,7 +4,7 @@
 // /api/start/member-list?list=wishlist&shown=key,key  ->  { titles, total }: MEMBER_DEAL_SIZE of the member's titles,
 // leaving out the ones on screen (`shown`, their title keys) while the list has others.
 // /api/start/member-list?list=shows&shown=key,key  ->  { titles, total }: Your shows dealt anew from all its parts,
-// weighted toward the shows to watch now, the show watched most recently still first.
+// weighted toward the shows to watch now.
 import { type LoaderFunctionArgs, json } from "@remix-run/node"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { rateLimiter } from "~/server/rate-limit.server"

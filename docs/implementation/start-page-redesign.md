@@ -28,8 +28,7 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
   place); its headline is the list's name with "See all N in My shows" under it. Every list shows **sixteen titles**:
   the Wishlist and For you dealt at random from the whole list, Your shows and Popular now filled in parts (see
   [Member lists](#member-lists)). **The dice acts on the open tab:** on Something new it rolls a new roll; on the
-  Wishlist, For you and Your shows it deals a new sixteen ("Shuffle"; Your shows keeps the show watched most recently
-  first); on Popular now it shuffles the titles the page has; always with the roll's motion. Under the stage:
+  Wishlist, For you and Your shows it deals a new sixteen ("Shuffle"); on Popular now it shuffles the titles the page has; always with the roll's motion. Under the stage:
   first steps for a member with nothing on any list, then Where to start.
 - **Both.** No search field on the page (the site header has search), no Discover pill, no match percentages, one
   server-rendered H1 ("Find something to watch", visually hidden), and every title, roll and list a real link in the
@@ -45,7 +44,8 @@ One **roll** in the painted room. A roll is one thing to watch by, said as two o
 | Members: the dice randomizes the order of the selected tab's list | "we need to update the members page so that the dice is randomizing the order for the current tab selected above" |
 | Members: the Wishlist and For you show 16 titles, a random sample of the whole list | Owner, 2026-12-04: "for users, the Wishlist and For you items need to display 16 titles. And by random order, so that any of the xxx can be shown." |
 | Members: Continue watching becomes Your shows (in progress, then new episodes or a new season, then Wishlist shows not started, filled to 16); Hot becomes Popular now (Hot on socials' ranking, then filled to 16 with what is trending this week on the member's services, each part with its own line) | Owner, 2026-12-04: "do both as suggested" |
-| Members: Your shows is a weighted random 16 of all its parts on every load and every Shuffle, the show watched most recently first | Owner, 2026-12-05: "good but Your shows order is always very similar" |
+| Members: Your shows is a weighted random 16 of all its parts on every load and every Shuffle | Owner, 2026-12-05: "good but Your shows order is always very similar" |
+| Members: no show is kept first in Your shows | Owner, 2026-12-05: "for some reason the first one is always Cyberpunk" (the show watched most recently was pinned first) |
 | No "Show all" link and no round blue arrows over posters; paging pills instead | Round 10 |
 | The tapped posters are "loved", the suggested ones "Recommended for you"; never "picks" for recommendations | Round 6 |
 | One hidden H1 "Find something to watch" | Round 9 |
@@ -128,8 +128,7 @@ A member's lists are read per request (`server/start-page/member.server.ts`); th
 - **Your shows** (was Continue watching; the label says whose and what, beside the Wishlist tab that holds movies)
   is drawn from My shows' groups in four parts, each show once (`showPicks`, `showPool` in `member-data.ts`):
   1. **In progress**: Continue's Watching shows (active in the last 90 days). Line: the Next episode ("S2 E1 · Name"),
-     amber. The one the member watched most recently (latest `activeAt`: the last watch, or the move to Watching) is
-     the **latest** show.
+     amber.
   2. **Something new**: a Seen show with new episodes (My shows' `seenNew`, in Continue today), and a Pick up show
      whose Next episode aired after the day of the member's last watch of it (`newSinceLastWatch`). Line from the Next
      episode: "New season · S3 E1" when it opens a season after the first, else "New · S3 E5"; without an episode
@@ -140,13 +139,13 @@ A member's lists are read per request (`server/start-page/member.server.ts`); th
 
   **The deal.** Like the other list tabs, Your shows is a random 16 of its whole pool on every page load, so any of
   the member's shows can come up (`showDealOrder`, `yourShows`):
-  - The **latest** show is always first, so "what was I just watching" is one glance away. Without a show in
-    progress, none is kept first.
-  - The other 15 are a weighted draw without replacement from all four parts (Efraimidis and Spirakis' keys:
+  - No show is kept first: an earlier version pinned the show watched most recently, and the owner found the same
+    show opening the tab every time.
+  - The 16 are a weighted draw without replacement from all four parts (Efraimidis and Spirakis' keys:
     `random ^ (1 / weight)`, highest first), `SHOW_PART_WEIGHTS` **in progress 3, something new 2, Pick up 1,
     Wishlist 1**: a show with something to watch now is three (or two) times as likely to be drawn first as a quiet
     or Wishlist one, and every show of the pool can come up. With a pool of 16 or fewer, every show is there.
-  - The 15 are then shown in a plain random order: the weights choose which shows, not their places, so the shows in
+  - The 16 are then shown in a plain random order: the weights choose which shows, not their places, so the shows in
     progress don't always lead.
   - Each card keeps its part's line.
 
@@ -158,9 +157,8 @@ A member's lists are read per request (`server/start-page/member.server.ts`); th
   ("No shows yet") shows only when all four parts are empty.
 
   **The dice on Your shows** deals a new 16 the same way from the whole pool (`dealYourShows`, `list=shows` on the
-  read below): the latest show stays first and the shows on screen go to the back of the draw, so with more than 16
-  shows the next 15 are other shows while there are any. With 16 or fewer, the page reorders what it has in place,
-  the latest show kept first.
+  read below): the shows on screen go to the back of the draw, so with more than 16 shows the next 16 are other shows
+  while there are any. With 16 or fewer, the page reorders what it has in place.
 - **Popular now** (was Hot) is two parts, each title once, up to 16 (`popularTitles`):
   1. **Hot on socials' ranking**: its titles with a poster (the daily snapshot keeps its top 20), up to 16, each with
      its place and why it is talked about, as before. The ranking is shown as it is, seen titles too, as the Hot on

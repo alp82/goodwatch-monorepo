@@ -45,11 +45,8 @@ test("a show's poster says its next episode or its news, a Wishlist show why it'
 	assert.deepEqual(shows[0].line, { text: "S1 E1 · Pilot" })
 	assert.deepEqual(shows[2].line, { text: "New season · S2 E1" })
 	assert.deepEqual(shows[3].line, { text: "On your Wishlist", why: true })
-	// The show watched most recently keeps its place under the dice; every other show moves.
-	assert.deepEqual(
-		shows.map((show) => !!show.fixed),
-		[true, ...Array(15).fill(false)],
-	)
+	// No show keeps its place under the dice.
+	assert.ok(shows.every((show) => !show.fixed))
 	const popular = tab(FULL, "popular").titles
 	assert.deepEqual(popular[0].line, { text: "New trailer · today", rank: 1 })
 	assert.deepEqual(popular[10].line, { text: "Trending this week on Netflix", why: true })
@@ -162,8 +159,8 @@ test("a shuffled list that grew keeps the shuffle and puts the new titles after 
 test("the dice deals Your shows, the Wishlist and For you anew while their pool has more; otherwise it reorders", () => {
 	assert.equal(dealtKey(tab(FULL, "wishlist")), "wishlist")
 	assert.equal(dealtKey(tab(FULL, "forYou")), "forYou")
-	// Your shows: 16 of its 33 shows on screen, the first kept; the dice deals from the other 32.
-	assert.equal(tab(FULL, "shows").dealFrom, 32)
+	// Your shows: 16 of its 33 shows on screen; the dice deals from all 33.
+	assert.equal(tab(FULL, "shows").dealFrom, 33)
 	assert.equal(dealtKey(tab(FULL, "shows")), "shows")
 	// Popular now keeps its shuffle of what the page has.
 	assert.equal(dealtKey(tab(FULL, "popular")), null)
@@ -171,10 +168,9 @@ test("the dice deals Your shows, the Wishlist and For you anew while their pool 
 	assert.equal(dealtKey(tab(FEW, "wishlist")), null)
 	const { forYou: _f, ...waiting } = FULL
 	assert.equal(dealtKey(tab(waiting, "forYou")), null)
-	// Your shows with every show on screen, or only the one kept first: nothing to deal.
+	// Your shows with every show on screen: nothing to deal.
 	const shows = tab(FULL, "shows")
-	assert.equal(dealtKey({ ...shows, dealFrom: 15 }), null)
-	assert.equal(dealtKey({ ...shows, titles: shows.titles.filter((title) => title.fixed) }), null)
+	assert.equal(dealtKey({ ...shows, dealFrom: 16 }), null)
 })
 
 test("a deal takes the list's titles' place; an empty deal leaves the list", () => {
@@ -191,35 +187,34 @@ test("a deal takes the list's titles' place; an empty deal leaves the list", () 
 	assert.equal(dealt.key, "wishlist")
 	assert.equal(withDeal(list, { titles: [], total: 0 }), list)
 	assert.equal(withDeal(list, undefined), list)
-	// Your shows' deal comes with its lines and its places.
+	// Your shows' deal comes with its lines.
 	const shows = dealTitles("shows", {
 		titles: [
-			{ card: card("show", 1), part: "watching", line: "S1 E1", latest: true },
+			{ card: card("show", 1), part: "watching", line: "S1 E1" },
 			{ card: card("show", 2), part: "new", line: "New · S2 E5" },
 			{ card: card("show", 900), part: "wishlist", line: "On your Wishlist" },
 		],
 		total: 33,
 	})
 	assert.deepEqual(
-		shows.titles.map((title) => [title.card.tmdb_id, title.line?.text, !!title.fixed]),
+		shows.titles.map((title) => [title.card.tmdb_id, title.line?.text]),
 		[
-			[1, "S1 E1", true],
-			[2, "New · S2 E5", false],
-			[900, "On your Wishlist", false],
+			[1, "S1 E1"],
+			[2, "New · S2 E5"],
+			[900, "On your Wishlist"],
 		],
 	)
 })
 
-test("the dice's reorder of Your shows keeps the show watched most recently first; a list with fewer than two to move stays", () => {
+test("the dice's reorder of Your shows moves every show; a list with fewer than two to move stays", () => {
 	const list = tab(FULL, "shows")
 	const order = shuffleOrder(list)
 	assert.ok(order)
 	const keys = list.titles.map((title) => title.card.key)
-	assert.equal(order[0], keys[0])
 	assert.notDeepEqual(order, keys)
 	assert.deepEqual([...order].sort(), [...keys].sort())
-	assert.equal(movable(list).length, 15)
-	const one = { ...list, titles: list.titles.slice(0, 2) }
+	assert.equal(movable(list).length, 16)
+	const one = { ...list, titles: list.titles.slice(0, 1) }
 	assert.equal(shuffleOrder(one), null)
 	// Popular now moves every title.
 	assert.equal(shuffleOrder(tab(FULL, "popular"))?.length, 16)
