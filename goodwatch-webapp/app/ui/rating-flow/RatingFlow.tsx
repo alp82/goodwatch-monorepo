@@ -13,7 +13,7 @@ import { MIN_LIKED } from "~/domain/taste-rules"
 import { HERO_TIMING } from "~/utils/start-after-paint"
 import { REPLAY_TAP_SCRIPT } from "~/utils/replay-tap"
 import { useReplayedTap } from "~/utils/useReplayedTap"
-import { tmdbFluidImage } from "~/utils/tmdb-image"
+import { type SizeRule, tmdbFluidImage } from "~/utils/tmdb-image"
 import { type FlowView, readFlowPress, pastCounting, showsSignUpLine } from "./flow"
 import {
 	Label,
@@ -29,7 +29,6 @@ import {
 	TitleLine,
 	TopRow,
 	ghostButton,
-	image,
 	quietButton,
 } from "./parts"
 import { type RatingFlowModel, useRatingFlow } from "./use-rating-flow"
@@ -39,6 +38,12 @@ import { PageTitle } from "~/ui/heading"
 
 /** Picks shown in the taste view. */
 const PICKS_SHOWN = 6
+
+// Phones can use a smaller source for the dimmed backdrop. Keep the wide layout's full-size artwork.
+const BACKDROP_SIZES: SizeRule[] = [
+	["(min-width: 640px)", "1280px"],
+	[null, "min(100vw, 390px)"],
+]
 
 export function RatingFlow({
 	titles,
@@ -141,7 +146,9 @@ function RateView({
 			{backdrop && t?.backdrop_path && (
 				<img
 					key={tKey}
-					src={image(t.backdrop_path, "w1280")}
+					{...tmdbFluidImage("backdrop", t.backdrop_path, BACKDROP_SIZES, {
+						fallbackWidth: 1280,
+					})}
 					fetchPriority="high"
 					{...HERO_TIMING}
 					alt=""
