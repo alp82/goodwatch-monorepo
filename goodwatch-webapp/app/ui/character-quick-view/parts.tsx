@@ -33,7 +33,7 @@ export function PortraitImg({
 /** TheTVDB asks for credit wherever its pictures show. */
 export function TvdbCredit({ className = "" }: { className?: string }) {
 	return (
-		<p className={`text-[11px] text-gray-500 ${className}`}>
+		<p className={`text-[11px] text-gray-400 ${className}`}>
 			Character images:{" "}
 			<a
 				href="https://thetvdb.com"

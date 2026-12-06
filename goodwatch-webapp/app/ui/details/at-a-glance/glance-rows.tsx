@@ -122,7 +122,7 @@ function StarringFaces({ media }: { media: Media }) {
 	const total = media.cast_total || media.cast?.length || 0
 	return (
 		<span className="mt-1.5 flex items-center gap-2.5">
-			<span className="flex -space-x-2">
+			<span className="flex gap-1">
 				{faces.map((p, i) => (
 					<CharacterLink
 						key={p.row.id}

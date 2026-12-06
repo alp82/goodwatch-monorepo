@@ -77,7 +77,6 @@ export function RollTags({
 						style={{ "--roll-tag-hue": tag.hue ?? undefined } as CSSProperties}
 						aria-haspopup="dialog"
 						aria-expanded={live && value.open === slot}
-						aria-label={`${tag.name}, ${KIND_NAME[tag.kind]}${kept ? ", kept while rolling" : ""}. Change it`}
 						title={tag.description ?? undefined}
 						tabIndex={tab}
 						data-start-tag={live ? tagKey(tag) : undefined}
@@ -90,6 +89,7 @@ export function RollTags({
 						<span className="roll-tag-foot">
 							{kept && <Lock />}
 							{KIND_NAME[tag.kind]}
+							{kept && <span className="sr-only">, kept while rolling</span>}
 							<ChevronDownIcon aria-hidden className="roll-tag-chev" />
 						</span>
 					</button>

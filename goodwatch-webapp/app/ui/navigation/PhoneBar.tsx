@@ -241,7 +241,7 @@ export function PhoneBar({ surface }: { surface: string }) {
 			>
 				{bar.kind === "home" ? (
 					<>
-						<Link to="/" prefetch="intent" aria-label="GoodWatch home" className="flex shrink-0">
+						<Link to="/" prefetch="intent" className="flex shrink-0">
 							<GoodWatchWordmark fontSize={20} />
 						</Link>
 						<span className="flex-1" />

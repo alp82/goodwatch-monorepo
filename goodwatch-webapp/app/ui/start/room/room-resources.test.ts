@@ -69,6 +69,8 @@ test("head preloads match the picture's AVIF candidates, widths, orientation and
 			assert.equal(preload.imageSrcSet.includes("https://static.example.com/"), host === "static")
 		}
 		assert.match(preloads[0].imageSrcSet, /800\.avif 800w, .*1280\.avif 1280w, .*1536\.avif 1536w$/)
+		assert.match(preloads[1].imageSrcSet, /phone-768\.avif 768w, .*phone\.avif 1024w$/)
+		assert.match(attr(images[1], "srcSet") ?? "", /phone-768\.webp 768w, .*phone\.webp 1024w$/)
 		assert.match(
 			attr(images[0], "srcSet") ?? "",
 			/800\.webp 800w, .*1280\.webp 1280w, .*1536\.webp 1536w$/,

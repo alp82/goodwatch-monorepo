@@ -825,7 +825,7 @@ function TraitCards({ data }: { data: Data }) {
 											style={{ left: `${t.baseline * 10}%` }}
 										/>
 									</div>
-									<div className="mt-0.5 text-[11px] tabular-nums text-gray-500">
+									<div className="mt-0.5 text-[11px] tabular-nums text-gray-400">
 										{t.value.toFixed(1)}, average {t.baseline.toFixed(1)}
 									</div>
 								</div>
@@ -851,7 +851,7 @@ function GenresAndTags({ data }: { data: Data }) {
 								to={href({ genre: data.filters.genre === g.name ? null : g.name }, "#titles")}
 								className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${data.filters.genre === g.name ? SELECTED_SOLID : "bg-gray-700 hover:bg-gray-600"}`}
 							>
-								{g.name} <span className="opacity-60">{g.count}</span>
+								{g.name} <span className="text-gray-400">{g.count}</span>
 							</PersonFilterButton>
 						</li>
 					))}
@@ -993,7 +993,7 @@ function FilterBox({ data }: { data: Data }) {
 								}
 							>
 								{o.label}
-								{o.count != null && <span className="ml-0.5 text-xs text-gray-500">{o.count}</span>}
+								{o.count != null && <span className="ml-0.5 text-xs text-gray-400">{o.count}</span>}
 							</PersonFilterButton>
 						))}
 					</div>

@@ -9,13 +9,7 @@
 // - "you" goes under 6.5rem (104 px), read out only;
 // - the M look from 6.5rem, the S look under it (never the L look); the GoodWatch logo only beside a lone GoodWatch
 //   number, from 8rem.
-import {
-	BookmarkIcon,
-	EyeIcon,
-	PauseIcon,
-	PlayIcon,
-	XMarkIcon,
-} from "@heroicons/react/20/solid"
+import { BookmarkIcon, EyeIcon, PauseIcon, PlayIcon, XMarkIcon } from "@heroicons/react/20/solid"
 import gwLogo from "~/img/goodwatch-logo.webp?no-inline"
 import type { Score } from "~/server/scores.server"
 import { assetUrl } from "~/utils/asset-url"
@@ -34,10 +28,7 @@ import type { PartSize } from "./size"
 const vibe = (score: number) =>
 	getVibeColorValue(Math.max(1, Math.min(10, Math.round(score))) as Score)
 
-const MARK_LOOK: Record<
-	PillMark,
-	{ Icon: typeof PlayIcon; tint: string; name: string }
-> = {
+const MARK_LOOK: Record<PillMark, { Icon: typeof PlayIcon; tint: string; name: string }> = {
 	want: {
 		Icon: BookmarkIcon,
 		tint: "text-amber-400",
@@ -50,18 +41,9 @@ const MARK_LOOK: Record<
 }
 
 /** The icon of a pill mark, for other surfaces that show the same state. */
-export function PillMarkIcon({
-	mark,
-	className = "",
-}: { mark: PillMark; className?: string }) {
+export function PillMarkIcon({ mark, className = "" }: { mark: PillMark; className?: string }) {
 	const { Icon, tint, name } = MARK_LOOK[mark]
-	return (
-		<Icon
-			className={`shrink-0 ${tint} ${className}`}
-			aria-label={name}
-			role="img"
-		/>
-	)
+	return <Icon className={`shrink-0 ${tint} ${className}`} aria-label={name} role="img" />
 }
 
 // Each part's classes per size; "auto" steps through them with the card's container queries (S < 6.5rem ≤ M < 11rem ≤ L).
@@ -136,9 +118,12 @@ export function ScorePill({
 	if (!gwShows && !scored && !showMark) return null
 	const show = (cls: string) => cls || "inline-flex"
 
+	const band = hasGw ? goodwatchVibeIndex(goodwatch) : 0
+	// The middle score bands have lighter backgrounds.
+	const gwText = band >= 40 && band <= 80 ? "text-black" : "text-white"
 	const gw = gwShows && (
 		<span
-			className={`${show(parts.gw)} ${p.h} items-center gap-1 rounded-[5px] ${p.px} bg-vibe-${goodwatchVibeIndex(goodwatch)} ${p.num} font-black tabular-nums text-white`}
+			className={`${show(parts.gw)} ${p.h} items-center gap-1 rounded-[5px] ${p.px} bg-vibe-${band} ${p.num} font-black tabular-nums ${gwText}`}
 		>
 			<img
 				src={assetUrl(gwLogo)}

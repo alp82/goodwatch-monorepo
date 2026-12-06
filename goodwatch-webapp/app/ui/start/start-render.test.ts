@@ -86,15 +86,17 @@ test("a guest's roll: its tags are the headline, each a button to its menu, with
 	assert.match(guest, /role="group" aria-label="How about: Dark \+ Comedy"/)
 	assert.match(guest, />How about<\/p>/)
 	const tagButtons = [
-		...guest.matchAll(/<button type="button" class="roll-tag[^"]*"[^>]*aria-label="([^"]*)"/g),
-	].map(([, label]) => label)
-	assert.deepEqual(tagButtons, [
-		"Dark, Mood. Change it",
-		"Comedy, Genre. Change it",
-		"Add a third tag",
-	])
+		...guest.matchAll(
+			/<button type="button" class="roll-tag"[^>]*aria-haspopup="dialog"[^>]*>[\s\S]*?<\/button>/g,
+		),
+	].map(([button]) => button)
+	assert.equal(tagButtons.length, 2)
+	assert.match(tagButtons[0], />Dark<\/span>[\s\S]*?>Mood<svg/)
+	assert.match(tagButtons[1], />Comedy<\/span>[\s\S]*?>Genre<svg/)
+	assert.match(guest, /class="roll-tag roll-tag-add"[^>]*aria-label="Add a third tag"/)
 	// A tag with a color wears it; a genre has none.
-	assert.match(guest, /style="--roll-tag-hue:#6d5bd0"[^>]*aria-label="Dark, Mood/)
+	assert.match(tagButtons[0], /style="--roll-tag-hue:#6d5bd0"/)
+	assert.doesNotMatch(tagButtons[1], /--roll-tag-hue/)
 	assert.match(
 		guest,
 		/<button type="button" class="roll-dice" data-start-dice="">[\s\S]*?Roll again/,

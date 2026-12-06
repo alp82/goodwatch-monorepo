@@ -15,7 +15,9 @@ done
 
 AVIF sizes: 800 pixels / 36,344 bytes; 1280 pixels / 73,994 bytes; 1536 pixels / 97,278 bytes.
 The previous landscape AVIF was 157,342 bytes. The original largest WebP remains the fallback and encoding source.
-The phone AVIF remains 113,573 bytes; the phone and below-fold TV painting have no encoding changes.
+The 1024-pixel phone AVIF remains 113,573 bytes. A 768-pixel version uses the same AVIF and WebP commands above
+with `start-room-phone.webp` as the source, producing 66,423-byte AVIF and 154,262-byte WebP files.
+The full-size phone files remain available for higher-density screens.
 
 The full paintings and a side-by-side sofa/window crop were inspected. At quality 50, fine fabric and rug detail
 softens slightly, with the colors, composition and painted texture retained. Quality 40 and 45 were also compared

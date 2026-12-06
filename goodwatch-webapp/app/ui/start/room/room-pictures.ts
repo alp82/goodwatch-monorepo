@@ -7,6 +7,8 @@ import startRoom1280Avif from "~/img/start-room/start-room-1280.avif"
 import startRoom1280Webp from "~/img/start-room/start-room-1280.webp"
 import startRoomAvif from "~/img/start-room/start-room-1536.avif"
 import startRoomWebp from "~/img/start-room/start-room-1536.webp"
+import startRoomPhone768Avif from "~/img/start-room/start-room-phone-768.avif"
+import startRoomPhone768Webp from "~/img/start-room/start-room-phone-768.webp"
 import startRoomPhoneAvif from "~/img/start-room/start-room-phone.avif"
 import startRoomPhoneWebp from "~/img/start-room/start-room-phone.webp"
 import tvCornerAvif from "~/img/start-room/tv-corner.avif"
@@ -33,8 +35,14 @@ export const START_ROOM_ART = {
 export const START_ROOM_PHONE_ART = {
 	avif: startRoomPhoneAvif,
 	webp: startRoomPhoneWebp,
-	avifCandidates: [{ width: 1024, src: startRoomPhoneAvif }],
-	webpCandidates: [{ width: 1024, src: startRoomPhoneWebp }],
+	avifCandidates: [
+		{ width: 768, src: startRoomPhone768Avif },
+		{ width: 1024, src: startRoomPhoneAvif },
+	],
+	webpCandidates: [
+		{ width: 768, src: startRoomPhone768Webp },
+		{ width: 1024, src: startRoomPhoneWebp },
+	],
 	sizes: pictureSizes(),
 } as const
 /** How it works' TV corner: below the fold, loaded lazily. */

@@ -5,8 +5,24 @@ import { AnimatePresence, motion } from "framer-motion"
 import type { DiscoverMode } from "./mode"
 
 const SIZE = {
-	phone: { column: "h-6", track: "h-6 w-[42px]", knob: "h-5 w-5", travel: 18, cap: "text-[8px] leading-[8px]", word: "h-[14px] w-[60px] text-[12px] leading-[14px]", shift: 14 },
-	desktop: { column: "h-7", track: "h-7 w-12", knob: "h-6 w-6", travel: 20, cap: "text-[9px] leading-[9px]", word: "h-[17px] w-[64px] text-[13px] leading-[17px]", shift: 17 },
+	phone: {
+		column: "h-6",
+		track: "h-6 w-[42px]",
+		knob: "h-5 w-5",
+		travel: 18,
+		cap: "text-[8px] leading-[8px]",
+		word: "h-[14px] w-[60px] text-[12px] leading-[14px]",
+		shift: 14,
+	},
+	desktop: {
+		column: "h-7",
+		track: "h-7 w-12",
+		knob: "h-6 w-6",
+		travel: 20,
+		cap: "text-[9px] leading-[9px]",
+		word: "h-[17px] w-[64px] text-[13px] leading-[17px]",
+		shift: 17,
+	},
 }
 const SPRING = { type: "spring", stiffness: 520, damping: 40, mass: 0.8 } as const
 
@@ -32,7 +48,9 @@ export function ModeSwitch({
 			className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
 		>
 			<span aria-hidden className={`flex flex-col items-end justify-between ${size.column}`}>
-				<span className={`font-bold tracking-[0.14em] text-gray-500 uppercase ${size.cap}`}>Mode</span>
+				<span className={`font-bold tracking-[0.14em] text-gray-400 uppercase ${size.cap}`}>
+					Mode
+				</span>
 				<span className={`relative overflow-hidden text-right font-bold text-white ${size.word}`}>
 					<AnimatePresence initial={false}>
 						<motion.span

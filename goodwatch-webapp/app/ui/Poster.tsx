@@ -44,7 +44,7 @@ export const POSTER_ROW_SIZES: SizeRule[] = [
 	[null, "31vw"],
 ]
 
-const CLASS_NAME = "block w-full h-auto aspect-[2/3] rounded-md pointer-events-none"
+const CLASS_NAME = "block w-full h-auto aspect-[2/3] rounded-md object-cover pointer-events-none"
 
 export function Poster({
 	path,
@@ -61,7 +61,7 @@ export function Poster({
 	phoneThumbnail,
 }: PosterProps) {
 	const impressionRef = usePosterImpression(loading ? undefined : mediaType, tmdbId)
-	const alt = title
+	const alt = title ?? ""
 	// Every poster is 2:3. The ratio reserves the height before the image arrives.
 	const className = `${CLASS_NAME} ${loading ? "animate-pulse brightness-50" : ""}`
 

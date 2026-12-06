@@ -35,7 +35,7 @@ export function AwardsShelf({ awards }: { awards: PersonAwards | undefined }) {
 							</p>
 						) : null}
 						{award.sources?.length ? (
-							<p className="mt-1 text-[10px] text-gray-500">Source: {award.sources.join(", ")}</p>
+							<p className="mt-1 text-[10px] text-gray-400">Source: {award.sources.join(", ")}</p>
 						) : null}
 					</li>
 				))}

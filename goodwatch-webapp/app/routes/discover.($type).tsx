@@ -50,6 +50,10 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 	if (data && (searchText(params.get("q")) || params.has("asked")))
 		return [
 			{ title: "Search movies and shows · GoodWatch" },
+			{
+				name: "description",
+				content: "Search for movies, shows, and people on GoodWatch.",
+			},
 			{ name: "robots", content: "noindex, follow" },
 		]
 	const pageMeta: PageMeta = {
