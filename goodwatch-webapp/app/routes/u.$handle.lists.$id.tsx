@@ -129,7 +129,7 @@ function ShareListCard({ list, items, share }: Pick<ShareListData, "list" | "ite
 	}
 	if (share.previewReady && locale.language === "en" && failedImage !== share.image)
 		return (
-			<div className="flex h-full w-full items-center justify-center">
+			<div className="flex h-full w-full items-center justify-center [container-type:size]">
 				<img
 					{...HERO_TIMING}
 					{...{ fetchpriority: "high" }}
@@ -139,6 +139,7 @@ function ShareListCard({ list, items, share }: Pick<ShareListData, "list" | "ite
 					alt=""
 					width={share.width}
 					height={share.height}
+					style={{ width: `min(100cqw, calc(100cqh * ${shape}))`, aspectRatio: shape }}
 					className="h-auto max-h-full w-auto max-w-full rounded-[18px] shadow-2xl shadow-black/60"
 					onError={() => setFailedImage(share.image)}
 					ref={(img) => {
