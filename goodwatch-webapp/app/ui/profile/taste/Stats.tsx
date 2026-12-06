@@ -168,7 +168,7 @@ function GenreRibbon({ rows, total }: { rows: RibbonRow[]; total: number }) {
 								style={{ background: genreColor(g.name) }}
 							/>
 							<span className="min-w-0 flex-1 truncate font-semibold text-gray-200">{g.name}</span>
-							<span className="text-xs text-gray-500 tabular-nums">{g.n}</span>
+							<span className="text-xs text-gray-400 tabular-nums">{g.n}</span>
 							{g.average != null && (
 								<span
 									className="rounded px-1 text-[11px] font-black text-gray-950 tabular-nums"
@@ -273,7 +273,7 @@ export function People() {
 								<span className="mt-1.5 block truncate text-xs font-semibold text-gray-200 group-hover:text-white">
 									{p.name}
 								</span>
-								<span className="block text-[11px] text-gray-500">{p.count} titles</span>
+								<span className="block text-[11px] text-gray-400">{p.count} titles</span>
 							</Link>
 						</li>
 					))}
@@ -306,7 +306,7 @@ function Directors({
 								{p.name}
 							</Link>
 						</p>
-						<p className="mt-0.5 mb-3 text-xs text-gray-500">
+						<p className="mt-0.5 mb-3 text-xs text-gray-400">
 							{p.count} films{p.hours ? ` · ${p.hours} h` : ""}
 							{p.average != null && ` · average ${p.average}`}
 						</p>
@@ -321,13 +321,13 @@ function Directors({
 				))}
 			</ol>
 			<div className={`${PANEL} p-4`}>
-				<p className="mb-2 text-xs font-bold tracking-[0.16em] text-gray-500 uppercase">
+				<p className="mb-2 text-xs font-bold tracking-[0.16em] text-gray-400 uppercase">
 					Ranks 5–{Math.min(directors.length, 8)}
 				</p>
 				<ol className="flex flex-col divide-y divide-white/5">
 					{directors.slice(4, 8).map((p, i) => (
 						<li key={p.id} className="flex items-center gap-3 py-2">
-							<span className="w-6 text-sm font-black text-gray-600 tabular-nums">
+							<span className="w-6 text-sm font-black text-gray-400 tabular-nums">
 								{String(i + 5).padStart(2, "0")}
 							</span>
 							<span className="block w-7 shrink-0">
@@ -339,7 +339,7 @@ function Directors({
 							>
 								{p.name}
 							</Link>
-							<span className="text-xs text-gray-500">{p.count} films</span>
+							<span className="text-xs text-gray-400">{p.count} films</span>
 						</li>
 					))}
 				</ol>
@@ -353,7 +353,7 @@ function Directors({
 function Compact({ title, people, unit }: { title: string; people: Person[]; unit: string }) {
 	return (
 		<div className="mt-4">
-			<p className="mb-1 text-xs font-bold tracking-[0.16em] text-gray-500 uppercase">{title}</p>
+			<p className="mb-1 text-xs font-bold tracking-[0.16em] text-gray-400 uppercase">{title}</p>
 			<ul className="flex flex-col gap-0.5 text-sm">
 				{people.slice(0, 3).map((p, i, shown) => (
 					<li key={p.id} className="flex gap-2">
@@ -364,7 +364,7 @@ function Compact({ title, people, unit }: { title: string; people: Person[]; uni
 						>
 							{p.name}
 						</Link>
-						<span className="text-xs text-gray-500">
+						<span className="text-xs text-gray-400">
 							{p.count} {unit}
 						</span>
 					</li>
@@ -422,7 +422,7 @@ export function Eras() {
 										}}
 									/>
 									<span
-										className={`text-[10px] font-bold tabular-nums ${on ? "text-white" : "text-gray-500"}`}
+										className={`text-[10px] font-bold tabular-nums ${on ? "text-white" : "text-gray-400"}`}
 									>
 										’{String(x.decade).slice(2)}
 									</span>
@@ -514,7 +514,7 @@ export function World() {
 						<li key={c.code} className="text-gray-300">
 							<span aria-hidden>{flag(c.code)} </span>
 							{c.name} <b className="text-white tabular-nums">{pct(c.share)}</b>
-							<span className="text-xs text-gray-500">
+							<span className="text-xs text-gray-400">
 								{" "}
 								· {c.count}
 								{c.average != null && ` · avg ${c.average}`}
@@ -522,7 +522,7 @@ export function World() {
 						</li>
 					))}
 				</ul>
-				<p className="mt-4 mb-2 text-xs font-bold tracking-[0.16em] text-gray-500 uppercase">
+				<p className="mt-4 mb-2 text-xs font-bold tracking-[0.16em] text-gray-400 uppercase">
 					Original languages · {w.totalLanguages}
 				</p>
 				<ul className="flex flex-wrap gap-1.5">
@@ -582,7 +582,7 @@ export function Facts() {
 			<div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
 				{f.budget > 0 && (
 					<div className={`${PANEL} flex flex-col justify-center p-5`}>
-						<p className="text-xs font-bold tracking-[0.16em] text-gray-500 uppercase">
+						<p className="text-xs font-bold tracking-[0.16em] text-gray-400 uppercase">
 							Movie budgets
 						</p>
 						<p className="mt-1 text-4xl font-black text-white tabular-nums">{money(f.budget)}</p>
@@ -600,7 +600,7 @@ export function Facts() {
 				<ul className="grid grid-cols-2 gap-3 sm:grid-cols-5">
 					{facts.map((x) => (
 						<li key={x.label} className={`${PANEL} flex min-w-0 flex-col gap-2 p-3`}>
-							<span className="text-[11px] font-bold tracking-wider text-gray-500 uppercase">
+							<span className="text-[11px] font-bold tracking-wider text-gray-400 uppercase">
 								{x.label}
 							</span>
 							<span className="text-xl font-black text-white tabular-nums">{x.value}</span>
@@ -740,9 +740,9 @@ function Marker({ at, label, below = false }: { at: string; label: string; below
 function Mini({ label, value, sub }: { label: string; value: string; sub?: string }) {
 	return (
 		<div className="min-w-0">
-			<dt className="text-[11px] text-gray-500">{label}</dt>
+			<dt className="text-[11px] text-gray-400">{label}</dt>
 			<dd className="truncate font-bold text-white">
-				{value} {sub && <span className="text-xs font-normal text-gray-500">{sub}</span>}
+				{value} {sub && <span className="text-xs font-normal text-gray-400">{sub}</span>}
 			</dd>
 		</div>
 	)

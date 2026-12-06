@@ -104,6 +104,7 @@ export function TriviaCard({ t }: { t: Trivia }) {
 			<div data-answer className="relative">
 				<div
 					aria-hidden={covered}
+					{...({ inert: covered ? "" : undefined } as object)}
 					className={`flex flex-col gap-4 transition-opacity duration-300 motion-reduce:transition-none ${covered ? "pointer-events-none opacity-0" : "opacity-100"}`}
 				>
 					{top && <Answer e={top} />}

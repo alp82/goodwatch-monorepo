@@ -29,10 +29,7 @@ const letterboxd = (t: { letterboxd: number }): VsSide => ({
 export function Disagreements({ s }: { s: StatsSnapshot }) {
 	const r = s.records
 	const top = r.topGoodwatchMovies[0]
-	const best = [
-		...r.topGoodwatchMovies.slice(1, 3),
-		...r.topGoodwatchShows.slice(0, 2),
-	]
+	const best = [...r.topGoodwatchMovies.slice(1, 3), ...r.topGoodwatchShows.slice(0, 2)]
 	const lowLetterboxd = r.imdbOverLetterboxd.every((t) => t.letterboxd < 2)
 	const [critics] = r.criticsOverUsers
 	const [userPick, userPick2] = r.usersOverCritics
@@ -98,9 +95,10 @@ export function Disagreements({ s }: { s: StatsSnapshot }) {
 						to={titleHref(top)}
 						prefetch="intent"
 						data-fx-spot="dis-top"
+						aria-label={top.title}
 						className="block w-24 shrink-0 sm:w-28"
 					>
-						<PosterImg title={{ poster: top.poster }} className="rounded-lg" />
+						<PosterImg title={{ poster: top.poster }} width={112} className="rounded-lg" />
 					</Link>
 					<div className="flex flex-col gap-3">
 						<Link
@@ -138,10 +136,7 @@ export function Disagreements({ s }: { s: StatsSnapshot }) {
 					{/* Phones and small tablets: a row that scrolls sideways, two cards and a peek of the third. */}
 					<ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0 md:pb-0">
 						{row.items.map(({ t, a, b }) => (
-							<li
-								key={titleKey(t)}
-								className="w-[42%] shrink-0 snap-start sm:w-[30%] md:w-auto"
-							>
+							<li key={titleKey(t)} className="w-[42%] shrink-0 snap-start sm:w-[30%] md:w-auto">
 								<Poster t={t}>
 									<VsStandoff a={a} b={b} />
 								</Poster>

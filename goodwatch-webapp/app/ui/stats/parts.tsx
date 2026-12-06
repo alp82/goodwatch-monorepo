@@ -15,7 +15,7 @@ import { NAV_PILL } from "~/ui/selection/selected"
 
 export { PANEL }
 
-export const LABEL = "text-xs font-bold tracking-[0.16em] text-gray-500 uppercase"
+export const LABEL = "text-xs font-bold tracking-[0.16em] text-gray-400 uppercase"
 
 /** Whether the reader asked for less motion. Browser only. */
 export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -155,7 +155,7 @@ export function Block({
 export function FactTile({ label, value }: { label: string; value: string }) {
 	return (
 		<div data-fx-tile={label} className={`${PANEL} flex min-w-0 flex-col gap-2 p-3`}>
-			<span className="text-[11px] font-bold tracking-wider text-gray-500 uppercase">{label}</span>
+			<span className="text-[11px] font-bold tracking-wider text-gray-400 uppercase">{label}</span>
 			<span className="text-xl font-black text-white tabular-nums">{value}</span>
 		</div>
 	)
@@ -183,7 +183,7 @@ export function RankRows({ heading, rows }: { heading: string; rows: RankRow[] }
 							{rank(i + 1)}
 						</span>
 						<span className="block w-7 shrink-0">
-							<PosterImg title={{ poster: r.poster }} className="rounded-sm" />
+							<PosterImg title={{ poster: r.poster }} width={28} className="rounded-sm" />
 						</span>
 						<Link
 							to={r.href}
@@ -192,7 +192,7 @@ export function RankRows({ heading, rows }: { heading: string; rows: RankRow[] }
 						>
 							{r.name}
 						</Link>
-						<span className="text-xs text-gray-500 tabular-nums">{r.value}</span>
+						<span className="text-xs text-gray-400 tabular-nums">{r.value}</span>
 					</li>
 				))}
 			</ol>
@@ -246,7 +246,7 @@ export function Portraits({
 							<span className="mt-1.5 block truncate text-xs font-semibold text-gray-200 group-hover:text-white">
 								{p.name}
 							</span>
-							<span className="block text-[11px] text-gray-500">{p.line}</span>
+							<span className="block text-[11px] text-gray-400">{p.line}</span>
 						</Link>
 					</li>
 				))}
@@ -311,6 +311,7 @@ export function PosterLink({
 			prefetch="intent"
 			data-fx-spot={effect}
 			title={title}
+			aria-label={title ?? t.title}
 			className={`block ${className}`}
 		>
 			<PosterImg title={{ poster: t.poster }} className="rounded-md" />

@@ -30,10 +30,7 @@ export function Catalog({ s }: { s: StatsSnapshot }) {
 					<FactTile label="Episodes" value={count(c.episodes)} />
 					<FactTile label="People" value={count(c.people)} />
 					<FactTile label="Characters" value={count(c.characters)} />
-					<FactTile
-						label="Cast and crew credits"
-						value={count(c.castCredits + c.crewCredits)}
-					/>
+					<FactTile label="Cast and crew credits" value={count(c.castCredits + c.crewCredits)} />
 					<FactTile label="Posters" value={count(c.posters)} />
 					<FactTile label="Trailers" value={count(c.trailers)} />
 				</div>
@@ -42,15 +39,12 @@ export function Catalog({ s }: { s: StatsSnapshot }) {
 						Movies with 1,000 or more IMDb votes, by decade
 					</p>
 					<p className="mb-4 text-sm text-gray-400" aria-live="polite">
-						<b className="text-amber-300 tabular-nums">
-							{count(current?.titles ?? 0)}
-						</b>{" "}
-						from the {picked}s
+						<b className="text-amber-300 tabular-nums">{count(current?.titles ?? 0)}</b> from the{" "}
+						{picked}s
 						{runtime && (
 							<>
-								, running{" "}
-								<b className="text-white tabular-nums">{runtime.minutes} min</b>{" "}
-								on average
+								, running <b className="text-white tabular-nums">{runtime.minutes} min</b> on
+								average
 							</>
 						)}
 						.
@@ -76,9 +70,7 @@ export function Catalog({ s }: { s: StatsSnapshot }) {
 									<span
 										className={`hidden text-[10px] font-bold tabular-nums sm:block ${on ? "text-amber-300" : "text-gray-400"}`}
 									>
-										{x.titles >= 1000
-											? `${(x.titles / 1000).toFixed(1)}k`
-											: x.titles}
+										{x.titles >= 1000 ? `${(x.titles / 1000).toFixed(1)}k` : x.titles}
 									</span>
 									<span
 										data-bar
@@ -88,7 +80,7 @@ export function Catalog({ s }: { s: StatsSnapshot }) {
 										}}
 									/>
 									<span
-										className={`text-[10px] font-bold tabular-nums ${on ? "text-white" : "text-gray-500"}`}
+										className={`text-[10px] font-bold tabular-nums ${on ? "text-white" : "text-gray-400"}`}
 									>
 										’{String(x.decade).slice(2)}
 									</span>
@@ -119,9 +111,7 @@ function GenreStrip({ s }: { s: StatsSnapshot }) {
 		<div className={`${PANEL} p-4 sm:p-5`}>
 			<p className="mb-3 text-sm font-bold text-gray-200">
 				Top genres{" "}
-				<span className="font-normal text-gray-400">
-					· a movie counts for each of its genres
-				</span>
+				<span className="font-normal text-gray-400">· a movie counts for each of its genres</span>
 			</p>
 			<div className="flex h-12 overflow-hidden rounded-lg">
 				{rows.map((g) => (
@@ -142,25 +132,18 @@ function GenreStrip({ s }: { s: StatsSnapshot }) {
 			</div>
 			<ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1 min-[420px]:grid-cols-2 lg:grid-cols-5">
 				{rows.map((g) => (
-					<li
-						key={g.name}
-						className="flex min-w-0 items-center gap-2 px-1 py-1 text-sm"
-					>
+					<li key={g.name} className="flex min-w-0 items-center gap-2 px-1 py-1 text-sm">
 						<span
 							aria-hidden
 							className="size-3 shrink-0 rounded-sm"
 							style={{ background: genreColor(g.name) }}
 						/>
-						<span className="min-w-0 flex-1 truncate font-semibold text-gray-200">
-							{g.name}
-						</span>
-						<span className="text-xs text-gray-500 tabular-nums">
-							{count(g.titles)}
-						</span>
+						<span className="min-w-0 flex-1 truncate font-semibold text-gray-200">{g.name}</span>
+						<span className="text-xs text-gray-400 tabular-nums">{count(g.titles)}</span>
 					</li>
 				))}
 			</ul>
-			<p className="mt-4 mb-2 text-xs font-bold tracking-[0.16em] text-gray-500 uppercase">
+			<p className="mt-4 mb-2 text-xs font-bold tracking-[0.16em] text-gray-400 uppercase">
 				Original languages, all movies
 			</p>
 			<ul className="flex flex-wrap gap-1.5">
@@ -169,8 +152,7 @@ function GenreStrip({ s }: { s: StatsSnapshot }) {
 						key={l.code}
 						className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs text-gray-300 ring-1 ring-white/10"
 					>
-						{languageName(l.code)}{" "}
-						<b className="text-white tabular-nums">{count(l.titles)}</b>
+						{languageName(l.code)} <b className="text-white tabular-nums">{count(l.titles)}</b>
 					</li>
 				))}
 			</ul>

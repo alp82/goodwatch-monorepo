@@ -34,12 +34,13 @@ function RecordSide({ r }: { r: RecordFact }) {
 				to={r.href}
 				prefetch="intent"
 				data-fx-spot={r.effect}
+				aria-label={r.name}
 				className="block w-16 shrink-0 sm:w-20"
 			>
-				<PosterImg title={{ poster: r.poster }} className="rounded-md" />
+				<PosterImg title={{ poster: r.poster }} width={80} className="rounded-md" />
 			</Link>
 			<div className="flex min-w-0 flex-col">
-				<span className="text-[11px] font-bold tracking-wider text-gray-500 uppercase">
+				<span className="text-[11px] font-bold tracking-wider text-gray-400 uppercase">
 					{r.label}
 				</span>
 				<span className="text-3xl font-black text-white tabular-nums">{r.value}</span>
@@ -50,7 +51,7 @@ function RecordSide({ r }: { r: RecordFact }) {
 				>
 					{r.name}
 				</Link>
-				{r.note && <span className="text-xs text-gray-500">{r.note}</span>}
+				{r.note && <span className="text-xs text-gray-400">{r.note}</span>}
 				<ul className="mt-2 flex flex-col gap-0.5 text-xs text-gray-400">
 					{r.runners.map((x) => (
 						<li key={x.key} className="truncate">

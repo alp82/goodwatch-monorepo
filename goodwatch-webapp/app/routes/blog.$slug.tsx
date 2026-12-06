@@ -108,7 +108,7 @@ export default function BlogPostPage() {
 					<Kicker>{post.kind}</Kicker>
 					<PageTitle className="text-4xl text-white sm:text-5xl">{post.title}</PageTitle>
 					<p className="text-lg leading-relaxed text-gray-300 sm:text-xl">{post.description}</p>
-					<p className="text-sm text-gray-500">
+					<p className="text-sm text-gray-400">
 						By <span className="font-semibold text-gray-300">GoodWatch</span>
 						{" · "}
 						<time dateTime={post.published}>{longDate(post.published)}</time>
