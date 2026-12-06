@@ -14,7 +14,7 @@ type Props = {
 
 const order = ["movie", "all", "show"] as const
 const words = { movie: "Movies", all: "&", show: "Shows" }
-const widths = { movie: 70, all: 22, show: 64 }
+const widths = { movie: 70, all: 24, show: 64 }
 const slide = "duration-300 ease-out motion-reduce:transition-none"
 
 /** The two words pick a format. The ampersand includes both, or restores the previous single format. */

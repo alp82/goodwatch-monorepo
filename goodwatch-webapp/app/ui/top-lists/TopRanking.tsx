@@ -183,11 +183,11 @@ function Lead({
 						<span className="text-xs font-semibold text-gray-500">No. {row.rank} overall</span>
 					)}
 				</span>
-				<h3 className="mt-2 text-lg leading-snug font-bold text-balance text-white">
+				<h2 className="mt-2 text-lg leading-snug font-bold text-balance text-white">
 					<Link to={t.to} prefetch="intent" className={`rounded-sm hover:text-amber-200 ${FOCUS}`}>
 						{t.card.title}
 					</Link>
-				</h3>
+				</h2>
 				<p className="mt-0.5 text-sm text-gray-400">{metaOf(row, mixed)}</p>
 				<div className="mt-auto pt-4">
 					<Scores sources={row.sources} max={4} cols={2} big />
