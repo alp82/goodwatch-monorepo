@@ -120,7 +120,7 @@ test("a guest's results: every title of the roll as a love toggle with a real li
 	// The forward pill is a real link to the roll's page; the back one waits at the row's start.
 	assert.match(
 		guest,
-		/<a href="\/movies\/moods\/dark\/comedy" class="roll-pill roll-pill-amber roll-step roll-step-more"/,
+		/<a href="\/movies\/moods\/dark\/comedy" class="roll-pill roll-pill-amber roll-step roll-step-more"[^>]*>More<span class="sr-only"> Dark comedies<\/span>/,
 	)
 	assert.match(
 		guest,

@@ -56,14 +56,18 @@ describe("tmdbSizeFor", () => {
 })
 
 describe("tmdbFixedImage", () => {
-	it("offers one file for a pixel ratio of 1 and one for 2", () => {
+	it("reports the smaller file’s pixel density and offers a file for 2x", () => {
 		assert.deepEqual(tmdbFixedImage("profile", "/p.jpg", 144), {
 			src: `${BASE}/w185/p.jpg`,
-			srcSet: `${BASE}/w185/p.jpg 1x, ${BASE}/h632/p.jpg 2x`,
+			srcSet: `${BASE}/w185/p.jpg 1.285x, ${BASE}/h632/p.jpg 2x`,
 		})
 		assert.deepEqual(tmdbFixedImage("logo", "/l.png", 44), {
 			src: `${BASE}/w45/l.png`,
-			srcSet: `${BASE}/w45/l.png 1x, ${BASE}/w92/l.png 2x`,
+			srcSet: `${BASE}/w45/l.png 1.023x, ${BASE}/w92/l.png 2x`,
+		})
+		assert.deepEqual(tmdbFixedImage("poster", "/p.jpg", 48), {
+			src: `${BASE}/w92/p.jpg`,
+			srcSet: `${BASE}/w92/p.jpg 1.917x, ${BASE}/w154/p.jpg 2x`,
 		})
 	})
 

@@ -3,7 +3,7 @@
 // The size rule: request the smallest step that covers the displayed width times the device
 // pixel ratio, and count a pixel ratio above 2 as 2. A phone with a ratio of 3 gets the same file
 // as one with a ratio of 2. Past 2 the extra pixels aren't visible at normal viewing distance.
-// An image with a fixed width offers a 1x and a 2x file. An image whose width follows the viewport
+// An image with a fixed width offers a smaller file and one for 2x. An image whose width follows the viewport
 // offers the steps with their widths, and tmdbSizes keeps the browser's choice near 2x on phones.
 //
 // The image host answers directly. www.themoviedb.org/t/p/... redirects to it, which costs a second
@@ -62,11 +62,15 @@ export function tmdbImageUrl(path: string, size: string): string {
 	return `${TMDB_IMAGE_BASE}/${size}/${path.replace(/^\/+/, "")}`
 }
 
-/** The smallest step that covers a displayed width at a pixel ratio, or the largest step. */
-export function tmdbSizeFor(kind: TmdbImageKind, displayWidth: number, pixelRatio = 1): string {
+function tmdbStepFor(kind: TmdbImageKind, displayWidth: number, pixelRatio: number): Step {
 	const needed = displayWidth * Math.min(Math.max(pixelRatio, 1), MAX_PIXEL_RATIO)
 	const steps = STEPS[kind]
-	return (steps.find((step) => step.width >= needed) ?? steps[steps.length - 1]).name
+	return steps.find((step) => step.width >= needed) ?? steps[steps.length - 1]
+}
+
+/** The smallest step that covers a displayed width at a pixel ratio, or the largest step. */
+export function tmdbSizeFor(kind: TmdbImageKind, displayWidth: number, pixelRatio = 1): string {
+	return tmdbStepFor(kind, displayWidth, pixelRatio).name
 }
 
 export interface TmdbImageSource {
@@ -82,11 +86,13 @@ export function tmdbFixedImage(
 	displayWidth: number,
 ): TmdbImageSource {
 	if (isTvdbPhoto(path)) return { src: path }
-	const one = tmdbSizeFor(kind, displayWidth, 1)
-	const two = tmdbSizeFor(kind, displayWidth, 2)
-	const src = tmdbImageUrl(path, one)
+	const one = tmdbStepFor(kind, displayWidth, 1)
+	const two = tmdbStepFor(kind, displayWidth, 2)
+	const src = tmdbImageUrl(path, one.name)
 	if (one === two) return { src }
-	return { src, srcSet: `${src} 1x, ${tmdbImageUrl(path, two)} 2x` }
+	// TMDB's smallest file can already cover a fractional pixel ratio (w92 at 48 CSS pixels is 1.92x).
+	const density = Number((one.width / displayWidth).toFixed(3))
+	return { src, srcSet: `${src} ${density}x, ${tmdbImageUrl(path, two.name)} 2x` }
 }
 
 /** One entry of a sizes attribute: a media condition, or null for the last entry, and a CSS length. */

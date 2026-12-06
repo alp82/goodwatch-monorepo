@@ -168,7 +168,7 @@ export function Tropes({
 	if (!tropes.length) return null
 	return (
 		<div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
-			<span className="mr-0.5 text-[11px] font-bold tracking-[0.12em] text-gray-500 uppercase">
+			<span className="mr-0.5 text-[11px] font-bold tracking-[0.12em] text-gray-400 uppercase">
 				Known for
 			</span>
 			{tropes.map((t) => (
@@ -297,7 +297,7 @@ export function MoodLattice({
 	return (
 		<div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">
 			<div className="min-w-0">
-				<div className="mb-2 flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-gray-500 uppercase">
+				<div className="mb-2 flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-gray-400 uppercase">
 					<span>Lighter</span>
 					<span aria-hidden className="h-px flex-1 bg-white/10" />
 					<span>Darker</span>
@@ -305,7 +305,7 @@ export function MoodLattice({
 				<div className="flex gap-2">
 					<div
 						aria-hidden
-						className="flex w-3 shrink-0 flex-col items-center justify-between py-1 text-[10px] font-bold tracking-[0.14em] text-gray-500 uppercase max-sm:hidden"
+						className="flex w-3 shrink-0 flex-col items-center justify-between py-1 text-[10px] font-bold tracking-[0.14em] text-gray-400 uppercase max-sm:hidden"
 					>
 						<span className="[writing-mode:vertical-rl] rotate-180">Calmer</span>
 						<span className="w-px flex-1 bg-white/10" />
@@ -340,7 +340,7 @@ export function MoodLattice({
 											boxShadow: on
 												? `inset 0 0 0 1.5px ${h}`
 												: `inset 0 0 0 1px color-mix(in oklab, ${h} ${Math.round(24 - far * 16)}%, transparent)`,
-											opacity: on ? 1 : 1 - far * 0.5,
+											opacity: on ? 1 : 1 - far * 0.35,
 											filter: on ? "none" : `saturate(${1 - far * 0.6})`,
 										}}
 									>
@@ -460,7 +460,7 @@ export function EraRibbon({
 						{decades.map((x, k) => (
 							<span
 								key={x.place.slug}
-								className={`grid place-items-center font-display text-sm font-bold tabular-nums sm:text-base ${QUICK_T} ${k === i ? "text-amber-200" : "text-gray-500"}`}
+								className={`grid place-items-center font-display text-sm font-bold tabular-nums sm:text-base ${QUICK_T} ${k === i ? "text-amber-200" : "text-gray-400"}`}
 							>
 								<span>
 									<span className="max-sm:hidden">’</span>
@@ -517,7 +517,7 @@ export function EraRibbon({
 					className="max-sm:w-[8.5rem] sm:max-lg:w-[11rem]"
 				/>
 			</Swap>
-			<p className="text-sm text-gray-500 max-sm:hidden">
+			<p className="text-sm text-gray-400 max-sm:hidden">
 				Drag the window along the years, or use the arrow keys
 			</p>
 		</div>
@@ -694,7 +694,7 @@ function BestLine({
 					>
 						{c.title}
 					</span>
-					<span className="block text-xs text-gray-500 tabular-nums">
+					<span className="block text-xs text-gray-400 tabular-nums">
 						{c.release_year}
 						{row.genres.length > 0 && ` · ${row.genres.slice(0, 2).join(", ")}`}
 					</span>
@@ -1381,7 +1381,7 @@ export function GenreShelf({
 					<Tropes tropes={g.tropes.slice(0, 2)} href={tropeHref} className="mt-3" />
 					{g.kindsOf.length > 0 && (
 						<div className="mt-auto pt-6">
-							<p className="text-[11px] font-bold tracking-[0.14em] text-gray-500 uppercase">
+							<p className="text-[11px] font-bold tracking-[0.14em] text-gray-400 uppercase">
 								The kinds inside it
 							</p>
 							<ul className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -1480,7 +1480,7 @@ export function ServiceRow({
 							<span className="line-clamp-1 block font-bold text-gray-100 group-hover:text-white">
 								{s.place.label}
 							</span>
-							<span className="block text-xs text-gray-500 tabular-nums">{many(s.count)}</span>
+							<span className="block text-xs text-gray-400 tabular-nums">{many(s.count)}</span>
 						</span>
 						<KindStack titles={s.titles} />
 					</Link>

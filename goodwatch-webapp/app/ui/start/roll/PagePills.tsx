@@ -23,7 +23,7 @@ export function PagePills({
 }) {
 	const more = (
 		<>
-			More<span className="sr-only"> {name}</span>
+			More<span className="sr-only">{` ${name}`}</span>
 			<ArrowRightIcon aria-hidden />
 		</>
 	)
