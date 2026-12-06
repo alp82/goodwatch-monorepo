@@ -18,6 +18,7 @@ type Show = ProfileShowsPage["groups"][number]["shows"][number]
 
 export function ShowsPage({ shell, page }: { shell: ProfileShell; page: ProfileShowsPage }) {
 	const groups = page.groups.filter((g) => g.shows.length)
+	const leadPoster = groups[0]?.shows.find((show) => show.poster)
 	return (
 		<>
 			{groups.length ? (
@@ -25,12 +26,12 @@ export function ShowsPage({ shell, page }: { shell: ProfileShell; page: ProfileS
 					<section key={g.group}>
 						<h2 className="mb-3 flex flex-wrap items-baseline gap-x-2 border-b border-white/10 pb-2">
 							<SectionHeading as="span">{GROUPS[g.group].name}</SectionHeading>
-							<span className="text-sm tabular-nums text-gray-500">{g.shows.length}</span>
-							<span className="text-sm text-gray-500">· {GROUPS[g.group].line}</span>
+							<span className="text-sm tabular-nums text-gray-400">{g.shows.length}</span>
+							<span className="text-sm text-gray-400">· {GROUPS[g.group].line}</span>
 						</h2>
 						<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
 							{g.shows.map((show) => (
-								<ShowCard key={show.key} show={show} />
+								<ShowCard key={show.key} show={show} lead={show === leadPoster} />
 							))}
 						</ul>
 					</section>
@@ -46,13 +47,18 @@ export function ShowsPage({ shell, page }: { shell: ProfileShell; page: ProfileS
 	)
 }
 
-function ShowCard({ show }: { show: Show }) {
+function ShowCard({ show, lead }: { show: Show; lead: boolean }) {
 	const aired = show.airedEpisodes ?? 0
 	const share = aired ? Math.min(1, show.watchedEpisodes / aired) : 0
 	return (
 		<li className={`${TILE} flex min-w-0 gap-3 p-3`}>
 			<Link to={show.href} aria-label={show.title} className="block w-14 shrink-0">
-				<PosterImg title={show} className="rounded-md" />
+				<PosterImg
+					title={show}
+					width={56}
+					priority={lead ? "high" : "lazy"}
+					className="rounded-md"
+				/>
 			</Link>
 			<div className="flex min-w-0 flex-1 flex-col gap-1.5">
 				<Link to={show.href} className="truncate font-bold text-gray-100 hover:text-white">

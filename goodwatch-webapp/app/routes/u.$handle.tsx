@@ -38,7 +38,7 @@ export default function ProfileLayout() {
 	const { pathname, search } = useLocation()
 	// --visitor-bar-h: the sticky visitor bar's height while it shows, for the sticky rows under it.
 	return (
-		<main
+		<div
 			className="min-h-screen overflow-x-clip text-white"
 			style={visitorBarStyle(isVisitorView(shell, pathname, search))}
 		>
@@ -51,6 +51,6 @@ export default function ProfileLayout() {
 				search={search}
 			/>
 			<Outlet />
-		</main>
+		</div>
 	)
 }

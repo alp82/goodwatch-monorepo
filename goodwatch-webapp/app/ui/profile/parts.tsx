@@ -10,6 +10,8 @@ import { type CardTitle, MovieTvCard } from "~/ui/MovieTvCard"
 import { OwnerScore } from "~/ui/poster-card/OwnerScore"
 import { PrimaryButton, primaryButtonClass } from "~/ui/button/PrimaryButton"
 import type { PosterProps } from "~/ui/Poster"
+import { TmdbImage } from "~/ui/TmdbImage"
+import { imageLoadingProps } from "~/utils/tmdb-image"
 import { SortControl } from "~/ui/filter-bar/controls"
 import type { SortOption } from "~/ui/filter-bar/labels"
 import { WRAP, tmdbImage } from "~/ui/my-pages/bits"
@@ -56,20 +58,30 @@ export function ScoreChip({ score, size = "md" }: { score: number | null; size?:
 /** A poster sized by its box. */
 export function PosterImg({
 	title,
+	width,
+	priority,
 	className = "",
 }: {
 	title: Pick<ProfileTitle, "poster">
+	width?: number
+	priority?: PosterProps["priority"]
 	className?: string
 }) {
-	const src = posterUrl(title.poster)
+	const path = title.poster
+	const imageClass = `aspect-[2/3] w-full bg-white/5 object-cover ${className}`
+	if (width && path && !/^https?:/.test(path))
+		return (
+			<TmdbImage
+				kind="poster"
+				path={path}
+				width={width}
+				priority={priority}
+				className={imageClass}
+			/>
+		)
+	const src = posterUrl(path)
 	return src ? (
-		<img
-			src={src}
-			alt=""
-			loading="lazy"
-			decoding="async"
-			className={`aspect-[2/3] w-full bg-white/5 object-cover ${className}`}
-		/>
+		<img {...imageLoadingProps(priority)} src={src} alt="" className={imageClass} />
 	) : (
 		<span className={`block aspect-[2/3] w-full bg-white/10 ${className}`} />
 	)
