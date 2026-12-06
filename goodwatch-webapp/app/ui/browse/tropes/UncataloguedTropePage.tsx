@@ -47,7 +47,7 @@ function UseRow({ e, tint, kind }: { e: Example; tint: string; kind: Address["ki
 						{c.title}
 					</Link>
 					{c.release_year && (
-						<span className="text-sm text-gray-500 tabular-nums">{c.release_year}</span>
+						<span className="text-sm text-gray-400 tabular-nums">{c.release_year}</span>
 					)}
 				</div>
 				<TwistTag example={e} className="mt-1.5" />

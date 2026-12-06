@@ -424,6 +424,9 @@ html[data-scrollbar-near] {
 .gw-sp-name:not([data-shown]) {
 	pointer-events: auto;
 }
+.gw-sp-name[role="button"] {
+	padding-block: 4px;
+}
 .gw-sp-name[data-shown],
 .gw-sp-name[data-shown]:hover {
 	text-decoration: none;

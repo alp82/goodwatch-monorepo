@@ -157,13 +157,13 @@ export function TropeCard({
 						<TropeText of={t.id} text={t.teaser.text} />
 					</span>
 				)}
-				<span className="mt-auto flex items-center justify-between pt-3 text-xs text-gray-500">
+				<span className="mt-auto flex items-center justify-between pt-3 text-xs text-gray-400">
 					<span className="tabular-nums">
 						{many(t.n)} {noun}
 					</span>
 					<span
 						aria-hidden
-						className={`text-base text-gray-500 ${QUICK_T} group-hover:translate-x-0.5 group-hover:text-white`}
+						className={`text-base text-gray-400 ${QUICK_T} group-hover:translate-x-0.5 group-hover:text-white`}
 					>
 						›
 					</span>
@@ -185,7 +185,7 @@ export function TvTropesCredit({
 	ownLines?: boolean
 }) {
 	return (
-		<p className={`text-[13px] leading-relaxed text-gray-500 ${className}`}>
+		<p className={`text-[13px] leading-relaxed text-gray-400 ${className}`}>
 			Trope write-ups and descriptions are from{" "}
 			<a
 				href={href ?? "https://tvtropes.org/"}

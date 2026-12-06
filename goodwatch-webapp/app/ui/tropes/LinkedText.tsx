@@ -1,5 +1,5 @@
 // Trope texts with TV Tropes' links as links to our own trope pages. A link is set in the color of the trope it opens,
-// halfway to the text's light gray, so a paragraph with nine of them stays calm; no line until the pointer is on it.
+// halfway to the text's light gray, with an underline to distinguish it from the surrounding text.
 // Crude names stay covered inside a link, and a link under a cover (a spoiler not shown yet) is plain text.
 import { Link } from "@remix-run/react"
 import type { CSSProperties, ReactNode } from "react"
@@ -10,7 +10,7 @@ import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 // The press area is the whole line box (vertical padding adds no height to a line) and a little to each side on a
 // touch screen, so a link is as easy to hit as the line allows without the lines moving apart.
 const LINK =
-	"rounded-[3px] py-[0.22em] text-[color:var(--link)] decoration-[color:var(--link)] decoration-1 underline-offset-[0.26em] [-webkit-tap-highlight-color:transparent] transition-[color,background-color] duration-150 outline-none hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-amber-400 active:bg-white/10 [@media(pointer:coarse)]:-mx-[0.2em] [@media(pointer:coarse)]:px-[0.2em]"
+	"rounded-[3px] py-[0.22em] text-[color:var(--link)] decoration-[color:var(--link)] underline decoration-1 underline-offset-[0.26em] [-webkit-tap-highlight-color:transparent] transition-[color,background-color] duration-150 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-amber-400 active:bg-white/10 [@media(pointer:coarse)]:-mx-[0.2em] [@media(pointer:coarse)]:px-[0.2em]"
 
 /** One link to a trope's page of the kind. */
 export function TropeTextLink({

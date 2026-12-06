@@ -28,7 +28,7 @@ function TitleLine({ e, big = false }: { e: Example; big?: boolean }) {
 				{c.title}
 			</Link>
 			{c.release_year && (
-				<span className="text-sm text-gray-500 tabular-nums">{c.release_year}</span>
+				<span className="text-sm text-gray-400 tabular-nums">{c.release_year}</span>
 			)}
 		</div>
 	)

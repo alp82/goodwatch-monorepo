@@ -394,7 +394,7 @@ export function CalmRow({
 						{t.line}
 					</Covered>
 				</span>
-				{note && <span className="mt-1 block text-[13px] leading-snug text-gray-500">{note}</span>}
+				{note && <span className="mt-1 block text-[13px] leading-snug text-gray-400">{note}</span>}
 			</CoverHost>
 		</>
 	)

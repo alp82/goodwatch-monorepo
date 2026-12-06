@@ -61,7 +61,7 @@ export function LinkList({
 									<TropeName of={l.slug} label={l.label} />
 								</span>
 							</span>
-							<span className="mt-0.5 block pl-4 text-[13px] leading-snug text-gray-500">
+							<span className="mt-0.5 block pl-4 text-[13px] leading-snug text-gray-400">
 								{l.line}
 							</span>
 						</Link>
@@ -243,7 +243,7 @@ function Ways({ d, kind, to, noun }: { d: TropePageData; kind: Kind; to: To; nou
 								<PosterFan titles={s.titles} width={58} className="mb-[-18%]" />
 							</span>
 							<span className="flex flex-1 flex-col p-3.5">
-								<span className="text-[11px] font-bold tracking-[0.14em] text-gray-500 uppercase">
+								<span className="text-[11px] font-bold tracking-[0.14em] text-gray-400 uppercase">
 									{FAMILY[s.place.family] ?? s.place.family}
 								</span>
 								<span className="mt-1 flex items-center gap-2 font-semibold text-white">
