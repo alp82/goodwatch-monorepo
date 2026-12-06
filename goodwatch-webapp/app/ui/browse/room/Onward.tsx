@@ -88,14 +88,14 @@ export function Onward({
 												style={{ color: toneOf(p.place) }}
 											>
 												+ {p.place.label}
-												<span className="ml-1.5 font-semibold text-gray-500 normal-case tracking-normal">
+												<span className="ml-1.5 font-semibold text-gray-400 normal-case tracking-normal">
 													{FAMILY[p.place.family].one.toLowerCase()}
 												</span>
 											</span>
 											<span className="line-clamp-2 font-semibold text-gray-100 group-hover:text-white">
 												{p.name}
 											</span>
-											<span className="block text-xs text-gray-500 tabular-nums">
+											<span className="block text-xs text-gray-400 tabular-nums">
 												{count(p.count)} titles
 											</span>
 										</span>

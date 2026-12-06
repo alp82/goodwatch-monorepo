@@ -447,7 +447,7 @@ export function Dial({
 					className={`ml-auto truncate text-sm font-semibold transition-colors duration-[160ms] ${
 						stop
 							? "text-white"
-							: "rounded-full border border-dashed border-white/15 px-2 py-px text-xs font-medium text-gray-500"
+							: "rounded-full border border-dashed border-white/15 px-2 py-px text-xs font-medium text-gray-400"
 					}`}
 					style={stop && colored ? { color: spec.color } : undefined}
 				>
@@ -464,7 +464,7 @@ export function Dial({
 					{spec.stops.map((s, i) => (
 						<span
 							key={s.id}
-							className={`absolute top-0 text-[11px] leading-4 font-semibold whitespace-nowrap transition-colors duration-[160ms] ${s.id === stop?.id || (at === null && s.at === ghost) ? "text-white" : "text-gray-500"} ${
+							className={`absolute top-0 text-[11px] leading-4 font-semibold whitespace-nowrap transition-colors duration-[160ms] ${s.id === stop?.id || (at === null && s.at === ghost) ? "text-white" : "text-gray-400"} ${
 								i === 0
 									? ""
 									: i === spec.stops.length - 1
@@ -486,7 +486,7 @@ export function Dial({
 				</div>
 			)}
 			<div
-				className={`-mt-1 flex justify-between px-1 text-[11px] leading-4 font-semibold text-gray-500 ${named ? "@[21rem]:hidden" : ""}`}
+				className={`-mt-1 flex justify-between px-1 text-[11px] leading-4 font-semibold text-gray-400 ${named ? "@[21rem]:hidden" : ""}`}
 			>
 				<span className={atLow ? "text-gray-200" : ""}>{spec.low}</span>
 				<span className={atHigh ? "text-gray-200" : ""}>{spec.high}</span>
@@ -496,7 +496,7 @@ export function Dial({
 				<p
 					aria-live="polite"
 					title={stop?.blurb}
-					className={`mt-1.5 h-[1.35em] truncate text-[13px] leading-snug transition-colors duration-[160ms] ${stop ? "text-gray-300" : `text-gray-500 ${restText ? "" : "max-lg:hidden"}`}`}
+					className={`mt-1.5 h-[1.35em] truncate text-[13px] leading-snug transition-colors duration-[160ms] ${stop ? "text-gray-300" : `text-gray-400 ${restText ? "" : "max-lg:hidden"}`}`}
 				>
 					{stop ? stop.blurb : (restText ?? "")}
 				</p>

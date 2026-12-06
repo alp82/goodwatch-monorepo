@@ -61,7 +61,7 @@ export function CountryIndex({
 			<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
 				<h2 className="font-display text-2xl font-bold tracking-tight text-white">
 					{title}
-					<span className="ml-2 align-middle text-sm font-semibold text-gray-500 tabular-nums">
+					<span className="ml-2 align-middle text-sm font-semibold text-gray-400 tabular-nums">
 						{countries.length}
 					</span>
 				</h2>
@@ -84,7 +84,7 @@ export function CountryIndex({
 						value={query}
 						onChange={(e) => onQuery(e.currentTarget.value)}
 						placeholder="Find a country"
-						className={`w-full rounded-full bg-white/[0.06] py-2 pr-3 pl-9 text-sm text-white ring-1 ring-white/10 placeholder:text-gray-500 hover:ring-white/20 focus:bg-white/[0.08] focus:ring-amber-400/70 focus:outline-none ${QUICK_T}`}
+						className={`w-full rounded-full bg-white/[0.06] py-2 pr-3 pl-9 text-sm text-white ring-1 ring-white/10 placeholder:text-gray-400 hover:ring-white/20 focus:bg-white/[0.08] focus:ring-amber-400/70 focus:outline-none ${QUICK_T}`}
 					/>
 				</label>
 			</div>
@@ -115,7 +115,7 @@ export function CountryIndex({
 							}`}
 						>
 							{r.label}
-							<span className={`ml-1.5 tabular-nums ${on ? "text-gray-500" : "text-gray-500"}`}>
+							<span className={`ml-1.5 tabular-nums ${on ? "text-gray-600" : "text-gray-400"}`}>
 								{n}
 							</span>
 						</button>
@@ -131,7 +131,7 @@ export function CountryIndex({
 					{groups.map(({ r, list }) => (
 						<div key={r?.id ?? "list"}>
 							{r && (
-								<h3 className="mb-1 border-b border-white/[0.08] pb-1.5 text-xs font-bold tracking-[0.14em] text-gray-500 uppercase">
+								<h3 className="mb-1 border-b border-white/[0.08] pb-1.5 text-xs font-bold tracking-[0.14em] text-gray-400 uppercase">
 									{r.label}
 								</h3>
 							)}
@@ -157,7 +157,7 @@ export function CountryIndex({
 													{c.name}
 												</span>
 												{c.line && (
-													<span className="block truncate text-[12px] text-gray-500">{c.line}</span>
+													<span className="block truncate text-[12px] text-gray-400">{c.line}</span>
 												)}
 											</span>
 										</Link>

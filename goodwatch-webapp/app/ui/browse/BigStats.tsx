@@ -21,42 +21,37 @@ export function BigStats({ items, className = "" }: { items: BigStat[]; classNam
 		<dl
 			className={`grid divide-white/10 max-sm:divide-y sm:grid-flow-col sm:auto-cols-fr sm:divide-x ${className}`}
 		>
-			{items.map((s) => {
-				const body = (
-					<>
-						<dt className={CAPTION}>{s.label}</dt>
-						<dd
-							className="mt-1 font-display text-3xl leading-tight font-bold tracking-tight text-balance text-white sm:text-4xl"
-							style={s.hue ? { color: s.hue } : undefined}
-						>
-							{s.value}
-							{s.to && (
+			{items.map((s) => (
+				<div
+					key={s.label}
+					className={`group relative py-3 sm:px-5 sm:first:pl-0 ${s.to ? "rounded-lg transition-colors hover:bg-white/[0.03] focus-within:ring-2 focus-within:ring-amber-400" : ""}`}
+				>
+					<dt className={CAPTION}>{s.label}</dt>
+					<dd
+						className="mt-1 font-display text-3xl leading-tight font-bold tracking-tight text-balance text-white sm:text-4xl"
+						style={s.hue ? { color: s.hue } : undefined}
+					>
+						{s.to ? (
+							<Link
+								to={s.to}
+								prefetch="intent"
+								className="outline-none before:absolute before:inset-0 before:rounded-lg"
+							>
+								{s.value}
 								<span
 									aria-hidden
 									className="ml-1.5 inline-block text-xl text-white/30 transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-amber-300"
 								>
 									›
 								</span>
-							)}
-						</dd>
-						{s.sub && <dd className="mt-1 text-sm leading-snug text-gray-400">{s.sub}</dd>}
-					</>
-				)
-				return s.to ? (
-					<Link
-						key={s.label}
-						to={s.to}
-						prefetch="intent"
-						className="group block rounded-lg py-3 outline-none transition-colors hover:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-amber-400 sm:px-5 sm:first:pl-0"
-					>
-						{body}
-					</Link>
-				) : (
-					<div key={s.label} className="py-3 sm:px-5 sm:first:pl-0">
-						{body}
-					</div>
-				)
-			})}
+							</Link>
+						) : (
+							s.value
+						)}
+					</dd>
+					{s.sub && <dd className="mt-1 text-sm leading-snug text-gray-400">{s.sub}</dd>}
+				</div>
+			))}
 		</dl>
 	)
 }

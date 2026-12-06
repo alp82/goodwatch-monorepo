@@ -1,7 +1,6 @@
 // The streaming index's parts: the head with its country picker, the control row (what it costs, find, sort), the
 // state behind them, and the small parts every service shows (logo, poster fan, how much changed this month).
 import { TmdbImage } from "~/ui/TmdbImage"
-import { getVibeColorValue } from "~/utils/ratings"
 import { count } from "~/domain/browse/count"
 import { Link } from "@remix-run/react"
 import { AnimatePresence, motion } from "framer-motion"
@@ -117,10 +116,7 @@ export function Great({ n }: { n: number | null }) {
 	if (n === null) return <span className="text-gray-500">Scores load…</span>
 	return (
 		<span className="inline-flex items-center gap-1.5">
-			<span
-				className="rounded-md px-1.5 py-0.5 text-[11px] font-black text-white tabular-nums"
-				style={{ background: getVibeColorValue(8) }}
-			>
+			<span className="rounded-md bg-vibe-80 px-1.5 py-0.5 text-[11px] font-black text-black tabular-nums">
 				G 80+
 			</span>
 			<span className="font-bold text-white tabular-nums">{fmt(n)}</span>
