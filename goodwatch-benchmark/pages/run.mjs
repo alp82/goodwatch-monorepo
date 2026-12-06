@@ -314,6 +314,8 @@ async function main() {
                   "--shm-size=1g",
                   "--network",
                   "host",
+                  "--user",
+                  `${process.getuid()}:${process.getgid()}`,
                   "--env",
                   "TMPDIR=/out/tmp",
                   "--volume",
@@ -399,8 +401,11 @@ async function main() {
     await save();
     console.log(`Results: ${output}`);
   } finally {
-    await rm(jobFolder, { recursive: true, force: true });
-    await rm(lock, { recursive: true, force: true });
+    try {
+      await rm(jobFolder, { recursive: true, force: true });
+    } finally {
+      await rm(lock, { recursive: true, force: true });
+    }
   }
 }
 main().catch((e) => {
