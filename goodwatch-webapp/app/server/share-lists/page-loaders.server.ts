@@ -42,11 +42,10 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 	return async ({ params, request }: LoaderFunctionArgs) => {
 		const view = await deps.getListView(params.id ?? "")
 		if (!view) throw notFound()
-		deps.ensureShareCard(view)
 		const { list, owner, titles: items } = view
-		if (params.handle !== owner.handle)
-			return redirect(shareListPath(owner.handle, list.id), 301)
+		if (params.handle !== owner.handle) return redirect(shareListPath(owner.handle, list.id), 301)
 
+		const preview = deps.ensureShareCard(view)
 		const viewerId = await deps.getUserIdFromRequest({ request })
 		// Settings only refine the page (country, the viewer's services); the list still shows without them.
 		const settings = viewerId
@@ -69,7 +68,7 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 				.flatMap((id) => [id, ...(duplicateProviderMapping[id] ?? [])]),
 		)
 		const isOwner = viewerId === list.userId
-		const [own, ownerScores] = await Promise.all([
+		const [own, ownerScores, previewReady] = await Promise.all([
 			owned.size
 				? deps
 						.getOwnServices(
@@ -88,15 +87,12 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 			isOwner
 				? null
 				: deps
-						.getOwnerScores(
-							list.userId,
-							viewerId ? "member" : "guest",
-							list.items,
-						)
+						.getOwnerScores(list.userId, viewerId ? "member" : "guest", list.items)
 						.catch((error) => {
 							console.error("[share-list] owner scores failed", error)
 							return null
 						}),
+			preview,
 		])
 		// Keyed by the list's own title keys ("movie:603").
 		const services: Record<string, RowService[]> | null = own && {}
@@ -129,6 +125,7 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 				share: {
 					url: `${origin}${shareListPath(owner.handle, list.id)}`,
 					image: `${origin}${shareCardPreviewPath(list)}`,
+					previewReady,
 					...shareCardPreviewSize(design),
 				},
 			},
@@ -158,21 +155,18 @@ export function createProfilePageLoader(deps: ProfileDependencies) {
 		const page = await deps.getProfilePage(requested)
 		if (!page) throw notFound()
 		const { profile } = page
-		if (requested !== profile.handle)
-			return redirect(profilePath(profile.handle), 301)
+		if (requested !== profile.handle) return redirect(profilePath(profile.handle), 301)
 
 		const viewerId = await deps.getUserIdFromRequest({ request })
 		const isOwner = viewerId === profile.userId
 		// Newest first for everyone, so the grid doesn't reorder when the owner changes a list.
-		const lists = (
-			isOwner ? await deps.listsByUser(profile.userId) : page.lists
-		).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+		const lists = (isOwner ? await deps.listsByUser(profile.userId) : page.lists).sort((a, b) =>
+			b.createdAt.localeCompare(a.createdAt),
+		)
 		// One catalog lookup for every card on the page.
 		const titles = isOwner
 			? await deps.resolveCardTitles(
-					lists.flatMap((list) =>
-						list.isCollection ? list.items.slice(0, 5) : list.items,
-					),
+					lists.flatMap((list) => (list.isCollection ? list.items.slice(0, 5) : list.items)),
 				)
 			: page.titles
 		const byKey = new Map(titles.map((t) => [t.key, t]))
@@ -199,10 +193,7 @@ export function createProfilePageLoader(deps: ProfileDependencies) {
 			// Anonymous views share the short lifetime (see docs/page-cache.md). Member views stay private.
 			{
 				headers: {
-					"Cache-Control":
-						viewerId == null
-							? SHARE_LIST_PAGE_CACHE_CONTROL
-							: "private, no-store",
+					"Cache-Control": viewerId == null ? SHARE_LIST_PAGE_CACHE_CONTROL : "private, no-store",
 				},
 			},
 		)

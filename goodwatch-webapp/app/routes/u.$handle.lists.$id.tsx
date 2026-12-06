@@ -12,6 +12,7 @@ import type { SizeRule } from "~/utils/tmdb-image"
 import { PencilSquareIcon, PlusIcon, Square2StackIcon } from "@heroicons/react/24/outline"
 import type { MetaFunction } from "@remix-run/node"
 import { Link, useLoaderData } from "@remix-run/react"
+import { useState } from "react"
 import { tastePath } from "~/domain/member-paths"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { ownServicesOf } from "~/server/row-services.server"
@@ -35,12 +36,13 @@ import { BackToLists, TAB_ROW_H } from "~/ui/share-lists/ListToolbar"
 import { getUserIdFromRequest } from "~/utils/auth"
 import { countryFlagUrl } from "~/utils/country-flag"
 import { titleToDashed } from "~/utils/helpers"
+import useLocale from "~/utils/locale"
 import { mediaFieldLanguage } from "~/utils/media-presentation"
 import { canonicalMediaTitle } from "~/utils/media-presentation"
 import { Kicker } from "~/ui/eyebrow"
 import { PageTitle, SectionHeading } from "~/ui/heading"
 
-import { START_AFTER_PAINT_WITH_BUTTON_REPLAY } from "~/utils/start-after-paint"
+import { HERO_TIMING, START_AFTER_PAINT_WITH_BUTTON_REPLAY } from "~/utils/start-after-paint"
 
 export const handle = START_AFTER_PAINT_WITH_BUTTON_REPLAY
 export { pageHeaders as headers } from "~/utils/headers"
@@ -69,7 +71,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 	const alt = `${list.title}: ${items.map((item) => item.title).join(", ")}`
 	// The card's title is the page's largest text. The preload starts its font's download next to the
 	// stylesheet's, so the title rarely shows in its fallback font first.
-	const titleFont = titleFontPreload(list.design)
+	const titleFont = share.previewReady ? null : titleFontPreload(list.design)
 	return [
 		{ title },
 		...(titleFont
@@ -110,6 +112,60 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 const titlePath = (item: CardTitle) =>
 	`/${item.type}/${item.key.split(":")[1]}-${titleToDashed(canonicalMediaTitle(item))}`
 
+type ShareListData = ReturnType<typeof useLoaderData<typeof loader>>
+
+function ShareListCard({ list, items, share }: Pick<ShareListData, "list" | "items" | "share">) {
+	const { locale } = useLocale()
+	const [failedImage, setFailedImage] = useState<string | null>(null)
+	if (share.previewReady && locale.language === "en" && failedImage !== share.image)
+		return (
+			<div className="flex h-full w-full items-center justify-center">
+				<img
+					{...HERO_TIMING}
+					{...{ fetchpriority: "high" }}
+					src={share.image}
+					alt=""
+					width={share.width}
+					height={share.height}
+					className="h-auto max-h-full w-auto max-w-full rounded-[18px] shadow-2xl shadow-black/60"
+					onError={() => setFailedImage(share.image)}
+					ref={(img) => {
+						if (img?.complete && !img.naturalWidth) setFailedImage(share.image)
+					}}
+				/>
+			</div>
+		)
+
+	// A cold or unavailable image, and localized cards, still render the original HTML.
+	const shape = share.width / share.height
+	const phoneWidth = Math.round(640 * shape)
+	const display = {
+		rules: [
+			["(min-width: 1024px)", `${Math.round(Math.min(624, 860 * shape))}px`],
+			[null, phoneWidth < 400 ? `${phoneWidth}px` : "calc(100vw - 32px)"],
+		] satisfies SizeRule[],
+		maxWidth: Math.round(Math.min(624, 860 * shape)),
+	}
+	return (
+		<>
+			<CardFonts design={list.design} />
+			<SelectedCard
+				designKey={list.design}
+				display={display}
+				fill
+				className="rounded-[18px] shadow-2xl shadow-black/60"
+				card={{
+					title: list.title,
+					items,
+					name: list.byline,
+					theme: list.theme,
+					date: list.date,
+				}}
+			/>
+		</>
+	)
+}
+
 export default function ShareListPage() {
 	const { list, items, services, ownerScores, country, owner, isOwner, share } =
 		useLoaderData<typeof loader>()
@@ -117,21 +173,8 @@ export default function ShareListPage() {
 	const marksOf = useRowMarks()
 	const gradient = `linear-gradient(90deg, ${t.accent}, ${t.accent2})`
 
-	// The card's box is the page width on a phone and at most 640 px high, and a column of at most 624 px by 860 px
-	// from lg up. These widths are upper limits for the image sizes.
-	const shape = share.width / share.height
-	const phoneWidth = Math.round(640 * shape)
-	const cardDisplay = {
-		rules: [
-			["(min-width: 1024px)", `${Math.round(Math.min(624, 860 * shape))}px`],
-			[null, phoneWidth < 400 ? `${phoneWidth}px` : "calc(100vw - 32px)"],
-		] satisfies SizeRule[],
-		maxWidth: Math.round(Math.min(624, 860 * shape)),
-	}
-
 	return (
 		<div className={`relative isolate min-h-screen pb-24 text-white ${TAB_ROW_H}`}>
-			<CardFonts design={list.design} />
 			<div
 				data-list-toolbar
 				className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 pt-4 sm:px-6 lg:px-8"
@@ -151,19 +194,7 @@ export default function ShareListPage() {
 			<div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pt-6 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 lg:px-8 lg:pt-8">
 				<div className="lg:sticky lg:top-[calc(4rem+var(--visitor-bar-h,0px)+var(--tab-row-h)+1.5rem)] lg:self-start">
 					<div className="h-[min(70vh,640px)] lg:h-[calc(100vh-10rem)] lg:max-h-[860px]">
-						<SelectedCard
-							designKey={list.design}
-							display={cardDisplay}
-							fill
-							className="rounded-[18px] shadow-2xl shadow-black/60"
-							card={{
-								title: list.title,
-								items,
-								name: list.byline,
-								theme: list.theme,
-								date: list.date,
-							}}
-						/>
+						<ShareListCard list={list} items={items} share={share} />
 					</div>
 				</div>
 

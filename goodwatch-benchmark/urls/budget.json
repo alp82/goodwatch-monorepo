@@ -120,7 +120,7 @@
     },
     "share_list": {
       "path": "${SHARE_LIST_PATH}",
-      "lcp_element": { "tag": "img", "contains": "src=\"https://image.tmdb.org/t/p/w780/" },
+      "lcp_element": { "tag": "img", "contains": ["/og/lists/", "src=\"https://image.tmdb.org/t/p/w780/"] },
       "budget": {
         "html_bytes": { "max": 24576 },
         "host_requests": { "max": 24 },

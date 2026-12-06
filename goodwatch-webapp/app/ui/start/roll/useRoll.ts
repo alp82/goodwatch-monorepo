@@ -14,6 +14,7 @@ import {
 	useSyncExternalStore,
 } from "react"
 import { type Roll, type RollTag } from "~/domain/start-roll/roll"
+import { onFirstInteraction } from "~/utils/first-interaction"
 import useLocale from "~/utils/locale"
 import { fetchDeal, fetchRoll, newSeed } from "./api"
 import { loadPosters } from "./browser"
@@ -139,6 +140,7 @@ export function useRoll(
 	const [dealt, setDealt] = useState(!shared)
 	const asking = useRef(new Set<string>())
 	const warmed = useRef(new Set<string>())
+	const [interacted, setInteracted] = useState(false)
 	const dealing = useRef(false)
 
 	const visited = useMemo(
@@ -343,12 +345,23 @@ export function useRoll(
 		for (const id of upcoming.ids.slice(0, AHEAD)) read(id)
 	}, [dealt, upcoming, read])
 	useEffect(() => {
+		let active = true
+		onFirstInteraction(() => {
+			if (active) setInteracted(true)
+		})
+		return () => {
+			active = false
+		}
+	}, [])
+	useEffect(() => {
+		// The current roll's images have priority while a visitor is just reading the page.
+		if (!interacted) return
 		for (const roll of ready.slice(0, 2)) {
 			if (warmed.current.has(roll.id)) continue
 			warmed.current.add(roll.id)
 			void loadPosters(roll.titles.slice(0, AHEAD_POSTERS), GUEST_LAYOUT.sizes, 0)
 		}
-	}, [ready])
+	}, [interacted, ready])
 
 	// A new deal before this one runs out, without anything seen or already waiting. While the server has no rolls
 	// at all (its pool is warming), the deal is asked for again every few seconds.

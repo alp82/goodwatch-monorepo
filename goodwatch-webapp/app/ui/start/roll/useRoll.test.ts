@@ -39,6 +39,21 @@ const roll = (genre: string, mood = "cozy"): Roll => {
 test("a shared roll restores its lock, rolls within it, and clears it on unlock", async (t) => {
 	const shared = roll("comedy")
 	const next = roll("family")
+	next.titles[0].poster_path = "/next.jpg"
+	let warmed = 0
+	const imageDescriptor = Object.getOwnPropertyDescriptor(globalThis, "Image")
+	Object.defineProperty(globalThis, "Image", {
+		configurable: true,
+		value: class {
+			constructor() {
+				warmed++
+			}
+		},
+	})
+	t.after(() => {
+		if (imageDescriptor) Object.defineProperty(globalThis, "Image", imageDescriptor)
+		else Reflect.deleteProperty(globalThis, "Image")
+	})
 	const ordinaryDeal = ["action", "drama", "crime", "mystery", "western"].map((genre) =>
 		roll(genre, "dark"),
 	)
@@ -73,6 +88,10 @@ test("a shared roll restores its lock, rolls within it, and clears it on unlock"
 		assert.equal(state.kept?.keep, keep)
 		assert.equal(lockedDeals[0].get("exclude")?.split(",").at(-1), shared.id)
 		assert.deepEqual(readRollLocation(window.location.search), { id: shared.id, keep })
+		assert.equal(warmed, 0)
+
+		await act(async () => window.dispatchEvent(new window.Event("pointerdown")))
+		assert.equal(warmed, 1)
 
 		await act(async () => state.next())
 		assert.equal(state.roll?.id, next.id)

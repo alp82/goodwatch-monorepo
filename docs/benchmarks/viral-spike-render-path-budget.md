@@ -5,12 +5,12 @@ stands between today's pages and good mobile Core Web Vitals. It belongs to the 
 The limits are in [`goodwatch-benchmark/urls/budget.json`](../../goodwatch-benchmark/urls/budget.json), and
 `./bench.sh budget` checks them (see the [benchmark README](../../goodwatch-benchmark/README.md#render-path-budget)).
 
-The legacy and Explore budgets enforce `per_visit_max_ms` (300 ms) on each recorded visit.
-Three separate rows report the slowest observed navigation to first byte, observed main HTML request
-from initiation until the last byte, and Lighthouse mobile LCP under the configured throttling.
-The HTML timings include transport between the generator and its target. A fixture uses its local
-origin. Missing timings or an unsuccessful HTML response fail these rows. The calibrated median
-checks and element assertions still run independently.
+The landing and Explore budgets enforce a 300 ms limit on each visit's observed navigation to first
+byte and full HTML request. The simulated mobile LCP has a separate limit for each surface, enforced
+on the slowest visit as well as the median. Lighthouse's mobile simulation includes network round
+trips, resource downloads and browser rendering. The observed HTML timings include transport
+between the generator and its target. Missing timings or an unsuccessful HTML response fail these
+rows. The element assertions still run independently.
 
 ## Summary
 

@@ -6,17 +6,11 @@
 // A render takes about 20 seconds, too long for a link-preview bot, so a list's images are drawn when it is saved
 // (warmShareCard) and checked when its page is viewed (ensureShareCard).
 import { imageEtag } from "~/server/og-image/store.server"
-import {
-	type ShareCardImages,
-	renderShareCard,
-} from "~/server/share-card/render.server"
-import {
-	type ListView,
-	type ShareList,
-	getListView,
-} from "~/server/share-lists/store.server"
+import { type ShareCardImages, renderShareCard } from "~/server/share-card/render.server"
+import { type ListView, type ShareList, getListView } from "~/server/share-lists/store.server"
 import { designByKey } from "~/ui/share-card/designs"
 import { cardDate, listByline } from "~/ui/share-card/model"
+import { withBackendTimeout } from "~/utils/backend-timeout"
 import { getRedisCluster } from "~/utils/cache"
 
 // Bump when a design changes in a way that should redraw cached images.
@@ -77,11 +71,7 @@ async function cacheWrite(key: string, png: Buffer) {
 
 export type ShareCardKind = keyof ShareCardImages
 
-async function render({
-	list,
-	owner,
-	titles: items,
-}: ListView): Promise<ShareCardImages> {
+async function render({ list, owner, titles: items }: ListView): Promise<ShareCardImages> {
 	const started = Date.now()
 	const design = designByKey(list.design)
 	const images = await renderShareCard(design, {
@@ -168,9 +158,7 @@ export function warmShareCard(list: Pick<ShareList, "id">) {
 					await imageFor(current, "preview")
 					await imageFor(current, "card")
 				})
-				.catch((error) =>
-					console.warn("[share-card] warmup failed", list.id, error),
-				)
+				.catch((error) => console.warn("[share-card] warmup failed", list.id, error))
 		}, WARM_DEBOUNCE_MS),
 	)
 }
@@ -188,23 +176,33 @@ function etagFor(image: Buffer) {
 // The lists and hashes whose preview this process has already looked for.
 const CHECKED_MAX = 5000
 const checked = new Set<string>()
+const checking = new Map<string, Promise<boolean>>()
 
 /**
- * Makes sure a list's images exist, in the background: after an eviction or an expiry, the first page view draws
- * them again, before a link-preview bot asks. Returns at once and never throws.
+ * Reports whether the preview is already cached, with a short deadline for the page. A cache miss starts
+ * rendering in the background, so a cold image never holds up the page.
  */
-export function ensureShareCard(view: ListView): void {
+export async function ensureShareCard(view: ListView): Promise<boolean> {
 	const key = cacheKey(view.list, "preview")
-	if (memoryRead(key) || checked.has(key)) return
-	if (checked.size >= CHECKED_MAX)
-		checked.delete(checked.values().next().value as string)
-	checked.add(key)
-	void cacheRead(key)
-		.then(async (hit) => {
-			if (!hit) await renderBoth(view)
-		})
-		.catch((error) => {
-			checked.delete(key)
-			console.warn("[share-card] ensure failed", error)
-		})
+	if (memoryRead(key)) return true
+	const active = checking.get(key)
+	if (!active && checked.has(key)) return false
+	const lookup =
+		active ??
+		cacheRead(key)
+			.then((hit) => {
+				if (hit) return true
+				void renderBoth(view).catch((error) => {
+					checked.delete(key)
+					console.warn("[share-card] ensure failed", view.list.id, error)
+				})
+				return false
+			})
+			.finally(() => checking.delete(key))
+	if (!active) {
+		if (checked.size >= CHECKED_MAX) checked.delete(checked.values().next().value as string)
+		checked.add(key)
+		checking.set(key, lookup)
+	}
+	return withBackendTimeout("Share card cache", 40, () => lookup).catch(() => false)
 }

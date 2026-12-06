@@ -17,6 +17,7 @@ import {
 } from "@heroicons/react/24/solid"
 import {
 	type ReactNode,
+	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
@@ -28,21 +29,14 @@ import {
 	episodeLayoutOf,
 	sameEpisodeLayout,
 } from "~/domain/tracking/episode-layout"
-import {
-	displayNumber,
-	displaySeason,
-	episodeLabel,
-} from "~/domain/tracking/machine"
+import { displayNumber, displaySeason, episodeLabel } from "~/domain/tracking/machine"
 import { seenPressLine } from "~/domain/tracking/seen-press"
 import type { PageEpisode, ShowView } from "~/domain/tracking/show-page"
 import type { EpisodeGrid } from "~/server/episode-grid.server"
 import { useBelowFold } from "~/ui/details/below-fold"
 import EpisodeHeading from "~/ui/details/episode-grid/EpisodeHeading"
 import EpisodeSkeleton from "~/ui/details/episode-grid/EpisodeSkeleton"
-import SeasonOverview, {
-	needsTiles,
-	useWidth,
-} from "~/ui/details/episode-grid/SeasonOverview"
+import SeasonOverview, { needsTiles, useWidth } from "~/ui/details/episode-grid/SeasonOverview"
 import SeasonTiles from "~/ui/details/episode-grid/SeasonTiles"
 import { useEpisodeChart } from "~/ui/details/episode-grid/episode-view"
 import { seasonAverage } from "~/ui/details/episode-grid/grid-model"
@@ -59,12 +53,7 @@ import { episodeText } from "~/ui/media-text/media-text"
 import { tmdbImageUrl } from "~/utils/tmdb-image"
 import { EpisodeScoreButton, OwnScoreChip } from "./EpisodeScore"
 import OpenSeason from "./OpenSeason"
-import {
-	ConfirmPanel,
-	TAKE_BACK_LOOK,
-	TrackingToastHost,
-	useDismiss,
-} from "./TrackingToast"
+import { ConfirmPanel, TAKE_BACK_LOOK, TrackingToastHost, useDismiss } from "./TrackingToast"
 import WatchMenu from "./WatchMenu"
 import { type TrackingActions, useTrackingActions } from "./actions"
 import type { EpisodeScoreStore } from "./episode-score-store"
@@ -104,10 +93,7 @@ export default function EpisodeList({
 		tracking.page &&
 		!sameEpisodeLayout(
 			layout,
-			episodeLayoutOf(
-				tracking.page.episodes,
-				tracking.page.presentation?.note ?? null,
-			),
+			episodeLayoutOf(tracking.page.episodes, tracking.page.presentation?.note ?? null),
 		)
 	// The guard is only for the initial handoff; later watches must not unmount an open season.
 	useEffect(() => {
@@ -120,9 +106,7 @@ export default function EpisodeList({
 					layout={layout}
 					state={changed ? "changed" : tracking.failed ? "failed" : "loading"}
 					onRetry={() =>
-						changed && tracking.ready
-							? setAcceptChanged(true)
-							: tracking.store.refetch()
+						changed && tracking.ready ? setAcceptChanged(true) : tracking.store.refetch()
 					}
 				/>
 			)
@@ -153,9 +137,7 @@ const ROW_SCROLL_MARGIN = { scrollMarginTop: UNDER_HEADERS }
 
 export function useIsDesktop() {
 	const [is, setIs] = useState(
-		() =>
-			typeof window !== "undefined" &&
-			window.matchMedia("(min-width: 1024px)").matches,
+		() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches,
 	)
 	useEffect(() => {
 		const media = window.matchMedia("(min-width: 1024px)")
@@ -214,11 +196,7 @@ export interface Nav {
 	season: Season
 	target: Target | null
 	selected: number | null
-	goEpisode: (
-		episode: PageEpisode,
-		how?: Partial<Target>,
-		pressed?: boolean,
-	) => void
+	goEpisode: (episode: PageEpisode, how?: Partial<Target>, pressed?: boolean) => void
 	toggle: (season: Season) => void
 	close: () => void
 	jumpNext: (page?: boolean) => void
@@ -236,13 +214,11 @@ function useNav(model: Model): Nav {
 		() =>
 			nextId === null
 				? null
-				: (seasons
-						.flatMap((season) => season.episodes)
-						.find((episode) => episode.id === nextId) ?? null),
+				: (seasons.flatMap((season) => season.episodes).find((episode) => episode.id === nextId) ??
+					null),
 		[seasons, nextId],
 	)
-	const picked =
-		open ?? (next ? displaySeason(next) : undefined) ?? seasons[0]?.number ?? 0
+	const picked = open ?? (next ? displaySeason(next) : undefined) ?? seasons[0]?.number ?? 0
 	const index = Math.max(
 		0,
 		seasons.findIndex((season) => season.number === picked),
@@ -253,23 +229,18 @@ function useNav(model: Model): Nav {
 	const hold = useRef<{ season: number; top: number } | null>(null)
 	const keep = (number: number) => {
 		const row = document.querySelector(`[data-season-row="${number}"]`)
-		hold.current = row
-			? { season: number, top: row.getBoundingClientRect().top }
-			: null
+		hold.current = row ? { season: number, top: row.getBoundingClientRect().top } : null
 	}
 	useLayoutEffect(() => {
 		const held = hold.current
 		hold.current = null
-		const row =
-			held && document.querySelector(`[data-season-row="${held.season}"]`)
+		const row = held && document.querySelector(`[data-season-row="${held.season}"]`)
 		if (!held || !row) return
 		const by = row.getBoundingClientRect().top - held.top
-		if (Math.abs(by) > 1)
-			window.scrollBy({ top: by, behavior: "instant" as ScrollBehavior })
+		if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: "instant" as ScrollBehavior })
 	}, [opened])
 
-	const anchor = (of: Season) =>
-		next && displaySeason(next) === of.number ? next : of.episodes[0]
+	const anchor = (of: Season) => (next && displaySeason(next) === of.number ? next : of.episodes[0])
 	const goSeason = (to: Season | undefined, focus = false, pressed = false) => {
 		const episode = to && anchor(to)
 		if (!to || !episode) return
@@ -284,8 +255,7 @@ function useNav(model: Model): Nav {
 		setSelected(null)
 	}
 	const goEpisode: Nav["goEpisode"] = (episode, how = {}, pressed = false) => {
-		if (pressed && opened !== displaySeason(episode))
-			keep(displaySeason(episode))
+		if (pressed && opened !== displaySeason(episode)) keep(displaySeason(episode))
 		setOpened(displaySeason(episode))
 		setSelected(episode.id)
 		setTarget({ id: episode.id, at: Date.now(), ...how })
@@ -301,8 +271,7 @@ function useNav(model: Model): Nav {
 		selected,
 		goEpisode,
 		close,
-		toggle: (to) =>
-			opened === to.number ? close() : goSeason(to, false, true),
+		toggle: (to) => (opened === to.number ? close() : goSeason(to, false, true)),
 		jumpNext: (page = false) => {
 			if (next) goEpisode(next, { focus: !page, page })
 		},
@@ -321,10 +290,7 @@ function useModel(
 	showTitle: string,
 ): Model {
 	const { page, seasons, today, airedThrough } = tracking
-	const { store: scores, version } = useEpisodeScores(
-		tracking.store,
-		page?.episodeScores,
-	)
+	const { store: scores, version } = useEpisodeScores(tracking.store, page?.episodeScores)
 	const model = useMemo<Model>(() => {
 		const aired = (episode: PageEpisode) =>
 			episode.airDate !== null && episode.airDate <= airedThrough
@@ -343,9 +309,7 @@ function useModel(
 			aired,
 			count: (season) => {
 				const out = season.episodes.filter(aired)
-				const watched = out.filter((episode) =>
-					view.watched.has(episode.id),
-				).length
+				const watched = out.filter((episode) => view.watched.has(episode.id)).length
 				return {
 					total: season.episodes.length,
 					aired: out.length,
@@ -355,17 +319,7 @@ function useModel(
 			},
 		}
 		// The scores' version: a changed score draws the list again.
-	}, [
-		view,
-		actions,
-		today,
-		airedThrough,
-		seasons,
-		page,
-		scores,
-		showTitle,
-		version,
-	])
+	}, [view, actions, today, airedThrough, seasons, page, scores, showTitle, version])
 	return model
 }
 
@@ -403,8 +357,7 @@ function List({
 	const { ref: box, width } = useWidth()
 	const tiles = needsTiles(regular, width)
 	const step = (delta: -1 | 1) => {
-		const to =
-			regular[regular.findIndex((season) => season.number === nav.open) + delta]
+		const to = regular[regular.findIndex((season) => season.number === nav.open) + delta]
 		if (to) nav.toggle(to)
 	}
 	const open = (season: Season) =>
@@ -431,29 +384,27 @@ function List({
 
 	// The hero asks for the list: at the Next episode, or at its start.
 	const asked = tracking.open
+	const store = tracking.store
+	const goEpisode = nav.goEpisode
 	const handled = useRef(0)
 	useEffect(() => {
 		if (!asked || asked.at === handled.current) return
 		handled.current = asked.at
-		tracking.store.openHandled()
+		store.openHandled()
 		// After this render is through: laying out the page's sections is a render of its own.
 		queueMicrotask(() => {
 			layOutAll()
 			const episode =
 				asked.episodeId === null
 					? null
-					: seasons
-							.flatMap((season) => season.episodes)
-							.find((each) => each.id === asked.episodeId)
-			if (episode) nav.goEpisode(episode, { page: true })
+					: seasons.flatMap((season) => season.episodes).find((each) => each.id === asked.episodeId)
+			if (episode) goEpisode(episode, { page: true })
 			else {
 				section.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-				section.current
-					?.querySelector<HTMLElement>("h2")
-					?.focus({ preventScroll: true })
+				section.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true })
 			}
 		})
-	}, [asked?.at])
+	}, [asked, goEpisode, layOutAll, seasons, store])
 
 	return (
 		<section
@@ -473,17 +424,11 @@ function List({
 			</style>
 			<EpisodeHeading
 				showId={showId}
-				next={
-					next
-						? { label: episodeLabel(next), title: next.name ?? undefined }
-						: undefined
-				}
+				next={next ? { label: episodeLabel(next), title: next.name ?? undefined } : undefined}
 				onNext={() => nav.jumpNext()}
 			/>
 			{tracking.page?.presentation?.note && (
-				<p className="mt-2 text-sm text-gray-400">
-					{tracking.page.presentation.note}
-				</p>
+				<p className="mt-2 text-sm text-gray-400">{tracking.page.presentation.note}</p>
 			)}
 			<div ref={box} className="mt-4">
 				{regular.length > 0 && (
@@ -496,17 +441,13 @@ function List({
 						onToggle={(season) => nav.toggle(season)}
 						renderOpen={(season) => open(season)}
 						chipScore={(season) =>
-							grid?.seasons.find((each) => each.number === season.number)
-								?.scores.imdb?.score ?? seasonAverage(model, season)
+							grid?.seasons.find((each) => each.number === season.number)?.scores.imdb?.score ??
+							seasonAverage(model, season)
 						}
 					/>
 				)}
 				{specials && (
-					<div
-						data-season-row={0}
-						className="mt-1.5"
-						style={{ maxWidth: openWidth }}
-					>
+					<div data-season-row={0} className="mt-1.5" style={{ maxWidth: openWidth }}>
 						<button
 							type="button"
 							data-season-press={0}
@@ -515,9 +456,7 @@ function List({
 							className={`flex h-10 w-full cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-xs lg:h-8 ${nav.open === 0 ? "bg-white/15 text-white" : "text-gray-500 hover:bg-white/[0.06] hover:text-white"} ${FOCUS}`}
 						>
 							<span className="font-semibold">Specials</span>
-							<span className="tabular-nums text-gray-600">
-								{specials.episodes.length}
-							</span>
+							<span className="tabular-nums text-gray-600">{specials.episodes.length}</span>
 							<ChevronDownIcon
 								className={`ml-auto h-3.5 w-3.5 ${nav.open === 0 ? "rotate-180" : ""}`}
 							/>
@@ -540,22 +479,12 @@ function List({
 // ---------------------------------------------------------------------------------------------------------
 
 /** An episode's rating as a small tile in the grid's colours, or a dash where IMDb numbers the season differently. */
-function RatingChip({
-	episode,
-	missing,
-}: {
-	episode: PageEpisode
-	missing: boolean
-}) {
+function RatingChip({ episode, missing }: { episode: PageEpisode; missing: boolean }) {
 	if (episode.rating === null)
 		return (
 			<span
 				data-chip={missing ? "missing" : "none"}
-				title={
-					missing
-						? "No rating shown: IMDb numbers this season differently"
-						: undefined
-				}
+				title={missing ? "No rating shown: IMDb numbers this season differently" : undefined}
 				className="w-8 shrink-0 text-center text-xs text-gray-600"
 			>
 				{missing ? "–" : ""}
@@ -577,12 +506,7 @@ function RatingChip({
 const icon = (paths: string[]) =>
 	function TrackingIcon({ className }: { className?: string }) {
 		return (
-			<svg
-				viewBox="0 0 24 24"
-				fill="currentColor"
-				aria-hidden="true"
-				className={className}
-			>
+			<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
 				{paths.map((d) => (
 					<path key={d} fillRule="evenodd" clipRule="evenodd" d={d} />
 				))}
@@ -603,13 +527,7 @@ const COVER = `flex cursor-pointer flex-col items-center justify-center gap-1 ro
  * For an episode the member has not watched in any pass, the still and the description are each behind a cover of
  * their own size, so that uncovering one moves nothing.
  */
-function RowDetail({
-	episode,
-	model,
-}: {
-	episode: PageEpisode
-	model: Model
-}) {
+function RowDetail({ episode, model }: { episode: PageEpisode; model: Model }) {
 	const { view, actions, today } = model
 	const special = episode.season === 0
 	const aired = model.aired(episode)
@@ -634,8 +552,7 @@ function RowDetail({
 					.filter(
 						(each) =>
 							(each.season < episode.season ||
-								(each.season === episode.season &&
-									each.number < episode.number)) &&
+								(each.season === episode.season && each.number < episode.number)) &&
 							model.aired(each) &&
 							!view.watched.has(each.id),
 					).length
@@ -675,9 +592,7 @@ function RowDetail({
 									: `Airs ${formatDay(episode.airDate)}`
 								: "No air date"}
 							{episode.runtime ? ` · ${episode.runtime} min` : ""}
-							{episode.rating !== null
-								? ` · IMDb ${formatScore(episode.rating)}`
-								: ""}
+							{episode.rating !== null ? ` · IMDb ${formatScore(episode.rating)}` : ""}
 						</p>
 						{episode.overview &&
 							(seenIt || uncovered.text ? (
@@ -731,9 +646,7 @@ function RowDetail({
 						)}
 					</div>
 				) : (
-					<p className="text-xs text-gray-500">
-						It can be marked from the day it airs.
-					</p>
+					<p className="text-xs text-gray-500">It can be marked from the day it airs.</p>
 				)}
 			</div>
 			{watches.length > 1 && (
@@ -741,21 +654,15 @@ function RowDetail({
 					data-episode-log
 					className="mt-2.5 border-t border-white/[0.06] pt-2 text-xs text-gray-300"
 				>
-					<li className="pb-1 text-gray-500">
-						Your {watches.length} watches of this episode
-					</li>
+					<li className="pb-1 text-gray-500">Your {watches.length} watches of this episode</li>
 					{watches.map((row) => (
 						<li
 							key={row.watch_id}
 							data-logged-watch={row.pass}
 							className="flex min-h-10 items-center gap-2 lg:min-h-8"
 						>
-							<span className="w-14 shrink-0 tabular-nums text-gray-500">
-								Pass {row.pass}
-							</span>
-							<span className="min-w-0 flex-1 truncate">
-								{formatWatched(row, today)}
-							</span>
+							<span className="w-14 shrink-0 tabular-nums text-gray-500">Pass {row.pass}</span>
+							<span className="min-w-0 flex-1 truncate">{formatWatched(row, today)}</span>
 							<button
 								type="button"
 								aria-label={`Remove the watch of pass ${row.pass}`}
@@ -796,8 +703,7 @@ function Row({
 	const watched = view.watched.has(episode.id)
 	const aired = model.aired(episode)
 	const isNext = model.nextId === episode.id
-	const missing =
-		episode.rating === null && model.note(episode.season) !== null && aired
+	const missing = episode.rating === null && model.note(episode.season) !== null && aired
 	return (
 		<li
 			data-episode={episode.id}
@@ -822,9 +728,7 @@ function Row({
 					role="checkbox"
 					data-tick
 					disabled={!aired}
-					onClick={() =>
-						watched ? actions.unwatch(episode) : actions.watch(episode)
-					}
+					onClick={() => (watched ? actions.unwatch(episode) : actions.watch(episode))}
 					aria-checked={watched}
 					aria-label={`Watched: ${episodeLabel(episode)}${episode.name ? `, ${episode.name}` : ""}${aired ? "" : ", not aired yet"}`}
 					// The press target is 44 px wherever the pointer is a finger; the box drawn in it is smaller.
@@ -842,11 +746,7 @@ function Row({
 									: "border-2 border-white/40 text-transparent hover:border-green-400 hover:text-green-400/60"
 						}`}
 					>
-						{aired ? (
-							<CheckIcon className="h-3.5 w-3.5" />
-						) : (
-							<ClockIcon className="h-3 w-3" />
-						)}
+						{aired ? <CheckIcon className="h-3.5 w-3.5" /> : <ClockIcon className="h-3 w-3" />}
 					</span>
 				</button>
 				<button
@@ -857,9 +757,7 @@ function Row({
 					className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
 				>
 					<span className="w-5 shrink-0 text-right text-xs tabular-nums text-gray-500">
-						{displaySeason(episode) < 0
-							? episodeLabel(episode)
-							: displayNumber(episode)}
+						{displaySeason(episode) < 0 ? episodeLabel(episode) : displayNumber(episode)}
 					</span>
 					<MediaText
 						value={
@@ -875,14 +773,8 @@ function Row({
 						</span>
 					)}
 					<span className="flex-1" />
-					{aired && (
-						<OwnScoreChip
-							score={model.scores.get(`e${episode.id}`)?.score ?? null}
-						/>
-					)}
-					{!special && aired && (
-						<RatingChip episode={episode} missing={missing} />
-					)}
+					{aired && <OwnScoreChip score={model.scores.get(`e${episode.id}`)?.score ?? null} />}
+					{!special && aired && <RatingChip episode={episode} missing={missing} />}
 					<span className="hidden w-24 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-gray-500 sm:block">
 						{episode.airDate
 							? aired
@@ -921,17 +813,22 @@ export function Rows({
 	const special = season.number === 0
 	const target = nav.target
 	const root = useRef<HTMLDivElement>(null)
-	const indexOf = (id: number | null | undefined) =>
-		id == null ? -1 : episodes.findIndex((episode) => episode.id === id)
-	const around = (i: number): [number, number] => {
-		const to = Math.min(episodes.length, Math.max(0, i - 1) + limit)
-		return [Math.max(0, to - limit), to]
-	}
+	const targetIndex = target ? episodes.findIndex((episode) => episode.id === target.id) : -1
+	const length = episodes.length
+	const around = useCallback(
+		(i: number): [number, number] => {
+			const to = Math.min(length, Math.max(0, i - 1) + limit)
+			return [Math.max(0, to - limit), to]
+		},
+		[length, limit],
+	)
 	const [range, setRange] = useState<[number, number]>(() =>
 		around(
 			Math.max(
 				0,
-				indexOf(target?.id) >= 0 ? indexOf(target?.id) : indexOf(model.nextId),
+				targetIndex >= 0
+					? targetIndex
+					: episodes.findIndex((episode) => episode.id === model.nextId),
 			),
 		),
 	)
@@ -939,30 +836,23 @@ export function Rows({
 	const [flash, setFlash] = useState<number | null>(null)
 
 	useEffect(() => {
-		const i = indexOf(target?.id)
-		if (!target || i < 0) return
+		if (!target || targetIndex < 0) return
 		// The window moves to the row; a season change (quiet) then leaves the page where it is.
-		setRange((now) => (i >= now[0] && i < now[1] ? now : around(i)))
+		setRange((now) => (targetIndex >= now[0] && targetIndex < now[1] ? now : around(targetIndex)))
 		const id = target.id
 		if (target.expand) setOpenId(id)
 		const timer = setTimeout(() => {
-			const row = root.current?.querySelector<HTMLElement>(
-				`[data-episode="${id}"]`,
-			)
+			const row = root.current?.querySelector<HTMLElement>(`[data-episode="${id}"]`)
 			if (!row) return
 			// The page scrolls, and only as far as it has to: to the middle for a request from the hero, and
 			// otherwise just into view, clear of the sticky header (the row's scroll margin).
-			if (target.page)
-				row.scrollIntoView({ behavior: "smooth", block: "center" })
+			if (target.page) row.scrollIntoView({ behavior: "smooth", block: "center" })
 			else if (!target.quiet) row.scrollIntoView({ block: "nearest" })
-			if (target.focus)
-				row
-					.querySelector<HTMLElement>("[data-row]")
-					?.focus({ preventScroll: true })
+			if (target.focus) row.querySelector<HTMLElement>("[data-row]")?.focus({ preventScroll: true })
 			if (!target.quiet) setFlash(id)
 		}, 40)
 		return () => clearTimeout(timer)
-	}, [target?.at])
+	}, [around, target, targetIndex])
 	useEffect(() => {
 		if (flash === null) return
 		const timer = setTimeout(() => setFlash(null), 1600)
@@ -1003,9 +893,7 @@ export function Rows({
 						episode={episode}
 						model={model}
 						open={openId === episode.id}
-						onToggle={() =>
-							setOpenId(openId === episode.id ? null : episode.id)
-						}
+						onToggle={() => setOpenId(openId === episode.id ? null : episode.id)}
 						selected={nav.selected === episode.id}
 						flash={flash === episode.id}
 					/>
@@ -1015,9 +903,7 @@ export function Rows({
 				<button
 					type="button"
 					data-fold="later"
-					onClick={() =>
-						setRange([from, Math.min(episodes.length, to + limit)])
-					}
+					onClick={() => setRange([from, Math.min(episodes.length, to + limit)])}
 					className={FOLD}
 				>
 					<ChevronDownIcon className="h-3.5 w-3.5" />

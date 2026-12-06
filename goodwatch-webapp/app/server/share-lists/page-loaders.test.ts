@@ -18,11 +18,7 @@ const { registerHooks } = nodeModule as unknown as {
 			context: unknown,
 			next: (specifier: string, context: unknown) => unknown,
 		): unknown
-		load(
-			url: string,
-			context: unknown,
-			next: (url: string, context: unknown) => unknown,
-		): unknown
+		load(url: string, context: unknown, next: (url: string, context: unknown) => unknown): unknown
 	}): void
 }
 registerHooks({
@@ -60,14 +56,11 @@ registerHooks({
 	},
 })
 import type { ListView } from "./view.server.ts"
-const { createShareListPageLoader, createProfilePageLoader } = await import(
-	"./page-loaders.server.ts"
-)
+const { createShareListPageLoader, createProfilePageLoader } =
+	await import("./page-loaders.server.ts")
 const { pageHeaders } = await import("../../utils/headers.ts")
 const { applyCachePolicy } = await import("../cache-identity.server.ts")
-const { SHARE_LIST_PAGE_CACHE_CONTROL } = await import(
-	"../../utils/auth-cookie.ts"
-)
+const { SHARE_LIST_PAGE_CACHE_CONTROL } = await import("../../utils/auth-cookie.ts")
 
 const view: ListView = {
 	list: {
@@ -130,7 +123,7 @@ const listDeps = (viewerId: string | null = null, unlisted = false) => ({
 			visibility: unlisted ? ("unlisted" as const) : ("public" as const),
 		},
 	}),
-	ensureShareCard: () => {},
+	ensureShareCard: async () => false,
 	getUserIdFromRequest: async () => viewerId ?? undefined,
 	getUserSettings: async () => ({
 		country_default: "DE",
@@ -150,9 +143,10 @@ for (const [viewerId, unlisted, isOwner] of [
 		let ensured = false
 		const response = await createShareListPageLoader({
 			...listDeps(viewerId, unlisted),
-			ensureShareCard: (value) => {
+			ensureShareCard: async (value) => {
 				assert.equal(value.list.id, view.list.id)
 				ensured = true
+				return !unlisted
 			},
 			// Only a member with saved services needs their services: the rows show nobody else's.
 			getOwnServices: async (member, titles) => {
@@ -180,19 +174,16 @@ for (const [viewerId, unlisted, isOwner] of [
 		assert.equal(ensured, true)
 		assertPolicy(
 			response,
-			viewerId == null && !unlisted
-				? SHARE_LIST_PAGE_CACHE_CONTROL
-				: "private, no-store",
+			viewerId == null && !unlisted ? SHARE_LIST_PAGE_CACHE_CONTROL : "private, no-store",
 		)
 		const data = await response.json()
 		assert.equal(data.list.unlisted, unlisted)
+		assert.equal(data.share.previewReady, !unlisted)
 		assert.equal(data.isOwner, isOwner)
 		assert.deepEqual(data.items, view.titles)
 		assert.deepEqual(
 			data.services,
-			viewerId
-				? { "movie:1": [{ id: 8, name: "Service 8", logoPath: "/8.png" }] }
-				: null,
+			viewerId ? { "movie:1": [{ id: 8, name: "Service 8", logoPath: "/8.png" }] } : null,
 		)
 		assert.deepEqual(data.ownerScores, isOwner ? null : { "movie:1": 7 })
 	})
@@ -230,13 +221,8 @@ const profileDeps = (viewerId: string | null = null) => ({
 })
 for (const viewerId of [null, "member", "owner"])
 	test(`profile loader: viewer=${viewerId}`, async () => {
-		const response = await createProfilePageLoader(profileDeps(viewerId))(
-			args(),
-		)
-		assertPolicy(
-			response,
-			viewerId == null ? SHARE_LIST_PAGE_CACHE_CONTROL : "private, no-store",
-		)
+		const response = await createProfilePageLoader(profileDeps(viewerId))(args())
+		assertPolicy(response, viewerId == null ? SHARE_LIST_PAGE_CACHE_CONTROL : "private, no-store")
 		const data = await response.json()
 		assert.equal(data.isOwner, viewerId === "owner")
 		assert.deepEqual(data.profile, { handle: "filmfan" })
@@ -272,11 +258,7 @@ test("missing lists and profiles throw private 404 responses", async () => {
 
 test("wrong list handles and differently cased profile handles redirect permanently", async () => {
 	for (const [loader, handle, path] of [
-		[
-			createShareListPageLoader(listDeps()),
-			"wrong",
-			`/u/filmfan/lists/${view.list.id}`,
-		],
+		[createShareListPageLoader(listDeps()), "wrong", `/u/filmfan/lists/${view.list.id}`],
 		[createProfilePageLoader(profileDeps()), "FilmFan", "/u/filmfan"],
 	] as const) {
 		const response = await loader(args(handle))
@@ -286,9 +268,7 @@ test("wrong list handles and differently cased profile handles redirect permanen
 })
 
 test("an imported list is owner-only until shared, shows all ordered titles and source notes, and does not need a handle", async () => {
-	const { createCollectionPageLoader } = await import(
-		"./collection-page.server.ts"
-	)
+	const { createCollectionPageLoader } = await import("./collection-page.server.ts")
 	let viewer: string | undefined
 	let titlesRead = 0
 	const list: ListView["list"] = {
@@ -327,9 +307,7 @@ test("an imported list is owner-only until shared, shows all ordered titles and 
 })
 
 test("My lists shows a members imported private lists without forcing a handle or the five-title editor", async () => {
-	const { createMyListsPageLoader } = await import(
-		"./collection-page.server.ts"
-	)
+	const { createMyListsPageLoader } = await import("./collection-page.server.ts")
 	const load = createMyListsPageLoader({
 		getUserIdFromRequest: async () => "owner",
 		getProfileByUserId: async () => null,

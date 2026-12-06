@@ -179,14 +179,22 @@ export function compareRun(budget, reports, { staticOrigin } = {}) {
     if (budget.per_visit_max_ms != null) {
       const max = budget.per_visit_max_ms;
       if (!Number.isFinite(max) || max <= 0) throw new Error("per_visit_max_ms must be a positive number");
-      for (const key of ["visit_ttfb_ms", "visit_document_ms", "visit_lcp_ms"]) {
+      // The unthrottled document timings have a transport budget. Simulated mobile LCP includes fetching and
+      // painting content on a different network, so apply the surface's LCP limit to its worst sample.
+      const limits = [
+        ["visit_ttfb_ms", max],
+        ["visit_document_ms", max],
+        ["visit_lcp_ms", surface.budget?.lcp_ms?.max],
+      ];
+      for (const [key, limit] of limits) {
+        if (limit == null) continue;
         const samples = metrics.map((visit) => visit[key]);
         const complete = samples.every((value) => Number.isFinite(value) && value >= 0);
         // A missing or invalid visit cannot be dropped from a worst-visit limit.
         const value = complete ? Math.max(...samples) : undefined;
-        const pass = complete && value <= max;
+        const pass = complete && value <= limit;
         measured[key] = value;
-        result.lines.push({ key, value, max, pass, samples });
+        result.lines.push({ key, value, max: limit, pass, samples });
         if (!pass) result.pass = false;
       }
     }
