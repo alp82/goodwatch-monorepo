@@ -7,6 +7,7 @@ import { WRAP } from "~/ui/my-pages/bits"
 import { ProfileTabPage } from "~/ui/profile/ProfileFrame"
 import { Body, TILE, count } from "~/ui/profile/parts"
 import { useUser } from "~/utils/auth"
+import { onFirstInteraction } from "~/utils/first-interaction"
 import useLocale from "~/utils/locale"
 import {
 	type ProfileTropeResource,
@@ -23,10 +24,36 @@ export interface TropesTabProps {
 }
 
 export function TropesTab({ shell, preview, pending }: TropesTabProps) {
-	const [mounted, setMounted] = useState(false)
+	const [canLoad, setCanLoad] = useState(false)
+	const needsContent = pending || !preview?.data.tropes.length
 	useEffect(() => {
-		setMounted(true)
-	}, [])
+		// If there's nothing to show yet, fetch immediately. A visible preview can paint before
+		// the full filter matrix downloads, while still warming filters for the first interaction.
+		if (needsContent) {
+			setCanLoad(true)
+			return
+		}
+		let active = true
+		let idle = 0
+		let timer = 0
+		const load = () => {
+			if (active) setCanLoad(true)
+		}
+		const afterLoad = () => {
+			if (typeof window.requestIdleCallback === "function")
+				idle = window.requestIdleCallback(load, { timeout: 1500 })
+			else timer = window.setTimeout(load, 150)
+		}
+		onFirstInteraction(load)
+		if (document.readyState === "complete") afterLoad()
+		else window.addEventListener("load", afterLoad, { once: true })
+		return () => {
+			active = false
+			window.removeEventListener("load", afterLoad)
+			if (idle) window.cancelIdleCallback(idle)
+			window.clearTimeout(timer)
+		}
+	}, [needsContent])
 	const client = useQueryClient()
 	const { user } = useUser()
 	const { locale } = useLocale()
@@ -34,7 +61,7 @@ export function TropesTab({ shell, preview, pending }: TropesTabProps) {
 	type FullData = ProfileTropeResource
 	const full = useQuery<FullData>({
 		queryKey: key,
-		enabled: mounted && seesTropes(shell) && (pending || !!preview?.total),
+		enabled: canLoad && seesTropes(shell) && (pending || !!preview?.total),
 		queryFn: async ({ signal }) => {
 			const previous = client.getQueryData<FullData>(key)
 			const params = profileTropeRequestParams(previous)
@@ -42,7 +69,7 @@ export function TropesTab({ shell, preview, pending }: TropesTabProps) {
 			if (user && shell.viewer === "guest") params.set("as", "visitor")
 			const response = await fetch(
 				`/u/${encodeURIComponent(shell.handle)}/tropes/data${params.size ? `?${params}` : ""}`,
-				{ signal },
+				{ signal, priority: "low" },
 			)
 			if (!response.ok) throw new Error("Loading the trope filters failed.")
 			const result: FullData = await response.json()
@@ -53,8 +80,7 @@ export function TropesTab({ shell, preview, pending }: TropesTabProps) {
 	const tropes = seesTropes(shell) ? (full.data?.tropes ?? preview?.data) : null
 	const initial = full.data?.tropes ? undefined : (preview ?? undefined)
 	const owner = shell.viewer === "owner"
-	const carrying =
-		initial?.carrying ?? tropes?.pool.filter((t) => t.r.length > 0).length ?? 0
+	const carrying = initial?.carrying ?? tropes?.pool.filter((t) => t.r.length > 0).length ?? 0
 	const ready = !!tropes?.tropes.length
 	return (
 		<ProfileTabPage

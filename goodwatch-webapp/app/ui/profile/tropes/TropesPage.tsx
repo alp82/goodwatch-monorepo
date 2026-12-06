@@ -114,7 +114,7 @@ export function TropesPage({
 					<FilterStrip m={m} wide={strip} />
 				</fieldset>
 				{preview && (
-					<p role="status" className="text-sm text-gray-400">
+					<p role="status" className={loading ? "sr-only" : "text-sm text-gray-400"}>
 						{loading ? (
 							"Preparing filters…"
 						) : (
@@ -329,7 +329,7 @@ function Preview({ tag, m, handle }: { tag: RankedTrope; m: TropeFacets; handle:
 	return (
 		<span className="pointer-events-none flex shrink-0 gap-3 rounded-xl bg-gray-800 p-3 md:w-[26rem] md:self-center lg:w-[30rem]">
 			<span className="w-14 shrink-0 md:w-16">
-				<PosterImg title={t} className="rounded-md ring-1 ring-white/10" />
+				<PosterImg title={t} width={64} className="rounded-md ring-1 ring-white/10" />
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="flex items-baseline gap-2">
@@ -337,7 +337,7 @@ function Preview({ tag, m, handle }: { tag: RankedTrope; m: TropeFacets; handle:
 					<span className="truncate text-sm font-bold text-white">{t.title}</span>
 				</span>
 				<span
-					className={`mt-1 line-clamp-4 text-[13px] leading-relaxed text-gray-300 transition-opacity ${loading ? "opacity-0" : "opacity-100"} ${covered ? "blur-[4px] select-none" : ""}`}
+					className={`mt-1 line-clamp-4 min-h-[6.5em] text-[13px] leading-relaxed text-gray-300 transition-opacity ${loading ? "opacity-0" : "opacity-100"} ${covered ? "blur-[4px] select-none" : ""}`}
 					aria-hidden={covered || undefined}
 				>
 					{text === null ? (
