@@ -13,9 +13,11 @@ import {
 	type TalkedTitle,
 	reasonLabel,
 } from "~/domain/talked-about-now"
+import { TmdbImage } from "~/ui/TmdbImage"
 import MediaText from "~/ui/media-text/MediaText"
 import { SocialEmbed, type SocialEmbedItem } from "~/ui/social-embed/SocialEmbed"
 import { mediaFieldLanguage } from "~/utils/media-presentation"
+import { imageLoadingProps } from "~/utils/tmdb-image"
 import { backupSources, buzzLabel, hrefOf, isBackup, tmdb } from "../parts"
 import { SourceMark } from "../start-row/Items"
 import { Spark, dateLabel } from "../start-row/Spark"
@@ -256,13 +258,16 @@ function PostCard({
 	post,
 	onPick,
 	showTitle = true,
+	featured = false,
 }: {
 	post: Post
 	onPick?: () => void
 	showTitle?: boolean
+	featured?: boolean
 }) {
 	const { item, title } = post
 	const [open, setOpen] = useState(false)
+	const pictureLoading = imageLoadingProps(featured ? "high" : "lazy")
 	const by = item.source === "rss" ? item.publisher : item.author
 	const meta = (
 		<p className="hx-meta">
@@ -290,9 +295,9 @@ function PostCard({
 				>
 					{(pictureOf(item) ?? title.backdrop) && (
 						<img
+							{...pictureLoading}
 							src={pictureOf(item) ?? tmdb(title.backdrop as string, "w780")}
 							alt=""
-							loading="lazy"
 						/>
 					)}
 					<span className="hx-play" aria-hidden />
@@ -317,7 +322,7 @@ function PostCard({
 						tabIndex={-1}
 						aria-hidden
 					>
-						<img src={pictureOf(item) as string} alt="" loading="lazy" />
+						<img {...pictureLoading} src={pictureOf(item) as string} alt="" />
 					</a>
 				)}
 				<div className="hx-body">
@@ -333,7 +338,7 @@ function PostCard({
 		<article className="hx-card hx-social">
 			{pictureOf(item) && (
 				<span className="hx-pic">
-					<img src={pictureOf(item) as string} alt="" loading="lazy" />
+					<img {...pictureLoading} src={pictureOf(item) as string} alt="" />
 				</span>
 			)}
 			<div className="hx-body">
@@ -459,6 +464,7 @@ function Clusters({ row }: { row: TalkedRow }) {
 					title.title.toLowerCase().includes(f.q.trim().toLowerCase())),
 		)
 	const focus = row.titles.find((t) => keyOf(t) === f.title)
+	const featuredPost = byTitle.find(({ posts }) => posts.length)?.posts[0]
 	return (
 		<div className="hx-c">
 			<div className="hx-c-bar">
@@ -488,8 +494,8 @@ function Clusters({ row }: { row: TalkedRow }) {
 					<div className="hx-grid">
 						{posts
 							.filter((p) => p.title === focus)
-							.map((p) => (
-								<PostCard key={p.item.id} post={p} showTitle={false} />
+							.map((p, index) => (
+								<PostCard key={p.item.id} post={p} showTitle={false} featured={index === 0} />
 							))}
 					</div>
 				</>
@@ -501,7 +507,12 @@ function Clusters({ row }: { row: TalkedRow }) {
 							{!title.items.length && <p className="hx-meta">No recent posts for this title.</p>}
 							<div className="hx-cluster-posts">
 								{list.slice(0, 2).map((p) => (
-									<PostCard key={p.item.id} post={p} showTitle={false} />
+									<PostCard
+										key={p.item.id}
+										post={p}
+										showTitle={false}
+										featured={p === featuredPost}
+									/>
 								))}
 							</div>
 							{list.length > 1 && (
@@ -527,7 +538,7 @@ function ClusterHead({ title, day, count }: { title: TalkedTitle; day: string; c
 	return (
 		<header className="hx-chead">
 			<span className="hx-t-n">{title.rank}</span>
-			{title.poster && <img src={tmdb(title.poster, "w154")} alt="" />}
+			<TmdbImage kind="poster" path={title.poster} width={44} alt="" />
 			<div>
 				<Link to={hrefOf(title)} discover="none">
 					<h2>

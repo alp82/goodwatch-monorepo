@@ -21,6 +21,7 @@ import {
 import { getCachedProfileByUserId } from "~/server/share-lists/view.server"
 import { NoHandleChrome } from "~/ui/profile/ProfileHeader"
 import { DEFAULT_DESIGN, designOptions } from "~/ui/share-card/designs"
+import { titleFontPreload } from "~/ui/share-card/font-faces"
 import {
 	DEFAULT_PROMPT_ID,
 	DEFAULT_THEME,
@@ -122,7 +123,7 @@ async function canonicalLoader({ request }: LoaderFunctionArgs) {
 }
 
 // The editor stays out of search results, but links to it (Make your own, Remix) get a proper preview.
-export const meta: MetaFunction = () => {
+export const meta: MetaFunction<typeof loader> = ({ data }) => {
 	const pageMeta: PageMeta = {
 		title: "Make your top 5 · GoodWatch",
 		description: "Rank your five favorite movies or shows and share them as a card.",
@@ -130,7 +131,22 @@ export const meta: MetaFunction = () => {
 		image: "https://goodwatch.app/og/lists/new.jpg",
 		alt: "Rank your top 5 movies or shows on GoodWatch and share them",
 	}
-	return buildMeta({ pageMeta, robots: "noindex, nofollow" })
+	const titleFont = data ? titleFontPreload(data.initial.design) : null
+	return [
+		...buildMeta({ pageMeta, robots: "noindex, nofollow" }),
+		...(titleFont
+			? [
+					{
+						tagName: "link",
+						rel: "preload",
+						as: "font",
+						type: "font/woff2",
+						href: titleFont,
+						crossOrigin: "anonymous",
+					},
+				]
+			: []),
+	]
 }
 
 export default function NewShareList() {

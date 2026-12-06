@@ -85,13 +85,25 @@ test("keeps ranked titles with no posts alongside titles with recent posts", () 
 				items: [
 					{
 						id: "news",
-						image: null,
+						image: "/api/social/image/lead",
 						source: "rss",
 						url: "https://example.com/news",
 						author: "Writer",
 						publisher: "Publisher",
 						at: "2026-11-17T10:00:00Z",
 						text: "The latest headline",
+						sourceId: null,
+						english: true,
+					},
+					{
+						id: "second-news",
+						image: "/api/social/image/second",
+						source: "rss",
+						url: "https://example.com/second",
+						author: "Writer",
+						publisher: "Publisher",
+						at: "2026-11-17T09:00:00Z",
+						text: "The second headline",
 						sourceId: null,
 						english: true,
 					},
@@ -102,6 +114,8 @@ test("keeps ranked titles with no posts alongside titles with recent posts", () 
 	assert.match(html, /Latest ranked movie/)
 	assert.match(html, /Another ranked title/)
 	assert.match(html, /The latest headline/)
+	assert.match(html, /<img fetchpriority="high" src="\/api\/social\/image\/lead"/)
+	assert.match(html, /<img loading="lazy" decoding="async" src="\/api\/social\/image\/second"/)
 	assert.match(html, /No recent posts for this title/)
 })
 

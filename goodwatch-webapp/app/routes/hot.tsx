@@ -17,14 +17,17 @@ import { HOT_PAGE_RETRY_SECONDS } from "~/server/talked-about-now/page-read"
 import { HotPage } from "~/ui/talked-about-now/hot-page/HotPage"
 import hotPageCss from "~/ui/talked-about-now/hot-page/hot-page.css?url"
 import startRowCss from "~/ui/talked-about-now/start-row/start-row.css?url"
+import { assetBase, assetUrl } from "~/utils/asset-url"
 import { type PageMeta, buildMeta } from "~/utils/meta"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
-export const links: LinksFunction = () => [
-	{ rel: "stylesheet", href: startRowCss },
-	{ rel: "stylesheet", href: hotPageCss },
-]
+export const links: LinksFunction = () =>
+	[startRowCss, hotPageCss].map((href) => ({
+		rel: "stylesheet",
+		href: assetUrl(href),
+		...(assetBase() ? { crossOrigin: "anonymous" as const } : {}),
+	}))
 
 const PUBLIC = "public, max-age=300, s-maxage=300, stale-while-revalidate=300"
 const PRIVATE = "private, no-store"
@@ -38,7 +41,8 @@ async function canonicalLoader({ request }: LoaderFunctionArgs) {
 					await (await import("~/utils/auth")).getUserIdFromRequest({ request }),
 				)
 			: mode === "on"
-	if (!enabled) throw new Response("Not found", { status: 404, headers: { "Cache-Control": PRIVATE } })
+	if (!enabled)
+		throw new Response("Not found", { status: 404, headers: { "Cache-Control": PRIVATE } })
 	const { getHotOnSocials } = await import("~/server/talked-about-now/start-row.server")
 	const row = await getHotOnSocials().catch(() => {
 		throw new Response("Hot on socials is temporarily unavailable. Please try again.", {
@@ -46,10 +50,7 @@ async function canonicalLoader({ request }: LoaderFunctionArgs) {
 			headers: { "Cache-Control": PRIVATE, "Retry-After": String(HOT_PAGE_RETRY_SECONDS) },
 		})
 	})
-	return json(
-		{ row },
-		{ headers: { "Cache-Control": mode === "on" && row ? PUBLIC : PRIVATE } },
-	)
+	return json({ row }, { headers: { "Cache-Control": mode === "on" && row ? PUBLIC : PRIVATE } })
 }
 
 export const loader = presentCatalogLoader(canonicalLoader)

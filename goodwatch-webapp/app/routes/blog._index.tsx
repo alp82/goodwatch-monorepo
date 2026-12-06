@@ -120,7 +120,7 @@ export default function Blog() {
 						No posts yet. The first data study is on its way.
 					</p>
 				)}
-				<p className="text-sm text-gray-500">
+				<p className="text-sm text-gray-400">
 					Follow along with the{" "}
 					<a href="/blog/rss.xml" className="font-semibold text-amber-500 hover:text-amber-400">
 						RSS feed
