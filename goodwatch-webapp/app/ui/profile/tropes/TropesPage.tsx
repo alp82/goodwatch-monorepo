@@ -20,7 +20,7 @@ import { tropeRecsPath } from "~/domain/trope-recs"
 import { spokenTrope } from "~/domain/tropes/crude"
 import type { TropesPreview } from "~/server/profile/tropes-preview"
 import type { ProfileTropes } from "~/server/profile/tropes.server"
-import { PosterImg, backdropUrl, posterUrl } from "~/ui/profile/parts"
+import { PosterImg, backdropUrl } from "~/ui/profile/parts"
 import { useMyTropes } from "~/ui/trope-recs/api"
 import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 import { describeTrope } from "~/utils/profile-trope-descriptions"
@@ -149,7 +149,6 @@ export function TropesPage({
 										on={on}
 										m={m}
 										handle={handle}
-										wide={wide}
 										onPick={pick}
 									/>
 									{on && (
@@ -208,7 +207,6 @@ function Band({
 	on,
 	m,
 	handle,
-	wide,
 	onPick,
 }: {
 	tag: RankedTrope
@@ -217,7 +215,6 @@ function Band({
 	on: boolean
 	m: TropeFacets
 	handle: string
-	wide: boolean
 	onPick: (tag: RankedTrope, title?: string) => void
 }) {
 	const of = tag.id ?? tag.name
@@ -228,7 +225,7 @@ function Band({
 	const posters = tag.top
 		.map((k) => m.titles[k])
 		.filter(Boolean)
-		.slice(0, wide ? 5 : 2)
+		.slice(0, 5)
 	const numbers = `${tag.loved} of ${tag.count} loved · ${tag.average.toFixed(1)} avg`
 	return (
 		<div
@@ -283,25 +280,16 @@ function Band({
 			)}
 			{tier === "medium" && !on && (
 				<span className="relative flex shrink-0 gap-1.5">
-					{posters.map((t) => (
+					{posters.map((t, i) => (
 						<button
 							key={t.key}
 							type="button"
 							onClick={() => onPick(tag, t.key)}
 							aria-label={`${spokenTrope(of, tag.name)} in ${t.title}`}
 							title={t.title}
-							className="w-11 cursor-pointer overflow-hidden rounded-[5px] ring-1 ring-white/15 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none sm:w-12"
+							className={`w-11 cursor-pointer overflow-hidden rounded-[5px] ring-1 ring-white/15 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none sm:w-12 ${i >= 2 ? "max-md:hidden" : ""}`}
 						>
-							{t.poster ? (
-								<img
-									src={posterUrl(t.poster, "w185") ?? ""}
-									alt=""
-									className="aspect-[2/3] w-full object-cover"
-									loading="lazy"
-								/>
-							) : (
-								<span className="block aspect-[2/3] w-full bg-white/10" />
-							)}
+							<PosterImg title={t} width={48} />
 						</button>
 					))}
 				</span>

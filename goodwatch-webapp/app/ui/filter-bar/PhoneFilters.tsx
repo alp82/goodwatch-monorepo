@@ -44,9 +44,7 @@ export function FilterSummaryRow({
 				>
 					{words}
 				</span>
-				{count && (
-					<span className="shrink-0 tabular-nums text-gray-500">{count}</span>
-				)}
+				{count && <span className="shrink-0 tabular-nums text-gray-400">{count}</span>}
 			</button>
 		</div>
 	)
@@ -101,9 +99,7 @@ export function FilterSheet({
 			initialFocus={initialFocus}
 			header={
 				<div className="flex min-h-11 items-center gap-3 px-4 pb-1">
-					<h2 className="min-w-0 flex-1 text-base font-bold text-white">
-						Filters
-					</h2>
+					<h2 className="min-w-0 flex-1 text-base font-bold text-white">Filters</h2>
 					{canClear && (
 						<button
 							type="button"

@@ -315,7 +315,7 @@ export function LicenseCredit({ className = "" }: { className?: string }) {
 			href="https://creativecommons.org/licenses/by-nc-sa/3.0/"
 			target="_blank"
 			rel="noreferrer noopener license"
-			className={`inline-flex min-h-11 items-center text-xs text-gray-500 hover:text-gray-300 hover:underline ${className}`}
+			className={`inline-flex min-h-11 items-center text-xs text-gray-400 hover:text-gray-300 hover:underline ${className}`}
 		>
 			Excerpts from TV Tropes, CC BY-NC-SA 3.0
 		</a>

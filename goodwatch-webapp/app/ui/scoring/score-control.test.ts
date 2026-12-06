@@ -22,8 +22,7 @@ const rendered = JSON.parse(
 	scored: string[]
 	busy: string
 }
-const buttons = (html: string) =>
-	[...html.matchAll(/<button\b[^>]*>/g)].map((match) => match[0])
+const buttons = (html: string) => [...html.matchAll(/<button\b[^>]*>/g)].map((match) => match[0])
 
 test("every score, including no score, offers four words and all ten numbers", () => {
 	for (const html of [rendered.empty, ...rendered.scored]) {
@@ -40,9 +39,7 @@ test("every score, including no score, offers four words and all ten numbers", (
 
 test("each saved exact score and its coarse group are independently marked; numerals remain white", () => {
 	for (const [i, html] of rendered.scored.entries()) {
-		const marked = buttons(html).filter((b) =>
-			b.includes('aria-pressed="true"'),
-		)
+		const marked = buttons(html).filter((b) => b.includes('aria-pressed="true"'))
 		assert.equal(marked.length, 2)
 		const exact = marked.find((b) => b.includes(`data-give="${i + 1}"`))
 		assert.ok(exact)
@@ -53,8 +50,7 @@ test("each saved exact score and its coarse group are independently marked; nume
 
 test("pending submission disables every score button and Clear for keyboard as well as pointer", () => {
 	assert.equal(buttons(rendered.busy).length, 15)
-	for (const button of buttons(rendered.busy))
-		assert.match(button, /disabled=""/)
+	for (const button of buttons(rendered.busy)) assert.match(button, /disabled=""/)
 	assert.match(rendered.busy, /<fieldset disabled=""/)
 })
 
@@ -83,18 +79,17 @@ test("a tracked show's frame can stack its status over its score; a Seen frame h
 	assert.match(rendered.status, /stacked:min-h-11/)
 	assert.match(rendered.status, /stacked:flex-wrap/)
 	assert.doesNotMatch(rendered.status, /stacked:h-11\b/)
-	for (const html of rendered.faces)
-		assert.doesNotMatch(html, /data-status-face/)
+	for (const html of rendered.faces) assert.doesNotMatch(html, /data-status-face/)
 })
 
-
-test("library row and bulk picker share words, exact scores and the comparison dot", () => {
-	assert.equal(buttons(rendered.library).length, 14)
-	assert.match(rendered.library, /aria-label="Good 7–8. Give 7"/)
-	assert.match(rendered.library, /aria-label="Your score for Dune"/)
-	assert.match(
-		buttons(rendered.library).find((b) => b.includes('data-give="7"'))!,
-		/color:#fff/,
-	)
-	assert.match(rendered.library, /bottom-1 h-1 w-1/)
+test("library row and bulk picker offer ten exact scores and the comparison dot", () => {
+	const keys = buttons(rendered.library)
+	assert.equal(keys.length, 10)
+	assert.match(rendered.library, /<legend[^>]*>Your score for Dune<\/legend>/)
+	const picked = keys.find((button) => button.includes('data-give="7"'))
+	assert.ok(picked)
+	assert.match(picked, /aria-label="7, [^"]+"/)
+	assert.match(picked, /aria-pressed="true"/)
+	assert.match(picked, /text-gray-950/)
+	assert.match(rendered.library, /data-give="8"[^>]*>8<span[^>]*class="absolute -bottom-1 h-1 w-1/)
 })

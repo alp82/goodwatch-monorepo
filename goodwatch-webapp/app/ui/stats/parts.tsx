@@ -395,7 +395,7 @@ export function ChapterNav({ items }: { items: ChapterItem[] }) {
 										: "text-gray-400 ring-white/10 hover:text-white"
 								}`}
 							>
-								<span className="mr-1.5 tabular-nums opacity-60">{i + 1}</span>
+								<span className="mr-1.5 tabular-nums">{i + 1}</span>
 								{it.label}
 							</a>
 						</li>

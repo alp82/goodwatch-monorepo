@@ -131,7 +131,7 @@ function Label({ tab }: { tab: AreaTab }) {
 /** One tab: one line, or two (label and a smaller line under it) when it has `sub`. The amber underline marks it current. */
 export function TabLink({ tab }: { tab: AreaTab }) {
 	const n = tab.count != null && (
-		<span className="text-xs tabular-nums text-gray-500">{count(tab.count)}</span>
+		<span className="text-xs tabular-nums text-gray-400">{count(tab.count)}</span>
 	)
 	if (tab.sub)
 		return (

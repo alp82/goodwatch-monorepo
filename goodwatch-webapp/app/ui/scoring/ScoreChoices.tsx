@@ -76,14 +76,12 @@ export function ScoreChoices({
 				borderTop: `3px solid ${color}`,
 				"--score-color": color,
 				"--score-hover": `color-mix(in srgb, ${color} 70%, #22201f)`,
-				background: lit
-					? `color-mix(in srgb, ${color} 38%, #2b2a29)`
-					: "#343333",
+				background: lit ? `color-mix(in srgb, ${color} 38%, #2b2a29)` : "#343333",
 				...(mine === i ? pickedChoiceStyle(color) : {}),
 			} as CSSProperties,
 			children: (
 				<>
-					<span>{level.name}</span>
+					<span>{level.name}</span>{" "}
 					<span
 						data-score-range
 						className="hidden whitespace-nowrap text-[10px] font-normal text-white/65 @lg:inline"

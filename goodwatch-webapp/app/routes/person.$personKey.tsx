@@ -851,7 +851,7 @@ function GenresAndTags({ data }: { data: Data }) {
 								to={href({ genre: data.filters.genre === g.name ? null : g.name }, "#titles")}
 								className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${data.filters.genre === g.name ? SELECTED_SOLID : "bg-gray-700 hover:bg-gray-600"}`}
 							>
-								{g.name} <span className="text-gray-400">{g.count}</span>
+								{g.name} <span className="font-normal">{g.count}</span>
 							</PersonFilterButton>
 						</li>
 					))}
