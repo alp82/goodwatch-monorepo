@@ -16,7 +16,7 @@ type Preload = {
 	crossOrigin?: string
 	fetchpriority: string
 }
-const rendered = JSON.parse(
+const { rooms: rendered, cover } = JSON.parse(
 	execFileSync(
 		"node_modules/.bin/vite-node",
 		[
@@ -28,7 +28,15 @@ const rendered = JSON.parse(
 	)
 		.split("__ROOM_RESOURCES__")
 		.at(-1) ?? "",
-) as Record<string, { html: string; preloads: Preload[] }>
+) as {
+	rooms: Record<string, { html: string; preloads: Preload[] }>
+	cover: { text: string; interactive: number }
+}
+
+test("shelf covers show hover details without a link or a tap target", () => {
+	assert.match(cover.text, /A film/)
+	assert.equal(cover.interactive, 0)
+})
 
 const attr = (tag: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1]
 

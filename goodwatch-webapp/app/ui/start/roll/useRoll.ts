@@ -13,7 +13,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react"
-import { type Roll, type RollTag, tagTokensOf } from "~/domain/start-roll/roll"
+import { type Roll, type RollTag } from "~/domain/start-roll/roll"
 import useLocale from "~/utils/locale"
 import { fetchDeal, fetchRoll, newSeed } from "./api"
 import { loadPosters } from "./browser"
@@ -26,7 +26,14 @@ import {
 	tokenOfTag,
 	upcomingRolls,
 } from "./roll-model"
-import { isReload, noteArrival, readArrivals, readRollReturn, saveRollReturn } from "./roll-return"
+import {
+	isReload,
+	noteArrival,
+	readArrivals,
+	readRollLocation,
+	readRollReturn,
+	saveRollReturn,
+} from "./roll-return"
 
 export type KeptTag = {
 	/** The kept tag's id token: "mood-funny". */
@@ -119,6 +126,7 @@ export function useRoll(
 	/** The rolls dealt to keep a tag, by kept tag ("movies.mood-funny"). */
 	const [keepable, setKeepable] = useState<ReadonlyMap<string, string[]>>(() => new Map())
 	const [busy, setBusy] = useState(false)
+	const [locationReady, setLocationReady] = useState(false)
 	/** The roll that is shown in place of the one on show as soon as its titles are there. */
 	const [wanted, setWanted] = useState<string | null>(null)
 	/** Every roll the page has heard of, by id; whole once its titles were read. */
@@ -201,24 +209,70 @@ export function useRoll(
 		[learn],
 	)
 
-	// What this browser remembers, once the page has mounted. Coming back to the history entry (not a reload) brings
-	// back the roll it holds. Else a shared page deals anew, from a seed of its own, leaving out the rolls this browser
-	// arrived on, and the dice walks that deal. A visitor at the top of the page who arrived on the page's first roll
-	// before moves on to one they haven't (`arrivalRoll`): a guest to the new deal's first, a member (whose deal is new
-	// on every view) past the one they arrived on last time. One looking further down the page keeps what they see.
+	// The rolls that would keep a tag are dealt when its menu is about to open, once a tag (and again while a kept tag
+	// runs low). The last id left out is the roll on show: the deal's first roll shares no other tag with it.
+	const keepAsked = useRef(new Set<string>())
+	const dealKept = useCallback(
+		(keep: string, also: readonly string[] = [], id = now.current.roll?.id) => {
+			const { seen: seenNow, queue: queueNow, language: languageNow } = now.current
+			return fetchDeal({
+				seed: newSeed(),
+				count: KEEP_SIZE,
+				exclude: [...queueNow, ...also, ...seenNow, ...(id ? [id] : [])],
+				language: languageNow,
+				keep,
+			}).then((rolls) => {
+				for (const roll of rolls) learn(roll)
+				return rolls.map((roll) => roll.id)
+			})
+		},
+		[learn],
+	)
+	// An explicit URL takes precedence over the history entry and fresh deals. Otherwise the history entry restores
+	// a Back navigation, and fresh visits still get a new deal when they have already seen the first roll.
 	const settled = useRef(false)
 	const first = shown.roll
 	useEffect(() => {
 		if (settled.current) return
 		settled.current = true
-		if (returned) {
-			setDealt(true)
+		const requested = readRollLocation(window.location.search)
+		const reload = isReload()
+		const held = returned ?? (requested || !reload ? readRollReturn() : null)
+		if (held?.tab && !reload) setReturnTab(held.tab)
+		if (requested) {
+			setBusy(true)
+			const restore = async () => {
+				try {
+					const saved = held?.roll ?? order.find((roll) => roll.id === requested.id)
+					const roll = whole(saved) ? saved : await fetchRoll(requested.id, now.current.language)
+					if (!roll) return
+					learn(roll)
+					const { keep } = requested
+					const tag = keep ? roll.tags.find((item) => keptTagOf(roll, item) === keep) : null
+					const token = tag ? tokenOfTag(roll, tag) : null
+					if (keep && tag && token) {
+						const ids = await dealKept(keep, [], roll.id).catch(() => [])
+						setKept({ keep, tag, token, queue: ids })
+						if (ids.length) {
+							keepAsked.current.add(keep)
+							setKeepable((was) => new Map(was).set(keep, ids))
+						}
+					}
+					if (roll.id !== first?.id || !whole(first ?? undefined)) go(roll, true)
+				} catch {
+					// A roll that can no longer be loaded leaves the page's deal in place.
+				} finally {
+					setBusy(false)
+					setDealt(true)
+					setLocationReady(true)
+				}
+			}
+			void restore()
 			return
 		}
-		const held = isReload() ? null : readRollReturn()
+		setLocationReady(true)
 		if (held) {
 			setDealt(true)
-			if (held.tab) setReturnTab(held.tab)
 			if (held.roll.id !== first?.id && whole(held.roll)) {
 				learn(held.roll)
 				go(held.roll, true)
@@ -261,32 +315,13 @@ export function useRoll(
 			})
 			.catch(() => arrive(order))
 			.finally(() => setDealt(true))
-	}, [returned, first, order, shared, learn, go, read])
+	}, [returned, first, order, shared, learn, go, read, dealKept])
 
-	// The history entry keeps what is on show.
+	// Only write once an incoming roll and its lock have had a chance to restore.
 	useEffect(() => {
-		if (shown.roll && whole(shown.roll)) saveRollReturn({ roll: shown.roll, tab })
-	}, [shown.roll, tab])
+		if (locationReady && shown.roll) saveRollReturn({ roll: shown.roll, tab }, kept?.keep ?? null)
+	}, [locationReady, shown.roll, tab, kept?.keep])
 
-	// The rolls that would keep a tag are dealt when its menu is about to open, once a tag (and again while a kept tag
-	// runs low). The last id left out is the roll on show: the deal's first roll shares no other tag with it.
-	const keepAsked = useRef(new Set<string>())
-	const dealKept = useCallback(
-		(keep: string, also: readonly string[] = []) => {
-			const { seen: seenNow, queue: queueNow, language: languageNow } = now.current
-			return fetchDeal({
-				seed: newSeed(),
-				count: KEEP_SIZE,
-				exclude: [...queueNow, ...also, ...seenNow],
-				language: languageNow,
-				keep,
-			}).then((rolls) => {
-				for (const roll of rolls) learn(roll)
-				return rolls.map((roll) => roll.id)
-			})
-		},
-		[learn],
-	)
 	const needKeep = useCallback(
 		(tag: RollTag) => {
 			const roll = now.current.roll
@@ -325,7 +360,7 @@ export function useRoll(
 	useEffect(() => {
 		// `retry` moves when a deal that brought nothing is to be asked for again.
 		void retry
-		if (waiting >= DEAL_BELOW || dealing.current) return
+		if (!locationReady || waiting >= DEAL_BELOW || dealing.current) return
 		dealing.current = true
 		let timer = 0
 		const { seen: seenNow, queue: queueNow, language: languageNow } = now.current
@@ -354,7 +389,7 @@ export function useRoll(
 				dealing.current = false
 			})
 		return () => window.clearTimeout(timer)
-	}, [waiting, retry, learn])
+	}, [locationReady, waiting, retry, learn])
 
 	// A kept tag running low: more rolls that keep it, until a deal brings none.
 	const keptLeft = kept ? upcoming.ids.length : 0
@@ -386,6 +421,7 @@ export function useRoll(
 	const nextReady = ready[0] ?? null
 	const lastKept = upcoming.lastKept
 	const next = useCallback(() => {
+		if (!locationReady) return
 		if (!nextReady) {
 			// The next rolls are still being read: the first to arrive is shown.
 			setBusy(true)
@@ -394,7 +430,7 @@ export function useRoll(
 		// The last roll with the kept tag has been shown: the roll lets it go.
 		if (lastKept) setKept(null)
 		go(nextReady)
-	}, [nextReady, lastKept, go])
+	}, [locationReady, nextReady, lastKept, go])
 
 	// A roll that waited for its titles: the one this browser arrives on instead of the deal's first, a roll asked for
 	// while the next ones were still being read, and the first roll of all when the server had none yet.
@@ -415,16 +451,16 @@ export function useRoll(
 
 	const show = useCallback(
 		(roll: Roll) => {
-			if (roll.id === shown.roll?.id) return
+			if (!locationReady || roll.id === shown.roll?.id) return
 			// What is known whole stays whole: a roll made from a tag's choice comes without its titles.
 			const had = now.current.known.get(roll.id)
 			const full = had && had.titles.length >= roll.titles.length ? had : roll
 			learn(full)
 			// A roll without the kept tag lets it go.
-			if (kept && !tagTokensOf(full.id).includes(kept.token)) setKept(null)
+			if (kept && !full.tags.some((tag) => keptTagOf(full, tag) === kept.keep)) setKept(null)
 			go(full)
 		},
-		[shown.roll, kept, go, learn],
+		[locationReady, shown.roll, kept, go, learn],
 	)
 
 	const fill = useCallback(
@@ -454,7 +490,7 @@ export function useRoll(
 	const toggleKeep = useCallback(
 		(tag: RollTag) => {
 			const roll = shown.roll
-			if (!roll) return
+			if (!locationReady || !roll) return
 			if (kept && sameTag(kept.tag, tag)) {
 				setKept(null)
 				return
@@ -466,7 +502,7 @@ export function useRoll(
 			keptDone.current = null
 			setKept({ token, keep: found.keep, tag, queue: found.ids })
 		},
-		[shown.roll, kept, candidates],
+		[locationReady, shown.roll, kept, candidates],
 	)
 
 	return {

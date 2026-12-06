@@ -1,6 +1,5 @@
 // Real posters on the room's bookcase: each face-out case of the painting (scene.ts `slots`) holds a title's cover in a
-// drawn Blu-ray case, laid onto the slot in perspective (homography.ts). Each cover links to its title page; hovering or
-// focusing it (or a first tap on a phone) lifts it and shows its title and score beside it.
+// drawn Blu-ray case, laid onto the slot in perspective (homography.ts). Hovering shows the title and score.
 //
 // - The covers need the picture's place on screen, so they render after hydration; the room's picture is in the
 //   server HTML on its own. The place is read from the picture itself (its CSS box: start.css places it), and the
@@ -10,7 +9,6 @@
 //   loaded.
 // - Only transform and opacity animate. A cover is a layer only while it flips: a resting layer drawn at the element's
 //   300 px and scaled down shimmers.
-import { Link, useNavigate } from "@remix-run/react"
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -23,7 +21,6 @@ import {
 import type { StartTitle } from "~/ui/living-room/living-room-data"
 import { ScorePill } from "~/ui/poster-card/ScorePill"
 import { TitleBand } from "~/ui/poster-card/TitleBand"
-import { titlePath } from "~/utils/helpers"
 import { TMDB_IMAGE_BASE } from "~/utils/tmdb-image"
 import { UPRIGHT_PHONE } from "~/utils/upright-phone"
 import { HALF_FLIP_MS, useCoverFlip } from "./cover-flip"
@@ -35,18 +32,8 @@ import {
 	quadToBox,
 	quadTransform,
 } from "./homography"
-import {
-	coveredSlots,
-	layoutRect,
-	obstacleBox,
-	restingChain,
-} from "./obstacles"
-import {
-	type RoomScene,
-	START_ROOM,
-	START_ROOM_PHONE,
-	type ShelfSlot,
-} from "./scene"
+import { coveredSlots, layoutRect, obstacleBox, restingChain } from "./obstacles"
+import { type RoomScene, START_ROOM, START_ROOM_PHONE, type ShelfSlot } from "./scene"
 import { watchShelfMeasurements } from "./shelf-measure"
 
 /** A title the shelf can show: a start title, or a result's card. */
@@ -60,8 +47,6 @@ export type ShelfTitle = Pick<
 	| "goodwatch_overall_score_normalized_percent"
 > & { backdrop_path?: string | null }
 
-const hrefOf = (t: ShelfTitle) => titlePath(t.media_type, t.tmdb_id, t.title)
-
 /** How far a cover reaches past its painted slot, as a share of the slot's width and height. */
 const BLEED_X = 0.035
 const BLEED_Y = 0.03
@@ -71,15 +56,8 @@ const BAND = 0.08
 const OBSTACLE_PAD = 8
 const CAPTION_W = 176
 const CAPTION_H = 92
-/** A finger's least target (px): smaller slots get an invisible button over them on touch screens. */
-const MIN_TAP = 44
 
-const useIsoLayoutEffect =
-	typeof window === "undefined" ? useEffect : useLayoutEffect
-
-const canHover = () =>
-	typeof window !== "undefined" &&
-	window.matchMedia("(hover: hover) and (pointer: fine)").matches
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect
 
 type PlacedSlot = { slot: ShelfSlot; points: Quad; rect: Rect; hidden: boolean }
 type ShelfLayout = {
@@ -109,9 +87,7 @@ function useShelfLayout(box: RefObject<HTMLDivElement | null>) {
 				dx: img.offsetLeft,
 				dy: img.offsetTop,
 			}
-			const obstacles = [
-				...stage.querySelectorAll<HTMLElement>("[data-start-obstacle]"),
-			]
+			const obstacles = [...stage.querySelectorAll<HTMLElement>("[data-start-obstacle]")]
 				.map((o) => obstacleBox(o, stage))
 				.filter((r) => r.width > 0 && r.height > 0)
 			// The slots in the stage's layout px, then on screen through the camera's scale.
@@ -137,96 +113,24 @@ function useShelfLayout(box: RefObject<HTMLDivElement | null>) {
 				height: camera.clientHeight,
 				slots: placedSlots.map((s, i) => ({ ...s, hidden: covered[i] })),
 			}
-			setLayout((prev) =>
-				prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
-			)
+			setLayout((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
 		}
 		return watchShelfMeasurements({ shelf: el, stage, camera, phone, measure })
 	}, [box])
 	return layout
 }
 
-type Lift = { index: number | null; pinned: boolean }
-
-/** A cover's pointer and focus handling: a mouse lifts on hover, a finger on the first tap. */
-type CoverHandlers = {
-	onPointerEnter: (e: React.PointerEvent) => void
-	onPointerLeave: (e: React.PointerEvent) => void
-	onFocus: (e: React.FocusEvent) => void
-	onBlur: () => void
-	onClick: (e: React.MouseEvent) => void
-}
-
 /** The covers on the shelf. Put it in the camera box, over the picture. */
 export function ShelfCovers({ titles }: { titles: readonly ShelfTitle[] }) {
 	const box = useRef<HTMLDivElement>(null)
 	const layout = useShelfLayout(box)
-	const [lift, setLift] = useState<Lift>({ index: null, pinned: false })
-	const liftRef = useRef(lift)
-	liftRef.current = lift
-	const navigate = useNavigate()
+	const [lifted, setLifted] = useState<number | null>(null)
 
-	// Leaving the window drops a hover or focus lift: the pointer may come back elsewhere, and the cover's focus
-	// returning with the window must not lift it again (onFocus lifts only for keyboard focus).
 	useEffect(() => {
-		const drop = () => {
-			if (!liftRef.current.pinned) setLift({ index: null, pinned: false })
-		}
+		const drop = () => setLifted(null)
 		window.addEventListener("blur", drop)
 		return () => window.removeEventListener("blur", drop)
 	}, [])
-
-	// A tap elsewhere, or scrolling the page, drops a pinned lift.
-	useEffect(() => {
-		if (!lift.pinned) return
-		const drop = () => setLift({ index: null, pinned: false })
-		window.addEventListener("scroll", drop, { passive: true, once: true })
-		return () => window.removeEventListener("scroll", drop)
-	}, [lift.pinned])
-	useEffect(() => {
-		if (!lift.pinned) return
-		const off = (e: PointerEvent) => {
-			if (
-				(e.target as Element | null)?.closest(
-					"[data-shelf-cover],[data-shelf-caption]",
-				)
-			)
-				return
-			setLift({ index: null, pinned: false })
-		}
-		document.addEventListener("pointerdown", off)
-		return () => document.removeEventListener("pointerdown", off)
-	}, [lift.pinned])
-
-	const handlers = (index: number): CoverHandlers => ({
-		onPointerEnter: (e: React.PointerEvent) => {
-			if (e.pointerType === "mouse" && !liftRef.current.pinned)
-				setLift({ index, pinned: false })
-		},
-		onPointerLeave: (e: React.PointerEvent) => {
-			const now = liftRef.current
-			if (e.pointerType === "mouse" && now.index === index && !now.pinned)
-				setLift({ index: null, pinned: false })
-		},
-		// Keyboard focus only: a click's focus stays on the cover after the mouse has left it.
-		onFocus: (e: React.FocusEvent) => {
-			if (e.currentTarget.matches(":focus-visible"))
-				setLift({ index, pinned: false })
-		},
-		onBlur: () => {
-			const now = liftRef.current
-			if (now.index === index && !now.pinned)
-				setLift({ index: null, pinned: false })
-		},
-		// A finger lifts on the first tap and opens on the second.
-		onClick: (e: React.MouseEvent) => {
-			if (canHover()) return
-			const now = liftRef.current
-			if (now.index === index && now.pinned) return
-			e.preventDefault()
-			setLift({ index, pinned: true })
-		},
-	})
 
 	return (
 		<div ref={box} className="start-shelf">
@@ -248,30 +152,20 @@ export function ShelfCovers({ titles }: { titles: readonly ShelfTitle[] }) {
 							slot={slot}
 							size={size}
 							screenWidth={rect.width}
-							lifted={lift.index === i}
+							lifted={lifted === i}
 							order={
 								(rect.left / Math.max(1, layout.width)) * 0.8 +
 								(rect.top / Math.max(1, layout.height)) * 0.2
 							}
-							handlers={handlers(i)}
+							onPointerEnter={(event) => {
+								if (event.pointerType === "mouse") setLifted(i)
+							}}
+							onPointerLeave={() => setLifted((active) => (active === i ? null : active))}
 						/>
 					</div>
 				)
 			})}
-			{layout ? (
-				<>
-					<TapTargets
-						layout={layout}
-						titles={titles}
-						onTap={(i, title) => {
-							const now = liftRef.current
-							if (now.index === i && now.pinned) navigate(hrefOf(title))
-							else setLift({ index: i, pinned: true })
-						}}
-					/>
-					<LiftCaption layout={layout} titles={titles} lift={lift} />
-				</>
-			) : null}
+			{layout && <LiftCaption layout={layout} titles={titles} index={lifted} />}
 		</div>
 	)
 }
@@ -284,7 +178,8 @@ function CasedCover({
 	screenWidth,
 	lifted,
 	order,
-	handlers,
+	onPointerEnter,
+	onPointerLeave,
 }: {
 	title: ShelfTitle | null
 	slot: ShelfSlot
@@ -293,7 +188,8 @@ function CasedCover({
 	lifted: boolean
 	/** 0..1: left to right (mostly), top to bottom: when its flip starts in the sweep. */
 	order: number
-	handlers: CoverHandlers
+	onPointerEnter: React.PointerEventHandler<HTMLDivElement>
+	onPointerLeave: React.PointerEventHandler<HTMLDivElement>
 }) {
 	const { shown, flip, glint } = useCoverFlip(title, order, (t) =>
 		t.poster_path ? coverSrc(t.poster_path) : null,
@@ -335,14 +231,11 @@ function CasedCover({
 				}}
 			>
 				{shown?.poster_path ? (
-					<Link
-						to={hrefOf(shown)}
-						prefetch="none"
+					<div
 						data-shelf-cover=""
-						aria-label={shown.title}
-						draggable={false}
-						className="block h-full w-full outline-none [-webkit-tap-highlight-color:transparent]"
-						{...handlers}
+						className="h-full w-full"
+						onPointerEnter={onPointerEnter}
+						onPointerLeave={onPointerLeave}
 					>
 						<CoverArt
 							poster={shown.poster_path}
@@ -356,7 +249,7 @@ function CasedCover({
 								style={{ opacity: glint ? 0.45 : 0 }}
 							/>
 						</CoverArt>
-					</Link>
+					</div>
 				) : null}
 			</div>
 		</div>
@@ -419,8 +312,7 @@ function CoverArt({
 				className="absolute inset-x-0 top-0"
 				style={{
 					height: bandH,
-					background:
-						"linear-gradient(180deg, #3d8bf0 0%, #1a63d3 38%, #0d47ad 100%)",
+					background: "linear-gradient(180deg, #3d8bf0 0%, #1a63d3 38%, #0d47ad 100%)",
 					boxShadow: `inset 0 ${hair}px 0 rgba(190,220,255,0.45), 0 ${hair}px 0 rgba(4,14,40,0.55)`,
 				}}
 			/>
@@ -470,18 +362,18 @@ function CoverArt({
 	)
 }
 
-/** The lifted cover's title and score, flat and readable, below the slot (or above it). A link when pinned by a tap. */
+/** The hovered cover's title and score, below or above the slot. */
 function LiftCaption({
 	layout,
 	titles,
-	lift,
-}: { layout: ShelfLayout; titles: readonly ShelfTitle[]; lift: Lift }) {
+	index,
+}: {
+	layout: ShelfLayout
+	titles: readonly ShelfTitle[]
+	index: number | null
+}) {
 	const last = useRef<{ index: number; title: ShelfTitle } | null>(null)
-	const index = lift.index
-	const title =
-		index != null && !layout.slots[index]?.hidden
-			? (titles[index] ?? null)
-			: null
+	const title = index != null && !layout.slots[index]?.hidden ? (titles[index] ?? null) : null
 	if (index != null && title) last.current = { index, title }
 	const shown = last.current
 	const visible = index != null && !!title
@@ -489,10 +381,7 @@ function LiftCaption({
 	if (!shown || !placed) return null
 	const { rect } = placed
 	const w = Math.min(CAPTION_W, layout.width - 16)
-	const left = Math.max(
-		8,
-		Math.min(layout.width - w - 8, rect.left + rect.width / 2 - w / 2),
-	)
+	const left = Math.max(8, Math.min(layout.width - w - 8, rect.left + rect.width / 2 - w / 2))
 	const below = rect.top + rect.height + 8
 	const above = rect.top - CAPTION_H - 8
 	const fits = (y: number) => y >= 8 && y + CAPTION_H <= layout.height - 8
@@ -502,13 +391,9 @@ function LiftCaption({
 			? above
 			: Math.max(8, Math.min(layout.height - CAPTION_H - 8, below))
 	return (
-		<Link
-			to={hrefOf(shown.title)}
-			prefetch="none"
-			data-shelf-caption=""
-			tabIndex={-1}
+		<div
 			aria-hidden
-			className="@container/card absolute block overflow-hidden rounded-md bg-gray-900 shadow-lg shadow-black/60 ring-1 ring-white/10 transition-[opacity,transform] duration-200 ease-out"
+			className="@container/card pointer-events-none absolute block overflow-hidden rounded-md bg-gray-900 shadow-lg shadow-black/60 ring-1 ring-white/10 transition-[opacity,transform] duration-200 ease-out"
 			style={{
 				left,
 				top,
@@ -517,7 +402,6 @@ function LiftCaption({
 				zIndex: 20,
 				opacity: visible ? 1 : 0,
 				transform: visible ? "none" : `translateY(${top === below ? -6 : 6}px)`,
-				pointerEvents: visible && lift.pinned ? "auto" : "none",
 			}}
 		>
 			{shown.title.backdrop_path ? (
@@ -540,52 +424,6 @@ function LiftCaption({
 					/>
 				}
 			/>
-		</Link>
-	)
-}
-
-/** Finger-sized tap targets over covers too small to hit on a touch screen (unrotated, centered on the slot). */
-function TapTargets({
-	layout,
-	titles,
-	onTap,
-}: {
-	layout: ShelfLayout
-	titles: readonly ShelfTitle[]
-	onTap: (index: number, title: ShelfTitle) => void
-}) {
-	if (canHover()) return null
-	return (
-		<>
-			{layout.slots.map(({ rect, hidden }, i) => {
-				const title = titles[i]
-				if (
-					hidden ||
-					!title?.poster_path ||
-					(rect.width >= MIN_TAP && rect.height >= MIN_TAP)
-				)
-					return null
-				const w = Math.max(MIN_TAP, rect.width)
-				const h = Math.max(MIN_TAP, rect.height)
-				return (
-					<button
-						// biome-ignore lint/suspicious/noArrayIndexKey: the slots are fixed per scene
-						key={i}
-						type="button"
-						aria-label={title.title}
-						tabIndex={-1}
-						data-shelf-cover=""
-						className="absolute [-webkit-tap-highlight-color:transparent]"
-						style={{
-							left: rect.left + rect.width / 2 - w / 2,
-							top: rect.top + rect.height / 2 - h / 2,
-							width: w,
-							height: h,
-						}}
-						onClick={() => onTap(i, title)}
-					/>
-				)
-			})}
-		</>
+		</div>
 	)
 }
