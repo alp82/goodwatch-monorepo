@@ -1279,6 +1279,14 @@
       "reason": "API resource; no HTML page"
     },
     {
+      "route": "api.browse-edge-representation.ts",
+      "reason": "API resource, not an HTML page"
+    },
+    {
+      "route": "api.browse.genre-panel.$type.$slug.ts",
+      "reason": "API resource, not an HTML page"
+    },
+    {
       "route": "api.cast.tsx",
       "reason": "API resource, not an HTML page"
     },
@@ -1695,7 +1703,27 @@
       "reason": "API resource, not an HTML page"
     },
     {
-      "route": "api.start-picker-pictures.ts",
+      "route": "api.start.member-list.ts",
+      "reason": "API resource, not an HTML page"
+    },
+    {
+      "route": "api.start.recommendations.ts",
+      "reason": "API resource, not an HTML page"
+    },
+    {
+      "route": "api.start.roll.ts",
+      "reason": "API resource, not an HTML page"
+    },
+    {
+      "route": "api.start.rolls.ts",
+      "reason": "API resource, not an HTML page"
+    },
+    {
+      "route": "api.start.tag-choices.ts",
+      "reason": "API resource, not an HTML page"
+    },
+    {
+      "route": "api.start.taste-facts.ts",
       "reason": "API resource, not an HTML page"
     },
     {
