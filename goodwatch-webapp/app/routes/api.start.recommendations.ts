@@ -26,17 +26,13 @@ async function canonicalLoader({ request }: LoaderFunctionArgs) {
 			{ status: 400, headers: NO_STORE },
 		)
 	const count = params.get("count")
-	const { titles, source } = await loadRecommendations({
+	const { source, ...recommendations } = await loadRecommendations({
 		loved,
 		count: count !== null && /^\d{1,3}$/.test(count) ? Number(count) : undefined,
 	})
-	return json<RecommendationsResponse>(
-		{ titles },
-		{
-			headers:
-				source === "recommender" ? SHARED : source === "snapshot" ? SHARED_BRIEFLY : NO_STORE,
-		},
-	)
+	return json<RecommendationsResponse>(recommendations, {
+		headers: source === "recommender" ? SHARED : source === "snapshot" ? SHARED_BRIEFLY : NO_STORE,
+	})
 }
 
 export const loader = presentCatalogLoader(canonicalLoader, {})

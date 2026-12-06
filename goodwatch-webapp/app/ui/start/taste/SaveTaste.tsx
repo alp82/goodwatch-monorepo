@@ -41,4 +41,4 @@ export function SaveWords({ className = "" }: { className?: string }) {
 
 /** What stands there until three are loved. */
 export const waitLine = (loved: number, enough: number) =>
-	`${enough - loved === 1 ? "One more makes" : "Two more make"} a taste worth keeping.`
+	`${enough - loved === 1 ? "One more" : "Two more"} for better suggestions.`

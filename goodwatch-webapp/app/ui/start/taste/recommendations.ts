@@ -16,13 +16,12 @@ export const RECOMMENDATIONS_READ = 24
 /** ms before a failed read is tried once more. */
 const RETRY_MS = 500
 
-async function fetchRecommendations(ref: TitleRef): Promise<RollTitle[]> {
+async function fetchRecommendations(ref: TitleRef): Promise<Partial<RecommendationsResponse>> {
 	const response = await fetch(
 		`/api/start/recommendations?loved=${encodeURIComponent(ref)}&count=${RECOMMENDATIONS_READ}`,
 	)
 	if (!response.ok) throw new Error(`recommendations ${response.status}`)
-	const data = (await response.json()) as Partial<RecommendationsResponse>
-	return Array.isArray(data.titles) ? data.titles : []
+	return (await response.json()) as Partial<RecommendationsResponse>
 }
 
 const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -30,6 +29,7 @@ const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 export interface RecommendationReads {
 	/** Every loved title's recommendations read so far. */
 	known(): ReadonlyMap<TitleRef, readonly RollTitle[]>
+	movieSeriesOf(ref: TitleRef): number | undefined
 	/** One loved title's recommendations, the closest first. Rejects when the read failed twice. */
 	read(ref: TitleRef): Promise<readonly RollTitle[]>
 }
@@ -39,9 +39,11 @@ export function createRecommendationReads(
 	prepare: (ref: TitleRef, titles: readonly RollTitle[]) => Promise<unknown>,
 ): RecommendationReads {
 	const known = new Map<TitleRef, readonly RollTitle[]>()
+	const series = new Map<TitleRef, number>()
 	const asking = new Map<TitleRef, Promise<readonly RollTitle[]>>()
 	return {
 		known: () => known,
+		movieSeriesOf: (ref) => series.get(ref),
 		read(ref) {
 			const had = known.get(ref)
 			if (had) return Promise.resolve(had)
@@ -49,7 +51,9 @@ export function createRecommendationReads(
 			if (!ask) {
 				ask = fetchRecommendations(ref)
 					.catch(() => later(RETRY_MS).then(() => fetchRecommendations(ref)))
-					.then(async (titles) => {
+					.then(async (data) => {
+						for (const [title, id] of Object.entries(data.movieSeries ?? {})) series.set(title, id)
+						const titles = Array.isArray(data.titles) ? data.titles : []
 						if (!titles.length) return titles
 						await prepare(ref, titles).catch(() => {})
 						known.set(ref, titles)

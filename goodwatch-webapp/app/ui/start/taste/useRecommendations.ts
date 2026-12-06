@@ -115,8 +115,14 @@ export function useRecommendations(
 		if (!settled) return
 		const said = latest.current
 		setRanked((was) =>
-			rank(was, RECOMMENDATIONS_MOST, refs, lists, blocked, (ref) =>
-				traitsOf(said, TASTE_FACTS, ref),
+			rank(
+				was,
+				RECOMMENDATIONS_MOST,
+				refs,
+				lists,
+				blocked,
+				(ref) => traitsOf(said, TASTE_FACTS, ref),
+				reads.movieSeriesOf,
 			),
 		)
 	}, [refs, lists, blocked, readIs, settled])

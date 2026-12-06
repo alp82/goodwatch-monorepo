@@ -68,6 +68,20 @@ test("never a title of the results, a loved one, or one twice", () => {
 	assert.deepEqual(ids(ranked).sort(), [10, 11, 20])
 })
 
+test("a loved movie's series is excluded even from another title's suggestions", () => {
+	const all = lists({ 1: [10, 11], 2: [20] })
+	const series = new Map([
+		[ref(2), 5],
+		[ref(10), 5],
+	])
+	const movieSeriesOf = (ref: TitleRef) => series.get(ref)
+	const before = rank(NO_RECOMMENDATIONS, 3, [ref(1)], all, NOTHING, none, movieSeriesOf)
+	assert.deepEqual(ids(before), [10, 11])
+	const withBoth = rank(before, 3, [ref(1), ref(2)], all, NOTHING, none, movieSeriesOf)
+	assert.deepEqual(ids(withBoth), [11, 20])
+	assert.deepEqual(ids(rank(withBoth, 3, [ref(1)], all, NOTHING, none, movieSeriesOf)), [11, 10])
+})
+
 test("a loved title's recommendations that share the most traits go first, and lead the row", () => {
 	const shared: Record<string, string[]> = { [ref(12)]: ["dark", "witty"], [ref(11)]: ["dark"] }
 	const ranked = rank(

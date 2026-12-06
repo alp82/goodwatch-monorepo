@@ -17,6 +17,7 @@ import {
 	getGuestShowRecommendations,
 } from "~/server/guest-recommendations.server"
 import { inlineTaste } from "~/server/taste/inline.server"
+import { query } from "~/utils/crate"
 import { parseTitleKey, titleKey } from "~/utils/title-key"
 import { type LovedTitle, createRecommendations } from "./recommendations"
 import { displaysOf, franchiseOf, rollTitleOf } from "./roll-blends.server"
@@ -77,7 +78,31 @@ async function titles(refs: readonly TitleRef[]): Promise<Map<TitleRef, RollTitl
 	return out
 }
 
-const recommendations = createRecommendations({ recommend, standIn, titles, franchiseOf })
+async function movieSeries(refs: readonly TitleRef[]): Promise<Record<TitleRef, number>> {
+	const ids = refs.flatMap((ref) => {
+		const title = parseTitleRef(ref)
+		return title?.media_type === "movie" ? [title.tmdb_id] : []
+	})
+	if (!ids.length) return {}
+	try {
+		const rows = await query<{ tmdb_id: number; movie_series_id: number }>(
+			"SELECT tmdb_id, movie_series_id FROM movie WHERE tmdb_id = ANY(?) AND movie_series_id > 0",
+			[ids as never],
+		)
+		return Object.fromEntries(rows.map((row) => [`movie:${row.tmdb_id}`, row.movie_series_id]))
+	} catch (error) {
+		console.error("Start page: reading movie series failed", error)
+		return {}
+	}
+}
+
+const recommendations = createRecommendations({
+	recommend,
+	standIn,
+	titles,
+	movieSeries,
+	franchiseOf,
+})
 
 /** At most `count` titles for the loved title ("movie:603"), the closest first. Never throws. */
 export const loadRecommendations = recommendations.load

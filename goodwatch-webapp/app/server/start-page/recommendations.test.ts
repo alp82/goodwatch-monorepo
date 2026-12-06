@@ -12,6 +12,7 @@ const movie = (tmdb_id: number): LovedTitle => ({ media_type: "movie", tmdb_id }
 const NAMES: Record<number, string> = {
 	11: "Star Wars",
 	1891: "Star Wars: The Empire Strikes Back",
+	1892: "Return of the Jedi",
 	603: "The Matrix",
 	604: "The Matrix Reloaded",
 	605: "The Matrix: Revolutions",
@@ -54,6 +55,7 @@ function setup(
 			)
 		},
 		franchiseOf: stem,
+		movieSeries: async () => ({}),
 		...over,
 	}
 	const recommendations = createRecommendations(reads, {
@@ -96,6 +98,22 @@ test("the loved title's own franchise says nothing about a taste: left out", asy
 	// A show of the same name is another thing.
 	const show = setup({ recommend: async () => [604, 100, 101].map(movie) })
 	assert.deepEqual(ids((await show.load({ loved: "show:603" })).titles), [604, 100, 101])
+})
+
+test("the catalog's movie series applies to the recommender and its fallback", async (t) => {
+	t.mock.method(console, "error", () => {})
+	const candidates = [1892, 100, 101, 102].map(movie)
+	for (const source of ["recommender", "snapshot"]) {
+		const { load } = setup({
+			recommend: source === "recommender" ? async () => candidates : failing,
+			standIn: () => candidates,
+			movieSeries: async () => ({ "movie:11": 10, "movie:1892": 10, "movie:100": 5 }),
+		})
+		const answer = await load({ loved: "movie:11" })
+		assert.equal(answer.source, source)
+		assert.deepEqual(ids(answer.titles), [100, 101, 102])
+		assert.deepEqual(answer.movieSeries, { "movie:11": 10, "movie:100": 5 })
+	}
 })
 
 test("no match percentage on the wire: a title is what a roll's title is", async () => {

@@ -77,7 +77,7 @@ test("a loved title: its poster is a button that takes it back, and the taste is
 	assert.match(html, /class="taste-post">stories<\/span>/)
 	assert.match(html, /class="taste-pre">mostly<\/span>/)
 	// Not enough to save yet: the count, no way to sign up.
-	assert.match(html, /Two more make a taste worth keeping\./)
+	assert.match(html, /Two more for better suggestions\./)
 	assert.doesNotMatch(html, /sign-up/)
 })
 

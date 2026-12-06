@@ -10,6 +10,7 @@
 //   serves everyone who asks meanwhile.
 import {
 	type RollTitle,
+	type RecommendationsResponse,
 	type TitleRef,
 	parseTitleRef,
 	titleRef,
@@ -20,7 +21,7 @@ export type LovedTitle = { media_type: "movie" | "show"; tmdb_id: number }
 /** Where an answer came from. "none": nothing could be read (or the ref names no title). */
 export type RecommendationSource = "recommender" | "snapshot" | "none"
 
-export type Recommendations = { titles: RollTitle[]; source: RecommendationSource }
+export type Recommendations = RecommendationsResponse & { source: RecommendationSource }
 
 export interface RecommendationReads {
 	/** The recommender: the closest titles first. Rejects when it can't answer. */
@@ -29,6 +30,8 @@ export interface RecommendationReads {
 	standIn(loved: LovedTitle, limit: number): LovedTitle[] | Promise<LovedTitle[]>
 	/** The titles as the page shows them, by ref; a title that can't be shown (no poster, unknown) is left out. */
 	titles(refs: readonly TitleRef[]): Promise<Map<TitleRef, RollTitle>>
+	/** Catalog series membership for movies, including the loved title even without a poster. */
+	movieSeries(refs: readonly TitleRef[]): Promise<Record<TitleRef, number>>
 	/** A franchise's stem: one title per franchise is kept. */
 	franchiseOf(title: string): string
 }
@@ -81,18 +84,27 @@ export function createRecommendations(
 	}
 
 	/** The found titles as the page shows them: the closest first, without what the page never shows. */
-	async function shown(loved: LovedTitle, found: readonly LovedTitle[]): Promise<RollTitle[]> {
+	async function shown(
+		loved: LovedTitle,
+		found: readonly LovedTitle[],
+	): Promise<RecommendationsResponse> {
 		const own = titleRef(loved)
 		const refs = [...new Set(found.map(titleRef))].filter((ref) => ref !== own)
-		const titles = await reads.titles([own, ...refs])
+		const allRefs = [own, ...refs]
+		const [titles, series] = await Promise.all([reads.titles(allRefs), reads.movieSeries(allRefs)])
 		// The loved title's own sequels say nothing about a taste: its franchise counts as taken.
 		const lovedTitle = titles.get(own)
 		const ownFranchise = lovedTitle ? reads.franchiseOf(lovedTitle.title) : null
+		const ownSeries = series[own]
+		const movieSeries: Record<TitleRef, number> = {}
+		if (ownSeries !== undefined) movieSeries[own] = ownSeries
 		const franchises = new Set<string>()
 		const out: RollTitle[] = []
 		for (const ref of refs) {
 			const title = titles.get(ref)
 			if (!title?.poster_path) continue
+			const seriesId = series[ref]
+			if (ownSeries !== undefined && seriesId === ownSeries) continue
 			const stem = reads.franchiseOf(title.title)
 			if (
 				ownFranchise &&
@@ -104,20 +116,23 @@ export function createRecommendations(
 			if (franchises.has(franchise)) continue
 			franchises.add(franchise)
 			out.push(title)
+			if (seriesId !== undefined) movieSeries[ref] = seriesId
 			if (out.length >= MAX_RECOMMENDATIONS) break
 		}
-		return out
+		return { titles: out, movieSeries }
 	}
 
 	async function fromRecommender(loved: LovedTitle): Promise<Recommendations | null> {
-		const titles = await shown(loved, await reads.recommend(loved, ASKED))
-		return titles.length >= TOO_FEW ? { titles, source: "recommender" } : null
+		const answer = await shown(loved, await reads.recommend(loved, ASKED))
+		return answer.titles.length >= TOO_FEW ? { ...answer, source: "recommender" } : null
 	}
 
 	async function fromStandIn(loved: LovedTitle): Promise<Recommendations> {
 		try {
-			const titles = await shown(loved, await reads.standIn(loved, ASKED))
-			return titles.length ? { titles, source: "snapshot" } : NONE
+			const answer = await shown(loved, await reads.standIn(loved, ASKED))
+			return answer.titles.length || answer.movieSeries?.[titleRef(loved)] !== undefined
+				? { ...answer, source: answer.titles.length ? "snapshot" : "none" }
+				: NONE
 		} catch (error) {
 			console.error("Start page: the recommendations' stand-in failed", error)
 			return NONE
@@ -176,8 +191,8 @@ export function createRecommendations(
 				Math.min(MAX_RECOMMENDATIONS, Math.floor(options.count || DEFAULT_RECOMMENDATIONS)),
 			)
 			const cut = (value: Recommendations): Recommendations => ({
+				...value,
 				titles: value.titles.slice(0, count),
-				source: value.source,
 			})
 			const hit = kept.get(ref)
 			if (hit && now() - hit.at < (hit.value.source === "recommender" ? keepMs : standInKeepMs))

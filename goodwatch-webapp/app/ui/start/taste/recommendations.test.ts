@@ -1,7 +1,7 @@
 // The reads of a guest's recommendations (recommendations.ts) against a mocked `fetch`.
 import assert from "node:assert/strict"
 import { afterEach, beforeEach, mock, test } from "node:test"
-import type { RollTitle } from "../../../domain/start-roll/roll.ts"
+import type { RecommendationsResponse, RollTitle } from "../../../domain/start-roll/roll.ts"
 import { createRecommendationReads } from "./recommendations.ts"
 
 const title = (id: number): RollTitle => ({
@@ -17,7 +17,9 @@ const title = (id: number): RollTitle => ({
 const realFetch = globalThis.fetch
 let calls: string[] = []
 /** Answers in order: a number is a status, a list the titles. The last answer repeats. */
-function mockFetch(...answers: (number | RollTitle[] | { not: "a list" })[]) {
+function mockFetch(
+	...answers: (number | RollTitle[] | RecommendationsResponse | { not: "a list" })[]
+) {
 	globalThis.fetch = (async (input: string | URL | Request) => {
 		calls.push(String(input))
 		const answer = answers.length > 1 ? answers.shift() : answers[0]
@@ -73,6 +75,14 @@ test("the recommendations show only once what they need is there, and its failur
 	assert.equal(done, false)
 	ready()
 	assert.equal((await read).length, 1)
+})
+
+test("series metadata is available even when a loved movie has no suggestions", async () => {
+	mockFetch({ titles: [], movieSeries: { "movie:11": 10 } })
+	const reads = createRecommendationReads(async () => {})
+	assert.deepEqual(await reads.read("movie:11"), [])
+	assert.equal(reads.movieSeriesOf("movie:11"), 10)
+	assert.equal(reads.movieSeriesOf("show:11"), undefined)
 })
 
 test("a failed read is tried once more", async () => {

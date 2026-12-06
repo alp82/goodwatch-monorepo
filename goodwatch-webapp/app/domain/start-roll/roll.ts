@@ -135,7 +135,11 @@ export type TagChoicesResponse = {
 }
 
 /** `GET /api/start/recommendations?loved=movie:603[&count=]`: what one loved title brings, the closest first. */
-export type RecommendationsResponse = { titles: RollTitle[] }
+export type RecommendationsResponse = {
+	titles: RollTitle[]
+	/** Catalog series IDs for the loved movie and suggested movies. */
+	movieSeries?: Record<TitleRef, number>
+}
 
 /** A title as the start page's requests spell it: "movie:603", "show:1396". */
 export type TitleRef = string

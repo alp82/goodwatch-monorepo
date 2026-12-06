@@ -32,7 +32,7 @@ const NOT_SHOWN = 99
  * - Else the loved titles take turns, the newest first, each giving its next best recommendation: the one that shares
  *   the most traits, where one already on show counts as sharing one more (so the row stays calm: a recommendation
  *   only gives way to one that is clearly closer to the taste), then its list's own order. Never a title of the
- *   results or a loved one, never one twice.
+ *   results, a loved title or a movie in one of their series, never one twice.
  * - The row's order: the most shared traits first, then what stood further left before, then the closer one in its
  *   loved title's list (of two equally close, the newer loved title's first: the order they were chosen in).
  * Returns `prev` itself when nothing changed.
@@ -47,18 +47,22 @@ export function rank(
 	blocked: ReadonlySet<TitleRef>,
 	/** The taste's traits a title has itself. */
 	sharedOf: (ref: TitleRef) => string[],
+	movieSeriesOf: (ref: TitleRef) => number | undefined = () => undefined,
 ): Ranked {
 	const done = (next: Ranked) => (same(prev, next) ? prev : next)
 	if (!loved.length) return done(NO_RECOMMENDATIONS)
 	const active = loved.filter((ref) => lists.has(ref))
 	if (!active.length) return prev
+	const lovedSeries = new Set(loved.map(movieSeriesOf))
+	lovedSeries.delete(undefined)
 
 	const was = new Map(prev.map((rec, i) => [titleRef(rec.title), i]))
 	const queues = [...active].reverse().map((from) =>
 		(lists.get(from) ?? [])
 			.flatMap((title, order) => {
 				const ref = titleRef(title)
-				if (blocked.has(ref) || loved.includes(ref)) return []
+				if (blocked.has(ref) || loved.includes(ref) || lovedSeries.has(movieSeriesOf(ref)))
+					return []
 				return [{ title, from, shared: sharedOf(ref), order, ref }]
 			})
 			.sort(
