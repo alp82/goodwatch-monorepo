@@ -1,4 +1,4 @@
-import type { SizeRule } from "~/utils/tmdb-image"
+import { type SizeRule, tmdbSizes } from "~/utils/tmdb-image"
 // Public share list page: /u/:handle/lists/:id, inside the profile layout: the owner's profile header and the Profile
 // row with Lists lit stay above it. The card, large, and the five titles as rows: the score pill, the
 // owner's score on someone else's list, and the viewer's own services that stream it in their country (none for a
@@ -26,6 +26,7 @@ import { CardFonts } from "~/ui/share-card/ScaledCard"
 import { SelectedCard } from "#selected-share-card"
 import { titleFontPreload } from "~/ui/share-card/font-faces"
 import {
+	SHARE_CARD_DISPLAY_WIDTH,
 	SHARE_CARD_PREVIEW,
 	newListPath,
 	profilePath,
@@ -117,6 +118,15 @@ type ShareListData = ReturnType<typeof useLoaderData<typeof loader>>
 function ShareListCard({ list, items, share }: Pick<ShareListData, "list" | "items" | "share">) {
 	const { locale } = useLocale()
 	const [failedImage, setFailedImage] = useState<string | null>(null)
+	const shape = share.width / share.height
+	const phoneWidth = Math.round(640 * shape)
+	const display = {
+		rules: [
+			["(min-width: 1024px)", `${Math.round(Math.min(624, 860 * shape))}px`],
+			[null, phoneWidth < 400 ? `${phoneWidth}px` : "calc(100vw - 32px)"],
+		] satisfies SizeRule[],
+		maxWidth: Math.round(Math.min(624, 860 * shape)),
+	}
 	if (share.previewReady && locale.language === "en" && failedImage !== share.image)
 		return (
 			<div className="flex h-full w-full items-center justify-center">
@@ -124,6 +134,8 @@ function ShareListCard({ list, items, share }: Pick<ShareListData, "list" | "ite
 					{...HERO_TIMING}
 					{...{ fetchpriority: "high" }}
 					src={share.image}
+					srcSet={`${share.displayImage} ${SHARE_CARD_DISPLAY_WIDTH}w, ${share.image} ${share.width}w`}
+					sizes={tmdbSizes(display.rules)}
 					alt=""
 					width={share.width}
 					height={share.height}
@@ -137,15 +149,6 @@ function ShareListCard({ list, items, share }: Pick<ShareListData, "list" | "ite
 		)
 
 	// A cold or unavailable image, and localized cards, still render the original HTML.
-	const shape = share.width / share.height
-	const phoneWidth = Math.round(640 * shape)
-	const display = {
-		rules: [
-			["(min-width: 1024px)", `${Math.round(Math.min(624, 860 * shape))}px`],
-			[null, phoneWidth < 400 ? `${phoneWidth}px` : "calc(100vw - 32px)"],
-		] satisfies SizeRule[],
-		maxWidth: Math.round(Math.min(624, 860 * shape)),
-	}
 	return (
 		<>
 			<CardFonts design={list.design} />

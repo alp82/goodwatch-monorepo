@@ -155,18 +155,35 @@ export function TasteDock({
 	const sizes = useRef(HEIGHTS)
 	sizes.current = heights
 	useEffect(() => {
-		const read = () => {
+		const readShape = () => {
 			shapeIs.current = shapeNow()
 			setShape(shapeIs.current)
-			const pill = pillBox.current?.offsetHeight ?? 0
-			const tray = trayBox.current?.offsetHeight ?? 0
-			if (pill && tray)
-				setHeights((was) => (was.pill === pill && was.tray === tray ? was : { pill, tray }))
+		}
+		const saveHeights = (pill?: number, tray?: number) => {
+			setHeights((was) => {
+				const next = { pill: pill || was.pill, tray: tray || was.tray }
+				return was.pill === next.pill && was.tray === next.tray ? was : next
+			})
+		}
+		const pill = pillBox.current
+		const tray = trayBox.current
+		const watch =
+			typeof ResizeObserver === "undefined"
+				? null
+				: new ResizeObserver((entries) => {
+						const heightOf = (element: HTMLElement | null) => {
+							const entry = entries.find(({ target }) => target === element)
+							if (entry) return entry.borderBoxSize?.[0]?.blockSize ?? element?.offsetHeight
+						}
+						saveHeights(heightOf(pill), heightOf(tray))
+					})
+		const read = () => {
+			readShape()
+			if (!watch) saveHeights(pill?.offsetHeight, tray?.offsetHeight)
 		}
 		read()
 		window.addEventListener("resize", read)
-		const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read)
-		for (const part of [pillBox.current, trayBox.current]) if (part) watch?.observe(part)
+		for (const part of [pill, tray]) if (part) watch?.observe(part, { box: "border-box" })
 		return () => {
 			window.removeEventListener("resize", read)
 			watch?.disconnect()
@@ -181,17 +198,17 @@ export function TasteDock({
 		const dock = box.current
 		if (!dock) return
 		let frame = 0
+		let previous: Sight | null = null
 		const read = () => {
 			frame = 0
-			setSight((was) => {
-				const next = readSight(dock, sizes.current, was)
-				return was && sameSight(was, next) ? was : next
-			})
+			const next = readSight(dock, sizes.current, previous)
+			if (previous && sameSight(previous, next)) return
+			previous = next
+			setSight(next)
 		}
 		const ask = () => {
 			if (!frame) frame = window.requestAnimationFrame(read)
 		}
-		read()
 		window.addEventListener("scroll", ask, { passive: true })
 		window.addEventListener("resize", ask)
 		// A roll, a tray that grows: things move without a scroll.
@@ -203,6 +220,7 @@ export function TasteDock({
 			pillBox.current,
 		])
 			if (part) watch?.observe(part)
+		if (!watch) ask()
 		return () => {
 			window.cancelAnimationFrame(frame)
 			window.removeEventListener("scroll", ask)

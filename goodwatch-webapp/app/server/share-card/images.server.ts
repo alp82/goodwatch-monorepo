@@ -5,10 +5,12 @@
 // and in Redis, keyed by list id and hash, so a changed list is rendered once and its old images age out.
 // A render takes about 20 seconds, too long for a link-preview bot, so a list's images are drawn when it is saved
 // (warmShareCard) and checked when its page is viewed (ensureShareCard).
+import sharp from "sharp"
 import { imageEtag } from "~/server/og-image/store.server"
 import { type ShareCardImages, renderShareCard } from "~/server/share-card/render.server"
 import { type ListView, type ShareList, getListView } from "~/server/share-lists/store.server"
 import { designByKey } from "~/ui/share-card/designs"
+import { SHARE_CARD_DISPLAY_WIDTH } from "~/ui/share-card/links"
 import { cardDate, listByline } from "~/ui/share-card/model"
 import { withBackendTimeout } from "~/utils/backend-timeout"
 import { getRedisCluster } from "~/utils/cache"
@@ -69,7 +71,7 @@ async function cacheWrite(key: string, png: Buffer) {
 	}
 }
 
-export type ShareCardKind = keyof ShareCardImages
+export type ShareCardKind = keyof ShareCardImages | "display"
 
 async function render({ list, owner, titles: items }: ListView): Promise<ShareCardImages> {
 	const started = Date.now()
@@ -90,7 +92,7 @@ async function render({ list, owner, titles: items }: ListView): Promise<ShareCa
 
 // A list's handle never changes, so the content hash alone identifies its images.
 const cacheKey = (list: ShareList, kind: ShareCardKind) =>
-	`${CACHE_PREFIX}${list.id}:${list.contentHash}${kind === "preview" ? ":preview900" : ""}`
+	`${CACHE_PREFIX}${list.id}:${list.contentHash}${{ card: "", preview: ":preview900", display: ":display720-v1" }[kind]}`
 
 // Concurrent requests for the same list and hash share one render, which caches both images.
 const pending = new Map<string, Promise<ShareCardImages>>()
@@ -115,9 +117,30 @@ function renderBoth(view: ListView): Promise<ShareCardImages> {
 }
 
 async function imageFor(view: ListView, kind: ShareCardKind): Promise<Buffer> {
-	const hit = await cacheRead(cacheKey(view.list, kind))
+	const key = cacheKey(view.list, kind)
+	const hit = await cacheRead(key)
 	if (hit) return hit
+	if (kind === "display") return displayImageFor(view, key)
 	return (await renderBoth(view))[kind]
+}
+
+const displayPending = new Map<string, Promise<Buffer>>()
+
+function displayImageFor(view: ListView, key: string): Promise<Buffer> {
+	let image = displayPending.get(key)
+	if (!image) {
+		image = imageFor(view, "preview")
+			.then((source) =>
+				sharp(source).resize({ width: SHARE_CARD_DISPLAY_WIDTH }).webp({ quality: 63 }).toBuffer(),
+			)
+			.then(async (result) => {
+				await cacheWrite(key, result)
+				return result
+			})
+			.finally(() => displayPending.delete(key))
+		displayPending.set(key, image)
+	}
+	return image
 }
 
 /**

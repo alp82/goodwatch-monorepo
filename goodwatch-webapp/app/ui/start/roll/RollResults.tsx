@@ -292,6 +292,7 @@ function LoveRow({
 }) {
 	const nav = useRailNav()
 	const row = useRef<HTMLUListElement | null>(null)
+	const scrolled = useRef<HTMLUListElement | null>(null)
 	const setRow = nav.ref
 	const ref = useCallback(
 		(el: HTMLUListElement | null) => {
@@ -316,13 +317,18 @@ function LoveRow({
 		const later = () => {
 			if (!frame) frame = requestAnimationFrame(near)
 		}
-		later()
-		el.addEventListener("scroll", later, { passive: true })
+		const onScroll = () => {
+			scrolled.current = el
+			later()
+		}
+		// A new row starts at its first poster. Measure again when more cards arrive only if the visitor moved it.
+		if (scrolled.current === el) later()
+		el.addEventListener("scroll", onScroll, { passive: true })
 		return () => {
-			el.removeEventListener("scroll", later)
+			el.removeEventListener("scroll", onScroll)
 			cancelAnimationFrame(frame)
 		}
-	}, [hasMore, loading, loadMore, count])
+	}, [hasMore, loading, loadMore, count, list.id])
 
 	const step = useCallback((dir: 1 | -1) => {
 		const el = row.current

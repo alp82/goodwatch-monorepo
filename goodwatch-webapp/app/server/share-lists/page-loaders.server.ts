@@ -8,6 +8,7 @@ import { designByKey } from "~/ui/share-card/designs"
 import {
 	profilePath,
 	publicOrigin,
+	shareCardDisplayPath,
 	shareCardPreviewPath,
 	shareCardPreviewSize,
 	shareListPath,
@@ -125,6 +126,7 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 				share: {
 					url: `${origin}${shareListPath(owner.handle, list.id)}`,
 					image: `${origin}${shareCardPreviewPath(list)}`,
+					displayImage: `${origin}${shareCardDisplayPath(list)}`,
 					previewReady,
 					...shareCardPreviewSize(design),
 				},

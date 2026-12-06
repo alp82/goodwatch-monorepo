@@ -179,6 +179,8 @@ for (const [viewerId, unlisted, isOwner] of [
 		const data = await response.json()
 		assert.equal(data.list.unlisted, unlisted)
 		assert.equal(data.share.previewReady, !unlisted)
+		assert.match(data.share.image, /\.jpg\?/)
+		assert.match(data.share.displayImage, /\.webp\?/)
 		assert.equal(data.isOwner, isOwner)
 		assert.deepEqual(data.items, view.titles)
 		assert.deepEqual(

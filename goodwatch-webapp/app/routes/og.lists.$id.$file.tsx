@@ -5,10 +5,7 @@ import type { LoaderFunctionArgs } from "@remix-run/node"
 import { CardRendererBusyError } from "~/server/card-renderer/pool.server"
 import { hotCards } from "~/server/og-image/hot-cards.server"
 import { matchesEtag } from "~/server/og-image/og-image-route.server"
-import {
-	type ShareCardKind,
-	getShareCardImage,
-} from "~/server/share-card/images.server"
+import { type ShareCardKind, getShareCardImage } from "~/server/share-card/images.server"
 
 const text = (status: number, body: string, cache: string) =>
 	new Response(body, {
@@ -19,6 +16,7 @@ const text = (status: number, body: string, cache: string) =>
 const KINDS: Record<string, { kind: ShareCardKind; type: string }> = {
 	".png": { kind: "card", type: "image/png" },
 	".jpg": { kind: "preview", type: "image/jpeg" },
+	".webp": { kind: "display", type: "image/webp" },
 }
 
 export async function loader({ params, request }: LoaderFunctionArgs) {
@@ -46,9 +44,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 	}
 	if (!result) return text(404, "Not Found", "public, max-age=60")
 
-	const cache = result.current
-		? "public, max-age=31536000, immutable"
-		: "public, max-age=60"
+	const cache = result.current ? "public, max-age=31536000, immutable" : "public, max-age=60"
 	// The current image is answered before Express for a moment (see hot-cards.server.ts). An old hash isn't.
 	if (result.current)
 		hotCards.remember(new URL(request.url).pathname, {

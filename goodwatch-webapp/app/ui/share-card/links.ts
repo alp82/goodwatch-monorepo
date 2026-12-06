@@ -22,10 +22,8 @@ export const topFivePath = (guestTitleKeys?: string[]) =>
 		? `/lists/new?from=ratings&titles=${guestTitleKeys.join(",")}`
 		: "/lists/new?from=ratings"
 export const profilePath = (handle: string) => tastePath(handle)
-export const shareListPath = (handle: string, id: string) =>
-	tasteListPath(handle, id)
-export const shareListEditPath = (handle: string, id: string) =>
-	`/u/${handle}/lists/${id}/edit`
+export const shareListPath = (handle: string, id: string) => tasteListPath(handle, id)
+export const shareListEditPath = (handle: string, id: string) => `/u/${handle}/lists/${id}/edit`
 /** The card at full resolution: a PNG at the design's native size, for the page and sharing. */
 export const shareCardImagePath = (list: { id: string; contentHash: string }) =>
 	`/og/lists/${list.id}/${list.contentHash}.png?brand=${WORDMARK_VERSION}`
@@ -39,10 +37,12 @@ export const SHARE_CARD_PREVIEW = {
 	quality: 82,
 	type: "image/jpeg",
 } as const
-export const shareCardPreviewPath = (list: {
-	id: string
-	contentHash: string
-}) => `/og/lists/${list.id}/${list.contentHash}.jpg?brand=${WORDMARK_VERSION}`
+export const shareCardPreviewPath = (list: { id: string; contentHash: string }) =>
+	`/og/lists/${list.id}/${list.contentHash}.jpg?brand=${WORDMARK_VERSION}`
+/** The smaller preview used by the list page on phones. */
+export const SHARE_CARD_DISPLAY_WIDTH = 720
+export const shareCardDisplayPath = (list: { id: string; contentHash: string }) =>
+	`/og/lists/${list.id}/${list.contentHash}.webp?brand=${WORDMARK_VERSION}&display=1`
 /** The preview's size for a design of the given native size. */
 export const shareCardPreviewSize = (design: { w: number; h: number }) => ({
 	width: SHARE_CARD_PREVIEW.width,
