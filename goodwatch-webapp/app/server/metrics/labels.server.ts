@@ -1,4 +1,5 @@
 // Reduces request metadata to bounded labels without retaining paths or cookie values.
+import type { IncomingMessage } from "node:http"
 import type { RoutePatternMatcher } from "~/utils/route-pattern"
 import { createAuthCookieMatcher } from "../cache-identity.server"
 
@@ -10,9 +11,22 @@ export function routeLabel(
 	matcher: RoutePatternMatcher,
 	publicFiles?: ReadonlySet<string>,
 ): string {
-	if (pathname.startsWith("/assets/") || publicFiles?.has(pathname))
-		return "static"
+	if (pathname.startsWith("/assets/") || publicFiles?.has(pathname)) return "static"
 	return matcher(pathname) ?? (statusCode < 400 ? "static" : "unmatched")
+}
+
+export function activatedNavigationOutcome(
+	request: Pick<IncomingMessage, "method" | "url" | "headers">,
+	status: number,
+): "served" | "unavailable" | undefined {
+	if (
+		request.method !== "GET" ||
+		request.headers["sec-fetch-mode"] !== "navigate" ||
+		request.headers["sec-fetch-dest"] !== "document" ||
+		request.headers["sec-fetch-user"] !== "?1"
+	)
+		return undefined
+	return status >= 500 || (status === 429 && !request.url?.includes("?")) ? "unavailable" : "served"
 }
 
 export function statusClass(statusCode: number): string {
@@ -41,8 +55,7 @@ export function cacheControlLabel(
 		/^(?:private\s*,\s*max-age=0|max-age=0\s*,\s*private)$/i.test(value.trim())
 	)
 		return "keyed"
-	if (/(?:^|,)\s*(?:private|no-store|no-cache)\s*(?:=|,|$)/i.test(value))
-		return "private"
+	if (/(?:^|,)\s*(?:private|no-store|no-cache)\s*(?:=|,|$)/i.test(value)) return "private"
 	if (/(?:^|,)\s*(?:s-maxage|public)\s*(?:=|,|$)/i.test(value)) return "shared"
 	return "none"
 }

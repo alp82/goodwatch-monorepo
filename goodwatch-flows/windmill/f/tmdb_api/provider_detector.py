@@ -156,6 +156,8 @@ def ensure_registry_indexes(db):
 
 def registered_parents(connector, media, batch_size=4096):
     """Bound both the parent result and the offer IDs materialized by Crate."""
+    if batch_size < 1:
+        raise ValueError('Positive registry batch size required')
     bounds, = connector.select(f'SELECT min(tmdb_id) AS lo, max(tmdb_id) AS hi FROM {media}', ())
     lo, last = bounds['lo'], bounds['hi']
     while lo is not None and lo <= last:

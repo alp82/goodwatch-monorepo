@@ -103,7 +103,7 @@ def format_notification(notice: dict[str, Any]) -> str:
         return f"{prefix}Resolved: {name}. Checks are back to normal."
     causes = set(notice["causes"])
     if "site_urgent" in causes:
-        problem = "Urgent: canonical probes repeatedly failed or document errors exceeded ten percent."
+        problem = "Urgent: public page probes repeatedly failed or document errors exceeded ten percent."
         action = "Inspect edge and origin availability immediately."
     elif "site_unavailable" in causes:
         problem = "More than two percent of monitored document requests were unavailable."

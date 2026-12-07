@@ -3,12 +3,10 @@ import { subscribe } from "node:diagnostics_channel"
 import { readdir } from "node:fs/promises"
 import type { IncomingMessage, Server, ServerResponse } from "node:http"
 import { join, relative, sep } from "node:path"
-import {
-	type RoutePatternMatcher,
-	createRoutePatternMatcher,
-} from "~/utils/route-pattern"
+import { type RoutePatternMatcher, createRoutePatternMatcher } from "~/utils/route-pattern"
 import { isHealthPath } from "../lifecycle.server"
 import {
+	activatedNavigationOutcome,
 	audienceLabel,
 	cacheControlLabel,
 	routeLabel,
@@ -16,12 +14,7 @@ import {
 } from "./labels.server"
 import { counter, durationBuckets, gauge, histogram } from "./registry.server"
 
-export {
-	audienceLabel,
-	cacheControlLabel,
-	routeLabel,
-	statusClass,
-} from "./labels.server"
+export { audienceLabel, cacheControlLabel, routeLabel, statusClass } from "./labels.server"
 
 const key = Symbol.for("goodwatch.metrics.http")
 const shared = globalThis as typeof globalThis & {
@@ -70,8 +63,7 @@ async function loadRouteLabeler(): Promise<RouteLabeler> {
 		}
 		return pattern
 	}
-	return (pathname, statusCode) =>
-		routeLabel(pathname, statusCode, patternOf, publicFiles)
+	return (pathname, statusCode) => routeLabel(pathname, statusCode, patternOf, publicFiles)
 }
 
 // The URL paths of the files copied from `public/` into the client build, which the server answers before any route.
@@ -95,16 +87,11 @@ async function listPublicFiles(directory: string): Promise<Set<string>> {
 }
 
 // writeHead can send headers directly without adding them to getHeader's cache.
-function sentHeader(
-	response: ServerResponse,
-	args: unknown[],
-	name: string,
-): string {
+function sentHeader(response: ServerResponse, args: unknown[], name: string): string {
 	const supplied = typeof args[1] === "string" ? args[2] : args[1]
 	if (Array.isArray(supplied)) {
 		for (let i = 0; i < supplied.length; i += 2) {
-			if (String(supplied[i]).toLowerCase() === name)
-				return String(supplied[i + 1])
+			if (String(supplied[i]).toLowerCase() === name) return String(supplied[i + 1])
 		}
 	} else if (supplied && typeof supplied === "object") {
 		for (const key in supplied) {
@@ -136,18 +123,22 @@ export function startHttpMetrics(): void {
 		["route", "audience"],
 		durationBuckets,
 	)
-	const responses = counter(
-		"goodwatch_http_responses_total",
-		"Completed HTTP responses.",
-		["route", "status_class", "audience", "cache_control"],
+	const responses = counter("goodwatch_http_responses_total", "Completed HTTP responses.", [
+		"route",
+		"status_class",
+		"audience",
+		"cache_control",
+	])
+	const navigation = counter(
+		"goodwatch_activated_navigation_total",
+		"Top-level document navigations with browser-reported user activation.",
+		["outcome"],
 	)
+	for (const outcome of ["served", "unavailable"]) navigation.inc([outcome], 0)
 	let inFlight = 0
-	gauge(
-		"goodwatch_http_requests_in_flight",
-		"HTTP requests still in flight.",
-		[],
-		() => [{ labels: [], value: inFlight }],
-	)
+	gauge("goodwatch_http_requests_in_flight", "HTTP requests still in flight.", [], () => [
+		{ labels: [], value: inFlight },
+	])
 	const pending = new WeakMap<
 		IncomingMessage,
 		{
@@ -210,6 +201,8 @@ export function startHttpMetrics(): void {
 		const route = routeLabelFor(pathname, response.statusCode)
 		const audience = audienceLabel(request.headers.cookie)
 		const status = statusClass(response.statusCode)
+		const outcome = activatedNavigationOutcome(request, response.statusCode)
+		if (outcome) navigation.inc([outcome])
 		duration.observe([route, status, audience], seconds)
 		responses.inc([
 			route,

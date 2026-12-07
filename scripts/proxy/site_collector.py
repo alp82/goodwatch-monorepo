@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 LIMIT = 100000
-METRICS = re.compile(r'^goodwatch_(?:overload_admission_total\{eligibility="(?:eligible|exempt)",outcome="(?:pass|canonical-reserve|shed)"\}|filter_(?:admission_total\{outcome="(?:admitted|rejected)"\}|pressure|active|cache\{kind="(?:entries|bytes|flights|waiters)"\}|result_total\{result="(?:aborted|busy|timeout|private|hit|stale|coalesced|miss)"\})|process_(?:resident_memory_bytes|heap_used_bytes|uptime_seconds|event_loop_delay_seconds\{quantile="(?:0.5|0.99|max)"\})|edge_client_address_unknown_total\{kind="(?:health|metrics|static|data|document|other)"\}|edge_client_address_total\{outcome="(?:cloudflare|unkeyed|invalid|direct|unknown)"\})$')
+METRICS = re.compile(r'^goodwatch_(?:activated_navigation_total\{outcome="(?:served|unavailable)"\}|overload_admission_total\{eligibility="(?:eligible|exempt)",outcome="(?:pass|canonical-reserve|shed)"\}|filter_(?:admission_total\{outcome="(?:admitted|rejected)"\}|pressure|active|cache\{kind="(?:entries|bytes|flights|waiters)"\}|result_total\{result="(?:aborted|busy|timeout|private|hit|stale|coalesced|miss)"\})|process_(?:resident_memory_bytes|heap_used_bytes|uptime_seconds|event_loop_delay_seconds\{quantile="(?:0.5|0.99|max)"\})|edge_client_address_unknown_total\{kind="(?:health|metrics|static|data|document|other)"\}|edge_client_address_total\{outcome="(?:cloudflare|unkeyed|invalid|direct|unknown)"\})$')
 
 
 def metrics(text):
@@ -44,14 +44,14 @@ def family(path):
         return 'robots'
     if path.startswith('/sitemap'):
         return 'sitemap'
-    if re.match(r'^/(?:movies|shows|all)(?:/|$)', path):
+    if re.match(r'^/(?:movies|shows|all|discover)(?:/|$)', path):
         return 'browse'
     return None
 
 
 def summarize_logs(lines, now, cloudflare_ranges):
     networks = [ipaddress.ip_network(value) for value in cloudflare_ranges]
-    window = {'documents': 0, 'unavailable': 0, 'seconds': 300,
+    window = {'documents': 0, 'unavailable': 0, 'seconds': 300, 'member_documents': 0, 'member_unavailable': 0,
               'proxy_refused': 0, 'origin_refused': 0, 'origin_errors': 0,
               'successes': 0, 'redirects': 0, 'crawler_limited': 0}
     evidence = {'successes': {}, 'denials': {}, 'errors': {}}
@@ -95,7 +95,11 @@ def summarize_logs(lines, now, cloudflare_ranges):
                 window['successes'] += int(200 <= status < 300)
                 window['redirects'] += int(300 <= status < 400)
                 # Deliberate filter429 is a separate outcome, not a site outage.
-                window['unavailable'] += int(status >= 500 or (status == 429 and '?' not in path))
+                unavailable = status >= 500 or (status == 429 and '?' not in path)
+                window['unavailable'] += int(unavailable)
+                if row.get('RouterName') == 'gw-webapp-member-https@file':
+                    window['member_documents'] += 1
+                    window['member_unavailable'] += int(unavailable)
             if row.get('RouterName') != 'gw-webapp-verified-search-https@file':
                 continue
             try:

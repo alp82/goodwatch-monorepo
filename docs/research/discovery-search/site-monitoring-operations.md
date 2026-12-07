@@ -23,7 +23,16 @@ minute document window. Proxy windows overlap and are never summed. Eligible/she
 The collector excludes the named non-search-crawler router from both sides of
 the document error rate. It keeps first-visit anonymous traffic, members and
 the verified search lane in scope. Filter query 429s and loader calls retain their
-existing handling. Refusal counters remain available across all lanes. Missing samples, process resets without enough new history,
+existing handling. Refusal counters remain available across all lanes. A rate above two percent in at least 100 documents over five minutes pages when
+member-lane failures, a browser-reported user-activated navigation failure, or a
+failed public probe corroborates the anonymous traffic. The same rate in the
+member or user-activated navigation sample can page independently. User
+activation is a browser navigation signal and can be imitated by automation.
+When document errors or shedding cross their thresholds, the minute check also
+probes a fixed person page and Discovery. Uncorroborated document errors stay
+visible as unknown and cannot resolve an incident. Older host collectors support
+the probe checks during rollout. Member and navigation counts require the updated
+primary collector and both updated metrics collectors respectively. Missing samples, process resets without enough new history,
 an empty/unparseable log stream, a truncated recent log tail, or failed ingestion
 cannot produce a healthy observation. The report retains per-instance pressure,
 cold admission, cache and process measurements with bounded labels.

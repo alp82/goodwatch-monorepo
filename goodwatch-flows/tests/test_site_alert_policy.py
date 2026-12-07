@@ -78,6 +78,19 @@ class SiteAlertPolicyTests(unittest.TestCase):
         second = build_report(seen, [False, True], False, NOW + timedelta(minutes=1))
         self.assertEqual(stabilize(state, second, NOW + timedelta(minutes=1))['status'], 'unhealthy')
 
+    def test_shedding_checks_more_public_routes_and_anonymous_errors_require_evidence(self):
+        from f.monitoring.site_check import build_report, needs_confirmation
+        seen = {'shed': {'seconds': 120, 'eligible': 100, 'rejected': 3},
+                'telemetry_fresh': True, 'availability_complete': True, 'canonical_failures': 0}
+        self.assertTrue(needs_confirmation(seen))
+        self.assertEqual(build_report(seen, [False] * 4, False, NOW)['status'], 'healthy')
+        seen['origin'] = {'documents': 100, 'unavailable': 4, 'seconds': 300}
+        result = build_report(seen, [False] * 4, False, NOW)
+        self.assertTrue(result['unconfirmed_document_errors'])
+        self.assertEqual((result['status'], result['causes']), ('unknown', []))
+        seen['confirmation_failures'] = 1
+        self.assertIn('site_unavailable', build_report(seen, [False, False, True, False], False, NOW)['causes'])
+
     def test_durable_delivery_does_not_flap_or_repeat_a_daily_unknown(self):
         from f.monitoring.incidents import record_incident
         class Store:

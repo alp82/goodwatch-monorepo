@@ -3,9 +3,27 @@ from datetime import datetime, timedelta, timezone
 import math
 import re
 
-SERIES = re.compile(r'^goodwatch_(?:overload_admission_total\{eligibility="(?:eligible|exempt)",outcome="(?:pass|canonical-reserve|shed)"\}|filter_(?:admission_total\{outcome="(?:admitted|rejected)"\}|pressure|active|cache\{kind="(?:entries|bytes|flights|waiters)"\}|result_total\{result="(?:aborted|busy|timeout|private|hit|stale|coalesced|miss)"\})|process_(?:resident_memory_bytes|heap_used_bytes|uptime_seconds|event_loop_delay_seconds\{quantile="(?:0.5|0.99|max)"\})|edge_client_address_unknown_total\{kind="(?:health|metrics|static|data|document|other)"\}|edge_client_address_total\{outcome="(?:cloudflare|unkeyed|invalid|direct|unknown)"\})$')
+SERIES = re.compile(r'^goodwatch_(?:activated_navigation_total\{outcome="(?:served|unavailable)"\}|overload_admission_total\{eligibility="(?:eligible|exempt)",outcome="(?:pass|canonical-reserve|shed)"\}|filter_(?:admission_total\{outcome="(?:admitted|rejected)"\}|pressure|active|cache\{kind="(?:entries|bytes|flights|waiters)"\}|result_total\{result="(?:aborted|busy|timeout|private|hit|stale|coalesced|miss)"\})|process_(?:resident_memory_bytes|heap_used_bytes|uptime_seconds|event_loop_delay_seconds\{quantile="(?:0.5|0.99|max)"\})|edge_client_address_unknown_total\{kind="(?:health|metrics|static|data|document|other)"\}|edge_client_address_total\{outcome="(?:cloudflare|unkeyed|invalid|direct|unknown)"\})$')
 EVIDENCE_KEYS = {'robots', 'sitemap'} | {bot + ':' + page for bot in ('google', 'bing') for page in ('home', 'title', 'person', 'browse')}
-PROXY_KEYS = {'documents', 'unavailable', 'seconds', 'proxy_refused', 'origin_refused', 'origin_errors', 'successes', 'redirects', 'crawler_limited'}
+REQUIRED_PROXY_KEYS = {'documents', 'unavailable', 'seconds', 'proxy_refused', 'origin_refused', 'origin_errors', 'successes', 'redirects'}
+OPTIONAL_REQUIRED_PROXY_KEYS = {'crawler_limited', 'member_documents', 'member_unavailable'}
+
+
+def navigation_window(history):
+    latest = history[-1]
+    for prior in reversed(history[:-1]):
+        age = (timestamp(latest['observed_at']) - timestamp(prior['observed_at'])).total_seconds()
+        if not 275 <= age <= 325 or latest['started_at'] != prior['started_at']:
+            continue
+        deltas = []
+        for outcome in ('served', 'unavailable'):
+            key = 'goodwatch_activated_navigation_total{outcome="' + outcome + '"}'
+            if key not in latest['metrics'] or key not in prior['metrics']:
+                return None
+            deltas.append(latest['metrics'][key] - prior['metrics'][key])
+        if min(deltas) >= 0:
+            return {'documents': sum(deltas), 'unavailable': deltas[1]}
+    return None
 
 
 def timestamp(value):
@@ -33,7 +51,7 @@ def validate(sample, now):
     if sample['instance'] == 'page-b' and set(sample) & {'proxy', 'crawler', 'proxy_complete'}:
         raise ValueError('Proxy telemetry belongs to primary')
     if 'proxy' in sample:
-        if (set(sample['proxy']) - PROXY_KEYS or (PROXY_KEYS - {'crawler_limited'}) - set(sample['proxy'])
+        if (set(sample['proxy']) - REQUIRED_PROXY_KEYS - OPTIONAL_PROXY_KEYS or REQUIRED_PROXY_KEYS - set(sample['proxy'])
                 or sample['proxy']['seconds'] != 300 or type(sample['proxy_complete']) is not bool):
             raise ValueError('Invalid proxy window')
         if any(type(value) is not int or not 0 <= value <= 100000 for value in sample['proxy'].values()):
@@ -81,6 +99,7 @@ def merge(previous, sample, now):
 def observation(states, now, canonical_failures):
     result = {'canonical_failures': canonical_failures, 'availability_complete': False}
     fresh = []
+    navigation = []
     eligible = rejected = 0
     shed_complete = True
     for state in states:
@@ -90,6 +109,9 @@ def observation(states, now, canonical_failures):
             continue
         latest = history[-1]
         fresh.append(latest)
+        window = navigation_window(history)
+        if window is not None:
+            navigation.append(window)
         candidates = [item for item in history[:-1] if 105 <= (timestamp(latest['observed_at']) - timestamp(item['observed_at'])).total_seconds() <= 150 and item['started_at'] == latest['started_at']]
         if not candidates:
             shed_complete = False
@@ -106,6 +128,9 @@ def observation(states, now, canonical_failures):
             shed_complete = False
         eligible += sum(deltas.values())
         rejected += sum(value for key, value in deltas.items() if 'outcome="shed"' in key)
+    if len(navigation) == 2:
+        result['navigation'] = {key: sum(item[key] for item in navigation) for key in ('documents', 'unavailable')}
+        result['navigation']['seconds'] = 300
     if len(fresh) == 2 and shed_complete:
         result['shed'] = {'eligible': eligible, 'rejected': rejected, 'seconds': 120}
     primary = next((item for item in fresh if item['instance'] == 'page-a'), {})

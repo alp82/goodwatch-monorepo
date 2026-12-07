@@ -104,6 +104,8 @@ class DetectorTests(unittest.TestCase):
             def select(sql, params):
                 statements.append((sql, params))
                 return [dict(row) for row in db.execute(sql, params)]
+            with self.assertRaises(ValueError):
+                list(detector.registered_parents(Mock(select=select), 'movie', batch_size=0))
             rows = list(detector.registered_parents(Mock(select=select), 'movie', batch_size=2))
             self.assertEqual(sorted(row['tmdb_id'] for row in rows), [1, 3, 20_000_000])
             batches = [(sql, args) for sql, args in statements if 'streaming_availability' in sql]

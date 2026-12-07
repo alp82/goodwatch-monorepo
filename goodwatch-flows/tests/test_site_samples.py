@@ -141,7 +141,29 @@ class SiteSamplesTests(unittest.TestCase):
         self.assertNotIn('site_unavailable', assess_site({'origin': window}, NOW)['causes'])
         traffic += rows('gw-webapp-https@file', 503, 3)
         window, _, _ = collector.summarize_logs(traffic, NOW, [])
+        self.assertTrue(assess_site({'origin': window}, NOW)['unconfirmed_document_errors'])
+        self.assertNotIn('site_unavailable', assess_site({'origin': window}, NOW)['causes'])
+        base['RequestPath'] = '/discover?q=fixture'
+        traffic += rows('gw-webapp-member-https@file', 503, 1)
+        window, _, _ = collector.summarize_logs(traffic, NOW, [])
         self.assertIn('site_unavailable', assess_site({'origin': window}, NOW)['causes'])
+
+    def test_activated_navigation_uses_both_instances_across_a_full_window(self):
+        from f.monitoring.site_health import assess_site
+        states = []
+        for instance in ('page-a', 'page-b'):
+            history = []
+            for minutes, passed, errors in ((5, 400, 0), (2, 430, 1), (0, 450, 2)):
+                row = sample(instance, NOW - timedelta(minutes=minutes))
+                for outcome, value in (('served', passed), ('unavailable', errors)):
+                    row['metrics']['goodwatch_activated_navigation_total{outcome="' + outcome + '"}'] = value
+                history.append(validate(row, NOW - timedelta(minutes=minutes)))
+            states.append({'history': history})
+        seen = observation(states, NOW, 0)
+        self.assertEqual(seen['navigation'], {'documents': 104, 'unavailable': 4, 'seconds': 300})
+        self.assertIn('site_unavailable', assess_site(seen, NOW)['causes'])
+        states[0]['history'][0]['started_at'] = (NOW - timedelta(days=1)).isoformat()
+        self.assertNotIn('navigation', observation(states, NOW, 0))
 
     def test_nanosecond_proxy_timestamps_are_truncated_for_old_host_python(self):
         row = {'RequestHost': 'goodwatch.app', 'StartUTC': NOW.isoformat().replace('+00:00', '.123456789Z'),

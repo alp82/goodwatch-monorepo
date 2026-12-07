@@ -5,10 +5,20 @@ from datetime import datetime, timezone
 import os
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from f.monitoring.site_samples import observation, resource_api
-from f.monitoring.site_health import assess_site
+from f.monitoring.site_health import assess_site, document_share
 from f.monitoring.site_alert_policy import stabilize
 
 PROBES = ('https://goodwatch.app/', 'https://goodwatch.app/movie/581526-deliver-us-from-evil')
+
+# Only exercise the person and discovery routes when incoming telemetry warrants it.
+CONFIRMATION_PROBES = ('https://goodwatch.app/person/31-tom-hanks', 'https://goodwatch.app/discover')
+
+
+def needs_confirmation(seen):
+    shed = seen.get('shed', {})
+    return (document_share(seen.get('origin', {})) > .02
+            or (shed.get('seconds') == 120 and shed.get('eligible', 0) >= 100
+                and shed.get('rejected', 0) / shed['eligible'] > .02))
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -35,7 +45,7 @@ def build_report(seen, failed, daily_crawler, now):
         report['causes'] = [cause for cause in report['causes'] if cause != 'crawler_evidence_missing']
         if not seen['telemetry_fresh']:
             report['causes'].append('site_telemetry_missing')
-        report['status'] = 'unhealthy' if report['causes'] else 'unknown' if any(failed) or not seen['availability_complete'] else 'healthy'
+        report['status'] = 'unhealthy' if report['causes'] else 'unknown' if any(failed) or report['unconfirmed_document_errors'] or not seen['availability_complete'] else 'healthy'
     report['observation'] = seen
     if not daily_crawler:
         report['probe_failures'] = failed
@@ -79,6 +89,9 @@ def main(daily_crawler: bool = False, notify: bool = True):
     failed = [not probe(url) for url in PROBES]
     failures = sum(failed)
     seen = observation(states, now, failures)
+    if not daily_crawler and needs_confirmation(seen):
+        failed.extend(not probe(url) for url in CONFIRMATION_PROBES)
+        seen['confirmation_failures'] = sum(failed[len(PROBES):])
     report = build_report(seen, failed, daily_crawler, now)
     report['latest_job_id'] = os.environ.get('WM_JOB_ID')
     report, state_path, stability = persist_stability(request, report, now, daily_crawler)
