@@ -44,7 +44,12 @@ class Catalog:
         self.calls.append((sql, params))
         if 'FROM crawl_priority' in sql:
             return [{'tmdb_id': value} for value in self.opens[params[0]]]
-        return deepcopy(self.parents[params[0]])
+        if 'min(tmdb_id)' in sql:
+            ids = [row['tmdb_id'] for row in self.parents['movie' if 'FROM movie' in sql else 'show']
+                   if not params or row['tmdb_id'] > params[0]]
+            return [dict(lo=min(ids, default=None), hi=max(ids, default=None))]
+        lo, hi, media, _, _ = params
+        return [deepcopy(row) for row in self.parents[media] if lo <= row['tmdb_id'] <= hi]
 
 
 class API:
@@ -85,6 +90,30 @@ class DetectorTests(unittest.TestCase):
     def snapshot(self):
         return {name: list(self.db[name].find()) for name in self.db.list_collection_names()}
 
+    def test_registry_reads_disjoint_bounded_ranges_with_gaps(self):
+        import sqlite3
+        with sqlite3.connect(':memory:') as db:
+            db.row_factory = sqlite3.Row
+            db.execute('CREATE TABLE movie (tmdb_id INTEGER PRIMARY KEY, popularity REAL, tmdb_url TEXT, tmdb_providers_updated_at INTEGER)')
+            db.execute('CREATE TABLE streaming_availability (media_type TEXT, media_tmdb_id INTEGER)')
+            db.executemany('INSERT INTO movie VALUES (?, 1, NULL, ?)',
+                           [(1, 1), (2, None), (3, None), (4, None), (20_000_000, 1)])
+            db.executemany('INSERT INTO streaming_availability VALUES (?, ?)',
+                           [('movie', 3), ('movie', 3), ('show', 4), ('movie', 5)])
+            statements = []
+            def select(sql, params):
+                statements.append((sql, params))
+                return [dict(row) for row in db.execute(sql, params)]
+            rows = list(detector.registered_parents(Mock(select=select), 'movie', batch_size=2))
+            self.assertEqual(sorted(row['tmdb_id'] for row in rows), [1, 3, 20_000_000])
+            batches = [(sql, args) for sql, args in statements if 'streaming_availability' in sql]
+            self.assertGreater(len(batches), 1)
+            self.assertLess(len(batches), 6)
+            for sql, args in batches:
+                self.assertEqual(sql.count('BETWEEN ? AND ?'), 2)
+                self.assertLess(args[1] - args[0], 2)
+                self.assertEqual(args[:2], args[-2:])
+
     def test_preview_has_no_http_or_mongo_writes(self):
         self.seed()
         before = self.snapshot()
@@ -93,7 +122,7 @@ class DetectorTests(unittest.TestCase):
         self.assertEqual(result['due'], 1)
         self.assertEqual(self.snapshot(), before)
         self.assertFalse(self.api.calls)
-        self.assertTrue(all('tmdb_providers_updated_at IS NOT NULL' in sql or 'last_opened_at' in sql
+        self.assertTrue(all('tmdb_providers_updated_at IS NOT NULL' in sql or 'last_opened_at' in sql or 'min(tmdb_id)' in sql
                             for sql, _ in self.crate.calls))
 
     def test_shadow_observations_are_isolated_and_reused(self):

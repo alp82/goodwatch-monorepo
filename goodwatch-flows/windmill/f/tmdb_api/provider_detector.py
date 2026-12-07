@@ -154,20 +154,36 @@ def ensure_registry_indexes(db):
             name='provider_detector_confirmation')
 
 
+def registered_parents(connector, media, batch_size=4096):
+    """Bound both the parent result and the offer IDs materialized by Crate."""
+    bounds, = connector.select(f'SELECT min(tmdb_id) AS lo, max(tmdb_id) AS hi FROM {media}', ())
+    lo, last = bounds['lo'], bounds['hi']
+    while lo is not None and lo <= last:
+        hi = min(last, lo + batch_size - 1)
+        rows = connector.select(f"""SELECT tmdb_id, popularity, tmdb_url FROM {media}
+            WHERE tmdb_id BETWEEN ? AND ? AND (tmdb_providers_updated_at IS NOT NULL OR tmdb_id IN
+              (SELECT DISTINCT media_tmdb_id FROM streaming_availability
+               WHERE media_type = ? AND media_tmdb_id BETWEEN ? AND ?))""", (lo, hi, media, lo, hi))
+        yield from rows
+        if not rows and hi < last:
+            # Skip gaps in sparse IDs without issuing a query per empty interval.
+            following, = connector.select(f'SELECT min(tmdb_id) AS lo FROM {media} WHERE tmdb_id > ?', (hi,))
+            lo = following['lo']
+        else:
+            lo = hi + 1
+
+
 def registry(db, connector, now):
     """Current offers/prior check stamps, sticky observations, accepted opens and 404s."""
     result = {}
     for media in ('movie', 'show'):
         sources, countries = evidence.collections(db, media)
-        rows = connector.select(f'''SELECT tmdb_id, popularity, tmdb_url FROM {media}
-            WHERE tmdb_providers_updated_at IS NOT NULL OR tmdb_id IN
-              (SELECT media_tmdb_id FROM streaming_availability WHERE media_type = ?)''', (media,))
         opened = {canonical_title_id(media, row['tmdb_id']) for row in connector.select(
             '''SELECT tmdb_id FROM crawl_priority WHERE media_type = ? AND last_opened_at >= ?''',
             (media, utc_ms(now - timedelta(days=1))))}
         confirmed = {canonical_title_id(media, row['tmdb_id']) for row in countries.find(
             {'api_confirmation_pending': True}, {'_id': 0, 'tmdb_id': 1})}
-        for row in rows:
+        for row in registered_parents(connector, media):
             key = (media, canonical_title_id(media, row['tmdb_id']))
             result[key] = dict(row, tmdb_id=key[1], opened=key[1] in opened,
                                confirmation=key[1] in confirmed)
