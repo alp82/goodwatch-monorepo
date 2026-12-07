@@ -132,5 +132,12 @@ test("only user-activated top-level GETs corroborate anonymous document errors",
 		),
 		undefined,
 	)
+	assert.equal(
+		activatedNavigationOutcome(
+			{ ...request, headers: { ...headers, "user-agent": "ExaSearchBot/1.0" } },
+			503,
+		),
+		undefined,
+	)
 	assert.equal(activatedNavigationOutcome({ ...request, method: "POST" }, 503), undefined)
 })

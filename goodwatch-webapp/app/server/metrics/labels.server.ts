@@ -1,4 +1,5 @@
 // Reduces request metadata to bounded labels without retaining paths or cookie values.
+import { isbot } from "isbot"
 import type { IncomingMessage } from "node:http"
 import type { RoutePatternMatcher } from "~/utils/route-pattern"
 import { createAuthCookieMatcher } from "../cache-identity.server"
@@ -23,7 +24,8 @@ export function activatedNavigationOutcome(
 		request.method !== "GET" ||
 		request.headers["sec-fetch-mode"] !== "navigate" ||
 		request.headers["sec-fetch-dest"] !== "document" ||
-		request.headers["sec-fetch-user"] !== "?1"
+		request.headers["sec-fetch-user"] !== "?1" ||
+		isbot(request.headers["user-agent"])
 	)
 		return undefined
 	return status >= 500 || (status === 429 && !request.url?.includes("?")) ? "unavailable" : "served"
