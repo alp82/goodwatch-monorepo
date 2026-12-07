@@ -140,3 +140,38 @@ The replacement deployed as `46ccd2bac`: Windmill created the source at07:37:27 
 December4, and the scheduled job with that source hash passed both probes by
 07:39:40. Both page instances ran the same version by07:38:56. This is a verified
 cutover, not a proposed probe target.
+
+## December 7 availability alerts
+
+Both cookie-free public probes passed in all five alerting runs. The two-minute
+shed counters and five-minute document totals cover different requests and
+intervals. The original document classifier omitted Discovery. The proxy splits
+below use each primary collector's observation time, before Discord delivery.
+
+| Alert (CET) | Windmill trigger | Origin and application evidence |
+| --- | --- | --- |
+| 05:43 | Shed 14 of 564 eligible requests. Zero of 1,603 monitored documents unavailable. | 23 anonymous Discovery 503s, all on queries. A title snapshot reload and event-loop stalls coincided with shedding. |
+| 08:03 | 81 of 2,152 documents unavailable. Shed 1 of 894. | Anonymous lane returned 76 document 503s and one 500. The named crawler lane returned four 503s. Cold person reads waited for capacity and title reads hit their deadline during shared CrateDB latency. |
+| 12:03 | 80 of 2,608 documents unavailable. Shed 7 of 1,201. | Anonymous lane returned 71 document 503s and three 500s. The named crawler lane returned five 503s and one 500. Both serving instances logged title timeouts and person queue waits. |
+| 13:38 | Shed 23 of 897. One of 2,183 documents unavailable. | 35 anonymous Discovery 503s, one show 503 with a logged Crate failure, and one API 502. Snapshot reloads and country-index builds coincided with event-loop stalls. |
+| 15:29 | Shed 74 of 1,178. Three of 2,033 documents unavailable. | 71 anonymous Discovery 503s and three movie 503s. One edge client accounted for 50 Discovery errors and also requested scanner paths. Both instances logged lag, and the movie 503s finished in roughly one millisecond inside the application. |
+
+No deployment overlapped these windows. Both filter-pressure gauges read zero
+at every alert snapshot. The member router returned no 5xx up to the monitor's
+recorded recovery in any episode. Some member connections closed before a
+response completed. There were no verified-search router requests in those
+intervals. Sampled failing edge client addresses matched neither the published
+Googlebot nor Bingbot ranges. Browser-shaped clients on the Baidu network also
+fetched page APIs. Neither network ownership nor a browser user agent establishes
+a human visit or a verified search crawler. Other anonymous visitor impact is
+undetermined.
+
+At 07:02 and 11:02 UTC CrateDB nodes logged garbage-collection overhead as
+title SQL attempts timed out. The hourly provider detector was building a
+registry of about 1.53 million titles. Its SQL materialized catalog-wide offer
+IDs and returned a full media type in one response. Bounded ID ranges now
+limit both sides of that read. An isolated CrateDB comparison returned the same
+36,000 registered titles from 60,000 parents and 240,000 offer rows. The
+largest result was 4,096 rows. The timing implicates the registry read as a
+contributor. The first subsequent scheduled runs are needed to measure the
+production effect.
