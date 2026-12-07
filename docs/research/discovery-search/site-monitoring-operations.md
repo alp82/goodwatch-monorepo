@@ -19,10 +19,11 @@ itself is neither logged nor collected.
 `f/monitoring/site_check` runs every minute. It performs two independent public
 cookie-free HTML probes using an ordinary, non-exempt monitor identity, aggregates
 eligible/shed deltas across both processes, and checks the primary proxy's five
-minute document window. Proxy windows overlap and are never summed. Deliberate
-Filter429s and the existing named non-search-crawler rate limit have separate
-counts; 5xx and other clean canonical429s contribute to the
-availability alarm. Missing samples, process resets without enough new history,
+minute document window. Proxy windows overlap and are never summed. Eligible/shed deltas measure load. A high shed rate alone cannot page for document availability.
+The collector excludes the named non-search-crawler router from both sides of
+the document error rate. It keeps first-visit anonymous traffic, members and
+the verified search lane in scope. Filter query 429s and loader calls retain their
+existing handling. Refusal counters remain available across all lanes. Missing samples, process resets without enough new history,
 an empty/unparseable log stream, a truncated recent log tail, or failed ingestion
 cannot produce a healthy observation. The report retains per-instance pressure,
 cold admission, cache and process measurements with bounded labels.

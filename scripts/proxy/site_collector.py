@@ -84,17 +84,18 @@ def summarize_logs(lines, now, cloudflare_ranges):
             # Loader calls are work but not the document alarm's denominator.
             from urllib.parse import parse_qs, urlsplit
             if '_data' not in parse_qs(urlsplit(path).query, keep_blank_values=True):
-                window['documents'] += 1
-                window['successes'] += int(200 <= status < 300)
-                window['redirects'] += int(300 <= status < 400)
                 refused = status in {429, 503}
-                crawler_limit = status == 429 and row.get('RouterName') == 'gw-webapp-crawler-https@file'
-                window['crawler_limited'] += int(crawler_limit)
-                # Deliberate filter429 is a separate outcome, not a site outage.
-                window['unavailable'] += int(status >= 500 or (status == 429 and '?' not in path and not crawler_limit))
                 source = 'proxy_refused' if row.get('OriginDuration', 0) == 0 else 'origin_refused'
                 window[source] += int(refused)
                 window['origin_errors'] += int(status >= 500 and not refused)
+                if row.get('RouterName') == 'gw-webapp-crawler-https@file':
+                    window['crawler_limited'] += int(status == 429)
+                    continue
+                window['documents'] += 1
+                window['successes'] += int(200 <= status < 300)
+                window['redirects'] += int(300 <= status < 400)
+                # Deliberate filter429 is a separate outcome, not a site outage.
+                window['unavailable'] += int(status >= 500 or (status == 429 and '?' not in path))
             if row.get('RouterName') != 'gw-webapp-verified-search-https@file':
                 continue
             try:

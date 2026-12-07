@@ -16,10 +16,6 @@ def assess_site(observation, now):
                 causes.append('site_unavailable')
             if share > .10:
                 causes.append('site_urgent')
-    shed = observation.get('shed', {})
-    if (shed.get('eligible', 0) >= 100 and shed.get('seconds') == 120
-            and shed.get('rejected', 0) / shed['eligible'] > .02):
-        causes.append('site_unavailable')
     if observation.get('canonical_failures', 0) >= 2:
         causes.append('site_urgent')
     evidence = observation.get('crawler', {})

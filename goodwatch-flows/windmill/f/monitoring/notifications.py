@@ -106,7 +106,7 @@ def format_notification(notice: dict[str, Any]) -> str:
         problem = "Urgent: canonical probes repeatedly failed or document errors exceeded ten percent."
         action = "Inspect edge and origin availability immediately."
     elif "site_unavailable" in causes:
-        problem = "Document errors or overload shedding exceeded two percent."
+        problem = "More than two percent of monitored document requests were unavailable."
         action = "Inspect separate edge, proxy and origin outcomes and canonical probes."
     elif "crawler_denied" in causes:
         problem = "An independently verified search crawler was denied or repeatedly received server errors."

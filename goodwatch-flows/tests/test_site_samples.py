@@ -128,6 +128,21 @@ class SiteSamplesTests(unittest.TestCase):
         invalid = {**canonical, 'StartUTC': 'unreadable'}
         self.assertFalse(collector.summarize_logs(map(json.dumps, [canonical, invalid]), NOW, [])[2])
 
+    def test_named_crawler_failures_do_not_page_or_dilute_visitor_failures(self):
+        from f.monitoring.site_health import assess_site
+        base = {'RequestHost': 'goodwatch.app', 'StartUTC': NOW.isoformat(),
+                'RequestMethod': 'GET', 'RequestPath': '/person/fixture'}
+        def rows(router, status, count):
+            return [json.dumps(dict(base, RouterName=router, DownstreamStatus=status))] * count
+        traffic = rows('gw-webapp-https@file', 200, 100)
+        crawler = 'gw-webapp-crawler-https@file'
+        traffic += rows(crawler, 503, 60) + rows(crawler, 200, 400)
+        window, _, _ = collector.summarize_logs(traffic, NOW, [])
+        self.assertNotIn('site_unavailable', assess_site({'origin': window}, NOW)['causes'])
+        traffic += rows('gw-webapp-https@file', 503, 3)
+        window, _, _ = collector.summarize_logs(traffic, NOW, [])
+        self.assertIn('site_unavailable', assess_site({'origin': window}, NOW)['causes'])
+
     def test_nanosecond_proxy_timestamps_are_truncated_for_old_host_python(self):
         row = {'RequestHost': 'goodwatch.app', 'StartUTC': NOW.isoformat().replace('+00:00', '.123456789Z'),
                'RequestPath': '/show/fixture', 'RequestMethod': 'GET', 'DownstreamStatus': 200}
