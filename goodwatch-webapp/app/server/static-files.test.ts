@@ -22,10 +22,9 @@ test("another build serves shared files with matching headers and conditional re
 	await writeFile(join(first, `${path}.br`), br)
 	await writeFile(join(second, "assets/root-EfGh5678.js"), "other")
 	await writeFile(join(first, "assets/icon-AbCd1234.png"), "image")
-	await writeFile(
-		join(first, "llms.txt"),
-		await readFile(new URL("../../public/llms.txt", import.meta.url)),
-	)
+	const guideFile = await readFile(new URL("../../public/llms.txt", import.meta.url))
+	await writeFile(join(first, "llms.txt"), guideFile)
+	await writeFile(join(first, "llms.txt.br"), brotliCompressSync(guideFile))
 	const a = await buildStaticManifest(first, "/assets/")
 	const b = await buildStaticManifest(second, "/assets/")
 	const values = new Map<string, Buffer>()
@@ -91,7 +90,33 @@ test("another build serves shared files with matching headers and conditional re
 	assert.equal(guide.headers["content-type"], "text/plain; charset=utf-8")
 	assert.equal(guide.headers["cache-control"], "public, max-age=3600")
 	const sections = guide.body.toString().trim().split(/^## /m)
-	assert.match(sections.shift()!, /^# GoodWatch\n\n> [^\n]+\n\n$/)
+	const intro = sections.shift()!
+	assert.match(intro, /^# GoodWatch\n\n> [^\n]+\n\n[^#][^\n]+\n\n$/)
+	assert.ok(intro.includes("Accept: text/markdown"))
+	const jobs = sections.find((section) => section.startsWith("When to use GoodWatch\n"))
+	assert.ok(jobs)
+	for (const job of [
+		"get_tonight",
+		"streaming_country",
+		"Metacritic",
+		"episodes",
+		"log_watch",
+		"rate_title",
+		"trope",
+	])
+		assert.ok(jobs.includes(job), job)
+	const connection = sections.find((section) => section.startsWith("Connecting an agent\n"))
+	assert.ok(connection)
+	for (const fact of [
+		"Streamable HTTP",
+		"no API key",
+		"Every MCP tool requires",
+		"mcp:read",
+		"mcp:write",
+		"self-register",
+		"S256 PKCE",
+	])
+		assert.ok(connection.includes(fact), fact)
 	assert.ok(sections.length >= 1)
 	for (const section of sections) {
 		assert.match(
@@ -106,6 +131,9 @@ test("another build serves shared files with matching headers and conditional re
 		"/shows/top",
 		"/use-with-ai",
 		"/mcp",
+		"/.well-known/oauth-protected-resource/mcp",
+		"/.well-known/oauth-authorization-server/api/auth",
+		"/api/auth/oauth2/register",
 		"/support",
 		"/sitemaps/sitemap.xml",
 	])

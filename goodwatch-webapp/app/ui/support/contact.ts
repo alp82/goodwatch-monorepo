@@ -4,7 +4,7 @@
 import { z } from "zod"
 import type { FeedbackRequest } from "~/utils/feedback"
 
-export const SUPPORT_EMAIL = "hello@goodwatch.app"
+export { SUPPORT_EMAIL } from "./public-contact.ts"
 
 export const CONTACT_TOPICS = [
 	{ id: "account", label: "My account" },

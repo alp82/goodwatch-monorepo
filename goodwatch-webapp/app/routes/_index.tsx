@@ -15,6 +15,7 @@ import { GuestStart } from "~/ui/start/guest/GuestStart"
 import { MemberStart } from "~/ui/start/member/MemberStart"
 import { startRoomPreloads } from "~/ui/start/room/room-pictures"
 import { START_SHEETS } from "~/ui/start/start-sheets"
+import { organizationContact } from "~/ui/support/public-contact"
 import { assetBase, assetUrl } from "~/utils/asset-url"
 import { buildMeta, ogImageUrl } from "~/utils/meta"
 import { START_AFTER_PAINT } from "~/utils/start-after-paint"
@@ -66,6 +67,7 @@ export const meta: MetaFunction = () => [
 					url: HOME_URL,
 					logo: `${HOME_URL}android-chrome-512x512.png`,
 					knowsAbout: PRODUCT_TERMS,
+					...organizationContact,
 				},
 				{
 					"@type": "WebSite",

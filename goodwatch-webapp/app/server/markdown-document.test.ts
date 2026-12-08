@@ -85,3 +85,32 @@ test("only successful public documents and document 404s negotiate", async () =>
 		null,
 	)
 })
+
+test("MCP guide explains the member grant and public discovery", async () => {
+	const request = new Request("https://goodwatch.app/use-with-ai", {
+		headers: { Accept: "text/markdown" },
+	})
+	const guide = await markdownDocument(
+		request,
+		200,
+		new Headers(),
+		"routes/use-with-ai",
+		null,
+	)!.text()
+	assert.match(guide, /^# GoodWatch MCP server\n/)
+	for (const fact of [
+		"Streamable HTTP",
+		"free",
+		"no API key",
+		"Every MCP tool requires sign-in",
+		"mcp:read",
+		"mcp:write",
+		"self-register",
+		"S256 PKCE",
+		"Accept: text/markdown",
+		"/.well-known/oauth-protected-resource/mcp",
+		"/.well-known/oauth-authorization-server/api/auth",
+		"/api/auth/oauth2/register",
+	])
+		assert.ok(guide.includes(fact), fact)
+})

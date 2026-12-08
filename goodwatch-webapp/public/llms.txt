@@ -2,16 +2,24 @@
 
 > GoodWatch helps you find movies and TV shows by mood and taste, compare ratings across sources, and check where titles stream.
 
-## Discover movies and shows
+For public pages, send `Accept: text/markdown` on the homepage, title pages, Discover, ranked lists or the MCP guide. These pages can be read without an account.
 
-- [GoodWatch homepage](https://goodwatch.app/): Find something to watch.
-- [Discover](https://goodwatch.app/discover): Browse by genre, mood, or streaming service.
-- [Best movies](https://goodwatch.app/movies/top): Browse the ranked movie list.
-- [Best TV shows](https://goodwatch.app/shows/top): Browse the ranked TV list.
+## When to use GoodWatch
 
-## Using GoodWatch
+- [GoodWatch homepage](https://goodwatch.app/): For a “what should I watch tonight?” question, start with a mood or trope. With a connected account, call `get_tonight` for one pick from the member's progress, Wishlist and streaming services.
+- [Discover](https://goodwatch.app/discover): For a request like “a funny movie streaming in Germany”, use `get_discover_filters` for supported moods and providers, then `discover_titles` with `streaming_country`. Use `get_title` to check a specific title's availability in the member's saved country.
+- [Best movies](https://goodwatch.app/movies/top): Compare rankings and the combined GoodWatch score. For individual IMDb, Rotten Tomatoes, Metacritic and Letterboxd ratings, look up the title with `search_titles`, then request `scores` with `get_title`.
+- [Best TV shows](https://goodwatch.app/shows/top): For season or episode scores, request `seasons` or `episodes` with `get_title`. Use `season_number` to narrow episode results.
+- [GoodWatch MCP server guide](https://goodwatch.app/use-with-ai): When a member asks to track a watch or rate a title, use `log_watch` or `rate_title` with their write permission.
 
-- [GoodWatch MCP server guide](https://goodwatch.app/use-with-ai): Connect an AI app and learn what you can ask.
-- [MCP endpoint](https://goodwatch.app/mcp): Remote server address for MCP clients.
+## Connecting an agent
+
+- [MCP endpoint](https://goodwatch.app/mcp): Connect over Streamable HTTP. GoodWatch is free and requires no API key. Every MCP tool requires a signed-in GoodWatch member and an OAuth bearer token, including catalog searches.
+- [Protected resource metadata](https://goodwatch.app/.well-known/oauth-protected-resource/mcp): Discover the issuer and scopes. Request `mcp:read` for reads and add `mcp:write` for changes the member approves.
+- [Authorization server metadata](https://goodwatch.app/.well-known/oauth-authorization-server/api/auth): Read the issuer, authorization, token and registration endpoints here.
+- [Dynamic client registration](https://goodwatch.app/api/auth/oauth2/register): Cursor, Claude and ChatGPT can self-register their redirect URI without a pre-issued credential. The member signs in to GoodWatch and grants access through Better Auth’s OAuth authorization code flow with S256 PKCE.
+
+## More resources
+
 - [Support](https://goodwatch.app/support): Get help with your account or a connected app.
 - [Sitemap index](https://goodwatch.app/sitemaps/sitemap.xml): Find public pages.

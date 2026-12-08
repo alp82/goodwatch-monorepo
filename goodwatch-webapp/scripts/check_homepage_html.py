@@ -75,6 +75,17 @@ class Document(HTMLParser):
                 self.footer_guide.append(data)
 
 
+def check_organization(org):
+    assert org["contactPoint"] == {
+        "@type": "ContactPoint", "contactType": "customer support",
+        "email": "hello@goodwatch.app", "url": "https://goodwatch.app/support",
+    }
+    assert org["address"] == {
+        "@type": "PostalAddress", "addressLocality": "Kassel", "addressCountry": "DE",
+    }
+    assert "telephone" not in org
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("home", type=Path)
@@ -99,6 +110,7 @@ def main():
     guide = Document(args.guide)
     graph = {node["@type"]: node for node in home.graph}
     org, site = graph["Organization"], graph["WebSite"]
+    check_organization(org)
     assert org["@id"] == site["publisher"]["@id"]
     for term in ("movie recommendations", "streaming availability", "TV show ratings"):
         assert term in org["knowsAbout"] and term in site["keywords"], term

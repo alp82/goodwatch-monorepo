@@ -45,7 +45,20 @@ const pages = new Map([
 	],
 	[
 		"routes/use-with-ai",
-		`# GoodWatch in your AI app\n\nAdd the remote [GoodWatch MCP server](${CONNECTOR_URL}) to Claude, ChatGPT, Cursor, VS Code or another MCP client with sign-in. Sign in with your GoodWatch account and choose which permissions to grant. Ask what to watch tonight, log an episode, or rate a title.\n\n- [App-specific setup instructions](${site}${USE_WITH_AI_PATH}#setup)\n- [Connection troubleshooting](${site}/support#ai-app-fixes)`,
+		`# GoodWatch MCP server
+
+Connect your AI app to the [MCP endpoint](${CONNECTOR_URL}) over Streamable HTTP. GoodWatch is free and requires no API key.
+
+## Connect your account
+
+1. Add the endpoint in Cursor, Claude or ChatGPT and choose OAuth if prompted. The client can discover the issuer from the [protected resource metadata](${site}/.well-known/oauth-protected-resource/mcp).
+2. The [authorization server metadata](${site}/.well-known/oauth-authorization-server/api/auth) advertises Better Auth's [dynamic client registration endpoint](${site}/api/auth/oauth2/register). Clients can self-register their redirect URI without pre-issued credentials.
+3. Sign in to GoodWatch and choose the permissions to grant. The client exchanges an authorization code using S256 PKCE and sends the access token in the Authorization header as a bearer token.
+
+Every MCP tool requires sign-in. Read tools use \`mcp:read\`, including title searches and personalized recommendations. To log an episode or rate a title, the member must also grant \`mcp:write\`. Public title pages and the homepage can be read without an account using \`Accept: text/markdown\`.
+
+- [App-specific setup instructions](${site}${USE_WITH_AI_PATH}#setup)
+- [Connection troubleshooting](${site}/support#ai-app-fixes)`,
 	],
 	[
 		"routes/support",
