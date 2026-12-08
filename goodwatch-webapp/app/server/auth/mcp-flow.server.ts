@@ -195,7 +195,21 @@ export function unsignedQuery(params: URLSearchParams): string {
 	return original.toString()
 }
 
-/** Names and marks for the apps members connect most; any other app shows the name it gave. */
+// Apps that register themselves (DCR) and so can't prove their name, but whose sign-in only ever goes back to their
+// maker's domain: an app that gives one of these names and returns there over https is that app. Owner decision
+// 2026-12-08, for Cursor (www.cursor.com).
+const KNOWN_BY_RETURN: {
+	name: RegExp
+	domains: string[]
+	kind: NonNullable<ConsentApp["kind"]>
+}[] = [
+	{ name: /^cursor\b/i, domains: ["cursor.com"], kind: "cursor" },
+	{ name: /^claude\b(?!\s*code)/i, domains: ["claude.ai", "claude.com"], kind: "claude" },
+	{ name: /^chatgpt\b|^openai\b/i, domains: ["chatgpt.com", "openai.com"], kind: "chatgpt" },
+]
+
+/** Names and marks for the apps members connect most; any other app shows the name it gave. `verified` is whether the
+ * app published its details (CIMD). */
 export function describeApp(input: {
 	clientId: string
 	name?: string | null
@@ -204,11 +218,13 @@ export function describeApp(input: {
 }): ConsentApp {
 	const name = input.name?.trim() || "An app"
 	let returnsTo = ""
+	let secureReturn = ""
 	try {
 		const callback = new URL(input.redirectUri ?? "")
 		returnsTo = ["127.0.0.1", "localhost", "[::1]"].includes(callback.hostname)
 			? "this computer"
 			: callback.hostname
+		if (callback.protocol === "https:") secureReturn = callback.hostname
 	} catch {}
 	let host = ""
 	try {
@@ -216,6 +232,24 @@ export function describeApp(input: {
 		if (input.verified) host = new URL(input.clientId).hostname
 	} catch {}
 	const lower = name.toLowerCase()
+	if (!input.verified) {
+		const known = KNOWN_BY_RETURN.find(
+			(app) =>
+				app.name.test(name) &&
+				app.domains.some(
+					(domain) => secureReturn === domain || secureReturn.endsWith(`.${domain}`),
+				),
+		)
+		if (known)
+			return {
+				name,
+				host: returnsTo,
+				returnsTo,
+				verified: true,
+				knownBy: "return",
+				kind: known.kind,
+			}
+	}
 	const kind =
 		input.verified && /claude code/.test(lower)
 			? "claude-code"
@@ -223,12 +257,15 @@ export function describeApp(input: {
 				? "claude"
 				: input.verified && /chatgpt|openai/.test(lower)
 					? "chatgpt"
-					: null
+					: input.verified && /^cursor\b/.test(lower)
+						? "cursor"
+						: null
 	return {
 		name,
 		host: host || returnsTo || "unknown",
 		returnsTo: returnsTo || "the app",
 		verified: input.verified,
+		...(input.verified && { knownBy: "published" as const }),
 		kind,
 	}
 }

@@ -184,7 +184,11 @@ function Header({ app }: { app: ConsentApp }) {
 				) : (
 					<ExclamationTriangleIcon className="h-4 w-4 text-amber-400" aria-hidden="true" />
 				)}
-				{app.verified ? `Details published by ${app.host}` : `Unverified app · ${app.host}`}
+				{app.knownBy === "return"
+					? `Returns you to ${app.returnsTo}`
+					: app.verified
+						? `Details published by ${app.host}`
+						: `Unverified app · ${app.host}`}
 			</p>
 		</div>
 	)

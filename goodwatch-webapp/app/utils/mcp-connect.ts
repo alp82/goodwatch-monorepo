@@ -1,7 +1,8 @@
 // What the sign-in and consent pages know about an app connecting through MCP (#570). Shared by the server
 // (server/auth/mcp-flow.server.ts) and the pages.
 
-/** How the page shows the app. Verified means it published its details (CIMD); one that registered itself (DCR) is not. */
+/** How the page shows the app. Verified means GoodWatch knows who it is: it published its details (CIMD), or it registered
+ * itself (DCR) under a known app's name with a sign-in that can only return to that app's domain. */
 export type ConsentApp = {
 	name: string
 	firstParty?: boolean
@@ -10,7 +11,9 @@ export type ConsentApp = {
 	/** Where the browser goes after the answer: a host, or "this computer" for a loopback callback (Claude Code). */
 	returnsTo: string
 	verified: boolean
-	kind: "claude" | "claude-code" | "chatgpt" | null
+	/** How a verified app is known: its published details, or its return address. */
+	knownBy?: "published" | "return"
+	kind: "claude" | "claude-code" | "chatgpt" | "cursor" | null
 }
 export type ConsentView = {
 	app: ConsentApp
