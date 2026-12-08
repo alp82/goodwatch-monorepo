@@ -2,12 +2,11 @@
 // posters fanned, and their names) sits above the chip being hovered, focused, or tapped, and glides between chips by
 // transform. On a touch screen the first tap opens the peek and the second (on the chip or the peek) opens the genre;
 // a tap elsewhere or Escape closes it. The peek overlays the cloud, so nothing reflows.
-import { useHydrated } from "~/utils/hydrated"
 import { Link } from "@remix-run/react"
 import { type CSSProperties, type MouseEvent, useEffect, useRef, useState } from "react"
 import { NearSection } from "~/ui/details/below-fold"
 import { RailHead } from "./Rail"
-import { Fan, Poster } from "./Rails"
+import { Fan, Poster, Reading } from "./Rails"
 import { BROWSE_HUBS, type BrowseGenre, type BrowseKind, genreHref } from "./browse-data"
 
 /** The peek's box (start.css `.sb-peek`). */
@@ -41,7 +40,6 @@ const GROUPS: { kind: BrowseKind; label: string; all: string; href: string }[] =
 ]
 
 export function GenreCloud({ genres }: { genres: Record<BrowseKind, BrowseGenre[]> }) {
-	const interactive = useHydrated()
 	const box = useRef<HTMLDivElement>(null)
 	const [peek, setPeek] = useState<Peek | null>(null)
 
@@ -90,13 +88,7 @@ export function GenreCloud({ genres }: { genres: Record<BrowseKind, BrowseGenre[
 
 	return (
 		<NearSection aria-labelledby="sb-genres">
-			<RailHead
-				id="sb-genres"
-				title="Genres"
-				line={
-					interactive ? "Hover or tap one for a look inside" : "Find a genre and explore its titles"
-				}
-			/>
+			<RailHead id="sb-genres" title="Genres" line="Hover or tap one for a look inside" />
 			<div
 				ref={box}
 				className="sb-cloud"
@@ -131,20 +123,18 @@ export function GenreCloud({ genres }: { genres: Record<BrowseKind, BrowseGenre[
 											onBlur={() => !peek?.byTap && setPeek(null)}
 											onClick={(event) => tap(event, group.kind, genre)}
 										>
-											{interactive && (
-												<span aria-hidden>
-													{genre.titles.slice(0, 2).map((title) => (
-														<Poster key={title.poster_path} path={title.poster_path} size="w92" />
-													))}
-												</span>
-											)}
+											<span aria-hidden>
+												{genre.titles.slice(0, 2).map((title) => (
+													<Poster key={title.poster_path} path={title.poster_path} size="w92" />
+												))}
+											</span>
 											{genre.name}
 										</Link>
-										{!interactive && (
-											<p className="sb-reading-line">
-												{genre.description} {genre.titles.map(({ title }) => title).join(" · ")}
-											</p>
-										)}
+										<Reading
+											text={[genre.description, genre.titles.map(({ title }) => title).join(" · ")]
+												.filter(Boolean)
+												.join(" ")}
+										/>
 									</li>
 								)
 							})}

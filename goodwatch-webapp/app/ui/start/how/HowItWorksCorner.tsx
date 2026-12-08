@@ -116,7 +116,8 @@ export function HowItWorksCorner({
 	return (
 		<section aria-labelledby="start-how-heading" className="start-how">
 			<div className="start-how-grid">
-				{!hydrated ? (
+				{/* Only a browser without scripts lays this out (start.css hides the corner there instead). */}
+				<noscript>
 					<div className="rounded-2xl bg-gray-950 p-5 text-gray-300">
 						<p className="font-bold text-white">Inside the GoodWatch intro</p>
 						<ul className="mt-3 space-y-3">
@@ -131,18 +132,19 @@ export function HowItWorksCorner({
 							))}
 						</ul>
 					</div>
-				) : (
-					<button
-						ref={button}
-						type="button"
-						className="start-how-room"
-						style={CORNER_STYLE}
-						onPointerDown={prefetch}
-						onClick={play}
-					>
-						<span className="start-how-scene">
-							{/* After the page has started, not from the HTML: a lazy picture this near the first view is fetched with
+				</noscript>
+				<button
+					ref={button}
+					type="button"
+					className="start-how-room"
+					style={CORNER_STYLE}
+					onPointerDown={prefetch}
+					onClick={play}
+				>
+					<span className="start-how-scene">
+						{/* After the page has started, not from the HTML: a lazy picture this near the first view is fetched with
 						    the room, and 136 KB of it delays the room's paint on a slow phone. The box is the same either way. */}
+						{hydrated && (
 							<picture>
 								<source type="image/avif" srcSet={assetUrl(TV_CORNER_ART.avif)} />
 								<img
@@ -157,17 +159,17 @@ export function HowItWorksCorner({
 									className="start-how-picture"
 								/>
 							</picture>
-							<span className="start-how-pill">
-								<span aria-hidden className="start-how-pill-dot">
-									<svg viewBox="0 0 24 24" aria-hidden="true">
-										<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
-									</svg>
-								</span>
-								{failed ? "Couldn't load. Try again" : "Watch the intro"}
+						)}
+						<span className="start-how-pill">
+							<span aria-hidden className="start-how-pill-dot">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+								</svg>
 							</span>
+							{failed ? "Couldn't load. Try again" : "Watch the intro"}
 						</span>
-					</button>
-				)}
+					</span>
+				</button>
 				<output className="sr-only">
 					{failed ? "The intro couldn't load. Press the button to try again." : ""}
 				</output>

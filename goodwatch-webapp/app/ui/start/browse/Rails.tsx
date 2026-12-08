@@ -3,7 +3,6 @@
 // cards (New on streaming, and Top 10's) carry the site's standard card actions, as on Discover: a panel on hover,
 // tiles after the first tap on a touch screen; a click opens the title page. The actions' code loads at the first
 // interaction, and no card link (the tiles' Open included) asks for the title route before a click.
-import { useHydrated } from "~/utils/hydrated"
 import { Link } from "@remix-run/react"
 import type { CSSProperties } from "react"
 import type { StartTitle } from "~/ui/living-room/living-room-data"
@@ -117,13 +116,22 @@ export function ArrivalsRail({ titles }: { titles: StartTitle[] }) {
 	)
 }
 
+/** A browse page's introduction for readers without scripts. A browser with scripts never lays it out, so the gallery
+ * looks the same before and after it starts (start.css's `scripting: none` rules lay out the reading version). */
+export function Reading({ text }: { text: string | undefined }) {
+	return text ? (
+		<noscript>
+			<span className="sb-reading-line">{text}</span>
+		</noscript>
+	) : null
+}
+
 const MOOD_INFO = new Map<string, (typeof BROWSE_MOODS)[number]>(
 	BROWSE_MOODS.map((mood) => [mood.path, mood]),
 )
 
 export function MoodRail({ moods }: { moods: BrowseMood[] }) {
 	const nav = useRailNav()
-	const interactive = useHydrated()
 	if (!moods.length) return null
 	return (
 		<NearSection aria-labelledby="sb-moods">
@@ -141,9 +149,10 @@ export function MoodRail({ moods }: { moods: BrowseMood[] }) {
 					return (
 						<li key={mood.path} className="sb-mood" style={{ "--hue": info.hue } as CSSProperties}>
 							<Link to={moodHref(mood.path)} discover="none" className="sb-tile">
-								{interactive && <Fan posters={mood.posters} />}
+								<Fan posters={mood.posters} />
 								<b>{info.name}</b>
-								<span>{interactive ? info.line : (mood.description ?? info.line)}</span>
+								<span>{info.line}</span>
+								<Reading text={mood.description} />
 							</Link>
 						</li>
 					)
@@ -155,7 +164,6 @@ export function MoodRail({ moods }: { moods: BrowseMood[] }) {
 
 export function ServiceRail({ services }: { services: BrowseService[] }) {
 	const nav = useRailNav()
-	const interactive = useHydrated()
 	if (!services.length) return null
 	return (
 		<NearSection aria-labelledby="sb-services">
@@ -185,15 +193,12 @@ export function ServiceRail({ services }: { services: BrowseService[] }) {
 								)}
 								{service.name}
 							</b>
-							{interactive ? (
-								<span aria-hidden className="sb-stack">
-									{service.posters.map((path) => (
-										<Poster key={path} path={path} />
-									))}
-								</span>
-							) : (
-								<span className="sb-reading-line">{service.description}</span>
-							)}
+							<span aria-hidden className="sb-stack">
+								{service.posters.map((path) => (
+									<Poster key={path} path={path} />
+								))}
+							</span>
+							<Reading text={service.description} />
 						</Link>
 					</li>
 				))}

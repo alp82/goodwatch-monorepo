@@ -76,8 +76,23 @@ test("every title of both rankings and the arrivals links to its title page", ()
 	assert.equal(rendered.full.match(/data-poster-card=""/g)?.length, 22)
 })
 
-test("the other Top 10 is readable without scripts and omits the inactive tab's posters", () => {
-	const other = rendered.full.match(/<div class="sb-other-ranking">([\s\S]*?)<\/ol>/)?.[1] ?? ""
+test("the other Top 10 is a list only browsers without scripts lay out, with no posters", () => {
+	const stack = /<div class="sb-swap">(.*?)<\/section>/s.exec(rendered.full)?.[1] ?? ""
+	// The shown rail is the only panel a browser with scripts lays out before the page starts, as after it.
+	assert.deepEqual(
+		[
+			...stack.matchAll(
+				/<div( aria-hidden="true" inert="")?><div class="sb-rail"><ul aria-label="([^"]+)"/g,
+			),
+		].map(([, away, name]) => [name, Boolean(away)]),
+		[["Top 10 movies", false]],
+	)
+	assert.match(
+		rendered.full,
+		/<button type="button" role="tab" aria-selected="true">Movies<\/button>/,
+	)
+	const other =
+		rendered.full.match(/<noscript><div class="sb-other-ranking">([\s\S]*?)<\/ol>/)?.[1] ?? ""
 	assert.match(other, /Top 10 shows on GoodWatch/)
 	assert.equal(links(other).filter((link) => link.href.startsWith("/show/")).length, 10)
 	assert.doesNotMatch(other, /<img|inert|aria-hidden/)
@@ -135,10 +150,16 @@ test("every image waits until it is near (the section is below the first screen)
 		assert.match(tag, / loading="lazy"/)
 		assert.doesNotMatch(tag, /fetchpriority="high"/)
 	}
-	// The interactive galleries use the same linked destinations once the page hydrates.
-	assert.doesNotMatch(rendered.full, /class="sb-fan|class="sb-stack|class="sb-poster/)
+	// The galleries' poster frames are in the HTML, empty until their rail nears the viewport, so the page looks the
+	// same before and after it starts.
+	for (const frame of ["sb-fan", "sb-stack", "sb-poster"])
+		assert.match(rendered.full, new RegExp(`class="${frame}`))
+	assert.doesNotMatch(rendered.full, /<span class="sb-poster[^"]*"[^>]*><noscript>/)
+	// The pages' descriptions are for browsers without scripts only.
+	const lines = [...rendered.full.matchAll(/(.{10})<span class="sb-reading-line">/g)]
+	assert.ok(lines.length > 0)
+	for (const [, before] of lines) assert.equal(before, "<noscript>")
 	assert.match(rendered.full, /Genre Title 00 · Genre Title 01 · Genre Title 02/)
-	assert.match(rendered.full, /sb-reading-line/)
 })
 
 test("each rail has its arrows in the HTML, in place: back off, forward on", () => {

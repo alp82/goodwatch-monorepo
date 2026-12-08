@@ -1081,61 +1081,62 @@
 	}
 }
 
-/* Before the gallery controls work, the same links form a readable directory.
-   Each description comes from the linked genre, service or mood. */
-.sb[data-reading] :is(.sb-row:has(.sb-tile), .sb-chips) {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-	align-items: stretch;
-	gap: 1rem;
-	margin: 0;
-	padding: 0;
-}
-.sb[data-reading] :is(.sb-mood, .sb-service) {
-	width: auto;
-}
-.sb[data-reading] .sb-tile {
-	padding: 1rem;
-}
-.sb[data-reading] .sb-mood .sb-tile::before {
-	content: none;
-}
-.sb[data-reading] .sb-tile > b {
-	margin: 0;
-	padding: 0;
-}
-.sb[data-reading] .sb-mood .sb-tile > span,
-.sb-reading-line {
-	display: block;
-	padding: 0.5rem 0 0;
-	font-size: 0.9375rem;
-	line-height: 1.5;
-	color: #d1d5db;
-}
-.sb[data-reading] .sb-chips li a {
-	font-size: 1rem;
-	padding-inline: 1rem;
-}
-.sb[data-reading] section:has(.sb-tile) .sb-arrow {
-	display: none;
-}
-
-.sb[data-reading] .sb-swap {
-	display: block;
-}
-.sb[data-reading] .sb-tabs {
-	display: none;
-}
-.sb-other-ranking {
-	margin-block: 1rem;
-	color: #d1d5db;
-}
-.sb-other-ranking p {
-	font-weight: 700;
-}
-.sb-other-ranking ol {
-	list-style: decimal inside;
-}
-.sb-other-ranking a {
-	color: #fbbf24;
+/* Without scripts, the same links form a readable directory: each description (in a noscript) comes from the linked
+   genre, service or mood, and the posters, which only arrive with scripts, step aside. A browser with scripts never
+   matches these, so the gallery looks the same before and after the page starts. */
+@media (scripting: none) {
+	.sb :is(.sb-row:has(.sb-tile), .sb-chips) {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		align-items: stretch;
+		gap: 1rem;
+		margin: 0;
+		padding: 0;
+	}
+	.sb :is(.sb-mood, .sb-service) {
+		width: auto;
+	}
+	.sb .sb-tile {
+		padding: 1rem;
+	}
+	.sb .sb-mood .sb-tile::before {
+		content: none;
+	}
+	.sb .sb-tile > b {
+		margin: 0;
+		padding: 0;
+	}
+	.sb :is(.sb-fan, .sb-stack, .sb-chips a > span),
+	.sb .sb-mood .sb-tile:has(> noscript) > span,
+	.sb section:has(.sb-tile) .sb-arrow,
+	.sb .sb-tabs {
+		display: none;
+	}
+	.sb-reading-line {
+		display: block;
+		padding: 0.5rem 0 0;
+		font-size: 0.9375rem;
+		line-height: 1.5;
+		color: #d1d5db;
+	}
+	.sb .sb-chips li a {
+		font-size: 1rem;
+		padding-inline: 1rem;
+	}
+	.sb .sb-swap {
+		display: block;
+	}
+	.sb-other-ranking {
+		margin-block: 1rem;
+		color: #d1d5db;
+	}
+	.sb-other-ranking p {
+		font-weight: 700;
+	}
+	.sb-other-ranking ol {
+		list-style: decimal inside;
+	}
+	.sb-other-ranking a {
+		color: #fbbf24;
+	}
 }

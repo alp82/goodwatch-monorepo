@@ -1,6 +1,7 @@
 // Top 10 on GoodWatch: the ten best movies or shows of all time (the best-of lists), with big outlined ranks. Movies
-// and Shows switch in place. Before hydration, the other ranking is a numbered list of title links below the rail.
-// Only the selected tab needs poster cards, image candidates and score badges in the HTML. Both best-of lists are
+// and Shows switch in place: once the page has started, both rails stand stacked in one grid cell, and the one not
+// chosen is invisible and inert, so the switch changes no height. The server's HTML has only the chosen rail's cards;
+// the other ranking is a numbered list of title links there, which only a browser without scripts lays out. Both best-of lists are
 // also one link away under the rail. The posters are the rails' cards (RailCard), with the standard card actions.
 import { Link } from "@remix-run/react"
 import { useHydrated } from "~/utils/hydrated"
@@ -69,25 +70,33 @@ export function TopTen({ top }: { top: Record<BrowseKind, StartTitle[]> }) {
 				{kinds.map((option) => {
 					const away = option.kind !== kind
 					if (away && !interactive) {
+						// Only a browser without scripts lays this out; with scripts the hidden rail arrives as the page starts,
+						// in the same grid cell as the shown one, so nothing moves.
 						return (
-							<div key={option.kind} className="sb-other-ranking">
-								<p>{`Top 10 ${option.label.toLowerCase()} on GoodWatch`}</p>
-								<ol>
-									{top[option.kind].map((title) => (
-										<li key={title.tmdb_id}>
-											<Link
-												to={titlePath(title.media_type, title.tmdb_id, canonicalMediaTitle(title))}
-												discover="none"
-											>
-												{title.title}
-												{title.release_year ? ` (${title.release_year})` : ""}
-											</Link>
-											{title.goodwatch_overall_score_normalized_percent != null &&
-												` · GoodWatch score ${title.goodwatch_overall_score_normalized_percent}%`}
-										</li>
-									))}
-								</ol>
-							</div>
+							<noscript key={option.kind}>
+								<div className="sb-other-ranking">
+									<p>{`Top 10 ${option.label.toLowerCase()} on GoodWatch`}</p>
+									<ol>
+										{top[option.kind].map((title) => (
+											<li key={title.tmdb_id}>
+												<Link
+													to={titlePath(
+														title.media_type,
+														title.tmdb_id,
+														canonicalMediaTitle(title),
+													)}
+													discover="none"
+												>
+													{title.title}
+													{title.release_year ? ` (${title.release_year})` : ""}
+												</Link>
+												{title.goodwatch_overall_score_normalized_percent != null &&
+													` · GoodWatch score ${title.goodwatch_overall_score_normalized_percent}%`}
+											</li>
+										))}
+									</ol>
+								</div>
+							</noscript>
 						)
 					}
 					return (

@@ -200,3 +200,10 @@
 		transition: none;
 	}
 }
+
+/* Without scripts, the corner can't play: the intro's chapters (a noscript) stand in its place. */
+@media (scripting: none) {
+	.start-how-room {
+		display: none;
+	}
+}

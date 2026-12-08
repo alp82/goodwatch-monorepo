@@ -96,7 +96,7 @@ try {
 	await act(async () => {})
 	assert.ok(reads > serverReads, "Browse hydrates independently afterwards")
 	assert.equal(host.querySelector(".sb"), section)
-	assert.equal(host.querySelector(".sb-reading-line"), null)
+	for (const line of host.querySelectorAll(".sb-reading-line")) assert.ok(line.closest("noscript"))
 	assert.ok(host.querySelector(".sb-chips"))
 	await act(async () => genre.click())
 	assert.ok(genre.hasAttribute("data-on"), "hydrated Browse's genre control works")
