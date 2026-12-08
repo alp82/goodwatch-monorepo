@@ -80,7 +80,7 @@ export function LovePoster({
 	priority?: boolean
 }) {
 	return (
-		<div className="roll-love-toggle relative w-full" {...(loved ? { "data-on": "" } : {})}>
+		<div className="roll-love-toggle" {...(loved ? { "data-on": "" } : {})}>
 			<div className="roll-love-lift">
 				<MovieTvCard
 					details={detailsOf(title)}
@@ -112,7 +112,7 @@ export function LovePoster({
 					discover="none"
 					prefetch="none"
 					aria-label={`Open ${title.title}`}
-					className="roll-love-info roll-info-button"
+					className="roll-love-info"
 				>
 					<svg className="h-5 w-5" viewBox="0 0 20 20" aria-hidden>
 						<use href="#roll-title-info" />

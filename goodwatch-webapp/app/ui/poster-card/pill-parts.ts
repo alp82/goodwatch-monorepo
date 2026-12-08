@@ -5,7 +5,7 @@ import type { CardSize, PartSize } from "./size"
 /** The GoodWatch logo in its block, fixed sizes: on L, and on M from an 8rem card. */
 const LOGO: Record<CardSize, string> = {
 	S: "hidden",
-	M: "hidden h-3 @min-[8rem]/card:inline",
+	M: "score-logo",
 	L: "h-3.5",
 }
 
@@ -45,7 +45,7 @@ export function pillParts(
 		gw: "",
 		mark: scored ? "hidden" : "hidden @min-[7.5rem]/card:inline-flex",
 		label: "sr-only @min-[6.5rem]/card:not-sr-only",
-		logo: !scored && !mark ? "hidden h-3 @min-[8rem]/card:inline" : "hidden",
+		logo: !scored && !mark ? "score-logo" : "hidden",
 		// Only a state icon, which a card under 7.5rem leaves out: no pill there.
 		pill: !scored && !hasGw ? "hidden @min-[7.5rem]/card:inline-flex" : "",
 	}

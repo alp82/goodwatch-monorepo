@@ -121,17 +121,10 @@ export function ScorePill({
 	const band = hasGw ? goodwatchVibeIndex(goodwatch) : 0
 	// The middle score bands have lighter backgrounds.
 	const gwText = band >= 40 && band <= 80 ? "text-black" : "text-white"
+	const valueSize = size === "auto" ? "score-auto" : `poster-score-value ${p.h} ${p.px} ${p.num}`
 	const gw = gwShows && (
-		<span
-			className={`${show(parts.gw)} poster-score-value ${p.h} ${p.px} bg-vibe-${band} ${p.num} ${gwText}`}
-		>
-			<img
-				src={assetUrl(gwLogo)}
-				alt=""
-				loading="lazy"
-				decoding="async"
-				className={`${parts.logo} w-auto`}
-			/>
+		<span className={`${parts.gw} ${valueSize} bg-vibe-${band} ${gwText}`}>
+			<img src={assetUrl(gwLogo)} alt="" loading="lazy" decoding="async" className={parts.logo} />
 			<span className="sr-only">GoodWatch score </span>
 			{goodwatchScoreDisplay(goodwatch)}
 		</span>
@@ -149,7 +142,7 @@ export function ScorePill({
 		</span>
 	)
 	return (
-		<span data-score-pill="" className={`${show(parts.pill)} poster-score-frame ${className}`}>
+		<span data-score-pill="" className={`${parts.pill} ${className}`.trim() || undefined}>
 			{gw}
 			{you}
 			{showMark && (gw || you) && (

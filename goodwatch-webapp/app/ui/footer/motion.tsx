@@ -20,9 +20,7 @@ export function usePrefersReducedMotion() {
  */
 export function useFooterView<T extends Element>() {
 	const ref = useRef<T>(null)
-	const [revealed, setRevealed] = useState<"server" | "waiting" | "shown">(
-		"server",
-	)
+	const [revealed, setRevealed] = useState<"server" | "waiting" | "shown">("server")
 	const [onScreen, setOnScreen] = useState(false)
 	useEffect(() => {
 		const element = ref.current
@@ -56,7 +54,7 @@ export function Reveal({
 }) {
 	return (
 		<div
-			className={`transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${className}`}
+			className={`footer-reveal ${className}`}
 			style={{
 				opacity: hidden ? 0 : 1,
 				transform: hidden ? "translate3d(0, 14px, 0)" : "none",
@@ -73,7 +71,11 @@ export function Magnet({
 	children,
 	strength = 0.18,
 	className = "",
-}: { children: ReactNode; strength?: number; className?: string }) {
+}: {
+	children: ReactNode
+	strength?: number
+	className?: string
+}) {
 	const element = useRef<HTMLDivElement>(null)
 	const reduced = usePrefersReducedMotion()
 	return (
@@ -111,10 +113,7 @@ export function Sheen() {
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz0123456789_"
 
 /** Scrambles the text, then settles it letter by letter, while `active`. Deterministic, so it never differs from the server. */
-export function ScrambleText({
-	text,
-	active,
-}: { text: string; active: boolean }) {
+export function ScrambleText({ text, active }: { text: string; active: boolean }) {
 	const [shown, setShown] = useState(text)
 	const reduced = usePrefersReducedMotion()
 	useEffect(() => {
@@ -128,9 +127,7 @@ export function ScrambleText({
 			const settled = Math.floor(frame / 2)
 			setShown(
 				Array.from(text, (char, i) =>
-					i < settled || char === "@"
-						? char
-						: GLYPHS[(i * 7 + frame * 13) % GLYPHS.length],
+					i < settled || char === "@" ? char : GLYPHS[(i * 7 + frame * 13) % GLYPHS.length],
 				).join(""),
 			)
 			if (settled >= text.length) window.clearInterval(timer)

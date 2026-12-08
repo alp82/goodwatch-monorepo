@@ -8,7 +8,7 @@ import { useRef, useState } from "react"
 import { countryPath } from "~/domain/new-on-services"
 import justwatchLogo from "~/img/justwatch-logo.svg"
 import tmdbLogo from "~/img/tmdb-logo.svg?no-inline"
-import { GoodWatchWordmark } from "~/ui/brand/GoodWatchWordmark"
+import { SiteIcon, SiteWordmark } from "~/ui/brand/SiteArtwork"
 import { assetUrl } from "~/utils/asset-url"
 import useLocale from "~/utils/locale"
 import { InviteCard } from "./InviteCard"
@@ -148,7 +148,7 @@ export default function Footer() {
 				<div>
 					<Reveal hidden={hidden}>
 						<Link to="/" prefetch="intent" className="inline-flex">
-							<GoodWatchWordmark fontSize={34} />
+							<SiteWordmark fontSize={34} />
 						</Link>
 					</Reveal>
 					<p
@@ -195,11 +195,14 @@ export default function Footer() {
 													onPoint={(target) => pointAt(target ? link : null, target)}
 													className="group footer-nav-link"
 												>
-													<link.icon className="footer-nav-icon" aria-hidden />
+													<SiteIcon icon={link.icon} className="footer-nav-icon" />
 													<span>{link.name}</span>
 													{link.external && (
 														<>
-															<ArrowUpRightIcon className="h-3.5 w-3.5 text-gray-600" aria-hidden />
+															<SiteIcon
+																icon={ArrowUpRightIcon}
+																className="h-3.5 w-3.5 text-gray-600"
+															/>
 															<span className="sr-only">(opens in a new tab)</span>
 														</>
 													)}
@@ -236,7 +239,7 @@ export default function Footer() {
 				className="pointer-events-none -mt-4 flex justify-center overflow-hidden opacity-[0.05] select-none"
 			>
 				<div className="translate-y-[30%]">
-					<GoodWatchWordmark fontSize="clamp(64px, 16vw, 220px)" />
+					<SiteWordmark fontSize="clamp(64px, 16vw, 220px)" />
 				</div>
 			</div>
 			{/* Room for the phone dock, which covers the bottom of the page below lg. The cinema's projector sits above it. */}

@@ -5,7 +5,7 @@ import { ChevronDownIcon, ChevronLeftIcon } from "@heroicons/react/24/outline"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/solid"
 import { Link, useLocation, useMatches, useNavigate } from "@remix-run/react"
 import { lazy, Suspense, startTransition, useEffect, useState } from "react"
-import { GoodWatchWordmark } from "~/ui/brand/GoodWatchWordmark"
+import { SiteWordmark } from "~/ui/brand/SiteArtwork"
 import { useUser } from "~/utils/auth"
 import { useAuthHref } from "~/utils/auth-href"
 import { useNavigation, usePathViewer } from "./NavigationContext"
@@ -242,7 +242,7 @@ export function PhoneBar({ surface }: { surface: string }) {
 				{bar.kind === "home" ? (
 					<>
 						<Link to="/" prefetch="intent" className="flex shrink-0">
-							<GoodWatchWordmark fontSize={20} />
+							<SiteWordmark fontSize={20} />
 						</Link>
 						<span className="flex-1" />
 						<EndKey />

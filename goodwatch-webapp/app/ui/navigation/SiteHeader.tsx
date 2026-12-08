@@ -6,7 +6,7 @@ import { Link, useLocation } from "@remix-run/react"
 import { useMemo } from "react"
 import type { SignalWords } from "~/domain/new-episodes-signal"
 import { GuestKeys, HeaderMenuKey, ProfileKeyIcon } from "~/ui/account/AccountKey"
-import { GoodWatchWordmark } from "~/ui/brand/GoodWatchWordmark"
+import { SiteWordmark } from "~/ui/brand/SiteArtwork"
 import { GlobalLoading } from "~/ui/nav/GlobalLoading"
 import { useUser } from "~/utils/auth"
 import { usePathViewer } from "./NavigationContext"
@@ -44,7 +44,7 @@ export function useAreaKeys(): AreaKeyView[] {
 function Wordmark({ fontSize }: { fontSize: number }) {
 	return (
 		<Link to="/" prefetch="intent" className="flex shrink-0">
-			<GoodWatchWordmark fontSize={fontSize} />
+			<SiteWordmark fontSize={fontSize} />
 		</Link>
 	)
 }
@@ -65,7 +65,7 @@ function AreaKeys({ areas }: { areas: AreaKeyView[] }) {
 						prefetch="intent"
 						data-area-key={a.key}
 						aria-current={a.on ? "true" : undefined}
-						className={`relative flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[14.5px] font-bold ${
+						className={`header-area ${
 							a.on ? NAV_PILL : "text-gray-300 hover:bg-white/[0.07] hover:text-white"
 						}`}
 					>

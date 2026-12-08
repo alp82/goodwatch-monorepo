@@ -8,7 +8,7 @@
 import { Bars3Icon } from "@heroicons/react/24/outline"
 import { Link } from "@remix-run/react"
 import type { ComponentType, SVGProps } from "react"
-import { GoodWatchG } from "~/ui/brand/GoodWatchWordmark"
+import { SiteEmblem } from "~/ui/brand/SiteArtwork"
 import { useNavigation } from "~/ui/navigation/NavigationContext"
 import { useUser } from "~/utils/auth"
 import { useAuthHref } from "~/utils/auth-href"
@@ -48,7 +48,7 @@ export function HeaderMenuKey() {
 			{...props}
 			className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-3.5 pl-3 text-[14px] font-bold ring-1 ring-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${open ? "bg-white/10" : "hover:bg-white/[0.07]"}`}
 		>
-			<GoodWatchG height={18} />
+			<SiteEmblem height={18} />
 			Menu
 			<Bars3Icon className="size-5 text-gray-400" aria-hidden />
 		</button>
@@ -70,7 +70,7 @@ export function DockMenuKey() {
 			<span
 				className={`flex size-[58px] items-center justify-center rounded-full bg-gradient-to-br from-white/[0.14] to-white/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ${open ? "ring-amber-400" : "ring-white/15"}`}
 			>
-				<GoodWatchG height={27} />
+				<SiteEmblem height={27} />
 			</span>
 		</button>
 	)

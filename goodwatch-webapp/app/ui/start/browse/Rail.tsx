@@ -3,6 +3,7 @@
 // row. Every arrow is a button, so it works by keyboard; the rail itself scrolls by touch, wheel, and trackpad.
 //
 // The arrows are in the server HTML in their place (forward on, back off), so nothing moves when scripts start.
+import { SiteIcon } from "~/ui/brand/SiteArtwork"
 import { ChevronLeftIcon } from "@heroicons/react/24/outline"
 import { ChevronRightIcon } from "@heroicons/react/24/solid"
 import { Link } from "@remix-run/react"
@@ -31,9 +32,7 @@ export function useRailNav(): RailNav {
 		const read = () => {
 			frame = 0
 			const next = railEnds(el.scrollLeft, el.scrollWidth - el.clientWidth)
-			setEnds((now) =>
-				now.atStart === next.atStart && now.atEnd === next.atEnd ? now : next,
-			)
+			setEnds((now) => (now.atStart === next.atStart && now.atEnd === next.atEnd ? now : next))
 		}
 		const later = () => {
 			if (!frame) frame = requestAnimationFrame(read)
@@ -95,9 +94,7 @@ export function useRailNav(): RailNav {
 				cards,
 				dir,
 			)
-			const reduced = window.matchMedia(
-				"(prefers-reduced-motion: reduce)",
-			).matches
+			const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 			el.scrollTo({ left: target, behavior: reduced ? "auto" : "smooth" })
 		},
 		[el],
@@ -108,11 +105,7 @@ export function useRailNav(): RailNav {
 	return { ref: setEl, ...ends, step, reset }
 }
 
-function Arrows({
-	nav,
-	name,
-	edge,
-}: { nav: RailNav; name: string; edge: boolean }) {
+function Arrows({ nav, name, edge }: { nav: RailNav; name: string; edge: boolean }) {
 	return (
 		<>
 			<button
@@ -122,7 +115,7 @@ function Arrows({
 				onClick={() => nav.step(-1)}
 				className={edge ? "sb-arrow sb-edge sb-prev" : "sb-arrow"}
 			>
-				<ChevronLeftIcon aria-hidden />
+				<SiteIcon icon={ChevronLeftIcon} />
 			</button>
 			<button
 				type="button"
@@ -131,7 +124,7 @@ function Arrows({
 				onClick={() => nav.step(1)}
 				className={edge ? "sb-arrow sb-edge sb-next" : "sb-arrow"}
 			>
-				<ChevronRightIcon aria-hidden />
+				<SiteIcon icon={ChevronRightIcon} />
 			</button>
 		</>
 	)
@@ -189,11 +182,7 @@ export function Rail({
 }) {
 	return (
 		<div className="sb-rail">
-			<ul
-				ref={nav.ref}
-				aria-label={name}
-				className={className ? `sb-row ${className}` : "sb-row"}
-			>
+			<ul ref={nav.ref} aria-label={name} className={className ? `sb-row ${className}` : "sb-row"}>
 				{children}
 			</ul>
 			<Arrows nav={nav} name={name} edge />

@@ -4,6 +4,7 @@
 import { useLocation } from "@remix-run/react"
 import type { ReactNode } from "react"
 import { countryPath } from "~/domain/new-on-services"
+import { SiteArtwork } from "~/ui/brand/SiteArtwork"
 import Footer from "~/ui/footer/Footer"
 import { useUser } from "~/utils/auth"
 import useLocale from "~/utils/locale"
@@ -91,22 +92,24 @@ export function SiteChrome({
 }) {
 	return (
 		<NavigationProvider>
-			{/* The bars' surfaces as CSS variables for the rows among them (./bar-layers.ts). `contents`: no box of its
+			<SiteArtwork>
+				{/* The bars' surfaces as CSS variables for the rows among them (./bar-layers.ts). `contents`: no box of its
 			    own, so the page's layout and sticky rows work as before. */}
-			<div style={LAYER_VARS} className="contents">
-				<SiteHeader />
-				{afterHeader}
-				<main className={mainClassName}>
-					<ExploreRow />
-					<ProfileRow />
-					{children}
-				</main>
-				<Footer />
-				{afterFooter}
-				<MobileDock />
-				<AccountMenuHost />
-				<SearchDialog />
-			</div>
+				<div style={LAYER_VARS} className="contents">
+					<SiteHeader />
+					{afterHeader}
+					<main className={mainClassName}>
+						<ExploreRow />
+						<ProfileRow />
+						{children}
+					</main>
+					<Footer />
+					{afterFooter}
+					<MobileDock />
+					<AccountMenuHost />
+					<SearchDialog />
+				</div>
+			</SiteArtwork>
 		</NavigationProvider>
 	)
 }

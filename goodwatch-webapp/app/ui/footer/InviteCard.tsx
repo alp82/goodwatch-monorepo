@@ -3,7 +3,7 @@
 import { ArrowRightIcon } from "@heroicons/react/20/solid"
 import { useEffect, useState } from "react"
 import avatars from "~/img/avatars/avatars.svg"
-import { GoodWatchG } from "~/ui/brand/GoodWatchWordmark"
+import { SiteEmblem } from "~/ui/brand/SiteArtwork"
 import { assetUrl } from "~/utils/asset-url"
 import { DISCORD_URL } from "./links"
 import { Magnet, Sheen, usePrefersReducedMotion } from "./motion"
@@ -42,7 +42,7 @@ export function InviteCard({ active }: { active: boolean }) {
 			<Caption className="mb-3">You're invited to join a server</Caption>
 			<div className="flex items-center gap-3.5">
 				<span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#5865F2] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15)]">
-					<GoodWatchG height={30} color="#ffffff" />
+					<SiteEmblem height={30} color="#ffffff" />
 					<span className="absolute -right-1 -bottom-1 h-4 w-4 rounded-full border-[3px] border-[#2b2d31] bg-emerald-400" />
 				</span>
 				<div className="min-w-0 flex-1">

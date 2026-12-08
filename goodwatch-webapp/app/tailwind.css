@@ -318,6 +318,15 @@ input[type="search"]::-webkit-search-cancel-button {
 	[data-poster-card] {
 		@apply @container/card relative w-full min-w-0;
 	}
+	.dock-area {
+		@apply flex h-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] text-[12px] font-bold;
+	}
+	.header-area {
+		@apply relative flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[14.5px] font-bold;
+	}
+	.footer-reveal {
+		@apply transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none;
+	}
 	.poster-card-link {
 		@apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white;
 		@apply block select-none overflow-hidden rounded-lg border-2 border-gray-800 bg-gray-900 [-webkit-touch-callout:none] can-hover:hover:border-amber-700/50 @min-[8rem]/card:border-4;
@@ -331,7 +340,19 @@ input[type="search"]::-webkit-search-cancel-button {
 	[data-card-badges] {
 		@apply pointer-events-none absolute inset-0;
 	}
+	.score-logo {
+		@apply hidden h-3 @min-[8rem]/card:inline;
+	}
+	.poster-score-value img,
+	.score-auto img {
+		@apply w-auto;
+	}
+	.score-auto {
+		@apply h-5 px-1 text-[12px] @min-[6.5rem]/card:h-6 @min-[6.5rem]/card:text-[14px];
+	}
+	.score-auto,
 	.poster-score-value {
+		@apply inline-flex;
 		@apply items-center gap-1 rounded-[5px] font-black tabular-nums;
 	}
 	.poster-score-height {
@@ -340,7 +361,8 @@ input[type="search"]::-webkit-search-cancel-button {
 	.poster-score-number {
 		@apply text-[12px] @min-[6.5rem]/card:text-[14px];
 	}
-	.poster-score-frame {
+	[data-score-pill] {
+		@apply inline-flex;
 		@apply items-center rounded-md bg-gray-950/90 p-[2px] shadow-md shadow-black/40 ring-1 ring-white/10;
 	}
 	.footer-nav-link {
@@ -349,7 +371,10 @@ input[type="search"]::-webkit-search-cancel-button {
 	.footer-nav-icon {
 		@apply h-4 w-4 text-gray-600 transition-colors group-hover:text-amber-300 group-focus-visible:text-amber-300;
 	}
-	.roll-info-button {
+	.roll-love-toggle {
+		@apply relative w-full;
+	}
+	.roll-love-info {
 		@apply absolute top-1 left-1 z-[31] flex h-7 w-7 items-center justify-center rounded-full bg-gray-950/80 text-gray-100 ring-1 ring-white/25 outline-none hover:bg-gray-900 hover:text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400 sm:h-8 sm:w-8;
 	}
 }

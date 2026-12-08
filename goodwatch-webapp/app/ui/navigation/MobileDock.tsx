@@ -37,7 +37,7 @@ function DockAreaKey({ area }: { area: AreaKeyView }) {
 				event.preventDefault()
 				navigation.openSheet(area.key)
 			}}
-			className={`flex h-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] text-[12px] font-bold ${area.on ? NAV_PILL : "text-gray-400 active:bg-white/[0.06]"}`}
+			className={`dock-area ${area.on ? NAV_PILL : "text-gray-400 active:bg-white/[0.06]"}`}
 		>
 			<span className="relative">
 				{profile ? (
@@ -69,7 +69,7 @@ function DockKeys() {
 					to="/"
 					prefetch="intent"
 					aria-current={home ? "page" : undefined}
-					className={`flex h-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] text-[12px] font-bold ${home ? NAV_PILL : "text-gray-400 active:bg-white/[0.06]"}`}
+					className={`dock-area ${home ? NAV_PILL : "text-gray-400 active:bg-white/[0.06]"}`}
 				>
 					<Home className={`h-[22px] w-[22px] ${home ? "text-amber-300" : ""}`} aria-hidden />
 					<span>Home</span>

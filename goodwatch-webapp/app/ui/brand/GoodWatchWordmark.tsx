@@ -41,16 +41,28 @@ const PLATE_EM = {
 export const WORDMARK_WIDTH_EM = G_EM * (G_WIDTH / G_HEIGHT) + GAP_EM + 4.654
 export const PLATE_WIDTH_EM = WORDMARK_WIDTH_EM + PLATE_EM.left + PLATE_EM.right
 
+// Satori serializes the SVG subtree directly, so return native SVG elements here.
+export function emblemPaths({ id, color }: { id?: string; color?: string }) {
+	return (
+		<g id={id} fill={color} transform="translate(-9.3413446,-4.720956)">
+			<path d={G_RING} />
+			<path transform="matrix(0.26458333,0,0,0.26458333,9.3401336,-32.149027)" d={G_PLAY} />
+		</g>
+	)
+}
+
 type Size = number | string
 
 /** The G emblem alone, decorative. `height` in px, or any CSS length in the browser. */
 export function GoodWatchG({
 	height,
+	emblemId,
 	color = WORDMARK_WHITE,
 	className,
 	style,
 }: {
 	height: Size
+	emblemId?: string
 	color?: string
 	className?: string
 	style?: CSSProperties
@@ -70,16 +82,14 @@ export function GoodWatchG({
 				height={typeof height === "number" ? height : undefined}
 				style={{ display: "flex", width, height }}
 			>
-				<g fill={color} transform="translate(-9.3413446,-4.720956)">
-					<path d={G_RING} />
-					<path transform="matrix(0.26458333,0,0,0.26458333,9.3401336,-32.149027)" d={G_PLAY} />
-				</g>
+				{emblemId ? <use href={`#${emblemId}`} fill={color} /> : emblemPaths({ color })}
 			</svg>
 		</span>
 	)
 }
 
 export interface GoodWatchWordmarkProps {
+	emblemId?: string
 	/** The type size: px as a number, or any CSS length in the browser ("1em"). The G is 28/36 of it. Default 36. */
 	fontSize?: Size
 	/** Sets the size by the G's height in px instead of the type size. */
@@ -96,6 +106,7 @@ export interface GoodWatchWordmarkProps {
 }
 
 export function GoodWatchWordmark({
+	emblemId,
 	fontSize,
 	gHeight,
 	plate = false,
@@ -137,6 +148,7 @@ export function GoodWatchWordmark({
 			}}
 		>
 			<GoodWatchG
+				emblemId={emblemId}
 				height={em(G_EM)}
 				className={gClassName}
 				style={{ marginBottom: em(BASELINE_EM) }}
