@@ -1,0 +1,17 @@
+# GoodWatch
+
+> GoodWatch helps you find movies and TV shows by mood and taste, compare ratings across sources, and check where titles stream.
+
+## Discover movies and shows
+
+- [GoodWatch homepage](https://goodwatch.app/): Find something to watch.
+- [Discover](https://goodwatch.app/discover): Browse by genre, mood, or streaming service.
+- [Best movies](https://goodwatch.app/movies/top): Browse the ranked movie list.
+- [Best TV shows](https://goodwatch.app/shows/top): Browse the ranked TV list.
+
+## Using GoodWatch
+
+- [GoodWatch MCP server guide](https://goodwatch.app/use-with-ai): Connect an AI app and learn what you can ask.
+- [MCP endpoint](https://goodwatch.app/mcp): Remote server address for MCP clients.
+- [Support](https://goodwatch.app/support): Get help with your account or a connected app.
+- [Sitemap index](https://goodwatch.app/sitemaps/sitemap.xml): Find public pages.

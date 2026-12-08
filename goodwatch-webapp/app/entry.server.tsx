@@ -29,6 +29,7 @@ import { applyCachePolicy } from "~/server/cache-identity.server"
 import { startEarlyHints } from "~/server/early-hints.server"
 import { startEdgeClientAddress } from "~/server/edge-client-address.server"
 import { startFingerprintPopulation } from "~/server/fingerprint-population.server"
+import { markdownDocument, variesByAccept } from "~/server/markdown-document.server"
 import { HtmlStream } from "~/server/html-stream.server"
 import { startPlexConnectionCleanup } from "~/server/imports/plex-connect-runtime.server"
 import { startImportResolutionReconciler } from "~/server/imports/resolution-runtime.server"
@@ -133,6 +134,17 @@ export default function handleRequest(
 	remixContext: EntryContext,
 	_loadContext: AppLoadContext,
 ) {
+	const { matches, loaderData } = remixContext.staticHandlerContext
+	const route = matches.at(-1)?.route.id ?? ""
+	const markdown = markdownDocument(
+		request,
+		responseStatusCode,
+		responseHeaders,
+		route,
+		loaderData[route],
+	)
+	if (markdown) return markdown
+
 	// Where this response's files are: the site's own host or the static hostname (see asset-address.server.ts). Remix
 	// takes the addresses of scripts, preloads and route style sheets from the build's file list, so the render gets
 	// the copy of the list for that address. `assetUrl` reads the same address for everything else.
@@ -144,7 +156,7 @@ export default function handleRequest(
 		manifest: manifestForBase(remixContext.manifest, assetBase),
 	}
 	return renderWithAssetBase(assetBase, () =>
-		renderDocument(request, responseStatusCode, responseHeaders, context, assetBase),
+		renderDocument(request, responseStatusCode, responseHeaders, context, assetBase, route),
 	)
 }
 
@@ -154,6 +166,7 @@ function renderDocument(
 	responseHeaders: Headers,
 	remixContext: EntryContext,
 	assetBase: string,
+	route: string,
 ) {
 	const renderStarted = performance.now()
 	// Crawlers get the complete document in one piece. Browsers get the shell first and suspended parts as they finish.
@@ -192,6 +205,7 @@ function renderDocument(
 					browseGeneration(process.env.SOURCE_COMMIT, assetBase),
 				)
 			}
+			if (variesByAccept(route, status)) responseHeaders.append("Vary", "Accept")
 			const offer =
 				!browseFill && pageCacheWants(request, status, responseHeaders, decision, routePolicy)
 			const body = new HtmlStream(

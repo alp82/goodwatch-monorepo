@@ -1,3 +1,4 @@
+import { missingDocument, prefersMarkdown } from "./markdown-document.server.ts"
 // Answers requests for the files of the client build (`build/client`: Vite's hashed files under `/assets/` and the
 // files copied from `public/`) before Express sees them. `remix-serve` serves those files with `express.static` behind
 // `compression`, which compresses every response again on every request and sends every file as `immutable` for a
@@ -27,12 +28,7 @@ import { createHash } from "node:crypto"
 import { subscribe } from "node:diagnostics_channel"
 import { createReadStream } from "node:fs"
 import { open, readFile, readdir, stat } from "node:fs/promises"
-import type {
-	IncomingMessage,
-	RequestListener,
-	Server,
-	ServerResponse,
-} from "node:http"
+import type { IncomingMessage, RequestListener, Server, ServerResponse } from "node:http"
 import { availableParallelism } from "node:os"
 import { extname, join, relative, resolve, sep } from "node:path"
 
@@ -89,22 +85,14 @@ for (const extension of "png gif webp avif".split(" "))
 	contentTypes[extension] = `image/${extension}`
 for (const extension of "woff2 woff ttf otf".split(" "))
 	contentTypes[extension] = `font/${extension}`
-for (const extension of ["mp4", "webm"])
-	contentTypes[extension] = `video/${extension}`
+for (const extension of ["mp4", "webm"]) contentTypes[extension] = `video/${extension}`
 
-const compressible =
-	/^(js|mjs|css|html|svg|json|map|webmanifest|xml|txt|csv|ttf|otf|ico|wasm)$/
+const compressible = /^(js|mjs|css|html|svg|json|map|webmanifest|xml|txt|csv|ttf|otf|ico|wasm)$/
 const shortCache = new Set("txt xml json webmanifest html csv".split(" "))
-function cachePolicy(
-	urlPath: string,
-	extension: string,
-	assetsPrefix: string,
-): string {
-	if (urlPath.startsWith(assetsPrefix))
-		return "public, max-age=31536000, immutable"
+function cachePolicy(urlPath: string, extension: string, assetsPrefix: string): string {
+	if (urlPath.startsWith(assetsPrefix)) return "public, max-age=31536000, immutable"
 	// Unversioned files keep their URL when content changes, so they must not be immutable.
-	if (shortCache.has(extension) || urlPath.startsWith("/sitemaps/"))
-		return "public, max-age=3600"
+	if (shortCache.has(extension) || urlPath.startsWith("/sitemaps/")) return "public, max-age=3600"
 	// Images and fonts change less often, and can be reused while a cache refreshes them.
 	return "public, max-age=86400, stale-while-revalidate=604800"
 }
@@ -139,8 +127,7 @@ export async function buildStaticManifest(
 	const started = performance.now()
 	const root = resolve(directory)
 	const entries = await readdir(root, { recursive: true, withFileTypes: true })
-	const urlOf = (path: string) =>
-		`/${relative(root, path).split(sep).join("/")}`
+	const urlOf = (path: string) => `/${relative(root, path).split(sep).join("/")}`
 	const paths = new Set<string>()
 	for (const entry of entries) {
 		const path = join(entry.parentPath, entry.name)
@@ -169,10 +156,7 @@ export async function buildStaticManifest(
 		const identity = make(path, size)
 		const policy = cachePolicy(urlPath, extension, assetsPrefix)
 		const conditionalHeaders: Headers = { "Cache-Control": policy }
-		if (
-			urlPath.startsWith(assetsPrefix) ||
-			/^(woff2?|ttf|otf|webmanifest)$/.test(extension)
-		)
+		if (urlPath.startsWith(assetsPrefix) || /^(woff2?|ttf|otf|webmanifest)$/.test(extension))
 			conditionalHeaders["Access-Control-Allow-Origin"] = "*"
 		const entry: StaticEntry = {
 			size,
@@ -186,8 +170,7 @@ export async function buildStaticManifest(
 				const sibling = `${path}.${suffix}`
 				if (!paths.has(sibling)) continue
 				const variant = await stat(sibling)
-				if (variant.size < size)
-					entry[encoding] = make(sibling, variant.size, `-${suffix}`)
+				if (variant.size < size) entry[encoding] = make(sibling, variant.size, `-${suffix}`)
 			}
 			// Older builds still get Express compression, including existing files under assets.
 			if (size > 1024 && !entry.br && !entry.gzip) return
@@ -209,9 +192,7 @@ export async function buildStaticManifest(
 			entry.etags.add(item.etag)
 			// Kept in memory: what a browser asks for on a page view. Not source maps, and not the uncompressed form
 			// of a file that has compressed variants. Those are rare requests and are streamed from disk.
-			const rare =
-				extension === "map" ||
-				(encoding === "identity" && (entry.br || entry.gzip))
+			const rare = extension === "map" || (encoding === "identity" && (entry.br || entry.gzip))
 			if (!rare) variants.push(item)
 		}
 		files.set(urlPath, entry)
@@ -223,8 +204,7 @@ export async function buildStaticManifest(
 	const held = variants
 		.sort((a, b) => a.size - b.size)
 		.filter((item) => {
-			if (!fileMax || item.size > fileMax || memory + item.size > totalMax)
-				return false
+			if (!fileMax || item.size > fileMax || memory + item.size > totalMax) return false
 			memory += item.size
 			return true
 		})
@@ -261,11 +241,8 @@ function byteRange(header: string, size: number): ByteRange | null | false {
 	const match = /^bytes=(\d*)-(\d*)$/.exec(header)
 	if (!match || (!match[1] && !match[2])) return null
 	if (match[1] && match[2] && Number(match[2]) < Number(match[1])) return null
-	const start = match[1]
-		? Number(match[1])
-		: Math.max(0, size - Number(match[2]))
-	const end =
-		match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1
+	const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]))
+	const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1
 	return start >= size || end < start ? false : { start, end }
 }
 function sendBody(
@@ -318,10 +295,7 @@ const storedEntries = new WeakMap<BuildFile, StaticEntry>()
 function storedEntry(path: string, file: BuildFile): StaticEntry {
 	const known = storedEntries.get(file)
 	if (known) return known
-	const tag = createHash("sha1")
-		.update(file.identity)
-		.digest("base64url")
-		.slice(0, 20)
+	const tag = createHash("sha1").update(file.identity).digest("base64url").slice(0, 20)
 	const conditionalHeaders: Headers = {
 		"Cache-Control": "public, max-age=31536000, immutable",
 		"Access-Control-Allow-Origin": "*",
@@ -404,18 +378,17 @@ export function answerStatic(
 			return false
 		const notFound = () => {
 			if (response.destroyed) return
+			const markdown = readable && prefersMarkdown(request.headers.accept)
+			const body = markdown ? missingDocument : "Not found"
 			response.writeHead(404, {
-				"Content-Type": "text/plain; charset=utf-8",
+				Vary: "Accept",
+				"Content-Type": markdown ? "text/markdown; charset=utf-8" : "text/plain; charset=utf-8",
 				"Cache-Control": "no-store",
-				"Content-Length": 9,
+				"Content-Length": Buffer.byteLength(body),
 			})
-			response.end(request.method === "HEAD" ? undefined : "Not found")
+			response.end(request.method === "HEAD" ? undefined : body)
 		}
-		if (
-			readable &&
-			store &&
-			isBuildFilePath(path, manifest.assetsPrefix, contentTypes)
-		) {
+		if (readable && store && isBuildFilePath(path, manifest.assetsPrefix, contentTypes)) {
 			void Promise.resolve()
 				.then(() => store.lookup(path))
 				.then((file) => {
@@ -439,8 +412,7 @@ function answerEntry(
 	if (entry.gzip && encoding.gzip) variant = entry.gzip
 	if (entry.br && encoding.br) variant = entry.br
 	const noneMatch = request.headers["if-none-match"]
-	const matches = (tag: string) =>
-		tag === "*" || entry.etags.has(tag.replace(/^W\//, ""))
+	const matches = (tag: string) => tag === "*" || entry.etags.has(tag.replace(/^W\//, ""))
 	if (noneMatch?.split(",").some((tag) => matches(tag.trim()))) {
 		response.writeHead(304, {
 			...entry.conditionalHeaders,
@@ -451,8 +423,7 @@ function answerEntry(
 	}
 	const { range: rangeHeader, "if-range": ifRange } = request.headers
 	let range: ByteRange | null | false = null
-	const canRange =
-		!entry.br && !entry.gzip && (!ifRange || ifRange === entry.identity.etag)
+	const canRange = !entry.br && !entry.gzip && (!ifRange || ifRange === entry.identity.etag)
 	if (rangeHeader && canRange) range = byteRange(rangeHeader, entry.size)
 	sendBody(variant, response, request.method === "HEAD", range)
 	return true
@@ -517,9 +488,7 @@ export function startStaticFiles(): void {
 		manifestReady()
 		const manifest = state.manifest
 		const files = [...manifest.files]
-			.filter(([path]) =>
-				isBuildFilePath(path, manifest.assetsPrefix, contentTypes),
-			)
+			.filter(([path]) => isBuildFilePath(path, manifest.assetsPrefix, contentTypes))
 			.map(([urlPath, entry]) => ({
 				urlPath,
 				...(entry.br ?? entry.identity),
@@ -549,18 +518,14 @@ export function startStaticFiles(): void {
 		await cycle()
 		await startAssetProbe(build.assets.url)
 	})()
-		.catch((error) =>
-			console.error("Static manifest could not be loaded:", error),
-		)
+		.catch((error) => console.error("Static manifest could not be loaded:", error))
 		.finally(() => {
 			published = true
 		})
 	state.settled = Promise.race([
 		ready,
 		loading,
-		new Promise<void>((resolve) =>
-			setTimeout(resolve, MANIFEST_WAIT_MS).unref(),
-		),
+		new Promise<void>((resolve) => setTimeout(resolve, MANIFEST_WAIT_MS).unref()),
 	]).then(() => {
 		state.settled = undefined
 	})
@@ -605,8 +570,7 @@ export function startStaticFiles(): void {
 					return
 				}
 			}
-			for (const listener of listeners)
-				Reflect.apply(listener, server, [request, response])
+			for (const listener of listeners) Reflect.apply(listener, server, [request, response])
 		}
 		server.on("request", handle)
 	})

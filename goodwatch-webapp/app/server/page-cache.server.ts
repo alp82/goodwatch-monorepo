@@ -1,3 +1,4 @@
+import { prefersMarkdown } from "./markdown-document.server.ts"
 import { withGenreDataRequest } from "./browse/genre-data-request.server.ts"
 import { BROWSE_EDGE_HEADER } from "../utils/browse-edge.ts"
 import { withMediaRequestHealth, mediaReadHealthProbe } from "./media-read-health.server.ts"
@@ -77,6 +78,7 @@ export function restoreTracking(location: string, dropped: string): string {
 }
 
 type KeyInput = {
+	accept?: string | null
 	method?: string
 	url: string
 	host?: string | null
@@ -91,6 +93,7 @@ type PageKey = { key: string; path: string }
 export function pageCacheKey(input: KeyInput): PageKey | { bypass: string; path: string } | null {
 	const { method = "GET", url } = input
 	if (method !== "GET" && method !== "HEAD") return null
+	if (prefersMarkdown(input.accept)) return null
 	const parsed = parseTarget(url)
 	const path = parsed.pathname
 	if (
@@ -234,6 +237,7 @@ function fromRequest(request: Request): KeyInput {
 		method: request.method,
 		url: request.url,
 		host: request.headers.get("host"),
+		accept: request.headers.get("accept"),
 		cookie: request.headers.get("cookie"),
 		acceptLanguage: request.headers.get("accept-language"),
 		identityHeader: request.headers.get("gw-cache-identity"),
@@ -442,6 +446,7 @@ export function createPageCache(options: PageCacheOptions = {}) {
 				method: request.method,
 				url: request.url ?? "/",
 				host: request.headers.host,
+				accept: request.headers.accept,
 				cookie: request.headers.cookie,
 				acceptLanguage: request.headers["accept-language"],
 				identityHeader: String(request.headers["gw-cache-identity"] ?? ""),

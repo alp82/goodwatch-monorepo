@@ -1,3 +1,4 @@
+import { markdownDocument, variesByAccept } from "./markdown-document.server.ts"
 import {
 	noteMediaReadFailure,
 	mediaReadFailed,
@@ -103,7 +104,15 @@ async function fixture(t: TestContext, options: PageCacheOptions = {}) {
 		if (app.location) response.setHeader("Location", app.location)
 		if (app.mediaFailed) noteMediaReadFailure()
 		protectMediaResponse(outgoing)
+		const route = incoming.url === "/" ? "routes/_index" : ""
+		const markdown = markdownDocument(request, app.status, outgoing, route, undefined)
+		if (markdown) {
+			response.writeHead(markdown.status, Object.fromEntries(markdown.headers))
+			response.end(await markdown.text())
+			return
+		}
 		const decision = applyCachePolicy(request, app.status, outgoing)
+		if (variesByAccept(route, app.status)) outgoing.append("Vary", "Accept")
 		const offer = cache.wants(request, app.status, outgoing, decision, app.policy)
 		if (app.mediaFailedAfterOffer) {
 			noteMediaReadFailure()
@@ -1577,4 +1586,20 @@ test("a canonical join timeout cannot acquire a second capacity-wait deadline", 
 	assert.ok(answer, "The original join deadline must also bound capacity waits")
 	assert.equal(answer.status, 503)
 	assert.equal(f.cache.stats().waiters, 0)
+})
+
+test("a cached homepage serves HTML around a Markdown request", async (t) => {
+	const f = await fixture(t)
+	await f.warm("/")
+	const html = await f.get("/", { accept: "text/html" })
+	assert.equal(html.headers["gw-page-cache"], "hit")
+	assert.match(html.headers.vary ?? "", /(?:^|, )Accept(?:,|$)/)
+	const markdown = await f.get("/", { accept: "text/html;q=0.2, text/markdown" })
+	assert.equal(markdown.status, 200)
+	assert.equal(markdown.headers["content-type"], "text/markdown; charset=utf-8")
+	assert.match(markdown.body.toString(), /^# GoodWatch/)
+	assert.equal(markdown.headers["cache-control"], "private, no-store")
+	const again = await f.get("/", { accept: "text/html,*/*;q=0.8" })
+	assert.equal(again.headers["gw-page-cache"], "hit")
+	assert.equal(decode(again), decode(html))
 })

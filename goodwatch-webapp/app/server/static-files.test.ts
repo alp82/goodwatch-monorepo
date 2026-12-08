@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { createServer, request } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -22,6 +22,10 @@ test("another build serves shared files with matching headers and conditional re
 	await writeFile(join(first, `${path}.br`), br)
 	await writeFile(join(second, "assets/root-EfGh5678.js"), "other")
 	await writeFile(join(first, "assets/icon-AbCd1234.png"), "image")
+	await writeFile(
+		join(first, "llms.txt"),
+		await readFile(new URL("../../public/llms.txt", import.meta.url)),
+	)
 	const a = await buildStaticManifest(first, "/assets/")
 	const b = await buildStaticManifest(second, "/assets/")
 	const values = new Map<string, Buffer>()
@@ -42,7 +46,7 @@ test("another build serves shared files with matching headers and conditional re
 			encoding: entry.br ? "br" : "identity",
 		})),
 	)
-	let manifest = b
+	let manifest = a
 	let shared: Pick<typeof store, "lookup"> | undefined = store
 	const server = createServer((req, res) => {
 		if (!answerStatic(manifest, req, res, shared)) {
@@ -59,11 +63,7 @@ test("another build serves shared files with matching headers and conditional re
 	)
 	const address = server.address()
 	assert.ok(address && typeof address !== "string")
-	const get = (
-		url = path,
-		headers: Record<string, string> = {},
-		method = "GET",
-	) =>
+	const get = (url = path, headers: Record<string, string> = {}, method = "GET") =>
 		new Promise<{
 			status: number | undefined
 			headers: import("node:http").IncomingHttpHeaders
@@ -86,6 +86,34 @@ test("another build serves shared files with matching headers and conditional re
 			req.on("error", reject)
 			req.end()
 		})
+	const guide = await get("/llms.txt")
+	assert.equal(guide.status, 200)
+	assert.equal(guide.headers["content-type"], "text/plain; charset=utf-8")
+	assert.equal(guide.headers["cache-control"], "public, max-age=3600")
+	const sections = guide.body.toString().trim().split(/^## /m)
+	assert.match(sections.shift()!, /^# GoodWatch\n\n> [^\n]+\n\n$/)
+	assert.ok(sections.length >= 1)
+	for (const section of sections) {
+		assert.match(
+			section.trim(),
+			/^[^\n]+\n\n(?:- \[[^\]]+\]\(https:\/\/goodwatch\.app\/[^)]*\)(?:: [^\n]+)?(?:\n|$))+$/,
+		)
+	}
+	for (const path of [
+		"/",
+		"/discover",
+		"/movies/top",
+		"/shows/top",
+		"/use-with-ai",
+		"/mcp",
+		"/support",
+		"/sitemaps/sitemap.xml",
+	])
+		assert.ok(guide.body.toString().includes(`(https://goodwatch.app${path})`))
+	const missingAsset = await get("/assets/missing.js", { accept: "text/markdown" })
+	assert.equal(missingAsset.status, 404)
+	assert.equal(missingAsset.headers["content-type"], "text/markdown; charset=utf-8")
+	assert.match(missingAsset.body.toString(), /llms\.txt/)
 	for (const encoding of ["", "gzip", "br"]) {
 		const headers = { "Accept-Encoding": encoding }
 		manifest = a
@@ -105,10 +133,7 @@ test("another build serves shared files with matching headers and conditional re
 		])
 			assert.equal(remote.headers[name], own.headers[name], name)
 		assert.match(String(remote.headers["cache-control"]), /immutable/)
-		assert.equal(
-			remote.headers["content-encoding"],
-			encoding === "br" ? "br" : undefined,
-		)
+		assert.equal(remote.headers["content-encoding"], encoding === "br" ? "br" : undefined)
 		const conditional = await get(path, {
 			...headers,
 			"If-None-Match": String(own.headers.etag),
@@ -125,11 +150,7 @@ test("another build serves shared files with matching headers and conditional re
 	assert.equal(range.status, 206)
 	assert.equal(range.headers["access-control-allow-origin"], "*")
 	assert.equal(range.body.toString(), "mag")
-	for (const url of [
-		"/assets/unknown-123.js",
-		"/assets/a.map",
-		"/assets/%61.js",
-	]) {
+	for (const url of ["/assets/unknown-123.js", "/assets/a.map", "/assets/%61.js"]) {
 		const missing = await get(url)
 		assert.equal(missing.status, 404)
 		assert.equal(missing.headers["cache-control"], "no-store")
@@ -154,12 +175,7 @@ test("file-only decisions block pages, health, unknown paths and non-GET methods
 	await writeFile(join(directory, "fallback.css"), "x".repeat(2048))
 	await writeFile(join(directory, "fallback.ttf"), "x".repeat(2048))
 	const manifest = await buildStaticManifest(directory, "/assets/")
-	const answer = (
-		url: string,
-		method = "GET",
-		filesOnly = true,
-		loaded = true,
-	) => {
+	const answer = (url: string, method = "GET", filesOnly = true, loaded = true) => {
 		let status = 0
 		let headers: Record<string, string | number> = {}
 		let body: unknown
@@ -207,19 +223,13 @@ test("file-only decisions block pages, health, unknown paths and non-GET methods
 	assert.equal(answer("/assets/test.js").status, 200)
 	assert.equal(answer("/assets/test.js", "POST").status, 404)
 	assert.equal(answer("/fallback.ttf").handled, false)
-	assert.equal(
-		answer("/fallback.ttf").headers["Access-Control-Allow-Origin"],
-		"*",
-	)
+	assert.equal(answer("/fallback.ttf").headers["Access-Control-Allow-Origin"], "*")
 	assert.equal(answer("/fallback.css").handled, false)
 	assert.equal(answer("/fallback.css", "POST").status, 404)
 	assert.equal(answer("/%66allback.css").handled, false)
 	assert.equal(answer("/health/live", "GET", false).handled, false)
 	assert.equal(answer("/", "GET", true, false).status, 503)
-	assert.equal(
-		answer("/", "GET", true, false).headers["Cache-Control"],
-		"no-store",
-	)
+	assert.equal(answer("/", "GET", true, false).headers["Cache-Control"], "no-store")
 })
 
 test("CORS follows asset, font and webmanifest files on 200, 206 and 304", async (t) => {
@@ -235,8 +245,7 @@ test("CORS follows asset, font and webmanifest files on 200, 206 and 304", async
 		"site.webmanifest",
 	]
 	const sameHost = ["robots.txt", "sitemap.xml", "image.png"]
-	for (const file of [...cors, ...sameHost])
-		await writeFile(join(directory, file), "body")
+	for (const file of [...cors, ...sameHost]) await writeFile(join(directory, file), "body")
 	const manifest = await buildStaticManifest(directory, "/assets/")
 	for (const file of [...cors, ...sameHost]) {
 		const entry = manifest.files.get(`/${file}`)!
