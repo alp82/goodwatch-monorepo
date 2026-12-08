@@ -1,4 +1,10 @@
-import { assertYepWatchOAuthRequest, isYepWatchSignInScope, yepwatchOAuthEnvironment, type YepWatchOAuthConfig, YEPWATCH_READ_SCOPE } from "./yepwatch-oauth-policy.ts"
+import {
+	assertYepWatchOAuthRequest,
+	isYepWatchSignInScope,
+	yepwatchOAuthEnvironment,
+	type YepWatchOAuthConfig,
+	YEPWATCH_READ_SCOPE,
+} from "./yepwatch-oauth-policy.ts"
 import type { ConnectState, ConsentApp, ConsentView } from "../../utils/mcp-connect.ts"
 import { isAddressedTo } from "../site-origin.server.ts"
 import type { createGoodwatchAuth } from "./auth.server.ts"
@@ -24,14 +30,19 @@ export function consentHeaders(request: Request): Headers {
 		"X-Content-Type-Options": "nosniff",
 		"X-Frame-Options": "DENY",
 	})
-	let formAction = "'self'"
+	// Chromium applies form-action to every redirect after the post, the app's own included: Cursor's callback on
+	// www.cursor.com moves on to cursor.com, and a policy naming only the callback stopped the member there. So any
+	// https page may follow; the callback itself is checked against the signature before anything redirects there.
+	let formAction = "'self' https:"
 	try {
 		const callback = new URL(new URL(request.url).searchParams.get("redirect_uri") ?? "")
-		// Chromium applies form-action to the redirect after the post too. The callback is checked against the signature
-		// before anything redirects there.
-		formAction += ` ${["http:", "https:"].includes(callback.protocol) ? callback.origin : callback.protocol}`
+		if (callback.protocol !== "https:")
+			formAction += ` ${callback.protocol === "http:" ? callback.origin : callback.protocol}`
 	} catch {}
-	headers.set("Content-Security-Policy", `form-action ${formAction}; frame-ancestors 'none'; base-uri 'none'`)
+	headers.set(
+		"Content-Security-Policy",
+		`form-action ${formAction}; frame-ancestors 'none'; base-uri 'none'`,
+	)
 	return headers
 }
 
@@ -48,7 +59,8 @@ async function checked(request: Request, auth: AuthService) {
 	if (!(await verifyQuery(query, context.secret)))
 		return new Response("Invalid or expired connection request", { status: 400 })
 	const canonicalOrigin = new URL(context.baseURL).origin
-	if (!isAddressedTo(request, canonicalOrigin)) return new Response("Origin rejected", { status: 403 })
+	if (!isAddressedTo(request, canonicalOrigin))
+		return new Response("Origin rejected", { status: 403 })
 	if (request.method === "POST" && request.headers.get("Origin") !== canonicalOrigin)
 		return new Response("Origin rejected", { status: 403 })
 	const session = await auth.api.getSession({ headers: request.headers })
@@ -56,15 +68,28 @@ async function checked(request: Request, auth: AuthService) {
 }
 
 /** The page's data, or the answer for a request that can't show it (a signed-out member goes to sign in). */
-export async function loadMcpConsent(request: Request, auth: AuthService, firstParty?: YepWatchOAuthConfig): Promise<ConsentView | Response> {
+export async function loadMcpConsent(
+	request: Request,
+	auth: AuthService,
+	firstParty?: YepWatchOAuthConfig,
+): Promise<ConsentView | Response> {
 	const check = await checked(request, auth)
 	if (check instanceof Response) return check
 	const { params, context, session, canonicalOrigin } = check
 	const restartUrl = `${canonicalOrigin}/api/auth/oauth2/authorize?${unsignedQuery(params)}`
-	if (!session) return new Response(null, { status: 302, headers: { Location: `/sign-in?${check.query}` } })
+	if (!session)
+		return new Response(null, { status: 302, headers: { Location: `/sign-in?${check.query}` } })
 	const clientId = params.get("client_id")
 	if (!clientId) return new Response("Missing app", { status: 400 })
-	const client = await context.adapter.findOne<{ name?: string; clientDiscoveryId?: string; disabled?: boolean; tokenEndpointAuthMethod?: string; requirePKCE?: boolean; redirectUris?: string[]; scopes?: string[] }>({
+	const client = await context.adapter.findOne<{
+		name?: string
+		clientDiscoveryId?: string
+		disabled?: boolean
+		tokenEndpointAuthMethod?: string
+		requirePKCE?: boolean
+		redirectUris?: string[]
+		scopes?: string[]
+	}>({
 		model: "oauthClient",
 		where: [{ field: "clientId", value: clientId }],
 	})
@@ -74,17 +99,31 @@ export async function loadMcpConsent(request: Request, auth: AuthService, firstP
 	if (firstParty && clientId === firstParty.clientId) {
 		try {
 			assertYepWatchOAuthRequest(firstParty, "/oauth2/consent", { oauth_query: check.query })
-			if (["client_id", "resource", "scope", "redirect_uri"].some(key => params.getAll(key).length !== 1) ||
-				!isYepWatchSignInScope(params.get("scope")) || client.tokenEndpointAuthMethod !== "none" ||
-				client.requirePKCE !== true || !client.redirectUris?.includes(params.get("redirect_uri")!) ||
-				!client.scopes?.includes(YEPWATCH_READ_SCOPE)) throw new Error("Invalid first-party client")
-		} catch { return new Response("Invalid YepWatch sign-in request", { status: 400 }) }
+			if (
+				["client_id", "resource", "scope", "redirect_uri"].some(
+					(key) => params.getAll(key).length !== 1,
+				) ||
+				!isYepWatchSignInScope(params.get("scope")) ||
+				client.tokenEndpointAuthMethod !== "none" ||
+				client.requirePKCE !== true ||
+				!client.redirectUris?.includes(params.get("redirect_uri")!) ||
+				!client.scopes?.includes(YEPWATCH_READ_SCOPE)
+			)
+				throw new Error("Invalid first-party client")
+		} catch {
+			return new Response("Invalid YepWatch sign-in request", { status: 400 })
+		}
 		const headers = new Headers(request.headers)
 		headers.set("Origin", canonicalOrigin)
 		headers.set("Content-Type", "application/x-www-form-urlencoded")
-		return decideMcpConsent(new Request(request.url, {
-			method: "POST", headers, body: new URLSearchParams({ decision: "allow", access: "read" }),
-		}), auth)
+		return decideMcpConsent(
+			new Request(request.url, {
+				method: "POST",
+				headers,
+				body: new URLSearchParams({ decision: "allow", access: "read" }),
+			}),
+			auth,
+		)
 	}
 	const scopes = (params.get("scope") ?? "").split(" ").filter(Boolean)
 	return {
@@ -107,7 +146,8 @@ export async function decideMcpConsent(request: Request, auth: AuthService): Pro
 	if (!check.session) return new Response("Sign in first", { status: 401 })
 	const form = await request.formData()
 	const decision = String(form.get("decision"))
-	if (!["allow", "deny"].includes(decision)) return new Response("Choose Allow or Deny", { status: 400 })
+	if (!["allow", "deny"].includes(decision))
+		return new Response("Choose Allow or Deny", { status: 400 })
 	const requested = (check.params.get("scope") ?? "").split(" ").filter(Boolean)
 	const access = form.get("access") ?? "read"
 	if (decision === "allow" && !["read", "write"].includes(String(access)))
@@ -120,7 +160,11 @@ export async function decideMcpConsent(request: Request, auth: AuthService): Pro
 		(scope) => GRANTABLE_SCOPES.has(scope) && (scope !== "mcp:write" || access === "write"),
 	)
 	// Every MCP call needs mcp:read, so a grant without it would only issue a token that can't be used.
-	if (decision === "allow" && !granted.includes("mcp:read") && !granted.includes(YEPWATCH_READ_SCOPE))
+	if (
+		decision === "allow" &&
+		!granted.includes("mcp:read") &&
+		!granted.includes(YEPWATCH_READ_SCOPE)
+	)
 		return new Response("This app did not ask to see your GoodWatch", { status: 400 })
 	const scope = granted.join(" ")
 	const headers = new Headers(request.headers)
@@ -136,7 +180,8 @@ export async function decideMcpConsent(request: Request, auth: AuthService): Pro
 	)
 	if (!result.ok || result.status === 302) return result
 	const data = await result.json()
-	if (typeof data.url !== "string") return new Response("Connection could not continue", { status: 503 })
+	if (typeof data.url !== "string")
+		return new Response("Connection could not continue", { status: 503 })
 	const redirects = new Headers({ Location: data.url })
 	const { setCookiesOf } = await import("./auth.server.ts")
 	for (const cookie of setCookiesOf(result.headers)) redirects.append("Set-Cookie", cookie)
@@ -161,7 +206,9 @@ export function describeApp(input: {
 	let returnsTo = ""
 	try {
 		const callback = new URL(input.redirectUri ?? "")
-		returnsTo = ["127.0.0.1", "localhost", "[::1]"].includes(callback.hostname) ? "this computer" : callback.hostname
+		returnsTo = ["127.0.0.1", "localhost", "[::1]"].includes(callback.hostname)
+			? "this computer"
+			: callback.hostname
 	} catch {}
 	let host = ""
 	try {
@@ -177,7 +224,13 @@ export function describeApp(input: {
 				: input.verified && /chatgpt|openai/.test(lower)
 					? "chatgpt"
 					: null
-	return { name, host: host || returnsTo || "unknown", returnsTo: returnsTo || "the app", verified: input.verified, kind }
+	return {
+		name,
+		host: host || returnsTo || "unknown",
+		returnsTo: returnsTo || "the app",
+		verified: input.verified,
+		kind,
+	}
 }
 
 async function service() {
@@ -200,7 +253,6 @@ export async function mcpConsentAction(request: Request) {
 	return decideMcpConsent(request, await service())
 }
 
-
 /**
  * The app waiting for this sign-in, when the provider sent the member to the sign-in page with a signed query. Null for
  * an ordinary sign-in, a query whose signature doesn't hold, or with Better Auth off.
@@ -219,7 +271,15 @@ export async function connectingApp(request: Request): Promise<ConnectState | nu
 		).toString()
 		const context = await (await getBetterAuth()).$context
 		if (!(await verifyQuery(oauthQuery, context.secret))) return null
-		const client = await context.adapter.findOne<{ name?: string; clientDiscoveryId?: string; disabled?: boolean; tokenEndpointAuthMethod?: string; requirePKCE?: boolean; redirectUris?: string[]; scopes?: string[] }>({
+		const client = await context.adapter.findOne<{
+			name?: string
+			clientDiscoveryId?: string
+			disabled?: boolean
+			tokenEndpointAuthMethod?: string
+			requirePKCE?: boolean
+			redirectUris?: string[]
+			scopes?: string[]
+		}>({
 			model: "oauthClient",
 			where: [{ field: "clientId", value: clientId }],
 		})
@@ -228,16 +288,22 @@ export async function connectingApp(request: Request): Promise<ConnectState | nu
 		let ownProduct = false
 		if (firstParty && clientId === firstParty.clientId) {
 			assertYepWatchOAuthRequest(firstParty, "/oauth2/authorize", { oauth_query: oauthQuery })
-			ownProduct = client.tokenEndpointAuthMethod === "none" && client.requirePKCE === true &&
-				Boolean(client.redirectUris?.includes(params.get("redirect_uri")!)) && isYepWatchSignInScope(params.get("scope"))
+			ownProduct =
+				client.tokenEndpointAuthMethod === "none" &&
+				client.requirePKCE === true &&
+				Boolean(client.redirectUris?.includes(params.get("redirect_uri")!)) &&
+				isYepWatchSignInScope(params.get("scope"))
 		}
 		return {
-			app: { ...describeApp({
-				clientId,
-				name: client.name,
-				verified: client.clientDiscoveryId === "cimd",
-				redirectUri: params.get("redirect_uri"),
-			}), firstParty: ownProduct },
+			app: {
+				...describeApp({
+					clientId,
+					name: client.name,
+					verified: client.clientDiscoveryId === "cimd",
+					redirectUri: params.get("redirect_uri"),
+				}),
+				firstParty: ownProduct,
+			},
 			oauthQuery,
 			continueUrl: `/api/auth/oauth2/authorize?${unsignedQuery(new URLSearchParams(oauthQuery))}`,
 		}
