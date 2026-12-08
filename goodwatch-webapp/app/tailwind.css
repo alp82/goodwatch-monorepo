@@ -300,3 +300,40 @@ input[type="search"]::-webkit-search-cancel-button {
 @utility footer-fade-in {
 	animation: footer-fade-in 0.3s ease-out both;
 }
+
+/* Shared by every card or link, including in the server-rendered catalogue. */
+@layer components {
+	.poster-title-band {
+		@apply absolute inset-x-0 bottom-0 rounded-b-md bg-gradient-to-t from-gray-950 via-gray-950/85 to-transparent px-1.5 pt-6 pb-1.5 @min-[11rem]/card:px-2.5 @min-[11rem]/card:pt-10 @min-[11rem]/card:pb-2.5;
+	}
+	.poster-title-text {
+		@apply line-clamp-2 text-[0.6875rem] leading-tight font-semibold text-white @min-[7.5rem]/card:text-xs @min-[11rem]/card:text-sm;
+	}
+	.poster-year-award {
+		@apply flex min-w-0 items-center gap-1 text-[0.625rem] text-gray-300 @min-[7.5rem]/card:text-xs;
+	}
+	.poster-year {
+		@apply block text-[0.625rem] text-gray-300 @min-[7.5rem]/card:text-xs;
+	}
+	.poster-card-link {
+		@apply block select-none overflow-hidden rounded-lg border-2 border-gray-800 bg-gray-900 [-webkit-touch-callout:none] can-hover:hover:border-amber-700/50 @min-[8rem]/card:border-4;
+	}
+	.poster-card-score {
+		@apply absolute right-1 top-1 z-[25] flex flex-col items-end gap-1 @min-[11rem]/card:right-2 @min-[11rem]/card:top-2;
+	}
+	.poster-image {
+		@apply block w-full h-auto aspect-[2/3] rounded-md object-cover pointer-events-none;
+	}
+	.poster-score-frame {
+		@apply items-center rounded-md bg-gray-950/90 p-[2px] shadow-md shadow-black/40 ring-1 ring-white/10;
+	}
+	.footer-nav-link {
+		@apply relative -mx-3 flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm text-gray-400 transition-colors hover:text-white focus-visible:text-white;
+	}
+	.footer-nav-icon {
+		@apply h-4 w-4 text-gray-600 transition-colors group-hover:text-amber-300 group-focus-visible:text-amber-300;
+	}
+	.roll-info-button {
+		@apply absolute top-1 left-1 z-[31] flex h-7 w-7 items-center justify-center rounded-full bg-gray-950/80 text-gray-100 ring-1 ring-white/25 outline-none hover:bg-gray-900 hover:text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400 sm:h-8 sm:w-8;
+	}
+}

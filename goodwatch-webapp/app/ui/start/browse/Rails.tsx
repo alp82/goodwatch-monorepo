@@ -3,6 +3,7 @@
 // cards (New on streaming, and Top 10's) carry the site's standard card actions, as on Discover: a panel on hover,
 // tiles after the first tap on a touch screen; a click opens the title page. The actions' code loads at the first
 // interaction, and no card link (the tiles' Open included) asks for the title route before a click.
+import { useHydrated } from "~/utils/hydrated"
 import { Link } from "@remix-run/react"
 import type { CSSProperties } from "react"
 import type { StartTitle } from "~/ui/living-room/living-room-data"
@@ -77,7 +78,7 @@ export function Poster({
 	// The frame reserves its layout in a fan, a service stack or a round genre chip.
 	return (
 		<span className={className ? `sb-poster ${className}` : "sb-poster"} style={style}>
-			{near ? image : <noscript>{image}</noscript>}
+			{near && image}
 		</span>
 	)
 }
@@ -122,6 +123,7 @@ const MOOD_INFO = new Map<string, (typeof BROWSE_MOODS)[number]>(
 
 export function MoodRail({ moods }: { moods: BrowseMood[] }) {
 	const nav = useRailNav()
+	const interactive = useHydrated()
 	if (!moods.length) return null
 	return (
 		<NearSection aria-labelledby="sb-moods">
@@ -139,9 +141,9 @@ export function MoodRail({ moods }: { moods: BrowseMood[] }) {
 					return (
 						<li key={mood.path} className="sb-mood" style={{ "--hue": info.hue } as CSSProperties}>
 							<Link to={moodHref(mood.path)} discover="none" className="sb-tile">
-								<Fan posters={mood.posters} />
+								{interactive && <Fan posters={mood.posters} />}
 								<b>{info.name}</b>
-								<span>{info.line}</span>
+								<span>{interactive ? info.line : (mood.description ?? info.line)}</span>
 							</Link>
 						</li>
 					)
@@ -153,6 +155,7 @@ export function MoodRail({ moods }: { moods: BrowseMood[] }) {
 
 export function ServiceRail({ services }: { services: BrowseService[] }) {
 	const nav = useRailNav()
+	const interactive = useHydrated()
 	if (!services.length) return null
 	return (
 		<NearSection aria-labelledby="sb-services">
@@ -182,11 +185,15 @@ export function ServiceRail({ services }: { services: BrowseService[] }) {
 								)}
 								{service.name}
 							</b>
-							<span aria-hidden className="sb-stack">
-								{service.posters.map((path) => (
-									<Poster key={path} path={path} />
-								))}
-							</span>
+							{interactive ? (
+								<span aria-hidden className="sb-stack">
+									{service.posters.map((path) => (
+										<Poster key={path} path={path} />
+									))}
+								</span>
+							) : (
+								<span className="sb-reading-line">{service.description}</span>
+							)}
 						</Link>
 					</li>
 				))}

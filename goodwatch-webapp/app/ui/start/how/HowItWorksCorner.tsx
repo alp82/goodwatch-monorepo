@@ -10,6 +10,7 @@
 // - Close gives the focus back to the corner; Try it brings the visitor back to the dice (hand-off.ts).
 import { Link } from "@remix-run/react"
 import { type CSSProperties, type ComponentType, useCallback, useRef, useState } from "react"
+import { HOW_IT_WORKS_FEATURES } from "~/ui/how-it-works/features"
 import { assetUrl } from "~/utils/asset-url"
 import { useHydrated } from "~/utils/hydrated"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
@@ -24,17 +25,17 @@ export const ESSENTIALS = [
 	{
 		id: "score",
 		title: "One score from all the big sites",
-		line: "IMDb, Letterboxd, Rotten Tomatoes, Metacritic and TMDB in one score for every movie and show.",
+		line: "Compare movie and TV show ratings from IMDb, Letterboxd, Rotten Tomatoes, Metacritic and TMDB in one score.",
 	},
 	{
 		id: "search",
 		title: "Search by mood or anything",
-		line: "Type what you're in the mood for and get the titles that fit.",
+		line: "Find titles that fit your mood, then check streaming availability in your country.",
 	},
 	{
 		id: "picks",
 		title: "Picks for your taste",
-		line: "Rate a few titles you loved, and GoodWatch picks what you'll love next.",
+		line: "Rate a few films and shows you loved to get movie recommendations that fit your taste.",
 	},
 ] as const
 
@@ -115,18 +116,33 @@ export function HowItWorksCorner({
 	return (
 		<section aria-labelledby="start-how-heading" className="start-how">
 			<div className="start-how-grid">
-				<button
-					ref={button}
-					type="button"
-					className="start-how-room"
-					style={CORNER_STYLE}
-					onPointerDown={prefetch}
-					onClick={play}
-				>
-					<span className="start-how-scene">
-						{/* After the page has started, not from the HTML: a lazy picture this near the first view is fetched with
+				{!hydrated ? (
+					<div className="rounded-2xl bg-gray-950 p-5 text-gray-300">
+						<p className="font-bold text-white">Inside the GoodWatch intro</p>
+						<ul className="mt-3 space-y-3">
+							{HOW_IT_WORKS_FEATURES.map((feature) => (
+								<li key={feature.id}>
+									<Link className="font-semibold text-amber-300" to={`/how-it-works#${feature.id}`}>
+										{feature.title}
+									</Link>
+									{" · "}
+									{feature.line}
+								</li>
+							))}
+						</ul>
+					</div>
+				) : (
+					<button
+						ref={button}
+						type="button"
+						className="start-how-room"
+						style={CORNER_STYLE}
+						onPointerDown={prefetch}
+						onClick={play}
+					>
+						<span className="start-how-scene">
+							{/* After the page has started, not from the HTML: a lazy picture this near the first view is fetched with
 						    the room, and 136 KB of it delays the room's paint on a slow phone. The box is the same either way. */}
-						{hydrated && (
 							<picture>
 								<source type="image/avif" srcSet={assetUrl(TV_CORNER_ART.avif)} />
 								<img
@@ -141,17 +157,17 @@ export function HowItWorksCorner({
 									className="start-how-picture"
 								/>
 							</picture>
-						)}
-						<span className="start-how-pill">
-							<span aria-hidden className="start-how-pill-dot">
-								<svg viewBox="0 0 24 24" aria-hidden="true">
-									<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
-								</svg>
+							<span className="start-how-pill">
+								<span aria-hidden className="start-how-pill-dot">
+									<svg viewBox="0 0 24 24" aria-hidden="true">
+										<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+									</svg>
+								</span>
+								{failed ? "Couldn't load. Try again" : "Watch the intro"}
 							</span>
-							{failed ? "Couldn't load. Try again" : "Watch the intro"}
 						</span>
-					</span>
-				</button>
+					</button>
+				)}
 				<output className="sr-only">
 					{failed ? "The intro couldn't load. Press the button to try again." : ""}
 				</output>

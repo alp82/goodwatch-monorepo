@@ -16,6 +16,8 @@ export type BrowseKind = "movie" | "show"
 export type BrowsePoster = { title: string; poster_path: string }
 
 export type BrowseMood = {
+	/** Browse page introduction for readers without interactive previews. */
+	description?: string
 	/** The mood page's address part: `/movies/moods/<path>`. */
 	path: string
 	/** Poster paths, the most popular first. */
@@ -23,6 +25,8 @@ export type BrowseMood = {
 }
 
 export type BrowseService = {
+	/** Browse page introduction for readers without interactive previews. */
+	description?: string
 	name: string
 	/** The service's page: its streaming hub page, or its New on page in the country. */
 	href: string
@@ -33,6 +37,8 @@ export type BrowseService = {
 }
 
 export type BrowseGenre = {
+	/** Browse page introduction for readers without interactive previews. */
+	description?: string
 	name: string
 	/** The genre page's address part: `/movies/genres/<path>`. */
 	path: string

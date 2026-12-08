@@ -149,10 +149,7 @@ export function ScorePill({
 		</span>
 	)
 	return (
-		<span
-			data-score-pill=""
-			className={`${show(parts.pill)} items-center rounded-md bg-gray-950/90 p-[2px] shadow-md shadow-black/40 ring-1 ring-white/10 ${className}`}
-		>
+		<span data-score-pill="" className={`${show(parts.pill)} poster-score-frame ${className}`}>
 			{gw}
 			{you}
 			{showMark && (gw || you) && (

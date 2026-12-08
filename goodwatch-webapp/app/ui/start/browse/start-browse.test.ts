@@ -61,7 +61,7 @@ test("every hub is a plain link with its name as text, with and without rails", 
 	assert.doesNotMatch(rendered.empty, /<img|\/movie\/|\/show\//)
 })
 
-test("every title of Top 10 and New on streaming is a poster card link", () => {
+test("every title of both rankings and the arrivals links to its title page", () => {
 	const titles = links(rendered.full).filter((link) => /^\/(movie|show)\/\d+-/.test(link.href))
 	// Both Top 10 lists are in the HTML (movies, then shows), then New on streaming.
 	assert.equal(titles.length, 10 + 10 + 12)
@@ -73,27 +73,14 @@ test("every title of Top 10 and New on streaming is a poster card link", () => {
 	)
 	for (const link of titles)
 		assert.doesNotMatch(link.attributes, /nofollow|javascript:|onclick|data-discover/i)
-	assert.equal(rendered.full.match(/data-poster-card=""/g)?.length, 32)
+	assert.equal(rendered.full.match(/data-poster-card=""/g)?.length, 22)
 })
 
-test("the Top 10 shows movies first; the shows wait in the same cell, invisible and inert", () => {
-	const stack = /<div class="sb-swap">(.*?)<\/section>/s.exec(rendered.full)?.[1] ?? ""
-	const panels = [
-		...stack.matchAll(
-			/<div( aria-hidden="true" inert="")?><div class="sb-rail"><ul aria-label="([^"]+)"/g,
-		),
-	]
-	assert.deepEqual(
-		panels.map(([, away, name]) => [name, Boolean(away)]),
-		[
-			["Top 10 movies", false],
-			["Top 10 shows", true],
-		],
-	)
-	assert.match(
-		rendered.full,
-		/<button type="button" role="tab" aria-selected="true">Movies<\/button>/,
-	)
+test("the other Top 10 is readable without scripts and omits the inactive tab's posters", () => {
+	const other = rendered.full.match(/<div class="sb-other-ranking">([\s\S]*?)<\/ol>/)?.[1] ?? ""
+	assert.match(other, /Top 10 shows on GoodWatch/)
+	assert.equal(links(other).filter((link) => link.href.startsWith("/show/")).length, 10)
+	assert.doesNotMatch(other, /<img|inert|aria-hidden/)
 })
 
 test("every mood, service, and genre is a link to its page, named by it", () => {
@@ -143,20 +130,15 @@ test("headings: one H2 for the section, an H3 per rail, no H1", () => {
 
 test("every image waits until it is near (the section is below the first screen)", () => {
 	const images = [...rendered.full.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag)
-	assert.ok(images.length > 60)
+	assert.ok(images.length >= 22)
 	for (const tag of images) {
 		assert.match(tag, / loading="lazy"/)
 		assert.doesNotMatch(tag, /fetchpriority="high"/)
 	}
-	// Lower Browse rails keep their decorative images in no-script fallbacks until the rail nears the viewport.
-	const decorations = [
-		...rendered.full.matchAll(/<span class="sb-poster[^"]*"[^>]*><noscript>(<img[^>]*>)/g),
-	]
-	assert.ok(decorations.length > 30)
-	for (const [, tag] of decorations) {
-		assert.match(tag, / alt=""/)
-		assert.match(tag, / width="\d+" height="\d+"/)
-	}
+	// The interactive galleries use the same linked destinations once the page hydrates.
+	assert.doesNotMatch(rendered.full, /class="sb-fan|class="sb-stack|class="sb-poster/)
+	assert.match(rendered.full, /Genre Title 00 · Genre Title 01 · Genre Title 02/)
+	assert.match(rendered.full, /sb-reading-line/)
 })
 
 test("each rail has its arrows in the HTML, in place: back off, forward on", () => {

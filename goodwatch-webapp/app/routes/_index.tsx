@@ -37,9 +37,11 @@ export const links: LinksFunction = () => [
 ]
 
 const HOME_URL = "https://goodwatch.app/"
-const HOME_TITLE = "GoodWatch - Find movies and TV shows to watch"
+const HOME_TITLE = "GoodWatch | Movie recommendations, TV show ratings and where to watch"
 const HOME_DESCRIPTION =
 	"Find your next movie or TV show by mood and taste. Compare IMDb, Letterboxd, Rotten Tomatoes and Metacritic scores, explore titles, and check where they stream."
+
+const PRODUCT_TERMS = ["movie recommendations", "streaming availability", "TV show ratings"]
 
 // Campaign parameters (and the old TV's `?tv=`) are views of the same page, not separate search results.
 // This metadata is shared by guests and members, on every device.
@@ -63,6 +65,7 @@ export const meta: MetaFunction = () => [
 					name: "GoodWatch",
 					url: HOME_URL,
 					logo: `${HOME_URL}android-chrome-512x512.png`,
+					knowsAbout: PRODUCT_TERMS,
 				},
 				{
 					"@type": "WebSite",
@@ -71,6 +74,7 @@ export const meta: MetaFunction = () => [
 					url: HOME_URL,
 					description: HOME_DESCRIPTION,
 					inLanguage: "en",
+					keywords: PRODUCT_TERMS,
 					publisher: { "@id": `${HOME_URL}#organization` },
 				},
 				{

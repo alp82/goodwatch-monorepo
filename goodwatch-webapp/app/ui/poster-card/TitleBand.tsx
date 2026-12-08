@@ -17,24 +17,16 @@ export function TitleBand({
 	yearEnd?: ReactNode
 }) {
 	return (
-		<div
-			aria-hidden
-			data-title-band=""
-			className="absolute inset-x-0 bottom-0 rounded-b-md bg-gradient-to-t from-gray-950 via-gray-950/85 to-transparent px-1.5 pt-6 pb-1.5 @min-[11rem]/card:px-2.5 @min-[11rem]/card:pt-10 @min-[11rem]/card:pb-2.5"
-		>
+		<div aria-hidden data-title-band="" className="poster-title-band">
 			{top}
-			<span className="line-clamp-2 text-[0.6875rem] leading-tight font-semibold text-white @min-[7.5rem]/card:text-xs @min-[11rem]/card:text-sm">
-				{title}
-			</span>
+			<span className="poster-title-text">{title}</span>
 			{yearEnd ? (
-				<span className="flex min-w-0 items-center gap-1 text-[0.625rem] text-gray-300 @min-[7.5rem]/card:text-xs">
+				<span className="poster-year-award">
 					{year ? <span className="shrink-0">{year}</span> : null}
 					{yearEnd}
 				</span>
 			) : year ? (
-				<span className="block text-[0.625rem] text-gray-300 @min-[7.5rem]/card:text-xs">
-					{year}
-				</span>
+				<span className="poster-year">{year}</span>
 			) : null}
 		</div>
 	)

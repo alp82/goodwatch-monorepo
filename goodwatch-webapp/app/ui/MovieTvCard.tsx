@@ -284,7 +284,7 @@ export function MovieTvCard({
 					event.preventDefault()
 					quickView.open(frame.current)
 				}}
-				className={`block select-none overflow-hidden rounded-lg border-2 border-gray-800 bg-gray-900 [-webkit-touch-callout:none] can-hover:hover:border-amber-700/50 @min-[8rem]/card:border-4 ${tile ? "[&_img]:grayscale" : ""} ${FOCUS}`}
+				className={`poster-card-link ${tile ? "[&_img]:grayscale" : ""} ${FOCUS}`}
 			>
 				<div
 					className={skipOffscreen ? "relative aspect-[2/3] [content-visibility:auto]" : "relative"}
@@ -336,7 +336,7 @@ export function MovieTvCard({
 							</>
 						}
 					/>
-					<div className="absolute right-1 top-1 z-[25] flex flex-col items-end gap-1 @min-[11rem]/card:right-2 @min-[11rem]/card:top-2">
+					<div className="poster-card-score">
 						<TitleScorePill
 							mediaType={mediaType}
 							tmdbId={details.tmdb_id}

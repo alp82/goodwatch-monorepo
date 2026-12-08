@@ -32,14 +32,11 @@ test("an H2 section with a real link to /how-it-works and no H1", () => {
 		assert.ok(html.includes(title), title)
 })
 
-test("the TV corner is one button named Watch the intro; its picture isn't in the server's HTML", () => {
-	const buttons = html.match(/<button\b[^>]*>/g) ?? []
-	assert.equal(buttons.length, 1)
-	assert.match(buttons[0], /type="button"/)
-	assert.match(html, /<button[^>]*>[\s\S]*Watch the intro<\/span><\/span><\/button>/)
-	// A lazy picture this near the first view is fetched with the room: it joins once the page has started.
-	assert.equal((html.match(/<img\b[^>]*>/g) ?? []).length, 0)
-	assert.doesNotMatch(html, /tv-corner/)
+test("the server offers the intro chapters as links before the interactive film is available", () => {
+	assert.match(html, /Inside the GoodWatch intro/)
+	for (const chapter of ["score", "streaming", "ai", "tracking"])
+		assert.ok(html.includes(`href="/how-it-works#${chapter}"`), chapter)
+	assert.doesNotMatch(html, /<button|<img|tv-corner/)
 })
 
 test("the film's code and intro.css load only on press", () => {

@@ -193,12 +193,9 @@ export default function Footer() {
 												<FooterNavLink
 													link={link}
 													onPoint={(target) => pointAt(target ? link : null, target)}
-													className="group relative -mx-3 flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm text-gray-400 transition-colors hover:text-white focus-visible:text-white"
+													className="group footer-nav-link"
 												>
-													<link.icon
-														className="h-4 w-4 text-gray-600 transition-colors group-hover:text-amber-300 group-focus-visible:text-amber-300"
-														aria-hidden
-													/>
+													<link.icon className="footer-nav-icon" aria-hidden />
 													<span>{link.name}</span>
 													{link.external && (
 														<>

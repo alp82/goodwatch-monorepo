@@ -130,8 +130,8 @@ function Hero() {
 	return (
 		<header className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-14">
 			<div className="flex flex-col gap-5">
-				<Kicker>MCP server</Kicker>
-				<PageTitle className="text-4xl text-white sm:text-5xl">GoodWatch in your AI app</PageTitle>
+				<Kicker>AI setup guide</Kicker>
+				<PageTitle className="text-4xl text-white sm:text-5xl">GoodWatch MCP server</PageTitle>
 				<p className="max-w-xl text-lg leading-relaxed text-gray-300 sm:text-xl">
 					Ask what to watch tonight, log the episode you finished, and rate what you saw, all by
 					chatting. Every answer fits your taste and your streaming services.

@@ -12,6 +12,7 @@
 // kept part still serves while it is read again, so no request waits for a read once a part was read. A part read with
 // a failed source is kept for a minute only and marks the page incomplete. The first request of a part waits at most
 // BROWSE_BUDGET_MS; the page renders without the rails meanwhile, and as incomplete.
+import { copyFor } from "~/domain/browse/copy-lookup"
 import { finalAddress } from "~/domain/browse/redirects"
 import { type Brand, BRANDS, servicePath } from "~/domain/new-on-services"
 import { getRankedList, type ListTitle } from "~/server/top-lists.server"
@@ -250,6 +251,8 @@ export async function readSharedBrowse(readers: BrowseReaders): Promise<Part<Sha
 			? [
 					{
 						path: page.path,
+						description:
+							moodPages[page.path]?.description ?? copyFor("movie", "mood", page.path)?.lede,
 						posters: posters.map((poster) => poster.poster_path),
 					},
 				]
@@ -265,7 +268,12 @@ export async function readSharedBrowse(readers: BrowseReaders): Promise<Part<Sha
 			usedByGenres[kind],
 		)
 		if (titles.length === BROWSE_LIMITS.genreTitles)
-			genreCloud[kind].push({ name: page.label, path: page.path, titles })
+			genreCloud[kind].push({
+				name: page.label,
+				path: page.path,
+				titles,
+				description: copyFor(kind, "genre", page.path)?.lede,
+			})
 	})
 
 	const [movies, shows] = top.value
@@ -338,6 +346,7 @@ export async function readCountryBrowse(
 			? [
 					{
 						name: brand.name,
+						description: copyFor("all", "service", brand.slug)?.lede,
 						href,
 						logo: logo.get(brand.logo) ?? null,
 						posters: posters.map((poster) => poster.poster_path),

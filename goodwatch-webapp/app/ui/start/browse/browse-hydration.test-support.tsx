@@ -28,7 +28,10 @@ const data: StartBrowseData = {
 		reads++
 		return EMPTY_BROWSE.top
 	},
-	genres: { movie: [{ name: "Drama", path: "drama", titles: [] }], show: [] },
+	genres: {
+		movie: [{ name: "Drama", path: "drama", description: "Drama introduction", titles: [] }],
+		show: [],
+	},
 }
 function Page({ server = false }: { server?: boolean }) {
 	const content = (
@@ -64,13 +67,12 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 const host = document.createElement("div")
 document.body.append(host)
 assert.match(html, /Where to start/)
+assert.match(html, /Drama introduction/)
 assert.match(html, /href="\/movies\/genres\/drama"/)
 assert.match(html, /href="\/discover"/)
 host.innerHTML = html
 const section = host.querySelector(".sb")
-const genre = host.querySelector<HTMLAnchorElement>(
-	'a[href="/movies/genres/drama"]',
-)
+const genre = host.querySelector<HTMLAnchorElement>('a[href="/movies/genres/drama"]')
 const search = host.querySelector<HTMLInputElement>("input")
 assert.ok(section && genre && search)
 const serverReads = reads
@@ -88,25 +90,16 @@ try {
 			}) as unknown as Event,
 		)
 		assert.equal(handled, 1, "the search's actual React handler runs")
-		assert.equal(
-			reads,
-			serverReads,
-			"the search event leaves Browse's dehydrated boundary alone",
-		)
-		assert.equal(
-			host.querySelector(".sb"),
-			section,
-			"server Browse content stays in place",
-		)
+		assert.equal(reads, serverReads, "the search event leaves Browse's dehydrated boundary alone")
+		assert.equal(host.querySelector(".sb"), section, "server Browse content stays in place")
 	})
 	await act(async () => {})
 	assert.ok(reads > serverReads, "Browse hydrates independently afterwards")
 	assert.equal(host.querySelector(".sb"), section)
+	assert.equal(host.querySelector(".sb-reading-line"), null)
+	assert.ok(host.querySelector(".sb-chips"))
 	await act(async () => genre.click())
-	assert.ok(
-		genre.hasAttribute("data-on"),
-		"hydrated Browse's genre control works",
-	)
+	assert.ok(genre.hasAttribute("data-on"), "hydrated Browse's genre control works")
 	assert.deepEqual(recoveries, [])
 	await act(async () => root?.unmount())
 	console.log("__BROWSE_HYDRATION_PASSED__")

@@ -211,6 +211,27 @@ export function GuestStart({
 			<TasteDock loved={loved.titles} taste={taste} recs={recs} onRemove={loved.remove} />
 
 			<div className="roll-after">
+				<noscript>
+					<style>{".roll-love-tap,.roll-prompt{display:none}"}</style>
+					{rolls.length > 0 && (
+						<nav className="roll-wrap py-6 text-gray-300" aria-label="Browse this deal">
+							<h2 className="text-xl font-bold text-white">Explore this deal</h2>
+							<p>
+								Open a poster to see its ratings and where it streams, or choose a collection to
+								browse every movie and show that fits its tags.
+							</p>
+							<ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+								{rolls.map((option) => (
+									<li key={option.id}>
+										<a className="text-amber-300 underline" href={option.href}>
+											{option.label}
+										</a>
+									</li>
+								))}
+							</ul>
+						</nav>
+					)}
+				</noscript>
 				<HowItWorksCorner />
 				<StartBrowse data={browse} />
 			</div>

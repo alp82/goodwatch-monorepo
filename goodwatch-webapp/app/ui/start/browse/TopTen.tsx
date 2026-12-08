@@ -1,8 +1,11 @@
 // Top 10 on GoodWatch: the ten best movies or shows of all time (the best-of lists), with big outlined ranks. Movies
-// and Shows switch in place: both rails are in the server HTML, stacked in one grid cell, and the one not chosen is
-// invisible and inert, so the switch changes no height and every title link is in the HTML. Both best-of lists are
+// and Shows switch in place. Before hydration, the other ranking is a numbered list of title links below the rail.
+// Only the selected tab needs poster cards, image candidates and score badges in the HTML. Both best-of lists are
 // also one link away under the rail. The posters are the rails' cards (RailCard), with the standard card actions.
 import { Link } from "@remix-run/react"
+import { useHydrated } from "~/utils/hydrated"
+import { titlePath } from "~/utils/helpers"
+import { canonicalMediaTitle } from "~/utils/media-presentation"
 import { useState } from "react"
 import type { StartTitle } from "~/ui/living-room/living-room-data"
 import type { SizeRule } from "~/utils/tmdb-image"
@@ -27,6 +30,7 @@ const KINDS: { kind: BrowseKind; label: string }[] = [
 
 export function TopTen({ top }: { top: Record<BrowseKind, StartTitle[]> }) {
 	const [kind, setKind] = useState<BrowseKind>(top.movie.length ? "movie" : "show")
+	const interactive = useHydrated()
 	const navs: Record<BrowseKind, RailNav> = {
 		movie: useRailNav(),
 		show: useRailNav(),
@@ -64,6 +68,28 @@ export function TopTen({ top }: { top: Record<BrowseKind, StartTitle[]> }) {
 			<div className="sb-swap">
 				{kinds.map((option) => {
 					const away = option.kind !== kind
+					if (away && !interactive) {
+						return (
+							<div key={option.kind} className="sb-other-ranking">
+								<p>{`Top 10 ${option.label.toLowerCase()} on GoodWatch`}</p>
+								<ol>
+									{top[option.kind].map((title) => (
+										<li key={title.tmdb_id}>
+											<Link
+												to={titlePath(title.media_type, title.tmdb_id, canonicalMediaTitle(title))}
+												discover="none"
+											>
+												{title.title}
+												{title.release_year ? ` (${title.release_year})` : ""}
+											</Link>
+											{title.goodwatch_overall_score_normalized_percent != null &&
+												` · GoodWatch score ${title.goodwatch_overall_score_normalized_percent}%`}
+										</li>
+									))}
+								</ol>
+							</div>
+						)
+					}
 					return (
 						<div key={option.kind} aria-hidden={away || undefined} {...(away && { inert: "" })}>
 							<Rail

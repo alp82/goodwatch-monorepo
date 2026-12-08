@@ -44,7 +44,7 @@ export const POSTER_ROW_SIZES: SizeRule[] = [
 	[null, "31vw"],
 ]
 
-const CLASS_NAME = "block w-full h-auto aspect-[2/3] rounded-md object-cover pointer-events-none"
+const CLASS_NAME = "poster-image"
 
 export function Poster({
 	path,

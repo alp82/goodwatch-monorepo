@@ -46,6 +46,22 @@ export function RollPoster({
 	)
 }
 
+/** The guest row draws each icon path once. Each poster inherits its own size and color. */
+export function LoveSymbols() {
+	return (
+		<svg width="0" height="0" className="absolute" aria-hidden="true">
+			<defs>
+				<g id="roll-loved-heart">
+					<HeartIcon width={20} height={20} />
+				</g>
+				<g id="roll-title-info">
+					<InformationCircleIcon width={20} height={20} />
+				</g>
+			</defs>
+		</svg>
+	)
+}
+
 export function LovePoster({
 	title,
 	sizes,
@@ -87,16 +103,20 @@ export function LovePoster({
 				/>
 				<span className="roll-love-ring" aria-hidden />
 				<span className="roll-love-badge" aria-hidden>
-					<HeartIcon className="h-4 w-4" />
+					<svg className="h-4 w-4" viewBox="0 0 20 20">
+						<use href="#roll-loved-heart" />
+					</svg>
 				</span>
 				<Link
 					to={title.href}
 					discover="none"
 					prefetch="none"
 					aria-label={`Open ${title.title}`}
-					className="roll-love-info absolute top-1 left-1 z-[31] flex h-7 w-7 items-center justify-center rounded-full bg-gray-950/80 text-gray-100 ring-1 ring-white/25 outline-none hover:bg-gray-900 hover:text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400 sm:h-8 sm:w-8"
+					className="roll-love-info roll-info-button"
 				>
-					<InformationCircleIcon className="h-5 w-5" aria-hidden />
+					<svg className="h-5 w-5" viewBox="0 0 20 20" aria-hidden>
+						<use href="#roll-title-info" />
+					</svg>
 				</Link>
 			</div>
 		</div>

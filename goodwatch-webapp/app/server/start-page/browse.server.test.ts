@@ -108,6 +108,11 @@ describe("the shared rails", () => {
 			value.moods.map((mood) => mood.path),
 			BROWSE_MOODS.map((mood) => mood.path),
 		)
+		assert.ok(
+			[...value.moods, ...value.genres.movie, ...value.genres.show].every((item) =>
+				item.description?.trim(),
+			),
+		)
 		assert.equal(value.moods[0].posters.length, 3)
 		assert.deepEqual(
 			value.genres.movie.map((genre) => genre.path),
@@ -210,6 +215,7 @@ describe("the country's rails", () => {
 				["Disney+", "/shows/streaming/us/disney-plus", "/disney.jpg"],
 			],
 		)
+		assert.ok(value.services.every((service) => service.description?.trim()))
 		assert.equal(value.services[0].posters.length, 4)
 		assert.deepEqual(
 			reads.map((read) => [read.country, read.withStreamingProviders]),

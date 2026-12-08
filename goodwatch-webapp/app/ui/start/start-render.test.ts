@@ -111,12 +111,22 @@ test("a guest's roll: its tags are the headline, each a button to its menu, with
 test("a guest's results: every title of the roll as a love toggle with a real link, and the roll's own page", () => {
 	const cards = guest.match(/<li class="roll-rail-card"/g) ?? []
 	assert.equal(cards.length, 18)
+	for (const icon of ["roll-loved-heart", "roll-title-info"]) {
+		assert.equal(guest.split(`id="${icon}"`).length - 1, 1)
+		assert.equal(guest.split(`href="#${icon}"`).length - 1, cards.length)
+	}
 	for (let i = 0; i < 18; i++) {
 		const href = `/movie/${1000 + i}-roll-title-${1000 + i}`
 		assert.ok(links(guest).includes(href), href)
 	}
 	assert.equal((guest.match(/class="roll-love-tap" aria-pressed="false"/g) ?? []).length, 18)
 	assert.match(guest, />Tap the ones you loved<\/p>/)
+	const deal =
+		guest.match(/<nav[^>]*aria-label="Browse this deal"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? ""
+	assert.deepEqual(links(deal), [
+		"/movies/moods/dark/comedy",
+		"/shows/moods/cozy?with=trope%3Afound-family",
+	])
 	// The forward pill is a real link to the roll's page; the back one waits at the row's start.
 	assert.match(
 		guest,
