@@ -103,10 +103,10 @@ def format_notification(notice: dict[str, Any]) -> str:
         return f"{prefix}Resolved: {name}. Checks are back to normal."
     causes = set(notice["causes"])
     if "site_urgent" in causes:
-        problem = "Urgent: public page probes repeatedly failed or document errors exceeded ten percent."
+        problem = "Urgent: public page probes repeatedly failed or more than ten percent of measured visitor documents were unavailable."
         action = "Inspect edge and origin availability immediately."
     elif "site_unavailable" in causes:
-        problem = "More than two percent of monitored document requests were unavailable."
+        problem = "More than two percent of member documents or user-activated navigations were unavailable."
         action = "Inspect separate edge, proxy and origin outcomes and canonical probes."
     elif "crawler_denied" in causes:
         problem = "An independently verified search crawler was denied or repeatedly received server errors."

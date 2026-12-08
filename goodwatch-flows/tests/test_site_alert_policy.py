@@ -89,7 +89,7 @@ class SiteAlertPolicyTests(unittest.TestCase):
         self.assertTrue(result['unconfirmed_document_errors'])
         self.assertEqual((result['status'], result['causes']), ('unknown', []))
         seen['confirmation_failures'] = 1
-        self.assertIn('site_unavailable', build_report(seen, [False, False, True, False], False, NOW)['causes'])
+        self.assertEqual(build_report(seen, [False, False, True, False], False, NOW)['causes'], ['site_urgent'])
 
     def test_durable_delivery_does_not_flap_or_repeat_a_daily_unknown(self):
         from f.monitoring.incidents import record_incident

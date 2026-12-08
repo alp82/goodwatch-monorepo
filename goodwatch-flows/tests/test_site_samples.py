@@ -146,7 +146,7 @@ class SiteSamplesTests(unittest.TestCase):
         base['RequestPath'] = '/discover?q=fixture'
         traffic += rows('gw-webapp-member-https@file', 503, 1)
         window, _, _ = collector.summarize_logs(traffic, NOW, [])
-        self.assertIn('site_unavailable', assess_site({'origin': window}, NOW)['causes'])
+        self.assertNotIn('site_unavailable', assess_site({'origin': window}, NOW)['causes'])
 
     def test_activated_navigation_uses_both_instances_across_a_full_window(self):
         from f.monitoring.site_health import assess_site

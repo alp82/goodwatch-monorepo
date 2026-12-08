@@ -6,11 +6,14 @@ Absent/stale edge coverage is unknown even when origin successes exist.
 from datetime import datetime, timedelta, timezone
 
 
+def has_document_sample(window, prefix=''):
+    return window.get('seconds') == 300 and window.get(prefix + 'documents', 0) >= 100
+
+
 def document_share(window, prefix=''):
-    documents = window.get(prefix + 'documents', 0)
-    if documents < 100 or window.get('seconds') != 300:
+    if not has_document_sample(window, prefix):
         return 0
-    return window.get(prefix + 'unavailable', 0) / documents
+    return window.get(prefix + 'unavailable', 0) / window[prefix + 'documents']
 
 
 def assess_site(observation, now):
@@ -19,14 +22,10 @@ def assess_site(observation, now):
     navigation = observation.get('navigation', {})
     broad = max(document_share(origin), document_share(observation.get('edge', {})))
     share = max(document_share(origin, 'member_'), document_share(navigation))
-    # A busy scraper can produce real 503s on the anonymous router. Keep those
-    # diagnostic until a visitor signal in the same window corroborates impact.
-    confirmed = ((origin.get('seconds') == 300 and origin.get('member_unavailable', 0) > 0)
-                 or (navigation.get('seconds') == 300 and navigation.get('unavailable', 0) > 0)
-                 or observation.get('canonical_failures', 0) > 0 or observation.get('confirmation_failures', 0) > 0)
-    if confirmed:
-        share = max(share, broad)
-    unconfirmed = broad > .02 and not confirmed
+    # Broad traffic includes refused anonymous scrapers. Only visitor samples
+    # determine visitor severity. With no usable navigation sample, retain the
+    # broad spike as unknown and let the independent public probes check it.
+    unconfirmed = broad > .02 and share <= .02 and not has_document_sample(navigation)
     if share > .02:
         causes.append('site_unavailable')
     if share > .10:

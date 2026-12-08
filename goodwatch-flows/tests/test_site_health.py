@@ -28,9 +28,20 @@ class SiteHealthTests(unittest.TestCase):
         self.assertEqual(assess_site({'crawler': evidence}, NOW)['crawler'], 'fail')
 
     def test_availability_denominators(self):
-        self.assertIn('site_urgent', assess_site({'origin': {'documents': 100, 'unavailable': 11, 'member_unavailable': 1, 'seconds': 300}}, NOW)['causes'])
+        self.assertIn('site_urgent', assess_site({'origin': {'documents': 100, 'unavailable': 11, 'member_documents': 100, 'member_unavailable': 11, 'seconds': 300}}, NOW)['causes'])
         self.assertNotIn('site_unavailable', assess_site({'edge': {'documents': 99, 'unavailable': 99, 'seconds': 300}}, NOW)['causes'])
         self.assertNotIn('site_unavailable', assess_site({'shed': {'eligible': 100, 'rejected': 3, 'seconds': 120}}, NOW)['causes'])
+
+    def test_flood_does_not_set_visitor_severity(self):
+        seen = {'origin': {'documents': 1955, 'unavailable': 757, 'seconds': 300},
+                'navigation': {'documents': 765, 'unavailable': 6, 'seconds': 300}}
+        self.assertNotIn('site_unavailable', assess_site(seen, NOW)['causes'])
+        seen['navigation']['unavailable'] = 20
+        causes = assess_site(seen, NOW)['causes']
+        self.assertIn('site_unavailable', causes)
+        self.assertNotIn('site_urgent', causes)
+        seen['navigation']['unavailable'] = 77
+        self.assertIn('site_urgent', assess_site(seen, NOW)['causes'])
 
     def test_synthetic_probes_do_not_warm_an_experiment_cohort_url(self):
         import csv
