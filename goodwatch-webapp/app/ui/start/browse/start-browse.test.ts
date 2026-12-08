@@ -73,7 +73,13 @@ test("every title of both rankings and the arrivals links to its title page", ()
 	)
 	for (const link of titles)
 		assert.doesNotMatch(link.attributes, /nofollow|javascript:|onclick|data-discover/i)
-	assert.equal(rendered.full.match(/data-poster-card=""/g)?.length, 22)
+	const frames = [...rendered.full.matchAll(/<div data-poster-card="" class="([^"]*)">/g)]
+	assert.equal(frames.length, 22)
+	for (const [, classes] of frames) {
+		assert.match(classes, /\bgroup\/card\b/)
+		assert.match(classes, /\bisolate\b/)
+		assert.doesNotMatch(classes, /@container\/card|w-full|min-w-0|relative/)
+	}
 })
 
 test("the other Top 10 is a list only browsers without scripts lay out, with no posters", () => {

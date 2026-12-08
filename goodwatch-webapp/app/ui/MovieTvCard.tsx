@@ -259,7 +259,7 @@ export function MovieTvCard({
 					: undefined
 			}
 			onFocus={actions ? arm : undefined}
-			className={`group/card @container/card relative w-full min-w-0 ${CARD} ${open ? CARD_RAISED : ""}`}
+			className={`group/card ${CARD}${open ? ` ${CARD_RAISED}` : ""}`}
 		>
 			<Link
 				to={href}
@@ -283,7 +283,7 @@ export function MovieTvCard({
 					event.preventDefault()
 					quickView.open(frame.current)
 				}}
-				className={`poster-card-link ${tile ? "[&_img]:grayscale" : ""}`}
+				className={tile ? "poster-card-link [&_img]:grayscale" : "poster-card-link"}
 			>
 				<div
 					className={skipOffscreen ? "relative aspect-[2/3] [content-visibility:auto]" : "relative"}
