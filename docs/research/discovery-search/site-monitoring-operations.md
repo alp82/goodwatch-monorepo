@@ -178,3 +178,26 @@ limit both sides of that read. An isolated CrateDB comparison returned the same
 largest result was 4,096 rows. The timing implicates the registry read as a
 contributor. The first subsequent scheduled runs are needed to measure the
 production effect.
+
+## December 8 availability bursts
+
+At 02:05 UTC Cloudflare observed 8,725 requests in one minute. Rotating
+Windows Chrome identifiers over HTTP/1.1 accounted for 6,065 responses with
+status 429 and 675 with status 503. Requests came from multiple hosting and
+residential networks and traversed title, person and browse routes, including
+nonexistent title subpaths. The same profile was already present at 00:38 and
+01:17 UTC. The anonymous proxy refused requests before forwarding them, and
+the application also shed requests. No page deployment overlapped these bursts.
+
+At 04:27 UTC the anonymous router returned 429 on both the public homepage
+and title probe before either reached the application. At 06:36 UTC 757 of
+1,955 broad documents were unavailable, compared with 20 of 765 user-activated
+navigations (2.6%). All four probes passed at 06:36. The member lane recorded
+no unavailable document. Five verified Bing origin requests succeeded in the
+pre-mitigation capture. No verified Googlebot visit was observed in that period.
+
+The revised evaluator uses the member and activated-navigation failure rates
+for severity. Replaying the 02:06–06:41 UTC observations retained sustained
+visitor availability alerts in the 04:17, 04:28, 05:01, 06:21 and 06:36 bursts.
+The edge challenge changes are recorded in the
+[five-page indexing experiment](experiment-a-5-page-test.md).
