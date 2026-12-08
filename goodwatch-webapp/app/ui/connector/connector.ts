@@ -37,5 +37,10 @@ export const APP_CAN_NEVER = [
 	"Connect other apps",
 ] as const
 
+// One line per list, for the consent page's folded lists: the lists above, in short.
+export const APP_CAN_SEE_SHORT = "Your ratings, watches, Wishlist and taste"
+export const APP_CAN_CHANGE_SHORT = "Log watches, rate, and edit your Wishlist and lists"
+export const APP_CAN_NEVER_SHORT = "Your email, password or other apps"
+
 // Ranked search by description, per member per UTC day (#569).
 export const RANKED_SEARCHES_PER_DAY = 20
