@@ -150,6 +150,21 @@ test("a guest's results: every title of the roll as a love toggle with a real li
 	assert.doesNotMatch(guest, /Rolled so far/)
 })
 
+test("phone poster sources omit desktop sizes while the fallback image keeps them", () => {
+	const pairs = [
+		...guest.matchAll(
+			/<source media="\(max-width: 479px\)" sizes="([^"]*)"[^>]*\/><img[^>]* sizes="([^"]*)"/g,
+		),
+	]
+	assert.ok(pairs.length > 0)
+	for (const [, phone, fallback] of pairs) {
+		assert.match(fallback, /min-width: 1280px/)
+		assert.doesNotMatch(phone, /min-width: 1280px/)
+		assert.match(phone, /min-resolution:/)
+		assert.ok(fallback.endsWith(phone))
+	}
+})
+
 test("a guest's taste: the band and the recommendations wait empty, hidden without scripts", () => {
 	assert.match(guest, /Tap a poster you loved and your taste takes shape here\./)
 	assert.match(guest, /Recommended <span>for you<\/span>/)

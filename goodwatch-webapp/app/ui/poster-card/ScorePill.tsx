@@ -79,9 +79,9 @@ const LOOK = {
 		rule: "h-4",
 	},
 	auto: {
-		h: "h-5 @min-[6.5rem]/card:h-6",
+		h: "poster-score-height",
 		lh: "leading-5 @min-[6.5rem]/card:leading-6",
-		num: "text-[12px] @min-[6.5rem]/card:text-[14px]",
+		num: "poster-score-number",
 		you: "text-[9px] @min-[6.5rem]/card:text-[10px]",
 		icon: "size-3.5 @min-[6.5rem]/card:size-4",
 		px: "px-1",
@@ -123,7 +123,7 @@ export function ScorePill({
 	const gwText = band >= 40 && band <= 80 ? "text-black" : "text-white"
 	const gw = gwShows && (
 		<span
-			className={`${show(parts.gw)} ${p.h} items-center gap-1 rounded-[5px] ${p.px} bg-vibe-${band} ${p.num} font-black tabular-nums ${gwText}`}
+			className={`${show(parts.gw)} poster-score-value ${p.h} ${p.px} bg-vibe-${band} ${p.num} ${gwText}`}
 		>
 			<img
 				src={assetUrl(gwLogo)}

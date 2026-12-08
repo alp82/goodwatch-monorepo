@@ -14,6 +14,9 @@ class Document(HTMLParser):
         self.raw = path.read_bytes()
         self.stack = []
         self.text = []
+        self.outside_noscript = []
+        self.raw_body = []
+        self.raw_outside_noscript = []
         self.title = []
         self.h1 = []
         self.headings = []
@@ -55,10 +58,16 @@ class Document(HTMLParser):
             self.h1.append(data)
         if tag == "script" and attrs.get("type") == "application/ld+json":
             self.graph.extend(json.loads(data).get("@graph", []))
+        parents = {parent for parent, _, _ in self.stack}
+        if "body" in parents and parents.isdisjoint({"script", "style", "svg", "template"}):
+            self.raw_body.append(data)
+            if "noscript" not in parents:
+                self.raw_outside_noscript.append(data)
         if not hidden:
-            parents = {parent for parent, _, _ in self.stack}
             if "body" in parents:
                 self.text.append(data)
+                if "noscript" not in parents:
+                    self.outside_noscript.append(data)
             if "footer" in parents and any(
                 parent == "a" and attributes.get("href") == "/use-with-ai"
                 for parent, _, attributes in self.stack
@@ -75,7 +84,14 @@ def main():
     home = Document(args.home)
     text = " ".join(" ".join(home.text).split())
     ratio = len(text) / len(home.raw)
-    print(f"{len(text):,} body text characters / {len(home.raw):,} HTML bytes = {ratio:.2%}")
+    for label, pieces in (
+        ("Raw body including noscript", home.raw_body),
+        ("Raw body excluding noscript", home.raw_outside_noscript),
+        ("Visible including noscript", home.text),
+        ("Visible excluding noscript", home.outside_noscript),
+    ):
+        chars = len(" ".join(" ".join(pieces).split()))
+        print(f"{label}: {chars:,} characters / {len(home.raw):,} HTML bytes = {chars / len(home.raw):.2%}")
     if not (args.guide or args.sitemap):
         return
     if not (args.guide and args.sitemap):

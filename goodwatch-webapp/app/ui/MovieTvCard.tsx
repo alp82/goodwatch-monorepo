@@ -43,7 +43,6 @@ import type { ActionsPlacement, OpenActions } from "~/ui/poster-card/CardActions
 import { HiddenCover } from "~/ui/poster-card/HiddenCover"
 import { TitleScorePill } from "~/ui/poster-card/ScorePill"
 import { TitleBand } from "~/ui/poster-card/TitleBand"
-import { FOCUS } from "~/ui/poster-card/look"
 import {
 	type ServiceOffer,
 	YourServiceLogos as ServerServiceLogos,
@@ -284,7 +283,7 @@ export function MovieTvCard({
 					event.preventDefault()
 					quickView.open(frame.current)
 				}}
-				className={`poster-card-link ${tile ? "[&_img]:grayscale" : ""} ${FOCUS}`}
+				className={`poster-card-link ${tile ? "[&_img]:grayscale" : ""}`}
 			>
 				<div
 					className={skipOffscreen ? "relative aspect-[2/3] [content-visibility:auto]" : "relative"}
@@ -313,7 +312,7 @@ export function MovieTvCard({
 				// Over the poster, outside the link; they let the pointer through to it.
 				<div
 					data-card-badges=""
-					className={`pointer-events-none absolute inset-0 ${skipOffscreen ? "[content-visibility:auto]" : ""}`}
+					className={skipOffscreen ? "[content-visibility:auto]" : undefined}
 				>
 					<TitleBand
 						title={<MediaText value={presentedText(details, "title", details.title)} />}

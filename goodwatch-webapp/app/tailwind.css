@@ -316,6 +316,7 @@ input[type="search"]::-webkit-search-cancel-button {
 		@apply block text-[0.625rem] text-gray-300 @min-[7.5rem]/card:text-xs;
 	}
 	.poster-card-link {
+		@apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white;
 		@apply block select-none overflow-hidden rounded-lg border-2 border-gray-800 bg-gray-900 [-webkit-touch-callout:none] can-hover:hover:border-amber-700/50 @min-[8rem]/card:border-4;
 	}
 	.poster-card-score {
@@ -323,6 +324,18 @@ input[type="search"]::-webkit-search-cancel-button {
 	}
 	.poster-image {
 		@apply block w-full h-auto aspect-[2/3] rounded-md object-cover pointer-events-none;
+	}
+	[data-card-badges] {
+		@apply pointer-events-none absolute inset-0;
+	}
+	.poster-score-value {
+		@apply items-center gap-1 rounded-[5px] font-black tabular-nums;
+	}
+	.poster-score-height {
+		@apply h-5 @min-[6.5rem]/card:h-6;
+	}
+	.poster-score-number {
+		@apply text-[12px] @min-[6.5rem]/card:text-[14px];
 	}
 	.poster-score-frame {
 		@apply items-center rounded-md bg-gray-950/90 p-[2px] shadow-md shadow-black/40 ring-1 ring-white/10;

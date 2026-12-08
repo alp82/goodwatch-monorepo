@@ -9,7 +9,11 @@ import {
 	isTvdbPhoto,
 } from "~/utils/tmdb-image"
 
-import { phonePosterSrcSet, PHONE_THUMBNAIL_MEDIA } from "~/utils/poster-thumbnail"
+import {
+	phonePosterSizes,
+	phonePosterSrcSet,
+	PHONE_THUMBNAIL_MEDIA,
+} from "~/utils/poster-thumbnail"
 
 type ImgProps = Omit<
 	React.ImgHTMLAttributes<HTMLImageElement>,
@@ -94,7 +98,7 @@ export function TmdbImage({
 		<picture className="contents">
 			<source
 				media={PHONE_THUMBNAIL_MEDIA}
-				sizes={source.sizes ?? `${base}px`}
+				sizes={sizes ? phonePosterSizes(sizes) : `${base}px`}
 				srcSet={phonePosterSrcSet(path)}
 			/>
 			{image}
