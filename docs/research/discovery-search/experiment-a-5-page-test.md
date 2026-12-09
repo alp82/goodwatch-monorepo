@@ -93,6 +93,8 @@ For every such deployment, append the actual UTC deployment date/time, commit/ve
 | 2026-12-08 06:43 UTC | Cloudflare managed challenge extended during distributed scraping bursts | Cookie-free requests matching the observed desktop browser and protocol profile from five high-volume networks may receive a challenge on public title, person and browse routes. Verified bots are excluded. | Both arms have the same exposure. Title content and indexing directives are unchanged. |
 | 2026-12-08 06:49 UTC | Follow-up to the managed challenge after a burst across additional networks | On the same public routes, the challenge also covers a narrower request profile observed from additional networks during the flood. | Both arms have the same exposure. The existing verified search exception remains active. |
 | 2026-12-09 | `36619d257` and the accompanying image-field coverage | Public Remix documents publish fetchable TMDB image URLs in their serialized loader data. | Both arms receive the same sitewide change. |
+| 2026-12-09 verified on the primary page instance by 14:36 UTC | `6a42e6f5e`, profile refresh | The profile pool yields between batches after three movie requests hit a shared title-details deadline around 10:01 UTC. | Shared availability exposure for both arms. Concurrent database errors preclude attributing the incident solely to the pool. |
+| 2026-12-09 verified on the primary page instance by 14:39 UTC | `8fe6d5352`, initial layout | The shared footer, mobile dock and title shelves use browser observers for initial sizing. | Both arms receive the same client layout changes. |
 
 ## Decision rule
 
@@ -101,10 +103,6 @@ Six weeks from live deployment; one extension to eight weeks only for delayed cr
 Continue narrowly only if **the same at least 3/5 improved pages remain indexed for two consecutive weekly readings**, the test arm beats controls by **at least two indexed pages on both readings**, and improved pages receive reported nonbranded impressions. Expand only to five more editorial pages after that decision. Ten URLs give directional evidence, not causal proof.
 
 Similar gains in both arms or movement overlapping a core update suggest common recovery/reassessment; retain useful guidance without crediting or scaling treatment. Successful fresh crawls without retained indexing fail this small-rewrite business test. At eight weeks stop active SEO expansion: classify inadequate fresh-crawl exposure as **crawl-demand test inconclusive**, or adequate fetching without retention as **fetched but not retained**. Positive subthreshold results mean hold, not automatic expansion. Take #359's channel hold/drop decision; no automatic Experiment B. No reported discovery queries/engaged landings by the hard stop also means hold useful pages without further SEO expansion, even if indexing improves.
-
-December 9 deploy follow-up. At 10:01 UTC three movie responses exceeded the title-details deadline during a background profile refresh. The profile pool build now yields between batches. This changes shared process availability for both arms. Title content and cohort assignment are unchanged.
-
-December 9 layout follow-up. The shared footer and mobile dock read their first geometry from browser observers. Title shelves and the title bar use the first resize observation for their initial measurements. Both arms receive the same client rendering changes.
 
 ## Reading log
 
