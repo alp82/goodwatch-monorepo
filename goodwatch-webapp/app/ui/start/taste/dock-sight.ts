@@ -100,23 +100,54 @@ const boxOf = (selector: string) => document.querySelector(selector)?.getBoundin
 const firstCard = () => boxOf(".roll-rail-card")
 const bandBox = () => boxOf(".taste-band")
 
-/** What the screen shows now. `was`: the answer before, so an edge that rests on a line doesn't flicker. */
-export function readSight(dock: Element, heights: DockHeights, was: Sight | null): Sight {
-	const view = window.innerHeight
-	const foot = footOf(dock)
-	const pillTop = view - foot - heights.pill
-	const trayTop = view - foot - heights.tray
-	const rail = boxOf(".roll-rail-box")
-	const card = firstCard()
-	const band = bandBox()
-	const section = boxOf(".taste")
-	const floor = floorOf(dock)
+/** Sample all four landmarks and the dock's fixed baseline from the same browser layout. */
+export function observeSight(baseline: HTMLElement, receive: (snapshot: SightSnapshot) => void) {
+	const targets = [".roll-rail-box", ".roll-rail-card", ".taste-band", ".taste"].map((selector) =>
+		document.querySelector(selector),
+	)
+	const observer = new IntersectionObserver((entries) => {
+		observer.disconnect()
+		const rect = (el: Element | null) =>
+			entries.find((entry) => entry.target === el)?.boundingClientRect
+		const base = rect(baseline)
+		if (!base) return
+		receive({
+			baseline: base.top,
+			wide: window.matchMedia("(min-width: 1024px)").matches,
+			rail: rect(targets[0]),
+			card: rect(targets[1]),
+			band: rect(targets[2]),
+			section: rect(targets[3]),
+		})
+	})
+	for (const el of [baseline, ...targets]) if (el) observer.observe(el)
+	return observer
+}
+
+interface SightSnapshot {
+	baseline: number
+	wide: boolean
+	rail?: Pick<DOMRectReadOnly, "top" | "bottom">
+	card?: Pick<DOMRectReadOnly, "top" | "bottom">
+	band?: Pick<DOMRectReadOnly, "top" | "bottom">
+	section?: Pick<DOMRectReadOnly, "top" | "bottom">
+}
+
+/** The state at these positions, with hysteresis at edges that the last measurement reached. */
+export function sightAt(
+	{ baseline, wide, rail, card, band, section }: SightSnapshot,
+	heights: DockHeights,
+	was: Sight | null,
+): Sight {
+	const pillTop = baseline - heights.pill
+	const trayTop = baseline - heights.tray
+	const floor = baseline + (wide ? 12 : 30)
 	const above = !!section && section.bottom < HEADER + (was?.above ? 68 : 52)
 	return {
-		rail: !!rail && rail.bottom > HEADER + 60 && rail.top < view - foot - 40,
+		rail: !!rail && rail.bottom > HEADER + 60 && rail.top < baseline - 40,
 		cover: !!card && card.top < pillTop && card.bottom > pillTop + (was?.cover ? 0 : 4),
 		past: !card || card.bottom < trayTop - (was?.past ? PAST_BACK : PAST),
-		band: !above && !!band && band.top < floor - bandOn() + (was?.band ? BAND_SLACK : 0),
+		band: !above && !!band && band.top < floor - (wide ? 76 : 150) + (was?.band ? BAND_SLACK : 0),
 		above,
 		clear: !band || band.top > trayTop + (was?.clear ? 0 : 8),
 		under: !above && !!band && band.top < floor - 2 && band.bottom > pillTop,

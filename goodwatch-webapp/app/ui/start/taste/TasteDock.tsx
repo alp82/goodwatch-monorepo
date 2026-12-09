@@ -63,7 +63,8 @@ import {
 	dockMode,
 	planPill,
 	planRise,
-	readSight,
+	observeSight,
+	sightAt,
 	sameSight,
 	shapeNow,
 } from "./dock-sight"
@@ -139,6 +140,7 @@ export function TasteDock({
 	onRemove: (title: RollTitle) => void
 }) {
 	const box = useRef<HTMLElement>(null)
+	const baseline = useRef<HTMLSpanElement>(null)
 	const pillBox = useRef<HTMLDivElement>(null)
 	const skin = useRef<HTMLElement>(null)
 	const trayBox = useRef<HTMLDivElement>(null)
@@ -195,19 +197,19 @@ export function TasteDock({
 	// --- What the screen shows.
 	const [sight, setSight] = useState<Sight | null>(null)
 	useEffect(() => {
-		const dock = box.current
-		if (!dock) return
-		let frame = 0
+		const anchor = baseline.current
+		if (!anchor) return
+		let pending: IntersectionObserver | null = null
 		let previous: Sight | null = null
-		const read = () => {
-			frame = 0
-			const next = readSight(dock, sizes.current, previous)
-			if (previous && sameSight(previous, next)) return
-			previous = next
-			setSight(next)
-		}
 		const ask = () => {
-			if (!frame) frame = window.requestAnimationFrame(read)
+			if (pending) return
+			pending = observeSight(anchor, (snapshot) => {
+				pending = null
+				const next = sightAt(snapshot, sizes.current, previous)
+				if (previous && sameSight(previous, next)) return
+				previous = next
+				setSight(next)
+			})
 		}
 		window.addEventListener("scroll", ask, { passive: true })
 		window.addEventListener("resize", ask)
@@ -222,7 +224,7 @@ export function TasteDock({
 			if (part) watch?.observe(part)
 		if (!watch) ask()
 		return () => {
-			window.cancelAnimationFrame(frame)
+			pending?.disconnect()
 			window.removeEventListener("scroll", ask)
 			window.removeEventListener("resize", ask)
 			watch?.disconnect()
@@ -571,6 +573,11 @@ export function TasteDock({
 			<noscript>
 				<style>{".taste-dock{display:none}"}</style>
 			</noscript>
+			<span
+				ref={baseline}
+				aria-hidden
+				className="pointer-events-none fixed bottom-[var(--roll-foot)]"
+			/>
 			<aside
 				ref={box}
 				className="taste-dock"

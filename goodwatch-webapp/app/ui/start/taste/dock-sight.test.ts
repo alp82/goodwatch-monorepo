@@ -1,7 +1,7 @@
 // What the taste dock is for what the screen shows (dock-sight.ts `dockMode`).
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { type Sight, dockMode, sameSight } from "./dock-sight.ts"
+import { type Sight, dockMode, sameSight, sightAt } from "./dock-sight.ts"
 
 /** A first screen: the results' row in sight, the band below the fold. */
 const FIRST: Sight = {
@@ -71,4 +71,20 @@ test("two sights are the same when every answer is", () => {
 	assert.equal(sameSight(FIRST, { ...FIRST }), true)
 	for (const key of Object.keys(FIRST) as (keyof Sight)[])
 		assert.equal(sameSight(FIRST, { ...FIRST, [key]: !FIRST[key] }), false)
+})
+
+test("the observed dock baseline and landmarks determine whether the empty pill fits", () => {
+	const snapshot = {
+		baseline: 700,
+		wide: false,
+		rail: { top: 200, bottom: 620 },
+		card: { top: 220, bottom: 610 },
+		band: { top: 900, bottom: 1080 },
+		section: { top: 860, bottom: 1200 },
+	}
+	const heights = { pill: 44, tray: 210 }
+	const first = sightAt(snapshot, heights, null)
+	assert.equal(mode(first), "empty")
+	const covered = sightAt({ ...snapshot, card: { top: 550, bottom: 670 } }, heights, first)
+	assert.equal(mode(covered), "off")
 })
