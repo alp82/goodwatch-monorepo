@@ -102,6 +102,8 @@ Continue narrowly only if **the same at least 3/5 improved pages remain indexed 
 
 Similar gains in both arms or movement overlapping a core update suggest common recovery/reassessment; retain useful guidance without crediting or scaling treatment. Successful fresh crawls without retained indexing fail this small-rewrite business test. At eight weeks stop active SEO expansion: classify inadequate fresh-crawl exposure as **crawl-demand test inconclusive**, or adequate fetching without retention as **fetched but not retained**. Positive subthreshold results mean hold, not automatic expansion. Take #359's channel hold/drop decision; no automatic Experiment B. No reported discovery queries/engaged landings by the hard stop also means hold useful pages without further SEO expansion, even if indexing improves.
 
+December 9 deploy follow-up. At 10:01 UTC three movie responses exceeded the title-details deadline during a background profile refresh. The profile pool build now yields between batches. This changes shared process availability for both arms. Title content and cohort assignment are unchanged.
+
 ## Reading log
 
 | Actual reading date (UTC) | Phase | Indexed test / control | Fresh post-treatment crawls test / control | Query evidence / decision |

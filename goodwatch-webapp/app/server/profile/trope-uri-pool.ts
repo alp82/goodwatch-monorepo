@@ -1,8 +1,5 @@
-import {
-	type TropePageReferences,
-	mainTropeUrl,
-	tropePageUrl,
-} from "./trope-pages.ts"
+import { mapInSlices, timeSlice } from "../time-slice.ts"
+import { type TropePageReferences, mainTropeUrl, tropePageUrl } from "./trope-pages.ts"
 import {
 	type TropeLength,
 	type TropePool,
@@ -24,21 +21,12 @@ function associationPage(url: string | null, resolved: TropePageReferences) {
 			url: target ?? reference,
 			title: target ? entry?.title : null,
 		}
-	return target === reference
-		? { reference, url: target, title: entry?.title }
-		: null
+	return target === reference ? { reference, url: target, title: entry?.title } : null
 }
 
 /** Shared by pool construction and excerpt authorization. Unapproved routes keep their contextual identity. */
-export function tropeTarget(
-	name: string,
-	url: string | null,
-	resolved: TropePageReferences = {},
-) {
-	return (
-		associationPage(url, resolved)?.url ??
-		`label:${JSON.stringify([name, url ?? ""])}`
-	)
+export function tropeTarget(name: string, url: string | null, resolved: TropePageReferences = {}) {
+	return associationPage(url, resolved)?.url ?? `label:${JSON.stringify([name, url ?? ""])}`
 }
 
 /**
@@ -61,32 +49,31 @@ export function memoizedTropeTarget(resolved: TropePageReferences = {}) {
 }
 
 /** Group associations before applying the title-count threshold. A title contributes once to each target. */
-export function buildUriTropePool(
+export async function buildUriTropePool(
 	titles: TropeTitle[],
 	associations: TropeLength[],
 	resolved: TropePageReferences,
-): TropePool {
+): Promise<TropePool> {
+	const slice = timeSlice()
+	const pages = new Map<string, ReturnType<typeof associationPage>>()
 	const byTitle = new Map(
 		titles.map((t) => [
 			t.title.key,
-			new Map<
-				string,
-				{ length: number; labels: Set<string>; references: Set<string> }
-			>(),
+			new Map<string, { length: number; labels: Set<string>; references: Set<string> }>(),
 		]),
 	)
 	const names: Record<string, string> = {}
 	const labels = new Map<string, Set<string>>()
 	const references = new Map<string, Set<string>>()
-	function add(
-		key: string,
-		name: string,
-		url: string | null,
-		length: number | null,
-	) {
+	function add(key: string, name: string, url: string | null, length: number | null) {
 		const entries = byTitle.get(key)
 		if (!entries || !name) return
-		const id = tropeTarget(name, url, resolved)
+		let page = url ? pages.get(url) : null
+		if (url && page === undefined) {
+			page = associationPage(url, resolved)
+			pages.set(url, page)
+		}
+		const id = page?.url ?? `label:${JSON.stringify([name, url ?? ""])}`
 		const entry = entries.get(id) ?? {
 			length: 0,
 			labels: new Set<string>(),
@@ -102,19 +89,20 @@ export function buildUriTropePool(
 		const allReferences = references.get(id) ?? new Set<string>()
 		if (url) allReferences.add(url)
 		references.set(id, allReferences)
-		const title = associationPage(url, resolved)?.title
+		const title = page?.title
 		if (title) names[id] = title
 	}
-	for (const row of associations) add(row.key, row.name, row.url, row.length)
+	for (const row of associations) {
+		if (slice.due()) await slice.pause()
+		add(row.key, row.name, row.url, row.length)
+	}
 	// A stale title aggregate may contain a name for which no source row remains. Keep it honestly unresolved.
 	for (const t of titles) {
+		if (slice.due()) await slice.pause()
 		const found = new Set(
-			[...(byTitle.get(t.title.key)?.values() ?? [])].flatMap((e) => [
-				...e.labels,
-			]),
+			[...(byTitle.get(t.title.key)?.values() ?? [])].flatMap((e) => [...e.labels]),
 		)
-		for (const name of t.names)
-			if (!found.has(name)) add(t.title.key, name, null, 0)
+		for (const name of t.names) if (!found.has(name)) add(t.title.key, name, null, 0)
 	}
 	const counts = new Map<string, number>()
 	for (const entries of byTitle.values())
@@ -128,7 +116,7 @@ export function buildUriTropePool(
 		[],
 		{},
 	)
-	const pool = base.pool.map((t) => {
+	const pool = await mapInSlices(base.pool, (t) => {
 		const entries = byTitle.get(t.k) ?? new Map()
 		const selected = [...entries]
 			.filter(([id]) => index.has(id))
@@ -136,9 +124,7 @@ export function buildUriTropePool(
 		return {
 			...t,
 			r: selected.map(([id]) => index.get(id) ?? 0),
-			d: selected.map(([, entry]) =>
-				Math.round(defining(entry.length, entries.size) * 100),
-			),
+			d: selected.map(([, entry]) => Math.round(defining(entry.length, entries.size) * 100)),
 		}
 	})
 	return {
@@ -147,19 +133,13 @@ export function buildUriTropePool(
 		tropes: kept,
 		pool,
 		names: Object.fromEntries(
-			kept.map((id) => [
-				id,
-				names[id] ?? [...(labels.get(id) ?? new Set<string>())].sort()[0],
-			]),
+			kept.map((id) => [id, names[id] ?? [...(labels.get(id) ?? new Set<string>())].sort()[0]]),
 		),
 		labels: Object.fromEntries(
 			kept.map((id) => [id, [...(labels.get(id) ?? new Set<string>())].sort()]),
 		),
 		references: Object.fromEntries(
-			kept.map((id) => [
-				id,
-				[...(references.get(id) ?? new Set<string>())].sort(),
-			]),
+			kept.map((id) => [id, [...(references.get(id) ?? new Set<string>())].sort()]),
 		),
 		urls: Object.fromEntries(kept.map((id) => [id, tropePageUrl(id) ?? ""])),
 		descriptions: {},

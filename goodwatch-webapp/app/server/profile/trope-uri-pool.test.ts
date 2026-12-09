@@ -1,15 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { rankTropes } from "../../ui/profile/tropes/model.ts"
-import {
-	buildUriTropePool,
-	memoizedTropeTarget,
-	tropeTarget,
-} from "./trope-uri-pool.ts"
+import { buildUriTropePool, memoizedTropeTarget, tropeTarget } from "./trope-uri-pool.ts"
 import { type TropeTitle, defining, excerptParams } from "./tropes-model.ts"
 
-const url = (slug: string) =>
-	`https://tvtropes.org/pmwiki/pmwiki.php/Main/${slug}`
+const url = (slug: string) => `https://tvtropes.org/pmwiki/pmwiki.php/Main/${slug}`
 function titles(n = 3): TropeTitle[] {
 	return Array.from({ length: n }, (_, i) => ({
 		title: {
@@ -30,7 +25,7 @@ function titles(n = 3): TropeTitle[] {
 	}))
 }
 
-test("URI grouping precedes qualification and a movie with two contextual labels counts once", () => {
+test("URI grouping precedes qualification and a movie with two contextual labels counts once", async () => {
 	const a = url("OldOne")
 	const b = url("OldTwo")
 	const target = url("Actual")
@@ -41,7 +36,7 @@ test("URI grouping precedes qualification and a movie with two contextual labels
 		{ key: "movie-2", name: "Context one", url: a, length: 200 },
 		{ key: "movie-3", name: "Context two", url: b, length: 300 },
 	]
-	const pool = buildUriTropePool(titles(), associations, {
+	const pool = await buildUriTropePool(titles(), associations, {
 		[a]: { url: target, title: "Actual heading" },
 		[b]: { url: target, title: "Actual heading" },
 	})
@@ -56,7 +51,7 @@ test("URI grouping precedes qualification and a movie with two contextual labels
 	assert.equal(ranked[0].id, target)
 	assert.equal(new Set(ranked[0].top).size, 3)
 	assert.deepEqual(
-		buildUriTropePool(titles(), associations.slice().reverse(), {
+		await buildUriTropePool(titles(), associations.slice().reverse(), {
 			[a]: { url: target, title: "Actual heading" },
 			[b]: { url: target, title: "Actual heading" },
 		}),
@@ -64,10 +59,10 @@ test("URI grouping precedes qualification and a movie with two contextual labels
 	)
 })
 
-test("one contextual label pointing to different pages keeps separate identities", () => {
+test("one contextual label pointing to different pages keeps separate identities", async () => {
 	const a = url("First")
 	const b = url("Second")
-	const pool = buildUriTropePool(
+	const pool = await buildUriTropePool(
 		titles(),
 		titles().flatMap((t) =>
 			[a, b].map((u) => ({
@@ -90,10 +85,10 @@ test("one contextual label pointing to different pages keeps separate identities
 	)
 })
 
-test("unknown Main routes use honest labels and invalid/non-Main routes never borrow canonical metadata", () => {
+test("unknown Main routes use honest labels and invalid/non-Main routes never borrow canonical metadata", async () => {
 	const unknown = url("Unknown")
 	const wrong = "https://tvtropes.org/pmwiki/pmwiki.php/Film/Example"
-	const pool = buildUriTropePool(
+	const pool = await buildUriTropePool(
 		titles(),
 		titles().flatMap((t) => [
 			{ key: t.title.key, name: "Context", url: unknown, length: 100 },
@@ -109,20 +104,20 @@ test("unknown Main routes use honest labels and invalid/non-Main routes never bo
 	assert.equal(Object.values(pool.urls).filter(Boolean).length, 1)
 })
 
-test("long unresolved label/route identifiers stay fetchable while massive requests and oversized legacy labels are rejected", () => {
+test("long unresolved label/route identifiers stay fetchable while massive requests and oversized legacy labels are rejected", async () => {
 	const name = "N".repeat(300)
 	const route = `https://example.test/${"x".repeat(1000)}`
-	const pool = buildUriTropePool(
+	const pool = await buildUriTropePool(
 		titles(),
 		titles().map((t) => ({ key: t.title.key, name, url: route, length: 100 })),
 		{},
 	)
 	const id = pool.tropes[0]
 	assert.ok(id.length > 1200)
-	assert.deepEqual(
-		excerptParams(new URLSearchParams({ trope: id, keys: "movie-1" })),
-		{ trope: id, keys: ["movie-1"] },
-	)
+	assert.deepEqual(excerptParams(new URLSearchParams({ trope: id, keys: "movie-1" })), {
+		trope: id,
+		keys: ["movie-1"],
+	})
 	assert.equal(
 		excerptParams(
 			new URLSearchParams({
@@ -133,18 +128,16 @@ test("long unresolved label/route identifiers stay fetchable while massive reque
 		null,
 	)
 	assert.equal(
-		excerptParams(
-			new URLSearchParams({ trope: "x".repeat(301), keys: "movie-1" }),
-		),
+		excerptParams(new URLSearchParams({ trope: "x".repeat(301), keys: "movie-1" })),
 		null,
 	)
 })
 
-test("evidenced duplicated-origin source references resolve metadata but retain raw URL evidence for excerpts", () => {
+test("evidenced duplicated-origin source references resolve metadata but retain raw URL evidence for excerpts", async () => {
 	const reference = url("OldPage")
 	const malformed = `https://tvtropes.org${reference}`
 	const target = url("CanonicalPage")
-	const pool = buildUriTropePool(
+	const pool = await buildUriTropePool(
 		titles(),
 		titles().flatMap((t) => [
 			{ key: t.title.key, name: "Context A", url: malformed, length: 100 },
@@ -162,11 +155,10 @@ test("evidenced duplicated-origin source references resolve metadata but retain 
 	)
 })
 
-test("approved general source routes require known self identity; work/creator targets and unproven general redirects remain isolated", () => {
+test("approved general source routes require known self identity; work/creator targets and unproven general redirects remain isolated", async () => {
 	const original = url("Original")
 	const general = "https://tvtropes.org/pmwiki/pmwiki.php/Analysis/ObservedPage"
-	const otherGeneral =
-		"https://tvtropes.org/pmwiki/pmwiki.php/UsefulNotes/OtherPage"
+	const otherGeneral = "https://tvtropes.org/pmwiki/pmwiki.php/UsefulNotes/OtherPage"
 	const creator = "https://tvtropes.org/pmwiki/pmwiki.php/Creator/Someone"
 	const source = titles().map((t) => ({
 		key: t.title.key,
@@ -174,19 +166,19 @@ test("approved general source routes require known self identity; work/creator t
 		url: general,
 		length: 100,
 	}))
-	const unresolved = buildUriTropePool(titles(), source, {})
+	const unresolved = await buildUriTropePool(titles(), source, {})
 	assert.ok(unresolved.tropes[0].startsWith("label:"))
-	const known = buildUriTropePool(titles(), source, {
+	const known = await buildUriTropePool(titles(), source, {
 		[general]: { url: general, title: "Actual analysis heading" },
 	})
 	assert.deepEqual(known.tropes, [general])
 	assert.equal(known.urls[general], general)
-	const redirected = buildUriTropePool(titles(), source, {
+	const redirected = await buildUriTropePool(titles(), source, {
 		[general]: { url: otherGeneral, title: "Unproven redirect" },
 	})
 	assert.ok(redirected.tropes[0].startsWith("label:"))
 	assert.equal(redirected.names?.[redirected.tropes[0]], "Source label")
-	const unsafe = buildUriTropePool(
+	const unsafe = await buildUriTropePool(
 		titles(),
 		titles().map((t) => ({
 			key: t.title.key,
@@ -219,10 +211,7 @@ test("the memoized target answers exactly as tropeTarget, including repeated, un
 		["Thing", "https://tvtropes.org/pmwiki/pmwiki.php/UsefulNotes/Thing"],
 		["Work", "https://tvtropes.org/pmwiki/pmwiki.php/Film/Work"],
 		["Other work label", "https://tvtropes.org/pmwiki/pmwiki.php/Film/Work"],
-		[
-			"Doubled",
-			"https://tvtropes.orghttps://tvtropes.org/pmwiki/pmwiki.php/Main/Old",
-		],
+		["Doubled", "https://tvtropes.orghttps://tvtropes.org/pmwiki/pmwiki.php/Main/Old"],
 		["Empty", ""],
 		["None", null],
 		["None", null],

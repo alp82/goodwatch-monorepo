@@ -7,8 +7,7 @@ import { buildUriTropePool } from "./trope-uri-pool.ts"
 import { type CatalogRead, createTropesLoader } from "./tropes-data.ts"
 import type { TropePool, TropeTitle } from "./tropes-model.ts"
 import { tropesPreview, withPreviewDescriptions } from "./tropes-preview.ts"
-const url = (slug: string) =>
-	`https://tvtropes.org/pmwiki/pmwiki.php/Main/${slug}`
+const url = (slug: string) => `https://tvtropes.org/pmwiki/pmwiki.php/Main/${slug}`
 const user = (): UserData => ({
 	scores: {},
 	watchState: {},
@@ -80,10 +79,7 @@ test("production URI loader groups individually rare labels before qualification
 					},
 				]),
 			),
-		read: async <T extends {}>(
-			sql: string,
-			params: (string | number | Date)[],
-		) => {
+		read: async <T extends {}>(sql: string, params: (string | number | Date)[]) => {
 			calls.push(sql)
 			if (sql.includes("FROM show")) return []
 			if (sql.includes("AS length"))
@@ -114,16 +110,13 @@ test("production URI loader groups individually rare labels before qualification
 	assert.equal(writes, 1)
 	assert.ok(calls.some((sql) => sql.includes("AS length")))
 	fail = true
-	await assert.rejects(
-		loader.refreshProfileTropes("owner"),
-		/identity store down/,
-	)
+	await assert.rejects(loader.refreshProfileTropes("owner"), /identity store down/)
 	assert.equal(writes, 1)
 	assert.equal(full?.schema, 2)
 })
 
 test("URI excerpts authorize target/movie pairs and retain the actual contextual label without name guessing", async () => {
-	const pool = buildUriTropePool(
+	const pool = await buildUriTropePool(
 		titles,
 		titles.flatMap((t) => [
 			{ key: t.title.key, name: "Context A", url: a, length: 100 },
@@ -177,10 +170,7 @@ test("URI excerpts authorize target/movie pairs and retain the actual contextual
 		readDescriptions: async () => ({}),
 	})
 	assert.deepEqual(
-		await loader.loadProfileTropeExcerpts("owner", shell, target, [
-			"movie-1",
-			"movie-999",
-		]),
+		await loader.loadProfileTropeExcerpts("owner", shell, target, ["movie-1", "movie-999"]),
 		[
 			{
 				key: "movie-1",
@@ -193,9 +183,7 @@ test("URI excerpts authorize target/movie pairs and retain the actual contextual
 	assert.ok(calls[0].sql.includes("url IN (?,?)"))
 	assert.ok(!calls[0].sql.includes("match(name"))
 	assert.deepEqual(
-		await loader.loadProfileTropeExcerpts("owner", shell, "Actual title", [
-			"movie-1",
-		]),
+		await loader.loadProfileTropeExcerpts("owner", shell, "Actual title", ["movie-1"]),
 		[],
 	)
 	assert.equal(calls.length, 1)
@@ -203,22 +191,16 @@ test("URI excerpts authorize target/movie pairs and retain the actual contextual
 		...shell,
 		visibility: { ...DEFAULT_VISIBILITY, taste: "me" as const },
 	}
-	assert.deepEqual(
-		await loader.loadProfileTropeExcerpts("owner", hidden, target, ["movie-1"]),
-		[],
-	)
+	assert.deepEqual(await loader.loadProfileTropeExcerpts("owner", hidden, target, ["movie-1"]), [])
 	assert.equal(calls.length, 1)
 })
 
 test("large alias route unions use bounded excerpt batches", async () => {
 	const routes = Array.from({ length: 801 }, (_, i) => url(`Route${i}`))
 	const mappings = Object.fromEntries(
-		routes.map((reference) => [
-			reference,
-			{ url: target, title: "Actual title" },
-		]),
+		routes.map((reference) => [reference, { url: target, title: "Actual title" }]),
 	)
-	const pool = buildUriTropePool(
+	const pool = await buildUriTropePool(
 		titles,
 		titles.flatMap((t) =>
 			routes.map((reference) => ({
@@ -232,10 +214,7 @@ test("large alias route unions use bounded excerpt batches", async () => {
 	)
 	const calls: { sql: string; params: (string | number | Date)[] }[] = []
 	const loader = createTropesLoader({
-		read: async <T extends {}>(
-			sql: string,
-			params: (string | number | Date)[],
-		) => {
+		read: async <T extends {}>(sql: string, params: (string | number | Date)[]) => {
 			calls.push({ sql, params })
 			return [] as T[]
 		},
@@ -246,10 +225,7 @@ test("large alias route unions use bounded excerpt batches", async () => {
 		readDescriptions: async () => ({}),
 		resolveReferences: async () => ({}),
 	})
-	assert.deepEqual(
-		await loader.loadProfileTropeExcerpts("owner", shell, target, ["movie-1"]),
-		[],
-	)
+	assert.deepEqual(await loader.loadProfileTropeExcerpts("owner", shell, target, ["movie-1"]), [])
 	assert.equal(calls.length, 3)
 	assert.deepEqual(
 		calls.map((c) => c.params.length),
@@ -258,7 +234,7 @@ test("large alias route unions use bounded excerpt batches", async () => {
 })
 
 test("visible descriptions authorize owner target IDs, bound reads, refresh versions and isolate catalog failures from filters", async () => {
-	const pool = buildUriTropePool(
+	const pool = await buildUriTropePool(
 		titles,
 		titles.map((t) => ({
 			key: t.title.key,
@@ -287,9 +263,7 @@ test("visible descriptions authorize owner target IDs, bound reads, refresh vers
 			calls.push(ids)
 			if (failure) throw Error("optional catalog down")
 			assert.equal(options?.strict, true)
-			return Object.fromEntries(
-				ids.map((id) => [id, { url: id, title: heading, text }]),
-			)
+			return Object.fromEntries(ids.map((id) => [id, { url: id, title: heading, text }]))
 		},
 	})
 	const initial = await loader.loadProfileTropeDescriptions("owner", shell, [
@@ -301,24 +275,17 @@ test("visible descriptions authorize owner target IDs, bound reads, refresh vers
 	assert.deepEqual(Object.keys(initial.entries), [target])
 	text = "Definition two"
 	heading = "Corrected actual heading"
-	const updated = await loader.loadProfileTropeDescriptions("owner", shell, [
-		target,
-	])
+	const updated = await loader.loadProfileTropeDescriptions("owner", shell, [target])
 	assert.notEqual(initial.catalogVersion, updated.catalogVersion)
 	assert.equal(updated.entries[target].title, heading)
 	text = null
 	assert.equal(
-		(await loader.loadProfileTropeDescriptions("owner", shell, [target]))
-			.entries[target].text,
+		(await loader.loadProfileTropeDescriptions("owner", shell, [target])).entries[target].text,
 		null,
 	)
 	const before = calls.length
 	assert.deepEqual(
-		(
-			await loader.loadProfileTropeDescriptions("owner", shell, [
-				url("UnratedTarget"),
-			])
-		).entries,
+		(await loader.loadProfileTropeDescriptions("owner", shell, [url("UnratedTarget")])).entries,
 		{},
 	)
 	assert.deepEqual(
@@ -353,7 +320,7 @@ test("Main to Mohs targets retain canonical titles through ranking, first30, laz
 	const original = url("OneBigLie")
 	const canonical = "https://tvtropes.org/pmwiki/pmwiki.php/Mohs/OneBigLie"
 	const resolved = { [original]: { url: canonical, title: "One Big Lie" } }
-	const pool = buildUriTropePool(
+	const pool = await buildUriTropePool(
 		titles,
 		titles.map((t) => ({
 			key: t.title.key,
@@ -366,29 +333,20 @@ test("Main to Mohs targets retain canonical titles through ranking, first30, laz
 	assert.deepEqual(pool.tropes, [canonical])
 	assert.equal(pool.urls[canonical], canonical)
 	assert.equal(rankTropes(pool, pool.pool).ranked[0].name, "One Big Lie")
-	const visible = withPreviewDescriptions(
-		tropesPreview({ ...pool, seen: [] }),
-		{
-			[canonical]: {
-				url: canonical,
-				title: "One Big Lie",
-				text: "Actual observed Mohs general definition.",
-			},
+	const visible = withPreviewDescriptions(tropesPreview({ ...pool, seen: [] }), {
+		[canonical]: {
+			url: canonical,
+			title: "One Big Lie",
+			text: "Actual observed Mohs general definition.",
 		},
-	)
+	})
 	assert.equal(visible.ranked.length, 1)
 	assert.equal(visible.ranked[0].id, canonical)
-	assert.equal(
-		visible.ranked[0].description,
-		"Actual observed Mohs general definition.",
-	)
+	assert.equal(visible.ranked[0].description, "Actual observed Mohs general definition.")
 	assert.deepEqual(visible.ranked[0].labels, ["A contextual lie label"])
 	const reads: string[][] = []
 	const loader = createTropesLoader({
-		read: async <T extends {}>(
-			sql: string,
-			params: (string | number | Date)[],
-		) => {
+		read: async <T extends {}>(sql: string, params: (string | number | Date)[]) => {
 			assert.ok(sql.includes("url IN (?)"))
 			assert.ok(params.includes(original))
 			assert.ok(!params.includes(canonical))
@@ -433,10 +391,7 @@ test("Main to Mohs targets retain canonical titles through ranking, first30, laz
 	assert.deepEqual(reads, [[canonical]])
 	assert.equal(lazy.entries[canonical].title, "Updated One Big Lie")
 	assert.deepEqual(
-		await loader.loadProfileTropeExcerpts("owner", shell, canonical, [
-			"movie-1",
-			"movie-999",
-		]),
+		await loader.loadProfileTropeExcerpts("owner", shell, canonical, ["movie-1", "movie-999"]),
 		[
 			{
 				key: "movie-1",
