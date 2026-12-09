@@ -17,8 +17,7 @@ export const FRAME_STYLE = `
 
 /** The title page's section that holds More like this. */
 export const moreSection = (from: Element | null) =>
-	(from?.closest("section#more-like-this") ??
-		from?.closest("section")) as HTMLElement | null
+	(from?.closest("section#more-like-this") ?? from?.closest("section")) as HTMLElement | null
 
 /**
  * The bottom of the title bar: the site header's 64 px and the bar's own height, which on a phone holds the page's
@@ -26,11 +25,7 @@ export const moreSection = (from: Element | null) =>
  */
 export const barBottom = () => {
 	const bar = document.querySelector<HTMLElement>("[data-title-bar]")
-	return (
-		64 +
-		(bar?.offsetHeight ||
-			(window.matchMedia("(min-width: 1024px)").matches ? 48 : 52))
-	)
+	return 64 + (bar?.offsetHeight || (window.matchMedia("(min-width: 1024px)").matches ? 48 : 52))
 }
 
 export function takePage(from: HTMLElement): () => void {
@@ -45,18 +40,12 @@ export function takePage(from: HTMLElement): () => void {
 	while (at && at !== top && at.parentElement) {
 		// The page column in the page's grid: from its first row, so the rail beside it (two rows tall) never pushes it
 		// down while the section's content is still short.
-		if (getComputedStyle(at.parentElement).display === "grid")
-			mark(at, "data-shelves-rows")
+		if (getComputedStyle(at.parentElement).display === "grid") mark(at, "data-shelves-rows")
 		for (const sib of at.parentElement.children) {
 			if (sib === at || sib.hasAttribute("data-title-bar")) continue
 			const pos = getComputedStyle(sib).position
 			if (pos === "fixed" || pos === "absolute") continue
-			mark(
-				sib,
-				sib.tagName === "ASIDE"
-					? "data-shelves-hidden-phone"
-					: "data-shelves-hidden",
-			)
+			mark(sib, sib.tagName === "ASIDE" ? "data-shelves-hidden-phone" : "data-shelves-hidden")
 		}
 		at = at.parentElement
 	}
@@ -78,8 +67,7 @@ export function takePage(from: HTMLElement): () => void {
 /** Scrolls (instantly) so the section's header sits just under the title bar. */
 export function scrollSectionUnderBar(section: HTMLElement) {
 	const pt = Number.parseFloat(getComputedStyle(section).paddingTop) || 0
-	const y =
-		window.scrollY + section.getBoundingClientRect().top + pt - barBottom() - 20
+	const y = window.scrollY + section.getBoundingClientRect().top + pt - barBottom() - 20
 	window.scrollTo({
 		top: Math.max(0, y),
 		left: window.scrollX,
@@ -102,15 +90,7 @@ export function FrameBar({
 	onBack: () => void
 	end?: ReactNode
 }) {
-	return (
-		<SubPageHeader
-			poster={poster}
-			title={title}
-			crumbs={trail}
-			back={{ onBack }}
-			end={end}
-		/>
-	)
+	return <SubPageHeader poster={poster} title={title} crumbs={trail} back={{ onBack }} end={end} />
 }
 
 /** A shelf as the expanded view and the rail list it. */
@@ -120,5 +100,4 @@ export interface Tab {
 	title: string
 	count: number
 	posters: (string | null)[]
-	head: DOMRect | null
 }

@@ -95,6 +95,7 @@ For every such deployment, append the actual UTC deployment date/time, commit/ve
 | 2026-12-09 | `36619d257` and the accompanying image-field coverage | Public Remix documents publish fetchable TMDB image URLs in their serialized loader data. | Both arms receive the same sitewide change. |
 | 2026-12-09 verified on the primary page instance by 14:36 UTC | `6a42e6f5e`, profile refresh | The profile pool yields between batches after three movie requests hit a shared title-details deadline around 10:01 UTC. | Shared availability exposure for both arms. Concurrent database errors preclude attributing the incident solely to the pool. |
 | 2026-12-09 verified on the primary page instance by 14:39 UTC | `8fe6d5352`, initial layout | The shared footer, mobile dock and title shelves use browser observers for initial sizing. | Both arms receive the same client layout changes. |
+| 2026-12-09 follow-up prepared after the 14:39 UTC production benchmark | Shared title reading indicator and related shelves | Section visibility uses the browser layout already computed for resize notifications. Related shelf navigation no longer measures every heading when building the rail. | Shared client rendering change across both arms. |
 
 ## Decision rule
 

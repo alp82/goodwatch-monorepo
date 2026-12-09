@@ -112,22 +112,17 @@ const withShelf = (id: string | null) => {
 	return url.pathname + url.search + url.hash
 }
 
-const rectOf = (el: Element | null | undefined) =>
-	el?.getBoundingClientRect() ?? null
+const rectOf = (el: Element | null | undefined) => el?.getBoundingClientRect() ?? null
 const visibleOne = (sel: string) =>
-	[...document.querySelectorAll(sel)].find(
-		(el) => el.getBoundingClientRect().width > 0,
-	) ?? null
+	[...document.querySelectorAll(sel)].find((el) => el.getBoundingClientRect().width > 0) ?? null
 /** The title page's opener: its poster and title condense into the title bar. */
-const opener = () =>
-	document.querySelector("#overview h1")?.closest("header") ?? null
+const opener = () => document.querySelector("#overview h1")?.closest("header") ?? null
 const onScreen = (r: DOMRect | null) =>
 	!!r && r.bottom > 0 && r.top < window.innerHeight && r.width > 0
 
 /** Block `id` of the expanded view under `root`. */
 export const blockIn = (root: ParentNode | null | undefined, id: string) =>
-	root?.querySelector<HTMLElement>(`[data-shelf-block="${CSS.escape(id)}"]`) ??
-	null
+	root?.querySelector<HTMLElement>(`[data-shelf-block="${CSS.escape(id)}"]`) ?? null
 
 /** `el` moves from `from` to where it is now (translate, and scale when `scale`). */
 function flipFrom(
@@ -144,21 +139,14 @@ function flipFrom(
 	const s = opts.scale ? from.height / now.height : 1
 	;(el as HTMLElement).style.transformOrigin = "0 0"
 	return [
-		el.animate(
-			[
-				{ transform: `translate(${dx}px, ${dy}px) scale(${s})` },
-				{ transform: "none" },
-			],
-			{ duration: opts.duration ?? IN, easing: EASE },
-		),
+		el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: "none" }], {
+			duration: opts.duration ?? IN,
+			easing: EASE,
+		}),
 	]
 }
 
-const fadeIn = (
-	els: Iterable<Element>,
-	delay = IN * 0.25,
-	duration = IN * 0.75,
-) =>
+const fadeIn = (els: Iterable<Element>, delay = IN * 0.25, duration = IN * 0.75) =>
 	reducedMotion()
 		? []
 		: [...els].map((el) =>
@@ -224,13 +212,9 @@ export function ExpandProvider({
 	const tabsNow = useCallback(
 		(keep?: ReadonlySet<string>): Tab[] =>
 			[...entries.current.entries()]
-				.filter(
-					([id, e]) => e.el?.isConnected && (e.count > 0 || keep?.has(id)),
-				)
+				.filter(([id, e]) => e.el?.isConnected && (e.count > 0 || keep?.has(id)))
 				.sort(([, a], [, b]) =>
-					a.el &&
-					b.el &&
-					a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING
+					a.el && b.el && a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING
 						? -1
 						: 1,
 				)
@@ -240,17 +224,14 @@ export function ExpandProvider({
 					title: e.el?.querySelector("h3")?.textContent ?? "",
 					count: e.count,
 					posters: e.posters.slice(0, 3),
-					head: rectOf(e.el?.querySelector("[data-shelf-head]")),
 				})),
 		[],
 	)
 
 	const labelOf = (id: string) =>
-		entries.current.get(id)?.el?.querySelector("[data-shelf-kind]")
-			?.textContent ?? "More like this"
+		entries.current.get(id)?.el?.querySelector("[data-shelf-kind]")?.textContent ?? "More like this"
 
-	const sectionHeader = () =>
-		moreSection(root.current)?.querySelector(":scope > header") ?? null
+	const sectionHeader = () => moreSection(root.current)?.querySelector(":scope > header") ?? null
 
 	// --- open, close, hop --------------------------------------------------------------------------------------------
 
@@ -264,19 +245,16 @@ export function ExpandProvider({
 			window.history.pushState(window.history.state, "", withShelf(id))
 			pushed.current = true
 			rows.current = new Map(
-				[
-					...(root.current?.querySelectorAll<HTMLElement>("[data-shelf-row]") ??
-						[]),
-				].map((r) => [r, r.scrollLeft]),
+				[...(root.current?.querySelectorAll<HTMLElement>("[data-shelf-row]") ?? [])].map((r) => [
+					r,
+					r.scrollLeft,
+				]),
 			)
 			before.current = {
 				header: rectOf(sectionHeader()),
 				poster: rectOf(opener()?.querySelector("img")),
 				name: rectOf(opener()?.querySelector("h1")),
-				bar:
-					document
-						.querySelector("[data-title-bar]")
-						?.getAttribute("aria-hidden") === "false",
+				bar: document.querySelector("[data-title-bar]")?.getAttribute("aria-hidden") === "false",
 			}
 			pinned.current = true
 			setActive(id)
@@ -320,9 +298,7 @@ export function ExpandProvider({
 	const scrollToBlock = useCallback((id: string, smooth: boolean) => {
 		const el = blockIn(slotRef.current, id)
 		if (!el) return
-		const behavior = (
-			smooth && !reducedMotion() ? "smooth" : "instant"
-		) as ScrollBehavior
+		const behavior = (smooth && !reducedMotion() ? "smooth" : "instant") as ScrollBehavior
 		const section = moreSection(root.current)
 		const first = openRef.current?.tabs[0]?.id === id && section
 		const top = first
@@ -376,8 +352,7 @@ export function ExpandProvider({
 	useEffect(() => {
 		if (!opened) return
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key !== "Escape" || document.querySelector("[data-quick-view]"))
-				return
+			if (e.key !== "Escape" || document.querySelector("[data-quick-view]")) return
 			e.preventDefault()
 			close()
 		}
@@ -452,9 +427,7 @@ export function ExpandProvider({
 			let cancelled = false
 			settle(as).then(() => {
 				if (cancelled) return
-				setOpened((cur) =>
-					cur && cur.phase === "in" ? { ...cur, phase: "open" } : cur,
-				)
+				setOpened((cur) => (cur && cur.phase === "in" ? { ...cur, phase: "open" } : cur))
 				document
 					.querySelector<HTMLElement>("[data-sub-bar] [data-sub-bar-back]")
 					?.focus({ preventScroll: true })
@@ -491,9 +464,7 @@ export function ExpandProvider({
 				const poster = opener()?.querySelector("img")
 				const name = opener()?.querySelector("h1")
 				if (onScreen(rectOf(poster)))
-					as.push(
-						...flipFrom(poster, l.barPoster, { scale: true, duration: OUT }),
-					)
+					as.push(...flipFrom(poster, l.barPoster, { scale: true, duration: OUT }))
 				if (onScreen(rectOf(name)))
 					as.push(...flipFrom(name, l.barName, { scale: true, duration: OUT }))
 			}
@@ -512,9 +483,7 @@ export function ExpandProvider({
 	useEffect(() => {
 		const f = requestAnimationFrame(() =>
 			shelfBridge.set({
-				shelves: (openRef.current?.tabs ?? tabsNow()).map(
-					({ head: _h, ...t }) => t,
-				),
+				shelves: openRef.current?.tabs ?? tabsNow(),
 				opened: opened ? (active ?? opened.id) : null,
 				open: (id) => open(id),
 				hop,
@@ -551,18 +520,7 @@ export function ExpandProvider({
 			pinned.current = false
 		}
 		const onKey = (e: KeyboardEvent) => {
-			if (
-				[
-					"ArrowDown",
-					"ArrowUp",
-					"PageDown",
-					"PageUp",
-					"Home",
-					"End",
-					" ",
-				].includes(e.key)
-			)
-				free()
+			if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key)) free()
 		}
 		// A drag on the scrollbar: a press outside the page's content.
 		const onDown = (e: PointerEvent) => {
@@ -580,12 +538,7 @@ export function ExpandProvider({
 		}
 	}, [!!opened])
 	const spyKeys = reading ? opened.tabs.map((t) => t.id) : []
-	const spied = useSpy(
-		spyKeys,
-		(k) => blockIn(slot, k),
-		reading ? barBottom() : 0,
-		reading,
-	)
+	const spied = useSpy(spyKeys, (k) => blockIn(slot, k), reading ? barBottom() : 0, reading)
 	useEffect(() => {
 		if (!spied || pinned.current || !openRef.current) return
 		setActive(spied)

@@ -41,33 +41,20 @@ export function useReading(
 			const view = Math.max(1, vh - offset)
 			// A section counts as read once its end passes the reading line, 40% down the window.
 			const line = Math.max(offset + 40, vh * 0.4)
-			const atEnd =
-				window.innerHeight + window.scrollY >=
-				document.documentElement.scrollHeight - 4
+			const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
 			const visible: string[] = []
 			let current: string | null = null
 			for (const id of ids) {
 				const el = document.getElementById(id)
 				if (!el) continue
 				const r = el.getBoundingClientRect()
-				const shown = Math.max(
-					0,
-					Math.min(r.bottom, vh) - Math.max(r.top, offset),
-				)
-				if (
-					shown >= view * minWindowShare ||
-					(r.height > 0 && shown >= r.height * minSectionShare)
-				)
+				const shown = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, offset))
+				if (shown >= view * minWindowShare || (r.height > 0 && shown >= r.height * minSectionShare))
 					visible.push(id)
 				if (r.top <= line) current = id
-				const p = atEnd
-					? 1
-					: Math.min(1, Math.max(0, (line - r.top) / Math.max(1, r.height)))
-				for (const bar of document.querySelectorAll<HTMLElement>(
-					`[data-read-progress="${id}"]`,
-				))
-					bar.style.transform =
-						bar.dataset.readAxis === "y" ? `scaleY(${p})` : `scaleX(${p})`
+				const p = atEnd ? 1 : Math.min(1, Math.max(0, (line - r.top) / Math.max(1, r.height)))
+				for (const bar of document.querySelectorAll<HTMLElement>(`[data-read-progress="${id}"]`))
+					bar.style.transform = bar.dataset.readAxis === "y" ? `scaleY(${p})` : `scaleX(${p})`
 			}
 			if (atEnd && ids.length) current = ids[ids.length - 1]
 			const next = `${visible.join(",")}|${current}`
@@ -79,11 +66,13 @@ export function useReading(
 		const onScroll = () => {
 			if (!frame) frame = requestAnimationFrame(read)
 		}
-		read()
 		window.addEventListener("scroll", onScroll, { passive: true })
 		window.addEventListener("resize", onScroll)
 		// Sections that load late (the related map, the cast) change heights without a scroll.
-		const ro = new ResizeObserver(onScroll)
+		const ro = new ResizeObserver(() => {
+			if (frame) cancelAnimationFrame(frame)
+			read()
+		})
 		ro.observe(document.body)
 		return () => {
 			if (frame) cancelAnimationFrame(frame)
@@ -96,9 +85,7 @@ export function useReading(
 }
 
 const smooth = (): ScrollBehavior =>
-	window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-		? "auto"
-		: "smooth"
+	window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
 
 /**
  * Scrolls to a section and puts it in the address. Every section is laid out first (below-fold.tsx), so the jump lands
@@ -127,10 +114,9 @@ export function useOnScreen(id: string, topOffset = 64): boolean {
 	useEffect(() => {
 		const el = document.getElementById(id)
 		if (!el) return
-		const io = new IntersectionObserver(
-			([entry]) => setOn(entry.isIntersecting),
-			{ rootMargin: `-${topOffset}px 0px 0px 0px` },
-		)
+		const io = new IntersectionObserver(([entry]) => setOn(entry.isIntersecting), {
+			rootMargin: `-${topOffset}px 0px 0px 0px`,
+		})
 		io.observe(el)
 		return () => io.disconnect()
 	}, [id, topOffset])
