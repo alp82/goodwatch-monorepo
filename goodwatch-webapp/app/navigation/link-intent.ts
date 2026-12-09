@@ -4,8 +4,7 @@
 // - A press (pointer or touch down) starts at once: on a phone it's the first sign of a tap.
 // - Phones (no hover): when scrolling stops for SCROLL_IDLE_MS, the title and person links fully on screen nearest
 //   its center, up to VIEWPORT_LINKS.
-// - On first paint the destination is still speculative. Fetch only visible title/person data after load.
-//   Once the reader scrolls, also warm the visible page types' code at low priority.
+// A stationary landing page needs only its own data. A scroll, focus or press identifies the next destination.
 import { VIEWPORT_LINK_SELECTOR } from "./cached-routes"
 import {
 	type PrefetchTrigger,
@@ -18,7 +17,6 @@ import { nearestLinks } from "./viewport-links"
 
 export const HOVER_DELAY_MS = 60
 export const SCROLL_IDLE_MS = 300
-export const WARM_DELAY_MS = 2000
 
 type IntentElement = HTMLAnchorElement | HTMLButtonElement
 const intentHref = (element: IntentElement) =>
@@ -50,7 +48,7 @@ const inSkippedContent = (element: Element) =>
 	typeof element.checkVisibility === "function" &&
 	!element.checkVisibility({ contentVisibilityAuto: true })
 
-function prefetchVisible(warmCode: boolean) {
+function prefetchVisible() {
 	const links = [...document.querySelectorAll<HTMLAnchorElement>(VIEWPORT_LINK_SELECTOR)]
 		.filter((anchor) => linkOf(anchor) === anchor && !inSkippedContent(anchor))
 		.map((anchor) => ({
@@ -60,20 +58,8 @@ function prefetchVisible(warmCode: boolean) {
 	const viewport = { width: window.innerWidth, height: window.innerHeight }
 	for (const href of nearestLinks(links, viewport)) {
 		const url = prefetchableUrl(href)
-		if (url) prefetchPage(url, "viewport", { warmCode })
+		if (url) prefetchPage(url, "viewport")
 	}
-}
-
-// Safari has no requestIdleCallback.
-const idle = (callback: () => void) => {
-	if (typeof window.requestIdleCallback === "function")
-		window.requestIdleCallback(callback, { timeout: 5000 })
-	else setTimeout(callback, 200)
-}
-
-function afterLoad(callback: () => void) {
-	if (document.readyState === "complete") callback()
-	else window.addEventListener("load", callback, { once: true })
 }
 
 let installed = false
@@ -137,17 +123,11 @@ export function installLinkIntent(): void {
 		let scrollTimer: number | undefined
 		const schedule = () => {
 			window.clearTimeout(scrollTimer)
-			scrollTimer = window.setTimeout(() => prefetchVisible(true), SCROLL_IDLE_MS)
+			scrollTimer = window.setTimeout(() => prefetchVisible(), SCROLL_IDLE_MS)
 		}
 		document.addEventListener("scroll", schedule, {
 			capture: true,
 			passive: true,
 		})
 	}
-
-	// Only what a phone shows is speculative: its data, and the code of those page types (instant-navigation.ts).
-	// Warming every catalog route's code here competed with an active navigation and downloaded unrelated page
-	// types on every landing page.
-	if (phone)
-		afterLoad(() => window.setTimeout(() => idle(() => prefetchVisible(false)), WARM_DELAY_MS))
 }

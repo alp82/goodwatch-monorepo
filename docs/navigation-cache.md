@@ -70,7 +70,7 @@ Remix doesn't prefetch data for routes with a `clientLoader`, so the site does i
 - Mouse: a hover that rests 60 ms. Leaving the link first cancels it.
 - Keyboard: focus.
 - Press: `pointerdown` of a mouse, touch, or pen starts at once. On a phone this is the first sign of a tap.
-- Phones (`(hover: none)`): when scrolling stops for 300 ms, and once after load, the four title and person links fully on screen nearest its center.
+- Phones (`(hover: none)`): when scrolling stops for 300 ms, the four title and person links fully on screen nearest its center.
 
 The prefetch resolves the URL with the router's routes, and fetches `?_data=<route id>` for each cached route the navigation would load, as Remix decides it (a route that stays loads again only when the query changes and its `shouldRevalidate` agrees). Press, hover, and focus also add `modulepreload` links for the route's code; a phone's viewport prefetch queues them at low priority.
 
