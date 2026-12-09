@@ -1,5 +1,6 @@
 // The Imports page's "Your AI app" source, on the server: what the member's AI app changed through the MCP server
 // since the member opened that source, with posters, and Undo all for those changes.
+import type { ConsentApp } from "~/utils/mcp-connect"
 import { listConnectedApps } from "~/server/auth/connected-apps.server"
 import { execute, query } from "~/utils/crate"
 import {
@@ -21,10 +22,7 @@ export interface AiActivityTitle extends AiTitleChange {
 export interface AiActivityResponse extends Omit<AiActivity, "titles"> {
 	titles: AiActivityTitle[]
 	/** The member's connected AI app with the latest use, or null when none is connected or it can't be read. */
-	app: {
-		name: string
-		kind: "claude" | "claude-code" | "chatgpt" | null
-	} | null
+	app: Pick<ConsentApp, "name" | "kind"> | null
 	/** False only when the member's connected apps were read and there are none. */
 	connected: boolean
 }
@@ -57,13 +55,11 @@ async function readRows(userId: string, since: number) {
 			[userId, new Date(since)],
 		),
 	])
-	return [...calls, ...undos].map(
-		(row): AiActionRow => ({
-			action_id: row.action_id,
-			created_at: new Date(row.created_at).getTime(),
-			result: row.result,
-		}),
-	)
+	return [...calls, ...undos].map((row): AiActionRow => ({
+		action_id: row.action_id,
+		created_at: new Date(row.created_at).getTime(),
+		result: row.result,
+	}))
 }
 
 async function posters(titles: AiTitleChange[]) {
@@ -85,9 +81,7 @@ async function connection(request: Request) {
 	const apps = await listConnectedApps(request).catch(() => null)
 	if (apps === null) return { connected: true, app: null }
 	const latest = [...apps].sort((a, b) =>
-		(b.lastUsedAt ?? b.connectedAt).localeCompare(
-			a.lastUsedAt ?? a.connectedAt,
-		),
+		(b.lastUsedAt ?? b.connectedAt).localeCompare(a.lastUsedAt ?? a.connectedAt),
 	)[0]
 	return {
 		connected: apps.length > 0,
@@ -100,10 +94,7 @@ export async function readAiActivity(
 	userId: string,
 	since: number,
 ): Promise<AiActivityResponse> {
-	const [rows, link] = await Promise.all([
-		readRows(userId, since),
-		connection(request),
-	])
+	const [rows, link] = await Promise.all([readRows(userId, since), connection(request)])
 	const activity = summarizeAiActions(rows)
 	const found = await posters(activity.titles)
 	return {
@@ -126,11 +117,7 @@ export async function undoAiActivity(
 	const origin = new URL(request.url).origin
 	const { writeMemberTool } = await import("~/server/mcp/writes.server")
 	for (const batchId of activity.batches) {
-		if (
-			activity.undone.includes(batchId) ||
-			activity.undoIncomplete.includes(batchId)
-		)
-			continue
+		if (activity.undone.includes(batchId) || activity.undoIncomplete.includes(batchId)) continue
 		await writeMemberTool(userId, origin, "undo_watch", {
 			action_id: `imports-undo:${batchId}`,
 			batch_id: batchId,
