@@ -4,7 +4,6 @@
 // the other ranking is a numbered list of title links there, which only a browser without scripts lays out. Both best-of lists are
 // also one link away under the rail. The posters are the rails' cards (RailCard), with the standard card actions.
 import { Link } from "@remix-run/react"
-import { useHydrated } from "~/utils/hydrated"
 import { titlePath } from "~/utils/helpers"
 import { canonicalMediaTitle } from "~/utils/media-presentation"
 import { useState } from "react"
@@ -31,7 +30,7 @@ const KINDS: { kind: BrowseKind; label: string }[] = [
 
 export function TopTen({ top }: { top: Record<BrowseKind, StartTitle[]> }) {
 	const [kind, setKind] = useState<BrowseKind>(top.movie.length ? "movie" : "show")
-	const interactive = useHydrated()
+	const [switched, setSwitched] = useState(false)
 	const navs: Record<BrowseKind, RailNav> = {
 		movie: useRailNav(),
 		show: useRailNav(),
@@ -40,6 +39,7 @@ export function TopTen({ top }: { top: Record<BrowseKind, StartTitle[]> }) {
 	if (!kinds.length) return null
 	const choose = (next: BrowseKind) => {
 		if (next === kind) return
+		setSwitched(true)
 		setKind(next)
 		// The other list starts at its first card.
 		navs[next].reset()
@@ -69,9 +69,8 @@ export function TopTen({ top }: { top: Record<BrowseKind, StartTitle[]> }) {
 			<div className="sb-swap">
 				{kinds.map((option) => {
 					const away = option.kind !== kind
-					if (away && !interactive) {
-						// Only a browser without scripts lays this out; with scripts the hidden rail arrives as the page starts,
-						// in the same grid cell as the shown one, so nothing moves.
+					if (away && !switched) {
+						// Keep the other ranking as HTML links until the visitor first switches tabs.
 						return (
 							<noscript key={option.kind}>
 								<div className="sb-other-ranking">
