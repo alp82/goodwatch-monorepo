@@ -294,3 +294,23 @@ test("the complete SSR document only exposes CDN poster URLs and the client reco
 	assert.equal(title.poster_path, POSTER)
 	assert.deepEqual(title.posters, [POSTER])
 })
+
+test("document image aliases round-trip without changing local assets or existing CDN URLs", () => {
+	const original = {
+		hero: POSTER,
+		portrait: POSTER,
+		photo: "/avatar.jpg",
+		posters: [POSTER, null],
+		poster_path: "https://image.tmdb.org/t/p/w342" + POSTER,
+		title: POSTER,
+	}
+	const data = structuredClone(original)
+	documentImages(data)
+	assert.deepEqual(data.hero, { tmdbDocumentImage: "https://image.tmdb.org/t/p/w780" + POSTER })
+	assert.deepEqual(data.portrait, { tmdbDocumentImage: "https://image.tmdb.org/t/p/w185" + POSTER })
+	assert.equal(data.photo, original.photo)
+	assert.equal(data.poster_path, original.poster_path)
+	assert.equal(data.title, original.title)
+	documentImages(data, true)
+	assert.deepEqual(data, original)
+})

@@ -3,7 +3,8 @@
 // consumer's original value before hydration. Existing absolute URLs pass through unchanged.
 import { TMDB_IMAGE_BASE } from "./tmdb-image.ts"
 
-const imageField = /^(?:poster|backdrop|profile|logo|still|file|photo)(?:s|_path|Path)?$/
+const imageField =
+	/^(?:(?:poster|backdrop|profile|logo|still|file|photo)(?:s|_path|Path)?|hero|p|b|portrait|image)$/
 const imageFile = /^\/[a-zA-Z0-9]{20,32}\.(?:jpg|jpeg|png|webp|svg)$/
 const prefix = TMDB_IMAGE_BASE + "/"
 type RecordData = Record<string, unknown>
@@ -16,7 +17,7 @@ export function documentImages(data: unknown, restore = false, field = ""): void
 		const name = Array.isArray(data) ? field : key
 		if (imageField.test(name)) {
 			if (!restore && typeof value === "string" && imageFile.test(value)) {
-				const size = name.startsWith("backdrop") || name.startsWith("still") ? "w780" : "w185"
+				const size = /^(?:backdrop|still|hero$|b$)/.test(name) ? "w780" : "w185"
 				obj[key] = { tmdbDocumentImage: prefix + size + value }
 				continue
 			}
