@@ -5,11 +5,7 @@
 // While the opener's stage plays and the reader is down the page, a split button takes the right side: Pause/Play at
 // one fixed width, then "Now playing · Trailer 2 ↑", the way back to the video.
 import { ArrowUpIcon, StarIcon } from "@heroicons/react/24/outline"
-import {
-	PauseIcon,
-	PlayIcon,
-	StarIcon as StarSolid,
-} from "@heroicons/react/24/solid"
+import { PauseIcon, PlayIcon, StarIcon as StarSolid } from "@heroicons/react/24/solid"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { TmdbImage } from "~/ui/TmdbImage"
@@ -29,13 +25,18 @@ type Media = MovieResult | ShowResult
 export function FitLine({
 	options,
 	className = "",
-}: { options: string[]; className?: string }) {
+	visible = true,
+}: {
+	options: string[]
+	className?: string
+	visible?: boolean
+}) {
 	const box = useRef<HTMLSpanElement>(null)
 	const [pick, setPick] = useState(0)
 	const key = options.join("|")
 	useEffect(() => {
 		const el = box.current
-		if (!el) return
+		if (!el || !visible) return
 		const measure = () => {
 			const width = el.clientWidth
 			if (!width) return
@@ -43,12 +44,11 @@ export function FitLine({
 			const i = probes.findIndex((p) => p.offsetWidth <= width + 0.5)
 			setPick(i < 0 ? probes.length - 1 : i)
 		}
-		measure()
 		const ro = new ResizeObserver(measure)
 		ro.observe(el)
-		document.fonts?.ready.then(measure).catch(() => {})
+		if (document.fonts?.status === "loading") document.fonts.ready.then(measure).catch(() => {})
 		return () => ro.disconnect()
-	}, [key])
+	}, [key, visible])
 	return (
 		<span
 			ref={box}
@@ -78,11 +78,7 @@ function YouChip({ media, onClick }: { media: Media; onClick: () => void }) {
 			type="button"
 			onClick={onClick}
 			aria-label={
-				scored
-					? `Your score ${a.score}. Change it`
-					: a.seen
-						? "Seen. Rate it"
-						: "Rate it"
+				scored ? `Your score ${a.score}. Change it` : a.seen ? "Seen. Rate it" : "Rate it"
 			}
 			className="flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-white/[0.06] px-2.5 text-xs font-semibold text-white ring-1 ring-white/10 hover:bg-white/10"
 		>
@@ -130,24 +126,18 @@ export function TitleBar({
 	const toYou = () =>
 		document.getElementById(youId)?.scrollIntoView({
 			block: "center",
-			behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-				? "auto"
-				: "smooth",
+			behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
 		})
 	const meta = fitMeta(media, country)
 	const now = useNowPlaying()
-	const running = now
-		? now.state === "playing" || now.state === "loading"
-		: false
+	const running = now ? now.state === "playing" || now.state === "loading" : false
 	return (
 		<div
 			data-title-bar
 			aria-hidden={!shown}
 			{...(shown ? {} : { inert: "" })}
 			className={`follow-phone-bar fixed inset-x-0 top-16 z-30 border-b border-white/10 bg-stone-950 shadow-[0_8px_24px_rgba(0,0,0,.45)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none ${
-				shown
-					? "translate-y-0 opacity-100"
-					: "pointer-events-none -translate-y-2 opacity-0"
+				shown ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
 			}`}
 		>
 			<div className="mx-auto flex h-[52px] max-w-[88rem] items-center gap-2 pl-3 pr-2 lg:h-12 lg:gap-3 lg:px-8">
@@ -173,6 +163,7 @@ export function TitleBar({
 							className="truncate text-sm font-semibold text-white lg:max-w-[50%] lg:shrink-0 lg:text-[15px]"
 						/>
 						<FitLine
+							visible={shown}
 							options={meta}
 							className="flex-1 text-[11px] text-gray-400 lg:text-[13px]"
 						/>
@@ -196,14 +187,9 @@ export function TitleBar({
 							) : (
 								<PlayIcon className="h-4 w-4 shrink-0" />
 							)}
-							<span className="max-lg:sr-only">
-								{running ? "Pause" : "Play"}
-							</span>
+							<span className="max-lg:sr-only">{running ? "Pause" : "Play"}</span>
 						</button>
-						<span
-							aria-hidden="true"
-							className="my-2 w-px shrink-0 bg-black/20"
-						/>
+						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-black/20" />
 						<button
 							type="button"
 							onClick={now.back}

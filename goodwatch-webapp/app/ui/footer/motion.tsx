@@ -25,12 +25,16 @@ export function useFooterView<T extends Element>() {
 	useEffect(() => {
 		const element = ref.current
 		if (!element) return
-		const top = element.getBoundingClientRect().top
-		setRevealed(top < window.innerHeight ? "shown" : "waiting")
 		const observer = new IntersectionObserver(
 			([entry]) => {
 				setOnScreen(entry.isIntersecting)
-				if (entry.isIntersecting) setRevealed("shown")
+				setRevealed((previous) =>
+					entry.isIntersecting ||
+					previous === "shown" ||
+					(previous === "server" && entry.boundingClientRect.top < window.innerHeight)
+						? "shown"
+						: "waiting",
+				)
 			},
 			{ rootMargin: "0px 0px -10% 0px" },
 		)

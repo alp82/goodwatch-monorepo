@@ -104,6 +104,8 @@ Similar gains in both arms or movement overlapping a core update suggest common 
 
 December 9 deploy follow-up. At 10:01 UTC three movie responses exceeded the title-details deadline during a background profile refresh. The profile pool build now yields between batches. This changes shared process availability for both arms. Title content and cohort assignment are unchanged.
 
+December 9 layout follow-up. The shared footer and mobile dock read their first geometry from browser observers. Title shelves and the title bar use the first resize observation for their initial measurements. Both arms receive the same client rendering changes.
+
 ## Reading log
 
 | Actual reading date (UTC) | Phase | Indexed test / control | Fresh post-treatment crawls test / control | Query evidence / decision |

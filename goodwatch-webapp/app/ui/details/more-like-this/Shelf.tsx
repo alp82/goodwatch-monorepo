@@ -6,15 +6,7 @@
 // Inside the ExpandProvider (expanded-view.tsx) a shelf with more than its row shows gets a See more, which opens the
 // expanded view, and the shelf's block there (ExpandedShelves.tsx) is portalled into it.
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/20/solid"
-import {
-	type ReactNode,
-	Suspense,
-	lazy,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react"
+import { type ReactNode, Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { MovieTvCard } from "~/ui/MovieTvCard"
 import { CAPTION } from "~/ui/details/page-ui"
 import { StepButton } from "~/ui/row-arrows"
@@ -137,14 +129,15 @@ export function Shelf({
 	useEffect(() => {
 		const el = row.current
 		if (!el) return
-		measure()
 		const ro = new ResizeObserver(measure)
 		ro.observe(el)
 		return () => ro.disconnect()
 	}, [measure, titles.length])
+	const previousList = useRef(listKey)
 	// A new answer starts at its first card.
 	useEffect(() => {
-		row.current?.scrollTo({ left: 0 })
+		if (previousList.current !== listKey) row.current?.scrollTo({ left: 0 })
+		previousList.current = listKey
 	}, [listKey])
 	const step = (d: -1 | 1) => {
 		const el = row.current
@@ -179,11 +172,7 @@ export function Shelf({
 					{action}
 					{/* See more only when there is more to see than the row already shows. */}
 					{x && seeAll && titles.length > 0 && scrolls && (
-						<button
-							type="button"
-							onClick={() => x.open(id)}
-							className={SEE_ALL}
-						>
+						<button type="button" onClick={() => x.open(id)} className={SEE_ALL}>
 							See more
 							<span className="text-xs font-normal text-gray-400 tabular-nums">
 								{titles.length}
@@ -192,18 +181,10 @@ export function Shelf({
 					)}
 					{scrolls && (
 						<div className="hidden items-center gap-1 lg:flex">
-							<StepButton
-								label="Previous titles"
-								disabled={edges.start}
-								onClick={() => step(-1)}
-							>
+							<StepButton label="Previous titles" disabled={edges.start} onClick={() => step(-1)}>
 								<ChevronLeftIcon className="h-5 w-5" />
 							</StepButton>
-							<StepButton
-								label="More titles"
-								disabled={edges.end}
-								onClick={() => step(1)}
-							>
+							<StepButton label="More titles" disabled={edges.end} onClick={() => step(1)}>
 								<ChevronRightIcon className="h-5 w-5" />
 							</StepButton>
 						</div>
@@ -239,9 +220,7 @@ export function Shelf({
 								aria-current={here ? "page" : undefined}
 								className={`relative min-w-0 shrink-0 snap-start ${ITEM}`}
 							>
-								<div
-									className={`relative ${here ? "pointer-events-none" : ""}`}
-								>
+								<div className={`relative ${here ? "pointer-events-none" : ""}`}>
 									<MovieTvCard
 										mediaType={t.type}
 										posterSizes={SHELF_POSTER_SIZES}
@@ -259,8 +238,7 @@ export function Shelf({
 										aria-hidden="true"
 										className="pointer-events-none absolute -inset-1 rounded-xl ring-2 ring-amber-400 transition-opacity duration-200"
 										style={{
-											opacity:
-												here || (open !== null && openable[open] === t) ? 1 : 0,
+											opacity: here || (open !== null && openable[open] === t) ? 1 : 0,
 										}}
 									/>
 								</div>

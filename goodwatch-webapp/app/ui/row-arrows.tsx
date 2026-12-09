@@ -22,7 +22,6 @@ export function useStepRow<T extends HTMLElement>(deps: unknown[] = []) {
 	useEffect(() => {
 		const el = ref.current
 		if (!el) return
-		measure()
 		const ro = new ResizeObserver(measure)
 		ro.observe(el)
 		return () => ro.disconnect()
@@ -57,11 +56,7 @@ export function RowArrows({
 			>
 				<ChevronLeftIcon className="h-5 w-5" />
 			</StepButton>
-			<StepButton
-				label={`More ${label}`}
-				disabled={row.edges.end}
-				onClick={() => row.step(1)}
-			>
+			<StepButton label={`More ${label}`} disabled={row.edges.end} onClick={() => row.step(1)}>
 				<ChevronRightIcon className="h-5 w-5" />
 			</StepButton>
 		</div>

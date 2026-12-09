@@ -95,15 +95,14 @@ export function MobileDock({ strip }: { strip?: ReactNode } = {}) {
 		const element = dock.current
 		if (!element) return
 		const root = document.documentElement
-		const publish = () => {
-			const height = element.getBoundingClientRect().height
+		const publish: ResizeObserverCallback = ([entry]) => {
+			const height = entry.borderBoxSize?.[0]?.blockSize ?? element.getBoundingClientRect().height
 			// The standalone dock is CSS-hidden while a page supplies its own complete dock.
 			if (height || window.matchMedia("(min-width: 1024px)").matches)
 				root.style.setProperty("--nav-dock-height", `${height}px`)
 		}
-		publish()
 		const observer = new ResizeObserver(publish)
-		observer.observe(element)
+		observer.observe(element, { box: "border-box" })
 		return () => {
 			observer.disconnect()
 			root.style.removeProperty("--nav-dock-height")

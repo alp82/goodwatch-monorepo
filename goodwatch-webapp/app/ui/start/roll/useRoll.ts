@@ -283,7 +283,7 @@ export function useRoll(
 		}
 		const arrivals = readArrivals()
 		const moving =
-			!!first && window.scrollY < ARRIVAL_SCROLL && arrivedBefore(first.id, arrivals, shared)
+			!!first && arrivedBefore(first.id, arrivals, shared) && window.scrollY < ARRIVAL_SCROLL
 		const arrive = (from: readonly Roll[]) => {
 			const fresh = moving ? arrivalRoll(first, from, arrivals, shared) : null
 			if (fresh) {
