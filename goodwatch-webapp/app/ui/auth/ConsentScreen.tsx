@@ -48,7 +48,7 @@ export function ConsentScreen({ view }: { view: ConsentView }) {
 	const [leaving, setLeaving] = useState<"allow" | "deny" | null>(null)
 	const [access, setAccess] = useState<Access>("write")
 	// The signed query goes back with the answer; the action checks it again.
-	const { pathname, search } = useLocation()
+	const { search } = useLocation()
 	// An unverified app's name is only what it calls itself, so its Allow doesn't repeat it.
 	const allowLabel = !app.verified
 		? "Allow"
@@ -96,12 +96,12 @@ export function ConsentScreen({ view }: { view: ConsentView }) {
 						</div>
 					</>
 				)}
-				{/* A plain post: the answer is a redirect to the app, which the browser follows. Deny comes first, so the
+				{/* A plain post to auth.mcp.answer.ts, whose page sends the browser on to the app. Deny comes first, so the
 				    Enter key never allows; the column shows Allow on top. */}
 				<Form
 					id="mcp-consent"
 					method="post"
-					action={pathname + search}
+					action={`/auth/mcp/answer${search}`}
 					reloadDocument
 					className={leaving ? "hidden" : "flex flex-col-reverse gap-3 sm:pt-1"}
 				>

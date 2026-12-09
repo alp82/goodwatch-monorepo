@@ -17,6 +17,7 @@ export default defineConfig({
 					route("api/auth/*", "routes/api.auth.$.ts")
 					route("sign-in", "../../../app/routes/sign-in.tsx")
 					route("auth/mcp/consent", "../../../app/routes/auth.mcp.consent.tsx")
+					route("auth/mcp/answer", "../../../app/routes/auth.mcp.answer.ts")
 					route(
 						".well-known/oauth-protected-resource/*",
 						"../../../app/routes/[.well-known].oauth-protected-resource.$.ts",

@@ -348,3 +348,46 @@ export async function connectingApp(request: Request): Promise<ConnectState | nu
 		return null
 	}
 }
+
+const escapeHtml = (text: string) =>
+	text.replace(
+		/[&<>"']/g,
+		(c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+	)
+
+/** The answer to Allow or Deny as the browser should see it. The consent form's post ends here, on a page of our own,
+ * and that page sends the browser on to the app. Browsers check the page's form-action on every redirect after a form
+ * post, the app's own redirects included, and an app's callback can move on anywhere (Cursor's www.cursor.com goes to
+ * cursor.com and on into Cursor), so a redirect chain that starts at the form stopped members on the consent page. A
+ * navigation this page starts isn't a form submission, so form-action doesn't apply. A redirect within GoodWatch (to
+ * sign in) and any error pass through unchanged. */
+export function handOffToApp(answer: Response, request: Request): Response {
+	const location = answer.headers.get("Location")
+	if (answer.status < 300 || answer.status >= 400 || !location) return answer
+	let target: URL
+	try {
+		target = new URL(location, request.url)
+	} catch {
+		return answer
+	}
+	if (target.origin === new URL(request.url).origin) return answer
+	const href = target.href
+	const where = ["127.0.0.1", "localhost", "[::1]"].includes(target.hostname)
+		? "the app"
+		: target.protocol === "https:" || target.protocol === "http:"
+			? target.hostname
+			: "the app"
+	const nonce = crypto.randomUUID().replace(/-/g, "")
+	const headers = new Headers({
+		"Content-Type": "text/html; charset=utf-8",
+		"Cache-Control": "private, no-store",
+		"Referrer-Policy": "no-referrer",
+		"X-Content-Type-Options": "nosniff",
+		"X-Frame-Options": "DENY",
+		"Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`,
+	})
+	for (const cookie of answer.headers.getSetCookie()) headers.append("Set-Cookie", cookie)
+	const safeHref = escapeHtml(href)
+	const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta http-equiv="refresh" content="0;url=${safeHref}"><title>Back to ${escapeHtml(where)} | GoodWatch</title><style nonce="${nonce}">body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#030712;color:#9ca3af;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:1.25rem;box-sizing:border-box}a{color:#f59e0b}</style></head><body><p>Taking you back to ${escapeHtml(where)}…<br>If it opened in an app, you can close this tab. Nothing happened? <a href="${safeHref}">Continue</a></p><script nonce="${nonce}">location.replace(${JSON.stringify(href).replace(/</g, "\\u003c")})</script></body></html>`
+	return new Response(body, { status: 200, headers })
+}
