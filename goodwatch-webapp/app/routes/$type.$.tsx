@@ -1,3 +1,4 @@
+import { categoryPagePath } from "~/domain/browse/window"
 import { boundedFilterLoader } from "~/server/filter-loader.server"
 // Every Browse address below a kind (`/movies/moods/cozy`, `/all/moods/cozy/comedy?with=trope:final-girl`,
 // `/movies/streaming/us/netflix`, ...). An old address answers 301 straight to its final new address
@@ -148,7 +149,10 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 				(address.parts.length === 1 ? copyFor(kind, lead.family, lead.slug)?.lede : null) ??
 				data.dz.lede ??
 				"",
-			canonical: canonicalPath(address),
+			canonical:
+				address.page && address.parts.length === 1 && categoryPagePath(pathname)
+					? canonicalPath({ ...address, page: undefined }) + "?page=" + address.page
+					: canonicalPath(address),
 			indexable: isIndexable(address, count) && !namesWrittenTrope(address),
 		}
 	}

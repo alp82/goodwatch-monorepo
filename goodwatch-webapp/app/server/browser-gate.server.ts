@@ -1,3 +1,4 @@
+import { categoryPagePath } from "../domain/browse/window.ts"
 import { parseFilterTarget } from "./filter-query.server.ts"
 import { checkFilterFlood, type FilterFloodAnswer } from "./filter-flood.server.ts"
 import { checkPersonRequest, type PersonAnswer } from "./person-request.server.ts"
@@ -178,7 +179,11 @@ export function putGateFirst(
 		if (request.method === "GET" || request.method === "HEAD") {
 			try {
 				const target = parseFilterTarget(request.url ?? "/")
-				if (target?.filtered) response.setHeader("X-Robots-Tag", "noindex, follow")
+				const pagination =
+					target &&
+					categoryPagePath(target.path) &&
+					/^page=(?:[2-9]|[1-4]\d|50)$/.test(target.location.slice(target.path.length + 1))
+				if (target?.filtered && !pagination) response.setHeader("X-Robots-Tag", "noindex, follow")
 				if (target) {
 					const data = target.query.has("_data")
 					const peek = target.query.has("peek")

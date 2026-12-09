@@ -15,7 +15,7 @@ import { FOCUS, PANEL, ShowMark, isMixed } from "~/ui/browse/index"
 import { EASE, GLIDE_T, QUICK_T } from "~/ui/browse/motion"
 import { useSteps } from "~/ui/browse/dials/Tuner"
 import { SteerRows } from "~/ui/browse/place/SteerRows"
-import { WINDOW } from "~/domain/browse/window"
+import { CATEGORY_STEP, WINDOW, categoryPagePath } from "~/domain/browse/window"
 import { type Props, useMoodTuner } from "~/ui/browse/place/shared"
 import { type SteerModel, type SteerRow, Token, useSteer } from "~/ui/browse/place/Steer"
 import { withoutCrudeNames } from "~/domain/tropes/crude"
@@ -24,7 +24,7 @@ import { TropeNames } from "~/ui/tropes/TropeName"
 const GAP = 14
 /** The block's height from `lg`: one screen under the sticky bars, never tiny, never a wall. */
 const BLOCK_H = "max(560px, min(1100px, calc(100svh - var(--browse-head-top, 4rem) - 1.5rem)))"
-const PHONE_PAGE = 12
+
 const SORTS = [DISCOVER_SORTS.popular, DISCOVER_SORTS.top, DISCOVER_SORTS.newest]
 
 // ---------------------------------------------------------------------------------------------------------
@@ -292,7 +292,7 @@ export function Stage({
 	useEffect(() => setLocal(0), [stepsKey])
 
 	const wide = fit !== null
-	const per = Math.min(WINDOW, measured ?? (wide ? 15 : PHONE_PAGE))
+	const per = Math.min(WINDOW, measured ?? (wide ? 15 : CATEGORY_STEP))
 	const at = ranked ? local : steer.at
 	const total = ranked ? ranked.length : list.total
 	const shown = ranked ? ranked.slice(at, at + per) : list.titles.slice(0, measured ?? WINDOW)
@@ -301,7 +301,12 @@ export function Stage({
 	const nextAt = at + per
 	const hasPrev = at > 0
 	const hasNext = nextAt < reach
-	const atTo = (n: number) => model.link(address, { at: n > 0 ? String(n) : undefined })
+	const atTo = (n: number) => {
+		const path = model.link(address, { at: undefined })
+		if (categoryPagePath(path) && n % CATEGORY_STEP === 0 && n / CATEGORY_STEP < 50)
+			return n ? path + "?page=" + (1 + n / CATEGORY_STEP) : path
+		return model.link(address, { at: n > 0 ? String(n) : undefined })
+	}
 	const range =
 		total === 0
 			? ""

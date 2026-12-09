@@ -13,6 +13,18 @@ Disallow: /shows/*?
 Disallow: /all?
 Disallow: /all/*?
 
+Allow: /movies/moods/*?page=*$
+Disallow: /movies/moods/*?page=*&*
+Disallow: /movies/moods/*/*?page=*
+Allow: /movies/genres/*?page=*$
+Disallow: /movies/genres/*?page=*&*
+Disallow: /movies/genres/*/*?page=*
+Allow: /shows/moods/*?page=*$
+Disallow: /shows/moods/*?page=*&*
+Disallow: /shows/moods/*/*?page=*
+Allow: /shows/genres/*?page=*$
+Disallow: /shows/genres/*?page=*&*
+Disallow: /shows/genres/*/*?page=*
 Allow: /
 
 Sitemap: https://goodwatch.app/sitemaps/sitemap.xml

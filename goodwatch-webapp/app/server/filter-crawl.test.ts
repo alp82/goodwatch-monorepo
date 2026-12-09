@@ -65,6 +65,7 @@ test("successful filtered documents and loaders get noindex follow; canonical pa
 		for (const path of [
 			"/movies/top?year=2020",
 			"/movies/top?_data=x&year=2020",
+			"/movies/moods/scary?page=2&sort=top",
 			"/movies/moods/funny?at=10&sort=top&_data=routes%2F%24type.%24",
 			"/person/example?genre=Drama",
 		]) {
@@ -83,6 +84,8 @@ test("successful filtered documents and loaders get noindex follow; canonical pa
 			"/robots.txt",
 			"/sitemaps/sitemap.xml",
 			"/movies/top?_data=x",
+			"/movies/moods/scary?page=2",
+			"/shows/genres/drama?page=3&_data=routes",
 		]) {
 			const response = await fetch(origin + path)
 			assert.equal(response.status, 200)

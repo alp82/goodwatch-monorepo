@@ -17,7 +17,8 @@ import { loadPlaceContent } from "~/server/browse/place-data.server"
 import { cachedPage } from "./page-cache.server"
 import { tropeMembersVersion } from "./trope-members.server"
 import { pageTropeBySlug } from "./written-tropes.server"
-import { WINDOW } from "~/domain/browse/window"
+import { CATEGORY_STEP, WINDOW, categoryPagePath } from "~/domain/browse/window"
+import { requireCategoryPage } from "../category-page.server"
 import { mapBreathing } from "./breathe"
 
 export type DialsPlace = Extract<DialsData, { view: "place" }>
@@ -235,7 +236,8 @@ async function buildPlacePage(args: BrowseLoadArgs): Promise<BuiltPlacePage> {
 	const from = fromIn?.slug ?? null
 	const without = (x?: Ingredient) => (x ? parts.filter((p) => p !== x) : parts)
 	const extra: Ingredient[] = []
-	const at = Math.max(0, Math.min(25 * WINDOW - 1, Math.floor(Number(q.get("at")) || 0)))
+	const pageOffset = categoryPagePath(url.pathname) ? ((address.page ?? 1) - 1) * CATEGORY_STEP : 0
+	const at = Math.max(0, Math.min(25 * WINDOW - 1, Math.floor(Number(q.get("at")) || pageOffset)))
 
 	// The place's content first: its essentials take the best-known titles. The first dial is the intensity, so the
 	// content's own list (which would narrow to a band) is not used.
@@ -379,6 +381,7 @@ async function buildPlacePage(args: BrowseLoadArgs): Promise<BuiltPlacePage> {
 		},
 		at,
 	)
+	if (pageOffset && !atlas.viewer.member) requireCategoryPage(address.page ?? 1, list.titles)
 	// "About this selection": each part in one line, and the moods the whole selection leans to (its share in each
 	// mood against the mood's share overall), for the lattice glyph on the About control.
 	const familyWord: Record<Family, string> = {
