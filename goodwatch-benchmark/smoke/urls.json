@@ -224,7 +224,7 @@
       "client": "bot",
       "header": { "x-robots-tag": "^(?!.*[Nn][Oo][Ii][Nn][Dd][Ee][Xx]).*$" },
       "notContains": ["name=\"robots\" content=\"noindex"],
-      "html": { "title": "Scary Movies" },
+      "html": { "title": "Scary movies" },
       "contains": ["<link rel=\"canonical\" href=\"https://goodwatch.app/movies/moods/scary?page=2\"/>"],
       "guards": "The second page of a category page lists other titles, so its canonical address names the page and not the first one."
     },
