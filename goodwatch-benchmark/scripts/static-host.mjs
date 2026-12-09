@@ -19,7 +19,7 @@ export function buildFilesInHtml(html, siteOrigin) {
     if (!address) continue;
     try {
       const url = new URL((address[1] ?? address[2] ?? address[3]).replace(/&amp;/g, "&"), siteOrigin);
-      if (["http:", "https:"].includes(url.protocol) && /^\/assets\/[^/]+\.js$/.test(url.pathname)) urls.push(url);
+      if (["http:", "https:"].includes(url.protocol) && /^\/assets\/[^/]+\.(?:css|js)$/.test(url.pathname)) urls.push(url);
     } catch {
       // Ignore malformed addresses; the caller reports when no build file was found.
     }

@@ -5,7 +5,7 @@
   "defaults": { "client": "browser", "cookie": true, "expect": [200] },
   "static": {
     "entry": "home",
-    "pattern": "^/assets/[A-Za-z0-9._-]+\\.js$",
+    "pattern": "^/assets/[A-Za-z0-9._-]+\\.(?:js|css)$",
     "maxAge": 31536000,
     "guards": "The static hostname serves the deployed build with CORS and CDN cache headers, and never serves the home page."
   },
@@ -101,26 +101,29 @@
     },
     {
       "id": "person-filtered-no-cookie",
-      "path": "/person/138-quentin-tarantino?department=Directing",
+      "path": "/person/138-quentin-tarantino?role=Directing",
+      "publicFilterChallenge": true,
       "cookie": false,
-      "expect": [403],
+      "expect": [429],
       "contains": ["gw_browser=1", "location.reload()"],
       "header": { "cache-control": "no-store" },
-      "guards": "The gate for the endless filtered person URLs: a browser without the cookie gets the small check page, which no cache may store."
+      "guards": "A first visit to a filtered person page gets the non-cacheable origin flood check."
     },
     {
       "id": "person-filtered-with-cookie",
-      "path": "/person/138-quentin-tarantino?department=Directing",
+      "path": "/person/138-quentin-tarantino?role=Directing",
+      "publicFilterChallenge": true,
       "html": { "title": "Quentin Tarantino", "h1": "Quentin Tarantino", "minTitleLinks": 1 },
-      "guards": "90aa853c: with the cookie, the filtered person page itself answers."
+      "guards": "A visitor with the browser cookie can open the supported role filter at origin."
     },
     {
       "id": "person-filtered-crawler",
-      "path": "/person/138-quentin-tarantino?department=Directing",
+      "path": "/person/138-quentin-tarantino?role=Directing",
+      "publicFilterChallenge": true,
       "client": "bot",
-      "expect": [301],
-      "header": { "location": "^/person/138-quentin-tarantino$" },
-      "guards": "A crawler that names itself is sent to the unfiltered person page."
+      "expect": [429],
+      "header": { "gw-filter-flood": "^check$", "cache-control": "no-store" },
+      "guards": "An unverified non-search crawler without a browser cookie is limited by the filter flood policy."
     },
     {
       "id": "discover",
@@ -210,7 +213,7 @@
       "id": "type-hub",
       "path": "/movies",
       "client": "bot",
-      "html": { "title": "Best Movies" },
+      "html": { "title": "Movies by mood, genre, era, and place" },
       "contains": ["<link rel=\"canonical\" href=\"https://goodwatch.app/movies\"/>"],
       "notContains": ["application/ld+json\">{}<"],
       "guards": "A hub without structured data has no JSON-LD block, not an empty one. It also shows that the 404 for unknown paths didn't take the hubs with it."
@@ -285,9 +288,9 @@
     },
     {
       "id": "api-related-panel",
-      "path": "/api/related?tmdbId=603&sourceMediaType=movie&fingerprintKey=futuristic&sourceFingerprintScore=10",
-      "json": { "arrays": ["movies", "shows"], "minItems": 1 },
-      "guards": "A related titles panel other than the default one. The page requests it when a visitor selects a panel, so no server render covers it."
+      "path": "/api/related-map?key=m603",
+      "json": { "keys": ["c", "fl"], "arrays": ["n"], "minItems": 1 },
+      "guards": "The interactive related map loads a title pack when a visitor explores a node. The pack must contain nodes and their category data."
     },
     {
       "id": "api-search-config",

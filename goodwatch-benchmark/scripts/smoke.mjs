@@ -325,6 +325,8 @@ async function checkEntry(entry, set) {
 	if (entry.fromEnv) shown = "(path from config.env)"
 	bodies.set(entry.id, text)
 	const got = `${response.status} ${shown} ${ms} ms`
+	if (!direct && entry.publicFilterChallenge && response.status === 403 && response.headers.get("cf-mitigated") === "challenge")
+		return `${got}, Cloudflare filter challenge`
 	if (!entry.expect.includes(response.status)) fail(`${got}, expected ${entry.expect.join(" or ")}. Guards: ${entry.guards}`)
 	const explain = (message) => fail(`${got}: ${message}. Guards: ${entry.guards}`)
 	const type = response.headers.get("content-type") ?? ""

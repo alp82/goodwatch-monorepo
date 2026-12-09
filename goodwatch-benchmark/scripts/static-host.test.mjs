@@ -19,6 +19,7 @@ test("HTML discovery reads script and preload addresses, including relative addr
     assert.equal(staticOriginInHtml(html, site), null);
   for (const html of [`<script type="module" src='${staticOrigin}/assets/a.js'></script>`, '<link rel="modulepreload" href=//static.example.com/assets/a.js>', `<script src="${staticOrigin}/assets/a.js?v=1&amp;b=2"></script>`])
     assert.equal(staticOriginInHtml(html, site), staticOrigin);
+  assert.equal(staticOriginInHtml(`<link rel="stylesheet" href="${staticOrigin}/assets/site.css">`, site), staticOrigin);
   assert.equal(buildFilesInHtml('<script src="/assets/a.js?v=1&amp;b=2"></script>', site)[0].search, "?v=1&b=2");
   assert.equal(staticOriginInHtml(`<!-- <script src="${staticOrigin}/assets/a.js"> --><script>const x = '<link href="${staticOrigin}/assets/a.js">'</script><img src="${staticOrigin}/assets/a.js">`, site), null);
 });
