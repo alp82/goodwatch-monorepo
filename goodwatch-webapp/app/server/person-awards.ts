@@ -1,8 +1,4 @@
-import {
-	type AwardDisplayRow,
-	type TitleAwards,
-	summarizeTitleAwards,
-} from "./title-awards.ts"
+import { type AwardDisplayRow, type TitleAwards, summarizeTitleAwards } from "./title-awards.ts"
 
 export interface AwardWork {
 	name: string
@@ -30,9 +26,7 @@ export interface PersonAwards {
 	note: string
 }
 
-export function summarizePersonAwards(
-	rows: readonly PersonAwardRow[],
-): PersonAwards | undefined {
+export function summarizePersonAwards(rows: readonly PersonAwardRow[]): PersonAwards | undefined {
 	if (!rows.length) return undefined
 	const ordered = [...rows].sort(
 		(a, b) =>
@@ -73,9 +67,7 @@ export function summarizePersonAwards(
 						credit_id: p.credit_id,
 						media_type: p.media_type,
 						media_tmdb_id: p.media_tmdb_id,
-						...(typeof p.character_name === "string"
-							? { character_name: p.character_name }
-							: {}),
+						...(typeof p.character_name === "string" ? { character_name: p.character_name } : {}),
 					}))
 		} catch {
 			/* Optional character evidence cannot erase an award. */
@@ -89,4 +81,24 @@ export function summarizePersonAwards(
 				note: "Reported results for this person. Coverage is incomplete; these results don't establish award totals.",
 			}
 		: undefined
+}
+
+/** Keep the evidence records in the awards API. The person document renders names and attribution. */
+export function pagePersonAwards(awards: PersonAwards | null | undefined) {
+	if (!awards) return undefined
+	return {
+		note: awards.note,
+		results: awards.results.map(
+			({ award, category, year, won, sources, ceremony, works, portrayals }) => ({
+				award,
+				category,
+				year,
+				won,
+				sources,
+				ceremony,
+				works: works.map(({ name }) => ({ name })),
+				portrayals: portrayals.map(({ character_name }) => ({ character_name })),
+			}),
+		),
+	}
 }

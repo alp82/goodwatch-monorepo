@@ -22,6 +22,7 @@ import {
 } from "~/server/crawlers.server"
 import type { DiscoverResult } from "~/server/discover.server"
 import { presentCatalogLoader } from "~/server/media-payload.server"
+import { pagePersonAwards } from "~/server/person-awards"
 import { getPersonAwards } from "~/server/person-awards.server"
 import { normalizePersonQuery } from "~/server/person-query.server"
 import {
@@ -98,7 +99,15 @@ async function canonicalLoader({ params, request }: LoaderFunctionArgs) {
 
 	const filters = parseGridFilters(url.searchParams)
 	const { items, facets, ofAnyType } = applyGridFilters(profile.credits, filters)
-	const slim = ({ fingerprint, essence_tags, genres, ...c }: PersonCredit) => c
+	const slim = ({
+		fingerprint: _fingerprint,
+		essence_tags: _essence_tags,
+		genres: _genres,
+		weight: _weight,
+		billing: _billing,
+		popularity: _popularity,
+		...c
+	}: PersonCredit) => c
 	const groups = groupTitles(items, filters, PER_GROUP).map((g) => ({
 		...g,
 		items: g.items.map(slim),
@@ -121,7 +130,7 @@ async function canonicalLoader({ params, request }: LoaderFunctionArgs) {
 	])
 	const { credits, ...rest } = profile
 	const data = {
-		profile: rest,
+		profile: { ...rest, collaborators: rest.collaborators.slice(0, 12) },
 		traitLabels: personTraitLabels(rest.signature, filters.trait),
 		filters,
 		facets,
@@ -130,7 +139,7 @@ async function canonicalLoader({ params, request }: LoaderFunctionArgs) {
 		groups,
 		knownFor: knownFor.map(slim),
 		characters: characters ?? [],
-		awards: awards ?? undefined,
+		awards: pagePersonAwards(awards),
 	}
 	// Without the Characters shelf (a failed read) the page is incomplete: no cache may keep it (ADR 0007).
 	return characters && awards !== null

@@ -1,7 +1,7 @@
-import type { PersonAwards } from "~/server/person-awards"
+import type { pagePersonAwards } from "~/server/person-awards"
 import { SectionHeading } from "~/ui/heading"
 
-export function AwardsShelf({ awards }: { awards: PersonAwards | undefined }) {
+export function AwardsShelf({ awards }: { awards: ReturnType<typeof pagePersonAwards> }) {
 	if (!awards?.results.length) return null
 	return (
 		<section aria-label="Awards" className="space-y-3">
