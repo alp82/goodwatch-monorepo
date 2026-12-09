@@ -44,7 +44,7 @@ import { startNewPagesRefresh } from "~/server/new-on-services.server"
 import { startHotCards } from "~/server/og-image/hot-cards.server"
 import { configurePageCache, pageCacheWants, startPageCache } from "~/server/page-cache.server"
 import { startProcessStats } from "~/server/process-stats.server"
-import { withoutRelatedMapMarkup } from "~/server/related-map-handoff"
+import { documentHandoff } from "~/server/related-map-handoff"
 import { logProcessRole, processRole } from "~/server/role.server"
 import { startRollPool } from "~/server/start-page/roll-pool.server"
 import { startStallProfiler } from "~/server/stall-profiler.server"
@@ -152,7 +152,7 @@ export default function handleRequest(
 	// The document holds the related map's markup once: the page data that Remix writes into it leaves it out, whatever
 	// the request's headers say (see related-map-handoff.ts).
 	const context = {
-		...withoutRelatedMapMarkup(remixContext),
+		...documentHandoff(remixContext),
 		manifest: manifestForBase(remixContext.manifest, assetBase),
 	}
 	return renderWithAssetBase(assetBase, () =>

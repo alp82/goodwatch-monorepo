@@ -6,6 +6,7 @@ import { hydrateRoot } from "react-dom/client"
 import { loadShellCode } from "~/app"
 import { installWriteWatch } from "~/navigation/instant-navigation"
 import { assetBase, manifestAt } from "~/utils/asset-url"
+import { documentImages } from "~/utils/document-images"
 import { setBrowserCookie } from "~/utils/browser-cookie"
 import { type HydrationWindow, loadHydrationCode } from "~/utils/hydration-code"
 import { installLoaderRetry } from "~/utils/loader-request-retry"
@@ -25,11 +26,13 @@ installWriteWatch()
 
 // The root loader's data as the server embedded it: which shell parts the page shows.
 type RootData = { user?: unknown }
-const rootData = (
+const loaderData = (
 	window as unknown as {
 		__remixContext?: { state?: { loaderData?: { root?: RootData } } }
 	}
-).__remixContext?.state?.loaderData?.root
+).__remixContext?.state?.loaderData
+documentImages(loaderData, true)
+const rootData = loaderData?.root
 
 // Without the root's data the page is the error page, and nothing is known about its shell.
 const shellCode = rootData

@@ -9,7 +9,8 @@ import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { SHARED_PAGE_CACHE_CONTROL, applyCachePolicy } from "./cache-identity.server.ts"
 import { createPageCache, putPageCacheFirst } from "./page-cache.server.ts"
-import { withoutRelatedMapMarkup } from "./related-map-handoff.ts"
+import { documentImages } from "../utils/document-images.ts"
+import { documentHandoff } from "./related-map-handoff.ts"
 
 // A real Remix document render behind the real page cache. The title route's loader answers as the title pages' do:
 // its data carries the related map's markup for every request (relatedMapData in related-map.server.ts). The entry
@@ -22,7 +23,11 @@ const CHROME =
 const CLIENTS: Record<string, Record<string, string>> = {
 	curl: { "user-agent": "curl/8.10.1", accept: "*/*" },
 	// A link preview or a script with a browser's user agent and no navigation headers.
-	fetchWithBrowserAgent: { "user-agent": CHROME, accept: "*/*", "accept-language": "en-US,en;q=0.9" },
+	fetchWithBrowserAgent: {
+		"user-agent": CHROME,
+		accept: "*/*",
+		"accept-language": "en-US,en;q=0.9",
+	},
 	browser: {
 		"user-agent": CHROME,
 		accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
@@ -47,6 +52,8 @@ function Root() {
 		createElement("body", null, createElement(Outlet), createElement(Scripts)),
 	)
 }
+const POSTER = "/3bhkrj58Vtu7enYsRolD1fZdja1.jpg"
+
 function Title() {
 	const data = useLoaderData<{ relatedMap: { html?: string } }>()
 	return createElement("section", {
@@ -82,10 +89,10 @@ async function site(t: TestContext) {
 		request: Request,
 		status: number,
 		headers: Headers,
-		remixContext: Parameters<typeof withoutRelatedMapMarkup>[0],
+		remixContext: Parameters<typeof documentHandoff>[0],
 	) {
 		renders++
-		const context = withoutRelatedMapMarkup(remixContext)
+		const context = documentHandoff(remixContext)
 		const html = `<!DOCTYPE html>${renderToString(
 			createElement(RemixServer, { context: context as never, url: request.url }),
 		)}`
@@ -107,7 +114,11 @@ async function site(t: TestContext) {
 			root: route("root", undefined, "", { default: Root }),
 			"routes/title": route("routes/title", "root", "movie/:key", {
 				default: Title,
-				loader: () => ({ relatedMap: { script: null, html: MARKUP } }),
+				loader: () => ({
+					poster_path: POSTER,
+					posters: [POSTER],
+					relatedMap: { script: null, html: MARKUP },
+				}),
 			}),
 		},
 		assets: {
@@ -125,7 +136,9 @@ async function site(t: TestContext) {
 		const headers = new Headers()
 		for (const [name, value] of Object.entries(incoming.headers))
 			if (typeof value === "string") headers.set(name, value)
-		const response = await remix(new Request(`http://${incoming.headers.host}${incoming.url}`, { headers }))
+		const response = await remix(
+			new Request(`http://${incoming.headers.host}${incoming.url}`, { headers }),
+		)
 		outgoing.writeHead(response.status, Object.fromEntries(response.headers))
 		outgoing.end(Buffer.from(await response.arrayBuffer()))
 	})
@@ -153,7 +166,10 @@ async function site(t: TestContext) {
 						const body = Buffer.concat(parts)
 						resolve({
 							cache: String(res.headers["gw-page-cache"] ?? ""),
-							html: (res.headers["content-encoding"] === "br" ? brotliDecompressSync(body) : body).toString(),
+							html: (res.headers["content-encoding"] === "br"
+								? brotliDecompressSync(body)
+								: body
+							).toString(),
 						})
 					})
 				},
@@ -163,7 +179,8 @@ async function site(t: TestContext) {
 		})
 	// The page cache compresses a stored page after the response: wait until it is stored.
 	const settle = async () => {
-		for (let i = 0; i < 200 && cache.stats().flights > 0; i++) await new Promise((r) => setTimeout(r, 5))
+		for (let i = 0; i < 200 && cache.stats().flights > 0; i++)
+			await new Promise((r) => setTimeout(r, 5))
 	}
 	const visit = async (client: string) => {
 		const answer = await get(client)
@@ -174,7 +191,8 @@ async function site(t: TestContext) {
 }
 
 const copies = (html: string, text: string) => html.split(text).length - 1
-const pageData = (html: string) => html.match(/window\.__remixContext = (.*?);<\/script>/s)?.[1] ?? ""
+const pageData = (html: string) =>
+	html.match(/window\.__remixContext = (.*?);<\/script>/s)?.[1] ?? ""
 
 /** The page a later browser and Googlebot get after `first` visited twice, which stores the page. */
 async function laterPages(t: TestContext, first: string[]) {
@@ -186,7 +204,12 @@ async function laterPages(t: TestContext, first: string[]) {
 }
 
 test("a page stored from a non-browser request is the lean page every later browser and Googlebot get", async (t) => {
-	const nonBrowserFirst = await laterPages(t, ["curl", "curl", "fetchWithBrowserAgent", "fetchWithBrowserAgent"])
+	const nonBrowserFirst = await laterPages(t, [
+		"curl",
+		"curl",
+		"fetchWithBrowserAgent",
+		"fetchWithBrowserAgent",
+	])
 	const browserFirst = await laterPages(t, ["browser", "browser", "googlebot", "googlebot"])
 	for (const order of [nonBrowserFirst, browserFirst])
 		for (const page of [order.browser, order.googlebot]) {
@@ -203,7 +226,9 @@ test("a page stored from a non-browser request is the lean page every later brow
 
 test("every document render leaves the markup out of the page data, whatever the request's headers", async (t) => {
 	const s = await site(t)
-	const pages = await Promise.all(Object.keys(CLIENTS).map((client) => s.get(client, `/movie/1-a?${client}`)))
+	const pages = await Promise.all(
+		Object.keys(CLIENTS).map((client) => s.get(client, `/movie/1-a?${client}`)),
+	)
 	for (const page of pages) {
 		assert.equal(page.cache, "miss")
 		assert.equal(copies(page.html, '<a href="/movie/1-a">'), 600)
@@ -223,15 +248,21 @@ test("a navigation inside the app gets the markup in the loader's data", async (
 test("the page data is rewritten the way Remix writes it, and left alone without the markup", () => {
 	const loaderData = {
 		root: { user: null },
-		"routes/title": { relatedMap: { script: "/assets/m.js", html: "<b>a</b>" }, text: "</script>\u2028&" },
+		"routes/title": {
+			relatedMap: { script: "/assets/m.js", html: "<b>a</b>" },
+			text: "</script>\u2028&",
+		},
 	}
 	const escape = (json: string) =>
-		json.replace(/[&><\u2028\u2029]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`)
+		json.replace(
+			/[&><\u2028\u2029]/g,
+			(ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`,
+		)
 	const context = {
 		serverHandoffString: escape(JSON.stringify({ basename: "/", state: { loaderData } })),
 		staticHandlerContext: { loaderData },
 	}
-	const out = withoutRelatedMapMarkup(context)
+	const out = documentHandoff(context)
 	assert.equal(
 		out.serverHandoffString,
 		escape(
@@ -249,5 +280,17 @@ test("the page data is rewritten the way Remix writes it, and left alone without
 	// The render reads the loader's data with the markup.
 	assert.equal(out.staticHandlerContext.loaderData["routes/title"].relatedMap.html, "<b>a</b>")
 	const plain = { serverHandoffString: "{}", staticHandlerContext: { loaderData: { root: {} } } }
-	assert.equal(withoutRelatedMapMarkup(plain), plain)
+	assert.equal(documentHandoff(plain), plain)
+})
+
+test("the complete SSR document only exposes CDN poster URLs and the client recovers its paths", async (t) => {
+	const s = await site(t)
+	const { html } = await s.get("browser")
+	assert.doesNotMatch(html, /(?:["'\s=(]|&quot;)\/[a-zA-Z0-9]{20,32}\.jpg/i)
+	const loaderData = JSON.parse(pageData(html)).state.loaderData
+	const title = loaderData["routes/title"]
+	assert.equal(title.poster_path.tmdbDocumentImage, "https://image.tmdb.org/t/p/w185" + POSTER)
+	documentImages(loaderData, true)
+	assert.equal(title.poster_path, POSTER)
+	assert.deepEqual(title.posters, [POSTER])
 })
