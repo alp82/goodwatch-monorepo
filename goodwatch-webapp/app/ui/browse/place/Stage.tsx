@@ -41,14 +41,14 @@ interface Fit {
  * The rows and columns whose posters cover the box best at a size close to the target, both gaps the same. What little
  * is left over spreads evenly between the rows and the columns.
  */
-function fitOf(W: number, H: number): Fit {
+function fitOf(W: number, H: number, numbered: boolean): Fit {
 	const target = W > 820 ? 210 : 200
 	let best: (Fit & { score: number }) | null = null
 	for (let cols = 3; cols <= 9; cols++)
 		for (let rows = 1; rows <= 6; rows++) {
-			if (cols * rows > WINDOW) continue
+			if (cols * rows > WINDOW || (numbered && cols * rows !== CATEGORY_STEP)) continue
 			const h = Math.min((H - (rows - 1) * GAP) / rows, (1.5 * (W - (cols - 1) * GAP)) / cols)
-			if (h < 165) continue
+			if (h < 165 && !numbered) continue
 			const cover = (cols * rows * h * (h / 1.5)) / (W * H)
 			const score = cover * (1 - Math.abs(h - target) / 400)
 			if (!best || score > best.score) best = { cols, rows, w: h / 1.5, h, score }
@@ -60,7 +60,7 @@ function fitOf(W: number, H: number): Fit {
 	return { cols: best.cols, rows: best.rows, w: best.w, h: best.h }
 }
 
-function useFit() {
+function useFit(numbered: boolean) {
 	const box = useRef<HTMLDivElement>(null)
 	const [fit, setFit] = useState<Fit | null>(null)
 	useEffect(() => {
@@ -71,7 +71,7 @@ function useFit() {
 			if (!wide.matches) return setFit(null)
 			const r = el.getBoundingClientRect()
 			if (r.width < 200 || r.height < 200) return
-			const next = fitOf(r.width, r.height)
+			const next = fitOf(r.width, r.height, numbered)
 			setFit((f) =>
 				f && f.cols === next.cols && f.rows === next.rows && Math.abs(f.h - next.h) < 0.5
 					? f
@@ -86,7 +86,7 @@ function useFit() {
 			watch.disconnect()
 			wide.removeEventListener("change", read)
 		}
-	}, [])
+	}, [numbered])
 	return { box, fit, per: fit ? fit.cols * fit.rows : null }
 }
 
@@ -280,7 +280,13 @@ export function Stage({
 	const tuner = useMoodTuner(dz.dials)
 	const model = useSteer({ data, address, to, viewer }, tuner)
 	const steps = useSteps(tuner.settings)
-	const { box, fit, per: measured } = useFit()
+	const pagePath = model.link(address, { at: undefined })
+	const numbered =
+		!tuner.tuned &&
+		categoryPagePath(pagePath) &&
+		steer.at % CATEGORY_STEP === 0 &&
+		steer.at < 50 * CATEGORY_STEP
+	const { box, fit, per: measured } = useFit(numbered)
 	const navigate = useNavigate()
 	const [dir, setDir] = useState<1 | -1>(1)
 
@@ -292,19 +298,19 @@ export function Stage({
 	useEffect(() => setLocal(0), [stepsKey])
 
 	const wide = fit !== null
-	const per = Math.min(WINDOW, measured ?? (wide ? 15 : CATEGORY_STEP))
+	const per = numbered ? CATEGORY_STEP : Math.min(WINDOW, measured ?? (wide ? 15 : CATEGORY_STEP))
 	const at = ranked ? local : steer.at
 	const total = ranked ? ranked.length : list.total
-	const shown = ranked ? ranked.slice(at, at + per) : list.titles.slice(0, measured ?? WINDOW)
-	const reach = ranked ? total : Math.min(total, 25 * WINDOW)
+	const shown = ranked
+		? ranked.slice(at, at + per)
+		: list.titles.slice(0, numbered ? CATEGORY_STEP : (measured ?? WINDOW))
+	const reach = ranked ? total : Math.min(total, numbered ? 50 * CATEGORY_STEP : 25 * WINDOW)
 	const prevAt = Math.max(0, at - per)
 	const nextAt = at + per
 	const hasPrev = at > 0
 	const hasNext = nextAt < reach
 	const atTo = (n: number) => {
-		const path = model.link(address, { at: undefined })
-		if (categoryPagePath(path) && n % CATEGORY_STEP === 0 && n / CATEGORY_STEP < 50)
-			return n ? path + "?page=" + (1 + n / CATEGORY_STEP) : path
+		if (numbered) return n ? pagePath + "?page=" + (1 + n / CATEGORY_STEP) : pagePath
 		return model.link(address, { at: n > 0 ? String(n) : undefined })
 	}
 	const range =
