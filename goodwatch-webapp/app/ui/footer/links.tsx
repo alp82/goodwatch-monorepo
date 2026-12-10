@@ -1,24 +1,5 @@
 // Where the footer links go, grouped into its four columns, with the icon and the line that the footer's caption
 // shows while a link is pointed at.
-import {
-	CalendarDaysIcon,
-	ChartBarIcon,
-	CpuChipIcon,
-	FilmIcon,
-	FingerPrintIcon,
-	FireIcon,
-	InformationCircleIcon,
-	LifebuoyIcon,
-	LightBulbIcon,
-	MagnifyingGlassIcon,
-	NewspaperIcon,
-	PlayIcon,
-	ScaleIcon,
-	SignalIcon,
-	TvIcon,
-	UserCircleIcon,
-} from "@heroicons/react/24/solid"
-import type { ComponentType } from "react"
 import { TASTE_FALLBACK_PATH } from "~/domain/member-paths"
 import { WATCH_PATHS } from "../../domain/member-paths.ts"
 
@@ -36,7 +17,7 @@ export interface FooterLink {
 	/** Opens in a new tab. */
 	external?: boolean
 	blurb: string
-	icon: ComponentType<IconProps>
+	icon: string
 }
 
 export interface FooterColumn {
@@ -98,25 +79,25 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 				name: "Movies",
 				href: "/movies",
 				blurb: "Every film, every score",
-				icon: FilmIcon,
+				icon: "film",
 			},
 			{
 				name: "Shows",
 				href: "/shows",
 				blurb: "Series, seasons, episodes",
-				icon: TvIcon,
+				icon: "tv",
 			},
 			{
 				name: "Discover",
 				href: "/discover",
 				blurb: "Filter by score, service, mood",
-				icon: MagnifyingGlassIcon,
+				icon: "magnifying-glass",
 			},
 			{
 				name: "Hot",
 				href: "/hot",
 				blurb: "What people talk about now",
-				icon: FireIcon,
+				icon: "fire",
 			},
 			{
 				// The page of the viewer's country: the footer puts the country in (NEW_ON_STREAMING, #489).
@@ -124,19 +105,19 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 				href: NEW_ON_STREAMING,
 				blurb: "What arrived in the last 14 days",
 				// The calendar of the Browse menu and the search palette; the signal is Status's.
-				icon: CalendarDaysIcon,
+				icon: "calendar-days",
 			},
 			{
 				name: "Watch next",
 				href: WATCH_PATHS.tonight,
 				blurb: "Picks for tonight",
-				icon: PlayIcon,
+				icon: "play",
 			},
 			{
 				name: "Taste",
 				href: TASTE_FALLBACK_PATH,
 				blurb: "Your taste fingerprint",
-				icon: FingerPrintIcon,
+				icon: "finger-print",
 			},
 		],
 	},
@@ -149,19 +130,19 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 				name: "Top movies",
 				href: "/movies/top",
 				blurb: "The well-known movies, ranked",
-				icon: FilmIcon,
+				icon: "film",
 			},
 			{
 				name: "Top TV shows",
 				href: "/shows/top",
 				blurb: "The well-known shows, ranked",
-				icon: TvIcon,
+				icon: "tv",
 			},
 			{
 				name: "People",
 				href: "/people",
 				blurb: "Popular actors and their titles",
-				icon: UserCircleIcon,
+				icon: "user-circle",
 			},
 		],
 	},
@@ -172,43 +153,43 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 				name: "About",
 				href: "/about",
 				blurb: "Why it exists",
-				icon: InformationCircleIcon,
+				icon: "information-circle",
 			},
 			{
 				name: "How it works",
 				href: "/how-it-works",
 				blurb: "Where the scores come from",
-				icon: LightBulbIcon,
+				icon: "light-bulb",
 			},
 			{
 				name: "Stats",
 				href: "/stats",
 				blurb: "GoodWatch in numbers",
-				icon: ChartBarIcon,
+				icon: "chart-bar",
 			},
 			{
 				name: "MCP server",
 				href: "/use-with-ai",
 				blurb: "Connect GoodWatch to your AI app",
-				icon: CpuChipIcon,
+				icon: "cpu-chip",
 			},
 			{
 				name: "Discord bot",
 				href: "/discord",
 				blurb: "GoodWatch in your server",
-				icon: DiscordMark,
+				icon: "discord",
 			},
 			{
 				name: "Support",
 				href: "/support",
 				blurb: "Something broken? Write us",
-				icon: LifebuoyIcon,
+				icon: "lifebuoy",
 			},
 			{
 				name: "Disclaimer",
 				href: "/disclaimer",
 				blurb: "The legal bits",
-				icon: ScaleIcon,
+				icon: "scale",
 			},
 		],
 	},
@@ -220,34 +201,34 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 				href: DISCORD_URL,
 				external: true,
 				blurb: "Chat with members",
-				icon: DiscordMark,
+				icon: "discord",
 			},
 			{
 				name: "Reddit",
 				href: "https://www.reddit.com/r/goodwatchapp/",
 				external: true,
 				blurb: "r/goodwatchapp",
-				icon: RedditMark,
+				icon: "reddit",
 			},
 			{
 				name: "GitHub",
 				href: "https://github.com/alp82/goodwatch-monorepo",
 				external: true,
 				blurb: "Read the source",
-				icon: GitHubMark,
+				icon: "github",
 			},
 			{
 				name: "Blog",
 				href: "/blog",
 				blurb: "Data studies and build notes",
-				icon: NewspaperIcon,
+				icon: "newspaper",
 			},
 			{
 				name: "Status",
 				href: "https://status.goodwatch.app/status/services",
 				external: true,
 				blurb: "Is everything up?",
-				icon: SignalIcon,
+				icon: "signal",
 			},
 		],
 	},

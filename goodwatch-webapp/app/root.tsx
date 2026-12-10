@@ -22,6 +22,7 @@ import { startMetrics } from "~/server/metrics/index.server"
 import { startProcessStats } from "~/server/process-stats.server"
 import { startTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { getUserData } from "~/server/userData.server"
+import { PosterMarksProvider } from "~/ui/poster-card/marks"
 import { getQueryKeyUserData } from "~/routes/api.user-data"
 import { getAccountSummary } from "~/server/account/summary.server"
 import { queryKeyAccountSummary } from "~/ui/account/useAccountSummary"
@@ -412,15 +413,17 @@ function Root() {
 						>
 							<HydrationBoundary state={dehydratedState}>
 								<DiscoveryContinuity />
-								<TitleTint.Provider value={titleTint}>
-									{/* The character quick view, for any page that shows characters. */}
-									<CharacterQuickViewProvider>
-										{/* The title quick view that a tap on a poster card opens on a touch screen. */}
-										<TitleQuickViewProvider>
-											<App />
-										</TitleQuickViewProvider>
-									</CharacterQuickViewProvider>
-								</TitleTint.Provider>
+								<PosterMarksProvider>
+									<TitleTint.Provider value={titleTint}>
+										{/* The character quick view, for any page that shows characters. */}
+										<CharacterQuickViewProvider>
+											{/* The title quick view that a tap on a poster card opens on a touch screen. */}
+											<TitleQuickViewProvider>
+												<App />
+											</TitleQuickViewProvider>
+										</CharacterQuickViewProvider>
+									</TitleTint.Provider>
+								</PosterMarksProvider>
 								{/* <CookieConsent /> */}
 								{/* The Feedback tab; its drawer and fix mode load after the page settles. */}
 								<FeedbackTab />

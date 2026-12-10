@@ -302,6 +302,16 @@ function LoveRow({
 		[setRow],
 	)
 	const { hasMore, loading, loadMore } = list
+	// Preparing the next rolls and observing the rail ends leave the displayed cards unchanged.
+	const cards = useMemo(
+		() =>
+			list.cards.map((card, i) => (
+				<li key={card.key} className="roll-rail-card" style={cell(i)}>
+					{card.draw(i)}
+				</li>
+			)),
+		[list.cards],
+	)
 	const count = list.cards.length
 	// Two views before the end, the next page is asked for: the row never ends under a finger. `count` grows when a
 	// page arrives, and the row is read again.
@@ -377,11 +387,7 @@ function LoveRow({
 				<LoveSymbols />
 				<div className="sb-rail">
 					<ul ref={ref} aria-label={name} className="sb-row roll-rail-row">
-						{list.cards.map((card, i) => (
-							<li key={card.key} className="roll-rail-card" style={cell(i)}>
-								{card.draw(i)}
-							</li>
-						))}
+						{cards}
 						{list.failed ? (
 							<li className="roll-rail-card roll-rail-note">
 								<span>Couldn't load more of these.</span>

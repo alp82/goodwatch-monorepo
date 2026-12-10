@@ -74,11 +74,7 @@ function page(t: TestContext) {
 			camera: camera as HTMLElement,
 			phone: phone as MediaQueryList,
 			measure: () => {
-				assert.equal(
-					dirty,
-					false,
-					"offset reads must not flush an unpainted input commit",
-				)
+				assert.equal(dirty, false, "offset reads must not flush an unpainted input commit")
 				reads++
 			},
 		})
@@ -129,25 +125,25 @@ function page(t: TestContext) {
 	}
 }
 
-test("initial shelf visibility is placed immediately; stage/camera mutations and resize bursts read once after paint", (t) => {
+test("the initial resize, stage/camera mutations and resize bursts share one read after paint", (t) => {
 	const p = page(t)
 	const stop = p.start()
-	assert.equal(p.reads(), 1)
+	assert.equal(p.reads(), 0)
 	assert.deepEqual(p.observed, [p.stage, p.obstacle])
 	assert.deepEqual(p.mutationTargets, [p.stage, p.camera])
 	p.mutate()
 	p.resize()
 	p.phone.dispatchEvent(new Event("change"))
-	assert.equal(p.reads(), 1, "input microtasks do not measure")
+	assert.equal(p.reads(), 0, "input microtasks do not measure")
 	assert.equal(p.frames.size, 1, "all invalidation sources share one batch")
 	p.frame()
-	assert.equal(p.reads(), 1, "rAF still precedes paint")
+	assert.equal(p.reads(), 0, "rAF still precedes paint")
 	assert.equal(p.tasks.size, 1)
 	p.paint()
-	assert.equal(p.reads(), 2)
+	assert.equal(p.reads(), 1)
 	assert.equal(p.frames.size, 0, "no polling frame remains")
 	p.paint()
-	assert.equal(p.reads(), 2)
+	assert.equal(p.reads(), 1)
 	stop()
 })
 
@@ -160,7 +156,7 @@ test("room transform completion rechecks coverage; a cover's own flip does not r
 	p.transition(p.stage, "transform")
 	assert.equal(p.frames.size, 1)
 	p.paint()
-	assert.equal(p.reads(), 2)
+	assert.equal(p.reads(), 1)
 	stop()
 })
 
@@ -170,13 +166,13 @@ test("unmount cancels either queued phase and disconnects all listeners and obse
 	p.mutate()
 	stop()
 	p.paint()
-	assert.equal(p.reads(), 1)
+	assert.equal(p.reads(), 0)
 	stop = p.start()
 	p.mutate()
 	p.frame()
 	stop()
 	p.paint()
-	assert.equal(p.reads(), 2)
+	assert.equal(p.reads(), 0)
 	assert.equal(p.disconnected(), 4)
 	p.phone.dispatchEvent(new Event("change"))
 	p.transition(p.stage, "transform")

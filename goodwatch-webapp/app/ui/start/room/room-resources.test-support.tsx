@@ -21,10 +21,18 @@ const render = (base: string) => {
 const rooms = { origin: render(""), static: render("https://static.example.com") }
 
 const window = new Window()
+// happy-dom has no layout engine. Deliver the browser's initial ResizeObserver notification.
+let notifyResize: () => void = () => {}
 Object.assign(globalThis, {
 	window,
 	document: window.document,
-	ResizeObserver: window.ResizeObserver,
+	ResizeObserver: class {
+		constructor(callback: () => void) {
+			notifyResize = callback
+		}
+		observe() {}
+		disconnect() {}
+	},
 	MutationObserver: window.MutationObserver,
 	getComputedStyle: window.getComputedStyle.bind(window),
 	IS_REACT_ACT_ENVIRONMENT: true,
@@ -60,6 +68,10 @@ await act(async () =>
 		</div>,
 	),
 )
+await act(async () => {
+	notifyResize()
+	await window.happyDOM.waitUntilComplete()
+})
 const shelf = host.querySelector(".start-shelf")
 await act(async () => {
 	shelf

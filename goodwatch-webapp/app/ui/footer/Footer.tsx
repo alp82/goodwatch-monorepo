@@ -17,6 +17,17 @@ import { CREATOR_URL, FOOTER_COLUMNS, type FooterLink, NEW_ON_STREAMING, XMark }
 import { Reveal, ScrambleText, useFooterView } from "./motion"
 import { Caption } from "~/ui/eyebrow"
 
+import navigationIcons from "./navigation-icons.svg?no-inline"
+
+// External SVG references must share the document origin. The build serves this hashed asset on both hosts.
+function FooterIcon({ name, className }: { name: string; className: string }) {
+	return (
+		<svg className={className} aria-hidden="true" focusable="false" fill="currentColor">
+			<use href={`${navigationIcons}#${name}`} />
+		</svg>
+	)
+}
+
 const TAGLINE = "Every score, every service, one place."
 
 function FooterNavLink({
@@ -157,7 +168,7 @@ export default function Footer() {
 					>
 						{pointed ? (
 							<>
-								<pointed.icon className="h-4 w-4 text-amber-300" aria-hidden />
+								<FooterIcon name={pointed.icon} className="h-4 w-4 text-amber-300" />
 								<span className="text-gray-200">{pointed.name}</span>
 								<span className="text-gray-600" aria-hidden>
 									·
@@ -195,7 +206,7 @@ export default function Footer() {
 													onPoint={(target) => pointAt(target ? link : null, target)}
 													className="group footer-nav-link"
 												>
-													<SiteIcon icon={link.icon} className="footer-nav-icon" />
+													<FooterIcon name={link.icon} className="footer-nav-icon" />
 													<span>{link.name}</span>
 													{link.external && (
 														<>

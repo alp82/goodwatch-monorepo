@@ -1,4 +1,4 @@
-// Shelf geometry is read once on mount, then after a paint when a resize or stage/camera mutation changes it.
+// The first ResizeObserver delivery places the covers once the stage has layout. Later changes share that scheduling.
 // MutationObserver callbacks run inside the input's microtask checkpoint; reading offsets there forces the new
 // stage's layout into that interaction. Coalesce notifications into one post-paint read, never a frame-by-frame poll.
 export function watchShelfMeasurements({
@@ -27,21 +27,15 @@ export function watchShelfMeasurements({
 			}, 0)
 		})
 	}
-	// The initial placement still precedes the covers' first paint, so covered slots never flash on mount.
-	measure()
+	// ResizeObserver delivers an initial notification. Leave the painted room in place until the slots are known.
 	const resize = new ResizeObserver(schedule)
 	resize.observe(stage)
-	for (const obstacle of stage.querySelectorAll("[data-start-obstacle]"))
-		resize.observe(obstacle)
+	for (const obstacle of stage.querySelectorAll("[data-start-obstacle]")) resize.observe(obstacle)
 	const mutations = new MutationObserver(schedule)
 	mutations.observe(stage, { attributeFilter: ["data-open"] })
 	mutations.observe(camera, { attributeFilter: ["style"] })
 	const settled = (event: TransitionEvent) => {
-		if (
-			event.propertyName === "transform" &&
-			!shelf.contains(event.target as Node)
-		)
-			schedule()
+		if (event.propertyName === "transform" && !shelf.contains(event.target as Node)) schedule()
 	}
 	stage.addEventListener("transitionend", settled)
 	phone.addEventListener("change", schedule)

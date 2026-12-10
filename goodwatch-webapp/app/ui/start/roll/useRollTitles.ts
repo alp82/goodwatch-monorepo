@@ -44,6 +44,7 @@ export function useRollTitles(roll: Pick<Roll, "id" | "titles"> | null): RollTit
 	const id = roll?.id ?? null
 	const { language } = useLocale().locale
 	const [state, setState] = useState<State>(() => start(roll))
+	const initialized = useRef({ id, language })
 	const request = useRef<AbortController | null>(null)
 	const latest = useRef(state)
 	latest.current = state
@@ -93,10 +94,14 @@ export function useRollTitles(roll: Pick<Roll, "id" | "titles"> | null): RollTit
 	useEffect(() => {
 		request.current?.abort()
 		const now = given.current
-		setState(start(now))
+		// Mount already has the server's titles. Keep that array and its rendered cards through hydration.
+		if (initialized.current.id !== id || initialized.current.language !== language) {
+			initialized.current = { id, language }
+			setState(start(now))
+		}
 		if (now && now.titles.length === 0) load(now.id, 1)
 		return () => request.current?.abort()
-	}, [id, load])
+	}, [id, language, load])
 
 	const loadMore = useCallback(() => {
 		const now = latest.current
