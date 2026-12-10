@@ -245,6 +245,21 @@
 	scroll-snap-type: x mandatory;
 	scrollbar-width: none;
 }
+/* On a phone the first gallery rail can approach while the other carousels are still several screens away.
+   Let each scroller skip its own cards. Reserve its measured content height (the padding stays on the scroller).
+   The reading layout for browsers without scripts uses different heights. */
+@media (max-width: 639.98px) and (scripting: enabled) {
+	.sb .sb-row {
+		content-visibility: auto;
+		contain-intrinsic-height: auto 184px;
+	}
+	.sb [aria-labelledby="sb-moods"] .sb-row {
+		contain-intrinsic-height: auto 235px;
+	}
+	.sb [aria-labelledby="sb-services"] .sb-row {
+		contain-intrinsic-height: auto 169px;
+	}
+}
 .sb-row::-webkit-scrollbar {
 	display: none;
 }
