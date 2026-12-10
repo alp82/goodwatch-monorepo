@@ -7,17 +7,18 @@ import { Outlet, type ShouldRevalidateFunction, useLoaderData, useLocation } fro
 import { type ProfileHeaderData, loadProfileHeader } from "~/server/profile/header.server"
 import { profileCacheControl } from "~/server/profile/page.server"
 import { ProfileChrome, isVisitorView } from "~/ui/profile/ProfileHeader"
+import { withRequestTiming } from "~/utils/request-work"
 import { visitorBarStyle } from "~/ui/profile/header/VisitorView"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
-export async function loader({ request, params }: LoaderFunctionArgs) {
+export const loader = withRequestTiming(async ({ request, params }: LoaderFunctionArgs) => {
 	const loaded = await loadProfileHeader(request, params.handle ?? "")
 	if (loaded instanceof Response) return loaded
 	return json<ProfileHeaderData>(loaded.header, {
 		headers: { "Cache-Control": profileCacheControl(loaded.viewerId) },
 	})
-}
+})
 
 // The header belongs to the profile: another tab, a tab's own query (?sort, ?side) or ?as=visitor keep it. A save
 // (a score, a list) or a revalidation of the page reads it again, for the counts.

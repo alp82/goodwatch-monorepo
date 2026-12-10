@@ -2,7 +2,7 @@
 // read of the member data and one catalog read per 500 titles; the browser does the rest (domain/my-scores.ts).
 import type { ScoredTitle } from "~/domain/my-scores"
 import { getUserData } from "~/server/userData.server"
-import { type MediaKey, parseMediaKey } from "~/types/user-data"
+import { type MediaKey, type UserData, parseMediaKey } from "~/types/user-data"
 import { query } from "~/utils/crate"
 
 const BATCH = 500
@@ -21,9 +21,9 @@ interface CardRow {
 
 export async function getMyScores(
 	userId: string,
-	options: { backdrops?: boolean } = {},
+	options: { backdrops?: boolean; data?: UserData } = {},
 ): Promise<(ScoredTitle & { backdrop_path?: string | null })[]> {
-	const data = await getUserData({ user_id: userId })
+	const data = options.data ?? (await getUserData({ user_id: userId }))
 	const keys = Object.keys(data.scores) as MediaKey[]
 	const ids = { movie: [] as number[], show: [] as number[] }
 	for (const key of keys) {
@@ -45,33 +45,29 @@ export async function getMyScores(
 			}
 		}),
 	)
-	return keys.flatMap(
-		(key): (ScoredTitle & { backdrop_path?: string | null })[] => {
-			const card = cards.get(key)
-			const score = data.scores[key]?.score
-			// A title the catalog no longer has (deleted on TMDB) has nothing to show.
-			if (!card || score == null) return []
-			const { mediaType, tmdbId } = parseMediaKey(key)
-			return [
-				{
-					key,
-					mediaType,
-					tmdbId,
-					title: card.title ?? "",
-					poster_path: card.poster_path,
-					...(options.backdrops
-						? { backdrop_path: card.backdrop_path ?? null }
-						: {}),
-					release_year: card.release_year,
-					genres: card.genres ?? [],
-					gw: card.gw == null ? null : Math.round(card.gw),
-					score: Number(score),
-					ratedAt: iso(data.scores[key]?.updatedAt),
-					watchedAt: iso(data.watchState[key]?.watchedAt),
-				},
-			]
-		},
-	)
+	return keys.flatMap((key): (ScoredTitle & { backdrop_path?: string | null })[] => {
+		const card = cards.get(key)
+		const score = data.scores[key]?.score
+		// A title the catalog no longer has (deleted on TMDB) has nothing to show.
+		if (!card || score == null) return []
+		const { mediaType, tmdbId } = parseMediaKey(key)
+		return [
+			{
+				key,
+				mediaType,
+				tmdbId,
+				title: card.title ?? "",
+				poster_path: card.poster_path,
+				...(options.backdrops ? { backdrop_path: card.backdrop_path ?? null } : {}),
+				release_year: card.release_year,
+				genres: card.genres ?? [],
+				gw: card.gw == null ? null : Math.round(card.gw),
+				score: Number(score),
+				ratedAt: iso(data.scores[key]?.updatedAt),
+				watchedAt: iso(data.watchState[key]?.watchedAt),
+			},
+		]
+	})
 }
 
 /** What an opened row shows beyond the table's columns. */

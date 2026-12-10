@@ -1685,7 +1685,8 @@ a.roll-tag {
 	transform: translateY(-6px);
 }
 
-.roll-love-ring {
+.roll-love-lift::after {
+	content: "";
 	position: absolute;
 	inset: -4px;
 	z-index: 32;
@@ -1700,7 +1701,7 @@ a.roll-tag {
 		transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
-.roll-love-toggle[data-on] .roll-love-ring {
+.roll-love-toggle[data-on] .roll-love-lift::after {
 	opacity: 1;
 	transform: none;
 }
@@ -1966,7 +1967,7 @@ body:has(.roll-page[data-start-guest]) footer {
 
 .roll-page[data-start-guest] .roll-results :is(a, button),
 .roll-page[data-start-guest] .roll-below :is(a, button) {
-	scroll-margin-bottom: calc(var(--roll-dock-h, 46px) + var(--roll-foot) + 4px);
+	scroll-margin-bottom: calc(var(--roll-dock-h, var(--roll-pill-h, 46px)) + var(--roll-foot) + 4px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1977,7 +1978,7 @@ body:has(.roll-page[data-start-guest]) footer {
 	.roll-pill,
 	.roll-pill svg,
 	.roll-love-lift,
-	.roll-love-ring,
+	.roll-love-lift::after,
 	.roll-love-badge,
 	.roll-love::after,
 	.roll-love .roll-love-info::after {

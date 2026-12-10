@@ -27,7 +27,17 @@
 // list is next loaded. A title already hidden (the Hidden titles page) starts under that cover, and its Undo is the
 // page's.
 import { Link } from "@remix-run/react"
-import { Suspense, lazy, useCallback, useContext, useEffect, useRef, useState } from "react"
+import {
+	type ComponentProps,
+	type RefObject,
+	Suspense,
+	lazy,
+	useCallback,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+} from "react"
 import type { RatingBadge } from "~/domain/age-content"
 import type { MovieDetails, TVDetails } from "~/server/details.server"
 import type { DiscoverResult } from "~/server/discover.server"
@@ -100,6 +110,21 @@ export interface HiddenState {
 	onUndo: () => void
 	/** Undo is on its way. */
 	pending?: boolean
+}
+
+// Award data arrives after hydration. Only the title band needs to render when a card gains its mark.
+function PosterTitleBand({
+	mediaType,
+	tmdbId,
+	frame,
+	...props
+}: ComponentProps<typeof TitleBand> & {
+	mediaType: "movie" | "show"
+	tmdbId: number
+	frame: RefObject<Element>
+}) {
+	const award = useAwardMark(mediaType, tmdbId, frame)
+	return <TitleBand {...props} yearEnd={award ? <BandAward mark={award} /> : undefined} />
 }
 
 interface MovieTvCardProps {
@@ -204,8 +229,6 @@ export function MovieTvCard({
 		keeper.keep(kept)
 		return () => keeper.release(kept)
 	}, [tileShown, keeper, mediaType, tmdbId, title])
-
-	const award = useAwardMark(mediaType, details.tmdb_id, frame)
 
 	const href =
 		hrefOverride ??
@@ -314,10 +337,12 @@ export function MovieTvCard({
 					data-card-badges=""
 					className={skipOffscreen ? "[content-visibility:auto]" : undefined}
 				>
-					<TitleBand
+					<PosterTitleBand
+						mediaType={mediaType}
+						tmdbId={details.tmdb_id}
+						frame={frame}
 						title={<MediaText value={presentedText(details, "title", details.title)} />}
 						year={details.release_year}
-						yearEnd={award ? <BandAward mark={award} /> : undefined}
 						top={
 							<>
 								{rating && (

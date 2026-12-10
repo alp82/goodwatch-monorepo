@@ -9,12 +9,7 @@ import { movieRuntimes } from "~/server/movie-runtimes.server"
 import { getMyScores } from "~/server/my-scores.server"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { getUserData } from "~/server/userData.server"
-import {
-	type MediaKey,
-	type UserData,
-	parseMediaKey,
-	watchStateSignature,
-} from "~/types/user-data"
+import { type MediaKey, type UserData, parseMediaKey, watchStateSignature } from "~/types/user-data"
 import { query } from "~/utils/crate"
 import { titlePath } from "~/utils/helpers"
 import { titleKey } from "~/utils/title-key"
@@ -59,16 +54,13 @@ export function librarySignature(data: UserData): string {
 	].join("/")
 }
 
-export async function getProfileLibrary(
-	userId: string,
-): Promise<ProfileLibrary> {
+export async function getProfileLibrary(userId: string): Promise<ProfileLibrary> {
 	const data = await getUserData({ user_id: userId })
 	const id = `${userId}:${librarySignature(data)}`
 	const hit = kept.get(id)
 	if (hit && Date.now() - hit.at < KEEP_MS) return hit.library
 	const library = buildLibrary(userId, data)
-	for (const key of kept.keys())
-		if (key.startsWith(`${userId}:`)) kept.delete(key)
+	for (const key of kept.keys()) if (key.startsWith(`${userId}:`)) kept.delete(key)
 	kept.set(id, { at: Date.now(), library })
 	library.catch(() => kept.delete(id))
 	for (const key of kept.keys()) {
@@ -105,14 +97,11 @@ export function profileTitleOf(
 	}
 }
 
-async function buildLibrary(
-	userId: string,
-	data: UserData,
-): Promise<ProfileLibrary> {
+async function buildLibrary(userId: string, data: UserData): Promise<ProfileLibrary> {
 	const seenKeys = libraryKeys(data, "seen")
 	// These reads are independent. Fetch backdrops with scores instead of reading every scored title twice.
 	const [scoredTitles, { hours, episodes }, firsts] = await Promise.all([
-		getMyScores(userId, { backdrops: true }),
+		getMyScores(userId, { backdrops: true, data }),
 		watchTime(data, seenKeys),
 		firstDates(userId),
 	])
@@ -150,10 +139,8 @@ async function firstDates(
 ): Promise<{ rated: number | null; watched: number | null }> {
 	const first = async (sql: string) => {
 		try {
-			const [row] = await query<{ first: number | string | null }>(sql, [
-				userId,
-			])
-			const t = row?.first == null ? 0 : new Date(row.first).getTime()
+			const [row] = await query<{ earliest_date: number | string | null }>(sql, [userId])
+			const t = row?.earliest_date == null ? 0 : new Date(row.earliest_date).getTime()
 			return t > 0 ? t : null
 		} catch (error) {
 			console.warn("[profile] first date read failed", error)
@@ -161,9 +148,9 @@ async function firstDates(
 		}
 	}
 	const [rated, watched] = await Promise.all([
-		first("SELECT MIN(created_at) AS first FROM user_score WHERE user_id = ?"),
+		first("SELECT MIN(created_at) AS earliest_date FROM user_score WHERE user_id = ?"),
 		first(
-			"SELECT MIN(watched_at) AS first FROM user_watch_log WHERE user_id = ? AND watched_at IS NOT NULL AND watched_at_precision <> 'unknown'",
+			"SELECT MIN(watched_at) AS earliest_date FROM user_watch_log WHERE user_id = ? AND watched_at IS NOT NULL AND watched_at_precision <> 'unknown'",
 		),
 	])
 	return { rated, watched }
@@ -194,21 +181,14 @@ export function sinceOf(
 			const t = entry.watchedAt ? new Date(entry.watchedAt).getTime() : 0
 			if (t > 0) earliest = Math.min(earliest, t)
 		}
-	return Number.isFinite(earliest)
-		? new Date(earliest).toISOString().slice(0, 7)
-		: null
+	return Number.isFinite(earliest) ? new Date(earliest).toISOString().slice(0, 7) : null
 }
 
 // Shows' usual episode length, kept 6 hours: public, rarely changes.
 const EPISODE_KEEP_MS = 6 * 60 * 60_000
-const episodeMinutesKept = new Map<
-	number,
-	{ at: number; minutes: number | null }
->()
+const episodeMinutesKept = new Map<number, { at: number; minutes: number | null }>()
 
-export async function episodeMinutes(
-	ids: number[],
-): Promise<Map<number, number | null>> {
+export async function episodeMinutes(ids: number[]): Promise<Map<number, number | null>> {
 	const now = Date.now()
 	const found = new Map<number, number | null>()
 	const toRead: number[] = []
@@ -226,14 +206,10 @@ export async function episodeMinutes(
 			`SELECT tmdb_id, episode_runtime FROM show WHERE tmdb_id IN (${batch.map(() => "?").join(", ")})`,
 			batch,
 		)
-		const byId = new Map(
-			rows.map((r) => [Number(r.tmdb_id), r.episode_runtime]),
-		)
+		const byId = new Map(rows.map((r) => [Number(r.tmdb_id), r.episode_runtime]))
 		for (const id of batch) {
 			const runtimes = (byId.get(id) ?? []).filter((m) => m > 0)
-			const minutes = runtimes.length
-				? runtimes.reduce((a, b) => a + b, 0) / runtimes.length
-				: null
+			const minutes = runtimes.length ? runtimes.reduce((a, b) => a + b, 0) / runtimes.length : null
 			episodeMinutesKept.set(id, { at: now, minutes })
 			found.set(id, minutes)
 		}
@@ -255,23 +231,19 @@ async function watchTime(
 		([key, entry]) => key.startsWith("show-") && entry.episodesWatched > 0,
 	) as [MediaKey, UserData["watchState"][MediaKey]][]
 	const [runtimes, perEpisode] = await Promise.all([
-		movieRuntimes(
-			movieKeys.map((key) => titleKey("movie", parseMediaKey(key).tmdbId)),
-		),
+		movieRuntimes(movieKeys.map((key) => titleKey("movie", parseMediaKey(key).tmdbId))),
 		episodeMinutes(showEntries.map(([key]) => parseMediaKey(key).tmdbId)),
 	])
 	let minutes = 0
 	for (const key of movieKeys) {
 		const runtime = runtimes.get(titleKey("movie", parseMediaKey(key).tmdbId))
-		if (runtime)
-			minutes += runtime * Math.max(1, data.watchState[key]?.count ?? 1)
+		if (runtime) minutes += runtime * Math.max(1, data.watchState[key]?.count ?? 1)
 	}
 	let episodes = 0
 	for (const [key, entry] of showEntries) {
 		episodes += entry.episodesWatched
 		minutes +=
-			entry.episodesWatched *
-			(perEpisode.get(parseMediaKey(key).tmdbId) ?? DEFAULT_EPISODE_MINUTES)
+			entry.episodesWatched * (perEpisode.get(parseMediaKey(key).tmdbId) ?? DEFAULT_EPISODE_MINUTES)
 	}
 	return { hours: Math.round(minutes / 60), episodes }
 }
@@ -284,9 +256,7 @@ export async function titlesOf(
 ): Promise<ProfileTitle[]> {
 	const missing = keys.filter((key) => !library.scored.has(key))
 	const displays = await titleDisplays(
-		missing.map((key) =>
-			titleKey(parseMediaKey(key).mediaType, parseMediaKey(key).tmdbId),
-		),
+		missing.map((key) => titleKey(parseMediaKey(key).mediaType, parseMediaKey(key).tmdbId)),
 	)
 	return keys.flatMap((key): ProfileTitle[] => {
 		const card = library.scored.get(key)

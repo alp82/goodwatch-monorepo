@@ -5,6 +5,12 @@ type Phase =
 	| "session"
 	| "context"
 	| "data"
+	| "profile_shell"
+	| "profile_library"
+	| "profile_fingerprint"
+	| "list_view"
+	| "list_scores"
+	| "list_preview"
 	| StatsRead
 	| PortraitRead
 	| `${CacheRead}_cache_${"hit" | "miss"}`
@@ -32,8 +38,7 @@ export async function timeRequestWork<T>(
 	try {
 		return await work()
 	} finally {
-		value.durations[phase] =
-			(value.durations[phase] ?? 0) + performance.now() - start
+		value.durations[phase] = (value.durations[phase] ?? 0) + performance.now() - start
 	}
 }
 
@@ -55,10 +60,7 @@ export async function timeRequestCache<T>(
 export function requestServerTiming(request: Request): string | undefined {
 	const value = timings.get(request)
 	if (!value) return
-	return [
-		...Object.entries(value.durations),
-		["total", performance.now() - value.start],
-	]
+	return [...Object.entries(value.durations), ["total", performance.now() - value.start]]
 		.map(([name, duration]) => `${name};dur=${Number(duration).toFixed(1)}`)
 		.join(", ")
 }
@@ -89,7 +91,9 @@ export function withRequestTiming<A extends { request: Request }, R>(
 			if (error instanceof Response) {
 				const value = requestServerTiming(args.request)
 				if (value) {
-					try { error.headers.append("Server-Timing", value) } catch {}
+					try {
+						error.headers.append("Server-Timing", value)
+					} catch {}
 				}
 			}
 			throw error

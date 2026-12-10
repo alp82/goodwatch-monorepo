@@ -2,7 +2,7 @@
 // /api/award-marks (about 6 KB gzipped, HTTP-cached for an hour); every later card on every page reads it from memory.
 // The server's HTML has no marks, so hydration matches; a mark fades in once they arrive. A failed load is tried again
 // at the next ask after a minute.
-import { type RefObject, useEffect, useSyncExternalStore } from "react"
+import { type RefObject, useCallback, useRef, useSyncExternalStore } from "react"
 import { type AwardMediaType, awardKey, decodeAwardMarks } from "~/domain/award-marks"
 
 const RETRY_MS = 60_000
@@ -32,27 +32,31 @@ function ask() {
 	idle(() => void load())
 }
 
+const arrivals = new WeakMap<Element, () => void>()
 let nearCards: IntersectionObserver | undefined
-function askWhenNear(card: Element | null) {
-	if (marks || state === "waiting") return
-	if (!card || typeof IntersectionObserver === "undefined") return ask()
+
+function whenNear(card: Element | null, enter: () => void) {
+	if (!card || typeof IntersectionObserver === "undefined") {
+		enter()
+		return
+	}
 	nearCards ??= new IntersectionObserver(
 		(entries, observer) => {
-			if (!entries.some((e) => e.isIntersecting)) return
-			observer.disconnect()
-			nearCards = undefined
-			ask()
+			for (const entry of entries) {
+				if (!entry.isIntersecting) continue
+				observer.unobserve(entry.target)
+				arrivals.get(entry.target)?.()
+				arrivals.delete(entry.target)
+			}
 		},
 		{ rootMargin: "300px" },
 	)
-	const observer = nearCards
-	observer.observe(card)
-	return () => observer.unobserve(card)
-}
-
-const subscribe = (listener: () => void) => {
-	listeners.add(listener)
-	return () => listeners.delete(listener)
+	arrivals.set(card, enter)
+	nearCards.observe(card)
+	return () => {
+		nearCards?.unobserve(card)
+		arrivals.delete(card)
+	}
 }
 
 /** The short name of the top body the title won ("Oscar"); null while unknown and for a title without a win. */
@@ -61,10 +65,26 @@ export function useAwardMark(
 	tmdbId: number,
 	card: RefObject<Element>,
 ): string | null {
-	useEffect(() => askWhenNear(card.current), [card])
+	// Hydrate distant posters with their SSR year. Mount their award only as they approach the viewport.
+	const entered = useRef(false)
+	const subscribe = useCallback(
+		(notify: () => void) => {
+			const stop = whenNear(card.current, () => {
+				entered.current = true
+				listeners.add(notify)
+				if (marks) notify()
+				else ask()
+			})
+			return () => {
+				stop?.()
+				listeners.delete(notify)
+			}
+		},
+		[card],
+	)
 	return useSyncExternalStore(
 		subscribe,
-		() => marks?.get(awardKey(mediaType, tmdbId)) ?? null,
+		() => (entered.current ? (marks?.get(awardKey(mediaType, tmdbId)) ?? null) : null),
 		() => null,
 	)
 }

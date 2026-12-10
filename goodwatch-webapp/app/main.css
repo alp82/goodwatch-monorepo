@@ -25,6 +25,16 @@
 	aspect-ratio: var(--editor-ratio);
 }
 
+/* The standalone navigation keys have a fixed height. Only a safe area, extra row or strip needs a measured override. */
+:root:has([data-mobile-dock]) {
+	--nav-dock-height: 76px;
+}
+@media (min-width: 1024px) {
+	:root:has([data-mobile-dock]) {
+		--nav-dock-height: 0px;
+	}
+}
+
 /* Pages with a filter strip render their complete phone dock on the server. */
 body:has([data-mobile-dock-strip]) [data-mobile-dock-standalone] {
 	display: none;

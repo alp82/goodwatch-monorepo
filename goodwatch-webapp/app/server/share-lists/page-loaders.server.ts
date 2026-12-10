@@ -1,4 +1,5 @@
 import { type LoaderFunctionArgs, json, redirect } from "@remix-run/node"
+import { timeRequestWork } from "~/utils/request-work"
 import { resolveCountry } from "~/server/country.server"
 import type { RowService, ownServicesOf } from "~/server/row-services.server"
 import type { ensureShareCard } from "~/server/share-card/images.server"
@@ -41,12 +42,14 @@ type ShareListDependencies = {
 
 export function createShareListPageLoader(deps: ShareListDependencies) {
 	return async ({ params, request }: LoaderFunctionArgs) => {
-		const view = await deps.getListView(params.id ?? "")
+		const view = await timeRequestWork(request, "list_view", () =>
+			deps.getListView(params.id ?? ""),
+		)
 		if (!view) throw notFound()
 		const { list, owner, titles: items } = view
 		if (params.handle !== owner.handle) return redirect(shareListPath(owner.handle, list.id), 301)
 
-		const preview = deps.ensureShareCard(view)
+		const preview = timeRequestWork(request, "list_preview", () => deps.ensureShareCard(view))
 		const viewerId = await deps.getUserIdFromRequest({ request })
 		// Settings only refine the page (country, the viewer's services); the list still shows without them.
 		const settings = viewerId
@@ -87,12 +90,12 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 			// On someone else's list, the owner's score ends each row (as far as their profile shows it).
 			isOwner
 				? null
-				: deps
-						.getOwnerScores(list.userId, viewerId ? "member" : "guest", list.items)
-						.catch((error) => {
-							console.error("[share-list] owner scores failed", error)
-							return null
-						}),
+				: timeRequestWork(request, "list_scores", () =>
+						deps.getOwnerScores(list.userId, viewerId ? "member" : "guest", list.items),
+					).catch((error) => {
+						console.error("[share-list] owner scores failed", error)
+						return null
+					}),
 			preview,
 		])
 		// Keyed by the list's own title keys ("movie:603").

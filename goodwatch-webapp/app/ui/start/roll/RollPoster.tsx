@@ -101,7 +101,6 @@ export function LovePoster({
 					aria-label={`Loved ${title.title}`}
 					onClick={onToggle}
 				/>
-				<span className="roll-love-ring" aria-hidden />
 				<span className="roll-love-badge" aria-hidden>
 					<svg className="h-4 w-4" viewBox="0 0 20 20">
 						<use href="#roll-loved-heart" />

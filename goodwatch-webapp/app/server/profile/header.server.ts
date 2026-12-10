@@ -3,6 +3,7 @@
 // someone else's profile, the match with them. The owner's shell stays the owner's while they view
 // their profile as a visitor: the header cuts that view itself (ui/profile/header/facts.ts builds its facts from the
 // shell). The match is kept in process memory for KEEP_MS.
+import { timeRequestWork } from "~/utils/request-work"
 import type { ProfileShell } from "~/domain/profile"
 import { seesPart } from "~/domain/profile"
 import { type MatchTier, matchTier } from "~/domain/profile-taste"
@@ -45,29 +46,28 @@ const printOf = (
 export async function loadProfileHeader(
 	request: Request,
 	handle: string,
-): Promise<
-	| { header: ProfileHeaderData; ownerId: string; viewerId: string | null }
-	| Response
-> {
-	const loaded = await loadProfileShell(request, handle, { asVisitor: false })
+): Promise<{ header: ProfileHeaderData; ownerId: string; viewerId: string | null } | Response> {
+	const loaded = await timeRequestWork(request, "profile_shell", () =>
+		loadProfileShell(request, handle, { asVisitor: false }),
+	)
 	if (loaded instanceof Response) return loaded
 	const { shell, ownerId, viewerId } = loaded
 	// The viewer type, the print and the match are extras: the header shows without them when they fail.
 	const [fingerprint, match] = await Promise.all([
 		seesPart(shell, "taste")
-			? getProfilePortrait(ownerId, "fingerprint", {
-					scores: seesPart(shell, "scores"),
-					summary: true,
-					request,
-				}).catch((error) => {
+			? timeRequestWork(request, "profile_fingerprint", () =>
+					getProfilePortrait(ownerId, "fingerprint", {
+						scores: seesPart(shell, "scores"),
+						summary: true,
+						request,
+					}),
+				).catch((error) => {
 					console.error("[profile] header: viewer type failed", error)
 					return null
 				})
 			: null,
 		shell.viewer === "member" && viewerId
-			? keep(`match:${viewerId}:${ownerId}`, () =>
-					readMatch(viewerId, ownerId),
-				).catch((error) => {
+			? keep(`match:${viewerId}:${ownerId}`, () => readMatch(viewerId, ownerId)).catch((error) => {
 					console.error("[profile] header: match failed", error)
 					return null
 				})
@@ -86,16 +86,10 @@ export async function loadProfileHeader(
 	}
 }
 
-const kept = new Map<
-	string,
-	{ at: number; value: Promise<HeaderMatch | null> }
->()
+const kept = new Map<string, { at: number; value: Promise<HeaderMatch | null> }>()
 
 /** One value per key for KEEP_MS; a failed read is dropped so the next view tries again. */
-function keep(
-	key: string,
-	read: () => Promise<HeaderMatch | null>,
-): Promise<HeaderMatch | null> {
+function keep(key: string, read: () => Promise<HeaderMatch | null>): Promise<HeaderMatch | null> {
 	const hit = kept.get(key)
 	if (hit && Date.now() - hit.at < KEEP_MS) return hit.value
 	const value = read()
@@ -109,10 +103,7 @@ function keep(
 	return value
 }
 
-async function readMatch(
-	viewerId: string,
-	ownerId: string,
-): Promise<HeaderMatch | null> {
+async function readMatch(viewerId: string, ownerId: string): Promise<HeaderMatch | null> {
 	const match = await getMemberMatch(viewerId, ownerId)
 	if ("thin" in match) return null
 	return { percent: match.percent, tier: matchTier(match.percent) }

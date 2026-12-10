@@ -231,8 +231,11 @@
 	outline: none;
 	pointer-events: none;
 }
+.roll-page[data-start-guest],
 .taste-dock {
 	--roll-pill-h: 44px;
+}
+.taste-dock {
 	/* A recommendation's card in a wide screen's tray, and its height with the room under the poster. */
 	--roll-tray-card: 120px;
 	--roll-tray-cardh: calc((var(--roll-tray-card) - 8px) * 1.5 + 10px);
@@ -1023,6 +1026,7 @@
 /* From 640 px the pill has room for the traits' words as the sentence says them, on one line, for "Recommendations"
    and for the button that saves the taste. */
 @media (min-width: 640px) {
+	.roll-page[data-start-guest],
 	.taste-dock {
 		--roll-pill-h: 46px;
 	}
