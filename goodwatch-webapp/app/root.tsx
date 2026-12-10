@@ -251,7 +251,7 @@ export function ErrorBoundary() {
 	)
 
 	const page = (
-		<>
+		<PosterMarksProvider>
 			<SiteChrome mainClassName="relative mt-16 flex grow flex-col">
 				<div className="flex grow flex-col justify-center">
 					{/* The little living room: CH 404 for a missing page, a test card for a failure. */}
@@ -271,7 +271,7 @@ export function ErrorBoundary() {
 			</SiteChrome>
 			{/* Send feedback only: an error page has no parts to fix. */}
 			<FeedbackTab sendOnly />
-		</>
+		</PosterMarksProvider>
 	)
 
 	return (
