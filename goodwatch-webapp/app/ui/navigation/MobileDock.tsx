@@ -100,7 +100,8 @@ export function MobileDock({ strip }: { strip?: ReactNode } = {}) {
 			// The standalone dock is CSS-hidden while a page supplies its own complete dock.
 			const desktop = window.matchMedia("(min-width: 1024px)").matches
 			if (!height && !desktop) return
-			if (height === (desktop ? 0 : 76)) root.style.removeProperty("--nav-dock-height")
+			if (root.hasAttribute("data-site-dock") && height === (desktop ? 0 : 76))
+				root.style.removeProperty("--nav-dock-height")
 			else root.style.setProperty("--nav-dock-height", `${height}px`)
 		}
 		const observer = new ResizeObserver(publish)

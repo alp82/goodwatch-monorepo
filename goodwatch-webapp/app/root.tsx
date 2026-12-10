@@ -60,6 +60,7 @@ import { clearLoaderCache } from "~/navigation/instant-navigation"
 import { assetBase, assetUrl } from "~/utils/asset-url"
 import { EXPLORE_BUTTON_GROUP, EXPLORE_BUTTON_SCRIPT } from "~/utils/replay-tap"
 import { useReplayedTap } from "~/utils/useReplayedTap"
+import { STANDALONE } from "~/utils/standalone"
 import { START_AFTER_PAINT, startAfterPaintScript } from "~/utils/start-after-paint"
 
 // Shared first-view styles. Carousel and notification styles follow the features that need them.
@@ -275,7 +276,7 @@ export function ErrorBoundary() {
 	)
 
 	return (
-		<html lang="en">
+		<html lang="en" data-site-dock="">
 			<head>
 				<title>
 					{notFound ? "Page not found | GoodWatch" : "Something went wrong | GoodWatch"}
@@ -378,6 +379,9 @@ function Root() {
 	)
 	const dehydratedState = useDehydratedState()
 	const matches = useMatches()
+	const standalone = matches.some(
+		(match) => (match.handle as { chrome?: string } | undefined)?.chrome === STANDALONE.chrome,
+	)
 	const replayExploreButtons = matches.some(
 		(match) =>
 			(match.handle as { replayExploreButtons?: boolean } | undefined)?.replayExploreButtons,
@@ -390,7 +394,12 @@ function Root() {
 	const titleTint = onTitleTint(matches)
 
 	return (
-		<html lang="en" className="scroll-smooth" style={{ scrollbarGutter: "stable" }}>
+		<html
+			lang="en"
+			data-site-dock={standalone ? undefined : ""}
+			className="scroll-smooth"
+			style={{ scrollbarGutter: "stable" }}
+		>
 			<head>
 				<meta charSet="utf-8" />
 				{/* Records the landing URL and early errors until analytics and error tracking load. */}
@@ -419,7 +428,7 @@ function Root() {
 										<CharacterQuickViewProvider>
 											{/* The title quick view that a tap on a poster card opens on a touch screen. */}
 											<TitleQuickViewProvider>
-												<App />
+												<App standalone={standalone} />
 											</TitleQuickViewProvider>
 										</CharacterQuickViewProvider>
 									</TitleTint.Provider>

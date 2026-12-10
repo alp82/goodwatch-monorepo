@@ -26,11 +26,11 @@
 }
 
 /* The standalone navigation keys have a fixed height. Only a safe area, extra row or strip needs a measured override. */
-:root:has([data-mobile-dock]) {
+html[data-site-dock] {
 	--nav-dock-height: 76px;
 }
 @media (min-width: 1024px) {
-	:root:has([data-mobile-dock]) {
+	html[data-site-dock] {
 		--nav-dock-height: 0px;
 	}
 }
@@ -374,20 +374,14 @@ html[data-tv-transition="out"] .tv-back {
 
 /* The page scrollbar blends with the page: the track is the page color, the thumb a quiet gray that passes 3:1
    contrast (gray-500, 3.67:1). Near the right edge or while dragging it turns gray-400 (ui/nav/PageScrollbar.tsx).
+   Switch colors directly: animating this inherited property restyles the whole document each frame.
    The browser keeps its own width and decides when the bar shows. See docs/research/scrollbar-ux.md. */
 html {
 	scrollbar-color: var(--color-gray-500) var(--color-gray-900);
-	transition: scrollbar-color 0.2s;
 }
 
 html[data-scrollbar-near] {
 	scrollbar-color: var(--color-gray-400) var(--color-gray-900);
-}
-
-@media (prefers-reduced-motion: reduce) {
-	html {
-		transition: none;
-	}
 }
 
 /* Bars under the phone's top bar follow it while it slides away on scroll (FOLLOW_PHONE_BAR in app/ui/layers.ts).

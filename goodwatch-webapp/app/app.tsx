@@ -1,13 +1,12 @@
 import { GuestProgressNotice } from "~/ui/GuestProgressNotice"
 import { SignInAgainBanner } from "~/ui/auth/SignInAgainBanner"
-import { Outlet, useMatches } from "@remix-run/react"
+import { Outlet } from "@remix-run/react"
 import { Suspense, lazy, useEffect } from "react"
 
 import { SiteChrome } from "~/ui/navigation"
 import { TvWayBackHost } from "~/ui/living-room/TvWayBackHost"
 import { WatchLogHost } from "~/ui/watch-log/WatchLogHost"
 import { useUser } from "~/utils/auth"
-import { STANDALONE } from "~/utils/standalone"
 import { useInvalidateOnVisibility } from "~/hooks/useInvalidateOnVisibility"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import { startLoaderCache } from "~/navigation/instant-navigation"
@@ -49,11 +48,8 @@ export function loadShellCode({
 	])
 }
 
-export default function App() {
+export default function App({ standalone }: { standalone: boolean }) {
 	const { user } = useUser()
-	const standalone = useMatches().some(
-		(match) => (match.handle as { chrome?: string } | undefined)?.chrome === STANDALONE.chrome,
-	)
 
 	useInvalidateOnVisibility()
 	// After hydration: the router exists, and the first page's data seeds the cache (docs/navigation-cache.md).
