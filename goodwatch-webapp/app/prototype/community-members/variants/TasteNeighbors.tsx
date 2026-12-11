@@ -1,7 +1,7 @@
 // PROTOTYPE - throwaway. Variant "Neighbors on your Taste page": a section of /taste that groups the members closest
 // to you by Compare tastes tier. Each neighbor shows what you both loved and one of their favorites you haven't seen.
 // Round 2: a match from 5 titles in common, always said with its count ("Like-minded · 22 in common") and a meter that
-// fills at 15, 30 and 50; below 15 the tier reads "so far". A ladder shows how one match firms up as the count grows.
+// fills at 15, 30 and 50 (no extra words for small counts, Q27). A ladder shows one match firming up as the count grows.
 import { ChevronDownIcon } from "@heroicons/react/20/solid"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { useState } from "react"
@@ -84,7 +84,7 @@ export default function TasteNeighbors({ members }: { members: Member[] }) {
 
 				{sure.length === 1 && (
 					<p className="mt-6 text-sm text-gray-300">
-						One member has scored {MIN_SHARED} or more of your titles so far. More join as people
+						Right now one member has scored {MIN_SHARED} or more of your titles. More join as people
 						rate.
 					</p>
 				)}
@@ -247,7 +247,7 @@ function NeighborCard({ member }: { member: Member }) {
 /** One match as the shared count grows: the words and the tier at 5, 15, 30 and 50 or more titles in common. */
 const LADDER = [
 	{ shared: 5, percent: 93, line: "A first read. One more score can still move it." },
-	{ shared: 15, percent: 91, line: "\u201cSo far\u201d drops away from 15 titles." },
+	{ shared: 15, percent: 91, line: "The second step of the bar fills at 15 titles." },
 	{
 		shared: 30,
 		percent: 86,

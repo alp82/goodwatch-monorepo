@@ -100,7 +100,7 @@ export default function ProfileFollow({ members }: { members: Member[] }) {
 }
 
 /** The match in the header as the profile's chip shows it today, plus what it rests on: "86% · Like-minded · 96 in
- * common", "so far" under 15. Under 5 titles in common it says so instead. */
+ * common". Under 5 titles in common it says so instead. */
 function MatchTag({ member }: { member: Member }) {
 	if (!matched(member))
 		return (
@@ -109,19 +109,19 @@ function MatchTag({ member }: { member: Member }) {
 			</span>
 		)
 	return (
-		<span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-gray-950 bg-linear-to-r from-amber-400/20 to-violet-400/15 px-3 text-xs font-bold whitespace-nowrap text-amber-200 ring-1 ring-amber-300/35">
+		<span className="inline-flex min-h-7 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-2xl bg-gray-950 bg-linear-to-r from-amber-400/20 to-violet-400/15 px-3 py-1 text-xs font-bold whitespace-nowrap sm:rounded-full text-amber-200 ring-1 ring-amber-300/35">
 			<b className="font-black tabular-nums" style={{ color: matchColor(member.percent) }}>
 				{member.percent}%
 			</b>
 			<span className="text-amber-200/50">·</span>
 			{matchTier(member.percent)}
-			{member.shared < 15 && " so far"}
+			{/* On phones the count wraps under the tier, so this dot would dangle. */}
 			<span className="text-amber-200/50 max-sm:hidden">·</span>
 			<Basis
 				shared={member.shared}
 				percent={member.percent}
 				short
-				className="font-semibold text-amber-100/80 max-sm:hidden"
+				className="font-semibold text-amber-100/80 max-sm:basis-full"
 			/>
 		</span>
 	)
@@ -146,9 +146,9 @@ function KnowEachOther({ member }: { member: Member }) {
 			key: "taste",
 			text: (
 				<>
-					You're <b style={{ color: matchColor(member.percent) }}>{matchTier(member.percent)}</b>
-					{member.shared < 15 ? " so far" : ""}, from {member.shared} titles you've both scored. You
-					both loved {titleList(member.bothLoved)}.
+					You're <b style={{ color: matchColor(member.percent) }}>{matchTier(member.percent)}</b>,
+					from {member.shared} titles you've both scored. You both loved{" "}
+					{titleList(member.bothLoved)}.
 				</>
 			),
 			posters: member.bothLoved.slice(0, 4),

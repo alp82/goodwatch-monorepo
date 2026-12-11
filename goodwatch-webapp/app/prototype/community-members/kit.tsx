@@ -238,7 +238,8 @@ export function MemberLink({
 /** A member has a match from MIN_SHARED titles in common. */
 export const matched = (m: Member) => m.shared >= MIN_SHARED
 
-/** "Like-minded" in its color, "Like-minded so far" below 15 titles in common. Without a match, grey words say why. */
+/** "Like-minded" in its color, whatever the count (the Basis bar says how much it rests on). Without a match, grey
+ * words say why. */
 export function TierWord({
 	member,
 	shared = member.shared,
@@ -260,7 +261,6 @@ export function TierWord({
 	return (
 		<span className={`font-semibold ${className}`} style={{ color: matchColor(percent) }}>
 			{matchTier(percent)}
-			{shared < BASIS_STEPS[1] && <span className="font-normal"> so far</span>}
 		</span>
 	)
 }

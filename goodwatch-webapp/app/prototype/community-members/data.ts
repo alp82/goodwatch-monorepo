@@ -383,8 +383,8 @@ export type Crowd = (typeof CROWDS)[number]
 export const MIN_SHARED = 5
 
 /**
- * How much a match rests on, in four steps by titles in common: 5-14, 15-29, 30-49, 50 and more. Below 15 the tier
- * reads "so far"; the meter fills one step per band.
+ * How much a match rests on, in four steps by titles in common: 5-14, 15-29, 30-49, 50 and more. The meter fills one
+ * step per band; the tier words stay the same at every count (owner, Q27: bar only).
  */
 export const BASIS_STEPS = [5, 15, 30, 50] as const
 export const basisStep = (shared: number) => BASIS_STEPS.filter((n) => shared >= n).length

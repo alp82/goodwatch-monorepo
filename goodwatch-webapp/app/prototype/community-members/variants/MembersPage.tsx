@@ -101,8 +101,7 @@ export default function MembersPage({ members }: { members: Member[] }) {
 						) : (
 							<div className="mt-4">
 								<QuietPanel title="No match yet">
-									The people here have scored fewer than 5 of your titles so far. A match shows at
-									5.
+									The people here have scored fewer than 5 of your titles. A match shows at 5.
 								</QuietPanel>
 							</div>
 						)}
