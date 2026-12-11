@@ -1,3 +1,4 @@
+import type { LibraryData } from "~/domain/my-library"
 import { resetHeaderLibrary } from "~/server/profile/header-cache.server"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { type GroupRow, type TitleState, watchStateOf } from "~/domain/tracking/storage"
@@ -85,12 +86,10 @@ export const getUserData = async (params: GetUserDataParams): Promise<UserData> 
 	return data
 }
 
-export async function readUserData({ user_id }: GetUserDataParams): Promise<UserData> {
-	if (!user_id) return empty()
-
+export async function readLibraryData(user_id: string): Promise<LibraryData> {
 	// Query each table separately. The watch state is two reads: the member's states, and one grouped query over
 	// their watch log (docs/implementation/tracking/data-model.md, "Reads").
-	const [scores, wishlist, states, groups, favorites, skipped, notInterested] = await Promise.all([
+	const [scores, wishlist, states, groups] = await Promise.all([
 		query<{
 			tmdb_id: number
 			media_type: string
@@ -110,20 +109,8 @@ export async function readUserData({ user_id }: GetUserDataParams): Promise<User
 		query<TitleState>(STATES_QUERY, [user_id]),
 		// The grouped rows are compared as milliseconds; the driver hands a timestamp over as a Date.
 		query<GroupRow>(GROUPED_QUERY, [user_id]).then(timestampsAsMillis),
-		query<{ tmdb_id: number; media_type: string; updated_at: Date }>(
-			`SELECT tmdb_id, media_type, updated_at
-			 FROM user_favorite WHERE user_id = ?`,
-			[user_id],
-		),
-		query<{ tmdb_id: number; media_type: string; updated_at: Date }>(
-			`SELECT tmdb_id, media_type, updated_at
-			 FROM user_skipped WHERE user_id = ?`,
-			[user_id],
-		),
-		readNotInterested(user_id),
 	])
-
-	const result = empty()
+	const result: LibraryData = { scores: {}, wishlist: {}, watchState: {} }
 
 	// Populate scores
 	scores.forEach((item) => {
@@ -148,6 +135,26 @@ export async function readUserData({ user_id }: GetUserDataParams): Promise<User
 	// One entry per title whose state is not Not started, never a row per episode.
 	result.watchState = watchStateOf(states, groups)
 
+	return result
+}
+
+async function readUserData({ user_id }: GetUserDataParams): Promise<UserData> {
+	if (!user_id) return empty()
+	const [library, favorites, skipped, notInterested] = await Promise.all([
+		readLibraryData(user_id),
+		query<{ tmdb_id: number; media_type: string; updated_at: Date }>(
+			`SELECT tmdb_id, media_type, updated_at
+			 FROM user_favorite WHERE user_id = ?`,
+			[user_id],
+		),
+		query<{ tmdb_id: number; media_type: string; updated_at: Date }>(
+			`SELECT tmdb_id, media_type, updated_at
+			 FROM user_skipped WHERE user_id = ?`,
+			[user_id],
+		),
+		readNotInterested(user_id),
+	])
+	const result: UserData = { ...library, favorites: {}, skipped: {}, notInterested: {} }
 	// Populate favorites
 	favorites.forEach((item) => {
 		const key = createMediaKey(item.media_type as MediaType, item.tmdb_id)

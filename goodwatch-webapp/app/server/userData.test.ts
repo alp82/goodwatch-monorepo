@@ -437,6 +437,17 @@ for (const settings of [false, true])
 		)
 	})
 
+test("cold profile headers read only library tables", async () => {
+	const { readLibraryData } = await import("./userData.server.ts")
+	const data = await readLibraryData(user)
+	assert.deepEqual(Object.keys(data).sort(), ["scores", "watchState", "wishlist"])
+	const tables = events
+		.filter((sql) => sql.startsWith("SELECT"))
+		.map((sql) => sql.match(/FROM (\w+)/)?.[1])
+		.sort()
+	assert.deepEqual(tables, ["user_score", "user_watch_log", "user_watch_state", "user_wishlist"])
+})
+
 test("a library edit invalidates the shared profile header before the next read", async () => {
 	const { HEADER_LIBRARY_CACHE } = await import("./profile/header-cache.server.ts")
 	const { cached } = await import("../utils/cache.ts")

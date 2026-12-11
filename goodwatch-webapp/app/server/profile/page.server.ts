@@ -100,7 +100,11 @@ async function readProfileShell(
 	asVisitor: boolean,
 ): Promise<LoadedShell> {
 	// Overview and Lists render the cards, so retain their combined cache and avoid another metadata lookup.
-	const page = await (listCards ? getProfilePage(handle) : getProfileSummary(handle))
+	const page = listCards
+		? await getProfilePage(handle).then(
+				(page) => page && { profile: page.profile, publicListCount: page.lists.length },
+			)
+		: await getProfileSummary(handle)
 	if (!page) throw notFound()
 	const { profile } = page
 	if (handle !== profile.handle) {
@@ -113,10 +117,10 @@ async function readProfileShell(
 	const viewerId = (await getUserIdFromRequest({ request })) ?? null
 	const viewer: ProfileViewer =
 		viewerId === ownerId ? (asVisitor ? "guest" : "owner") : viewerId ? "member" : "guest"
-	const [settings, library, ownLists] = await Promise.all([
+	const [settings, library, listCount] = await Promise.all([
 		getProfileSettings(ownerId),
 		timeRequestWork(request, "profile_library", () => getHeaderLibrary(ownerId, request)),
-		viewer === "owner" ? listsByUser(ownerId) : Promise.resolve(page.lists),
+		viewer === "owner" ? listsByUser(ownerId).then((lists) => lists.length) : page.publicListCount,
 	])
 	const { visibility } = settings
 	const see = (part: Parameters<typeof canSee>[1]) => seesPart({ visibility, viewer }, part)
@@ -149,7 +153,7 @@ async function readProfileShell(
 				seenMovies: see("seen") ? library.seenMovies : 0,
 				rated: see("scores") ? library.rated : 0,
 				wishlist: see("wishlist") ? library.wishlist : 0,
-				lists: see("lists") ? ownLists.length : 0,
+				lists: see("lists") ? listCount : 0,
 				hours: see("hours") ? library.hours : 0,
 				episodes: see("hours") ? library.episodes : 0,
 				average: see("scores") ? library.average : null,

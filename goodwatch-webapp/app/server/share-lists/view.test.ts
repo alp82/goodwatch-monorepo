@@ -19,11 +19,7 @@ const { registerHooks } = nodeModule as unknown as {
 			context: unknown,
 			next: (specifier: string, context: unknown) => unknown,
 		): unknown
-		load(
-			url: string,
-			context: unknown,
-			next: (url: string, context: unknown) => unknown,
-		): unknown
+		load(url: string, context: unknown, next: (url: string, context: unknown) => unknown): unknown
 	}): void
 }
 registerHooks({
@@ -69,9 +65,7 @@ const {
 	setRedisClusterForTest,
 	cacheInFlightCount,
 } = await import("../../utils/cache.ts")
-const { renderMetrics, resetMetricsForTest } = await import(
-	"../metrics/registry.server.ts"
-)
+const { renderMetrics, resetMetricsForTest } = await import("../metrics/registry.server.ts")
 const {
 	getListView,
 	resetListView,
@@ -98,8 +92,7 @@ const input = {
 	theme: "ember",
 	items: entries.map((e) => `movie:${e.tmdb_id}`),
 }
-const keyOf = (listId = id) =>
-	cacheEntryKey("share-list-view-v1", { id: listId })
+const keyOf = (listId = id) => cacheEntryKey("share-list-view-v1", { id: listId })
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 function listRow(listId = id): Row {
@@ -123,9 +116,7 @@ function listRow(listId = id): Row {
 class FakeCrate {
 	hasCollectionColumn = true
 	lists = new Map<string, Row>([[id, listRow()]])
-	profiles = new Map<string, Row>([
-		[user, { user_id: user, handle: "filmfan", deleted_at: null }],
-	])
+	profiles = new Map<string, Row>([[user, { user_id: user, handle: "filmfan", deleted_at: null }]])
 	visibleLists: Map<string, Row> | undefined
 	visibleProfiles: Map<string, Row> | undefined
 	handles = new Map<string, Row>()
@@ -142,15 +133,13 @@ class FakeCrate {
 		this.statements.push(sql)
 		const statement = sql.replace(/\s+/g, " ")
 		if (!this.hasCollectionColumn && statement.includes("collection_metadata"))
-			throw Object.assign(
-				new Error("ColumnUnknownException: Column collection_metadata unknown"),
-				{ code: 4043 },
-			)
+			throw Object.assign(new Error("ColumnUnknownException: Column collection_metadata unknown"), {
+				code: 4043,
+			})
 		const result = (json: unknown[] = []) => ({ json, rowcount: json.length })
 		if (statement.startsWith("REFRESH")) {
 			if (this.failRefresh) throw new Error("refresh timeout")
-			if (statement.includes("doc.user_list"))
-				this.visibleLists = structuredClone(this.lists)
+			if (statement.includes("doc.user_list")) this.visibleLists = structuredClone(this.lists)
 			if (statement.includes("doc.user_profile"))
 				this.visibleProfiles = structuredClone(this.profiles)
 			return result()
@@ -203,9 +192,7 @@ class FakeCrate {
 					: table === "doc.user_profile" && field !== "user_id"
 						? (this.visibleProfiles ?? rows)
 						: rows
-			let selected = [...readable.values()].filter(
-				(row) => !field || row[field] === params[0],
-			)
+			let selected = [...readable.values()].filter((row) => !field || row[field] === params[0])
 			if (statement.includes("deleted_at IS NULL"))
 				selected = selected.filter((row) => row.deleted_at == null)
 			if (statement.includes("visibility = 'public'"))
@@ -230,16 +217,12 @@ class FakeCrate {
 			return result(snapshot)
 		}
 		if (this.failWrite) throw new Error("write timeout")
-		if (table === "doc.user_list")
-			this.visibleLists ??= structuredClone(this.lists)
-		if (table === "doc.user_profile")
-			this.visibleProfiles ??= structuredClone(this.profiles)
+		if (table === "doc.user_list") this.visibleLists ??= structuredClone(this.lists)
+		if (table === "doc.user_profile") this.visibleProfiles ??= structuredClone(this.profiles)
 		if (statement.startsWith("INSERT")) {
 			const columns = statement.match(/\(([^)]+)\) VALUES/)?.[1].split(", ")
 			assert.ok(columns, statement)
-			const row = Object.fromEntries(
-				columns.map((column, i) => [column, params[i]]),
-			)
+			const row = Object.fromEntries(columns.map((column, i) => [column, params[i]]))
 			const key = String(
 				table === "doc.user_list"
 					? row.id
@@ -306,9 +289,7 @@ test("warm view and availability reads send no Crate statements and count hits",
 	for (const cache of ["share-list-view-v1", "share-list-availability-v2"]) {
 		assert.match(
 			renderMetrics(),
-			new RegExp(
-				`goodwatch_data_cache_requests_total\\{cache="${cache}",result="hit"\\} 1`,
-			),
+			new RegExp(`goodwatch_data_cache_requests_total\\{cache="${cache}",result="hit"\\} 1`),
 		)
 	}
 })
@@ -352,8 +333,7 @@ test("negative views are cached; garbage ids never touch Redis or Crate; create 
 	assert.equal(redis.reads, reads)
 	assert.equal(redis.values.size, keys)
 	assert.equal(db.statements.length, 1)
-	db.beforeInsert = (newId) =>
-		redis.values.set(keyOf(newId), serializeCacheEntry({ found: false }))
+	db.beforeInsert = (newId) => redis.values.set(keyOf(newId), serializeCacheEntry({ found: false }))
 	const created = await store.createList(user, input)
 	assert.equal(redis.values.has(keyOf(created.id)), false)
 	assert.deepEqual((await getListView(created.id))?.list, created)
@@ -375,11 +355,7 @@ test("all list writes reset warm views, including title, order, visibility, dele
 	const unlisted = await getListView(id)
 	assert.equal(unlisted?.list.visibility, "unlisted")
 	assert.deepEqual(unlisted?.list, await store.getList(id))
-	assert.deepEqual(Object.keys(unlisted ?? {}).sort(), [
-		"list",
-		"owner",
-		"titles",
-	])
+	assert.deepEqual(Object.keys(unlisted ?? {}).sort(), ["list", "owner", "titles"])
 	assert.deepEqual(await store.publicListsByUser(user), [])
 	const count = db.statements.length
 	await store.publicListsByUser(user)
@@ -408,10 +384,7 @@ test("profile claim and account deletion reset every owner list, including delet
 test("stale data is served before a delete, never after its reset", async () => {
 	const original = await getListView(id)
 	const entry = JSON.parse(redis.values.get(keyOf()) ?? "")
-	redis.values.set(
-		keyOf(),
-		serializeCacheEntry(entry.data, Date.now() - 11_000),
-	)
+	redis.values.set(keyOf(), serializeCacheEntry(entry.data, Date.now() - 11_000))
 	assert.deepEqual(await getListView(id), original)
 	assert.match(renderMetrics(), /cache="share-list-view-v1",result="stale"\} 1/)
 	await store.deleteList(user, id)
@@ -452,25 +425,19 @@ test("failed DEL bypasses surviving Redis data, throttles retries and recovers",
 	assert.equal(redis.reads, reads)
 	assert.equal(redis.values.get(keyOf()), old)
 	assert.equal(
-		redis.calls.filter(
-			(c) => c.command === "gwCacheReset" && c.args[0] === keyOf(),
-		).length,
+		redis.calls.filter((c) => c.command === "gwCacheReset" && c.args[0] === keyOf()).length,
 		1,
 	)
 	t.mock.timers.tick(5000)
 	await getListView(id)
 	await tick()
 	assert.equal(
-		redis.calls.filter(
-			(c) => c.command === "gwCacheReset" && c.args[0] === keyOf(),
-		).length,
+		redis.calls.filter((c) => c.command === "gwCacheReset" && c.args[0] === keyOf()).length,
 		2,
 	)
 	await getListView(id)
 	assert.equal(
-		redis.calls.filter(
-			(c) => c.command === "gwCacheReset" && c.args[0] === keyOf(),
-		).length,
+		redis.calls.filter((c) => c.command === "gwCacheReset" && c.args[0] === keyOf()).length,
 		2,
 	)
 	redis.failDelete = false
@@ -493,11 +460,7 @@ test("availability keys share title order, separate countries and bypass invalid
 	assert.equal(db.statements.length, statements + 2)
 	const reads = redis.reads
 	const empty = await getListAvailability(entries, "invalid")
-	assert.ok(
-		Object.values(empty).every(
-			(value) => value.state === "none" && !value.offers.length,
-		),
-	)
+	assert.ok(Object.values(empty).every((value) => value.state === "none" && !value.offers.length))
 	assert.deepEqual(await getListAvailability([], "DE"), {})
 	assert.equal(redis.reads, reads)
 	assert.equal(db.statements.length, statements + 2)
@@ -510,9 +473,7 @@ test("write and refresh failures still invalidate; validation failures do not", 
 	for (const failure of ["failWrite", "failRefresh"] as const) {
 		await getListView(id)
 		db[failure] = true
-		await assert.rejects(
-			store.updateList(user, id, { ...input, title: "Changed" }),
-		)
+		await assert.rejects(store.updateList(user, id, { ...input, title: "Changed" }))
 		assert.equal(redis.values.has(keyOf()), false)
 		db[failure] = false
 	}
@@ -525,8 +486,7 @@ test("unconfirmed reset expires after the marker TTL and drops the oldest at its
 	const reads = redis.reads
 	await getListView(id)
 	assert.equal(redis.reads, reads)
-	for (let i = 0; i < 1000; i++)
-		await resetListView(String(i).padStart(10, "0"))
+	for (let i = 0; i < 1000; i++) await resetListView(String(i).padStart(10, "0"))
 	await getListView(id)
 	assert.equal(redis.reads, reads + 1)
 	await resetListView(id)
@@ -537,12 +497,9 @@ test("unconfirmed reset expires after the marker TTL and drops the oldest at its
 	assert.equal(redis.reads, reads + 2)
 })
 
-const profileKey = (userId = user) =>
-	cacheEntryKey("share-profile-by-user-v1", { userId })
-const pageKey = (handle = "filmfan") =>
-	cacheEntryKey("share-profile-page-v1", { handle })
-const summaryKey = (handle = "filmfan") =>
-	cacheEntryKey("share-profile-summary-v1", { handle })
+const profileKey = (userId = user) => cacheEntryKey("share-profile-by-user-v1", { userId })
+const pageKey = (handle = "filmfan") => cacheEntryKey("share-profile-page-v1", { handle })
+const summaryKey = (handle = "filmfan") => cacheEntryKey("share-profile-summary-v2", { handle })
 async function warmProfiles() {
 	await getProfileSummary("FILMFAN")
 	await getCachedProfileByUserId(user)
@@ -586,39 +543,24 @@ test("profile caches separate users", async () => {
 	assert.notDeepEqual(profiles[0], profiles[1])
 	assert.notEqual(profileKey(), profileKey("second"))
 	assert.deepEqual(
-		await Promise.all([
-			getCachedProfileByUserId(user),
-			getCachedProfileByUserId("second"),
-		]),
+		await Promise.all([getCachedProfileByUserId(user), getCachedProfileByUserId("second")]),
 		profiles,
 	)
 })
-for (const operation of [
-	"create",
-	"update",
-	"visibility",
-	"delete",
-	"restore",
-] as const)
+for (const operation of ["create", "update", "visibility", "delete", "restore"] as const)
 	test(`${operation} resets both profile caches`, async () => {
 		if (operation === "restore") await store.deleteList(user, id)
 		await warmProfiles()
 		if (operation === "create") await store.createList(user, input)
-		if (operation === "update")
-			await store.updateList(user, id, { ...input, title: "Changed" })
-		if (operation === "visibility")
-			await store.setListVisibility(user, id, "unlisted")
+		if (operation === "update") await store.updateList(user, id, { ...input, title: "Changed" })
+		if (operation === "visibility") await store.setListVisibility(user, id, "unlisted")
 		if (operation === "delete") await store.deleteList(user, id)
 		if (operation === "restore") await store.restoreList(user, id)
 		profilesReset()
 		const page = await getProfilePage("filmfan")
 		assert.equal(
 			page?.lists.length,
-			operation === "create"
-				? 2
-				: operation === "delete" || operation === "visibility"
-					? 0
-					: 1,
+			operation === "create" ? 2 : operation === "delete" || operation === "visibility" ? 0 : 1,
 		)
 		if (operation === "update") assert.equal(page?.lists[0].title, "Changed")
 	})
@@ -670,9 +612,8 @@ test("view lifetime is 10 seconds fresh and 20 seconds physical", async (t) => {
 	await tick()
 	await resetListView(id)
 	assert.equal(
-		redis.calls.find(
-			(call) => call.command === "gwCacheReset" && call.args[0] === keyOf(),
-		)?.args[3],
+		redis.calls.find((call) => call.command === "gwCacheReset" && call.args[0] === keyOf())
+			?.args[3],
 		320,
 	)
 })
@@ -681,34 +622,30 @@ for (const confirmed of [false, true])
 	test(`list reset drops a page stored during the data reset: confirmed=${confirmed}`, async (t) => {
 		const reset = redis.gwCacheReset.bind(redis)
 		redis.failDelete = !confirmed
-		t.mock.method(
-			redis,
-			"gwCacheReset",
-			async (...args: Parameters<typeof reset>) => {
-				if (args[0] === keyOf()) {
-					const variant = {
-						body: Buffer.from("old"),
-						etag: "old",
-						headers: {},
-					}
-					pageCache.entries.set("during-reset", {
-						key: "during-reset",
-						path: `/u/filmfan/lists/${id}`,
-						route: "list",
-						storedAt: 0,
-						freshUntil: 10_000,
-						staleUntil: 20_000,
-						br: variant,
-						gzip: variant,
-						identityLength: 3,
-						identityEtag: "old",
-						headers: {},
-						bytes: 0,
-					})
+		t.mock.method(redis, "gwCacheReset", async (...args: Parameters<typeof reset>) => {
+			if (args[0] === keyOf()) {
+				const variant = {
+					body: Buffer.from("old"),
+					etag: "old",
+					headers: {},
 				}
-				return reset(...args)
-			},
-		)
+				pageCache.entries.set("during-reset", {
+					key: "during-reset",
+					path: `/u/filmfan/lists/${id}`,
+					route: "list",
+					storedAt: 0,
+					freshUntil: 10_000,
+					staleUntil: 20_000,
+					br: variant,
+					gzip: variant,
+					identityLength: 3,
+					identityEtag: "old",
+					headers: {},
+					bytes: 0,
+				})
+			}
+			return reset(...args)
+		})
 		try {
 			await resetListView(id)
 			assert.equal(pageCache.entries.has("during-reset"), false)
@@ -723,22 +660,15 @@ test("profile page lifetime is 10 seconds fresh and 20 seconds physical", async 
 	assert.equal(redis.writes.find((write) => write.key === pageKey())?.ttl, 20)
 	t.mock.timers.tick(9999)
 	await getProfilePage("filmfan")
-	assert.match(
-		renderMetrics(),
-		/cache="share-profile-page-v1",result="hit"\} 1/,
-	)
+	assert.match(renderMetrics(), /cache="share-profile-page-v1",result="hit"\} 1/)
 	t.mock.timers.tick(2)
 	await getProfilePage("filmfan")
-	assert.match(
-		renderMetrics(),
-		/cache="share-profile-page-v1",result="stale"\} 1/,
-	)
+	assert.match(renderMetrics(), /cache="share-profile-page-v1",result="stale"\} 1/)
 	await tick()
 	await resetProfileViews(user)
 	assert.equal(
-		redis.calls.find(
-			(call) => call.command === "gwCacheReset" && call.args[0] === pageKey(),
-		)?.args[3],
+		redis.calls.find((call) => call.command === "gwCacheReset" && call.args[0] === pageKey())
+			?.args[3],
 		320,
 	)
 })
@@ -767,18 +697,14 @@ for (const confirmed of [false, true])
 		storePage("other-profile", "/u/filmfan2")
 		const reset = redis.gwCacheReset.bind(redis)
 		redis.failDelete = !confirmed
-		t.mock.method(
-			redis,
-			"gwCacheReset",
-			async (...args: Parameters<typeof reset>) => {
-				if (args[0] === pageKey()) {
-					assert.equal(pageCache.entries.has("before-reset"), false)
-					assert.equal(pageCache.entries.has("trailing-slash"), false)
-					storePage("during-reset", "/u/FILMFAN/")
-				}
-				return reset(...args)
-			},
-		)
+		t.mock.method(redis, "gwCacheReset", async (...args: Parameters<typeof reset>) => {
+			if (args[0] === pageKey()) {
+				assert.equal(pageCache.entries.has("before-reset"), false)
+				assert.equal(pageCache.entries.has("trailing-slash"), false)
+				storePage("during-reset", "/u/FILMFAN/")
+			}
+			return reset(...args)
+		})
 		try {
 			await resetProfileViews(user)
 			assert.equal(pageCache.entries.has("during-reset"), false)
@@ -844,8 +770,7 @@ test("an imported list retry cannot adopt an existing list with the same title a
 			},
 			{ id },
 		),
-		(error: unknown) =>
-			error instanceof store.ShareListError && error.status === 409,
+		(error: unknown) => error instanceof store.ShareListError && error.status === 409,
 	)
 	assert.equal((await store.getList(id))?.visibility, "public")
 })
@@ -861,10 +786,7 @@ test("existing list reads work before the collection migration and pick up metad
 		description: "After migration",
 		entryNotes: [],
 	})
-	assert.equal(
-		(await store.getList(id))?.collection?.description,
-		"After migration",
-	)
+	assert.equal((await store.getList(id))?.collection?.description, "After migration")
 })
 
 test("existing five-title cards can be created and updated before the collection migration", async () => {
@@ -926,6 +848,8 @@ test("remix refuses another members private lists and collections, but allows an
 test("resetProfileViews invalidates the normalized summary cache", async () => {
 	const summary = await getProfileSummary("FILMFAN")
 	assert.ok(summary)
+	assert.ok(Number.isInteger(summary.publicListCount))
+	assert.ok(db.statements.some((sql) => sql.includes("SELECT id FROM doc.user_list")))
 	assert.ok(redis.values.has(summaryKey()))
 	db.statements.length = 0
 	assert.deepEqual(await getProfileSummary("filmfan"), summary)
@@ -939,30 +863,16 @@ test("resetProfileViews invalidates the normalized summary cache", async () => {
 
 for (const reset of ["profile", "account"] as const) {
 	test(`${reset} reset deletes all retained profile summaries for only that member`, async () => {
-		const kinds = [
-			"stats",
-			"portrait-fingerprint",
-			"portrait-sides",
-			"portrait-everyone",
-		]
+		const kinds = ["stats", "portrait-fingerprint", "portrait-sides", "portrait-everyone"]
 		for (const kind of kinds) {
-			redis.values.set(
-				`profile-summary:v2:${kind}:${user}`,
-				"retained owner data",
-			)
+			redis.values.set(`profile-summary:v2:${kind}:${user}`, "retained owner data")
 			redis.values.set(`profile-summary:v2:${kind}:other`, "other member")
 		}
 		if (reset === "profile") await resetProfileViews(user)
 		else await store.deleteAccountData(user)
 		for (const kind of kinds) {
-			assert.equal(
-				redis.values.has(`profile-summary:v2:${kind}:${user}`),
-				false,
-			)
-			assert.equal(
-				redis.values.get(`profile-summary:v2:${kind}:other`),
-				"other member",
-			)
+			assert.equal(redis.values.has(`profile-summary:v2:${kind}:${user}`), false)
+			assert.equal(redis.values.get(`profile-summary:v2:${kind}:other`), "other member")
 		}
 	})
 }

@@ -1,6 +1,6 @@
 import { scoreSpread } from "~/domain/my-scores"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
-import { getUserData, readUserData } from "~/server/userData.server"
+import { getUserData, readLibraryData } from "~/server/userData.server"
 import { type MediaKey, parseMediaKey } from "~/types/user-data"
 import { cached } from "~/utils/cache"
 import { timeRequestWork } from "~/utils/request-work"
@@ -17,7 +17,10 @@ export function getHeaderLibrary(userId: string, request: Request) {
 		target: () =>
 			timeRequestWork(request, "profile_library_build", async () => {
 				// A fill after a reset must see edits to individual watch dates, even when counts stay the same.
-				const library = await buildLibrary(userId, await readUserData({ user_id: userId }))
+				const library = await buildLibrary(
+					userId,
+					timeRequestWork(request, "profile_library_input", () => readLibraryData(userId)),
+				)
 				const scored = [...library.scored.values()]
 				const scores = scored.map((title) => title.score as number)
 				const favorite = scored

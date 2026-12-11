@@ -288,8 +288,8 @@ test("header fills use current library dates and share one owner's aggregates ac
 		{
 			"server/profile/header-cache.server": `export const HEADER_LIBRARY_CACHE = {name:"header"}`,
 			"utils/cache": `const values = new Map(); export async function cached({params, target}) { if (!values.has(params.user_id)) values.set(params.user_id, await target()); return values.get(params.user_id) }; export const invalidate = () => values.clear()`,
-			"server/userData.server": `let since = "2024-06"; export const editDate = () => { since = "2023-02" }; export const readUserData = async () => ({since, wishlist:{}}); export const getUserData = async () => { throw Error("cached input") }`,
-			"server/profile/library.server": `export const getProfileLibrary = () => { throw Error("old process snapshot") }; export const buildLibrary = async (_, data) => ({data, since:data.since, scored:new Map(), seenKeys:[], seenMovies:0,hours:0,episodes:0})`,
+			"server/userData.server": `let since = "2024-06"; export const editDate = () => { since = "2023-02" }; export const readLibraryData = async () => ({since, wishlist:{}}); export const getUserData = async () => { throw Error("cached input") }`,
+			"server/profile/library.server": `export const getProfileLibrary = () => { throw Error("old process snapshot") }; export const buildLibrary = async (_, input) => {const data=await input;return {data, since:data.since, scored:new Map(), seenKeys:[], seenMovies:0,hours:0,episodes:0}}`,
 			"server/taste-portrait/display.server": `export const titleDisplays = () => new Map()`,
 		},
 		`export { editDate } from "~/server/userData.server"; export { invalidate } from "~/utils/cache"`,

@@ -21,7 +21,7 @@ interface CardRow {
 
 export async function getMyScores(
 	userId: string,
-	options: { backdrops?: boolean; data?: UserData } = {},
+	options: { backdrops?: boolean; data?: Pick<UserData, "scores" | "watchState"> } = {},
 ): Promise<(ScoredTitle & { backdrop_path?: string | null })[]> {
 	const data = options.data ?? (await getUserData({ user_id: userId }))
 	const keys = Object.keys(data.scores) as MediaKey[]

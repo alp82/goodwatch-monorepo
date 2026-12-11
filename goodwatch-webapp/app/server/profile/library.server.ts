@@ -1,4 +1,4 @@
-import { libraryKeys } from "~/domain/my-library"
+import { type LibraryData, libraryKeys } from "~/domain/my-library"
 // What a profile shows of a member's library: their scored titles with the catalog's fields, the titles they've seen,
 // their wishlist, and how long they've watched. Built from the member data map (getUserData) and catalog reads.
 // Scored titles and their backdrops bypass the display cache and read Crate in batches of 500 on each rebuild.
@@ -21,8 +21,8 @@ const KEEP_MS = 10 * 60_000
 // being looked at right now. A member's older library goes as soon as their data changes.
 const MAX_KEPT = 60
 
-export interface ProfileLibrary {
-	data: UserData
+export interface ProfileLibrary<Data extends LibraryData = UserData> {
+	data: Data
 	/** Every scored title the catalog still has, with its card fields. */
 	scored: Map<MediaKey, ProfileTitle & { genres: string[] }>
 	/** Seen titles (My library's Seen: the state Seen, or a rated show without a state). */
@@ -97,13 +97,19 @@ export function profileTitleOf(
 	}
 }
 
-export async function buildLibrary(userId: string, data: UserData): Promise<ProfileLibrary> {
+export async function buildLibrary<Data extends LibraryData>(
+	userId: string,
+	input: Data | Promise<Data>,
+): Promise<ProfileLibrary<Data>> {
+	// Earliest activity is independent of the member tables. Start it alongside a cold header's input read.
+	const firsts = firstDates(userId)
+	const data = await input
 	const seenKeys = libraryKeys(data, "seen")
 	// These reads are independent. Fetch backdrops with scores instead of reading every scored title twice.
-	const [scoredTitles, { hours, episodes }, firsts] = await Promise.all([
+	const [scoredTitles, { hours, episodes }, dates] = await Promise.all([
 		getMyScores(userId, { backdrops: true, data }),
 		watchTime(data, seenKeys),
-		firstDates(userId),
+		firsts,
 	])
 	const scored = new Map<MediaKey, ProfileTitle & { genres: string[] }>()
 	for (const t of scoredTitles) {
@@ -129,7 +135,7 @@ export async function buildLibrary(userId: string, data: UserData): Promise<Prof
 		seenMovies: seenKeys.filter((key) => key.startsWith("movie-")).length,
 		hours,
 		episodes,
-		since: sinceOf(data, firsts),
+		since: sinceOf(data, dates),
 	}
 }
 
@@ -223,7 +229,7 @@ export async function episodeMinutes(ids: number[]): Promise<Map<number, number 
  * episode length (40 minutes when the catalog has none). Episodes: the shows' watched episodes in their current pass.
  */
 async function watchTime(
-	data: UserData,
+	data: LibraryData,
 	seenKeys: MediaKey[],
 ): Promise<{ hours: number; episodes: number }> {
 	const movieKeys = seenKeys.filter((key) => key.startsWith("movie-"))

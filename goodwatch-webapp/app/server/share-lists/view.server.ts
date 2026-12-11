@@ -144,7 +144,7 @@ declareResettableCache(PROFILE_CACHE)
 declareResettableCache(PROFILE_PAGE_CACHE)
 const PROFILE_SUMMARY_CACHE = {
 	...PROFILE_PAGE_CACHE,
-	name: "share-profile-summary-v1",
+	name: "share-profile-summary-v2",
 } as const
 declareResettableCache(PROFILE_SUMMARY_CACHE)
 
@@ -196,25 +196,28 @@ export async function publicListsByUser(userId: string): Promise<ListOverview[]>
 	return rows.map(listOverviewFromRow)
 }
 
-/** Identity and list previews, without catalog reads for posters on unrelated tabs. */
+/** Only identity and the bounded public list count appear in the header. */
 export async function getProfileSummary(
 	rawHandle: string,
-): Promise<Omit<ProfilePage, "titles"> | null> {
+): Promise<{ profile: Profile; publicListCount: number } | null> {
 	const handle = normalizeHandle(rawHandle)
 	if (handleProblem(handle)) return null
 	const result = await cached({
 		...PROFILE_SUMMARY_CACHE,
 		params: { handle },
 		target: async (): Promise<
-			({ found: true } & Omit<ProfilePage, "titles">) | { found: false }
+			{ found: true; profile: Profile; publicListCount: number } | { found: false }
 		> => {
 			const profile = await getProfileByHandle(handle)
 			if (!profile) return { found: false }
-			const lists = await publicListsByUser(profile.userId)
-			return { found: true, profile, lists }
+			const lists = await select<{ id: string }>(
+				"SELECT id FROM doc.user_list WHERE user_id = ? AND visibility = 'public' AND deleted_at IS NULL LIMIT 200",
+				[profile.userId],
+			)
+			return { found: true, profile, publicListCount: lists.length }
 		},
 	})
-	return result.found ? { profile: result.profile, lists: result.lists } : null
+	return result.found ? { profile: result.profile, publicListCount: result.publicListCount } : null
 }
 
 /** List cards resolve their catalog titles only when a caller renders the cards. */
