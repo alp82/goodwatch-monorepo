@@ -9,8 +9,8 @@ Start with the person who organizes movie night. One host can bring a whole grou
 | When | Who | Action and evidence |
 | --- | --- | --- |
 | Before the first public post | Release owner | Ship the App Store link and QR change. From the live homepage tap the iPhone button and scan the desktop QR. On two phones, have a guest open a fresh invite, vote, reach a shared pick and open the provider. Record device, build and result. Resolve a broken invite or decision before driving traffic. |
-| In parallel, today | Play account owner | Read production access on the dashboard. If granted, verify the Alpha candidate, country availability, gallery and current Data safety answers, then submit that tested release to production. If under review, follow the existing application. If eligible, apply with actual tester recruitment, usage, feedback and resulting fixes. |
-| If the dashboard is still counting | Founder and Android testers | Recruit the shortfall plus a small buffer. Ask each tester to join the group, opt in and install on the same Play account, then host one real movie night. Capture feedback and the fixes or retest results. Google requires 12 testers continuously opted in for the preceding 14 days at application. Use the dashboard to set the earliest application date. [Google Play requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) |
+| Apply now | Play account owner | On 11 December the dashboard showed all three closed-test checks complete, including 12 or more testers opted in for at least 14 days. The production-access questionnaire is open and production is inactive. Complete the application with the actual recruitment method, recruitment difficulty, features testers used and feedback received. Record the submission confirmation. |
+| Once Google grants production access | Release owner | Verify the tested Android build, countries, store gallery and current Data safety answers. Submit the production release and follow its status through public availability. |
 | First evening after the live check | Founder | Publish the post below on the existing GoodWatch social account. Use the Couch → Yep → Match gallery sequence. Ask five willing hosts to try it with someone they already watch with. Record the post URL and ask each host what they picked and where anyone got stuck. |
 | 48 hours later | Founder | Read host replies and aggregate app activity. If guests cannot join or finish, fix that step and repeat the five-host run. If at least three hosts independently confirm a shared pick, approach one film-club organizer with the pitch below. Three of five is a proposed threshold for expanding outreach. |
 | After Play approval and public availability | Release owner | Open the store signed out in a released country, then verify install and invitation on a device with no tester enrollment. Switch Android home buttons and QR from the enrollment guide to the public listing. Announce Android to existing testers and on the channel that produced confirmed movie nights. |
@@ -30,9 +30,9 @@ Picking for two? Start a YepWatch couch and find a movie you both want to watch.
 
 Would your club try YepWatch for its next movie night? One person opens a couch and shares the link. Everyone votes on their own phone, and the group sees the titles they agree on. Guests can join in a browser. If you try it, I’d love to hear what won and whether anyone got stuck joining. https://yepwatch.com
 
-**Android tester invitation**
+**Follow-up for existing Android testers**
 
-Could you try YepWatch on Android with someone you watch movies with? Join the tester group, opt in and install using the same Google account. Please stay opted in for at least 14 days. Your friend can join from a browser. After your first night, tell us what you picked or which step stopped you. https://yepwatch.com/android-test.html
+Thanks for trying YepWatch. Which parts did you use with someone else, and how far did you get? If anything was confusing or stopped you from picking a title, which step was it? A sentence or two is plenty.
 
 **Creative assets** · [Start a couch](../../yepwatch-app/store/assets/android/gallery-02-couch.png) · [Say Yep](../../yepwatch-app/store/assets/android/gallery-03-yep.png) · [Find a match](../../yepwatch-app/store/assets/android/gallery-05-match.png). Use captions describing each pictured step.
 
