@@ -28,7 +28,13 @@ Testers mainly tried the matching flow to see which titles they agreed on. Findi
 
 **What feedback did you receive, and how?**
 
-Most feedback came through Discord and private messages. Testers liked the idea and said matching felt good to use. They suggested ways to improve the user experience, and I implemented those suggestions.
+Testers shared feedback mainly on Discord and in private messages. They liked the idea and enjoyed finding matches. Their suggestions focused on making the experience easier to use.
+
+**What changes did you make during testing?**
+
+I added Your Yeps so people can revisit their own picks during voting and on the final screen. I also made the next step on Matches clearer: watch one shared pick, or choose favorites and break a tie when several titles match.
+
+The founder’s session request to see their own Yeps during and after voting maps to the [Your Yeps implementation](https://github.com/alp82/goodwatch-monorepo/commit/579cf6506c888aec5b4f68d2ba18ff3d4455533f). The [Matches actions](https://github.com/alp82/goodwatch-monorepo/commit/ec838990d25545ec92da18d0d490f72cebdd11c3) and [multiplayer tiebreak check](https://github.com/alp82/goodwatch-monorepo/commit/431e0dddd84b9a5b1cf70dc6d94c01988a97a996) document the group decision flow. These are implementation examples. The available records identify tester feedback at the theme level.
 
 For recruitment difficulty, select the option that reflects your experience.
 
