@@ -1,6 +1,7 @@
-// PROTOTYPE - throwaway (2026-12-11). Achievements, levels, the yearly recap and leaderboards (community brief Q14),
-// seven variants behind one switcher, each with 0, 1, 3 or 30 people you follow.
-//   /prototype/community-achievements?v=shelf|levels|moment|recap-page|recap-cards|boards|challenges&people=0|1|3|30
+// PROTOTYPE - throwaway (2026-12-11, round 2). Badges (no levels), the earned moment, the yearly recap as story cards
+// and leaderboards with a date range (community brief Q14), behind one switcher, each with 0, 1, 3 or 30 people you
+// follow.
+//   /prototype/community-achievements?v=shelf|shelf-titles|moment|recap|boards-discovery|boards-shows|boards-voice|challenges&people=0|1|3|30
 // Real catalog titles, invented members and numbers; nothing is read from or written to a database.
 import type { MetaFunction } from "@remix-run/node"
 import { useSearchParams } from "@remix-run/react"
@@ -8,11 +9,9 @@ import { PEOPLE, type People } from "~/prototype/community-achievements/data"
 import { Switcher } from "~/prototype/community-achievements/Switcher"
 import Boards from "~/prototype/community-achievements/variants/Boards"
 import Challenges from "~/prototype/community-achievements/variants/Challenges"
-import Levels from "~/prototype/community-achievements/variants/Levels"
 import Moment from "~/prototype/community-achievements/variants/Moment"
-import RecapCards from "~/prototype/community-achievements/variants/RecapCards"
-import RecapPage from "~/prototype/community-achievements/variants/RecapPage"
-import Shelf from "~/prototype/community-achievements/variants/Shelf"
+import Recap from "~/prototype/community-achievements/variants/Recap"
+import Shelf, { ShelfTitles } from "~/prototype/community-achievements/variants/Shelf"
 
 export const meta: MetaFunction = () => [
 	{ title: "Achievements and recap prototype" },
@@ -20,51 +19,58 @@ export const meta: MetaFunction = () => [
 ]
 
 const VARIANTS = {
-	shelf: "Badges on your profile, no levels",
-	levels: "Badges plus levels and XP",
+	shelf: "Badges: calm marks",
+	"shelf-titles": "Badges: earned with titles",
 	moment: "The moment you earn one",
-	"recap-page": "Year recap as one page",
-	"recap-cards": "Year recap as tap-through cards",
-	boards: "Leaderboards",
+	recap: "Year recap: story cards",
+	"boards-discovery": "Leaderboards: Discovery",
+	"boards-shows": "Leaderboards: Shows",
+	"boards-voice": "Leaderboards: Words and taste",
 	challenges: "Challenges (sketch)",
 }
 type Key = keyof typeof VARIANTS
 
+const AMBER =
+	"Amber only marks a badge step reached this week; press Got it and it turns quiet like the rest."
+const BOARDS = [
+	"Pick the range: this week, this month, this season (winter). Weeks are sparse at today's size, by design.",
+	"Both boards stay: people you follow, and everyone. One person: a side-by-side. Nobody: Everyone's leaders, to follow.",
+	"No category counts how many titles someone scored.",
+]
+
 const NOTES: Record<Key, string[]> = {
 	shelf: [
-		"A Badges tab on your profile: closest next steps first, then every badge grouped by what it rewards.",
-		"Earned = the rating flow's amber disc. Not yet = quiet disc with a ring to the next step. Badges with steps show the step reached.",
-		"Open a badge: the titles that earned it, how it counts (the guardrail), who else has it, and a share card.",
-		"People you follow show as faces on each badge; with nobody, the member count instead.",
+		"Badges only, no levels. Every badge as a mark, grouped by what it rewards; press one for its titles, how it counts, who has it, and its card.",
+		"Earned: a quiet light disc with a thin ring to the next step. Not yet: dim.",
+		AMBER,
 	],
-	levels: [
-		"Compare with the first variant: same badges, plus a level ring round your picture and an XP bar.",
-		"Every XP source has a cap: 300 scores in an evening earn as much as 20. Imported scores earn none.",
-		"Levels of people you follow sit beside the rules; with nobody, one quiet line.",
+	"shelf-titles": [
+		"Earned badges as rows with the titles that earned them: the posters carry the color, not the badge.",
+		"Badges not earned yet are folded away at the bottom.",
+		AMBER,
 	],
 	moment: [
-		"Score the three titles: the third lands a badge step. The taste bar lights amber like a rating milestone, and a toast names it.",
-		"Switch to “Bar only” to compare a quieter moment without the toast.",
-		"Make a card: the share list card, filled with the titles that earned it (growth, Q16).",
-		"Bottom: how people who follow you see it, as one line of activity, never a notification.",
+		"As picked: score the three titles; the third lands a badge step. The taste bar lights amber and a toast names it.",
+		"This is the one place amber belongs: the moment itself.",
 	],
-	"recap-page": [
-		"Your 2026 in the /stats page's chapter frame: how much, what you loved, how your taste moved, shows, people, badges.",
-		"Chapter 5 changes with the people count: nobody, one friend (agreed most / least), a few or many.",
-		"Ends on a share card of your top 5 (the share list's podium design).",
+	recap: [
+		"Full screen on a phone, a story stage on a computer. Each card plays on its own; tap right for next, left for back, hold to pause.",
+		"Colors are the share cards' own themes; posters are never tinted. Motion is transform and opacity only.",
+		"The people card changes with the You follow count.",
 	],
-	"recap-cards": [
-		"The same year as tap-through cards, one fact each. Tap the right side or Next; the left side goes back.",
-		"Last card: the share card and Share your year.",
+	"boards-discovery": [
+		"Discovery: firsts, chances outside your usual, hidden gems, furthest back.",
+		...BOARDS,
 	],
-	boards: [
-		"This month's boards rank firsts, chances, finished shows and reviews. Never how many titles someone scored.",
-		"People you follow: one sentence on where you stand, then the board. One person: a side-by-side, not a table of two.",
-		"Nobody: Everyone's leaders, to follow. Everyone shows the top 10 plus your row, out of ~68 active members.",
+	"boards-shows": [
+		"Shows: shows finished, seasons finished, kept up with a show on air, back from hold.",
+		...BOARDS,
 	],
-	challenges: [
-		"Sketch only: a goal with an end date, titles that fit it, who joined. Finishing earns a badge step.",
+	"boards-voice": [
+		"Words and taste: reviews, reactions on your reviews, good calls (titles you loved that a follower then liked), share lists.",
+		...BOARDS,
 	],
+	challenges: ["Sketch only, unchanged: a goal with an end date, titles that fit it, who joined."],
 }
 
 export default function CommunityAchievementsPrototype() {
@@ -77,11 +83,12 @@ export default function CommunityAchievementsPrototype() {
 		<div className="min-h-screen overflow-x-clip pb-48 text-white">
 			<div key={`${v}-${people}`}>
 				{v === "shelf" && <Shelf people={people} />}
-				{v === "levels" && <Levels people={people} />}
+				{v === "shelf-titles" && <ShelfTitles people={people} />}
 				{v === "moment" && <Moment people={people} />}
-				{v === "recap-page" && <RecapPage people={people} />}
-				{v === "recap-cards" && <RecapCards people={people} />}
-				{v === "boards" && <Boards people={people} />}
+				{v === "recap" && <Recap people={people} />}
+				{v === "boards-discovery" && <Boards people={people} set="discovery" />}
+				{v === "boards-shows" && <Boards people={people} set="shows" />}
+				{v === "boards-voice" && <Boards people={people} set="voice" />}
 				{v === "challenges" && <Challenges people={people} />}
 			</div>
 			<Switcher variants={VARIANTS} notes={NOTES} current={v} people={people} />

@@ -1,4 +1,4 @@
-// PROTOTYPE - throwaway (community: achievements, levels, yearly recap, leaderboards; brief Q14, 2026-12-11).
+// PROTOTYPE - throwaway (community: achievements, yearly recap, leaderboards; brief Q14, 2026-12-11).
 // Real catalog titles, copied once so the page needs no database. Every member, score, badge and count is invented:
 // no follow or achievement tables exist yet. Nothing here is read from or written to a database.
 import type { ProfileTitle } from "~/domain/profile"
@@ -441,8 +441,6 @@ export interface Member {
 	chances: number
 	/** This month: reviews written (the text on a score). */
 	reviews: number
-	/** Level, for the levels variant. */
-	level: number
 	/** Badges earned in total. */
 	badges: number
 	/** Whether they follow you back (friends). */
@@ -457,7 +455,6 @@ const FOLLOWED: Member[] = [
 		finished: 2,
 		chances: 6,
 		reviews: 1,
-		level: 9,
 		badges: 17,
 		friend: true,
 	},
@@ -468,7 +465,6 @@ const FOLLOWED: Member[] = [
 		finished: 3,
 		chances: 2,
 		reviews: 4,
-		level: 6,
 		badges: 11,
 		friend: true,
 	},
@@ -479,7 +475,6 @@ const FOLLOWED: Member[] = [
 		finished: 0,
 		chances: 9,
 		reviews: 0,
-		level: 11,
 		badges: 21,
 	},
 	{
@@ -489,7 +484,6 @@ const FOLLOWED: Member[] = [
 		finished: 4,
 		chances: 1,
 		reviews: 2,
-		level: 5,
 		badges: 9,
 	},
 	{
@@ -499,7 +493,6 @@ const FOLLOWED: Member[] = [
 		finished: 1,
 		chances: 3,
 		reviews: 0,
-		level: 8,
 		badges: 14,
 	},
 	{
@@ -509,7 +502,6 @@ const FOLLOWED: Member[] = [
 		finished: 2,
 		chances: 0,
 		reviews: 3,
-		level: 4,
 		badges: 7,
 	},
 ]
@@ -549,7 +541,6 @@ const ALL_FOLLOWED: Member[] = [
 		finished: (i * 3) % 5,
 		chances: (i * 5) % 8,
 		reviews: i % 4 === 0 ? 1 : 0,
-		level: 2 + ((i * 5) % 9),
 		badges: 3 + ((i * 7) % 15),
 		friend: i % 5 === 0,
 	})),
@@ -566,7 +557,6 @@ const EVERYONE_EXTRA: Member[] = [
 		finished: 1,
 		chances: 11,
 		reviews: 2,
-		level: 13,
 		badges: 24,
 	},
 	{
@@ -576,7 +566,6 @@ const EVERYONE_EXTRA: Member[] = [
 		finished: 3,
 		chances: 4,
 		reviews: 0,
-		level: 10,
 		badges: 19,
 	},
 	{
@@ -586,7 +575,6 @@ const EVERYONE_EXTRA: Member[] = [
 		finished: 6,
 		chances: 1,
 		reviews: 1,
-		level: 7,
 		badges: 12,
 	},
 	{
@@ -596,7 +584,6 @@ const EVERYONE_EXTRA: Member[] = [
 		finished: 2,
 		chances: 7,
 		reviews: 5,
-		level: 9,
 		badges: 16,
 	},
 ]
@@ -617,10 +604,6 @@ export const YOU = {
 	finished: 2,
 	chances: 4,
 	reviews: 1,
-	level: 7,
-	xp: 2310,
-	levelFrom: 2100,
-	levelTo: 2800,
 }
 
 // ---------------------------------------------------------------- badges
@@ -669,6 +652,8 @@ export interface Badge {
 	unit: [string, string]
 	/** When you reached your latest tier, if any. */
 	earned?: string
+	/** Reached this week and not opened yet: the one badge that gets amber. */
+	fresh?: boolean
 	/** Members who have its first tier (invented, out of 68 active). */
 	members: number
 	/** The titles that earned it, for the achievement card. */
@@ -689,6 +674,7 @@ export const BADGES: Badge[] = [
 		unit: ["liked title", "liked titles"],
 		earned: "March 2025",
 		members: 61,
+		titles: ["arrival", "spirited", "parasite", "breaking", "dune2"],
 	},
 	{
 		key: "scores",
@@ -703,6 +689,7 @@ export const BADGES: Badge[] = [
 		members: 52,
 		counts:
 			"Each title counts once: changing a score doesn't count again. Imported scores count too, but don't bring a moment or move a leaderboard. The last step is 1,000.",
+		titles: ["slowHorses", "conan", "separation", "midsomer", "blows"],
 	},
 	{
 		key: "full-range",
@@ -717,6 +704,7 @@ export const BADGES: Badge[] = [
 		members: 23,
 		counts:
 			"Rewards honest scores: a 3 teaches GoodWatch as much as a 10. It never asks for a particular score.",
+		titles: ["from", "coyote", "stranger", "godzilla", "wildRobot"],
 	},
 	{
 		key: "chances",
@@ -755,7 +743,8 @@ export const BADGES: Badge[] = [
 		tiers: [4, 6, 8],
 		have: 7,
 		unit: ["decade", "decades"],
-		earned: "November 2026",
+		earned: "this week",
+		fresh: true,
 		members: 18,
 		titles: ["casablanca", "thirdMan", "rearWindow", "psycho", "godfather"],
 	},
@@ -783,6 +772,7 @@ export const BADGES: Badge[] = [
 		unit: ["genre", "genres"],
 		earned: "September 2026",
 		members: 26,
+		titles: ["haine", "fleabag", "band", "psycho", "spirited"],
 	},
 	{
 		key: "finished",
@@ -797,6 +787,7 @@ export const BADGES: Badge[] = [
 		members: 33,
 		counts:
 			"A show counts when its last aired episode is watched, not when it's marked finished in one go.",
+		titles: ["slowHorses", "fleabag", "band", "vinland", "conan"],
 	},
 	{
 		key: "long-haul",
@@ -820,6 +811,7 @@ export const BADGES: Badge[] = [
 		unit: ["show", "shows"],
 		earned: "July 2026",
 		members: 7,
+		titles: ["breaking"],
 	},
 	{
 		key: "review",
@@ -833,6 +825,7 @@ export const BADGES: Badge[] = [
 		earned: "November 2026",
 		members: 4,
 		counts: "A review counts from a full sentence (about 60 characters) and once per title.",
+		titles: ["thirdMan", "separation", "from"],
 	},
 	{
 		key: "list",
@@ -845,6 +838,7 @@ export const BADGES: Badge[] = [
 		unit: ["share list", "share lists"],
 		earned: "January 2026",
 		members: 12,
+		titles: ["wildwood", "separation", "hailMary", "samurai", "slowHorses"],
 	},
 	{
 		key: "compare",
@@ -885,35 +879,6 @@ export const followedWith = (b: Badge, people: Member[]) =>
 	people
 		.filter((m, i) => (m.handle.length + i + b.key.length) % 3 !== 0 || b.members > 40)
 		.slice(0, 8)
-
-// ---------------------------------------------------------------- levels (variant only)
-
-export const XP_RULES: { action: string; xp: string; cap: string }[] = [
-	{
-		action: "Score a title you've seen",
-		xp: "2",
-		cap: "Up to 40 XP a day; imported scores earn none",
-	},
-	{
-		action: "Score your first title in a new genre, decade or country",
-		xp: "10",
-		cap: "Once per genre, decade, country",
-	},
-	{ action: "Score a title outside your usual", xp: "5", cap: "Up to 25 XP a day" },
-	{ action: "Finish a show", xp: "25", cap: "Last aired episode watched" },
-	{ action: "Write a review", xp: "15", cap: "From a full sentence, once per title" },
-	{ action: "Make a share list", xp: "20", cap: "Up to 3 lists a week" },
-	{ action: "Earn a badge step", xp: "50", cap: "" },
-]
-
-export const XP_LATELY: { when: string; what: string; xp: number; title?: string }[] = [
-	{ when: "Today", what: "Finished Slow Horses", xp: 25, title: "slowHorses" },
-	{ when: "Today", what: "Scored 14 titles", xp: 28 },
-	{ when: "Yesterday", what: "First title from Iran: A Separation", xp: 10, title: "separation" },
-	{ when: "Yesterday", what: "Took a chance on Detective Conan", xp: 5, title: "conan" },
-	{ when: "Tuesday", what: "Badge step: Time traveler, 6 decades", xp: 50 },
-	{ when: "Monday", what: "Wrote a review of The Third Man", xp: 15, title: "thirdMan" },
-]
 
 // ---------------------------------------------------------------- recap 2026 (you)
 

@@ -77,7 +77,7 @@ export default function Moment({ people }: { people: People }) {
 					className={`absolute inset-0 -z-10 bg-linear-to-r from-amber-400/25 via-amber-400/10 to-amber-400/[0.04] ring-1 ring-amber-400/50 ring-inset transition-opacity duration-500 ${landed ? "opacity-100" : "opacity-0"}`}
 				/>
 				{landed ? (
-					<BadgeMark badge={badge} size={40} ring={false} forceEarned />
+					<BadgeMark badge={badge} size={40} ring={false} tone="new" />
 				) : (
 					<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-gray-400">
 						<FingerPrintIcon className="size-5" aria-hidden />
