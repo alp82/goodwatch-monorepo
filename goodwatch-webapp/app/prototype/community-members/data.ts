@@ -284,10 +284,10 @@ export const MEMBERS: Member[] = [
 	{
 		handle: "wren",
 		color: "emerald",
-		percent: 88,
+		percent: 92,
 		shared: 14,
 		bothLoved: ["movie-129", "show-67070"],
-		pick: { key: "show-67070", why: "wit" },
+		pick: { key: "show-40075", why: "wit" },
 		youFollow: false,
 		followsYou: false,
 		ratedThisMonth: 31,
@@ -360,7 +360,7 @@ for (const [i, handle] of MORE_HANDLES.entries()) {
 		handle,
 		color: COLORS[i % COLORS.length],
 		percent: Math.max(24, percent),
-		shared: [52, 47, 35, 31, 28, 19, 12, 41, 33, 26][i % 10],
+		shared: [52, 47, 35, 31, 28, 19, 12, 8, 6, 3][i % 10],
 		bothLoved: [LOVED_POOL[i % LOVED_POOL.length], LOVED_POOL[(i + 3) % LOVED_POOL.length]],
 		pick: null,
 		youFollow: i === 2 || i === 7,
@@ -379,5 +379,12 @@ for (const [i, handle] of MORE_HANDLES.entries()) {
 export const CROWDS = [0, 1, 3, 30] as const
 export type Crowd = (typeof CROWDS)[number]
 
-/** Below this many titles in common a match misleads (research: 30 to 50), so it shows as "too early to tell". */
-export const TRUSTED_SHARED = 30
+/** From this many titles in common a member gets a match (owner, round 2: "5 matches are already a good metric"). */
+export const MIN_SHARED = 5
+
+/**
+ * How much a match rests on, in four steps by titles in common: 5-14, 15-29, 30-49, 50 and more. Below 15 the tier
+ * reads "so far"; the meter fills one step per band.
+ */
+export const BASIS_STEPS = [5, 15, 30, 50] as const
+export const basisStep = (shared: number) => BASIS_STEPS.filter((n) => shared >= n).length

@@ -22,8 +22,8 @@ export const meta: MetaFunction = () => [
 ]
 
 const VARIANTS: (VariantInfo & { Page: typeof MembersPage })[] = [
-	{ key: "members", label: "A Members page", Page: MembersPage },
 	{ key: "taste", label: "Neighbors on your Taste page", Page: TasteNeighbors },
+	{ key: "members", label: "A Members page", Page: MembersPage },
 	{ key: "title", label: "Members on a title page", Page: TitleMembers },
 	{ key: "profile", label: "Follow on a profile", Page: ProfileFollow },
 	{ key: "search", label: "Search and monthly boards", Page: SearchBoards },

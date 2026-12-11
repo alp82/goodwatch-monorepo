@@ -1,6 +1,7 @@
 // PROTOTYPE - throwaway. Variant "Neighbors on your Taste page": a section of /taste that groups the members closest
 // to you by Compare tastes tier. Each neighbor shows what you both loved and one of their favorites you haven't seen.
-// Pairs with fewer than 30 titles in common sit apart as "too early to tell" instead of claiming a match.
+// Round 2: a match from 5 titles in common, always said with its count ("Like-minded · 22 in common") and a meter that
+// fills at 15, 30 and 50; below 15 the tier reads "so far". A ladder shows how one match firms up as the count grows.
 import { ChevronDownIcon } from "@heroicons/react/20/solid"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { useState } from "react"
@@ -10,16 +11,18 @@ import { Caption } from "~/ui/eyebrow"
 import { PageTitle, SectionHeading } from "~/ui/heading"
 import { WRAP } from "~/ui/my-pages/style"
 import { matchColor } from "~/ui/profile/match"
-import { type Member, TRUSTED_SHARED, t } from "../data"
+import { BASIS_STEPS, MIN_SHARED, type Member, t } from "../data"
 import {
 	EASE,
 	Face,
 	FollowButton,
 	FollowsYouTag,
 	MemberLink,
+	Basis,
 	SmallPoster,
+	TierWord,
+	matched,
 	titleList,
-	trusted,
 	useYouHandle,
 } from "../kit"
 import { MemberRow, QuietPanel } from "../parts"
@@ -39,8 +42,8 @@ export default function TasteNeighbors({ members }: { members: Member[] }) {
 	const you = useYouHandle()
 	const still = useReducedMotion() ?? false
 	const [more, setMore] = useState(false)
-	const sure = members.filter(trusted).sort((a, b) => b.percent - a.percent)
-	const early = members.filter((m) => !trusted(m)).sort((a, b) => b.shared - a.shared)
+	const sure = members.filter(matched).sort((a, b) => b.percent - a.percent)
+	const few = members.filter((m) => !matched(m))
 	const byTier = (tier: MatchTier) => sure.filter((m) => matchTier(m.percent) === tier)
 	const later = LATER_TIERS.flatMap(byTier)
 
@@ -58,15 +61,15 @@ export default function TasteNeighbors({ members }: { members: Member[] }) {
 			<section aria-labelledby="neighbors" className="mt-12 border-t border-white/10 pt-10">
 				<SectionHeading id="neighbors">Your taste neighbors</SectionHeading>
 				<p className="mt-1 max-w-2xl text-sm text-gray-400">
-					Members who score titles the way you do. The more titles you've both scored, the surer the
-					match.
+					Members who score titles the way you do. A match needs {MIN_SHARED} titles you've both
+					scored. Each one says how many it rests on, and the bar fills at 15, 30 and 50.
 				</p>
 
 				{members.length === 0 && (
 					<div className="mt-6 max-w-2xl">
 						<QuietPanel title="No neighbors yet">
-							Neighbors show up once another member has scored about {TRUSTED_SHARED} of the titles
-							you scored. Every title you score makes that more likely.
+							A neighbor shows up once another member has scored {MIN_SHARED} of the titles you
+							scored. Every title you score makes that more likely.
 							<div className="mt-4">
 								<PrimaryButton
 									to={`/u/${you}/scores/rate`}
@@ -79,9 +82,9 @@ export default function TasteNeighbors({ members }: { members: Member[] }) {
 					</div>
 				)}
 
-				{sure.length === 1 && early.length === 0 && (
+				{sure.length === 1 && (
 					<p className="mt-6 text-sm text-gray-300">
-						One member shares enough of your titles for a real match so far. More join as people
+						One member has scored {MIN_SHARED} or more of your titles so far. More join as people
 						rate.
 					</p>
 				)}
@@ -146,25 +149,23 @@ export default function TasteNeighbors({ members }: { members: Member[] }) {
 					</div>
 				)}
 
-				{early.length > 0 && (
-					<div className="mt-10">
-						<p className="font-semibold text-white">Too early to tell</p>
-						<p className="mt-0.5 text-sm text-gray-400">
-							Fewer than {TRUSTED_SHARED} titles in common, so a match would mislead. They move up
-							as you both rate.
-						</p>
-						<ul className="mt-2 -mx-3 grid grid-cols-1 lg:grid-cols-2 lg:gap-x-6">
-							{early.map((m) => (
-								<MemberRow
-									key={m.handle}
-									member={m}
-									dense
-									line={`${m.shared} titles in common so far`}
-								/>
+				{few.length > 0 && (
+					<div className="mt-10 flex flex-wrap items-center gap-3">
+						<span className="flex -space-x-2">
+							{few.slice(0, 5).map((m) => (
+								<span key={m.handle} className="rounded-full ring-2 ring-gray-950">
+									<Face handle={m.handle} color={m.color} px={28} />
+								</span>
 							))}
-						</ul>
+						</span>
+						<p className="min-w-0 flex-1 text-sm text-gray-400">
+							{few.length === 1 ? "1 more member has" : `${few.length} more members have`} scored
+							fewer than {MIN_SHARED} of your titles. They get a match at {MIN_SHARED}.
+						</p>
 					</div>
 				)}
+
+				{members.length > 0 && <FirmsUp />}
 			</section>
 		</div>
 	)
@@ -206,8 +207,9 @@ function NeighborCard({ member }: { member: Member }) {
 						member={member}
 						className="block truncate font-semibold text-white hover:underline"
 					/>
-					<p className="flex items-center gap-2 text-sm text-gray-400">
-						<span className="truncate">{member.shared} titles in common</span>
+					<p className="flex flex-wrap items-center gap-x-2 text-sm text-gray-400">
+						<TierWord member={member} />
+						<Basis shared={member.shared} percent={member.percent} short />
 						<FollowsYouTag member={member} />
 					</p>
 				</div>
@@ -240,4 +242,71 @@ function NeighborCard({ member }: { member: Member }) {
 			</div>
 		</li>
 	)
+}
+
+/** One match as the shared count grows: the words and the tier at 5, 15, 30 and 50 or more titles in common. */
+const LADDER = [
+	{ shared: 5, percent: 93, line: "A first read. One more score can still move it." },
+	{ shared: 15, percent: 91, line: "\u201cSo far\u201d drops away from 15 titles." },
+	{
+		shared: 30,
+		percent: 86,
+		line: "Matches start to hold around here, so a tier change now means something.",
+	},
+	{ shared: 50, percent: 84, line: "The bar is full. This is the match to trust." },
+]
+
+/** The same pair as they score more of the same titles: tier and words at each step. */
+function FirmsUp() {
+	return (
+		<div className="mt-12 rounded-2xl bg-white/[0.04] p-5 ring-1 ring-white/10 sm:p-6">
+			<p className="font-semibold text-white">How a match firms up</p>
+			<p className="mt-1 max-w-2xl text-sm text-gray-400">
+				The same two people as they score more of the same titles. The tier can move while the count
+				is small, and the count is always shown, so you can judge it yourself.
+			</p>
+			<ol className="mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+				{LADDER.map((step, i) => (
+					<li
+						key={step.shared}
+						className="border-white/10 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0"
+					>
+						<p className="text-xs font-semibold text-gray-500 tabular-nums">
+							{i === BASIS_STEPS.length - 1
+								? `${step.shared} or more titles`
+								: `${step.shared} titles`}
+						</p>
+						<p className="mt-1 text-lg">
+							<TierWord member={SAMPLE} shared={step.shared} percent={step.percent} />
+						</p>
+						<Basis
+							shared={step.shared}
+							percent={step.percent}
+							className="mt-1 text-sm text-gray-300"
+						/>
+						<p className="mt-2 text-sm leading-relaxed text-gray-400">{step.line}</p>
+					</li>
+				))}
+			</ol>
+		</div>
+	)
+}
+
+const SAMPLE: Member = {
+	handle: "example",
+	color: "slate",
+	percent: 90,
+	shared: 50,
+	bothLoved: [],
+	pick: null,
+	youFollow: false,
+	followsYou: false,
+	ratedThisMonth: 0,
+	finishedThisMonth: 0,
+	played: null,
+	focusScore: null,
+	focusReview: null,
+	list: null,
+	seen: 0,
+	since: "",
 }

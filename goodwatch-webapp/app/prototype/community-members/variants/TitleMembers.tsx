@@ -17,7 +17,7 @@ import {
 	MemberLink,
 	TierWord,
 	backdropUrl,
-	trusted,
+	matched,
 	useIsFollowing,
 } from "../kit"
 import { ScorePill } from "../parts"
@@ -29,7 +29,7 @@ export default function TitleMembers({ members }: { members: Member[] }) {
 	const isFollowing = useIsFollowing()
 	const rated = members.filter((m) => m.focusScore != null)
 	const followed = rated.filter(isFollowing)
-	const neighbors = rated.filter((m) => !isFollowing(m) && trusted(m) && m.percent >= 60)
+	const neighbors = rated.filter((m) => !isFollowing(m) && matched(m) && m.percent >= 60)
 	const others = rated.filter((m) => !followed.includes(m) && !neighbors.includes(m))
 	const title = FOCUS.title
 

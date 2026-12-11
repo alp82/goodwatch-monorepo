@@ -20,10 +20,18 @@ import {
 } from "react"
 import { matchTier } from "~/domain/profile-taste"
 import { useAccountSummary } from "~/ui/account/useAccountSummary"
-import { primaryButtonClass } from "~/ui/button/PrimaryButton"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { matchColor } from "~/ui/profile/match"
-import { CROWDS, type Crowd, MEMBERS, type Member, TRUSTED_SHARED, t } from "./data"
+import {
+	BASIS_STEPS,
+	CROWDS,
+	type Crowd,
+	MEMBERS,
+	MIN_SHARED,
+	type Member,
+	basisStep,
+	t,
+} from "./data"
 
 export const EASE = [0.16, 1, 0.3, 1] as const
 
@@ -88,17 +96,15 @@ const LABEL: Record<FollowState, string> = {
 
 /**
  * One-way follow. Not following: "Follow" (or "Follow back" when they follow you). Following: "Following"; when you
- * follow each other: "Friends". Hovering a follow you have shows "Unfollow". `main` is the profile's one amber action;
- * in lists the button stays quiet so a page of rows doesn't turn into a wall of amber.
+ * follow each other: "Friends". Hovering a follow you have shows "Unfollow". Quiet grey everywhere, the profile too
+ * (owner, round 2), so a page of people never turns amber.
  */
 export function FollowButton({
 	member,
-	main = false,
 	size = "md",
 	className = "",
 }: {
 	member: Member
-	main?: boolean
 	size?: "sm" | "md"
 	className?: string
 }) {
@@ -108,9 +114,7 @@ export function FollowButton({
 	const box = size === "sm" ? "h-8 px-3 text-[13px]" : "h-10 px-4 text-sm"
 	const look = youFollow
 		? `rounded-full font-bold ring-1 ring-inset transition-colors ${hover ? "bg-white/5 text-rose-300 ring-rose-300/40" : "bg-white/[0.06] text-gray-100 ring-white/15"}`
-		: main
-			? primaryButtonClass("pill")
-			: "rounded-full bg-white/10 font-bold text-white ring-1 ring-inset ring-white/10 transition-colors hover:bg-white/15"
+		: "rounded-full bg-white/10 font-bold text-white ring-1 ring-inset ring-white/10 transition-colors hover:bg-white/15"
 	const label = youFollow && hover ? "Unfollow" : LABEL[state]
 	const Icon = youFollow ? (state === "friends" ? UserGroupIcon : CheckIcon) : PlusIcon
 	return (
@@ -231,15 +235,72 @@ export function MemberLink({
 
 // ---------- the match in words ----------
 
-export const trusted = (m: Member) => m.shared >= TRUSTED_SHARED
+/** A member has a match from MIN_SHARED titles in common. */
+export const matched = (m: Member) => m.shared >= MIN_SHARED
 
-/** The tier word in its color ("Like-minded"); below 30 titles in common, "Too early to tell" in grey. */
-export function TierWord({ member, className = "" }: { member: Member; className?: string }) {
-	if (!trusted(member))
-		return <span className={`font-semibold text-gray-400 ${className}`}>Too early to tell</span>
+/** "Like-minded" in its color, "Like-minded so far" below 15 titles in common. Without a match, grey words say why. */
+export function TierWord({
+	member,
+	shared = member.shared,
+	percent = member.percent,
+	className = "",
+}: {
+	member: Member
+	/** Overrides, for the "how a match firms up" ladder. */
+	shared?: number
+	percent?: number
+	className?: string
+}) {
+	if (shared < MIN_SHARED)
+		return (
+			<span className={`font-semibold text-gray-400 ${className}`}>
+				Fewer than {MIN_SHARED} titles in common
+			</span>
+		)
 	return (
-		<span className={`font-semibold ${className}`} style={{ color: matchColor(member.percent) }}>
-			{matchTier(member.percent)}
+		<span className={`font-semibold ${className}`} style={{ color: matchColor(percent) }}>
+			{matchTier(percent)}
+			{shared < BASIS_STEPS[1] && <span className="font-normal"> so far</span>}
+		</span>
+	)
+}
+
+/** "22 titles in common" in words, with a four-step meter that fills as the count passes 5, 15, 30 and 50. */
+export function Basis({
+	shared,
+	percent,
+	short = false,
+	className = "",
+}: {
+	shared: number
+	percent: number
+	/** "212 in common" for tight rows. */
+	short?: boolean
+	className?: string
+}) {
+	const step = basisStep(shared)
+	const still = useReducedMotion() ?? false
+	return (
+		<span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${className}`}>
+			<span className="inline-flex items-end gap-0.5" aria-hidden>
+				{BASIS_STEPS.map((n, i) => (
+					<span
+						key={n}
+						className="relative block h-2.5 w-1 overflow-hidden rounded-full bg-white/15"
+					>
+						<motion.span
+							className="absolute inset-0 origin-bottom rounded-full"
+							style={{ background: matchColor(percent) }}
+							initial={false}
+							animate={{ scaleY: i < step ? 1 : 0 }}
+							transition={{ duration: still ? 0 : 0.3, ease: EASE, delay: still ? 0 : i * 0.04 }}
+						/>
+					</span>
+				))}
+			</span>
+			<span>
+				{shared} {short ? "in common" : `title${shared === 1 ? "" : "s"} in common`}
+			</span>
 		</span>
 	)
 }

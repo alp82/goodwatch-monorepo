@@ -9,9 +9,10 @@ import {
 	FollowsYouTag,
 	MemberLink,
 	SmallPoster,
+	Basis,
 	TierWord,
+	matched,
 	titleList,
-	trusted,
 } from "./kit"
 
 /** A member's score as the site's vibe-colored number. */
@@ -60,18 +61,26 @@ export function MemberRow({
 					/>
 					<FollowsYouTag member={member} />
 				</p>
-				<p className="mt-0.5 truncate text-sm text-gray-400">
+				<p className="mt-0.5 line-clamp-2 text-sm text-gray-400 sm:truncate">
 					{line ?? (
 						<>
 							<TierWord member={member} className="text-sm" />
-							{trusted(member) && member.bothLoved.length > 0 && (
+							{matched(member) && (
 								<>
 									<span className="text-gray-600"> · </span>
-									You both loved {titleList(member.bothLoved, 2)}
+									<Basis
+										shared={member.shared}
+										percent={member.percent}
+										short
+										className="align-middle"
+									/>
 								</>
 							)}
-							{!trusted(member) && (
-								<span className="text-gray-500"> · {member.shared} titles in common so far</span>
+							{matched(member) && member.bothLoved.length > 0 && (
+								<span className="max-sm:hidden">
+									<span className="text-gray-600"> · </span>
+									You both loved {titleList(member.bothLoved, 2)}
+								</span>
 							)}
 						</>
 					)}

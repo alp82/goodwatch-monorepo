@@ -12,7 +12,7 @@ import {
 	MemberLink,
 	SmallPoster,
 	YouFace,
-	trusted,
+	matched,
 	useIsFollowing,
 	useYouHandle,
 } from "../kit"
@@ -25,7 +25,7 @@ export default function MembersPage({ members }: { members: Member[] }) {
 	const still = useReducedMotion() ?? false
 	const found = matchHandles(members, query)
 	const neighbors = [...members]
-		.filter(trusted)
+		.filter(matched)
 		.sort((a, b) => b.percent - a.percent)
 		.slice(0, 5)
 	const played = members.filter((m) => m.played)
@@ -100,9 +100,9 @@ export default function MembersPage({ members }: { members: Member[] }) {
 							</ul>
 						) : (
 							<div className="mt-4">
-								<QuietPanel title="Too early to match anyone">
-									The people here have scored fewer than 30 of your titles so far. Matches firm up
-									as you both rate.
+								<QuietPanel title="No match yet">
+									The people here have scored fewer than 5 of your titles so far. A match shows at
+									5.
 								</QuietPanel>
 							</div>
 						)}

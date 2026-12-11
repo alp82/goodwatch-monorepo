@@ -1,4 +1,4 @@
-// PROTOTYPE - throwaway. Variant "Follow on a profile": someone's profile with Follow as its one main action, the
+// PROTOTYPE - throwaway. Variant "Follow on a profile": someone's profile with a quiet Follow button, the
 // match next to the name, "how you know each other" in plain sentences, and their Followers / Following / Friends.
 // Every member link in the prototype opens this variant for that member (?member=<handle>).
 import { useSearchParams } from "@remix-run/react"
@@ -10,7 +10,16 @@ import { PageTitle, SectionHeading } from "~/ui/heading"
 import { WRAP } from "~/ui/my-pages/style"
 import { matchColor } from "~/ui/profile/match"
 import { MEMBERS, type Member, t } from "../data"
-import { Face, FollowButton, SmallPoster, YouFace, titleList, trusted, useFollow } from "../kit"
+import {
+	Basis,
+	Face,
+	FollowButton,
+	SmallPoster,
+	YouFace,
+	matched,
+	titleList,
+	useFollow,
+} from "../kit"
 import { MemberRow, QuietPanel } from "../parts"
 import { ListCard } from "./MembersPage"
 
@@ -52,7 +61,7 @@ export default function ProfileFollow({ members }: { members: Member[] }) {
 							) : null}
 						</p>
 					</div>
-					<FollowButton member={member} main className="max-sm:w-full" />
+					<FollowButton member={member} className="max-sm:w-full" />
 				</div>
 				<nav aria-label="Profile" className={`${WRAP} flex gap-6 border-b border-white/10 text-sm`}>
 					{PROFILE_TABS.map((tab, i) => (
@@ -90,12 +99,13 @@ export default function ProfileFollow({ members }: { members: Member[] }) {
 	)
 }
 
-/** The match in the header: the tier word in its color with the percent, as the profile's chip shows it today. */
+/** The match in the header as the profile's chip shows it today, plus what it rests on: "86% · Like-minded · 96 in
+ * common", "so far" under 15. Under 5 titles in common it says so instead. */
 function MatchTag({ member }: { member: Member }) {
-	if (!trusted(member))
+	if (!matched(member))
 		return (
 			<span className="inline-flex h-7 items-center rounded-full bg-white/[0.06] px-3 text-xs font-bold text-gray-300 ring-1 ring-white/10">
-				Too early to tell
+				{member.shared} {member.shared === 1 ? "title" : "titles"} in common, no match yet
 			</span>
 		)
 	return (
@@ -105,6 +115,14 @@ function MatchTag({ member }: { member: Member }) {
 			</b>
 			<span className="text-amber-200/50">·</span>
 			{matchTier(member.percent)}
+			{member.shared < 15 && " so far"}
+			<span className="text-amber-200/50 max-sm:hidden">·</span>
+			<Basis
+				shared={member.shared}
+				percent={member.percent}
+				short
+				className="font-semibold text-amber-100/80 max-sm:hidden"
+			/>
 		</span>
 	)
 }
@@ -123,14 +141,14 @@ function KnowEachOther({ member }: { member: Member }) {
 			),
 			posters: [member.played.picked],
 		})
-	if (trusted(member) && member.bothLoved.length)
+	if (matched(member) && member.bothLoved.length)
 		lines.push({
 			key: "taste",
 			text: (
 				<>
-					You're <b style={{ color: matchColor(member.percent) }}>{matchTier(member.percent)}</b>:{" "}
-					{member.shared} titles scored by both of you, and you both loved{" "}
-					{titleList(member.bothLoved)}.
+					You're <b style={{ color: matchColor(member.percent) }}>{matchTier(member.percent)}</b>
+					{member.shared < 15 ? " so far" : ""}, from {member.shared} titles you've both scored. You
+					both loved {titleList(member.bothLoved)}.
 				</>
 			),
 			posters: member.bothLoved.slice(0, 4),
@@ -140,7 +158,7 @@ function KnowEachOther({ member }: { member: Member }) {
 			key: "early",
 			text: (
 				<>
-					Only {member.shared} titles in common so far, too few for a match. You both loved{" "}
+					You've both scored {member.shared} of the same titles. A match shows at 5. You both loved{" "}
 					{titleList(member.bothLoved)}.
 				</>
 			),
@@ -261,8 +279,8 @@ function ButtonStates() {
 				))}
 			</ul>
 			<p className="mt-4 text-xs text-gray-500">
-				On a profile the button is the page's one amber action. In lists it stays quiet, so a page
-				of people doesn't turn amber. Rows add a small "Follows you" tag next to the handle.
+				The button is quiet grey everywhere, the profile included, so a page of people never turns
+				amber. Rows add a small "Follows you" tag next to the handle.
 			</p>
 		</QuietPanel>
 	)
