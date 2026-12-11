@@ -11,24 +11,57 @@ Start with the person who organizes movie night. One host can bring a whole grou
 | Before the first public post | Release owner | Ship the App Store link and QR change. From the live homepage tap the iPhone button and scan the desktop QR. On two phones, have a guest open a fresh invite, vote, reach a shared pick and open the provider. Record device, build and result. Resolve a broken invite or decision before driving traffic. |
 | Apply now | Play account owner | On 11 December the dashboard showed all three closed-test checks complete, including 12 or more testers opted in for at least 14 days. The production-access questionnaire is open and production is inactive. Complete the application with the actual recruitment method, recruitment difficulty, features testers used and feedback received. Record the submission confirmation. |
 | Once Google grants production access | Release owner | Verify the tested Android build, countries, store gallery and current Data safety answers. Submit the production release and follow its status through public availability. |
-| First evening after the live check | Founder | Publish the post below on the existing GoodWatch social account. Use the Couch → Yep → Match gallery sequence. Ask five willing hosts to try it with someone they already watch with. Record the post URL and ask each host what they picked and where anyone got stuck. |
+| First evening after the live check | Founder | Activate the GoodWatch website link and publish the founder post from @alperortac. Attach the first vertical clip. Ask five willing hosts to try it with someone they already watch with. Record the post URL and ask each host what they picked and where anyone got stuck. |
 | 48 hours later | Founder | Read host replies and aggregate app activity. If guests cannot join or finish, fix that step and repeat the five-host run. If at least three hosts independently confirm a shared pick, approach one film-club organizer with the pitch below. Three of five is a proposed threshold for expanding outreach. |
 | After Play approval and public availability | Release owner | Open the store signed out in a released country, then verify install and invitation on a device with no tester enrollment. Switch Android home buttons and QR from the enrollment guide to the public listing. Announce Android to existing testers and on the channel that produced confirmed movie nights. |
 | End of week one | Founder | Compare confirmed movie nights, recurring friction and interested hosts by channel. Repeat the best-performing placement. Defer paid promotion until groups can consistently finish the journey. |
 
+## Google Play production-access application
+
+**How did you recruit testers?**
+
+I invited friends and fellow builders who enjoy movies and TV shows to join the closed test.
+
+**How did testers engage?**
+
+Testers mainly tried the matching flow to see which titles they agreed on. Finding a shared pick is the main reason people use YepWatch on movie night, so their testing focused on the core experience.
+
+**What feedback did you receive, and how?**
+
+Most feedback came through Discord and private messages. Testers liked the idea and said matching felt good to use. They suggested ways to improve the user experience, and I implemented those suggestions.
+
+For recruitment difficulty, select the option that reflects your experience.
+
 ## Copy ready to publish
 
-**GoodWatch social post**
+### GoodWatch website and personal X · launch evening
 
-One of you wants a thriller. The other says “anything” and vetoes the first four picks. We made YepWatch for that part of movie night. Open a couch, send your friend the link, and each tap Yep or Nope in private. See what you both want to watch. Try it tonight at https://yepwatch.com — what did you end up picking?
+The Explore column in the GoodWatch footer links **Pick together with YepWatch** directly to the web app. Verify it from a signed-out page after deployment.
 
-**GoodWatch site placement**
+**@alperortac post** · “I’ll watch anything.” Four vetoes later, you’re still scrolling. I built YepWatch for that part of movie night. Send a friend a link, each vote Yep or Nope on your own phone, and see what you both want to watch. Try it tonight: https://yepwatch.com
 
-Picking for two? Start a YepWatch couch and find a movie you both want to watch. **Pick together** → https://yepwatch.com
+Attach [the ten-second movie-night clip](yepwatch-media/tiktok-anything.mp4). Reply to hosts who try it with “What did you end up watching?”
 
-**Film-club organizer pitch**
+### Reddit · after the first host replies
 
-Would your club try YepWatch for its next movie night? One person opens a couch and shares the link. Everyone votes on their own phone, and the group sees the titles they agree on. Guests can join in a browser. If you try it, I’d love to hear what won and whether anyone got stuck joining. https://yepwatch.com
+Start in [r/goodwatchapp](https://www.reddit.com/r/goodwatchapp/), the community linked from GoodWatch. Proposed title: **What did your couch pick this weekend?** Body: “I built YepWatch so everyone gets a private vote on movie night. You can try it with one friend in a browser at https://yepwatch.com. I’d love to hear what won, or where you got stuck if you never reached a pick.”
+
+For a second, maker-focused audience, propose [r/SideProject](https://www.reddit.com/r/SideProject/). Title: **I built a movie picker where everyone gets a private veto**. Body: “I kept running into the same problem with group recommendations: a good recommendation for one person can be a hard pass for their friend. In YepWatch, each person votes privately and the group only sees overlap. Here’s the short walkthrough. If you try it with someone, was it clear how to go from a match to a final pick?” Attach the demo. Check the current submission instructions and pinned posts before choosing flair or including a link. The [public rules view](https://www.reddit.com/r/SideProject/about/rules/) did not expose detailed rules during preparation. Both communities are suggestions pending the founder’s selection.
+
+### YouTube · first weekend
+
+**Title:** How to pick a movie together with YepWatch
+
+**Video:** [24-second landscape walkthrough](yepwatch-media/youtube-movie-night.mp4). Captioned gallery sequence showing the invitation, vote, match and streaming destination.
+
+**Description:** Open a couch, send a friend the link, and find a movie you both want to watch. You can vote from separate phones and join as a guest in a browser. Start your movie night at https://yepwatch.com.
+
+### TikTok · two separate evenings
+
+1. [“I’ll watch anything” · 10 seconds](yepwatch-media/tiktok-anything.mp4). Caption: “Send this to the person who says they’ll watch anything. What was their last veto? #MovieNight”
+2. [Two favorites and a tie · 11 seconds](yepwatch-media/tiktok-tiebreak.mp4). Caption: “Two movies left and you each want a different one. Would your couch accept the spin? #MovieNight”
+
+Both exports use vertical frames, on-screen captions and the web address. Record watch-through and replies per clip, then compare how often viewers report trying a couch.
 
 **Follow-up for existing Android testers**
 
