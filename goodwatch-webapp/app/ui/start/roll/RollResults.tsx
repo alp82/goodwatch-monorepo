@@ -301,7 +301,7 @@ function LoveRow({
 		},
 		[setRow],
 	)
-	const { hasMore, loading, loadMore } = list
+	const { hasMore, loading, failed, loadMore } = list
 	// Preparing the next rolls and observing the rail ends leave the displayed cards unchanged.
 	const cards = useMemo(
 		() =>
@@ -317,7 +317,7 @@ function LoveRow({
 	// page arrives, and the row is read again.
 	useEffect(() => {
 		const el = row.current
-		if (!el || !hasMore || loading || !count) return
+		if (!el || !hasMore || loading || failed || !count) return
 		let frame = 0
 		const near = () => {
 			frame = 0
@@ -338,7 +338,7 @@ function LoveRow({
 			el.removeEventListener("scroll", onScroll)
 			cancelAnimationFrame(frame)
 		}
-	}, [hasMore, loading, loadMore, count, list.id])
+	}, [hasMore, loading, failed, loadMore, count, list.id])
 
 	const step = useCallback((dir: 1 | -1) => {
 		const el = row.current
@@ -388,7 +388,7 @@ function LoveRow({
 					<ul ref={ref} aria-label={name} className="sb-row roll-rail-row">
 						{cards}
 						{list.failed ? (
-							<li className="roll-rail-card roll-rail-note">
+							<li className="roll-rail-card roll-rail-note" style={cell(count)}>
 								<span>Couldn't load more of these.</span>
 								<button type="button" className="roll-pill" onClick={list.loadMore}>
 									Try again
