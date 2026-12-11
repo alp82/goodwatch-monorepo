@@ -19,7 +19,7 @@ function client() {
   return ready ??= (async () => {
     const sdk = new RybbitReactNative();
     await sdk.init({
-      analyticsHost: 'https://a.seen.is/api', siteId: '96d946d8bf70', appIdentifier: 'com.yepwatch.app',
+      analyticsHost: 'https://a.alperortac.com/api', siteId: '96d946d8bf70', appIdentifier: 'com.yepwatch.app',
       appVersion: Constants.expoConfig?.version, autoTrackAppLifecycle: false,
       storage: {
         getItem: (key) => key.endsWith(':anonymous-id') ? SecureStore.getItemAsync(anonymousAnalyticsKey) : null,

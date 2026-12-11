@@ -65,7 +65,7 @@ test('web sends to the web site without a URL, referrer, cookies or stored ident
   const analytics = createAnalytics(web.analyticsAllowed, web.sendAnalytics);
   analytics.screen('/r/SECRET?code=SECRET');
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].url, 'https://a.seen.is/api/track');
+  assert.equal(requests[0].url, 'https://a.alperortac.com/api/track');
   assert.equal(requests[0].init.referrerPolicy, 'no-referrer');
   assert.equal(requests[0].init.credentials, 'omit');
   const body = JSON.parse(requests[0].init.body as string);

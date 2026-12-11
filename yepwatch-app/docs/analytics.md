@@ -1,6 +1,6 @@
 # YepWatch usage analytics
 
-Rybbit is self-hosted at https://a.seen.is. Production web uses site
+Rybbit is self-hosted at https://a.alperortac.com. Production web uses site
 `b28bba760aaf`; Android and iOS share mobile site `96d946d8bf70`
 (`com.yepwatch.app`). No secret API key belongs in the app.
 

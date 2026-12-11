@@ -12,7 +12,7 @@ export function analyticsAllowed() {
 }
 /** Use Rybbit's ingestion API explicitly: its web script also captures private URLs and DOM content. */
 export async function sendAnalytics(payload: AnalyticsPayload) {
-  await analyticsFetch('https://a.seen.is/api/track', {
+  await analyticsFetch('https://a.alperortac.com/api/track', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
     body: JSON.stringify({ site_id: 'b28bba760aaf', hostname: 'yepwatch.com',
