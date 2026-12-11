@@ -32,7 +32,8 @@ const VARIANTS: (VariantInfo & { Page: typeof MembersPage })[] = [
 export default function CommunityMembersPrototype() {
 	const [params] = useSearchParams()
 	const variant = VARIANTS.find((v) => v.key === params.get("variant")) ?? VARIANTS[0]
-	const asked = Number(params.get("people"))
+	// No ?people= means the full crowd: Number(null) would be 0, the empty state.
+	const asked = Number(params.get("people") ?? 30)
 	const crowd: Crowd = (CROWDS as readonly number[]).includes(asked) ? (asked as Crowd) : 30
 	const members = MEMBERS.slice(0, crowd)
 	const { Page } = variant
