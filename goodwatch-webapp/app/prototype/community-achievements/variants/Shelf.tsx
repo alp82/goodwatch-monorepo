@@ -1,8 +1,7 @@
-// PROTOTYPE - throwaway. Two calmer Badges tabs (round 2: badges only, no levels; amber only where it matters).
-// Earned badges are quiet light discs, badges not earned yet are dim, and the one badge step reached this week is the
-// only amber on the page until you've seen it.
-//   Shelf:       every badge as a mark, grouped by what it rewards; press one for its detail.
-//   ShelfTitles: earned badges as rows with the titles that earned them; badges not earned yet folded away.
+// PROTOTYPE - throwaway. Variant "Badges" (round 3: calm marks picked). Every badge as a mark in its own colour pair,
+// grouped by what it rewards. Earned badges are muted duotone; a badge step nobody has opened yet is at full colour
+// with a soft pulse and a New label, the one loud state on the page; opening it acknowledges it and it settles into
+// its muted colours. Badges not earned yet are empty outlined discs with their progress in the badge's colour.
 import { ChevronDownIcon } from "@heroicons/react/20/solid"
 import { useState } from "react"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
@@ -25,7 +24,7 @@ import {
 	tierWords,
 	toNext,
 } from "../data"
-import { BadgeMark, Card, FaceStack, Poster, ProfileTop, TierSteps } from "../kit"
+import { BadgeMark, type BadgeTone, Card, FaceStack, Poster, ProfileTop, TierSteps } from "../kit"
 
 const earnedCount = BADGES.filter(isEarned).length
 
@@ -35,75 +34,9 @@ const stepWords = (b: Badge) => {
 	return reached > 0 ? tierWords(b, reached - 1) : toNext(b)
 }
 
-function Intro() {
-	return (
-		<div>
-			<SectionHeading>Badges</SectionHeading>
-			<p className="mt-1 max-w-2xl text-sm text-gray-400">
-				{earnedCount} of {BADGES.length} earned. Badges reward what teaches GoodWatch your taste:
-				honest scores, titles outside your usual, shows seen through. Never how fast you click.
-			</p>
-		</div>
-	)
-}
-
-/**
- * The one amber thing on the page: a badge step reached this week, as the rating flow's lit strip. "Got it" makes it
- * a quiet badge like the others.
- */
-function JustEarned({
-	seen,
-	onSeen,
-	onCard,
-}: {
-	seen: boolean
-	onSeen: () => void
-	onCard: () => void
-}) {
-	const b = BADGES.find((x) => x.fresh)
-	if (!b || seen) return null
-	return (
-		<div className="score-ack-enter relative isolate flex flex-wrap items-center gap-x-4 gap-y-3 overflow-hidden rounded-2xl p-3 pr-4 ring-1 ring-amber-400/50">
-			<span
-				aria-hidden
-				className="absolute inset-0 -z-10 bg-linear-to-r from-amber-400/25 via-amber-400/10 to-amber-400/[0.04]"
-			/>
-			<BadgeMark badge={b} size={56} tone="new" />
-			<div className="min-w-0 flex-1 basis-48">
-				<p className="font-extrabold text-amber-100">
-					{b.name}: {stepWords(b)}
-				</p>
-				<p className="text-sm text-amber-200/80">
-					Reached {b.earned}. Your first titles from the 1940s.
-				</p>
-			</div>
-			<div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:pl-[72px]">
-				<PrimaryButton variant="outline" className="h-9 px-4 text-sm" onClick={onCard}>
-					Make a card
-				</PrimaryButton>
-				<button
-					type="button"
-					onClick={onSeen}
-					className="h-9 rounded-full px-3 text-sm font-bold text-amber-100/80 hover:bg-white/10 hover:text-white"
-				>
-					Got it
-				</button>
-			</div>
-		</div>
-	)
-}
-
 /** Everything about one badge: the titles that earned it, how it counts, who else has it, and its card. */
-function Detail({
-	badge: b,
-	following,
-	card,
-}: {
-	badge: Badge
-	following: Member[]
-	card?: boolean
-}) {
-	const [showCard, setShowCard] = useState(card ?? false)
+function Detail({ badge: b, following }: { badge: Badge; following: Member[] }) {
+	const [showCard, setShowCard] = useState(false)
 	const earned = isEarned(b)
 	const theirs = followedWith(b, following)
 	return (
@@ -161,29 +94,36 @@ function Detail({
 	)
 }
 
-// ---------------------------------------------------------------- A: marks
-
 export default function Shelf({ people }: { people: People }) {
 	const following = followed(people)
-	const fresh = BADGES.find((b) => b.fresh)
-	const [seen, setSeen] = useState(false)
+	const [acked, setAcked] = useState<Record<string, boolean>>({})
 	const [open, setOpen] = useState<string | null>(null)
-	const [cardFor, setCardFor] = useState<string | null>(null)
-	const toneFor = (b: Badge) => (b.fresh && !seen ? "new" : isEarned(b) ? "earned" : "locked")
+	const toneFor = (b: Badge): BadgeTone =>
+		b.fresh && !acked[b.key] ? "new" : isEarned(b) ? "earned" : "locked"
+	const unseen = BADGES.filter((b) => b.fresh && !acked[b.key])
+	const press = (b: Badge) => {
+		setOpen(open === b.key ? null : b.key)
+		if (b.fresh) setAcked({ ...acked, [b.key]: true })
+	}
 	return (
 		<div>
 			<ProfileTop />
 			<div className={`${WRAP} mt-8 flex flex-col gap-10`}>
-				<Intro />
-				<JustEarned
-					seen={seen}
-					onSeen={() => setSeen(true)}
-					onCard={() => {
-						setSeen(true)
-						setOpen(fresh?.key ?? null)
-						setCardFor(fresh?.key ?? null)
-					}}
-				/>
+				<div>
+					<SectionHeading>Badges</SectionHeading>
+					<p className="mt-1 max-w-2xl text-sm text-gray-400">
+						{earnedCount} of {BADGES.length} earned. Badges reward what teaches GoodWatch your
+						taste: honest scores, titles outside your usual, shows seen through. Never how fast you
+						click.
+					</p>
+					{unseen.length > 0 && (
+						<p className="mt-2 text-sm text-gray-200">
+							{unseen.length === 1 ? "1 new badge step" : `${unseen.length} new badge steps`} since
+							your last visit: {unseen.map((b) => b.name).join(" and ")}. Open{" "}
+							{unseen.length === 1 ? "it" : "one"} to see what it took.
+						</p>
+					)}
+				</div>
 				{FAMILIES.map((f) => {
 					const list = BADGES.filter((b) => b.family === f.key)
 					const opened = list.find((b) => b.key === open)
@@ -204,18 +144,30 @@ export default function Shelf({ people }: { people: People }) {
 											<button
 												type="button"
 												aria-expanded={on}
-												onClick={() => setOpen(on ? null : b.key)}
+												onClick={() => press(b)}
 												className={`group flex w-full flex-col items-center gap-2 rounded-2xl p-2 text-center transition-colors ${on ? "bg-white/[0.06] ring-1 ring-white/15" : "hover:bg-white/[0.03]"}`}
 											>
 												<span className="transition-transform duration-200 group-hover:-translate-y-0.5">
 													<BadgeMark badge={b} size={68} tone={tone} />
 												</span>
 												<span
-													className={`text-sm font-semibold ${tone === "locked" ? "text-gray-500" : "text-gray-100"}`}
+													className={`text-sm font-semibold ${tone === "locked" ? "text-gray-300" : "text-white"}`}
 												>
 													{b.name}
 												</span>
-												<span className="-mt-1.5 text-xs text-gray-500">{stepWords(b)}</span>
+												{tone === "new" && (
+													<span
+														className="-mt-1 rounded-full px-2 py-0.5 text-[11px] font-black tracking-wide whitespace-nowrap uppercase"
+														style={{ background: b.hue[0], color: "#0b0f19" }}
+													>
+														New
+													</span>
+												)}
+												<span
+													className={`text-xs text-gray-500 ${tone === "new" ? "" : "-mt-1.5"}`}
+												>
+													{tone === "locked" ? toNext(b) : stepWords(b)}
+												</span>
 											</button>
 										</li>
 									)
@@ -227,100 +179,12 @@ export default function Shelf({ people }: { people: People }) {
 										{opened.name}
 										<span className="font-normal text-gray-400"> · {opened.asks}</span>
 									</p>
-									<Detail
-										key={opened.key}
-										badge={opened}
-										following={following}
-										card={cardFor === opened.key}
-									/>
+									<Detail key={opened.key} badge={opened} following={following} />
 								</div>
 							)}
 						</section>
 					)
 				})}
-				<HowItCounts />
-			</div>
-		</div>
-	)
-}
-
-// ---------------------------------------------------------------- B: earned with titles
-
-export function ShelfTitles({ people }: { people: People }) {
-	const following = followed(people)
-	const [seen, setSeen] = useState(false)
-	const [open, setOpen] = useState<string | null>(null)
-	const earned = BADGES.filter(isEarned).sort((a, z) => Number(!!z.fresh) - Number(!!a.fresh))
-	const notYet = BADGES.filter((b) => !isEarned(b))
-	return (
-		<div>
-			<ProfileTop />
-			<div className={`${WRAP} mt-8 flex flex-col gap-10`}>
-				<Intro />
-				<JustEarned
-					seen={seen}
-					onSeen={() => setSeen(true)}
-					onCard={() => {
-						setSeen(true)
-						setOpen(BADGES.find((b) => b.fresh)?.key ?? null)
-					}}
-				/>
-				<ul className="flex flex-col">
-					{earned.map((b) => {
-						const on = open === b.key
-						return (
-							<li key={b.key} className="border-b border-white/10">
-								<button
-									type="button"
-									aria-expanded={on}
-									onClick={() => setOpen(on ? null : b.key)}
-									className="group flex w-full flex-wrap items-center gap-x-4 gap-y-3 py-4 text-left"
-								>
-									<BadgeMark badge={b} size={52} tone={b.fresh && !seen ? "new" : "earned"} />
-									<div className="min-w-0 flex-1 basis-48">
-										<p className="font-bold text-white">{b.name}</p>
-										<p className="text-sm text-gray-400">
-											{stepWords(b)}
-											{toNext(b) ? ` · next: ${toNext(b)}` : ""}
-										</p>
-									</div>
-									{b.titles && (
-										<span className="flex gap-1.5 max-sm:w-full max-sm:pl-[68px]">
-											{b.titles.slice(0, 5).map((k) => (
-												<Poster key={k} title={t(k)} width={44} />
-											))}
-										</span>
-									)}
-									<ChevronDownIcon
-										className={`size-5 shrink-0 text-gray-500 transition-transform duration-200 group-hover:text-gray-300 max-sm:hidden ${on ? "rotate-180" : ""}`}
-									/>
-								</button>
-								{on && (
-									<div className="pb-5 sm:pl-[68px]">
-										<Detail badge={b} following={following} card={!!b.fresh} />
-									</div>
-								)}
-							</li>
-						)
-					})}
-				</ul>
-				<details className="group">
-					<summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-gray-300 hover:text-white">
-						Not earned yet: {notYet.length} badges
-						<ChevronDownIcon className="size-5 text-gray-500 transition-transform group-open:rotate-180" />
-					</summary>
-					<ul className="mt-3 flex flex-col">
-						{notYet.map((b) => (
-							<li key={b.key} className="flex items-center gap-4 border-b border-white/5 py-3">
-								<BadgeMark badge={b} size={44} />
-								<div className="min-w-0">
-									<p className="font-semibold text-gray-300">{b.name}</p>
-									<p className="text-sm text-gray-500">{b.asks}</p>
-								</div>
-							</li>
-						))}
-					</ul>
-				</details>
 				<HowItCounts />
 			</div>
 		</div>

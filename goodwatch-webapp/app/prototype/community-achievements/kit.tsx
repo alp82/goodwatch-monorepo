@@ -110,21 +110,24 @@ export type BadgeTone = "new" | "earned" | "locked"
 
 export const toneOf = (b: Badge): BadgeTone => (b.fresh ? "new" : isEarned(b) ? "earned" : "locked")
 
-const DISC: Record<BadgeTone, string> = {
-	new: "bg-linear-to-b from-amber-400 to-amber-600 text-gray-950 shadow-lg shadow-amber-900/40",
-	earned: "bg-white/[0.1] text-gray-100 ring-1 ring-white/20",
-	locked: "bg-white/[0.03] text-gray-600 ring-1 ring-white/[0.06]",
-}
-const ARC: Record<BadgeTone, string> = {
-	new: "#fbbf24",
-	earned: "rgba(255,255,255,.6)",
-	locked: "rgba(255,255,255,.3)",
-}
+const INK = "#0b0f19"
+const mix = (color: string, pct: number, base = "transparent") =>
+	`color-mix(in srgb, ${color} ${pct}%, ${base})`
+
+/** The pulse round a badge nobody has opened yet: transform and opacity only, off with reduced motion. */
+const PULSE = `
+@keyframes badge-pulse { from { transform: scale(1); opacity: .55; } to { transform: scale(1.35); opacity: 0; } }
+.badge-pulse { animation: badge-pulse 1.8s cubic-bezier(.16,1,.3,1) infinite; }
+@media (prefers-reduced-motion: reduce) { .badge-pulse { animation: none; opacity: 0; } }
+`
 
 /**
- * A badge's mark, in three tones. Earned: a quiet light disc. Not yet: a dim disc. Amber is kept for the one moment
- * that matters, a badge step reached this week and not opened yet (the rating flow's lit disc). Around it, the way to
- * the next step as a thin ring in the GoodWatch ring's proportions; a badge with steps shows the step it reached.
+ * A badge's mark, in its own colour pair (a light and a deep tone of one hue):
+ * - earned: muted duotone, a deep-tinted disc with the icon in the light tone;
+ * - new (a step reached and not opened yet): full colour, light to deep, with a soft pulse. The one loud state;
+ * - locked (not earned yet): an empty outlined disc, with the way to its first step in the badge's colour.
+ * Around it, the way to the next step as a thin ring in the GoodWatch ring's proportions. A badge with steps shows
+ * the step it reached.
  */
 export function BadgeMark({
 	badge,
@@ -138,6 +141,7 @@ export function BadgeMark({
 	tone?: BadgeTone
 }) {
 	const tone = forced ?? toneOf(badge)
+	const [light, deep] = badge.hue
 	const { reached, next } = tierOf(badge)
 	const Icon = ICON[badge.icon]
 	const stroke = Math.max(2, size / 22)
@@ -146,11 +150,40 @@ export function BadgeMark({
 	const prev = reached > 0 ? badge.tiers[reached - 1] : 0
 	const part = next == null ? 1 : Math.max(0.04, (badge.have - prev) / (next - prev))
 	const disc = ring ? size - stroke * 5 : size
+	const discStyle =
+		tone === "new"
+			? {
+					background: `linear-gradient(160deg, ${light}, ${deep})`,
+					color: INK,
+					boxShadow: `0 0 0 2px ${mix(light, 45)}, 0 10px 28px ${mix(deep, 55)}`,
+				}
+			: tone === "earned"
+				? {
+						background: `linear-gradient(160deg, ${mix(deep, 42, INK)}, ${mix(deep, 22, INK)})`,
+						color: light,
+						boxShadow: `inset 0 0 0 1px ${mix(light, 28)}`,
+					}
+				: {
+						background: "transparent",
+						color: "#9ca3af",
+						boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,.16)",
+					}
+	const arc = tone === "new" ? light : tone === "earned" ? mix(light, 70) : mix(light, 55)
 	return (
 		<span
 			className="relative inline-flex shrink-0 items-center justify-center"
 			style={{ width: size, height: size }}
 		>
+			{tone === "new" && (
+				<>
+					<style>{PULSE}</style>
+					<span
+						aria-hidden
+						className="badge-pulse absolute rounded-full"
+						style={{ width: disc, height: disc, boxShadow: `0 0 0 3px ${light}` }}
+					/>
+				</>
+			)}
 			{ring && (
 				<svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
 					<circle
@@ -167,7 +200,7 @@ export function BadgeMark({
 							cy={size / 2}
 							r={r}
 							fill="none"
-							stroke={ARC[tone]}
+							stroke={arc}
 							strokeWidth={stroke}
 							strokeLinecap="round"
 							strokeDasharray={`${part * c} ${c}`}
@@ -176,14 +209,17 @@ export function BadgeMark({
 				</svg>
 			)}
 			<span
-				className={`flex items-center justify-center rounded-full ${DISC[tone]}`}
-				style={{ width: disc, height: disc }}
+				className="relative flex items-center justify-center rounded-full"
+				style={{ width: disc, height: disc, ...discStyle }}
 			>
 				<Icon style={{ width: disc * 0.46, height: disc * 0.46 }} aria-hidden />
 			</span>
 			{tone !== "locked" && badge.tiers.length > 1 && reached > 0 && (
 				<span
-					className={`absolute -right-0.5 -bottom-0.5 flex min-w-5 items-center justify-center rounded-full bg-gray-950 px-1 text-[11px] font-black tabular-nums ring-2 ring-gray-950 ${tone === "new" ? "text-amber-300" : "text-gray-300"}`}
+					className="absolute -right-0.5 -bottom-0.5 flex min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-black tabular-nums ring-2 ring-gray-950"
+					style={
+						tone === "new" ? { background: light, color: INK } : { background: INK, color: light }
+					}
 				>
 					{reached}
 				</span>

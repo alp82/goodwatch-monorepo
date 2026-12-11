@@ -1,6 +1,6 @@
-// PROTOTYPE - throwaway. Variant "Leaderboards" (round 2): both boards (people you follow, everyone), a date range that
-// keeps them moving (this week, this month, this season), and three proposed sets of categories, one per switcher
-// entry. No category counts how many titles someone scored. Numbers are invented but steady per member.
+// PROTOTYPE - throwaway. Variant "Leaderboards" (round 3): both boards (people you follow, everyone), a date range that
+// keeps them moving (this week, this month, this season; opens on this month) and one category set picked by the
+// owner. No category counts how many titles someone scored. Numbers are invented but steady per member.
 import { useState } from "react"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { PageTitle } from "~/ui/heading"
@@ -56,114 +56,61 @@ type Category = {
 	words?: (n: number) => string
 }
 
-export type SetKey = "discovery" | "shows" | "voice"
-
-export const SETS: Record<SetKey, { name: string; why: string; cats: Category[] }> = {
-	discovery: {
-		name: "Discovery",
-		why: "Rewards going somewhere new, the scores that teach GoodWatch the most.",
-		cats: [
-			{
-				key: "firsts",
-				tab: "Firsts",
-				line: "A first title from a genre, decade or country you hadn't scored before.",
-				unit: ["first", "firsts"],
-				top: 9,
-			},
-			{
-				key: "chances",
-				tab: "Chances",
-				line: "Titles outside your usual (a 50–59% match), seen and scored. Low scores count too.",
-				unit: ["chance", "chances"],
-				top: 7,
-			},
-			{
-				key: "gems",
-				tab: "Hidden gems",
-				line: "Titles you scored 8 or more that fewer than 10,000 people have rated anywhere.",
-				unit: ["gem", "gems"],
-				top: 4,
-			},
-			{
-				key: "oldest",
-				tab: "Furthest back",
-				line: "The oldest title you saw and scored in this range.",
-				unit: ["", ""],
-				top: 1931,
-				ascending: true,
-				words: (n) => String(n),
-			},
-		],
+/**
+ * The one category set (owner, round 3): helping other members (reviews, reactions, good calls, share lists), seeing
+ * shows through (shows and seasons finished) and finding hidden gems.
+ */
+const CATS: Category[] = [
+	{
+		key: "reviews",
+		tab: "Reviews",
+		line: "Reviews of a full sentence or more.",
+		unit: ["review", "reviews"],
+		top: 4,
 	},
-	shows: {
-		name: "Shows",
-		why: "Rewards seeing shows through, which no single score can say.",
-		cats: [
-			{
-				key: "finished",
-				tab: "Finished",
-				line: "Shows watched to their last aired episode.",
-				unit: ["show", "shows"],
-				top: 3,
-			},
-			{
-				key: "seasons",
-				tab: "Seasons",
-				line: "Seasons watched to their last episode.",
-				unit: ["season", "seasons"],
-				top: 6,
-			},
-			{
-				key: "onair",
-				tab: "Kept up",
-				line: "Shows on air where you watched each new episode within a week.",
-				unit: ["show", "shows"],
-				top: 4,
-			},
-			{
-				key: "hold",
-				tab: "Back from hold",
-				line: "Shows you had put on hold and picked up again.",
-				unit: ["show", "shows"],
-				top: 2,
-			},
-		],
+	{
+		key: "helpful",
+		tab: "Helpful",
+		line: "Reactions other members left on your reviews.",
+		unit: ["reaction", "reactions"],
+		top: 11,
 	},
-	voice: {
-		name: "Words and taste",
-		why: "Rewards helping other members: reviews, lists, good calls.",
-		cats: [
-			{
-				key: "reviews",
-				tab: "Reviews",
-				line: "Reviews of a full sentence or more.",
-				unit: ["review", "reviews"],
-				top: 4,
-			},
-			{
-				key: "helpful",
-				tab: "Helpful",
-				line: "Reactions other members left on your reviews.",
-				unit: ["reaction", "reactions"],
-				top: 11,
-			},
-			{
-				key: "calls",
-				tab: "Good calls",
-				line: "Titles you scored 8 or more that someone who follows you then saw and liked.",
-				unit: ["good call", "good calls"],
-				top: 5,
-			},
-			{
-				key: "lists",
-				tab: "Share lists",
-				line: "Share lists made, and saved by at least one other member.",
-				unit: ["list", "lists"],
-				top: 2,
-			},
-		],
+	{
+		key: "calls",
+		tab: "Good calls",
+		line: "Titles you scored 8 or more that someone who follows you then saw and liked.",
+		unit: ["good call", "good calls"],
+		top: 5,
 	},
-}
+	{
+		key: "lists",
+		tab: "Lists",
+		line: "Share lists made, and saved by at least one other member.",
+		unit: ["list", "lists"],
+		top: 2,
+	},
+	{
+		key: "finished",
+		tab: "Shows finished",
+		line: "Shows watched to their last aired episode.",
+		unit: ["show", "shows"],
+		top: 3,
+	},
+	{
+		key: "seasons",
+		tab: "Seasons",
+		line: "Seasons watched to their last episode.",
+		unit: ["season", "seasons"],
+		top: 6,
+	},
+	{
+		key: "gems",
+		tab: "Hidden gems",
+		line: "Titles you scored 8 or more that fewer than 10,000 people have rated anywhere.",
+		unit: ["gem", "gems"],
+		top: 4,
+	},
+]
 
 /** A member's value in a category and range: invented, steady, sparse in a week like a real small community. */
 function valueOf(handle: string, cat: Category, range: Range): number {
@@ -173,7 +120,7 @@ function valueOf(handle: string, cat: Category, range: Range): number {
 		return h % 5 === 0 ? 0 : cat.top + (h % spread) + (range === "week" ? 25 : 0)
 	}
 	const scale = RANGES[range].scale / RANGES.month.scale
-	const raw = ((h % 1000) / 1000) ** 2.4 * cat.top * 2.2 * scale
+	const raw = ((h % 1000) / 1000) ** 3 * cat.top * 2.6 * scale
 	const v = Math.floor(raw)
 	return range === "week" && h % 3 === 0 ? 0 : v
 }
@@ -206,11 +153,11 @@ function ranked(rows: Row[], cat: Category) {
 
 type Scope = "following" | "everyone"
 
-export default function Boards({ people, set }: { people: People; set: SetKey }) {
+export default function Boards({ people }: { people: People }) {
 	const following = followed(people)
 	const [scope, setScope] = useState<Scope>(people === 0 ? "everyone" : "following")
 	const [range, setRange] = useState<Range>("month")
-	const cats = SETS[set].cats
+	const cats = CATS
 	const [catKey, setCatKey] = useState(cats[0].key)
 	const [followNow, setFollowNow] = useState<Record<string, boolean>>({})
 	const cat = cats.find((c) => c.key === catKey) ?? cats[0]
@@ -235,7 +182,8 @@ export default function Boards({ people, set }: { people: People; set: SetKey })
 			<div>
 				<PageTitle className="text-3xl text-white sm:text-4xl">Leaderboards</PageTitle>
 				<p className="mt-1 text-sm text-gray-400">
-					{SETS[set].name}: {SETS[set].why}
+					Helping other members, seeing shows through and finding hidden gems. Never how many titles
+					someone scored.
 				</p>
 			</div>
 
@@ -262,12 +210,13 @@ export default function Boards({ people, set }: { people: People; set: SetKey })
 			</div>
 
 			{scope === "following" && following.length > 1 && (
-				<Standing following={following} range={range} set={set} />
+				<Standing following={following} range={range} />
 			)}
 
 			<div className="flex flex-col gap-2">
 				<SegmentedTabs
 					label="Category"
+					className="flex-wrap"
 					value={cat.key}
 					onChange={setCatKey}
 					tabs={cats.map((c) => ({ key: c.key, label: c.tab }))}
@@ -300,8 +249,8 @@ export default function Boards({ people, set }: { people: People; set: SetKey })
 					</ol>
 				</Quiet>
 			) : scope === "following" && following.length === 1 ? (
-				<Duel them={following[0]} range={range} set={set} />
-			) : others.length === 0 ? (
+				<Duel them={following[0]} range={range} />
+			) : rows.length === 0 ? (
 				<Quiet>
 					Nobody you follow has{" "}
 					{cat.tab === "Furthest back" ? "scored an old title" : `any ${cat.unit[1]}`}{" "}
@@ -327,6 +276,11 @@ export default function Boards({ people, set }: { people: People; set: SetKey })
 							</li>
 							<BoardRow r={mine} words={words} follow={followNow} setFollow={setFollowNow} />
 						</>
+					)}
+					{others.length === 0 && (
+						<li className="px-3 pt-3 text-sm text-gray-400">
+							Nobody you follow is on this board {RANGES[range].label.toLowerCase()} yet.
+						</li>
 					)}
 					{!mine && (
 						<li className="px-3 pt-3 text-sm text-gray-400">
@@ -394,7 +348,7 @@ function BoardRow({
 }
 
 /** One person followed: a side-by-side per category, not a table of two. */
-function Duel({ them, range, set }: { them: Member; range: Range; set: SetKey }) {
+function Duel({ them, range }: { them: Member; range: Range }) {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex items-center gap-3">
@@ -405,7 +359,7 @@ function Duel({ them, range, set }: { them: Member; range: Range; set: SetKey })
 				</p>
 			</div>
 			<ul className="divide-y divide-white/10 rounded-2xl bg-white/[0.035] px-4 ring-1 ring-white/10">
-				{SETS[set].cats.map((c) => {
+				{CATS.map((c) => {
 					const a = valueOf("you", c, range)
 					const b = valueOf(them.handle, c, range)
 					const fmt = (n: number) => (n === 0 ? "none" : (c.words?.(n) ?? String(n)))
@@ -434,30 +388,29 @@ function Duel({ them, range, set }: { them: Member; range: Range; set: SetKey })
 }
 
 /** Where you stand among people you follow: the two categories where you place best, in one sentence. */
-function Standing({ following, range, set }: { following: Member[]; range: Range; set: SetKey }) {
-	const places = SETS[set].cats
-		.map((c) => {
-			const rows = ranked(
-				[
-					{
-						handle: YOU.handle,
-						color: YOU.color,
-						value: valueOf("you", c, range),
-						you: true,
-						following: false,
-					},
-					...following.map((m) => ({
-						handle: m.handle,
-						color: m.color,
-						value: valueOf(m.handle, c, range),
-						you: false,
-						following: true,
-					})),
-				],
-				c,
-			)
-			return { c, rank: rows.find((r) => r.you)?.rank ?? null }
-		})
+function Standing({ following, range }: { following: Member[]; range: Range }) {
+	const places = CATS.map((c) => {
+		const rows = ranked(
+			[
+				{
+					handle: YOU.handle,
+					color: YOU.color,
+					value: valueOf("you", c, range),
+					you: true,
+					following: false,
+				},
+				...following.map((m) => ({
+					handle: m.handle,
+					color: m.color,
+					value: valueOf(m.handle, c, range),
+					you: false,
+					following: true,
+				})),
+			],
+			c,
+		)
+		return { c, rank: rows.find((r) => r.you)?.rank ?? null }
+	})
 		.filter((p) => p.rank != null)
 		.sort((a, z) => (a.rank ?? 99) - (z.rank ?? 99))
 		.slice(0, 2)

@@ -652,8 +652,10 @@ export interface Badge {
 	unit: [string, string]
 	/** When you reached your latest tier, if any. */
 	earned?: string
-	/** Reached this week and not opened yet: the one badge that gets amber. */
+	/** A step reached and not acknowledged yet (not opened): shown at full colour. */
 	fresh?: boolean
+	/** The badge's own colour pair: a light tone and a deep tone of one hue (duotone). */
+	hue: [light: string, deep: string]
 	/** Members who have its first tier (invented, out of 68 active). */
 	members: number
 	/** The titles that earned it, for the achievement card. */
@@ -665,6 +667,7 @@ export interface Badge {
 export const BADGES: Badge[] = [
 	{
 		key: "taste-ready",
+		hue: ["#c4b5fd", "#7c3aed"],
 		family: "scores",
 		icon: "fingerprint",
 		name: "Taste ready",
@@ -678,6 +681,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "scores",
+		hue: ["#7dd3fc", "#0284c7"],
 		family: "scores",
 		icon: "star",
 		name: "Scores",
@@ -693,6 +697,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "full-range",
+		hue: ["#5eead4", "#0d9488"],
 		family: "scores",
 		icon: "scale",
 		name: "Full range",
@@ -708,6 +713,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "chances",
+		hue: ["#fda4af", "#e11d48"],
 		family: "exploring",
 		icon: "compass",
 		name: "Took a chance",
@@ -723,6 +729,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "surprise",
+		hue: ["#f0abfc", "#c026d3"],
 		family: "exploring",
 		icon: "sparkles",
 		name: "Happy surprise",
@@ -736,6 +743,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "decades",
+		hue: ["#fdba74", "#ea580c"],
 		family: "exploring",
 		icon: "clock",
 		name: "Time traveler",
@@ -750,6 +758,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "countries",
+		hue: ["#6ee7b7", "#059669"],
 		family: "exploring",
 		icon: "globe",
 		name: "Around the world",
@@ -763,6 +772,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "genres",
+		hue: ["#a5b4fc", "#4f46e5"],
 		family: "exploring",
 		icon: "squares",
 		name: "Genre hopper",
@@ -776,6 +786,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "finished",
+		hue: ["#bef264", "#65a30d"],
 		family: "finishing",
 		icon: "check",
 		name: "Saw it through",
@@ -791,6 +802,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "long-haul",
+		hue: ["#fde047", "#ca8a04"],
 		family: "finishing",
 		icon: "trophy",
 		name: "The long haul",
@@ -802,6 +814,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "back-on",
+		hue: ["#67e8f9", "#0891b2"],
 		family: "finishing",
 		icon: "arrowPath",
 		name: "Back on track",
@@ -815,6 +828,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "review",
+		hue: ["#f9a8d4", "#db2777"],
 		family: "sharing",
 		icon: "pencil",
 		name: "In your words",
@@ -822,13 +836,15 @@ export const BADGES: Badge[] = [
 		tiers: [1, 10, 50],
 		have: 3,
 		unit: ["review", "reviews"],
-		earned: "November 2026",
+		earned: "yesterday",
+		fresh: true,
 		members: 4,
 		counts: "A review counts from a full sentence (about 60 characters) and once per title.",
 		titles: ["thirdMan", "separation", "from"],
 	},
 	{
 		key: "list",
+		hue: ["#93c5fd", "#2563eb"],
 		family: "sharing",
 		icon: "list",
 		name: "Top 5",
@@ -842,6 +858,7 @@ export const BADGES: Badge[] = [
 	},
 	{
 		key: "compare",
+		hue: ["#d8b4fe", "#9333ea"],
 		family: "sharing",
 		icon: "users",
 		name: "Compared tastes",
