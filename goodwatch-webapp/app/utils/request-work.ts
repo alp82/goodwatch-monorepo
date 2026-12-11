@@ -7,6 +7,7 @@ type Phase =
 	| "data"
 	| "profile_shell"
 	| "profile_library"
+	| "profile_library_build"
 	| "profile_fingerprint"
 	| "list_view"
 	| "list_scores"

@@ -3,7 +3,6 @@
 // - `LovePoster`: a guest's poster in the results. The whole poster is the "I loved this" toggle: a tap rings it,
 //   pops a heart and lifts it; a second tap takes it back. Its small "i" opens the title page (on hover with a
 //   mouse, always on touch).
-import { HeartIcon, InformationCircleIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
 import type { RollTitle } from "~/domain/start-roll/roll"
 import { MovieTvCard } from "~/ui/MovieTvCard"
@@ -46,22 +45,6 @@ export function RollPoster({
 	)
 }
 
-/** The guest row draws each icon path once. Each poster inherits its own size and color. */
-export function LoveSymbols() {
-	return (
-		<svg width="0" height="0" className="absolute" aria-hidden="true">
-			<defs>
-				<g id="roll-loved-heart">
-					<HeartIcon width={20} height={20} />
-				</g>
-				<g id="roll-title-info">
-					<InformationCircleIcon width={20} height={20} />
-				</g>
-			</defs>
-		</svg>
-	)
-}
-
 export function LovePoster({
 	title,
 	sizes,
@@ -80,44 +63,34 @@ export function LovePoster({
 	priority?: boolean
 }) {
 	return (
-		<div className="roll-love-toggle" {...(loved ? { "data-on": "" } : {})}>
-			<div className="roll-love-lift">
-				<MovieTvCard
-					details={detailsOf(title)}
-					mediaType={title.media_type}
-					discover="none"
-					phoneThumbnail
-					posterSizes={sizes}
-					posterMaxWidth={POSTER_MAX}
-					posterPriority={priority ? "quiet" : undefined}
-					actions={false}
-					// The ring and the heart say that the guest loved it: the pill stays GoodWatch's score.
-					skipScore
-				/>
-				<button
-					type="button"
-					className="roll-love-tap"
-					aria-pressed={loved}
-					aria-label={`Loved ${title.title}`}
-					onClick={onToggle}
-				/>
-				<span className="roll-love-badge" aria-hidden>
-					<svg className="h-4 w-4" viewBox="0 0 20 20">
-						<use href="#roll-loved-heart" />
-					</svg>
-				</span>
-				<Link
-					to={title.href}
-					discover="none"
-					prefetch="none"
-					aria-label={`Open ${title.title}`}
-					className="roll-love-info"
-				>
-					<svg className="h-5 w-5" viewBox="0 0 20 20" aria-hidden>
-						<use href="#roll-title-info" />
-					</svg>
-				</Link>
-			</div>
+		<div className="roll-love-lift">
+			<MovieTvCard
+				details={detailsOf(title)}
+				mediaType={title.media_type}
+				discover="none"
+				phoneThumbnail
+				posterSizes={sizes}
+				posterMaxWidth={POSTER_MAX}
+				posterPriority={priority ? "quiet" : undefined}
+				actions={false}
+				// The ring and the heart say that the guest loved it: the pill stays GoodWatch's score.
+				skipScore
+			/>
+			<button
+				type="button"
+				className="roll-love-tap"
+				aria-pressed={loved}
+				aria-label={`Loved ${title.title}`}
+				onClick={onToggle}
+			/>
+			<span className="roll-love-badge" aria-hidden />
+			<Link
+				to={title.href}
+				discover="none"
+				prefetch="none"
+				aria-label={`Open ${title.title}`}
+				className="roll-love-info"
+			/>
 		</div>
 	)
 }

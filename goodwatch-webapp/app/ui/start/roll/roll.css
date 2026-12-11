@@ -1535,10 +1535,8 @@ a.roll-tag {
 	.roll-page .roll-love .roll-love-info {
 		width: 24px;
 		height: 24px;
-	}
-	.roll-page .roll-love .roll-love-info svg {
-		width: 15px;
-		height: 15px;
+
+		--roll-info-size: 15px;
 	}
 }
 
@@ -1719,7 +1717,7 @@ a.roll-tag {
 	border-radius: 9999px;
 	pointer-events: none;
 	color: #111827;
-	background: #fbbf24;
+	background: #fbbf24 url("./heart.svg") center / 16px no-repeat;
 	box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
 	opacity: 0;
 	transform: scale(0.4);
@@ -1772,17 +1770,21 @@ a.roll-tag {
 	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
 }
 
-.roll-love .roll-love-info svg {
-	width: 17px;
-	height: 17px;
-}
-
 /* A finger's target, a little larger than the mark. */
 
 .roll-love .roll-love-info::before {
 	content: "";
 	position: absolute;
 	inset: -5px;
+	background: currentColor;
+	mask: url("./title-info.svg") center / var(--roll-info-size, 17px) no-repeat;
+}
+
+@media (forced-colors: active) {
+	.roll-love .roll-love-info::before {
+		forced-color-adjust: none;
+		background-color: LinkText;
+	}
 }
 
 .roll-love .roll-love-info:focus-visible {
@@ -1798,10 +1800,8 @@ a.roll-tag {
 		color: rgb(255 255 255 / 0.9);
 		background: rgb(3 7 18 / 0.5);
 		box-shadow: none;
-	}
-	.roll-love .roll-love-info svg {
-		width: 16px;
-		height: 16px;
+
+		--roll-info-size: 16px;
 	}
 	.roll-love .roll-love-info::before {
 		inset: -6px;

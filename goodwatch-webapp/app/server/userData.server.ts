@@ -1,9 +1,6 @@
+import { resetHeaderLibrary } from "~/server/profile/header-cache.server"
 import { AsyncLocalStorage } from "node:async_hooks"
-import {
-	type GroupRow,
-	type TitleState,
-	watchStateOf,
-} from "~/domain/tracking/storage"
+import { type GroupRow, type TitleState, watchStateOf } from "~/domain/tracking/storage"
 import { readNotInterested, refreshNotInterested } from "~/server/not-interested-store.server"
 import type { Score } from "~/server/scores.server"
 import { GROUPED_QUERY, STATES_QUERY } from "~/server/tracking-sql"
@@ -55,17 +52,14 @@ const empty = (): UserData => ({
 	notInterested: {},
 })
 
-const date = (value: Date | string | number | null) =>
-	value === null ? null : new Date(value)
+const date = (value: Date | string | number | null) => (value === null ? null : new Date(value))
 
-export const getUserData = async (
-	params: GetUserDataParams,
-): Promise<UserData> => {
+export const getUserData = async (params: GetUserDataParams): Promise<UserData> => {
 	const { user_id } = params
 	if (!user_id) return empty()
 	const data = await cached<GetUserDataParams, UserData>({
 		...USER_DATA_CACHE,
-		target: _getUserData,
+		target: readUserData,
 		params: { user_id },
 	})
 	data.notInterested ??= {}
@@ -81,8 +75,7 @@ export const getUserData = async (
 			item.updatedAt = new Date(item.updatedAt)
 		}
 	}
-	for (const item of Object.values(data.wishlist))
-		item.createdAt = new Date(item.createdAt)
+	for (const item of Object.values(data.wishlist)) item.createdAt = new Date(item.createdAt)
 	for (const item of Object.values(data.watchState)) {
 		item.watchedAt = date(item.watchedAt)
 		item.lastActivityAt = date(item.lastActivityAt)
@@ -92,15 +85,19 @@ export const getUserData = async (
 	return data
 }
 
-async function _getUserData({
-	user_id,
-}: GetUserDataParams): Promise<UserData> {
+export async function readUserData({ user_id }: GetUserDataParams): Promise<UserData> {
 	if (!user_id) return empty()
 
 	// Query each table separately. The watch state is two reads: the member's states, and one grouped query over
 	// their watch log (docs/implementation/tracking/data-model.md, "Reads").
 	const [scores, wishlist, states, groups, favorites, skipped, notInterested] = await Promise.all([
-		query<{ tmdb_id: number; media_type: string; score: number; review: string | null; updated_at: Date }>(
+		query<{
+			tmdb_id: number
+			media_type: string
+			score: number
+			review: string | null
+			updated_at: Date
+		}>(
 			`SELECT tmdb_id, media_type, score, review, updated_at
 			 FROM user_score WHERE user_id = ?`,
 			[user_id],
@@ -168,7 +165,9 @@ async function _getUserData({
 	})
 
 	for (const item of notInterested) {
-		result.notInterested[createMediaKey(item.media_type, item.tmdb_id)] = { updatedAt: new Date(item.updated_at) }
+		result.notInterested[createMediaKey(item.media_type, item.tmdb_id)] = {
+			updatedAt: new Date(item.updated_at),
+		}
 	}
 
 	return result
@@ -189,9 +188,7 @@ const deferredResets = new AsyncLocalStorage<{
  * The cache keeps the data from before `work` until it ends, also when `work` throws. A timer that `work` started
  * and that resets after the end resets at once.
  */
-export async function withDeferredUserDataReset<T>(
-	work: () => Promise<T>,
-): Promise<T> {
+export async function withDeferredUserDataReset<T>(work: () => Promise<T>): Promise<T> {
 	const scope = { pending: new Set<string>(), open: true }
 	try {
 		return await deferredResets.run(scope, work)
@@ -215,6 +212,13 @@ export const resetUserDataCache = async (params: GetUserDataParams) => {
 		name: USER_DATA_CACHE.name,
 		params: { user_id: params.user_id },
 	}
+	const reset = async () => {
+		const deleted = await resetCache(key)
+		// Invalidate aggregates after their input. A concurrent fill based on old input loses the reset guard.
+		await resetHeaderLibrary(key.params.user_id)
+		return deleted
+	}
+
 	try {
 		await refreshNotInterested()
 		await execute(`REFRESH TABLE ${USER_DATA_TABLES.join(", ")}`)
@@ -222,8 +226,8 @@ export const resetUserDataCache = async (params: GetUserDataParams) => {
 		console.error("Refreshing member data before cache reset failed:", error)
 		// Drop any old rows cached before Crate's periodic refresh catches up.
 		setTimeout(() => {
-			void resetCache(key)
+			void reset()
 		}, 2000).unref()
 	}
-	return await resetCache(key)
+	return await reset()
 }

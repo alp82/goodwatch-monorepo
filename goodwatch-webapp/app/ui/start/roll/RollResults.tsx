@@ -24,7 +24,7 @@ import { type MemberTab, tileText } from "../member/tabs"
 import { noteFlight } from "../taste/flight"
 import { warmRecommendations } from "../taste/useRecommendations"
 import { PagePills } from "./PagePills"
-import { LovePoster, LoveSymbols, RollPoster } from "./RollPoster"
+import { LovePoster, RollPoster } from "./RollPoster"
 import { POSTER_MAX, reducedMotion } from "./browser"
 import {
 	type Layout,
@@ -86,8 +86,8 @@ function Lovable({
 	return (
 		<div
 			ref={box}
-			className="roll-love"
-			{...(loved ? { "data-loved": "" } : {})}
+			className="roll-love roll-love-toggle"
+			{...(loved ? { "data-loved": "", "data-on": "" } : {})}
 			onPointerEnter={(event) => {
 				if (event.pointerType !== "mouse") return
 				window.clearTimeout(timer.current)
@@ -384,7 +384,6 @@ function LoveRow({
 				aria-busy={list.loading || undefined}
 				{...(turn > 0 ? { "data-roll": turn } : {})}
 			>
-				<LoveSymbols />
 				<div className="sb-rail">
 					<ul ref={ref} aria-label={name} className="sb-row roll-rail-row">
 						{cards}

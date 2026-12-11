@@ -97,7 +97,7 @@ export function profileTitleOf(
 	}
 }
 
-async function buildLibrary(userId: string, data: UserData): Promise<ProfileLibrary> {
+export async function buildLibrary(userId: string, data: UserData): Promise<ProfileLibrary> {
 	const seenKeys = libraryKeys(data, "seen")
 	// These reads are independent. Fetch backdrops with scores instead of reading every scored title twice.
 	const [scoredTitles, { hours, episodes }, firsts] = await Promise.all([

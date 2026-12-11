@@ -2,7 +2,6 @@
 // view model, with every part the viewer may not see left empty. The routes call these and add their own headers.
 // Spec: docs/implementation/member-profile/README.md
 import { redirect } from "@remix-run/node"
-import { scoreSpread } from "~/domain/my-scores"
 import {
 	type ProfileListCard,
 	type ProfileListsPage,
@@ -35,7 +34,8 @@ import { timeRequestWork } from "~/utils/request-work"
 import { titlePath } from "~/utils/helpers"
 import { titleKey } from "~/utils/title-key"
 import { resolveAvatar } from "./avatar-choice.server"
-import { type ProfileLibrary, getProfileLibrary, titlesOf } from "./library.server"
+import { getHeaderLibrary, getChosenCover } from "./header-library.server"
+import { getProfileLibrary, titlesOf } from "./library.server"
 import { getProfileSettings } from "./settings.server"
 import { round1 } from "./taste-stats-model"
 
@@ -115,20 +115,21 @@ async function readProfileShell(
 		viewerId === ownerId ? (asVisitor ? "guest" : "owner") : viewerId ? "member" : "guest"
 	const [settings, library, ownLists] = await Promise.all([
 		getProfileSettings(ownerId),
-		timeRequestWork(request, "profile_library", () => getProfileLibrary(ownerId)),
+		timeRequestWork(request, "profile_library", () => getHeaderLibrary(ownerId, request)),
 		viewer === "owner" ? listsByUser(ownerId) : Promise.resolve(page.lists),
 	])
 	const { visibility } = settings
 	const see = (part: Parameters<typeof canSee>[1]) => seesPart({ visibility, viewer }, part)
-	const avatar = await resolveAvatar(
-		ownerId,
-		profile.handle,
-		settings.avatar,
-		settings.providerPhoto,
-	)
-
-	const scores = [...library.scored.values()].map((t) => t.score as number)
-	const average = scores.length ? round1(scores.reduce((a, b) => a + b, 0) / scores.length) : null
+	const [avatar, cover] = await Promise.all([
+		resolveAvatar(ownerId, profile.handle, settings.avatar, settings.providerPhoto),
+		settings.coverChosen
+			? settings.cover
+				? getChosenCover(ownerId, settings.cover)
+				: null
+			: see("scores")
+				? library.defaultCover
+				: null,
+	])
 
 	return {
 		ownerId,
@@ -138,51 +139,32 @@ async function readProfileShell(
 			viewer,
 			visibility,
 			avatar,
-			cover: coverOf(library, settings.cover, settings.coverChosen, see("scores")),
+			cover,
 			bio: settings.bio,
 			links: settings.links,
 			// When their record starts says something about their library; it goes with it when both are hidden.
 			since: see("scores") || see("seen") ? library.since : null,
 			counts: {
-				seen: see("seen") ? library.seenKeys.length : 0,
+				seen: see("seen") ? library.seen : 0,
 				seenMovies: see("seen") ? library.seenMovies : 0,
-				rated: see("scores") ? library.scored.size : 0,
-				wishlist: see("wishlist") ? Object.keys(library.data.wishlist).length : 0,
+				rated: see("scores") ? library.rated : 0,
+				wishlist: see("wishlist") ? library.wishlist : 0,
 				lists: see("lists") ? ownLists.length : 0,
 				hours: see("hours") ? library.hours : 0,
 				episodes: see("hours") ? library.episodes : 0,
-				average: see("scores") ? average : null,
+				average: see("scores") ? library.average : null,
 			},
-			spread: see("scores") ? scoreSpread(scores) : Array.from({ length: 10 }, () => 0),
+			spread: see("scores") ? library.spread : Array.from({ length: 10 }, () => 0),
 			// Members whose profile went public with the release stay out of search until they confirm Who sees what.
 			indexable: publicProfileSearchable(
 				visibility,
-				library.scored.size,
+				library.rated,
 				profile.claimedAt ?? null,
 				settings.noticeSeen,
 			),
 			dismissedImports: viewer === "owner" ? settings.dismissedImports : [],
 		},
 	}
-}
-
-/** The chosen cover, or until the member chooses, the backdrop of their latest favorite (a 10, else a 9). */
-function coverOf(
-	library: ProfileLibrary,
-	chosen: string | null,
-	coverChosen: boolean,
-	scoresVisible: boolean,
-): ProfileShell["cover"] {
-	if (coverChosen) {
-		const title = chosen ? library.scored.get(chosen as MediaKey) : null
-		return title?.backdrop ? { backdrop: title.backdrop, title: title.title } : null
-	}
-	// The default comes from the scores, so it stays off when they're hidden from the viewer.
-	if (!scoresVisible) return null
-	const best = [...library.scored.values()]
-		.filter((t) => (t.score ?? 0) >= 9 && t.backdrop)
-		.sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || byDateDesc(a, b))[0]
-	return best?.backdrop ? { backdrop: best.backdrop, title: best.title } : null
 }
 
 const plainTitle = (t: ProfileTitle & { genres?: string[] }): ProfileTitle => {

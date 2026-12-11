@@ -372,6 +372,14 @@ html[data-tv-transition="out"] .tv-back {
 	animation: section-glow 1.8s ease-out both;
 }
 
+/* Phone footer navigation is several screens deep on long pages. Reserve its measured height until it approaches. */
+@media (max-width: 639.98px) {
+	.site-footer {
+		content-visibility: auto;
+		contain-intrinsic-height: auto 1500px;
+	}
+}
+
 /* The page scrollbar blends with the page: the track is the page color, the thumb a quiet gray that passes 3:1
    contrast (gray-500, 3.67:1). Near the right edge or while dragging it turns gray-400 (ui/nav/PageScrollbar.tsx).
    Switch colors directly: animating this inherited property restyles the whole document each frame.

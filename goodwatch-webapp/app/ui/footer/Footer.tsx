@@ -111,7 +111,14 @@ function PoweredBy() {
 				rel="noreferrer"
 				className="relative z-[8] opacity-70 transition-opacity hover:opacity-100"
 			>
-				<img alt="JustWatch" className="h-3 w-auto" loading="lazy" src={assetUrl(justwatchLogo)} />
+				<img
+					alt="JustWatch"
+					width={66}
+					height={10}
+					className="h-3 w-auto"
+					loading="lazy"
+					src={assetUrl(justwatchLogo)}
+				/>
 			</a>
 		</span>
 	)
@@ -153,7 +160,7 @@ export default function Footer() {
 	return (
 		<footer
 			ref={ref}
-			className="relative mt-40 shrink-0 overflow-hidden bg-gradient-to-b from-transparent via-gray-950 to-black"
+			className="site-footer relative mt-40 shrink-0 overflow-hidden bg-gradient-to-b from-transparent via-gray-950 to-black"
 		>
 			<div className="mx-auto grid max-w-7xl gap-12 px-4 pt-12 pb-10 sm:px-6 lg:grid-cols-[1fr_360px] lg:gap-16 lg:px-8">
 				<div>

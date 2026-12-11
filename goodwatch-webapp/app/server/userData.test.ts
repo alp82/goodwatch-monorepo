@@ -15,11 +15,7 @@ import { FakeTrackingCrate } from "./tracking-fake-crate.ts"
 // Keep the real settings schema and reset implementations, without loading UI or auth.
 const { registerHooks } = nodeModule as unknown as {
 	registerHooks(hooks: {
-		load(
-			url: string,
-			context: unknown,
-			next: (url: string, context: unknown) => unknown,
-		): unknown
+		load(url: string, context: unknown, next: (url: string, context: unknown) => unknown): unknown
 	}): void
 }
 registerHooks({
@@ -64,27 +60,26 @@ process.env.TASTE_REDIS_URL = ""
 // No scheduled taste rebuild: it would read Crate after the test's own writes.
 const { holdTasteRebuildsForTest } = await import("./taste/member.server.ts")
 holdTasteRebuildsForTest()
-const { setCrateClientForTest, execute, upsert } = await import(
-	"../utils/crate.ts"
-)
+const { setCrateClientForTest, execute, upsert } = await import("../utils/crate.ts")
 const { setRedisClusterForTest, resetPendingResetsForTest, cacheEntryKey } =
 	await import("../utils/cache.ts")
 const { getUserData, resetUserDataCache } = await import("./userData.server.ts")
-const { getUserSettings, setUserSettings, resetUserSettingsCache, USER_SETTINGS_CACHE_NAME, LEGACY_USER_SETTINGS_CACHE_NAME } =
-	await import("./user-settings.server.ts")
+const {
+	getUserSettings,
+	setUserSettings,
+	resetUserSettingsCache,
+	USER_SETTINGS_CACHE_NAME,
+	LEGACY_USER_SETTINGS_CACHE_NAME,
+} = await import("./user-settings.server.ts")
 const { updateScores } = await import("./scores.server.ts")
 const { updateWishList } = await import("./wishList.server.ts")
 const { updateFavorites } = await import("./favorites.server.ts")
 const { updateSkipped } = await import("./skipped.server.ts")
 const { updateWatchHistory } = await import("./watchHistory.server.ts")
-const { finishTitle, undoFinishTitle } = await import(
-	"./finish-title.server.ts"
-)
+const { finishTitle, undoFinishTitle } = await import("./finish-title.server.ts")
 const { ratingsChanged } = await import("./imdb-import/apply.server.ts")
 const { resetGuestImportCaches } = await import("./guest-import.server.ts")
-const { renderMetrics, resetMetricsForTest } = await import(
-	"./metrics/registry.server.ts"
-)
+const { renderMetrics, resetMetricsForTest } = await import("./metrics/registry.server.ts")
 
 type Row = Record<string, unknown>
 const TRACKING_TABLES = ["user_watch_log", "user_watch_state", "episode"]
@@ -103,8 +98,7 @@ class FakeCrate {
 			if (this.failRefresh) throw new Error("refresh failed")
 			for (const table of sql.slice("REFRESH TABLE ".length).split(", "))
 				if (TRACKING_TABLES.includes(table)) this.tracking.refresh(table)
-				else
-					this.visible.set(table, structuredClone(this.rows.get(table) ?? []))
+				else this.visible.set(table, structuredClone(this.rows.get(table) ?? []))
 			return { json: [], rowcount: 1 }
 		}
 		const table = sql.match(/(?:FROM|INTO|UPDATE) (\w+)/)?.[1]
@@ -124,8 +118,7 @@ class FakeCrate {
 			const primary = sql.includes("tmdb_id = ?") || sql.includes("key = ?")
 			const snapshot = structuredClone(
 				(primary ? rows : (this.visible.get(table) ?? [])).filter(
-					(r) =>
-						r.user_id === params[0] && (!primary || r.tmdb_id === params[1]),
+					(r) => r.user_id === params[0] && (!primary || r.tmdb_id === params[1]),
 				),
 			)
 			if (this.pause) {
@@ -161,17 +154,14 @@ class FakeCrate {
 			const changes: Row = {}
 			for (const assignment of assignments.split(", ")) {
 				const [column, value] = assignment.split(" = ")
-				changes[column] =
-					value === "CURRENT_TIMESTAMP" ? new Date() : params[index++]
+				changes[column] = value === "CURRENT_TIMESTAMP" ? new Date() : params[index++]
 			}
 			for (const row of rows) {
 				let param = index
 				if (
 					where
 						.split(" AND ")
-						.every(
-							(condition) => row[condition.split(" = ")[0]] === params[param++],
-						)
+						.every((condition) => row[condition.split(" = ")[0]] === params[param++])
 				)
 					Object.assign(row, changes)
 			}
@@ -180,11 +170,7 @@ class FakeCrate {
 				table,
 				rows.filter(
 					(r) =>
-						!(
-							r.user_id === params[0] &&
-							r.tmdb_id === params[1] &&
-							r.media_type === params[2]
-						),
+						!(r.user_id === params[0] && r.tmdb_id === params[1] && r.media_type === params[2]),
 				),
 			)
 		} else throw new Error(`Unhandled: ${sql}`)
@@ -195,12 +181,7 @@ class Redis extends CacheTestRedis {
 	async set(key: string, value: string) {
 		this.values.set(key, value)
 	}
-	override async gwCacheReset(
-		key: string,
-		marker: string,
-		token: string,
-		ttl: number,
-	) {
+	override async gwCacheReset(key: string, marker: string, token: string, ttl: number) {
 		events.push(`reset ${key}`)
 		return super.gwCacheReset(key, marker, token, ttl)
 	}
@@ -210,7 +191,7 @@ let db: FakeCrate
 let redis: Redis
 const user = "member-A"
 const params = { user_id: user, tmdb_id: 123, media_type: "movie" as const }
-const key = (id = user) => cacheEntryKey("user-data-v2",{ user_id: id })
+const key = (id = user) => cacheEntryKey("user-data-v2", { user_id: id })
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
 beforeEach(() => {
 	events = []
@@ -228,26 +209,17 @@ afterEach(() => {
 })
 
 function lastEventIndex(predicate: (event: string) => boolean) {
-	for (let i = events.length - 1; i >= 0; i--)
-		if (predicate(events[i])) return i
+	for (let i = events.length - 1; i >= 0; i--) if (predicate(events[i])) return i
 	return -1
 }
 
 function ordered(table: string, cacheKey = key()) {
-	const write = lastEventIndex(
-		(e) => /^(INSERT|DELETE|UPDATE)/.test(e) && e.includes(table),
-	)
-	const refresh = lastEventIndex(
-		(e) => e.startsWith("REFRESH TABLE") && e.includes(table),
-	)
+	const write = lastEventIndex((e) => /^(INSERT|DELETE|UPDATE)/.test(e) && e.includes(table))
+	const refresh = lastEventIndex((e) => e.startsWith("REFRESH TABLE") && e.includes(table))
 	const reset = events.lastIndexOf(`reset ${cacheKey}`)
 	assert.ok(write >= 0 && refresh > write && reset > refresh, events.join("\n"))
 	assert.equal(redis.values.has(cacheKey), false)
-	assert.ok(
-		redis.calls.some(
-			(c) => c.command === "gwCacheReset" && c.args[0] === cacheKey,
-		),
-	)
+	assert.ok(redis.calls.some((c) => c.command === "gwCacheReset" && c.args[0] === cacheKey))
 }
 
 test("warm member reads cost one MGET and no Crate; dates survive JSON", async () => {
@@ -262,10 +234,7 @@ test("warm member reads cost one MGET and no Crate; dates survive JSON", async (
 	// Scores, Want to See, the states, the grouped query over the watch log, favorites, skipped, Not interested.
 	assert.equal(db.statements.length, 7)
 	assert.ok(db.statements.every((s) => s.startsWith("SELECT")))
-	assert.equal(
-		db.statements.filter((s) => s.includes("user_watch_history")).length,
-		0,
-	)
+	assert.equal(db.statements.filter((s) => s.includes("user_watch_history")).length, 0)
 	db.statements.length = 0
 	redis.calls.length = 0
 	const second = await getUserData({ user_id: user })
@@ -276,12 +245,7 @@ test("warm member reads cost one MGET and no Crate; dates survive JSON", async (
 		["mget"],
 	)
 	for (const data of [first, second]) {
-		for (const collection of [
-			data.scores,
-			data.wishlist,
-			data.favorites,
-			data.skipped,
-		])
+		for (const collection of [data.scores, data.wishlist, data.favorites, data.skipped])
 			assert.ok(collection["movie-123"].updatedAt instanceof Date)
 		assert.ok(data.wishlist["movie-123"].createdAt instanceof Date)
 		assert.ok(data.wishlist["movie-123"].updatedAt instanceof Date)
@@ -311,15 +275,10 @@ test("two warm members remain isolated even concurrently", async () => {
 	const b = await getUserData({ user_id: "member-B" })
 	assert.notDeepEqual(a, b)
 	assert.notEqual(key(), key("member-B"))
-	assert.ok(redis.values.has(cacheEntryKey("user-data-v2",{ user_id: user })))
-	assert.ok(
-		redis.values.has(cacheEntryKey("user-data-v2",{ user_id: "member-B" })),
-	)
+	assert.ok(redis.values.has(cacheEntryKey("user-data-v2", { user_id: user })))
+	assert.ok(redis.values.has(cacheEntryKey("user-data-v2", { user_id: "member-B" })))
 	assert.deepEqual(
-		await Promise.all([
-			getUserData({ user_id: user }),
-			getUserData({ user_id: "member-B" }),
-		]),
+		await Promise.all([getUserData({ user_id: user }), getUserData({ user_id: "member-B" })]),
 		[a, b],
 	)
 })
@@ -328,10 +287,7 @@ test("updateScores set, change and remove refresh before resetting", async () =>
 		await getUserData({ user_id: user })
 		await updateScores({ ...params, score })
 		ordered("user_score")
-		assert.equal(
-			(await getUserData({ user_id: user })).scores["movie-123"]?.score,
-			score,
-		)
+		assert.equal((await getUserData({ user_id: user })).scores["movie-123"]?.score, score)
 	}
 })
 for (const [name, table, field, write] of [
@@ -393,14 +349,8 @@ test("IMDb ratingsChanged refreshes and resets; apply and undo invoke it", async
 	)
 	await ratingsChanged(user)
 	ordered("user_score")
-	assert.equal(
-		(await getUserData({ user_id: user })).scores["movie-123"].score,
-		8,
-	)
-	const source = readFileSync(
-		new URL("./imdb-import/apply.server.ts", import.meta.url),
-		"utf8",
-	)
+	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].score, 8)
+	const source = readFileSync(new URL("./imdb-import/apply.server.ts", import.meta.url), "utf8")
 	assert.match(source, /if \(wrote\) await ratingsChanged\(userId\)/)
 	assert.match(
 		source.slice(source.indexOf("export async function undoImport")),
@@ -431,10 +381,7 @@ test("guest import finally refreshes both caches", async () => {
 		country_default: "US",
 	})
 	assert.match(
-		readFileSync(
-			new URL("../routes/api.import-guest-interactions.ts", import.meta.url),
-			"utf8",
-		),
+		readFileSync(new URL("../routes/api.import-guest-interactions.ts", import.meta.url), "utf8"),
 		/finally\s*\{\s*await resetGuestImportCaches\(user.id\)/,
 	)
 })
@@ -458,10 +405,7 @@ test("in-flight pre-write data cannot repopulate the cache", async () => {
 	await pending
 	assert.equal(redis.values.has(key()), false)
 	db.statements.length = 0
-	assert.equal(
-		(await getUserData({ user_id: user })).scores["movie-123"].score,
-		8,
-	)
+	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].score, 8)
 	assert.equal(db.statements.length, 7)
 })
 for (const settings of [false, true])
@@ -469,12 +413,8 @@ for (const settings of [false, true])
 		t.mock.timers.enable({ apis: ["setTimeout"] })
 		t.mock.method(console, "error", () => {})
 		const read = () =>
-			settings
-				? getUserSettings({ userId: user })
-				: getUserData({ user_id: user })
-		const cacheKey = settings
-			? cacheEntryKey(USER_SETTINGS_CACHE_NAME, { userId: user })
-			: key()
+			settings ? getUserSettings({ userId: user }) : getUserData({ user_id: user })
+		const cacheKey = settings ? cacheEntryKey(USER_SETTINGS_CACHE_NAME, { userId: user }) : key()
 		await read()
 		db.failRefresh = true
 		await (settings
@@ -487,72 +427,134 @@ for (const settings of [false, true])
 		await tick()
 		assert.equal(redis.values.has(cacheKey), true)
 		db.failRefresh = false
-		await execute(
-			settings ? "REFRESH TABLE user_setting" : "REFRESH TABLE user_score",
-		)
+		await execute(settings ? "REFRESH TABLE user_setting" : "REFRESH TABLE user_score")
 		t.mock.timers.tick(1)
 		await tick()
 		assert.equal(redis.values.has(cacheKey), false)
 		assert.equal(
-			redis.calls.filter(
-				(c) => c.command === "gwCacheReset" && c.args[0] === cacheKey,
-			).length,
+			redis.calls.filter((c) => c.command === "gwCacheReset" && c.args[0] === cacheKey).length,
 			2,
 		)
 	})
+
+test("a library edit invalidates the shared profile header before the next read", async () => {
+	const { HEADER_LIBRARY_CACHE } = await import("./profile/header-cache.server.ts")
+	const { cached } = await import("../utils/cache.ts")
+	const params = { user_id: user }
+	let builds = 0
+	const read = () =>
+		cached({ ...HEADER_LIBRARY_CACHE, params, target: async () => ({ rated: ++builds }) })
+	assert.deepEqual(await read(), { rated: 1 })
+	assert.deepEqual(await read(), { rated: 1 })
+	await resetUserDataCache(params)
+	assert.deepEqual(await read(), { rated: 2 })
+})
 
 test("the watch state from rows as the driver hands them over: Dates, and null for NULL", async () => {
 	// The fake stores and returns milliseconds; the driver returns a Date per timestamp column. Two Dates of one
 	// moment are not `===`, which made every dated watch "day"; and a NULL date was 1 January 1970, never "unknown".
 	const moment = 1791438939443
-	setCrateClientForTest({ execute: async (raw: string, params: unknown[] = []) => {
-		const sql = raw.trim().replace(/\s+/g, " ")
-		if (sql.includes("FROM user_watch_state"))
+	setCrateClientForTest({
+		execute: async (raw: string, params: unknown[] = []) => {
+			const sql = raw.trim().replace(/\s+/g, " ")
+			if (sql.includes("FROM user_watch_state"))
+				return {
+					json: ["movie", "show"].flatMap((media_type) =>
+						[1, 2].map((tmdb_id) => ({ tmdb_id, media_type, state: "seen", pass: 1 })),
+					),
+					rowcount: 4,
+				}
+			if (!sql.includes("GROUP BY tmdb_id, media_type, pass")) return db.execute(raw, params)
+			const group = { pass: 1, watch_count: 1, episodes_watched: 0, furthest: null }
 			return {
-				json: ["movie", "show"].flatMap((media_type) =>
-					[1, 2].map((tmdb_id) => ({ tmdb_id, media_type, state: "seen", pass: 1 })),
-				),
+				json: [
+					// Watched at a known moment.
+					{
+						...group,
+						tmdb_id: 1,
+						media_type: "movie",
+						first_watched_at: new Date(moment),
+						last_watched_at: new Date(moment),
+						last_moment_at: new Date(moment),
+						last_activity_at: new Date(moment),
+					},
+					// Watched on a known day.
+					{
+						...group,
+						tmdb_id: 2,
+						media_type: "movie",
+						first_watched_at: new Date(moment),
+						last_watched_at: new Date(moment),
+						last_moment_at: null,
+						last_activity_at: new Date(moment),
+					},
+					// Marked without a date by the member, a day later.
+					{
+						...group,
+						tmdb_id: 1,
+						media_type: "show",
+						first_watched_at: null,
+						last_watched_at: null,
+						last_moment_at: null,
+						last_activity_at: new Date(moment + 86_400_000),
+					},
+					// Imported without a date.
+					{
+						...group,
+						tmdb_id: 2,
+						media_type: "show",
+						first_watched_at: null,
+						last_watched_at: null,
+						last_moment_at: null,
+						last_activity_at: null,
+					},
+				],
 				rowcount: 4,
 			}
-		if (!sql.includes("GROUP BY tmdb_id, media_type, pass")) return db.execute(raw, params)
-		const group = { pass: 1, watch_count: 1, episodes_watched: 0, furthest: null }
-		return {
-			json: [
-				// Watched at a known moment.
-				{ ...group, tmdb_id: 1, media_type: "movie", first_watched_at: new Date(moment), last_watched_at: new Date(moment), last_moment_at: new Date(moment), last_activity_at: new Date(moment) },
-				// Watched on a known day.
-				{ ...group, tmdb_id: 2, media_type: "movie", first_watched_at: new Date(moment), last_watched_at: new Date(moment), last_moment_at: null, last_activity_at: new Date(moment) },
-				// Marked without a date by the member, a day later.
-				{ ...group, tmdb_id: 1, media_type: "show", first_watched_at: null, last_watched_at: null, last_moment_at: null, last_activity_at: new Date(moment + 86_400_000) },
-				// Imported without a date.
-				{ ...group, tmdb_id: 2, media_type: "show", first_watched_at: null, last_watched_at: null, last_moment_at: null, last_activity_at: null },
-			],
-			rowcount: 4,
-		}
-	} })
+		},
+	})
 	for (const data of [await getUserData({ user_id: user }), await getUserData({ user_id: user })]) {
 		const entry = (key: "movie-1" | "movie-2" | "show-1" | "show-2") => {
 			const { watchedAt, precision, lastActivityAt } = data.watchState[key]
 			return { watchedAt, precision, lastActivityAt }
 		}
-		assert.deepStrictEqual(entry("movie-1"), { watchedAt: new Date(moment), precision: "moment", lastActivityAt: new Date(moment) })
-		assert.deepStrictEqual(entry("movie-2"), { watchedAt: new Date(moment), precision: "day", lastActivityAt: new Date(moment) })
-		assert.deepStrictEqual(entry("show-1"), { watchedAt: null, precision: "unknown", lastActivityAt: new Date(moment + 86_400_000) })
-		assert.deepStrictEqual(entry("show-2"), { watchedAt: null, precision: "unknown", lastActivityAt: null })
+		assert.deepStrictEqual(entry("movie-1"), {
+			watchedAt: new Date(moment),
+			precision: "moment",
+			lastActivityAt: new Date(moment),
+		})
+		assert.deepStrictEqual(entry("movie-2"), {
+			watchedAt: new Date(moment),
+			precision: "day",
+			lastActivityAt: new Date(moment),
+		})
+		assert.deepStrictEqual(entry("show-1"), {
+			watchedAt: null,
+			precision: "unknown",
+			lastActivityAt: new Date(moment + 86_400_000),
+		})
+		assert.deepStrictEqual(entry("show-2"), {
+			watchedAt: null,
+			precision: "unknown",
+			lastActivityAt: null,
+		})
 	}
 })
 
-
 test("pair-aware settings are isolated from an older role's legacy cache; writes reset both", async () => {
-	const pair = {country:"DE",language:"fr",schemaVersion:1,version:"saved-version"}
-	await upsert({table:"user_setting",data:[{user_id:user,key:"media_preferences_v1",value:JSON.stringify(pair)}],conflictColumns:["user_id","key"]})
+	const pair = { country: "DE", language: "fr", schemaVersion: 1, version: "saved-version" }
+	await upsert({
+		table: "user_setting",
+		data: [{ user_id: user, key: "media_preferences_v1", value: JSON.stringify(pair) }],
+		conflictColumns: ["user_id", "key"],
+	})
 	await execute("REFRESH TABLE user_setting")
 	const { serializeCacheEntry } = await import("../utils/cache.ts")
-	const legacy = cacheEntryKey(LEGACY_USER_SETTINGS_CACHE_NAME,{userId:user})
-	await redis.setex(legacy,300,serializeCacheEntry({country_default:"US"}))
-	assert.equal((await getUserSettings({userId:user})).country_default,"DE")
+	const legacy = cacheEntryKey(LEGACY_USER_SETTINGS_CACHE_NAME, { userId: user })
+	await redis.setex(legacy, 300, serializeCacheEntry({ country_default: "US" }))
+	assert.equal((await getUserSettings({ userId: user })).country_default, "DE")
 	assert.ok(redis.values.has(legacy))
-	await resetUserSettingsCache({user_id:user})
-	assert.equal(redis.values.has(legacy),false)
-	assert.equal(redis.values.has(cacheEntryKey(USER_SETTINGS_CACHE_NAME,{userId:user})),false)
+	await resetUserSettingsCache({ user_id: user })
+	assert.equal(redis.values.has(legacy), false)
+	assert.equal(redis.values.has(cacheEntryKey(USER_SETTINGS_CACHE_NAME, { userId: user })), false)
 })

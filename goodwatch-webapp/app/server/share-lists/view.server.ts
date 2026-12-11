@@ -1,19 +1,11 @@
 // Viewer-independent share-list reads. Store writes invalidate the combined view after refreshing Crate.
+import { resetHeaderLibrary } from "~/server/profile/header-cache.server"
 import { clearProfileSummaries } from "~/server/profile/summary-cache.server"
 import { hotCards } from "~/server/og-image/hot-cards.server"
 import { forgetStoredCard } from "~/server/og-image/store.server"
 import { resetPageCache } from "~/server/page-cache.server"
-import {
-	type CardTitle,
-	type ThemeKey,
-	isThemeKey,
-} from "~/ui/share-card/model"
-import {
-	cached,
-	declareResettableCache,
-	getRedisCluster,
-	resetCacheConfirmed,
-} from "~/utils/cache"
+import { type CardTitle, type ThemeKey, isThemeKey } from "~/ui/share-card/model"
+import { cached, declareResettableCache, getRedisCluster, resetCacheConfirmed } from "~/utils/cache"
 import { query } from "~/utils/crate"
 import { handleProblem, normalizeHandle } from "~/utils/handles"
 import type { Profile, ShareList, Visibility } from "./store.server"
@@ -38,10 +30,7 @@ export type ListRow = {
 	updated_at: number
 }
 /** Retry only an unmigrated collection column; unrelated database failures still surface. */
-export async function readListRows<T extends {}>(
-	sql: string,
-	params: unknown[],
-): Promise<T[]> {
+export async function readListRows<T extends {}>(sql: string, params: unknown[]): Promise<T[]> {
 	try {
 		return await select<T>(sql, params)
 	} catch (error) {
@@ -81,9 +70,7 @@ export function listOverviewFromRow(row: OverviewRow): ListOverview {
 		isCollection: !!row.is_collection,
 	}
 }
-export async function getListOverview(
-	id: string,
-): Promise<ListOverview | null> {
+export async function getListOverview(id: string): Promise<ListOverview | null> {
 	if (!/^[0-9A-Za-z]{10}$/.test(id)) return null
 	const [row] = await readListRows<OverviewRow>(
 		`SELECT ${LIST_OVERVIEW_COLUMNS} FROM doc.user_list WHERE id = ? AND deleted_at IS NULL`,
@@ -93,9 +80,7 @@ export async function getListOverview(
 }
 
 export const fromRow = (r: ListRow): ShareList => ({
-	...(r.collection_metadata
-		? { collection: JSON.parse(r.collection_metadata) }
-		: {}),
+	...(r.collection_metadata ? { collection: JSON.parse(r.collection_metadata) } : {}),
 	id: r.id,
 	userId: r.user_id,
 	title: r.title,
@@ -122,9 +107,7 @@ export async function getList(id: string): Promise<ShareList | null> {
 	return row ? fromRow(row) : null
 }
 
-export async function getProfileByUserId(
-	userId: string,
-): Promise<Profile | null> {
+export async function getProfileByUserId(userId: string): Promise<Profile | null> {
 	const [row] = await select<{ user_id: string; handle: string }>(
 		"SELECT user_id, handle FROM doc.user_profile WHERE user_id = ? AND deleted_at IS NULL",
 		[userId],
@@ -173,9 +156,7 @@ type ProfilePage = {
 }
 type ProfilePageResult = ({ found: true } & ProfilePage) | { found: false }
 
-export async function getCachedProfileByUserId(
-	userId: string,
-): Promise<Profile | null> {
+export async function getCachedProfileByUserId(userId: string): Promise<Profile | null> {
 	const result = await cached({
 		...PROFILE_CACHE,
 		params: { userId },
@@ -187,9 +168,7 @@ export async function getCachedProfileByUserId(
 	return result.found ? result.profile : null
 }
 
-export async function getProfileByHandle(
-	handle: string,
-): Promise<Profile | null> {
+export async function getProfileByHandle(handle: string): Promise<Profile | null> {
 	const normalized = normalizeHandle(handle)
 	if (handleProblem(normalized)) return null
 	const [row] = await select<{
@@ -204,17 +183,12 @@ export async function getProfileByHandle(
 		? {
 				userId: row.user_id,
 				handle: row.handle,
-				claimedAt:
-					row.created_at == null
-						? null
-						: new Date(row.created_at).toISOString(),
+				claimedAt: row.created_at == null ? null : new Date(row.created_at).toISOString(),
 			}
 		: null
 }
 
-export async function publicListsByUser(
-	userId: string,
-): Promise<ListOverview[]> {
+export async function publicListsByUser(userId: string): Promise<ListOverview[]> {
 	const rows = await readListRows<OverviewRow>(
 		`SELECT ${LIST_OVERVIEW_COLUMNS} FROM doc.user_list WHERE user_id = ? AND visibility = 'public' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`,
 		[userId],
@@ -244,9 +218,7 @@ export async function getProfileSummary(
 }
 
 /** List cards resolve their catalog titles only when a caller renders the cards. */
-export async function getProfilePage(
-	rawHandle: string,
-): Promise<ProfilePage | null> {
+export async function getProfilePage(rawHandle: string): Promise<ProfilePage | null> {
 	const handle = normalizeHandle(rawHandle)
 	if (handleProblem(handle)) return null
 	const result = await cached({
@@ -256,9 +228,7 @@ export async function getProfilePage(
 			const profile = await getProfileByHandle(handle)
 			if (!profile) return { found: false }
 			const lists = await publicListsByUser(profile.userId)
-			const titles = await resolveCardTitles(
-				lists.flatMap((list) => list.items),
-			)
+			const titles = await resolveCardTitles(lists.flatMap((list) => list.items))
 			return { found: true, profile, lists, titles }
 		},
 	})
@@ -269,7 +239,7 @@ export async function getProfilePage(
 
 export async function resetProfileViews(userId: string): Promise<void> {
 	try {
-		await clearProfileSummaries(userId)
+		await Promise.all([clearProfileSummaries(userId), resetHeaderLibrary(userId)])
 	} catch (error) {
 		console.error("Clearing retained profile summaries failed:", error)
 	}
@@ -286,8 +256,7 @@ export async function resetProfileViews(userId: string): Promise<void> {
 	await resetCacheConfirmed({ name: PROFILE_CACHE.name, params: { userId } })
 	if (handle) {
 		const profilePath = `/u/${normalizeHandle(handle)}`
-		const matchesProfile = (path: string) =>
-			path.toLowerCase().replace(/\/$/, "") === profilePath
+		const matchesProfile = (path: string) => path.toLowerCase().replace(/\/$/, "") === profilePath
 		resetPageCache(matchesProfile)
 		await resetCacheConfirmed({
 			name: PROFILE_PAGE_CACHE.name,
@@ -304,8 +273,7 @@ export async function resetProfileViews(userId: string): Promise<void> {
 
 async function readListView(id: string): Promise<ViewResult> {
 	const list = await getList(id)
-	if (!list || list.visibility === "private" || list.collection)
-		return { found: false }
+	if (!list || list.visibility === "private" || list.collection) return { found: false }
 	const [owner, titles] = await Promise.all([
 		getProfileByUserId(list.userId),
 		resolveCardTitles(list.items),
@@ -331,8 +299,7 @@ export async function resetListView(id: string): Promise<void> {
 			// The profile's Lists card shows list titles and posters: a list made private or deleted must leave it.
 			// The handle comes from Crate: the profile cache was just reset and must stay empty.
 			const handle = (await getProfileByUserId(row.user_id))?.handle
-			if (handle)
-				await forgetStoredCard(getRedisCluster(), `/u/${handle}/lists`)
+			if (handle) await forgetStoredCard(getRedisCluster(), `/u/${handle}/lists`)
 		}
 	} catch (error) {
 		console.error("Looking up list owner for cache reset failed:", error)
@@ -350,7 +317,5 @@ export async function getListView(id: string): Promise<ListView | null> {
 		params: { id },
 		target: () => readListView(id),
 	})
-	return result.found
-		? { list: result.list, owner: result.owner, titles: result.titles }
-		: null
+	return result.found ? { list: result.list, owner: result.owner, titles: result.titles } : null
 }

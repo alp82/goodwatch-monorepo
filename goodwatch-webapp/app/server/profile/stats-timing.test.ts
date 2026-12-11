@@ -6,11 +6,7 @@ import { gzipSync } from "node:zlib"
 import { build } from "esbuild"
 
 // Bundle real loaders and aggregate reads with in-memory external services.
-async function fixture(
-	entry: string,
-	modules: Record<string, string>,
-	extraExports = "",
-) {
+async function fixture(entry: string, modules: Record<string, string>, extraExports = "") {
 	const app = path.resolve("app")
 	const result = await build({
 		stdin: {
@@ -32,40 +28,31 @@ async function fixture(
 						const resolved = args.path.startsWith("~/")
 							? args.path.slice(2)
 							: args.path.startsWith(".")
-								? path
-										.relative(app, path.resolve(args.resolveDir, args.path))
-										.replace(/\.ts$/, "")
+								? path.relative(app, path.resolve(args.resolveDir, args.path)).replace(/\.ts$/, "")
 								: args.path
-						if (resolved in modules)
-							return { path: resolved, namespace: "fixture" }
+						if (resolved in modules) return { path: resolved, namespace: "fixture" }
 						if (resolved.startsWith("ui/") || resolved === "@remix-run/react")
 							return { path: "empty", namespace: "fixture" }
 					})
-					builder.onLoad(
-						{ filter: /.*/, namespace: "fixture" },
-						({ path: name }) => ({ contents: modules[name] ?? "" }),
-					)
-					builder.onLoad(
-						{ filter: /routes\/u\..*\.tsx$/ },
-						({ path: filename }) => {
-							const source = readFileSync(filename, "utf8")
-							return {
-								contents: source.slice(
-									0,
-									source.indexOf("\n", source.indexOf("export const loader =")),
-								),
-								loader: "tsx",
-							}
-						},
-					)
+					builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path: name }) => ({
+						contents: modules[name] ?? "",
+					}))
+					builder.onLoad({ filter: /routes\/u\..*\.tsx$/ }, ({ path: filename }) => {
+						const source = readFileSync(filename, "utf8")
+						return {
+							contents: source.slice(
+								0,
+								source.indexOf("\n", source.indexOf("export const loader =")),
+							),
+							loader: "tsx",
+						}
+					})
 				},
 			},
 		],
 	})
 	return import(
-		`data:text/javascript;base64,${Buffer.from(
-			result.outputFiles[0].text,
-		).toString("base64")}`
+		`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`
 	)
 }
 
@@ -110,11 +97,7 @@ test("Stats loader emits duration-only attribution and warm stats skip aggregate
 	]
 	for (const name of names)
 		assert.match(timing, new RegExp(`(?:^|, )${name};dur=\\d+\\.\\d(?:,|$)`))
-	assert.ok(
-		timing
-			.split(", ")
-			.every((entry: string) => /^[a-z_]+;dur=\d+\.\d$/.test(entry)),
-	)
+	assert.ok(timing.split(", ").every((entry: string) => /^[a-z_]+;dur=\d+\.\d$/.test(entry)))
 	const warm = (await run()).headers.get("Server-Timing")!
 	assert.match(warm, /stats_cache_hit;dur=/)
 	assert.doesNotMatch(warm, /stats_(details|tropes|credits|people|cache_miss);/)
@@ -167,9 +150,7 @@ test("profile portraits forward request timings to each real portrait cache look
 			await module.getProfilePortrait("private-owner", tab, { request })
 			assert.match(
 				module.requestServerTiming(request),
-				new RegExp(
-					`^portrait_${tab}_cache_${outcome};dur=\\d+\\.\\d, total;dur=`,
-				),
+				new RegExp(`^portrait_${tab}_cache_${outcome};dur=\\d+\\.\\d, total;dur=`),
 			)
 		}
 	}
@@ -177,9 +158,7 @@ test("profile portraits forward request timings to each real portrait cache look
 
 test("public Stats portraits skip discarded lookups and warm hits skip member context", async () => {
 	const calls = { context: 0, taste: 0 }
-	;(
-		globalThis as unknown as { statsPortraitCalls: typeof calls }
-	).statsPortraitCalls = calls
+	;(globalThis as unknown as { statsPortraitCalls: typeof calls }).statsPortraitCalls = calls
 	const module = await fixture(
 		"server/profile/portrait.server.ts",
 		{
@@ -217,11 +196,7 @@ test("public Stats portraits skip discarded lookups and warm hits skip member co
 			}
 		})
 	await refresh()
-	assert.deepEqual(
-		calls,
-		{ context: 0, taste: 0 },
-		"unviewed summaries do no work",
-	)
+	assert.deepEqual(calls, { context: 0, taste: 0 }, "unviewed summaries do no work")
 	for (const scores of [true, false]) {
 		for (const tab of ["fingerprint", "sides", "everyone"]) {
 			const request = new Request("http://localhost/u/test/stats")
@@ -232,11 +207,7 @@ test("public Stats portraits skip discarded lookups and warm hits skip member co
 			})
 			if (scores && tab === "fingerprint") {
 				await refresh()
-				assert.deepEqual(
-					calls,
-					{ context: 2, taste: 0 },
-					"refresh only the retained fingerprint",
-				)
+				assert.deepEqual(calls, { context: 2, taste: 0 }, "refresh only the retained fingerprint")
 			}
 			if (!scores)
 				for (const title of Object.values(view.titles) as {
@@ -253,11 +224,7 @@ test("public Stats portraits skip discarded lookups and warm hits skip member co
 	assert.equal(calls.context, 4)
 	assert.equal(calls.taste, 1, "only edge qualification needs the taste vector")
 	await refresh()
-	assert.deepEqual(
-		calls,
-		{ context: 7, taste: 2 },
-		"refresh every retained tab",
-	)
+	assert.deepEqual(calls, { context: 7, taste: 2 }, "refresh every retained tab")
 })
 
 test("taste writes refresh retained Stats and leave unviewed Stats for the next view", async () => {
@@ -273,13 +240,8 @@ test("taste writes refresh retained Stats and leave unviewed Stats for the next 
 	await module.getTasteStats("owner")
 	assert.equal(counts.statsRefreshReads, 1, "first view computes")
 	await module.refreshTasteStats("owner")
-	assert.equal(
-		counts.statsRefreshReads,
-		2,
-		"retained stale entry refreshes on write",
-	)
-	delete (globalThis as unknown as { statsRefreshReads?: number })
-		.statsRefreshReads
+	assert.equal(counts.statsRefreshReads, 2, "retained stale entry refreshes on write")
+	delete (globalThis as unknown as { statsRefreshReads?: number }).statsRefreshReads
 })
 
 test("readSummary requires a computation after touched plus the settle window", async () => {
@@ -287,9 +249,7 @@ test("readSummary requires a computation after touched plus the settle window", 
 		"utils/cache": `export const getRedisCluster = () => ({get: async key => key.startsWith('taste:touched:') ? globalThis.summaryFreshness.touched : globalThis.summaryFreshness.raw})`,
 	})
 	const state = { touched: "", raw: "" }
-	;(
-		globalThis as unknown as { summaryFreshness: typeof state }
-	).summaryFreshness = state
+	;(globalThis as unknown as { summaryFreshness: typeof state }).summaryFreshness = state
 	const now = Date.now()
 	const touched = now - 10_000
 	state.touched = String(touched)
@@ -319,6 +279,52 @@ test("readSummary requires a computation after touched plus the settle window", 
 		value,
 		fresh: true,
 	})
-	delete (globalThis as unknown as { summaryFreshness?: typeof state })
-		.summaryFreshness
+	delete (globalThis as unknown as { summaryFreshness?: typeof state }).summaryFreshness
+})
+
+test("header fills use current library dates and share one owner's aggregates across requests", async () => {
+	const mod = await fixture(
+		"server/profile/header-library.server.ts",
+		{
+			"server/profile/header-cache.server": `export const HEADER_LIBRARY_CACHE = {name:"header"}`,
+			"utils/cache": `const values = new Map(); export async function cached({params, target}) { if (!values.has(params.user_id)) values.set(params.user_id, await target()); return values.get(params.user_id) }; export const invalidate = () => values.clear()`,
+			"server/userData.server": `let since = "2024-06"; export const editDate = () => { since = "2023-02" }; export const readUserData = async () => ({since, wishlist:{}}); export const getUserData = async () => { throw Error("cached input") }`,
+			"server/profile/library.server": `export const getProfileLibrary = () => { throw Error("old process snapshot") }; export const buildLibrary = async (_, data) => ({data, since:data.since, scored:new Map(), seenKeys:[], seenMovies:0,hours:0,episodes:0})`,
+			"server/taste-portrait/display.server": `export const titleDisplays = () => new Map()`,
+		},
+		`export { editDate } from "~/server/userData.server"; export { invalidate } from "~/utils/cache"`,
+	)
+	const read = () => mod.getHeaderLibrary("owner", new Request("http://localhost"))
+	assert.equal((await read()).since, "2024-06")
+	mod.editDate()
+	assert.equal((await read()).since, "2024-06")
+	mod.invalidate()
+	assert.equal((await read()).since, "2023-02")
+})
+
+test("list row scores read only the requested movie and show IDs after the visibility check", async () => {
+	const mod = await fixture(
+		"server/share-lists/owner-scores.server.ts",
+		{
+			"server/profile/settings.server": `export const getProfileSettings = async () => ({visibility:{}})`,
+			"domain/profile": `export const canSee = (_,__,viewer) => viewer === "member"`,
+			"utils/crate": `export const calls = []; export const query = async (sql, params) => {calls.push([sql, params]); return [{media_type:"movie",tmdb_id:9,score:7},{media_type:"show",tmdb_id:2,score:8}] }`,
+			"ui/share-card/model": `export const titleKey = (kind,id) => kind+":"+id`,
+		},
+		`export { calls } from "~/utils/crate"`,
+	)
+	const entries = [
+		{ media_type: "movie", tmdb_id: 9 },
+		{ media_type: "show", tmdb_id: 2 },
+	]
+	assert.equal(await mod.getOwnerScores("owner", "guest", entries), null)
+	assert.deepEqual(await mod.getOwnerScores("owner", "member", []), {})
+	assert.equal(mod.calls.length, 0)
+	assert.deepEqual(await mod.getOwnerScores("owner", "member", entries), {
+		"movie:9": 7,
+		"show:2": 8,
+	})
+	assert.deepEqual(mod.calls[0][1], ["owner", [9], [2]])
+	assert.match(mod.calls[0][0], /media_type = 'movie' AND tmdb_id = ANY/)
+	assert.match(mod.calls[0][0], /media_type = 'show' AND tmdb_id = ANY/)
 })
