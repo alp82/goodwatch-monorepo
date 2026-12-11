@@ -51,7 +51,9 @@ import {
 	joinedFor,
 	matchLink,
 	plural,
+	proofGroups,
 	proofLists,
+	type ProofList,
 	summaryOf,
 } from "./data"
 
@@ -312,24 +314,32 @@ export function Achievements({ people, layout }: Props) {
 // 6. Share-list social proof on title pages
 // ============================================================================================================
 
+/** The proof in neutral words: which lists, never "loved" or "best". List titles can be anything ("Worst sequels"). */
 function proofWords(people: People) {
 	const lists = proofLists(people)
-	const firsts = lists.filter((l) => l.rank === 1).length
+	const groups = proofGroups(people)
 	if (people === 0) return null
 	if (people === 1)
 		return {
-			head: `In @${lists[0].member.handle}'s top 5`,
-			sub: lists[0].rank === 1 ? "Ranked #1" : `Ranked #${lists[0].rank}`,
+			head: `In @${lists[0].member.handle}'s share list`,
+			sub: `“${lists[0].title}”, at #${lists[0].rank}`,
 		}
 	return {
-		head: `In ${people} top-5 lists`,
+		head: `In ${people} share lists`,
 		sub:
-			firsts > 1
-				? `Ranked #1 by ${firsts} people`
-				: firsts === 1
-					? "Ranked #1 by one person"
-					: "Members' share lists",
+			groups.length === 1
+				? `All titled “${groups[0].title}”`
+				: `Under ${groups.length} different list titles`,
 	}
+}
+
+/** Where the title sits in a group's lists, in words. */
+function placeWords(lists: ProofList[]) {
+	if (lists.length === 1) return `at #${lists[0].rank}`
+	const firsts = lists.filter((l) => l.rank === 1).length
+	if (firsts) return `#1 in ${firsts} of them`
+	const ranks = lists.map((l) => l.rank)
+	return `at #${Math.min(...ranks)} to #${Math.max(...ranks)}`
 }
 
 function TitleHero({ children }: { children?: ReactNode }) {
@@ -356,8 +366,7 @@ function TitleHero({ children }: { children?: ReactNode }) {
 	)
 }
 
-function ListGrid({ people, max }: { people: People; max: number }) {
-	const lists = proofLists(people).slice(0, max)
+function ListGrid({ lists }: { lists: ProofList[] }) {
 	return (
 		<ul className="grid grid-cols-1 gap-6 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 			{lists.map((l, i) => (
@@ -367,7 +376,7 @@ function ListGrid({ people, max }: { people: People; max: number }) {
 	)
 }
 
-const PUT_IN = "Put it in your top 5"
+const PUT_IN = "Add it to a share list"
 
 function ProofLine({ people }: { people: People }) {
 	const [open, setOpen] = useState(false)
@@ -394,7 +403,7 @@ function ProofLine({ people }: { people: People }) {
 			</TitleHero>
 			{!words && (
 				<p className="mt-5 text-sm text-gray-400 sm:pl-[232px]">
-					Not in anyone's top 5 yet.{" "}
+					Not in any share list yet.{" "}
 					<a href="#top5" className="font-semibold text-amber-300 hover:text-amber-200">
 						{PUT_IN}
 					</a>
@@ -405,7 +414,7 @@ function ProofLine({ people }: { people: People }) {
 			>
 				<div className="overflow-hidden">
 					<CardFonts />
-					<ListGrid people={people} max={4} />
+					<ListGrid lists={lists.slice(0, 4)} />
 					<div className="mt-4 flex flex-wrap items-center gap-4">
 						{people > 4 && (
 							<button
@@ -430,21 +439,76 @@ function ProofLine({ people }: { people: People }) {
 }
 
 function ProofSection({ people }: { people: People }) {
-	const words = proofWords(people)
+	const groups = proofGroups(people)
+	const [pick, setPick] = useState<string | null>(null)
+	const picked = groups.find((g) => g.title === pick)
+	const cards = picked ? picked.lists.slice(0, 4) : groups.slice(0, 4).map((g) => g.lists[0])
+	const t = PROOF_TITLE.title
+	// One avatar column as wide as the widest stack (xs avatars are 32 px, each next one adds 24 px).
+	const most = Math.max(0, ...groups.map((g) => g.lists.length))
+	const stackW = 32 + (Math.min(most, 3) + (most > 3 ? 1 : 0) - 1) * 24
+	const single = people === 1
 	return (
 		<div>
 			<Placement>Title page, a section below Where to watch</Placement>
 			<TitleHero />
 			<section className="mt-12">
-				<SectionHeading>In members' top 5s</SectionHeading>
-				{words ? (
+				<SectionHeading>In members' share lists</SectionHeading>
+				{groups.length ? (
 					<>
-						<p className="mt-1 text-sm text-gray-400">
-							{words.head}. {words.sub}.
+						<p className="mt-1 max-w-2xl text-sm text-gray-400">
+							{single
+								? `In @${groups[0].lists[0].member.handle}'s share list “${groups[0].title}”, at #${groups[0].lists[0].rank}.`
+								: groups.length === 1
+									? `${t} is in ${people} share lists, all titled “${groups[0].title}”.`
+									: `${t} is in ${people} share lists, under ${groups.length} different titles.`}
 						</p>
-						<div className="mt-5">
+						{!single && (
+							<ul className="mt-4 max-w-2xl divide-y divide-white/[0.06]">
+								{groups.map((g) => {
+									const on = g.title === pick
+									return (
+										<li key={g.title}>
+											<button
+												type="button"
+												aria-pressed={on}
+												onClick={() => setPick(on ? null : g.title)}
+												className={`flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors ${on ? "bg-white/[0.07]" : "hover:bg-white/[0.04]"}`}
+											>
+												<span className="flex shrink-0" style={{ width: stackW }}>
+													<AvatarStack members={g.lists.map((l) => l.member)} max={3} />
+												</span>
+												<span className="min-w-0 flex-1">
+													<span className="line-clamp-2 block font-semibold text-white">
+														“{g.title}”
+													</span>
+													<span className="block text-sm text-gray-400">
+														{g.lists.length === 1
+															? `@${g.lists[0].member.handle}'s list, ${placeWords(g.lists)}`
+															: `${plural(g.lists.length, "list")}, ${placeWords(g.lists)}`}
+													</span>
+												</span>
+												{g.lists.length > 1 && (
+													<span className="shrink-0 text-sm font-semibold text-amber-300">
+														{on ? "Showing" : "Show"}
+													</span>
+												)}
+											</button>
+										</li>
+									)
+								})}
+							</ul>
+						)}
+						<p className="mt-6 mb-3 text-sm text-gray-400">
+							{picked
+								? `Lists titled “${picked.title}”`
+								: groups.length > 1
+									? "One list of each title"
+									: "The list"}
+						</p>
+						<div key={pick ?? "all"} className="cs-in">
 							<CardFonts />
-							<ListGrid people={people} max={people === 30 ? 4 : people} />
+							<ListGrid lists={cards} />
 						</div>
 						<div className="mt-4 flex flex-wrap items-center gap-4">
 							{people > 4 && (
@@ -466,15 +530,13 @@ function ProofSection({ people }: { people: People }) {
 					</>
 				) : (
 					<div className="mt-3 flex flex-wrap items-center gap-4">
-						<p className="text-sm text-gray-400">
-							Nobody has put {PROOF_TITLE.title} in a top 5 yet.
-						</p>
+						<p className="text-sm text-gray-400">{t} isn't in any share list yet.</p>
 						<PrimaryButton
 							to="#"
 							variant="outline"
 							className="inline-flex h-9 items-center px-4 text-sm"
 						>
-							Be the first
+							Make the first
 						</PrimaryButton>
 					</div>
 				)}
@@ -547,7 +609,7 @@ function ProofAction({ people }: { people: People }) {
 								</p>
 							</>
 						) : (
-							<p className="text-sm text-gray-300">Not in anyone's top 5 yet.</p>
+							<p className="text-sm text-gray-300">Not in any share list yet.</p>
 						)}
 						<PrimaryButton
 							to="#"

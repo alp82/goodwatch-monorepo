@@ -32,7 +32,7 @@ const VIEWS: Record<string, View> = {
 		layouts: { rate: "Score 5 here first", signup: "Sign up first" },
 		people: "people who already compared with @rosa (shown as proof on the landing).",
 		notes: [
-			"Score 5 here first: a guest scores 5 of @rosa's favorites with the site's score keys, sees @rosa's score after each one, then the match. Sign-up comes after the reveal.",
+			"Score 5 here first: a guest scores 5 of @rosa's favorites with just the numbers 1 to 10, sees @rosa's score after each one, then the match. Sign-up comes after the reveal.",
 			"Haven't seen it swaps in a popular title, so nobody gets stuck.",
 			"Sign up first: the match stays hidden behind an account, with scoring as a guest as the second choice.",
 		],
@@ -73,8 +73,8 @@ const VIEWS: Record<string, View> = {
 		layouts: { line: "Beside the score", section: "Own section", action: "On a Top 5 button" },
 		people: "share lists that include Wildwood.",
 		notes: [
-			"From #163: “In 23 top-5 lists”, “Ranked #1 by 8 people”, “Put it in your top 5”.",
-			"One list is still worth showing: it names the member (“In @ana's top 5”).",
+			"Round 2: share lists can be about anything (“Most overrated of 2026”), so the proof names the lists and their titles and never says loved or best.",
+			"Own section: lists grouped by title, with how many and where the title sits; pick a title to see its lists. One list still shows: it names the member and the list.",
 			"Nobody: a quiet invitation to make the first list, never an empty block.",
 		],
 	},

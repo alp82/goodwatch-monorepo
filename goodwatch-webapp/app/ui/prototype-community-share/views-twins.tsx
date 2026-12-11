@@ -187,14 +187,15 @@ function SenderHead({ people }: { people: People }) {
 	)
 }
 
-/** The score keys the site uses everywhere, as plain buttons. */
+/** Just the numbers: the site's ten score keys without the word row, for a list of titles to score in a row. */
 function ScoreKeys({ value, onPick }: { value: Score | null; onPick: (s: Score) => void }) {
 	return (
-		<div className="@container">
-			<ScoreChoices
-				value={value}
-				hot={null}
-				renderChoice={(c) => (
+		<ScoreChoices
+			value={value}
+			hot={null}
+			className="max-w-md"
+			renderChoice={(c) =>
+				c.kind === "level" ? null : (
 					<button
 						key={c.id}
 						type="button"
@@ -202,13 +203,13 @@ function ScoreKeys({ value, onPick }: { value: Score | null; onPick: (s: Score) 
 						aria-pressed={c.selected}
 						onClick={() => onPick(c.score)}
 						style={c.style}
-						className={`flex items-center justify-center rounded-md font-bold text-white transition-[background-color,transform] active:scale-95 ${c.kind === "level" ? "h-8 text-xs" : "h-9 text-sm tabular-nums"}`}
+						className="flex h-9 items-center justify-center rounded-md text-sm font-bold text-white tabular-nums transition-[background-color,transform] active:scale-95"
 					>
 						{c.children}
 					</button>
-				)}
-			/>
-		</div>
+				)
+			}
+		/>
 	)
 }
 
@@ -260,7 +261,7 @@ function RateFive({ onDone }: { onDone: () => void }) {
 							key={t.key}
 							className="cs-in flex gap-4 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10 sm:p-4"
 						>
-							<Poster title={t} width={72} />
+							<Poster title={t} width={56} />
 							<div className="min-w-0 flex-1">
 								<div className="flex flex-wrap items-baseline justify-between gap-x-3">
 									<p className="font-semibold text-white">

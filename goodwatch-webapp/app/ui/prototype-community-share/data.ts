@@ -210,41 +210,52 @@ export interface ProofList {
 	items: Title[]
 }
 
-const LIST_TITLES = [
-	"My top 5 movies of all time",
-	"Animation for grown-ups",
-	"Movies that wrecked me",
-	"Best of 2026 so far",
-	"Comfort rewatches",
+/** List titles are free text and can be about anything, so the proof says which lists, never "loved". */
+const LIST_THEMES: { title: string; fill: Title[] }[] = [
+	{
+		title: "My top 5 movies of all time",
+		fill: [T.wildRobot, T.dune2, T.oppenheimer, T.spiderverse],
+	},
+	{ title: "Most overrated of 2026", fill: [T.hunger, T.spidey, T.clayface, T.toyStory] },
+	{ title: "Animation for grown-ups", fill: [T.wildRobot, T.insideOut, T.spiderverse, T.zootopia] },
+	{ title: "Biggest letdowns this year", fill: [T.ringsOfPower, T.hunger, T.wicker, T.clayface] },
+	{ title: "Movies that wrecked me", fill: [T.oppenheimer, T.insideOut, T.wildRobot, T.hailMary] },
+	{ title: "Fell asleep halfway", fill: [T.ringsOfPower, T.midsomer, T.wicker, T.odyssey] },
 ]
+/** Which theme each invented list gets: the first three differ, the rest lean to the first few. */
+const THEME_OF = [0, 1, 2, 0, 3, 1, 0, 2, 4, 1, 5, 0, 3, 2, 1]
 const DESIGNS = ["podium", "tickets", "filmstrip", "marquee", "cover", "trading"]
 const THEMES: ThemeKey[] = ["ember", "royal", "emerald", "rose", "neon", "ice", "acid"]
-const FILL = [
-	T.wildRobot,
-	T.insideOut,
-	T.spiderverse,
-	T.hailMary,
-	T.dune2,
-	T.oppenheimer,
-	T.zootopia,
-]
 
 export function proofLists(n: People): ProofList[] {
 	return MEMBERS.slice(0, n).map((member, i) => {
-		// Ranked #1 by about a quarter of lists, so "Ranked #1 by 8 people" holds at 30.
+		const theme = LIST_THEMES[THEME_OF[i % THEME_OF.length]]
 		const rank = i % 4 === 0 ? 1 : 1 + (i % 5)
-		const others = FILL.filter((_, j) => (j + i) % 7 < 4).slice(0, 4)
-		const items = [...others]
+		const items = [...theme.fill]
 		items.splice(rank - 1, 0, PROOF_TITLE)
 		return {
 			member,
-			title: LIST_TITLES[i % LIST_TITLES.length],
+			title: theme.title,
 			rank,
 			design: DESIGNS[i % DESIGNS.length],
 			theme: THEMES[i % THEMES.length],
 			items: items.slice(0, 5),
 		}
 	})
+}
+
+export interface ProofGroup {
+	title: string
+	lists: ProofList[]
+}
+
+/** The lists grouped by their title (in the real build: by prompt, or by titles that read alike), biggest first. */
+export function proofGroups(n: People): ProofGroup[] {
+	const groups = new Map<string, ProofList[]>()
+	for (const l of proofLists(n)) groups.set(l.title, [...(groups.get(l.title) ?? []), l])
+	return [...groups.entries()]
+		.map(([title, lists]) => ({ title, lists }))
+		.sort((a, b) => b.lists.length - a.lists.length)
 }
 
 export const cardTitleOf = (x: Title): CardTitle => ({
