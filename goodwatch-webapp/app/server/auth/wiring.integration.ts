@@ -6,13 +6,15 @@ import {
 } from "./store-fixtures.integration.ts"
 import assert from "node:assert/strict"
 import { before, after, test } from "node:test"
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import Redis from "ioredis"
 import { localCrateTransport, migrateAuthTables } from "./crate-adapter.server.ts"
 import { createGoodwatchAuth } from "./auth.server.ts"
 import { AuthMailQueue, smtpTransport } from "./mail.server.ts"
 import { ValkeyAuthStorage } from "./secondary-storage.server.ts"
 
+// The MCP suite uses the same database and encrypted signing keys.
+const secret = "local-mcp-secret-at-least-32-characters"
 const baseURL = "http://localhost:3000"
 const sql = localCrateTransport(authTestCrateOrigins)
 const redis = new Redis.Cluster([{ host: "127.0.0.1", port: authTestValkeyPort }], {
@@ -25,7 +27,7 @@ const mail = new AuthMailQueue(
 	{ retryDelayMs: 10 },
 )
 const avatarRefreshes: { userId: string; at: number; photo?: string | null }[] = []
-const auth = createGoodwatchAuth({
+const authOptions = {
 	refreshAvatar: async (userId, signIn) => {
 		avatarRefreshes.push({ userId, ...signIn })
 	},
@@ -33,12 +35,13 @@ const auth = createGoodwatchAuth({
 	storage,
 	mail,
 	baseURL,
-	secret: "disposable-local-wiring-secret-at-least-32",
+	secret,
 	google: {
 		clientId: "local-google-client",
 		clientSecret: "local-google-secret",
 	},
-})
+} satisfies Parameters<typeof createGoodwatchAuth>[0]
+const auth = createGoodwatchAuth(authOptions)
 const email = () => `member-${randomUUID()}@example.test`
 const password = "a secure password for tests"
 const cookie = (response: Response) =>
@@ -89,6 +92,111 @@ after(async () => {
 	redis.disconnect()
 })
 
+test("Cursor can register its desktop and hosted OAuth callbacks without an application type", async () => {
+	const resource = `${baseURL}/mcp`
+	const issuer = createGoodwatchAuth({ ...authOptions, mcp: { resource } })
+	const register = (metadata: unknown) =>
+		issuer.handler(
+			new Request(`${baseURL}/api/auth/oauth2/register`, {
+				method: "POST",
+				headers: { "content-type": "application/json", "x-forwarded-for": "127.0.0.3" },
+				body: JSON.stringify(metadata),
+			}),
+		)
+	const redirectUris = [
+		"cursor://anysphere.cursor-mcp/oauth/callback",
+		"https://www.cursor.com/agents/mcp/oauth/callback",
+		"http://localhost:8787/callback",
+	]
+	const metadata = {
+		client_name: "Cursor",
+		redirect_uris: redirectUris,
+		token_endpoint_auth_method: "none",
+		grant_types: ["authorization_code", "refresh_token"],
+		response_types: ["code"],
+	}
+	const registration = await register(metadata)
+	assert.equal(registration.status, 201, await registration.clone().text())
+	const client = await registration.json()
+	assert.equal(client.application_type, "native")
+	assert.equal(client.token_endpoint_auth_method, "none")
+	assert.deepEqual(client.redirect_uris, redirectUris)
+
+	const verifier = "a".repeat(64)
+	const challenge = createHash("sha256").update(verifier).digest("base64url")
+	for (const redirectUri of redirectUris) {
+		const params = new URLSearchParams({
+			client_id: client.client_id,
+			redirect_uri: redirectUri,
+			response_type: "code",
+			resource,
+			scope: "mcp:read",
+			state: "cursor-test-state",
+			code_challenge_method: "S256",
+			code_challenge: challenge,
+		})
+		const response = await issuer.handler(
+			new Request(`${baseURL}/api/auth/oauth2/authorize?${params}`),
+		)
+		assert.equal(response.status, 302, await response.clone().text())
+		assert.equal(new URL(response.headers.get("location")!, baseURL).pathname, "/sign-in")
+
+		const member = await confirmed()
+		const authorized = await issuer.handler(
+			new Request(`${baseURL}/api/auth/oauth2/authorize?${params}`, {
+				headers: { cookie: member.cookies, accept: "application/json" },
+			}),
+		)
+		assert.equal(authorized.status, 200, await authorized.clone().text())
+		const consentUrl = new URL((await authorized.json()).url, baseURL)
+		const consent = await issuer.handler(
+			new Request(`${baseURL}/api/auth/oauth2/consent`, {
+				method: "POST",
+				headers: { cookie: member.cookies, origin: baseURL, "content-type": "application/json" },
+				body: JSON.stringify({ accept: true, oauth_query: consentUrl.search.slice(1) }),
+			}),
+		)
+		assert.equal(consent.status, 200, await consent.clone().text())
+		const callback = new URL((await consent.json()).url)
+		const code = callback.searchParams.get("code")
+		assert.ok(code)
+		assert.equal(callback.searchParams.get("state"), "cursor-test-state")
+		callback.search = ""
+		assert.equal(callback.href, redirectUri)
+
+		const token = await issuer.handler(
+			new Request(`${baseURL}/api/auth/oauth2/token`, {
+				method: "POST",
+				body: new URLSearchParams({
+					grant_type: "authorization_code",
+					client_id: client.client_id,
+					redirect_uri: redirectUri,
+					code,
+					code_verifier: verifier,
+					resource,
+				}),
+			}),
+		)
+		assert.equal(token.status, 200, await token.clone().text())
+		assert.equal((await token.json()).scope, "mcp:read")
+	}
+
+	const explicitWeb = await register({
+		...metadata,
+		application_type: "web",
+		redirect_uris: [redirectUris[2]],
+	})
+	assert.equal(explicitWeb.status, 400)
+	assert.equal((await explicitWeb.json()).error, "invalid_redirect_uri")
+
+	const hostedOnly = await register({
+		...metadata,
+		redirect_uris: [redirectUris[1]],
+	})
+	assert.equal(hostedOnly.status, 201, await hostedOnly.clone().text())
+	assert.equal((await hostedOnly.json()).application_type, "web")
+})
+
 test("a member confirms their email before signing in and receives a 90-day gw session", async () => {
 	const address = email()
 	const signup = await call("/sign-up/email", {
@@ -129,7 +237,7 @@ test("only the newest confirmation works, it expires after 24 hours, and it is s
 
 test("an imported bcrypt password is upgraded to scrypt after successful sign-in", async () => {
 	const { hash } = await import("bcryptjs")
-	const { verifyPassword } = await import("better-auth/crypto")
+	const { verifyPassword } = await import("@goodwatch/auth-stack/crypto")
 	const context = await auth.$context
 	const address = email()
 	const user = await context.internalAdapter.createUser(
@@ -601,7 +709,7 @@ test("a Google identity with an unconfirmed email cannot create a first session"
 
 test("a legacy password upgrade cannot overwrite a password changed concurrently", async () => {
 	const { hash } = await import("bcryptjs")
-	const { hashPassword, verifyPassword } = await import("better-auth/crypto")
+	const { hashPassword, verifyPassword } = await import("@goodwatch/auth-stack/crypto")
 	const context = await auth.$context
 	const address = email()
 	const user = await context.internalAdapter.createUser(
@@ -630,7 +738,7 @@ test("a legacy password upgrade cannot overwrite a password changed concurrently
 		storage,
 		mail,
 		baseURL,
-		secret: "disposable-local-wiring-secret-at-least-32",
+		secret,
 		google: {
 			clientId: "local-google-client",
 			clientSecret: "local-google-secret",
@@ -714,7 +822,7 @@ test("server session checks bypass HTTP throttling while the public session endp
 		storage,
 		mail,
 		baseURL,
-		secret: "disposable-local-wiring-secret-at-least-32",
+		secret,
 		google: {
 			clientId: "local-google-client",
 			clientSecret: "local-google-secret",
@@ -778,7 +886,7 @@ test("a full background mail queue does not reveal membership through password-r
 		storage,
 		mail: queue,
 		baseURL,
-		secret: "disposable-local-wiring-secret-at-least-32",
+		secret,
 		google: {
 			clientId: "local-google-client",
 			clientSecret: "local-google-secret",
@@ -883,7 +991,7 @@ test("a scrypt sign-in paused before session insertion cannot survive a concurre
 		storage,
 		mail,
 		baseURL,
-		secret: "disposable-local-wiring-secret-at-least-32",
+		secret,
 		google: {
 			clientId: "local-google-client",
 			clientSecret: "local-google-secret",

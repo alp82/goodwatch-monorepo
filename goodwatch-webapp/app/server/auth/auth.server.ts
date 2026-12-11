@@ -193,6 +193,7 @@ export function createGoodwatchAuth(options: {
 						clientPrivileges: async () => false,
 						resourcePrivileges: async () => false,
 						allowDynamicClientRegistration: true,
+						clientRegistrationDefaultApplicationType: "infer",
 						allowUnauthenticatedClientRegistration: true,
 						accessTokenExpiresIn: options.mcp.accessTokenExpiresIn ?? 300,
 						refreshTokenExpiresIn: 90 * 86400,
