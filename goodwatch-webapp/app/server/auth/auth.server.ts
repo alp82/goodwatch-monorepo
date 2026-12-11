@@ -397,6 +397,17 @@ export function createGoodwatchAuth(options: {
 							error: "invalid_client_metadata",
 							error_description: "DPoP-bound clients are not supported.",
 						})
+					// Better Auth 1.7.8 infers native only for custom schemes. Cursor also
+					// registers loopback callbacks on their own or alongside HTTPS.
+					// The provider still validates every URI against the native policy.
+					if (
+						ctx.body?.application_type === undefined &&
+						Array.isArray(ctx.body?.redirect_uris) &&
+						ctx.body.redirect_uris.some((uri: string) =>
+							/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri),
+						)
+					)
+						ctx.body.application_type = "native"
 					const ip = createHash("sha256")
 						.update(
 							getIP(ctx.request ?? ctx.headers ?? new Headers(), ctx.context.options) ?? "unknown",
@@ -767,6 +778,22 @@ export function createGoodwatchAuth(options: {
 				path === "/api/auth/callback/google" || path === "/api/auth/sign-in/social"
 					? await googleProfile.run(google, () => core.handler(coreRequest))
 					: await core.handler(coreRequest)
+			if (options.mcp && upstream.status === 429 && path.startsWith("/api/auth/oauth2/")) {
+				const headers = new Headers(upstream.headers)
+				headers.delete("content-length")
+				headers.set("Cache-Control", "no-store")
+				const delay = headers.get("Retry-After") ?? headers.get("X-Retry-After")
+				if (delay) headers.set("Retry-After", delay)
+				return jsonResponse(
+					{
+						error: "temporarily_unavailable",
+						error_description: delay
+							? `Too many requests. Try again in ${delay} seconds.`
+							: "Too many requests. Please try again later.",
+					},
+					{ status: 429, headers },
+				)
+			}
 			const response = options.mcp ? await bearerMcpMetadata(request, upstream) : upstream
 			// A confirmation link opened in a browser that no longer works lands on the page that says so and offers a
 			// new one. API callers keep the 401.

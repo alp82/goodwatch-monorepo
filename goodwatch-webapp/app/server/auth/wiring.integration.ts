@@ -115,16 +115,22 @@ test("Cursor can register its desktop and hosted OAuth callbacks without an appl
 		grant_types: ["authorization_code", "refresh_token"],
 		response_types: ["code"],
 	}
-	const registration = await register(metadata)
-	assert.equal(registration.status, 201, await registration.clone().text())
-	const client = await registration.json()
-	assert.equal(client.application_type, "native")
-	assert.equal(client.token_endpoint_auth_method, "none")
-	assert.deepEqual(client.redirect_uris, redirectUris)
-
 	const verifier = "a".repeat(64)
 	const challenge = createHash("sha256").update(verifier).digest("base64url")
-	for (const redirectUri of redirectUris) {
+	for (const callbacks of [
+		[redirectUris[2]],
+		[redirectUris[2], redirectUris[1]],
+		redirectUris,
+		[redirectUris[1], redirectUris[2]],
+	]) {
+		const redirectUri = callbacks[0]
+		const registration = await register({ ...metadata, redirect_uris: callbacks })
+		assert.equal(registration.status, 201, await registration.clone().text())
+		const client = await registration.json()
+		assert.equal(client.application_type, "native")
+		assert.equal(client.token_endpoint_auth_method, "none")
+		assert.deepEqual(client.redirect_uris, callbacks)
+
 		const params = new URLSearchParams({
 			client_id: client.client_id,
 			redirect_uri: redirectUri,
@@ -195,6 +201,35 @@ test("Cursor can register its desktop and hosted OAuth callbacks without an appl
 	})
 	assert.equal(hostedOnly.status, 201, await hostedOnly.clone().text())
 	assert.equal((await hostedOnly.json()).application_type, "web")
+})
+
+test("MCP registration throttling returns an OAuth error and a retry delay", async () => {
+	const issuer = createGoodwatchAuth({
+		...authOptions,
+		mcp: { resource: `${baseURL}/mcp` },
+		rateLimit: { enabled: true },
+	})
+	const register = () =>
+		issuer.handler(
+			new Request(`${baseURL}/api/auth/oauth2/register`, {
+				method: "POST",
+				headers: { "content-type": "application/json", "x-forwarded-for": "127.0.0.14" },
+				body: JSON.stringify({
+					client_name: "Cursor",
+					redirect_uris: ["http://localhost:8787/callback", "http://example.org/callback"],
+					token_endpoint_auth_method: "none",
+				}),
+			}),
+		)
+	for (let attempt = 0; attempt < 5; attempt++) {
+		const rejected = await register()
+		assert.equal(rejected.status, 400)
+		assert.equal((await rejected.json()).error, "invalid_redirect_uri")
+	}
+	const limited = await register()
+	assert.equal(limited.status, 429)
+	assert.equal((await limited.json()).error, "temporarily_unavailable")
+	assert.ok(Number(limited.headers.get("retry-after")) > 0)
 })
 
 test("a member confirms their email before signing in and receives a 90-day gw session", async () => {
