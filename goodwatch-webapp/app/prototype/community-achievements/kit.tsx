@@ -106,30 +106,46 @@ const ICON: Record<BadgeIcon, typeof StarIcon> = {
 	users: UsersIcon,
 }
 
+export type BadgeTone = "new" | "earned" | "locked"
+
+export const toneOf = (b: Badge): BadgeTone => (b.fresh ? "new" : isEarned(b) ? "earned" : "locked")
+
+const DISC: Record<BadgeTone, string> = {
+	new: "bg-linear-to-b from-amber-400 to-amber-600 text-gray-950 shadow-lg shadow-amber-900/40",
+	earned: "bg-white/[0.1] text-gray-100 ring-1 ring-white/20",
+	locked: "bg-white/[0.03] text-gray-600 ring-1 ring-white/[0.06]",
+}
+const ARC: Record<BadgeTone, string> = {
+	new: "#fbbf24",
+	earned: "rgba(255,255,255,.6)",
+	locked: "rgba(255,255,255,.3)",
+}
+
 /**
- * A badge's mark. Earned: the rating flow's amber disc (the lit TasteStrip icon). Not yet: the quiet disc, with the
- * way to its next step as a ring in the GoodWatch ring's proportions. A badge with steps shows the step it reached.
+ * A badge's mark, in three tones. Earned: a quiet light disc. Not yet: a dim disc. Amber is kept for the one moment
+ * that matters, a badge step reached this week and not opened yet (the rating flow's lit disc). Around it, the way to
+ * the next step as a thin ring in the GoodWatch ring's proportions; a badge with steps shows the step it reached.
  */
 export function BadgeMark({
 	badge,
 	size = 56,
 	ring = true,
-	forceEarned,
+	tone: forced,
 }: {
 	badge: Badge
 	size?: number
 	ring?: boolean
-	forceEarned?: boolean
+	tone?: BadgeTone
 }) {
-	const earned = forceEarned ?? isEarned(badge)
+	const tone = forced ?? toneOf(badge)
 	const { reached, next } = tierOf(badge)
 	const Icon = ICON[badge.icon]
-	const stroke = size / 14
+	const stroke = Math.max(2, size / 22)
 	const r = (size - stroke) / 2
 	const c = 2 * Math.PI * r
 	const prev = reached > 0 ? badge.tiers[reached - 1] : 0
 	const part = next == null ? 1 : Math.max(0.04, (badge.have - prev) / (next - prev))
-	const disc = size - stroke * 4
+	const disc = ring ? size - stroke * 5 : size
 	return (
 		<span
 			className="relative inline-flex shrink-0 items-center justify-center"
@@ -142,16 +158,16 @@ export function BadgeMark({
 						cy={size / 2}
 						r={r}
 						fill="none"
-						stroke="rgba(255,255,255,.12)"
+						stroke="rgba(255,255,255,.08)"
 						strokeWidth={stroke}
 					/>
-					{(next != null || earned) && (
+					{(next != null || tone !== "locked") && (
 						<circle
 							cx={size / 2}
 							cy={size / 2}
 							r={r}
 							fill="none"
-							stroke="#fbbf24"
+							stroke={ARC[tone]}
 							strokeWidth={stroke}
 							strokeLinecap="round"
 							strokeDasharray={`${part * c} ${c}`}
@@ -160,16 +176,15 @@ export function BadgeMark({
 				</svg>
 			)}
 			<span
-				className={`flex items-center justify-center rounded-full ${earned ? "bg-linear-to-b from-amber-400 to-amber-600 text-gray-950 shadow-lg shadow-amber-900/30" : "bg-white/[0.06] text-gray-500"}`}
-				style={{ width: ring ? disc : size, height: ring ? disc : size }}
+				className={`flex items-center justify-center rounded-full ${DISC[tone]}`}
+				style={{ width: disc, height: disc }}
 			>
-				<Icon
-					style={{ width: (ring ? disc : size) * 0.5, height: (ring ? disc : size) * 0.5 }}
-					aria-hidden
-				/>
+				<Icon style={{ width: disc * 0.46, height: disc * 0.46 }} aria-hidden />
 			</span>
-			{earned && badge.tiers.length > 1 && reached > 0 && (
-				<span className="absolute -right-0.5 -bottom-0.5 flex min-w-5 items-center justify-center rounded-full bg-gray-950 px-1 text-[11px] font-black text-amber-300 tabular-nums ring-2 ring-gray-950">
+			{tone !== "locked" && badge.tiers.length > 1 && reached > 0 && (
+				<span
+					className={`absolute -right-0.5 -bottom-0.5 flex min-w-5 items-center justify-center rounded-full bg-gray-950 px-1 text-[11px] font-black tabular-nums ring-2 ring-gray-950 ${tone === "new" ? "text-amber-300" : "text-gray-300"}`}
+				>
 					{reached}
 				</span>
 			)}
@@ -319,7 +334,7 @@ export function EarnedToast({
 					aria-hidden
 					className="absolute inset-0 -z-10 bg-linear-to-r from-amber-400/25 via-amber-400/10 to-amber-400/[0.04]"
 				/>
-				<BadgeMark badge={badge} size={52} ring={false} forceEarned />
+				<BadgeMark badge={badge} size={52} ring={false} tone="new" />
 				<div className="min-w-0 flex-1">
 					<p className="text-sm font-extrabold text-amber-100">{badge.name}</p>
 					<p className="text-xs text-amber-200/80">{words}</p>

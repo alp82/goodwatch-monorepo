@@ -1,38 +1,184 @@
-// PROTOTYPE - throwaway. Variant "Leaderboards": this month's boards among people you follow or everyone. Boards rank
-// what teaches taste (firsts, chances, finished shows, reviews), never how many titles someone scored.
+// PROTOTYPE - throwaway. Variant "Leaderboards" (round 2): both boards (people you follow, everyone), a date range that
+// keeps them moving (this week, this month, this season), and three proposed sets of categories, one per switcher
+// entry. No category counts how many titles someone scored. Numbers are invented but steady per member.
 import { useState } from "react"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { PageTitle } from "~/ui/heading"
 import { WRAP } from "~/ui/my-pages/style"
 import { Segmented } from "~/ui/selection/Segmented"
+import { hash as hashOf } from "~/ui/share-card/model"
 import { ACTIVE_THIS_MONTH, EVERYONE, type Member, type People, YOU, followed } from "../data"
 import { Face, Quiet } from "../kit"
 
-type Metric = "firsts" | "chances" | "finished" | "reviews"
-type Scope = "following" | "everyone"
+// ---------------------------------------------------------------- ranges
 
-const METRICS: Record<Metric, { tab: string; line: string; unit: [string, string] }> = {
-	firsts: {
-		tab: "Firsts",
-		line: "Scoring a first title from a genre, decade or country you hadn't scored before.",
-		unit: ["first", "firsts"],
+export type Range = "week" | "month" | "season"
+
+const RANGES: Record<
+	Range,
+	{ label: string; title: string; resets: string; scale: number; active: number }
+> = {
+	week: {
+		label: "This week",
+		title: "This week",
+		resets: "Starts over on Monday.",
+		scale: 1,
+		active: 41,
 	},
-	chances: {
-		tab: "Chances",
-		line: "Titles outside your usual (a 50–59% match), seen and scored.",
-		unit: ["chance", "chances"],
+	month: {
+		label: "This month",
+		title: "December",
+		resets: "Starts over on January 1.",
+		scale: 3.2,
+		active: ACTIVE_THIS_MONTH,
 	},
-	finished: {
-		tab: "Shows finished",
-		line: "Shows watched to their last aired episode.",
-		unit: ["show", "shows"],
-	},
-	reviews: {
-		tab: "Reviews",
-		line: "Reviews of a full sentence or more.",
-		unit: ["review", "reviews"],
+	season: {
+		label: "This season",
+		title: "Winter",
+		resets: "December to February. Starts over on March 1.",
+		scale: 7,
+		active: 94,
 	},
 }
+
+// ---------------------------------------------------------------- categories
+
+type Category = {
+	key: string
+	tab: string
+	line: string
+	unit: [string, string]
+	/** The typical top value this month; others scale from it. */
+	top: number
+	/** Lower wins (the oldest year). */
+	ascending?: boolean
+	/** How a value reads, when it isn't "N units". */
+	words?: (n: number) => string
+}
+
+export type SetKey = "discovery" | "shows" | "voice"
+
+export const SETS: Record<SetKey, { name: string; why: string; cats: Category[] }> = {
+	discovery: {
+		name: "Discovery",
+		why: "Rewards going somewhere new, the scores that teach GoodWatch the most.",
+		cats: [
+			{
+				key: "firsts",
+				tab: "Firsts",
+				line: "A first title from a genre, decade or country you hadn't scored before.",
+				unit: ["first", "firsts"],
+				top: 9,
+			},
+			{
+				key: "chances",
+				tab: "Chances",
+				line: "Titles outside your usual (a 50–59% match), seen and scored. Low scores count too.",
+				unit: ["chance", "chances"],
+				top: 7,
+			},
+			{
+				key: "gems",
+				tab: "Hidden gems",
+				line: "Titles you scored 8 or more that fewer than 10,000 people have rated anywhere.",
+				unit: ["gem", "gems"],
+				top: 4,
+			},
+			{
+				key: "oldest",
+				tab: "Furthest back",
+				line: "The oldest title you saw and scored in this range.",
+				unit: ["", ""],
+				top: 1931,
+				ascending: true,
+				words: (n) => String(n),
+			},
+		],
+	},
+	shows: {
+		name: "Shows",
+		why: "Rewards seeing shows through, which no single score can say.",
+		cats: [
+			{
+				key: "finished",
+				tab: "Finished",
+				line: "Shows watched to their last aired episode.",
+				unit: ["show", "shows"],
+				top: 3,
+			},
+			{
+				key: "seasons",
+				tab: "Seasons",
+				line: "Seasons watched to their last episode.",
+				unit: ["season", "seasons"],
+				top: 6,
+			},
+			{
+				key: "onair",
+				tab: "Kept up",
+				line: "Shows on air where you watched each new episode within a week.",
+				unit: ["show", "shows"],
+				top: 4,
+			},
+			{
+				key: "hold",
+				tab: "Back from hold",
+				line: "Shows you had put on hold and picked up again.",
+				unit: ["show", "shows"],
+				top: 2,
+			},
+		],
+	},
+	voice: {
+		name: "Words and taste",
+		why: "Rewards helping other members: reviews, lists, good calls.",
+		cats: [
+			{
+				key: "reviews",
+				tab: "Reviews",
+				line: "Reviews of a full sentence or more.",
+				unit: ["review", "reviews"],
+				top: 4,
+			},
+			{
+				key: "helpful",
+				tab: "Helpful",
+				line: "Reactions other members left on your reviews.",
+				unit: ["reaction", "reactions"],
+				top: 11,
+			},
+			{
+				key: "calls",
+				tab: "Good calls",
+				line: "Titles you scored 8 or more that someone who follows you then saw and liked.",
+				unit: ["good call", "good calls"],
+				top: 5,
+			},
+			{
+				key: "lists",
+				tab: "Share lists",
+				line: "Share lists made, and saved by at least one other member.",
+				unit: ["list", "lists"],
+				top: 2,
+			},
+		],
+	},
+}
+
+/** A member's value in a category and range: invented, steady, sparse in a week like a real small community. */
+function valueOf(handle: string, cat: Category, range: Range): number {
+	const h = hashOf(`${handle}:${cat.key}`)
+	if (cat.ascending) {
+		const spread = { week: 60, month: 45, season: 30 }[range]
+		return h % 5 === 0 ? 0 : cat.top + (h % spread) + (range === "week" ? 25 : 0)
+	}
+	const scale = RANGES[range].scale / RANGES.month.scale
+	const raw = ((h % 1000) / 1000) ** 2.4 * cat.top * 2.2 * scale
+	const v = Math.floor(raw)
+	return range === "week" && h % 3 === 0 ? 0 : v
+}
+
+// ---------------------------------------------------------------- the page
 
 type Row = {
 	handle: string
@@ -41,12 +187,14 @@ type Row = {
 	you: boolean
 	following: boolean
 }
-
 const ORD = ["1st", "2nd", "3rd"]
 const ordinal = (n: number) => ORD[n - 1] ?? `${n}th`
 
-function ranked(rows: Row[]) {
-	const sorted = [...rows].sort((a, z) => z.value - a.value || Number(z.you) - Number(a.you))
+function ranked(rows: Row[], cat: Category) {
+	const better = (a: Row, z: Row) => (cat.ascending ? a.value - z.value : z.value - a.value)
+	const sorted = rows
+		.filter((r) => r.value > 0)
+		.sort((a, z) => better(a, z) || Number(z.you) - Number(a.you))
 	let rank = 0
 	let last = Number.NaN
 	return sorted.map((r, i) => {
@@ -56,47 +204,54 @@ function ranked(rows: Row[]) {
 	})
 }
 
-export default function Boards({ people }: { people: People }) {
+type Scope = "following" | "everyone"
+
+export default function Boards({ people, set }: { people: People; set: SetKey }) {
 	const following = followed(people)
 	const [scope, setScope] = useState<Scope>(people === 0 ? "everyone" : "following")
-	const [metric, setMetric] = useState<Metric>("firsts")
+	const [range, setRange] = useState<Range>("month")
+	const cats = SETS[set].cats
+	const [catKey, setCatKey] = useState(cats[0].key)
 	const [followNow, setFollowNow] = useState<Record<string, boolean>>({})
-	const you: Row = {
-		handle: YOU.handle,
-		color: YOU.color,
-		value: YOU[metric],
-		you: true,
-		following: false,
-	}
+	const cat = cats.find((c) => c.key === catKey) ?? cats[0]
+	const words = (n: number) => cat.words?.(n) ?? `${n} ${n === 1 ? cat.unit[0] : cat.unit[1]}`
 	const followedSet = new Set(following.map((m) => m.handle))
-	const pool = scope === "following" ? following : EVERYONE
-	const rows = ranked([
+	const row = (m: { handle: string; color: Member["color"] }, you = false): Row => ({
+		handle: m.handle,
+		color: m.color,
+		value: valueOf(you ? "you" : m.handle, cat, range),
 		you,
-		...pool.map((m) => ({
-			handle: m.handle,
-			color: m.color,
-			value: m[metric],
-			you: false,
-			following: followedSet.has(m.handle),
-		})),
-	]).filter((r) => r.value > 0 || r.you)
+		following: followedSet.has(m.handle),
+	})
+	const pool = scope === "following" ? following : EVERYONE
+	const rows = ranked([row(YOU, true), ...pool.map((m) => row(m))], cat)
 	const top = rows.slice(0, 10)
 	const mine = rows.find((r) => r.you)
 	const showMine = mine && !top.includes(mine)
-	const m = METRICS[metric]
-	const words = (n: number) => `${n} ${n === 1 ? m.unit[0] : m.unit[1]}`
+	const others = rows.filter((r) => !r.you)
 
 	return (
-		<div className={`${WRAP} flex flex-col gap-8 pt-6 sm:pt-10 [&>*]:max-w-3xl`}>
-			<div className="flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<PageTitle className="text-3xl text-white sm:text-4xl">Leaderboards</PageTitle>
-					<p className="mt-1 text-sm text-gray-400">
-						December so far. Every board starts over on the 1st.
-					</p>
-				</div>
+		<div className={`${WRAP} flex flex-col gap-7 pt-6 sm:pt-10 [&>*]:max-w-3xl`}>
+			<div>
+				<PageTitle className="text-3xl text-white sm:text-4xl">Leaderboards</PageTitle>
+				<p className="mt-1 text-sm text-gray-400">
+					{SETS[set].name}: {SETS[set].why}
+				</p>
+			</div>
+
+			<div className="flex flex-wrap items-center gap-3">
+				<Segmented<Range>
+					label="Date range"
+					value={range}
+					onChange={setRange}
+					options={(Object.keys(RANGES) as Range[]).map((k) => ({
+						key: k,
+						label: RANGES[k].label,
+					}))}
+				/>
 				<Segmented<Scope>
 					label="Whose board"
+					size="sm"
 					value={scope}
 					onChange={setScope}
 					options={[
@@ -106,33 +261,30 @@ export default function Boards({ people }: { people: People }) {
 				/>
 			</div>
 
-			{scope === "following" && following.length > 1 && <Standing following={following} />}
+			{scope === "following" && following.length > 1 && (
+				<Standing following={following} range={range} set={set} />
+			)}
 
-			<div className="flex flex-col gap-3">
+			<div className="flex flex-col gap-2">
 				<SegmentedTabs
-					label="Board"
-					value={metric}
-					onChange={(k) => setMetric(k as Metric)}
-					tabs={(Object.keys(METRICS) as Metric[]).map((k) => ({ key: k, label: METRICS[k].tab }))}
+					label="Category"
+					value={cat.key}
+					onChange={setCatKey}
+					tabs={cats.map((c) => ({ key: c.key, label: c.tab }))}
 				/>
-				<p className="text-sm text-gray-400">{m.line}</p>
+				<p className="text-sm text-gray-400">{cat.line}</p>
 			</div>
 
 			{scope === "following" && following.length === 0 ? (
 				<Quiet>
 					<p>You don't follow anyone yet, so this board would only have you on it.</p>
 					<p className="mt-1 text-gray-400">
-						Here's who leads Everyone this month: follow one and they show up here.
+						Here's who leads Everyone: follow one and they show up here.
 					</p>
 					<ol className="mt-4 flex flex-col gap-1">
 						{ranked(
-							EVERYONE.map((x) => ({
-								handle: x.handle,
-								color: x.color,
-								value: x[metric],
-								you: false,
-								following: false,
-							})),
+							EVERYONE.map((m) => row(m)),
+							cat,
 						)
 							.slice(0, 3)
 							.map((r) => (
@@ -142,12 +294,20 @@ export default function Boards({ people }: { people: People }) {
 									words={words}
 									follow={followNow}
 									setFollow={setFollowNow}
+									showFollow
 								/>
 							))}
 					</ol>
 				</Quiet>
 			) : scope === "following" && following.length === 1 ? (
-				<Duel you={you} them={following[0]} metric={metric} />
+				<Duel them={following[0]} range={range} set={set} />
+			) : others.length === 0 ? (
+				<Quiet>
+					Nobody you follow has{" "}
+					{cat.tab === "Furthest back" ? "scored an old title" : `any ${cat.unit[1]}`}{" "}
+					{RANGES[range].label.toLowerCase()} yet.
+					{range === "week" && " The month board has more going on."}
+				</Quiet>
 			) : (
 				<ol className="flex flex-col">
 					{top.map((r) => (
@@ -168,14 +328,19 @@ export default function Boards({ people }: { people: People }) {
 							<BoardRow r={mine} words={words} follow={followNow} setFollow={setFollowNow} />
 						</>
 					)}
+					{!mine && (
+						<li className="px-3 pt-3 text-sm text-gray-400">
+							You're not on this board {RANGES[range].label.toLowerCase()} yet.
+						</li>
+					)}
 				</ol>
 			)}
-			{scope === "everyone" && (
-				<p className="text-sm text-gray-400">
-					{ACTIVE_THIS_MONTH} members were active this month. Members who hide their scores don't
-					appear on boards.
-				</p>
-			)}
+
+			<p className="text-sm text-gray-400">
+				{RANGES[range].resets}
+				{scope === "everyone" &&
+					` ${RANGES[range].active} members were active ${range === "week" ? "this week" : range === "month" ? "this month" : "this season"}. Members who hide their scores don't appear.`}
+			</p>
 		</div>
 	)
 }
@@ -196,16 +361,16 @@ function BoardRow({
 	const on = r.following || follow[r.handle]
 	return (
 		<li
-			className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${r.you ? "bg-amber-400/10 ring-1 ring-amber-400/40" : ""}`}
+			className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${r.you ? "bg-white/[0.06] ring-1 ring-white/15" : ""}`}
 		>
 			<span
-				className={`w-8 text-sm font-black tabular-nums ${r.rank === 1 ? "text-amber-300" : "text-gray-500"}`}
+				className={`w-8 text-sm font-black tabular-nums ${r.rank === 1 ? "text-white" : "text-gray-500"}`}
 			>
 				{ordinal(r.rank)}
 			</span>
 			<Face handle={r.handle} color={r.color} size="xs" />
 			<span
-				className={`min-w-0 flex-1 truncate text-sm ${r.you ? "font-bold text-amber-100" : "font-semibold text-white"}`}
+				className={`min-w-0 flex-1 truncate text-sm ${r.you ? "font-bold text-white" : "font-semibold text-gray-100"}`}
 			>
 				{r.you ? "You" : `@${r.handle}`}
 			</span>
@@ -228,67 +393,87 @@ function BoardRow({
 	)
 }
 
-/** One person followed: not a table of two, a sentence per board. */
-function Duel({ you, them, metric }: { you: Row; them: Member; metric: Metric }) {
-	const lines = (Object.keys(METRICS) as Metric[]).map((k) => {
-		const a = YOU[k]
-		const b = them[k]
-		const verdict = a === b ? "level" : a > b ? "you lead" : `@${them.handle} leads`
-		return { k, a, b, verdict }
-	})
+/** One person followed: a side-by-side per category, not a table of two. */
+function Duel({ them, range, set }: { them: Member; range: Range; set: SetKey }) {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex items-center gap-3">
-				<Face handle={you.handle} color={you.color} />
-				<span className="text-sm text-gray-400">and</span>
-				<Face handle={them.handle} color={them.color} />
+				<Face handle={YOU.handle} color={YOU.color} size="xs" />
+				<Face handle={them.handle} color={them.color} size="xs" />
 				<p className="text-sm text-gray-200">
-					You and <b className="text-white">@{them.handle}</b> this month
+					You and <b className="text-white">@{them.handle}</b>, {RANGES[range].label.toLowerCase()}
 				</p>
 			</div>
 			<ul className="divide-y divide-white/10 rounded-2xl bg-white/[0.035] px-4 ring-1 ring-white/10">
-				{lines.map((l) => (
-					<li
-						key={l.k}
-						className={`flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm ${l.k === metric ? "text-white" : "text-gray-300"}`}
-					>
-						<span className="font-semibold">{METRICS[l.k].tab}</span>
-						<span className="tabular-nums">
-							You {l.a} · @{them.handle} {l.b} · <span className="text-amber-300">{l.verdict}</span>
-						</span>
-					</li>
-				))}
+				{SETS[set].cats.map((c) => {
+					const a = valueOf("you", c, range)
+					const b = valueOf(them.handle, c, range)
+					const fmt = (n: number) => (n === 0 ? "none" : (c.words?.(n) ?? String(n)))
+					const lead =
+						a === b
+							? "level"
+							: (c.ascending ? (a || 9999) < (b || 9999) : a > b)
+								? "you lead"
+								: `@${them.handle} leads`
+					return (
+						<li
+							key={c.key}
+							className="flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm"
+						>
+							<span className="font-semibold text-gray-100">{c.tab}</span>
+							<span className="text-gray-300 tabular-nums">
+								You {fmt(a)} · @{them.handle} {fmt(b)} ·{" "}
+								<span className="font-semibold text-white">{lead}</span>
+							</span>
+						</li>
+					)
+				})}
 			</ul>
 		</div>
 	)
 }
 
-/** Where you stand among people you follow, in one sentence per board where you're near the top. */
-function Standing({ following }: { following: Member[] }) {
-	const parts = (Object.keys(METRICS) as Metric[])
-		.map((k) => {
-			const rows = ranked([
-				{ handle: YOU.handle, color: YOU.color, value: YOU[k], you: true, following: false },
-				...following.map((m) => ({
-					handle: m.handle,
-					color: m.color,
-					value: m[k],
-					you: false,
-					following: true,
-				})),
-			])
-			const r = rows.find((x) => x.you)
-			return { k, rank: r?.rank ?? 99 }
+/** Where you stand among people you follow: the two categories where you place best, in one sentence. */
+function Standing({ following, range, set }: { following: Member[]; range: Range; set: SetKey }) {
+	const places = SETS[set].cats
+		.map((c) => {
+			const rows = ranked(
+				[
+					{
+						handle: YOU.handle,
+						color: YOU.color,
+						value: valueOf("you", c, range),
+						you: true,
+						following: false,
+					},
+					...following.map((m) => ({
+						handle: m.handle,
+						color: m.color,
+						value: valueOf(m.handle, c, range),
+						you: false,
+						following: true,
+					})),
+				],
+				c,
+			)
+			return { c, rank: rows.find((r) => r.you)?.rank ?? null }
 		})
-		.sort((a, z) => a.rank - z.rank)
+		.filter((p) => p.rank != null)
+		.sort((a, z) => (a.rank ?? 99) - (z.rank ?? 99))
 		.slice(0, 2)
+	if (places.length === 0)
+		return (
+			<p className="text-lg text-gray-300">
+				You're not on these boards {RANGES[range].label.toLowerCase()} yet.
+			</p>
+		)
 	return (
 		<p className="text-lg text-gray-200">
-			Among the {following.length} people you follow, you're{" "}
-			{parts.map((p, i) => (
-				<span key={p.k}>
+			{RANGES[range].title}, among the {following.length} people you follow, you're{" "}
+			{places.map((p, i) => (
+				<span key={p.c.key}>
 					{i > 0 && " and "}
-					<b className="text-amber-300">{ordinal(p.rank)}</b> at {METRICS[p.k].tab.toLowerCase()}
+					<b className="text-white">{ordinal(p.rank ?? 0)}</b> at {p.c.tab.toLowerCase()}
 				</span>
 			))}
 			.
