@@ -708,7 +708,7 @@ export function shareListOf(e: ActivityEvent) {
 			type: x.mediaType,
 			title: x.title,
 			year: x.year,
-			poster: x.poster,
+			poster: `https://image.tmdb.org/t/p/w342${x.poster}`,
 			backdrop: null,
 			genre: null,
 			score: null,
