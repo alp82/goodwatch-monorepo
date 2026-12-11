@@ -49,6 +49,7 @@ jobs:
         run: |
           npm ci
           npm --prefix goodwatch-webapp ci
+          npm --prefix goodwatch-webapp/scripts/auth-cratedb/conformance ci --ignore-scripts
       - name: Test the commands and real staged-file hook
         run: npm run test:tooling
       - name: Check changed formatting and full lint/type regressions
