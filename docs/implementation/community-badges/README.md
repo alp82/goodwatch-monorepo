@@ -1,11 +1,14 @@
 # Community badges, recap and leaderboards
 
-Status: draft for the owner's approval (2026-12-11). No GitHub issues yet.
+Status: draft for the owner's approval. Owner answers Q32–Q38 folded in on 2026-12-12. No GitHub issues yet.
 
 Source of truth for decisions: the community exploration brief (Achievements picks, Q9, Q14, Q24–Q26, Q29, Q30,
-R3.x). Prototype: `/prototype/community-achievements` (round 3, 84b037a09; the earned moment in the badge's colour is a
-local commit). Follows are specced in parallel in `docs/implementation/community-follow/README.md`; this spec only
-depends on them and doesn't design follow or block tables.
+R3.x) and the owner's answers to this spec (Q32–Q38). Prototypes: `/prototype/community-achievements` (round 3,
+84b037a09) and, for the earned banner, `/prototype/badge-earned` (local only, not on goodwatch.app).
+
+Follows, blocks and the opt-out come from the [community follow spec](../community-follow/README.md): the tables
+`doc.user_follow` and `doc.user_block`, the server modules in `app/server/community/` (`followingIds`, `hiddenFrom`),
+and `sharesWithMembers(visibility, part)` in `app/domain/community.ts`. This spec reads them and doesn't redesign them.
 
 Paths below are relative to `goodwatch-webapp/app` unless they start with `goodwatch-flows/` or `docs/`.
 `crate_schemas.py` means `goodwatch-flows/windmill/f/sync/models/crate_schemas.py`.
@@ -26,7 +29,8 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Q24 | The badge page is "calm marks": every badge as a mark, grouped by what it rewards. Each badge has its own duotone colour pair; earned badges are muted duotone, never grey. |
 | Q24 | A badge step the member hasn't opened yet is at full colour with a soft pulse and a New label. It's the one loud state. A badge not earned yet is an outlined disc with its progress in the badge's colour. |
 | Picks | The recap is tap-through story cards, "more like Spotify Wrapped". |
-| Picks, Q29 | Earning a step shows a toast plus the lit taste bar, both in the badge's own colour, not amber. |
+| Picks, Q29 | Earning a step shows a banner in the badge's own colour, not amber. |
+| Owner, 2026-12-12 | No "x more for a badge" progress banners anywhere. The banner for a step reached floats above the page, and pressing it expands it into the badge's share card. |
 | Picks | Leaderboards both among people you follow and for everyone, over a date range, never all time. |
 | Q25 | One category set: reviews, helpful reactions, good calls, share lists, shows finished, seasons finished, hidden gems. |
 | Q26 | Boards open on This month. This week and This season are one tap away. |
@@ -34,6 +38,13 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | R3.3 | A block hides both members from each other everywhere, boards included. |
 | R3.5 | MCP reads only for community: no MCP writes. |
 | Q30 | Write this spec next. |
+| Q32 | Badges are their own profile part. |
+| Q33 | "Took a chance" and "Happy surprise" backfill from today's match. |
+| Q34 | The recap opens on January 1 and covers the whole year. |
+| Q35 | An Everyone board shows only with at least 10 members with a value. |
+| Q36 | Weeks, months and seasons start in UTC. |
+| Q37 | No "Compared tastes" badge. |
+| Q38 | Existing members get one Inbox line when badges launch. |
 
 ## Glossary
 
@@ -47,8 +58,8 @@ Proposed entries for `CONTEXT.md`:
 
 ## Badges
 
-Fourteen badges in four families, as in the prototype. Colour pairs (light, deep) are fixed per badge and live with the
-definitions in a new `domain/badges.ts`, beside `domain/taste-rules.ts`.
+Thirteen badges in four families, as in the prototype without "Compared tastes" (Q37). Colour pairs (light, deep) are
+fixed per badge and live with the definitions in a new `domain/badges.ts`, beside `domain/taste-rules.ts`.
 
 | Badge | Family | Steps | What earns a step | Data |
 |---|---|---|---|---|
@@ -65,7 +76,6 @@ definitions in a new `domain/badges.ts`, beside `domain/taste-rules.ts`.
 | Back on track | Finishing shows | 1 | A show that was On hold, later reached Seen | `user_watch_state` history in `user_watch_log` |
 | In your words | Words and lists | 1, 10, 50 | Reviews of about 60 characters or more, each title once | `user_score.review` |
 | Top 5 | Words and lists | 1, 5 | Share lists made and not deleted | `doc.user_list` |
-| Compared tastes | Words and lists | 1 | A Compare tastes page opened with another member | new event, see below |
 
 ### Counting rules
 
@@ -131,10 +141,6 @@ Primary key (user_id, tmdb_id, media_type). Written once per title, never update
 Primary key (user_id, badge, step). A step is never taken back, even if the member later deletes scores: badges record
 what happened.
 
-`user_compare_open`: (user_id, other_user_id, opened_at), written when a member opens a Compare tastes page
-(`server/profile/compare.server.ts`). It's only needed for "Compared tastes". If the owner would rather not store it,
-drop that badge (open question 6).
-
 `user_recap`: (user_id, year, data JSON, generated_at, frozen BOOLEAN). See Recap.
 
 ## Where earning is computed
@@ -149,7 +155,6 @@ Two paths, so the moment is instant and nothing is ever missed:
      Discord, which reuses the MCP writes. The match is stored first (see above), and the review length is read here.
    - `applyTrackingEvent` (`server/tracking.server.ts:770`), when a show moves to Seen by rule 2.
    - `createList` and `deleteList` (`server/share-lists/store.server.ts:275,454`).
-   - The Compare tastes loader, for its one badge.
    The evaluation reads the title's facts from the in-memory title snapshot (`server/title-snapshot/snapshot.server.ts`,
    facts sidecar `format.server.ts:539`), so it needs no extra query for decades, countries or genres.
 2. **Nightly reconciliation, for everything else.** Imports, the guest transfer (`routes/api.import-guest-interactions.ts`)
@@ -162,7 +167,8 @@ Two paths, so the moment is instant and nothing is ever missed:
 
 **Backfill.** At launch the reconciliation runs once for every member. Every step it finds gets `seen_at` set, so
 nobody opens their profile to a wall of New badges. "Took a chance" and "Happy surprise" backfill from today's match,
-since older matches weren't kept (open question 2).
+since older matches weren't kept (Q33). Each member with at least one step gets one Inbox line, "Your badges are here",
+linking to the Badges tab (Q38). It doesn't add to the unread number; the Inbox spec owns how it shows.
 
 ## Badges page
 
@@ -181,7 +187,8 @@ motion), not earned as an outlined disc, with the next step drawn as a ring in t
 (`ui/details/hero/ScoreRing.tsx`). No prototype names move into production code.
 
 "N members have it" uses the `/stats` minimum (`MIN_TITLE_MEMBERS = 10`, `server/stats/members.ts:27`): below 10 it
-reads "Fewer than 10 members". With follows, the detail adds which people you follow have it.
+reads "Fewer than 10 members". The detail also shows which people you follow have it: `followingIds(me)`, minus
+`hiddenFrom(me)`, minus anyone whose Badges part isn't shared with members.
 
 **Badge card.** Make a card renders the share-list card ("tickets" design) with the five titles that earned the step,
 through the existing pipeline: `renderShareCard` (`server/share-card/render.server.tsx:48`), cached like
@@ -192,18 +199,25 @@ The growth-cards prototype (`/prototype/community-share`, achievement view) is t
 
 When a score, a finished show or a new list reaches a step on the web:
 
-- The write's response carries the steps reached (from `evaluateBadges`). `api.update-scores` (`routes/api.update-scores.tsx`)
-  already answers the rating flow's hook (`hooks/useUserDataMutations.ts:206`), so this is one more field.
-- The rating flow and the quick list light the taste bar in the badge's colour, the way a milestone lights it today:
-  the reducer (`ui/rating-flow/flow.ts:104`) gets a badge event next to its `tally`, and `TasteStrip`
-  (`ui/quick-list/parts.tsx:59`) takes the badge's colours instead of amber for that state.
-- A toast names the badge and the step, with Make a card and See your badges. It closes after 7 seconds.
-- A step reached by an import or a bulk write never shows a moment.
-- The badge stays New on the Badges page until opened, even after the moment.
+- **No progress banners.** Nothing ever says "3 more for Took a chance". Progress shows only on the Badges tab, as the
+  ring round each mark. The rating flow's own milestones (`ui/rating-flow/flow.ts`, `TasteStrip` in
+  `ui/quick-list/parts.tsx:59`) stay as they are and carry no badge state.
+- **A floating banner.** The write's response carries the steps reached (from `evaluateBadges`);
+  `api.update-scores` (`routes/api.update-scores.tsx`) already answers the scoring hook
+  (`hooks/useUserDataMutations.ts:206`), so this is one more field. A banner then floats above the page, outside the
+  page's flow, in the badge's own duotone colours: the mark at full colour, the badge's name and the step reached.
+  It never pushes the page down or covers the score keys being used.
+- **Pressing it expands it into the share card**: the badge's card (see Badge card) grows out of the banner, with Share
+  and See your badges. Dismissing it, or leaving it alone for about 7 seconds, lets it go; the badge stays New on the
+  Badges tab until opened. Motion is transform and opacity only, and appears without motion under reduced motion.
+- Where it floats and how it expands are being prototyped at `/prototype/badge-earned` (local only).
+- Several steps at once (one score can reach two badges) show as one banner that names the first and says "and 1
+  more"; the expanded card lets you move between them.
+- A step reached by an import or a bulk write never shows a banner.
 - People who follow the member see one line of activity ("reached Took a chance, 25 titles"), never a notification.
   That's the activity spec's part; this spec only emits the event.
 - MCP `rate_title` mentions a step reached in its result text, so an assistant can tell the member.
-- Out of scope for the first release: the TV living room's rating flow (it shares `flow.ts`, so it could follow).
+- Out of scope for the first release: the TV living room's rating flow.
 
 ## Recap
 
@@ -228,9 +242,8 @@ Colours come from the share cards' themes (`ui/share-card/model.ts`, `THEMES`).
 
 ### When it's generated
 
-- The recap opens on December 1 and covers January 1 to the day it's opened. It's computed on first open and stored
-  in `user_recap`. Through December a nightly pass refreshes recaps that were opened. On January 1 it's frozen for the
-  whole year and stays at `/u/:handle/recap/2026`.
+- The recap opens on January 1 and covers the whole year before it (Q34). It's computed on a member's first open,
+  stored in `user_recap` and never recomputed, so it stays the same at `/u/:handle/recap/2026`.
 - A member with fewer than 20 titles scored in the year gets a short recap (titles, top 5, share), not empty cards.
 - The share link previews as the top-5 card through the OG pipeline (`server/og-image/render.server.ts:79`).
 
@@ -242,7 +255,7 @@ Colours come from the share cards' themes (`ui/share-card/model.ts`, `THEMES`).
 |---|---|---|---|
 | Reviews | reviews of about 60 characters or more written in the range, each title once | `user_score.review`, `updated_at` | — |
 | Helpful | reactions other members left on your reviews in the range | reactions table | the comments and reactions spec |
-| Good calls | titles you scored 8 or more that someone who follows you then scored 6 or more, in the range | `user_score`, follows | community-follow |
+| Good calls | titles you scored 8 or more that someone who follows you then scored 6 or more, in the range | `user_score`, `doc.user_follow` (`followerIds`) | community-follow |
 | Lists | share lists made in the range and not deleted | `doc.user_list` | — |
 | Shows finished | shows that reached Seen by rule 2 in the range | `user_watch_state`, `user_watch_log` | — |
 | Seasons | seasons whose every aired episode was watched, the last of them in the range | `user_watch_log` against `doc.season` (`crate_schemas.py:451`) | — |
@@ -257,25 +270,27 @@ Helpful and Good calls stay hidden until their dependency ships. Imports and bul
 ### Ranges
 
 This week (Monday to Sunday), This month (the default) and This season (December to February, March to May, June to
-August, September to November), all in one site time zone (open question 5). Every board starts over at the start of
+August, September to November), all in UTC (Q36). Every board starts over at the start of
 its range and says when.
 
 ### Two boards
 
 - **People you follow**: you plus the members you follow, ranked. One person followed shows a side-by-side per
-  category instead of a table of two. Nobody followed shows Everyone's top three with Follow buttons. It needs the
-  follow tables (community-follow spec), and leaves out anyone blocked either way (R3.3).
-- **Everyone**: all members who qualify, the top 10 plus your own row.
+  category instead of a table of two. Nobody followed shows Everyone's top three with Follow buttons. Its members
+  are `followingIds(me)` plus `me` (`app/server/community/follow.server.ts`); a block already ends any follow
+  between two members, so this board never reads `doc.user_block`.
+- **Everyone**: all members who qualify, minus `hiddenFrom(me)` (`app/server/community/block.server.ts`), the top 10
+  plus your own row.
 
-A member is on a board only for categories whose data they show: scores visible to members or everyone for Reviews,
-Hidden gems and Good calls, shows for Shows finished and Seasons, lists for Lists (`PROFILE_PARTS`, `domain/profile.ts:7`,
-checked with `canSee`/`seesPart` at `:39`). An opted-out member never appears by name. Their own rank is shown only to
-them.
+A member is on a board only for categories whose data they share with members, checked with
+`sharesWithMembers(visibility, part)` (`app/domain/community.ts`): Scores for Reviews, Hidden gems and Good calls,
+Shows for Shows finished and Seasons, Lists for Lists. The opt-out (follow spec, section 3) hides Scores and Seen, so
+an opted-out member never appears by name on those boards. Their own rank is shown only to them.
 
 ### Group sizes on the Everyone board
 
 The Everyone board names real members, so it follows the `/stats` minimums (`server/stats/members.ts:27`): a board
-shows only when at least `MIN_TITLE_MEMBERS` (10) members have a value in that category and range. Below that it says
+shows only when at least `MIN_TITLE_MEMBERS` (10) members have a value in that category and range (Q35). Below that it says
 "Not enough members on this board this week yet" and offers the month. Counts shown next to the board ("41 members
 were active this week") use the same minimum. At today's size (about 68 active members a month) the week boards will
 often be below it, which is expected.
@@ -288,10 +303,10 @@ blocks are applied at read time, so a new follow shows on the next page load.
 
 ## Privacy and opt-out
 
-- Badges are shown on the profile under a new profile part, `badges` (default everyone), added to `PROFILE_PARTS`
-  (open question 1). The titles that earned a badge show only where the viewer may see the member's scores or seen
+- Badges are their own profile part, `badges` (default everyone), added to `PROFILE_PARTS` (Q32). Community surfaces
+  check it with `sharesWithMembers`. The titles that earned a badge show only where the viewer may see the member's scores or seen
   titles.
-- Opting out (Q9) hides scores, Wishlist and seen titles. The member still earns badges and sees their own recap.
+- Opting out (Q9, the one-press preset in the follow spec, section 3) hides scores, Wishlist and seen titles. The member still earns badges and sees their own recap.
   Others see none of their badge titles, their recap isn't shareable, and they leave every leaderboard by name.
 - Counts of members use the `/stats` group sizes. A member's data enters an anonymous count only as `/stats` already
   allows.
@@ -317,14 +332,14 @@ blocks are applied at read time, so a new follow shows on the next page load.
    `updateScores`, `evaluateBadges` on the write paths, the nightly reconciliation, and the backfill. No UI. Tests on
    the counting rules (imports, bulk, once per title, rule 2).
 2. **Badges tab**: the shared mark component, the calm marks page, the detail, New and seen, the profile part.
-3. **The earned moment**: the write responses, the lit taste bar in the badge's colour, the toast, the `rate_title`
-   mention.
+3. **The earned moment**: the write responses, the floating banner that expands into the share card (after the
+   prototype's pick), the `rate_title` mention. It uses the slice 4 card, so 3 and 4 ship together.
 4. **Badge cards**: the card image route and Make a card.
 5. **Everyone leaderboards**: Reviews, Lists, Shows finished, Seasons and Hidden gems, with week, month and season, the
    group-size rule, and the `max_source_votes` column.
-6. **People you follow boards and Good calls**, once the community-follow slices ship.
+6. **People you follow boards and Good calls**, once the follow spec's follow and block slices ship.
 7. **Helpful**, once reactions ship.
-8. **Recap**, ready by December 1: the data, the stored recap, the story cards, the share card and link.
+8. **Recap**, ready by January 1: the data, the stored recap, the story cards, the share card and link.
 9. **MCP and Discord**: `get_badges`, `get_recap`, `/badges`, the monthly board post.
 
 Slices 1 to 5 don't need follows and can start now. The activity line in slice 3 waits for the activity spec.
@@ -336,12 +351,4 @@ taking back steps, and notifications beyond the inbox's own plans.
 
 ## Open questions for the owner
 
-1. Should badges be their own profile part (default everyone), or follow the scores part?
-2. Existing scores have no stored match. Is it fine that "Took a chance" and "Happy surprise" backfill from today's
-   match?
-3. Should the recap open on December 1 for the year so far, or wait for January 1?
-4. On the Everyone board, is 10 members with a value (the `/stats` minimum) the right floor, given week boards will
-   often fall below it?
-5. Which time zone do weeks, months and seasons start in: UTC or Europe/Berlin?
-6. Should "Compared tastes" stay? It needs a new record of who opened a comparison with whom.
-7. Should existing members get one line in the inbox when badges launch, since their earned steps arrive already seen?
+1. The earned banner's placement and expansion: decided from `/prototype/badge-earned`.
