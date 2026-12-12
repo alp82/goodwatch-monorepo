@@ -11,6 +11,11 @@ import { Switcher, type View } from "~/ui/prototype-community-share/Switcher"
 import { TwinsLanding, TwinsReveal, TwinsSend } from "~/ui/prototype-community-share/views-twins"
 import { Achievements, Invite, Proof, Recap } from "~/ui/prototype-community-share/views-more"
 
+export function loader() {
+	if (process.env.NODE_ENV === "production") throw new Response("Not found", { status: 404 })
+	return null
+}
+
 export const meta: MetaFunction = () => [
 	{ title: "Shareable growth cards prototype" },
 	{ name: "robots", content: "noindex, nofollow" },

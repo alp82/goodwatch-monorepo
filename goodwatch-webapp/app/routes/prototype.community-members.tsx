@@ -16,6 +16,11 @@ import SearchBoards from "~/prototype/community-members/variants/SearchBoards"
 import TasteNeighbors from "~/prototype/community-members/variants/TasteNeighbors"
 import TitleMembers from "~/prototype/community-members/variants/TitleMembers"
 
+export function loader() {
+	if (process.env.NODE_ENV === "production") throw new Response("Not found", { status: 404 })
+	return null
+}
+
 export const meta: MetaFunction = () => [
 	{ title: "Finding members prototype" },
 	{ name: "robots", content: "noindex, nofollow" },

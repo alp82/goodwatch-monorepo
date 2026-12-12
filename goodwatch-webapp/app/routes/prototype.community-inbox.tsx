@@ -10,6 +10,11 @@ import { InboxProvider } from "~/ui/prototype-community-inbox/store"
 import { type Page, Switcher } from "~/ui/prototype-community-inbox/Switcher"
 import { Bell, ProfileInbox, WeeklyInbox } from "~/ui/prototype-community-inbox/variants"
 
+export function loader() {
+	if (process.env.NODE_ENV === "production") throw new Response("Not found", { status: 404 })
+	return null
+}
+
 export const meta: MetaFunction = () => [
 	{ title: "Notifications inbox prototype" },
 	{ name: "robots", content: "noindex, nofollow" },

@@ -13,6 +13,11 @@ import Moment from "~/prototype/community-achievements/variants/Moment"
 import Recap from "~/prototype/community-achievements/variants/Recap"
 import Shelf from "~/prototype/community-achievements/variants/Shelf"
 
+export function loader() {
+	if (process.env.NODE_ENV === "production") throw new Response("Not found", { status: 404 })
+	return null
+}
+
 export const meta: MetaFunction = () => [
 	{ title: "Achievements and recap prototype" },
 	{ name: "robots", content: "noindex, nofollow" },

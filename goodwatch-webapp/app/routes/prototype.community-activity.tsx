@@ -16,6 +16,11 @@ import {
 	TitleSection,
 } from "~/ui/prototype-community-activity/variants"
 
+export function loader() {
+	if (process.env.NODE_ENV === "production") throw new Response("Not found", { status: 404 })
+	return null
+}
+
 export const meta: MetaFunction = () => [
 	{ title: "Member activity prototype" },
 	{ name: "robots", content: "noindex, nofollow" },

@@ -16,6 +16,7 @@ import { Apart, Quiet, Stream } from "~/ui/prototype-community-talk/variants"
 import { titleKey } from "~/utils/title-key"
 
 export async function loader() {
+	if (process.env.NODE_ENV === "production") throw new Response("Not found", { status: 404 })
 	const [displays, grid] = await Promise.all([
 		getDisplayFields(LIST_IDS.map((id) => titleKey("show", id))),
 		getEpisodeGrid({ showId: String(SHOW_ID) }).catch(() => null),
