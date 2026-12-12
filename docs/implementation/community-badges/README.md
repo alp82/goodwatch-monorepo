@@ -63,7 +63,7 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Q59 | The step display is prototyped before it's built. |
 | Q60 | Growth badges use a first-party anonymous visitor id only. |
 | Q61–Q64 | Step effects: Common a small burst, Uncommon a mana burst (centred), Rare sunburst rays, Epic beam, magic circle and holy pillar together. Every effect loops. |
-| Q65 | Legendary: burst and sunburst plus something unique on top (pending the owner's pick). |
+| Q65, Q66 | Legendary: burst and sunburst with confetti on top. |
 
 ## Glossary
 
@@ -441,7 +441,7 @@ effect's `palette` option. In the page a sheet is a grid of frames inside a clip
 with `transform`, and the box is scaled with `transform` too, so the browser composites the 1x image (no canvas drawing,
 no layout). Sheets load lazily, only where a step shows. Under reduced motion nothing plays: the mark appears at once.
 
-**Picks (Q61–Q65, from the prototype).** Every effect loops for as long as the step is on screen: in the earned banner
+**Picks (Q61–Q66, from the prototype).** Every effect loops for as long as the step is on screen: in the earned banner
 until it's closed, on the Badges page while a New badge is open (owner, round 2).
 
 | Rarity | Effect | Pixel size on the Badges page |
@@ -450,13 +450,13 @@ until it's closed, on the Badges page while a New badge is open (owner, round 2)
 | Uncommon | `arcane/mana-burst`: energy rushes into the mark and blows out in rings and runes (Q62), centred on its flash point, (104, 94) of its 208 × 150 frame, not the frame's middle | 1x |
 | Rare | `holy/sunburst`: rays turning behind the mark (Q63) | 2x |
 | Epic | `holy/holy-pillar`, `arcane/magic-circle-cast` and a rarity beam together (Q64): a fan of light from above, a circle drawing itself under the mark, a pillar rising through it; clearly more than Rare | 1x, the beam 2x |
-| Legendary | `pickups/collect-burst` plus `holy/sunburst`, plus something on top that makes it unique (Q65, pending the owner's pick of a comet orbit, fireworks or confetti) | sunburst 3x, burst 2x |
+| Legendary | `pickups/collect-burst` and `holy/sunburst` (Q65) with `ui/confetti` on top (Q66): two poppers bang confetti and streamers that flutter down over the mark | sunburst 3x, burst and confetti 2x |
 
 The rarity beam is `pickups/loot-beam` without its dropped sword: a local copy, `pickups/rarity-beam`, passes pixelfx's
-own check. In the earned banner every effect plays at 1x. Tall effects (the Epic beam, the fireworks) rise past the
+own check. In the earned banner every effect plays at 1x. Tall effects (the Epic beam) rise past the
 banner into the page header, which reads as part of the moment.
 
-**Sheet weight.** The prototype's sheets are about 11 MB for 17 effects in 5 colours. For 188 badges in about 14 colour
+**Sheet weight.** The prototype's sheets are about 11 MB for its effects in 5 colours. For 188 badges in about 14 colour
 pairs, the build trims the empty frames and edges, caps frame sizes, and loads a sheet only when its step shows.
 
 Prototype: `/prototype/badge-fx` in the community lab (local only, 404 in production).
@@ -640,4 +640,4 @@ Apps badges on the web.
 
 ## Open questions for the owner
 
-1. **Legendary step effect**: which idea on top of burst and sunburst: a comet orbit, fireworks or confetti.
+None open.
