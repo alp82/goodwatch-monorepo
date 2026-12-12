@@ -114,6 +114,13 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 				icon: "play",
 			},
 			{
+				name: "Pick together with YepWatch",
+				href: "https://yepwatch.com/",
+				external: true,
+				blurb: "Find a movie everyone wants to watch",
+				icon: "film",
+			},
+			{
 				name: "Taste",
 				href: TASTE_FALLBACK_PATH,
 				blurb: "Your taste fingerprint",
