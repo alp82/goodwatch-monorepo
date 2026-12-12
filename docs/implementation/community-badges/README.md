@@ -30,7 +30,8 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Q24 | A badge step the member hasn't opened yet is at full colour with a soft pulse and a New label. It's the one loud state. A badge not earned yet is an outlined disc with its progress in the badge's colour. |
 | Picks | The recap is tap-through story cards, "more like Spotify Wrapped". |
 | Picks, Q29 | Earning a step shows a banner in the badge's own colour, not amber. |
-| Owner, 2026-12-12 | No "x more for a badge" progress banners anywhere. The banner for a step reached floats above the page, and pressing it expands it into the badge's share card. |
+| Owner, 2026-12-12 | No "x more for a badge" progress banners anywhere. The banner for a step reached floats above the page. |
+| Q48 + owner note | The banner sits at the top. Every action is in it (Share, See badge, close); no timer, and it doesn't expand into a card. For now there's no badge share card: Share links to a badge page whose preview is an Open Graph image. Several steps at once never use tabs. |
 | Picks | Leaderboards both among people you follow and for everyone, over a date range, never all time. |
 | Q25 | One category set: reviews, helpful reactions, good calls, share lists, shows finished, seasons finished, hidden gems. |
 | Q26 | Boards open on This month. This week and This season are one tap away. |
@@ -178,7 +179,7 @@ tab names in `ui/profile/meta.ts`. The layout is the prototype's calm marks:
 - An intro line with the count ("12 of 14 earned") and, for the owner only, the new steps since their last visit.
 - One section per family, each badge as a mark with its name and its step in words ("6 decades").
 - Pressing a badge opens its detail below the row: the steps, the way to the next one, the titles that earned it,
-  how it counts, how many members have it, and Make a card. Opening a new badge sets `seen_at`.
+  how it counts, how many members have it, and Share. Opening a new badge sets `seen_at`.
 - A "How badges count" disclosure with the counting rules in plain words.
 
 The mark (prototype `app/prototype/community-achievements/kit.tsx`, `BadgeMark`) becomes a shared component in
@@ -190,29 +191,35 @@ motion), not earned as an outlined disc, with the next step drawn as a ring in t
 reads "Fewer than 10 members". The detail also shows which people you follow have it: `followingIds(me)`, minus
 `hiddenFrom(me)`, minus anyone whose Badges part isn't shared with members.
 
-**Badge card.** Make a card renders the share-list card ("tickets" design) with the five titles that earned the step,
-through the existing pipeline: `renderShareCard` (`server/share-card/render.server.tsx:48`), cached like
-`getShareCardImage` (`server/share-card/images.server.ts:150`), at a route such as `/og/u/:handle/badges/:badge/:step`.
-The growth-cards prototype (`/prototype/community-share`, achievement view) is the reference for its layout.
+**Sharing a badge.** Share copies a link to a public badge page, `/u/:handle/badges/:badge`, shown only where the
+member's Badges part is shared. Its link preview is an Open Graph image rendered by the existing OG pipeline:
+`renderOgCard` (`server/og-image/render.server.ts:79`) with the parts in `ui/og-image/parts.tsx` (`Frame`, `Brand`, the
+Anton and Gabarito fonts), cached like the other OG cards (`server/og-image/store.server.ts`). Card images need plain
+elements (no React components such as Heroicons) and colours computed in code (satori has no `color-mix()`). Which of
+the prototype's four images it uses is pending (see the earned moment). The share-list style badge card is set aside
+for now (owner, 2026-12-12).
 
 ## The earned moment
 
-When a score, a finished show or a new list reaches a step on the web:
+**Pending** the owner's two picks from `/prototype/badge-earned` round 2 (local only): how several steps show, and
+which link-preview image. What's decided:
 
 - **No progress banners.** Nothing ever says "3 more for Took a chance". Progress shows only on the Badges tab, as the
   ring round each mark. The rating flow's own milestones (`ui/rating-flow/flow.ts`, `TasteStrip` in
   `ui/quick-list/parts.tsx:59`) stay as they are and carry no badge state.
-- **A floating banner.** The write's response carries the steps reached (from `evaluateBadges`);
+- **A banner at the top (Q48).** The write's response carries the steps reached (from `evaluateBadges`);
   `api.update-scores` (`routes/api.update-scores.tsx`) already answers the scoring hook
-  (`hooks/useUserDataMutations.ts:206`), so this is one more field. A banner then floats above the page, outside the
-  page's flow, in the badge's own duotone colours: the mark at full colour, the badge's name and the step reached.
-  It never pushes the page down or covers the score keys being used.
-- **Pressing it expands it into the share card**: the badge's card (see Badge card) grows out of the banner, with Share
-  and See your badges. Dismissing it, or leaving it alone for about 7 seconds, lets it go; the badge stays New on the
-  Badges tab until opened. Motion is transform and opacity only, and appears without motion under reduced motion.
-- Where it floats and how it expands are being prototyped at `/prototype/badge-earned` (local only).
-- Several steps at once (one score can reach two badges) show as one banner that names the first and says "and 1
-  more"; the expanded card lets you move between them.
+  (`hooks/useUserDataMutations.ts:206`), so this is one more field. A banner then floats under the header, outside
+  the page's flow, in the badge's own duotone colours: the mark at full colour, the badge's name and its step in a
+  few words ("Took a chance: 25 titles").
+- **Every action is in the banner**: Share (in the badge's light tone, not amber), See badge, and close. There's no
+  timer: it stays until closed or the member leaves the page. It doesn't expand into a card. The badge stays New on
+  the Badges tab until opened.
+- **Share** copies the badge page's link (see Sharing a badge) and says "Link copied".
+- Motion is transform and opacity only, and nothing moves under reduced motion.
+- **Several steps at once** (one score can reach two badges) never use tabs. The prototype shows four ways, pending
+  the owner's pick: separate bars one under another, a deck with the edges of the others showing, a pile, and one
+  bar with a row per step.
 - A step reached by an import or a bulk write never shows a banner.
 - People who follow the member see one line of activity ("reached Took a chance, 25 titles"), never a notification.
   That's the activity spec's part; this spec only emits the event.
@@ -332,9 +339,9 @@ blocks are applied at read time, so a new follow shows on the next page load.
    `updateScores`, `evaluateBadges` on the write paths, the nightly reconciliation, and the backfill. No UI. Tests on
    the counting rules (imports, bulk, once per title, rule 2).
 2. **Badges tab**: the shared mark component, the calm marks page, the detail, New and seen, the profile part.
-3. **The earned moment**: the write responses, the floating banner that expands into the share card (after the
-   prototype's pick), the `rate_title` mention. It uses the slice 4 card, so 3 and 4 ship together.
-4. **Badge cards**: the card image route and Make a card.
+3. **The earned moment**: the write responses, the banner at the top with its actions, the `rate_title` mention.
+   Share needs slice 4's page, so 3 and 4 ship together.
+4. **Sharing a badge**: the public badge page and its Open Graph image.
 5. **Everyone leaderboards**: Reviews, Lists, Shows finished, Seasons and Hidden gems, with week, month and season, the
    group-size rule, and the `max_source_votes` column.
 6. **People you follow boards and Good calls**, once the follow spec's follow and block slices ship.
@@ -351,4 +358,6 @@ taking back steps, and notifications beyond the inbox's own plans.
 
 ## Open questions for the owner
 
-1. The earned banner's placement and expansion: decided from `/prototype/badge-earned`.
+1. How several steps at once show: separate bars, a deck, a pile, or one bar with a row each.
+2. Which link-preview image a shared badge uses: the badge big, the titles that earned it, GoodWatch amber with the
+   badge beside, or the new badge on the member's shelf.
