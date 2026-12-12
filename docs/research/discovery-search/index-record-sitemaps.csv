@@ -49,3 +49,10 @@ run_date,path,lastSubmitted,lastDownloaded,isPending,errors,warnings
 2026-12-05,https://goodwatch.app/sitemaps/sitemap_show_detail_0.xml,2026-10-18T10:21:12.617Z,2026-11-14T07:55:11.953Z,False,0,0
 2026-12-05,https://goodwatch.app/sitemaps/sitemap_movie_detail_0.xml,2026-10-18T10:21:06.224Z,2026-10-18T10:21:07.012Z,False,1,0
 2026-12-05,https://goodwatch.app/sitemaps/sitemap_static.xml,2026-10-18T10:20:52.719Z,2026-11-13T22:05:07.976Z,False,0,0
+2026-12-12,https://goodwatch.app/sitemaps/sitemap_movie_detail_0.xml,2026-12-06T17:15:04.040Z,2026-12-06T17:15:06.187Z,False,0,0
+2026-12-12,https://goodwatch.app/sitemaps/sitemap_show_detail_0.xml,2026-12-06T17:14:51.888Z,2026-12-06T17:14:52.848Z,False,0,0
+2026-12-12,https://goodwatch.app/sitemaps/sitemap_browse.xml,2026-12-06T17:13:32.538Z,2026-12-06T17:13:34.331Z,False,0,0
+2026-12-12,https://goodwatch.app/sitemaps/sitemap_static.xml,2026-12-05T19:58:10.244Z,2026-12-05T19:58:11.370Z,False,0,0
+2026-12-12,https://goodwatch.app/sitemaps/sitemap.xml,2026-12-05T13:36:35.248Z,2026-12-05T13:36:37.751Z,False,0,0
+2026-12-12,https://goodwatch.app/sitemaps/sitemap_new.xml,2026-10-25T23:40:34.801Z,2026-12-12T19:24:59.102Z,False,0,0
+2026-12-12,https://goodwatch.app/sitemaps/sitemap_people.xml,2026-10-18T10:21:19.614Z,2026-12-10T22:49:22.456Z,False,0,0
