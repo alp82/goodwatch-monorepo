@@ -178,26 +178,6 @@ export function ServicesControl({
 /** "−53", or "−1.2k" past a thousand, so the slot keeps its width. */
 export const hiddenShort = (n: number) => `−${compactCount(n)}`
 
-export function ShowNotInterestedSwitch({
-	on,
-	onChange,
-}: {
-	on: boolean
-	onChange: (on: boolean) => void
-}) {
-	return (
-		<label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-gray-300 hover:text-white">
-			<input
-				type="checkbox"
-				checked={on}
-				onChange={(event) => onChange(event.currentTarget.checked)}
-				className="size-4 cursor-pointer accent-pink-500"
-			/>
-			Show not interested
-		</label>
-	)
-}
-
 export function NotSeenSwitch(props: HistorySwitchProps) {
 	return <HistorySwitch {...props} kind="unseen" />
 }

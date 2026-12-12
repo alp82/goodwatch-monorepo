@@ -2,7 +2,6 @@
 // value when set, and a control that fits it (a dial, the kinds as share bars, the decades as a bar strip you can
 // drag across, the countries as their shapes). Whatever is set also shows as a pill over the grid, where it acts.
 import { saveShowNotInterested } from "~/domain/show-not-interested"
-import { ShowNotInterestedSwitch } from "~/ui/filter-bar/controls"
 import { Link, useNavigate } from "@remix-run/react"
 import { AnimatePresence, motion } from "framer-motion"
 import {
@@ -338,9 +337,22 @@ export function useSteer(
 					value: !address.hideNotInterested ? "Show not interested" : null,
 					clear: () => changeHidden(false),
 					control: (
-						<ShowNotInterestedSwitch on={!address.hideNotInterested} onChange={changeHidden} />
+						<Choice
+							options={[
+								{
+									label: "Hide them",
+									on: address.hideNotInterested,
+									select: () => changeHidden(false),
+								},
+								{
+									label: "Show them",
+									on: !address.hideNotInterested,
+									select: () => changeHidden(true),
+								},
+							]}
+						/>
 					),
-					hint: "Include titles you marked Not interested.",
+					hint: "Hide titles you marked Not interested.",
 					group: "you",
 				}
 			: null
@@ -603,26 +615,43 @@ function ShapeGlyph({ code }: { code?: string }) {
 // Controls
 
 /** Two or three plain options side by side; the picked one is lit. */
-function Choice({ options }: { options: { label: string; to: string; on: boolean }[] }) {
+function Choice({
+	options,
+}: {
+	options: ({ label: string; on: boolean } & ({ to: string } | { select: () => void }))[]
+}) {
 	return (
 		<div className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-black/25 p-1 ring-1 ring-white/[0.07]">
-			{options.map((o) => (
-				<Link
-					key={o.label}
-					to={o.to}
-					replace
-					preventScrollReset
-					prefetch="intent"
-					aria-current={o.on ? "true" : undefined}
-					className={`flex h-9 items-center justify-center rounded-lg px-2 text-[13px] font-bold whitespace-nowrap ${QUICK_T} ${FOCUS} ${
-						o.on
-							? "bg-white text-gray-950 shadow"
-							: "text-gray-400 hover:bg-white/[0.06] hover:text-white"
-					}`}
-				>
-					{o.label}
-				</Link>
-			))}
+			{options.map((o) => {
+				const className = `flex h-9 items-center justify-center rounded-lg px-2 text-[13px] font-bold whitespace-nowrap ${QUICK_T} ${FOCUS} ${
+					o.on
+						? "bg-white text-gray-950 shadow"
+						: "text-gray-400 hover:bg-white/[0.06] hover:text-white"
+				}`
+				return "select" in o ? (
+					<button
+						key={o.label}
+						type="button"
+						aria-pressed={o.on}
+						onClick={o.on ? undefined : o.select}
+						className={`cursor-pointer ${className}`}
+					>
+						{o.label}
+					</button>
+				) : (
+					<Link
+						key={o.label}
+						to={o.to}
+						replace
+						preventScrollReset
+						prefetch="intent"
+						aria-current={o.on ? "true" : undefined}
+						className={className}
+					>
+						{o.label}
+					</Link>
+				)
+			})}
 		</div>
 	)
 }
