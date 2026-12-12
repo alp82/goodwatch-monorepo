@@ -3,7 +3,6 @@
 Owner decisions from the community grilling session, plus facts that shape them. This is the shared brief for the community prototype threads. Roadmap context: [#52](https://github.com/alp82/goodwatch-monorepo/issues/52) ranks "comments, member activity, discovering and exploring other members, and taste neighbors" as priority #1; gamification is #2; share-list social proof is in [#163](https://github.com/alp82/goodwatch-monorepo/issues/163).
 
 Evidence:
-- Competitor research: [community-features-competitors.md](community-features-competitors.md)
 - Size and activity: [community-size-activity-2026-12.md](community-size-activity-2026-12.md)
 
 ## Decisions

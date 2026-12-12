@@ -1,6 +1,6 @@
 # GoodWatch community: size and activity (2026-12)
 
-Measured **2026-12-11**, all read-only. Purpose: size community features (activity feeds, following, taste neighbors, comments, achievements). Updates the 2026-11-15 baseline in [stats-page/data-inventory.md](stats-page/data-inventory.md) (861 accounts, 294 scorers, 94 handles, 5 public share lists) and roadmap #52 (about 15 members active in 30 days, 2026-10-11).
+Measured **2026-12-11**, all read-only. Purpose: size community features (activity feeds, following, taste neighbors, comments, achievements). Updates the 2026-11-15 baseline of the `/stats` data inventory (`docs/research/stats-page/data-inventory.md`, on the `prototype/stats-page` branch only) (861 accounts, 294 scorers, 94 handles, 5 public share lists) and roadmap #52 (about 15 members active in 30 days, 2026-10-11).
 
 Sources:
 
