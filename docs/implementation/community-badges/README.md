@@ -32,6 +32,8 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Picks, Q29 | Earning a step shows a banner in the badge's own colour, not amber. |
 | Owner, 2026-12-12 | No "x more for a badge" progress banners anywhere. The banner for a step reached floats above the page. |
 | Q48 + owner note | The banner sits at the top. Every action is in it (Share, See badge, close); no timer, and it doesn't expand into a card. For now there's no badge share card: Share links to a badge page whose preview is an Open Graph image. Several steps at once never use tabs. |
+| Q49 | Several steps at once show as separate bars, one under another. |
+| Q50 | A shared badge's link preview is "the badge, big". |
 | Picks | Leaderboards both among people you follow and for everyone, over a date range, never all time. |
 | Q25 | One category set: reviews, helpful reactions, good calls, share lists, shows finished, seasons finished, hidden gems. |
 | Q26 | Boards open on This month. This week and This season are one tap away. |
@@ -195,14 +197,15 @@ reads "Fewer than 10 members". The detail also shows which people you follow hav
 member's Badges part is shared. Its link preview is an Open Graph image rendered by the existing OG pipeline:
 `renderOgCard` (`server/og-image/render.server.ts:79`) with the parts in `ui/og-image/parts.tsx` (`Frame`, `Brand`, the
 Anton and Gabarito fonts), cached like the other OG cards (`server/og-image/store.server.ts`). Card images need plain
-elements (no React components such as Heroicons) and colours computed in code (satori has no `color-mix()`). Which of
-the prototype's four images it uses is pending (see the earned moment). The share-list style badge card is set aside
-for now (owner, 2026-12-12).
+elements (no React components such as Heroicons) and colours computed in code (satori has no `color-mix()`). The image
+is "the badge, big" (Q50): the badge's mark at full colour on a glow of its deep tone, with "New badge", the badge's
+name, the step in the member's words ("25 titles outside my usual"), "@handle on GoodWatch" and the wordmark. The
+prototype's `MarkCard` (`app/prototype/badge-earned/og-cards.tsx`, local only) is the reference. The share-list style
+badge card is set aside for now (owner, 2026-12-12).
 
 ## The earned moment
 
-**Pending** the owner's two picks from `/prototype/badge-earned` round 2 (local only): how several steps show, and
-which link-preview image. What's decided:
+Prototyped at `/prototype/badge-earned` (round 2, local only). Owner picks: Q48 (top), Q49 (bars), Q50 (preview image).
 
 - **No progress banners.** Nothing ever says "3 more for Took a chance". Progress shows only on the Badges tab, as the
   ring round each mark. The rating flow's own milestones (`ui/rating-flow/flow.ts`, `TasteStrip` in
@@ -217,9 +220,8 @@ which link-preview image. What's decided:
   the Badges tab until opened.
 - **Share** copies the badge page's link (see Sharing a badge) and says "Link copied".
 - Motion is transform and opacity only, and nothing moves under reduced motion.
-- **Several steps at once** (one score can reach two badges) never use tabs. The prototype shows four ways, pending
-  the owner's pick: separate bars one under another, a deck with the edges of the others showing, a pile, and one
-  bar with a row per step.
+- **Several steps at once** (one score can reach two badges) show as separate bars, one under another (Q49), never
+  tabs. Each bar has its own actions and close, and they arrive one after the other (a short stagger).
 - A step reached by an import or a bulk write never shows a banner.
 - People who follow the member see one line of activity ("reached Took a chance, 25 titles"), never a notification.
   That's the activity spec's part; this spec only emits the event.
@@ -358,6 +360,4 @@ taking back steps, and notifications beyond the inbox's own plans.
 
 ## Open questions for the owner
 
-1. How several steps at once show: separate bars, a deck, a pile, or one bar with a row each.
-2. Which link-preview image a shared badge uses: the badge big, the titles that earned it, GoodWatch amber with the
-   badge beside, or the new badge on the member's shelf.
+None open.
