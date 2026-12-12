@@ -69,6 +69,7 @@ import {
 
 /** What the page knows beyond the filter state: where its search looks, what it ranked and shows, whose it is. */
 export interface DiscoverPageContext {
+	notInterested?: { show: boolean; set: (on: boolean) => void }
 	/** Where a search's On my services looks: the viewer's country and saved services. */
 	scope: SearchScope
 	/** The running search's ranked list, once it ranks; null while browsing. */

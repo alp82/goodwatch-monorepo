@@ -41,6 +41,7 @@ export interface PreferenceEligibility {
 export async function preferenceList(
 	viewer: ViewerContext,
 	input: {
+		keep?: (key: TitleKey) => boolean
 		ranked: TitleKey[]
 		original?: TitleKey[]
 		/** `[ranked key, original key]`: one title under two keys (combined-search/preference-pools.server.ts). */
@@ -63,6 +64,7 @@ export async function preferenceList(
 				forYou: null,
 				viewer,
 				includeNotInterested: true,
+				keep: input.keep,
 			})
 		).keys
 	// One snapshot for the pools, the fit and the rating order. filterTitles takes the snapshot when it's called, so
@@ -91,7 +93,9 @@ export async function preferenceList(
 		const composed = input.sort === "top" ? orders.top : orders.relevance
 		// A folded key stays out of the rest too: its title is listed under the original key.
 		const listed = new Set([...composed, ...folded.replaced])
-		const rest = [...input.ranked, ...original].filter((key) => !listed.has(key) && (listed.add(key), true))
+		const rest = [...input.ranked, ...original].filter(
+			(key) => !listed.has(key) && (listed.add(key), true),
+		)
 		return {
 			universe: [...composed, ...rest],
 			state: input.state,

@@ -83,6 +83,8 @@ export interface Address {
 	mine?: boolean
 	/** Not seen yet. */
 	unseen?: boolean
+	/** Undefined when there are no marks to filter. Excluded from shared URLs. */
+	hideNotInterested?: boolean
 	/** Top of one release year. */
 	year?: number
 	/** The first "how much" dial of a place page, at its named stop (`?level=`). */

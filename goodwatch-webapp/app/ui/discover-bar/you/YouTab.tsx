@@ -19,13 +19,7 @@ import { Knob, SHELL, TAP } from "~/ui/filter-bar/motion"
 import { SignUpPrompt } from "~/ui/sign-up-prompt/SignUpPrompt"
 import type { SubTabView } from "../DiscoverControls"
 import { BlockHead, ClearLink, tabPad } from "../watch/parts"
-import {
-	CountCell,
-	GroupRow,
-	NoneRow,
-	PlaceholderRow,
-	ShareBar,
-} from "./GroupRows"
+import { CountCell, GroupRow, NoneRow, PlaceholderRow, ShareBar } from "./GroupRows"
 import { ListPill } from "./ListPill"
 import {
 	LISTS,
@@ -53,12 +47,7 @@ const SKY = "#38bdf8"
 const SIGN_UP_WORDS = { title: "Sign up for your taste", detail: "" }
 
 function Lock() {
-	return (
-		<LockClosedIcon
-			className="h-3.5 w-3.5 text-amber-500/70"
-			aria-label="With an account"
-		/>
-	)
+	return <LockClosedIcon className="h-3.5 w-3.5 text-amber-500/70" aria-label="With an account" />
 }
 
 /** A block's heading, with a lock for guests. */
@@ -77,9 +66,7 @@ function Head({
 }) {
 	return (
 		<BlockHead id={id} note={note} right={right}>
-			<span
-				className={`flex items-center gap-2 ${locked ? "text-gray-400" : ""}`}
-			>
+			<span className={`flex items-center gap-2 ${locked ? "text-gray-400" : ""}`}>
 				{children}
 				{locked && <Lock />}
 			</span>
@@ -90,10 +77,7 @@ function Head({
 // ---------------------------------------------------------------------------------------------------------------
 // Your taste groups
 
-function TasteGroups({
-	view,
-	fixture,
-}: { view: SubTabView; fixture: boolean }) {
+function TasteGroups({ view, fixture }: { view: SubTabView; fixture: boolean }) {
 	const { state } = view.filters
 	const member = view.data.context.member
 	const query = useTasteGroups(member, fixture)
@@ -138,10 +122,7 @@ function TasteGroups({
 				note={member && shown ? "In this list" : undefined}
 				right={
 					member ? (
-						<ClearLink
-							show={picked}
-							onClick={() => view.filters.set({ tasteGroups: undefined })}
-						/>
+						<ClearLink show={picked} onClick={() => view.filters.set({ tasteGroups: undefined })} />
 					) : (
 						<SignUpPrompt
 							feature="taste"
@@ -157,10 +138,7 @@ function TasteGroups({
 			<div className="flex flex-col gap-1">
 				{rows}
 				{(!member || shown || query.isPending) && (
-					<NoneRow
-						count={shown ? groupCount(counts, "none") : null}
-						faint={!member}
-					/>
+					<NoneRow count={shown ? groupCount(counts, "none") : null} faint={!member} />
 				)}
 			</div>
 		</section>
@@ -239,9 +217,7 @@ function TasteMatch({ view }: { view: SubTabView }) {
 			<div
 				role="radiogroup"
 				aria-labelledby={headId}
-				onKeyDown={(event) =>
-					!locked && radioKeys(event, (index) => pick(MATCH_ROWS[index]))
-				}
+				onKeyDown={(event) => !locked && radioKeys(event, (index) => pick(MATCH_ROWS[index]))}
 				className="flex flex-col gap-1"
 			>
 				{MATCH_ROWS.map((step) => {
@@ -285,15 +261,22 @@ function YourLists({ view }: { view: SubTabView }) {
 						locked={locked}
 					/>
 				))}
+				{view.page.notInterested && (
+					<ListPill
+						id="showNotInterested"
+						label="Show not interested"
+						on={view.page.notInterested.show}
+						hides={null}
+						onChange={view.page.notInterested.set}
+						locked={false}
+					/>
+				)}
 			</div>
 		</section>
 	)
 }
 
-export function YouTab({
-	view,
-	fixture = false,
-}: { view: SubTabView; fixture?: boolean }) {
+export function YouTab({ view, fixture = false }: { view: SubTabView; fixture?: boolean }) {
 	const lists = (
 		<div className="flex min-w-0 flex-col gap-5">
 			<YourLists view={view} />

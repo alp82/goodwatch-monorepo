@@ -8,21 +8,12 @@ import type { FilterState, SortKey } from "~/domain/filter-state"
 import type { Preference } from "~/domain/search-preferences"
 import { preferenceList } from "~/server/discover-preference-order.server"
 import { availabilityLoadedAt } from "~/server/availability-index.server"
-import {
-	discoverFilterCache,
-	discoverFilterKey,
-} from "~/server/discover-filter-cache.server"
+import { discoverFilterCache, discoverFilterKey } from "~/server/discover-filter-cache.server"
 import { type FingerprintKey, loadTaste } from "~/server/taste/index.server"
 import { recordListExposure } from "~/server/list-exposure.server"
 import { type TitleCard, getTitleCards } from "~/server/title-cards.server"
-import {
-	type FilterResult,
-	filterTitles,
-} from "~/server/title-filter/index.server"
-import {
-	UNKNOWN_SCORE,
-	getTitleSnapshot,
-} from "~/server/title-snapshot/index.server"
+import { type FilterResult, filterTitles } from "~/server/title-filter/index.server"
+import { UNKNOWN_SCORE, getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import type { ViewerContext } from "~/server/viewer.server"
 import { DISCOVER_MAX_PAGE } from "~/utils/constants"
 import type { TitleKey } from "~/utils/title-key"
@@ -45,7 +36,8 @@ export const GUEST_FOR_YOU_RATINGS = 5
 export type ForYouStatus = "ready" | "needsTaste" | "signUp"
 
 export interface DiscoverResults
-	extends Omit<FilterResult, "keys" | "moved" | "personalOrder">,
+	extends
+		Omit<FilterResult, "keys" | "moved" | "personalOrder">,
 		Pick<FilterBarCounts, "tasteGroups"> {
 	/** Exposure record for this member's page; null for guests or a dropped write. */
 	listId: string | null
@@ -75,6 +67,8 @@ export interface DiscoverResults
 	explanation: { leanings: FingerprintKey[]; ratings: number } | null
 	/** Whether these are a search's results (the ranked list), not the catalog's. */
 	searching: boolean
+	hasNotInterested?: boolean
+	showNotInterested?: boolean
 	searchEstimate?: boolean
 	/**
 	 * A search's scope, when asked on its first page: the catalog's titles that pass every filter (`eligible`) and how
@@ -96,9 +90,7 @@ export function resolveTasteGroups(
 	const tasteGroups = groupsForTaste
 		? {
 				groups: groupsForTaste.groups.map(({ key, name }) => ({ key, name })),
-				names: Object.fromEntries(
-					picked.map(({ ref, group }) => [ref, group.name]),
-				),
+				names: Object.fromEntries(picked.map(({ ref, group }) => [ref, group.name])),
 			}
 		: null
 	const tasteFilter = groupsForTaste
@@ -107,9 +99,7 @@ export function resolveTasteGroups(
 				picked: picked.map(({ group }) => group.key),
 				sideOf: (key: TitleKey) => {
 					const number = groupsForTaste.groupOf(key)
-					return number === null
-						? null
-						: (groupsForTaste.groups[number - 1]?.key ?? null)
+					return number === null ? null : (groupsForTaste.groups[number - 1]?.key ?? null)
 				},
 			}
 		: null
@@ -137,6 +127,7 @@ export async function getDiscoverResults(
 		forYou: boolean
 		page: number
 		ranked?: TitleKey[]
+		showNotInterested?: boolean
 		/** Compute taste-group counts, sent while the You tab is open. Picks also request them. */
 		tasteCounts?: boolean
 		/** Whether a member's page is recorded as a Discover list exposure (default true); false for another surface's read. */
@@ -161,13 +152,9 @@ export async function getDiscoverResults(
 	const savedTaste = await loadTaste(ctx.viewer)
 	const snapshotForTaste = getTitleSnapshot()
 	const taste =
-		(snapshotForTaste
-			? inlineTaste(savedTaste, state, snapshotForTaste)
-			: savedTaste) ?? savedTaste
+		(snapshotForTaste ? inlineTaste(savedTaste, state, snapshotForTaste) : savedTaste) ?? savedTaste
 	const status: ForYouStatus =
-		ctx.viewer.kind === "guest" &&
-		taste.signal !== "some" &&
-		taste.ratings < GUEST_FOR_YOU_RATINGS
+		ctx.viewer.kind === "guest" && taste.signal !== "some" && taste.ratings < GUEST_FOR_YOU_RATINGS
 			? "signUp"
 			: taste.signal === "some"
 				? "ready"
@@ -181,15 +168,22 @@ export async function getDiscoverResults(
 					m.tasteGroupsFor(ctx, savedTaste, snapshotForTaste),
 				)
 			: null
-	const { tasteGroups, tasteFilter } = resolveTasteGroups(
-		groupsForTaste,
-		state.tasteGroups,
-	)
+	const { tasteGroups, tasteFilter } = resolveTasteGroups(groupsForTaste, state.tasteGroups)
+	// Ranked searches still include Dropped shows. Only exclude explicit Not interested marks.
+	const showNotInterested = Boolean(input.showNotInterested && ctx.notInterested.size)
+	const keep = searching
+		? !showNotInterested && ctx.notInterested.size
+			? (key: TitleKey) => !ctx.notInterested.has(key)
+			: undefined
+		: showNotInterested
+			? (key: TitleKey) => !ctx.hidden.has(key) || ctx.notInterested.has(key)
+			: undefined
 	// A search's read preferences order its list (the composed order, served under "relevance") instead of filtering
 	// it. The composition sees the same hard rules as the list below.
 	const served =
 		ranked && input.preferences?.list.length
 			? await preferenceList(ctx, {
+					keep,
 					ranked,
 					original: input.preferences.original,
 					identities: input.preferences.identities,
@@ -210,7 +204,8 @@ export async function getDiscoverResults(
 			originCounts: input.originCounts,
 			scoresCounts: input.scoresCounts,
 			universe: served.universe ?? "catalog",
-			includeNotInterested: searching,
+			includeNotInterested: searching || showNotInterested,
+			keep,
 			state: served.state,
 			sort: served.sort,
 			taste: savedTaste,
@@ -244,6 +239,7 @@ export async function getDiscoverResults(
 			? filterTitles({
 					universe: "catalog",
 					includeNotInterested: true,
+					keep,
 					state: served.state,
 					sort: "popular",
 					taste: savedTaste,
@@ -255,7 +251,9 @@ export async function getDiscoverResults(
 	])
 	// Top rated served as the composed order still reads as Top rated.
 	const result =
-		served.sort === sort ? computed : { ...computed, sortUsed: computed.sortUsed === "relevance" ? sort : computed.sortUsed }
+		served.sort === sort
+			? computed
+			: { ...computed, sortUsed: computed.sortUsed === "relevance" ? sort : computed.sortUsed }
 	// With Best match the order is the taste match already: For you has nothing to blend.
 	const applied = result.moved !== undefined
 	const scope = eligible ? scopeOf(eligible, result.keys) : undefined
@@ -264,9 +262,7 @@ export async function getDiscoverResults(
 	// Cards show rating badges only while an age limit is on, in the filter's resolved rating country.
 	const ladder = state.ageLimit === undefined ? null : result.ladder
 	const explanation =
-		applied && !searching
-			? { leanings: taste.leanings(LEANINGS), ratings: taste.ratings }
-			: null
+		applied && !searching ? { leanings: taste.leanings(LEANINGS), ratings: taste.ratings } : null
 
 	const from = (page - 1) * DISCOVER_PAGE_SIZE
 	const keys = all.slice(from, from + DISCOVER_PAGE_SIZE)
@@ -277,9 +273,7 @@ export async function getDiscoverResults(
 			? null
 			: recordListExposure(ctx, {
 					surface: "discover",
-					ordering: personalOrder?.todayFirst100
-						? "personal-order"
-						: "taste-v2",
+					ordering: personalOrder?.todayFirst100 ? "personal-order" : "taste-v2",
 					flags: {},
 					personalOrder,
 					sort: result.sortUsed,
@@ -308,6 +302,8 @@ export async function getDiscoverResults(
 		forYou: { on: input.forYou, applied, status, ratings: taste.ratings },
 		explanation,
 		searching,
+		hasNotInterested: ctx.notInterested.size > 0,
+		showNotInterested,
 		...(scope ? { scope } : {}),
 	}
 }
@@ -368,9 +364,7 @@ export async function getForYouPreview(
 		keys: result.keys,
 		percentiles: taste
 			.percentile(result.keys)
-			.map((percentile) =>
-				percentile === null ? -1 : Math.round(percentile * 1e4) / 1e4,
-			),
+			.map((percentile) => (percentile === null ? -1 : Math.round(percentile * 1e4) / 1e4)),
 		liked: taste.liked,
 		scores,
 	}
@@ -388,17 +382,12 @@ export function discoverFilterDefaults(_ctx: ViewerContext) {
 export function readyToWatchDefaults(ctx: ViewerContext) {
 	return {
 		onMyServices: ctx.services.length > 0,
-		notSeenYet:
-			ctx.viewer.kind === "member" ||
-			ctx.viewer.progress.interactions.length > 0,
+		notSeenYet: ctx.viewer.kind === "member" || ctx.viewer.progress.interactions.length > 0,
 	}
 }
 
 /** The switch for a request: the URL's `foryou` (0 or 1) wins, else the viewer's saved setting (on for guests). */
-export function forYouFromParams(
-	params: URLSearchParams,
-	ctx: ViewerContext,
-): boolean {
+export function forYouFromParams(params: URLSearchParams, ctx: ViewerContext): boolean {
 	const value = params.get("foryou")
 	return value === "0" || value === "1" ? value === "1" : ctx.forYou
 }

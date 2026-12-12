@@ -9,7 +9,14 @@
 // - "you" goes under 6.5rem (104 px), read out only;
 // - the M look from 6.5rem, the S look under it (never the L look); the GoodWatch logo only beside a lone GoodWatch
 //   number, from 8rem.
-import { BookmarkIcon, EyeIcon, PauseIcon, PlayIcon, XMarkIcon } from "@heroicons/react/20/solid"
+import {
+	BookmarkIcon,
+	EyeIcon,
+	NoSymbolIcon,
+	PauseIcon,
+	PlayIcon,
+	XMarkIcon,
+} from "@heroicons/react/20/solid"
 import gwLogo from "~/img/goodwatch-logo.webp?no-inline"
 import type { Score } from "~/server/scores.server"
 import { assetUrl } from "~/utils/asset-url"
@@ -29,6 +36,7 @@ const vibe = (score: number) =>
 	getVibeColorValue(Math.max(1, Math.min(10, Math.round(score))) as Score)
 
 const MARK_LOOK: Record<PillMark, { Icon: typeof PlayIcon; tint: string; name: string }> = {
+	hidden: { Icon: NoSymbolIcon, tint: "text-pink-400", name: "Not interested" },
 	want: {
 		Icon: BookmarkIcon,
 		tint: "text-amber-400",
@@ -43,7 +51,14 @@ const MARK_LOOK: Record<PillMark, { Icon: typeof PlayIcon; tint: string; name: s
 /** The icon of a pill mark, for other surfaces that show the same state. */
 export function PillMarkIcon({ mark, className = "" }: { mark: PillMark; className?: string }) {
 	const { Icon, tint, name } = MARK_LOOK[mark]
-	return <Icon className={`shrink-0 ${tint} ${className}`} aria-label={name} role="img" />
+	return (
+		<Icon
+			className={`shrink-0 ${tint} ${className}`}
+			aria-label={name}
+			aria-hidden={false}
+			role="img"
+		/>
+	)
 }
 
 // Each part's classes per size; "auto" steps through them with the card's container queries (S < 6.5rem ≤ M < 11rem ≤ L).

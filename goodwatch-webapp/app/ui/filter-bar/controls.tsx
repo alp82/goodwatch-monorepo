@@ -11,6 +11,7 @@ import {
 	EyeIcon,
 	EyeSlashIcon,
 	GlobeAltIcon,
+	NoSymbolIcon,
 	PlusIcon,
 } from "@heroicons/react/20/solid"
 import { AnimatePresence, motion } from "framer-motion"
@@ -177,18 +178,35 @@ export function ServicesControl({
 /** "−53", or "−1.2k" past a thousand, so the slot keeps its width. */
 export const hiddenShort = (n: number) => `−${compactCount(n)}`
 
-/**
- * Not seen yet: a labeled switch that says how many titles it hides (seen, and marked Not interested), when the
- * surface counts them.
- */
-export function NotSeenSwitch({
+export function ShowNotInterestedSwitch({
 	on,
-	hides = null,
 	onChange,
-	size = "md",
-	compact = false,
-	className = "",
 }: {
+	on: boolean
+	onChange: (on: boolean) => void
+}) {
+	return (
+		<label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-gray-300 hover:text-white">
+			<input
+				type="checkbox"
+				checked={on}
+				onChange={(event) => onChange(event.currentTarget.checked)}
+				className="size-4 cursor-pointer accent-pink-500"
+			/>
+			Show not interested
+		</label>
+	)
+}
+
+export function NotSeenSwitch(props: HistorySwitchProps) {
+	return <HistorySwitch {...props} kind="unseen" />
+}
+
+export function ShowNotInterestedPill(props: Pick<HistorySwitchProps, "on" | "onChange">) {
+	return <HistorySwitch {...props} kind="notInterested" size="sm" />
+}
+
+interface HistorySwitchProps {
 	on: boolean
 	hides?: number | null
 	onChange: (on: boolean) => void
@@ -196,7 +214,18 @@ export function NotSeenSwitch({
 	/** Below 1280 px only the eye and the switch show, so a full row stays on one line. */
 	compact?: boolean
 	className?: string
-}) {
+}
+
+function HistorySwitch({
+	kind,
+	on,
+	hides = null,
+	onChange,
+	size = "md",
+	compact = false,
+	className = "",
+}: HistorySwitchProps & { kind: "unseen" | "notInterested" }) {
+	const label = kind === "unseen" ? "Not seen yet" : "Show not interested"
 	const shown = on && hides ? hides : 0
 	const sm = size === "sm"
 	return (
@@ -204,19 +233,19 @@ export function NotSeenSwitch({
 			type="button"
 			role="switch"
 			aria-checked={on}
-			aria-label={
-				shown ? `Not seen yet, hides ${shown.toLocaleString("en")} titles` : "Not seen yet"
-			}
+			aria-label={shown ? `${label}, hides ${shown.toLocaleString("en")} titles` : label}
 			whileTap={TAP}
 			onClick={() => onChange(!on)}
 			className={`relative flex shrink-0 items-center gap-2 text-sm font-bold whitespace-nowrap cursor-pointer outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber-400 ${sm ? "h-9 px-3" : compact ? "h-12 px-3.5 xl:w-56" : "h-12 w-56 px-3.5"} ${SHELL} ${on ? "text-white" : "text-gray-400 hover:text-gray-200"} ${className}`}
 		>
-			{on ? (
+			{kind === "notInterested" ? (
+				<NoSymbolIcon className={`h-4 w-4 shrink-0 ${on ? "text-pink-400" : ""}`} aria-hidden />
+			) : on ? (
 				<EyeSlashIcon className="h-4 w-4 shrink-0 text-blue-400" />
 			) : (
 				<EyeIcon className="h-4 w-4 shrink-0" />
 			)}
-			<span className={`flex-1 text-left ${compact ? "max-xl:sr-only" : ""}`}>Not seen yet</span>
+			<span className={`flex-1 text-left ${compact ? "max-xl:sr-only" : ""}`}>{label}</span>
 			{/* The small size has no fixed slot: the count shows only on a surface that counts. */}
 			{(!sm || hides !== null) && (
 				<span

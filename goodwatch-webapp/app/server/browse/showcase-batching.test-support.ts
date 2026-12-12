@@ -118,7 +118,11 @@ const bandCatalog = {
 	mood: [{ ...tense, id: "tense", label: "Tense" }],
 	genre: [{ ...comedy, id: "Comedy", label: "Comedy" }],
 } as Catalog
-const bandViewer = { ...guestContext(undefined, "US"), seen: new Set([keys[2]]) }
+const bandViewer = {
+	...guestContext(undefined, "US"),
+	seen: new Set([keys[2]]),
+	notInterested: new Set([keys[3]]),
+}
 const bandAtlas = () =>
 	new Places(bandBase, bandCatalog, bandViewer, "us", new Map(), async (ids) =>
 		ids.map(
@@ -141,6 +145,13 @@ assert.deepEqual(titleKeys(await atlas.list([tense], { level: "full" })), expect
 assert.deepEqual(
 	titleKeys(await atlas.list([tense], { level: "touch", unseen: true })),
 	touch.filter((key) => key !== keys[2]),
+)
+const filtered = await atlas.list([tense], { level: "touch", hideNotInterested: true, size: 2 })
+assert.equal(filtered.total, touch.length - 1)
+assert.deepEqual(titleKeys(filtered), touch.filter((key) => key !== keys[3]).slice(0, 2))
+assert.deepEqual(
+	titleKeys(await atlas.list([tense], { level: "touch", unseen: true, hideNotInterested: true })),
+	touch.filter((key) => key !== keys[2] && key !== keys[3]),
 )
 assert.equal(scoresRead, count, "each fingerprint is read once for the three bands")
 const evens = rows.filter((r) => r % 2 === 0)

@@ -698,6 +698,7 @@ export class Places {
 			page?: number
 			mine?: boolean
 			unseen?: boolean
+			hideNotInterested?: boolean
 			level?: Level
 			venn?: Venn
 			kindId?: string
@@ -719,6 +720,8 @@ export class Places {
 		if (opts.kindId) rows = this.kindRows(sorted).find((k) => k.id === opts.kindId)?.rows ?? rows
 		const facts = c.facts
 		if (opts.year && facts) rows = rows.filter((r) => facts.releaseYears[r] === opts.year)
+		if (opts.hideNotInterested && this.ctx.notInterested.size)
+			rows = rows.filter((r) => !this.ctx.notInterested.has(this.keyOf(r)))
 		if (opts.unseen) rows = rows.filter((r) => !this.ctx.seen.has(this.keyOf(r)))
 		if (opts.mine && this.ctx.services.length) {
 			const services = countryServices(this.ctx.country)

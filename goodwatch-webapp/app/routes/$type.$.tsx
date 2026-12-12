@@ -1,3 +1,4 @@
+import { showsNotInterested } from "~/domain/show-not-interested"
 import { categoryPagePath } from "~/domain/browse/window"
 import { boundedFilterLoader } from "~/server/filter-loader.server"
 // Every Browse address below a kind (`/movies/moods/cozy`, `/all/moods/cozy/comedy?with=trope:final-girl`,
@@ -132,6 +133,9 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	// The tropes index and a single trope's page (a trope blended with anything else is a place page).
 	const tropes = await tropesRoute(atlas, address, url.searchParams)
 	if (tropes) return tropes
+
+	if (atlas.viewer.member && address.view === "place" && atlas.ctx.notInterested.size)
+		address.hideNotInterested = !showsNotInterested(request.headers.get("Cookie"))
 
 	if (isPlacePage(address)) {
 		const args = { request, url, address, atlas }

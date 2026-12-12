@@ -1,11 +1,7 @@
 // One of Your lists as a switch: NotSeenSwitch's look at its small size (the shell, an icon, the label, what it hides,
 // the blue knob), plus an amber outline while on and a lock in place of the icon for guests. NotSeenSwitch itself is
 // tied to its own label and eye icons and has no lock, so the pill shares its classes instead.
-import {
-	EyeIcon,
-	EyeSlashIcon,
-	LockClosedIcon,
-} from "@heroicons/react/20/solid"
+import { EyeIcon, EyeSlashIcon, LockClosedIcon, NoSymbolIcon } from "@heroicons/react/20/solid"
 import { BookmarkIcon } from "@heroicons/react/24/solid"
 import { motion } from "framer-motion"
 import { hiddenShort } from "~/ui/filter-bar/controls"
@@ -14,8 +10,10 @@ import type { ListId } from "./you-choices"
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
 
-function ListIcon({ id }: { id: ListId }) {
+function ListIcon({ id }: { id: ListId | "showNotInterested" }) {
 	const className = "h-4 w-4 shrink-0"
+	if (id === "showNotInterested")
+		return <NoSymbolIcon className={`${className} text-pink-400`} aria-hidden />
 	if (id === "notSeenYet")
 		return <EyeSlashIcon className={`${className} text-blue-400`} aria-hidden />
 	if (id === "seenBefore")
@@ -31,7 +29,7 @@ export function ListPill({
 	onChange,
 	locked,
 }: {
-	id: ListId
+	id: ListId | "showNotInterested"
 	label: string
 	on: boolean
 	/** What the switch hides from this list; null shows no count. */
@@ -47,11 +45,7 @@ export function ListPill({
 			type="button"
 			role="switch"
 			aria-checked={lit}
-			aria-label={
-				lit && count
-					? `${label}, hides ${count.toLocaleString("en")} titles`
-					: label
-			}
+			aria-label={lit && count ? `${label}, hides ${count.toLocaleString("en")} titles` : label}
 			disabled={locked}
 			whileTap={locked ? undefined : TAP}
 			onClick={() => onChange(!on)}
@@ -69,10 +63,7 @@ export function ListPill({
 				className={`pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-amber-400/70 transition-opacity duration-200 ${lit ? "opacity-100" : "opacity-0"}`}
 			/>
 			{locked ? (
-				<LockClosedIcon
-					className="h-3.5 w-3.5 shrink-0 text-amber-500/70"
-					aria-hidden
-				/>
+				<LockClosedIcon className="h-3.5 w-3.5 shrink-0 text-amber-500/70" aria-hidden />
 			) : (
 				<ListIcon id={id} />
 			)}
@@ -85,10 +76,7 @@ export function ListPill({
 					{hiddenShort(count)}
 				</span>
 			)}
-			<Knob
-				on={lit}
-				onClass="bg-blue-600 shadow-[0_0_14px_rgba(37,99,235,.6)]"
-			/>
+			<Knob on={lit} onClass="bg-blue-600 shadow-[0_0_14px_rgba(37,99,235,.6)]" />
 		</motion.button>
 	)
 }

@@ -104,6 +104,7 @@ interface ListOpts {
 	page?: number
 	mine?: boolean
 	unseen?: boolean
+	hideNotInterested?: boolean
 	kindId?: string
 	size?: number
 }
@@ -208,7 +209,7 @@ export async function loadPlacePage(args: BrowseLoadArgs): Promise<PlacePageData
 }
 
 async function placeData(args: BrowseLoadArgs): Promise<BuiltPlacePage> {
-	if (args.url.search) return buildPlacePage(args)
+	if (args.url.search || args.address.hideNotInterested) return buildPlacePage(args)
 	let complete = true
 	return cachedPage(args.atlas, {
 		name: "place",
@@ -252,6 +253,7 @@ async function buildPlacePage(args: BrowseLoadArgs): Promise<BuiltPlacePage> {
 		address.kind_ ||
 		address.mine ||
 		address.unseen ||
+		address.hideNotInterested ||
 		address.sort ||
 		extra.length
 	)
@@ -259,7 +261,11 @@ async function buildPlacePage(args: BrowseLoadArgs): Promise<BuiltPlacePage> {
 		const much = dz.dials.filter((d) => d.kind === "much")
 		const intensityTrait = much.length ? atlas.intensityTrait(parts) : null
 		const keys = [...(intensityTrait ? [intensityTrait.key] : []), ...AXIS_KEYS]
-		const opts = { mine: address.mine, unseen: address.unseen }
+		const opts = {
+			mine: address.mine,
+			unseen: address.unseen,
+			hideNotInterested: address.hideNotInterested,
+		}
 		const own = await listOf(atlas, parts, extra, {
 			...opts,
 			sort: address.sort,
@@ -377,6 +383,7 @@ async function buildPlacePage(args: BrowseLoadArgs): Promise<BuiltPlacePage> {
 			sort: address.sort,
 			mine: address.mine,
 			unseen: address.unseen,
+			hideNotInterested: address.hideNotInterested,
 			kindId: address.kind_,
 		},
 		at,

@@ -802,6 +802,7 @@ export async function loadPlaceDials(
 		page: address.page,
 		mine: address.mine,
 		unseen: address.unseen,
+		hideNotInterested: address.hideNotInterested,
 		kindId: address.kind_,
 		size: 24,
 	})

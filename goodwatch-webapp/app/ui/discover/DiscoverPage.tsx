@@ -1,3 +1,8 @@
+import {
+	withNotInterested,
+	showsNotInterested,
+	saveShowNotInterested,
+} from "~/domain/show-not-interested"
 import { exactSearchParams } from "~/domain/exact-search"
 // Discover, browsing and searching on one page: the static title, the controls in Easy or Advanced (DiscoverControls,
 // with the panel or phone sheet the filter bar opens), and the grid of title cards, loaded 40 at a time as the person scrolls. The grid
@@ -268,8 +273,12 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 	}, [namesTitle, switchedOn])
 
 	// The results: the list's filters, the read preferences that order it, the original pool, and the search's scope.
+	const [showNotInterested, setShowNotInterested] = useState(
+		initial?.pages[0]?.showNotInterested ?? false,
+	)
+	useEffect(() => setShowNotInterested(showsNotInterested(document.cookie)), [])
 	const listQuery = useMemo(() => {
-		if (!searching || !plan) return filters.query
+		if (!searching || !plan) return withNotInterested(filters.query, showNotInterested)
 		const out = new URLSearchParams(filterQuery(listState, filters.sort, filters.defaults))
 		if (!catalogue && plan.preferences.length) out.set("prefer", preferencesParam(plan.preferences))
 		if (!catalogue && search.current?.originalSet)
@@ -277,11 +286,13 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 		if (!catalogue && search.current?.identitySet)
 			out.set("identitySet", search.current.identitySet)
 		if (!catalogue) out.set("scope", "1")
+		if (showNotInterested) out.set("showNotInterested", "1")
 		return out.toString()
 	}, [
 		searching,
 		plan,
 		catalogue,
+		showNotInterested,
 		filters.query,
 		filters.sort,
 		filters.defaults,
@@ -605,6 +616,15 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 		)
 	const page = useMemo<DiscoverPageContext>(
 		() => ({
+			notInterested: first?.hasNotInterested
+				? {
+						show: showNotInterested,
+						set: (on) => {
+							saveShowNotInterested(on)
+							setShowNotInterested(on)
+						},
+					}
+				: undefined,
 			scope,
 			searchSet,
 			originalSet: searching && !catalogue ? search.current?.originalSet : undefined,
@@ -617,6 +637,8 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 			guest: guest ?? null,
 		}),
 		[
+			first?.hasNotInterested,
+			showNotInterested,
 			scope,
 			searchSet,
 			catalogue,

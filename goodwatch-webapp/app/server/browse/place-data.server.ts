@@ -401,6 +401,7 @@ export async function loadPlaceContent(atlas: Places, address: Address) {
 			page: address.page,
 			mine: address.mine,
 			unseen: address.unseen,
+			hideNotInterested: address.hideNotInterested,
 			level: address.level,
 			kindId: address.kind_,
 		}),

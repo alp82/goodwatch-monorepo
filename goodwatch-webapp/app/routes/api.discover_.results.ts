@@ -1,8 +1,4 @@
-import {
-	type ActionFunctionArgs,
-	type LoaderFunctionArgs,
-	json,
-} from "@remix-run/node"
+import { type ActionFunctionArgs, type LoaderFunctionArgs, json } from "@remix-run/node"
 import { useQuery } from "@tanstack/react-query"
 import { z } from "zod"
 import { preferencesFromParam } from "~/domain/search-preferences"
@@ -55,11 +51,7 @@ const headers = { "Cache-Control": "private, no-store" }
 
 const invalid = (error: string) => json({ error }, { status: 400, headers })
 
-async function respond(
-	request: Request,
-	guest?: GuestProgress,
-	bodyRanked?: number[],
-) {
+async function respond(request: Request, guest?: GuestProgress, bodyRanked?: number[]) {
 	const startedAt = performance.now()
 	const ctx = await getViewerContext(request, guest)
 	const contextMs = performance.now() - startedAt
@@ -83,6 +75,7 @@ async function respond(
 			lengthCounts: counts?.includes("length"),
 			originCounts: counts?.includes("origin"),
 			scoresCounts: counts?.includes("scores"),
+			showNotInterested: params.get("showNotInterested") === "1",
 			state: filterStateFromParams(params, discoverFilterDefaults(ctx)),
 			sort: sortFromParams(params, ranked !== undefined),
 			ranked,
@@ -149,24 +142,19 @@ export function useDiscoverResults({
 	if (forYou !== undefined) params.set("foryou", forYou ? "1" : "0")
 	if (counts.length) params.set("counts", counts.join(","))
 	const { locale } = useLocale()
-	const url = mediaLanguageUrl(
-		`/api/discover/results?${params}`,
-		locale.language,
-	)
+	const url = mediaLanguageUrl(`/api/discover/results?${params}`, locale.language)
 	return useQuery<DiscoverResultsResponse>({
 		queryKey: ["discover-results", url, guest ? "guest" : "member"],
 		queryFn: async ({ signal }) => {
 			const response = await discoverFetch(url, guest, signal)
-			if (!response.ok)
-				throw new Error(`Discover results failed: ${response.status}`)
+			if (!response.ok) throw new Error(`Discover results failed: ${response.status}`)
 			return response.json()
 		},
 		placeholderData: (previous, previousQuery) =>
 			typeof previousQuery?.queryKey[1] === "string" &&
-			new URL(
-				previousQuery.queryKey[1],
-				"https://goodwatch.invalid",
-			).searchParams.get("displayLanguage") === locale.language
+			new URL(previousQuery.queryKey[1], "https://goodwatch.invalid").searchParams.get(
+				"displayLanguage",
+			) === locale.language
 				? previous
 				: undefined,
 		enabled,

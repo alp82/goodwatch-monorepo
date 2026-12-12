@@ -16,6 +16,7 @@ const { createRoot } = await import("react-dom/client")
 const { AuthContext } = await import("~/utils/auth")
 const { guestUserData, updateGuestInteraction } = await import("~/utils/guest-progress")
 const { PosterMarksProvider, useTitleMarks } = await import("./marks")
+const { TitleScorePill } = await import("./ScorePill")
 const client = new QueryClient({
 	defaultOptions: { queries: { staleTime: Infinity, retry: false } },
 })
@@ -34,6 +35,7 @@ function Page({ user }: { user: User | null }) {
 				<PosterMarksProvider>
 					<Mark />
 					<Mark />
+					<TitleScorePill mediaType="movie" tmdbId={43} goodwatch={null} />
 				</PosterMarksProvider>
 			</QueryClientProvider>
 		</AuthContext.Provider>
@@ -59,6 +61,15 @@ try {
 		await new Promise((resolve) => setTimeout(resolve, 5))
 	})
 	assert.equal(host.textContent, "99")
+	await act(async () => {
+		const data = guestUserData([])
+		data.notInterested["movie-43"] = { updatedAt: new Date() }
+		client.setQueryData(key, data)
+		await new Promise((resolve) => setTimeout(resolve, 5))
+	})
+	assert.ok(
+		host.querySelector('[data-score-pill] svg[aria-label="Not interested"][aria-hidden="false"]'),
+	)
 } finally {
 	await act(async () => root.unmount())
 	client.clear()

@@ -1,12 +1,15 @@
 // Steering: every way to tailor a place page's list, as one model the steer rows draw. A way to steer is a row: a plain question, its
 // value when set, and a control that fits it (a dial, the kinds as share bars, the decades as a bar strip you can
 // drag across, the countries as their shapes). Whatever is set also shows as a pill over the grid, where it acts.
+import { saveShowNotInterested } from "~/domain/show-not-interested"
+import { ShowNotInterestedSwitch } from "~/ui/filter-bar/controls"
 import { Link, useNavigate } from "@remix-run/react"
 import { AnimatePresence, motion } from "framer-motion"
 import {
 	CalendarIcon,
 	ChatBubbleBottomCenterTextIcon,
 	EyeSlashIcon,
+	NoSymbolIcon,
 	FilmIcon,
 	PlusIcon,
 	TagIcon,
@@ -322,6 +325,25 @@ export function useSteer(
 			: "Pick your services once, then steer by them.",
 		group: "you",
 	}
+	const changeHidden = (on: boolean) => {
+		saveShowNotInterested(on)
+		navigate(link(address), { preventScrollReset: true })
+	}
+	const hiddenRow: SteerRow | null =
+		address.hideNotInterested !== undefined
+			? {
+					id: "not-interested",
+					question: "Not interested?",
+					glyph: <NoSymbolIcon className="size-4" aria-hidden />,
+					value: !address.hideNotInterested ? "Show not interested" : null,
+					clear: () => changeHidden(false),
+					control: (
+						<ShowNotInterestedSwitch on={!address.hideNotInterested} onChange={changeHidden} />
+					),
+					hint: "Include titles you marked Not interested.",
+					group: "you",
+				}
+			: null
 	const seenRow: SteerRow = {
 		id: "seen",
 		question: "Seen it already?",
@@ -425,9 +447,11 @@ export function useSteer(
 		...addRows,
 		watchRow,
 		seenRow,
+		hiddenRow,
 	].filter((r): r is SteerRow => Boolean(r))
 	const on = rows.filter((r) => r.value != null)
 	const clearAll = () => {
+		if (address.hideNotInterested === false) saveShowNotInterested(false)
 		tuner.reset()
 		navigate(to(cleared(address)), { replace: true, preventScrollReset: true })
 	}
