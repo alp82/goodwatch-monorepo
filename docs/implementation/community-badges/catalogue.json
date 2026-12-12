@@ -1,6 +1,6 @@
 {
  "generated": "2026-12-12",
- "source": "owner picks 189 of 220 (188 picked + 1 added)",
+ "source": "owner picks: 187 kept + 1 added, answers Q54-Q58 applied",
  "tiers": [
   "Common",
   "Uncommon",
@@ -219,7 +219,7 @@
   {
    "id": "feature-your-style",
    "family": "feature",
-   "name": "Your style",
+   "name": "My style",
    "condition": "Score titles you found using the Style filter.",
    "steps": [
     {
@@ -1148,7 +1148,7 @@
    "id": "feature-see-the-pattern",
    "family": "feature",
    "name": "See the pattern",
-   "condition": "Open the Episode grid's Consistency view for a show you're Watching, then watch its Next episode.",
+   "condition": "Open the Episode grid for a show you're Watching, then watch its Next episode.",
    "steps": [
     {
      "step": 1,
@@ -1175,7 +1175,7 @@
    "check": "W",
    "backfill": "none",
    "added_by_owner": false,
-   "note": "The Episode grid has no Consistency view yet."
+   "note": ""
   },
   {
    "id": "feature-your-story-threads",
@@ -1515,7 +1515,7 @@
    "id": "taste-took-a-chance",
    "family": "taste",
    "name": "Risky click",
-   "condition": "Score titles that had a <50% taste match for you when you scored them.",
+   "condition": "Score titles that had a taste match below 60% for you when you scored them.",
    "steps": [
     {
      "step": 5,
@@ -1538,13 +1538,13 @@
    "check": "W",
    "backfill": "partial",
    "added_by_owner": false,
-   "note": "Match runs 50 to 99, so under 50% can't happen (open question)."
+   "note": ""
   },
   {
    "id": "taste-happy-surprise",
    "family": "taste",
    "name": "Happy surprise",
-   "condition": "Give an 8 or higher to titles that had a <50% taste match for you.",
+   "condition": "Give an 8 or higher to titles that had a taste match below 60% for you.",
    "steps": [
     {
      "step": 1,
@@ -1567,7 +1567,7 @@
    "check": "W",
    "backfill": "partial",
    "added_by_owner": false,
-   "note": "Match runs 50 to 99, so under 50% can't happen (open question)."
+   "note": ""
   },
   {
    "id": "taste-time-traveler",
@@ -1696,7 +1696,7 @@
   {
    "id": "taste-know-your-taste",
    "family": "taste",
-   "name": "Know your taste",
+   "name": "Know my taste",
    "condition": "Explore your taste portrait and taste fingerprint, then score a title you discovered through your taste.",
    "steps": [
     {
@@ -1832,11 +1832,11 @@
      "rarity": "Rare"
     },
     {
-     "step": 15,
+     "step": 13,
      "rarity": "Rare"
     },
     {
-     "step": 20,
+     "step": 16,
      "rarity": "Epic"
     }
    ],
@@ -1848,7 +1848,7 @@
    "check": "W",
    "backfill": "full",
    "added_by_owner": false,
-   "note": "16 moods exist; the 20 step can't be reached."
+   "note": ""
   },
   {
    "id": "taste-big-ideas",
@@ -1857,19 +1857,19 @@
    "condition": "Find a different title you like for each of several themes.",
    "steps": [
     {
-     "step": 5,
+     "step": 3,
      "rarity": "Uncommon"
     },
     {
-     "step": 15,
+     "step": 6,
      "rarity": "Rare"
     },
     {
-     "step": 30,
+     "step": 10,
      "rarity": "Rare"
     },
     {
-     "step": 50,
+     "step": 14,
      "rarity": "Epic"
     }
    ],
@@ -1881,7 +1881,7 @@
    "check": "W",
    "backfill": "full",
    "added_by_owner": false,
-   "note": "14 themes exist; steps above 14 can't be reached."
+   "note": ""
   },
   {
    "id": "taste-different-approaches",
@@ -1890,19 +1890,19 @@
    "condition": "Find a different title you like for each of several styles.",
    "steps": [
     {
-     "step": 5,
+     "step": 3,
      "rarity": "Uncommon"
     },
     {
+     "step": 5,
+     "rarity": "Rare"
+    },
+    {
+     "step": 8,
+     "rarity": "Rare"
+    },
+    {
      "step": 10,
-     "rarity": "Rare"
-    },
-    {
-     "step": 20,
-     "rarity": "Rare"
-    },
-    {
-     "step": 30,
      "rarity": "Epic"
     }
    ],
@@ -1914,7 +1914,7 @@
    "check": "W",
    "backfill": "full",
    "added_by_owner": false,
-   "note": "10 styles exist; steps above 10 can't be reached."
+   "note": ""
   },
   {
    "id": "taste-story-explorer",
@@ -2048,7 +2048,7 @@
    "id": "taste-silent-stories",
    "family": "taste",
    "name": "Sound of Silence",
-   "condition": "Score silent movies released before 1930.",
+   "condition": "Score movies released before 1928.",
    "steps": [
     {
      "step": 1,
@@ -2071,11 +2071,11 @@
    "secret": false,
    "why": "Introduces early movie history to curious members.",
    "data_today": "partial",
-   "needs": "S, TF (needs a silent flag)",
+   "needs": "S, TF",
    "check": "W",
    "backfill": "full",
    "added_by_owner": false,
-   "note": "Needs a silent-film flag in the catalog."
+   "note": ""
   },
   {
    "id": "taste-winners-circle",
@@ -2441,7 +2441,7 @@
    "id": "shows-short-stories",
    "family": "shows",
    "name": "Quick and intense",
-   "condition": "Bring a miniseries to Seen by tracking all its regular episodes.",
+   "condition": "Bring a show with one season and at most 10 episodes that has ended to Seen by tracking all its regular episodes.",
    "steps": [
     {
      "step": 1,
@@ -2464,11 +2464,11 @@
    "secret": false,
    "why": "Encourages members to try self-contained shows and track the whole story.",
    "data_today": "partial",
-   "needs": "WL, TF (needs a miniseries flag)",
+   "needs": "WL, TF",
    "check": "W",
    "backfill": "full",
    "added_by_owner": false,
-   "note": "Needs a miniseries flag in the catalog."
+   "note": ""
   },
   {
    "id": "shows-through-every-season",
@@ -2506,7 +2506,7 @@
   {
    "id": "words-in-your-words",
    "family": "words",
-   "name": "In your words",
+   "name": "In my words",
    "condition": "Write reviews of at least 60 characters on different titles you score.",
    "steps": [
     {
@@ -2543,27 +2543,6 @@
    "backfill": "full",
    "added_by_owner": false,
    "note": ""
-  },
-  {
-   "id": "words-compared-tastes",
-   "family": "words",
-   "name": "Compared tastes",
-   "condition": "Open a Compare tastes page with another member.",
-   "steps": [
-    {
-     "step": 1,
-     "rarity": "Common"
-    }
-   ],
-   "unit": "",
-   "secret": false,
-   "why": "Dropped by the owner; shown only so the draft list is complete.",
-   "data_today": "exists",
-   "needs": "ACT (feature)",
-   "check": "W",
-   "backfill": "none",
-   "added_by_owner": false,
-   "note": "Q37 dropped it; picked again (open question)."
   },
   {
    "id": "words-safe-to-read",
@@ -2844,7 +2823,7 @@
      "rarity": "Rare"
     },
     {
-     "step": 10,
+     "step": 7,
      "rarity": "Epic"
     }
    ],
@@ -2856,28 +2835,24 @@
    "check": "W",
    "backfill": "none",
    "added_by_owner": false,
-   "note": "7 card themes exist; the 10 step can't be reached."
+   "note": ""
   },
   {
    "id": "lists-many-subjects",
    "family": "lists",
    "name": "Lots to talk about",
-   "condition": "Make share lists about different topics with at least three fresh picks in each list.",
+   "condition": "Make share lists from different suggested topics with at least three fresh picks in each list.",
    "steps": [
     {
      "step": 3,
      "rarity": "Rare"
     },
     {
-     "step": 10,
+     "step": 5,
      "rarity": "Epic"
     },
     {
-     "step": 25,
-     "rarity": "Epic"
-    },
-    {
-     "step": 50,
+     "step": 8,
      "rarity": "Legendary"
     }
    ],
@@ -2889,7 +2864,7 @@
    "check": "W",
    "backfill": "partial",
    "added_by_owner": false,
-   "note": "8 suggested topics exist; own titles need a topic grouping."
+   "note": ""
   },
   {
    "id": "lists-a-good-list",
@@ -4154,7 +4129,7 @@
   {
    "id": "growth-found-through-you",
    "family": "growth",
-   "name": "Found through you",
+   "name": "Found through me",
    "condition": "Have visitors discover GoodWatch through your public profile and join with 10 scored titles.",
    "steps": [
     {
@@ -4538,7 +4513,7 @@
    "id": "apps-discord-connected",
    "family": "apps",
    "name": "Discord connected",
-   "condition": "Link Discord with /link and use /score or /seen for a title.",
+   "condition": "Link Discord with /link and use /rate or /seen for a title.",
    "steps": [
     {
      "step": 1,
@@ -4553,7 +4528,7 @@
    "check": "W",
    "backfill": "partial",
    "added_by_owner": false,
-   "note": "The Discord bot has /rate, not /score."
+   "note": ""
   },
   {
    "id": "apps-together-on-discord",
@@ -4592,7 +4567,7 @@
    "id": "apps-card-on-discord",
    "family": "apps",
    "name": "Card on Discord",
-   "condition": "Share a /card that another linked Discord member uses to explore the title.",
+   "condition": "Share a title through the GoodWatch bot that another linked Discord member then opens.",
    "steps": [
     {
      "step": 1,
@@ -4619,7 +4594,7 @@
    "check": "E",
    "backfill": "none",
    "added_by_owner": false,
-   "note": "The Discord bot has no /card command."
+   "note": ""
   },
   {
    "id": "apps-server-host",
@@ -4691,7 +4666,7 @@
    "id": "apps-discord-picks",
    "family": "apps",
    "name": "Discord picks",
-   "condition": "Log a watch of a title suggested to you by /next, /discover or /similar.",
+   "condition": "Log a watch of a title suggested to you by /discover or /similar.",
    "steps": [
     {
      "step": 1,
@@ -4718,7 +4693,7 @@
    "check": "E",
    "backfill": "none",
    "added_by_owner": false,
-   "note": "/next answers with episodes, not titles."
+   "note": ""
   },
   {
    "id": "apps-server-neighbors",
@@ -4957,7 +4932,7 @@
    "id": "apps-anime-memories",
    "family": "apps",
    "name": "Anime memories",
-   "condition": "Bring scores or watch history for at least 10 titles into GoodWatch from MyAnimeList, AniList or AniDB.",
+   "condition": "Bring scores or watch history for at least 10 titles into GoodWatch from MyAnimeList or Kitsu.",
    "steps": [
     {
      "step": 1,
@@ -4972,7 +4947,7 @@
    "check": "E",
    "backfill": "full",
    "added_by_owner": false,
-   "note": "AniList and AniDB aren't import sources; MyAnimeList and Kitsu are."
+   "note": ""
   },
   {
    "id": "apps-carry-it-forward",
@@ -4998,7 +4973,7 @@
   {
    "id": "apps-yours-to-keep",
    "family": "apps",
-   "name": "Yours to keep",
+   "name": "Mine to keep",
    "condition": "Export your GoodWatch data after building a history of at least 10 titles.",
    "steps": [
     {
@@ -5014,7 +4989,7 @@
    "check": "W",
    "backfill": "none",
    "added_by_owner": false,
-   "note": "Export isn't built: Settings, Export is a placeholder."
+   "note": "Counts once Settings, Export ships (a placeholder today)."
   },
   {
    "id": "apps-all-together",
@@ -5242,7 +5217,7 @@
    "id": "time-finale-week",
    "family": "time",
    "name": "Finale week",
-   "condition": "Watch a show's series finale within seven days of airing after keeping up with at least three earlier episodes.",
+   "condition": "Watch the last episode of a show that has ended within seven days of airing after keeping up with at least three earlier episodes.",
    "steps": [
     {
      "step": 1,
@@ -5269,7 +5244,7 @@
    "check": "N",
    "backfill": "full",
    "added_by_owner": false,
-   "note": "Needs a series-finale flag in the catalog."
+   "note": ""
   },
   {
    "id": "time-day-one",
@@ -5940,7 +5915,7 @@
    "id": "rare-from-the-beginning",
    "family": "rare",
    "name": "On the pulse of time",
-   "condition": "Track a show's premiere in its first week and its series finale in its final week at least five years later.",
+   "condition": "Track a show's first episode in its first week and, at least five years later, the last episode of the ended show in its final week.",
    "steps": [
     {
      "step": 1,
@@ -5955,7 +5930,7 @@
    "check": "N",
    "backfill": "full",
    "added_by_owner": false,
-   "note": "Needs a series-finale flag in the catalog."
+   "note": ""
   },
   {
    "id": "community-coming-for-you",

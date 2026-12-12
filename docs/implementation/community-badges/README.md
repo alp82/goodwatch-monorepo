@@ -1,10 +1,10 @@
 # Community badges, recap and leaderboards
 
-Status: draft for the owner's approval. Owner answers Q32–Q38 and Q48–Q50 folded in; the owner's badge set from the
+Status: draft for the owner's approval. Owner answers Q32–Q38, Q48–Q50 and Q54–Q60 folded in; the owner's badge set from the
 badge ideas lab replaced the 13-badge draft on 2026-12-12. No GitHub issues yet.
 
 Source of truth for decisions: the community exploration brief (Achievements picks, Q9, Q14, Q24–Q26, Q29, Q30,
-R3.x), the owner's answers to this spec (Q32–Q38, Q48–Q50) and the owner's badge picks. Prototypes:
+R3.x), the owner's answers to this spec (Q32–Q38, Q48–Q50, Q54–Q60) and the owner's badge picks. Prototypes:
 `/prototype/community-achievements` (round 3, 84b037a09) and, for the earned banner, `/prototype/badge-earned` (local
 only, not on goodwatch.app).
 
@@ -50,11 +50,18 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Q36 | Weeks, months and seasons start in UTC. |
 | Q37 | No "Compared tastes" badge. |
 | Q38 | Existing members get one Inbox line when badges launch. |
-| Owner, badge lab | The badge set is the owner's 189 picks (188 of 219 ideas plus one added), names and conditions as written. |
+| Owner, badge lab | The badge set is the owner's picks (188 of 219 ideas plus one added), names and conditions as written. |
 | Owner, badge lab | Rarity belongs to each step, not to the badge. |
 | Owner, badge lab | Reaching a step should look exciting; work with pixelfx. |
 | Owner, badge lab | Every first review should have a chip, like TikTok's first-comment chip. |
 | Owner, badge lab | New tracking needs careful planning: what to add, how and when to check. Many metrics could also be PostHog properties. |
+| Q54 | Compared tastes stays dropped (as Q37): 188 badges. |
+| Q55 | "Risky click" and "Happy surprise" count a match below 60%, that is 50 to 59%. |
+| Q56 | Conditions that can't be met are fitted to what exists. |
+| Q57 | The first review chip marks both: a title's first review and a member's own first review. |
+| Q58 | Five names move to the first person. |
+| Q59 | The step display is prototyped before it's built. |
+| Q60 | Growth badges use a first-party anonymous visitor id only. |
 
 ## Glossary
 
@@ -69,8 +76,9 @@ Proposed entries for `CONTEXT.md`:
 
 ## Badges
 
-The owner's set from the badge ideas lab (2026-12-12): 188 of 219 ideas picked, plus one the owner added, so 189
-badges in 11 families. Names and conditions are the owner's, as written. The full set is in
+The owner's set from the badge ideas lab (2026-12-12): 188 of 219 ideas picked, plus one the owner added, less
+Compared tastes (Q54), so 188 badges in 11 families. Names and conditions are the owner's, with the fixes of Q55, Q56
+and Q58. The full set is in
 [catalogue.md](catalogue.md), grouped by family, with each step's rarity, the data it needs, when it's checked, what can
 be backfilled, and a note where a condition can't be met today. [catalogue.json](catalogue.json) holds the same data
 and is the source for `domain/badges.ts` (ids are never renamed once shipped).
@@ -81,7 +89,7 @@ and is the source for `domain/badges.ts` (ids are never renamed once shipped).
 | Scoring | 7 | Careful scoring that teaches your taste |
 | Taste and exploring | 21 | Going outside your usual: decades, countries, moods, themes, tropes, languages, hidden gems |
 | Shows | 11 | Episode tracking and seeing shows through |
-| Words and reviews | 7 | Reviews on scores, titles and episodes |
+| Words and reviews | 6 | Reviews on scores, titles and episodes |
 | Share lists and cards | 6 | Share lists, Remixes and cards |
 | Community | 24 | Follows, good calls, conversations, reactions, catalog corrections |
 | Growth | 16 | Bringing people to GoodWatch through taste links, lists, badge and recap cards |
@@ -92,40 +100,29 @@ and is the source for `domain/badges.ts` (ids are never renamed once shipped).
 **The owner's added badge.** "Coming for you", in Community: "First reviewer for a title, includes a score", one
 step. It needs the review's publication time, which `user_score` doesn't have (see the first review chip).
 
-**Colour pairs.** Each badge keeps its own duotone pair (Q24). With 189 badges the pairs come from a fixed palette of
+**Colour pairs.** Each badge keeps its own duotone pair (Q24). With 188 badges the pairs come from a fixed palette of
 about 14 hues, assigned in catalogue order so that neighbours in a family never share one.
 
-**Names, proposals only.** The owner moved names to the first person ("I", "my"). These five still speak to the
-member as "you"; proposed fixes, not applied:
+**Names (Q58).** The owner moved names to the first person ("I", "my"). Five that still spoke to the member as "you"
+changed: My style, Know my taste, In my words, Found through me and Mine to keep. "All you can fly", "I'm your host
+tonight", "Do you remember when" and "Coming for you" stay as they are.
 
-| Badge | Now | Proposed |
-|---|---|---|
-| feature-your-style | Your style | My style |
-| taste-know-your-taste | Know your taste | Know my taste |
-| words-in-your-words | In your words | In my words |
-| growth-found-through-you | Found through you | Found through me |
-| apps-yours-to-keep | Yours to keep | Mine to keep |
+**Conditions fitted to what exists (Q55, Q56).**
 
-Left as they are: "All you can fly" (a play on "all you can eat"), "I'm your host tonight" and "Do you remember when"
-(already the member speaking), and "Coming for you" (the owner's own).
-
-**Compared tastes.** Q37 dropped it, but it's in the owner's picks again (open question). It needs a record of who
-opened a comparison, the member activity log below.
-
-**Conditions that can't be met today.** Sixteen badges ask for something that doesn't exist yet. Each has a Note in the
-catalogue; the main ones:
-
-- "Risky click" and "Happy surprise" ask for a taste match under 50%. The match scale starts at 50 ("the whole pool is
-  50", `domain/taste-match.ts:22`), so it never happens.
-- "Every feeling", "Big ideas" and "Different approaches" have steps above the 16 moods, 14 themes and 10 styles that
-  exist (`domain/moods.ts:9`, `domain/themes-styles.ts:29`). "In color" and "Lots to talk about" (many-subjects) go
-  past the 7 card themes and 8 suggested topics (`ui/share-card/model.ts:53`).
-- "Sound of Silence", "Quick and intense", "Finale week" and "On the pulse of time" need silent-film, miniseries and
-  series-finale flags the catalog doesn't have.
-- "See the pattern" needs a Consistency view the Episode grid doesn't have. "Yours to keep" needs an export (Settings,
-  Export is a placeholder, `routes/settings.export.tsx`). "Anime memories" names AniList and AniDB, which aren't
-  import sources (`domain/imports.ts:4`). The Discord badges name `/score` and `/card`; the bot has `/rate` and no
-  `/card` (`server/discord/commands.ts:31`).
+- "Risky click" and "Happy surprise" count a match below 60%, that is 50 to 59%: the match scale starts at 50 ("the
+  whole pool is 50", `domain/taste-match.ts:22`), the same band as the Discover filter Outside your usual.
+- "Every feeling", "Big ideas" and "Different approaches" top out at the 16 moods, 14 themes and 10 styles that exist
+  (`domain/moods.ts:9`, `domain/themes-styles.ts:29`). "In color" tops out at the 7 card themes and "Lots to talk
+  about" counts the 8 suggested topics (`ui/share-card/model.ts:53,78`).
+- "Sound of Silence" counts movies released before 1928. "Quick and intense" counts an ended show with one season and
+  at most 10 episodes. "Finale week" and "On the pulse of time" use the last episode of a show that has ended (show
+  status and episode air dates exist). No new catalog flags are needed.
+- "See the pattern" opens the Episode grid (there's no Consistency view). "Anime memories" names MyAnimeList and
+  Kitsu, the anime import sources (`domain/imports.ts:4`). The Discord badges use `/rate`, `/seen`, `/discover` and
+  `/similar`, and "Card on Discord" counts a title shared through the bot that another linked member opens; there's
+  no `/card` command (`server/discord/commands.ts:31`).
+- "Mine to keep" still needs an export: it counts once Settings, Export ships (a placeholder today,
+  `routes/settings.export.tsx`).
 
 ### Counting rules
 
@@ -146,7 +143,8 @@ These are the guardrails against junk volume. They apply to badges, the moment a
 ### Taste match at scoring time
 
 A member's match for a title changes as their taste changes, so badges about the match ("Risky click", "Happy
-surprise", "Just my thing") count the match when the title was scored. `updateScores` (`server/scores.server.ts:46`)
+surprise", "Just my thing") count the match when the title was scored: below 60% for the first two, 90% or more for
+the third. `updateScores` (`server/scores.server.ts:46`)
 reads it before `markTasteChanged` (`:113`) and records it with the score in the member activity log. The match is one
 Redis read plus an in-memory cosine (`Taste.match`, `server/taste/taste.server.ts:83`). It's null below 5 liked titles
 or for a title without a fingerprint; those scores never count. Existing scores backfill from today's match (Q33).
@@ -171,7 +169,7 @@ long ladder can climb without jumping.
 Examples: Scores is Common at 10 and 50, Uncommon at 100 and 250, Rare at 500 to 2,000, Epic at 5,000 and 10,000, and
 Legendary at 20,000 and 50,000. Episode notes is Uncommon, Rare, Epic, Epic, Legendary for 1, 5, 25, 100 and 500.
 
-Across the 689 steps this gives 37 Common, 119 Uncommon, 221 Rare, 197 Epic and 114 Legendary.
+Across the 687 steps this gives 36 Common, 119 Uncommon, 221 Rare, 196 Epic and 114 Legendary.
 
 **Measured later.** The nightly job counts, per step, the share of members active in the last 90 days who have reached
 it, rounded and shown only above the `/stats` minimums. After three months, steps whose measured share disagrees with
@@ -215,7 +213,7 @@ what happened.
 
 ## Tracking plan
 
-Most badges need data GoodWatch doesn't record today: 31 of the 189 work from existing data, 71 need some, and 86 need
+Most badges need data GoodWatch doesn't record today: 30 of the 188 work from existing data, 71 need some, and 86 need
 new tracking. This plan keeps the new tracking to three shared records plus small extensions of existing ones. Codex
 (`gpt-6.3-astra`, high) checked a first draft against the code; its findings are folded in here and in the catalogue.
 The catalogue's **Needs** column uses the codes below for each badge.
@@ -284,10 +282,10 @@ suggested merging the "action context" and "member event" records of the first d
 
 **VIS: visit attribution.** For growth badges. Share controls (taste link, share list, badge page, recap, public
 profile, YepWatch guest invite) issue a scoped referral token. A landing from it records the owner, the object, a
-first-party anonymous visitor id, the time and the first title opened; signup binds the new account to the first
-landing (`server/auth/auth.server.ts:693`), and a YepWatch guest who links an account binds the same way
-(`server/yepwatch/proposal-service.server.ts:1774`). Bots, link-preview fetches and the owner's own visits don't count.
-Rows without a signup are deleted after 90 days.
+first-party anonymous visitor id (no IP, no third-party cookie, Q60), the time and the first title opened; signup
+binds the new account to the first landing (`server/auth/auth.server.ts:693`), and a YepWatch guest who links an
+account binds the same way (`server/yepwatch/proposal-service.server.ts:1774`). Bots, link-preview fetches and the
+owner's own visits don't count. Rows without a signup are deleted after 90 days.
 
 ### Extensions of existing records
 
@@ -298,8 +296,8 @@ Rows without a signup are deleted after 90 days.
   credit on `/together`, card interactions if a `/card` command comes, and bot answers recorded as opens.
 - **MCP**: a canonical app identity per connected client (OAuth registration ids alone don't tell apps apart), and
   delivered title ids from `get_tonight` and `discover_titles` recorded as opens.
-- **Catalog**: silent-film, miniseries and series-finale flags; a `max_source_votes` value and a source count, filled
-  in the ratings copy step (`goodwatch-flows/windmill/f/sync/copy/all_ratings.py:262`).
+- **Catalog**: a `max_source_votes` value and a source count, filled in the ratings copy step
+  (`goodwatch-flows/windmill/f/sync/copy/all_ratings.py:262`).
 - **Settings**: the member's time zone, saved from the browser.
 - **Feedback**: a shipped-fix receipt linking a report to the fix, for "Fixed it together". Catalog corrections
   already record approval and reversal and need nothing new.
@@ -310,7 +308,7 @@ Rows without a signup are deleted after 90 days.
 
 | Check | Badges | How |
 |---|---|---|
-| On write | 106 | `evaluateBadges` after the member's own write commits, for the badges that write can move. Fast enough for the moment. |
+| On write | 105 | `evaluateBadges` after the member's own write commits, for the badges that write can move. Fast enough for the moment. |
 | On event | 61 | When someone else's action or an async job completes: a follower scores (good calls), a reaction or reply lands, an import finishes, an invitee signs up or reaches 10 scores, a YepWatch decision or a catalog correction is approved. Processed from a small queue; the step shows as New on the next visit, and in the Inbox. |
 | Nightly | 22 | Windows and durations: weeks, months, seasons and years of activity, follows held 30 days or a year, invitees active for weeks, availability joins for "Day one", plus the reconciliation of every member and the rarity counts. |
 
@@ -326,7 +324,7 @@ At launch the reconciliation credits what the data can prove, silently, with `se
 - **Partial (30)**: today's match, GoodWatch score and vote counts stand in for the values at scoring time (Q33); a
   rule 2 finish can be read from the last aired episode in the watch log; current Wishlist and states without their
   history; existing YepWatch history without votes; approved catalog corrections.
-- **None (108)**: everything that needs a record that didn't exist: every "found through" badge, removed Wishlist
+- **None (107)**: everything that needs a record that didn't exist: every "found through" badge, removed Wishlist
   entries, show state history, Not now, card shares, growth attribution, Discord and AI app answers, follows, comments
   and reactions. These start counting when their record lands.
 
@@ -365,7 +363,7 @@ details, and anything from a member's opted-out parts. These stay in GoodWatch's
    feature adoption badges and the app "picked" badges.
 4. **Feature events and settings**: the feature kinds, the time zone setting, services history. Unlocks the remaining
    feature badges and local calendar badges.
-5. **Catalog flags**: silent film, miniseries, series finale, `max_source_votes`.
+5. **Catalog values**: `max_source_votes` and the source count.
 6. **Good calls ledger**, after follows ship.
 7. **App extensions**: YepWatch decision history, Discord setup owner and participants, MCP app identity.
 8. **Visit attribution (VIS)**: referral tokens, landings and signup binding, after badge pages and the recap exist.
@@ -377,7 +375,7 @@ Each slice also sends its PostHog properties, and the badges it unlocks start co
 
 Three paths, matching the catalogue's **Check** column, so the moment is instant and nothing is missed:
 
-1. **On write (106 badges).** After the member's own write commits, `evaluateBadges(userId, change)` in a new
+1. **On write (105 badges).** After the member's own write commits, `evaluateBadges(userId, change)` in a new
    `server/badges/evaluate.server.ts` updates only the badges that write can move and returns the steps it just
    reached. Called from `updateScores` (`server/scores.server.ts:46`, which every web score, batch write, MCP
    `rate_title` and Discord `/rate` goes through), episode scores, `applyTrackingEvent`
@@ -405,7 +403,7 @@ Inbox spec owns how it shows.
 A Badges tab on the profile (`/u/:handle/badges`): add `badges` to the profile tabs (`ui/profile/paths.ts`) and to the
 tab names in `ui/profile/meta.ts`. The layout is the prototype's calm marks:
 
-- An intro line with the count ("42 of 189 earned"; secret badges count once earned) and, for the owner only,
+- An intro line with the count ("42 of 188 earned"; secret badges count once earned) and, for the owner only,
   the new steps since their last visit.
 - One section per family, each badge as a mark with its name, its step in words ("6 decades") and the step's rarity.
   Secret badges show as a locked mark without a name until earned.
@@ -452,8 +450,9 @@ about to show. Under reduced motion nothing plays: the mark appears at once.
 The effects render at a small pixel size (about 96 px) and scale up 2x with `image-rendering: pixelated`, so the
 pixels read as a deliberate style. About 5 effects × 14 colour pairs gives roughly 70 small sheets.
 
-**Prototype next.** Pixel-art effects next to GoodWatch's smooth UI is a look the owner should see before it's built:
-the five tiers in the earned banner and on the Badges page, at desktop and phone size (open question).
+**Prototype (Q59).** Pixel-art effects next to GoodWatch's smooth UI is a look to judge by eye before it's built. The
+prototype shows one badge per tier in the earned banner and on the Badges page, with a few effect choices per tier;
+the effect for each tier is pending the owner's pick.
 
 ## The earned moment
 
@@ -485,8 +484,8 @@ Prototyped at `/prototype/badge-earned` (round 2, local only). Owner picks: Q48 
 The owner's idea from "Warm welcome": a chip on a first review, like TikTok's first-comment chip. It belongs to the
 comments and reviews build (the talk spec, not written yet); it's recorded here so it isn't lost, and moves there.
 
-- Which first it marks is an open question: the first review on a title ("First review"), a member's own first review
-  ("New here", which invites a Warm welcome), or both.
+- It marks both (Q57): the first review on a title gets "First review", and a member's own first review gets "New
+  here", which invites a Warm welcome. A review can carry both.
 - Either needs the review's publication time. `user_score` has `created_at` and `updated_at`, but a review added
   later only bumps `updated_at`, so the order of reviews can't be told today. The talk build records a review's
   publication time when it's written, and settles "first on a title" at that moment, so two reviews in the same
@@ -634,11 +633,4 @@ Apps badges on the web.
 
 ## Open questions for the owner
 
-1. **Compared tastes**: Q37 dropped it, but it's in the picks again. Keep it or drop it?
-2. **Risky click and Happy surprise** ask for a match under 50%, which can't happen. Use "outside your usual" (50 to
-   59%) instead?
-3. **The 16 conditions that can't be met today**: lower them to what exists, or build what's missing?
-4. **First review chip**: on the first review of a title, on a member's own first review, or both?
-5. **Names**: apply the five first-person proposals?
-6. **Step display**: prototype the pixelfx effects next?
-7. **Growth badges** need a first-party anonymous visitor id on landings from shared links. Add it?
+1. **Step display**: which effect for each rarity tier, from the prototype.

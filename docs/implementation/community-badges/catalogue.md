@@ -1,13 +1,14 @@
 # Badge catalogue
 
-The owner's picks from the badge ideas lab (2026-12-12): 188 picked plus 1 added, 189 badges in 11 families.
+The owner's picks from the badge ideas lab (2026-12-12): 187 kept plus 1 added, 188 badges in 11 families, with
+the owner's answers Q54 to Q58 applied (Compared tastes dropped, conditions fitted to what exists, five names).
 Names and conditions are the owner's, as written. Generated once from the lab files (2026-12-12) with the rarity ladder of the
 [spec](README.md#rarity). [catalogue.json](catalogue.json) holds the same data and is the source for `domain/badges.ts`.
 
 Columns: **Steps** with each step's rarity (C Common, U Uncommon, R Rare, E Epic, L Legendary). **Needs** is
 what earning reads (codes in the spec's [tracking plan](README.md#tracking-plan)). **Check** is when earning
-is checked. **Backfill** is how much history can be credited at launch. **Note** flags a condition that can't be
-met with what exists today. Secret badges are marked 🔒.
+is checked. **Backfill** is how much history can be credited at launch. **Note** flags what a badge still waits
+for. Secret badges are marked 🔒.
 
 ## Feature adoption (39)
 
@@ -22,7 +23,7 @@ Badges for trying GoodWatch's own features: the ones a catalog site or a tracker
 | An idea first | Score titles you discovered by searching for a concept. | 1 U, 10 R, 50 R, 150 E titles | OPEN, ACT, S/WL | on write | none |  |
 | In the mood | Log a watch for titles you picked with the Mood filter. | 1 C, 10 U, 50 R, 250 E titles | OPEN, ACT, S/WL | on write | none |  |
 | Common threads | Score titles you found using the Theme filter. | 1 U, 10 R, 50 R, 200 E titles | OPEN, ACT, S/WL | on write | none |  |
-| Your style | Score titles you found using the Style filter. | 1 U, 10 R, 50 R, 200 E titles | OPEN, ACT, S/WL | on write | none |  |
+| My style | Score titles you found using the Style filter. | 1 U, 10 R, 50 R, 200 E titles | OPEN, ACT, S/WL | on write | none |  |
 | Trope finder | Log a watch for titles you found using the trope filter. | 1 U, 5 R, 25 R, 100 E titles | OPEN, ACT, S/WL | on write | none |  |
 | Something like this | Score titles you found using the Like filter in Discover. | 1 C, 10 U, 50 R, 250 E titles | OPEN, ACT, S/WL | on write | none |  |
 | Taste dial | Score titles you found after choosing a taste match range in Discover. | 1 U, 10 R, 50 R, 200 E titles | OPEN, ACT, S/WL | on write | none |  |
@@ -50,7 +51,7 @@ Badges for trying GoodWatch's own features: the ones a catalog site or a tracker
 | Best of the best | Score titles you found on the Best-of lists, from both the movies and the shows list. | 2 U, 10 R, 50 R, 200 E titles | OPEN, ACT, S/WL | on write | none |  |
 | I know this guy | Follow a cast member from one title to another and log a watch of the new title. | 1 U, 5 R, 25 R, 100 E titles | OPEN, ACT, S/WL | on write | none |  |
 | More to love | Find a title you love through More like this on another title. | 1 U, 5 R, 25 R, 100 E titles | OPEN, ACT, S/WL | on write | none |  |
-| See the pattern | Open the Episode grid's Consistency view for a show you're Watching, then watch its Next episode. | 1 U, 5 R, 25 R, 100 E shows | ACT (feature), WL | on write | none | The Episode grid has no Consistency view yet. |
+| See the pattern | Open the Episode grid for a show you're Watching, then watch its Next episode. | 1 U, 5 R, 25 R, 100 E shows | ACT (feature), WL | on write | none |  |
 | Untangled | Discover and score new titles through the tropes on your profile. | 1 U, 5 R, 25 R, 100 E titles | OPEN, ACT, S/WL | on write | none |  |
 | Inspired | Log a watch for a different title you found through In members' share lists. | 1 U, 5 R, 25 R, 100 E titles | OPEN, ACT, S/WL | on write | none |  |
 | What's up | Score titles you discovered on Hot while they were trending. | 1 C, 10 U, 50 R, 250 E titles | OPEN, ACT, S/WL | on write | none |  |
@@ -75,24 +76,24 @@ Going outside your usual: decades, countries, moods, tropes, hidden gems.
 
 | Badge | Condition | Steps | Needs | Check | Backfill | Note |
 |---|---|---|---|---|---|---|
-| Risky click | Score titles that had a <50% taste match for you when you scored them. | 5 U, 25 R, 100 E titles | ACT (match at scoring) | on write | partial | Match runs 50 to 99, so under 50% can't happen (open question). |
-| Happy surprise | Give an 8 or higher to titles that had a <50% taste match for you. | 1 R, 5 E, 10 L titles | ACT (match at scoring) | on write | partial | Match runs 50 to 99, so under 50% can't happen (open question). |
+| Risky click | Score titles that had a taste match below 60% for you when you scored them. | 5 U, 25 R, 100 E titles | ACT (match at scoring) | on write | partial |  |
+| Happy surprise | Give an 8 or higher to titles that had a taste match below 60% for you. | 1 R, 5 E, 10 L titles | ACT (match at scoring) | on write | partial |  |
 | Time traveler | Score titles from different decades. | 4 U, 6 R, 8 R, 10 E decades | S, TF | on write | full |  |
 | All you can fly | Score titles from different production countries. | 5 U, 10 R, 20 E countries | S, TF | on write | full |  |
 | Genre hopper | Find titles you like across different genres. | 6 U, 10 R, 15 E genres | S, TF | on write | full |  |
 | Like onions, I have layers | Find a new title you like through different taste groups on your Taste page. | 2 U, 4 R, 6 R, 8 E taste groups | OPEN (taste group), S | on write | none |  |
-| Know your taste | Explore your taste portrait and taste fingerprint, then score a title you discovered through your taste. | 1 U | ACT (feature), OPEN, S | on write | none |  |
+| Know my taste | Explore your taste portrait and taste fingerprint, then score a title you discovered through your taste. | 1 U | ACT (feature), OPEN, S | on write | none |  |
 | Just my thing | Give an 8 or higher to titles that had a taste match of at least 90% for you. | 1 U, 10 R, 50 R, 200 E titles | ACT (match at scoring) | on write | partial |  |
 | Why is everyone hating | Score titles at least 3 points above their GoodWatch score, as You vs everyone shows them. | 1 R, 5 E, 25 E, 100 L titles | ACT (GoodWatch score at scoring) | on write | partial |  |
 | Hidden gem | Give an 8 or higher to titles with fewer than 10,000 votes on every source. | 1 R, 5 E, 25 E, 100 L, 500 L titles | ACT (largest source vote count) | on write | partial |  |
-| Every feeling | Find a different title you like for each of several moods. | 5 U, 10 R, 15 R, 20 E moods | S, TF, TA | on write | full | 16 moods exist; the 20 step can't be reached. |
-| Big ideas | Find a different title you like for each of several themes. | 5 U, 15 R, 30 R, 50 E themes | S, TF, TA | on write | full | 14 themes exist; steps above 14 can't be reached. |
-| Different approaches | Find a different title you like for each of several styles. | 5 U, 10 R, 20 R, 30 E styles | S, TF, TA | on write | full | 10 styles exist; steps above 10 can't be reached. |
+| Every feeling | Find a different title you like for each of several moods. | 5 U, 10 R, 13 R, 16 E moods | S, TF, TA | on write | full |  |
+| Big ideas | Find a different title you like for each of several themes. | 3 U, 6 R, 10 R, 14 E themes | S, TF, TA | on write | full |  |
+| Different approaches | Find a different title you like for each of several styles. | 3 U, 5 R, 8 R, 10 E styles | S, TF, TA | on write | full |  |
 | Story explorer | Find a different title you like for each of many different tropes. | 10 R, 25 E, 100 E, 250 L, 500 L tropes | S, TF, TA | on write | full |  |
 | Many voices | Score titles in different original languages. | 3 U, 10 R, 20 E, 40 E, 75 L languages | S, TF | on write | full |  |
 | Length doesn't matter | Score both a movie under 75 minutes and a movie at least three hours long. | 1 U | S, TF | on write | full |  |
 | True stories | Find documentaries you like from different production countries. | 3 R, 5 E, 10 E, 25 L countries | S, TF, TA | on write | full |  |
-| Sound of Silence | Score silent movies released before 1930. | 1 R, 5 E, 20 E, 50 L movies | S, TF (needs a silent flag) | on write | full | Needs a silent-film flag in the catalog. |
+| Sound of Silence | Score movies released before 1928. | 1 R, 5 E, 20 E, 50 L movies | S, TF | on write | full |  |
 | Winners circle | Score a different winning title from each of several award programs. | 3 R, 5 E, 10 E, 20 L award programs | S, TF (awards) | on write | full |  |
 | Through the years | Score titles from at least five different decades within the same production country. | 1 R, 3 E, 5 E, 10 L countries | S, TF | on write | full |  |
 | Two faces | Find both a movie and a show you like in each of several genres. | 3 R, 6 E, 10 E, 15 L genres | S, TF | on write | full |  |
@@ -112,17 +113,16 @@ Episode tracking, seeing shows through, season and episode scores.
 | Picking up | Return to a show through Pick up in My shows and track a new episode. | 1 U, 5 R, 20 R, 50 E shows | OPEN (Pick up), WL | on write | none |  |
 | Welcome back | Track a new season of a show that was in Waiting for episodes. | 1 U, 5 R, 15 R, 40 E shows | ACT (show states), WL | on write | none |  |
 | Priorities, priorities | Set a show you started to Dropped and continue tracking another show you want to see. | 1 C | ACT (show states), WL | on write | partial |  |
-| Quick and intense | Bring a miniseries to Seen by tracking all its regular episodes. | 1 U, 5 R, 25 R, 100 E shows | WL, TF (needs a miniseries flag) | on write | full | Needs a miniseries flag in the catalog. |
+| Quick and intense | Bring a show with one season and at most 10 episodes that has ended to Seen by tracking all its regular episodes. | 1 U, 5 R, 25 R, 100 E shows | WL, TF | on write | full |  |
 | Through every season | Track every regular episode of a show with at least eight seasons in a single pass. | 1 L, 3 L, 10 L, 25 L shows | WL, EP | on write | full |  |
 
-## Words and reviews (7)
+## Words and reviews (6)
 
 Reviews on scores, titles and episodes.
 
 | Badge | Condition | Steps | Needs | Check | Backfill | Note |
 |---|---|---|---|---|---|---|
-| In your words | Write reviews of at least 60 characters on different titles you score. | 1 C, 10 U, 50 R, 100 R, 200 E, 500 L reviews | S (review) | on write | full |  |
-| Compared tastes | Open a Compare tastes page with another member. | 1 C | ACT (feature) | on write | none | Q37 dropped it; picked again (open question). |
+| In my words | Write reviews of at least 60 characters on different titles you score. | 1 C, 10 U, 50 R, 100 R, 200 E, 500 L reviews | S (review) | on write | full |  |
 | Safe to read | Write reviews with a spoiler-free introduction and keep the spoilers covered. | 1 U, 5 R, 25 R, 100 E reviews | TALK | on write | none |  |
 | Episode notes | Write a review with your score for an episode you have seen. | 1 U, 5 R, 25 E, 100 E, 500 L episodes | TALK | on write | none |  |
 | Helpful words | Write reviews that receive helpful reactions from different members. | 1 R, 5 E, 20 E, 50 L, 100 L reviews | TALK (reactions), ACT | on event | none |  |
@@ -138,8 +138,8 @@ Share lists, list prompts, Remix and share cards.
 | My top 5 | Make share lists with five titles each and keep them available. | 1 C share lists | L | on write | full |  |
 | My own take | Remix another member's share list and make at least two different picks. | 1 U, 5 R, 20 E share lists | L | on write | full |  |
 | Card designer | Make share cards for different share lists using different card designs. | 2 U, 3 R, 5 E card designs | ACT (card shared) | on write | none |  |
-| In color | Use different color themes when sharing cards for different lists. | 3 U, 5 R, 10 E color themes | ACT (card shared) | on write | none | 7 card themes exist; the 10 step can't be reached. |
-| Lots to talk about | Make share lists about different topics with at least three fresh picks in each list. | 3 R, 10 E, 25 E, 50 L topics | L (prompt) | on write | partial | 8 suggested topics exist; own titles need a topic grouping. |
+| In color | Use different color themes when sharing cards for different lists. | 3 U, 5 R, 7 E color themes | ACT (card shared) | on write | none |  |
+| Lots to talk about | Make share lists from different suggested topics with at least three fresh picks in each list. | 3 R, 5 E, 8 L topics | L (prompt) | on write | partial |  |
 | Good one | Have different members discover a title through your share lists and later log a watch. | 1 L, 3 L, 10 L, 25 L, 50 L members | OPEN (others), WL | on event | none |  |
 
 ## Community and social (24)
@@ -191,7 +191,7 @@ Bringing new members: taste links, invites and cards that get opened.
 | Look mum no TV | Have someone join through your badge card and score 10 titles. | 1 R, 3 E, 10 E, 25 L members | VIS, AU, S | on event | none |  |
 | Shared memories | Have new visitors open your Recap card and explore a title from your Recap. | 3 U, 10 R, 50 E, 200 E, 1,000 L visitors | VIS, AU, S | on event | none |  |
 | Next year's company | Have new members join through your Recap card and score 10 titles. | 1 R, 3 E, 10 E, 25 L, 75 L members | VIS, AU, S | on event | none |  |
-| Found through you | Have visitors discover GoodWatch through your public profile and join with 10 scored titles. | 1 U, 5 R, 15 E, 50 E, 150 L members | VIS, AU, S | on event | none |  |
+| Found through me | Have visitors discover GoodWatch through your public profile and join with 10 scored titles. | 1 U, 5 R, 15 E, 50 E, 150 L members | VIS, AU, S | on event | none |  |
 | Good influence | Have someone join through your shared picks and later log a watch of one of those titles. | 1 U, 5 R, 15 R, 50 E members | VIS, WL | on event | none |  |
 | New voice | Invite members who go on to write a review that another member reacts to. | 1 R, 3 E, 10 E, 25 L, 50 L members | VIS, TALK | on event | none |  |
 | Growing circle | Invite members who each become friends with at least three other members besides you. | 1 R, 3 E, 10 E, 25 L members | VIS, FOL | nightly | none |  |
@@ -209,12 +209,12 @@ YepWatch, the Discord bot, AI apps through MCP, and imports.
 | Converted | Host a YepWatch guest who joins GoodWatch and scores 10 titles. | 1 U, 3 R, 10 E, 25 E, 75 L members | YW, VIS, AU, S | on event | none |  |
 | Yep | Return to YepWatch decision history and log a watch of a past pick. | 1 C, 5 U, 20 R, 75 E titles | OPEN (YepWatch history), WL | on write | none |  |
 | All in | Reach a YepWatch decision where all people gave the watch pick a Yep. | 2 R, 4 E, 6 E, 8 L, 10 L people | YW | on event | partial |  |
-| Discord connected | Link Discord with /link and use /score or /seen for a title. | 1 C | DC, ACT (surface) | on write | partial | The Discord bot has /rate, not /score. |
+| Discord connected | Link Discord with /link and use /rate or /seen for a title. | 1 C | DC, ACT (surface) | on write | partial |  |
 | Together on Discord | Use /together to reach a watch pick with other Discord members. | 1 U, 5 R, 20 R, 75 E titles | DC (needs outcomes) | on event | none |  |
-| Card on Discord | Share a /card that another linked Discord member uses to explore the title. | 1 U, 5 R, 20 R, 50 E members | DC, OPEN | on event | none | The Discord bot has no /card command. |
+| Card on Discord | Share a title through the GoodWatch bot that another linked Discord member then opens. | 1 U, 5 R, 20 R, 50 E members | DC, OPEN | on event | none |  |
 | Server host | Use /setup in a Discord server where three other members go on to use GoodWatch. | 1 R, 3 E, 10 E, 25 L servers | DC (needs outcomes) | on event | none |  |
 | Across servers | Find a different title to watch through GoodWatch in each of several active Discord servers. | 2 R, 3 E, 5 E, 10 L servers | DC, OPEN | on event | none |  |
-| Discord picks | Log a watch of a title suggested to you by /next, /discover or /similar. | 1 C, 5 U, 25 R, 100 E titles | DC, OPEN | on event | none | /next answers with episodes, not titles. |
+| Discord picks | Log a watch of a title suggested to you by /discover or /similar. | 1 C, 5 U, 25 R, 100 E titles | DC, OPEN | on event | none |  |
 | Server neighbors | Find a taste neighbor in Discord and become friends on GoodWatch. | 1 U, 3 R, 10 R, 25 E friends | DC, FOL | on event | none |  |
 | AI connected | Connect GoodWatch to an AI app and use it to explore your taste or find a title. | 1 C | MCP, ACT | on write | partial |  |
 | In conversation | Score titles through a connected AI app. | 1 C, 10 U, 50 R, 200 E titles | MCP, ACT (surface) | on write | partial |  |
@@ -224,9 +224,9 @@ YepWatch, the Discord bot, AI apps through MCP, and imports.
 | Movie memories | Bring scores or watches for at least 10 titles into GoodWatch from IMDb, Letterboxd or any other platform. | 1 C | IMP | on event | full |  |
 | Show memories | Bring episode history for at least 5 shows into GoodWatch from Trakt, TV Time or any other platform. | 1 C | IMP | on event | full |  |
 | Home library | Bring watches for at least 10 titles into GoodWatch from Plex. | 1 U | IMP | on event | full |  |
-| Anime memories | Bring scores or watch history for at least 10 titles into GoodWatch from MyAnimeList, AniList or AniDB. | 1 U | IMP | on event | full | AniList and AniDB aren't import sources; MyAnimeList and Kitsu are. |
+| Anime memories | Bring scores or watch history for at least 10 titles into GoodWatch from MyAnimeList or Kitsu. | 1 U | IMP | on event | full |  |
 | Join the club | Transfer your guest progress when you join and later score a new title with your account. | 1 C | ACT (guest transfer), S | on write | none |  |
-| Yours to keep | Export your GoodWatch data after building a history of at least 10 titles. | 1 C | ACT (export) | on write | none | Export isn't built: Settings, Export is a placeholder. |
+| Mine to keep | Export your GoodWatch data after building a history of at least 10 titles. | 1 C | ACT (export) | on write | none | Counts once Settings, Export ships (a placeholder today). |
 | All together | Bring useful history from different apps into one GoodWatch account. | 2 U, 3 R, 5 R, 8 E apps | IMP | on event | full |  |
 
 ## Time and streaks (12)
@@ -240,7 +240,7 @@ Weekly streaks, anniversaries and the seasons of the year.
 | Thanks for being here | Stay a GoodWatch member and use your account in at least two months of each membership year. | every year (C → L) | S, WL, AU (time zone) | nightly | full |  |
 | As it airs | Keep up with a show's new episodes in at least six different weeks while it airs. | 1 U, 5 R, 15 E, 40 E, 100 L shows | WL, EP | nightly | full |  |
 | Premiere week | Watch a show's first episode within seven days of its premiere. | 1 U, 5 R, 20 E, 50 E, 150 L shows | WL, EP | nightly | full |  |
-| Finale week | Watch a show's series finale within seven days of airing after keeping up with at least three earlier episodes. | 1 R, 5 E, 15 E, 40 L shows | WL, EP | nightly | full | Needs a series-finale flag in the catalog. |
+| Finale week | Watch the last episode of a show that has ended within seven days of airing after keeping up with at least three earlier episodes. | 1 R, 5 E, 15 E, 40 L shows | WL, EP | nightly | full |  |
 | Day one | Watch a title on the day it becomes available on one of your services. | 1 U, 5 R, 20 E, 50 E, 150 L titles | AV, ACT (services changed), WL | nightly | partial |  |
 | Cozy winter | Watch three different titles with the Cozy mood during one winter. | 1 U, 3 R, 5 R, 10 E winters | WL, TF, TA, SET (country) | nightly | full |  |
 | Scary October | Watch five different horror titles during October. | 1 U, 3 R, 5 R, 10 E Octobers | WL, TF, TA, SET (country) | nightly | full |  |
@@ -273,4 +273,4 @@ Long-term badges few members will ever earn, and secret ones.
 | 🔒 Unlikely coincidence | Find a title through an AI app, choose it in a YepWatch room and score it, all on the same day. | 1 L | OPEN (MCP), YW, ACT (surface) | on write | none |  |
 | 🔒 Big leap | Log a watch dated February 29. | 1 R | WL, EP | on write | full |  |
 | 🔒 Exactly a year | Log another watch of a title exactly one calendar year after your first watch of it. | 1 R | WL, EP | on write | full |  |
-| 🔒 On the pulse of time | Track a show's premiere in its first week and its series finale in its final week at least five years later. | 1 L | WL, EP | nightly | full | Needs a series-finale flag in the catalog. |
+| 🔒 On the pulse of time | Track a show's first episode in its first week and, at least five years later, the last episode of the ended show in its final week. | 1 L | WL, EP | nightly | full |  |
