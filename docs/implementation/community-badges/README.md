@@ -62,6 +62,8 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Q58 | Five names move to the first person. |
 | Q59 | The step display is prototyped before it's built. |
 | Q60 | Growth badges use a first-party anonymous visitor id only. |
+| Q61–Q64 | Step effects: Common a small burst, Uncommon a mana burst (centred), Rare sunburst rays, Epic beam, magic circle and holy pillar together. Every effect loops. |
+| Q65 | Legendary: burst and sunburst plus something unique on top (pending the owner's pick). |
 
 ## Glossary
 
@@ -433,26 +435,31 @@ badge card is set aside for now (owner, 2026-12-12).
 ## Step display
 
 The owner wants reaching a step to look exciting, with [pixelfx](https://github.com/patch-gg/pixelfx) (MIT, no
-dependencies). Its effects draw pixel art into a buffer frame by frame. To keep 60 fps and transform and opacity only,
-the effects are baked to sprite sheets at build time (`node tools/render.mjs <id> --sheet`), recoloured per badge
-colour pair with the effect's `palette` option. In the page, a sheet plays as a strip moved by `transform:
-translateX` with CSS `steps(n)`: compositor-only, no canvas drawing per frame. Sheets load lazily, only where a step is
-about to show. Under reduced motion nothing plays: the mark appears at once.
+dependencies). Its effects draw pixel art frame by frame; to keep 60 fps and transform and opacity only, they're baked
+to sprite sheets at build time (`node tools/render.mjs <id> --sheet`), recoloured per badge colour pair with the
+effect's `palette` option. In the page a sheet is a grid of frames inside a clipped box: each frame only moves the image
+with `transform`, and the box is scaled with `transform` too, so the browser composites the 1x image (no canvas drawing,
+no layout). Sheets load lazily, only where a step shows. Under reduced motion nothing plays: the mark appears at once.
 
-| Rarity | When the step is reached (banner, and opening a New badge) | Resting on the Badges page |
+**Picks (Q61–Q65, from the prototype).** Every effect loops for as long as the step is on screen: in the earned banner
+until it's closed, on the Badges page while a New badge is open (owner, round 2).
+
+| Rarity | Effect | Pixel size on the Badges page |
 |---|---|---|
-| Common | No particles: the mark pops in (scale 0.85 to 1, opacity) | Nothing |
-| Uncommon | `pickups/collect-burst`: a flash, a ring and twinkles in the badge's light tone | Nothing |
-| Rare | Collect burst plus `holy/sunburst` rays behind the mark, fading out after two seconds | Nothing |
-| Epic | Collect burst plus `pickups/loot-beam`, a pillar of rarity light in the badge's colours | A slow glint across the mark every few seconds |
-| Legendary | `ui/level-up`'s gather-and-burst pillar with rings (its "LEVEL UP!" lettering left out) | `holy/sunburst` turning slowly behind the mark, paused when off screen |
+| Common | `pickups/collect-burst`, small: a flash, a ring and twinkles (Q61) | 1x |
+| Uncommon | `arcane/mana-burst`: energy rushes into the mark and blows out in rings and runes (Q62), centred on its flash point, (104, 94) of its 208 × 150 frame, not the frame's middle | 1x |
+| Rare | `holy/sunburst`: rays turning behind the mark (Q63) | 2x |
+| Epic | `holy/holy-pillar`, `arcane/magic-circle-cast` and a rarity beam together (Q64): a fan of light from above, a circle drawing itself under the mark, a pillar rising through it; clearly more than Rare | 1x, the beam 2x |
+| Legendary | `pickups/collect-burst` plus `holy/sunburst`, plus something on top that makes it unique (Q65, pending the owner's pick of a comet orbit, fireworks or confetti) | sunburst 3x, burst 2x |
 
-The effects render at a small pixel size (about 96 px) and scale up 2x with `image-rendering: pixelated`, so the
-pixels read as a deliberate style. About 5 effects × 14 colour pairs gives roughly 70 small sheets.
+The rarity beam is `pickups/loot-beam` without its dropped sword: a local copy, `pickups/rarity-beam`, passes pixelfx's
+own check. In the earned banner every effect plays at 1x. Tall effects (the Epic beam, the fireworks) rise past the
+banner into the page header, which reads as part of the moment.
 
-**Prototype (Q59).** Pixel-art effects next to GoodWatch's smooth UI is a look to judge by eye before it's built. The
-prototype shows one badge per tier in the earned banner and on the Badges page, with a few effect choices per tier;
-the effect for each tier is pending the owner's pick.
+**Sheet weight.** The prototype's sheets are about 11 MB for 17 effects in 5 colours. For 188 badges in about 14 colour
+pairs, the build trims the empty frames and edges, caps frame sizes, and loads a sheet only when its step shows.
+
+Prototype: `/prototype/badge-fx` in the community lab (local only, 404 in production).
 
 ## The earned moment
 
@@ -633,4 +640,4 @@ Apps badges on the web.
 
 ## Open questions for the owner
 
-1. **Step display**: which effect for each rarity tier, from the prototype.
+1. **Legendary step effect**: which idea on top of burst and sunburst: a comet orbit, fireworks or confetti.
