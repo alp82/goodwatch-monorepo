@@ -123,7 +123,8 @@ export function viewerBoards({
 }
 
 export type HistoryMarks = {
-	everyone: Record<CategoryKey, Record<string, PastMark>>
+	/** No entry for a category whose Everyone board the period before was below the ten-member minimum. */
+	everyone: Partial<Record<CategoryKey, Record<string, PastMark>>>
 	following: Record<CategoryKey, Record<string, PastMark>> | null
 }
 
@@ -153,12 +154,14 @@ export function historyMarks({
 				? [board.mine]
 				: []),
 		]
-		everyone[c.key] = pastMarks(
-			shown,
-			past.map((p) =>
-				everyoneRanking({ values: p.tally[c.key], part: c.part, viewer, hidden, members }),
-			),
-		)
+		// A past board below the ten-member minimum was never shown: it is no history and ends a run.
+		const rankings: BoardRow[][] = []
+		for (const p of past) {
+			const input = { values: p.tally[c.key], part: c.part, viewer, hidden, members }
+			if (everyoneBoard(input).state !== "ok") break
+			rankings.push(everyoneRanking(input))
+		}
+		if (rankings.length) everyone[c.key] = pastMarks(shown, rankings)
 		const now = boards.following?.[c.key]
 		if (among && now && following && viewer.id) {
 			const id = viewer.id

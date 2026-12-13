@@ -165,7 +165,8 @@ test("history marks rank past periods by today's rules: a blocked or opted-out m
 		o: 70,
 		...Object.fromEntries([...Array(10)].map((_, i) => ["f" + i, 20 - i])),
 	}
-	const last = { ...blank(), reviews: { x: 99, o: 98, a: 30, v: 20 } }
+	const fillers = Object.fromEntries([...Array(10)].map((_, i) => ["f" + i, 10 - i]))
+	const last = { ...blank(), reviews: { x: 99, o: 98, a: 30, v: 20, ...fillers } }
 	const boards = viewerBoards({
 		tally: { ...blank(), reviews: values },
 		viewer,
@@ -190,6 +191,44 @@ test("history marks rank past periods by today's rules: a blocked or opted-out m
 	assert.ok(!("x" in (marks.following?.reviews ?? {})))
 	// Today you lead a: you moved up one, a down one.
 	assert.equal(marks.everyone.reviews[""].streak, 2)
+})
+
+test("a past Everyone period with fewer than ten nameable members is no history: no movement, and it ends a streak", () => {
+	const members = new Map<string, BoardMember>([["v", member("v")]])
+	for (let i = 0; i < 12; i++) members.set("f" + i, member("f" + i))
+	const viewer = { id: "v", kind: "member" as const }
+	const hidden = new Set<string>()
+	const ten = (lead: string) => ({
+		...blank(),
+		reviews: {
+			[lead]: 50,
+			...Object.fromEntries([...Array(10)].map((_, i) => ["f" + (i + 2), 10 - i])),
+		},
+	})
+	// Last period only f0 and f1 had a value: that board was never shown.
+	const small = { ...blank(), reviews: { f0: 9, f1: 8 } }
+	const boards = viewerBoards({ tally: ten("f0"), viewer, hidden, members, following: null })
+	const rules = { boards, viewer, hidden, members, following: null }
+	const justBefore = historyMarks({
+		past: [
+			{ start: 0, tally: small },
+			{ start: 0, tally: ten("f0") },
+		],
+		...rules,
+	})
+	assert.ok(justBefore)
+	assert.equal(justBefore.everyone.reviews, undefined)
+	// Two periods back was small: f0's run in the top three is this period and the one before, not three.
+	const twoBack = historyMarks({
+		past: [
+			{ start: 0, tally: ten("f0") },
+			{ start: 0, tally: small },
+			{ start: 0, tally: ten("f0") },
+		],
+		...rules,
+	})
+	assert.equal(twoBack?.everyone.reviews?.f0.was, 1)
+	assert.equal(twoBack?.everyone.reviews?.f0.streak, 2)
 })
 
 test("no past periods: no history marks", () => {
