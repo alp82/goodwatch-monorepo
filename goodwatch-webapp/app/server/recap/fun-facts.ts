@@ -23,11 +23,15 @@ export type Personality = "cheerleader" | "critic" | "wildcard" | "whisperer" | 
 export function personalityOf(mine: Score[], facts: Facts) {
 	const dist = Array.from({ length: 10 }, () => 0)
 	for (const s of mine) if (s.score >= 1 && s.score <= 10) dist[s.score - 1]++
-	const gaps = mine.flatMap((s) => {
+	const pairs = mine.flatMap((s) => {
 		const f = facts.get(s.key)
-		return f?.everyone != null && (f.everyoneVotes ?? 0) >= 1000 ? [s.score * 10 - f.everyone] : []
+		return f?.everyone != null && (f.everyoneVotes ?? 0) >= 1000
+			? [{ you: s.score, everyone: f.everyone }]
+			: []
 	})
-	if (gaps.length < 10) return null
+	if (pairs.length < 10) return null
+	const gaps = pairs.map((p) => p.you * 10 - p.everyone)
+	const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
 	const signed = gaps.reduce((a, b) => a + b, 0) / gaps.length
 	const spread = gaps.reduce((a, b) => a + Math.abs(b), 0) / gaps.length
 	const label: Personality =
@@ -40,7 +44,16 @@ export function personalityOf(mine: Score[], facts: Facts) {
 					: spread < 10
 						? "whisperer"
 						: "compass"
-	return { label, dist, signed: Math.round(signed), spread: Math.round(spread), tens: dist[9] }
+	return {
+		label,
+		dist,
+		signed: Math.round(signed),
+		spread: Math.round(spread),
+		tens: dist[9],
+		/** The averages over the compared titles, out of 10 with one decimal. */
+		you: Math.round(mean(pairs.map((p) => p.you)) * 10) / 10,
+		everyone: Math.round(mean(pairs.map((p) => p.everyone))) / 10,
+	}
 }
 
 /** The title furthest from Everyone: 30+ points apart, 5,000+ votes behind Everyone's score. */
@@ -215,10 +228,12 @@ export function streakOf(mine: Score[], watches: RecapWatch[], year: number) {
 	}
 }
 
-/** Secret card: exactly one 10 in the year. */
-export function onlyTenOf(mine: Score[]) {
+/** Secret card: exactly one 10 in the year, with Everyone's score for it out of 10. */
+export function onlyTenOf(mine: Score[], facts: Facts) {
 	const tens = mine.filter((s) => s.score === 10)
-	return tens.length === 1 ? { key: tens[0].key } : null
+	if (tens.length !== 1) return null
+	const everyone = facts.get(tens[0].key)?.everyone
+	return { key: tens[0].key, everyone: everyone == null ? null : Math.round(everyone) / 10 }
 }
 
 /** Secret card: the latest show of 100+ episodes finished by rule 2 (hand-counted.ts) in the year. */

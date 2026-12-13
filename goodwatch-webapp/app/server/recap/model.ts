@@ -166,7 +166,7 @@ export interface RecapInput {
 }
 
 /** The stored recap's shape version: a stored value of another version is counted again (and never stored over). */
-export const RECAP_VERSION = 5
+export const RECAP_VERSION = 6
 
 /** What is stored on first open (user_setting `recap:<year>`) and never recomputed. Keys only; titles resolve on view. */
 export interface RecapData {
@@ -337,7 +337,7 @@ export function buildRecap(input: RecapInput): RecapData {
 		gem: gemOf(mine, input.facts),
 		fast: fastOf(mine, input.watches, input.facts, year),
 		streak: streakOf(mine, input.watches, year),
-		onlyTen: onlyTenOf(mine),
+		onlyTen: onlyTenOf(mine, input.facts),
 		centurion: centurionOf(input.finished, input.facts, year),
 		again: againOf(input.watches, year),
 		runtime: runtimeOf(mine, input.facts),

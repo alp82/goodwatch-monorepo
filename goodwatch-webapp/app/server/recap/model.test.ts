@@ -512,7 +512,7 @@ test("the saved recap stays far under CrateDB's 32 KB text limit", () => {
 })
 
 test("a recap is built in the version the loader reads back from storage", () => {
-	assert.equal(RECAP_VERSION, 5)
+	assert.equal(RECAP_VERSION, 6)
 	assert.equal(buildRecap(input()).v, RECAP_VERSION)
 })
 

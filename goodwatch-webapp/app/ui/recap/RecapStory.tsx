@@ -213,11 +213,11 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 							>
 								Not {your} usual.
 							</p>
-							<p
-								className={`rc-pop mb-2 text-[clamp(2.75rem,13vw,4.5rem)] ${BIG}`}
-								style={at(1600)}
-							>
+							<p className={`rc-pop text-[clamp(2.75rem,13vw,4.5rem)] ${BIG}`} style={at(1600)}>
 								{p.owner ? "You gave it" : "They gave it"} a {c.surprise.score}.
+							</p>
+							<p className="rc-in mt-3 mb-2 text-lg font-black opacity-90" style={at(2100)}>
+								We guessed a {c.surprise.match}% match.
 							</p>
 						</>
 					),

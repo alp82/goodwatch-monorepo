@@ -52,6 +52,24 @@ export const dollars = (n: number) =>
 		: n >= 1e6
 			? `$${Math.round(n / 1e6)} million`
 			: `$${(Math.round(n / 1000) * 1000).toLocaleString("en-US")}`
+/** A score out of 10 as the card prints it: "9", "6.1". */
+const ten = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US")
+/** The score values behind a card, briefly: "You: 9 · Everyone: 6.1". */
+function Scores({
+	parts,
+	delay,
+	className = "",
+}: {
+	parts: string[]
+	delay: number
+	className?: string
+}) {
+	return (
+		<p className={`rc-in text-lg font-black opacity-90 ${className}`} style={at(delay)}>
+			{parts.join(" · ")}
+		</p>
+	)
+}
 const fan = (i: number, n: number) =>
 	({
 		left: `${8 + i * (n === 3 ? 26 : 34)}%`,
@@ -605,6 +623,11 @@ export function factSlide(
 						{PERSONALITY[p.label].line(o)}
 					</p>
 					<Scale you={p.signed} spread={p.spread} label={You} />
+					<Scores
+						parts={[`${You}: ${ten(p.you)}`, `Everyone: ${ten(p.everyone)}`]}
+						delay={1600}
+						className="-mt-2 mb-2"
+					/>
 				</>,
 				true,
 			)
@@ -630,6 +653,15 @@ export function factSlide(
 						share={k.agree / k.of}
 						label={You}
 					/>
+					<Scores
+						parts={[
+							`${t(k.example.key)?.title ?? "Like this one"}: critics ${ten(k.example.critics / 10)}`,
+							`audiences ${ten(k.example.audience / 10)}`,
+							`${o ? "you" : You} ${k.example.mine}`,
+						]}
+						delay={1600}
+						className="-mt-4 mb-2 text-base"
+					/>
 				</>,
 				true,
 			)
@@ -654,9 +686,14 @@ export function factSlide(
 					<p className={`rc-in mt-auto ${SAY}`} style={at(1000)}>
 						{low ? "Everyone loved it." : "Everyone shrugged."}
 					</p>
-					<p className={`rc-pop mb-2 ${SAY}`} style={at(1600)}>
+					<p className={`rc-pop ${SAY}`} style={at(1600)}>
 						{low ? `${You} didn't.` : `${You} loved it.`}
 					</p>
+					<Scores
+						parts={[`${You}: ${h.mine}`, `Everyone: ${ten(h.everyone / 10)}`]}
+						delay={2100}
+						className="mt-3 mb-2"
+					/>
 				</>,
 				true,
 			)
@@ -680,7 +717,7 @@ export function factSlide(
 						Hardly anyone's seen it.
 					</p>
 					<p className={`${LINE} mt-3 mb-2`} style={at(1800)}>
-						{You} loved it.
+						{You} gave it a {c.fact.score}.
 					</p>
 				</>,
 			)
@@ -792,9 +829,16 @@ export function factSlide(
 							10
 						</span>
 					</div>
-					<p className={`${LINE} mb-2`} style={at(1800)}>
+					<p className={`${LINE}`} style={at(1800)}>
 						{Your} only 10 all year.
 					</p>
+					{c.fact.everyone != null && (
+						<Scores
+							parts={[`${You}: 10`, `Everyone: ${ten(c.fact.everyone)}`]}
+							delay={2200}
+							className="mt-2 mb-2"
+						/>
+					)}
 				</>,
 				true,
 			)

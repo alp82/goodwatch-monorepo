@@ -61,6 +61,17 @@ test("score personality names how you score against Everyone, over 10 titles wit
 	assert.equal(p?.label, "cheerleader")
 	assert.equal(p?.signed, 20)
 	assert.equal(p?.dist[8], 12)
+	// The card names the averages behind it: yours out of 10, and Everyone's over the same titles.
+	assert.equal(p?.you, 9)
+	assert.equal(p?.everyone, 7)
+	const mixed = many(
+		10,
+		(i) => (i < 5 ? 8 : 7),
+		(i) => ({ everyone: i < 5 ? 61 : 64, everyoneVotes: 5000 }),
+	)
+	const m = personalityOf(mixed.scores, mixed.facts)
+	assert.equal(m?.you, 7.5)
+	assert.equal(m?.everyone, 6.3)
 	const tough = many(
 		12,
 		() => 4,
@@ -256,9 +267,15 @@ test("the longest streak counts UTC days with a hand score or watch, leaving out
 })
 
 test("the one and only 10 appears only for exactly one 10 in the year", () => {
-	assert.deepEqual(onlyTenOf([score("movie:1", 10), score("movie:2", 9)]), { key: "movie:1" })
-	assert.equal(onlyTenOf([score("movie:1", 10), score("movie:2", 10)]), null)
-	assert.equal(onlyTenOf([score("movie:1", 9)]), null)
+	const f = facts([["movie:1", { everyone: 89 }]])
+	// Everyone's score for it, out of 10, when it has one.
+	assert.deepEqual(onlyTenOf([score("movie:1", 10), score("movie:2", 9)], f), {
+		key: "movie:1",
+		everyone: 8.9,
+	})
+	assert.deepEqual(onlyTenOf([score("movie:2", 10)], f), { key: "movie:2", everyone: null })
+	assert.equal(onlyTenOf([score("movie:1", 10), score("movie:2", 10)], f), null)
+	assert.equal(onlyTenOf([score("movie:1", 9)], f), null)
 })
 
 test("Centurion: a show of 100+ episodes finished by rule 2 in the year", () => {
