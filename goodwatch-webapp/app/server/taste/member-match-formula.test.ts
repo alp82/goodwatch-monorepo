@@ -13,7 +13,8 @@ import {
 	shareBelow,
 } from "./member-match-formula.ts"
 
-const shared = (n: number, gap: number) => Array.from({ length: n }, () => [8, 8 - gap] as [number, number])
+const shared = (n: number, gap: number) =>
+	Array.from({ length: n }, () => [8, 8 - gap] as [number, number])
 
 test("cosine of equal, opposite and orthogonal vectors", () => {
 	assert.equal(cosine([1, 0], [1, 0]), 1)
@@ -30,6 +31,7 @@ test("agreement is 1 for equal scores, 0 for 9 apart, null without shared titles
 })
 
 test("blend uses the vectors alone below SHARED_FROM shared titles, then 70/30", () => {
+	assert.equal(SHARED_FROM, 5)
 	const few = blend([1, 0], [1, 0], shared(SHARED_FROM - 1, 9))
 	assert.deepEqual(few, { value: 1, kind: "vector" })
 	const many = blend([1, 0], [1, 0], shared(SHARED_FROM, 9))

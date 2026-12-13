@@ -25,6 +25,8 @@ import {
 	type ProfileShell,
 	type ProfileTitle,
 } from "~/domain/profile"
+import { MIN_TITLE_MEMBERS } from "~/server/stats/members"
+import { isOptedOut, setOptOut } from "~/domain/profile"
 import { LINK_RULES, normalizeLinkValue } from "~/domain/profile-settings"
 import { queryKeyAccountSummary, useAccountSummary } from "~/ui/account/useAccountSummary"
 import { FOLLOW_PHONE_BAR, STICKY_BAR } from "~/ui/layers"
@@ -63,7 +65,7 @@ const PARTS: { part: ProfilePart; name: string; line: string }[] = [
 	{
 		part: "taste",
 		name: "Taste",
-		line: "Viewer type, fingerprint, sides, vs everyone, stats, and the match",
+		line: "Viewer type, fingerprint, sides, vs everyone, and stats",
 	},
 	{
 		part: "hours",
@@ -104,6 +106,8 @@ export function EditProfile({ data }: { data: EditProfileData }) {
 	const [saving, setSaving] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const set = (patch: Partial<ProfileSettings>) => setDraft((d) => ({ ...d, ...patch }))
+	const optOutLabel = useId()
+	const optedOut = isOptedOut(draft.visibility)
 	const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
 
 	const linkProblems = draft.links.map((l) => {
@@ -322,12 +326,44 @@ export function EditProfile({ data }: { data: EditProfileData }) {
 							title="Who sees what"
 							line="Everything starts open to everyone. Narrow any part to members, or keep it to yourself."
 						>
+							<button
+								type="button"
+								role="switch"
+								aria-labelledby={optOutLabel}
+								aria-checked={optedOut}
+								onClick={() => set({ visibility: setOptOut(draft.visibility, !optedOut) })}
+								className={`${TILE} flex w-full items-center justify-between gap-4 px-4 py-4 text-left hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-amber-400`}
+							>
+								<span>
+									<span id={optOutLabel} className="block font-semibold text-gray-100">
+										Keep my scores, Wishlist and Seen to myself
+									</span>
+									<span className="mt-1 block text-xs text-gray-400">
+										This also hides Shows. Your scores still count, without your name, in totals of
+										at least {MIN_TITLE_MEMBERS} members, like the ones on Stats.
+									</span>
+								</span>
+								<span
+									aria-hidden
+									className={`flex h-6 w-11 shrink-0 items-center rounded-full p-1 ${optedOut ? "bg-amber-400" : "bg-gray-600"}`}
+								>
+									<span
+										className={`size-4 rounded-full motion-safe:transition-transform ${optedOut ? "translate-x-5 bg-gray-950" : "bg-white"}`}
+									/>
+								</span>
+							</button>
 							<ul className={`${TILE} divide-y divide-white/5`}>
 								{PARTS.map(({ part, name, line }) => (
 									<li key={part} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
 										<span className="min-w-0 flex-1 basis-48">
 											<span className="block font-semibold text-gray-100">{name}</span>
 											<span className="block text-xs text-gray-500">{line}</span>
+											{part === "scores" && (
+												<span className="mt-1 block text-xs text-gray-400">
+													Members with taste like yours can find you in their Closest members while
+													this is shared.
+												</span>
+											)}
 										</span>
 										<AudiencePicker
 											name={name}

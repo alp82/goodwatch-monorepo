@@ -18,16 +18,13 @@ const unscored = <T extends ProfileTitle>(title: T): T => ({
 	score: null,
 })
 
-export function statsForViewer(
-	stats: TasteStats,
-	sight: StatsSight,
-): TasteStats {
+export function statsForViewer(stats: TasteStats, sight: StatsSight): TasteStats {
 	const { scores, seen, shows, hours } = sight
 	const person = (p: TastePerson): TastePerson => ({
 		...p,
 		average: scores ? p.average : null,
 		hours: hours ? p.hours : null,
-		titles: scores ? p.titles : p.titles.map(unscored),
+		titles: scores ? p.titles : seen ? p.titles.map(unscored) : [],
 	})
 	const people = stats.people
 	const facts =
@@ -35,17 +32,14 @@ export function statsForViewer(
 			? {
 					...stats.facts,
 					longest:
-						stats.facts.longest &&
-						(scores ? stats.facts.longest : unscored(stats.facts.longest)),
+						stats.facts.longest && (scores ? stats.facts.longest : unscored(stats.facts.longest)),
 					shortest:
 						stats.facts.shortest &&
 						(scores ? stats.facts.shortest : unscored(stats.facts.shortest)),
 					oldest:
-						stats.facts.oldest &&
-						(scores ? stats.facts.oldest : unscored(stats.facts.oldest)),
+						stats.facts.oldest && (scores ? stats.facts.oldest : unscored(stats.facts.oldest)),
 					newest:
-						stats.facts.newest &&
-						(scores ? stats.facts.newest : unscored(stats.facts.newest)),
+						stats.facts.newest && (scores ? stats.facts.newest : unscored(stats.facts.newest)),
 					mostEpisodes:
 						shows && hours && stats.facts.mostEpisodes
 							? scores
@@ -58,9 +52,7 @@ export function statsForViewer(
 		.filter((b) => (b.id !== "style" || scores) && (b.id !== "plates" || shows))
 		// "18 anime rated, averaging 7.9": the average is a score.
 		.map((b) =>
-			b.id === "anime" && !scores
-				? { ...b, line: b.line.replace(/, averaging [\d.]+$/, "") }
-				: b,
+			b.id === "anime" && !scores ? { ...b, line: b.line.replace(/, averaging [\d.]+$/, "") } : b,
 		)
 	return {
 		genres: stats.genres.map((g) => ({
@@ -81,7 +73,7 @@ export function statsForViewer(
 			decades: stats.eras.decades.map((d) => ({
 				...d,
 				average: scores ? d.average : null,
-				titles: scores ? d.titles : d.byCrowd.map(unscored),
+				titles: scores ? d.titles : seen ? d.byCrowd.map(unscored) : [],
 				byCrowd: [],
 			})),
 			// Classics are the owner's 9s and 10s: the list itself says how they scored them.

@@ -1,9 +1,7 @@
-// The members chapter of /stats, from member rows (raw.ts) to aggregates. Privacy rules (owner, November 15, 2026):
-//
-// - A member counts only in the numbers built from the profile parts they show to everyone. Scores need `scores`,
-//   Seen marks `seen`, the Wishlist `wishlist`, watch time `hours`, a show's episode watches `shows`, imports
-//   `activity`. A part set to members only or to the member alone is hidden: the page is public. Member countries
-//   aren't a profile part; a member who hides every part is left out there too.
+// The members chapter of /stats, from member rows (raw.ts) to aggregates.
+// Anonymous lists and averages with a minimum group size include private rows. Unrestricted totals
+// (including the score distribution, time charts and number of distinct titles seen) still require
+// the corresponding part to be shared with everyone.
 // - A title-level number needs at least 10 distinct members (MIN_TITLE_MEMBERS), an average at least 25
 //   (MIN_AVERAGE_MEMBERS), a country and an import source at least 10 (MIN_COUNTRY_MEMBERS, MIN_SOURCE_MEMBERS).
 //   Nothing names or singles out a member.
@@ -11,11 +9,7 @@
 //
 // The weekday and hour charts count scores members gave by hand: scores an import wrote are left out, and so are
 // bulk writes (60 or more scores from one member within one minute, as an AI app's batch writes them).
-import {
-	PROFILE_PARTS,
-	type ProfilePart,
-	parseVisibility,
-} from "../../domain/profile.ts"
+import { PROFILE_PARTS, type ProfilePart, parseVisibility } from "../../domain/profile.ts"
 import type {
 	MediaType,
 	MemberStats,
@@ -33,12 +27,11 @@ export const OTHER_SOURCE = "other"
 /** Scores from one member within one minute that mark a bulk write. */
 export const BULK_SCORES_PER_MINUTE = 60
 
-const ACCOUNT_ID =
-	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DAY_MS = 86_400_000
 
 /** Whether a member's rows count for a profile part ("any": they show at least one part). */
-export type Counts = (userId: string, part: ProfilePart | "any") => boolean
+export type Counts = (userId: string, part: ProfilePart | "any" | "anonymous") => boolean
 
 export function memberCounts(visibility: RawMembers["visibility"]): Counts {
 	const hidden = new Map<string, Set<ProfilePart>>()
@@ -50,13 +43,11 @@ export function memberCounts(visibility: RawMembers["visibility"]): Counts {
 			parsed = null
 		}
 		const parts = parseVisibility(parsed)
-		hidden.set(
-			userId,
-			new Set(PROFILE_PARTS.filter((part) => parts[part] !== "everyone")),
-		)
+		hidden.set(userId, new Set(PROFILE_PARTS.filter((part) => parts[part] !== "everyone")))
 	}
 	return (userId, part) => {
 		if (!ACCOUNT_ID.test(userId)) return false
+		if (part === "anonymous") return true
 		const off = hidden.get(userId)
 		if (!off) return true
 		return part === "any" ? off.size < PROFILE_PARTS.length : !off.has(part)
@@ -70,9 +61,7 @@ export function bulkScoreKeys(
 	scores: RawMembers["scores"],
 	imported: RawMembers["importedScores"],
 ): Set<string> {
-	const out = new Set(
-		imported.map((x) => `${x.userId}|${titleKey(x.type, x.tmdbId)}`),
-	)
+	const out = new Set(imported.map((x) => `${x.userId}|${titleKey(x.type, x.tmdbId)}`))
 	const perMinute = new Map<string, string[]>()
 	for (const s of scores) {
 		if (s.createdAt === null) continue
@@ -135,9 +124,7 @@ export interface MemberAggregates {
 	wishlisted: { type: MediaType; tmdbId: number; members: number }[]
 }
 
-const tally = <K extends string>(
-	rows: { userId: string; key: K }[],
-): Map<K, Set<string>> => {
+const tally = <K extends string>(rows: { userId: string; key: K }[]): Map<K, Set<string>> => {
 	const out = new Map<K, Set<string>>()
 	for (const { userId, key } of rows) {
 		const set = out.get(key) ?? new Set<string>()
@@ -155,19 +142,16 @@ const splitKey = (key: string) => {
 	}
 }
 
-export function memberAggregates(
-	raw: RawMembers,
-	counts: Counts,
-): MemberAggregates {
-	const scoreRows = raw.scores.filter((s) => counts(s.userId, "scores"))
+export function memberAggregates(raw: RawMembers, counts: Counts): MemberAggregates {
+	const scoreRows = raw.scores.filter((s) => counts(s.userId, "anonymous"))
 	const seen = [
 		...tally(
 			raw.seen
-				.filter((s) => counts(s.userId, "seen"))
+				.filter((s) => counts(s.userId, "anonymous"))
 				.map((s) => ({ userId: s.userId, key: titleKey(s.type, s.tmdbId) })),
 		),
 	].map(([key, members]) => ({ ...splitKey(key), members: members.size }))
-	const showRows = raw.showWatches.filter((s) => counts(s.userId, "shows"))
+	const showRows = raw.showWatches.filter((s) => counts(s.userId, "anonymous"))
 	const byShow = new Map<number, { watches: number; members: Set<string> }>()
 	for (const s of showRows) {
 		const show = byShow.get(s.tmdbId) ?? { watches: 0, members: new Set() }
@@ -178,7 +162,7 @@ export function memberAggregates(
 	const wishlisted = [
 		...tally(
 			raw.wishlist
-				.filter((w) => counts(w.userId, "wishlist"))
+				.filter((w) => counts(w.userId, "anonymous"))
 				.map((w) => ({ userId: w.userId, key: titleKey(w.type, w.tmdbId) })),
 		),
 	].map(([key, members]) => ({ ...splitKey(key), members: members.size }))
@@ -216,12 +200,10 @@ export function memberTitleKeys(agg: MemberAggregates): {
 	const keys = new Map<string, { type: MediaType; tmdbId: number }>()
 	const add = (type: MediaType, tmdbId: number) =>
 		keys.set(titleKey(type, tmdbId), { type, tmdbId })
-	for (const t of agg.scored)
-		if (t.members.size >= MIN_TITLE_MEMBERS) add(t.type, t.tmdbId)
+	for (const t of agg.scored) if (t.members.size >= MIN_TITLE_MEMBERS) add(t.type, t.tmdbId)
 	for (const t of byMembers(agg.seen).slice(0, LIST.mostSeen * 2))
 		if (t.members >= MIN_TITLE_MEMBERS) add(t.type, t.tmdbId)
-	for (const t of agg.binged)
-		if (t.members >= MIN_TITLE_MEMBERS) add("show", t.tmdbId)
+	for (const t of agg.binged) if (t.members >= MIN_TITLE_MEMBERS) add("show", t.tmdbId)
 	for (const t of byMembers(agg.wishlisted).slice(0, LIST.wishlist * 2))
 		if (t.members >= MIN_TITLE_MEMBERS) add(t.type, t.tmdbId)
 	return [...keys.values()]
@@ -249,17 +231,15 @@ export function memberStats(
 
 	// Time and watches.
 	const hours = (userId: string) => counts(userId, "hours")
-	const sum = (rows: { minutes: number }[]) =>
-		rows.reduce((a, r) => a + r.minutes, 0)
+	const sum = (rows: { minutes: number }[]) => rows.reduce((a, r) => a + r.minutes, 0)
 	const watchRows = raw.watches.filter((w) => hours(w.userId))
 	const watchesOf = (type: MediaType) =>
 		watchRows.filter((w) => w.type === type).reduce((a, w) => a + w.watches, 0)
 
 	// Scores.
-	const scores = agg.scoreRows
+	const scores = agg.scoreRows.filter((s) => counts(s.userId, "scores"))
 	const spread = Array.from({ length: 10 }, () => 0)
-	for (const s of scores)
-		if (s.score >= 1 && s.score <= 10) spread[Math.round(s.score) - 1]++
+	for (const s of scores) if (s.score >= 1 && s.score <= 10) spread[Math.round(s.score) - 1]++
 	const total = scores.reduce((a, s) => a + s.score, 0)
 	const tens = scores.filter((s) => s.score === 10)
 	const byType = (["movie", "show"] as const).flatMap((type) => {
@@ -284,24 +264,18 @@ export function memberStats(
 		year: a.year,
 	}))
 	const averaged = scored.filter((t) => t.members >= MIN_AVERAGE_MEMBERS)
-	const shared = scored.filter(
-		(t) => t.members >= MIN_TITLE_MEMBERS && t.year !== null,
-	)
-	const scoredTitle = (
-		rows: typeof scored,
-	): (ScoredTitle & { spread: number })[] =>
-		named(rows).map(
-			({ type, tmdbId, title, year, poster, members, average, spread }) => ({
-				type,
-				tmdbId,
-				title,
-				year,
-				poster,
-				members,
-				average: round(average),
-				spread: round(spread),
-			}),
-		)
+	const shared = scored.filter((t) => t.members >= MIN_TITLE_MEMBERS && t.year !== null)
+	const scoredTitle = (rows: typeof scored): (ScoredTitle & { spread: number })[] =>
+		named(rows).map(({ type, tmdbId, title, year, poster, members, average, spread }) => ({
+			type,
+			tmdbId,
+			title,
+			year,
+			poster,
+			members,
+			average: round(average),
+			spread: round(spread),
+		}))
 	const withImdb = scoredTitle(averaged).flatMap((t) => {
 		const imdb = byKey.get(titleKey(t.type, t.tmdbId))?.imdb
 		return imdb ? [{ ...t, imdb }] : []
@@ -315,12 +289,9 @@ export function memberStats(
 		rows.map(({ spread: _, ...t }) => t)
 
 	// Genres and decades, from the scores themselves.
-	const genres = new Map<
-		string,
-		{ scores: number; sum: number; members: Set<string> }
-	>()
+	const genres = new Map<string, { scores: number; sum: number; members: Set<string> }>()
 	const decades = new Map<number, number>()
-	for (const s of scores) {
+	for (const s of agg.scoreRows) {
 		for (const genre of s.genres) {
 			const g = genres.get(genre) ?? { scores: 0, sum: 0, members: new Set() }
 			g.scores++
@@ -328,7 +299,7 @@ export function memberStats(
 			g.members.add(s.userId)
 			genres.set(genre, g)
 		}
-		if (s.year !== null && s.year >= 1920) {
+		if (counts(s.userId, "scores") && s.year !== null && s.year >= 1920) {
 			const decade = Math.floor(s.year / 10) * 10
 			decades.set(decade, (decades.get(decade) ?? 0) + 1)
 		}
@@ -352,31 +323,29 @@ export function memberStats(
 
 	// Imports and countries.
 	const imports = importsBySource(
-		raw.imports.filter((i) => counts(i.userId, "activity") && i.added > 0),
+		raw.imports.filter((i) => counts(i.userId, "anonymous") && i.added > 0),
 	)
 	const countries = new Map<string, Set<string>>()
 	for (const c of raw.countries) {
-		if (!counts(c.userId, "any") || !/^[A-Z]{2}$/.test(c.code)) continue
+		if (!counts(c.userId, "anonymous") || !/^[A-Z]{2}$/.test(c.code)) continue
 		const set = countries.get(c.code) ?? new Set<string>()
 		set.add(c.userId)
 		countries.set(c.code, set)
 	}
 
 	const watchers = new Set(
-		[...raw.movieMinutes, ...raw.episodeMinutes, ...watchRows]
-			.map((r) => r.userId)
-			.filter(hours),
+		[...raw.movieMinutes, ...raw.episodeMinutes, ...watchRows].map((r) => r.userId).filter(hours),
 	)
 
 	return {
 		loggedMovieMinutes: sum(raw.movieMinutes.filter((r) => hours(r.userId))),
-		loggedEpisodeMinutes: sum(
-			raw.episodeMinutes.filter((r) => hours(r.userId)),
-		),
+		loggedEpisodeMinutes: sum(raw.episodeMinutes.filter((r) => hours(r.userId))),
 		watchers: watchers.size,
 		movieWatches: watchesOf("movie"),
 		episodeWatches: watchesOf("show"),
-		seenTitles: agg.seen.length,
+		seenTitles: new Set(
+			raw.seen.filter((s) => counts(s.userId, "seen")).map((s) => titleKey(s.type, s.tmdbId)),
+		).size,
 		scores: {
 			count: scores.length,
 			average: scores.length ? round(total / scores.length) : 0,
@@ -402,13 +371,8 @@ export function memberStats(
 		highestRated: withoutSpread(
 			scoredTitle([...averaged].sort((a, b) => b.average - a.average)),
 		).slice(0, LIST.highestRated),
-		agreed: scoredTitle(
-			[...averaged].sort((a, b) => a.spread - b.spread),
-		).slice(0, LIST.ranges),
-		split: scoredTitle([...averaged].sort((a, b) => b.spread - a.spread)).slice(
-			0,
-			LIST.ranges,
-		),
+		agreed: scoredTitle([...averaged].sort((a, b) => a.spread - b.spread)).slice(0, LIST.ranges),
+		split: scoredTitle([...averaged].sort((a, b) => b.spread - a.spread)).slice(0, LIST.ranges),
 		belowImdb: versus(-1),
 		aboveImdb: versus(1),
 		genres: [...genres]
@@ -440,21 +404,14 @@ export function memberStats(
 		wishlist: {
 			movies: wish.filter((w) => w.type === "movie").length,
 			shows: wish.filter((w) => w.type === "show").length,
-			addedLast30Days: wish.filter(
-				(w) => w.createdAt !== null && w.createdAt > now - 30 * DAY_MS,
-			).length,
+			addedLast30Days: wish.filter((w) => w.createdAt !== null && w.createdAt > now - 30 * DAY_MS)
+				.length,
 			movieMinutes: wish.reduce(
-				(a, w) =>
-					a +
-					(w.type === "movie" && w.runtime && w.runtime <= 400 ? w.runtime : 0),
+				(a, w) => a + (w.type === "movie" && w.runtime && w.runtime <= 400 ? w.runtime : 0),
 				0,
 			),
 			most: memberTitles(
-				named(
-					byMembers(agg.wishlisted).filter(
-						(t) => t.members >= MIN_TITLE_MEMBERS,
-					),
-				),
+				named(byMembers(agg.wishlisted).filter((t) => t.members >= MIN_TITLE_MEMBERS)),
 			).slice(0, LIST.wishlist),
 		},
 		imports,

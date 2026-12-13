@@ -1,8 +1,18 @@
 // A taste portrait without what is relative to its subject, for showing it to others (portrait.server.ts). Pure.
-import type { EveryoneView, FingerprintView, PortraitTitle, SidesView } from "../taste-portrait/view.ts"
+import type {
+	EveryoneView,
+	FingerprintView,
+	PortraitTitle,
+	SidesView,
+} from "../taste-portrait/view.ts"
 
 /** A portrait without what is relative to its subject (match, reasons, services, suggestions). */
-export function publicView<V extends SidesView | EveryoneView | FingerprintView>(view: V, scores: boolean): V {
+export function publicView<V extends SidesView | EveryoneView | FingerprintView>(
+	view: V,
+	scores: boolean,
+	seen = false,
+): V {
+	const showTitles = scores || seen
 	const titles: Record<string, PortraitTitle> = {}
 	const keep = new Set<number>()
 	if (view.tab === "sides")
@@ -21,7 +31,7 @@ export function publicView<V extends SidesView | EveryoneView | FingerprintView>
 		}
 	}
 	for (const [key, title] of Object.entries(view.titles))
-		if (keep.has(Number(key)))
+		if (showTitles && keep.has(Number(key)))
 			titles[key] = {
 				...title,
 				mine: scores ? title.mine : null,
@@ -38,9 +48,17 @@ export function publicView<V extends SidesView | EveryoneView | FingerprintView>
 			services: [],
 			sides: view.sides.map((side) => ({
 				...side,
+				here: showTitles ? side.here : [],
+				image: showTitles ? side.image : null,
 				moreOfThis: [],
 				// A side's image is a typical loved title; an edge's image is its first suggestion, which goes.
-				edges: side.edges.map((edge) => ({ ...edge, suggestions: [], image: null })),
+				edges: side.edges.map((edge) => ({
+					...edge,
+					rated: showTitles ? edge.rated : [],
+					average: scores ? edge.average : null,
+					suggestions: [],
+					image: null,
+				})),
 			})),
 		} as V
 	if (view.tab === "everyone")
@@ -49,6 +67,15 @@ export function publicView<V extends SidesView | EveryoneView | FingerprintView>
 	return {
 		...view,
 		titles,
-		attributes: view.attributes.map((a) => ({ ...a, defining: [], vs: scores ? a.vs : null })),
+		mostYou: showTitles ? view.mostYou : [],
+		attributes: view.attributes.map((a) => ({
+			...a,
+			carriers: showTitles ? a.carriers : [],
+			against: showTitles ? a.against : [],
+			exception: showTitles ? a.exception : null,
+			defining: [],
+			lift: scores ? a.lift : null,
+			vs: scores ? a.vs : null,
+		})),
 	} as V
 }

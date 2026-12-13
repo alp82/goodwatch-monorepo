@@ -5,9 +5,8 @@ import { ChevronDownIcon } from "@heroicons/react/20/solid"
 import { motion } from "framer-motion"
 import type { ReactNode } from "react"
 import type { ProfileShell } from "~/domain/profile"
-import { matchTier } from "~/domain/profile-taste"
+import { basisLabel, matchTier } from "~/domain/profile-taste"
 import { useAccountSummary } from "~/ui/account/useAccountSummary"
-import { DISPLAY } from "~/ui/my-pages/bits"
 import { ProfileAvatar } from "../../ProfileAvatar"
 import { matchColor, matchStrength } from "../../match"
 import { CountUp, type Ready, splitsOf } from "./parts"
@@ -23,7 +22,7 @@ export function matchFacts(c: Ready) {
 		strength: matchStrength(p),
 		tier: matchTier(p),
 		both: c.overlap.bothCount,
-		rated: c.shared.length,
+		rated: c.sharedCount,
 		splits: splitsOf(c).length,
 	}
 }
@@ -32,7 +31,6 @@ export type Facts = ReturnType<typeof matchFacts>
 /** The counts with their labels, in a fixed order. */
 export const counts = (f: Facts): [string, number][] => [
 	["Both love", f.both],
-	["Rated by both", f.rated],
 	["Big splits", f.splits],
 ]
 
@@ -241,18 +239,6 @@ export function EdgeBar({ p, still, rounded }: { p: number; still: boolean; roun
 	)
 }
 
-/** The bold tier word ("Taste twins") in the tier color. */
-export function TierWord({ f, className = "" }: { f: Facts; className?: string }) {
-	return (
-		<span
-			className={`${DISPLAY} block truncate leading-none ${className}`}
-			style={{ color: f.color }}
-		>
-			{f.tier}
-		</span>
-	)
-}
-
 /** The strip's cue: "Compare side by side" and a chevron, which turns amber with the strip's hover. `short` hides the
  * words on phones. */
 export function Cue({
@@ -291,4 +277,4 @@ export const STRIP =
 
 /** The strip button's accessible name. */
 export const stripLabel = (f: Facts, handle: string, label: string) =>
-	`${f.p}% match with @${handle}, ${f.tier}. ${label}`
+	`${f.p}% match with @${handle}, ${f.tier}, ${basisLabel(f.rated)}. ${label}`

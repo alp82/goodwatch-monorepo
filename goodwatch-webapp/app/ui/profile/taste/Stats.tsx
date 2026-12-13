@@ -387,6 +387,7 @@ export function Eras() {
 	const most = Math.max(...d.map((x) => x.count))
 	const current = d.find((x) => x.decade === decade)
 	const titles = current?.titles ?? []
+	const hasTitles = d.some((x) => x.titles.length > 0)
 	// Without the owner's scores the panel goes by the GoodWatch score, so it doesn't claim to be their best.
 	const scored = current?.average != null
 	return (
@@ -396,19 +397,20 @@ export function Eras() {
 				lead={owner ? "When your titles" : "When their titles"}
 				accent="came out"
 			/>
-			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+			<div className={hasTitles ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]" : ""}>
 				<div className={`${PANEL} flex flex-col p-4 sm:p-5`}>
 					<div className="flex h-52 items-stretch gap-1.5" role="group" aria-label="Decades">
 						{d.map((x) => {
-							const on = x.decade === decade
+							const on = hasTitles && x.decade === decade
 							return (
 								<button
 									key={x.decade}
 									type="button"
 									onClick={() => setPicked(x.decade)}
-									aria-pressed={on}
+									disabled={!hasTitles}
+									aria-pressed={hasTitles ? on : undefined}
 									aria-label={`${x.decade}s: ${x.count} titles${x.average == null ? "" : `, average ${x.average}`}`}
-									className="group flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-end gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-amber-400"
+									className="group flex min-w-0 flex-1 enabled:cursor-pointer flex-col items-center justify-end gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-amber-400"
 								>
 									<span
 										className={`text-[10px] font-bold tabular-nums ${on ? "text-amber-300" : "text-gray-400"}`}
@@ -441,26 +443,28 @@ export function Eras() {
 						})}
 					</div>
 				</div>
-				<div className={`${PANEL} p-4 sm:p-5`} aria-live="polite">
-					<p className="mb-3 text-sm font-bold text-gray-200">
-						{scored ? `${owner ? "Your" : "Their"} best from the` : "From the"}{" "}
-						<span className="text-amber-400">{decade}s</span>
-					</p>
-					<ul className="grid grid-cols-4 gap-2.5 sm:grid-cols-7">
-						{Array.from({ length: DECADE_TITLES }, (_, i) => {
-							const t = titles[i]
-							return (
-								<li key={t?.key ?? `empty-${i}`} className={i >= 8 ? "max-sm:hidden" : ""}>
-									{t ? (
-										<TastePoster title={t} sizes={DECADE_SIZES} />
-									) : (
-										<span className="block aspect-[2/3] rounded-md bg-white/[0.03]" />
-									)}
-								</li>
-							)
-						})}
-					</ul>
-				</div>
+				{hasTitles && (
+					<div className={`${PANEL} p-4 sm:p-5`} aria-live="polite">
+						<p className="mb-3 text-sm font-bold text-gray-200">
+							{scored ? `${owner ? "Your" : "Their"} best from the` : "From the"}{" "}
+							<span className="text-amber-400">{decade}s</span>
+						</p>
+						<ul className="grid grid-cols-4 gap-2.5 sm:grid-cols-7">
+							{Array.from({ length: DECADE_TITLES }, (_, i) => {
+								const t = titles[i]
+								return (
+									<li key={t?.key ?? `empty-${i}`} className={i >= 8 ? "max-sm:hidden" : ""}>
+										{t ? (
+											<TastePoster title={t} sizes={DECADE_SIZES} />
+										) : (
+											<span className="block aspect-[2/3] rounded-md bg-white/[0.03]" />
+										)}
+									</li>
+								)
+							})}
+						</ul>
+					</div>
+				)}
 			</div>
 		</section>
 	)

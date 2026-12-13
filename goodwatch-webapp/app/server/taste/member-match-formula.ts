@@ -11,7 +11,7 @@
 //   below it). 50 is a typical pair.
 
 /** From this many titles both rated, score agreement joins the blend. */
-export const SHARED_FROM = 10
+export const SHARED_FROM = 5
 export const VECTOR_WEIGHT = 0.7
 /** A ranking table holds the sample's values at these many evenly spaced levels (0 to 100 percent). */
 export const RANK_LEVELS = 101
@@ -44,7 +44,11 @@ export interface Blend {
 }
 
 /** The blend of two members: vector likeness, with score agreement from SHARED_FROM shared titles on. */
-export function blend(vectorA: ArrayLike<number>, vectorB: ArrayLike<number>, shared: readonly (readonly [number, number])[]): Blend {
+export function blend(
+	vectorA: ArrayLike<number>,
+	vectorB: ArrayLike<number>,
+	shared: readonly (readonly [number, number])[],
+): Blend {
 	const likeness = (cosine(vectorA, vectorB) + 1) / 2
 	const agree = shared.length >= SHARED_FROM ? agreement(shared) : null
 	return agree === null
@@ -99,7 +103,11 @@ export function matchPercent(b: Blend, tables: RankTables | null): number {
 }
 
 /** Up to `max` distinct pairs of indices below n, without repeats, from a seeded generator (so tests are stable). */
-export function samplePairs(n: number, max: number, random: () => number = Math.random): [number, number][] {
+export function samplePairs(
+	n: number,
+	max: number,
+	random: () => number = Math.random,
+): [number, number][] {
 	const all = (n * (n - 1)) / 2
 	const pairs: [number, number][] = []
 	if (n < 2) return pairs

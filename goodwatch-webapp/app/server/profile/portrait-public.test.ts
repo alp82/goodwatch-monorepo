@@ -36,7 +36,21 @@ const sides = {
 			here: [1],
 			image: 1,
 			moods: [],
-			edges: [{ id: "e", kind: "step", name: "x", tail: null, toward: null, why: "", average: 8, count: 1, rated: [3], suggestions: [4], image: 4 }],
+			edges: [
+				{
+					id: "e",
+					kind: "step",
+					name: "x",
+					tail: null,
+					toward: null,
+					why: "",
+					average: 8,
+					count: 1,
+					rated: [3],
+					suggestions: [4],
+					image: 4,
+				},
+			],
 			moreOfThis: [2],
 		},
 	],
@@ -59,7 +73,7 @@ test("a public sides view keeps the loved titles and drops suggestions, services
 })
 
 test("without the owner's scores, titles carry none and the crowd rows go", () => {
-	assert.equal(publicView(sides, false).titles[1].mine, null)
+	assert.equal(publicView(sides, false, true).titles[1].mine, null)
 	const everyone = {
 		tab: "everyone",
 		status: "ready",
@@ -78,4 +92,27 @@ test("without the owner's scores, titles carry none and the crowd rows go", () =
 	assert.deepEqual(hidden.higher, [])
 	assert.deepEqual(hidden.titles, {})
 	assert.equal(publicView(everyone, true).higher.length, 1)
+})
+
+test("private history removes posters and every title key from public sides and fingerprint", () => {
+	const result = publicView(sides, false, false)
+	assert.deepEqual(result.titles, {})
+	assert.deepEqual(result.sides[0].here, [])
+	assert.equal(result.sides[0].image, null)
+	assert.deepEqual(result.sides[0].edges[0].rated, [])
+	const print = publicView(
+		{
+			tab: "fingerprint",
+			titles: sides.titles,
+			mostYou: [1],
+			attributes: [{ carriers: [1], against: [3], exception: 1, defining: [3] }],
+		} as unknown as import("../taste-portrait/view.ts").FingerprintView,
+		false,
+		false,
+	)
+	assert.deepEqual(print.titles, {})
+	assert.deepEqual(print.mostYou, [])
+	assert.deepEqual(print.attributes[0].carriers, [])
+	assert.deepEqual(print.attributes[0].against, [])
+	assert.equal(print.attributes[0].exception, null)
 })

@@ -33,24 +33,62 @@ export const DEFAULT_VISIBILITY: ProfileVisibility = {
 	activity: "everyone",
 }
 
+export const OPT_OUT_PARTS = ["scores", "wishlist", "seen", "shows"] as const
+export const isOptedOut = (visibility: ProfileVisibility) =>
+	OPT_OUT_PARTS.every((part) => visibility[part] === "me")
+export function setOptOut(visibility: ProfileVisibility, on: boolean): ProfileVisibility {
+	const next = { ...visibility }
+	for (const part of OPT_OUT_PARTS) next[part] = on ? "me" : "everyone"
+	return next
+}
+
+export const sharesWithMembers = (visibility: ProfileVisibility, part: ProfilePart) =>
+	canSee(visibility, part, "member")
+
+type ProfileSight = Pick<ProfileShell, "visibility" | "viewer">
+export const seesProfileTitles = (shell: ProfileSight) =>
+	seesPart(shell, "scores") || seesPart(shell, "seen")
+export const seesHotTakes = (shell: ProfileSight) =>
+	seesPart(shell, "taste") && seesPart(shell, "scores")
+export const privateScoresLine = (handle: string) => `@${handle} keeps their scores to themselves.`
+
+/** A week after first display only affects discovery. The strip stays until acknowledged. */
+export function toldAboutClosestMembers(
+	seen: boolean,
+	shownAt: string | null | undefined,
+	now = Date.now(),
+) {
+	if (seen) return true
+	if (!shownAt) return false
+	const first = Date.parse(shownAt)
+	return (
+		Number.isFinite(first) &&
+		new Date(first).toISOString() === shownAt &&
+		now - first >= 7 * 24 * 60 * 60 * 1000
+	)
+}
+
+export function owesClosestMembersNotice(
+	handle: string | null,
+	visibility: ProfileVisibility,
+	profilesStrip: boolean,
+	seen: boolean,
+) {
+	return !!handle && !profilesStrip && !seen && sharesWithMembers(visibility, "scores")
+}
+
 /** Who is looking at a profile. */
 export type ProfileViewer = "owner" | "member" | "guest"
 
-export function canSee(
-	visibility: ProfileVisibility,
-	part: ProfilePart,
-	viewer: ProfileViewer,
-) {
+export function canSee(visibility: ProfileVisibility, part: ProfilePart, viewer: ProfileViewer) {
 	if (viewer === "owner") return true
 	const audience = visibility[part]
 	return viewer === "member" ? audience !== "me" : audience === "everyone"
 }
 
 /** Whether the profile's viewer may see a part. */
-export const seesPart = (
-	shell: Pick<ProfileShell, "visibility" | "viewer">,
-	part: ProfilePart,
-) => canSee(shell.visibility, part, shell.viewer)
+export const seesPart = (shell: Pick<ProfileShell, "visibility" | "viewer">, part: ProfilePart) =>
+	canSee(shell.visibility, part, shell.viewer)
 
 /**
  * Profiles went public with the release deployed on October 23, 2026 (owner decision Q1). Members whose handle predates it get the
@@ -62,10 +100,8 @@ export const PROFILE_PUBLIC_SINCE = "2026-10-23T02:30:00Z"
  * Whether a member still gets the "GoodWatch has profiles now" strip: their handle predates the release and they
  * haven't confirmed Who sees what (any save of Edit profile counts).
  */
-export const owesProfilesStrip = (
-	claimedAt: string | null,
-	noticeSeen: boolean,
-) => claimedAt != null && claimedAt < PROFILE_PUBLIC_SINCE && !noticeSeen
+export const owesProfilesStrip = (claimedAt: string | null, noticeSeen: boolean) =>
+	claimedAt != null && claimedAt < PROFILE_PUBLIC_SINCE && !noticeSeen
 
 /** Where the strip leads: Edit profile, scrolled to Who sees what, with its Confirm button. */
 export const CONFIRM_VISIBILITY_PATH = "/settings/profile?confirm=1"
@@ -76,8 +112,7 @@ export function parseVisibility(value: unknown): ProfileVisibility {
 	if (value && typeof value === "object")
 		for (const part of PROFILE_PARTS) {
 			const audience = (value as Record<string, unknown>)[part]
-			if (AUDIENCES.includes(audience as Audience))
-				out[part] = audience as Audience
+			if (AUDIENCES.includes(audience as Audience)) out[part] = audience as Audience
 		}
 	return out
 }
@@ -107,14 +142,7 @@ export interface ProfileLink {
 	value: string
 }
 
-export const AVATAR_COLORS = [
-	"amber",
-	"rose",
-	"violet",
-	"sky",
-	"emerald",
-	"slate",
-] as const
+export const AVATAR_COLORS = ["amber", "rose", "violet", "sky", "emerald", "slate"] as const
 export type AvatarColor = (typeof AVATAR_COLORS)[number]
 
 /** The picture: an uploaded photo, the sign-in provider's photo, the handle's initial on a colour, or a favorite's
@@ -259,13 +287,7 @@ export interface ProfileWishlistPage {
 	total: number
 }
 
-export type ShowGroup =
-	| "continue"
-	| "pickUp"
-	| "waiting"
-	| "start"
-	| "onHold"
-	| "dropped"
+export type ShowGroup = "continue" | "pickUp" | "waiting" | "start" | "onHold" | "dropped"
 export interface ProfileShowsPage {
 	groups: {
 		group: ShowGroup

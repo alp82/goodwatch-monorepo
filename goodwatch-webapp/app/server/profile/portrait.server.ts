@@ -22,6 +22,7 @@ export interface ProfilePortraitOptions {
 	summary?: boolean
 	/** Whether the viewer may see the owner's scores; without, titles carry no score and the crowd rows go. */
 	scores?: boolean
+	seen?: boolean
 	/** Attribute the portrait cache lookup to this request without retaining it in the cached view. */
 	request?: Request
 }
@@ -40,5 +41,5 @@ export async function getProfilePortrait<T extends PortraitTab>(
 		? await getStatsPortrait(who, tab, options.request)
 		: await getTastePortrait(who, tab, options.request)
 	if ((options.audience ?? "public") === "owner") return view
-	return publicView(view, options.scores ?? true) as PortraitViewOf<T>
+	return publicView(view, options.scores ?? true, options.seen) as PortraitViewOf<T>
 }

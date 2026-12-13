@@ -15,6 +15,7 @@ import {
 	SEEN_MAX,
 	type ShowGroup,
 	type canSee,
+	seesHotTakes,
 	seesPart,
 } from "~/domain/profile"
 import { isOnServices } from "~/server/availability-index.server"
@@ -248,16 +249,15 @@ export async function loadProfileOverview(
 		? withGw.reduce((sum, t) => sum + (t.score as number) - (t.gw as number) / 10, 0) /
 			withGw.length
 		: 0
-	const hotTakes =
-		see("scores") && see("taste")
-			? withGw
-					.map((title) => ({
-						title,
-						delta: round1((title.score as number) - (title.gw as number) / 10 - offset),
-					}))
-					.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-					.slice(0, 6)
-			: []
+	const hotTakes = seesHotTakes(shell)
+		? withGw
+				.map((title) => ({
+					title,
+					delta: round1((title.score as number) - (title.gw as number) / 10 - offset),
+				}))
+				.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+				.slice(0, 6)
+		: []
 
 	return { favorites, recent, watching, newestWishlist, lists, hotTakes }
 }

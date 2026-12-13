@@ -63,7 +63,10 @@ export function HandlePicker({
 			}}
 		>
 			<div className="flex flex-col gap-1.5">
-				<label htmlFor={`${id}-input`} className="text-xs font-bold tracking-[0.2em] text-neutral-400 uppercase">
+				<label
+					htmlFor={`${id}-input`}
+					className="text-xs font-bold tracking-[0.2em] text-neutral-400 uppercase"
+				>
 					Handle
 				</label>
 				<div className="flex items-center rounded-full bg-white/10 px-4 focus-within:ring-2 focus-within:ring-white">
@@ -93,9 +96,12 @@ export function HandlePicker({
 					{message}
 				</p>
 				<p id={`${id}-help`} className="text-sm text-neutral-400">
-					goodwatch.app/u/<span className="text-neutral-200">{status.handle || "your_handle"}</span> · {HANDLE_MIN} to{" "}
-					{HANDLE_MAX} lowercase letters, digits, and underscores, starting with a letter. Your handle signs every
-					list you share, and you can't change it later.
+					goodwatch.app/u/<span className="text-neutral-200">{status.handle || "your_handle"}</span>{" "}
+					· {HANDLE_MIN} to {HANDLE_MAX} lowercase letters, digits, and underscores, starting with a
+					letter. Your handle signs every list you share, and you can't change it later.
+					<span className="mt-1 block text-neutral-300">
+						Members with taste like yours can find you in their Closest members.
+					</span>
 				</p>
 			</div>
 			<button

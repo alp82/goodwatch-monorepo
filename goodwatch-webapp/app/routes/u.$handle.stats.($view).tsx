@@ -20,11 +20,7 @@ import { ProfileTabPage } from "~/ui/profile/ProfileFrame"
 import { profileMeta } from "~/ui/profile/meta"
 import { StatsPage } from "~/ui/profile/pages/StatsPage"
 import type { NamedTasteStats } from "~/ui/profile/taste/Stats"
-import {
-	type ProfileTaste,
-	buildProfileTaste,
-	theirLine,
-} from "~/ui/profile/taste/model"
+import { type ProfileTaste, buildProfileTaste, theirLine } from "~/ui/profile/taste/model"
 import { languageName, regionName } from "~/utils/display-names"
 import { timeRequestWork } from "~/utils/request-work"
 
@@ -41,88 +37,85 @@ const load = (args: LoaderFunctionArgs) => {
 	const view = args.params.view
 	if (view && !PROFILE_CARD_VIEWS.some((v) => v === view))
 		throw new Response("Not found", { status: 404 })
-	return profileLoader(
-		args,
-		async ({ ownerId, viewerId, shell }): Promise<Omit<Data, "shell">> => {
-			if (!seesPart(shell, "taste"))
-				return { taste: null, stats: null, compare: null }
-			const scores = seesPart(shell, "scores")
-			// A part that fails to load is left out; the page still renders.
-			const orNull = <T,>(work: Promise<T>, what: string) =>
-				work.catch((error) => {
-					console.error(`[profile] taste tab: ${what} failed`, error)
-					return null
-				})
-			const [fingerprint, sides, everyone, raw, compare] = await Promise.all([
-				orNull(
-					timeRequestWork(args.request, "portrait_fingerprint", () =>
-						getProfilePortrait(ownerId, "fingerprint", {
-							scores,
-							summary: true,
-							request: args.request,
-						}),
-					),
-					"fingerprint",
+	return profileLoader(args, async ({ ownerId, viewerId, shell }): Promise<Omit<Data, "shell">> => {
+		if (!seesPart(shell, "taste")) return { taste: null, stats: null, compare: null }
+		const scores = seesPart(shell, "scores")
+		const seen = seesPart(shell, "seen")
+		// A part that fails to load is left out; the page still renders.
+		const orNull = <T,>(work: Promise<T>, what: string) =>
+			work.catch((error) => {
+				console.error(`[profile] taste tab: ${what} failed`, error)
+				return null
+			})
+		const [fingerprint, sides, everyone, raw, compare] = await Promise.all([
+			orNull(
+				timeRequestWork(args.request, "portrait_fingerprint", () =>
+					getProfilePortrait(ownerId, "fingerprint", {
+						scores,
+						seen,
+						summary: true,
+						request: args.request,
+					}),
 				),
-				orNull(
-					timeRequestWork(args.request, "portrait_sides", () =>
-						getProfilePortrait(ownerId, "sides", {
-							scores,
-							summary: true,
-							request: args.request,
-						}),
-					),
-					"sides",
+				"fingerprint",
+			),
+			orNull(
+				timeRequestWork(args.request, "portrait_sides", () =>
+					getProfilePortrait(ownerId, "sides", {
+						scores,
+						seen,
+						summary: true,
+						request: args.request,
+					}),
 				),
-				orNull(
-					timeRequestWork(args.request, "portrait_everyone", () =>
-						getProfilePortrait(ownerId, "everyone", {
-							scores,
-							summary: true,
-							request: args.request,
-						}),
-					),
-					"crowd",
+				"sides",
+			),
+			orNull(
+				timeRequestWork(args.request, "portrait_everyone", () =>
+					getProfilePortrait(ownerId, "everyone", {
+						scores,
+						seen,
+						summary: true,
+						request: args.request,
+					}),
 				),
-				orNull(getTasteStats(ownerId, args.request), "stats"),
-				shell.viewer === "member"
-					? orNull(
-							getMemberCompare(viewerId, ownerId, shell.visibility),
-							"compare",
-						)
-					: null,
-			])
-			// The numbers are the owner's in full; cut them to the parts this viewer may see.
-			const stats =
-				raw &&
-				statsForViewer(raw, {
-					scores,
-					seen: seesPart(shell, "seen"),
-					shows: seesPart(shell, "shows"),
-					hours: seesPart(shell, "hours"),
-				})
-			// Names for the codes here, so the server's and the browser's name tables can't disagree on hydration.
-			const named: NamedTasteStats | null = stats && {
-				...statsPayload(stats),
-				world: {
-					...stats.world,
-					countries: stats.world.countries.map((c) => ({
-						...c,
-						name: regionName(c.code),
-					})),
-					languages: stats.world.languages.map((l) => ({
-						...l,
-						name: languageName(l.code),
-					})),
-				},
-			}
-			const taste =
-				fingerprint && sides && everyone
-					? statsTastePayload(buildProfileTaste(fingerprint, sides, everyone))
-					: null
-			return { taste, stats: named, compare }
-		},
-	)
+				"crowd",
+			),
+			orNull(getTasteStats(ownerId, args.request), "stats"),
+			shell.viewer === "member"
+				? orNull(getMemberCompare(viewerId, ownerId, shell.visibility), "compare")
+				: null,
+		])
+		// The numbers are the owner's in full; cut them to the parts this viewer may see.
+		const stats =
+			raw &&
+			statsForViewer(raw, {
+				scores,
+				seen,
+				shows: seesPart(shell, "shows"),
+				hours: seesPart(shell, "hours"),
+			})
+		// Names for the codes here, so the server's and the browser's name tables can't disagree on hydration.
+		const named: NamedTasteStats | null = stats && {
+			...statsPayload(stats),
+			world: {
+				...stats.world,
+				countries: stats.world.countries.map((c) => ({
+					...c,
+					name: regionName(c.code),
+				})),
+				languages: stats.world.languages.map((l) => ({
+					...l,
+					name: languageName(l.code),
+				})),
+			},
+		}
+		const taste =
+			fingerprint && sides && everyone
+				? statsTastePayload(buildProfileTaste(fingerprint, sides, everyone, scores))
+				: null
+		return { taste, stats: named, compare }
+	})
 }
 
 export const loader = presentCatalogLoader(load, { live: true })
@@ -162,19 +155,10 @@ export default function ProfileStatsTab() {
 				part="taste"
 				title="Stats"
 				line={
-					taste?.status === "ready"
-						? `${taste.counted.toLocaleString("en-US")} scores`
-						: undefined
+					taste?.status === "ready" ? `${taste.counted.toLocaleString("en-US")} scores` : undefined
 				}
 			>
-				{taste && (
-					<StatsPage
-						shell={shell}
-						taste={taste}
-						stats={stats}
-						compare={compare}
-					/>
-				)}
+				{taste && <StatsPage shell={shell} taste={taste} stats={stats} compare={compare} />}
 			</ProfileTabPage>
 		</>
 	)

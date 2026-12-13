@@ -24,11 +24,10 @@ export type Kind = TitleKind
 export { CRAFT_KEYS, FAMILY_NAMES } from "~/domain/taste-attributes"
 export { TIER_NAMES } from "~/server/taste-portrait/view"
 
-export interface TasteAttribute
-	extends Omit<
-		FingerprintAttribute,
-		"carriers" | "defining" | "against" | "exception"
-	> {
+export interface TasteAttribute extends Omit<
+	FingerprintAttribute,
+	"carriers" | "defining" | "against" | "exception"
+> {
 	emoji: string
 	carriers: string[]
 	defining: string[]
@@ -68,7 +67,7 @@ export interface ProfileTaste {
 			name: string
 			attributes: { key: string; label: string }[]
 			count: number
-			average: number
+			average: number | null
 			here: string[]
 		}[]
 	}
@@ -115,6 +114,7 @@ export function buildProfileTaste(
 	fingerprint: FingerprintView,
 	sides: SidesView,
 	everyone: EveryoneView,
+	scores = true,
 ): ProfileTaste {
 	const titles: Record<string, TasteTitle> = {}
 	for (const view of [fingerprint, sides, everyone])
@@ -138,7 +138,7 @@ export function buildProfileTaste(
 	})
 	return {
 		status: fingerprint.status,
-		usual: fingerprint.subject.usual,
+		usual: scores ? fingerprint.subject.usual : null,
 		counted: fingerprint.subject.rated,
 		identity: fingerprint.identity,
 		line: fingerprint.line,
@@ -167,7 +167,7 @@ export function buildProfileTaste(
 				name: s.name,
 				attributes: s.attributes,
 				count: s.count,
-				average: s.average,
+				average: scores ? s.average : null,
 				here: s.here.map(keyOf),
 			})),
 		},
@@ -215,9 +215,7 @@ export const money = (n: number) =>
 			: `$${n.toLocaleString("en-US")}`
 export const flag = (code: string) =>
 	code.length === 2
-		? String.fromCodePoint(
-				...[...code.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)),
-			)
+		? String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)))
 		: ""
 
 /** "Show you X, and you're in." in the third person. */

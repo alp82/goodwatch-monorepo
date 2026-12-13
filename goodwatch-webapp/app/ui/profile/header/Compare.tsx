@@ -6,21 +6,20 @@
 import { Link, useLocation } from "@remix-run/react"
 import type { MouseEvent, ReactNode } from "react"
 import { tastePath } from "~/domain/member-paths"
-import { type MatchTier, matchTier } from "~/domain/profile-taste"
+import { basisLabel, type MatchTier } from "~/domain/profile-taste"
 import type { HeaderMatch } from "~/server/profile/header.server"
+import { MatchBasis } from "../MatchBasis"
+import { TierWord } from "../TierWord"
 import { COMPARE_ID, requestCompare } from "../compare-link"
 import { matchColor, matchStrength } from "../match"
 
 const plainClick = (event: MouseEvent) =>
-	event.button === 0 &&
-	!event.metaKey &&
-	!event.ctrlKey &&
-	!event.shiftKey &&
-	!event.altKey
+	event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
 /** The match as the header shows it: the percent, its tier, color and strength. */
 export interface MatchView {
 	percent: number
+	shared: number
 	tier: MatchTier
 	color: string
 	/** 0..1 */
@@ -32,7 +31,8 @@ export function matchView(match: HeaderMatch | null): MatchView | null {
 	const percent = match.percent
 	return {
 		percent,
-		tier: matchTier(percent),
+		tier: match.tier,
+		shared: match.shared,
 		color: matchColor(percent),
 		strength: matchStrength(percent),
 	}
@@ -66,7 +66,7 @@ export function MatchLink({
 				event.preventDefault()
 				requestCompare()
 			}}
-			aria-label={`${view.percent}% match with you, ${view.tier}. Compare your tastes`}
+			aria-label={`${view.percent}% match with you, ${view.tier}, ${basisLabel(view.shared)}. Compare your tastes`}
 			className={className}
 			style={style}
 			tabIndex={tabIndex}
@@ -77,53 +77,33 @@ export function MatchLink({
 	)
 }
 
-/** "84% · Like-minded" in a chip with a soft amber-to-violet wash and two linked rings. Phones show the percent only;
- * the link still names the tier. For a profile without an orbit to open. */
 export function MatchChip({
 	handle,
 	match,
-}: { handle: string; match: HeaderMatch }) {
+	orbit = false,
+}: {
+	handle: string
+	match: HeaderMatch
+	orbit?: boolean
+}) {
 	const view = matchView(match)
 	if (!view) return null
 	return (
 		<MatchLink
 			handle={handle}
 			view={view}
-			className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-gray-950 bg-linear-to-r from-amber-400/20 to-violet-400/15 pr-2 pl-1.5 text-xs font-bold whitespace-nowrap text-amber-200 ring-1 ring-amber-300/35 transition-colors hover:from-amber-400/30 hover:to-violet-400/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-7 sm:pr-3"
+			className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg text-[11px] font-bold hover:underline sm:text-sm"
 		>
-			<svg aria-hidden="true" viewBox="0 0 24 16" className="h-4 w-6 shrink-0">
-				<circle
-					cx={8}
-					cy={8}
-					r={6}
-					fill="none"
-					stroke="#fcd34d"
-					strokeWidth={1.6}
-				/>
-				<circle
-					cx={16}
-					cy={8}
-					r={6}
-					fill="none"
-					stroke="#c4b5fd"
-					strokeWidth={1.6}
-				/>
-			</svg>
-			<b className="font-black text-amber-100 tabular-nums">{view.percent}%</b>
-			<span aria-hidden className="text-amber-200/50 max-sm:hidden">
-				·
-			</span>
-			<span className="max-sm:hidden">{view.tier}</span>
+			{!orbit && <b>{view.percent}%</b>}
+			<TierWord percent={view.percent} />
+			<MatchBasis percent={view.percent} shared={view.shared} compact />
 		</MatchLink>
 	)
 }
 
 /** The closed hint: a small percent tag on the orbit's lower edge, in the match color. It hides while the pill is open,
  * where the badge takes over. Decorative: the orbit key's label names the match. */
-export function OrbitMatchTag({
-	view,
-	open,
-}: { view: MatchView; open: boolean }) {
+export function OrbitMatchTag({ view, open }: { view: MatchView; open: boolean }) {
 	return (
 		<span
 			aria-hidden
@@ -134,10 +114,7 @@ export function OrbitMatchTag({
 			}}
 			data-orbit-match
 		>
-			<span
-				className="size-1.5 rounded-full"
-				style={{ background: view.color }}
-			/>
+			<MatchBasis percent={view.percent} shared={view.shared} barsOnly />
 			{view.percent}%
 		</span>
 	)
