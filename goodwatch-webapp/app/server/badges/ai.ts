@@ -22,6 +22,19 @@ export function appKey(client: {
 		.digest("hex")
 }
 const key = (r: Change) => r.type + ":" + r.id
+// A short batch counts like a single write (a run of 60+ a minute is quiet and never reaches these counts).
+const AI_SOURCES = ["mcp", "mcp_batch"]
+const WEB_SCORE_SOURCES = [
+	"title",
+	"web",
+	"discover",
+	"rate",
+	"quick-list",
+	"u",
+	"library",
+	"library_batch",
+	"taste_quiz",
+]
 // The fragment holds only a random receipt. The app and delivered IDs stay in this member's journal.
 export function deliver(
 	tool: string,
@@ -93,33 +106,21 @@ export function aiCounts(
 	const both = watched.filter((w) =>
 		scored.some((s) => key(w) === key(s) && w.selection?.entity === s.selection?.entity),
 	)
-	const scores = rows.filter((r) => r.source === "mcp" && !r.part && r.score)
+	const scores = rows.filter((r) => AI_SOURCES.includes(r.source) && !r.part && r.score)
 	const count = (have: number) => ({ have, titles: [] })
 	return {
 		"apps-one-goodwatch": count(
 			Number(
-				rows.some(
-					(r) =>
-						r.score &&
-						!r.part &&
-						[
-							"title",
-							"web",
-							"discover",
-							"rate",
-							"quick-list",
-							"u",
-							"library",
-							"taste_quiz",
-						].includes(r.source),
-				) &&
+				rows.some((r) => r.score && !r.part && WEB_SCORE_SOURCES.includes(r.source)) &&
 					rows.some(
 						(r) =>
 							r.source === "discord-use" ||
 							r.source === "discord-together" ||
 							r.surface === "discord",
 					) &&
-					rows.some((r) => r.surface === "mcp" && r.watch && r.source === "single") &&
+					rows.some(
+						(r) => AI_SOURCES.includes(r.surface ?? "") && r.watch && r.source === "single",
+					) &&
 					rows.some(
 						(r) =>
 							r.source === "yep-native" &&

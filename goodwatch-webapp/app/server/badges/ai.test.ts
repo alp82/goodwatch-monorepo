@@ -111,3 +111,16 @@ test("Unlikely coincidence uses the member's local day", () => {
 		0,
 	)
 })
+test("a short batch counts like a single write: In conversation and GoodWatch everywhere", () => {
+	const base = (r: Record<string, unknown>) => ({ at: 1, id: 1, type: "movie", ...r })
+	const batchScores = [1, 2].map((id) => base({ id, source: "mcp_batch", score: 7 }))
+	assert.equal(aiCounts(batchScores, [])["apps-in-conversation"].have, 2)
+	const everywhere = [
+		base({ source: "library_batch", score: 7 }),
+		base({ source: "discord-use" }),
+		base({ source: "single", surface: "mcp_batch", watch: "watch" }),
+		base({ source: "yepwatch", token: "round" }),
+		base({ source: "yep-native", token: "round" }),
+	]
+	assert.equal(aiCounts(everywhere, [])["apps-one-goodwatch"].have, 1)
+})
