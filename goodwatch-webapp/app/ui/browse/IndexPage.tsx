@@ -2,6 +2,7 @@
 import type { Address } from "~/domain/browse/address"
 import type { Viewer } from "~/domain/browse/types"
 import type { IndexPageData } from "~/server/browse/index-pages.server"
+import { compactHub } from "~/server/browse/hub/view-data"
 import { ErasPage } from "~/ui/browse/eras/ErasPage"
 import { GenresPage } from "~/ui/browse/genres/GenresPage"
 import { HubPage } from "~/ui/browse/hub/HubPage"
@@ -25,7 +26,7 @@ export function IndexPage({
 	const base = { address, viewer, to }
 	switch (page.page) {
 		case "hub":
-			return <HubPage {...base} data={page.data} />
+			return <HubPage {...base} data={compactHub(page.data)} />
 		case "moods":
 			return <MoodsPage {...base} data={page.data} />
 		case "genres":

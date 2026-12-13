@@ -73,4 +73,29 @@ export function hubViewData(data: MiniData) {
 	}
 }
 
-export type HubViewData = ReturnType<typeof hubViewData>
+type PresentedHub = ReturnType<typeof hubViewData>
+
+// Choose the three visible posters only after localization, which can replace or supply artwork.
+// Keep the stable key even when two works share artwork.
+function withPosters<T extends { titles: ReturnType<typeof posters> }>({ titles, ...rest }: T) {
+	return {
+		...rest,
+		posters: titles
+			.flatMap(({ card: { key, poster_path } }) => (poster_path ? [{ key, poster_path }] : []))
+			.slice(0, 3),
+	}
+}
+
+export function compactHub(data: PresentedHub) {
+	return {
+		...data,
+		moods: data.moods.map(withPosters),
+		decades: data.decades.map(withPosters),
+		countries: data.countries.map(withPosters),
+		genres: data.genres.map((genre) => ({ ...genre, kindsOf: genre.kindsOf.map(withPosters) })),
+		services: data.services.map(withPosters),
+		occasions: data.occasions.map(withPosters),
+	}
+}
+
+export type HubViewData = ReturnType<typeof compactHub>

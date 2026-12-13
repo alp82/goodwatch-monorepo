@@ -5,6 +5,7 @@
 //   - MoodLattice, EraRibbon, BestSwitcher, FlagMap (+ FlagRail), GenreShelf, ServiceRow, Occasions.
 // Previews say what a place is with fingerprint words and defining tropes instead of repeating its
 // name; poster groups are links to their category; the map zooms and pans; every country with a page is on it.
+import { useHydrated } from "~/utils/hydrated"
 import { moodGrid } from "~/domain/browse/mood-grid"
 import type { SizeRule } from "~/utils/tmdb-image"
 import { TmdbImage } from "~/ui/TmdbImage"
@@ -202,14 +203,14 @@ const FAN = {
  * middle poster sits on top.
  */
 export function PosterFan({
-	titles,
+	posters: shown,
 	href,
 	label,
 	size = "md",
 	sizes,
 	className = "",
 }: {
-	titles: HubViewData["moods"][number]["titles"]
+	posters: HubViewData["moods"][number]["posters"]
 	href: string
 	label: string
 	size?: keyof typeof FAN
@@ -217,7 +218,6 @@ export function PosterFan({
 	sizes: SizeRule[]
 	className?: string
 }) {
-	const shown = titles.filter((t) => t.card.poster_path).slice(0, 3)
 	if (!shown.length) return null
 	const mid = (shown.length - 1) / 2
 	return (
@@ -227,7 +227,7 @@ export function PosterFan({
 			aria-label={label}
 			className={`group/fan relative block aspect-[4/3] shrink-0 rounded-xl [--spread:1] hover:[--spread:1.3] focus-visible:[--spread:1.3] ${FAN[size]} ${FOCUS} ${className}`}
 		>
-			{shown.map((t, i) => {
+			{shown.map(({ key, poster_path }, i) => {
 				const o = i - mid
 				const style: CSSProperties = {
 					transform: `translateX(calc(-50% + ${o * 42}% * var(--spread))) translateY(${Math.abs(o) * 5}%) rotate(calc(${o * 7}deg * var(--spread)))`,
@@ -235,13 +235,13 @@ export function PosterFan({
 				}
 				return (
 					<span
-						key={t.card.key}
+						key={key}
 						className="absolute top-[4%] left-1/2 block w-[46%] origin-bottom overflow-hidden rounded-lg bg-gray-800 shadow-xl ring-1 shadow-black/50 ring-black/40 transition-transform duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
 						style={style}
 					>
 						<TmdbImage
 							kind="poster"
-							path={t.card.poster_path}
+							path={poster_path}
 							sizes={sizes}
 							maxWidth={126}
 							alt=""
@@ -373,7 +373,7 @@ export function MoodLattice({
 					<Tropes tropes={m.tropes} href={tropeHref} className="mt-3" />
 				</div>
 				<PosterFan
-					titles={m.titles}
+					posters={m.posters}
 					href={href(m.place)}
 					label={`Open ${m.place.label}`}
 					size="lg"
@@ -505,7 +505,7 @@ export function EraRibbon({
 					<Tropes tropes={d.tropes} href={tropeHref} className="mt-4" />
 				</div>
 				<PosterFan
-					titles={d.titles}
+					posters={d.posters}
 					href={href(d.place)}
 					label={`Open the ${d.place.label}`}
 					size="xl"
@@ -865,6 +865,10 @@ export function FlagMap({
 	tropeHref: (slug: string) => string
 }) {
 	const navigate = useNavigate()
+	// The map already ships in the client bundle. Keep its frame and all links in SSR.
+	const hydrated = useHydrated()
+	const flags = hydrated ? mapped : []
+	const land = hydrated ? WORLD_SHAPES : []
 	const [code, setCode] = useState(countries[0]?.place.code ?? "")
 	const c = countries.find((x) => x.place.code === code) ?? countries[0]
 	const lit = useMemo(() => new Set(mapped), [mapped])
@@ -1020,7 +1024,7 @@ export function FlagMap({
 						}}
 					>
 						<defs>
-							{mapped.map((k) => {
+							{flags.map((k) => {
 								const sh = SHAPES.get(k)
 								if (!sh) return null
 								return (
@@ -1033,7 +1037,7 @@ export function FlagMap({
 								)
 							})}
 						</defs>
-						{WORLD_SHAPES.map((sh, k) =>
+						{land.map((sh, k) =>
 							sh.d && !lit.has(sh.code) ? (
 								<path
 									key={sh.code || k}
@@ -1045,7 +1049,7 @@ export function FlagMap({
 								/>
 							) : null,
 						)}
-						{mapped.map((k) => {
+						{flags.map((k) => {
 							const sh = SHAPES.get(k)
 							if (!sh) return null
 							const on = k === c.place.code
@@ -1080,7 +1084,7 @@ export function FlagMap({
 							)
 						})}
 						{/* Where the country in view is, even when it is small on the map. */}
-						{s && (
+						{hydrated && s && (
 							<g pointerEvents="none">
 								<circle
 									cx={s.at[0]}
@@ -1181,7 +1185,7 @@ export function FlagMap({
 						<Words traits={c.traits} className="mt-3" />
 						<Tropes tropes={c.tropes.slice(0, 2)} href={tropeHref} className="mt-3" />
 						<PosterFan
-							titles={c.titles}
+							posters={c.posters}
 							href={href(c.place)}
 							label={`Open ${nice(c.place)}`}
 							size="lg"
@@ -1220,6 +1224,7 @@ function FlagRail({
 	onPick: (code: string) => void
 }) {
 	const ref = useRef<HTMLDivElement>(null)
+	const hydrated = useHydrated()
 	const [edges, setEdges] = useState({ start: true, end: false })
 	const measure = useCallback(() => {
 		const el = ref.current
@@ -1273,7 +1278,7 @@ function FlagRail({
 							className={`group flex w-[5rem] shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-center ${QUICK_T} ${on ? "bg-white/[0.08]" : "hover:bg-white/[0.04]"} ${FOCUS}`}
 						>
 							<span className="grid h-9 place-items-center">
-								<FlagShape code={k} size={34} state={on ? "on" : "hint"} />
+								{hydrated && <FlagShape code={k} size={34} state={on ? "on" : "hint"} />}
 							</span>
 							<span
 								className={`line-clamp-2 text-[11.5px] leading-tight font-semibold ${on ? "text-white" : "text-gray-400"}`}
@@ -1392,7 +1397,7 @@ export function GenreShelf({
 											prefetch="intent"
 											className={`group flex items-center gap-3 rounded-2xl bg-white/[0.03] p-2 pr-4 ring-1 ring-white/[0.07] ${QUICK_T} hover:bg-white/[0.06] hover:ring-white/20 ${FOCUS}`}
 										>
-											<KindStack titles={k.titles} />
+											<KindStack posters={k.posters} />
 											<span className="min-w-0 flex-1">
 												<span className="block leading-tight font-bold text-gray-100 group-hover:text-white">
 													{k.name}
@@ -1418,13 +1423,12 @@ export function GenreShelf({
 }
 
 /** A kind's posters stacked, offset, inside its link (decoration of the kind, not links of their own). */
-function KindStack({ titles }: { titles: HubViewData["moods"][number]["titles"] }) {
-	const shown = titles.filter((t) => t.card.poster_path).slice(0, 3)
+function KindStack({ posters: shown }: { posters: HubViewData["moods"][number]["posters"] }) {
 	return (
 		<span aria-hidden className="relative block h-[4.5rem] w-[5.25rem] shrink-0">
-			{shown.map((t, i) => (
+			{shown.map(({ key, poster_path }, i) => (
 				<span
-					key={t.card.key}
+					key={key}
 					className={`absolute top-0 block w-12 overflow-hidden rounded-md bg-gray-800 shadow-lg ring-1 shadow-black/40 ring-black/40 ${QUICK_T}`}
 					style={{
 						left: `${i * 0.9}rem`,
@@ -1434,7 +1438,7 @@ function KindStack({ titles }: { titles: HubViewData["moods"][number]["titles"] 
 				>
 					<TmdbImage
 						kind="poster"
-						path={t.card.poster_path}
+						path={poster_path}
 						width={48}
 						alt=""
 						className="block aspect-[2/3] w-full object-cover"
@@ -1482,7 +1486,7 @@ export function ServiceRow({
 							</span>
 							<span className="block text-xs text-gray-400 tabular-nums">{many(s.count)}</span>
 						</span>
-						<KindStack titles={s.titles} />
+						<KindStack posters={s.posters} />
 					</Link>
 				</li>
 			))}
@@ -1533,7 +1537,7 @@ export function Occasions({
 									</span>
 								</span>
 							</span>
-							<KindStack titles={o.titles} />
+							<KindStack posters={o.posters} />
 						</Link>
 					</li>
 				)
