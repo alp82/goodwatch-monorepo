@@ -320,15 +320,16 @@ test("shortest and longest: films with a runtime, 5 at least, 30+ minutes apart"
 
 test("critics or audience shows only when one side wins 65%+ of 8+ big splits", () => {
 	// Critics 90 / audience 50: a 9 sides with critics; critics 40 / audience 85: a 4 sides with critics too.
+	const sure = { criticReviews: 30, audienceVotes: 5000 }
 	const splits = many(
 		10,
 		(i) => (i < 5 ? 9 : i < 8 ? 4 : 8),
 		(i) =>
 			i < 5
-				? { critics: 90, audience: 50 }
+				? { critics: 90, audience: 50, ...sure }
 				: i < 8
-					? { critics: 40, audience: 85 }
-					: { critics: 50, audience: 85 },
+					? { critics: 40, audience: 85, ...sure }
+					: { critics: 50, audience: 85, ...sure },
 	)
 	const c = criticsOf(splits.scores, splits.facts)
 	assert.equal(c?.side, "critics")
@@ -338,13 +339,26 @@ test("critics or audience shows only when one side wins 65%+ of 8+ big splits", 
 	const even = many(
 		10,
 		(i) => (i % 2 ? 9 : 5),
-		() => ({ critics: 90, audience: 50 }),
+		() => ({ critics: 90, audience: 50, ...sure }),
 	)
 	assert.equal(criticsOf(even.scores, even.facts), null)
+	// A critics' score from a handful of reviews, or an audience score from few ratings, is no split.
+	const few = many(
+		10,
+		() => 9,
+		() => ({ critics: 90, audience: 50, criticReviews: 4, audienceVotes: 5000 }),
+	)
+	assert.equal(criticsOf(few.scores, few.facts), null)
+	const quiet = many(
+		10,
+		() => 9,
+		() => ({ critics: 90, audience: 50, criticReviews: 30, audienceVotes: 20 }),
+	)
+	assert.equal(criticsOf(quiet.scores, quiet.facts), null)
 	const small = many(
 		10,
 		() => 9,
-		() => ({ critics: 80, audience: 72 }),
+		() => ({ critics: 80, audience: 72, ...sure }),
 	)
 	assert.equal(criticsOf(small.scores, small.facts), null)
 })
@@ -367,6 +381,9 @@ test("the mood board is the top 3 moods of 10+ titles with a title analysis", ()
 		],
 	)
 	assert.equal(out?.of, 10)
+	// Each mood shows a different title where it can: the top funny title is also the top feel-good one.
+	const titles = out?.moods.map((x) => x.title) ?? []
+	assert.equal(new Set(titles).size, 3)
 	const thin = many(
 		9,
 		() => 8,

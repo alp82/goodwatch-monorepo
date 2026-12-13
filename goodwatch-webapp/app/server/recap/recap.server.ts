@@ -84,6 +84,8 @@ type MoreFacts = Pick<
 	| "everyoneVotes"
 	| "critics"
 	| "audience"
+	| "criticReviews"
+	| "audienceVotes"
 	| "imdbVotes"
 	| "released"
 	| "anime"
@@ -109,13 +111,15 @@ async function moreFactsOf(keys: string[]) {
 				everyone_votes: number | null
 				critics: number | null
 				audience: number | null
+				critic_reviews: number | null
+				audience_votes: number | null
 				imdb_votes: number | null
 				is_anime: boolean | null
 				episodes: number | null
 				genres: string[] | null
 				fingerprint_scores: Record<string, number | null> | null
 			}>(
-				`SELECT tmdb_id,${type === "movie" ? "release_date" : "first_air_date"} AS released,${type === "movie" ? "runtime" : "NULL"} AS runtime,original_language_code AS language,goodwatch_overall_score_normalized_percent AS everyone,goodwatch_overall_score_voting_count AS everyone_votes,goodwatch_official_score_normalized_percent AS critics,goodwatch_user_score_normalized_percent AS audience,imdb_user_score_rating_count AS imdb_votes,is_anime,${type === "show" ? "number_of_episodes" : "NULL"} AS episodes,genres,fingerprint_scores FROM doc."${type}" WHERE tmdb_id IN (${batch.map(() => "?")}) LIMIT 200`,
+				`SELECT tmdb_id,${type === "movie" ? "release_date" : "first_air_date"} AS released,${type === "movie" ? "runtime" : "NULL"} AS runtime,original_language_code AS language,goodwatch_overall_score_normalized_percent AS everyone,goodwatch_overall_score_voting_count AS everyone_votes,goodwatch_official_score_normalized_percent AS critics,goodwatch_user_score_normalized_percent AS audience,goodwatch_official_score_review_count AS critic_reviews,goodwatch_user_score_rating_count AS audience_votes,imdb_user_score_rating_count AS imdb_votes,is_anime,${type === "show" ? "number_of_episodes" : "NULL"} AS episodes,genres,fingerprint_scores FROM doc."${type}" WHERE tmdb_id IN (${batch.map(() => "?")}) LIMIT 200`,
 				batch,
 			)
 			for (const r of rows)
@@ -127,6 +131,8 @@ async function moreFactsOf(keys: string[]) {
 					everyoneVotes: r.everyone_votes,
 					critics: r.critics,
 					audience: r.audience,
+					criticReviews: r.critic_reviews,
+					audienceVotes: r.audience_votes,
 					imdbVotes: r.imdb_votes,
 					anime: !!r.is_anime,
 					moods: titleMoods(r.fingerprint_scores, r.genres) as MoodKey[],

@@ -272,6 +272,9 @@ export function runtimeOf(mine: Score[], facts: Facts) {
 
 /** Critics and audiences split by this many points or more. */
 const BIG_SPLIT = 15
+/** A critics' score from fewer reviews, or an audience score from fewer ratings, is too thin to split. */
+const MIN_REVIEWS = 10
+const MIN_RATINGS = 100
 
 /**
  * Whose side you take where critics and audiences split by 15+ points: shown only when one side has 65%+ of 8+ such
@@ -280,7 +283,13 @@ const BIG_SPLIT = 15
 export function criticsOf(mine: Score[], facts: Facts) {
 	const splits = mine.flatMap((s) => {
 		const f = facts.get(s.key)
-		if (f?.critics == null || f.audience == null || Math.abs(f.critics - f.audience) < BIG_SPLIT)
+		if (
+			f?.critics == null ||
+			f.audience == null ||
+			(f.criticReviews ?? 0) < MIN_REVIEWS ||
+			(f.audienceVotes ?? 0) < MIN_RATINGS ||
+			Math.abs(f.critics - f.audience) < BIG_SPLIT
+		)
 			return []
 		const you = s.score * 10
 		const dc = Math.abs(you - f.critics)
@@ -321,14 +330,15 @@ export function moodsOf(mine: Score[], facts: Facts) {
 	const top = [...counts]
 		.sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
 		.slice(0, 3)
-	return {
-		of,
-		moods: top.map(([key, list]) => ({
-			key,
-			count: list.length,
-			title: [...list].sort(byScore)[0].key,
-		})),
-	}
+	// Each mood shows its best-scored title not already shown by a mood above it.
+	const used = new Set<string>()
+	const moods = top.map(([key, list]) => {
+		const ranked = [...list].sort(byScore)
+		const title = (ranked.find((s) => !used.has(s.key)) ?? ranked[0]).key
+		used.add(title)
+		return { key, count: list.length, title }
+	})
+	return { of, moods }
 }
 
 /** Anime, when 5+ titles and at least a tenth of the year: the share in percent and the top 3. */

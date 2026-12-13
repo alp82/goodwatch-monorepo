@@ -61,12 +61,15 @@ function Bars({
 	peak,
 	delay,
 	height,
+	solid = false,
 }: {
 	values: number[]
 	labels: string[]
 	peak: number
 	delay: number
 	height: string
+	/** On an accent ground the peak takes the ink colour; the accent would vanish into it. */
+	solid?: boolean
 }) {
 	const max = Math.max(...values)
 	return (
@@ -83,7 +86,11 @@ function Bars({
 							style={at(delay + i * 60, {
 								height: `${max ? Math.max(3, (n / max) * 100) : 3}%`,
 								background:
-									i === peak ? "var(--accent)" : "color-mix(in srgb, var(--fg) 30%, transparent)",
+									i === peak
+										? solid
+											? "var(--fg)"
+											: "var(--accent)"
+										: "color-mix(in srgb, var(--fg) 30%, transparent)",
 							})}
 						/>
 						<span className="text-center text-[11px] font-bold opacity-70">{label}</span>
@@ -404,16 +411,13 @@ export function factSlide(
 						{[short, long].map((x, i) => (
 							<span
 								key={x.key}
-								className="rc-fill block h-3 rounded-full"
-								style={
-									{
-										width: `${Math.max(3, (x.minutes / long.minutes) * 100)}%`,
-										background: i
-											? "var(--accent)"
-											: "color-mix(in srgb, var(--fg) 45%, transparent)",
-										"--dur": "1.2s",
-									} as CSSProperties
-								}
+								className="rc-in block h-3 rounded-full"
+								style={at(1600 + i * 300, {
+									width: `${Math.max(3, (x.minutes / long.minutes) * 100)}%`,
+									background: i
+										? "var(--accent)"
+										: "color-mix(in srgb, var(--fg) 45%, transparent)",
+								})}
 							/>
 						))}
 					</div>
@@ -449,6 +453,7 @@ export function factSlide(
 							peak={peak}
 							delay={1200}
 							height="h-40"
+							solid
 						/>
 					</div>
 					<p className="rc-in text-sm font-bold opacity-80" style={at(2000)}>
@@ -658,7 +663,9 @@ export function factSlide(
 							</span>
 						</span>
 						<p className="rc-in pb-2 text-lg font-bold" style={at(1800)}>
-							{t(a.top.key)?.title}, watched on {a.top.times} different days.
+							{a.top.key.startsWith("show:")
+								? `${t(a.top.key)?.title}: the same episode on ${a.top.times} different days.`
+								: `${t(a.top.key)?.title}, watched on ${a.top.times} different days.`}
 						</p>
 					</div>
 				</>,

@@ -67,9 +67,11 @@ export type TitleFact = {
 	/** Everyone: the GoodWatch score, 0-100, and the votes behind it. */
 	everyone?: number | null
 	everyoneVotes?: number | null
-	/** The critics' and audiences' scores, 0-100. */
+	/** The critics' and audiences' scores, 0-100, and the reviews and ratings behind them. */
 	critics?: number | null
 	audience?: number | null
+	criticReviews?: number | null
+	audienceVotes?: number | null
 	imdbVotes?: number | null
 	/** Release (film) or first air date (show). */
 	released?: number | null

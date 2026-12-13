@@ -409,6 +409,8 @@ function rich(): RecapInput {
 				// The member sides with the critics every time.
 				critics: s.score * 10,
 				audience: s.score * 10 >= 50 ? s.score * 10 - 40 : s.score * 10 + 40,
+				criticReviews: 40,
+				audienceVotes: 9000,
 				imdbVotes: 1000 + i * 1000,
 				released: Date.UTC(2026, i % 12, 1),
 				anime: i % 3 === 0,
