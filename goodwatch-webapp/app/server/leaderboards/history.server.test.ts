@@ -52,7 +52,7 @@ test("the save refreshes the table between its upserts and its deletes, so a del
 		sqls.push(sql)
 	})
 	const refresh = sqls.indexOf("REFRESH TABLE doc.leaderboard_value")
-	const lastInsert = sqls.findLastIndex((s) => s.startsWith("INSERT"))
+	const lastInsert = sqls.map((s) => s.startsWith("INSERT")).lastIndexOf(true)
 	const firstDelete = sqls.findIndex((s) => s.startsWith("DELETE"))
 	assert.ok(refresh > lastInsert, "refresh after the last upsert")
 	assert.ok(refresh < firstDelete, "refresh before the first delete")

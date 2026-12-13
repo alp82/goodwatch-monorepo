@@ -183,14 +183,16 @@ test("history marks rank past periods by today's rules: a blocked or opted-out m
 		following: new Set(["a", "x"]),
 	})
 	assert.ok(marks)
+	const everyone = marks.everyone.reviews
+	assert.ok(everyone)
 	// Last period, by today's rules: a 1st, you 2nd (x is blocked, o opted out).
-	assert.equal(marks.everyone.reviews.a.was, 1)
-	assert.equal(marks.everyone.reviews[""].was, 2)
-	assert.ok(!("x" in marks.everyone.reviews) && !("o" in marks.everyone.reviews))
+	assert.equal(everyone.a.was, 1)
+	assert.equal(everyone[""].was, 2)
+	assert.ok(!("x" in everyone) && !("o" in everyone))
 	assert.equal(marks.following?.reviews[""].was, 2)
 	assert.ok(!("x" in (marks.following?.reviews ?? {})))
 	// Today you lead a: you moved up one, a down one.
-	assert.equal(marks.everyone.reviews[""].streak, 2)
+	assert.equal(everyone[""].streak, 2)
 })
 
 test("a past Everyone period with fewer than ten nameable members is no history: no movement, and it ends a streak", () => {
