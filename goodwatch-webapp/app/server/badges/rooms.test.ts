@@ -40,3 +40,30 @@ test("a committed dice decision preserves explicit, implied and missing answers 
 	assert.equal(historyOpen([host.row], "other", 12), undefined)
 	assert.equal(roomCounts([], linkSelections([open, watch]))["apps-we-chose-it"].have, 1)
 })
+test("a host counts when two other people vote on the decision, whatever they vote", () => {
+	const voted = (
+		votes: Record<
+			string,
+			{ value: "watch" | "pass"; revision: number; timingSource?: "implied" }
+		>[],
+	) =>
+		roomCounts(
+			[
+				decisionRows(
+					decision,
+					people.map((p, i) => ({ ...p, votes: votes[i] })),
+				)[0].row,
+			],
+			[],
+		)["apps-room-host"].have
+	const yep = { x: { value: "watch" as const, revision: 1 } }
+	assert.equal(
+		voted([
+			yep,
+			{ x: { value: "pass", revision: 1 } },
+			{ x: { ...yep.x, timingSource: "implied" } },
+		]),
+		1,
+	)
+	assert.equal(voted([yep, {}, yep]), 0)
+})

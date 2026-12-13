@@ -97,7 +97,8 @@ export function roomCounts(rows: Change[], linked: Change[]): Counts {
 	for (const r of rows) {
 		if (!r.room) continue
 		const { seats, self, host } = r.room
-		if (host === self && seats.filter((s) => s.id !== self && s.vote === "yep").length >= 2)
+		// "At least two other people vote and reach a decision with you": any recorded vote, a Pass included.
+		if (host === self && seats.filter((s) => s.id !== self && s.vote !== null).length >= 2)
 			hosts.add(r.token!)
 		if (seats.some((s) => s.id === self && s.vote === "yep")) yeps.add(key(r))
 		if (seats.every((s) => s.vote === "yep")) all = Math.max(all, seats.length)
