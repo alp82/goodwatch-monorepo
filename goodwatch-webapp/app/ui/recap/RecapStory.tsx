@@ -560,7 +560,7 @@ export function RecapStory(p: RecapStoryProps) {
 		<ShareButton handle={p.handle} year={p.year} />
 	) : (
 		<p className="relative z-20 max-w-xs text-center text-sm font-bold opacity-80">
-			Your scores are private, so your recap stays yours.
+			To share your year, let everyone see your scores.
 		</p>
 	)
 	const all = slides(p, share)

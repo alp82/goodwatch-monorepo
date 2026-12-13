@@ -261,8 +261,8 @@ export function mostScoredTogether(
 
 /**
  * The cards a viewer may see, checked on every view: the owner sees all of their recap, opted out or not, and may share
- * it unless they opted out or keep their scores to themselves. Others need `recapReadable`; each card then needs its
- * own part. Null: not for this viewer.
+ * it when a signed-out visitor could open it. Others need `recapReadable`; each card then needs its own part. Null: not
+ * for this viewer.
  */
 export function recapFor(
 	data: RecapData,
@@ -272,7 +272,8 @@ export function recapFor(
 	const owner = viewer === "owner"
 	const see = (part: Parameters<typeof canSee>[1]) => canSee(visibility, part, viewer)
 	if (!recapReadable(viewer, visibility)) return null
-	const canShare = owner && !isOptedOut(visibility) && visibility.scores !== "me"
+	// As badge Share: only a link a signed-out visitor can open, and whose preview shows the top 5.
+	const canShare = owner && recapReadable("guest", visibility)
 	if (!data.scored) return { cards: [], canShare: false }
 	const hours = see("hours")
 	const cards: (RecapCard | null)[] = [

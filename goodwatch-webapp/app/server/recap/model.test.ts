@@ -332,3 +332,17 @@ test("the title most of you scored leaves out follows' imports and bulk minutes,
 	assert.deepEqual(best, { key: "movie:1", count: 3 })
 	assert.equal(mostScoredTogether(new Set(["movie:9"]), [], new Set()), null)
 })
+
+test("Share your year shows only when a signed-out visitor could open the recap, as badge Share", () => {
+	const share = (visibility: typeof DEFAULT_VISIBILITY) =>
+		recapFor(data(), { viewer: "owner", visibility, twinVisible: false })?.canShare
+	assert.equal(share(DEFAULT_VISIBILITY), true)
+	assert.equal(share({ ...DEFAULT_VISIBILITY, scores: "members" }), false)
+	assert.equal(share({ ...DEFAULT_VISIBILITY, scores: "me" }), false)
+	assert.equal(share(setOptOut(DEFAULT_VISIBILITY, true)), false)
+	assert.equal(
+		recapFor(data(), { viewer: "member", visibility: DEFAULT_VISIBILITY, twinVisible: false })
+			?.canShare,
+		false,
+	)
+})
