@@ -10,7 +10,7 @@ import {
 import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react"
 import { useRef, useState } from "react"
 import { rangeLabel, lastDays } from "~/domain/weekly-email"
-import { appWeeklyDeps, ownerId, sendTest, weekFor } from "~/server/inbox/weekly.server"
+import { appWeeklyDeps, sendTest, testPageRefusal, weekFor } from "~/server/inbox/weekly.server"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
 import { PageTitle } from "~/ui/heading"
 import { WRAP } from "~/ui/my-pages/style"
@@ -20,11 +20,14 @@ export { pageHeaders as headers } from "~/utils/headers"
 
 const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" }
 
-async function owner(request: Request) {
+/** The owner's id; anyone else gets a 404 before anything else is checked. */
+async function owner(request: Request, cross?: { origin: string | null; expected: string }) {
 	const userId = await getUserIdFromRequest({ request, fresh: true })
-	if (!userId || userId !== ownerId(process.env))
-		throw new Response("Not found", { status: 404, headers })
-	return userId
+	const refusal = testPageRefusal(userId, process.env, cross)
+	if (refusal === 404) throw new Response("Not found", { status: 404, headers })
+	if (refusal === 403)
+		throw json({ sent: false, reason: "origin" } as const, { status: 403, headers })
+	return userId as string
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -52,13 +55,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-	const origin = request.headers.get("Origin")
 	const expected =
 		process.env.APP_ORIGIN ||
 		(process.env.NODE_ENV === "production" ? "https://goodwatch.app" : new URL(request.url).origin)
-	if (origin && origin !== expected)
-		return json({ sent: false, reason: "origin" } as const, { status: 403, headers })
-	const result = await sendTest(await owner(request), appWeeklyDeps).catch(
+	const userId = await owner(request, { origin: request.headers.get("Origin"), expected })
+	const result = await sendTest(userId, appWeeklyDeps).catch(
 		() => ({ sent: false, reason: "failed" }) as const,
 	)
 	return json(result, { headers })

@@ -134,6 +134,20 @@ export function ownerId(env: WeeklyDeps["env"]) {
 	)
 }
 
+/**
+ * Who may use the owner's test page: anyone but the owner gets a 404, checked first so nobody else learns the page
+ * exists; the owner's send from another site gets a 403.
+ */
+export function testPageRefusal(
+	userId: string | null | undefined,
+	env: WeeklyDeps["env"],
+	cross?: { origin: string | null; expected: string },
+): 404 | 403 | null {
+	if (!userId || userId !== ownerId(env)) return 404
+	if (cross?.origin && cross.origin !== cross.expected) return 403
+	return null
+}
+
 /** Who gets the Weekly email. Until the owner approves it (#842): the owner alone. */
 export async function weeklyAudience(deps: WeeklyDeps = appWeeklyDeps): Promise<string[]> {
 	const owner = ownerId(deps.env)

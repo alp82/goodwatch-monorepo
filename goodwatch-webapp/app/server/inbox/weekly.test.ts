@@ -9,6 +9,7 @@ import {
 	ownerId,
 	sendTest,
 	sendWeek,
+	testPageRefusal,
 	weekFor,
 	weeklyAudience,
 } from "./weekly.server.ts"
@@ -240,4 +241,19 @@ test("a failed send logs no address, even when the mail server's error names the
 		warned.every((w) => w.includes("EENVELOPE")),
 		warned.join("\n"),
 	)
+})
+
+test("the owner's test page is a 404 for everyone else, whatever the request's origin", () => {
+	const env = { FEEDBACK_STAFF_MEMBER_IDS: "owner,staff-2" }
+	const site = "https://goodwatch.app"
+	const foreign = { origin: "https://evil.example", expected: site }
+	for (const who of [null, "", "staff-2", "member"]) {
+		assert.equal(testPageRefusal(who, env), 404)
+		assert.equal(testPageRefusal(who, env, foreign), 404)
+	}
+	assert.equal(testPageRefusal("owner", {}), 404)
+	assert.equal(testPageRefusal("owner", env), null)
+	assert.equal(testPageRefusal("owner", env, { origin: site, expected: site }), null)
+	assert.equal(testPageRefusal("owner", env, { origin: null, expected: site }), null)
+	assert.equal(testPageRefusal("owner", env, foreign), 403)
 })
