@@ -37,7 +37,17 @@ export const talk = createTalkStore({
 	blockedEitherWay,
 	enforce: (name, userId, windows, message) => enforce(name, userId, [...windows], message),
 	read: jevReader,
-	emit: emitTalkActivity,
+	// Listeners, then the Inbox's lines (reply, reaction, list-comment); neither ever fails the write.
+	emit: async (event) => {
+		await emitTalkActivity(event)
+		const [{ addLine, removeActor }, { toInbox }] = await Promise.all([
+			import("~/server/inbox/lines.server"),
+			import("./inbox.server"),
+		])
+		await toInbox(event, { addLine, removeActor }).catch((error: unknown) =>
+			console.warn("[talk] inbox line failed", error instanceof Error ? error.message : error),
+		)
+	},
 	capture: (userId, event, properties) =>
 		captureProductEvent(userId, event as never, properties as never),
 	now: Date.now,
