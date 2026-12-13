@@ -1,8 +1,9 @@
 import { Link, useRevalidator } from "@remix-run/react"
 import { tastePath } from "~/domain/member-paths"
-import { matchTier } from "~/domain/profile-taste"
 import type { loadFollows } from "~/server/community/lists.server"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
+import { MatchBasis } from "~/ui/profile/MatchBasis"
+import { TierWord } from "~/ui/profile/TierWord"
 import { matchColor } from "~/ui/profile/match"
 import { FollowButton, FollowsYouTag } from "./FollowButton"
 
@@ -17,23 +18,9 @@ function Match({ percent, shared }: { percent: number; shared: number }) {
 	return (
 		<span className="flex flex-wrap items-center gap-x-3 text-xs sm:text-sm">
 			<span className="font-semibold" style={{ color: matchColor(percent) }}>
-				{percent}% · {matchTier(percent)}
+				{percent}% · <TierWord percent={percent} />
 			</span>
-			<span className="inline-flex items-center gap-1.5 whitespace-nowrap text-gray-400">
-				<span aria-hidden className="flex items-end gap-0.5">
-					{[5, 15, 30, 50].map((n, i) => (
-						<span
-							key={n}
-							className="w-[3px] rounded-sm"
-							style={{
-								height: 6 + i * 2,
-								backgroundColor: shared >= n ? matchColor(percent) : "#4b5563",
-							}}
-						/>
-					))}
-				</span>
-				{shared} {shared === 1 ? "title" : "titles"} in common
-			</span>
+			<MatchBasis shared={shared} percent={percent} />
 		</span>
 	)
 }
