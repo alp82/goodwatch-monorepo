@@ -39,8 +39,9 @@ export function recordEvent(userId: string, ...events: MemberEvent[]): void {
 	void recordEvents(userId, events)
 }
 
-/** Account deletion. */
+/** Account deletion. The refresh lets the DELETE see events written in the last second. */
 export async function deleteEvents(userId: string): Promise<void> {
+	await execute("REFRESH TABLE doc.member_event", [])
 	await execute("DELETE FROM doc.member_event WHERE user_id = ?", [userId])
 }
 

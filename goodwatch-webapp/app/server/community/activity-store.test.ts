@@ -85,6 +85,8 @@ test("account deletion is keyed by member; the nightly purge keeps 90 days", asy
 	await deleteEvents("u1")
 	await purgeEvents(T)
 	assert.deepEqual(db.writes, [
+		// A fire-and-forget event written a moment ago is only visible to a DELETE after a refresh.
+		["REFRESH TABLE doc.member_event", []],
 		["DELETE FROM doc.member_event WHERE user_id = ?", ["u1"]],
 		["DELETE FROM doc.member_event WHERE occurred_at < ?", [new Date(T - 90 * 86_400_000)]],
 	])
