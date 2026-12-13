@@ -24,7 +24,7 @@ import {
 	personalityOf,
 	runtimeOf,
 	streakOf,
-	timingOf,
+	fastOf,
 	tropeOf,
 } from "./fun-facts.ts"
 
@@ -147,8 +147,6 @@ export interface RecapInput {
 	steps: { badge: string; step: number; at: number; byImport: boolean; backfilled: boolean }[]
 	/** The person you follow with the closest taste, "solo" without follows, null when no match could be made. */
 	people: People | null
-	/** When each Want to See title was added. */
-	wished: ReadonlyMap<string, number>
 	/** The member's country (their streaming country), for the passport. */
 	home: string | null
 	/** Tropes of the year's 8+ titles, and each trope's share of catalog titles with tropes. */
@@ -156,7 +154,7 @@ export interface RecapInput {
 }
 
 /** The stored recap's shape version: a stored value of another version is counted again (and never stored over). */
-export const RECAP_VERSION = 2
+export const RECAP_VERSION = 3
 
 /** What is stored on first open (user_setting `recap:<year>`) and never recomputed. Keys only; titles resolve on view. */
 export interface RecapData {
@@ -182,7 +180,7 @@ export interface RecapData {
 	passport: ReturnType<typeof passportOf>
 	trope: ReturnType<typeof tropeOf>
 	gem: ReturnType<typeof gemOf>
-	timing: ReturnType<typeof timingOf>
+	fast: ReturnType<typeof fastOf>
 	streak: ReturnType<typeof streakOf>
 	onlyTen: ReturnType<typeof onlyTenOf>
 	centurion: ReturnType<typeof centurionOf>
@@ -319,7 +317,7 @@ export function buildRecap(input: RecapInput): RecapData {
 		passport: passportOf(mine, input.facts, input.home),
 		trope: tropeOf(mine, input.tropes),
 		gem: gemOf(mine, input.facts),
-		timing: timingOf(mine, input.watches, input.facts, input.wished, year),
+		fast: fastOf(mine, input.watches, input.facts, year),
 		streak: streakOf(mine, input.watches, year),
 		onlyTen: onlyTenOf(mine),
 		centurion: centurionOf(input.finished, input.facts, year),
@@ -339,7 +337,7 @@ export const FACT_KINDS = [
 	"passport",
 	"trope",
 	"gem",
-	"timing",
+	"fast",
 	"streak",
 	"onlyTen",
 	"centurion",
@@ -461,11 +459,6 @@ export function recapFor(
 		cards.push({ kind: "share", top5: data.top5 })
 		return { cards: cards.filter((c): c is RecapCard => !!c), canShare }
 	}
-	// Fast is seen titles, slow is Want to See: each half needs its part.
-	const timing = data.timing && {
-		fast: see("seen") ? data.timing.fast : null,
-		slow: see("wishlist") ? data.timing.slow : null,
-	}
 	// The member's country is their own (a public view drops it): others get the most visited beyond the US alone.
 	const passport: RecapCard | null =
 		data.passport && see("scores")
@@ -501,7 +494,7 @@ export function recapFor(
 		fact("hotTake"),
 		data.surprise && { kind: "surprise", surprise: data.surprise },
 		fact("gem"),
-		timing && (timing.fast || timing.slow) ? { kind: "timing", fact: timing } : null,
+		fact("fast", "seen"),
 		fact("again", "seen"),
 		see("shows") && data.shows.count
 			? { kind: "shows", count: data.shows.count, keys: data.shows.keys }

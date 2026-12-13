@@ -248,7 +248,7 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 	const end = new Date(Date.UTC(year + 1, 0, 1))
 	const read = <T extends {}>(sql: string, args: Date[] = []) =>
 		query<T>(sql + " LIMIT 1000000", [userId, ...args])
-	const [scores, imported, activity, watches, steps, wished, country] = await Promise.all([
+	const [scores, imported, activity, watches, steps, country] = await Promise.all([
 		read<TitleRow & { score: number; created_at: Stamp }>(
 			"SELECT media_type,tmdb_id,score,created_at FROM doc.user_score WHERE user_id=? AND score IS NOT NULL",
 		),
@@ -279,9 +279,6 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 		}>(
 			"SELECT badge,step,reached_at,seen_at,by_import FROM doc.user_badge_step WHERE user_id=? AND reached_at>=? AND reached_at<?",
 			[start, end],
-		),
-		read<TitleRow & { created_at: Stamp }>(
-			"SELECT media_type,tmdb_id,created_at FROM doc.user_wishlist WHERE user_id=?",
 		),
 		read<{ value: string }>(
 			"SELECT value FROM doc.user_setting WHERE user_id=? AND key='country_default'",
@@ -385,7 +382,6 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 			backfilled: s.seen_at != null && ms(s.seen_at) === ms(s.reached_at),
 		})),
 		people: await peopleOf(userId, year, new Set(inYear.map((r) => r.key))),
-		wished: new Map(wished.map((w) => [rowKey(w), ms(w.created_at)])),
 		home: country[0]?.value?.replace(/"/g, "").trim().toUpperCase() || null,
 		tropes,
 	})
@@ -492,12 +488,16 @@ export async function displayed(view: { cards: RecapCard[]; canShare: boolean })
 		if (c.kind === "shows") c.keys.forEach((k) => keys.add(k))
 		if (c.kind === "people" && c.people.kind === "twin" && c.people.together)
 			keys.add(c.people.together.key)
-		if (c.kind === "hotTake" || c.kind === "gem" || c.kind === "onlyTen" || c.kind === "centurion")
+		if (
+			c.kind === "hotTake" ||
+			c.kind === "fast" ||
+			c.kind === "gem" ||
+			c.kind === "onlyTen" ||
+			c.kind === "centurion"
+		)
 			keys.add(c.fact.key)
 		if (c.kind === "trope" || c.kind === "anime" || c.kind === "again")
 			c.fact.keys.forEach((k) => keys.add(k))
-		if (c.kind === "timing")
-			for (const k of [c.fact.fast?.key, c.fact.slow?.key]) if (k) keys.add(k)
 		if (c.kind === "runtime") keys.add(c.fact.short.key).add(c.fact.long.key)
 		if (c.kind === "critics") keys.add(c.fact.example.key)
 		if (c.kind === "moods") c.fact.moods.forEach((m) => keys.add(m.title))

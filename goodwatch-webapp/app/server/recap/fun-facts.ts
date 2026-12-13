@@ -157,17 +157,8 @@ export function gemOf(mine: Score[], facts: Facts) {
 	return gem
 }
 
-/**
- * Fast: the soonest a title out this year was first seen (score or watch), within 3 weeks. Slow: the longest a title
- * waited on Want to See (`wished`: when it was added) before its score this year, 30+ days.
- */
-export function timingOf(
-	mine: Score[],
-	watches: RecapWatch[],
-	facts: Facts,
-	wished: ReadonlyMap<string, number>,
-	year: number,
-) {
+/** First in line: the soonest a title out this year was first seen (hand score or watch), within 3 weeks of release. */
+export function fastOf(mine: Score[], watches: RecapWatch[], facts: Facts, year: number) {
 	const first = new Map<string, number>()
 	const see = (key: string, at: number) => first.set(key, Math.min(first.get(key) ?? at, at))
 	for (const s of mine) see(s.key, s.at)
@@ -177,16 +168,10 @@ export function timingOf(
 		const r = facts.get(key)?.released
 		if (r == null || !inYear(r, year) || at < r) continue
 		const days = Math.floor((at - r) / DAY)
-		if (days <= 21 && (!fast || days < fast.days)) fast = { key, days }
+		if (days <= 21 && (!fast || days < fast.days || (days === fast.days && key < fast.key)))
+			fast = { key, days }
 	}
-	let slow: { key: string; days: number; score: number } | null = null
-	for (const s of mine) {
-		const added = wished.get(s.key)
-		if (added == null || added >= s.at) continue
-		const days = Math.floor((s.at - added) / DAY)
-		if (days >= 30 && (!slow || days > slow.days)) slow = { key: s.key, days, score: s.score }
-	}
-	return fast || slow ? { fast, slow } : null
+	return fast
 }
 
 /** The most UTC days in a row with a hand score or a watch, 3+; and active days per weekday, Monday first. */

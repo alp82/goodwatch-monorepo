@@ -14,7 +14,7 @@ const FACT_PAGE_KINDS: ReadonlySet<string> = new Set([
 	"passport",
 	"trope",
 	"gem",
-	"timing",
+	"fast",
 	"streak",
 	"onlyTen",
 	"centurion",
@@ -583,50 +583,31 @@ export function factSlide(
 					</p>
 				</>,
 			)
-		case "timing": {
-			const { fast, slow } = c.fact
-			const size = fast && slow ? 92 : 150
+		case "fast": {
+			const f = c.fact
+			const title = t(f.key)?.title
 			return slide(
 				"ice",
 				<>
-					<p className={`rc-in ${HEAD}`} style={at(100)}>
-						Fast and slow
+					<p className="rc-in text-xl font-bold" style={at(100)}>
+						First in line
 					</p>
-					{fast && (
-						<div
-							className={`rc-in flex items-center gap-4 ${slow ? "mt-6" : "my-auto"}`}
-							style={at(400)}
-						>
-							<Art title={t(fast.key)} w={size} className="" />
-							<p className="min-w-0">
-								<span className={`block text-[clamp(2.5rem,12vw,3.75rem)] ${BIG}`}>
-									{fast.days === 0 ? "Day one" : plural(fast.days, "day")}
-								</span>
-								<span className="text-lg leading-tight font-bold">
-									{fast.days === 0
-										? `${w.You} saw ${t(fast.key)?.title} the day it came out.`
-										: `That's how soon ${w.you} saw ${t(fast.key)?.title} after it came out.`}
-								</span>
-							</p>
-						</div>
-					)}
-					{slow && (
-						<div
-							className={`rc-in flex items-center gap-4 ${fast ? "mt-8" : "my-auto"}`}
-							style={at(fast ? 1600 : 400)}
-						>
-							<Art title={t(slow.key)} w={size} className="" />
-							<p className="min-w-0">
-								<span className={`block text-[clamp(2.5rem,12vw,3.75rem)] ${BIG}`}>
-									{plural(slow.days, "day")}
-								</span>
-								<span className="text-lg leading-tight font-bold">
-									{t(slow.key)?.title} waited on {w.your} Want to See. Then {w.you} gave it a{" "}
-									{slow.score}.
-								</span>
-							</p>
-						</div>
-					)}
+					<div className="mt-6 flex justify-center">
+						<Art
+							title={t(f.key)}
+							w={180}
+							className="rc-pop"
+							style={at(300, { transform: "rotate(-3deg)" })}
+						/>
+					</div>
+					<p className={`rc-pop mt-8 text-[clamp(3.5rem,18vw,6rem)] ${BIG}`} style={at(1000)}>
+						{f.days === 0 ? "Day one" : plural(f.days, "day")}
+					</p>
+					<p className="rc-in mt-3 max-w-xs text-xl font-bold" style={at(1500)}>
+						{f.days === 0
+							? `${w.You} saw ${title} the day it came out.`
+							: `That's how soon ${w.you} saw ${title} after it came out.`}
+					</p>
 				</>,
 				true,
 			)

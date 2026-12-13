@@ -6,6 +6,7 @@ import {
 	centurionOf,
 	criticsOf,
 	decadeOf,
+	fastOf,
 	firstSentence,
 	gemOf,
 	hotTakeOf,
@@ -15,7 +16,6 @@ import {
 	personalityOf,
 	runtimeOf,
 	streakOf,
-	timingOf,
 	tropeOf,
 } from "./fun-facts.ts"
 import type { RecapWatch, TitleFact } from "./model.ts"
@@ -196,29 +196,22 @@ test("the hidden gem is the 8+ title with the fewest IMDb ratings, between 50 an
 	assert.equal(gemOf([score("movie:3", 10)], f), null)
 })
 
-test("fast and slow: soonest within 3 weeks of a release this year, longest Want to See wait of 30+ days", () => {
+test("first in line: the soonest a title out this year was first seen, within 3 weeks; Seen presses don't count", () => {
 	const f = facts([
 		["movie:1", { released: day("2026-03-01") }],
 		["movie:2", { released: day("2026-04-01") }],
 		["movie:3", { released: day("2025-04-01") }],
 	])
-	const t = timingOf(
-		[
-			score("movie:1", 7, "2026-03-20"),
-			score("movie:3", 8, "2026-05-01"),
-			score("movie:4", 8, "2026-06-01"),
-		],
-		[watch("movie:2", "2026-04-03"), watch("movie:1", "2026-03-10", { origin: "seen" })],
+	const t = fastOf(
+		[score("movie:1", 7, "2026-03-20"), score("movie:3", 8, "2026-05-01")],
+		[watch("movie:2", "2026-04-03"), watch("movie:1", "2026-03-02", { origin: "seen" })],
 		f,
-		new Map([
-			["movie:4", day("2025-01-01")],
-			["movie:3", day("2026-04-20")],
-		]),
 		2026,
 	)
-	assert.deepEqual(t?.fast, { key: "movie:2", days: 2 })
-	assert.deepEqual(t?.slow, { key: "movie:4", days: 516, score: 8 })
-	assert.equal(timingOf([score("movie:3", 8)], [], f, new Map(), 2026), null)
+	assert.deepEqual(t, { key: "movie:2", days: 2 })
+	// Released last year, or seen 22+ days after release: nothing to tell.
+	assert.equal(fastOf([score("movie:3", 8)], [], f, 2026), null)
+	assert.equal(fastOf([score("movie:1", 8, "2026-03-23")], [], f, 2026), null)
 })
 
 test("the longest streak counts UTC days with a hand score or watch, leaving out Seen presses", () => {

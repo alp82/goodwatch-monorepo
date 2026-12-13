@@ -48,7 +48,6 @@ function input(overrides: Partial<RecapInput> = {}): RecapInput {
 		finished: [],
 		steps: [],
 		people: null,
-		wished: new Map(),
 		home: null,
 		tropes: { byTitle: new Map(), share: new Map() },
 		...overrides,
@@ -431,7 +430,6 @@ function rich(): RecapInput {
 		facts,
 		watches,
 		finished: [{ key: "show:7", at: at("2026-04-01T00:00:00Z") }],
-		wished: new Map([["movie:5", at("2024-01-01T00:00:00Z")]]),
 		home: "DE",
 		tropes: {
 			byTitle: new Map(scores.map((s) => [s.key, ["The Oner"]])),
@@ -462,7 +460,7 @@ test("every fun fact has its place in the story, and secret cards are the rare o
 			"critics",
 			"hotTake",
 			"gem",
-			"timing",
+			"fast",
 			"again",
 			"shows",
 			"centurion",
@@ -482,17 +480,11 @@ test("visitors see a fun fact only when its part is shared with them", () => {
 		activity: "me" as const,
 		seen: "me" as const,
 		shows: "me" as const,
-		wishlist: "members" as const,
 	}
 	const guest = recapFor(r, { viewer: "guest", visibility: hidden, twinVisible: false })
 	const kinds: string[] = guest?.cards.map((c) => c.kind) ?? []
-	for (const k of ["units", "streak", "again", "shows", "centurion"])
+	for (const k of ["units", "streak", "fast", "again", "shows", "centurion"])
 		assert.ok(!kinds.includes(k), k)
-	// Fast is a seen title, hidden; slow is Want to See, members only: no timing card for a guest.
-	assert.ok(!kinds.includes("timing"))
-	const member = recapFor(r, { viewer: "member", visibility: hidden, twinVisible: false })
-	const timing = member?.cards.find((c) => c.kind === "timing")
-	assert.ok(timing?.kind === "timing" && timing.fact.fast == null && timing.fact.slow != null)
 	assert.ok(kinds.includes("personality") && kinds.includes("onlyTen"))
 })
 
@@ -511,7 +503,7 @@ test("the saved recap stays far under CrateDB's 32 KB text limit", () => {
 })
 
 test("a recap is built in the version the loader reads back from storage", () => {
-	assert.equal(RECAP_VERSION, 2)
+	assert.equal(RECAP_VERSION, 3)
 	assert.equal(buildRecap(input()).v, RECAP_VERSION)
 })
 
