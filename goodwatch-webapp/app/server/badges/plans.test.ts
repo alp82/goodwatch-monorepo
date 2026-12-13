@@ -71,3 +71,12 @@ test("imported and bulk watches count toward steps but never toward tracking-pat
 	// The calendar still reads the imported watch.
 	assert.equal(evaluate([{ ...show, watches: [quiet] }], 0)["time-week-by-week"].have, 1)
 })
+test("a Wishlist row from before mark history credits Wish granted as already seen", () => {
+	const old = evaluate([{ ...show, wish: 1 }], 0)["feature-wish-granted"]
+	assert.equal(old.have, 1)
+	assert.equal(old.historicalHave, 1)
+	const wish: Change = { kind: "mark", source: "wishlist", added: true, type: "show", id: 2, at: 1 }
+	const live = evaluate([{ ...show, wish: 1, actions: [wish] }], 0)["feature-wish-granted"]
+	assert.equal(live.have, 1)
+	assert.ok(!live.historicalHave)
+})

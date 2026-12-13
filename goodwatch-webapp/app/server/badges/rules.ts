@@ -261,6 +261,7 @@ export function evaluate(
 		if (!list.includes(t)) list.push(t)
 		awards.set(id, list)
 	}
+	const oldWishes = new Map<string, number>()
 	let totalEpisodes = 0
 	const tracked: Title[] = []
 	for (const t of titles) {
@@ -290,10 +291,18 @@ export function evaluate(
 			if (mark.source === "not_now" && logged.some((at) => at > mark.at))
 				credit("feature-another-time", t)
 		}
-		if (t.wish) wishes.push(t.wish)
-		for (const wish of wishes) {
-			if (wish < firstWatch) credit("feature-wish-granted", t)
-			if (firstWatch < wish && logged.some((at) => at > wish)) credit("feature-once-more", t)
+		const granted = (wish: number) => wish < firstWatch
+		const again = (wish: number) => firstWatch < wish && logged.some((at) => at > wish)
+		for (const [id, met] of [
+			["feature-wish-granted", granted],
+			["feature-once-more", again],
+		] as const) {
+			if (wishes.some(met)) credit(id, t)
+			// A Wishlist row from before mark history is old evidence: its step arrives already seen.
+			else if (t.wish && met(t.wish)) {
+				credit(id, t)
+				oldWishes.set(id, (oldWishes.get(id) ?? 0) + 1)
+			}
 		}
 		const changes = actions.filter((a) => a.transition)
 		let held = false
@@ -383,6 +392,7 @@ export function evaluate(
 		if (complete.length >= 5 && eps.length >= 20) credit("milestone-three-times-through", t)
 	}
 	for (const [id, items] of awards) add(id, items)
+	for (const [id, n] of oldWishes) counts[id].historicalHave = n
 	add("milestone-thousand-episodes", tracked, tracked.length >= 25 ? totalEpisodes : 0)
 	return { ...counts, ...calendar(titles, joined, now, localDay) }
 }
