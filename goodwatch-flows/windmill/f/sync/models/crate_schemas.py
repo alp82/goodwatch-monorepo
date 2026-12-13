@@ -1519,6 +1519,44 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    # Inbox: one gathered line per member, kind, object and UTC day, written by the webapp's producers (follows,
+    # badge steps, later Talk replies and reactions). Newly available titles are read live and never stored.
+    "user_inbox": {
+        "columns": {
+            "user_id": "TEXT NOT NULL",
+            "id": "TEXT NOT NULL",
+            "kind": "TEXT NOT NULL",
+            "object": "TEXT",
+            "actor_ids": "ARRAY(TEXT)",
+            # actor id -> the emoji they reacted with, reaction lines only. IGNORED: any emoji may appear, and
+            # dynamic keys would become columns.
+            "reactions": "OBJECT(IGNORED)",
+            "counts": "BOOLEAN NOT NULL",
+            "created_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
+            "updated_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
+            "read_at": "TIMESTAMP WITH TIME ZONE",
+        },
+        "primary_key": ["user_id", "id"],
+        "clustered_by": "user_id",
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
+    # The Weekly email's sent log, so a restart or a second process never sends a week twice.
+    "user_weekly_email": {
+        "columns": {
+            "user_id": "TEXT NOT NULL",
+            "week": "TEXT NOT NULL",
+            "sent_at": "TIMESTAMP WITH TIME ZONE",
+            "lines": "INTEGER",
+            "state": "TEXT NOT NULL",
+        },
+        "primary_key": ["user_id", "week"],
+        "clustered_by": "user_id",
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     "user_follow": {
         "columns": {
             "follower_id": "TEXT NOT NULL",
