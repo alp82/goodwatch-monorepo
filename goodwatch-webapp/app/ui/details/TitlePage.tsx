@@ -44,6 +44,7 @@ import { keepPageIndex, titleKey, useCrossFind } from "~/ui/details/find/useSubP
 import { goodFor } from "~/ui/details/fingerprint/area-details"
 import RatingChips from "~/ui/details/hero/RatingChips"
 import ScoreRing from "~/ui/details/hero/ScoreRing"
+import { FollowsBesideScore } from "~/ui/details/hero/FollowsBesideScore"
 import { HeroPoster } from "~/ui/details/hero/Trailer"
 import { PhoneShelfNav } from "~/ui/details/more-like-this/PhoneShelfNav"
 import type { ShelfTitle } from "~/ui/details/more-like-this/shelf-data"
@@ -229,16 +230,16 @@ export function TitlePage(props: TitlePageProps) {
 	// Find also searches the sub-pages, from the first focus on.
 	const [findArmed, setFindArmed] = useState(false)
 	const armFind = () => setFindArmed(true)
-	// The page's own index, kept for its sub-pages' find, once the page has settled.
+	// The page's own index, kept for its sub-pages' find, once the page has settled. The timer reads the page as it is
+	// when it fires.
+	const keepIndex = useRef(() => {})
+	keepIndex.current = () =>
+		keepPageIndex(titleKey(media), {
+			entries: buildIndex(),
+			sections: findSections.map((x) => ({ id: x.id, label: x.label })),
+		})
 	useEffect(() => {
-		const t = window.setTimeout(
-			() =>
-				keepPageIndex(titleKey(media), {
-					entries: buildIndex(),
-					sections: findSections.map((x) => ({ id: x.id, label: x.label })),
-				}),
-			1200,
-		)
+		const t = window.setTimeout(() => keepIndex.current(), 1200)
 		return () => window.clearTimeout(t)
 	}, [media.details.tmdb_id, stream.length, rentBuy.length])
 	const example = media.mediaType === "show" ? "“S1E3”" : "“budget”"
@@ -475,6 +476,7 @@ export function TitlePage(props: TitlePageProps) {
 	const ratings = (className: string, ringSize: number) => (
 		<div data-hero-ratings className={`flex flex-col items-start gap-4 ${className}`}>
 			<ScoreRing media={media} size={ringSize} />
+			<FollowsBesideScore media={media} />
 			<div data-hero-sites className="flex min-w-0 flex-wrap items-center gap-2">
 				<RatingChips media={media} fill={false} />
 			</div>
