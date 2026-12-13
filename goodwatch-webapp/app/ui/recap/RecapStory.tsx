@@ -54,11 +54,29 @@ export interface RecapStoryProps {
 	marks: RecapMark[]
 }
 
+/** How often, playfully: "More than one a day.", "That's one every 1.6 days." */
+function pace(count: number, days: number) {
+	if (count >= days * 2) return `About ${Math.round(count / days)} a day.`
+	if (count >= days) return "More than one a day."
+	const every = days / count
+	return `That's one every ${(every < 10 ? Math.round(every * 10) / 10 : Math.round(every)).toLocaleString("en-US")} days.`
+}
+
+/** A genre's part of the year, playfully: "98 titles, nearly half of everything you saw." */
+function genreShare(count: number, scored: number, you: string) {
+	const part = count / scored
+	const seen = you === "You" ? "you" : "they"
+	if (part >= 0.5) return `${count} titles. More than half of everything ${seen} saw.`
+	if (part >= 0.4) return `${count} titles. Nearly half of everything ${seen} saw.`
+	return `${count} titles. 1 in every ${Math.round(scored / count)} titles ${seen} saw.`
+}
+
 function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 	const t = (key: string) => p.titles[key]
 	const you = p.owner ? "You" : `@${p.handle}`
 	const your = p.owner ? "your" : "their"
 	const Your = p.owner ? "Your" : "Their"
+	const scored = p.cards.find((c) => c.kind === "titles")?.scored ?? 0
 	return p.cards.map((c): Slide => {
 		if (isFactCard(c)) return factSlide(c, { handle: p.handle, owner: p.owner, titles: p.titles })
 		switch (c.kind) {
@@ -80,6 +98,9 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 							</p>
 							<p className={`rc-in ${HEAD}`} style={at(650)}>
 								{c.scored === 1 ? "title." : "titles."}
+							</p>
+							<p className="rc-in mt-4 max-w-xs text-xl font-bold" style={at(1100)}>
+								{pace(c.scored, 365)}
 							</p>
 							<p className="rc-in mt-auto text-sm opacity-70" style={at(1400)}>
 								Tap to go on. Hold to pause.
@@ -104,6 +125,10 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 								style={at(300)}
 							>
 								{name}
+							</p>
+							<p className="rc-in mt-3 max-w-xs text-xl font-bold" style={at(700)}>
+								{max} {max === 1 ? "title" : "titles"}.{" "}
+								{pace(max, new Date(Date.UTC(p.year, peak + 1, 0)).getUTCDate())}
 							</p>
 							<ol className="mt-auto mb-6 grid h-[38%] grid-cols-12 items-end gap-1.5" aria-hidden>
 								{c.months.map((n, i) => (
@@ -144,6 +169,11 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 							>
 								{c.genre.name}
 							</p>
+							{scored > 0 && (
+								<p className="rc-in mt-3 max-w-xs text-xl font-bold" style={at(700)}>
+									{genreShare(c.genre.count, scored, you)}
+								</p>
+							)}
 							<div className="relative mt-auto mb-4 h-[34%]">
 								{c.genre.keys.map((k, i) => (
 									<Art
@@ -309,6 +339,9 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 									style={at(300)}
 								>
 									Next year, bring your people.
+								</p>
+								<p className="rc-in mb-2 max-w-xs text-xl font-bold" style={at(1000)}>
+									Follow someone from their profile. They'll show up here.
 								</p>
 							</>
 						) : (
