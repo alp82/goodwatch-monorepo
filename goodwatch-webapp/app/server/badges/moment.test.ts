@@ -129,7 +129,8 @@ test("Share needs a handle and a Badges part everyone can see; See badge opens t
 		{ channel: "web", since: NOW },
 	)
 	assert.equal(noHandle.steps[0].sharePath, null)
-	assert.equal(noHandle.steps[0].seePath, "/taste")
+	// See badge takes them to pick a handle: the Badges tab lives at /u/:handle/badges.
+	assert.equal(noHandle.steps[0].seePath, "/settings/profile")
 })
 
 test("a step of a badge no longer in the catalogue is skipped", async () => {

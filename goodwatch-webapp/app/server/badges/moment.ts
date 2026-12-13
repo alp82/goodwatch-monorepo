@@ -4,6 +4,7 @@
 // never brings a banner. The stores come in as `deps` so the rules are tested without them.
 import { type Rarity, badges, ladder } from "../../domain/badges.ts"
 import { badgePath, previewShows, stepWords } from "../../domain/badge-moment.ts"
+import { EDIT_PROFILE_PATH } from "../../domain/member-paths.ts"
 import type { ProfileVisibility } from "../../domain/profile.ts"
 import { type Card, present } from "./view.ts"
 
@@ -69,7 +70,8 @@ export async function deliver(
 			words: stepWords(b, reached.goal),
 			rarity: reached.rarity,
 			sharePath: handle && previewShows(visibility, row.step) ? badgePath(handle, b.id) : null,
-			seePath: handle ? badgePath(handle, b.id) : "/taste",
+			// Without a handle there is no Badges tab yet: Edit profile, where they pick one, comes first.
+			seePath: handle ? badgePath(handle, b.id) : EDIT_PROFILE_PATH,
 		})
 	}
 	return { steps, pending }
