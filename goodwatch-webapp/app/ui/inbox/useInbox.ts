@@ -3,7 +3,7 @@
 // one at once and the ids go to POST /api/inbox in small batches. A viewed line keeps a hollow dot until the list opens
 // again, so the reader still sees what was new this time.
 import { useLocation } from "@remix-run/react"
-import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import {
 	type InboxCursor,
@@ -16,10 +16,16 @@ import {
 } from "~/domain/inbox"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { useUser } from "~/utils/auth"
+import {
+	type InboxCount,
+	countKey,
+	dropViewed,
+	readAllNow,
+	recount,
+	settleCount,
+} from "./count-query"
 
-export type InboxCount = { count: number; fresh: Partial<Record<KindGroup, number>> }
-
-const countKey = (userId: string) => ["inbox-count", userId] as const
+export type { InboxCount }
 export const linesKey = (userId: string, scope: string) => ["inbox-lines", userId, scope] as const
 const MINUTE = 60_000
 
@@ -58,10 +64,6 @@ export function useInboxCount(): InboxCount | null {
 		if (userId && last.current && Date.now() - last.current > MINUTE) void refetch()
 	}, [key, userId, refetch])
 	return userId ? (query.data ?? null) : null
-}
-
-function setCount(client: QueryClient, userId: string, update: (old: InboxCount) => InboxCount) {
-	client.setQueryData<InboxCount>(countKey(userId), (old) => update(old ?? { count: 0, fresh: {} }))
 }
 
 /** The bell's short list, read each time it opens. */
@@ -118,8 +120,8 @@ export function useViewingState(lines: InboxLineView[], place: "bell" | "page"):
 		queue.current.clear()
 		if (!ids.length) return
 		post({ action: "viewed", ids })
-			.then((fresh) => setCount(client, userId, () => fresh))
-			.catch(() => {})
+			.then((fresh) => settleCount(client, userId, fresh))
+			.catch(() => recount(client, userId))
 	}, [client, userId])
 
 	const view = useCallback(
@@ -127,11 +129,7 @@ export function useViewingState(lines: InboxLineView[], place: "bell" | "page"):
 			if (seen.current.has(line.id)) return
 			seen.current.add(line.id)
 			setViewed((old) => new Set(old).add(line.id))
-			const group = groupOf(line.kind)
-			setCount(client, userId, (old) => ({
-				count: Math.max(0, old.count - 1),
-				fresh: { ...old.fresh, [group]: Math.max(0, (old.fresh[group] ?? 0) - 1) },
-			}))
+			void dropViewed(client, userId, groupOf(line.kind))
 			queue.current.add(line.id)
 			clearTimeout(flushTimer.current)
 			flushTimer.current = setTimeout(flush, 400)
@@ -189,9 +187,10 @@ export function useViewingState(lines: InboxLineView[], place: "bell" | "page"):
 				const ids = lines.filter((l) => l.unread).map((l) => l.id)
 				for (const id of ids) seen.current.add(id)
 				setViewed((old) => new Set([...old, ...ids]))
-				setCount(client, userId, () => ({ count: 0, fresh: {} }))
-				const fresh = await post({ action: "read-all" })
-				setCount(client, userId, () => fresh)
+				await readAllNow(client, userId)
+				const fresh = await post({ action: "read-all" }).catch(() => null)
+				if (fresh) settleCount(client, userId, fresh)
+				else recount(client, userId)
 			},
 			opened: (line) => {
 				captureProductEvent("inbox line opened", { kind: line.kind })
