@@ -32,6 +32,7 @@ are its grants, as `sys.privileges` lists them on 2026-10-16:
 | DML | `doc.search_history` | One row per search. Added on 2026-10-16: without it every history insert failed with `MissingPrivilegeException` (4011), and searches still answered. |
 | DML | `doc.search_interpretations` | Cached query interpretations. |
 | DML | `doc.search_spending` | Model spending per day. |
+| DML | `doc.user_badge_activity` | The badge journal of MCP writes. Added on 2026-12-13 (`docs/implementation/community-badges-grants.sql`): without it every journal insert failed with `MissingPrivilegeException` (4011), and the writes still answered. |
 
 When the roles write to a new table, grant it before the deploy, as `admin`:
 

@@ -1,4 +1,4 @@
-"""Rehearse exactly the eight allowed MCP table grants on the disposable loopback cluster."""
+"""Rehearse exactly the nine allowed MCP table grants on the disposable loopback cluster."""
 import base64
 import json
 from pathlib import Path
@@ -20,15 +20,15 @@ assert sql('SELECT name FROM sys.cluster')[1]['rows'] == [['gw-mcp-567']], 'Wron
 if not sql("SELECT name FROM sys.users WHERE name='goodwatch_search'")[1]['rows']:
     assert sql("CREATE USER goodwatch_search WITH (password='local-mcp-test-only')")[0] == 200
 assert sql('GRANT DQL ON SCHEMA doc TO goodwatch_search')[0] == 200
-for filename in ['mcp-write-tools-grants.sql', 'mcp-features-grants.sql']:
+for filename in ['mcp-write-tools-grants.sql', 'mcp-features-grants.sql', 'community-badges-grants.sql']:
     source = Path(__file__).resolve().parents[3] / 'docs/implementation' / filename
     statement = '\n'.join(line for line in source.read_text().splitlines() if not line.startswith('--')).strip().rstrip(';')
     assert sql(statement)[0] == 200
-expected = {'doc.' + name for name in ['user_mcp_action','user_wishlist','user_score','user_not_interested','user_watch_log','user_watch_state','user_setting','user_list']}
+expected = {'doc.' + name for name in ['user_mcp_action','user_wishlist','user_score','user_not_interested','user_watch_log','user_watch_state','user_setting','user_list','user_badge_activity']}
 actual = sql("SELECT ident FROM sys.privileges WHERE grantee='goodwatch_search' AND type='DML' AND state='GRANT'")[1]['rows']
 assert {row[0] for row in actual} == expected
 for table in ['movie', 'user_favorite', 'user_profile', 'user_handle']:
     assert sql(f'DELETE FROM {table} WHERE false', True)[0] == 401
 assert sql('CREATE TABLE mcp_forbidden (id int)', True)[0] == 401
 assert sql('UPDATE user_list SET updated_at = CURRENT_TIMESTAMP WHERE false', True)[0] == 200
-print('PASS: exactly eight table DML grants; profile, handle, catalog, Favorite mutations and DDL remain denied')
+print('PASS: exactly nine table DML grants; profile, handle, catalog, Favorite mutations and DDL remain denied')
