@@ -10,6 +10,8 @@ import {
 	namedFollows,
 	shownHandles,
 	rangeOf,
+	REFRESH_MS,
+	snapshotDue,
 	reviewTime,
 	tally,
 } from "./leaderboards.ts"
@@ -448,4 +450,26 @@ test("the handles a page of boards shows: named rows of both scopes and the foll
 		["d"],
 	)
 	assert.deepEqual(handles.sort(), ["a", "b", "c", "d", "z"])
+})
+
+test("the hourly timer finds the last snapshot due though it fires a little before that snapshot is an hour old", () => {
+	const min = 60_000
+	// The timer runs every hour from process start; the first snapshot came 45 s after start, so each later tick lands
+	// 45 s short of the hour. Waiting for a full hour skipped every other tick on a quiet site.
+	assert.equal(snapshotDue(0, REFRESH_MS - 45_000), true)
+	// Another process's timer shortly after a fresh snapshot leaves it alone.
+	assert.equal(snapshotDue(0, 10 * min), false)
+	assert.equal(snapshotDue(0, 54 * min), false)
+	assert.equal(snapshotDue(0, 55 * min), true)
+})
+
+test("two processes' hourly timers save about hourly: never more than an hour apart, never under 55 minutes", () => {
+	const min = 60_000
+	const ticks = (start: number) => [...Array(6)].map((_, k) => start + 45_000 + k * REFRESH_MS)
+	const all = [...ticks(0), ...ticks(17 * min)].sort((a, b) => a - b)
+	const saves: number[] = []
+	for (const t of all) if (!saves.length || snapshotDue(saves[saves.length - 1], t)) saves.push(t)
+	const gaps = saves.slice(1).map((t, i) => t - saves[i])
+	assert.ok(gaps.length >= 4)
+	for (const gap of gaps) assert.ok(gap >= 55 * min && gap <= REFRESH_MS, `gap ${gap / min} min`)
 })

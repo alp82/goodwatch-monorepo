@@ -5,7 +5,16 @@
 // Only a deployed production server shares the snapshot through Valkey (NODE_ENV production and Coolify's
 // SOURCE_COMMIT, deployed.server.ts), with a lock so one process of a deploy computes it hourly and the others pick up
 // its copy. Anywhere else, a local run against the production .env included, it is computed and kept in memory only.
-import { type Facts, RANGES, type Range, type Tally, rangeOf, tally } from "~/domain/leaderboards"
+import {
+	type Facts,
+	RANGES,
+	REFRESH_MS,
+	type Range,
+	type Tally,
+	rangeOf,
+	snapshotDue,
+	tally,
+} from "~/domain/leaderboards"
 import { votes } from "~/server/badges/activity"
 import { voteColumns } from "~/server/badges/journal.server"
 import { isDeployed } from "~/server/deployed.server"
@@ -30,7 +39,7 @@ export interface BoardsSnapshot {
 
 const KEY = "{leaderboards}:v1"
 const LOCK = "{leaderboards}:lock"
-const MAX_AGE_MS = 60 * 60 * 1000
+const MAX_AGE_MS = REFRESH_MS
 const STORED_SECONDS = 6 * 60 * 60
 const LOCK_SECONDS = 10 * 60
 /** Imports confirmed this long before the window can still have written scores inside it. */
@@ -247,11 +256,14 @@ async function stored(): Promise<BoardsSnapshot | null> {
 	}
 }
 
-/** Computes a new snapshot unless another process holds the lock, then keeps it in memory (and Valkey when deployed). */
+/**
+ * Computes a new snapshot once the shared one is due (snapshotDue) unless another process holds the lock, then keeps it
+ * in memory (and Valkey when deployed).
+ */
 async function refresh(): Promise<BoardsSnapshot | null> {
 	const now = Date.now()
 	const shared = await stored()
-	if (fresh(shared, now)) return (memory.snapshot = shared)
+	if (shared && !snapshotDue(shared.builtAt, now)) return (memory.snapshot = shared)
 	const client = redis()
 	if (client && !(await client.set(LOCK, String(now), "EX", LOCK_SECONDS, "NX").catch(() => null)))
 		return memory.snapshot ?? shared

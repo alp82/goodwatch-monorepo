@@ -18,6 +18,16 @@ export const RANGES = ["week", "month", "season"] as const
 export type Range = (typeof RANGES)[number]
 /** Boards open on This month. */
 export const DEFAULT_RANGE: Range = "month"
+
+/** How often a deployed server counts the boards (snapshot.server.ts); its timer runs at this interval. */
+export const REFRESH_MS = 60 * 60 * 1000
+/**
+ * A snapshot this old is due again. Each process's hourly timer has its own phase, and the one that built the last
+ * snapshot fires a little before it turns an hour old, so waiting for a full hour would skip that turn and leave a
+ * quiet site's boards (and saved history) two hours apart.
+ */
+export const SNAPSHOT_DUE_MS = 55 * 60 * 1000
+export const snapshotDue = (builtAt: number, now: number) => now - builtAt >= SNAPSHOT_DUE_MS
 export const RANGE_LABELS: Record<Range, string> = {
 	week: "This week",
 	month: "This month",
