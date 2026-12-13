@@ -38,6 +38,7 @@ import {
 	recapFor,
 	recapOpen,
 	recapReadable,
+	recapWatches,
 } from "./model"
 
 const settingKey = (year: number) => "recap:" + year
@@ -358,20 +359,22 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 		imported: new Set(imported.map(rowKey)),
 		facts,
 		matches,
-		watches: dated.map((w) => ({
-			key: rowKey(w),
-			origin: w.origin,
-			ep:
-				w.media_type === "show" && w.season_number != null && w.episode_number != null
-					? `${w.season_number}x${w.episode_number}`
-					: null,
-			episode: w.media_type === "show",
-			at: ms(w.watched_at as Stamp),
-			minutes:
-				w.media_type === "movie"
-					? (facts.get(rowKey(w))?.runtime ?? 0)
-					: (perEpisode.get(w.tmdb_id) ?? 40),
-		})),
+		// Every year's watches: Again counts a rewatch of an earlier year's watch. Hours count the year's alone, the
+		// only ones whose lengths are read.
+		watches: recapWatches(
+			watches.map((w) => ({
+				key: rowKey(w),
+				show: w.media_type === "show",
+				season: w.season_number,
+				episode: w.episode_number,
+				origin: w.origin,
+				at: w.watched_at == null ? null : ms(w.watched_at),
+				minutes:
+					w.media_type === "movie"
+						? (facts.get(rowKey(w))?.runtime ?? 0)
+						: (perEpisode.get(w.tmdb_id) ?? 40),
+			})),
+		),
 		finished,
 		steps: steps.map((s) => ({
 			badge: s.badge,

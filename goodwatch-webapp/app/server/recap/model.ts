@@ -91,6 +91,35 @@ export type RecapWatch = {
 	origin: string
 	ep: string | null
 }
+
+/** A watch log row as the loader reads it: `at` is its watched date (null when undated), `minutes` its length. */
+export type WatchRow = {
+	key: string
+	show: boolean
+	season: number | null
+	episode: number | null
+	origin: string
+	at: number | null
+	minutes: number
+}
+
+/** The recap's watches: every dated one, of any year, since Again counts a rewatch of an earlier year's watch. */
+export function recapWatches(rows: WatchRow[]): RecapWatch[] {
+	return rows.flatMap((w) =>
+		w.at == null
+			? []
+			: [
+					{
+						key: w.key,
+						origin: w.origin,
+						at: w.at,
+						episode: w.show,
+						minutes: w.minutes,
+						ep: w.show && w.season != null && w.episode != null ? `${w.season}x${w.episode}` : null,
+					},
+				],
+	)
+}
 export type People =
 	| {
 			kind: "twin"

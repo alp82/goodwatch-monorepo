@@ -10,6 +10,7 @@ import {
 	buildRecap,
 	mostScoredTogether,
 	peopleWords,
+	recapWatches,
 	recapFor,
 	recapOpen,
 	recapReadable,
@@ -512,4 +513,28 @@ test("the saved recap stays far under CrateDB's 32 KB text limit", () => {
 test("a recap is built in the version the loader reads back from storage", () => {
 	assert.equal(RECAP_VERSION, 2)
 	assert.equal(buildRecap(input()).v, RECAP_VERSION)
+})
+
+test("the recap's watches keep every year, so a rewatch of last year's film is Again", () => {
+	const row = (iso: string | null, origin = "single") => ({
+		key: "movie:2",
+		show: false,
+		season: null,
+		episode: null,
+		origin,
+		at: iso == null ? null : at(iso),
+		minutes: 100,
+	})
+	const watches = recapWatches([
+		row("2025-11-01T20:00:00Z"),
+		row("2026-03-01T20:00:00Z"),
+		row(null),
+		{ ...row("2026-04-01T20:00:00Z"), key: "show:9", show: true, season: 1, episode: 3 },
+	])
+	assert.equal(watches.length, 3)
+	assert.equal(watches[2].ep, "1x3")
+	const r = buildRecap({ ...rich(), watches })
+	assert.deepEqual(r.again, { count: 1, top: { key: "movie:2", times: 2 }, keys: ["movie:2"] })
+	// Last year's watch adds no hours to this year.
+	assert.equal(r.minutes, 200)
 })
