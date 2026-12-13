@@ -17,11 +17,21 @@ export const STRIP_BUTTON = primaryButtonClass(
 export const STRIP_QUIET =
 	"inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap text-white/75 hover:bg-white/10 hover:text-white"
 
-/** A "New" pill for announcements. */
-export function NewPill() {
+/** A "New" pill for announcements. `size="title"` sits beside a page title ("2 new" on the Badges tab). */
+export function NewPill({
+	children = "New",
+	size = "strip",
+}: {
+	children?: ReactNode
+	size?: "strip" | "title"
+}) {
+	const scale =
+		size === "title" ? "px-2.5 py-1 text-xs" : "mr-2 -translate-y-px px-1.5 py-px text-[10px]"
 	return (
-		<span className="mr-2 inline-flex -translate-y-px items-center rounded-full bg-amber-400 px-1.5 py-px align-middle text-[10px] font-black tracking-wide text-gray-950 uppercase">
-			New
+		<span
+			className={`inline-flex items-center rounded-full bg-amber-400 align-middle font-black tracking-wide text-gray-950 uppercase ${scale}`}
+		>
+			{children}
 		</span>
 	)
 }

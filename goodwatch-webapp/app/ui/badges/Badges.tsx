@@ -6,6 +6,7 @@ import { PageTitle, SectionHeading } from "~/ui/heading"
 import type { Card } from "~/server/badges/view"
 import { BadgeMark, hues } from "./BadgeMark"
 import { StepEffect } from "./StepEffect"
+import { NewPill } from "~/ui/site-strip/SiteStrip"
 function amount(c: Card, n: number) {
 	if (!c.unit) return c.step ? "Earned" : "One step"
 	return amountWords(c.unit, n)
@@ -125,13 +126,9 @@ export function Badges({
 	const total = cards.reduce((n, c) => n + c.fresh, 0)
 	return (
 		<main className="mx-auto max-w-6xl px-4 pb-24 pt-7 font-display text-white sm:px-7">
-			<header>
+			<header className="flex items-center gap-3">
 				<PageTitle className="text-3xl tracking-tight sm:text-4xl">Badges</PageTitle>
-				{owner && total > 0 && (
-					<p className="mt-1 text-teal-200">
-						{total} new {total === 1 ? "step" : "steps"}
-					</p>
-				)}
+				{owner && total > 0 && <NewPill size="title">{total} new</NewPill>}
 			</header>
 			<details className="my-5 max-w-2xl text-sm text-gray-300">
 				<summary className="cursor-pointer font-semibold text-teal-200">How badges count</summary>
