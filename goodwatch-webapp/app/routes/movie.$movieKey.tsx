@@ -2,7 +2,7 @@ import { json, redirect } from "@remix-run/node"
 import { pageAwards } from "~/server/title-awards"
 import type { LoaderFunction, LoaderFunctionArgs, MetaFunction } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
-import React, { useEffect } from "react"
+import React, { useEffect, useRef } from "react"
 import { useUpdateUrlParams } from "~/hooks/updateUrlParams"
 import { cachedClientLoader } from "~/navigation/instant-navigation"
 import { isCrawler } from "~/server/crawlers.server"
@@ -16,6 +16,7 @@ import { newPagesNow } from "~/server/new-on-services.server"
 import { relatedPrefetchBudgetMs } from "~/server/related-budget"
 import { relatedMapLookup, relatedSectionData } from "~/server/related-map.server"
 import { talkedAboutNowEnabled } from "~/server/talked-about-now/flags.server"
+import { type TalkPreview, talkPreview } from "~/server/talk/stream.server"
 import { titleBreadcrumb } from "~/server/title-breadcrumb.server"
 import { titleExtrasEmbedded } from "~/server/title-extras-prefetch"
 import { prefetchTitleExtrasState } from "~/server/title-extras.server"
@@ -46,6 +47,7 @@ import { START_AFTER_PAINT } from "~/utils/start-after-paint"
 import { mergeDehydratedStates } from "~/utils/title-extras"
 import { canonicalTitleId } from "~/utils/title-identity"
 import { titleKey } from "~/utils/title-key"
+import { reviewJsonLd } from "~/utils/title-jsonld"
 
 export { pageHeaders as headers } from "~/utils/headers"
 // The page paints from the server's HTML alone; its scripts start after that (utils/start-after-paint.ts). A tap
@@ -60,7 +62,12 @@ export const handle = {
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
 	if (!data) return [{ title: "Not Found | GoodWatch" }]
-	return detailsMetaTags(data.media, data.breadcrumb, data.params.country)
+	return detailsMetaTags(
+		data.media,
+		data.breadcrumb,
+		data.params.country,
+		reviewJsonLd(data.talkPreview?.cards ?? []),
+	)
 }
 
 export type LoaderData = {
@@ -84,6 +91,8 @@ export type LoaderData = {
 	similar?: ShelfTitle[]
 	/** The brands with a page of new arrivals in the country, for where to watch's "More new on" (#489). */
 	newPages?: NewPagesHere
+	/** Talk's guest preview: the top five uncovered reviews and comments, cached per title (Talk spec, section 7). */
+	talkPreview: TalkPreview | null
 }
 
 const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
@@ -97,6 +106,8 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	}
 
 	const userId = await getUserIdFromRequest({ request })
+	// Talk's public preview, cached per title for 5 minutes and never more than its budget of the page's time.
+	const talkWork = talkPreview("movie", canonicalTitleId("movie", Number(movieId)))
 	// Taste groups for a signed-in member, alongside the reads below; the page waits for it within its budget only.
 	const sidesStart = Date.now()
 	const sidesWork = titleSides(request, userId, "movie", Number(movieId))
@@ -196,9 +207,10 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	const [similar, tropes, glance] = await Promise.all([similarWork, tropesWork, glanceWork])
 	const dehydratedState = mergeDehydratedStates(extrasState, tropes.state, glance.state)
 
-	const [sides, genre] = await Promise.all([
+	const [sides, genre, talk] = await Promise.all([
 		titleSidesWithin(sidesWork, sidesStart, TITLE_BUDGET_MS),
 		genreWork,
+		talkWork,
 	])
 	// The brands with a page of new arrivals in the country (#489): the last links this process loaded, never waited
 	// for. Without them the page has no "More new on" link and is just as complete.
@@ -216,6 +228,7 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		},
 		countryIsFallback,
 		talkedAboutNow: talkedAboutNowEnabled("title", userId),
+		talkPreview: talk === "late" ? null : talk,
 		sides,
 		breadcrumb: titleBreadcrumb("movie", media.details.genres),
 		dehydratedState,
@@ -232,6 +245,7 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		tropes.complete &&
 		glance.complete &&
 		genre !== "late" &&
+		talk !== "late" &&
 		titleExtrasEmbedded(extrasState, {
 			genres: media.details.genres,
 			movieSeries: media.movie_series,
@@ -269,6 +283,9 @@ export default function DetailsMovie() {
 	const { currentParams, updateParams } = useUpdateUrlParams({
 		params,
 	})
+	// The latest URL params for the effect below, which runs only when the title or its country changes.
+	const urlParams = useRef({ currentParams, updateParams })
+	urlParams.current = { currentParams, updateParams }
 
 	// Check old device storage only when the URL has no country. Saved-cookie/account provenance
 	// is fetched privately so this HTML can be shared with every visitor with the same effective pair.
@@ -283,7 +300,10 @@ export default function DetailsMovie() {
 		void mayAdoptLegacyCountry(stored, country, controller.signal)
 			.then((allowed) => {
 				if (allowed && !controller.signal.aborted)
-					updateParams({ ...currentParams, country: stored! }, true)
+					urlParams.current.updateParams(
+						{ ...urlParams.current.currentParams, country: stored! },
+						true,
+					)
 			})
 			.catch(() => {})
 		return () => controller.abort()

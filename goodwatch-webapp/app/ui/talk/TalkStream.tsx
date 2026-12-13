@@ -1,0 +1,476 @@
+// Talk on a title page (spec, section 7): the stream of reviews and comments with Best, Newest and Following, five
+// posts and "Show N more", replies under their post, and on shows a scope row (The show, then a season's episodes as
+// chips with a dot where there's talk) whose episode discussions wait behind a gate until watched. Guests and the
+// first paint read the cached preview from the loader; members get their own stream from /api/talk after paint.
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link, useLocation } from "@remix-run/react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
+import type { Sort } from "~/domain/talk"
+import type { TalkPreview } from "~/server/talk/stream.server"
+import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
+import { useUser } from "~/utils/auth"
+import { StaticPills, TalkCard } from "./TalkCard"
+import {
+	type Card,
+	type MemberStream,
+	type TalkPlaceRef,
+	fetchStream,
+	streamUrl,
+	talkKey,
+} from "./talk-api"
+
+export interface TalkExtras {
+	/** The composer and the import prompt above the stream (members). */
+	top?: (ctx: TalkContext) => ReactNode
+	/** A card's menu. */
+	menu?: (card: Card, ctx: TalkContext) => ReactNode
+	/** A card's footer: reactions and Reply. */
+	footer?: (card: Card, ctx: TalkContext) => ReactNode
+	/** Under a card, after its replies: the reply box. */
+	under?: (card: Card, ctx: TalkContext) => ReactNode
+}
+
+export interface TalkContext {
+	place: TalkPlaceRef
+	scope: "title" | "episode" | "list"
+	stream: MemberStream | null
+	signedIn: boolean
+	/** Fetch the member stream again (after a write). */
+	refresh: () => Promise<void>
+	setSort: (sort: Sort) => void
+	titleName: string
+}
+
+const EMPTY_PREVIEW: TalkPreview = { cards: [], total: 0 }
+const isShowPlace = (place: TalkPlaceRef) => !("listId" in place) && place.mediaType === "show"
+
+export function TalkStream({
+	place,
+	titleName,
+	preview,
+	coverReason,
+	extras = {},
+	scope: baseScope = "title",
+	empty,
+}: {
+	place: TalkPlaceRef
+	titleName: string
+	preview: TalkPreview | null
+	coverReason: string
+	extras?: TalkExtras
+	scope?: "title" | "list"
+	/** Words when nothing is there yet. */
+	empty?: { title: string; body?: ReactNode } | null
+}) {
+	const { user } = useUser()
+	const signedIn = Boolean(user?.id)
+	const queryClient = useQueryClient()
+	const [sort, setSort] = useState<Sort>("best")
+	const [episode, setEpisode] = useState<{
+		tmdbId: number
+		season: number
+		number: number
+		name: string | null
+	} | null>(null)
+	const [season, setSeason] = useState<number | null>(null)
+	const [anyway, setAnyway] = useState(false)
+	const [more, setMore] = useState<Card[]>([])
+	const [nextOffset, setNextOffset] = useState<number | null>(null)
+	const [threads, setThreads] = useState<Record<string, Card[]>>({})
+	const [near, setNear] = useState(false)
+	const slot = useRef<HTMLDivElement>(null)
+	const location = useLocation()
+
+	const here: TalkPlaceRef =
+		"listId" in place
+			? place
+			: {
+					...place,
+					episode: episode
+						? { tmdbId: episode.tmdbId, season: episode.season, number: episode.number }
+						: null,
+				}
+	const scope = episode ? "episode" : baseScope
+	const cover = episode ? "Covered until you've watched the episode" : coverReason
+	const url = streamUrl(here, { sort, anyway, cover, season })
+	const key = [...talkKey(place), url] as const
+
+	useEffect(() => {
+		if (!slot.current) return
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((e) => e.isIntersecting)) {
+					setNear(true)
+					observer.disconnect()
+				}
+			},
+			{ rootMargin: "800px 0px" },
+		)
+		observer.observe(slot.current)
+		return () => observer.disconnect()
+	}, [])
+
+	// Members always read their own stream: blocks, covers, the Following sort, held posts and their own reactions.
+	const member = useQuery({
+		queryKey: key,
+		queryFn: () => fetchStream(url),
+		// Guests read the preview, except on shows (the episode chips) and share lists (no preview there).
+		enabled:
+			near &&
+			(signedIn || Boolean(episode) || sort !== "best" || "listId" in place || isShowPlace(place)),
+		staleTime: 15_000,
+	})
+	const stream = member.data ?? null
+	// The scope row stays put while another episode's discussion loads.
+	const [chips, setChips] = useState<MemberStream | null>(null)
+	useEffect(() => {
+		if (stream?.seasons.length) setChips(stream)
+	}, [stream])
+
+	useEffect(() => {
+		setMore([])
+		setNextOffset(null)
+		setThreads({})
+	}, [url])
+	useEffect(() => {
+		if (stream) setNextOffset(stream.nextOffset)
+	}, [stream])
+
+	const refresh = async () => {
+		await queryClient.invalidateQueries({ queryKey: talkKey(place) })
+	}
+	const ctx: TalkContext = { place: here, scope, stream, signedIn, refresh, setSort, titleName }
+
+	const shown = stream ?? (episode || sort !== "best" ? null : (preview ?? EMPTY_PREVIEW))
+	const cards = [...(shown?.cards ?? []), ...more]
+	const total = shown?.total ?? 0
+	const loading = !shown
+
+	const showMore = async () => {
+		if (nextOffset === null) return
+		const page = await fetchStream(
+			streamUrl(here, { sort, anyway, cover, season, offset: nextOffset }),
+		)
+		setMore((m) => [...m, ...page.cards])
+		setNextOffset(page.nextOffset)
+	}
+	const openThread = async (target: string) => {
+		const page = await fetchStream(streamUrl(here, { sort, anyway, cover, season, thread: target }))
+		const card = page.cards.find((c) => c.target === target)
+		if (card) setThreads((t) => ({ ...t, [target]: card.replies }))
+	}
+
+	const isShow = !("listId" in place) && place.mediaType === "show"
+	const remaining = nextOffset !== null ? total - cards.length : 0
+
+	return (
+		<div ref={slot} className="flex flex-col gap-5">
+			{isShow && chips && (
+				<ScopeRow
+					stream={chips}
+					episode={episode}
+					onShow={() => {
+						setEpisode(null)
+						setAnyway(false)
+					}}
+					onSeason={(s) => setSeason(s)}
+					onEpisode={(e) => {
+						setEpisode(e)
+						setAnyway(false)
+					}}
+				/>
+			)}
+			{episode && (
+				<p className="text-sm font-semibold text-white">
+					S{episode.season} E{episode.number}
+					{episode.name ? `: ${episode.name}` : ""}
+				</p>
+			)}
+			{signedIn
+				? extras.top?.(ctx)
+				: baseScope === "title" && (
+						<p className="text-sm text-gray-400">
+							<Link
+								to={`/sign-in?redirectTo=${encodeURIComponent(location.pathname + "#talk")}`}
+								className="font-semibold text-amber-300 underline-offset-4 hover:underline"
+							>
+								Sign in to join in
+							</Link>
+						</p>
+					)}
+			{stream?.gate ? (
+				<EpisodeGate
+					count={stream.gate.count}
+					episode={episode}
+					showId={"listId" in place ? 0 : place.tmdbId}
+					onWatched={async () => {
+						await refresh()
+					}}
+					onAnyway={() => setAnyway(true)}
+				/>
+			) : (
+				<>
+					{(total > 0 || sort !== "best") && (
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<span className="text-[11px] font-semibold tracking-[0.14em] text-gray-500 uppercase">
+								Sorted by
+							</span>
+							<SegmentedTabs
+								label="Sort"
+								value={sort}
+								onChange={(k) => setSort(k as Sort)}
+								tabs={[
+									{ key: "best", label: "Best" },
+									{ key: "newest", label: "Newest" },
+									...(signedIn
+										? [
+												{
+													key: "following",
+													label: "Following",
+													count: stream ? stream.followingCount : undefined,
+												},
+											]
+										: []),
+								]}
+							/>
+						</div>
+					)}
+					{loading ? (
+						<div aria-busy className="h-24 animate-pulse rounded-2xl bg-white/[0.03]" />
+					) : cards.length ? (
+						<div className="flex flex-col gap-7">
+							{cards.map((card) => {
+								const replies = threads[card.target] ?? card.replies
+								return (
+									<TalkCard
+										key={card.target}
+										card={card}
+										scope={scope}
+										highlight={location.hash === `#${card.target.replace(":", "-")}`}
+										menu={stream ? extras.menu?.(card, ctx) : null}
+										footer={
+											stream && extras.footer ? (
+												extras.footer(card, ctx)
+											) : (
+												<StaticPills card={card} />
+											)
+										}
+									>
+										{replies.length > 0 && (
+											<div className="mt-4 flex flex-col gap-4 border-l border-white/10 pl-4">
+												{replies.map((reply) => (
+													<TalkCard
+														key={reply.target}
+														card={reply}
+														scope={scope}
+														compact
+														highlight={location.hash === `#${reply.target.replace(":", "-")}`}
+														menu={stream ? extras.menu?.(reply, ctx) : null}
+														footer={
+															stream && extras.footer ? (
+																extras.footer(reply, ctx)
+															) : (
+																<StaticPills card={reply} />
+															)
+														}
+													/>
+												))}
+												{card.replyCount > replies.length && (
+													<button
+														type="button"
+														onClick={() => void openThread(card.target)}
+														className="w-fit cursor-pointer text-sm font-semibold text-gray-400 hover:text-white"
+													>
+														{card.replyCount - replies.length} more{" "}
+														{card.replyCount - replies.length === 1 ? "reply" : "replies"}
+													</button>
+												)}
+											</div>
+										)}
+										{stream && extras.under?.(card, ctx)}
+									</TalkCard>
+								)
+							})}
+							{remaining > 0 && (
+								<button
+									type="button"
+									onClick={() => void showMore()}
+									className="h-10 w-fit cursor-pointer rounded-full bg-white/[0.06] px-4 text-sm font-bold text-gray-200 ring-1 ring-white/10 hover:bg-white/10"
+								>
+									Show {remaining} more
+								</button>
+							)}
+						</div>
+					) : sort === "following" ? (
+						<Empty title="Nobody you follow has talked about it yet." />
+					) : empty === null ? null : (
+						<Empty title={empty?.title ?? `Nobody has talked about ${titleName} yet.`}>
+							{empty?.body}
+						</Empty>
+					)}
+				</>
+			)}
+		</div>
+	)
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+	return (
+		<div className="rounded-2xl border border-dashed border-white/15 px-4 py-6 text-center">
+			<p className="font-semibold text-gray-200">{title}</p>
+			{children && (
+				<div className="mt-3 flex flex-wrap justify-center gap-2 text-sm text-gray-400">
+					{children}
+				</div>
+			)}
+		</div>
+	)
+}
+
+function ScopeRow({
+	stream,
+	episode,
+	onShow,
+	onSeason,
+	onEpisode,
+}: {
+	stream: MemberStream
+	episode: { tmdbId: number } | null
+	onShow: () => void
+	onSeason: (season: number) => void
+	onEpisode: (e: { tmdbId: number; season: number; number: number; name: string | null }) => void
+}) {
+	const chip =
+		"relative flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-bold tabular-nums ring-1 transition-colors"
+	return (
+		<div className="flex flex-col gap-2">
+			<div className="flex flex-wrap items-center gap-2">
+				<button
+					type="button"
+					onClick={onShow}
+					aria-pressed={!episode}
+					className={`${chip} px-3 ${!episode ? "bg-white text-gray-950 ring-white" : "bg-white/[0.05] text-gray-300 ring-white/10 hover:bg-white/10"}`}
+				>
+					The show
+				</button>
+				{stream.seasons.length > 1 && (
+					<label className="flex items-center gap-2 text-sm text-gray-400">
+						<span className="sr-only">Season</span>
+						<select
+							value={stream.season ?? undefined}
+							onChange={(e) => onSeason(Number(e.target.value))}
+							className="h-10 cursor-pointer rounded-lg bg-white/[0.05] px-2 text-sm font-semibold text-gray-200 ring-1 ring-white/10"
+						>
+							{stream.seasons.map((s) => (
+								<option key={s} value={s}>
+									Season {s}
+								</option>
+							))}
+						</select>
+					</label>
+				)}
+			</div>
+			<fieldset className="-mx-4 min-w-0 overflow-x-auto px-4 [scrollbar-width:none]">
+				<legend className="sr-only">Season {stream.season} episodes</legend>
+				<div className="flex w-max gap-1.5">
+					{stream.episodes.map((e) => {
+						const on = episode?.tmdbId === e.tmdbId
+						return (
+							<button
+								key={e.tmdbId}
+								type="button"
+								aria-pressed={on}
+								title={e.name ?? undefined}
+								aria-label={`Episode ${e.number}${e.count ? `, ${e.count} ${e.count === 1 ? "post" : "posts"}` : ""}`}
+								onClick={() =>
+									onEpisode({
+										tmdbId: e.tmdbId,
+										season: stream.season ?? 1,
+										number: e.number,
+										name: e.name,
+									})
+								}
+								className={`${chip} ${on ? "bg-white text-gray-950 ring-white" : "bg-white/[0.05] text-gray-300 ring-white/10 hover:bg-white/10"}`}
+							>
+								{e.number}
+								{e.count > 0 && (
+									<span
+										aria-hidden
+										className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-amber-400"
+									/>
+								)}
+							</button>
+						)
+					})}
+				</div>
+			</fieldset>
+		</div>
+	)
+}
+
+/** An episode's whole discussion stays covered until the reader has watched it (Picks, spec section 4). */
+function EpisodeGate({
+	count,
+	episode,
+	showId,
+	onWatched,
+	onAnyway,
+}: {
+	count: number
+	episode: { season: number; number: number; name: string | null } | null
+	showId: number
+	onWatched: () => Promise<void>
+	onAnyway: () => void
+}) {
+	const [busy, setBusy] = useState(false)
+	const [failed, setFailed] = useState(false)
+	const name = episode?.name ?? (episode ? `S${episode.season} E${episode.number}` : "this episode")
+	return (
+		<div className="rounded-2xl bg-white/[0.04] p-5 text-center ring-1 ring-white/10">
+			<p className="font-display text-lg font-semibold text-white">Seen “{name}”?</p>
+			<p className="mx-auto mt-1 max-w-sm text-sm text-gray-400">
+				{count === 1 ? "One member talks" : `${count} members talk`} about what happens in it. It
+				stays covered until you mark it watched.
+			</p>
+			{failed && <p className="mt-2 text-sm text-red-300">That didn't save. Try again.</p>}
+			<div className="mt-4 flex flex-wrap justify-center gap-2">
+				<button
+					type="button"
+					disabled={busy || !episode}
+					onClick={async () => {
+						if (!episode) return
+						setBusy(true)
+						setFailed(false)
+						const response = await fetch("/api/tracking/show", {
+							method: "POST",
+							credentials: "same-origin",
+							body: JSON.stringify({
+								id: showId,
+								event: {
+									type: "watch",
+									season: episode.season,
+									number: episode.number,
+									when: { precision: "moment" },
+								},
+								actionId: crypto.randomUUID?.() ?? String(Date.now()),
+							}),
+						}).catch(() => null)
+						setBusy(false)
+						if (!response?.ok) return setFailed(true)
+						await onWatched()
+					}}
+					className="h-10 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
+				>
+					I've watched it
+				</button>
+				<button
+					type="button"
+					onClick={onAnyway}
+					className="h-10 cursor-pointer rounded-full bg-white/10 px-4 text-sm font-bold text-gray-100 hover:bg-white/20"
+				>
+					Show anyway
+				</button>
+			</div>
+		</div>
+	)
+}

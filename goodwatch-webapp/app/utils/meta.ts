@@ -26,10 +26,7 @@ import { ogImageUrl } from "./og-image-url.ts"
  * Every other query parameter is a view of the same page and stays out of the canonical address.
  */
 export const pagedUrl = (url: string, search: string) => {
-	const page = Number.parseInt(
-		new URLSearchParams(search).get("page") || "",
-		10,
-	)
+	const page = Number.parseInt(new URLSearchParams(search).get("page") || "", 10)
 	return page > 1 ? `${url}?page=${page}` : url
 }
 
@@ -38,10 +35,7 @@ export const pagedUrl = (url: string, search: string) => {
  * without the visitor's own data is kept out of the index, and its links are still followed. The page stays
  * crawlable (no robots.txt rule), or a crawler never reads this tag.
  */
-export type RobotsDirective =
-	| "index, follow"
-	| "noindex, follow"
-	| "noindex, nofollow"
+export type RobotsDirective = "index, follow" | "noindex, follow" | "noindex, nofollow"
 
 // Emoji, with the joiners, variation selectors, skin tones, and keycap marks that build them. ©, ® and ™ are
 // pictographs in Unicode too, but they are text here.
@@ -87,6 +81,8 @@ export interface MetaOptions {
 	pages?: { prev?: string; next?: string }
 	/** A blog post: og:type is article, with the days it was published and last changed (YYYY-MM-DD). */
 	article?: { published: string; modified: string }
+	/** Members' reviews on a title page, as schema.org Review items inside its Movie or TVSeries (Talk, Q102). */
+	reviews?: readonly Record<string, unknown>[]
 	/** Structured data the page builds itself, such as a blog post's BlogPosting and Dataset. */
 	structuredData?: readonly Record<string, unknown>[]
 }
@@ -96,11 +92,8 @@ export const buildMeta = (params: MetaOptions) => {
 	// Stays null on a page without structured data: an empty block is a block a crawler reads and reports.
 	let jsonLdContent: Record<string, unknown> | null = null
 	if (params.item) {
-		jsonLdContent = buildJsonLdDetail(
-			params.pageMeta,
-			params.item,
-			params.country,
-		)
+		jsonLdContent = buildJsonLdDetail(params.pageMeta, params.item, params.country)
+		if (jsonLdContent && params.reviews?.length) jsonLdContent.review = params.reviews
 	} else if (params.items && params.items.length > 0) {
 		jsonLdContent = buildJsonLdCollection(params.pageMeta, params.items)
 	}
@@ -165,11 +158,8 @@ export const buildMeta = (params: MetaOptions) => {
 
 	// JSON-LD Schema
 	if (jsonLdContent) metaTags.push({ "script:ld+json": jsonLdContent })
-	for (const block of params.structuredData ?? [])
-		metaTags.push({ "script:ld+json": block })
-	const breadcrumbList = params.breadcrumbs
-		? breadcrumbJsonLd(params.breadcrumbs)
-		: null
+	for (const block of params.structuredData ?? []) metaTags.push({ "script:ld+json": block })
+	const breadcrumbList = params.breadcrumbs ? breadcrumbJsonLd(params.breadcrumbs) : null
 	if (breadcrumbList) metaTags.push({ "script:ld+json": breadcrumbList })
 	if (params.itemList?.paths.length)
 		metaTags.push({ "script:ld+json": itemListJsonLd(params.itemList) })
@@ -190,10 +180,7 @@ export const buildMeta = (params: MetaOptions) => {
  * A ranked list as ItemList structured data, in the summary-page form: each entry is its position and the address of
  * its own page, which carries the entry's details.
  */
-export const itemListJsonLd = ({
-	paths,
-	first,
-}: { paths: readonly string[]; first: number }) => ({
+export const itemListJsonLd = ({ paths, first }: { paths: readonly string[]; first: number }) => ({
 	"@context": "https://schema.org",
 	"@type": "ItemList",
 	itemListElement: paths.map((path, index) => ({
@@ -209,10 +196,7 @@ export const itemListJsonLd = ({
  */
 export const jsonLdPeople = (people: readonly { id: number; name: string }[]) =>
 	people
-		.filter(
-			(person, index) =>
-				people.findIndex((other) => other.id === person.id) === index,
-		)
+		.filter((person, index) => people.findIndex((other) => other.id === person.id) === index)
 		.map((person) => ({
 			"@type": "Person",
 			name: person.name,
@@ -263,25 +247,20 @@ export const buildJsonLdDetail = (
 		actor: actors.length ? actors : undefined,
 	}
 
-	const usCertificate = details.age_certifications
-		?.find((c) => c.startsWith("US_"))
-		?.split("_")[1]
+	const usCertificate = details.age_certifications?.find((c) => c.startsWith("US_"))?.split("_")[1]
 	if (usCertificate) jsonLd.contentRating = usCertificate
 
 	if (media.mediaType === "movie") {
 		const d = media.details
-		if (d.release_date)
-			jsonLd.datePublished = new Date(d.release_date).toISOString().slice(0, 10)
-		if (d.runtime)
-			jsonLd.duration = `PT${Math.floor(d.runtime / 60)}H${d.runtime % 60}M`
+		if (d.release_date) jsonLd.datePublished = new Date(d.release_date).toISOString().slice(0, 10)
+		if (d.runtime) jsonLd.duration = `PT${Math.floor(d.runtime / 60)}H${d.runtime % 60}M`
 		const directors = jsonLdPeople(media.credits.directors)
 		if (directors.length) jsonLd.director = directors
 		const composers = jsonLdPeople(media.credits.composers)
 		if (composers.length) jsonLd.musicBy = composers
 	} else {
 		const d = media.details
-		if (d.first_air_date)
-			jsonLd.startDate = new Date(d.first_air_date).toISOString().slice(0, 10)
+		if (d.first_air_date) jsonLd.startDate = new Date(d.first_air_date).toISOString().slice(0, 10)
 		if (d.last_air_date && !d.in_production)
 			jsonLd.endDate = new Date(d.last_air_date).toISOString().slice(0, 10)
 		if (d.number_of_seasons) jsonLd.numberOfSeasons = d.number_of_seasons
@@ -301,10 +280,7 @@ export const buildJsonLdDetail = (
 	return jsonLd
 }
 
-const buildJsonLdCollection = (
-	data: PageMeta,
-	items: (MovieDetails | TVDetails)[],
-) => {
+const buildJsonLdCollection = (data: PageMeta, items: (MovieDetails | TVDetails)[]) => {
 	return {
 		"@context": "https://schema.org",
 		"@type": "CollectionPage",

@@ -1,0 +1,148 @@
+// Talk for members (spec, section 7): GET is the reader's own stream (private, no-store, after paint); POST writes
+// (post, edit, delete, react, hide, spoiler, review, imported, replies). Covered words come only from /api/talk/reveal.
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node"
+import { z } from "zod"
+import type { Sort } from "~/domain/talk"
+import { fromThisSite, readJsonLimited } from "~/server/profile/request.server"
+import { talk } from "~/server/talk/index.server"
+import { memberStream } from "~/server/talk/stream.server"
+import { getUserFromRequest, getUserIdFromRequest } from "~/utils/auth"
+
+const PRIVATE = { "Cache-Control": "private, no-store" }
+
+const placeSchema = z.union([
+	z.object({
+		mediaType: z.enum(["movie", "show"]),
+		tmdbId: z.number().int().positive(),
+		episode: z
+			.object({
+				tmdbId: z.number().int().positive(),
+				season: z.number().int().min(0),
+				number: z.number().int().min(0),
+			})
+			.nullish(),
+	}),
+	z.object({ listId: z.string().min(1).max(64) }),
+])
+const target = z.string().min(1).max(200)
+const text = z.string().max(4000)
+
+const body = z.discriminatedUnion("action", [
+	z.object({
+		action: z.literal("post"),
+		place: placeSchema.optional(),
+		parent: target.optional(),
+		text,
+		spoiler: z.boolean().optional(),
+	}),
+	z.object({
+		action: z.literal("edit"),
+		id: z.string().min(1).max(40),
+		text,
+		spoiler: z.boolean().optional(),
+	}),
+	z.object({ action: z.literal("delete"), target }),
+	z.object({ action: z.literal("react"), target, emoji: z.string().max(32).nullable() }),
+	z.object({ action: z.literal("hide"), target, on: z.boolean() }),
+	z.object({ action: z.literal("spoiler"), target, on: z.boolean() }),
+	z.object({
+		action: z.literal("review"),
+		mediaType: z.enum(["movie", "show"]),
+		tmdbId: z.number().int().positive(),
+		text,
+		spoiler: z.boolean().optional(),
+	}),
+	z.object({
+		action: z.literal("imported"),
+		items: z
+			.array(
+				z.object({ mediaType: z.enum(["movie", "show"]), tmdbId: z.number().int().positive() }),
+			)
+			.max(5000),
+		answer: z.enum(["publish", "private"]),
+		where: z.enum(["import", "talk", "scores"]),
+	}),
+	z.object({ action: z.literal("replies"), value: z.enum(["everyone", "following", "off"]) }),
+])
+
+const SORTS = new Set(["best", "newest", "following"])
+
+export async function loader({ request }: LoaderFunctionArgs) {
+	const url = new URL(request.url)
+	const params = url.searchParams
+	const readerId = (await getUserIdFromRequest({ request })) ?? null
+	const list = params.get("list")
+	const type = params.get("type")
+	const id = Number(params.get("id"))
+	const episode = Number(params.get("episode")) || null
+	if (!list && (!(type === "movie" || type === "show") || !Number.isSafeInteger(id) || id <= 0))
+		return Response.json({ error: "Invalid request" }, { status: 400, headers: PRIVATE })
+	const sort = (SORTS.has(params.get("sort") ?? "") ? params.get("sort") : "best") as Sort
+	const stream = await memberStream({
+		readerId,
+		place: list
+			? { listId: list }
+			: { mediaType: type as "movie" | "show", tmdbId: id, episodeTmdbId: episode },
+		sort,
+		offset: Math.max(0, Math.min(100_000, Number(params.get("offset")) || 0)),
+		anyway: params.get("anyway") === "1",
+		coverReason: (params.get("cover") ?? "Covered until you've seen it").slice(0, 160),
+		thread: params.get("thread"),
+		season: Number(params.get("season")) || null,
+	})
+	return Response.json(stream, { headers: PRIVATE })
+}
+
+export async function action({ request }: ActionFunctionArgs) {
+	const headers = { "Cache-Control": "no-store" }
+	if (request.method !== "POST")
+		return Response.json({ error: "Use POST" }, { status: 405, headers })
+	if (!fromThisSite(request))
+		return Response.json({ error: "Origin mismatch" }, { status: 403, headers })
+	const user = await getUserFromRequest({ request, fresh: true })
+	if (!user?.id) return Response.json({ error: "Sign in first." }, { status: 401, headers })
+	const read = await readJsonLimited(request, 64 * 1024)
+	const parsed = body.safeParse(read.ok ? read.value : null)
+	if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400, headers })
+	const me = { id: user.id, email_confirmed_at: user.email_confirmed_at ?? null }
+	const input = parsed.data
+	try {
+		const result = await (() => {
+			switch (input.action) {
+				case "post":
+					return talk.post(me, {
+						place: input.place ?? undefined,
+						parent: input.parent,
+						text: input.text,
+						spoiler: input.spoiler,
+					})
+				case "edit":
+					return talk.edit(me, input.id, input.text, input.spoiler)
+				case "delete":
+					return talk.remove(me, input.target)
+				case "react":
+					return talk.react(me, input.target, input.emoji)
+				case "hide":
+					return talk.hide(me, input.target, input.on)
+				case "spoiler":
+					return talk.setSpoiler(me, input.target, input.on)
+				case "review":
+					return talk.saveReview(me, {
+						mediaType: input.mediaType,
+						tmdbId: input.tmdbId,
+						text: input.text,
+						spoiler: input.spoiler,
+					})
+				case "imported":
+					return talk.answerImported(me, input.items, input.answer, input.where)
+				case "replies":
+					return talk.setReplies(me, input.value)
+			}
+		})()
+		const refused = result && typeof result === "object" && "ok" in result && result.ok === false
+		return Response.json(result, { status: refused ? 422 : 200, headers })
+	} catch (error) {
+		if (error instanceof Response) return error
+		throw error
+	}
+}

@@ -1,0 +1,228 @@
+// A Talk stream as one reader sees it (spec, sections 3, 4 and 7).
+import test from "node:test"
+import assert from "node:assert/strict"
+import { type RawPost, type StreamInput, buildStream, previewCards } from "./talk-stream.ts"
+
+const post = (over: Partial<RawPost> & { target: string; userId: string }): RawPost => ({
+	kind: "comment",
+	body: "words words words words words",
+	spoiler: "none",
+	state: "live",
+	deleted: false,
+	parent: null,
+	at: 1,
+	edited: false,
+	score: null,
+	listId: null,
+	episodeTmdbId: null,
+	hiddenBy: null,
+	source: "web",
+	writtenAt: null,
+	why: null,
+	...over,
+})
+
+const authors = new Map(["me", "ana", "bob", "cy"].map((id) => [id, { handle: id, avatar: null }]))
+const input = (over: Partial<StreamInput> = {}): StreamInput => ({
+	posts: [],
+	reactions: [],
+	reader: {
+		id: "me",
+		hiddenFrom: new Set(),
+		hiddenForMe: new Set(),
+		following: new Set(),
+		followers: new Set(),
+	},
+	authors,
+	audiences: new Map(),
+	authorFollows: new Map(),
+	watchedTitle: false,
+	coverReason: "Covered until you've seen Dune",
+	sort: "best",
+	offset: 0,
+	limit: 5,
+	...over,
+})
+
+test("covered text never leaves the server; the author sees theirs and gets It isn't a spoiler", () => {
+	const posts = [
+		post({ target: "post:A", userId: "ana", spoiler: "check" }),
+		post({ target: "post:B", userId: "me", spoiler: "check" }),
+	]
+	const s = buildStream(input({ posts }))
+	const ana = s.cards.find((c) => c.target === "post:A")!
+	assert.equal(ana.text, null)
+	assert.equal(ana.cover, "Covered until you've seen Dune")
+	const mine = s.cards.find((c) => c.target === "post:B")!
+	assert.equal(mine.text, "words words words words words")
+	assert.equal(mine.checkCover, true)
+	const watched = buildStream(input({ posts, watchedTitle: true }))
+	assert.equal(
+		watched.cards.find((c) => c.target === "post:A")!.text,
+		"words words words words words",
+	)
+	assert.equal(watched.cards.find((c) => c.target === "post:A")!.spoiler, true)
+})
+
+test("blocked, held, hidden-for-me and staff-hidden posts drop for others; deleted with replies leaves a stub", () => {
+	const posts = [
+		post({ target: "post:A", userId: "ana" }),
+		post({ target: "post:B", userId: "bob", state: "held", hiddenBy: "spam" }),
+		post({ target: "post:C", userId: "cy", deleted: true }),
+		post({ target: "post:D", userId: "ana", parent: "post:C", kind: "reply", body: "yes" }),
+		post({ target: "post:E", userId: "me", state: "held", hiddenBy: "check" }),
+		post({ target: "post:F", userId: "cy", state: "hidden" }),
+		post({ target: "post:G", userId: "bob" }),
+	]
+	const s = buildStream(
+		input({
+			posts,
+			reader: {
+				id: "me",
+				hiddenFrom: new Set(["ana"]),
+				hiddenForMe: new Set(["post:G"]),
+				following: new Set(),
+				followers: new Set(),
+			},
+		}),
+	)
+	assert.deepEqual(s.cards.map((c) => c.target).sort(), ["post:E"])
+	const guest = buildStream(
+		input({
+			posts,
+			reader: {
+				id: null,
+				hiddenFrom: new Set(),
+				hiddenForMe: new Set(),
+				following: new Set(),
+				followers: new Set(),
+			},
+		}),
+	)
+	const stub = guest.cards.find((c) => c.target === "post:C")!
+	assert.equal(stub.deleted, true)
+	assert.equal(stub.text, null)
+	assert.equal(stub.replies.length, 1)
+	assert.equal(
+		buildStream(input({ posts })).cards.find((c) => c.target === "post:E")!.note,
+		"held-check",
+	)
+})
+
+test("replies: oldest first, two shown, the author's Off hides them without losing them", () => {
+	const posts = [
+		post({ target: "post:A", userId: "ana" }),
+		...[3, 1, 2].map((at) =>
+			post({
+				target: `post:R${at}`,
+				userId: "bob",
+				parent: "post:A",
+				kind: "reply",
+				at,
+				body: `r${at}`,
+			}),
+		),
+	]
+	const s = buildStream(input({ posts }))
+	assert.deepEqual(
+		s.cards[0].replies.map((r) => r.text),
+		["r1", "r2"],
+	)
+	assert.equal(s.cards[0].replyCount, 3)
+	assert.equal(s.cards[0].canReply, true)
+	const off = buildStream(input({ posts, audiences: new Map([["ana", "off"]]) }))
+	assert.equal(off.cards[0].replyCount, 0)
+	assert.equal(off.cards[0].canReply, false)
+	const following = buildStream(
+		input({
+			posts,
+			audiences: new Map([["ana", "following"]]),
+			authorFollows: new Map([["ana", new Set(["bob"])]]),
+		}),
+	)
+	assert.equal(following.cards[0].replyCount, 3)
+	assert.equal(following.cards[0].canReply, false)
+})
+
+test("reaction pills: counts, most used first, yours marked, blocked reactors left out, Best counts others", () => {
+	const posts = [
+		post({ target: "post:A", userId: "ana", at: 1 }),
+		post({ target: "post:B", userId: "cy", at: 2 }),
+	]
+	const reactions = [
+		{ target: "post:A", userId: "me", reaction: "👍" },
+		{ target: "post:A", userId: "bob", reaction: "😂" },
+		{ target: "post:A", userId: "cy", reaction: "😂" },
+		{ target: "post:B", userId: "bob", reaction: "❤️" },
+	]
+	const s = buildStream(input({ posts, reactions }))
+	assert.deepEqual(s.cards[0].target, "post:A")
+	assert.deepEqual(s.cards[0].reactions, [
+		{ emoji: "😂", count: 2, names: ["@bob", "@cy"], mine: false },
+		{ emoji: "👍", count: 1, names: ["you"], mine: true },
+	])
+	const blocked = buildStream(
+		input({
+			posts,
+			reactions,
+			reader: {
+				id: "me",
+				hiddenFrom: new Set(["bob"]),
+				hiddenForMe: new Set(),
+				following: new Set(),
+				followers: new Set(),
+			},
+		}),
+	)
+	assert.deepEqual(
+		blocked.cards.find((c) => c.target === "post:A")!.reactions.map((p) => p.count),
+		[1, 1],
+	)
+})
+
+test("following count, Friend, and pages of the stream", () => {
+	const posts = Array.from({ length: 7 }, (_, i) =>
+		post({ target: `post:${i}`, userId: i % 2 ? "ana" : "bob", at: i }),
+	)
+	const reader = {
+		id: "me",
+		hiddenFrom: new Set<string>(),
+		hiddenForMe: new Set<string>(),
+		following: new Set(["ana"]),
+		followers: new Set(["ana"]),
+	}
+	const s = buildStream(input({ posts, reader }))
+	assert.equal(s.total, 7)
+	assert.equal(s.followingCount, 3)
+	assert.equal(s.cards.length, 5)
+	assert.equal(s.nextOffset, 5)
+	assert.equal(s.cards[0].author.friend, true)
+	assert.equal(buildStream(input({ posts, reader, offset: 5 })).nextOffset, null)
+})
+
+test("the guest preview leaves out spoilers, held and deleted posts", () => {
+	const posts = [
+		post({ target: "post:A", userId: "ana" }),
+		post({ target: "post:B", userId: "bob", spoiler: "author" }),
+		post({ target: "post:C", userId: "cy", state: "held" }),
+	]
+	const s = previewCards({
+		posts,
+		reactions: [],
+		authors,
+		audiences: new Map(),
+		authorFollows: new Map(),
+		limit: 5,
+	})
+	assert.deepEqual(
+		s.cards.map((c) => c.target),
+		["post:A"],
+	)
+	assert.ok(!JSON.stringify(s).includes("held"))
+})
+
+test("share-list comments flagged as spoilers stay covered for everyone, even after watching", () => {
+	const posts = [post({ target: "post:A", userId: "ana", spoiler: "author", listId: "L" })]
+	const s = buildStream(input({ posts, watchedTitle: true }))
+	assert.equal(s.cards[0].cover, "Covered because it gives something away")
+})

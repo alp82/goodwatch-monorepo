@@ -7,7 +7,7 @@ import {
 	redirect,
 } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
-import React, { useEffect, useMemo } from "react"
+import React, { useEffect, useMemo, useRef } from "react"
 import type { EpisodeLayout } from "~/domain/tracking/episode-layout"
 import { useUpdateUrlParams } from "~/hooks/updateUrlParams"
 import { cachedClientLoader } from "~/navigation/instant-navigation"
@@ -25,6 +25,7 @@ import { newPagesNow } from "~/server/new-on-services.server"
 import { relatedPrefetchBudgetMs } from "~/server/related-budget"
 import { relatedMapLookup, relatedSectionData } from "~/server/related-map.server"
 import { talkedAboutNowEnabled } from "~/server/talked-about-now/flags.server"
+import { type TalkPreview, talkPreview } from "~/server/talk/stream.server"
 import { titleBreadcrumb } from "~/server/title-breadcrumb.server"
 import { titleExtrasEmbedded } from "~/server/title-extras-prefetch"
 import { prefetchTitleExtrasState } from "~/server/title-extras.server"
@@ -52,6 +53,8 @@ import type { Crumb } from "~/ui/nav/breadcrumb-trail"
 import { type PageNameHandle, titlePageName } from "~/ui/navigation/page-name"
 import { getUserIdFromRequest } from "~/utils/auth"
 import { detailsMetaTags } from "~/utils/detailsMeta"
+import { reviewJsonLd } from "~/utils/title-jsonld"
+import { canonicalTitleId } from "~/utils/title-identity"
 import { type EpisodeGridWire, packEpisodeGrid, unpackEpisodeGrid } from "~/utils/episode-grid-wire"
 import { titleRedirectPath } from "~/utils/helpers"
 import { mayAdoptLegacyCountry } from "~/utils/legacy-country"
@@ -74,7 +77,12 @@ export const handle = {
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
 	if (!data) return [{ title: "Not Found | GoodWatch" }]
-	return detailsMetaTags(data.media, data.breadcrumb, data.params.country)
+	return detailsMetaTags(
+		data.media,
+		data.breadcrumb,
+		data.params.country,
+		reviewJsonLd(data.talkPreview?.cards ?? []),
+	)
 }
 
 type LoaderData = {
@@ -101,6 +109,8 @@ type LoaderData = {
 	similar?: ShelfTitle[]
 	/** The brands with a page of new arrivals in the country, for where to watch's "More new on" (#489). */
 	newPages?: NewPagesHere
+	/** Talk's guest preview: the top five uncovered reviews and comments, cached per title (Talk spec, section 7). */
+	talkPreview: TalkPreview | null
 }
 
 const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
@@ -110,6 +120,8 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	const gridWork = getEpisodeGrid({ showId })
 	gridWork.catch(() => {})
 	const userId = await getUserIdFromRequest({ request })
+	// Talk's public preview, cached per title for 5 minutes and never more than its budget of the page's time.
+	const talkWork = talkPreview("show", canonicalTitleId("show", Number(showId)))
 	// Public counts are small and cached with the catalog. Slow member history stays out of the page's critical path.
 	const layoutWork = userId
 		? optionalTitlePart(
@@ -264,9 +276,10 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	const [similar, tropes, glance] = await Promise.all([similarWork, tropesWork, glanceWork])
 	const dehydratedState = mergeDehydratedStates(extrasState, tropes.state, glance.state)
 
-	const [sides, genre] = await Promise.all([
+	const [sides, genre, talk] = await Promise.all([
 		titleSidesWithin(sidesWork, sidesStart, TITLE_BUDGET_MS),
 		genreWork,
+		talkWork,
 	])
 	const episodeLayout = await layoutWork
 	// The brands with a page of new arrivals in the country (#489): the last links this process loaded, never waited
@@ -287,6 +300,7 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		},
 		countryIsFallback,
 		talkedAboutNow: talkedAboutNowEnabled("title", userId),
+		talkPreview: talk === "late" ? null : talk,
 		sides,
 		breadcrumb: titleBreadcrumb("show", media.details.genres),
 		dehydratedState,
@@ -304,6 +318,7 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		tropes.complete &&
 		glance.complete &&
 		genre !== "late" &&
+		talk !== "late" &&
 		titleExtrasEmbedded(extrasState, { genres: media.details.genres })
 	return complete ? data : json(data, { headers: INCOMPLETE_PAGE_HEADERS })
 }
@@ -346,6 +361,9 @@ export default function DetailsTV() {
 	const { currentParams, updateParams } = useUpdateUrlParams({
 		params,
 	})
+	// The latest URL params for the effect below, which runs only when the title or its country changes.
+	const urlParams = useRef({ currentParams, updateParams })
+	urlParams.current = { currentParams, updateParams }
 
 	// Check old device storage only when the URL has no country. Saved-cookie/account provenance
 	// is fetched privately so this HTML can be shared with every visitor with the same effective pair.
@@ -360,7 +378,10 @@ export default function DetailsTV() {
 		void mayAdoptLegacyCountry(stored, country, controller.signal)
 			.then((allowed) => {
 				if (allowed && !controller.signal.aborted)
-					updateParams({ ...currentParams, country: stored! }, true)
+					urlParams.current.updateParams(
+						{ ...urlParams.current.currentParams, country: stored! },
+						true,
+					)
 			})
 			.catch(() => {})
 		return () => controller.abort()

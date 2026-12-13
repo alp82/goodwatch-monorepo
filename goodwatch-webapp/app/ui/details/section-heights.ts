@@ -37,10 +37,7 @@ function episodeGridHeight(grid: EpisodeGrid): ReservedHeight {
 		84 +
 		(grid.window ? 40 : 0) +
 		grid.seasons.reduce(
-			(sum, season) =>
-				sum +
-				Math.max(40, Math.ceil(season.episodes.length / columns) * 33) +
-				3,
+			(sum, season) => sum + Math.max(40, Math.ceil(season.episodes.length / columns) * 33) + 3,
 			0,
 		) +
 		(grid.specials.length ? 48 : 0)
@@ -73,6 +70,9 @@ function bodyHeight(
 			return { phone: 420, desktop: 242 }
 		case "episodes":
 			return episodeGrid ? episodeGridHeight(episodeGrid) : same(0)
+		case "talk":
+			// The composer or the sign-in line, the sort row and a first card or the empty state; posts grow it.
+			return { phone: 380, desktop: 320 }
 		case "more-like-this": {
 			// A row of posters a shelf (Feels the same, Most like it, the people, the genre), a movie's series first.
 			const series = media.mediaType === "movie" && media.movie_series ? 300 : 0

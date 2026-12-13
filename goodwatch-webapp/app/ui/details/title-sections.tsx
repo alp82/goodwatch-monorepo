@@ -3,6 +3,7 @@
 // for "On this page" (and as the header's muted line where the section doesn't show the same), the words find also
 // knows it by, and its body. The sub-pages' find builds the title page's index from the same list, without bodies.
 import {
+	ChatBubbleLeftRightIcon,
 	DocumentTextIcon,
 	FingerPrintIcon,
 	SparklesIcon,
@@ -39,6 +40,7 @@ import {
 import type { TitleQuestion } from "~/ui/details/titleQuestions"
 import { TropesSection } from "~/ui/details/tropes/TropesSection"
 import { useEpisodeTracking } from "~/ui/tracking/gate"
+import { TalkSection, talkPeek, useTalkPreview } from "~/ui/talk/TalkSection"
 
 type Media = MovieResult | ShowResult
 
@@ -98,9 +100,7 @@ export function scoresEntry(media: Media) {
 
 /** The Summary under the opener, as "On this page" and find know it. */
 export function summaryEntry(media: Media) {
-	const lead = media.details.synopsis
-		? splitLead(media.details.synopsis)[0]
-		: null
+	const lead = media.details.synopsis ? splitLead(media.details.synopsis)[0] : null
 	return {
 		id: "summary",
 		label: "Summary",
@@ -148,6 +148,17 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 	const essence = media.fingerprint?.essenceTags ?? []
 	const tropes = tropeNames(media)
 	const glanceRows = glanceRowLabels(media, country, questions)
+	const talkCount = talkPeek(useTalkPreview())
+	// Talk: after Episodes on shows, after At a glance on movies (spec, section 7).
+	const talk: TitleSection = {
+		id: "talk",
+		label: "Talk",
+		icon: ChatBubbleLeftRightIcon,
+		peek: talkCount ?? `Reviews and comments on ${d.title}`,
+		subtitle: talkCount,
+		aliases: "reviews comments discussion members spoilers",
+		body: () => <TalkSection media={media} />,
+	}
 
 	const sections: (TitleSection | null)[] = [
 		{
@@ -173,12 +184,7 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 					icon: FingerPrintIcon,
 					peek: shortList(essence, 3) || null,
 					aliases: "about title analysis feels effects",
-					body: () => (
-						<FingerprintSection
-							media={media}
-							href={subPagePath("fingerprint", media)}
-						/>
-					),
+					body: () => <FingerprintSection media={media} href={subPagePath("fingerprint", media)} />,
 				}
 			: null,
 		glanceRows.length
@@ -189,8 +195,7 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 					label: AT_A_GLANCE,
 					icon: DocumentTextIcon,
 					peek: glanceRows.join(", "),
-					aliases:
-						"facts awards content age rating cast crew starring made by director",
+					aliases: "facts awards content age rating cast crew starring made by director",
 					body: () => (
 						<AtAGlance
 							media={media}
@@ -229,12 +234,7 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 						/>
 					),
 					// The Grid / Spread switch sits in the header row on every screen.
-					aside: (
-						<EpisodeViewToggle
-							showId={media.details.tmdb_id}
-							className="flex shrink-0"
-						/>
-					),
+					aside: <EpisodeViewToggle showId={media.details.tmdb_id} className="flex shrink-0" />,
 					// The grid's and the list's own titles repeat the section's.
 					bodyClass: `${DEMOTE} [&_#episode-grid-title]:sr-only [&_#episode-list-title]:sr-only`,
 				}
@@ -247,14 +247,15 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 			icon: SparklesIcon,
 			peek: `Titles like ${d.title}`,
 			aliases: "similar related series sequel director genre",
-			body: () => (
-				<MoreLikeThis
-					media={media}
-					genreRow={genreRow}
-					similar={input.similar}
-				/>
-			),
+			body: () => <MoreLikeThis media={media} genreRow={genreRow} similar={input.similar} />,
 		},
 	]
-	return sections.filter((s): s is TitleSection => Boolean(s))
+	const present = sections.filter((s): s is TitleSection => Boolean(s))
+	const after =
+		media.mediaType === "show"
+			? ["episodes", "tropes", "at-a-glance"]
+			: ["at-a-glance", "fingerprint"]
+	const anchor = after.map((id) => present.findIndex((s) => s.id === id)).find((i) => i >= 0) ?? 0
+	present.splice(anchor + 1, 0, talk)
+	return present
 }
