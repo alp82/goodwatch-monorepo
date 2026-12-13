@@ -109,8 +109,9 @@ if (processRole() !== "search") startNewPagesRefresh()
 if (processRole() !== "search") startStatsRefresh()
 // The leaderboards snapshot, hourly on a deployed server (see leaderboards/snapshot.server.ts).
 if (processRole() !== "search") startBoardsRefresh()
-if (processRole() !== "search") startBadgeRefresh()
+// The recap's catalog trope counts, warmed in the background on a deployed server (see recap/trope-counts.server.ts).
 if (processRole() !== "search") startTropeCountsWarm()
+if (processRole() !== "search") startBadgeRefresh()
 else installBadgeJournal()
 // Inbox lines are kept a year: a daily delete on a deployed page server (see inbox/lines.server.ts).
 if (processRole() !== "search") startInboxUpkeep()
