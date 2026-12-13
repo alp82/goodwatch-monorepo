@@ -1,3 +1,6 @@
+import { setupRecord } from "./discord"
+import { schedule } from "./record.server"
+import { discordCounts } from "./discord"
 import { historyOpen, roomCounts, sharedBefore } from "./rooms"
 import { goodCalls } from "./calls.server"
 import { fixCounts, type CorrectionFact } from "./fixes"
@@ -313,6 +316,7 @@ export async function history(
 	}
 	Object.assign(
 		counts,
+		discordCounts(eligible, evidence),
 		roomCounts(eligible, evidence),
 		await goodCalls(user, actions, pending),
 		discoveryCounts(evidence, eligible, (at) => preferencesAt(changes, at, current).services),
@@ -321,6 +325,25 @@ export async function history(
 	const put = (id: string, n: number | boolean) => {
 		counts[id] = { have: Number(n), titles: [] }
 	}
+	// A third member can unlock the owner's step without the owner returning to the site.
+	for (const guild of new Set(
+		pending.filter((r) => !r.quiet && r.source === "discord-use").map((r) => r.type),
+	)) {
+		const [owner] = await query<{ user_id: string }>(
+			"SELECT user_id FROM doc.user_badge_activity WHERE event_id=? LIMIT 1",
+			[receipt(setupRecord(guild, 0))],
+		)
+		if (owner && owner.user_id !== user) schedule(owner.user_id)
+	}
+	let servers = 0
+	for (const setup of eligible.filter((e) => e.source === "discord-setup")) {
+		const [uses] = await query<{ n: number }>(
+			"SELECT count(DISTINCT user_id) AS n FROM doc.user_badge_activity WHERE kind='feature' AND event_id LIKE ? AND user_id<>? AND logged_at>? AND by_import=false AND processed_at IS NOT NULL",
+			['["discord-use","' + setup.token + '",%', user, new Date(setup.at)],
+		)
+		if (Number(uses.n) >= 3) servers++
+	}
+	put("apps-server-host", servers)
 	put("milestone-first-hundred", early)
 	put(
 		"feature-ready-to-stream",

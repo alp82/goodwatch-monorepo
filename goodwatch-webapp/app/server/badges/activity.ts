@@ -4,6 +4,7 @@ export interface Change {
 	id: number
 	at: number
 	source: string
+	surface?: string
 	score?: number | null
 	previous?: number | null
 	part?: string

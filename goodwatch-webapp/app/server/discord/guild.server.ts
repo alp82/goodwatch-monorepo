@@ -1,3 +1,6 @@
+import { record } from "../badges/record.server.ts"
+import { setupCredit } from "../badges/discord.ts"
+import { getLinkedUserId } from "./link.server.ts"
 import { within } from "./respond.server.ts"
 export interface GuildSettings {
 	guild_id: string
@@ -15,10 +18,7 @@ const cacheOptions = {
 export interface GuildStorage {
 	read: (id: string) => Promise<GuildSettings | null>
 	write: (settings: GuildSettings) => Promise<void>
-	cached: (
-		id: string,
-		target: () => Promise<GuildSettings | null>,
-	) => Promise<GuildSettings | null>
+	cached: (id: string, target: () => Promise<GuildSettings | null>) => Promise<GuildSettings | null>
 	reset: (id: string) => Promise<boolean>
 	log: (line: string) => void
 }
@@ -36,20 +36,31 @@ const runtime: GuildStorage = {
 	},
 	write: async (s) => {
 		const { execute } = await import("../../utils/crate")
-		await execute(
-			`INSERT INTO discord_guild (guild_id, country, service_ids, digest_channel_id, updated_by, updated_at)
-   VALUES (?, ?, CAST(? AS ARRAY(INTEGER)), NULLIF(?, ''), ?, ?) ON CONFLICT (guild_id) DO UPDATE SET
-   country = excluded.country, service_ids = excluded.service_ids, digest_channel_id = excluded.digest_channel_id,
-   updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-			[
-				s.guild_id,
-				s.country,
-				s.service_ids as unknown as string, // Crate supports array parameters; the shared wrapper type omits them.
-				s.digest_channel_id ?? "",
-				s.updated_by,
-				s.updated_at,
-			],
-		)
+		const args = [
+			s.guild_id,
+			s.country,
+			s.service_ids as unknown as string,
+			s.digest_channel_id ?? "",
+			s.updated_by,
+			s.updated_at,
+		]
+		const insert = `INSERT INTO discord_guild (guild_id,country,service_ids,digest_channel_id,updated_by,updated_at)
+ VALUES (?, ?, CAST(? AS ARRAY(INTEGER)), NULLIF(?, ''), ?, ?) ON CONFLICT (guild_id) DO `
+		const result = await execute(insert + "NOTHING", args)
+		if (!result.rowcount) {
+			await execute(
+				insert +
+					`UPDATE SET country=excluded.country,service_ids=excluded.service_ids,digest_channel_id=excluded.digest_channel_id,updated_by=excluded.updated_by,updated_at=excluded.updated_at`,
+				args,
+			)
+			return
+		}
+		// Only the first successful insert can attribute setup. An edit never claims an older server.
+		const setup = setupCredit(result.rowcount, s.guild_id, s.updated_at)
+		if (setup) {
+			const user = await getLinkedUserId(s.updated_by).catch(() => null)
+			if (user) await record(user, [setup])
+		}
 	},
 	cached: async (id, target) => {
 		const { cached, declareResettableCache } = await import("../../utils/cache")
@@ -62,9 +73,7 @@ const runtime: GuildStorage = {
 		return result.settings
 	},
 	reset: async (id) => {
-		const { resetCacheConfirmed, declareResettableCache } = await import(
-			"../../utils/cache"
-		)
+		const { resetCacheConfirmed, declareResettableCache } = await import("../../utils/cache")
 		declareResettableCache(cacheOptions)
 		return resetCacheConfirmed({
 			name: cacheOptions.name,
