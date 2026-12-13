@@ -4,8 +4,8 @@
 //   guest, taste not ready     Sample taste with dots toward MIN_LIKED liked, "3 more liked to your taste"
 //   guest, taste ready         Your taste, Save my taste · free
 //   just saved                 Saved to your account (after Continue with Google, `?saved=1`)
-//   member, taste not ready    "3 more liked to your taste", Rate titles
-//   new member                 a slim Rate titles band
+//   member, taste not ready    "3 more liked to your taste", Rate titles (the quiet in-page notice)
+//   new member                 the quiet notice with Rate titles
 //   established member         no banner
 import { Link, useSearchParams } from "@remix-run/react"
 import { MIN_LIKED } from "~/domain/taste-rules"
@@ -22,6 +22,7 @@ import {
 	tasteBarWords,
 } from "~/ui/rating-flow/flow"
 import { RatingDots } from "~/ui/rating-flow/RatingDots"
+import { QUIET_BUTTON, SiteStrip } from "~/ui/site-strip/SiteStrip"
 import { useContinueWithGoogle } from "~/utils/auth-client"
 import { useAuthHref } from "~/utils/auth-href"
 import { useGuestInteractions } from "~/utils/guest-progress"
@@ -50,19 +51,24 @@ function MemberBanner() {
 		return <YourTaste line="Saved to your account. Rate more to sharpen it." />
 	// Nothing until the account's scores are known: an established member never sees a "not ready" flash.
 	if (!data || (rated >= NEW_MEMBER_RATINGS && isReady(totals))) return null
+	const ready = isReady(totals)
 	return (
-		<section aria-label="Rate more" className="border-b border-white/10 bg-gray-900/60">
-			<div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 md:px-8">
-				<p className="text-sm text-gray-300">
-					{isReady(totals)
-						? `Your taste is from ${rated} ${rated === 1 ? "rating" : "ratings"}. A few more and it gets sharper.`
-						: notReadyLine(totals)}
-				</p>
-				<PrimaryButton to={FLOW_PATH} className={rateButton}>
-					Rate titles →
-				</PrimaryButton>
-			</div>
-		</section>
+		<SiteStrip
+			tone="quiet"
+			label="Rate more"
+			title={
+				ready
+					? `Your taste is from ${rated} ${rated === 1 ? "rating" : "ratings"}.`
+					: notReadyLine(totals)
+			}
+			actions={
+				<Link to={FLOW_PATH} className={QUIET_BUTTON}>
+					Rate titles
+				</Link>
+			}
+		>
+			{ready ? "A few more and it gets sharper." : undefined}
+		</SiteStrip>
 	)
 }
 
