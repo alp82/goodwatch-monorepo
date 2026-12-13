@@ -3,7 +3,7 @@
 // card. A tab or view whose part is hidden or empty gets the main card. No counts and no viewer type (owner decision,
 // 2026-10-23).
 import sharp from "sharp"
-import { type ProfileShell, seesProfileTitles, seesPart } from "~/domain/profile"
+import { type ProfileShell, seesPart } from "~/domain/profile"
 import { googleAvatarPath } from "~/server/profile/google-photo"
 import { readProviderAvatar } from "~/server/profile/provider-avatar.server"
 import { readAvatar } from "~/server/profile/avatar.server"
@@ -280,11 +280,9 @@ async function viewCard(
 		)
 		return takes && { kind: "profile-everyone", ...view.person, takes }
 	}
-	if (!seesProfileTitles(shell)) return null
-	const sides = await getProfilePortrait(ownerId, "sides", {
-		scores,
-		seen: seesPart(shell, "seen"),
-	}).catch(() => null)
+	// A group's posters are titles rated 7 or more: without Scores there are none to show (Q75).
+	if (!scores) return null
+	const sides = await getProfilePortrait(ownerId, "sides", { scores }).catch(() => null)
 	if (!sides) return null
 	const pair = sidesPair({
 		status: sides.status,

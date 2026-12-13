@@ -46,6 +46,9 @@ const titles = [
 	...Array.from({ length: 10 }, () => t(8, { kind: "anime" }, "show")),
 	t(null, { episodesWatched: 40 }, "show"),
 ]
+// Seen in creation order, so the newest seen (the anime 8s) are the opposite of the best scored (the 9s).
+for (const [i, x] of titles.entries())
+	x.title.date = new Date(Date.UTC(2026, 0, 1 + i)).toISOString()
 const people = new Map([[1, { id: 1, name: "Ana", profile: null }]])
 const stats = tasteStats({
 	titles,
@@ -58,28 +61,78 @@ const stats = tasteStats({
 })
 const all = { scores: true, seen: true, shows: true, hours: true }
 
-test("everything visible: the stats pass through, without the crowd-ordered decade panels", () => {
+const withoutSeenOrder = (people: typeof stats.people.directors) =>
+	people.map((p) => ({ ...p, bySeen: [] }))
+
+test("everything visible: the stats pass through, without the date-seen lists", () => {
 	assert.deepEqual(statsForViewer(stats, all), {
 		...stats,
+		people: {
+			directors: withoutSeenOrder(stats.people.directors),
+			bestDirectors: withoutSeenOrder(stats.people.bestDirectors),
+			actors: withoutSeenOrder(stats.people.actors),
+			composers: withoutSeenOrder(stats.people.composers),
+			writers: withoutSeenOrder(stats.people.writers),
+		},
 		eras: {
 			...stats.eras,
-			decades: stats.eras.decades.map((d) => ({ ...d, byCrowd: [] })),
+			decades: stats.eras.decades.map((d) => ({ ...d, bySeen: [] })),
 		},
 	})
 	assert.ok(stats.eras.decades[0].titles.length > 0)
 })
 
-test("without scores: a decade's panel goes by the GoodWatch score, unscored", () => {
+// Q75: with Scores hidden and Seen visible, title lists go by date seen, so neither their choice nor their order
+// follows the scores.
+test("Seen without Scores: decade and people lists go newest seen first, unscored", () => {
 	const view = statsForViewer(stats, { ...all, scores: false })
-	for (const [i, d] of view.eras.decades.entries()) {
-		assert.deepEqual(
-			d.titles.map((x) => x.key),
-			stats.eras.decades[i].byCrowd.map((x) => x.key),
-		)
-		assert.ok(d.titles.length > 0)
-		assert.ok(d.titles.every((x) => x.score === null))
-		assert.deepEqual(d.byCrowd, [])
+	const newestFirst = [...titles]
+		.filter((x) => x.score !== null)
+		.sort((a, b) => (b.title.date ?? "").localeCompare(a.title.date ?? ""))
+		.map((x) => x.title.key)
+	const [decade] = view.eras.decades
+	assert.ok(decade.titles.length > 0)
+	assert.deepEqual(
+		decade.titles.map((x) => x.key),
+		newestFirst.slice(0, decade.titles.length),
+	)
+	// The best-scored panel would open with the 9s; date seen opens with the newest, an 8.
+	assert.notDeepEqual(
+		decade.titles.map((x) => x.key),
+		stats.eras.decades[0].titles.map((x) => x.key),
+	)
+	const [ana] = view.people.directors
+	assert.deepEqual(
+		ana.titles.map((x) => x.key),
+		titles
+			.slice(0, 4)
+			.sort((a, b) => (b.title.date ?? "").localeCompare(a.title.date ?? ""))
+			.map((x) => x.title.key),
+	)
+	for (const list of [...view.eras.decades.map((d) => d.titles), ana.titles])
+		assert.ok(list.every((x) => x.score === null))
+	assert.ok(view.eras.decades.every((d) => (d.bySeen ?? []).length === 0))
+	assert.deepEqual(ana.bySeen, [])
+})
+
+test("stats cached before the date-seen lists show no titles to Seen-only viewers and drop the old crowd list", () => {
+	const cached = {
+		...stats,
+		people: {
+			...stats.people,
+			directors: stats.people.directors.map(({ bySeen: _dropped, ...p }) => p),
+		},
+		eras: {
+			...stats.eras,
+			decades: stats.eras.decades.map(({ bySeen: _dropped, ...d }) => ({
+				...d,
+				byCrowd: d.titles,
+			})),
+		},
 	}
+	const view = statsForViewer(cached, { ...all, scores: false })
+	assert.ok(view.eras.decades.every((d) => d.titles.length === 0 && !("byCrowd" in d)))
+	assert.ok(view.people.directors.every((p) => p.titles.length === 0))
 })
 
 test("without scores: no score numbers, averages, rating style or score-ranked lists", () => {

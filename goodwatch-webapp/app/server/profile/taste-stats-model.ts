@@ -1,8 +1,4 @@
-import {
-	DECADE_TITLES,
-	type TastePerson,
-	type TasteStats,
-} from "../../domain/profile-taste.ts"
+import { DECADE_TITLES, type TastePerson, type TasteStats } from "../../domain/profile-taste.ts"
 // The numbers of a profile's Taste tab (genres, people, eras, world, tags, facts, rating style, badges) from plain
 // per-title records. Pure: taste-stats.server.ts reads the records from Crate and the member's data.
 import type { ProfileTitle } from "../../domain/profile.ts"
@@ -62,8 +58,11 @@ const byScore = (a: StatsTitle, b: StatsTitle) =>
 	(b.score ?? 0) - (a.score ?? 0) || (b.title.year ?? 0) - (a.title.year ?? 0)
 const withPoster = (t: StatsTitle) => t.title.poster !== null
 const byCrowd = (a: StatsTitle, b: StatsTitle) =>
-	(b.title.gw ?? 0) - (a.title.gw ?? 0) ||
-	(b.title.year ?? 0) - (a.title.year ?? 0)
+	(b.title.gw ?? 0) - (a.title.gw ?? 0) || (b.title.year ?? 0) - (a.title.year ?? 0)
+/** Newest seen first: an order that says nothing about the scores. Undated titles go last, by title. */
+const bySeen = (a: StatsTitle, b: StatsTitle) =>
+	(b.title.date ?? "").localeCompare(a.title.date ?? "") ||
+	a.title.title.localeCompare(b.title.title)
 
 /** The first `n` titles in `order`, those with a poster first, so a panel fills with pictures before blanks. */
 const panelOf = (
@@ -104,12 +103,8 @@ export function rankPeople(
 		}))
 		.sort((a, b) =>
 			order === "count"
-				? b.titles.length - a.titles.length ||
-					b.average - a.average ||
-					a.id - b.id
-				: b.average - a.average ||
-					b.titles.length - a.titles.length ||
-					a.id - b.id,
+				? b.titles.length - a.titles.length || b.average - a.average || a.id - b.id
+				: b.average - a.average || b.titles.length - a.titles.length || a.id - b.id,
 		)
 		.slice(0, top)
 	return ranked.map(({ id, titles, average }) => {
@@ -121,13 +116,15 @@ export function rankPeople(
 			count: titles.length,
 			average: round1(average),
 			hours: round1(
-				titles.reduce(
-					(s, t) => s + (t.title.mediaType === "movie" ? (t.runtime ?? 0) : 0),
-					0,
-				) / 60,
+				titles.reduce((s, t) => s + (t.title.mediaType === "movie" ? (t.runtime ?? 0) : 0), 0) / 60,
 			),
 			titles: [...titles]
 				.sort(byScore)
+				.filter(withPoster)
+				.slice(0, 6)
+				.map((t) => t.title),
+			bySeen: [...titles]
+				.sort(bySeen)
 				.filter(withPoster)
 				.slice(0, 6)
 				.map((t) => t.title),
@@ -178,11 +175,7 @@ export function tasteStats(input: StatsInput): TasteStats {
 				(t.score ?? 0) >= 9 &&
 				withPoster(t),
 		)
-		.sort(
-			(a, b) =>
-				(b.score ?? 0) - (a.score ?? 0) ||
-				(a.title.year ?? 0) - (b.title.year ?? 0),
-		)
+		.sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (a.title.year ?? 0) - (b.title.year ?? 0))
 		.slice(0, 14)
 		.map((t) => t.title)
 
@@ -192,8 +185,7 @@ export function tasteStats(input: StatsInput): TasteStats {
 	for (const t of rated) {
 		for (const code of new Set(t.countries))
 			country.set(code, [...(country.get(code) ?? []), t.score as number])
-		if (t.language)
-			language.set(t.language, (language.get(t.language) ?? 0) + 1)
+		if (t.language) language.set(t.language, (language.get(t.language) ?? 0) + 1)
 	}
 
 	// Tags from the titles scored 8 or more.
@@ -203,8 +195,7 @@ export function tasteStats(input: StatsInput): TasteStats {
 		if ((t.score ?? 0) < 8) continue
 		for (const tag of new Set(t.essence))
 			essence.set(tag, [...(essence.get(tag) ?? []), t.score as number])
-		for (const name of new Set(t.tropes))
-			trope.set(name, (trope.get(name) ?? 0) + 1)
+		for (const name of new Set(t.tropes)) trope.set(name, (trope.get(name) ?? 0) + 1)
 	}
 
 	// Facts over everything watched or rated.
@@ -212,62 +203,37 @@ export function tasteStats(input: StatsInput): TasteStats {
 	const timed = movies.filter((t) => (t.runtime ?? 0) >= 40)
 	const dated = input.titles.filter((t) => t.title.year !== null)
 	const pick = <T>(list: T[], better: (a: T, b: T) => boolean) =>
-		list.reduce<T | null>(
-			(best, t) => (best === null || better(t, best) ? t : best),
-			null,
-		)
+		list.reduce<T | null>((best, t) => (best === null || better(t, best) ? t : best), null)
 	const longest = pick(timed, (a, b) => (a.runtime ?? 0) > (b.runtime ?? 0))
 	const shortest = pick(timed, (a, b) => (a.runtime ?? 0) < (b.runtime ?? 0))
-	const oldest = pick(
-		dated,
-		(a, b) => (a.title.year ?? 0) < (b.title.year ?? 0),
-	)
-	const newest = pick(
-		dated,
-		(a, b) => (a.title.year ?? 0) > (b.title.year ?? 0),
-	)
+	const oldest = pick(dated, (a, b) => (a.title.year ?? 0) < (b.title.year ?? 0))
+	const newest = pick(dated, (a, b) => (a.title.year ?? 0) > (b.title.year ?? 0))
 	const episodic = pick(
-		input.titles.filter(
-			(t) => t.title.mediaType === "show" && t.episodesWatched > 0,
-		),
+		input.titles.filter((t) => t.title.mediaType === "show" && t.episodesWatched > 0),
 		(a, b) => a.episodesWatched > b.episodesWatched,
 	)
 
 	// Rating style against the GoodWatch score.
 	const crowd = rated.filter((t) => t.title.gw !== null)
-	const offset = mean(
-		crowd.map((t) => (t.score as number) - (t.title.gw as number) / 10),
-	)
+	const offset = mean(crowd.map((t) => (t.score as number) - (t.title.gw as number) / 10))
 	const label = offset > 0.4 ? "Generous" : offset < -0.4 ? "Tough" : "Balanced"
 	const kindScores = new Map<Kind, number[]>()
 	for (const t of rated)
-		kindScores.set(t.kind, [
-			...(kindScores.get(t.kind) ?? []),
-			t.score as number,
-		])
+		kindScores.set(t.kind, [...(kindScores.get(t.kind) ?? []), t.score as number])
 	const byKind: Partial<Record<Kind, number>> = {}
 	for (const [kind, list] of kindScores) byKind[kind] = round1(mean(list))
 	const steady = genres.filter((g) => g.count >= 15)
-	const kindest = steady.length
-		? steady.reduce((a, b) => (b.average > a.average ? b : a))
-		: null
-	const harshest = steady.length
-		? steady.reduce((a, b) => (b.average < a.average ? b : a))
-		: null
+	const kindest = steady.length ? steady.reduce((a, b) => (b.average > a.average ? b : a)) : null
+	const harshest = steady.length ? steady.reduce((a, b) => (b.average < a.average ? b : a)) : null
 
 	// Badges.
 	const badges: TasteStats["badges"] = []
 	if (rated.length) {
-		const movieShare =
-			rated.filter((t) => t.title.mediaType === "movie").length / rated.length
+		const movieShare = rated.filter((t) => t.title.mediaType === "movie").length / rated.length
 		badges.push({
 			id: "medium",
 			name:
-				movieShare > 0.65
-					? "Movie person"
-					: movieShare < 0.35
-						? "Series person"
-						: "Best of both",
+				movieShare > 0.65 ? "Movie person" : movieShare < 0.35 ? "Series person" : "Best of both",
 			line: `${Math.round(movieShare * 100)}% of rated titles are movies`,
 		})
 	}
@@ -286,12 +252,7 @@ export function tasteStats(input: StatsInput): TasteStats {
 	if (crowd.length >= 10)
 		badges.push({
 			id: "style",
-			name:
-				label === "Generous"
-					? "Big heart"
-					: label === "Tough"
-						? "Tough scorer"
-						: "Fair judge",
+			name: label === "Generous" ? "Big heart" : label === "Tough" ? "Tough scorer" : "Fair judge",
 			line:
 				Math.abs(offset) < 0.1
 					? "Scores right in line with everyone"
@@ -333,7 +294,7 @@ export function tasteStats(input: StatsInput): TasteStats {
 						(a, b) => (b.score ?? 0) - (a.score ?? 0) || byCrowd(a, b),
 						DECADE_TITLES,
 					),
-					byCrowd: panelOf(list, byCrowd, DECADE_TITLES),
+					bySeen: panelOf(list, bySeen, DECADE_TITLES),
 				})),
 			averageYear,
 			classics,
@@ -372,20 +333,12 @@ export function tasteStats(input: StatsInput): TasteStats {
 		facts: {
 			budget: budgets.reduce((s, t) => s + (t.budget ?? 0), 0),
 			revenue: movies.reduce((s, t) => s + (t.revenue ?? 0), 0),
-			longest: longest
-				? { ...longest.title, minutes: longest.runtime ?? undefined }
-				: null,
-			shortest: shortest
-				? { ...shortest.title, minutes: shortest.runtime ?? undefined }
-				: null,
+			longest: longest ? { ...longest.title, minutes: longest.runtime ?? undefined } : null,
+			shortest: shortest ? { ...shortest.title, minutes: shortest.runtime ?? undefined } : null,
 			oldest: oldest?.title ?? null,
 			newest: newest?.title ?? null,
-			mostEpisodes: episodic
-				? { ...episodic.title, episodes: episodic.episodesWatched }
-				: null,
-			averageRuntime: timed.length
-				? Math.round(mean(timed.map((t) => t.runtime as number)))
-				: null,
+			mostEpisodes: episodic ? { ...episodic.title, episodes: episodic.episodesWatched } : null,
+			averageRuntime: timed.length ? Math.round(mean(timed.map((t) => t.runtime as number))) : null,
 		},
 		style: {
 			average: round1(mean(scores)),
@@ -393,17 +346,11 @@ export function tasteStats(input: StatsInput): TasteStats {
 			offset: Math.round(offset * 100) / 100,
 			label,
 			share8: scores.length
-				? Math.round(
-						(scores.filter((s) => s >= 8).length / scores.length) * 100,
-					) / 100
+				? Math.round((scores.filter((s) => s >= 8).length / scores.length) * 100) / 100
 				: 0,
 			byKind,
-			kindest: kindest
-				? { genre: kindest.name, average: kindest.average }
-				: null,
-			harshest: harshest
-				? { genre: harshest.name, average: harshest.average }
-				: null,
+			kindest: kindest ? { genre: kindest.name, average: kindest.average } : null,
+			harshest: harshest ? { genre: harshest.name, average: harshest.average } : null,
 		},
 		badges,
 	}

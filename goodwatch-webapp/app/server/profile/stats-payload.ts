@@ -8,9 +8,10 @@ export function statsPayload(stats: TasteStats): TasteStats {
 		people.map((person, index) => ({
 			...person,
 			titles: person.titles.slice(0, index < 4 ? 5 : 1),
+			...(person.bySeen && { bySeen: person.bySeen.slice(0, index < 4 ? 5 : 1) }),
 		}))
 	const names = (people: TasteStats["people"]["actors"]) =>
-		people.map((person) => ({ ...person, titles: [] }))
+		people.map((person) => ({ ...person, titles: [], ...(person.bySeen && { bySeen: [] }) }))
 	return {
 		...stats,
 		people: {
@@ -28,20 +29,13 @@ export function statsPayload(stats: TasteStats): TasteStats {
  * The full portrait remains in its owner cache for /taste and share cards.
  */
 export function statsTastePayload(taste: ProfileTaste): ProfileTaste {
-	const keys = new Set(
-		taste.sides.list.slice(0, 3).flatMap((group) => group.here.slice(0, 2)),
-	)
+	const keys = new Set(taste.sides.list.slice(0, 3).flatMap((group) => group.here.slice(0, 2)))
 	const agree = agreementTitle(taste.titles)
 	if (agree) keys.add(agree.key)
-	for (const row of [
-		...taste.crowd.higher.slice(0, 2),
-		...taste.crowd.lower.slice(0, 2),
-	])
+	for (const row of [...taste.crowd.higher.slice(0, 2), ...taste.crowd.lower.slice(0, 2)])
 		if (row) keys.add(row.key)
 	return {
 		...taste,
-		titles: Object.fromEntries(
-			Object.entries(taste.titles).filter(([key]) => keys.has(key)),
-		),
+		titles: Object.fromEntries(Object.entries(taste.titles).filter(([key]) => keys.has(key))),
 	}
 }

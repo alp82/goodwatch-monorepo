@@ -52,7 +52,6 @@ const load = (args: LoaderFunctionArgs) => {
 				timeRequestWork(args.request, "portrait_fingerprint", () =>
 					getProfilePortrait(ownerId, "fingerprint", {
 						scores,
-						seen,
 						summary: true,
 						request: args.request,
 					}),
@@ -63,7 +62,6 @@ const load = (args: LoaderFunctionArgs) => {
 				timeRequestWork(args.request, "portrait_sides", () =>
 					getProfilePortrait(ownerId, "sides", {
 						scores,
-						seen,
 						summary: true,
 						request: args.request,
 					}),
@@ -74,7 +72,6 @@ const load = (args: LoaderFunctionArgs) => {
 				timeRequestWork(args.request, "portrait_everyone", () =>
 					getProfilePortrait(ownerId, "everyone", {
 						scores,
-						seen,
 						summary: true,
 						request: args.request,
 					}),

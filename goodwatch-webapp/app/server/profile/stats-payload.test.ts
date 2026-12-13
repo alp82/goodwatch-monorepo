@@ -35,14 +35,18 @@ const person = (id: number): TastePerson => ({
 		date: null,
 	})),
 })
+const seenPerson = (id: number): TastePerson => {
+	const p = person(id)
+	return { ...p, bySeen: [...p.titles].reverse() }
+}
 
 test("stats send only rendered people and title previews, keeping totals and both rankings", () => {
 	const stats: TasteStats = {
 		...empty(),
 		people: {
-			directors: Array.from({ length: 8 }, (_, i) => person(i)),
+			directors: Array.from({ length: 8 }, (_, i) => seenPerson(i)),
 			bestDirectors: Array.from({ length: 6 }, (_, i) => person(20 + i)),
-			actors: [person(40)],
+			actors: [seenPerson(40)],
 			composers: Array.from({ length: 6 }, (_, i) => person(50 + i)),
 			writers: Array.from({ length: 6 }, (_, i) => person(60 + i)),
 		},
@@ -52,15 +56,17 @@ test("stats send only rendered people and title previews, keeping totals and bot
 	for (const key of ["directors", "bestDirectors"] as const) {
 		assert.equal(result.people[key].length, stats.people[key].length)
 		result.people[key].forEach((p, i) => {
+			const original = stats.people[key][i]
 			assert.deepEqual(p, {
-				...stats.people[key][i],
-				titles: stats.people[key][i].titles.slice(0, i < 4 ? 5 : 1),
+				...original,
+				titles: original.titles.slice(0, i < 4 ? 5 : 1),
+				...(original.bySeen && { bySeen: original.bySeen.slice(0, i < 4 ? 5 : 1) }),
 			})
 		})
 	}
 	assert.deepEqual(
 		result.people.actors,
-		stats.people.actors.map((p) => ({ ...p, titles: [] })),
+		stats.people.actors.map((p) => ({ ...p, titles: [], bySeen: [] })),
 	)
 	for (const key of ["writers", "composers"] as const)
 		assert.deepEqual(
@@ -68,11 +74,7 @@ test("stats send only rendered people and title previews, keeping totals and bot
 			stats.people[key].slice(0, 3).map((p) => ({ ...p, titles: [] })),
 		)
 	assert.deepEqual({ ...result, people: stats.people }, stats)
-	assert.deepEqual(
-		stats,
-		before,
-		"do not mutate owner cache entries shared by viewers",
-	)
+	assert.deepEqual(stats, before, "do not mutate owner cache entries shared by viewers")
 	assert.deepEqual(statsPayload(result), result)
 })
 

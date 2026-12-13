@@ -6,13 +6,19 @@ import type {
 	SidesView,
 } from "../taste-portrait/view.ts"
 
-/** A portrait without what is relative to its subject (match, reasons, services, suggestions). */
+/**
+ * A portrait without what is relative to its subject (match, reasons, services, suggestions).
+ *
+ * Every title list in a portrait is picked by the subject's scores: a group's titles rated 7 or more, an attribute's
+ * carriers among loved titles (weighted by score), the titles they rated lowest, the exceptions, the most-them row
+ * drawn from the carriers, and what they rated past a group (best first). Even with Seen visible, listing them would
+ * give the scores away, so without Scores no title is listed (owner decision Q75).
+ */
 export function publicView<V extends SidesView | EveryoneView | FingerprintView>(
 	view: V,
 	scores: boolean,
-	seen = false,
 ): V {
-	const showTitles = scores || seen
+	const showTitles = scores
 	const titles: Record<string, PortraitTitle> = {}
 	const keep = new Set<number>()
 	if (view.tab === "sides")
@@ -54,6 +60,8 @@ export function publicView<V extends SidesView | EveryoneView | FingerprintView>
 				// A side's image is a typical loved title; an edge's image is its first suggestion, which goes.
 				edges: side.edges.map((edge) => ({
 					...edge,
+					// "You've rated 12 titles like this, 6.8 on average. Usually you give 7.4."
+					why: scores ? edge.why : "",
 					rated: showTitles ? edge.rated : [],
 					average: scores ? edge.average : null,
 					suggestions: [],

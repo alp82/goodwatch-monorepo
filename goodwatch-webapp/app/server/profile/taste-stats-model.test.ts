@@ -2,12 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { DECADE_TITLES } from "../../domain/profile-taste.ts"
 import type { ProfileTitle } from "../../domain/profile.ts"
-import {
-	type StatsInput,
-	type StatsTitle,
-	rankPeople,
-	tasteStats,
-} from "./taste-stats-model.ts"
+import { type StatsInput, type StatsTitle, rankPeople, tasteStats } from "./taste-stats-model.ts"
 
 let next = 1
 function t(
@@ -187,10 +182,6 @@ test("a decade's panel holds its rated titles, best rated first, posters before 
 			[7, 65],
 			[7, 56],
 		],
-	)
-	assert.deepEqual(
-		nineties.byCrowd.slice(0, 2).map((x) => x.gw),
-		[65, 64],
 	)
 	// With room left, the posterless title fills a slot.
 	const [few] = tasteStats({

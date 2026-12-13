@@ -72,7 +72,6 @@ const load = async ({ request, params }: LoaderFunctionArgs) => {
 			? orNull(
 					getProfilePortrait(ownerId, tab, {
 						scores: seesPart(shell, "scores"),
-						seen: seesPart(shell, "seen"),
 						summary: true,
 						request,
 					}),

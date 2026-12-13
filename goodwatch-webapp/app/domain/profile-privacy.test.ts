@@ -1,13 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import {
-	DEFAULT_VISIBILITY,
-	canSee,
-	isOptedOut,
-	setOptOut,
-	seesHotTakes,
-	seesProfileTitles,
-} from "./profile.ts"
+import { DEFAULT_VISIBILITY, canSee, isOptedOut, setOptOut, seesHotTakes } from "./profile.ts"
 
 test("the preset changes only four audiences and follows individual changes", () => {
 	const before = {
@@ -23,11 +16,6 @@ test("the preset changes only four audiences and follows individual changes", ()
 	assert.deepEqual(setOptOut(hidden, false), { ...before, scores: "everyone" })
 	assert.equal(canSee(hidden, "scores", "owner"), true)
 	assert.equal(canSee(hidden, "scores", "member"), false)
-})
-test("link preview posters require public scores or public Seen", () => {
-	const visibility = { ...setOptOut(DEFAULT_VISIBILITY, true), seen: "members" } as const
-	assert.equal(seesProfileTitles({ visibility, viewer: "guest" }), false)
-	assert.equal(seesProfileTitles({ visibility, viewer: "member" }), true)
 })
 test("hot takes require both Taste and Scores, even when Seen is visible", () => {
 	for (const part of ["taste", "scores"])

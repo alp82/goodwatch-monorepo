@@ -47,8 +47,6 @@ export const sharesWithMembers = (visibility: ProfileVisibility, part: ProfilePa
 	canSee(visibility, part, "member")
 
 type ProfileSight = Pick<ProfileShell, "visibility" | "viewer">
-export const seesProfileTitles = (shell: ProfileSight) =>
-	seesPart(shell, "scores") || seesPart(shell, "seen")
 export const seesHotTakes = (shell: ProfileSight) =>
 	seesPart(shell, "taste") && seesPart(shell, "scores")
 export const SIMILAR_TASTE_NAME = "Similar taste"

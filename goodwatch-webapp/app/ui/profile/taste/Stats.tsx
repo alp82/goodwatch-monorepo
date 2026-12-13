@@ -388,7 +388,7 @@ export function Eras() {
 	const current = d.find((x) => x.decade === decade)
 	const titles = current?.titles ?? []
 	const hasTitles = d.some((x) => x.titles.length > 0)
-	// Without the owner's scores the panel goes by the GoodWatch score, so it doesn't claim to be their best.
+	// Without the owner's scores the panel goes by date seen, so it doesn't claim to be their best.
 	const scored = current?.average != null
 	return (
 		<section aria-labelledby="eras" className="flex flex-col gap-5">

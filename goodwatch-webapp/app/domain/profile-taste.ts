@@ -18,7 +18,11 @@ export interface TastePerson {
 	average: number | null
 	/** Null when the viewer may not see the owner's time watched. */
 	hours: number | null
+	/** Their best-scored titles with this person. */
 	titles: ProfileTitle[]
+	/** The same person's titles by date seen, newest first, for viewers who see Seen but not Scores. statsForViewer
+	 * empties it. Missing in stats cached before it existed. */
+	bySeen?: ProfileTitle[]
 }
 
 /**
@@ -51,10 +55,11 @@ export interface TasteStats {
 			decade: number
 			count: number
 			average: number | null
-			/** The decade's rated titles for its panel, best rated first; by GoodWatch score when scores are hidden. */
+			/** The decade's rated titles for its panel, best rated first; by date seen when scores are hidden. */
 			titles: ProfileTitle[]
-			/** The same titles by GoodWatch score, kept for viewers without the owner's scores; statsForViewer empties it. */
-			byCrowd: ProfileTitle[]
+			/** The decade's titles by date seen, newest first, for viewers who see Seen but not Scores. statsForViewer
+			 * empties it. Missing in stats cached before it existed. */
+			bySeen?: ProfileTitle[]
 		}[]
 		averageYear: number | null
 		classics: ProfileTitle[]

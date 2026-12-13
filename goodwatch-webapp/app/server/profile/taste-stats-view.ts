@@ -5,6 +5,8 @@ import type { TastePerson, TasteStats } from "../../domain/profile-taste.ts"
 // Shows and time watched.
 import type { ProfileTitle } from "../../domain/profile.ts"
 
+type Decade = TasteStats["eras"]["decades"][number]
+
 /** Which of the owner's parts the viewer may see. */
 export interface StatsSight {
 	scores: boolean
@@ -24,7 +26,10 @@ export function statsForViewer(stats: TasteStats, sight: StatsSight): TasteStats
 		...p,
 		average: scores ? p.average : null,
 		hours: hours ? p.hours : null,
-		titles: scores ? p.titles : seen ? p.titles.map(unscored) : [],
+		// Without Scores, the best-scored titles would give the scores away in their choice and order: Seen shows the
+		// person's titles by date seen.
+		titles: scores ? p.titles : seen ? (p.bySeen ?? []).map(unscored) : [],
+		bySeen: [],
 	})
 	const people = stats.people
 	const facts =
@@ -69,13 +74,16 @@ export function statsForViewer(stats: TasteStats, sight: StatsSight): TasteStats
 		},
 		eras: {
 			...stats.eras,
-			// Best rated first is an order that shows the scores: without them, the panel goes by the GoodWatch score.
-			decades: stats.eras.decades.map((d) => ({
-				...d,
-				average: scores ? d.average : null,
-				titles: scores ? d.titles : seen ? d.byCrowd.map(unscored) : [],
-				byCrowd: [],
-			})),
+			// Best rated first is an order that shows the scores: without them, the panel goes by date seen.
+			// `byCrowd` is the list stats cached before `bySeen` carried; it never leaves the server.
+			decades: stats.eras.decades.map(
+				({ byCrowd: _cached, ...d }: Decade & { byCrowd?: unknown }) => ({
+					...d,
+					average: scores ? d.average : null,
+					titles: scores ? d.titles : seen ? (d.bySeen ?? []).map(unscored) : [],
+					bySeen: [],
+				}),
+			),
 			// Classics are the owner's 9s and 10s: the list itself says how they scored them.
 			classics: scores ? stats.eras.classics : [],
 		},
