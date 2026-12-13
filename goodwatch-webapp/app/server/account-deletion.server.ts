@@ -9,6 +9,8 @@ const defaults = {
 		(await import("./community/edges.server.ts")).deleteFollows(id),
 	deleteBlocks: async (id: string) =>
 		(await import("./community/block.server.ts")).deleteBlocks(id),
+	/** The member's Inbox lines and Weekly email log. Lines where they were an actor drop them at read time. */
+	deleteInbox: async (id: string) => (await import("./inbox/lines.server.ts")).deleteInbox(id),
 	unlink: async (target: { byUserId: string }) =>
 		(await import("./discord/link.server.ts")).unlink(target),
 	deleteAccountData: async (id: string) =>
@@ -37,6 +39,7 @@ export async function deleteMemberData(userId: string, deps = defaults): Promise
 	await deps.deleteAccountData(userId)
 	await deps.deleteFollows(userId)
 	await deps.deleteBlocks(userId)
+	await deps.deleteInbox(userId)
 	await deps.deleteTrackingData(userId)
 	await deps.deleteAvatar(userId)
 	try {

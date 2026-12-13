@@ -102,6 +102,9 @@ test("unlink works by Discord id and by member id; account deletion invokes it",
 		deleteBlocks: async (id) => {
 			calls.push("blocks " + id)
 		},
+		deleteInbox: async (id) => {
+			calls.push("inbox " + id)
+		},
 		unlink: store.unlink,
 		deleteAccountData: async (id) => {
 			calls.push(id)
@@ -116,7 +119,14 @@ test("unlink works by Discord id and by member id; account deletion invokes it",
 		},
 	})
 	assert.equal(await store.getLinkedUserId("1"), null)
-	assert.deepEqual(calls, ["alice", "follows alice", "blocks alice", "alice", "forget alice alice"])
+	assert.deepEqual(calls, [
+		"alice",
+		"follows alice",
+		"blocks alice",
+		"inbox alice",
+		"alice",
+		"forget alice alice",
+	])
 })
 test("missing table reads as unlinked; writes produce the rollout message", async () => {
 	const missing = async (): Promise<never> => {
@@ -159,6 +169,9 @@ test("account deletion completes before a failed Discord unlink and logs the fai
 		deleteBlocks: async (id) => {
 			calls.push("blocks " + id)
 		},
+		deleteInbox: async (id) => {
+			calls.push("inbox " + id)
+		},
 		deleteAccountData: async () => {
 			calls.push("account")
 		},
@@ -175,7 +188,14 @@ test("account deletion completes before a failed Discord unlink and logs the fai
 			throw error
 		},
 	})
-	assert.deepEqual(calls, ["account", "follows alice", "blocks alice", "tracking", "unlink"])
+	assert.deepEqual(calls, [
+		"account",
+		"follows alice",
+		"blocks alice",
+		"inbox alice",
+		"tracking",
+		"unlink",
+	])
 	assert.equal(logged.mock.calls.length, 1)
 	assert.equal(logged.mock.calls[0].arguments[1], error)
 })

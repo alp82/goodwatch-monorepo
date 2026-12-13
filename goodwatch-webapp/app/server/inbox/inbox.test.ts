@@ -1,0 +1,234 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { inboxFixture } from "./fixture.ts"
+
+const request = new Request("http://localhost/inbox")
+const at = (iso: string) => new Date(iso)
+const now = Date.parse("2026-12-13T18:00:00Z")
+const DAY = 86_400_000
+
+async function setup() {
+	const inbox = await inboxFixture()
+	Object.assign(inbox.db.handles, { me: "me", ana: "ana", ben: "ben", cy: "cy" })
+	inbox.db.followers = ["ana", "ben", "cy"]
+	return inbox
+}
+
+test("follows on one day gather into one line, newest last, and a new actor reopens a read line", async () => {
+	const { db, addLine, markViewed, inboxCount } = await setup()
+	await addLine("me", { kind: "follow", actorId: "ana", at: at("2026-12-13T08:00:00Z") })
+	await markViewed("me", ["follow::2026-12-13"])
+	assert.equal((await inboxCount("me", now)).count, 0)
+	await addLine("me", { kind: "follow", actorId: "ben", at: at("2026-12-13T09:00:00Z") })
+	assert.equal(db.rows.length, 1)
+	assert.deepEqual(db.rows[0].actor_ids, ["ana", "ben"])
+	assert.equal(db.rows[0].read_at, null)
+	assert.equal((await inboxCount("me", now)).count, 1)
+	await addLine("me", { kind: "follow", actorId: "cy", at: at("2026-12-14T09:00:00Z") })
+	assert.equal(db.rows.length, 2)
+})
+
+test("no second follow line for the same pair within 30 days, and no line about yourself", async () => {
+	const { db, addLine } = await setup()
+	assert.equal(
+		await addLine("me", { kind: "follow", actorId: "ana", at: at("2026-12-01T08:00:00Z") }),
+		true,
+	)
+	assert.equal(
+		await addLine("me", { kind: "follow", actorId: "ana", at: at("2026-12-20T08:00:00Z") }),
+		false,
+	)
+	assert.equal(
+		await addLine("me", { kind: "follow", actorId: "ana", at: at("2027-01-02T08:00:00Z") }),
+		true,
+	)
+	assert.equal(await addLine("me", { kind: "follow", actorId: "me" }), false)
+	assert.equal(db.rows.length, 2)
+})
+
+test("a producer never fails over the Inbox", async () => {
+	const { db, addLine } = await setup()
+	db.rows = null as unknown as never[]
+	const warn = console.warn
+	console.warn = () => {}
+	try {
+		assert.equal(await addLine("me", { kind: "follow", actorId: "ana" }), false)
+	} finally {
+		console.warn = warn
+	}
+})
+
+test("the bell reads follows, drops blocked, deleted and unfollowed actors, and offers Follow back to one follower", async () => {
+	const { db, addLine, readInbox } = await setup()
+	await addLine("me", { kind: "follow", actorId: "ana", at: at("2026-12-13T08:00:00Z") })
+	await addLine("me", { kind: "follow", actorId: "ben", at: at("2026-12-12T08:00:00Z") })
+	await addLine("me", { kind: "follow", actorId: "cy", at: at("2026-12-12T09:00:00Z") })
+	await addLine("me", { kind: "follow", actorId: "gone", at: at("2026-12-12T10:00:00Z") })
+	let page = await readInbox(request, "me", { limit: 15, now })
+	assert.deepEqual(
+		page.lines.map((l: { handles: string[] }) => l.handles),
+		[["ana"], ["cy", "ben"]],
+	)
+	assert.equal(page.lines[0].href, "/u/ana")
+	assert.equal(page.lines[0].follow, "followsYou")
+	assert.equal(page.lines[1].href, "/u/me/follows?tab=followers")
+	assert.equal(page.count, 2)
+	db.hidden = ["cy"]
+	db.followers = ["ana"]
+	page = await readInbox(request, "me", { limit: 15, now })
+	assert.deepEqual(
+		page.lines.map((l: { handles: string[] }) => l.handles),
+		[["ana"]],
+	)
+	assert.equal(page.count, 1)
+})
+
+test("a badge line counts until its step is seen anywhere; viewing it in the Inbox marks the step seen", async () => {
+	const { db, addLine, readInbox, inboxCount, markViewed } = await setup()
+	db.unseen = ["feature-found-it:2"]
+	await addLine("me", {
+		kind: "badge",
+		object: "badge:feature-found-it:2",
+		at: at("2026-12-13T08:00:00Z"),
+	})
+	const page = await readInbox(request, "me", { limit: 15, now })
+	assert.equal(page.lines[0].href, "/u/me/badges/feature-found-it")
+	assert.equal(page.lines[0].badge.label, "Found it: 10 titles")
+	assert.equal(page.lines[0].unread, true)
+	assert.equal(page.count, 1)
+	db.unseen = []
+	assert.equal((await inboxCount("me", now)).count, 0)
+	db.unseen = ["feature-found-it:2"]
+	assert.equal(await markViewed("me", [page.lines[0].id]), 0)
+	assert.deepEqual(db.steps, [["feature-found-it", 2]])
+	assert.deepEqual(
+		db.events.map((e: unknown[]) => e[1]),
+		["badge seen"],
+	)
+})
+
+test("a switched-off kind hides and uncounts its lines, and switching it on shows them again", async () => {
+	const { db, addLine, readInbox } = await setup()
+	await addLine("me", { kind: "follow", actorId: "ana", at: at("2026-12-13T08:00:00Z") })
+	db.settings = { inbox_follow: "off" }
+	let page = await readInbox(request, "me", { limit: 15, now })
+	assert.equal(page.lines.length, 0)
+	assert.equal(page.count, 0)
+	db.settings = { inbox_follow: "on" }
+	page = await readInbox(request, "me", { limit: 15, now })
+	assert.equal(page.lines.length, 1)
+	assert.equal(page.count, 1)
+})
+
+test("Talk lines plug in through addLine and show once Talk resolves their post", async () => {
+	const { db, addLine, readInbox, removeActor } = await setup()
+	await addLine("me", {
+		kind: "reply",
+		object: "comment:1",
+		actorId: "ana",
+		at: at("2026-12-13T08:00:00Z"),
+	})
+	await addLine("me", {
+		kind: "reaction",
+		object: "review:9",
+		actorId: "ana",
+		reaction: "👍",
+		at: at("2026-12-13T09:00:00Z"),
+	})
+	await addLine("me", {
+		kind: "reaction",
+		object: "review:9",
+		actorId: "ben",
+		reaction: "👍",
+		at: at("2026-12-13T09:10:00Z"),
+	})
+	await addLine("me", {
+		kind: "reaction",
+		object: "review:9",
+		actorId: "ben",
+		reaction: "🍿",
+		at: at("2026-12-13T09:20:00Z"),
+	})
+	await addLine("me", {
+		kind: "list-comment",
+		object: "list:3",
+		actorId: "cy",
+		at: at("2026-12-13T10:00:00Z"),
+	})
+	let page = await readInbox(request, "me", { limit: 15, now })
+	assert.equal(page.lines.length, 0, "no Talk post resolves yet")
+	assert.equal(page.count, 0)
+	db.objects = {
+		"comment:1": {
+			href: "/show/1-severance#comment-1",
+			about: "your comment on",
+			title: { name: "Severance", poster: null },
+			detail: "S2 E4",
+			covered: "Covered until you've watched S2 E4",
+			quote: "secret",
+		},
+		"review:9": {
+			href: "/movie/9-dune#review-ana",
+			about: "your review of",
+			title: { name: "Dune", poster: null },
+		},
+		"list:3": {
+			href: "/u/me/lists/3#comment-5",
+			about: "your share list",
+			detail: "Comfort rewatches",
+			quote: "Such a mood.",
+		},
+	}
+	page = await readInbox(request, "me", { limit: 15, now })
+	const byKind = Object.fromEntries(page.lines.map((l: { kind: string }) => [l.kind, l]))
+	assert.equal(byKind.reply.href, "/show/1-severance#comment-1")
+	assert.equal(byKind.reply.quote, undefined, "a covered reply never shows its words")
+	assert.equal(byKind.reply.covered, "Covered until you've watched S2 E4")
+	assert.deepEqual(byKind.reaction.reactions, [
+		["👍", 2],
+		["🍿", 1],
+	])
+	assert.deepEqual(byKind.reaction.handles, ["ben", "ana"])
+	assert.equal(byKind["list-comment"].quote, "Such a mood.")
+	assert.equal(page.count, 3)
+	await removeActor("me", "reaction", "review:9", "ben", "👍")
+	await removeActor("me", "reaction", "review:9", "ana", "👍")
+	page = await readInbox(request, "me", { limit: 15, now })
+	const reaction = page.lines.find((l: { kind: string }) => l.kind === "reaction")
+	assert.deepEqual(reaction.reactions, [["🍿", 1]])
+	assert.deepEqual(reaction.handles, ["ben"])
+	await removeActor("me", "reaction", "review:9", "ben")
+	assert.equal(db.rows.filter((r: { kind: string }) => r.kind === "reaction").length, 0)
+	assert.equal((await readInbox(request, "me", { limit: 15, group: "talk", now })).lines.length, 2)
+})
+
+test("viewed lines lower the number one by one; Mark all read clears the rest", async () => {
+	const { addLine, markViewed, markAllRead, inboxCount, viewedIds } = await setup()
+	await addLine("me", { kind: "follow", actorId: "ana", at: at("2026-12-13T08:00:00Z") })
+	await addLine("me", { kind: "follow", actorId: "ben", at: at("2026-12-12T08:00:00Z") })
+	await addLine("me", { kind: "follow", actorId: "cy", at: at("2026-12-11T08:00:00Z") })
+	assert.equal((await inboxCount("me", now)).count, 3)
+	assert.equal(await markViewed("me", ["follow::2026-12-13", "someone-elses-line"]), 2)
+	assert.deepEqual(await markAllRead("me"), { before: 2, count: 0 })
+	assert.deepEqual(viewedIds(["a", "a", 3, "b"]), ["a", "b"])
+	assert.equal(viewedIds("a").length, 0)
+})
+
+test("pages go back 30 at a time and stop at a year", async () => {
+	const { db, addLine, readInbox } = await setup()
+	for (let i = 0; i < 70; i++) {
+		db.handles["m" + i] = "m" + i
+		db.followers.push("m" + i)
+		await addLine("me", { kind: "follow", actorId: "m" + i, at: new Date(now - i * 6 * DAY) })
+	}
+	const first = await readInbox(request, "me", { limit: 30, now })
+	assert.equal(first.lines.length, 30)
+	assert.equal(first.more, true)
+	const second = await readInbox(request, "me", { limit: 30, before: first.lines.at(-1).at, now })
+	assert.equal(second.lines.length, 30)
+	assert.ok(second.lines[0].at < first.lines.at(-1).at)
+	const third = await readInbox(request, "me", { limit: 30, before: second.lines.at(-1).at, now })
+	// 70 lines six days apart reach back 414 days; a year keeps 61 of them.
+	assert.equal(first.lines.length + second.lines.length + third.lines.length, 61)
+	assert.equal(third.more, false)
+})

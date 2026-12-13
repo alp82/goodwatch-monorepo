@@ -30,6 +30,13 @@ export type UserSettingsMap = {
 	/** The owner dismissed the import card on their profile (ui/profile/ImportCta.tsx). */
 	import_cta_ratings_dismissed: "yes" | "no"
 	import_cta_wishlist_dismissed: "yes" | "no"
+	/** What reaches the member's Inbox (Settings › Inbox and email). No row means on. */
+	inbox_follow: "on" | "off"
+	inbox_reply: "on" | "off"
+	inbox_reaction: "on" | "off"
+	inbox_list_comment: "on" | "off"
+	inbox_badge: "on" | "off"
+	inbox_available: "on" | "off"
 }
 
 type StringSetting = { type: "string" }
@@ -55,6 +62,12 @@ export const UserSettingsSchema: Record<keyof UserSettingsMap, SettingType> = {
 	profile_provider_photo: { type: "string" },
 	import_cta_ratings_dismissed: { type: "enum", options: ["yes", "no"] },
 	import_cta_wishlist_dismissed: { type: "enum", options: ["yes", "no"] },
+	inbox_follow: { type: "enum", options: ["on", "off"] },
+	inbox_reply: { type: "enum", options: ["on", "off"] },
+	inbox_reaction: { type: "enum", options: ["on", "off"] },
+	inbox_list_comment: { type: "enum", options: ["on", "off"] },
+	inbox_badge: { type: "enum", options: ["on", "off"] },
+	inbox_available: { type: "enum", options: ["on", "off"] },
 } as const
 
 export type UserSettingsSchema = {
