@@ -8,7 +8,7 @@ import {
 } from "../../domain/leaderboards.ts"
 import type { query } from "../../utils/crate"
 import { pastTallies } from "../leaderboards/history.server.ts"
-import { publicVisibility, roster } from "./audience.server.ts"
+import { inGuild, publicVisibility } from "./audience.server.ts"
 import { AMBER } from "./cards.ts"
 import type { discordRest } from "./rest.server.ts"
 
@@ -26,47 +26,85 @@ type Link = {
 }
 type Block = { blocker_id: string; blocked_id: string }
 
-// Keep unranked and opted-out members in the audience for block checks. A block in either
-// direction excludes both names, including on Lists. Never infer membership from past bot activity.
-async function audience(ids: Set<string>, read: Database["query"]) {
-	const members = new Map<string, BoardMember>()
-	const discordIds = [...ids]
-	for (let i = 0; i < discordIds.length; i += 500) {
-		const batch = discordIds.slice(i, i + 500)
-		const links = await read<Link>(
+const MAX_CANDIDATES = 2000
+
+/**
+ * The linked members a server's board could involve: everyone with a saved value last month, plus the other end of
+ * their blocks (who can hide them without ranking). Unranked, unblocked members never affect the board, so the bot
+ * doesn't ask Discord about them. Server-independent: read once per run.
+ */
+async function candidates(tally: Tally, read: Database["query"]) {
+	const ranked = [
+		...new Set(
+			CATEGORIES.flatMap((c) =>
+				Object.entries(tally[c.key])
+					.filter(([, value]) => value > 0)
+					.map(([id]) => id),
+			),
+		),
+	]
+	const blocks: Block[] = []
+	for (let i = 0; i < ranked.length; i += 500) {
+		const batch = ranked.slice(i, i + 500)
+		const marks = batch.map(() => "?")
+		const rows = await read<Block>(
+			`SELECT blocker_id,blocked_id FROM doc.user_block WHERE blocker_id IN (${marks}) OR blocked_id IN (${marks}) LIMIT 100000`,
+			[...batch, ...batch],
+		)
+		if (rows.length >= 100000) throw new Error("Incomplete block list")
+		blocks.push(...rows)
+	}
+	const users = [...new Set([...ranked, ...blocks.flatMap((b) => [b.blocker_id, b.blocked_id])])]
+	const links = new Map<string, Link>()
+	const seen = new Set<string>()
+	for (let i = 0; i < users.length; i += 500) {
+		const batch = users.slice(i, i + 500)
+		const rows = await read<Link>(
 			`SELECT l.user_id,l.discord_user_id,p.handle,s.value AS visibility
  FROM doc.user_discord_link l
  LEFT JOIN doc.user_profile p ON p.user_id=l.user_id AND p.deleted_at IS NULL
  LEFT JOIN doc.user_setting s ON s.user_id=l.user_id AND s.key='profile_visibility'
- WHERE l.deleted_at IS NULL AND l.discord_user_id IN (${batch.map(() => "?")}) LIMIT 500`,
+ WHERE l.deleted_at IS NULL AND l.user_id IN (${batch.map(() => "?")}) LIMIT 1000`,
 			batch,
 		)
-		for (const row of links) {
-			if (!ids.has(row.discord_user_id) || members.has(row.user_id))
+		for (const row of rows) {
+			if (!batch.includes(row.user_id)) continue
+			if (links.has(row.user_id) || seen.has(row.discord_user_id))
 				throw new Error("Ambiguous Discord link")
+			seen.add(row.discord_user_id)
+			links.set(row.user_id, row)
+		}
+	}
+	if (links.size > MAX_CANDIDATES) throw new Error("Too many linked members to check")
+	return { links, blocks }
+}
+
+// Membership is asked of Discord now, never inferred from past bot activity. A block in either direction between
+// two members of this server hides both names, including on Lists.
+async function audience(
+	guild: string,
+	{ links, blocks }: Awaited<ReturnType<typeof candidates>>,
+	rest: Rest,
+) {
+	const present = await inGuild(
+		guild,
+		[...links.values()].map((l) => l.discord_user_id),
+		rest,
+	)
+	const members = new Map<string, BoardMember>()
+	for (const row of links.values())
+		if (present.has(row.discord_user_id))
 			members.set(row.user_id, {
 				id: row.user_id,
 				handle: row.handle,
 				visibility: publicVisibility(row.visibility),
 			})
-		}
-	}
 	const hidden = new Set<string>()
-	const users = [...members.keys()]
-	for (let i = 0; i < users.length; i += 500) {
-		const batch = users.slice(i, i + 500)
-		const blocks = await read<Block>(
-			`SELECT blocker_id,blocked_id FROM doc.user_block WHERE blocker_id IN (${batch.map(() => "?")}) LIMIT 100000`,
-			batch,
-		)
-		if (blocks.length >= 100000) throw new Error("Incomplete block list")
-		for (const { blocker_id, blocked_id } of blocks) {
-			if (members.has(blocked_id)) {
-				hidden.add(blocker_id)
-				hidden.add(blocked_id)
-			}
+	for (const { blocker_id, blocked_id } of blocks)
+		if (members.has(blocker_id) && members.has(blocked_id)) {
+			hidden.add(blocker_id)
+			hidden.add(blocked_id)
 		}
-	}
 	return { members, hidden, viewer: { kind: "guest" as const, id: null } }
 }
 
@@ -116,14 +154,14 @@ export async function monthly(now: number, db: Database, rest: Rest) {
 	if (!guilds.length) return
 	const [saved] = (await pastTallies("month", current, 1, db.query)) ?? []
 	if (!saved) return
+	const pool = await candidates(saved.tally, db.query)
 	for (const { guild_id: guild, digest_channel_id: channel } of guilds) {
 		try {
 			if (!/^\d+$/.test(guild) || !/^\d+$/.test(channel)) continue
 			const target = await rest.request("GET", `/channels/${channel}`, undefined, true, true)
 			if (target?.id !== channel || target.guild_id !== guild || ![0, 5].includes(target.type))
 				continue
-			const ids = await roster(guild, rest)
-			const body = podium(saved.start, saved.tally, await audience(ids, db.query))
+			const body = podium(saved.start, saved.tally, await audience(guild, pool, rest))
 			const [live] = await db.query<Guild>(
 				"SELECT guild_id,digest_channel_id FROM doc.discord_guild WHERE guild_id=?",
 				[guild],

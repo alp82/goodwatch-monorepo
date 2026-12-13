@@ -3,7 +3,7 @@ import { test } from "node:test"
 import { discordRest } from "./rest.server.ts"
 import { unlimitedRestBudget } from "./rest-test-budget.ts"
 import { monthly, type Database } from "./monthly.server.ts"
-import { roster } from "./audience.server.ts"
+import { blockedIn, inGuild } from "./audience.server.ts"
 
 const now = Date.UTC(2027, 0, 1)
 const december = Date.UTC(2026, 11, 1)
@@ -17,7 +17,8 @@ function fixture() {
 	const blocks: { blocker_id: string; blocked_id: string }[] = []
 	const posts: string[] = []
 	const claims = new Set<string>()
-	const state = { guild: "111", channel: "222", fail: false }
+	const state = { guild: "111", channel: "222", fail: false, unknownGuild: false }
+	const lookups: string[] = []
 	const read = async (sql: string, args: unknown[] = []) => {
 		if (sql.includes("FROM doc.discord_guild"))
 			return [{ guild_id: "111", digest_channel_id: state.channel }]
@@ -33,7 +34,7 @@ function fixture() {
 			)
 		}
 		if (sql.includes("FROM doc.user_discord_link"))
-			return people.filter((p) => args.includes(p.discord_user_id))
+			return people.filter((p) => args.includes(p.user_id) || args.includes(p.discord_user_id))
 		if (sql.includes("FROM doc.user_block")) return blocks
 		throw new Error(sql)
 	}
@@ -52,12 +53,17 @@ function fixture() {
 		botToken: "mock",
 		budget: unlimitedRestBudget,
 		fetch: async (url, init) => {
-			if (String(url).includes("/members?"))
-				return Response.json(
-					people
-						.filter((p) => p.user_id !== "u12")
-						.map((p) => ({ user: { id: p.discord_user_id } })),
-				)
+			// Listing a server's members needs the privileged Server Members Intent; one member at a time doesn't.
+			assert.doesNotMatch(String(url), /\/members\?/)
+			const member = String(url).match(/\/guilds\/111\/members\/(\d+)$/)
+			if (member) {
+				lookups.push(member[1])
+				if (state.unknownGuild) return Response.json({ code: 10004 }, { status: 404 })
+				const person = people.find((p) => p.discord_user_id === member[1])
+				return person && person.user_id !== "u12"
+					? Response.json({ user: { id: member[1] } })
+					: Response.json({ code: 10007 }, { status: 404 })
+			}
 			if (init?.method === "GET")
 				return Response.json({ guild_id: state.guild, id: "222", type: 0 })
 			assert.match(String(url), /channels\/222\/messages$/)
@@ -66,7 +72,7 @@ function fixture() {
 			return Response.json({})
 		},
 	})
-	return { run: () => monthly(now, db, rest), people, blocks, posts, claims, state }
+	return { run: () => monthly(now, db, rest), people, blocks, posts, claims, state, lookups }
 }
 test("a single UTC podium per server across processes, with the current linked audience and public parts only", async () => {
 	const f = fixture()
@@ -109,26 +115,59 @@ test("unknown destination, failed membership checks and ambiguous sends never ca
 	await f.run()
 	assert.equal(f.posts.length, 1)
 })
-test("read all pages of the guild roster and fail closed on invalid members", async () => {
-	const rest = discordRest({
+test("check only ranked linked members and their block counterparts, one at a time, and fail closed on an unknown server", async () => {
+	const f = fixture()
+	await f.run()
+	// u13 has no saved values and no blocks, so the bot never asks Discord about them.
+	assert.deepEqual(new Set(f.lookups), new Set(f.people.slice(0, 13).map((p) => p.discord_user_id)))
+	const g = fixture()
+	g.blocks.push({ blocker_id: "u13", blocked_id: "u2" })
+	await g.run()
+	assert.ok(g.lookups.includes("14"))
+	const h = fixture()
+	h.state.unknownGuild = true
+	await h.run()
+	assert.equal(h.claims.size, 0)
+	assert.equal(h.posts.length, 0)
+})
+function guild(answer: (id: string) => Response) {
+	return discordRest({
 		botToken: "mock",
 		budget: unlimitedRestBudget,
-		fetch: async (url) =>
-			Response.json(
-				String(url).endsWith("after=0")
-					? Array.from({ length: 1000 }, (_, i) => ({ user: { id: String(i + 1) } }))
-					: [{ user: { id: "1001" } }],
-			),
+		fetch: async (url) => {
+			assert.doesNotMatch(String(url), /\/members\?/)
+			return answer(String(url).split("/").at(-1)!)
+		},
 	})
-	assert.equal((await roster("111", rest)).size, 1001)
-	await assert.rejects(
-		roster(
+}
+test("a member lookup treats only Unknown Member as absent", async () => {
+	const rest = guild((id) =>
+		id === "1" ? Response.json({ user: { id } }) : Response.json({ code: 10007 }, { status: 404 }),
+	)
+	assert.deepEqual(await inGuild("111", ["1", "2", "1"], rest), new Set(["1"]))
+	for (const answer of [
+		() => Response.json({ code: 10004 }, { status: 404 }),
+		() => Response.json({ code: 50001 }, { status: 403 }),
+		() => Response.json({ user: { id: "9" } }),
+	])
+		await assert.rejects(inGuild("111", ["1"], guild(answer)))
+})
+test("a badge share is blocked only when a linked block counterpart is in the server", async () => {
+	const rest = guild((id) =>
+		id === "1" ? Response.json({ user: { id } }) : Response.json({ code: 10007 }, { status: 404 }),
+	)
+	assert.equal(await blockedIn(undefined, [], rest), false)
+	assert.equal(await blockedIn("111", [], rest), false)
+	assert.equal(await blockedIn("111", ["2"], rest), false)
+	assert.equal(await blockedIn("111", ["2", "1"], rest), true)
+	// A DM has no verifiable audience, and too many counterparts to check in time fail closed.
+	assert.equal(await blockedIn(undefined, ["2"], rest), true)
+	assert.equal(
+		await blockedIn(
 			"111",
-			discordRest({
-				botToken: "mock",
-				budget: unlimitedRestBudget,
-				fetch: async () => Response.json([{}]),
-			}),
+			Array.from({ length: 11 }, (_, i) => String(i + 2)),
+			rest,
 		),
+		true,
 	)
 })

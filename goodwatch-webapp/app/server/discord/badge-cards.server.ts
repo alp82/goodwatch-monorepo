@@ -1,7 +1,7 @@
 import { badges } from "../../domain/badges.ts"
 import { badgeCardPath, badgePath, previewShows } from "../../domain/badge-moment.ts"
 import { isOptedOut, type ProfileVisibility } from "../../domain/profile.ts"
-import { publicVisibility, roster } from "./audience.server.ts"
+import { blockedIn, publicVisibility } from "./audience.server.ts"
 import { AMBER, container, message, textCard, type Component } from "./cards.ts"
 import { hiddenPartCard } from "./profile-cards.ts"
 import { discordRest } from "./rest.server.ts"
@@ -42,16 +42,15 @@ export async function badgeData(discord: string, guild?: string): Promise<BadgeD
 			[user, user],
 		),
 	])
-	let blocked = blocks.length > 0
 	// A DM or an inaccessible server has no verifiable audience. Fail closed if there are linked blocks.
-	if (blocked && guild && blocks.length < 10000) {
-		const audience = await roster(
+	const blocked =
+		blocks.length >= 10000 ||
+		(await blockedIn(
 			guild,
+			blocks.map((row) => row.discord_user_id),
 			discordRest({ botToken: process.env.DISCORD_BOT_TOKEN }),
 			AbortSignal.timeout(1600),
-		)
-		blocked = blocks.some((row) => audience.has(row.discord_user_id))
-	}
+		))
 	return {
 		handle: profile?.handle ?? null,
 		visibility: publicVisibility(setting?.value ?? null),

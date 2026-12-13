@@ -82,14 +82,17 @@ two-line overview, and where to watch in the viewer's country. Buttons: **Where 
 ### Monthly leaderboards
 
 Managers can select **Post in this channel** under `/setup leaderboard` in a server text or announcement channel.
-**Turn off** clears the destination. The bot needs View Channel, Send Messages and Embed Links there. Enable the
-Server Members Intent for [List Guild Members](https://docs.discord.com/developers/resources/guild#list-guild-members).
-The same membership check protects badge shares when linked block relationships exist.
+**Turn off** clears the destination. The bot needs View Channel, Send Messages and Embed Links there.
+
+The bot needs no privileged intent. It never lists a server's members (List Guild Members needs the Server Members
+Intent); it asks [Get Guild Member](https://docs.discord.com/developers/resources/guild#get-guild-member) about one
+linked member at a time, and only Unknown Member counts as absent, so any other refusal skips the server. A badge share
+asks about the other ends of the member's blocks, at most ten, and refuses when one is in the server or in a DM.
 
 The deployed hourly leaderboard refresh reads the previous complete UTC month from `leaderboard_value`, including
-on the first run after setup. It intersects current guild membership with active links and excludes both ends of
-in-server blocks. Each category needs ten public, named, eligible members. A single embed shows three leaders per
-qualifying category. No handles are mentioned as Discord users.
+on the first run after setup. It checks which ranked linked members, and the other ends of their blocks, are in the
+server now, and excludes both ends of in-server blocks. Each category needs ten public, named, eligible members. A
+single embed shows three leaders per qualifying category. No handles are mentioned as Discord users.
 
 Deploy the `discord_leaderboard_month` schema first and register the updated commands after webapp deployment.
 The worker claims each guild and month once, including suppressed small groups. It retries failed reads on later
