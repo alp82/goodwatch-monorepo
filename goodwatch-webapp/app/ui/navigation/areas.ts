@@ -711,7 +711,6 @@ export const DATA_PLACES: Place[] = [
 		label: "Export",
 		icon: ArrowUpTrayIcon,
 		href: SETTINGS_PATHS.export,
-		tag: "Soon",
 	},
 ]
 

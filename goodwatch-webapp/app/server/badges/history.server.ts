@@ -346,6 +346,10 @@ export async function history(
 		if (Number(uses.n) >= 3) servers++
 	}
 	put("apps-server-host", servers)
+	put(
+		"apps-yours-to-keep",
+		eligible.some((r) => r.kind === "feature" && r.source === "export"),
+	)
 	put("milestone-first-hundred", early)
 	put(
 		"feature-ready-to-stream",
