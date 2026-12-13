@@ -26,9 +26,20 @@ export function NewPill() {
 	)
 }
 
+/** A secondary notice inside a page: contained to the content width, a quiet panel with no gradient. */
+const QUIET_OUTER = "mx-auto max-w-7xl px-4 pt-4"
+const QUIET_INNER =
+	"flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-white/10 bg-white/4 py-2 pr-2 pl-4 sm:flex-nowrap"
+/** The quiet notice's main action: an amber outline, since the view's one amber fill may be a site strip above it. */
+export const QUIET_BUTTON = primaryButtonClass(
+	"outline",
+	"inline-flex min-h-9 cursor-pointer items-center justify-center px-4 text-sm whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50",
+)
+
 /**
  * A strip with its own buttons. `title` is the bold lead-in, `children` the rest of the sentence. `className` places
- * it (strips outside `<main>` need `mt-16 -mb-16` to sit under the fixed header).
+ * it (strips outside `<main>` need `mt-16 -mb-16` to sit under the fixed header). `tone="quiet"` is the secondary
+ * notice inside a page (the badge notice on a profile): content width, no gradient, one short line.
  */
 export function SiteStrip({
 	label,
@@ -38,6 +49,7 @@ export function SiteStrip({
 	actions,
 	className = "",
 	role,
+	tone = "announce",
 }: {
 	label: string
 	lead?: ReactNode
@@ -46,10 +58,16 @@ export function SiteStrip({
 	actions?: ReactNode
 	className?: string
 	role?: "status" | "alert"
+	tone?: "announce" | "quiet"
 }) {
+	const quiet = tone === "quiet"
 	return (
-		<aside aria-label={label} role={role} className={`${STRIP_SURFACE} ${className}`}>
-			<div className={`${STRIP_INNER} flex-wrap sm:flex-nowrap`}>
+		<aside
+			aria-label={label}
+			role={role}
+			className={`${quiet ? QUIET_OUTER : STRIP_SURFACE} ${className}`}
+		>
+			<div className={quiet ? QUIET_INNER : `${STRIP_INNER} flex-wrap sm:flex-nowrap`}>
 				{lead}
 				<p className="min-w-0 flex-1 basis-56 text-sm leading-snug">
 					<b>{title}</b> {children && <span className="text-white/75">{children}</span>}
