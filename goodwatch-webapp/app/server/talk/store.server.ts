@@ -698,6 +698,7 @@ export function createTalkStore(deps: TalkDeps) {
 					check_result: result as unknown as Record<string, unknown>,
 				})
 				if (placed.hidden_by === "shout") scheduleShout(row.id)
+				await afterPlaced(target, placed)
 				results.push({ target, ok: true, state: placed.state })
 			}
 			for (const item of reviews) {

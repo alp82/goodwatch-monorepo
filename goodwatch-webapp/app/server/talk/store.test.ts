@@ -480,6 +480,26 @@ test("an import's comment lands pending on its episode with source and date, onl
 	assert.deepEqual(await talk.pendingComments(ana), [])
 })
 
+test("an imported comment the check holds as spam on Publish opens a staff thread", async () => {
+	const w = world()
+	const talk = await store(w)
+	const landed = await talk.importComment("me", {
+		place: { mediaType: "show", tmdbId: 1399, episode: null },
+		text: "Season two of this was a real step up for everyone",
+		source: "tvtime",
+		writtenAt: null,
+	})
+	assert.ok("id" in landed)
+	w.answers = { dig: 0, spoiler: 0, spam: 0.9 }
+	const answered = await talk.answerImported(me, [{ post: landed.id }], "publish", "import")
+	assert.deepEqual(
+		answered.results.map((r) => r.state),
+		["held"],
+	)
+	assert.equal(w.posts.get(landed.id)!.hidden_by, "spam")
+	assert.equal(w.staff.length, 1)
+})
+
 test("imported comments: Publish runs the check and goes live now, Keep private never returns", async () => {
 	const w = world()
 	const talk = await store(w)
