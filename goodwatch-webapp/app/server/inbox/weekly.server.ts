@@ -93,12 +93,14 @@ export type SentWeek = { week: string } & Record<SentState, number>
 
 type Select = (sql: string, args: string[]) => Promise<{ week: string; state: string; n: number }[]>
 
-/** The sent log's last `weeks` ISO weeks up to `now`, newest first; weeks nobody was claimed in are left out. */
-export async function sentLogWeeks(select: Select, now: number, weeks = 8): Promise<SentWeek[]> {
-	const since = weekKey(now - (weeks - 1) * 7 * 24 * 3600 * 1000)
+/** The current Berlin week and seven preceding weeks, at most four counts each. */
+export async function sentLogWeeks(select: Select, now: number): Promise<SentWeek[]> {
+	// Anchor on Wednesday so a clock change cannot shift a Monday request into Sunday.
+	const wednesday = weekWindow(weekKey(now))!.end
+	const weeks = Array.from({ length: 8 }, (_, i) => weekKey(wednesday - i * 7 * 86400000))
 	const rows = await select(
-		"SELECT week, state, count(*) AS n FROM doc.user_weekly_email WHERE week >= ? GROUP BY week, state",
-		[since],
+		"SELECT week, state, count(*) AS n FROM doc.user_weekly_email WHERE week IN (?, ?, ?, ?, ?, ?, ?, ?) AND state IN (?, ?, ?, ?) GROUP BY week, state",
+		[...weeks, ...STATES],
 	)
 	const byWeek = new Map<string, SentWeek>()
 	for (const { week, state, n } of rows) {
@@ -205,7 +207,11 @@ async function deliver(message: WeeklyMessage, deps: WeeklyDeps) {
 		} catch (error) {
 			// The code only: a mail server's message can name the recipient's address.
 			const { code, responseCode } = (error ?? {}) as { code?: unknown; responseCode?: unknown }
-			console.warn("Weekly email not sent:", String(code ?? "unknown"), String(responseCode ?? ""))
+			console.warn(
+				"Weekly email not sent:",
+				typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown",
+				typeof responseCode === "number" ? responseCode : "",
+			)
 			return false
 		}
 	}

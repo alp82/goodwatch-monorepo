@@ -53,10 +53,15 @@ test("a sign-in or sign-out reloads the root even during a navigation, until its
 	assert.equal(decide("/sign-in", "/discover?genre=action"), false)
 })
 
-
 test("a country view override revalidates effective context on entry, change and exit", () => {
 	assert.equal(decide("/movie/603", "/movie/603?country=DE"), true)
 	assert.equal(decide("/movie/603?country=DE", "/show/1396?country=JP"), true)
 	assert.equal(decide("/movie/603?country=DE", "/show/1396"), true)
 	assert.equal(decide("/movie/603?country=DE", "/show/1396?country=DE"), false)
+})
+
+test("leaving a weekly admin document restores normal account data", () => {
+	for (const url of ["/admin/weekly-email/", "/EMAIL/weekly-test", "/admin/%77eekly-email"]) {
+		assert.equal(decide(url, "/support"), true)
+	}
 })

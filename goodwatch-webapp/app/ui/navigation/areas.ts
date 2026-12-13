@@ -18,7 +18,6 @@ import {
 	CheckBadgeIcon,
 	ClockIcon,
 	Cog6ToothIcon,
-	EnvelopeIcon,
 	EyeIcon,
 	FilmIcon,
 	FingerPrintIcon,
@@ -46,7 +45,6 @@ import {
 	UserCircleIcon,
 	UserGroupIcon,
 } from "@heroicons/react/24/outline"
-import type { AdminPage } from "~/server/admin/access"
 import {
 	GlobeAltIcon as GlobeAltSolid,
 	PlayIcon as PlaySolid,
@@ -780,19 +778,6 @@ export const MENU_SETUP: Place[] = [
 		href: "/discord",
 	},
 ]
-
-/**
- * The account menu's Admin group: the admin pages, each shown only when the account summary lists it for this member
- * (server/admin/access.ts adminPages). Nobody else's menu names them.
- */
-export const MENU_ADMIN: Record<AdminPage, Place> = {
-	"weekly-email": {
-		id: "admin-weekly-email",
-		label: "Weekly email",
-		icon: EnvelopeIcon,
-		href: "/admin/weekly-email",
-	},
-}
 
 /** The account menu's footer links, before Sign out. Feedback opens the Feedback tab. */
 export const MENU_FOOTER: Place[] = [

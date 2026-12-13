@@ -58,7 +58,7 @@ export function AuthProvider({
 	const queryClient = useQueryClient()
 	const { revalidate } = useRevalidator()
 
-	// The loader's user replaces the browser's only when the person changed. For the same person the browser session
+	// The loader's user replaces the browser's when the person changed or a weekly document omitted their address. For the same person the browser session
 	// is at least as complete: a session verified from the token alone has no identities or creation time.
 	useEffect(() => {
 		// Data that a failed revalidation kept is not the server's answer about the person. The request stays pending,
@@ -68,7 +68,11 @@ export function AuthProvider({
 		// With Better Auth no client hears a signed-out page load, so the loader's "no one" ends a marker that an
 		// earlier member left in this tab. Otherwise a later sign-in as that member would skip adopting the guest's choices.
 		if (betterAuth && !initialUser) clearMediaSession()
-		setUser((current) => (current && current.id === initialUser?.id ? current : initialUser))
+		setUser((current) =>
+			current && current.id === initialUser?.id && (current.email || !initialUser.email)
+				? current
+				: initialUser,
+		)
 	}, [initialUser, betterAuth])
 
 	// The client's code loads on first use. Whoever asks for the client gets it after the provider has subscribed to

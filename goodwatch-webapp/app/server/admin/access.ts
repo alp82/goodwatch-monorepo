@@ -14,11 +14,12 @@ export function ownerId(env: Env) {
 	)
 }
 
-export type AdminPage = "weekly-email"
+const weeklyPage = { id: "admin-weekly-email", label: "Weekly email", href: "/admin/weekly-email" }
+export type AdminPage = typeof weeklyPage
 
 /** The admin pages this member may open, for the account menu's Admin group; none for everyone but the owner. */
 export function adminPages(userId: string | null | undefined, env: Env): AdminPage[] {
-	return userId && userId === ownerId(env) ? ["weekly-email"] : []
+	return userId && userId === ownerId(env) ? [weeklyPage] : []
 }
 
 /**
@@ -31,6 +32,6 @@ export function adminRefusal(
 	cross?: { origin: string | null; expected: string },
 ): 404 | 403 | null {
 	if (!userId || userId !== ownerId(env)) return 404
-	if (cross?.origin && cross.origin !== cross.expected) return 403
+	if (cross && (!cross.origin || cross.origin !== cross.expected)) return 403
 	return null
 }

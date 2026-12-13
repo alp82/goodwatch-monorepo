@@ -222,6 +222,12 @@ test("a failed send logs no address, even when the mail server's error names the
 		})
 		assert.equal(await sendWeek("owner", "2026-W51", d), "failed")
 		assert.deepEqual(await sendTest("owner", d), { sent: false, reason: "failed" })
+		const malformed = deps({
+			send: async () => {
+				throw { code: "owner-address", responseCode: "owner-address" }
+			},
+		})
+		assert.deepEqual(await sendTest("owner", malformed.d), { sent: false, reason: "failed" })
 	} finally {
 		console.warn = warn
 	}
@@ -231,28 +237,24 @@ test("a failed send logs no address, even when the mail server's error names the
 		warned.join("\n"),
 	)
 	assert.ok(
-		warned.every((w) => w.includes("EENVELOPE")),
+		warned.some((w) => w.includes("EENVELOPE")),
 		warned.join("\n"),
 	)
 })
 
 test("the sent log's recent weeks: counts per state, newest first, read without ids or addresses", async () => {
 	const asked: [string, unknown[]][] = []
-	const weeks = await sentLogWeeks(
-		async (sql, args) => {
-			asked.push([sql, args])
-			return [
-				{ week: "2026-W49", state: "sent", n: 1 },
-				{ week: "2026-W51", state: "failed", n: 2 },
-				{ week: "2026-W51", state: "sent", n: 5 },
-				{ week: "2026-W51", state: "claimed", n: 1 },
-				{ week: "2026-W50", state: "empty", n: 3 },
-				{ week: "2026-W50", state: "bogus", n: 9 },
-			]
-		},
-		Date.parse("2026-12-16T15:00:00Z"),
-		8,
-	)
+	const weeks = await sentLogWeeks(async (sql, args) => {
+		asked.push([sql, args])
+		return [
+			{ week: "2026-W49", state: "sent", n: 1 },
+			{ week: "2026-W51", state: "failed", n: 2 },
+			{ week: "2026-W51", state: "sent", n: 5 },
+			{ week: "2026-W51", state: "claimed", n: 1 },
+			{ week: "2026-W50", state: "empty", n: 3 },
+			{ week: "2026-W50", state: "bogus", n: 9 },
+		]
+	}, Date.parse("2026-12-16T15:00:00Z"))
 	assert.deepEqual(weeks, [
 		{ week: "2026-W51", claimed: 1, sent: 5, empty: 0, failed: 2 },
 		{ week: "2026-W50", claimed: 0, sent: 0, empty: 3, failed: 0 },
@@ -261,8 +263,21 @@ test("the sent log's recent weeks: counts per state, newest first, read without 
 	const [sql, args] = asked[0]
 	assert.match(
 		sql,
-		/^SELECT week, state, count\(\*\) AS n FROM doc\.user_weekly_email WHERE week >= \?/,
+		/^SELECT week, state, count\(\*\) AS n FROM doc\.user_weekly_email WHERE week IN \(/,
 	)
 	assert.doesNotMatch(sql.split(" FROM ")[0], /user_id|email|address/i)
-	assert.deepEqual(args, ["2026-W44"])
+	assert.match(sql, /state IN /)
+	assert.deepEqual(
+		args.slice(0, 8),
+		Array.from({ length: 8 }, (_, i) => `2026-W${51 - i}`),
+	)
+	assert.deepEqual(args.slice(8), ["claimed", "sent", "empty", "failed"])
+})
+
+test("the eight Berlin weeks stay exact just after the spring clock change", async () => {
+	await sentLogWeeks(async (_, args) => {
+		assert.equal(args[0], "2026-W14")
+		assert.equal(args[7], "2026-W07")
+		return []
+	}, Date.parse("2026-03-29T22:30Z"))
 })

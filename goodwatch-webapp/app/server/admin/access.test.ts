@@ -14,7 +14,9 @@ test("the owner is the first id in the staff list; no list, no owner", () => {
 })
 
 test("the menu's Admin pages: the owner gets the Weekly email page, nobody else gets any", () => {
-	assert.deepEqual(adminPages("owner", env), ["weekly-email"])
+	assert.deepEqual(adminPages("owner", env), [
+		{ id: "admin-weekly-email", label: "Weekly email", href: "/admin/weekly-email" },
+	])
 	for (const who of [null, undefined, "", "staff-2", "member", " owner"])
 		assert.deepEqual(adminPages(who, env), [], String(who))
 	assert.deepEqual(adminPages("owner", {}), [])
@@ -29,8 +31,9 @@ test("an admin page is a 404 for everyone but the owner, whatever the request's 
 	assert.equal(adminRefusal("owner", env), null)
 })
 
-test("the owner's post from another site is a 403; same site or no Origin passes", () => {
+test("the owner's post from another site is a 403; only same origin passes", () => {
 	assert.equal(adminRefusal("owner", env, { origin: site, expected: site }), null)
-	assert.equal(adminRefusal("owner", env, { origin: null, expected: site }), null)
+	for (const origin of [null, "", "null"])
+		assert.equal(adminRefusal("owner", env, { origin, expected: site }), 403)
 	assert.equal(adminRefusal("owner", env, foreign), 403)
 })

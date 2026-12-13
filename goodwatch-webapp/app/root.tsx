@@ -27,6 +27,8 @@ import { startTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { getUserData } from "~/server/userData.server"
 import { PosterMarksProvider } from "~/ui/poster-card/marks"
 import { getQueryKeyUserData } from "~/routes/api.user-data"
+import { withoutAddresses } from "~/server/admin/privacy"
+import { weeklyDocument } from "~/utils/root-revalidation"
 import { getAccountSummary } from "~/server/account/summary.server"
 import { queryKeyAccountSummary } from "~/ui/account/useAccountSummary"
 import { AuthProvider } from "~/ui/auth/AuthProvider"
@@ -178,7 +180,10 @@ export const loader: LoaderFunction = withRequestTiming(async ({ request }: Load
 	}
 	return json<LoaderData>(
 		{
-			user,
+			user:
+				user && weeklyDocument(new URL(request.url).pathname)
+					? withoutAddresses({ ...user, email: undefined })
+					: user,
 			dehydratedState: dehydrate(queryClient),
 			locale: {
 				country: effectiveContext.country,

@@ -17,7 +17,8 @@ import {
 	rangeLabel,
 	weekWindow,
 } from "~/domain/weekly-email"
-import { adminRefusal } from "~/server/admin/access"
+import { adminHeaders as headers, requireOwner } from "~/server/admin/owner.server"
+import { withoutAddresses } from "~/server/admin/privacy"
 import {
 	WEEKLY_SENDING,
 	appWeeklyDeps,
@@ -32,24 +33,9 @@ import { PrimaryButton } from "~/ui/button/PrimaryButton"
 import { Caption } from "~/ui/eyebrow"
 import { PageTitle, SectionHeading } from "~/ui/heading"
 import { WRAP } from "~/ui/my-pages/style"
-import { getUserIdFromRequest } from "~/utils/auth"
 import { query } from "~/utils/crate"
 
 export { pageHeaders as headers } from "~/utils/headers"
-
-const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" }
-
-/** The owner's id; anyone else gets a 404 before anything else is checked. */
-async function owner(request: Request, cross?: { origin: string | null; expected: string }) {
-	const userId = await getUserIdFromRequest({ request, fresh: true })
-	const refusal = adminRefusal(userId, process.env, cross)
-	if (refusal === 404) throw new Response("Not found", { status: 404, headers })
-	if (refusal === 403)
-		throw json({ sent: false, reason: "origin" } as const, { status: 403, headers })
-	return userId as string
-}
-
-const message = (error: unknown) => (error as Error)?.message ?? "unknown"
 
 /** A sent-log week for the table: counts only, and the days its email covers. */
 interface LogWeek {
@@ -64,7 +50,7 @@ interface LogWeek {
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
 export async function loader({ request }: LoaderFunctionArgs) {
-	const userId = await owner(request)
+	const userId = await requireOwner(request)
 	const now = Date.now()
 	const window = lastDays(now)
 	// Each part fails on its own: only the owner sees this page, so it says what failed instead of a bare error page.
@@ -72,11 +58,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
 		weekFor(userId, window).then(
 			(week) => ({
 				email: week
-					? { subject: week.email.subject, preheader: week.email.preheader, html: week.email.html }
+					? withoutAddresses({
+							subject: week.email.subject,
+							preheader: week.email.preheader,
+							html: week.email.html,
+						})
 					: null,
 				error: null,
 			}),
-			(error) => ({ email: null, error: message(error) }),
+			() => ({ email: null, error: "Try again in a minute." }),
 		),
 		sentLogWeeks(
 			(sql, args) => query<{ week: string; state: string; n: number }>(sql, args),
@@ -96,7 +86,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
 				}),
 				error: null,
 			}),
-			(error): { weeks: LogWeek[]; error: string | null } => ({ weeks: [], error: message(error) }),
+			(): { weeks: LogWeek[]; error: string | null } => ({
+				weeks: [],
+				error: "Try again in a minute.",
+			}),
 		),
 		weeklyAudience().then((ids) => ids.length),
 	])
@@ -117,14 +110,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-	const expected =
-		process.env.APP_ORIGIN ||
-		(process.env.NODE_ENV === "production" ? "https://goodwatch.app" : new URL(request.url).origin)
-	const userId = await owner(request, { origin: request.headers.get("Origin"), expected })
+	const userId = await requireOwner(request)
 	const result = await sendTest(userId, appWeeklyDeps).catch(
 		() => ({ sent: false, reason: "failed" }) as const,
 	)
-	return json(result, { headers })
+	return json(withoutAddresses(result), { headers })
 }
 
 export const meta: MetaFunction = () => [
@@ -189,7 +179,7 @@ function EmailFrame({ html, scheme }: { html: string; scheme: EmailScheme }) {
 			ref={ref}
 			title="Weekly email"
 			srcDoc={withScheme(html, scheme)}
-			sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+			sandbox="allow-same-origin"
 			className="block w-full border-0"
 			style={{ height, colorScheme: scheme }}
 		/>

@@ -2,10 +2,16 @@ import { sharedLink } from "~/utils/shared-link"
 // The account menu's contents. Members get a profile card (avatar and handle, Edit profile, View as visitor and Share
 // profile, then the Seen, Want, Lists and Rate more counts), the Watch and Set up groups (ui/navigation/areas.ts
 // MENU_WATCH and MENU_SETUP), and a footer with Feedback, How it works, About and Sign out. Desktop puts Watch and Set
-// up side by side under the card; phones stack them, with taller rows. The owner also gets an Admin group (MENU_ADMIN),
+// up side by side under the card; phones stack them, with taller rows. The owner also gets an Admin group,
 // listed by the server in the account summary, so nobody else's menu ever names those pages. Guests on phones get
 // GuestPanel: search, the main pages and Sign in / Sign up.
-import { EyeIcon, PencilSquareIcon, ShareIcon, StarIcon } from "@heroicons/react/24/outline"
+import {
+	EnvelopeIcon,
+	EyeIcon,
+	PencilSquareIcon,
+	ShareIcon,
+	StarIcon,
+} from "@heroicons/react/24/outline"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/solid"
 import { Link } from "@remix-run/react"
 import { useQuery } from "@tanstack/react-query"
@@ -26,7 +32,7 @@ import { openFeedback } from "~/ui/feedback/FeedbackTab"
 import { DiscordMark } from "~/ui/footer/links"
 import { useNavigation } from "~/ui/navigation/NavigationContext"
 import { holdKeyboardForSearch } from "~/ui/navigation/Search"
-import { MENU_ADMIN, MENU_FOOTER, MENU_SETUP, MENU_WATCH, type Place } from "~/ui/navigation/areas"
+import { MENU_FOOTER, MENU_SETUP, MENU_WATCH, type Place } from "~/ui/navigation/areas"
 import { guestMenuPages, palettePages } from "~/ui/navigation/palette-pages"
 import { useWatchNews } from "~/ui/navigation/useWhatsNew"
 import { profilePath } from "~/ui/share-card/links"
@@ -122,7 +128,12 @@ function AdminGroup({ close, big, className = "" }: PanelProps & { className?: s
 	if (!admin.length) return null
 	return (
 		<div className={className}>
-			<Group name="Admin" places={admin.map((page) => MENU_ADMIN[page])} close={close} big={big} />
+			<Group
+				name="Admin"
+				places={admin.map((page) => ({ ...page, icon: EnvelopeIcon }))}
+				close={close}
+				big={big}
+			/>
 		</div>
 	)
 }
