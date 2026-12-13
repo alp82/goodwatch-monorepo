@@ -130,9 +130,10 @@ test("unlink works by Discord id and by member id; account deletion invokes it",
 		"follows alice",
 		"blocks alice",
 		"inbox alice",
-		"events alice",
 		"visits alice",
 		"alice",
+		// After the badge journal goes, so no drain can write an event back for the member.
+		"events alice",
 		"forget alice alice",
 	])
 })
@@ -207,9 +208,9 @@ test("account deletion completes before a failed Discord unlink and logs the fai
 		"follows alice",
 		"blocks alice",
 		"inbox alice",
-		"events alice",
 		"visits alice",
 		"tracking",
+		"events alice",
 		"unlink",
 	])
 	assert.equal(logged.mock.calls.length, 1)

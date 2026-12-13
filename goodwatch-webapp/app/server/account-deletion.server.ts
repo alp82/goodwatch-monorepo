@@ -51,9 +51,10 @@ export async function deleteMemberData(userId: string, deps = defaults): Promise
 	await deps.deleteFollows(userId)
 	await deps.deleteBlocks(userId)
 	await deps.deleteInbox(userId)
-	await deps.deleteEvents(userId)
 	await deps.deleteShareVisits(userId)
 	await deps.deleteTrackingData(userId)
+	// After the badge journal (tracking data) is gone, so a drain in between can't write an event back.
+	await deps.deleteEvents(userId)
 	await deps.deleteAvatar(userId)
 	try {
 		await deps.unlink({ byUserId: userId })
