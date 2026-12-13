@@ -33,7 +33,15 @@ export const LIMITS = {
 	reaction: [{ limit: 120, seconds: 3600 }],
 	report: [{ limit: 20, seconds: 86400 }],
 	hide: [{ limit: 200, seconds: 86400 }],
+	/** Publish answers to imported reviews and comments, one batch each: up to 10 000 items a day. */
+	publish: [{ limit: 400, seconds: 86400 }],
 } as const
+
+/**
+ * Imported reviews and comments one Publish request takes: each runs the check (Jev, up to 1.5 s), so a batch ends
+ * well inside the proxy's timeout. The browser sends a long Publish all as batches in turn.
+ */
+export const PUBLISH_BATCH = 25
 
 // ---------- Target keys ----------
 

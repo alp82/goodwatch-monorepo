@@ -6,7 +6,7 @@ import { useState } from "react"
 import type { ProfileReview } from "~/server/talk/profile-reviews.server"
 import { WRAP } from "~/ui/my-pages/bits"
 import { titlePath } from "~/utils/helpers"
-import { TOO_LONG_COPY, tooLongToPublish } from "~/domain/talk"
+import { PUBLISH_BATCH, TOO_LONG_COPY, tooLongToPublish } from "~/domain/talk"
 import { ScoreChip, SpoilerTag } from "./TalkCard"
 import { OutcomeLine, useGate } from "./Composer"
 import { sourceName } from "./ImportPrompt"
@@ -221,16 +221,27 @@ export function ImportedReviewsPrompt({ handle }: { handle: string | null }) {
 	const answer = async (choice: "publish" | "private") => {
 		if (!data) return
 		setBusy(true)
-		const result = await sendTalk({
-			action: "imported",
-			items: data.items,
-			answer: choice,
-			where: "import",
-		})
+		// Publish runs the check on each one, so it goes in batches the server takes one at a time.
+		const size = choice === "publish" ? PUBLISH_BATCH : data.items.length
+		const results: { target: string; ok: boolean; state: string }[] = []
+		for (let start = 0; start < data.items.length; start += size) {
+			const result = await sendTalk({
+				action: "imported",
+				items: data.items.slice(start, start + size),
+				answer: choice,
+				where: "import",
+			})
+			if (gate.check(result)) {
+				setBusy(false)
+				return
+			}
+			if (!result.ok) break
+			results.push(
+				...((result.data as { results?: { target: string; ok: boolean; state: string }[] })
+					.results ?? []),
+			)
+		}
 		setBusy(false)
-		if (gate.check(result)) return
-		const results =
-			(result.data as { results?: { target: string; ok: boolean; state: string }[] }).results ?? []
 		const live = results.filter((r) => r.ok && r.state === "live").length
 		const failed = results.filter((r) => !r.ok).length
 		setDone(

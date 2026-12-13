@@ -6,6 +6,7 @@ import {
 	HELD_COPY,
 	LIMITS,
 	type MediaType,
+	PUBLISH_BATCH,
 	type Outcome,
 	type PostKind,
 	REFUSAL_COPY,
@@ -138,7 +139,7 @@ export function createTalkStore(deps: TalkDeps) {
 		if (place) await deps.invalidate(place).catch(() => {})
 	}
 
-	async function mayPost(me: Member, kind: PostKind) {
+	async function mayPost(me: Member, kind: PostKind | "publish") {
 		const gate = await deps.gate(me)
 		if (!gate.ok) {
 			deps.capture(me.id, "talk gate shown", { missing: gate.missing })
@@ -159,7 +160,9 @@ export function createTalkStore(deps: TalkDeps) {
 			LIMITS[kind],
 			kind === "review"
 				? "You've edited a lot of reviews today. Try again tomorrow."
-				: "You've posted a lot. Try again later.",
+				: kind === "publish"
+					? "You've published a lot today. Try again tomorrow."
+					: "You've posted a lot. Try again later.",
 		)
 	}
 
@@ -688,13 +691,14 @@ export function createTalkStore(deps: TalkDeps) {
 			where: "import" | "talk" | "scores",
 		) {
 			const results: { target: string; ok: boolean; message?: string; state: string }[] = []
+			if (answer === "publish" && items.length > PUBLISH_BATCH)
+				fail(400, `Publish up to ${PUBLISH_BATCH} at a time.`)
 			const kept = items.slice(0, 5000)
 			const posts = kept.filter((item): item is { post: string } => "post" in item)
 			const reviews = kept.filter(
 				(item): item is { mediaType: MediaType; tmdbId: number } => !("post" in item),
 			)
-			if (answer === "publish" && reviews.length) await mayPost(me, "review")
-			if (answer === "publish" && posts.length) await mayPost(me, "comment")
+			if (answer === "publish" && kept.length) await mayPost(me, "publish")
 			for (const item of posts) {
 				const row = await repo.getPost(item.post)
 				const target = postTarget(item.post)

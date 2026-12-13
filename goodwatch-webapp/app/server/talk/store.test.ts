@@ -1,6 +1,7 @@
 // Talk's write rules against an in-memory store (spec, sections 1–6).
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { PUBLISH_BATCH } from "../../domain/talk.ts"
 import { status, store, world } from "./talk.fixture.ts"
 
 const me = { id: "me", email_confirmed_at: "2026-01-01" }
@@ -356,6 +357,22 @@ test("imported reviews: pending until answered; publish runs the check, private 
 	)
 })
 
+test("Publish takes imports in batches the browser sends one by one, under their own daily limit", async () => {
+	const w = world()
+	const talk = await store(w)
+	const many = Array.from({ length: PUBLISH_BATCH + 1 }, (_, i) => ({
+		mediaType: "movie" as const,
+		tmdbId: i + 1,
+	}))
+	await assert.rejects(talk.answerImported(me, many, "publish", "import"), status(400))
+	assert.equal(w.reads.length, 0)
+	await talk.answerImported(me, many.slice(0, PUBLISH_BATCH), "publish", "import")
+	await talk.answerImported(me, [{ post: "01KCZ0000000000000000000AA" }], "publish", "import")
+	assert.deepEqual(w.limits, ["talk-publish", "talk-publish"])
+	const kept = await talk.answerImported(me, many, "private", "import")
+	assert.deepEqual(kept.results, [])
+})
+
 test("an import's review waits as pending with its source and date, and never publishes by itself", async () => {
 	const w = world()
 	const talk = await store(w)
@@ -587,7 +604,7 @@ test("imported comments: Publish runs the check and goes live now, Keep private 
 	)
 	assert.match(answered.results[1].message!, /links/)
 	assert.equal(w.posts.get(one.id)!.created_at, w.clock, "it shows as new when published")
-	assert.deepEqual(w.limits, ["talk-comment"])
+	assert.deepEqual(w.limits, ["talk-publish"])
 	await talk.answerImported(me, [{ post: three.id }], "private", "talk")
 	assert.equal(w.posts.get(three.id)!.state, "private")
 	assert.deepEqual(
