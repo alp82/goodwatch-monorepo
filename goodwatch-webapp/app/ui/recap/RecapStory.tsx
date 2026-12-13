@@ -15,7 +15,8 @@ import { useSearchParams } from "@remix-run/react"
 import { type RecapPageCard, peopleWords } from "~/server/recap/model"
 import type { Card as BadgeCard } from "~/server/badges/view"
 import { BadgeMark } from "~/ui/badges/BadgeMark"
-import { PrimaryButton } from "~/ui/button/PrimaryButton"
+import { primaryButtonClass } from "~/ui/button/PrimaryButton"
+import ShareButton from "~/ui/button/ShareButton"
 import { PosterImg, posterUrl } from "~/ui/profile/parts"
 import { designByKey } from "~/ui/share-card/designs"
 import { type CardTitle, THEMES, type ThemeKey } from "~/ui/share-card/model"
@@ -534,30 +535,18 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 	})
 }
 
-function ShareButton({ handle, year }: { handle: string; year: number }) {
-	const [copied, setCopied] = useState(false)
-	async function share() {
-		const url = `${window.location.origin}/u/${handle}/recap/${year}`
-		try {
-			if (navigator.share) await navigator.share({ url, title: `My ${year} on GoodWatch` })
-			else {
-				await navigator.clipboard.writeText(url)
-				setCopied(true)
-			}
-		} catch {
-			// A closed share sheet is not an error.
-		}
-	}
-	return (
-		<PrimaryButton className="relative z-20 h-11 px-6 text-sm" onClick={share}>
-			{copied ? "Link copied" : "Share your year"}
-		</PrimaryButton>
-	)
-}
-
 export function RecapStory(p: RecapStoryProps) {
 	const share = !p.owner ? null : p.canShare ? (
-		<ShareButton handle={p.handle} year={p.year} />
+		<ShareButton
+			link={`https://goodwatch.app/u/${p.handle}/recap/${p.year}`}
+			label="Share your year"
+			sheet
+			title={`My ${p.year} on GoodWatch`}
+			className={primaryButtonClass(
+				"pill",
+				"relative z-20 flex h-11 items-center gap-2 px-6 text-sm",
+			)}
+		/>
 	) : (
 		<p className="relative z-20 max-w-xs text-center text-sm font-bold opacity-80">
 			To share your year, let everyone see your scores.

@@ -3,6 +3,7 @@ import { useLocation } from "@remix-run/react"
 import React, { type CSSProperties, useRef, useState } from "react"
 import { toast } from "~/ui/toast"
 import { useReplayedTap } from "~/utils/useReplayedTap"
+import { shareOrCopy } from "./share"
 
 const isBrowser = typeof window !== "undefined"
 
@@ -10,14 +11,26 @@ export interface ShareButtonProps {
 	link?: string
 	/**
 	 * A labelled button ("Share") that copies the link and says "Link copied" in place, in the caller's `className` and
-	 * `style` (the earned badge banner). Without it, the round icon that opens the share sheet where there is one.
+	 * `style` (the earned badge banner); with `sheet`, the share sheet first. Without it, the round icon that opens the
+	 * share sheet where there is one.
 	 */
 	label?: string
+	/** With `label`: open the phone's share sheet where there is one, copying the link elsewhere (the year recap). */
+	sheet?: boolean
+	/** The title the share sheet offers with the link. */
+	title?: string
 	className?: string
 	style?: CSSProperties
 }
 
-export default function ShareButton({ link, label, className, style }: ShareButtonProps) {
+export default function ShareButton({
+	link,
+	label,
+	sheet,
+	title,
+	className,
+	style,
+}: ShareButtonProps) {
 	const location = useLocation()
 	const button = useRef<HTMLButtonElement>(null)
 	// On a title page a tap from before the app was there shares once the button is ready (utils/replay-tap.ts).
@@ -73,17 +86,17 @@ export default function ShareButton({ link, label, className, style }: ShareButt
 	}
 
 	const [copied, setCopied] = useState(false)
-	const copyInPlace = async () => {
-		try {
-			await navigator.clipboard.writeText(linkToShare)
-			setCopied(true)
-		} catch {
-			window.open(linkToShare, "_blank", "noopener")
-		}
+	const shareLabelled = async () => {
+		const result = await shareOrCopy(
+			title ? { url: linkToShare, title } : { url: linkToShare },
+			sheet ? navigator : { clipboard: navigator.clipboard },
+		)
+		if (result === "copied") setCopied(true)
+		if (result === "failed") window.open(linkToShare, "_blank", "noopener")
 	}
 	if (label)
 		return (
-			<button type="button" onClick={copyInPlace} className={className} style={style}>
+			<button type="button" onClick={shareLabelled} className={className} style={style}>
 				<ShareIcon aria-hidden className="size-4" />
 				<span aria-live="polite">{copied ? "Link copied" : label}</span>
 			</button>
