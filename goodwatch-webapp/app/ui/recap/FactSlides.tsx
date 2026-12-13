@@ -45,12 +45,12 @@ const length = (minutes: number) =>
 	minutes < 60
 		? `${minutes} min`
 		: `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60}` : ""}`
-/** "$4.2 billion", "$326 million", "$250,000". */
+/** "$4.2 billion", "$326 million", "$250,000"; the amount never breaks across lines. */
 export const dollars = (n: number) =>
 	n >= 1e9
-		? `$${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace(/\.0$/, "")} billion`
+		? `$${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace(/\.0$/, "")}\u00a0billion`
 		: n >= 1e6
-			? `$${Math.round(n / 1e6)} million`
+			? `$${Math.round(n / 1e6)}\u00a0million`
 			: `$${(Math.round(n / 1000) * 1000).toLocaleString("en-US")}`
 /** A score out of 10 as the card prints it: "9", "6.1". */
 const ten = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US")
@@ -510,7 +510,7 @@ export function factSlide(
 							style={at(300, { transform: "rotate(-3deg)" })}
 						/>
 					</div>
-					<p className={`rc-in mt-auto ${HERO}`} style={at(1000)}>
+					<p className={`rc-in mt-auto ${SAY}`} style={at(1000)}>
 						Made for {dollars(c.fact.budget)}.
 					</p>
 					<p className={`${LINE} mt-3 mb-2`} style={at(1600)}>
