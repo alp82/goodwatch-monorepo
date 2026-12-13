@@ -3,16 +3,25 @@ import type { ActionFunction, ActionFunctionArgs } from "@remix-run/node"
 import { updateScores } from "~/server/scores.server"
 import { getUserIdFromRequest } from "~/utils/auth"
 
-export const action: ActionFunction = analyticsAction(
-	async ({ request }: ActionFunctionArgs) => {
+export const action: ActionFunction = analyticsAction(async ({ request }: ActionFunctionArgs) => {
 	const params = await request.json()
 	const user_id = await getUserIdFromRequest({ request })
 
 	const result = await updateScores({
 		...params,
+		source: params.by_hand === false ? "taste_quiz" : scoreSurface(request),
 		user_id,
 	})
 
 	return result
-},
-)
+})
+function scoreSurface(request: Request) {
+	try {
+		const page = new URL(request.headers.get("referer") ?? request.url)
+		if (page.searchParams.has("tv")) return "tv"
+		const area = page.pathname.split("/")[1]
+		if (["movie", "show", "movies", "shows"].includes(area)) return "title"
+		if (["discover", "rate", "quick-list", "u", "library"].includes(area)) return area
+	} catch {}
+	return "web"
+}

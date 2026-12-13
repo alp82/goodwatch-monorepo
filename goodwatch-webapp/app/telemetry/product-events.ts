@@ -51,8 +51,6 @@ export type EventProperties = Record<string, AnalyticsValue | undefined>
 const keys = new Set([
 	"tmdb_id",
 	"media_type",
-	"score",
-	"previous_score",
 	"has_review",
 	"missing",
 	"action",

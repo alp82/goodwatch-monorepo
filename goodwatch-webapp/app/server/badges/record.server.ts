@@ -1,0 +1,83 @@
+import { AsyncLocalStorage } from "node:async_hooks"
+export const badgeSurface = new AsyncLocalStorage<string>()
+import { type Change, receipt, votes } from "./activity.ts"
+
+export const voteColumns = [
+	"tmdb_user_score_rating_count",
+	"imdb_user_score_rating_count",
+	"metacritic_user_score_rating_count",
+	"metacritic_meta_score_review_count",
+	"rotten_tomatoes_audience_score_rating_count",
+	"rotten_tomatoes_tomato_score_review_count",
+]
+export const point = (type: string, id: number) => (type === "movie" ? 1 : 2) * 1e12 + id
+
+/** Capture before the writer changes watch state or invalidates taste. No member data goes to analytics. */
+export async function snapshots(userId: string, rows: Change[]) {
+	const [{ query }, { loadTaste }] = await Promise.all([
+		import("../../utils/crate"),
+		import("../taste/index.server"),
+	])
+	const taste = await loadTaste({ kind: "member", userId })
+	const facts = new Map<string, Record<string, number | null>>()
+	const seen = new Set<string>()
+	for (const type of ["movie", "show"]) {
+		const ids = [...new Set(rows.filter((r) => r.type === type).map((r) => r.id))]
+		for (let offset = 0; offset < ids.length; offset += 500) {
+			const batch = ids.slice(offset, offset + 500)
+			const marks = batch.map(() => "?").join(",")
+			const [titles, states] = await Promise.all([
+				query<Record<string, number | null>>(
+					`SELECT tmdb_id,goodwatch_overall_score_normalized_percent AS gw,${voteColumns.join(",")}${type === "movie" ? ",letterboxd_user_score_rating_count" : ""} FROM doc."${type}" WHERE tmdb_id IN (${marks}) LIMIT 500`,
+					batch,
+				),
+				query<{ tmdb_id: number }>(
+					`SELECT tmdb_id FROM doc.user_watch_state WHERE user_id=? AND media_type=? AND state='seen' AND tmdb_id IN (${marks}) LIMIT 500`,
+					[userId, type, ...batch],
+				),
+			])
+			for (const row of titles) facts.set(type + row.tmdb_id, row)
+			for (const row of states) seen.add(type + row.tmdb_id)
+		}
+	}
+	return rows.map((r) => {
+		const f = facts.get(r.type + r.id)
+		return {
+			...r,
+			match: taste.match([point(r.type, r.id)])[0],
+			gw: f?.gw ?? null,
+			seen: seen.has(r.type + r.id),
+			...votes([...voteColumns, "letterboxd_user_score_rating_count"].map((c) => f?.[c] ?? null)),
+		}
+	})
+}
+export async function record(userId: string, rows: Change[]) {
+	if (!rows.length) return
+	try {
+		const { insertRows } = await import("../../utils/crate")
+		const surface = badgeSurface.getStore()
+		if (surface)
+			rows = rows.map((r) => ({
+				...r,
+				surface,
+				source: r.watch || r.source === "undo" ? r.source : surface,
+			}))
+		const data = rows[0].watch ? rows : await snapshots(userId, rows)
+		await insertRows(
+			"user_badge_activity",
+			["user_id", "event_id", "kind", "logged_at", "by_import", "payload"],
+			data.map((r) => [
+				userId,
+				receipt(r),
+				r.watch ? "watch" : r.part ? "part" : "score",
+				new Date(r.at),
+				!!r.imported,
+				JSON.stringify(r),
+			]),
+			{ conflict: ["user_id", "event_id"] },
+		)
+	} catch {
+		// A badge failure must never turn a committed score into a failed rating. Reconciliation reads surviving rows.
+		console.warn("Badge activity unavailable during write")
+	}
+}

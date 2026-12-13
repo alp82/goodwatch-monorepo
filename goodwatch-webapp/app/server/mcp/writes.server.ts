@@ -4,26 +4,14 @@ import { markPersonalOrderChanged } from "../personal-order/rebuild.server.ts"
 import { resetOnboardingMediaCache } from "../onboarding-media.server"
 import { createHash } from "node:crypto"
 import { titleKey } from "../../utils/title-key"
-import {
-	updateNotInterestedMany,
-	updateWishListMany,
-} from "../library-many.server"
+import { updateNotInterestedMany, updateWishListMany } from "../library-many.server"
 import { type Score, updateScores } from "../scores.server"
 import { applyShowTrackingAction } from "../show-tracking.server"
 import { markTasteChanged } from "../taste/index.server"
 import { getDisplayFields } from "../title-cards.server"
-import {
-	getUserData,
-	resetUserDataCache,
-	withDeferredUserDataReset,
-} from "../userData.server"
+import { getUserData, resetUserDataCache, withDeferredUserDataReset } from "../userData.server"
 import { applyWatchLogAction } from "../watch-log.server"
-import {
-	actionHash,
-	readAction,
-	readActionResult,
-	runAction,
-} from "./actions.server"
+import { actionHash, readAction, readActionResult, runAction } from "./actions.server"
 import {
 	MAX_BATCH_ITEMS,
 	type Ports,
@@ -33,11 +21,7 @@ import {
 	undoBatch,
 } from "./batch.server.ts"
 import { type CatalogTitle, resolve, summary } from "./data.server.ts"
-import {
-	prepareServices,
-	savedServices,
-	writeServices,
-} from "./services.server"
+import { prepareServices, savedServices, writeServices } from "./services.server"
 import {
 	applyTitleWrite,
 	partLabel,
@@ -104,7 +88,7 @@ export const liveWritePorts: WritePorts = {
 	summary,
 	readReceipt: readActionResult,
 	updateScores: (input) =>
-		updateScores({ ...input, score: input.score as Score | null }),
+		updateScores({ ...input, source: "mcp_batch", score: input.score as Score | null }),
 	async restorePartScore({ user_id, tmdb_id, key, expected, score }) {
 		const result = await restorePartScore(
 			user_id,
@@ -118,15 +102,11 @@ export const liveWritePorts: WritePorts = {
 	},
 	async removeEpisodeScoreWatch({ user_id, tmdb_id, watch_id, created_at }) {
 		const episode = Number(watch_id.slice("score-e".length))
-		return (
-			(await removeScoredEpisodeWatch(user_id, tmdb_id, episode, created_at)) !==
-			null
-		)
+		return (await removeScoredEpisodeWatch(user_id, tmdb_id, episode, created_at)) !== null
 	},
 	deleteMovieWatch: (userId, movieId, watchId) =>
 		applyWatchLogAction(userId, movieId, { type: "delete", watchId }),
-	showEvent: (userId, showId, event) =>
-		applyShowTrackingAction(userId, { id: showId, event }),
+	showEvent: (userId, showId, event) => applyShowTrackingAction(userId, { id: showId, event }),
 }
 
 /**
@@ -135,11 +115,7 @@ export const liveWritePorts: WritePorts = {
  */
 const writeActionId = (userId: string, actionId: string, item?: number) =>
 	`mcp-${createHash("sha256")
-		.update(
-			item === undefined
-				? `${userId}:${actionId}`
-				: JSON.stringify([userId, actionId, item]),
-		)
+		.update(item === undefined ? `${userId}:${actionId}` : JSON.stringify([userId, actionId, item]))
 		.digest("hex")}`
 
 /** A batch is undone once: every undo of it shares this receipt, so a repeat replays the first undo. */
@@ -165,10 +141,8 @@ export async function writeMemberTool(
 		const { title_name: _name, year: _year, ...byId } = selector
 		return byId
 	}
-	if (args.titles)
-		args = { ...args, titles: args.titles.map(normalizeSelector) }
-	if (args.add_titles)
-		args = { ...args, add_titles: args.add_titles.map(normalizeSelector) }
+	if (args.titles) args = { ...args, titles: args.titles.map(normalizeSelector) }
+	if (args.add_titles) args = { ...args, add_titles: args.add_titles.map(normalizeSelector) }
 	if (args.items) args = { ...args, items: args.items.map(normalizeSelector) }
 	// The schema caps items too; this holds for any caller, and claims no receipt for a call that can't run.
 	if (args.items && args.items.length > MAX_BATCH_ITEMS)
@@ -182,20 +156,9 @@ export async function writeMemberTool(
 		return prior
 	}
 	if (name === "set_settings")
-		return (await import("./settings.server")).changeSettings(
-			userId,
-			origin,
-			args,
-			hash,
-		)
+		return (await import("./settings.server")).changeSettings(userId, origin, args, hash)
 	if (name === "create_list" || name === "update_list_titles")
-		return (await import("./lists.server")).changeList(
-			userId,
-			origin,
-			name,
-			args,
-			hash,
-		)
+		return (await import("./lists.server")).changeList(userId, origin, name, args, hash)
 
 	if (name === "set_my_services") {
 		const prepared = await prepareServices(args)
@@ -211,10 +174,7 @@ export async function writeMemberTool(
 				await markTasteChanged(userId)
 				const after = await savedServices(userId)
 				return {
-					outcome:
-						JSON.stringify(before) === JSON.stringify(after)
-							? "unchanged"
-							: "applied",
+					outcome: JSON.stringify(before) === JSON.stringify(after) ? "unchanged" : "applied",
 					action_id: args.action_id,
 					before,
 					after,
@@ -250,13 +210,10 @@ export async function writeMemberTool(
 		const undoHash = actionHash(name, { batch_id: undo.batch_id })
 		const earlier = await readAction(userId, key, undoHash)
 		if (earlier) return earlier
-		return runAction(
-			userId,
-			key,
-			undoHash,
-			() => undoBatch(ports, userId, origin, undo),
-			{ tool: name, batch_id: undo.batch_id },
-		)
+		return runAction(userId, key, undoHash, () => undoBatch(ports, userId, origin, undo), {
+			tool: name,
+			batch_id: undo.batch_id,
+		})
 	}
 	const resolved = await ports.resolve(args, origin)
 	if ("result" in resolved) return { ...resolved.result, outcome: "unresolved" }
@@ -269,27 +226,15 @@ export async function writeMemberTool(
 			const part = partOf(name, args)
 			const before = await ports.snapshot(userId, title, undefined, part)
 			const actionId = writeActionId(userId, args.action_id)
-			const write = await ports.applyTitleWrite(
-				userId,
-				origin,
-				name,
-				args,
-				title,
-				before,
-				actionId,
-			)
-			if ("refused" in write)
-				return { outcome: "refused", message: write.refused }
+			const write = await ports.applyTitleWrite(userId, origin, name, args, title, before, actionId)
+			if ("refused" in write) return { outcome: "refused", message: write.refused }
 			const removedWatchId = write.removedWatchId
 			await ports.resetUserData(userId)
 			// A season or episode score changes nothing taste reads.
 			if (!part) await ports.markTasteChanged(userId)
 			const after = await ports.snapshot(userId, title, undefined, part)
 			return {
-				outcome:
-					JSON.stringify(before) === JSON.stringify(after)
-						? "unchanged"
-						: "applied",
+				outcome: JSON.stringify(before) === JSON.stringify(after) ? "unchanged" : "applied",
 				action_id: args.action_id,
 				tool: name,
 				title: ports.summary(title, origin),
@@ -312,16 +257,14 @@ export async function writeMemberTool(
 								? watch.id === actionId || watch.group_id === actionId
 								: name === "set_show_status"
 									? watch.group_id === actionId
-									: (name === "rate_title" || name === "undo_watch") &&
-										watch.origin === "score"),
+									: (name === "rate_title" || name === "undo_watch") && watch.origin === "score"),
 					),
 					watches_removed: before.watches.filter(
 						(watch) =>
 							!after.watches.some((next) => next.id === watch.id) &&
 							(name === "undo_watch"
 								? watch.id === removedWatchId
-								: (name === "log_watch" || name === "rate_title") &&
-									watch.origin === "score"),
+								: (name === "log_watch" || name === "rate_title") && watch.origin === "score"),
 					),
 				},
 			}

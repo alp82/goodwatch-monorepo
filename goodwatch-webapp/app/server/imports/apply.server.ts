@@ -1,3 +1,4 @@
+import { record as recordBadgeActivity } from "../badges/record.server.ts"
 import type { UndoOutcome } from "~/domain/import-result"
 import type {
 	ImportAnswer,
@@ -63,18 +64,14 @@ type Journal = {
 	cleared?: Cleared[]
 }
 const isWant = (item: ImportItem) =>
-	item.kind === "want" ||
-	(item.kind === "show_status" && item.showStatus === "plan_to_watch")
+	item.kind === "want" || (item.kind === "show_status" && item.showStatus === "plan_to_watch")
 const ref = (item: ImportItem) => `${item.mediaType}:${item.tmdbId}`
 async function defaultImportEffects(userId: string) {
 	const [{ resetUserDataCache }, { markTasteChanged }] = await Promise.all([
 		import("~/server/userData.server"),
 		import("~/server/taste/index.server"),
 	])
-	await Promise.all([
-		resetUserDataCache({ user_id: userId }),
-		markTasteChanged(userId),
-	])
+	await Promise.all([resetUserDataCache({ user_id: userId }), markTasteChanged(userId)])
 }
 let resetMemberData = defaultImportEffects
 let ratingEffects = settleRatings
@@ -129,23 +126,13 @@ async function clearNotInterestedForWant(
 		})
 	const removed = await run(
 		"DELETE FROM user_not_interested WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
-		[
-			userId,
-			item.tmdbId,
-			item.mediaType,
-			Number(row._seq_no),
-			Number(row._primary_term),
-		],
+		[userId, item.tmdbId, item.mediaType, Number(row._seq_no), Number(row._primary_term)],
 	)
 	// The member changed it in between: the import took nothing away.
-	if (removed.rowcount === 0 && !named)
-		await persistJournal(importId, item, journal)
+	if (removed.rowcount === 0 && !named) await persistJournal(importId, item, journal)
 }
 
-async function scoreSnapshot(
-	userId: string,
-	item: ImportItem,
-): Promise<Snapshot> {
+async function scoreSnapshot(userId: string, item: ImportItem): Promise<Snapshot> {
 	await run("REFRESH TABLE user_score")
 	const row = (
 		await select<{
@@ -174,10 +161,7 @@ async function scoreSnapshot(
 }
 const sameScore = (a: Snapshot, b: Snapshot) =>
 	a.exists === b.exists &&
-	(!a.exists ||
-		(a.score === b.score &&
-			a.review === b.review &&
-			a.updatedAt === b.updatedAt))
+	(!a.exists || (a.score === b.score && a.review === b.review && a.updatedAt === b.updatedAt))
 
 async function persistJournal(
 	importId: string,
@@ -185,10 +169,11 @@ async function persistJournal(
 	journal: Journal,
 ) {
 	const payload = { ...item.payload, journal }
-	await run(
-		"UPDATE doc.user_import_item SET payload = ? WHERE import_id = ? AND row_index = ?",
-		[JSON.stringify(payload), importId, item.index],
-	)
+	await run("UPDATE doc.user_import_item SET payload = ? WHERE import_id = ? AND row_index = ?", [
+		JSON.stringify(payload),
+		importId,
+		item.index,
+	])
 	item.payload = payload
 }
 
@@ -211,27 +196,18 @@ async function applyScoreLike(
 			  }
 			| null
 			| undefined
-		const changedByThisImport = own.some((snapshot) =>
-			sameScore(before, snapshot),
-		)
+		const changedByThisImport = own.some((snapshot) => sameScore(before, snapshot))
 		if (
 			!changedByThisImport &&
 			((preview == null) !== !before.exists ||
-				(preview &&
-					(!before.exists ||
-						preview.seq !== before.seq ||
-						preview.term !== before.term)))
+				(preview && (!before.exists || preview.seq !== before.seq || preview.term !== before.term)))
 		)
 			return "kept"
 		const stamp = new Date().toISOString()
 		const after: Snapshot = {
 			exists: true,
-			score:
-				item.kind === "rating" ? (item.score ?? null) : (before.score ?? null),
-			review:
-				item.kind === "review"
-					? (item.review ?? null)
-					: (before.review ?? null),
+			score: item.kind === "rating" ? (item.score ?? null) : (before.score ?? null),
+			review: item.kind === "review" ? (item.review ?? null) : (before.review ?? null),
 			createdAt: before.createdAt ?? stamp,
 			updatedAt: stamp,
 		}
@@ -239,8 +215,7 @@ async function applyScoreLike(
 		await persistJournal(importId, item, journal)
 	}
 	const now = await scoreSnapshot(userId, item)
-	if (sameScore(now, journal.after))
-		return journal.before.exists ? "updated" : "added"
+	if (sameScore(now, journal.after)) return journal.before.exists ? "updated" : "added"
 	if (!sameScore(now, journal.before)) {
 		if (!own.some((snapshot) => sameScore(now, snapshot))) return "kept"
 		// Another row of this same import landed first (for example a review after a rating write timed out).
@@ -252,10 +227,8 @@ async function applyScoreLike(
 			before: now,
 			after: {
 				exists: true,
-				score:
-					item.kind === "rating" ? (item.score ?? null) : (now.score ?? null),
-				review:
-					item.kind === "review" ? (item.review ?? null) : (now.review ?? null),
+				score: item.kind === "rating" ? (item.score ?? null) : (now.score ?? null),
+				review: item.kind === "review" ? (item.review ?? null) : (now.review ?? null),
 				createdAt: now.createdAt,
 				updatedAt: stamp,
 			},
@@ -291,18 +264,24 @@ async function applyScoreLike(
 			] as Param[],
 		)
 	}
-	return sameScore(await scoreSnapshot(userId, item), journal.after)
-		? journal.before.exists
-			? "updated"
-			: "added"
-		: "failed"
+	const applied = sameScore(await scoreSnapshot(userId, item), journal.after)
+	if (applied && item.tmdbId && item.mediaType)
+		await recordBadgeActivity(userId, [
+			{
+				type: item.mediaType,
+				id: item.tmdbId,
+				source: "import",
+				at: Date.parse(journal.stamp),
+				previous: journal.before.score ?? null,
+				score: journal.after.score ?? null,
+				imported: true,
+				token: importId + ":" + item.index,
+			},
+		])
+	return applied ? (journal.before.exists ? "updated" : "added") : "failed"
 }
 
-async function canApplyWishlistShow(
-	userId: string,
-	item: ImportItem,
-	allowRewatch: boolean,
-) {
+async function canApplyWishlistShow(userId: string, item: ImportItem, allowRewatch: boolean) {
 	if (
 		(!item.wishlistEvidence && !(item.wishlistRewatchChoice && allowRewatch)) ||
 		item.mediaType !== "show" ||
@@ -328,22 +307,13 @@ async function applySet(
 	if (item.kind === "show_status" && item.tmdbId !== null) {
 		const { getShowTracking } = await import("../tracking.server.ts")
 		const copy = await getShowTracking(userId, item.tmdbId)
-		if (!canImportWantToSee(copy.state?.state, copy.log.length > 0))
-			return "kept" as const
+		if (!canImportWantToSee(copy.state?.state, copy.log.length > 0)) return "kept" as const
 	}
 	if (!journal) {
-		await run(
-			`REFRESH TABLE ${table}${table === "user_wishlist" ? ", user_watch_log" : ""}`,
-		)
-		if (
-			table === "user_wishlist" &&
-			!(await canApplyWishlistShow(userId, item, allowRewatch))
-		)
+		await run(`REFRESH TABLE ${table}${table === "user_wishlist" ? ", user_watch_log" : ""}`)
+		if (table === "user_wishlist" && !(await canApplyWishlistShow(userId, item, allowRewatch)))
 			return "kept" as const
-		if (
-			table === "user_wishlist" &&
-			!(item.wishlistRewatchChoice && allowRewatch)
-		) {
+		if (table === "user_wishlist" && !(item.wishlistRewatchChoice && allowRewatch)) {
 			const watched = await select<{ watch_id: string }>(
 				"SELECT watch_id FROM user_watch_log WHERE user_id = ? AND tmdb_id = ? AND media_type = ? LIMIT 1",
 				[userId, item.tmdbId, item.mediaType],
@@ -386,29 +356,18 @@ async function applySet(
 			new Date(own.created_at).toISOString() === journal.after.createdAt &&
 			new Date(own.updated_at).toISOString() === journal.stamp
 		) {
-			if (table === "user_wishlist")
-				await clearNotInterestedForWant(userId, importId, item)
+			if (table === "user_wishlist") await clearNotInterestedForWant(userId, importId, item)
 			return "added" as const
 		}
 		if (own) return "kept" as const
-		if (
-			table === "user_wishlist" &&
-			!(await canApplyWishlistShow(userId, item, allowRewatch))
-		)
+		if (table === "user_wishlist" && !(await canApplyWishlistShow(userId, item, allowRewatch)))
 			return "kept" as const
 	}
 	const createdAt = journal.after.createdAt
-	if (!createdAt)
-		throw new Error("The import set receipt has no creation time.")
+	if (!createdAt) throw new Error("The import set receipt has no creation time.")
 	const result = await run(
 		`INSERT INTO ${table} (user_id,tmdb_id,media_type,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT (user_id,tmdb_id,media_type) DO NOTHING`,
-		[
-			userId,
-			item.tmdbId,
-			item.mediaType,
-			new Date(createdAt),
-			new Date(journal.stamp),
-		],
+		[userId, item.tmdbId, item.mediaType, new Date(createdAt), new Date(journal.stamp)],
 	)
 	if (result.rowcount === 1 && table === "user_wishlist")
 		await clearNotInterestedForWant(userId, importId, item)
@@ -428,10 +387,11 @@ async function markItem(
 			...(item.payload._answer as object),
 			[question]: question === "conflict" ? "source" : "add",
 		}
-		await run(
-			"UPDATE doc.user_import_item SET payload = ? WHERE import_id = ? AND row_index = ?",
-			[JSON.stringify(item.payload), importId, item.index],
-		)
+		await run("UPDATE doc.user_import_item SET payload = ? WHERE import_id = ? AND row_index = ?", [
+			JSON.stringify(item.payload),
+			importId,
+			item.index,
+		])
 	}
 	await run(
 		`UPDATE doc.user_import_item SET apply_state = ?, applied_at = CURRENT_TIMESTAMP${reason ? ", reason = ?" : ""} WHERE import_id = ? AND row_index = ? AND (apply_state IS NULL OR apply_state = 'failed' OR apply_state LIKE 'approved:%')`,
@@ -449,8 +409,7 @@ export async function recount(importId: string) {
 	const rows = await questionStates(importId)
 	const tally = { added: 0, updated: 0, kept: 0, failed: 0, processed: 0 }
 	for (const row of rows) {
-		if (row.apply_state?.startsWith("waiting:"))
-			tally.processed += Number(row.n)
+		if (row.apply_state?.startsWith("waiting:")) tally.processed += Number(row.n)
 		if (row.apply_state && row.apply_state in tally) {
 			const n = Number(row.n)
 			tally[row.apply_state as "added" | "updated" | "kept" | "failed"] += n
@@ -459,32 +418,16 @@ export async function recount(importId: string) {
 	}
 	await run(
 		"UPDATE doc.user_import SET processed = ?, added = ?, updated = ?, kept = ?, failed = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-		[
-			tally.processed,
-			tally.added,
-			tally.updated,
-			tally.kept,
-			tally.failed,
-			importId,
-		],
+		[tally.processed, tally.added, tally.updated, tally.kept, tally.failed, importId],
 	)
 	return { ...tally, states: rows }
 }
 
 /** Hold only untouched rows; retries cannot overwrite a decision or a journal. */
-export async function holdQuestions(
-	userId: string,
-	id: string,
-	options: ImportOptions,
-) {
+export async function holdQuestions(userId: string, id: string, options: ImportOptions) {
 	if (!options.ask?.length) return
 	const held = new Map<ImportQuestion, number[]>()
-	const items = await itemRows(
-		userId,
-		id,
-		false,
-		!options.ask.includes("undated"),
-	)
+	const items = await itemRows(userId, id, false, !options.ask.includes("undated"))
 	const undatedTitles = importUndatedTitles(items, options)
 	for (const item of items) {
 		if (item.applyState != null) continue
@@ -506,11 +449,7 @@ export async function holdQuestions(
 	await recount(id)
 }
 
-async function transitionConflict(
-	id: string,
-	answer: ImportAnswer,
-	indexes: number[] | null,
-) {
+async function transitionConflict(id: string, answer: ImportAnswer, indexes: number[] | null) {
 	let decided = 0
 	for (const batch of indexes ? chunks(indexes, 500) : [null]) {
 		const result = await run(
@@ -536,9 +475,7 @@ export async function transitionWishlistQuestion(
 	let undatedTitles: Set<string> | undefined
 	// Decide watches first, then release dependent intentions only when the title is settled.
 	if (question === "undated")
-		items.sort(
-			(a, b) => Number(b.kind === "watch") - Number(a.kind === "watch"),
-		)
+		items.sort((a, b) => Number(b.kind === "watch") - Number(a.kind === "watch"))
 	for (const item of items) {
 		const dependent = question === "undated" && !isUndatedImportWatch(item)
 		if (
@@ -555,8 +492,7 @@ export async function transitionWishlistQuestion(
 			undatedTitles ??= importUndatedTitles(items, options)
 			if (undatedTitles.has(ref(item))) continue
 		}
-		if (answer !== "leave" || dependent)
-			item.applyState = `approved:${question}`
+		if (answer !== "leave" || dependent) item.applyState = `approved:${question}`
 		const gate =
 			answer === "leave" && !dependent
 				? { kept: true as const, question }
@@ -602,9 +538,7 @@ export async function decideImport(
 			question !== "rewatch" &&
 			question !== "wholeShow" &&
 			question !== "undated") ||
-		!(question === "conflict" ? ["keep", "source"] : ["add", "leave"]).includes(
-			answer,
-		) ||
+		!(question === "conflict" ? ["keep", "source"] : ["add", "leave"]).includes(answer) ||
 		(rows &&
 			(rows.length === 0 ||
 				rows.length > 500 ||
@@ -614,16 +548,10 @@ export async function decideImport(
 	let row = await getImportRow(userId, id)
 	const check = () => {
 		const summary = summarize(row)
-		if (
-			summary.operation !== "apply" ||
-			!["running", "done", "failed"].includes(row.status)
-		)
+		if (summary.operation !== "apply" || !["running", "done", "failed"].includes(row.status))
 			throw new NativeImportError(409, "This import cannot accept answers now.")
 		if (!summary.options?.ask?.includes(question))
-			throw new NativeImportError(
-				400,
-				"This question was not asked for this import.",
-			)
+			throw new NativeImportError(400, "This question was not asked for this import.")
 	}
 	check()
 	// Claim the entry version before any answer, touch, or recount changes it.
@@ -642,24 +570,18 @@ export async function decideImport(
 			check()
 			const options = JSON.parse(row.options ?? "null") as ImportOptions
 			options.answers = { ...options.answers, [question]: answer }
-			if (question === "conflict")
-				options.conflictChoice = answer === "source" ? "source" : "keep"
+			if (question === "conflict") options.conflictChoice = answer === "source" ? "source" : "keep"
 			if (
-				await claim(
-					row,
-					"options = ?, conflict_choice = ?, updated_at = CURRENT_TIMESTAMP",
-					[JSON.stringify(options), options.conflictChoice],
-				)
+				await claim(row, "options = ?, conflict_choice = ?, updated_at = CURRENT_TIMESTAMP", [
+					JSON.stringify(options),
+					options.conflictChoice,
+				])
 			) {
 				saved = true
 				break
 			}
 		}
-		if (!saved)
-			throw new NativeImportError(
-				409,
-				"The import changed. Try your answer again.",
-			)
+		if (!saved) throw new NativeImportError(409, "The import changed. Try your answer again.")
 	}
 	const indexes = rows ? [...new Set(rows)] : null
 	const decided =
@@ -689,10 +611,7 @@ export async function decideImport(
 		)
 		await refreshItems()
 	}
-	await run(
-		"UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-		[id],
-	)
+	await run("UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [id])
 	await recount(id)
 	row = await getImportRow(userId, id)
 	if (ownsStalledRun) {
@@ -702,10 +621,7 @@ export async function decideImport(
 	} else if (row.status === "done" || row.status === "failed") {
 		const pending = await itemRows(userId, id, true)
 		if (
-			pending.some(
-				(item) =>
-					item.applyState == null || item.applyState?.startsWith("approved:"),
-			)
+			pending.some((item) => item.applyState == null || item.applyState?.startsWith("approved:"))
 		) {
 			if (
 				await claim(
@@ -735,11 +651,7 @@ export async function decideImport(
 	return { import: await getImport(userId, id), decided }
 }
 
-async function applyRunStored(
-	userId: string,
-	id: string,
-	initialOptions: ImportOptions,
-) {
+async function applyRunStored(userId: string, id: string, initialOptions: ImportOptions) {
 	if (activeRuns.has(id)) return
 	activeRuns.add(id)
 	let beat: NodeJS.Timeout | undefined
@@ -747,8 +659,7 @@ async function applyRunStored(
 	try {
 		while (true) {
 			const options = JSON.parse(
-				(await getImportRow(userId, id)).options ??
-					JSON.stringify(initialOptions),
+				(await getImportRow(userId, id)).options ?? JSON.stringify(initialOptions),
 			) as ImportOptions
 			// Repair an answer racing the confirm hold, or a crash after saving the answer.
 			if (options.ask?.includes("conflict") && options.answers?.conflict) {
@@ -757,38 +668,19 @@ async function applyRunStored(
 			}
 			beat = setInterval(() => {
 				heartbeat = heartbeat.then(() =>
-					run(
-						"UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-						[id],
-					).catch(() => null),
+					run("UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [id]).catch(
+						() => null,
+					),
 				)
 			}, HEARTBEAT_MS)
 			beat.unref()
 			await holdQuestions(userId, id, options)
 			for (const question of ["undated", "wholeShow", "rewatch"] as const) {
 				const answer = options.answers?.[question]
-				if (
-					question === "undated" &&
-					options.ask?.includes(question) &&
-					!answer
-				)
-					await transitionWishlistQuestion(
-						userId,
-						id,
-						question,
-						"add",
-						[],
-						options,
-					)
+				if (question === "undated" && options.ask?.includes(question) && !answer)
+					await transitionWishlistQuestion(userId, id, question, "add", [], options)
 				if (options.ask?.includes(question) && answer)
-					await transitionWishlistQuestion(
-						userId,
-						id,
-						question,
-						answer,
-						null,
-						options,
-					)
+					await transitionWishlistQuestion(userId, id, question, answer, null, options)
 			}
 			await refreshItems()
 			const pending = await itemRows(userId, id, true)
@@ -797,10 +689,7 @@ async function applyRunStored(
 			for (const item of allItems) {
 				const journal = item.payload.journal as Journal | undefined
 				if (journal && (item.kind === "rating" || item.kind === "review"))
-					ownScores.set(ref(item), [
-						...(ownScores.get(ref(item)) ?? []),
-						journal.after,
-					])
+					ownScores.set(ref(item), [...(ownScores.get(ref(item)) ?? []), journal.after])
 			}
 			const undatedTitles = importUndatedTitles(allItems, options)
 			const watchRefs = new Set(
@@ -845,24 +734,14 @@ async function applyRunStored(
 						continue
 					} else if (isWant(item) && watchRefs.has(ref(item))) state = "kept"
 					else if (item.kind === "rating" || item.kind === "review") {
-						state = await applyScoreLike(
-							userId,
-							id,
-							item,
-							ownScores.get(ref(item)) ?? [],
-						)
+						state = await applyScoreLike(userId, id, item, ownScores.get(ref(item)) ?? [])
 						const journal = item.payload.journal as Journal | undefined
 						if (journal)
-							ownScores.set(ref(item), [
-								...(ownScores.get(ref(item)) ?? []),
-								journal.after,
-							])
+							ownScores.set(ref(item), [...(ownScores.get(ref(item)) ?? []), journal.after])
 					} else if (item.kind === "episode_rating")
 						state = await applyImportedEpisodeScore(userId, id, item)
 					else if (item.kind === "list") {
-						const { applyImportedList } = await import(
-							"./custom-list-apply.server.ts"
-						)
+						const { applyImportedList } = await import("./custom-list-apply.server.ts")
 						state = await applyImportedList(userId, id, item)
 					} else if (isWant(item))
 						state = await applySet(
@@ -875,8 +754,7 @@ async function applyRunStored(
 					else if (item.kind === "favorite")
 						state = await applySet(userId, id, item, "user_favorite")
 					// Watch rows are applied by the tracking phase below. Until a plan is available, leave them pending.
-					else if (item.kind === "watch" || item.kind === "show_status")
-						continue
+					else if (item.kind === "watch" || item.kind === "show_status") continue
 				} catch {
 					state = "failed"
 				}
@@ -924,17 +802,14 @@ async function applyRunStored(
 				(item) => item.kind === "episode_rating",
 			)
 			if (scoredEpisodes.length) {
-				const { markImportedEpisodesWatched } = await import(
-					"./episode-score-watches.server.ts"
-				)
+				const { markImportedEpisodesWatched } = await import("./episode-score-watches.server.ts")
 				await markImportedEpisodesWatched(
 					userId,
 					id,
 					(await getImportRow(userId, id)).source as ImportSource,
 					scoredEpisodes.map((item) => ({
 						...item,
-						applied:
-							item.applyState === "added" || item.applyState === "updated",
+						applied: item.applyState === "added" || item.applyState === "updated",
 					})),
 				)
 			}
@@ -987,9 +862,7 @@ async function applyRunStored(
 					"status = ?, finished_at = COALESCE(finished_at, CURRENT_TIMESTAMP), updated_at = CURRENT_TIMESTAMP, error = ?",
 					[
 						failed ? "failed" : "done",
-						failed
-							? "Some rows could not be applied. Try again to finish the import."
-							: null,
+						failed ? "Some rows could not be applied. Try again to finish the import." : null,
 					],
 				))
 			)
@@ -1018,18 +891,12 @@ export async function confirmImport(
 ): Promise<ImportSummary> {
 	const row = await getImportRow(userId, id)
 	if (row.source === "tvtime" && row.status === "preview")
-		await (await import("./resolution-runtime.server.ts")).cancelResolution(
-			userId,
-			id,
-		)
+		await (await import("./resolution-runtime.server.ts")).cancelResolution(userId, id)
 	const stored = row.options
 		? (JSON.parse(row.options) as ImportOptions & { direction?: string })
 		: null
 	if (stored?.direction === "undo")
-		throw new NativeImportError(
-			409,
-			"This import is being undone. Try undo again to resume it.",
-		)
+		throw new NativeImportError(409, "This import is being undone. Try undo again to resume it.")
 	const effectiveOptions = stored
 		? {
 				kinds: stored.kinds,
@@ -1043,9 +910,7 @@ export async function confirmImport(
 		: options
 	const response = () =>
 		stored?.ask
-			? import("./service.server.ts").then((service) =>
-					service.getImport(userId, id),
-				)
+			? import("./service.server.ts").then((service) => service.getImport(userId, id))
 			: Promise.resolve(summarize(row))
 	if (row.status === "done" || row.status === "undone") return response()
 	if (row.status === "running" && !summarize(row).stalled) return response()
@@ -1053,10 +918,7 @@ export async function confirmImport(
 	const started = await claim(
 		row,
 		"status = 'running', options = ?, conflict_choice = ?, confirmed_at = COALESCE(confirmed_at,CURRENT_TIMESTAMP), finished_at = NULL, updated_at = CURRENT_TIMESTAMP, error = NULL",
-		[
-			JSON.stringify({ ...effectiveOptions, direction: "apply" }),
-			effectiveOptions.conflictChoice,
-		],
+		[JSON.stringify({ ...effectiveOptions, direction: "apply" }), effectiveOptions.conflictChoice],
 	)
 	if (started) {
 		await holdQuestions(userId, id, effectiveOptions)
@@ -1071,11 +933,7 @@ export async function confirmImport(
 type UndoItem = Awaited<ReturnType<typeof itemRows>>[number]
 
 /** Takes back one rating or review row. It is left as it is when the member changed it after the import. */
-async function undoScore(
-	userId: string,
-	importId: string,
-	item: UndoItem,
-): Promise<UndoOutcome> {
+async function undoScore(userId: string, importId: string, item: UndoItem): Promise<UndoOutcome> {
 	const journal = item.payload.journal as Journal | undefined
 	if (!journal) return "not_restored"
 	const current = await scoreSnapshot(userId, item)
@@ -1092,10 +950,7 @@ async function undoScore(
 	if (!sameScore(current, journal.after)) return "left"
 	if (current.seq === undefined || current.term === undefined) return "left"
 	// An older journal without the earlier dates can't put the earlier rating back exactly.
-	if (
-		journal.before.exists &&
-		(!journal.before.createdAt || !journal.before.updatedAt)
-	)
+	if (journal.before.exists && (!journal.before.createdAt || !journal.before.updatedAt))
 		return "not_restored"
 	await recordUndo(importId, item.index, "reverting")
 	let result: { rowcount?: number }
@@ -1122,6 +977,19 @@ async function undoScore(
 			],
 		)
 	}
+	if (result.rowcount && item.tmdbId && item.mediaType)
+		await recordBadgeActivity(userId, [
+			{
+				type: item.mediaType,
+				id: item.tmdbId,
+				source: "undo",
+				at: Date.now(),
+				previous: journal.after.score ?? null,
+				score: journal.before.score ?? null,
+				imported: true,
+				token: importId + ":" + item.index,
+			},
+		])
 	if (result.rowcount)
 		captureProductEvent(
 			userId,
@@ -1138,9 +1006,7 @@ async function undoScore(
 				import_id: importId,
 			},
 			{
-				uuid: eventUuid(
-					`import-undo-score:${userId}:${importId}:${item.index}`,
-				),
+				uuid: eventUuid(`import-undo-score:${userId}:${importId}:${item.index}`),
 			},
 		)
 	return result.rowcount === 0 ? "left" : "reverted"
@@ -1177,37 +1043,22 @@ async function undoSet(
 	await recordUndo(importId, item.index, "reverting")
 	const result = await run(
 		`DELETE FROM ${table} WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?`,
-		[
-			userId,
-			item.tmdbId,
-			item.mediaType,
-			Number(current._seq_no),
-			Number(current._primary_term),
-		],
+		[userId, item.tmdbId, item.mediaType, Number(current._seq_no), Number(current._primary_term)],
 	)
 	return result.rowcount === 0 ? "left" : "reverted"
 }
 
-async function undoImportStored(
-	userId: string,
-	id: string,
-): Promise<ImportSummary> {
+async function undoImportStored(userId: string, id: string): Promise<ImportSummary> {
 	const row = await getImportRow(userId, id)
 	if (row.status === "undone") return summarize(row)
 	const stored = row.options
 		? (JSON.parse(row.options) as ImportOptions & { direction?: string })
 		: null
-	if (
-		row.status === "running" &&
-		stored?.direction === "undo" &&
-		!summarize(row).stalled
-	)
+	if (row.status === "running" && stored?.direction === "undo" && !summarize(row).stalled)
 		return summarize(row)
 	if (
 		row.status !== "done" &&
-		!(
-			["failed", "running"].includes(row.status) && stored?.direction === "undo"
-		)
+		!(["failed", "running"].includes(row.status) && stored?.direction === "undo")
 	)
 		throw new NativeImportError(409, "Only a finished import can be undone.")
 	if (
@@ -1226,27 +1077,20 @@ async function undoImportStored(
 	activeRuns.add(id)
 	const beat = setInterval(
 		() =>
-			void run(
-				"UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-				[id],
-			).catch(() => null),
+			void run("UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [
+				id,
+			]).catch(() => null),
 		HEARTBEAT_MS,
 	)
 	beat.unref()
 	try {
 		const items = await itemRows(userId, id)
 		// Newest first: the episode scores' watches were recorded after the file's own watches.
-		const scoredEpisodes = items.filter(
-			(item) => item.kind === "episode_rating",
-		)
-		const multiPass = summarize(
-			await getImportRow(userId, id),
-		).options?.ask?.includes("undated")
+		const scoredEpisodes = items.filter((item) => item.kind === "episode_rating")
+		const multiPass = summarize(await getImportRow(userId, id)).options?.ask?.includes("undated")
 		const scoreRows = scoredEpisodes.map((item) => ({ ...item, applied: true }))
 		const undoScoreWatches = async (after?: number) => {
-			const { undoImportedEpisodeWatches } = await import(
-				"./episode-score-watches.server.ts"
-			)
+			const { undoImportedEpisodeWatches } = await import("./episode-score-watches.server.ts")
 			await undoImportedEpisodeWatches(userId, id, scoreRows, after)
 		}
 		if (scoredEpisodes.length && !multiPass) await undoScoreWatches()
@@ -1270,8 +1114,7 @@ async function undoImportStored(
 			const aStamp = (a.payload.journal as Journal | undefined)?.stamp
 			const bStamp = (b.payload.journal as Journal | undefined)?.stamp
 			return (
-				(bStamp ? Date.parse(bStamp) : 0) - (aStamp ? Date.parse(aStamp) : 0) ||
-				b.index - a.index
+				(bStamp ? Date.parse(bStamp) : 0) - (aStamp ? Date.parse(aStamp) : 0) || b.index - a.index
 			)
 		})
 		for (const item of undoOrder) {
@@ -1287,22 +1130,14 @@ async function undoImportStored(
 			else if (item.kind === "episode_rating")
 				outcome = await undoImportedEpisodeScore(userId, id, item)
 			else if (item.kind === "list") {
-				const { undoImportedList } = await import(
-					"./custom-list-apply.server.ts"
-				)
+				const { undoImportedList } = await import("./custom-list-apply.server.ts")
 				outcome = await undoImportedList(userId, id, item)
 			} else if (isWant(item) || item.kind === "favorite")
-				outcome = await undoSet(
-					userId,
-					id,
-					item,
-					isWant(item) ? "user_wishlist" : "user_favorite",
-				)
+				outcome = await undoSet(userId, id, item, isWant(item) ? "user_wishlist" : "user_favorite")
 			if (outcome) await recordUndo(id, item.index, outcome)
 		}
 		const movieRatings = items.filter(
-			(x) =>
-				x.kind === "rating" && x.mediaType === "movie" && x.tmdbId !== null,
+			(x) => x.kind === "rating" && x.mediaType === "movie" && x.tmdbId !== null,
 		)
 		await ratingEffects(
 			userId,
@@ -1312,9 +1147,7 @@ async function undoImportStored(
 			(row.source === "wishlist" || row.source === "plex") &&
 			items.some((item) => item.kind === "watch" || item.kind === "show_status")
 		) {
-			const { restoreAppliedImportIntentions } = await import(
-				"./watch-items.server.ts"
-			)
+			const { restoreAppliedImportIntentions } = await import("./watch-items.server.ts")
 			await restoreAppliedImportIntentions(userId, id)
 		}
 		await run(
@@ -1361,44 +1194,41 @@ async function applyRun(userId: string, id: string, options: ImportOptions) {
 		const row = await getImportRow(userId, id)
 		if (row.status !== "running" || summarize(row).operation !== "apply") return
 	}
-	const task = withProductContext(
-		{ origin: "import", import_id: id, batch_id: id },
-		async () => {
-			captureProductEvent(
-				userId,
-				"import started",
-				{ import_id: id },
-				{ uuid: eventUuid(`import:${userId}:${id}:started`) },
-			)
+	const task = withProductContext({ origin: "import", import_id: id, batch_id: id }, async () => {
+		captureProductEvent(
+			userId,
+			"import started",
+			{ import_id: id },
+			{ uuid: eventUuid(`import:${userId}:${id}:started`) },
+		)
+		try {
+			return await applyRunStored(userId, id, options)
+		} finally {
 			try {
-				return await applyRunStored(userId, id, options)
-			} finally {
-				try {
-					const row = await getImportRow(userId, id)
-					if (row.status === "done" || row.status === "failed")
-						captureProductEvent(
-							userId,
-							row.status === "done" ? "import completed" : "import failed",
-							{
-								import_id: id,
-								import_source: row.source,
-								added: row.added,
-								updated: row.updated,
-								kept: row.kept,
-								failed: row.failed,
-							},
-							{
-								uuid: eventUuid(
-									`import:${userId}:${id}:${row.status}:${row.finished_at ?? row.updated_at}`,
-								),
-							},
-						)
-				} catch {
-					/* An analytics read must not change an import's outcome. */
-				}
+				const row = await getImportRow(userId, id)
+				if (row.status === "done" || row.status === "failed")
+					captureProductEvent(
+						userId,
+						row.status === "done" ? "import completed" : "import failed",
+						{
+							import_id: id,
+							import_source: row.source,
+							added: row.added,
+							updated: row.updated,
+							kept: row.kept,
+							failed: row.failed,
+						},
+						{
+							uuid: eventUuid(
+								`import:${userId}:${id}:${row.status}:${row.finished_at ?? row.updated_at}`,
+							),
+						},
+					)
+			} catch {
+				/* An analytics read must not change an import's outcome. */
 			}
-		},
-	)
+		}
+	})
 	localRuns.set(id, task)
 	try {
 		await task
@@ -1408,8 +1238,7 @@ async function applyRun(userId: string, id: string, options: ImportOptions) {
 }
 
 export async function undoImport(userId: string, importId: string) {
-	return withProductContext(
-		{ origin: "undo", import_id: importId, batch_id: importId },
-		() => undoImportStored(userId, importId),
+	return withProductContext({ origin: "undo", import_id: importId, batch_id: importId }, () =>
+		undoImportStored(userId, importId),
 	)
 }

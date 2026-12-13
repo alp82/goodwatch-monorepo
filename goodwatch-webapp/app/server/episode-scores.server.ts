@@ -1,3 +1,4 @@
+import { record as recordBadgeActivity } from "./badges/record.server.ts"
 // A member's season and episode scores (#759), from the Episodes section of a show page, and the parts imports keep
 // (domain/episode-scores.ts). They live in `user_episode_score`, never in `user_score`: nothing here marks taste
 // changed, changes a fingerprint or a recommendation.
@@ -49,16 +50,13 @@ interface EpisodeScoreWatches {
 	): Promise<string | null>
 }
 const liveWatches: EpisodeScoreWatches = {
-	mark: async (...args) =>
-		(await import("./tracking.server.ts")).markScoredEpisodeWatched(...args),
+	mark: async (...args) => (await import("./tracking.server.ts")).markScoredEpisodeWatched(...args),
 	remove: async (...args) =>
 		(await import("./tracking.server.ts")).removeScoredEpisodeWatch(...args),
 }
 let watches: EpisodeScoreWatches = liveWatches
 /** Test-only tracking boundary. Passing no value restores the live writer. */
-export const setEpisodeScoreWatchesForTest = (
-	replacement?: EpisodeScoreWatches,
-) => {
+export const setEpisodeScoreWatchesForTest = (replacement?: EpisodeScoreWatches) => {
 	watches = replacement ?? liveWatches
 }
 
@@ -71,10 +69,7 @@ async function followWatch<T>(
 	try {
 		return await change()
 	} catch (error) {
-		console.error(
-			`Episode score: the watch of episode ${episodeTmdbId} wasn't ${what}`,
-			error,
-		)
+		console.error(`Episode score: the watch of episode ${episodeTmdbId} wasn't ${what}`, error)
 		return null
 	}
 }
@@ -103,13 +98,8 @@ export class EpisodeScoreGone extends EpisodeScoreTargetError {
 }
 
 export function isMissingEpisodeScoreTable(error: unknown): boolean {
-	const message = String(
-		(error as { message?: unknown } | null)?.message ?? error,
-	)
-	return (
-		/RelationUnknown|SchemaUnknown/.test(message) &&
-		message.includes("user_episode_score")
-	)
+	const message = String((error as { message?: unknown } | null)?.message ?? error)
+	return /RelationUnknown|SchemaUnknown/.test(message) && message.includes("user_episode_score")
 }
 
 export interface EpisodeScoreRow {
@@ -134,9 +124,7 @@ const parseRanges = (value: string | null): EpisodeScoreRange[] => {
 }
 
 /** A stored row as the page and the API read it; null for a row that can't be read. */
-export function episodeScoreFromRow(
-	row: EpisodeScoreRow,
-): MemberEpisodeScore | null {
+export function episodeScoreFromRow(row: EpisodeScoreRow): MemberEpisodeScore | null {
 	const common = {
 		key: row.score_key,
 		score: Number(row.score),
@@ -156,9 +144,7 @@ export function episodeScoreFromRow(
 					...common,
 				}
 	const ranges = parseRanges(row.ranges)
-	return ranges.length
-		? { scope: "part", season: ranges[0].season, ranges, ...common }
-		: null
+	return ranges.length ? { scope: "part", season: ranges[0].season, ranges, ...common } : null
 }
 
 /** The member's scores for parts of one show; none before the migration. */
@@ -213,9 +199,7 @@ async function resolveTarget(
 			[showId, target.season],
 		)
 		if (!found.length)
-			throw new EpisodeScoreTargetError(
-				"That season isn't in this show's episode list.",
-			)
+			throw new EpisodeScoreTargetError("That season isn't in this show's episode list.")
 		return { scope: "season", season: target.season }
 	}
 	const [episode] = await db.select<{
@@ -226,10 +210,7 @@ async function resolveTarget(
 		"SELECT tmdb_id, season_number, episode_number FROM episode WHERE show_id = ? AND tmdb_id = ? AND removed_at IS NULL LIMIT 1",
 		[showId, target.episodeTmdbId],
 	)
-	if (!episode)
-		throw new EpisodeScoreTargetError(
-			"That episode isn't in this show's episode list.",
-		)
+	if (!episode) throw new EpisodeScoreTargetError("That episode isn't in this show's episode list.")
 	return {
 		scope: "episode",
 		season: Number(episode.season_number),
@@ -304,6 +285,10 @@ export async function setEpisodeScore(
 				"DELETE FROM user_episode_score WHERE user_id = ? AND tmdb_id = ? AND score_key = ?",
 				[userId, show, key],
 			)
+			if (removed.rowcount && db === liveDb)
+				await recordBadgeActivity(userId, [
+					{ type: "show", id: show, part: key, at: Date.now(), source: "episode", score, previous },
+				])
 			const watchRemoved =
 				target.scope === "episode"
 					? await followWatch("removed", target.episodeTmdbId, () =>
@@ -354,6 +339,10 @@ export async function setEpisodeScore(
 				now,
 			],
 		)
+		if (db === liveDb)
+			await recordBadgeActivity(userId, [
+				{ type: "show", id: show, part: key, at: Date.now(), source: "episode", score, previous },
+			])
 		const watchAdded =
 			target.scope === "episode"
 				? await recordScoreWatch(userId, show, key, target.episodeTmdbId)
@@ -368,9 +357,7 @@ export async function setEpisodeScore(
 				updatedAt: now.toISOString(),
 			},
 			previous,
-			...(watchAdded
-				? { watchAdded: watchAdded.watchId, watchAddedAt: watchAdded.createdAt }
-				: {}),
+			...(watchAdded ? { watchAdded: watchAdded.watchId, watchAddedAt: watchAdded.createdAt } : {}),
 		}
 	} catch (error) {
 		if (isMissingEpisodeScoreTable(error)) throw new EpisodeScoresUnavailable()
@@ -380,9 +367,7 @@ export async function setEpisodeScore(
 
 /** A part's key as the store writes it: "p:s1e1-12", ranges joined by commas. */
 export const isPartScoreKey = (value: unknown): value is string =>
-	typeof value === "string" &&
-	value.length <= 400 &&
-	/^p:s\d+e\d+-\d+(,s\d+e\d+-\d+)*$/.test(value)
+	typeof value === "string" && value.length <= 400 && /^p:s\d+e\d+-\d+(,s\d+e\d+-\d+)*$/.test(value)
 
 /**
  * Changes or clears a part score an import brought, such as an anime cour's (S1 E1–12). Only imports create parts:
@@ -411,6 +396,18 @@ export async function setPartScore(
 				"DELETE FROM user_episode_score WHERE user_id = ? AND tmdb_id = ? AND score_key = ?",
 				[userId, show, key],
 			)
+			if (removed.rowcount && db === liveDb)
+				await recordBadgeActivity(userId, [
+					{
+						type: "show",
+						id: show,
+						part: key,
+						at: Date.now(),
+						source: "episode",
+						score,
+						previous: stored.score,
+					},
+				])
 			return {
 				status: removed.rowcount ? "cleared" : "unchanged",
 				score: null,
@@ -424,6 +421,19 @@ export async function setPartScore(
 		)
 		// Removed between the read and the write: nothing was saved.
 		if (!updated.rowcount) throw new EpisodeScoreGone()
+		if (db === liveDb)
+			await recordBadgeActivity(userId, [
+				{
+					type: "show",
+					id: show,
+					part: key,
+					at: Date.now(),
+					source: "episode",
+					score,
+					previous: stored.score,
+				},
+			])
+
 		return {
 			status: "saved",
 			score: { ...stored, score, updatedAt: now.toISOString() },
@@ -468,8 +478,7 @@ export async function restoreEpisodeScore(
 			"SELECT score, updated_at, _seq_no, _primary_term FROM user_episode_score WHERE user_id = ? AND tmdb_id = ? AND score_key = ?",
 			[userId, show, key],
 		)
-		if (restore === null ? !row : row && Number(row.score) === restore)
-			return "already"
+		if (restore === null ? !row : row && Number(row.score) === restore) return "already"
 		if (
 			!row ||
 			Number(row.score) !== expected.score ||
@@ -487,6 +496,18 @@ export async function restoreEpisodeScore(
 						"UPDATE user_episode_score SET score = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND score_key = ? AND _seq_no = ? AND _primary_term = ?",
 						[restore, new Date(), userId, show, key, ...version],
 					)
+		if (result.rowcount && db === liveDb)
+			await recordBadgeActivity(userId, [
+				{
+					type: "show",
+					id: show,
+					part: key,
+					at: Date.now(),
+					source: "undo",
+					score: restore,
+					previous: expected.score,
+				},
+			])
 		return result.rowcount ? "restored" : "changed"
 	} catch (error) {
 		if (isMissingEpisodeScoreTable(error)) throw new EpisodeScoresUnavailable()

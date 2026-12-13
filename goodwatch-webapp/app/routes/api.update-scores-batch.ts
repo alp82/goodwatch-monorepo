@@ -33,8 +33,7 @@ const isItem = (value: unknown): value is Item => {
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-	if (request.method !== "POST")
-		return json({ error: "Send a POST" }, { status: 405, headers })
+	if (request.method !== "POST") return json({ error: "Send a POST" }, { status: 405, headers })
 	const userId = await getUserIdFromRequest({ request })
 	if (!userId) return json({ error: "Sign in" }, { status: 401, headers })
 	const body = (await request.json().catch(() => null)) as { items?: unknown } | null
@@ -45,13 +44,18 @@ export async function action({ request }: ActionFunctionArgs) {
 			{ status: 400, headers },
 		)
 	// A few titles at a time: each write settles its own title's tracking rows, so titles don't wait on each other.
-	const results: { tmdb_id: number; media_type: string; status: "success" | "failed" }[] = new Array(items.length)
+	const results: { tmdb_id: number; media_type: string; status: "success" | "failed" }[] =
+		new Array(items.length)
 	let next = 0
 	const worker = async () => {
 		while (next < items.length) {
 			const at = next++
 			const item = items[at]
-			const { status } = await updateScores({ ...item, user_id: userId }).catch(() => ({
+			const { status } = await updateScores({
+				...item,
+				source: "library_batch",
+				user_id: userId,
+			}).catch(() => ({
 				status: "failed" as const,
 			}))
 			results[at] = { tmdb_id: item.tmdb_id, media_type: item.media_type, status }

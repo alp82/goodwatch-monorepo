@@ -1,3 +1,4 @@
+import { badgeSurface } from "../badges/record.server.ts"
 import type { TitleWrite } from "../mcp/title-write.server.ts"
 import { MAX_BATCH_ITEMS } from "../mcp/batch.server.ts"
 import { WRITE_ITEM_WINDOWS } from "../mcp/write-budget.ts"
@@ -9,17 +10,8 @@ import type { RateVerdict, RateWindow } from "../rate-limit.server.ts"
 type Data = Record<string, unknown>
 interface Ports {
 	receipt(userId: string, actionId: string): Promise<Data | null>
-	write(
-		userId: string,
-		origin: string,
-		name: WriteToolName,
-		args: WriteArgs,
-	): Promise<Data>
-	take(
-		userId: string,
-		windows: RateWindow[],
-		cost: number,
-	): Promise<RateVerdict>
+	write(userId: string, origin: string, name: WriteToolName, args: WriteArgs): Promise<Data>
+	take(userId: string, windows: RateWindow[], cost: number): Promise<RateVerdict>
 }
 /** Uses the same member budget and durable receipts as MCP, without its transport switches. */
 export function createDiscordWriter(ports: Ports) {
@@ -50,10 +42,7 @@ export function createDiscordWriter(ports: Ports) {
 			MAX_BATCH_ITEMS,
 		)
 		if (undoItems !== undefined) count = undoItems
-		if (
-			name === "log_watch" &&
-			args.items?.some((item) => item.title_id?.startsWith("show:"))
-		)
+		if (name === "log_watch" && args.items?.some((item) => item.title_id?.startsWith("show:")))
 			count = HEAVY_WRITE_COST
 		const budget = await ports.take(userId, WRITE_ITEM_WINDOWS, count)
 		if (!budget.allowed)
@@ -65,50 +54,33 @@ export function createDiscordWriter(ports: Ports) {
 	}
 }
 export const discordWrite = createDiscordWriter({
-	receipt: async (...args) =>
-		(await import("../mcp/actions.server.ts")).readActionResult(...args),
+	receipt: async (...args) => (await import("../mcp/actions.server.ts")).readActionResult(...args),
 	write: async (...args) => {
-		const { writeMemberTool, liveWritePorts } = await import(
-			"../mcp/writes.server.ts"
-		)
-		return writeMemberTool(...args, {
-			...liveWritePorts,
-			applyTitleWrite: async (
-				userId,
-				origin,
-				name,
-				input,
-				title,
-				before,
-				actionId,
-			) => {
-				if (
-					name !== "log_watch" ||
-					title.media_type !== "show" ||
-					input.season !== undefined ||
-					input.episode !== undefined
-				)
-					return liveWritePorts.applyTitleWrite(
-						userId,
-						origin,
-						name,
-						input,
-						title,
-						before,
-						actionId,
+		const { writeMemberTool, liveWritePorts } = await import("../mcp/writes.server.ts")
+		return badgeSurface.run("discord", () =>
+			writeMemberTool(...args, {
+				...liveWritePorts,
+				applyTitleWrite: async (userId, origin, name, input, title, before, actionId) => {
+					if (
+						name !== "log_watch" ||
+						title.media_type !== "show" ||
+						input.season !== undefined ||
+						input.episode !== undefined
 					)
-				const { applyShowTrackingAction } = await import(
-					"../show-tracking.server.ts"
-				)
-				return logShowWatch(
-					applyShowTrackingAction,
-					userId,
-					title.tmdb_id,
-					actionId,
-					input.date!,
-				)
-			},
-		})
+						return liveWritePorts.applyTitleWrite(
+							userId,
+							origin,
+							name,
+							input,
+							title,
+							before,
+							actionId,
+						)
+					const { applyShowTrackingAction } = await import("../show-tracking.server.ts")
+					return logShowWatch(applyShowTrackingAction, userId, title.tmdb_id, actionId, input.date!)
+				},
+			}),
+		)
 	},
 	take: async (userId, windows, cost) =>
 		(await import("../rate-limit.server.ts")).rateLimiter.take(
@@ -135,15 +107,13 @@ export async function logShowWatch(
 		actionId,
 		event: { type: "pressSeen", today: day },
 	})
-	if (result.status !== "applied")
-		return { refused: result.refused ?? "Could not log this show." }
+	if (result.status !== "applied") return { refused: result.refused ?? "Could not log this show." }
 	if (result.rows.length) {
 		const dated = await apply(userId, {
 			id: titleId,
 			event: { type: "setGroupDate", group: actionId, day },
 		})
-		if (dated.status !== "applied")
-			throw new Error("Could not date the show's watches")
+		if (dated.status !== "applied") throw new Error("Could not date the show's watches")
 	}
 	return { removedWatchId: null, event: "pressSeen" }
 }

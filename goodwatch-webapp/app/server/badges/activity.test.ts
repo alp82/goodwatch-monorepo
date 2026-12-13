@@ -1,0 +1,29 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { bulkMinutes, receipt, votes } from "./activity.ts"
+test("60 successful writes in a UTC minute silence the whole minute, retries count once", () => {
+	const rows = Array.from({ length: 60 }, (_, i) => ({ id: String(i), at: 59999, score: 7 }))
+	assert.deepEqual([...bulkMinutes([...rows.slice(1), rows[1], { ...rows[0], at: 60000 }])], [])
+	assert.deepEqual([...bulkMinutes(rows)], [0])
+})
+test("source votes use the largest source, ignoring missing data", () => {
+	assert.deepEqual(votes([null, 35, 0, 20]), { maxVotes: 35, sources: 2 })
+	assert.equal(votes([]).maxVotes, null)
+})
+test("write receipt distinguishes restoration from import and keeps retries stable", () => {
+	const row = { type: "movie", id: 12, at: 1, source: "import", score: 7 }
+	assert.equal(receipt({ ...row }), receipt(row))
+	assert.notEqual(receipt(row), receipt({ ...row, source: "undo" }))
+})
+import { classify } from "./activity.ts"
+test("bulk and imports are private credit only, including the first score of a batch", () => {
+	const rows = Array.from({ length: 60 }, (_, id) => ({
+		id,
+		type: "show",
+		source: "web",
+		score: 7,
+		at: 1,
+	}))
+	assert.ok(classify([...rows, { ...rows[0], at: 90000, imported: true }]).every((r) => r.quiet))
+	assert.equal(classify(rows.slice(1))[0].quiet, false)
+})

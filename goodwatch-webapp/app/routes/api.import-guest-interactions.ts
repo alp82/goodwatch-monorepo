@@ -1,3 +1,4 @@
+import { record as recordBadgeActivity } from "../server/badges/record.server.ts"
 import {
 	analyticsAction,
 	withProductContext,
@@ -8,21 +9,14 @@ import {
 	readMediaPreferences,
 	writeMediaPreferences,
 } from "~/server/media-preferences-store.server"
-import {
-	json,
-	type LoaderFunctionArgs,
-	type ActionFunctionArgs,
-} from "@remix-run/node"
+import { json, type LoaderFunctionArgs, type ActionFunctionArgs } from "@remix-run/node"
 import { z } from "zod"
 import { getAuthFromRequest } from "~/utils/auth"
 import { execute, query, upsert } from "~/utils/crate"
 import { canonicalTitleId } from "~/utils/title-identity"
 import { resetGuestImportCaches } from "~/server/guest-import.server"
 import { updateNotInterested } from "~/server/not-interested.server"
-import {
-	readNotInterested,
-	clearNotInterested,
-} from "~/server/not-interested-store.server"
+import { readNotInterested, clearNotInterested } from "~/server/not-interested-store.server"
 import { applyTrackingEvent } from "~/server/tracking.server"
 import { getUserData } from "~/server/userData.server"
 
@@ -40,12 +34,10 @@ const changeSchema = z
 			(["score", "plan", "skip", "not-interested"].includes(c.kind) &&
 				(!c.tmdb_id || !c.media_type)) ||
 			(c.kind === "score" &&
-				(!/^(10|[1-9])$/.test(c.value) ||
-					(c.before !== null && !/^(10|[1-9])$/.test(c.before)))) ||
+				(!/^(10|[1-9])$/.test(c.value) || (c.before !== null && !/^(10|[1-9])$/.test(c.before)))) ||
 			(c.kind === "country" && !/^[A-Z]{2}$/.test(c.value)) ||
 			(c.kind === "services" && !/^(\d+(,\d+)*)?$/.test(c.value))
-		if (invalid)
-			ctx.addIssue({ code: "custom", message: "Invalid selected change" })
+		if (invalid) ctx.addIssue({ code: "custom", message: "Invalid selected change" })
 	})
 const requestSchema = z.object({
 	id: z.string().uuid(),
@@ -55,10 +47,7 @@ const requestSchema = z.object({
 type Change = z.infer<typeof changeSchema>
 type Journal = { changes: Change[]; completed: string[]; done: boolean }
 const wait = () => new Promise((resolve) => setTimeout(resolve, 250))
-async function visible<T>(
-	read: () => Promise<T>,
-	matches: (value: T) => boolean,
-): Promise<T> {
+async function visible<T>(read: () => Promise<T>, matches: (value: T) => boolean): Promise<T> {
 	for (let attempt = 0; attempt < 24; attempt++) {
 		const value = await read()
 		if (matches(value)) return value
@@ -140,46 +129,34 @@ async function saveJournal(
 	)
 }
 async function persistChange(userId: string, c: Change, transferId: string) {
-	return withProductContext(
-		{ origin: "guest_transfer", batch_id: transferId },
-		async () => {
-			await persistChangeStored(userId, c)
-			if (c.kind === "score" || c.kind === "plan")
-				captureProductEvent(
-					userId,
-					c.kind === "score" ? "rating saved" : "want to see added",
-					{
-						tmdb_id: canonicalTitleId(c.media_type!, c.tmdb_id!),
-						media_type: c.media_type,
-						score: c.kind === "score" ? Number(c.value) : undefined,
-						previous_score:
-							c.kind === "score" && c.before !== null
-								? Number(c.before)
-								: undefined,
-					},
-					{
-						uuid: eventUuid(
-							`guest-transfer-item:${userId}:${transferId}:${c.id}`,
-						),
-					},
-				)
-		},
-	)
+	return withProductContext({ origin: "guest_transfer", batch_id: transferId }, async () => {
+		await persistChangeStored(userId, c)
+		if (c.kind === "score" || c.kind === "plan")
+			captureProductEvent(
+				userId,
+				c.kind === "score" ? "rating saved" : "want to see added",
+				{
+					tmdb_id: canonicalTitleId(c.media_type!, c.tmdb_id!),
+					media_type: c.media_type,
+					score: c.kind === "score" ? Number(c.value) : undefined,
+					previous_score: c.kind === "score" && c.before !== null ? Number(c.before) : undefined,
+				},
+				{
+					uuid: eventUuid(`guest-transfer-item:${userId}:${transferId}:${c.id}`),
+				},
+			)
+	})
 }
 async function persistChangeStored(userId: string, c: Change) {
 	if (c.kind === "country" || c.kind === "services") {
-		const key =
-			c.kind === "country" ? "country_default" : "streaming_providers_default"
+		const key = c.kind === "country" ? "country_default" : "streaming_providers_default"
 		const current = await setting(userId, key)
 		if (current !== c.value) {
 			if (current !== c.before)
 				throw new Error(
 					"An account preference changed since this review. Your transfer is retained; restore that preference before retrying.",
 				)
-			const pair =
-				c.kind === "country"
-					? (await readMediaPreferences(userId)).record
-					: null
+			const pair = c.kind === "country" ? (await readMediaPreferences(userId)).record : null
 			if (pair)
 				await writeMediaPreferences(
 					userId,
@@ -204,9 +181,7 @@ async function persistChangeStored(userId: string, c: Change) {
 			(v) => v === c.value,
 		)
 		const completedKey =
-			c.kind === "country"
-				? "onboarding_country_completed"
-				: "onboarding_streaming_completed"
+			c.kind === "country" ? "onboarding_country_completed" : "onboarding_streaming_completed"
 		await upsert({
 			table: "user_setting",
 			data: [{ user_id: userId, key: completedKey, value: "yes" }],
@@ -230,14 +205,12 @@ async function persistChangeStored(userId: string, c: Change) {
 			throw new Error("Persistence could not be confirmed. Retry to finish.")
 		await visible(
 			() => readNotInterested(userId),
-			(rows) =>
-				rows.some(
-					(row) => row.tmdb_id === id && row.media_type === c.media_type,
-				),
+			(rows) => rows.some((row) => row.tmdb_id === id && row.media_type === c.media_type),
 		)
 		return
 	}
-	const table = c.kind === "score" ? "user_score" : c.kind === "skip" ? "user_skipped" : "user_wishlist"
+	const table =
+		c.kind === "score" ? "user_score" : c.kind === "skip" ? "user_skipped" : "user_wishlist"
 	const read = () =>
 		query<{ score?: number }>(
 			`SELECT ${c.kind === "score" ? "score" : "tmdb_id"} FROM ${table} WHERE user_id = ? AND tmdb_id = ? AND media_type = ?`,
@@ -284,9 +257,19 @@ async function persistChangeStored(userId: string, c: Change) {
 	if (c.kind !== "skip") await clearNotInterested(userId, id, c.media_type!)
 	await visible(
 		read,
-		(rows) =>
-			!!rows[0] && (c.kind !== "score" || String(rows[0].score) === c.value),
+		(rows) => !!rows[0] && (c.kind !== "score" || String(rows[0].score) === c.value),
 	)
+	if (c.kind === "score" && c.media_type && String(current?.score) !== c.value)
+		await recordBadgeActivity(userId, [
+			{
+				type: c.media_type,
+				id,
+				source: "guest",
+				score: Number(c.value),
+				previous: current?.score ?? null,
+				at: Date.now(),
+			},
+		])
 	// A transferred score counts as any other: a rated movie is Seen through the watch its score owns, and leaves the
 	// Wishlist. Not by hand, so a show's score asks no question. Sent again on a retry, it writes nothing twice.
 	if (c.kind === "score" && c.media_type)
@@ -306,10 +289,7 @@ async function productAction({ request }: ActionFunctionArgs) {
 		)
 	const parsed = requestSchema.safeParse(await request.json().catch(() => null))
 	if (!parsed.success)
-		return json(
-			{ error: "Invalid transfer selection." },
-			{ status: 400, headers },
-		)
+		return json({ error: "Invalid transfer selection." }, { status: 400, headers })
 	const { id, accountId, changes } = parsed.data
 	if (accountId !== user.id)
 		return json(
@@ -320,22 +300,14 @@ async function productAction({ request }: ActionFunctionArgs) {
 			{ status: 403, headers },
 		)
 	if (new Set(changes.map((c) => c.id)).size !== changes.length)
-		return json(
-			{ error: "Duplicate selected changes." },
-			{ status: 400, headers },
-		)
+		return json({ error: "Duplicate selected changes." }, { status: 400, headers })
 	const key = `browser_transfer:${id}`
 	let completed: string[] = []
 	try {
 		const prior = await setting(user.id, key)
 		const journal = prior
 			? (JSON.parse(prior) as Journal)
-			: await saveJournal(
-					user.id,
-					key,
-					{ changes, completed: [], done: false },
-					true,
-				)
+			: await saveJournal(user.id, key, { changes, completed: [], done: false }, true)
 		if (JSON.stringify(journal.changes) !== JSON.stringify(changes))
 			return json(
 				{ error: "The confirmed selection cannot change during retry." },
@@ -366,8 +338,7 @@ async function productAction({ request }: ActionFunctionArgs) {
 		return json(
 			{
 				error:
-					error instanceof Error &&
-					/^(An account|Persistence|The confirmed)/.test(error.message)
+					error instanceof Error && /^(An account|Persistence|The confirmed)/.test(error.message)
 						? error.message
 						: "Transfer interrupted. Retry to finish.",
 				completed,
@@ -382,26 +353,19 @@ async function productAction({ request }: ActionFunctionArgs) {
 export async function loader({ request }: LoaderFunctionArgs) {
 	const { user, headers } = await getAuthFromRequest({ request })
 	headers.set("Cache-Control", "private, no-store")
-	if (!user)
-		return json(
-			{ error: "Sign in to review your progress." },
-			{ status: 401, headers },
-		)
+	if (!user) return json({ error: "Sign in to review your progress." }, { status: 401, headers })
 	const [data, rows] = await Promise.all([
 		getUserData({ user_id: user.id }),
-		query<{ key: string; value: string }>(
-			"SELECT key, value FROM user_setting WHERE user_id = ?",
-			[user.id],
-		),
+		query<{ key: string; value: string }>("SELECT key, value FROM user_setting WHERE user_id = ?", [
+			user.id,
+		]),
 	])
 	return json(
 		{
 			accountId: user.id,
 			data,
 			settings: Object.fromEntries(
-				rows
-					.filter((r) => !r.key.startsWith("browser_transfer:"))
-					.map((r) => [r.key, r.value]),
+				rows.filter((r) => !r.key.startsWith("browser_transfer:")).map((r) => [r.key, r.value]),
 			),
 		},
 		{ headers },

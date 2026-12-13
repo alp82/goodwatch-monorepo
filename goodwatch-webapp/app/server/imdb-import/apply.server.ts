@@ -1,8 +1,5 @@
-import type {
-	ImdbConflictChoice,
-	ImdbImportCounts,
-	ImdbImportSummary,
-} from "~/domain/imdb-import"
+import { record as recordBadgeActivity } from "../badges/record.server.ts"
+import type { ImdbConflictChoice, ImdbImportCounts, ImdbImportSummary } from "~/domain/imdb-import"
 // Confirming an import writes its ratings to user_score; undo takes them back.
 //
 // Crate has no transactions, and a write that filters on anything but the whole primary key only sees rows after a
@@ -94,9 +91,7 @@ export const settleImportedMovies = (
 ) =>
 	settleMovies(
 		userId,
-		items
-			.filter((item) => item.media_type === "movie")
-			.map((item) => Number(item.tmdb_id)),
+		items.filter((item) => item.media_type === "movie").map((item) => Number(item.tmdb_id)),
 	)
 
 /** A row the import still has to write. */
@@ -186,8 +181,7 @@ type Tally = Record<ApplyState, number>
 
 function groupBy<T>(list: T[], key: (item: T) => string): T[][] {
 	const groups = new Map<string, T[]>()
-	for (const item of list)
-		groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
+	for (const item of list) groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
 	return [...groups.values()]
 }
 
@@ -243,17 +237,12 @@ async function readBack(userId: string, stamp: Date, batch: Pending[]) {
 		}>(
 			`SELECT tmdb_id, score, updated_at FROM user_score
 			 WHERE user_id = ? AND media_type = ? AND tmdb_id IN (${marks(group.length)})`,
-			[
-				userId,
-				group[0].media_type,
-				...group.map((item) => Number(item.tmdb_id)),
-			],
+			[userId, group[0].media_type, ...group.map((item) => Number(item.tmdb_id))],
 		)
 		for (const row of rows)
 			now.set(titleRef(group[0].media_type, Number(row.tmdb_id)), {
 				score: row.score === null ? null : Number(row.score),
-				ours:
-					row.updated_at !== null && toMs(row.updated_at) === stamp.getTime(),
+				ours: row.updated_at !== null && toMs(row.updated_at) === stamp.getTime(),
 			})
 	}
 	return now
@@ -272,17 +261,29 @@ async function applyBatch(userId: string, stamp: Date, batch: Pending[]) {
 			const row = now.get(titleRef(item.media_type, Number(item.tmdb_id)))
 			const insert = item.current_score === null
 			let state: ApplyState
-			if (row?.ours && row.score === Number(item.imdb_score))
-				state = insert ? "added" : "updated"
+			if (row?.ours && row.score === Number(item.imdb_score)) state = insert ? "added" : "updated"
 			// No row where one was inserted, or the old score where one was updated: the write didn't land.
-			else if (insert ? !row : row?.score === Number(item.current_score))
-				state = "failed"
+			else if (insert ? !row : row?.score === Number(item.current_score)) state = "failed"
 			// Anything else is the member's doing since the preview: they rated it, changed it or removed it.
 			else state = "kept"
 			states.set(item.row_index, state)
 		}
 		todo = todo.filter((item) => states.get(item.row_index) === "failed")
 	}
+	await recordBadgeActivity(
+		userId,
+		batch
+			.filter((item) => ["added", "updated"].includes(states.get(item.row_index) ?? ""))
+			.map((item) => ({
+				type: item.media_type,
+				id: Number(item.tmdb_id),
+				at: stamp.getTime(),
+				source: "imdb",
+				score: Number(item.imdb_score),
+				previous: item.current_score == null ? null : Number(item.current_score),
+				imported: true,
+			})),
+	)
 	for (const item of batch)
 		if (["added", "updated"].includes(states.get(item.row_index) ?? ""))
 			captureProductEvent(
@@ -313,12 +314,7 @@ async function recordStates(importId: string, states: Map<number, ApplyState>) {
 			`UPDATE doc.user_import_item
 			 SET apply_state = ?${written ? ", prior_score = current_score, applied_score = imdb_score, applied_at = ?" : ""}
 			 WHERE import_id = ? AND row_index IN (${marks(group.length)})`,
-			[
-				state,
-				...(written ? [at] : []),
-				importId,
-				...group.map(([rowIndex]) => rowIndex),
-			],
+			[state, ...(written ? [at] : []), importId, ...group.map(([rowIndex]) => rowIndex)],
 		)
 	}
 }
@@ -331,15 +327,12 @@ async function readTally(importId: string): Promise<Tally> {
 	)
 	const tally: Tally = { added: 0, updated: 0, kept: 0, failed: 0 }
 	for (const row of rows)
-		if (row.apply_state in tally)
-			tally[row.apply_state as ApplyState] = Number(row.n)
+		if (row.apply_state in tally) tally[row.apply_state as ApplyState] = Number(row.n)
 	return tally
 }
 
 /** How many of the titles this import wrote have no fingerprint, so they don't count toward Taste yet. */
-async function countWithoutFingerprint(
-	importId: string,
-): Promise<number | null> {
+async function countWithoutFingerprint(importId: string): Promise<number | null> {
 	const snapshot = getTitleSnapshot()
 	if (!snapshot) return null
 	const rows = await select<{ tmdb_id: number; media_type: ImportMediaType }>(
@@ -347,10 +340,8 @@ async function countWithoutFingerprint(
 		 WHERE import_id = ? AND apply_state IN ('added', 'updated') AND kind IS NULL LIMIT ${MAX_ROWS}`,
 		[importId],
 	)
-	return rows.filter(
-		(row) =>
-			!snapshot.fingerprint(titleKey(row.media_type, Number(row.tmdb_id))),
-	).length
+	return rows.filter((row) => !snapshot.fingerprint(titleKey(row.media_type, Number(row.tmdb_id))))
+		.length
 }
 
 /**
@@ -361,15 +352,11 @@ function startHeartbeat(importId: string) {
 	let beat: Promise<unknown> | null = null
 	const timer = setInterval(() => {
 		// A report that Crate hasn't answered yet is not sent again.
-		beat ??= run(
-			"UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-			[importId],
-		)
+		beat ??= run("UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [
+			importId,
+		])
 			.catch((error) =>
-				console.error(
-					`IMDb import ${importId}: reporting that it's alive failed:`,
-					error,
-				),
+				console.error(`IMDb import ${importId}: reporting that it's alive failed:`, error),
 			)
 			.finally(() => {
 				beat = null
@@ -414,9 +401,7 @@ async function applyStored(userId: string, importId: string) {
 			 ORDER BY row_index LIMIT ${MAX_ROWS}`,
 					[importId],
 				)
-			).filter((item) =>
-				eligible(item, questionOptions(row).ask === true, useImdb),
-			)
+			).filter((item) => eligible(item, questionOptions(row).ask === true, useImdb))
 			const episodes = (
 				await select<PendingEpisode>(
 					`SELECT row_index, tmdb_id, imdb_score, payload${questionOptions(row).ask ? ", apply_state, outcome" : ""} FROM doc.user_import_item
@@ -425,9 +410,7 @@ async function applyStored(userId: string, importId: string) {
 			 ORDER BY row_index LIMIT ${MAX_ROWS}`,
 					[importId],
 				)
-			).filter((item) =>
-				eligible(item, questionOptions(row).ask === true, useImdb),
-			)
+			).filter((item) => eligible(item, questionOptions(row).ask === true, useImdb))
 			// Rows that failed last time are tried again, so they start uncounted.
 			const tally = { ...(await readTally(importId)), failed: 0 }
 			const total = questionOptions(row).ask
@@ -435,18 +418,10 @@ async function applyStored(userId: string, importId: string) {
 				: Number(row.total)
 			let processed = Math.max(0, total - pending.length - episodes.length)
 			const report = async () => {
-				if (questionOptions(row).ask)
-					return recountQuestions(importId, row.counts)
+				if (questionOptions(row).ask) return recountQuestions(importId, row.counts)
 				return run(
 					"UPDATE doc.user_import SET processed = ?, added = ?, updated = ?, kept = ?, failed = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-					[
-						processed,
-						tally.added,
-						tally.updated,
-						tally.kept,
-						tally.failed,
-						importId,
-					],
+					[processed, tally.added, tally.updated, tally.kept, tally.failed, importId],
 				)
 			}
 			await report()
@@ -466,10 +441,7 @@ async function applyStored(userId: string, importId: string) {
 				wrote = true
 				const states = new Map<number, ApplyState>()
 				for (const episode of batch)
-					states.set(
-						Number(episode.row_index),
-						await applyEpisode(userId, importId, episode),
-					)
+					states.set(Number(episode.row_index), await applyEpisode(userId, importId, episode))
 				await saveConsent(importId, batch, states)
 				await recordStates(importId, states)
 				for (const state of states.values()) tally[state]++
@@ -479,19 +451,13 @@ async function applyStored(userId: string, importId: string) {
 			// An episode the import scored is marked watched when no pass has a watch of it (#759 follow-up).
 			await refreshItems()
 			const scored = await scoredEpisodeRows(importId, row.counts)
-			if (scored.length)
-				await markImportedEpisodesWatched(userId, importId, "imdb", scored)
+			if (scored.length) await markImportedEpisodesWatched(userId, importId, "imdb", scored)
 
 			await refreshItems()
-			const withoutFingerprint = await countWithoutFingerprint(importId).catch(
-				(error) => {
-					console.error(
-						"IMDb import: counting titles without a fingerprint failed:",
-						error,
-					)
-					return null
-				},
-			)
+			const withoutFingerprint = await countWithoutFingerprint(importId).catch((error) => {
+				console.error("IMDb import: counting titles without a fingerprint failed:", error)
+				return null
+			})
 			// From here on updated_at belongs to the result: a late heartbeat would change it under a resume.
 			await stopHeartbeat()
 			const version = await getImportRow(userId, importId)
@@ -516,9 +482,7 @@ async function applyStored(userId: string, importId: string) {
 					final.failed
 						? `${final.failed} ${final.failed === 1 ? "rating" : "ratings"} couldn't be saved. Try again to finish the import.`
 						: null,
-					...(questionOptions(row).ask
-						? [await questionTotal(importId, row.counts)]
-						: []),
+					...(questionOptions(row).ask ? [await questionTotal(importId, row.counts)] : []),
 					questionOptions(row).ask ? await questionProcessed(importId) : total,
 					final.added,
 					final.updated,
@@ -547,10 +511,7 @@ async function applyStored(userId: string, importId: string) {
 				importId,
 			],
 		).catch((failure) =>
-			console.error(
-				`IMDb import ${importId}: recording the failure failed:`,
-				failure,
-			),
+			console.error(`IMDb import ${importId}: recording the failure failed:`, failure),
 		)
 	} finally {
 		await refreshImports().catch(() => null)
@@ -588,9 +549,7 @@ export async function saveConsent(
 	states: Map<number, ApplyState>,
 ) {
 	const failed = rows.filter(
-		(row) =>
-			row.apply_state === "approved:conflict" &&
-			states.get(row.row_index) === "failed",
+		(row) => row.apply_state === "approved:conflict" && states.get(row.row_index) === "failed",
 	)
 	if (!failed.length) return
 	await run(
@@ -609,11 +568,7 @@ export async function saveConsent(
 	)
 }
 
-export async function transitionConflict(
-	id: string,
-	answer: "keep" | "imdb",
-	indexes?: number[],
-) {
+export async function transitionConflict(id: string, answer: "keep" | "imdb", indexes?: number[]) {
 	const result = await run(
 		`UPDATE doc.user_import_item SET apply_state = ?, applied_at = CURRENT_TIMESTAMP${answer === "keep" ? ", reason = ?" : ""} WHERE import_id = ? AND apply_state = 'waiting:conflict'${indexes ? ` AND row_index IN (${marks(indexes.length)})` : ""}`,
 		[
@@ -668,11 +623,7 @@ export async function questionTotal(id: string, counts: string) {
 	return parsed.new + parsed.update + Number(rows[0]?.n ?? 0)
 }
 
-export async function recountQuestions(
-	id: string,
-	counts: string,
-	{ heartbeat = true } = {},
-) {
+export async function recountQuestions(id: string, counts: string, { heartbeat = true } = {}) {
 	await refreshItems()
 	const tally = await readTally(id)
 	await run(
@@ -701,9 +652,7 @@ async function cancelQuestions(id: string) {
 async function checkRunningLock(userId: string, id: string) {
 	await refreshImports()
 	if (
-		(await listImportRows(userId, "running")).some(
-			(other) => other.id !== id && !isStalled(other),
-		)
+		(await listImportRows(userId, "running")).some((other) => other.id !== id && !isStalled(other))
 	)
 		throw new ImdbImportError(
 			409,
@@ -734,10 +683,7 @@ export async function decideImport(
 		)
 			throw new ImdbImportError(409, "This import cannot accept answers now.")
 		if (!questionOptions(row).ask)
-			throw new ImdbImportError(
-				400,
-				"This question was not asked for this import.",
-			)
+			throw new ImdbImportError(400, "This question was not asked for this import.")
 	}
 	check()
 	await checkRunningLock(userId, id)
@@ -757,11 +703,7 @@ export async function decideImport(
 				break
 			}
 		}
-		if (!saved)
-			throw new ImdbImportError(
-				409,
-				"The import changed. Try your answer again.",
-			)
+		if (!saved) throw new ImdbImportError(409, "The import changed. Try your answer again.")
 	}
 	const indexes = rows ? [...new Set(rows)] : undefined
 	await refreshItems()
@@ -772,11 +714,7 @@ export async function decideImport(
 	await recountQuestions(id, row.counts, { heartbeat: false })
 	row = await getImportRow(userId, id)
 	check()
-	if (
-		row.status === "done" ||
-		row.status === "failed" ||
-		(isStalled(row) && !activeRuns.has(id))
-	) {
+	if (row.status === "done" || row.status === "failed" || (isStalled(row) && !activeRuns.has(id))) {
 		const approved = (await questionStates(id)).some(
 			(s) => s.apply_state === "approved:conflict" && Number(s.n) > 0,
 		)
@@ -843,17 +781,10 @@ export async function confirmImport(
 	await refreshImports()
 	const row = await getImportRow(userId, importId)
 	if (questionOptions(row).direction === "undo")
-		throw new ImdbImportError(
-			409,
-			"This import is being undone. Try undo again to resume it.",
-		)
-	if (row.status === "done")
-		throw new ImdbImportError(409, "This import is already finished.")
+		throw new ImdbImportError(409, "This import is being undone. Try undo again to resume it.")
+	if (row.status === "done") throw new ImdbImportError(409, "This import is already finished.")
 	if (row.status === "undone")
-		throw new ImdbImportError(
-			409,
-			"This import was undone. Upload the file again to import it.",
-		)
+		throw new ImdbImportError(409, "This import was undone. Upload the file again to import it.")
 	if (row.status === "running" && !isStalled(row)) return summarize(row)
 
 	// Each claim holds only for the row as it was read above: a preview that is still a preview, or a failed or stalled
@@ -867,17 +798,11 @@ export async function confirmImport(
 				"Another import is still running. Wait for it to finish, then try again.",
 			)
 		const counts = JSON.parse(row.counts) as ImdbImportCounts
-		const total =
-			counts.new + counts.update + (choice === "imdb" ? counts.conflict : 0)
+		const total = counts.new + counts.update + (choice === "imdb" ? counts.conflict : 0)
 		claimed = await claimImport(
 			row,
 			`status = 'running', conflict_choice = ?, total = ?, confirmed_at = ?, updated_at = CURRENT_TIMESTAMP${choice === "ask" ? ", options = ?" : ""}`,
-			[
-				choice,
-				total,
-				new Date(),
-				...(choice === "ask" ? [JSON.stringify({ ask: true })] : []),
-			],
+			[choice, total, new Date(), ...(choice === "ask" ? [JSON.stringify({ ask: true })] : [])],
 		)
 	} else {
 		claimed = await claimImport(
@@ -911,11 +836,7 @@ async function scoresNow(userId: string, rows: Written[]) {
 		for (const batch of chunks(group, UNDO_BATCH)) {
 			const found = await select<{ tmdb_id: number; score: number | null }>(
 				`SELECT tmdb_id, score FROM user_score WHERE user_id = ? AND media_type = ? AND tmdb_id IN (${marks(batch.length)})`,
-				[
-					userId,
-					batch[0].media_type,
-					...batch.map((item) => Number(item.tmdb_id)),
-				],
+				[userId, batch[0].media_type, ...batch.map((item) => Number(item.tmdb_id))],
 			)
 			for (const row of found)
 				now.set(
@@ -923,20 +844,14 @@ async function scoresNow(userId: string, rows: Written[]) {
 					row.score === null ? null : Number(row.score),
 				)
 		}
-	return (item: Written) =>
-		now.get(titleRef(item.media_type, Number(item.tmdb_id)))
+	return (item: Written) => now.get(titleRef(item.media_type, Number(item.tmdb_id)))
 }
 
 /** Whether the rating is as it was before the import: the earlier score, or no rating. */
 const asBefore = (item: Written, score: number | null | undefined) =>
-	item.prior_score === null
-		? score === undefined
-		: score === Number(item.prior_score)
+	item.prior_score === null ? score === undefined : score === Number(item.prior_score)
 
-async function recordUndoOutcomes(
-	importId: string,
-	outcomes: [number, StoredUndoOutcome][],
-) {
+async function recordUndoOutcomes(importId: string, outcomes: [number, StoredUndoOutcome][]) {
 	for (const group of groupBy(outcomes, ([, outcome]) => outcome))
 		for (const batch of chunks(group, UNDO_BATCH))
 			await run(
@@ -979,35 +894,24 @@ async function undoEpisodes(userId: string, importId: string) {
  * Takes back what a finished import wrote, where the member hasn't changed it since: a rating that still holds the
  * imported score goes back to what it was, or is removed if there was none and no review has been written for it.
  */
-async function undoImportStored(
-	userId: string,
-	importId: string,
-): Promise<ImdbImportSummary> {
+async function undoImportStored(userId: string, importId: string): Promise<ImdbImportSummary> {
 	const row = await getImportRow(userId, importId)
 	if (row.status === "undone") return summarize(row)
 	if (
 		row.status !== "done" &&
-		!(
-			questionOptions(row).direction === "undo" &&
-			(row.status === "failed" || isStalled(row))
-		)
+		!(questionOptions(row).direction === "undo" && (row.status === "failed" || isStalled(row)))
 	)
 		throw new ImdbImportError(409, "Only a finished import can be undone.")
-	if (undoing.has(importId))
-		throw new ImdbImportError(409, "This import is already being undone.")
+	if (undoing.has(importId)) throw new ImdbImportError(409, "This import is already being undone.")
 	if (
 		questionOptions(row).ask &&
-		!(await claimImport(
-			row,
-			"status = 'running', options = ?, updated_at = CURRENT_TIMESTAMP",
-			[JSON.stringify({ ...questionOptions(row), direction: "undo" })],
-		))
+		!(await claimImport(row, "status = 'running', options = ?, updated_at = CURRENT_TIMESTAMP", [
+			JSON.stringify({ ...questionOptions(row), direction: "undo" }),
+		]))
 	)
 		throw new ImdbImportError(409, "This import changed. Try undo again.")
 	undoing.add(importId)
-	const stopUndoHeartbeat = questionOptions(row).ask
-		? startHeartbeat(importId)
-		: async () => {}
+	const stopUndoHeartbeat = questionOptions(row).ask ? startHeartbeat(importId) : async () => {}
 	// Only title ratings change Taste and the caches that follow it; until known, assume they do.
 	let titles = true
 	try {
@@ -1020,15 +924,12 @@ async function undoImportStored(
 		)
 		titles = written.length > 0
 		const scored = await scoredEpisodeRows(importId, row.counts)
-		if (scored.length)
-			await undoImportedEpisodeWatches(userId, importId, scored)
+		if (scored.length) await undoImportedEpisodeWatches(userId, importId, scored)
 		await undoEpisodes(userId, importId)
 		// Rows an earlier, interrupted Undo already settled keep their outcome. Before writing, a rating that isn't the
 		// imported one any more was changed or removed by the member; one already as before is this Undo's own work
 		// only where an earlier run marked it.
-		const open = written.filter(
-			(item) => !item.undo_outcome || item.undo_outcome === "reverting",
-		)
+		const open = written.filter((item) => !item.undo_outcome || item.undo_outcome === "reverting")
 		const before = await scoresNow(userId, open)
 		const settled: [number, StoredUndoOutcome][] = []
 		const todo: Written[] = []
@@ -1038,17 +939,12 @@ async function undoImportStored(
 			else
 				settled.push([
 					Number(item.row_index),
-					item.undo_outcome === "reverting" && asBefore(item, score)
-						? "reverted"
-						: "left",
+					item.undo_outcome === "reverting" && asBefore(item, score) ? "reverted" : "left",
 				])
 		}
 		await recordUndoOutcomes(importId, [
 			...settled,
-			...todo.map((item): [number, StoredUndoOutcome] => [
-				Number(item.row_index),
-				"reverting",
-			]),
+			...todo.map((item): [number, StoredUndoOutcome] => [Number(item.row_index), "reverting"]),
 		])
 		const now = new Date()
 		for (const group of groupBy(
@@ -1068,14 +964,7 @@ async function undoImportStored(
 					await run(
 						`UPDATE user_score SET score = ?, updated_at = ?
 						 WHERE user_id = ? AND media_type = ? AND score = ? AND tmdb_id IN (${marks(ids.length)})`,
-						[
-							Number(prior_score),
-							now,
-							userId,
-							media_type,
-							Number(applied_score),
-							...ids,
-						],
+						[Number(prior_score), now, userId, media_type, Number(applied_score), ...ids],
 					)
 			}
 		}
@@ -1083,6 +972,21 @@ async function undoImportStored(
 		await settleImportedMovies(userId, written)
 		// A rating the write didn't take back (one with a review, or changed in between) stays as the member has it.
 		const after = await scoresNow(userId, todo)
+		await recordBadgeActivity(
+			userId,
+			todo
+				.filter((item) => asBefore(item, after(item)))
+				.map((item) => ({
+					type: item.media_type,
+					id: Number(item.tmdb_id),
+					at: Date.now(),
+					source: "undo",
+					score: item.prior_score == null ? null : Number(item.prior_score),
+					previous: Number(item.applied_score),
+					imported: true,
+					token: importId + ":" + item.row_index,
+				})),
+		)
 		await recordUndoOutcomes(
 			importId,
 			todo.map((item): [number, StoredUndoOutcome] => [
@@ -1103,9 +1007,7 @@ async function undoImportStored(
 						import_id: importId,
 					},
 					{
-						uuid: eventUuid(
-							`imdb-undo-score:${userId}:${importId}:${item.row_index}`,
-						),
+						uuid: eventUuid(`imdb-undo-score:${userId}:${importId}:${item.row_index}`),
 					},
 				)
 		// Every statement above is a no-op the second time, so an undo that broke off here can simply run again.
@@ -1115,10 +1017,10 @@ async function undoImportStored(
 		)
 		await stopUndoHeartbeat()
 		if (questionOptions(row).ask) await cancelQuestions(importId)
-		await run(
-			"UPDATE doc.user_import SET status = 'undone', updated_at = ? WHERE id = ?",
-			[now, importId],
-		)
+		await run("UPDATE doc.user_import SET status = 'undone', updated_at = ? WHERE id = ?", [
+			now,
+			importId,
+		])
 		captureProductEvent(
 			userId,
 			"import undone",
@@ -1184,8 +1086,7 @@ async function apply(userId: string, importId: string) {
 }
 
 export async function undoImport(userId: string, importId: string) {
-	return withProductContext(
-		{ origin: "undo", import_id: importId, batch_id: importId },
-		() => undoImportStored(userId, importId),
+	return withProductContext({ origin: "undo", import_id: importId, batch_id: importId }, () =>
+		undoImportStored(userId, importId),
 	)
 }

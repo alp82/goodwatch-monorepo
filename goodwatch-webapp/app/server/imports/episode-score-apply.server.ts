@@ -1,11 +1,9 @@
+import { record as recordBadgeActivity } from "../badges/record.server.ts"
 // Confirm and Undo of imported season, episode and part scores (#759), through the shared import journal: like a
 // title rating (apply.server.ts), each row writes its journal before it changes `user_episode_score`, so a resumed
 // import recognizes its own write and Undo puts back exactly what was there. A score the member changed after the
 // preview, or after the import, is left as it is.
-import type {
-	StoredUndoOutcome,
-	UndoOutcome,
-} from "../../domain/import-result.ts"
+import type { StoredUndoOutcome, UndoOutcome } from "../../domain/import-result.ts"
 import {
 	type EpisodeScoreTarget,
 	episodeScoreKey,
@@ -31,11 +29,7 @@ export type EpisodeScoreJournal = {
 }
 type JournalItem = ImportItem & { payload: Record<string, unknown> }
 
-async function snapshot(
-	userId: string,
-	showId: number,
-	key: string,
-): Promise<Snapshot> {
+async function snapshot(userId: string, showId: number, key: string): Promise<Snapshot> {
 	await run("REFRESH TABLE user_episode_score")
 	const row = (
 		await select<{
@@ -61,19 +55,15 @@ async function snapshot(
 		: { exists: false }
 }
 const same = (a: Snapshot, b: Snapshot) =>
-	a.exists === b.exists &&
-	(!a.exists || (a.score === b.score && a.updatedAt === b.updatedAt))
+	a.exists === b.exists && (!a.exists || (a.score === b.score && a.updatedAt === b.updatedAt))
 
-async function persistJournal(
-	importId: string,
-	item: JournalItem,
-	journal: EpisodeScoreJournal,
-) {
+async function persistJournal(importId: string, item: JournalItem, journal: EpisodeScoreJournal) {
 	const payload = { ...item.payload, journal }
-	await run(
-		"UPDATE doc.user_import_item SET payload = ? WHERE import_id = ? AND row_index = ?",
-		[JSON.stringify(payload), importId, item.index],
-	)
+	await run("UPDATE doc.user_import_item SET payload = ? WHERE import_id = ? AND row_index = ?", [
+		JSON.stringify(payload),
+		importId,
+		item.index,
+	])
 	item.payload = payload
 }
 
@@ -91,17 +81,13 @@ export async function applyImportedEpisodeScore(
 	item: JournalItem,
 ): Promise<"added" | "updated" | "kept" | "failed"> {
 	const target = importedScoreTarget(item)
-	if (!target || item.tmdbId === null || typeof item.score !== "number")
-		return "kept"
+	if (!target || item.tmdbId === null || typeof item.score !== "number") return "kept"
 	const showId = item.tmdbId
 	let journal = item.payload.journal as EpisodeScoreJournal | undefined
 	if (!journal) {
 		const key = episodeScoreKey(target)
 		const before = await snapshot(userId, showId, key)
-		const preview = item.payload._preview as
-			| { seq: number; term: number }
-			| null
-			| undefined
+		const preview = item.payload._preview as { seq: number; term: number } | null | undefined
 		if (
 			(preview == null) !== !before.exists ||
 			(preview && (preview.seq !== before.seq || preview.term !== before.term))
@@ -159,9 +145,22 @@ export async function applyImportedEpisodeScore(
 				journal.before.term ?? null,
 			] as Param[],
 		)
-	return same(await snapshot(userId, showId, journal.key), journal.after)
-		? done
-		: "failed"
+	const applied = same(await snapshot(userId, showId, journal.key), journal.after)
+	if (applied)
+		await recordBadgeActivity(userId, [
+			{
+				type: "show",
+				id: showId,
+				part: journal.key,
+				source: "import",
+				at: stamp.getTime(),
+				previous: journal.before.score ?? null,
+				score: journal.after.score ?? null,
+				imported: true,
+				token: importId + ":" + item.index,
+			},
+		])
+	return applied ? done : "failed"
 }
 
 /** Takes back one imported score, unless the member changed or removed it after the import. */
@@ -182,10 +181,7 @@ export async function undoImportedEpisodeScore(
 		return item.undoOutcome === "reverting" ? "reverted" : "left"
 	if (!same(current, journal.after)) return "left"
 	if (current.seq === undefined || current.term === undefined) return "left"
-	if (
-		journal.before.exists &&
-		(!journal.before.createdAt || !journal.before.updatedAt)
-	)
+	if (journal.before.exists && (!journal.before.createdAt || !journal.before.updatedAt))
 		return "not_restored"
 	await recordUndo(importId, item.index, "reverting")
 	const result = journal.before.exists
@@ -206,5 +202,19 @@ export async function undoImportedEpisodeScore(
 				"DELETE FROM user_episode_score WHERE user_id = ? AND tmdb_id = ? AND score_key = ? AND _seq_no = ? AND _primary_term = ?",
 				[userId, item.tmdbId, journal.key, current.seq, current.term],
 			)
+	if (result.rowcount)
+		await recordBadgeActivity(userId, [
+			{
+				type: "show",
+				id: item.tmdbId,
+				part: journal.key,
+				source: "undo",
+				at: Date.now(),
+				previous: journal.after.score ?? null,
+				score: journal.before.score ?? null,
+				imported: true,
+				token: importId + ":" + item.index,
+			},
+		])
 	return result.rowcount ? "reverted" : "left"
 }

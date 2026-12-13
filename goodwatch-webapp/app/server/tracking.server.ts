@@ -1,3 +1,4 @@
+import { record as recordBadgeActivity } from "./badges/record.server.ts"
 import { applyCorrections } from "./feedback/apply-corrections.server"
 // Tracking on the server: the one writer for the watch log and the watch state, and their reads
 // (docs/implementation/tracking/data-model.md, ADR 0008, ADR 0009).
@@ -16,11 +17,7 @@ import { applyCorrections } from "./feedback/apply-corrections.server"
 import { createHash, randomUUID } from "node:crypto"
 import { isDeepStrictEqual } from "node:util"
 import type { UndoOutcome } from "~/domain/import-result"
-import {
-	type ImportItem,
-	type ImportSource,
-	isApplicableStatus,
-} from "~/domain/imports"
+import { type ImportItem, type ImportSource, isApplicableStatus } from "~/domain/imports"
 import {
 	type ListedEpisode,
 	PROTECTED_STATES,
@@ -168,9 +165,7 @@ type StoredShowResult = TrackingResult & {
 /** Another action on the same title kept getting in between. The log rows are written; the same request repairs. */
 export class TrackingConflictError extends Error {
 	constructor() {
-		super(
-			"Another action on this title came in at the same time. Please try again.",
-		)
+		super("Another action on this title came in at the same time. Please try again.")
 		this.name = "TrackingConflictError"
 	}
 }
@@ -183,16 +178,13 @@ const STATE_RETRIES = 3
 // ---------------------------------------------------------------------------------------------------------
 
 type Param = string | number | Date
-const run = (sql: string, params: CrateValue[] = []) =>
-	execute(sql, params as Param[])
+const run = (sql: string, params: CrateValue[] = []) => execute(sql, params as Param[])
 const read = <T extends object>(sql: string, params: CrateValue[]) =>
 	query<T>(sql, params as Param[])
 const marks = (count: number) => Array(count).fill("?").join(", ")
 const at = (ms: number | null) => (ms === null ? null : new Date(ms))
 const ms = (value: unknown) =>
-	value === null || value === undefined
-		? null
-		: new Date(value as number).getTime()
+	value === null || value === undefined ? null : new Date(value as number).getTime()
 
 const LOG_COLUMNS = [
 	"user_id",
@@ -236,10 +228,7 @@ type StoredState = StateRow & {
 	updated_at: number
 }
 
-async function readState(
-	userId: string,
-	title: TrackedTitle,
-): Promise<StoredState | null> {
+async function readState(userId: string, title: TrackedTitle): Promise<StoredState | null> {
 	const [row] = await read<Record<string, unknown>>(STATE_ROW_QUERY, [
 		userId,
 		title.tmdbId,
@@ -248,17 +237,14 @@ async function readState(
 	return storedState(row)
 }
 
-function storedState(
-	row: Record<string, unknown> | undefined,
-): StoredState | null {
+function storedState(row: Record<string, unknown> | undefined): StoredState | null {
 	if (!row) return null
 	return {
 		state: row.state as StateRow["state"],
 		state_changed_at: ms(row.state_changed_at) ?? 0,
 		pass: Number(row.pass),
 		seen_press_group: (row.seen_press_group as string | null) ?? null,
-		seen_press_from:
-			(row.seen_press_from as StateRow["seen_press_from"]) ?? null,
+		seen_press_from: (row.seen_press_from as StateRow["seen_press_from"]) ?? null,
 		rate_prompt_dismissed_at: ms(row.rate_prompt_dismissed_at),
 		seen_question: (row.seen_question as StateRow["seen_question"]) ?? null,
 		insert_token: (row.insert_token as string | null) ?? null,
@@ -295,8 +281,7 @@ async function readLog(userId: string, title: TrackedTitle): Promise<LogRow[]> {
 		season_number: (row.season_number as number | null) ?? null,
 		episode_number: (row.episode_number as number | null) ?? null,
 		watched_at: ms(row.watched_at),
-		watched_at_precision:
-			row.watched_at_precision as LogRow["watched_at_precision"],
+		watched_at_precision: row.watched_at_precision as LogRow["watched_at_precision"],
 		origin: row.origin as LogRow["origin"],
 		group_id: (row.group_id as string | null) ?? null,
 		import_id: (row.import_id as string | null) ?? null,
@@ -330,24 +315,36 @@ async function insertLog(userId: string, rows: readonly LogRow[], now: number) {
 		{ conflict: ["user_id", "watch_id"] },
 	)
 	if (result.rowcount)
+		await recordBadgeActivity(
+			userId,
+			rows.map((r) => ({
+				type: r.media_type,
+				id: r.tmdb_id,
+				at: now,
+				watch: r.watch_id,
+				token: r.watch_id,
+				watchedAt: r.watched_at,
+				precision: r.watched_at_precision,
+				source: r.origin,
+				imported: !!r.import_id || r.origin === "import",
+				pass: r.pass,
+				season: r.season_number,
+				episode: r.episode_number,
+			})),
+		)
+	if (result.rowcount)
 		captureProductEvent(userId, "watch logged", {
 			watch_count: result.rowcount,
-			tmdb_id:
-				new Set(rows.map((r) => r.tmdb_id)).size === 1
-					? rows[0]?.tmdb_id
-					: undefined,
+			tmdb_id: new Set(rows.map((r) => r.tmdb_id)).size === 1 ? rows[0]?.tmdb_id : undefined,
 			media_type: rows[0]?.media_type,
 			tmdb_ids: [...new Set(rows.map((r) => r.tmdb_id))].slice(0, 100),
 			origin: rows[0]?.origin,
 			import_id: rows[0]?.import_id ?? undefined,
 			batch_id: rows[0]?.group_id ?? undefined,
 			watch_id: rows.length === 1 ? rows[0]?.watch_id : undefined,
-			season_number:
-				rows.length === 1 ? (rows[0]?.season_number ?? undefined) : undefined,
-			episode_number:
-				rows.length === 1 ? (rows[0]?.episode_number ?? undefined) : undefined,
-			date_precision:
-				rows.length === 1 ? rows[0]?.watched_at_precision : undefined,
+			season_number: rows.length === 1 ? (rows[0]?.season_number ?? undefined) : undefined,
+			episode_number: rows.length === 1 ? (rows[0]?.episode_number ?? undefined) : undefined,
+			date_precision: rows.length === 1 ? rows[0]?.watched_at_precision : undefined,
 		})
 	return result
 }
@@ -360,6 +357,11 @@ async function deleteLog(userId: string, watchIds: readonly string[]) {
 			`DELETE FROM user_watch_log WHERE user_id = ? AND watch_id IN (${marks(ids.length)})`,
 			[userId, ...ids],
 		)
+		if (removed.rowcount)
+			await recordBadgeActivity(
+				userId,
+				ids.map((watch) => ({ type: "watch", id: 0, at: Date.now(), watch, source: "undo" })),
+			)
 		if (removed.rowcount)
 			captureProductEvent(userId, "watch removed", {
 				removed_count: removed.rowcount,
@@ -478,8 +480,7 @@ async function writeStateStored(
 	now: number,
 ): Promise<boolean> {
 	if (write === "none") return true
-	if (write === "insert" && !before)
-		return row ? insertState(userId, title, row, now) : true
+	if (write === "insert" && !before) return row ? insertState(userId, title, row, now) : true
 	// Logical removal retains the physical key and its immutable receipt. Even a still-running original INSERT
 	// loses ON CONFLICT after an unwatch. A later real watch updates this key by its original CAS version.
 	const storedRow = row ?? emptyStateRow(now)
@@ -508,13 +509,12 @@ async function writeStateStored(
 			const current = await readState(userId, title)
 			const applied = Boolean(
 				current &&
-					current._seq_no !== before._seq_no &&
-					current.updated_at === now &&
-					isDeepStrictEqual(stateOnly(current), row),
+				current._seq_no !== before._seq_no &&
+				current.updated_at === now &&
+				isDeepStrictEqual(stateOnly(current), row),
 			)
 			const stillBefore =
-				current?._seq_no === before._seq_no &&
-				current?._primary_term === before._primary_term
+				current?._seq_no === before._seq_no && current?._primary_term === before._primary_term
 			crateEvent("crate.readback", {
 				outcome: applied ? "applied" : stillBefore ? "unchanged" : "conflict",
 			})
@@ -574,9 +574,7 @@ async function clearIntentions(
 				"DELETE FROM user_wishlist WHERE user_id = ? AND tmdb_id = ? AND media_type = ?",
 				key,
 			)
-			wantToSeeAddedAt = new Date(
-				wish.created_at ?? wish.updated_at,
-			).toISOString()
+			wantToSeeAddedAt = new Date(wish.created_at ?? wish.updated_at).toISOString()
 		}
 	}
 	if (clear.notInterested) {
@@ -589,8 +587,7 @@ async function clearIntentions(
 		} catch (error) {
 			if (!isMissingNotInterestedTable(error)) throw error
 		}
-		if (notInterested)
-			await clearNotInterested(userId, title.tmdbId, title.mediaType)
+		if (notInterested) await clearNotInterested(userId, title.tmdbId, title.mediaType)
 	}
 	if (wantToSeeAddedAt)
 		captureProductEvent(userId, "want to see removed", {
@@ -613,10 +610,7 @@ async function finish(userId: string) {
 
 const NOT_CLEARED = { wantToSeeAddedAt: null, notInterested: false }
 
-const refusal = (
-	refused: string,
-	state: StateRow | null = null,
-): TrackingResult => ({
+const refusal = (refused: string, state: StateRow | null = null): TrackingResult => ({
 	status: "refused",
 	refused,
 	state,
@@ -647,8 +641,7 @@ const DAY_MS = 86_400_000
 const latestDay = (now: number) => (Math.floor(now / DAY_MS) + 2) * DAY_MS
 /** The day a member names has come, where they are. */
 const dayHasCome = (when: WatchedWhen | undefined, now: number) =>
-	when?.precision !== "day" ||
-	Date.parse(`${when.day}T00:00:00Z`) < latestDay(now)
+	when?.precision !== "day" || Date.parse(`${when.day}T00:00:00Z`) < latestDay(now)
 const NOT_YET = "That day has not come yet."
 
 /** How many watches one Undo can put back. A movie's log is read up to 200 rows. */
@@ -668,18 +661,14 @@ function restorable(row: RestoredWatch, movieId: number, now: number): boolean {
 	if (typeof watchId !== "string") return false
 	if (origin === "import") {
 		if (!IMPORT_WATCH_ID.test(watchId)) return false
-		if (typeof importId !== "string" || !importId || importId.length > 80)
-			return false
+		if (typeof importId !== "string" || !importId || importId.length > 80) return false
 	} else if (origin === "single") {
 		if (importId !== null) return false
 		const own =
-			validId(watchId) ||
-			watchId === scoreWatchId(movieId) ||
-			watchId === `mig-movie-${movieId}`
+			validId(watchId) || watchId === scoreWatchId(movieId) || watchId === `mig-movie-${movieId}`
 		if (!own) return false
 	} else return false
-	if (!Number.isFinite(createdAt) || createdAt <= 0 || createdAt > now + 60_000)
-		return false
+	if (!Number.isFinite(createdAt) || createdAt <= 0 || createdAt > now + 60_000) return false
 	if (precision === "unknown") return watchedAt === null
 	if (watchedAt === null || !Number.isFinite(watchedAt)) return false
 	if (watchedAt < 0 || watchedAt >= latestDay(now)) return false
@@ -717,9 +706,7 @@ async function readEpisodeList({ showId }: { showId: number }) {
 	} catch (error) {
 		// The webapp can be deployed before the catalog's table has the column (#387).
 		if (isMissingColumn(error, "overview"))
-			return query<EpisodeListRow>(EPISODE_LIST_WITHOUT_OVERVIEW_QUERY, [
-				showId,
-			])
+			return query<EpisodeListRow>(EPISODE_LIST_WITHOUT_OVERVIEW_QUERY, [showId])
 		if (!isMissingTable(error, "episode")) throw error
 		console.error("The episode catalog's table is missing: no show has a list")
 		return []
@@ -727,9 +714,7 @@ async function readEpisodeList({ showId }: { showId: number }) {
 }
 
 /** A show's episodes as TMDB lists them, specials in season 0. Public data, the same for everyone. */
-export async function getSourceEpisodeList(
-	showId: number,
-): Promise<EpisodeListRow[]> {
+export async function getSourceEpisodeList(showId: number): Promise<EpisodeListRow[]> {
 	return cached<{ showId: number }, EpisodeListRow[]>({
 		name: "tracking-episode-list-v1",
 		target: readEpisodeList,
@@ -780,12 +765,7 @@ export async function applyTrackingEvent(
 			action: event.type,
 		},
 		async () => {
-			const result = await applyTrackingEventStored(
-				userId,
-				title,
-				event,
-				actionId,
-			)
+			const result = await applyTrackingEventStored(userId, title, event, actionId)
 			if (result.status === "applied") {
 				const properties = {
 					action: event.type,
@@ -829,10 +809,8 @@ async function applyTrackingEventStored(
 		tmdbId: canonicalTitleId(title.mediaType, title.tmdbId),
 	}
 	if (!userId || !whole(canonical.tmdbId)) return refusal("No such title.")
-	if (event.type === "editWatchDate")
-		return editWatchDate(userId, canonical, event)
-	if (event.type === "setGroupDate")
-		return setGroupDate(userId, canonical, event)
+	if (event.type === "editWatchDate") return editWatchDate(userId, canonical, event)
+	if (event.type === "setGroupDate") return setGroupDate(userId, canonical, event)
 	if (canonical.mediaType === "movie")
 		return applyMovieEvent(userId, canonical.tmdbId, event, actionId)
 	if (event.type === "watch" && !("season" in event))
@@ -848,14 +826,7 @@ async function applyTrackingEventStored(
 	return result
 }
 
-const NEEDS_ID = [
-	"watch",
-	"pressSeen",
-	"markSeason",
-	"markRange",
-	"markEpisodes",
-	"watchUpTo",
-]
+const NEEDS_ID = ["watch", "pressSeen", "markSeason", "markRange", "markEpisodes", "watchUpTo"]
 
 /** How many watches a Seen press that is put back can have: more than any show lists episodes. */
 const MAX_PRESS_WATCHES = 20_000
@@ -877,19 +848,14 @@ function restorablePress(
 	if (!STATES.includes(from)) return false
 	if (!whole(pass) || pass < 1) return false
 	const past = (at: unknown) =>
-		typeof at === "number" &&
-		Number.isFinite(at) &&
-		at > 0 &&
-		at <= now + 60_000
+		typeof at === "number" && Number.isFinite(at) && at > 0 && at <= now + 60_000
 	if (!past(changedAt)) return false
-	if (!Array.isArray(watches) || watches.length > MAX_PRESS_WATCHES)
-		return false
+	if (!Array.isArray(watches) || watches.length > MAX_PRESS_WATCHES) return false
 	const ids = new Set<string>()
 	for (const watch of watches) {
 		if (!watch || typeof watch !== "object") return false
 		const { id, episodeId, season, number, watchedAt, precision } = watch
-		if (!whole(episodeId) || !whole(season) || season < 1 || !whole(number))
-			return false
+		if (!whole(episodeId) || !whole(season) || season < 1 || !whole(number)) return false
 		if (id !== groupWatchId(group, episodeId) || ids.has(id)) return false
 		ids.add(id)
 		if (!past(watch.createdAt)) return false
@@ -897,11 +863,9 @@ function restorablePress(
 			if (watchedAt !== null) return false
 			continue
 		}
-		if (typeof watchedAt !== "number" || !Number.isFinite(watchedAt))
-			return false
+		if (typeof watchedAt !== "number" || !Number.isFinite(watchedAt)) return false
 		if (watchedAt < 0 || watchedAt >= latestDay(now)) return false
-		if (precision === "day" ? watchedAt % DAY_MS !== 0 : precision !== "moment")
-			return false
+		if (precision === "day" ? watchedAt % DAY_MS !== 0 : precision !== "moment") return false
 	}
 	return true
 }
@@ -932,17 +896,9 @@ function restorableSeason(
 	}
 	if (!whole(pass) || pass < 1) return false
 	const past = (at: unknown) =>
-		typeof at === "number" &&
-		Number.isFinite(at) &&
-		at > 0 &&
-		at <= now + 60_000
+		typeof at === "number" && Number.isFinite(at) && at > 0 && at <= now + 60_000
 	if (!past(changedAt)) return false
-	if (
-		!Array.isArray(watches) ||
-		!watches.length ||
-		watches.length > MAX_PRESS_WATCHES
-	)
-		return false
+	if (!Array.isArray(watches) || !watches.length || watches.length > MAX_PRESS_WATCHES) return false
 	const ids = new Set<string>()
 	for (const watch of watches) {
 		if (!watch || typeof watch !== "object") return false
@@ -952,8 +908,7 @@ function restorableSeason(
 		if (!whole(season) || season < 1 || !whole(number)) return false
 		if (origin === "import") {
 			if (!IMPORT_WATCH_ID.test(id) || group !== null) return false
-			if (typeof importId !== "string" || !importId || importId.length > 80)
-				return false
+			if (typeof importId !== "string" || !importId || importId.length > 80) return false
 			if (episodeId !== null && !whole(episodeId)) return false
 		} else if (origin === "single") {
 			if (group !== null || importId !== null) return false
@@ -966,8 +921,7 @@ function restorableSeason(
 			if (id !== episodeScoreWatchId(episodeId)) return false
 		} else if (origin === "season" || origin === "upto" || origin === "seen") {
 			if (typeof group !== "string") return false
-			if (!validId(group) && !(origin === "seen" && group === migrated))
-				return false
+			if (!validId(group) && !(origin === "seen" && group === migrated)) return false
 			if (!whole(episodeId) || importId !== null) return false
 			if (id !== groupWatchId(group, episodeId)) return false
 		} else return false
@@ -977,11 +931,9 @@ function restorableSeason(
 			if (watchedAt !== null) return false
 			continue
 		}
-		if (typeof watchedAt !== "number" || !Number.isFinite(watchedAt))
-			return false
+		if (typeof watchedAt !== "number" || !Number.isFinite(watchedAt)) return false
 		if (watchedAt < 0 || watchedAt >= latestDay(now)) return false
-		if (precision === "day" ? watchedAt % DAY_MS !== 0 : precision !== "moment")
-			return false
+		if (precision === "day" ? watchedAt % DAY_MS !== 0 : precision !== "moment") return false
 	}
 	return true
 }
@@ -1010,21 +962,14 @@ function invalid(
 	origin?: "score",
 ): string | null {
 	if (origin === "score") {
-		if (event.type !== "watch" || !EPISODE_SCORE_WATCH_ID.test(actionId ?? ""))
-			return BAD_ID
+		if (event.type !== "watch" || !EPISODE_SCORE_WATCH_ID.test(actionId ?? "")) return BAD_ID
 	} else if (NEEDS_ID.includes(event.type) && !validId(actionId)) return BAD_ID
 	if ("season" in event && !whole(event.season)) return "No such season."
 	if ("number" in event && !whole(event.number)) return "No such episode."
 	if (event.type === "watch" && !validWhen(event.when)) return "No such day."
-	if (
-		event.type === "restoreSeen" &&
-		!restorablePress(event, showId, Date.now())
-	)
+	if (event.type === "restoreSeen" && !restorablePress(event, showId, Date.now()))
 		return PRESS_NOT_RESTORABLE
-	if (
-		event.type === "restoreSeason" &&
-		!restorableSeason(event, showId, Date.now())
-	)
+	if (event.type === "restoreSeason" && !restorableSeason(event, showId, Date.now()))
 		return SEASON_NOT_RESTORABLE
 	return null
 }
@@ -1114,10 +1059,7 @@ async function applyShowEventStored(
 				return refusal("That watch changed since.", stateOnly(before))
 			}
 		}
-		await deleteLog(
-			userId,
-			guard ? deleteIds.filter((id) => id !== guard.watchId) : deleteIds,
-		)
+		await deleteLog(userId, guard ? deleteIds.filter((id) => id !== guard.watchId) : deleteIds)
 		// 5. The state row, which is also the lock: no row written means another action came in between.
 		if (!(await writeState(userId, title, stateWrite, state, before, now))) {
 			stale = insert.map((r) => r.watch_id)
@@ -1198,19 +1140,12 @@ export async function markScoredEpisodeWatched(
 	// The time this call's own insert recorded tells this watch from one a later score records under the same id.
 	// Not read back: by then the row can already be that later watch.
 	const recorded = result.recorded
-	if (
-		result.status !== "applied" ||
-		!result.inserted.includes(watchId) ||
-		!recorded
-	)
-		return null
+	if (result.status !== "applied" || !result.inserted.includes(watchId) || !recorded) return null
 	if (recorded.written === 1) return { watchId, createdAt: recorded.at }
 	// Nothing written: an earlier attempt of this same call landed and its answer was lost. The stored row is ours
 	// only when it is exactly what this call wrote.
 	const stored = await scoreWatchRow(userId, title.tmdbId, watchId)
-	return stored?.createdAt === recorded.at
-		? { watchId, createdAt: recorded.at }
-		: null
+	return stored?.createdAt === recorded.at ? { watchId, createdAt: recorded.at } : null
 }
 
 /** The score's watch of an episode as it is now (a read by the whole key), while it is still the score's. */
@@ -1253,8 +1188,7 @@ export async function removeScoredEpisodeWatch(
 	if (!userId || !whole(title.tmdbId) || !whole(episodeTmdbId)) return null
 	const watchId = episodeScoreWatchId(episodeTmdbId)
 	const owned = await scoreWatchRow(userId, title.tmdbId, watchId)
-	if (!owned || (createdAt !== undefined && owned.createdAt !== createdAt))
-		return null
+	if (!owned || (createdAt !== undefined && owned.createdAt !== createdAt)) return null
 	const result = await applyShowEventStored(
 		userId,
 		title,
@@ -1263,9 +1197,7 @@ export async function removeScoredEpisodeWatch(
 		undefined,
 		{ watchId, seq: owned.seq, term: owned.term },
 	)
-	return result.status === "applied" && result.deleted.includes(watchId)
-		? watchId
-		: null
+	return result.status === "applied" && result.deleted.includes(watchId) ? watchId : null
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -1299,10 +1231,7 @@ export interface MovieSettled {
  * quiz, the guest transfer, an import and its undo. It reads `user_score` by key, so it sees a score written just
  * before. It does not reset the member data cache; the caller does, after its last write.
  */
-export async function settleMovie(
-	userId: string,
-	movieId: number,
-): Promise<MovieSettled> {
+export async function settleMovie(userId: string, movieId: number): Promise<MovieSettled> {
 	const title: TrackedTitle = {
 		mediaType: "movie",
 		tmdbId: canonicalTitleId("movie", movieId),
@@ -1324,10 +1253,19 @@ export async function settleMovie(
 		})
 		await insertLog(userId, settled.insert, now)
 		await deleteLog(userId, settled.deleteIds)
-		const state = settled.seen ? stateOnly(before) ?? movieStateRow(now) : null
+		const state = settled.seen ? (stateOnly(before) ?? movieStateRow(now)) : null
 		// Fence even an empty first read: an older Seen INSERT may still be in flight.
 		const stored = state ?? emptyStateRow(now)
-		if (!(await writeState(userId, title, before ? "update" : "insert", before ? state : stored, before, now)))
+		if (
+			!(await writeState(
+				userId,
+				title,
+				before ? "update" : "insert",
+				before ? state : stored,
+				before,
+				now,
+			))
+		)
 			continue
 		return {
 			seen: settled.seen,
@@ -1351,9 +1289,9 @@ export async function settleMovies(
 	userId: string,
 	movieIds: readonly number[],
 ): Promise<{ inserted: string[]; deleted: string[] }> {
-	const ids = [
-		...new Set(movieIds.map((id) => canonicalTitleId("movie", Number(id)))),
-	].filter(whole)
+	const ids = [...new Set(movieIds.map((id) => canonicalTitleId("movie", Number(id))))].filter(
+		whole,
+	)
 	const inserted: string[] = []
 	const deleted: string[] = []
 	for (let start = 0; start < ids.length; start += SETTLE_CHUNK) {
@@ -1362,10 +1300,7 @@ export async function settleMovies(
 		await run("REFRESH TABLE user_score, user_watch_log, user_watch_state")
 		const where = `WHERE user_id = ? AND media_type = 'movie' AND tmdb_id IN (${marks(chunk.length)})`
 		const [scores, log, states] = await Promise.all([
-			read<{ tmdb_id: number }>(`SELECT tmdb_id FROM user_score ${where}`, [
-				userId,
-				...chunk,
-			]),
+			read<{ tmdb_id: number }>(`SELECT tmdb_id FROM user_score ${where}`, [userId, ...chunk]),
 			read<{ tmdb_id: number; watch_id: string; origin: LogRow["origin"] }>(
 				`SELECT tmdb_id, watch_id, origin FROM user_watch_log ${where}`,
 				[userId, ...chunk],
@@ -1395,7 +1330,10 @@ export async function settleMovies(
 			})
 			insert.push(...settled.insert)
 			remove.push(...settled.deleteIds)
-			next.set(movieId, settled.seen ? stateOnly(prior.get(movieId) ?? null) ?? movieStateRow(now) : null)
+			next.set(
+				movieId,
+				settled.seen ? (stateOnly(prior.get(movieId) ?? null) ?? movieStateRow(now)) : null,
+			)
 		}
 		await insertLog(userId, insert, now)
 		await deleteLog(userId, remove)
@@ -1405,8 +1343,15 @@ export async function settleMovies(
 		const created = await insertRows(
 			"user_watch_state",
 			[...STATE_COLUMNS, "insert_token"],
-			first.map((id) => [userId, id, "movie", ...stateValues(next.get(id) ?? emptyStateRow(now)),
-				new Date(now), new Date(now), randomUUID()]),
+			first.map((id) => [
+				userId,
+				id,
+				"movie",
+				...stateValues(next.get(id) ?? emptyStateRow(now)),
+				new Date(now),
+				new Date(now),
+				randomUUID(),
+			]),
 			{ conflict: STATE_KEY },
 		)
 		if (created.rowcount === first.length && first.some((id) => next.get(id)))
@@ -1496,9 +1441,7 @@ async function applyMovieEvent(
 					[userId, event.watchId],
 				)
 				if (owned?.origin === "score")
-					return refusal(
-						"This watch comes from your score. It goes when the score is cleared.",
-					)
+					return refusal("This watch comes from your score. It goes when the score is cleared.")
 			}
 			const result = await run(
 				"DELETE FROM user_watch_log WHERE user_id = ? AND watch_id = ? AND media_type = 'movie' AND tmdb_id = ?",
@@ -1521,14 +1464,9 @@ async function applyMovieEvent(
 			const rows = Array.isArray(event.rows) ? event.rows : []
 			const now = Date.now()
 			const ids = new Set(rows.map((row) => row?.watchId))
-			if (
-				!rows.length ||
-				rows.length > MAX_RESTORED ||
-				ids.size !== rows.length
-			)
+			if (!rows.length || rows.length > MAX_RESTORED || ids.size !== rows.length)
 				return refusal(NOT_RESTORABLE)
-			if (!rows.every((row) => restorable(row, movieId, now)))
-				return refusal(NOT_RESTORABLE)
+			if (!rows.every((row) => restorable(row, movieId, now))) return refusal(NOT_RESTORABLE)
 			// An imported watch names its import, and that import is this member's.
 			if (
 				!(await ownsImports(
@@ -1554,13 +1492,7 @@ async function applyMovieEvent(
 					await run(
 						`UPDATE user_watch_log SET origin = 'single', watched_at = ?, watched_at_precision = ?, updated_at = ?
 						 WHERE user_id = ? AND watch_id = ? AND origin = 'score'`,
-						[
-							at(row.watchedAt),
-							row.precision,
-							new Date(now),
-							userId,
-							row.watchId,
-						],
+						[at(row.watchedAt), row.precision, new Date(now), userId, row.watchId],
 					)
 			}
 			break
@@ -1615,11 +1547,7 @@ async function editWatchDate(
 	event: Extract<TrackingAction, { type: "editWatchDate" }>,
 ): Promise<TrackingResult> {
 	const when = event.when
-	if (
-		!when ||
-		(when.precision !== "unknown" &&
-			!(when.precision === "day" && isDay(when.day)))
-	)
+	if (!when || (when.precision !== "unknown" && !(when.precision === "day" && isDay(when.day))))
 		return refusal("No such day.")
 	const now = new Date()
 	if (!dayHasCome(when, now.getTime())) return refusal(NOT_YET)
@@ -1637,8 +1565,7 @@ async function editWatchDate(
 			title.tmdbId,
 		],
 	)
-	if ((result.rowcount || 0) < 1)
-		return refusal("That watch is not in the log.")
+	if ((result.rowcount || 0) < 1) return refusal("That watch is not in the log.")
 	// A date the member sets makes the score's watch their own record: clearing the score later leaves it.
 	if (
 		date.watched_at !== null &&
@@ -1667,14 +1594,7 @@ async function setGroupDate(
 	const result = await run(
 		`UPDATE user_watch_log SET watched_at = ?, watched_at_precision = 'day', updated_at = ?
 		 WHERE user_id = ? AND group_id = ? AND media_type = ? AND tmdb_id = ?`,
-		[
-			new Date(`${event.day}T00:00:00Z`),
-			now,
-			userId,
-			event.group,
-			title.mediaType,
-			title.tmdbId,
-		],
+		[new Date(`${event.day}T00:00:00Z`), now, userId, event.group, title.mediaType, title.tmdbId],
 	)
 	if ((result.rowcount || 0) < 1) return refusal("That group has no watch.")
 	await finish(userId)
@@ -1686,6 +1606,7 @@ async function setGroupDate(
 // ---------------------------------------------------------------------------------------------------------
 
 const TRACKING_TABLES = [
+	"user_badge_activity",
 	"user_watch_log",
 	"user_watch_state",
 	"user_import_item",
@@ -1698,12 +1619,8 @@ const isMissingColumn = (error: unknown, column: string) =>
 	)
 
 const isMissingTable = (error: unknown, table: string) => {
-	const message = String(
-		(error as { message?: unknown } | null)?.message ?? error,
-	)
-	return (
-		/RelationUnknown|SchemaUnknown/.test(message) && message.includes(table)
-	)
+	const message = String((error as { message?: unknown } | null)?.message ?? error)
+	return /RelationUnknown|SchemaUnknown/.test(message) && message.includes(table)
 }
 
 /**
@@ -1715,8 +1632,7 @@ export async function deleteTrackingData(userId: string): Promise<void> {
 	if (!userId) return
 	// A delete by member names no row by its whole key, so it works on the rows of the last refresh.
 	await run(`REFRESH TABLE ${TRACKING_TABLES.join(", ")}`)
-	for (const table of TRACKING_TABLES)
-		await run(`DELETE FROM ${table} WHERE user_id = ?`, [userId])
+	for (const table of TRACKING_TABLES) await run(`DELETE FROM ${table} WHERE user_id = ?`, [userId])
 	try {
 		await run("DELETE FROM user_watch_history WHERE user_id = ?", [userId])
 	} catch (error) {
@@ -1730,9 +1646,7 @@ export async function deleteTrackingData(userId: string): Promise<void> {
 // ---------------------------------------------------------------------------------------------------------
 
 /** QS and QG, beside each other. The driver hands a timestamp over as a Date; the groups carry milliseconds. */
-async function readStatesAndGroups(
-	userId: string,
-): Promise<[TitleState[], GroupRow[]]> {
+async function readStatesAndGroups(userId: string): Promise<[TitleState[], GroupRow[]]> {
 	return Promise.all([
 		query<TitleState>(STATES_QUERY, [userId]),
 		query<GroupRow>(GROUPED_QUERY, [userId]).then(timestampsAsMillis),
@@ -1744,9 +1658,7 @@ async function readStatesAndGroups(
  * current pass, the furthest episode, the latest watch and the last activity. One grouped query over the member's
  * log and one read of their states; a title is in the result when it has a state or a log row.
  */
-export async function getWatchTotals(
-	userId: string,
-): Promise<Map<TitleKey, TitleTotals>> {
+export async function getWatchTotals(userId: string): Promise<Map<TitleKey, TitleTotals>> {
 	const [states, groups] = await readStatesAndGroups(userId)
 	return titleTotals(states, groups)
 }
@@ -1755,9 +1667,7 @@ export async function getWatchTotals(
  * The `watchState` entry of the member data map: one entry per title whose state is not Not started, read fresh.
  * `getUserData` builds the same entry from the same two statements beside its other reads, and caches it.
  */
-export async function getWatchState(
-	userId: string,
-): Promise<Record<TitleKey, WatchStateEntry>> {
+export async function getWatchState(userId: string): Promise<Record<TitleKey, WatchStateEntry>> {
 	const [states, groups] = await readStatesAndGroups(userId)
 	return watchStateOf(states, groups)
 }
@@ -1772,10 +1682,7 @@ export async function getShowTracking(
 	showId: number,
 ): Promise<{ state: StateRow | null; log: LogRow[] }> {
 	const title: TrackedTitle = { mediaType: "show", tmdbId: showId }
-	const [state, log] = await Promise.all([
-		readState(userId, title),
-		readLog(userId, title),
-	])
+	const [state, log] = await Promise.all([readState(userId, title), readLog(userId, title)])
 	return { state: stateOnly(state), log }
 }
 
@@ -1788,10 +1695,7 @@ export async function getMovieTracking(
 		mediaType: "movie",
 		tmdbId: canonicalTitleId("movie", movieId),
 	}
-	const [state, log] = await Promise.all([
-		readState(userId, title),
-		readLog(userId, title),
-	])
+	const [state, log] = await Promise.all([readState(userId, title), readLog(userId, title)])
 	return { state: stateOnly(state), log }
 }
 
@@ -1810,14 +1714,8 @@ export type ImportStatusItem = ImportItem & {
 }
 
 /** Preview snapshots in bounded batches; status-only rows need no episode catalog. */
-export async function getImportStatusSnapshots(
-	userId: string,
-	showIds: number[],
-) {
-	const result = new Map<
-		number,
-		{ state: StoredState | null; hasWatches: boolean }
-	>()
+export async function getImportStatusSnapshots(userId: string, showIds: number[]) {
+	const result = new Map<number, { state: StoredState | null; hasWatches: boolean }>()
 	await run("REFRESH TABLE user_watch_state, user_watch_log")
 	for (let start = 0; start < showIds.length; start += 800) {
 		const ids = showIds.slice(start, start + 800)
@@ -1832,9 +1730,7 @@ export async function getImportStatusSnapshots(
 				[userId, ...ids],
 			),
 		])
-		const byId = new Map(
-			states.map((row) => [Number(row.tmdb_id), storedState(row)]),
-		)
+		const byId = new Map(states.map((row) => [Number(row.tmdb_id), storedState(row)]))
 		const watched = new Set(watches.map((row) => Number(row.tmdb_id)))
 		for (const id of ids)
 			result.set(id, {
@@ -1885,31 +1781,22 @@ export interface ImportTrackingPlan {
 }
 
 /** Import matching needs all watches, not the movie log's 200-row display limit. */
-async function readImportLog(
-	userId: string,
-	title: TrackedTitle,
-): Promise<LogRow[]> {
-	const statement = (
-		title.mediaType === "show" ? SHOW_LOG_QUERY : MOVIE_LOG_QUERY
-	).replace(/LIMIT \d+/, "LIMIT 50001")
-	const rows = await read<Record<string, unknown>>(statement, [
-		userId,
-		title.tmdbId,
-	])
-	if (rows.length > 50_000)
-		throw new Error("This title has too many watches to import safely.")
+async function readImportLog(userId: string, title: TrackedTitle): Promise<LogRow[]> {
+	const statement = (title.mediaType === "show" ? SHOW_LOG_QUERY : MOVIE_LOG_QUERY).replace(
+		/LIMIT \d+/,
+		"LIMIT 50001",
+	)
+	const rows = await read<Record<string, unknown>>(statement, [userId, title.tmdbId])
+	if (rows.length > 50_000) throw new Error("This title has too many watches to import safely.")
 	return rows.map((row) => ({
 		watch_id: String(row.watch_id),
 		media_type: title.mediaType,
 		tmdb_id: title.tmdbId,
-		episode_tmdb_id:
-			row.episode_tmdb_id == null ? null : Number(row.episode_tmdb_id),
+		episode_tmdb_id: row.episode_tmdb_id == null ? null : Number(row.episode_tmdb_id),
 		season_number: row.season_number == null ? null : Number(row.season_number),
-		episode_number:
-			row.episode_number == null ? null : Number(row.episode_number),
+		episode_number: row.episode_number == null ? null : Number(row.episode_number),
 		watched_at: ms(row.watched_at),
-		watched_at_precision:
-			row.watched_at_precision as LogRow["watched_at_precision"],
+		watched_at_precision: row.watched_at_precision as LogRow["watched_at_precision"],
 		origin: row.origin as LogRow["origin"],
 		group_id: (row.group_id as string | null) ?? null,
 		import_id: (row.import_id as string | null) ?? null,
@@ -1919,25 +1806,17 @@ async function readImportLog(
 }
 
 function sameImportedViewing(a: LogRow, b: LogRow): boolean {
-	if (
-		a.pass !== b.pass ||
-		a.media_type !== b.media_type ||
-		a.tmdb_id !== b.tmdb_id
-	)
-		return false
+	if (a.pass !== b.pass || a.media_type !== b.media_type || a.tmdb_id !== b.tmdb_id) return false
 	if (
 		a.media_type === "show" &&
 		!(a.episode_tmdb_id != null && a.episode_tmdb_id === b.episode_tmdb_id) &&
-		(a.season_number !== b.season_number ||
-			a.episode_number !== b.episode_number)
+		(a.season_number !== b.season_number || a.episode_number !== b.episode_number)
 	)
 		return false
 	if (b.watched_at_precision === "unknown") return true
 	if (a.watched_at === null || b.watched_at === null) return false
 	const bucket =
-		a.watched_at_precision === "day" || b.watched_at_precision === "day"
-			? 86_400_000
-			: 60_000
+		a.watched_at_precision === "day" || b.watched_at_precision === "day" ? 86_400_000 : 60_000
 	return Math.floor(a.watched_at / bucket) === Math.floor(b.watched_at / bucket)
 }
 
@@ -1951,8 +1830,7 @@ function followsImportPlans(
 	if (sameVersion(preview, state)) return true
 	for (const plan of [...plans].reverse()) {
 		// Duplicate watches and episode scores can journal a plan without writing state.
-		if (isDeepStrictEqual(plan.afterState, stateOnly(plan.beforeState)))
-			continue
+		if (isDeepStrictEqual(plan.afterState, stateOnly(plan.beforeState))) continue
 		if (
 			!isDeepStrictEqual(stateOnly(state), plan.afterState) ||
 			(state && state.updated_at !== plan.now)
@@ -2018,19 +1896,15 @@ export async function prepareImportTrackingPlan(input: {
 	const candidates = existing.filter((row) => row.origin !== "score")
 	const used = new Set<string>()
 	// Reserve source identities first, so an older play cannot consume a newer play's exact identity.
-	const exact = new Set(
-		input.items.map((item) => importWatchId(input.source, item.key)),
-	)
-	for (const row of candidates)
-		if (exact.has(row.watch_id)) used.add(row.watch_id)
+	const exact = new Set(input.items.map((item) => importWatchId(input.source, item.key)))
+	for (const row of candidates) if (exact.has(row.watch_id)) used.add(row.watch_id)
 	for (const item of input.items.filter((item) => item.kind === "watch")) {
 		const watchId = importWatchId(input.source, item.key)
 		if (
 			(input.onlyUnwatched &&
 				existing.some(
 					(row) =>
-						(item.episodeTmdbId != null &&
-							row.episode_tmdb_id === item.episodeTmdbId) ||
+						(item.episodeTmdbId != null && row.episode_tmdb_id === item.episodeTmdbId) ||
 						(row.episode_tmdb_id == null &&
 							row.season_number === (item.season ?? null) &&
 							row.episode_number === (item.episode ?? null)),
@@ -2044,18 +1918,10 @@ export async function prepareImportTrackingPlan(input: {
 			plan.keptKeys.push(item.key)
 			continue
 		}
-		const precision =
-			input.watchDates === "unknown" ? "unknown" : (item.precision ?? "unknown")
+		const precision = input.watchDates === "unknown" ? "unknown" : (item.precision ?? "unknown")
 		const watchedAt =
-			precision === "unknown"
-				? null
-				: item.watchedAt
-					? Date.parse(item.watchedAt)
-					: null
-		if (
-			precision !== "unknown" &&
-			(watchedAt === null || !Number.isFinite(watchedAt))
-		)
+			precision === "unknown" ? null : item.watchedAt ? Date.parse(item.watchedAt) : null
+		if (precision !== "unknown" && (watchedAt === null || !Number.isFinite(watchedAt)))
 			throw new Error("A watch has an invalid date.")
 		const pass =
 			title.mediaType === "movie"
@@ -2077,8 +1943,7 @@ export async function prepareImportTrackingPlan(input: {
 			created_at: input.now,
 		}
 		const duplicate = candidates.find(
-			(candidate) =>
-				!used.has(candidate.watch_id) && sameImportedViewing(candidate, row),
+			(candidate) => !used.has(candidate.watch_id) && sameImportedViewing(candidate, row),
 		)
 		if (duplicate) {
 			used.add(duplicate.watch_id)
@@ -2099,11 +1964,7 @@ export async function prepareImportTrackingPlan(input: {
 	const statusItem: ImportStatusItem | undefined = input.items.find(
 		(item) => item.kind === "show_status",
 	)
-	if (
-		statusItem &&
-		title.mediaType === "show" &&
-		isApplicableStatus(statusItem.showStatus)
-	) {
+	if (statusItem && title.mediaType === "show" && isApplicableStatus(statusItem.showStatus)) {
 		const preview = statusItem._previewStatus
 		const changed =
 			preview !== undefined &&
@@ -2112,8 +1973,7 @@ export async function prepareImportTrackingPlan(input: {
 		if (
 			changed ||
 			(beforeState &&
-				((beforeState.state === statusItem.showStatus &&
-					!plan.watches.length) ||
+				((beforeState.state === statusItem.showStatus && !plan.watches.length) ||
 					PROTECTED_STATES.includes(beforeState.state)))
 		)
 			plan.keptKeys.push(statusItem.key)
@@ -2123,22 +1983,16 @@ export async function prepareImportTrackingPlan(input: {
 	if (
 		plan.watches.length > 0 &&
 		title.mediaType === "show" &&
-		(!beforeState ||
-			beforeState.state === "not_started" ||
-			beforeState.state === "watching")
+		(!beforeState || beforeState.state === "not_started" || beforeState.state === "watching")
 	) {
 		const episodes = await getSourceEpisodeList(title.tmdbId)
-		const current = recordFromRows(
-			stateOnly(beforeState),
-			[...existing, ...plan.watches],
-			{ score: null, wantToSee: false, notInterested: false },
-		)
-		if (!beforeState)
-			current.pass = Math.max(1, ...plan.watches.map((row) => row.pass))
-		const progress = facts(
-			showAiredBy(listed(episodes), utcDay(input.now)),
-			current,
-		)
+		const current = recordFromRows(stateOnly(beforeState), [...existing, ...plan.watches], {
+			score: null,
+			wantToSee: false,
+			notInterested: false,
+		})
+		if (!beforeState) current.pass = Math.max(1, ...plan.watches.map((row) => row.pass))
+		const progress = facts(showAiredBy(listed(episodes), utcDay(input.now)), current)
 		if (progress.watchRemains) {
 			current.state = progress.upToDate ? "seen" : "watching"
 			current.seenQuestion = "answered"
@@ -2147,19 +2001,15 @@ export async function prepareImportTrackingPlan(input: {
 	}
 
 	if (plan.statusItem) {
-		const record = recordFromRows(
-			plan.afterState,
-			[...existing, ...plan.watches],
-			{ score: null, wantToSee: false, notInterested: false },
-		)
-		if (!beforeState)
-			record.pass = Math.max(1, ...plan.watches.map((row) => row.pass))
+		const record = recordFromRows(plan.afterState, [...existing, ...plan.watches], {
+			score: null,
+			wantToSee: false,
+			notInterested: false,
+		})
+		if (!beforeState) record.pass = Math.max(1, ...plan.watches.map((row) => row.pass))
 		const status = plan.statusItem.showStatus
 		if (isApplicableStatus(status)) {
-			const show = showAiredBy(
-				listed(await getSourceEpisodeList(title.tmdbId)),
-				utcDay(input.now),
-			)
+			const show = showAiredBy(listed(await getSourceEpisodeList(title.tmdbId)), utcDay(input.now))
 			const result = importShowStatus(
 				{ show, record },
 				status,
@@ -2170,22 +2020,13 @@ export async function prepareImportTrackingPlan(input: {
 				plan.keptKeys.push(plan.statusItem.key)
 				plan.statusItem = undefined
 			} else {
-				plan.afterState = stateRowOf(
-					result.world.record,
-					stateOnly(beforeState),
-					input.now,
-				)
+				plan.afterState = stateRowOf(result.world.record, stateOnly(beforeState), input.now)
 				// Zero denotes no member move for a source-only Watching status. No watch exists to carry
 				// the import provenance used by the activity readers; updated_at still owns the undo.
-				if (
-					plan.afterState?.state === "watching" &&
-					beforeState?.state !== "watching"
-				)
+				if (plan.afterState?.state === "watching" && beforeState?.state !== "watching")
 					plan.afterState.state_changed_at = 0
 				const known = new Set(record.watches.map((w) => w.id))
-				for (const watch of result.world.record.watches.filter(
-					(w) => !known.has(w.id),
-				)) {
+				for (const watch of result.world.record.watches.filter((w) => !known.has(w.id))) {
 					plan.watches.push({
 						watch_id: importWatchId(
 							input.source,
@@ -2234,11 +2075,7 @@ export async function prepareImportTrackingPlan(input: {
 						updatedAt: ms(row.updated_at),
 					})
 			} catch (error) {
-				if (
-					table !== "user_not_interested" ||
-					!isMissingNotInterestedTable(error)
-				)
-					throw error
+				if (table !== "user_not_interested" || !isMissingNotInterestedTable(error)) throw error
 			}
 		}
 	}
@@ -2247,20 +2084,14 @@ export async function prepareImportTrackingPlan(input: {
 
 /** A row this plan wrote: one of its watch ids, under its import. */
 const ownRow = (plan: ImportTrackingPlan, row: LogRow) =>
-	row.import_id === plan.importId &&
-	plan.watches.some((watch) => watch.watch_id === row.watch_id)
+	row.import_id === plan.importId && plan.watches.some((watch) => watch.watch_id === row.watch_id)
 
 /** Another row than this plan's own watches the same episode. */
-const watchedElsewhere = (
-	plan: ImportTrackingPlan,
-	log: readonly LogRow[],
-	watch: LogRow,
-) =>
+const watchedElsewhere = (plan: ImportTrackingPlan, log: readonly LogRow[], watch: LogRow) =>
 	log.some(
 		(row) =>
 			!ownRow(plan, row) &&
-			((watch.episode_tmdb_id != null &&
-				row.episode_tmdb_id === watch.episode_tmdb_id) ||
+			((watch.episode_tmdb_id != null && row.episode_tmdb_id === watch.episode_tmdb_id) ||
 				(row.episode_tmdb_id == null &&
 					row.season_number === watch.season_number &&
 					row.episode_number === watch.episode_number)),
@@ -2287,8 +2118,7 @@ export async function applyImportTrackingPlan(
 	plan: ImportTrackingPlan,
 	checkpoint?: (plan: ImportTrackingPlan) => Promise<void>,
 ) {
-	if (userId !== plan.userId)
-		throw new Error("This import belongs to another member.")
+	if (userId !== plan.userId) throw new Error("This import belongs to another member.")
 	if (plan.onlyUnwatched && plan.watches.length) {
 		// Watched since the plan was made, by the member or another writer: that watch is kept, not added twice. A
 		// watch this plan inserted before a stop stays its own here; the check after the insert settles it.
@@ -2296,9 +2126,8 @@ export async function applyImportTrackingPlan(
 		const log = await readImportLog(userId, plan.title)
 		const late = plan.watches.filter(
 			(watch) =>
-				!log.some(
-					(row) => ownRow(plan, row) && row.watch_id === watch.watch_id,
-				) && watchedElsewhere(plan, log, watch),
+				!log.some((row) => ownRow(plan, row) && row.watch_id === watch.watch_id) &&
+				watchedElsewhere(plan, log, watch),
 		)
 		await keepInstead(plan, late, checkpoint)
 	}
@@ -2318,15 +2147,11 @@ export async function applyImportTrackingPlan(
 		// the plan leaves it out: a stop at any point leaves a journal whose Undo takes back the status and the lists.
 		const overtaken = plan.watches.filter(
 			(watch) =>
-				log.some(
-					(row) => ownRow(plan, row) && row.watch_id === watch.watch_id,
-				) && watchedElsewhere(plan, log, watch),
+				log.some((row) => ownRow(plan, row) && row.watch_id === watch.watch_id) &&
+				watchedElsewhere(plan, log, watch),
 		)
 		if (overtaken.length) {
-			plan.pruned = [
-				...(plan.pruned ?? []),
-				...overtaken.map((row) => row.watch_id),
-			]
+			plan.pruned = [...(plan.pruned ?? []), ...overtaken.map((row) => row.watch_id)]
 			await checkpoint?.(plan)
 			await deleteLog(
 				userId,
@@ -2338,9 +2163,7 @@ export async function applyImportTrackingPlan(
 		}
 	}
 	const plannedIds = new Set(plan.watches.map((watch) => watch.watch_id))
-	const ours = log.filter(
-		(row) => row.import_id === plan.importId && plannedIds.has(row.watch_id),
-	)
+	const ours = log.filter((row) => row.import_id === plan.importId && plannedIds.has(row.watch_id))
 	// A simultaneous upload can have won every insert. It owns the state transition as well as the watches.
 	if (!ours.length && !plan.statusItem)
 		return {
@@ -2350,16 +2173,12 @@ export async function applyImportTrackingPlan(
 			statusKeys: [],
 		}
 	let statusApplied = false
-	if (plan.title.mediaType === "movie")
-		await settleMovie(userId, plan.title.tmdbId)
+	if (plan.title.mediaType === "movie") await settleMovie(userId, plan.title.tmdbId)
 	else {
 		for (let attempt = 0; attempt < STATE_RETRIES; attempt++) {
 			const current = await readState(userId, plan.title)
 			// A successful earlier attempt, or a status chosen here, must not be replayed as a fresh action.
-			if (
-				current?.updated_at === plan.now &&
-				current.state === plan.afterState?.state
-			) {
+			if (current?.updated_at === plan.now && current.state === plan.afterState?.state) {
 				statusApplied = !!plan.statusItem
 				break
 			}
@@ -2390,13 +2209,9 @@ export async function applyImportTrackingPlan(
 				wantToSee: false,
 				notInterested: false,
 			})
-			if (!current)
-				record.pass = Math.max(1, ...combined.map((row) => row.pass))
+			if (!current) record.pass = Math.max(1, ...combined.map((row) => row.pass))
 			const progress = facts(
-				showAiredBy(
-					listed(await getSourceEpisodeList(plan.title.tmdbId)),
-					utcDay(Date.now()),
-				),
+				showAiredBy(listed(await getSourceEpisodeList(plan.title.tmdbId)), utcDay(Date.now())),
 				record,
 			)
 			if (!progress.watchRemains) break
@@ -2404,11 +2219,7 @@ export async function applyImportTrackingPlan(
 			record.seenQuestion = "answered"
 			if (!sameVersion(current, plan.beforeState)) {
 				plan.beforeState = current
-				plan.now = Math.max(
-					Date.now(),
-					plan.now + 1,
-					(current?.updated_at ?? 0) + 1,
-				)
+				plan.now = Math.max(Date.now(), plan.now + 1, (current?.updated_at ?? 0) + 1)
 			}
 			plan.afterState = stateRowOf(record, stateOnly(current), plan.now)
 			// The importer persists this changed prior state before a CAS retry can touch the state row.
@@ -2438,8 +2249,7 @@ export async function applyImportTrackingPlan(
 		}
 	}
 	await finish(userId)
-	if (plan.clear.some((row) => row.table === "user_wishlist"))
-		await markTasteChanged(userId)
+	if (plan.clear.some((row) => row.table === "user_wishlist")) await markTasteChanged(userId)
 	return {
 		added: ours.length,
 		kept: plan.keptKeys.length + plan.watches.length - ours.length,
@@ -2458,10 +2268,8 @@ export async function undoImportTrackingPlan(
 	/** An earlier, interrupted Undo of this plan began: a status as before the import is its own work. */
 	resumed = false,
 ): Promise<UndoOutcome> {
-	if (userId !== plan.userId)
-		throw new Error("This import belongs to another member.")
-	if (!plan.watches.length && !plan.statusItem && !plan.pruned?.length)
-		return "reverted"
+	if (userId !== plan.userId) throw new Error("This import belongs to another member.")
+	if (!plan.watches.length && !plan.statusItem && !plan.pruned?.length) return "reverted"
 	let outcome: UndoOutcome = "reverted"
 	await run("REFRESH TABLE user_watch_log")
 	const ownIds = new Set(plan.watches.map((row) => row.watch_id))
@@ -2470,29 +2278,21 @@ export async function undoImportTrackingPlan(
 	await deleteLog(
 		userId,
 		log
-			.filter(
-				(row) => row.import_id === plan.importId && ownIds.has(row.watch_id),
-			)
+			.filter((row) => row.import_id === plan.importId && ownIds.has(row.watch_id))
 			.map((row) => row.watch_id),
 	)
-	if (plan.title.mediaType === "movie")
-		await settleMovie(userId, plan.title.tmdbId)
+	if (plan.title.mediaType === "movie") await settleMovie(userId, plan.title.tmdbId)
 	else {
 		const current = await readState(userId, plan.title)
 		const owned =
-			current &&
-			current.updated_at === plan.now &&
-			current.state === plan.afterState?.state
+			current && current.updated_at === plan.now && current.state === plan.afterState?.state
 		const before = plan.beforeState?.state ?? null
 		// Changed since the import, unless an earlier, interrupted Undo already put it back.
 		if (
 			!owned &&
 			(plan.afterState?.state ?? null) !== before &&
 			// A show with no status reads as Not started, as its empty receipt row does.
-			!(
-				resumed &&
-				(current?.state ?? "not_started") === (before ?? "not_started")
-			)
+			!(resumed && (current?.state ?? "not_started") === (before ?? "not_started"))
 		)
 			outcome = "left"
 		if (owned) {
@@ -2524,21 +2324,14 @@ export async function undoImportTrackingPlan(
 				})
 				record.pass = Math.max(1, ...remaining.map((row) => row.pass))
 				record.state = facts(
-					showAiredBy(
-						listed(await getSourceEpisodeList(plan.title.tmdbId)),
-						utcDay(Date.now()),
-					),
+					showAiredBy(listed(await getSourceEpisodeList(plan.title.tmdbId)), utcDay(Date.now())),
 					record,
 				).upToDate
 					? "seen"
 					: "watching"
 				// The show is where the watches that remain put it, since the last of them was recorded. The time of
 				// this undo would read as the member's own move to Watching (C3).
-				restored = stateRowOf(
-					record,
-					null,
-					Math.max(...remaining.map((row) => row.created_at)),
-				)
+				restored = stateRowOf(record, null, Math.max(...remaining.map((row) => row.created_at)))
 			}
 			// Restore before releasing state ownership, so an interrupted undo can retry the inserts.
 			// DO NOTHING preserves any intention the member has since added.
@@ -2564,9 +2357,7 @@ export async function undoImportTrackingPlan(
 				current,
 				// Preserve the earlier writer's ownership when restoring its exact state. Otherwise an older
 				// import could no longer be undone after this one.
-				plan.beforeState &&
-					JSON.stringify(restored) ===
-						JSON.stringify(stateOnly(plan.beforeState))
+				plan.beforeState && JSON.stringify(restored) === JSON.stringify(stateOnly(plan.beforeState))
 					? plan.beforeState.updated_at
 					: Date.now(),
 			)
@@ -2582,8 +2373,7 @@ export async function restoreImportTrackingIntentions(
 	plan: ImportTrackingPlan,
 	checkpoint: (plan: ImportTrackingPlan) => Promise<void>,
 ) {
-	if (userId !== plan.userId)
-		throw new Error("This import belongs to another member.")
+	if (userId !== plan.userId) throw new Error("This import belongs to another member.")
 	if (!plan.restoreIntentions) return
 	await run("REFRESH TABLE user_watch_log")
 	const remaining = await readImportLog(userId, plan.title)
@@ -2592,8 +2382,7 @@ export async function restoreImportTrackingIntentions(
 	if (plan.title.mediaType === "show") {
 		const current = await readState(userId, plan.title)
 		if (
-			(current?.state ?? "not_started") !==
-				(plan.beforeState?.state ?? "not_started") ||
+			(current?.state ?? "not_started") !== (plan.beforeState?.state ?? "not_started") ||
 			(current?.pass ?? 1) !== (plan.beforeState?.pass ?? 1)
 		)
 			return
@@ -2601,8 +2390,7 @@ export async function restoreImportTrackingIntentions(
 	for (const clear of plan.clear) {
 		if (!clear.removed || clear.updatedAt == null) continue
 		if (clear.table === "user_not_interested" && remaining.length) continue
-		const opposite =
-			clear.table === "user_wishlist" ? "user_not_interested" : "user_wishlist"
+		const opposite = clear.table === "user_wishlist" ? "user_not_interested" : "user_wishlist"
 		const params = [userId, plan.title.tmdbId, plan.title.mediaType]
 		try {
 			if (
@@ -2615,11 +2403,7 @@ export async function restoreImportTrackingIntentions(
 			)
 				continue
 		} catch (error) {
-			if (
-				opposite !== "user_not_interested" ||
-				!isMissingNotInterestedTable(error)
-			)
-				throw error
+			if (opposite !== "user_not_interested" || !isMissingNotInterestedTable(error)) throw error
 		}
 		await run(
 			`INSERT INTO ${clear.table} (user_id, tmdb_id, media_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, tmdb_id, media_type) DO NOTHING`,
@@ -2641,8 +2425,7 @@ export async function restoreImportTrackingIntentions(
 			ms(current.created_at) === (clear.createdAt ?? null) &&
 			ms(current.updated_at) === clear.updatedAt
 		await checkpoint(plan)
-		if (clear.restored && clear.table === "user_wishlist")
-			await markTasteChanged(userId)
+		if (clear.restored && clear.table === "user_wishlist") await markTasteChanged(userId)
 	}
 	await finish(userId)
 }

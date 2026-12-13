@@ -24,18 +24,13 @@ test("event properties exclude raw search, reviews, credentials and unexpected n
 			token: "secret",
 			result_count: Number.POSITIVE_INFINITY,
 		}),
-		{ score: 9, has_review: true },
+		{ has_review: true },
 	)
-	assert.deepEqual(productProperties({ moods: ["cozy", "funny"] }).moods, [
-		"cozy",
-		"funny",
-	])
+	assert.deepEqual(productProperties({ moods: ["cozy", "funny"] }).moods, ["cozy", "funny"])
 })
 test("discovery context retains useful filters without free text", () => {
 	const value = discoveryProperties(
-		new URLSearchParams(
-			"q=private+query&services=mine&moods=funny,scary&sort=match&type=movie",
-		),
+		new URLSearchParams("q=private+query&services=mine&moods=funny,scary&sort=match&type=movie"),
 	)
 	assert.equal(value.has_query, true)
 	assert.equal(value.on_my_services, true)
@@ -46,9 +41,7 @@ test("concurrent contexts stay separate and authenticated writer identity wins",
 	const results = await Promise.all(
 		["a", "b"].map((source) =>
 			withProductContext({ source, origin: "import" }, async () => {
-				await new Promise((resolve) =>
-					setTimeout(resolve, source === "a" ? 5 : 0),
-				)
+				await new Promise((resolve) => setTimeout(resolve, source === "a" ? 5 : 0))
 				return productEnvelope(`member-${source}`, "rating saved", {
 					score: 8,
 				})
@@ -156,14 +149,11 @@ test("account profiles normalize both auth shapes without leaking other account 
 })
 test("server profile fields can only be attached to the matching authenticated account", () => {
 	const user = { id: "a", email: "a@example.com" }
-	assert.deepEqual(
-		productEnvelope("a", "rating saved", {}, { user }).properties.$set,
-		{ user_id: "a", email: "a@example.com" },
-	)
-	assert.equal(
-		productEnvelope("b", "rating saved", {}, { user }).properties.$set,
-		undefined,
-	)
+	assert.deepEqual(productEnvelope("a", "rating saved", {}, { user }).properties.$set, {
+		user_id: "a",
+		email: "a@example.com",
+	})
+	assert.equal(productEnvelope("b", "rating saved", {}, { user }).properties.$set, undefined)
 })
 test("profile refreshes are bounded and changes update the same account without inventing activity", async () => {
 	const env = { ...process.env }

@@ -1,3 +1,4 @@
+import { record as recordBadgeActivity } from "./badges/record.server.ts"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { clearNotInterested } from "~/server/not-interested-store.server"
 import { canonicalTitleId } from "~/utils/title-identity"
@@ -11,6 +12,7 @@ import { markPersonalOrderChanged } from "./personal-order/rebuild.server.ts"
 export type Score = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 
 interface UpdateScoresParams {
+	source?: string
 	user_id?: string
 	tmdb_id: number | null
 	media_type: "movie" | "show"
@@ -50,6 +52,7 @@ export const updateScores = async ({
 	score,
 	review,
 	by_hand,
+	source,
 }: UpdateScoresParams): Promise<UpdateScoresResult> => {
 	if (!user_id || !tmdb_id) {
 		return {
@@ -84,6 +87,17 @@ export const updateScores = async ({
 		result = await execute(sql, params)
 	}
 
+	if (result.rowcount)
+		await recordBadgeActivity(user_id, [
+			{
+				type: media_type,
+				id: tmdb_id,
+				score: score ?? null,
+				previous: previous?.score ?? null,
+				source: source ?? (by_hand === false ? "taste_quiz" : "web"),
+				at: writtenAt.getTime(),
+			},
+		])
 	if (result.rowcount)
 		captureProductEvent(user_id, score ? "rating saved" : "rating cleared", {
 			tmdb_id,

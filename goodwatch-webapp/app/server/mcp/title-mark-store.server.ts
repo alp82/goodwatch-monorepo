@@ -1,3 +1,4 @@
+import { record as recordBadgeActivity } from "../badges/record.server.ts"
 import { execute, query } from "../../utils/crate"
 import type { TitleMark, WrittenTitleMark } from "./title-marks.ts"
 
@@ -8,14 +9,8 @@ const tables: Record<TitleMark, string> = {
 }
 
 interface Store {
-	query<T extends {}>(
-		sql: string,
-		params: (string | number | Date)[],
-	): Promise<T[]>
-	execute(
-		sql: string,
-		params: (string | number | Date)[],
-	): Promise<{ rowcount?: number }>
+	query<T extends {}>(sql: string, params: (string | number | Date)[]): Promise<T[]>
+	execute(sql: string, params: (string | number | Date)[]): Promise<{ rowcount?: number }>
 }
 
 /** Compare the write's own stamp, then use Crate's row version so a write during Undo wins too. */
@@ -65,8 +60,7 @@ export async function restoreTitleMark(
 		// An absent row has no version. DO NOTHING makes a concurrent insert win, without an upsert over it.
 		const columns = mark === "score" ? ", score" : ""
 		const values = mark === "score" ? ", ?" : ""
-		const added =
-			mark === "want_to_see" && input.addedAt ? new Date(input.addedAt) : now
+		const added = mark === "want_to_see" && input.addedAt ? new Date(input.addedAt) : now
 		result = await db.execute(
 			`INSERT INTO ${table} (user_id, tmdb_id, media_type, created_at, updated_at${columns}) VALUES (?, ?, ?, ?, ?${values}) ON CONFLICT (user_id, tmdb_id, media_type) DO NOTHING`,
 			[
@@ -89,5 +83,16 @@ export async function restoreTitleMark(
 						[...key, ...version],
 					)
 	}
+	if (result.rowcount && mark === "score" && db.execute === execute)
+		await recordBadgeActivity(user_id, [
+			{
+				type: media_type,
+				id: tmdb_id,
+				source: "undo",
+				at: now.getTime(),
+				score: typeof value === "number" ? value : null,
+				previous: row?.score ?? null,
+			},
+		])
 	return result.rowcount ? "restored" : "changed"
 }
