@@ -1,6 +1,7 @@
 import { installBadgeJournal, startBadgeRefresh } from "~/server/badges/evaluate.server"
 import { startInboxUpkeep } from "~/server/inbox/lines.server"
 import { startBoardsRefresh } from "~/server/leaderboards/snapshot.server"
+import { startTropeCountsWarm } from "~/server/recap/trope-counts.server"
 import { applyBrowseEdgePolicy, browseGeneration } from "~/server/browse-edge.server"
 import { BROWSE_EDGE_HEADER } from "~/utils/browse-edge"
 import { startBrowserGate } from "~/server/browser-gate.server"
@@ -109,6 +110,7 @@ if (processRole() !== "search") startStatsRefresh()
 // The leaderboards snapshot, hourly on a deployed server (see leaderboards/snapshot.server.ts).
 if (processRole() !== "search") startBoardsRefresh()
 if (processRole() !== "search") startBadgeRefresh()
+if (processRole() !== "search") startTropeCountsWarm()
 else installBadgeJournal()
 // Inbox lines are kept a year: a daily delete on a deployed page server (see inbox/lines.server.ts).
 if (processRole() !== "search") startInboxUpkeep()

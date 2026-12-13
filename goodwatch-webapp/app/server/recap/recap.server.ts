@@ -26,6 +26,7 @@ import { query, upsert } from "~/utils/crate"
 import { titlePath } from "~/utils/helpers"
 import { parseTitleKey, titleKey } from "~/utils/title-key"
 import { firstSentence, tropeCandidates } from "./fun-facts"
+import { catalogTropeCounts } from "./trope-counts.server"
 import {
 	type People,
 	type RecapCard,
@@ -35,6 +36,7 @@ import {
 	type TitleFact,
 	buildRecap,
 	factKeys,
+	freezable,
 	mostScoredTogether,
 	recapFor,
 	recapOpen,
@@ -146,57 +148,10 @@ async function moreFactsOf(keys: string[]) {
 	return out
 }
 
-/** The catalog-wide trope counts are read again after a day. */
-const TROPE_COUNTS_MS = 24 * 60 * 60 * 1000
-/** Counting every trope of the catalog takes about a minute on production: far past the usual query deadline. */
-const TROPE_COUNTS_TIMEOUT_MS = 180_000
 /**
- * How many catalog titles carry tropes, and how many carry each trope: two aggregate statements (one per title table),
- * read once per process and kept for a day. Recaps that ask while it is being read wait for the same read; a failed
- * read is forgotten, so the next recap asks again.
+ * Tropes of the year's 8+ titles, and the catalog share of every trope on 3+ of them; null when the fleet's catalog
+ * counts aren't there yet (trope-counts.ts): the recap then skips the trope card rather than wait.
  */
-let tropeCatalog: {
-	at: number
-	counts: Promise<{ titles: number; byTrope: Map<string, number> }>
-} | null = null
-function tropeCounts() {
-	if (tropeCatalog && Date.now() - tropeCatalog.at < TROPE_COUNTS_MS) return tropeCatalog.counts
-	const counts = (async () => {
-		const tables = await Promise.all(
-			(["movie", "show"] as const).map((type) =>
-				Promise.all([
-					query<{ n: number }>(
-						`SELECT count(*) AS n FROM doc."${type}" WHERE array_length(tropes,1)>0`,
-						[],
-						{
-							timeoutMs: TROPE_COUNTS_TIMEOUT_MS,
-						},
-					),
-					query<{ t: string; n: number }>(
-						`SELECT t, count(*) AS n FROM (SELECT unnest(tropes) AS t FROM doc."${type}") x GROUP BY t LIMIT 1000000`,
-						[],
-						{ timeoutMs: TROPE_COUNTS_TIMEOUT_MS },
-					),
-				]),
-			),
-		)
-		const byTrope = new Map<string, number>()
-		let titles = 0
-		for (const [[total], rows] of tables) {
-			titles += Number(total?.n ?? 0)
-			for (const r of rows) byTrope.set(r.t, (byTrope.get(r.t) ?? 0) + Number(r.n))
-		}
-		return { titles, byTrope }
-	})()
-	const entry = { at: Date.now(), counts }
-	tropeCatalog = entry
-	counts.catch(() => {
-		if (tropeCatalog === entry) tropeCatalog = null
-	})
-	return counts
-}
-
-/** Tropes of the year's 8+ titles, and the catalog share of every trope on 3+ of them. */
 async function tropesOf(scores: { key: string; score: number }[]) {
 	const loved = [...new Set(scores.filter((s) => s.score >= 8).map((s) => s.key))]
 	const byTitle = new Map<string, string[]>()
@@ -214,9 +169,11 @@ async function tropesOf(scores: { key: string; score: number }[]) {
 	const candidates = tropeCandidates(scores, byTitle)
 	const share = new Map<string, number>()
 	if (!candidates.length) return { byTitle, share }
-	const { titles, byTrope } = await tropeCounts()
+	const catalog = await catalogTropeCounts.counts()
+	if (!catalog) return null
+	const { titles, byTrope } = catalog
 	for (const t of candidates) {
-		const n = byTrope.get(t)
+		const n = byTrope[t]
 		if (n && titles) share.set(t, n / titles)
 	}
 	return { byTitle, share }
@@ -263,6 +220,14 @@ async function peopleOf(userId: string, year: number, mine: Set<string>): Promis
 
 /** A member's recap for a year, counted from their rows now. */
 export async function computeRecap(userId: string, year: number): Promise<RecapData> {
+	return (await countRecap(userId, year)).data
+}
+
+/** A member's recap counted now, and whether the catalog's trope counts were there for its trope card. */
+async function countRecap(
+	userId: string,
+	year: number,
+): Promise<{ data: RecapData; tropesReady: boolean }> {
 	const start = new Date(Date.UTC(year, 0, 1))
 	const end = new Date(Date.UTC(year + 1, 0, 1))
 	const read = <T extends {}>(sql: string, args: Date[] = []) =>
@@ -368,7 +333,7 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 	for (const [key, extra] of more)
 		facts.set(key, { ...(base.get(key) ?? { year: null, genres: [], countries: [] }), ...extra })
 
-	return buildRecap({
+	const data = buildRecap({
 		year,
 		scores: rows,
 		imported: new Set(imported.map(rowKey)),
@@ -403,6 +368,7 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 		home: country[0]?.value?.replace(/"/g, "").trim().toUpperCase() || null,
 		tropes,
 	})
+	return { data, tropesReady: tropes != null }
 }
 
 async function storedRecap(userId: string, year: number): Promise<RecapData | null> {
@@ -421,7 +387,8 @@ async function storedRecap(userId: string, year: number): Promise<RecapData | nu
 
 /**
  * The frozen recap: the stored one, else counted now. Only the member's own first open (`store`) on a deployed server
- * stores it (first write wins), so a visitor or a link preview before then never fixes it.
+ * stores it (first write wins), so a visitor or a link preview before then never fixes it. An open before the fleet has
+ * catalog trope counts shows the recap without its trope card and stores nothing, so a later open counts it whole.
  */
 export async function frozenRecap(
 	userId: string,
@@ -430,8 +397,8 @@ export async function frozenRecap(
 ): Promise<RecapData> {
 	const stored = await storedRecap(userId, year)
 	if (stored) return stored
-	const data = await computeRecap(userId, year)
-	if (!store || !isDeployed()) return data
+	const { data, tropesReady } = await countRecap(userId, year)
+	if (!freezable({ own: store, deployed: isDeployed(), tropesReady })) return data
 	await upsert({
 		table: "user_setting",
 		data: [{ user_id: userId, key: settingKey(year), value: JSON.stringify(data) }],

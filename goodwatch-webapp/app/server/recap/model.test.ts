@@ -9,6 +9,7 @@ import {
 	type TitleFact,
 	buildRecap,
 	factKeys,
+	freezable,
 	mostScoredTogether,
 	peopleWords,
 	recapWatches,
@@ -566,4 +567,15 @@ test("the year's catalog facts are read for its scored titles and the shows fini
 		2026,
 	)
 	assert.deepEqual(keys, ["movie:1", "show:2"])
+})
+
+test("without the catalog's trope counts the trope card is left out and the recap isn't frozen", () => {
+	const r = buildRecap({ ...rich(), tropes: null })
+	assert.equal(r.trope, null)
+	assert.equal(freezable({ own: true, deployed: true, tropesReady: false }), false)
+	assert.equal(freezable({ own: true, deployed: true, tropesReady: true }), true)
+	// Only the member's own open on a deployed server ever freezes it.
+	assert.equal(freezable({ own: false, deployed: true, tropesReady: true }), false)
+	assert.equal(freezable({ own: true, deployed: false, tropesReady: true }), false)
+	assert.ok(buildRecap(rich()).trope)
 })

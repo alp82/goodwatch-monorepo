@@ -150,7 +150,10 @@ export interface RecapInput {
 	/** The member's country (their streaming country), for the passport. */
 	home: string | null
 	/** Tropes of the year's 8+ titles, and each trope's share of catalog titles with tropes. */
-	tropes: { byTitle: ReadonlyMap<string, readonly string[]>; share: ReadonlyMap<string, number> }
+	tropes: {
+		byTitle: ReadonlyMap<string, readonly string[]>
+		share: ReadonlyMap<string, number>
+	} | null
 }
 
 /** The stored recap's shape version: a stored value of another version is counted again (and never stored over). */
@@ -315,7 +318,7 @@ export function buildRecap(input: RecapInput): RecapData {
 		hotTake: hotTakeOf(mine, input.facts),
 		decade: decadeOf(mine, input.facts),
 		passport: passportOf(mine, input.facts, input.home),
-		trope: tropeOf(mine, input.tropes),
+		trope: input.tropes ? tropeOf(mine, input.tropes) : null,
 		gem: gemOf(mine, input.facts),
 		fast: fastOf(mine, input.watches, input.facts, year),
 		streak: streakOf(mine, input.watches, year),
@@ -344,6 +347,14 @@ export function factKeys(
 			...finished.filter((f) => inYear(f.at, year)).map((f) => f.key),
 		]),
 	]
+}
+
+/**
+ * Whether a counted recap is stored for good: only the member's own open on a deployed server, and only once the
+ * catalog's trope counts were there (without them the trope card is missing, so a later open counts it again).
+ */
+export function freezable(open: { own: boolean; deployed: boolean; tropesReady: boolean }) {
+	return open.own && open.deployed && open.tropesReady
 }
 
 /** The fun facts that make a card of their own, as `{ kind, fact }`. */
