@@ -229,7 +229,7 @@ export function InlineHeader(props: HeaderProps) {
 				</div>
 				{/* On a phone the open facts take the controls' room too. */}
 				<div className={covers ? "max-sm:hidden" : ""}>
-					<ClusterControls {...props.controls} />
+					<ClusterControls {...props.controls} member={shell.viewer === "member"} />
 				</div>
 			</div>
 		</Frame>

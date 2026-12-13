@@ -1,3 +1,4 @@
+import { blockedEitherWay } from "~/server/community/block.server"
 // A collection (a list made in an AI app, any length, with notes) or a private list: /lists/:id. Its address stays
 // (AI apps and imports link it), but it draws inside its owner's profile: the profile header and the Profile row with
 // Lists lit, as the share list pages at /u/:handle/lists/:id do. An owner without a handle gets the handle strip.
@@ -24,6 +25,7 @@ type CollectionPage = Awaited<
 export async function loader(args: LoaderFunctionArgs) {
 	let ownerId: string | null = null
 	const response = await createCollectionPageLoader({
+		blockedEitherWay,
 		getList: async (id) => {
 			const list = await getList(id)
 			ownerId = list?.userId ?? null

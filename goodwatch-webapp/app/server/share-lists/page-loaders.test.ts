@@ -116,6 +116,7 @@ function assertPolicy(response: Response, expected: string) {
 		assert.equal(headers.get("GW-Cache-Identity"), "anon;US;en")
 }
 const listDeps = (viewerId: string | null = null, unlisted = false) => ({
+	guardList: async () => {},
 	getListView: async () => ({
 		...view,
 		list: {
@@ -282,6 +283,7 @@ test("an imported list is owner-only until shared, shows all ordered titles and 
 		},
 	}
 	const load = createCollectionPageLoader({
+		blockedEitherWay: async (id) => id === "blocked",
 		getList: async () => list,
 		getUserIdFromRequest: async () => viewer,
 		resolveCardTitles: async () => {
@@ -304,6 +306,9 @@ test("an imported list is owner-only until shared, shows all ordered titles and 
 	assert.ok(data.list.collection)
 	assert.equal(data.list.collection.notes?.["movie:1"], "Source note")
 	list.visibility = "unlisted"
+	viewer = "blocked"
+	await assert.rejects(load(args()), (e: unknown) => e instanceof Response && e.status === 404)
+	assert.equal(titlesRead, 1)
 	viewer = undefined
 	assert.equal((await load(args())).status, 200)
 })
@@ -357,4 +362,20 @@ test("profile cards keep imported-list previews small while reporting the full l
 	const data = await (await load(args())).json()
 	assert.equal(data.lists[0].collection, true)
 	assert.equal(data.lists[0].itemCount, 6)
+})
+
+test("blocked list requests stop before the shared list cache", async () => {
+	let read = false
+	const loader = createShareListPageLoader({
+		...listDeps("member"),
+		guardList: async () => {
+			throw new Response(null, { status: 404 })
+		},
+		getListView: async () => {
+			read = true
+			return null
+		},
+	})
+	await assert.rejects(loader(args()), (e: unknown) => e instanceof Response && e.status === 404)
+	assert.equal(read, false)
 })

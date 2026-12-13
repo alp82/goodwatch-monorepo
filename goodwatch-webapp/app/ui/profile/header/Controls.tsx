@@ -1,6 +1,6 @@
 // The profile header's controls, one compact cluster: Share, View as visitor and Edit profile. Share opens a small
 // menu that offers the whole profile and, on a tab or a list, the page you're on: each with its link and its card
-// image, and Copy link and (where the device has one) Share. Guests and other members get Share only. The owner gets
+// image, and Copy link and (where the device has one) Share. Other members also get the block menu. The owner gets
 // View as visitor on the profile's pages (never on Settings) and Edit profile in their own view. View as visitor is a
 // link that adds or drops ?as=visitor (VisitorView.tsx).
 import {
@@ -11,6 +11,7 @@ import {
 	PencilSquareIcon,
 	ShareIcon,
 } from "@heroicons/react/24/outline"
+import { BlockMenu } from "~/ui/community/BlockMenu"
 import { Link } from "@remix-run/react"
 import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 import { EDIT_PROFILE_PATH } from "~/domain/member-paths"
@@ -28,6 +29,7 @@ export interface ShareTarget {
 }
 
 export interface ControlsProps {
+	member?: boolean
 	handle: string
 	/** The owner's view links on the profile's pages; null for everyone else and on Settings. */
 	view: ViewLinks | null
@@ -57,13 +59,14 @@ const IDLE = "text-gray-300 hover:bg-white/[0.08] hover:text-white"
 /**
  * The cluster. Phones show the icons, and leave Edit profile to the Settings gear.
  */
-export function ClusterControls({ handle, view, edit, share }: ControlsProps) {
+export function ClusterControls({ member, handle, view, edit, share }: ControlsProps) {
 	return (
 		<div
 			className="flex shrink-0 items-center rounded-full bg-white/[0.05] p-1 ring-1 ring-white/12 sm:relative"
 			data-header-controls="cluster"
 		>
 			<ShareMenu handle={handle} targets={share} />
+			{member && <BlockMenu handle={handle} />}
 			{view && (
 				<Link
 					to={toggleView(view)}

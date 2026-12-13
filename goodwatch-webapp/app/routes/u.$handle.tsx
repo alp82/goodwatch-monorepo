@@ -3,7 +3,15 @@
 // one, unknown and deleted handles answer 404. List pages (/u/:handle/lists/new, /:id, /:id/edit) render inside it.
 // Spec: docs/implementation/member-profile/README.md
 import { type LoaderFunctionArgs, json } from "@remix-run/node"
-import { Outlet, type ShouldRevalidateFunction, useLoaderData, useLocation } from "@remix-run/react"
+import { Unblock } from "~/ui/community/BlockMenu"
+import {
+	isRouteErrorResponse,
+	useRouteError,
+	Outlet,
+	type ShouldRevalidateFunction,
+	useLoaderData,
+	useLocation,
+} from "@remix-run/react"
 import { type ProfileHeaderData, loadProfileHeader } from "~/server/profile/header.server"
 import { profileCacheControl } from "~/server/profile/page.server"
 import { ProfileChrome, isVisitorView } from "~/ui/profile/ProfileHeader"
@@ -54,4 +62,25 @@ export default function ProfileLayout() {
 			<Outlet />
 		</div>
 	)
+}
+
+export function ErrorBoundary() {
+	const error = useRouteError()
+	if (isRouteErrorResponse(error)) {
+		if (error.status === 403 && typeof error.data?.blockedHandle === "string") {
+			const handle = error.data.blockedHandle
+			return (
+				<div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-4 px-4 py-24 text-gray-200">
+					You blocked @{handle}. <Unblock handle={handle} />
+				</div>
+			)
+		}
+		if (error.status === 404)
+			return (
+				<h1 className="py-24 text-center text-xl font-bold text-white">
+					No profile at this address
+				</h1>
+			)
+	}
+	throw error
 }

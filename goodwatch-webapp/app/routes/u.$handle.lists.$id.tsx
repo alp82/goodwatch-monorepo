@@ -1,3 +1,4 @@
+import { guardList } from "~/server/community/block.server"
 import { type SizeRule, tmdbSizes } from "~/utils/tmdb-image"
 // Public share list page: /u/:handle/lists/:id, inside the profile layout: the owner's profile header and the Profile
 // row with Lists lit stay above it. The card, large, and the five titles as rows: the score pill, the
@@ -52,6 +53,7 @@ export { pageHeaders as headers } from "~/utils/headers"
 const LOGOS_SHOWN = 3
 
 const canonicalLoader = createShareListPageLoader({
+	guardList,
 	getListView,
 	ensureShareCard,
 	getUserIdFromRequest,

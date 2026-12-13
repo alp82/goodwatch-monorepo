@@ -1406,6 +1406,17 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    "user_block": {
+        "columns": {
+            "blocker_id": "TEXT NOT NULL",
+            "blocked_id": "TEXT NOT NULL",
+            "created_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
+        },
+        "primary_key": ["blocker_id", "blocked_id"],
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     "user_discord_link": {
         "columns": {
             "discord_user_id": "TEXT",

@@ -32,6 +32,7 @@ const notFound = () =>
 	})
 
 type ShareListDependencies = {
+	guardList: (viewer: string, id: string) => Promise<void>
 	getListView: typeof getListView
 	ensureShareCard: typeof ensureShareCard
 	getUserIdFromRequest: typeof getUserIdFromRequest
@@ -42,6 +43,8 @@ type ShareListDependencies = {
 
 export function createShareListPageLoader(deps: ShareListDependencies) {
 	return async ({ params, request }: LoaderFunctionArgs) => {
+		const viewerId = await deps.getUserIdFromRequest({ request })
+		if (viewerId) await deps.guardList(viewerId, params.id ?? "")
 		const view = await timeRequestWork(request, "list_view", () =>
 			deps.getListView(params.id ?? ""),
 		)
@@ -50,7 +53,7 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 		if (params.handle !== owner.handle) return redirect(shareListPath(owner.handle, list.id), 301)
 
 		const preview = timeRequestWork(request, "list_preview", () => deps.ensureShareCard(view))
-		const viewerId = await deps.getUserIdFromRequest({ request })
+
 		// Settings only refine the page (country, the viewer's services); the list still shows without them.
 		const settings = viewerId
 			? await deps.getUserSettings({ userId: viewerId }).catch((error) => {

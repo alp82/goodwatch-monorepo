@@ -361,7 +361,11 @@ The unique public name a person chooses once, which identifies their public prof
 _Avoid_: Signature, Display name, Username
 
 **Public profile**:
-The page listing a person's public share lists under their handle. For its owner, it is also where they manage all their share lists.
+The page at `/u/:handle` showing a member’s taste, scores, Seen, Wishlist, Shows, share lists and stats according to their visibility settings.
+
+**Block**:
+A member’s choice to hide two members from each other while signed in. It ends their follows without telling the blocked member.
+_Avoid_: Mute, Ban
 
 **Episode grid**:
 A show's episode ratings laid out with one row per season and one tile per episode, wrapping to fit the screen. Everyone gets the same Grid and Consistency views; Consistency uses a fixed score scale from 1 to 10 across shows and seasons. Members also see watched marks and can track episodes. Its numbering follows IMDb except where a reviewed episode presentation gives it the same seasons as the episode list.

@@ -33,18 +33,14 @@ export const PRODUCT_EVENTS = [
 	"import failed",
 	"import undone",
 	"settings changed",
+	"member blocked",
+	"member unblocked",
 	"list saved",
 	"list deleted",
 	"guest progress transferred",
 ] as const
 export type ProductEvent = (typeof PRODUCT_EVENTS)[number]
-export type AnalyticsValue =
-	| string
-	| number
-	| boolean
-	| null
-	| string[]
-	| number[]
+export type AnalyticsValue = string | number | boolean | null | string[] | number[]
 export type EventProperties = Record<string, AnalyticsValue | undefined>
 
 /** Only these fields may leave the app. Add a field here once to support every transport. */
@@ -117,9 +113,7 @@ const keys = new Set([
 	"unseen",
 	"services_scope",
 ])
-export function productProperties(
-	properties: EventProperties,
-): EventProperties {
+export function productProperties(properties: EventProperties): EventProperties {
 	return Object.fromEntries(
 		Object.entries(properties).filter(
 			([key, value]) =>
@@ -150,12 +144,8 @@ export function discoveryProperties(params: URLSearchParams): EventProperties {
 	return productProperties({
 		sort: params.get("sort") ?? undefined,
 		country: params.get("country") ?? undefined,
-		service_ids: numbers(
-			params.has("services") ? "services" : "withStreamingProviders",
-		),
-		moods: (params.get("moods") ?? "")
-			.split(",")
-			.filter((v) => /^[a-z_-]{1,40}$/.test(v)),
+		service_ids: numbers(params.has("services") ? "services" : "withStreamingProviders"),
+		moods: (params.get("moods") ?? "").split(",").filter((v) => /^[a-z_-]{1,40}$/.test(v)),
 		services_scope:
 			params.get("services") === "mine"
 				? "mine"
@@ -164,8 +154,7 @@ export function discoveryProperties(params: URLSearchParams): EventProperties {
 					: undefined,
 		title_type: params.get("type") ?? undefined,
 		unseen: params.get("unseen") === "1",
-		on_my_services:
-			params.get("services") === "mine" || params.get("onMyServices") === "1",
+		on_my_services: params.get("services") === "mine" || params.get("onMyServices") === "1",
 		for_you: params.get("foryou") !== "0",
 		has_query: Boolean(params.get("q")),
 		query_length: params.get("q")?.length ?? 0,
