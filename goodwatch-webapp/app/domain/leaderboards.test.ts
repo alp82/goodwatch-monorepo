@@ -8,6 +8,7 @@ import {
 	everyoneBoard,
 	followingBoard,
 	namedFollows,
+	shownHandles,
 	rangeOf,
 	reviewTime,
 	tally,
@@ -403,4 +404,32 @@ test("the people you follow are named only when at least one board may name them
 		}),
 		["a", "f"],
 	)
+})
+
+test("the handles a page of boards shows: named rows of both scopes and the follows compared with", () => {
+	const row = (handle: string | null, rank = 1) => ({
+		handle,
+		you: handle === null,
+		value: 1,
+		rank,
+	})
+	const handles = shownHandles(
+		[
+			{
+				everyone: {
+					reviews: { state: "ok", rows: [row("a"), row(null, 2)], mine: row(null, 2), visible: 10 },
+					lists: { state: "small", visible: 3, mine: null },
+				},
+				following: {
+					reviews: { entries: [row(null), row("b"), row("z")], rows: [row("b")] },
+				},
+			},
+			{
+				everyone: { reviews: { state: "ok", rows: [row("a"), row("c")], mine: null, visible: 12 } },
+				following: null,
+			},
+		],
+		["d"],
+	)
+	assert.deepEqual(handles.sort(), ["a", "b", "c", "d", "z"])
 })

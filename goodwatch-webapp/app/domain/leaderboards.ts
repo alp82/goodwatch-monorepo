@@ -366,3 +366,21 @@ export function namedFollows(input: {
 			: []
 	})
 }
+
+/** The handles a page of boards can show, so their avatars load: every named row of both scopes, and the follows. */
+export function shownHandles(
+	pages: {
+		everyone: Partial<Record<CategoryKey, Board>>
+		following: Partial<Record<CategoryKey, { entries: Omit<BoardRow, "rank">[] }>> | null
+	}[],
+	people: string[],
+): string[] {
+	const out = new Set(people)
+	for (const page of pages) {
+		for (const board of Object.values(page.everyone))
+			if (board?.state === "ok") for (const r of board.rows) if (r.handle) out.add(r.handle)
+		for (const board of Object.values(page.following ?? {}))
+			for (const r of board?.entries ?? []) if (r.handle) out.add(r.handle)
+	}
+	return [...out]
+}

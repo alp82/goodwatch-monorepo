@@ -31,7 +31,12 @@ export default function LeaderboardsPage() {
 	return (
 		<div className={`${WRAP} pt-6 pb-16 sm:pt-10`}>
 			{data.ready ? (
-				<Leaderboards ranges={data.ranges} signedIn={data.signedIn} people={data.people} />
+				<Leaderboards
+					ranges={data.ranges}
+					signedIn={data.signedIn}
+					people={data.people}
+					faces={data.faces}
+				/>
 			) : (
 				<p className="text-gray-300">The leaderboards are being counted. Try again in a minute.</p>
 			)}

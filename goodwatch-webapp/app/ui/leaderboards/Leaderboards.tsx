@@ -2,7 +2,7 @@
 // One category set, a date range that keeps the boards moving (opens on This month), and never how many titles
 // someone scored.
 import { Link } from "@remix-run/react"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, createContext, useContext, useState } from "react"
 import {
 	type Board,
 	type BoardRow,
@@ -14,37 +14,31 @@ import {
 	type Range,
 	amount,
 } from "~/domain/leaderboards"
-import type { RangeBoards } from "~/server/leaderboards/page.server"
+import type { BoardFaces, RangeBoards } from "~/server/leaderboards/page.server"
 import { FollowButton } from "~/ui/community/FollowButton"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { PageTitle } from "~/ui/heading"
+import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { Segmented } from "~/ui/selection/Segmented"
 
 const ORD = ["1st", "2nd", "3rd"]
 export const ordinal = (n: number) => ORD[n - 1] ?? `${n}th`
-const FACES = [
-	"bg-amber-400",
-	"bg-rose-400",
-	"bg-violet-400",
-	"bg-sky-400",
-	"bg-emerald-400",
-	"bg-slate-300",
-]
-function faceColor(handle: string) {
-	let h = 0
-	for (const ch of handle) h = (h * 31 + ch.charCodeAt(0)) | 0
-	return FACES[Math.abs(h) % FACES.length]
-}
+const NO_FACES: BoardFaces = { byHandle: {}, you: null }
+const Faces = createContext<BoardFaces>(NO_FACES)
+const INITIAL = { url: null, color: "amber" } as const
 
-export function Face({ handle }: { handle: string | null }) {
-	return (
-		<span
-			aria-hidden
-			className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-black text-gray-950 ${handle ? faceColor(handle) : "bg-white"}`}
-		>
-			{(handle ?? "Y")[0].toUpperCase()}
-		</span>
-	)
+/** A member's chosen picture, small; `null` is the viewer ("You"). */
+function Face({ handle }: { handle: string | null }) {
+	const faces = useContext(Faces)
+	if (handle === null)
+		return (
+			<ProfileAvatar
+				handle={faces.you?.handle ?? "You"}
+				avatar={faces.you?.avatar ?? INITIAL}
+				size="xs"
+			/>
+		)
+	return <ProfileAvatar handle={handle} avatar={faces.byHandle[handle] ?? INITIAL} size="xs" />
 }
 
 export function Quiet({ children }: { children: ReactNode }) {
@@ -303,9 +297,10 @@ export interface LeaderboardsProps {
 	signedIn: boolean
 	/** Handles of the people you follow who may be named to you. */
 	people: string[]
+	faces: BoardFaces
 }
 
-export function Leaderboards({ ranges, signedIn, people }: LeaderboardsProps) {
+export function Leaderboards({ ranges, signedIn, people, faces }: LeaderboardsProps) {
 	const [range, setRange] = useState<Range>(DEFAULT_RANGE)
 	const [scope, setScope] = useState<Scope>(signedIn && people.length ? "following" : "everyone")
 	const [catKey, setCatKey] = useState<CategoryKey>(CATEGORIES[0].key)
@@ -314,87 +309,89 @@ export function Leaderboards({ ranges, signedIn, people }: LeaderboardsProps) {
 	const current = ranges[range]
 	const following = scope === "following" ? current.following : null
 	return (
-		<section aria-labelledby="leaderboards" className="flex max-w-3xl flex-col gap-7">
-			<div>
-				<PageTitle id="leaderboards" className="text-3xl text-white sm:text-4xl">
-					Leaderboards
-				</PageTitle>
-				<p className="mt-1 text-sm text-gray-400">
-					Reviews, good calls, share lists, shows seen through and hidden gems. Never how many
-					titles someone scored.
-				</p>
-			</div>
-			<div className="flex flex-wrap items-center gap-3">
-				<Segmented<Range>
-					label="Date range"
-					value={range}
-					onChange={setRange}
-					options={RANGES.map((key) => ({ key, label: RANGE_LABELS[key] }))}
-				/>
-				{signedIn && (
-					<Segmented<Scope>
-						label="Whose board"
-						size="sm"
-						value={scope}
-						onChange={setScope}
-						options={[
-							{ key: "following", label: "People you follow", count: people.length },
-							{ key: "everyone", label: "Everyone" },
-						]}
+		<Faces.Provider value={faces}>
+			<section aria-labelledby="leaderboards" className="flex max-w-3xl flex-col gap-7">
+				<div>
+					<PageTitle id="leaderboards" className="text-3xl text-white sm:text-4xl">
+						Leaderboards
+					</PageTitle>
+					<p className="mt-1 text-sm text-gray-400">
+						Reviews, good calls, share lists, shows seen through and hidden gems. Never how many
+						titles someone scored.
+					</p>
+				</div>
+				<div className="flex flex-wrap items-center gap-3">
+					<Segmented<Range>
+						label="Date range"
+						value={range}
+						onChange={setRange}
+						options={RANGES.map((key) => ({ key, label: RANGE_LABELS[key] }))}
 					/>
-				)}
-			</div>
-			{following && people.length > 1 && (
-				<Standing following={following} people={people.length} title={current.title} />
-			)}
-			{following && people.length === 1 ? (
-				<SideBySide them={people[0]} following={following} range={range} />
-			) : (
-				<>
-					<div className="flex flex-col gap-2">
-						<SegmentedTabs
-							label="Category"
-							className="flex-wrap"
-							value={cat.key}
-							onChange={(key) => setCatKey(key as CategoryKey)}
-							tabs={CATEGORIES.map((c) => ({ key: c.key, label: c.tab }))}
-						/>
-						<p className="text-sm text-gray-400">{cat.line}</p>
-					</div>
-					{following && !people.length ? (
-						<Suggestions board={current.everyone[cat.key]} words={words} />
-					) : following ? (
-						<FollowingTable board={following[cat.key]} words={words} range={range} />
-					) : (
-						<EveryoneBoard
-							board={current.everyone[cat.key]}
-							words={words}
-							range={range}
-							onMonth={() => setRange("month")}
+					{signedIn && (
+						<Segmented<Scope>
+							label="Whose board"
+							size="sm"
+							value={scope}
+							onChange={setScope}
+							options={[
+								{ key: "following", label: "People you follow", count: people.length },
+								{ key: "everyone", label: "Everyone" },
+							]}
 						/>
 					)}
-				</>
-			)}
-			<p className="text-sm text-gray-400">
-				{range === "month" ? `${current.title}. ` : ""}
-				{current.resets}
-				{scope === "everyone" &&
-					current.active != null &&
-					` ${current.active} members were active ${RANGE_LABELS[range].toLowerCase()}.`}{" "}
-				Members who keep a part to themselves don't appear on its board.
-				{!signedIn && (
+				</div>
+				{following && people.length > 1 && (
+					<Standing following={following} people={people.length} title={current.title} />
+				)}
+				{following && people.length === 1 ? (
+					<SideBySide them={people[0]} following={following} range={range} />
+				) : (
 					<>
-						{" "}
-						<Link
-							to="/sign-in?redirectTo=%2Fcommunity%2Fleaderboards"
-							className="text-amber-300 hover:underline"
-						>
-							Sign in
-						</Link>{" "}
-						to compare with the people you follow.
+						<div className="flex flex-col gap-2">
+							<SegmentedTabs
+								label="Category"
+								className="flex-wrap"
+								value={cat.key}
+								onChange={(key) => setCatKey(key as CategoryKey)}
+								tabs={CATEGORIES.map((c) => ({ key: c.key, label: c.tab }))}
+							/>
+							<p className="text-sm text-gray-400">{cat.line}</p>
+						</div>
+						{following && !people.length ? (
+							<Suggestions board={current.everyone[cat.key]} words={words} />
+						) : following ? (
+							<FollowingTable board={following[cat.key]} words={words} range={range} />
+						) : (
+							<EveryoneBoard
+								board={current.everyone[cat.key]}
+								words={words}
+								range={range}
+								onMonth={() => setRange("month")}
+							/>
+						)}
 					</>
 				)}
-			</p>
-		</section>
+				<p className="text-sm text-gray-400">
+					{range === "month" ? `${current.title}. ` : ""}
+					{current.resets}
+					{scope === "everyone" &&
+						current.active != null &&
+						` ${current.active} members were active ${RANGE_LABELS[range].toLowerCase()}.`}{" "}
+					Members who keep a part to themselves don't appear on its board.
+					{!signedIn && (
+						<>
+							{" "}
+							<Link
+								to="/sign-in?redirectTo=%2Fcommunity%2Fleaderboards"
+								className="text-amber-300 hover:underline"
+							>
+								Sign in
+							</Link>{" "}
+							to compare with the people you follow.
+						</>
+					)}
+				</p>
+			</section>
+		</Faces.Provider>
 	)
 }

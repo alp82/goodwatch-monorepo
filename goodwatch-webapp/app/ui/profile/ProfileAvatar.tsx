@@ -16,9 +16,10 @@ export function ProfileAvatar({
 }: {
 	handle: string
 	avatar: ProfileShell["avatar"]
-	size?: "sm" | "md" | "lg"
+	size?: "xs" | "sm" | "md" | "lg"
 }) {
 	const box = {
+		xs: "size-7 text-xs ring-2",
 		sm: "size-11 text-lg ring-2",
 		md: "size-16 text-3xl ring-4",
 		lg: "size-14 text-2xl ring-4 sm:size-20 sm:text-4xl",
