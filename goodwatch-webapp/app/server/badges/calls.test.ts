@@ -61,3 +61,12 @@ test("short explicit batches do not qualify on either side", () => {
 		assert.deepEqual(calls("fan", 1, [pick], [{ ...answer, source }]), [])
 	}
 })
+test("a follower whose scores members can't see, or who opted out, gives no one a good call", async () => {
+	const { callAnswers } = await import("./calls.ts")
+	const { DEFAULT_VISIBILITY, setOptOut } = await import("../../domain/profile.ts")
+	const pending = [answer, { ...answer, id: 3, score: 5 }, { ...answer, id: 4, previous: 7 }]
+	assert.equal(callAnswers(pending, DEFAULT_VISIBILITY).size, 1)
+	assert.equal(callAnswers(pending, { ...DEFAULT_VISIBILITY, scores: "me" }).size, 0)
+	assert.equal(callAnswers(pending, setOptOut(DEFAULT_VISIBILITY, true)).size, 0)
+	assert.equal(callAnswers(pending, { ...DEFAULT_VISIBILITY, scores: "members" }).size, 1)
+})

@@ -1,14 +1,15 @@
 import { query, insertRows } from "~/utils/crate"
 import { hiddenFrom } from "../community/block.server"
 import { receipt, type Change } from "./activity"
-import { calls, callCounts } from "./calls"
+import { calls, callAnswers, callCounts } from "./calls"
+import { getProfileSettings } from "../profile/settings.server"
 import { schedule } from "./record.server"
 
 export async function goodCalls(user: string, actions: Change[], pending: Change[]) {
 	const ledger = actions.filter((r) => r.kind === "call")
-	const answers = new Set(
-		pending.filter((r) => !r.kind && !r.part && !r.previous && Number(r.score) >= 6).map(receipt),
-	)
+	const answers = pending.some((r) => !r.kind && Number(r.score) >= 6)
+		? callAnswers(pending, (await getProfileSettings(user)).visibility)
+		: new Set<string>()
 	if (!ledger.length && !answers.size) return {}
 	const hidden = await hiddenFrom(user)
 	const peers = await query<{ followee_id: string; created_at: Date }>(
