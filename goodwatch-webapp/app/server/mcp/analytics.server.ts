@@ -1,3 +1,4 @@
+import { mirrorMcpEvent } from "../../telemetry/rybbit.server.ts"
 import type { McpServer } from "@modelcontextprotocol/server"
 import { instrument, type MCPAnalyticsOptions } from "@posthog/mcp"
 import { PostHog } from "posthog-node"
@@ -38,6 +39,7 @@ export function mcpAnalyticsOptions(userId: string): MCPAnalyticsOptions {
 		beforeSend: (event) => {
 			delete event.properties.$mcp_parameters
 			delete event.properties.$mcp_response
+			mirrorMcpEvent(userId, event.event, event.properties)
 			return event
 		},
 	}

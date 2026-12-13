@@ -1,3 +1,4 @@
+import { mirrorProductEvent } from "./rybbit.server.ts"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash, randomUUID } from "node:crypto"
 import { onShutdown } from "../server/lifecycle.server.ts"
@@ -22,10 +23,7 @@ interface Context {
 	sessionId?: string
 }
 const context = new AsyncLocalStorage<Context>()
-export function withProductContext<T>(
-	properties: EventProperties,
-	run: () => T,
-): T {
+export function withProductContext<T>(properties: EventProperties, run: () => T): T {
 	return context.run(
 		{
 			...context.getStore(),
@@ -35,9 +33,7 @@ export function withProductContext<T>(
 	)
 }
 /** Wrap an action, never a prefetched loader. Authenticated identity comes from the writer, not headers. */
-export function analyticsAction<A extends { request: Request }, R>(
-	action: (args: A) => R,
-) {
+export function analyticsAction<A extends { request: Request }, R>(action: (args: A) => R) {
 	return (args: A): R => {
 		const request = args.request
 		let source = "web"
@@ -72,8 +68,7 @@ export function analyticsAction<A extends { request: Request }, R>(
 		return context.run(
 			{
 				properties: { ...properties, source, request_id: randomUUID() },
-				sessionId:
-					session && /^[a-zA-Z0-9-]{1,80}$/.test(session) ? session : undefined,
+				sessionId: session && /^[a-zA-Z0-9-]{1,80}$/.test(session) ? session : undefined,
 			},
 			() => action(args),
 		)
@@ -99,9 +94,7 @@ export function productEnvelope(
 		properties: {
 			...productProperties(current?.properties ?? {}),
 			...productProperties(properties),
-			...(options.user?.id === userId
-				? { $set: personProperties(options.user) }
-				: {}),
+			...(options.user?.id === userId ? { $set: personProperties(options.user) } : {}),
 			distinct_id: userId,
 			user_id: userId,
 			$user_id: userId,
@@ -122,18 +115,13 @@ export function productEnvelope(
 const profiles = new Map<string, { signature: string; at: number }>()
 /** Refresh a signed-in person's profile without recording a product action. */
 export function identifyProductUser(user: AnalyticsUser): void {
-	if (
-		!user.id ||
-		process.env.NODE_ENV !== "production" ||
-		process.env.POSTHOG_DISABLED === "true"
-	)
+	if (!user.id || process.env.NODE_ENV !== "production" || process.env.POSTHOG_DISABLED === "true")
 		return
 	const signature = createHash("sha256")
 		.update(JSON.stringify(personProperties(user)))
 		.digest("hex")
 	const previous = profiles.get(user.id)
-	if (previous?.signature === signature && Date.now() - previous.at < 300_000)
-		return
+	if (previous?.signature === signature && Date.now() - previous.at < 300_000) return
 	const envelope = productEnvelope(user.id, "sign in succeeded", {}, { user })
 	envelope.event = "$set"
 	if (enqueue(envelope)) {
@@ -163,17 +151,13 @@ export function captureProductEvent(
 	enqueue(productEnvelope(userId, event, properties, options))
 }
 function enqueue(envelope: ProductEnvelope): boolean {
-	if (
-		process.env.NODE_ENV !== "production" ||
-		process.env.POSTHOG_DISABLED === "true"
-	)
-		return false
+	if (process.env.NODE_ENV !== "production" || process.env.POSTHOG_DISABLED === "true") return false
 
 	if (queue.length >= 2000) {
-		if (++dropped % 100 === 1)
-			console.warn("Product analytics queue full", { dropped })
+		if (++dropped % 100 === 1) console.warn("Product analytics queue full", { dropped })
 		return false
 	}
+	if (!analyticsFetch) mirrorProductEvent(envelope)
 	queue.push(envelope)
 	if (!timer) {
 		timer = setTimeout(() => {

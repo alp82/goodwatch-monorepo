@@ -1,3 +1,4 @@
+import { RYBBIT_API, RYBBIT_SITE } from "./telemetry/rybbit"
 import { isCrawler } from "~/server/crawlers.server"
 import { CharacterQuickViewProvider } from "~/ui/character-quick-view/context"
 import { TitleTint, onTitleTint } from "~/ui/details/tint-surface"
@@ -339,7 +340,7 @@ function ExploreButtonReplay() {
 }
 
 function RybbitScript() {
-	return <script src="https://a.alperortac.com/api/script.js" data-site-id="6db9c53b8b45" defer />
+	return <script src={`${RYBBIT_API}/script.js`} data-site-id={RYBBIT_SITE} defer />
 }
 
 function Root() {

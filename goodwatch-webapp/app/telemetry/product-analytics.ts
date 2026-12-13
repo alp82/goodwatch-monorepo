@@ -1,3 +1,4 @@
+import { captureRybbit } from "./rybbit"
 import { withPostHog } from "./telemetry"
 import {
 	INTERNAL_USER_IDS,
@@ -39,9 +40,9 @@ export function captureProductEvent(
 		is_internal: identity ? INTERNAL_USER_IDS.has(identity) : false,
 		origin: properties.origin ?? "manual",
 		schema_version: 1,
-		environment:
-			window.location.hostname === "goodwatch.app" ? "production" : "preview",
+		environment: window.location.hostname === "goodwatch.app" ? "production" : "preview",
 	}
+	captureRybbit(event, props)
 	withPostHog((posthog) => posthog.capture(event, props, { timestamp }))
 }
 /** Use on every mutation request to connect confirmed server outcomes to the browser session. */
@@ -60,23 +61,13 @@ export function setAnalyticsSession(id: string | undefined) {
 	sessionId = id
 }
 
-export function productAnalyticsFetch(
-	input: RequestInfo | URL,
-	init?: RequestInit,
-) {
-	if (typeof window === "undefined" || !window.location)
-		return fetch(input, init)
-	const headers = new Headers(
-		input instanceof Request ? input.headers : undefined,
-	)
+export function productAnalyticsFetch(input: RequestInfo | URL, init?: RequestInit) {
+	if (typeof window === "undefined" || !window.location) return fetch(input, init)
+	const headers = new Headers(input instanceof Request ? input.headers : undefined)
 	new Headers(init?.headers).forEach((value, key) => headers.set(key, value))
-	const url = new URL(
-		input instanceof Request ? input.url : String(input),
-		window.location.href,
-	)
+	const url = new URL(input instanceof Request ? input.url : String(input), window.location.href)
 	if (url.origin === window.location.origin)
-		for (const [key, value] of Object.entries(productAnalyticsHeaders()))
-			headers.set(key, value)
+		for (const [key, value] of Object.entries(productAnalyticsHeaders())) headers.set(key, value)
 	return fetch(input, { ...init, headers })
 }
 
@@ -93,13 +84,10 @@ export function installProductInteractions() {
 			interactionContext = {
 				result_position:
 					Number(
-						event.target.closest<HTMLElement>("[data-result-position]")?.dataset
-							.resultPosition,
+						event.target.closest<HTMLElement>("[data-result-position]")?.dataset.resultPosition,
 					) || undefined,
 			}
-			const element = event.target.closest<HTMLElement>(
-				"[data-product-event],a[href]",
-			)
+			const element = event.target.closest<HTMLElement>("[data-product-event],a[href]")
 			if (!element) return
 			const data = element.dataset
 			if (data.productEvent === "streaming service clicked") {
@@ -121,8 +109,7 @@ export function installProductInteractions() {
 					tmdb_id: Number(match[2]),
 					result_position:
 						Number(
-							element.closest<HTMLElement>("[data-result-position]")?.dataset
-								.resultPosition,
+							element.closest<HTMLElement>("[data-result-position]")?.dataset.resultPosition,
 						) || undefined,
 				})
 		},

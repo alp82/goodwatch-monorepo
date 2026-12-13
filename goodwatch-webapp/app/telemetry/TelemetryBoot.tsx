@@ -1,8 +1,6 @@
+import { identifyRybbit } from "./rybbit"
 import { personProperties } from "./person-properties"
-import {
-	installProductInteractions,
-	setAnalyticsUser,
-} from "./product-analytics"
+import { installProductInteractions, setAnalyticsUser } from "./product-analytics"
 import { useLocation, useMatches, useNavigationType } from "@remix-run/react"
 import { useEffect, useRef } from "react"
 import { useUser } from "~/utils/auth"
@@ -46,6 +44,7 @@ export function TelemetryBoot({ faststatsSiteKey }: { faststatsSiteKey?: string 
 
 	useEffect(() => {
 		setAnalyticsUser(user?.id ?? null)
+		identifyRybbit(user?.id ?? null, user ? personProperties(user) : {})
 		installProductInteractions()
 		setTelemetryMember(Boolean(user))
 		startTelemetry(faststatsSiteKey)
@@ -60,8 +59,7 @@ export function TelemetryBoot({ faststatsSiteKey }: { faststatsSiteKey?: string 
 			}
 
 			// Link the legacy email identity before switching to the immutable account ID.
-			if (posthog.get_distinct_id() === user.email)
-				posthog.alias(user.id, user.email)
+			if (posthog.get_distinct_id() === user.email) posthog.alias(user.id, user.email)
 			posthog.identify(user.id, personProperties(user))
 
 			identified.current = true
