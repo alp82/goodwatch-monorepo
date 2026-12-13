@@ -31,22 +31,17 @@ export async function restoreTitleMark(
 	const key = [user_id, tmdb_id, media_type]
 	const where = "user_id = ? AND tmdb_id = ? AND media_type = ?"
 	const [row] = await db.query<{
-		score?: number
+		score?: number | null
+		review?: string | null
 		updated_at: string | number | Date
 		_seq_no: number
 		_primary_term: number
 	}>(
-		`SELECT ${mark === "score" ? "score, " : ""}updated_at, _seq_no, _primary_term FROM ${table} WHERE ${where}`,
+		`SELECT ${mark === "score" ? "score, review, " : ""}updated_at, _seq_no, _primary_term FROM ${table} WHERE ${where}`,
 		key,
 	)
 	const present = (v: unknown) => v !== null && v !== false
-	const current = row
-		? mark === "score"
-			? Number(row.score)
-			: true
-		: mark === "score"
-			? null
-			: false
+	const current = mark === "score" ? (row?.score == null ? null : Number(row.score)) : Boolean(row)
 	// A present row must match the batch's stamp even when its value has returned to the original value.
 	if (
 		current !== expected.value ||
@@ -73,7 +68,7 @@ export async function restoreTitleMark(
 	} else {
 		const version = [Number(row._seq_no), Number(row._primary_term)]
 		result =
-			mark === "score" && present(value)
+			mark === "score" && (present(value) || row.review)
 				? await db.execute(
 						`UPDATE ${table} SET score = ?, updated_at = ? WHERE ${where} AND _seq_no = ? AND _primary_term = ?`,
 						[value as number, now, ...key, ...version],

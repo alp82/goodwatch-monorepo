@@ -93,7 +93,7 @@ export async function readLibraryData(user_id: string): Promise<LibraryData> {
 		query<{
 			tmdb_id: number
 			media_type: string
-			score: number
+			score: number | null
 			review: string | null
 			updated_at: Date
 		}>(
@@ -114,10 +114,11 @@ export async function readLibraryData(user_id: string): Promise<LibraryData> {
 
 	// Populate scores
 	scores.forEach((item) => {
+		if (item.score == null) return
 		const key = createMediaKey(item.media_type as MediaType, item.tmdb_id)
 		result.scores[key] = {
 			score: item.score as Score,
-			review: item.review,
+			review: item.review ?? null,
 			updatedAt: new Date(item.updated_at),
 		}
 	})

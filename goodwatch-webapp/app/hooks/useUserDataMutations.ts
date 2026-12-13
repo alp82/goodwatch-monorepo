@@ -227,7 +227,7 @@ export const useScoreMutation = () => {
 
 			// A rated movie is Seen: the server records the watch its score owns with the score.
 			queryClient.setQueryData<UserData>(userDataQueryKey, (old) =>
-				afterScore(old, mediaType, tmdbId, score, review || null, new Date()),
+				afterScore(old, mediaType, tmdbId, score, review, new Date()),
 			)
 
 			return { before }

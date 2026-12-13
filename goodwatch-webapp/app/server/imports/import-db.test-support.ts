@@ -99,8 +99,10 @@ const supportedImportSql = new Set([
 	"UPDATE episode SET tvdb_id = ? WHERE show_id = ? AND tmdb_id = ? AND removed_at IS NULL AND tvdb_id = ?",
 	"UPDATE episode SET tvdb_id = ? WHERE show_id = ? AND tmdb_id = ? AND removed_at IS NULL AND tvdb_id IS NULL",
 	"UPDATE episode SET tvdb_id = NULL WHERE show_id = ? AND tmdb_id <> ? AND tvdb_id = ?",
-	"UPDATE user_score SET score = ?, review = ?, created_at = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
-	"UPDATE user_score SET score = ?, review = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
+	"UPDATE user_score SET score = ?, created_at = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
+	"UPDATE user_score SET review = ?, created_at = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
+	"UPDATE user_score SET score = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
+	"UPDATE user_score SET review = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
 ])
 supportedImportSql.add(
 	"SELECT row_index, kind, source_key, payload, outcome, reason, tmdb_id, media_type, current_score, apply_state, undo_outcome FROM doc.user_import_item WHERE import_id = ? AND user_id = ? AND kind <> 'state' AND kind <> 'resolution' AND outcome = 'conflict' AND apply_state IS NULL ORDER BY row_index LIMIT 100001",
@@ -142,9 +144,7 @@ for (const sql of [...supportedImportSql]) {
 			),
 		)
 }
-supportedImportSql.add(
-	"UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-)
+supportedImportSql.add("UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?")
 supportedImportSql.add(
 	"SELECT row_index, kind, source_key, payload, outcome, reason, tmdb_id, media_type, current_score, apply_state FROM doc.user_import_item WHERE import_id = ? AND user_id = ? AND kind <> 'state' AND kind <> 'resolution' AND apply_state = ? ORDER BY row_index LIMIT ? OFFSET ?",
 )
@@ -160,9 +160,7 @@ for (const watch of ["", " AND kind = 'watch'"]) {
 	supportedImportSql.add(
 		`SELECT row_index, kind, source_key, payload, outcome, reason, tmdb_id, media_type, current_score, apply_state FROM doc.user_import_item WHERE ${where} ORDER BY row_index LIMIT ? OFFSET ?`,
 	)
-	supportedImportSql.add(
-		`SELECT count(*) AS n FROM doc.user_import_item WHERE ${where}`,
-	)
+	supportedImportSql.add(`SELECT count(*) AS n FROM doc.user_import_item WHERE ${where}`)
 }
 function assertSupportedImportSql(sql: string) {
 	// Crate rejects non-key predicates on an OCC write, even with the full PK.
@@ -172,14 +170,9 @@ function assertSupportedImportSql(sql: string) {
 		sql.includes("_seq_no") &&
 		sql.includes("kind =")
 	)
-		throw new Error(
-			"VersioningValidationException: non-key predicate on OCC write",
-		)
-	const shape = sql
-		.replace(/\?(?:,\?)+/g, "?")
-		.replace(/\(\?\)(?:,\(\?\))+/g, "(?)")
-	if (!supportedImportSql.has(shape))
-		throw new Error(`Unexpected import SQL: ${sql}`)
+		throw new Error("VersioningValidationException: non-key predicate on OCC write")
+	const shape = sql.replace(/\?(?:,\?)+/g, "?").replace(/\(\?\)(?:,\(\?\))+/g, "(?)")
+	if (!supportedImportSql.has(shape)) throw new Error(`Unexpected import SQL: ${sql}`)
 }
 
 export class ImportDb {
@@ -286,22 +279,16 @@ export class ImportDb {
 			const rows = this.episodeScores.filter(
 				(x) =>
 					x.user_id === params[0] &&
-					(params.length === 1 ||
-						(x.tmdb_id === params[1] && x.score_key === params[2])),
+					(params.length === 1 || (x.tmdb_id === params[1] && x.score_key === params[2])),
 			)
 			return rows.map((x) => ({ ...x })) as T[]
 		}
 		if (s === "SELECT status, user_id FROM doc.user_import WHERE id = ?")
-			return this.imports
-				.filter((x) => x.id === params[0])
-				.map((x) => ({ ...x })) as T[]
+			return this.imports.filter((x) => x.id === params[0]).map((x) => ({ ...x })) as T[]
 		if (s.startsWith("SELECT payload, _seq_no, _primary_term"))
 			return this.items
 				.filter(
-					(x) =>
-						x.import_id === params[0] &&
-						x.row_index === params[1] &&
-						x.kind === "resolution",
+					(x) => x.import_id === params[0] && x.row_index === params[1] && x.kind === "resolution",
 				)
 				.map((x) => ({
 					...x,
@@ -316,9 +303,7 @@ export class ImportDb {
 						String(x.source_key) > String(params[1]) &&
 						x.kind === "resolution",
 				)
-				.sort((a, b) =>
-					String(a.source_key).localeCompare(String(b.source_key)),
-				)
+				.sort((a, b) => String(a.source_key).localeCompare(String(b.source_key)))
 				.slice(0, s.endsWith("LIMIT 4") ? 4 : 200) as T[]
 		if (s.startsWith("SELECT row_index, payload"))
 			return this.items
@@ -352,18 +337,10 @@ export class ImportDb {
 			const showIds = params.slice(episodeCount)
 			return [
 				...this.episodes
-					.filter(
-						(row) =>
-							row.removed_at == null &&
-							episodeIds.includes(Number(row.tvdb_id)),
-					)
+					.filter((row) => row.removed_at == null && episodeIds.includes(Number(row.tvdb_id)))
 					.map((row) => ({ ...row, kind: "episode" })),
 				...this.catalog
-					.filter(
-						(row) =>
-							row.media_type === "show" &&
-							showIds.includes(Number(row.tvdb_id)),
-					)
+					.filter((row) => row.media_type === "show" && showIds.includes(Number(row.tvdb_id)))
 					.map((row) => ({ ...row, kind: "show", show_id: row.tmdb_id })),
 			].slice(0, 100001) as unknown as T[]
 		}
@@ -377,18 +354,15 @@ export class ImportDb {
 				.filter(
 					(row) =>
 						!row.media_type ||
-						row.media_type ===
-							(s.includes("FROM movie WHERE") ? "movie" : "show"),
+						row.media_type === (s.includes("FROM movie WHERE") ? "movie" : "show"),
 				)
 				.filter((row) =>
 					s.includes("tmdb_id IN")
 						? params.includes(Number(row.tmdb_id))
 						: s.includes("imdb_id IN")
 							? params.includes(String(row.imdb_id))
-							: String(row.title).toLowerCase() ===
-									String(params[0]).toLowerCase() &&
-								(!s.includes("release_year = ?") ||
-									row.release_year === params[1]),
+							: String(row.title).toLowerCase() === String(params[0]).toLowerCase() &&
+								(!s.includes("release_year = ?") || row.release_year === params[1]),
 				)
 			return rows as T[]
 		}
@@ -396,16 +370,12 @@ export class ImportDb {
 			return this.watches.filter(
 				(row) =>
 					row.user_id === params[0] &&
-					(params.length === 1 ||
-						(row.tmdb_id === params[1] && row.media_type === params[2])),
+					(params.length === 1 || (row.tmdb_id === params[1] && row.media_type === params[2])),
 			) as T[]
 		if (s.includes("FROM user_not_interested"))
 			return this.notInterested
 				.filter(
-					(x) =>
-						x.user_id === params[0] &&
-						x.tmdb_id === params[1] &&
-						x.media_type === params[2],
+					(x) => x.user_id === params[0] && x.tmdb_id === params[1] && x.media_type === params[2],
 				)
 				.map((x) => ({ ...x })) as T[]
 		if (s.startsWith("SELECT i.id FROM doc.user_import i INNER JOIN")) {
@@ -416,9 +386,7 @@ export class ImportDb {
 						row.source === "tvtime" &&
 						this.items.some(
 							(item) =>
-								item.import_id === row.id &&
-								item.kind === "resolution" &&
-								item.row_index === -1,
+								item.import_id === row.id && item.kind === "resolution" && item.row_index === -1,
 						),
 				)
 				.sort(
@@ -445,54 +413,38 @@ export class ImportDb {
 		}
 		if (s.includes("FROM doc.user_import_item")) {
 			let rows = this.items.filter(
-				(x) =>
-					x.import_id === params[0] && (!params[1] || x.user_id === params[1]),
+				(x) => x.import_id === params[0] && (!params[1] || x.user_id === params[1]),
 			)
-			if (s.includes("AND row_index = ?"))
-				rows = rows.filter((x) => x.row_index === params[2])
+			if (s.includes("AND row_index = ?")) rows = rows.filter((x) => x.row_index === params[2])
 			if (s.includes("AND outcome = 'conflict' AND apply_state IS NULL"))
-				rows = rows.filter(
-					(row) => row.outcome === "conflict" && row.apply_state == null,
-				)
-			if (s.includes("AND outcome = ?"))
-				rows = rows.filter((x) => x.outcome === params[2])
+				rows = rows.filter((row) => row.outcome === "conflict" && row.apply_state == null)
+			if (s.includes("AND outcome = ?")) rows = rows.filter((x) => x.outcome === params[2])
 			if (s.includes("AND apply_state = ?"))
 				rows = rows.filter((row) => row.apply_state === params[2])
 			if (s.includes("AND tmdb_id = ? AND media_type = ?"))
 				rows = rows.filter(
-					(row) =>
-						Number(row.tmdb_id) === Number(params[3]) &&
-						row.media_type === params[4],
+					(row) => Number(row.tmdb_id) === Number(params[3]) && row.media_type === params[4],
 				)
-			if (s.includes("kind = 'watch'"))
-				rows = rows.filter((x) => x.kind === "watch")
+			if (s.includes("kind = 'watch'")) rows = rows.filter((x) => x.kind === "watch")
 			if (s.includes("ORDER BY row_index"))
 				rows.sort((a, b) => Number(a.row_index) - Number(b.row_index))
 			if (s.includes("LIMIT ? OFFSET ?"))
-				rows = rows.slice(
-					Number(params.at(-1)),
-					Number(params.at(-1)) + Number(params.at(-2)),
-				)
-			if (s.includes("kind = 'state'"))
-				rows = rows.filter((x) => x.kind === "state")
-			if (s.includes("kind <> 'state'"))
-				rows = rows.filter((x) => x.kind !== "state")
-			if (s.includes("kind <> 'resolution'"))
-				rows = rows.filter((x) => x.kind !== "resolution")
+				rows = rows.slice(Number(params.at(-1)), Number(params.at(-1)) + Number(params.at(-2)))
+			if (s.includes("kind = 'state'")) rows = rows.filter((x) => x.kind === "state")
+			if (s.includes("kind <> 'state'")) rows = rows.filter((x) => x.kind !== "state")
+			if (s.includes("kind <> 'resolution'")) rows = rows.filter((x) => x.kind !== "resolution")
 			if (s.includes("apply_state IS NULL OR apply_state = 'failed'"))
 				rows = rows.filter(
 					(x) =>
 						x.apply_state == null ||
 						x.apply_state === "failed" ||
-						(s.includes("LIKE 'approved:%'") &&
-							String(x.apply_state).startsWith("approved:")),
+						(s.includes("LIKE 'approved:%'") && String(x.apply_state).startsWith("approved:")),
 				)
 			if (s.startsWith("SELECT count(*) AS n FROM doc.user_import_item"))
 				return [{ n: rows.length }] as unknown as T[]
 			if (s.includes("GROUP BY apply_state")) {
 				const counts = new Map<unknown, number>()
-				for (const row of rows)
-					counts.set(row.apply_state, (counts.get(row.apply_state) ?? 0) + 1)
+				for (const row of rows) counts.set(row.apply_state, (counts.get(row.apply_state) ?? 0) + 1)
 				return [...counts].map(([apply_state, n]) => ({
 					apply_state,
 					n,
@@ -501,37 +453,22 @@ export class ImportDb {
 			return rows.map((x) => ({ ...x })) as T[]
 		}
 		if (s.includes("FROM user_favorite") || s.includes("FROM user_wishlist")) {
-			const list = s.includes("FROM user_wishlist")
-				? this.wishlist
-				: this.favorites
+			const list = s.includes("FROM user_wishlist") ? this.wishlist : this.favorites
 			if (params.length === 1)
-				return list
-					.filter((x) => x.user_id === params[0])
-					.map((x) => ({ ...x })) as T[]
+				return list.filter((x) => x.user_id === params[0]).map((x) => ({ ...x })) as T[]
 			const row = list.find(
-				(x) =>
-					x.user_id === params[0] &&
-					x.tmdb_id === params[1] &&
-					x.media_type === params[2],
+				(x) => x.user_id === params[0] && x.tmdb_id === params[1] && x.media_type === params[2],
 			)
 			return (row ? [{ ...row }] : []) as T[]
 		}
 		if (s.includes("FROM user_score")) {
-			if (params.length === 1)
-				return this.scores.filter((x) => x.user_id === params[0]) as T[]
+			if (params.length === 1) return this.scores.filter((x) => x.user_id === params[0]) as T[]
 			const row = this.scores.find(
-				(x) =>
-					x.user_id === params[0] &&
-					x.tmdb_id === params[1] &&
-					x.media_type === params[2],
+				(x) => x.user_id === params[0] && x.tmdb_id === params[1] && x.media_type === params[2],
 			)
 			return (row ? [{ ...row }] : []) as T[]
 		}
-		if (
-			s.includes("FROM user_wishlist") ||
-			s.includes("FROM user_not_interested")
-		)
-			return []
+		if (s.includes("FROM user_wishlist") || s.includes("FROM user_not_interested")) return []
 		throw new Error(`Unexpected select: ${s}`)
 	}
 
@@ -563,10 +500,7 @@ export class ImportDb {
 			})
 			return { rowcount: 1 }
 		}
-		if (
-			s.startsWith("INSERT INTO doc.user_import_item (") &&
-			s.includes("'state'")
-		) {
+		if (s.startsWith("INSERT INTO doc.user_import_item (") && s.includes("'state'")) {
 			this.items.push({
 				import_id: params[0],
 				row_index: params[1],
@@ -582,11 +516,7 @@ export class ImportDb {
 			return { rowcount: 1 }
 		}
 		if (s.includes("VALUES (?, ?, ?, 'resolution',")) {
-			if (
-				this.items.some(
-					(x) => x.import_id === params[0] && x.row_index === params[1],
-				)
-			)
+			if (this.items.some((x) => x.import_id === params[0] && x.row_index === params[1]))
 				return { rowcount: 0 }
 			this.items.push({
 				import_id: params[0],
@@ -605,11 +535,8 @@ export class ImportDb {
 			s.startsWith("UPDATE doc.user_import_item SET payload") &&
 			s.includes("AND _seq_no = ? AND _primary_term = ?")
 		) {
-			const row = this.items.find(
-				(x) => x.import_id === params[1] && x.row_index === params[2],
-			)
-			if (!row || row._seq_no !== params[3] || params[4] !== 1)
-				return { rowcount: 0 }
+			const row = this.items.find((x) => x.import_id === params[1] && x.row_index === params[2])
+			if (!row || row._seq_no !== params[3] || params[4] !== 1) return { rowcount: 0 }
 			row.payload = params[0]
 			row._seq_no = ++this.version
 			return { rowcount: 1 }
@@ -620,17 +547,9 @@ export class ImportDb {
 			)
 			return { rowcount: 1 }
 		}
-		if (
-			s ===
-			"DELETE FROM doc.user_import WHERE id = ? AND user_id = ? AND status = 'preview'"
-		) {
+		if (s === "DELETE FROM doc.user_import WHERE id = ? AND user_id = ? AND status = 'preview'") {
 			this.imports = this.imports.filter(
-				(row) =>
-					!(
-						row.id === params[0] &&
-						row.user_id === params[1] &&
-						row.status === "preview"
-					),
+				(row) => !(row.id === params[0] && row.user_id === params[1] && row.status === "preview"),
 			)
 			return { rowcount: 1 }
 		}
@@ -641,15 +560,10 @@ export class ImportDb {
 		if (s.startsWith("INSERT INTO doc.user_import_item (")) {
 			const columns = s.slice(s.indexOf("(") + 1, s.indexOf(")")).split(",")
 			for (let i = 0; i < params.length; i += columns.length) {
-				const row = Object.fromEntries(
-					columns.map((column, j) => [column, params[i + j]]),
-				)
+				const row = Object.fromEntries(columns.map((column, j) => [column, params[i + j]]))
 				if (
 					s.endsWith("DO NOTHING") &&
-					this.items.some(
-						(x) =>
-							x.import_id === row.import_id && x.row_index === row.row_index,
-					)
+					this.items.some((x) => x.import_id === row.import_id && x.row_index === row.row_index)
 				)
 					continue
 				this.items.push({ ...row, _seq_no: ++this.version, _primary_term: 1 })
@@ -658,10 +572,7 @@ export class ImportDb {
 		}
 		if (s.startsWith("UPDATE show SET tvdb_id")) {
 			const row = this.catalog.find(
-				(row) =>
-					row.media_type === "show" &&
-					row.tmdb_id === params[1] &&
-					row.tvdb_id == null,
+				(row) => row.media_type === "show" && row.tmdb_id === params[1] && row.tvdb_id == null,
 			)
 			if (!row) return { rowcount: 0 }
 			row.tvdb_id = params[0]
@@ -682,9 +593,7 @@ export class ImportDb {
 		if (s.startsWith("UPDATE episode SET tvdb_id = NULL")) {
 			const rows = this.episodes.filter(
 				(row) =>
-					row.show_id === params[0] &&
-					row.tmdb_id !== params[1] &&
-					row.tvdb_id === params[2],
+					row.show_id === params[0] && row.tmdb_id !== params[1] && row.tvdb_id === params[2],
 			)
 			for (const row of rows) row.tvdb_id = null
 			return { rowcount: rows.length }
@@ -695,10 +604,7 @@ export class ImportDb {
 			const [user_id, tmdb_id, score_key] = params
 			if (
 				this.episodeScores.some(
-					(x) =>
-						x.user_id === user_id &&
-						x.tmdb_id === tmdb_id &&
-						x.score_key === score_key,
+					(x) => x.user_id === user_id && x.tmdb_id === tmdb_id && x.score_key === score_key,
 				)
 			)
 				return { rowcount: 0 }
@@ -734,9 +640,7 @@ export class ImportDb {
 			if (!row) return { rowcount: 0 }
 			Object.assign(row, {
 				score: params[0],
-				...(restore
-					? { created_at: params[1], updated_at: params[2] }
-					: { updated_at: params[1] }),
+				...(restore ? { created_at: params[1], updated_at: params[2] } : { updated_at: params[1] }),
 				_seq_no: ++this.version,
 			})
 			return { rowcount: 1 }
@@ -761,8 +665,7 @@ export class ImportDb {
 				const term = Number(params.at(-1))
 				const claimId = String(params.at(-3))
 				const claim = this.imports.find((x) => x.id === claimId)
-				if (!claim || claim._seq_no !== seq || claim._primary_term !== term)
-					return { rowcount: 0 }
+				if (!claim || claim._seq_no !== seq || claim._primary_term !== term) return { rowcount: 0 }
 				if (s.includes("options = ?")) claim.options = params[0]
 				if (s.includes("conflict_choice = ?")) claim.conflict_choice = params[1]
 				if (s.includes("status = 'running'")) claim.status = "running"
@@ -799,10 +702,7 @@ export class ImportDb {
 				Object.assign(row, { status: "undone", finished_at: new Date() })
 			else if (s.includes("status = 'failed'"))
 				Object.assign(row, { status: "failed", error: params[0] })
-			else if (
-				s !==
-				"UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?"
-			)
+			else if (s !== "UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?")
 				throw new Error(`Unexpected import update: ${s}`)
 			row.updated_at = new Date()
 			row._seq_no = ++this.version
@@ -810,9 +710,7 @@ export class ImportDb {
 		}
 		if (s.startsWith("UPDATE doc.user_import_item SET payload")) {
 			const row = requiredRow(
-				this.items.find(
-					(x) => x.import_id === params[1] && x.row_index === params[2],
-				),
+				this.items.find((x) => x.import_id === params[1] && x.row_index === params[2]),
 			)
 			row.payload = params[0]
 			return { rowcount: 1 }
@@ -823,18 +721,12 @@ export class ImportDb {
 				throw new Error("injected interruption")
 			}
 			const row = requiredRow(
-				this.items.find(
-					(x) => x.import_id === params[1] && x.row_index === params[2],
-				),
+				this.items.find((x) => x.import_id === params[1] && x.row_index === params[2]),
 			)
 			row.undo_outcome = params[0]
 			return { rowcount: 1 }
 		}
-		if (
-			s.startsWith(
-				"UPDATE doc.user_import_item SET apply_state = ?, payload = ?",
-			)
-		) {
+		if (s.startsWith("UPDATE doc.user_import_item SET apply_state = ?, payload = ?")) {
 			const row = this.items.find(
 				(row) =>
 					row.import_id === params[3] &&
@@ -863,8 +755,7 @@ export class ImportDb {
 			for (const row of this.items) {
 				if (
 					row.import_id !== id ||
-					(s.includes("row_index IN (") &&
-						!indexes.includes(row.row_index as Param))
+					(s.includes("row_index IN (") && !indexes.includes(row.row_index as Param))
 				)
 					continue
 				if (
@@ -877,17 +768,14 @@ export class ImportDb {
 					continue
 				row.apply_state = holding ? heldState : undo ? "kept" : params[0]
 				if (!holding && !undo) row.applied_at = new Date()
-				if (s.includes("reason = 'You chose"))
-					row.reason = "You chose to keep what GoodWatch has."
+				if (s.includes("reason = 'You chose")) row.reason = "You chose to keep what GoodWatch has."
 				rowcount++
 			}
 			return { rowcount }
 		}
 		if (s.startsWith("UPDATE doc.user_import_item SET apply_state = 'added'")) {
 			const row = requiredRow(
-				this.items.find(
-					(x) => x.import_id === params[0] && x.row_index === params[1],
-				),
+				this.items.find((x) => x.import_id === params[0] && x.row_index === params[1]),
 			)
 			row.apply_state = "added"
 			return { rowcount: 1 }
@@ -897,9 +785,7 @@ export class ImportDb {
 			s.includes("watch_id = ?")
 		) {
 			const row = requiredRow(
-				this.items.find(
-					(x) => x.import_id === params[2] && x.row_index === params[3],
-				),
+				this.items.find((x) => x.import_id === params[2] && x.row_index === params[3]),
 			)
 			if (
 				row.apply_state != null &&
@@ -916,9 +802,7 @@ export class ImportDb {
 			const offset = s.includes("reason = ?") ? 1 : 0
 			const row = requiredRow(
 				this.items.find(
-					(x) =>
-						x.import_id === params[1 + offset] &&
-						x.row_index === params[2 + offset],
+					(x) => x.import_id === params[1 + offset] && x.row_index === params[2 + offset],
 				),
 			)
 			if (
@@ -950,23 +834,15 @@ export class ImportDb {
 					row.apply_state = "undone"
 			return { rowcount: 1 }
 		}
-		if (
-			s.startsWith("INSERT INTO user_favorite") ||
-			s.startsWith("INSERT INTO user_wishlist")
-		) {
-			const list = s.startsWith("INSERT INTO user_wishlist")
-				? this.wishlist
-				: this.favorites
+		if (s.startsWith("INSERT INTO user_favorite") || s.startsWith("INSERT INTO user_wishlist")) {
+			const list = s.startsWith("INSERT INTO user_wishlist") ? this.wishlist : this.favorites
 			if (this.failFavoriteOnce) {
 				this.failFavoriteOnce = false
 				throw new Error("injected interruption")
 			}
 			if (
 				!list.some(
-					(x) =>
-						x.user_id === params[0] &&
-						x.tmdb_id === params[1] &&
-						x.media_type === params[2],
+					(x) => x.user_id === params[0] && x.tmdb_id === params[1] && x.media_type === params[2],
 				)
 			)
 				list.push({
@@ -980,13 +856,8 @@ export class ImportDb {
 				})
 			return { rowcount: 1 }
 		}
-		if (
-			s.startsWith("DELETE FROM user_favorite") ||
-			s.startsWith("DELETE FROM user_wishlist")
-		) {
-			const name = s.startsWith("DELETE FROM user_wishlist")
-				? "wishlist"
-				: "favorites"
+		if (s.startsWith("DELETE FROM user_favorite") || s.startsWith("DELETE FROM user_wishlist")) {
+			const name = s.startsWith("DELETE FROM user_wishlist") ? "wishlist" : "favorites"
 			if (this.failWishlistDeleteOnce && name === "wishlist") {
 				this.failWishlistDeleteOnce = false
 				throw new Error("injected interruption")
@@ -1020,8 +891,7 @@ export class ImportDb {
 		}
 		if (
 			this.failScoreOnce &&
-			(s.startsWith("INSERT INTO user_score") ||
-				s.startsWith("UPDATE user_score"))
+			(s.startsWith("INSERT INTO user_score") || s.startsWith("UPDATE user_score"))
 		) {
 			this.failScoreOnce = false
 			throw new Error("injected score interruption")
@@ -1029,10 +899,7 @@ export class ImportDb {
 		if (s.startsWith("INSERT INTO user_score")) {
 			if (
 				!this.scores.some(
-					(x) =>
-						x.user_id === params[0] &&
-						x.tmdb_id === params[1] &&
-						x.media_type === params[2],
+					(x) => x.user_id === params[0] && x.tmdb_id === params[1] && x.media_type === params[2],
 				)
 			)
 				this.scores.push({
@@ -1048,9 +915,9 @@ export class ImportDb {
 				})
 			return { rowcount: 1 }
 		}
-		if (s.startsWith("UPDATE user_score SET score")) {
+		if (s.startsWith("UPDATE user_score SET ")) {
 			const restore = s.includes("created_at = ?")
-			const at = restore ? 4 : 3
+			const at = restore ? 3 : 2
 			const row = this.scores.find(
 				(x) =>
 					x.user_id === params[at] &&
@@ -1061,11 +928,8 @@ export class ImportDb {
 			)
 			if (!row) return { rowcount: 0 }
 			Object.assign(row, {
-				score: params[0],
-				review: params[1],
-				...(restore
-					? { created_at: params[2], updated_at: params[3] }
-					: { updated_at: params[2] }),
+				[s.startsWith("UPDATE user_score SET score") ? "score" : "review"]: params[0],
+				...(restore ? { created_at: params[1], updated_at: params[2] } : { updated_at: params[1] }),
 				_seq_no: ++this.version,
 			})
 			return { rowcount: 1 }

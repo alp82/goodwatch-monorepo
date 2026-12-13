@@ -22,7 +22,9 @@ interface Item {
 const isItem = (value: unknown): value is Item => {
 	const item = value as Item
 	return (
-		Boolean(item) &&
+		typeof value === "object" &&
+		value !== null &&
+		!("review" in value) &&
 		Number.isSafeInteger(item.tmdb_id) &&
 		item.tmdb_id > 0 &&
 		(item.media_type === "movie" || item.media_type === "show") &&
@@ -52,7 +54,9 @@ export async function action({ request }: ActionFunctionArgs) {
 			const at = next++
 			const item = items[at]
 			const { status } = await updateScores({
-				...item,
+				tmdb_id: item.tmdb_id,
+				media_type: item.media_type,
+				score: item.score,
 				source: "library_batch",
 				user_id: userId,
 			}).catch(() => ({

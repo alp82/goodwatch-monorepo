@@ -62,29 +62,44 @@ export const updateScores = async ({
 
 	tmdb_id = canonicalTitleId(media_type, tmdb_id)
 
-	const [previous] = await query<{ score: number | null }>(
-		"SELECT score FROM user_score WHERE user_id = ? AND tmdb_id = ? AND media_type = ?",
+	const [previous] = await query<{
+		score: number | null
+		review?: string | null
+		_seq_no: number
+		_primary_term: number
+	}>(
+		`SELECT ${score ? "score" : "score, review, _seq_no, _primary_term"} FROM user_score WHERE user_id = ? AND tmdb_id = ? AND media_type = ?`,
 		[user_id, tmdb_id, media_type],
 	)
 	const writtenAt = new Date()
 	let result: { rowcount?: number }
 
-	if (score) {
+	// A review can live on a row without a rating, just like an imported review.
+	const keepRow = Boolean(score || (review ?? previous?.review))
+	if (keepRow) {
 		result = await upsert({
 			table: "user_score",
-			data: [{ user_id, tmdb_id, media_type, score, review: review || null }],
+			data: [
+				{
+					user_id,
+					tmdb_id,
+					media_type,
+					score: score ?? null,
+					...(review === undefined ? {} : { review: review || null }),
+				},
+			],
 			conflictColumns: ["user_id", "tmdb_id", "media_type"],
 			ignoreUpdate: false,
 			timestamp: writtenAt,
 		})
+	} else if (previous) {
+		// Never delete a review added between the score read and the clear.
+		result = await execute(
+			"DELETE FROM user_score WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
+			[user_id, tmdb_id, media_type, previous._seq_no, previous._primary_term],
+		)
 	} else {
-		// Use execute for deleting scores
-		const sql = `
-			DELETE FROM user_score
-			WHERE user_id = ? AND tmdb_id = ? AND media_type = ?
-		`
-		const params = [user_id, tmdb_id, media_type]
-		result = await execute(sql, params)
+		result = { rowcount: 0 }
 	}
 
 	if (result.rowcount)
@@ -133,7 +148,7 @@ export const updateScores = async ({
 		cleared,
 		written: {
 			value: score ?? null,
-			updatedAt: score ? writtenAt.toISOString() : null,
+			updatedAt: keepRow ? writtenAt.toISOString() : null,
 		},
 	}
 }

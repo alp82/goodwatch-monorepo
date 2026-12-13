@@ -92,7 +92,7 @@ export function afterScore(
 	mediaType: MediaType,
 	tmdbId: number,
 	score: Score | null,
-	review: string | null,
+	review: string | null | undefined,
 	now: Date,
 ): UserData | undefined {
 	if (!data) return data
@@ -105,7 +105,11 @@ export function afterScore(
 	if (score === null) delete updated.scores[key]
 	else {
 		delete updated.notInterested[key]
-		updated.scores[key] = { score, review, updatedAt: now }
+		updated.scores[key] = {
+			score,
+			review: review === undefined ? (data.scores[key]?.review ?? null) : review || null,
+			updatedAt: now,
+		}
 	}
 	if (mediaType !== "movie") return updated
 	const before = data.watchState[key]
@@ -128,7 +132,13 @@ export function afterScore(
 }
 
 /** The lists of the member data map that hold one entry per title. */
-export type TitleList = "scores" | "wishlist" | "watchState" | "favorites" | "skipped" | "notInterested"
+export type TitleList =
+	| "scores"
+	| "wishlist"
+	| "watchState"
+	| "favorites"
+	| "skipped"
+	| "notInterested"
 
 /** One title's entries in some of the map's lists, as they were before an action: undefined where it had none. */
 export type TitleEntries = Partial<Record<TitleList, unknown>>

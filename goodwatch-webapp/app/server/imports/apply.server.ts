@@ -268,11 +268,11 @@ async function applyScoreLike(
 			] as Param[],
 		)
 	} else {
+		const column = item.kind === "review" ? "review" : "score"
 		await run(
-			"UPDATE user_score SET score = ?, review = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
+			`UPDATE user_score SET ${column} = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?`,
 			[
-				journal.after.score ?? null,
-				journal.after.review ?? null,
+				journal.after[column] ?? null,
 				new Date(journal.stamp),
 				userId,
 				item.tmdbId ?? null,
@@ -968,11 +968,11 @@ async function undoScore(userId: string, importId: string, item: UndoItem): Prom
 	else {
 		const createdAt = journal.before.createdAt ?? ""
 		const updatedAt = journal.before.updatedAt ?? ""
+		const column = item.kind === "review" ? "review" : "score"
 		result = await run(
-			"UPDATE user_score SET score = ?, review = ?, created_at = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?",
+			`UPDATE user_score SET ${column} = ?, created_at = ?, updated_at = ? WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND _seq_no = ? AND _primary_term = ?`,
 			[
-				journal.before.score ?? null,
-				journal.before.review ?? null,
+				journal.before[column] ?? null,
 				new Date(createdAt),
 				new Date(updatedAt),
 				userId,

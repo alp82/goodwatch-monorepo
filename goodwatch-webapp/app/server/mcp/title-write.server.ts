@@ -242,7 +242,6 @@ export async function snapshot(
 		status: tracking.state?.state ?? (title.media_type === "show" ? "not_started" : null),
 		pass: tracking.state?.pass ?? (title.media_type === "show" ? 1 : null),
 		score: user.scores[key]?.score ?? null,
-		review: user.scores[key]?.review ?? null,
 		want_to_see: key in user.wishlist,
 		want_to_see_added_at: user.wishlist[key]?.createdAt ?? null,
 		not_interested: key in user.notInterested,
@@ -324,7 +323,6 @@ async function applyTitleWriteStored(
 			tmdb_id: title.tmdb_id,
 			media_type: title.media_type,
 			score: args.score as Score | null,
-			review: before.review ?? undefined,
 		})
 		titleWritten = updated.written
 			? {

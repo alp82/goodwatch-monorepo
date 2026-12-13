@@ -35,11 +35,20 @@ registerHooks({
 		} else if (url.endsWith("/routes/api.onboarding.media.tsx"))
 			source = 'export const queryKeyOnboardingMedia = ["onboarding-media"]'
 		else if (url.endsWith("/utils/auth.ts"))
-			source =
-				'export const getUserIdFromRequest = () => { throw new Error("Unexpected auth") }; export const getAuthFromRequest = getUserIdFromRequest'
+			source = `
+				export function getUserIdFromRequest({ request }) {
+					if (request.url === "https://goodwatch.test/api/update-scores" ||
+						request.url === "https://goodwatch.test/api/update-scores-batch") return "member-A"
+					throw new Error("Unexpected auth")
+				}
+				export const getAuthFromRequest = getUserIdFromRequest
+			`
 		else if (url.endsWith("/title-snapshot/format.server.ts"))
 			source = `${readFileSync(new URL(url), "utf8")}\nexport const getTitleSnapshot = () => null`
-		else if (url.endsWith("/imdb-import/file.server.ts"))
+		else if (
+			url.endsWith("/imdb-import/file.server.ts") ||
+			url.endsWith("/routes/api.update-scores.tsx")
+		)
 			source = readFileSync(new URL(url), "utf8")
 		if (source !== undefined)
 			return {
@@ -351,9 +360,9 @@ test("IMDb ratingsChanged refreshes and resets; apply and undo invoke it", async
 	ordered("user_score")
 	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].score, 8)
 	const source = readFileSync(new URL("./imdb-import/apply.server.ts", import.meta.url), "utf8")
-	assert.match(source, /if \(wrote\) await ratingsChanged\(userId\)/)
+	assert.match(source, /if \(wrote && wroteTitles\) await ratingsChanged\(userId\)/)
 	assert.match(
-		source.slice(source.indexOf("export async function undoImport")),
+		source.slice(source.indexOf("async function undoImportStored")),
 		/await ratingsChanged\(userId\)/,
 	)
 })
@@ -568,4 +577,123 @@ test("pair-aware settings are isolated from an older role's legacy cache; writes
 	await resetUserSettingsCache({ user_id: user })
 	assert.equal(redis.values.has(legacy), false)
 	assert.equal(redis.values.has(cacheEntryKey(USER_SETTINGS_CACHE_NAME, { userId: user })), false)
+})
+
+test("changing a score keeps the member's review until an explicit edit or removal", async () => {
+	await updateScores({ ...params, score: 7, review: "Worth watching again with friends." })
+	await updateScores({ ...params, score: 9 })
+	const read = async () => (await getUserData({ user_id: user })).scores["movie-123"]
+	assert.equal((await read()).score, 9)
+	assert.equal((await read()).review, "Worth watching again with friends.")
+	await updateScores({ ...params, score: 9, review: "Better on a second watch." })
+	assert.equal((await read()).review, "Better on a second watch.")
+	await updateScores({ ...params, score: 9, review: "" })
+	assert.equal((await read()).review, null)
+})
+
+function scoreRequest(body: unknown, batch = false) {
+	return {
+		request: new Request("https://goodwatch.test/api/update-scores" + (batch ? "-batch" : ""), {
+			method: "POST",
+			body: JSON.stringify(body),
+		}),
+		params: {},
+		context: {},
+	}
+}
+
+test("the score API accepts 2,000 Unicode characters and rejects invalid reviews before writing", async () => {
+	const { action } = await import("../routes/api.update-scores.tsx")
+	const item = { tmdb_id: 123, media_type: "movie", score: 8 }
+	const text = "𐐀".repeat(2000)
+	await action(scoreRequest({ ...item, review: text }))
+	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].review, text)
+	await action(scoreRequest({ ...item, score: 9 }))
+	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].review, text)
+	for (const review of [null, 0, false, {}, [], text + "a"]) {
+		const response = await action(scoreRequest({ ...item, score: 1, review }))
+		assert.ok(response instanceof Response && response.status === 400)
+	}
+	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].score, 9)
+})
+
+test("a library batch only changes scores and cannot inject a review", async () => {
+	const { action } = await import("../routes/api.update-scores-batch.ts")
+	await updateScores({ ...params, score: 7, review: "Keep this." })
+	const item = { tmdb_id: 123, media_type: "movie", score: 9 }
+	await action(scoreRequest({ items: [item] }, true))
+	const entry = async () => (await getUserData({ user_id: user })).scores["movie-123"]
+	assert.equal((await entry()).score, 9)
+	assert.equal((await entry()).review, "Keep this.")
+	const invalid = await action(scoreRequest({ items: [{ ...item, review: "" }] }, true))
+	assert.equal(invalid.status, 400)
+	assert.equal((await entry()).review, "Keep this.")
+})
+
+test("MCP rate_title does not replay a stale review from its snapshot", async () => {
+	const { snapshot, applyTitleWrite } = await import("./mcp/title-write.server.ts")
+	const title = { ...params, title: "A Movie", release_year: 2001 }
+	await updateScores({ ...params, score: 7, review: "First draft." })
+	const before = await snapshot(user, title)
+	await updateScores({ ...params, score: 7, review: "Newer review." })
+	await applyTitleWrite(
+		user,
+		"https://goodwatch.test",
+		"rate_title",
+		{ action_id: "rate", score: 8 },
+		title,
+		before,
+		"rate",
+	)
+	const entry = (await getUserData({ user_id: user })).scores["movie-123"]
+	assert.equal(entry.score, 8)
+	assert.equal(entry.review, "Newer review.")
+})
+
+test("clearing a score keeps the review without leaving a rating or score-owned watch", async () => {
+	setCrateClientForTest(db.tracking)
+	await updateScores({ ...params, score: 7, review: "A good movie." })
+	const cleared = await updateScores({ ...params, score: null })
+	assert.equal(cleared.status, "success")
+	const data = await getUserData({ user_id: user })
+	assert.equal(data.scores["movie-123"], undefined)
+	assert.equal(data.watchState["movie-123"], undefined)
+	await updateScores({ ...params, score: 6 })
+	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].review, "A good movie.")
+})
+
+test("MCP Undo can restore a cleared score and remove a new score without losing the review", async () => {
+	const { restoreTitleMark } = await import("./mcp/title-mark-store.server.ts")
+	setCrateClientForTest(db.tracking)
+	await updateScores({ ...params, score: 7, review: "A good movie." })
+	const clear = await updateScores({ ...params, score: null })
+	assert.ok(clear.written)
+	assert.equal(
+		await restoreTitleMark({ ...params, mark: "score", expected: clear.written, value: 7 }),
+		"restored",
+	)
+	assert.equal(db.tracking.table("user_score")[0].review, "A good movie.")
+	assert.equal(db.tracking.table("user_score")[0].score, 7)
+	await updateScores({ ...params, score: null })
+	const rated = await updateScores({ ...params, score: 9 })
+	assert.ok(rated.written)
+	assert.equal(
+		await restoreTitleMark({ ...params, mark: "score", expected: rated.written, value: null }),
+		"restored",
+	)
+	assert.equal(db.tracking.table("user_score")[0]?.review, "A good movie.")
+	assert.equal(db.tracking.table("user_score")[0].score, null)
+})
+
+test("a score clear cannot delete a review added after the initial read", async () => {
+	setCrateClientForTest(db.tracking)
+	await updateScores({ ...params, score: 7 })
+	db.tracking.before = async ({ sql }) => {
+		if (!sql.startsWith("DELETE FROM user_score")) return
+		db.tracking.before = undefined
+		await updateScores({ ...params, score: 7, review: "Just added." })
+	}
+	const cleared = await updateScores({ ...params, score: null })
+	assert.equal(cleared.status, "failed")
+	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].review, "Just added.")
 })

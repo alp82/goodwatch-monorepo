@@ -1250,11 +1250,11 @@ export async function removeScoredEpisodeWatch(
 // ---------------------------------------------------------------------------------------------------------
 
 async function readScore(userId: string, movieId: number): Promise<boolean> {
-	const rows = await read<{ score: number }>(
+	const rows = await read<{ score: number | null }>(
 		"SELECT score FROM user_score WHERE user_id = ? AND tmdb_id = ? AND media_type = ?",
 		[userId, movieId, "movie"],
 	)
-	return rows.length > 0
+	return rows[0]?.score != null
 }
 
 export interface MovieSettled {
@@ -1345,7 +1345,10 @@ export async function settleMovies(
 		await run("REFRESH TABLE user_score, user_watch_log, user_watch_state")
 		const where = `WHERE user_id = ? AND media_type = 'movie' AND tmdb_id IN (${marks(chunk.length)})`
 		const [scores, log, states] = await Promise.all([
-			read<{ tmdb_id: number }>(`SELECT tmdb_id FROM user_score ${where}`, [userId, ...chunk]),
+			read<{ tmdb_id: number }>(`SELECT tmdb_id FROM user_score ${where} AND score IS NOT NULL`, [
+				userId,
+				...chunk,
+			]),
 			read<{ tmdb_id: number; watch_id: string; origin: LogRow["origin"] }>(
 				`SELECT tmdb_id, watch_id, origin FROM user_watch_log ${where}`,
 				[userId, ...chunk],

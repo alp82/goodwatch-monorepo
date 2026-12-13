@@ -4,14 +4,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 const { afterScore, afterSeenPress } = await import("./member-data-updates.ts")
-const {
-	isSeen,
-	seenKeys,
-	watchStateSignature,
-	withLegacyWatched,
-	withWatchState,
-	ACTED_ON,
-} = await import("../types/user-data.ts")
+const { isSeen, seenKeys, watchStateSignature, withLegacyWatched, withWatchState, ACTED_ON } =
+	await import("../types/user-data.ts")
 type UserData = import("../types/user-data.ts").UserData
 type WatchStateEntry = import("../types/user-data.ts").WatchStateEntry
 
@@ -105,14 +99,8 @@ test("the watch state's signature changes with a state, a title and a watch, and
 		watchStateSignature({ "show-3": one["show-3"], "movie-2": one["movie-2"] }),
 		signature,
 	)
-	assert.notEqual(
-		watchStateSignature({ ...one, "show-3": entry({ state: "seen" }) }),
-		signature,
-	)
-	assert.notEqual(
-		watchStateSignature({ ...one, "movie-2": entry({ count: 2 }) }),
-		signature,
-	)
+	assert.notEqual(watchStateSignature({ ...one, "show-3": entry({ state: "seen" }) }), signature)
+	assert.notEqual(watchStateSignature({ ...one, "movie-2": entry({ count: 2 }) }), signature)
 	assert.equal(watchStateSignature({}), "/0")
 })
 
@@ -276,10 +264,7 @@ test("rating a show changes no watch state and leaves the Wishlist; it takes the
 const { afterWatchLog } = await import("./member-data-updates-watch-log.ts")
 type WatchLogEntry = import("./watch-log.ts").WatchLogEntry
 
-const logged = (
-	id: string,
-	parts: Partial<WatchLogEntry> = {},
-): WatchLogEntry => ({
+const logged = (id: string, parts: Partial<WatchLogEntry> = {}): WatchLogEntry => ({
 	id,
 	at: NOW.getTime(),
 	precision: "moment",
@@ -312,15 +297,11 @@ test("a first watch in the log makes the movie Seen with its date and count, and
 })
 
 test("the entry follows the log: the count, the latest dated watch, and no date when every watch is undated", () => {
-	const three = afterWatchLog(
-		data({ watchState: { "movie-603": entry() } }),
-		603,
-		[
-			logged("d", { at: Date.parse("2026-10-01T00:00:00Z"), precision: "day" }),
-			logged("m", { at: EARLIER.getTime() }),
-			logged("u", { at: null, precision: "unknown" }),
-		],
-	)
+	const three = afterWatchLog(data({ watchState: { "movie-603": entry() } }), 603, [
+		logged("d", { at: Date.parse("2026-10-01T00:00:00Z"), precision: "day" }),
+		logged("m", { at: EARLIER.getTime() }),
+		logged("u", { at: null, precision: "unknown" }),
+	])
 	assert.deepEqual(
 		[
 			three?.watchState["movie-603"].count,
@@ -379,17 +360,17 @@ test("Want to rewatch: Seen taken back takes an unrated title off the Wishlist; 
 		scores: { "movie-2": score },
 		watchState: { "movie-2": byScore },
 	})
-	assert.equal("movie-2" in (afterSeenPress(rated, "movie", 2, "remove", NOW)?.wishlist ?? {}), true)
+	assert.equal(
+		"movie-2" in (afterSeenPress(rated, "movie", 2, "remove", NOW)?.wishlist ?? {}),
+		true,
+	)
 	assert.equal("movie-2" in (afterScore(rated, "movie", 2, 9, null, NOW)?.wishlist ?? {}), true)
 })
 
 test("Undo of the first watch puts the movie back on the lists it was taken off, with its place", () => {
-	const after = afterWatchLog(
-		data({ watchState: { "movie-603": entry() } }),
-		603,
-		[],
-		{ back: { wishlist: wish, notInterested: stamp } },
-	)
+	const after = afterWatchLog(data({ watchState: { "movie-603": entry() } }), 603, [], {
+		back: { wishlist: wish, notInterested: stamp },
+	})
 	assert.deepEqual(
 		[after?.watchState, after?.wishlist, after?.notInterested],
 		[{}, { "movie-603": wish }, { "movie-603": stamp }],
@@ -403,7 +384,10 @@ test("no member data, no guess about the log", () => {
 const { LISTS_CHANGED, restoreTitle, titleEntries } = await import("./member-data-updates.ts")
 
 test("a failed score takes back its own title's guess, not another title's guess made meanwhile", () => {
-	const start = data({ wishlist: { "movie-1": { createdAt: EARLIER, updatedAt: EARLIER } }, skipped: { "movie-9": stamp } })
+	const start = data({
+		wishlist: { "movie-1": { createdAt: EARLIER, updatedAt: EARLIER } },
+		skipped: { "movie-9": stamp },
+	})
 	// A's guess, then B's guess while A is on its way.
 	const beforeA = titleEntries(start, "movie", 1, LISTS_CHANGED.score)
 	let now = afterScore(start, "movie", 1, 8, null, NOW)
@@ -436,4 +420,15 @@ test("no map, or nothing captured: nothing to put back", () => {
 	const d = data()
 	assert.equal(restoreTitle(d, "movie", 1, undefined), d)
 	assert.equal(titleEntries(undefined, "movie", 1, LISTS_CHANGED.score), undefined)
+})
+
+test("an optimistic score change keeps the review unless the member edits it", () => {
+	const before = data({
+		scores: { "show-3": { score: 6, review: "A slow start.", updatedAt: NOW } },
+	})
+	const change = (review?: string) =>
+		afterScore(before, "show", 3, 9, review, NOW)?.scores["show-3"]
+	assert.equal(change()?.review, "A slow start.")
+	assert.equal(change("A lovely finish.")?.review, "A lovely finish.")
+	assert.equal(change("")?.review, null)
 })

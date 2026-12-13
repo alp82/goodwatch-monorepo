@@ -65,7 +65,7 @@ async function readSignals(userId: string): Promise<TasteSignals> {
 		score: number
 		updated_at: number | string | null
 	}>(
-		`SELECT 'score' AS kind, tmdb_id, media_type, score, updated_at FROM user_score WHERE user_id = ?
+		`SELECT 'score' AS kind, tmdb_id, media_type, score, updated_at FROM user_score WHERE user_id = ? AND score IS NOT NULL
 		 UNION ALL
 		 SELECT 'plan' AS kind, tmdb_id, media_type, 0 AS score, updated_at FROM user_wishlist WHERE user_id = ?
 		 LIMIT ${MAX_ROWS}`,

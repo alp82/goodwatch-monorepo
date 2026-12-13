@@ -12,7 +12,7 @@ import type { ImdbConflictChoice, ImdbImportCounts, ImdbImportSummary } from "~/
 // - While it runs, the apply sets the import's updated_at every few seconds. The other webapp instance reads from it
 //   that the import is alive, and offers a resume only once it has been silent for STALL_MS.
 // - The written review, Want to See, skipped and favorites are never touched. That is why this doesn't go through
-//   updateScores, which replaces the review and takes a rated movie off the Wishlist.
+//   updateScores, which takes a rated movie off the Wishlist.
 // - A rated movie is Seen through the watch its score owns (docs/implementation/tracking/data-model.md, C2). After
 //   each batch of scores, and after an undo took scores back, the batch's movies are settled by the movie rule:
 //   the score's watch is written where a movie now has a score and no watch, and removed where the score went.
