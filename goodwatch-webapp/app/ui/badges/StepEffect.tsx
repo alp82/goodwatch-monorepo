@@ -28,14 +28,21 @@ export function useReducedMotion() {
 	return reduced
 }
 
-/** One recolour per sheet and colour pair, kept for the page's life. */
-const painted = new Map<string, Promise<ImageBitmap | HTMLImageElement>>()
+type Picture = ImageBitmap | HTMLImageElement
+const KEEP_MS = 5000
+/**
+ * One recolour per sheet and colour pair, shared while any effect shows it. An Epic's sheets take about 45 MB once
+ * decoded, so the last effect to leave closes its picture instead of keeping it for the visit.
+ */
+const painted = new Map<string, { picture: Promise<Picture>; users: number }>()
 function paint(sheet: SheetName, hue: [string, string]) {
 	const key = `${sheet}|${hue[0]}|${hue[1]}`
-	let done = painted.get(key)
-	if (!done) {
-		done = (async () => {
+	let entry = painted.get(key)
+	if (!entry) {
+		const picture = (async () => {
 			const img = new Image()
+			// Not through assetUrl: the static hostname sends no CORS header for public/ images, and a picture from
+			// another host taints the canvas, so getImageData below would throw.
 			img.src = `/badge-fx/${sheet}.webp`
 			await img.decode()
 			const canvas = document.createElement("canvas")
@@ -48,13 +55,28 @@ function paint(sheet: SheetName, hue: [string, string]) {
 			recolour(pixels.data, sourceRamp(sheet), ramp(...hue))
 			return createImageBitmap(pixels)
 		})()
-		done.catch(() => painted.delete(key))
-		painted.set(key, done)
+		entry = { picture, users: 0 }
+		const failed = entry
+		picture.catch(() => {
+			if (painted.get(key) === failed) painted.delete(key)
+		})
+		painted.set(key, entry)
 	}
-	return done
+	const held = entry
+	held.users++
+	// A little later, so an effect that re-runs (still to playing, a new badge page) takes the same picture again.
+	const release = () =>
+		window.setTimeout(() => {
+			if (--held.users > 0 || painted.get(key) !== held) return
+			painted.delete(key)
+			held.picture.then((p) => "close" in p && p.close()).catch(() => {})
+		}, KEEP_MS)
+	return { picture: held.picture, release }
 }
 
 function Frames({ layer, hue, still }: { layer: Layer; hue: [string, string]; still: boolean }) {
+	// The colours, not the pair's identity: a parent's new [light, deep] array on each render must not restart the loop.
+	const [light, deep] = hue
 	const sheet: Sheet = SHEETS[layer.sheet]
 	const [live, setLive] = useState(false)
 	const canvas = useRef<HTMLCanvasElement>(null)
@@ -67,7 +89,8 @@ function Frames({ layer, hue, still }: { layer: Layer; hue: [string, string]; st
 			const y = Math.floor(f / sheet.columns) * sheet.h
 			if (canvas.current) canvas.current.style.transform = `translate3d(${-x}px, ${-y}px, 0)`
 		}
-		paint(layer.sheet, hue)
+		const { picture: painting, release } = paint(layer.sheet, [light, deep])
+		painting
 			.then((picture) => {
 				const el = canvas.current
 				if (gone || !el) return
@@ -100,8 +123,9 @@ function Frames({ layer, hue, still }: { layer: Layer; hue: [string, string]; st
 			gone = true
 			window.clearTimeout(begin)
 			cancelAnimationFrame(raf)
+			release()
 		}
-	}, [sheet, layer.sheet, layer.delayMs, hue, still])
+	}, [sheet, layer.sheet, layer.delayMs, light, deep, still])
 	const [px, py] =
 		layer.point ?? (layer.anchor === "foot" ? sheet.pivot : [sheet.w / 2, sheet.h / 2])
 	const box: CSSProperties = {
