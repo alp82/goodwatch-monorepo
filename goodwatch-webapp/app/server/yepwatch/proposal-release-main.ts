@@ -6,6 +6,8 @@ import { ValkeyCommandBudget } from "./proposal-command-budget.ts"
 import Redis from "ioredis"
 import { loadReleaseSecrets, releaseConfig } from "./proposal-release-config.ts"
 import { crateSql } from "./repository.server.ts"
+import { installBadges } from "../badges/record.server.ts"
+import { directJournal, sqlJournalInsert } from "../badges/journal-write.ts"
 import { createReleaseRuntime } from "./proposal-release-runtime.ts"
 import { releaseHttp } from "./proposal-release-http.ts"
 import {
@@ -48,12 +50,13 @@ snapshot.configureTitleSnapshotReader({
 		return source.getBuffer(key)
 	},
 })
-const [{ guestProposalCatalog }, { warmRankings, warmCatalogLists }, { searchQuery }, cache] = await Promise.all([
-	import("./proposal-guest-catalog.server.ts"),
-	import("./goodwatch.server.ts"),
-	import("../combined-search/catalog.server.ts"),
-	import("../../utils/cache.ts"),
-])
+const [{ guestProposalCatalog }, { warmRankings, warmCatalogLists }, { searchQuery }, cache] =
+	await Promise.all([
+		import("./proposal-guest-catalog.server.ts"),
+		import("./goodwatch.server.ts"),
+		import("../combined-search/catalog.server.ts"),
+		import("../../utils/cache.ts"),
+	])
 assertNoSharedCatalogWriter(cache.getRedisCluster)
 mark("imports")
 const bus = createReleaseBus(config)
@@ -63,7 +66,9 @@ void bus.connect().catch(() => {}) // A missing bus keeps readiness red and reco
 // (a lost answer is an unknown outcome; every script is replay-safe or re-read). The bus above stays the shared
 // cluster: it carries revision hints to the gateway.
 // Without a rooms Valkey (older deployment routes), rooms stay in Crate and tickets on a once-only bus connection.
-const rooms = config.roomsValkeyUrl ? createRoomsValkey(config.roomsValkeyUrl, config.secret) : createReleaseBus(config, { once: true })
+const rooms = config.roomsValkeyUrl
+	? createRoomsValkey(config.roomsValkeyUrl, config.secret)
+	: createReleaseBus(config, { once: true })
 rooms.on("error", () => {})
 void rooms.connect().catch(() => {})
 const tickets = new ValkeyTicketStore(rooms)
@@ -72,6 +77,17 @@ snapshot.startTitleSnapshot()
 // after a deploy is as quick as the next (best effort: a failed read is read again by the first room that needs it).
 // Held requests wait for them, at most 5 s.
 const lists = warmCatalogLists().catch(() => {})
+const roomSql = crateSql(config.origin, config.username, config.password)
+// Room decisions, history taps and native decisions journal badge events through the room connection
+// (yepwatch_runtime, GRANT in migrations/20261213-badge-journal.sql). Phones never wait on it, a refused write is
+// swallowed, and the page role's queue counts the rows.
+const journal = directJournal(sqlJournalInsert(roomSql), () => {})
+installBadges({
+	write: async (user, rows) => {
+		void journal(user, rows)
+	},
+	evaluate: async () => [],
+})
 const runtime = createReleaseRuntime(config, {
 	// The listener opens at once (below). A request that comes in while the release initializes waits here, as it
 	// would in the front's retry loop; the live channel's routes (ticket, attach, room read) only until the rooms
@@ -79,7 +95,7 @@ const runtime = createReleaseRuntime(config, {
 	// has loaded (about 3 s more on production).
 	startupHoldMs: 25_000,
 	warm: Promise.race([lists, new Promise((resolve) => setTimeout(resolve, 5000).unref())]),
-	sql: crateSql(config.origin, config.username, config.password),
+	sql: roomSql,
 	catalog: guestProposalCatalog(),
 	memberCatalog: guestProposalCatalog,
 	bus,
@@ -87,13 +103,25 @@ const runtime = createReleaseRuntime(config, {
 	commands: new ValkeyCommandBudget(rooms),
 	...(config.roomsValkeyUrl ? { rooms: rooms as ReturnType<typeof createRoomsValkey> } : {}),
 	snapshot: snapshot.getTitleSnapshot,
-  profileSnapshot: snapshot.getTitleSnapshot,
-  async profileDisplays(keys) {
-    const { getDisplayFields } = await import("../title-cards.server.ts")
-    const rows = await getDisplayFields(keys)
-    return new Map([...rows].map(([key, t]) => [key, { key, title: t.title, year: t.release_year, mediaType: t.media_type === "movie" ? "movie" as const : "tv" as const,
-      posterUrl: t.poster_path ? `https://image.tmdb.org/t/p/w500${t.poster_path}` : null, overview: t.tagline, runtimeMinutes: t.runtime }]))
-  },
+	profileSnapshot: snapshot.getTitleSnapshot,
+	async profileDisplays(keys) {
+		const { getDisplayFields } = await import("../title-cards.server.ts")
+		const rows = await getDisplayFields(keys)
+		return new Map(
+			[...rows].map(([key, t]) => [
+				key,
+				{
+					key,
+					title: t.title,
+					year: t.release_year,
+					mediaType: t.media_type === "movie" ? ("movie" as const) : ("tv" as const),
+					posterUrl: t.poster_path ? `https://image.tmdb.org/t/p/w500${t.poster_path}` : null,
+					overview: t.tagline,
+					runtimeMinutes: t.runtime,
+				},
+			]),
+		)
+	},
 	async catalogProbe() {
 		assertNoSharedCatalogWriter(cache.getRedisCluster)
 		await searchQuery("SELECT tmdb_id FROM streaming_service LIMIT 1")
@@ -103,19 +131,27 @@ const runtime = createReleaseRuntime(config, {
 })
 // Each new snapshot version gets the base rankings of common and recently used room settings built in the background
 // (slice by slice, see goodwatch.server.ts), so the first room of each doesn't wait for them.
-const WARM_RANKINGS = ["US", "DE", "GB"].map((country) => ({ country, type: "all" as const, moods: [] }))
+const WARM_RANKINGS = ["US", "DE", "GB"].map((country) => ({
+	country,
+	type: "all" as const,
+	moods: [],
+}))
 let warmedVersion: string | undefined
 let warming = false
 const warmNow = () => {
 	const loaded = snapshot.getTitleSnapshot()
-  if (loaded) void tasteClusters(loaded).catch(() => {})
-  const version = loaded?.version
+	if (loaded) void tasteClusters(loaded).catch(() => {})
+	const version = loaded?.version
 	if (!version || version === warmedVersion || warming) return
 	warming = true
 	void warmRankings(WARM_RANKINGS)
-		.then(() => { warmedVersion = version })
+		.then(() => {
+			warmedVersion = version
+		})
 		.catch(() => {})
-		.finally(() => { warming = false })
+		.finally(() => {
+			warming = false
+		})
 }
 const warm = setInterval(warmNow, 5_000)
 warm.unref()
@@ -132,7 +168,7 @@ console.info(
 		sharedCatalogWriterInitialized: false,
 		port: (server.address() as { port: number }).port,
 		sourceCommit: config.sourceCommit,
-	})
+	}),
 )
 // Probes until initialized: quickly, so neither the live routes nor everything else waits a whole probe period
 // after the rooms, or the snapshot, came in.
@@ -163,7 +199,7 @@ const readyLog = setInterval(() => {
 			heapUsedBytes: process.memoryUsage().heapUsed,
 			cpu: process.cpuUsage(),
 			uptimeMs: Math.round(process.uptime() * 1000),
-		})
+		}),
 	)
 	clearInterval(readyLog)
 }, 1000)
@@ -176,8 +212,7 @@ async function shutdown(signal: string) {
 	console.info(JSON.stringify({ event: "yepwatch_release_draining", signal }))
 	const hard = setTimeout(() => process.exit(1), 25000)
 	hard.unref()
-	if (signal !== "SIGINT")
-		await new Promise((r) => setTimeout(r, config.shutdownDelayMs))
+	if (signal !== "SIGINT") await new Promise((r) => setTimeout(r, config.shutdownDelayMs))
 	await new Promise<void>((resolve) => {
 		const timeout = setTimeout(() => {
 			server.closeAllConnections()
