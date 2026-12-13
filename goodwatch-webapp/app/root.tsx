@@ -287,6 +287,7 @@ export function ErrorBoundary() {
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<Meta />
 				<Links />
+				<RybbitScript />
 			</head>
 			<body className="flex flex-col h-screen bg-gray-900">
 				<QueryClientProvider client={queryClient}>
@@ -335,6 +336,10 @@ function ExploreButtonReplay() {
 	useReplayedTap(EXPLORE_BUTTON_GROUP)
 	// oxlint-disable-next-line react/no-danger -- Static application code, emitted before the buttons it observes.
 	return <script dangerouslySetInnerHTML={{ __html: EXPLORE_BUTTON_SCRIPT }} />
+}
+
+function RybbitScript() {
+	return <script src="https://a.alperortac.com/api/script.js" data-site-id="6db9c53b8b45" defer />
 }
 
 function Root() {
@@ -408,6 +413,7 @@ function Root() {
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<Meta />
 				<Links />
+				<RybbitScript />
 			</head>
 			<body className="flex flex-col h-screen bg-gray-900">
 				{replayExploreButtons && <ExploreButtonReplay />}
