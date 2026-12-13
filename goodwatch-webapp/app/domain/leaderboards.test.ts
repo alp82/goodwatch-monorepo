@@ -421,7 +421,7 @@ test("the handles a page of boards shows: named rows of both scopes and the foll
 					lists: { state: "small", visible: 3, mine: null },
 				},
 				following: {
-					reviews: { entries: [row(null), row("b"), row("z")], rows: [row("b")] },
+					reviews: { entries: [row(null), row("b"), row("z")] },
 				},
 			},
 			{
