@@ -6,6 +6,7 @@ import {
 	type StreamInput,
 	afterPick,
 	buildStream,
+	guestStreamParams,
 	pendingHere,
 	previewCards,
 } from "./talk-stream.ts"
@@ -341,4 +342,23 @@ test("the publish prompt: a title asks about its pending review and title commen
 	const long = pendingHere({ mediaType: "show", tmdbId: 1399, episodeTmdbId: 63057 }, [], comments)
 	assert.equal(long[0].tooLong, true)
 	assert.deepEqual(pendingHere({ mediaType: "movie", tmdbId: 1399 }, [], comments), [])
+})
+
+test("a guest's stream request maps to one shared cache entry: nothing a member sends changes it", () => {
+	const base = {
+		place: { mediaType: "show" as const, tmdbId: 1399, episodeTmdbId: null },
+		sort: "best" as const,
+		offset: 0,
+		anyway: false,
+		coverReason: "Covered until you've seen Severance",
+		thread: null,
+		season: 2,
+		keep: ["post:01KCZ0000000000000000000AA"],
+	}
+	const key = guestStreamParams(base)
+	assert.deepEqual(guestStreamParams({ ...base, keep: [] }), key)
+	assert.equal("keep" in key, false)
+	assert.equal(guestStreamParams({ ...base, offset: 7 }), null)
+	assert.notEqual(guestStreamParams({ ...base, offset: 20 }), null)
+	assert.equal(guestStreamParams({ ...base, coverReason: "x".repeat(81) }), null)
 })

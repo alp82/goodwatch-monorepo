@@ -6,7 +6,9 @@ import { z } from "zod"
 import { REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason, type Sort } from "~/domain/talk"
 import { fromThisSite, readJsonLimited } from "~/server/profile/request.server"
 import { talk } from "~/server/talk/index.server"
+import { guestStreamParams } from "~/domain/talk-stream"
 import { memberStream } from "~/server/talk/stream.server"
+import { cached } from "~/utils/cache"
 import { getUserFromRequest, getUserIdFromRequest } from "~/utils/auth"
 
 const PRIVATE = { "Cache-Control": "private, no-store" }
@@ -93,8 +95,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 	if (!list && (!(type === "movie" || type === "show") || !Number.isSafeInteger(id) || id <= 0))
 		return json({ error: "Invalid request" }, { status: 400, headers: PRIVATE })
 	const sort = (SORTS.has(params.get("sort") ?? "") ? params.get("sort") : "best") as Sort
-	const stream = await memberStream({
-		readerId,
+	const asked = {
 		place: list
 			? { listId: list }
 			: { mediaType: type as "movie" | "show", tmdbId: id, episodeTmdbId: episode },
@@ -106,7 +107,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
 		season: Number(params.get("season")) || null,
 		// Posts the reader hid in this visit, still listed so their "Hidden for you · Undo" line stays where they were.
 		keep: (params.get("keep") ?? "").split(",").filter(Boolean).slice(0, 50),
-	})
+	}
+	// Guests read show pages' streams too (the episode chips): one shared entry per request shape, read for a minute.
+	const guest = readerId ? null : guestStreamParams(asked)
+	const stream = guest
+		? await cached({
+				name: "talk-guest-stream-v1",
+				target: (shared: typeof guest) => memberStream({ readerId: null, ...shared }),
+				params: guest,
+				ttlMinutes: 1,
+			})
+		: await memberStream({ readerId, ...asked })
 	return json(stream, { headers: PRIVATE })
 }
 

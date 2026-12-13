@@ -5,6 +5,7 @@ import {
 	type MediaType,
 	type PostKind,
 	type PostState,
+	PREVIEW_SIZE,
 	REPLIES_SHOWN,
 	type ReviewState,
 	type Sort,
@@ -429,4 +430,34 @@ export function afterPick(pills: Pill[], emoji: string | null): Pill[] {
 			: [...out, { emoji: next, count: 1, names: ["you"], mine: true }]
 	}
 	return [...out].sort((a, b) => b.count - a.count)
+}
+
+/** What a guest's /api/talk request asks for: nothing in it depends on who reads. */
+export interface GuestStreamRequest {
+	place:
+		| { mediaType: MediaType; tmdbId: number; episodeTmdbId?: number | null }
+		| { listId: string }
+	sort: "best" | "newest" | "following"
+	offset: number
+	anyway: boolean
+	coverReason: string
+	thread?: string | null
+	season?: number | null
+	keep?: string[]
+}
+
+/**
+ * The shared cache entry a guest's request reads (show pages fetch the stream for their episode chips, crawlers that
+ * run scripts included), or null for a request outside the pages' own shapes, which is read fresh. `keep` is a
+ * member's own hides and never part of it.
+ */
+export function guestStreamParams(request: GuestStreamRequest) {
+	if (request.offset % PREVIEW_SIZE !== 0 || request.offset > 1000) return null
+	if (request.coverReason.length > 80) return null
+	const { keep: _keep, ...rest } = request
+	return {
+		...rest,
+		thread: request.thread ?? null,
+		season: request.season ?? null,
+	}
 }
