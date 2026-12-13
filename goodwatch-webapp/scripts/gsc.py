@@ -19,6 +19,7 @@ import functools
 import json
 import os
 import sys
+import threading
 import urllib.parse
 
 import google.auth.transport.requests
@@ -34,7 +35,7 @@ INSPECT = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
 
 
 @functools.cache
-def session():
+def _session(thread):
     key_file = os.getenv("GSC_KEY_FILE")
     if not key_file:
         raise SystemExit("GSC_KEY_FILE is not set, add it to scripts/.env")
@@ -42,12 +43,20 @@ def session():
     return google.auth.transport.requests.AuthorizedSession(creds)
 
 
+def session():
+    return _session(threading.get_ident())
+
+
 def request(method, url, body=None):
-    response = session().request(method, url, json=body)
+    response = session().request(method, url, json=body, timeout=60)
     if not response.ok:
         print(response.status_code, response.text, file=sys.stderr)
     response.raise_for_status()
     return response.json()
+
+
+def inspect_url(url):
+    return request("POST", INSPECT, {"inspectionUrl": url, "siteUrl": SITE})
 
 
 def main():
@@ -62,7 +71,7 @@ def main():
     elif cmd == "query":
         out = request("POST", f"{BASE}/sites/{site}/searchAnalytics/query", json.loads(args[0]))
     elif cmd == "inspect":
-        out = request("POST", INSPECT, {"inspectionUrl": args[0], "siteUrl": SITE})
+        out = inspect_url(args[0])
     else:
         raise SystemExit(f"Unknown command {cmd}\n{__doc__}")
     print(json.dumps(out, indent=1))
