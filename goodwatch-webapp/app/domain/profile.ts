@@ -178,6 +178,7 @@ export interface ProfileTitle {
 /** Everything every profile page needs: who, what they share, who is looking. */
 export interface ProfileShell {
 	badgeNoticeSeen?: boolean
+	badgeInbox?: string
 	followState?: FollowState
 	followCounts?: { followers: number; following: number }
 	handle: string

@@ -51,6 +51,7 @@ export function asGuestSees(shell: ProfileShell): ProfileShell {
 const TAB_OF: Partial<Record<TasteTabKey, ProfileTab>> = {
 	profile: "overview",
 	tropes: "tropes",
+	badges: "badges",
 	scores: "scores",
 	stats: "stats",
 	lists: "lists",
@@ -150,7 +151,9 @@ export function ProfileChrome({
 			seen: view.counts.seen,
 			wishlist: view.counts.wishlist,
 		},
-		visible: (tab) => partsOf(tab).every((part) => seesPart(view, part)),
+		visible: (tab) =>
+			(tab !== "badges" || view.viewer === "owner" || !!view.badgeNoticeSeen) &&
+			partsOf(tab).every((part) => seesPart(view, part)),
 		mark: (tab) => {
 			const audience = audienceOf(shell, tab)
 			return audience === "everyone" ? undefined : audience

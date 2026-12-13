@@ -192,10 +192,11 @@ test("Explore tabs: one current tab per page; Browse covers every kind; Top cove
 	)
 })
 
-test("Taste row, owner: five tabs with Rate more after Scores, the gear, the current tab per page", () => {
+test("Taste row, owner: six tabs with Rate more after Scores, the gear, the current tab per page", () => {
 	const cases: [string, string[]][] = [
 		["/u/ana", ["profile"]],
 		["/u/ana/tropes", ["tropes"]],
+		["/u/ana/badges", ["badges"]],
 		["/u/ana/scores", ["scores"]],
 		["/u/ana/scores/not-rated", ["scores"]],
 		["/u/ana/scores/rate", ["rate"]],
@@ -217,7 +218,7 @@ test("Taste row, owner: five tabs with Rate more after Scores, the gear, the cur
 		assert.deepEqual(hereOf(row.tabs), here, path)
 		assert.deepEqual(
 			row.tabs.map((t) => t.label),
-			["Taste", "Tropes", "Scores", "Rate more", "Lists", "Stats"],
+			["Taste", "Tropes", "Scores", "Rate more", "Lists", "Badges", "Stats"],
 		)
 		assert.deepEqual(row.trailing, [])
 		assert.deepEqual(row.gear, { href: "/settings", here: path.startsWith("/settings") }, path)
@@ -290,7 +291,7 @@ test("Taste row: visible and mark narrow the tabs; marks show to the owner only"
 	const owner = tasteRow({ pathname: "/u/ana", viewer: ANA, visible, mark })
 	assert.deepEqual(
 		owner?.tabs.map((t) => t.key),
-		["profile", "scores", "rate", "lists", "stats"],
+		["profile", "scores", "rate", "lists", "badges", "stats"],
 	)
 	assert.equal(owner?.tabs.find((t) => t.key === "lists")?.mark, "me")
 	const visitor = tasteRow({ pathname: "/u/ana", viewer: GUEST, visible, mark })

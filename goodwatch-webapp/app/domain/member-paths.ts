@@ -90,6 +90,7 @@ export type TasteTab =
 	| "follows"
 	| "profile"
 	| "tropes"
+	| "badges"
 	| "scores"
 	| "not-rated"
 	| "rate"
@@ -103,6 +104,7 @@ const TASTE_SUFFIX: Record<TasteTab, string> = {
 	follows: "/follows",
 	profile: "",
 	tropes: "/tropes",
+	badges: "/badges",
 	scores: "/scores",
 	"not-rated": "/scores/not-rated",
 	rate: "/scores/rate",

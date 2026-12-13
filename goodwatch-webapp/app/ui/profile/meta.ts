@@ -16,6 +16,7 @@ const TAB_NAMES: Record<ProfileTab, string> = {
 	lists: "Lists",
 	stats: "Stats",
 	tropes: "Tropes",
+	badges: "Badges",
 }
 
 export function profileMeta(
@@ -33,12 +34,11 @@ export function profileMeta(
 	const handle = shell.handle
 	const url = `https://goodwatch.app${profileTabPath(handle, tab)}`
 	const name = TAB_NAMES[tab]
-	const title = name
-		? `${name} · @${handle} · GoodWatch`
-		: `@${handle} · GoodWatch`
+	const title = name ? `${name} · @${handle} · GoodWatch` : `@${handle} · GoodWatch`
 	const description = line || shell.bio || fallbackDescription(shell)
 	const indexable =
 		shell.indexable &&
+		(tab !== "badges" || !!shell.badgeNoticeSeen) &&
 		PROFILE_TAB_PARTS[tab].every((part) => canSee(shell.visibility, part, "guest"))
 	const profilePage =
 		indexable && tab === "overview"
@@ -54,14 +54,11 @@ export function profileMeta(
 							url,
 							...(shell.avatar.url
 								? {
-										image: new URL(shell.avatar.url, "https://goodwatch.app")
-											.href,
+										image: new URL(shell.avatar.url, "https://goodwatch.app").href,
 									}
 								: {}),
 							...(shell.bio ? { description: shell.bio } : {}),
-							...(shell.links.length
-								? { sameAs: shell.links.map(linkUrl) }
-								: {}),
+							...(shell.links.length ? { sameAs: shell.links.map(linkUrl) } : {}),
 						},
 					},
 				]
@@ -95,13 +92,8 @@ function fallbackDescription(shell: ProfileShell) {
 		["taste", "taste"],
 		["lists", "lists"],
 	]
-	const shown = parts
-		.filter(([part]) => seesPart(shell, part))
-		.map(([, words]) => words)
+	const shown = parts.filter(([part]) => seesPart(shell, part)).map(([, words]) => words)
 	if (!shown.length) return `@${shell.handle} on GoodWatch.`
-	const list =
-		shown.length > 1
-			? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`
-			: shown[0]
+	const list = shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0]
 	return `@${shell.handle} on GoodWatch: ${list}.`
 }

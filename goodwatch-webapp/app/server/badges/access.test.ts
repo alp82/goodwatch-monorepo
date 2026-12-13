@@ -1,0 +1,82 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { build } from "esbuild"
+import { DEFAULT_VISIBILITY } from "../../domain/profile.ts"
+
+async function profile() {
+	const compiled = await build({
+		stdin: {
+			contents: 'export * from "./app/server/badges/page.server";export {db} from "~/utils/crate"',
+			resolveDir: process.cwd(),
+		},
+		bundle: true,
+		format: "esm",
+		platform: "node",
+		write: false,
+		plugins: [
+			{
+				name: "badge-fixture",
+				setup(builder) {
+					builder.onResolve({ filter: /^~\/(utils|telemetry|server)\// }, ({ path }) =>
+						path === "~/utils/title-key" ? undefined : { path: "fixture", namespace: "fixture" },
+					)
+					builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({
+						contents: `
+ export const db={writes:[],reads:[],shell:{viewer:"member",visibility:${JSON.stringify(DEFAULT_VISIBILITY)},badgeNoticeSeen:false}}
+ export const loadProfileShell=()=>{if(db.blocked)throw new Response(null,{status:404});return {ownerId:"owner",viewerId:"me",shell:db.shell}}
+ export const titlePath=()=>"/movie",titleDisplays=async keys=>new Map(keys.map(k=>[k,{title:"Shown"}]))
+ export const captureProductEvent=()=>{},followingIds=()=>new Set(["blocked","eligible"]),hiddenFrom=()=>new Set(["blocked"])
+ export const execute=(sql,args)=>{db.writes.push(args);return {rowcount:1}}
+ export const query=async(sql,args)=>{
+ db.reads.push([sql,args])
+ if(sql.includes("FROM doc.user_profile"))return [{user_id:"eligible",handle:"reader",step:1,badge:"scoring-scores",visibility:null}]
+ if(sql.includes("FROM doc.user_badge WHERE"))return ["scoring-scores","shows-saw-it-through"].map(badge=>({badge,step:1,have:32,titles:["movie:1"]}))
+ if(sql.includes("FROM doc.user_score")||sql.includes("FROM doc.user_watch_log"))return [{tmdb_id:1,media_type:"movie"}]
+ return []
+ }
+ `,
+					}))
+				},
+			},
+		],
+	})
+	return import(
+		"data:text/javascript;base64," +
+			Buffer.from(compiled.outputFiles[0].text).toString("base64") +
+			"#" +
+			crypto.randomUUID()
+	)
+}
+test("a missing notice, block or hidden audience stops before any progress read", async () => {
+	const { db, loadBadges, seen } = await profile()
+	const denied = () =>
+		assert.rejects(
+			loadBadges({}, "owner"),
+			(e: unknown) => e instanceof Response && e.status === 404,
+		)
+	await denied()
+	db.shell.badgeNoticeSeen = true
+	db.blocked = true
+	await denied()
+	db.blocked = false
+	db.shell.visibility.badges = "me"
+	await denied()
+	await assert.rejects(seen({}, "owner", "scoring-scores", 1))
+	assert.deepEqual(db.reads, [])
+	assert.deepEqual(db.writes, [])
+})
+test("scores and seen evidence are filtered independently, seen writes target only the owner", async () => {
+	const { db, loadBadges, seen } = await profile()
+	db.shell.badgeNoticeSeen = true
+	db.shell.visibility.scores = "me"
+	const { cards } = await loadBadges({}, "owner")
+	const card = (id: string) => cards.find((c: { id: string }) => c.id === id)
+	assert.deepEqual(card("scoring-scores").titles, [])
+	assert.equal(card("scoring-scores").have, undefined)
+	assert.deepEqual(card("scoring-scores").friends, ["reader"])
+	assert.equal(card("shows-saw-it-through").titles.length, 1)
+	assert.ok(!JSON.stringify(db.reads).includes("blocked"))
+	db.shell.viewer = "owner"
+	await seen({}, "owner", "scoring-scores", 1)
+	assert.deepEqual(db.writes[0], ["owner", "scoring-scores", 1])
+})

@@ -1,3 +1,4 @@
+import { query } from "~/utils/crate"
 // The Profile area on a member's profile: /u/:handle and its tabs. The profile header and the Profile row stay put while
 // the tabs change under them (the Outlet). Handles are permanent: a differently cased handle redirects to the lowercase
 // one, unknown and deleted handles answer 404. List pages (/u/:handle/lists/new, /:id, /:id/edit) render inside it.
@@ -25,6 +26,13 @@ export { pageHeaders as headers } from "~/utils/headers"
 export const loader = withRequestTiming(async ({ request, params }: LoaderFunctionArgs) => {
 	const loaded = await loadProfileHeader(request, params.handle ?? "")
 	if (loaded instanceof Response) return loaded
+	if (loaded.header.shell.viewer === "owner") {
+		const [line] = await query<{ inbox_line: string }>(
+			"SELECT inbox_line FROM doc.user_badge_launch WHERE user_id=? AND opened_at IS NULL",
+			[loaded.ownerId],
+		)
+		if (line?.inbox_line) loaded.header.shell.badgeInbox = line.inbox_line
+	}
 	return json<ProfileHeaderData>(loaded.header, {
 		headers: { "Cache-Control": profileCacheControl(loaded.viewerId) },
 	})
@@ -64,6 +72,17 @@ export default function ProfileLayout() {
 			{shell.viewer === "owner" &&
 				!shell.badgeNoticeSeen &&
 				!isVisitorView(shell, pathname, search) && <BadgeNotice />}
+			{shell.viewer === "owner" &&
+				shell.badgeInbox &&
+				!isVisitorView(shell, pathname, search) &&
+				!pathname.endsWith("/badges") && (
+					<Link
+						className="mx-auto my-3 block max-w-4xl px-4 text-teal-200 underline"
+						to={"/u/" + shell.handle + "/badges"}
+					>
+						{shell.badgeInbox}
+					</Link>
+				)}
 			<Outlet />
 		</div>
 	)

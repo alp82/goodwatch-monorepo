@@ -10,6 +10,7 @@ export type ProfileTab =
 	| "lists"
 	| "stats"
 	| "tropes"
+	| "badges"
 
 export const profileTabPath = (handle: string, tab: ProfileTab = "overview") =>
 	tab === "overview" ? `/u/${handle}` : `/u/${handle}/${tab === "wishlist" ? "want" : tab}`
@@ -24,4 +25,5 @@ export const PROFILE_TAB_PARTS: Record<ProfileTab, readonly ProfilePart[]> = {
 	lists: ["lists"],
 	stats: ["taste"],
 	tropes: ["taste", "scores"],
+	badges: ["badges"],
 }

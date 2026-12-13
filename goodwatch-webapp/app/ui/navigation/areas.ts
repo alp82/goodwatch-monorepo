@@ -385,6 +385,7 @@ export function exploreTabs(
 export type TasteTabKey =
 	| "profile"
 	| "tropes"
+	| "badges"
 	| "scores"
 	| "stats"
 	| "lists"
@@ -401,6 +402,7 @@ export const OWNER_TASTE_TABS: TasteTabDef[] = [
 	{ key: "tropes", label: "Tropes", icon: TagIcon },
 	{ key: "scores", label: "Scores", icon: StarIcon },
 	{ key: "lists", label: "Lists", icon: ListBulletIcon },
+	{ key: "badges", label: "Badges", icon: CheckBadgeIcon },
 	{ key: "stats", label: "Stats", icon: ChartBarIcon },
 ]
 
@@ -443,7 +445,7 @@ function profileTabOf(rest: string | undefined, sub: string | undefined): TasteT
 	if (rest === "scores" && sub === "rate") return "rate"
 	if (rest === "taste") return "stats"
 	return (
-		(["tropes", "scores", "stats", "lists", "seen", "wishlist", "shows"] as const).find(
+		(["badges", "tropes", "scores", "stats", "lists", "seen", "wishlist", "shows"] as const).find(
 			(t) => t === rest,
 		) ?? null
 	)
