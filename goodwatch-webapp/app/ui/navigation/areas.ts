@@ -9,6 +9,7 @@
 // lit, since a guest has no profile of their own there.
 import {
 	ArrowDownTrayIcon,
+	BellIcon,
 	ArrowUpTrayIcon,
 	BookmarkIcon,
 	CalendarDaysIcon,
@@ -656,6 +657,12 @@ export const SETTINGS_PLACES: Place[] = [
 		label: "Show titles in",
 		icon: LanguageIcon,
 		href: SETTINGS_PATHS.language,
+	},
+	{
+		id: "inbox",
+		label: "Inbox and email",
+		icon: BellIcon,
+		href: SETTINGS_PATHS.inbox,
 	},
 	{
 		id: "account",

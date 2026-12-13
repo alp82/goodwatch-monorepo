@@ -60,6 +60,7 @@ import {
 	EXPORT_PATH,
 	GUEST,
 	INBOX_PATH,
+	SETTINGS_PATHS,
 	NOT_INTERESTED_PATH,
 	type PathViewer,
 	WATCH_PATHS,
@@ -533,6 +534,11 @@ const PAGES: Entry[] = [
 		sub: "New followers, badges and what landed on your services",
 		for: "member",
 		words: ["bell", "followers", "replies", "reactions"],
+	}),
+	page("inboxSettings", "Inbox and email", SETTINGS_PATHS.inbox, BellIcon, {
+		sub: SETTINGS,
+		for: "member",
+		words: ["inbox", "bell", "email", "what reaches"],
 	}),
 	page("connectedApps", "Connected apps", CONNECTED_APPS_PATH, LinkIcon, {
 		sub: SETTINGS,

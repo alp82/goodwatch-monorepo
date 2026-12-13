@@ -190,7 +190,7 @@ test("settings finds the settings page first and every settings page after it", 
 	const matches = matchPages(palettePages(member), "settings")
 	assert.equal(matches[0].page.key, "settings")
 	const subs = matches.slice(1).filter((m) => m.page.sub === "Settings")
-	assert.equal(subs.length, 10)
+	assert.equal(subs.length, 11)
 	assert.ok(subs.every((m) => m.score === SCORE.section))
 })
 
