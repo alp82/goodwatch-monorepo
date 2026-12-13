@@ -112,6 +112,11 @@ export const STATIC_PAGE_COPY: Record<string, PageCopy> = {
 		title: "GoodWatch in numbers",
 		subtitle: "Every movie, show, score and streaming offer, counted daily.",
 	},
+	"/streaming-changes": {
+		tag: "Streaming changes",
+		title: "What arrived and left on US streaming",
+		subtitle: "Every big service, counted daily by GoodWatch.",
+	},
 	// A post's card takes its text from app/content/blog/posts.json (server/og-image/blog-content.server.ts).
 	"/blog": {
 		tag: "Blog",

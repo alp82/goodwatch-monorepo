@@ -131,7 +131,8 @@ STATIC_ROUTE_FILES = {
     "/": "_index.tsx", "/movies": "$type._index.tsx", "/movies/top": "$type.top.tsx", "/shows": "$type._index.tsx",
     "/shows/top": "$type.top.tsx", "/people": "people.tsx", "/awards": "awards._index.tsx",
     "/discover": "discover.($type).tsx", "/map": "map.tsx", "/hot": "hot.tsx", "/how-it-works": "how-it-works.tsx",
-    "/about": "about.tsx", "/stats": "stats.tsx", "/disclaimer": "disclaimer.tsx", "/privacy": "privacy.tsx",
+    "/about": "about.tsx", "/stats": "stats.tsx", "/streaming-changes": "streaming-changes.tsx",
+    "/disclaimer": "disclaimer.tsx", "/privacy": "privacy.tsx",
     "/support": "support.tsx", "/use-with-ai": "use-with-ai.tsx", "/discord": "discord._index.tsx",
 }
 ROUTES_DIR = "goodwatch-webapp/app/routes/"
