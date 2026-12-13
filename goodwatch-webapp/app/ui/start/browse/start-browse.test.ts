@@ -21,6 +21,7 @@ const HUBS = [
 	"/movies/top",
 	"/shows/top",
 	"/new",
+	"/streaming-changes",
 ]
 
 const rendered = JSON.parse(

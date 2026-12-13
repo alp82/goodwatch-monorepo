@@ -198,6 +198,7 @@ export const MORE_HUBS = [
 	{ href: "/movies/top", label: "Top movies" },
 	{ href: "/shows/top", label: "Top shows" },
 	{ href: "/new", label: "New on streaming" },
+	{ href: "/streaming-changes", label: "Streaming changes" },
 	{ href: "/movies/moods", label: "Movies by mood" },
 	{ href: "/shows/moods", label: "Shows by mood" },
 	{ href: "/movies/genres", label: "Movies by genre" },
