@@ -1,14 +1,10 @@
-import {
-	REVISION_CHANNEL,
-	paths,
-} from "../../../packages/yepwatch-contracts/proposal.ts"
+import { json } from "@remix-run/node"
+import { REVISION_CHANNEL, paths } from "../../../packages/yepwatch-contracts/proposal.ts"
 import { createProposalHandler } from "./proposal-http.server.ts"
 import { ProposalService, revisionMessage } from "./proposal-service.server.ts"
 import { ValkeyTicketStore } from "./proposal-tickets.ts"
 import { guestProposalCatalog } from "./proposal-guest-catalog.server.ts"
-import {
-	configuredContinuousMembers,
-} from "./continuous-runtime.server.ts"
+import { configuredContinuousMembers } from "./continuous-runtime.server.ts"
 import { RelationalProposalRepository } from "./proposal-relational-repository.ts"
 import { crateSql } from "./repository.server.ts"
 let handler: ReturnType<typeof createProposalHandler> | undefined
@@ -28,15 +24,8 @@ export async function proposalRuntimeHandler(request: Request) {
 			YEPWATCH_PROPOSAL_GATEWAY_SECRET: gatewaySecret,
 			YEPWATCH_PROPOSAL_ALLOWED_ORIGINS: allowed,
 		} = process.env
-		if (
-			!origin ||
-			!username ||
-			password === undefined ||
-			!secret ||
-			!gatewaySecret ||
-			!allowed
-		)
-			return Response.json(
+		if (!origin || !username || password === undefined || !secret || !gatewaySecret || !allowed)
+			return json(
 				{
 					error: {
 						code: "busy",
@@ -44,9 +33,12 @@ export async function proposalRuntimeHandler(request: Request) {
 						retryable: false,
 					},
 				},
-				{ status: 503, headers: { "cache-control": "private, no-store" } }
+				{ status: 503, headers: { "cache-control": "private, no-store" } },
 			)
-		const repository = new RelationalProposalRepository(crateSql(origin, username, password), secret)
+		const repository = new RelationalProposalRepository(
+			crateSql(origin, username, password),
+			secret,
+		)
 		const origins = allowed.split(",").map((s) => s.trim())
 		const callback = process.env.YEPWATCH_MEMBER_CALLBACK_URL
 		if (
@@ -54,7 +46,7 @@ export async function proposalRuntimeHandler(request: Request) {
 			(!callback || new URL(callback).pathname !== paths.memberCallback)
 		)
 			throw new Error(
-				"Proposal member callback requires explicit protocol3 allowlist configuration"
+				"Proposal member callback requires explicit protocol3 allowlist configuration",
 			)
 		const members = configuredContinuousMembers(repository, origins)
 		const service = new ProposalService(
@@ -80,7 +72,7 @@ export async function proposalRuntimeHandler(request: Request) {
 						return redis.eval(script, keys, ...args)
 					},
 				}),
-			}
+			},
 		)
 		handler = createProposalHandler(service, {
 			serviceSecret: gatewaySecret,

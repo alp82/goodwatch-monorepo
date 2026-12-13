@@ -1,3 +1,4 @@
+import { json } from "@remix-run/node"
 import { rateLimiter, type RateWindow } from "~/server/rate-limit.server"
 
 export async function enforce(
@@ -10,7 +11,7 @@ export async function enforce(
 	const result = await rateLimiter.take(name, key, windows)
 	if (result.allowed) return
 	console.warn("[community] rate limit", name, userId)
-	throw Response.json(
+	throw json(
 		{ error: message, retryAfter: result.retryAfterSeconds },
 		{
 			status: 429,

@@ -1,3 +1,4 @@
+import { json } from "@remix-run/node"
 import { endFollows } from "./edges.server"
 import { BLOCKS_PER_DAY } from "~/domain/community"
 import { getProfileByHandle } from "~/server/share-lists/view.server"
@@ -14,8 +15,7 @@ export function missing(): never {
 export async function targetId(me: string, handle: string) {
 	const target = await getProfileByHandle(handle)
 	if (!target) missing()
-	if (target.userId === me)
-		throw Response.json({ error: "Choose another member." }, { status: 400 })
+	if (target.userId === me) throw json({ error: "Choose another member." }, { status: 400 })
 	return target.userId
 }
 async function hasBlocked(a: string, b: string) {
@@ -43,7 +43,7 @@ export async function guardProfile(viewer: string | null, handle: string) {
 	if (owner.userId === viewer) return
 	const [mine, theirs] = await pair(viewer, owner.userId)
 	if (mine)
-		throw Response.json(
+		throw json(
 			{ blockedHandle: owner.handle },
 			{ status: 403, headers: { "Cache-Control": "private, no-store" } },
 		)

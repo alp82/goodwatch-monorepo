@@ -1,3 +1,4 @@
+import { json } from "@remix-run/node"
 import {
 	OAuthError,
 	type OAuthTokenVerifier,
@@ -91,11 +92,11 @@ export function createReadMcpHandler(
 		let body: unknown = null
 		if (request.method === "POST") {
 			const read = await readRequestBody(request.clone())
-			if (read.tooLarge) return Response.json({ error: "request_too_large" }, { status: 413 })
+			if (read.tooLarge) return json({ error: "request_too_large" }, { status: 413 })
 			try {
 				body = JSON.parse(read.text)
 			} catch {
-				return Response.json(
+				return json(
 					{
 						jsonrpc: "2.0",
 						id: null,
@@ -131,7 +132,7 @@ export function createReadMcpHandler(
 		const writes = writeItemCount(body, MAX_BATCH_ITEMS)
 		// Batches of one member run one at a time per request: each judges its items against the data it read first.
 		if (writes.batches > 1 || writes.count > WRITE_ITEM_WINDOWS[0].limit)
-			return Response.json(
+			return json(
 				{
 					jsonrpc: "2.0",
 					id: null,

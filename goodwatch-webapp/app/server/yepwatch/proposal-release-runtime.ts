@@ -1,3 +1,4 @@
+import { json } from "@remix-run/node"
 import { SqlMemberSessions } from "./member-session-store.ts"
 import { expiredRoundOutcomes } from "./proposal-expired-outcomes.ts"
 import { TasteProfiles, SqlProfileStore } from "./proposal-taste-profile.ts"
@@ -265,7 +266,7 @@ export function createReleaseRuntime(config: ReleaseConfig, deps: ReleaseDepende
 	async function handler(request: Request) {
 		const path = new URL(request.url).pathname
 		if (path === RELEASE_HEALTH.live && request.method === "GET")
-			return Response.json(
+			return json(
 				{ status: "live", sourceCommit: config.sourceCommit },
 				{ headers: { "cache-control": "no-store" } },
 			)
@@ -274,7 +275,7 @@ export function createReleaseRuntime(config: ReleaseConfig, deps: ReleaseDepende
 			// probes through the front see a slow 200, as when the port opened only once initialized, not a 503.
 			if (!initialized) await hold(() => initialized)
 			const state = readiness()
-			return Response.json(state, {
+			return json(state, {
 				status: state.ready ? 200 : 503,
 				headers: { "cache-control": "no-store" },
 			})
@@ -287,7 +288,7 @@ export function createReleaseRuntime(config: ReleaseConfig, deps: ReleaseDepende
 			!(live && roomsAnswer()) &&
 			!(await hold(() => admitting() || (live && roomsAnswer())))
 		)
-			return Response.json(
+			return json(
 				{
 					error: {
 						code: "busy",

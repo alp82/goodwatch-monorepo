@@ -1,3 +1,4 @@
+import { json } from "@remix-run/node"
 import { schedule } from "../badges/record.server.ts"
 import { FOLLOW_LIMIT, FOLLOW_WINDOWS, PAIR_WINDOWS, followStateOf } from "~/domain/community"
 import { addLine } from "~/server/inbox/lines.server"
@@ -31,7 +32,7 @@ async function count(column: "follower_id" | "followee_id", id: string) {
 }
 
 function full(): never {
-	throw Response.json({ error: "You follow 1,000 people, the most there is." }, { status: 403 })
+	throw json({ error: "You follow 1,000 people, the most there is." }, { status: 403 })
 }
 
 async function change(me: SessionMember, handle: string, on: boolean) {
@@ -44,7 +45,7 @@ async function change(me: SessionMember, handle: string, on: boolean) {
 		const gate = await followGate(me)
 		if (!gate.ok) {
 			captureProductEvent(me.id, "follow gate shown", { missing: gate.missing })
-			throw Response.json({ gate }, { status: 403 })
+			throw json({ gate }, { status: 403 })
 		}
 		if ((await count("follower_id", me.id)) >= FOLLOW_LIMIT) full()
 		await enforce(
