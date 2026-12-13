@@ -65,6 +65,7 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Q61–Q64 | Step effects: Common a small burst, Uncommon a mana burst (centred), Rare sunburst rays, Epic beam, magic circle and holy pillar together. Every effect loops. |
 | Q65, Q66 | Legendary: burst and sunburst with confetti on top. |
 | Q81 | PostHog isn't anonymized: badge and other events carry the member's identity and details. |
+| Q85 | A show marked Seen in one press counts as tracked for Thousands and thousands, Through every season, Quick and intense and Priorities, priorities. Saw it through still needs the last aired episode watched, not a Seen press. |
 
 ## Glossary
 
