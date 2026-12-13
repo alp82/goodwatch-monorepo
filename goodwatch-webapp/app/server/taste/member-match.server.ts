@@ -130,7 +130,7 @@ async function rebuildTables(): Promise<void> {
 	const startedAt = Date.now()
 	const candidates = await query<{ user_id: string }>(
 		// Random order, so the sample isn't whichever members the scan happens to reach first.
-		"SELECT user_id FROM user_score GROUP BY user_id HAVING count(*) >= ? ORDER BY random() LIMIT 20000",
+		"SELECT user_id FROM user_score WHERE score IS NOT NULL GROUP BY user_id HAVING count(*) >= ? ORDER BY random() LIMIT 20000",
 		[SAMPLE_MIN_SCORES],
 	)
 	const ids = shuffle(candidates.map((row) => row.user_id)).slice(0, SAMPLE_CANDIDATES)

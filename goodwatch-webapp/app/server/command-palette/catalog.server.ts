@@ -152,7 +152,7 @@ const loaders = {
 				"SELECT user_id, key, value FROM user_setting WHERE key IN ('profile_visibility', 'profile_public_notice_seen', 'profile_avatar', 'profile_provider_photo') LIMIT 500000",
 			),
 			await backgroundRows<[string, number]>(
-				"SELECT user_id, count(*) FROM user_score WHERE user_id IN (SELECT user_id FROM user_profile WHERE handle IS NOT NULL) GROUP BY user_id LIMIT 100000",
+				"SELECT user_id, count(*) FROM user_score WHERE score IS NOT NULL AND user_id IN (SELECT user_id FROM user_profile WHERE handle IS NOT NULL) GROUP BY user_id LIMIT 100000",
 			),
 			await backgroundRows<[string, string]>(
 				"SELECT user_id, version FROM doc.user_avatar LIMIT 100000",

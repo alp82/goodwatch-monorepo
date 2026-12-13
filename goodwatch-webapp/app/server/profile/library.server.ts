@@ -154,7 +154,9 @@ async function firstDates(
 		}
 	}
 	const [rated, watched] = await Promise.all([
-		first("SELECT MIN(created_at) AS earliest_date FROM user_score WHERE user_id = ?"),
+		first(
+			"SELECT MIN(created_at) AS earliest_date FROM user_score WHERE user_id = ? AND score IS NOT NULL",
+		),
 		first(
 			"SELECT MIN(watched_at) AS earliest_date FROM user_watch_log WHERE user_id = ? AND watched_at IS NOT NULL AND watched_at_precision <> 'unknown'",
 		),
