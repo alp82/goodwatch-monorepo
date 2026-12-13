@@ -4,6 +4,8 @@ import { DEFAULT_VISIBILITY, setOptOut } from "../../domain/profile.ts"
 import {
 	type RecapData,
 	type RecapInput,
+	SECRET_KINDS,
+	type TitleFact,
 	buildRecap,
 	mostScoredTogether,
 	peopleWords,
@@ -13,6 +15,14 @@ import {
 } from "./model.ts"
 
 const at = (iso: string) => Date.parse(iso)
+const watch = (key: string, minutes: number, iso: string, ep: string | null = null) => ({
+	key,
+	minutes,
+	at: at(iso),
+	episode: ep != null,
+	origin: "single",
+	ep,
+})
 const fact = (year: number, genres: string[] = ["Drama"], countries: string[] = ["US"]) => ({
 	year,
 	genres,
@@ -36,6 +46,9 @@ function input(overrides: Partial<RecapInput> = {}): RecapInput {
 		finished: [],
 		steps: [],
 		people: null,
+		wished: new Map(),
+		home: null,
+		tropes: { byTitle: new Map(), share: new Map() },
 		...overrides,
 	}
 }
@@ -103,7 +116,7 @@ test("below 20 scores the recap is short: titles, top 5 and share only", () => {
 	)
 })
 
-test("a full recap has up to ten cards and skips facts it doesn't have", () => {
+test("a full recap tells its story in order and skips facts it doesn't have", () => {
 	const base = input()
 	const r = buildRecap({
 		...base,
@@ -155,7 +168,19 @@ test("a full recap has up to ten cards and skips facts it doesn't have", () => {
 	const all = recapFor(r, { viewer: "owner", visibility: DEFAULT_VISIBILITY, twinVisible: true })
 	assert.deepEqual(
 		all?.cards.map((c) => c.kind),
-		["titles", "months", "genre", "back", "surprise", "top", "shows", "people", "badges", "share"],
+		[
+			"titles",
+			"months",
+			"genre",
+			"decade",
+			"back",
+			"surprise",
+			"shows",
+			"people",
+			"badges",
+			"top",
+			"share",
+		],
 	)
 	const thin = buildRecap(base)
 	assert.deepEqual(
@@ -164,7 +189,7 @@ test("a full recap has up to ten cards and skips facts it doesn't have", () => {
 			visibility: DEFAULT_VISIBILITY,
 			twinVisible: true,
 		})?.cards.map((c) => c.kind),
-		["titles", "months", "genre", "back", "top", "share"],
+		["titles", "months", "genre", "decade", "back", "top", "share"],
 	)
 })
 
@@ -204,9 +229,11 @@ test("hours come from watches in the year that weren't imported", () => {
 	const r = buildRecap(
 		input({
 			watches: [
-				{ minutes: 120, at: at("2026-03-01T00:00:00Z"), episode: false },
-				{ minutes: 45, at: at("2026-03-02T00:00:00Z"), episode: true },
-				{ minutes: 45, at: at("2025-03-02T00:00:00Z"), episode: true },
+				watch("movie:1", 120, "2026-03-01T00:00:00Z"),
+				watch("show:2", 45, "2026-03-02T00:00:00Z", "1x1"),
+				watch("show:2", 45, "2025-03-02T00:00:00Z", "1x2"),
+				// A one-press Seen marks the whole show: no hours.
+				{ ...watch("show:3", 45, "2026-03-03T00:00:00Z", "1x1"), origin: "seen" },
 			],
 		}),
 	)
@@ -228,7 +255,7 @@ const data = (): RecapData =>
 				},
 			],
 			people: { kind: "twin", userId: "u2", percent: 81, shared: 40, together: null },
-			watches: [{ minutes: 120, at: at("2026-03-01T00:00:00Z"), episode: false }],
+			watches: [watch("movie:1", 120, "2026-03-01T00:00:00Z")],
 		}),
 	)
 
@@ -359,4 +386,122 @@ test("the people card says taste twin only at the Taste twins match level", () =
 		line: "82% match, Like-minded, over 1 title in common.",
 	})
 	assert.equal(peopleWords(50, 9, false).heading, "The most similar taste they follow")
+})
+
+/** A year with every fun fact: 30 titles with all the catalog facts, watches, a Want to See wait and a 100-episode show. */
+function rich(): RecapInput {
+	const scores = Array.from({ length: 30 }, (_, i) => ({
+		key: "movie:" + (i + 1),
+		score: i === 0 ? 10 : (i % 9) + 1,
+		at: Date.UTC(2026, i % 12, 3 + (i % 20), 12, i),
+	}))
+	const facts = new Map<string, TitleFact>(
+		scores.map((s, i) => [
+			s.key,
+			{
+				year: 1960 + i * 2,
+				genres: ["Drama"],
+				countries: [["US"], ["KR"], ["FR"], ["JP"]][i % 4],
+				language: ["en", "ko", "fr", "ja"][i % 4],
+				runtime: 80 + i * 5,
+				everyone: 95 - i,
+				everyoneVotes: 50_000,
+				// The member sides with the critics every time.
+				critics: s.score * 10,
+				audience: s.score * 10 >= 50 ? s.score * 10 - 40 : s.score * 10 + 40,
+				imdbVotes: 1000 + i * 1000,
+				released: Date.UTC(2026, i % 12, 1),
+				anime: i % 3 === 0,
+				moods: ([["funny"], ["dark", "tense"], ["feelgood"]] as const)[i % 3].slice(),
+			},
+		]),
+	)
+	facts.set("show:7", { year: 2010, genres: ["Drama"], countries: ["US"], episodes: 120 })
+	const watches = [
+		...Array.from({ length: 6 }, (_, i) => watch("movie:2", 100, `2026-02-0${i + 1}T20:00:00Z`)),
+		watch("show:7", 40, "2026-02-07T21:00:00Z", "1x1"),
+	]
+	return {
+		...input(),
+		scores,
+		facts,
+		watches,
+		finished: [{ key: "show:7", at: at("2026-04-01T00:00:00Z") }],
+		wished: new Map([["movie:5", at("2024-01-01T00:00:00Z")]]),
+		home: "DE",
+		tropes: {
+			byTitle: new Map(scores.map((s) => [s.key, ["The Oner"]])),
+			share: new Map([["The Oner", 0.01]]),
+		},
+	}
+}
+
+test("every fun fact has its place in the story, and secret cards are the rare ones", () => {
+	const r = buildRecap(rich())
+	const view = recapFor(r, { viewer: "owner", visibility: DEFAULT_VISIBILITY, twinVisible: false })
+	assert.deepEqual(
+		view?.cards.map((c) => c.kind),
+		[
+			"titles",
+			"units",
+			"months",
+			"streak",
+			"genre",
+			"moods",
+			"trope",
+			"anime",
+			"decade",
+			"back",
+			"passport",
+			"runtime",
+			"personality",
+			"critics",
+			"hotTake",
+			"gem",
+			"timing",
+			"again",
+			"shows",
+			"centurion",
+			"onlyTen",
+			"top",
+			"share",
+		],
+	)
+	assert.deepEqual([...SECRET_KINDS].sort(), ["centurion", "onlyTen"])
+})
+
+test("visitors see a fun fact only when its part is shared with them", () => {
+	const r = buildRecap(rich())
+	const hidden = {
+		...DEFAULT_VISIBILITY,
+		hours: "me" as const,
+		activity: "me" as const,
+		seen: "me" as const,
+		shows: "me" as const,
+		wishlist: "members" as const,
+	}
+	const guest = recapFor(r, { viewer: "guest", visibility: hidden, twinVisible: false })
+	const kinds: string[] = guest?.cards.map((c) => c.kind) ?? []
+	for (const k of ["units", "streak", "again", "shows", "centurion"])
+		assert.ok(!kinds.includes(k), k)
+	// Fast is a seen title, hidden; slow is Want to See, members only: no timing card for a guest.
+	assert.ok(!kinds.includes("timing"))
+	const member = recapFor(r, { viewer: "member", visibility: hidden, twinVisible: false })
+	const timing = member?.cards.find((c) => c.kind === "timing")
+	assert.ok(timing?.kind === "timing" && timing.fact.fast == null && timing.fact.slow != null)
+	assert.ok(kinds.includes("personality") && kinds.includes("onlyTen"))
+})
+
+test("the saved recap stays far under CrateDB's 32 KB text limit", () => {
+	const big = rich()
+	const scores = Array.from({ length: 3000 }, (_, i) => ({
+		key: "movie:" + (100000 + i),
+		score: (i % 10) + 1,
+		at: Date.UTC(2026, i % 12, 1 + (i % 27), i % 24, i % 60),
+	}))
+	const facts = new Map(big.facts)
+	const like = big.facts.get("movie:3") as TitleFact
+	for (const s of scores) facts.set(s.key, { ...like, countries: ["US", "GB", "FR"] })
+	const r = buildRecap({ ...big, scores: [...big.scores, ...scores], facts })
+	assert.ok(JSON.stringify(r).length < 8_000, String(JSON.stringify(r).length))
 })

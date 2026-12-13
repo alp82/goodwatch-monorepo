@@ -3,14 +3,7 @@
 // type on the share cards' colour themes, real posters, numbers that count; motion is transform and opacity only and
 // stops under reduced motion.
 import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from "@heroicons/react/20/solid"
-import {
-	type CSSProperties,
-	type PointerEvent,
-	type ReactNode,
-	useEffect,
-	useRef,
-	useState,
-} from "react"
+import { type CSSProperties, type PointerEvent, type ReactNode, useRef, useState } from "react"
 import { useSearchParams } from "@remix-run/react"
 import { type RecapPageCard, peopleWords } from "~/server/recap/model"
 import type { Card as BadgeCard } from "~/server/badges/view"
@@ -18,10 +11,12 @@ import { BadgeMark } from "~/ui/badges/BadgeMark"
 import { MONTH_NAMES } from "~/domain/calendar"
 import { primaryButtonClass } from "~/ui/button/PrimaryButton"
 import ShareButton from "~/ui/button/ShareButton"
-import { PosterImg, posterUrl } from "~/ui/profile/parts"
+import { posterUrl } from "~/ui/profile/parts"
 import { designByKey } from "~/ui/share-card/designs"
-import { type CardTitle, THEMES, type ThemeKey } from "~/ui/share-card/model"
+import { type CardTitle, THEMES } from "~/ui/share-card/model"
 import { CardFonts, ScaledCard } from "~/ui/share-card/ScaledCard"
+import { factSlide, isFactCard } from "./FactSlides"
+import { Art, BIG, Count, HEAD, type RecapTitle, type Slide, at, list, region } from "./story-parts"
 
 const STYLES = `
 .rc-in { opacity: 0; animation: rc-in .75s cubic-bezier(.16,1,.3,1) both; animation-delay: var(--d, 0ms); }
@@ -45,16 +40,8 @@ const STYLES = `
 }
 `
 const DURATION = 6500
-const BIG = "font-display font-black leading-[0.9] tracking-[-0.04em]"
-const HEAD = `text-[clamp(1.75rem,8vw,2.75rem)] ${BIG}`
 
-export type RecapTitle = {
-	key: string
-	title: string
-	year: number | null
-	poster: string | null
-	href: string
-}
+export type { RecapTitle }
 export type RecapMark = BadgeCard & { stepText: string }
 export interface RecapStoryProps {
 	handle: string
@@ -67,84 +54,13 @@ export interface RecapStoryProps {
 	marks: RecapMark[]
 }
 
-const at = (ms: number, extra: CSSProperties = {}): CSSProperties =>
-	({ "--d": `${ms}ms`, ...extra }) as CSSProperties
-
-/** Counts from `from` to `to` once the card shows; the final number under reduced motion. */
-function Count({
-	from = 0,
-	to,
-	ms = 1400,
-	delay = 200,
-	year = false,
-}: {
-	from?: number
-	to: number
-	ms?: number
-	delay?: number
-	year?: boolean
-}) {
-	const [n, setN] = useState(from)
-	useEffect(() => {
-		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			setN(to)
-			return
-		}
-		let raf = 0
-		const start = performance.now() + delay
-		const tick = (now: number) => {
-			const p = Math.min(1, Math.max(0, (now - start) / ms))
-			setN(Math.round(from + (to - from) * (1 - (1 - p) ** 3)))
-			if (p < 1) raf = requestAnimationFrame(tick)
-		}
-		raf = requestAnimationFrame(tick)
-		return () => cancelAnimationFrame(raf)
-	}, [from, to, ms, delay])
-	return <span className="tabular-nums">{year ? String(n) : n.toLocaleString("en-US")}</span>
-}
-
-function Art({
-	title,
-	w,
-	style,
-	className = "rc-in",
-}: {
-	title: RecapTitle | undefined
-	w: number
-	style?: CSSProperties
-	className?: string
-}) {
-	if (!title) return null
-	return (
-		<span
-			className={`block shrink-0 overflow-hidden rounded-xl shadow-2xl ring-1 shadow-black/50 ring-black/20 ${className}`}
-			style={{ width: w, ...style }}
-		>
-			<PosterImg title={title} width={w} priority="high" />
-		</span>
-	)
-}
-
-const region = (code: string) => {
-	try {
-		return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code
-	} catch {
-		return code
-	}
-}
-const list = (items: string[]) =>
-	items.length <= 1
-		? (items[0] ?? "")
-		: `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`
-
-type Slide = { key: string; theme: ThemeKey; solid?: boolean; body: ReactNode }
-
 function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 	const t = (key: string) => p.titles[key]
 	const you = p.owner ? "You" : `@${p.handle}`
 	const your = p.owner ? "your" : "their"
 	const Your = p.owner ? "Your" : "Their"
 	return p.cards.map((c): Slide => {
+		if (isFactCard(c)) return factSlide(c, { handle: p.handle, owner: p.owner, titles: p.titles })
 		switch (c.kind) {
 			case "titles": {
 				const hours = c.minutes == null ? null : Math.round(c.minutes / 60)
@@ -539,7 +455,11 @@ export function RecapStory(p: RecapStoryProps) {
 			To share your year, let everyone see your scores.
 		</p>
 	)
-	const all = slides(p, share)
+	return <StoryPlayer slides={slides(p, share)} />
+}
+
+/** The story stage: progress bars, tap and hold, auto-advance. */
+export function StoryPlayer({ slides: all }: { slides: Slide[] }) {
 	const [params] = useSearchParams()
 	// ?card=N opens a card directly (1-based), for a link to one card.
 	const [i, setI] = useState(() =>

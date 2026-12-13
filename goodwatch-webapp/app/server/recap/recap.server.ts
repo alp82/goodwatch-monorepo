@@ -7,6 +7,7 @@
 import { amountWords } from "~/domain/badge-progress"
 import { badges, ladder } from "~/domain/badges"
 import { finishes } from "~/domain/hand-counted"
+import { type MoodKey, moodsOf as titleMoods } from "~/domain/moods"
 import { type ProfileViewer, canSee } from "~/domain/profile"
 import { present } from "~/server/badges/view"
 import { point } from "~/server/badges/journal.server"
@@ -24,6 +25,7 @@ import { type Stamp, type TitleRow, airedEpisodes, ms, rowKey } from "~/server/m
 import { query, upsert } from "~/utils/crate"
 import { titlePath } from "~/utils/helpers"
 import { parseTitleKey, titleKey } from "~/utils/title-key"
+import { firstSentence } from "./fun-facts"
 import {
 	type People,
 	type RecapCard,
@@ -74,6 +76,125 @@ async function factsOf(keys: string[]) {
 	return facts
 }
 
+type MoreFacts = Pick<
+	TitleFact,
+	| "runtime"
+	| "language"
+	| "everyone"
+	| "everyoneVotes"
+	| "critics"
+	| "audience"
+	| "imdbVotes"
+	| "released"
+	| "anime"
+	| "moods"
+	| "episodes"
+>
+
+/** The fun facts' catalog facts (fun-facts.ts), read only for the year's titles: the moods need each title analysis. */
+async function moreFactsOf(keys: string[]) {
+	const out = new Map<string, MoreFacts>()
+	for (const type of ["movie", "show"] as const) {
+		const ids = [
+			...new Set(keys.filter((k) => k.startsWith(type + ":")).map((k) => Number(k.split(":")[1]))),
+		]
+		for (let i = 0; i < ids.length; i += 200) {
+			const batch = ids.slice(i, i + 200)
+			const rows = await query<{
+				tmdb_id: number
+				released: Stamp | null
+				runtime: number | null
+				language: string | null
+				everyone: number | null
+				everyone_votes: number | null
+				critics: number | null
+				audience: number | null
+				imdb_votes: number | null
+				is_anime: boolean | null
+				episodes: number | null
+				genres: string[] | null
+				fingerprint_scores: Record<string, number | null> | null
+			}>(
+				`SELECT tmdb_id,${type === "movie" ? "release_date" : "first_air_date"} AS released,${type === "movie" ? "runtime" : "NULL"} AS runtime,original_language_code AS language,goodwatch_overall_score_normalized_percent AS everyone,goodwatch_overall_score_voting_count AS everyone_votes,goodwatch_official_score_normalized_percent AS critics,goodwatch_user_score_normalized_percent AS audience,imdb_user_score_rating_count AS imdb_votes,is_anime,${type === "show" ? "number_of_episodes" : "NULL"} AS episodes,genres,fingerprint_scores FROM doc."${type}" WHERE tmdb_id IN (${batch.map(() => "?")}) LIMIT 200`,
+				batch,
+			)
+			for (const r of rows)
+				out.set(type + ":" + r.tmdb_id, {
+					released: r.released == null ? null : ms(r.released),
+					runtime: r.runtime,
+					language: r.language,
+					everyone: r.everyone,
+					everyoneVotes: r.everyone_votes,
+					critics: r.critics,
+					audience: r.audience,
+					imdbVotes: r.imdb_votes,
+					anime: !!r.is_anime,
+					moods: titleMoods(r.fingerprint_scores, r.genres) as MoodKey[],
+					episodes: r.episodes,
+				})
+		}
+	}
+	return out
+}
+
+/** How many catalog titles carry tropes, and how many carry each trope; kept for the process's lifetime. */
+let tropeTitles = 0
+const tropeCounts = new Map<string, number>()
+async function tropeCount(name: string) {
+	const kept = tropeCounts.get(name)
+	if (kept != null) return kept
+	const counts = await Promise.all(
+		(["movie", "show"] as const).map((type) =>
+			query<{ n: number }>(`SELECT count(*) AS n FROM doc."${type}" WHERE ? = ANY(tropes)`, [name]),
+		),
+	)
+	const n = counts.reduce((sum, [row]) => sum + Number(row?.n ?? 0), 0)
+	tropeCounts.set(name, n)
+	return n
+}
+
+/** Tropes of the year's 8+ titles, and the catalog share of the 40 most frequent among them (3+ titles). */
+async function tropesOf(loved: string[]) {
+	const byTitle = new Map<string, string[]>()
+	for (const type of ["movie", "show"] as const) {
+		const ids = loved.filter((k) => k.startsWith(type + ":")).map((k) => Number(k.split(":")[1]))
+		for (let i = 0; i < ids.length; i += 200) {
+			const batch = ids.slice(i, i + 200)
+			const rows = await query<{ tmdb_id: number; tropes: string[] | null }>(
+				`SELECT tmdb_id,tropes FROM doc."${type}" WHERE tmdb_id IN (${batch.map(() => "?")}) LIMIT 200`,
+				batch,
+			)
+			for (const r of rows) if (r.tropes?.length) byTitle.set(type + ":" + r.tmdb_id, r.tropes)
+		}
+	}
+	const counts = new Map<string, number>()
+	for (const list of byTitle.values())
+		for (const t of new Set(list)) counts.set(t, (counts.get(t) ?? 0) + 1)
+	const candidates = [...counts]
+		.filter(([, n]) => n >= 3)
+		.sort((a, b) => b[1] - a[1])
+		.slice(0, 40)
+		.map(([t]) => t)
+	const share = new Map<string, number>()
+	if (!candidates.length) return { byTitle, share }
+	if (!tropeTitles) {
+		const totals = await Promise.all(
+			(["movie", "show"] as const).map((type) =>
+				query<{ n: number }>(
+					`SELECT count(*) AS n FROM doc."${type}" WHERE array_length(tropes,1)>0`,
+				),
+			),
+		)
+		tropeTitles = totals.reduce((sum, [row]) => sum + Number(row?.n ?? 0), 0)
+	}
+	for (let i = 0; i < candidates.length; i += 10) {
+		const batch = candidates.slice(i, i + 10)
+		const found = await Promise.all(batch.map(tropeCount))
+		batch.forEach((t, j) => found[j] && tropeTitles && share.set(t, found[j] / tropeTitles))
+	}
+	return { byTitle, share }
+}
+
 /** Whether a member shares their scores with members. */
 async function sharesScores(userId: string) {
 	return canSee((await getProfileSettings(userId)).visibility, "scores", "member")
@@ -119,7 +240,7 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 	const end = new Date(Date.UTC(year + 1, 0, 1))
 	const read = <T extends {}>(sql: string, args: Date[] = []) =>
 		query<T>(sql + " LIMIT 1000000", [userId, ...args])
-	const [scores, imported, activity, watches, steps] = await Promise.all([
+	const [scores, imported, activity, watches, steps, wished, country] = await Promise.all([
 		read<TitleRow & { score: number; created_at: Stamp }>(
 			"SELECT media_type,tmdb_id,score,created_at FROM doc.user_score WHERE user_id=? AND score IS NOT NULL",
 		),
@@ -151,13 +272,19 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 			"SELECT badge,step,reached_at,seen_at,by_import FROM doc.user_badge_step WHERE user_id=? AND reached_at>=? AND reached_at<?",
 			[start, end],
 		),
+		read<TitleRow & { created_at: Stamp }>(
+			"SELECT media_type,tmdb_id,created_at FROM doc.user_wishlist WHERE user_id=?",
+		),
+		read<{ value: string }>(
+			"SELECT value FROM doc.user_setting WHERE user_id=? AND key='country_default'",
+		),
 	])
 	const rows = scores.map((r) => ({ key: rowKey(r), score: Number(r.score), at: ms(r.created_at) }))
 	const inYear = rows.filter((r) => r.at >= +start && r.at < +end)
 	const dated = watches.filter(
 		(w) => w.watched_at != null && ms(w.watched_at) >= +start && ms(w.watched_at) < +end,
 	)
-	const facts = await factsOf([
+	const base = await factsOf([
 		...rows.map((r) => r.key),
 		...dated.filter((w) => w.media_type === "movie").map(rowKey),
 	])
@@ -209,6 +336,15 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 		episodes,
 	).map((f) => ({ key: "show:" + f.show, at: f.at }))
 
+	const yearKeys = [...new Set([...inYear.map((r) => r.key), ...finished.map((f) => f.key)])]
+	const [more, tropes] = await Promise.all([
+		moreFactsOf(yearKeys),
+		tropesOf([...new Set(inYear.filter((r) => r.score >= 8).map((r) => r.key))]),
+	])
+	const facts = new Map<string, TitleFact>(base)
+	for (const [key, extra] of more)
+		facts.set(key, { ...(base.get(key) ?? { year: null, genres: [], countries: [] }), ...extra })
+
 	return buildRecap({
 		year,
 		scores: rows,
@@ -216,6 +352,12 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 		facts,
 		matches,
 		watches: dated.map((w) => ({
+			key: rowKey(w),
+			origin: w.origin,
+			ep:
+				w.media_type === "show" && w.season_number != null && w.episode_number != null
+					? `${w.season_number}x${w.episode_number}`
+					: null,
 			episode: w.media_type === "show",
 			at: ms(w.watched_at as Stamp),
 			minutes:
@@ -233,6 +375,9 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 			backfilled: s.seen_at != null && ms(s.seen_at) === ms(s.reached_at),
 		})),
 		people: await peopleOf(userId, year, new Set(inYear.map((r) => r.key))),
+		wished: new Map(wished.map((w) => [rowKey(w), ms(w.created_at)])),
+		home: country[0]?.value?.replace(/"/g, "").trim().toUpperCase() || null,
+		tropes,
 	})
 }
 
@@ -244,7 +389,7 @@ async function storedRecap(userId: string, year: number): Promise<RecapData | nu
 	if (!row) return null
 	try {
 		const data = JSON.parse(row.value) as RecapData
-		return data?.v === 1 && data.year === year ? data : null
+		return data?.v === 2 && data.year === year ? data : null
 	} catch {
 		return null
 	}
@@ -327,7 +472,7 @@ export async function loadRecap(request: Request, handle: string, yearParam: str
 }
 
 /** Titles, handles and badge marks for the cards a viewer may see, and nothing else. */
-async function displayed(view: { cards: RecapCard[]; canShare: boolean }) {
+export async function displayed(view: { cards: RecapCard[]; canShare: boolean }) {
 	const keys = new Set<string>()
 	for (const c of view.cards) {
 		if (c.kind === "genre") c.genre.keys.forEach((k) => keys.add(k))
@@ -337,6 +482,15 @@ async function displayed(view: { cards: RecapCard[]; canShare: boolean }) {
 		if (c.kind === "shows") c.keys.forEach((k) => keys.add(k))
 		if (c.kind === "people" && c.people.kind === "twin" && c.people.together)
 			keys.add(c.people.together.key)
+		if (c.kind === "hotTake" || c.kind === "gem" || c.kind === "onlyTen" || c.kind === "centurion")
+			keys.add(c.fact.key)
+		if (c.kind === "trope" || c.kind === "anime" || c.kind === "again")
+			c.fact.keys.forEach((k) => keys.add(k))
+		if (c.kind === "timing")
+			for (const k of [c.fact.fast?.key, c.fact.slow?.key]) if (k) keys.add(k)
+		if (c.kind === "runtime") keys.add(c.fact.short.key).add(c.fact.long.key)
+		if (c.kind === "critics") keys.add(c.fact.example.key)
+		if (c.kind === "moods") c.fact.moods.forEach((m) => keys.add(m.title))
 	}
 	const asKey = (k: string) => {
 		const [type, id] = k.split(":")
@@ -375,8 +529,17 @@ async function displayed(view: { cards: RecapCard[]; canShare: boolean }) {
 				})
 			}
 	}
+	const trope = view.cards.find((c) => c.kind === "trope")
+	const [about] =
+		trope?.kind === "trope"
+			? await query<{ description: string | null }>(
+					"SELECT description FROM doc.trope_catalog WHERE name = ? LIMIT 1",
+					[trope.fact.name],
+				)
+			: []
 	// The person's internal id stays on the server; the page names them by handle.
 	const cards = view.cards.map((c): RecapPageCard => {
+		if (c.kind === "trope") return { ...c, about: firstSentence(about?.description ?? "") }
 		if (c.kind !== "people" || c.people.kind !== "twin") return c
 		const { userId: _userId, ...people } = c.people
 		return { ...c, people }

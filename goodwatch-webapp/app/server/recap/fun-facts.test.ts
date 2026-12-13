@@ -1,0 +1,394 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import {
+	againOf,
+	animeOf,
+	centurionOf,
+	criticsOf,
+	decadeOf,
+	firstSentence,
+	gemOf,
+	hotTakeOf,
+	moodsOf,
+	onlyTenOf,
+	passportOf,
+	personalityOf,
+	runtimeOf,
+	streakOf,
+	timingOf,
+	tropeOf,
+} from "./fun-facts.ts"
+import type { RecapWatch, TitleFact } from "./model.ts"
+
+const day = (iso: string) => Date.parse(iso + "T12:00:00Z")
+const score = (key: string, s: number, iso = "2026-05-01") => ({ key, score: s, at: day(iso) })
+const fact = (more: Partial<TitleFact> = {}): TitleFact => ({
+	year: 2010,
+	genres: [],
+	countries: ["US"],
+	...more,
+})
+const facts = (entries: [string, Partial<TitleFact>][]) =>
+	new Map(entries.map(([k, f]) => [k, fact(f)] as [string, TitleFact]))
+const watch = (key: string, iso: string, more: Partial<RecapWatch> = {}): RecapWatch => ({
+	key,
+	at: day(iso),
+	minutes: 100,
+	episode: key.startsWith("show:"),
+	origin: "single",
+	ep: null,
+	...more,
+})
+const many = (n: number, s: (i: number) => number, f: (i: number) => Partial<TitleFact>) => {
+	const scores = Array.from({ length: n }, (_, i) => score("movie:" + i, s(i)))
+	return { scores, facts: facts(scores.map((x, i) => [x.key, f(i)])) }
+}
+
+test("score personality names how you score against Everyone, over 10 titles with 1,000+ votes", () => {
+	const generous = many(
+		12,
+		() => 9,
+		() => ({ everyone: 70, everyoneVotes: 5000 }),
+	)
+	const p = personalityOf(generous.scores, generous.facts)
+	assert.equal(p?.label, "cheerleader")
+	assert.equal(p?.signed, 20)
+	assert.equal(p?.dist[8], 12)
+	const tough = many(
+		12,
+		() => 4,
+		() => ({ everyone: 70, everyoneVotes: 5000 }),
+	)
+	assert.equal(personalityOf(tough.scores, tough.facts)?.label, "critic")
+	const close = many(
+		12,
+		() => 7,
+		() => ({ everyone: 72, everyoneVotes: 5000 }),
+	)
+	assert.equal(personalityOf(close.scores, close.facts)?.label, "whisperer")
+	const wild = many(
+		12,
+		(i) => (i % 2 ? 10 : 4),
+		() => ({ everyone: 70, everyoneVotes: 5000 }),
+	)
+	assert.equal(personalityOf(wild.scores, wild.facts)?.label, "wildcard")
+	// Thin: under 10 comparable titles, or too few votes behind Everyone.
+	const few = many(
+		9,
+		() => 9,
+		() => ({ everyone: 70, everyoneVotes: 5000 }),
+	)
+	assert.equal(personalityOf(few.scores, few.facts), null)
+	const quiet = many(
+		12,
+		() => 9,
+		() => ({ everyone: 70, everyoneVotes: 10 }),
+	)
+	assert.equal(personalityOf(quiet.scores, quiet.facts), null)
+})
+
+test("the hottest take is the biggest gap from Everyone, 30 points or more, 5,000+ votes behind it", () => {
+	const f = facts([
+		["movie:1", { everyone: 90, everyoneVotes: 9000 }],
+		["movie:2", { everyone: 30, everyoneVotes: 9000 }],
+		["movie:3", { everyone: 95, everyoneVotes: 100 }],
+	])
+	const t = hotTakeOf([score("movie:1", 4), score("movie:2", 9), score("movie:3", 1)], f)
+	assert.deepEqual(t, { key: "movie:2", mine: 9, everyone: 30 })
+	assert.equal(hotTakeOf([score("movie:1", 8)], f), null)
+})
+
+test("the decade you live in needs 10 dated titles and averages their years", () => {
+	const d = many(
+		10,
+		() => 7,
+		(i) => ({ year: i < 6 ? 1995 : 2012 }),
+	)
+	assert.deepEqual(decadeOf(d.scores, d.facts), {
+		decade: 1990,
+		count: 6,
+		average: 2002,
+		decades: [
+			[1990, 6],
+			[2010, 4],
+		],
+	})
+	const thin = many(
+		9,
+		() => 7,
+		() => ({ year: 1995 }),
+	)
+	assert.equal(decadeOf(thin.scores, thin.facts), null)
+})
+
+test("the passport counts countries and languages and names the most visited beyond the US and home", () => {
+	const p = many(
+		6,
+		() => 7,
+		(i) => ({
+			countries: [["US"], ["US", "KR"], ["KR"], ["DE"], ["FR"], ["DE"]][i],
+			language: ["en", "ko", "ko", "de", "fr", "de"][i],
+		}),
+	)
+	const out = passportOf(p.scores, p.facts, "DE")
+	assert.equal(out?.countries, 4)
+	assert.equal(out?.languages, 4)
+	assert.deepEqual(out?.abroad, { code: "KR", count: 2 })
+	assert.equal(out?.stamps[0].code, "DE")
+	const two = many(
+		4,
+		() => 7,
+		(i) => ({ countries: [i % 2 ? "US" : "GB"] }),
+	)
+	assert.equal(passportOf(two.scores, two.facts, null), null)
+})
+
+test("the trope you can't resist is in 3+ titles scored 8+, skipping tropes in more than 1 in 20 catalog titles", () => {
+	const loved = [8, 9, 10, 8, 9, 7].map((s, i) => score("movie:" + i, s))
+	const byTitle = new Map<string, string[]>([
+		["movie:0", ["Foreshadowing", "The Oner"]],
+		["movie:1", ["Foreshadowing", "The Oner"]],
+		["movie:2", ["Foreshadowing", "The Oner", "Funny Background Event"]],
+		["movie:3", ["Foreshadowing", "Funny Background Event"]],
+		["movie:4", ["Foreshadowing", "Funny Background Event", "Bookends"]],
+		["movie:5", ["Bookends"]],
+	])
+	const share = new Map([
+		["Foreshadowing", 0.2],
+		["The Oner", 0.01],
+		["Funny Background Event", 0.04],
+		["Bookends", 0.001],
+	])
+	const t = tropeOf(loved, { byTitle, share })
+	assert.equal(t?.name, "The Oner")
+	assert.equal(t?.count, 3)
+	assert.equal(t?.loved, 5)
+	assert.deepEqual(t?.keys, ["movie:2", "movie:1", "movie:0"])
+	assert.equal(tropeOf(loved.slice(0, 2), { byTitle, share }), null)
+})
+
+test("a trope's meaning is its first plain sentence, never a teaser or a question", () => {
+	assert.equal(
+		firstSentence(
+			"The Mafia.... BUT LATIN-AMERICAN!\n\nAn umbrella term for illegal drug trafficking enterprises based in Latin America. More.",
+		),
+		"An umbrella term for illegal drug trafficking enterprises based in Latin America.",
+	)
+	assert.equal(firstSentence("You know that book, Everyone Poops? Well."), null)
+	assert.ok((firstSentence("A ".repeat(120) + "end.") ?? "").endsWith("…"))
+})
+
+test("the hidden gem is the 8+ title with the fewest IMDb ratings, between 50 and 25,000", () => {
+	const f = facts([
+		["movie:1", { imdbVotes: 7000 }],
+		["movie:2", { imdbVotes: 900 }],
+		["movie:3", { imdbVotes: 10 }],
+		["movie:4", { imdbVotes: 400 }],
+	])
+	assert.deepEqual(
+		gemOf([score("movie:1", 9), score("movie:2", 8), score("movie:3", 10), score("movie:4", 7)], f),
+		{
+			key: "movie:2",
+			score: 8,
+			votes: 900,
+		},
+	)
+	assert.equal(gemOf([score("movie:3", 10)], f), null)
+})
+
+test("fast and slow: soonest within 3 weeks of a release this year, longest Want to See wait of 30+ days", () => {
+	const f = facts([
+		["movie:1", { released: day("2026-03-01") }],
+		["movie:2", { released: day("2026-04-01") }],
+		["movie:3", { released: day("2025-04-01") }],
+	])
+	const t = timingOf(
+		[
+			score("movie:1", 7, "2026-03-20"),
+			score("movie:3", 8, "2026-05-01"),
+			score("movie:4", 8, "2026-06-01"),
+		],
+		[watch("movie:2", "2026-04-03"), watch("movie:1", "2026-03-10", { origin: "seen" })],
+		f,
+		new Map([
+			["movie:4", day("2025-01-01")],
+			["movie:3", day("2026-04-20")],
+		]),
+		2026,
+	)
+	assert.deepEqual(t?.fast, { key: "movie:2", days: 2 })
+	assert.deepEqual(t?.slow, { key: "movie:4", days: 516, score: 8 })
+	assert.equal(timingOf([score("movie:3", 8)], [], f, new Map(), 2026), null)
+})
+
+test("the longest streak counts UTC days with a hand score or watch, leaving out Seen presses", () => {
+	const s = streakOf(
+		[score("movie:1", 7, "2026-02-01"), score("movie:2", 7, "2026-02-03")],
+		[
+			watch("movie:3", "2026-02-02"),
+			watch("movie:4", "2026-02-04", { origin: "seen" }),
+			watch("movie:5", "2025-02-05"),
+		],
+		2026,
+	)
+	assert.equal(s?.days, 3)
+	assert.equal(s?.from, day("2026-02-01"))
+	assert.equal(s?.to, day("2026-02-03"))
+	// Sunday, Monday, Tuesday.
+	assert.deepEqual(s?.weekdays, [1, 1, 0, 0, 0, 0, 1])
+	assert.equal(streakOf([score("movie:1", 7, "2026-02-01")], [], 2026), null)
+})
+
+test("the one and only 10 appears only for exactly one 10 in the year", () => {
+	assert.deepEqual(onlyTenOf([score("movie:1", 10), score("movie:2", 9)]), { key: "movie:1" })
+	assert.equal(onlyTenOf([score("movie:1", 10), score("movie:2", 10)]), null)
+	assert.equal(onlyTenOf([score("movie:1", 9)]), null)
+})
+
+test("Centurion: a show of 100+ episodes finished by rule 2 in the year", () => {
+	const f = facts([
+		["show:1", { episodes: 278 }],
+		["show:2", { episodes: 40 }],
+	])
+	assert.deepEqual(
+		centurionOf(
+			[
+				{ key: "show:2", at: day("2026-06-01") },
+				{ key: "show:1", at: day("2026-03-01") },
+			],
+			f,
+			2026,
+		),
+		{ key: "show:1", episodes: 278 },
+	)
+	assert.equal(centurionOf([{ key: "show:1", at: day("2025-03-01") }], f, 2026), null)
+})
+
+test("again: titles watched on two or more days, one of them this year; Seen presses and same-day rows don't count", () => {
+	const a = againOf(
+		[
+			watch("movie:1", "2025-12-01"),
+			watch("movie:1", "2026-02-01"),
+			watch("movie:1", "2026-08-01"),
+			watch("movie:2", "2026-03-01"),
+			watch("movie:2", "2026-03-01"),
+			watch("movie:3", "2026-01-01", { origin: "seen" }),
+			watch("movie:3", "2026-04-01"),
+			watch("show:9", "2026-01-10", { ep: "1x1" }),
+			watch("show:9", "2026-05-10", { ep: "1x1" }),
+			watch("show:9", "2026-05-10", { ep: "1x2" }),
+			watch("movie:4", "2024-01-01"),
+			watch("movie:4", "2025-01-01"),
+		],
+		2026,
+	)
+	assert.deepEqual(a, {
+		count: 2,
+		top: { key: "movie:1", times: 3 },
+		keys: ["movie:1", "show:9"],
+	})
+	assert.equal(againOf([watch("movie:2", "2026-03-01")], 2026), null)
+})
+
+test("shortest and longest: films with a runtime, 5 at least, 30+ minutes apart", () => {
+	const r = many(
+		5,
+		() => 7,
+		(i) => ({ runtime: [95, 12, 201, 110, 88][i] }),
+	)
+	assert.deepEqual(runtimeOf(r.scores, r.facts), {
+		short: { key: "movie:1", minutes: 12 },
+		long: { key: "movie:2", minutes: 201 },
+	})
+	const same = many(
+		5,
+		() => 7,
+		() => ({ runtime: 100 }),
+	)
+	assert.equal(runtimeOf(same.scores, same.facts), null)
+	const shows = many(
+		5,
+		() => 7,
+		(i) => ({ runtime: [95, 12, 201, 110, 88][i] }),
+	)
+	const asShows = shows.scores.map((s) => ({ ...s, key: s.key.replace("movie", "show") }))
+	assert.equal(
+		runtimeOf(asShows, new Map([...shows.facts].map(([k, v]) => [k.replace("movie", "show"), v]))),
+		null,
+	)
+})
+
+test("critics or audience shows only when one side wins 65%+ of 8+ big splits", () => {
+	// Critics 90 / audience 50: a 9 sides with critics; critics 40 / audience 85: a 4 sides with critics too.
+	const splits = many(
+		10,
+		(i) => (i < 5 ? 9 : i < 8 ? 4 : 8),
+		(i) =>
+			i < 5
+				? { critics: 90, audience: 50 }
+				: i < 8
+					? { critics: 40, audience: 85 }
+					: { critics: 50, audience: 85 },
+	)
+	const c = criticsOf(splits.scores, splits.facts)
+	assert.equal(c?.side, "critics")
+	assert.equal(c?.agree, 8)
+	assert.equal(c?.of, 10)
+	assert.ok(c?.example)
+	const even = many(
+		10,
+		(i) => (i % 2 ? 9 : 5),
+		() => ({ critics: 90, audience: 50 }),
+	)
+	assert.equal(criticsOf(even.scores, even.facts), null)
+	const small = many(
+		10,
+		() => 9,
+		() => ({ critics: 80, audience: 72 }),
+	)
+	assert.equal(criticsOf(small.scores, small.facts), null)
+})
+
+test("the mood board is the top 3 moods of 10+ titles with a title analysis", () => {
+	const m = many(
+		12,
+		() => 8,
+		(i) => ({
+			moods: i < 2 ? [] : i < 8 ? ["funny", "feelgood"] : i < 11 ? ["dark"] : ["scary", "funny"],
+		}),
+	)
+	const out = moodsOf(m.scores, m.facts)
+	assert.deepEqual(
+		out?.moods.map((x) => [x.key, x.count]),
+		[
+			["funny", 7],
+			["feelgood", 6],
+			["dark", 3],
+		],
+	)
+	assert.equal(out?.of, 10)
+	const thin = many(
+		9,
+		() => 8,
+		() => ({ moods: ["funny"] }),
+	)
+	assert.equal(moodsOf(thin.scores, thin.facts), null)
+})
+
+test("anime shows with 5+ anime titles that are at least a tenth of the year", () => {
+	const a = many(
+		30,
+		(i) => (i % 10) + 1,
+		(i) => ({ anime: i < 6 }),
+	)
+	const out = animeOf(a.scores, a.facts)
+	assert.equal(out?.count, 6)
+	assert.equal(out?.share, 20)
+	assert.deepEqual(out?.keys, ["movie:5", "movie:4", "movie:3"])
+	const few = many(
+		60,
+		() => 7,
+		(i) => ({ anime: i < 5 }),
+	)
+	assert.equal(animeOf(few.scores, few.facts), null)
+})

@@ -8,7 +8,25 @@ import {
 	isOptedOut,
 } from "../../domain/profile.ts"
 import { byHand } from "../../domain/hand-counted.ts"
+import type { MoodKey } from "../../domain/moods.ts"
 import { matchTier } from "../../domain/profile-taste.ts"
+import {
+	againOf,
+	animeOf,
+	centurionOf,
+	criticsOf,
+	decadeOf,
+	gemOf,
+	hotTakeOf,
+	moodsOf,
+	onlyTenOf,
+	passportOf,
+	personalityOf,
+	runtimeOf,
+	streakOf,
+	timingOf,
+	tropeOf,
+} from "./fun-facts.ts"
 
 /** The first recap is 2026's, opening 2027-01-01: earlier years lack the follows and member activity it tells. */
 export const FIRST_RECAP_YEAR = 2026
@@ -38,7 +56,39 @@ export function recapOpen(
 	return "closed"
 }
 
-export type TitleFact = { year: number | null; genres: string[]; countries: string[] }
+/** What the recap knows of a title. The optional facts are read for the year's titles only (fun-facts.ts). */
+export type TitleFact = {
+	year: number | null
+	genres: string[]
+	countries: string[]
+	/** Film runtime in minutes. */
+	runtime?: number | null
+	language?: string | null
+	/** Everyone: the GoodWatch score, 0-100, and the votes behind it. */
+	everyone?: number | null
+	everyoneVotes?: number | null
+	/** The critics' and audiences' scores, 0-100. */
+	critics?: number | null
+	audience?: number | null
+	imdbVotes?: number | null
+	/** Release (film) or first air date (show). */
+	released?: number | null
+	anime?: boolean
+	/** The moods the title analysis puts it in (domain/moods.ts). */
+	moods?: MoodKey[]
+	/** A show's episode count. */
+	episodes?: number | null
+}
+
+/** A dated watch, imports already left out. `origin` "seen" is a one-press Seen; `ep` is "1x3" for an episode. */
+export type RecapWatch = {
+	key: string
+	minutes: number
+	at: number
+	episode: boolean
+	origin: string
+	ep: string | null
+}
 export type People =
 	| {
 			kind: "twin"
@@ -59,18 +109,24 @@ export interface RecapInput {
 	/** The match when the title was scored (member activity), else today's; null without one. */
 	matches: ReadonlyMap<string, number | null>
 	/** Watches with a date in any year, imports already left out, with their length in minutes. */
-	watches: { minutes: number; at: number; episode: boolean }[]
+	watches: RecapWatch[]
 	/** Shows that reached Seen by rule 2 (domain/hand-counted.ts), with when. */
 	finished: { key: string; at: number }[]
 	/** Badge steps; `backfilled`: credited silently from history at the badges launch, not reached that day. */
 	steps: { badge: string; step: number; at: number; byImport: boolean; backfilled: boolean }[]
 	/** The person you follow with the closest taste, "solo" without follows, null when no match could be made. */
 	people: People | null
+	/** When each Want to See title was added. */
+	wished: ReadonlyMap<string, number>
+	/** The member's country (their streaming country), for the passport. */
+	home: string | null
+	/** Tropes of the year's 8+ titles, and each trope's share of catalog titles with tropes. */
+	tropes: { byTitle: ReadonlyMap<string, readonly string[]>; share: ReadonlyMap<string, number> }
 }
 
 /** What is stored on first open (user_setting `recap:<year>`) and never recomputed. Keys only; titles resolve on view. */
 export interface RecapData {
-	v: 1
+	v: 2
 	year: number
 	short: boolean
 	scored: number
@@ -85,6 +141,22 @@ export interface RecapData {
 	people: People | null
 	/** One per badge: the highest step reached in the year, and how many steps of it were. */
 	badges: { badge: string; step: number; steps: number }[]
+	// Fun facts (fun-facts.ts): null when the year's data is too thin for the card.
+	personality: ReturnType<typeof personalityOf>
+	hotTake: ReturnType<typeof hotTakeOf>
+	decade: ReturnType<typeof decadeOf>
+	passport: ReturnType<typeof passportOf>
+	trope: ReturnType<typeof tropeOf>
+	gem: ReturnType<typeof gemOf>
+	timing: ReturnType<typeof timingOf>
+	streak: ReturnType<typeof streakOf>
+	onlyTen: ReturnType<typeof onlyTenOf>
+	centurion: ReturnType<typeof centurionOf>
+	again: ReturnType<typeof againOf>
+	runtime: ReturnType<typeof runtimeOf>
+	critics: ReturnType<typeof criticsOf>
+	moods: ReturnType<typeof moodsOf>
+	anime: ReturnType<typeof animeOf>
 }
 
 function topCount(counts: Map<string, number>) {
@@ -171,7 +243,8 @@ export function buildRecap(input: RecapInput): RecapData {
 
 	const shows = new Map<string, number>()
 	for (const f of input.finished) if (inYear(f.at, year)) shows.set(f.key, f.at)
-	const watched = input.watches.filter((w) => inYear(w.at, year))
+	// A one-press Seen marks a whole show watched at once: no hours from it.
+	const watched = input.watches.filter((w) => inYear(w.at, year) && w.origin !== "seen")
 
 	return {
 		v: 1,
@@ -206,10 +279,52 @@ export function buildRecap(input: RecapInput): RecapData {
 		},
 		people: input.people,
 		badges: badgesOf(input.steps.filter((s) => !s.byImport && !s.backfilled && inYear(s.at, year))),
+		personality: personalityOf(mine, input.facts),
+		hotTake: hotTakeOf(mine, input.facts),
+		decade: decadeOf(mine, input.facts),
+		passport: passportOf(mine, input.facts, input.home),
+		trope: tropeOf(mine, input.tropes),
+		gem: gemOf(mine, input.facts),
+		timing: timingOf(mine, input.watches, input.facts, input.wished, year),
+		streak: streakOf(mine, input.watches, year),
+		onlyTen: onlyTenOf(mine),
+		centurion: centurionOf(input.finished, input.facts, year),
+		again: againOf(input.watches, year),
+		runtime: runtimeOf(mine, input.facts),
+		critics: criticsOf(mine, input.facts),
+		moods: moodsOf(mine, input.facts),
+		anime: animeOf(mine, input.facts),
 	}
 }
 
+/** The fun facts that make a card of their own, as `{ kind, fact }`. */
+export const FACT_KINDS = [
+	"personality",
+	"hotTake",
+	"decade",
+	"passport",
+	"trope",
+	"gem",
+	"timing",
+	"streak",
+	"onlyTen",
+	"centurion",
+	"again",
+	"runtime",
+	"critics",
+	"moods",
+	"anime",
+] as const
+export type FactKind = (typeof FACT_KINDS)[number]
+export type FactCard = { [K in FactKind]: { kind: K; fact: NonNullable<RecapData[K]> } }[FactKind]
+/** Secret cards: they appear only for a rare pattern, and say so. */
+export const SECRET_KINDS: ReadonlySet<string> = new Set<FactKind>(["onlyTen", "centurion"])
+/** Hours in other units need 10 hours of dated watches. */
+export const UNITS_MINUTES = 600
+
 export type RecapCard =
+	| FactCard
+	| { kind: "units"; minutes: number }
 	| { kind: "titles"; scored: number; minutes: number | null; episodes: number | null }
 	| { kind: "months"; months: number[] }
 	| { kind: "genre"; genre: NonNullable<RecapData["genre"]> }
@@ -223,7 +338,8 @@ export type RecapCard =
 
 /** A card as the page gets it: the people card names its person by handle (loaded apart), never by internal id. */
 export type RecapPageCard =
-	| Exclude<RecapCard, { kind: "people" }>
+	| Exclude<RecapCard, { kind: "people" | "trope" }>
+	| { kind: "trope"; fact: NonNullable<RecapData["trope"]>; about: string | null }
 	| {
 			kind: "people"
 			people: Exclude<People, { kind: "twin" }> | Omit<Extract<People, { kind: "twin" }>, "userId">
@@ -293,35 +409,63 @@ export function recapFor(
 	const canShare = owner && recapReadable("guest", visibility)
 	if (!data.scored) return { cards: [], canShare: false }
 	const hours = see("hours")
-	const cards: (RecapCard | null)[] = [
-		{
-			kind: "titles",
-			scored: data.scored,
-			minutes: hours ? data.minutes : null,
-			episodes: hours ? data.episodes : null,
-		},
-	]
-	if (!data.short)
-		cards.push(
-			{ kind: "months", months: data.months },
-			data.genre && { kind: "genre", genre: data.genre },
-			data.back && { kind: "back", back: data.back },
-			data.surprise && { kind: "surprise", surprise: data.surprise },
-		)
-	cards.push(data.top5.length ? { kind: "top", top5: data.top5 } : null)
-	if (!data.short) {
-		const people = data.people
-		cards.push(
-			see("shows") && data.shows.count
-				? { kind: "shows", count: data.shows.count, keys: data.shows.keys }
-				: null,
-			people &&
-				((people.kind === "twin" && access.twinVisible) || (people.kind === "solo" && owner))
-				? { kind: "people", people }
-				: null,
-			see("badges") && data.badges.length ? { kind: "badges", badges: data.badges } : null,
-		)
+	const fact = <K extends FactKind>(kind: K, part: Parameters<typeof canSee>[1] = "scores") => {
+		const value = data[kind]
+		return value != null && see(part) ? ({ kind, fact: value } as FactCard) : null
 	}
+	const titles: RecapCard = {
+		kind: "titles",
+		scored: data.scored,
+		minutes: hours ? data.minutes : null,
+		episodes: hours ? data.episodes : null,
+	}
+	if (data.short) {
+		const cards: (RecapCard | null)[] = [
+			titles,
+			data.top5.length ? { kind: "top", top5: data.top5 } : null,
+		]
+		cards.push({ kind: "share", top5: data.top5 })
+		return { cards: cards.filter((c): c is RecapCard => !!c), canShare }
+	}
+	// Fast is seen titles, slow is Want to See: each half needs its part.
+	const timing = data.timing && {
+		fast: see("seen") ? data.timing.fast : null,
+		slow: see("wishlist") ? data.timing.slow : null,
+	}
+	const people = data.people
+	// The story: how much, when, what kind, from where and when, how you score, what surprised you, how you watch, who
+	// with, what you earned, and your best.
+	const cards: (RecapCard | null)[] = [
+		titles,
+		hours && data.minutes >= UNITS_MINUTES ? { kind: "units", minutes: data.minutes } : null,
+		{ kind: "months", months: data.months },
+		fact("streak", "activity"),
+		data.genre && { kind: "genre", genre: data.genre },
+		fact("moods"),
+		fact("trope"),
+		fact("anime"),
+		fact("decade"),
+		data.back && { kind: "back", back: data.back },
+		fact("passport"),
+		fact("runtime"),
+		fact("personality"),
+		fact("critics"),
+		fact("hotTake"),
+		data.surprise && { kind: "surprise", surprise: data.surprise },
+		fact("gem"),
+		timing && (timing.fast || timing.slow) ? { kind: "timing", fact: timing } : null,
+		fact("again", "seen"),
+		see("shows") && data.shows.count
+			? { kind: "shows", count: data.shows.count, keys: data.shows.keys }
+			: null,
+		fact("centurion", "shows"),
+		people && ((people.kind === "twin" && access.twinVisible) || (people.kind === "solo" && owner))
+			? { kind: "people", people }
+			: null,
+		see("badges") && data.badges.length ? { kind: "badges", badges: data.badges } : null,
+		fact("onlyTen"),
+		data.top5.length ? { kind: "top", top5: data.top5 } : null,
+	]
 	cards.push({ kind: "share", top5: data.top5 })
 	return { cards: cards.filter((c): c is RecapCard => !!c), canShare }
 }
