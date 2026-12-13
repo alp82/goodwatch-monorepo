@@ -2,13 +2,12 @@
 // fingerprint attributes become picks, and the relative facts on the tab cards. No counts and no viewer type: every
 // fact is a share, a shape or a word (owner decision, 2026-10-23).
 import type { FamilyId } from "../../server/taste-portrait/view.ts"
+import { FIRST_RECAP_YEAR } from "../../server/recap/model.ts"
 import { PROFILE_CARD_COPY } from "./copy.ts"
 
 export type ProfileCardTab = keyof typeof PROFILE_CARD_COPY.tabs
 /** The tabs with a card of their own: /u/<handle>/<tab>. */
-export const PROFILE_CARD_TABS = Object.keys(
-	PROFILE_CARD_COPY.tabs,
-) as ProfileCardTab[]
+export const PROFILE_CARD_TABS = Object.keys(PROFILE_CARD_COPY.tabs) as ProfileCardTab[]
 
 /**
  * Sections of the Stats tab with a card of their own: /u/<handle>/stats/<view>. They sit under the Stats tab's path,
@@ -22,6 +21,11 @@ export const profileCardPaths = (handle: string) => [
 	`/u/${handle}`,
 	...PROFILE_CARD_TABS.map((tab) => `/u/${handle}/${tab}`),
 	...PROFILE_CARD_VIEWS.map((view) => `/u/${handle}/stats/${view}`),
+	// Every open year recap (#821): its top-5 card goes too when the member changes who sees what.
+	...Array.from(
+		{ length: Math.max(0, new Date().getUTCFullYear() - FIRST_RECAP_YEAR) },
+		(_, i) => `/u/${handle}/recap/${FIRST_RECAP_YEAR + i}`,
+	),
 ]
 
 /** What the print needs of an attribute (the Whorl's shape). */
@@ -103,9 +107,7 @@ export function scoresLine(spread: number[]): string | null {
 }
 
 /** The decade with the most titles, "2000s"; null without any. */
-export function peakDecade(
-	decades: { decade: number; count: number }[],
-): string | null {
+export function peakDecade(decades: { decade: number; count: number }[]): string | null {
 	const top = [...decades]
 		.filter((d) => d.count > 0)
 		.sort((a, b) => b.count - a.count || b.decade - a.decade)[0]
@@ -210,9 +212,7 @@ export function everyoneTakes(
 	const picked =
 		above.length && below.length
 			? [above[0], below[0]]
-			: [...above, ...below]
-					.sort((a, b) => Math.abs(gap(b)) - Math.abs(gap(a)))
-					.slice(0, 2)
+			: [...above, ...below].sort((a, b) => Math.abs(gap(b)) - Math.abs(gap(a))).slice(0, 2)
 	return picked.length ? picked.map(take) : null
 }
 
@@ -230,8 +230,7 @@ export function sidesPair(
 	if (!view || view.status !== "ready" || view.sides.length < 2) return null
 	const byId = (id: string | undefined) => view.sides.find((s) => s.id === id)
 	const first = byId(view.headline?.first) ?? view.sides[0]
-	const second =
-		byId(view.headline?.second) ?? view.sides[view.sides.length - 1]
+	const second = byId(view.headline?.second) ?? view.sides[view.sides.length - 1]
 	if (first === second) return null
 	const side = (s: SideInput): CardSide => ({
 		name: s.name,
@@ -245,12 +244,7 @@ export function sidesPair(
  * Centers for two numbers of `width` over markers at `a` and `b` in a box `box` wide: over their markers, pushed apart
  * symmetrically when they would overlap, and shifted together to stay inside the box.
  */
-export function labelCenters(
-	a: number,
-	b: number,
-	width: number,
-	box: number,
-): [number, number] {
+export function labelCenters(a: number, b: number, width: number, box: number): [number, number] {
 	const min = width / 2
 	const max = box - width / 2
 	const clamp = (x: number) => Math.min(max, Math.max(min, x))

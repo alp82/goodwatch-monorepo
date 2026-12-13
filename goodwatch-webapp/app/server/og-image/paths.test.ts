@@ -7,8 +7,7 @@ import { build } from "esbuild"
 const app = path.resolve("app")
 const result = await build({
 	stdin: {
-		contents:
-			'export { canonicalOgPath } from "./server/og-image/content.server.ts"',
+		contents: 'export { canonicalOgPath } from "./server/og-image/content.server.ts"',
 		resolveDir: app,
 	},
 	bundle: true,
@@ -52,27 +51,23 @@ const { canonicalOgPath } = await import(
 )
 
 test("old and new map and wishlist image addresses keep their cards", () => {
-	for (const address of ["/explorer", "/map"])
-		assert.equal(canonicalOgPath(address), "/map")
+	for (const address of ["/explorer", "/map"]) assert.equal(canonicalOgPath(address), "/map")
 	for (const address of ["/u/Ana/wishlist", "/u/Ana/want"])
 		assert.equal(canonicalOgPath(address), "/u/ana/wishlist")
 	assert.equal(canonicalOgPath("/watch/shows"), "/watch/shows")
 })
 
+test("a recap's address has its own card; other years and paths don't", () => {
+	assert.equal(canonicalOgPath("/u/Ana/recap/2026"), "/u/ana/recap/2026")
+	assert.equal(canonicalOgPath("/u/ana/recap/26"), null)
+	assert.equal(canonicalOgPath("/u/ana/recap/2026/x"), null)
+})
+
 // Movies go through canonicalTitleId, which this bundle leaves out: shows only.
 test("a title's sub-pages have their own cards", () => {
-	assert.equal(
-		canonicalOgPath("/show/95396-severance/tropes"),
-		"/show/95396/tropes",
-	)
-	assert.equal(
-		canonicalOgPath("/show/95396/fingerprint"),
-		"/show/95396/fingerprint",
-	)
-	assert.equal(
-		canonicalOgPath("/show/95396/at-a-glance"),
-		"/show/95396/at-a-glance",
-	)
+	assert.equal(canonicalOgPath("/show/95396-severance/tropes"), "/show/95396/tropes")
+	assert.equal(canonicalOgPath("/show/95396/fingerprint"), "/show/95396/fingerprint")
+	assert.equal(canonicalOgPath("/show/95396/at-a-glance"), "/show/95396/at-a-glance")
 	assert.equal(canonicalOgPath("/show/95396/cast"), null)
 })
 
@@ -90,8 +85,7 @@ test("each kind of awards page has its own card path", () => {
 			"/awards/emmys/category/outstanding-drama-series",
 		],
 	]
-	for (const [address, expected] of paths)
-		assert.equal(canonicalOgPath(address), expected, address)
+	for (const [address, expected] of paths) assert.equal(canonicalOgPath(address), expected, address)
 })
 
 test("awards addresses without a page have no card", () => {
@@ -128,11 +122,7 @@ test("Hot on socials and its old address share one card", () => {
 })
 
 test("By your tropes and its old address share one card", () => {
-	for (const address of [
-		"/watch/for-you/tropes",
-		"/watch/for-you/tropes/",
-		"/for-you/tropes",
-	])
+	for (const address of ["/watch/for-you/tropes", "/watch/for-you/tropes/", "/for-you/tropes"])
 		assert.equal(canonicalOgPath(address), "/watch/for-you/tropes", address)
 	assert.equal(canonicalOgPath("/watch/for-you"), "/watch/for-you")
 	assert.equal(canonicalOgPath("/for-you"), "/watch/for-you")
