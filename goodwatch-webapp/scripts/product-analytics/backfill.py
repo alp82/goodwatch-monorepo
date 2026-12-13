@@ -22,7 +22,7 @@ NAMESPACE = uuid.UUID('8d523da5-b2f8-50fa-9128-596e3e50aef9')
 # table, event, primary-key columns, extra event columns, timestamp, precision
 SOURCES = [
  ('auth_user', 'account created', ['id'], [], 'created_at', 'account_record'),
- ('user_score', 'rating saved', ['user_id','media_type','tmdb_id'], [], 'updated_at', 'current_record'),
+ ('user_score', 'rating saved', ['user_id','media_type','tmdb_id'], ['score'], 'updated_at', 'current_record'),
  ('user_wishlist', 'want to see added', ['user_id','media_type','tmdb_id'], [], 'created_at', 'surviving_record'),
  ('user_skipped', 'title skipped', ['user_id','media_type','tmdb_id'], [], 'created_at', 'surviving_record'),
  ('user_not_interested', 'not interested added', ['user_id','media_type','tmdb_id'], [], 'created_at', 'surviving_record'),
@@ -43,7 +43,7 @@ def envelope(table, event, row, keys, field, precision):
  if not user_id or row.get(field) is None:
   return None
  stamp = timestamp(row[field])
- props = {k:v for k,v in row.items() if k not in ('user_id','id',field,'score','previous_score','source','status','group_id','state','watched_at_precision') and v is not None}
+ props = {k:v for k,v in row.items() if k not in ('user_id','id',field,'source','status','group_id','state','watched_at_precision') and v is not None}
  props.update(distinct_id=user_id,user_id=user_id,**{'$user_id':user_id,'$geoip_disable':True,'$process_person_profile':True},
   is_guest=False,is_internal=user_id in INTERNAL,backfilled=True,backfill_version=VERSION,
   history_precision=precision,source='database_backfill',origin='unknown',environment='production',schema_version=1)

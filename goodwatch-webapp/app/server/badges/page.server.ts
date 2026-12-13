@@ -1,5 +1,5 @@
 import { badges } from "~/domain/badges"
-import { badgeAccess, parseVisibility, isOptedOut } from "~/domain/profile"
+import { badgeAccess, parseVisibility } from "~/domain/profile"
 import { hiddenFrom } from "~/server/community/block.server"
 import { followingIds } from "~/server/community/follow.server"
 import { loadProfileShell } from "~/server/profile/page.server"
@@ -152,19 +152,14 @@ export async function seen(request: Request, handle: string, id: string, step: n
 	}
 	const b = badges.find((b) => b.id === id)
 	if (!b || !Number.isSafeInteger(step) || step < 1) throw new Response(null, { status: 400 })
-	const { ownerId, shell } = loaded
+	const { ownerId } = loaded
 	const result = await execute(
 		"UPDATE doc.user_badge_step SET seen_at=CURRENT_TIMESTAMP WHERE user_id=? AND badge=? AND step<=? AND seen_at IS NULL",
 		[ownerId, id, step],
 	)
 	if (result.rowcount) {
 		await execute("REFRESH TABLE doc.user_badge_step")
-		if (
-			shell.badgeNoticeSeen &&
-			shell.visibility.badges === "everyone" &&
-			!isOptedOut(shell.visibility)
-		)
-			captureProductEvent(ownerId, "badge seen", { badge: b.secret ? "secret" : id, step })
+		captureProductEvent(ownerId, "badge seen", { badge: id, step })
 	}
 	await openLaunch(ownerId)
 }

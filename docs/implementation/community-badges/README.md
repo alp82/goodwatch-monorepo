@@ -64,6 +64,7 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Q60 | Growth badges use a first-party anonymous visitor id only. |
 | Q61–Q64 | Step effects: Common a small burst, Uncommon a mana burst (centred), Rare sunburst rays, Epic beam, magic circle and holy pillar together. Every effect loops. |
 | Q65, Q66 | Legendary: burst and sunburst with confetti on top. |
+| Q81 | PostHog isn't anonymized: badge and other events carry the member's identity and details. |
 
 ## Glossary
 
@@ -342,18 +343,22 @@ Members are identified by account id, with person properties for name, email, ac
 changed` and `list saved`. There's no analytics consent gate in the app; production only, and `POSTHOG_DISABLED` turns
 it off.
 
+**No anonymizing (owner, Q81, 2026-12-13).** PostHog already knows members by account, and GoodWatch should be able to
+tell who does what. Badge events carry the member's identity, the request context and their details like any other
+event: the real badge id (secret badges included), scores, titles and sources where an event has them. Profile
+visibility, blocks and the privacy opt-out decide what other members see; they don't filter analytics. Later slices
+don't strip data from events either. The property allow-list (`telemetry/product-events.ts`) still keeps free text
+(reviews, comments, searches) and credentials out, as it does for every event.
+
 **Send:**
 
-- Events `badge step reached` (badge id, step, rarity, family, reached by import or not) and `badge seen`. Secret badges
-  are sent as "secret" until they're earned publicly.
-- Person properties: badges earned, steps reached, highest rarity reached, families with a badge, and counts that are
-  already visible on the profile (titles scored, shows finished, reviews written, share lists).
+- Events `badge step reached` (badge id, step, rarity, family, reached by import or not) and `badge seen` (badge id,
+  step), with the member's identity and person properties as on any other event.
+- Person properties: badges earned, steps reached, highest rarity reached, families with a badge, and counts such as
+  titles scored, shows finished, reviews written and share lists.
 - On the existing `title opened` event, the opens source (Discover tab, filter, For you, Watch next and so on), so
   feature adoption can be measured without new events.
-
-**Don't send:** who follows whom or anyone's handle, review or comment text, per-title scores or matches, visitor or
-invitee identities from growth attribution, YepWatch voting records, Discord server or AI app identities, correction
-details, and anything from a member's opted-out parts. These stay in GoodWatch's own tables.
+- `rating saved` keeps `score` and `previous_score`, live and in the analytics backfill.
 
 ### Tracking slices in build order
 

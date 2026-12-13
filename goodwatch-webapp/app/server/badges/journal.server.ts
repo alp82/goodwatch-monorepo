@@ -11,7 +11,7 @@ export const voteColumns = [
 ]
 export const point = (type: string, id: number) => (type === "movie" ? 1 : 2) * 1e12 + id
 
-/** Capture before the writer changes watch state or invalidates taste. No member data goes to analytics. */
+/** Capture before the writer changes watch state or invalidates taste. */
 export async function snapshots(userId: string, rows: Change[]) {
 	const [{ query }, { loadTaste }] = await Promise.all([
 		import("../../utils/crate"),

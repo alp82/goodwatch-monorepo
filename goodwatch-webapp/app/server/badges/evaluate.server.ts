@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto"
 import { badges, ladder, measuredTier, tiers } from "~/domain/badges"
-import { isOptedOut } from "~/domain/profile"
-import { getProfileSettings } from "~/server/profile/settings.server"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { getRedisCluster } from "~/utils/cache"
 import { execute, query, insertRows } from "~/utils/crate"
@@ -77,7 +75,6 @@ export async function evaluateBadges(
 			[user],
 		)
 		const old = new Map(existing.map((b) => [b.badge, b]))
-		const settings = await getProfileSettings(user)
 		const reached = []
 		let earned = false
 		for (const b of badges) {
@@ -109,15 +106,8 @@ export async function evaluateBadges(
 					by_import: byImport,
 				}
 				if (!byImport) reached.push(entry)
-				if (
-					settings.badgeNoticeSeen &&
-					settings.visibility.badges === "everyone" &&
-					!isOptedOut(settings.visibility)
-				)
-					captureProductEvent(user, "badge step reached", {
-						...entry,
-						badge: b.secret ? "secret" : b.id,
-					})
+				// PostHog sees members as they are, like every other event (owner, Q81).
+				captureProductEvent(user, "badge step reached", entry)
 			}
 			const titles = steps.length > from ? count.titles : []
 			await execute(

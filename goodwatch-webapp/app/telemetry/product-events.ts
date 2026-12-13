@@ -58,6 +58,8 @@ const keys = new Set([
 	"family",
 	"by_import",
 	"media_type",
+	"score",
+	"previous_score",
 	"has_review",
 	"missing",
 	"action",

@@ -24,7 +24,7 @@ test("event properties exclude raw search, reviews, credentials and unexpected n
 			token: "secret",
 			result_count: Number.POSITIVE_INFINITY,
 		}),
-		{ has_review: true },
+		{ score: 9, has_review: true },
 	)
 	assert.deepEqual(productProperties({ moods: ["cozy", "funny"] }).moods, ["cozy", "funny"])
 })
@@ -186,20 +186,18 @@ test("profile refreshes are bounded and changes update the same account without 
 		process.env = env
 	}
 })
-test("badge summaries cannot inherit title, score, identity or referral details", () => {
-	const event = withProductContext({ tmdb_id: 55, watch_id: "private" }, () =>
-		productEnvelope("member", "badge step reached", {
-			step: 2,
-			badge: "scoring-scores",
-			score: 7,
-			previous_score: 6,
-			tmdb_id: 33,
-			batch_id: "private",
-			source: "private",
-		}),
+test("badge events carry the member's identity and context like any other event (owner, Q81)", () => {
+	const user = { id: "member", email: "m@example.com" }
+	const event = withProductContext({ tmdb_id: 55 }, () =>
+		productEnvelope(
+			"member",
+			"badge step reached",
+			{ step: 2, badge: "rare-secret", rarity: "Epic", family: "rare", by_import: false, score: 7 },
+			{ user },
+		),
 	)
-	assert.equal(event.properties.step, 2)
-	for (const key of ["tmdb_id", "watch_id", "batch_id", "score", "previous_score"])
-		assert.equal(event.properties[key], undefined)
-	assert.equal(event.properties.source, "server")
+	assert.equal(event.properties.badge, "rare-secret")
+	assert.equal(event.properties.tmdb_id, 55)
+	assert.equal(event.properties.score, 7)
+	assert.equal((event.properties.$set as { email?: string } | undefined)?.email, "m@example.com")
 })

@@ -22,10 +22,10 @@ async function profile() {
 					)
 					builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({
 						contents: `
- export const db={writes:[],reads:[],shell:{viewer:"member",visibility:${JSON.stringify(DEFAULT_VISIBILITY)},badgeNoticeSeen:false}}
+ export const db={events:[],writes:[],reads:[],shell:{viewer:"member",visibility:${JSON.stringify(DEFAULT_VISIBILITY)},badgeNoticeSeen:false}}
  export const loadProfileShell=()=>{if(db.blocked)throw new Response(null,{status:404});return {ownerId:"owner",viewerId:"me",shell:db.shell}}
  export const titlePath=()=>"/movie",titleDisplays=async keys=>new Map(keys.map(k=>[k,{title:"Shown"}]))
- export const captureProductEvent=()=>{},followingIds=()=>new Set(["blocked","eligible"]),hiddenFrom=()=>new Set(["blocked"])
+ export const captureProductEvent=(...a)=>db.events.push(a),followingIds=()=>new Set(["blocked","eligible"]),hiddenFrom=()=>new Set(["blocked"])
  export const execute=(sql,args)=>{db.writes.push(args);return {rowcount:1}}
  export const query=async(sql,args)=>{
  db.reads.push([sql,args])
@@ -87,4 +87,14 @@ test("the profile header keeps working when the launch line can't be read", asyn
 	assert.equal(await badgeLaunchLine("owner"), "Your badges are here")
 	db.missing = true
 	assert.equal(await badgeLaunchLine("owner"), undefined)
+})
+test("seeing a step is tracked with the member's real badge, whoever may see their badges (owner, Q81)", async () => {
+	const { db, seen } = await profile()
+	db.shell = {
+		viewer: "owner",
+		visibility: { ...db.shell.visibility, badges: "me" },
+		badgeNoticeSeen: false,
+	}
+	await seen({}, "owner", "scoring-scores", 1)
+	assert.deepEqual(db.events, [["owner", "badge seen", { badge: "scoring-scores", step: 1 }]])
 })

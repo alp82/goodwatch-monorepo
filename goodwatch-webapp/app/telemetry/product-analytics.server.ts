@@ -86,12 +86,7 @@ export function productEnvelope(
 	properties: EventProperties = {},
 	options: { timestamp?: Date; uuid?: string; user?: AnalyticsUser } = {},
 ): ProductEnvelope {
-	const badgeEvent = event === "badge step reached" || event === "badge seen"
-	const current = badgeEvent ? undefined : context.getStore()
-	if (badgeEvent) {
-		const { badge, step, rarity, family, by_import } = properties
-		properties = { badge, step, rarity, family, by_import }
-	}
+	const current = context.getStore()
 	return {
 		event,
 		uuid: options.uuid ?? randomUUID(),
@@ -99,9 +94,7 @@ export function productEnvelope(
 		properties: {
 			...productProperties(current?.properties ?? {}),
 			...productProperties(properties),
-			...(!badgeEvent && options.user?.id === userId
-				? { $set: personProperties(options.user) }
-				: {}),
+			...(options.user?.id === userId ? { $set: personProperties(options.user) } : {}),
 			distinct_id: userId,
 			user_id: userId,
 			$user_id: userId,
