@@ -42,6 +42,8 @@ export const PRODUCT_EVENTS = [
 	"list saved",
 	"list deleted",
 	"guest progress transferred",
+	"badge step reached",
+	"badge seen",
 ] as const
 export type ProductEvent = (typeof PRODUCT_EVENTS)[number]
 export type AnalyticsValue = string | number | boolean | null | string[] | number[]
@@ -50,6 +52,11 @@ export type EventProperties = Record<string, AnalyticsValue | undefined>
 /** Only these fields may leave the app. Add a field here once to support every transport. */
 const keys = new Set([
 	"tmdb_id",
+	"badge",
+	"step",
+	"rarity",
+	"family",
+	"by_import",
 	"media_type",
 	"has_review",
 	"missing",

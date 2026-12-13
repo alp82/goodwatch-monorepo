@@ -1,0 +1,390 @@
+import { LIKED_FROM, MIN_LIKED } from "../../domain/taste-rules.ts"
+export const DAY = 86400000
+type Episode = { s: number; e: number; day: number }
+type Watch = Omit<Episode, "day"> & { day: number | null; pass: number; source: string }
+export type Title = {
+	key: string
+	score?: number | null
+	at: number
+	match?: number | null
+	gw?: number | null
+	maxVotes?: number | null
+	year?: number
+	runtime?: number
+	countries?: string[]
+	language?: string
+	genres?: string[]
+	moods?: string[]
+	themes?: string[]
+	styles?: string[]
+	tropes?: string[]
+	awards?: string[]
+	review?: boolean
+	episodes?: Episode[]
+	watches?: Watch[]
+	parts?: string[]
+	ended?: boolean
+	state?: string
+	source?: string
+	seen?: boolean
+	previous?: number | null
+	dayOne?: boolean
+	wish?: number
+}
+export type Progress = { have: number; titles: string[] }
+export type Counts = Record<string, Progress>
+const size = (x: unknown[]) => new Set(x).size
+/** Maximum assignment of different titles to different facts. */
+export function distinct(options: string[][]) {
+	const owner = new Map<string, number>()
+	function assign(i: number, visited: Set<string>): boolean {
+		for (const key of options[i]) {
+			if (visited.has(key)) continue
+			visited.add(key)
+			const prior = owner.get(key)
+			if (prior === undefined || assign(prior, visited)) {
+				owner.set(key, i)
+				return true
+			}
+		}
+		return false
+	}
+	options.forEach((_, i) => assign(i, new Set()))
+	return owner.size
+}
+function groups<T, K>(rows: T[], key: (r: T) => K) {
+	const out = new Map<K, T[]>()
+	for (const r of rows) {
+		const k = key(r)
+		const list = out.get(k) ?? []
+		list.push(r)
+		out.set(k, list)
+	}
+	return out
+}
+export function friendships(
+	edges: {
+		since: number
+		mutual?: number
+		active?: boolean
+		eligible?: boolean
+		shared?: number
+		percent?: number
+		closest?: boolean
+	}[],
+	now: number,
+) {
+	const friends = edges.filter((e) => e.mutual != null)
+	const held = (e: (typeof edges)[number], days: number) =>
+		now - Math.max(e.since, e.mutual ?? 0) >= days * DAY
+	return {
+		"community-worth-following": edges.filter((e) => e.eligible && now - e.since >= 30 * DAY)
+			.length,
+		"community-good-company": friends.filter((e) => held(e, 30)).length,
+		"community-meet-the-neighbors": friends.filter((e) => e.closest && (e.shared ?? 0) >= 15)
+			.length,
+		"community-taste-twins": friends.filter((e) => (e.shared ?? 0) >= 50 && (e.percent ?? 0) >= 90)
+			.length,
+		"rare-hundred-friends": Number(friends.filter((e) => e.active && held(e, 365)).length >= 100),
+	}
+}
+export function evaluate(rows: Title[], joined: number, now = Date.now()) {
+	const counts: Counts = {}
+	const titles = [...groups(rows, (t) => t.key).values()].map((g) => g[0])
+	const scored = titles.filter((t) => t.score)
+	const liked = scored.filter((t) => t.score! >= LIKED_FROM)
+	const loved = liked.filter((t) => t.score! >= 8)
+	function add(id: string, items: Title[], have = items.length) {
+		counts[id] = {
+			have,
+			titles: items
+				.slice(-5)
+				.reverse()
+				.map((t) => t.key),
+		}
+	}
+	function taste(id: string, items: Title[], have?: number) {
+		add("taste-" + id, items, have)
+	}
+	const decades = (items: Title[]) =>
+		size(items.filter((t) => t.year).map((t) => Math.floor(t.year! / 10)))
+	const countries = (items: Title[]) => new Set(items.flatMap((t) => t.countries ?? []))
+	const risk = (t: Title) => t.match != null && t.match >= 50 && t.match < 60
+	const movies = scored.filter((t) => t.key.startsWith("movie:"))
+	add("scoring-scores", scored)
+	add("scoring-taste-ready", liked, Number(liked.length >= MIN_LIKED))
+	add("scoring-full-range", scored, Number(size(scored.map((t) => t.score)) >= 8))
+	add(
+		"scoring-filling-the-gaps",
+		scored.filter(
+			(t) => t.seen && !t.previous && ["u", "library", "library_batch"].includes(t.source ?? ""),
+		),
+	)
+	add(
+		"words-in-your-words",
+		scored.filter((t) => t.review),
+	)
+	taste("took-a-chance", scored.filter(risk))
+	taste("happy-surprise", loved.filter(risk))
+	taste(
+		"just-my-thing",
+		loved.filter((t) => (t.match ?? 0) >= 90),
+	)
+	taste(
+		"your-own-call",
+		scored.filter((t) => t.gw != null && t.score! * 10 - t.gw >= 30),
+	)
+	taste(
+		"hidden-gems",
+		loved.filter((t) => t.maxVotes != null && t.maxVotes < 10000),
+	)
+	taste("time-traveler", scored, decades(scored))
+	taste("around-the-world", scored, countries(scored).size)
+	taste("many-voices", scored, size(scored.map((t) => t.language).filter(Boolean)))
+	taste(
+		"silent-stories",
+		movies.filter((t) => t.year && t.year < 1928),
+	)
+	const lengths = movies.filter((t) => t.runtime && (t.runtime < 75 || t.runtime >= 180))
+	taste("short-and-long", lengths, Number(size(lengths.map((t) => t.runtime! < 75)) === 2))
+	const docs = liked.filter((t) => t.genres?.includes("Documentary"))
+	taste("true-stories", docs, countries(docs).size)
+	taste(
+		"through-the-years",
+		scored,
+		[...countries(scored)].filter(
+			(c) => decades(scored.filter((t) => t.countries?.includes(c))) >= 5,
+		).length,
+	)
+	const genres = new Set(liked.flatMap((t) => t.genres ?? []))
+	taste("genre-hopper", liked, genres.size)
+	taste(
+		"two-ways",
+		liked,
+		[...genres].filter(
+			(g) => size(liked.filter((t) => t.genres?.includes(g)).map((t) => t.key.split(":")[0])) === 2,
+		).length,
+	)
+	for (const [id, k] of [
+		["every-feeling", "moods"],
+		["big-ideas", "themes"],
+		["different-approaches", "styles"],
+		["story-explorer", "tropes"],
+		["winners-circle", "awards"],
+	] as const) {
+		const pool = (k === "awards" ? scored : liked).filter((t) => t[k]?.length)
+		taste(id, pool, distinct(pool.map((t) => t[k]!)))
+	}
+	add(
+		"rare-world-of-stories",
+		scored,
+		Number(scored.length >= 2000 && countries(scored).size >= 20),
+	)
+	add(
+		"time-day-one",
+		titles.filter((t) => t.dayOne),
+	)
+	const fromAI = scored.filter((t) => t.source?.startsWith("mcp"))
+	add("apps-in-conversation", fromAI)
+	add(
+		"apps-discord-connected",
+		scored.filter((t) => t.source === "discord"),
+	)
+	const guest = scored.find((t) => t.source === "guest")
+	add(
+		"apps-carry-it-forward",
+		scored.filter((t) => guest && t.source !== "guest" && t.at > guest.at),
+	)
+	const awards = new Map<string, Title[]>()
+	function credit(id: string, t: Title) {
+		const list = awards.get(id) ?? []
+		if (!list.includes(t)) list.push(t)
+		awards.set(id, list)
+	}
+	let totalEpisodes = 0
+	const tracked: Title[] = []
+	for (const t of titles) {
+		const watches = t.watches ?? []
+		const dates = [...new Set(watches.flatMap((w) => (w.day == null ? [] : [w.day])))].sort(
+			(a, b) => a - b,
+		)
+		const anniversary = (day: number, years: number) => {
+			const d = new Date(day * DAY)
+			const month = d.getUTCMonth()
+			d.setUTCFullYear(d.getUTCFullYear() + years)
+			return d.getUTCMonth() === month ? +d / DAY : Number.NaN
+		}
+		if (t.score && dates.length > 1 && dates[1] * DAY <= t.at) credit("scoring-second-thoughts", t)
+		if (dates.some((day) => new Date(day * DAY).toISOString().slice(5, 10) === "02-29"))
+			credit("rare-leap-day", t)
+		if (dates.includes(anniversary(dates[0], 1))) credit("rare-exactly-a-year", t)
+		const wish = t.wish
+		if (wish && dates.some((d) => d * DAY >= wish))
+			credit(dates[0] * DAY < wish ? "feature-once-more" : "feature-wish-granted", t)
+		const eps = t.episodes ?? []
+		if (!eps.length) continue
+		const key = ({ s, e }: Episode | Watch) => s + ":" + e
+		const seasons = groups(eps, (e) => e.s)
+		const byEpisode = groups(watches, key)
+		const first = eps[0],
+			last = eps[eps.length - 1]
+		const onTime = (e: Episode) =>
+			byEpisode.get(key(e))?.some((w) => w.day != null && w.day >= e.day && w.day < e.day + 7)
+		const current = eps.filter(onTime)
+		const finale = t.ended && onTime(last) && current.length >= 4
+		if (onTime(first)) credit("time-premiere-week", t)
+		if (finale) credit("time-finale-week", t)
+		if (t.ended && onTime(first) && onTime(last) && last.day >= anniversary(first.day, 5))
+			credit("rare-from-the-beginning", t)
+		if (size(current.map((e) => week(e.day))) >= 6) credit("time-as-it-airs", t)
+		if (size(current.map((e) => new Date(e.day * DAY).getUTCFullYear())) >= 3)
+			credit("time-year-after-year", t)
+		const n = eps.filter((e) => byEpisode.has(key(e))).length
+		if (n) {
+			tracked.push(t)
+			totalEpisodes += n
+		}
+		const parts = new Set(t.parts)
+		let seasonsScored = 0
+		for (const [s, season] of seasons) {
+			if (!season.every((e) => byEpisode.has(key(e)))) continue
+			if (season.every((e) => byEpisode.get(key(e))?.some((w) => w.source === "single")))
+				credit("shows-episode-by-episode", t)
+			if (parts.has(s + ":0")) seasonsScored++
+			if (
+				season.length >= 2 &&
+				parts.has(key(season[0])) &&
+				parts.has(key(season[season.length - 1]))
+			)
+				credit("scoring-first-and-last", t)
+		}
+		if (t.score && seasonsScored >= 2) credit("scoring-season-by-season", t)
+		const passes = [...groups(watches, (w) => w.pass)]
+		const complete = passes.filter(([, logs]) => {
+			const keys = new Set(logs.map(key))
+			return eps.every((e) => keys.has(key(e)))
+		})
+		const finished =
+			byEpisode
+				.get(key(last))
+				?.filter((w) => ["single", "upto", "season", "score"].includes(w.source)) ?? []
+		if (finished.length) {
+			credit("shows-saw-it-through", t)
+			if (eps.length >= 100) credit("shows-the-long-haul", t)
+			if (!t.ended && t.state === "seen") credit("shows-caught-up", t)
+			if (finished.some((w) => w.pass >= 2)) credit("shows-another-pass", t)
+		}
+		if (complete.length && t.ended && seasons.size === 1 && eps.length <= 10)
+			credit("shows-short-stories", t)
+		if (complete.length && seasons.size >= 8) credit("shows-through-every-season", t)
+		if (complete.length >= 5 && eps.length >= 20) credit("rare-three-times-through", t)
+	}
+	for (const [id, items] of awards) add(id, items)
+	add("rare-thousand-episodes", tracked, tracked.length >= 25 ? totalEpisodes : 0)
+	add(
+		"shows-clear-choices",
+		titles.filter(
+			(t) =>
+				t.state === "dropped" &&
+				t.watches?.length &&
+				titles.some((other) => other.state === "watching"),
+		),
+	)
+	return { ...counts, ...calendar(titles, joined, now) }
+}
+const week = (day: number) => Math.floor((day + 3) / 7)
+function calendar(titles: Title[], joined: number, now: number) {
+	const result: Counts = {}
+	const put = (id: string, have: number, items: Title[] = []) => {
+		result[id] = { have, titles: items.slice(-5).map((t) => t.key) }
+	}
+	const scored = titles.filter((t) => t.score)
+	const watched = titles.flatMap((t) =>
+		(t.watches ?? []).flatMap((w) => (w.day == null ? [] : [{ t, day: w.day }])),
+	)
+	const events = [...watched, ...scored.map((t) => ({ t, day: Math.floor(t.at / DAY) }))].sort(
+		(a, b) => a.day - b.day,
+	)
+	const weeks = groups(events, (r) => week(r.day))
+	let longest = 0
+	for (const start of weeks.keys()) {
+		const used = new Set<string>()
+		for (let w = start; weeks.has(w); w++) {
+			const next = weeks.get(w)!.find((r) => !used.has(r.t.key))
+			if (!next) break
+			used.add(next.t.key)
+		}
+		longest = Math.max(longest, used.size)
+	}
+	put("time-week-by-week", longest)
+	const date = (day: number) => new Date(day * DAY)
+	const month = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth()
+	const months = new Set(events.map((r) => month(date(r.day))))
+	put(
+		"rare-a-decade-together",
+		Number(
+			[...months].some((m) =>
+				Array.from({ length: 120 }, (_, i) => m + i).every((x) => months.has(x)),
+			),
+		),
+	)
+	const years = groups(scored, (t) => new Date(t.at).getUTCFullYear())
+	put(
+		"time-every-month",
+		[...years.values()].filter(
+			(items) => size(items.map((t) => new Date(t.at).getUTCMonth())) === 12,
+		).length,
+	)
+	let yearsActive = 0
+	for (let y = 1; joined > 0; y++) {
+		const d = new Date(joined)
+		d.setUTCFullYear(d.getUTCFullYear() + y)
+		if (+d > now || [...months].filter((m) => m >= month(d) - 12 && m < month(d)).length < 2) break
+		yearsActive++
+	}
+	put("time-still-here", yearsActive)
+	for (const [id, min, filter] of [
+		[
+			"cozy-winter",
+			3,
+			(t: Title, m: number) => [11, 0, 1].includes(m) && t.moods?.includes("feelgood"),
+		],
+		[
+			"summer-romance",
+			3,
+			(t: Title, m: number) => [5, 6, 7].includes(m) && t.moods?.includes("romance"),
+		],
+		["scary-october", 5, (t: Title, m: number) => m === 9 && t.genres?.includes("Horror")],
+	] as const) {
+		const byYear = groups(
+			watched.filter((r) => filter(r.t, date(r.day).getUTCMonth())),
+			(r) => date(r.day).getUTCFullYear() + Number(date(r.day).getUTCMonth() === 11),
+		)
+		const hits = [...byYear.values()].filter((items) => size(items.map((r) => r.t.key)) >= min)
+		put(
+			"time-" + id,
+			hits.length,
+			hits.flat().map((r) => r.t),
+		)
+	}
+	let seasons = 0
+	for (const items of groups(watched, (r) => date(r.day).getUTCFullYear()).values()) {
+		const bySeason = groups(items, (r) => Math.floor(((date(r.day).getUTCMonth() + 1) % 12) / 3))
+		function cover(s: number, used: Set<string>, moods: Set<string>): boolean {
+			if (s === 4) return true
+			for (const { t } of bySeason.get(s) ?? []) {
+				if (used.has(t.key)) continue
+				for (const mood of t.moods ?? [])
+					if (
+						!moods.has(mood) &&
+						cover(s + 1, new Set([...used, t.key]), new Set([...moods, mood]))
+					)
+						return true
+			}
+			return false
+		}
+		if (bySeason.size === 4 && cover(0, new Set(), new Set())) seasons++
+	}
+	put("time-four-seasons", seasons)
+	return result
+}

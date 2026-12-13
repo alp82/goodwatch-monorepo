@@ -11,6 +11,7 @@ class BackfillTests(unittest.TestCase):
         self.assertTrue(first['properties']['backfilled'])
         self.assertEqual(first['properties']['history_precision'],'current_record')
         self.assertNotIn('previous_score',first['properties'])
+        self.assertNotIn('score',first['properties'])
         self.assertTrue(first['timestamp'].startswith('2026-10-19'))
 
     def test_current_state_does_not_invent_a_previous_state(self):

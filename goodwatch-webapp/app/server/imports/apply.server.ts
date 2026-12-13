@@ -215,7 +215,25 @@ async function applyScoreLike(
 		await persistJournal(importId, item, journal)
 	}
 	const now = await scoreSnapshot(userId, item)
-	if (sameScore(now, journal.after)) return journal.before.exists ? "updated" : "added"
+	const saveActivity = async (journal: Journal) => {
+		if (item.tmdbId && item.mediaType)
+			await recordBadgeActivity(userId, [
+				{
+					type: item.mediaType,
+					id: item.tmdbId,
+					source: "import",
+					at: Date.parse(journal.stamp),
+					previous: journal.before.score ?? null,
+					score: journal.after.score ?? null,
+					imported: true,
+					token: importId + ":" + item.index,
+				},
+			])
+	}
+	if (sameScore(now, journal.after)) {
+		await saveActivity(journal)
+		return journal.before.exists ? "updated" : "added"
+	}
 	if (!sameScore(now, journal.before)) {
 		if (!own.some((snapshot) => sameScore(now, snapshot))) return "kept"
 		// Another row of this same import landed first (for example a review after a rating write timed out).
@@ -265,19 +283,7 @@ async function applyScoreLike(
 		)
 	}
 	const applied = sameScore(await scoreSnapshot(userId, item), journal.after)
-	if (applied && item.tmdbId && item.mediaType)
-		await recordBadgeActivity(userId, [
-			{
-				type: item.mediaType,
-				id: item.tmdbId,
-				source: "import",
-				at: Date.parse(journal.stamp),
-				previous: journal.before.score ?? null,
-				score: journal.after.score ?? null,
-				imported: true,
-				token: importId + ":" + item.index,
-			},
-		])
+	if (applied) await saveActivity(journal)
 	return applied ? (journal.before.exists ? "updated" : "added") : "failed"
 }
 

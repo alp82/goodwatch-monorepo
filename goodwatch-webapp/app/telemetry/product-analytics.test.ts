@@ -186,3 +186,20 @@ test("profile refreshes are bounded and changes update the same account without 
 		process.env = env
 	}
 })
+test("badge summaries cannot inherit title, score, identity or referral details", () => {
+	const event = withProductContext({ tmdb_id: 55, watch_id: "private" }, () =>
+		productEnvelope("member", "badge step reached", {
+			step: 2,
+			badge: "scoring-scores",
+			score: 7,
+			previous_score: 6,
+			tmdb_id: 33,
+			batch_id: "private",
+			source: "private",
+		}),
+	)
+	assert.equal(event.properties.step, 2)
+	for (const key of ["tmdb_id", "watch_id", "batch_id", "score", "previous_score"])
+		assert.equal(event.properties[key], undefined)
+	assert.equal(event.properties.source, "server")
+})

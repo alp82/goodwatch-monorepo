@@ -1,3 +1,4 @@
+import { schedule } from "../badges/record.server.ts"
 import { FOLLOW_LIMIT, FOLLOW_WINDOWS, PAIR_WINDOWS, followStateOf } from "~/domain/community"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { execute, query } from "~/utils/crate"
@@ -72,6 +73,10 @@ async function change(me: SessionMember, handle: string, on: boolean) {
 			await refreshFollows()
 			if (blocked) missing()
 			full()
+		}
+		if (inserted.rowcount) {
+			schedule(me.id)
+			schedule(other)
 		}
 		if (inserted.rowcount) captureProductEvent(me.id, "member followed")
 	} else {

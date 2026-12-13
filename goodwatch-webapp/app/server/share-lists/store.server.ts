@@ -1,3 +1,4 @@
+import { schedule } from "../badges/record.server.ts"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 // Share lists and public profiles in Crate (doc.user_list, doc.user_profile, doc.user_handle).
 // Every write validates its input and checks ownership; reads right after a write refresh the table first,
@@ -21,12 +22,7 @@ import {
 	TITLE_MAX_LENGTH,
 } from "~/ui/share-card/model"
 import { execute, query } from "~/utils/crate"
-import {
-	HANDLE_MAX,
-	handleFromText,
-	handleProblem,
-	normalizeHandle,
-} from "~/utils/handles"
+import { HANDLE_MAX, handleFromText, handleProblem, normalizeHandle } from "~/utils/handles"
 
 import {
 	LIST_COLUMNS,
@@ -50,12 +46,7 @@ export {
 	getProfileByUserId,
 	resetListView,
 } from "./view.server"
-export {
-	HANDLE_MAX,
-	HANDLE_MIN,
-	handleProblem,
-	normalizeHandle,
-} from "~/utils/handles"
+export { HANDLE_MAX, HANDLE_MIN, handleProblem, normalizeHandle } from "~/utils/handles"
 
 export type Visibility = "public" | "unlisted" | "private"
 export interface ListCollection {
@@ -114,16 +105,11 @@ export class ShareListError extends Error {
 /** Lists are published under the owner's handle, so every write that shares one needs a claimed handle first. */
 async function requireHandle(userId: string) {
 	if (!(await getProfileByUserId(userId)))
-		throw new ShareListError(
-			403,
-			"Choose your handle before you share lists.",
-			"handle_required",
-		)
+		throw new ShareListError(403, "Choose your handle before you share lists.", "handle_required")
 }
 
 // Crate's client types its parameters narrowly; list items are objects.
-const run = (sql: string, params: unknown[]) =>
-	execute(sql, params as (string | number | Date)[])
+const run = (sql: string, params: unknown[]) => execute(sql, params as (string | number | Date)[])
 const select = <T extends {}>(sql: string, params: unknown[]) =>
 	query<T>(sql, params as (string | number | Date)[])
 
@@ -153,40 +139,28 @@ export function contentHash(
 	return createHash("sha256").update(content).digest("base64url").slice(0, 12)
 }
 
-const clean = (text: unknown) =>
-	typeof text === "string" ? text.replace(/\s+/g, " ").trim() : ""
+const clean = (text: unknown) => (typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "")
 
 /** Checks and normalizes a list, including that every title exists in the catalog. */
 export async function validateList(input: ShareListInput) {
 	const title =
-		input.collection && typeof input.title === "string"
-			? input.title.trim()
-			: clean(input.title)
+		input.collection && typeof input.title === "string" ? input.title.trim() : clean(input.title)
 	if (!title) throw new ShareListError(400, "Give the list a title.")
 	if (title.length > (input.collection ? 1000 : TITLE_MAX_LENGTH))
 		throw new ShareListError(
 			400,
 			`Titles can be up to ${input.collection ? 1000 : TITLE_MAX_LENGTH} characters.`,
 		)
-	if (!isDesignKey(input.design))
-		throw new ShareListError(400, "Unknown card design.")
-	if (!isThemeKey(input.theme))
-		throw new ShareListError(400, "Unknown color theme.")
-	const promptId =
-		input.promptId && isPromptId(input.promptId) ? input.promptId : null
+	if (!isDesignKey(input.design)) throw new ShareListError(400, "Unknown card design.")
+	if (!isThemeKey(input.theme)) throw new ShareListError(400, "Unknown color theme.")
+	const promptId = input.promptId && isPromptId(input.promptId) ? input.promptId : null
 	const visibility = input.visibility ?? "public"
-	if (
-		visibility !== "public" &&
-		visibility !== "unlisted" &&
-		visibility !== "private"
-	)
+	if (visibility !== "public" && visibility !== "unlisted" && visibility !== "private")
 		throw new ShareListError(400, "Unknown visibility.")
 
 	if (
 		!Array.isArray(input.items) ||
-		(input.collection
-			? input.items.length > 50_000
-			: input.items.length !== LIST_SIZE)
+		(input.collection ? input.items.length > 50_000 : input.items.length !== LIST_SIZE)
 	)
 		throw new ShareListError(
 			400,
@@ -195,13 +169,9 @@ export async function validateList(input: ShareListInput) {
 				: `A list has exactly ${LIST_SIZE} titles.`,
 		)
 	const items = input.items.map((key) => parseTitleKey(String(key)))
-	if (items.some((item) => !item))
-		throw new ShareListError(400, "Unknown title.")
+	if (items.some((item) => !item)) throw new ShareListError(400, "Unknown title.")
 	const entries = items as ListEntry[]
-	if (
-		!input.collection &&
-		new Set(entries.map(entryKey)).size !== entries.length
-	)
+	if (!input.collection && new Set(entries.map(entryKey)).size !== entries.length)
 		throw new ShareListError(400, "Each title can appear once.")
 	const found = await resolveCardTitles(entries)
 	if (found.length !== entries.length)
@@ -220,9 +190,7 @@ export async function validateList(input: ShareListInput) {
 			(input.collection.notes !== undefined &&
 				(typeof input.collection.notes !== "object" ||
 					input.collection.notes === null ||
-					Object.values(input.collection.notes).some(
-						(value) => typeof value !== "string",
-					))))
+					Object.values(input.collection.notes).some((value) => typeof value !== "string"))))
 	)
 		throw new ShareListError(400, "Invalid list notes.")
 	let collection = input.collection
@@ -246,15 +214,12 @@ const refreshLists = () => run("REFRESH TABLE doc.user_list", [])
 async function ownedList(userId: string, id: string) {
 	const list = await getList(id)
 	if (!list) throw new ShareListError(404, "This list doesn't exist.")
-	if (list.userId !== userId)
-		throw new ShareListError(403, "Only the list's owner can change it.")
+	if (list.userId !== userId) throw new ShareListError(403, "Only the list's owner can change it.")
 	return list
 }
 
 export async function listsByUser(userId: string): Promise<ListOverview[]> {
-	const rows = await readListRows<
-		ListRow & { item_count: number; is_collection: boolean }
-	>(
+	const rows = await readListRows<ListRow & { item_count: number; is_collection: boolean }>(
 		`SELECT ${LIST_OVERVIEW_COLUMNS} FROM doc.user_list WHERE user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 200`,
 		[userId],
 	)
@@ -279,13 +244,10 @@ export async function createList(
 ): Promise<ShareList> {
 	if (input.visibility !== "private") await requireHandle(userId)
 	const valid = await validateList(input)
-	const remixedFrom = input.remixedFrom
-		? ((await getList(input.remixedFrom))?.id ?? null)
-		: null
+	const remixedFrom = input.remixedFrom ? ((await getList(input.remixedFrom))?.id ?? null) : null
 	const now = new Date()
 	const id = options.id ?? newListId()
-	if (!/^[0-9A-Za-z]{10}$/.test(id))
-		throw new ShareListError(400, "Invalid list ID.")
+	if (!/^[0-9A-Za-z]{10}$/.test(id)) throw new ShareListError(400, "Invalid list ID.")
 	const hash = contentHash(valid)
 	if (options.id) {
 		const existing = await getList(id)
@@ -319,6 +281,7 @@ export async function createList(
 		await resetListView(id)
 	}
 	const saved = (await getList(id)) as ShareList
+	if (saved) schedule(userId)
 	if (saved)
 		captureProductEvent(userId, "list saved", {
 			list_id: id,
@@ -335,21 +298,15 @@ export async function updateList(
 	options: { expectedContentHash?: string; expectedUpdatedAt?: string } = {},
 ): Promise<ShareList> {
 	const current = await ownedList(userId, id)
-	if ((input.visibility ?? current.visibility) !== "private")
-		await requireHandle(userId)
+	if ((input.visibility ?? current.visibility) !== "private") await requireHandle(userId)
 	if (
 		options.expectedContentHash !== undefined &&
 		current.contentHash !== options.expectedContentHash
 	)
-		throw new ShareListError(
-			409,
-			"The list changed. Read it again before editing.",
-		)
+		throw new ShareListError(409, "The list changed. Read it again before editing.")
 	const valid = await validateList({
 		...input,
-		...(current.collection
-			? { collection: input.collection ?? current.collection }
-			: {}),
+		...(current.collection ? { collection: input.collection ?? current.collection } : {}),
 		visibility: input.visibility ?? current.visibility,
 	})
 	// MCP edits keep the five-title invariant without overwriting an intervening site or MCP edit.
@@ -375,10 +332,7 @@ export async function updateList(
 			(options.expectedUpdatedAt !== undefined &&
 				new Date(row.updated_at).toISOString() !== options.expectedUpdatedAt)
 		)
-			throw new ShareListError(
-				409,
-				"The list changed. Read it again before editing.",
-			)
+			throw new ShareListError(409, "The list changed. Read it again before editing.")
 		version = row
 	}
 	try {
@@ -400,15 +354,13 @@ export async function updateList(
 			],
 		)
 		if (result.rowcount !== 1 && options.expectedContentHash !== undefined)
-			throw new ShareListError(
-				409,
-				"The list changed. Read it again before editing.",
-			)
+			throw new ShareListError(409, "The list changed. Read it again before editing.")
 		await refreshLists()
 	} finally {
 		await resetListView(id)
 	}
 	const saved = (await getList(id)) as ShareList
+	if (saved) schedule(userId)
 	if (saved)
 		captureProductEvent(userId, "list saved", {
 			list_id: id,
@@ -423,11 +375,7 @@ export async function setListVisibility(
 	id: string,
 	visibility: Visibility,
 ): Promise<ShareList> {
-	if (
-		visibility !== "public" &&
-		visibility !== "unlisted" &&
-		visibility !== "private"
-	)
+	if (visibility !== "public" && visibility !== "unlisted" && visibility !== "private")
 		throw new ShareListError(400, "Unknown visibility.")
 	if (visibility !== "private") await requireHandle(userId)
 	await ownedList(userId, id)
@@ -441,6 +389,7 @@ export async function setListVisibility(
 		await resetListView(id)
 	}
 	const saved = (await getList(id)) as ShareList
+	if (saved) schedule(userId)
 	if (saved)
 		captureProductEvent(userId, "list saved", {
 			list_id: id,
@@ -477,10 +426,7 @@ export async function deleteList(
 			row.content_hash !== guard.contentHash ||
 			row.visibility !== guard.visibility
 		)
-			throw new ShareListError(
-				409,
-				"This list changed after import. Undo kept it.",
-			)
+			throw new ShareListError(409, "This list changed after import. Undo kept it.")
 		version = row
 	}
 	const now = new Date()
@@ -490,12 +436,8 @@ export async function deleteList(
 			[now, now, id, ...(version ? [version.seq, version.term] : [userId])],
 		)
 		if (guard && deleted.rowcount !== 1)
-			throw new ShareListError(
-				409,
-				"This list changed after import. Undo kept it.",
-			)
-		if (deleted.rowcount)
-			captureProductEvent(userId, "list deleted", { list_id: id })
+			throw new ShareListError(409, "This list changed after import. Undo kept it.")
+		if (deleted.rowcount) captureProductEvent(userId, "list deleted", { list_id: id })
 		await refreshLists()
 	} finally {
 		await resetListView(id)
@@ -506,12 +448,8 @@ export async function deleteList(
 export const UNDO_DELETE_MS = 10 * 60 * 1000
 
 /** Undoes a recent delete. Only the owner can, and only within UNDO_DELETE_MS. */
-export async function restoreList(
-	userId: string,
-	id: string,
-): Promise<ShareList> {
-	if (!/^[0-9A-Za-z]{10}$/.test(id))
-		throw new ShareListError(404, "This list doesn't exist.")
+export async function restoreList(userId: string, id: string): Promise<ShareList> {
+	if (!/^[0-9A-Za-z]{10}$/.test(id)) throw new ShareListError(404, "This list doesn't exist.")
 	await requireHandle(userId)
 	try {
 		await run(
@@ -544,10 +482,7 @@ async function handleOwner(handle: string): Promise<string | null> {
 }
 
 /** Whether someone else has the handle. Deleted accounts keep theirs. */
-export async function isHandleTaken(
-	handle: string,
-	userId?: string,
-): Promise<boolean> {
+export async function isHandleTaken(handle: string, userId?: string): Promise<boolean> {
 	const owner = await handleOwner(handle)
 	return owner !== null && owner !== userId
 }
@@ -560,9 +495,7 @@ export async function suggestHandle(
 	userId: string,
 	candidates: (string | null | undefined)[],
 ): Promise<string | null> {
-	const bases = [
-		...new Set(candidates.map(handleFromText).filter((h): h is string => !!h)),
-	]
+	const bases = [...new Set(candidates.map(handleFromText).filter((h): h is string => !!h))]
 	for (const base of bases) {
 		for (const suffix of ["", "2", "3", "4", "5", "6", "7", "8", "9"]) {
 			const handle = `${base.slice(0, HANDLE_MAX - suffix.length)}${suffix}`
@@ -577,10 +510,7 @@ export async function suggestHandle(
  * Claims the person's handle. It can be claimed once: someone who already has a handle gets 409, unless they claim
  * the same one again. Exactly one of two people claiming the same handle at once succeeds.
  */
-export async function claimHandle(
-	userId: string,
-	rawHandle: string,
-): Promise<Profile> {
+export async function claimHandle(userId: string, rawHandle: string): Promise<Profile> {
 	const handle = normalizeHandle(rawHandle)
 	const problem = handleProblem(handle)
 	if (problem) throw new ShareListError(400, problem)
@@ -588,10 +518,7 @@ export async function claimHandle(
 	const current = await getProfileByUserId(userId)
 	if (current) {
 		if (current.handle === handle) return current
-		throw new ShareListError(
-			409,
-			"Your handle is already set and can't be changed.",
-		)
+		throw new ShareListError(409, "Your handle is already set and can't be changed.")
 	}
 
 	const now = new Date()
@@ -644,10 +571,7 @@ export async function deleteAccountData(userId: string): Promise<void> {
 			"UPDATE doc.user_handle SET deleted_at = ? WHERE user_id = ? AND deleted_at IS NULL",
 			[now, userId],
 		)
-		await run(
-			"REFRESH TABLE doc.user_list, doc.user_profile, doc.user_handle",
-			[],
-		)
+		await run("REFRESH TABLE doc.user_list, doc.user_profile, doc.user_handle", [])
 	} finally {
 		await Promise.all(ids.map(({ id }) => resetListView(id)))
 		await resetProfileViews(userId)

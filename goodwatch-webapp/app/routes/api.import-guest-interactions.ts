@@ -130,7 +130,7 @@ async function saveJournal(
 }
 async function persistChange(userId: string, c: Change, transferId: string) {
 	return withProductContext({ origin: "guest_transfer", batch_id: transferId }, async () => {
-		await persistChangeStored(userId, c)
+		await persistChangeStored(userId, c, transferId)
 		if (c.kind === "score" || c.kind === "plan")
 			captureProductEvent(
 				userId,
@@ -147,7 +147,7 @@ async function persistChange(userId: string, c: Change, transferId: string) {
 			)
 	})
 }
-async function persistChangeStored(userId: string, c: Change) {
+async function persistChangeStored(userId: string, c: Change, transferId: string) {
 	if (c.kind === "country" || c.kind === "services") {
 		const key = c.kind === "country" ? "country_default" : "streaming_providers_default"
 		const current = await setting(userId, key)
@@ -259,14 +259,15 @@ async function persistChangeStored(userId: string, c: Change) {
 		read,
 		(rows) => !!rows[0] && (c.kind !== "score" || String(rows[0].score) === c.value),
 	)
-	if (c.kind === "score" && c.media_type && String(current?.score) !== c.value)
+	if (c.kind === "score" && c.media_type && c.before !== c.value)
 		await recordBadgeActivity(userId, [
 			{
 				type: c.media_type,
 				id,
 				source: "guest",
 				score: Number(c.value),
-				previous: current?.score ?? null,
+				previous: c.before === null ? null : Number(c.before),
+				token: transferId + ":" + c.id,
 				at: Date.now(),
 			},
 		])

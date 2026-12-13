@@ -1,0 +1,240 @@
+import { createHash } from "node:crypto"
+import { badges, ladder, measuredTier, tiers } from "~/domain/badges"
+import { isOptedOut } from "~/domain/profile"
+import { getProfileSettings } from "~/server/profile/settings.server"
+import { captureProductEvent } from "~/telemetry/product-analytics.server"
+import { getRedisCluster } from "~/utils/cache"
+import { execute, query, insertRows } from "~/utils/crate"
+import { history } from "./history.server"
+import { DAY } from "./rules"
+
+type Account = { id: string; createdAt: Date; emailVerified?: boolean }
+const cohortKey = (id: string) => createHash("sha256").update(id).digest("hex")
+async function accountById(id: string) {
+	const { getBetterAuth } = await import("~/server/auth/runtime.server")
+	const { adapter } = await (await getBetterAuth()).$context
+	return adapter.findOne<Account>({
+		model: "user",
+		where: [{ field: "id", value: id }],
+		select: ["id", "createdAt", "emailVerified"],
+	})
+}
+type Generation = { cohort: string; launched_at: Date }
+const generation = async () =>
+	(
+		await query<Generation>(
+			"SELECT cohort,launched_at FROM doc.badge_generation WHERE name='launch'",
+		)
+	)[0]
+
+/** Step keys are immutable. Reaching the same step from the queue and reconciliation has one winner. */
+export async function evaluateBadges(
+	user: string,
+	account?: Account,
+	early = false,
+	verified?: Set<string>,
+) {
+	const redis = getRedisCluster()
+	if (!redis) return []
+	const lock = "badges:user:" + user
+	const token = crypto.randomUUID()
+	if (!(await redis.set(lock, token, "EX", 300, "NX"))) return []
+	try {
+		const [state] = await query<{ created_at: Date; inbox_line: string | null }>(
+			"SELECT created_at,inbox_line FROM doc.user_badge_launch WHERE user_id=?",
+			[user],
+		)
+		const launch = state ? null : await generation()
+		if (!state && !account) {
+			if (!launch) return []
+			const current = await accountById(user)
+			if (!current) return []
+			account = current
+			early = new Set<string>(JSON.parse(launch.cohort)).has(cohortKey(user))
+		}
+		const created = state?.created_at ?? account!.createdAt
+		const historical = !state && (!launch || +new Date(created) <= +new Date(launch.launched_at))
+		const start = new Date()
+		const { counts, quiet, active, bulk } = await history(
+			user,
+			+new Date(created),
+			early,
+			async (id) => (verified ? verified.has(id) : !!(await accountById(id))?.emailVerified),
+		)
+		for (const minute of bulk) {
+			const bounds = [user, new Date(minute * 60000), new Date((minute + 1) * 60000)]
+			await execute(
+				"UPDATE doc.user_badge_step SET by_import=true,seen_at=reached_at WHERE user_id=? AND reached_at>=? AND reached_at<? AND by_import=false",
+				bounds,
+			)
+			await execute(
+				"UPDATE doc.user_badge_activity SET by_import=true WHERE user_id=? AND logged_at>=? AND logged_at<? AND by_import=false",
+				bounds,
+			)
+		}
+		const existing = await query<{ badge: string; step: number; have: number }>(
+			"SELECT badge,step,have FROM doc.user_badge WHERE user_id=? LIMIT 500",
+			[user],
+		)
+		const old = new Map(existing.map((b) => [b.badge, b]))
+		const settings = await getProfileSettings(user)
+		const reached = []
+		let earned = false
+		for (const b of badges) {
+			const prior = old.get(b.id)
+			const count = counts[b.id]
+			if (!count?.have || (historical && b.backfill === "none")) continue
+			const steps = ladder(b, count.have).filter((s) => s.goal <= count.have)
+			const from = prior?.step ?? 0
+			earned ||= steps.length > 0
+			if (count.have <= (prior?.have ?? 0) && steps.length <= from) continue
+			const byImport =
+				quiet ||
+				b.id.endsWith("-memories") ||
+				["apps-home-library", "apps-all-together"].includes(b.id)
+			for (let i = from; i < steps.length; i++) {
+				const step = i + 1
+				const result = await insertRows(
+					"user_badge_step",
+					["user_id", "badge", "step", "reached_at", "seen_at", "by_import"],
+					[[user, b.id, step, start, historical || byImport ? start : null, byImport]],
+					{ conflict: ["user_id", "badge", "step"] },
+				)
+				if (!result.rowcount || historical) continue
+				const entry = {
+					badge: b.id,
+					step,
+					rarity: steps[i].rarity,
+					family: b.family,
+					by_import: byImport,
+				}
+				if (!byImport) reached.push(entry)
+				if (
+					settings.badgeNoticeSeen &&
+					settings.visibility.badges === "everyone" &&
+					!isOptedOut(settings.visibility)
+				)
+					captureProductEvent(user, "badge step reached", {
+						...entry,
+						badge: b.secret ? "secret" : b.id,
+					})
+			}
+			const titles = steps.length > from ? count.titles : []
+			await execute(
+				`INSERT INTO doc.user_badge (user_id,badge,have,step,titles,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT (user_id,badge) DO UPDATE SET have=excluded.have,step=excluded.step,${steps.length > from ? "titles=excluded.titles," : ""}updated_at=excluded.updated_at`,
+				[user, b.id, count.have, Math.max(steps.length, from), titles as unknown as string, start],
+			)
+		}
+		await execute(
+			"INSERT INTO doc.user_badge_launch (user_id,created_at,active,inbox_line) VALUES (?,?,?=1,NULLIF(?,'')) ON CONFLICT (user_id) DO UPDATE SET active=excluded.active",
+			[user, new Date(created), Number(active), historical && earned ? "Your badges are here" : ""],
+		)
+		// Leave writes in the current minute pending until bulk classification is final.
+		const before = new Date(Math.floor(+start / 60000) * 60000)
+		await execute(
+			"UPDATE doc.user_badge_activity SET processed_at=? WHERE user_id=? AND processed_at IS NULL AND logged_at<?",
+			[start, user, before],
+		)
+		return reached
+	} finally {
+		await redis.eval(
+			"if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) end return 0",
+			1,
+			lock,
+			token,
+		)
+	}
+}
+async function rarity(now: Date, launch: Date) {
+	await execute("REFRESH TABLE doc.user_badge_launch,doc.user_badge_step")
+	const [members] = await query<{ n: number }>(
+		"SELECT count(*) AS n FROM doc.user_badge_launch WHERE active=true",
+	)
+	const active = Number(members.n)
+	const rows = await query<{ badge: string; step: number; n: number }>(
+		"SELECT s.badge,s.step,count(*) AS n FROM doc.user_badge_step s JOIN doc.user_badge_launch m ON m.user_id=s.user_id WHERE m.active=true GROUP BY s.badge,s.step LIMIT 5000",
+	)
+	const counts = new Map(rows.map((r) => [r.badge + ":" + r.step, Number(r.n)]))
+	const review = new Date(launch)
+	review.setUTCMonth(review.getUTCMonth() + 3)
+	for (const b of badges) {
+		const years = Math.max(0, ...rows.filter((r) => r.badge === b.id).map((r) => r.step))
+		for (const [i, s] of ladder(b, years).entries()) {
+			const n = counts.get(b.id + ":" + (i + 1)) ?? 0
+			const pct = active && n >= 10 ? (100 * n) / active : null
+			const flag =
+				pct !== null && now >= review && Math.abs(measuredTier(pct) - tiers.indexOf(s.rarity)) >= 2
+			await execute(
+				"INSERT INTO doc.badge_rarity (badge,step,earners,active,percent,measured_at,needs_review) VALUES (?,?,?,?,?,?,?=1) ON CONFLICT (badge,step) DO UPDATE SET earners=excluded.earners,active=excluded.active,percent=excluded.percent,measured_at=excluded.measured_at,needs_review=excluded.needs_review",
+				[b.id, i + 1, n, active, pct ?? 0, now, Number(flag)],
+			)
+		}
+	}
+}
+async function nightly() {
+	const { getBetterAuth } = await import("~/server/auth/runtime.server")
+	const { adapter } = await (await getBetterAuth()).$context
+	const users = await adapter.findMany<Account>({
+		model: "user",
+		select: ["id", "createdAt", "emailVerified"],
+		limit: 10000,
+	})
+	users.sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt) || a.id.localeCompare(b.id))
+	const now = new Date()
+	if (!(await generation()))
+		await insertRows(
+			"badge_generation",
+			["name", "cohort", "launched_at"],
+			[["launch", JSON.stringify(users.slice(0, 1000).map((u) => cohortKey(u.id))), now]],
+			{ conflict: ["name"] },
+		)
+	const launch = await generation()
+	const early = new Set<string>(JSON.parse(launch.cohort))
+	const verified = new Set(users.filter((u) => u.emailVerified).map((u) => u.id))
+	let failures = 0
+	for (const u of users) {
+		try {
+			await evaluateBadges(u.id, u, early.has(cohortKey(u.id)), verified)
+		} catch {
+			failures++
+		}
+	}
+	if (failures) throw new Error("Incomplete badge recount")
+	await rarity(now, launch.launched_at)
+}
+async function drain() {
+	const redis = getRedisCluster()
+	if (!redis || !(await redis.set("badges:worker", "1", "EX", 20, "NX"))) return
+	const waiting = await query<{ user_id: string }>(
+		"SELECT DISTINCT user_id FROM doc.user_badge_activity WHERE processed_at IS NULL AND logged_at<? LIMIT 200",
+		[new Date(Date.now() - 60000)],
+	)
+	for (const row of waiting)
+		await evaluateBadges(row.user_id).catch(() =>
+			console.warn("Could not reconcile badge activity"),
+		)
+	const key = "badges:nightly:" + Math.floor(Date.now() / DAY)
+	if (!(await redis.get(key)) && (await redis.set(key + ":lock", "1", "EX", 3600, "NX"))) {
+		try {
+			await nightly()
+			await redis.setex(key, 172800, "1")
+		} catch {
+			await redis.expire(key + ":lock", 300)
+			throw new Error("Badge recount deferred")
+		}
+	}
+}
+import { installBadges } from "./record.server"
+import { record } from "./journal.server"
+export function startBadgeRefresh() {
+	installBadges({ write: record, evaluate: evaluateBadges })
+	if (
+		process.env.NODE_ENV !== "production" ||
+		!/^[a-f0-9]{40}$/.test(process.env.SOURCE_COMMIT ?? "")
+	)
+		return
+	setInterval(
+		() => drain().catch(() => console.warn("Badge refresh failed, will retry")),
+		30000,
+	).unref()
+}

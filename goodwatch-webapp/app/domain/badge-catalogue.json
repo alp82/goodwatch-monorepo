@@ -1,0 +1,4821 @@
+{
+	"tiers": ["Common", "Uncommon", "Rare", "Epic", "Legendary"],
+	"badges": [
+		{
+			"id": "feature-ready-to-stream",
+			"name": "Ready to stream",
+			"family": "feature",
+			"condition": "Set your country and choose your streaming services.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "feature-every-angle",
+			"name": "Every angle",
+			"family": "feature",
+			"condition": "Find a title you go on to score through each Discover tab.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-found-it",
+			"name": "Found it",
+			"family": "feature",
+			"condition": "Score titles you found using the Find field in Discover.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-in-plain-words",
+			"name": "In plain words",
+			"family": "feature",
+			"condition": "Log a watch for titles you found by describing what you wanted in a search.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-an-idea-first",
+			"name": "An idea first",
+			"family": "feature",
+			"condition": "Score titles you discovered by searching for a concept.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 150,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-in-the-mood",
+			"name": "In the mood",
+			"family": "feature",
+			"condition": "Log a watch for titles you picked with the Mood filter.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 250,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-common-threads",
+			"name": "Common threads",
+			"family": "feature",
+			"condition": "Score titles you found using the Theme filter.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-your-style",
+			"name": "My style",
+			"family": "feature",
+			"condition": "Score titles you found using the Style filter.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-trope-finder",
+			"name": "Trope finder",
+			"family": "feature",
+			"condition": "Log a watch for titles you found using the trope filter.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-something-like-this",
+			"name": "Something like this",
+			"family": "feature",
+			"condition": "Score titles you found using the Like filter in Discover.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 250,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-taste-dial",
+			"name": "Taste dial",
+			"family": "feature",
+			"condition": "Score titles you found after choosing a taste match range in Discover.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-right-at-home",
+			"name": "Feels like home",
+			"family": "feature",
+			"condition": "Log a watch for titles you found with Close to your taste.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 250,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-fresh-eyes",
+			"name": "Fresh eyes",
+			"family": "feature",
+			"condition": "Log your first watch of titles you found with Not seen yet.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 250,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-already-included",
+			"name": "Part of the deal",
+			"family": "feature",
+			"condition": "Log a watch for titles you found with On my services.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 250,
+					"rarity": "Epic"
+				},
+				{
+					"step": 500,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-just-enough-time",
+			"name": "Just enough time",
+			"family": "feature",
+			"condition": "Log a watch for movies you found by setting a runtime limit.",
+			"unit": "movies",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-time-and-place",
+			"name": "The right place at the right time",
+			"family": "feature",
+			"condition": "Score titles you found by combining a country and a decade in Discover.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 75,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-award-search",
+			"name": "Award search",
+			"family": "feature",
+			"condition": "Score titles you found with the awards filter in Discover.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-better-together",
+			"name": "Island explorer",
+			"family": "feature",
+			"condition": "Score titles you found on different Combination islands.",
+			"unit": "combinations",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-recipe-book",
+			"name": "Recipe book",
+			"family": "feature",
+			"condition": "Find and score a different title with each of several For you recipes.",
+			"unit": "recipes",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 8,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-familiar-stories",
+			"name": "That sounds familiar",
+			"family": "feature",
+			"condition": "Score titles you discovered through For you tropes.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-picked-for-you",
+			"name": "Handpicked",
+			"family": "feature",
+			"condition": "Log a watch for a Next pick from Watch next.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				},
+				{
+					"step": 365,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-wish-granted",
+			"name": "Wish granted",
+			"family": "feature",
+			"condition": "Log your first watch of titles you previously marked Want to See.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 250,
+					"rarity": "Epic"
+				},
+				{
+					"step": 500,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "feature-once-more",
+			"name": "Once more",
+			"family": "feature",
+			"condition": "Log another watch of titles you marked Want to rewatch.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "feature-a-better-fit",
+			"name": "A better fit",
+			"family": "feature",
+			"condition": "Use Not interested to refine your choices and then log a watch for another recommendation.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-another-time",
+			"name": "Another time",
+			"family": "feature",
+			"condition": "Come back and log a watch for titles you previously marked Not now.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-worth-the-wait",
+			"name": "Worth the wait",
+			"family": "feature",
+			"condition": "Log a watch for Wishlist titles you found in Newly available.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-just-landed",
+			"name": "It's here now",
+			"family": "feature",
+			"condition": "Log a watch for titles you discovered in Recently landed.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-new-arrivals",
+			"name": "Just arrived",
+			"family": "feature",
+			"condition": "Score titles you found on a New on page for one of your services.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-straight-to-watching",
+			"name": "Hit play",
+			"family": "feature",
+			"condition": "Open a title on a streaming service through GoodWatch and later log a watch.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 250,
+					"rarity": "Epic"
+				},
+				{
+					"step": 500,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-closer-look",
+			"name": "I'm different",
+			"family": "feature",
+			"condition": "Explore a title's fingerprint before logging your first watch of it.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-follow-a-trope",
+			"name": "Follow the white rabbit",
+			"family": "feature",
+			"condition": "Follow a trope from one title to its Browse page and score another title you find there.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-awards-trail",
+			"name": "And the badge goes to",
+			"family": "feature",
+			"condition": "Score titles you discovered through an award program, ceremony or category page.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-best-of-both",
+			"name": "Best of the best",
+			"family": "feature",
+			"condition": "Score titles you found on the Best-of lists, from both the movies and the shows list.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 2,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-follow-the-cast",
+			"name": "I know this guy",
+			"family": "feature",
+			"condition": "Follow a cast member from one title to another and log a watch of the new title.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-more-to-love",
+			"name": "More to love",
+			"family": "feature",
+			"condition": "Find a title you love through More like this on another title.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-see-the-pattern",
+			"name": "See the pattern",
+			"family": "feature",
+			"condition": "Open the Episode grid for a show you're Watching, then watch its Next episode.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-your-story-threads",
+			"name": "Untangled",
+			"family": "feature",
+			"condition": "Discover and score new titles through the tropes on your profile.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-member-picks",
+			"name": "Inspired",
+			"family": "feature",
+			"condition": "Log a watch for a different title you found through In members' share lists.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "feature-what-s-hot",
+			"name": "What's up",
+			"family": "feature",
+			"condition": "Score titles you discovered on Hot while they were trending.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 250,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "scoring-taste-ready",
+			"name": "Taste ready",
+			"family": "scoring",
+			"condition": "Score 5 titles you like to unlock your taste match.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "scoring-scores",
+			"name": "On a scale between zero and hype",
+			"family": "scoring",
+			"condition": "Score different titles to build your taste.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 10,
+					"rarity": "Common"
+				},
+				{
+					"step": 50,
+					"rarity": "Common"
+				},
+				{
+					"step": 100,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 250,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 500,
+					"rarity": "Rare"
+				},
+				{
+					"step": 1000,
+					"rarity": "Rare"
+				},
+				{
+					"step": 2000,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5000,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10000,
+					"rarity": "Epic"
+				},
+				{
+					"step": 20000,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 50000,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "scoring-full-range",
+			"name": "Full range",
+			"family": "scoring",
+			"condition": "Use 8 different scores across the titles you score.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "scoring-season-by-season",
+			"name": "Season by season",
+			"family": "scoring",
+			"condition": "Score a show and at least two of its seasons after seeing them.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "scoring-first-and-last",
+			"name": "Pilot to Final",
+			"family": "scoring",
+			"condition": "Score the opening and closing episodes of a season you have seen.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "scoring-second-thoughts",
+			"name": "Changed my mind",
+			"family": "scoring",
+			"condition": "Score a title after logging a second watch on a different date.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "scoring-filling-the-gaps",
+			"name": "Filling the gaps",
+			"family": "scoring",
+			"condition": "Return to My library to score Seen titles you had left without a score.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Rare"
+				},
+				{
+					"step": 500,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "taste-took-a-chance",
+			"name": "Risky click",
+			"family": "taste",
+			"condition": "Score titles that had a taste match below 60% for you when you scored them.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "taste-happy-surprise",
+			"name": "Happy surprise",
+			"family": "taste",
+			"condition": "Give an 8 or higher to titles that had a taste match below 60% for you.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "taste-time-traveler",
+			"name": "Time traveler",
+			"family": "taste",
+			"condition": "Score titles from different decades.",
+			"unit": "decades",
+			"secret": false,
+			"steps": [
+				{
+					"step": 4,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 6,
+					"rarity": "Rare"
+				},
+				{
+					"step": 8,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-around-the-world",
+			"name": "All you can fly",
+			"family": "taste",
+			"condition": "Score titles from different production countries.",
+			"unit": "countries",
+			"secret": false,
+			"steps": [
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-genre-hopper",
+			"name": "Genre hopper",
+			"family": "taste",
+			"condition": "Find titles you like across different genres.",
+			"unit": "genres",
+			"secret": false,
+			"steps": [
+				{
+					"step": 6,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-many-sides",
+			"name": "Like onions, I have layers",
+			"family": "taste",
+			"condition": "Find a new title you like through different taste groups on your Taste page.",
+			"unit": "taste groups",
+			"secret": false,
+			"steps": [
+				{
+					"step": 2,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 4,
+					"rarity": "Rare"
+				},
+				{
+					"step": 6,
+					"rarity": "Rare"
+				},
+				{
+					"step": 8,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "taste-know-your-taste",
+			"name": "Know my taste",
+			"family": "taste",
+			"condition": "Explore your taste portrait and taste fingerprint, then score a title you discovered through your taste.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "taste-just-my-thing",
+			"name": "Just my thing",
+			"family": "taste",
+			"condition": "Give an 8 or higher to titles that had a taste match of at least 90% for you.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "taste-your-own-call",
+			"name": "Why is everyone hating",
+			"family": "taste",
+			"condition": "Score titles at least 3 points above their GoodWatch score, as You vs everyone shows them.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				},
+				{
+					"step": 100,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "taste-hidden-gems",
+			"name": "Hidden gem",
+			"family": "taste",
+			"condition": "Give an 8 or higher to titles with fewer than 10,000 votes on every source.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				},
+				{
+					"step": 100,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 500,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "taste-every-feeling",
+			"name": "Every feeling",
+			"family": "taste",
+			"condition": "Find a different title you like for each of several moods.",
+			"unit": "moods",
+			"secret": false,
+			"steps": [
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 13,
+					"rarity": "Rare"
+				},
+				{
+					"step": 16,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-big-ideas",
+			"name": "Big ideas",
+			"family": "taste",
+			"condition": "Find a different title you like for each of several themes.",
+			"unit": "themes",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 6,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 14,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-different-approaches",
+			"name": "Different approaches",
+			"family": "taste",
+			"condition": "Find a different title you like for each of several styles.",
+			"unit": "styles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 8,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-story-explorer",
+			"name": "Story explorer",
+			"family": "taste",
+			"condition": "Find a different title you like for each of many different tropes.",
+			"unit": "tropes",
+			"secret": false,
+			"steps": [
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				},
+				{
+					"step": 250,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 500,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-many-voices",
+			"name": "Many voices",
+			"family": "taste",
+			"condition": "Score titles in different original languages.",
+			"unit": "languages",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				},
+				{
+					"step": 75,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-short-and-long",
+			"name": "Length doesn't matter",
+			"family": "taste",
+			"condition": "Score both a movie under 75 minutes and a movie at least three hours long.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-true-stories",
+			"name": "True stories",
+			"family": "taste",
+			"condition": "Find documentaries you like from different production countries.",
+			"unit": "countries",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-silent-stories",
+			"name": "Sound of Silence",
+			"family": "taste",
+			"condition": "Score movies released before 1928.",
+			"unit": "movies",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-winners-circle",
+			"name": "Winners circle",
+			"family": "taste",
+			"condition": "Score a different winning title from each of several award programs.",
+			"unit": "award programs",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 20,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-through-the-years",
+			"name": "Through the years",
+			"family": "taste",
+			"condition": "Score titles from at least five different decades within the same production country.",
+			"unit": "countries",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "taste-two-ways",
+			"name": "Two faces",
+			"family": "taste",
+			"condition": "Find both a movie and a show you like in each of several genres.",
+			"unit": "genres",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 6,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 15,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "shows-saw-it-through",
+			"name": "Saw it through",
+			"family": "shows",
+			"condition": "Bring a show to Seen by watching its last aired episode.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "shows-the-long-haul",
+			"name": "The long haul",
+			"family": "shows",
+			"condition": "Bring a show with at least 100 aired episodes to Seen by watching its last aired episode.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "shows-back-on-track",
+			"name": "Back on track",
+			"family": "shows",
+			"condition": "Bring a show that was On hold to Seen.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "shows-episode-by-episode",
+			"name": "One by one",
+			"family": "shows",
+			"condition": "Track every regular episode of a season individually as you go.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "shows-caught-up",
+			"name": "Caught up",
+			"family": "shows",
+			"condition": "Reach Caught up on shows that still have more episodes to come.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "shows-another-pass",
+			"name": "Comfort watch",
+			"family": "shows",
+			"condition": "Use Watch again and bring a second pass of a show to Seen.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "shows-picking-up",
+			"name": "Picking up",
+			"family": "shows",
+			"condition": "Return to a show through Pick up in My shows and track a new episode.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "shows-welcome-back",
+			"name": "Welcome back",
+			"family": "shows",
+			"condition": "Track a new season of a show that was in Waiting for episodes.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "shows-clear-choices",
+			"name": "Priorities, priorities",
+			"family": "shows",
+			"condition": "Set a show you started to Dropped and continue tracking another show you want to see.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "shows-short-stories",
+			"name": "Quick and intense",
+			"family": "shows",
+			"condition": "Bring a show with one season and at most 10 episodes that has ended to Seen by tracking all its regular episodes.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "shows-through-every-season",
+			"name": "Through every season",
+			"family": "shows",
+			"condition": "Track every regular episode of a show with at least eight seasons in a single pass.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 3,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 10,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "words-in-your-words",
+			"name": "In my words",
+			"family": "words",
+			"condition": "Write reviews of at least 60 characters on different titles you score.",
+			"unit": "reviews",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				},
+				{
+					"step": 500,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "words-safe-to-read",
+			"name": "Safe to read",
+			"family": "words",
+			"condition": "Write reviews with a spoiler-free introduction and keep the spoilers covered.",
+			"unit": "reviews",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "words-episode-notes",
+			"name": "Episode notes",
+			"family": "words",
+			"condition": "Write a review with your score for an episode you have seen.",
+			"unit": "episodes",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				},
+				{
+					"step": 500,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "words-helpful-words",
+			"name": "Helpful words",
+			"family": "words",
+			"condition": "Write reviews that receive helpful reactions from different members.",
+			"unit": "reviews",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 100,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "words-worth-discovering",
+			"name": "Worth discovering",
+			"family": "words",
+			"condition": "Write reviews of lesser-known titles you love that receive helpful reactions.",
+			"unit": "reviews",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 15,
+					"rarity": "Epic"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "words-first-impressions",
+			"name": "Trendsetter",
+			"family": "words",
+			"condition": "Write the first public review on a title and receive a helpful reaction from another member.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				},
+				{
+					"step": 500,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 1000,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "lists-top-5",
+			"name": "My top 5",
+			"family": "lists",
+			"condition": "Make share lists with five titles each and keep them available.",
+			"unit": "share lists",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "lists-your-own-take",
+			"name": "My own take",
+			"family": "lists",
+			"condition": "Remix another member's share list and make at least two different picks.",
+			"unit": "share lists",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "lists-card-designer",
+			"name": "Card designer",
+			"family": "lists",
+			"condition": "Make share cards for different share lists using different card designs.",
+			"unit": "card designs",
+			"secret": false,
+			"steps": [
+				{
+					"step": 2,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "lists-in-color",
+			"name": "In color",
+			"family": "lists",
+			"condition": "Use different color themes when sharing cards for different lists.",
+			"unit": "color themes",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 7,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "lists-many-subjects",
+			"name": "Lots to talk about",
+			"family": "lists",
+			"condition": "Make share lists from different suggested topics with at least three fresh picks in each list.",
+			"unit": "topics",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 8,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "lists-a-good-list",
+			"name": "Good one",
+			"family": "lists",
+			"condition": "Have different members discover a title through your share lists and later log a watch.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 3,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 10,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-following-along",
+			"name": "Following along",
+			"family": "community",
+			"condition": "Follow members whose picks you later watch and score.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-worth-following",
+			"name": "Worth following",
+			"family": "community",
+			"condition": "Have members with a verified email and 10 scored titles follow you for at least a month.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Epic"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				},
+				{
+					"step": 150,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-good-company",
+			"name": "Good company",
+			"family": "community",
+			"condition": "Become friends with members and stay friends for a month.",
+			"unit": "friends",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 30,
+					"rarity": "Epic"
+				},
+				{
+					"step": 75,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-meet-the-neighbors",
+			"name": "Blind date",
+			"family": "community",
+			"condition": "Become friends with taste neighbors who share at least 15 scored titles with you.",
+			"unit": "neighbors",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-taste-twins",
+			"name": "Taste twins",
+			"family": "community",
+			"condition": "Become friends with a Taste twin who shares at least 50 scored titles with you.",
+			"unit": "friends",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-different-worlds",
+			"name": "Different worlds",
+			"family": "community",
+			"condition": "Score a title you found through a friend whose taste is Different worlds from yours.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-good-call",
+			"name": "Good call",
+			"family": "community",
+			"condition": "Score a title 8 or higher and have a member who follows you later give it 6 or higher.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				},
+				{
+					"step": 75,
+					"rarity": "Epic"
+				},
+				{
+					"step": 250,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-trusted-taste",
+			"name": "Trusted taste",
+			"family": "community",
+			"condition": "Make a good call for different members who follow you.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				},
+				{
+					"step": 75,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 200,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-trading-picks",
+			"name": "Trading picks",
+			"family": "community",
+			"condition": "Make a good call for a friend who makes a good call for you on a different title.",
+			"unit": "friends",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-gem-finder",
+			"name": "Multiplicator",
+			"family": "community",
+			"condition": "Make a good call on a hidden gem with fewer than 10,000 votes on every source.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 150,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-from-the-pulse",
+			"name": "From the pulse",
+			"family": "community",
+			"condition": "Watch and score titles you discovered through the member pulse.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-first-thoughts",
+			"name": "First thoughts",
+			"family": "community",
+			"condition": "Start an episode's first conversation and receive a reply from another member.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 75,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-conversation-starter",
+			"name": "Conversation starter",
+			"family": "community",
+			"condition": "Start a title conversation that draws replies from at least two different members.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-helpful-reply",
+			"name": "Thanks for the fish",
+			"family": "community",
+			"condition": "Have members react to your replies in title or episode conversations.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				},
+				{
+					"step": 150,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-back-and-forth",
+			"name": "Back and forth",
+			"family": "community",
+			"condition": "Have a conversation where you and another member each reply twice and both receive a reaction.",
+			"unit": "conversations",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-warm-welcome",
+			"name": "Warm welcome",
+			"family": "community",
+			"condition": "Reply to a new member's first comment and have them reply or react to you.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				},
+				{
+					"step": 150,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-made-a-friend",
+			"name": "Made a friend",
+			"family": "community",
+			"condition": "Become friends with a member you first met through a title or episode conversation.",
+			"unit": "friends",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-good-to-hear",
+			"name": "Good to hear",
+			"family": "community",
+			"condition": "Receive reactions from different members on your reviews, comments and activity.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 30,
+					"rarity": "Epic"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				},
+				{
+					"step": 300,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-new-perspective",
+			"name": "New perspective",
+			"family": "community",
+			"condition": "Receive a reaction from a member whose score on that title differs from yours by at least four points.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "community-good-catch",
+			"name": "Good catch",
+			"family": "community",
+			"condition": "Report incorrect title information that the GoodWatch team fixes.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				},
+				{
+					"step": 75,
+					"rarity": "Epic"
+				},
+				{
+					"step": 200,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "community-streaming-scout",
+			"name": "Streaming scout",
+			"family": "community",
+			"condition": "Help the GoodWatch team correct where a title is available to stream.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "community-episode-expert",
+			"name": "Episode expert",
+			"family": "community",
+			"condition": "Help the GoodWatch team correct episode information for different shows.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 15,
+					"rarity": "Epic"
+				},
+				{
+					"step": 40,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "community-fixed-it-together",
+			"name": "Fixed it together",
+			"family": "community",
+			"condition": "Report a problem that the GoodWatch team confirms and fixes in the app.",
+			"unit": "fixes",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "growth-bring-a-friend",
+			"name": "Bring a friend",
+			"family": "growth",
+			"condition": "Have a friend join GoodWatch through your taste link and score 10 titles.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				},
+				{
+					"step": 75,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-curious-friends",
+			"name": "Curious friends",
+			"family": "growth",
+			"condition": "Have new visitors use your taste link to score enough titles to see how your tastes compare.",
+			"unit": "visitors",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 30,
+					"rarity": "Epic"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				},
+				{
+					"step": 300,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-here-to-stay",
+			"name": "Here to stay",
+			"family": "growth",
+			"condition": "Invite members who return to score or log a watch in four different weeks after joining.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-friends-for-keeps",
+			"name": "Best buddies",
+			"family": "growth",
+			"condition": "Become friends with someone who joined through your taste link and stay friends for three months.",
+			"unit": "friends",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-pass-it-on",
+			"name": "Pass it on",
+			"family": "growth",
+			"condition": "Invite members who go on to bring another member to GoodWatch.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-shared-picks",
+			"name": "Shared picks",
+			"family": "growth",
+			"condition": "Have new visitors open your shared list card and explore one of its titles.",
+			"unit": "visitors",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				},
+				{
+					"step": 1000,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-inspired-to-join",
+			"name": "Inspired to join",
+			"family": "growth",
+			"condition": "Have visitors join through one of your share lists and score 10 titles.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				},
+				{
+					"step": 75,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-made-their-own",
+			"name": "Made their own",
+			"family": "growth",
+			"condition": "Have new members join through your share list and publish a Remix of it.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-badge-spotlight",
+			"name": "In the spotlight",
+			"family": "growth",
+			"condition": "Have new visitors open your badge card and explore your public profile.",
+			"unit": "visitors",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 30,
+					"rarity": "Epic"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				},
+				{
+					"step": 500,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-badge-invitation",
+			"name": "Look mum no TV",
+			"family": "growth",
+			"condition": "Have someone join through your badge card and score 10 titles.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-shared-memories",
+			"name": "Shared memories",
+			"family": "growth",
+			"condition": "Have new visitors open your Recap card and explore a title from your Recap.",
+			"unit": "visitors",
+			"secret": false,
+			"steps": [
+				{
+					"step": 3,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				},
+				{
+					"step": 1000,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-next-year-s-company",
+			"name": "Next year's company",
+			"family": "growth",
+			"condition": "Have new members join through your Recap card and score 10 titles.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 75,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-found-through-you",
+			"name": "Found through me",
+			"family": "growth",
+			"condition": "Have visitors discover GoodWatch through your public profile and join with 10 scored titles.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Epic"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				},
+				{
+					"step": 150,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-good-influence",
+			"name": "Good influence",
+			"family": "growth",
+			"condition": "Have someone join through your shared picks and later log a watch of one of those titles.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-new-voices",
+			"name": "New voice",
+			"family": "growth",
+			"condition": "Invite members who go on to write a review that another member reacts to.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "growth-growing-circle",
+			"name": "Growing circle",
+			"family": "growth",
+			"condition": "Invite members who each become friends with at least three other members besides you.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-room-host",
+			"name": "I'm your host tonight",
+			"family": "apps",
+			"condition": "Host a YepWatch room where at least two other people vote and reach a decision with you.",
+			"unit": "decisions",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 75,
+					"rarity": "Epic"
+				},
+				{
+					"step": 200,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "apps-count-me-in",
+			"name": "Count me in",
+			"family": "apps",
+			"condition": "Give a Yep to a title that becomes your room's watch pick.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "apps-roll-with-it",
+			"name": "Roll with it",
+			"family": "apps",
+			"condition": "Reach a decision with the YepWatch dice roll and log a watch of the pick.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "apps-room-friends",
+			"name": "Couch friends",
+			"family": "apps",
+			"condition": "Become friends on GoodWatch with members you first shared a YepWatch decision with.",
+			"unit": "friends",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Rare"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-guest-to-member",
+			"name": "Converted",
+			"family": "apps",
+			"condition": "Host a YepWatch guest who joins GoodWatch and scores 10 titles.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				},
+				{
+					"step": 75,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-we-chose-it",
+			"name": "Yep",
+			"family": "apps",
+			"condition": "Return to YepWatch decision history and log a watch of a past pick.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 75,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-all-in",
+			"name": "All in",
+			"family": "apps",
+			"condition": "Reach a YepWatch decision where all people gave the watch pick a Yep.",
+			"unit": "people",
+			"secret": false,
+			"steps": [
+				{
+					"step": 2,
+					"rarity": "Rare"
+				},
+				{
+					"step": 4,
+					"rarity": "Epic"
+				},
+				{
+					"step": 6,
+					"rarity": "Epic"
+				},
+				{
+					"step": 8,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 10,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "apps-discord-connected",
+			"name": "Discord connected",
+			"family": "apps",
+			"condition": "Link Discord with /link and use /rate or /seen for a title.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "apps-together-on-discord",
+			"name": "Together on Discord",
+			"family": "apps",
+			"condition": "Use /together to reach a watch pick with other Discord members.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 75,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-card-on-discord",
+			"name": "Card on Discord",
+			"family": "apps",
+			"condition": "Share a title through the GoodWatch bot that another linked Discord member then opens.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-server-host",
+			"name": "Server host",
+			"family": "apps",
+			"condition": "Use /setup in a Discord server where three other members go on to use GoodWatch.",
+			"unit": "servers",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-across-servers",
+			"name": "Across servers",
+			"family": "apps",
+			"condition": "Find a different title to watch through GoodWatch in each of several active Discord servers.",
+			"unit": "servers",
+			"secret": false,
+			"steps": [
+				{
+					"step": 2,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-discord-picks",
+			"name": "Discord picks",
+			"family": "apps",
+			"condition": "Log a watch of a title suggested to you by /discover or /similar.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 5,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-server-neighbors",
+			"name": "Server neighbors",
+			"family": "apps",
+			"condition": "Find a taste neighbor in Discord and become friends on GoodWatch.",
+			"unit": "friends",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-ai-connected",
+			"name": "AI connected",
+			"family": "apps",
+			"condition": "Connect GoodWatch to an AI app and use it to explore your taste or find a title.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "apps-in-conversation",
+			"name": "In conversation",
+			"family": "apps",
+			"condition": "Score titles through a connected AI app.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				},
+				{
+					"step": 10,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 50,
+					"rarity": "Rare"
+				},
+				{
+					"step": 200,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "apps-ai-picked-it",
+			"name": "AI picked it",
+			"family": "apps",
+			"condition": "Log a watch of a title an AI app found for you through GoodWatch.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 25,
+					"rarity": "Rare"
+				},
+				{
+					"step": 100,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-across-ai-apps",
+			"name": "Across AI apps",
+			"family": "apps",
+			"condition": "Use different connected AI apps to find titles you later watch and score.",
+			"unit": "AI apps",
+			"secret": false,
+			"steps": [
+				{
+					"step": 2,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 5,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-one-goodwatch",
+			"name": "GoodWatch everywhere",
+			"family": "apps",
+			"condition": "With one account, score a title on the web, reach a YepWatch decision on your phone, use the Discord bot and log a watch through an AI app.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "apps-movie-memories",
+			"name": "Movie memories",
+			"family": "apps",
+			"condition": "Bring scores or watches for at least 10 titles into GoodWatch from IMDb, Letterboxd or any other platform.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "apps-show-memories",
+			"name": "Show memories",
+			"family": "apps",
+			"condition": "Bring episode history for at least 5 shows into GoodWatch from Trakt, TV Time or any other platform.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "apps-home-library",
+			"name": "Home library",
+			"family": "apps",
+			"condition": "Bring watches for at least 10 titles into GoodWatch from Plex.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "apps-anime-memories",
+			"name": "Anime memories",
+			"family": "apps",
+			"condition": "Bring scores or watch history for at least 10 titles into GoodWatch from MyAnimeList or Kitsu.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "apps-carry-it-forward",
+			"name": "Join the club",
+			"family": "apps",
+			"condition": "Transfer your guest progress when you join and later score a new title with your account.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-yours-to-keep",
+			"name": "Mine to keep",
+			"family": "apps",
+			"condition": "Export your GoodWatch data after building a history of at least 10 titles.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Common"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "apps-all-together",
+			"name": "All together",
+			"family": "apps",
+			"condition": "Bring useful history from different apps into one GoodWatch account.",
+			"unit": "apps",
+			"secret": false,
+			"steps": [
+				{
+					"step": 2,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 8,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-week-by-week",
+			"name": "Week by week",
+			"family": "time",
+			"condition": "Score or log a watch of a different title each week for consecutive weeks.",
+			"unit": "weeks",
+			"secret": false,
+			"steps": [
+				{
+					"step": 4,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 8,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 12,
+					"rarity": "Rare"
+				},
+				{
+					"step": 16,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Rare"
+				},
+				{
+					"step": 24,
+					"rarity": "Epic"
+				},
+				{
+					"step": 28,
+					"rarity": "Epic"
+				},
+				{
+					"step": 32,
+					"rarity": "Epic"
+				},
+				{
+					"step": 36,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 40,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-every-month",
+			"name": "Every month",
+			"family": "time",
+			"condition": "Score a different title in every month of a calendar year.",
+			"unit": "years",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 2,
+					"rarity": "Epic"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 4,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 5,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-still-here",
+			"name": "Thanks for being here",
+			"family": "time",
+			"condition": "Stay a GoodWatch member and use your account in at least two months of each membership year.",
+			"unit": "years",
+			"secret": false,
+			"steps": [
+				{
+					"step": "every year",
+					"rarity": "Common from year 1, one tier up every 2 years, Legendary from year 8"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-as-it-airs",
+			"name": "As it airs",
+			"family": "time",
+			"condition": "Keep up with a show's new episodes in at least six different weeks while it airs.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 15,
+					"rarity": "Epic"
+				},
+				{
+					"step": 40,
+					"rarity": "Epic"
+				},
+				{
+					"step": 100,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-premiere-week",
+			"name": "Premiere week",
+			"family": "time",
+			"condition": "Watch a show's first episode within seven days of its premiere.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				},
+				{
+					"step": 150,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-finale-week",
+			"name": "Finale week",
+			"family": "time",
+			"condition": "Watch the last episode of a show that has ended within seven days of airing after keeping up with at least three earlier episodes.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Epic"
+				},
+				{
+					"step": 15,
+					"rarity": "Epic"
+				},
+				{
+					"step": 40,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-day-one",
+			"name": "Day one",
+			"family": "time",
+			"condition": "Watch a title on the day it becomes available on one of your services.",
+			"unit": "titles",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 20,
+					"rarity": "Epic"
+				},
+				{
+					"step": 50,
+					"rarity": "Epic"
+				},
+				{
+					"step": 150,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "time-cozy-winter",
+			"name": "Cozy winter",
+			"family": "time",
+			"condition": "Watch three different titles with the Cozy mood during one winter.",
+			"unit": "winters",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-scary-october",
+			"name": "Scary October",
+			"family": "time",
+			"condition": "Watch five different horror titles during October.",
+			"unit": "Octobers",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-summer-romance",
+			"name": "Summer romance",
+			"family": "time",
+			"condition": "Watch three different titles with the Romantic mood during one summer.",
+			"unit": "summers",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Uncommon"
+				},
+				{
+					"step": 3,
+					"rarity": "Rare"
+				},
+				{
+					"step": 5,
+					"rarity": "Rare"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-four-seasons",
+			"name": "Four seasons",
+			"family": "time",
+			"condition": "Watch a different title with a different mood in each season of the same year.",
+			"unit": "years",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 2,
+					"rarity": "Epic"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 4,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 5,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "time-year-after-year",
+			"name": "Year after year",
+			"family": "time",
+			"condition": "Return to the same show for new episodes in at least 3 different calendar years.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				},
+				{
+					"step": 3,
+					"rarity": "Epic"
+				},
+				{
+					"step": 10,
+					"rarity": "Epic"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "rare-world-of-stories",
+			"name": "World of stories",
+			"family": "rare",
+			"condition": "Score 2,000 different titles spanning at least 20 production countries.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "rare-thousand-episodes",
+			"name": "Thousands and thousands",
+			"family": "rare",
+			"condition": "Track different episodes across at least 25 shows.",
+			"unit": "episodes",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1000,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 2500,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 5000,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 10000,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "rare-three-times-through",
+			"name": "Many times",
+			"family": "rare",
+			"condition": "Bring a show with 20+ episodes to Seen across five separate passes with every aired episode tracked in each pass.",
+			"unit": "shows",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 3,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 10,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "rare-widely-appreciated",
+			"name": "Widely appreciated",
+			"family": "rare",
+			"condition": "Write a review that receives reactions from many different members.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 100,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 250,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-first-hundred",
+			"name": "Early adopter",
+			"family": "rare",
+			"condition": "Be one of the first 1000 GoodWatch members.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "rare-remix-favorite",
+			"name": "Remix favorite",
+			"family": "rare",
+			"condition": "Create a share list that different members Remix and publish.",
+			"unit": "members",
+			"secret": false,
+			"steps": [
+				{
+					"step": 10,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 100,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "rare-community-favorite",
+			"name": "Community favorite",
+			"family": "rare",
+			"condition": "Make a good call on one title for many different followers.",
+			"unit": "followers",
+			"secret": false,
+			"steps": [
+				{
+					"step": 25,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 50,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 100,
+					"rarity": "Legendary"
+				},
+				{
+					"step": 250,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-hidden-treasure",
+			"name": "Hidden treasure",
+			"family": "rare",
+			"condition": "Make good calls on 100 different hidden gems for at least 25 different followers.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-a-decade-together",
+			"name": "A decade together",
+			"family": "rare",
+			"condition": "Use GoodWatch in every month of 10 consecutive calendar years.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "rare-hundred-friends",
+			"name": "Friends",
+			"family": "rare",
+			"condition": "Stay friends with 100 different active members for at least a year.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-catalog-champion",
+			"name": "Catalog champion",
+			"family": "rare",
+			"condition": "Help the GoodWatch team fix information for 250 different titles across at least five years.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "partial"
+		},
+		{
+			"id": "rare-perfect-circle",
+			"name": "Perfect circle",
+			"family": "rare",
+			"condition": "Invite 25 members who each stay active on GoodWatch for at least a year.",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-full-circle",
+			"name": "Full circle",
+			"family": "rare",
+			"condition": "Watch a title you discovered through a Remix of your own share list.",
+			"unit": "",
+			"secret": true,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-a-welcome-surprise",
+			"name": "A welcome surprise",
+			"family": "rare",
+			"condition": "Become Taste twins with someone who first joined GoodWatch through your taste link after you share 50 scored titles.",
+			"unit": "",
+			"secret": true,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-the-long-way",
+			"name": "Do you remember when",
+			"family": "rare",
+			"condition": "Reach a YepWatch decision with a friend you met through a GoodWatch title conversation.",
+			"unit": "",
+			"secret": true,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-against-the-odds",
+			"name": "Against the odds",
+			"family": "rare",
+			"condition": "Reach a unanimous YepWatch decision with two friends who are both in Different worlds with you.",
+			"unit": "",
+			"secret": true,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-across-the-room",
+			"name": "Unlikely coincidence",
+			"family": "rare",
+			"condition": "Find a title through an AI app, choose it in a YepWatch room and score it, all on the same day.",
+			"unit": "",
+			"secret": true,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "none"
+		},
+		{
+			"id": "rare-leap-day",
+			"name": "Big leap",
+			"family": "rare",
+			"condition": "Log a watch dated February 29.",
+			"unit": "",
+			"secret": true,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "rare-exactly-a-year",
+			"name": "Exactly a year",
+			"family": "rare",
+			"condition": "Log another watch of a title exactly one calendar year after your first watch of it.",
+			"unit": "",
+			"secret": true,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "rare-from-the-beginning",
+			"name": "On the pulse of time",
+			"family": "rare",
+			"condition": "Track a show's first episode in its first week and, at least five years later, the last episode of the ended show in its final week.",
+			"unit": "",
+			"secret": true,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Legendary"
+				}
+			],
+			"backfill": "full"
+		},
+		{
+			"id": "community-coming-for-you",
+			"name": "Coming for you",
+			"family": "community",
+			"condition": "First reviewer for a title, includes a score",
+			"unit": "",
+			"secret": false,
+			"steps": [
+				{
+					"step": 1,
+					"rarity": "Rare"
+				}
+			],
+			"backfill": "partial"
+		}
+	]
+}

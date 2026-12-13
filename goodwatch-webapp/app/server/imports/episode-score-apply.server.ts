@@ -109,7 +109,25 @@ export async function applyImportedEpisodeScore(
 	}
 	const done = journal.before.exists ? "updated" : "added"
 	const now = await snapshot(userId, showId, journal.key)
-	if (same(now, journal.after)) return done
+	const saveActivity = async (journal: EpisodeScoreJournal) => {
+		await recordBadgeActivity(userId, [
+			{
+				type: "show",
+				id: showId,
+				part: journal.key,
+				source: "import",
+				at: Date.parse(journal.stamp),
+				previous: journal.before.score ?? null,
+				score: journal.after.score ?? null,
+				imported: true,
+				token: importId + ":" + item.index,
+			},
+		])
+	}
+	if (same(now, journal.after)) {
+		await saveActivity(journal)
+		return done
+	}
 	// Changed by the member between this row's journal and its write.
 	if (!same(now, journal.before)) return "kept"
 	const stamp = new Date(journal.stamp)
@@ -146,20 +164,7 @@ export async function applyImportedEpisodeScore(
 			] as Param[],
 		)
 	const applied = same(await snapshot(userId, showId, journal.key), journal.after)
-	if (applied)
-		await recordBadgeActivity(userId, [
-			{
-				type: "show",
-				id: showId,
-				part: journal.key,
-				source: "import",
-				at: stamp.getTime(),
-				previous: journal.before.score ?? null,
-				score: journal.after.score ?? null,
-				imported: true,
-				token: importId + ":" + item.index,
-			},
-		])
+	if (applied) await saveActivity(journal)
 	return applied ? done : "failed"
 }
 

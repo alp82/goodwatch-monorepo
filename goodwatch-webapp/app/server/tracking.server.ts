@@ -322,7 +322,7 @@ async function insertLog(userId: string, rows: readonly LogRow[], now: number) {
 				id: r.tmdb_id,
 				at: now,
 				watch: r.watch_id,
-				token: r.watch_id,
+				token: r.watch_id + ":" + now,
 				watchedAt: r.watched_at,
 				precision: r.watched_at_precision,
 				source: r.origin,
@@ -1058,6 +1058,9 @@ async function applyShowEventStored(
 				await finish(userId)
 				return refusal("That watch changed since.", stateOnly(before))
 			}
+			await recordBadgeActivity(userId, [
+				{ type: title.mediaType, id: title.tmdbId, at: now, watch: guard.watchId, source: "undo" },
+			])
 		}
 		await deleteLog(userId, guard ? deleteIds.filter((id) => id !== guard.watchId) : deleteIds)
 		// 5. The state row, which is also the lock: no row written means another action came in between.
@@ -1447,7 +1450,12 @@ async function applyMovieEvent(
 				"DELETE FROM user_watch_log WHERE user_id = ? AND watch_id = ? AND media_type = 'movie' AND tmdb_id = ?",
 				[userId, event.watchId, movieId],
 			)
-			if ((result.rowcount || 0) >= 1) deleted.push(event.watchId)
+			if ((result.rowcount || 0) >= 1) {
+				deleted.push(event.watchId)
+				await recordBadgeActivity(userId, [
+					{ type: "movie", id: movieId, at: Date.now(), watch: event.watchId, source: "undo" },
+				])
+			}
 			break
 		}
 		case "removeWatches": {
@@ -1566,6 +1574,17 @@ async function editWatchDate(
 		],
 	)
 	if ((result.rowcount || 0) < 1) return refusal("That watch is not in the log.")
+	await recordBadgeActivity(userId, [
+		{
+			type: title.mediaType,
+			id: title.tmdbId,
+			at: +now,
+			source: "date",
+			watch: event.watchId,
+			watchedAt: date.watched_at,
+			precision: date.watched_at_precision,
+		},
+	])
 	// A date the member sets makes the score's watch their own record: clearing the score later leaves it.
 	if (
 		date.watched_at !== null &&
@@ -1597,6 +1616,17 @@ async function setGroupDate(
 		[new Date(`${event.day}T00:00:00Z`), now, userId, event.group, title.mediaType, title.tmdbId],
 	)
 	if ((result.rowcount || 0) < 1) return refusal("That group has no watch.")
+	await recordBadgeActivity(userId, [
+		{
+			type: title.mediaType,
+			id: title.tmdbId,
+			at: +now,
+			source: "group_date",
+			watch: event.group,
+			watchedAt: Date.parse(event.day + "T00:00:00Z"),
+			precision: "day",
+		},
+	])
 	await finish(userId)
 	return { ...refusal(""), status: "applied", refused: null }
 }
@@ -1607,6 +1637,9 @@ async function setGroupDate(
 
 const TRACKING_TABLES = [
 	"user_badge_activity",
+	"user_badge",
+	"user_badge_step",
+	"user_badge_launch",
 	"user_watch_log",
 	"user_watch_state",
 	"user_import_item",
