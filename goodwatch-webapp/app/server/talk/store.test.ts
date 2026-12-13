@@ -743,6 +743,26 @@ test("share-list comments follow the maker's Who can comment and tell the maker"
 	assert.ok((await talk.post(me, { place: { listId: "L1" }, text: words + " four" })).ok)
 })
 
+test("replies under a share list's comments follow its maker's Who can comment", async () => {
+	const w = world()
+	w.lists.set("L1", {
+		id: "L1",
+		user_id: "ana",
+		title: "Rainy day",
+		visibility: "public",
+		comments: null,
+	})
+	const talk = await store(w)
+	const c = await talk.post(me, { place: { listId: "L1" }, text: words })
+	assert.ok(c.ok)
+	w.lists.get("L1")!.comments = "off"
+	await assert.rejects(
+		talk.post({ id: "bob" }, { parent: c.target, text: "Sneaky reply" }),
+		status(403),
+	)
+	assert.ok((await talk.post(ana, { parent: c.target, text: "The maker can" })).ok)
+})
+
 test("hide for me is undoable", async () => {
 	const w = world()
 	const talk = await store(w)

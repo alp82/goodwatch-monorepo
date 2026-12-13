@@ -361,6 +361,8 @@ export function createTalkStore(deps: TalkDeps) {
 				)
 					fail(403, "Replies are closed on this post.")
 				const scope = parent.scope
+				// A reply on a share list is a comment there too: the maker's Who can comment applies.
+				if ("listId" in scope) await openList(me.id, scope.listId, true)
 				row = blankRow(me.id, deps.now(), input.source)
 				row.parent = input.parent
 				if ("listId" in scope) row.list_id = scope.listId
