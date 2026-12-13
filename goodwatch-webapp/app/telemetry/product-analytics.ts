@@ -128,6 +128,7 @@ function selection(element: Element, type: string, id: number) {
 		position: Number(grid?.dataset.pagePosition || grid?.dataset.resultPosition),
 		listId: grid?.dataset.exposure,
 	})
+	return source
 }
 /** Delegation covers links rendered later and keyboard activation without importing an SDK into cards. */
 export function installProductInteractions() {
@@ -171,6 +172,7 @@ export function installProductInteractions() {
 			if (!(element instanceof HTMLAnchorElement)) return
 			const url = new URL(element.href, window.location.href)
 			const match = url.pathname.match(/^\/(movie|show)\/(\d+)/)
+			let source: string | undefined
 			if (userId && url.origin === window.location.origin) {
 				const from = window.location.pathname.match(/^\/(movie|show)\/(\d+)/)
 				if (
@@ -185,12 +187,14 @@ export function installProductInteractions() {
 					if (url.searchParams.has("trope")) viaTrope = key
 				}
 				if (match && !(from && from[1] === match[1] && from[2] === match[2]))
-					selection(element, match[1], Number(match[2]))
+					source = selection(element, match[1], Number(match[2]))
 			}
 			if (url.origin === window.location.origin && match)
 				captureProductEvent("title opened", {
 					media_type: match[1],
 					tmdb_id: Number(match[2]),
+					// The opens source (Discover, Watch next, For you…) measures feature adoption (badge spec, PostHog).
+					source,
 					result_position:
 						Number(
 							element.closest<HTMLElement>("[data-result-position]")?.dataset.resultPosition,

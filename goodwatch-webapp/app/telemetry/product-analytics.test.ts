@@ -208,3 +208,14 @@ test("badge events carry the member's identity and context like any other event 
 	assert.equal(event.properties.score, 7)
 	assert.equal((event.properties.$set as { email?: string } | undefined)?.email, "m@example.com")
 })
+test("title opened keeps the opens source for feature adoption (badge spec, PostHog)", () => {
+	assert.deepEqual(
+		productProperties({
+			media_type: "movie",
+			tmdb_id: 1,
+			source: "watch-next",
+			result_position: 2,
+		}),
+		{ media_type: "movie", tmdb_id: 1, source: "watch-next", result_position: 2 },
+	)
+})
