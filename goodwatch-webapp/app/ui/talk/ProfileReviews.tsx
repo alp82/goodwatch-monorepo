@@ -1,0 +1,252 @@
+// Reviews on a profile (Talk spec, section 8): each under its title with the score, newest first. The member sees
+// their own pending imported reviews marked, with Publish and Keep private (Q96). Fetched after paint.
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@remix-run/react"
+import { useState } from "react"
+import type { ProfileReview } from "~/server/talk/profile-reviews.server"
+import { WRAP } from "~/ui/my-pages/bits"
+import { titlePath } from "~/utils/helpers"
+import { ScoreChip, SpoilerTag } from "./TalkCard"
+import { OutcomeLine, useGate } from "./Composer"
+import { sourceName } from "./ImportPrompt"
+import { revealText, sendTalk, when } from "./talk-api"
+
+export function ProfileReviews({
+	handle,
+	own,
+	limit = 12,
+	heading = "Reviews",
+}: {
+	handle: string
+	own: boolean
+	limit?: number
+	heading?: string
+}) {
+	const key = ["talk-profile-reviews", handle, limit]
+	const query = useQuery({
+		queryKey: key,
+		queryFn: async () => {
+			const response = await fetch(
+				`/api/talk/reviews?handle=${encodeURIComponent(handle)}&limit=${limit}`,
+				{
+					credentials: "same-origin",
+				},
+			)
+			if (!response.ok) return [] as ProfileReview[]
+			return ((await response.json()) as { reviews: ProfileReview[] }).reviews
+		},
+		staleTime: 30_000,
+	})
+	// Pending, private and held reviews show only on the member's own Scores tab.
+	const reviews = (query.data ?? []).filter((r) => own || r.state === "live")
+	if (!reviews.length) return null
+	return (
+		<section id="reviews" aria-labelledby="profile-reviews" className={`${WRAP} mb-8 scroll-mt-28`}>
+			<h2 id="profile-reviews" className="mb-4 font-display text-xl font-bold text-white">
+				{heading}
+			</h2>
+			<ul className="flex flex-col gap-5">
+				{reviews.map((r) => (
+					<ReviewRow key={r.target} review={r} own={own} queryKey={key} />
+				))}
+			</ul>
+		</section>
+	)
+}
+
+function ReviewRow({
+	review: r,
+	own,
+	queryKey,
+}: {
+	review: ProfileReview
+	own: boolean
+	queryKey: unknown[]
+}) {
+	const [text, setText] = useState(r.text)
+	const [busy, setBusy] = useState(false)
+	const [message, setMessage] = useState<string | null>(null)
+	const gate = useGate()
+	const queryClient = useQueryClient()
+	const href = `${titlePath(r.mediaType, r.tmdbId, r.title)}#talk`
+	const from = sourceName(r.source)
+	const answer = async (choice: "publish" | "private") => {
+		setBusy(true)
+		const result = await sendTalk({
+			action: "imported",
+			items: [{ mediaType: r.mediaType, tmdbId: r.tmdbId }],
+			answer: choice,
+			where: "scores",
+		})
+		setBusy(false)
+		if (gate.check(result)) return
+		const first = (result.data as { results?: { ok: boolean; message?: string }[] }).results?.[0]
+		if (first && !first.ok) setMessage(first.message ?? "Not published.")
+		await queryClient.invalidateQueries({ queryKey })
+	}
+	return (
+		<li className="flex gap-3">
+			<Link to={href} className="shrink-0">
+				{r.poster ? (
+					<img
+						src={`https://image.tmdb.org/t/p/w92${r.poster}`}
+						alt=""
+						loading="lazy"
+						className="h-[69px] w-[46px] rounded-md object-cover ring-1 ring-white/10"
+					/>
+				) : (
+					<span className="block h-[69px] w-[46px] rounded-md bg-white/[0.06]" />
+				)}
+			</Link>
+			<div className="min-w-0 flex-1">
+				<p className="text-sm text-gray-400">
+					<Link to={href} className="font-semibold text-white hover:underline">
+						{r.title}
+					</Link>
+					{r.year ? <span> · {r.year}</span> : null}
+					<span className="text-gray-500">
+						{" "}
+						· {when(r.at)}
+						{r.edited ? " · edited" : ""}
+					</span>
+				</p>
+				{r.score != null && (
+					<div className="mt-1">
+						<ScoreChip score={r.score} small />
+					</div>
+				)}
+				{own && r.state !== "live" && (
+					<p className="mt-1.5 text-xs font-semibold text-amber-200/90">
+						{r.state === "pending"
+							? `From your ${from ? `${from} ` : ""}import · only you can see it until you publish it`
+							: r.state === "private"
+								? "Private · only you can see it"
+								: "Only you can see this for now"}
+					</p>
+				)}
+				{text === null ? (
+					<button
+						type="button"
+						onClick={async () => setText(await revealText(r.target, "title"))}
+						className="mt-1 cursor-pointer rounded-lg bg-white/[0.04] px-3 py-2 text-left text-sm font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/[0.07]"
+					>
+						Spoiler · tap to show
+					</button>
+				) : (
+					<p className="mt-1 line-clamp-4 text-[15px] leading-relaxed whitespace-pre-line text-gray-200">
+						{r.covered && <SpoilerTag />}
+						{text}
+					</p>
+				)}
+				{own && (r.state === "pending" || r.state === "private") && (
+					<div className="mt-2 flex flex-wrap gap-2">
+						<button
+							type="button"
+							disabled={busy}
+							onClick={() => void answer("publish")}
+							className="h-8 cursor-pointer rounded-full bg-amber-400 px-3.5 text-sm font-bold text-gray-950 hover:bg-amber-300 disabled:opacity-60"
+						>
+							Publish
+						</button>
+						{r.state === "pending" && (
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => void answer("private")}
+								className="h-8 cursor-pointer rounded-full bg-white/[0.06] px-3.5 text-sm font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/10"
+							>
+								Keep private
+							</button>
+						)}
+					</div>
+				)}
+				{message && <OutcomeLine outcome={{ tone: "error", text: message }} />}
+				{gate.dialog}
+			</div>
+		</li>
+	)
+}
+
+/**
+ * The end of an import that brought reviews asks once (Q96): publish them all on their title pages, choose one by one
+ * on the Scores tab, or keep them private. Each still passes the check before it goes live.
+ */
+export function ImportedReviewsPrompt({ handle }: { handle: string | null }) {
+	const [done, setDone] = useState<string | null>(null)
+	const [busy, setBusy] = useState(false)
+	const gate = useGate()
+	const query = useQuery({
+		queryKey: ["talk-pending-reviews"],
+		queryFn: async () => {
+			const response = await fetch("/api/talk/reviews?pending=1", { credentials: "same-origin" })
+			if (!response.ok) return { count: 0, items: [] }
+			return (await response.json()) as {
+				count: number
+				items: { mediaType: "movie" | "show"; tmdbId: number }[]
+			}
+		},
+		staleTime: Number.POSITIVE_INFINITY,
+	})
+	const data = query.data
+	if (!data?.count && !done) return null
+	const answer = async (choice: "publish" | "private") => {
+		if (!data) return
+		setBusy(true)
+		const result = await sendTalk({
+			action: "imported",
+			items: data.items,
+			answer: choice,
+			where: "import",
+		})
+		setBusy(false)
+		if (gate.check(result)) return
+		const results = (result.data as { results?: { ok: boolean; state: string }[] }).results ?? []
+		const live = results.filter((r) => r.ok && r.state === "live").length
+		const failed = results.filter((r) => !r.ok).length
+		setDone(
+			choice === "private"
+				? "Kept private. You can still publish any of them from your Scores tab."
+				: `Published ${live} ${live === 1 ? "review" : "reviews"}.${failed ? ` ${failed} need a change first; they're marked on your Scores tab.` : ""}`,
+		)
+	}
+	if (done) return <OutcomeLine outcome={{ tone: "done", text: done }} />
+	const n = data!.count
+	return (
+		<section
+			aria-label="Imported reviews"
+			className="rounded-2xl bg-amber-400/[0.06] p-4 ring-1 ring-amber-400/25"
+		>
+			<p className="text-[15px] text-gray-100">
+				Publish your {n === 1 ? "imported review" : `${n} imported reviews`} on{" "}
+				{n === 1 ? "its title page" : "their title pages"}?
+			</p>
+			<div className="mt-3 flex flex-wrap gap-2">
+				<button
+					type="button"
+					disabled={busy}
+					onClick={() => void answer("publish")}
+					className="h-9 cursor-pointer rounded-full bg-amber-400 px-4 text-sm font-bold text-gray-950 hover:bg-amber-300 disabled:opacity-60"
+				>
+					{n === 1 ? "Publish it" : "Publish all"}
+				</button>
+				{handle && n > 1 && (
+					<Link
+						to={`/u/${handle}/scores#reviews`}
+						className="flex h-9 items-center rounded-full bg-white/[0.06] px-4 text-sm font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/10"
+					>
+						Choose one by one
+					</Link>
+				)}
+				<button
+					type="button"
+					disabled={busy}
+					onClick={() => void answer("private")}
+					className="h-9 cursor-pointer rounded-full bg-white/[0.06] px-4 text-sm font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/10"
+				>
+					{n === 1 ? "Keep it private" : "Keep them private"}
+				</button>
+			</div>
+			{gate.dialog}
+		</section>
+	)
+}

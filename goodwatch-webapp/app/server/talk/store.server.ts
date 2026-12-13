@@ -12,6 +12,7 @@ import {
 	type Refusal,
 	SHOUT_HOLD_MS,
 	type Spoiler,
+	codeSteps,
 	isHelpful,
 	isOneEmoji,
 	isRefusedReaction,
@@ -133,6 +134,14 @@ export function createTalkStore(deps: TalkDeps) {
 		if (outcome.kind === "refused")
 			deps.capture(me, "talk refused", { reason: outcome.reason, kind })
 		return { outcome, result, more: step.ok ? undefined : step.more }
+	}
+
+	/** The code steps (length, links) before any read or limit: a refusal costs nothing and keeps the text in the box. */
+	function early(me: string, text: string, kind: PostKind): WriteResult | null {
+		const step = codeSteps(text, kind)
+		if (step.ok) return null
+		deps.capture(me, "talk refused", { reason: step.reason, kind })
+		return { ok: false, reason: step.reason, message: REFUSAL_COPY[step.reason](kind, step.more) }
 	}
 
 	function refusal(
@@ -274,6 +283,8 @@ export function createTalkStore(deps: TalkDeps) {
 			input: { place?: Place; parent?: string; text: string; spoiler?: boolean; source?: string },
 		): Promise<WriteResult> {
 			const kind: PostKind = input.parent ? "reply" : "comment"
+			const refusedEarly = early(me.id, input.text, kind)
+			if (refusedEarly) return refusedEarly
 			let row: Omit<PostRow, "body" | "spoiler" | "state" | "check_result" | "hidden_by">
 			let title: string
 			if (input.parent) {
@@ -350,6 +361,8 @@ export function createTalkStore(deps: TalkDeps) {
 			if (!row || row.deleted_at || row.user_id !== me.id) missing()
 			if (row.state === "hidden") fail(403, "Hidden by GoodWatch after a report.")
 			const kind: PostKind = row.parent ? "reply" : "comment"
+			const refusedEarly = early(me.id, text, kind)
+			if (refusedEarly) return refusedEarly
 			await mayPost(me, kind)
 			const title = row.list_id
 				? await titleOf({ listId: row.list_id })
@@ -507,6 +520,8 @@ export function createTalkStore(deps: TalkDeps) {
 				await repo.writeReviewText(me.id, input.mediaType, input.tmdbId, null)
 				return { ok: true, removed: true }
 			}
+			const refusedEarly = early(me.id, input.text, "review")
+			if (refusedEarly) return refusedEarly
 			await mayPost(me, "review")
 			const target = reviewTarget(me.id, input.mediaType, input.tmdbId)
 			const { outcome, result, more } = await check(
@@ -705,8 +720,8 @@ export function createTalkStore(deps: TalkDeps) {
 		 * Reviews on scores with no Talk row: the web reviews written before Talk (`before`) are checked and go live at
 		 * launch; any later one came from an import and waits for its member as pending (Q96).
 		 */
-		async adoptReviews(launchedAt: number) {
-			for (const row of await repo.reviewsWithoutRow()) {
+		async adoptReviews(launchedAt: number, userId?: string) {
+			for (const row of await repo.reviewsWithoutRow(userId)) {
 				const now = deps.now()
 				const base: ReviewRow = {
 					user_id: row.user_id,

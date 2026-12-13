@@ -123,9 +123,11 @@ export function memoryRepo(w: World): TalkRepo {
 				.filter((r) => r.state === "held" && r.hidden_by === "check" && !r.deleted_at)
 				.map((r) => ({ ...r, ...w.scores.get(key(r.user_id, r.media_type, r.tmdb_id))! })) as never,
 		}),
-		reviewsWithoutRow: async () =>
+		reviewsWithoutRow: async (userId?: string) =>
 			[...w.scores.entries()]
-				.filter(([k, s]) => s.review && !w.reviews.has(k))
+				.filter(
+					([k, s]) => s.review && !w.reviews.has(k) && (!userId || k.startsWith(userId + "|")),
+				)
 				.map(([k, s]) => {
 					const [user_id, media_type, tmdb_id] = k.split("|")
 					return {

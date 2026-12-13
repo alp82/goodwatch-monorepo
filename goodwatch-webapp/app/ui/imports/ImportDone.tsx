@@ -1,5 +1,5 @@
 import { usePathViewer } from "~/ui/navigation/NavigationContext"
-import { tasteHome, tasteTabFor } from "../../domain/member-paths.ts"
+import { handleOf, tasteHome, tasteTabFor } from "../../domain/member-paths.ts"
 // The Done step: what the import changed as count tiles (the member's new total per kind, with what came in and what
 // came off), what stayed, what couldn't come in, a question when the import took titles off a list, and Undo. After an
 // Undo the same place says it's undone, and what Undo couldn't put back.
@@ -14,6 +14,7 @@ import type {
 	ImportResultSection,
 } from "~/domain/import-result"
 import { useUserData } from "~/routes/api.user-data"
+import { ImportedReviewsPrompt } from "~/ui/talk/ProfileReviews"
 import { Spinner } from "~/ui/wait/Spinner"
 import {
 	Answer,
@@ -48,13 +49,7 @@ import {
 	oneOrMany,
 	plural,
 } from "./import-flow-model"
-import {
-	dangerButton,
-	errorBox,
-	primaryButton,
-	secondaryButton,
-	textLink,
-} from "./shared"
+import { dangerButton, errorBox, primaryButton, secondaryButton, textLink } from "./shared"
 
 /** Questions an import still holds rows for, which Done lists with a Decide button each. */
 export interface LeftToDecide {
@@ -244,15 +239,8 @@ function Done({
 	const [putBack, setPutBack] = useState<"back" | "leave" | null>(null)
 	const putAll = usePutAllBack()
 	const cleared = clearedByList(clearedRows ?? clearedSection?.rows ?? [])
-	const back =
-		putBack === "back" &&
-		putAll.state.at === "done" &&
-		putAll.state.failed === 0
-	const tiles = doneTiles(
-		result,
-		back ? { want_to_see: 0, not_interested: 0 } : cleared,
-		data,
-	)
+	const back = putBack === "back" && putAll.state.at === "done" && putAll.state.failed === 0
+	const tiles = doneTiles(result, back ? { want_to_see: 0, not_interested: 0 } : cleared, data)
 	const asks = (clearedSection?.total ?? 0) > 0
 	const waits = asks && putBack === null
 	// Done's tick and "Done." wait for every question: the ones left while it ran, and putting titles back.
@@ -261,12 +249,7 @@ function Done({
 	const lists = result.customLists?.created ?? 0
 	useReportStep({
 		step: 4,
-		notes: [
-			notes[0],
-			notes[1],
-			"",
-			toDecide ? `${formatCount(toDecide)} to decide` : "",
-		],
+		notes: [notes[0], notes[1], "", toDecide ? `${formatCount(toDecide)} to decide` : ""],
 		allDone: toDecide === 0,
 	})
 	const what =
@@ -294,9 +277,7 @@ function Done({
 	const more = (s: ImportResultSection) => (
 		<MoreRows api={api} id={summary.id} status={summary.status} section={s} />
 	)
-	const changes = result.sections.filter(
-		(item) => item.key !== "skipped" && item.key !== "kept",
-	)
+	const changes = result.sections.filter((item) => item.key !== "skipped" && item.key !== "kept")
 	return (
 		<section className="flex flex-col gap-6" data-import-done>
 			<div className="flex flex-col gap-3">
@@ -305,6 +286,8 @@ function Done({
 			</div>
 
 			{left && left.count > 0 && left.node}
+
+			{summary.status !== "undone" && <ImportedReviewsPrompt handle={handleOf(viewer)} />}
 
 			{asks && clearedSection && (
 				<ClearedQuestion
@@ -346,8 +329,7 @@ function Done({
 										"season or episode score",
 										"season and episode scores",
 									)}{" "}
-									now {oneOrMany(replaced.episodeScores, "matches", "match")}{" "}
-									{source}'s.
+									now {oneOrMany(replaced.episodeScores, "matches", "match")} {source}'s.
 								</p>
 							)}
 							{replaced.reviews > 0 && (
@@ -358,15 +340,10 @@ function Done({
 							)}
 							{replaced.statuses > 0 && (
 								<p>
-									{plural(replaced.statuses, "show status", "show statuses")}{" "}
-									changed to {source}'s.
+									{plural(replaced.statuses, "show status", "show statuses")} changed to {source}'s.
 								</p>
 							)}
-							{kept && (
-								<p>
-									{plural(kept.total, "title")} you already had stayed the same.
-								</p>
-							)}
+							{kept && <p>{plural(kept.total, "title")} you already had stayed the same.</p>}
 						</div>
 					)}
 				</div>
@@ -396,11 +373,7 @@ function Done({
 				)}
 				{(changes.length > 0 || kept) && (
 					<div className="mt-3">
-						<Disclosure
-							label="Every change, title by title"
-							open={allOpen}
-							onToggle={setAllOpen}
-						>
+						<Disclosure label="Every change, title by title" open={allOpen} onToggle={setAllOpen}>
 							<div className="flex flex-col gap-5">
 								{[...changes, ...(kept ? [kept] : [])].map((item) => (
 									<ResultSection key={item.key} section={item} more={more} />
@@ -429,8 +402,7 @@ function Done({
 					<>
 						<h3 className="font-semibold text-white">Changed your mind?</h3>
 						<p className="text-gray-400">
-							Undo takes out what this import added and puts back what it
-							changed.
+							Undo takes out what this import added and puts back what it changed.
 						</p>
 					</>
 				)}
@@ -479,9 +451,7 @@ function Done({
 						{anotherLabel}
 					</button>
 				</div>
-				<div aria-live="assertive">
-					{undo.error && <p className={errorBox}>{undo.error}</p>}
-				</div>
+				<div aria-live="assertive">{undo.error && <p className={errorBox}>{undo.error}</p>}</div>
 			</div>
 		</section>
 	)
@@ -526,21 +496,19 @@ export function CountTiles({ tiles }: { tiles: CountTile[] }) {
 const BECAUSE_LINE = {
 	watched: (n: number, lists: ReactNode) => (
 		<>
-			You watched {plural(n, "title")} that {oneOrMany(n, "was", "were")} on{" "}
-			{lists}, so {oneOrMany(n, "it", "they")} came off.
+			You watched {plural(n, "title")} that {oneOrMany(n, "was", "were")} on {lists}, so{" "}
+			{oneOrMany(n, "it", "they")} came off.
 		</>
 	),
 	status: (n: number, lists: ReactNode) => (
 		<>
-			{plural(n, "show")} got a new status, so {oneOrMany(n, "it", "they")} came
-			off {lists}.
+			{plural(n, "show")} got a new status, so {oneOrMany(n, "it", "they")} came off {lists}.
 		</>
 	),
 	want: (n: number, lists: ReactNode) => (
 		<>
-			{plural(n, "title")} {oneOrMany(n, "is", "are")} now on{" "}
-			<ListName>Want to See</ListName>, so {oneOrMany(n, "it", "they")} came off{" "}
-			{lists}.
+			{plural(n, "title")} {oneOrMany(n, "is", "are")} now on <ListName>Want to See</ListName>, so{" "}
+			{oneOrMany(n, "it", "they")} came off {lists}.
 		</>
 	),
 }
@@ -572,14 +540,10 @@ function ClearedQuestion({
 	const [shown, setShown] = useState<"back" | "leave" | null>(null)
 	const picked = shown ?? answer
 	const changes = rows.flatMap((row) =>
-		row.changes.flatMap((change) =>
-			change.type === "list-cleared" ? [change] : [],
-		),
+		row.changes.flatMap((change) => (change.type === "list-cleared" ? [change] : [])),
 	)
 	const want = changes.some((change) => change.list === "want_to_see")
-	const notInterested = changes.some(
-		(change) => change.list === "not_interested",
-	)
+	const notInterested = changes.some((change) => change.list === "not_interested")
 	const lists = (
 		<>
 			{want && <ListName>Want to See</ListName>}
@@ -651,14 +615,9 @@ function ClearedQuestion({
 							{loadError && (
 								<div className="flex flex-col items-start gap-2">
 									<p className="text-red-200">
-										GoodWatch couldn't load every title that came off.{" "}
-										{loadError}
+										GoodWatch couldn't load every title that came off. {loadError}
 									</p>
-									<button
-										type="button"
-										className={secondaryButton}
-										onClick={onLoadRetry}
-									>
+									<button type="button" className={secondaryButton} onClick={onLoadRetry}>
 										Try again
 									</button>
 								</div>
@@ -669,8 +628,8 @@ function ClearedQuestion({
 					<div aria-live="polite" className="flex flex-col items-start gap-2">
 						{answer === "leave" ? (
 							<p className="text-gray-300">
-								{oneOrMany(count, "It stays", "They stay")} off. You can add{" "}
-								{it} again from {oneOrMany(count, "its", "their")} page.
+								{oneOrMany(count, "It stays", "They stay")} off. You can add {it} again from{" "}
+								{oneOrMany(count, "its", "their")} page.
 							</p>
 						) : state.at === "running" || state.at === "idle" ? (
 							<p className="flex items-center gap-2 text-gray-300">
@@ -685,11 +644,7 @@ function ClearedQuestion({
 								<p className="text-red-200" role="alert">
 									{plural(state.failed, "title")} didn't go back. Try again.
 								</p>
-								<button
-									type="button"
-									className={secondaryButton}
-									onClick={onRetry}
-								>
+								<button type="button" className={secondaryButton} onClick={onRetry}>
 									Try again
 								</button>
 							</>
@@ -741,8 +696,7 @@ function Undone({
 	const more = (s: ImportResultSection) => (
 		<MoreRows api={api} id={summary.id} status={summary.status} section={s} />
 	)
-	const changes =
-		result?.sections.filter((item) => item.key !== "not_restored") ?? []
+	const changes = result?.sections.filter((item) => item.key !== "not_restored") ?? []
 	return (
 		<section className="flex flex-col gap-5" data-import-undone>
 			<ProgressStrip
@@ -755,9 +709,7 @@ function Undone({
 					operation: "undo",
 				}}
 				posters={posters}
-				label={
-					result ? `${plural(result.titles, "title")} taken out` : "Taken out"
-				}
+				label={result ? `${plural(result.titles, "title")} taken out` : "Taken out"}
 			/>
 			<StepHeading focus={focus} className={headingClass}>
 				Undone
@@ -780,8 +732,7 @@ function Undone({
 			{notRestored && (
 				<div className="flex flex-col gap-3 rounded-lg border border-amber-700 bg-amber-950/50 p-4 text-amber-100">
 					<p className="font-semibold">
-						{plural(notRestored.count, listsOnly ? "list choice" : "change")}{" "}
-						could not be put back
+						{plural(notRestored.count, listsOnly ? "list choice" : "change")} could not be put back
 					</p>
 					<p className="text-sm">
 						{listsOnly
@@ -789,20 +740,13 @@ function Undone({
 							: "Undo couldn't take these back. Put list choices back here, or leave them."}
 					</p>
 					<ul className={`${resultList} border-amber-800`}>
-						<ResultRows
-							rows={notRestored.rows}
-							putBack={(put) => <PutBackButton {...put} />}
-						/>
+						<ResultRows rows={notRestored.rows} putBack={(put) => <PutBackButton {...put} />} />
 					</ul>
 					{notRestored.total > notRestored.rows.length && more(notRestored)}
 				</div>
 			)}
 			{changes.length > 0 && (
-				<Disclosure
-					label="Every change Undo made, title by title"
-					open={open}
-					onToggle={setOpen}
-				>
+				<Disclosure label="Every change Undo made, title by title" open={open} onToggle={setOpen}>
 					<div className="flex flex-col gap-5">
 						{changes.map((item) => (
 							<ResultSection key={item.key} section={item} more={more} />
@@ -811,11 +755,7 @@ function Undone({
 				</Disclosure>
 			)}
 			<div>
-				<button
-					type="button"
-					className={primaryButton}
-					onClick={onUploadAnother}
-				>
+				<button type="button" className={primaryButton} onClick={onUploadAnother}>
 					{anotherLabel}
 				</button>
 			</div>

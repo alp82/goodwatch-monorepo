@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react"
 import type { Sort } from "~/domain/talk"
 import type { TalkPreview } from "~/server/talk/stream.server"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
+import { captureProductEvent } from "~/telemetry/product-analytics"
 import { useUser } from "~/utils/auth"
 import { StaticPills, TalkCard } from "./TalkCard"
 import {
@@ -204,9 +205,13 @@ export function TalkStream({
 					episode={episode}
 					showId={"listId" in place ? 0 : place.tmdbId}
 					onWatched={async () => {
+						captureProductEvent("talk uncovered", { scope: "episode", how: "watched" })
 						await refresh()
 					}}
-					onAnyway={() => setAnyway(true)}
+					onAnyway={() => {
+						captureProductEvent("talk uncovered", { scope: "episode", how: "show anyway" })
+						setAnyway(true)
+					}}
 				/>
 			) : (
 				<>
@@ -218,7 +223,10 @@ export function TalkStream({
 							<SegmentedTabs
 								label="Sort"
 								value={sort}
-								onChange={(k) => setSort(k as Sort)}
+								onChange={(k) => {
+									setSort(k as Sort)
+									captureProductEvent("talk sort changed", { sort: k })
+								}}
 								tabs={[
 									{ key: "best", label: "Best" },
 									{ key: "newest", label: "Newest" },

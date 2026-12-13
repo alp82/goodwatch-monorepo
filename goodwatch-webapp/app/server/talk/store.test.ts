@@ -34,6 +34,7 @@ test("refusals keep nothing: short, links, repeats and digs, with the prototype'
 	const link = await talk.post(me, { place: dune, text: "watch it free on freemovies.to tonight" })
 	assert.equal(link.ok === false && link.reason, "link")
 	assert.equal(w.reads.length, 0, "code steps never reach Jev")
+	assert.deepEqual(w.limits, [], "a refusal in code costs no limit")
 	await talk.post(me, { place: dune, text: words })
 	const again = await talk.post(me, {
 		place: { mediaType: "show", tmdbId: 1 },

@@ -5,6 +5,7 @@
 // Spec: docs/implementation/member-profile/README.md
 import type { LoaderFunctionArgs, MetaFunction } from "@remix-run/node"
 import { json } from "@remix-run/node"
+import { ProfileReviews } from "~/ui/talk/ProfileReviews"
 import { useLoaderData } from "@remix-run/react"
 import { type ProfileOverview, type ProfileShell, seesPart } from "~/domain/profile"
 import type { MemberCompare } from "~/domain/profile-taste"
@@ -121,13 +122,26 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 
 export default function ProfileTasteTab() {
 	const data = useLoaderData() as Data
-	if (data.view === "owner") return <TastePageBody data={data.page} />
+	if (data.view === "owner")
+		return (
+			<>
+				<TastePageBody data={data.page} />
+				<div className="mt-10">
+					<ProfileReviews handle={data.shell.handle} own={false} limit={3} />
+				</div>
+			</>
+		)
 	return (
-		<TasteProfilePage
-			shell={data.shell}
-			taste={data.taste}
-			overview={data.overview}
-			compare={data.compare}
-		/>
+		<>
+			<TasteProfilePage
+				shell={data.shell}
+				taste={data.taste}
+				overview={data.overview}
+				compare={data.compare}
+			/>
+			<div className="mt-10">
+				<ProfileReviews handle={data.shell.handle} own={false} limit={3} />
+			</div>
+		</>
 	)
 }

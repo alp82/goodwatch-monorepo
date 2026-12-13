@@ -318,7 +318,7 @@ export const repo = {
 	},
 
 	/** Reviews on scores that have no Talk row yet: the four web reviews at launch, and imports since. */
-	async reviewsWithoutRow() {
+	async reviewsWithoutRow(userId?: string) {
 		return query<{
 			user_id: string
 			media_type: MediaType
@@ -326,8 +326,41 @@ export const repo = {
 			review: string
 			updated_at: number | null
 		}>(
-			"SELECT s.user_id, s.media_type, s.tmdb_id, s.review, s.updated_at FROM doc.user_score s WHERE s.review IS NOT NULL AND s.review <> '' AND NOT EXISTS (SELECT 1 FROM doc.talk_review r WHERE r.user_id = s.user_id AND r.media_type = s.media_type AND r.tmdb_id = s.tmdb_id) LIMIT 500",
+			`SELECT s.user_id, s.media_type, s.tmdb_id, s.review, s.updated_at FROM doc.user_score s WHERE ${userId ? "s.user_id = ? AND " : ""}s.review IS NOT NULL AND s.review <> '' AND NOT EXISTS (SELECT 1 FROM doc.talk_review r WHERE r.user_id = s.user_id AND r.media_type = s.media_type AND r.tmdb_id = s.tmdb_id) LIMIT 5000`,
+			userId ? [userId] : [],
 		)
+	},
+
+	/** A member's reviews for their profile: live ones for everyone, every state for the member themself. */
+	async memberReviews(userId: string, own: boolean, limit: number) {
+		return query<ReviewWithText>(
+			`SELECT ${REVIEW_COLUMNS}, s.review, s.score FROM doc.talk_review r JOIN doc.user_score s ON s.user_id = r.user_id AND s.media_type = r.media_type AND s.tmdb_id = r.tmdb_id WHERE r.user_id = ? AND r.deleted_at IS NULL AND s.review IS NOT NULL AND ${own ? "r.state IN ('live', 'held', 'hidden', 'pending', 'private')" : "r.state = 'live'"} ORDER BY coalesce(r.published_at, r.created_at) DESC LIMIT ?`,
+			[userId, limit],
+		)
+	},
+
+	async titleCards(keys: { mediaType: MediaType; tmdbId: number }[]) {
+		const out = new Map<string, { title: string; poster: string | null; year: number | null }>()
+		for (const type of ["movie", "show"] as const) {
+			const ids = keys.filter((k) => k.mediaType === type).map((k) => k.tmdbId)
+			if (!ids.length) continue
+			const rows = await query<{
+				tmdb_id: number
+				title: string
+				poster_path: string | null
+				release_year: number | null
+			}>(
+				`SELECT tmdb_id, title, poster_path, release_year FROM doc.${type} WHERE tmdb_id = ANY(?) LIMIT 1000`,
+				args([ids]),
+			)
+			for (const row of rows)
+				out.set(`${type}:${row.tmdb_id}`, {
+					title: row.title,
+					poster: row.poster_path,
+					year: row.release_year,
+				})
+		}
+		return out
 	},
 
 	async pendingReviews(userId: string) {
