@@ -207,6 +207,19 @@ async function writeBatch(userId: string, stamp: Date, batch: Pending[]) {
 				stamp,
 			]),
 		)
+	// A review can stay on a row whose score was cleared: the insert above leaves that row alone, so fill its score.
+	for (const group of groupBy(inserts, (item) => `${item.media_type}:${item.imdb_score}`))
+		await runUnlessTimeout(
+			`UPDATE user_score SET score = ?, updated_at = ?
+			 WHERE user_id = ? AND media_type = ? AND score IS NULL AND tmdb_id IN (${marks(group.length)})`,
+			[
+				Number(group[0].imdb_score),
+				stamp,
+				userId,
+				group[0].media_type,
+				...group.map((item) => Number(item.tmdb_id)),
+			],
+		)
 	const updates = batch.filter((item) => item.current_score !== null)
 	for (const group of groupBy(
 		updates,

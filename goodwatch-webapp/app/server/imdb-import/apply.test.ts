@@ -33,7 +33,7 @@ class FakeCrate {
 	/** How often the import was set to running, which is how often an apply was started. */
 	starts = 0
 	itemState: string | null = null
-	score: { score: number; updated_at: Date } | null = null
+	score: { score: number | null; updated_at: Date } | null = null
 	scoreWrites = 0
 	/** Set to hold the write to user_score, which is what makes a batch slow. */
 	slowWrite: Promise<void> | null = null
@@ -47,26 +47,18 @@ class FakeCrate {
 		if (statement.startsWith("REFRESH")) return { json: [] }
 		if (/^SELECT .* FROM doc\.user_import WHERE id = \?$/.test(statement))
 			return {
-				json:
-					this.row.id === params[0]
-						? [{ ...this.row, read_at: Date.now() }]
-						: [],
+				json: this.row.id === params[0] ? [{ ...this.row, read_at: Date.now() }] : [],
 			}
 		if (/^SELECT .* FROM doc\.user_import WHERE user_id = \?/.test(statement))
 			return {
 				json:
-					this.searchable.status === params[1]
-						? [{ ...this.searchable, read_at: Date.now() }]
-						: [],
+					this.searchable.status === params[1] ? [{ ...this.searchable, read_at: Date.now() }] : [],
 			}
 		if (statement.startsWith("UPDATE doc.user_import SET "))
 			return this.updateImport(statement, [...params])
 
 		// The file has no episode rows (#759).
-		if (
-			statement.startsWith("SELECT row_index") &&
-			statement.includes("kind = 'episode_rating'")
-		)
+		if (statement.startsWith("SELECT row_index") && statement.includes("kind = 'episode_rating'"))
 			return { json: [] }
 		if (statement.startsWith("SELECT row_index")) {
 			const pending = this.itemState === null || this.itemState === "failed"
@@ -86,19 +78,13 @@ class FakeCrate {
 		}
 		if (statement.startsWith("SELECT apply_state"))
 			return {
-				json:
-					this.itemState === null
-						? []
-						: [{ apply_state: this.itemState, n: 1 }],
+				json: this.itemState === null ? [] : [{ apply_state: this.itemState, n: 1 }],
 			}
-		if (
-			statement.startsWith("UPDATE doc.user_import_item SET apply_state = ?")
-		) {
+		if (statement.startsWith("UPDATE doc.user_import_item SET apply_state = ?")) {
 			this.itemState = params[0] as string
 			return { json: [], rowcount: 1 }
 		}
-		if (statement.startsWith("UPDATE doc.user_import_item"))
-			return { json: [], rowcount: 0 }
+		if (statement.startsWith("UPDATE doc.user_import_item")) return { json: [], rowcount: 0 }
 
 		if (statement.startsWith("INSERT INTO user_score")) {
 			this.scoreWrites++
@@ -110,8 +96,14 @@ class FakeCrate {
 			return { json: [], rowcount: 1 }
 		}
 		if (
-			statement.startsWith("SELECT tmdb_id, score, updated_at FROM user_score")
-		)
+			statement.startsWith("UPDATE user_score SET score = ?, updated_at = ?") &&
+			statement.includes("AND score IS NULL AND tmdb_id IN")
+		) {
+			if (!this.score || this.score.score !== null) return { json: [], rowcount: 0 }
+			this.score = { score: params[0] as number, updated_at: params[1] as Date }
+			return { json: [], rowcount: 1 }
+		}
+		if (statement.startsWith("SELECT tmdb_id, score, updated_at FROM user_score"))
 			return { json: this.score ? [{ tmdb_id: 603, ...this.score }] : [] }
 		throw new Error(`The fake Crate doesn't know this statement: ${statement}`)
 	}
@@ -122,21 +114,17 @@ class FakeCrate {
 
 	/** `SET column = ?|CURRENT_TIMESTAMP|NULL|'text', ... WHERE column = ? AND ...`, with every condition on the one row. */
 	private updateImport(statement: string, params: unknown[]) {
-		const [, set, where] =
-			statement.match(/^UPDATE doc\.user_import SET (.*) WHERE (.*)$/) ?? []
+		const [, set, where] = statement.match(/^UPDATE doc\.user_import SET (.*) WHERE (.*)$/) ?? []
 		const value = (text: string) => {
 			if (text === "?") return params.shift()
 			if (text === "CURRENT_TIMESTAMP") return Date.now()
 			return text === "NULL" ? null : text.replace(/^'|'$/g, "")
 		}
 		const changes = set.split(", ").map((part) => part.split(" = "))
-		const next = Object.fromEntries(
-			changes.map(([column, text]) => [column, value(text)]),
-		)
+		const next = Object.fromEntries(changes.map(([column, text]) => [column, value(text)]))
 		const same = (stored: unknown, wanted: unknown) =>
 			stored instanceof Date || wanted instanceof Date
-				? new Date(stored as Date).getTime() ===
-					new Date(wanted as Date).getTime()
+				? new Date(stored as Date).getTime() === new Date(wanted as Date).getTime()
 				: stored === wanted
 		const conditions = where.split(" AND ").map((part) => part.split(" = "))
 		const columns = conditions.map(([column]) => column).join(" ")
@@ -147,9 +135,7 @@ class FakeCrate {
 			)
 		const byKey = versioned || columns === "id"
 		const seen = byKey ? this.row : this.searchable
-		const matches = conditions.every(([column, text]) =>
-			same(seen[column], value(text)),
-		)
+		const matches = conditions.every(([column, text]) => same(seen[column], value(text)))
 		if (!matches) return { json: [], rowcount: 0 }
 		if (next.status === "running") this.starts++
 		Object.assign(this.row, next, { _seq_no: Number(this.row._seq_no) + 1 })
@@ -184,8 +170,7 @@ function seed(status: "preview" | "running" | "failed") {
 		kept: 0,
 		failed: 0,
 		without_fingerprint: null,
-		error:
-			status === "failed" ? "The import stopped before it finished." : null,
+		error: status === "failed" ? "The import stopped before it finished." : null,
 		created_at: now,
 		updated_at: now,
 		confirmed_at: status === "preview" ? null : now,
@@ -207,8 +192,7 @@ async function until(done: () => boolean) {
 async function pass(ms: number) {
 	for (let passed = 0; passed < ms; passed += 1000) {
 		mock.timers.tick(1000)
-		for (let turn = 0; turn < 10; turn++)
-			await new Promise((resolve) => setImmediate(resolve))
+		for (let turn = 0; turn < 10; turn++) await new Promise((resolve) => setImmediate(resolve))
 	}
 }
 
@@ -240,21 +224,13 @@ test("the other process doesn't offer a resume while a batch runs longer than th
 
 	const seenByOther = b.summarize(await b.getImportRow(USER, IMPORT))
 	assert.equal(seenByOther.status, "running")
-	assert.equal(
-		seenByOther.stalled,
-		false,
-		"the other process takes the live run for a stalled one",
-	)
+	assert.equal(seenByOther.stalled, false, "the other process takes the live run for a stalled one")
 
 	// Confirming is what the Resume button does. Neither process may start a second apply next to the live one.
 	assert.equal((await b.confirmImport(USER, IMPORT, "keep")).stalled, false)
 	assert.equal((await a.confirmImport(USER, IMPORT, "keep")).stalled, false)
 	await pass(1000)
-	assert.equal(
-		crate.scoreWrites,
-		1,
-		"a second apply started next to the live one",
-	)
+	assert.equal(crate.scoreWrites, 1, "a second apply started next to the live one")
 
 	finishWrite()
 	await until(() => crate.row.status !== "running")
@@ -279,6 +255,16 @@ test("an import whose process died can be resumed by the other process once the 
 	await until(() => crate.row.status !== "running")
 	assert.equal(crate.row.status, "done")
 	assert.equal(crate.row.added, 1)
+})
+
+test("a title whose score was cleared but kept its review takes the imported score", async () => {
+	seed("preview")
+	crate.score = { score: null, updated_at: new Date("2020-01-01") }
+	await a.confirmImport(USER, IMPORT, "keep")
+	await until(() => crate.row.status === "done")
+	assert.equal(crate.score?.score, 9)
+	assert.equal(crate.row.added, 1)
+	assert.equal(crate.row.failed, 0)
 })
 
 test("a finished import stops reporting, so a late look doesn't find it running", async () => {
@@ -335,10 +321,9 @@ test("a claim loses to a write that reached the import after it was read, and th
 	seed("failed")
 	const read = await a.getImportRow(USER, IMPORT)
 	// A heartbeat that timed out and landed late, which is the only write a failed import can still get.
-	await crate.execute(
-		"UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-		[IMPORT],
-	)
+	await crate.execute("UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [
+		IMPORT,
+	])
 	assert.equal(await a.claimImport(read, "status = 'running'", []), false)
 	assert.equal(crate.row.status, "failed")
 
@@ -359,10 +344,7 @@ class QuestionCrate extends FakeCrate {
 		params: unknown[] = [],
 	): Promise<{ json: unknown[]; rowcount?: number }> {
 		const s = sql.trim().replace(/\s+/g, " ")
-		if (
-			s.startsWith("UPDATE doc.user_import SET status = ?, error = ?") &&
-			this.onFinish
-		) {
+		if (s.startsWith("UPDATE doc.user_import SET status = ?, error = ?") && this.onFinish) {
 			const hook = this.onFinish
 			this.onFinish = null
 			await hook()
@@ -385,10 +367,7 @@ class QuestionCrate extends FakeCrate {
 				const tally = new Map<string, number>()
 				for (const item of this.items)
 					if (item.apply_state)
-						tally.set(
-							String(item.apply_state),
-							(tally.get(String(item.apply_state)) ?? 0) + 1,
-						)
+						tally.set(String(item.apply_state), (tally.get(String(item.apply_state)) ?? 0) + 1)
 				return {
 					json: [...tally].map(([apply_state, n]) => ({ apply_state, n })),
 				}
@@ -402,9 +381,7 @@ class QuestionCrate extends FakeCrate {
 				return {
 					json: [
 						{
-							n: this.items.filter(
-								(i) => i.apply_state === "waiting:conflict" && title(i),
-							).length,
+							n: this.items.filter((i) => i.apply_state === "waiting:conflict" && title(i)).length,
 						},
 					],
 				}
@@ -433,10 +410,7 @@ class QuestionCrate extends FakeCrate {
 					json: this.items
 						.filter((i) => i.apply_state === "waiting:conflict" && title(i))
 						.sort((a, b) => Number(a.row_index) - Number(b.row_index))
-						.slice(
-							Number(params.at(-1)),
-							Number(params.at(-1)) + Number(params.at(-2)),
-						),
+						.slice(Number(params.at(-1)), Number(params.at(-1)) + Number(params.at(-2))),
 				}
 			if (s.startsWith("SELECT row_index FROM"))
 				return {
@@ -444,23 +418,17 @@ class QuestionCrate extends FakeCrate {
 						.filter(
 							(i) =>
 								["new", "update", "conflict"].includes(String(i.outcome)) &&
-								(i.apply_state === "approved:conflict" ||
-									i.apply_state === null),
+								(i.apply_state === "approved:conflict" || i.apply_state === null),
 						)
 						.slice(0, 1),
 				}
-			if (
-				s.startsWith("SELECT row_index") &&
-				s.includes("kind = 'episode_rating'")
-			)
+			if (s.startsWith("SELECT row_index") && s.includes("kind = 'episode_rating'"))
 				return { json: [] }
 			if (s.startsWith("SELECT row_index")) {
 				if (s.includes("prior_score"))
 					return {
 						json: this.items.filter(
-							(i) =>
-								i.kind == null &&
-								["added", "updated"].includes(String(i.apply_state)),
+							(i) => i.kind == null && ["added", "updated"].includes(String(i.apply_state)),
 						),
 					}
 				const conflict = s.includes("'conflict'")
@@ -473,8 +441,7 @@ class QuestionCrate extends FakeCrate {
 									(i.outcome === "conflict" && conflict)) &&
 								(i.apply_state === null ||
 									i.apply_state === "failed" ||
-									(s.includes("approved:conflict") &&
-										i.apply_state === "approved:conflict")),
+									(s.includes("approved:conflict") && i.apply_state === "approved:conflict")),
 						)
 						.map((i) => ({ ...i })),
 				}
@@ -491,9 +458,7 @@ class QuestionCrate extends FakeCrate {
 			if (s.startsWith("UPDATE doc.user_import_item SET apply_state")) {
 				const transition = s.includes("AND apply_state = 'waiting:conflict'")
 				const hold = s.includes("outcome = 'conflict'")
-				const cancel = s.includes(
-					"IN ('waiting:conflict', 'approved:conflict')",
-				)
+				const cancel = s.includes("IN ('waiting:conflict', 'approved:conflict')")
 				const undo = s.includes("SET apply_state = 'undone'")
 				const reason = s.includes("reason = ?")
 				const state = s.includes("SET apply_state = ?")
@@ -515,9 +480,7 @@ class QuestionCrate extends FakeCrate {
 							: hold
 								? i.outcome !== "conflict" || i.apply_state !== null
 								: cancel
-									? !["waiting:conflict", "approved:conflict"].includes(
-											String(i.apply_state),
-										)
+									? !["waiting:conflict", "approved:conflict"].includes(String(i.apply_state))
 									: undo
 										? !["added", "updated"].includes(String(i.apply_state))
 										: !indexes.includes(i.row_index)
@@ -589,17 +552,11 @@ test("legacy keep/imdb preserve ratings, totals, and omit questions and question
 		const db = conflicts()
 		await a.confirmImport(USER, IMPORT, choice)
 		await settled()
-		assert.equal(
-			db.items[0].apply_state,
-			choice === "keep" ? "kept" : "updated",
-		)
+		assert.equal(db.items[0].apply_state, choice === "keep" ? "kept" : "updated")
 		assert.equal(db.score?.score, choice === "keep" ? 4 : 9)
 		assert.equal(db.row.total, choice === "keep" ? 0 : 1)
 		assert.equal(db.row.options, undefined)
-		assert.equal(
-			a.summarize(await a.getImportRow(USER, IMPORT)).questions,
-			undefined,
-		)
+		assert.equal(a.summarize(await a.getImportRow(USER, IMPORT)).questions, undefined)
 	}
 })
 
@@ -626,33 +583,21 @@ for (const answer of ["keep", "imdb"] as const)
 			const response = await b.decideImport(USER, IMPORT, answer, rows)
 			assert.equal(response.decided, rows ? 1 : 3)
 			await settled()
-			assert.equal(
-				db.items[1].apply_state,
-				answer === "keep" ? "kept" : "updated",
-			)
+			assert.equal(db.items[1].apply_state, answer === "keep" ? "kept" : "updated")
 			assert.equal(
 				db.items[0].apply_state,
 				rows ? "waiting:conflict" : answer === "keep" ? "kept" : "updated",
 			)
 			if (answer === "keep")
-				assert.equal(
-					db.items[1].reason,
-					"You chose to keep what GoodWatch has.",
-				)
+				assert.equal(db.items[1].reason, "You chose to keep what GoodWatch has.")
 			assert.equal(db.score?.score, answer === "keep" ? 4 : 9)
 			assert.equal(
 				new Date(db.row.finished_at as Date).getTime(),
 				new Date(finish as Date).getTime(),
 			)
-			assert.equal(
-				JSON.parse(String(db.row.options)).answer,
-				rows ? undefined : answer,
-			)
+			assert.equal(JSON.parse(String(db.row.options)).answer, rows ? undefined : answer)
 			assert.equal(db.row.conflict_choice, rows ? "ask" : answer)
-			assert.equal(
-				(await b.decideImport(USER, IMPORT, answer, rows)).decided,
-				0,
-			)
+			assert.equal((await b.decideImport(USER, IMPORT, answer, rows)).decided, 0)
 		})
 
 test("a decision racing finishing invalidates the CAS and is applied on the next pass", async () => {
@@ -754,8 +699,7 @@ test("decide honors the other-running-import lock before changing anything", asy
 	const before = structuredClone({ row: db.row, items: db.items })
 	await assert.rejects(() => b.decideImport(USER, IMPORT, "imdb"), {
 		status: 409,
-		message:
-			"Another import is still running. Wait for it to finish, then try again.",
+		message: "Another import is still running. Wait for it to finish, then try again.",
 	})
 	assert.deepEqual({ row: db.row, items: db.items }, before)
 	assert.equal(db.score?.score, 4)
@@ -869,10 +813,7 @@ test("whole answer racing confirm hold is repaired", async () => {
 	await a.confirmImport(USER, IMPORT, "ask")
 	await settled()
 	assert.equal(db.items[0].apply_state, "updated")
-	assert.equal(
-		(await a.getImportRow(USER, IMPORT)).questions?.[0].answer,
-		"imdb",
-	)
+	assert.equal((await a.getImportRow(USER, IMPORT)).questions?.[0].answer, "imdb")
 })
 
 test("finishing drains an outstanding heartbeat before reading the finishing version", async () => {
@@ -885,18 +826,11 @@ test("finishing drains an outstanding heartbeat before reading the finishing ver
 	let started = false
 	let ticked = false
 	db.execute = async (sql, params) => {
-		if (
-			sql ===
-			"UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?"
-		) {
+		if (sql === "UPDATE doc.user_import SET updated_at = CURRENT_TIMESTAMP WHERE id = ?") {
 			started = true
 			await heartbeat
 		}
-		if (
-			!ticked &&
-			a.activeRuns.has(IMPORT) &&
-			sql.startsWith("SELECT apply_state")
-		) {
+		if (!ticked && a.activeRuns.has(IMPORT) && sql.startsWith("SELECT apply_state")) {
 			ticked = true
 			mock.timers.tick(a.HEARTBEAT_MS)
 		}
@@ -917,14 +851,11 @@ test("HTTP decide is strict, authenticated and owned; waiting items are ordered,
 	const { loader } = await import("../../routes/api.imdb-import.$id.items.ts")
 	const send = (body: unknown, member: string | null = USER, method = "POST") =>
 		action({
-			request: new Request(
-				`https://example.test/api/imdb-import/${IMPORT}/decide`,
-				{
-					method,
-					headers: member ? { "x-fixture-member": member } : {},
-					...(method === "POST" ? { body: JSON.stringify(body) } : {}),
-				},
-			),
+			request: new Request(`https://example.test/api/imdb-import/${IMPORT}/decide`, {
+				method,
+				headers: member ? { "x-fixture-member": member } : {},
+				...(method === "POST" ? { body: JSON.stringify(body) } : {}),
+			}),
 			params: { id: IMPORT },
 			context: {},
 		})
@@ -974,10 +905,9 @@ test("HTTP waiting filter narrows to one title's held rows, validated and owned"
 	await settled()
 	const load = (query: string, member = USER) =>
 		loader({
-			request: new Request(
-				`https://example.test/api/imdb-import/${IMPORT}/items?${query}`,
-				{ headers: { "x-fixture-member": member } },
-			),
+			request: new Request(`https://example.test/api/imdb-import/${IMPORT}/items?${query}`, {
+				headers: { "x-fixture-member": member },
+			}),
 			params: { id: IMPORT },
 			context: {},
 		})
@@ -989,14 +919,8 @@ test("HTTP waiting filter narrows to one title's held rows, validated and owned"
 		"tmdbId=603&mediaType=movie",
 	])
 		assert.equal((await load(query)).status, 400, query)
-	assert.equal(
-		(await load("waiting=conflict&tmdbId=603&mediaType=movie", "stranger"))
-			.status,
-		404,
-	)
-	const movie = await (
-		await load("waiting=conflict&tmdbId=603&mediaType=movie&limit=1")
-	).json()
+	assert.equal((await load("waiting=conflict&tmdbId=603&mediaType=movie", "stranger")).status, 404)
+	const movie = await (await load("waiting=conflict&tmdbId=603&mediaType=movie&limit=1")).json()
 	assert.equal(movie.total, 2)
 	assert.deepEqual(
 		movie.items.map((i: { index: number }) => i.index),
@@ -1009,9 +933,7 @@ test("HTTP waiting filter narrows to one title's held rows, validated and owned"
 		next.items.map((i: { index: number }) => i.index),
 		[3],
 	)
-	const show = await (
-		await load("waiting=conflict&tmdbId=603&mediaType=show")
-	).json()
+	const show = await (await load("waiting=conflict&tmdbId=603&mediaType=show")).json()
 	assert.equal(show.total, 1)
 	assert.deepEqual(
 		show.items.map((i: { index: number }) => i.index),
@@ -1026,18 +948,12 @@ test("answer CAS retries; concurrent restart claims start one runner", async () 
 	const execute = db.execute.bind(db)
 	let attempts = 0
 	db.execute = async (sql, params) => {
-		if (
-			sql.startsWith("UPDATE doc.user_import SET options =") &&
-			++attempts === 1
-		)
+		if (sql.startsWith("UPDATE doc.user_import SET options =") && ++attempts === 1)
 			return { json: [], rowcount: 0 }
 		return execute(sql, params)
 	}
 	setCrateClientForTest(db)
-	await Promise.all([
-		a.decideImport(USER, IMPORT, "imdb"),
-		b.decideImport(USER, IMPORT, "imdb"),
-	])
+	await Promise.all([a.decideImport(USER, IMPORT, "imdb"), b.decideImport(USER, IMPORT, "imdb")])
 	await settled()
 	assert.ok(attempts >= 3)
 	assert.equal(db.starts, 2) // Confirm and one restart.
@@ -1052,12 +968,7 @@ test("undo cancels an approval that races its first cancellation", async () => {
 	let cancels = 0
 	db.execute = async (sql, params) => {
 		const result = await execute(sql, params)
-		if (
-			sql.includes(
-				"apply_state IN ('waiting:conflict', 'approved:conflict')",
-			) &&
-			++cancels === 1
-		)
+		if (sql.includes("apply_state IN ('waiting:conflict', 'approved:conflict')") && ++cancels === 1)
 			db.items[0].apply_state = "approved:conflict"
 		return result
 	}
@@ -1069,9 +980,8 @@ test("undo cancels an approval that races its first cancellation", async () => {
 
 test("question answers and completion have deterministic analytics UUIDs across restarts", async () => {
 	const db = conflicts()
-	const { setAnalyticsFetch, flushProductEvents } = await import(
-		"../../telemetry/product-analytics.server.ts"
-	)
+	const { setAnalyticsFetch, flushProductEvents } =
+		await import("../../telemetry/product-analytics.server.ts")
 	const saved = {
 		NODE_ENV: process.env.NODE_ENV,
 		POSTHOG_API_KEY: process.env.POSTHOG_API_KEY,
@@ -1128,10 +1038,7 @@ for (const answer of [undefined, "keep", "imdb"] as const)
 		let reports = 0
 		db.execute = async (sql, params) => {
 			const result = await execute(sql, params)
-			if (
-				sql.startsWith("UPDATE doc.user_import SET") &&
-				sql.includes("processed =")
-			) {
+			if (sql.startsWith("UPDATE doc.user_import SET") && sql.includes("processed =")) {
 				reports++
 				assert.ok(
 					Number(db.row.processed) <= Number(db.row.total),
