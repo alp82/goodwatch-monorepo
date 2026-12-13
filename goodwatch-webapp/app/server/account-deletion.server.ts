@@ -11,6 +11,14 @@ const defaults = {
 		(await import("./community/block.server.ts")).deleteBlocks(id),
 	/** The member's Inbox lines and Weekly email log. Lines where they were an actor drop them at read time. */
 	deleteInbox: async (id: string) => (await import("./inbox/lines.server.ts")).deleteInbox(id),
+	/** Shared-link visits to the member's links and the visit that brought them in. */
+	deleteShareVisits: async (id: string) => {
+		const [{ visitStore }, { execute }] = await Promise.all([
+			import("./badges/visits.ts"),
+			import("../utils/crate.ts"),
+		])
+		return visitStore((sql, args) => execute(sql, args as string[])).forget(id)
+	},
 	unlink: async (target: { byUserId: string }) =>
 		(await import("./discord/link.server.ts")).unlink(target),
 	deleteAccountData: async (id: string) =>
@@ -40,6 +48,7 @@ export async function deleteMemberData(userId: string, deps = defaults): Promise
 	await deps.deleteFollows(userId)
 	await deps.deleteBlocks(userId)
 	await deps.deleteInbox(userId)
+	await deps.deleteShareVisits(userId)
 	await deps.deleteTrackingData(userId)
 	await deps.deleteAvatar(userId)
 	try {

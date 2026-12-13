@@ -135,3 +135,12 @@ test("a YepWatch room write never holds up the phone's admission or account link
 	assert.equal(await raced(roomVisit("room", "seat", 100, "host")), "done")
 	assert.equal(await raced(roomVisit("room", "seat", 200, undefined, "member")), "done")
 })
+test("deleting an account forgets every visit it owns or was bound to", async () => {
+	const writes: { sql: string; args: unknown[] }[] = []
+	await visitStore(async (sql, args) => writes.push({ sql, args })).forget("gone")
+	assert.match(
+		writes[0].sql,
+		/^DELETE FROM doc.user_share_visit WHERE owner_id=\? OR invitee_id=\?$/,
+	)
+	assert.deepEqual(writes[0].args, ["gone", "gone"])
+})

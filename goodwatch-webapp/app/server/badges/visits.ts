@@ -49,6 +49,8 @@ export function visitStore(write: Write) {
 			),
 		discard: (id: string) =>
 			write("DELETE FROM doc.user_share_visit WHERE visitor_id=? AND invitee_id IS NULL", [id]),
+		forget: (user: string) =>
+			write("DELETE FROM doc.user_share_visit WHERE owner_id=? OR invitee_id=?", [user, user]),
 		purge: (now: number) =>
 			write("DELETE FROM doc.user_share_visit WHERE invitee_id IS NULL AND landed_at<?", [
 				now - lifetime,

@@ -105,6 +105,9 @@ test("unlink works by Discord id and by member id; account deletion invokes it",
 		deleteInbox: async (id) => {
 			calls.push("inbox " + id)
 		},
+		deleteShareVisits: async (id) => {
+			calls.push("visits " + id)
+		},
 		unlink: store.unlink,
 		deleteAccountData: async (id) => {
 			calls.push(id)
@@ -124,6 +127,7 @@ test("unlink works by Discord id and by member id; account deletion invokes it",
 		"follows alice",
 		"blocks alice",
 		"inbox alice",
+		"visits alice",
 		"alice",
 		"forget alice alice",
 	])
@@ -172,6 +176,9 @@ test("account deletion completes before a failed Discord unlink and logs the fai
 		deleteInbox: async (id) => {
 			calls.push("inbox " + id)
 		},
+		deleteShareVisits: async (id) => {
+			calls.push("visits " + id)
+		},
 		deleteAccountData: async () => {
 			calls.push("account")
 		},
@@ -193,6 +200,7 @@ test("account deletion completes before a failed Discord unlink and logs the fai
 		"follows alice",
 		"blocks alice",
 		"inbox alice",
+		"visits alice",
 		"tracking",
 		"unlink",
 	])
