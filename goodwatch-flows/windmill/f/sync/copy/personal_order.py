@@ -507,6 +507,9 @@ def read_members(select):
             if len(page) < PAGE_SIZE:
                 break
             last = page[-1][:3]
+        if name == "ratings":
+            # A review can stay on a row whose score was cleared; that row is not a rating.
+            records = [r for r in records if r[5] is not None]
         raw[name] = records
     ids = sorted({r[0] for records in raw.values() for r in records})
     member_at = {member: i for i, member in enumerate(ids)}

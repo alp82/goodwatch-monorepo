@@ -416,6 +416,16 @@ class Reads(unittest.TestCase):
         self.assertEqual(result["ratings"]["score"].tolist(), [8, 7, 6])
         self.assertEqual(result["ratings"]["title_key"].tolist(), [10**12 + 5, 10**12 + 9, 2 * 10**12 + 3])
 
+    def test_a_review_without_a_score_is_not_a_rating(self):
+        pages = [[['z', 4, 'movie', 10, 10, None], ['z', 5, 'movie', 10, 10, 8]]]
+
+        def select(sql, args):
+            return pages.pop(0) if "FROM user_score" in sql else []
+
+        result, ids = job.read_members(select)
+        self.assertEqual(result["ratings"]["score"].tolist(), [8])
+        self.assertEqual(result["ratings"]["title_key"].tolist(), [10**12 + 5])
+
     def test_title_reads_include_pool_without_dna_and_deleted_touched(self):
         calls = []
 
