@@ -2,9 +2,10 @@
  * The start page's sheets (New room retry, Profile, History) and the Join screen, in the shared
  * layout (direction D).
  */
-import { continuousApi } from "../../core/continuous/api";
 import { useState, type ReactNode } from 'react';
-import { Image, Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
+import { Image, Linking, Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
+import { continuousApi } from '../../core/continuous/api';
+import { historyPress } from './history-press';
 import { LinearGradient } from 'expo-linear-gradient';
 import { guestOnly } from '../../core/config';
 import { useAccount } from '../../core/continuous/account';
@@ -279,7 +280,12 @@ export function HistorySheet({ decisions, left, archived, restore, openRoom, can
           <Label>Decided</Label>
           {!decisions.length ? <GText color={glow.muted}>Nothing decided yet</GText> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
-            {decisions.map((d) => <DecidedCard key={d.id} record={d} width={cardWidth} now={now} open={canOpen(d.roomId) ? () => { if (member) void continuousApi.selectDecision(d.id).catch(() => {}); openRoom(d.roomId); } : undefined} />)}
+            {decisions.map((d) => <DecidedCard key={d.id} record={d} width={cardWidth} now={now} open={() => {
+              const press = historyPress(d, { canOpen: canOpen(d.roomId), member: !!member });
+              if (press.credit) void continuousApi.selectDecision(d.id).catch(() => {});
+              if (press.room) openRoom(press.room);
+              else if (press.url) void Linking.openURL(press.url).catch(() => {});
+            }} />)}
           </View>
         </View>
       ) : null}
