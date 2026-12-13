@@ -92,6 +92,8 @@ GRANT DQL, DML ON TABLE
 GRANT DQL ON TABLE doc.yepwatch_runtime TO yepwatch_runtime;
 -- Badge events from room decisions and history taps (migrations/20261213-badge-journal.sql):
 GRANT DML ON TABLE doc.user_badge_activity TO yepwatch_runtime;
+-- Shared-link credit for guests who join from a room (migrations/20261213-share-visits.sql):
+GRANT DML ON TABLE doc.user_share_visit TO yepwatch_runtime;
 GRANT DQL ON TABLE
   doc.movie, doc.show, doc.episode, doc.imdb_episode, doc.country,
   doc.streaming_service, doc.streaming_availability, doc.streaming_evidence,
