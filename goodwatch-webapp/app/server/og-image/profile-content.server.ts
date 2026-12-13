@@ -336,13 +336,16 @@ export async function recapCardContent(
 	handle: string,
 	year: number,
 ): Promise<OgProfileTabContent | null> {
-	const { recapOpen, recapFor } = await import("~/server/recap/model")
+	const { recapOpen, recapFor, recapReadable } = await import("~/server/recap/model")
 	if (recapOpen(year, Date.now(), process.env.NODE_ENV !== "production") === "closed") return null
 	const view = await loadGuestView(handle)
-	if (!view) return null
+	if (!view || !recapReadable("guest", view.shell.visibility)) return null
 	const { frozenRecap, computeRecap } = await import("~/server/recap/recap.server")
 	const open = recapOpen(year, Date.now(), false) === "open"
-	const data = open ? await frozenRecap(view.ownerId, year) : await computeRecap(view.ownerId, year)
+	// A link preview never stores the recap: only the member's own first open does.
+	const data = open
+		? await frozenRecap(view.ownerId, year, false)
+		: await computeRecap(view.ownerId, year)
 	const recap = recapFor(data, {
 		viewer: "guest",
 		visibility: view.shell.visibility,

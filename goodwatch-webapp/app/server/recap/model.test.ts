@@ -1,7 +1,15 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { DEFAULT_VISIBILITY, setOptOut } from "../../domain/profile.ts"
-import { type RecapData, type RecapInput, buildRecap, recapFor, recapOpen } from "./model.ts"
+import {
+	type RecapData,
+	type RecapInput,
+	buildRecap,
+	mostScoredTogether,
+	recapFor,
+	recapOpen,
+	recapReadable,
+} from "./model.ts"
 
 const at = (iso: string) => Date.parse(iso)
 const fact = (year: number, genres: string[] = ["Drama"], countries: string[] = ["US"]) => ({
@@ -286,4 +294,38 @@ test("a year with nothing scored has no cards", () => {
 		recapFor(empty, { viewer: "owner", visibility: DEFAULT_VISIBILITY, twinVisible: false })?.cards,
 		[],
 	)
+})
+
+test("only the owner, or a visitor the scores part reaches without an opt-out, may open a recap at all", () => {
+	const out = setOptOut(DEFAULT_VISIBILITY, true)
+	const members = { ...DEFAULT_VISIBILITY, scores: "members" as const }
+	assert.equal(recapReadable("owner", out), true)
+	assert.equal(recapReadable("member", out), false)
+	assert.equal(recapReadable("guest", members), false)
+	assert.equal(recapReadable("member", members), true)
+	assert.equal(recapReadable("guest", DEFAULT_VISIBILITY), true)
+})
+
+test("the title most of you scored leaves out follows' imports and bulk minutes, and counts you once", () => {
+	const t = Date.UTC(2026, 4, 1)
+	const bulk = Array.from({ length: 60 }, (_, i) => ({
+		user: "c",
+		key: "movie:" + (i + 10),
+		at: t,
+	}))
+	const best = mostScoredTogether(
+		new Set(["movie:1", "movie:2", "movie:10"]),
+		[
+			{ user: "a", key: "movie:1", at: t },
+			{ user: "b", key: "movie:1", at: t + 60_000 },
+			{ user: "a", key: "movie:2", at: t + 120_000 },
+			{ user: "b", key: "movie:2", at: t + 180_000 },
+			{ user: "d", key: "movie:2", at: t + 240_000 },
+			...bulk,
+		],
+		new Set(["d|movie:2", "b|movie:2"]),
+	)
+	// movie:2 has three follows but two came by import; movie:10 only through c's bulk minute.
+	assert.deepEqual(best, { key: "movie:1", count: 3 })
+	assert.equal(mostScoredTogether(new Set(["movie:9"]), [], new Set()), null)
 })

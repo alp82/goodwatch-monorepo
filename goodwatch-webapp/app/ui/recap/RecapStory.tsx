@@ -12,7 +12,7 @@ import {
 	useState,
 } from "react"
 import { useSearchParams } from "@remix-run/react"
-import type { RecapCard } from "~/server/recap/model"
+import type { RecapPageCard } from "~/server/recap/model"
 import type { Card as BadgeCard } from "~/server/badges/view"
 import { BadgeMark } from "~/ui/badges/BadgeMark"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
@@ -73,7 +73,7 @@ export interface RecapStoryProps {
 	year: number
 	owner: boolean
 	canShare: boolean
-	cards: RecapCard[]
+	cards: RecapPageCard[]
 	titles: Record<string, RecapTitle>
 	twin: { handle: string } | null
 	marks: RecapMark[]

@@ -220,6 +220,14 @@ export type RecapCard =
 	| { kind: "badges"; badges: RecapData["badges"] }
 	| { kind: "share"; top5: RecapData["top5"] }
 
+/** A card as the page gets it: the people card names its person by handle (loaded apart), never by internal id. */
+export type RecapPageCard =
+	| Exclude<RecapCard, { kind: "people" }>
+	| {
+			kind: "people"
+			people: Exclude<People, { kind: "twin" }> | Omit<Extract<People, { kind: "twin" }>, "userId">
+	  }
+
 export interface RecapAccess {
 	viewer: ProfileViewer
 	visibility: ProfileVisibility
@@ -228,9 +236,33 @@ export interface RecapAccess {
 }
 
 /**
+ * Whether a viewer may open a member's recap at all: the owner always, opted out or not; others need the scores part and
+ * no opt-out. Checked before anything is counted or stored, so a visitor who can't see it never freezes it.
+ */
+export function recapReadable(viewer: ProfileViewer, visibility: ProfileVisibility) {
+	return viewer === "owner" || (!isOptedOut(visibility) && canSee(visibility, "scores", viewer))
+}
+
+/**
+ * The title most of you scored in the year: each person you follow who scored one of your titles by hand adds one to
+ * it, you count once. `scores` are the follows' scores in the year, `imported` holds "user|key" an import wrote.
+ */
+export function mostScoredTogether(
+	mine: ReadonlySet<string>,
+	scores: { user: string; key: string; at: number }[],
+	imported: ReadonlySet<string>,
+): { key: string; count: number } | null {
+	const counts = new Map<string, number>()
+	for (const s of byHand(scores, imported))
+		if (mine.has(s.key)) counts.set(s.key, (counts.get(s.key) ?? 1) + 1)
+	const best = topCount(counts)
+	return best ? { key: best[0], count: best[1] } : null
+}
+
+/**
  * The cards a viewer may see, checked on every view: the owner sees all of their recap, opted out or not, and may share
- * it unless they opted out or keep their scores to themselves. Others need the scores part and no opt-out; each card
- * then needs its own part. Null: not for this viewer.
+ * it unless they opted out or keep their scores to themselves. Others need `recapReadable`; each card then needs its
+ * own part. Null: not for this viewer.
  */
 export function recapFor(
 	data: RecapData,
@@ -239,7 +271,7 @@ export function recapFor(
 	const { viewer, visibility } = access
 	const owner = viewer === "owner"
 	const see = (part: Parameters<typeof canSee>[1]) => canSee(visibility, part, viewer)
-	if (!owner && (isOptedOut(visibility) || !see("scores"))) return null
+	if (!recapReadable(viewer, visibility)) return null
 	const canShare = owner && !isOptedOut(visibility) && visibility.scores !== "me"
 	if (!data.scored) return { cards: [], canShare: false }
 	const hours = see("hours")

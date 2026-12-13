@@ -26,10 +26,13 @@ import {
 	type People,
 	type RecapCard,
 	type RecapData,
+	type RecapPageCard,
 	type TitleFact,
 	buildRecap,
+	mostScoredTogether,
 	recapFor,
 	recapOpen,
+	recapReadable,
 } from "./model"
 
 type Stamp = number | string | Date
@@ -116,17 +119,23 @@ async function peopleOf(userId: string, year: number, mine: Set<string>): Promis
 			twin = { userId: id, percent: match.percent, shared: match.shared }
 	}
 	if (!twin) return null
-	const counts = new Map<string, number>()
-	if (open.length)
-		for (const r of await query<Key>(
-			`SELECT media_type,tmdb_id FROM doc.user_score WHERE user_id IN (${open.map(() => "?")}) AND score IS NOT NULL AND created_at>=? AND created_at<? LIMIT 1000000`,
+	const marks = open.map(() => "?").join(",")
+	const [scores, imported] = await Promise.all([
+		query<Key & { user_id: string; created_at: Stamp }>(
+			`SELECT user_id,media_type,tmdb_id,created_at FROM doc.user_score WHERE user_id IN (${marks}) AND score IS NOT NULL AND created_at>=? AND created_at<? LIMIT 1000000`,
 			[...open, new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year + 1, 0, 1))],
-		)) {
-			const k = keyOf(r)
-			if (mine.has(k)) counts.set(k, (counts.get(k) ?? 1) + 1)
-		}
-	const best = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]
-	return { kind: "twin", ...twin, together: best ? { key: best[0], count: best[1] } : null }
+		),
+		query<Key & { user_id: string }>(
+			`SELECT i.user_id,i.media_type,i.tmdb_id FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.user_id IN (${marks}) AND i.apply_state='added' AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL LIMIT 1000000`,
+			open,
+		),
+	])
+	const together = mostScoredTogether(
+		mine,
+		scores.map((r) => ({ user: r.user_id, key: keyOf(r), at: ms(r.created_at) })),
+		new Set(imported.map((r) => r.user_id + "|" + keyOf(r))),
+	)
+	return { kind: "twin", ...twin, together }
 }
 
 /** A member's recap for a year, counted from their rows now. */
@@ -266,12 +275,19 @@ async function storedRecap(userId: string, year: number): Promise<RecapData | nu
 	}
 }
 
-/** The frozen recap: the stored one, else counted now and stored on a deployed server (first write wins). */
-export async function frozenRecap(userId: string, year: number): Promise<RecapData> {
+/**
+ * The frozen recap: the stored one, else counted now. Only the member's own first open (`store`) on a deployed server
+ * stores it (first write wins), so a visitor or a link preview before then never fixes it.
+ */
+export async function frozenRecap(
+	userId: string,
+	year: number,
+	store: boolean,
+): Promise<RecapData> {
 	const stored = await storedRecap(userId, year)
 	if (stored) return stored
 	const data = await computeRecap(userId, year)
-	if (!deployed()) return data
+	if (!store || !deployed()) return data
 	await upsert({
 		table: "user_setting",
 		data: [{ user_id: userId, key: settingKey(year), value: JSON.stringify(data) }],
@@ -315,8 +331,11 @@ export async function loadRecap(request: Request, handle: string, yearParam: str
 	const loaded = await loadProfileShell(request, handle)
 	if (loaded instanceof Response) throw loaded
 	const { shell, ownerId, viewerId } = loaded
+	if (!recapReadable(shell.viewer, shell.visibility)) throw notFound()
 	const data =
-		state === "open" ? await frozenRecap(ownerId, year) : await computeRecap(ownerId, year)
+		state === "open"
+			? await frozenRecap(ownerId, year, shell.viewer === "owner")
+			: await computeRecap(ownerId, year)
 	const view = recapFor(data, {
 		viewer: shell.viewer,
 		visibility: shell.visibility,
@@ -381,5 +400,11 @@ async function displayed(view: { cards: RecapCard[]; canShare: boolean }) {
 				})
 			}
 	}
-	return { cards: view.cards, canShare: view.canShare, titles, twin, marks }
+	// The person's internal id stays on the server; the page names them by handle.
+	const cards = view.cards.map((c): RecapPageCard => {
+		if (c.kind !== "people" || c.people.kind !== "twin") return c
+		const { userId: _userId, ...people } = c.people
+		return { ...c, people }
+	})
+	return { cards, canShare: view.canShare, titles, twin, marks }
 }
