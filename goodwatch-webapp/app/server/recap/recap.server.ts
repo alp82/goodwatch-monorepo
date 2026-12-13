@@ -483,13 +483,20 @@ export async function displayed(view: { cards: RecapCard[]; canShare: boolean })
 			c.kind === "hotTake" ||
 			c.kind === "fast" ||
 			c.kind === "cheapGem" ||
-			c.kind === "flop" ||
+			c.kind === "priciest" ||
+			c.kind === "littleFilm" ||
 			c.kind === "gem" ||
 			c.kind === "onlyTen" ||
 			c.kind === "centurion"
 		)
 			keys.add(c.fact.key)
-		if (c.kind === "trope" || c.kind === "anime" || c.kind === "again" || c.kind === "budget")
+		if (
+			c.kind === "trope" ||
+			c.kind === "anime" ||
+			c.kind === "again" ||
+			c.kind === "budget" ||
+			c.kind === "boxOffice"
+		)
 			c.fact.keys.forEach((k) => keys.add(k))
 		if (c.kind === "runtime") keys.add(c.fact.short.key).add(c.fact.long.key)
 		if (c.kind === "critics") keys.add(c.fact.example.key)

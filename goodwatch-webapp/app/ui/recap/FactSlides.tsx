@@ -27,7 +27,10 @@ const FACT_PAGE_KINDS: ReadonlySet<string> = new Set([
 	"anime",
 	"budget",
 	"cheapGem",
-	"flop",
+	"priciest",
+	"boxOffice",
+	"littleFilm",
+	"blockbuster",
 ])
 export const isFactCard = (c: RecapPageCard): c is FactPageCard => FACT_PAGE_KINDS.has(c.kind)
 
@@ -143,13 +146,23 @@ function Scale({ you, spread, label }: { you: number; spread: number; label: str
 	)
 }
 
-/** A tug-of-war rope between critics and audiences, the knot pulled to the side you take. */
-function Rope({ side, share, label }: { side: string; share: number; label: string }) {
-	const knot = side === "audience" ? 50 + (share - 0.5) * 80 : 50 - (share - 0.5) * 80
+/** A tug-of-war rope between two ends, the knot pulled toward the end you take (`toRight`) by `share` (0.5 to 1). */
+function Rope({
+	ends,
+	toRight,
+	share,
+	label,
+}: {
+	ends: [string, string]
+	toRight: boolean
+	share: number
+	label: string
+}) {
+	const knot = toRight ? 50 + (share - 0.5) * 80 : 50 - (share - 0.5) * 80
 	return (
 		<div className="relative mt-auto mb-12 h-28" aria-hidden>
-			<span className="absolute top-0 left-0 text-base font-black">Critics</span>
-			<span className="absolute top-0 right-0 text-base font-black">Audiences</span>
+			<span className="absolute top-0 left-0 text-base font-black">{ends[0]}</span>
+			<span className="absolute top-0 right-0 text-base font-black">{ends[1]}</span>
 			<span
 				className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-full"
 				style={{
@@ -488,28 +501,90 @@ export function factSlide(
 				</>,
 				true,
 			)
-		case "flop":
+		case "priciest":
 			return slide(
-				"rose",
+				"royal",
 				<>
 					<p className={LEAD} style={at(100)}>
-						The flop {you} loved
+						{Your} priciest film
 					</p>
 					<div className="mt-6 flex justify-center">
 						<Art
 							title={t(c.fact.key)}
-							w={180}
+							w={190}
 							className="rc-pop"
 							style={at(300, { transform: "rotate(3deg)" })}
 						/>
 					</div>
-					<p className={`rc-in mt-auto ${SAY}`} style={at(1000)}>
-						Box office: no.
+					<p className={`rc-in mt-auto ${HERO}`} style={at(1000)}>
+						{dollars(c.fact.budget)}.
 					</p>
-					<p className={`rc-pop mb-2 ${SAY}`} style={at(1500)}>
-						{You}: yes.
+					<p className={`${LINE} mt-3 mb-2`} style={at(1500)}>
+						Every dollar on screen.
 					</p>
 				</>,
+			)
+		case "boxOffice":
+			return slide(
+				"emerald",
+				<>
+					<p className={LEAD} style={at(100)}>
+						{Your} films took
+					</p>
+					<p className={`rc-pop mt-2 ${HERO}`} style={at(300)}>
+						{dollars(c.fact.total)}
+					</p>
+					<p className={`rc-in ${HEAD}`} style={at(700)}>
+						at the box office.
+					</p>
+					<Fan keys={c.fact.keys} t={t} delay={1100} />
+				</>,
+				true,
+			)
+		case "littleFilm":
+			return slide(
+				"acid",
+				<>
+					<p className={LEAD} style={at(100)}>
+						The little film that could
+					</p>
+					<p className={`rc-pop mt-2 ${HUGE}`} style={at(300)}>
+						×{c.fact.times.toLocaleString("en-US")}
+					</p>
+					<p className={`${LINE} mt-2`} style={at(700)}>
+						Its budget, back {c.fact.times.toLocaleString("en-US")} times over.
+					</p>
+					<div className="mt-auto flex justify-center">
+						<Art
+							title={t(c.fact.key)}
+							w={150}
+							className="rc-slide"
+							style={at(1100, { "--r": "-4deg" } as CSSProperties)}
+						/>
+					</div>
+				</>,
+			)
+		case "blockbuster":
+			return slide(
+				"ember",
+				<>
+					<p className={LEAD} style={at(100)}>
+						Blockbuster or indie?
+					</p>
+					<p className={`rc-pop mt-3 ${HERO}`} style={at(300)}>
+						Team {c.fact.side}.
+					</p>
+					<p className={`${LINE} mt-4`} style={at(900)}>
+						{c.fact.side === "indie" ? "Small budgets, big taste." : "Go big or go home."}
+					</p>
+					<Rope
+						ends={["Indie", "Blockbuster"]}
+						toRight={c.fact.side === "blockbuster"}
+						share={c.fact.share / 100}
+						label={You}
+					/>
+				</>,
+				true,
 			)
 		case "personality": {
 			const p = c.fact
@@ -549,7 +624,12 @@ export function factSlide(
 						When they disagree, {o ? "you side" : `${You} sides`} with the{" "}
 						{k.side === "critics" ? "pros" : "crowd"}.
 					</p>
-					<Rope side={k.side} share={k.agree / k.of} label={You} />
+					<Rope
+						ends={["Critics", "Audiences"]}
+						toRight={k.side !== "critics"}
+						share={k.agree / k.of}
+						label={You}
+					/>
 				</>,
 				true,
 			)

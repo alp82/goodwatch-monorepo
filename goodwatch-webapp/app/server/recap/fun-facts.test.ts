@@ -9,7 +9,10 @@ import {
 	budgetOf,
 	cheapGemOf,
 	fastOf,
-	flopOf,
+	littleFilmOf,
+	priciestOf,
+	boxOfficeOf,
+	blockbusterOf,
 	firstSentence,
 	tropeCandidates,
 	gemOf,
@@ -463,24 +466,84 @@ test("the cheapest gem is the lowest real budget under $5 million among the 8+ f
 	assert.equal(cheapGemOf(pricey.scores, pricey.facts), null)
 })
 
-test("the flop you loved: an 8+ film that earned back under half of a $5 million+ budget", () => {
-	const f = many(
+test("the priciest film is the biggest real budget, among 5+ films with one", () => {
+	const p = many(
+		6,
+		() => 7,
+		(i) => ({ budget: [20e6, 300e6, 5e6, 1e6, 2, 90e6][i] }),
+	)
+	assert.deepEqual(priciestOf(p.scores, p.facts), { key: "movie:1", budget: 300e6 })
+	const thin = many(
 		4,
-		(i) => [9, 8, 6, 10][i],
+		() => 7,
+		() => ({ budget: 50e6 }),
+	)
+	assert.equal(priciestOf(thin.scores, thin.facts), null)
+})
+
+test("box office you helped: the summed box office of 5+ films with a real figure, the 3 biggest shown", () => {
+	const b = many(
+		6,
+		() => 7,
+		(i) => ({ budget: 1e6, revenue: [2e9, 50_000, 300e6, 10e6, 1e9, 400e6][i] }),
+	)
+	const out = boxOfficeOf(b.scores, b.facts)
+	assert.equal(out?.total, 3.71e9)
+	assert.deepEqual(out?.keys, ["movie:0", "movie:4", "movie:5"])
+	const thin = many(
+		6,
+		() => 7,
+		(i) => ({ budget: 1e6, revenue: i < 4 ? 10e6 : 0 }),
+	)
+	assert.equal(boxOfficeOf(thin.scores, thin.facts), null)
+})
+
+test("the little film that could made back its real budget 10+ times, with $1 million+ at the box office", () => {
+	const l = many(
+		4,
+		() => 7,
 		(i) =>
 			[
-				{ budget: 100e6, revenue: 30e6 },
-				{ budget: 20e6, revenue: 2e6 },
-				{ budget: 50e6, revenue: 1e6 },
-				{ budget: 10e6, revenue: 50_000 },
+				{ budget: 350_000, revenue: 100e6 },
+				{ budget: 10e6, revenue: 200e6 },
+				{ budget: 15_000, revenue: 900_000 },
+				{ budget: 200e6, revenue: 2.8e9 },
 			][i],
 	)
-	// movie:3's revenue is below any real box office figure; movie:2 scored 6.
-	assert.deepEqual(flopOf(f.scores, f.facts), { key: "movie:1", score: 8, share: 10 })
-	const hits = many(
+	// movie:2 earned under $1 million; movie:0 made back 286 times its budget.
+	assert.deepEqual(littleFilmOf(l.scores, l.facts), { key: "movie:0", times: 286 })
+	const big = many(
 		3,
-		() => 9,
-		() => ({ budget: 10e6, revenue: 40e6 }),
+		() => 7,
+		() => ({ budget: 100e6, revenue: 500e6 }),
 	)
-	assert.equal(flopOf(hits.scores, hits.facts), null)
+	assert.equal(littleFilmOf(big.scores, big.facts), null)
+})
+
+test("blockbuster or indie: 8+ films on either end of the budget scale, shown when one side has 60%+", () => {
+	const b = many(
+		10,
+		() => 7,
+		(i) => ({ budget: i < 7 ? 150e6 : 2e6 }),
+	)
+	assert.deepEqual(blockbusterOf(b.scores, b.facts), { side: "blockbuster", share: 70 })
+	const indie = many(
+		10,
+		() => 7,
+		(i) => ({ budget: i < 2 ? 150e6 : i < 3 ? 50e6 : 3e6 }),
+	)
+	assert.deepEqual(blockbusterOf(indie.scores, indie.facts), { side: "indie", share: 78 })
+	// Middle budgets count for neither end; an even split, or too few films, says nothing.
+	const even = many(
+		10,
+		() => 7,
+		(i) => ({ budget: i % 2 ? 150e6 : 2e6 }),
+	)
+	assert.equal(blockbusterOf(even.scores, even.facts), null)
+	const few = many(
+		7,
+		() => 7,
+		() => ({ budget: 150e6 }),
+	)
+	assert.equal(blockbusterOf(few.scores, few.facts), null)
 })

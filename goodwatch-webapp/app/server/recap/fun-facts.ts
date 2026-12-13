@@ -389,18 +389,51 @@ export function cheapGemOf(mine: Score[], facts: Facts) {
 	return gem ? { key: gem.key, budget: gem.budget, score: gem.score } : null
 }
 
-/** The flop you loved: the 8+ film that earned back the smallest part of a $5 million+ budget, under half of it. */
-export function flopOf(mine: Score[], facts: Facts) {
-	const flop = films(mine, facts)
+/** The priciest film: the biggest real budget among 5+ films with one. */
+export function priciestOf(mine: Score[], facts: Facts) {
+	const list = films(mine, facts)
+	if (list.length < 5) return null
+	const top = [...list].sort((a, b) => b.budget - a.budget || a.key.localeCompare(b.key))[0]
+	return { key: top.key, budget: top.budget }
+}
+
+/** Box office you helped: the summed box office of 5+ films with a real figure, and the 3 biggest. */
+export function boxOfficeOf(mine: Score[], facts: Facts) {
+	const earned = films(mine, facts).flatMap((f) =>
+		f.revenue != null && f.revenue >= REAL_REVENUE ? [{ key: f.key, revenue: f.revenue }] : [],
+	)
+	if (earned.length < 5) return null
+	return {
+		total: earned.reduce((sum, f) => sum + f.revenue, 0),
+		keys: [...earned]
+			.sort((a, b) => b.revenue - a.revenue || a.key.localeCompare(b.key))
+			.slice(0, 3)
+			.map((f) => f.key),
+	}
+}
+
+/** The little film that could: the film that made back its real budget the most times, 10+, with $1 million+. */
+export function littleFilmOf(mine: Score[], facts: Facts) {
+	const best = films(mine, facts)
 		.flatMap((f) =>
-			f.score >= 8 &&
-			f.budget >= 5_000_000 &&
-			f.revenue != null &&
-			f.revenue >= REAL_REVENUE &&
-			f.revenue < f.budget / 2
-				? [{ ...f, ratio: f.revenue / f.budget }]
+			f.revenue != null && f.revenue >= 1_000_000
+				? [{ key: f.key, times: f.revenue / f.budget }]
 				: [],
 		)
-		.sort((a, b) => a.ratio - b.ratio || a.key.localeCompare(b.key))[0]
-	return flop ? { key: flop.key, score: flop.score, share: Math.round(flop.ratio * 100) } : null
+		.sort((a, b) => b.times - a.times || a.key.localeCompare(b.key))[0]
+	return best && best.times >= 10 ? { key: best.key, times: Math.round(best.times) } : null
+}
+
+/** Blockbusters cost this much or more; indies less than INDIE. Budgets between count for neither end. */
+const BLOCKBUSTER = 100_000_000
+const INDIE = 10_000_000
+/** Blockbuster or indie: the end of the budget scale 60%+ of 8+ such films sit on; `share` in percent. */
+export function blockbusterOf(mine: Score[], facts: Facts) {
+	const list = films(mine, facts)
+	const big = list.filter((f) => f.budget >= BLOCKBUSTER).length
+	const small = list.filter((f) => f.budget < INDIE).length
+	if (big + small < 8 || big === small) return null
+	const side = big > small ? ("blockbuster" as const) : ("indie" as const)
+	const share = Math.round((Math.max(big, small) / (big + small)) * 100)
+	return share >= 60 ? { side, share } : null
 }

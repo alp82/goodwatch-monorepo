@@ -27,7 +27,10 @@ import {
 	budgetOf,
 	cheapGemOf,
 	fastOf,
-	flopOf,
+	littleFilmOf,
+	priciestOf,
+	boxOfficeOf,
+	blockbusterOf,
 	tropeOf,
 } from "./fun-facts.ts"
 
@@ -163,7 +166,7 @@ export interface RecapInput {
 }
 
 /** The stored recap's shape version: a stored value of another version is counted again (and never stored over). */
-export const RECAP_VERSION = 4
+export const RECAP_VERSION = 5
 
 /** What is stored on first open (user_setting `recap:<year>`) and never recomputed. Keys only; titles resolve on view. */
 export interface RecapData {
@@ -200,7 +203,10 @@ export interface RecapData {
 	anime: ReturnType<typeof animeOf>
 	budget: ReturnType<typeof budgetOf>
 	cheapGem: ReturnType<typeof cheapGemOf>
-	flop: ReturnType<typeof flopOf>
+	priciest: ReturnType<typeof priciestOf>
+	boxOffice: ReturnType<typeof boxOfficeOf>
+	littleFilm: ReturnType<typeof littleFilmOf>
+	blockbuster: ReturnType<typeof blockbusterOf>
 }
 
 function topCount(counts: Map<string, number>) {
@@ -340,7 +346,10 @@ export function buildRecap(input: RecapInput): RecapData {
 		anime: animeOf(mine, input.facts),
 		budget: budgetOf(mine, input.facts),
 		cheapGem: cheapGemOf(mine, input.facts),
-		flop: flopOf(mine, input.facts),
+		priciest: priciestOf(mine, input.facts),
+		boxOffice: boxOfficeOf(mine, input.facts),
+		littleFilm: littleFilmOf(mine, input.facts),
+		blockbuster: blockbusterOf(mine, input.facts),
 	}
 }
 
@@ -388,7 +397,10 @@ export const FACT_KINDS = [
 	"anime",
 	"budget",
 	"cheapGem",
-	"flop",
+	"priciest",
+	"boxOffice",
+	"littleFilm",
+	"blockbuster",
 ] as const
 export type FactKind = (typeof FACT_KINDS)[number]
 export type FactCard = { [K in FactKind]: { kind: K; fact: NonNullable<RecapData[K]> } }[FactKind]
@@ -533,8 +545,11 @@ export function recapFor(
 		passport,
 		fact("runtime"),
 		fact("budget"),
+		fact("priciest"),
+		fact("boxOffice"),
+		fact("littleFilm"),
 		fact("cheapGem"),
-		fact("flop"),
+		fact("blockbuster"),
 		fact("personality"),
 		fact("critics"),
 		fact("hotTake"),
