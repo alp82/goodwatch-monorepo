@@ -12,7 +12,6 @@ export interface AccountSummary {
 	/** Show the "GoodWatch has profiles now" strip (domain/profile.ts owesProfilesStrip). */
 	profilesStrip: boolean
 	similarTasteStrip: boolean
-	similarTasteShown: boolean
 }
 
 /** `sessionPhoto` is the sign-in provider's photo from the session, used when none was stored with the settings. */
@@ -44,6 +43,5 @@ export async function getAccountSummary(
 		avatar,
 		profilesStrip,
 		similarTasteStrip,
-		similarTasteShown: !!stored.similar_taste_notice_shown_at,
 	}
 }

@@ -281,8 +281,7 @@ function UseCases() {
 	return (
 		<section aria-labelledby="ask" className="flex flex-col gap-10">
 			<SectionIntro id="ask" title="What you can ask">
-				Type the way you'd text a friend. The GoodWatch MCP server gives your app 25 tools for
-				picks, search, your library, lists, and settings.
+				Ask for picks, find members who share your taste, or update your library and lists.
 			</SectionIntro>
 			<div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
 				{USE_WITH_AI_GROUPS.map((group) => (
@@ -446,8 +445,9 @@ function Faq({ claude }: { claude: boolean }) {
 					connectors or extensions.
 				</Question>
 				<Question q="What can my AI app see and change?">
-					Your ratings, Wishlist, watch history, taste profile, and settings. It can log, rate, and
-					change your lists when you ask. It can never see your email address or password.{" "}
+					Your ratings, Wishlist, watch history, taste profile, member matches and settings. It can
+					log, rate, and change your lists when you ask. It can never see your email address or
+					password.{" "}
 					<Link to={PRIVACY_CONNECTED_APPS_PATH} className={linkClass}>
 						Read the privacy policy
 					</Link>

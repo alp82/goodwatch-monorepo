@@ -7,7 +7,7 @@ import { DEFAULT_PROFILE_SETTINGS } from "../../domain/profile.ts"
 // Exercise profile writes with an isolated user_setting store that honors ON CONFLICT DO NOTHING.
 const result = await build({
 	stdin: {
-		contents: `export {saveProfileSettings,recordSimilarTasteNotice} from "./settings.server"
+		contents: `export {saveProfileSettings} from "./settings.server"
  export {action as claim} from "../../routes/api.handle"
  export {action as notice} from "../../routes/api.profile.settings"
  export {stored} from "~/server/user-settings.server"`,
@@ -51,28 +51,18 @@ const result = await build({
 		},
 	],
 })
-const { claim, notice, stored, saveProfileSettings, recordSimilarTasteNotice } = await import(
+const { claim, notice, stored, saveProfileSettings } = await import(
 	`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`
 )
-test("repeated displays keep the first timestamp, only an explicit action acknowledges", async () => {
-	await recordSimilarTasteNotice("ana", "shown")
-	const first = stored.similar_taste_notice_shown_at
-	assert.ok(Number.isFinite(Date.parse(first)))
-	await new Promise((resolve) => setTimeout(resolve, 5))
-	await recordSimilarTasteNotice("ana", "shown")
-	assert.deepEqual({ ...stored }, { similar_taste_notice_shown_at: first })
-	await recordSimilarTasteNotice("ana", "seen")
-	assert.equal(stored.similar_taste_notice_seen, "yes")
-})
-test("saving the profile acknowledges both notices with the visibility write", async () => {
+test("a profile save acknowledges only the older profile notice", async () => {
 	delete stored.similar_taste_notice_seen
 	assert.ok(await saveProfileSettings("ana", DEFAULT_PROFILE_SETTINGS, null))
-	assert.equal(stored.similar_taste_notice_seen, "yes")
+	assert.equal(stored.similar_taste_notice_seen, undefined)
 	assert.equal(stored.profile_public_notice_seen, "yes")
 	assert.equal(stored.profile_visibility, JSON.stringify(DEFAULT_PROFILE_SETTINGS.visibility))
 })
 
-test("failed claims do not acknowledge, successful claims do", async () => {
+test("claiming a handle does not dismiss the banner", async () => {
 	delete stored.similar_taste_notice_seen
 	const request = (handle: string) =>
 		new Request("https://example.test/api/handle", {
@@ -82,11 +72,10 @@ test("failed claims do not acknowledge, successful claims do", async () => {
 	assert.equal((await claim({ request: request("taken") })).status, 409)
 	assert.equal(stored.similar_taste_notice_seen, undefined)
 	assert.equal((await claim({ request: request("ana") })).status, 200)
-	assert.equal(stored.similar_taste_notice_seen, "yes")
+	assert.equal(stored.similar_taste_notice_seen, undefined)
 })
-test("the strip endpoint accepts only shown and seen, never a caller's timestamp", async () => {
+test("the strip endpoint only accepts acknowledgement", async () => {
 	delete stored.similar_taste_notice_seen
-	delete stored.similar_taste_notice_shown_at
 	const post = (similarTasteNotice: string) =>
 		notice({
 			request: new Request("https://example.test/api/profile/settings", {
@@ -95,9 +84,7 @@ test("the strip endpoint accepts only shown and seen, never a caller's timestamp
 			}),
 		})
 	assert.equal((await post("1970-01-01T00:00:00.000Z")).status, 400)
-	assert.equal(stored.similar_taste_notice_shown_at, undefined)
-	assert.equal((await post("shown")).status, 200)
-	assert.ok(stored.similar_taste_notice_shown_at)
+	assert.equal((await post("shown")).status, 400)
 	assert.equal((await post("seen")).status, 200)
 	assert.equal(stored.similar_taste_notice_seen, "yes")
 })

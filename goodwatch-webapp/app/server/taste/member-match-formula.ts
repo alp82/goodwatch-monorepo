@@ -128,3 +128,13 @@ export function samplePairs(
 	}
 	return pairs
 }
+
+/** The same tier input and exact count for a profile and for a batch of discovery candidates. */
+export function pairMatch(
+	a: ArrayLike<number>,
+	b: ArrayLike<number>,
+	shared: readonly [number, number][],
+	tables: RankTables | null,
+) {
+	return { percent: matchPercent(blend(a, b, shared), tables), shared: shared.length }
+}

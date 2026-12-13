@@ -2,19 +2,13 @@
 // the notice; a guest's taste groups from their browser. /taste and the owner's Taste profile tab (/u/:handle) draw it.
 import { type ShouldRevalidateFunction, useSearchParams } from "@remix-run/react"
 import { useCallback, useEffect } from "react"
-import type {
-	TastePageData,
-	TastePortraitData,
-} from "~/server/taste-portrait/page.server"
+import type { TastePageData, TastePortraitData } from "~/server/taste-portrait/page.server"
 import type { SidesView } from "~/server/taste-portrait/view"
-import {
-	onlySideChanged,
-	openingSide,
-	requestedSide,
-	withSide,
-} from "~/ui/taste/side-address"
+import { onlySideChanged, openingSide, requestedSide, withSide } from "~/ui/taste/side-address"
 import { SidesOfYou } from "~/ui/taste/tabs/SidesOfYou"
 import { TasteTabFrame } from "~/ui/taste/tabs/TasteTabFrame"
+import { SimilarTaste } from "./SimilarTaste"
+import { WRAP } from "~/ui/my-pages/bits"
 import { TastePortrait } from "./TastePortrait"
 
 // The side on show is the address's (`?side=`): a change of it alone keeps the page's data.
@@ -23,14 +17,21 @@ export const sideShouldRevalidate: ShouldRevalidateFunction = ({
 	nextUrl,
 	formMethod,
 	defaultShouldRevalidate,
-}) =>
-	!formMethod && onlySideChanged(currentUrl, nextUrl)
-		? false
-		: defaultShouldRevalidate
+}) => (!formMethod && onlySideChanged(currentUrl, nextUrl) ? false : defaultShouldRevalidate)
 
 export function TastePageBody({ data }: { data: TastePageData }) {
+	const [params] = useSearchParams()
 	if (data.kind === "portrait") return <Portrait data={data} />
-	return <StartOrGroups view={data.view} />
+	return (
+		<>
+			<StartOrGroups view={data.view} />
+			{data.view && params.get("as") !== "visitor" && (
+				<div className={`${WRAP} pb-32`}>
+					<SimilarTaste handle={data.handle ?? null} />
+				</div>
+			)}
+		</>
+	)
 }
 
 /**
@@ -40,9 +41,7 @@ export function TastePageBody({ data }: { data: TastePageData }) {
 function Portrait({ data }: { data: TastePortraitData }) {
 	const [params, setParams] = useSearchParams()
 	const requested = requestedSide(params)
-	const known =
-		requested !== null &&
-		data.taste.sides.list.some((side) => side.id === requested)
+	const known = requested !== null && data.taste.sides.list.some((side) => side.id === requested)
 	const unknown = requested !== null && !known
 	useEffect(() => {
 		if (unknown)
@@ -72,13 +71,7 @@ function StartOrGroups({ view: memberView }: { view: SidesView | null }) {
 
 	return (
 		<TasteTabFrame tab="sides" memberView={memberView}>
-			{(view) => (
-				<Sides
-					view={view}
-					requested={requestedSide(params)}
-					onAddress={onAddress}
-				/>
-			)}
+			{(view) => <Sides view={view} requested={requestedSide(params)} onAddress={onAddress} />}
 		</TasteTabFrame>
 	)
 }
@@ -96,8 +89,7 @@ function Sides({
 	requested: string | null
 	onAddress: (id: string | null) => void
 }) {
-	const unknown =
-		requested !== null && !view.sides.some((side) => side.id === requested)
+	const unknown = requested !== null && !view.sides.some((side) => side.id === requested)
 	useEffect(() => {
 		if (unknown) onAddress(null)
 	}, [unknown, onAddress])

@@ -2,10 +2,6 @@
 
 How the sitemap files in `goodwatch-webapp/public/sitemaps/` are made, checked, and published. Built for [Regenerate the sitemap with honest dates, on a schedule](https://github.com/alp82/goodwatch-monorepo/issues/351).
 
-Public member profiles are held out of the sitemap until they have an intended internal discovery route.
-`PROFILES_IN_SITEMAP = False` in `scripts/sitemap_profiles.py` gates selection, writing and index inclusion, including
-the generator downloaded by the Saturday Windmill run. Profile pages keep their existing indexing policy.
-
 ## The weekly schedule
 
 ```sh
@@ -53,13 +49,13 @@ For the manual fallback:
 
 | File | Content |
 | --- | --- |
-| `sitemap.xml` | The index that Search Console has. It lists the URL sets below (public member profiles are held out). |
+| `sitemap.xml` | The index that Search Console has. It lists the URL sets below. |
 | `sitemap_static.xml` | The landing pages, then `/blog` and every blog post. |
 | `sitemap_categories.xml` | The category pages of movies and shows. |
 | `sitemap_movie_detail_0.xml` | 700 movie pages. |
 | `sitemap_show_detail_0.xml` | 300 show pages. |
 | `sitemap_people.xml` | 30 stable cast/director pages linked from the selected title cohort. |
-| `sitemap_profiles.xml` | Held out until public profiles have an intended internal discovery route; no file is generated. |
+| `sitemap_profiles.xml` | Public profiles with a live handle and at least 20 public scores, after the profile notice check. |
 | `sitemap_index_movie_detail.xml`, `sitemap_index_show_detail.xml` | Legacy indexes, kept for their earlier Search Console submissions. |
 
 ### Title selection and stability
@@ -80,10 +76,14 @@ Thirty people are selected from top-five billed cast and directors of the select
 
 ### Member profiles
 
-`sitemap_profiles.py` currently returns no profiles, without reading member data. The writer removes a stale profile
-file and the index excludes it even if a caller supplies an old profile lastmod. Windmill downloads these rules
-from its pinned `main` revision each Saturday, so a new run cannot restore profiles after this change reaches `main`.
-The retained eligibility rules are dormant; public profile routes and their indexability are unchanged.
+After Similar taste launches, the weekly job includes eligible public profiles. The generator checks the account,
+handle, public score count and earlier profile notice. Members who claimed a handle before 2026-10-23 02:30 UTC
+must have confirmed Who sees what. Hiding scores from guests excludes the profile. The Similar taste banner
+doesn't affect indexing.
+
+Windmill checks each public URL for a 200 response, a matching canonical link and permission to index it.
+It drops profiles that return 404, 410 or noindex, removes the file and index entry if none remain, and stops
+publication on unexpected failures. The sitemap contains no personal match lists or share lists.
 
 ### Blog posts
 

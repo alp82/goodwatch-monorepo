@@ -15,11 +15,11 @@ export const USE_WITH_AI_PATH = "/use-with-ai"
 export const CONNECTED_APPS_PATH = "/settings/connected-apps"
 export const PRIVACY_CONNECTED_APPS_PATH = "/privacy#connected-apps"
 
-// Shared capability summary for the current 25-tool integration and its consent page.
+// Shared capability summary for the connector and its consent page.
 export const APP_CAN_SEE = [
 	"Your ratings, Wishlist and Not interested titles",
 	"What you've watched and where you are in each show",
-	"Your taste profile and recommendations",
+	"Your taste profile, recommendations and member matches",
 	"Your country, title language and streaming services",
 	"Your share lists, including unlisted lists",
 ] as const

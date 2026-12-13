@@ -37,6 +37,7 @@ export const PRODUCT_EVENTS = [
 	"member followed",
 	"member unfollowed",
 	"follow gate shown",
+	"similar taste shown",
 	"member unblocked",
 	"list saved",
 	"list deleted",

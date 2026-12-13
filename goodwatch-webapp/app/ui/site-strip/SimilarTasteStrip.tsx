@@ -1,57 +1,30 @@
 import { useNavigate } from "@remix-run/react"
 import { useQueryClient } from "@tanstack/react-query"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { SIMILAR_TASTE_NAME, CONFIRM_VISIBILITY_PATH } from "~/domain/profile"
 import { queryKeyAccountSummary } from "~/ui/account/useAccountSummary"
 import { SiteStrip, STRIP_BUTTON, STRIP_QUIET } from "./SiteStrip"
 
-async function record(similarTasteNotice: "shown" | "seen") {
+async function record() {
 	const response = await fetch("/api/profile/settings", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ similarTasteNotice }),
+		body: JSON.stringify({ similarTasteNotice: "seen" }),
 		keepalive: true,
 	})
 	if (!response.ok || !(await response.json()).ok) throw new Error("Could not save notice")
 }
 
-export function SimilarTasteStrip({ shown, className }: { shown: boolean; className?: string }) {
-	const container = useRef<HTMLDivElement>(null)
+export function SimilarTasteStrip({ className }: { className?: string }) {
 	const client = useQueryClient()
 	const navigate = useNavigate()
 	const [state, setState] = useState<"idle" | "opening" | "saving" | "error" | "done">("idle")
-	// A loader, preload or background tab must never start the seven days.
-	useEffect(() => {
-		const node = container.current
-		if (shown || !node || typeof IntersectionObserver === "undefined") return
-		let visible = false
-		const stop = () => {
-			observer.disconnect()
-			document.removeEventListener("visibilitychange", check)
-		}
-		const check = () => {
-			if (!visible || document.visibilityState !== "visible") return
-			stop()
-			// On failure the clock stays stopped. The next visit can retry.
-			void record("shown").catch(() => {})
-		}
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				visible = entry.isIntersecting && entry.intersectionRatio >= 0.5
-				check()
-			},
-			{ threshold: 0.5 },
-		)
-		observer.observe(node)
-		document.addEventListener("visibilitychange", check)
-		return stop
-	}, [shown])
 	async function acknowledge(choose: boolean) {
 		// Collapse before Edit profile scrolls to the switch, even on a slow save.
 		setState(choose ? "opening" : "saving")
 		if (choose) navigate(CONFIRM_VISIBILITY_PATH)
 		try {
-			await record("seen")
+			await record()
 			setState("done")
 			void client.invalidateQueries({ queryKey: queryKeyAccountSummary })
 		} catch {
@@ -60,10 +33,10 @@ export function SimilarTasteStrip({ shown, className }: { shown: boolean; classN
 	}
 	if (state === "done") return null
 	return (
-		<div ref={container} hidden={state === "opening"} className={className}>
+		<div hidden={state === "opening"} className={className}>
 			<SiteStrip
 				label={SIMILAR_TASTE_NAME}
-				title={`Other members will soon see you under ${SIMILAR_TASTE_NAME}`}
+				title={`Other members can see you under ${SIMILAR_TASTE_NAME}`}
 				actions={
 					<>
 						<button
