@@ -3,75 +3,61 @@ import {
 	SparklesIcon,
 	XMarkIcon,
 	ExclamationCircleIcon,
-} from "@heroicons/react/24/outline";
-import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
-import { useOnboardingRequired } from "~/routes/api.user-settings.get";
-import { CountryFlag } from "~/ui/country/CountryFlag";
-import { getCountryName } from "~/server/resources/country-names";
-import CountrySelector from "~/ui/onboarding/CountrySelector";
-import StreamingSelector from "~/ui/onboarding/StreamingSelector";
-import { HandlePicker } from "~/ui/share-lists/HandlePicker";
-import { useOnboardingStep } from "~/ui/onboarding/hooks/useOnboardingStep";
-import { useOnboardingActions } from "~/ui/onboarding/hooks/useOnboardingActions";
-import {
-	STRIP_BUTTON,
-	STRIP_QUIET,
-	STRIP_SURFACE,
-} from "~/ui/site-strip/SiteStrip";
+} from "@heroicons/react/24/outline"
+import { motion } from "framer-motion"
+import { useState, useEffect } from "react"
+import { useOnboardingRequired } from "~/routes/api.user-settings.get"
+import { CountryFlag } from "~/ui/country/CountryFlag"
+import { getCountryName } from "~/server/resources/country-names"
+import CountrySelector from "~/ui/onboarding/CountrySelector"
+import StreamingSelector from "~/ui/onboarding/StreamingSelector"
+import { HandlePicker } from "~/ui/share-lists/HandlePicker"
+import { useOnboardingStep } from "~/ui/onboarding/hooks/useOnboardingStep"
+import { useOnboardingActions } from "~/ui/onboarding/hooks/useOnboardingActions"
+import { STRIP_BUTTON, STRIP_QUIET, STRIP_SURFACE } from "~/ui/site-strip/SiteStrip"
 
 /** `fallback`: the strip to show when onboarding has nothing to ask (ui/site-strip: one strip at a time). */
-export const SmartOnboardingBanner = ({
-	fallback = null,
-}: { fallback?: React.ReactNode }) => {
-	useOnboardingRequired();
-	const {
-		isResolved,
-		nothingToAsk,
-		currentStep,
-		setCurrentStep,
-		guessedCountry,
-	} = useOnboardingStep();
-	const actions = useOnboardingActions(setCurrentStep, guessedCountry);
+export const SmartOnboardingBanner = ({ fallback = null }: { fallback?: React.ReactNode }) => {
+	useOnboardingRequired()
+	const { isResolved, nothingToAsk, currentStep, setCurrentStep, guessedCountry } =
+		useOnboardingStep()
+	const actions = useOnboardingActions(setCurrentStep, guessedCountry)
 
-	const [showCountrySelection, setShowCountrySelection] = useState(false);
+	const [showCountrySelection, setShowCountrySelection] = useState(false)
 
 	// Reset country selection when step changes away from country
 	useEffect(() => {
 		if (currentStep?.type !== "country") {
-			setShowCountrySelection(false);
+			setShowCountrySelection(false)
 		}
-	}, [currentStep?.type]);
+	}, [currentStep?.type])
 
 	const handleConfirmCountry = (countryCode: string) => {
-		actions.confirmCountry(countryCode);
-	};
+		actions.confirmCountry(countryCode)
+	}
 
 	const handleChangeCountry = () => {
-		setShowCountrySelection(true);
-	};
+		setShowCountrySelection(true)
+	}
 
 	const handleStreamingComplete = (streamingProviderIds: string[]) => {
-		actions.completeStreaming(streamingProviderIds);
-	};
+		actions.completeStreaming(streamingProviderIds)
+	}
 
-	if (!isResolved) return null;
+	if (!isResolved) return null
 	// The fallback waits until onboarding is known to be done (or put off), so it never flashes before a step.
-	if (actions.isDismissed || (!currentStep && nothingToAsk))
-		return <>{fallback}</>;
-	if (!currentStep) return null;
+	if (actions.isDismissed || (!currentStep && nothingToAsk)) return <>{fallback}</>
+	if (!currentStep) return null
 
 	// The phone drawer keeps its dark gradient; desktop uses the site strip.
-	const bgColor = "from-slate-900 via-slate-800 to-slate-900";
-	let content: React.ReactNode = null;
+	const bgColor = "from-slate-900 via-slate-800 to-slate-900"
+	let content: React.ReactNode = null
 
 	if (currentStep.type === "country") {
-		const countryName = getCountryName(currentStep.countryCode);
+		const countryName = getCountryName(currentStep.countryCode)
 		content = showCountrySelection ? (
 			<div className="w-full">
-				<p className="text-white font-bold text-sm md:text-base mb-3">
-					Select your country
-				</p>
+				<p className="text-white font-bold text-sm md:text-base mb-3">Select your country</p>
 				<CountrySelector
 					initialCountry={currentStep.countryCode}
 					onSelect={handleConfirmCountry}
@@ -101,16 +87,12 @@ export const SmartOnboardingBanner = ({
 					>
 						Yes
 					</button>
-					<button
-						type="button"
-						onClick={handleChangeCountry}
-						className={STRIP_QUIET}
-					>
+					<button type="button" onClick={handleChangeCountry} className={STRIP_QUIET}>
 						No, let me select
 					</button>
 				</div>
 			</>
-		);
+		)
 	} else if (currentStep.type === "streaming") {
 		content = (
 			<div className="w-full">
@@ -119,18 +101,12 @@ export const SmartOnboardingBanner = ({
 				</p>
 				<StreamingSelector onSelect={handleStreamingComplete} />
 			</div>
-		);
+		)
 	} else if (currentStep.type === "handle") {
 		content = (
 			<div className="flex w-full flex-col gap-3 md:flex-row md:items-start md:gap-8">
 				<div className="flex flex-col gap-1 md:w-2/5">
-					<p className="text-white font-bold text-sm md:text-base">
-						Choose your handle
-					</p>
-					<p className="text-white/80 text-xs md:text-sm">
-						It's your public profile address and signs every list you share. You
-						can't change it later.
-					</p>
+					<p className="text-white font-bold text-sm md:text-base">Choose your handle</p>
 					<button
 						type="button"
 						onClick={actions.dismiss}
@@ -147,40 +123,30 @@ export const SmartOnboardingBanner = ({
 					/>
 				</div>
 			</div>
-		);
+		)
 	} else if (currentStep.type === "complete") {
 		content = (
 			<>
 				<div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0">
 					<CheckCircleIcon className="h-8 w-8 md:h-7 md:w-7 text-amber-300 flex-shrink-0" />
 					<div className="flex flex-col gap-1 flex-1 min-w-0">
-						<p className="text-white font-bold text-lg md:text-base">
-							You are all set! 🎉
-						</p>
+						<p className="text-white font-bold text-lg md:text-base">You are all set! 🎉</p>
 						<p className="text-white/90 text-xs md:text-sm mt-0.5 md:mt-1">
 							The more you rate, the better your recommendations
 						</p>
 					</div>
 				</div>
 				<div className="flex items-center gap-4 flex-shrink-0">
-					<button
-						type="button"
-						onClick={actions.continueToQuiz}
-						className={STRIP_BUTTON}
-					>
+					<button type="button" onClick={actions.continueToQuiz} className={STRIP_BUTTON}>
 						<SparklesIcon className="h-4 w-4 md:h-5 md:w-5" />
 						<span>Continue Scoring</span>
 					</button>
-					<button
-						type="button"
-						onClick={actions.dismiss}
-						className={STRIP_QUIET}
-					>
+					<button type="button" onClick={actions.dismiss} className={STRIP_QUIET}>
 						Later
 					</button>
 				</div>
 			</>
-		);
+		)
 	}
 
 	return (
@@ -194,9 +160,7 @@ export const SmartOnboardingBanner = ({
 				className={`hidden md:block mt-16 -mb-16 ${STRIP_SURFACE}`}
 			>
 				<div className="relative max-w-7xl mx-auto px-4 py-4">
-					<div className="flex items-center justify-between gap-4">
-						{content}
-					</div>
+					<div className="flex items-center justify-between gap-4">{content}</div>
 				</div>
 			</motion.div>
 
@@ -225,5 +189,5 @@ export const SmartOnboardingBanner = ({
 				</motion.div>
 			</div>
 		</>
-	);
-};
+	)
+}

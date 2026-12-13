@@ -7,7 +7,7 @@
 // (Compare.tsx).
 import { Link } from "@remix-run/react"
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react"
-import { privateScoresLine, seesPart, type ProfileShell } from "~/domain/profile"
+import { seesPart, type ProfileShell } from "~/domain/profile"
 import type { HeaderMatch } from "~/server/profile/header.server"
 import { WRAP } from "~/ui/my-pages/style"
 import type { WhorlAttribute } from "../taste/Whorl"
@@ -202,9 +202,7 @@ export function InlineHeader(props: HeaderProps) {
 										@{shell.handle}
 									</PageTitle>
 									{hidden && (
-										<span className="text-xs text-gray-400 break-words">
-											{privateScoresLine(shell.handle)}
-										</span>
+										<span className="text-xs text-gray-400 break-words">Private scores</span>
 									)}
 									{match && <MatchChip orbit={!!facts} handle={shell.handle} match={match} />}
 								</div>
