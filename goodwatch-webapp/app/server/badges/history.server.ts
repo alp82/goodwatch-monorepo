@@ -316,7 +316,7 @@ export async function history(
 		evidence.push(row)
 	}
 	// Journal rows from before these counters shipped (MCP and Discord scores) mustn't show as New.
-	const processed = new Set(classified.filter((_, i) => events[i].processed_at))
+	const processed = new Set<Change>(classified.filter((_, i) => events[i].processed_at))
 	const counted = (r: Change) => processed.has(r) || !!pendingIds.get(receipt(r))?.processed_at
 	Object.assign(
 		counts,
