@@ -9,7 +9,7 @@ import {
 	json,
 } from "@remix-run/node"
 import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react"
-import { type ReactNode, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import {
 	WEEKLY_SEND_HOUR,
 	WEEKLY_SEND_WEEKDAY,
@@ -26,6 +26,7 @@ import {
 	weekFor,
 	weeklyAudience,
 } from "~/server/inbox/weekly.server"
+import { type EmailScheme, withScheme } from "~/ui/admin/email-scheme"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
 import { Caption } from "~/ui/eyebrow"
@@ -151,29 +152,46 @@ function Result({ result }: { result: ReturnType<typeof useActionData<typeof act
 }
 
 /**
- * The email in a frame that grows to its height. The frame's `color-scheme` is what `prefers-color-scheme` reports
- * inside it, so Light and Dark show the email's own two schemes. Same origin for the measuring only: no scripts run.
+ * The email in a frame as tall as the email, in the picked scheme (ui/admin/email-scheme.ts). The body's bottom, not
+ * the document's scroll height, which never drops below the frame's own. Same origin for the measuring only: no
+ * scripts run.
  */
-function EmailFrame({ html, dark }: { html: string; dark: boolean }) {
+function EmailFrame({ html, scheme }: { html: string; scheme: EmailScheme }) {
 	const ref = useRef<HTMLIFrameElement>(null)
-	const [height, setHeight] = useState(1200)
+	const [height, setHeight] = useState(800)
 	const measure = () => {
 		const doc = ref.current?.contentDocument
-		if (doc) setHeight(doc.documentElement.scrollHeight)
+		const view = doc?.defaultView
+		if (!doc?.body || !view) return
+		const margin = Number.parseFloat(view.getComputedStyle(doc.body).marginBottom) || 0
+		setHeight(Math.ceil(doc.body.getBoundingClientRect().bottom + margin + view.scrollY))
 	}
+	// The server-rendered frame can finish loading before React listens, so measure on mount too.
+	useEffect(() => {
+		const frame = ref.current
+		if (!frame) return
+		let late: ReturnType<typeof setTimeout> | undefined
+		const loaded = () => {
+			measure()
+			// Posters arrive after load.
+			clearTimeout(late)
+			late = setTimeout(measure, 800)
+		}
+		if (frame.contentDocument?.readyState === "complete") loaded()
+		frame.addEventListener("load", loaded)
+		return () => {
+			frame.removeEventListener("load", loaded)
+			clearTimeout(late)
+		}
+	}, [])
 	return (
 		<iframe
 			ref={ref}
 			title="Weekly email"
-			srcDoc={html}
+			srcDoc={withScheme(html, scheme)}
 			sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-			onLoad={() => {
-				measure()
-				// Posters arrive after load.
-				setTimeout(measure, 800)
-			}}
 			className="block w-full border-0"
-			style={{ height, colorScheme: dark ? "dark" : "light" }}
+			style={{ height, colorScheme: scheme }}
 		/>
 	)
 }
@@ -182,7 +200,7 @@ function Preview() {
 	const { range, preview } = useLoaderData<typeof loader>()
 	const result = useActionData<typeof action>()
 	const busy = useNavigation().state === "submitting"
-	const [scheme, setScheme] = useState<"light" | "dark">("light")
+	const [scheme, setScheme] = useState<EmailScheme>("light")
 	const [width, setWidth] = useState<"desktop" | "phone">("desktop")
 	const dark = scheme === "dark"
 	const { email, error } = preview
@@ -212,6 +230,7 @@ function Preview() {
 						/>
 						<SegmentedTabs
 							label="Width"
+							className="max-sm:hidden"
 							value={width}
 							onChange={(key) => setWidth(key as typeof width)}
 							tabs={[
@@ -238,7 +257,7 @@ function Preview() {
 								GoodWatch · {email.preheader}
 							</p>
 						</div>
-						<EmailFrame key={`${width}-${scheme}`} html={email.html} dark={dark} />
+						<EmailFrame key={`${width}-${scheme}`} html={email.html} scheme={scheme} />
 					</div>
 				</>
 			) : (
