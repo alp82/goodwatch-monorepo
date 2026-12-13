@@ -25,3 +25,46 @@ export function segments(card: Measured) {
 		return Math.min(1, Math.max(0, (card.have - from) / (s.goal - from)))
 	})
 }
+/** Every catalogue unit with its singular: "1 movie", "1 fix", "1 person". A new unit must be added here (tested). */
+export const UNIT_ONE: Record<string, string> = {
+	titles: "title",
+	members: "member",
+	shows: "show",
+	friends: "friend",
+	reviews: "review",
+	visitors: "visitor",
+	countries: "country",
+	years: "year",
+	movies: "movie",
+	genres: "genre",
+	episodes: "episode",
+	"share lists": "share list",
+	servers: "server",
+	combinations: "combination",
+	recipes: "recipe",
+	decades: "decade",
+	"taste groups": "taste group",
+	moods: "mood",
+	themes: "theme",
+	styles: "style",
+	tropes: "trope",
+	languages: "language",
+	"award programs": "award program",
+	"card designs": "card design",
+	"color themes": "color theme",
+	topics: "topic",
+	conversations: "conversation",
+	fixes: "fix",
+	decisions: "decision",
+	people: "person",
+	"AI apps": "AI app",
+	apps: "app",
+	weeks: "week",
+	winters: "winter",
+	Octobers: "October",
+	summers: "summer",
+	followers: "follower",
+}
+/** "1 movie", "5 movies": a count in a badge's unit. */
+export const amountWords = (unit: string, n: number) =>
+	n.toLocaleString("en-US") + " " + (n === 1 ? (UNIT_ONE[unit] ?? unit) : unit)

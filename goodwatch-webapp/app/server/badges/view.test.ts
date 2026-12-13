@@ -71,3 +71,11 @@ test("the ring has one arc per step: reached arcs full, the next one filling, pr
 	assert.deepEqual(segments(present(ladderBadge, 2, between, 0, false)).slice(0, 3), [1, 1, 0])
 	assert.ok(segments(present(ladderBadge, n, 10 ** 9, 0, true)).every((x) => x === 1))
 })
+import { UNIT_ONE, amountWords } from "../../domain/badge-progress.ts"
+test("every catalogue unit has its singular, so no badge reads '1 movy' or '1 fixe'", () => {
+	for (const b of badges) if (b.unit) assert.ok(UNIT_ONE[b.unit], b.id + ": " + b.unit)
+	assert.equal(amountWords("movies", 1), "1 movie")
+	assert.equal(amountWords("fixes", 1), "1 fix")
+	assert.equal(amountWords("people", 1), "1 person")
+	assert.equal(amountWords("movies", 1200), "1,200 movies")
+})

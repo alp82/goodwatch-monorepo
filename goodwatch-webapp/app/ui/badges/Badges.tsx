@@ -1,5 +1,5 @@
 import { Fragment, useState, useEffect, useRef } from "react"
-import { progress } from "~/domain/badge-progress"
+import { amountWords, progress } from "~/domain/badge-progress"
 import { Link } from "@remix-run/react"
 import { families } from "~/domain/badge-families"
 import { PageTitle, SectionHeading } from "~/ui/heading"
@@ -8,11 +8,7 @@ import { BadgeMark, hues } from "./BadgeMark"
 import { StepEffect } from "./StepEffect"
 function amount(c: Card, n: number) {
 	if (!c.unit) return c.step ? "Earned" : "One step"
-	return (
-		n.toLocaleString("en-US") +
-		" " +
-		(n === 1 ? c.unit.replace(/ies$/, "y").replace(/s$/, "") : c.unit)
-	)
+	return amountWords(c.unit, n)
 }
 function Detail({ item, close }: { item: Card; close: () => void }) {
 	const panel = useRef<HTMLDivElement>(null)
