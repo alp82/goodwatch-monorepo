@@ -44,6 +44,20 @@ test("the hourly save upserts each current period's counts, then clears rows tha
 	for (const d of deletes) assert.equal((d.params[2] as Date).getTime(), built)
 })
 
+test("the save refreshes the table between its upserts and its deletes, so a delete never sees a row's old stamp", async () => {
+	// A Crate DELETE ... WHERE matches against the last refresh: without one, a row this save just updated still
+	// shows its previous updated_at and would be deleted by id.
+	const sqls: string[] = []
+	await saveValues(snapshot(at("2026-12-13T12:00:00Z")), async (sql) => {
+		sqls.push(sql)
+	})
+	const refresh = sqls.indexOf("REFRESH TABLE doc.leaderboard_value")
+	const lastInsert = sqls.findLastIndex((s) => s.startsWith("INSERT"))
+	const firstDelete = sqls.findIndex((s) => s.startsWith("DELETE"))
+	assert.ok(refresh > lastInsert, "refresh after the last upsert")
+	assert.ok(refresh < firstDelete, "refresh before the first delete")
+})
+
 test("past periods come back newest first as tallies; an empty middle period breaks nothing", async () => {
 	const nov = at("2026-11-01T00:00:00Z")
 	const sep = at("2026-09-01T00:00:00Z")

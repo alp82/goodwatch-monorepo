@@ -40,6 +40,8 @@ export async function saveValues(snapshot: SavedSnapshot, run: Write) {
 			batch.flat(),
 		)
 	}
+	// A DELETE ... WHERE matches against the last refresh, where a row just updated still has its old stamp.
+	await run("REFRESH TABLE doc.leaderboard_value")
 	for (const range of RANGES)
 		await run(
 			"DELETE FROM doc.leaderboard_value WHERE period=? AND period_start=? AND updated_at<?",
