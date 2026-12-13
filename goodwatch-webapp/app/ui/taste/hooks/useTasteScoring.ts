@@ -33,13 +33,9 @@ interface UseTasteScoringProps {
 }
 
 /** Waits for every write, saved or not, and says which were saved. */
-async function settleAll(
-	writes: Promise<{ status: string }>[],
-): Promise<boolean[]> {
+async function settleAll(writes: Promise<{ status: string }>[]): Promise<boolean[]> {
 	const settled = await Promise.allSettled(writes)
-	return settled.map(
-		(result) => result.status === "fulfilled" && result.value.status === "success",
-	)
+	return settled.map((result) => result.status === "fulfilled" && result.value.status === "success")
 }
 
 export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
@@ -59,9 +55,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 	}, [isAuthenticated])
 	const noteScoreSaved = useCallback((media: ScoringMedia) => {
 		const key = `${media.media_type}-${media.tmdb_id}`
-		setConfirmedRatings((previous) =>
-			previous.includes(key) ? previous : [...previous, key],
-		)
+		setConfirmedRatings((previous) => (previous.includes(key) ? previous : [...previous, key]))
 		setHasScored(true)
 	}, [])
 	const queryClient = useQueryClient()
@@ -73,12 +67,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 	const updateInteractions = useCallback(
 		(media: ScoringMedia, interaction: Omit<TasteInteraction, "timestamp">) => {
 			if (!isAuthenticated) {
-				updateGuestInteraction(
-					media.media_type,
-					media.tmdb_id,
-					interaction.type,
-					interaction.score,
-				)
+				updateGuestInteraction(media.media_type, media.tmdb_id, interaction.type, interaction.score)
 				return
 			}
 			const fullInteraction: TasteInteraction = {
@@ -88,8 +77,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 
 			setInteractions((prev) => {
 				const existingIndex = prev.findIndex(
-					(i) =>
-						i.tmdb_id === media.tmdb_id && i.media_type === media.media_type,
+					(i) => i.tmdb_id === media.tmdb_id && i.media_type === media.media_type,
 				)
 				let next: TasteInteraction[]
 				if (existingIndex >= 0) {
@@ -107,14 +95,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 	const addScore = useCallback(
 		(media: ScoringMedia, score: Score): number | undefined => {
 			if (!isAuthenticated) {
-				if (
-					updateGuestInteraction(
-						media.media_type,
-						media.tmdb_id,
-						"score",
-						score,
-					)
-				)
+				if (updateGuestInteraction(media.media_type, media.tmdb_id, "score", score))
 					noteScoreSaved(media)
 				return readGuestInteractions().filter((i) => i.type === "score").length
 			}
@@ -126,6 +107,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 						score,
 						// A quiz score on a show never asks "Have you seen all of it?".
 						byHand: false,
+						celebrate: true,
 					})
 					.then(
 						(result) => {
@@ -145,8 +127,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 					timestamp: Date.now(),
 				}
 				const existingIndex = prev.findIndex(
-					(i) =>
-						i.tmdb_id === media.tmdb_id && i.media_type === media.media_type,
+					(i) => i.tmdb_id === media.tmdb_id && i.media_type === media.media_type,
 				)
 				let next: TasteInteraction[]
 				if (existingIndex >= 0) {
@@ -203,16 +184,9 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 
 	/** Puts an answer in this visit's list, after it was saved. */
 	const record = useCallback(
-		(
-			media: ScoringMedia,
-			type: InteractionType,
-			score?: Score,
-		) =>
+		(media: ScoringMedia, type: InteractionType, score?: Score) =>
 			setInteractions((prev) => [
-				...prev.filter(
-					(i) =>
-						!(i.tmdb_id === media.tmdb_id && i.media_type === media.media_type),
-				),
+				...prev.filter((i) => !(i.tmdb_id === media.tmdb_id && i.media_type === media.media_type)),
 				{
 					tmdb_id: media.tmdb_id,
 					media_type: media.media_type,
@@ -243,9 +217,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 	const saveScore = useCallback(
 		async (media: ScoringMedia, score: Score, options?: SaveOptions) => {
 			if (!isAuthenticated) {
-				if (
-					!updateGuestInteraction(media.media_type, media.tmdb_id, "score", score)
-				)
+				if (!updateGuestInteraction(media.media_type, media.tmdb_id, "score", score))
 					throw new Error("Over the guest limit")
 				noteScoreSaved(media)
 				return
@@ -257,6 +229,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 					score,
 					// A quiz score on a show never asks "Have you seen all of it?".
 					byHand: false,
+					celebrate: true,
 					deferSync: options?.deferSync,
 				})
 				.catch(() => refused(options))
@@ -344,12 +317,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 		async (media: ScoringMedia, type: InteractionType, options?: SaveOptions) => {
 			const forget = () =>
 				setInteractions((prev) =>
-					prev.filter(
-						(i) =>
-							!(
-								i.tmdb_id === media.tmdb_id && i.media_type === media.media_type
-							),
-					),
+					prev.filter((i) => !(i.tmdb_id === media.tmdb_id && i.media_type === media.media_type)),
 				)
 			if (!isAuthenticated) {
 				restoreGuestInteractions(media.media_type, media.tmdb_id, [])
@@ -375,10 +343,7 @@ export const useTasteScoring = ({ isAuthenticated }: UseTasteScoringProps) => {
 					: type === "not-interested"
 						? [notInterestedMutation.mutateAsync(params)]
 						: type === "plan"
-							? [
-									skippedMutation.mutateAsync(params),
-									wishlistMutation.mutateAsync(params),
-								]
+							? [skippedMutation.mutateAsync(params), wishlistMutation.mutateAsync(params)]
 							: [skippedMutation.mutateAsync(params)]
 			const removed = await settleAll(writes)
 			if (removed.every(Boolean)) {

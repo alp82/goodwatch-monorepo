@@ -18,6 +18,9 @@ import { useUser } from "~/utils/auth"
 
 interface MutationResult {
 	status: "success" | "failed"
+	/** A member's saved score: when it was written and when to ask for the badge steps it reached. */
+	badges_at?: number
+	badges_check_in?: number
 }
 
 interface UseScoreMutationParams extends Batched {
@@ -30,6 +33,11 @@ interface UseScoreMutationParams extends Batched {
 	 * seen all of it?" on the server; the quiz's scores never do.
 	 */
 	byHand?: boolean
+	/**
+	 * Celebrate badge steps this score reaches with a banner at the top of the page (badge spec, The earned moment):
+	 * the rating flow, the quick list and a title page's score control.
+	 */
+	celebrate?: boolean
 }
 
 interface UseWishlistMutationParams extends Batched {
@@ -65,8 +73,7 @@ type UseNotInterestedMutationParams = UseSkippedMutationParams
  */
 async function savedResult(response: Response, what: string): Promise<MutationResult> {
 	const result = (await response.json().catch(() => null)) as MutationResult | null
-	if (!response.ok || result?.status !== "success")
-		throw new Error(`Saving ${what} failed`)
+	if (!response.ok || result?.status !== "success") throw new Error(`Saving ${what} failed`)
 	return result
 }
 
@@ -182,24 +189,11 @@ export const useScoreMutation = () => {
 	const { user } = useUser()
 	const userDataQueryKey = getQueryKeyUserData(user?.id)
 
-	return useMutation<
-		MutationResult,
-		Error,
-		UseScoreMutationParams,
-		MutationContext
-	>({
-		mutationFn: async ({ mediaType, tmdbId, score, review, byHand }) => {
+	return useMutation<MutationResult, Error, UseScoreMutationParams, MutationContext>({
+		mutationFn: async ({ mediaType, tmdbId, score, review, byHand, celebrate }) => {
 			if (!user) {
 				// Over the guest limit nothing is saved (and the limit prompt opens): a rejection, not a success.
-				if (
-					!updateGuestInteraction(
-						mediaType,
-						tmdbId,
-						"score",
-						score,
-						score === null,
-					)
-				)
+				if (!updateGuestInteraction(mediaType, tmdbId, "score", score, score === null))
 					throw new Error("Over the guest limit")
 				return { status: "success" }
 			}
@@ -213,7 +207,12 @@ export const useScoreMutation = () => {
 					...(byHand === false ? { by_hand: false } : {}),
 				}),
 			})
-			return savedResult(response, "the score")
+			const saved = await savedResult(response, "the score")
+			if (celebrate && score !== null && saved.badges_at && saved.badges_check_in !== undefined) {
+				const { expectMoment } = await import("~/ui/badges/moment-store")
+				expectMoment(saved.badges_at, saved.badges_check_in)
+			}
+			return saved
 		},
 		onMutate: async ({ mediaType, tmdbId, score, review }) => {
 			if (!user) return {}
@@ -258,21 +257,10 @@ export const useWishlistMutation = () => {
 	const { user } = useUser()
 	const userDataQueryKey = getQueryKeyUserData(user?.id)
 
-	return useMutation<
-		MutationResult,
-		Error,
-		UseWishlistMutationParams,
-		MutationContext
-	>({
+	return useMutation<MutationResult, Error, UseWishlistMutationParams, MutationContext>({
 		mutationFn: async ({ mediaType, tmdbId, action }) => {
 			if (!user) {
-				updateGuestInteraction(
-					mediaType,
-					tmdbId,
-					"plan",
-					undefined,
-					action === "remove",
-				)
+				updateGuestInteraction(mediaType, tmdbId, "plan", undefined, action === "remove")
 				return { status: "success" }
 			}
 			const response = await productAnalyticsFetch("/api/update-wishlist", {
@@ -316,27 +304,18 @@ export const useWatchedMutation = () => {
 	const { user } = useUser()
 	const userDataQueryKey = getQueryKeyUserData(user?.id)
 
-	return useMutation<
-		MutationResult,
-		Error,
-		UseWatchedMutationParams,
-		MutationContext
-	>({
+	return useMutation<MutationResult, Error, UseWatchedMutationParams, MutationContext>({
 		mutationFn: async ({ mediaType, tmdbId, action }) => {
-			const response = await productAnalyticsFetch(
-				"/api/update-watch-history",
-				{
+			const response = await productAnalyticsFetch("/api/update-watch-history", {
 				method: "POST",
 				body: JSON.stringify({
 					tmdb_id: tmdbId,
 					media_type: mediaType,
 					action,
 					// Names the watch (or a show's Seen press), so a request that is sent twice records once.
-					action_id:
-						action === "add" ? globalThis.crypto?.randomUUID?.() : undefined,
+					action_id: action === "add" ? globalThis.crypto?.randomUUID?.() : undefined,
 				}),
-			},
-			)
+			})
 			return savedResult(response, "the watch")
 		},
 		onMutate: async ({ mediaType, tmdbId, action }) => {
@@ -367,8 +346,8 @@ export const useWatchedMutation = () => {
 			// A movie's watches changed: its log is read again when it next opens (`watchLogKey` of useWatchLog.ts).
 			if (user && mediaType === "movie")
 				void queryClient.invalidateQueries({
-				queryKey: ["watch-log", user.id, tmdbId],
-			})
+					queryKey: ["watch-log", user.id, tmdbId],
+				})
 		},
 	})
 }
@@ -378,12 +357,7 @@ export const useFavoriteMutation = () => {
 	const { user } = useUser()
 	const userDataQueryKey = getQueryKeyUserData(user?.id)
 
-	return useMutation<
-		MutationResult,
-		Error,
-		UseFavoriteMutationParams,
-		MutationContext
-	>({
+	return useMutation<MutationResult, Error, UseFavoriteMutationParams, MutationContext>({
 		mutationFn: async ({ mediaType, tmdbId, action }) => {
 			const response = await productAnalyticsFetch("/api/update-favorites", {
 				method: "POST",
@@ -425,21 +399,10 @@ export const useSkippedMutation = () => {
 	const { user } = useUser()
 	const userDataQueryKey = getQueryKeyUserData(user?.id)
 
-	return useMutation<
-		MutationResult,
-		Error,
-		UseSkippedMutationParams,
-		MutationContext
-	>({
+	return useMutation<MutationResult, Error, UseSkippedMutationParams, MutationContext>({
 		mutationFn: async ({ mediaType, tmdbId, action }) => {
 			if (!user) {
-				updateGuestInteraction(
-					mediaType,
-					tmdbId,
-					"skip",
-					undefined,
-					action === "remove",
-				)
+				updateGuestInteraction(mediaType, tmdbId, "skip", undefined, action === "remove")
 				return { status: "success" }
 			}
 			const response = await productAnalyticsFetch("/api/update-skipped", {
@@ -483,34 +446,20 @@ export const useNotInterestedMutation = () => {
 	const { user } = useUser()
 	const userDataQueryKey = getQueryKeyUserData(user?.id)
 
-	return useMutation<
-		MutationResult,
-		Error,
-		UseNotInterestedMutationParams,
-		MutationContext
-	>({
+	return useMutation<MutationResult, Error, UseNotInterestedMutationParams, MutationContext>({
 		mutationFn: async ({ mediaType, tmdbId, action }) => {
 			if (!user) {
-				updateGuestInteraction(
-					mediaType,
-					tmdbId,
-					"not-interested",
-					undefined,
-					action === "remove",
-				)
+				updateGuestInteraction(mediaType, tmdbId, "not-interested", undefined, action === "remove")
 				return { status: "success" }
 			}
-			const response = await productAnalyticsFetch(
-				"/api/update-not-interested",
-				{
+			const response = await productAnalyticsFetch("/api/update-not-interested", {
 				method: "POST",
 				body: JSON.stringify({
 					tmdb_id: tmdbId,
 					media_type: mediaType,
 					action,
 				}),
-			},
-			)
+			})
 			return savedResult(response, "Not interested")
 		},
 		onMutate: async ({ mediaType, tmdbId, action }) => {

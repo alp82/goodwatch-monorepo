@@ -10,6 +10,7 @@ import { GOOGLE_TAG_INLINE_SCRIPT } from "~/telemetry/google-tag"
 import { reportBoundaryError } from "~/telemetry/telemetry"
 import { DiscoveryContinuity } from "~/ui/DiscoveryContinuity"
 import { FeedbackTab } from "~/ui/feedback/FeedbackTab"
+import { BadgeMoment } from "~/ui/badges/BadgeMoment"
 import { InstantRouteScroll } from "~/ui/nav/InstantRouteScroll"
 import { PageScrollbar } from "~/ui/nav/PageScrollbar"
 import { json } from "@remix-run/node"
@@ -443,6 +444,8 @@ function Root() {
 								{/* <CookieConsent /> */}
 								{/* The Feedback tab; its drawer and fix mode load after the page settles. */}
 								<FeedbackTab />
+								{/* Banners for badge steps a score just reached (ui/badges/moment-store.ts). */}
+								<BadgeMoment />
 								<TelemetryBoot faststatsSiteKey={env.FASTSTATS_SITE_KEY} />
 								<InstantRouteScroll />
 								<PageScrollbar />

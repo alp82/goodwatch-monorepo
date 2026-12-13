@@ -6,12 +6,13 @@ import { PageTitle, SectionHeading } from "~/ui/heading"
 import type { Card } from "~/server/badges/view"
 import { BadgeMark, hues } from "./BadgeMark"
 import { StepEffect } from "./StepEffect"
+import { effectRarity } from "~/domain/badge-effects"
 import { NewPill } from "~/ui/site-strip/SiteStrip"
 function amount(c: Card, n: number) {
 	if (!c.unit) return c.step ? "Earned" : "One step"
 	return amountWords(c.unit, n)
 }
-function Detail({ item, close }: { item: Card; close: () => void }) {
+function Detail({ item, fresh, close }: { item: Card; fresh: boolean; close: () => void }) {
 	const panel = useRef<HTMLDivElement>(null)
 	useEffect(() => {
 		const el = panel.current
@@ -28,10 +29,22 @@ function Detail({ item, close }: { item: Card; close: () => void }) {
 			className="isolate col-span-full my-2 overflow-hidden rounded-2xl border p-5 text-left sm:p-7"
 			style={{ background: hues(item)[1] + "18", borderColor: color + "42" }}
 		>
+			{fresh && (
+				// A New step gets a stage of its own above the text: the effect plays at the page's pixel sizes there
+				// (up to 3x for Legendary) without covering the words.
+				<div
+					className="relative -mx-5 -mt-5 mb-4 grid h-52 place-items-center sm:-mx-7 sm:-mt-7 sm:h-60"
+					style={{
+						background: `radial-gradient(circle at 50% 55%, ${hues(item)[1]}38, transparent 65%)`,
+					}}
+				>
+					<StepEffect rarity={effectRarity(item)} hue={hues(item)} fresh>
+						<BadgeMark item={item} size={92} />
+					</StepEffect>
+				</div>
+			)}
 			<div className="flex items-start gap-4">
-				<StepEffect rarity={item.steps[item.step - 1]?.rarity} size="compact">
-					<BadgeMark item={item} size={76} />
-				</StepEffect>
+				{!fresh && <BadgeMark item={item} size={76} />}
 				<div className="relative z-[3] grow">
 					<SectionHeading as="h3" size="group">
 						{item.name}
@@ -116,13 +129,27 @@ function countLine(item: Card) {
 export function Badges({
 	cards,
 	owner,
+	initial,
 	onOpen,
 }: {
 	cards: Card[]
 	owner: boolean
+	/** The badge to open first: a badge's own page (/u/:handle/badges/:badge). */
+	initial?: string
 	onOpen: (id: string, step: number) => void
 }) {
-	const [open, setOpen] = useState<number | null>(null)
+	const first = initial ? cards.find((c) => c.id === initial) : undefined
+	const [open, setOpen] = useState<number | null>(first?.index ?? null)
+	// Whether the open badge had a New step when it was opened: its effect keeps looping while it stays open, even
+	// after opening marks the step seen and the page data reloads.
+	const [fresh, setFresh] = useState(!!first?.fresh)
+	// Opening a badge's page opens its New step: it's seen now, and its effect plays while it stays open.
+	const opened = useRef(false)
+	useEffect(() => {
+		if (opened.current || !first?.fresh) return
+		opened.current = true
+		onOpen(first.id, first.step)
+	}, [first, onOpen])
 	const total = cards.reduce((n, c) => n + c.fresh, 0)
 	return (
 		<main className="mx-auto max-w-6xl px-4 pb-24 pt-7 font-display text-white sm:px-7">
@@ -161,6 +188,7 @@ export function Badges({
 											aria-controls={active ? "detail-" + item.index : undefined}
 											onClick={() => {
 												setOpen(active ? null : item.index)
+												setFresh(!active && item.fresh > 0)
 												if (!active && item.fresh) onOpen(item.id, item.step)
 											}}
 											className={
@@ -190,7 +218,7 @@ export function Badges({
 												</span>
 											)}
 										</button>
-										{active && <Detail item={item} close={() => setOpen(null)} />}
+										{active && <Detail item={item} fresh={fresh} close={() => setOpen(null)} />}
 									</Fragment>
 								)
 							})}

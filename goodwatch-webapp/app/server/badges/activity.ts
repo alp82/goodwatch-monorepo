@@ -60,3 +60,6 @@ export function cohortCutoff(accounts: { createdAt: Date | string }[], launchedA
 	return sorted.length >= 1000 ? sorted[999] : launchedAt
 }
 export const inCohort = (created: number, cutoff: number) => created <= cutoff
+/** How long the page waits after a score before asking for new steps: until the write's minute has closed and the
+ * count has run. */
+export const momentCheckIn = (now: number) => untilMinuteCloses(now) + 2500

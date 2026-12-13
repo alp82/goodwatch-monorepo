@@ -1,16 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import * as z from "zod4"
-import {
-	type LanguageSetting,
-	MEDIA_LANGUAGES,
-} from "../../utils/media-language.ts"
+import { type LanguageSetting, MEDIA_LANGUAGES } from "../../utils/media-language.ts"
 import { counter } from "../metrics/registry.server.ts"
-import {
-	type BatchToolName,
-	IMPORT_PATH,
-	MAX_BATCH_ITEMS,
-	isBatchTool,
-} from "./batch.server.ts"
+import { type BatchToolName, IMPORT_PATH, MAX_BATCH_ITEMS, isBatchTool } from "./batch.server.ts"
 import { titleLink } from "./links.ts"
 import { writeToolEnabled } from "./policy.server.ts"
 import { writeSelected } from "./schemas.ts"
@@ -66,9 +58,7 @@ const rateFields = {
 		.min(1)
 		.max(1000)
 		.optional()
-		.describe(
-			"For a show: score this season, in TMDB's numbering, instead of the whole show.",
-		),
+		.describe("For a show: score this season, in TMDB's numbering, instead of the whole show."),
 	episode: z
 		.number()
 		.int()
@@ -121,10 +111,7 @@ const undoSingle = writeSelected.safeExtend({
 	watch_id: watchId.optional(),
 })
 
-function copyIssues(
-	parsed: { success: boolean; error?: z.ZodError },
-	ctx: z.RefinementCtx,
-) {
+function copyIssues(parsed: { success: boolean; error?: z.ZodError }, ctx: z.RefinementCtx) {
 	for (const issue of parsed.error?.issues ?? [])
 		ctx.addIssue({ code: "custom", message: issue.message, path: issue.path })
 }
@@ -135,10 +122,7 @@ function copyIssues(
  */
 function batchable(single: z.ZodType<WriteArgs>, fields: z.ZodRawShape) {
 	const optional = Object.fromEntries(
-		Object.entries(fields).map(([key, field]) => [
-			key,
-			(field as z.ZodType).optional(),
-		]),
+		Object.entries(fields).map(([key, field]) => [key, (field as z.ZodType).optional()]),
 	)
 	// The JSON Schema can't say "required unless items", so the description says it.
 	const topLevel = Object.fromEntries(
@@ -186,8 +170,7 @@ function batchable(single: z.ZodType<WriteArgs>, fields: z.ZodRawShape) {
 				if (value.title_id || value.title_name || value.year !== undefined)
 					ctx.addIssue({
 						code: "custom",
-						message:
-							"Give either one title (title_id or title_name) or an items list, not both",
+						message: "Give either one title (title_id or title_name) or an items list, not both",
 					})
 				return
 			}
@@ -264,12 +247,7 @@ export const writeToolDefinitions: {
 			.strict()
 			.superRefine((value, ctx) => {
 				if (value.batch_id !== undefined) {
-					if (
-						value.title_id ||
-						value.title_name ||
-						value.year !== undefined ||
-						value.watch_id
-					)
+					if (value.title_id || value.title_name || value.year !== undefined || value.watch_id)
 						ctx.addIssue({
 							code: "custom",
 							message:
@@ -295,12 +273,7 @@ export const writeToolDefinitions: {
 					.regex(/^[A-Za-z]{2}$/)
 					.transform((value) => value.toUpperCase()),
 				services: z
-					.array(
-						z.union([
-							z.number().int().positive(),
-							z.string().trim().min(1).max(100),
-						]),
-					)
+					.array(z.union([z.number().int().positive(), z.string().trim().min(1).max(100)]))
 					.max(500),
 			})
 			.strict(),
@@ -377,6 +350,38 @@ const batchItems = counter(
 export const batchHint = (origin: string) =>
 	`To change many titles at once, pass items instead of one title: up to ${MAX_BATCH_ITEMS} per call. Items are written independently and each reports done, already_set, not_found, ambiguous (with candidates; nothing written) or error, with a summary count and a batch_id; batch_id identifies the complete reversible batch. Full history (hundreds of titles or more) file import is available at: ${new URL(IMPORT_PATH, origin).href}`
 
+/**
+ * Adds the badge steps MCP hasn't mentioned yet. A write's own steps are counted once its minute closes, on the page
+ * role, so a rate_title mentions the steps the member's earlier writes reached.
+ */
+async function withBadgeSteps(userId: string, origin: string, data: Record<string, unknown>) {
+	let steps: Awaited<ReturnType<typeof import("../badges/moment.server.ts").mcpMoment>> = []
+	let stepNote: typeof import("../../domain/badge-moment.ts").stepNote
+	try {
+		const [moment, words] = await Promise.all([
+			import("../badges/moment.server.ts"),
+			import("../../domain/badge-moment.ts"),
+		])
+		steps = await moment.mcpMoment(userId)
+		stepNote = words.stepNote
+	} catch {
+		// A badge failure never changes a rating's result.
+		return data
+	}
+	if (!steps.length) return data
+	const named = steps.map((s) => ({ name: s.card.name, words: s.words, rarity: s.rarity }))
+	return {
+		...data,
+		badge_steps: steps.map((s, i) => ({
+			badge: named[i].name,
+			step: s.words,
+			rarity: s.rarity,
+			url: new URL(s.sharePath ?? s.seePath, origin).href,
+		})),
+		badge_note: stepNote(named),
+	}
+}
+
 export function registerWriteTools(
 	server: McpServer,
 	userId: string,
@@ -392,18 +397,14 @@ export function registerWriteTools(
 				description: `${tool.description}${isBatchTool(tool.name) ? ` ${batchHint(origin)}` : ""} For title actions, title_id takes precedence; title_name and year are ignored when an ID is supplied. Without title_id, title_name is required and year is optional. Replayed results describe the original action, not current state; a new read returns current state.`,
 				inputSchema: tool.schema,
 				_meta: {
-					securitySchemes: [
-						{ type: "oauth2", scopes: ["mcp:read", "mcp:write"] },
-					],
+					securitySchemes: [{ type: "oauth2", scopes: ["mcp:read", "mcp:write"] }],
 				},
 				annotations: {
 					title: tool.title,
 					readOnlyHint: false,
 					destructiveHint: tool.destructive,
 					idempotentHint: true,
-					openWorldHint: ["create_list", "update_list_titles"].includes(
-						tool.name,
-					),
+					openWorldHint: ["create_list", "update_list_titles"].includes(tool.name),
 				},
 			},
 			async (args) => {
@@ -411,12 +412,9 @@ export function registerWriteTools(
 				let data: Record<string, unknown>
 				try {
 					data = writeToolEnabled(userId, tool.name)
-						? await (await import("./writes.server.ts")).writeMemberTool(
-								userId,
-								origin,
-								tool.name,
-								args,
-							)
+						? await (
+								await import("./writes.server.ts")
+							).writeMemberTool(userId, origin, tool.name, args)
 						: {
 								outcome: "disabled",
 								message: "This tool is disabled for this member",
@@ -444,9 +442,7 @@ export function registerWriteTools(
 							...title,
 							link: titleLink(
 								title.name,
-								"year" in title && typeof title.year === "number"
-									? title.year
-									: null,
+								"year" in title && typeof title.year === "number" ? title.year : null,
 								title.url,
 							),
 						},
@@ -454,19 +450,17 @@ export function registerWriteTools(
 				data = await (
 					await import("./title-results.server.ts")
 				).enrichTitleResults(userId, data, {
-					posters:
-						tool.name === "create_list" || tool.name === "update_list_titles",
+					posters: tool.name === "create_list" || tool.name === "update_list_titles",
 				})
 				const ok = ["applied", "unchanged"].includes(String(data.outcome))
+				// New badge steps, so the assistant can tell the member (badge spec, The earned moment).
+				if (tool.name === "rate_title" && ok && !data.replayed)
+					data = await withBadgeSteps(userId, origin, data)
 				if (data.batch === true && !data.replayed && data.summary)
 					for (const [status, count] of Object.entries(data.summary))
 						if (status !== "total" && typeof count === "number" && count)
 							batchItems.inc([tool.name, status], count)
-				observe(
-					tool.name,
-					ok ? "ok" : "error",
-					(performance.now() - start) / 1000,
-				)
+				observe(tool.name, ok ? "ok" : "error", (performance.now() - start) / 1000)
 				return {
 					content: [{ type: "text", text: JSON.stringify(data) }],
 					structuredContent: data,

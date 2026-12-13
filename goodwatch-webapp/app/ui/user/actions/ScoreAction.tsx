@@ -29,7 +29,7 @@ export function useScoreAction(media: ScoredMedia) {
 				window.dispatchEvent(new Event(guestLimitEvent))
 				return false
 			}
-			updateScore({ mediaType, tmdbId, score })
+			updateScore({ mediaType, tmdbId, score, celebrate: true })
 			return true
 		},
 		[user, mediaType, tmdbId, updateScore],
