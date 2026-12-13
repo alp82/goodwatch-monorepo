@@ -1,0 +1,811 @@
+// Talk's writes (spec, sections 1–6): post, edit, delete, react, hide, the author's spoiler controls, reviews, the
+// imported-review answers, the held retries and account deletion. Every write goes through the gate, blocks, limits
+// and the check before anything is stored as live. I/O comes in through `deps`, so tests run on an in-memory copy.
+import {
+	type Audience,
+	HELD_COPY,
+	LIMITS,
+	type MediaType,
+	type Outcome,
+	type PostKind,
+	REFUSAL_COPY,
+	type Refusal,
+	SHOUT_HOLD_MS,
+	type Spoiler,
+	isHelpful,
+	isOneEmoji,
+	isRefusedReaction,
+	isShouting,
+	parseAudience,
+	parseTarget,
+	postTarget,
+	replyAllowed,
+	reviewTarget,
+	sameText,
+	ulid,
+} from "~/domain/talk"
+import type { GateFailure } from "~/domain/community"
+import { type CheckResult, type Reader, askJev, checkText } from "./check.server"
+import type { PostRow, ReviewRow, TalkRepo } from "./repo.server"
+import type { TalkActivity, TalkScope } from "./events.server"
+
+export type Member = { id: string; email_confirmed_at?: string | null }
+
+export interface TalkDeps {
+	repo: TalkRepo
+	gate: (me: Member) => Promise<{ ok: true } | GateFailure>
+	blockedEitherWay: (a: string, b: string) => Promise<boolean>
+	enforce: (
+		name: string,
+		userId: string,
+		windows: readonly { limit: number; seconds: number }[],
+		message: string,
+	) => Promise<void>
+	read: Reader
+	emit: (event: TalkActivity) => Promise<void>
+	capture: (userId: string, event: string, properties?: Record<string, unknown>) => void
+	now: () => number
+	later: (fn: () => void, ms: number) => void
+}
+
+/** Where a comment goes: a title, one of a show's episodes, or a share list. */
+export type Place =
+	| {
+			mediaType: MediaType
+			tmdbId: number
+			episode?: { tmdbId: number; season: number; number: number } | null
+	  }
+	| { listId: string }
+
+export type WriteResult =
+	| { ok: false; reason: Refusal; message: string }
+	| {
+			ok: true
+			target: string
+			state: "live" | "held"
+			spoiler: Spoiler
+			message?: string
+			held?: keyof typeof HELD_COPY
+	  }
+
+const BLOCKED_KEY = "talk_blocked_until"
+export const REPLIES_KEY = "talk_replies"
+
+function fail(status: number, error: string, extra: Record<string, unknown> = {}): never {
+	throw Response.json({ error, ...extra }, { status, headers: { "Cache-Control": "no-store" } })
+}
+const missing = () => fail(404, "Not found")
+
+const toScope = (row: PostRow): TalkScope =>
+	row.list_id
+		? { listId: row.list_id }
+		: {
+				mediaType: row.media_type!,
+				tmdbId: row.tmdb_id!,
+				episodeTmdbId: row.episode_tmdb_id,
+				seasonNumber: row.season_number,
+				episodeNumber: row.episode_number,
+			}
+
+export function createTalkStore(deps: TalkDeps) {
+	const { repo } = deps
+
+	async function mayPost(me: Member, kind: PostKind) {
+		const gate = await deps.gate(me)
+		if (!gate.ok) {
+			deps.capture(me.id, "talk gate shown", { missing: gate.missing })
+			fail(403, "Talk opens after 10 scored titles.", { gate })
+		}
+		const until = Number(await repo.setting(me.id, BLOCKED_KEY))
+		if (until > deps.now())
+			fail(
+				403,
+				`You can post again on ${new Date(until).toLocaleDateString("en-US", { month: "long", day: "numeric" })}.`,
+				{
+					blockedUntil: until,
+				},
+			)
+		await deps.enforce(
+			"talk-" + kind,
+			me.id,
+			LIMITS[kind],
+			kind === "review"
+				? "You've edited a lot of reviews today. Try again tomorrow."
+				: "You've posted a lot. Try again later.",
+		)
+	}
+
+	async function isRepeat(me: string, text: string, self?: string) {
+		const mine = sameText(text)
+		const recent = await repo.recentTexts(me, deps.now() - 86_400_000)
+		return recent.some((row) => row.key !== self && sameText(row.body) === mine)
+	}
+
+	async function check(me: string, text: string, kind: PostKind, title: string, self?: string) {
+		const { outcome, result, step } = await checkText({
+			text,
+			kind,
+			title,
+			repeat: () => isRepeat(me, text, self),
+			read: deps.read,
+			now: () => new Date(deps.now()),
+		})
+		if (outcome.kind === "refused")
+			deps.capture(me, "talk refused", { reason: outcome.reason, kind })
+		return { outcome, result, more: step.ok ? undefined : step.more }
+	}
+
+	function refusal(
+		outcome: Extract<Outcome, { kind: "refused" }>,
+		kind: PostKind,
+		more?: number,
+	): WriteResult {
+		return { ok: false, reason: outcome.reason, message: REFUSAL_COPY[outcome.reason](kind, more) }
+	}
+
+	/** Where the outcome leaves a post: state, who holds it, cover. The author's own cover always stands. */
+	function placement(outcome: Exclude<Outcome, { kind: "refused" }>, authorSpoiler: boolean) {
+		if (outcome.kind === "held")
+			return {
+				state: "held" as const,
+				hidden_by: outcome.why === "shouting" ? "shout" : outcome.why,
+				spoiler: (authorSpoiler ? "author" : "none") as Spoiler,
+			}
+		return {
+			state: "live" as const,
+			hidden_by: null,
+			spoiler: (authorSpoiler ? "author" : outcome.spoiler ? "check" : "none") as Spoiler,
+		}
+	}
+
+	function scheduleShout(id: string) {
+		deps.later(() => {
+			void releaseShout(id).catch(() => {})
+		}, SHOUT_HOLD_MS)
+	}
+
+	async function releaseShout(id: string) {
+		const row = await repo.getPost(id)
+		if (!row || row.state !== "held" || row.hidden_by !== "shout" || row.deleted_at) return
+		await repo.updatePost(id, { state: "live", hidden_by: null, hidden_at: null })
+		await announce(row)
+	}
+
+	/** The Inbox lines for a post that just went live. */
+	async function announce(row: PostRow) {
+		if (row.parent) {
+			const owner = await ownerOf(row.parent)
+			if (owner)
+				await deps.emit({
+					kind: "reply",
+					userId: owner,
+					actorId: row.user_id,
+					target: row.parent,
+					reply: postTarget(row.id),
+					scope: toScope(row),
+				})
+		} else if (row.list_id) {
+			const list = await repo.getList(row.list_id)
+			if (list)
+				await deps.emit({
+					kind: "list-comment",
+					userId: list.user_id,
+					actorId: row.user_id,
+					listId: row.list_id,
+					comment: postTarget(row.id),
+				})
+		}
+	}
+
+	async function ownerOf(target: string) {
+		const parsed = parseTarget(target)
+		if (!parsed) return null
+		if (parsed.kind === "review") return parsed.userId
+		return (await repo.getPost(parsed.id))?.user_id ?? null
+	}
+
+	/** The live thing a reply or reaction points at, with its author and place. Hidden from a blocked member. */
+	async function liveTarget(me: string, target: string) {
+		const parsed = parseTarget(target)
+		if (!parsed) fail(400, "Invalid request")
+		if (parsed.kind === "review") {
+			const review = await repo.getReview(parsed.userId, parsed.mediaType, parsed.tmdbId)
+			if (!review || review.deleted_at || review.state !== "live") missing()
+			if (await deps.blockedEitherWay(me, review.user_id)) missing()
+			return {
+				author: review.user_id,
+				on: "review" as const,
+				scope: {
+					mediaType: review.media_type,
+					tmdbId: review.tmdb_id,
+					episodeTmdbId: null,
+					seasonNumber: null,
+					episodeNumber: null,
+				},
+				post: null,
+			}
+		}
+		const post = await repo.getPost(parsed.id)
+		if (!post || post.deleted_at || post.state !== "live") missing()
+		if (await deps.blockedEitherWay(me, post.user_id)) missing()
+		if (post.list_id) await openList(me, post.list_id, false)
+		return {
+			author: post.user_id,
+			on: post.parent
+				? ("reply" as const)
+				: post.list_id
+					? ("list comment" as const)
+					: ("comment" as const),
+			scope: toScope(post),
+			post,
+		}
+	}
+
+	/** A share list takes comments while it isn't private and its maker's Who can comment lets this member. */
+	async function openList(me: string, listId: string, writing: boolean) {
+		const list = await repo.getList(listId)
+		if (!list || list.visibility === "private") missing()
+		if (await deps.blockedEitherWay(me, list.user_id)) missing()
+		if (!writing) return list
+		const audience = parseAudience(list.comments)
+		if (!replyAllowed(audience, await repo.follows(list.user_id, me), list.user_id === me))
+			fail(
+				403,
+				audience === "off"
+					? "Comments are off on this list."
+					: "Only people the maker follows can comment here.",
+			)
+		return list
+	}
+
+	async function titleOf(place: Place) {
+		if ("listId" in place) return (await repo.getList(place.listId))?.title ?? "a share list"
+		return (await repo.titleName(place.mediaType, place.tmdbId)) ?? "this title"
+	}
+
+	async function replyAudience(author: string) {
+		return parseAudience(await repo.setting(author, REPLIES_KEY))
+	}
+
+	return {
+		/** A comment on a place, or a reply when `parent` is set (then the place comes from the parent). */
+		async post(
+			me: Member,
+			input: { place?: Place; parent?: string; text: string; spoiler?: boolean; source?: string },
+		): Promise<WriteResult> {
+			const kind: PostKind = input.parent ? "reply" : "comment"
+			let row: Omit<PostRow, "body" | "spoiler" | "state" | "check_result" | "hidden_by">
+			let title: string
+			if (input.parent) {
+				const parent = await liveTarget(me.id, input.parent)
+				if (parent.on === "reply") fail(400, "Reply to the comment instead.")
+				if (
+					!replyAllowed(
+						await replyAudience(parent.author),
+						await repo.follows(parent.author, me.id),
+						parent.author === me.id,
+					)
+				)
+					fail(403, "Replies are closed on this post.")
+				const scope = parent.scope
+				row = blankRow(me.id, deps.now(), input.source)
+				row.parent = input.parent
+				if ("listId" in scope) row.list_id = scope.listId
+				else
+					Object.assign(row, {
+						media_type: scope.mediaType,
+						tmdb_id: scope.tmdbId,
+						episode_tmdb_id: scope.episodeTmdbId,
+						season_number: scope.seasonNumber,
+						episode_number: scope.episodeNumber,
+					})
+				title =
+					"listId" in scope
+						? await titleOf({ listId: scope.listId })
+						: await titleOf({ mediaType: scope.mediaType, tmdbId: scope.tmdbId })
+			} else {
+				const place = input.place
+				if (!place) fail(400, "Invalid request")
+				if ("listId" in place) await openList(me.id, place.listId, true)
+				row = blankRow(me.id, deps.now(), input.source)
+				if ("listId" in place) row.list_id = place.listId
+				else
+					Object.assign(row, {
+						media_type: place.mediaType,
+						tmdb_id: place.tmdbId,
+						episode_tmdb_id: place.episode?.tmdbId ?? null,
+						season_number: place.episode?.season ?? null,
+						episode_number: place.episode?.number ?? null,
+					})
+				title = await titleOf(place)
+			}
+			await mayPost(me, kind)
+			const { outcome, result, more } = await check(me.id, input.text, kind, title)
+			if (outcome.kind === "refused") return refusal(outcome, kind, more)
+			const placed = placement(outcome, Boolean(input.spoiler))
+			const stored: PostRow = {
+				...row,
+				body: input.text.trim(),
+				...placed,
+				hidden_at: placed.state === "held" ? deps.now() : null,
+				check_result: result as unknown as Record<string, unknown>,
+			}
+			await repo.insertPost(stored)
+			if (placed.hidden_by === "shout") scheduleShout(stored.id)
+			if (placed.state === "live") await announce(stored)
+			deps.capture(me.id, "talk posted", {
+				kind,
+				scope: stored.list_id ? "list" : stored.episode_tmdb_id ? "episode" : "title",
+				verdict: result.verdict + (result.why ? `:${result.why}` : ""),
+				words: input.text.trim().split(/\s+/).length,
+				media_type: stored.media_type,
+				tmdb_id: stored.tmdb_id,
+			})
+			return written(postTarget(stored.id), placed, outcome)
+		},
+
+		/** Edit your own comment or reply: the check runs again, and the post shows "edited". */
+		async edit(me: Member, id: string, text: string, spoiler?: boolean): Promise<WriteResult> {
+			const row = await repo.getPost(id)
+			if (!row || row.deleted_at || row.user_id !== me.id) missing()
+			if (row.state === "hidden") fail(403, "Hidden by GoodWatch after a report.")
+			const kind: PostKind = row.parent ? "reply" : "comment"
+			await mayPost(me, kind)
+			const title = row.list_id
+				? await titleOf({ listId: row.list_id })
+				: await titleOf({ mediaType: row.media_type!, tmdbId: row.tmdb_id! })
+			const { outcome, result, more } = await check(me.id, text, kind, title, postTarget(id))
+			if (outcome.kind === "refused") return refusal(outcome, kind, more)
+			const placed = placement(outcome, spoiler ?? row.spoiler === "author")
+			const wasLive = row.state === "live"
+			await repo.updatePost(id, {
+				body: text.trim(),
+				...placed,
+				hidden_at: placed.state === "held" ? deps.now() : null,
+				check_result: result as unknown as Record<string, unknown>,
+				edited_at: deps.now(),
+			})
+			if (placed.hidden_by === "shout") scheduleShout(id)
+			if (!wasLive && placed.state === "live") await announce({ ...row, ...placed })
+			deps.capture(me.id, "talk edited", { kind })
+			return written(postTarget(id), placed, outcome)
+		},
+
+		/** Soft delete. A deleted comment with live replies leaves "Deleted comment" above them. */
+		async remove(me: Member, target: string) {
+			const parsed = parseTarget(target)
+			if (!parsed) fail(400, "Invalid request")
+			if (parsed.kind === "review") {
+				if (parsed.userId !== me.id) missing()
+				const review = await repo.getReview(me.id, parsed.mediaType, parsed.tmdbId)
+				if (!review || review.deleted_at) missing()
+				await repo.putReview({ ...review, deleted_at: deps.now() })
+				await repo.writeReviewText(me.id, parsed.mediaType, parsed.tmdbId, null)
+				deps.capture(me.id, "talk deleted", { kind: "review" })
+				return { deleted: true }
+			}
+			const row = await repo.getPost(parsed.id)
+			if (!row || row.deleted_at || row.user_id !== me.id) missing()
+			await repo.updatePost(parsed.id, { deleted_at: deps.now() })
+			if (row.parent) {
+				const owner = await ownerOf(row.parent)
+				if (owner)
+					await deps.emit({
+						kind: "reply-removed",
+						userId: owner,
+						actorId: me.id,
+						target: row.parent,
+						reply: target,
+					})
+			} else if (row.list_id) {
+				const list = await repo.getList(row.list_id)
+				if (list)
+					await deps.emit({
+						kind: "list-comment-removed",
+						userId: list.user_id,
+						actorId: me.id,
+						listId: row.list_id,
+						comment: target,
+					})
+			}
+			deps.capture(me.id, "talk deleted", { kind: row.parent ? "reply" : "comment" })
+			return { deleted: true }
+		},
+
+		/** One emoji per member per post: a new one switches, the same one (or null) takes it back. Sign-in only. */
+		async react(me: Member, target: string, emoji: string | null) {
+			if (emoji !== null && !isOneEmoji(emoji)) fail(400, "Pick one emoji.")
+			if (emoji && isRefusedReaction(emoji))
+				fail(422, "That one reads like a dig at someone. Pick another.")
+			const live = await liveTarget(me.id, target)
+			const current = await repo.getReaction(target, me.id)
+			const next = emoji && current?.reaction !== emoji ? emoji : null
+			if (next) {
+				await deps.enforce(
+					"talk-reaction",
+					me.id,
+					LIMITS.reaction,
+					"You've reacted a lot. Try again later.",
+				)
+				await repo.putReaction({
+					target,
+					user_id: me.id,
+					reaction: next,
+					target_user_id: live.author,
+					created_at: deps.now(),
+				})
+				await deps.emit({
+					kind: "reaction",
+					userId: live.author,
+					actorId: me.id,
+					target,
+					reaction: next,
+					scope: live.scope,
+				})
+				deps.capture(me.id, "talk reacted", { emoji: next, helpful: isHelpful(next), on: live.on })
+			} else if (current) {
+				await repo.deleteReaction(target, me.id)
+				await deps.emit({ kind: "reaction-removed", userId: live.author, actorId: me.id, target })
+			}
+			return { reaction: next }
+		},
+
+		/** Hide for me, undoable. Any post but your own. */
+		async hide(me: Member, target: string, on: boolean) {
+			if (!parseTarget(target)) fail(400, "Invalid request")
+			if (on) await deps.enforce("talk-hide", me.id, LIMITS.hide, "Try again tomorrow.")
+			await repo.setHidden(me.id, target, on)
+			if (on)
+				deps.capture(me.id, "talk hidden for me", {
+					kind: target.startsWith("review:") ? "review" : "comment",
+				})
+			return { hidden: on }
+		},
+
+		/** The author marks their own post a spoiler, or undoes the check's cover ("It isn't a spoiler"). */
+		async setSpoiler(me: Member, target: string, on: boolean) {
+			const parsed = parseTarget(target)
+			if (!parsed) fail(400, "Invalid request")
+			const undo = (current: Spoiler, result: Record<string, unknown> | null) => {
+				if (on) return { spoiler: "author" as Spoiler, check_result: result }
+				if (current === "staff") fail(403, "GoodWatch covered this after a report.")
+				return {
+					spoiler: "none" as Spoiler,
+					check_result:
+						current === "check"
+							? { ...(result ?? {}), undone_by_author: new Date(deps.now()).toISOString() }
+							: result,
+				}
+			}
+			if (parsed.kind === "review") {
+				if (parsed.userId !== me.id) missing()
+				const review = await repo.getReview(me.id, parsed.mediaType, parsed.tmdbId)
+				if (!review || review.deleted_at) missing()
+				await repo.putReview({ ...review, ...undo(review.spoiler, review.check_result) })
+			} else {
+				const row = await repo.getPost(parsed.id)
+				if (!row || row.deleted_at || row.user_id !== me.id) missing()
+				await repo.updatePost(parsed.id, undo(row.spoiler, row.check_result))
+			}
+			return { spoiler: on }
+		},
+
+		/**
+		 * Write or change the review on your score; empty text takes it down. Refused text isn't saved ("Not saved: …"),
+		 * the score stays as it is. Saving publishes: the review goes live (or held) with published_at set once.
+		 */
+		async saveReview(
+			me: Member,
+			input: { mediaType: MediaType; tmdbId: number; text: string; spoiler?: boolean },
+		): Promise<WriteResult | { ok: true; removed: true }> {
+			const scored = await repo.getScore(me.id, input.mediaType, input.tmdbId)
+			if (!scored?.score) fail(400, "Score it first.")
+			const existing = await repo.getReview(me.id, input.mediaType, input.tmdbId)
+			if (!input.text.trim()) {
+				if (existing && !existing.deleted_at)
+					await repo.putReview({ ...existing, deleted_at: deps.now() })
+				await repo.writeReviewText(me.id, input.mediaType, input.tmdbId, null)
+				return { ok: true, removed: true }
+			}
+			await mayPost(me, "review")
+			const target = reviewTarget(me.id, input.mediaType, input.tmdbId)
+			const { outcome, result, more } = await check(
+				me.id,
+				input.text,
+				"review",
+				await titleOf({ mediaType: input.mediaType, tmdbId: input.tmdbId }),
+				target,
+			)
+			if (outcome.kind === "refused") return refusal(outcome, "review", more)
+			const placed = placement(outcome, input.spoiler ?? existing?.spoiler === "author")
+			const now = deps.now()
+			const firstLive = placed.state === "live" && !existing?.published_at
+			const wasLive = existing?.state === "live" && !existing.deleted_at
+			await repo.writeReviewText(me.id, input.mediaType, input.tmdbId, input.text.trim())
+			await repo.putReview({
+				user_id: me.id,
+				media_type: input.mediaType,
+				tmdb_id: input.tmdbId,
+				published_at: existing?.published_at ?? (placed.state === "live" ? now : null),
+				spoiler: placed.spoiler,
+				state: placed.state,
+				source: existing?.source ?? "web",
+				check_result: result as unknown as Record<string, unknown>,
+				written_at: existing?.written_at ?? null,
+				created_at: existing?.created_at ?? now,
+				edited_at: wasLive ? now : (existing?.edited_at ?? null),
+				deleted_at: null,
+				hidden_at: placed.state === "held" ? now : null,
+				hidden_by: placed.hidden_by,
+			})
+			deps.capture(me.id, "talk posted", {
+				kind: "review",
+				scope: "title",
+				verdict: result.verdict + (result.why ? `:${result.why}` : ""),
+				words: input.text.trim().split(/\s+/).length,
+				media_type: input.mediaType,
+				tmdb_id: input.tmdbId,
+			})
+			if (firstLive || (!wasLive && placed.state === "live"))
+				deps.capture(me.id, "review saved", {
+					tmdb_id: input.tmdbId,
+					media_type: input.mediaType,
+					source: "web",
+				})
+			return written(target, placed, outcome)
+		},
+
+		/** The member's imported reviews still waiting for Publish or Keep private (Q96). */
+		pending: (me: Member) => repo.pendingReviews(me.id),
+
+		/**
+		 * Publish or keep private imported reviews. Each published one passes the check first; one that fails stays
+		 * pending with the check's words for its member. Ignoring the prompt never calls this.
+		 */
+		async answerImported(
+			me: Member,
+			items: { mediaType: MediaType; tmdbId: number }[],
+			answer: "publish" | "private",
+			where: "import" | "talk" | "scores",
+		) {
+			const results: { target: string; ok: boolean; message?: string; state: string }[] = []
+			if (answer === "publish" && items.length) await mayPost(me, "review")
+			for (const item of items.slice(0, 5000)) {
+				const review = await repo.getReview(me.id, item.mediaType, item.tmdbId)
+				const target = reviewTarget(me.id, item.mediaType, item.tmdbId)
+				if (
+					!review ||
+					review.deleted_at ||
+					(review.state !== "pending" && review.state !== "private")
+				)
+					continue
+				if (answer === "private") {
+					await repo.putReview({ ...review, state: "private" })
+					results.push({ target, ok: true, state: "private" })
+					continue
+				}
+				const text = review.review ?? ""
+				const { outcome, result, more } = await check(
+					me.id,
+					text,
+					"review",
+					await titleOf({ mediaType: item.mediaType, tmdbId: item.tmdbId }),
+					target,
+				)
+				if (outcome.kind === "refused") {
+					await repo.putReview({
+						...review,
+						check_result: result as unknown as Record<string, unknown>,
+					})
+					results.push({
+						target,
+						ok: false,
+						message: REFUSAL_COPY[outcome.reason]("review", more),
+						state: review.state,
+					})
+					continue
+				}
+				const placed = placement(outcome, review.spoiler === "author")
+				const now = deps.now()
+				await repo.putReview({
+					...review,
+					...placed,
+					published_at: review.published_at ?? (placed.state === "live" ? now : null),
+					hidden_at: placed.state === "held" ? now : null,
+					check_result: result as unknown as Record<string, unknown>,
+				})
+				if (placed.state === "live")
+					deps.capture(me.id, "review saved", {
+						tmdb_id: item.tmdbId,
+						media_type: item.mediaType,
+						source: review.source,
+					})
+				results.push({ target, ok: true, state: placed.state })
+			}
+			deps.capture(me.id, "talk import prompt answered", {
+				answer: answer === "publish" ? "publish" : "keep private",
+				where,
+				count: results.filter((r) => r.ok).length,
+			})
+			return { results }
+		},
+
+		/** Who can reply to your reviews and comments (T13). Off hides existing replies; they come back on. */
+		async setReplies(me: Member, value: Audience) {
+			await repo.setSetting(me.id, REPLIES_KEY, value === "everyone" ? null : value)
+			deps.capture(me.id, "talk replies setting changed", { value })
+			return { replies: value }
+		},
+
+		/** The minute job: posts held by an unanswered check get it again; shouting holds past their time go live. */
+		async retryHeld() {
+			const { posts, reviews } = await repo.held()
+			for (const row of posts) {
+				if (row.hidden_by === "shout") {
+					if (deps.now() - (row.hidden_at ?? row.created_at) >= SHOUT_HOLD_MS)
+						await releaseShout(row.id)
+					continue
+				}
+				const kind: PostKind = row.parent ? "reply" : "comment"
+				const title = row.list_id
+					? await titleOf({ listId: row.list_id })
+					: await titleOf({ mediaType: row.media_type!, tmdbId: row.tmdb_id! })
+				const { outcome, result } = await askJev(
+					row.body,
+					kind,
+					title,
+					isShouting(row.body),
+					deps.read,
+				)
+				if (outcome.kind === "held" && outcome.why === "check") continue
+				if (outcome.kind === "refused") {
+					// Refused after the fact: it stays with its author, never deleted (R3.2).
+					await repo.updatePost(row.id, {
+						hidden_by: "refused",
+						check_result: result as unknown as Record<string, unknown>,
+					})
+					continue
+				}
+				const placed = placement(outcome, row.spoiler === "author")
+				await repo.updatePost(row.id, {
+					...placed,
+					check_result: result as unknown as Record<string, unknown>,
+				})
+				if (placed.hidden_by === "shout") scheduleShout(row.id)
+				if (placed.state === "live") await announce({ ...row, ...placed })
+			}
+			for (const review of reviews) {
+				const { outcome, result } = await askJev(
+					review.review ?? "",
+					"review",
+					await titleOf({ mediaType: review.media_type, tmdbId: review.tmdb_id }),
+					false,
+					deps.read,
+				)
+				if (outcome.kind === "held" && outcome.why === "check") continue
+				if (outcome.kind === "refused") {
+					await repo.putReview({
+						...review,
+						hidden_by: "refused",
+						check_result: result as unknown as Record<string, unknown>,
+					})
+					continue
+				}
+				const placed = placement(outcome, review.spoiler === "author")
+				await repo.putReview({
+					...review,
+					...placed,
+					published_at: review.published_at ?? (placed.state === "live" ? deps.now() : null),
+					check_result: result as unknown as Record<string, unknown>,
+				})
+			}
+		},
+
+		/**
+		 * Reviews on scores with no Talk row: the web reviews written before Talk (`before`) are checked and go live at
+		 * launch; any later one came from an import and waits for its member as pending (Q96).
+		 */
+		async adoptReviews(launchedAt: number) {
+			for (const row of await repo.reviewsWithoutRow()) {
+				const now = deps.now()
+				const base: ReviewRow = {
+					user_id: row.user_id,
+					media_type: row.media_type,
+					tmdb_id: row.tmdb_id,
+					published_at: null,
+					spoiler: "none",
+					state: "pending",
+					source: "import",
+					check_result: null,
+					written_at: row.updated_at ?? null,
+					created_at: now,
+					edited_at: null,
+					deleted_at: null,
+					hidden_at: null,
+					hidden_by: null,
+				}
+				if ((row.updated_at ?? 0) >= launchedAt) {
+					await repo.putReview(base)
+					continue
+				}
+				const { outcome, result } = await askJev(
+					row.review,
+					"review",
+					await titleOf({ mediaType: row.media_type, tmdbId: row.tmdb_id }),
+					false,
+					deps.read,
+				)
+				const checked = {
+					...base,
+					source: "web",
+					check_result: result as unknown as Record<string, unknown>,
+				}
+				if (outcome.kind === "refused")
+					await repo.putReview({ ...checked, state: "private", hidden_by: "refused" })
+				else {
+					const placed = placement(outcome, false)
+					await repo.putReview({
+						...checked,
+						...placed,
+						published_at: placed.state === "live" ? launchedAt : null,
+						hidden_at: placed.state === "held" ? now : null,
+					})
+				}
+			}
+		},
+
+		deleteMember: (userId: string) => repo.deleteMember(userId),
+	}
+}
+
+function blankRow(userId: string, now: number, source = "web") {
+	return {
+		id: ulid(now),
+		user_id: userId,
+		media_type: null as MediaType | null,
+		tmdb_id: null as number | null,
+		episode_tmdb_id: null as number | null,
+		season_number: null as number | null,
+		episode_number: null as number | null,
+		list_id: null as string | null,
+		parent: null as string | null,
+		source,
+		written_at: null as number | null,
+		created_at: now,
+		edited_at: null as number | null,
+		deleted_at: null as number | null,
+		hidden_at: null as number | null,
+	}
+}
+
+function written(
+	target: string,
+	placed: { state: "live" | "held"; hidden_by: string | null; spoiler: Spoiler },
+	outcome: Exclude<Outcome, { kind: "refused" }>,
+): WriteResult {
+	if (placed.state === "held") {
+		const held = (outcome.kind === "held" ? outcome.why : "check") as keyof typeof HELD_COPY
+		return {
+			ok: true,
+			target,
+			state: "held",
+			spoiler: placed.spoiler,
+			held,
+			message: HELD_COPY[held],
+		}
+	}
+	return {
+		ok: true,
+		target,
+		state: "live",
+		spoiler: placed.spoiler,
+		message:
+			placed.spoiler === "check"
+				? "Posted under a spoiler cover: it seems to tell what happens."
+				: undefined,
+	}
+}
+
+export type TalkStore = ReturnType<typeof createTalkStore>
+
+export type { CheckResult }

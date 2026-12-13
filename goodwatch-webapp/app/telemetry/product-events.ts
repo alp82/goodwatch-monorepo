@@ -48,6 +48,18 @@ export const PRODUCT_EVENTS = [
 	"inbox line opened",
 	"inbox all read",
 	"inbox kind switched",
+	"talk posted",
+	"talk refused",
+	"talk edited",
+	"talk deleted",
+	"talk reacted",
+	"talk import prompt answered",
+	"talk uncovered",
+	"talk reported",
+	"talk hidden for me",
+	"talk sort changed",
+	"talk replies setting changed",
+	"talk gate shown",
 ] as const
 export type ProductEvent = (typeof PRODUCT_EVENTS)[number]
 export type AnalyticsValue = string | number | boolean | null | string[] | number[]
@@ -133,6 +145,15 @@ const keys = new Set([
 	"place",
 	"kind",
 	"on",
+	// Talk (never the text): community-talk spec, section 13.
+	"scope",
+	"verdict",
+	"words",
+	"emoji",
+	"helpful",
+	"where",
+	"how",
+	"value",
 ])
 export function productProperties(properties: EventProperties): EventProperties {
 	return Object.fromEntries(

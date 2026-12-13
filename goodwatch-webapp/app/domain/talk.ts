@@ -1,0 +1,322 @@
+// Talk: reviews and comments in one stream per title (docs/implementation/community-talk/README.md). The rules here
+// are pure: lengths, the code steps of the write-time check, how Jev's answers become an outcome, reactions, who sees
+// what, and the sorts. The server modules in server/talk read and write; they decide nothing these don't.
+
+export type PostKind = "comment" | "reply" | "review"
+export type MediaType = "movie" | "show"
+export type Spoiler = "none" | "author" | "check" | "staff"
+export type PostState = "live" | "held" | "hidden"
+export type ReviewState = "pending" | "private" | "live" | "held" | "hidden"
+export type Sort = "best" | "newest" | "following"
+export type Audience = "everyone" | "following" | "off"
+
+// ---------- Lengths and limits (spec, Defaults and Spam limits) ----------
+
+export const MIN_WORDS = 5
+export const MAX_CHARS: Record<PostKind, number> = { comment: 1000, reply: 500, review: 2000 }
+export const PREVIEW_SIZE = 5
+export const PAGE_SIZE = 20
+export const REPLIES_SHOWN = 2
+export const POSTING_BLOCK_DAYS = 7
+
+export const LIMITS = {
+	comment: [
+		{ limit: 10, seconds: 3600 },
+		{ limit: 30, seconds: 86400 },
+	],
+	reply: [
+		{ limit: 30, seconds: 3600 },
+		{ limit: 100, seconds: 86400 },
+	],
+	review: [{ limit: 20, seconds: 86400 }],
+	reaction: [{ limit: 120, seconds: 3600 }],
+	report: [{ limit: 20, seconds: 86400 }],
+	hide: [{ limit: 200, seconds: 86400 }],
+} as const
+
+// ---------- Target keys ----------
+
+export type Target =
+	| { kind: "review"; userId: string; mediaType: MediaType; tmdbId: number }
+	| { kind: "post"; id: string }
+
+export const reviewTarget = (userId: string, mediaType: MediaType, tmdbId: number) =>
+	`review:${userId}:${mediaType}:${tmdbId}`
+export const postTarget = (id: string) => `post:${id}`
+
+export function parseTarget(key: unknown): Target | null {
+	if (typeof key !== "string" || key.length > 200) return null
+	const post = /^post:([0-9A-HJKMNP-TV-Z]{26})$/.exec(key)
+	if (post) return { kind: "post", id: post[1] }
+	const review = /^review:([\w-]{1,64}):(movie|show):(\d{1,10})$/.exec(key)
+	if (review)
+		return {
+			kind: "review",
+			userId: review[1],
+			mediaType: review[2] as MediaType,
+			tmdbId: Number(review[3]),
+		}
+	return null
+}
+
+// ---------- ULIDs: ids that sort by time ----------
+
+const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+export function ulid(now = Date.now(), random: (n: number) => Uint8Array = randomBytes) {
+	let time = ""
+	for (let n = now, i = 0; i < 10; i++, n = Math.floor(n / 32)) time = CROCKFORD[n % 32] + time
+	return time + [...random(16)].map((b) => CROCKFORD[b % 32]).join("")
+}
+function randomBytes(n: number) {
+	return crypto.getRandomValues(new Uint8Array(n))
+}
+
+// ---------- Words ----------
+
+// Intl.Segmenter is newer than the compile target's lib; every runtime that loads the site has it.
+type Segments = Iterable<{ segment: string; isWordLike?: boolean }>
+const Segmenter = (
+	globalThis.Intl as unknown as {
+		Segmenter?: new (
+			locale?: string,
+			options?: { granularity: "word" | "grapheme" },
+		) => { segment(text: string): Segments }
+	}
+).Segmenter
+const words = Segmenter ? new Segmenter(undefined, { granularity: "word" }) : null
+
+/** Words in any language: Intl's word breaks, so Japanese or Chinese count words too, not characters. */
+export function countWords(text: string) {
+	if (!words) return text.trim().split(/\s+/).filter(Boolean).length
+	let n = 0
+	for (const part of words.segment(text)) if (part.isWordLike) n++
+	return n
+}
+
+/** The same words twice, ignoring case, spacing and punctuation: the repeats rule (check step 3). */
+export function sameText(text: string) {
+	return text
+		.normalize("NFKC")
+		.toLowerCase()
+		.replace(/[\p{P}\p{S}\s]+/gu, " ")
+		.trim()
+}
+
+// ---------- The check: steps in code (spec, section 5) ----------
+
+export type Refusal = "short" | "long" | "link" | "repeat" | "dig"
+
+const LINK =
+	/(?:https?:\/\/|www\.)\S|\b[a-z0-9][a-z0-9-]{0,62}\.(?:com|net|org|io|co|tv|ly|me|app|gg|xyz|info|biz|link|site|online|shop|store|club|top|live|stream|watch|to|cc|ru|de|uk|us|be|fm|vip)\b(?:\/\S*)?|\bpromo\s*codes?\b|\bdiscount\s*codes?\b|\bfollow\s+me\b|\bcheck\s+out\s+my\b|\bsubscribe\s+to\s+my\b|\bdm\s+me\b|\bt\.me\//i
+
+export function hasLink(text: string) {
+	return LINK.test(text)
+}
+
+/** Over 60% capitals among cased letters, "!!!", or one character six times in a row. Scripts without case skip it. */
+export function isShouting(text: string) {
+	if (/!{3,}/.test(text) || /(.)\1{5,}/u.test(text)) return true
+	let upper = 0
+	let cased = 0
+	for (const ch of text) {
+		const lower = ch.toLowerCase()
+		const up = ch.toUpperCase()
+		if (lower === up) continue
+		cased++
+		if (ch === up) upper++
+	}
+	return cased >= 8 && upper / cased > 0.6
+}
+
+export type CodeStep =
+	| { ok: false; reason: Refusal; more?: number }
+	| { ok: true; shouting: boolean; words: number }
+
+/** Steps 1, 2 and 6 of the check: length, links, shouting. Repeats need the store, the rest need Jev. */
+export function codeSteps(text: string, kind: PostKind): CodeStep {
+	const trimmed = text.trim()
+	const n = countWords(trimmed)
+	if (!trimmed || (kind !== "reply" && n < MIN_WORDS))
+		return { ok: false, reason: "short", more: kind === "reply" ? 1 : MIN_WORDS - n }
+	if ([...trimmed].length > MAX_CHARS[kind]) return { ok: false, reason: "long" }
+	if (hasLink(trimmed)) return { ok: false, reason: "link" }
+	return { ok: true, shouting: isShouting(trimmed), words: n }
+}
+
+// ---------- The check: Jev's answers to an outcome ----------
+
+/** Noul thresholds. Above reads as yes; shouting uses the stricter dig threshold (the second check). */
+export const THRESHOLDS = {
+	dig: 0.7,
+	digWhenShouting: 0.45,
+	spam: 0.7,
+	spoiler: 0.6,
+} as const
+
+export type Answers = { dig: number; spoiler: number; spam: number }
+
+export type Outcome =
+	| { kind: "refused"; reason: Refusal }
+	| { kind: "held"; why: "spam" | "shouting" | "check" }
+	| { kind: "live"; spoiler: boolean }
+
+/** The truth table of section 5. A review is never held for shouting. `null` answers mean the check didn't answer. */
+export function decide(answers: Answers | null, shouting: boolean, kind: PostKind): Outcome {
+	if (!answers) return { kind: "held", why: "check" }
+	const loud = shouting && kind !== "review"
+	if (answers.dig > (loud ? THRESHOLDS.digWhenShouting : THRESHOLDS.dig))
+		return { kind: "refused", reason: "dig" }
+	if (answers.spam > THRESHOLDS.spam) return { kind: "held", why: "spam" }
+	if (loud) return { kind: "held", why: "shouting" }
+	return { kind: "live", spoiler: answers.spoiler > THRESHOLDS.spoiler }
+}
+
+/** How long a shouting post stays with its author before it goes live. */
+export const SHOUT_HOLD_MS = 5000
+
+export const REFUSAL_COPY: Record<Refusal, (kind: PostKind, more?: number) => string> = {
+	short: (kind, more = 1) =>
+		kind === "reply" ? "Write a reply first." : `${more} more ${more === 1 ? "word" : "words"}`,
+	long: (kind) =>
+		`${kind === "review" ? "Not saved" : "Not posted"}: ${kind === "review" ? "reviews" : kind === "reply" ? "replies" : "comments"} can be up to ${MAX_CHARS[kind].toLocaleString("en-US")} characters.`,
+	link: (kind) =>
+		kind === "review"
+			? "Not saved: links and ads can't go in reviews. Take the link out and save again."
+			: "Not posted: links and ads can't go in comments. Take the link out and post again.",
+	repeat: () => "You've already posted this.",
+	dig: (kind) =>
+		`${kind === "review" ? "Not saved" : "Not posted"}: this reads like a dig at a person. Say what you think of the ${kind === "review" ? "title" : "show"} instead.`,
+}
+
+export const HELD_COPY = {
+	spam: "Posted, but only you see it while a second check looks at it.",
+	shouting: "Posted, but only you see it for a few seconds while a second check looks at it.",
+	check: "Only you can see this until a check finishes.",
+} as const
+export const COVERED_BY_CHECK = "Posted under a spoiler cover: it seems to tell what happens."
+
+// ---------- Reactions ----------
+
+// The `v` flag is newer than the compile target; every runtime that loads the site has it.
+const ONE_EMOJI = new RegExp("^\\p{RGI_Emoji}$", "v")
+const graphemes = Segmenter ? new Segmenter(undefined, { granularity: "grapheme" }) : null
+const TONE = /[\u{1F3FB}-\u{1F3FF}]/gu
+
+/** Exactly one RGI emoji grapheme, skin tone kept. */
+export function isOneEmoji(value: unknown): value is string {
+	if (typeof value !== "string" || !value || value.length > 32 || !graphemes) return false
+	const parts = [...graphemes.segment(value)]
+	return parts.length === 1 && ONE_EMOJI.test(value)
+}
+
+const bare = (emoji: string) => emoji.replace(TONE, "").replace(/️/g, "")
+
+/** Refused like a dig in text (spec, Defaults: Refused reactions). */
+export const REFUSED_REACTIONS = ["🖕"]
+export const isRefusedReaction = (emoji: string) =>
+	REFUSED_REACTIONS.some((r) => bare(r) === bare(emoji))
+
+/** Which reactions count as Helpful for the board and the conversation badges (#827). Never shown to members. */
+export const HELPFUL_REACTIONS = ["👍", "❤️"]
+export const isHelpful = (emoji: string) => HELPFUL_REACTIONS.some((h) => bare(h) === bare(emoji))
+
+/** The starting Recently used row before a member has picked anything. */
+export const STARTING_REACTIONS = ["👍", "❤️", "😂", "🤔"]
+
+// ---------- Who sees what (section 3) ----------
+
+export interface Viewable {
+	userId: string
+	state: PostState | ReviewState
+	deleted: boolean
+	hiddenByStaff?: boolean
+}
+
+export type Seen = "show" | "deleted" | "drop"
+
+export interface Reader {
+	id: string | null
+	hiddenFrom: Set<string>
+	hiddenForMe: Set<string>
+}
+
+/** Rules 1–5 and 8 for one post; rule 6 (reply audience) and 7 (covers) are applied by the caller. */
+export function seenBy(
+	post: Viewable & { target: string },
+	reader: Reader,
+	hasLiveReplies = false,
+): Seen {
+	const own = reader.id !== null && reader.id === post.userId
+	if (post.deleted) return hasLiveReplies ? "deleted" : "drop"
+	if (reader.id && reader.hiddenFrom.has(post.userId)) return "drop"
+	if (post.state === "hidden") return own ? "show" : "drop"
+	if (post.state === "held" || post.state === "pending" || post.state === "private")
+		return own ? "show" : "drop"
+	if (reader.hiddenForMe.has(post.target)) return "drop"
+	return "show"
+}
+
+/** Rule 6: replies the author's setting doesn't allow are hidden, never deleted. */
+export function replyAllowed(audience: Audience, authorFollowsReplier: boolean, own: boolean) {
+	if (own) return true
+	if (audience === "off") return false
+	if (audience === "following") return authorFollowsReplier
+	return true
+}
+
+export const parseAudience = (value: unknown): Audience =>
+	value === "following" || value === "off" ? value : "everyone"
+
+// ---------- Covers (section 4) ----------
+
+export type Watched = { title: boolean; episodes: Set<number> }
+
+/** Whether a post's words are covered for this reader. Episode discussions are gated as a whole, separately. */
+export function covered(
+	post: { userId: string; spoiler: Spoiler; listId?: string | null },
+	readerId: string | null,
+	watchedTitle: boolean,
+) {
+	if (post.spoiler === "none") return false
+	if (readerId && readerId === post.userId) return false
+	if (post.listId) return true
+	return !watchedTitle
+}
+
+// ---------- Sorts (section 7) ----------
+
+export interface Sortable {
+	userId: string
+	kind: PostKind
+	at: number
+	reactors: number
+}
+
+export function sortPosts<T extends Sortable>(
+	posts: T[],
+	sort: Sort,
+	me: string | null,
+	following: Set<string>,
+): T[] {
+	const kept =
+		sort === "following" ? posts.filter((p) => following.has(p.userId) || p.userId === me) : posts
+	const rank = (p: T) => (p.userId === me ? 0 : 1)
+	return [...kept].sort((a, b) => {
+		if (rank(a) !== rank(b)) return rank(a) - rank(b)
+		if (sort === "best") {
+			const fa = following.has(a.userId) ? 0 : 1
+			const fb = following.has(b.userId) ? 0 : 1
+			if (fa !== fb) return fa - fb
+			if (a.reactors !== b.reactors) return b.reactors - a.reactors
+			const ra = a.kind === "review" ? 0 : 1
+			const rb = b.kind === "review" ? 0 : 1
+			if (ra !== rb) return ra - rb
+		}
+		return b.at - a.at
+	})
+}
+
+// ---------- Copy ----------
+
+export const GATE_COPY = (scored: number) =>
+	`Talk opens after 10 scored titles. You've scored ${scored}.`

@@ -111,6 +111,9 @@ test("unlink works by Discord id and by member id; account deletion invokes it",
 		deleteShareVisits: async (id) => {
 			calls.push("visits " + id)
 		},
+		deleteTalk: async (id) => {
+			calls.push("talk " + id)
+		},
 		unlink: store.unlink,
 		deleteAccountData: async (id) => {
 			calls.push(id)
@@ -131,6 +134,7 @@ test("unlink works by Discord id and by member id; account deletion invokes it",
 		"blocks alice",
 		"inbox alice",
 		"visits alice",
+		"talk alice",
 		"alice",
 		// After the badge journal goes, so no drain can write an event back for the member.
 		"events alice",
@@ -187,6 +191,9 @@ test("account deletion completes before a failed Discord unlink and logs the fai
 		deleteShareVisits: async (id) => {
 			calls.push("visits " + id)
 		},
+		deleteTalk: async (id) => {
+			calls.push("talk " + id)
+		},
 		deleteAccountData: async () => {
 			calls.push("account")
 		},
@@ -209,6 +216,7 @@ test("account deletion completes before a failed Discord unlink and logs the fai
 		"blocks alice",
 		"inbox alice",
 		"visits alice",
+		"talk alice",
 		"tracking",
 		"events alice",
 		"unlink",

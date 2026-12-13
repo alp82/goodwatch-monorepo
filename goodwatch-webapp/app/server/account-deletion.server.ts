@@ -22,6 +22,8 @@ const defaults = {
 		])
 		return visitStore((sql, args) => execute(sql, args as string[])).forget(id)
 	},
+	/** Talk: reactions and hides go, posts and reviews soft-delete with their words blanked. */
+	deleteTalk: async (id: string) => (await import("./talk/repo.server.ts")).repo.deleteMember(id),
 	unlink: async (target: { byUserId: string }) =>
 		(await import("./discord/link.server.ts")).unlink(target),
 	deleteAccountData: async (id: string) =>
@@ -52,6 +54,7 @@ export async function deleteMemberData(userId: string, deps = defaults): Promise
 	await deps.deleteBlocks(userId)
 	await deps.deleteInbox(userId)
 	await deps.deleteShareVisits(userId)
+	await deps.deleteTalk(userId)
 	await deps.deleteTrackingData(userId)
 	// After the badge journal (tracking data) is gone, so a drain in between can't write an event back.
 	await deps.deleteEvents(userId)

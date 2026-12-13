@@ -1,0 +1,50 @@
+// The live Talk store: the real repo, gate, blocks, limits, Jev and PostHog. Routes import `talk` from here.
+import { blockedEitherWay } from "~/server/community/block.server"
+import { followGate } from "~/server/community/gate.server"
+import { enforce } from "~/server/community/limits.server"
+import { captureProductEvent } from "~/telemetry/product-analytics.server"
+import { jevReader } from "./check.server"
+import { emitTalkActivity } from "./events.server"
+import { repo } from "./repo.server"
+import { createTalkStore } from "./store.server"
+
+export const talk = createTalkStore({
+	repo,
+	gate: followGate,
+	blockedEitherWay,
+	enforce: (name, userId, windows, message) => enforce(name, userId, [...windows], message),
+	read: jevReader,
+	emit: emitTalkActivity,
+	capture: (userId, event, properties) =>
+		captureProductEvent(userId, event as never, properties as never),
+	now: Date.now,
+	later: (fn, ms) => {
+		setTimeout(fn, ms).unref?.()
+	},
+})
+
+/** When Talk launched: web reviews written before it go live after the check, later ones wait as imports. */
+export const TALK_LAUNCHED_AT = Date.parse("2026-12-14T00:00:00Z")
+
+/** The page role's minute job: held posts get the check again; reviews without a Talk row are adopted. */
+export function startTalkJobs() {
+	if (
+		process.env.NODE_ENV !== "production" ||
+		!/^[a-f0-9]{40}$/.test(process.env.SOURCE_COMMIT ?? "")
+	)
+		return
+	let running = false
+	const tick = async () => {
+		if (running) return
+		running = true
+		try {
+			await talk.retryHeld()
+			await talk.adoptReviews(TALK_LAUNCHED_AT)
+		} catch (error) {
+			console.warn("[talk] job failed, will retry", error instanceof Error ? error.message : error)
+		} finally {
+			running = false
+		}
+	}
+	setInterval(() => void tick(), 60_000).unref()
+}

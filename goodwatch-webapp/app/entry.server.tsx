@@ -1,3 +1,4 @@
+import { startTalkJobs } from "~/server/talk/index.server"
 import { installBadgeJournal, startBadgeRefresh } from "~/server/badges/evaluate.server"
 import { startInboxUpkeep } from "~/server/inbox/lines.server"
 import { startBoardsRefresh } from "~/server/leaderboards/snapshot.server"
@@ -112,6 +113,7 @@ if (processRole() !== "search") startBoardsRefresh()
 // The recap's catalog trope counts, warmed in the background on a deployed server (see recap/trope-counts.server.ts).
 if (processRole() !== "search") startTropeCountsWarm()
 if (processRole() !== "search") startBadgeRefresh()
+if (processRole() !== "search") startTalkJobs()
 else installBadgeJournal()
 // Inbox lines are kept a year: a daily delete on a deployed page server (see inbox/lines.server.ts).
 if (processRole() !== "search") startInboxUpkeep()
