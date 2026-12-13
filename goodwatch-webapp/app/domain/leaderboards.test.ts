@@ -417,7 +417,14 @@ test("the handles a page of boards shows: named rows of both scopes and the foll
 		[
 			{
 				everyone: {
-					reviews: { state: "ok", rows: [row("a"), row(null, 2)], mine: row(null, 2), visible: 10 },
+					reviews: {
+						state: "ok",
+						rows: [row("a"), row(null, 2)],
+						mine: row(null, 2),
+						visible: 10,
+						above: null,
+						below: null,
+					},
 					lists: { state: "small", visible: 3, mine: null },
 				},
 				following: {
@@ -425,7 +432,16 @@ test("the handles a page of boards shows: named rows of both scopes and the foll
 				},
 			},
 			{
-				everyone: { reviews: { state: "ok", rows: [row("a"), row("c")], mine: null, visible: 12 } },
+				everyone: {
+					reviews: {
+						state: "ok",
+						rows: [row("a"), row("c")],
+						mine: null,
+						visible: 12,
+						above: null,
+						below: null,
+					},
+				},
 				following: null,
 			},
 		],

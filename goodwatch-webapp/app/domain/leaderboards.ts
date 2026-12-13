@@ -245,7 +245,15 @@ export type Viewer = { id: string | null; kind: "member" | "guest" }
 /** A row as the viewer sees it: `handle` null on the viewer's own row ("You"). */
 export type BoardRow = { handle: string | null; you: boolean; value: number; rank: number }
 export type Board =
-	| { state: "ok"; rows: BoardRow[]; mine: BoardRow | null; visible: number }
+	| {
+			state: "ok"
+			rows: BoardRow[]
+			mine: BoardRow | null
+			visible: number
+			/** The nearest member with more than you, and the nearest with as much or less: named only to you. */
+			above: BoardRow | null
+			below: BoardRow | null
+	  }
 	| { state: "small"; visible: number; mine: BoardRow | null }
 
 /** Whether a member may appear by name to this viewer on a board for `part`. */
@@ -282,17 +290,37 @@ export function ranked(rows: Omit<BoardRow, "rank">[]): BoardRow[] {
 }
 
 /**
- * The Everyone board for one category and range: members who may be named to this viewer, shown only when at least
- * ten of them have a value; the top ten plus the viewer's own row, which only they see.
+ * From a full ranking: your row, the nearest member with more (the one to pass; a tie isn't), the nearest with as
+ * much or less, and the gap to the one above (or, leading, your lead over the one below).
  */
-export function everyoneBoard(input: {
+export function chase(ranking: BoardRow[]) {
+	const at = ranking.findIndex((r) => r.you)
+	if (at < 0) return { you: null, above: null, below: null, gap: 0 }
+	const you = ranking[at]
+	const above =
+		ranking
+			.slice(0, at)
+			.reverse()
+			.find((r) => r.value > you.value) ?? null
+	const below = ranking.slice(at + 1).find((r) => r.value <= you.value) ?? null
+	const gap = above ? above.value - you.value : below ? you.value - below.value : 0
+	return { you, above, below, gap }
+}
+
+type EveryoneInput = {
 	values: Record<string, number>
 	part: ProfilePart
 	viewer: Viewer
 	hidden: ReadonlySet<string>
 	members: ReadonlyMap<string, BoardMember>
-}): Board {
-	const { values, part, viewer, hidden, members } = input
+}
+
+/** Everyone who may be named to this viewer, ranked, plus the viewer's own row: the whole board before it is cut. */
+export function everyoneRanking({ values, part, viewer, hidden, members }: EveryoneInput) {
+	return ranked(everyoneRows({ values, part, viewer, hidden, members }).rows)
+}
+
+function everyoneRows({ values, part, viewer, hidden, members }: EveryoneInput) {
 	const rows: Omit<BoardRow, "rank">[] = []
 	let visible = 0
 	for (const [id, value] of Object.entries(values)) {
@@ -307,10 +335,21 @@ export function everyoneBoard(input: {
 		visible++
 		rows.push({ handle: m?.handle ?? null, you: false, value })
 	}
+	return { rows, visible }
+}
+
+/**
+ * The Everyone board for one category and range: members who may be named to this viewer, shown only when at least
+ * ten of them have a value; the top ten plus the viewer's own row, which only they see, and the members just above
+ * and below the viewer (the next place to reach, which can sit outside the top ten).
+ */
+export function everyoneBoard(input: EveryoneInput): Board {
+	const { rows, visible } = everyoneRows(input)
 	const all = ranked(rows)
 	const mine = all.find((r) => r.you) ?? null
 	if (visible < MIN_BOARD_MEMBERS) return { state: "small", visible, mine }
-	return { state: "ok", rows: all.slice(0, BOARD_SIZE), mine, visible }
+	const { above, below } = chase(all)
+	return { state: "ok", rows: all.slice(0, BOARD_SIZE), mine, visible, above, below }
 }
 
 /**
@@ -365,7 +404,8 @@ export function shownHandles(
 	const out = new Set(people)
 	for (const page of pages) {
 		for (const board of Object.values(page.everyone))
-			if (board?.state === "ok") for (const r of board.rows) if (r.handle) out.add(r.handle)
+			if (board?.state === "ok")
+				for (const r of [...board.rows, board.above, board.below]) if (r?.handle) out.add(r.handle)
 		for (const board of Object.values(page.following ?? {}))
 			for (const r of board?.entries ?? []) if (r.handle) out.add(r.handle)
 	}

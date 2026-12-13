@@ -471,3 +471,78 @@ html[data-scrollbar-near] {
 		animation: none;
 	}
 }
+
+/* Leaderboards (ui/leaderboards): the podium rising, rows coming in, bars growing, the trophy popping, the leader's
+   glow, and the Replay's slide from last period's place. Transform and opacity only; none with reduced motion. */
+@keyframes board-rise {
+	from {
+		opacity: 0;
+		transform: translateY(18px) scale(0.96);
+	}
+}
+@keyframes board-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+@keyframes board-grow {
+	from {
+		transform: scaleX(0);
+	}
+}
+@keyframes board-pop {
+	0% {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+	60% {
+		opacity: 1;
+		transform: scale(1.08);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+@keyframes board-glow {
+	0%,
+	100% {
+		opacity: 0.35;
+	}
+	50% {
+		opacity: 0.8;
+	}
+}
+@keyframes board-slide {
+	from {
+		transform: translateY(var(--from, 0));
+	}
+}
+.board-rise {
+	animation: board-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.board-in {
+	animation: board-in 0.4s ease-out both;
+}
+.board-grow {
+	animation: board-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.board-pop {
+	animation: board-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.board-glow {
+	animation: board-glow 2.6s ease-in-out infinite;
+}
+.board-slide {
+	animation: board-slide 1.8s cubic-bezier(0.3, 0.9, 0.25, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+	.board-rise,
+	.board-in,
+	.board-grow,
+	.board-pop,
+	.board-glow,
+	.board-slide {
+		animation: none;
+	}
+}

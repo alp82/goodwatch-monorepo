@@ -1,16 +1,17 @@
 // The leaderboards a viewer sees: the hourly snapshot, filtered at read time by the viewer's blocks and every named
 // member's handle, visibility and opt-out (domain/leaderboards.ts).
 import {
-	type Board,
+	type HistoryMarks,
+	type ViewerBoards,
+	historyMarks,
+	viewerBoards,
+} from "~/domain/leaderboard-history"
+import {
 	type BoardMember,
-	CATEGORIES,
-	type CategoryKey,
 	MIN_BOARD_MEMBERS,
 	RANGES,
 	type Range,
 	type Viewer,
-	everyoneBoard,
-	followingBoard,
 	namedFollows,
 	rangeOf,
 	shownHandles,
@@ -23,7 +24,7 @@ import { getProfileSettings } from "~/server/profile/settings.server"
 import { getCachedProfileByUserId } from "~/server/share-lists/view.server"
 import { getUserIdFromRequest } from "~/utils/auth"
 import { query } from "~/utils/crate"
-import { readBoards } from "./snapshot.server"
+import { readBoards, readHistory } from "./snapshot.server"
 
 /** Handles and visibility as they are now, for the members a board could name. */
 export async function boardMembers(ids: string[]) {
@@ -51,14 +52,13 @@ export async function boardMembers(ids: string[]) {
 	return members
 }
 
-export type RangeBoards = {
+export type RangeBoards = ViewerBoards & {
 	title: string
 	resets: string
 	/** Members on any board in the range, shown only from the /stats minimum. */
 	active: number | null
-	everyone: Record<CategoryKey, Board>
-	/** Signed in only: you and the people you follow. */
-	following: Record<CategoryKey, ReturnType<typeof followingBoard>> | null
+	/** Where shown rows stood the periods before; null in a board's first period (no movement, no Replay). */
+	history: HistoryMarks | null
 }
 
 /** Each shown member's chosen picture, as their profile draws it; `you` for the viewer's own row ("You"). */
@@ -100,10 +100,14 @@ export async function loadLeaderboards(request: Request) {
 	const viewerId = (await getUserIdFromRequest({ request })) ?? null
 	const snapshot = await readBoards()
 	if (!snapshot) return { ready: false as const, signedIn: !!viewerId }
+	const history = await readHistory(snapshot)
 	const ids = new Set<string>()
-	for (const r of RANGES)
-		for (const values of Object.values(snapshot.ranges[r].tally))
-			for (const id of Object.keys(values)) ids.add(id)
+	const tallies = RANGES.flatMap((r) => [
+		snapshot.ranges[r].tally,
+		...(history[r] ?? []).map((p) => p.tally),
+	])
+	for (const tally of tallies)
+		for (const values of Object.values(tally)) for (const id of Object.keys(values)) ids.add(id)
 	const [hidden, follows] = await Promise.all([
 		viewerId ? hiddenFrom(viewerId) : new Set<string>(),
 		viewerId ? followingIds(viewerId) : new Set<string>(),
@@ -112,37 +116,20 @@ export async function loadLeaderboards(request: Request) {
 	const following = new Set([...follows].filter((id) => !hidden.has(id)))
 	const members = await boardMembers([...new Set([...ids, ...following])])
 	const viewer: Viewer = { id: viewerId, kind: viewerId ? "member" : "guest" }
+	const rules = { viewer, hidden, members, following: viewerId ? following : null }
 	const now = Date.now()
 	const ranges = {} as Record<Range, RangeBoards>
 	for (const r of RANGES) {
 		const { tally } = snapshot.ranges[r]
 		const { title, resets } = rangeOf(r, now)
 		const active = new Set(Object.values(tally).flatMap((values) => Object.keys(values))).size
+		const boards = viewerBoards({ tally, ...rules })
 		ranges[r] = {
 			title,
 			resets,
 			active: active >= MIN_BOARD_MEMBERS ? active : null,
-			everyone: Object.fromEntries(
-				CATEGORIES.map((c) => [
-					c.key,
-					everyoneBoard({ values: tally[c.key], part: c.part, viewer, hidden, members }),
-				]),
-			) as Record<CategoryKey, Board>,
-			following: viewerId
-				? (Object.fromEntries(
-						CATEGORIES.map((c) => [
-							c.key,
-							followingBoard({
-								values: tally[c.key],
-								part: c.part,
-								viewer: { id: viewerId, kind: "member" },
-								following,
-								hidden,
-								members,
-							}),
-						]),
-					) as Record<CategoryKey, ReturnType<typeof followingBoard>>)
-				: null,
+			...boards,
+			history: historyMarks({ past: history[r], boards, ...rules }),
 		}
 	}
 	// The people you follow who may be named to you on at least one board.

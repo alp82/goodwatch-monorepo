@@ -18,7 +18,9 @@ import {
 	rowKey,
 } from "~/server/member-rows.server"
 import { getRedisCluster } from "~/utils/cache"
-import { query } from "~/utils/crate"
+import { execute, query } from "~/utils/crate"
+import { HISTORY_PERIODS } from "~/domain/leaderboard-history"
+import { pastTallies, saveValues } from "./history.server"
 
 export interface BoardsSnapshot {
 	v: 1
@@ -256,6 +258,8 @@ async function refresh(): Promise<BoardsSnapshot | null> {
 	const snapshot = await computeBoards(now)
 	memory.snapshot = snapshot
 	await client?.set(KEY, JSON.stringify(snapshot), "EX", STORED_SECONDS).catch(report)
+	// History is written by the deployed process holding the lock only; a local run never writes.
+	if (client) await saveValues(snapshot, execute).catch(report)
 	return snapshot
 }
 
@@ -289,4 +293,25 @@ export function startBoardsRefresh() {
 	flags[started] = true
 	setTimeout(() => void start(), 45_000).unref()
 	setInterval(() => void start(), MAX_AGE_MS).unref()
+}
+
+type Past = Awaited<ReturnType<typeof pastTallies>>
+const pastCache = new Map<string, { at: number; past: Past }>()
+/** A failed read (the table not there yet, Crate down) is tried again after five minutes rather than an hour. */
+const RETRY_MS = 5 * 60 * 1000
+
+/** The saved periods before each current range, kept for an hour per period (they don't change once over). */
+export async function readHistory(snapshot: BoardsSnapshot): Promise<Record<Range, Past>> {
+	const now = Date.now()
+	const entries = await Promise.all(
+		RANGES.map(async (r) => {
+			const key = `${r}:${snapshot.ranges[r].start}`
+			const hit = pastCache.get(key)
+			if (hit && now - hit.at < (hit.past ? MAX_AGE_MS : RETRY_MS)) return [r, hit.past] as const
+			const past = await pastTallies(r, snapshot.ranges[r].start, HISTORY_PERIODS, query)
+			pastCache.set(key, { at: now, past })
+			return [r, past] as const
+		}),
+	)
+	return Object.fromEntries(entries) as Record<Range, Past>
 }
