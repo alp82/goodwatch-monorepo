@@ -500,6 +500,41 @@ test("an imported comment the check holds as spam on Publish opens a staff threa
 	assert.equal(w.staff.length, 1)
 })
 
+test("an imported review's words don't count as a repeat until they're published", async () => {
+	const w = world()
+	const talk = await store(w)
+	const loved = "Loved it from start to finish, truly"
+	for (const id of [1, 2]) {
+		w.scores.set(`me|movie|${id}`, { score: 9, review: loved })
+		await talk.importReview("me", {
+			mediaType: "movie",
+			tmdbId: id,
+			source: "letterboxd",
+			writtenAt: null,
+		})
+	}
+	const first = await talk.answerImported(
+		me,
+		[{ mediaType: "movie", tmdbId: 1 }],
+		"publish",
+		"import",
+	)
+	assert.deepEqual(
+		first.results.map((r) => [r.ok, r.state]),
+		[[true, "live"]],
+	)
+	const second = await talk.answerImported(
+		me,
+		[{ mediaType: "movie", tmdbId: 2 }],
+		"publish",
+		"import",
+	)
+	assert.deepEqual(
+		second.results.map((r) => [r.ok, r.message]),
+		[[false, "You've already posted this."]],
+	)
+})
+
 test("imported comments: Publish runs the check and goes live now, Keep private never returns", async () => {
 	const w = world()
 	const talk = await store(w)

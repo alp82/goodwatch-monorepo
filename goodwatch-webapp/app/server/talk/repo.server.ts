@@ -217,7 +217,7 @@ export const repo = {
 		await resetUserDataCache({ user_id: userId }).catch(() => {})
 	},
 
-	/** The member's own words in the last 24 hours, for the repeats rule. Imported comments count once published. */
+	/** The member's own words in the last 24 hours, for the repeats rule. Imported reviews and comments count once published. */
 	async recentTexts(userId: string, since: number) {
 		const [posts, reviews] = await Promise.all([
 			query<{ id: string; body: string }>(
@@ -225,7 +225,7 @@ export const repo = {
 				args([userId, new Date(since)]),
 			),
 			query<ReviewRow>(
-				`SELECT ${REVIEW_COLUMNS} FROM doc.talk_review WHERE user_id = ? AND coalesce(edited_at, published_at, created_at) >= ? AND deleted_at IS NULL LIMIT 200`,
+				`SELECT ${REVIEW_COLUMNS} FROM doc.talk_review WHERE user_id = ? AND coalesce(edited_at, published_at, created_at) >= ? AND deleted_at IS NULL AND state NOT IN ('pending', 'private') LIMIT 200`,
 				args([userId, new Date(since)]),
 			).then((rows) => withScores(rows, true)),
 		])

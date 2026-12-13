@@ -242,6 +242,8 @@ export function memoryRepo(w: World): TalkRepo {
 					(r) =>
 						r.user_id === userId &&
 						!r.deleted_at &&
+						r.state !== "pending" &&
+						r.state !== "private" &&
 						(r.edited_at ?? r.published_at ?? r.created_at) >= since,
 				)
 				.map((r) => ({
