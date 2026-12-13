@@ -86,3 +86,6 @@ export function when(at: number, now = Date.now()) {
 		? day
 		: `${day}, ${d.getUTCFullYear()}`
 }
+
+/** The page anchor of a post or review (#post-<id>, #review-<user>-<type>-<id>): what Inbox lines link to. */
+export const talkAnchor = (target: string) => target.replace(/:/g, "-")

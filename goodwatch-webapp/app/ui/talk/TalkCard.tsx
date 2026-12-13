@@ -8,7 +8,7 @@ import type { Score } from "~/server/scores.server"
 import type { ProfileShell } from "~/domain/profile"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { getVibeColorValue, scoreLabels, selectedScoreStyle } from "~/utils/ratings"
-import { type Card, revealText, when } from "./talk-api"
+import { type Card, revealText, talkAnchor, when } from "./talk-api"
 
 export function Face({
 	handle,
@@ -145,7 +145,7 @@ export function TalkCard({
 	highlight?: boolean
 }) {
 	const a = card.author
-	const id = card.target.replace(":", "-")
+	const id = talkAnchor(card.target)
 	return (
 		<article
 			id={id}

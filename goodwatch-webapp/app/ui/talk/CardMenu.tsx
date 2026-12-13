@@ -33,6 +33,7 @@ export function CardMenu({
 }) {
 	const [editing, setEditing] = useState(false)
 	const [confirm, setConfirm] = useState(false)
+	const [audience, setAudience] = useState(false)
 	if (card.deleted) return null
 	const entries: MenuEntry[] = card.author.you
 		? [
@@ -43,6 +44,9 @@ export function CardMenu({
 							? window.dispatchEvent(new Event(OPEN_REVIEW_EVENT))
 							: setEditing(true),
 				},
+				...(card.kind !== "reply"
+					? [{ label: "Who can reply", run: () => setAudience(true) }]
+					: []),
 				{ label: "Delete", run: () => setConfirm(true), danger: true },
 			]
 		: more
@@ -74,6 +78,7 @@ export function CardMenu({
 				</MenuItems>
 			</Menu>
 			{editing && <EditDialog card={card} ctx={ctx} close={() => setEditing(false)} />}
+			{audience && <RepliesDialog ctx={ctx} close={() => setAudience(false)} />}
 			{confirm && (
 				<Confirm
 					title={card.kind === "review" ? "Delete your review?" : "Delete this?"}
@@ -211,6 +216,79 @@ export function Confirm({
 							className="h-10 cursor-pointer rounded-full bg-red-500/90 px-5 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-50"
 						>
 							{action}
+						</button>
+					</div>
+				</DialogPanel>
+			</div>
+		</Dialog>
+	)
+}
+
+const REPLY_CHOICES = [
+	{ value: "everyone", label: "Everyone" },
+	{ value: "following", label: "People I follow", note: "Others can still react." },
+	{
+		value: "off",
+		label: "Off",
+		note: "Replies already there are hidden, not deleted, and come back when you turn it on.",
+	},
+] as const
+
+/** Who can reply to your reviews and comments (T13): one setting for all your posts. */
+export function RepliesDialog({ ctx, close }: { ctx: TalkContext; close: () => void }) {
+	const [value, setValue] = useState(ctx.stream?.replies ?? "everyone")
+	const [busy, setBusy] = useState(false)
+	return (
+		<Dialog open onClose={close} className="relative z-[100]">
+			<div className="fixed inset-0 grid place-items-center bg-black/60 p-4">
+				<DialogPanel className="w-full max-w-sm rounded-2xl bg-gray-900 p-5 shadow-xl ring-1 ring-white/15">
+					<DialogTitle className="text-lg font-bold text-white">
+						Who can reply to your reviews and comments
+					</DialogTitle>
+					<fieldset className="mt-4 flex flex-col gap-2">
+						<legend className="sr-only">Who can reply</legend>
+						{REPLY_CHOICES.map((choice) => (
+							<label
+								key={choice.value}
+								className={`flex cursor-pointer gap-3 rounded-xl p-3 ring-1 ${value === choice.value ? "bg-white/[0.08] ring-amber-400/50" : "ring-white/10 hover:bg-white/[0.04]"}`}
+							>
+								<input
+									type="radio"
+									name="talk-replies"
+									checked={value === choice.value}
+									onChange={() => setValue(choice.value)}
+									className="mt-1 accent-amber-400"
+								/>
+								<span>
+									<span className="block text-sm font-semibold text-white">{choice.label}</span>
+									{"note" in choice && (
+										<span className="block text-xs text-gray-400">{choice.note}</span>
+									)}
+								</span>
+							</label>
+						))}
+					</fieldset>
+					<div className="mt-4 flex justify-end gap-2">
+						<button
+							type="button"
+							onClick={close}
+							className="h-10 cursor-pointer rounded-full px-4 text-sm font-semibold text-gray-300 hover:bg-white/10"
+						>
+							Cancel
+						</button>
+						<button
+							type="button"
+							disabled={busy}
+							onClick={async () => {
+								setBusy(true)
+								await sendTalk({ action: "replies", value })
+								await ctx.refresh()
+								setBusy(false)
+								close()
+							}}
+							className="h-10 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 hover:bg-amber-300 disabled:opacity-50"
+						>
+							Save
 						</button>
 					</div>
 				</DialogPanel>

@@ -225,6 +225,8 @@ export type MemberStream = Stream & {
 	season: number | null
 	episodes: { tmdbId: number; number: number; name: string | null; count: number }[]
 	canPost: boolean
+	/** The reader's own Who can reply to your reviews and comments. */
+	replies: Audience
 }
 
 export async function memberStream(input: {
@@ -306,6 +308,7 @@ export async function memberStream(input: {
 		pending,
 		...chips,
 		canPost: Boolean(readerId),
+		replies: readerId ? parseAudience(await repo.setting(readerId, REPLIES_KEY)) : "everyone",
 	}
 }
 

@@ -99,6 +99,7 @@
 		"spoiled": "^0.4.0",
 		"swiper": "^11.2.2",
 		"undici": "6.21.3",
+		"unicode-emoji-json": "0.9.0",
 		"use-dehydrated-state": "^0.1.0",
 		"zod": "^3.25.76",
 		"zod4": "npm:zod@4.6.7"

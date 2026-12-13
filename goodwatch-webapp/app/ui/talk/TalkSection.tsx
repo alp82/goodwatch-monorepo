@@ -6,6 +6,7 @@ import { useUser } from "~/utils/auth"
 import { CardMenu } from "./CardMenu"
 import { Composer, OPEN_COMMENT_EVENT, OPEN_REVIEW_EVENT } from "./Composer"
 import { ImportPrompt } from "./ImportPrompt"
+import { ReactionBar, ReplySlot, openReply } from "./Reactions"
 import { ReviewNudge } from "./ReviewNudge"
 import { TalkStream, type TalkExtras } from "./TalkStream"
 
@@ -18,6 +19,8 @@ export const TITLE_EXTRAS: TalkExtras = {
 		</>
 	),
 	menu: (card, ctx) => <CardMenu card={card} ctx={ctx} />,
+	footer: (card) => <ReactionBar card={card} onReply={() => openReply(card.target)} />,
+	under: (card, ctx) => <ReplySlot card={card} ctx={ctx} />,
 }
 
 export function useTalkPreview(): TalkPreview | null {

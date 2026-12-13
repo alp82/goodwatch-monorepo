@@ -17,6 +17,7 @@ import {
 	type TalkPlaceRef,
 	fetchStream,
 	streamUrl,
+	talkAnchor,
 	talkKey,
 } from "./talk-api"
 
@@ -254,7 +255,7 @@ export function TalkStream({
 										key={card.target}
 										card={card}
 										scope={scope}
-										highlight={location.hash === `#${card.target.replace(":", "-")}`}
+										highlight={location.hash === `#${talkAnchor(card.target)}`}
 										menu={stream ? extras.menu?.(card, ctx) : null}
 										footer={
 											stream && extras.footer ? (
@@ -272,7 +273,7 @@ export function TalkStream({
 														card={reply}
 														scope={scope}
 														compact
-														highlight={location.hash === `#${reply.target.replace(":", "-")}`}
+														highlight={location.hash === `#${talkAnchor(reply.target)}`}
 														menu={stream ? extras.menu?.(reply, ctx) : null}
 														footer={
 															stream && extras.footer ? (

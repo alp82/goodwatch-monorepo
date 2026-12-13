@@ -1,7 +1,13 @@
 // A Talk stream as one reader sees it (spec, sections 3, 4 and 7).
 import test from "node:test"
 import assert from "node:assert/strict"
-import { type RawPost, type StreamInput, buildStream, previewCards } from "./talk-stream.ts"
+import {
+	type RawPost,
+	type StreamInput,
+	afterPick,
+	buildStream,
+	previewCards,
+} from "./talk-stream.ts"
 
 const post = (over: Partial<RawPost> & { target: string; userId: string }): RawPost => ({
 	kind: "comment",
@@ -225,4 +231,24 @@ test("share-list comments flagged as spoilers stay covered for everyone, even af
 	const posts = [post({ target: "post:A", userId: "ana", spoiler: "author", listId: "L" })]
 	const s = buildStream(input({ posts, watchedTitle: true }))
 	assert.equal(s.cards[0].cover, "Covered because it gives something away")
+})
+
+test("picking a reaction switches yours, picking it again takes it back", () => {
+	const pills = [
+		{ emoji: "😂", count: 2, names: ["@bob", "@cy"], mine: false },
+		{ emoji: "👍", count: 1, names: ["you"], mine: true },
+	]
+	assert.deepEqual(afterPick(pills, "😂"), [
+		{ emoji: "😂", count: 3, names: ["you", "@bob", "@cy"], mine: true },
+	])
+	assert.deepEqual(afterPick(pills, "👍"), [
+		{ emoji: "😂", count: 2, names: ["@bob", "@cy"], mine: false },
+	])
+	assert.deepEqual(
+		afterPick(pills, "🍿").map((p) => [p.emoji, p.count, p.mine]),
+		[
+			["😂", 2, false],
+			["🍿", 1, true],
+		],
+	)
 })

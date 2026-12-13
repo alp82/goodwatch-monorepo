@@ -309,3 +309,27 @@ export function previewCards(
 	})
 	return stream
 }
+
+/** The pills after the reader picks `emoji` (null takes theirs back). */
+export function afterPick(pills: Pill[], emoji: string | null): Pill[] {
+	const current = pills.find((p) => p.mine)?.emoji ?? null
+	const next = emoji === current ? null : emoji
+	let out = pills
+		.map((p) =>
+			p.mine
+				? { ...p, mine: false, count: p.count - 1, names: p.names.filter((n) => n !== "you") }
+				: p,
+		)
+		.filter((p) => p.count > 0)
+	if (next) {
+		const found = out.find((p) => p.emoji === next)
+		out = found
+			? out.map((p) =>
+					p.emoji === next
+						? { ...p, mine: true, count: p.count + 1, names: ["you", ...p.names] }
+						: p,
+				)
+			: [...out, { emoji: next, count: 1, names: ["you"], mine: true }]
+	}
+	return [...out].sort((a, b) => b.count - a.count)
+}
