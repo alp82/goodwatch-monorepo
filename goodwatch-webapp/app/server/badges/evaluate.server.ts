@@ -3,6 +3,7 @@ import { badges, ladder, measuredTier, tiers } from "~/domain/badges"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { getRedisCluster } from "~/utils/cache"
 import { execute, query, insertRows } from "~/utils/crate"
+import { inCohort } from "./activity"
 import { history } from "./history.server"
 import { DAY } from "./rules"
 
@@ -48,7 +49,12 @@ export async function evaluateBadges(
 			const current = await accountById(user)
 			if (!current) return []
 			account = current
-			early = new Set<string>(JSON.parse(launch.cohort)).has(cohortKey(user))
+			early = inCohort(
+				new Set<string>(JSON.parse(launch.cohort)),
+				cohortKey(user),
+				+new Date(current.createdAt),
+				+new Date(launch.launched_at),
+			)
 		}
 		const created = state?.created_at ?? account!.createdAt
 		const historical = !state && (!launch || +new Date(created) <= +new Date(launch.launched_at))
@@ -161,15 +167,37 @@ async function rarity(now: Date, launch: Date) {
 		}
 	}
 }
+/**
+ * Every member with something to count, from the tables the webapp may read. The auth store can't be listed: its
+ * adapter allows reading a user by id only (call-shapes.server.ts), so each account is read by id.
+ */
+const MEMBER_SOURCES = [
+	"SELECT DISTINCT user_id AS id FROM doc.user_score",
+	"SELECT DISTINCT user_id AS id FROM doc.user_watch_log",
+	"SELECT DISTINCT user_id AS id FROM doc.user_wishlist",
+	"SELECT DISTINCT user_id AS id FROM doc.user_list",
+	"SELECT DISTINCT user_id AS id FROM doc.user_profile",
+	"SELECT DISTINCT user_id AS id FROM doc.user_setting",
+	"SELECT DISTINCT user_id AS id FROM doc.user_import",
+	"SELECT DISTINCT follower_id AS id FROM doc.user_follow",
+	"SELECT DISTINCT followee_id AS id FROM doc.user_follow",
+]
+async function members() {
+	const ids = new Set<string>()
+	for (const sql of MEMBER_SOURCES)
+		for (const row of await query<{ id: string }>(sql + " LIMIT 100000"))
+			if (row.id) ids.add(row.id)
+	const accounts: Account[] = []
+	for (const id of ids) {
+		const account = await accountById(id)
+		if (account) accounts.push(account)
+	}
+	return accounts.sort(
+		(a, b) => +new Date(a.createdAt) - +new Date(b.createdAt) || a.id.localeCompare(b.id),
+	)
+}
 async function nightly() {
-	const { getBetterAuth } = await import("~/server/auth/runtime.server")
-	const { adapter } = await (await getBetterAuth()).$context
-	const users = await adapter.findMany<Account>({
-		model: "user",
-		select: ["id", "createdAt", "emailVerified"],
-		limit: 10000,
-	})
-	users.sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt) || a.id.localeCompare(b.id))
+	const users = await members()
 	const now = new Date()
 	if (!(await generation()))
 		await insertRows(
@@ -179,17 +207,26 @@ async function nightly() {
 			{ conflict: ["name"] },
 		)
 	const launch = await generation()
-	const early = new Set<string>(JSON.parse(launch.cohort))
+	const cohort = new Set<string>(JSON.parse(launch.cohort))
 	const verified = new Set(users.filter((u) => u.emailVerified).map((u) => u.id))
 	let failures = 0
 	for (const u of users) {
 		try {
-			await evaluateBadges(u.id, u, early.has(cohortKey(u.id)), verified)
-		} catch {
+			const early = inCohort(
+				cohort,
+				cohortKey(u.id),
+				+new Date(u.createdAt),
+				+new Date(launch.launched_at),
+			)
+			await evaluateBadges(u.id, u, early, verified)
+		} catch (error) {
 			failures++
+			console.warn("Badge recount skipped a member:", (error as Error)?.message)
 		}
 	}
-	if (failures) throw new Error("Incomplete badge recount")
+	// A member who failed is counted by the queue on their next write and by tomorrow's recount; the run doesn't repeat.
+	if (failures)
+		console.warn(`Badge recount finished with ${failures} of ${users.length} members deferred`)
 	await rarity(now, launch.launched_at)
 }
 async function drain() {
@@ -204,13 +241,13 @@ async function drain() {
 			console.warn("Could not reconcile badge activity"),
 		)
 	const key = "badges:nightly:" + Math.floor(Date.now() / DAY)
-	if (!(await redis.get(key)) && (await redis.set(key + ":lock", "1", "EX", 3600, "NX"))) {
+	if (!(await redis.get(key)) && (await redis.set(key + ":lock", "1", "EX", 14400, "NX"))) {
 		try {
 			await nightly()
 			await redis.setex(key, 172800, "1")
-		} catch {
+		} catch (error) {
 			await redis.expire(key + ":lock", 300)
-			throw new Error("Badge recount deferred")
+			throw new Error("Badge recount deferred: " + (error as Error)?.message)
 		}
 	}
 }

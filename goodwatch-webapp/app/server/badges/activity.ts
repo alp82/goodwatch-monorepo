@@ -51,3 +51,10 @@ export function classify(rows: Change[]) {
 		quiet: !!r.imported || r.source === "undo" || bulk.has(Math.floor(r.at / 60000)),
 	}))
 }
+/**
+ * Whether an account is among the first 1,000, frozen at launch: listed in the launch cohort, or created before launch
+ * while the cohort had room (an account with no activity at launch isn't listed, and the auth store can't be listed).
+ */
+export function inCohort(cohort: Set<string>, key: string, created: number, launchedAt: number) {
+	return cohort.has(key) || (cohort.size < 1000 && created <= launchedAt)
+}
