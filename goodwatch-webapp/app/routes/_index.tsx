@@ -11,6 +11,7 @@ import type { LinksFunction, MetaFunction } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
 import { useMemo } from "react"
 import type { startPageLoader } from "~/server/start-page/loader.server"
+import { DISCORD_URL, GITHUB_URL } from "~/ui/footer/links"
 import { GuestStart } from "~/ui/start/guest/GuestStart"
 import { MemberStart } from "~/ui/start/member/MemberStart"
 import { startRoomPreloads } from "~/ui/start/room/room-pictures"
@@ -38,7 +39,7 @@ export const links: LinksFunction = () => [
 ]
 
 const HOME_URL = "https://goodwatch.app/"
-const HOME_TITLE = "GoodWatch | Movie recommendations, TV show ratings and where to watch"
+const HOME_TITLE = "GoodWatch | Personalized movie and TV discovery"
 const HOME_DESCRIPTION =
 	"Find your next movie or TV show by mood and taste. Compare IMDb, Letterboxd, Rotten Tomatoes and Metacritic scores, explore titles, and check where they stream."
 
@@ -66,6 +67,12 @@ export const meta: MetaFunction = () => [
 					name: "GoodWatch",
 					url: HOME_URL,
 					logo: `${HOME_URL}android-chrome-512x512.png`,
+					description: "GoodWatch is a movie and TV discovery platform.",
+					sameAs: [
+						GITHUB_URL,
+						DISCORD_URL,
+						"https://registry.modelcontextprotocol.io/v0.1/servers?search=app.goodwatch/mcp",
+					],
 					knowsAbout: PRODUCT_TERMS,
 					...organizationContact,
 				},

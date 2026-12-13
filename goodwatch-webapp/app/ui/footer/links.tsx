@@ -7,6 +7,7 @@ import { WATCH_PATHS } from "../../domain/member-paths.ts"
 export const NEW_ON_STREAMING = "/new"
 
 export const DISCORD_URL = "https://discord.gg/TVAcrfQzcA"
+export const GITHUB_URL = "https://github.com/alp82/goodwatch-monorepo"
 export const CREATOR_URL = "https://x.com/alperortac"
 
 type IconProps = { className?: string }
@@ -212,7 +213,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 			},
 			{
 				name: "GitHub",
-				href: "https://github.com/alp82/goodwatch-monorepo",
+				href: GITHUB_URL,
 				external: true,
 				blurb: "Read the source",
 				icon: "github",
