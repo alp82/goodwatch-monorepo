@@ -143,6 +143,8 @@ function deps(over: Partial<ViewDeps> = {}): ViewDeps {
 		list: async () => ({ userId: "me", title: "Rainy day", path: "/u/me/lists/L", private: false }),
 		title: async () => ({ name: "Severance", poster: "/p.jpg", path: "/show/1-severance" }),
 		watched: async () => true,
+		replyAudience: async () => "everyone",
+		following: async () => new Set(),
 		...over,
 	}
 }
@@ -243,4 +245,23 @@ test("gone, held, blocked, someone else's or private: the line drops", async () 
 		deps({ post: async (id) => post({ id, userId: "me", live: false }) }),
 	)
 	assert.equal(held.size, 0)
+})
+
+test("with replies Off the reply lines go; with People I follow only theirs stay; reactions stay either way", async () => {
+	const keys = ["replies:post:01KCZ00000000000000000000A", "post:01KCZ00000000000000000000A"]
+	const off = await viewTalkObjects("me", keys, deps({ replyAudience: async () => "off" }))
+	assert.equal(off.has(keys[0]), false)
+	assert.equal(off.has(keys[1]), true)
+	const notFollowed = await viewTalkObjects(
+		"me",
+		keys,
+		deps({ replyAudience: async () => "following", following: async () => new Set(["bob"]) }),
+	)
+	assert.equal(notFollowed.has(keys[0]), false)
+	const followed = await viewTalkObjects(
+		"me",
+		keys,
+		deps({ replyAudience: async () => "following", following: async () => new Set(["ana"]) }),
+	)
+	assert.equal(followed.get(keys[0])?.quote, "First line of it")
 })
