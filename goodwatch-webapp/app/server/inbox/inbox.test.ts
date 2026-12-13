@@ -308,11 +308,90 @@ test("pages go back 30 at a time and stop at a year", async () => {
 	const first = await readInbox(request, "me", { limit: 30, now })
 	assert.equal(first.lines.length, 30)
 	assert.equal(first.more, true)
-	const second = await readInbox(request, "me", { limit: 30, before: first.lines.at(-1).at, now })
+	const second = await readInbox(request, "me", { limit: 30, before: first.next, now })
 	assert.equal(second.lines.length, 30)
 	assert.ok(second.lines[0].at < first.lines.at(-1).at)
-	const third = await readInbox(request, "me", { limit: 30, before: second.lines.at(-1).at, now })
+	const third = await readInbox(request, "me", { limit: 30, before: second.next, now })
 	// 70 lines six days apart reach back 414 days; a year keeps 61 of them.
 	assert.equal(first.lines.length + second.lines.length + third.lines.length, 61)
 	assert.equal(third.more, false)
+	assert.equal(third.next, null)
+})
+
+test("lines sharing a moment all survive a page boundary", async () => {
+	const { db, addLine, readInbox } = await setup()
+	// Titles that landed on one day share its midnight; badge steps from one count can share a millisecond.
+	db.landed = {
+		movies: Array.from({ length: 10 }, (_, i) => ({
+			mediaType: "movie",
+			tmdbId: 100 + i,
+			title: "Landed " + i,
+			poster_path: null,
+			at: Date.parse("2026-12-11T00:00:00Z"),
+			days: 2,
+			service: null,
+		})),
+		shows: [],
+	}
+	for (let i = 0; i < 4; i++)
+		await addLine("me", {
+			kind: "badge",
+			object: `badge:feature-found-it:${i + 1}`,
+			at: at("2026-12-10T12:00:00Z"),
+		})
+	for (let i = 0; i < 25; i++) {
+		db.handles["m" + i] = "m" + i
+		db.followers.push("m" + i)
+		await addLine("me", {
+			kind: "follow",
+			actorId: "m" + i,
+			at: new Date(now - i * DAY - 3_600_000),
+		})
+	}
+	const seen: string[] = []
+	let before: unknown
+	for (let pages = 0; pages < 5; pages++) {
+		const page = await readInbox(request, "me", { limit: 12, before, now })
+		seen.push(...page.lines.map((l: { id: string }) => l.id))
+		if (!page.next) break
+		before = page.next
+	}
+	assert.equal(new Set(seen).size, seen.length, "no line twice")
+	assert.equal(seen.length, 25 + 10 + 4)
+})
+
+test("a page that has to drop many lines never skips older ones", async () => {
+	const { db, addLine, readInbox } = await setup()
+	// 60 replies on deleted posts: more dropped lines than the margin a page reads past its size.
+	for (let i = 0; i < 60; i++)
+		await addLine("me", {
+			kind: "reply",
+			object: "comment:" + i,
+			actorId: "ben",
+			at: new Date(now - i * 60_000),
+		})
+	await addLine("me", { kind: "follow", actorId: "ana", at: at("2026-12-11T08:00:00Z") })
+	db.landed = {
+		movies: [
+			{
+				mediaType: "movie",
+				tmdbId: 7,
+				title: "Wildwood",
+				poster_path: null,
+				at: Date.parse("2026-12-10T00:00:00Z"),
+				days: 3,
+				service: null,
+			},
+		],
+		shows: [],
+	}
+	const seen: string[] = []
+	let before: unknown
+	for (let pages = 0; pages < 10; pages++) {
+		const page = await readInbox(request, "me", { limit: 15, before, now })
+		seen.push(...page.lines.map((l: { kind: string }) => l.kind))
+		if (!page.next) break
+		before = page.next
+	}
+	assert.deepEqual(seen, ["follow", "available"], "the follow line comes before the older arrival")
 })

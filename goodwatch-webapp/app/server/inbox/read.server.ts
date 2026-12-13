@@ -6,6 +6,7 @@ import { badges, ladder } from "~/domain/badges"
 import { followStateOf } from "~/domain/community"
 import {
 	INBOX_KEEP_DAYS,
+	type InboxCursor,
 	type InboxKind,
 	type InboxLineView,
 	type InboxPage,
@@ -17,7 +18,9 @@ import {
 	type StoredLine,
 	actorsOf,
 	groupOf,
+	isAfter,
 	keepLine,
+	lineOrder,
 	kindsOn,
 	parseBadgeObject,
 } from "~/domain/inbox"
@@ -258,8 +261,8 @@ async function groupsOf(
 
 export interface ReadOptions {
 	limit: number
-	/** Lines older than this (milliseconds): the next page. */
-	before?: number
+	/** The lines after this one: the next page. */
+	before?: InboxCursor
 	/** The Inbox page's kind filter. */
 	group?: KindGroup
 	now?: number
@@ -282,8 +285,13 @@ export async function readInbox(
 	const [raw, profile, counted] = await Promise.all([
 		stored.length
 			? query<Raw>(
-					`SELECT ${COLUMNS} FROM doc.user_inbox WHERE user_id = ? AND kind IN (${marks(stored.length)}) AND updated_at > ?${first ? "" : " AND updated_at < ?"} ORDER BY updated_at DESC, id LIMIT ${fetch}`,
-					[userId, ...stored, since, ...(first ? [] : [new Date(before)])],
+					`SELECT ${COLUMNS} FROM doc.user_inbox WHERE user_id = ? AND kind IN (${marks(stored.length)}) AND updated_at > ?${first ? "" : " AND (updated_at < ? OR (updated_at = ? AND id > ?))"} ORDER BY updated_at DESC, id LIMIT ${fetch}`,
+					[
+						userId,
+						...stored,
+						since,
+						...(first ? [] : [new Date(before.at), new Date(before.at), before.id]),
+					],
 				)
 			: [],
 		getProfileByUserId(userId),
@@ -300,21 +308,33 @@ export async function readInbox(
 		on.has("badge-launch") ? launchLine(userId, me) : null,
 		on.has("available") ? arrivals(request, userId, now) : [],
 	])
+	// A full read may have stopped short of older stored lines: nothing past its oldest row is placed on this page, or
+	// an older arrival would jump ahead of them and the next page would skip them.
+	const last = raw.length === fetch ? rows[rows.length - 1] : undefined
+	const floor: InboxCursor | null = last ? { at: last.updated_at, id: last.id } : null
 	const extra = [...(launch ? [launch] : []), ...landed].filter(
-		(l) => l.at > +since && (first || l.at < (before as number)),
+		(l) => l.at > +since && (first || isAfter(l, before)) && (!floor || !isAfter(l, floor)),
 	)
 	// Lines are drawn only for the page; the rest only need to sort.
 	const candidates = [
-		...kept.map((k) => ({ at: k.row.updated_at, kept: k, view: null as InboxLineView | null })),
-		...extra.map((view) => ({ at: view.at, kept: null, view })),
-	].sort((a, b) => b.at - a.at)
+		...kept.map((k) => ({
+			at: k.row.updated_at,
+			id: k.row.id,
+			kept: k,
+			view: null as InboxLineView | null,
+		})),
+		...extra.map((view) => ({ at: view.at, id: view.id, kept: null, view })),
+	].sort(lineOrder)
 	const page = candidates.slice(0, limit)
 	const lines = (
 		await Promise.all(page.map((c) => c.view ?? storedView(c.kept as KeptLine, ctx, me, following)))
 	).filter((l): l is InboxLineView => l !== null)
+	const end = candidates.length > limit ? page[page.length - 1] : floor
+	const next = end ? { at: end.at, id: end.id } : null
 	return {
 		lines,
-		more: candidates.length > limit || raw.length === fetch,
+		more: next !== null,
+		next,
 		count: counted.count,
 		fresh: counted.fresh,
 		groups: first && !group ? await groupsOf(userId, all, extra, now) : [],

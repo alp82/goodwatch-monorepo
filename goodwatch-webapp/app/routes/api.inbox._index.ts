@@ -1,6 +1,7 @@
 // The Inbox's lines (docs/implementation/community-inbox/README.md, section 3).
 //   GET  /api/inbox?limit=15            the bell's short list
-//   GET  /api/inbox?before=<ms>&group=  a page of the Inbox page, optionally one kind group
+//   GET  /api/inbox?before=<ms>&id=<id>&group=  a page of the Inbox page after the previous page's `next`, optionally
+//                                               one kind group
 //   POST /api/inbox { action: "viewed", ids } | { action: "read-all" }   answers { count, fresh }
 // Members only; the member is the session's. Reading never marks anything.
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node"
@@ -19,11 +20,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
 	const params = new URL(request.url).searchParams
 	const limit =
 		Number(params.get("limit")) === INBOX_BELL_LINES ? INBOX_BELL_LINES : INBOX_PAGE_LINES
-	const before = Number(params.get("before"))
+	const at = Number(params.get("before"))
+	const id = params.get("id")
 	const group = params.get("group")
 	const page = await readInbox(request, userId, {
 		limit,
-		before: Number.isFinite(before) && before > 0 ? before : undefined,
+		before:
+			Number.isFinite(at) && at > 0 && id !== null && id.length <= 400 ? { at, id } : undefined,
 		group: isKindGroup(group) ? group : undefined,
 	})
 	return Response.json(page, { headers })

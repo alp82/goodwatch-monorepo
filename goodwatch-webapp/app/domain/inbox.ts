@@ -283,10 +283,27 @@ export interface InboxLineView {
 	reactions?: [string, number][]
 }
 
+/**
+ * Where a page of the Inbox page ends: lines are ordered newest first, then by id, so lines sharing a moment (titles
+ * that landed on one day, badge steps from one count) keep a stable place across pages.
+ */
+export interface InboxCursor {
+	at: number
+	id: string
+}
+
+/** Lines in the Inbox's order: newest first, then by id. */
+export const lineOrder = (a: InboxCursor, b: InboxCursor) =>
+	b.at - a.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+/** Whether a line comes after the cursor, so on a later page. */
+export const isAfter = (line: InboxCursor, cursor: InboxCursor) => lineOrder(cursor, line) < 0
+
 export interface InboxPage {
 	lines: InboxLineView[]
-	/** Older lines exist: the `at` of the last line is the next page's `before`. */
+	/** Older lines exist: `next` is the next page's `before`. */
 	more: boolean
+	next: InboxCursor | null
 	/** The bell's number. */
 	count: number
 	/** New lines per filter group, for the Inbox page's kind filter. */

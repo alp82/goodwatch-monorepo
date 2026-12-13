@@ -26,11 +26,13 @@ export const query = async (sql, args = []) => {
     if (like(sql, /counts = true AND read_at IS NULL/)) return rows.filter((r) => r.counts && r.read_at === null && r.updated_at > +args[1])
     if (like(sql, /AND id IN/)) return rows.filter((r) => args.slice(1).includes(r.id))
     if (like(sql, /kind IN/)) {
-      const kinds = args.filter((a) => typeof a === "string" && a !== user)
-      const dates = args.filter((a) => a instanceof Date)
-      rows = rows.filter((r) => kinds.includes(r.kind) && r.updated_at > +dates[0] && (dates.length < 2 || r.updated_at < +dates[1]))
+      const since = args.findIndex((a) => a instanceof Date)
+      const kinds = args.slice(1, since)
+      const [, before, , afterId] = args.slice(since)
+      rows = rows.filter((r) => kinds.includes(r.kind) && r.updated_at > +args[since] &&
+        (!before || r.updated_at < +before || (r.updated_at === +before && r.id > afterId)))
       const limit = Number(/LIMIT (\\d+)/.exec(sql)[1])
-      return rows.sort((a, b) => b.updated_at - a.updated_at).slice(0, limit).map((r) => ({ ...r }))
+      return rows.sort((a, b) => b.updated_at - a.updated_at || (a.id < b.id ? -1 : 1)).slice(0, limit).map((r) => ({ ...r }))
     }
   }
   return []

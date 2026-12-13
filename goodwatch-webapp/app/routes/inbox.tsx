@@ -5,7 +5,13 @@ import { type LoaderFunctionArgs, type MetaFunction, json, redirect } from "@rem
 import { useLoaderData } from "@remix-run/react"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { INBOX_PAGE_LINES, type InboxPage, KIND_FILTERS, type KindGroup } from "~/domain/inbox"
+import {
+	INBOX_PAGE_LINES,
+	type InboxCursor,
+	type InboxPage,
+	KIND_FILTERS,
+	type KindGroup,
+} from "~/domain/inbox"
 import { INBOX_PATH } from "~/domain/member-paths"
 import { readInbox } from "~/server/inbox/read.server"
 import { PageTitle } from "~/ui/heading"
@@ -44,9 +50,8 @@ function useLines(first: InboxPage, show: Show) {
 	return useInfiniteQuery({
 		queryKey: [...linesKey(user?.id ?? "", "page"), group],
 		queryFn: ({ pageParam }) => fetchInboxPage(group, pageParam),
-		initialPageParam: undefined as number | undefined,
-		getNextPageParam: (last: InboxPage) =>
-			last.more && last.lines.length ? last.lines[last.lines.length - 1].at : undefined,
+		initialPageParam: undefined as InboxCursor | undefined,
+		getNextPageParam: (last: InboxPage) => last.next ?? undefined,
 		initialData: show === "all" ? { pages: [first], pageParams: [undefined] } : undefined,
 		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: 0,

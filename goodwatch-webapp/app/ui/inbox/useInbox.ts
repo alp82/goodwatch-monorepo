@@ -6,6 +6,7 @@ import { useLocation } from "@remix-run/react"
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import {
+	type InboxCursor,
 	type InboxLineView,
 	type InboxPage,
 	type KindGroup,
@@ -75,11 +76,14 @@ export function useBellLines(limit: number) {
 	})
 }
 
-/** One page of the Inbox page, for a kind group and the line before it. */
-export const fetchInboxPage = (group: KindGroup | null, before?: number) => {
+/** One page of the Inbox page, for a kind group, after the previous page's `next`. */
+export const fetchInboxPage = (group: KindGroup | null, before?: InboxCursor) => {
 	const params = new URLSearchParams()
 	if (group) params.set("group", group)
-	if (before) params.set("before", String(before))
+	if (before) {
+		params.set("before", String(before.at))
+		params.set("id", before.id)
+	}
 	return getJson<InboxPage>(`/api/inbox?${params}`)
 }
 
