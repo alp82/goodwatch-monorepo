@@ -1,69 +1,23 @@
-// The step effect behind a badge mark, by the rarity of the step (badge spec, Step display; owner picks Q61-Q66).
-// pixelfx effects (MIT, see ui/explorer/effects/pixelfx/LICENSE.md) are baked to sprite sheets in public/badge-fx. A sheet
-// is a grid of frames inside a clipped box: each frame only moves the image with `transform`, and the box is scaled with
-// `transform` too, so the browser composites the 1x image (no canvas, no layout). Every effect loops while it's shown,
-// and a sheet loads only when its effect mounts. Under reduced motion nothing plays.
-// The sheets keep the colours they were baked in; recolouring per badge colour pair is the step display build (#819).
+// The step effect around a badge mark, by the rarity of the step (badge spec, Step display; owner picks Q61-Q66).
+// A sheet is a grid of frames inside a clipped box: each frame only moves the sheet with `transform`, and the box is
+// scaled with `transform` too, so the browser composites a 1x picture (no drawing per frame, no layout). A sheet loads
+// only when its effect mounts, and is recoloured once into the badge's colour pair (domain/badge-effects.ts). Effects
+// loop while a New step is shown; under reduced motion each layer holds one still frame.
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react"
+import {
+	type Layer,
+	SHEETS,
+	type Sheet,
+	type SheetName,
+	effectLayers,
+	effectMode,
+	ramp,
+	recolour,
+	sourceRamp,
+} from "~/domain/badge-effects"
 
-interface Sheet {
-	fps: number
-	frames: number
-	w: number
-	h: number
-	columns: number
-	pivot: [number, number]
-}
-const SHEETS = {
-	"common-collect-burst": { fps: 30, frames: 42, w: 112, h: 108, columns: 7, pivot: [56, 94] },
-	"uncommon-mana-burst": { fps: 30, frames: 55, w: 208, h: 150, columns: 7, pivot: [104, 124] },
-	"rare-sunburst": { fps: 30, frames: 120, w: 128, h: 128, columns: 11, pivot: [64, 64] },
-	"epic-holy-pillar": { fps: 30, frames: 106, w: 192, h: 232, columns: 12, pivot: [96, 204] },
-	"epic-magic-circle-cast": {
-		fps: 30,
-		frames: 118,
-		w: 200,
-		h: 220,
-		columns: 12,
-		pivot: [100, 192],
-	},
-	"epic-rarity-beam": { fps: 30, frames: 72, w: 96, h: 176, columns: 12, pivot: [48, 162] },
-	"legendary-sunburst": { fps: 30, frames: 120, w: 128, h: 128, columns: 11, pivot: [64, 64] },
-	"legendary-collect-burst": { fps: 30, frames: 42, w: 112, h: 108, columns: 7, pivot: [56, 94] },
-	"legendary-confetti": { fps: 30, frames: 103, w: 200, h: 140, columns: 9, pivot: [100, 126] },
-} satisfies Record<string, Sheet>
-type SheetName = keyof typeof SHEETS
-
-interface Layer {
-	sheet: SheetName
-	/** center: the frame's middle (or `point`) on the mark's middle; foot: the effect's pivot on the mark's foot. */
-	anchor: "center" | "foot"
-	point?: [number, number]
-	scale: 1 | 2 | 3
-	delayMs?: number
-	front?: boolean
-}
-
-/** The owner's picks, at the Badges page's pixel sizes. */
-const EFFECTS: Record<string, Layer[]> = {
-	Common: [{ sheet: "common-collect-burst", anchor: "center", scale: 1 }],
-	// The burst's flash sits at (104, 94) of its 208 x 150 frame, below the frame's middle.
-	Uncommon: [{ sheet: "uncommon-mana-burst", anchor: "center", point: [104, 94], scale: 1 }],
-	Rare: [{ sheet: "rare-sunburst", anchor: "center", scale: 2 }],
-	Epic: [
-		{ sheet: "epic-holy-pillar", anchor: "foot", scale: 1 },
-		{ sheet: "epic-magic-circle-cast", anchor: "foot", scale: 1, delayMs: 250 },
-		{ sheet: "epic-rarity-beam", anchor: "foot", scale: 2 },
-	],
-	Legendary: [
-		{ sheet: "legendary-sunburst", anchor: "center", scale: 3 },
-		{ sheet: "legendary-collect-burst", anchor: "center", scale: 2, front: true },
-		{ sheet: "legendary-confetti", anchor: "center", point: [100, 90], scale: 2, front: true },
-	],
-}
-
-function useReducedMotion() {
-	const [reduced, setReduced] = useState(true)
+export function useReducedMotion() {
+	const [reduced, setReduced] = useState<boolean>()
 	useEffect(() => {
 		const query = window.matchMedia("(prefers-reduced-motion: reduce)")
 		setReduced(query.matches)
@@ -74,34 +28,80 @@ function useReducedMotion() {
 	return reduced
 }
 
-function Frames({ layer }: { layer: Layer }) {
+/** One recolour per sheet and colour pair, kept for the page's life. */
+const painted = new Map<string, Promise<ImageBitmap | HTMLImageElement>>()
+function paint(sheet: SheetName, hue: [string, string]) {
+	const key = `${sheet}|${hue[0]}|${hue[1]}`
+	let done = painted.get(key)
+	if (!done) {
+		done = (async () => {
+			const img = new Image()
+			img.src = `/badge-fx/${sheet}.webp`
+			await img.decode()
+			const canvas = document.createElement("canvas")
+			canvas.width = img.naturalWidth
+			canvas.height = img.naturalHeight
+			const context = canvas.getContext("2d", { willReadFrequently: true })
+			if (!context) return img
+			context.drawImage(img, 0, 0)
+			const pixels = context.getImageData(0, 0, canvas.width, canvas.height)
+			recolour(pixels.data, sourceRamp(sheet), ramp(...hue))
+			return createImageBitmap(pixels)
+		})()
+		done.catch(() => painted.delete(key))
+		painted.set(key, done)
+	}
+	return done
+}
+
+function Frames({ layer, hue, still }: { layer: Layer; hue: [string, string]; still: boolean }) {
 	const sheet: Sheet = SHEETS[layer.sheet]
 	const [live, setLive] = useState(false)
-	const img = useRef<HTMLImageElement>(null)
+	const canvas = useRef<HTMLCanvasElement>(null)
 	useEffect(() => {
 		let raf = 0
-		let shown = -1
-		const begin = window.setTimeout(() => {
-			setLive(true)
-			const start = performance.now()
-			const tick = (now: number) => {
-				// One-shot sheets start over when they end, so every effect keeps playing.
-				const f = Math.floor(((now - start) / 1000) * sheet.fps) % sheet.frames
-				if (f !== shown && img.current) {
-					shown = f
-					const x = (f % sheet.columns) * sheet.w
-					const y = Math.floor(f / sheet.columns) * sheet.h
-					img.current.style.transform = `translate3d(${-x}px, ${-y}px, 0)`
+		let begin = 0
+		let gone = false
+		const show = (f: number) => {
+			const x = (f % sheet.columns) * sheet.w
+			const y = Math.floor(f / sheet.columns) * sheet.h
+			if (canvas.current) canvas.current.style.transform = `translate3d(${-x}px, ${-y}px, 0)`
+		}
+		paint(layer.sheet, hue)
+			.then((picture) => {
+				const el = canvas.current
+				if (gone || !el) return
+				el.width = picture.width
+				el.height = picture.height
+				el.getContext("2d")?.drawImage(picture, 0, 0)
+				if (still) {
+					show(sheet.still)
+					setLive(true)
+					return
 				}
-				raf = requestAnimationFrame(tick)
-			}
-			raf = requestAnimationFrame(tick)
-		}, layer.delayMs ?? 0)
+				begin = window.setTimeout(() => {
+					setLive(true)
+					const start = performance.now()
+					let shown = -1
+					const tick = (now: number) => {
+						// One-shot sheets start over when they end, so every effect keeps playing.
+						const f = Math.floor(((now - start) / 1000) * sheet.fps) % sheet.frames
+						if (f !== shown) {
+							shown = f
+							show(f)
+						}
+						raf = requestAnimationFrame(tick)
+					}
+					raf = requestAnimationFrame(tick)
+				}, layer.delayMs ?? 0)
+			})
+			.catch(() => {})
 		return () => {
+			gone = true
 			window.clearTimeout(begin)
 			cancelAnimationFrame(raf)
 		}
-	}, [sheet, layer.delayMs])
+	}, [sheet, layer.sheet, layer.delayMs, hue, still])
 	const [px, py] =
 		layer.point ?? (layer.anchor === "foot" ? sheet.pivot : [sheet.w / 2, sheet.h / 2])
 	const box: CSSProperties = {
@@ -119,12 +119,11 @@ function Frames({ layer }: { layer: Layer }) {
 		opacity: live ? 1 : 0,
 	}
 	return (
-		<span aria-hidden style={box}>
-			<img
-				ref={img}
-				src={`/badge-fx/${layer.sheet}.webp`}
-				alt=""
-				decoding="async"
+		<span aria-hidden style={box} data-effect={layer.sheet}>
+			<canvas
+				ref={canvas}
+				width={0}
+				height={0}
 				className="block max-w-none [image-rendering:pixelated] will-change-transform"
 			/>
 		</span>
@@ -132,25 +131,32 @@ function Frames({ layer }: { layer: Layer }) {
 }
 
 /**
- * A mark with its step's effect looping behind (and partly in front of) it. `size="page"` uses the Badges page's pixel
- * sizes; `size="compact"` plays every layer at 1x, as the earned banner does, for a mark beside text (the badge detail).
- * Nothing plays under reduced motion.
+ * A mark with its step's effect around (and partly in front of) it, in the badge's colours. It plays only while
+ * `fresh` (a New step) and `shown` (its badge open, or its banner up). `size="page"` uses the Badges page's pixel sizes;
+ * `size="banner"` plays every layer at 1x, for a mark beside text.
  */
 export function StepEffect({
 	rarity,
+	hue,
+	fresh,
+	shown = true,
 	size = "page",
 	children,
 }: {
 	rarity?: string
-	size?: "page" | "compact"
+	hue: [string, string]
+	fresh: boolean
+	shown?: boolean
+	size?: "page" | "banner"
 	children: ReactNode
 }) {
-	const reduced = useReducedMotion()
-	const layers = (!reduced && rarity && EFFECTS[rarity]) || []
+	const reducedMotion = useReducedMotion()
+	const mode = effectMode({ fresh, shown, reducedMotion })
+	const layers = mode === "none" ? [] : effectLayers(rarity, size)
 	return (
 		<span className="relative inline-grid place-items-center">
 			{layers.map((layer) => (
-				<Frames key={layer.sheet} layer={size === "compact" ? { ...layer, scale: 1 } : layer} />
+				<Frames key={layer.sheet} layer={layer} hue={hue} still={mode === "still"} />
 			))}
 			<span className="relative z-[1]">{children}</span>
 		</span>

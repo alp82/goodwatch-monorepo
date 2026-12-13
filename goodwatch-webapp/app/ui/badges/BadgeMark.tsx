@@ -53,7 +53,7 @@ const icons = [
 	SwatchIcon,
 	GiftIcon,
 ]
-const palette = [
+const palette: [string, string][] = [
 	["#68efd5", "#0e9282"],
 	["#c2acff", "#8250ce"],
 	["#ffa198", "#db4862"],
