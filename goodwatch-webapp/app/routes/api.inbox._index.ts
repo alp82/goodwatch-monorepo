@@ -4,7 +4,8 @@
 //                                               one kind group
 //   POST /api/inbox { action: "viewed", ids } | { action: "read-all" }   answers { count, fresh }
 // Members only; the member is the session's. Reading never marks anything.
-import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node"
+// json() from Remix, not Response.json(): production's global Response is the web-fetch polyfill, which has none.
+import { type ActionFunctionArgs, type LoaderFunctionArgs, json } from "@remix-run/node"
 import { INBOX_BELL_LINES, INBOX_PAGE_LINES, isKindGroup } from "~/domain/inbox"
 import { readInbox } from "~/server/inbox/read.server"
 import { markAllRead, markViewed, viewedIds } from "~/server/inbox/state.server"
@@ -16,7 +17,7 @@ const headers = { "Cache-Control": "private, no-store" }
 
 export async function loader({ request }: LoaderFunctionArgs) {
 	const userId = await getUserIdFromRequest({ request })
-	if (!userId) return Response.json({ error: "Sign in" }, { status: 401, headers })
+	if (!userId) return json({ error: "Sign in" }, { status: 401, headers })
 	const params = new URL(request.url).searchParams
 	const limit =
 		Number(params.get("limit")) === INBOX_BELL_LINES ? INBOX_BELL_LINES : INBOX_PAGE_LINES
@@ -29,24 +30,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
 			Number.isFinite(at) && at > 0 && id !== null && id.length <= 400 ? { at, id } : undefined,
 		group: isKindGroup(group) ? group : undefined,
 	})
-	return Response.json(page, { headers })
+	return json(page, { headers })
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-	if (request.method !== "POST")
-		return Response.json({ error: "Use POST" }, { status: 405, headers })
-	if (!fromThisSite(request))
-		return Response.json({ error: "Origin mismatch" }, { status: 403, headers })
+	if (request.method !== "POST") return json({ error: "Use POST" }, { status: 405, headers })
+	if (!fromThisSite(request)) return json({ error: "Origin mismatch" }, { status: 403, headers })
 	const userId = await getUserIdFromRequest({ request })
-	if (!userId) return Response.json({ error: "Sign in" }, { status: 401, headers })
+	if (!userId) return json({ error: "Sign in" }, { status: 401, headers })
 	const read = await readJsonLimited(request, 32 * 1024)
 	const body = (read.ok ? read.value : null) as { action?: unknown; ids?: unknown } | null
 	if (body?.action === "viewed")
-		return Response.json(await markViewed(userId, viewedIds(body.ids)), { headers })
+		return json(await markViewed(userId, viewedIds(body.ids)), { headers })
 	if (body?.action === "read-all") {
 		const { before, ...now } = await markAllRead(userId)
 		captureProductEvent(userId, "inbox all read", { count: before })
-		return Response.json(now, { headers })
+		return json(now, { headers })
 	}
-	return Response.json({ error: "Invalid request" }, { status: 400, headers })
+	return json({ error: "Invalid request" }, { status: 400, headers })
 }
