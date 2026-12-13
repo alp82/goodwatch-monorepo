@@ -218,7 +218,9 @@ async function persistChangeStored(userId: string, c: Change, transferId: string
 		)
 	const current = (await read())[0]
 	if (c.kind === "score") {
-		if (current && String(current.score) !== c.value) {
+		// A review can stay on a row whose score was cleared: that row holds no rating.
+		const rated = current?.score != null
+		if (rated && String(current.score) !== c.value) {
 			if (String(current.score) !== c.before)
 				throw new Error(
 					"An account rating changed since this review. Your transfer is retained; restore that rating before retrying.",
@@ -228,24 +230,30 @@ async function persistChangeStored(userId: string, c: Change, transferId: string
 				"UPDATE user_score SET score = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND score = ?",
 				[Number(c.value), userId, id, c.media_type!, Number(c.before)],
 			)
-		} else if (!current) {
+		} else if (!rated) {
 			if (c.before !== null)
 				throw new Error(
 					"An account rating was removed since review. Your transfer remains pending.",
 				)
-			await upsert({
-				table,
-				data: [
-					{
-						user_id: userId,
-						tmdb_id: id,
-						media_type: c.media_type,
-						score: Number(c.value),
-					},
-				],
-				conflictColumns: ["user_id", "tmdb_id", "media_type"],
-				ignoreUpdate: true,
-			})
+			if (current)
+				await execute(
+					"UPDATE user_score SET score = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND tmdb_id = ? AND media_type = ? AND score IS NULL",
+					[Number(c.value), userId, id, c.media_type!],
+				)
+			else
+				await upsert({
+					table,
+					data: [
+						{
+							user_id: userId,
+							tmdb_id: id,
+							media_type: c.media_type,
+							score: Number(c.value),
+						},
+					],
+					conflictColumns: ["user_id", "tmdb_id", "media_type"],
+					ignoreUpdate: true,
+				})
 		}
 	} else if (!current)
 		await upsert({
