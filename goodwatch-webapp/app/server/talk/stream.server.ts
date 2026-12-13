@@ -242,6 +242,11 @@ export async function memberStream(input: {
 	thread?: string | null
 	/** Shows: the season whose episode chips to list. */
 	season?: number | null
+	/**
+	 * Posts the reader hid during this visit. They stay in the stream for the reader's own page, which shows a
+	 * "Hidden for you · Undo" line in their place; on the next visit they're gone (spec, section 3, rule 5).
+	 */
+	keep?: string[]
 }): Promise<MemberStream> {
 	const { readerId, place } = input
 	const [posts, hidden, hiddenMine, following, followers, watched] = await Promise.all([
@@ -261,6 +266,7 @@ export async function memberStream(input: {
 		...reactions.map((r) => r.userId),
 	])
 	const rules = await replyRules(scoped.filter((p) => !p.parent).map((p) => p.userId))
+	for (const target of input.keep ?? []) hiddenMine.delete(target)
 	const reader = { id: readerId, hiddenFrom: hidden, hiddenForMe: hiddenMine, following, followers }
 	const list = "listId" in place ? await listRules(place.listId) : undefined
 	const stream = buildStream({

@@ -1,5 +1,5 @@
-// A card's menu (spec, section 7): Edit and Delete on your own posts; on others', the items other parts add (Report,
-// Hide for me). Edits run the check again and show "edited".
+// A card's menu (spec, section 7): Edit and Delete on your own posts; Report and Hide for me on others' (sign-in only,
+// not the gate), then any items other parts add. Edits run the check again and show "edited".
 import {
 	Dialog,
 	DialogPanel,
@@ -13,6 +13,7 @@ import { EllipsisHorizontalIcon } from "@heroicons/react/24/outline"
 import { type ReactNode, useId, useState } from "react"
 import { MIN_WORDS, countWords } from "~/domain/talk"
 import { OPEN_REVIEW_EVENT, OutcomeLine, SpoilerToggle, answerOutcome, useGate } from "./Composer"
+import { ReportDialog } from "./Report"
 import type { TalkContext } from "./TalkStream"
 import { type Card, sendTalk } from "./talk-api"
 
@@ -34,7 +35,21 @@ export function CardMenu({
 	const [editing, setEditing] = useState(false)
 	const [confirm, setConfirm] = useState(false)
 	const [audience, setAudience] = useState(false)
+	const [reporting, setReporting] = useState(false)
 	if (card.deleted) return null
+	const others: MenuEntry[] = ctx.signedIn
+		? [
+				{ label: "Report", run: () => setReporting(true) },
+				{
+					label: "Hide for me",
+					run: async () => {
+						ctx.hideHere(card.target, "hidden")
+						const answer = await sendTalk({ action: "hide", target: card.target, on: true })
+						if (!answer.ok) ctx.unhideHere(card.target)
+					},
+				},
+			]
+		: []
 	const entries: MenuEntry[] = card.author.you
 		? [
 				{
@@ -49,7 +64,7 @@ export function CardMenu({
 					: []),
 				{ label: "Delete", run: () => setConfirm(true), danger: true },
 			]
-		: more
+		: [...others, ...more]
 	if (!entries.length) return null
 	return (
 		<>
@@ -79,6 +94,7 @@ export function CardMenu({
 			</Menu>
 			{editing && <EditDialog card={card} ctx={ctx} close={() => setEditing(false)} />}
 			{audience && <RepliesDialog ctx={ctx} close={() => setAudience(false)} />}
+			{reporting && <ReportDialog card={card} ctx={ctx} close={() => setReporting(false)} />}
 			{confirm && (
 				<Confirm
 					title={card.kind === "review" ? "Delete your review?" : "Delete this?"}

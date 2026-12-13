@@ -14,11 +14,17 @@ import { nativeFetch } from "../native-fetch.server.ts"
 import { readJsonLimited } from "../profile/request.server.ts"
 import { clientAddress } from "../talked-about-now/rate-limit.server.ts"
 import { discordConfigured, postDiscord } from "./discord.server.ts"
-import { type FeedbackInput, type FeedbackStatus, feedbackSchema, safePath } from "./schema.ts"
+import {
+	type FeedbackInput,
+	type FeedbackKind,
+	type FeedbackStatus,
+	feedbackSchema,
+	safePath,
+} from "./schema.ts"
 
 export interface Report {
 	id: string
-	kind: FeedbackInput["kind"]
+	kind: FeedbackKind
 	message: string
 	email?: string
 	data?: FeedbackInput["data"]

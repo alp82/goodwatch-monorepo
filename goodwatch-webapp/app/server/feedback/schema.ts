@@ -1,21 +1,17 @@
 import { z } from "zod"
-export const FEEDBACK_STATUSES = [
-	"new",
-	"in_progress",
-	"done",
-	"wont_fix",
-	"duplicate",
-] as const
+export const FEEDBACK_STATUSES = ["new", "in_progress", "done", "wont_fix", "duplicate"] as const
 export const feedbackStatusSchema = z.enum(FEEDBACK_STATUSES)
 export type FeedbackStatus = z.infer<typeof feedbackStatusSchema>
 
+/**
+ * Every kind a feedback_report row can have. The public form (/api/feedback) takes the first four; `talk` rows come
+ * only from Talk's own reports and spam holds (community-talk spec, section 6), never from the form.
+ */
+export const FEEDBACK_KINDS = ["bug", "idea", "data", "contact", "talk"] as const
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number]
+
 const text = z.string().max(200)
-const value = z.union([
-	z.string().max(4000),
-	z.number().finite(),
-	z.boolean(),
-	z.null(),
-])
+const value = z.union([z.string().max(4000), z.number().finite(), z.boolean(), z.null()])
 export const feedbackSchema = z
 	.object({
 		kind: z.enum(["bug", "idea", "data", "contact"]),
@@ -37,9 +33,7 @@ export const feedbackSchema = z
 						seasonNumber: z.number().int().min(0).max(10000).optional(),
 						episodeNumber: z.number().int().min(0).max(100000).optional(),
 						providerId: z.number().int().positive().safe().optional(),
-						offerType: z
-							.enum(["flatrate", "free", "ads", "rent", "buy"])
-							.optional(),
+						offerType: z.enum(["flatrate", "free", "ads", "rent", "buy"]).optional(),
 						country: z
 							.string()
 							.regex(/^[A-Z]{2}$/)
@@ -56,9 +50,7 @@ export const feedbackSchema = z
 						z.string().max(50),
 						z.union([z.string().max(100), z.number().int().nonnegative()]),
 					)
-					.refine(
-						(v) => Object.keys(v).length > 0 && Object.keys(v).length <= 12,
-					),
+					.refine((v) => Object.keys(v).length > 0 && Object.keys(v).length <= 12),
 				field: text.min(1),
 				currentValue: value.optional(),
 				suggestedValue: value.optional(),
@@ -120,11 +112,7 @@ export function safePath(value: string): string {
 	try {
 		const url = new URL(value, "https://goodwatch.app")
 		for (const key of [...url.searchParams.keys()])
-			if (
-				/key|token|secret|code|state|auth|password|credential|session/i.test(
-					key,
-				)
-			)
+			if (/key|token|secret|code|state|auth|password|credential|session/i.test(key))
 				url.searchParams.delete(key)
 		return `${url.pathname}${url.search}`.slice(0, 2000)
 	} catch {

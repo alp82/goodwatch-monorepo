@@ -1,12 +1,35 @@
-// The live Talk store: the real repo, gate, blocks, limits, Jev and PostHog. Routes import `talk` from here.
+// The live Talk store: the real repo, gate, blocks, limits, Jev, PostHog, feedback_report and the staff Discord forum.
+// Routes import `talk` from here.
 import { blockedEitherWay } from "~/server/community/block.server"
 import { followGate } from "~/server/community/gate.server"
 import { enforce } from "~/server/community/limits.server"
+import { discordConfigured, postDiscord } from "~/server/feedback/discord.server"
+import { nativeFetch } from "~/server/native-fetch.server"
+import { getCachedProfileByUserId } from "~/server/share-lists/view.server"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
+import { execute } from "~/utils/crate"
 import { jevReader } from "./check.server"
 import { emitTalkActivity } from "./events.server"
 import { repo } from "./repo.server"
+import { type Sql, createTalkReports } from "./reports.server"
 import { createTalkStore } from "./store.server"
+
+/** A member's handle (from their profile) and when their account was made (from the auth user, read by id). */
+async function memberFacts(userId: string) {
+	const [profile, user] = await Promise.all([
+		getCachedProfileByUserId(userId).catch(() => null),
+		import("~/server/auth/runtime.server")
+			.then(async ({ getBetterAuth }) =>
+				(await (await getBetterAuth()).$context).internalAdapter.findUserById(userId),
+			)
+			.catch(() => null),
+	])
+	const joined = user?.createdAt ? new Date(user.createdAt).getTime() : Number.NaN
+	return {
+		handle: profile?.handle?.trim() || null,
+		joinedAt: Number.isFinite(joined) ? joined : null,
+	}
+}
 
 export const talk = createTalkStore({
 	repo,
@@ -21,6 +44,13 @@ export const talk = createTalkStore({
 	later: (fn, ms) => {
 		setTimeout(fn, ms).unref?.()
 	},
+	// The shared helper types only scalar bindings; node-crate also takes null and object parameters.
+	reports: createTalkReports(execute as unknown as Sql),
+	staff: (report, duplicate, extra) =>
+		discordConfigured(process.env)
+			? postDiscord(report, process.env, nativeFetch, duplicate, extra)
+			: Promise.resolve(null),
+	member: memberFacts,
 })
 
 /** When Talk launched: web reviews written before it go live after the check, later ones wait as imports. */

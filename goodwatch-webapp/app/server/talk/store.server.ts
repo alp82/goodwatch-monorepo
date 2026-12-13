@@ -29,6 +29,14 @@ import type { GateFailure } from "~/domain/community"
 import { type CheckResult, type Reader, askJev, checkText } from "./check.server"
 import type { PostRow, ReviewRow, TalkRepo } from "./repo.server"
 import type { TalkActivity, TalkScope } from "./events.server"
+import {
+	BLOCKED_KEY,
+	type MemberFacts,
+	type StaffPost,
+	type TalkReports,
+	createModeration,
+	fail,
+} from "./moderation.server"
 
 export type Member = { id: string; email_confirmed_at?: string | null }
 
@@ -47,6 +55,12 @@ export interface TalkDeps {
 	capture: (userId: string, event: string, properties?: Record<string, unknown>) => void
 	now: () => number
 	later: (fn: () => void, ms: number) => void
+	/** feedback_report rows of kind talk: reports, spam holds and the staff's decisions on them. */
+	reports: TalkReports
+	/** The staff Discord forum (postDiscord). */
+	staff: StaffPost
+	/** A member's handle and account age, for the staff thread. */
+	member: MemberFacts
 }
 
 /** Where a comment goes: a title, one of a show's episodes, or a share list. */
@@ -69,12 +83,8 @@ export type WriteResult =
 			held?: keyof typeof HELD_COPY
 	  }
 
-const BLOCKED_KEY = "talk_blocked_until"
 export const REPLIES_KEY = "talk_replies"
 
-function fail(status: number, error: string, extra: Record<string, unknown> = {}): never {
-	throw Response.json({ error, ...extra }, { status, headers: { "Cache-Control": "no-store" } })
-}
 const missing = () => fail(404, "Not found")
 
 const toScope = (row: PostRow): TalkScope =>
@@ -152,19 +162,32 @@ export function createTalkStore(deps: TalkDeps) {
 		return { ok: false, reason: outcome.reason, message: REFUSAL_COPY[outcome.reason](kind, more) }
 	}
 
-	/** Where the outcome leaves a post: state, who holds it, cover. The author's own cover always stands. */
-	function placement(outcome: Exclude<Outcome, { kind: "refused" }>, authorSpoiler: boolean) {
+	/**
+	 * Where the outcome leaves a post: state, who holds it, cover. A staff cover and the author's own cover always
+	 * stand, through edits too.
+	 */
+	function placement(
+		outcome: Exclude<Outcome, { kind: "refused" }>,
+		authorSpoiler: boolean,
+		staffCover = false,
+	) {
+		const kept: Spoiler | null = staffCover ? "staff" : authorSpoiler ? "author" : null
 		if (outcome.kind === "held")
 			return {
 				state: "held" as const,
 				hidden_by: outcome.why === "shouting" ? "shout" : outcome.why,
-				spoiler: (authorSpoiler ? "author" : "none") as Spoiler,
+				spoiler: kept ?? ("none" as Spoiler),
 			}
 		return {
 			state: "live" as const,
 			hidden_by: null,
-			spoiler: (authorSpoiler ? "author" : outcome.spoiler ? "check" : "none") as Spoiler,
+			spoiler: kept ?? ((outcome.spoiler ? "check" : "none") as Spoiler),
 		}
+	}
+
+	/** Staff hear about every post the check holds as spam, in a thread with Release and Hide. */
+	async function afterPlaced(target: string, placed: { hidden_by: string | null }) {
+		if (placed.hidden_by === "spam") await moderation.held(target)
 	}
 
 	function scheduleShout(id: string) {
@@ -276,6 +299,8 @@ export function createTalkStore(deps: TalkDeps) {
 		return parseAudience(await repo.setting(author, REPLIES_KEY))
 	}
 
+	const moderation = createModeration({ deps, liveTarget, announce })
+
 	return {
 		/** A comment on a place, or a reply when `parent` is set (then the place comes from the parent). */
 		async post(
@@ -344,6 +369,7 @@ export function createTalkStore(deps: TalkDeps) {
 			await repo.insertPost(stored)
 			if (placed.hidden_by === "shout") scheduleShout(stored.id)
 			if (placed.state === "live") await announce(stored)
+			await afterPlaced(postTarget(stored.id), placed)
 			deps.capture(me.id, "talk posted", {
 				kind,
 				scope: stored.list_id ? "list" : stored.episode_tmdb_id ? "episode" : "title",
@@ -369,7 +395,11 @@ export function createTalkStore(deps: TalkDeps) {
 				: await titleOf({ mediaType: row.media_type!, tmdbId: row.tmdb_id! })
 			const { outcome, result, more } = await check(me.id, text, kind, title, postTarget(id))
 			if (outcome.kind === "refused") return refusal(outcome, kind, more)
-			const placed = placement(outcome, spoiler ?? row.spoiler === "author")
+			const placed = placement(
+				outcome,
+				spoiler ?? row.spoiler === "author",
+				row.spoiler === "staff",
+			)
 			const wasLive = row.state === "live"
 			await repo.updatePost(id, {
 				body: text.trim(),
@@ -380,6 +410,7 @@ export function createTalkStore(deps: TalkDeps) {
 			})
 			if (placed.hidden_by === "shout") scheduleShout(id)
 			if (!wasLive && placed.state === "live") await announce({ ...row, ...placed })
+			await afterPlaced(postTarget(id), placed)
 			deps.capture(me.id, "talk edited", { kind })
 			return written(postTarget(id), placed, outcome)
 		},
@@ -475,13 +506,26 @@ export function createTalkStore(deps: TalkDeps) {
 			return { hidden: on }
 		},
 
+		/** Report a post (sign-in only, 20 a day): hidden for the reporter, sent to the staff thread. */
+		report: moderation.report,
+
+		/** A staff press in a post's Discord thread: Keep, Cover, Hide, Block or Release. */
+		decide: moderation.decide,
+
+		/** Undo a staff decision from the thread. */
+		undo: moderation.undo,
+
 		/** The author marks their own post a spoiler, or undoes the check's cover ("It isn't a spoiler"). */
 		async setSpoiler(me: Member, target: string, on: boolean) {
 			const parsed = parseTarget(target)
 			if (!parsed) fail(400, "Invalid request")
 			const undo = (current: Spoiler, result: Record<string, unknown> | null) => {
+				// A staff cover stays: the author can't take it off, nor swap it for their own cover and then remove that.
+				if (current === "staff") {
+					if (on) return { spoiler: current, check_result: result }
+					fail(403, "GoodWatch covered this after a report.")
+				}
 				if (on) return { spoiler: "author" as Spoiler, check_result: result }
-				if (current === "staff") fail(403, "GoodWatch covered this after a report.")
 				return {
 					spoiler: "none" as Spoiler,
 					check_result:
@@ -532,7 +576,11 @@ export function createTalkStore(deps: TalkDeps) {
 				target,
 			)
 			if (outcome.kind === "refused") return refusal(outcome, "review", more)
-			const placed = placement(outcome, input.spoiler ?? existing?.spoiler === "author")
+			const placed = placement(
+				outcome,
+				input.spoiler ?? existing?.spoiler === "author",
+				existing?.spoiler === "staff" && !existing.deleted_at,
+			)
 			const now = deps.now()
 			const firstLive = placed.state === "live" && !existing?.published_at
 			const wasLive = existing?.state === "live" && !existing.deleted_at
@@ -553,6 +601,7 @@ export function createTalkStore(deps: TalkDeps) {
 				hidden_at: placed.state === "held" ? now : null,
 				hidden_by: placed.hidden_by,
 			})
+			await afterPlaced(target, placed)
 			deps.capture(me.id, "talk posted", {
 				kind: "review",
 				scope: "title",
@@ -635,6 +684,7 @@ export function createTalkStore(deps: TalkDeps) {
 						media_type: item.mediaType,
 						source: review.source,
 					})
+				await afterPlaced(target, placed)
 				results.push({ target, ok: true, state: placed.state })
 			}
 			deps.capture(me.id, "talk import prompt answered", {
@@ -696,6 +746,7 @@ export function createTalkStore(deps: TalkDeps) {
 				})
 				if (placed.hidden_by === "shout") scheduleShout(row.id)
 				if (placed.state === "live") await announce({ ...row, ...placed })
+				await afterPlaced(postTarget(row.id), placed)
 			}
 			for (const review of reviews) {
 				const { outcome, result } = await askJev(
@@ -721,6 +772,7 @@ export function createTalkStore(deps: TalkDeps) {
 					published_at: review.published_at ?? (placed.state === "live" ? deps.now() : null),
 					check_result: result as unknown as Record<string, unknown>,
 				})
+				await afterPlaced(reviewTarget(review.user_id, review.media_type, review.tmdb_id), placed)
 			}
 		},
 

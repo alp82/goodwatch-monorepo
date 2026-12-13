@@ -2,7 +2,34 @@
 import { build } from "esbuild"
 import type { Answers } from "../../domain/talk.ts"
 import type { PostRow, ReactionRow, ReviewRow, TalkRepo } from "./repo.server.ts"
+import { type Sql, createTalkReports } from "./reports.server.ts"
 import type { TalkDeps, createTalkStore } from "./store.server.ts"
+
+/** A feedback_report row as the fake Crate holds it. */
+export type FeedbackRow = {
+	id: string
+	kind: string
+	message: string
+	metadata: Record<string, unknown>
+	member_id: string | null
+	status: string
+	created_at: number
+	dedupe_key: string | null
+	duplicate_count: number
+	updated_at: number | null
+	handled_by: string | null
+	discord_message_id: string | null
+	discord_thread_id: string | null
+	correction_id: string | null
+	_version: number
+}
+
+/** One message sent to the staff forum: a new thread, or a reply in one (`duplicate`). */
+export type StaffMessage = {
+	report: { id: string; kind: string; message: string; metadata: Record<string, unknown> }
+	duplicate?: { count: number; threadId: string | null }
+	memberHandle?: string | null
+}
 
 export type World = {
 	posts: Map<string, PostRow>
@@ -26,9 +53,138 @@ export type World = {
 	limited: boolean
 	timers: (() => void)[]
 	clock: number
+	reports: Map<string, FeedbackRow>
+	staff: StaffMessage[]
+	/** Discord is down: every staff message fails. */
+	discordDown: boolean
+	joined: Map<string, number>
 }
 
 const key = (...parts: (string | number)[]) => parts.join("|")
+
+/**
+ * The statements the feedback store and createTalkReports send, against an in-memory feedback_report, so the real
+ * dedupe (one row per post, duplicate_count, retries) and the decision writes run in tests.
+ */
+export function feedbackSql(w: World): Sql {
+	return async (sql, params) => {
+		const rows = w.reports
+		if (sql.startsWith("REFRESH")) return { rowcount: 0 }
+		if (sql.startsWith("SELECT id FROM doc.feedback_report WHERE id = ?")) {
+			const row = rows.get(params[0] as string)
+			return { rowcount: row ? 1 : 0, json: row ? [{ id: row.id }] : [] }
+		}
+		if (sql.startsWith("SELECT id, kind, status")) {
+			const row = rows.get(params[0] as string)
+			return { rowcount: row ? 1 : 0, json: row ? [structuredClone(row)] : [] }
+		}
+		if (/WHERE dedupe_key = \?/.test(sql)) {
+			const list = [...rows.values()]
+				.filter((r) => r.dedupe_key === params[0])
+				.sort((a, b) => a.created_at - b.created_at || a.id.localeCompare(b.id))
+			return { rowcount: list.length, json: structuredClone(list) }
+		}
+		if (sql.startsWith("UPDATE doc.feedback_report SET duplicate_count")) {
+			const [updatedAt, metadata, id, version] = params as [
+				number,
+				Record<string, unknown>,
+				string,
+				number,
+			]
+			const row = rows.get(id)
+			if (!row || row._version !== version) return { rowcount: 0 }
+			Object.assign(row, {
+				duplicate_count: row.duplicate_count + 1,
+				updated_at: updatedAt,
+				metadata: structuredClone(metadata),
+				_version: row._version + 1,
+			})
+			return { rowcount: 1 }
+		}
+		if (sql.startsWith("UPDATE doc.feedback_report SET status")) {
+			const [status, handledBy, updatedAt, metadata, id, version] = params as [
+				string,
+				string,
+				number,
+				Record<string, unknown>,
+				string,
+				number,
+			]
+			const row = rows.get(id)
+			if (!row || row._version !== version) return { rowcount: 0 }
+			Object.assign(row, {
+				status,
+				handled_by: handledBy,
+				updated_at: updatedAt,
+				metadata: structuredClone(metadata),
+				_version: row._version + 1,
+			})
+			return { rowcount: 1 }
+		}
+		if (sql.startsWith("INSERT INTO doc.feedback_report")) {
+			const [
+				id,
+				kind,
+				message,
+				,
+				metadata,
+				memberId,
+				status,
+				,
+				createdAt,
+				dedupeKey,
+				count,
+				updatedAt,
+				handledBy,
+			] = params as [
+				string,
+				string,
+				string,
+				unknown,
+				Record<string, unknown>,
+				string | null,
+				string,
+				unknown,
+				number,
+				string | null,
+				number,
+				number | null,
+				string | null,
+			]
+			if (rows.has(id)) return { rowcount: 0 }
+			rows.set(id, {
+				id,
+				kind,
+				message,
+				metadata: structuredClone(metadata),
+				member_id: memberId,
+				status,
+				created_at: createdAt,
+				dedupe_key: dedupeKey,
+				duplicate_count: count,
+				updated_at: updatedAt,
+				handled_by: handledBy,
+				discord_message_id: null,
+				discord_thread_id: null,
+				correction_id: null,
+				_version: 1,
+			})
+			return { rowcount: 1 }
+		}
+		if (sql.startsWith("UPDATE doc.feedback_report SET discord_message_id")) {
+			const [messageId, threadId, id] = params as [string, string | null, string]
+			const row = rows.get(id)
+			if (row)
+				Object.assign(row, {
+					discord_message_id: messageId,
+					discord_thread_id: threadId,
+					_version: row._version + 1,
+				})
+			return { rowcount: row ? 1 : 0 }
+		}
+		throw new Error(`Unexpected SQL in the fake: ${sql.slice(0, 60)}`)
+	}
+}
 
 export function memoryRepo(w: World): TalkRepo {
 	return {
@@ -172,6 +328,10 @@ export function world(over: Partial<World> = {}): World {
 		limited: false,
 		timers: [],
 		clock: Date.parse("2026-12-14T12:00:00Z"),
+		reports: new Map(),
+		staff: [],
+		discordDown: false,
+		joined: new Map(),
 		...over,
 	}
 }
@@ -221,6 +381,20 @@ export async function store(w: World) {
 		capture: (userId, event, properties) => void w.captured.push([userId, event, properties]),
 		now: () => w.clock,
 		later: (fn) => void w.timers.push(fn),
+		reports: createTalkReports(feedbackSql(w)),
+		staff: async (report, duplicate, extra) => {
+			if (w.discordDown) throw new Error("Discord answered 503")
+			w.staff.push(structuredClone({ report, duplicate, memberHandle: extra?.memberHandle }))
+			const n = w.staff.length
+			return {
+				id: `90000000000000000${n}`,
+				channel_id: duplicate?.threadId ?? `80000000000000000${n}`,
+			}
+		},
+		member: async (userId) => ({
+			handle: userId === "nohandle" ? null : userId,
+			joinedAt: w.joined.get(userId) ?? null,
+		}),
 	}
 	return createTalkStore(deps)
 }

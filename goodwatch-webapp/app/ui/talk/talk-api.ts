@@ -22,6 +22,8 @@ export function streamUrl(
 		cover: string
 		season?: number | null
 		thread?: string
+		/** Posts hidden in this visit, kept in the stream so their Undo line stays in place. */
+		keep?: string[]
 	},
 ) {
 	const params = new URLSearchParams()
@@ -36,6 +38,7 @@ export function streamUrl(
 	if (opts.anyway) params.set("anyway", "1")
 	if (opts.season) params.set("season", String(opts.season))
 	if (opts.thread) params.set("thread", opts.thread)
+	if (opts.keep?.length) params.set("keep", opts.keep.join(","))
 	params.set("cover", opts.cover)
 	return `/api/talk?${params}`
 }
@@ -87,5 +90,4 @@ export function when(at: number, now = Date.now()) {
 		: `${day}, ${d.getUTCFullYear()}`
 }
 
-/** The page anchor of a post or review (#post-<id>, #review-<user>-<type>-<id>): what Inbox lines link to. */
-export const talkAnchor = (target: string) => target.replace(/:/g, "-")
+export { talkAnchor } from "~/domain/talk"

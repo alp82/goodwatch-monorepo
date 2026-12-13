@@ -10,6 +10,7 @@ import type { TalkPreview } from "~/server/talk/stream.server"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { useUser } from "~/utils/auth"
+import { HiddenLine, type HiddenHow } from "./Report"
 import { StaticPills, TalkCard } from "./TalkCard"
 import {
 	type Card,
@@ -41,9 +42,21 @@ export interface TalkContext {
 	refresh: () => Promise<void>
 	setSort: (sort: Sort) => void
 	titleName: string
+	/** Posts hidden or reported in this visit: each leaves a slim line with Undo where it was. */
+	hiddenNow: Record<string, HiddenHow>
+	hideHere: (target: string, how: HiddenHow) => void
+	unhideHere: (target: string) => void
 }
 
 const EMPTY_PREVIEW: TalkPreview = { cards: [], total: 0 }
+
+/** A stream URL without the visit's hidden posts: what decides whether the loaded pages still apply. */
+function withoutKeep(url: string) {
+	const [path, query = ""] = url.split("?")
+	const params = new URLSearchParams(query)
+	params.delete("keep")
+	return `${path}?${params}`
+}
 const isShowPlace = (place: TalkPlaceRef) => !("listId" in place) && place.mediaType === "show"
 
 export function TalkStream({
@@ -80,6 +93,7 @@ export function TalkStream({
 	const [nextOffset, setNextOffset] = useState<number | null>(null)
 	const [threads, setThreads] = useState<Record<string, Card[]>>({})
 	const [near, setNear] = useState(false)
+	const [hiddenNow, setHiddenNow] = useState<Record<string, HiddenHow>>({})
 	const slot = useRef<HTMLDivElement>(null)
 	const location = useLocation()
 
@@ -94,7 +108,10 @@ export function TalkStream({
 				}
 	const scope = episode ? "episode" : baseScope
 	const cover = episode ? "Covered until you've watched the episode" : coverReason
-	const url = streamUrl(here, { sort, anyway, cover, season })
+	// The server drops posts you've hidden; the ones hidden in this visit stay listed so their Undo line keeps its place.
+	const keep = Object.keys(hiddenNow)
+	const base = streamUrl(here, { sort, anyway, cover, season })
+	const url = streamUrl(here, { sort, anyway, cover, season, keep })
 	const key = [...talkKey(place), url] as const
 
 	useEffect(() => {
@@ -121,6 +138,11 @@ export function TalkStream({
 			near &&
 			(signedIn || Boolean(episode) || sort !== "best" || "listId" in place || isShowPlace(place)),
 		staleTime: 15_000,
+		// Hiding a post changes only `keep` in the URL: the stream stays on screen while that one loads.
+		placeholderData: (previous, query) =>
+			query && withoutKeep(String(query.queryKey[query.queryKey.length - 1])) === base
+				? previous
+				: undefined,
 	})
 	const stream = member.data ?? null
 	// The scope row stays put while another episode's discussion loads.
@@ -133,7 +155,7 @@ export function TalkStream({
 		setMore([])
 		setNextOffset(null)
 		setThreads({})
-	}, [url])
+	}, [base])
 	useEffect(() => {
 		if (stream) setNextOffset(stream.nextOffset)
 	}, [stream])
@@ -141,7 +163,18 @@ export function TalkStream({
 	const refresh = async () => {
 		await queryClient.invalidateQueries({ queryKey: talkKey(place) })
 	}
-	const ctx: TalkContext = { place: here, scope, stream, signedIn, refresh, setSort, titleName }
+	const ctx: TalkContext = {
+		place: here,
+		scope,
+		stream,
+		signedIn,
+		refresh,
+		setSort,
+		titleName,
+		hiddenNow,
+		hideHere: (target, how) => setHiddenNow((h) => ({ ...h, [target]: how })),
+		unhideHere: (target) => setHiddenNow(({ [target]: _gone, ...rest }) => rest),
+	}
 
 	const shown = stream ?? (episode || sort !== "best" ? null : (preview ?? EMPTY_PREVIEW))
 	const cards = [...(shown?.cards ?? []), ...more]
@@ -151,13 +184,15 @@ export function TalkStream({
 	const showMore = async () => {
 		if (nextOffset === null) return
 		const page = await fetchStream(
-			streamUrl(here, { sort, anyway, cover, season, offset: nextOffset }),
+			streamUrl(here, { sort, anyway, cover, season, keep, offset: nextOffset }),
 		)
 		setMore((m) => [...m, ...page.cards])
 		setNextOffset(page.nextOffset)
 	}
 	const openThread = async (target: string) => {
-		const page = await fetchStream(streamUrl(here, { sort, anyway, cover, season, thread: target }))
+		const page = await fetchStream(
+			streamUrl(here, { sort, anyway, cover, season, keep, thread: target }),
+		)
 		const card = page.cards.find((c) => c.target === target)
 		if (card) setThreads((t) => ({ ...t, [target]: card.replies }))
 	}
@@ -250,6 +285,11 @@ export function TalkStream({
 						<div className="flex flex-col gap-7">
 							{cards.map((card) => {
 								const replies = threads[card.target] ?? card.replies
+								const hiddenHow = hiddenNow[card.target]
+								if (hiddenHow)
+									return (
+										<HiddenLine key={card.target} target={card.target} how={hiddenHow} ctx={ctx} />
+									)
 								return (
 									<TalkCard
 										key={card.target}
@@ -267,23 +307,32 @@ export function TalkStream({
 									>
 										{replies.length > 0 && (
 											<div className="mt-4 flex flex-col gap-4 border-l border-white/10 pl-4">
-												{replies.map((reply) => (
-													<TalkCard
-														key={reply.target}
-														card={reply}
-														scope={scope}
-														compact
-														highlight={location.hash === `#${talkAnchor(reply.target)}`}
-														menu={stream ? extras.menu?.(reply, ctx) : null}
-														footer={
-															stream && extras.footer ? (
-																extras.footer(reply, ctx)
-															) : (
-																<StaticPills card={reply} />
-															)
-														}
-													/>
-												))}
+												{replies.map((reply) =>
+													hiddenNow[reply.target] ? (
+														<HiddenLine
+															key={reply.target}
+															target={reply.target}
+															how={hiddenNow[reply.target]}
+															ctx={ctx}
+														/>
+													) : (
+														<TalkCard
+															key={reply.target}
+															card={reply}
+															scope={scope}
+															compact
+															highlight={location.hash === `#${talkAnchor(reply.target)}`}
+															menu={stream ? extras.menu?.(reply, ctx) : null}
+															footer={
+																stream && extras.footer ? (
+																	extras.footer(reply, ctx)
+																) : (
+																	<StaticPills card={reply} />
+																)
+															}
+														/>
+													),
+												)}
 												{card.replyCount > replies.length && (
 													<button
 														type="button"

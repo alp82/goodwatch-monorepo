@@ -1,8 +1,8 @@
 // Talk for members (spec, section 7): GET is the reader's own stream (private, no-store, after paint); POST writes
-// (post, edit, delete, react, hide, spoiler, review, imported, replies). Covered words come only from /api/talk/reveal.
+// (post, edit, delete, react, hide, report, spoiler, review, imported, replies). Covered words come only from /api/talk/reveal.
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node"
 import { z } from "zod"
-import type { Sort } from "~/domain/talk"
+import { REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason, type Sort } from "~/domain/talk"
 import { fromThisSite, readJsonLimited } from "~/server/profile/request.server"
 import { talk } from "~/server/talk/index.server"
 import { memberStream } from "~/server/talk/stream.server"
@@ -44,6 +44,12 @@ const body = z.discriminatedUnion("action", [
 	z.object({ action: z.literal("delete"), target }),
 	z.object({ action: z.literal("react"), target, emoji: z.string().max(32).nullable() }),
 	z.object({ action: z.literal("hide"), target, on: z.boolean() }),
+	z.object({
+		action: z.literal("report"),
+		target,
+		reason: z.enum(Object.keys(REPORT_REASONS) as [ReportReason, ...ReportReason[]]),
+		note: z.string().max(REPORT_NOTE_MAX).optional(),
+	}),
 	z.object({ action: z.literal("spoiler"), target, on: z.boolean() }),
 	z.object({
 		action: z.literal("review"),
@@ -94,6 +100,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
 		coverReason: (params.get("cover") ?? "Covered until you've seen it").slice(0, 160),
 		thread: params.get("thread"),
 		season: Number(params.get("season")) || null,
+		// Posts the reader hid in this visit, still listed so their "Hidden for you · Undo" line stays where they were.
+		keep: (params.get("keep") ?? "").split(",").filter(Boolean).slice(0, 50),
 	})
 	return Response.json(stream, { headers: PRIVATE })
 }
@@ -129,6 +137,12 @@ export async function action({ request }: ActionFunctionArgs) {
 					return talk.react(me, input.target, input.emoji)
 				case "hide":
 					return talk.hide(me, input.target, input.on)
+				case "report":
+					return talk.report(me, {
+						target: input.target,
+						reason: input.reason,
+						note: input.note,
+					})
 				case "spoiler":
 					return talk.setSpoiler(me, input.target, input.on)
 				case "review":

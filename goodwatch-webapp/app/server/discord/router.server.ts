@@ -334,6 +334,21 @@ export async function routeInteraction(
 		const user = interaction.member?.user?.id ?? interaction.user?.id
 		if (!feedbackStaff(user, interaction.member?.roles))
 			return { type: 4, data: { content: "Staff only.", flags: 64 } }
+		// Talk reports: the decision and its Undo button go into the thread for everyone on staff to see.
+		if (interaction.data?.custom_id?.startsWith("feedback:talk:"))
+			return defer(
+				async () => {
+					const [{ talkReviewInteraction }, { talk }] = await Promise.all([
+						import("../feedback/talk-review.server.ts"),
+						import("../talk/index.server.ts"),
+					])
+					return talkReviewInteraction(interaction, talk)
+				},
+				(body) =>
+					(overrides.edit ?? defaults.edit)(interaction.application_id!, interaction.token!, body),
+				() => {},
+				{ ephemeral: false },
+			)
 		return defer(
 			async () => {
 				const { reviewInteraction } = await import("../feedback/review.server.ts")

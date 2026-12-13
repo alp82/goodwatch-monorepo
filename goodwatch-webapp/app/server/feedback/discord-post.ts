@@ -1,5 +1,7 @@
+import { REPORT_REASONS, type ReportReason, type Spoiler } from "../../domain/talk.ts"
 import type { Correction } from "./corrections.ts"
 import { reviewButtons } from "./review-buttons.ts"
+import { talkButtons } from "./talk-buttons.ts"
 // The staff Discord post for a feedback report (docs/implementation/feedback/README.md, "Discord"). Pure builders:
 // no network, no environment. Components V2, in the look of the GoodWatch bot's cards (amber container, link buttons).
 //
@@ -16,9 +18,9 @@ import {
 	separator,
 	textLength,
 } from "../discord/cards.ts"
-import { type FeedbackInput, safePath } from "./schema.ts"
+import { type FeedbackInput, type FeedbackKind, safePath } from "./schema.ts"
 
-export type FeedbackKind = FeedbackInput["kind"]
+export type { FeedbackKind }
 type DataReport = NonNullable<FeedbackInput["data"]>
 
 /** What the post needs from a report. A subset of Report, so the builders don't depend on the handler. */
@@ -51,6 +53,7 @@ const KINDS: Record<FeedbackKind, { emoji: string; label: string }> = {
 	idea: { emoji: "💡", label: "Idea" },
 	data: { emoji: "🛠️", label: "Data fix" },
 	contact: { emoji: "✉️", label: "Contact" },
+	talk: { emoji: "🚩", label: "Talk report" },
 }
 export const kindLabel = (kind: FeedbackKind) => KINDS[kind].label
 
@@ -97,8 +100,7 @@ export function memberText(value: string, max: number = LIMITS.hero): string {
 	return `${short.trimEnd()}…`
 }
 /** One line of member text: memberText without line breaks. */
-const inline = (value: string, max: number) =>
-	memberText(value.replace(/\s+/g, " "), max)
+const inline = (value: string, max: number) => memberText(value.replace(/\s+/g, " "), max)
 /** Text inside inline code: no backticks, one line, capped. */
 export const code = (value: unknown, max = 120) => {
 	const text = String(value ?? "")
@@ -114,9 +116,7 @@ const str = (value: unknown) => (typeof value === "string" ? value : undefined)
 
 export function flag(country: unknown) {
 	if (typeof country !== "string" || !/^[A-Z]{2}$/.test(country)) return ""
-	return String.fromCodePoint(
-		...[...country].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65),
-	)
+	return String.fromCodePoint(...[...country].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))
 }
 /** Checked in order: Edge, Opera and Vivaldi also say Chrome, and Chrome also says Safari. */
 const BROWSERS: [string, RegExp][] = [
@@ -153,9 +153,7 @@ export function deviceName(userAgent: unknown): string | null {
 	return [browser, os].filter(Boolean).join(" on ")
 }
 function screen(metadata: Record<string, unknown>) {
-	const viewport = metadata.viewport as
-		| { width?: number; height?: number }
-		| undefined
+	const viewport = metadata.viewport as { width?: number; height?: number } | undefined
 	if (!viewport?.width || !viewport?.height) return null
 	const dpr = typeof metadata.dpr === "number" ? metadata.dpr : null
 	return `${viewport.width}×${viewport.height}${dpr && dpr !== 1 ? ` @${Math.round(dpr * 100) / 100}x` : ""}`
@@ -183,12 +181,8 @@ export function contextLine(report: PostReport, handle?: string | null) {
 		who,
 		flag(m.country),
 		shortPath(m.url),
-		str(m.locale) && /^[A-Za-z0-9-]{2,35}$/.test(m.locale as string)
-			? (m.locale as string)
-			: null,
-		m.colorScheme === "dark" || m.colorScheme === "light"
-			? m.colorScheme
-			: null,
+		str(m.locale) && /^[A-Za-z0-9-]{2,35}$/.test(m.locale as string) ? (m.locale as string) : null,
+		m.colorScheme === "dark" || m.colorScheme === "light" ? m.colorScheme : null,
 		ago(report.createdAt),
 	]
 		.filter(Boolean)
@@ -215,8 +209,7 @@ export function fieldName(field: string) {
 		.trim()
 		.toLowerCase()
 		.replace(/[\s-]+/g, "_")
-	if (Object.prototype.hasOwnProperty.call(FIELD_NAMES, key))
-		return FIELD_NAMES[key]
+	if (Object.prototype.hasOwnProperty.call(FIELD_NAMES, key)) return FIELD_NAMES[key]
 	const words = field
 		.replace(SECRET, "(secret removed)")
 		.replace(LINK, "(link removed)")
@@ -305,28 +298,26 @@ const hostname = (url: string) => {
 }
 /** The "was / now" block: field and country on top (the heading names the entity), then the two values. */
 export function dataBlock(data: DataReport) {
-	const where = data.country
-		? ` in ${countryName(data.country)} ${flag(data.country)}`
-		: ""
+	const where = data.country ? ` in ${countryName(data.country)} ${flag(data.country)}` : ""
 	const lines = [`**${inline(fieldName(data.field), 200)}**${where}`]
 	const was = valueText(data.currentValue)
 	const now = valueText(data.suggestedValue)
 	if (was !== undefined) lines.push(`> Was: ${was}`)
 	if (now !== undefined) lines.push(`> Now: **${now}**`)
 	if (data.providerIds?.length)
-		lines.push(
-			`-# Provider ids ${data.providerIds.slice(0, 10).map(String).join(", ")}`,
-		)
+		lines.push(`-# Provider ids ${data.providerIds.slice(0, 10).map(String).join(", ")}`)
 	if (data.note) lines.push(memberText(data.note, 1000))
-    if (data.target && Object.keys(data.target).length)
-        lines.push(`-# Target ${code(JSON.stringify(data.target), 400)}`)
-    const source = data.sourceLink && hostname(data.sourceLink)
+	if (data.target && Object.keys(data.target).length)
+		lines.push(`-# Target ${code(JSON.stringify(data.target), 400)}`)
+	const source = data.sourceLink && hostname(data.sourceLink)
 	if (source) lines.push(`-# Source: ${inline(source, 80)}`)
 	return lines.join("\n")
 }
 
 // ---------- the post ----------
 
+/** Talk's own post anchors are the only fragment a link keeps. */
+const TALK_ANCHOR = /^#(?:post|review)-[\w-]{1,120}$/
 const linkButton = (label: string, value: string): Component | null => {
 	try {
 		const url = new URL(value)
@@ -336,7 +327,7 @@ const linkButton = (label: string, value: string): Component | null => {
 		url.password = ""
 		const decoded = decodeURIComponent(url.href)
 		if (decoded.match(EMAIL)) return null
-		const clean = url.origin + safePath(url.href)
+		const clean = url.origin + safePath(url.href) + (TALK_ANCHOR.test(url.hash) ? url.hash : "")
 		return clean.length <= BUTTON_URL_LIMIT
 			? {
 					type: 2,
@@ -363,20 +354,13 @@ export function pageUrl(origin: string, path: unknown) {
 	}
 }
 /** Link buttons only, at most five per row. */
-function buttons(
-	report: PostReport,
-	options: { origin: string },
-): Component | null {
+function buttons(report: PostReport, options: { origin: string }): Component | null {
 	const page = pageUrl(options.origin, report.metadata.url)
 	const source = report.data?.sourceLink
 	const row = [
 		page ? linkButton("Open page", page) : null,
-		...(report.data ? referenceLinks(report.data) : []).map((l) =>
-			linkButton(l.label, l.url),
-		),
-		source
-			? linkButton(`Source · ${hostname(source) ?? "link"}`, source)
-			: null,
+		...(report.data ? referenceLinks(report.data) : []).map((l) => linkButton(l.label, l.url)),
+		source ? linkButton(`Source · ${hostname(source) ?? "link"}`, source) : null,
 	].filter(Boolean) as Component[]
 	return row.length ? { type: 1, components: row.slice(0, 5) } : null
 }
@@ -390,9 +374,7 @@ function duplicateDetailsLine(report: PostReport) {
 		report.memberId ? `member ${code(report.memberId, 64)}` : null,
 		str(m.routeId) ? `route ${code(m.routeId, 80)}` : null,
 		[deviceName(m.userAgent), screen(m)].filter(Boolean).join(", ") || null,
-		str(m.buildCommit)
-			? `build ${code(String(m.buildCommit).slice(0, 7))}`
-			: null,
+		str(m.buildCommit) ? `build ${code(String(m.buildCommit).slice(0, 7))}` : null,
 		str(m.sentryReplayId) ? `replay ${code(m.sentryReplayId, 40)}` : null,
 		report.dedupeKey ? `dedupe ${code(report.dedupeKey.slice(0, 12))}` : null,
 		`received <t:${Math.floor(report.createdAt / 1000)}:f>`,
@@ -416,7 +398,8 @@ export function threadName(report: PostReport, prefix = "") {
 			.replace(/[*_~`[\]()<>#|\\]/g, "")
 			.replace(/\s+/g, " ")
 			.trim()
-	const label = kindLabel(report.kind)
+	const label =
+		report.kind === "talk" && talkMeta(report).held ? "Held as spam" : kindLabel(report.kind)
 	const subject =
 		report.kind === "data" && report.data
 			? `${report.data.entityName ? plain(report.data.entityName) : entityName(report.data).replace(/\\/g, "")} · ${plain(fieldName(report.data.field))}`
@@ -429,12 +412,12 @@ export function threadName(report: PostReport, prefix = "") {
 function finish(components: Component[]) {
 	if (componentCount(components) > LIMITS.components)
 		throw new Error("Discord component limit exceeded")
-	if (textLength(components) > LIMITS.text)
-		throw new Error("Discord text limit exceeded")
+	if (textLength(components) > LIMITS.text) throw new Error("Discord text limit exceeded")
 	return components
 }
 /** The components of a new report's post. */
 export function reportComponents(report: PostReport, options: PostOptions) {
+	if (report.kind === "talk") return talkComponents(report, options)
 	const kind = KINDS[report.kind]
 	const heading =
 		report.kind === "data" && report.data
@@ -451,8 +434,7 @@ export function reportComponents(report: PostReport, options: PostOptions) {
 			mainText,
 			report.kind === "contact" && {
 				type: 10,
-				content:
-					"-# 📧 Also emailed to hello@goodwatch.app. Reply there to answer the sender.",
+				content: "-# 📧 Also emailed to hello@goodwatch.app. Reply there to answer the sender.",
 			},
 			report.data && separator(false),
 			report.data && { type: 10, content: dataBlock(report.data) },
@@ -479,19 +461,9 @@ export function reportComponents(report: PostReport, options: PostOptions) {
 		AMBER,
 	)
 	const row = buttons(report, options)
-	const review =
-		report.correction && options.interactive
-			? reviewButtons(report.correction)
-			: null
-	const components = [
-		card,
-		...(row ? [row] : []),
-		...(review?.components.length ? [review] : []),
-	]
-	mainText.content = hero(
-		report,
-		Math.min(LIMITS.hero, LIMITS.text - textLength(components) - 90),
-	)
+	const review = report.correction && options.interactive ? reviewButtons(report.correction) : null
+	const components = [card, ...(row ? [row] : []), ...(review?.components.length ? [review] : [])]
+	mainText.content = hero(report, Math.min(LIMITS.hero, LIMITS.text - textLength(components) - 90))
 	return finish(components)
 }
 /**
@@ -503,6 +475,7 @@ export function duplicateComponents(
 	count: number,
 	options: Omit<PostOptions, "threadPrefix">,
 ) {
+	if (report.kind === "talk") return talkDuplicate(report, count, options)
 	const lines = [
 		`**+1 duplicate** (${count} total) · ${contextLine(report, options.memberHandle)}`,
 		memberText(report.message, 1000)
@@ -522,10 +495,7 @@ export function duplicateComponents(
 	lines.push(`-# Report ${code(report.id, 64)}`)
 	lines.push(duplicateDetailsLine(report))
 	const sourceButton = report.data?.sourceLink
-		? linkButton(
-				`Source · ${hostname(report.data.sourceLink) ?? "link"}`,
-				report.data.sourceLink,
-			)
+		? linkButton(`Source · ${hostname(report.data.sourceLink) ?? "link"}`, report.data.sourceLink)
 		: null
 	return finish([
 		{ type: 10, content: lines.join("\n") },
@@ -549,12 +519,17 @@ export const SUPPRESS_NOTIFICATIONS = 1 << 12
 /** Technical details available at delivery time, without a storage read or member email. */
 export function detailsMessage(report: PostReport, origin: string) {
 	const m = report.metadata
-	const device = [deviceName(m.userAgent), screen(m)]
-		.filter(Boolean)
-		.join(" · ")
+	const device = [deviceName(m.userAgent), screen(m)].filter(Boolean).join(" · ")
+	const talk = report.kind === "talk" ? talkMeta(report) : null
 	const lines = [
 		`**Report id** ${code(report.id, 64)}`,
-		`**Member id** ${code(report.memberId ?? "Guest", 64)}`,
+		talk
+			? talk.held
+				? "**Opened by** the check (spam)"
+				: `**Reporter id** ${code(report.memberId ?? "unknown", 64)}`
+			: `**Member id** ${code(report.memberId ?? "Guest", 64)}`,
+		talk ? `**Post** ${code(talk.target, 120)}` : null,
+		talk ? `**Author id** ${code(talk.author.id, 64)}` : null,
 		str(m.url) ? `**Page** ${shortPath(m.url, 120)}` : null,
 		str(m.routeId) ? `**Route** ${code(m.routeId, 80)}` : null,
 		device ? `**Device and browser** ${code(device, 160)}` : null,
@@ -564,9 +539,7 @@ export function detailsMessage(report: PostReport, origin: string) {
 		str(m.country) ? `**Country** ${code(m.country, 35)}` : null,
 		str(m.buildCommit) ? `**Build commit** ${code(m.buildCommit, 64)}` : null,
 		`**Received** ${code(new Date(report.createdAt).toISOString(), 30)}`,
-		str(m.sentryReplayId)
-			? `**Sentry replay id** ${code(m.sentryReplayId, 40)}`
-			: null,
+		str(m.sentryReplayId) ? `**Sentry replay id** ${code(m.sentryReplayId, 40)}` : null,
 		report.dedupeKey ? `**Dedupe key** ${code(report.dedupeKey, 64)}` : null,
 	].filter(Boolean)
 	const screenshot = report.screenshot
@@ -587,4 +560,128 @@ export function detailsMessage(report: PostReport, origin: string) {
 		]),
 		allowed_mentions: { parse: [] },
 	}
+}
+
+// ---------- Talk reports (community-talk spec, section 6) ----------
+
+/** What a Talk report or spam hold carries in feedback_report.metadata, as the store writes it. */
+export interface TalkReportMeta {
+	target: string
+	/** The title page (or share list) path with the post's anchor. */
+	url: string | null
+	/** "Dune: Part Two · S1 E3", or "Rainy day · share list". */
+	where: string
+	post: "comment" | "reply" | "review"
+	author: { id: string; handle: string | null; joinedAt: number | null }
+	postedAt: number
+	spoiler: Spoiler
+	check: {
+		verdict?: string
+		why?: string
+		answers?: { dig: number; spoiler: number; spam: number } | null
+		model?: string | null
+		undone_by_author?: string
+	} | null
+	/** Opened by the check holding the post as spam, not by a member. */
+	held?: boolean
+	reason?: ReportReason
+	note?: string
+}
+const talkMeta = (report: PostReport) => report.metadata as unknown as TalkReportMeta
+const HANDLE = /^[a-z][a-z0-9_]{2,29}$/i
+const handleText = (handle: string | null | undefined) =>
+	handle && HANDLE.test(handle) ? `@​${handle}` : "a member without a handle"
+
+/** "Comment by @ana · joined 3 months ago · posted 2 hours ago" */
+function talkByline(m: TalkReportMeta) {
+	const kind = m.post === "review" ? "Review" : m.post === "reply" ? "Reply" : "Comment"
+	return [
+		`${kind} by ${handleText(m.author.handle)}`,
+		m.author.joinedAt ? `joined ${ago(m.author.joinedAt)}` : null,
+		`posted ${ago(m.postedAt)}`,
+	]
+		.filter(Boolean)
+		.join(" · ")
+}
+
+/** The check's verdict, its three answers, and whether a cover is on (and whose). */
+export function talkCheckLine(m: Pick<TalkReportMeta, "check" | "spoiler">) {
+	const c = m.check
+	const verdict = c?.verdict ? `${c.verdict}${c.why ? ` (${c.why})` : ""}` : "no answer"
+	const answers = c?.answers
+		? `dig ${c.answers.dig.toFixed(2)} · spoiler ${c.answers.spoiler.toFixed(2)} · spam ${c.answers.spam.toFixed(2)}`
+		: null
+	const cover =
+		m.spoiler === "none"
+			? null
+			: `covered by ${m.spoiler === "check" ? "the check" : m.spoiler === "staff" ? "staff" : "its author"}`
+	return [
+		`**Check** ${code(verdict, 40)}`,
+		answers,
+		c?.model ? code(c.model, 40) : null,
+		cover,
+		c?.undone_by_author ? "the author took the check's cover off" : null,
+	]
+		.filter(Boolean)
+		.join(" · ")
+}
+
+function talkReason(m: Pick<TalkReportMeta, "reason" | "note">) {
+	if (!m.reason) return null
+	const label = REPORT_REASONS[m.reason] ?? "Something else"
+	return m.note ? `${label}: ${inline(m.note, 300)}` : label
+}
+
+/** A new Talk thread: where, who and when, the post's words, the check, the reason, the count, and the buttons. */
+function talkComponents(report: PostReport, options: PostOptions) {
+	const m = talkMeta(report)
+	const heading = m.held
+		? `### ⏸️ Held as spam · ${inline(m.where, 160)}`
+		: `### ${KINDS.talk.emoji} ${KINDS.talk.label} · ${inline(m.where, 160)}`
+	const mainText = { type: 10, content: "" }
+	const footer = m.held
+		? "**Held as spam by the check.** Only its author sees it until you release or hide it."
+		: [`**Reason** ${talkReason(m) ?? "none given"}`, "**Reported by** 1 member"].join("\n")
+	const card = container(
+		[
+			{ type: 10, content: `${heading}\n-# ${talkByline(m)}` },
+			separator(),
+			mainText,
+			separator(false),
+			{ type: 10, content: `${talkCheckLine(m)}\n${footer}` },
+		],
+		AMBER,
+	)
+	const page = pageUrl(options.origin, m.url)
+	const link = page ? linkButton("Open post", page) : null
+	const components = [
+		card,
+		...(link ? [{ type: 1, components: [link] }] : []),
+		...(options.interactive ? [talkButtons(report.id, Boolean(m.held))] : []),
+	]
+	mainText.content = hero(report, Math.min(LIMITS.hero, LIMITS.text - textLength(components) - 90))
+	return finish(components)
+}
+
+/** Another member's report on the same post, or the post held again after an edit: a reply in its thread. */
+function talkDuplicate(
+	report: PostReport,
+	count: number,
+	options: Omit<PostOptions, "threadPrefix">,
+) {
+	const m = talkMeta(report)
+	const lines = m.held
+		? [
+				`**Held again** after an edit · ${ago(report.createdAt)}`,
+				memberText(report.message, 1000)
+					.split("\n")
+					.map((line) => `> ${line}`)
+					.join("\n"),
+			]
+		: [
+				`**+1 report** (${count} total) · ${contextLine(report, options.memberHandle)}`,
+				`> ${talkReason(m) ?? "No reason given"}`,
+			]
+	lines.push(`-# Report ${code(report.id, 64)}`)
+	return finish([{ type: 10, content: lines.join("\n") }])
 }

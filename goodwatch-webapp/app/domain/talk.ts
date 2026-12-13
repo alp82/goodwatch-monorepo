@@ -316,6 +316,40 @@ export function sortPosts<T extends Sortable>(
 	})
 }
 
+// ---------- Reports and staff decisions (section 6) ----------
+
+/** What a member can say is wrong with a post, in the prototype's words. "other" takes an optional line. */
+export const REPORT_REASONS = {
+	spoiler: "Spoiler without a cover",
+	spam: "Spam or ads",
+	mean: "Mean to someone",
+	other: "Something else",
+} as const
+export type ReportReason = keyof typeof REPORT_REASONS
+export const REPORT_NOTE_MAX = 300
+export const REPORTED_COPY = "Thanks. You reported this and it's hidden for you."
+
+/** One staff thread per post: repeats raise duplicate_count on it (feedback_report.dedupe_key). */
+export const reportKey = (target: string) => `talk:${target}`
+
+/**
+ * What staff can press in a post's thread. Reported posts get Keep, Cover, Hide and Block; posts the check held as
+ * spam get Release and Hide. Nothing hides a post for everyone without one of these (Q98).
+ */
+export type StaffAction = "keep" | "cover" | "hide" | "block" | "release"
+export const STAFF_LABELS: Record<StaffAction, string> = {
+	keep: "Keep",
+	cover: "Cover",
+	hide: "Hide",
+	block: "Hide and block posting for 7 days",
+	release: "Release",
+}
+export const REPORTED_ACTIONS: StaffAction[] = ["keep", "cover", "hide", "block"]
+export const HELD_ACTIONS: StaffAction[] = ["release", "hide"]
+
+/** The page anchor of a post or review (#post-<id>, #review-<user>-<type>-<id>): what Inbox lines link to. */
+export const talkAnchor = (target: string) => target.replace(/:/g, "-")
+
 // ---------- Copy ----------
 
 export const GATE_COPY = (scored: number) =>
