@@ -2,8 +2,9 @@ import { sharedLink } from "~/utils/shared-link"
 // The account menu's contents. Members get a profile card (avatar and handle, Edit profile, View as visitor and Share
 // profile, then the Seen, Want, Lists and Rate more counts), the Watch and Set up groups (ui/navigation/areas.ts
 // MENU_WATCH and MENU_SETUP), and a footer with Feedback, How it works, About and Sign out. Desktop puts Watch and Set
-// up side by side under the card; phones stack them, with taller rows. Guests on phones get GuestPanel: search, the
-// main pages and Sign in / Sign up.
+// up side by side under the card; phones stack them, with taller rows. The owner also gets an Admin group (MENU_ADMIN),
+// listed by the server in the account summary, so nobody else's menu ever names those pages. Guests on phones get
+// GuestPanel: search, the main pages and Sign in / Sign up.
 import { EyeIcon, PencilSquareIcon, ShareIcon, StarIcon } from "@heroicons/react/24/outline"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/solid"
 import { Link } from "@remix-run/react"
@@ -25,7 +26,7 @@ import { openFeedback } from "~/ui/feedback/FeedbackTab"
 import { DiscordMark } from "~/ui/footer/links"
 import { useNavigation } from "~/ui/navigation/NavigationContext"
 import { holdKeyboardForSearch } from "~/ui/navigation/Search"
-import { MENU_FOOTER, MENU_SETUP, MENU_WATCH, type Place } from "~/ui/navigation/areas"
+import { MENU_ADMIN, MENU_FOOTER, MENU_SETUP, MENU_WATCH, type Place } from "~/ui/navigation/areas"
 import { guestMenuPages, palettePages } from "~/ui/navigation/palette-pages"
 import { useWatchNews } from "~/ui/navigation/useWhatsNew"
 import { profilePath } from "~/ui/share-card/links"
@@ -111,6 +112,17 @@ function Group({ name, places, close, big }: PanelProps & { name: string; places
 			{places.map((place) => (
 				<PlaceRow key={place.id} place={place} close={close} big={big} />
 			))}
+		</div>
+	)
+}
+
+/** The admin pages the server listed for this member; nothing at all for everyone else. */
+function AdminGroup({ close, big, className = "" }: PanelProps & { className?: string }) {
+	const { admin } = useAccountSummary()
+	if (!admin.length) return null
+	return (
+		<div className={className}>
+			<Group name="Admin" places={admin.map((page) => MENU_ADMIN[page])} close={close} big={big} />
 		</div>
 	)
 }
@@ -325,6 +337,7 @@ export function DesktopAccountPanel({ close }: { close: () => void }) {
 				<Group name="Watch" places={MENU_WATCH} close={close} />
 				<Group name="Set up" places={MENU_SETUP} close={close} />
 			</div>
+			<AdminGroup close={close} className="border-t border-white/10 pb-2" />
 			<Footer close={close} />
 		</>
 	)
@@ -338,6 +351,7 @@ export function PhoneAccountPanel({ close }: { close: () => void }) {
 			<div className="pb-1">
 				<Group name="Watch" places={MENU_WATCH} close={close} big />
 				<Group name="Set up" places={MENU_SETUP} close={close} big />
+				<AdminGroup close={close} big />
 			</div>
 			<Footer close={close} big />
 		</>

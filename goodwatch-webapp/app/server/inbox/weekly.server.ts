@@ -14,9 +14,11 @@ import {
 	type WeekWindow,
 	type WeeklyContent,
 	lastDays,
+	weekKey,
 	weekWindow,
 	weeklyContent,
 } from "../../domain/weekly-email.ts"
+import { ownerId } from "../admin/access.ts"
 import { type WeeklyEmail, weeklyEmail } from "./weekly-email-html.ts"
 import { unsubscribeHeaders, weeklyOffUrl } from "./weekly-off.ts"
 
@@ -84,6 +86,30 @@ export function crateSentLog(execute: Execute): SentLog {
 	}
 }
 
+const STATES: SentState[] = ["claimed", "sent", "empty", "failed"]
+
+/** One week of the sent log as counts per state: nobody's id or address. */
+export type SentWeek = { week: string } & Record<SentState, number>
+
+type Select = (sql: string, args: string[]) => Promise<{ week: string; state: string; n: number }[]>
+
+/** The sent log's last `weeks` ISO weeks up to `now`, newest first; weeks nobody was claimed in are left out. */
+export async function sentLogWeeks(select: Select, now: number, weeks = 8): Promise<SentWeek[]> {
+	const since = weekKey(now - (weeks - 1) * 7 * 24 * 3600 * 1000)
+	const rows = await select(
+		"SELECT week, state, count(*) AS n FROM doc.user_weekly_email WHERE week >= ? GROUP BY week, state",
+		[since],
+	)
+	const byWeek = new Map<string, SentWeek>()
+	for (const { week, state, n } of rows) {
+		if (!STATES.includes(state as SentState)) continue
+		const row = byWeek.get(week) ?? { week, claimed: 0, sent: 0, empty: 0, failed: 0 }
+		row[state as SentState] += Number(n)
+		byWeek.set(week, row)
+	}
+	return [...byWeek.values()].sort((a, b) => b.week.localeCompare(a.week))
+}
+
 let transport: { sendMail(message: object): Promise<unknown> } | null = null
 
 export const appWeeklyDeps: WeeklyDeps = {
@@ -124,29 +150,11 @@ export const appWeeklyDeps: WeeklyDeps = {
 	),
 }
 
-/** The owner: the first id in the staff list. */
-export function ownerId(env: WeeklyDeps["env"]) {
-	return (
-		(env.FEEDBACK_STAFF_MEMBER_IDS ?? "")
-			.split(",")
-			.map((id) => id.trim())
-			.find(Boolean) ?? null
-	)
-}
-
 /**
- * Who may use the owner's test page: anyone but the owner gets a 404, checked first so nobody else learns the page
- * exists; the owner's send from another site gets a 403.
+ * What the admin page reports about sending. Until #842: the owner alone, and no scheduled send. #842 makes the
+ * audience the members who chose weekly and adds the Wednesday job (WEEKLY_SEND_WEEKDAY, WEEKLY_SEND_HOUR, Berlin).
  */
-export function testPageRefusal(
-	userId: string | null | undefined,
-	env: WeeklyDeps["env"],
-	cross?: { origin: string | null; expected: string },
-): 404 | 403 | null {
-	if (!userId || userId !== ownerId(env)) return 404
-	if (cross?.origin && cross.origin !== cross.expected) return 403
-	return null
-}
+export const WEEKLY_SENDING = { audience: "owner", scheduled: false } as const
 
 /** Who gets the Weekly email. Until the owner approves it (#842): the owner alone. */
 export async function weeklyAudience(deps: WeeklyDeps = appWeeklyDeps): Promise<string[]> {

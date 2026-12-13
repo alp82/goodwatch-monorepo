@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { unratedTitles } from "~/domain/unrated-titles"
 import type { AvatarColor } from "~/domain/profile"
+import type { AdminPage } from "~/server/admin/access"
 import { useUserData } from "~/routes/api.user-data"
 import { useUser } from "~/utils/auth"
 import { providerPhoto } from "./provider-photo"
@@ -15,6 +16,8 @@ export interface AccountSummary {
 	/** Show the "GoodWatch has profiles now" strip. */
 	profilesStrip: boolean
 	similarTasteStrip: boolean
+	/** The admin pages the menu's Admin group shows, decided on the server; empty for everyone but the owner. */
+	admin?: AdminPage[]
 }
 
 export const queryKeyAccountSummary = ["account-summary"] as const
@@ -42,6 +45,7 @@ export function useAccountSummary() {
 		loaded: Boolean(data),
 		profilesStrip: data?.profilesStrip === true,
 		similarTasteStrip: data?.similarTasteStrip === true,
+		admin: data?.admin ?? [],
 	}
 }
 

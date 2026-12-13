@@ -1,5 +1,7 @@
 // The signed-in member's handle and resolved profile picture, for the account menu, and whether they still get the
-// "GoodWatch has profiles now" strip.
+// "GoodWatch has profiles now" strip, and which admin pages the menu's Admin group shows (none for everyone but the
+// owner, decided here on the server).
+import { type AdminPage, adminPages } from "~/server/admin/access"
 import { type AvatarChoice, owesProfilesStrip, owesSimilarTasteNotice } from "~/domain/profile"
 import { type ResolvedAvatar, resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
@@ -12,6 +14,8 @@ export interface AccountSummary {
 	/** Show the "GoodWatch has profiles now" strip (domain/profile.ts owesProfilesStrip). */
 	profilesStrip: boolean
 	similarTasteStrip: boolean
+	/** The admin pages this member may open (server/admin/access.ts); empty for everyone but the owner. */
+	admin: AdminPage[]
 }
 
 /** `sessionPhoto` is the sign-in provider's photo from the session, used when none was stored with the settings. */
@@ -43,5 +47,6 @@ export async function getAccountSummary(
 		avatar,
 		profilesStrip,
 		similarTasteStrip,
+		admin: adminPages(userId, process.env),
 	}
 }

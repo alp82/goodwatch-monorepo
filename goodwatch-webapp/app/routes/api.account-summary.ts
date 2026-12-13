@@ -14,6 +14,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 				avatar: { url: null, color: "amber" },
 				profilesStrip: false,
 				similarTasteStrip: false,
+				admin: [],
 			},
 			{ status: 401, headers },
 		)

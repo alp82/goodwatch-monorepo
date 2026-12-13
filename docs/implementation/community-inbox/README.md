@@ -294,7 +294,7 @@ The Weekly email is designed and tried before any member can get it:
 
 1. **Design.** Build the email (content below) and a dry run that renders any member's week to a local HTML file
    without sending (`goodwatch-webapp/scripts/weekly-email-dry-run.ts`; `--fixture busy|quiet` needs no database).
-2. **Test sends to the owner only.** The owner-only page `/email/weekly-test` on the deployed site shows the owner's
+2. **Test sends to the owner only.** The owner-only admin page `/admin/weekly-email` (account menu, Admin; the old `/email/weekly-test` redirects there) shows the owner's
    last 7 days as the email and **Send it to me** sends exactly that to the owner's own account. The owner is the first
    id in the staff list (`FEEDBACK_STAFF_MEMBER_IDS`), resolved by account id, never by an address written into code or
    a ticket; everyone else gets a 404. It can be used as often as the owner wants while the design changes, and it
@@ -424,8 +424,8 @@ through Codex. Each slice is a GitHub issue, numbered below.
 
 - `server/inbox/weekly.server.ts` (`weekFor`, `sendWeek`), the email template, the sent log, the one-tap off route
   `routes/email.weekly-off.tsx` with the HMAC token and the `List-Unsubscribe` headers.
-- The dry run to a local file (`scripts/weekly-email-dry-run.ts`), and the owner-only page `/email/weekly-test` that
-  sends the owner's week to the owner only.
+- The dry run to a local file (`scripts/weekly-email-dry-run.ts`), and the owner-only admin page `/admin/weekly-email`
+  (light/dark and phone/desktop preview, the sent log's weekly counts) that sends the owner's week to the owner only.
 - `weeklyAudience()` returns the owner alone; `sendWeek` refuses anyone outside it. Members can't set `weekly_email`
   through `/api/user-settings/set` (only the off link sets it, to `off`).
 - No schedule, no member-facing choice.

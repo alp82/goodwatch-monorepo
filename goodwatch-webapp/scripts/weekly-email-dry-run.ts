@@ -1,6 +1,6 @@
 // The Weekly email's dry run (Inbox spec, The owner's test first): renders one member's week, or a made-up week, to
 // an HTML file and a text file. It never sends; this script has no way to. The owner's test send is the owner-only
-// page /email/weekly-test on the deployed site.
+// admin page /admin/weekly-email on the deployed site.
 //
 //   A made-up week, no database:
 //     node scripts/weekly-email-dry-run.ts --fixture busy|quiet --out week.html

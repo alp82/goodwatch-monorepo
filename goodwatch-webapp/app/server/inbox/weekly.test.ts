@@ -6,10 +6,9 @@ import {
 	type SentState,
 	type WeeklyDeps,
 	crateSentLog,
-	ownerId,
 	sendTest,
 	sendWeek,
-	testPageRefusal,
+	sentLogWeeks,
 	weekFor,
 	weeklyAudience,
 } from "./weekly.server.ts"
@@ -72,12 +71,6 @@ function deps({
 	}
 	return { d, sent, log, asked }
 }
-
-test("the owner is the first id in the staff list; no list, no owner", () => {
-	assert.equal(ownerId({ FEEDBACK_STAFF_MEMBER_IDS: " a , b" }), "a")
-	assert.equal(ownerId({ FEEDBACK_STAFF_MEMBER_IDS: "" }), null)
-	assert.equal(ownerId({}), null)
-})
 
 test("until #842 the Weekly email reaches only the owner", async () => {
 	const { d } = deps()
@@ -243,17 +236,33 @@ test("a failed send logs no address, even when the mail server's error names the
 	)
 })
 
-test("the owner's test page is a 404 for everyone else, whatever the request's origin", () => {
-	const env = { FEEDBACK_STAFF_MEMBER_IDS: "owner,staff-2" }
-	const site = "https://goodwatch.app"
-	const foreign = { origin: "https://evil.example", expected: site }
-	for (const who of [null, "", "staff-2", "member"]) {
-		assert.equal(testPageRefusal(who, env), 404)
-		assert.equal(testPageRefusal(who, env, foreign), 404)
-	}
-	assert.equal(testPageRefusal("owner", {}), 404)
-	assert.equal(testPageRefusal("owner", env), null)
-	assert.equal(testPageRefusal("owner", env, { origin: site, expected: site }), null)
-	assert.equal(testPageRefusal("owner", env, { origin: null, expected: site }), null)
-	assert.equal(testPageRefusal("owner", env, foreign), 403)
+test("the sent log's recent weeks: counts per state, newest first, read without ids or addresses", async () => {
+	const asked: [string, unknown[]][] = []
+	const weeks = await sentLogWeeks(
+		async (sql, args) => {
+			asked.push([sql, args])
+			return [
+				{ week: "2026-W49", state: "sent", n: 1 },
+				{ week: "2026-W51", state: "failed", n: 2 },
+				{ week: "2026-W51", state: "sent", n: 5 },
+				{ week: "2026-W51", state: "claimed", n: 1 },
+				{ week: "2026-W50", state: "empty", n: 3 },
+				{ week: "2026-W50", state: "bogus", n: 9 },
+			]
+		},
+		Date.parse("2026-12-16T15:00:00Z"),
+		8,
+	)
+	assert.deepEqual(weeks, [
+		{ week: "2026-W51", claimed: 1, sent: 5, empty: 0, failed: 2 },
+		{ week: "2026-W50", claimed: 0, sent: 0, empty: 3, failed: 0 },
+		{ week: "2026-W49", claimed: 0, sent: 1, empty: 0, failed: 0 },
+	])
+	const [sql, args] = asked[0]
+	assert.match(
+		sql,
+		/^SELECT week, state, count\(\*\) AS n FROM doc\.user_weekly_email WHERE week >= \?/,
+	)
+	assert.doesNotMatch(sql.split(" FROM ")[0], /user_id|email|address/i)
+	assert.deepEqual(args, ["2026-W44"])
 })
