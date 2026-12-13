@@ -1,5 +1,6 @@
 // Talk for members (spec, section 7): GET is the reader's own stream (private, no-store, after paint); POST writes
 // (post, edit, delete, react, hide, report, spoiler, review, imported, replies). Covered words come only from /api/talk/reveal.
+import { json } from "@remix-run/node"
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node"
 import { z } from "zod"
 import { REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason, type Sort } from "~/domain/talk"
@@ -90,7 +91,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 	const id = Number(params.get("id"))
 	const episode = Number(params.get("episode")) || null
 	if (!list && (!(type === "movie" || type === "show") || !Number.isSafeInteger(id) || id <= 0))
-		return Response.json({ error: "Invalid request" }, { status: 400, headers: PRIVATE })
+		return json({ error: "Invalid request" }, { status: 400, headers: PRIVATE })
 	const sort = (SORTS.has(params.get("sort") ?? "") ? params.get("sort") : "best") as Sort
 	const stream = await memberStream({
 		readerId,
@@ -106,20 +107,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
 		// Posts the reader hid in this visit, still listed so their "Hidden for you · Undo" line stays where they were.
 		keep: (params.get("keep") ?? "").split(",").filter(Boolean).slice(0, 50),
 	})
-	return Response.json(stream, { headers: PRIVATE })
+	return json(stream, { headers: PRIVATE })
 }
 
 export async function action({ request }: ActionFunctionArgs) {
 	const headers = { "Cache-Control": "no-store" }
-	if (request.method !== "POST")
-		return Response.json({ error: "Use POST" }, { status: 405, headers })
-	if (!fromThisSite(request))
-		return Response.json({ error: "Origin mismatch" }, { status: 403, headers })
+	if (request.method !== "POST") return json({ error: "Use POST" }, { status: 405, headers })
+	if (!fromThisSite(request)) return json({ error: "Origin mismatch" }, { status: 403, headers })
 	const user = await getUserFromRequest({ request, fresh: true })
-	if (!user?.id) return Response.json({ error: "Sign in first." }, { status: 401, headers })
+	if (!user?.id) return json({ error: "Sign in first." }, { status: 401, headers })
 	const read = await readJsonLimited(request, 64 * 1024)
 	const parsed = body.safeParse(read.ok ? read.value : null)
-	if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400, headers })
+	if (!parsed.success) return json({ error: "Invalid request" }, { status: 400, headers })
 	const me = { id: user.id, email_confirmed_at: user.email_confirmed_at ?? null }
 	const input = parsed.data
 	try {
@@ -164,7 +163,7 @@ export async function action({ request }: ActionFunctionArgs) {
 			}
 		})()
 		const refused = result && typeof result === "object" && "ok" in result && result.ok === false
-		return Response.json(result, { status: refused ? 422 : 200, headers })
+		return json(result, { status: refused ? 422 : 200, headers })
 	} catch (error) {
 		if (error instanceof Response) return error
 		throw error

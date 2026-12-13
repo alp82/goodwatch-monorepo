@@ -3,6 +3,7 @@
 // staff thread. Staff decide from that thread: Keep, Cover, Hide, Hide and block posting for 7 days, and Release for a
 // post the check held as spam. Each decision is a line on the report with the fields it changed, so Undo puts exactly
 // those back. Reports alone never hide anything for anyone (Q98). I/O comes in through the store's deps.
+import { json } from "@remix-run/node"
 import { createHash } from "node:crypto"
 import {
 	LIMITS,
@@ -28,7 +29,7 @@ export const BLOCKED_KEY = "talk_blocked_until"
 const DAY_MS = 86_400_000
 
 export function fail(status: number, error: string, extra: Record<string, unknown> = {}): never {
-	throw Response.json({ error, ...extra }, { status, headers: { "Cache-Control": "no-store" } })
+	throw json({ error, ...extra }, { status, headers: { "Cache-Control": "no-store" } })
 }
 
 /** One staff decision on a report, with the fields it changed as they were before, for Undo. */

@@ -362,6 +362,20 @@ export function world(over: Partial<World> = {}): World {
 	}
 }
 
+/** Remix's node package doesn't bundle as ESM; tests answer with the platform's own Response.json. */
+export const REMIX_STUB = {
+	name: "remix-json-stub",
+	setup(builder: { onResolve: Function; onLoad: Function }) {
+		builder.onResolve({ filter: /^@remix-run\/node$/ }, () => ({
+			path: "remix-node",
+			namespace: "stub",
+		}))
+		builder.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
+			contents: "export const json = (data, init) => Response.json(data, init)",
+		}))
+	},
+}
+
 let bundled: Promise<{ createTalkStore: typeof createTalkStore }> | undefined
 async function load() {
 	bundled ??= build({
@@ -370,6 +384,7 @@ async function load() {
 		platform: "node",
 		format: "esm",
 		write: false,
+		plugins: [REMIX_STUB],
 	}).then(
 		(result) =>
 			import(
