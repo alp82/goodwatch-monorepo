@@ -1592,6 +1592,27 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    # Community activity: each rating, rule-2 finish, public share list, review and live badge step, recorded once.
+    # The id is the once-per rule (rated:movie:603, finished:show:95396:1, list:<id>, review:movie:603,
+    # badge:<badge>:<step>), so writes are idempotent. No score, text or visibility: those are read fresh, so a privacy
+    # change or a removed score shows on the next read. Rows older than 90 days are deleted nightly.
+    "member_event": {
+        "columns": {
+            "user_id": "TEXT NOT NULL",
+            "id": "TEXT NOT NULL",
+            "kind": "TEXT NOT NULL",
+            "media_type": "TEXT",
+            "tmdb_id": "INTEGER",
+            # The list id, or badge:<badge>:<step>. Not "object", a reserved word in CrateDB.
+            "subject": "TEXT",
+            "occurred_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
+        },
+        "primary_key": ["user_id", "id"],
+        "clustered_by": "user_id",
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     "user_follow": {
         "columns": {
             "follower_id": "TEXT NOT NULL",
