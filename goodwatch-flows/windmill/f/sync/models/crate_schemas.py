@@ -1503,6 +1503,22 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    # Leaderboards: each member's count per category and period (week, month, season), written by the webapp's
+    # hourly board job, so a board can show movement since the period before.
+    "leaderboard_value": {
+        "columns": {
+            "period": "TEXT",
+            "period_start": "TIMESTAMP WITH TIME ZONE",
+            "category": "TEXT",
+            "user_id": "TEXT",
+            "value": "INTEGER",
+            "updated_at": "TIMESTAMP WITH TIME ZONE",
+        },
+        "primary_key": ["period", "period_start", "category", "user_id"],
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     "user_follow": {
         "columns": {
             "follower_id": "TEXT NOT NULL",
