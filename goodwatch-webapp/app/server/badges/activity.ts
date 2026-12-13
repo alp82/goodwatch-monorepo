@@ -15,7 +15,8 @@ export interface Change {
 	season?: number | null
 	imported?: boolean
 	token?: string
-	kind?: "mark" | "transition" | "open" | "feature"
+	kind?: "mark" | "transition" | "open" | "feature" | "fix"
+	fix?: string
 	zone?: string
 	country?: string
 	priorCountry?: string

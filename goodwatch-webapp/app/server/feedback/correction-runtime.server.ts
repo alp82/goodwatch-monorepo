@@ -1,3 +1,4 @@
+import { record as recordBadge } from "../badges/record.server"
 import { execute } from "~/utils/crate"
 import { createCorrectionStore, type Sql } from "./correction-store.server"
 import { announceCorrectionReset } from "./cache-revision.server"
@@ -5,21 +6,27 @@ import { feedbackStaff, trustedAccount, type Correction } from "./corrections"
 import { nativeFetch } from "../native-fetch.server"
 const run = execute as Sql
 async function invalidate(c: Correction) {
+	if (c.member_id)
+		await recordBadge(c.member_id, [
+			{
+				type: "member",
+				id: 0,
+				kind: "fix",
+				source: c.status === "live" ? "correction" : "reversal",
+				token: c.report_id,
+				at: Date.now(),
+			},
+		])
 	try {
 		const ids: [string, number][] = [[c.entity_kind, c.tmdb_id]]
 		if (c.target?.personId) ids.push(["person", c.target.personId])
 		if (c.target?.creditTmdbId)
-			ids.push([
-				c.target.creditMediaType === "tv" ? "show" : "movie",
-				c.target.creditTmdbId,
-			])
+			ids.push([c.target.creditMediaType === "tv" ? "show" : "movie", c.target.creditTmdbId])
 		// Every process drops only these entities' pages (cache-revision.server.ts). Data caches keep their
 		// entries: the readers apply live corrections after the cache.
 		await announceCorrectionReset({
 			paths: ids.map(([kind, id]) => `/${kind}/${id}`),
-			...(c.field === "offer" && c.target?.country
-				? { country: c.target.country }
-				: {}),
+			...(c.field === "offer" && c.target?.country ? { country: c.target.country } : {}),
 		})
 		const { forgetStoredCard } = await import("../og-image/store.server")
 		const { getRedisCluster } = await import("../../utils/cache")
@@ -27,17 +34,16 @@ async function invalidate(c: Correction) {
 			"SELECT payload, metadata, message, member_id, created_at, discord_message_id, discord_thread_id FROM doc.feedback_report WHERE id = ?",
 			[c.report_id],
 		)
-		const original = (
-			paths.json?.[0] as { metadata?: { url?: string } }
-		)?.metadata?.url?.split("?")[0]
+		const original = (paths.json?.[0] as { metadata?: { url?: string } })?.metadata?.url?.split(
+			"?",
+		)[0]
 		const { titlePath, personPath } = await import("../../utils/helpers")
 		const canonicalPaths = await Promise.all(
 			ids.map(async ([kind, id]) => {
 				const column = kind === "person" ? "name" : "title"
-				const result = await run(
-					`SELECT ${column} AS label FROM doc.${kind} WHERE tmdb_id = ?`,
-					[id],
-				)
+				const result = await run(`SELECT ${column} AS label FROM doc.${kind} WHERE tmdb_id = ?`, [
+					id,
+				])
 				const label = (result.json?.[0] as { label?: string })?.label
 				return label
 					? kind === "person"
@@ -66,15 +72,9 @@ async function invalidate(c: Correction) {
 					discord_thread_id?: string
 			  }
 			| undefined
-		if (
-			report?.discord_message_id &&
-			report.discord_thread_id &&
-			process.env.DISCORD_BOT_TOKEN
-		) {
+		if (report?.discord_message_id && report.discord_thread_id && process.env.DISCORD_BOT_TOKEN) {
 			try {
-				const { reportComponents, MESSAGE_FLAGS } = await import(
-					"./discord-post"
-				)
+				const { reportComponents, MESSAGE_FLAGS } = await import("./discord-post")
 				const response = await nativeFetch(
 					`https://discord.com/api/v10/channels/${report.discord_thread_id}/messages/${report.discord_message_id}`,
 					{
@@ -154,11 +154,7 @@ export async function isTrusted(memberId: string | null, createdAt?: number) {
 						`https://discord.com/api/v10/guilds/${guild}/members/${link.discord_user_id}`,
 						{ headers, signal: AbortSignal.timeout(1500) },
 					)
-					if (member.ok)
-						staff = feedbackStaff(
-							link.discord_user_id,
-							(await member.json()).roles,
-						)
+					if (member.ok) staff = feedbackStaff(link.discord_user_id, (await member.json()).roles)
 				}
 			}
 		}

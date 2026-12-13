@@ -168,6 +168,8 @@ async function rarity(now: Date, launch: Date) {
  * adapter allows reading a user by id only (call-shapes.server.ts), so each account is read by id.
  */
 const MEMBER_SOURCES = [
+	"SELECT DISTINCT user_id AS id FROM doc.user_badge_activity",
+	"SELECT DISTINCT member_id AS id FROM doc.catalog_correction WHERE status='live'",
 	"SELECT DISTINCT user_id AS id FROM doc.user_score",
 	"SELECT DISTINCT user_id AS id FROM doc.user_watch_log",
 	"SELECT DISTINCT user_id AS id FROM doc.user_wishlist",

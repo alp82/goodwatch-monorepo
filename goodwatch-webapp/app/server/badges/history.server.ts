@@ -1,3 +1,4 @@
+import { fixCounts, type CorrectionFact } from "./fixes"
 import { calendarFor, preferencesAt, featureCounts, serviceIds } from "./features"
 import { execute } from "~/utils/crate"
 import { linkSelections, discoveryCounts } from "./opens"
@@ -123,7 +124,8 @@ export async function history(
 		classified.filter((e) => e.quiet).map((e) => e.type + ":" + e.id + ":" + e.at),
 	)
 	for (const e of classified) {
-		if (e.quiet || !e.kind || e.kind === "open" || e.kind === "feature") continue
+		if (e.quiet || !e.kind || e.kind === "open" || e.kind === "feature" || e.kind === "fix")
+			continue
 		const t = title(e.type + ":" + e.id)
 		;(t.actions ??= []).push(e)
 	}
@@ -376,27 +378,10 @@ export async function history(
 		"SELECT count(DISTINCT b.user_id) AS n FROM doc.user_list a JOIN doc.user_list b ON a.id=b.remixed_from WHERE a.user_id=? AND b.user_id<>a.user_id AND b.deleted_at IS NULL AND b.visibility='public' GROUP BY a.id",
 	)
 	put("milestone-remix-favorite", Math.max(0, ...remixers.map((r) => Number(r.n))))
-	const fixes = await read<{
-		entity_kind: string
-		tmdb_id: number
-		field: string
-		updated_at: Stamp
-	}>(
-		"SELECT entity_kind,tmdb_id,field,updated_at FROM doc.catalog_correction WHERE member_id=? AND status='approved'",
+	const fixes = await read<CorrectionFact>(
+		"SELECT entity_kind,tmdb_id,target,field,status,report_id,updated_at FROM doc.catalog_correction WHERE member_id=? AND status='live'",
 	)
-	const fixed = (rows: typeof fixes) =>
-		new Set(rows.map((r) => r.entity_kind + ":" + r.tmdb_id)).size
-	put("community-good-catch", fixed(fixes))
-	put(
-		"community-streaming-scout",
-		fixed(fixes.filter((r) => /stream|provider|availability/.test(r.field))),
-	)
-	put("community-episode-expert", fixed(fixes.filter((r) => /episode/.test(r.entity_kind))))
-	put(
-		"milestone-catalog-champion",
-		fixed(fixes) >= 250 &&
-			new Set(fixes.map((r) => new Date(r.updated_at).getUTCFullYear())).size >= 5,
-	)
+	Object.assign(counts, fixCounts(fixes, actions))
 	const incoming = await read<{ follower_id: string; created_at: Stamp }>(
 		"SELECT follower_id,created_at FROM doc.user_follow WHERE followee_id=?",
 	)
