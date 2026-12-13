@@ -1,5 +1,4 @@
-// Handle rules for public profiles, shared by the server (which enforces them) and the handle form (which explains
-// them while someone types). A handle is chosen once and can't be changed.
+// Shared by the handle form and the server. A handle is permanent.
 
 export const HANDLE_MIN = 3
 export const HANDLE_MAX = 30
@@ -59,18 +58,22 @@ const RESERVED_HANDLES = new Set([
 ])
 
 export const normalizeHandle = (handle: unknown) =>
-	typeof handle === "string"
-		? handle.trim().replace(/^@/, "").toLowerCase()
-		: ""
+	typeof handle === "string" ? handle.trim().replace(/^@/, "").toLowerCase() : ""
 
-/** Null when the handle is valid, otherwise why not. */
-export function handleProblem(handle: string): string | null {
+export function handleFormatProblem(handle: string): string | null {
 	if (handle.length < HANDLE_MIN || handle.length > HANDLE_MAX)
 		return `Handles have ${HANDLE_MIN} to ${HANDLE_MAX} characters.`
 	if (!HANDLE.test(handle))
 		return "Use lowercase letters, digits, and underscores, starting with a letter."
-	if (RESERVED_HANDLES.has(handle)) return "That handle is reserved."
 	return null
+}
+
+/** Null when the handle is valid, otherwise why not. */
+export function handleProblem(handle: string): string | null {
+	return (
+		handleFormatProblem(handle) ??
+		(RESERVED_HANDLES.has(handle) ? "That handle is reserved." : null)
+	)
 }
 
 /**
