@@ -29,6 +29,8 @@ import {
 import { getRedisCluster } from "~/utils/cache"
 import { execute, query } from "~/utils/crate"
 import { HISTORY_PERIODS } from "~/domain/leaderboard-history"
+import { monthly } from "../discord/monthly.server"
+import { discordRest } from "../discord/rest.server"
 import { pastTallies, saveValues } from "./history.server"
 
 export interface BoardsSnapshot {
@@ -271,7 +273,15 @@ async function refresh(): Promise<BoardsSnapshot | null> {
 	memory.snapshot = snapshot
 	await client?.set(KEY, JSON.stringify(snapshot), "EX", STORED_SECONDS).catch(report)
 	// History is written by the deployed process holding the lock only; a local run never writes.
-	if (client) await saveValues(snapshot, execute).catch(report)
+	if (client) {
+		await saveValues(snapshot, execute).catch(report)
+		if (isDeployed() && process.env.DISCORD_BOT_TOKEN)
+			void monthly(
+				now,
+				{ query, execute },
+				discordRest({ botToken: process.env.DISCORD_BOT_TOKEN }),
+			).catch(report)
+	}
 	return snapshot
 }
 

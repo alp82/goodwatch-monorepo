@@ -79,6 +79,22 @@ two-line overview, and where to watch in the viewer's country. Buttons: **Where 
 | `/seen` | `title` | Logs a watch today. Confirms with **Undo**. |
 | `/unlink` | none | Removes the link after a confirmation. |
 
+### Monthly leaderboards
+
+Managers can select **Post in this channel** under `/setup leaderboard` in a server text or announcement channel.
+**Turn off** clears the destination. The bot needs View Channel, Send Messages and Embed Links there. Enable the
+Server Members Intent for [List Guild Members](https://docs.discord.com/developers/resources/guild#list-guild-members).
+The same membership check protects badge shares when linked block relationships exist.
+
+The deployed hourly leaderboard refresh reads the previous complete UTC month from `leaderboard_value`, including
+on the first run after setup. It intersects current guild membership with active links and excludes both ends of
+in-server blocks. Each category needs ten public, named, eligible members. A single embed shows three leaders per
+qualifying category. No handles are mentioned as Discord users.
+
+Deploy the `discord_leaderboard_month` schema first and register the updated commands after webapp deployment.
+The worker claims each guild and month once, including suppressed small groups. It retries failed reads on later
+refreshes. A crash or uncertain send after the claim can skip a post. Never clear a claim to retry automatically.
+
 ### `/profile`
 
 `/profile` shows the member's own profile card: "@handle on GoodWatch", the card image, **Open on GoodWatch**, and
@@ -116,7 +132,7 @@ A guest who runs a member command gets a short explanation and the **Link GoodWa
 
 | Command | Options | Answer |
 |---|---|---|
-| `/setup` | `country`, `services` | Saves the server's country and streaming services. Later it also takes the channel for weekly posts. |
+| `/setup` | `country`, `service`, `leaderboard` | Saves the server’s country and services, enables monthly posts here or turns them off. |
 
 `default_member_permissions` hides `/setup` from people without the Manage Server permission. Server admins can grant a
 command to anyone in their Integrations settings, so the handler also checks the Manage Server bit in the interaction's

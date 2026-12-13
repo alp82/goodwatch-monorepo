@@ -99,6 +99,7 @@ export interface Interaction {
 	authorizing_integration_owners?: Record<string, string>
 	app_permissions?: string
 	channel_id?: string
+	channel?: { type: number }
 	message?: { flags?: number; id?: string; components?: Component[] }
 	user?: { id: string; username?: string; global_name?: string }
 	member?: {
@@ -141,7 +142,7 @@ export interface Dependencies extends PlaceDependencies {
 		args: Parameters<typeof readGuestTool>[3],
 	) => Promise<Record<string, unknown>>
 
-	saveGuild?: (settings: GuildSettings) => Promise<boolean>
+	saveGuild?: (settings: GuildSettings, changeChannel?: boolean) => Promise<boolean>
 	guildAvailable?: () => boolean
 	countries?: () => Promise<{ code: string; name: string }[]>
 	read: typeof readGuestTool
@@ -209,7 +210,8 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 			: data
 	},
 	getGuild: async (id) => (await import("./guild.server.ts")).getGuildSettings(id),
-	saveGuild: async (settings) => (await import("./guild.server.ts")).saveGuildSettings(settings),
+	saveGuild: async (settings, changeChannel) =>
+		(await import("./guild.server.ts")).saveGuildSettings(settings, changeChannel),
 	guildAvailable: guildSettingsAvailable,
 	countries: async () => (await import("../countries.server.ts")).getCountries({}),
 	read: async (...args) => (await import("../mcp/guest.server.ts")).readGuestTool(...args),

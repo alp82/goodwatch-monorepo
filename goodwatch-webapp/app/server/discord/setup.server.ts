@@ -5,11 +5,7 @@ import type { Dependencies, Interaction } from "./router.server.ts"
 import { within } from "./respond.server.ts"
 export function canManageGuild(interaction: Interaction): boolean {
 	const permissions = interaction.member?.permissions
-	if (
-		!interaction.guild_id ||
-		typeof permissions !== "string" ||
-		!/^\d+$/.test(permissions)
-	)
+	if (!interaction.guild_id || typeof permissions !== "string" || !/^\d+$/.test(permissions))
 		return false
 	try {
 		return (BigInt(permissions) & (BigInt(32) | BigInt(8))) !== BigInt(0)
@@ -17,18 +13,11 @@ export function canManageGuild(interaction: Interaction): boolean {
 		return false
 	}
 }
-export const setupUnavailable = () =>
-	textCard("Server setup isn't available yet.")
+export const setupUnavailable = () => textCard("Server setup isn't available yet.")
 type SetupDeps = Required<
-	Pick<
-		Dependencies,
-		"getGuild" | "saveGuild" | "guildAvailable" | "countries" | "read"
-	>
+	Pick<Dependencies, "getGuild" | "saveGuild" | "guildAvailable" | "countries" | "read">
 >
-export async function setupAutocomplete(
-	interaction: Interaction,
-	deps: SetupDeps,
-) {
+export async function setupAutocomplete(interaction: Interaction, deps: SetupDeps) {
 	if (!canManageGuild(interaction)) return []
 	const focused = interaction.data?.options?.find((o) => o.focused)
 	const query = String(focused?.value ?? "")
@@ -41,20 +30,11 @@ export async function setupAutocomplete(
 			.slice(0, 25)
 			.map((c) => ({ name: discordText(c.name).slice(0, 100), value: c.code }))
 	if (focused?.name !== "service") return []
-	const selected = interaction.data?.options?.find(
-		(o) => o.name === "country",
-	)?.value
+	const selected = interaction.data?.options?.find((o) => o.name === "country")?.value
 	const guild = await deps.getGuild(interaction.guild_id!)
-	const country = String(
-		selected ?? guild?.country ?? localeCountry(interaction.locale),
-	)
+	const country = String(selected ?? guild?.country ?? localeCountry(interaction.locale))
 	if (!countries.some((c) => c.code === country)) return []
-	const filters = await deps.read(
-		{ country },
-		"https://goodwatch.app",
-		"get_discover_filters",
-		{},
-	)
+	const filters = await deps.read({ country }, "https://goodwatch.app", "get_discover_filters", {})
 	return ((filters.providers ?? []) as { id: number; name: string }[])
 		.filter((p) => p.name.toLowerCase().includes(query))
 		.slice(0, 25)
@@ -75,8 +55,24 @@ export async function setup(interaction: Interaction, deps: SetupDeps) {
 			o.value === undefined ? undefined : String(o.value),
 		]),
 	)
-	const country =
-		options.country ?? existing?.country ?? localeCountry(interaction.locale)
+	const country = options.country ?? existing?.country ?? localeCountry(interaction.locale)
+	// Let an admin stop posts even when the streaming catalog is unavailable.
+	if (options.leaderboard === "off" && !options.country && !options.service) {
+		if (
+			!existing ||
+			!(await deps.saveGuild(
+				{
+					...existing,
+					digest_channel_id: null,
+					updated_by: interaction.member?.user?.id ?? interaction.user!.id,
+					updated_at: Date.now(),
+				},
+				true,
+			))
+		)
+			return setupUnavailable()
+		return textCard("Monthly leaderboard posts are off.")
+	}
 	const countries = await deps.countries()
 	if (!countries.some((c) => c.code === country))
 		return textCard("Choose a supported country from /setup autocomplete.")
@@ -97,13 +93,21 @@ export async function setup(interaction: Interaction, deps: SetupDeps) {
 		services = services.filter((id) => String(id) !== action.split(":")[2])
 	if (options.service) {
 		const provider = providers.find((p) => String(p.id) === options.service)
-		if (!provider)
-			return textCard(
-				"Choose a service from /setup autocomplete for this country.",
-			)
+		if (!provider) return textCard("Choose a service from /setup autocomplete for this country.")
 		services = [...new Set([...services, provider.id])]
 	}
+	let channel = existing?.digest_channel_id ?? null
+	if (options.leaderboard === "here") {
+		if (
+			!interaction.channel_id ||
+			!/^\d+$/.test(interaction.channel_id) ||
+			(interaction.channel && ![0, 5].includes(interaction.channel.type))
+		)
+			return textCard("Run /setup in a server text channel.")
+		channel = interaction.channel_id
+	} else if (options.leaderboard === "off") channel = null
 	const changed =
+		options.leaderboard ||
 		options.country ||
 		options.service ||
 		action === "setup:clear" ||
@@ -112,35 +116,25 @@ export async function setup(interaction: Interaction, deps: SetupDeps) {
 		guild_id: guildId,
 		country,
 		service_ids: services,
-		digest_channel_id: existing?.digest_channel_id ?? null,
+		digest_channel_id: channel,
 		updated_by: interaction.member?.user?.id ?? interaction.user!.id,
 		updated_at: Date.now(),
 	}
-	if (changed && !(await deps.saveGuild(settings))) return setupUnavailable()
-	const page = /^setup:page:\d+$/.test(action)
-		? Number(action.split(":")[2])
-		: 0
-	const start =
-		Math.min(page, Math.max(0, Math.ceil(services.length / 15) - 1)) * 15
+	if (changed && !(await deps.saveGuild(settings, !!options.leaderboard))) return setupUnavailable()
+	const page = /^setup:page:\d+$/.test(action) ? Number(action.split(":")[2]) : 0
+	const start = Math.min(page, Math.max(0, Math.ceil(services.length / 15) - 1)) * 15
 	const components: Component[] = [
 		{
 			type: 10,
-			content: `## Server setup\nCountry: ${
+			content: `## Server setup\nMonthly leaderboard: ${!channel ? "Off" : channel === interaction.channel_id ? "In this channel" : "In another channel"}\nCountry: ${
 				countries.find((c) => c.code === country)?.name
 			} (${country})\n${
-				services.length
-					? `Services: ${services.length}`
-					: "Using every service in this country."
-			}${
-				!existing && !changed
-					? "\nRun /setup with a country or service to save settings."
-					: ""
-			}`,
+				services.length ? `Services: ${services.length}` : "Using every service in this country."
+			}${!existing && !changed ? "\nRun /setup with a country or service to save settings." : ""}`,
 		},
 	]
 	for (const id of services.slice(start, start + 15)) {
-		const name =
-			providers.find((p) => p.id === id)?.name ?? "unavailable service"
+		const name = providers.find((p) => p.id === id)?.name ?? "unavailable service"
 		components.push({
 			type: 1,
 			components: [

@@ -49,7 +49,7 @@ export function defineCommands() {
 		})),
 		{
 			name: "setup",
-			description: "Set this server's country and streaming services",
+			description: "Set this server's country, services and monthly leaderboard",
 			default_member_permissions: "32",
 			options: [
 				{
@@ -64,6 +64,10 @@ export function defineCommands() {
 					type: 3,
 					autocomplete: true,
 				},
+				option("leaderboard", "Monthly public leaderboard for linked server members", [
+					{ name: "Post in this channel", value: "here" },
+					{ name: "Turn off", value: "off" },
+				]),
 			],
 		},
 		{

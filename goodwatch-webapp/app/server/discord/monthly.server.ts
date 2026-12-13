@@ -1,0 +1,144 @@
+import {
+	amount,
+	CATEGORIES,
+	everyoneBoard,
+	rangeOf,
+	type BoardMember,
+	type Tally,
+} from "../../domain/leaderboards.ts"
+import type { query } from "../../utils/crate"
+import { pastTallies } from "../leaderboards/history.server.ts"
+import { publicVisibility, roster } from "./audience.server.ts"
+import { AMBER } from "./cards.ts"
+import type { discordRest } from "./rest.server.ts"
+
+export type Database = {
+	query: typeof query
+	execute: (sql: string, args: (string | Date)[]) => Promise<{ rowcount?: number }>
+}
+type Rest = ReturnType<typeof discordRest>
+type Guild = { guild_id: string; digest_channel_id: string }
+type Link = {
+	user_id: string
+	discord_user_id: string
+	handle: string | null
+	visibility: string | null
+}
+type Block = { blocker_id: string; blocked_id: string }
+
+// Keep unranked and opted-out members in the audience for block checks. A block in either
+// direction excludes both names, including on Lists. Never infer membership from past bot activity.
+async function audience(ids: Set<string>, read: Database["query"]) {
+	const members = new Map<string, BoardMember>()
+	const discordIds = [...ids]
+	for (let i = 0; i < discordIds.length; i += 500) {
+		const batch = discordIds.slice(i, i + 500)
+		const links = await read<Link>(
+			`SELECT l.user_id,l.discord_user_id,p.handle,s.value AS visibility
+ FROM doc.user_discord_link l
+ LEFT JOIN doc.user_profile p ON p.user_id=l.user_id AND p.deleted_at IS NULL
+ LEFT JOIN doc.user_setting s ON s.user_id=l.user_id AND s.key='profile_visibility'
+ WHERE l.deleted_at IS NULL AND l.discord_user_id IN (${batch.map(() => "?")}) LIMIT 500`,
+			batch,
+		)
+		for (const row of links) {
+			if (!ids.has(row.discord_user_id) || members.has(row.user_id))
+				throw new Error("Ambiguous Discord link")
+			members.set(row.user_id, {
+				id: row.user_id,
+				handle: row.handle,
+				visibility: publicVisibility(row.visibility),
+			})
+		}
+	}
+	const hidden = new Set<string>()
+	const users = [...members.keys()]
+	for (let i = 0; i < users.length; i += 500) {
+		const batch = users.slice(i, i + 500)
+		const blocks = await read<Block>(
+			`SELECT blocker_id,blocked_id FROM doc.user_block WHERE blocker_id IN (${batch.map(() => "?")}) LIMIT 100000`,
+			batch,
+		)
+		if (blocks.length >= 100000) throw new Error("Incomplete block list")
+		for (const { blocker_id, blocked_id } of blocks) {
+			if (members.has(blocked_id)) {
+				hidden.add(blocker_id)
+				hidden.add(blocked_id)
+			}
+		}
+	}
+	return { members, hidden, viewer: { kind: "guest" as const, id: null } }
+}
+
+function podium(start: number, tally: Tally, rules: Awaited<ReturnType<typeof audience>>) {
+	const month = new Date(start).toLocaleString("en-US", {
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	})
+	const fields = CATEGORIES.flatMap((category) => {
+		const board = everyoneBoard({ ...rules, values: tally[category.key], part: category.part })
+		if (board.state !== "ok") return []
+		const lines = board.rows
+			.slice(0, 3)
+			.map(
+				({ handle, value, rank }) =>
+					`${["🥇", "🥈", "🥉"][rank - 1]} **@${handle}** · ${amount(category, value)}`,
+			)
+		return [{ name: category.tab, value: lines.join("\n"), inline: true }]
+	})
+	if (!fields.length) return null
+	return {
+		allowed_mentions: { parse: [] },
+		embeds: [
+			{
+				color: AMBER,
+				title: `${month} · GoodWatch podium`,
+				url: "https://goodwatch.app/community/leaderboards",
+				fields,
+				footer: { text: "This server · Public results only · UTC" },
+			},
+		],
+	}
+}
+
+// Called by the deployed hourly snapshot worker. Read only saved hand-counted results for the
+// last complete month. The anti-join saves API calls; only the primary-key insert authorizes a send.
+export async function monthly(now: number, db: Database, rest: Rest) {
+	const current = rangeOf("month", now).start
+	const start = new Date(rangeOf("month", current - 1).start)
+	const guilds = await db.query<Guild>(
+		`SELECT g.guild_id,g.digest_channel_id FROM doc.discord_guild g
+ LEFT JOIN doc.discord_leaderboard_month m ON m.guild_id=g.guild_id AND m.period_start=?
+ WHERE g.digest_channel_id IS NOT NULL AND m.guild_id IS NULL LIMIT 1000`,
+		[start],
+	)
+	if (!guilds.length) return
+	const [saved] = (await pastTallies("month", current, 1, db.query)) ?? []
+	if (!saved) return
+	for (const { guild_id: guild, digest_channel_id: channel } of guilds) {
+		try {
+			if (!/^\d+$/.test(guild) || !/^\d+$/.test(channel)) continue
+			const target = await rest.request("GET", `/channels/${channel}`, undefined, true, true)
+			if (target?.id !== channel || target.guild_id !== guild || ![0, 5].includes(target.type))
+				continue
+			const ids = await roster(guild, rest)
+			const body = podium(saved.start, saved.tally, await audience(ids, db.query))
+			const [live] = await db.query<Guild>(
+				"SELECT guild_id,digest_channel_id FROM doc.discord_guild WHERE guild_id=?",
+				[guild],
+			)
+			if (live?.digest_channel_id !== channel) continue
+			// A small group is a completed decision too. Never release a claim after a timeout:
+			// the message may already be on Discord even if its response was lost.
+			const claim = await db.execute(
+				"INSERT INTO doc.discord_leaderboard_month (guild_id,period_start,claimed_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT (guild_id,period_start) DO NOTHING",
+				[guild, start],
+			)
+			if (claim.rowcount === 1 && body)
+				await rest.request("POST", `/channels/${channel}/messages`, body, true)
+		} catch {
+			console.warn("Discord monthly leaderboard unavailable for guild", guild)
+		}
+	}
+}

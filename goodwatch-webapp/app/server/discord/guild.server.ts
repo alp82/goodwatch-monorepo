@@ -17,7 +17,7 @@ const cacheOptions = {
 }
 export interface GuildStorage {
 	read: (id: string) => Promise<GuildSettings | null>
-	write: (settings: GuildSettings) => Promise<void>
+	write: (settings: GuildSettings, changeChannel: boolean) => Promise<void>
 	cached: (id: string, target: () => Promise<GuildSettings | null>) => Promise<GuildSettings | null>
 	reset: (id: string) => Promise<boolean>
 	log: (line: string) => void
@@ -34,7 +34,7 @@ const runtime: GuildStorage = {
 			)[0] ?? null
 		)
 	},
-	write: async (s) => {
+	write: async (s, changeChannel) => {
 		const { execute } = await import("../../utils/crate")
 		const args = [
 			s.guild_id,
@@ -50,7 +50,7 @@ const runtime: GuildStorage = {
 		if (!result.rowcount) {
 			await execute(
 				insert +
-					`UPDATE SET country=excluded.country,service_ids=excluded.service_ids,digest_channel_id=excluded.digest_channel_id,updated_by=excluded.updated_by,updated_at=excluded.updated_at`,
+					`UPDATE SET country=excluded.country,service_ids=excluded.service_ids,${changeChannel ? "digest_channel_id=excluded.digest_channel_id," : ""}updated_by=excluded.updated_by,updated_at=excluded.updated_at`,
 				args,
 			)
 			return
@@ -117,10 +117,10 @@ export function createGuildStore(storage: GuildStorage) {
 				return null
 			}
 		},
-		save: async (settings: GuildSettings): Promise<boolean> => {
+		save: async (settings: GuildSettings, changeChannel = false): Promise<boolean> => {
 			try {
 				const written = await within(
-					storage.write(settings).then(() => true),
+					storage.write(settings, changeChannel).then(() => true),
 					2000,
 					false,
 				)

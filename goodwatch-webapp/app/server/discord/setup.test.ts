@@ -2,11 +2,7 @@ import "../title-filter/test-alias.ts"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { canManageGuild, setup, setupAutocomplete } from "./setup.server.ts"
-import {
-	createGuildStore,
-	type GuildSettings,
-	type GuildStorage,
-} from "./guild.server.ts"
+import { createGuildStore, type GuildSettings, type GuildStorage } from "./guild.server.ts"
 import { resolveViewerPlace } from "./place.server.ts"
 import { routeInteraction, type Interaction } from "./router.server.ts"
 const guild: GuildSettings = {
@@ -57,24 +53,9 @@ function fixture() {
 }
 test("permission parsing accepts Manage Server and Administrator, including large bitfields", () => {
 	for (const permissions of ["32", "8", "40", "9007199254741024"])
-		assert.equal(
-			canManageGuild({ ...interaction, member: { permissions } }),
-			true,
-		)
-	for (const permissions of [
-		undefined,
-		"0",
-		"16",
-		"invalid",
-		"-1",
-		"0x20",
-		"32.0",
-		"",
-	])
-		assert.equal(
-			canManageGuild({ ...interaction, member: { permissions } }),
-			false,
-		)
+		assert.equal(canManageGuild({ ...interaction, member: { permissions } }), true)
+	for (const permissions of [undefined, "0", "16", "invalid", "-1", "0x20", "32.0", ""])
+		assert.equal(canManageGuild({ ...interaction, member: { permissions } }), false)
 	assert.equal(canManageGuild({ ...interaction, guild_id: undefined }), false)
 })
 test("Remove and Clear re-check permissions at the router and handler", async () => {
@@ -96,10 +77,7 @@ test("Remove and Clear re-check permissions at the router and handler", async ()
 		assert.match(JSON.stringify(response), /Manage Server/)
 		assert.equal(f.writes.length, 0)
 		await setup({ ...interaction, type: 3, data: { custom_id } }, f.deps)
-		assert.deepEqual(
-			f.writes[0].service_ids,
-			custom_id.endsWith("clear") ? [] : [9],
-		)
+		assert.deepEqual(f.writes[0].service_ids, custom_id.endsWith("clear") ? [] : [9])
 	}
 })
 test("country order uses member, guild, locale, fallback and preserves services", async () => {
@@ -111,10 +89,10 @@ test("country order uses member, guild, locale, fallback and preserves services"
 		country: "GB",
 		services: [10],
 	})
-	assert.deepEqual(
-		await resolveViewerPlace(interaction, { getGuild: deps.getGuild }),
-		{ country: "DE", services: [8, 9] },
-	)
+	assert.deepEqual(await resolveViewerPlace(interaction, { getGuild: deps.getGuild }), {
+		country: "DE",
+		services: [8, 9],
+	})
 	assert.deepEqual(
 		await resolveViewerPlace(
 			{ ...interaction, guild_id: undefined },
@@ -122,17 +100,11 @@ test("country order uses member, guild, locale, fallback and preserves services"
 		),
 		{ country: "FR" },
 	)
-	assert.deepEqual(
-		await resolveViewerPlace({ type: 2, locale: "unknown" }, {}),
-		{ country: "US" },
-	)
+	assert.deepEqual(await resolveViewerPlace({ type: 2, locale: "unknown" }, {}), { country: "US" })
 })
 test("setup shows settings, adds services once, validates and prunes on country change", async () => {
 	const f = fixture()
-	assert.match(
-		JSON.stringify(await setup(interaction, f.deps)),
-		/Remove Netflix/,
-	)
+	assert.match(JSON.stringify(await setup(interaction, f.deps)), /Remove Netflix/)
 	assert.equal(f.writes.length, 0)
 	await setup(
 		{
@@ -147,21 +119,13 @@ test("setup shows settings, adds services once, validates and prunes on country 
 		f.deps,
 	)
 	assert.deepEqual(f.writes[0].service_ids, [8, 10])
-	await setup(
-		{ ...interaction, data: { options: [{ name: "service", value: "10" }] } },
-		f.deps,
-	)
+	await setup({ ...interaction, data: { options: [{ name: "service", value: "10" }] } }, f.deps)
 	assert.deepEqual(f.writes[1].service_ids, [8, 10])
 	assert.equal(f.writes[1].updated_by, "admin")
-	await setup(
-		{ ...interaction, data: { options: [{ name: "service", value: "999" }] } },
-		f.deps,
-	)
+	await setup({ ...interaction, data: { options: [{ name: "service", value: "999" }] } }, f.deps)
 	assert.equal(f.writes.length, 2)
 	assert.match(
-		JSON.stringify(
-			await setup(interaction, { ...f.deps, guildAvailable: () => false }),
-		),
+		JSON.stringify(await setup(interaction, { ...f.deps, guildAvailable: () => false })),
 		/Server setup isn't available yet/,
 	)
 })
@@ -194,10 +158,7 @@ test("autocomplete uses supported countries and the selected country's provider 
 	)
 	assert.deepEqual(f.reads, [{ country: "FR" }])
 	assert.deepEqual(
-		await setupAutocomplete(
-			{ ...interaction, member: { permissions: "0" } },
-			f.deps,
-		),
+		await setupAutocomplete({ ...interaction, member: { permissions: "0" } }, f.deps),
 		[],
 	)
 })
@@ -216,8 +177,7 @@ test("guild cache resets after a write and missing table reads log once and retu
 			events.push("write")
 			stored = s
 		},
-		cached: async (_id, target) =>
-			cached === undefined ? (cached = await target()) : cached,
+		cached: async (_id, target) => (cached === undefined ? (cached = await target()) : cached),
 		reset: async (id) => {
 			assert.equal(id, "guild")
 			events.push("reset")
@@ -259,21 +219,13 @@ test("registration dry-run includes guild-only setup with Manage Server permissi
 	const command = commands.find((c: { name: string }) => c.name === "setup")
 	assert.equal(command.default_member_permissions, "32")
 	assert.deepEqual(command.contexts, [0])
+	assert.equal(command.options[2].name, "leaderboard")
 	assert.deepEqual(command.integration_types, [0])
-	assert.ok(
-		command.options.every((o: { autocomplete: boolean }) => o.autocomplete),
-	)
+	assert.ok(command.options.slice(0, 2).every((o: { autocomplete: boolean }) => o.autocomplete))
 })
 
 test("commands and title buttons share guild country and services, with an all-services note only when needed", async () => {
-	for (const name of [
-		"search",
-		"similar",
-		"person",
-		"hot",
-		"discover",
-		"button",
-	]) {
+	for (const name of ["search", "similar", "person", "hot", "discover", "button"]) {
 		for (const services of [[8], []]) {
 			const readers: { viewer: unknown; args: unknown }[] = []
 			let done!: () => void
@@ -333,8 +285,7 @@ test("commands and title buttons share guild country and services, with an all-s
 			assert.ok([5, 6].includes(response.type), `${name} deferred`)
 			await finished
 			assert.equal(edits.length, 1)
-			for (const reader of readers)
-				assert.deepEqual(reader.viewer, { country: "DE", services })
+			for (const reader of readers) assert.deepEqual(reader.viewer, { country: "DE", services })
 			// /hot isn't filtered by services, so it never names them.
 			assert.equal(
 				/every service in Germany/i.test(JSON.stringify(edits)),
@@ -367,10 +318,7 @@ test("setup autocomplete caps choices and long service lists paginate within com
 	)
 	assert.equal(choices.length, 25)
 	const first = await setup(interaction, deps)
-	const second = await setup(
-		{ ...interaction, type: 3, data: { custom_id: "setup:page:1" } },
-		deps,
-	)
+	const second = await setup({ ...interaction, type: 3, data: { custom_id: "setup:page:1" } }, deps)
 	assert.match(JSON.stringify(first), /setup:remove:1"/)
 	assert.match(JSON.stringify(second), /setup:remove:16"/)
 	assert.equal(f.writes.length, 0)
@@ -483,23 +431,15 @@ test("title cards: members use saved country and guests use guild country", asyn
 				: /Not on a subscription service in Germany/,
 		)
 		assert.deepEqual(reads, [
-			linked
-				? { country: "GB", services: [10] }
-				: { country: "DE", services: [] },
+			linked ? { country: "GB", services: [10] } : { country: "DE", services: [] },
 		])
 		if (linked) {
-			const [top, member] = (
-				edits[0] as { components: { components: unknown[] }[] }
-			).components
+			const [top, member] = (edits[0] as { components: { components: unknown[] }[] }).components
 			assert.match(JSON.stringify(top), /Guest title/)
-			assert.equal(
-				(top as { components: unknown[] }).components.length > 0,
-				true,
-			)
+			assert.equal((top as { components: unknown[] }).components.length > 0, true)
 			assert.match(JSON.stringify(member), /You rated/)
 			assert.match(logs[0], /"viewer":"member"/)
-		} else
-			assert.equal((edits[0] as { components: unknown[] }).components.length, 1)
+		} else assert.equal((edits[0] as { components: unknown[] }).components.length, 1)
 	}
 })
 
@@ -534,4 +474,18 @@ test("member saved services reach discovery reads before guild defaults", async 
 	)
 	await finished
 	assert.deepEqual(reads, [{ country: "GB", services: [10] }])
+})
+test("only managers can enable monthly posts here and turn them off", async () => {
+	const f = fixture()
+	const request = {
+		...interaction,
+		channel_id: "222",
+		data: { options: [{ name: "leaderboard", value: "here" }] },
+	}
+	await setup({ ...request, member: { permissions: "0" } }, f.deps)
+	assert.equal(f.writes.length, 0)
+	assert.match(JSON.stringify(await setup(request, f.deps)), /Monthly leaderboard/)
+	assert.equal(f.writes[0].digest_channel_id, "222")
+	await setup({ ...request, data: { options: [{ name: "leaderboard", value: "off" }] } }, f.deps)
+	assert.equal(f.writes[1].digest_channel_id, null)
 })
