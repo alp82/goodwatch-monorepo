@@ -37,6 +37,8 @@ export type UserSettingsMap = {
 	inbox_list_comment: "on" | "off"
 	inbox_badge: "on" | "off"
 	inbox_available: "on" | "off"
+	/** The Weekly email: off until the member turns it on (Inbox spec, section 5). Members can't set it before #842. */
+	weekly_email: "off" | "weekly"
 }
 
 type StringSetting = { type: "string" }
@@ -68,6 +70,7 @@ export const UserSettingsSchema: Record<keyof UserSettingsMap, SettingType> = {
 	inbox_list_comment: { type: "enum", options: ["on", "off"] },
 	inbox_badge: { type: "enum", options: ["on", "off"] },
 	inbox_available: { type: "enum", options: ["on", "off"] },
+	weekly_email: { type: "enum", options: ["off", "weekly"] },
 } as const
 
 export type UserSettingsSchema = {

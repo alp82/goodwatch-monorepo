@@ -293,11 +293,13 @@ will hold a badge line and an arrival or two. That is the normal state, not an e
 The Weekly email is designed and tried before any member can get it:
 
 1. **Design.** Build the email (content below) and a dry run that renders any member's week to a local HTML file
-   without sending.
-2. **Test sends to the owner only.** A command (`scripts/weekly-email-test.ts`, run by hand against production
-   read-only data) sends the owner's own week to the owner's own account, resolved by account id from the staff list
-   (`FEEDBACK_STAFF_MEMBER_IDS`), never by an address written into code or a ticket. It can be run as often as the
-   owner wants while the design changes.
+   without sending (`goodwatch-webapp/scripts/weekly-email-dry-run.ts`; `--fixture busy|quiet` needs no database).
+2. **Test sends to the owner only.** The owner-only page `/email/weekly-test` on the deployed site shows the owner's
+   last 7 days as the email and **Send it to me** sends exactly that to the owner's own account. The owner is the first
+   id in the staff list (`FEEDBACK_STAFF_MEMBER_IDS`), resolved by account id, never by an address written into code or
+   a ticket; everyone else gets a 404. It can be used as often as the owner wants while the design changes, and it
+   writes no sent log. (A page rather than a script: the sender's credentials exist only on the deployed server, and
+   its image carries no scripts.)
 3. **Approval.** Until the owner approves, the scheduled job doesn't exist, the Settings choice and the bell's footer
    line aren't shown, and `weekly_email` can't be set by members. This is a one-time release gate on an unfinished
    email, not a feature switch: once approved, it ships to everyone at once (I9).
@@ -422,12 +424,17 @@ through Codex. Each slice is a GitHub issue, numbered below.
 
 - `server/inbox/weekly.server.ts` (`weekFor`, `sendWeek`), the email template, the sent log, the one-tap off route
   `routes/email.weekly-off.tsx` with the HMAC token and the `List-Unsubscribe` headers.
-- The dry run to a local file, and `scripts/weekly-email-test.ts` that sends the owner's week to the owner only.
+- The dry run to a local file (`scripts/weekly-email-dry-run.ts`), and the owner-only page `/email/weekly-test` that
+  sends the owner's week to the owner only.
+- `weeklyAudience()` returns the owner alone; `sendWeek` refuses anyone outside it. Members can't set `weekly_email`
+  through `/api/user-settings/set` (only the off link sets it, to `off`).
 - No schedule, no member-facing choice.
 
 ### IN7 (#842): open the Weekly email to members, after the owner approves IN6
 
 - The Wednesday 14:00 job in `entry.server.tsx`, the Settings choice and the bell's footer line.
+- Open the seams IN6 left closed: `weeklyAudience()` reads the members with `weekly_email = weekly`, the job calls
+  `sendWeek(userId, weekKey(now))` for each, and `/api/user-settings/set` accepts `weekly_email`.
 - `telemetry/product-events.ts`: `weekly email switched`, `weekly email sent`. `CONTEXT.md`: Weekly email.
 
 Replies and reactions arrive with Talk slice 6 and share-list comments with Talk slice 8, which call `addLine`. Their

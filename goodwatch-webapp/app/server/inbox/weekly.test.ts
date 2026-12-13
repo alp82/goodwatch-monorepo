@@ -1,0 +1,210 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import type { InboxLineView } from "../../domain/inbox.ts"
+import { weekWindow } from "../../domain/weekly-email.ts"
+import {
+	type SentState,
+	type WeeklyDeps,
+	crateSentLog,
+	ownerId,
+	sendTest,
+	sendWeek,
+	weekFor,
+	weeklyAudience,
+} from "./weekly.server.ts"
+
+const secret = "a-test-secret-that-is-long-enough-000"
+const inWeek = Date.parse("2026-12-12T10:00:00Z")
+const follow: InboxLineView = {
+	id: "follow::2026-12-12",
+	kind: "follow",
+	at: inWeek,
+	unread: true,
+	actors: [{ handle: "ana", avatar: { url: null, color: "amber" } }],
+	handles: ["ana"],
+	total: 1,
+	href: "/u/ana",
+}
+
+function deps({
+	owner,
+	week,
+	...over
+}: Partial<WeeklyDeps> & { owner?: string; week?: InboxLineView[] } = {}) {
+	const sent: {
+		to: string
+		subject: string
+		headers: Record<string, string>
+		html: string
+		text: string
+	}[] = []
+	const log = new Map<string, { state: SentState; lines: number }>()
+	const asked: { userId: string; before: number }[] = []
+	const d: WeeklyDeps = {
+		env: {
+			FEEDBACK_STAFF_MEMBER_IDS: ` ${owner ?? "owner"} , staff-2`,
+			BETTER_AUTH_SECRET: secret,
+		},
+		site: "https://goodwatch.app",
+		now: () => Date.parse("2026-12-13T18:00:00Z"),
+		lines: async (userId, window) => {
+			asked.push({ userId, before: window.end })
+			return week ?? [follow]
+		},
+		address: async (userId) => (userId === "owner" ? "owner-address" : `${userId}-address`),
+		send: async (message) => {
+			sent.push(message)
+		},
+		pause: async () => {},
+		log: {
+			claim: async (userId, week) => {
+				const key = `${userId}:${week}`
+				if (log.has(key)) return false
+				log.set(key, { state: "claimed", lines: 0 })
+				return true
+			},
+			finish: async (userId, week, state, lines) => {
+				log.set(`${userId}:${week}`, { state, lines })
+			},
+		},
+		...over,
+	}
+	return { d, sent, log, asked }
+}
+
+test("the owner is the first id in the staff list; no list, no owner", () => {
+	assert.equal(ownerId({ FEEDBACK_STAFF_MEMBER_IDS: " a , b" }), "a")
+	assert.equal(ownerId({ FEEDBACK_STAFF_MEMBER_IDS: "" }), null)
+	assert.equal(ownerId({}), null)
+})
+
+test("until #842 the Weekly email reaches only the owner", async () => {
+	const { d } = deps()
+	assert.deepEqual(await weeklyAudience(d), ["owner"])
+	assert.deepEqual(await weeklyAudience({ ...d, env: {} }), [])
+})
+
+test("a week is sent once: claimed in the sent log, then marked sent with its line count", async () => {
+	const { d, sent, log } = deps()
+	assert.equal(await sendWeek("owner", "2026-W51", d), "sent")
+	assert.equal(sent.length, 1)
+	assert.equal(sent[0].to, "owner-address")
+	assert.deepEqual(log.get("owner:2026-W51"), { state: "sent", lines: 1 })
+	assert.equal(await sendWeek("owner", "2026-W51", d), "already")
+	assert.equal(sent.length, 1)
+})
+
+test("the mail carries one-click List-Unsubscribe headers signed for that member", async () => {
+	const { d, sent } = deps()
+	await sendWeek("owner", "2026-W51", d)
+	const [message] = sent
+	assert.equal(message.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
+	const url = /<(https:[^>]+)>/.exec(message.headers["List-Unsubscribe"])?.[1] as string
+	assert.equal(new URL(url).searchParams.get("u"), "owner")
+	assert.ok(message.html.includes(url.replace(/&/g, "&amp;")))
+	assert.equal(message.subject, "ana followed you")
+})
+
+test("an empty week is logged as empty and nothing is sent", async () => {
+	const { d, sent, log } = deps({ week: [{ ...follow, at: Date.parse("2026-12-01T10:00:00Z") }] })
+	assert.equal(await sendWeek("owner", "2026-W51", d), "empty")
+	assert.equal(sent.length, 0)
+	assert.deepEqual(log.get("owner:2026-W51"), { state: "empty", lines: 0 })
+})
+
+test("the week's lines are read up to the end of the week, through the Inbox reader", async () => {
+	const { d, asked } = deps()
+	await sendWeek("owner", "2026-W51", d)
+	assert.deepEqual(asked, [
+		{ userId: "owner", before: (weekWindow("2026-W51") as { end: number }).end },
+	])
+})
+
+test("a failed send is retried once, then logged as failed", async () => {
+	let tries = 0
+	const flaky = deps({
+		send: async () => {
+			tries++
+			if (tries === 1) throw new Error("SMTP down")
+		},
+	})
+	assert.equal(await sendWeek("owner", "2026-W51", flaky.d), "sent")
+	assert.equal(tries, 2)
+	tries = 0
+	const down = deps({
+		send: async () => {
+			tries++
+			throw new Error("SMTP down")
+		},
+	})
+	assert.equal(await sendWeek("owner", "2026-W51", down.d), "failed")
+	assert.equal(tries, 2)
+	assert.equal(down.log.get("owner:2026-W51")?.state, "failed")
+})
+
+test("nobody outside the audience gets a week, and nothing is claimed for them", async () => {
+	const { d, sent, log } = deps()
+	assert.equal(await sendWeek("staff-2", "2026-W51", d), "not-in-audience")
+	assert.equal(await sendWeek("member", "2026-W51", d), "not-in-audience")
+	assert.equal(sent.length, 0)
+	assert.equal(log.size, 0)
+})
+
+test("a member without a confirmed address is logged as failed, never sent", async () => {
+	const { d, sent, log } = deps({ address: async () => null })
+	assert.equal(await sendWeek("owner", "2026-W51", d), "failed")
+	assert.equal(sent.length, 0)
+	assert.equal(log.get("owner:2026-W51")?.state, "failed")
+})
+
+test("the owner's test sends the last 7 days to the owner only, without the sent log, as often as asked", async () => {
+	const { d, sent, log, asked } = deps()
+	assert.deepEqual(await sendTest("owner", d), { sent: true, subject: "ana followed you" })
+	assert.deepEqual(await sendTest("owner", d), { sent: true, subject: "ana followed you" })
+	assert.equal(sent.length, 2)
+	assert.ok(sent.every((m) => m.to === "owner-address"))
+	assert.equal(log.size, 0)
+	assert.equal(asked[0].before, d.now())
+	await assert.rejects(sendTest("staff-2", d), /owner/)
+	await assert.rejects(sendTest("member", d), /owner/)
+	assert.equal(sent.length, 2)
+	const quiet = deps({ week: [] })
+	assert.deepEqual(await sendTest("owner", quiet.d), { sent: false, reason: "empty" })
+	assert.equal(quiet.sent.length, 0)
+})
+
+test("a dry run renders any member's week without sending or logging", async () => {
+	const { d, sent, log } = deps()
+	const week = await weekFor("member", weekWindow("2026-W51") as { start: number; end: number }, d)
+	assert.ok(week)
+	assert.match(week.email.html, /Your week on GoodWatch/)
+	assert.equal(sent.length, 0)
+	assert.equal(log.size, 0)
+	assert.equal(await weekFor("member", { start: 0, end: 1 }, deps({ week: [] }).d), null)
+})
+
+test("the sent log claims a week with an insert that does nothing on conflict", async () => {
+	const statements: [string, unknown[]][] = []
+	let rowcount = 1
+	const log = crateSentLog(async (sql, args) => {
+		statements.push([sql, args])
+		return { rowcount }
+	})
+	assert.equal(await log.claim("me", "2026-W51"), true)
+	rowcount = 0
+	assert.equal(await log.claim("me", "2026-W51"), false)
+	assert.match(
+		statements[0][0],
+		/^INSERT INTO doc\.user_weekly_email .*ON CONFLICT \(user_id, week\) DO NOTHING$/,
+	)
+	assert.deepEqual(statements[0][1], ["me", "2026-W51"])
+	await log.finish("me", "2026-W51", "sent", 3)
+	assert.match(
+		statements[2][0],
+		/^UPDATE doc\.user_weekly_email SET state = \?, lines = \?, sent_at = \? WHERE user_id = \? AND week = \?$/,
+	)
+	assert.deepEqual(statements[2][1].slice(0, 2), ["sent", 3])
+	assert.ok(statements[2][1][2] instanceof Date)
+	await log.finish("me", "2026-W52", "failed", 0)
+	assert.equal(statements[3][1][2], null)
+})

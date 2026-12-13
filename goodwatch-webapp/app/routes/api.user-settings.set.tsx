@@ -113,6 +113,12 @@ export const action: ActionFunction = analyticsAction(async ({ request }: Action
 			{ error: "Use /api/profile/settings" },
 			{ status: 400, headers: { "Cache-Control": "no-store" } },
 		)
+	// The Weekly email choice opens to members once the owner approves the email (#842); its off link sets it itself.
+	if (settings && typeof settings === "object" && "weekly_email" in settings)
+		return json(
+			{ error: "The weekly email can't be turned on yet" },
+			{ status: 400, headers: { "Cache-Control": "no-store" } },
+		)
 	return await setUserSettings({
 		...params,
 		user_id,
