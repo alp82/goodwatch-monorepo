@@ -91,6 +91,9 @@ const PUBLISHED = new Set(["live", "held", "hidden"])
 
 export const REPLIES_KEY = "talk_replies"
 
+/** How long past its hold a shouting post waits before the minute job assumes its timer was lost. */
+const LOST_TIMER_MS = 60_000
+
 function missing(): never {
 	return fail(404, "Not found")
 }
@@ -891,12 +894,14 @@ export function createTalkStore(deps: TalkDeps) {
 			return { replies: value }
 		},
 
-		/** The minute job: posts held by an unanswered check get it again; shouting holds past their time go live. */
+		/** The minute job: posts held by an unanswered check get it again; shouting holds whose timer was lost go live. */
 		async retryHeld() {
 			const { posts, reviews } = await repo.held()
 			for (const row of posts) {
 				if (row.hidden_by === "shout") {
-					if (deps.now() - (row.hidden_at ?? row.created_at) >= SHOUT_HOLD_MS)
+					// The posting process's own timer frees it after SHOUT_HOLD_MS; this only picks up a timer a restart lost,
+					// so the two never release (and announce) the same post.
+					if (deps.now() - (row.hidden_at ?? row.created_at) >= SHOUT_HOLD_MS + LOST_TIMER_MS)
 						await releaseShout(row.id)
 					continue
 				}

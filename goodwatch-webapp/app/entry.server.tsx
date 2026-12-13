@@ -113,8 +113,8 @@ if (processRole() !== "search") startBoardsRefresh()
 // The recap's catalog trope counts, warmed in the background on a deployed server (see recap/trope-counts.server.ts).
 if (processRole() !== "search") startTropeCountsWarm()
 if (processRole() !== "search") startBadgeRefresh()
-if (processRole() !== "search") startTalkJobs()
 else installBadgeJournal()
+if (processRole() !== "search") startTalkJobs()
 // Inbox lines are kept a year: a daily delete on a deployed page server (see inbox/lines.server.ts).
 if (processRole() !== "search") startInboxUpkeep()
 // While the process is overloaded, anonymous page requests from clients that never ran the site's scripts get a short

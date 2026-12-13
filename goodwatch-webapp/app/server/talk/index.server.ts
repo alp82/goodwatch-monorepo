@@ -10,6 +10,7 @@ import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { execute } from "~/utils/crate"
 import { jevReader } from "./check.server"
 import { emitTalkActivity } from "./events.server"
+import { talkTick } from "./jobs"
 import { repo } from "./repo.server"
 import { type Sql, createTalkReports } from "./reports.server"
 import { createTalkStore } from "./store.server"
@@ -66,7 +67,7 @@ export const talk = createTalkStore({
 /** When Talk launched: web reviews written before it go live after the check, later ones wait as imports. */
 export const TALK_LAUNCHED_AT = Date.parse("2026-12-14T00:00:00Z")
 
-/** The page role's minute job: held posts get the check again; reviews without a Talk row are adopted. */
+/** The page role's jobs (jobs.ts): held posts get the check again each minute; reviews without a Talk row are adopted hourly. */
 export function startTalkJobs() {
 	if (
 		process.env.NODE_ENV !== "production" ||
@@ -74,12 +75,25 @@ export function startTalkJobs() {
 	)
 		return
 	let running = false
+	const claim = async (key: string, seconds: number) => {
+		const { getRedisCluster, withRedisDeadline } = await import("~/utils/cache")
+		const redis = getRedisCluster()
+		// Without Valkey every process runs the slot: a duplicate check beats posts that stay held.
+		if (!redis) return true
+		return Boolean(
+			await withRedisDeadline(redis.set(key, "1", "EX", seconds, "NX")).catch(() => "OK"),
+		)
+	}
 	const tick = async () => {
 		if (running) return
 		running = true
 		try {
-			await talk.retryHeld()
-			await talk.adoptReviews(TALK_LAUNCHED_AT)
+			await talkTick({
+				claim,
+				now: Date.now,
+				retryHeld: () => talk.retryHeld(),
+				adopt: () => talk.adoptReviews(TALK_LAUNCHED_AT),
+			})
 		} catch (error) {
 			console.warn("[talk] job failed, will retry", error instanceof Error ? error.message : error)
 		} finally {

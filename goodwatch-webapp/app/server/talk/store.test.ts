@@ -108,6 +108,19 @@ test("It isn't a spoiler undoes the check's cover and records it; a staff cover 
 	await assert.rejects(talk.setSpoiler(ana, r.target, true), status(404))
 })
 
+test("the minute job leaves a shouting hold to its own timer, and frees one whose timer was lost", async () => {
+	const w = world({ answers: { dig: 0.1, spoiler: 0, spam: 0 } })
+	const talk = await store(w)
+	const r = await talk.post(me, { place: dune, text: "THIS IS THE BEST MOVIE EVER MADE PERIOD" })
+	assert.ok(r.ok && r.state === "held")
+	w.clock += 10_000
+	await talk.retryHeld()
+	assert.equal([...w.posts.values()][0].state, "held")
+	w.clock += 120_000
+	await talk.retryHeld()
+	assert.equal([...w.posts.values()][0].state, "live")
+})
+
 test("an unanswered check holds the post for its author; the minute job answers it later", async () => {
 	const w = world({ answers: "down" })
 	const talk = await store(w)
