@@ -94,5 +94,16 @@ export async function restoreTitleMark(
 				previous: row?.score ?? null,
 			},
 		])
+	if (result.rowcount && mark !== "score" && db.execute === execute)
+		await recordBadgeActivity(user_id, [
+			{
+				kind: "mark",
+				source: mark === "want_to_see" ? "wishlist" : mark,
+				type: media_type,
+				id: tmdb_id,
+				at: +now,
+				added: !!value,
+			},
+		])
 	return result.rowcount ? "restored" : "changed"
 }

@@ -1,3 +1,5 @@
+import { badgeAction } from "~/utils/badge-action"
+import { parseTitleKey } from "~/utils/title-key"
 import useLocale from "~/utils/locale"
 import { mediaLanguageUrl } from "~/utils/media-presentation"
 // The Watch next page's state and data. The sort, the picks, and On my services live in the URL (`sort=waiting&
@@ -5,12 +7,7 @@ import { mediaLanguageUrl } from "~/utils/media-presentation"
 // titles passed over with Not tonight live only in this visit. Members read /api/watch-next with GET; a guest's
 // Wishlist and ratings live in their browser, so guests POST their guest progress to the same URL.
 import { useSearchParams } from "@remix-run/react"
-import {
-	keepPreviousData,
-	useQueries,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query"
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { timeOf } from "./labels"
 import { type WatchNextChoice, watchNextChoiceOf } from "~/domain/watch-next"
@@ -33,10 +30,7 @@ export const choiceFromParams = watchNextChoiceOf
 export type PageChoice = WatchNextChoice & { time?: number | null }
 
 /** The choice a page's URL carries. `movies`: the page is My movies, which also reads the time. */
-export const pageChoiceOf = (
-	params: URLSearchParams,
-	movies: boolean,
-): PageChoice =>
+export const pageChoiceOf = (params: URLSearchParams, movies: boolean): PageChoice =>
 	movies
 		? { ...choiceFromParams(params), time: timeOf(params.get("time")) }
 		: choiceFromParams(params)
@@ -44,8 +38,7 @@ export const pageChoiceOf = (
 /** The page URL's parameters for a choice, keeping any others. */
 function choiceToParams(choice: PageChoice, current: URLSearchParams) {
 	const params = new URLSearchParams(current)
-	for (const key of ["sort", "moods", "themes", "styles", "taste", "services"])
-		params.delete(key)
+	for (const key of ["sort", "moods", "themes", "styles", "taste", "services"]) params.delete(key)
 	if (choice.sort) params.set("sort", choice.sort)
 	if (choice.moods.length) params.set("moods", choice.moods.join(","))
 	if (choice.themes.length) params.set("themes", choice.themes.join(","))
@@ -125,18 +118,16 @@ export function useWatchNext(
 	const viewer = user?.id ?? "guest"
 
 	const result = useQuery<WatchNext>({
-		queryKey: [
-			...watchNextQueryKey,
-			viewer,
-			locale.language,
-			query,
-			guest ? interactions : null,
-		],
+		queryKey: [...watchNextQueryKey, viewer, locale.language, query, guest ? interactions : null],
 		queryFn: () =>
 			request<WatchNext>("/api/watch-next", query, guest ? interactions : null, locale.language),
 		enabled: !loading,
 		initialData:
-			!guest && initial.data && query === initial.query && (!initial.data.hero?.presentation || initial.data.hero.presentation.language === locale.language)
+			!guest &&
+			initial.data &&
+			query === initial.query &&
+			(!initial.data.hero?.presentation ||
+				initial.data.hero.presentation.language === locale.language)
 				? initial.data
 				: undefined,
 		placeholderData: keepPreviousData,
@@ -148,11 +139,7 @@ export function useWatchNext(
 	const setChoice = useCallback(
 		(next: Partial<PageChoice>) =>
 			setParams(
-				(current) =>
-					choiceToParams(
-						{ ...pageChoiceOf(current, movies), ...next },
-						current,
-					),
+				(current) => choiceToParams({ ...pageChoiceOf(current, movies), ...next }, current),
 				{ replace: true, preventScrollReset: true },
 			),
 		[setParams, movies],
@@ -160,9 +147,12 @@ export function useWatchNext(
 
 	/** Not tonight: the title goes to the end of the view for this visit. */
 	const pass = useCallback(
-		(key: TitleKey) =>
-			setPassed((keys) => [...keys.filter((k) => k !== key), key]),
-		[],
+		(key: TitleKey) => {
+			const { mediaType, tmdbId } = parseTitleKey(key)
+			if (!guest) badgeAction({ source: "not_now", type: mediaType, id: tmdbId })
+			setPassed((keys) => [...keys.filter((k) => k !== key), key])
+		},
+		[guest],
 	)
 
 	return {
@@ -238,10 +228,7 @@ export function useTierCards(
 /** Refetches everything Watch next shows (after I watched it or Undo). */
 export function useRefreshWatchNext() {
 	const client = useQueryClient()
-	return useCallback(
-		() => client.invalidateQueries({ queryKey: watchNextQueryKey }),
-		[client],
-	)
+	return useCallback(() => client.invalidateQueries({ queryKey: watchNextQueryKey }), [client])
 }
 
 /**

@@ -1,7 +1,13 @@
+import type { Change } from "./activity.ts"
 import { LIKED_FROM, MIN_LIKED } from "../../domain/taste-rules.ts"
 export const DAY = 86400000
 type Episode = { s: number; e: number; day: number }
-type Watch = Omit<Episode, "day"> & { day: number | null; pass: number; source: string }
+type Watch = Omit<Episode, "day"> & {
+	day: number | null
+	pass: number
+	source: string
+	at?: number
+}
 export type Title = {
 	key: string
 	score?: number | null
@@ -30,6 +36,7 @@ export type Title = {
 	previous?: number | null
 	dayOne?: boolean
 	wish?: number
+	actions?: Change[]
 }
 export type Progress = { have: number; titles: string[] }
 export type Counts = Record<string, Progress>
@@ -261,9 +268,53 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 		if (dates.some((day) => new Date(day * DAY).toISOString().slice(5, 10) === "02-29"))
 			credit("milestone-leap-day", t)
 		if (dates.includes(anniversary(dates[0], 1))) credit("milestone-exactly-a-year", t)
-		const wish = t.wish
-		if (wish && dates.some((d) => d * DAY >= wish))
-			credit(dates[0] * DAY < wish ? "feature-once-more" : "feature-wish-granted", t)
+		const actions = (t.actions ?? []).filter((a) => !a.imported)
+		const logged = watches.flatMap((w) => (w.at == null ? [] : [w.at])).sort((a, b) => a - b)
+		const firstWatch = logged[0]
+		const marks = actions.filter((a) => a.kind === "mark")
+		const wishes = marks.flatMap((a) => (a.wishedAt ? [a.wishedAt] : []))
+		if (t.wish) wishes.push(t.wish)
+		for (const mark of marks) {
+			if (!mark.added) continue
+			if (mark.source === "wishlist" || mark.source === "rewatch") wishes.push(mark.at)
+			if (mark.source === "not_now" && logged.some((at) => at > mark.at))
+				credit("feature-another-time", t)
+		}
+		for (const wish of wishes) {
+			if (wish < firstWatch) credit("feature-wish-granted", t)
+			if (firstWatch < wish && logged.some((at) => at > wish)) credit("feature-once-more", t)
+		}
+		const changes = actions.filter((a) => a.transition)
+		let held = false
+		for (const a of changes) {
+			const state = a.transition!
+			if (state.from === "on_hold" || state.to === "on_hold") held = true
+			if (
+				state.to === "dropped" &&
+				state.started &&
+				titles.some(
+					(other) =>
+						other !== t &&
+						other.key.startsWith("show:") &&
+						other.watches?.some((w) => w.at && w.at > a.at),
+				)
+			)
+				credit("shows-clear-choices", t)
+			if (state.to !== "seen") continue
+			if (held) credit("shows-back-on-track", t)
+			if (state.rule === "2") {
+				credit("shows-saw-it-through", t)
+				if (state.aired >= 100) credit("shows-the-long-haul", t)
+			}
+			if (state.waiting) {
+				credit("shows-caught-up", t)
+				if (
+					watches.some((w) => w.at && w.at > a.at && w.s > state.lastSeason && w.source !== "seen")
+				)
+					credit("shows-welcome-back", t)
+			}
+			if ((a.pass ?? 1) >= 2) credit("shows-another-pass", t)
+		}
 		const eps = t.episodes ?? []
 		if (!eps.length) continue
 		const key = ({ s, e }: Episode | Watch) => s + ":" + e
@@ -311,7 +362,7 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 			byEpisode
 				.get(key(last))
 				?.filter((w) => ["single", "upto", "season", "score"].includes(w.source)) ?? []
-		if (finished.length) {
+		if (finished.length && !changes.length) {
 			credit("shows-saw-it-through", t)
 			if (eps.length >= 100) credit("shows-the-long-haul", t)
 			if (!t.ended && t.state === "seen") credit("shows-caught-up", t)
@@ -324,15 +375,6 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 	}
 	for (const [id, items] of awards) add(id, items)
 	add("milestone-thousand-episodes", tracked, tracked.length >= 25 ? totalEpisodes : 0)
-	add(
-		"shows-clear-choices",
-		titles.filter(
-			(t) =>
-				t.state === "dropped" &&
-				t.watches?.length &&
-				titles.some((other) => other.state === "watching"),
-		),
-	)
 	return { ...counts, ...calendar(titles, joined, now) }
 }
 const week = (day: number) => Math.floor((day + 3) / 7)

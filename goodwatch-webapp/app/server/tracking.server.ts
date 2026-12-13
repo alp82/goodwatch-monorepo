@@ -574,6 +574,17 @@ async function clearIntentions(
 				"DELETE FROM user_wishlist WHERE user_id = ? AND tmdb_id = ? AND media_type = ?",
 				key,
 			)
+			await recordBadgeActivity(userId, [
+				{
+					kind: "mark",
+					source: "wishlist",
+					type: title.mediaType,
+					id: title.tmdbId,
+					at: Date.now(),
+					added: false,
+					wishedAt: +new Date(wish.created_at ?? wish.updated_at),
+				},
+			])
 			wantToSeeAddedAt = new Date(wish.created_at ?? wish.updated_at).toISOString()
 		}
 	}
@@ -1023,9 +1034,10 @@ async function applyShowEventStored(
 		// 3. The machine, in memory. The server can't tell a first request from one sent again, so it always runs
 		// with `resend`. Which lists the title is on is not read: the event says which ones it clears.
 		const now = Date.now()
+		const schedule = serverShow(listed(episodes), event, utcDay(now))
 		const applied = applyShowEvent({
 			showId: title.tmdbId,
-			show: serverShow(listed(episodes), event, utcDay(now)),
+			show: schedule,
 			state: stateOnly(before),
 			log,
 			flags: { score: null, wantToSee: true, notInterested: true },
@@ -1067,6 +1079,35 @@ async function applyShowEventStored(
 		if (!(await writeState(userId, title, stateWrite, state, before, now))) {
 			stale = insert.map((r) => r.watch_id)
 			continue
+		}
+		if (
+			applied.row &&
+			(written || before?.state !== state?.state || before?.pass !== state?.pass)
+		) {
+			const aired = schedule.episodes.filter((e) => e.aired && e.season > 0)
+			const bySeason: Record<number, number> = {}
+			for (const e of aired) bySeason[e.season] = (bySeason[e.season] ?? 0) + 1
+			await recordBadgeActivity(userId, [
+				{
+					kind: "transition",
+					type: "show",
+					id: title.tmdbId,
+					at: now,
+					source: event.type,
+					pass: state?.pass,
+					token: actionId,
+					transition: {
+						from: before?.state ?? "not_started",
+						to: state?.state ?? "not_started",
+						rule: applied.row,
+						started: log.some((r) => !r.import_id && r.origin !== "import"),
+						aired: aired.length,
+						bySeason,
+						lastSeason: aired.reduce((n, e) => Math.max(n, e.season), 0),
+						waiting: false,
+					},
+				},
+			])
 		}
 		// 6. Want to See and Not interested.
 		const cleared = await clearIntentions(userId, title, clear)

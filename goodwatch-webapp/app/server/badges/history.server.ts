@@ -79,7 +79,8 @@ export async function history(
 		),
 	])
 	const actions = events.map((e) => JSON.parse(e.payload) as Event)
-	const pending = classify(actions).filter((_, i) => !events[i].processed_at)
+	const classified = classify(actions)
+	const pending = classified.filter((_, i) => !events[i].processed_at)
 	if (
 		minuteStillOpen(
 			pending.map((r) => r.at),
@@ -93,6 +94,14 @@ export async function history(
 			.filter((r) => r.quiet && !r.imported && r.source !== "undo")
 			.map((r) => Math.floor(r.at / 60000)),
 	)
+	const excluded = new Set(
+		classified.filter((e) => e.quiet).map((e) => e.type + ":" + e.id + ":" + e.at),
+	)
+	for (const e of classified) {
+		if (e.quiet || !e.kind) continue
+		const t = title(e.type + ":" + e.id)
+		;(t.actions ??= []).push(e)
+	}
 	const first = new Map<string, Event>()
 	for (const e of actions) {
 		if (e.source === "undo" || e.part || !e.score) continue
@@ -120,6 +129,7 @@ export async function history(
 		})
 	}
 	for (const r of watches) {
+		if (r.origin === "import" || excluded.has(key(r) + ":" + ms(r.created_at))) continue
 		const t = title(key(r))
 		;(t.watches ??= []).push({
 			s: r.season_number,
@@ -127,6 +137,7 @@ export async function history(
 			day: r.watched_at == null ? null : day(r.watched_at),
 			pass: r.pass,
 			source: r.origin,
+			at: ms(r.created_at),
 		})
 	}
 	for (const r of parts) {

@@ -1,3 +1,4 @@
+import { record as recordBadge } from "./badges/record.server.ts"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { clearNotInterested } from "~/server/not-interested-store.server"
 import { canonicalTitleId } from "~/utils/title-identity"
@@ -8,19 +9,19 @@ import { execute, upsert } from "~/utils/crate"
 import { markPersonalOrderChanged } from "./personal-order/rebuild.server.ts"
 
 interface UpdateWishListParams {
-	user_id?: string;
-	tmdb_id: number | null;
-	media_type: "movie" | "show";
-	action: "add" | "remove";
+	user_id?: string
+	tmdb_id: number | null
+	media_type: "movie" | "show"
+	action: "add" | "remove"
 	// Adding back a title with its original added-at time (Undo after "I watched it" in Watch next), so it keeps its
 	// place in Waiting longest. Server callers only; the update-wishlist route never passes it.
-	addedAt?: Date;
+	addedAt?: Date
 }
 
 export interface UpdateWishListPayload {
-	tmdb_id: number;
-	media_type: "movie" | "show";
-	action: "add" | "remove";
+	tmdb_id: number
+	media_type: "movie" | "show"
+	action: "add" | "remove"
 }
 
 export interface UpdateWishListResult {
@@ -36,7 +37,10 @@ export const updateWishList = async ({
 	addedAt,
 }: UpdateWishListParams): Promise<UpdateWishListResult> => {
 	if (
-		!user_id || !Number.isSafeInteger(tmdb_id) || !tmdb_id || tmdb_id < 1 ||
+		!user_id ||
+		!Number.isSafeInteger(tmdb_id) ||
+		!tmdb_id ||
+		tmdb_id < 1 ||
 		(media_type !== "movie" && media_type !== "show") ||
 		(action !== "add" && action !== "remove")
 	) {
@@ -56,11 +60,11 @@ export const updateWishList = async ({
 			table: "user_wishlist",
 			data: [
 				{
-				user_id,
-				tmdb_id,
-				media_type: media_type,
-				...(addedAt ? { created_at: addedAt } : {}),
-			},
+					user_id,
+					tmdb_id,
+					media_type: media_type,
+					...(addedAt ? { created_at: addedAt } : {}),
+				},
 			],
 			conflictColumns: ["user_id", "tmdb_id", "media_type"],
 			ignoreUpdate: true, // Just ignore if already exists
@@ -71,17 +75,28 @@ export const updateWishList = async ({
 		const sql = `
 			DELETE FROM user_wishlist
 			WHERE user_id = ? AND tmdb_id = ? AND media_type = ?
-		`;
-		const params = [user_id, tmdb_id, media_type];
-		result = await execute(sql, params);
+		`
+		const params = [user_id, tmdb_id, media_type]
+		result = await execute(sql, params)
 	}
 
 	if (result.rowcount)
-		captureProductEvent(
-			user_id,
-			action === "add" ? "want to see added" : "want to see removed",
-			{ tmdb_id, media_type, origin: addedAt ? "undo" : "manual" },
-		)
+		captureProductEvent(user_id, action === "add" ? "want to see added" : "want to see removed", {
+			tmdb_id,
+			media_type,
+			origin: addedAt ? "undo" : "manual",
+		})
+	if (result.rowcount)
+		await recordBadge(user_id, [
+			{
+				kind: "mark",
+				type: media_type,
+				id: tmdb_id,
+				at: +writtenAt,
+				source: "wishlist",
+				added: action === "add",
+			},
+		])
 	if (result.rowcount) markPersonalOrderChanged(user_id)
 	if (action === "add") await clearNotInterested(user_id, tmdb_id, media_type)
 
@@ -91,6 +106,13 @@ export const updateWishList = async ({
 
 	return {
 		status: "success",
-		...(action === "remove" || result.rowcount ? { written: { value: action === "add", updatedAt: action === "add" ? writtenAt.toISOString() : null } } : {}),
+		...(action === "remove" || result.rowcount
+			? {
+					written: {
+						value: action === "add",
+						updatedAt: action === "add" ? writtenAt.toISOString() : null,
+					},
+				}
+			: {}),
 	}
 }

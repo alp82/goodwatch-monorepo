@@ -59,16 +59,36 @@ export async function record(userId: string, rows: Change[]) {
 			rows = rows.map((r) => ({
 				...r,
 				surface,
-				source: r.watch || r.source === "undo" ? r.source : surface,
+				source: r.kind || r.watch || r.source === "undo" ? r.source : surface,
 			}))
-		const data = rows[0].watch ? rows : await snapshots(userId, rows)
+		const data = rows[0].kind || rows[0].watch ? rows : await snapshots(userId, rows)
+		const first = data[0]
+		if (first.transition && first.transition.to === "seen") {
+			const { query } = await import("../../utils/crate")
+			const [show] = await query<{ status: string }>(
+				'SELECT status FROM doc."show" WHERE tmdb_id=?',
+				[first.id],
+			)
+			first.transition.waiting =
+				!!show?.status &&
+				!["ended", "canceled"].includes(show.status.toLowerCase()) &&
+				first.transition.aired > 0
+		}
+		if (first.kind === "mark" && first.source === "wishlist" && first.added) {
+			const { query } = await import("../../utils/crate")
+			const [prior] = await query<{ watch_id: string }>(
+				"SELECT watch_id FROM doc.user_watch_log WHERE user_id=? AND media_type=? AND tmdb_id=? LIMIT 1",
+				[userId, first.type, first.id],
+			)
+			if (prior) first.source = "rewatch"
+		}
 		await insertRows(
 			"user_badge_activity",
 			["user_id", "event_id", "kind", "logged_at", "by_import", "payload"],
 			data.map((r) => [
 				userId,
 				receipt(r),
-				r.watch ? "watch" : r.part ? "part" : "score",
+				r.kind ?? (r.watch ? "watch" : r.part ? "part" : "score"),
 				new Date(r.at),
 				!!r.imported,
 				JSON.stringify(r),
