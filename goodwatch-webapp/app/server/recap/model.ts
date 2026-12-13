@@ -24,7 +24,7 @@ const yearStart = (year: number) => Date.UTC(year, 0, 1)
 const inYear = (at: number, year: number) => at >= yearStart(year) && at < yearStart(year + 1)
 
 /**
- * A year's recap opens on January 1 UTC of the next year and covers the whole year (Q34). A local preview (never in
+ * A year's recap opens on January 1 UTC of the next year and covers the whole year. A local preview (never in
  * production) opens the current year early, counted up to now and never stored.
  */
 export function recapOpen(
@@ -56,7 +56,7 @@ export interface RecapInput {
 	/** Title keys an import wrote. */
 	imported: ReadonlySet<string>
 	facts: ReadonlyMap<string, TitleFact>
-	/** The match when the title was scored (member activity), else today's (Q33); null without one. */
+	/** The match when the title was scored (member activity), else today's; null without one. */
 	matches: ReadonlyMap<string, number | null>
 	/** Watches with a date in any year, imports already left out, with their length in minutes. */
 	watches: { minutes: number; at: number; episode: boolean }[]

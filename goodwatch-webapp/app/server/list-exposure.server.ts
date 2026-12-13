@@ -1,3 +1,4 @@
+import { isDeployed } from "./deployed.server.ts"
 import { randomUUID } from "node:crypto"
 import { TASTE_KEY_VERSION } from "./taste/version.server.ts"
 import { upsert } from "../utils/crate.ts"
@@ -36,18 +37,9 @@ export interface ListExposureInput {
  * Only deployed production servers schedule writes; guests never do. Serialization and Crate run on the next event-loop turn, after the loader returns.
  * A failed write (including a missing table before deployment) is logged and never fails the list request.
  */
-export function recordListExposure(
-	ctx: ViewerContext,
-	input: ListExposureInput,
-): string | null {
-	// NODE_ENV alone is also production for a local `npm start`. SOURCE_COMMIT is supplied at runtime by
-	// Coolify, not baked into the image or set by the local build. Reuse it without adding a release switch.
-	if (
-		process.env.NODE_ENV !== "production" ||
-		!/^[a-f0-9]{40}$/.test(process.env.SOURCE_COMMIT ?? "") ||
-		ctx.viewer.kind !== "member"
-	)
-		return null
+export function recordListExposure(ctx: ViewerContext, input: ListExposureInput): string | null {
+	// Only a deployed server records exposures (deployed.server.ts), without a release switch.
+	if (!isDeployed() || ctx.viewer.kind !== "member") return null
 	if (pending >= MAX_PENDING) {
 		console.error("List exposure dropped: too many pending writes")
 		return null
@@ -77,22 +69,17 @@ export function recordListExposure(
 			taste_matches: titles.map((title) => title.match),
 			// Preserve the historical column for queries across the rollout boundary.
 			personal_order_flag_mode: "on",
-			personal_order_fallback_reason:
-				input.personalOrder?.fallbackReason ?? null,
-			personal_order_payload_build_time:
-				input.personalOrder?.payloadBuildTime ?? null,
+			personal_order_fallback_reason: input.personalOrder?.fallbackReason ?? null,
+			personal_order_payload_build_time: input.personalOrder?.payloadBuildTime ?? null,
 			personal_order_model_hash: input.personalOrder?.modelHash ?? null,
-			personal_order_snapshot_version:
-				input.personalOrder?.snapshotVersion ?? null,
+			personal_order_snapshot_version: input.personalOrder?.snapshotVersion ?? null,
 			personal_order_groups: titles.map(
 				(t) => input.personalOrder?.titles.get(t.key)?.group ?? null,
 			),
 			personal_order_mix_placed: titles.map(
 				(t) => input.personalOrder?.titles.get(t.key)?.mixPlaced ?? null,
 			),
-			watch_next_tiers: titles.map(
-				(t) => input.watchNextTiers?.get(t.key) ?? null,
-			),
+			watch_next_tiers: titles.map((t) => input.watchNextTiers?.get(t.key) ?? null),
 			today_first_100: input.personalOrder?.todayFirst100 ?? null,
 			personal_order_first_100: null,
 		}

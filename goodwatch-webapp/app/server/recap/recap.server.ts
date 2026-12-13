@@ -2,7 +2,7 @@
 //
 // Storage: the first result for a year is kept in the member's `user_setting` row `recap:<year>` and never recomputed,
 // so /u/:handle/recap/2026 stays the same. Only a deployed production server stores it (NODE_ENV production and
-// Coolify's SOURCE_COMMIT, as stats.server.ts): a local run against the production .env computes in memory only. A
+// Coolify's SOURCE_COMMIT, deployed.server.ts): a local run against the production .env computes in memory only. A
 // local run (NODE_ENV not production) also previews the current year before January 1, never stored.
 import { amountWords } from "~/domain/badge-progress"
 import { badges, ladder } from "~/domain/badges"
@@ -19,6 +19,8 @@ import { getProfileByUserId } from "~/server/share-lists/view.server"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { loadTaste } from "~/server/taste/index.server"
 import { getMemberMatch } from "~/server/taste/member-match.server"
+import { isDeployed } from "~/server/deployed.server"
+import { type Stamp, type TitleRow, airedEpisodes, ms, rowKey } from "~/server/member-rows.server"
 import { query, upsert } from "~/utils/crate"
 import { titlePath } from "~/utils/helpers"
 import { parseTitleKey, titleKey } from "~/utils/title-key"
@@ -35,12 +37,6 @@ import {
 	recapReadable,
 } from "./model"
 
-type Stamp = number | string | Date
-const ms = (at: Stamp) => new Date(at).getTime()
-type Key = { media_type: string; tmdb_id: number }
-const keyOf = (r: Key) => r.media_type + ":" + r.tmdb_id
-const deployed = () =>
-	process.env.NODE_ENV === "production" && /^[a-f0-9]{40}$/.test(process.env.SOURCE_COMMIT ?? "")
 const settingKey = (year: number) => "recap:" + year
 /** People followed whose match is worked out for the people card, most recent follows first. */
 const PEOPLE_LIMIT = 200
@@ -78,27 +74,6 @@ async function factsOf(keys: string[]) {
 	return facts
 }
 
-async function airedEpisodes(shows: number[]) {
-	const out = new Map<number, { s: number; e: number; air: number }[]>()
-	for (let i = 0; i < shows.length; i += 400) {
-		const batch = shows.slice(i, i + 400)
-		for (const e of await query<{
-			show_id: number
-			season_number: number
-			episode_number: number
-			air_date: Stamp
-		}>(
-			`SELECT show_id,season_number,episode_number,air_date FROM doc.episode WHERE show_id IN (${batch.map(() => "?")}) AND season_number>0 AND removed_at IS NULL AND air_date IS NOT NULL LIMIT 1000000`,
-			batch,
-		)) {
-			const list = out.get(e.show_id) ?? []
-			list.push({ s: e.season_number, e: e.episode_number, air: ms(e.air_date) })
-			out.set(e.show_id, list)
-		}
-	}
-	return out
-}
-
 /** Whether a member shares their scores with members. */
 async function sharesScores(userId: string) {
 	return canSee((await getProfileSettings(userId)).visibility, "scores", "member")
@@ -121,19 +96,19 @@ async function peopleOf(userId: string, year: number, mine: Set<string>): Promis
 	if (!twin) return null
 	const marks = open.map(() => "?").join(",")
 	const [scores, imported] = await Promise.all([
-		query<Key & { user_id: string; created_at: Stamp }>(
+		query<TitleRow & { user_id: string; created_at: Stamp }>(
 			`SELECT user_id,media_type,tmdb_id,created_at FROM doc.user_score WHERE user_id IN (${marks}) AND score IS NOT NULL AND created_at>=? AND created_at<? LIMIT 1000000`,
 			[...open, new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year + 1, 0, 1))],
 		),
-		query<Key & { user_id: string }>(
+		query<TitleRow & { user_id: string }>(
 			`SELECT i.user_id,i.media_type,i.tmdb_id FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.user_id IN (${marks}) AND i.apply_state='added' AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL LIMIT 1000000`,
 			open,
 		),
 	])
 	const together = mostScoredTogether(
 		mine,
-		scores.map((r) => ({ user: r.user_id, key: keyOf(r), at: ms(r.created_at) })),
-		new Set(imported.map((r) => r.user_id + "|" + keyOf(r))),
+		scores.map((r) => ({ user: r.user_id, key: rowKey(r), at: ms(r.created_at) })),
+		new Set(imported.map((r) => r.user_id + "|" + rowKey(r))),
 	)
 	return { kind: "twin", ...twin, together }
 }
@@ -145,10 +120,10 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 	const read = <T extends {}>(sql: string, args: Date[] = []) =>
 		query<T>(sql + " LIMIT 1000000", [userId, ...args])
 	const [scores, imported, activity, watches, steps] = await Promise.all([
-		read<Key & { score: number; created_at: Stamp }>(
+		read<TitleRow & { score: number; created_at: Stamp }>(
 			"SELECT media_type,tmdb_id,score,created_at FROM doc.user_score WHERE user_id=? AND score IS NOT NULL",
 		),
-		read<Key>(
+		read<TitleRow>(
 			"SELECT i.media_type,i.tmdb_id FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.user_id=? AND i.apply_state='added' AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL",
 		),
 		read<{ payload: string }>(
@@ -156,7 +131,7 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 			[start, end],
 		),
 		read<
-			Key & {
+			TitleRow & {
 				season_number: number | null
 				episode_number: number | null
 				origin: string
@@ -177,17 +152,17 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 			[start, end],
 		),
 	])
-	const rows = scores.map((r) => ({ key: keyOf(r), score: Number(r.score), at: ms(r.created_at) }))
+	const rows = scores.map((r) => ({ key: rowKey(r), score: Number(r.score), at: ms(r.created_at) }))
 	const inYear = rows.filter((r) => r.at >= +start && r.at < +end)
 	const dated = watches.filter(
 		(w) => w.watched_at != null && ms(w.watched_at) >= +start && ms(w.watched_at) < +end,
 	)
 	const facts = await factsOf([
 		...rows.map((r) => r.key),
-		...dated.filter((w) => w.media_type === "movie").map(keyOf),
+		...dated.filter((w) => w.media_type === "movie").map(rowKey),
 	])
 
-	// The match when each title was first scored, from member activity; today's match for scores before it (Q33).
+	// The match when each title was first scored, from member activity; today's match for scores before it.
 	const matches = new Map<string, number | null>()
 	for (const e of activity) {
 		try {
@@ -237,7 +212,7 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 	return buildRecap({
 		year,
 		scores: rows,
-		imported: new Set(imported.map(keyOf)),
+		imported: new Set(imported.map(rowKey)),
 		facts,
 		matches,
 		watches: dated.map((w) => ({
@@ -245,7 +220,7 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 			at: ms(w.watched_at as Stamp),
 			minutes:
 				w.media_type === "movie"
-					? (facts.get(keyOf(w))?.runtime ?? 0)
+					? (facts.get(rowKey(w))?.runtime ?? 0)
 					: (perEpisode.get(w.tmdb_id) ?? 40),
 		})),
 		finished,
@@ -287,7 +262,7 @@ export async function frozenRecap(
 	const stored = await storedRecap(userId, year)
 	if (stored) return stored
 	const data = await computeRecap(userId, year)
-	if (!store || !deployed()) return data
+	if (!store || !isDeployed()) return data
 	await upsert({
 		table: "user_setting",
 		data: [{ user_id: userId, key: settingKey(year), value: JSON.stringify(data) }],

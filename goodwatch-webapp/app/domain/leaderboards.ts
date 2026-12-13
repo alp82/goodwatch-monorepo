@@ -2,6 +2,7 @@
 // week, month or season, and who a viewer may see on a board. Pure, so browser code can import the ranges and
 // categories, and the counting and privacy rules run in tests.
 import { MIN_TITLE_MEMBERS } from "../server/stats/members.ts"
+import { MONTH_NAMES } from "./calendar.ts"
 import {
 	type AiredEpisode,
 	FINISHING_ORIGINS,
@@ -11,31 +12,17 @@ import {
 } from "./hand-counted.ts"
 import { type ProfilePart, type ProfileVisibility, canSee, isOptedOut } from "./profile.ts"
 
-// ---------- ranges (Q26, Q36) ----------
+// ---------- ranges ----------
 
 export const RANGES = ["week", "month", "season"] as const
 export type Range = (typeof RANGES)[number]
-/** Boards open on This month (Q26). */
+/** Boards open on This month. */
 export const DEFAULT_RANGE: Range = "month"
 export const RANGE_LABELS: Record<Range, string> = {
 	week: "This week",
 	month: "This month",
 	season: "This season",
 }
-const MONTH_NAMES = [
-	"January",
-	"February",
-	"March",
-	"April",
-	"May",
-	"June",
-	"July",
-	"August",
-	"September",
-	"October",
-	"November",
-	"December",
-]
 const SEASONS = ["Winter", "Spring", "Summer", "Autumn"]
 
 /** A range around `now`, in UTC: weeks start on Monday, seasons on December, March, June and September 1. */
@@ -76,7 +63,7 @@ export function rangeOf(range: Range, now: number) {
 	}
 }
 
-// ---------- categories (Q25) ----------
+// ---------- categories ----------
 
 export type CategoryKey = "reviews" | "calls" | "lists" | "finished" | "seasons" | "gems"
 export interface Category {
@@ -141,7 +128,7 @@ export const CALL_MIN_SCORE = 8
 export const CALL_FOLLOWER_MIN_SCORE = 6
 export const GEM_MIN_SCORE = 8
 export const GEM_MAX_VOTES = 10_000
-/** An Everyone board names members, so it follows the /stats minimum (Q35). */
+/** An Everyone board names members, so it follows the /stats minimum. */
 export const MIN_BOARD_MEMBERS = MIN_TITLE_MEMBERS
 export const BOARD_SIZE = 10
 
@@ -296,7 +283,7 @@ export function ranked(rows: Omit<BoardRow, "rank">[]): BoardRow[] {
 
 /**
  * The Everyone board for one category and range: members who may be named to this viewer, shown only when at least
- * ten of them have a value (Q35); the top ten plus the viewer's own row, which only they see.
+ * ten of them have a value; the top ten plus the viewer's own row, which only they see.
  */
 export function everyoneBoard(input: {
 	values: Record<string, number>

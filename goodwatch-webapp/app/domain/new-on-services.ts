@@ -9,6 +9,7 @@
 // /new/netflix the share link that leads each visitor to their own country, and /new the member's own page.
 // docs/implementation/new-on-services/README.md
 
+import { MONTH_NAMES } from "./calendar.ts"
 import type { TitleKey } from "~/utils/title-key"
 import brandList from "./new-on-services-brands.json" with { type: "json" }
 import {
@@ -45,15 +46,13 @@ const bySlug = new Map(BRANDS.map((brand) => [brand.slug, brand]))
 const byService = new Map<number, Brand>()
 for (const brand of BRANDS) for (const id of brand.ids) byService.set(id, brand)
 
-export const brandBySlug = (slug: string): Brand | null =>
-	bySlug.get(slug) ?? null
+export const brandBySlug = (slug: string): Brand | null => bySlug.get(slug) ?? null
 
 export const brandOfService = (id: number): Brand | null =>
 	byService.get(id) ?? byService.get(baseService(id)) ?? null
 
 /** The id a service counts as: its brand's, or the service it duplicates ("with ads" tiers, Amazon Video). */
-export const familyOf = (id: number) =>
-	brandOfService(id)?.ids[0] ?? baseService(id)
+export const familyOf = (id: number) => brandOfService(id)?.ids[0] ?? baseService(id)
 
 /** Every service id that offers the given services: a brand's tiers, and a service's duplicates. */
 export function serviceIdsOf(services: Iterable<number>): number[] {
@@ -61,9 +60,7 @@ export function serviceIdsOf(services: Iterable<number>): number[] {
 	for (const service of services) {
 		const family = familyOf(service)
 		const brand = brandOfService(family)
-		for (const id of brand
-			? brand.ids
-			: [family, ...(duplicateProviderMapping[family] ?? [])])
+		for (const id of brand ? brand.ids : [family, ...(duplicateProviderMapping[family] ?? [])])
 			ids.add(id)
 	}
 	return [...ids]
@@ -102,8 +99,7 @@ export interface Arrival {
 	exact: boolean
 }
 
-const newestFirst = (a: { at: number; key: number }, b: typeof a) =>
-	b.at - a.at || a.key - b.key
+const newestFirst = (a: { at: number; key: number }, b: typeof a) => b.at - a.at || a.key - b.key
 
 /**
  * The titles that arrived on the services within the window (from `since` to the day of `until`), newest first. A title arrives when none of the services
@@ -202,10 +198,7 @@ const withPosterFirst = (a: Ranked, b: Ranked) =>
  */
 export const rankByScore = <T extends Ranked>(list: readonly T[]): T[] =>
 	[...list].sort(
-		(a, b) =>
-			withPosterFirst(a, b) ||
-			(b.score ?? -1) - (a.score ?? -1) ||
-			newestFirst(a, b),
+		(a, b) => withPosterFirst(a, b) || (b.score ?? -1) - (a.score ?? -1) || newestFirst(a, b),
 	)
 
 export interface DayGroup<T> {
@@ -237,9 +230,7 @@ export function dayGroupsOf<T extends Ranked & { exact: boolean }>(
 	if (unknown.length)
 		groups.push({
 			day: null,
-			titles: [...unknown].sort(
-				(a, b) => withPosterFirst(a, b) || newestFirst(a, b),
-			),
+			titles: [...unknown].sort((a, b) => withPosterFirst(a, b) || newestFirst(a, b)),
 		})
 	return groups
 }
@@ -247,34 +238,12 @@ export function dayGroupsOf<T extends Ranked & { exact: boolean }>(
 // ---------------------------------------------------------------------------------------------------------
 // Words. Days are UTC days, the days the history keeps.
 
-const WEEKDAYS = [
-	"Sunday",
-	"Monday",
-	"Tuesday",
-	"Wednesday",
-	"Thursday",
-	"Friday",
-	"Saturday",
-]
-const MONTHS = [
-	"January",
-	"February",
-	"March",
-	"April",
-	"May",
-	"June",
-	"July",
-	"August",
-	"September",
-	"October",
-	"November",
-	"December",
-]
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
 /** "October 13". */
 export const dateWords = (at: number) => {
 	const date = new Date(at)
-	return `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`
+	return `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCDate()}`
 }
 
 const weekday = (at: number) => WEEKDAYS[new Date(at).getUTCDay()]
@@ -300,7 +269,7 @@ export function dayStamp(at: number, now: number): string {
 	const days = daysSinceLanding(at, now)
 	if (days < 2) return days === 0 ? "Today" : "Yesterday"
 	const date = new Date(at)
-	return `${weekday(at).slice(0, 3)}, ${MONTHS[date.getUTCMonth()].slice(0, 3)} ${date.getUTCDate()}`
+	return `${weekday(at).slice(0, 3)}, ${MONTH_NAMES[date.getUTCMonth()].slice(0, 3)} ${date.getUTCDate()}`
 }
 
 /** "New on Netflix yesterday" for an exact day; "New on Netflix" otherwise, with no day and no week. */
@@ -308,10 +277,7 @@ export const arrivalWords = (
 	arrival: { at: number; exact: boolean },
 	service: string,
 	now: number,
-) =>
-	arrival.exact
-		? `New on ${service} ${dayWords(arrival.at, now)}`
-		: `New on ${service}`
+) => (arrival.exact ? `New on ${service} ${dayWords(arrival.at, now)}` : `New on ${service}`)
 
 /** What a title a member waits for says. "since" is said of an exact day only. */
 export function waitedWords(
@@ -355,9 +321,7 @@ export function tallyWords(
 	const days = Math.round((utcDay(now) - utcDay(since)) / DAY_MS) + 1
 	const window = `in the last ${days} days`
 	if (!list.length) return `Nothing new ${window}`
-	const today = list.filter(
-		(t) => t.exact && daysSinceLanding(t.at, now) === 0,
-	).length
+	const today = list.filter((t) => t.exact && daysSinceLanding(t.at, now) === 0).length
 	return `${countWords(list)} ${window}${today ? `, ${today} of them today` : ""}`
 }
 
@@ -415,9 +379,7 @@ export type PageKind = "service" | "country" | "member"
 
 /** An empty page stays out of search engines until it has titles; the member's page always does. */
 export const robotsFor = (kind: PageKind, count: number) =>
-	kind === "member" || count === 0
-		? ("noindex, follow" as const)
-		: ("index, follow" as const)
+	kind === "member" || count === 0 ? ("noindex, follow" as const) : ("index, follow" as const)
 
 /** The head of a share link (/new/netflix) for a link preview: the service, in whichever country the reader is. */
 export function shareCopy(brand: string): {

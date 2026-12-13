@@ -15,6 +15,7 @@ import { useSearchParams } from "@remix-run/react"
 import { type RecapPageCard, peopleWords } from "~/server/recap/model"
 import type { Card as BadgeCard } from "~/server/badges/view"
 import { BadgeMark } from "~/ui/badges/BadgeMark"
+import { MONTH_NAMES } from "~/domain/calendar"
 import { primaryButtonClass } from "~/ui/button/PrimaryButton"
 import ShareButton from "~/ui/button/ShareButton"
 import { PosterImg, posterUrl } from "~/ui/profile/parts"
@@ -43,20 +44,6 @@ const STYLES = `
 	.rc-drift { animation: none; }
 }
 `
-const MONTHS = [
-	"January",
-	"February",
-	"March",
-	"April",
-	"May",
-	"June",
-	"July",
-	"August",
-	"September",
-	"October",
-	"November",
-	"December",
-]
 const DURATION = 6500
 const BIG = "font-display font-black leading-[0.9] tracking-[-0.04em]"
 const HEAD = `text-[clamp(1.75rem,8vw,2.75rem)] ${BIG}`
@@ -201,14 +188,14 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 					body: (
 						<>
 							<p className={`rc-in ${HEAD}`} style={at(100)}>
-								{MONTHS[peak]} was {your} peak
+								{MONTH_NAMES[peak]} was {your} peak
 							</p>
 							<p className="rc-in mt-2 text-xl font-bold opacity-80" style={at(300)}>
 								{max} {max === 1 ? "title" : "titles"} in one month
 							</p>
 							<ol className="mt-auto mb-6 grid h-[38%] grid-cols-12 items-end gap-1.5">
 								{c.months.map((n, i) => (
-									<li key={MONTHS[i]} className="flex h-full flex-col justify-end gap-1">
+									<li key={MONTH_NAMES[i]} className="flex h-full flex-col justify-end gap-1">
 										<span
 											className="rc-bar block w-full rounded-t-md"
 											style={at(400 + i * 70, {
@@ -220,7 +207,7 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 											})}
 										/>
 										<span className="text-center text-[11px] font-bold opacity-70">
-											{MONTHS[i][0]}
+											{MONTH_NAMES[i][0]}
 										</span>
 									</li>
 								))}

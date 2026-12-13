@@ -3,12 +3,20 @@
 // page reads it (page.server.ts), so a new block or a hidden part shows on the next page load.
 //
 // Only a deployed production server shares the snapshot through Valkey (NODE_ENV production and Coolify's
-// SOURCE_COMMIT, as stats.server.ts), with a lock so one process of a deploy computes it hourly and the others pick up
+// SOURCE_COMMIT, deployed.server.ts), with a lock so one process of a deploy computes it hourly and the others pick up
 // its copy. Anywhere else, a local run against the production .env included, it is computed and kept in memory only.
-import type { AiredEpisode } from "~/domain/hand-counted"
 import { type Facts, RANGES, type Range, type Tally, rangeOf, tally } from "~/domain/leaderboards"
 import { votes } from "~/server/badges/activity"
 import { voteColumns } from "~/server/badges/journal.server"
+import { isDeployed } from "~/server/deployed.server"
+import {
+	type Stamp,
+	type TitleRow,
+	airedEpisodes,
+	inBatches,
+	ms,
+	rowKey,
+} from "~/server/member-rows.server"
 import { getRedisCluster } from "~/utils/cache"
 import { query } from "~/utils/crate"
 
@@ -27,25 +35,12 @@ const LOCK_SECONDS = 10 * 60
 const IMPORT_SLACK_MS = 2 * 86_400_000
 const LIMIT = " LIMIT 1000000"
 
-type Stamp = number | string | Date
-const ms = (at: Stamp) => new Date(at).getTime()
-type Key = { media_type: string; tmdb_id: number }
-const keyOf = (r: Key) => r.media_type + ":" + r.tmdb_id
-const deployed = () =>
-	process.env.NODE_ENV === "production" && /^[a-f0-9]{40}$/.test(process.env.SOURCE_COMMIT ?? "")
-
-async function inBatches<T>(ids: number[], read: (batch: number[]) => Promise<T[]>) {
-	const out: T[] = []
-	for (let i = 0; i < ids.length; i += 400) out.push(...(await read(ids.slice(i, i + 400))))
-	return out
-}
-
 /** Everything the boards count since `since`, from the tables the webapp already reads. */
 export async function loadFacts(since: number): Promise<Facts> {
 	const from = new Date(since)
 	const [scores, activity, imported, lists, touched] = await Promise.all([
 		query<
-			Key & {
+			TitleRow & {
 				user_id: string
 				score: number
 				created_at: Stamp
@@ -62,7 +57,7 @@ export async function loadFacts(since: number): Promise<Facts> {
 				LIMIT,
 			[from],
 		),
-		query<Key & { user_id: string }>(
+		query<TitleRow & { user_id: string }>(
 			"SELECT i.user_id,i.media_type,i.tmdb_id FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.apply_state='added' AND b.confirmed_at>=? AND i.tmdb_id IS NOT NULL" +
 				LIMIT,
 			[new Date(since - IMPORT_SLACK_MS)],
@@ -100,7 +95,7 @@ export async function loadFacts(since: number): Promise<Facts> {
 			...new Set(
 				scores
 					.filter((s) => s.media_type === type && s.score >= 8 && ms(s.created_at) >= since)
-					.filter((s) => !atScoring.has(s.user_id + "|" + keyOf(s)))
+					.filter((s) => !atScoring.has(s.user_id + "|" + rowKey(s)))
 					.map((s) => s.tmdb_id),
 			),
 		]
@@ -142,18 +137,7 @@ export async function loadFacts(since: number): Promise<Facts> {
 					at: ms(r.created_at),
 					origin: r.origin,
 				})
-	const episodes = new Map<number, AiredEpisode[]>()
-	for (const e of await inBatches([...new Set(watches.map((w) => w.show))], (batch) =>
-		query<{ show_id: number; season_number: number; episode_number: number; air_date: Stamp }>(
-			`SELECT show_id,season_number,episode_number,air_date FROM doc.episode WHERE show_id IN (${batch.map(() => "?")}) AND season_number>0 AND removed_at IS NULL AND air_date IS NOT NULL` +
-				LIMIT,
-			batch,
-		),
-	)) {
-		const list = episodes.get(e.show_id) ?? []
-		list.push({ s: e.season_number, e: e.episode_number, air: ms(e.air_date) })
-		episodes.set(e.show_id, list)
-	}
+	const episodes = await airedEpisodes([...new Set(watches.map((w) => w.show))])
 
 	// Good calls need the followed members' own scores from any time, and which of them an import wrote.
 	const follows = await query<{ follower_id: string; followee_id: string; created_at: Stamp }>(
@@ -161,17 +145,17 @@ export async function loadFacts(since: number): Promise<Facts> {
 	)
 	const followees = [...new Set(follows.map((f) => f.followee_id))]
 	const followeeScores: Facts["followeeScores"] = []
-	const importedKeys = new Set(imported.map((r) => r.user_id + "|" + keyOf(r)))
+	const importedKeys = new Set(imported.map((r) => r.user_id + "|" + rowKey(r)))
 	for (let i = 0; i < followees.length; i += 200) {
 		const batch = followees.slice(i, i + 200)
 		const marks = batch.map(() => "?").join(",")
 		const [own, ownImports] = await Promise.all([
-			query<Key & { user_id: string; score: number; created_at: Stamp }>(
+			query<TitleRow & { user_id: string; score: number; created_at: Stamp }>(
 				`SELECT user_id,media_type,tmdb_id,score,created_at FROM doc.user_score WHERE score IS NOT NULL AND user_id IN (${marks})` +
 					LIMIT,
 				batch,
 			),
-			query<Key & { user_id: string }>(
+			query<TitleRow & { user_id: string }>(
 				`SELECT i.user_id,i.media_type,i.tmdb_id FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.apply_state='added' AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL AND i.user_id IN (${marks})` +
 					LIMIT,
 				batch,
@@ -180,16 +164,16 @@ export async function loadFacts(since: number): Promise<Facts> {
 		for (const r of own)
 			followeeScores.push({
 				user: r.user_id,
-				key: keyOf(r),
+				key: rowKey(r),
 				score: Number(r.score),
 				at: ms(r.created_at),
 			})
-		for (const r of ownImports) importedKeys.add(r.user_id + "|" + keyOf(r))
+		for (const r of ownImports) importedKeys.add(r.user_id + "|" + rowKey(r))
 	}
 
 	return {
 		scores: scores.map((s) => {
-			const k = keyOf(s)
+			const k = rowKey(s)
 			const own = s.user_id + "|" + k
 			return {
 				user: s.user_id,
@@ -241,7 +225,7 @@ type Redis = {
 	get(key: string): Promise<string | null>
 	set(key: string, value: string, ...args: (string | number)[]): Promise<unknown>
 }
-const redis = () => (deployed() ? (getRedisCluster() as unknown as Redis | null) : null)
+const redis = () => (isDeployed() ? (getRedisCluster() as unknown as Redis | null) : null)
 const report = (error: unknown) => console.error("Leaderboards snapshot:", error)
 
 const memory = {
@@ -301,7 +285,7 @@ const started = Symbol.for("goodwatch.leaderboards.refresh")
 const flags = globalThis as typeof globalThis & { [started]?: boolean }
 /** On a deployed server, an hourly snapshot, the first after startup has settled (entry.server.tsx). */
 export function startBoardsRefresh() {
-	if (flags[started] || !deployed()) return
+	if (flags[started] || !isDeployed()) return
 	flags[started] = true
 	setTimeout(() => void start(), 45_000).unref()
 	setInterval(() => void start(), MAX_AGE_MS).unref()
