@@ -126,9 +126,12 @@ export interface RecapInput {
 	tropes: { byTitle: ReadonlyMap<string, readonly string[]>; share: ReadonlyMap<string, number> }
 }
 
+/** The stored recap's shape version: a stored value of another version is counted again (and never stored over). */
+export const RECAP_VERSION = 2
+
 /** What is stored on first open (user_setting `recap:<year>`) and never recomputed. Keys only; titles resolve on view. */
 export interface RecapData {
-	v: 2
+	v: typeof RECAP_VERSION
 	year: number
 	short: boolean
 	scored: number
@@ -249,7 +252,7 @@ export function buildRecap(input: RecapInput): RecapData {
 	const watched = input.watches.filter((w) => inYear(w.at, year) && w.origin !== "seen")
 
 	return {
-		v: 1,
+		v: RECAP_VERSION,
 		year,
 		short: mine.length < SHORT_BELOW,
 		scored: mine.length,

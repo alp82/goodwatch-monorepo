@@ -31,6 +31,7 @@ import {
 	type RecapCard,
 	type RecapData,
 	type RecapPageCard,
+	RECAP_VERSION,
 	type TitleFact,
 	buildRecap,
 	mostScoredTogether,
@@ -395,7 +396,7 @@ async function storedRecap(userId: string, year: number): Promise<RecapData | nu
 	if (!row) return null
 	try {
 		const data = JSON.parse(row.value) as RecapData
-		return data?.v === 2 && data.year === year ? data : null
+		return data?.v === RECAP_VERSION && data.year === year ? data : null
 	} catch {
 		return null
 	}

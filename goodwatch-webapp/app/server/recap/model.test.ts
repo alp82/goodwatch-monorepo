@@ -4,6 +4,7 @@ import { DEFAULT_VISIBILITY, setOptOut } from "../../domain/profile.ts"
 import {
 	type RecapData,
 	type RecapInput,
+	RECAP_VERSION,
 	SECRET_KINDS,
 	type TitleFact,
 	buildRecap,
@@ -506,4 +507,9 @@ test("the saved recap stays far under CrateDB's 32 KB text limit", () => {
 	for (const s of scores) facts.set(s.key, { ...like, countries: ["US", "GB", "FR"] })
 	const r = buildRecap({ ...big, scores: [...big.scores, ...scores], facts })
 	assert.ok(JSON.stringify(r).length < 8_000, String(JSON.stringify(r).length))
+})
+
+test("a recap is built in the version the loader reads back from storage", () => {
+	assert.equal(RECAP_VERSION, 2)
+	assert.equal(buildRecap(input()).v, RECAP_VERSION)
 })
