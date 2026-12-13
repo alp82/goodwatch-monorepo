@@ -1,5 +1,6 @@
 import { badgeSurface, schedule } from "./record.server"
 import { type Change, receipt, votes } from "./activity.ts"
+import { journalKind } from "./journal-write.ts"
 
 export const voteColumns = [
 	"tmdb_user_score_rating_count",
@@ -105,7 +106,7 @@ export async function record(userId: string, rows: Change[]) {
 			data.map((r) => [
 				userId,
 				receipt(r),
-				r.kind ?? (r.watch ? "watch" : r.part ? "part" : "score"),
+				journalKind(r),
 				new Date(r.at),
 				!!r.imported,
 				JSON.stringify(r),
