@@ -3,6 +3,7 @@ import { pageAwards } from "~/server/title-awards"
 import type { LoaderFunction, LoaderFunctionArgs, MetaFunction } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
 import React, { useEffect, useRef } from "react"
+import type { TitleShareLists } from "~/domain/title-share-lists"
 import { useUpdateUrlParams } from "~/hooks/updateUrlParams"
 import { cachedClientLoader } from "~/navigation/instant-navigation"
 import { isCrawler } from "~/server/crawlers.server"
@@ -15,6 +16,7 @@ import type { NewPagesHere } from "~/server/new-on-services-page.server"
 import { newPagesNow } from "~/server/new-on-services.server"
 import { relatedPrefetchBudgetMs } from "~/server/related-budget"
 import { relatedMapLookup, relatedSectionData } from "~/server/related-map.server"
+import { titleShareLists, titleShareListsWithin } from "~/server/share-lists/title-index.server"
 import { talkedAboutNowEnabled } from "~/server/talked-about-now/flags.server"
 import { type TalkPreview, talkPreview } from "~/server/talk/stream.server"
 import { titleBreadcrumb } from "~/server/title-breadcrumb.server"
@@ -93,6 +95,8 @@ export type LoaderData = {
 	newPages?: NewPagesHere
 	/** Talk's guest preview: the top five uncovered reviews and comments, cached per title (Talk spec, section 7). */
 	talkPreview: TalkPreview | null
+	/** The share lists holding the title that the viewer may see; missing when none. */
+	shareLists?: TitleShareLists
 }
 
 const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
@@ -112,6 +116,9 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	const sidesStart = Date.now()
 	const sidesWork = titleSides(request, userId, "movie", Number(movieId))
 	sidesWork.catch(() => {})
+	// In members' share lists: a guest's are public and stay in the shared HTML; a member's page is never shared.
+	const shareListsWork = titleShareLists("movie", Number(movieId), userId ?? null)
+	shareListsWork.catch(() => {})
 	const url = new URL(request.url)
 	const { effectiveContext } = await resolveMediaContext(request, userId)
 	const { country } = effectiveContext
@@ -207,10 +214,11 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	const [similar, tropes, glance] = await Promise.all([similarWork, tropesWork, glanceWork])
 	const dehydratedState = mergeDehydratedStates(extrasState, tropes.state, glance.state)
 
-	const [sides, genre, talk] = await Promise.all([
+	const [sides, genre, talk, shareLists] = await Promise.all([
 		titleSidesWithin(sidesWork, sidesStart, TITLE_BUDGET_MS),
 		genreWork,
 		talkWork,
+		titleShareListsWithin(shareListsWork, sidesStart, TITLE_BUDGET_MS),
 	])
 	// The brands with a page of new arrivals in the country (#489): the last links this process loaded, never waited
 	// for. Without them the page has no "More new on" link and is just as complete.
@@ -236,6 +244,7 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		...(genre && genre !== "late" && { genreRow: genre }),
 		...(similar && { similar }),
 		...(newPages && { newPages }),
+		...(shareLists && shareLists !== "late" && { shareLists }),
 	}
 	// Without the related titles or an extra (a lookup ran out of its budget or failed) the page is incomplete:
 	// no cache may keep it. The page cache and a cache in front follow this header.
@@ -246,6 +255,7 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		glance.complete &&
 		genre !== "late" &&
 		talk !== "late" &&
+		shareLists !== "late" &&
 		titleExtrasEmbedded(extrasState, {
 			genres: media.details.genres,
 			movieSeries: media.movie_series,
@@ -266,6 +276,7 @@ export default function DetailsMovie() {
 		genreRow,
 		similar,
 		newPages,
+		shareLists,
 	} = useLoaderData<LoaderData>()
 	const { country } = params
 
@@ -319,6 +330,7 @@ export default function DetailsMovie() {
 			genreRow={genreRow}
 			similar={similar}
 			newPages={newPages}
+			shareLists={shareLists}
 		/>
 	)
 }

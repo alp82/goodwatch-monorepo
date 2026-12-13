@@ -15,6 +15,7 @@ import type { UserSettingsMap } from "~/routes/api.user-settings.get"
 // Spec: docs/implementation/member-profile/README.md
 import { forgetOgCard } from "~/server/og-image/og-image.server"
 import { resetPageCache } from "~/server/page-cache.server"
+import { resetTitleIndex } from "~/server/share-lists/title-index.server"
 import { getCachedProfileByUserId, resetProfileViews } from "~/server/share-lists/view.server"
 import { getUserSettings, setUserSettings } from "~/server/user-settings.server"
 import { pruneProviderAvatars, readProviderAvatar } from "./provider-avatar.server"
@@ -161,6 +162,8 @@ export async function dropPhotoChoice(userId: string): Promise<void> {
  * settings or photo change. `knownHandle` for a profile that may already be deleted (account deletion).
  */
 export async function resetProfilePages(userId: string, knownHandle?: string): Promise<void> {
+	// Title pages show the member's lists with their picture and Lists setting.
+	resetTitleIndex({ userId })
 	await resetProfileViews(userId)
 	const handle = knownHandle ?? (await getCachedProfileByUserId(userId))?.handle
 	if (!handle) return

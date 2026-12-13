@@ -15,6 +15,7 @@ import {
 	parseTitleKey,
 	resolveCardTitles,
 } from "~/server/share-lists/titles.server"
+import { resetTitleIndex } from "~/server/share-lists/title-index.server"
 import { isDesignKey } from "~/ui/share-card/designs"
 import {
 	isPromptId,
@@ -213,6 +214,12 @@ export async function validateList(input: ShareListInput) {
 
 const refreshLists = () => run("REFRESH TABLE doc.user_list", [])
 
+/** After a list write: its page and views, and the title pages' "In members' share lists" index. */
+async function forgetList(id: string) {
+	resetTitleIndex({ listId: id })
+	await resetListView(id)
+}
+
 async function ownedList(userId: string, id: string) {
 	const list = await getList(id)
 	if (!list) throw new ShareListError(404, "This list doesn't exist.")
@@ -280,7 +287,7 @@ export async function createList(
 		)
 		await refreshLists()
 	} finally {
-		await resetListView(id)
+		await forgetList(id)
 	}
 	const saved = (await getList(id)) as ShareList
 	if (saved) schedule(userId)
@@ -361,7 +368,7 @@ export async function updateList(
 			throw new ShareListError(409, "The list changed. Read it again before editing.")
 		await refreshLists()
 	} finally {
-		await resetListView(id)
+		await forgetList(id)
 	}
 	const saved = (await getList(id)) as ShareList
 	if (saved) schedule(userId)
@@ -392,7 +399,7 @@ export async function setListVisibility(
 		)
 		await refreshLists()
 	} finally {
-		await resetListView(id)
+		await forgetList(id)
 	}
 	const saved = (await getList(id)) as ShareList
 	if (saved) schedule(userId)
@@ -447,7 +454,7 @@ export async function deleteList(
 		if (deleted.rowcount) captureProductEvent(userId, "list deleted", { list_id: id })
 		await refreshLists()
 	} finally {
-		await resetListView(id)
+		await forgetList(id)
 	}
 }
 
@@ -465,7 +472,7 @@ export async function restoreList(userId: string, id: string): Promise<ShareList
 		)
 		await refreshLists()
 	} finally {
-		await resetListView(id)
+		await forgetList(id)
 	}
 	const list = await getList(id)
 	if (!list || list.userId !== userId)
@@ -548,6 +555,8 @@ export async function claimHandle(userId: string, rawHandle: string): Promise<Pr
 		)
 		await run("REFRESH TABLE doc.user_profile", [])
 	} finally {
+		// A handle makes the member's public lists show on title pages.
+		resetTitleIndex({ userId })
 		await Promise.all(ids.map(({ id }) => resetListView(id)))
 		await resetProfileViews(userId)
 	}
@@ -580,6 +589,7 @@ export async function deleteAccountData(userId: string): Promise<void> {
 		)
 		await run("REFRESH TABLE doc.user_list, doc.user_profile, doc.user_handle", [])
 	} finally {
+		resetTitleIndex({ userId })
 		await Promise.all(ids.map(({ id }) => resetListView(id)))
 		await resetProfileViews(userId)
 	}

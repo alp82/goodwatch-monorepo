@@ -24,6 +24,7 @@ import type { NewPagesHere } from "~/server/new-on-services-page.server"
 import { newPagesNow } from "~/server/new-on-services.server"
 import { relatedPrefetchBudgetMs } from "~/server/related-budget"
 import { relatedMapLookup, relatedSectionData } from "~/server/related-map.server"
+import { titleShareLists, titleShareListsWithin } from "~/server/share-lists/title-index.server"
 import { talkedAboutNowEnabled } from "~/server/talked-about-now/flags.server"
 import { type TalkPreview, talkPreview } from "~/server/talk/stream.server"
 import { titleBreadcrumb } from "~/server/title-breadcrumb.server"
@@ -111,6 +112,8 @@ type LoaderData = {
 	newPages?: NewPagesHere
 	/** Talk's guest preview: the top five uncovered reviews and comments, cached per title (Talk spec, section 7). */
 	talkPreview: TalkPreview | null
+	/** The share lists holding the title that the viewer may see; missing when none. */
+	shareLists?: NonNullable<Awaited<ReturnType<typeof titleShareLists>>>
 }
 
 const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
@@ -134,6 +137,9 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	const sidesStart = Date.now()
 	const sidesWork = titleSides(request, userId, "show", Number(showId))
 	sidesWork.catch(() => {})
+	// In members' share lists: a guest's are public and stay in the shared HTML; a member's page is never shared.
+	const shareListsWork = titleShareLists("show", Number(showId), userId ?? null)
+	shareListsWork.catch(() => {})
 	const url = new URL(request.url)
 	const { effectiveContext } = await resolveMediaContext(request, userId)
 	const { country } = effectiveContext
@@ -276,10 +282,11 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	const [similar, tropes, glance] = await Promise.all([similarWork, tropesWork, glanceWork])
 	const dehydratedState = mergeDehydratedStates(extrasState, tropes.state, glance.state)
 
-	const [sides, genre, talk] = await Promise.all([
+	const [sides, genre, talk, shareLists] = await Promise.all([
 		titleSidesWithin(sidesWork, sidesStart, TITLE_BUDGET_MS),
 		genreWork,
 		talkWork,
+		titleShareListsWithin(shareListsWork, sidesStart, TITLE_BUDGET_MS),
 	])
 	const episodeLayout = await layoutWork
 	// The brands with a page of new arrivals in the country (#489): the last links this process loaded, never waited
@@ -308,6 +315,7 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		...(genre && genre !== "late" && { genreRow: genre }),
 		...(similar && { similar }),
 		...(newPages && { newPages }),
+		...(shareLists && shareLists !== "late" && { shareLists }),
 	}
 	// A failed grid read or missing related titles or a missing extra makes the page incomplete.
 	// No cache may keep it. A grid read that resolves to null is complete.
@@ -319,6 +327,7 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		glance.complete &&
 		genre !== "late" &&
 		talk !== "late" &&
+		shareLists !== "late" &&
 		titleExtrasEmbedded(extrasState, { genres: media.details.genres })
 	return complete ? data : json(data, { headers: INCOMPLETE_PAGE_HEADERS })
 }
@@ -338,6 +347,7 @@ export default function DetailsTV() {
 		genreRow,
 		similar,
 		newPages,
+		shareLists,
 	} = useLoaderData<LoaderData>()
 	const { country } = params
 	const episodeGrid = useMemo(
@@ -399,6 +409,7 @@ export default function DetailsTV() {
 			genreRow={genreRow}
 			similar={similar}
 			newPages={newPages}
+			shareLists={shareLists}
 		/>
 	)
 }

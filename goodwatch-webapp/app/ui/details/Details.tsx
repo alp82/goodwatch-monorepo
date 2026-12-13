@@ -1,3 +1,4 @@
+import type { TitleShareLists } from "~/domain/title-share-lists"
 import type { EpisodeLayout } from "~/domain/tracking/episode-layout"
 import { useTitleOpened } from "~/hooks/useTitleOpened"
 import type { EpisodeGrid } from "~/server/episode-grid.server"
@@ -35,6 +36,8 @@ export interface DetailsProps {
 	similar?: ShelfTitle[]
 	/** The brands with a page of new arrivals in the loaded country, for where to watch (#489). */
 	newPages?: NewPagesHere
+	/** The share lists holding the title that the reader may see (In members' share lists). */
+	shareLists?: TitleShareLists
 }
 
 export default function Details(props: DetailsProps) {
@@ -64,6 +67,7 @@ function DetailsPage({
 	genreRow,
 	similar,
 	newPages,
+	shareLists,
 }: DetailsProps) {
 	// The header pair's country and language, picked or saved, over the ones the page loaded with. Until their data
 	// is in (or when it fails), the page keeps the loaded title and offers, and where-to-watch says so; a picked
@@ -105,6 +109,7 @@ function DetailsPage({
 				genreRow={genreRow}
 				similar={similar}
 				newPages={newPages}
+				shareLists={shareLists ?? null}
 				sides={sides ?? null}
 				talkedAboutNow={Boolean(talkedAboutNow)}
 				trail={trail}

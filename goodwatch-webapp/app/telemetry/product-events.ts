@@ -38,6 +38,7 @@ export const PRODUCT_EVENTS = [
 	"member unfollowed",
 	"follow gate shown",
 	"similar taste shown",
+	"share lists section shown",
 	"member unblocked",
 	"list saved",
 	"list deleted",
@@ -154,6 +155,8 @@ const keys = new Set([
 	"where",
 	"how",
 	"value",
+	"lists",
+	"groups",
 ])
 export function productProperties(properties: EventProperties): EventProperties {
 	return Object.fromEntries(

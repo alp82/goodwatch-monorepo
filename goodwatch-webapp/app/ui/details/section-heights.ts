@@ -4,6 +4,7 @@
 //
 // Measured on phones (390 px wide) and desktops (1,440 px wide) on Dune: Part Two, Severance, Breaking Bad and Past
 // Lives. Keep them in step with the sections' markup (title-sections.tsx).
+import { FIRST_GROUPS, type TitleShareLists } from "~/domain/title-share-lists"
 import type { EpisodeGrid } from "~/server/episode-grid.server"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 
@@ -44,12 +45,25 @@ function episodeGridHeight(grid: EpisodeGrid): ReservedHeight {
 	return { phone: height(8), desktop: height(26) }
 }
 
+interface SectionData {
+	episodeGrid: EpisodeGrid | null
+	shareLists?: TitleShareLists | null
+}
+
 function bodyHeight(
 	id: string,
 	media: Media,
-	{ episodeGrid }: { episodeGrid: EpisodeGrid | null },
+	{ episodeGrid, shareLists }: SectionData,
 ): ReservedHeight {
 	switch (id) {
+		case "share-lists": {
+			// The line over the rows (two groups or more), a row per group (six before "Show all"), then the button.
+			const groups = shareLists?.groups.length ?? 0
+			const rows = Math.min(groups, FIRST_GROUPS)
+			const line = groups > 1 ? { phone: 60, desktop: 36 } : same(0)
+			const more = groups > FIRST_GROUPS ? 36 : 0
+			return add(line, { phone: rows * 76 + more, desktop: rows * 69 + more })
+		}
 		case "watch": {
 			// The toolbar, a row per service (five at most before "All N services"), the rows under them.
 			const services = new Set(
@@ -83,10 +97,6 @@ function bodyHeight(
 }
 
 /** The reserved height of the section `id`, frame included. */
-export function sectionHeight(
-	id: string,
-	media: Media,
-	data: { episodeGrid: EpisodeGrid | null },
-): ReservedHeight {
+export function sectionHeight(id: string, media: Media, data: SectionData): ReservedHeight {
 	return add(FRAME, bodyHeight(id, media, data))
 }

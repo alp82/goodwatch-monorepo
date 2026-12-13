@@ -92,6 +92,8 @@ export interface TitlePageProps {
 	/** More like this's Similar shelf, when the loader had it in time. */
 	similar?: ShelfTitle[]
 	newPages?: NewPagesHere
+	/** The share lists holding the title that the reader may see (In members' share lists). */
+	shareLists?: Parameters<typeof useTitleSections>[0]["shareLists"]
 	sides: TitleSides | null
 	/** Whether the viewer gets "Talked about now". */
 	talkedAboutNow: boolean

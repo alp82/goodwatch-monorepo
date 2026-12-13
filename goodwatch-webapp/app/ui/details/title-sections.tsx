@@ -1,11 +1,12 @@
-// The title page's sections after the Summary, in reading order: Where to watch, Fingerprint, At a glance, Tropes,
-// Episodes (shows), More like this. Sections without content are left out. Each has a name, an icon, a one-line gist
+// The title page's sections after the Summary, in reading order: Where to watch, In members' share lists,
+// Fingerprint, At a glance, Tropes, Episodes (shows), More like this. Sections without content are left out. Each has a name, an icon, a one-line gist
 // for "On this page" (and as the header's muted line where the section doesn't show the same), the words find also
 // knows it by, and its body. The sub-pages' find builds the title page's index from the same list, without bodies.
 import {
 	ChatBubbleLeftRightIcon,
 	DocumentTextIcon,
 	FingerPrintIcon,
+	QueueListIcon,
 	SparklesIcon,
 	Squares2X2Icon,
 	StarIcon,
@@ -13,6 +14,7 @@ import {
 	TvIcon,
 } from "@heroicons/react/24/outline"
 import type { ComponentType, ReactNode } from "react"
+import { type TitleShareLists, shareListCount } from "~/domain/title-share-lists"
 import type { EpisodeLayout } from "~/domain/tracking/episode-layout"
 import type { EpisodeGrid } from "~/server/episode-grid.server"
 import type { GenreRow } from "~/server/genre-row/genre-row.server"
@@ -25,6 +27,7 @@ import { AtAGlance, glanceRowLabels } from "~/ui/details/at-a-glance/AtAGlance"
 import { EpisodeViewToggle } from "~/ui/details/episode-grid/episode-view"
 import { FingerprintSection } from "~/ui/details/fingerprint-section/FingerprintSection"
 import { MoreLikeThis } from "~/ui/details/more-like-this/MoreLikeThis"
+import { ShareListsSection } from "~/ui/details/share-lists/ShareListsSection"
 import type { ShelfTitle } from "~/ui/details/more-like-this/shelf-data"
 import { useStreamNames } from "~/ui/details/streaming"
 import { AT_A_GLANCE, subPagePath } from "~/ui/details/sub-page/paths"
@@ -82,6 +85,8 @@ export interface TitleSectionsInput {
 	similar?: ShelfTitle[]
 	newPages?: NewPagesHere
 	sides: TitleSides | null
+	/** The share lists holding the title that the reader may see; none hides the section. */
+	shareLists?: TitleShareLists | null
 	/** At a glance's open rows and how one opens or closes (the title page keeps them per history entry). */
 	glance?: { open: string[]; onToggle: (id: string) => void }
 }
@@ -126,7 +131,7 @@ export const FIND_ONLY_SECTIONS = [
 ]
 
 export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
-	const { media, country, questions, genreRow, episodeGrid, glance } = input
+	const { media, country, questions, genreRow, episodeGrid, glance, shareLists } = input
 	const d = media.details
 	const { stream, rentBuy } = useStreamNames(media, country)
 	const tracking = useEpisodeTracking(media)
@@ -177,6 +182,23 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 				/>
 			),
 		},
+		shareLists
+			? {
+					id: "share-lists",
+					label: "In members' share lists",
+					icon: QueueListIcon,
+					peek: `In ${shareListCount(shareLists.lists)}`,
+					aliases: "lists share lists members community",
+					body: () => (
+						<ShareListsSection
+							shareLists={shareLists}
+							title={d.title}
+							mediaType={media.mediaType}
+							tmdbId={d.tmdb_id}
+						/>
+					),
+				}
+			: null,
 		t
 			? {
 					id: "fingerprint",
