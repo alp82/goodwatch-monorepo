@@ -208,3 +208,36 @@ test("the sent log claims a week with an insert that does nothing on conflict", 
 	await log.finish("me", "2026-W52", "failed", 0)
 	assert.equal(statements[3][1][2], null)
 })
+
+test("a failed send logs no address, even when the mail server's error names the recipient", async () => {
+	const warned: string[] = []
+	const warn = console.warn
+	console.warn = (...args: unknown[]) => {
+		warned.push(args.map(String).join(" "))
+	}
+	try {
+		const { d } = deps({
+			send: async () => {
+				throw Object.assign(
+					new Error(
+						"Can't send mail - all recipients were rejected: 550 5.1.1 <owner-address>: no such user",
+					),
+					{ code: "EENVELOPE", responseCode: 550 },
+				)
+			},
+		})
+		assert.equal(await sendWeek("owner", "2026-W51", d), "failed")
+		assert.deepEqual(await sendTest("owner", d), { sent: false, reason: "failed" })
+	} finally {
+		console.warn = warn
+	}
+	assert.ok(warned.length > 0)
+	assert.ok(
+		warned.every((w) => !w.includes("owner-address")),
+		warned.join("\n"),
+	)
+	assert.ok(
+		warned.every((w) => w.includes("EENVELOPE")),
+		warned.join("\n"),
+	)
+})

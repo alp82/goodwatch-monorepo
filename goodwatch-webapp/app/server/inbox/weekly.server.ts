@@ -181,7 +181,9 @@ async function deliver(message: WeeklyMessage, deps: WeeklyDeps) {
 			await deps.send(message)
 			return true
 		} catch (error) {
-			console.warn("Weekly email not sent:", (error as Error)?.message)
+			// The code only: a mail server's message can name the recipient's address.
+			const { code, responseCode } = (error ?? {}) as { code?: unknown; responseCode?: unknown }
+			console.warn("Weekly email not sent:", String(code ?? "unknown"), String(responseCode ?? ""))
 			return false
 		}
 	}
