@@ -99,7 +99,7 @@ export async function record(userId: string, rows: Change[]) {
 			)
 			if (prior) first.source = "rewatch"
 		}
-		await insertRows(
+		const inserted = await insertRows(
 			"user_badge_activity",
 			["user_id", "event_id", "kind", "logged_at", "by_import", "payload"],
 			data.map((r) => [
@@ -112,7 +112,8 @@ export async function record(userId: string, rows: Change[]) {
 			]),
 			{ conflict: ["user_id", "event_id"] },
 		)
-		schedule(userId)
+		// A repeat (a YepWatch phone re-reading a decided room, say) inserts nothing and needs no recount.
+		if (inserted.rowcount) schedule(userId)
 	} catch {
 		// A badge failure must never turn a committed score into a failed rating. Reconciliation reads surviving rows.
 		console.warn("Badge activity unavailable during write")
