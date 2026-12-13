@@ -87,11 +87,6 @@ export function bulkMinutes(rows: { id: string; at: number; score?: number | nul
 
 /** Apply to the complete minute before releasing any public events. Include score-owned watches. */
 export function classify(rows: Change[]) {
-	rows = rows.map((r) =>
-		["library_batch", "mcp_batch", "bulk", "import"].includes(r.source)
-			? { ...r, imported: true }
-			: r,
-	)
 	const bulk = bulkMinutes(
 		rows
 			.filter((r) => !r.watch && !r.imported && r.source !== "undo")

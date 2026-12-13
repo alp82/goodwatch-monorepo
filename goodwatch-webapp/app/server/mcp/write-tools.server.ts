@@ -413,7 +413,7 @@ export function registerWriteTools(
 				let data: Record<string, unknown>
 				try {
 					data = writeToolEnabled(userId, tool.name)
-						? await badgeSurface.run(args.items ? "bulk" : "mcp", async () =>
+						? await badgeSurface.run(args.items ? "mcp_batch" : "mcp", async () =>
 								(await import("./writes.server.ts")).writeMemberTool(
 									userId,
 									origin,

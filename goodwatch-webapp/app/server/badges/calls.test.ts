@@ -56,7 +56,7 @@ test("one ledger counts distinct titles, followers and exchanges on different ti
 	assert.equal(result["milestone-community-favorite"].have, 2)
 })
 test("short explicit batches do not qualify on either side", () => {
-	for (const source of ["library_batch", "mcp_batch", "bulk", "import"]) {
+	for (const source of ["library_batch", "mcp_batch", "import"]) {
 		assert.deepEqual(calls("fan", 1, [{ ...pick, source }], [answer]), [])
 		assert.deepEqual(calls("fan", 1, [pick], [{ ...answer, source }]), [])
 	}

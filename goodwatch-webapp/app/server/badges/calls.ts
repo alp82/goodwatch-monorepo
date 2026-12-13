@@ -2,6 +2,8 @@ import { classify, type Change, receipt } from "./activity.ts"
 import type { Counts } from "./rules.ts"
 type Score = Change & { maxVotes?: number | null; sources?: number }
 const title = (r: Change) => r.type + ":" + r.id
+/** Good calls feed rankings, so even a short explicit batch stays off them (#823), unlike other badge steps. */
+const BATCH_SOURCES = ["library_batch", "mcp_batch", "import"]
 function firstScores(rows: Score[], minimum: number) {
 	const seen = new Set<string>()
 	const quiet = new Set(
@@ -12,7 +14,12 @@ function firstScores(rows: Score[], minimum: number) {
 	return rows.filter((r) => {
 		if (r.kind || r.watch || r.part || !r.score || seen.has(title(r))) return false
 		seen.add(title(r))
-		return !r.previous && !quiet.has(receipt(r)) && r.score >= minimum
+		return (
+			!r.previous &&
+			!quiet.has(receipt(r)) &&
+			!BATCH_SOURCES.includes(r.source) &&
+			r.score >= minimum
+		)
 	})
 }
 // One private ledger row per (picker, follower, canonical title). logged_at is the follower score time.
