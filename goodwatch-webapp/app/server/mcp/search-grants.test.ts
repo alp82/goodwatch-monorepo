@@ -15,6 +15,7 @@ const GRANTS = [
 	"mcp-features-grants.sql",
 	"community-badges-grants.sql",
 	"mcp-episode-taste-grants.sql",
+	"community-activity-grants.sql",
 ]
 /** Written by code the MCP modules import but never run on an MCP request. Each needs a reason. */
 const NOT_RUN_BY_MCP: Record<string, string> = {
@@ -92,6 +93,7 @@ test("every table MCP code writes is granted to the search roles or explained", 
 		"user_episode_score",
 		"profile_tropes_snapshot",
 		"user_score",
+		"member_event",
 	])
 		assert.ok(tables.has(table), `the walk should reach ${table}`)
 	const missing = [...tables]

@@ -120,7 +120,7 @@ one small typed table records each activity event once:
         "kind": "TEXT NOT NULL",              # rated | finished | list | review | badge
         "media_type": "TEXT",
         "tmdb_id": "INTEGER",
-        "object": "TEXT",                     # list id, badge id and step
+        "subject": "TEXT",                    # list id, or badge:<badge>:<step> ("object" is reserved in CrateDB)
         "occurred_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
     },
     "primary_key": ["user_id", "id"],

@@ -1,0 +1,79 @@
+// Community activity events (community-page spec, sections 1 and 2): what members rate, finish, share, review and
+// reach, recorded once in doc.member_event. The id is the "counts once per" rule, so every write is idempotent and
+// re-scoring a title never records a second Rated event. No score, text or visibility is part of an event: the reader
+// looks those up fresh, so a privacy change or a removed score shows on the next read.
+
+export const ACTIVITY_KINDS = ["rated", "finished", "list", "review", "badge"] as const
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number]
+
+/** How far back Activity reaches, and how far back the launch backfill goes. */
+export const ACTIVITY_DAYS = 30
+/** Rows older than this are deleted by the nightly job. */
+export const ACTIVITY_KEEP_DAYS = 90
+
+export type MemberEvent = {
+	id: string
+	kind: ActivityKind
+	mediaType: "movie" | "show" | null
+	tmdbId: number | null
+	/** The list id, or badge:<badge>:<step>. */
+	subject: string | null
+	occurredAt: number
+}
+
+/** A first score of a whole movie or show: once per member and title. */
+export const ratedEvent = (
+	mediaType: "movie" | "show",
+	tmdbId: number,
+	at: number,
+): MemberEvent => ({
+	id: `rated:${mediaType}:${tmdbId}`,
+	kind: "rated",
+	mediaType,
+	tmdbId,
+	subject: null,
+	occurredAt: at,
+})
+
+/** A rule-2 finish of a show: once per member, show and pass. */
+export const finishedEvent = (tmdbId: number, pass: number, at: number): MemberEvent => ({
+	id: `finished:show:${tmdbId}:${pass}`,
+	kind: "finished",
+	mediaType: "show",
+	tmdbId,
+	subject: null,
+	occurredAt: at,
+})
+
+/** A share card created public or made public later: once per list. */
+export const listEvent = (listId: string, at: number): MemberEvent => ({
+	id: `list:${listId}`,
+	kind: "list",
+	mediaType: null,
+	tmdbId: null,
+	subject: listId,
+	occurredAt: at,
+})
+
+/** A live badge step: once per step. The subject matches the Inbox's badge object. */
+export const badgeEvent = (badge: string, step: number, at: number): MemberEvent => ({
+	id: `badge:${badge}:${step}`,
+	kind: "badge",
+	mediaType: null,
+	tmdbId: null,
+	subject: `badge:${badge}:${step}`,
+	occurredAt: at,
+})
+
+/** A share list is activity when it's a public share card; AI-app collections never are. */
+export const isActivityList = (list: { visibility: string; collection?: unknown }) =>
+	list.visibility === "public" && !list.collection
+
+/**
+ * Whether a share-list write makes the list newly visible as activity: created public, or turned public from
+ * unlisted or private. Editing a list that was already public records nothing, so an old list never shows as new.
+ */
+export const listBecamePublic = (
+	before: { visibility: string } | null,
+	after: { visibility: string; collection?: unknown },
+) => isActivityList(after) && before?.visibility !== "public"

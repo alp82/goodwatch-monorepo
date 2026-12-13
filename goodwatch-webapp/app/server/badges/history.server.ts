@@ -20,6 +20,7 @@ import { sharesWithMembers } from "~/domain/profile"
 import { type Change, classify, receipt, minuteStillOpen, votes } from "./activity"
 import { point, voteColumns } from "./journal.server"
 import { DAY, creditSince, evaluate, friendships, type Title } from "./rules"
+import { drainEvents } from "~/server/community/activity-events"
 
 type Stamp = number | string | Date
 const ms = (at: Stamp) => new Date(at).getTime()
@@ -465,6 +466,8 @@ export async function history(
 		counts,
 		quiet,
 		bulk,
+		// Community activity in the pending rows, now that their minute has closed and bulk classification is final.
+		events: drainEvents(pending),
 		active:
 			[...scores, ...watches].some((r) => ms(r.created_at) > Date.now() - 90 * DAY) ||
 			actions.some((r) => r.at > Date.now() - 90 * DAY),

@@ -8,6 +8,8 @@ import { execute, query, insertRows } from "~/utils/crate"
 import { cohortCutoff, inCohort } from "./activity"
 import { history } from "./history.server"
 import { DAY } from "./rules"
+import { badgeEvent } from "~/domain/activity"
+import { purgeEvents, recordEvent } from "~/server/community/activity-store.server"
 
 const visitWrite = (sql: string, args: unknown[]) =>
 	execute(sql, args as (string | number | Date)[])
@@ -67,7 +69,7 @@ export async function evaluateBadges(
 		})
 		// Pending writes in the open minute may still become a bulk run. The queue counts them once it closes.
 		if (!counted) return []
-		const { counts, quiet, active, bulk } = counted
+		const { counts, quiet, active, bulk, events } = counted
 		for (const minute of bulk) {
 			const bounds = [user, new Date(minute * 60000), new Date((minute + 1) * 60000)]
 			await execute(
@@ -117,6 +119,7 @@ export async function evaluateBadges(
 				}
 				if (!byImport) {
 					reached.push(entry)
+					events.push(badgeEvent(b.id, step, +start))
 					// A live step reaches the Inbox; addLine never throws, so the Inbox can't fail the count.
 					await addLine(user, { kind: "badge", object: badgeObject(b.id, step) })
 				}
@@ -139,6 +142,7 @@ export async function evaluateBadges(
 			"UPDATE doc.user_badge_activity SET processed_at=? WHERE user_id=? AND processed_at IS NULL AND logged_at<?",
 			[start, user, before],
 		)
+		recordEvent(user, ...events)
 		return reached
 	} finally {
 		await redis.eval(
@@ -215,6 +219,7 @@ async function nightly() {
 	await execute("DELETE FROM doc.user_badge_activity WHERE kind='open' AND logged_at<?", [
 		new Date(Date.now() - 90 * DAY),
 	])
+	await purgeEvents(Date.now()).catch(() => console.warn("Activity purge deferred"))
 	const users = await members()
 	const now = new Date()
 	if (!(await generation()))

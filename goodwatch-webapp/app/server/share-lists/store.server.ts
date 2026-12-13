@@ -1,5 +1,7 @@
 import { schedule } from "../badges/record.server.ts"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
+import { listBecamePublic, listEvent } from "~/domain/activity"
+import { recordEvent } from "~/server/community/activity-store.server"
 // Share lists and public profiles in Crate (doc.user_list, doc.user_profile, doc.user_handle).
 // Every write validates its input and checks ownership; reads right after a write refresh the table first,
 // because Crate makes writes visible to reads about once a second.
@@ -282,6 +284,8 @@ export async function createList(
 	}
 	const saved = (await getList(id)) as ShareList
 	if (saved) schedule(userId)
+	// Community activity: a share card created public.
+	if (saved && listBecamePublic(null, saved)) recordEvent(userId, listEvent(id, Date.now()))
 	if (saved)
 		captureProductEvent(userId, "list saved", {
 			list_id: id,
@@ -361,6 +365,8 @@ export async function updateList(
 	}
 	const saved = (await getList(id)) as ShareList
 	if (saved) schedule(userId)
+	// Community activity: a share card made public by this edit.
+	if (saved && listBecamePublic(current, saved)) recordEvent(userId, listEvent(id, Date.now()))
 	if (saved)
 		captureProductEvent(userId, "list saved", {
 			list_id: id,
@@ -378,7 +384,7 @@ export async function setListVisibility(
 	if (visibility !== "public" && visibility !== "unlisted" && visibility !== "private")
 		throw new ShareListError(400, "Unknown visibility.")
 	if (visibility !== "private") await requireHandle(userId)
-	await ownedList(userId, id)
+	const current = await ownedList(userId, id)
 	try {
 		await run(
 			"UPDATE doc.user_list SET visibility = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
@@ -390,6 +396,7 @@ export async function setListVisibility(
 	}
 	const saved = (await getList(id)) as ShareList
 	if (saved) schedule(userId)
+	if (saved && listBecamePublic(current, saved)) recordEvent(userId, listEvent(id, Date.now()))
 	if (saved)
 		captureProductEvent(userId, "list saved", {
 			list_id: id,
