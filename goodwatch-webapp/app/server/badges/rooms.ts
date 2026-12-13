@@ -1,16 +1,10 @@
 import { createHash } from "node:crypto"
 import { canonicalTitleId } from "../../utils/title-identity.ts"
 import type { ProposalParticipant, ProposalRoom } from "../yepwatch/proposal-types.ts"
-import type { Change } from "./activity.ts"
+import type { Change, RoomEvidence } from "./activity.ts"
 import type { Counts } from "./rules.ts"
 import { record } from "./record.server.ts"
 
-export type RoomEvidence = {
-	host: string
-	self: string
-	dice: boolean
-	seats: { id: string; member?: string; vote: "yep" | "implied" | "pass" | null }[]
-}
 const memberKey = (round: string, id: string) =>
 	createHash("sha256")
 		.update(JSON.stringify([round, id]))

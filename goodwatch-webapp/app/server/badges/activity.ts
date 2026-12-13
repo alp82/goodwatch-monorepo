@@ -1,4 +1,11 @@
 import type { Selection } from "../../domain/badge-selection.ts"
+/** A YepWatch decision as one seat saw it. Lives here so the journal never imports the room service. */
+export type RoomEvidence = {
+	host: string
+	self: string
+	dice: boolean
+	seats: { id: string; member?: string; vote: "yep" | "implied" | "pass" | null }[]
+}
 export interface Change {
 	type: string
 	id: number
@@ -20,7 +27,7 @@ export interface Change {
 	token?: string
 	kind?: "mark" | "transition" | "open" | "feature" | "fix" | "call"
 	gem?: boolean
-	room?: import("./rooms.ts").RoomEvidence
+	room?: RoomEvidence
 	fix?: string
 	zone?: string
 	country?: string
