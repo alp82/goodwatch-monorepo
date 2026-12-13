@@ -79,3 +79,12 @@ test("every catalogue unit has its singular, so no badge reads '1 movy' or '1 fi
 	assert.equal(amountWords("people", 1), "1 person")
 	assert.equal(amountWords("movies", 1200), "1,200 movies")
 })
+import { ringTone } from "../../domain/badge-progress.ts"
+test("a badge before its first step has a grey ring; its colours start at step 1", () => {
+	const hue: [string, string] = ["#68efd5", "#0e9282"]
+	const before = ringTone(0, hue)
+	assert.ok(
+		![before.track, before.fill].some((c) => c.startsWith("#68efd5") || c.startsWith("#0e9282")),
+	)
+	assert.deepEqual(ringTone(1, hue), { track: "#0e928266", fill: "#68efd5" })
+})

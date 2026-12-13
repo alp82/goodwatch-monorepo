@@ -25,7 +25,7 @@ import {
 	SwatchIcon,
 	GiftIcon,
 } from "@heroicons/react/24/solid"
-import { segments } from "~/domain/badge-progress"
+import { ringTone, segments } from "~/domain/badge-progress"
 import type { Card } from "~/server/badges/view"
 const icons = [
 	SparklesIcon,
@@ -74,7 +74,7 @@ export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 	const [light, deep] = hues(item)
 	const Icon = item.locked ? LockClosedIcon : icons[item.index % icons.length]
 	const arcs = item.locked ? [] : segments(item)
-	const started = arcs.some((x) => x > 0)
+	const tone = ringTone(item.step, [light, deep])
 	// One arc per step around the mark, with small gaps between them.
 	const gap = arcs.length > 1 ? Math.min(0.04, 0.3 / arcs.length) : 0
 	const span = arcs.length ? 1 / arcs.length : 1
@@ -110,18 +110,14 @@ export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 					}
 					return (
 						<g key={goal}>
-							<circle
-								{...at}
-								strokeDasharray={`${length} ${1 - length}`}
-								stroke={started || item.step ? deep + "66" : "#ffffff20"}
-							/>
+							<circle {...at} strokeDasharray={`${length} ${1 - length}`} stroke={tone.track} />
 							{fill > 0 && (
 								// A reached step's arc lights up in the badge's light tone; the next step's arc fills with progress.
 								// It fades in (opacity only).
 								<circle
 									{...at}
 									strokeDasharray={`${length * fill} ${1 - length * fill}`}
-									stroke={light}
+									stroke={tone.fill}
 									className="transition-opacity duration-700 starting:opacity-0 motion-reduce:transition-none"
 								/>
 							)}

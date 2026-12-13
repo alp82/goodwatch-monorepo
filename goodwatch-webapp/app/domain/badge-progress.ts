@@ -68,3 +68,7 @@ export const UNIT_ONE: Record<string, string> = {
 /** "1 movie", "5 movies": a count in a badge's unit. */
 export const amountWords = (unit: string, n: number) =>
 	n.toLocaleString("en-US") + " " + (n === 1 ? (UNIT_ONE[unit] ?? unit) : unit)
+/** The ring's colours: grey until step 1 is reached (neutral track, lighter grey progress), then the badge's pair. */
+export function ringTone(step: number, [light, deep]: [string, string] | string[]) {
+	return step > 0 ? { track: deep + "66", fill: light } : { track: "#ffffff20", fill: "#9ca3af" }
+}
