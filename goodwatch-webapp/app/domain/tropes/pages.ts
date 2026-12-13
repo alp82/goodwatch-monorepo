@@ -78,6 +78,7 @@ export interface TropeLink {
 export type TwistBand = "rare" | "sometimes" | "often" | "half"
 
 export interface TropePageData {
+	copiedIntro: boolean
 	trope: Omit<TropeRow, "teaser" | "group"> & {
 		opening: string | null
 		say: string
@@ -236,6 +237,7 @@ export function strongest(raw: Example[]): Example[] {
 
 /** A trope outside the catalog: its titles, how the best-known use it, and what TV Tropes says it is. */
 export interface UncataloguedTropePageData {
+	copiedIntro: boolean
 	trope: {
 		id: string
 		slug: string

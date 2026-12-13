@@ -2,6 +2,7 @@
 // the trope directory (trope-directory.server.ts), then one indexed read of the trope's own rows, its write-ups and
 // its TV Tropes opening. The page is cached per process like other Browse pages (page-cache.server.ts), never in the
 // shared Redis cache: tens of thousands of these exist.
+import { showsTvTropesProse } from "~/domain/tropes/intro"
 import type { TitleKey } from "~/utils/title-key"
 import { titleKey } from "~/utils/title-key"
 import { TROPES, groupOf } from "~/domain/tropes/catalog"
@@ -94,6 +95,7 @@ async function build(
 		return [{ title, as, play: e.play, text: e.text, spoilers, ...(links.length ? { links } : {}) }]
 	})
 	return {
+		copiedIntro: showsTvTropesProse(description, "short"),
 		trope: {
 			id: entry.id,
 			slug,

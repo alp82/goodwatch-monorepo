@@ -1,6 +1,6 @@
-// The Browse sitemap (`/sitemaps/sitemap_browse.xml`): every indexable Browse page for movies and shows, built from
-// the loaded title snapshot so it always lists the places that have a page today. The page's own robots rule
-// (domain/browse/indexing.ts) decides what goes in, so the sitemap never lists a page that says noindex.
+// The Browse sitemap (`/sitemaps/sitemap_browse.xml`): selected indexable Browse pages for movies and shows, built from
+// the loaded title snapshot so it always lists the places that have a page today. Four-segment paths (including service and trope group pages)
+// stay accessible with their existing robots rules but are omitted here.
 // The hubs and Top live in the static sitemap. docs/implementation/explore-rethink/spec.md, section 4.
 // Each URL's <lastmod> is the day what its page shows last changed (BrowseUrl.print, sitemap-lastmod.server):
 // docs/sitemap.md, section Dates.
@@ -14,13 +14,12 @@ import {
 	place,
 } from "~/domain/browse/address"
 import { isIndexable } from "~/domain/browse/indexing"
-import { hubListIndexable, hubListPath } from "~/domain/tropes/hub-address"
-import { HUB_GROUPS } from "~/domain/tropes/hub"
+import { tropeBySlug } from "~/domain/tropes/catalog"
 import {
 	type BrowseUrl,
 	PLACE_FAMILIES,
 	capUrls,
-	pathPairs,
+	listTrope,
 	sitemapXml,
 } from "~/domain/browse/sitemap"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
@@ -29,12 +28,14 @@ import { browseLastmods, readSharedSitemap, storeSharedSitemap } from "./sitemap
 import { type Places, openPlaces } from "./places.server"
 import { streamingCountries } from "./streaming-stats.server"
 import { indexedUncataloguedTropes } from "./trope-directory.server"
-import { tropesHub } from "./tropes-hub/data.server"
-import { groupCounts } from "./tropes-hub/lists.server"
-import { ensureTropes } from "./tropes.server"
+import { ensureWrittenTropes, pageTropeBySlug } from "./written-tropes.server"
+import { fullTrope } from "./tropes-page.server"
+import { ensureTropes, sitemapTropeIntros } from "./tropes.server"
+
+type Candidate = BrowseUrl & { trope?: { id: string; slug: string; atlas: Places } }
 
 async function addPage(
-	out: BrowseUrl[],
+	out: Candidate[],
 	a: Address,
 	count: number,
 	atlas: Places,
@@ -42,7 +43,9 @@ async function addPage(
 ) {
 	if (!isIndexable(a, count)) return
 	await breathe()
+	const t = parts[0].family === "trope" ? tropeBySlug(parts[0].slug) : undefined
 	out.push({
+		trope: t && { id: t.id, slug: t.slug, atlas },
 		path: browsePath(a),
 		weight: count,
 		print: atlas.memberKeys(parts).join(","),
@@ -52,17 +55,28 @@ async function addPage(
 /** An index page's print: its places (their counts move whenever a title in any of them crosses the vote line). */
 const indexPrint = (refs: { slug: string }[]) => refs.map((ref) => ref.slug).join(",")
 
-/** The tropes page's group lists (eleven per kind); none without its data. */
-async function tropeGroupUrls(kind: Kind): Promise<BrowseUrl[]> {
-	const data = await tropesHub()
-	if (!data) return []
-	const counts = groupCounts(data, kind)
-	return HUB_GROUPS.flatMap(({ id }) => {
-		const count = counts.get(id) ?? 0
-		return hubListIndexable(kind, { group: id }, count)
-			? [{ path: hubListPath(kind, { group: id }), weight: count, print: `${id}:${count}` }]
-			: []
-	})
+/** Resolve membership only when the full page and its short fallback disagree. */
+async function filterIntros(urls: Candidate[]): Promise<BrowseUrl[]> {
+	const ids = new Set<string>()
+	for (const { trope } of urls)
+		if (trope) {
+			ids.add(trope.id)
+			ids.add(pageTropeBySlug(trope.slug)?.id ?? trope.id)
+		}
+	const intros = await sitemapTropeIntros([...ids])
+	const kept: BrowseUrl[] = []
+	for (const url of urls) {
+		if (url.trope) {
+			const { id, slug, atlas } = url.trope
+			const page = pageTropeBySlug(slug)
+			const list = await listTrope(intros.get(id)!, page && intros.get(page.id), async () =>
+				Boolean(await fullTrope(atlas, slug)),
+			)
+			if (!list) continue
+		}
+		kept.push(url)
+	}
+	return kept
 }
 
 /** The indexable Browse pages of one kind, at the US address (streaming per country). */
@@ -70,8 +84,8 @@ export async function browseUrls(
 	places: (country: string) => Promise<Places>,
 	kind: Kind,
 	loading: { streaming: boolean } = { streaming: false },
-): Promise<BrowseUrl[]> {
-	const out: BrowseUrl[] = []
+): Promise<Candidate[]> {
+	const out: Candidate[] = []
 	const us = await places("us")
 	for (const family of PLACE_FAMILIES) {
 		const members = us.members(family)
@@ -85,15 +99,7 @@ export async function browseUrls(
 			await addPage(out, place(kind, parts), us.count(parts), us, parts)
 		}
 	}
-	for (const [lead, tail] of pathPairs()) {
-		const tails = us.members(tail)
-		for (const a of us.members(lead))
-			for (const b of tails) {
-				const parts = [ing(lead, a.slug), ing(tail, b.slug)]
-				await addPage(out, place(kind, parts), us.count(parts), us, parts)
-			}
-	}
-	// Streaming: each country's index, then each service with a full page there.
+	// Streaming country indexes only.
 	for (const { code } of await streamingCountries()) {
 		const country = code.toLowerCase()
 		const atlas = country === "us" ? us : await places(country)
@@ -105,10 +111,6 @@ export async function browseUrls(
 			weight: Number.MAX_SAFE_INTEGER - 1,
 			print: indexPrint(services),
 		})
-		for (const ref of services) {
-			const parts = [ing("service", ref.slug)]
-			await addPage(out, place(kind, parts, country), atlas.count(parts), atlas, parts)
-		}
 	}
 	return out
 }
@@ -146,8 +148,8 @@ function buildSitemap(request: Request, version: string): Promise<string> {
 	let incomplete = false
 	const loading = { streaming: false }
 	const xml = (async () => {
-		await ensureTropes()
-		const urls: BrowseUrl[] = []
+		await Promise.all([ensureTropes(), ensureWrittenTropes()])
+		const candidates: Candidate[] = []
 		for (const kind of ["movie", "show"] as const) {
 			const opened = new Map<string, Promise<Places>>()
 			const places = (country: string) => {
@@ -158,17 +160,24 @@ function buildSitemap(request: Request, version: string): Promise<string> {
 				}
 				return p
 			}
-			urls.push(...(await browseUrls(places, kind, loading)), ...(await tropeGroupUrls(kind)))
+			candidates.push(...(await browseUrls(places, kind, loading)))
 			// Uncatalogued tropes with an indexed page. Without the directory the sitemap still goes out.
 			const tropes = await indexedUncataloguedTropes(kind).catch(() => null)
 			if (!tropes) incomplete = true
-			for (const { slug, count } of tropes ?? [])
-				urls.push({
+			const atlas = await places("us")
+			for (const { id, slug, count } of tropes ?? [])
+				candidates.push({
+					trope: { id, slug, atlas },
 					path: browsePath(place(kind, [ing("trope", slug)])),
 					weight: count,
 					print: `${slug}:${count}`,
 				})
 		}
+		const urls = await filterIntros(candidates).catch(() => {
+			// A failed read cannot establish which pages are safe to list. Retry without caching this build.
+			incomplete = true
+			return candidates.filter((url) => !url.trope)
+		})
 		const paths = capUrls(urls)
 		const prints = new Map<string, string>()
 		// An empty print (an index whose places are still loading) is a print too: every listed page gets a date.
@@ -194,8 +203,8 @@ function buildSitemap(request: Request, version: string): Promise<string> {
 		(text) => {
 			entry.done = true
 			served = text
-			if (incomplete && built?.xml === xml) built.until = Date.now() + RETRY_INCOMPLETE_MS
-			else void storeSharedSitemap(text).catch(() => {})
+			if (!incomplete) void storeSharedSitemap(text).catch(() => {})
+			else if (built?.xml === xml) built.until = Date.now() + RETRY_INCOMPLETE_MS
 		},
 		() => {
 			if (built?.xml === xml) built = null

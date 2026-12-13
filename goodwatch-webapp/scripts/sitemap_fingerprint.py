@@ -14,6 +14,7 @@ keeps its date while its hash stays; a new hash dates it with the run's day. A U
 import hashlib
 import json
 import os
+import re
 from datetime import date
 from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 from urllib.parse import urlsplit
@@ -58,12 +59,31 @@ def _people(rows, *fields):
     return [[row.get(f) for f in fields] for row in rows or []]
 
 
+# document-images.ts wraps paths for HTML, then restores them before hydration. Canonicalize the same asset
+# to the Dec 12 wire shape so the stored v1 hashes still compare directly, including on the first run.
+_IMAGE_PATH = re.compile(r"/[a-zA-Z0-9]{20,32}\.(?:jpg|jpeg|png|webp|svg)")
+_TMDB = "https://image.tmdb.org/t/p/"
+
+
+def _title_image(value, size):
+    url = value.get("tmdbDocumentImage") if isinstance(value, dict) else value
+    if isinstance(url, str):
+        path = url[url.rfind("/"):] if url.startswith(_TMDB) else url
+        if _IMAGE_PATH.fullmatch(path):
+            return {"tmdbDocumentImage": _TMDB + size + path}
+    return value
+
+
 def title_fields(data: dict) -> dict:
     media = data.get("media") or {}
     details = media.get("details") or {}
     videos = media.get("videos") or {}
+    visible = {f: details[f] for f in TITLE_DETAIL_FIELDS if f in details}
+    for key, size in (("poster_path", "w185"), ("backdrop_path", "w780")):
+        if key in visible:
+            visible[key] = _title_image(visible[key], size)
     return {
-        "details": {f: details.get(f) for f in TITLE_DETAIL_FIELDS if f in details},
+        "details": visible,
         "scores": {f: _round_score(details.get(f), d) for f, d in SCORE_DIGITS.items()},
         # The title analysis: traits, highlights, essence tags, social and viewing context, pillars.
         "analysis": media.get("fingerprint"),

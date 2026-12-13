@@ -26,6 +26,7 @@ import {
 	twistBand,
 } from "~/domain/tropes/pages"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
+import { showsTvTropesProse } from "~/domain/tropes/intro"
 import type { TitleKey } from "~/utils/title-key"
 import type { Places } from "./places.server"
 import { ensureTropeMember, tropeMembers, tropeMembersVersion } from "./trope-members.server"
@@ -223,12 +224,8 @@ const link = (t: PageTrope): TropeLink => ({
 	color: tropeColor(t),
 })
 
-/**
- * One trope's page, or null when the slug names no trope with a full page, or a written one that too few well-known
- * titles of the kind carry (it has the short page, uncatalogued-trope-page.server.ts).
- */
-export async function loadTropePage(atlas: Places, slug: string): Promise<TropePageData | null> {
-	await ensureTropes()
+/** Written pages with few well-known titles use the short opening instead of full prose. */
+export async function fullTrope(atlas: Places, slug: string) {
 	const t = pageTropeBySlug(atlas.canon("trope", slug))
 	if (!t) return null
 	const written = !tropeById(t.id)
@@ -236,9 +233,21 @@ export async function loadTropePage(atlas: Places, slug: string): Promise<TropeP
 		await ensureTropeMember(t.id)
 		if (atlas.count([part(t)]) < MIN) return null
 	}
+	return t
+}
+
+/**
+ * One trope's page, or null when the slug names no trope with a full page, or a written one that too few well-known
+ * titles of the kind carry (it has the short page, uncatalogued-trope-page.server.ts).
+ */
+export async function loadTropePage(atlas: Places, slug: string): Promise<TropePageData | null> {
+	await ensureTropes()
+	const t = await fullTrope(atlas, slug)
+	if (!t) return null
+	const written = !tropeById(t.id)
 	return cachedPage(atlas, {
-		// Its own name since the header's prose and the links in its texts: earlier pages have neither.
-		name: "trope-page",
+		// Older cached pages lack the intro source decision.
+		name: "trope-intro",
 		key: `${atlas.kind}|${t.slug}`,
 		build: () => buildTropePage(atlas, t),
 		complete: () => tropeMembersVersion() > 0,
@@ -328,6 +337,7 @@ async function buildTropePage(atlas: Places, t: PageTrope): Promise<TropePageDat
 	)
 	const group = t.group ? groupOf(t.group) : null
 	return {
+		copiedIntro: showsTvTropesProse(description, "full"),
 		trope: {
 			id: t.id,
 			slug: t.slug,

@@ -47,3 +47,31 @@ test("tiers never cut inside a link and carry each sentence's links in its offse
 	assert.equal(tiers[0].text, "First one. Second one has a link.")
 	assert.deepEqual(tiers[0].links, [link])
 })
+
+const { tropeIntro, showsTvTropesProse } = await import("./intro.ts")
+const copied = "An opening long enough to show on both the full trope page and the short page."
+
+test("both the full prose and the short opening exclude copied intros", () => {
+	const intro = tropeIntro(copied)
+	assert.deepEqual(intro.prose, [copied])
+	assert.equal(intro.opening, copied)
+	for (const layout of ["full", "short"] as const) {
+		assert.equal(showsTvTropesProse(intro, layout), true)
+		assert.equal(showsTvTropesProse(tropeIntro(copied, "  "), layout), true)
+		assert.equal(showsTvTropesProse(tropeIntro("Too short."), layout), false)
+	}
+})
+
+test("only text actually shown on this layout counts", () => {
+	const intro = tropeIntro("This page " + "x".repeat(950) + "\n\n" + copied)
+	assert.equal(showsTvTropesProse(intro, "short"), false)
+	assert.equal(showsTvTropesProse(intro, "full"), true)
+})
+
+test("an original description replaces both copied versions and restores eligibility", () => {
+	const intro = tropeIntro(copied, "Our first line.\n\nAnother paragraph.")
+	assert.equal(intro.opening, "Our first line.")
+	assert.deepEqual(intro.prose, ["Our first line.", "Another paragraph."])
+	assert.equal(showsTvTropesProse(intro, "short"), false)
+	assert.equal(showsTvTropesProse(intro, "full"), false)
+})

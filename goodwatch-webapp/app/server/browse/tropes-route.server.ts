@@ -145,13 +145,13 @@ export async function tropesRoute(atlas: Places, address: Address, search: URLSe
 				{ label: "Tropes", path: browsePath(familyPage(kind, "trope")) },
 				{ label: crude ? title : t.label, path: canonical },
 			],
-			robots: (
-				data.written
+			robots:
+				!data.copiedIntro &&
+				(data.written
 					? uncataloguedIndexable(kind, tropeCount(t.id, kind))
-					: kind !== "all" && t.n >= MIN_PAGE
-			)
-				? undefined
-				: "noindex, follow",
+					: kind !== "all" && t.n >= MIN_PAGE)
+					? undefined
+					: "noindex, follow",
 		}
 		return {
 			page: "trope" as const,
@@ -192,7 +192,8 @@ export async function uncataloguedTropeRoute(atlas: Places, kind: Kind, slug: st
 			{ label: "Tropes", path: browsePath(familyPage(kind, "trope")) },
 			{ label: crude ? title : t.label, path: canonical },
 		],
-		robots: uncataloguedIndexable(kind, t.count) ? undefined : "noindex, follow",
+		robots:
+			!data.copiedIntro && uncataloguedIndexable(kind, t.count) ? undefined : "noindex, follow",
 	}
 	return {
 		page: "trope-uncatalogued" as const,

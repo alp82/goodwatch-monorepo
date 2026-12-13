@@ -87,6 +87,20 @@ class FingerprintTest(unittest.TestCase):
                                                                  stream_url="https://click.example/a?cx=2")])
         self.assertEqual(page_fingerprint(MOVIE, title_page(offers)), before)
 
+    def test_image_transport_preserves_stored_hash_but_new_artwork_changes_it(self):
+        path = "/123456789012345678901234567.jpg"
+        base = "https://image.tmdb.org/t/p/"
+        for field, size in (("poster_path", "w185"), ("backdrop_path", "w780")):
+            def fingerprint(value):
+                return page_fingerprint(MOVIE, title_page(changed("media.details." + field, value)))
+
+            stored = fingerprint({"tmdbDocumentImage": base + size + path})
+            self.assertIsNotNone(stored)
+            self.assertEqual(stored, fingerprint(path))
+            self.assertEqual(stored, fingerprint({"tmdbDocumentImage": base + "original" + path}))
+            self.assertNotEqual(stored, fingerprint(path.replace("1", "2")))
+            self.assertNotEqual(stored, fingerprint(None))
+
     def test_person_pages_ignore_popularity_order(self):
         person = {"profile": {"name": "Brad Pitt", "signature": {"lift": 1.2}},
                   "groups": [{"key": "2020", "label": "2020s", "total": 2, "items": [

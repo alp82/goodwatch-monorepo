@@ -13,8 +13,9 @@ import {
 	tropeMembers as sharedMembers,
 	tropeMembersVersion,
 } from "./trope-members.server"
-import { openingOf } from "~/domain/tropes/opening"
-import { PROSE_READ, proseOf } from "~/domain/tropes/prose"
+import { type TropeIntro, tropeIntro } from "~/domain/tropes/intro"
+import descriptions from "./trope-descriptions.json" with { type: "json" }
+import { PROSE_READ } from "~/domain/tropes/prose"
 import {
 	type Source,
 	type TextLink,
@@ -108,32 +109,33 @@ export async function tropeExamples(id: string, keys: TitleKey[]): Promise<Trope
 	return want.flatMap((k) => byKey.get(k) ?? [])
 }
 
-const OPENING_READ = 900
-
-/** What TV Tropes says a trope is: the opening the short page shows, the header's prose, and their links. */
-export interface TropeDescription {
-	/** Its first one or two sentences, plain text. */
-	opening: string | null
+export interface TropeDescription extends TropeIntro {
 	openingLinks: TextLink[]
-	/** Its leading paragraphs (domain/tropes/prose.ts). */
-	prose: string[]
-	/** Per paragraph of `prose`. */
 	proseLinks: TextLink[][]
 }
 
-/** The first paragraph that says something, cut at a sentence end; `raw` may stop mid-sentence. */
-function openingOfRaw(raw: string): string | null {
-	const para = raw
-		.split(/\n\s*\n/)
-		.map((p) => p.replace(/\s+/g, " ").trim())
-		.find((p) => p.length > 60 && !/^(?:This|The following) (?:page|trope) /i.test(p))
-	if (!para) return null
-	// The read stops at OPENING_READ characters: the last paragraph's last sentence may be cut off.
-	const cut = raw.length >= OPENING_READ && raw.replace(/\s+/g, " ").trim().endsWith(para)
-	return openingOf(para, cut)
+// GoodWatch descriptions keyed by TV Tropes page id, shared by the page and the sitemap.
+const originals = new Map<string, string>(Object.entries(descriptions))
+
+/** Read only the text needed to decide inclusion, once per id across both kinds. */
+export async function sitemapTropeIntros(ids: string[]): Promise<Map<string, TropeIntro>> {
+	const result = new Map<string, TropeIntro>()
+	for (let i = 0; i < ids.length; i += 200) {
+		const batch = ids.slice(i, i + 200)
+		const urls = batch.map(tropeUrlOf)
+		const rows = await query<{ url: string; description: string | null }>(
+			`SELECT url, substr(description, 1, ${PROSE_READ}) AS description FROM trope_catalog_page WHERE url IN (${urls.map(() => "?").join(",")}) LIMIT ${urls.length}`,
+			urls,
+			{ timeoutMs: 6000 },
+		)
+		const raw = new Map(rows.map((row) => [row.url, row.description]))
+		for (const id of batch)
+			result.set(id, tropeIntro(raw.get(tropeUrlOf(id)) ?? "", originals.get(id)))
+	}
+	return result
 }
 
-/** The trope's TV Tropes description: one row by its address, kept for half a day. */
+/** The selected description: one row by its address, kept for half a day. */
 export function tropeDescription(id: string): Promise<TropeDescription> {
 	return remember(`text|${id}`, 12 * 60 * 60 * 1000, async () => {
 		const rows = await query<{ description: string | null; description_doc: string | null }>(
@@ -142,14 +144,13 @@ export function tropeDescription(id: string): Promise<TropeDescription> {
 			{ timeoutMs: 3000 },
 		).catch(() => [])
 		const raw = rows[0]?.description ?? ""
-		const doc = parseDescriptionDoc(rows[0]?.description_doc)
+		const intro = tropeIntro(raw, originals.get(id))
+		const doc = intro.source === "tv-tropes" ? parseDescriptionDoc(rows[0]?.description_doc) : null
 		const sources: Source[] = doc ? sourcesOfDoc(doc.blocks) : []
-		const opening = raw ? openingOfRaw(raw.slice(0, OPENING_READ)) : null
-		const prose = proseOf(raw)
+		const { opening, prose } = intro
 		return {
-			opening,
+			...intro,
 			openingLinks: opening ? overlay(opening, sources) : [],
-			prose,
 			proseLinks: prose.map((p) => overlay(p, sources)),
 		}
 	})

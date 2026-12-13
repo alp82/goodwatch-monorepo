@@ -97,11 +97,11 @@ export async function resolveTropeSlug(slug: string): Promise<TropeEntry | null>
 /** Uncatalogued tropes whose page for this kind is indexed, with their title counts. */
 export async function indexedUncataloguedTropes(
 	kind: Kind,
-): Promise<{ slug: string; count: number }[]> {
-	const out: { slug: string; count: number }[] = []
+): Promise<{ id: string; slug: string; count: number }[]> {
+	const out: { id: string; slug: string; count: number }[] = []
 	for (const [slug, e] of await directory()) {
 		const count = entryCount(e, kind)
-		if (uncataloguedIndexable(kind, count)) out.push({ slug, count })
+		if (uncataloguedIndexable(kind, count)) out.push({ id: e.id, slug, count })
 	}
 	return out
 }

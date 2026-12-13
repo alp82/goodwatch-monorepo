@@ -1,6 +1,7 @@
-// The pure part of the Browse sitemap: which path blends it lists, how it stays inside one file, and the XML.
+// The pure part of the Browse sitemap: how it stays inside one file, and the XML.
 // The URL list itself comes from the loaded snapshot (~/server/browse/sitemap.server).
-import { type Family, PAIR } from "./address"
+import { type TropeIntro, showsTvTropesProse } from "../tropes/intro"
+import type { Family } from "./address"
 
 /** A sitemap file holds at most 50,000 URLs. */
 export const SITEMAP_URL_LIMIT = 50_000
@@ -14,23 +15,32 @@ export interface BrowseUrl {
 	weight: number
 	/**
 	 * What the page shows that dates it (its <lastmod>): a place's titles as a set (which of them lead the page follows
-	 * popularity, which moves every day), an index's places, or a trope list's size. See lastmodsOf.
+	 * popularity, which moves every day), an index's places, or an uncatalogued trope's size. See lastmodsOf.
 	 */
 	print?: string
 }
 
-/** Two-part path blends: a lead family and the family its path holds next (`/moods/cozy/comedy`). */
-export function pathPairs(): [Family, Family][] {
-	return PLACE_FAMILIES.flatMap((lead) => {
-		const tail = PAIR[lead]
-		return tail && PLACE_FAMILIES.includes(tail) ? [[lead, tail] as [Family, Family]] : []
-	})
+/** Most written tropes show copied text in both layouts. Only load their title membership
+ * to resolve the actual layout if the two decisions differ. */
+export async function listTrope(
+	short: TropeIntro,
+	full: TropeIntro | undefined,
+	hasFullPage: () => Promise<boolean>,
+): Promise<boolean> {
+	const allowShort = !showsTvTropesProse(short, "short")
+	if (!full) return allowShort
+	const allowFull = !showsTvTropesProse(full, "full")
+	if (allowFull === allowShort) return allowFull
+	return (await hasFullPage()) ? allowFull : allowShort
 }
 
 /** Keeps the URL list inside one sitemap file: family indexes first, then the pages with the most titles. */
 export function capUrls(urls: BrowseUrl[], limit = SITEMAP_URL_LIMIT): string[] {
 	const seen = new Set<string>()
-	const unique = urls.filter((u) => !seen.has(u.path) && seen.add(u.path))
+	// Single places and indexes only. Four-segment addresses keep their own robots and canonical rules.
+	const unique = urls.filter(
+		(u) => u.path.split("/").length <= 4 && !seen.has(u.path) && seen.add(u.path),
+	)
 	if (unique.length <= limit) return unique.map((u) => u.path)
 	return [...unique]
 		.sort((a, b) => b.weight - a.weight)
