@@ -78,19 +78,13 @@ export default function SettingsProfile() {
 	const { revalidate } = useRevalidator()
 	if (loaded.edit)
 		return (
-			<SettingsPage
-				title="Edit profile"
-				intro={`Your public profile at goodwatch.app/u/${loaded.edit.handle}: how it looks, and who sees each part.`}
-			>
+			<SettingsPage title="Edit profile" intro={`goodwatch.app/u/${loaded.edit.handle}`}>
 				<EditProfile data={loaded.edit as EditProfileData} />
 				<BlockedMembers handles={loaded.blocked} />
 			</SettingsPage>
 		)
 	return (
-		<SettingsPage
-			title="Your profile"
-			intro="Pick a handle to get your profile: the address of your scores, taste and lists, and the name on every list you share."
-		>
+		<SettingsPage title="Choose your handle">
 			<div className="flex max-w-2xl flex-col gap-6 rounded-2xl bg-white/[0.04] p-5 text-base text-gray-300 ring-1 ring-white/10 md:p-6">
 				{loaded.signedIn ? (
 					<HandlePicker id="profile-handle" onClaimed={() => revalidate()} />

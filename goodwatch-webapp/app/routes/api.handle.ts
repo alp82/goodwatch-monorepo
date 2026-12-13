@@ -8,7 +8,7 @@ import {
 	ShareListError,
 } from "~/server/share-lists/store.server"
 import { fromThisSite } from "~/server/profile/request.server"
-import { recordClosestMembersNotice } from "~/server/profile/settings.server"
+import { recordSimilarTasteNotice } from "~/server/profile/settings.server"
 import { getUserIdFromRequest } from "~/utils/auth"
 import { handleProblem, normalizeHandle } from "~/utils/handles"
 
@@ -44,7 +44,7 @@ export async function action({ request }: ActionFunctionArgs) {
 	try {
 		const profile = await claimHandle(userId, String(body.handle ?? ""))
 		// A claim is permanent. If recording fails, the strip will still be owed.
-		await recordClosestMembersNotice(userId, "seen").catch((error) =>
+		await recordSimilarTasteNotice(userId, "seen").catch((error) =>
 			console.error("[profile] handle notice failed", error),
 		)
 		return json({ profile })

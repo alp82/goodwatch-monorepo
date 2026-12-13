@@ -16,6 +16,7 @@ import {
 	AVATAR_COLORS,
 	type Audience,
 	BIO_MAX,
+	SIMILAR_TASTE_NAME,
 	DEFAULT_VISIBILITY,
 	LINK_SERVICES,
 	type LinkService,
@@ -48,7 +49,7 @@ const PARTS: { part: ProfilePart; name: string; line: string }[] = [
 	{
 		part: "scores",
 		name: "Scores",
-		line: "Every score by tier, favorites and hot takes",
+		line: `“Only me” hides you from ${SIMILAR_TASTE_NAME}.`,
 	},
 	{ part: "seen", name: "Seen", line: "The diary of what you watched" },
 	{ part: "wishlist", name: "Wishlist", line: "What you want to see" },
@@ -322,10 +323,7 @@ export function EditProfile({ data }: { data: EditProfileData }) {
 								className="section-glow pointer-events-none absolute -inset-3 rounded-3xl bg-amber-400/[0.06] ring-2 ring-amber-400/80 sm:-inset-4"
 							/>
 						)}
-						<Group
-							title="Who sees what"
-							line="Everything starts open to everyone. Narrow any part to members, or keep it to yourself."
-						>
+						<Group title="Who sees what">
 							<button
 								type="button"
 								role="switch"
@@ -336,11 +334,10 @@ export function EditProfile({ data }: { data: EditProfileData }) {
 							>
 								<span>
 									<span id={optOutLabel} className="block font-semibold text-gray-100">
-										Keep my scores, Wishlist and Seen to myself
+										Hide Scores, Wishlist, Seen and Shows
 									</span>
 									<span className="mt-1 block text-xs text-gray-400">
-										This also hides Shows. Your scores still count, without your name, in totals of
-										at least {MIN_TITLE_MEMBERS} members, like the ones on Stats.
+										Scores count anonymously in groups of {MIN_TITLE_MEMBERS}+.
 									</span>
 								</span>
 								<span
@@ -357,13 +354,7 @@ export function EditProfile({ data }: { data: EditProfileData }) {
 									<li key={part} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
 										<span className="min-w-0 flex-1 basis-48">
 											<span className="block font-semibold text-gray-100">{name}</span>
-											<span className="block text-xs text-gray-500">{line}</span>
-											{part === "scores" && (
-												<span className="mt-1 block text-xs text-gray-400">
-													Members with taste like yours can find you in their Closest members while
-													this is shared.
-												</span>
-											)}
+											<span className="block text-xs text-gray-400">{line}</span>
 										</span>
 										<AudiencePicker
 											name={name}

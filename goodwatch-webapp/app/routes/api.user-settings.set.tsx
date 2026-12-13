@@ -106,7 +106,7 @@ export const action: ActionFunction = analyticsAction(async ({ request }: Action
 		settings &&
 		typeof settings === "object" &&
 		Object.keys(settings).some(
-			(key) => key.startsWith("profile_") || key.startsWith("closest_members_notice_"),
+			(key) => key.startsWith("profile_") || key.startsWith("similar_taste_notice_"),
 		)
 	)
 		return json(

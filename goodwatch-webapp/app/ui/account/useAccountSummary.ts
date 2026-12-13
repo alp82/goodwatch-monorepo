@@ -14,8 +14,8 @@ export interface AccountSummary {
 	avatar: { url: string | null; color: AvatarColor }
 	/** Show the "GoodWatch has profiles now" strip. */
 	profilesStrip: boolean
-	closestMembersStrip: boolean
-	closestMembersShown: boolean
+	similarTasteStrip: boolean
+	similarTasteShown: boolean
 }
 
 export const queryKeyAccountSummary = ["account-summary"] as const
@@ -42,8 +42,8 @@ export function useAccountSummary() {
 		email: user?.email ?? null,
 		loaded: Boolean(data),
 		profilesStrip: data?.profilesStrip === true,
-		closestMembersStrip: data?.closestMembersStrip === true,
-		closestMembersShown: data?.closestMembersShown === true,
+		similarTasteStrip: data?.similarTasteStrip === true,
+		similarTasteShown: data?.similarTasteShown === true,
 	}
 }
 

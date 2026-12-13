@@ -2,6 +2,7 @@
 // A handle is permanent, so the form says so before anyone claims one.
 import { useQueryClient } from "@tanstack/react-query"
 import { useId, useState } from "react"
+import { SIMILAR_TASTE_NAME } from "~/domain/profile"
 import { useClaimHandle } from "~/routes/api.handle"
 import { type ShareViewer, shareViewerQueryKey } from "~/routes/api.share-lists"
 import { useHandleAvailability } from "~/ui/share-lists/useHandleAvailability"
@@ -34,9 +35,9 @@ export function HandlePicker({
 	if (status.problem) [message, tone] = [status.problem, "error"]
 	else if (!status.handle) message = null
 	else if (status.checking) message = "Checking…"
-	else if (status.checkFailed) [message, tone] = ["Couldn't check that handle. Try again.", "error"]
+	else if (status.checkFailed) [message, tone] = ["Couldn't check. Try again.", "error"]
 	else if (status.unavailable) [message, tone] = [status.unavailableReason, "error"]
-	else if (status.available) [message, tone] = [`@${status.handle} is available.`, "ok"]
+	else if (status.available) [message, tone] = ["Available", "ok"]
 	if (claim.isError) [message, tone] = [claim.error.message, "error"]
 
 	return (
@@ -62,12 +63,15 @@ export function HandlePicker({
 				)
 			}}
 		>
+			<p id={`${id}-notice`} className="text-sm text-neutral-300">
+				You may appear under {SIMILAR_TASTE_NAME}.
+			</p>
 			<div className="flex flex-col gap-1.5">
 				<label
 					htmlFor={`${id}-input`}
 					className="text-xs font-bold tracking-[0.2em] text-neutral-400 uppercase"
 				>
-					Handle
+					Permanent handle
 				</label>
 				<div className="flex items-center rounded-full bg-white/10 px-4 focus-within:ring-2 focus-within:ring-white">
 					<span className="text-neutral-400" aria-hidden>
@@ -83,7 +87,7 @@ export function HandlePicker({
 						autoCapitalize="none"
 						spellCheck={false}
 						placeholder="your_handle"
-						aria-describedby={`${id}-status ${id}-help`}
+						aria-describedby={`${id}-notice ${id}-status ${id}-help`}
 						aria-invalid={tone === "error"}
 						className="w-full min-w-0 border-0 bg-transparent py-2.5 pl-1 text-white outline-none placeholder:text-neutral-500 focus:ring-0 focus:outline-none"
 					/>
@@ -96,12 +100,11 @@ export function HandlePicker({
 					{message}
 				</p>
 				<p id={`${id}-help`} className="text-sm text-neutral-400">
-					goodwatch.app/u/<span className="text-neutral-200">{status.handle || "your_handle"}</span>{" "}
-					· {HANDLE_MIN} to {HANDLE_MAX} lowercase letters, digits, and underscores, starting with a
-					letter. Your handle signs every list you share, and you can't change it later.
-					<span className="mt-1 block text-neutral-300">
-						Members with taste like yours can find you in their Closest members.
+					<span className="block break-words">
+						goodwatch.app/u/
+						<span className="text-neutral-200">{status.handle || "your_handle"}</span>
 					</span>
+					{HANDLE_MIN}–{HANDLE_MAX} characters · a–z, 0–9, _ · Letter first
 				</p>
 			</div>
 			<button

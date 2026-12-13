@@ -1,6 +1,6 @@
 // The signed-in member's handle and resolved profile picture, for the account menu, and whether they still get the
 // "GoodWatch has profiles now" strip.
-import { type AvatarChoice, owesProfilesStrip, owesClosestMembersNotice } from "~/domain/profile"
+import { type AvatarChoice, owesProfilesStrip, owesSimilarTasteNotice } from "~/domain/profile"
 import { type ResolvedAvatar, resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { getCachedProfileByUserId } from "~/server/share-lists/view.server"
@@ -11,8 +11,8 @@ export interface AccountSummary {
 	avatar: ResolvedAvatar
 	/** Show the "GoodWatch has profiles now" strip (domain/profile.ts owesProfilesStrip). */
 	profilesStrip: boolean
-	closestMembersStrip: boolean
-	closestMembersShown: boolean
+	similarTasteStrip: boolean
+	similarTasteShown: boolean
 }
 
 /** `sessionPhoto` is the sign-in provider's photo from the session, used when none was stored with the settings. */
@@ -33,17 +33,17 @@ export async function getAccountSummary(
 	const choice: AvatarChoice = chosen || !providerPhoto ? settings.avatar : { kind: "provider" }
 	const avatar = await resolveAvatar(userId, chosen ? handle : null, choice, providerPhoto)
 	const profilesStrip = owesProfilesStrip(profile?.claimedAt ?? null, settings.noticeSeen)
-	const closestMembersStrip = owesClosestMembersNotice(
+	const similarTasteStrip = owesSimilarTasteNotice(
 		handle,
 		settings.visibility,
 		profilesStrip,
-		stored.closest_members_notice_seen === "yes",
+		stored.similar_taste_notice_seen === "yes",
 	)
 	return {
 		handle,
 		avatar,
 		profilesStrip,
-		closestMembersStrip,
-		closestMembersShown: !!stored.closest_members_notice_shown_at,
+		similarTasteStrip,
+		similarTasteShown: !!stored.similar_taste_notice_shown_at,
 	}
 }

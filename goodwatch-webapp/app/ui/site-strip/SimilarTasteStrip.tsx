@@ -1,25 +1,25 @@
 import { useNavigate } from "@remix-run/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { CONFIRM_VISIBILITY_PATH } from "~/domain/profile"
+import { SIMILAR_TASTE_NAME, CONFIRM_VISIBILITY_PATH } from "~/domain/profile"
 import { queryKeyAccountSummary } from "~/ui/account/useAccountSummary"
 import { SiteStrip, STRIP_BUTTON, STRIP_QUIET } from "./SiteStrip"
 
-async function record(closestMembersNotice: "shown" | "seen") {
+async function record(similarTasteNotice: "shown" | "seen") {
 	const response = await fetch("/api/profile/settings", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ closestMembersNotice }),
+		body: JSON.stringify({ similarTasteNotice }),
 		keepalive: true,
 	})
 	if (!response.ok || !(await response.json()).ok) throw new Error("Could not save notice")
 }
 
-export function ClosestMembersStrip({ shown, className }: { shown: boolean; className?: string }) {
+export function SimilarTasteStrip({ shown, className }: { shown: boolean; className?: string }) {
 	const container = useRef<HTMLDivElement>(null)
 	const client = useQueryClient()
 	const navigate = useNavigate()
-	const [state, setState] = useState<"idle" | "saving" | "error" | "done">("idle")
+	const [state, setState] = useState<"idle" | "opening" | "saving" | "error" | "done">("idle")
 	// A loader, preload or background tab must never start the seven days.
 	useEffect(() => {
 		const node = container.current
@@ -47,7 +47,8 @@ export function ClosestMembersStrip({ shown, className }: { shown: boolean; clas
 		return stop
 	}, [shown])
 	async function acknowledge(choose: boolean) {
-		setState("saving")
+		// Collapse before Edit profile scrolls to the switch, even on a slow save.
+		setState(choose ? "opening" : "saving")
 		if (choose) navigate(CONFIRM_VISIBILITY_PATH)
 		try {
 			await record("seen")
@@ -59,10 +60,10 @@ export function ClosestMembersStrip({ shown, className }: { shown: boolean; clas
 	}
 	if (state === "done") return null
 	return (
-		<div ref={container} className={className}>
+		<div ref={container} hidden={state === "opening"} className={className}>
 			<SiteStrip
-				label="Closest members"
-				title="Members with taste like yours will soon see you among their Closest members,"
+				label={SIMILAR_TASTE_NAME}
+				title={`Other members will soon see you under ${SIMILAR_TASTE_NAME}`}
 				actions={
 					<>
 						<button
@@ -71,7 +72,7 @@ export function ClosestMembersStrip({ shown, className }: { shown: boolean; clas
 							disabled={state === "saving"}
 							onClick={() => acknowledge(true)}
 						>
-							Choose what's shown
+							Edit privacy
 						</button>
 						<button
 							type="button"
@@ -84,10 +85,10 @@ export function ClosestMembersStrip({ shown, className }: { shown: boolean; clas
 					</>
 				}
 			>
-				on their Taste page and in AI apps connected to GoodWatch.
+				on their Taste page and in connected AI apps.
 				{state === "error" && (
 					<span role="alert" className="block text-amber-200">
-						Couldn’t save your choice. Try again.
+						Couldn’t save. Try again.
 					</span>
 				)}
 			</SiteStrip>

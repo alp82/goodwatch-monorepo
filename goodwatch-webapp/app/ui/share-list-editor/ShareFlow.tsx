@@ -17,16 +17,8 @@ import {
 	shareViewerQueryKey,
 	useCreateShareList,
 } from "~/routes/api.share-lists"
-import {
-	shareListEditPath,
-	shareListPath,
-	publicOrigin,
-} from "~/ui/share-card/links"
-import {
-	clearBrowserDraft,
-	listInput,
-	writeBrowserDraft,
-} from "~/ui/share-list-editor/autosave"
+import { shareListEditPath, shareListPath, publicOrigin } from "~/ui/share-card/links"
+import { clearBrowserDraft, listInput, writeBrowserDraft } from "~/ui/share-list-editor/autosave"
 import type { ListDraft } from "~/ui/share-list-editor/list-state"
 import type { ShareAction } from "~/ui/share-list-editor/ShareListEditor"
 import { HandlePicker } from "~/ui/share-lists/HandlePicker"
@@ -90,10 +82,7 @@ export function useShareFlow() {
 				}
 				setStep({
 					kind: "error",
-					message:
-						error instanceof Error
-							? error.message
-							: "Sharing failed. Try again.",
+					message: error instanceof Error ? error.message : "Sharing failed. Try again.",
 				})
 			}
 		},
@@ -114,10 +103,7 @@ export function useShareFlow() {
 			} catch (error) {
 				setStep({
 					kind: "error",
-					message:
-						error instanceof Error
-							? error.message
-							: "Sharing failed. Try again.",
+					message: error instanceof Error ? error.message : "Sharing failed. Try again.",
 				})
 				return null
 			}
@@ -174,7 +160,11 @@ export function DialogShell({
 	label,
 	onClose,
 	children,
-}: { label: string; onClose: () => void; children: React.ReactNode }) {
+}: {
+	label: string
+	onClose: () => void
+	children: React.ReactNode
+}) {
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()
 		window.addEventListener("keydown", onKey)
@@ -204,8 +194,8 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
 		<DialogShell label="Create an account to share" onClose={onClose}>
 			<h2 className="text-2xl font-black">Share your list</h2>
 			<p className="text-neutral-300">
-				Sharing needs a free account. Your list is saved in this browser, and
-				after you sign up it's saved to your account and the link is copied.
+				Sharing needs a free account. Your list is saved in this browser, and after you sign up it's
+				saved to your account and the link is copied.
 			</p>
 			<Link
 				rel="nofollow"
@@ -240,10 +230,6 @@ function HandleDialog({
 	return (
 		<DialogShell label="Choose your handle" onClose={onClose}>
 			<h2 className="text-2xl font-black">Choose your handle</h2>
-			<p className="text-neutral-300">
-				Your lists live on your public profile, and every card you share is
-				signed with your handle.
-			</p>
 			<HandlePicker
 				id="share-handle"
 				suggestion={suggestion}
