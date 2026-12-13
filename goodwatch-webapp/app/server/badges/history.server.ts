@@ -10,7 +10,7 @@ import { hiddenFrom } from "~/server/community/block.server"
 import { getMemberMatch } from "~/server/taste/member-match.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { sharesWithMembers } from "~/domain/profile"
-import { type Change, bulkMinutes, classify, receipt, minuteStillOpen, votes } from "./activity"
+import { type Change, classify, receipt, minuteStillOpen, votes } from "./activity"
 import { point, voteColumns } from "./journal.server"
 import { DAY, evaluate, friendships, type Title } from "./rules"
 
@@ -64,10 +64,11 @@ export async function history(
 				episode_number: number
 				origin: string
 				pass: number
+				import_id: string | null
 				created_at: Stamp
 			}
 		>(
-			"SELECT media_type,tmdb_id,watched_at,watched_at_precision,season_number,episode_number,origin,pass,created_at FROM doc.user_watch_log WHERE user_id=? AND import_id IS NULL",
+			"SELECT media_type,tmdb_id,watched_at,watched_at_precision,season_number,episode_number,origin,pass,import_id,created_at FROM doc.user_watch_log WHERE user_id=?",
 		),
 		read<{ tmdb_id: number; season_number: number; episode_number: number }>(
 			"SELECT tmdb_id,season_number,episode_number FROM doc.user_episode_score WHERE user_id=? AND scope IN ('season','episode')",
@@ -79,8 +80,8 @@ export async function history(
 			"SELECT media_type,tmdb_id,created_at FROM doc.user_wishlist WHERE user_id=?",
 		),
 		getUserSettings({ userId: user }),
-		read<Key & { source: string; kind: string; episode_number: number; apply_state: string }>(
-			"SELECT i.media_type,i.tmdb_id,i.kind,i.episode_number,i.apply_state,b.source FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.user_id=? AND i.apply_state IN ('added','updated') AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL",
+		read<Key & { source: string; kind: string; episode_number: number }>(
+			"SELECT i.media_type,i.tmdb_id,i.kind,i.episode_number,b.source FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.user_id=? AND i.apply_state IN ('added','updated') AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL",
 		),
 	])
 	const actions = events.map((e) => JSON.parse(e.payload) as Event)
@@ -120,8 +121,10 @@ export async function history(
 			.filter((r) => r.quiet && !r.imported && r.source !== "undo")
 			.map((r) => Math.floor(r.at / 60000)),
 	)
-	const excluded = new Set(
-		classified.filter((e) => e.quiet).map((e) => e.type + ":" + e.id + ":" + e.at),
+	// Imports and bulk writes count toward steps without a moment (README, imports); the tracking-path credits below
+	// read only the member's own live actions and watches.
+	const quietWatches = new Set(
+		classified.filter((e) => e.quiet && e.watch).map((e) => e.type + ":" + e.id + ":" + e.at),
 	)
 	for (const e of classified) {
 		if (e.quiet || !e.kind || e.kind === "open" || e.kind === "feature" || e.kind === "fix")
@@ -129,14 +132,6 @@ export async function history(
 		const t = title(e.type + ":" + e.id)
 		;(t.actions ??= []).push(e)
 	}
-	const importedScores = new Set(
-		imports.filter((i) => i.apply_state === "added" && (!i.kind || i.kind === "rating")).map(key),
-	)
-	const priorBulk = bulkMinutes(
-		scores
-			.filter((r) => !importedScores.has(key(r)))
-			.map((r) => ({ id: key(r), at: ms(r.created_at), score: r.score })),
-	)
 	const first = new Map<string, Event>()
 	for (const e of actions) {
 		if (e.source === "undo" || e.part || !e.score) continue
@@ -146,7 +141,6 @@ export async function history(
 	for (const r of scores) {
 		const t = title(key(r))
 		t.at = ms(r.created_at)
-		t.excluded = importedScores.has(key(r)) || priorBulk.has(Math.floor(t.at / 60000))
 		t.score = r.score
 		t.review = (r.review?.trim().length ?? 0) >= 60
 	}
@@ -163,17 +157,9 @@ export async function history(
 			gw: e.gw,
 			maxVotes: e.maxVotes,
 			sources: e.sources,
-			excluded: excluded.has(k + ":" + e.at),
 		})
 	}
 	for (const r of watches) {
-		if (
-			r.origin === "import" ||
-			priorBulk.has(Math.floor(ms(r.created_at) / 60000)) ||
-			(r.origin === "score" && importedScores.has(key(r))) ||
-			excluded.has(key(r) + ":" + ms(r.created_at))
-		)
-			continue
 		const t = title(key(r))
 		;(t.watches ??= []).push({
 			s: r.season_number,
@@ -188,6 +174,10 @@ export async function history(
 			source: r.origin,
 			watchedAt: r.watched_at == null ? undefined : ms(r.watched_at),
 			at: ms(r.created_at),
+			quiet:
+				r.origin === "import" ||
+				r.import_id != null ||
+				quietWatches.has(key(r) + ":" + ms(r.created_at)),
 		})
 	}
 	for (const r of parts) {

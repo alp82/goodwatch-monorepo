@@ -67,7 +67,7 @@ export function featureCounts(actions: Change[], titles: Title[]) {
 		for (const a of actions) {
 			if (a.source !== source) continue
 			const key = a.type + ":" + a.id
-			const watches = byTitle.get(key)?.watches ?? []
+			const watches = (byTitle.get(key)?.watches ?? []).filter((w) => !w.quiet)
 			if (source === "fingerprint" && watches.some((w) => w.at != null && w.at <= a.at)) continue
 			if (
 				watches.some(

@@ -8,6 +8,8 @@ type Watch = Omit<Episode, "day"> & {
 	source: string
 	at?: number
 	watchedAt?: number
+	/** Imported or part of a bulk run: counts toward steps, never toward the tracking-path credits. */
+	quiet?: boolean
 }
 export type Title = {
 	key: string
@@ -17,7 +19,6 @@ export type Title = {
 	gw?: number | null
 	maxVotes?: number | null
 	sources?: number
-	excluded?: boolean
 	year?: number
 	runtime?: number
 	countries?: string[]
@@ -121,7 +122,7 @@ export function evaluate(
 ) {
 	const counts: Counts = {}
 	const titles = [...groups(rows, (t) => t.key).values()].map((g) => g[0])
-	const scored = titles.filter((t) => t.score && !t.excluded)
+	const scored = titles.filter((t) => t.score)
 	const liked = scored.filter((t) => t.score! >= LIKED_FROM)
 	const loved = liked.filter((t) => t.score! >= 8)
 	function add(id: string, items: Title[], have = items.length) {
@@ -278,17 +279,18 @@ export function evaluate(
 			credit("milestone-leap-day", t)
 		if (dates.includes(anniversary(dates[0], 1))) credit("milestone-exactly-a-year", t)
 		const actions = (t.actions ?? []).filter((a) => !a.imported)
-		const logged = watches.flatMap((w) => (w.at == null ? [] : [w.at])).sort((a, b) => a - b)
+		const live = watches.filter((w) => !w.quiet)
+		const logged = live.flatMap((w) => (w.at == null ? [] : [w.at])).sort((a, b) => a - b)
 		const firstWatch = logged[0]
 		const marks = actions.filter((a) => a.kind === "mark")
 		const wishes = marks.flatMap((a) => (a.wishedAt ? [a.wishedAt] : []))
-		if (t.wish) wishes.push(t.wish)
 		for (const mark of marks) {
 			if (!mark.added) continue
 			if (mark.source === "wishlist" || mark.source === "rewatch") wishes.push(mark.at)
 			if (mark.source === "not_now" && logged.some((at) => at > mark.at))
 				credit("feature-another-time", t)
 		}
+		if (t.wish) wishes.push(t.wish)
 		for (const wish of wishes) {
 			if (wish < firstWatch) credit("feature-wish-granted", t)
 			if (firstWatch < wish && logged.some((at) => at > wish)) credit("feature-once-more", t)
@@ -305,7 +307,7 @@ export function evaluate(
 					(other) =>
 						other !== t &&
 						other.key.startsWith("show:") &&
-						other.watches?.some((w) => w.at && w.at > a.at),
+						other.watches?.some((w) => !w.quiet && w.at && w.at > a.at),
 				)
 			)
 				credit("shows-clear-choices", t)
@@ -317,9 +319,7 @@ export function evaluate(
 			}
 			if (state.waiting) {
 				credit("shows-caught-up", t)
-				if (
-					watches.some((w) => w.at && w.at > a.at && w.s > state.lastSeason && w.source !== "seen")
-				)
+				if (live.some((w) => w.at && w.at > a.at && w.s > state.lastSeason && w.source !== "seen"))
 					credit("shows-welcome-back", t)
 			}
 			if ((a.pass ?? 1) >= 2) credit("shows-another-pass", t)
@@ -392,7 +392,7 @@ function calendar(titles: Title[], joined: number, now: number, localDay: (at: n
 	const put = (id: string, have: number, items: Title[] = []) => {
 		result[id] = { have, titles: items.slice(-5).map((t) => t.key) }
 	}
-	const scored = titles.filter((t) => t.score && !t.excluded)
+	const scored = titles.filter((t) => t.score)
 	const watched = titles.flatMap((t) =>
 		(t.watches ?? []).flatMap((w) => (w.day == null ? [] : [{ t, day: w.day }])),
 	)

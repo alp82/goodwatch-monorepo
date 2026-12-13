@@ -71,3 +71,13 @@ test("an earlier week can use its second choice if only one title returns", () =
 	]
 	assert.equal(evaluate(rows, 0)["time-week-by-week"].have, 2)
 })
+test("an imported watch after a stream click is not a feature use", () => {
+	const stream = { ...action, id: 1, type: "movie", source: "stream" }
+	const watch = { at: at + 1, source: "single", day: 1, pass: 1, s: 0, e: 0 }
+	const count = (quiet: boolean) =>
+		featureCounts([stream], [{ key: "movie:1", at: 0, watches: [{ ...watch, quiet }] }])[
+			"feature-straight-to-watching"
+		].have
+	assert.equal(count(false), 1)
+	assert.equal(count(true), 0)
+})

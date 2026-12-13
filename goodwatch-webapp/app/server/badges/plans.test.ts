@@ -59,3 +59,15 @@ test("removed wishes count before first watch, later marks and imported actions 
 	assert.equal(count({ ...wish, at: 5 }), 0)
 	assert.equal(count({ ...wish, imported: true }), 0)
 })
+test("imported and bulk watches count toward steps but never toward tracking-path credits", () => {
+	const quiet = { ...show.watches![0], s: 4, at: 6, quiet: true }
+	const c = evaluate([{ ...show, actions: [finish], watches: [show.watches![0], quiet] }], 0)
+	assert.ok(!c["shows-welcome-back"]?.have)
+	const wished = evaluate(
+		[{ ...show, wish: 1, watches: [{ ...show.watches![0], quiet: true }] }],
+		0,
+	)
+	assert.ok(!wished["feature-wish-granted"]?.have)
+	// The calendar still reads the imported watch.
+	assert.equal(evaluate([{ ...show, watches: [quiet] }], 0)["time-week-by-week"].have, 1)
+})
