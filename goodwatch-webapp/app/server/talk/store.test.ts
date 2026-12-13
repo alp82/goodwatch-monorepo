@@ -378,3 +378,20 @@ test("hide for me is undoable", async () => {
 	await talk.hide(me, "post:01KCZ0000000000000000000AA", false)
 	assert.equal(w.hidden.size, 0)
 })
+
+test("only the list's maker sets Who can comment", async () => {
+	const w = world()
+	w.lists.set("L1", {
+		id: "L1",
+		user_id: "ana",
+		title: "Rainy day",
+		visibility: "public",
+		comments: null,
+	})
+	const talk = await store(w)
+	await assert.rejects(talk.setListComments(me, "L1", "off"), status(404))
+	await talk.setListComments(ana, "L1", "following")
+	assert.equal(w.lists.get("L1")!.comments, "following")
+	await talk.setListComments(ana, "L1", "everyone")
+	assert.equal(w.lists.get("L1")!.comments, null)
+})

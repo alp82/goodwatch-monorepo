@@ -21,6 +21,8 @@ import { ensureShareCard } from "~/server/share-card/images.server"
 import { getOwnerScores } from "~/server/share-lists/owner-scores.server"
 import { createShareListPageLoader } from "~/server/share-lists/page-loaders.server"
 import { getListView } from "~/server/share-lists/store.server"
+import { listTalkPreview } from "~/server/talk/stream.server"
+import { ListComments } from "~/ui/talk/ListComments"
 import { getUserSettings } from "~/server/user-settings.server"
 import { RowLogos, RowScores, rowMark, useRowMarks } from "~/ui/list-row/RowScores"
 import { CardFonts } from "~/ui/share-card/ScaledCard"
@@ -60,6 +62,7 @@ const canonicalLoader = createShareListPageLoader({
 	getUserSettings,
 	getOwnServices: ownServicesOf,
 	getOwnerScores,
+	getTalkPreview: listTalkPreview,
 })
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
@@ -173,7 +176,7 @@ function ShareListCard({ list, items, share }: Pick<ShareListData, "list" | "ite
 }
 
 export default function ShareListPage() {
-	const { list, items, services, ownerScores, country, owner, isOwner, share } =
+	const { list, items, services, ownerScores, country, owner, isOwner, share, talkPreview } =
 		useLoaderData<typeof loader>()
 	const t = THEMES[list.theme]
 	const marksOf = useRowMarks()
@@ -363,6 +366,13 @@ export default function ShareListPage() {
 							</p>
 						)}
 					</section>
+
+					<ListComments
+						listId={list.id}
+						title={list.title}
+						isOwner={isOwner}
+						preview={talkPreview as Parameters<typeof ListComments>[0]["preview"]}
+					/>
 				</div>
 			</div>
 		</div>

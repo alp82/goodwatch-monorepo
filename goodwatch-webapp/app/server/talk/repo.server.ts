@@ -288,6 +288,12 @@ export const repo = {
 		return row ?? null
 	},
 
+	/** Who can comment on a share list; NULL reads as everyone. */
+	async setListComments(listId: string, value: Audience | null) {
+		await execute("UPDATE doc.user_list SET comments = ? WHERE id = ?", args([value, listId]))
+		await execute("REFRESH TABLE doc.user_list", [])
+	},
+
 	async follows(follower: string, followee: string) {
 		const rows = await query<{ n: number }>(
 			"SELECT count(*) AS n FROM doc.user_follow WHERE follower_id = ? AND followee_id = ?",

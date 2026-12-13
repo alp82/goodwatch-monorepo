@@ -18,6 +18,9 @@ import { SharedNotice } from "~/ui/share-list-editor/ShareFlow"
 import { ShareListEditor } from "~/ui/share-list-editor/ShareListEditor"
 import type { ListDraft } from "~/ui/share-list-editor/list-state"
 import { getUserIdFromRequest } from "~/utils/auth"
+import { parseAudience } from "~/domain/talk"
+import { repo } from "~/server/talk/repo.server"
+import { WhoCanComment } from "~/ui/talk/ListComments"
 import { EDITOR_UNDER_ROW } from "./lists.new"
 
 // A list or profile can come back (Undo, a restored account), so "not found" must never be cached.
@@ -47,7 +50,11 @@ async function canonicalLoader({ params, request }: LoaderFunctionArgs) {
 		})
 	if (params.handle !== owner.handle) return redirect(shareListEditPath(owner.handle, list.id), 301)
 
-	const [items, quickPicks] = await Promise.all([resolveCardTitles(list.items), getQuickPicks()])
+	const [items, quickPicks, talkList] = await Promise.all([
+		resolveCardTitles(list.items),
+		getQuickPicks(),
+		repo.getList(list.id).catch(() => null),
+	])
 	const initial: ListDraft = {
 		title: list.title,
 		promptId: list.promptId,
@@ -64,6 +71,8 @@ async function canonicalLoader({ params, request }: LoaderFunctionArgs) {
 			initial,
 			quickPicks,
 			date: cardDate(new Date(list.createdAt)),
+			comments: parseAudience(talkList?.comments),
+			visibility: list.visibility,
 		},
 		{ headers: { "Cache-Control": "private, no-store" } },
 	)
@@ -75,7 +84,8 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => [
 ]
 
 export default function EditShareList() {
-	const { designOptions, id, handle, initial, quickPicks, date } = useLoaderData<typeof loader>()
+	const { designOptions, id, handle, initial, quickPicks, date, comments, visibility } =
+		useLoaderData<typeof loader>()
 	const byline = listByline(handle)
 	const path = shareListPath(handle, id)
 	return (
@@ -96,6 +106,11 @@ export default function EditShareList() {
 					}}
 				/>
 			</div>
+			{visibility !== "private" && (
+				<div className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+					<WhoCanComment listId={id} initial={comments} />
+				</div>
+			)}
 			<SharedNotice />
 		</>
 	)

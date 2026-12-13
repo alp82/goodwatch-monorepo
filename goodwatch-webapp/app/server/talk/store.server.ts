@@ -645,6 +645,14 @@ export function createTalkStore(deps: TalkDeps) {
 			return { results }
 		},
 
+		/** The list maker's Who can comment (section 10). Off hides comments without deleting them. */
+		async setListComments(me: Member, listId: string, value: Audience) {
+			const list = await repo.getList(listId)
+			if (!list || list.user_id !== me.id) missing()
+			await repo.setListComments(listId, value === "everyone" ? null : value)
+			return { comments: value }
+		},
+
 		/** Who can reply to your reviews and comments (T13). Off hides existing replies; they come back on. */
 		async setReplies(me: Member, value: Audience) {
 			await repo.setSetting(me.id, REPLIES_KEY, value === "everyone" ? null : value)

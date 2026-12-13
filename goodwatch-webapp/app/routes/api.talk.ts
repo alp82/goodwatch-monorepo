@@ -63,6 +63,11 @@ const body = z.discriminatedUnion("action", [
 		where: z.enum(["import", "talk", "scores"]),
 	}),
 	z.object({ action: z.literal("replies"), value: z.enum(["everyone", "following", "off"]) }),
+	z.object({
+		action: z.literal("list-comments"),
+		listId: z.string().min(1).max(64),
+		value: z.enum(["everyone", "following", "off"]),
+	}),
 ])
 
 const SORTS = new Set(["best", "newest", "following"])
@@ -137,6 +142,8 @@ export async function action({ request }: ActionFunctionArgs) {
 					return talk.answerImported(me, input.items, input.answer, input.where)
 				case "replies":
 					return talk.setReplies(me, input.value)
+				case "list-comments":
+					return talk.setListComments(me, input.listId, input.value)
 			}
 		})()
 		const refused = result && typeof result === "object" && "ok" in result && result.ok === false

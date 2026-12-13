@@ -115,6 +115,8 @@ export interface StreamInput {
 	limit: number
 	/** All replies under a post, not the first two (one post's "N more replies"). */
 	allReplies?: boolean
+	/** A share list's Who can comment: Off hides its comments, People I follow keeps only those the maker follows. */
+	list?: { makerId: string; audience: Audience; makerFollows: Set<string> }
 }
 
 export interface Stream {
@@ -242,7 +244,15 @@ export function buildStream(input: StreamInput): Stream {
 		}
 	}
 
-	const top = input.posts.filter((p) => !p.parent)
+	const listAllows = (p: RawPost) =>
+		!input.list ||
+		(input.list.audience !== "off" &&
+			replyAllowed(
+				input.list.audience,
+				input.list.makerFollows.has(p.userId),
+				p.userId === input.list.makerId,
+			))
+	const top = input.posts.filter((p) => !p.parent && listAllows(p))
 	const repliesOf = (target: string, parentAuthor: string) =>
 		input.posts
 			.filter((p) => p.parent === target && allowedReply(p, parentAuthor))

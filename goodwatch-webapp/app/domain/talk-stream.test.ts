@@ -252,3 +252,23 @@ test("picking a reaction switches yours, picking it again takes it back", () => 
 		],
 	)
 })
+
+test("a share list's Who can comment hides comments without deleting them", () => {
+	const posts = [
+		post({ target: "post:A", userId: "ana", listId: "L" }),
+		post({ target: "post:B", userId: "bob", listId: "L" }),
+	]
+	const maker = (audience: "everyone" | "following" | "off") =>
+		buildStream(
+			input({ posts, list: { makerId: "ana", audience, makerFollows: new Set(["bob"]) } }),
+		).cards.map((c) => c.target)
+	assert.deepEqual(maker("everyone").sort(), ["post:A", "post:B"])
+	assert.deepEqual(maker("following").sort(), ["post:A", "post:B"])
+	assert.deepEqual(
+		buildStream(
+			input({ posts, list: { makerId: "ana", audience: "following", makerFollows: new Set() } }),
+		).cards.map((c) => c.target),
+		["post:A"],
+	)
+	assert.deepEqual(maker("off"), [])
+})

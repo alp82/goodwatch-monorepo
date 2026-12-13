@@ -39,6 +39,8 @@ type ShareListDependencies = {
 	getUserSettings: typeof getUserSettings
 	getOwnServices: typeof ownServicesOf
 	getOwnerScores: typeof getOwnerScores
+	/** The list's comments for the guest HTML (Talk, section 10); none when left out. */
+	getTalkPreview?: (listId: string) => Promise<unknown>
 }
 
 export function createShareListPageLoader(deps: ShareListDependencies) {
@@ -109,6 +111,10 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 				if (mine?.length) services[entryKey(e)] = mine
 			}
 
+		const talk =
+			deps.getTalkPreview && list.visibility !== "private"
+				? await deps.getTalkPreview(list.id)
+				: null
 		const design = designByKey(list.design)
 		const origin = publicOrigin()
 		const byline = listByline(owner.handle)
@@ -129,6 +135,7 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 				country,
 				owner: { handle: owner.handle },
 				isOwner,
+				talkPreview: talk === "late" ? null : talk,
 				share: {
 					url: `${origin}${shareListPath(owner.handle, list.id)}`,
 					image: `${origin}${shareCardPreviewPath(list)}`,

@@ -225,6 +225,8 @@ export type MemberStream = Stream & {
 	season: number | null
 	episodes: { tmdbId: number; number: number; name: string | null; count: number }[]
 	canPost: boolean
+	/** A share list's Who can comment, for the composer's words. */
+	listAudience: Audience | null
 	/** The reader's own Who can reply to your reviews and comments. */
 	replies: Audience
 }
@@ -260,8 +262,10 @@ export async function memberStream(input: {
 	])
 	const rules = await replyRules(scoped.filter((p) => !p.parent).map((p) => p.userId))
 	const reader = { id: readerId, hiddenFrom: hidden, hiddenForMe: hiddenMine, following, followers }
+	const list = "listId" in place ? await listRules(place.listId) : undefined
 	const stream = buildStream({
-		posts: scoped,
+		list: list ?? undefined,
+		posts: list === null ? [] : scoped,
 		reactions,
 		reader,
 		authors,
@@ -307,7 +311,14 @@ export async function memberStream(input: {
 			: null,
 		pending,
 		...chips,
-		canPost: Boolean(readerId),
+		canPost:
+			Boolean(readerId) &&
+			(list === undefined ||
+				(list !== null &&
+					(readerId === list.makerId ||
+						(list.audience !== "off" &&
+							(list.audience === "everyone" || list.makerFollows.has(readerId!)))))),
+		listAudience: list?.audience ?? null,
 		replies: readerId ? parseAudience(await repo.setting(readerId, REPLIES_KEY)) : "everyone",
 	}
 }
@@ -355,20 +366,68 @@ async function episodeChips(
 
 export type TalkPreview = { cards: Stream["cards"]; total: number }
 
-async function loadPreview({
-	mediaType,
-	tmdbId,
-}: {
-	mediaType: MediaType
-	tmdbId: number
-}): Promise<TalkPreview> {
-	const posts = await placeRows({ mediaType, tmdbId })
+/** A share list's rules for its comments: none on a private or missing list, else its maker's Who can comment. */
+async function listRules(listId: string) {
+	const list = await repo.getList(listId)
+	if (!list || list.visibility === "private") return null
+	const audience = parseAudience(list.comments)
+	return {
+		makerId: list.user_id,
+		audience,
+		makerFollows: audience === "following" ? await followingIds(list.user_id) : new Set<string>(),
+	}
+}
+
+async function loadPreview(
+	params: { mediaType: MediaType; tmdbId: number } | { listId: string },
+): Promise<TalkPreview> {
+	const place: TalkPlace =
+		"listId" in params
+			? { listId: params.listId }
+			: { mediaType: params.mediaType, tmdbId: params.tmdbId }
+	const list = "listId" in place ? await listRules(place.listId) : undefined
+	if (list === null) return { cards: [], total: 0 }
+	const posts = await placeRows(place)
 	const live = posts.filter((p) => p.state === "live" && !p.deleted)
 	const reactions = await reactionsOf(live.map((p) => p.target))
 	const authors = await authorsOf([...live.map((p) => p.userId), ...reactions.map((r) => r.userId)])
 	const rules = await replyRules(live.filter((p) => !p.parent).map((p) => p.userId))
-	const stream = previewCards({ posts: live, reactions, authors, ...rules, limit: PREVIEW_SIZE })
+	const stream = previewCards({
+		posts: live,
+		reactions,
+		authors,
+		...rules,
+		list,
+		limit: PREVIEW_SIZE,
+	})
 	return { cards: stream.cards, total: stream.total }
+}
+
+/** A share list's comments in its guest HTML (section 10): the same 5-minute cache as title pages. */
+export async function listTalkPreview(
+	listId: string,
+	budgetMs = 500,
+): Promise<TalkPreview | "late"> {
+	return within(
+		cached({ name: "talk-preview-v1", target: loadPreview, params: { listId }, ttlMinutes: 5 }),
+		budgetMs,
+	)
+}
+
+async function within(work: Promise<TalkPreview>, budgetMs: number): Promise<TalkPreview | "late"> {
+	const safe = work.catch((error: unknown) => {
+		console.warn("[talk] preview failed", error instanceof Error ? error.message : error)
+		return { cards: [], total: 0 } satisfies TalkPreview
+	})
+	let timer: NodeJS.Timeout | undefined
+	const late = new Promise<"late">((resolve) => {
+		timer = setTimeout(() => resolve("late"), budgetMs)
+	})
+	try {
+		return await Promise.race([safe, late])
+	} finally {
+		clearTimeout(timer)
+	}
 }
 
 /**
@@ -381,24 +440,15 @@ export async function talkPreview(
 	tmdbId: number,
 	budgetMs = 500,
 ): Promise<TalkPreview | "late"> {
-	const work = cached({
-		name: "talk-preview-v1",
-		target: loadPreview,
-		params: { mediaType, tmdbId },
-		ttlMinutes: 5,
-	}).catch((error: unknown) => {
-		console.warn("[talk] preview failed", error instanceof Error ? error.message : error)
-		return { cards: [], total: 0 } satisfies TalkPreview
-	})
-	let timer: NodeJS.Timeout | undefined
-	const late = new Promise<"late">((resolve) => {
-		timer = setTimeout(() => resolve("late"), budgetMs)
-	})
-	try {
-		return await Promise.race([work, late])
-	} finally {
-		clearTimeout(timer)
-	}
+	return within(
+		cached({
+			name: "talk-preview-v1",
+			target: loadPreview,
+			params: { mediaType, tmdbId },
+			ttlMinutes: 5,
+		}),
+		budgetMs,
+	)
 }
 
 /** A covered post's words, on a tap (section 4). Only what the reader may see at all. */

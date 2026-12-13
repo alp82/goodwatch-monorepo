@@ -113,6 +113,7 @@ export function memoryRepo(w: World): TalkRepo {
 				: w.settings.set(key(userId, k), value)),
 		getList: async (id) => structuredClone((w.lists.get(id) as never) ?? null),
 		follows: async (a, b) => w.follows.has(key(a, b)),
+		setListComments: async (id, value) => void (w.lists.get(id)!.comments = value),
 		titleName: async (mediaType, tmdbId) => `${mediaType} ${tmdbId}`,
 		held: async () => ({
 			posts: [...w.posts.values()].filter(
