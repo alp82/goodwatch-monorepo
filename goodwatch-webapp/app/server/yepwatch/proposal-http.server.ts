@@ -888,6 +888,22 @@ export function createProposalHandler(service: ProposalService, options: HttpOpt
 							snapshot = await service.read(id, actor)
 						snapshot.own.member = member
 					}
+					if (nativeRequest() && snapshot.shared.decision) {
+						const signedIn = await account(false, true)
+						if (signedIn) {
+							const d = snapshot.shared.decision
+							await recordHistory(signedIn.userId, [
+								{
+									kind: "feature",
+									type: "member",
+									id: 0,
+									source: "yep-native",
+									token: [id, snapshot.shared.generation, d.decidedAt].join(":"),
+									at: d.decidedAt,
+								},
+							])
+						}
+					}
 					// `known`: the shared revision the asking phone already holds (it reads after each live update for its own
 					// part). Still current: only the own part goes back, a few hundred bytes instead of the whole room again.
 					// Without it, or behind it, the whole room, as for every app before this.

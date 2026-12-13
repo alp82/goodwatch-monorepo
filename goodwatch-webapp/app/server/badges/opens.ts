@@ -14,6 +14,7 @@ export function linkSelections(rows: Change[]) {
 			row.selection &&
 			(selectionSources.includes(row.source) ||
 				row.source === "yep-history" ||
+				row.source === "ai-pick" ||
 				row.source === "discord-pick") &&
 			row.source === row.selection.source
 		)

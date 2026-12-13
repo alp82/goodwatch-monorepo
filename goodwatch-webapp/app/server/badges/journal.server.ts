@@ -59,6 +59,7 @@ export async function record(userId: string, rows: Change[]) {
 			rows = rows.map((r) => ({
 				...r,
 				surface,
+				imported: surface === "bulk" || r.imported,
 				source: r.kind || r.watch || r.source === "undo" ? r.source : surface,
 			}))
 		const data = rows[0].kind || rows[0].watch ? rows : await snapshots(userId, rows)

@@ -5,6 +5,8 @@ export interface Change {
 	at: number
 	source: string
 	surface?: string
+	app?: string
+	delivered?: string[]
 	score?: number | null
 	previous?: number | null
 	part?: string

@@ -1,5 +1,6 @@
 import { setupRecord } from "./discord"
 import { schedule } from "./record.server"
+import { aiSelections, aiCounts } from "./ai"
 import { discordCounts } from "./discord"
 import { historyOpen, roomCounts, sharedBefore } from "./rooms"
 import { goodCalls } from "./calls.server"
@@ -292,7 +293,7 @@ export async function history(
 	// Resolve after the minute closes so even a fast click followed by a score sees the indexed open.
 	const eligible = classified.filter((a) => !a.quiet)
 	const linked = linkSelections(
-		eligible.map((r) =>
+		aiSelections(eligible).map((r) =>
 			r.source === "history-press" ? (historyOpen(eligible, r.token!, r.at) ?? r) : r,
 		),
 	)
@@ -316,6 +317,7 @@ export async function history(
 	}
 	Object.assign(
 		counts,
+		aiCounts(eligible, evidence),
 		discordCounts(eligible, evidence),
 		roomCounts(eligible, evidence),
 		await goodCalls(user, actions, pending),

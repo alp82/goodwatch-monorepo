@@ -1,3 +1,4 @@
+import { appKey } from "../badges/ai.ts"
 import { createLocalJWKSet, jwtVerify } from "jose"
 import type { createGoodwatchAuth } from "./auth.server.ts"
 export interface OAuthResourcePolicy {
@@ -13,9 +14,7 @@ export async function verifyOAuthResourceToken(
 ) {
 	const resource = policy.resource
 	if (!resource) throw new Error("Resource missing")
-	const auth =
-		suppliedAuth ??
-		(await (await import("./runtime.server.ts")).getBetterAuth())
+	const auth = suppliedAuth ?? (await (await import("./runtime.server.ts")).getBetterAuth())
 	const context = await auth.$context
 	const keys = await auth.api.getJwks()
 	const { payload } = await jwtVerify(token, createLocalJWKSet(keys), {
@@ -62,7 +61,12 @@ export async function verifyOAuthResourceToken(
 			model: "user",
 			where: [{ field: "id", value: userId }],
 		}),
-		context.adapter.findOne<{ disabled?: boolean }>({
+		context.adapter.findOne<{
+			disabled?: boolean
+			name?: string
+			uri?: string
+			redirectUris?: string[]
+		}>({
 			model: "oauthClient",
 			where: [{ field: "clientId", value: clientId }],
 		}),
@@ -95,8 +99,7 @@ export async function verifyOAuthResourceToken(
 	const now = new Date()
 	if (
 		(scopes.includes("mcp:read") || scopes.includes("yepwatch:read")) &&
-		(!consent.lastUsedAt ||
-			now.getTime() - new Date(consent.lastUsedAt).getTime() >= 60_000)
+		(!consent.lastUsedAt || now.getTime() - new Date(consent.lastUsedAt).getTime() >= 60_000)
 	) {
 		const touched = await context.adapter.incrementOne({
 			model: "oauthConsent",
@@ -130,6 +133,6 @@ export async function verifyOAuthResourceToken(
 		scopes,
 		expiresAt: payload.exp,
 		resource: new URL(resource),
-		extra: { userId },
+		extra: { userId, appKey: appKey(client) },
 	}
 }
