@@ -137,23 +137,58 @@ async function titleIndex(): Promise<TitleIndex> {
  * Drops the index after a list or profile write, so the next read rebuilds it. This process's stored pages of the
  * titles the changed list (or member's lists) held go too: a list made private or deleted leaves their guest HTML.
  */
-export function resetTitleIndex(changed: { listId?: string; userId?: string } = {}) {
+export function resetTitleIndex(
+	changed: { listId?: string; userId?: string } = {},
+	/** Title keys the changed list holds, read from the list itself (forgetListTitles). */
+	titles: readonly string[] = [],
+): string[] {
 	const old = kept?.index
-	generation++
-	kept = null
-	building = null
-	if (!old || (!changed.listId && !changed.userId)) return
-	const prefixes = new Set<string>()
-	for (const [key, held] of old.byTitle)
-		if (held.some(({ list }) => list.id === changed.listId || list.userId === changed.userId))
-			prefixes.add(`/${key.replace(":", "/")}`)
-	if (!prefixes.size) return
+	dropTitleIndex()
+	const prefixes = new Set(titles.map((key) => `/${key.replace(":", "/")}`))
+	if (old && (changed.listId || changed.userId))
+		for (const [key, held] of old.byTitle)
+			if (held.some(({ list }) => list.id === changed.listId || list.userId === changed.userId))
+				prefixes.add(`/${key.replace(":", "/")}`)
+	if (!prefixes.size) return []
 	resetPageCache((path) =>
 		[...prefixes].some(
 			(prefix) =>
 				path === prefix || (path.startsWith(prefix) && /^[-/?]/.test(path.slice(prefix.length))),
 		),
 	)
+	return [...prefixes]
+}
+
+/** Drops this process's index only; the next read rebuilds it. Other processes call it on the reset signal. */
+export function dropTitleIndex() {
+	generation++
+	kept = null
+	building = null
+}
+
+/**
+ * After a list write (made private, deleted, edited): the index and the stored pages of the list's titles go here
+ * at once and in every other process within seconds (the correction-reset signal, which they poll). The titles come
+ * from the list's own row, so this never depends on what this process happened to keep.
+ */
+export async function forgetListTitles(listId: string) {
+	const rows = await query<Pick<ListRow, "items">>(
+		"SELECT items FROM doc.user_list WHERE id = ? LIMIT 1",
+		[listId],
+	).catch(() => [])
+	const titles = (rows[0]?.items ?? []).map((item) =>
+		titleKey(item.media_type, Number(item.tmdb_id)),
+	)
+	const paths = resetTitleIndex({ listId }, titles)
+	try {
+		const { announceCorrectionReset } = await import("~/server/feedback/cache-revision.server")
+		await announceCorrectionReset({ paths, shareLists: true })
+	} catch (error) {
+		console.warn(
+			"Announcing a share-list change failed:",
+			error instanceof Error ? error.message : error,
+		)
+	}
 }
 
 /** The lists `index` holds for `key` that the reader may see, grouped; null when none. */

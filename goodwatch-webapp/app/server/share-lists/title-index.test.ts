@@ -12,6 +12,7 @@ interface Db {
 	blocks: Row[]
 	settings: Record<string, { visibility: Record<string, string> }>
 	resets: ((path: string) => boolean)[]
+	announced: { paths: string[]; shareLists?: boolean }[]
 }
 
 async function load() {
@@ -30,9 +31,10 @@ async function load() {
 				setup(builder) {
 					const stubs: Record<string, string> = {
 						// Answers by table, so the order of reads doesn't matter.
-						"~/utils/crate": `export const db={reads:[],lists:[],profiles:[],blocks:[],settings:{},resets:[]}
+						"~/utils/crate": `export const db={reads:[],lists:[],profiles:[],blocks:[],settings:{},resets:[],announced:[]}
 export const execute=async()=>{throw Error("no writes")}
 export const query=async(sql,args)=>{db.reads.push([sql,args])
+if(/FROM doc\\.user_list WHERE id = \\?/.test(sql))return db.lists.filter(l=>l.id===args[0])
 if(/FROM doc\\.user_list/.test(sql))return db.lists
 if(/FROM doc\\.user_profile/.test(sql))return db.profiles.filter(p=>args.includes(p.user_id))
 if(/FROM doc\\.user_block/.test(sql))return db.blocks.filter(b=>b.blocker_id===args[0]||b.blocked_id===args[0])
@@ -41,6 +43,8 @@ return []}`,
 export const getProfileSettings=async id=>({visibility:{...db.settings[id]?.visibility},avatar:{kind:"initial",color:"sky"},providerPhoto:null})`,
 						"~/server/profile/avatar-choice.server":
 							"export const resolveAvatar=async(id,handle,choice)=>({url:null,color:choice.color})",
+						"~/server/feedback/cache-revision.server":
+							'import {db} from "~/utils/crate";export const announceCorrectionReset=async r=>void db.announced.push(r)',
 						"~/server/page-cache.server":
 							'import {db} from "~/utils/crate";export const resetPageCache=match=>db.resets.push(match)',
 						// The real hiddenFrom runs; only the block module's write-side neighbours are stubbed.
@@ -244,6 +248,32 @@ test("the index is kept for 10 minutes, and a list write drops it with this proc
 	await new Promise((resolve) => setImmediate(resolve))
 	assert.equal(listReads(), 4)
 	assert.equal((await titleShareLists("movie", 603, null))?.lists, 1)
+})
+
+test("a list made private leaves every process's title section and stored pages, even with no index kept here", async () => {
+	const { titleShareLists, forgetListTitles, resetTitleIndex, db } = await load()
+	db.profiles.push(profile("ana"))
+	db.lists.push({
+		...list("FFFFFFFFF1", "ana", "Comfort rewatches", "comfort"),
+		items: items("movie:1", "movie:2", "movie:603", "show:1399", "movie:4"),
+	})
+	assert.ok(await titleShareLists("movie", 603, null))
+	// An earlier write in this process already dropped the index, so nothing kept says which titles it held.
+	resetTitleIndex({ userId: "someone-else" })
+	db.lists[0].visibility = "private"
+	await forgetListTitles("FFFFFFFFF1")
+	db.lists.length = 0
+	assert.equal(await titleShareLists("movie", 603, null), null)
+	assert.equal(db.announced.length, 1)
+	const [announced] = db.announced
+	assert.equal(announced.shareLists, true)
+	assert.deepEqual([...announced.paths].sort(), [
+		"/movie/1",
+		"/movie/2",
+		"/movie/4",
+		"/movie/603",
+		"/show/1399",
+	])
 })
 
 test("summary words appear only with two groups or more, in neutral words", async () => {

@@ -15,7 +15,7 @@ import {
 	parseTitleKey,
 	resolveCardTitles,
 } from "~/server/share-lists/titles.server"
-import { resetTitleIndex } from "~/server/share-lists/title-index.server"
+import { forgetListTitles, resetTitleIndex } from "~/server/share-lists/title-index.server"
 import { isDesignKey } from "~/ui/share-card/designs"
 import {
 	isPromptId,
@@ -216,7 +216,7 @@ const refreshLists = () => run("REFRESH TABLE doc.user_list", [])
 
 /** After a list write: its page and views, and the title pages' "In members' share lists" index. */
 async function forgetList(id: string) {
-	resetTitleIndex({ listId: id })
+	await forgetListTitles(id)
 	await resetListView(id)
 }
 
