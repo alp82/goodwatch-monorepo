@@ -209,6 +209,11 @@ class SitemapRegenerationTests(unittest.TestCase):
         self.assertNotIn(worker.OUTPUT + "sitemap_profiles.xml", files)
         self.assertNotIn(b"sitemap_profiles.xml", files[worker.OUTPUT + "sitemap.xml"])
 
+    def test_a_profile_that_now_answers_noindex_is_removed(self):
+        files = self.run_real_generator(lambda url: 200, 200, profiles=0, noindex_profiles=True)
+        self.assertNotIn(worker.OUTPUT + "sitemap_profiles.xml", files)
+        self.assertNotIn(b"sitemap_profiles.xml", files[worker.OUTPUT + "sitemap.xml"])
+
     def test_a_profile_that_answers_503_fails_the_run(self):
         # A 503 says nothing about the profile: nothing is committed, so the published profiles file stays.
         self.run_real_generator(lambda url: 503 if "/u/" in url else 200, 503)
@@ -267,7 +272,7 @@ class SitemapRegenerationTests(unittest.TestCase):
             generator.write_new_sitemap.assert_not_called()
 
     def run_real_generator(self, status_of, status, profiles=1, new_pages=0, new_rows=False, replay_index=None,
-                           replay_status_of=None, replay_changed=None):
+                           replay_status_of=None, replay_changed=None, noindex_profiles=False):
         import shutil
         repo = Path(__file__).resolve().parents[2]
         files = None
@@ -337,13 +342,10 @@ class SitemapRegenerationTests(unittest.TestCase):
                         module.SitemapHistory = lambda directory: history_class(directory, today=generation_day[0])
                         minimum = sys.modules["sitemap_new"].MIN_TITLES
                         sys.modules["sitemap_new"].fetch_index = lambda url=None: new_index(minimum)
-                        # Profiles are held out of the scheduled run (sitemap_profiles.PROFILES_IN_SITEMAP); these
-                        # tests cover the path that lists them.
-                        sys.modules["sitemap_profiles"].PROFILES_IN_SITEMAP = True
-                        module.PROFILES_IN_SITEMAP = True
                     if name == "sitemap_checker":
                         # The page fingerprint: the URL's content version (sitemap_fingerprint.py reads it from the page).
-                        module.fetch = lambda url: (live[0](url), f'<link rel="canonical" href="{url}">', None, (), None,
+                        module.fetch = lambda url: (live[0](url), f'<link rel="canonical" href="{url}">', None,
+                                                    ("noindex",) if noindex_profiles and "/u/" in url else (), None,
                                                     f"{url}@{changed[0](url)}" if "/movie/" in url or "/show/" in url
                                                     or "/person/" in url else None)
                         module.fetch_robots = lambda: (module.RobotsRules("User-agent: *\nDisallow: /api/\n"), None)

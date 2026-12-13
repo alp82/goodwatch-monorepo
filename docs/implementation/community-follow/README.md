@@ -522,16 +522,11 @@ marker alone. The older profile notice still requires confirmation for members w
 
 ## 7. Search engines (R3.6, Q44)
 
-R3.6: profiles join the sitemap once members can be found inside the app. The switch exists:
-`PROFILES_IN_SITEMAP = False` in `goodwatch-webapp/scripts/sitemap_profiles.py`, "held out until public profiles have
-an intended internal discovery route". Its rules are ready (a live handle, public scores, at least 20 of them, and the
-2026-10-23 notice confirmed by members whose profile went public with that release), and profile pages already decide
-`index` or `noindex` themselves (`publicProfileSearchable`).
-
-Similar taste on every member's Taste page is that discovery route. **This build triggers it** (Q44), as slice 9,
-after Similar taste is live: set `PROFILES_IN_SITEMAP = True`, and the Windmill flow
-`goodwatch-flows/windmill/f/seo/regenerate_sitemaps.py` picks profiles up on its next run. What a profile shows doesn't
-change, apart from the follower counts of slice 6; opted-out members stay out because their scores aren't public.
+Similar taste provides in-app discovery. Once it is live, the weekly Windmill sitemap job includes public
+profiles under the same rules as `publicProfileSearchable`. A live account and handle, at least 20 public scores
+and clearance of the 2026-10-23 profile notice are required. Hiding scores keeps a profile out. The Similar taste
+banner doesn't affect eligibility. The job checks each live page before publishing (see [Member profiles](../../sitemap.md#member-profiles)).
+Share-list indexing remains separate under #163.
 
 ## 8. Glossary
 
@@ -661,8 +656,8 @@ slices are marked **[backend]**; those can run through Codex.
 
 After slice 7 is live (Q44).
 
-- `goodwatch-webapp/scripts/sitemap_profiles.py`: `PROFILES_IN_SITEMAP = True`, and the docstring no longer says
-  dormant.
+- `goodwatch-webapp/scripts/sitemap_profiles.py`: `PROFILES_IN_SITEMAP = True` enables profile selection, writing
+  and inclusion in the index.
 - Check that the next run of `goodwatch-flows/windmill/f/seo/regenerate_sitemaps.py` lists the expected profiles and
   that each answers `index`.
 
