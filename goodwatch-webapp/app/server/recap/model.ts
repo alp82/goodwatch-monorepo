@@ -466,6 +466,20 @@ export function recapFor(
 		fast: see("seen") ? data.timing.fast : null,
 		slow: see("wishlist") ? data.timing.slow : null,
 	}
+	// The member's country is their own (a public view drops it): others get the most visited beyond the US alone.
+	const passport: RecapCard | null =
+		data.passport && see("scores")
+			? {
+					kind: "passport",
+					fact: owner
+						? data.passport
+						: {
+								...data.passport,
+								home: null,
+								abroad: data.passport.stamps.find((s) => s.code !== "US") ?? null,
+							},
+				}
+			: null
 	const people = data.people
 	// The story: how much, when, what kind, from where and when, how you score, what surprised you, how you watch, who
 	// with, what you earned, and your best.
@@ -480,7 +494,7 @@ export function recapFor(
 		fact("anime"),
 		fact("decade"),
 		data.back && { kind: "back", back: data.back },
-		fact("passport"),
+		passport,
 		fact("runtime"),
 		fact("personality"),
 		fact("critics"),

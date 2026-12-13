@@ -538,3 +538,23 @@ test("the recap's watches keep every year, so a rewatch of last year's film is A
 	// Last year's watch adds no hours to this year.
 	assert.equal(r.minutes, 200)
 })
+
+test("a visitor's passport never carries the member's home country", () => {
+	const r = buildRecap({ ...rich(), home: "KR" })
+	const passport = (viewer: "owner" | "member" | "guest") => {
+		const card = recapFor(r, {
+			viewer,
+			visibility: DEFAULT_VISIBILITY,
+			twinVisible: false,
+		})?.cards.find((c) => c.kind === "passport")
+		return card?.kind === "passport" ? card.fact : null
+	}
+	assert.equal(passport("owner")?.home, "KR")
+	assert.equal(passport("owner")?.abroad?.code, "FR")
+	for (const viewer of ["member", "guest"] as const) {
+		assert.equal(passport(viewer)?.home, null, viewer)
+		// Beyond the US alone: skipping an unnamed home would hint at it.
+		assert.equal(passport(viewer)?.abroad?.code, "KR", viewer)
+		assert.ok(!JSON.stringify(passport(viewer)).includes('"home":"KR"'), viewer)
+	}
+})
