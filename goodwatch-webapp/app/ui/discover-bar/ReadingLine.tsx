@@ -6,7 +6,7 @@ import { TitleKindControl } from "~/ui/title-kind/TitleKindControl"
 // nothing to show the line offers the moods. The format switch appears when a search or filter sets a type.
 import { LockClosedIcon, XMarkIcon } from "@heroicons/react/20/solid"
 import type { CSSProperties } from "react"
-import type { FilterState } from "~/domain/filter-state"
+import type { FilterName, FilterState } from "~/domain/filter-state"
 import { WORDS } from "~/domain/taste-picker"
 import type { ReadingChip } from "~/server/combined-search/reading-retrieval.server"
 import { getFingerprintMeta } from "~/ui/fingerprint/fingerprintMeta"
@@ -14,7 +14,7 @@ import type { BarChip } from "./chips"
 
 const MOODS = WORDS.filter((word) => word.kind === "mood").slice(0, 8)
 
-const FIELDS: Record<string, string> = {
+const FIELDS: Record<FilterName, string> = {
 	services: "Service",
 	notSeenYet: "History",
 	type: "Format",
@@ -28,6 +28,8 @@ const FIELDS: Record<string, string> = {
 	released: "Released",
 	years: "Released",
 	similarTo: "Like",
+	loved: "More like",
+	disliked: "Less like",
 	people: "With",
 	productionCountries: "Origin",
 	ageLimit: "Age",
@@ -36,6 +38,8 @@ const FIELDS: Record<string, string> = {
 	sourceScores: "Scores",
 	scoreGap: "Scores",
 	wishlist: "List",
+	showNotInterested: "Visibility",
+	trope: "Trope",
 	popularity: "Popularity",
 	budget: "Budget",
 	shows: "Shows",
@@ -43,8 +47,7 @@ const FIELDS: Record<string, string> = {
 	legacy: "Other",
 	awards: "Awards",
 }
-const fieldOf = (chip: BarChip) =>
-	chip.prefix ?? (chip.group ? (FIELDS[chip.group] ?? chip.group) : "Search")
+const fieldOf = (chip: BarChip) => chip.prefix ?? (chip.group ? FIELDS[chip.group] : "Search")
 
 function Quality({ chip }: { chip: ReadingChip }) {
 	const meta = getFingerprintMeta(chip.key as string)
