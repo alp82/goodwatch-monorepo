@@ -95,8 +95,16 @@ server now, and excludes both ends of in-server blocks. Each category needs ten 
 single embed shows three leaders per qualifying category. No handles are mentioned as Discord users.
 
 Deploy the `discord_leaderboard_month` schema first and register the updated commands after webapp deployment.
-The worker claims each guild and month once, including suppressed small groups. It retries failed reads on later
-refreshes. A crash or uncertain send after the claim can skip a post. Never clear a claim to retry automatically.
+The worker claims each guild and month once in `discord_leaderboard_month` before sending, including suppressed small
+groups (`outcome='quiet'`). It retries failed reads on later refreshes. A lost response or a Discord 5xx is retried
+twice with one `nonce` and `enforce_nonce`, so Discord returns the first copy instead of posting a second. A sent post
+records `outcome='posted'` and its `message_id`. A refusal (4xx: missing permission, deleted channel) means nothing was
+posted, so the claim is deleted and a later refresh tries again.
+
+If every attempt stays uncertain, or the process stops between claim and send, the row keeps `outcome` NULL, the log
+says "delivery uncertain", and nothing retries on its own. Recovery: look at the channel; if the podium isn't there,
+delete that row (`DELETE FROM doc.discord_leaderboard_month WHERE guild_id=? AND period_start=?`) and the next hourly
+refresh posts it.
 
 ### `/profile`
 

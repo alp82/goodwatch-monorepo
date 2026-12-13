@@ -10,7 +10,9 @@ import type { query } from "../../utils/crate"
 import { pastTallies } from "../leaderboards/history.server.ts"
 import { inGuild, publicVisibility } from "./audience.server.ts"
 import { AMBER } from "./cards.ts"
-import type { discordRest } from "./rest.server.ts"
+import { DiscordRestError, type discordRest } from "./rest.server.ts"
+import { randomBytes } from "node:crypto"
+import { setTimeout as sleep } from "node:timers/promises"
 
 export type Database = {
 	query: typeof query
@@ -140,9 +142,63 @@ function podium(start: number, tally: Tally, rules: Awaited<ReturnType<typeof au
 	}
 }
 
+/**
+ * Sends a claimed podium. A lost response or a Discord 5xx may still have posted, so retries reuse one nonce that
+ * Discord enforces for a few minutes: a retry returns the first copy instead of creating a second. A refusal (4xx)
+ * means nothing was posted, so the claim is released for a later refresh (a fixed permission, for example). If every
+ * attempt stays uncertain, the claim stays open (outcome NULL) and is never retried on its own.
+ */
+async function deliver(
+	guild: string,
+	start: Date,
+	channel: string,
+	body: object,
+	db: Database,
+	rest: Rest,
+	wait: (ms: number) => Promise<unknown>,
+) {
+	const nonce = randomBytes(12).toString("hex")
+	for (let attempt = 0; attempt < 3; attempt++) {
+		if (attempt) await wait(attempt * 2000)
+		let sent: { id?: unknown } | undefined
+		try {
+			sent = await rest.request(
+				"POST",
+				`/channels/${channel}/messages`,
+				{ ...body, nonce, enforce_nonce: true },
+				true,
+				true,
+			)
+		} catch (error) {
+			if (!(error instanceof DiscordRestError && error.status < 500)) continue
+			await db.execute(
+				"DELETE FROM doc.discord_leaderboard_month WHERE guild_id=? AND period_start=?",
+				[guild, start],
+			)
+			throw error
+		}
+		// The post is out; failing to record it leaves an open claim, which still never posts twice.
+		await db.execute(
+			"UPDATE doc.discord_leaderboard_month SET outcome='posted',message_id=? WHERE guild_id=? AND period_start=?",
+			[String(sent?.id ?? ""), guild, start],
+		)
+		return
+	}
+	console.warn(
+		"Discord monthly leaderboard delivery uncertain; check the channel, then delete the open claim to post again",
+		guild,
+		start.toISOString(),
+	)
+}
+
 // Called by the deployed hourly snapshot worker. Read only saved hand-counted results for the
 // last complete month. The anti-join saves API calls; only the primary-key insert authorizes a send.
-export async function monthly(now: number, db: Database, rest: Rest) {
+export async function monthly(
+	now: number,
+	db: Database,
+	rest: Rest,
+	wait: (ms: number) => Promise<unknown> = sleep,
+) {
 	const current = rangeOf("month", now).start
 	const start = new Date(rangeOf("month", current - 1).start)
 	const guilds = await db.query<Guild>(
@@ -167,14 +223,13 @@ export async function monthly(now: number, db: Database, rest: Rest) {
 				[guild],
 			)
 			if (live?.digest_channel_id !== channel) continue
-			// A small group is a completed decision too. Never release a claim after a timeout:
-			// the message may already be on Discord even if its response was lost.
+			// A small group is a completed decision too. Only a refusal from Discord releases a claim:
+			// after a timeout the message may already be on Discord even if its response was lost.
 			const claim = await db.execute(
-				"INSERT INTO doc.discord_leaderboard_month (guild_id,period_start,claimed_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT (guild_id,period_start) DO NOTHING",
+				`INSERT INTO doc.discord_leaderboard_month (guild_id,period_start,claimed_at,outcome) VALUES (?,?,CURRENT_TIMESTAMP,${body ? "NULL" : "'quiet'"}) ON CONFLICT (guild_id,period_start) DO NOTHING`,
 				[guild, start],
 			)
-			if (claim.rowcount === 1 && body)
-				await rest.request("POST", `/channels/${channel}/messages`, body, true)
+			if (claim.rowcount === 1 && body) await deliver(guild, start, channel, body, db, rest, wait)
 		} catch {
 			console.warn("Discord monthly leaderboard unavailable for guild", guild)
 		}

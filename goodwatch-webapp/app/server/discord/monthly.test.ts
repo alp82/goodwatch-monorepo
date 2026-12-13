@@ -16,8 +16,14 @@ function fixture() {
 	}))
 	const blocks: { blocker_id: string; blocked_id: string }[] = []
 	const posts: string[] = []
-	const claims = new Set<string>()
-	const state = { guild: "111", channel: "222", fail: false, unknownGuild: false }
+	// The claim table: outcome null while claimed (in flight or uncertain), "posted" or "quiet".
+	const claims = new Map<string, { outcome: string | null; message_id: string | null }>()
+	const state = {
+		guild: "111",
+		channel: "222",
+		fail: [] as ("lost" | "refused" | "down")[],
+		unknownGuild: false,
+	}
 	const lookups: string[] = []
 	const read = async (sql: string, args: unknown[] = []) => {
 		if (sql.includes("FROM doc.discord_guild"))
@@ -41,12 +47,28 @@ function fixture() {
 	const db: Database = {
 		query: read as Database["query"],
 		execute: async (sql, args) => {
-			assert.match(sql, /ON CONFLICT .*DO NOTHING/)
-			assert.deepEqual(args?.slice(0, 2), ["111", new Date(december)])
-			const key = JSON.stringify(args?.slice(0, 2))
-			if (claims.has(key)) return { rowcount: 0 }
-			claims.add(key)
-			return { rowcount: 1 }
+			const where = sql.startsWith("UPDATE") ? args.slice(1) : args
+			assert.deepEqual(where, ["111", new Date(december)])
+			const key = JSON.stringify(where)
+			if (sql.startsWith("INSERT")) {
+				assert.match(sql, /ON CONFLICT \(guild_id,period_start\) DO NOTHING/)
+				if (claims.has(key)) return { rowcount: 0 }
+				claims.set(key, { outcome: sql.includes("'quiet'") ? "quiet" : null, message_id: null })
+				return { rowcount: 1 }
+			}
+			if (sql.startsWith("UPDATE")) {
+				assert.match(
+					sql,
+					/SET outcome='posted',message_id=\? WHERE guild_id=\? AND period_start=\?/,
+				)
+				claims.set(key, { outcome: "posted", message_id: String(args[0]) })
+				return { rowcount: 1 }
+			}
+			assert.match(
+				sql,
+				/^DELETE FROM doc.discord_leaderboard_month WHERE guild_id=\? AND period_start=\?$/,
+			)
+			return { rowcount: claims.delete(key) ? 1 : 0 }
 		},
 	}
 	const rest = discordRest({
@@ -68,11 +90,24 @@ function fixture() {
 				return Response.json({ guild_id: state.guild, id: "222", type: 0 })
 			assert.match(String(url), /channels\/222\/messages$/)
 			posts.push(String(init?.body))
-			if (state.fail) throw new Error("lost response")
-			return Response.json({})
+			const fail = state.fail.shift()
+			if (fail === "lost") throw new Error("lost response")
+			if (fail === "down") return Response.json({ message: "Internal" }, { status: 500 })
+			if (fail === "refused") return Response.json({ code: 50013 }, { status: 403 })
+			return Response.json({ id: "999000" })
 		},
 	})
-	return { run: () => monthly(now, db, rest), people, blocks, posts, claims, state, lookups }
+	const claim = () => claims.get(JSON.stringify(["111", new Date(december)]))
+	return {
+		run: () => monthly(now, db, rest, async () => {}),
+		people,
+		blocks,
+		posts,
+		claims,
+		claim,
+		state,
+		lookups,
+	}
 }
 test("a single UTC podium per server across processes, with the current linked audience and public parts only", async () => {
 	const f = fixture()
@@ -93,12 +128,14 @@ test("a single UTC podium per server across processes, with the current linked a
 	assert.match(post, /fan10/)
 	assert.doesNotMatch(post, /Reviews|fan9|fan11|fan12/)
 	assert.deepEqual(JSON.parse(post).allowed_mentions, { parse: [] })
+	assert.deepEqual(f.claim(), { outcome: "posted", message_id: "999000" })
 })
 test("suppress undersized categories even if the other end of a block did not rank", async () => {
 	const f = fixture()
 	f.blocks.push({ blocker_id: "u11", blocked_id: "u13" }, { blocker_id: "u9", blocked_id: "u10" })
 	await f.run()
 	assert.equal(f.posts.length, 0)
+	assert.deepEqual(f.claim(), { outcome: "quiet", message_id: null })
 })
 test("unknown destination, failed membership checks and ambiguous sends never cause duplicate posts", async () => {
 	const f = fixture()
@@ -110,10 +147,40 @@ test("unknown destination, failed membership checks and ambiguous sends never ca
 	await f.run()
 	assert.equal(f.claims.size, 0)
 	f.people[0].visibility = "{}"
-	f.state.fail = true
+	// Lost responses retry with one nonce Discord enforces, so a second copy is never created.
+	f.state.fail = ["lost", "lost", "down"]
 	await f.run()
 	await f.run()
-	assert.equal(f.posts.length, 1)
+	assert.equal(f.posts.length, 3)
+	const sent = f.posts.map((post) => JSON.parse(post))
+	assert.equal(new Set(sent.map((post) => post.nonce)).size, 1)
+	assert.ok(sent[0].nonce.length <= 25)
+	assert.ok(sent.every((post) => post.enforce_nonce === true))
+	// Still uncertain: the claim stays open (outcome null) and no later refresh sends again on its own.
+	assert.deepEqual(f.claim(), { outcome: null, message_id: null })
+	// Manual recovery after checking the channel: delete the open claim and the next refresh posts.
+	f.claims.clear()
+	await f.run()
+	assert.equal(f.posts.length, 4)
+	assert.deepEqual(f.claim(), { outcome: "posted", message_id: "999000" })
+})
+test("a lost response that succeeds on retry is recorded once, and a refusal releases the month for a later refresh", async () => {
+	const f = fixture()
+	f.state.fail = ["lost"]
+	await f.run()
+	assert.equal(f.posts.length, 2)
+	assert.deepEqual(f.claim(), { outcome: "posted", message_id: "999000" })
+	const g = fixture()
+	g.state.fail = ["refused"]
+	await g.run()
+	// Discord refused it, so nothing was posted: no claim is held and the next refresh tries again.
+	assert.equal(g.posts.length, 1)
+	assert.equal(g.claims.size, 0)
+	await g.run()
+	assert.equal(g.posts.length, 2)
+	assert.deepEqual(g.claim(), { outcome: "posted", message_id: "999000" })
+	await g.run()
+	assert.equal(g.posts.length, 2)
 })
 test("check only ranked linked members and their block counterparts, one at a time, and fail closed on an unknown server", async () => {
 	const f = fixture()
