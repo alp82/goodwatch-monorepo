@@ -39,6 +39,6 @@ export const rarityText = (count: number, percent: number) =>
 export type Card = Omit<ReturnType<typeof present>, "have"> & {
 	have?: number
 	titles: { name: string; href: string }[]
-	friends: string[]
+	following: string[]
 	rarity: string[]
 }

@@ -1,6 +1,7 @@
 import { Fragment, useState, useEffect, useRef } from "react"
 import { Link } from "@remix-run/react"
 import { families } from "~/domain/badge-families"
+import { PageTitle, SectionHeading } from "~/ui/heading"
 import type { Card } from "~/server/badges/view"
 import { BadgeMark, hues } from "./BadgeMark"
 function amount(c: Card, n: number) {
@@ -33,7 +34,9 @@ function Detail({ item, close }: { item: Card; close: () => void }) {
 					<BadgeMark item={item} size={76} />
 				</span>
 				<div className="grow">
-					<h3 className="text-xl font-bold">{item.name}</h3>
+					<SectionHeading as="h3" size="group">
+						{item.name}
+					</SectionHeading>
 					<p className="mt-1 text-gray-200">{item.condition}</p>
 					{next && item.have !== undefined && item.unit && (
 						<p className="mt-1 text-sm" style={{ color }}>
@@ -85,10 +88,10 @@ function Detail({ item, close }: { item: Card; close: () => void }) {
 							))}
 						</div>
 					)}
-					{item.friends.length > 0 && (
+					{item.following.length > 0 && (
 						<div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
 							<strong>People you follow</strong>
-							{item.friends.map((handle) => (
+							{item.following.map((handle) => (
 								<Link
 									className="underline underline-offset-4"
 									key={handle}
@@ -131,7 +134,7 @@ export function Badges({
 		<main className="mx-auto max-w-6xl px-4 pb-24 pt-7 font-display text-white sm:px-7">
 			<header className="flex flex-wrap items-end justify-between gap-4">
 				<div>
-					<h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Badges</h1>
+					<PageTitle className="text-3xl tracking-tight sm:text-4xl">Badges</PageTitle>
 					<p className="mt-1 text-gray-300">
 						{earned} of {cards.length} earned{" "}
 						{owner && total > 0 && (
@@ -177,12 +180,12 @@ export function Badges({
 				if (!items.length) return null
 				return (
 					<section key={id} className="border-t border-white/10 py-6">
-						<h2 className="mb-5 text-xl font-bold">
+						<SectionHeading className="mb-5">
 							{name}{" "}
 							<span className="ml-1 text-sm font-normal text-gray-400">
 								{items.filter((c) => c.step).length} / {items.length}
 							</span>
-						</h2>
+						</SectionHeading>
 						<div className="grid grid-flow-row-dense grid-cols-3 gap-x-1 gap-y-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
 							{items.map((item) => {
 								const active = item.index === open

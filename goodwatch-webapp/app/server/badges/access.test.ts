@@ -29,6 +29,8 @@ async function profile() {
  export const execute=(sql,args)=>{db.writes.push(args);return {rowcount:1}}
  export const query=async(sql,args)=>{
  db.reads.push([sql,args])
+ if(db.missing&&sql.includes("user_badge_launch"))throw new Error("Relation 'doc.user_badge_launch' unknown")
+ if(sql.includes("FROM doc.user_badge_launch"))return [{inbox_line:"Your badges are here"}]
  if(sql.includes("FROM doc.user_profile"))return [{user_id:"eligible",handle:"reader",step:1,badge:"scoring-scores",visibility:null}]
  if(sql.includes("FROM doc.user_badge WHERE"))return ["scoring-scores","shows-saw-it-through"].map(badge=>({badge,step:1,have:32,titles:["movie:1"]}))
  if(sql.includes("FROM doc.user_score")||sql.includes("FROM doc.user_watch_log"))return [{tmdb_id:1,media_type:"movie"}]
@@ -73,10 +75,16 @@ test("scores and seen evidence are filtered independently, seen writes target on
 	const card = (id: string) => cards.find((c: { id: string }) => c.id === id)
 	assert.deepEqual(card("scoring-scores").titles, [])
 	assert.equal(card("scoring-scores").have, undefined)
-	assert.deepEqual(card("scoring-scores").friends, ["reader"])
+	assert.deepEqual(card("scoring-scores").following, ["reader"])
 	assert.equal(card("shows-saw-it-through").titles.length, 1)
 	assert.ok(!JSON.stringify(db.reads).includes("blocked"))
 	db.shell.viewer = "owner"
 	await seen({}, "owner", "scoring-scores", 1)
 	assert.deepEqual(db.writes[0], ["owner", "scoring-scores", 1])
+})
+test("the profile header keeps working when the launch line can't be read", async () => {
+	const { db, badgeLaunchLine } = await profile()
+	assert.equal(await badgeLaunchLine("owner"), "Your badges are here")
+	db.missing = true
+	assert.equal(await badgeLaunchLine("owner"), undefined)
 })

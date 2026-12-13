@@ -74,6 +74,24 @@ async function titles(user: string, rows: Stored[], access: ReturnType<typeof ba
 			return info ? [{ name: info.title, href: titlePath(mediaType, tmdbId, info.title) }] : []
 		})
 }
+/** The owner's unopened launch line. Every profile page asks, so a badge store outage never fails the page. */
+export async function badgeLaunchLine(ownerId: string) {
+	try {
+		const [row] = await query<{ inbox_line: string | null }>(
+			"SELECT inbox_line FROM doc.user_badge_launch WHERE user_id=? AND opened_at IS NULL",
+			[ownerId],
+		)
+		return row?.inbox_line ?? undefined
+	} catch {
+		console.warn("Badge launch line unavailable")
+		return undefined
+	}
+}
+const openLaunch = (ownerId: string) =>
+	execute(
+		"UPDATE doc.user_badge_launch SET opened_at=CURRENT_TIMESTAMP WHERE user_id=? AND opened_at IS NULL",
+		[ownerId],
+	)
 export async function loadBadges(request: Request, handle: string) {
 	const loaded = await loadProfileShell(request, handle)
 	if (loaded instanceof Response) throw loaded
@@ -109,7 +127,7 @@ export async function loadBadges(request: Request, handle: string) {
 		return {
 			...card,
 			titles: displays(card.id),
-			friends: people(
+			following: people(
 				follows.filter((f) => f.badge === card.id),
 				card.step || 1,
 			),
@@ -121,14 +139,7 @@ export async function loadBadges(request: Request, handle: string) {
 			}),
 		}
 	})
-	const inbox = owner
-		? (
-				await query<{ inbox_line: string }>(
-					"SELECT inbox_line FROM doc.user_badge_launch WHERE user_id=? AND opened_at IS NULL",
-					[ownerId],
-				)
-			)[0]?.inbox_line
-		: null
+	const inbox = owner ? await badgeLaunchLine(ownerId) : undefined
 	return { shell, cards, owner, inbox }
 }
 export async function seen(request: Request, handle: string, id: string, step: number) {
@@ -136,10 +147,7 @@ export async function seen(request: Request, handle: string, id: string, step: n
 	if (loaded instanceof Response || loaded.shell.viewer !== "owner")
 		throw new Response(null, { status: 403 })
 	if (id === "launch") {
-		await execute(
-			"UPDATE doc.user_badge_launch SET opened_at=CURRENT_TIMESTAMP WHERE user_id=? AND opened_at IS NULL",
-			[loaded.ownerId],
-		)
+		await openLaunch(loaded.ownerId)
 		return
 	}
 	const b = badges.find((b) => b.id === id)
@@ -158,8 +166,5 @@ export async function seen(request: Request, handle: string, id: string, step: n
 		)
 			captureProductEvent(ownerId, "badge seen", { badge: b.secret ? "secret" : id, step })
 	}
-	await execute(
-		"UPDATE doc.user_badge_launch SET opened_at=CURRENT_TIMESTAMP WHERE user_id=? AND opened_at IS NULL",
-		[ownerId],
-	)
+	await openLaunch(ownerId)
 }
