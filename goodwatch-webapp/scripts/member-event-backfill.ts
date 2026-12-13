@@ -17,6 +17,7 @@ import {
 	backfillFinished,
 	backfillLists,
 	backfillRated,
+	bulkOutcome,
 } from "../app/server/community/activity-events.ts"
 import { ACTIVITY_DAYS } from "../app/domain/activity.ts"
 
@@ -137,6 +138,7 @@ if (!yes) {
 }
 await sql("SELECT count(*) FROM doc.member_event")
 let inserted = 0
+let failed = 0
 for (let i = 0; i < all.length; i += 200) {
 	const batch = all
 		.slice(i, i + 200)
@@ -154,6 +156,16 @@ for (let i = 0; i < all.length; i += 200) {
 		[],
 		batch,
 	)
-	inserted += (result.results ?? []).reduce((n, r) => n + Math.max(0, r.rowcount), 0)
+	const outcome = bulkOutcome(result.results)
+	inserted += outcome.inserted
+	failed += outcome.failed
 }
-console.log(`Inserted ${inserted} of ${all.length} events; the rest were stored already.`)
+console.log(
+	`Inserted ${inserted} of ${all.length} events; ${all.length - inserted - failed} were stored already.`,
+)
+if (failed) {
+	console.error(
+		`${failed} events failed to insert. Rerun once the cause is fixed; stored events are kept.`,
+	)
+	process.exit(1)
+}

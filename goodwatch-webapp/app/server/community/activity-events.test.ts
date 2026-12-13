@@ -7,6 +7,7 @@ import {
 	backfillFinished,
 	backfillLists,
 	backfillRated,
+	bulkOutcome,
 	drainEvents,
 } from "./activity-events.ts"
 
@@ -202,4 +203,17 @@ test("backfill lists are public share cards; badge steps are live ones only", ()
 			["badge:x:2", "badge:x:2"],
 		],
 	)
+})
+
+test("the backfill counts a failed bulk row as failed, not as already stored", () => {
+	// Crate answers bulk_args with one rowcount per row: 1 inserted, 0 kept by ON CONFLICT DO NOTHING, -2 failed.
+	assert.deepEqual(
+		bulkOutcome([{ rowcount: 1 }, { rowcount: 0 }, { rowcount: -2 }, { rowcount: 1 }]),
+		{
+			inserted: 2,
+			stored: 1,
+			failed: 1,
+		},
+	)
+	assert.deepEqual(bulkOutcome(undefined), { inserted: 0, stored: 0, failed: 0 })
 })

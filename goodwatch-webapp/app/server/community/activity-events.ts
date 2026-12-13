@@ -140,3 +140,17 @@ export function backfillBadges(
 		.filter((s) => !s.by_import && (s.seen_at == null || ms(s.seen_at) !== ms(s.reached_at)))
 		.map((s) => ({ userId: s.user_id, event: badgeEvent(s.badge, s.step, ms(s.reached_at)) }))
 }
+
+/**
+ * The backfill's tally of one Crate bulk_args answer: each row's rowcount is 1 when inserted, 0 when ON CONFLICT DO
+ * NOTHING kept a stored event, and -2 when the row failed. A failure must never read as "stored already".
+ */
+export function bulkOutcome(results: { rowcount: number }[] | undefined) {
+	const out = { inserted: 0, stored: 0, failed: 0 }
+	for (const { rowcount } of results ?? []) {
+		if (rowcount > 0) out.inserted += rowcount
+		else if (rowcount === 0) out.stored++
+		else out.failed++
+	}
+	return out
+}
