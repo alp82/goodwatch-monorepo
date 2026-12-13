@@ -1,4 +1,5 @@
 import { letterboxdLists, traktLists, isTraktCustomListFile } from "./custom-list-files.server.ts"
+import { fitImportedText } from "./text-fit.ts"
 import { gunzipSync, inflateRawSync } from "node:zlib"
 import { SaxesParser, type SaxesTagPlain } from "saxes"
 import {
@@ -380,7 +381,7 @@ function letterboxd(entries: ArchiveEntry[]): ParsedImport {
 			key: `letterboxd:review:${sourceIdentity(row)}`,
 			kind: "review",
 			...base(row),
-			review: clipped(row.review, 20_000),
+			review: typeof row.review === "string" ? fitImportedText(row.review) : "",
 			addedAt: day(row.date),
 		})
 	for (const row of tables.get("watchlist.csv") ?? [])
@@ -555,7 +556,7 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 								episode: validId(episodeObject?.number),
 							}
 						: {}),
-					comment: words.slice(0, 20_000),
+					comment: fitImportedText(words),
 					addedAt: moment(comment.created_at),
 					...(comment.spoiler === true ? { spoiler: true } : {}),
 				})
@@ -845,7 +846,7 @@ function genericCsv(bytes: Uint8Array): ParsedImport {
 				...base,
 				key: `${key}:review`,
 				kind: "review",
-				review: clipped(row.review, 20_000),
+				review: typeof row.review === "string" ? fitImportedText(row.review) : "",
 			})
 	}
 	if (observations.length > IMPORT_MAX_ROWS)

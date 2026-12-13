@@ -5,6 +5,7 @@ import {
 	importActionable,
 	importInfo,
 } from "../../domain/imports.ts"
+import { fitImportedText } from "./text-fit.ts"
 import { episodeScoreObservation } from "./episode-rating-observations.server.ts"
 
 type Entry = { name: string; data: Uint8Array }
@@ -483,8 +484,8 @@ export function parseTvTime(
 							episodeNumbering: "unknown" as const,
 						}
 					: {}),
-				// Kept whole up to the import's review cap; Talk keeps anything over 1,000 characters private.
-				comment: text.slice(0, 20_000),
+				// Kept whole up to what Crate holds (text-fit.ts); Talk keeps anything over 1,000 characters private.
+				comment: fitImportedText(text),
 				addedAt: date(written).watchedAt ?? null,
 				...(spoiler ? { spoiler: true } : {}),
 			}

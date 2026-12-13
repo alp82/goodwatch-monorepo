@@ -1,4 +1,5 @@
 import { record as recordBadgeActivity } from "../badges/record.server.ts"
+import { fitImportedText } from "./text-fit.ts"
 import type { UndoOutcome } from "~/domain/import-result"
 import type { TalkStore } from "~/server/talk/store.server"
 import type {
@@ -42,6 +43,10 @@ import {
 	select,
 	summarize,
 } from "./store.server.ts"
+
+/** A review's words as Crate can hold them: previews saved before the readers trimmed may carry more. */
+const fittedReview = (review: string | null | undefined) =>
+	review == null ? null : fitImportedText(review)
 
 type Snapshot = {
 	exists: boolean
@@ -236,7 +241,7 @@ async function applyScoreLike(
 		const after: Snapshot = {
 			exists: true,
 			score: item.kind === "rating" ? (item.score ?? null) : (before.score ?? null),
-			review: item.kind === "review" ? (item.review ?? null) : (before.review ?? null),
+			review: item.kind === "review" ? fittedReview(item.review) : (before.review ?? null),
 			createdAt: before.createdAt ?? stamp,
 			updatedAt: stamp,
 		}
@@ -275,7 +280,7 @@ async function applyScoreLike(
 			after: {
 				exists: true,
 				score: item.kind === "rating" ? (item.score ?? null) : (now.score ?? null),
-				review: item.kind === "review" ? (item.review ?? null) : (now.review ?? null),
+				review: item.kind === "review" ? fittedReview(item.review) : (now.review ?? null),
 				createdAt: now.createdAt,
 				updatedAt: stamp,
 			},
@@ -362,7 +367,8 @@ async function applyComment(
 		await importTalk()
 	).importComment(userId, {
 		place: { mediaType: item.mediaType, tmdbId: item.tmdbId, episode },
-		text: item.comment,
+		// Previews saved before the readers trimmed (text-fit.ts) may still carry more than Crate holds.
+		text: fitImportedText(item.comment),
 		source: talkSource(source),
 		writtenAt: writtenAt(item.addedAt),
 		spoiler: item.spoiler === true,

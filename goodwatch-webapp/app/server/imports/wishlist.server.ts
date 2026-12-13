@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { fitImportedText } from "./text-fit.ts"
 import { importInfo } from "../../domain/imports.ts"
 import {
 	episodeScoreObservation,
@@ -31,24 +32,18 @@ function date(value: unknown): value is string {
 		return false
 	const day = value.slice(0, 10)
 	const time = Date.parse(value)
-	return (
-		Number.isFinite(time) &&
-		new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day
-	)
+	return Number.isFinite(time) && new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day
 }
 
 /** The upload boundary supplies its public error type. */
 export function parseWishlistFile(bytes: Uint8Array, fail: Fail): ParsedImport {
 	if (!bytes.byteLength) fail("That file is empty.")
-	if (bytes.byteLength > IMPORT_MAX_BYTES)
-		fail("That file is larger than 20 MB.")
+	if (bytes.byteLength > IMPORT_MAX_BYTES) fail("That file is larger than 20 MB.")
 	let input: unknown
 	try {
 		input = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))
 	} catch {
-		fail(
-			"Choose watcharr-export.json from Watcharr, or a wishlist file made for GoodWatch.",
-		)
+		fail("Choose watcharr-export.json from Watcharr, or a wishlist file made for GoodWatch.")
 	}
 	if (Array.isArray(input)) return watcharr(input, fail)
 	return sharedWishlist(input, fail)
@@ -56,9 +51,7 @@ export function parseWishlistFile(bytes: Uint8Array, fail: Fail): ParsedImport {
 
 function sharedWishlist(input: unknown, fail: Fail): ParsedImport {
 	if (!object(input) || input.format !== "goodwatch-wishlist")
-		fail(
-			"Choose watcharr-export.json from Watcharr, or a wishlist file made for GoodWatch.",
-		)
+		fail("Choose watcharr-export.json from Watcharr, or a wishlist file made for GoodWatch.")
 	if (typeof input.version === "string")
 		fail(
 			"This wishlist file's version must be a number. Ask the maker of the tool that saved it for a file GoodWatch can read.",
@@ -74,29 +67,22 @@ function sharedWishlist(input: unknown, fail: Fail): ParsedImport {
 		!Array.isArray(input.items) ||
 		(input.profileLabel !== undefined && !text(input.profileLabel, 200)) ||
 		(input.country !== undefined &&
-			(typeof input.country !== "string" ||
-				!/^[A-Z]{2}$/.test(input.country))) ||
+			(typeof input.country !== "string" || !/^[A-Z]{2}$/.test(input.country))) ||
 		(input.exportedAt !== undefined && !date(input.exportedAt))
 	)
 		fail(
 			"This wishlist file is missing details GoodWatch needs, or has details it can't read. Save it again with the tool that made it.",
 		)
 	if (input.items.length > IMPORT_MAX_ROWS)
-		fail(
-			"That file has more than 50,000 titles. GoodWatch imports up to 50,000 at a time.",
-		)
+		fail("That file has more than 50,000 titles. GoodWatch imports up to 50,000 at a time.")
 	const data = input as ObjectValue & { items: ObjectValue[] }
 	const v11 = data.version === 1.1
 	const metadata = {
 		source: data.source as string,
 		completeness: data.completeness as "complete" | "partial" | "unknown",
-		...(data.profileLabel !== undefined
-			? { profileLabel: data.profileLabel as string }
-			: {}),
+		...(data.profileLabel !== undefined ? { profileLabel: data.profileLabel as string } : {}),
 		...(data.country !== undefined ? { country: data.country as string } : {}),
-		...(data.exportedAt !== undefined
-			? { exportedAt: data.exportedAt as string }
-			: {}),
+		...(data.exportedAt !== undefined ? { exportedAt: data.exportedAt as string } : {}),
 	}
 	return {
 		source: "wishlist",
@@ -125,9 +111,7 @@ function sharedWishlist(input: unknown, fail: Fail): ParsedImport {
 				try {
 					const parsed = new URL(url)
 					return (
-						["https:", "http:"].includes(parsed.protocol) &&
-						!parsed.username &&
-						!parsed.password
+						["https:", "http:"].includes(parsed.protocol) && !parsed.username && !parsed.password
 					)
 				} catch {
 					return false
@@ -152,9 +136,7 @@ function sharedWishlist(input: unknown, fail: Fail): ParsedImport {
 				!text(item.title, 1000) ||
 				typeof item.mediaType !== "string" ||
 				!(
-					v11
-						? ["movie", "show", "unknown", "season", "episode"]
-						: ["movie", "show", "unknown"]
+					v11 ? ["movie", "show", "unknown", "season", "episode"] : ["movie", "show", "unknown"]
 				).includes(item.mediaType) ||
 				(item.tmdbId !== undefined && !validTmdb(item.tmdbId)) ||
 				(item.imdbId !== undefined && !validImdb(item.imdbId)) ||
@@ -164,9 +146,7 @@ function sharedWishlist(input: unknown, fail: Fail): ParsedImport {
 						item.year < 1800 ||
 						item.year > 9999)) ||
 				(item.addedAt !== undefined && !date(item.addedAt)) ||
-				(v11 &&
-					item.sourceSeen !== undefined &&
-					typeof item.sourceSeen !== "boolean") ||
+				(v11 && item.sourceSeen !== undefined && typeof item.sourceSeen !== "boolean") ||
 				(v11 &&
 					item.sourceSeenAt !== undefined &&
 					(item.sourceSeen !== true || !date(item.sourceSeenAt))) ||
@@ -196,46 +176,31 @@ function sharedWishlist(input: unknown, fail: Fail): ParsedImport {
 					.digest("hex")}`,
 				kind: "want",
 				// Storage requires a supported type. An unknown scope is always blocked by problem below.
-				mediaType: ["show", "season", "episode"].includes(mediaType)
-					? "show"
-					: "movie",
+				mediaType: ["show", "season", "episode"].includes(mediaType) ? "show" : "movie",
 				...(v11 && (mediaType === "season" || mediaType === "episode")
 					? {
-							season: validCoordinate(item.season, 0)
-								? (item.season as number)
-								: null,
+							season: validCoordinate(item.season, 0) ? (item.season as number) : null,
 							...(mediaType === "episode"
 								? {
-										episode: validCoordinate(item.episode, 1)
-											? (item.episode as number)
-											: null,
+										episode: validCoordinate(item.episode, 1) ? (item.episode as number) : null,
 									}
 								: {}),
 						}
 					: {}),
 				title: text(item.title, 1000) ? item.title : "",
-				year:
-					typeof item.year === "number" && Number.isInteger(item.year)
-						? item.year
-						: null,
+				year: typeof item.year === "number" && Number.isInteger(item.year) ? item.year : null,
 				tmdbId: validTmdb(item.tmdbId) ? item.tmdbId : null,
 				imdbId: validImdb(item.imdbId) ? item.imdbId : null,
 				addedAt: date(item.addedAt) ? item.addedAt : null,
 				wishlistEvidence: {
 					...metadata,
 					mediaType,
-					...(v11 && typeof item.sourceSeen === "boolean"
-						? { sourceSeen: item.sourceSeen }
-						: {}),
-					...(v11 && date(item.sourceSeenAt)
-						? { sourceSeenAt: item.sourceSeenAt }
-						: {}),
+					...(v11 && typeof item.sourceSeen === "boolean" ? { sourceSeen: item.sourceSeen } : {}),
+					...(v11 && date(item.sourceSeenAt) ? { sourceSeenAt: item.sourceSeenAt } : {}),
 					...(text(item.sourceId) ? { sourceId: item.sourceId } : {}),
 					...(validUrl(item.sourceUrl)
 						? {
-								sourceUrl:
-									new URL(item.sourceUrl).origin +
-									new URL(item.sourceUrl).pathname,
+								sourceUrl: new URL(item.sourceUrl).origin + new URL(item.sourceUrl).pathname,
 							}
 						: {}),
 				},
@@ -251,11 +216,7 @@ function sharedWishlist(input: unknown, fail: Fail): ParsedImport {
 					reason:
 						"The file doesn't say whether this is a movie or a show, so GoodWatch can't match it. Search for it to add it.",
 				}
-			else if (
-				!observation.tmdbId &&
-				!observation.imdbId &&
-				observation.year === null
-			)
+			else if (!observation.tmdbId && !observation.imdbId && observation.year === null)
 				observation.problem = {
 					outcome: "unmatched",
 					reason:
@@ -266,9 +227,7 @@ function sharedWishlist(input: unknown, fail: Fail): ParsedImport {
 					...(v11 && (mediaType === "season" || mediaType === "episode")
 						? {
 								season: observation.season as number,
-								...(mediaType === "episode"
-									? { episode: observation.episode as number }
-									: {}),
+								...(mediaType === "episode" ? { episode: observation.episode as number } : {}),
 							}
 						: {}),
 					key: observation.key,
@@ -280,9 +239,7 @@ function sharedWishlist(input: unknown, fail: Fail): ParsedImport {
 					imdbId: observation.imdbId,
 					addedAt: observation.addedAt,
 					wishlistEvidence: structuredClone(observation.wishlistEvidence),
-					...(observation.problem
-						? { problem: structuredClone(observation.problem) }
-						: {}),
+					...(observation.problem ? { problem: structuredClone(observation.problem) } : {}),
 				}
 			return observation
 		}),
@@ -294,44 +251,30 @@ const WATCHARR_SCORE_INVALID =
 	"Watcharr scores must be numbers greater than 0 and at most 10; 0 means no score."
 /** Watcharr scores are out of 10, with decimals: rounded to a whole number, at least 1. Null when off the scale. */
 const watcharrScore = (value: unknown) =>
-	typeof value === "number" &&
-	Number.isFinite(value) &&
-	value > 0 &&
-	value <= 10
+	typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 10
 		? Math.max(1, Math.round(value))
 		: null
 
 function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 	if (rows.length > IMPORT_MAX_ROWS)
-		fail(
-			"That file has more than 50,000 titles. GoodWatch imports up to 50,000 at a time.",
-		)
+		fail("That file has more than 50,000 titles. GoodWatch imports up to 50,000 at a time.")
 	const items = rows.map((value) => {
 		const row = object(value) ? value : {}
 		const content = object(row.content) ? row.content : {}
 		const game = object(row.game) ? row.game : {}
 		return {
 			title: content.title ?? game.name,
-			mediaType:
-				content.type === "movie"
-					? "movie"
-					: content.type === "tv"
-						? "show"
-						: "unknown",
+			mediaType: content.type === "movie" ? "movie" : content.type === "tv" ? "show" : "unknown",
 			...(content.tmdbId !== undefined ? { tmdbId: content.tmdbId } : {}),
 			...(content.imdb_id !== undefined && content.imdb_id !== ""
 				? { imdbId: content.imdb_id }
 				: {}),
 			...(content.release_date !== undefined
 				? {
-						year: date(content.release_date)
-							? Number(content.release_date.slice(0, 4))
-							: "invalid",
+						year: date(content.release_date) ? Number(content.release_date.slice(0, 4)) : "invalid",
 					}
 				: {}),
-			...(typeof row.id === "number" &&
-			Number.isSafeInteger(row.id) &&
-			row.id > 0
+			...(typeof row.id === "number" && Number.isSafeInteger(row.id) && row.id > 0
 				? { sourceId: String(row.id) }
 				: {}),
 		}
@@ -354,9 +297,7 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 		const item = parsed.observations[index]
 		if (
 			typeof row.status !== "string" ||
-			!["PLANNED", "FINISHED", "WATCHING", "HOLD", "DROPPED"].includes(
-				row.status,
-			) ||
+			!["PLANNED", "FINISHED", "WATCHING", "HOLD", "DROPPED"].includes(row.status) ||
 			(!object(row.content) && !object(row.game))
 		) {
 			item.problem = {
@@ -365,8 +306,7 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 			}
 		} else if (
 			object(row.game) ||
-			(object(row.content) &&
-				!["movie", "tv"].includes(String(row.content.type)))
+			(object(row.content) && !["movie", "tv"].includes(String(row.content.type)))
 		) {
 			item.kind = "unsupported"
 			item.problem = {
@@ -395,9 +335,7 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 				...fields,
 			})
 		}
-		const activities = Array.isArray(row.activity)
-			? row.activity.filter(object)
-			: []
+		const activities = Array.isArray(row.activity) ? row.activity.filter(object) : []
 		const legacyImported = activities.some(
 			(activity) =>
 				activity.deletedAt == null &&
@@ -405,12 +343,10 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 				activity.countAsPlay === undefined,
 		)
 		const legacyPlay = (activity: ObjectValue) => {
-			if (activity.countAsPlay !== undefined || activity.createdBy === 1)
-				return false
+			if (activity.countAsPlay !== undefined || activity.createdBy === 1) return false
 			if (activity.type === "IMPORTED_ADDED_WATCHED") return true
 			if (activity.type === "ADDED_WATCHED" && legacyImported) return false
-			if (!["ADDED_WATCHED", "STATUS_CHANGED"].includes(String(activity.type)))
-				return false
+			if (!["ADDED_WATCHED", "STATUS_CHANGED"].includes(String(activity.type))) return false
 			if (activity.data === "FINISHED") return true
 			try {
 				const data: unknown = JSON.parse(String(activity.data))
@@ -438,23 +374,17 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 		)?.customDate
 		const playDate = (activity: ObjectValue) =>
 			activity.customDate ??
-			(activity.type === "ADDED_WATCHED"
-				? (importedDate ?? row.createdAt)
-				: activity.createdAt)
+			(activity.type === "ADDED_WATCHED" ? (importedDate ?? row.createdAt) : activity.createdAt)
 		const seenActivities = new Set<string>()
 		const ordinals = new Map<string, number>()
 		for (const activity of plays) {
 			const id =
-				typeof activity.id === "number" &&
-				Number.isSafeInteger(activity.id) &&
-				activity.id > 0
+				typeof activity.id === "number" && Number.isSafeInteger(activity.id) && activity.id > 0
 					? activity.id
 					: null
 			// Old exports can lack IDs. Equal ID-less rows keep their multiplicity, independently of array order.
 			const signature = createHash("sha256")
-				.update(
-					JSON.stringify([activity.type, activity.data, playDate(activity)]),
-				)
+				.update(JSON.stringify([activity.type, activity.data, playDate(activity)]))
 				.digest("hex")
 			const ordinal = (ordinals.get(signature) ?? 0) + 1
 			ordinals.set(signature, ordinal)
@@ -466,17 +396,11 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 			add(`play:${identity}`, {
 				kind: "watch",
 				watchedAt: validDate ? supplied : null,
-				precision: validDate
-					? supplied.includes("T")
-						? "moment"
-						: "day"
-					: "unknown",
+				precision: validDate ? (supplied.includes("T") ? "moment" : "day") : "unknown",
 			})
 			if (supplied != null && !validDate)
 				parsed.warnings.push(
-					importInfo(
-						"A Watcharr play has an invalid date. Its watch is kept without a date.",
-					),
+					importInfo("A Watcharr play has an invalid date. Its watch is kept without a date."),
 				)
 		}
 		if (item.mediaType === "show") {
@@ -485,22 +409,15 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 				Number.isSafeInteger(value) &&
 				value >= minimum &&
 				value <= 10_000
-			const scope = (
-				season: unknown,
-				episode?: unknown,
-			): Partial<ImportObservation> => ({
+			const scope = (season: unknown, episode?: unknown): Partial<ImportObservation> => ({
 				season: coordinate(season, 0) ? season : null,
-				...(episode !== undefined
-					? { episode: coordinate(episode, 1) ? episode : null }
-					: {}),
+				...(episode !== undefined ? { episode: coordinate(episode, 1) ? episode : null } : {}),
 				episodeNumbering: "tmdb",
-				...(!coordinate(season, 0) ||
-				(episode !== undefined && !coordinate(episode, 1))
+				...(!coordinate(season, 0) || (episode !== undefined && !coordinate(episode, 1))
 					? {
 							problem: {
 								outcome: "invalid",
-								reason:
-									"This Watcharr record has invalid season or episode numbers.",
+								reason: "This Watcharr record has invalid season or episode numbers.",
 							},
 						}
 					: {}),
@@ -529,18 +446,14 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 						kind: "unsupported",
 						problem: {
 							outcome: "invalid",
-							reason:
-								"GoodWatch couldn't read this Watcharr season or episode activity.",
+							reason: "GoodWatch couldn't read this Watcharr season or episode activity.",
 						},
 					})
 					continue
 				}
 				if (data.status !== "FINISHED") continue
 				const episode = String(activity.type).startsWith("EPISODE_")
-				const coordinates = scope(
-					data.season,
-					episode ? (data.episode ?? null) : undefined,
-				)
+				const coordinates = scope(data.season, episode ? (data.episode ?? null) : undefined)
 				const identity =
 					typeof activity.id === "number"
 						? String(activity.id)
@@ -561,26 +474,18 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 					kind: "watch",
 					...coordinates,
 					watchedAt: validDate ? supplied : null,
-					precision: validDate
-						? supplied.includes("T")
-							? "moment"
-							: "day"
-						: "unknown",
+					precision: validDate ? (supplied.includes("T") ? "moment" : "day") : "unknown",
 				})
 				if (supplied != null && !validDate)
 					parsed.warnings.push(
-						importInfo(
-							"A Watcharr play has an invalid date. Its watch is kept without a date.",
-						),
+						importInfo("A Watcharr play has an invalid date. Its watch is kept without a date."),
 					)
 			}
 			for (const [field, episode] of [
 				["watchedSeasons", false],
 				["watchedEpisodes", true],
 			] as const) {
-				const records = Array.isArray(row[field])
-					? (row[field] as unknown[])
-					: []
+				const records = Array.isArray(row[field]) ? (row[field] as unknown[]) : []
 				for (const [index, value] of records.entries()) {
 					const record = object(value) ? value : {}
 					const coordinates = scope(
@@ -629,11 +534,7 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 										},
 										fields,
 									)
-								: seasonScoreObservation(
-										base,
-										coordinates.season ?? null,
-										fields,
-									),
+								: seasonScoreObservation(base, coordinates.season ?? null, fields),
 						)
 					}
 				}
@@ -654,8 +555,7 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 				item.wishlistEvidence
 			) {
 				item.wishlistEvidence.sourceSeen = true
-				if (item.wishlistOriginal)
-					item.wishlistOriginal.wishlistEvidence.sourceSeen = true
+				if (item.wishlistOriginal) item.wishlistOriginal.wishlistEvidence.sourceSeen = true
 			}
 			observations.push(item)
 		} else if (item.mediaType === "show") {
@@ -677,8 +577,7 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 				kind: "unsupported",
 				problem: {
 					outcome: "unsupported",
-					reason:
-						"Movies have no Watching, On hold or Dropped status in GoodWatch.",
+					reason: "Movies have no Watching, On hold or Dropped status in GoodWatch.",
 				},
 			})
 		if (row.pinned === true)
@@ -686,8 +585,7 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 				kind: "unsupported",
 				problem: {
 					outcome: "unsupported",
-					reason:
-						"Pinned in Watcharr is a list position, not a Favorite. It isn't applied.",
+					reason: "Pinned in Watcharr is a list position, not a Favorite. It isn't applied.",
 				},
 			})
 		if (Array.isArray(row.tags) && row.tags.length)
@@ -723,7 +621,7 @@ function watcharr(rows: unknown[], fail: Fail): ParsedImport {
 				row.thoughts.length <= 100_000
 			add("review", {
 				kind: "review",
-				review: valid ? (row.thoughts as string) : null,
+				review: valid ? fitImportedText(row.thoughts as string) : null,
 				...(!valid
 					? {
 							problem: {

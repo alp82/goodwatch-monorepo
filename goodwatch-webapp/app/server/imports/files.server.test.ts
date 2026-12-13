@@ -216,6 +216,26 @@ describe("native import files", () => {
 		)
 	})
 
+	it("trims a Trakt comment over 32 KB of UTF-8 to fit, so its row never fails", async () => {
+		const long = "最後まで目が離せない展開".repeat(2000)
+		const parsed = await parseImportFile(
+			"trakt",
+			zipFixture({
+				"comments-1.json": JSON.stringify([
+					{
+						type: "movie",
+						movie: { title: "A Movie", year: 2024, ids: { trakt: 5, tmdb: 55 } },
+						comment: { id: 1, comment: long, created_at: "2024-01-02T03:04:05.000Z", parent_id: 0 },
+					},
+				]),
+			}),
+		)
+		const [observation] = parsed.observations as { comment?: string }[]
+		assert.ok(observation.comment)
+		assert.ok(Buffer.byteLength(observation.comment, "utf8") <= 32_000)
+		assert.ok(long.startsWith(observation.comment))
+	})
+
 	it("leaves an unreadable Trakt comments file out with a note and imports the rest", async () => {
 		const parsed = await parseImportFile(
 			"trakt",
