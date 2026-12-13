@@ -10,10 +10,10 @@ import {
 	recolour,
 	sourceRamp,
 } from "./badge-effects.ts"
-import { badges, ladder } from "./badges.ts"
+import { RARITIES, type Rarity, badges, ladder } from "./badges.ts"
 
 test("every rarity has the owner's picked effect (Q61-Q66)", () => {
-	const sheets = (rarity: string) => EFFECTS[rarity].map((l) => l.sheet)
+	const sheets = (rarity: Rarity) => EFFECTS[rarity].map((l) => l.sheet)
 	assert.deepEqual(sheets("Common"), ["common-collect-burst"])
 	assert.deepEqual(sheets("Uncommon"), ["uncommon-mana-burst"])
 	assert.deepEqual(sheets("Rare"), ["rare-sunburst"])
@@ -43,14 +43,13 @@ test("Epic hits harder than Rare, and Legendary has confetti on top", () => {
 })
 
 test("the Badges page plays the spec's pixel sizes; the banner plays every layer at 1x", () => {
-	const page = (rarity: string) => effectLayers(rarity, "page").map((l) => l.scale)
+	const page = (rarity: Rarity) => effectLayers(rarity, "page").map((l) => l.scale)
 	assert.deepEqual(page("Common"), [1])
 	assert.deepEqual(page("Rare"), [2])
 	assert.deepEqual(page("Epic"), [1, 1, 2])
 	assert.deepEqual(page("Legendary"), [3, 2, 2])
-	for (const rarity of Object.keys(EFFECTS))
+	for (const rarity of RARITIES)
 		assert.ok(effectLayers(rarity, "banner").every((l) => l.scale === 1))
-	assert.deepEqual(effectLayers("Mythic", "page"), [])
 	assert.deepEqual(effectLayers(undefined, "page"), [])
 })
 

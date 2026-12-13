@@ -15,6 +15,7 @@ import {
 	recolour,
 	sourceRamp,
 } from "~/domain/badge-effects"
+import type { Rarity } from "~/domain/badges"
 
 export function useReducedMotion() {
 	const [reduced, setReduced] = useState<boolean>()
@@ -167,7 +168,7 @@ export function StepEffect({
 	size = "page",
 	children,
 }: {
-	rarity?: string
+	rarity?: Rarity
 	hue: [string, string]
 	fresh: boolean
 	shown?: boolean

@@ -2,7 +2,7 @@
 // and as a line in MCP rate_title. Each channel tells a step once. Steps reached by an import or a bulk write, steps
 // already opened, and steps counted before the write never celebrate, so another member's action or a nightly recount
 // never brings a banner. The stores come in as `deps` so the rules are tested without them.
-import { badges, ladder } from "../../domain/badges.ts"
+import { type Rarity, badges, ladder } from "../../domain/badges.ts"
 import { badgePath, previewShows, stepWords } from "../../domain/badge-moment.ts"
 import type { ProfileVisibility } from "../../domain/profile.ts"
 import { type Card, present } from "./view.ts"
@@ -34,7 +34,7 @@ export type Moment = {
 	key: string
 	card: Card
 	words: string | null
-	rarity: string
+	rarity: Rarity
 	/** The badge page to copy, or null when it can't be shared (no handle, or the Badges part isn't public). */
 	sharePath: string | null
 	seePath: string

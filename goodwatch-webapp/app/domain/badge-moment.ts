@@ -1,6 +1,7 @@
 // The earned moment's rules that the page, the server and MCP share (badge spec, The earned moment and Sharing a
 // badge). Pure and browser-safe.
 import { amountWords } from "./badge-progress.ts"
+import type { Rarity } from "./badges.ts"
 import { badgeAccess, type ProfileVisibility } from "./profile.ts"
 
 /** The step in the member's words: "25 titles", "1 country", "Year 3"; null for a one-step badge without a unit. */
@@ -26,7 +27,7 @@ export const previewShows = (visibility: ProfileVisibility, step: number) =>
 	step > 0 && badgeAccess(visibility, "guest").read
 
 /** The line MCP `rate_title` adds for new steps, so an assistant can tell the member. */
-export function stepNote(steps: { name: string; words: string | null; rarity: string }[]) {
+export function stepNote(steps: { name: string; words: string | null; rarity: Rarity }[]) {
 	if (!steps.length) return undefined
 	const each = steps.map((s) => `${s.name}${s.words ? ", " + s.words : ""} (${s.rarity})`)
 	return `New badge step${steps.length > 1 ? "s" : ""}: ${each.join("; ")}. ${steps.length > 1 ? "They're" : "It's"} on the member's Badges tab.`

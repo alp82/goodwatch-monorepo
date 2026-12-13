@@ -1,5 +1,12 @@
 import catalogue from "./badge-catalogue.json" with { type: "json" }
-export const tiers = catalogue.tiers
+/** A step's rarity, commonest first: the catalogue's tiers. */
+export const RARITIES = ["Common", "Uncommon", "Rare", "Epic", "Legendary"] as const
+export type Rarity = (typeof RARITIES)[number]
+function rarity(value: string): Rarity {
+	const known = RARITIES.find((r) => r === value)
+	if (!known) throw new Error(`Unknown badge rarity: ${value}`)
+	return known
+}
 export const badges = catalogue.badges.map((b, index) => ({
 	id: b.id,
 	index,
@@ -10,16 +17,16 @@ export const badges = catalogue.badges.map((b, index) => ({
 	condition: b.condition,
 	unit: b.unit,
 	steps: b.steps.flatMap((s) =>
-		typeof s.step === "number" ? [{ goal: s.step, rarity: s.rarity }] : [],
+		typeof s.step === "number" ? [{ goal: s.step, rarity: rarity(s.rarity) }] : [],
 	),
 }))
 export type Badge = (typeof badges)[number]
-export function ladder(b: Badge, years: number) {
+export function ladder(b: Badge, years: number): { goal: number; rarity: Rarity }[] {
 	return b.steps.length
 		? b.steps
 		: Array.from({ length: years + 1 }, (_, i) => ({
 				goal: i + 1,
-				rarity: tiers[Math.min(4, Math.floor((i + 1) / 2))],
+				rarity: RARITIES[Math.min(4, Math.floor((i + 1) / 2))],
 			}))
 }
 export function measuredTier(percent: number) {

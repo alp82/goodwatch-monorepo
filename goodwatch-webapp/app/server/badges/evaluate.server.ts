@@ -1,4 +1,4 @@
-import { badges, ladder, measuredTier, tiers } from "~/domain/badges"
+import { RARITIES, badges, ladder, measuredTier } from "~/domain/badges"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { getRedisCluster } from "~/utils/cache"
 import { execute, query, insertRows } from "~/utils/crate"
@@ -154,7 +154,9 @@ async function rarity(now: Date, launch: Date) {
 			const n = counts.get(b.id + ":" + (i + 1)) ?? 0
 			const pct = active && n >= 10 ? (100 * n) / active : null
 			const flag =
-				pct !== null && now >= review && Math.abs(measuredTier(pct) - tiers.indexOf(s.rarity)) >= 2
+				pct !== null &&
+				now >= review &&
+				Math.abs(measuredTier(pct) - RARITIES.indexOf(s.rarity)) >= 2
 			await execute(
 				"INSERT INTO doc.badge_rarity (badge,step,earners,active,percent,measured_at,needs_review) VALUES (?,?,?,?,?,?,?=1) ON CONFLICT (badge,step) DO UPDATE SET earners=excluded.earners,active=excluded.active,percent=excluded.percent,measured_at=excluded.measured_at,needs_review=excluded.needs_review",
 				[b.id, i + 1, n, active, pct ?? 0, now, Number(flag)],

@@ -6,6 +6,8 @@
 // loads (`recolour`), mapping the bake's five-colour ramp onto the badge's ramp. Fourteen colour pairs times nine sheets
 // baked ahead would weigh about 67 MB; one set plus a recolour on load weighs 4.8 MB and loads only where a step shows.
 
+import type { Rarity } from "./badges.ts"
+
 export interface Sheet {
 	fps: number
 	frames: number
@@ -115,7 +117,7 @@ export interface Layer {
 }
 
 /** The owner's picks, at the Badges page's pixel sizes. */
-export const EFFECTS: Record<string, Layer[]> = {
+export const EFFECTS: Record<Rarity, Layer[]> = {
 	Common: [{ sheet: "common-collect-burst", anchor: "center", scale: 1 }],
 	// The burst's flash sits at (104, 94) of its 208 x 150 frame, below the frame's middle.
 	Uncommon: [{ sheet: "uncommon-mana-burst", anchor: "center", point: [104, 94], scale: 1 }],
@@ -133,13 +135,13 @@ export const EFFECTS: Record<string, Layer[]> = {
 }
 
 /** The layers for a rarity: the Badges page's sizes, or every layer at 1x in the earned banner. */
-export function effectLayers(rarity: string | undefined, size: "page" | "banner"): Layer[] {
-	const layers = (rarity && EFFECTS[rarity]) || []
+export function effectLayers(rarity: Rarity | undefined, size: "page" | "banner"): Layer[] {
+	const layers = rarity ? EFFECTS[rarity] : []
 	return size === "banner" ? layers.map((l) => ({ ...l, scale: 1 })) : layers
 }
 
 /** The rarity of the latest step reached, which picks the effect. "Thanks for being here" climbs with the years. */
-export const effectRarity = (card: { step: number; steps: { rarity: string }[] }) =>
+export const effectRarity = (card: { step: number; steps: { rarity: Rarity }[] }) =>
 	card.steps[card.step - 1]?.rarity
 
 /**
