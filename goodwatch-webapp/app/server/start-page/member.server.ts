@@ -1,3 +1,4 @@
+import { visibleTitles } from "../../domain/show-not-interested.ts"
 // A member's own start (docs/implementation/start-page-redesign.md, "Member start" and "Member lists"): the titles of
 // their lists, which the start page shows as tabs beside the roll. A member's page is never stored, so everything here
 // is the member's own.
@@ -261,11 +262,12 @@ async function deal(
 	reads: MemberStartReads,
 	random: () => number,
 ): Promise<MemberList<TitleCard>> {
-	const keys = dealOrder(pool.keys, new Set(shown), random).slice(0, MEMBER_DEAL_SIZE + SPARE_CARDS)
+	const visible = visibleTitles(pool.keys, ctx.notInterested, (key) => key)
+	const keys = dealOrder(visible, new Set(shown), random).slice(0, MEMBER_DEAL_SIZE + SPARE_CARDS)
 	const byKey = await cardsOf(keys, ctx, taste, reads)
 	return {
 		titles: keys.flatMap((key) => byKey.get(key) ?? []).slice(0, MEMBER_DEAL_SIZE),
-		total: pool.keys.length,
+		total: visible.length,
 	}
 }
 
@@ -283,14 +285,15 @@ async function showsOf(
 	const ids = new Set(
 		shown.map(parseTitleKey).flatMap((key) => (key.mediaType === "show" ? [key.tmdbId] : [])),
 	)
-	const order = showDealOrder(pool.picks, ids, random).slice(0, MEMBER_DEAL_SIZE + SPARE_CARDS)
+	const visible = visibleTitles(pool.picks, ctx.notInterested, (pick) => titleKey("show", pick.id))
+	const order = showDealOrder(visible, ids, random).slice(0, MEMBER_DEAL_SIZE + SPARE_CARDS)
 	const byKey = await cardsOf(
 		order.map((pick) => titleKey("show", pick.id)),
 		ctx,
 		taste,
 		reads,
 	)
-	return { titles: yourShows(order, byKey, random), total: pool.picks.length }
+	return { titles: yourShows(order, byKey, random), total: visible.length }
 }
 
 /**
@@ -338,7 +341,9 @@ async function popularOf(
 	taste: Taste,
 	reads: MemberStartReads,
 ): Promise<MemberList<PopularTitle>> {
-	const listed = ranking.slice(0, MEMBER_DEAL_SIZE)
+	const listed = visibleTitles(ranking, ctx.notInterested, (t) =>
+		titleKey(t.mediaType, t.tmdbId),
+	).slice(0, MEMBER_DEAL_SIZE)
 	const fill = trendingFill(
 		listed,
 		trending,

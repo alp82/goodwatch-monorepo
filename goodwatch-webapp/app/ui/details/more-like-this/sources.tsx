@@ -7,6 +7,8 @@
 //   genre    the loader's genre row for the first genre, a genre row for any other of the title's genres
 // Titles of the series and the page's own title are left out of the others; the others may share titles, so a
 // control on one never empties another. Requests wait until the section comes near (useSectionNear).
+import { useUserData } from "~/routes/api.user-data"
+import { createMediaKey } from "~/types/user-data"
 import { useQueries } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { useMemo } from "react"
@@ -135,12 +137,18 @@ export function useShelfSources(
 					}${here < seriesTitles.length - 1 ? ` · then ${seriesTitles[here + 1].title}` : ""}`,
 				}
 			: null
+	const { data: viewer } = useUserData()
 	const outside = useMemo(
 		() => new Set([self, ...seriesTitles.map(shelfKey)]),
 		[self, seriesTitles],
 	)
 	const clean = (ts: readonly ShelfTitle[], max = 64) =>
-		ts.filter((t) => !outside.has(shelfKey(t))).slice(0, max)
+		ts
+			.filter(
+				(t) =>
+					!outside.has(shelfKey(t)) && !viewer?.notInterested[createMediaKey(t.type, t.tmdbId)],
+			)
+			.slice(0, max)
 
 	// The effect mix.
 	const reading: Reading | null = useMemo(

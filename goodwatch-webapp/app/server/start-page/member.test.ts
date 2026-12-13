@@ -28,6 +28,7 @@ const ctx = {
 	// Seen: a trending movie; hidden: a trending show.
 	seen: new Set([1e12 + 403]),
 	hidden: new Set([2e12 + 404]),
+	notInterested: new Set([2e12 + 404]),
 } as unknown as ViewerContext
 const taste = (ratings: number) => ({ ratings }) as unknown as Taste
 
@@ -528,4 +529,20 @@ test("the dice's For you without a rating is empty and reads nothing of For you"
 	const deal = await dealMemberList(request, member(), "forYou", [], reads, seeded(9), 0)
 	assert.deepEqual(deal, { titles: [], total: 0 })
 	assert.ok(!asked.some((name) => name.startsWith("forYou")))
+})
+
+test("Popular now and a cached For you reroll respect new dismissals", async () => {
+	const id = member()
+	const dismissed = new Set([movie(301)])
+	const { reads } = fakeReads({
+		viewer: async () => ({ ...ctx, notInterested: dismissed, hidden: dismissed }),
+	})
+	const first = await settled(await loadMemberStart(request, id, reads))
+	assert.ok(first.popular?.titles.length)
+	assert.ok(!first.popular?.titles.some((t) => t.card.key === movie(301)))
+	assert.ok(first.forYou?.titles.some((t) => t.key === movie(201)))
+	dismissed.add(movie(201))
+	const next = await dealMemberList(request, id, "forYou", [], reads, seeded(10))
+	assert.equal(next.total, 2)
+	assert.ok(!next.titles.some((t) => t.key === movie(201)))
 })

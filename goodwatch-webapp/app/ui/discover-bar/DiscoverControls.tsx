@@ -239,7 +239,10 @@ function DiscoverControlsContent({
 	const clearAllNow = useClearAll({
 		query: asked || query,
 		clearSearch: onClearSearch,
-		clearFilters: () => filters.update(clearAll),
+		clearFilters: () => {
+			page.notInterested?.set(false)
+			filters.update(clearAll)
+		},
 	})
 	const openChip = (chip: BarChip) => chip.opens && openTab(tabOfSubTab(chip.opens), chip.opens)
 	const { mode, setMode } = useDiscoverMode()
@@ -317,7 +320,7 @@ function DiscoverControlsContent({
 			counts={counts}
 			searching={searching}
 			chips={data.chips}
-			clearCount={data.clearCount}
+			clearCount={data.clearCount + (page.notInterested?.show ? 1 : 0)}
 			onChange={filters.update}
 			onClearAll={clearAllNow}
 			onShow={close}

@@ -7,7 +7,6 @@ import {
 } from "@remix-run/node"
 import { type ShouldRevalidateFunction, useLoaderData, useRouteError } from "@remix-run/react"
 import type { DehydratedState } from "@tanstack/react-query"
-import { showsNotInterested, withNotInterested } from "~/domain/show-not-interested"
 import { searchText } from "~/domain/discover-search"
 import {
 	filterQuery,
@@ -159,8 +158,6 @@ async function browseLoader(
 	const counts = params.get("counts")?.split(",")
 	// A guest's progress lives in their browser: the first view is the plain guest's, and the browser asks again with it.
 	const ctx = await getViewerContext(request, undefined, userId)
-	const showNotInterested =
-		ctx.notInterested.size > 0 && showsNotInterested(request.headers.get("Cookie"))
 	const defaults = discoverFilterDefaults(ctx)
 	const state = filterStateFromParams(params, defaults)
 	const sort = sortFromParams(params, false)
@@ -183,7 +180,6 @@ async function browseLoader(
 			pages = await Promise.all(
 				Array.from({ length: lastPage - firstPage + 1 }, (_, i) =>
 					getBrowseResults(ctx, {
-						showNotInterested,
 						state,
 						tasteCounts: counts?.includes("taste"),
 						sort,
@@ -205,7 +201,7 @@ async function browseLoader(
 			initial: pages
 				? {
 						key: browseKey(
-							withNotInterested(filterQuery(state, sort, defaults), showNotInterested),
+							filterQuery(state, sort, defaults),
 							forYou,
 							undefined,
 							ctx.language ?? "en",

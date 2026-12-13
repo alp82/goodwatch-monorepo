@@ -5,7 +5,6 @@
 // "More filters in Discover" is a way out, not a filter: quiet underlined text with an arrow up and out, beside the sort.
 // The footer (`GridFooter`) always carries it too, with Prev and Next instead of page numbers, and on the last page it
 // becomes an amber "Keep going in Discover".
-import { saveShowNotInterested } from "~/domain/show-not-interested"
 import { count } from "~/domain/browse/count"
 import { Link, useNavigate } from "@remix-run/react"
 import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/20/solid"
@@ -90,8 +89,7 @@ export function ListControls({
 				<ShowNotInterestedPill
 					on={!address.hideNotInterested}
 					onChange={(on) => {
-						saveShowNotInterested(on)
-						go({})
+						go({ hideNotInterested: !on })
 					}}
 				/>
 			)}

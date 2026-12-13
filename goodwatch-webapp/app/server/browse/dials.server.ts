@@ -686,9 +686,20 @@ export async function loadPlaceDials(
 	// The pool: the place's own titles, plus (for a widening dial) the titles with a touch, plenty and all of it.
 	const wantsReach = single && ["decade", "country", "service"].includes(family)
 	const [own, topRated, ...bands] = await Promise.all([
-		atlas.list(parts, { size: 84 }),
-		wantsReach ? atlas.list(parts, { sort: "top", size: 60 }) : Promise.resolve(null),
-		...(widen ? LEVELS.map((level) => atlas.list(parts, { level, sort: "top", size: 32 })) : []),
+		atlas.list(parts, { hideNotInterested: address.hideNotInterested, size: 84 }),
+		wantsReach
+			? atlas.list(parts, { hideNotInterested: address.hideNotInterested, sort: "top", size: 60 })
+			: Promise.resolve(null),
+		...(widen
+			? LEVELS.map((level) =>
+					atlas.list(parts, {
+						hideNotInterested: address.hideNotInterested,
+						level,
+						sort: "top",
+						size: 32,
+					}),
+				)
+			: []),
 	])
 	const ownCount = own.titles.length
 	const cols = [...muchKeys, ...AXIS_KEYS]

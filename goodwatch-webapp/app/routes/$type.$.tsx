@@ -134,8 +134,8 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	const tropes = await tropesRoute(atlas, address, url.searchParams)
 	if (tropes) return tropes
 
-	if (atlas.viewer.member && address.view === "place" && atlas.ctx.notInterested.size)
-		address.hideNotInterested = !showsNotInterested(request.headers.get("Cookie"))
+	if (address.view === "place" && atlas.ctx.notInterested.size)
+		address.hideNotInterested = !showsNotInterested(url.searchParams)
 
 	if (isPlacePage(address)) {
 		const args = { request, url, address, atlas }

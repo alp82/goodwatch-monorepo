@@ -493,7 +493,10 @@ export class Places {
 		by: ShowcaseOrder,
 		used: Set<TitleKey>,
 	) {
-		return this.rank(rows, parts, by, used, await this.homeTiers(parts, rows))
+		const excluded = this.ctx.notInterested.size
+			? new Set([...used, ...this.ctx.notInterested])
+			: used
+		return this.rank(rows, parts, by, excluded, await this.homeTiers(parts, rows))
 	}
 
 	// Only public, versioned mood band arrays share their vote order. Poster reservations stay request-local.
@@ -720,7 +723,7 @@ export class Places {
 		if (opts.kindId) rows = this.kindRows(sorted).find((k) => k.id === opts.kindId)?.rows ?? rows
 		const facts = c.facts
 		if (opts.year && facts) rows = rows.filter((r) => facts.releaseYears[r] === opts.year)
-		if (opts.hideNotInterested && this.ctx.notInterested.size)
+		if (opts.hideNotInterested !== false && this.ctx.notInterested.size)
 			rows = rows.filter((r) => !this.ctx.notInterested.has(this.keyOf(r)))
 		if (opts.unseen) rows = rows.filter((r) => !this.ctx.seen.has(this.keyOf(r)))
 		if (opts.mine && this.ctx.services.length) {

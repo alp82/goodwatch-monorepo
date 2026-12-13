@@ -1,34 +1,19 @@
+import { discoveryVisibility, visibleTitles } from "../domain/show-not-interested.ts"
 // Discover panel data: result-backed pictures and lists, starter titles, and the member's taste groups.
 // Cards are hydrated per viewer; only filter results and starter selection can be shared.
-import {
-	filterStateToParams,
-	type FilterState,
-	type SortKey,
-} from "~/domain/filter-state"
+import { filterStateToParams, type FilterState, type SortKey } from "~/domain/filter-state"
 import { GUEST_MIXES, type MoodMix } from "~/domain/mood-mixes"
 import { MOOD_KEYS } from "~/domain/moods"
 import { picksOf, type Word } from "~/domain/taste-picker"
 import { STYLE_KEYS, THEME_KEYS, maskOfKeys } from "~/domain/themes-styles"
 import { availabilityLoadedAt } from "~/server/availability-index.server"
-import {
-	discoverFilterCache,
-	discoverFilterKey,
-} from "~/server/discover-filter-cache.server"
-import {
-	discoverFilterDefaults,
-	resolveTasteGroups,
-} from "~/server/discover-results.server"
+import { discoverFilterCache, discoverFilterKey } from "~/server/discover-filter-cache.server"
+import { discoverFilterDefaults, resolveTasteGroups } from "~/server/discover-results.server"
 import { loadTaste } from "~/server/taste/index.server"
 import { inlineTaste } from "~/server/taste/inline.server"
 import { type TitleCard, getTitleCards } from "~/server/title-cards.server"
-import {
-	SnapshotNotLoaded,
-	filterTitles,
-} from "~/server/title-filter/index.server"
-import {
-	type TitleSnapshot,
-	getTitleSnapshot,
-} from "~/server/title-snapshot/index.server"
+import { SnapshotNotLoaded, filterTitles } from "~/server/title-filter/index.server"
+import { type TitleSnapshot, getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import type { ViewerContext } from "~/server/viewer.server"
 import type { TitleKey } from "~/utils/title-key"
 import { featuredPeople, peopleInResults } from "./discover-people.server"
@@ -39,6 +24,7 @@ interface PanelInput {
 	state: FilterState
 	sort: SortKey
 	ranked?: TitleKey[]
+	showNotInterested?: boolean
 	forYou?: boolean
 }
 
@@ -58,9 +44,7 @@ export interface PanelTasteGroup {
 }
 
 /** Largest taste groups first; incomplete and repeated pairs give way to guest mixes. */
-export function readyMixes(
-	groups: readonly { carries: readonly string[] }[],
-): MoodMix[] {
+export function readyMixes(groups: readonly { carries: readonly string[] }[]): MoodMix[] {
 	const own = groups.flatMap((group): MoodMix[] => {
 		const words = carriedColorWords(group.carries)
 		if (words.length !== 2 || words[0].kind !== "mood") return []
@@ -68,8 +52,7 @@ export function readyMixes(
 		return [{ id: tags.join("+"), tags }]
 	})
 	const unique = new Map<string, MoodMix>()
-	for (const mix of [...own, ...GUEST_MIXES])
-		if (!unique.has(mix.id)) unique.set(mix.id, mix)
+	for (const mix of [...own, ...GUEST_MIXES]) if (!unique.has(mix.id)) unique.set(mix.id, mix)
 	return [...unique.values()].slice(0, 8)
 }
 
@@ -106,6 +89,7 @@ async function mixes(ctx: ViewerContext, input: PanelInput) {
 	const result = await discoverFilterCache.run(key, () =>
 		filterTitles({
 			universe: "catalog",
+			...discoveryVisibility(ctx, false, input.showNotInterested),
 			state,
 			sort: input.sort,
 			taste: savedTaste,
@@ -155,19 +139,17 @@ async function mixes(ctx: ViewerContext, input: PanelInput) {
 	const byKey = new Map(cards.map((card) => [card.key, card]))
 	return {
 		part: "mixes" as const,
-		mixes: counted.map(
-			({ top, ...mix }): PanelMix => ({
-				...mix,
-				topTitle: top === null ? null : (byKey.get(top) ?? null),
-			}),
-		),
+		mixes: counted.map(({ top, ...mix }): PanelMix => ({
+			...mix,
+			topTitle: top === null ? null : (byKey.get(top) ?? null),
+		})),
 	}
 }
 
 async function titles(ctx: ViewerContext, _input: PanelInput) {
 	const snapshot = getTitleSnapshot()
 	if (!snapshot) throw new SnapshotNotLoaded()
-	const keys = [...starterTitleKeys(snapshot)]
+	const keys = visibleTitles([...starterTitleKeys(snapshot)], ctx.notInterested, (key) => key)
 	// Only selection is shared. Seen, services, language and taste on cards belong to this request.
 	const cards = await getTitleCards(keys, ctx, await loadTaste(ctx.viewer))
 	return { part: "titles" as const, keys, cards }
@@ -175,13 +157,11 @@ async function titles(ctx: ViewerContext, _input: PanelInput) {
 
 async function people(ctx: ViewerContext, input: PanelInput) {
 	const searching = input.ranked !== undefined
-	const filtered =
-		filterStateToParams(input.state, discoverFilterDefaults(ctx)).size > 0
+	const filtered = filterStateToParams(input.state, discoverFilterDefaults(ctx)).size > 0
 	const unavailable = (error: unknown) => {
 		console.warn("Discover panel: people unavailable", error)
 		return {
-			mode:
-				!searching && !filtered ? ("featured" as const) : ("results" as const),
+			mode: !searching && !filtered ? ("featured" as const) : ("results" as const),
 			actors: [],
 			crew: [],
 			unavailable: true as const,
@@ -228,7 +208,7 @@ async function panelTitles(ctx: ViewerContext, input: PanelInput) {
 	const result = await discoverFilterCache.run(key, () =>
 		filterTitles({
 			universe: input.ranked ?? "catalog",
-			includeNotInterested: searching,
+			...discoveryVisibility(ctx, searching, input.showNotInterested),
 			state: input.state,
 			sort: input.sort,
 			taste: savedTaste,
@@ -272,11 +252,7 @@ export function releasedTopKeys(
 			const released = row < 0 ? 0 : facts.releaseYears[row]
 			if (!released) continue
 			for (const option of top)
-				if (
-					option.key === null &&
-					released >= option.from &&
-					released <= option.to
-				) {
+				if (option.key === null && released >= option.from && released <= option.to) {
 					option.key = key
 					remaining--
 				}
@@ -319,34 +295,24 @@ async function taste(ctx: ViewerContext, _input: PanelInput) {
 		const member = await memberSides(ctx, savedTaste, snapshot)
 		if (!member || member.sides.length < 2) return empty
 		// Watch next reuses the same cached memberSides, including its stable anchors and word descriptions.
-		const { tasteGroupsFor } = await import(
-			"~/server/watch-next-taste-picker.server"
-		)
+		const { tasteGroupsFor } = await import("~/server/watch-next-taste-picker.server")
 		const groups = await tasteGroupsFor(ctx, savedTaste, snapshot)
 		if (!groups || groups.groups.length < 2) return empty
 		const cards = await getTitleCards(
-			[
-				...new Set(
-					member.sides.flatMap((side) => side.here.map((title) => title.key)),
-				),
-			],
+			[...new Set(member.sides.flatMap((side) => side.here.map((title) => title.key)))],
 			ctx,
 			savedTaste,
 		)
 		const byKey = new Map(cards.map((card) => [card.key, card]))
 		return {
 			part: "taste" as const,
-			groups: groups.groups.map(
-				(group, i): PanelTasteGroup => ({
-					key: group.key,
-					name: group.name,
-					number: i + 1,
-					wordDots: carriedColorWords(group.carries),
-					lovedPosters: member.sides[i].here.flatMap(
-						(title) => byKey.get(title.key) ?? [],
-					),
-				}),
-			),
+			groups: groups.groups.map((group, i): PanelTasteGroup => ({
+				key: group.key,
+				name: group.name,
+				number: i + 1,
+				wordDots: carriedColorWords(group.carries),
+				lovedPosters: member.sides[i].here.flatMap((title) => byKey.get(title.key) ?? []),
+			})),
 		}
 	} catch (error) {
 		console.warn("Discover panel: taste groups unavailable", error)
@@ -357,15 +323,9 @@ async function taste(ctx: ViewerContext, _input: PanelInput) {
 export const PANEL_PARTS = { mixes, titles, people, released, taste }
 export type PanelPart = keyof typeof PANEL_PARTS
 export function isPanelPart(part: string | null): part is PanelPart {
-	return (
-		part !== null && Object.prototype.hasOwnProperty.call(PANEL_PARTS, part)
-	)
+	return part !== null && Object.prototype.hasOwnProperty.call(PANEL_PARTS, part)
 }
-export function getDiscoverPanel(
-	ctx: ViewerContext,
-	part: PanelPart,
-	input: PanelInput,
-) {
+export function getDiscoverPanel(ctx: ViewerContext, part: PanelPart, input: PanelInput) {
 	return PANEL_PARTS[part](ctx, input)
 }
 export type DiscoverPanel = Awaited<ReturnType<typeof getDiscoverPanel>>

@@ -8,11 +8,11 @@
 // What shows depends on the card's own width (`@container/card`, so the server's HTML is already right), and no part
 // covers more than ~40% of it, except the pill: GoodWatch's number always stands beside the viewer's.
 // | width            | pill                          | owner's square            | logos | pointer panel           |
-// | from 11rem/176px | GoodWatch + you (or + icon)   | top left, under the badge | 2     | full                    |
-// | 7.5rem-11rem     | GoodWatch + you (or + icon)   | top left, under the badge | 1     | full                    |
-// | 6rem-7.5rem      | GoodWatch + you, else GW      | top right, instead of it  | 1     | score row as a number   |
-// | 4.5rem-6rem      | GoodWatch + you, else GW      | top right, instead of it  | 0     | no score row            |
-// | under 4.5rem     | GoodWatch + you, else GW      | top right, instead of it  | 0     | none: a click opens it  |
+// | from 11rem/176px | GoodWatch + you + icon        | top left, under the badge | 2     | full                    |
+// | 7.5rem-11rem     | GoodWatch + you + icon        | top left, under the badge | 1     | full                    |
+// | 6rem-7.5rem      | GoodWatch + you + icon        | top right, instead of it  | 1     | score row as a number   |
+// | 4.5rem-6rem      | GoodWatch + you + icon        | top right, instead of it  | 0     | no score row            |
+// | under 4.5rem     | GoodWatch + you + icon        | top right, instead of it  | 0     | none: a click opens it  |
 // The age badge sits top left, under 4.5rem in the band above the title (beside the score it wouldn't fit).
 // A title with a reported award win says the top body beside the year (ui/awards/AwardMarks.tsx); the marks load once
 // per session after the page is up (ui/awards/marks-store.ts).
@@ -51,7 +51,7 @@ import MediaText from "~/ui/media-text/MediaText"
 import { presentedText } from "~/ui/media-text/media-text"
 import type { ActionsPlacement, OpenActions } from "~/ui/poster-card/CardActions"
 import { HiddenCover } from "~/ui/poster-card/HiddenCover"
-import { TitleScorePill } from "~/ui/poster-card/ScorePill"
+import { CompactProfileMark, TitleScorePill } from "~/ui/poster-card/ScorePill"
 import { TitleBand } from "~/ui/poster-card/TitleBand"
 import {
 	type ServiceOffer,
@@ -370,6 +370,7 @@ export function MovieTvCard({
 							className={ownerScore != null ? "hidden! @min-[7.5rem]/card:inline-flex!" : ""}
 						/>
 						{ownerScore?.("@min-[7.5rem]/card:hidden")}
+						{ownerScore && <CompactProfileMark mediaType={mediaType} tmdbId={details.tmdb_id} />}
 					</div>
 					{(rating || ownerScore != null) && (
 						// Under 4.5rem the badge and the score don't fit side by side: the badge moves into the band.

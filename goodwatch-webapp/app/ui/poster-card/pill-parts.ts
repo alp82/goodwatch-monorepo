@@ -20,33 +20,22 @@ export interface PillParts {
 	pill: string
 }
 
-/**
- * GoodWatch's number shows at every size: the viewer's score never stands alone. A fixed size shows every part (S: no
- * icon). In a card ("auto"), with the viewer's score the icon never shows; without it the icon shows from 7.5rem;
- * "you" is read out but not shown under 6.5rem; the logo only beside a lone GoodWatch number, from 8rem.
- */
+/** Keep personal marks visible even when the poster has no score or is in a narrow shelf. */
 export function pillParts(
 	size: PartSize,
 	scored: boolean,
-	hasGw: boolean,
+	_hasGw: boolean,
 	mark: boolean,
 ): PillParts {
-	if (size !== "auto") {
-		const fromM = size === "S" ? "hidden" : ""
-		return {
-			gw: "",
-			mark: fromM,
-			label: "",
-			logo: LOGO[size],
-			pill: "",
-		}
-	}
+	if (size !== "auto") return { gw: "", mark: "", label: "", logo: LOGO[size], pill: "" }
 	return {
 		gw: "",
-		mark: scored ? "hidden" : "hidden @min-[7.5rem]/card:inline-flex",
+		mark:
+			scored && mark
+				? "inline-flex @max-[6rem]/card:absolute @max-[6rem]/card:top-full @max-[6rem]/card:right-0 @max-[6rem]/card:mt-1 @max-[6rem]/card:rounded-md @max-[6rem]/card:bg-gray-950/90"
+				: "",
 		label: "sr-only @min-[6.5rem]/card:not-sr-only",
 		logo: !scored && !mark ? "score-logo" : "hidden",
-		// Only a state icon, which a card under 7.5rem leaves out: no pill there.
-		pill: !scored && !hasGw ? "hidden @min-[7.5rem]/card:inline-flex" : "",
+		pill: scored && mark ? "relative" : "",
 	}
 }

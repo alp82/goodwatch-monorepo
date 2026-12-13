@@ -1,3 +1,4 @@
+import { discoveryVisibility } from "../domain/show-not-interested.ts"
 import { DISCOVER_DEFAULTS } from "~/domain/discover-search"
 import { inlineTaste } from "~/server/taste/inline.server"
 // Discover's results: in browse mode the catalog, in search mode the search's ranked list, filtered and sorted in
@@ -171,13 +172,7 @@ export async function getDiscoverResults(
 	const { tasteGroups, tasteFilter } = resolveTasteGroups(groupsForTaste, state.tasteGroups)
 	// Ranked searches still include Dropped shows. Only exclude explicit Not interested marks.
 	const showNotInterested = Boolean(input.showNotInterested && ctx.notInterested.size)
-	const keep = searching
-		? !showNotInterested && ctx.notInterested.size
-			? (key: TitleKey) => !ctx.notInterested.has(key)
-			: undefined
-		: showNotInterested
-			? (key: TitleKey) => !ctx.hidden.has(key) || ctx.notInterested.has(key)
-			: undefined
+	const { keep, includeNotInterested } = discoveryVisibility(ctx, searching, showNotInterested)
 	// A search's read preferences order its list (the composed order, served under "relevance") instead of filtering
 	// it. The composition sees the same hard rules as the list below.
 	const served =
@@ -204,7 +199,7 @@ export async function getDiscoverResults(
 			originCounts: input.originCounts,
 			scoresCounts: input.scoresCounts,
 			universe: served.universe ?? "catalog",
-			includeNotInterested: searching || showNotInterested,
+			includeNotInterested,
 			keep,
 			state: served.state,
 			sort: served.sort,

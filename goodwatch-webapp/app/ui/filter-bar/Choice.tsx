@@ -1,0 +1,52 @@
+import { Link } from "@remix-run/react"
+import { FOCUS, QUICK_T } from "~/ui/browse/motion"
+
+/** Two or three plain options side by side; the picked one is lit. */
+export function Choice({
+	options,
+}: {
+	options: ({ label: string; count?: number; on: boolean } & (
+		| { to: string }
+		| { select: () => void }
+	))[]
+}) {
+	return (
+		<div className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-black/25 p-1 ring-1 ring-white/[0.07]">
+			{options.map((o) => {
+				const className = `flex min-h-9 flex-col items-center justify-center rounded-lg px-1 py-1 text-[13px] font-bold whitespace-nowrap ${QUICK_T} ${FOCUS} ${
+					o.on
+						? "bg-white text-gray-950 shadow"
+						: "text-gray-400 hover:bg-white/[0.06] hover:text-white"
+				}`
+				return "select" in o ? (
+					<button
+						key={o.label}
+						type="button"
+						aria-pressed={o.on}
+						onClick={o.on ? undefined : o.select}
+						className={`cursor-pointer ${className}`}
+					>
+						{o.label}
+						{o.count != null && (
+							<span className="text-[11px] leading-4 tabular-nums opacity-75">
+								{o.count.toLocaleString("en")}
+							</span>
+						)}
+					</button>
+				) : (
+					<Link
+						key={o.label}
+						to={o.to}
+						replace
+						preventScrollReset
+						prefetch="intent"
+						aria-current={o.on ? "true" : undefined}
+						className={className}
+					>
+						{o.label}
+					</Link>
+				)
+			})}
+		</div>
+	)
+}

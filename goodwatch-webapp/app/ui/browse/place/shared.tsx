@@ -96,6 +96,7 @@ export function dialToken(d: DialSpec, at: number): string {
 /** The list's address without a kind, a page or any dial: what "Clear" leads to. */
 export const cleared = (address: Address): Address => ({
 	...address,
+	hideNotInterested: undefined,
 	kind_: undefined,
 	level: undefined,
 	page: undefined,

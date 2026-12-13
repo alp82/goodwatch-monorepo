@@ -16,8 +16,7 @@ const boundary = globalThis as typeof globalThis & {
 }
 boundary.discoverTastePeopleKeys = []
 boundary.discoverTasteSnapshot = () => snapshot
-const membership = (key: number) =>
-	snapshot.rowOf(key) % 3 === 2 ? null : snapshot.rowOf(key) % 3
+const membership = (key: number) => (snapshot.rowOf(key) % 3 === 2 ? null : snapshot.rowOf(key) % 3)
 let member = {
 	get snapshot() {
 		return snapshot
@@ -54,8 +53,7 @@ boundary.discoverTasteSide = (_, key) => {
 stubModules({
 	"./discover-people.server": `export const featuredPeople = async () => ({mode: 'featured', actors: [], crew: []});
 		export const peopleInResults = async keys => { globalThis.discoverTastePeopleKeys = keys; return {mode: 'results', actors: [], crew: []} }`,
-	"~/server/list-exposure.server":
-		"export const recordListExposure = () => null",
+	"~/server/list-exposure.server": "export const recordListExposure = () => null",
 	"~/server/title-snapshot/index.server": `export * from '${new URL("./title-snapshot/format.server.ts", import.meta.url).href}'; export const getTitleSnapshot = () => globalThis.discoverTasteSnapshot()`,
 	"~/server/availability-index.server":
 		"export const countryServices = () => null; export const availabilityLoadedAt = () => 1",
@@ -65,7 +63,7 @@ stubModules({
 		"export const MAX_KEYS = 100; export const getTitleCards = async keys => keys.map(key => ({key, match: null}))",
 	"./id-sets.server": `export const rangeScoreTitles = async () => null;
 		export const similarTitles = async () => new Set(); export const personTitles = similarTitles;
-		export const legacyTitles = similarTitles; export const awardTitles = similarTitles; export const productionCountryTitles = similarTitles;
+		export const tropeTitles = similarTitles; export const legacyTitles = similarTitles; export const awardTitles = similarTitles; export const productionCountryTitles = similarTitles;
 		export const titlesOnAnyService = similarTitles; export const titlesOnServicesByColumn = similarTitles;`,
 	"../personal-order/reader.server.ts":
 		"export const loadPersonalOrder = () => {}; export const logPersonalOrder = () => {}; export const orderPersonalOrder = () => {}; export const personalOrderExposure = () => {}",
@@ -80,9 +78,7 @@ stubModules({
 		export const sideOfAnchor = (named, key) => named.sides.findIndex(s => s.members.some(m => m.key === key));`,
 })
 const { getDiscoverResults } = await import("./discover-results.server.ts")
-const { getDiscoverPanel, isPanelPart } = await import(
-	"./discover-panel.server.ts"
-)
+const { getDiscoverPanel, isPanelPart } = await import("./discover-panel.server.ts")
 const { tasteGroupsFor } = await import("./watch-next-taste-picker.server.ts")
 const { loadTaste } = await import("~/server/taste/index.server")
 const { carriedColorWords } = await import("./taste-picker-counts.ts")
@@ -92,10 +88,7 @@ const { MOOD_KEYS } = await import("~/domain/moods")
 const parseState = (params: URLSearchParams) =>
 	filterStateFromParams(params, { onMyServices: false, notSeenYet: false })
 
-const keys = Array.from(
-	{ length: 40 },
-	(_, i) => (i < 20 ? 1e12 : 2e12) + i + 1,
-)
+const keys = Array.from({ length: 40 }, (_, i) => (i < 20 ? 1e12 : 2e12) + i + 1)
 const columns = {
 	pointIds: Float64Array.from(keys),
 	genres: Uint32Array.from(keys, (_, i) => i % 2),
@@ -160,13 +153,7 @@ const results = (
 test("stable taste key returns the group's member titles across search, sorts and For you settings", async () => {
 	const inGroup = keys.filter((key) => membership(key) === 0)
 	assert.ok(inGroup.length > 0 && inGroup.length < keys.length)
-	for (const sort of [
-		"popular",
-		"top",
-		"newest",
-		"match",
-		"relevance",
-	] as const) {
+	for (const sort of ["popular", "top", "newest", "match", "relevance"] as const) {
 		for (const forYou of [true, false]) {
 			for (const ranked of [undefined, [...keys].reverse()]) {
 				const out = await results("taste=movie-1", { sort, forYou, ranked })
@@ -176,10 +163,7 @@ test("stable taste key returns the group's member titles across search, sorts an
 			}
 		}
 	}
-	assert.deepEqual(
-		(await results("taste=1")).keys,
-		(await results("taste=movie-1")).keys,
-	)
+	assert.deepEqual((await results("taste=1")).keys, (await results("taste=movie-1")).keys)
 	assert.equal(
 		(await results("taste=movie-1,movie-2")).total,
 		keys.filter((k) => membership(k) !== null).length,
@@ -204,10 +188,7 @@ test("counts are opt-in, groups are lazy, guests and members without groups are 
 	})
 	calls = []
 	groupReads = 0
-	assert.equal(
-		(await results("taste=movie-1", { tasteCounts: true }, viewer)).total,
-		plain.total,
-	)
+	assert.equal((await results("taste=movie-1", { tasteCounts: true }, viewer)).total, plain.total)
 	assert.equal(groupReads, 0)
 	assert.deepEqual(calls, [])
 	hasGroups = false
@@ -259,9 +240,7 @@ test("panels preserve taste picks for mixes, people and released, including lega
 	snapshot = { ...original, columns: { ...original.columns, facts } }
 	try {
 		for (const taste of ["movie-1", "2", "movie-1,movie-2", "movie-999"]) {
-			const state = parseState(
-				new URLSearchParams(`taste=${taste}&genres=Drama`),
-			)
+			const state = parseState(new URLSearchParams(`taste=${taste}&genres=Drama`))
 			for (const ranked of [undefined, [...keys].reverse()]) {
 				for (const forYou of [false, true]) {
 					const input = { state, sort: "popular" as const, ranked, forYou }
@@ -269,19 +248,14 @@ test("panels preserve taste picks for mixes, people and released, including lega
 					const people = await getDiscoverPanel(memberViewer, "people", input)
 					assert.equal(people.part, "people")
 					assert.deepEqual(boundary.discoverTastePeopleKeys, expected.keys)
-					const released = await getDiscoverPanel(
-						memberViewer,
-						"released",
-						input,
-					)
+					const released = await getDiscoverPanel(memberViewer, "released", input)
 					if (released.part !== "released") throw new Error("Wrong part")
 					for (const year of [1990, 2000]) {
 						const top = expected.keys.find(
 							(key) => facts.releaseYears[snapshot.rowOf(key)] === year + 5,
 						)
 						assert.equal(
-							released.options.find((o) => o.id === `decade:${year}`)?.topTitle
-								?.key ?? null,
+							released.options.find((o) => o.id === `decade:${year}`)?.topTitle?.key ?? null,
 							top ?? null,
 						)
 					}
@@ -327,9 +301,7 @@ test("taste panel returns Watch next's stable keys and color words with each gro
 	member = { ...original }
 	try {
 		const input = {
-			state: parseState(
-				new URLSearchParams("taste=movie-1&type=show&moods=funny"),
-			),
+			state: parseState(new URLSearchParams("taste=movie-1&type=show&moods=funny")),
 			sort: "popular" as const,
 			ranked: [],
 		}

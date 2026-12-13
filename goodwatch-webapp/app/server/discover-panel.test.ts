@@ -20,8 +20,7 @@ boundary.panelPeopleFail = false
 boundary.panelGroupsFail = false
 boundary.panelPeopleKeys = []
 stubModules({
-	"~/server/list-exposure.server":
-		"export const recordListExposure = () => null",
+	"~/server/list-exposure.server": "export const recordListExposure = () => null",
 	"./discover-people.server":
 		"export const featuredPeople = async () => { if (globalThis.panelPeopleFail) throw new Error('Crate unavailable'); return {mode: 'featured', actors: [], crew: []} }; export const peopleInResults = async keys => { globalThis.panelPeopleKeys = keys; if (globalThis.panelPeopleFail) throw new Error('Crate unavailable'); return {mode: 'results', actors: [], crew: []} }",
 	"~/server/title-snapshot/index.server": `export * from '${new URL("./title-snapshot/format.server.ts", import.meta.url).href}'; export const getTitleSnapshot = () => globalThis.panelSnapshot()`,
@@ -35,7 +34,7 @@ stubModules({
 		"export const tasteGroupsFor = async () => { if (globalThis.panelGroupsFail) throw new Error('groups unavailable'); return {groups: [{carries: ['m:funny', 't:crime']}]}; }",
 	"./id-sets.server": `export const rangeScoreTitles = async (state, name) => globalThis.panelRange(state, name);
 		export const similarTitles = async () => new Set(); export const personTitles = similarTitles;
-		export const legacyTitles = similarTitles; export const awardTitles = similarTitles; export const productionCountryTitles = country => globalThis.panelCountries(country);
+		export const tropeTitles = similarTitles; export const legacyTitles = similarTitles; export const awardTitles = similarTitles; export const productionCountryTitles = country => globalThis.panelCountries(country);
 		export const titlesOnAnyService = similarTitles; export const titlesOnServicesByColumn = similarTitles;`,
 	"../personal-order/reader.server.ts":
 		"export const loadPersonalOrder = () => {}; export const logPersonalOrder = () => {}; export const orderPersonalOrder = () => {}; export const personalOrderExposure = () => {}",
@@ -49,20 +48,13 @@ const { stateForMix, GUEST_MIXES } = await import("~/domain/mood-mixes")
 const { MOOD_KEYS } = await import("~/domain/moods")
 const { THEME_KEYS, STYLE_KEYS } = await import("~/domain/themes-styles")
 const { WORD_BY_ID, picksOf } = await import("~/domain/taste-picker")
-const { starterTitleKeys, starterBucket } = await import(
-	"./discover-starter-titles.ts"
-)
-const { discoverFilterCache, discoverFilterKey } = await import(
-	"./discover-filter-cache.server.ts"
-)
+const { starterTitleKeys, starterBucket } = await import("./discover-starter-titles.ts")
+const { discoverFilterCache, discoverFilterKey } = await import("./discover-filter-cache.server.ts")
 
 const parseState = (params: URLSearchParams) =>
 	filterStateFromParams(params, { onMyServices: false, notSeenYet: false })
 
-const keys = Array.from(
-	{ length: 40 },
-	(_, i) => (i < 20 ? 1e12 : 2e12) + i + 1,
-)
+const keys = Array.from({ length: 40 }, (_, i) => (i < 20 ? 1e12 : 2e12) + i + 1)
 const columns = {
 	pointIds: Float64Array.from(keys),
 	genres: Uint32Array.from(keys, (_, i) => i % 2),
@@ -81,18 +73,9 @@ const columns = {
 // Give each mix several titles, with overlapping tags and nonmatching genres.
 for (let i = 0; i < keys.length; i++) {
 	const picks = picksOf(GUEST_MIXES[i % 8].tags)
-	columns.moods[i] = picks.moods.reduce(
-		(m, key) => m | (1 << MOOD_KEYS.indexOf(key)),
-		0,
-	)
-	columns.themes[i] = picks.themes.reduce(
-		(m, key) => m | (1 << THEME_KEYS.indexOf(key)),
-		0,
-	)
-	columns.styles[i] = picks.styles.reduce(
-		(m, key) => m | (1 << STYLE_KEYS.indexOf(key)),
-		0,
-	)
+	columns.moods[i] = picks.moods.reduce((m, key) => m | (1 << MOOD_KEYS.indexOf(key)), 0)
+	columns.themes[i] = picks.themes.reduce((m, key) => m | (1 << THEME_KEYS.indexOf(key)), 0)
+	columns.styles[i] = picks.styles.reduce((m, key) => m | (1 << STYLE_KEYS.indexOf(key)), 0)
 }
 // Only the methods the filter and selectors read; an unexpected snapshot read fails the test.
 snapshot = {
@@ -124,9 +107,7 @@ const viewer = {
 
 test("mix counts equal results filtering for both tags with all=, preserving other filters", async () => {
 	const state = parseState(
-		new URLSearchParams(
-			"moods=heavy&themes=war&styles=talky&genres=Drama&all=genres&unseen=1",
-		),
+		new URLSearchParams("moods=heavy&themes=war&styles=talky&genres=Drama&all=genres&unseen=1"),
 	)
 	viewer.seen.add(keys[1])
 	viewer.hidden.add(keys[3])
@@ -239,18 +220,9 @@ test("starter titles are deterministic per version, distinct buckets, alternatin
 	columns.scores[2] = 255
 	const first = starterTitleKeys(snapshot)
 	assert.equal(first.length, 12)
-	assert.equal(
-		new Set(first.map((key) => starterBucket(snapshot, key))).size,
-		12,
-	)
-	first.forEach((key, i) =>
-		assert.equal(snapshot.facts(key)?.mediaType, i % 2 ? "show" : "movie"),
-	)
-	assert.ok(
-		!first.includes(keys[0]) &&
-			!first.includes(keys[1]) &&
-			!first.includes(keys[2]),
-	)
+	assert.equal(new Set(first.map((key) => starterBucket(snapshot, key))).size, 12)
+	first.forEach((key, i) => assert.equal(snapshot.facts(key)?.mediaType, i % 2 ? "show" : "movie"))
+	assert.ok(!first.includes(keys[0]) && !first.includes(keys[1]) && !first.includes(keys[2]))
 	assert.strictEqual(starterTitleKeys(snapshot), first)
 	const state = parseState(new URLSearchParams("type=show&moods=heavy"))
 	const guest = await getDiscoverPanel(viewer, "titles", {
@@ -356,10 +328,7 @@ test("empty URL uses featured people for members with saved services", async () 
 		viewer: { kind: "member" as const, userId: "member" },
 		services: [8],
 	}
-	const state = filterStateFromParams(
-		new URLSearchParams(),
-		discoverFilterDefaults(ctx),
-	)
+	const state = filterStateFromParams(new URLSearchParams(), discoverFilterDefaults(ctx))
 	// Discover's defaults are everything: Ready to watch starts off.
 	assert.equal(state.notSeenYet, false)
 	assert.equal(state.onMyServices, false)
@@ -395,8 +364,7 @@ test("Crate failures in featured and result people warn and return unavailable",
 	assert.ok(
 		warnings.every(
 			([message, error]) =>
-				message === "Discover panel: people unavailable" &&
-				error instanceof Error,
+				message === "Discover panel: people unavailable" && error instanceof Error,
 		),
 	)
 })
@@ -404,9 +372,7 @@ test("Crate failures in featured and result people warn and return unavailable",
 test("facts and stub SQL paths return identical keys and recoveries; country pass/fail stays exact", async () => {
 	const original = snapshot
 	const rawYears = keys.map((_, i) => (i % 7 ? 1950 + i * 2 : null))
-	const rawLengths = keys.map((_, i) =>
-		i % 9 === 0 ? null : i % 9 === 1 ? 0 : 20 + i * 5,
-	)
+	const rawLengths = keys.map((_, i) => (i % 9 === 0 ? null : i % 9 === 1 ? 0 : 20 + i * 5))
 	const facts = {
 		sources: null,
 		releaseYears: Uint16Array.from(rawYears, (v) => v ?? 0),
@@ -481,8 +447,7 @@ test("facts and stub SQL paths return identical keys and recoveries; country pas
 			assert.deepEqual(memory.recoveries, sql.recoveries)
 			assert.ok(!calls.includes("years") && !calls.includes("runtime"))
 			calls.length = 0
-			if (fields.productionCountries)
-				assert.deepEqual(memory.keys, [keys[1], keys[22]])
+			if (fields.productionCountries) assert.deepEqual(memory.keys, [keys[1], keys[22]])
 		}
 	} finally {
 		snapshot = original
@@ -513,15 +478,7 @@ test("released panel selects facts years in list order for decades, New and Afte
 	facts.releaseYears[21] = year - 3
 	try {
 		snapshot = { ...original, columns: { ...original.columns, facts } }
-		const ranked = [
-			keys[1],
-			keys[21],
-			keys[0],
-			keys[2],
-			keys[3],
-			keys[5],
-			keys[6],
-		]
+		const ranked = [keys[1], keys[21], keys[0], keys[2], keys[3], keys[5], keys[6]]
 		const top = releasedTopKeys(ranked, snapshot, year)
 		const keyFor = (id: string) => top.find((o) => o.id === id)?.key
 		assert.equal(keyFor("decade:1990"), keys[0])
@@ -533,26 +490,22 @@ test("released panel selects facts years in list order for decades, New and Afte
 		assert.equal(keyFor("after2000"), keys[1])
 		assert.equal(keyFor("after1950"), keys[1])
 		assert.equal(keyFor("decade:1920"), null)
-		const response = await getDiscoverPanel(
-			{ ...viewer, seen: new Set([keys[2]]) },
-			"released",
-			{
-				state: {
-					...parseState(new URLSearchParams("genres=Drama")),
-					years: { min: year, max: year },
-					released: "before2000",
-				},
-				sort: "relevance",
-				ranked,
+		const response = await getDiscoverPanel({ ...viewer, seen: new Set([keys[2]]) }, "released", {
+			state: {
+				...parseState(new URLSearchParams("genres=Drama")),
+				years: { min: year, max: year },
+				released: "before2000",
 			},
-		)
+			sort: "relevance",
+			ranked,
+		})
 		assert.equal(response.part, "released")
 		if (response.part !== "released") throw new Error("Wrong part")
 		assert.equal(response.available, true)
-		assert.deepEqual(
-			response.options.find((o) => o.id === "recent")?.topTitle,
-			{ key: keys[2], seen: true },
-		)
+		assert.deepEqual(response.options.find((o) => o.id === "recent")?.topTitle, {
+			key: keys[2],
+			seen: true,
+		})
 		snapshot = original
 		assert.ok(releasedTopKeys(ranked, snapshot).every((o) => o.key === null))
 		const absent = await getDiscoverPanel(viewer, "released", {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { Places } from "./places.server"
 import { MISSING, meanOf, type Base, type Catalog } from "./rows.server"
 import type { TitleCard } from "../title-cards.server"
-import { guestContext, type ViewerContext } from "../viewer.server"
+import { guestContext } from "../viewer.server"
 
 const count = 30
 const rows = Array.from({ length: count }, (_, i) => i)
@@ -45,7 +45,7 @@ const setup = (failOnce = false, missing = true) => {
 		})
 	}
 	return {
-		atlas: new Places(base, {} as Catalog, {} as ViewerContext, "us", new Map(), load),
+		atlas: new Places(base, {} as Catalog, guestContext(undefined, "US"), "us", new Map(), load),
 		reads,
 	}
 }
@@ -138,13 +138,13 @@ const expected = (lo: number, hi: number, source = rows) =>
 const touch = expected(4, 6)
 assert.deepEqual(
 	titleKeys(await atlas.list([tense], { level: "touch", size: 2, page: 2 })),
-	touch.slice(2, 4),
+	touch.filter((key) => key !== keys[3]).slice(2, 4),
 )
 assert.deepEqual(titleKeys(await atlas.list([tense], { level: "plenty" })), expected(7, 8))
 assert.deepEqual(titleKeys(await atlas.list([tense], { level: "full" })), expected(9, 10))
 assert.deepEqual(
 	titleKeys(await atlas.list([tense], { level: "touch", unseen: true })),
-	touch.filter((key) => key !== keys[2]),
+	touch.filter((key) => key !== keys[2] && key !== keys[3]),
 )
 const filtered = await atlas.list([tense], { level: "touch", hideNotInterested: true, size: 2 })
 assert.equal(filtered.total, touch.length - 1)
@@ -161,7 +161,10 @@ assert.deepEqual(
 )
 assert.equal(scoresRead, count + evens.length)
 const repeatAtlas = bandAtlas()
-assert.deepEqual(titleKeys(await repeatAtlas.list([tense], { level: "touch" })), touch)
+assert.deepEqual(
+	titleKeys(await repeatAtlas.list([tense], { level: "touch", hideNotInterested: false })),
+	touch,
+)
 const firstBand = atlas["bandRows"]([tense], "touch")
 const repeatBand = repeatAtlas["bandRows"]([tense], "touch")
 assert.equal(firstBand, repeatBand)
@@ -205,7 +208,7 @@ const wideAtlas = new Places(wideBase, bandCatalog, bandViewer, "us", new Map(),
 	),
 )
 const first = await wideAtlas.showcase([], 1, { rows: wide, by: "popular" })
-assert.equal(first[0].card.key, wideKeys[240])
+assert.equal(first[0].card.key, wideKeys[241], "a dismissed title frees a slot in the shortlist")
 const reserved = new Set(wideKeys.slice(0, 200))
 const promoted = await wideAtlas.showcase([], 1, { rows: wide, by: "popular", used: reserved })
 assert.equal(promoted[0].card.key, wideKeys[319])

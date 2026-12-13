@@ -83,7 +83,7 @@ export interface Address {
 	mine?: boolean
 	/** Not seen yet. */
 	unseen?: boolean
-	/** Undefined when there are no marks to filter. Excluded from shared URLs. */
+	/** Undefined when there are no marks to filter. Only explicit inclusion travels with the list. */
 	hideNotInterested?: boolean
 	/** Top of one release year. */
 	year?: number
@@ -155,6 +155,7 @@ function query(a: Address, rest: Ingredient[], extra?: Record<string, string | u
 	if (a.page && a.page > 1) q.set("page", String(a.page))
 	if (a.at && a.at > 0) q.set("at", String(a.at))
 	if (a.mine) q.set("mine", "1")
+	if (a.hideNotInterested === false) q.set("showNotInterested", "1")
 	if (a.unseen) q.set("unseen", "1")
 	if (a.year && (a.view === "top" || (a.parts.length === 1 && a.parts[0].family === "decade")))
 		q.set("year", String(a.year))
@@ -193,6 +194,7 @@ export const canonicalPath = (a: Address) =>
 		at: undefined,
 		mine: undefined,
 		unseen: undefined,
+		hideNotInterested: undefined,
 		level: undefined,
 		kind_: undefined,
 	})

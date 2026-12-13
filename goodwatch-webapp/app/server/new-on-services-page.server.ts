@@ -1,3 +1,4 @@
+import { visibleTitles } from "../domain/show-not-interested.ts"
 // "New on your services" (#489 Part C): what each address under /new answers, from the reads in
 // new-on-services.server.ts (passed in, so that tests can fake them).
 //
@@ -107,6 +108,7 @@ export interface Viewer {
 		services: readonly number[]
 		savedCountry: string | null
 		/** Titles the member waits for: Want to See, or a show they watch. */
+		notInterested?: ReadonlySet<TitleKey>
 		waits: ReadonlyMap<TitleKey, "want" | "watching">
 	} | null
 }
@@ -126,9 +128,7 @@ export interface NewDeps {
 	/** Every page with titles. `wait` false: null when the counts aren't ready within a page's budget. */
 	links(now: number, wait: boolean): Promise<NewLinks | null>
 	viewer(request: Request): Promise<Viewer>
-	serviceCards(
-		ids: number[],
-	): Promise<{ id: number; name: string; logo_path: string | null }[]>
+	serviceCards(ids: number[]): Promise<{ id: number; name: string; logo_path: string | null }[]>
 	/**
 	 * The subscription services that carry each title in the country now, with names and logos; null for every title
 	 * while the country's availability loads.
@@ -214,14 +214,14 @@ export interface NewPreviewData {
 const isLinkPreview = (request: Request) =>
 	cardClient(request.headers.get("user-agent")) === "preview"
 
-const previewOf = (
-	path: string,
-	to: string,
-	copy: NewPreviewData["copy"],
-): NewPreviewData => ({ kind: "preview", path, to, copy })
+const previewOf = (path: string, to: string, copy: NewPreviewData["copy"]): NewPreviewData => ({
+	kind: "preview",
+	path,
+	to,
+	copy,
+})
 
-const withoutBackdrop = ({ backdrop_path, ...title }: ArrivalTitle): NewTitle =>
-	title
+const withoutBackdrop = ({ backdrop_path, ...title }: ArrivalTitle): NewTitle => title
 
 /**
  * Each title's current offers in the country (the card-services reader), the arrival service always among them, and
@@ -301,22 +301,17 @@ export async function linksAcross(
 					results.set(code, await read(code))
 				} catch (error) {
 					failed.push(code)
-					console.error(
-						`New on your services: ${code} left out of the links`,
-						error,
-					)
+					console.error(`New on your services: ${code} left out of the links`, error)
 				}
 			}
 		}),
 	)
 	return {
 		...linksOf(
-			[...results.keys()]
-				.sort()
-				.map((country) => ({
-					country,
-					arrivals: results.get(country) as CountryArrivals,
-				})),
+			[...results.keys()].sort().map((country) => ({
+				country,
+				arrivals: results.get(country) as CountryArrivals,
+			})),
 		),
 		failed: failed.sort(),
 	}
@@ -402,8 +397,7 @@ export function newPagesSnapshot(
 	const snapshot = lastGood(
 		async () => {
 			const links = await loadLinks()
-			if (links.failed?.length)
-				throw new Error(`incomplete links: ${links.failed.join(", ")}`)
+			if (links.failed?.length) throw new Error(`incomplete links: ${links.failed.join(", ")}`)
 			return links
 		},
 		{ maxAgeMs, retryMs },
@@ -430,10 +424,7 @@ export type NewWeekRow = {
 }
 
 /** This week: today and the six days before it (UTC), from a member's titles, best first. */
-export function weekTitlesOf(
-	titles: readonly ArrivalTitle[],
-	now: number,
-): ArrivalTitle[] {
+export function weekTitlesOf(titles: readonly ArrivalTitle[], now: number): ArrivalTitle[] {
 	const since = utcDay(now) - 6 * 86_400_000
 	return titles.filter(({ at }) => at >= since)
 }
@@ -496,6 +487,8 @@ async function buildPage({
 	since,
 	deps,
 }: Build): Promise<NewPageData> {
+	if (viewer.member?.notInterested?.size)
+		titles = visibleTitles(titles, viewer.member.notInterested, (t) => t.key)
 	const ranked = rankByScore(titles)
 	const newest = [...titles]
 		.sort((a, b) => b.at - a.at || a.key - b.key)
@@ -509,27 +502,19 @@ async function buildPage({
 			})
 		: []
 	waited.sort((a, b) => b.at - a.at)
-	const lead =
-		titles.find(({ key }) => key === waited[0]?.key) ?? ranked[0] ?? null
+	const lead = titles.find(({ key }) => key === waited[0]?.key) ?? ranked[0] ?? null
 	const tally = tallyWords(titles, since, now)
 	const names = new Map(countries.map(({ code, name }) => [code, name]))
 	// Pages with titles: what the links lead to. Without the counts only the page itself is linked.
-	const listed = new Set(
-		(links?.pages ?? []).map((page) => `${page.country}/${page.brand ?? ""}`),
-	)
-	const hasTitles = (code: string, slug: string | null) =>
-		listed.has(`${code}/${slug ?? ""}`)
+	const listed = new Set((links?.pages ?? []).map((page) => `${page.country}/${page.brand ?? ""}`))
+	const hasTitles = (code: string, slug: string | null) => listed.has(`${code}/${slug ?? ""}`)
 	const brands =
 		kind === "member"
 			? BRANDS.filter((b) => families.includes(b.ids[0]))
 			: BRANDS.filter((b) => b === brand || hasTitles(country.code, b.slug))
 	const top = ranked.slice(0, TOP)
 	const [services, offers] = await Promise.all([
-		servicesOf(
-			[...new Set([...families, ...titles.map(({ service }) => service)])],
-			meta,
-			deps,
-		),
+		servicesOf([...new Set([...families, ...titles.map(({ service }) => service)])], meta, deps),
 		offersOf(country.code, [...top, ...newest, ...waited], deps),
 	])
 	const withOffers = <T extends NewTitle>(title: T): T => ({
@@ -556,32 +541,21 @@ async function buildPage({
 			kind === "member"
 				? []
 				: countries
-						.filter(
-							({ code }) =>
-								code !== country.code && hasTitles(code, brand?.slug ?? null),
-						)
+						.filter(({ code }) => code !== country.code && hasTitles(code, brand?.slug ?? null))
 						.map(({ code, name }) => ({
 							code,
 							name,
 							path: brand ? servicePath(code, brand) : countryPath(code),
 						})),
 		countryChoices: countries
-			.filter(
-				({ code }) => code === country.code || hasTitles(code, null),
-			)
+			.filter(({ code }) => code === country.code || hasTitles(code, null))
 			.map(({ code, name }) => ({
 				code,
 				name,
-				path:
-					brand && hasTitles(code, brand.slug)
-						? servicePath(code, brand)
-						: countryPath(code),
+				path: brand && hasTitles(code, brand.slug) ? servicePath(code, brand) : countryPath(code),
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name, "en")),
-		offer:
-			kind === "member"
-				? null
-				: countryOffer(country.code, viewer.country, brand, names),
+		offer: kind === "member" ? null : countryOffer(country.code, viewer.country, brand, names),
 		share: kind === "service" && brand ? sharePath(brand) : null,
 		hero: lead?.backdrop_path ?? null,
 		updatedAt: meta.updatedAt,
@@ -598,21 +572,18 @@ async function buildPage({
 			tally,
 		},
 		robots: robotsFor(kind, titles.length),
-		member: viewer.member
-			? { hasServices: viewer.member.services.length > 0 }
-			: null,
+		member: viewer.member ? { hasServices: viewer.member.services.length > 0 } : null,
 		// Without the links, or before the country's availability is read (the cards would miss the services a title is
 		// on besides the one it arrived on), the page is incomplete and no cache keeps it.
 		incomplete:
-			kind !== "member" &&
-			(links === null || Boolean(links.failed?.length) || offers.loading),
+			kind !== "member" && (links === null || Boolean(links.failed?.length) || offers.loading),
 	}
 }
 
-const countryOf = (
-	countries: { code: string; name: string }[],
-	code: string,
-) => ({ code, name: countries.find((c) => c.code === code)?.name ?? code })
+const countryOf = (countries: { code: string; name: string }[], code: string) => ({
+	code,
+	name: countries.find((c) => c.code === code)?.name ?? code,
+})
 
 /** /new/:where: a country's page for every service, or the share link of a service. */
 export async function loadWherePage(
@@ -664,13 +635,9 @@ export async function loadServicePage(
 ): Promise<NewPageData | Response> {
 	const now = deps.now()
 	const countries = await deps.countries()
-	const where = readWhere(
-		countrySegment,
-		new Set(countries.map(({ code }) => code)),
-	)
+	const where = readWhere(countrySegment, new Set(countries.map(({ code }) => code)))
 	const brand = brandBySlug(slug)
-	if (!brand || where.kind === "notFound" || where.kind === "share")
-		throw notFound()
+	if (!brand || where.kind === "notFound" || where.kind === "share") throw notFound()
 	if (where.kind === "redirect") return moved(`${where.to}/${brand.slug}`)
 	const [arrivals, meta, links, viewer] = await Promise.all([
 		deps.country({ country: where.country, now }),
@@ -720,9 +687,7 @@ export async function loadMemberPage(
 	const [countries, meta, titles] = await Promise.all([
 		deps.countries(),
 		deps.meta(now),
-		services.length
-			? deps.memberTitles({ country, services, now })
-			: Promise.resolve([]),
+		services.length ? deps.memberTitles({ country, services, now }) : Promise.resolve([]),
 	])
 	return buildPage({
 		kind: "member",

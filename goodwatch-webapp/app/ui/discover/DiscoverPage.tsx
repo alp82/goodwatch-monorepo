@@ -1,8 +1,4 @@
-import {
-	withNotInterested,
-	showsNotInterested,
-	saveShowNotInterested,
-} from "~/domain/show-not-interested"
+import { withNotInterested } from "~/domain/show-not-interested"
 import { exactSearchParams } from "~/domain/exact-search"
 // Discover, browsing and searching on one page: the static title, the controls in Easy or Advanced (DiscoverControls,
 // with the panel or phone sheet the filter bar opens), and the grid of title cards, loaded 40 at a time as the person scrolls. The grid
@@ -273,10 +269,8 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 	}, [namesTitle, switchedOn])
 
 	// The results: the list's filters, the read preferences that order it, the original pool, and the search's scope.
-	const [showNotInterested, setShowNotInterested] = useState(
-		initial?.pages[0]?.showNotInterested ?? false,
-	)
-	useEffect(() => setShowNotInterested(showsNotInterested(document.cookie)), [])
+	// This opt-in belongs to the current search only. A new search or page load starts hidden.
+	const [showNotInterested, setShowNotInterested] = useState(false)
 	const listQuery = useMemo(() => {
 		if (!searching || !plan) return withNotInterested(filters.query, showNotInterested)
 		const out = new URLSearchParams(filterQuery(listState, filters.sort, filters.defaults))
@@ -320,6 +314,7 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 	// stays behind as the person's own filter. Entering a search chooses Relevance.
 	const onSearch = (text: string, trigger: SearchTrigger = "selection") => {
 		if (!text) return clearSearch()
+		setShowNotInterested(false)
 		const entering = !searching
 		if (entering) browseSort.current = params.get("sort")
 		setParams(
@@ -341,6 +336,7 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 		)
 	}
 	const clearSearch = () => {
+		setShowNotInterested(false)
 		const sort = browseSort.current
 		browseSort.current = null
 		setParams(
@@ -619,10 +615,7 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 			notInterested: first?.hasNotInterested
 				? {
 						show: showNotInterested,
-						set: (on) => {
-							saveShowNotInterested(on)
-							setShowNotInterested(on)
-						},
+						set: setShowNotInterested,
 					}
 				: undefined,
 			scope,
@@ -693,7 +686,7 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 						}
 						className="mt-3 lg:mt-5"
 						bar={bar}
-						filters={shownFilters}
+						filters={{ ...shownFilters, query: listQuery }}
 						counts={counts}
 						member={member}
 						query={q}

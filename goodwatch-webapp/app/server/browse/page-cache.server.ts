@@ -68,7 +68,7 @@ export async function cachedPage<T>(
 	{ name, key, build, complete, shared }: PageCacheOptions<T>,
 ): Promise<T> {
 	const snapshot = getTitleSnapshot()?.version
-	if (!snapshot) return build()
+	if (!snapshot || atlas.ctx.notInterested.size) return build()
 	const ctx = atlas.ctx
 	const day = browsePageDay()
 	const entry = browseCacheEntry(name, key, ctx, snapshot, day)

@@ -85,9 +85,7 @@ function deps(over: Partial<Deps> = {}): Deps & { asked: unknown[] } {
 		},
 		memberTitles: async () => [],
 		links: async () =>
-			linksOf(
-				COUNTRIES.map(({ code }) => ({ country: code, arrivals: ARRIVALS[code] })),
-			),
+			linksOf(COUNTRIES.map(({ code }) => ({ country: code, arrivals: ARRIVALS[code] }))),
 		viewer: async () => ({ country: "US", member: null }),
 		// Every title is on Netflix and Hulu in the country, as the availability index has it.
 		offers: async (_country, keys) =>
@@ -95,8 +93,7 @@ function deps(over: Partial<Deps> = {}): Deps & { asked: unknown[] } {
 				{ id: 8, name: "Netflix", logo_path: "/n.png" },
 				{ id: 15, name: "Hulu", logo_path: "/h.png" },
 			]),
-		serviceCards: async (ids) =>
-			ids.map((id) => ({ id, name: `Service ${id}`, logo_path: null })),
+		serviceCards: async (ids) => ids.map((id) => ({ id, name: `Service ${id}`, logo_path: null })),
 		...over,
 	}
 }
@@ -142,8 +139,7 @@ test("a link preview of the share link gets the link's own page, which names whe
 		copy: {
 			heading: "New on Netflix",
 			title: "New on Netflix: the latest movies and shows | GoodWatch",
-			description:
-				"What's new on Netflix in your country, with GoodWatch scores. Updated daily.",
+			description: "What's new on Netflix in your country, with GoodWatch scores. Updated daily.",
 		},
 	})
 })
@@ -161,8 +157,7 @@ test("a link preview of /new gets the link's own page; a search crawler is still
 	const crawler = await loadMemberPage(
 		new Request("https://goodwatch.app/new", {
 			headers: {
-				"User-Agent":
-					"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+				"User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
 			},
 		}),
 		deps({ viewer: async () => ({ country: "DE", member: null }) }),
@@ -226,9 +221,7 @@ test("a country's page lists every brand of the country from the country's one r
 // A service's page
 
 test("a service's page ranks by score, lists day by day, and may be listed by search engines", async () => {
-	const page = asData(
-		await loadServicePage(request("/new/us/netflix"), "us", "netflix", deps()),
-	)
+	const page = asData(await loadServicePage(request("/new/us/netflix"), "us", "netflix", deps()))
 	assert.equal(page.kind, "service")
 	assert.equal(page.path, "/new/us/netflix")
 	assert.equal(page.robots, "index, follow")
@@ -248,18 +241,14 @@ test("a service's page ranks by score, lists day by day, and may be listed by se
 	assert.equal(page.updatedAt, ago(0) + 3_600_000)
 	assert.equal(page.hero, "/b3.jpg")
 	// Other countries with Netflix titles; France has none.
-	assert.deepEqual(page.otherCountries, [
-		{ code: "DE", name: "Germany", path: "/new/de/netflix" },
-	])
+	assert.deepEqual(page.otherCountries, [{ code: "DE", name: "Germany", path: "/new/de/netflix" }])
 	assert.equal(page.offer, null)
 	// The data a page sends has no backdrops but the hero's.
 	assert.ok(!("backdrop_path" in page.ranked[0]))
 })
 
 test("an empty page still opens but is kept out of search engines", async () => {
-	const page = asData(
-		await loadServicePage(request("/new/de/hulu"), "de", "hulu", deps()),
-	)
+	const page = asData(await loadServicePage(request("/new/de/hulu"), "de", "hulu", deps()))
 	assert.equal(page.total, 0)
 	assert.equal(page.robots, "noindex, follow")
 	assert.equal(page.copy.tally, "Nothing new in the last 14 days")
@@ -283,12 +272,7 @@ test("a page opened from another country offers the viewer's own", async () => {
 })
 
 test("a service's page in capitals moves, and an unknown country or service is not found", async () => {
-	const moved = await loadServicePage(
-		request("/new/US/netflix"),
-		"US",
-		"netflix",
-		deps(),
-	)
+	const moved = await loadServicePage(request("/new/US/netflix"), "US", "netflix", deps())
 	assert.ok(moved instanceof Response)
 	assert.equal(moved.status, 301)
 	assert.equal(moved.headers.get("Location"), "/new/us/netflix")
@@ -399,7 +383,12 @@ const display = (id: number, name: string | null) => ({
 })
 
 test("a title without a name is left out, and its page, the links and the pages index still work", async () => {
-	const arrival = (id: number) => ({ key: titleKey("movie", id), service: 8, at: ago(1), exact: true })
+	const arrival = (id: number) => ({
+		key: titleKey("movie", id),
+		service: 8,
+		at: ago(1),
+		exact: true,
+	})
 	const arrivals = [arrival(21), arrival(22), arrival(23)]
 	const displays = new Map([
 		[titleKey("movie", 21), display(21, " Niewidzialne ")],
@@ -417,7 +406,11 @@ test("a title without a name is left out, and its page, the links and the pages 
 		countries: async () => [...COUNTRIES, { code: "IE", name: "Ireland" }],
 		country: async ({ country }) => (country === "IE" ? IE : ARRIVALS[country]),
 	})
-	const links = await linksAcross(["US", "IE"], (code) => fake.country({ country: code, now: NOW }), 2)
+	const links = await linksAcross(
+		["US", "IE"],
+		(code) => fake.country({ country: code, now: NOW }),
+		2,
+	)
 	fake.links = async () => links
 	assert.deepEqual(
 		links.pages.filter(({ country }) => country === "IE"),
@@ -450,13 +443,15 @@ test("a country whose read fails is left out of the links; the others keep their
 		console.error = logged
 	}
 	assert.deepEqual(links.failed, ["SE"])
-	assert.deepEqual(
-		[...new Set(links.pages.map(({ country }) => country))],
-		["DE", "US"],
-	)
+	assert.deepEqual([...new Set(links.pages.map(({ country }) => country))], ["DE", "US"])
 	// The page keeps its links to the countries that were read, and is not stored while one is missing.
 	const page = asData(
-		await loadServicePage(request("/new/us/netflix"), "us", "netflix", deps({ links: async () => links })),
+		await loadServicePage(
+			request("/new/us/netflix"),
+			"us",
+			"netflix",
+			deps({ links: async () => links }),
+		),
 	)
 	assert.equal(page.incomplete, true)
 	assert.deepEqual(
@@ -513,14 +508,21 @@ test("before the country's availability is read, a page is incomplete and its ca
 		),
 	)
 	assert.equal(page.incomplete, true)
-	assert.ok(page.ranked.every(({ offers, service }) => offers?.length === 1 && offers[0] === service))
+	assert.ok(
+		page.ranked.every(({ offers, service }) => offers?.length === 1 && offers[0] === service),
+	)
 })
 
 // ---------------------------------------------------------------------------------------------------------
 // The start page's row
 
 test("the start page's row takes this week: today and the six days before, best first as given", () => {
-	const titles = [title(9, { at: ago(0) }), title(8, { at: ago(7) }), title(7, { at: ago(6) }), title(6, { at: ago(3) })]
+	const titles = [
+		title(9, { at: ago(0) }),
+		title(8, { at: ago(7) }),
+		title(7, { at: ago(6) }),
+		title(6, { at: ago(3) }),
+	]
 	assert.deepEqual(
 		weekTitlesOf(titles, NOW).map(({ tmdb_id }) => tmdb_id),
 		[9, 7, 6],
@@ -548,6 +550,7 @@ test("/new is the member's own page: their services, their titles first, never l
 			member: {
 				services: [8, 1796, 73],
 				savedCountry: "US",
+				notInterested: new Set([titleKey("movie", 1)]),
 				waits: new Map([[titleKey("movie", 2), "want" as const]]),
 			},
 		}),
@@ -560,6 +563,9 @@ test("/new is the member's own page: their services, their titles first, never l
 	assert.equal(page.kind, "member")
 	assert.equal(page.robots, "noindex, follow")
 	assert.equal(page.copy.heading, "New on your services")
+	assert.ok(
+		![...page.ranked, ...page.days.flatMap((day) => day.titles)].some((t) => t.tmdb_id === 1),
+	)
 	assert.deepEqual(
 		page.waited.map(({ tmdb_id, wait }) => [tmdb_id, wait]),
 		[[2, "want"]],

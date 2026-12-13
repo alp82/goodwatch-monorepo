@@ -111,6 +111,7 @@ interface ListOpts {
 
 /** The atlas's own parts, for the one case its list can't say: a kind of the place, narrowed by a decade or country. */
 interface KitInside {
+	keyOf(row: number): number
 	rows(parts: Ingredient[]): number[]
 	kindRows(parts: Ingredient[]): { id: string; rows: number[] }[]
 	titles(rows: number[]): Promise<ShowTitle[]>
@@ -132,7 +133,13 @@ async function listOf(
 	const k = atlas as unknown as KitInside
 	const inBlend = new Set(k.rows([...parts, ...extra]))
 	const kindRows = k.kindRows(parts).find((x) => x.id === opts.kindId)?.rows ?? k.rows(parts)
-	const rows = kindRows.filter((r) => inBlend.has(r)).sort((x, y) => k.b.rank[x] - k.b.rank[y])
+	const rows = kindRows
+		.filter(
+			(r) =>
+				inBlend.has(r) &&
+				(opts.hideNotInterested === false || !atlas.ctx.notInterested.has(k.keyOf(r))),
+		)
+		.sort((x, y) => k.b.rank[x] - k.b.rank[y])
 	const size = opts.size ?? 30
 	const pages = Math.max(1, Math.min(25, Math.ceil(rows.length / size)))
 	const page = Math.min(pages, Math.max(1, opts.page ?? 1))

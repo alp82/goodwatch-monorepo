@@ -5,9 +5,7 @@ import "../../../server/title-filter/test-alias.ts"
 const { feelMoods, feelsLink, genreLink, personLink, seriesLink, similarLink } =
 	await import("./discover-links.ts")
 const { MOOD_BY_KEY, moodsOf } = await import("../../../domain/moods.ts")
-const { VALID_FINGERPRINT_KEYS } = await import(
-	"../../../server/utils/fingerprint.ts"
-)
+const { VALID_FINGERPRINT_KEYS } = await import("../../../server/utils/fingerprint.ts")
 const { seriesName } = await import("./shelf-data.ts")
 const { titleKey } = await import("../../../utils/title-key.ts")
 
@@ -49,7 +47,7 @@ test("the watch order searches for the series' own name", () => {
 	assert.equal(seriesLink(src()), null)
 })
 
-test("similar, person and genre go to Discover's own filters, on every service", () => {
+test("similar and person open Discover, genres open Browse with dismissals hidden by default", () => {
 	assert.deepEqual(params(similarLink(src())), {
 		similar: String(titleKey("movie", 693134)),
 		type: "movie",
@@ -59,20 +57,12 @@ test("similar, person and genre go to Discover's own filters, on every service",
 		people: "137427",
 		services: "all",
 	})
-	assert.deepEqual(params(genreLink(src(), null)), {
-		genres: "Science Fiction",
-		type: "movie",
-		services: "all",
-	})
-	assert.deepEqual(params(genreLink(src({ type: "show" }), "Adventure")), {
-		genres: "Adventure",
-		type: "show",
-		services: "all",
-	})
+	assert.equal(genreLink(src(), null), "/movies/genres/science-fiction")
+	assert.equal(genreLink(src({ type: "show" }), "Adventure"), "/shows/genres/adventure")
 	assert.equal(genreLink(src({ genres: [] }), null), null)
 })
 
-test("feels the same goes to the title's moods, the Feel ones first, up to three, all at once", () => {
+test("feels the same goes to the title's moods, the Feel ones first, up to three, all at once", async () => {
 	assert.equal(feelsLink(src()), null)
 	const scores = Object.fromEntries(VALID_FINGERPRINT_KEYS.map((k) => [k, 9]))
 	const media = { details: { genres: ["Horror"] }, fingerprint: { scores } }
@@ -86,19 +76,22 @@ test("feels the same goes to the title's moods, the Feel ones first, up to three
 		feel,
 		[...feel].sort((a, b) => Number(b) - Number(a)),
 	)
-	assert.deepEqual(params(feelsLink(src({ media }))), {
-		moods: moods.join(","),
-		all: "moods",
-		type: "movie",
-		services: "all",
-	})
+	const url = new URL(feelsLink(src({ media }))!, "https://goodwatch.app")
+	const { slugify } = await import("../../../domain/browse/address.ts")
+	const slugs = moods.map((key) => slugify(MOOD_BY_KEY[key].name)).sort()
+	assert.equal(url.pathname, "/movies/moods/" + slugs[0])
+	assert.equal(
+		url.searchParams.get("with"),
+		slugs
+			.slice(1)
+			.map((slug) => "mood:" + slug)
+			.join(","),
+	)
+	assert.equal(url.searchParams.has("showNotInterested"), false)
 })
 
 test("a series is named by what its films' names share", () => {
-	assert.equal(
-		seriesName(["Dune", "Dune: Part Two", "Dune: Part Three"]),
-		"The Dune series",
-	)
+	assert.equal(seriesName(["Dune", "Dune: Part Two", "Dune: Part Three"]), "The Dune series")
 	assert.equal(
 		seriesName(["Mission: Impossible", "Mission: Impossible 2"]),
 		"The Mission: Impossible series",

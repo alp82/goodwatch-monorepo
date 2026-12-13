@@ -1,14 +1,6 @@
 // The score pill in a poster's top-right corner, in list rows and in the quick view's header: one dark pill holding the
 // GoodWatch score (its block in the score's colour), the viewer's own score ("you 8", the number in its score colour),
-// and one state icon after a hairline (Wishlist, Seen, or a show's status). A fixed size shows all three (S:
-// no icon). The viewer's score never shows alone: GoodWatch's number is always beside it.
-//
-// In a poster card ("auto"), by the card's own width:
-// - with your score: GoodWatch and yours at every width, no icon;
-// - without it: GoodWatch, and the state icon from 7.5rem;
-// - "you" goes under 6.5rem (104 px), read out only;
-// - the M look from 6.5rem, the S look under it (never the L look); the GoodWatch logo only beside a lone GoodWatch
-//   number, from 8rem.
+// and one status icon. On the smallest scored cards the icon sits below the numbers.
 import {
 	BookmarkIcon,
 	EyeIcon,
@@ -127,7 +119,7 @@ export function ScorePill({
 	const p = LOOK[size]
 	const hasGw = hasGoodwatchScore(goodwatch)
 	const scored = score != null
-	const showMark = mark != null && size !== "S" && !(size === "auto" && scored)
+	const showMark = mark != null
 	const parts = pillParts(size, scored, hasGw, showMark)
 	const gwShows = hasGw && parts.gw !== "hidden"
 	if (!gwShows && !scored && !showMark) return null
@@ -162,7 +154,7 @@ export function ScorePill({
 			{you}
 			{showMark && (gw || you) && (
 				<span
-					className={`${show(parts.mark)} mx-px w-px self-center bg-white/25 ${p.rule}`}
+					className={`${size === "auto" && scored ? "hidden @min-[6rem]/card:inline-flex" : "inline-flex"} mx-px w-px self-center bg-white/25 ${p.rule}`}
 					aria-hidden
 				/>
 			)}
@@ -173,6 +165,22 @@ export function ScorePill({
 			)}
 		</span>
 	)
+}
+
+/** On compact profile posters the owner's score replaces the entire pill. Keep the viewer's icon. */
+export function CompactProfileMark({
+	mediaType,
+	tmdbId,
+}: {
+	mediaType: "movie" | "show"
+	tmdbId: number
+}) {
+	const mark = pillMark(useTitleMarks(mediaType, tmdbId))
+	return mark ? (
+		<span className="rounded-md bg-gray-950/90 p-1 @min-[7.5rem]/card:hidden">
+			<PillMarkIcon mark={mark} className="size-3.5" />
+		</span>
+	) : null
 }
 
 /**

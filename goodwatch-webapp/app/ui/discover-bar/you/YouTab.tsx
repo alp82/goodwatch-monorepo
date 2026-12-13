@@ -3,7 +3,7 @@
 //   count); up to three picks, any of, then the other rows dim. "In none of them" is a count, not a pick. Members with
 //   fewer than two groups see no rows.
 // - Taste match: 90%+ down to Any, then Outside your usual; rows from the pick up tinted amber, Outside in sky blue.
-// - Your lists (Not seen yet, Seen before, On your wishlist as switches). For you and Best match live in the status
+// - Your activity (history, wishlist, and dismissed titles). For you and Best match live in the status
 //   line's For you + Sort.
 // Guests see the same blocks locked: placeholder group rows with the sign-up key, match rows without counts, and
 // Your lists faint with a lock.
@@ -15,22 +15,19 @@ import { FingerPrintIcon } from "@heroicons/react/24/solid"
 import { motion } from "framer-motion"
 import { type ReactNode, useId } from "react"
 import { radioKeys } from "~/ui/filter-bar/controls"
-import { Knob, SHELL, TAP } from "~/ui/filter-bar/motion"
+import { TAP } from "~/ui/filter-bar/motion"
 import { SignUpPrompt } from "~/ui/sign-up-prompt/SignUpPrompt"
 import type { SubTabView } from "../DiscoverControls"
 import { BlockHead, ClearLink, tabPad } from "../watch/parts"
 import { CountCell, GroupRow, NoneRow, PlaceholderRow, ShareBar } from "./GroupRows"
-import { ListPill } from "./ListPill"
+import { Choice } from "~/ui/filter-bar/Choice"
 import {
-	LISTS,
 	MATCH_ROWS,
 	type MatchStep,
 	groupCount,
 	groupOn,
 	groupsFull,
-	listHides,
-	listOn,
-	listPatch,
+	listCount,
 	matchCount,
 	matchLabel,
 	matchLit,
@@ -240,36 +237,53 @@ function TasteMatch({ view }: { view: SubTabView }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Your lists
-
+// Your activity
 function YourLists({ view }: { view: SubTabView }) {
 	const locked = !view.data.context.member
-	const { state } = view.filters
-	const counts = view.counts?.optionCounts
+	const { state, set } = view.filters
+	const counts = view.page.countsFresh ? view.counts?.optionCounts : undefined
+	const marked = view.page.notInterested
+	const history = (label: string, id?: "notSeenYet" | "seenBefore") => ({
+		label,
+		on: id ? Boolean(state[id]) : !state.notSeenYet && !state.seenBefore,
+		count: locked ? undefined : listCount(counts, id ?? "anySeen"),
+		select: () =>
+			set({ notSeenYet: id === "notSeenYet", seenBefore: id === "seenBefore" || undefined }),
+	})
+	const wishlist = (on: boolean) => ({
+		label: on ? "Wishlist only" : "Any",
+		on: Boolean(state.onWishlist) === on,
+		count: locked ? undefined : listCount(counts, on ? "onWishlist" : "anyWishlist"),
+		select: () => set({ onWishlist: on || undefined }),
+	})
 	return (
 		<section>
-			<Head locked={locked}>Your lists</Head>
-			<div className="flex flex-col gap-2">
-				{LISTS.map(({ id, label }) => (
-					<ListPill
-						key={id}
-						id={id}
-						label={label}
-						on={listOn(state, id)}
-						hides={listHides(counts, id)}
-						onChange={(on) => view.filters.set(listPatch(id, on))}
-						locked={locked}
+			<Head locked={locked}>Your activity</Head>
+			<div className="space-y-4 [&_legend]:mb-1.5 [&_legend]:text-xs [&_legend]:font-semibold [&_legend]:text-gray-300 [&_fieldset]:min-w-0 [&_fieldset:disabled]:opacity-50">
+				<fieldset disabled={locked}>
+					<legend>Seen it already?</legend>
+					<Choice
+						options={[
+							history("Any"),
+							history("Not seen", "notSeenYet"),
+							history("Seen", "seenBefore"),
+						]}
 					/>
-				))}
-				{view.page.notInterested && (
-					<ListPill
-						id="showNotInterested"
-						label="Show not interested"
-						on={view.page.notInterested.show}
-						hides={null}
-						onChange={view.page.notInterested.set}
-						locked={false}
-					/>
+				</fieldset>
+				<fieldset disabled={locked}>
+					<legend>Your wishlist</legend>
+					<Choice options={[wishlist(false), wishlist(true)]} />
+				</fieldset>
+				{marked && (
+					<fieldset>
+						<legend>Not interested?</legend>
+						<Choice
+							options={[
+								{ label: "Hide them", on: !marked.show, select: () => marked.set(false) },
+								{ label: "Show them", on: marked.show, select: () => marked.set(true) },
+							]}
+						/>
+					</fieldset>
 				)}
 			</div>
 		</section>

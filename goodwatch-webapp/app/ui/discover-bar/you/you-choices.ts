@@ -24,10 +24,7 @@ export const matchPatch = (step: MatchStep): Partial<FilterState> =>
 
 /** Rows from the pick up are tinted: 80%+ lights 80 and 90. Any and Outside your usual light only themselves. */
 export const matchLit = (step: MatchStep, value: MatchStep): boolean =>
-	typeof step === "number" &&
-	typeof value === "number" &&
-	value !== 0 &&
-	step >= value
+	typeof step === "number" && typeof value === "number" && value !== 0 && step >= value
 
 /** A row's count from `optionCounts.minMatch`; null while it hasn't come. */
 export const matchCount = (
@@ -52,16 +49,12 @@ export const groupOn = (state: FilterState, group: GroupRef): boolean =>
 	(state.tasteGroups ?? []).some((ref) => refsOf(group).includes(ref))
 
 /** How many of the member's groups are picked (references that name no group of theirs don't count). */
-export const groupPicks = (
-	state: FilterState,
-	groups: readonly GroupRef[],
-): number => groups.filter((group) => groupOn(state, group)).length
+export const groupPicks = (state: FilterState, groups: readonly GroupRef[]): number =>
+	groups.filter((group) => groupOn(state, group)).length
 
 /** Whether every pick is taken, so the rows not picked dim. */
-export const groupsFull = (
-	state: FilterState,
-	groups: readonly GroupRef[],
-): boolean => groupPicks(state, groups) >= MAX_PICKS
+export const groupsFull = (state: FilterState, groups: readonly GroupRef[]): boolean =>
+	groupPicks(state, groups) >= MAX_PICKS
 
 /** Picks or unpicks a group by its stable key; a fourth pick is refused. */
 export function toggleGroup(
@@ -72,9 +65,7 @@ export function toggleGroup(
 	const refs = [
 		...new Set(
 			(state.tasteGroups ?? []).flatMap((ref) => {
-				const current = groups.find((candidate) =>
-					refsOf(candidate).includes(ref),
-				)
+				const current = groups.find((candidate) => refsOf(candidate).includes(ref))
 				return current ? [current.key] : []
 			}),
 		),
@@ -105,25 +96,19 @@ export const LISTS: readonly { id: ListId; label: string }[] = [
 	{ id: "onWishlist", label: "On your wishlist" },
 ]
 
-export const listOn = (state: FilterState, id: ListId): boolean =>
-	Boolean(state[id])
+export const listOn = (state: FilterState, id: ListId): boolean => Boolean(state[id])
 
 export const listPatch = (id: ListId, on: boolean): Partial<FilterState> =>
 	id === "notSeenYet" ? { notSeenYet: on } : { [id]: on || undefined }
 
-/**
- * What a list's switch hides from this list, on or off: everything without it minus what it keeps. Null while the
- * counts haven't come.
- */
-export function listHides(
+/** Number of titles that would remain with this option. */
+export function listCount(
 	counts: FilterOptionCounts | null | undefined,
-	id: ListId,
-): number | null {
-	const block = id === "onWishlist" ? counts?.wishlist : counts?.notSeenYet
-	const kept = block?.[id === "seenBefore" ? "seen" : "on"]
-	const all = block?.off
-	if (kept === undefined || all === undefined) return null
-	return Math.max(0, all - kept)
+	id: ListId | "anySeen" | "anyWishlist",
+) {
+	if (id === "anyWishlist") return counts?.wishlist?.off
+	if (id === "onWishlist") return counts?.wishlist?.on
+	return counts?.notSeenYet?.[id === "anySeen" ? "off" : id === "seenBefore" ? "seen" : "on"]
 }
 
 /** A bar's length, 0 to 1, against the biggest count of its block. */

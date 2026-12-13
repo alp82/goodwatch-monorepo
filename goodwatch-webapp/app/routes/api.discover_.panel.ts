@@ -3,11 +3,7 @@
 // `mixes` returns ready tag pairs with catalog counts and a top-title card, preserving non-tag filters.
 // `titles` returns shared starter keys and viewer-specific cards. Mixes ignore `ranked`;
 // cards show no counts during a search, since these counts describe the catalog rather than the search results.
-import {
-	type ActionFunctionArgs,
-	type LoaderFunctionArgs,
-	json,
-} from "@remix-run/node"
+import { type ActionFunctionArgs, type LoaderFunctionArgs, json } from "@remix-run/node"
 import { z } from "zod"
 import { discoverSearchPool } from "~/server/discover-search-set.server"
 import { filterStateFromParams, sortFromParams } from "~/domain/filter-state"
@@ -39,11 +35,7 @@ const headers = { "Cache-Control": "private, no-store" }
 
 const invalid = (error: string) => json({ error }, { status: 400, headers })
 
-async function respond(
-	request: Request,
-	guest?: GuestProgress,
-	bodyRanked?: number[],
-) {
+async function respond(request: Request, guest?: GuestProgress, bodyRanked?: number[]) {
 	const startedAt = performance.now()
 	const params = new URL(request.url).searchParams
 	if (bodyRanked) params.set("ranked", bodyRanked.join(","))
@@ -52,12 +44,11 @@ async function respond(
 	const ctx = await getViewerContext(request, guest)
 	const contextMs = performance.now() - startedAt
 	const ranked =
-		part === "people" || part === "released"
-			? await discoverSearchPool(params)
-			: undefined
+		part === "people" || part === "released" ? await discoverSearchPool(params) : undefined
 	try {
 		const response = await getDiscoverPanel(ctx, part, {
 			state: filterStateFromParams(params, discoverFilterDefaults(ctx)),
+			showNotInterested: params.get("showNotInterested") === "1",
 			sort: sortFromParams(params, ranked !== undefined),
 			ranked,
 			forYou: forYouFromParams(params, ctx),

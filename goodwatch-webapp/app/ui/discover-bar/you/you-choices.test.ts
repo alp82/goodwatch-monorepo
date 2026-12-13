@@ -8,7 +8,7 @@ const {
 	MATCH_ROWS,
 	groupOn,
 	groupsFull,
-	listHides,
+	listCount,
 	listPatch,
 	matchLabel,
 	matchLit,
@@ -19,8 +19,7 @@ const {
 } = await import("./you-choices")
 
 const defaults = { onMyServices: false, notSeenYet: true }
-const parse = (query: string) =>
-	filterStateFromParams(new URLSearchParams(query), defaults)
+const parse = (query: string) => filterStateFromParams(new URLSearchParams(query), defaults)
 
 const groups = [
 	{ key: "movie-603", number: 1 },
@@ -84,10 +83,7 @@ test("toggling picks by key, unpicks every reference, and refuses a fourth pick"
 		tasteGroups: ["movie-603", "movie-129"],
 	})
 	// A reference to a group the member no longer has doesn't take a pick.
-	assert.equal(
-		groupsFull(parse("taste=movie-603,show-95396,movie-1"), groups),
-		false,
-	)
+	assert.equal(groupsFull(parse("taste=movie-603,show-95396,movie-1"), groups), false)
 })
 
 test("a third pick survives the URL limit after stale references are removed", () => {
@@ -97,10 +93,7 @@ test("a third pick survives the URL limit after stale references are removed", (
 		tasteGroups: ["movie-603", "show-95396", "movie-129"],
 	})
 	const params = filterStateToParams({ ...state, ...patch }, defaults)
-	assert.deepEqual(
-		filterStateFromParams(params, defaults).tasteGroups,
-		patch?.tasteGroups,
-	)
+	assert.deepEqual(filterStateFromParams(params, defaults).tasteGroups, patch?.tasteGroups)
 })
 
 test("picks normalize numeric aliases and duplicate keys before adding or removing", () => {
@@ -111,23 +104,22 @@ test("picks normalize numeric aliases and duplicate keys before adding or removi
 	assert.deepEqual(toggleGroup(state, groups[0], groups), {
 		tasteGroups: ["show-95396"],
 	})
-	assert.deepEqual(
-		toggleGroup(parse("taste=1,movie-603,movie-1"), groups[0], groups),
-		{
-			tasteGroups: undefined,
-		},
-	)
+	assert.deepEqual(toggleGroup(parse("taste=1,movie-603,movie-1"), groups[0], groups), {
+		tasteGroups: undefined,
+	})
 })
 
-test("lists hide what is left out: off minus what each keeps", () => {
+test("activity choices count titles kept", () => {
 	const counts = {
 		notSeenYet: { on: 900, off: 1000, seen: 100 },
 		wishlist: { on: 38, off: 1000 },
 	} as never
-	assert.equal(listHides(counts, "notSeenYet"), 100)
-	assert.equal(listHides(counts, "seenBefore"), 900)
-	assert.equal(listHides(counts, "onWishlist"), 962)
-	assert.equal(listHides(null, "notSeenYet"), null)
+	assert.equal(listCount(counts, "notSeenYet"), 900)
+	assert.equal(listCount(counts, "seenBefore"), 100)
+	assert.equal(listCount(counts, "anySeen"), 1000)
+	assert.equal(listCount(counts, "anyWishlist"), 1000)
+	assert.equal(listCount(counts, "onWishlist"), 38)
+	assert.equal(listCount(null, "notSeenYet"), undefined)
 })
 
 test("Not seen yet and Seen before exclude each other once resolved", () => {
