@@ -8,6 +8,7 @@ import {
 	SECRET_KINDS,
 	type TitleFact,
 	buildRecap,
+	factKeys,
 	mostScoredTogether,
 	peopleWords,
 	recapWatches,
@@ -549,4 +550,20 @@ test("a visitor's passport never carries the member's home country", () => {
 		assert.equal(passport(viewer)?.abroad?.code, "KR", viewer)
 		assert.ok(!JSON.stringify(passport(viewer)).includes('"home":"KR"'), viewer)
 	}
+})
+
+test("the year's catalog facts are read for its scored titles and the shows finished in it, nothing older", () => {
+	const keys = factKeys(
+		[
+			{ key: "movie:1", at: at("2026-02-01T00:00:00Z") },
+			{ key: "movie:1", at: at("2026-03-01T00:00:00Z") },
+		],
+		[
+			{ key: "show:2", at: at("2026-05-01T00:00:00Z") },
+			{ key: "show:3", at: at("2025-12-31T23:59:59Z") },
+			{ key: "show:4", at: at("2027-01-01T00:00:00Z") },
+		],
+		2026,
+	)
+	assert.deepEqual(keys, ["movie:1", "show:2"])
 })

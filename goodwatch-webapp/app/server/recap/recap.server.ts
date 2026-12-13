@@ -34,6 +34,7 @@ import {
 	RECAP_VERSION,
 	type TitleFact,
 	buildRecap,
+	factKeys,
 	mostScoredTogether,
 	recapFor,
 	recapOpen,
@@ -359,8 +360,10 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 		episodes,
 	).map((f) => ({ key: "show:" + f.show, at: f.at }))
 
-	const yearKeys = [...new Set([...inYear.map((r) => r.key), ...finished.map((f) => f.key)])]
-	const [more, tropes] = await Promise.all([moreFactsOf(yearKeys), tropesOf(inYear)])
+	const [more, tropes] = await Promise.all([
+		moreFactsOf(factKeys(inYear, finished, year)),
+		tropesOf(inYear),
+	])
 	const facts = new Map<string, TitleFact>(base)
 	for (const [key, extra] of more)
 		facts.set(key, { ...(base.get(key) ?? { year: null, genres: [], countries: [] }), ...extra })

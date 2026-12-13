@@ -329,6 +329,23 @@ export function buildRecap(input: RecapInput): RecapData {
 	}
 }
 
+/**
+ * The titles whose catalog facts the fun facts read (TitleFact's optional fields): the year's scored titles and the shows
+ * finished in the year, each once.
+ */
+export function factKeys(
+	scored: { key: string; at: number }[],
+	finished: { key: string; at: number }[],
+	year: number,
+) {
+	return [
+		...new Set([
+			...scored.filter((s) => inYear(s.at, year)).map((s) => s.key),
+			...finished.filter((f) => inYear(f.at, year)).map((f) => f.key),
+		]),
+	]
+}
+
 /** The fun facts that make a card of their own, as `{ kind, fact }`. */
 export const FACT_KINDS = [
 	"personality",
