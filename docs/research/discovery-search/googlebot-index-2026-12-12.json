@@ -1,0 +1,35 @@
+{
+  "by_family": {
+    "googlebot-desktop": 276,
+    "googlebot-image": 82,
+    "googlebot-smartphone": 332
+  },
+  "by_page_type": {
+    "hub": 1,
+    "other": 677,
+    "title": 12
+  },
+  "changes": [],
+  "compared": 0,
+  "coverage": {
+    "Crawled - currently not indexed": 2,
+    "Submitted and indexed": 1,
+    "URL is unknown to Google": 316
+  },
+  "distinct_urls": 319,
+  "first_day_utc": "2026-12-06",
+  "inspected": 319,
+  "last_day_utc": "2026-12-12",
+  "main_site_coverage": {
+    "Crawled - currently not indexed": 2,
+    "Submitted and indexed": 1,
+    "URL is unknown to Google": 88
+  },
+  "main_site_fetches": 178,
+  "not_inspected": 0,
+  "page_coverage": {
+    "URL is unknown to Google": 7
+  },
+  "previous_window_end": null,
+  "verified_google_fetches": 690
+}
