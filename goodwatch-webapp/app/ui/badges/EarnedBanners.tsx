@@ -6,11 +6,14 @@
 import { Link } from "@remix-run/react"
 import { INK } from "~/domain/badge-colours"
 import { stepLabel } from "~/domain/badge-moment"
-import { type CSSProperties, useState } from "react"
+import type { CSSProperties } from "react"
+import ShareButton from "~/ui/button/ShareButton"
 import { BadgeMark, hues } from "./BadgeMark"
 import { type Banner, closeBanner } from "./moment-store"
 import { StepEffect } from "./StepEffect"
 
+/** The bar's two actions, Share and See badge. */
+const ACTION = "flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-bold"
 const STYLES = `
 @keyframes earned-in { from { opacity: 0; transform: translate3d(0,-18px,0) scale(.97); } to { opacity: 1; transform: none; } }
 .earned-in { animation: earned-in .45s cubic-bezier(.16,1,.3,1) both; animation-delay: var(--earned-delay, 0ms); }
@@ -20,16 +23,6 @@ const STYLES = `
 function Bar({ banner }: { banner: Banner }) {
 	const { card, words, sharePath, seePath } = banner
 	const [light, deep] = hues(card)
-	const [copied, setCopied] = useState(false)
-	const share = async () => {
-		if (!sharePath) return
-		try {
-			await navigator.clipboard.writeText(new URL(sharePath, window.location.origin).href)
-			setCopied(true)
-		} catch {
-			window.open(sharePath, "_blank", "noopener")
-		}
-	}
 	return (
 		<div
 			className="relative isolate rounded-2xl p-3 pr-11 text-left font-display"
@@ -56,21 +49,16 @@ function Bar({ banner }: { banner: Banner }) {
 			</div>
 			<div className="relative z-[3] mt-2.5 flex flex-wrap items-center gap-2 pl-[60px]">
 				{sharePath && (
-					<button
-						type="button"
-						onClick={share}
-						className="flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-transform active:scale-95"
+					<ShareButton
+						link={new URL(sharePath, window.location.origin).href}
+						label="Share"
+						className={`${ACTION} transition-transform active:scale-95`}
 						style={{ background: light, color: INK }}
-					>
-						<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden className="size-4">
-							<path d="M13 4.5a2.5 2.5 0 1 1 .702 1.737L6.97 9.604a2.518 2.518 0 0 1 0 .792l6.733 3.367a2.5 2.5 0 1 1-.671 1.341l-6.733-3.367a2.5 2.5 0 1 1 0-3.475l6.733-3.366A2.52 2.52 0 0 1 13 4.5Z" />
-						</svg>
-						<span aria-live="polite">{copied ? "Link copied" : "Share"}</span>
-					</button>
+					/>
 				)}
 				<Link
 					to={seePath}
-					className="flex h-9 items-center rounded-full px-4 text-sm font-bold text-white ring-1 ring-white/25 hover:bg-white/10"
+					className={`${ACTION} text-white ring-1 ring-white/25 hover:bg-white/10`}
 				>
 					See badge
 				</Link>

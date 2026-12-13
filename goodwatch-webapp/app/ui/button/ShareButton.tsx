@@ -1,9 +1,6 @@
-import {
-	ClipboardDocumentCheckIcon,
-	ShareIcon,
-} from "@heroicons/react/24/solid"
+import { ClipboardDocumentCheckIcon, ShareIcon } from "@heroicons/react/24/solid"
 import { useLocation } from "@remix-run/react"
-import React, { useRef, useState } from "react"
+import React, { type CSSProperties, useRef, useState } from "react"
 import { toast } from "~/ui/toast"
 import { useReplayedTap } from "~/utils/useReplayedTap"
 
@@ -11,9 +8,16 @@ const isBrowser = typeof window !== "undefined"
 
 export interface ShareButtonProps {
 	link?: string
+	/**
+	 * A labelled button ("Share") that copies the link and says "Link copied" in place, in the caller's `className` and
+	 * `style` (the earned badge banner). Without it, the round icon that opens the share sheet where there is one.
+	 */
+	label?: string
+	className?: string
+	style?: CSSProperties
 }
 
-export default function ShareButton({ link }: ShareButtonProps) {
+export default function ShareButton({ link, label, className, style }: ShareButtonProps) {
 	const location = useLocation()
 	const button = useRef<HTMLButtonElement>(null)
 	// On a title page a tap from before the app was there shares once the button is ready (utils/replay-tap.ts).
@@ -21,8 +25,7 @@ export default function ShareButton({ link }: ShareButtonProps) {
 	useReplayedTap("share", (el) => el === button.current)
 
 	const hasShareFunctionality = isBrowser && navigator.share
-	const linkToShare =
-		link || `https://goodwatch.app${location.pathname}${location.search}`
+	const linkToShare = link || `https://goodwatch.app${location.pathname}${location.search}`
 
 	const handleShare = () => {
 		if (hasShareFunctionality) {
@@ -68,6 +71,23 @@ export default function ShareButton({ link }: ShareButtonProps) {
 			},
 		)
 	}
+
+	const [copied, setCopied] = useState(false)
+	const copyInPlace = async () => {
+		try {
+			await navigator.clipboard.writeText(linkToShare)
+			setCopied(true)
+		} catch {
+			window.open(linkToShare, "_blank", "noopener")
+		}
+	}
+	if (label)
+		return (
+			<button type="button" onClick={copyInPlace} className={className} style={style}>
+				<ShareIcon aria-hidden className="size-4" />
+				<span aria-live="polite">{copied ? "Link copied" : label}</span>
+			</button>
+		)
 
 	return (
 		<button
