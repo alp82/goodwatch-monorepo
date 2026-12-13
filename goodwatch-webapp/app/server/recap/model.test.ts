@@ -1,0 +1,289 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { DEFAULT_VISIBILITY, setOptOut } from "../../domain/profile.ts"
+import { type RecapData, type RecapInput, buildRecap, recapFor, recapOpen } from "./model.ts"
+
+const at = (iso: string) => Date.parse(iso)
+const fact = (year: number, genres: string[] = ["Drama"], countries: string[] = ["US"]) => ({
+	year,
+	genres,
+	countries,
+})
+
+function input(overrides: Partial<RecapInput> = {}): RecapInput {
+	const scores = Array.from({ length: 24 }, (_, i) => ({
+		key: "movie:" + (i + 1),
+		score: (i % 10) + 1,
+		// Two a month, a minute apart from anything else.
+		at: Date.UTC(2026, i % 12, 3 + Math.floor(i / 12), 12, i),
+	}))
+	return {
+		year: 2026,
+		scores,
+		imported: new Set(),
+		facts: new Map(scores.map((s, i) => [s.key, fact(1990 + i)])),
+		matches: new Map(),
+		watches: [],
+		finished: [],
+		steps: [],
+		people: null,
+		...overrides,
+	}
+}
+
+test("the recap opens on January 1 UTC for the whole previous year; local preview opens the current year early", () => {
+	assert.equal(recapOpen(2026, at("2026-12-31T23:59:59Z"), false), "closed")
+	assert.equal(recapOpen(2026, at("2027-01-01T00:00:00Z"), false), "open")
+	assert.equal(recapOpen(2026, at("2026-12-13T00:00:00Z"), true), "preview")
+	assert.equal(recapOpen(2027, at("2026-12-13T00:00:00Z"), true), "closed")
+	assert.equal(recapOpen(Number.NaN, at("2027-06-01T00:00:00Z"), false), "closed")
+})
+
+test("counts titles first scored in the year, leaving out imports, bulk minutes and other years", () => {
+	const base = input()
+	const bulk = Array.from({ length: 60 }, (_, i) => ({
+		key: "show:" + i,
+		score: 7,
+		at: at("2026-06-10T08:00:00Z") + i * 500,
+	}))
+	const r = buildRecap({
+		...base,
+		scores: [
+			...base.scores,
+			...bulk,
+			{ key: "movie:900", score: 9, at: at("2026-07-01T00:00:00Z") },
+			{ key: "movie:901", score: 10, at: at("2025-12-31T23:59:59Z") },
+		],
+		imported: new Set(["movie:900"]),
+	})
+	assert.equal(r.scored, 24)
+	assert.deepEqual(r.months, [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2])
+	assert.ok(!r.top5.some((t) => t.key === "movie:900" || t.key === "movie:901"))
+})
+
+test("top 5 is the highest scores of the year, ties broken by the later score", () => {
+	const r = buildRecap(
+		input({
+			scores: [
+				{ key: "movie:1", score: 10, at: at("2026-02-01T00:00:00Z") },
+				{ key: "movie:2", score: 10, at: at("2026-03-01T00:00:00Z") },
+				{ key: "movie:3", score: 9, at: at("2026-04-01T00:00:00Z") },
+				{ key: "movie:4", score: 8, at: at("2026-05-01T00:00:00Z") },
+				{ key: "movie:5", score: 8, at: at("2026-06-01T00:00:00Z") },
+				{ key: "movie:6", score: 8, at: at("2026-07-01T00:00:00Z") },
+			],
+		}),
+	)
+	assert.deepEqual(
+		r.top5.map((t) => t.key),
+		["movie:2", "movie:1", "movie:3", "movie:6", "movie:5"],
+	)
+})
+
+test("below 20 scores the recap is short: titles, top 5 and share only", () => {
+	const base = input()
+	const r = buildRecap({ ...base, scores: base.scores.slice(0, 19) })
+	assert.equal(r.short, true)
+	const view = recapFor(r, { viewer: "owner", visibility: DEFAULT_VISIBILITY, twinVisible: true })
+	assert.deepEqual(
+		view?.cards.map((c) => c.kind),
+		["titles", "top", "share"],
+	)
+})
+
+test("a full recap has up to ten cards and skips facts it doesn't have", () => {
+	const base = input()
+	const r = buildRecap({
+		...base,
+		matches: new Map([["movie:9", 55]]),
+		finished: [{ key: "show:5", at: at("2026-04-01T00:00:00Z") }],
+		steps: [
+			{
+				badge: "scoring-scores",
+				step: 1,
+				at: at("2026-02-01T00:00:00Z"),
+				byImport: false,
+				backfilled: false,
+			},
+			{
+				badge: "scoring-scores",
+				step: 2,
+				at: at("2026-03-01T00:00:00Z"),
+				byImport: false,
+				backfilled: false,
+			},
+			{
+				badge: "scoring-scores",
+				step: 3,
+				at: at("2026-04-01T00:00:00Z"),
+				byImport: true,
+				backfilled: false,
+			},
+			{
+				badge: "scoring-scores",
+				step: 4,
+				at: at("2025-02-01T00:00:00Z"),
+				byImport: false,
+				backfilled: false,
+			},
+			// The launch credited history silently: not a step reached this year.
+			{
+				badge: "time-traveler",
+				step: 1,
+				at: at("2026-12-12T00:00:00Z"),
+				byImport: false,
+				backfilled: true,
+			},
+		],
+		people: { kind: "twin", userId: "u2", percent: 81, shared: 40, together: null },
+	})
+	// One mark per badge, at the highest step reached by hand in the year.
+	assert.deepEqual(r.badges, [{ badge: "scoring-scores", step: 2, steps: 2 }])
+	assert.deepEqual(r.surprise, { key: "movie:9", match: 55, score: 9 })
+	const all = recapFor(r, { viewer: "owner", visibility: DEFAULT_VISIBILITY, twinVisible: true })
+	assert.deepEqual(
+		all?.cards.map((c) => c.kind),
+		["titles", "months", "genre", "back", "surprise", "top", "shows", "people", "badges", "share"],
+	)
+	const thin = buildRecap(base)
+	assert.deepEqual(
+		recapFor(thin, {
+			viewer: "owner",
+			visibility: DEFAULT_VISIBILITY,
+			twinVisible: true,
+		})?.cards.map((c) => c.kind),
+		["titles", "months", "genre", "back", "top", "share"],
+	)
+})
+
+test("the happy surprise is the lowest match below 60% that got an 8 or more", () => {
+	const r = buildRecap(
+		input({
+			matches: new Map<string, number | null>([
+				["movie:8", 58],
+				["movie:9", 52],
+				["movie:10", 50],
+				["movie:20", 51],
+			]),
+		}),
+	)
+	// movie:10 scored 10 → match 50 wins; movie:20 scored 10 too but at 51.
+	assert.deepEqual(r.surprise, { key: "movie:10", match: 50, score: 10 })
+	assert.equal(buildRecap(input({ matches: new Map([["movie:9", 60]]) })).surprise, null)
+})
+
+test("furthest back, and first decades and countries next to earlier years", () => {
+	const base = input()
+	const facts = new Map(base.facts)
+	facts.set("movie:1", fact(1943, ["Drama"], ["MA"]))
+	facts.set("movie:500", fact(1995, ["Drama"], ["US"]))
+	const r = buildRecap({
+		...base,
+		scores: [...base.scores, { key: "movie:500", score: 7, at: at("2024-05-01T00:00:00Z") }],
+		facts,
+	})
+	assert.deepEqual(r.back?.oldest, { key: "movie:1", year: 1943 })
+	assert.ok(r.back?.decades.includes(1940))
+	assert.ok(!r.back?.decades.includes(1990))
+	assert.deepEqual(r.back?.countries, ["MA"])
+})
+
+test("hours come from watches in the year that weren't imported", () => {
+	const r = buildRecap(
+		input({
+			watches: [
+				{ minutes: 120, at: at("2026-03-01T00:00:00Z"), episode: false },
+				{ minutes: 45, at: at("2026-03-02T00:00:00Z"), episode: true },
+				{ minutes: 45, at: at("2025-03-02T00:00:00Z"), episode: true },
+			],
+		}),
+	)
+	assert.equal(r.minutes, 165)
+	assert.equal(r.episodes, 1)
+})
+
+const data = (): RecapData =>
+	buildRecap(
+		input({
+			finished: [{ key: "show:5", at: at("2026-04-01T00:00:00Z") }],
+			steps: [
+				{
+					badge: "scoring-scores",
+					step: 1,
+					at: at("2026-02-01T00:00:00Z"),
+					byImport: false,
+					backfilled: false,
+				},
+			],
+			people: { kind: "twin", userId: "u2", percent: 81, shared: 40, together: null },
+			watches: [{ minutes: 120, at: at("2026-03-01T00:00:00Z"), episode: false }],
+		}),
+	)
+
+test("opted-out members see their own recap but can't share it; others never see it", () => {
+	const out = setOptOut(DEFAULT_VISIBILITY, true)
+	const own = recapFor(data(), { viewer: "owner", visibility: out, twinVisible: true })
+	assert.ok(own && own.cards.length > 3)
+	assert.equal(own?.canShare, false)
+	assert.equal(recapFor(data(), { viewer: "member", visibility: out, twinVisible: true }), null)
+	assert.equal(recapFor(data(), { viewer: "guest", visibility: out, twinVisible: true }), null)
+	assert.equal(
+		recapFor(data(), { viewer: "owner", visibility: DEFAULT_VISIBILITY, twinVisible: true })
+			?.canShare,
+		true,
+	)
+})
+
+test("visitors see only the parts the member shares with them, and never the Share button", () => {
+	const members = { ...DEFAULT_VISIBILITY, scores: "members" as const }
+	assert.equal(recapFor(data(), { viewer: "guest", visibility: members, twinVisible: true }), null)
+	const member = recapFor(data(), { viewer: "member", visibility: members, twinVisible: true })
+	assert.ok(member)
+	assert.equal(member?.canShare, false)
+	const hidden = {
+		...DEFAULT_VISIBILITY,
+		hours: "me" as const,
+		shows: "me" as const,
+		badges: "members" as const,
+	}
+	const guest = recapFor(data(), { viewer: "guest", visibility: hidden, twinVisible: false })
+	const kinds = guest?.cards.map((c) => c.kind) ?? []
+	assert.ok(!kinds.includes("shows"))
+	assert.ok(!kinds.includes("badges"))
+	assert.ok(!kinds.includes("people"))
+	const titles = guest?.cards.find((c) => c.kind === "titles")
+	assert.equal(titles?.kind === "titles" && titles.minutes, null)
+	// Scores hidden from members: no recap for them, even when other parts are shared.
+	assert.equal(
+		recapFor(data(), {
+			viewer: "member",
+			visibility: { ...DEFAULT_VISIBILITY, scores: "me" },
+			twinVisible: true,
+		}),
+		null,
+	)
+})
+
+test("the solo invitation card is the owner's alone", () => {
+	const solo = buildRecap(input({ people: { kind: "solo" } }))
+	const own = recapFor(solo, {
+		viewer: "owner",
+		visibility: DEFAULT_VISIBILITY,
+		twinVisible: false,
+	})
+	assert.ok(own?.cards.some((c) => c.kind === "people"))
+	const guest = recapFor(solo, {
+		viewer: "guest",
+		visibility: DEFAULT_VISIBILITY,
+		twinVisible: false,
+	})
+	assert.ok(!guest?.cards.some((c) => c.kind === "people"))
+})
+
+test("a year with nothing scored has no cards", () => {
+	const empty = buildRecap(input({ scores: [] }))
+	assert.deepEqual(
+		recapFor(empty, { viewer: "owner", visibility: DEFAULT_VISIBILITY, twinVisible: false })?.cards,
+		[],
+	)
+})
