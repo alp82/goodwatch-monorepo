@@ -25,10 +25,14 @@ import { followerIds, followingIds } from "~/server/community/follow.server"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { getMovieTracking, getShowTracking } from "~/server/tracking.server"
-import { cached } from "~/utils/cache"
+import { cached, declareResettableCache } from "~/utils/cache"
 import { query } from "~/utils/crate"
 import { REPLIES_KEY } from "./store.server"
 import { type ReviewRow, type ReviewWithText, repo, withScores } from "./repo.server"
+
+/** The guest preview's data cache (title pages and share lists), reset when words are taken down (store.server.ts). */
+export const TALK_PREVIEW_CACHE = "talk-preview-v1"
+declareResettableCache({ name: TALK_PREVIEW_CACHE, ttlMinutes: 5 })
 
 export type TalkPlace =
 	| { mediaType: MediaType; tmdbId: number; episodeTmdbId?: number | null }
@@ -450,7 +454,7 @@ export async function listTalkPreview(
 	budgetMs = 500,
 ): Promise<TalkPreview | "late"> {
 	return within(
-		cached({ name: "talk-preview-v1", target: loadPreview, params: { listId }, ttlMinutes: 5 }),
+		cached({ name: TALK_PREVIEW_CACHE, target: loadPreview, params: { listId }, ttlMinutes: 5 }),
 		budgetMs,
 	)
 }
@@ -483,7 +487,7 @@ export async function talkPreview(
 ): Promise<TalkPreview | "late"> {
 	return within(
 		cached({
-			name: "talk-preview-v1",
+			name: TALK_PREVIEW_CACHE,
 			target: loadPreview,
 			params: { mediaType, tmdbId },
 			ttlMinutes: 5,

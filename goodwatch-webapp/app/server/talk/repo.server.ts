@@ -459,6 +459,34 @@ export const repo = {
 		return Number(rows[0]?.n ?? 0) > 0
 	},
 
+	/** The titles and share lists where a member's live words show to guests, for clearing their cached copies. */
+	async memberPlaces(userId: string) {
+		const [posts, reviews] = await Promise.all([
+			query<{ media_type: MediaType | null; tmdb_id: number | null; list_id: string | null }>(
+				"SELECT DISTINCT media_type, tmdb_id, list_id FROM doc.talk_post WHERE user_id = ? AND state = 'live' AND deleted_at IS NULL AND episode_tmdb_id IS NULL LIMIT 2000",
+				[userId],
+			),
+			query<{ media_type: MediaType; tmdb_id: number }>(
+				"SELECT media_type, tmdb_id FROM doc.talk_review WHERE user_id = ? AND state = 'live' AND deleted_at IS NULL LIMIT 2000",
+				[userId],
+			),
+		])
+		const places = new Map<string, { listId: string } | { mediaType: MediaType; tmdbId: number }>()
+		for (const row of posts)
+			if (row.list_id) places.set(`list:${row.list_id}`, { listId: row.list_id })
+			else if (row.media_type && row.tmdb_id)
+				places.set(`${row.media_type}:${row.tmdb_id}`, {
+					mediaType: row.media_type,
+					tmdbId: row.tmdb_id,
+				})
+		for (const row of reviews)
+			places.set(`${row.media_type}:${row.tmdb_id}`, {
+				mediaType: row.media_type,
+				tmdbId: row.tmdb_id,
+			})
+		return [...places.values()]
+	},
+
 	/** Account deletion (spec, section 2). */
 	async deleteMember(userId: string) {
 		await execute("DELETE FROM doc.talk_reaction WHERE user_id = ?", [userId])

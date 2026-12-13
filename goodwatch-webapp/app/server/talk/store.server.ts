@@ -61,7 +61,28 @@ export interface TalkDeps {
 	staff: StaffPost
 	/** A member's handle and account age, for the staff thread. */
 	member: MemberFacts
+	/**
+	 * Drops the cached guest copy of a title's or share list's Talk (the 5-minute preview and the stored title pages
+	 * built from it), so words taken down don't stay in public HTML and its Review markup.
+	 */
+	invalidate: (place: GuestPlace) => Promise<void>
 }
+
+/** A place whose Talk has a cached guest copy: a title (its own stream, not an episode's) or a share list. */
+export type GuestPlace = { mediaType: MediaType; tmdbId: number } | { listId: string }
+
+/** Where a post shows to guests; null for an episode's discussion, which has no guest copy. */
+export const guestPlaceOf = (row: {
+	list_id: string | null
+	media_type: MediaType | null
+	tmdb_id: number | null
+	episode_tmdb_id: number | null
+}): GuestPlace | null =>
+	row.list_id
+		? { listId: row.list_id }
+		: row.media_type && row.tmdb_id && row.episode_tmdb_id == null
+			? { mediaType: row.media_type, tmdbId: row.tmdb_id }
+			: null
 
 /** Where a comment goes: a title, one of a show's episodes, or a share list. */
 export type Place =
@@ -111,6 +132,11 @@ const toScope = (row: PostRow): TalkScope =>
 
 export function createTalkStore(deps: TalkDeps) {
 	const { repo } = deps
+
+	/** Never fails the write: a missed clear only means the old copy lives out its few minutes. */
+	async function clear(place: GuestPlace | null) {
+		if (place) await deps.invalidate(place).catch(() => {})
+	}
 
 	async function mayPost(me: Member, kind: PostKind) {
 		const gate = await deps.gate(me)
@@ -310,7 +336,7 @@ export function createTalkStore(deps: TalkDeps) {
 		return parseAudience(await repo.setting(author, REPLIES_KEY))
 	}
 
-	const moderation = createModeration({ deps, liveTarget, announce })
+	const moderation = createModeration({ deps, liveTarget, announce, clear })
 
 	return {
 		/** A comment on a place, or a reply when `parent` is set (then the place comes from the parent). */
@@ -422,6 +448,7 @@ export function createTalkStore(deps: TalkDeps) {
 				...(imported ? { created_at: deps.now() } : { edited_at: deps.now() }),
 			})
 			if (placed.hidden_by === "shout") scheduleShout(id)
+			if (wasLive) await clear(guestPlaceOf(row))
 			if (!wasLive && placed.state === "live") await announce({ ...row, ...placed })
 			await afterPlaced(postTarget(id), placed)
 			deps.capture(me.id, "talk edited", { kind })
@@ -438,12 +465,14 @@ export function createTalkStore(deps: TalkDeps) {
 				if (!review || review.deleted_at) missing()
 				await repo.putReview({ ...review, deleted_at: deps.now() })
 				await repo.writeReviewText(me.id, parsed.mediaType, parsed.tmdbId, null)
+				await clear({ mediaType: parsed.mediaType, tmdbId: parsed.tmdbId })
 				deps.capture(me.id, "talk deleted", { kind: "review" })
 				return { deleted: true }
 			}
 			const row = await repo.getPost(parsed.id)
 			if (!row || row.deleted_at || row.user_id !== me.id) missing()
 			await repo.updatePost(parsed.id, { deleted_at: deps.now() })
+			await clear(guestPlaceOf(row))
 			if (row.parent) {
 				const owner = await ownerOf(row.parent)
 				if (owner)
@@ -552,10 +581,12 @@ export function createTalkStore(deps: TalkDeps) {
 				const review = await repo.getReview(me.id, parsed.mediaType, parsed.tmdbId)
 				if (!review || review.deleted_at) missing()
 				await repo.putReview({ ...review, ...undo(review.spoiler, review.check_result) })
+				if (on) await clear({ mediaType: parsed.mediaType, tmdbId: parsed.tmdbId })
 			} else {
 				const row = await repo.getPost(parsed.id)
 				if (!row || row.deleted_at || row.user_id !== me.id) missing()
 				await repo.updatePost(parsed.id, undo(row.spoiler, row.check_result))
+				if (on) await clear(guestPlaceOf(row))
 			}
 			return { spoiler: on }
 		},
@@ -575,6 +606,8 @@ export function createTalkStore(deps: TalkDeps) {
 				if (existing && !existing.deleted_at)
 					await repo.putReview({ ...existing, deleted_at: deps.now() })
 				await repo.writeReviewText(me.id, input.mediaType, input.tmdbId, null)
+				if (existing?.state === "live" && !existing.deleted_at)
+					await clear({ mediaType: input.mediaType, tmdbId: input.tmdbId })
 				return { ok: true, removed: true }
 			}
 			// Like a post's edit: staff hid it, so new words can't bring it back (taking it down above still can).
@@ -618,6 +651,7 @@ export function createTalkStore(deps: TalkDeps) {
 				hidden_by: placed.hidden_by,
 			})
 			await afterPlaced(target, placed)
+			if (wasLive) await clear({ mediaType: input.mediaType, tmdbId: input.tmdbId })
 			deps.capture(me.id, "talk posted", {
 				kind: "review",
 				scope: "title",
@@ -1021,7 +1055,12 @@ export function createTalkStore(deps: TalkDeps) {
 			}
 		},
 
-		deleteMember: (userId: string) => repo.deleteMember(userId),
+		/** Account deletion: everything goes (repo.deleteMember), then the guest copies that showed their words. */
+		async deleteMember(userId: string) {
+			const places = await repo.memberPlaces(userId)
+			await repo.deleteMember(userId)
+			for (const place of places) await clear(place)
+		},
 	}
 }
 

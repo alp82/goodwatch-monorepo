@@ -12,6 +12,7 @@ import { jevReader } from "./check.server"
 import { emitTalkActivity } from "./events.server"
 import { talkTick } from "./jobs"
 import { repo } from "./repo.server"
+import { TALK_PREVIEW_CACHE } from "./stream.server"
 import { type Sql, createTalkReports } from "./reports.server"
 import { createTalkStore } from "./store.server"
 
@@ -62,6 +63,20 @@ export const talk = createTalkStore({
 			? postDiscord(report, process.env, nativeFetch, duplicate, extra)
 			: Promise.resolve(null),
 	member: memberFacts,
+	// The 5-minute preview everywhere, and the stored title pages in every process (the correction-reset signal).
+	invalidate: async (place) => {
+		const { resetCache } = await import("~/utils/cache")
+		await resetCache({
+			name: TALK_PREVIEW_CACHE,
+			params:
+				"listId" in place
+					? { listId: place.listId }
+					: { mediaType: place.mediaType, tmdbId: place.tmdbId },
+		})
+		if ("listId" in place) return
+		const { announceCorrectionReset } = await import("~/server/feedback/cache-revision.server")
+		await announceCorrectionReset({ paths: [`/${place.mediaType}/${place.tmdbId}`] })
+	},
 })
 
 /** When Talk launched: web reviews written before it go live after the check, later ones wait as imports. */

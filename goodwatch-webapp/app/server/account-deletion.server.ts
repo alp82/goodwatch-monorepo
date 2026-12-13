@@ -22,8 +22,8 @@ const defaults = {
 		])
 		return visitStore((sql, args) => execute(sql, args as string[])).forget(id)
 	},
-	/** Talk: reactions and hides go, posts and reviews soft-delete with their words blanked. */
-	deleteTalk: async (id: string) => (await import("./talk/repo.server.ts")).repo.deleteMember(id),
+	/** Talk: reactions and hides go, posts and reviews soft-delete with their words blanked, and their guest copies go. */
+	deleteTalk: async (id: string) => (await import("./talk/index.server.ts")).talk.deleteMember(id),
 	unlink: async (target: { byUserId: string }) =>
 		(await import("./discord/link.server.ts")).unlink(target),
 	deleteAccountData: async (id: string) =>

@@ -60,6 +60,8 @@ export type World = {
 	joined: Map<string, number>
 	/** Members with a review row in an import journal (user_import_item kind review). */
 	reviewImporters: Set<string>
+	/** Places whose cached guest copy the store cleared. */
+	invalidated: unknown[]
 }
 
 const key = (...parts: (string | number)[]) => parts.join("|")
@@ -329,6 +331,22 @@ export function memoryRepo(w: World): TalkRepo {
 					!p.parent &&
 					p.body === row.body,
 			),
+		memberPlaces: async (userId) => {
+			const seen = new Map<string, unknown>()
+			for (const p of w.posts.values())
+				if (p.user_id === userId && p.state === "live" && !p.deleted_at) {
+					const place = p.list_id
+						? { listId: p.list_id }
+						: { mediaType: p.media_type!, tmdbId: p.tmdb_id! }
+					seen.set(JSON.stringify(place), place)
+				}
+			for (const r of w.reviews.values())
+				if (r.user_id === userId && r.state === "live" && !r.deleted_at) {
+					const place = { mediaType: r.media_type, tmdbId: r.tmdb_id }
+					seen.set(JSON.stringify(place), place)
+				}
+			return [...seen.values()] as never
+		},
 		deleteMember: async (userId) => {
 			for (const [k, r] of w.reactions) if (r.user_id === userId) w.reactions.delete(k)
 			for (const p of w.posts.values())
@@ -365,6 +383,7 @@ export function world(over: Partial<World> = {}): World {
 		discordDown: false,
 		joined: new Map(),
 		reviewImporters: new Set(),
+		invalidated: [],
 		...over,
 	}
 }
@@ -439,6 +458,7 @@ export async function store(w: World) {
 				channel_id: duplicate?.threadId ?? `80000000000000000${n}`,
 			}
 		},
+		invalidate: async (place) => void w.invalidated.push(place),
 		member: async (userId) => ({
 			handle: userId === "nohandle" ? null : userId,
 			joinedAt: w.joined.get(userId) ?? null,

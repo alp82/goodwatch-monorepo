@@ -768,3 +768,42 @@ test("only the list's maker sets Who can comment", async () => {
 	await talk.setListComments(ana, "L1", "everyone")
 	assert.equal(w.lists.get("L1")!.comments, null)
 })
+
+test("taking words down clears the cached guest copy where they showed", async () => {
+	const w = world()
+	w.lists.set("L1", {
+		id: "L1",
+		user_id: "ana",
+		title: "Rainy day",
+		visibility: "public",
+		comments: null,
+	})
+	const talk = await store(w)
+	const c = await talk.post(me, { place: dune, text: words })
+	const l = await talk.post(me, { place: { listId: "L1" }, text: words + " on a list" })
+	assert.ok(c.ok && l.ok)
+	assert.deepEqual(w.invalidated, [])
+	await talk.remove(me, c.target)
+	await talk.remove(me, l.target)
+	assert.deepEqual(w.invalidated, [dune, { listId: "L1" }])
+	w.scores.set("me|movie|438631", { score: 9, review: null })
+	await talk.saveReview(me, { ...dune, text: words + " and more" })
+	await talk.saveReview(me, { ...dune, text: words + " edited later" })
+	await talk.saveReview(me, { ...dune, text: "" })
+	assert.deepEqual(w.invalidated, [dune, { listId: "L1" }, dune, dune])
+})
+
+test("account deletion clears the cached guest copies of the member's words", async () => {
+	const w = world()
+	const talk = await store(w)
+	assert.ok((await talk.post(me, { place: dune, text: words })).ok)
+	assert.ok(
+		(await talk.post(me, { place: { mediaType: "show", tmdbId: 1399 }, text: words + " too" })).ok,
+	)
+	await talk.deleteMember("me")
+	assert.deepEqual(w.invalidated, [dune, { mediaType: "show", tmdbId: 1399 }])
+	assert.equal(
+		[...w.posts.values()].every((p) => p.deleted_at && p.body === ""),
+		true,
+	)
+})

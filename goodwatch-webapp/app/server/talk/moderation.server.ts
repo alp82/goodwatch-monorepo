@@ -23,7 +23,7 @@ import type { Report, StoredReport } from "~/server/feedback/handler.server"
 import type { FeedbackStatus } from "~/server/feedback/schema"
 import { titlePath } from "~/utils/helpers"
 import type { PostRow, ReviewRow, ReviewWithText } from "./repo.server"
-import type { Member, TalkDeps } from "./store.server"
+import { type GuestPlace, type Member, type TalkDeps, guestPlaceOf } from "./store.server"
 
 export const BLOCKED_KEY = "talk_blocked_until"
 const DAY_MS = 86_400_000
@@ -109,6 +109,8 @@ export function createModeration(ctx: {
 	liveTarget: (me: string, target: string) => Promise<{ author: string }>
 	/** The Inbox lines for a post that just went live. */
 	announce: (row: PostRow) => Promise<void>
+	/** Drops the cached guest copy where a post shows; never fails. */
+	clear: (place: GuestPlace | null) => Promise<void>
 }) {
 	const { deps } = ctx
 	const { repo } = deps
@@ -151,9 +153,15 @@ export function createModeration(ctx: {
 		}
 	}
 
+	/** A staff change, and the cached guest copy where the post showed goes with it. */
 	async function write(s: Subject, fields: Record<string, unknown>) {
 		if (s.kind === "review") await repo.putReview({ ...s.row, ...fields } as ReviewRow)
 		else await repo.updatePost(s.row.id, fields as Partial<PostRow>)
+		await ctx.clear(
+			s.kind === "review"
+				? { mediaType: s.row.media_type, tmdbId: s.row.tmdb_id }
+				: guestPlaceOf(s.row),
+		)
 	}
 
 	/** Where the post is, in words and as a link with its anchor. */

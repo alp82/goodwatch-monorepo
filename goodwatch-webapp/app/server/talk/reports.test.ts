@@ -305,3 +305,16 @@ test("a held check retried into spam opens the thread then", async () => {
 	await talk.retryHeld()
 	assert.equal((onlyReport(w).metadata as { held: boolean }).held, true)
 })
+
+test("a staff Hide or Cover, and their Undo, clear the title's cached guest copy", async () => {
+	const w = world()
+	const { talk, target } = await anaPosts(w)
+	await talk.report(me, { target, reason: "mean" })
+	const reportId = onlyReport(w).id
+	w.invalidated.length = 0
+	const hide = await talk.decide(reportId, "hide", staffer)
+	assert.deepEqual(w.invalidated, [dune])
+	await talk.undo(reportId, hide.seq, staffer)
+	await talk.decide(reportId, "cover", staffer)
+	assert.deepEqual(w.invalidated, [dune, dune, dune])
+})
