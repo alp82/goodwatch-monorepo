@@ -1,3 +1,4 @@
+import { endFollows } from "./edges.server"
 import { BLOCKS_PER_DAY } from "~/domain/community"
 import { getProfileByHandle } from "~/server/share-lists/view.server"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
@@ -90,6 +91,7 @@ export async function block(me: string, handle: string) {
 		captureProductEvent(me, "member blocked")
 	}
 	await execute("REFRESH TABLE doc.user_block", [])
+	await endFollows(me, other)
 	return { blocked: true }
 }
 

@@ -1,3 +1,5 @@
+import { FollowButton, FollowsYouTag } from "~/ui/community/FollowButton"
+import type { FollowState } from "~/domain/community"
 // The profile header: the orbit round the picture (Ring.tsx), the handle with the join date under it, the facts, and one
 // control cluster (Controls.tsx). It has one height per width (BOX) on every profile tab, list page and Settings page,
 // and the handle strip uses the same one. The orbit is a key: hover, touch or focus wakes it, a click opens the
@@ -138,6 +140,8 @@ function useMotion(open: boolean): {
 
 export function InlineHeader(props: HeaderProps) {
 	const { shell, match, print } = props
+	const [updated, setUpdated] = useState<FollowState | null>(null)
+	const relationship = updated ?? shell.followState ?? "none"
 	const [open, setOpen] = useState(false)
 	const key = useRef<HTMLButtonElement>(null)
 	const id = useId()
@@ -196,10 +200,11 @@ export function InlineHeader(props: HeaderProps) {
 							className={`absolute inset-0 flex items-center transition-opacity duration-300 ease-out ${covers ? "pointer-events-none opacity-0" : "opacity-100"}`}
 						>
 							<div className="min-w-0 flex-1">
-								<div className="flex min-w-0 items-center gap-2 sm:gap-3">
-									<PageTitle className="min-w-0 truncate text-xl leading-7 text-white sm:text-[2.125rem] sm:leading-10">
+								<div className="flex min-w-0 items-center gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0 sm:gap-3">
+									<PageTitle className="min-w-0 max-w-full truncate text-xl leading-7 text-white sm:text-[2.125rem] sm:leading-10">
 										@{shell.handle}
 									</PageTitle>
+									{relationship === "followsYou" && <FollowsYouTag />}
 									{match && !facts && <MatchChip handle={shell.handle} match={match} />}
 								</div>
 								{props.since && (
@@ -228,7 +233,17 @@ export function InlineHeader(props: HeaderProps) {
 					</div>
 				</div>
 				{/* On a phone the open facts take the controls' room too. */}
-				<div className={covers ? "max-sm:hidden" : ""}>
+				<div
+					className={`flex items-center gap-2 max-md:flex-col-reverse ${covers ? "max-sm:hidden" : ""}`}
+				>
+					{shell.viewer !== "owner" && !props.controls.view && (
+						<FollowButton
+							handle={shell.handle}
+							state={relationship}
+							guest={shell.viewer === "guest"}
+							onChange={setUpdated}
+						/>
+					)}
 					<ClusterControls {...props.controls} member={shell.viewer === "member"} />
 				</div>
 			</div>

@@ -363,6 +363,14 @@ _Avoid_: Signature, Display name, Username
 **Public profile**:
 The page at `/u/:handle` showing a member’s taste, scores, Seen, Wishlist, Shows, share lists and stats according to their visibility settings.
 
+**Follow**:
+A one-way choice to keep up with another member. Following requires a verified email, ten scored titles and a handle. Anyone with a public profile can be followed.
+_Avoid_: Subscribe, Connect, Add friend
+
+**Friends**:
+Two members who follow each other.
+_Avoid_: Mutuals, Connections
+
 **Block**:
 A member’s choice to hide two members from each other while signed in. It ends their follows without telling the blocked member.
 _Avoid_: Mute, Ban

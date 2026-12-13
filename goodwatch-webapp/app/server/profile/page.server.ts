@@ -1,3 +1,4 @@
+import { followState } from "~/server/community/follow.server"
 import { guardProfile } from "~/server/community/block.server"
 // The member profile's loaders (/u/:handle and its tabs): who the profile belongs to, who is looking, and each page's
 // view model, with every part the viewer may not see left empty. The routes call these and add their own headers.
@@ -120,10 +121,11 @@ async function readProfileShell(
 
 	const viewer: ProfileViewer =
 		viewerId === ownerId ? (asVisitor ? "guest" : "owner") : viewerId ? "member" : "guest"
-	const [settings, library, listCount] = await Promise.all([
+	const [settings, library, listCount, relationship] = await Promise.all([
 		getProfileSettings(ownerId),
 		timeRequestWork(request, "profile_library", () => getHeaderLibrary(ownerId, request)),
 		viewer === "owner" ? listsByUser(ownerId).then((lists) => lists.length) : page.publicListCount,
+		viewerId && viewer === "member" ? followState(viewerId, ownerId) : ("none" as const),
 	])
 	const { visibility } = settings
 	const see = (part: Parameters<typeof canSee>[1]) => seesPart({ visibility, viewer }, part)
@@ -143,6 +145,7 @@ async function readProfileShell(
 		viewerId,
 		shell: {
 			handle: profile.handle,
+			followState: relationship,
 			viewer,
 			visibility,
 			avatar,
