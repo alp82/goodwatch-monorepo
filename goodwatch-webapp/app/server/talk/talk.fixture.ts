@@ -58,6 +58,8 @@ export type World = {
 	/** Discord is down: every staff message fails. */
 	discordDown: boolean
 	joined: Map<string, number>
+	/** Members with a review row in an import journal (user_import_item kind review). */
+	reviewImporters: Set<string>
 }
 
 const key = (...parts: (string | number)[]) => parts.join("|")
@@ -302,6 +304,8 @@ export function memoryRepo(w: World): TalkRepo {
 						updated_at: s.updated_at ?? null,
 					}
 				}),
+		reviewImporters: async (userIds: string[]) =>
+			new Set(userIds.filter((id) => w.reviewImporters.has(id))),
 		pendingReviews: async (userId) =>
 			[...w.reviews.values()].filter(
 				(r) => r.user_id === userId && r.state === "pending" && !r.deleted_at,
@@ -358,6 +362,7 @@ export function world(over: Partial<World> = {}): World {
 		staff: [],
 		discordDown: false,
 		joined: new Map(),
+		reviewImporters: new Set(),
 		...over,
 	}
 }

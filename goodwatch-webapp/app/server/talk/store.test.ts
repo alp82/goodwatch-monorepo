@@ -623,6 +623,21 @@ test("web reviews from before launch are checked and go live at the launch time"
 	assert.equal(row.source, "web")
 })
 
+test("reviews an import wrote before launch wait for their member; they never go live by themselves", async () => {
+	const w = world()
+	const talk = await store(w)
+	const launch = Date.parse("2026-12-14")
+	w.scores.set("ana|movie|1", { score: 8, review: words, updated_at: Date.parse("2026-11-01") })
+	w.scores.set("bo|movie|2", { score: 7, review: words, updated_at: Date.parse("2026-11-01") })
+	w.reviewImporters.add("ana")
+	await talk.adoptReviews(launch)
+	const imported = w.reviews.get("ana|movie|1")!
+	assert.equal(imported.state, "pending")
+	assert.equal(imported.published_at, null)
+	assert.equal(w.reviews.get("bo|movie|2")!.state, "live")
+	assert.equal(w.reads.length, 1)
+})
+
 test("share-list comments follow the maker's Who can comment and tell the maker", async () => {
 	const w = world()
 	w.lists.set("L1", {

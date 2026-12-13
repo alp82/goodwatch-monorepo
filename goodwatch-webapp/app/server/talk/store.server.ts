@@ -961,7 +961,13 @@ export function createTalkStore(deps: TalkDeps) {
 		 * launch; any later one came from an import and waits for its member as pending (Q96).
 		 */
 		async adoptReviews(launchedAt: number, userId?: string) {
-			for (const row of await repo.reviewsWithoutRow(userId)) {
+			const rows = await repo.reviewsWithoutRow(userId)
+			// Imports wrote review text on scores long before Talk (Letterboxd, CSV): a member whose import journal holds
+			// a review answers for every unclaimed review of theirs, so none of their imports goes live unasked (Q96).
+			const importers = rows.length
+				? await repo.reviewImporters([...new Set(rows.map((row) => row.user_id))])
+				: new Set<string>()
+			for (const row of rows) {
 				const now = deps.now()
 				const base: ReviewRow = {
 					user_id: row.user_id,
@@ -979,7 +985,7 @@ export function createTalkStore(deps: TalkDeps) {
 					hidden_at: null,
 					hidden_by: null,
 				}
-				if ((row.updated_at ?? 0) >= launchedAt) {
+				if ((row.updated_at ?? 0) >= launchedAt || importers.has(row.user_id)) {
 					await repo.putReview(base)
 					continue
 				}

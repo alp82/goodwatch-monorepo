@@ -345,6 +345,16 @@ export const repo = {
 		)
 	},
 
+	/** Which of these members ever had a review row in an import (Letterboxd, CSV, Watcharr): their reviews wait. */
+	async reviewImporters(userIds: string[]) {
+		if (!userIds.length) return new Set<string>()
+		const rows = await query<{ user_id: string }>(
+			"SELECT DISTINCT user_id FROM doc.user_import_item WHERE kind = 'review' AND user_id = ANY(?) LIMIT 10000",
+			args([userIds]),
+		)
+		return new Set(rows.map((row) => row.user_id))
+	},
+
 	/** A member's reviews for their profile: live ones for everyone, every state for the member themself. */
 	async memberReviews(userId: string, own: boolean, limit: number) {
 		return query<ReviewWithText>(
