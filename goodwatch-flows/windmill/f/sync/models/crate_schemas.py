@@ -1526,7 +1526,9 @@ SCHEMAS = {
             "user_id": "TEXT NOT NULL",
             "id": "TEXT NOT NULL",
             "kind": "TEXT NOT NULL",
-            "object": "TEXT",
+            # What the line is about: badge:<badge>:<step> or the Talk post; empty for follows. Not "object", a
+            # reserved word in CrateDB.
+            "subject": "TEXT",
             "actor_ids": "ARRAY(TEXT)",
             # actor id -> the emoji they reacted with, reaction lines only. IGNORED: any emoji may appear, and
             # dynamic keys would become columns.

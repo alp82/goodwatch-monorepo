@@ -14,7 +14,7 @@ class UserInboxSchema(unittest.TestCase):
         self.assertEqual(
             set(spec["columns"]),
             {
-                "user_id", "id", "kind", "object", "actor_ids", "reactions", "counts",
+                "user_id", "id", "kind", "subject", "actor_ids", "reactions", "counts",
                 "created_at", "updated_at", "read_at",
             },
         )
