@@ -248,7 +248,7 @@ Weekly streaks, anniversaries and the seasons of the year.
 | Four seasons | Watch a different title with a different mood in each season of the same year. | 1 R, 2 E, 3 E, 4 L, 5 L years | WL, TF, TA, SET (country) | nightly | full |  |
 | Year after year | Return to the same show for new episodes in at least 3 different calendar years. | 1 R, 3 E, 10 E, 25 L shows | WL, EP | nightly | full |  |
 
-## Rare and secret (20)
+## Milestones and secrets (20)
 
 Long-term badges few members will ever earn, and secret ones.
 

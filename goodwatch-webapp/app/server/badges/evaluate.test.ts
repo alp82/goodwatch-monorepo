@@ -100,11 +100,18 @@ test("a leap-day watch does not earn an anniversary on March 1", () => {
 		source: "single",
 	}))
 	const result = evaluate([{ ...title, watches }], 0)
-	assert.equal(result["rare-leap-day"].have, 1)
-	assert.equal(result["rare-exactly-a-year"]?.have ?? 0, 0)
+	assert.equal(result["milestone-leap-day"].have, 1)
+	assert.equal(result["milestone-exactly-a-year"]?.have ?? 0, 0)
 })
 test("the catalogue says similar taste, never the retired Closest members or taste neighbors", () => {
 	for (const b of badges)
 		assert.doesNotMatch(b.condition + " " + b.unit, /closest members?|neighbou?r/i, b.id)
 	assert.equal(badges.find((b) => b.id === "taste-took-a-chance")!.name, "Risky click")
+})
+test("families avoid rarity words: the long-haul family is Milestones", async () => {
+	const { families } = await import("../../domain/badge-families.ts")
+	assert.deepEqual(new Set(badges.map((b) => b.family)), new Set(Object.keys(families)))
+	for (const name of Object.values(families))
+		assert.doesNotMatch(name, /^(common|uncommon|rare|epic|legendary)$/i)
+	assert.ok(badges.every((b) => !b.id.startsWith("rare-")))
 })

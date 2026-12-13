@@ -85,7 +85,9 @@ export function friendships(
 			.length,
 		"community-taste-twins": friends.filter((e) => (e.shared ?? 0) >= 50 && (e.percent ?? 0) >= 90)
 			.length,
-		"rare-hundred-friends": Number(friends.filter((e) => e.active && held(e, 365)).length >= 100),
+		"milestone-hundred-friends": Number(
+			friends.filter((e) => e.active && held(e, 365)).length >= 100,
+		),
 	}
 }
 export function evaluate(rows: Title[], joined: number, now = Date.now()) {
@@ -176,7 +178,7 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 		taste(id, pool, distinct(pool.map((t) => t[k]!)))
 	}
 	add(
-		"rare-world-of-stories",
+		"milestone-world-of-stories",
 		scored,
 		Number(scored.length >= 2000 && countries(scored).size >= 20),
 	)
@@ -216,8 +218,8 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 		}
 		if (t.score && dates.length > 1 && dates[1] * DAY <= t.at) credit("scoring-second-thoughts", t)
 		if (dates.some((day) => new Date(day * DAY).toISOString().slice(5, 10) === "02-29"))
-			credit("rare-leap-day", t)
-		if (dates.includes(anniversary(dates[0], 1))) credit("rare-exactly-a-year", t)
+			credit("milestone-leap-day", t)
+		if (dates.includes(anniversary(dates[0], 1))) credit("milestone-exactly-a-year", t)
 		const wish = t.wish
 		if (wish && dates.some((d) => d * DAY >= wish))
 			credit(dates[0] * DAY < wish ? "feature-once-more" : "feature-wish-granted", t)
@@ -235,7 +237,7 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 		if (onTime(first)) credit("time-premiere-week", t)
 		if (finale) credit("time-finale-week", t)
 		if (t.ended && onTime(first) && onTime(last) && last.day >= anniversary(first.day, 5))
-			credit("rare-from-the-beginning", t)
+			credit("milestone-from-the-beginning", t)
 		if (size(current.map((e) => week(e.day))) >= 6) credit("time-as-it-airs", t)
 		if (size(current.map((e) => new Date(e.day * DAY).getUTCFullYear())) >= 3)
 			credit("time-year-after-year", t)
@@ -277,10 +279,10 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 		if (complete.length && t.ended && seasons.size === 1 && eps.length <= 10)
 			credit("shows-short-stories", t)
 		if (complete.length && seasons.size >= 8) credit("shows-through-every-season", t)
-		if (complete.length >= 5 && eps.length >= 20) credit("rare-three-times-through", t)
+		if (complete.length >= 5 && eps.length >= 20) credit("milestone-three-times-through", t)
 	}
 	for (const [id, items] of awards) add(id, items)
-	add("rare-thousand-episodes", tracked, tracked.length >= 25 ? totalEpisodes : 0)
+	add("milestone-thousand-episodes", tracked, tracked.length >= 25 ? totalEpisodes : 0)
 	add(
 		"shows-clear-choices",
 		titles.filter(
@@ -321,7 +323,7 @@ function calendar(titles: Title[], joined: number, now: number) {
 	const month = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth()
 	const months = new Set(events.map((r) => month(date(r.day))))
 	put(
-		"rare-a-decade-together",
+		"milestone-a-decade-together",
 		Number(
 			[...months].some((m) =>
 				Array.from({ length: 120 }, (_, i) => m + i).every((x) => months.has(x)),

@@ -98,7 +98,7 @@ and is the source for `domain/badges.ts` (ids are never renamed once shipped).
 | Growth | 16 | Bringing people to GoodWatch through taste links, lists, badge and recap cards |
 | Apps | 26 | YepWatch, the Discord bot, connected AI apps, imports |
 | Time | 12 | Habits over weeks, months, seasons and years |
-| Rare | 20 | Long-haul and secret badges (8 are secret until earned) |
+| Milestones | 20 | Long-haul and secret badges (8 are secret until earned) |
 
 **The owner's added badge.** "Coming for you", in Community: "First reviewer for a title, includes a score", one
 step. It needs the review's publication time, which `user_score` doesn't have (see the first review chip).

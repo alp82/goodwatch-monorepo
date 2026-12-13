@@ -192,11 +192,18 @@ test("badge events carry the member's identity and context like any other event 
 		productEnvelope(
 			"member",
 			"badge step reached",
-			{ step: 2, badge: "rare-secret", rarity: "Epic", family: "rare", by_import: false, score: 7 },
+			{
+				step: 2,
+				badge: "milestone-secret",
+				rarity: "Epic",
+				family: "rare",
+				by_import: false,
+				score: 7,
+			},
 			{ user },
 		),
 	)
-	assert.equal(event.properties.badge, "rare-secret")
+	assert.equal(event.properties.badge, "milestone-secret")
 	assert.equal(event.properties.tmdb_id, 55)
 	assert.equal(event.properties.score, 7)
 	assert.equal((event.properties.$set as { email?: string } | undefined)?.email, "m@example.com")

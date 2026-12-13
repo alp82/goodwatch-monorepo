@@ -5453,8 +5453,8 @@
    "note": ""
   },
   {
-   "id": "rare-world-of-stories",
-   "family": "rare",
+   "id": "milestone-world-of-stories",
+   "family": "milestones",
    "name": "World of stories",
    "condition": "Score 2,000 different titles spanning at least 20 production countries.",
    "steps": [
@@ -5474,8 +5474,8 @@
    "note": ""
   },
   {
-   "id": "rare-thousand-episodes",
-   "family": "rare",
+   "id": "milestone-thousand-episodes",
+   "family": "milestones",
    "name": "Thousands and thousands",
    "condition": "Track different episodes across at least 25 shows.",
    "steps": [
@@ -5507,8 +5507,8 @@
    "note": ""
   },
   {
-   "id": "rare-three-times-through",
-   "family": "rare",
+   "id": "milestone-three-times-through",
+   "family": "milestones",
    "name": "Many times",
    "condition": "Bring a show with 20+ episodes to Seen across five separate passes with every aired episode tracked in each pass.",
    "steps": [
@@ -5540,8 +5540,8 @@
    "note": ""
   },
   {
-   "id": "rare-widely-appreciated",
-   "family": "rare",
+   "id": "milestone-widely-appreciated",
+   "family": "milestones",
    "name": "Widely appreciated",
    "condition": "Write a review that receives reactions from many different members.",
    "steps": [
@@ -5573,8 +5573,8 @@
    "note": ""
   },
   {
-   "id": "rare-first-hundred",
-   "family": "rare",
+   "id": "milestone-first-hundred",
+   "family": "milestones",
    "name": "Early adopter",
    "condition": "Be one of the first 1000 GoodWatch members.",
    "steps": [
@@ -5594,8 +5594,8 @@
    "note": "Deleted accounts lose their creation date: freeze the cohort once."
   },
   {
-   "id": "rare-remix-favorite",
-   "family": "rare",
+   "id": "milestone-remix-favorite",
+   "family": "milestones",
    "name": "Remix favorite",
    "condition": "Create a share list that different members Remix and publish.",
    "steps": [
@@ -5627,8 +5627,8 @@
    "note": ""
   },
   {
-   "id": "rare-community-favorite",
-   "family": "rare",
+   "id": "milestone-community-favorite",
+   "family": "milestones",
    "name": "Community favorite",
    "condition": "Make a good call on one title for many different followers.",
    "steps": [
@@ -5660,8 +5660,8 @@
    "note": ""
   },
   {
-   "id": "rare-hidden-treasure",
-   "family": "rare",
+   "id": "milestone-hidden-treasure",
+   "family": "milestones",
    "name": "Hidden treasure",
    "condition": "Make good calls on 100 different hidden gems for at least 25 different followers.",
    "steps": [
@@ -5681,8 +5681,8 @@
    "note": ""
   },
   {
-   "id": "rare-a-decade-together",
-   "family": "rare",
+   "id": "milestone-a-decade-together",
+   "family": "milestones",
    "name": "A decade together",
    "condition": "Use GoodWatch in every month of 10 consecutive calendar years.",
    "steps": [
@@ -5702,8 +5702,8 @@
    "note": ""
   },
   {
-   "id": "rare-hundred-friends",
-   "family": "rare",
+   "id": "milestone-hundred-friends",
+   "family": "milestones",
    "name": "Friends",
    "condition": "Stay friends with 100 different active members for at least a year.",
    "steps": [
@@ -5723,8 +5723,8 @@
    "note": ""
   },
   {
-   "id": "rare-catalog-champion",
-   "family": "rare",
+   "id": "milestone-catalog-champion",
+   "family": "milestones",
    "name": "Catalog champion",
    "condition": "Help the GoodWatch team fix information for 250 different titles across at least five years.",
    "steps": [
@@ -5744,8 +5744,8 @@
    "note": ""
   },
   {
-   "id": "rare-perfect-circle",
-   "family": "rare",
+   "id": "milestone-perfect-circle",
+   "family": "milestones",
    "name": "Perfect circle",
    "condition": "Invite 25 members who each stay active on GoodWatch for at least a year.",
    "steps": [
@@ -5765,8 +5765,8 @@
    "note": ""
   },
   {
-   "id": "rare-full-circle",
-   "family": "rare",
+   "id": "milestone-full-circle",
+   "family": "milestones",
    "name": "Full circle",
    "condition": "Watch a title you discovered through a Remix of your own share list.",
    "steps": [
@@ -5786,8 +5786,8 @@
    "note": ""
   },
   {
-   "id": "rare-a-welcome-surprise",
-   "family": "rare",
+   "id": "milestone-a-welcome-surprise",
+   "family": "milestones",
    "name": "A welcome surprise",
    "condition": "Become Taste twins with someone who first joined GoodWatch through your taste link after you share 50 scored titles.",
    "steps": [
@@ -5807,8 +5807,8 @@
    "note": ""
   },
   {
-   "id": "rare-the-long-way",
-   "family": "rare",
+   "id": "milestone-the-long-way",
+   "family": "milestones",
    "name": "Do you remember when",
    "condition": "Reach a YepWatch decision with a friend you met through a GoodWatch title conversation.",
    "steps": [
@@ -5828,8 +5828,8 @@
    "note": ""
   },
   {
-   "id": "rare-against-the-odds",
-   "family": "rare",
+   "id": "milestone-against-the-odds",
+   "family": "milestones",
    "name": "Against the odds",
    "condition": "Reach a unanimous YepWatch decision with two friends who are both in Different worlds with you.",
    "steps": [
@@ -5849,8 +5849,8 @@
    "note": ""
   },
   {
-   "id": "rare-across-the-room",
-   "family": "rare",
+   "id": "milestone-across-the-room",
+   "family": "milestones",
    "name": "Unlikely coincidence",
    "condition": "Find a title through an AI app, choose it in a YepWatch room and score it, all on the same day.",
    "steps": [
@@ -5870,8 +5870,8 @@
    "note": ""
   },
   {
-   "id": "rare-leap-day",
-   "family": "rare",
+   "id": "milestone-leap-day",
+   "family": "milestones",
    "name": "Big leap",
    "condition": "Log a watch dated February 29.",
    "steps": [
@@ -5891,8 +5891,8 @@
    "note": ""
   },
   {
-   "id": "rare-exactly-a-year",
-   "family": "rare",
+   "id": "milestone-exactly-a-year",
+   "family": "milestones",
    "name": "Exactly a year",
    "condition": "Log another watch of a title exactly one calendar year after your first watch of it.",
    "steps": [
@@ -5912,8 +5912,8 @@
    "note": ""
   },
   {
-   "id": "rare-from-the-beginning",
-   "family": "rare",
+   "id": "milestone-from-the-beginning",
+   "family": "milestones",
    "name": "On the pulse of time",
    "condition": "Track a show's first episode in its first week and, at least five years later, the last episode of the ended show in its final week.",
    "steps": [

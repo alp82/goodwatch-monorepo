@@ -4443,9 +4443,9 @@
 			"backfill": "full"
 		},
 		{
-			"id": "rare-world-of-stories",
+			"id": "milestone-world-of-stories",
 			"name": "World of stories",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Score 2,000 different titles spanning at least 20 production countries.",
 			"unit": "",
 			"secret": false,
@@ -4458,9 +4458,9 @@
 			"backfill": "full"
 		},
 		{
-			"id": "rare-thousand-episodes",
+			"id": "milestone-thousand-episodes",
 			"name": "Thousands and thousands",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Track different episodes across at least 25 shows.",
 			"unit": "episodes",
 			"secret": false,
@@ -4485,9 +4485,9 @@
 			"backfill": "full"
 		},
 		{
-			"id": "rare-three-times-through",
+			"id": "milestone-three-times-through",
 			"name": "Many times",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Bring a show with 20+ episodes to Seen across five separate passes with every aired episode tracked in each pass.",
 			"unit": "shows",
 			"secret": false,
@@ -4512,9 +4512,9 @@
 			"backfill": "full"
 		},
 		{
-			"id": "rare-widely-appreciated",
+			"id": "milestone-widely-appreciated",
 			"name": "Widely appreciated",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Write a review that receives reactions from many different members.",
 			"unit": "members",
 			"secret": false,
@@ -4539,9 +4539,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-first-hundred",
+			"id": "milestone-first-hundred",
 			"name": "Early adopter",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Be one of the first 1000 GoodWatch members.",
 			"unit": "",
 			"secret": false,
@@ -4554,9 +4554,9 @@
 			"backfill": "full"
 		},
 		{
-			"id": "rare-remix-favorite",
+			"id": "milestone-remix-favorite",
 			"name": "Remix favorite",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Create a share list that different members Remix and publish.",
 			"unit": "members",
 			"secret": false,
@@ -4581,9 +4581,9 @@
 			"backfill": "partial"
 		},
 		{
-			"id": "rare-community-favorite",
+			"id": "milestone-community-favorite",
 			"name": "Community favorite",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Make a good call on one title for many different followers.",
 			"unit": "followers",
 			"secret": false,
@@ -4608,9 +4608,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-hidden-treasure",
+			"id": "milestone-hidden-treasure",
 			"name": "Hidden treasure",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Make good calls on 100 different hidden gems for at least 25 different followers.",
 			"unit": "",
 			"secret": false,
@@ -4623,9 +4623,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-a-decade-together",
+			"id": "milestone-a-decade-together",
 			"name": "A decade together",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Use GoodWatch in every month of 10 consecutive calendar years.",
 			"unit": "",
 			"secret": false,
@@ -4638,9 +4638,9 @@
 			"backfill": "full"
 		},
 		{
-			"id": "rare-hundred-friends",
+			"id": "milestone-hundred-friends",
 			"name": "Friends",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Stay friends with 100 different active members for at least a year.",
 			"unit": "",
 			"secret": false,
@@ -4653,9 +4653,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-catalog-champion",
+			"id": "milestone-catalog-champion",
 			"name": "Catalog champion",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Help the GoodWatch team fix information for 250 different titles across at least five years.",
 			"unit": "",
 			"secret": false,
@@ -4668,9 +4668,9 @@
 			"backfill": "partial"
 		},
 		{
-			"id": "rare-perfect-circle",
+			"id": "milestone-perfect-circle",
 			"name": "Perfect circle",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Invite 25 members who each stay active on GoodWatch for at least a year.",
 			"unit": "",
 			"secret": false,
@@ -4683,9 +4683,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-full-circle",
+			"id": "milestone-full-circle",
 			"name": "Full circle",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Watch a title you discovered through a Remix of your own share list.",
 			"unit": "",
 			"secret": true,
@@ -4698,9 +4698,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-a-welcome-surprise",
+			"id": "milestone-a-welcome-surprise",
 			"name": "A welcome surprise",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Become Taste twins with someone who first joined GoodWatch through your taste link after you share 50 scored titles.",
 			"unit": "",
 			"secret": true,
@@ -4713,9 +4713,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-the-long-way",
+			"id": "milestone-the-long-way",
 			"name": "Do you remember when",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Reach a YepWatch decision with a friend you met through a GoodWatch title conversation.",
 			"unit": "",
 			"secret": true,
@@ -4728,9 +4728,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-against-the-odds",
+			"id": "milestone-against-the-odds",
 			"name": "Against the odds",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Reach a unanimous YepWatch decision with two friends who are both in Different worlds with you.",
 			"unit": "",
 			"secret": true,
@@ -4743,9 +4743,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-across-the-room",
+			"id": "milestone-across-the-room",
 			"name": "Unlikely coincidence",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Find a title through an AI app, choose it in a YepWatch room and score it, all on the same day.",
 			"unit": "",
 			"secret": true,
@@ -4758,9 +4758,9 @@
 			"backfill": "none"
 		},
 		{
-			"id": "rare-leap-day",
+			"id": "milestone-leap-day",
 			"name": "Big leap",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Log a watch dated February 29.",
 			"unit": "",
 			"secret": true,
@@ -4773,9 +4773,9 @@
 			"backfill": "full"
 		},
 		{
-			"id": "rare-exactly-a-year",
+			"id": "milestone-exactly-a-year",
 			"name": "Exactly a year",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Log another watch of a title exactly one calendar year after your first watch of it.",
 			"unit": "",
 			"secret": true,
@@ -4788,9 +4788,9 @@
 			"backfill": "full"
 		},
 		{
-			"id": "rare-from-the-beginning",
+			"id": "milestone-from-the-beginning",
 			"name": "On the pulse of time",
-			"family": "rare",
+			"family": "milestones",
 			"condition": "Track a show's first episode in its first week and, at least five years later, the last episode of the ended show in its final week.",
 			"unit": "",
 			"secret": true,

@@ -41,7 +41,7 @@ async function followed(viewer: string) {
 }
 type Stored = { badge: string; step: number; have: number; titles: string[] }
 const seenBadge = (id: string) =>
-	/^(shows-|time-|rare-(thousand|three|leap|exactly|from)|feature-(wish|once))/.test(id) &&
+	/^(shows-|time-|milestone-(thousand|three|leap|exactly|from)|feature-(wish|once))/.test(id) &&
 	!["time-every-month", "time-week-by-week", "time-still-here"].includes(id)
 async function titles(user: string, rows: Stored[], access: ReturnType<typeof badgeAccess>) {
 	const result = new Map<string, number[]>()

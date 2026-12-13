@@ -9,5 +9,5 @@ export const families: Record<string, string> = {
 	growth: "Growth",
 	apps: "Apps",
 	time: "Time",
-	rare: "Rare",
+	milestones: "Milestones",
 }

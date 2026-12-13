@@ -217,7 +217,7 @@ export async function history(
 	const put = (id: string, n: number | boolean) => {
 		counts[id] = { have: Number(n), titles: [] }
 	}
-	put("rare-first-hundred", early)
+	put("milestone-first-hundred", early)
 	put(
 		"feature-ready-to-stream",
 		!!(settings.country_default && settings.streaming_providers_default),
@@ -278,7 +278,7 @@ export async function history(
 	const remixers = await read<{ n: number }>(
 		"SELECT count(DISTINCT b.user_id) AS n FROM doc.user_list a JOIN doc.user_list b ON a.id=b.remixed_from WHERE a.user_id=? AND b.user_id<>a.user_id AND b.deleted_at IS NULL AND b.visibility='public' GROUP BY a.id",
 	)
-	put("rare-remix-favorite", Math.max(0, ...remixers.map((r) => Number(r.n))))
+	put("milestone-remix-favorite", Math.max(0, ...remixers.map((r) => Number(r.n))))
 	const fixes = await read<{
 		entity_kind: string
 		tmdb_id: number
@@ -296,7 +296,7 @@ export async function history(
 	)
 	put("community-episode-expert", fixed(fixes.filter((r) => /episode/.test(r.entity_kind))))
 	put(
-		"rare-catalog-champion",
+		"milestone-catalog-champion",
 		fixed(fixes) >= 250 &&
 			new Set(fixes.map((r) => new Date(r.updated_at).getUTCFullYear())).size >= 5,
 	)
