@@ -2,6 +2,7 @@
  * The start page's sheets (New room retry, Profile, History) and the Join screen, in the shared
  * layout (direction D).
  */
+import { continuousApi } from "../../core/continuous/api";
 import { useState, type ReactNode } from 'react';
 import { Image, Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -263,6 +264,7 @@ function DecidedCard({ record, width, now, open }: { record: DecisionRecord; wid
 
 /** Past decisions as poster cards; archived rooms can be restored, rooms you left returned to. */
 export function HistorySheet({ decisions, left, archived, restore, openRoom, canOpen, returnTo, busy, onClose }: { decisions: readonly DecisionRecord[]; left: readonly HomeRoom[]; archived: readonly HomeRoom[]; restore: (roomId: string) => void; openRoom: (roomId: string) => void; canOpen: (roomId: string) => boolean; returnTo: (room: HomeRoom) => void; busy: boolean; onClose: () => void }) {
+  const { member } = useAccount();
   const { phone, width, z } = useLayout();
   const [now] = useState(() => Date.now());
   const inner = (phone ? width : Math.min(z(680), width - 64)) - z(20) * 2 - 2;
@@ -277,7 +279,7 @@ export function HistorySheet({ decisions, left, archived, restore, openRoom, can
           <Label>Decided</Label>
           {!decisions.length ? <GText color={glow.muted}>Nothing decided yet</GText> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
-            {decisions.map((d) => <DecidedCard key={d.id} record={d} width={cardWidth} now={now} open={canOpen(d.roomId) ? () => openRoom(d.roomId) : undefined} />)}
+            {decisions.map((d) => <DecidedCard key={d.id} record={d} width={cardWidth} now={now} open={canOpen(d.roomId) ? () => { if (member) void continuousApi.selectDecision(d.id).catch(() => {}); openRoom(d.roomId); } : undefined} />)}
           </View>
         </View>
       ) : null}

@@ -14,6 +14,18 @@ export async function action({ request }: ActionFunctionArgs) {
 	const body = await request.json().catch(() => null)
 	const { type, id, source } = body ?? {}
 	const at = Date.now()
+	if (
+		source === "ai-press" &&
+		(type === "movie" || type === "show") &&
+		Number.isSafeInteger(id) &&
+		typeof body.token === "string" &&
+		/^[a-f0-9-]{36}$/.test(body.token)
+	) {
+		await record(user, [
+			{ type, id: canonicalTitleId(type, id), kind: "open", source, at, token: body.token },
+		])
+		return new Response(null, { status: 204 })
+	}
 	if (source === "zone") {
 		if (typeof body.zone !== "string" || body.zone.length > 80)
 			return new Response(null, { status: 400 })

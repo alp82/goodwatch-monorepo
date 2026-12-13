@@ -1,3 +1,4 @@
+import { badgeSurface } from "../badges/record.server.ts"
 import type { McpServer } from "@modelcontextprotocol/server"
 import * as z from "zod4"
 import { type LanguageSetting, MEDIA_LANGUAGES } from "../../utils/media-language.ts"
@@ -412,9 +413,14 @@ export function registerWriteTools(
 				let data: Record<string, unknown>
 				try {
 					data = writeToolEnabled(userId, tool.name)
-						? await (
-								await import("./writes.server.ts")
-							).writeMemberTool(userId, origin, tool.name, args)
+						? await badgeSurface.run(args.items ? "mcp_batch" : "mcp", async () =>
+								(await import("./writes.server.ts")).writeMemberTool(
+									userId,
+									origin,
+									tool.name,
+									args,
+								),
+							)
 						: {
 								outcome: "disabled",
 								message: "This tool is disabled for this member",

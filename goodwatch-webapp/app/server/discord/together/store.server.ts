@@ -1,3 +1,5 @@
+import { togetherCredit } from "../../badges/discord.ts"
+import { getLinkedUserId } from "../link.server.ts"
 import type { Summary, VotingState, Action } from "./rules.ts"
 import type { GuestTitle } from "../cards.ts"
 export const SESSION_TTL = 24 * 60 * 60
@@ -45,11 +47,7 @@ export type SessionAction =
 	| { kind: "remove"; user: string; target: string }
 	| { kind: "choose"; user: string; titleId: string }
 export interface EvalClient {
-	eval(
-		script: string,
-		keys: number,
-		...args: (string | number)[]
-	): Promise<unknown>
+	eval(script: string, keys: number, ...args: (string | number)[]): Promise<unknown>
 }
 export const sessionKey = (id: string) => `discord:together:v1:{${id}}`
 export const guildKey = (id: string) => `discord:together:guild:v1:{${id}}`
@@ -225,9 +223,7 @@ export function createSessionStore(
 ) {
 	const now = options.now ?? Date.now
 	const guild = (id: string, op: string, session: string, expires = 0) =>
-		deadline(
-			client.eval(GUILD_SCRIPT, 1, guildKey(id), op, now(), session, expires),
-		)
+		deadline(client.eval(GUILD_SCRIPT, 1, guildKey(id), op, now(), session, expires))
 	async function run(id: string, op: string, user = "", input: unknown = {}) {
 		const raw = await deadline(
 			client.eval(
@@ -248,9 +244,7 @@ export function createSessionStore(
 		value.meta.place.services = Array.isArray(value.meta.place.services)
 			? value.meta.place.services
 			: []
-		value.summary.matches = Array.isArray(value.summary.matches)
-			? value.summary.matches
-			: []
+		value.summary.matches = Array.isArray(value.summary.matches) ? value.summary.matches : []
 		value.summary.possibleMatches = Array.isArray(value.summary.possibleMatches)
 			? value.summary.possibleMatches
 			: []
@@ -272,14 +266,7 @@ export function createSessionStore(
 		load: (id: string) => run(id, "read"),
 		create: async (meta: SessionMeta) => {
 			if (
-				!Number(
-					await guild(
-						meta.guildId,
-						"reserve",
-						meta.id,
-						meta.createdAt + SESSION_TTL * 1000,
-					),
-				)
+				!Number(await guild(meta.guildId, "reserve", meta.id, meta.createdAt + SESSION_TTL * 1000))
 			)
 				throw new Error(GUILD_LIMIT)
 			try {
@@ -291,29 +278,25 @@ export function createSessionStore(
 		},
 		act: (id: string, action: SessionAction, displayName?: string) =>
 			run(id, action.kind, action.user, { ...action, displayName }),
-		grow: (
-			id: string,
-			expectedLength: number,
-			candidates: string[],
-			done: boolean,
-		) => run(id, "grow", "", { expectedLength, candidates, done }),
+		grow: (id: string, expectedLength: number, candidates: string[], done: boolean) =>
+			run(id, "grow", "", { expectedLength, candidates, done }),
 		bind: (id: string, channelId: string, messageId: string) =>
 			run(id, "bind", "", { channelId, messageId }),
-		remember: (id: string, titles: GuestTitle[]) =>
-			run(id, "titles", "", { titles }),
+		remember: (id: string, titles: GuestTitle[]) => run(id, "titles", "", { titles }),
 		details: (id: string, title: GuestTitle, failed: boolean) =>
 			run(id, "details", "", { title, failed }),
 	}
 }
 export type SessionStore = ReturnType<typeof createSessionStore>
 export async function sessionStore() {
-	const { getRedisCluster, withRedisDeadline } = await import(
-		"../../../utils/cache"
-	)
+	const { getRedisCluster, withRedisDeadline } = await import("../../../utils/cache")
 	const redis = getRedisCluster()
 	if (!redis) throw new Error("Together storage unavailable")
 	const { writeOutcome } = await import("./outcome.server.ts")
 	return createSessionStore(redis, withRedisDeadline, {
-		onClose: writeOutcome,
+		onClose: async (session) => {
+			await writeOutcome(session)
+			await togetherCredit(session, getLinkedUserId)
+		},
 	})
 }

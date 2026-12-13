@@ -12,7 +12,10 @@ export function linkSelections(rows: Change[]) {
 		if (
 			row.kind === "open" &&
 			row.selection &&
-			selectionSources.includes(row.source) &&
+			(selectionSources.includes(row.source) ||
+				row.source === "yep-history" ||
+				row.source === "ai-pick" ||
+				row.source === "discord-pick") &&
 			row.source === row.selection.source
 		)
 			latest.set(key(row), row.selection)

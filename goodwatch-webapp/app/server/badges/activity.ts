@@ -1,9 +1,19 @@
 import type { Selection } from "../../domain/badge-selection.ts"
+/** A YepWatch decision as one seat saw it. Lives here so the journal never imports the room service. */
+export type RoomEvidence = {
+	host: string
+	self: string
+	dice: boolean
+	seats: { id: string; member?: string; vote: "yep" | "implied" | "pass" | null }[]
+}
 export interface Change {
 	type: string
 	id: number
 	at: number
 	source: string
+	surface?: string
+	app?: string
+	delivered?: string[]
 	score?: number | null
 	previous?: number | null
 	part?: string
@@ -15,7 +25,9 @@ export interface Change {
 	season?: number | null
 	imported?: boolean
 	token?: string
-	kind?: "mark" | "transition" | "open" | "feature" | "fix"
+	kind?: "mark" | "transition" | "open" | "feature" | "fix" | "call"
+	gem?: boolean
+	room?: RoomEvidence
 	fix?: string
 	zone?: string
 	country?: string
@@ -51,7 +63,7 @@ export const receipt = (r: Change) =>
 		r.id,
 		r.part,
 		r.watch,
-		r.token ?? r.at,
+		r.source === "history-press" ? [r.token, r.at] : (r.token ?? r.at),
 		r.score,
 		...(r.kind ? [r.kind, r.added] : []),
 	])

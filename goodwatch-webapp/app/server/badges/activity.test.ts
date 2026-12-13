@@ -58,3 +58,15 @@ test("the auth adapter refuses listing every account, so the recount must never 
 		/Unsupported auth shape: user.findMany/,
 	)
 })
+test("a short batch from My library or an AI app is a live action, not an import (README: 60 a minute)", () => {
+	for (const source of ["library_batch", "mcp_batch"]) {
+		const rows = Array.from({ length: 5 }, (_, id) => ({
+			id,
+			type: "movie",
+			source,
+			score: 7,
+			at: 1,
+		}))
+		assert.ok(classify(rows).every((r) => !r.quiet && !r.imported))
+	}
+})
