@@ -16,7 +16,9 @@ import { getRedisCluster } from "~/utils/cache"
 import { query } from "~/utils/crate"
 
 const KEEP_SECONDS = 7 * 24 * 60 * 60
-const CACHE = "public, max-age=600, s-maxage=600"
+// A minute, like the generic card: a browser or link-preview cache that saw the badge drops it a minute after the
+// member hides it, and asks again with the ETag (a 304 while nothing changed). The edge doesn't keep /og/ images.
+const CACHE = "public, max-age=60"
 
 async function generic() {
 	const { getFallbackCard, getOgImage } = await import("~/server/og-image/og-image.server")
