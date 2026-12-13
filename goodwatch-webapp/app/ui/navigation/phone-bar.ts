@@ -25,12 +25,7 @@ import {
 } from "./areas.ts"
 import { seenTab, watchTabsFor } from "../watch/watch-views.ts"
 
-export type PhoneBarKind =
-	| "home"
-	| "area"
-	| "detail"
-	| "settings"
-	| "page"
+export type PhoneBarKind = "home" | "area" | "detail" | "settings" | "page"
 
 export interface PhoneBar {
 	kind: PhoneBarKind
@@ -50,9 +45,7 @@ export interface PhoneBar {
 }
 
 const trim = (pathname: string) =>
-	pathname.length > 1 && pathname.endsWith("/")
-		? pathname.slice(0, -1)
-		: pathname
+	pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname
 
 /** Pages outside the areas with a plain title: help, apps, legal and the sign-in pages. */
 const PAGE_TITLES: [RegExp, string][] = [
@@ -75,19 +68,14 @@ const PAGE_TITLES: [RegExp, string][] = [
 	[/^\/signed-out$/, "Signed out"],
 	[/^\/wishlist$/, "Wishlist"],
 	[/^\/watch-next$/, "Watch next"],
+	[/^\/inbox$/, "Inbox"],
 ]
 
 /** A title, a person, a list, a list's editor or a blog post: one long page of its own. */
-function detailOf(
-	path: string,
-	viewer: PathViewer,
-): { href: string; label: string } | null {
-	if (/^\/(movie|show|tv|person)\/[^/]+/.test(path))
-		return { href: "/", label: "" }
+function detailOf(path: string, viewer: PathViewer): { href: string; label: string } | null {
+	if (/^\/(movie|show|tv|person)\/[^/]+/.test(path)) return { href: "/", label: "" }
 	if (/^\/blog\/[^/]+$/.test(path)) return { href: "/blog", label: "" }
-	const list = /^(?:\/u\/([^/]+))?\/lists\/(?!mine$)([^/]+)(?:\/edit)?$/.exec(
-		path,
-	)
+	const list = /^(?:\/u\/([^/]+))?\/lists\/(?!mine$)([^/]+)(?:\/edit)?$/.exec(path)
 	if (list) {
 		const handle = list[1] ?? (viewer.kind === "member" ? viewer.handle : null)
 		return {
@@ -111,8 +99,7 @@ export function phoneBarOf({
 }): PhoneBar {
 	const path = trim(pathname)
 	const base = { siblings: [] as AreaTab[], pinned: false }
-	if (path === "/")
-		return { ...base, kind: "home", area: null, eyebrow: "", title: "" }
+	if (path === "/") return { ...base, kind: "home", area: null, eyebrow: "", title: "" }
 
 	const detail = detailOf(path, viewer)
 	if (detail)
@@ -127,9 +114,7 @@ export function phoneBarOf({
 
 	const area = areaOf(path)
 	if (path.startsWith(`${SETTINGS_PATHS.home}/`)) {
-		const place = SETTINGS_COLUMN.flatMap((g) => g.places).find((p) =>
-			placeHere(p, path),
-		)
+		const place = SETTINGS_COLUMN.flatMap((g) => g.places).find((p) => placeHere(p, path))
 		return {
 			...base,
 			kind: "settings",
@@ -167,8 +152,7 @@ export function areaTabsOf(
 	search: string,
 	viewer: PathViewer,
 ): { label: string; tabs: AreaTab[] } | null {
-	if (area === "watch")
-		return { label: "Watch", tabs: [...watchTabsFor(path), seenTab(path)] }
+	if (area === "watch") return { label: "Watch", tabs: [...watchTabsFor(path), seenTab(path)] }
 	if (area === "explore") return { label: "Explore", tabs: exploreTabs(path) }
 	if (area === "taste") {
 		const row = tasteRow({ pathname: path, search, viewer })

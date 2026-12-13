@@ -10,6 +10,7 @@ import {
 	ArrowDownTrayIcon,
 	ArrowRightEndOnRectangleIcon,
 	ArrowUpTrayIcon,
+	BellIcon,
 	BookmarkIcon,
 	CalendarDaysIcon,
 	ChartBarIcon,
@@ -58,6 +59,7 @@ import type { ComponentType, SVGProps } from "react"
 import {
 	EXPORT_PATH,
 	GUEST,
+	INBOX_PATH,
 	NOT_INTERESTED_PATH,
 	type PathViewer,
 	WATCH_PATHS,
@@ -526,6 +528,11 @@ const PAGES: Entry[] = [
 		sub: SETTINGS,
 		for: "member",
 		words: ["download", "backup", "my data", "csv"],
+	}),
+	page("inbox", "Inbox", INBOX_PATH, BellIcon, {
+		sub: "New followers, badges and what landed on your services",
+		for: "member",
+		words: ["bell", "followers", "replies", "reactions"],
 	}),
 	page("connectedApps", "Connected apps", CONNECTED_APPS_PATH, LinkIcon, {
 		sub: SETTINGS,
