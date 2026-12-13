@@ -45,6 +45,8 @@ function parse(raw?: string): unknown {
 }
 
 // Never trust profile fields from the ranking cache. Both directions of a block apply to faces too.
+// A deleted account's profile is soft-deleted (deleteAccountData). doc.auth_* stays unread: the webapp and search
+// database users are denied it.
 async function eligible(userId: string, ids: string[]) {
 	const profiles = new Map<
 		string,
@@ -55,9 +57,8 @@ async function eligible(userId: string, ids: string[]) {
 	const [rows, settings, hidden] = await Promise.all([
 		query<{ user_id: string; handle: string; created_at: number | null; version: string | null }>(
 			`SELECT p.user_id,p.handle,p.created_at,v.version FROM doc.user_profile p
- JOIN doc.auth_user a ON a.id=p.user_id
  LEFT JOIN doc.user_avatar v ON v.user_id=p.user_id
- WHERE p.user_id IN (${placeholders}) AND p.deleted_at IS NULL AND p.handle IS NOT NULL AND a.deleted = false LIMIT ${ids.length}`,
+ WHERE p.user_id IN (${placeholders}) AND p.deleted_at IS NULL AND p.handle IS NOT NULL LIMIT ${ids.length}`,
 			ids,
 		),
 		query<{ user_id: string; key: string; value: string }>(

@@ -14,9 +14,10 @@ async function fixture() {
  {user_id:"private",key:"profile_visibility",value:'{"scores":"me"}'},
  {user_id:"better",key:"profile_visibility",value:'{"scores":"members"}'}],cold:0}
  export async function query(sql,args){
+ if(sql.includes("doc.auth_"))throw Error("permission denied: the webapp and search users can't read doc.auth_*")
  if(sql.includes("GROUP BY b.user_id")){db.cold++;return [...db.profiles,"gone"].map(user_id=>({user_id,shared:user_id==="short"?4:5}))}
  if(sql.includes("doc.user_profile")){
- if(!sql.includes("auth_user")||!sql.includes("deleted_at IS NULL")||!sql.includes("deleted = false"))throw Error("missing account check")
+ if(!sql.includes("deleted_at IS NULL"))throw Error("missing account check")
  return db.profiles.map(user_id=>({user_id,handle:user_id,created_at:user_id==="old"?1:1800000000000}))}
  if(sql.includes("doc.user_setting"))return db.settings
  if(sql.includes("doc.user_score"))return args.flatMap(user_id=>Array.from({length:user_id==="viewer"?5:7},(_,i)=>({user_id,media_type:"movie",tmdb_id:i+1,score:9})))
