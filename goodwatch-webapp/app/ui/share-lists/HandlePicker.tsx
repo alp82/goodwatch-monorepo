@@ -2,7 +2,7 @@
 // A handle is permanent, so the form says so before anyone claims one.
 import { useQueryClient } from "@tanstack/react-query"
 import { useId, useState } from "react"
-import { CLOSEST_MEMBERS_NAME } from "~/domain/profile"
+import { SIMILAR_TASTE_NAME } from "~/domain/profile"
 import { useClaimHandle } from "~/routes/api.handle"
 import { type ShareViewer, shareViewerQueryKey } from "~/routes/api.share-lists"
 import { useHandleAvailability } from "~/ui/share-lists/useHandleAvailability"
@@ -64,7 +64,7 @@ export function HandlePicker({
 			}}
 		>
 			<p id={`${id}-notice`} className="text-sm text-neutral-300">
-				You may appear in {CLOSEST_MEMBERS_NAME}.
+				You may appear under {SIMILAR_TASTE_NAME}.
 			</p>
 			<div className="flex flex-col gap-1.5">
 				<label

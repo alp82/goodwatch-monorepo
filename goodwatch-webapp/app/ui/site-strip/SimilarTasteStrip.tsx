@@ -1,21 +1,21 @@
 import { useNavigate } from "@remix-run/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { CLOSEST_MEMBERS_NAME, CONFIRM_VISIBILITY_PATH } from "~/domain/profile"
+import { SIMILAR_TASTE_NAME, CONFIRM_VISIBILITY_PATH } from "~/domain/profile"
 import { queryKeyAccountSummary } from "~/ui/account/useAccountSummary"
 import { SiteStrip, STRIP_BUTTON, STRIP_QUIET } from "./SiteStrip"
 
-async function record(closestMembersNotice: "shown" | "seen") {
+async function record(similarTasteNotice: "shown" | "seen") {
 	const response = await fetch("/api/profile/settings", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ closestMembersNotice }),
+		body: JSON.stringify({ similarTasteNotice }),
 		keepalive: true,
 	})
 	if (!response.ok || !(await response.json()).ok) throw new Error("Could not save notice")
 }
 
-export function ClosestMembersStrip({ shown, className }: { shown: boolean; className?: string }) {
+export function SimilarTasteStrip({ shown, className }: { shown: boolean; className?: string }) {
 	const container = useRef<HTMLDivElement>(null)
 	const client = useQueryClient()
 	const navigate = useNavigate()
@@ -62,8 +62,8 @@ export function ClosestMembersStrip({ shown, className }: { shown: boolean; clas
 	return (
 		<div ref={container} hidden={state === "opening"} className={className}>
 			<SiteStrip
-				label={CLOSEST_MEMBERS_NAME}
-				title={`People with similar taste may see you in ${CLOSEST_MEMBERS_NAME}`}
+				label={SIMILAR_TASTE_NAME}
+				title={`Other members will soon see you under ${SIMILAR_TASTE_NAME}`}
 				actions={
 					<>
 						<button
@@ -85,7 +85,7 @@ export function ClosestMembersStrip({ shown, className }: { shown: boolean; clas
 					</>
 				}
 			>
-				on Taste and in connected AI apps.
+				on their Taste page and in connected AI apps.
 				{state === "error" && (
 					<span role="alert" className="block text-amber-200">
 						Couldn’t save. Try again.

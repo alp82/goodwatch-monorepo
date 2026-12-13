@@ -50,10 +50,10 @@ export const seesProfileTitles = (shell: ProfileSight) =>
 	seesPart(shell, "scores") || seesPart(shell, "seen")
 export const seesHotTakes = (shell: ProfileSight) =>
 	seesPart(shell, "taste") && seesPart(shell, "scores")
-export const CLOSEST_MEMBERS_NAME = "Closest members"
+export const SIMILAR_TASTE_NAME = "Similar taste"
 
 /** A week after first display only affects discovery. The strip stays until acknowledged. */
-export function toldAboutClosestMembers(
+export function toldAboutSimilarTaste(
 	seen: boolean,
 	shownAt: string | null | undefined,
 	now = Date.now(),
@@ -68,7 +68,7 @@ export function toldAboutClosestMembers(
 	)
 }
 
-export function owesClosestMembersNotice(
+export function owesSimilarTasteNotice(
 	handle: string | null,
 	visibility: ProfileVisibility,
 	profilesStrip: boolean,

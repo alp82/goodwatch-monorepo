@@ -16,7 +16,7 @@ import {
 	AVATAR_COLORS,
 	type Audience,
 	BIO_MAX,
-	CLOSEST_MEMBERS_NAME,
+	SIMILAR_TASTE_NAME,
 	DEFAULT_VISIBILITY,
 	LINK_SERVICES,
 	type LinkService,
@@ -49,7 +49,7 @@ const PARTS: { part: ProfilePart; name: string; line: string }[] = [
 	{
 		part: "scores",
 		name: "Scores",
-		line: `“Only me” hides you from ${CLOSEST_MEMBERS_NAME}.`,
+		line: `“Only me” hides you from ${SIMILAR_TASTE_NAME}.`,
 	},
 	{ part: "seen", name: "Seen", line: "The diary of what you watched" },
 	{ part: "wishlist", name: "Wishlist", line: "What you want to see" },

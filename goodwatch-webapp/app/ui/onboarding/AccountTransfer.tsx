@@ -18,7 +18,7 @@ import { getCountryName } from "~/server/resources/country-names"
 import type { UserData } from "~/types/user-data"
 import { RatingResumeStrip } from "~/ui/rating-flow/ResumeStrip"
 import { useAccountSummary } from "~/ui/account/useAccountSummary"
-import { ClosestMembersStrip } from "~/ui/site-strip/ClosestMembersStrip"
+import { SimilarTasteStrip } from "~/ui/site-strip/SimilarTasteStrip"
 import { ProfilesStrip } from "~/ui/site-strip/ProfilesStrip"
 import { STRIP_BUTTON, SiteStrip } from "~/ui/site-strip/SiteStrip"
 import { SmartOnboardingBanner } from "./SmartOnboardingBanner"
@@ -31,7 +31,7 @@ type Review = {
 export function AccountTransfer() {
 	const { pathname } = useLocation()
 	const { user } = useUser()
-	const { profilesStrip, closestMembersStrip, closestMembersShown } = useAccountSummary()
+	const { profilesStrip, similarTasteStrip, similarTasteShown } = useAccountSummary()
 	const queryClient = useQueryClient()
 	const [pending, setPending] = useState<PendingTransfer | undefined>()
 	const [ready, setReady] = useState(false)
@@ -260,8 +260,8 @@ export function AccountTransfer() {
 	const onListEditor = /^\/lists\/new$|^\/u\/[^/]+\/lists\/[^/]+\/edit$/.test(pathname)
 	if (!pending && !error && !finished) {
 		if (profilesStrip) return <ProfilesStrip className="mt-16 -mb-16" />
-		if (closestMembersStrip)
-			return <ClosestMembersStrip shown={closestMembersShown} className="mt-16 -mb-16" />
+		if (similarTasteStrip)
+			return <SimilarTasteStrip shown={similarTasteShown} className="mt-16 -mb-16" />
 	}
 	if (!pending)
 		return error ? (

@@ -1,9 +1,8 @@
-# Community: Follow and closest members
+# Follow and Similar taste
 
-The first real community build. Members can follow each other, block each other, keep their scores, Wishlist and
-Seen to themselves, and find the members whose taste is closest to theirs, their **closest members**, on their own
-Taste page. Activity, the Inbox and leaderboards among people you follow come next and read the follow table this build
-adds.
+Members can follow or block each other and keep their scores, Wishlist and Seen private. On the Taste page,
+**Similar taste** shows people who score titles the way they do. Activity, the Inbox and leaderboards among people
+you follow come next and use the follow table.
 
 Status: owner answers in (2026-12-12, Q40–Q47). Ready to split into tickets once the owner approves this version. No
 issues yet.
@@ -16,7 +15,7 @@ Sources:
   measurement in section 5 (2026-12-12).
 - Visual reference only: the Finding members prototype, `goodwatch-webapp/app/routes/prototype.community-members.tsx`
   and `goodwatch-webapp/app/prototype/community-members/` (round 2, 250183062 and 550d559ba). It calls the section
-  "taste neighbors"; production calls it Closest members. No prototype code, route or name moves to production
+  "taste neighbors". The section on the Taste page is **Similar taste**. No prototype code, route or name moves to production
   ([member profile Q11](../member-profile/README.md)).
 - Builds on: the [member profile](../member-profile/README.md) (`/u/:handle`, 8 visibility parts), the member match
   (`app/server/taste/member-match.server.ts`, `app/server/taste/member-match-formula.ts`,
@@ -32,18 +31,18 @@ Paths below are relative to `goodwatch-webapp/` unless they start with another t
 |---|---|---|
 | F1 | One-way follow. Two members who follow each other are **Friends**. | Q8 |
 | F2 | Following needs a verified email, 10 scored titles and a handle. Anyone with a profile can be followed. | R3.4, Q45 |
-| F3 | The Follow button is quiet grey everywhere, the profile included. It shows on profiles and in Closest members. | Prototype picks |
+| F3 | The Follow button is quiet grey everywhere, the profile included. It shows on profiles and under Similar taste. | Prototype picks |
 | F4 | Every profile shows its follower and following counts to everyone. Who exactly follows whom stays private to the two members: only you open your own Following and Followers. | Q40 |
 | F5 | Block from day one: the two members stop seeing each other while signed in, and the follows between them end. Block ships before Follow. | R3.3 |
 | F6 | The opt-out is a one-press preset over the existing Who sees what parts (Scores, Wishlist, Seen, Shows), not a new mode. | Q9, Q43 |
-| F7 | A member whose scores are hidden from other members is in nobody's Closest members and shows no member match on their profile. Their scores still count in anonymous totals at the `/stats` minimums, `/stats` included. | Q9, Q46 |
-| F8 | Closest members: a match from 5 titles in common, always with the exact count and a four-step bar (5/15/30/50). Under 15 the bar alone carries the uncertainty: no "so far", no other hedging words. | Prototype picks, Q27 |
-| F9 | The profile's member match keeps its tier at any count and gains the count and the bar. The 5-title floor is for Closest members. | Q42 |
+| F7 | A member whose scores are hidden from other members never appears under Similar taste and shows no member match on their profile. Their scores still count in anonymous totals at the `/stats` minimums, `/stats` included. | Q9, Q46 |
+| F8 | Similar taste: a match from 5 titles in common, always with the exact count and a four-step bar (5/15/30/50). Under 15 the bar alone carries the uncertainty: no "so far", no other hedging words. | Prototype picks, Q27 |
+| F9 | The profile's member match keeps its tier at any count and gains the count and the bar. The 5-title floor is for Similar taste. | Q42 |
 | F10 | Score agreement counts in the member match from 5 titles in common, down from 10. | Q47 |
-| F11 | Nobody is listed in anyone's Closest members before GoodWatch has told them in the app. There is no email. | Plex lesson, Q41 |
-| F12 | The section and its glossary word are **Closest members**, not neighbors; code uses the same name. | Q42 note |
-| F13 | MCP gets a read-only closest-members tool in this build. Everything else from R3.5 comes later. | R3.5 |
-| F14 | Profiles join the sitemap in this build's last slice, once Closest members is live. | R3.6, Q44 |
+| F11 | Nobody appears under Similar taste before GoodWatch has told them in the app. There is no email. | Plex lesson, Q41 |
+| F12 | Use **Similar taste** for the section heading, navigation and glossary. Use the same name in code. | Q42 note |
+| F13 | MCP gets the read-only `get_similar_taste` tool in this build. Everything else from R3.5 comes later. | R3.5 |
+| F14 | Profiles join the sitemap in this build's last slice, once Similar taste is live. | R3.6, Q44 |
 
 ### Defaults this spec chose
 
@@ -56,7 +55,7 @@ Not in the brief; each is easy to change in review.
 | Remove follower | Not in this build; Block covers it |
 | Order within a tier | Percent pulled toward 50 below 30 titles in common (section 4) |
 | Cards | Up to 12 per tier with details; the two lower tiers closed by default |
-| Opted-out members | Still see their own Closest members and can follow |
+| Opted-out members | Can still see and follow people under Similar taste |
 | Opt-out switch off | Sets the four parts back to `everyone` |
 | Counts of a blocked pair | Counts are plain numbers and include everyone; a block ends the follows, so they drop out anyway |
 
@@ -166,7 +165,7 @@ is live without the controls to see and undo it.
 Lists are loaders on the owner's own page (below), not API routes.
 
 Product events (`app/telemetry/product-events.ts`): `member followed`, `member unfollowed`, `member blocked`,
-`member unblocked`, `follow gate shown` (with `missing`), `closest members shown` (with the count). No handle or id of
+`member unblocked`, `follow gate shown` (with `missing`), `similar taste shown` (with the count). No handle or id of
 the other member goes in event properties.
 
 ### The Follow button
@@ -194,7 +193,7 @@ Where it shows in this build:
 - **Profile header** (`ClusterControls` in `app/ui/profile/header/Controls.tsx`, placed by `InlineHeader` in
   `app/ui/profile/header/Layouts.tsx`): next to the match chip and Share, for a signed-in visitor on someone else's
   profile. Not on your own profile. A guest's press goes to sign in and comes back to the profile.
-- **Closest members** cards and rows on the Taste page (section 4).
+- **Similar taste** cards and rows on the Taste page (section 4).
 
 Later builds add it to the Community page, title-page members and share-list creators with the same component.
 
@@ -253,7 +252,7 @@ is a count of the member's rows, so it holds whatever Valkey does. Members who h
 ### Your own Following and Followers
 
 A new owner-only page, `/u/:handle/follows` (tabs Following, Followers, Friends), reached from the counts on your own
-profile header and from Closest members. Everyone else gets a 404 there (F4). Each row: face, @handle, the member match
+profile header and from Similar taste. Everyone else gets a 404 there (F4). Each row: face, @handle, the member match
 with its bar when there is one, the Follow button. New route `app/routes/u.$handle.follows.tsx`; add the address to
 `app/domain/member-paths.ts` as a Taste-area page.
 
@@ -264,7 +263,7 @@ What a block does, from the moment it is written:
 - Writes the block row first, then deletes the follow rows both ways, in the same request. Both members' counts drop
   accordingly.
 - Neither can follow the other (`follow()` answers as if the handle did not exist).
-- Neither appears in the other's Closest members, Following, Followers or Friends.
+- Neither appears under Similar taste, Following, Followers or Friends for the other.
 - The blocked member, signed in, gets the ordinary "No profile at this address" 404 on the blocker's profile, its
   tabs, its share lists and Compare. The check runs in `loadProfileShell` (`app/server/profile/page.server.ts`) and
   the share-list routes before any cached read, so the header's in-process match cache (`keep()` in
@@ -310,12 +309,11 @@ nothing.
 
 UI, in Settings › Edit profile › Who sees what (`app/ui/profile/edit/EditProfile.tsx`):
 
-- One switch above the eight rows: **Keep my scores, Wishlist and Seen to myself**. On sets the four parts to `me`;
-  off sets them back to `everyone`. The eight rows stay below for finer control, and the switch reads On whenever all
-  four are `me`.
-- Under the switch: "Your scores still count, without your name, in totals of at least 10 members, like the ones on
-  Stats." The number is `MIN_TITLE_MEMBERS` from `app/server/stats/members.ts`, imported, not copied.
-- Under the Scores row: "Members with taste like yours can find you in their Closest members while this is shared."
+- One switch above the eight rows reads **Hide Scores, Wishlist, Seen and Shows**. On sets all four to `me`.
+  Off resets them to `everyone`. Each row remains editable. The switch is on whenever all four are `me`.
+- Under the switch, “Scores count anonymously in groups of 10+.” Use `MIN_TITLE_MEMBERS` from
+  `app/server/stats/members.ts` for the number.
+- Under Scores, “Only me” hides you from Similar taste.
 - The picture and cover stay as chosen: a favorite's poster or a cover backdrop is a title the member picked to show.
 
 The switch is a preset, not a new stored mode: `profile_visibility` keeps its shape, and `parseVisibility` and
@@ -323,7 +321,7 @@ The switch is a preset, not a new stored mode: `profile_visibility` keeps its sh
 
 ```ts
 // app/domain/community.ts
-/** Whether other members may see this part of a member's library on community surfaces (closest members, follows,
+/** Whether other members may see this part of a member's library on community surfaces (similar taste, follows,
  * activity, boards). Community surfaces are signed-in only, so "members" and "everyone" both pass. */
 export const sharesWithMembers = (visibility: ProfileVisibility, part: ProfilePart) =>
   canSee(visibility, part, "member")
@@ -340,38 +338,31 @@ titles (Stats, the public portrait, Tropes, Hot takes, the link-preview cards in
 
 ### What hidden Scores mean beyond the profile (F7)
 
-- **Closest members**: a member whose Scores aren't shared with members is in nobody's list. "22 in common" and "you
+- **Similar taste** excludes people who hide Scores from members. "22 in common" and "you
   both loved" are derived from scores, so showing them would undo the opt-out.
-- **Profile match**: the match card and header chip on their profile show no tier, count or bar; they say "@ana keeps
-  their scores to themselves." Today the match shows whatever the owner's settings (`compare.server.ts`); this changes
-  it for the 3 members who hide their scores today and anyone who opts out later.
-- **Their own view** is unchanged: they still see their own Closest members and can follow people.
+- **Profile match**: the header says “Private scores” once. The match card and header chip show no tier, count or bar.
+- **Their own view** stays the same. They can still see and follow people under Similar taste.
 - **Anonymous totals** (Q9, Q46): hidden scores keep counting in anonymous totals that meet the minimum group sizes
   (`MIN_TITLE_MEMBERS = 10`, `MIN_AVERAGE_MEMBERS = 25`, `MIN_COUNTRY_MEMBERS = 10`, `MIN_SOURCE_MEMBERS = 10` in
   `app/server/stats/members.ts`). That includes the public `/stats` page: `memberCounts()` stops checking visibility
   for every total that has one of these minimums, replacing the owner rule of 2026-11-15 that counted only parts set to
   `everyone`. Numbers without a minimum keep the old rule. New community totals, such as the chart planned for title
-  pages of how your closest members rated a title, follow the same minimums.
+  pages of how people under Similar taste rated a title, follow the same minimums.
 
-## 4. Closest members on the Taste page
+## 4. Similar taste on the Taste page
 
-### Why this name
+### Section name
 
-Owner note on Q42: "instead of neighbor we can call it differently, like closest users". The app says *members*, not
-users (`CONTEXT.md`), and the tiers inside the section already name how close each person is (Taste twins,
-Like-minded, Common ground, Some overlap, Different worlds), so the section only has to say *who*: **Closest members**.
-Two near names are out: "Closest tastes" sits too close to **Close to your taste**, which `CONTEXT.md` uses for what
-lies next to a taste group (titles, not people); "Taste buddies" would read as one more tier. "Neighbor" appears in no
-member-facing text, and new code uses the new name too (`closest-members.server.ts`, `getClosestMembers`,
-`get_closest_members`): nothing exists yet, so there is nothing to keep. The prototype keeps its "taste neighbors"
-words; it never ships.
+Use `SIMILAR_TASTE_NAME` from `app/domain/profile.ts` for the **Similar taste** heading, navigation and notices.
+Refer to people “under Similar taste”. The tiers describe individual matches. **Close to your taste** refers to
+titles near a taste group.
 
 ### What a member sees
 
-A new section, **Closest members**, on the member's own Taste page. That page is `/u/:handle` for its owner
+A new section, **Similar taste**, on the member's own Taste page. That page is `/u/:handle` for its owner
 (`app/routes/u.$handle._index.tsx`) and `/taste` for members without a handle (`app/routes/taste._index.tsx`); both
 render `TastePageBody` → `TastePortrait` (`app/ui/taste/portrait/`). The section sits after Vs everyone in `Page()` of
-`TastePortrait.tsx` and gets a "Closest" entry in its section nav. Visitors, and the owner with `?as=visitor`, don't
+`TastePortrait.tsx` and gets a "Similar taste" entry in its section nav. Visitors, and the owner with `?as=visitor`, don't
 see it: the list is personal. Members without a handle see their list; their Follow press shows the gate's "Pick a
 handle" line.
 
@@ -392,7 +383,7 @@ Layout, from the prototype round 2:
 - **How a match firms up**: a closed panel at the end with the prototype's four steps (5, 15, 30, 50 or more titles),
   each with the bar at that step and one plain line. No "so far" anywhere.
 - Empty states:
-  - Fewer than 5 liked titles of your own: "Rate 5 titles you love to see your closest members" with Rate more (the
+  - Fewer than 5 liked titles of your own: "Rate 5 titles you love to find people under Similar taste" with Rate more (the
     existing thin rule, `MIN_LIKED` in `app/domain/taste-rules.ts`).
   - Nobody yet: "Nobody here yet. Members show up as they score titles you've scored." with Score more titles.
 
@@ -411,7 +402,7 @@ word on that member's profile.
 The member match blends two things (`blend` in `app/server/taste/member-match-formula.ts`): how alike the two tastes
 are (each built from the member's liked titles), and how closely the two scored the titles they have in common (30 %).
 Today the second part starts at `SHARED_FROM = 10` titles in common. The owner moved it to **5** (Q47), the same point
-where Closest members starts, so every match a member sees there rests partly on their own scores.
+where Similar taste starts, so every match a member sees there rests partly on their own scores.
 
 What that changes, all in slice 2:
 
@@ -442,7 +433,7 @@ New shared pieces, used on the Taste page, the profile match and the follows pag
 
 ### Who can be listed
 
-Member B is in viewer A's Closest members when all hold:
+Viewer A sees member B under Similar taste when all of these apply.
 
 1. B has a live handle (each entry links to a profile).
 2. B's Scores are shared with members (F7).
@@ -456,7 +447,7 @@ Member B is in viewer A's Closest members when all hold:
 
 ### How the list is computed
 
-`app/server/community/closest-members.server.ts`, `getClosestMembers(viewerId)`:
+`app/server/community/similar-taste.server.ts`, `getSimilarTaste(viewerId)`:
 
 1. **Everyone who shares a title**, with the count, in one statement:
 
@@ -478,7 +469,7 @@ Member B is in viewer A's Closest members when all hold:
 4. **Card details** (both loved, their pick) only for the cards shown first: up to 12 per tier.
 
 **Cache**: the computed list (ids, percent, shared, rank value) is kept with `cached()` from `app/utils/cache.ts`
-(`name: "community-closest-members-v1"`, `params: { userId }`, 6 hours, `staleMinutes: 0` like other member caches),
+(`name: "community-similar-taste-v1"`, `params: { userId }`, 6 hours, `staleMinutes: 0` like other member caches),
 declared with `declareResettableCache` so `resetCache` can drop it. `markTasteChanged`
 (`app/server/taste/member.server.ts`, called on every score, Wishlist, watch and import write) resets the viewer's
 entry. Rules 1–4, 7 and 8 run again on every read, after the cache, so a block, a new opt-out, a deleted handle or a
@@ -494,7 +485,7 @@ time.
 
 **How it scales**: the join grows with (the viewer's titles) × (members per title). At 10× today (about 3 000 scorers,
 250 000 scores) it stays a per-request query behind the cache. When a cold compute passes 500 ms at p95, move step 1 to
-a nightly Windmill job that writes each member's top 200 candidates to a `doc.closest_member` table, or draw candidates
+a nightly Windmill job that writes each member's top 200 candidates to a `doc.similar_taste` table, or draw candidates
 from the taste vectors in Qdrant and count titles in common only for those. The page, the rules and the cache stay the
 same.
 
@@ -508,29 +499,25 @@ build:
 | Block | Nobody; the blocked member is not told. | No |
 | Opt-out | Hides more, never shows more. | No |
 | Follow | Your follower and following counts, to everyone (Q40). The names stay private. | No: a number names nobody, and every count starts at 0. |
-| Closest members | Your handle, tier, titles in common, titles you both loved and one of your favorites, in strangers' Taste pages and their AI apps (MCP). It is all on your profile already, but today almost nobody finds profiles in the app. | **Yes** |
+| Similar taste | Your handle, tier, titles in common, titles you both loved and one of your favorites, in strangers' Taste pages and their AI apps (MCP). It is all on your profile already, but today almost nobody finds profiles in the app. | **Yes** |
 
 ### The notice, in the app only (Q41)
 
-1. **The strip**, built like the profile strip (`app/ui/site-strip/ProfilesStrip.tsx`, fed by `profilesStrip` in
-   `app/server/account/summary.server.ts`; rules `owesProfilesStrip` and `CONFIRM_VISIBILITY_PATH` in
-   `app/domain/profile.ts`): "Members with taste like yours will soon see you among their Closest members, on their
-   Taste page and in AI apps connected to GoodWatch. Choose what's shown." Buttons: Choose what's shown (Edit profile ›
-   Who sees what, with the opt-out switch at the top) and Got it. It shows to every member with a handle whose Scores
-   are shared with members, on every signed-in page, until either button is pressed. A member who owes both strips
-   sees the older profiles strip first.
-2. **At handle claim**, from the same release on, one line under the handle field: "Members with taste like yours can
-   find you in their Closest members."
-3. **In Who sees what**, the line under the Scores row (section 3).
+1. **The strip** reads “Other members will soon see you under Similar taste on their Taste page and in connected
+   AI apps.” **Edit privacy** opens Edit profile at Who sees what. **Got it** dismisses the strip. Either action
+   acknowledges the notice. Show it on signed-in pages to members with a handle who share Scores with members.
+   Show the older profile announcement first if both are due. The strip stays until acknowledged, even after a week.
+2. **At handle claim**, show “You may appear under Similar taste.” once above the permanent handle field.
+3. **In Who sees what**, use the Scores row in section 3.
 
 ### Who counts as told (rule 8)
 
 A member counts as told when any of these is true:
 
-- They pressed either strip button (`closest_members_notice_seen = "yes"`).
+- They pressed either strip button (`similar_taste_notice_seen = "yes"`).
 - They claimed their handle after slice 4 shipped, or saved Edit profile after it (they saw line 2 or 3); both set the
   same key.
-- The strip was first shown to them at least **7 days ago** (`closest_members_notice_shown_at`). The strip saves that
+- The strip was first shown to them at least **7 days ago** (`similar_taste_notice_shown_at`). The strip saves that
   time through the existing settings route the first time it is on screen. Seven days gives a member who saw it and
   kept using GoodWatch time to opt out before anyone can find them.
 
@@ -556,7 +543,7 @@ Measured 2026-12-12, read-only on production (internal accounts excluded):
 "Active" stands in for "will see the strip": a member who visits without writing and stays signed in is missed, so
 the true numbers are somewhat higher.
 
-What a member will see in Closest members:
+What a member will see under Similar taste:
 
 - **On launch day** (7 days after the strip): about **25 people**, if the week before launch looks like the last 7
   days. Of the 27 told members, the median shares 5 or more titles with 25 of the other 26.
@@ -573,10 +560,10 @@ The no-match line and the empty state cover members whose list is empty.
 
 | App | Feature | When | Notes |
 |---|---|---|---|
-| MCP | `get_closest_members`: the member's Closest members with tier, titles in common and profile link | **This build**, slice 8 | Read-only, same `getClosestMembers` and rules, top 20. No MCP writes for community (R3.5). Counts against the existing `mcp-read` limit. |
+| MCP | `get_similar_taste`: people under Similar taste with tier, titles in common and profile link | **This build**, slice 8 | Read-only, same `getSimilarTaste` and rules, top 20. No MCP writes for community (R3.5). Counts against the existing `mcp-read` limit. |
 | MCP | What people I follow rated (recent scores of the people you follow, optionally for one title) | Next build, with activity | Needs the activity rules (which events show: the `activity` part plus the event's own part) written once and shared. |
 | Discord | `/compare @member` in a server: both linked members' tier, count and bar, with a link to Compare tastes | Next build | New command in `app/server/discord/commands.ts` and `router.server.ts`; the Discord spec lists `/compare` as out of scope today, so it needs a line there. Applies block and Scores visibility. 8 linked accounts today. |
-| Discord | Closest members in a server: the linked members of this server closest to you | Later | Needs a server-scoped privacy rule (who in a server may see your match) and the server's member list. |
+| Discord | Similar taste for linked members of a Discord server | Later | Needs a server-scoped privacy rule (who in a server may see your match) and the server's member list. |
 | YepWatch | Follow people you shared a room with | Later | Participants with a `member_user_id` (`doc.yepwatch_participant`) and a handle get a Follow button in the room's people sheet (`PeopleSheet` in `yepwatch-app/src/features/room/Sheets.tsx`) and in Decision history. Real multi-person rooms: 4, 0 and 0 in the last three weeks, so it waits. |
 
 ## 7. Search engines (R3.6, Q44)
@@ -587,8 +574,8 @@ an intended internal discovery route". Its rules are ready (a live handle, publi
 2026-10-23 notice confirmed by members whose profile went public with that release), and profile pages already decide
 `index` or `noindex` themselves (`publicProfileSearchable`).
 
-Closest members on every member's Taste page is that discovery route. **This build triggers it** (Q44), as slice 9,
-after Closest members is live: set `PROFILES_IN_SITEMAP = True`, and the Windmill flow
+Similar taste on every member's Taste page is that discovery route. **This build triggers it** (Q44), as slice 9,
+after Similar taste is live: set `PROFILES_IN_SITEMAP = True`, and the Windmill flow
 `goodwatch-flows/windmill/f/seo/regenerate_sitemaps.py` picks profiles up on its next run. What a profile shows doesn't
 change, apart from the follower counts of slice 6; opted-out members stay out because their scores aren't public.
 
@@ -621,9 +608,9 @@ _Avoid_: Compatibility, Similarity, Taste match
 The titles two members have both scored; the count a member match shows next to its tier.
 _Avoid_: Overlap, Shared ratings
 
-**Closest members**:
-The members whose taste is nearest to yours, on your Taste page, grouped by member match tier: those with at least 5
-titles in common, a match, and scores shared with members, who have been told they can be found this way.
+**Similar taste**:
+The section on your Taste page that groups people by member match tier. Each match has at least 5 titles in common
+with you. People listed here share their scores with members and have been told they can appear here.
 _Avoid_: Neighbors, Taste neighbors, Closest tastes (too near Close to your taste, which is about titles), Similar
 users, Taste buddies
 
@@ -664,16 +651,16 @@ slices are marked **[backend]**; those can run through Codex.
 - `app/server/profile/taste-stats-view.ts` and the other title-listing surfaces in section 3: no title lists without
   Scores or Seen.
 - `app/server/profile/compare.server.ts`, `app/server/profile/header.server.ts`: no member match when the owner's
-  Scores are hidden from members (F7), with the "keeps their scores to themselves" line in both match components.
+  Scores are hidden from members (F7), with “Private scores” shown once in the header.
 - `app/server/stats/members.ts`: `memberCounts()` counts hidden parts in every total that has a minimum group size
   (Q46), with its header comment and tests.
 
 ### Slice 4: the notice
 
-- `app/domain/profile.ts`: `owesClosestMembersNotice(...)`, `toldAboutClosestMembers(...)`.
+- `app/domain/profile.ts`: `owesSimilarTasteNotice(...)`, `toldAboutSimilarTaste(...)`.
 - `app/server/profile/settings.server.ts` (`PROFILE_KEYS`) and `app/routes/api.user-settings.get.tsx`: the two keys.
-- `app/server/account/summary.server.ts`: `closestMembersStrip` next to `profilesStrip`.
-- `app/ui/site-strip/ClosestMembersStrip.tsx`, beside `ProfilesStrip.tsx`; the handle-claim line and the
+- `app/server/account/summary.server.ts`: `similarTasteStrip` next to `profilesStrip`.
+- `app/ui/site-strip/SimilarTasteStrip.tsx`, beside `ProfilesStrip.tsx`; the handle-claim line and the
   "saved Edit profile" marker in `EditProfile.tsx`.
 - Starts the 7-day clock for slice 7.
 
@@ -698,27 +685,27 @@ slices are marked **[backend]**; those can run through Codex.
 - `app/telemetry/product-events.ts`: `member followed`, `member unfollowed`, `follow gate shown`.
 - `CONTEXT.md`: Follow, Friends.
 
-### Slice 7 [backend first, then UI]: Closest members on the Taste page
+### Slice 7 [backend first, then UI]: Similar taste on the Taste page
 
 At least 7 days after slice 4 is live.
 
 - The read-only measurement of cold compute time, and a fresh count of told members, before the UI.
-- `app/server/community/closest-members.server.ts`: candidates, filter, batch match, card details, cache, timing log.
+- `app/server/community/similar-taste.server.ts`: candidates, filter, batch match, card details, cache, timing log.
 - `app/server/taste/member-match.server.ts`: the per-pair match factored out for batching.
 - `markTasteChanged` in `app/server/taste/member.server.ts`: reset the viewer's cached list.
-- `app/ui/taste/portrait/ClosestMembers.tsx` (section, tiers, cards, rows, no-match line, firms-up panel, empty
+- `app/ui/taste/portrait/SimilarTaste.tsx` (section, tiers, cards, rows, no-match line, firms-up panel, empty
   states), wired into `app/ui/taste/portrait/TastePortrait.tsx` and its section nav.
 - `app/server/taste-portrait/page.server.ts`: a deferred list promise for the Taste page loaders.
-- `app/telemetry/product-events.ts`: `closest members shown`.
-- `CONTEXT.md`: Member match, Titles in common, Closest members.
+- `app/telemetry/product-events.ts`: `similar taste shown`.
+- `CONTEXT.md`: Member match, Titles in common, Similar taste.
 
-### Slice 8 [backend]: MCP `get_closest_members`
+### Slice 8 [backend]: MCP `get_similar_taste`
 
-- `app/server/mcp/tools.server.ts`: `get_closest_members` in `ReadToolName` and `readToolDefinitions` (empty strict
+- `app/server/mcp/tools.server.ts`: `get_similar_taste` in `ReadToolName` and `readToolDefinitions` (empty strict
   schema, like `get_taste`).
 - `app/server/mcp/data.server.ts`: its branch in `readMemberTool`, with `url` and `link` for each profile as the other
   read tools return them; `app/server/mcp/policy.server.ts` if read tools are listed there.
-- The MCP guidance text on how tools fit: one line for the new tool.
+- MCP guidance reads “Use `get_similar_taste` to find people listed under Similar taste on your Taste page.”
 
 ### Slice 9: profiles in the sitemap
 
@@ -735,7 +722,7 @@ After slice 7 is live (Q44).
 |---|---|---|
 | Q40 | Who sees follows? | Counts for everyone; the lists stay with the two members (F4). |
 | Q41 | One-time email to handle owners? | No. The notice is in the app only (section 5). |
-| Q42 | Hide the profile match's tier under 5 titles in common? | No, keep it (F9). Owner's note: call neighbors something else, like closest users (F12). |
+| Q42 | Hide the profile match's tier under 5 titles in common? | No, keep it (F9). The owner chose Similar taste for the section (F12). |
 | Q43 | Does the opt-out also hide Shows? | Yes. |
 | Q44 | Profiles in the sitemap in this build, after the list is live? | Yes (slice 9). |
 | Q45 | Does following need a handle? | Yes. |

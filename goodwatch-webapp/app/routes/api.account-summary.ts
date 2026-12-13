@@ -13,8 +13,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
 				handle: null,
 				avatar: { url: null, color: "amber" },
 				profilesStrip: false,
-				closestMembersStrip: false,
-				closestMembersShown: false,
+				similarTasteStrip: false,
+				similarTasteShown: false,
 			},
 			{ status: 401, headers },
 		)
