@@ -2,11 +2,7 @@
 // column order in each statement is the mapping (Crate lowercases unquoted aliases; positions don't care). Slow shapes
 // are avoided: aggregates first, then names and posters by id in a second, small statement; member rows are read per
 // member and counted in members.ts, not joined and sorted in SQL.
-import type {
-	MediaType,
-	StatsEpisode,
-	StatsTitle,
-} from "~/domain/stats/snapshot"
+import type { MediaType, StatsEpisode, StatsTitle } from "~/domain/stats/snapshot"
 import { backgroundStatement } from "~/server/command-palette/background.server"
 import type { Counts, MemberAggregates } from "./members"
 import { memberTitleKeys } from "./members"
@@ -47,8 +43,7 @@ export function limiter(max: number, signal?: AbortSignal) {
 	const waiting: (() => void)[] = []
 	return async <T>(task: () => Promise<T>): Promise<T> => {
 		signal?.throwIfAborted()
-		if (active >= max)
-			await new Promise<void>((resolve) => waiting.push(resolve))
+		if (active >= max) await new Promise<void>((resolve) => waiting.push(resolve))
 		if (signal?.aborted) {
 			waiting.shift()?.()
 			throw signal.reason
@@ -75,8 +70,7 @@ function together<const T extends readonly (() => Promise<unknown>)[]>(
 }
 
 const n = (v: Cell): number => (typeof v === "number" ? v : Number(v ?? 0))
-const nn = (v: Cell): number | null =>
-	v === null || v === undefined ? null : Number(v)
+const nn = (v: Cell): number | null => (v === null || v === undefined ? null : Number(v))
 const s = (v: Cell): string => (v === null ? "" : String(v))
 const sn = (v: Cell): string | null => (v === null ? null : String(v))
 const ids = (list: number[]) => (list.length ? list.join(",") : "-1")
@@ -93,8 +87,7 @@ const LETTERBOXD_SANE = "letterboxd_user_score_rating_count < 7000000"
 const OVER = 15
 
 /** Distinct titles in a table of both kinds: movie 550 and show 550 are two titles, so the type is part of the key. */
-const DISTINCT_TITLES =
-	"count(DISTINCT media_type || '-' || media_tmdb_id::text)"
+const DISTINCT_TITLES = "count(DISTINCT media_type || '-' || media_tmdb_id::text)"
 
 const TITLE_COLS = "tmdb_id, title, release_year, poster_path"
 const titleOf = (type: MediaType, r: Row): StatsTitle => ({
@@ -105,13 +98,7 @@ const titleOf = (type: MediaType, r: Row): StatsTitle => ({
 	poster: sn(r[3]),
 })
 
-const top = (
-	table: "movie" | "show",
-	extra: string,
-	where: string,
-	order: string,
-	limit = OVER,
-) =>
+const top = (table: "movie" | "show", extra: string, where: string, order: string, limit = OVER) =>
 	`SELECT ${TITLE_COLS}${extra ? `, ${extra}` : ""} FROM doc.${table} WHERE ${where} ORDER BY ${order} LIMIT ${limit}`
 
 const EPISODE_COLS =
@@ -148,13 +135,8 @@ const GENERIC_ROLES =
 	"'himself','herself','self','narrator','narrator (voice)','additional voices','additional voices (voice)','self (archive footage)','self - host','self - guest','voice','(voice)','cameo','extra','uncredited'"
 
 /** The catalog side of the snapshot: every statement but the member ones. */
-export async function readCatalog(
-	db: Reader,
-	gate: Gate,
-	now: number,
-): Promise<RawCatalog> {
-	const one = async (name: string, sql: string) =>
-		(await db.rows(name, sql))[0] ?? []
+export async function readCatalog(db: Reader, gate: Gate, now: number): Promise<RawCatalog> {
+	const one = async (name: string, sql: string) => (await db.rows(name, sql))[0] ?? []
 	// Gate order is start order: the long scans (trivia, essence tags) go first.
 	const phase4 = together(gate, [
 		() =>
@@ -180,19 +162,9 @@ export async function readCatalog(
 		() =>
 			db.rows(
 				"longest titles",
-				top(
-					"movie",
-					"char_length(title)",
-					NOTABLE_MOVIE,
-					"char_length(title) DESC",
-					8,
-				),
+				top("movie", "char_length(title)", NOTABLE_MOVIE, "char_length(title) DESC", 8),
 			),
-		() =>
-			one(
-				"friday the 13th horror",
-				`SELECT count(*) FROM doc.movie WHERE ${FRIDAY_13}`,
-			),
+		() => one("friday the 13th horror", `SELECT count(*) FROM doc.movie WHERE ${FRIDAY_13}`),
 		() =>
 			db.rows(
 				"friday the 13th, best known",
@@ -238,11 +210,7 @@ export async function readCatalog(
 	])
 
 	const phase3 = together(gate, [
-		() =>
-			one(
-				"trope totals",
-				"SELECT count(*), count(DISTINCT url) FROM doc.trope",
-			),
+		() => one("trope totals", "SELECT count(*), count(DISTINCT url) FROM doc.trope"),
 		() =>
 			db.rows<[string, number]>(
 				"top tropes",
@@ -289,10 +257,7 @@ export async function readCatalog(
 				`SELECT count(*), ${DISTINCT_TITLES}, sum(CASE WHEN has_win THEN 1 ELSE 0 END), min(ceremony_year), max(ceremony_year) FROM doc.award_title_display`,
 			),
 		() =>
-			one(
-				"award people",
-				"SELECT count(DISTINCT person_tmdb_id) FROM doc.award_person_display",
-			),
+			one("award people", "SELECT count(DISTINCT person_tmdb_id) FROM doc.award_person_display"),
 		() =>
 			db.rows<[string, number]>(
 				"award bodies",
@@ -350,29 +315,17 @@ export async function readCatalog(
 				"episodes",
 				"SELECT count(*), sum(CASE WHEN runtime BETWEEN 1 AND 400 THEN runtime ELSE 0 END) FROM doc.episode WHERE removed_at IS NULL",
 			),
-		() =>
-			one(
-				"imdb episodes",
-				"SELECT sum(imdb_user_score_rating_count) FROM doc.imdb_episode",
-			),
+		() => one("imdb episodes", "SELECT sum(imdb_user_score_rating_count) FROM doc.imdb_episode"),
 		() => one("people", "SELECT count(*) FROM doc.person"),
 		() => one("cast credits", "SELECT count(*) FROM doc.person_appeared_in"),
 		() => one("crew credits", "SELECT count(*) FROM doc.person_worked_on"),
-		() =>
-			one(
-				"characters",
-				"SELECT count(*), count(image_url) FROM doc.tvdb_character",
-			),
+		() => one("characters", "SELECT count(*), count(image_url) FROM doc.tvdb_character"),
 		() =>
 			db.rows<[string, number]>(
 				"images",
 				"SELECT image_type, count(*) FROM doc.media_image GROUP BY 1",
 			),
-		() =>
-			one(
-				"trailers",
-				"SELECT count(*) FROM doc.media_video WHERE video_type = 'Trailer'",
-			),
+		() => one("trailers", "SELECT count(*) FROM doc.media_video WHERE video_type = 'Trailer'"),
 		() =>
 			db.rows<[number, number]>(
 				"movies by decade",
@@ -519,12 +472,7 @@ export async function readCatalog(
 		() =>
 			db.rows(
 				"longest",
-				top(
-					"movie",
-					"runtime",
-					`${NOTABLE_MOVIE} AND runtime < 2000`,
-					"runtime DESC",
-				),
+				top("movie", "runtime", `${NOTABLE_MOVIE} AND runtime < 2000`, "runtime DESC"),
 			),
 		() =>
 			db.rows(
@@ -580,12 +528,7 @@ export async function readCatalog(
 		() =>
 			db.rows(
 				"lowest metascore, movies",
-				top(
-					"movie",
-					META_COLS,
-					META_MOVIES,
-					"metacritic_meta_score_original ASC",
-				),
+				top("movie", META_COLS, META_MOVIES, "metacritic_meta_score_original ASC"),
 			),
 		() =>
 			db.rows(
@@ -618,10 +561,7 @@ export async function readCatalog(
 		() =>
 			db.rows(
 				"lowest rated episodes",
-				episodes(
-					"e.imdb_user_score_rating_count >= 20000",
-					"e.imdb_user_score_original ASC",
-				),
+				episodes("e.imdb_user_score_rating_count >= 20000", "e.imdb_user_score_original ASC"),
 			),
 		() =>
 			db.rows(
@@ -710,51 +650,43 @@ export async function readCatalog(
 
 	// Second round: names for the ids the aggregates found.
 	const urls = tropeTop.map((r) => `'${s(r[0]).replace(/'/g, "''")}'`)
-	const winIds = (type: string) =>
-		ids(mostWins.filter((r) => r[1] === type).map((r) => n(r[0])))
-	const personIds = ids([
-		...mostAwarded.map((r) => n(r[0])),
-		...castCredits.map((r) => n(r[0])),
+	const winIds = (type: string) => ids(mostWins.filter((r) => r[1] === type).map((r) => n(r[0])))
+	const personIds = ids([...mostAwarded.map((r) => n(r[0])), ...castCredits.map((r) => n(r[0]))])
+	const [headings, serviceNames, winMovies, winShows, persons, series] = await together(gate, [
+		() =>
+			db.rows<[string, string]>(
+				"trope headings",
+				`SELECT url, title FROM doc.trope_catalog_page WHERE url IN (${urls.join(",") || "''"})`,
+			),
+		() =>
+			db.rows<[number, string, string | null]>(
+				"service names",
+				`SELECT tmdb_id, name, logo_path FROM doc.streaming_service WHERE tmdb_id IN (${ids(byService.map((r) => n(r[0])))}) ORDER BY order_default ASC NULLS LAST LIMIT 1000`,
+			),
+		() =>
+			db.rows(
+				"award titles, movies",
+				`SELECT ${TITLE_COLS} FROM doc.movie WHERE tmdb_id IN (${winIds("movie")})`,
+			),
+		() =>
+			db.rows(
+				"award titles, shows",
+				`SELECT ${TITLE_COLS} FROM doc.show WHERE tmdb_id IN (${winIds("show")})`,
+			),
+		() =>
+			db.rows<[number, string, string | null]>(
+				"people names",
+				`SELECT tmdb_id, name, profile_path FROM doc.person WHERE tmdb_id IN (${personIds})`,
+			),
+		() =>
+			db.rows<[number, string]>(
+				"series names",
+				`SELECT tmdb_id, name FROM doc.movie_series WHERE tmdb_id IN (${ids(biggestSeries.map((r) => n(r[0])))})`,
+			),
 	])
-	const [headings, serviceNames, winMovies, winShows, persons, series] =
-		await together(gate, [
-			() =>
-				db.rows<[string, string]>(
-					"trope headings",
-					`SELECT url, title FROM doc.trope_catalog_page WHERE url IN (${urls.join(",") || "''"})`,
-				),
-			() =>
-				db.rows<[number, string, string | null]>(
-					"service names",
-					`SELECT tmdb_id, name, logo_path FROM doc.streaming_service WHERE tmdb_id IN (${ids(byService.map((r) => n(r[0])))}) ORDER BY order_default ASC NULLS LAST LIMIT 1000`,
-				),
-			() =>
-				db.rows(
-					"award titles, movies",
-					`SELECT ${TITLE_COLS} FROM doc.movie WHERE tmdb_id IN (${winIds("movie")})`,
-				),
-			() =>
-				db.rows(
-					"award titles, shows",
-					`SELECT ${TITLE_COLS} FROM doc.show WHERE tmdb_id IN (${winIds("show")})`,
-				),
-			() =>
-				db.rows<[number, string, string | null]>(
-					"people names",
-					`SELECT tmdb_id, name, profile_path FROM doc.person WHERE tmdb_id IN (${personIds})`,
-				),
-			() =>
-				db.rows<[number, string]>(
-					"series names",
-					`SELECT tmdb_id, name FROM doc.movie_series WHERE tmdb_id IN (${ids(biggestSeries.map((r) => n(r[0])))})`,
-				),
-		])
 
 	const winTitles = new Map(
-		[...movie(winMovies), ...show(winShows)].map((t) => [
-			`${t.type}-${t.tmdbId}`,
-			t,
-		]),
+		[...movie(winMovies), ...show(winShows)].map((t) => [`${t.type}-${t.tmdbId}`, t]),
 	)
 	const seriesNames = new Map(series.map((r) => [n(r[0]), s(r[1])]))
 	const image = (type: string) => n(images.find((r) => r[0] === type)?.[1] ?? 0)
@@ -1026,17 +958,7 @@ export async function readMembers(db: Reader, gate: Gate): Promise<RawMembers> {
 				"SELECT user_id, value FROM doc.user_setting WHERE key = 'profile_visibility' LIMIT 1000000",
 			),
 		() =>
-			db.rows<
-				[
-					string,
-					string,
-					number,
-					number,
-					number | null,
-					number | null,
-					string[] | null,
-				]
-			>(
+			db.rows<[string, string, number, number, number | null, number | null, string[] | null]>(
 				"member scores",
 				`SELECT u.user_id, u.media_type, u.tmdb_id, u.score, u.created_at, coalesce(m.release_year, s.release_year), coalesce(m.genres, s.genres)
 				FROM doc.user_score u
@@ -1095,15 +1017,18 @@ export async function readMembers(db: Reader, gate: Gate): Promise<RawMembers> {
 	const type = (v: Cell): MediaType => (v === "show" ? "show" : "movie")
 	return {
 		visibility: visibility.map((r) => ({ userId: s(r[0]), value: s(r[1]) })),
-		scores: scores.map((r) => ({
-			userId: s(r[0]),
-			type: type(r[1]),
-			tmdbId: n(r[2]),
-			score: n(r[3]),
-			createdAt: nn(r[4]),
-			year: nn(r[5]),
-			genres: Array.isArray(r[6]) ? r[6].map(String) : [],
-		})),
+		// A review can stay on a row whose score was cleared; that row is not a score.
+		scores: scores
+			.filter((r) => r[3] != null)
+			.map((r) => ({
+				userId: s(r[0]),
+				type: type(r[1]),
+				tmdbId: n(r[2]),
+				score: n(r[3]),
+				createdAt: nn(r[4]),
+				year: nn(r[5]),
+				genres: Array.isArray(r[6]) ? r[6].map(String) : [],
+			})),
 		importedScores: importedScores.map((r) => ({
 			userId: s(r[0]),
 			type: type(r[1]),
