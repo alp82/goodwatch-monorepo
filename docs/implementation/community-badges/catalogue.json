@@ -3014,7 +3014,7 @@
    "id": "community-meet-the-neighbors",
    "family": "community",
    "name": "Blind date",
-   "condition": "Become friends with Closest members who share at least 15 scored titles with you.",
+   "condition": "Become friends with members who have similar taste and share at least 15 scored titles with you.",
    "steps": [
     {
      "step": 1,
@@ -3033,9 +3033,9 @@
      "rarity": "Epic"
     }
    ],
-   "unit": "Closest members",
+   "unit": "members",
    "secret": false,
-   "why": "Makes Closest members a starting point for friendships.",
+   "why": "Makes similar taste a starting point for friendships.",
    "data_today": "new",
    "needs": "FOL, taste comparison",
    "check": "E",
@@ -4699,7 +4699,7 @@
    "id": "apps-server-neighbors",
    "family": "apps",
    "name": "Server neighbors",
-   "condition": "Find one of your Closest members in Discord and become friends on GoodWatch.",
+   "condition": "Find members with similar taste in Discord and become friends on GoodWatch.",
    "steps": [
     {
      "step": 1,

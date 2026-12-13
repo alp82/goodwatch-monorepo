@@ -326,7 +326,7 @@ export async function history(
 			edges.push({
 				...edge,
 				active: ms(activity.last_at) > Date.now() - 90 * DAY,
-				...(match && "percent" in match ? { ...match, closest: match.percent >= 60 } : {}),
+				...(match && "percent" in match ? { ...match, similar: match.percent >= 60 } : {}),
 			})
 		}
 		for (const [id, n] of Object.entries(friendships(edges, Date.now()))) put(id, n)

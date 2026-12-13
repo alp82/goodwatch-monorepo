@@ -70,7 +70,7 @@ export function friendships(
 		eligible?: boolean
 		shared?: number
 		percent?: number
-		closest?: boolean
+		similar?: boolean
 	}[],
 	now: number,
 ) {
@@ -81,7 +81,7 @@ export function friendships(
 		"community-worth-following": edges.filter((e) => e.eligible && now - e.since >= 30 * DAY)
 			.length,
 		"community-good-company": friends.filter((e) => held(e, 30)).length,
-		"community-meet-the-neighbors": friends.filter((e) => e.closest && (e.shared ?? 0) >= 15)
+		"community-meet-the-neighbors": friends.filter((e) => e.similar && (e.shared ?? 0) >= 15)
 			.length,
 		"community-taste-twins": friends.filter((e) => (e.shared ?? 0) >= 50 && (e.percent ?? 0) >= 90)
 			.length,
