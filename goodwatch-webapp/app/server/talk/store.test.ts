@@ -265,6 +265,28 @@ test("reviews: need a score and 5 words, refused text isn't saved, published_at 
 	assert.equal(w.scores.get("me|movie|438631")!.review, null)
 })
 
+test("a review staff hid can't be put back live by editing it; taking it down still works", async () => {
+	const w = world()
+	const talk = await store(w)
+	w.scores.set("me|movie|438631", { score: 9, review: null })
+	await talk.saveReview(me, { ...dune, text: words })
+	const row = w.reviews.get("me|movie|438631")!
+	w.reviews.set("me|movie|438631", {
+		...row,
+		state: "hidden",
+		hidden_by: "staff",
+		hidden_at: w.clock,
+	})
+	await assert.rejects(
+		talk.saveReview(me, { ...dune, text: words + " with a fresh line" }),
+		status(403),
+	)
+	assert.equal(w.reviews.get("me|movie|438631")!.state, "hidden")
+	assert.equal(w.scores.get("me|movie|438631")!.review, words)
+	const removed = await talk.saveReview(me, { ...dune, text: "" })
+	assert.ok(removed.ok && "removed" in removed)
+})
+
 test("a review is never held for shouting", async () => {
 	const w = world()
 	const talk = await store(w)

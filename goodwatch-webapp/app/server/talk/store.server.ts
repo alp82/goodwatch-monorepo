@@ -574,6 +574,9 @@ export function createTalkStore(deps: TalkDeps) {
 				await repo.writeReviewText(me.id, input.mediaType, input.tmdbId, null)
 				return { ok: true, removed: true }
 			}
+			// Like a post's edit: staff hid it, so new words can't bring it back (taking it down above still can).
+			if (existing && !existing.deleted_at && existing.state === "hidden")
+				fail(403, "Hidden by GoodWatch after a report.")
 			const refusedEarly = early(me.id, input.text, "review")
 			if (refusedEarly) return refusedEarly
 			await mayPost(me, "review")
