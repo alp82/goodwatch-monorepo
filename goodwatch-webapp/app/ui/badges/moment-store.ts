@@ -33,29 +33,44 @@ export function leavePage(path: string) {
 	emit()
 }
 
+/** The banners now held, wherever they show. */
+export const currentBanners = snapshot
+
 const RETRY_MS = 5000
-async function check(since: number, path: string, tries: number) {
+async function check(since: number, tries: number) {
 	try {
 		const response = await fetch(`/api/badges/moment?since=${since}`, {
 			headers: { Accept: "application/json" },
 		})
 		if (!response.ok) return
 		const { steps, pending } = (await response.json()) as { steps: Moment[]; pending: boolean }
-		// The member moved on before the count: no banner on another page.
-		if (window.location.pathname !== path) return
+		// The server answers each step once, so it shows on the page the member is on now, even if they moved on
+		// since the score.
+		const path = window.location.pathname
 		const fresh = steps.filter((s) => !banners.some((b) => b.key === s.key))
 		if (fresh.length) {
 			banners = [...banners, ...fresh.map((s) => ({ ...s, path }))]
 			emit()
 		}
-		if (pending && tries < 2) window.setTimeout(() => check(since, path, tries + 1), RETRY_MS)
+		if (pending && tries < 2) window.setTimeout(() => check(since, tries + 1), RETRY_MS)
 	} catch {
 		// No banner then; the step is New on the Badges tab.
 	}
 }
 
+/** Minutes whose scores already have a question planned: one count covers every write of a minute. */
+const planned = new Set<number>()
+
 /** After a celebrated score is saved: ask for its badge steps once the server says they're counted. */
 export function expectMoment(since: number, checkIn: number) {
-	const path = window.location.pathname
-	window.setTimeout(() => check(since, path, 0), Math.max(0, Math.min(checkIn, 70_000)))
+	const minute = Math.floor(since / 60_000)
+	if (planned.has(minute)) return
+	planned.add(minute)
+	window.setTimeout(
+		() => {
+			planned.delete(minute)
+			void check(since, 0)
+		},
+		Math.max(0, Math.min(checkIn, 70_000)),
+	)
 }

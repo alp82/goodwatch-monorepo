@@ -1,4 +1,5 @@
-// Where the earned banners show: on the page the member scored on, until they close them or leave the page. The bars,
+// Where the earned banners show: on the page the member is on when the answer comes (usually the one they scored
+// on), until they close them or leave the page. The bars,
 // the badge marks and the step effects load only once there is a banner.
 import { useLocation } from "@remix-run/react"
 import { Suspense, lazy, useEffect } from "react"
