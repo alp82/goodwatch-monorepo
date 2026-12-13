@@ -12,7 +12,7 @@ import {
 	useState,
 } from "react"
 import { useSearchParams } from "@remix-run/react"
-import type { RecapPageCard } from "~/server/recap/model"
+import { type RecapPageCard, peopleWords } from "~/server/recap/model"
 import type { Card as BadgeCard } from "~/server/badges/view"
 import { BadgeMark } from "~/ui/badges/BadgeMark"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
@@ -422,7 +422,7 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 						) : (
 							<>
 								<p className="rc-in text-xl font-bold" style={at(100)}>
-									{p.owner ? "Your taste twin this year" : "Their taste twin this year"}
+									{peopleWords(c.people.percent, c.people.shared, p.owner).heading}
 								</p>
 								<span
 									className="rc-pop mt-5 grid size-24 place-items-center rounded-full text-5xl font-black"
@@ -437,7 +437,7 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 									@{p.twin?.handle}
 								</p>
 								<p className="rc-in mt-4 max-w-xs text-lg font-bold" style={at(1300)}>
-									{c.people.percent}% match over {c.people.shared} titles scored by both.
+									{peopleWords(c.people.percent, c.people.shared, p.owner).line}
 									{c.people.together &&
 										t(c.people.together.key) &&
 										` ${t(c.people.together.key)?.title} was the one most of you saw: ${p.owner ? "you" : `@${p.handle}`} and ${c.people.together.count - 1} ${c.people.together.count === 2 ? "person" : "people"} ${p.owner ? "you follow" : "they follow"}.`}

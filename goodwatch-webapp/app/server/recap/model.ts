@@ -8,6 +8,7 @@ import {
 	isOptedOut,
 } from "../../domain/profile.ts"
 import { byHand } from "../../domain/hand-counted.ts"
+import { matchTier } from "../../domain/profile-taste.ts"
 
 /** The first recap is 2026's, opening 2027-01-01: earlier years lack the follows and member activity it tells. */
 export const FIRST_RECAP_YEAR = 2026
@@ -257,6 +258,22 @@ export function mostScoredTogether(
 		if (mine.has(s.key)) counts.set(s.key, (counts.get(s.key) ?? 1) + 1)
 	const best = topCount(counts)
 	return best ? { key: best[0], count: best[1] } : null
+}
+
+/**
+ * The people card's words: "taste twin" only at the Taste twins match level, otherwise the most similar taste among the
+ * people followed; the line gives the Member match, its level and the titles in common.
+ */
+export function peopleWords(percent: number, shared: number, owner: boolean) {
+	const tier = matchTier(percent)
+	const heading =
+		tier === "Taste twins"
+			? `${owner ? "Your" : "Their"} taste twin this year`
+			: `The most similar taste ${owner ? "you" : "they"} follow`
+	return {
+		heading,
+		line: `${percent}% match, ${tier}, over ${shared} ${shared === 1 ? "title" : "titles"} in common.`,
+	}
 }
 
 /**

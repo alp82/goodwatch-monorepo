@@ -6,6 +6,7 @@ import {
 	type RecapInput,
 	buildRecap,
 	mostScoredTogether,
+	peopleWords,
 	recapFor,
 	recapOpen,
 	recapReadable,
@@ -345,4 +346,17 @@ test("Share your year shows only when a signed-out visitor could open the recap,
 			?.canShare,
 		false,
 	)
+})
+
+test("the people card says taste twin only at the Taste twins match level", () => {
+	assert.deepEqual(peopleWords(93, 40, true), {
+		heading: "Your taste twin this year",
+		line: "93% match, Taste twins, over 40 titles in common.",
+	})
+	assert.equal(peopleWords(90, 12, false).heading, "Their taste twin this year")
+	assert.deepEqual(peopleWords(82, 1, true), {
+		heading: "The most similar taste you follow",
+		line: "82% match, Like-minded, over 1 title in common.",
+	})
+	assert.equal(peopleWords(50, 9, false).heading, "The most similar taste they follow")
 })
