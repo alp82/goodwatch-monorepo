@@ -81,12 +81,13 @@ export async function roomVisit(
 	if (!store) return
 	// The room service already authenticated the invite and seat. Never store the invite credential.
 	const id = "room:" + room + ":" + seat
-	try {
-		if (linked) await store.bind(id, linked, at)
-		else if (host) await store.land(id, host, "yepwatch", room, [], at)
-	} catch {
-		console.warn("Room attribution unavailable")
-	}
+	// Phones never wait on it, like the badge journal: a slow or refused write is swallowed.
+	const write = linked
+		? store.bind(id, linked, at)
+		: host
+			? store.land(id, host, "yepwatch", room, [], at)
+			: undefined
+	write?.catch(() => console.warn("Room attribution unavailable"))
 }
 
 type Member = {

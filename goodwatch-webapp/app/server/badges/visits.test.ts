@@ -7,6 +7,8 @@ import {
 	visitorCookie,
 	visitorId,
 	growth,
+	roomVisit,
+	installVisits,
 	DAILY_VISIT_CREDIT,
 	type Visit,
 } from "./visits.ts"
@@ -125,4 +127,11 @@ test("anonymous visitor credit is capped per owner and UTC day, so a scripted fa
 		farm("list", (i) => (i % 2 ? 5 : 6) * day + 1)["growth-shared-picks"],
 		DAILY_VISIT_CREDIT + 10,
 	)
+})
+test("a YepWatch room write never holds up the phone's admission or account link", async () => {
+	installVisits(() => new Promise(() => {}))
+	const raced = (p: Promise<unknown>) =>
+		Promise.race([p.then(() => "done"), new Promise((r) => setTimeout(() => r("blocked"), 50))])
+	assert.equal(await raced(roomVisit("room", "seat", 100, "host")), "done")
+	assert.equal(await raced(roomVisit("room", "seat", 200, undefined, "member")), "done")
 })
