@@ -10,6 +10,29 @@ type ExportData = {
 	wishlist: unknown[]
 	lists: unknown[]
 }
+/** Each export reads the member's whole library; a few a minute and a few dozen a day cover every real use. */
+export const EXPORT_WINDOWS = [
+	{ limit: 3, seconds: 60 },
+	{ limit: 30, seconds: 86400 },
+]
+type ExportLimiter = {
+	take: (
+		name: string,
+		member: string,
+		windows: typeof EXPORT_WINDOWS,
+	) => Promise<{ allowed: true } | { allowed: false; retryAfterSeconds: number }>
+}
+export async function refuseExport(limiter: ExportLimiter, member: string) {
+	const verdict = await limiter.take("export", member, EXPORT_WINDOWS)
+	if (verdict.allowed) return null
+	return new Response(null, {
+		status: 429,
+		headers: {
+			"Retry-After": String(verdict.retryAfterSeconds),
+			"Cache-Control": "private, no-store",
+		},
+	})
+}
 export const exportKey = (t: ExportTitle) =>
 	t.media_type + ":" + canonicalTitleId(t.media_type, t.tmdb_id)
 

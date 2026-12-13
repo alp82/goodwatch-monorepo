@@ -3,13 +3,16 @@ import { getUserIdFromRequest } from "~/utils/auth"
 import { query } from "~/utils/crate"
 import { record } from "~/server/badges/record.server"
 import { classify, type Change } from "~/server/badges/activity"
-import { completeExport, exportKey, type ExportTitle } from "~/server/badges/export"
+import { completeExport, exportKey, refuseExport, type ExportTitle } from "~/server/badges/export"
+import { rateLimiter } from "~/server/rate-limit.server"
 
 export async function action({ request }: ActionFunctionArgs) {
 	if (request.method !== "POST" || request.headers.get("X-GoodWatch-Action") !== "1")
 		return new Response(null, { status: 400 })
 	const user = await getUserIdFromRequest({ request, fresh: true })
 	if (!user) return new Response(null, { status: 401 })
+	const refused = await refuseExport(rateLimiter, user)
+	if (refused) return refused
 	const read = <T extends {}>(sql: string) => query<T>(sql + " LIMIT 1000000", [user])
 	const [events, imports] = await Promise.all([
 		read<{ payload: string }>(

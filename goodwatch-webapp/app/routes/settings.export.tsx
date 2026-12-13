@@ -2,6 +2,7 @@ import type { MetaFunction } from "@remix-run/node"
 import { useState } from "react"
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline"
 import { SettingsPage } from "~/ui/settings/SettingsPage"
+import { PrimaryButton } from "~/ui/button/PrimaryButton"
 export { pageHeaders as headers } from "~/utils/headers"
 export const meta: MetaFunction = () => [
 	{ title: "Export | Settings | GoodWatch" },
@@ -9,7 +10,7 @@ export const meta: MetaFunction = () => [
 ]
 
 export default function SettingsExport() {
-	const [state, setState] = useState<"ready" | "loading" | "failed" | "saved">("ready")
+	const [state, setState] = useState<"ready" | "loading" | "failed" | "busy" | "saved">("ready")
 	async function download() {
 		setState("loading")
 		try {
@@ -17,6 +18,7 @@ export default function SettingsExport() {
 				method: "POST",
 				headers: { "X-GoodWatch-Action": "1" },
 			})
+			if (response.status === 429) return setState("busy")
 			if (!response.ok || !response.headers.get("Content-Type")?.includes("application/json"))
 				throw new Error()
 			const url = URL.createObjectURL(await response.blob())
@@ -41,19 +43,23 @@ export default function SettingsExport() {
 				<p className="mt-3 text-sm text-gray-400">
 					The file includes private lists. Keep it somewhere safe.
 				</p>
-				<button
-					type="button"
+				<PrimaryButton
+					variant="pill"
 					disabled={state === "loading"}
 					onClick={download}
-					className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-bold text-gray-950 hover:bg-amber-300 disabled:opacity-60"
+					className="mt-5 inline-flex min-h-11 items-center gap-2 px-5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 disabled:opacity-60"
 				>
 					<ArrowDownTrayIcon className="size-5" aria-hidden />
 					{state === "loading" ? "Preparing file…" : "Download JSON"}
-				</button>
+				</PrimaryButton>
 				<output className="block text-sm text-gray-300">
 					{state === "failed" ? (
 						<span className="block mt-3 text-red-300">
 							Couldn’t download your file. Check that you’re signed in and try again.
+						</span>
+					) : state === "busy" ? (
+						<span className="block mt-3 text-red-300">
+							You’ve downloaded several copies just now. Try again in a few minutes.
 						</span>
 					) : state === "saved" ? (
 						<span className="block mt-3">
