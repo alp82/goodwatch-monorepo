@@ -6,7 +6,10 @@ import {
 	centurionOf,
 	criticsOf,
 	decadeOf,
+	budgetOf,
+	cheapGemOf,
 	fastOf,
+	flopOf,
 	firstSentence,
 	tropeCandidates,
 	gemOf,
@@ -418,4 +421,66 @@ test("anime shows with 5+ anime titles that are at least a tenth of the year", (
 		(i) => ({ anime: i < 5 }),
 	)
 	assert.equal(animeOf(few.scores, few.facts), null)
+})
+
+test("filmmaking you watched: the budgets of 5+ films with a real budget ($10,000+), the 3 priciest shown", () => {
+	const b = many(
+		7,
+		() => 7,
+		(i) => ({ budget: [200e6, 5e6, 2, 0, 30e6, 1e6, 90e6][i] }),
+	)
+	const out = budgetOf(b.scores, b.facts)
+	assert.equal(out?.total, 326e6)
+	assert.equal(out?.films, 5)
+	assert.deepEqual(out?.keys, ["movie:0", "movie:6", "movie:4"])
+	// Shows have no budgets; fewer than 5 films with one is too thin.
+	const thin = many(
+		4,
+		() => 7,
+		() => ({ budget: 50e6 }),
+	)
+	assert.equal(budgetOf(thin.scores, thin.facts), null)
+	const shows = b.scores.map((s) => ({ ...s, key: s.key.replace("movie", "show") }))
+	assert.equal(
+		budgetOf(shows, new Map([...b.facts].map(([k, v]) => [k.replace("movie", "show"), v]))),
+		null,
+	)
+})
+
+test("the cheapest gem is the lowest real budget under $5 million among the 8+ films", () => {
+	const g = many(
+		5,
+		(i) => [9, 8, 7, 10, 8][i],
+		(i) => ({ budget: [3e6, 250_000, 15_000, 900, 60e6][i] }),
+	)
+	// movie:2 is cheaper but scored 7; movie:3's $900 is no real budget.
+	assert.deepEqual(cheapGemOf(g.scores, g.facts), { key: "movie:1", budget: 250_000, score: 8 })
+	const pricey = many(
+		3,
+		() => 9,
+		() => ({ budget: 40e6 }),
+	)
+	assert.equal(cheapGemOf(pricey.scores, pricey.facts), null)
+})
+
+test("the flop you loved: an 8+ film that earned back under half of a $5 million+ budget", () => {
+	const f = many(
+		4,
+		(i) => [9, 8, 6, 10][i],
+		(i) =>
+			[
+				{ budget: 100e6, revenue: 30e6 },
+				{ budget: 20e6, revenue: 2e6 },
+				{ budget: 50e6, revenue: 1e6 },
+				{ budget: 10e6, revenue: 50_000 },
+			][i],
+	)
+	// movie:3's revenue is below any real box office figure; movie:2 scored 6.
+	assert.deepEqual(flopOf(f.scores, f.facts), { key: "movie:1", score: 8, share: 10 })
+	const hits = many(
+		3,
+		() => 9,
+		() => ({ budget: 10e6, revenue: 40e6 }),
+	)
+	assert.equal(flopOf(hits.scores, hits.facts), null)
 })

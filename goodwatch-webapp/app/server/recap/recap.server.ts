@@ -96,6 +96,8 @@ type MoreFacts = Pick<
 	| "anime"
 	| "moods"
 	| "episodes"
+	| "budget"
+	| "revenue"
 >
 
 /** The fun facts' catalog facts (fun-facts.ts), read only for the year's titles: the moods need each title analysis. */
@@ -121,10 +123,12 @@ async function moreFactsOf(keys: string[]) {
 				imdb_votes: number | null
 				is_anime: boolean | null
 				episodes: number | null
+				budget: number | null
+				revenue: number | null
 				genres: string[] | null
 				fingerprint_scores: Record<string, number | null> | null
 			}>(
-				`SELECT tmdb_id,${type === "movie" ? "release_date" : "first_air_date"} AS released,${type === "movie" ? "runtime" : "NULL"} AS runtime,original_language_code AS language,goodwatch_overall_score_normalized_percent AS everyone,goodwatch_overall_score_voting_count AS everyone_votes,goodwatch_official_score_normalized_percent AS critics,goodwatch_user_score_normalized_percent AS audience,goodwatch_official_score_review_count AS critic_reviews,goodwatch_user_score_rating_count AS audience_votes,imdb_user_score_rating_count AS imdb_votes,is_anime,${type === "show" ? "number_of_episodes" : "NULL"} AS episodes,genres,fingerprint_scores FROM doc."${type}" WHERE tmdb_id IN (${batch.map(() => "?")}) LIMIT 200`,
+				`SELECT tmdb_id,${type === "movie" ? "release_date" : "first_air_date"} AS released,${type === "movie" ? "runtime" : "NULL"} AS runtime,original_language_code AS language,goodwatch_overall_score_normalized_percent AS everyone,goodwatch_overall_score_voting_count AS everyone_votes,goodwatch_official_score_normalized_percent AS critics,goodwatch_user_score_normalized_percent AS audience,goodwatch_official_score_review_count AS critic_reviews,goodwatch_user_score_rating_count AS audience_votes,imdb_user_score_rating_count AS imdb_votes,is_anime,${type === "show" ? "number_of_episodes" : "NULL"} AS episodes,${type === "movie" ? "budget,revenue" : "NULL AS budget,NULL AS revenue"},genres,fingerprint_scores FROM doc."${type}" WHERE tmdb_id IN (${batch.map(() => "?")}) LIMIT 200`,
 				batch,
 			)
 			for (const r of rows)
@@ -142,6 +146,8 @@ async function moreFactsOf(keys: string[]) {
 					anime: !!r.is_anime,
 					moods: titleMoods(r.fingerprint_scores, r.genres) as MoodKey[],
 					episodes: r.episodes,
+					budget: r.budget == null ? null : Number(r.budget),
+					revenue: r.revenue == null ? null : Number(r.revenue),
 				})
 		}
 	}
@@ -476,12 +482,14 @@ export async function displayed(view: { cards: RecapCard[]; canShare: boolean })
 		if (
 			c.kind === "hotTake" ||
 			c.kind === "fast" ||
+			c.kind === "cheapGem" ||
+			c.kind === "flop" ||
 			c.kind === "gem" ||
 			c.kind === "onlyTen" ||
 			c.kind === "centurion"
 		)
 			keys.add(c.fact.key)
-		if (c.kind === "trope" || c.kind === "anime" || c.kind === "again")
+		if (c.kind === "trope" || c.kind === "anime" || c.kind === "again" || c.kind === "budget")
 			c.fact.keys.forEach((k) => keys.add(k))
 		if (c.kind === "runtime") keys.add(c.fact.short.key).add(c.fact.long.key)
 		if (c.kind === "critics") keys.add(c.fact.example.key)

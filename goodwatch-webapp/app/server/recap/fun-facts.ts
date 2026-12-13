@@ -354,3 +354,53 @@ export function animeOf(mine: Score[], facts: Facts) {
 			.map((s) => s.key),
 	}
 }
+
+/** TMDB budgets under this are typos ("2" for 2 million), not budgets. */
+const REAL_BUDGET = 10_000
+/** A box office under this is a missing figure, not a result. */
+const REAL_REVENUE = 100_000
+const films = (mine: Score[], facts: Facts) =>
+	mine.flatMap((s) => {
+		const f = facts.get(s.key)
+		return s.key.startsWith("movie:") && f?.budget != null && f.budget >= REAL_BUDGET
+			? [{ ...s, budget: f.budget, revenue: f.revenue ?? null }]
+			: []
+	})
+
+/** The filmmaking the member watched: the summed budgets of 5+ films with a real budget, and the 3 priciest. */
+export function budgetOf(mine: Score[], facts: Facts) {
+	const list = films(mine, facts)
+	if (list.length < 5) return null
+	return {
+		total: list.reduce((sum, f) => sum + f.budget, 0),
+		films: list.length,
+		keys: [...list]
+			.sort((a, b) => b.budget - a.budget || a.key.localeCompare(b.key))
+			.slice(0, 3)
+			.map((f) => f.key),
+	}
+}
+
+/** The cheapest gem: the 8+ film with the lowest real budget, under $5 million. */
+export function cheapGemOf(mine: Score[], facts: Facts) {
+	const gem = films(mine, facts)
+		.filter((f) => f.score >= 8 && f.budget < 5_000_000)
+		.sort((a, b) => a.budget - b.budget || b.score - a.score || a.key.localeCompare(b.key))[0]
+	return gem ? { key: gem.key, budget: gem.budget, score: gem.score } : null
+}
+
+/** The flop you loved: the 8+ film that earned back the smallest part of a $5 million+ budget, under half of it. */
+export function flopOf(mine: Score[], facts: Facts) {
+	const flop = films(mine, facts)
+		.flatMap((f) =>
+			f.score >= 8 &&
+			f.budget >= 5_000_000 &&
+			f.revenue != null &&
+			f.revenue >= REAL_REVENUE &&
+			f.revenue < f.budget / 2
+				? [{ ...f, ratio: f.revenue / f.budget }]
+				: [],
+		)
+		.sort((a, b) => a.ratio - b.ratio || a.key.localeCompare(b.key))[0]
+	return flop ? { key: flop.key, score: flop.score, share: Math.round(flop.ratio * 100) } : null
+}

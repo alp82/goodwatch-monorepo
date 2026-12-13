@@ -24,7 +24,10 @@ import {
 	personalityOf,
 	runtimeOf,
 	streakOf,
+	budgetOf,
+	cheapGemOf,
 	fastOf,
+	flopOf,
 	tropeOf,
 } from "./fun-facts.ts"
 
@@ -80,6 +83,9 @@ export type TitleFact = {
 	moods?: MoodKey[]
 	/** A show's episode count. */
 	episodes?: number | null
+	/** A film's budget and worldwide box office in US dollars (TMDB), when known. */
+	budget?: number | null
+	revenue?: number | null
 }
 
 /** A dated watch, imports already left out. `origin` "seen" is a one-press Seen; `ep` is "1x3" for an episode. */
@@ -157,7 +163,7 @@ export interface RecapInput {
 }
 
 /** The stored recap's shape version: a stored value of another version is counted again (and never stored over). */
-export const RECAP_VERSION = 3
+export const RECAP_VERSION = 4
 
 /** What is stored on first open (user_setting `recap:<year>`) and never recomputed. Keys only; titles resolve on view. */
 export interface RecapData {
@@ -192,6 +198,9 @@ export interface RecapData {
 	critics: ReturnType<typeof criticsOf>
 	moods: ReturnType<typeof moodsOf>
 	anime: ReturnType<typeof animeOf>
+	budget: ReturnType<typeof budgetOf>
+	cheapGem: ReturnType<typeof cheapGemOf>
+	flop: ReturnType<typeof flopOf>
 }
 
 function topCount(counts: Map<string, number>) {
@@ -329,6 +338,9 @@ export function buildRecap(input: RecapInput): RecapData {
 		critics: criticsOf(mine, input.facts),
 		moods: moodsOf(mine, input.facts),
 		anime: animeOf(mine, input.facts),
+		budget: budgetOf(mine, input.facts),
+		cheapGem: cheapGemOf(mine, input.facts),
+		flop: flopOf(mine, input.facts),
 	}
 }
 
@@ -374,6 +386,9 @@ export const FACT_KINDS = [
 	"critics",
 	"moods",
 	"anime",
+	"budget",
+	"cheapGem",
+	"flop",
 ] as const
 export type FactKind = (typeof FACT_KINDS)[number]
 export type FactCard = { [K in FactKind]: { kind: K; fact: NonNullable<RecapData[K]> } }[FactKind]
@@ -517,6 +532,9 @@ export function recapFor(
 		data.back && { kind: "back", back: data.back },
 		passport,
 		fact("runtime"),
+		fact("budget"),
+		fact("cheapGem"),
+		fact("flop"),
 		fact("personality"),
 		fact("critics"),
 		fact("hotTake"),

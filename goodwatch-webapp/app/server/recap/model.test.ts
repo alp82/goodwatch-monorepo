@@ -418,6 +418,8 @@ function rich(): RecapInput {
 				released: Date.UTC(2026, i % 12, 1),
 				anime: i % 3 === 0,
 				moods: ([["funny"], ["dark", "tense"], ["feelgood"]] as const)[i % 3].slice(),
+				budget: (i + 1) * 1e6,
+				revenue: i % 5 === 0 ? (i + 1) * 2e5 : (i + 1) * 3e6,
 			},
 		]),
 	)
@@ -458,6 +460,9 @@ test("every fun fact has its place in the story, and secret cards are the rare o
 			"back",
 			"passport",
 			"runtime",
+			"budget",
+			"cheapGem",
+			"flop",
 			"personality",
 			"critics",
 			"hotTake",
@@ -505,7 +510,7 @@ test("the saved recap stays far under CrateDB's 32 KB text limit", () => {
 })
 
 test("a recap is built in the version the loader reads back from storage", () => {
-	assert.equal(RECAP_VERSION, 3)
+	assert.equal(RECAP_VERSION, 4)
 	assert.equal(buildRecap(input()).v, RECAP_VERSION)
 })
 

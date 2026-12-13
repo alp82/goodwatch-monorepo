@@ -16,7 +16,7 @@ import { designByKey } from "~/ui/share-card/designs"
 import { type CardTitle, THEMES } from "~/ui/share-card/model"
 import { CardFonts, ScaledCard } from "~/ui/share-card/ScaledCard"
 import { factSlide, isFactCard } from "./FactSlides"
-import { Art, BIG, Count, HEAD, type RecapTitle, type Slide, at, list, region } from "./story-parts"
+import { Art, BIG, Count, HEAD, type RecapTitle, type Slide, at } from "./story-parts"
 
 const STYLES = `
 .rc-in { opacity: 0; animation: rc-in .75s cubic-bezier(.16,1,.3,1) both; animation-delay: var(--d, 0ms); }
@@ -62,8 +62,7 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 	return p.cards.map((c): Slide => {
 		if (isFactCard(c)) return factSlide(c, { handle: p.handle, owner: p.owner, titles: p.titles })
 		switch (c.kind) {
-			case "titles": {
-				const hours = c.minutes == null ? null : Math.round(c.minutes / 60)
+			case "titles":
 				return {
 					key: c.kind,
 					theme: "acid",
@@ -71,7 +70,7 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 					body: (
 						<>
 							<p className="rc-in text-lg font-bold" style={at(100)}>
-								@{p.handle} · {p.year} on GoodWatch
+								@{p.handle}'s {p.year}
 							</p>
 							<p className={`rc-in mt-auto ${HEAD}`} style={at(250)}>
 								{you} saw
@@ -82,34 +81,31 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 							<p className={`rc-in ${HEAD}`} style={at(650)}>
 								{c.scored === 1 ? "title." : "titles."}
 							</p>
-							{hours != null && hours > 0 && (
-								<p className="rc-in mt-8 max-w-xs text-xl font-bold" style={at(1700)}>
-									{hours.toLocaleString("en-US")} {hours === 1 ? "hour" : "hours"} watched
-									{hours >= 48 ? `, about ${Math.round(hours / 24)} full days` : ""}.
-								</p>
-							)}
 							<p className="rc-in mt-auto text-sm opacity-70" style={at(1400)}>
 								Tap to go on. Hold to pause.
 							</p>
 						</>
 					),
 				}
-			}
 			case "months": {
 				const max = Math.max(...c.months)
 				const peak = c.months.indexOf(max)
+				const name = MONTH_NAMES[peak]
 				return {
 					key: c.kind,
 					theme: "ember",
 					body: (
 						<>
-							<p className={`rc-in ${HEAD}`} style={at(100)}>
-								{MONTH_NAMES[peak]} was {your} peak
+							<p className="rc-in text-xl font-bold" style={at(100)}>
+								{Your} busiest month
 							</p>
-							<p className="rc-in mt-2 text-xl font-bold opacity-80" style={at(300)}>
-								{max} {max === 1 ? "title" : "titles"} in one month
+							<p
+								className={`rc-pop mt-2 ${name.length > 6 ? "text-[clamp(3.5rem,17vw,6rem)]" : "text-[clamp(5rem,26vw,8.5rem)]"} ${BIG}`}
+								style={at(300)}
+							>
+								{name}
 							</p>
-							<ol className="mt-auto mb-6 grid h-[38%] grid-cols-12 items-end gap-1.5">
+							<ol className="mt-auto mb-6 grid h-[38%] grid-cols-12 items-end gap-1.5" aria-hidden>
 								{c.months.map((n, i) => (
 									<li key={MONTH_NAMES[i]} className="flex h-full flex-col justify-end gap-1">
 										<span
@@ -148,12 +144,6 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 							>
 								{c.genre.name}
 							</p>
-							<p className="rc-in mt-3 text-xl font-bold" style={at(900)}>
-								{c.genre.count} titles
-								{c.genre.last && c.genre.last < c.genre.count
-									? `, up from ${c.genre.last} last year.`
-									: " this year."}
-							</p>
 							<div className="relative mt-auto mb-4 h-[34%]">
 								{c.genre.keys.map((k, i) => (
 									<Art
@@ -161,7 +151,7 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 										title={t(k)}
 										w={120}
 										className="rc-slide absolute bottom-0"
-										style={at(1200 + i * 180, {
+										style={at(900 + i * 180, {
 											left: `${8 + i * 26}%`,
 											"--r": `${(i - 1) * 7}deg`,
 										} as CSSProperties)}
@@ -173,10 +163,6 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 				}
 			case "back": {
 				const oldest = t(c.back.oldest.key)
-				const firsts = [
-					...c.back.decades.slice(0, 2).map((d) => `the ${d}s`),
-					...c.back.countries.slice(0, 2).map(region),
-				]
 				return {
 					key: c.kind,
 					theme: "ice",
@@ -188,16 +174,15 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 							<p className={`rc-in mt-2 text-[clamp(5.5rem,34vw,11rem)] ${BIG}`} style={at(200)}>
 								<Count from={p.year} to={c.back.oldest.year} ms={1800} delay={300} year />
 							</p>
-							<div className="mt-6 flex items-end gap-4">
+							<div className="mt-auto flex items-end gap-4">
 								<Art
 									title={oldest}
-									w={130}
+									w={140}
 									className="rc-slide"
-									style={at(1700, { "--r": "-4deg" } as CSSProperties)}
+									style={at(1500, { "--r": "-4deg" } as CSSProperties)}
 								/>
-								<p className="rc-in max-w-[13rem] pb-2 text-lg font-bold" style={at(2100)}>
-									{oldest ? `${oldest.title}, ${your} oldest.` : `${Your} oldest title.`}
-									{firsts.length > 0 && ` And ${your} first from ${list(firsts)}.`}
+								<p className="rc-in max-w-[13rem] pb-2 text-xl font-bold" style={at(1900)}>
+									{oldest ? `${oldest.title}. ${Your} oldest.` : `${Your} oldest title.`}
 								</p>
 							</div>
 						</>
@@ -222,12 +207,15 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 									style={at(300, { transform: "rotate(-3deg)" })}
 								/>
 							</div>
-							<p className={`rc-in mt-8 text-[clamp(1.6rem,7.5vw,2.5rem)] ${BIG}`} style={at(1100)}>
-								GoodWatch said {c.surprise.match}% match.
+							<p
+								className={`rc-in mt-auto text-[clamp(2.75rem,13vw,4.5rem)] ${BIG}`}
+								style={at(1000)}
+							>
+								Not {your} usual.
 							</p>
 							<p
-								className={`rc-pop mt-2 text-[clamp(2.25rem,11vw,3.5rem)] ${BIG}`}
-								style={at(1900)}
+								className={`rc-pop mb-2 text-[clamp(2.75rem,13vw,4.5rem)] ${BIG}`}
+								style={at(1600)}
 							>
 								{p.owner ? "You gave it" : "They gave it"} a {c.surprise.score}.
 							</p>
@@ -280,13 +268,13 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 					body: (
 						<>
 							<p className="rc-in text-xl font-bold" style={at(100)}>
-								{you} saw through
+								{you} saw
 							</p>
 							<p className={`rc-pop text-[clamp(6rem,36vw,11rem)] ${BIG}`} style={at(250)}>
 								<Count to={c.count} />
 							</p>
 							<p className={`rc-in ${HEAD}`} style={at(500)}>
-								{c.count === 1 ? "show" : "shows"}, to the last aired episode.
+								{c.count === 1 ? "show" : "shows"} to the very end.
 							</p>
 							<div className="relative mt-auto mb-4 h-[30%]">
 								{c.keys.slice(0, 4).map((k, i) => (
@@ -295,7 +283,7 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 										title={t(k)}
 										w={104}
 										className="rc-slide absolute bottom-0"
-										style={at(1100 + i * 160, {
+										style={at(1000 + i * 160, {
 											left: `${4 + i * 22}%`,
 											"--r": `${(i - 1.5) * 5}deg`,
 										} as CSSProperties)}
@@ -316,11 +304,11 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 								<p className="rc-in text-xl font-bold" style={at(100)}>
 									You watched solo this year
 								</p>
-								<p className={`rc-pop mt-3 text-[clamp(3rem,15vw,5rem)] ${BIG}`} style={at(300)}>
+								<p
+									className={`rc-pop my-auto text-[clamp(3.25rem,16vw,5.5rem)] ${BIG}`}
+									style={at(300)}
+								>
 									Next year, bring your people.
-								</p>
-								<p className="rc-in mt-6 max-w-xs text-lg font-bold" style={at(1100)}>
-									Follow members with similar taste, and your recap shows what you watched together.
 								</p>
 							</>
 						) : (
@@ -328,24 +316,20 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 								<p className="rc-in text-xl font-bold" style={at(100)}>
 									{peopleWords(c.people.percent, c.people.shared, p.owner).heading}
 								</p>
-								<span
-									className="rc-pop mt-5 grid size-24 place-items-center rounded-full text-5xl font-black"
-									style={at(300, { background: "var(--fg)", color: "var(--bg)" })}
-								>
-									{(p.twin?.handle ?? "?")[0]?.toUpperCase()}
-								</span>
-								<p
-									className={`rc-in mt-4 text-[clamp(2.25rem,11vw,3.5rem)] break-all ${BIG}`}
-									style={at(700)}
-								>
-									@{p.twin?.handle}
-								</p>
-								<p className="rc-in mt-4 max-w-xs text-lg font-bold" style={at(1300)}>
-									{peopleWords(c.people.percent, c.people.shared, p.owner).line}
-									{c.people.together &&
-										t(c.people.together.key) &&
-										` ${t(c.people.together.key)?.title} was the one most of you saw: ${p.owner ? "you" : `@${p.handle}`} and ${c.people.together.count - 1} ${c.people.together.count === 2 ? "person" : "people"} ${p.owner ? "you follow" : "they follow"}.`}
-								</p>
+								<div className="my-auto">
+									<span
+										className="rc-pop grid size-28 place-items-center rounded-full text-6xl font-black"
+										style={at(300, { background: "var(--fg)", color: "var(--bg)" })}
+									>
+										{(p.twin?.handle ?? "?")[0]?.toUpperCase()}
+									</span>
+									<p
+										className={`rc-in mt-5 text-[clamp(2.5rem,12vw,4rem)] break-all ${BIG}`}
+										style={at(700)}
+									>
+										@{p.twin?.handle}
+									</p>
+								</div>
 							</>
 						),
 				}
@@ -362,29 +346,20 @@ function slides(p: RecapStoryProps, share: ReactNode): Slide[] {
 							<p className={`rc-pop text-[clamp(3.25rem,18vw,6rem)] ${BIG}`} style={at(250)}>
 								{steps} badge {steps === 1 ? "step" : "steps"}
 							</p>
-							{c.badges.length > 1 && (
-								<p className="rc-in mt-2 text-lg font-bold opacity-80" style={at(600)}>
-									across {c.badges.length} badges
-								</p>
-							)}
-							<ul className="mt-8 grid grid-cols-3 gap-x-2 gap-y-5">
+							<ul
+								className={`mt-auto mb-2 ${p.marks.length <= 2 ? "flex justify-center gap-10" : "grid grid-cols-3 gap-x-2 gap-y-5"}`}
+							>
 								{p.marks.slice(0, 9).map((m, i) => (
 									<li
 										key={m.id + m.step}
 										className="rc-pop flex flex-col items-center gap-1.5 text-center"
-										style={at(900 + i * 140)}
+										style={at(700 + i * 140)}
 									>
-										<BadgeMark item={m} size={64} />
+										<BadgeMark item={m} size={p.marks.length <= 2 ? 112 : 64} />
 										<span className="text-xs leading-tight font-bold">{m.name}</span>
-										<span className="text-[11px] leading-tight opacity-70">{m.stepText}</span>
 									</li>
 								))}
 							</ul>
-							{p.marks.length > 9 && (
-								<p className="rc-in mt-4 text-sm font-bold opacity-80" style={at(2400)}>
-									And {p.marks.length - 9} more.
-								</p>
-							)}
 						</>
 					),
 				}
