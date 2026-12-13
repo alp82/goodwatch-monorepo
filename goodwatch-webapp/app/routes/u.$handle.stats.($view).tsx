@@ -155,7 +155,9 @@ export default function ProfileStatsTab() {
 				part="taste"
 				title="Stats"
 				line={
-					taste?.status === "ready" ? `${taste.counted.toLocaleString("en-US")} scores` : undefined
+					taste?.status === "ready" && seesPart(shell, "scores")
+						? `${taste.counted.toLocaleString("en-US")} scores`
+						: undefined
 				}
 			>
 				{taste && <StatsPage shell={shell} taste={taste} stats={stats} compare={compare} />}

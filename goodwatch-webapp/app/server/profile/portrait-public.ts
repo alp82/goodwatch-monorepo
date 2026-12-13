@@ -61,8 +61,26 @@ export function publicView<V extends SidesView | EveryoneView | FingerprintView>
 				})),
 			})),
 		} as V
+	// Without Scores, nothing measured from them: the rows, the agreement and its headline, the mean gap (with the public GoodWatch
+	// average it gives their average score back), the gap bars and how many scores were counted.
 	if (view.tab === "everyone")
-		return { ...view, titles, ...(scores ? {} : { higher: [], lower: [] }) } as V
+		return {
+			...view,
+			titles,
+			...(scores
+				? {}
+				: {
+						headline: "",
+						higher: [],
+						lower: [],
+						agreement: 0,
+						offset: 0,
+						counted: 0,
+						attributes: [],
+						genres: [],
+						gapGroups: { genres: [], traits: [] },
+					}),
+		} as V
 	// The defining titles are for the subject's own Taste page; the profile shows the carriers.
 	return {
 		...view,

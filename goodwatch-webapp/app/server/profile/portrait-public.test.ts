@@ -116,3 +116,33 @@ test("private history removes posters and every title key from public sides and 
 	assert.deepEqual(print.attributes[0].against, [])
 	assert.equal(print.attributes[0].exception, null)
 })
+
+test("without the owner's scores, nothing measured from them leaves the everyone view", () => {
+	const gap = { key: "drama", label: "Drama", delta: 25 }
+	const everyone = {
+		tab: "everyone",
+		status: "ready",
+		subject: { kind: "member", rated: 50, usual: 7 },
+		titles: {},
+		headline: "You mostly agree with everyone",
+		agreement: 0.62,
+		offset: 8,
+		counted: 50,
+		higher: [],
+		lower: [],
+		attributes: [gap],
+		genres: [gap],
+		gapGroups: { genres: [gap], traits: [gap] },
+	} as unknown as EveryoneView
+	const hidden = publicView(everyone, false)
+	assert.equal(hidden.headline, "")
+	assert.equal(hidden.agreement, 0)
+	assert.equal(hidden.offset, 0)
+	assert.equal(hidden.counted, 0)
+	assert.deepEqual(hidden.attributes, [])
+	assert.deepEqual(hidden.genres, [])
+	assert.deepEqual(hidden.gapGroups, { genres: [], traits: [] })
+	const shown = publicView(everyone, true)
+	assert.equal(shown.offset, 8)
+	assert.equal(shown.genres.length, 1)
+})

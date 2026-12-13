@@ -139,7 +139,8 @@ export function buildProfileTaste(
 	return {
 		status: fingerprint.status,
 		usual: scores ? fingerprint.subject.usual : null,
-		counted: fingerprint.subject.rated,
+		// How many titles they scored is part of their Scores.
+		counted: scores ? fingerprint.subject.rated : 0,
 		identity: fingerprint.identity,
 		line: fingerprint.line,
 		seek: fingerprint.seek,
