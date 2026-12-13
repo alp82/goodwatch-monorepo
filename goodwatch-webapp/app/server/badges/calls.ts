@@ -1,0 +1,70 @@
+import { classify, type Change, receipt } from "./activity.ts"
+import type { Counts } from "./rules.ts"
+type Score = Change & { maxVotes?: number | null; sources?: number }
+const title = (r: Change) => r.type + ":" + r.id
+function firstScores(rows: Score[], minimum: number) {
+	const seen = new Set<string>()
+	const quiet = new Set(
+		classify(rows)
+			.filter((r) => r.quiet)
+			.map(receipt),
+	)
+	return rows.filter((r) => {
+		if (r.kind || r.watch || r.part || !r.score || seen.has(title(r))) return false
+		seen.add(title(r))
+		return !r.previous && !quiet.has(receipt(r)) && r.score >= minimum
+	})
+}
+// One private ledger row per (picker, follower, canonical title). logged_at is the follower score time.
+export function calls(follower: string, since: number, picks: Score[], answers: Score[]): Change[] {
+	const byTitle = new Map(firstScores(picks, 8).map((p) => [title(p), p]))
+	return firstScores(answers, 6).flatMap(({ type, id, at }) => {
+		const p = byTitle.get(type + ":" + id)
+		if (!p || p.at >= at || since > at) return []
+		return [
+			{
+				kind: "call",
+				source: "follow",
+				token: follower,
+				type,
+				id,
+				at,
+				gem: !!p.sources && !!p.maxVotes && p.maxVotes > 0 && p.maxVotes < 10000,
+			},
+		]
+	})
+}
+export function callCounts(ledger: Change[], reverse: Change[]): Counts {
+	const followers = new Map<string, Set<string>>()
+	const people = new Set<string>(),
+		gems = new Set<string>(),
+		fans = new Set<string>()
+	for (const row of ledger) {
+		const k = title(row),
+			person = row.token!
+		const group = followers.get(k) ?? new Set<string>()
+		group.add(person)
+		followers.set(k, group)
+		people.add(person)
+		if (row.gem) {
+			gems.add(k)
+			fans.add(person)
+		}
+	}
+	const exchanges = new Set(
+		reverse
+			.filter((r) => ledger.some((l) => l.token === r.token && title(l) !== title(r)))
+			.map((r) => r.token),
+	)
+	const count = (have: number) => ({ have, titles: [] })
+	return {
+		"community-good-call": count(followers.size),
+		"community-trusted-taste": count(people.size),
+		"community-trading-picks": count(exchanges.size),
+		"community-gem-finder": count(gems.size),
+		"milestone-community-favorite": count(
+			Math.max(0, ...Array.from(followers.values(), (g) => g.size)),
+		),
+		"milestone-hidden-treasure": count(Number(gems.size >= 100 && fans.size >= 25)),
+	}
+}

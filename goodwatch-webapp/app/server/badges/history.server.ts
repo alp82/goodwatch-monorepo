@@ -1,3 +1,4 @@
+import { goodCalls } from "./calls.server"
 import { fixCounts, type CorrectionFact } from "./fixes"
 import { calendarFor, preferencesAt, featureCounts, serviceIds } from "./features"
 import { execute } from "~/utils/crate"
@@ -127,7 +128,14 @@ export async function history(
 		classified.filter((e) => e.quiet && e.watch).map((e) => e.type + ":" + e.id + ":" + e.at),
 	)
 	for (const e of classified) {
-		if (e.quiet || !e.kind || e.kind === "open" || e.kind === "feature" || e.kind === "fix")
+		if (
+			e.quiet ||
+			!e.kind ||
+			e.kind === "open" ||
+			e.kind === "feature" ||
+			e.kind === "fix" ||
+			e.kind === "call"
+		)
 			continue
 		const t = title(e.type + ":" + e.id)
 		;(t.actions ??= []).push(e)
@@ -300,6 +308,7 @@ export async function history(
 	}
 	Object.assign(
 		counts,
+		await goodCalls(user, actions, pending),
 		discoveryCounts(evidence, eligible, (at) => preferencesAt(changes, at, current).services),
 		featureCounts(eligible, [...titles.values()]),
 	)
