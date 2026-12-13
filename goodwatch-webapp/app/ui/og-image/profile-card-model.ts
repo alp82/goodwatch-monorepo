@@ -17,13 +17,13 @@ export const PROFILE_CARD_VIEWS = ["everyone", "sides"] as const
 export type ProfileCardView = (typeof PROFILE_CARD_VIEWS)[number]
 
 /** Every card path of a profile, for forgetting them all after a settings change. */
-export const profileCardPaths = (handle: string) => [
+export const profileCardPaths = (handle: string, now = Date.now()) => [
 	`/u/${handle}`,
 	...PROFILE_CARD_TABS.map((tab) => `/u/${handle}/${tab}`),
 	...PROFILE_CARD_VIEWS.map((view) => `/u/${handle}/stats/${view}`),
 	// Every open year recap (#821): its top-5 card goes too when the member changes who sees what.
 	...Array.from(
-		{ length: Math.max(0, new Date().getUTCFullYear() - FIRST_RECAP_YEAR) },
+		{ length: Math.max(0, new Date(now).getUTCFullYear() - FIRST_RECAP_YEAR) },
 		(_, i) => `/u/${handle}/recap/${FIRST_RECAP_YEAR + i}`,
 	),
 ]

@@ -9,8 +9,8 @@ import {
 } from "../../domain/profile.ts"
 import { byHand } from "../../domain/hand-counted.ts"
 
-/** Recaps start with GoodWatch's member scores; earlier years have none worth telling. */
-export const FIRST_RECAP_YEAR = 2023
+/** The first recap is 2026's, opening 2027-01-01: earlier years lack the follows and member activity it tells. */
+export const FIRST_RECAP_YEAR = 2026
 /** Fewer titles than this in a year get the short recap (titles, top 5, share). */
 export const SHORT_BELOW = 20
 /** The happy surprise: a match below 60% (the Outside your usual band) that got an 8 or more. */

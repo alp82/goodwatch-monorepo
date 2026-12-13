@@ -45,6 +45,9 @@ test("the recap opens on January 1 UTC for the whole previous year; local previe
 	assert.equal(recapOpen(2026, at("2026-12-13T00:00:00Z"), true), "preview")
 	assert.equal(recapOpen(2027, at("2026-12-13T00:00:00Z"), true), "closed")
 	assert.equal(recapOpen(Number.NaN, at("2027-06-01T00:00:00Z"), false), "closed")
+	// 2026 is the first recap: earlier years never open, previews included.
+	assert.equal(recapOpen(2025, at("2027-06-01T00:00:00Z"), false), "closed")
+	assert.equal(recapOpen(2025, at("2025-06-01T00:00:00Z"), true), "closed")
 })
 
 test("counts titles first scored in the year, leaving out imports, bulk minutes and other years", () => {

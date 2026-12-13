@@ -205,9 +205,18 @@ test("a profile's card paths: main, each tab, the two Stats tab sections and eac
 	assert.ok(paths.includes("/u/film_fan/stats/everyone"))
 	assert.ok(paths.includes("/u/film_fan/stats/sides"))
 	const recaps = paths.filter((p) => p.startsWith("/u/film_fan/recap/"))
-	assert.ok(recaps.includes(`/u/film_fan/recap/${new Date().getUTCFullYear() - 1}`))
-	assert.ok(!recaps.includes(`/u/film_fan/recap/${new Date().getUTCFullYear()}`))
 	assert.equal(paths.length, 1 + PROFILE_CARD_TABS.length + 2 + recaps.length)
+})
+
+test("the first recap card path appears on 2027-01-01, then one more each year", () => {
+	const recaps = (iso: string) =>
+		profileCardPaths("film_fan", Date.parse(iso)).filter((p) => p.includes("/recap/"))
+	assert.deepEqual(recaps("2026-12-31T23:59:59Z"), [])
+	assert.deepEqual(recaps("2027-01-01T00:00:00Z"), ["/u/film_fan/recap/2026"])
+	assert.deepEqual(recaps("2028-03-01T00:00:00Z"), [
+		"/u/film_fan/recap/2026",
+		"/u/film_fan/recap/2027",
+	])
 })
 
 test("the everyone card ranks by the plain gap between the two scores it shows", () => {
