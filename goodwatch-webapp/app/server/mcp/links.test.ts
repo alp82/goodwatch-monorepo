@@ -166,3 +166,20 @@ test("Similar taste links open the owner's section with and without a handle", (
 		assert.equal(data.page_url, origin + (handle ? "/u/ana" : "/taste") + "#similar-taste")
 	}
 })
+
+test("achievement links go through ordinary profile access with no closed-year link", () => {
+	const viewer = { kind: "member" as const, handle: "ana" }
+	assert.equal(
+		withPageLink(origin, "get_badges", {}, {}, viewer).page_url,
+		origin + "/u/ana/badges",
+	)
+	assert.equal(
+		withPageLink(origin, "get_recap", { year: 2026 }, {}, viewer).page_url,
+		origin + "/u/ana/recap/2026",
+	)
+	assert.equal(
+		withPageLink(origin, "get_recap", { year: 2026 }, { status: "closed" }, viewer).page_url,
+		undefined,
+	)
+	assert.equal(withPageLink(origin, "get_badges", {}, {}).page_url, undefined)
+})

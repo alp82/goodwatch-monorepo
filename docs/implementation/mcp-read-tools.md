@@ -26,6 +26,8 @@ Set `MCP_RESOURCE_URL` to the canonical external `/mcp` URL. The gate advertises
 | `get_show_progress` | `show-tracking.server.ts`, `tracking/storage.ts`, `tracking/machine.ts` | Stored status, current-pass progress, next episode, and paged watch records across passes |
 | `get_tonight` | `tonight.server.ts` | **Watch next**: one next episode, Wishlist choice or suggestion, linked to `/my-movies` or `/my-shows` |
 | `get_library` | `userData.server.ts`, `title-cards.server.ts` | Only the member's marked titles, including Not interested and ratings, with status/kind filtering, Wishlist `added_at` dates and native library sorts |
+| `get_badges` | `mcp/achievements.ts` | Your progress and steps, 20 badges per page by default. Every page includes all New steps. Reading leaves them New and keeps unearned secrets hidden. |
+| `get_recap` | `mcp/achievements.ts` | Your saved story cards for a required year from 2026, available January 1 UTC of the next year. Returns closed or not_saved without creating a snapshot. The website checks access to comparisons and shared pages on each visit. |
 | `get_similar_taste` | `community/similar-taste.server.ts` | First 20 matches on the member’s Taste page in web order, with tier, shared title count and profile link. Checks blocks and score visibility on every read. |
 | `get_taste` | `taste/index.server.ts`, `userData.server.ts` | Actual taste signal/leanings and member rating/Wishlist counts, with an explanation when the model is unavailable or evidence is insufficient |
 

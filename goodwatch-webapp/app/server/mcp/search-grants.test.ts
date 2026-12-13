@@ -103,3 +103,17 @@ test("every table MCP code writes is granted to the search roles or explained", 
 		"grant these to goodwatch_search, or explain why MCP never runs the write",
 	)
 })
+
+test("owner achievement reads stay inside the search role's doc DQL grant", () => {
+	const source = readFileSync(path.join(app, "server/mcp/achievements.ts"), "utf8")
+	const grants = readFileSync(
+		path.join(root, "goodwatch-webapp/scripts/mcp-features/scoped-grants.py"),
+		"utf8",
+	)
+	assert.match(grants, /GRANT DQL ON SCHEMA doc TO goodwatch_search/)
+	assert.deepEqual([...source.matchAll(/FROM doc\.(\w+)/g)].map((m) => m[1]).sort(), [
+		"user_badge",
+		"user_badge_step",
+		"user_setting",
+	])
+})

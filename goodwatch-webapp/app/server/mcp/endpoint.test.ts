@@ -265,6 +265,8 @@ test("A member sees separate catalog and personal read tools, with valid schemas
 			"get_library",
 			"get_taste",
 			"get_similar_taste",
+			"get_badges",
+			"get_recap",
 			"search_people",
 			"get_person",
 			"get_my_lists",
@@ -333,7 +335,7 @@ test(
 				limiter: unlimited,
 			})
 			const tools = (await result(await handle(rpc("tools/list")))).result.tools
-			assert.equal(tools.length, 26)
+			assert.equal(tools.length, 28)
 			assert.equal(
 				tools.find((tool: { name: string }) => tool.name === "search_titles").inputSchema.properties
 					.ranked.default,
@@ -392,7 +394,7 @@ test("Write scopes expose all writes with destructive hints except list creation
 		limiter: unlimited,
 	})
 	const listed = (await result(await handle(rpc("tools/list")))).result.tools
-	assert.equal(listed.length, 26)
+	assert.equal(listed.length, 28)
 	const writes = listed.filter(
 		(tool: { annotations: { readOnlyHint: boolean } }) => !tool.annotations.readOnlyHint,
 	)
@@ -620,7 +622,7 @@ test("All read and write descriptions omit answer-formatting commands and retain
 		limiter: unlimited,
 	})
 	const tools = (await result(await writeHandle(rpc("tools/list")))).result.tools
-	assert.equal(tools.length, 26)
+	assert.equal(tools.length, 28)
 	for (const tool of tools) {
 		assert.doesNotMatch(
 			tool.description,
@@ -988,4 +990,20 @@ test("Similar taste only accepts the signed-in member, never a requested handle"
 		),
 	)
 	assert.ok(reply.error || reply.result?.isError)
+})
+
+test("badge and recap tools reject account overrides", async () => {
+	const handle = createReadMcpHandler({ resource, authorization: verifier, limiter: unlimited })
+	for (const name of ["get_badges", "get_recap"])
+		for (const arg of [{ handle: "another" }, { user_id: "another" }]) {
+			const reply = await result(
+				await handle(
+					rpc("tools/call", {
+						name,
+						arguments: { ...(name === "get_recap" ? { year: 2026 } : {}), ...arg },
+					}),
+				),
+			)
+			assert.ok(reply.error || reply.result?.isError)
+		}
 })

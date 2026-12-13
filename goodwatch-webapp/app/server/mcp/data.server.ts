@@ -345,6 +345,10 @@ export async function readMemberTool(
 
 	if (name === "get_library")
 		return library(userId, await getUserData({ user_id: userId }), origin, args)
+	if (name === "get_badges" || name === "get_recap") {
+		const { query } = await import("../../utils/crate")
+		return (await import("./achievements.ts")).readAchievements(query, userId, name, args)
+	}
 	if (name === "get_similar_taste")
 		return (await import("./similar-taste.server.ts")).readSimilarTaste(userId, origin)
 	if (name === "get_taste") {

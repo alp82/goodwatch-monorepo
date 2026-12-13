@@ -49,6 +49,8 @@ export type ReadToolName =
 	| "get_library"
 	| "get_taste"
 	| "get_similar_taste"
+	| "get_badges"
+	| "get_recap"
 	| "search_people"
 	| "get_person"
 	| "get_my_lists"
@@ -246,6 +248,20 @@ export const readToolDefinitions: {
 		schema: z.object({}).strict(),
 	},
 	{
+		name: "get_badges",
+		title: "Get my badges",
+		description:
+			"Your badge steps, rarity, progress and unacknowledged New steps. New steps are listed across all pages. Reading leaves them New.",
+		schema: z.object(paging).strict(),
+	},
+	{
+		name: "get_recap",
+		title: "Get my saved year recap",
+		description:
+			"Your saved GoodWatch recap for a year from 2026. Opens January 1 UTC the following year. This read never creates or changes a recap.",
+		schema: z.object({ year: z.number().int().min(2026).max(9999) }).strict(),
+	},
+	{
 		name: "search_people",
 		title: "Search people",
 		description:
@@ -376,10 +392,19 @@ export function createToolServer(
 					calls.inc([tool.name, outcome])
 					durations.observe([tool.name], (performance.now() - start) / 1000)
 				}
-				const profile = ["get_library", "get_taste", "get_similar_taste"].includes(tool.name)
+				const profile = [
+					"get_library",
+					"get_taste",
+					"get_similar_taste",
+					"get_badges",
+					"get_recap",
+				].includes(tool.name)
 					? await getCachedProfileByUserId(userId).catch(() => null)
 					: null
-				if (app && outcome === "ok") await record(userId, deliver(tool.name, data, app, Date.now()))
+				if (app && outcome === "ok") {
+					const events = deliver(tool.name, data, app, Date.now())
+					if (events.length) await record(userId, events)
+				}
 				data = withPageLink(origin, tool.name, args, data, member(profile?.handle ?? null))
 				return {
 					content: [{ type: "text", text: JSON.stringify(data) }],
