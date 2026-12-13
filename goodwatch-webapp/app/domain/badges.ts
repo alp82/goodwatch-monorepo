@@ -6,9 +6,9 @@ export const badges = catalogue.badges.map((b, index) => ({
 	family: b.family,
 	secret: b.secret,
 	backfill: b.backfill,
-	name: b.id === "taste-took-a-chance" ? "Risky click" : b.name,
-	condition: b.condition.replace(/taste neighbors?/gi, "Closest members"),
-	unit: b.unit.replace("neighbors", "Closest members"),
+	name: b.name,
+	condition: b.condition,
+	unit: b.unit,
 	steps: b.steps.flatMap((s) =>
 		typeof s.step === "number" ? [{ goal: s.step, rarity: s.rarity }] : [],
 	),

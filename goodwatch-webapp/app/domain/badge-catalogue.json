@@ -2448,8 +2448,8 @@
 			"id": "community-meet-the-neighbors",
 			"name": "Blind date",
 			"family": "community",
-			"condition": "Become friends with taste neighbors who share at least 15 scored titles with you.",
-			"unit": "neighbors",
+			"condition": "Become friends with Closest members who share at least 15 scored titles with you.",
+			"unit": "Closest members",
 			"secret": false,
 			"steps": [
 				{
@@ -3839,7 +3839,7 @@
 			"id": "apps-server-neighbors",
 			"name": "Server neighbors",
 			"family": "apps",
-			"condition": "Find a taste neighbor in Discord and become friends on GoodWatch.",
+			"condition": "Find one of your Closest members in Discord and become friends on GoodWatch.",
 			"unit": "friends",
 			"secret": false,
 			"steps": [

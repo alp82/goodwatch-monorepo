@@ -103,3 +103,7 @@ test("a leap-day watch does not earn an anniversary on March 1", () => {
 	assert.equal(result["rare-leap-day"].have, 1)
 	assert.equal(result["rare-exactly-a-year"]?.have ?? 0, 0)
 })
+test("the catalogue uses the glossary's Closest members, never taste neighbors", () => {
+	for (const b of badges) assert.doesNotMatch(b.condition + " " + b.unit, /neighbou?r/i, b.id)
+	assert.equal(badges.find((b) => b.id === "taste-took-a-chance")!.name, "Risky click")
+})

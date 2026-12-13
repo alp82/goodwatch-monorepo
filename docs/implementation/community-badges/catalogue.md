@@ -144,14 +144,14 @@ Share lists, list prompts, Remix and share cards.
 
 ## Community and social (24)
 
-Follows, taste neighbors, comments, reactions and helping the catalog.
+Follows, Closest members, comments, reactions and helping the catalog.
 
 | Badge | Condition | Steps | Needs | Check | Backfill | Note |
 |---|---|---|---|---|---|---|
 | Following along | Follow members whose picks you later watch and score. | 1 C, 5 U, 15 R, 50 E members | OPEN, FOL, S/WL | on write | none |  |
 | Worth following | Have members with a verified email and 10 scored titles follow you for at least a month. | 1 U, 5 R, 15 E, 50 E, 150 L members | FOL | nightly | none |  |
 | Good company | Become friends with members and stay friends for a month. | 1 C, 5 U, 15 R, 30 E, 75 L friends | FOL | nightly | none |  |
-| Blind date | Become friends with taste neighbors who share at least 15 scored titles with you. | 1 U, 5 R, 15 R, 40 E neighbors | FOL, taste comparison | on event | none |  |
+| Blind date | Become friends with Closest members who share at least 15 scored titles with you. | 1 U, 5 R, 15 R, 40 E Closest members | FOL, taste comparison | on event | none |  |
 | Taste twins | Become friends with a Taste twin who shares at least 50 scored titles with you. | 1 R, 3 E, 10 E, 25 L friends | FOL, taste comparison | on event | none |  |
 | Different worlds | Score a title you found through a friend whose taste is Different worlds from yours. | 1 U, 5 R, 15 R, 40 E titles | OPEN, FOL, S/WL | on write | none |  |
 | Good call | Score a title 8 or higher and have a member who follows you later give it 6 or higher. | 1 U, 5 R, 20 E, 75 E, 250 L titles | S, FOL | on event | none |  |
@@ -215,7 +215,7 @@ YepWatch, the Discord bot, AI apps through MCP, and imports.
 | Server host | Use /setup in a Discord server where three other members go on to use GoodWatch. | 1 R, 3 E, 10 E, 25 L servers | DC (needs outcomes) | on event | none |  |
 | Across servers | Find a different title to watch through GoodWatch in each of several active Discord servers. | 2 R, 3 E, 5 E, 10 L servers | DC, OPEN | on event | none |  |
 | Discord picks | Log a watch of a title suggested to you by /discover or /similar. | 1 C, 5 U, 25 R, 100 E titles | DC, OPEN | on event | none |  |
-| Server neighbors | Find a taste neighbor in Discord and become friends on GoodWatch. | 1 U, 3 R, 10 R, 25 E friends | DC, FOL | on event | none |  |
+| Server neighbors | Find one of your Closest members in Discord and become friends on GoodWatch. | 1 U, 3 R, 10 R, 25 E friends | DC, FOL | on event | none |  |
 | AI connected | Connect GoodWatch to an AI app and use it to explore your taste or find a title. | 1 C | MCP, ACT | on write | partial |  |
 | In conversation | Score titles through a connected AI app. | 1 C, 10 U, 50 R, 200 E titles | MCP, ACT (surface) | on write | partial |  |
 | AI picked it | Log a watch of a title an AI app found for you through GoodWatch. | 1 U, 5 R, 25 R, 100 E titles | MCP, OPEN | on write | none |  |
