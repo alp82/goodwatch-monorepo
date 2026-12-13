@@ -30,8 +30,6 @@ test("successful private export counts ten distinct titles only, retries have th
 	)
 	assert.equal(result.length, 0)
 	data.scores = rows
-	await completeExport(async () => data, save, new Set(["movie:10"]))
-	assert.equal(result.length, 0)
 	const response = await run()
 	assert.equal((await response.json()).scores.length, 10)
 	assert.match(response.headers.get("Cache-Control")!, /no-store/)
@@ -56,4 +54,22 @@ test("a member's exports are rate limited before any library read", async () => 
 	assert.equal(refused?.status, 429)
 	assert.equal(refused?.headers.get("Retry-After"), "120")
 	assert.match(refused!.headers.get("Cache-Control")!, /no-store/)
+})
+test("imported scores and watches count toward Mine to keep (README: imports count toward steps)", async () => {
+	const result: Change[] = []
+	const titles = Array.from({ length: 10 }, (_, i) => ({ media_type: "movie", tmdb_id: i + 1 }))
+	await completeExport(
+		async () => ({
+			scores: titles.slice(0, 5).map((t) => ({ ...t, score: 7 })),
+			watches: titles.slice(5).map((t) => ({ ...t, origin: "import" })),
+			parts: [],
+			wishlist: [],
+			lists: [],
+			states: [],
+		}),
+		async (row) => {
+			result.push(row)
+		},
+	)
+	assert.equal(result.length, 1)
 })

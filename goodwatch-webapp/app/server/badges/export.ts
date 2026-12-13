@@ -40,7 +40,6 @@ export const exportKey = (t: ExportTitle) =>
 export async function completeExport(
 	load: () => Promise<ExportData>,
 	save: (row: Change) => Promise<void>,
-	excluded = new Set<string>(),
 ) {
 	const data = await load()
 	const response = new Response(JSON.stringify(data, null, 2), {
@@ -54,11 +53,9 @@ export async function completeExport(
 	const titles = new Set(
 		[
 			...data.scores.filter((r) => r.score != null),
-			...data.watches.filter((r) => r.origin !== "import"),
+			...data.watches,
 			...data.parts.map((p) => ({ media_type: "show", tmdb_id: p.tmdb_id })),
-		]
-			.map(exportKey)
-			.filter((k) => !excluded.has(k)),
+		].map(exportKey),
 	)
 	if (titles.size >= 10)
 		await save({
