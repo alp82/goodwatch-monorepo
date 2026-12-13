@@ -4,12 +4,12 @@
 // badge and close. No timer and no expanding card. Bars arrive one after the other; motion is transform and opacity
 // only, and nothing moves under reduced motion.
 import { Link } from "@remix-run/react"
+import { INK } from "~/domain/badge-colours"
 import { type CSSProperties, useState } from "react"
 import { BadgeMark, hues } from "./BadgeMark"
 import { type Banner, closeBanner } from "./moment-store"
 import { StepEffect } from "./StepEffect"
 
-const INK = "#0b0f19"
 const STYLES = `
 @keyframes earned-in { from { opacity: 0; transform: translate3d(0,-18px,0) scale(.97); } to { opacity: 1; transform: none; } }
 .earned-in { animation: earned-in .45s cubic-bezier(.16,1,.3,1) both; animation-delay: var(--earned-delay, 0ms); }

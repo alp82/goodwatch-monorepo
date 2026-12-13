@@ -6,6 +6,7 @@
 // loads (`recolour`), mapping the bake's five-colour ramp onto the badge's ramp. Fourteen colour pairs times nine sheets
 // baked ahead would weigh about 67 MB; one set plus a recolour on load weighs 4.8 MB and loads only where a step shows.
 
+import { INK, type Rgb, mix, rgb } from "./badge-colours.ts"
 import type { Rarity } from "./badges.ts"
 
 export interface Sheet {
@@ -156,14 +157,6 @@ export function effectMode(state: {
 	if (!state.fresh || !state.shown || state.reducedMotion === undefined) return "none"
 	return state.reducedMotion ? "still" : "loop"
 }
-
-export type Rgb = [number, number, number]
-const INK = "#0b0f19"
-const rgb = (hex: string): Rgb =>
-	[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as Rgb
-/** `t` of colour `a` over `b`. */
-const mix = (a: Rgb, b: Rgb, t: number): Rgb =>
-	a.map((c, i) => Math.round(c * t + b[i] * (1 - t))) as Rgb
 
 /** A badge's ramp, dark to bright as pixelfx ramps go: ink-shaded deep, deep, between, light, white. */
 export function ramp(light: string, deep: string): Rgb[] {

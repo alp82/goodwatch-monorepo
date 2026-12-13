@@ -5,12 +5,12 @@
 // link-preview cache drop a badge soon after it's hidden.
 import type { LoaderFunctionArgs } from "@remix-run/node"
 import { badges, ladder } from "~/domain/badges"
+import { badgeHue } from "~/domain/badge-colours"
 import { previewShows, stepWords } from "~/domain/badge-moment"
 import { loadProfileShell } from "~/server/profile/page.server"
 import { matchesEtag } from "~/server/og-image/og-image-route.server"
 import { imageEtag } from "~/server/og-image/store.server"
 import { BadgeCard } from "~/ui/og-image/BadgeCard"
-import { badgeHue } from "~/ui/badges/BadgeMark"
 import { OG_IMAGE } from "~/ui/og-image/format"
 import { getRedisCluster } from "~/utils/cache"
 import { query } from "~/utils/crate"

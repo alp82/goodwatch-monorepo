@@ -1,25 +1,8 @@
+import { badgeHue } from "~/domain/badge-colours"
 import { ringTone, segments } from "~/domain/badge-progress"
 import type { Card } from "~/server/badges/view"
 import { badgeIcon } from "./icons"
-const palette: [string, string][] = [
-	["#68efd5", "#0e9282"],
-	["#c2acff", "#8250ce"],
-	["#ffa198", "#db4862"],
-	["#8bdaff", "#2884cb"],
-	["#ffbd82", "#cc5937"],
-	["#d2ed78", "#659633"],
-	["#ff9bde", "#b93482"],
-	["#9cb9ff", "#4763d6"],
-	["#81edaf", "#068854"],
-	["#ffe286", "#bc7225"],
-	["#91ecff", "#0d94b2"],
-	["#e9adff", "#9f48cd"],
-	["#ffabab", "#bb3647"],
-	["#a9efda", "#228878"],
-]
 const EVENODD = { fillRule: "evenodd", clipRule: "evenodd" } as const
-/** A badge's duotone pair, light and deep, by catalogue order. */
-export const badgeHue = (index: number) => palette[index % palette.length]
 export const hues = (item: Pick<Card, "index">) => badgeHue(item.index)
 export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 	const [light, deep] = hues(item)

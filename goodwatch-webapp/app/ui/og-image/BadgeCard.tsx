@@ -2,19 +2,11 @@
 // colour on a glow of its deep tone, "New badge", its name, the step in the member's words, "@handle on GoodWatch" and
 // the wordmark. Satori layout: every box is display flex, positions are explicit, colours are blended here (satori has
 // no color-mix), and the icon is plain paths (ui/badges/icons.ts), as on the page.
+import { INK, blend } from "~/domain/badge-colours"
 import { badgeIcon } from "~/ui/badges/icons"
 import { Brand, Frame } from "./parts"
 
-const INK = "#0b0f19"
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const
-
-/** `pct`% of colour `a` over colour `b`. */
-const mix = (a: string, pct: number, b: string) => {
-	const rgb = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16))
-	const [x, y] = [rgb(a), rgb(b)]
-	const p = pct / 100
-	return `rgb(${x.map((v, i) => Math.round(v * p + y[i] * (1 - p))).join(", ")})`
-}
 
 export type BadgeCardContent = {
 	index: number
@@ -35,7 +27,7 @@ export function BadgeCard({ badge }: { badge: BadgeCardContent }) {
 				style={{
 					display: "flex",
 					...FILL,
-					backgroundImage: `radial-gradient(circle at 25% 50%, ${mix(deep, 70, INK)} 0%, ${mix(deep, 28, INK)} 40%, ${INK} 80%)`,
+					backgroundImage: `radial-gradient(circle at 25% 50%, ${blend(deep, INK, 0.7)} 0%, ${blend(deep, INK, 0.28)} 40%, ${INK} 80%)`,
 				}}
 			/>
 			<div
@@ -58,7 +50,7 @@ export function BadgeCard({ badge }: { badge: BadgeCardContent }) {
 						height: size,
 						borderRadius: size,
 						backgroundImage: `linear-gradient(160deg, ${light}, ${deep})`,
-						border: `11px solid ${mix(light, 70, deep)}`,
+						border: `11px solid ${blend(light, deep, 0.7)}`,
 						color: INK,
 					}}
 				>
@@ -104,7 +96,7 @@ export function BadgeCard({ badge }: { badge: BadgeCardContent }) {
 								display: "flex",
 								fontSize: 42,
 								fontWeight: 700,
-								color: mix(light, 75, "#ffffff"),
+								color: blend(light, "#ffffff", 0.75),
 							}}
 						>
 							{badge.words}
