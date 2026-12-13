@@ -39,7 +39,7 @@ export const links: LinksFunction = () => [
 ]
 
 const HOME_URL = "https://goodwatch.app/"
-const HOME_TITLE = "GoodWatch | Personalized movie and TV discovery"
+const HOME_TITLE = "GoodWatch | Movie and TV discovery and where to watch"
 const HOME_DESCRIPTION =
 	"Find your next movie or TV show by mood and taste. Compare IMDb, Letterboxd, Rotten Tomatoes and Metacritic scores, explore titles, and check where they stream."
 
@@ -68,11 +68,7 @@ export const meta: MetaFunction = () => [
 					url: HOME_URL,
 					logo: `${HOME_URL}android-chrome-512x512.png`,
 					description: "GoodWatch is a movie and TV discovery platform.",
-					sameAs: [
-						GITHUB_URL,
-						DISCORD_URL,
-						"https://registry.modelcontextprotocol.io/v0.1/servers?search=app.goodwatch/mcp",
-					],
+					sameAs: [GITHUB_URL, DISCORD_URL],
 					knowsAbout: PRODUCT_TERMS,
 					...organizationContact,
 				},
