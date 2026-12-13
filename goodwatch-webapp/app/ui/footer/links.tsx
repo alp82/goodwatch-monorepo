@@ -168,7 +168,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 				icon: "chart-bar",
 			},
 			{
-				name: "MCP server",
+				name: "Use with AI",
 				href: "/use-with-ai",
 				blurb: "Connect GoodWatch to your AI app",
 				icon: "cpu-chip",

@@ -5,6 +5,8 @@ export type AppKey =
 	| "claude"
 	| "claude-code"
 	| "chatgpt"
+	| "gemini"
+	| "perplexity"
 	| "cursor"
 	| "vscode"
 	| "goose"
@@ -16,6 +18,8 @@ const LOOK: Record<AppKey, string> = {
 	claude: "bg-[#d97757] text-white",
 	"claude-code": "bg-[#2b2a27] text-[#d97757] ring-1 ring-[#d97757]/50",
 	chatgpt: "bg-white text-black",
+	gemini: "bg-linear-to-br from-blue-600 to-violet-700 text-white",
+	perplexity: "bg-teal-200 text-gray-950",
 	cursor: "bg-gray-100 text-gray-950",
 	vscode: "bg-sky-700 text-white",
 	goose: "bg-gray-950 text-gray-100 ring-1 ring-gray-600",
@@ -26,26 +30,18 @@ const LOOK: Record<AppKey, string> = {
 
 const MONOGRAM: Partial<Record<AppKey, string>> = {
 	chatgpt: "G",
+	gemini: "Ge",
+	perplexity: "P",
 	cursor: "Cu",
 	vscode: "VS",
 	goose: "Go",
 	"lm-studio": "LM",
 }
 
-const TERMINAL: ReadonlySet<AppKey> = new Set([
-	"claude-code",
-	"gemini-cli",
-	"codex",
-])
+const TERMINAL: ReadonlySet<AppKey> = new Set(["claude-code", "gemini-cli", "codex"])
 
-export function AppBadge({
-	app,
-	size = "md",
-}: { app: AppKey; size?: "sm" | "md" }) {
-	const dims =
-		size === "sm"
-			? "h-9 w-9 text-sm rounded-xl"
-			: "h-12 w-12 text-lg rounded-2xl"
+export function AppBadge({ app, size = "md" }: { app: AppKey; size?: "sm" | "md" }) {
+	const dims = size === "sm" ? "h-9 w-9 text-sm rounded-xl" : "h-12 w-12 text-lg rounded-2xl"
 	return (
 		<span
 			aria-hidden="true"
@@ -53,9 +49,7 @@ export function AppBadge({
 		>
 			{app === "claude" && <Spark />}
 			{TERMINAL.has(app) && <span className="font-mono font-bold">&gt;_</span>}
-			{MONOGRAM[app] && (
-				<span className="font-bold tracking-tight">{MONOGRAM[app]}</span>
-			)}
+			{MONOGRAM[app] && <span className="font-bold tracking-tight">{MONOGRAM[app]}</span>}
 		</span>
 	)
 }

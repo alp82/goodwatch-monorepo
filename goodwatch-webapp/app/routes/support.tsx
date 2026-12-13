@@ -121,8 +121,8 @@ export default function Support() {
 							nothing you saved on GoodWatch is lost.
 						</li>
 						<li>
-							Remove GoodWatch in the app too, so it stops offering it. In a terminal app, for
-							example, run{" "}
+							In Claude, open the GoodWatch plugin and choose <Ui>Remove</Ui>. For a manual Claude
+							Code connection, run{" "}
 							<code className="rounded bg-gray-950 px-1.5 py-0.5 font-mono text-[0.9em] text-gray-100 ring-1 ring-gray-700">
 								claude mcp remove goodwatch
 							</code>
@@ -212,11 +212,22 @@ function AiAppFixes() {
 				More fixes for AI apps
 			</h2>
 			<div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+				<Fix q="I can’t find GoodWatch in Claude.">
+					Open the{" "}
+					<Link to={`${USE_WITH_AI_PATH}#claude`} className={linkClass}>
+						Claude setup guide
+					</Link>{" "}
+					for a direct link to the plugin. If your workspace restricts plugins, ask an owner about
+					access or use the manual connection if allowed.
+				</Fix>
+				<Fix q="Why do GoodWatch tools appear twice in Claude?">
+					The plugin includes the connector. If you also added GoodWatch manually, check that the
+					plugin works, then remove the extra manual connection in Claude.
+				</Fix>
 				<Fix q="I can't find where to add a custom connector.">
-					Your plan or workspace may not allow it. As of October 2026, Claude Free has room for one
-					custom connector, and on Team or Enterprise an owner adds it. ChatGPT allows it on
-					Business, Enterprise and Edu (read-only on Pro), and only on chatgpt.com in a browser.
-					Plans change, so check the app's own help too.
+					Your plan or workspace may restrict custom connectors. For ChatGPT, use the web app with a
+					Business, Enterprise or Edu workspace that allows custom MCP servers. In Claude, try the
+					GoodWatch plugin first.
 				</Fix>
 				<Fix q="The sign-in page opens, but the app never finishes connecting.">
 					Update the app and try again. For desktop and terminal apps, the browser has to run on the

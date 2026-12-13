@@ -1,17 +1,17 @@
 // How to add GoodWatch to each app, for /use-with-ai. Every app gets one thing to press first (an install link, the
 // app's own settings page, or terminal commands), the few steps only it has, and a way to set it up by hand. The
 // sign-in to GoodWatch is the same for every app, so the page shows it once.
-// Menu names, plans and links are the apps' own as their help pages had them on October 17, 2026
-// (docs/implementation/mcp-distribution-research.md has the sources). The install links and commands come from
-// install-links.ts.
+// The install links and commands come from install-links.ts.
 import { Fragment, type ReactNode, useEffect, useState } from "react"
 import type { AppKey } from "~/ui/connector/AppBadge"
 import { CopyField } from "~/ui/connector/CopyField"
-import { CONNECTOR_NAME, CONNECTOR_URL } from "~/ui/connector/connector"
-import { Code, Ui } from "~/ui/connector/help-parts"
+import { CLAUDE_PLUGIN_URL, CONNECTOR_NAME, CONNECTOR_URL } from "~/ui/connector/connector"
+import { Code, OpenButton, Ui } from "~/ui/connector/help-parts"
 import {
 	CHATGPT_PLUGINS_URL,
 	CLAUDE_CONNECTORS_URL,
+	GEMINI_APPS_URL,
+	PERPLEXITY_PLUGINS_URL,
 	GOODWATCH_SERVER,
 	type TerminalSteps,
 	claudeCodeCommands,
@@ -79,21 +79,14 @@ function oneClick({
 	}
 }
 
-function terminal(
-	key: AppKey,
-	name: string,
-	commands: TerminalSteps,
-): AppGuide {
+function terminal(key: AppKey, name: string, commands: TerminalSteps): AppGuide {
 	return {
 		key,
 		name,
 		commands: [
 			{ label: "In a terminal, add GoodWatch:", text: commands.add },
 			{
-				label:
-					commands.signInWhere === "app"
-						? `Start ${name} and type:`
-						: "Then sign in:",
+				label: commands.signInWhere === "app" ? `Start ${name} and type:` : "Then sign in:",
 				text: commands.signIn,
 			},
 		],
@@ -101,24 +94,24 @@ function terminal(
 	}
 }
 
-// In the owner's order (Q57): Claude first, then the apps technical members use, then ChatGPT, then any other app.
+// The first guide is also the default when the URL has no app fragment.
 export const APP_GUIDES: AppGuide[] = [
 	{
-		key: "claude",
-		name: "Claude",
+		key: "chatgpt",
+		name: "ChatGPT",
 		action: {
-			href: CLAUDE_CONNECTORS_URL,
-			label: "Open Claude's connectors",
+			href: CHATGPT_PLUGINS_URL,
+			label: "Open ChatGPT's plugins",
 			external: true,
 		},
-		note: "Add it once on claude.ai or in the desktop app. The phone app picks it up. On Team and Enterprise, an owner adds it first.",
+		note: "Use ChatGPT on the web with Business, Enterprise or Edu. Your workspace must allow custom MCP servers.",
 		steps: [
-			<Fragment key="step-1">
-				Press <Ui>+ Add</Ui>, then <Ui>Add custom connector</Ui>.
+			<Fragment key="step-3">
+				Press <Ui>+</Ui>, then <Ui>Add custom MCP server</Ui>.
 			</Fragment>,
-			<Fragment key="step-2">
-				Name it <Ui>{CONNECTOR_NAME}</Ui>, paste the address, press <Ui>Add</Ui>
-				, then <Ui>Connect</Ui>.
+			<Fragment key="step-4">
+				Name it <Ui>{CONNECTOR_NAME}</Ui>, paste the address and pick <Ui>OAuth</Ui>. Then create
+				the plugin and install it.
 				<div className="mt-2">
 					<AddressField />
 				</div>
@@ -126,10 +119,107 @@ export const APP_GUIDES: AppGuide[] = [
 		],
 		after: (
 			<>
-				In a chat, press <Ui>+</Ui>, then <Ui>Connectors</Ui>, and switch
-				GoodWatch on.
+				In a chat, type <Code>@</Code> and pick GoodWatch.
 			</>
 		),
+		manual: {
+			title: "I see Apps, not Plugins",
+			body: (
+				<p>
+					Open <Ui>Apps</Ui>, press <Ui>Create</Ui> and fill in the same name, address and OAuth
+					sign-in. No <Ui>Create</Ui>? Search ChatGPT's settings for "Developer mode" and turn it on
+					first.
+				</p>
+			),
+		},
+	},
+	{
+		key: "claude",
+		name: "Claude",
+		action: {
+			href: CLAUDE_PLUGIN_URL,
+			label: "Add to Claude",
+			external: true,
+		},
+		note: "The plugin includes the GoodWatch connector. You only need to connect once.",
+		steps: [
+			<Fragment key="plugin">
+				Choose <Ui>Add</Ui> on the GoodWatch plugin page in Claude.
+			</Fragment>,
+			<Fragment key="connect">
+				If Claude asks you to connect GoodWatch, choose <Ui>Connect</Ui>.
+			</Fragment>,
+		],
+		manual: {
+			title: "Can’t use the plugin? Connect manually",
+			body: (
+				<>
+					<p>
+						You can still ask for picks and track what you watch if your workspace allows custom
+						connectors.
+					</p>
+					<div>
+						<OpenButton href={CLAUDE_CONNECTORS_URL} external>
+							Open Claude’s connectors<span className="sr-only"> (opens in a new tab)</span>
+						</OpenButton>
+					</div>
+					<p>
+						Choose <Ui>+ Add</Ui>, then <Ui>Add custom connector</Ui>. Name it{" "}
+						<Ui>{CONNECTOR_NAME}</Ui> and paste this address.
+					</p>
+					<AddressField />
+					<p>
+						Choose <Ui>Add</Ui>, then <Ui>Connect</Ui>.
+					</p>
+				</>
+			),
+		},
+	},
+	// https://support.google.com/gemini/answer/17209137
+	{
+		key: "gemini",
+		name: "Gemini",
+		action: { href: GEMINI_APPS_URL, label: "Open Gemini’s connected apps", external: true },
+		note: "Set up on the web in English. You need to be 18 or older, in the US, and using a personal Google account with History on.",
+		steps: [
+			<Fragment key="url">
+				Under <Ui>Custom apps</Ui>, add a custom app and paste this address.
+				<div className="mt-2">
+					<AddressField />
+				</div>
+			</Fragment>,
+			<Fragment key="next">
+				Choose <Ui>Next</Ui> and follow the prompts to connect GoodWatch.
+			</Fragment>,
+		],
+		after: (
+			<>
+				On the web or in the Gemini mobile app, type <Code>@</Code> and choose GoodWatch.
+			</>
+		),
+	},
+	// https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors
+	{
+		key: "perplexity",
+		name: "Perplexity",
+		action: { href: PERPLEXITY_PLUGINS_URL, label: "Open Perplexity’s plugins", external: true },
+		note: "Your plan and workspace must allow custom connectors.",
+		steps: [
+			<Fragment key="url">
+				Choose <Ui>Add custom</Ui>, then <Ui>Add MCP connector</Ui>. Name it{" "}
+				<Ui>{CONNECTOR_NAME}</Ui> and paste this address.
+				<div className="mt-2">
+					<AddressField />
+				</div>
+			</Fragment>,
+			<Fragment key="settings">
+				Under <Ui>Advanced</Ui>, choose <Ui>OAuth</Ui> and <Ui>Streamable HTTP</Ui>.
+			</Fragment>,
+			<Fragment key="connect">
+				Review the notice. If you agree, check the box and choose <Ui>Add as plugin</Ui> or{" "}
+				<Ui>Add</Ui>. Open GoodWatch and choose <Ui>Connect</Ui> if prompted.
+			</Fragment>,
+		],
 	},
 	oneClick({
 		key: "cursor",
@@ -141,9 +231,7 @@ export const APP_GUIDES: AppGuide[] = [
 				<p>
 					Add this to <Code>~/.cursor/mcp.json</Code>:
 				</p>
-				<SettingsField
-					value={{ mcpServers: { [ID]: { url: CONNECTOR_URL } } }}
-				/>
+				<SettingsField value={{ mcpServers: { [ID]: { url: CONNECTOR_URL } } }} />
 			</>
 		),
 	}),
@@ -160,13 +248,10 @@ export const APP_GUIDES: AppGuide[] = [
 			manual: (
 				<>
 					<p>
-						Run <Ui>MCP: Add Server</Ui> from the Command Palette, choose{" "}
-						<Ui>HTTP</Ui> and paste the address. Or add this to{" "}
-						<Code>.vscode/mcp.json</Code>:
+						Run <Ui>MCP: Add Server</Ui> from the Command Palette, choose <Ui>HTTP</Ui> and paste
+						the address. Or add this to <Code>.vscode/mcp.json</Code>:
 					</p>
-					<SettingsField
-						value={{ servers: { [ID]: { type: "http", url: CONNECTOR_URL } } }}
-					/>
+					<SettingsField value={{ servers: { [ID]: { type: "http", url: CONNECTOR_URL } } }} />
 				</>
 			),
 		}),
@@ -176,6 +261,12 @@ export const APP_GUIDES: AppGuide[] = [
 			label: "Add to VS Code Insiders",
 		},
 	},
+	{
+		...terminal("claude-code", "Claude Code", claudeCodeCommands()),
+		note: "Use these commands for a manual connection. Skip them if the GoodWatch plugin is already connected in Claude Code.",
+	},
+	terminal("codex", "Codex", codexCommands()),
+	terminal("gemini-cli", "Gemini CLI", geminiCliCommands()),
 	oneClick({
 		key: "goose",
 		name: "Goose",
@@ -184,9 +275,8 @@ export const APP_GUIDES: AppGuide[] = [
 		manual: (
 			<>
 				<p>
-					In Goose Desktop, open <Ui>Extensions</Ui>, then{" "}
-					<Ui>Add custom extension</Ui>, choose <Ui>Streamable HTTP</Ui> and
-					paste the address:
+					In Goose Desktop, open <Ui>Extensions</Ui>, then <Ui>Add custom extension</Ui>, choose{" "}
+					<Ui>Streamable HTTP</Ui> and paste the address:
 				</p>
 				<AddressField />
 			</>
@@ -200,63 +290,20 @@ export const APP_GUIDES: AppGuide[] = [
 		manual: (
 			<>
 				<p>
-					Open <Ui>Program</Ui>, then <Ui>Install</Ui>, then{" "}
-					<Ui>Edit mcp.json</Ui>, and add:
+					Open <Ui>Program</Ui>, then <Ui>Install</Ui>, then <Ui>Edit mcp.json</Ui>, and add:
 				</p>
-				<SettingsField
-					value={{ mcpServers: { [ID]: { url: CONNECTOR_URL } } }}
-				/>
+				<SettingsField value={{ mcpServers: { [ID]: { url: CONNECTOR_URL } } }} />
 			</>
 		),
 	}),
-	terminal("claude-code", "Claude Code", claudeCodeCommands()),
-	terminal("gemini-cli", "Gemini CLI", geminiCliCommands()),
-	terminal("codex", "Codex", codexCommands()),
-	{
-		key: "chatgpt",
-		name: "ChatGPT",
-		action: {
-			href: CHATGPT_PLUGINS_URL,
-			label: "Open ChatGPT's plugins",
-			external: true,
-		},
-		note: "On chatgpt.com in a browser, with Business, Enterprise or Edu. On Pro it can only read.",
-		steps: [
-			<Fragment key="step-3">
-				Press <Ui>+</Ui>, then <Ui>Add custom MCP server</Ui>.
-			</Fragment>,
-			<Fragment key="step-4">
-				Name it <Ui>{CONNECTOR_NAME}</Ui>, paste the address and pick{" "}
-				<Ui>OAuth</Ui>. Then create the plugin and install it.
-				<div className="mt-2">
-					<AddressField />
-				</div>
-			</Fragment>,
-		],
-		after: (
-			<>
-				In a chat, type <Code>@</Code> and pick GoodWatch.
-			</>
-		),
-		manual: {
-			title: "I see Apps, not Plugins",
-			body: (
-				<p>
-					Open <Ui>Apps</Ui>, press <Ui>Create</Ui> and fill in the same name,
-					address and OAuth sign-in. No <Ui>Create</Ui>? Search ChatGPT's
-					settings for "Developer mode" and turn it on first.
-				</p>
-			),
-		},
-	},
 	{
 		key: "other",
 		name: "Other app",
 		note: "Any app that adds a remote MCP server with sign-in.",
 		steps: [
 			<Fragment key="step-5">
-				Find where the app adds a remote MCP server. It may call it a connector,
-				an extension or a plugin.
+				Find where the app adds a remote MCP server. It may call it a connector, an extension or a
+				plugin.
 			</Fragment>,
 			<Fragment key="step-6">
 				Paste the address.
@@ -268,8 +315,7 @@ export const APP_GUIDES: AppGuide[] = [
 	},
 ]
 
-const isGuideKey = (key: string): key is GuideKey =>
-	APP_GUIDES.some((guide) => guide.key === key)
+const isGuideKey = (key: string): key is GuideKey => APP_GUIDES.some((guide) => guide.key === key)
 
 // The selected app, kept in the address bar (#cursor) so a link opens one app's steps. The page puts an element with
 // each app's id on its steps, so the browser scrolls there by itself.

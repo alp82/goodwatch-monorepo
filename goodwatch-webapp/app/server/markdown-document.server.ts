@@ -1,6 +1,6 @@
 import type { TopPage } from "./top-page.server.ts"
 import type { LoaderData as TitleData } from "../routes/movie.$movieKey.tsx"
-import { CONNECTOR_URL, USE_WITH_AI_PATH } from "../ui/connector/connector.ts"
+import { CLAUDE_PLUGIN_URL, CONNECTOR_URL, USE_WITH_AI_PATH } from "../ui/connector/connector.ts"
 
 const site = "https://goodwatch.app"
 const guide = `[GoodWatch MCP server guide](${site}${USE_WITH_AI_PATH})`
@@ -47,7 +47,9 @@ const pages = new Map([
 		"routes/use-with-ai",
 		`# GoodWatch MCP server
 
-Connect your AI app to the [MCP endpoint](${CONNECTOR_URL}) over Streamable HTTP. GoodWatch is free and requires no API key.
+In Claude, [add the GoodWatch plugin](${CLAUDE_PLUGIN_URL}) for Watch tonight and Track watching. It includes the connector, so skip manual setup.
+
+For other apps or a manual connection, connect your AI app to the [MCP endpoint](${CONNECTOR_URL}) over Streamable HTTP. GoodWatch is free and requires no API key.
 
 ## Connect your account
 

@@ -2,6 +2,8 @@
 // by /use-with-ai, /support, the privacy policy, and the consent page and Connected apps tab (#570), so the lists a
 // member agrees to are the lists the privacy policy describes.
 
+export const CLAUDE_PLUGIN_URL =
+	"https://claude.ai/plugins/id/plugin_01Pw8Teot2dNGu5XnDoGMHT8?via=directory"
 export const CONNECTOR_URL = "https://goodwatch.app/mcp"
 // The name members give the connector in their app. Claude Code uses it in its commands.
 export const CONNECTOR_NAME = "GoodWatch"

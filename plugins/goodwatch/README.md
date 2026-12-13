@@ -2,13 +2,14 @@
 
 Choose something to watch and keep your GoodWatch progress up to date. This optional plugin adds two workflow skills to the remote GoodWatch MCP connector. It runs no local server and requires no API key or dependency installation.
 
-## Connect
+## Add to Claude
 
-You need a free GoodWatch account. Follow [setup](https://goodwatch.app/use-with-ai), sign in on GoodWatch, and choose Read-only or Read and change my GoodWatch. The server is **https://goodwatch.app/mcp**. Credentials stay in the OAuth flow; never put tokens or passwords in this bundle.
+[Open GoodWatch in Claude](https://claude.ai/plugins/id/plugin_01Pw8Teot2dNGu5XnDoGMHT8?via=directory) and choose **Add**. Connect when prompted, sign in with a free GoodWatch account and review access. Choose **Read-only** for recommendations or **Read and change my GoodWatch** to log watches and rate titles.
 
-In Claude Code, preview a checkout with `claude --plugin-dir /absolute/path/to/goodwatch`. Open `/mcp` and complete the GoodWatch login. Invoke `/goodwatch:watch-tonight` or `/goodwatch:track-watching`, or describe the task naturally. On Claude surfaces with plugin installation, install the repository through the supported plugin UI after its publication. Availability depends on the surface, plan and organization policy; Claude Code validation alone does not establish compatibility with Claude Desktop or Cowork.
+The plugin includes the GoodWatch connector. If you already connected manually, you can keep using that connection without installing the plugin. Avoid adding the server twice. If your workspace restricts plugins, see [manual setup](https://goodwatch.app/use-with-ai#claude).
 
-If you already connected GoodWatch, use that same endpoint. A directory plugin and connector must be submitted separately under the same organization and exact URL so Claude can pair them. During a local preview, remove a duplicate manually configured server if the client shows tools twice.
+- **Watch tonight** finds movies and shows that fit your taste and streaming services.
+- **Track watching** logs episodes and ratings with your permission.
 
 ## Try it
 
@@ -24,4 +25,6 @@ Disconnect in [GoodWatch Connected apps](https://goodwatch.app/settings/connecte
 
 ## Packaging and maintenance
 
-The plugin root contains `.claude-plugin/plugin.json`, `.mcp.json`, `skills/`, this README and the MIT license. The standalone repository is https://github.com/alp82/goodwatch-claude-plugin; it is staged privately until the owner authorizes public release. The monorepo is the development source. No runtime dependencies or environment variables are required. Keep the endpoint identical to the standalone connector listing, increment the plugin version for releases, validate the exported repository, and rerun both workflows on each intended Claude surface.
+For a local preview in Claude Code, run `claude --plugin-dir /absolute/path/to/goodwatch`. Open `/mcp` to sign in, then try `/goodwatch:watch-tonight` and `/goodwatch:track-watching`. Keep credentials out of the bundle.
+
+The [public plugin repository](https://github.com/alp82/goodwatch-claude-plugin) is exported from the GoodWatch monorepo. Keep the connector URL at https://goodwatch.app/mcp. For releases, increment the plugin version, validate the export and test both workflows on each intended Claude surface.
