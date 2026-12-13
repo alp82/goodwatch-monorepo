@@ -6,7 +6,13 @@ import { SIMILAR_TASTE_NAME } from "~/domain/profile"
 import { useClaimHandle } from "~/routes/api.handle"
 import { type ShareViewer, shareViewerQueryKey } from "~/routes/api.share-lists"
 import { useHandleAvailability } from "~/ui/share-lists/useHandleAvailability"
-import { HANDLE_MAX, HANDLE_MIN } from "~/utils/handles"
+import {
+	HANDLE_MAX,
+	HANDLE_MIN,
+	handleFormatProblem,
+	handleProblem,
+	normalizeHandle,
+} from "~/utils/handles"
 
 export function HandlePicker({
 	suggestion = "",
@@ -25,27 +31,40 @@ export function HandlePicker({
 	const autoId = useId()
 	const id = givenId ?? `handle${autoId.replace(/:/g, "")}`
 	const [input, setInput] = useState(suggestion)
+	const [showErrors, setShowErrors] = useState(false)
 	const status = useHandleAvailability(input)
 	const claim = useClaimHandle()
 	const queryClient = useQueryClient()
-	const canClaim = !!status.handle && !status.problem && status.available && !claim.isPending
+	const invalid = !status.handle || !!status.problem
+	// An invalid submission reveals the rules locally. Only an available handle can be claimed.
+	const disabled = claim.isPending || (!invalid && !status.available)
 
 	let message: string | null = null
 	let tone: "ok" | "error" | "muted" = "muted"
-	if (status.problem) [message, tone] = [status.problem, "error"]
-	else if (!status.handle) message = null
-	else if (status.checking) message = "Checking…"
+	if (invalid) {
+		if (showErrors) {
+			tone = "error"
+			message = handleFormatProblem(status.handle)
+				? `${HANDLE_MIN}–${HANDLE_MAX} characters · a–z, 0–9, _ · Letter first`
+				: status.problem
+		}
+	} else if (status.checking) message = "Checking…"
 	else if (status.checkFailed) [message, tone] = ["Couldn't check. Try again.", "error"]
 	else if (status.unavailable) [message, tone] = [status.unavailableReason, "error"]
 	else if (status.available) [message, tone] = ["Available", "ok"]
-	if (claim.isError) [message, tone] = [claim.error.message, "error"]
+	if (claim.isError && claim.variables.handle === status.handle)
+		[message, tone] = [claim.error.message, "error"]
 
 	return (
 		<form
 			className="flex w-full flex-col gap-3"
 			onSubmit={(e) => {
 				e.preventDefault()
-				if (!canClaim) return
+				if (invalid) {
+					setShowErrors(true)
+					return
+				}
+				if (disabled) return
 				claim.mutate(
 					{ handle: status.handle },
 					{
@@ -73,7 +92,9 @@ export function HandlePicker({
 				>
 					Permanent handle
 				</label>
-				<div className="flex items-center rounded-full bg-white/10 px-4 focus-within:ring-2 focus-within:ring-white">
+				<div
+					className={`flex items-center rounded-full border bg-white/10 px-4 focus-within:ring-2 ${tone === "error" ? "border-red-400 focus-within:ring-red-400" : "border-transparent focus-within:ring-white"}`}
+				>
 					<span className="text-neutral-400" aria-hidden>
 						@
 					</span>
@@ -81,7 +102,12 @@ export function HandlePicker({
 						id={`${id}-input`}
 						autoFocus={autoFocus}
 						value={input}
-						onChange={(e) => setInput(e.target.value.replace(/\s/g, "").toLowerCase())}
+						onBlur={() => setShowErrors(invalid)}
+						onChange={(e) => {
+							const next = e.target.value.replace(/\s/g, "").toLowerCase()
+							setInput(next)
+							if (showErrors && !handleProblem(normalizeHandle(next))) setShowErrors(false)
+						}}
 						maxLength={HANDLE_MAX + 1}
 						autoComplete="off"
 						autoCapitalize="none"
@@ -99,17 +125,14 @@ export function HandlePicker({
 				>
 					{message}
 				</p>
-				<p id={`${id}-help`} className="text-sm text-neutral-400">
-					<span className="block break-words">
-						goodwatch.app/u/
-						<span className="text-neutral-200">{status.handle || "your_handle"}</span>
-					</span>
-					{HANDLE_MIN}–{HANDLE_MAX} characters · a–z, 0–9, _ · Letter first
+				<p id={`${id}-help`} className="break-words text-sm text-neutral-400">
+					goodwatch.app/u/
+					<span className="text-neutral-200">{status.handle || "your_handle"}</span>
 				</p>
 			</div>
 			<button
 				type="submit"
-				disabled={!canClaim}
+				disabled={disabled}
 				className="rounded-full bg-white px-6 py-2.5 font-black text-black transition hover:bg-neutral-200 disabled:opacity-40"
 			>
 				{claim.isPending ? "Saving…" : submitLabel}
