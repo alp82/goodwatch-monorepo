@@ -27,3 +27,15 @@ test("bulk and imports are private credit only, including the first score of a b
 	assert.ok(classify([...rows, { ...rows[0], at: 90000, imported: true }]).every((r) => r.quiet))
 	assert.equal(classify(rows.slice(1))[0].quiet, false)
 })
+import { minuteStillOpen, untilMinuteCloses } from "./activity.ts"
+test("an evaluation waits while the member's pending writes sit in the open minute", () => {
+	const now = 10 * 60000 + 30000
+	assert.equal(minuteStillOpen([9 * 60000 + 59000], now), false)
+	assert.equal(minuteStillOpen([9 * 60000, 10 * 60000 + 1000], now), true)
+	assert.equal(minuteStillOpen([], now), false)
+})
+test("a scheduled count runs after the write's minute has closed", () => {
+	const at = 10 * 60000 + 59000
+	assert.ok(Math.floor((at + untilMinuteCloses(at)) / 60000) > Math.floor(at / 60000))
+	assert.ok(untilMinuteCloses(10 * 60000) > 60000)
+})

@@ -55,12 +55,12 @@ export async function evaluateBadges(
 		const created = state?.created_at ?? account!.createdAt
 		const historical = !state && (!launch || +new Date(created) <= +new Date(launch.launched_at))
 		const start = new Date()
-		const { counts, quiet, active, bulk } = await history(
-			user,
-			+new Date(created),
-			early,
-			async (id) => (verified ? verified.has(id) : !!(await accountById(id))?.emailVerified),
+		const counted = await history(user, +new Date(created), early, async (id) =>
+			verified ? verified.has(id) : !!(await accountById(id))?.emailVerified,
 		)
+		// Pending writes in the open minute may still become a bulk run. The queue counts them once it closes.
+		if (!counted) return []
+		const { counts, quiet, active, bulk } = counted
 		for (const minute of bulk) {
 			const bounds = [user, new Date(minute * 60000), new Date((minute + 1) * 60000)]
 			await execute(

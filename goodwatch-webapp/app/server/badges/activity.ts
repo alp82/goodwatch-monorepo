@@ -21,6 +21,12 @@ export function votes(values: (number | null)[]) {
 }
 export const receipt = (r: Change) =>
 	JSON.stringify([r.source, r.type, r.id, r.part, r.watch, r.token ?? r.at, r.score])
+const minuteOf = (at: number) => Math.floor(at / 60000)
+/** Bulk is known only once a minute closes, so no step is released while a pending write sits in the open minute. */
+export const minuteStillOpen = (pending: number[], now: number) =>
+	pending.some((at) => minuteOf(at) >= minuteOf(now))
+/** Run a member's count just after the minute of their latest write has closed. */
+export const untilMinuteCloses = (now: number) => 60000 - (now % 60000) + 1500
 export function bulkMinutes(rows: { id: string; at: number; score?: number | null }[]) {
 	const minutes = new Map<number, Set<string>>()
 	for (const row of rows) {

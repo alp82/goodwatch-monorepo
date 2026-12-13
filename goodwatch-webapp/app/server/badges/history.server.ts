@@ -6,7 +6,7 @@ import { hiddenFrom } from "~/server/community/block.server"
 import { getMemberMatch } from "~/server/taste/member-match.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { sharesWithMembers } from "~/domain/profile"
-import { type Change, classify, votes } from "./activity"
+import { type Change, classify, minuteStillOpen, votes } from "./activity"
 import { point, voteColumns } from "./journal.server"
 import { DAY, evaluate, friendships, type Title } from "./rules"
 
@@ -80,6 +80,13 @@ export async function history(
 	])
 	const actions = events.map((e) => JSON.parse(e.payload) as Event)
 	const pending = classify(actions).filter((_, i) => !events[i].processed_at)
+	if (
+		minuteStillOpen(
+			pending.map((r) => r.at),
+			Date.now(),
+		)
+	)
+		return null
 	const quiet = pending.some((r) => r.quiet)
 	const bulk = new Set(
 		pending
