@@ -39,17 +39,17 @@ test("a scheduled count runs after the write's minute has closed", () => {
 	assert.ok(Math.floor((at + untilMinuteCloses(at)) / 60000) > Math.floor(at / 60000))
 	assert.ok(untilMinuteCloses(10 * 60000) > 60000)
 })
-import { inCohort } from "./activity.ts"
-test("the first-accounts cohort is frozen at launch: listed accounts, or any account from before launch while it has room", () => {
+import { cohortCutoff, inCohort } from "./activity.ts"
+test("the first-accounts cohort is a creation cutoff frozen at launch, small enough to store", () => {
 	const launch = Date.parse("2026-12-13")
-	const before = Date.parse("2025-01-01")
-	assert.equal(inCohort(new Set(["a"]), "a", Date.parse("2027-01-01"), launch), true)
-	assert.equal(inCohort(new Set(["a"]), "b", before, launch), true)
-	assert.equal(inCohort(new Set(["a"]), "b", Date.parse("2027-01-01"), launch), false)
-	assert.equal(
-		inCohort(new Set(Array.from({ length: 1000 }, (_, i) => String(i))), "b", before, launch),
-		false,
-	)
+	const day = 86400000
+	const few = [1, 2, 3].map((d) => ({ createdAt: new Date(launch - d * day) }))
+	assert.equal(cohortCutoff(few, launch), launch)
+	const many = Array.from({ length: 1200 }, (_, i) => ({ createdAt: new Date(i * day) }))
+	assert.equal(cohortCutoff(many, launch), 999 * day)
+	assert.equal(inCohort(999 * day, 999 * day), true)
+	assert.equal(inCohort(1000 * day, 999 * day), false)
+	assert.ok(JSON.stringify({ through: new Date(launch).toISOString() }).length < 100)
 })
 test("the auth adapter refuses listing every account, so the recount must never ask for it", async () => {
 	const { assertAuthShape } = await import("../auth/call-shapes.server.ts")

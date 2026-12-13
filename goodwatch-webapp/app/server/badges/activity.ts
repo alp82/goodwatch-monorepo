@@ -52,9 +52,11 @@ export function classify(rows: Change[]) {
 	}))
 }
 /**
- * Whether an account is among the first 1,000, frozen at launch: listed in the launch cohort, or created before launch
- * while the cohort had room (an account with no activity at launch isn't listed, and the auth store can't be listed).
+ * The first 1,000 accounts, frozen at launch as a creation cutoff: the 1,000th listed account's creation time, or the
+ * launch itself when fewer are listed (an account with no activity isn't listed, and the auth store can't be listed).
  */
-export function inCohort(cohort: Set<string>, key: string, created: number, launchedAt: number) {
-	return cohort.has(key) || (cohort.size < 1000 && created <= launchedAt)
+export function cohortCutoff(accounts: { createdAt: Date | string }[], launchedAt: number) {
+	const sorted = accounts.map((a) => +new Date(a.createdAt)).sort((x, y) => x - y)
+	return sorted.length >= 1000 ? sorted[999] : launchedAt
 }
+export const inCohort = (created: number, cutoff: number) => created <= cutoff

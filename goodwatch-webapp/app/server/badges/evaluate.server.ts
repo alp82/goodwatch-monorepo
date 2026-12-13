@@ -1,14 +1,12 @@
-import { createHash } from "node:crypto"
 import { badges, ladder, measuredTier, tiers } from "~/domain/badges"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { getRedisCluster } from "~/utils/cache"
 import { execute, query, insertRows } from "~/utils/crate"
-import { inCohort } from "./activity"
+import { cohortCutoff, inCohort } from "./activity"
 import { history } from "./history.server"
 import { DAY } from "./rules"
 
 type Account = { id: string; createdAt: Date; emailVerified?: boolean }
-const cohortKey = (id: string) => createHash("sha256").update(id).digest("hex")
 async function accountById(id: string) {
 	const { getBetterAuth } = await import("~/server/auth/runtime.server")
 	const { adapter } = await (await getBetterAuth()).$context
@@ -19,6 +17,8 @@ async function accountById(id: string) {
 	})
 }
 type Generation = { cohort: string; launched_at: Date }
+/** The launch row's cohort: `{"through": <ISO time>}`, the creation cutoff of the first 1,000 accounts. */
+const through = (launch: Generation) => Date.parse(JSON.parse(launch.cohort).through)
 const generation = async () =>
 	(
 		await query<Generation>(
@@ -49,12 +49,7 @@ export async function evaluateBadges(
 			const current = await accountById(user)
 			if (!current) return []
 			account = current
-			early = inCohort(
-				new Set<string>(JSON.parse(launch.cohort)),
-				cohortKey(user),
-				+new Date(current.createdAt),
-				+new Date(launch.launched_at),
-			)
+			early = inCohort(+new Date(current.createdAt), through(launch))
 		}
 		const created = state?.created_at ?? account!.createdAt
 		const historical = !state && (!launch || +new Date(created) <= +new Date(launch.launched_at))
@@ -203,21 +198,22 @@ async function nightly() {
 		await insertRows(
 			"badge_generation",
 			["name", "cohort", "launched_at"],
-			[["launch", JSON.stringify(users.slice(0, 1000).map((u) => cohortKey(u.id))), now]],
+			[
+				[
+					"launch",
+					JSON.stringify({ through: new Date(cohortCutoff(users, +now)).toISOString() }),
+					now,
+				],
+			],
 			{ conflict: ["name"] },
 		)
 	const launch = await generation()
-	const cohort = new Set<string>(JSON.parse(launch.cohort))
+	const cutoff = through(launch)
 	const verified = new Set(users.filter((u) => u.emailVerified).map((u) => u.id))
 	let failures = 0
 	for (const u of users) {
 		try {
-			const early = inCohort(
-				cohort,
-				cohortKey(u.id),
-				+new Date(u.createdAt),
-				+new Date(launch.launched_at),
-			)
+			const early = inCohort(+new Date(u.createdAt), cutoff)
 			await evaluateBadges(u.id, u, early, verified)
 		} catch (error) {
 			failures++
