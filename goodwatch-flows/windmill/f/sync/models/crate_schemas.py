@@ -1286,6 +1286,22 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    # One monthly leaderboard decision per server and UTC month, claimed before posting so a changed channel or a
+    # lost Discord response never produces a second post. outcome: NULL while claimed (in flight, or uncertain if it
+    # stays NULL), 'posted' with message_id, or 'quiet' when no category had ten eligible members.
+    "discord_leaderboard_month": {
+        "columns": {
+            "guild_id": "TEXT",
+            "period_start": "TIMESTAMP WITH TIME ZONE",
+            "claimed_at": "TIMESTAMP WITH TIME ZONE",
+            "outcome": "TEXT",
+            "message_id": "TEXT",
+        },
+        "primary_key": ["guild_id", "period_start"],
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     "discord_guild": {
         "columns": {
             "guild_id": "TEXT",
