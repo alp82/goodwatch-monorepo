@@ -29,34 +29,33 @@ Runtime command: `node build/yepwatch-release/server.mjs`, Node 24, `HOST=0.0.0.
 
 Secrets support either `NAME` **or** `NAME_FILE`, never both. Named files are read once before any catalog module is imported; one final newline is stripped. Do not provide an empty direct environment value alongside a `_FILE`. Keep the room key stable across replicas/restarts and store a recoverable copy separately from SQL backups.
 
-| Setting | Purpose |
-| --- | --- |
-| `YEPWATCH_PROPOSAL_PUBLIC_ORIGIN=https://yepwatch.com` | Exact public HTTPS origin, no trailing slash |
-| `YEPWATCH_PROPOSAL_ALLOWED_ORIGINS=https://yepwatch.com` | Optional explicit assertion of the same single browser origin; other values rejected |
-| `YEPWATCH_PROPOSAL_CRATEDB_ORIGIN` | Private room-store HTTP(S) origin, distinct from catalog configuration |
-| `YEPWATCH_PROPOSAL_CRATEDB_USERNAME`, `YEPWATCH_PROPOSAL_CRATEDB_PASSWORD_FILE` | Runtime room role and mounted password |
-| `YEPWATCH_PROPOSAL_SECRET_FILE` | Independent room identity/lease/encryption key, at least 32 characters |
-| `YEPWATCH_PROPOSAL_KEY_ID` | Stable operator name for that key/store; not the key itself |
-| `YEPWATCH_PROPOSAL_GATEWAY_SECRET_FILE` | Independent API service bearer shared only with the gateway |
-| `YEPWATCH_PROPOSAL_REVISION_REDIS_URL_FILE` | Dedicated password-bearing room fanout URL; never the catalog cache credential |
-| `CRATE_HOSTS`, `CRATE_PORT`, `CRATE_USER`, `CRATE_PASS_FILE` | Existing private full-catalog SQL reader |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASS_FILE` | Existing full-catalog cache/snapshot cluster seed and credential |
-| `REDIS_HOST2`, `REDIS_HOST3` | Optional additional seeds; omitted seeds reuse the first and the client discovers cluster peers |
-| `REDIS_COMMAND_TIMEOUT_MS` | Existing cache deadline; local remote-network proof used 30000 ms; size for the actual private-network path |
-| `YEPWATCH_PROPOSAL_ROOMS_PER_PERSON` | Rooms one person (account or guest installation) may have created at a time, default 10, configurable 1–100. There is no shared cap on active rooms (removed 2026-11-12; a leftover `YEPWATCH_PROPOSAL_MAX_ACTIVE_ROOMS` is ignored) |
-| `YEPWATCH_PROPOSAL_ADMISSIONS_PER_MINUTE` | Global new create/join grants, default 20, configurable 1–120 |
-| `YEPWATCH_PROPOSAL_COMMANDS_PER_MINUTE` | Global new command grants, default 600, configurable 1–2400 |
-| `YEPWATCH_PROPOSAL_ACTOR_COMMANDS_PER_MINUTE` | Authenticated participant command grants, default 60, configurable 1–120 |
-| `SOURCE_COMMIT` | Exact deployed commit/build label, exposed by health |
-| `YEPWATCH_PROPOSAL_PROBE_MS` | Dependency probe interval, default 5000 ms |
-| `YEPWATCH_PROPOSAL_SHUTDOWN_DELAY_MS`, `YEPWATCH_PROPOSAL_DRAIN_MS` | Default 8000 ms proxy removal delay + 12000 ms request drain; hard exit 25000 ms |
+| Setting                                                                         | Purpose                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `YEPWATCH_PROPOSAL_PUBLIC_ORIGIN=https://yepwatch.com`                          | Exact public HTTPS origin, no trailing slash                                                                                                                                                                                         |
+| `YEPWATCH_PROPOSAL_ALLOWED_ORIGINS=https://yepwatch.com`                        | Optional explicit assertion of the same single browser origin; other values rejected                                                                                                                                                 |
+| `YEPWATCH_PROPOSAL_CRATEDB_ORIGIN`                                              | Private room-store HTTP(S) origin, distinct from catalog configuration                                                                                                                                                               |
+| `YEPWATCH_PROPOSAL_CRATEDB_USERNAME`, `YEPWATCH_PROPOSAL_CRATEDB_PASSWORD_FILE` | Runtime room role and mounted password                                                                                                                                                                                               |
+| `YEPWATCH_PROPOSAL_SECRET_FILE`                                                 | Independent room identity/lease/encryption key, at least 32 characters                                                                                                                                                               |
+| `YEPWATCH_PROPOSAL_KEY_ID`                                                      | Stable operator name for that key/store; not the key itself                                                                                                                                                                          |
+| `YEPWATCH_PROPOSAL_GATEWAY_SECRET_FILE`                                         | Independent API service bearer shared only with the gateway                                                                                                                                                                          |
+| `YEPWATCH_PROPOSAL_REVISION_REDIS_URL_FILE`                                     | Dedicated password-bearing room fanout URL; never the catalog cache credential                                                                                                                                                       |
+| `CRATE_HOSTS`, `CRATE_PORT`, `CRATE_USER`, `CRATE_PASS_FILE`                    | Existing private full-catalog SQL reader                                                                                                                                                                                             |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASS_FILE`                                   | Existing full-catalog cache/snapshot cluster seed and credential                                                                                                                                                                     |
+| `REDIS_HOST2`, `REDIS_HOST3`                                                    | Optional additional seeds; omitted seeds reuse the first and the client discovers cluster peers                                                                                                                                      |
+| `REDIS_COMMAND_TIMEOUT_MS`                                                      | Existing cache deadline; local remote-network proof used 30000 ms; size for the actual private-network path                                                                                                                          |
+| `YEPWATCH_PROPOSAL_ROOMS_PER_PERSON`                                            | Rooms one person (account or guest installation) may have created at a time, default 10, configurable 1–100. There is no shared cap on active rooms (removed 2026-11-12; a leftover `YEPWATCH_PROPOSAL_MAX_ACTIVE_ROOMS` is ignored) |
+| `YEPWATCH_PROPOSAL_ADMISSIONS_PER_MINUTE`                                       | Global new create/join grants, default 20, configurable 1–120                                                                                                                                                                        |
+| `YEPWATCH_PROPOSAL_COMMANDS_PER_MINUTE`                                         | Global new command grants, default 600, configurable 1–2400                                                                                                                                                                          |
+| `YEPWATCH_PROPOSAL_ACTOR_COMMANDS_PER_MINUTE`                                   | Authenticated participant command grants, default 60, configurable 1–120                                                                                                                                                             |
+| `SOURCE_COMMIT`                                                                 | Exact deployed commit/build label, exposed by health                                                                                                                                                                                 |
+| `YEPWATCH_PROPOSAL_PROBE_MS`                                                    | Dependency probe interval, default 5000 ms                                                                                                                                                                                           |
+| `YEPWATCH_PROPOSAL_SHUTDOWN_DELAY_MS`, `YEPWATCH_PROPOSAL_DRAIN_MS`             | Default 8000 ms proxy removal delay + 12000 ms request drain; hard exit 25000 ms                                                                                                                                                     |
 
 Release rejects `TITLE_SNAPSHOT_REDIS_URL` and local fixture/issuer/installer flags. It never loads `.env` implicitly. Supply the existing catalog cluster configuration explicitly. The full snapshot includes a smaller reference pool internally; YepWatch's existing ranked-key adapter uses the full snapshot universe, not that pool or the old 36-record development sample. No country/service launch shortlist is added.
 
 Catalog/snapshot traffic needs the private Crate HTTP port and all cluster-discovered cache node ports, not merely one seed. The release captures source connection settings, removes general `REDIS_HOST*`/password configuration **before** helper imports, rejects single-cache overrides, and injects only GET/getBuffer into the snapshot loader. Startup and each dependency probe refuse an early-initialized general writer. Countries/episodes/details cache misses therefore read SQL or existing process memory, without shared derived-cache writes. No production MONITOR/ACL changes or credential permission audit was performed; the proof concerns the application connection/import path.
 
 Gateway needs only its service bearer, internal API origin and dedicated fanout credential. It never receives room keys or catalog SQL/source-cache credentials. A dedicated derived cache is not required for this functional private-beta candidate: one cold 20-card flow including final choice took 7858 ms, and metadata requests took 205/192 ms with shared caches disabled on this development connection. This is not a concurrency/capacity result. Expect more SQL work on cold/repeated helper reads; monitor query rate and start/refill latency during a small beta. If measured load warrants caching, introduce an explicitly isolated release cache in a separate change; never re-enable the source shared writer as a shortcut.
-
 
 ## HTTP routing, readiness and shutdown
 
@@ -91,6 +90,8 @@ GRANT DQL, DML ON TABLE
   doc.yepwatch_control, doc.yepwatch_invitation, doc.yepwatch_history,
   doc.yepwatch_account_rooms, doc.yepwatch_account_history, doc.yepwatch_revoked_session TO yepwatch_runtime;
 GRANT DQL ON TABLE doc.yepwatch_runtime TO yepwatch_runtime;
+-- Badge events from room decisions and history taps (migrations/20261213-badge-journal.sql):
+GRANT DML ON TABLE doc.user_badge_activity TO yepwatch_runtime;
 GRANT DQL ON TABLE
   doc.movie, doc.show, doc.episode, doc.imdb_episode, doc.country,
   doc.streaming_service, doc.streaming_availability, doc.streaming_evidence,
