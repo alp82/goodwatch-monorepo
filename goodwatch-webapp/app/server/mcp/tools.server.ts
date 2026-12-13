@@ -1,12 +1,9 @@
+import { SIMILAR_TASTE_NAME } from "../../domain/profile.ts"
 import { member } from "../../domain/member-paths.ts"
 import { getCachedProfileByUserId } from "../share-lists/view.server"
 import { McpServer } from "@modelcontextprotocol/server"
 import * as z from "zod4"
-import {
-	counter,
-	durationBuckets,
-	histogram,
-} from "../metrics/registry.server.ts"
+import { counter, durationBuckets, histogram } from "../metrics/registry.server.ts"
 import {
 	type DiscoverFilterArgs,
 	discoverFilters,
@@ -18,24 +15,11 @@ import { mcpServerInfo } from "./identity.ts"
 import { resultFacts, withPageLink } from "./links.ts"
 import { readToolEnabled, writeToolEnabled } from "./policy.server.ts"
 import { registerPrompts } from "./prompts.server.ts"
-import {
-	POSTER_GRID_TOOLS,
-	posterGridToolMeta,
-	registerPosterGrid,
-} from "./poster-grid.server.ts"
+import { POSTER_GRID_TOOLS, posterGridToolMeta, registerPosterGrid } from "./poster-grid.server.ts"
 import type { RankedSearch } from "./ranked.server.ts"
-import {
-	paging,
-	selected,
-	similarTitles,
-	titleDetails,
-	titleDetailsOutput,
-} from "./schemas.ts"
+import { paging, selected, similarTitles, titleDetails, titleDetailsOutput } from "./schemas.ts"
 import type { enrichTitleResults } from "./title-results.server.ts"
-import {
-	registerWriteTools,
-	writeToolDefinitions,
-} from "./write-tools.server.ts"
+import { registerWriteTools, writeToolDefinitions } from "./write-tools.server.ts"
 
 const calls = counter(
 	"goodwatch_mcp_tool_calls_total",
@@ -62,6 +46,7 @@ export type ReadToolName =
 	| "get_tonight"
 	| "get_library"
 	| "get_taste"
+	| "get_similar_taste"
 	| "search_people"
 	| "get_person"
 	| "get_my_lists"
@@ -118,9 +103,7 @@ export const readToolDefinitions: {
 					.trim()
 					.max(120)
 					.default("")
-					.describe(
-						"A title name or descriptive query. Blank queries run discovery.",
-					),
+					.describe("A title name or descriptive query. Blank queries run discovery."),
 				ranked: z
 					.boolean()
 					.default(false)
@@ -242,17 +225,7 @@ export const readToolDefinitions: {
 					])
 					.default("all"),
 				...paging,
-				sort: z
-					.enum([
-						"added",
-						"waiting",
-						"last",
-						"score",
-						"title",
-						"match",
-						"runtime",
-					])
-					.optional(),
+				sort: z.enum(["added", "waiting", "last", "score", "title", "match", "runtime"]).optional(),
 				kind: z.enum(["all", "movie", "show"]).default("all"),
 			})
 			.strict(),
@@ -265,13 +238,17 @@ export const readToolDefinitions: {
 		schema: z.object({}).strict(),
 	},
 	{
+		name: "get_similar_taste",
+		title: SIMILAR_TASTE_NAME,
+		description: `The first 20 members under ${SIMILAR_TASTE_NAME} on your Taste page, in order, with match tiers, titles in common and profile links.`,
+		schema: z.object({}).strict(),
+	},
+	{
 		name: "search_people",
 		title: "Search people",
 		description:
 			"Search cast and crew by name. Returns canonical person_id values and GoodWatch person links.",
-		schema: z
-			.object({ query: z.string().trim().min(2).max(120), ...paging })
-			.strict(),
+		schema: z.object({ query: z.string().trim().min(2).max(120), ...paging }).strict(),
 	},
 	{
 		name: "get_person",
@@ -300,9 +277,7 @@ export const readToolDefinitions: {
 		title: "Get a share list",
 		description:
 			"Read one of your share lists and its five titles in rank order, with taste match and the site's share link. Other members' lists are not exposed by this tool.",
-		schema: z
-			.object({ list_id: z.string().regex(/^[0-9A-Za-z]{10}$/) })
-			.strict(),
+		schema: z.object({ list_id: z.string().regex(/^[0-9A-Za-z]{10}$/) }).strict(),
 	},
 	{
 		name: "get_settings",
@@ -338,9 +313,7 @@ export function createToolServer(
 				title: tool.title,
 				description: tool.description,
 				inputSchema: tool.schema,
-				...(tool.name === "get_title"
-					? { outputSchema: titleDetailsOutput }
-					: {}),
+				...(tool.name === "get_title" ? { outputSchema: titleDetailsOutput } : {}),
 				annotations: {
 					title: tool.title,
 					readOnlyHint: true,
@@ -366,38 +339,30 @@ export function createToolServer(
 						}
 					} else {
 						data =
-							tool.name === "search_titles" &&
-							args.ranked &&
-							!isDiscoverySearch(args)
-								? await (
-										rankedSearch ??
-										(await import("./ranked.server.ts")).rankedSearch
-									)(userId, origin, args, context.mcpReq.signal)
-								: await (await import("./data.server.ts")).readMemberTool(
+							tool.name === "search_titles" && args.ranked && !isDiscoverySearch(args)
+								? await (rankedSearch ?? (await import("./ranked.server.ts")).rankedSearch)(
 										userId,
 										origin,
-										tool.name,
 										args,
+										context.mcpReq.signal,
 									)
+								: await (
+										await import("./data.server.ts")
+									).readMemberTool(userId, origin, tool.name, args)
 						if (
 							typeof data.status === "string" &&
-							![
-								"not_started",
-								"watching",
-								"on_hold",
-								"dropped",
-								"seen",
-							].includes(data.status)
+							!["not_started", "watching", "on_hold", "dropped", "seen"].includes(data.status)
 						)
 							outcome = "error"
 					}
-					data = await (
-						enrich ??
-						(await import("./title-results.server.ts")).enrichTitleResults
-					)(userId, data, {
-						posters: posters || tool.name === "get_title",
-						taglines: tool.name === "get_tonight",
-					})
+					data = await (enrich ?? (await import("./title-results.server.ts")).enrichTitleResults)(
+						userId,
+						data,
+						{
+							posters: posters || tool.name === "get_title",
+							taglines: tool.name === "get_tonight",
+						},
+					)
 				} catch {
 					outcome = "error"
 					data = {
@@ -408,7 +373,7 @@ export function createToolServer(
 					calls.inc([tool.name, outcome])
 					durations.observe([tool.name], (performance.now() - start) / 1000)
 				}
-				const profile = ["get_library", "get_taste"].includes(tool.name)
+				const profile = ["get_library", "get_taste", "get_similar_taste"].includes(tool.name)
 					? await getCachedProfileByUserId(userId).catch(() => null)
 					: null
 				data = withPageLink(origin, tool.name, args, data, member(profile?.handle ?? null))

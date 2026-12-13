@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-const binary = new URL("./node_modules/.bin/mcp-inspector", import.meta.url)
-	.pathname
+const binary = new URL("./node_modules/.bin/mcp-inspector", import.meta.url).pathname
 const env = {
 	...process.env,
 	MCP_INSPECTOR_OAUTH_STATE_PATH:
@@ -20,6 +19,7 @@ for (const [name, args] of [
 	["get_tonight", {}],
 	["get_library", {}],
 	["get_taste", {}],
+	["get_similar_taste", {}],
 ]) {
 	const output = execFileSync(
 		binary,
@@ -50,9 +50,6 @@ for (const [name, args] of [
 	assert.ok(result.structuredContent)
 	if (name === "get_my_shows")
 		assert.equal(result.structuredContent.items[0].next_episode.number, 3)
-	if (name === "get_title")
-		assert.equal(result.structuredContent.title.name, "Local Orbit")
-	console.log(
-		JSON.stringify({ client: "Inspector", tool: name, status: "PASS" }),
-	)
+	if (name === "get_title") assert.equal(result.structuredContent.title.name, "Local Orbit")
+	console.log(JSON.stringify({ client: "Inspector", tool: name, status: "PASS" }))
 }

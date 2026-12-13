@@ -39,7 +39,7 @@ async function fixture() {
 	const out = await build({
 		stdin: {
 			contents:
-				'export {loader} from "./app/routes/api.taste.similar";export * from "./app/server/community/similar-taste.server";export {db} from "~/utils/crate"',
+				'export {readSimilarTaste} from "./app/server/mcp/similar-taste.server";export {loader} from "./app/routes/api.taste.similar";export * from "./app/server/community/similar-taste.server";export {db} from "~/utils/crate"',
 			resolveDir: process.cwd(),
 		},
 		bundle: true,
@@ -120,4 +120,37 @@ test("personal endpoint refuses guests and visitor previews, ignores a requested
 	const response = await get("?userId=better")
 	assert.equal(response.headers.get("cache-control"), "private, no-store")
 	assert.equal((await response.json()).matches[0].handle, "better")
+})
+
+test("MCP returns the same ranked profiles and links, never faces, private details or blocked matches", async () => {
+	const { db, readSimilarTaste } = await fixture()
+	const read = () => readSimilarTaste("viewer", "https://goodwatch.app")
+	assert.deepEqual((await read()).items, [
+		{
+			handle: "better",
+			tier: "Taste twins",
+			titles_in_common: 5,
+			url: "https://goodwatch.app/u/better",
+			link: "[@better](https://goodwatch.app/u/better)",
+		},
+	])
+	db.hidden.push("better")
+	assert.deepEqual((await read()).items, [])
+	db.hidden = ["blocked"]
+	db.settings[1].value = '{"scores":"me"}'
+	assert.deepEqual((await read()).items, [])
+	assert.equal(db.cold, 1)
+	db.liked = 2
+	assert.deepEqual((await read()).items, [])
+})
+test("MCP returns the first twenty in web order", async () => {
+	const { db, getSimilarTaste, readSimilarTaste } = await fixture()
+	db.profiles = Array.from({ length: 25 }, (_, i) => "member_" + i)
+	const web = await getSimilarTaste("viewer")
+	const result = await readSimilarTaste("viewer", "https://goodwatch.app")
+	assert.equal(result.items.length, 20)
+	assert.deepEqual(
+		result.items.map((r: { handle: string }) => r.handle),
+		web.matches.slice(0, 20).map((r: { handle: string }) => r.handle),
+	)
 })

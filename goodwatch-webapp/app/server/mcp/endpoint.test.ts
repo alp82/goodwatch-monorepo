@@ -4,9 +4,7 @@ import { test } from "node:test"
 import type { OAuthTokenVerifier } from "@modelcontextprotocol/server"
 import { createMcpHandler } from "@modelcontextprotocol/server"
 import { renderMetrics } from "../metrics/registry.server.ts"
-const { createReadToolServer, createToolServer } = await import(
-	"./tools.server.ts"
-)
+const { createReadToolServer, createToolServer } = await import("./tools.server.ts")
 
 const { createReadMcpHandler } = await import("./endpoint.server.ts")
 
@@ -17,18 +15,9 @@ test("MCP refuses anonymous callers and never caches the challenge", async () =>
 	const response = await handle(new Request("http://localhost:3336/mcp"))
 	assert.equal(response.status, 401)
 	assert.match(response.headers.get("WWW-Authenticate") ?? "", /Bearer/)
-	assert.match(
-		response.headers.get("WWW-Authenticate") ?? "",
-		/scope="mcp:read mcp:write"/,
-	)
-	assert.match(
-		response.headers.get("WWW-Authenticate") ?? "",
-		/resource_metadata=/,
-	)
-	assert.equal(
-		response.headers.get("Cache-Control"),
-		"private, no-store, no-transform",
-	)
+	assert.match(response.headers.get("WWW-Authenticate") ?? "", /scope="mcp:read mcp:write"/)
+	assert.match(response.headers.get("WWW-Authenticate") ?? "", /resource_metadata=/)
+	assert.equal(response.headers.get("Cache-Control"), "private, no-store, no-transform")
 })
 
 const resource = "http://localhost:3336/mcp"
@@ -138,9 +127,7 @@ test("MCP rate limiting returns a retry delay before dispatch", async () => {
 			},
 		},
 	})
-	const response = await handle(
-		rpc("tools/call", { name: "get_library", arguments: {} }),
-	)
+	const response = await handle(rpc("tools/call", { name: "get_library", arguments: {} }))
 	assert.equal(response.status, 429)
 	assert.equal(response.headers.get("Retry-After"), "17")
 })
@@ -184,14 +171,8 @@ test("Read-only tokens cannot force a write and receive an HTTP scope challenge"
 		}),
 	)
 	assert.equal(response.status, 403)
-	assert.match(
-		response.headers.get("WWW-Authenticate") ?? "",
-		/insufficient_scope/,
-	)
-	assert.match(
-		response.headers.get("WWW-Authenticate") ?? "",
-		/scope="mcp:read mcp:write"/,
-	)
+	assert.match(response.headers.get("WWW-Authenticate") ?? "", /insufficient_scope/)
+	assert.match(response.headers.get("WWW-Authenticate") ?? "", /scope="mcp:read mcp:write"/)
 	assert.match(response.headers.get("Cache-Control") ?? "", /no-transform/)
 })
 
@@ -228,19 +209,13 @@ test("MCP behind the proxy answers a client without Origin with the bearer chall
 
 test("MCP behind the proxy accepts its own Origin and rejects a foreign one or a wrong Host", async () => {
 	const handle = createReadMcpHandler({ resource: production })
-	const own = await handle(
-		proxied("goodwatch.app", { Origin: "https://goodwatch.app" }),
-	)
+	const own = await handle(proxied("goodwatch.app", { Origin: "https://goodwatch.app" }))
 	assert.equal(own.status, 401)
-	const foreign = await handle(
-		proxied("goodwatch.app", { Origin: "https://evil.example" }),
-	)
+	const foreign = await handle(proxied("goodwatch.app", { Origin: "https://evil.example" }))
 	assert.equal(foreign.status, 403)
 	const wrongHost = await handle(proxied("evil.example"))
 	assert.equal(wrongHost.status, 403)
-	const plainHttp = await handle(
-		proxied("goodwatch.app", { "X-Forwarded-Proto": "http" }),
-	)
+	const plainHttp = await handle(proxied("goodwatch.app", { "X-Forwarded-Proto": "http" }))
 	assert.equal(plainHttp.status, 403)
 })
 
@@ -249,21 +224,13 @@ test("A registered tool rechecks its member flag at call time and records bounde
 	const handler = createMcpHandler(() => server, { legacy: "stateless" })
 	process.env.REC_MCP_TASTE = "off"
 	try {
-		const response = await handler.fetch(
-			rpc("tools/call", { name: "get_taste", arguments: {} }),
-		)
+		const response = await handler.fetch(rpc("tools/call", { name: "get_taste", arguments: {} }))
 		const called = (await result(response)).result
 		assert.equal(called.isError, true)
 		assert.equal(called.structuredContent.status, "tool_disabled")
 		const metrics = renderMetrics()
-		assert.match(
-			metrics,
-			/goodwatch_mcp_tool_calls_total\{tool="get_taste",outcome="disabled"\} 1/,
-		)
-		assert.match(
-			metrics,
-			/goodwatch_mcp_tool_duration_seconds_count\{tool="get_taste"\} 1/,
-		)
+		assert.match(metrics, /goodwatch_mcp_tool_calls_total\{tool="get_taste",outcome="disabled"\} 1/)
+		assert.match(metrics, /goodwatch_mcp_tool_duration_seconds_count\{tool="get_taste"\} 1/)
 		assert.equal(metrics.includes("member-A"), false)
 	} finally {
 		Reflect.deleteProperty(process.env, "REC_MCP_TASTE")
@@ -272,9 +239,7 @@ test("A registered tool rechecks its member flag at call time and records bounde
 })
 async function result(response: Response) {
 	const text = await response.text()
-	return JSON.parse(
-		text.startsWith("event:") ? text.split("data: ")[1].split("\n")[0] : text,
-	)
+	return JSON.parse(text.startsWith("event:") ? text.split("data: ")[1].split("\n")[0] : text)
 }
 
 test("A member sees separate catalog and personal read tools, with valid schemas and read annotations", async () => {
@@ -299,6 +264,7 @@ test("A member sees separate catalog and personal read tools, with valid schemas
 			"get_tonight",
 			"get_library",
 			"get_taste",
+			"get_similar_taste",
 			"search_people",
 			"get_person",
 			"get_my_lists",
@@ -307,18 +273,13 @@ test("A member sees separate catalog and personal read tools, with valid schemas
 		],
 	)
 	for (const tool of tools) {
-		assert.deepEqual(tool._meta.securitySchemes, [
-			{ type: "oauth2", scopes: ["mcp:read"] },
-		])
+		assert.deepEqual(tool._meta.securitySchemes, [{ type: "oauth2", scopes: ["mcp:read"] }])
 		assert.equal(tool.annotations.title, tool.title)
 		assert.equal(tool.annotations.readOnlyHint, true)
 		assert.equal(tool.annotations.idempotentHint, true)
 		assert.equal(tool.annotations.destructiveHint, false)
 		assert.equal(tool.inputSchema.type, "object")
-		assert.doesNotMatch(
-			tool.description,
-			/VERBATIM|See it on GoodWatch|Poster cards|bulleted list/,
-		)
+		assert.doesNotMatch(tool.description, /VERBATIM|See it on GoodWatch|Poster cards|bulleted list/)
 	}
 })
 
@@ -330,16 +291,8 @@ test(
 		// which the MCP SDK calls while it answers. Without the server entry's fill, tools/list never settled.
 		const { installGlobals } = await import("@remix-run/node")
 		const { fillWebFetchGaps } = await import("../web-fetch-gaps.server.ts")
-		const names = [
-			"fetch",
-			"Request",
-			"Response",
-			"Headers",
-			"FormData",
-		] as const
-		const original = Object.fromEntries(
-			names.map((name) => [name, globalThis[name]]),
-		)
+		const names = ["fetch", "Request", "Response", "Headers", "FormData"] as const
+		const original = Object.fromEntries(names.map((name) => [name, globalThis[name]]))
 		// remix-serve's order: it imports the server build first, so the entry's fill sees the native classes and does
 		// nothing, and only then installs the polyfill. The handler has to fill the gaps when a request arrives.
 		fillWebFetchGaps()
@@ -365,10 +318,7 @@ test(
 			assert.equal(unconfigured.status, 401)
 			const cookies = new Headers()
 			cookies.append("Set-Cookie", "gw.session_token=local; Path=/; HttpOnly")
-			cookies.append(
-				"Set-Cookie",
-				"other=local; Expires=Thu, 15 Oct 2026 03:00:00 GMT",
-			)
+			cookies.append("Set-Cookie", "other=local; Expires=Thu, 15 Oct 2026 03:00:00 GMT")
 			assert.equal(cookies.getSetCookie().length, 2)
 			const listed = await createReadMcpHandler({
 				resource,
@@ -383,10 +333,10 @@ test(
 				limiter: unlimited,
 			})
 			const tools = (await result(await handle(rpc("tools/list")))).result.tools
-			assert.equal(tools.length, 25)
+			assert.equal(tools.length, 26)
 			assert.equal(
-				tools.find((tool: { name: string }) => tool.name === "search_titles")
-					.inputSchema.properties.ranked.default,
+				tools.find((tool: { name: string }) => tool.name === "search_titles").inputSchema.properties
+					.ranked.default,
 				false,
 			)
 			const oversized = rpc("tools/list")
@@ -425,9 +375,7 @@ test("Ranked catalog search is an explicit opt-in and documents its member quota
 		limiter: unlimited,
 	})
 	const tools = (await result(await handle(rpc("tools/list")))).result.tools
-	const search = tools.find(
-		(tool: { name: string }) => tool.name === "search_titles",
-	)
+	const search = tools.find((tool: { name: string }) => tool.name === "search_titles")
 	assert.equal(search.title, "Search titles by name")
 	assert.doesNotMatch(search.description, /ranked search/i)
 	assert.match(search.description, /smarter match/)
@@ -444,10 +392,9 @@ test("Write scopes expose all writes with destructive hints except list creation
 		limiter: unlimited,
 	})
 	const listed = (await result(await handle(rpc("tools/list")))).result.tools
-	assert.equal(listed.length, 25)
+	assert.equal(listed.length, 26)
 	const writes = listed.filter(
-		(tool: { annotations: { readOnlyHint: boolean } }) =>
-			!tool.annotations.readOnlyHint,
+		(tool: { annotations: { readOnlyHint: boolean } }) => !tool.annotations.readOnlyHint,
 	)
 	assert.deepEqual(
 		writes.map((tool: { name: string }) => tool.name),
@@ -477,10 +424,7 @@ test("Write scopes expose all writes with destructive hints except list creation
 		assert.equal(tool.annotations.destructiveHint, tool.name !== "create_list")
 		assert.equal(tool.annotations.idempotentHint, true)
 		assert.equal(tool.inputSchema.required.includes("action_id"), true)
-		assert.equal(
-			JSON.stringify(tool.inputSchema).includes("confirmation_id"),
-			false,
-		)
+		assert.equal(JSON.stringify(tool.inputSchema).includes("confirmation_id"), false)
 	}
 	assert.equal(
 		writes.find((tool: { name: string }) => tool.name === "undo_watch").title,
@@ -604,15 +548,9 @@ test("MCP initialization describes result fields without answer-formatting instr
 		initialized.instructions,
 		/Simple examples: "anything good on netflix tonight" uses get_tonight/,
 	)
-	assert.match(
-		initialized.instructions,
-		/Advanced examples: .*batch_id can undo/,
-	)
+	assert.match(initialized.instructions, /Advanced examples: .*batch_id can undo/)
 	assert.match(initialized.instructions, /what to watch, where it streams/)
-	assert.match(
-		initialized.instructions,
-		/ratings, watches, Wishlist, shows, share lists and taste/,
-	)
+	assert.match(initialized.instructions, /ratings, watches, Wishlist, shows, share lists and taste/)
 	assert.match(
 		initialized.instructions,
 		/saved country and streaming services: get_settings reads them/,
@@ -649,9 +587,7 @@ test("Search, library and Watch next expose the requested client contract", asyn
 		limiter: unlimited,
 	})
 	const tools = (await result(await handle(rpc("tools/list")))).result.tools
-	const search = tools.find(
-		(tool: { name: string }) => tool.name === "search_titles",
-	)
+	const search = tools.find((tool: { name: string }) => tool.name === "search_titles")
 	assert.equal(search.inputSchema.properties.limit.default, 40)
 	assert.equal(search.inputSchema.properties.limit.maximum, 40)
 	assert.equal(search.inputSchema.properties.for_you.type, "boolean")
@@ -660,9 +596,7 @@ test("Search, library and Watch next expose the requested client contract", asyn
 		search.description,
 		/exclude_seen=true returns only unseen results, filtered before pagination/,
 	)
-	const library = tools.find(
-		(tool: { name: string }) => tool.name === "get_library",
-	)
+	const library = tools.find((tool: { name: string }) => tool.name === "get_library")
 	assert.deepEqual(library.inputSchema.properties.sort.enum, [
 		"added",
 		"waiting",
@@ -673,9 +607,7 @@ test("Search, library and Watch next expose the requested client contract", asyn
 		"runtime",
 	])
 	assert.match(library.description, /added_at/)
-	const next = tools.find(
-		(tool: { name: string }) => tool.name === "get_tonight",
-	)
+	const next = tools.find((tool: { name: string }) => tool.name === "get_tonight")
 	assert.equal(next.title, "Watch next")
 	assert.match(next.description, /next episode/)
 	assert.match(next.description, /rather than the complete Wishlist/)
@@ -687,9 +619,8 @@ test("All read and write descriptions omit answer-formatting commands and retain
 		authorization: writer,
 		limiter: unlimited,
 	})
-	const tools = (await result(await writeHandle(rpc("tools/list")))).result
-		.tools
-	assert.equal(tools.length, 25)
+	const tools = (await result(await writeHandle(rpc("tools/list")))).result.tools
+	assert.equal(tools.length, 26)
 	for (const tool of tools) {
 		assert.doesNotMatch(
 			tool.description,
@@ -697,9 +628,7 @@ test("All read and write descriptions omit answer-formatting commands and retain
 			tool.name,
 		)
 	}
-	const library = tools.find(
-		(tool: { name: string }) => tool.name === "get_library",
-	)
+	const library = tools.find((tool: { name: string }) => tool.name === "get_library")
 	assert.match(library.description, /Defaults to match/)
 	assert.match(library.description, /entire filtered library/)
 })
@@ -712,8 +641,7 @@ test("foreign browser preflights cannot reach MCP or obtain CORS permission", as
 			headers: {
 				Origin: "https://claude.ai",
 				"Access-Control-Request-Method": "POST",
-				"Access-Control-Request-Headers":
-					"authorization,content-type,mcp-protocol-version",
+				"Access-Control-Request-Headers": "authorization,content-type,mcp-protocol-version",
 			},
 		}),
 	)
@@ -729,9 +657,7 @@ test("Batch write tools list items up to 50, the file import for whole histories
 		limiter: unlimited,
 	})
 	const listed = (await result(await handle(rpc("tools/list")))).result.tools
-	const byName = new Map(
-		listed.map((tool: { name: string }) => [tool.name, tool]),
-	)
+	const byName = new Map(listed.map((tool: { name: string }) => [tool.name, tool]))
 	for (const name of [
 		"rate_title",
 		"set_want_to_see",
@@ -756,11 +682,7 @@ test("Batch write tools list items up to 50, the file import for whole histories
 			/[Ff]ull history \(hundreds of titles or more\).*http:\/\/localhost:3336\/settings\/imports/,
 			name,
 		)
-		assert.match(
-			tool.description,
-			/batch_id identifies the complete reversible batch/,
-			name,
-		)
+		assert.match(tool.description, /batch_id identifies the complete reversible batch/, name)
 		assert.equal(tool.annotations.destructiveHint, true, name)
 	}
 	const undo = byName.get("undo_watch") as {
@@ -817,24 +739,17 @@ test("Batch writes count once per item against the member's write budget", async
 		method: "tools/call",
 		params: { name, arguments: args },
 	})
-	assert.deepEqual(
-		writeItemCount(call({ title_id: "movie:1", score: 5 }), 50),
-		{
-			count: 1,
-			batches: 0,
-		},
-	)
-	assert.deepEqual(
-		writeItemCount(call({ items: Array.from({ length: 30 }, () => ({})) }), 50),
-		{ count: 30, batches: 1 },
-	)
+	assert.deepEqual(writeItemCount(call({ title_id: "movie:1", score: 5 }), 50), {
+		count: 1,
+		batches: 0,
+	})
+	assert.deepEqual(writeItemCount(call({ items: Array.from({ length: 30 }, () => ({})) }), 50), {
+		count: 30,
+		batches: 1,
+	})
 	assert.deepEqual(
 		writeItemCount(
-			[
-				call({ items: Array.from({ length: 80 }, () => ({})) }),
-				call({}, "get_title"),
-				call({}),
-			],
+			[call({ items: Array.from({ length: 80 }, () => ({})) }), call({}, "get_title"), call({})],
 			50,
 		),
 		{ count: 51, batches: 1 },
@@ -842,41 +757,27 @@ test("Batch writes count once per item against the member's write budget", async
 	// A whole show marked Seen or a whole season costs 5; undoing a batch costs a full batch.
 	assert.deepEqual(
 		writeItemCount(
-			call(
-				{ status: "Seen", items: [{}, {}, { status: "On hold" }] },
-				"set_show_status",
-			),
+			call({ status: "Seen", items: [{}, {}, { status: "On hold" }] }, "set_show_status"),
 			50,
 		),
 		{ count: 11, batches: 1 },
 	)
 	assert.deepEqual(
-		writeItemCount(
-			call({ title_id: "show:1", season: 1, whole_season: true }, "log_watch"),
-			50,
-		),
+		writeItemCount(call({ title_id: "show:1", season: 1, whole_season: true }, "log_watch"), 50),
 		{ count: 5, batches: 0 },
 	)
-	assert.deepEqual(
-		writeItemCount(call({ action_id: "u", batch_id: "b" }, "undo_watch"), 50),
-		{ count: 50, batches: 1 },
-	)
-	assert.deepEqual(
-		writeItemCount({ jsonrpc: "2.0", method: "tools/list" }, 50),
-		{
-			count: 0,
-			batches: 0,
-		},
-	)
+	assert.deepEqual(writeItemCount(call({ action_id: "u", batch_id: "b" }, "undo_watch"), 50), {
+		count: 50,
+		batches: 1,
+	})
+	assert.deepEqual(writeItemCount({ jsonrpc: "2.0", method: "tools/list" }, 50), {
+		count: 0,
+		batches: 0,
+	})
 
 	const takes: { name: string; cost?: number }[] = []
 	const limiter = {
-		async take(
-			name: string,
-			_member: string,
-			_windows: unknown,
-			cost?: number,
-		) {
+		async take(name: string, _member: string, _windows: unknown, cost?: number) {
 			takes.push({ name, cost })
 			return name === "mcp-write-items"
 				? {
@@ -979,8 +880,7 @@ test("MCP prompts list only workflows supported by the token's tools and fill ar
 		})
 		const tools = (await result(await handle(rpc("tools/list")))).result.tools
 		const toolNames = new Set(tools.map((tool: { name: string }) => tool.name))
-		const prompts = (await result(await handle(rpc("prompts/list")))).result
-			.prompts as {
+		const prompts = (await result(await handle(rpc("prompts/list")))).result.prompts as {
 			name: string
 			title: string
 			description: string
@@ -1012,17 +912,12 @@ test("MCP prompts list only workflows supported by the token's tools and fill ar
 			const text = got.result.messages[0].content.text as string
 			for (const value of Object.values(examples[prompt.name]))
 				assert.ok(text.includes(value), text)
-			const namedTools = [...text.matchAll(/^\d+\. (\w+):/gm)].map(
-				(match) => match[1],
-			)
+			const namedTools = [...text.matchAll(/^\d+\. (\w+):/gm)].map((match) => match[1])
 			assert.ok(namedTools.length >= 1)
-			for (const name of namedTools)
-				assert.ok(toolNames.has(name), `${prompt.name}: ${name}`)
+			for (const name of namedTools) assert.ok(toolNames.has(name), `${prompt.name}: ${name}`)
 			assert.doesNotMatch(text, /best match/i)
 		}
-		const unknown = await result(
-			await handle(rpc("prompts/get", { name: "unknown_prompt" })),
-		)
+		const unknown = await result(await handle(rpc("prompts/get", { name: "unknown_prompt" })))
 		assert.equal(unknown.error.code, -32602)
 		assert.match(unknown.error.message, /not found/i)
 		if (authorization === verifier) {
@@ -1050,18 +945,10 @@ test("MCP prompts list only workflows supported by the token's tools and fill ar
 					}),
 				),
 			)
-			assert.match(
-				optional.result.messages[0].content.text,
-				/just watched dune 2, score it with 9/,
-			)
-			for (const args of [
-				{ title: "dune 2" },
-				{ title: "dune 2", score: "11" },
-			]) {
+			assert.match(optional.result.messages[0].content.text, /just watched dune 2, score it with 9/)
+			for (const args of [{ title: "dune 2" }, { title: "dune 2", score: "11" }]) {
 				const invalid = await result(
-					await handle(
-						rpc("prompts/get", { name: "log_and_score", arguments: args }),
-					),
+					await handle(rpc("prompts/get", { name: "log_and_score", arguments: args })),
 				)
 				assert.equal(invalid.error.code, -32602)
 			}
@@ -1078,20 +965,27 @@ test("MCP prompts follow member tool policy", async () => {
 			authorization: writer,
 			limiter: unlimited,
 		})
-		const listed = (await result(await handle(rpc("prompts/list")))).result
-			.prompts
+		const listed = (await result(await handle(rpc("prompts/list")))).result.prompts
 		for (const name of ["compare_my_taste", "top_five_year"]) {
 			assert.equal(
 				listed.some((prompt: { name: string }) => prompt.name === name),
 				false,
 			)
-			const got = await result(
-				await handle(rpc("prompts/get", { name, arguments: {} })),
-			)
+			const got = await result(await handle(rpc("prompts/get", { name, arguments: {} })))
 			assert.equal(got.error.code, -32602)
 		}
 	} finally {
 		Reflect.deleteProperty(process.env, "REC_MCP_TASTE")
 		Reflect.deleteProperty(process.env, "REC_MCP_CREATE_LIST")
 	}
+})
+
+test("Similar taste only accepts the signed-in member, never a requested handle", async () => {
+	const handle = createReadMcpHandler({ resource, authorization: verifier, limiter: unlimited })
+	const reply = await result(
+		await handle(
+			rpc("tools/call", { name: "get_similar_taste", arguments: { handle: "another" } }),
+		),
+	)
+	assert.ok(reply.error || reply.result?.isError)
 })

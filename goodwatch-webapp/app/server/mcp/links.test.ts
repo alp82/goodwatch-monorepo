@@ -16,10 +16,7 @@ test("page links use existing website filters and encode search text", () => {
 		["rated", "/taste"],
 		["not_interested", "/settings/not-interested"],
 	])
-		assert.equal(
-			withPageLink(origin, "get_library", { filter }, data).page_url,
-			origin + path,
-		)
+		assert.equal(withPageLink(origin, "get_library", { filter }, data).page_url, origin + path)
 	for (const filter of ["all"])
 		assert.ok(withPageLink(origin, "get_library", { filter }, data).page_note)
 	const query = "Arrival & aliens / 日本"
@@ -47,52 +44,28 @@ test("title links include a year and escape Markdown label punctuation", async (
 
 test("Watch next links to the matching movies/shows list", () => {
 	for (const kind of ["movie", "show"]) {
-		const result = withPageLink(
-			origin,
-			"get_tonight",
-			{},
-			{ pick: { title: { id: `${kind}:1` } } },
-		)
-		assert.equal(
-			result.page_url,
-			origin + (kind === "movie" ? "/watch/movies" : "/watch/shows"),
-		)
+		const result = withPageLink(origin, "get_tonight", {}, { pick: { title: { id: `${kind}:1` } } })
+		assert.equal(result.page_url, origin + (kind === "movie" ? "/watch/movies" : "/watch/shows"))
 	}
 })
 
 test("Search links override saved availability and seen filters", () => {
-	const result = withPageLink(
-		origin,
-		"search_titles",
-		{ query: "aliens", ranked: true },
-		{},
-	)
+	const result = withPageLink(origin, "search_titles", { query: "aliens", ranked: true }, {})
 	const url = new URL(String(result.page_url))
 	assert.equal(url.searchParams.get("services"), "all")
 	assert.equal(url.searchParams.get("unseen"), "0")
 	assert.equal(url.searchParams.get("foryou"), "1")
-	const unseen = withPageLink(
-		origin,
-		"search_titles",
-		{ query: "aliens", exclude_seen: true },
-		{},
-	)
+	const unseen = withPageLink(origin, "search_titles", { query: "aliens", exclude_seen: true }, {})
 	assert.equal(new URL(String(unseen.page_url)).searchParams.get("unseen"), "1")
 })
 
 test("Library links preserve supported UI sorts", () => {
 	assert.equal(
-		withPageLink(origin, "get_library", { filter: "seen", sort: "score" }, {})
-			.page_url,
+		withPageLink(origin, "get_library", { filter: "seen", sort: "score" }, {}).page_url,
 		`${origin}/watch/seen?sort=score`,
 	)
 	assert.equal(
-		withPageLink(
-			origin,
-			"get_library",
-			{ filter: "want_to_see", sort: "title" },
-			{},
-		).page_url,
+		withPageLink(origin, "get_library", { filter: "want_to_see", sort: "title" }, {}).page_url,
 		`${origin}/watch/movies/want?sort=title`,
 	)
 })
@@ -143,24 +116,53 @@ test("blank searches link the identical discovery view without a name-lookup not
 	}
 })
 
-
 test("member page links resolve Taste tabs and Seen by kind without legacy hops", () => {
- const viewer = { kind: "member", handle: "ana" } as const
- for (const [filter, path] of [
-  ["all", "/u/ana"], ["rated", "/u/ana/scores"],
-  ["unrated", "/u/ana/scores/not-rated"], ["not_interested", "/settings/not-interested"],
- ]) assert.equal(withPageLink(origin, "get_library", { filter }, {}, viewer).page_url, origin + path)
- assert.equal(withPageLink(origin, "get_library", {filter: "want_to_see", kind: "show"}, {}, viewer).page_url, origin + "/watch/shows/not-started")
- assert.equal(withPageLink(origin, "get_taste", {}, {}, viewer).page_url, origin + "/u/ana")
- assert.equal(withPageLink(origin, "get_my_shows", {}, {}, viewer).page_url, origin + "/watch/shows")
- for (const kind of ["show", "movie"] as const) {
-  const url = new URL(String(withPageLink(origin, "get_library", { filter: "seen", kind, sort: "score" }, {}, viewer).page_url))
-  assert.equal(url.pathname, "/watch/seen")
-  assert.equal(url.searchParams.get("sort"), "score")
-  assert.equal(url.searchParams.get("type"), kind)
- }
- for (const filter of ["rated", "unrated"]) assert.equal(withPageLink(origin, "get_library", { filter }, {}, {kind: "member", handle: null}).page_url, origin + "/taste")
- const note = String(withPageLink(origin, "get_library", {}, {}, viewer).page_note)
- assert.match(note, /Watch holds/)
- assert.doesNotMatch(note, /My library is a hub/)
+	const viewer = { kind: "member", handle: "ana" } as const
+	for (const [filter, path] of [
+		["all", "/u/ana"],
+		["rated", "/u/ana/scores"],
+		["unrated", "/u/ana/scores/not-rated"],
+		["not_interested", "/settings/not-interested"],
+	])
+		assert.equal(
+			withPageLink(origin, "get_library", { filter }, {}, viewer).page_url,
+			origin + path,
+		)
+	assert.equal(
+		withPageLink(origin, "get_library", { filter: "want_to_see", kind: "show" }, {}, viewer)
+			.page_url,
+		origin + "/watch/shows/not-started",
+	)
+	assert.equal(withPageLink(origin, "get_taste", {}, {}, viewer).page_url, origin + "/u/ana")
+	assert.equal(
+		withPageLink(origin, "get_my_shows", {}, {}, viewer).page_url,
+		origin + "/watch/shows",
+	)
+	for (const kind of ["show", "movie"] as const) {
+		const url = new URL(
+			String(
+				withPageLink(origin, "get_library", { filter: "seen", kind, sort: "score" }, {}, viewer)
+					.page_url,
+			),
+		)
+		assert.equal(url.pathname, "/watch/seen")
+		assert.equal(url.searchParams.get("sort"), "score")
+		assert.equal(url.searchParams.get("type"), kind)
+	}
+	for (const filter of ["rated", "unrated"])
+		assert.equal(
+			withPageLink(origin, "get_library", { filter }, {}, { kind: "member", handle: null })
+				.page_url,
+			origin + "/taste",
+		)
+	const note = String(withPageLink(origin, "get_library", {}, {}, viewer).page_note)
+	assert.match(note, /Watch holds/)
+	assert.doesNotMatch(note, /My library is a hub/)
+})
+
+test("Similar taste links open the owner's section with and without a handle", () => {
+	for (const handle of ["ana", null]) {
+		const data = withPageLink(origin, "get_similar_taste", {}, {}, { kind: "member", handle })
+		assert.equal(data.page_url, origin + (handle ? "/u/ana" : "/taste") + "#similar-taste")
+	}
 })
