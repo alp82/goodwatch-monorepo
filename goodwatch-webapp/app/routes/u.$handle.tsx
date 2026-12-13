@@ -10,6 +10,8 @@ import {
 	Outlet,
 	type ShouldRevalidateFunction,
 	useLoaderData,
+	useFetcher,
+	Link,
 	useLocation,
 } from "@remix-run/react"
 import { type ProfileHeaderData, loadProfileHeader } from "~/server/profile/header.server"
@@ -59,6 +61,9 @@ export default function ProfileLayout() {
 				pathname={pathname}
 				search={search}
 			/>
+			{shell.viewer === "owner" &&
+				!shell.badgeNoticeSeen &&
+				!isVisitorView(shell, pathname, search) && <BadgeNotice />}
 			<Outlet />
 		</div>
 	)
@@ -83,4 +88,38 @@ export function ErrorBoundary() {
 			)
 	}
 	throw error
+}
+
+function BadgeNotice() {
+	const save = useFetcher<{ ok: boolean }>()
+	if (save.data?.ok) return null
+	return (
+		<aside className="mx-auto my-5 max-w-4xl rounded-xl border border-teal-300/25 bg-teal-950/60 p-5 text-sm text-teal-50">
+			<strong className="text-lg">Badges are here</strong>
+			<p className="my-2">
+				Earn badges as you score titles and explore Shows. After you confirm, earned badges follow
+				your Public profile settings. Everyone can see them by default. Scores and Seen control
+				which titles appear. Progress stays private.
+			</p>
+			<div className="flex flex-wrap items-center gap-5">
+				<Link className="underline" to="/settings/profile?confirm=1">
+					Choose who sees Badges
+				</Link>
+				<button
+					type="button"
+					className="rounded-full bg-teal-200 px-4 py-2 font-semibold text-teal-950"
+					disabled={save.state !== "idle"}
+					onClick={() =>
+						save.submit(
+							{ badgeNotice: "seen" },
+							{ method: "post", action: "/api/profile/settings", encType: "application/json" },
+						)
+					}
+				>
+					Confirm settings
+				</button>
+				{save.data?.ok === false && <span role="alert">Couldn’t save. Try again.</span>}
+			</div>
+		</aside>
+	)
 }

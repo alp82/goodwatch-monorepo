@@ -101,6 +101,7 @@ const PART_NAMES: Record<ProfilePart, string> = {
 	taste: "their taste",
 	hours: "their time watched",
 	activity: "their activity",
+	badges: "their badges",
 }
 
 /**

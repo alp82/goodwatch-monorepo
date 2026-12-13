@@ -23,6 +23,7 @@ export type UserSettingsMap = {
 	profile_cover: string
 	profile_visibility: string
 	profile_public_notice_seen: "yes" | "no"
+	profile_badge_notice_seen: "yes"
 	similar_taste_notice_seen: "yes"
 	/** The sign-in provider's photo URL, saved when the member picks it, so others can see it. */
 	profile_provider_photo: string
@@ -49,6 +50,7 @@ export const UserSettingsSchema: Record<keyof UserSettingsMap, SettingType> = {
 	profile_cover: { type: "string" },
 	profile_visibility: { type: "string" },
 	profile_public_notice_seen: { type: "enum", options: ["yes", "no"] },
+	profile_badge_notice_seen: { type: "enum", options: ["yes"] },
 	similar_taste_notice_seen: { type: "enum", options: ["yes"] },
 	profile_provider_photo: { type: "string" },
 	import_cta_ratings_dismissed: { type: "enum", options: ["yes", "no"] },

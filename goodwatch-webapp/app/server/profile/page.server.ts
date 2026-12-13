@@ -146,6 +146,7 @@ async function readProfileShell(
 		ownerId,
 		viewerId,
 		shell: {
+			badgeNoticeSeen: settings.badgeNoticeSeen,
 			handle: profile.handle,
 			followState: relationship,
 			followCounts: totals,

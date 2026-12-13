@@ -10,13 +10,7 @@ import {
 	type ProfileVisibility,
 } from "../../domain/profile.ts"
 import { ogImageUrl } from "../../utils/og-image-url.ts"
-import {
-	AMBER,
-	QUIET_GREY,
-	container,
-	message,
-	type Component,
-} from "./cards.ts"
+import { AMBER, QUIET_GREY, container, message, type Component } from "./cards.ts"
 import { listCustomId } from "./custom-id.ts"
 
 /** A profile card tab or Stats tab section, as in PROFILE_CARD_TABS and PROFILE_CARD_VIEWS
@@ -76,9 +70,7 @@ export const PROFILE_CARDS = {
 	}
 >
 export type ProfileCardChoice = keyof typeof PROFILE_CARDS
-export const isProfileCardChoice = (
-	value: string,
-): value is ProfileCardChoice =>
+export const isProfileCardChoice = (value: string): value is ProfileCardChoice =>
 	Object.prototype.hasOwnProperty.call(PROFILE_CARDS, value)
 
 /** The `card` option's choices, in menu order. */
@@ -98,6 +90,7 @@ const PART_NAMES: Record<ProfilePart, string> = {
 	taste: "Taste",
 	hours: "Time watched",
 	activity: "Recent activity",
+	badges: "Badges",
 }
 
 export const EDIT_PROFILE_PATH = "/settings/profile"
@@ -131,9 +124,7 @@ export function profileCardImage(
 	const url = ogImageUrl(`${ORIGIN}/u/${handle}${tab ? `/${tab}` : ""}`)
 	// Visibility is part of the address too: a part hidden after the preview must never reach Discord from its cache.
 	const seen = visibility
-		? PROFILE_PARTS.map((part) =>
-				canSee(visibility, part, "guest") ? 1 : 0,
-			).join("")
+		? PROFILE_PARTS.map((part) => (canSee(visibility, part, "guest") ? 1 : 0)).join("")
 		: ""
 	return `${url}&v=${Math.floor(now / 60_000).toString(36)}${seen && `-${parseInt(seen, 2).toString(36)}`}`
 }
@@ -163,12 +154,8 @@ export function profileCard(
 	} = {},
 ) {
 	const card = PROFILE_CARDS[choice]
-	const heading = `## @${handle} on GoodWatch${
-		choice === "profile" ? "" : `\n-# ${card.name}`
-	}`
-	const buttons: Component[] = [
-		linkButton("Open on GoodWatch", profileCardPage(handle, choice)),
-	]
+	const heading = `## @${handle} on GoodWatch${choice === "profile" ? "" : `\n-# ${card.name}`}`
+	const buttons: Component[] = [linkButton("Open on GoodWatch", profileCardPage(handle, choice))]
 	if (!options.share)
 		buttons.push({
 			type: 2,
@@ -186,12 +173,7 @@ export function profileCard(
 						items: [
 							{
 								media: {
-									url: profileCardImage(
-										handle,
-										choice,
-										options.now,
-										options.visibility,
-									),
+									url: profileCardImage(handle, choice, options.now, options.visibility),
 								},
 								description: `@${handle} on GoodWatch: ${card.name}`,
 							},
@@ -218,12 +200,7 @@ export function noProfileCard(origin = ORIGIN) {
 				},
 				{
 					type: 1,
-					components: [
-						linkButton(
-							"Pick a handle",
-							new URL(EDIT_PROFILE_PATH, origin).href,
-						),
-					],
+					components: [linkButton("Pick a handle", new URL(EDIT_PROFILE_PATH, origin).href)],
 				},
 			],
 			QUIET_GREY,
@@ -232,11 +209,7 @@ export function noProfileCard(origin = ORIGIN) {
 }
 
 /** The chosen part isn't visible to everyone, so its card can't be shared. */
-export function hiddenPartCard(
-	part: ProfilePart,
-	audience: "members" | "me",
-	origin = ORIGIN,
-) {
+export function hiddenPartCard(part: ProfilePart, audience: "members" | "me", origin = ORIGIN) {
 	const name = PART_NAMES[part]
 	return message([
 		container(
@@ -251,12 +224,7 @@ export function hiddenPartCard(
 				},
 				{
 					type: 1,
-					components: [
-						linkButton(
-							"Edit profile",
-							new URL(WHO_SEES_WHAT_PATH, origin).href,
-						),
-					],
+					components: [linkButton("Edit profile", new URL(WHO_SEES_WHAT_PATH, origin).href)],
 				},
 			],
 			QUIET_GREY,

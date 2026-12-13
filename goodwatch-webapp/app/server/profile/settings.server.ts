@@ -56,6 +56,7 @@ function parseLinks(raw: unknown): ProfileLink[] {
 
 export interface StoredProfileSettings extends ProfileSettings {
 	noticeSeen: boolean
+	badgeNoticeSeen: boolean
 	providerPhoto: string | null
 	/** Whether the member chose a cover (or none); until then the profile uses their latest favorite's backdrop. */
 	coverChosen: boolean
@@ -73,6 +74,7 @@ export async function getProfileSettings(userId: string): Promise<StoredProfileS
 		cover: /^(movie|show)-\d+$/.test(cover) ? cover : null,
 		visibility: parseVisibility(parseJson(stored.profile_visibility)),
 		noticeSeen: stored.profile_public_notice_seen === "yes",
+		badgeNoticeSeen: stored.profile_badge_notice_seen === "yes",
 		providerPhoto: isHttpsUrl(stored.profile_provider_photo)
 			? (stored.profile_provider_photo as string)
 			: null,
@@ -117,10 +119,10 @@ export async function saveProfileSettings(
 	return result !== null
 }
 
-export async function recordSimilarTasteNotice(userId: string) {
+export async function recordProfileNotice(userId: string, badge = false) {
 	const result = await setUserSettings({
 		user_id: userId,
-		settings: { [PROFILE_KEYS.similarTasteSeen]: "yes" },
+		settings: { [badge ? "profile_badge_notice_seen" : PROFILE_KEYS.similarTasteSeen]: "yes" },
 		options: { ignoreUpdate: true },
 	})
 	return result !== null

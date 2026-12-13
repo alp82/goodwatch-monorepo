@@ -7,7 +7,7 @@ import { avatarVersion } from "~/server/profile/avatar.server"
 import { fromThisSite, readJsonLimited } from "~/server/profile/request.server"
 import {
 	getProfileSettings,
-	recordSimilarTasteNotice,
+	recordProfileNotice,
 	resetProfilePages,
 	saveProfileSettings,
 } from "~/server/profile/settings.server"
@@ -32,10 +32,10 @@ export async function action({ request }: ActionFunctionArgs) {
 	if (!body || typeof body !== "object" || Array.isArray(body))
 		return json({ error: "Invalid request" }, { status: 400, headers })
 
-	if ("similarTasteNotice" in body) {
-		const event = body.similarTasteNotice
+	if ("similarTasteNotice" in body || "badgeNotice" in body) {
+		const event = "badgeNotice" in body ? body.badgeNotice : body.similarTasteNotice
 		if (event !== "seen") return json({ error: "Invalid notice action" }, { status: 400, headers })
-		const ok = await recordSimilarTasteNotice(user.id)
+		const ok = await recordProfileNotice(user.id, "badgeNotice" in body)
 		return json({ ok }, { status: ok ? 200 : 500, headers })
 	}
 

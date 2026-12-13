@@ -14,6 +14,7 @@ export const PROFILE_PARTS = [
 	"taste",
 	"hours",
 	"activity",
+	"badges",
 ] as const
 export type ProfilePart = (typeof PROFILE_PARTS)[number]
 
@@ -32,6 +33,7 @@ export const DEFAULT_VISIBILITY: ProfileVisibility = {
 	taste: "everyone",
 	hours: "everyone",
 	activity: "everyone",
+	badges: "everyone",
 }
 
 export const OPT_OUT_PARTS = ["scores", "wishlist", "seen", "shows"] as const
@@ -175,6 +177,7 @@ export interface ProfileTitle {
 
 /** Everything every profile page needs: who, what they share, who is looking. */
 export interface ProfileShell {
+	badgeNoticeSeen?: boolean
 	followState?: FollowState
 	followCounts?: { followers: number; following: number }
 	handle: string
@@ -282,4 +285,29 @@ export interface ProfileShowsPage {
 			next: string | null
 		})[]
 	}[]
+}
+
+export function badgeAccess(
+	visibility: ProfileVisibility,
+	viewer: ProfileViewer,
+	noticed: boolean,
+	blocked = false,
+) {
+	const optedOut = isOptedOut(visibility)
+	const read = !blocked && (viewer === "owner" || (noticed && canSee(visibility, "badges", viewer)))
+	return {
+		read,
+		title: (part: "scores" | "seen") => read && canSee(visibility, part, viewer),
+		recap:
+			viewer === "owner" ||
+			(!blocked &&
+				noticed &&
+				!optedOut &&
+				canSee(visibility, "scores", viewer) &&
+				canSee(visibility, "seen", viewer)),
+		shareRecap:
+			noticed && !optedOut && visibility.scores === "everyone" && visibility.seen === "everyone",
+		board: (part: ProfilePart) =>
+			!blocked && noticed && !optedOut && sharesWithMembers(visibility, part),
+	}
 }

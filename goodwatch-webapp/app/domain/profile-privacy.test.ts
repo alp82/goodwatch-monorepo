@@ -25,3 +25,25 @@ test("hot takes require both Taste and Scores, even when Seen is visible", () =>
 		)
 	assert.equal(seesHotTakes({ viewer: "member", visibility: DEFAULT_VISIBILITY }), true)
 })
+
+import { badgeAccess } from "./profile.ts"
+test("badge notice is required immediately for visitors, independently of title visibility", () => {
+	const v = { ...DEFAULT_VISIBILITY, scores: "me", badges: "members" } as const
+	assert.equal(DEFAULT_VISIBILITY.badges, "everyone")
+	assert.equal(badgeAccess(v, "guest", true).read, false)
+	assert.equal(badgeAccess(v, "member", false).read, false)
+	assert.equal(badgeAccess(v, "member", true, true).read, false)
+	const allowed = badgeAccess(v, "member", true)
+	assert.equal(allowed.read, true)
+	assert.equal(allowed.title("scores"), false)
+	assert.equal(allowed.title("seen"), true)
+	assert.equal(badgeAccess({ ...v, badges: "me" }, "owner", false).read, true)
+})
+test("opting out keeps private earnings and recap but removes board names and sharing", () => {
+	const v = setOptOut(DEFAULT_VISIBILITY, true)
+	const owner = badgeAccess(v, "owner", true)
+	assert.ok(owner.read && owner.recap)
+	assert.equal(owner.shareRecap, false)
+	assert.equal(owner.board("lists"), false)
+	assert.equal(badgeAccess(v, "member", true).title("seen"), false)
+})

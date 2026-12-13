@@ -50,7 +50,9 @@ export function memberCounts(visibility: RawMembers["visibility"]): Counts {
 		if (part === "anonymous") return true
 		const off = hidden.get(userId)
 		if (!off) return true
-		return part === "any" ? off.size < PROFILE_PARTS.length : !off.has(part)
+		return part === "any"
+			? PROFILE_PARTS.some((key) => key !== "badges" && !off.has(key))
+			: !off.has(part)
 	}
 }
 

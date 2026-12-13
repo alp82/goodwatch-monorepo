@@ -52,6 +52,11 @@ const PARTS: { part: ProfilePart; name: string; line: string }[] = [
 		line: `“Only me” hides you from ${SIMILAR_TASTE_NAME}.`,
 	},
 	{ part: "seen", name: "Seen", line: "The diary of what you watched" },
+	{
+		part: "badges",
+		name: "Badges",
+		line: "Achievements on your Public profile. Progress stays private.",
+	},
 	{ part: "wishlist", name: "Wishlist", line: "What you want to see" },
 	{
 		part: "shows",
@@ -337,7 +342,8 @@ export function EditProfile({ data }: { data: EditProfileData }) {
 										Hide Scores, Wishlist, Seen and Shows
 									</span>
 									<span className="mt-1 block text-xs text-gray-400">
-										Scores count anonymously in groups of {MIN_TITLE_MEMBERS}+.
+										Your recap stays private and your name stays off leaderboards. Scores count
+										anonymously in groups of {MIN_TITLE_MEMBERS}+.
 									</span>
 								</span>
 								<span

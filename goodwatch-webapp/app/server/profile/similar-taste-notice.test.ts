@@ -88,3 +88,14 @@ test("the strip endpoint only accepts acknowledgement", async () => {
 	assert.equal((await post("seen")).status, 200)
 	assert.equal(stored.similar_taste_notice_seen, "yes")
 })
+test("badges have their own acknowledgement", async () => {
+	assert.equal(stored.profile_badge_notice_seen, undefined)
+	const response = await notice({
+		request: new Request("https://example.test/api/profile/settings", {
+			method: "POST",
+			body: JSON.stringify({ badgeNotice: "seen" }),
+		}),
+	})
+	assert.equal(response.status, 200)
+	assert.equal(stored.profile_badge_notice_seen, "yes")
+})
