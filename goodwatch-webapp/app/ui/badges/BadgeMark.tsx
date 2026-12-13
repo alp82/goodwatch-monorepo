@@ -25,6 +25,7 @@ import {
 	SwatchIcon,
 	GiftIcon,
 } from "@heroicons/react/24/solid"
+import { progress } from "~/domain/badge-progress"
 import type { Card } from "~/server/badges/view"
 const icons = [
 	SparklesIcon,
@@ -72,15 +73,7 @@ export const hues = (item: Card) => palette[item.index % palette.length]
 export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 	const [light, deep] = hues(item)
 	const Icon = item.locked ? LockClosedIcon : icons[item.index % icons.length]
-	const prev = item.steps[item.step - 1]?.goal ?? 0
-	const next = item.steps[item.step]?.goal
-	const fraction = item.locked
-		? 0
-		: next == null
-			? 1
-			: item.have == null
-				? 0
-				: Math.min(1, Math.max(0, (item.have - prev) / (next - prev)))
+	const fraction = item.locked ? 0 : progress(item).fraction
 	return (
 		<span
 			aria-hidden
@@ -99,8 +92,9 @@ export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 				fill="none"
 				strokeWidth="2.5"
 			>
-				<circle cx="32" cy="32" r="30" stroke="#ffffff20" />
+				<circle cx="32" cy="32" r="30" stroke={item.step || fraction ? deep + "66" : "#ffffff20"} />
 				{fraction > 0 && (
+					// The arc toward the next step, in the badge's light tone over its deep track. It fades in (opacity only).
 					<circle
 						cx="32"
 						cy="32"
@@ -109,7 +103,7 @@ export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 						strokeDasharray={fraction + " 1"}
 						strokeLinecap="round"
 						stroke={light}
-						opacity={item.fresh ? 1 : 0.68}
+						className="transition-opacity duration-700 starting:opacity-0 motion-reduce:transition-none"
 					/>
 				)}
 			</svg>

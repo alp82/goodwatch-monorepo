@@ -8,6 +8,7 @@ import { titlePath } from "~/utils/helpers"
 import { parseTitleKey, titleKey } from "~/utils/title-key"
 import { query, execute } from "~/utils/crate"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
+import { onTab } from "~/domain/badge-progress"
 import { type Card, present, people, rarityText } from "./view"
 
 async function followed(viewer: string) {
@@ -140,7 +141,7 @@ export async function loadBadges(request: Request, handle: string) {
 		}
 	})
 	const inbox = owner ? await badgeLaunchLine(ownerId) : undefined
-	return { shell, cards, owner, inbox }
+	return { shell, cards: onTab(cards), owner, inbox }
 }
 export async function seen(request: Request, handle: string, id: string, step: number) {
 	const loaded = await loadProfileShell(request, handle)

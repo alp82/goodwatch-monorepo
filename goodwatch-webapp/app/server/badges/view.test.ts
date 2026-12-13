@@ -31,3 +31,34 @@ test("suppress both count and measured percentage below ten", () => {
 	assert.equal(rarityText(9, 12), "Fewer than 10 members")
 	assert.match(rarityText(10, 12), /10 members/)
 })
+import { onTab, progress } from "../../domain/badge-progress.ts"
+const ladderBadge = badges.find((b) => b.steps.length >= 3 && !b.secret)!
+const card = (id: string, step: number, have: number, owner = true) => ({
+	...present({ ...ladderBadge, id, index: 0 }, step, have, 0, owner),
+	family: "scoring",
+})
+test("the tab shows earned badges first, then started ones, never untouched ones", () => {
+	const cards = [card("none", 0, 0), card("started", 0, 1), card("earned", 1, 1)]
+	assert.deepEqual(
+		onTab(cards).map((c) => c.id),
+		["earned", "started"],
+	)
+	assert.deepEqual(
+		onTab(cards.map((c) => ({ ...c, have: undefined }))).map((c) => c.id),
+		["earned"],
+	)
+})
+test("progress shows the current count toward the next step, not the last step reached", () => {
+	const [first, second, third] = ladderBadge.steps.map((s) => s.goal)
+	const between = Math.floor((second + third) / 2)
+	const p = progress(present(ladderBadge, 2, between, 0, true))
+	assert.equal(p.current, between)
+	assert.equal(p.next, third)
+	assert.equal(p.fraction, between / third)
+	assert.equal(progress(present(ladderBadge, 2, between, 0, false)).current, second)
+	assert.equal(
+		progress(present(ladderBadge, ladderBadge.steps.length, 10 ** 9, 0, true)).fraction,
+		1,
+	)
+	assert.ok(first > 0)
+})
