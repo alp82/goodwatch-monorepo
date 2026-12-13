@@ -38,11 +38,9 @@ test("picks take the strongest pulls, at most two per family", () => {
 
 test("picks leave out what they avoid", () => {
 	assert.deepEqual(
-		pickAttributes([
-			a("x", "feel", 0.4),
-			a("y", "feel", -0.2),
-			a("z", "world", 0),
-		]).map((p) => p.key),
+		pickAttributes([a("x", "feel", 0.4), a("y", "feel", -0.2), a("z", "world", 0)]).map(
+			(p) => p.key,
+		),
 		["x"],
 	)
 })
@@ -72,11 +70,7 @@ test("the seen line's decade and medium", () => {
 
 test("the taste line joins the first two pulls in lowercase", () => {
 	assert.equal(
-		pullWords([
-			{ label: "Novelty" },
-			{ label: "Absurdist Humor" },
-			{ label: "X" },
-		]),
+		pullWords([{ label: "Novelty" }, { label: "Absurdist Humor" }, { label: "X" }]),
 		"novelty and absurdist humor",
 	)
 })
@@ -103,10 +97,7 @@ const r = (
 	mine,
 	everyone,
 })
-const ready = (
-	higher: ReturnType<typeof r>[],
-	lower: ReturnType<typeof r>[],
-) => ({
+const ready = (higher: ReturnType<typeof r>[], lower: ReturnType<typeof r>[]) => ({
 	status: "ready" as const,
 	higher,
 	lower,
@@ -114,10 +105,7 @@ const ready = (
 
 test("the everyone card takes the strongest title above everyone and the strongest below", () => {
 	const takes = everyoneTakes(
-		ready(
-			[r("Click", 10, 52), r("Yes Man", 10, 56)],
-			[r("Star Wars", 1, 89), r("Alien", 2, 85)],
-		),
+		ready([r("Click", 10, 52), r("Yes Man", 10, 56)], [r("Star Wars", 1, 89), r("Alien", 2, 85)]),
 		true,
 	)
 	assert.deepEqual(takes, [
@@ -133,14 +121,9 @@ test("everyone's score is in points out of 10, one decimal", () => {
 })
 
 test("with one side empty the everyone card takes the two strongest of the other", () => {
-	const only = (
-		higher: ReturnType<typeof r>[],
-		lower: ReturnType<typeof r>[],
-	) => everyoneTakes(ready(higher, lower), true)?.map((t) => t.title)
-	assert.deepEqual(only([r("A", 10, 50), r("B", 9, 50), r("C", 9, 60)], []), [
-		"A",
-		"B",
-	])
+	const only = (higher: ReturnType<typeof r>[], lower: ReturnType<typeof r>[]) =>
+		everyoneTakes(ready(higher, lower), true)?.map((t) => t.title)
+	assert.deepEqual(only([r("A", 10, 50), r("B", 9, 50), r("C", 9, 60)], []), ["A", "B"])
 	assert.deepEqual(only([], [r("X", 2, 80), r("Y", 3, 80)]), ["X", "Y"])
 	assert.deepEqual(only([r("A", 10, 50)], []), ["A"])
 })
@@ -201,10 +184,7 @@ test("without a headline the sides card pairs the first and last groups", () => 
 })
 
 test("no sides card with fewer than two groups or a view that isn't ready", () => {
-	assert.equal(
-		sidesPair({ status: "ready", headline: null, sides: [side("a")] }),
-		null,
-	)
+	assert.equal(sidesPair({ status: "ready", headline: null, sides: [side("a")] }), null)
 	assert.equal(sidesPair({ status: "empty", headline: null, sides: [] }), null)
 	assert.equal(sidesPair(null), null)
 })
@@ -218,22 +198,31 @@ test("the two numbers move apart only when they'd overlap, and stay in the box",
 	assert.deepEqual(labelCenters(860, 850, 110, 900), [845, 735])
 })
 
-test("a profile's card paths: main, each tab, and the two Stats tab sections", () => {
+test("a profile's card paths: main, each tab, the two Stats tab sections and each open year recap", () => {
 	const paths = profileCardPaths("film_fan")
 	assert.equal(paths[0], "/u/film_fan")
 	assert.ok(paths.includes("/u/film_fan/stats"))
 	assert.ok(paths.includes("/u/film_fan/stats/everyone"))
 	assert.ok(paths.includes("/u/film_fan/stats/sides"))
-	assert.equal(paths.length, 1 + PROFILE_CARD_TABS.length + 2)
+	const recaps = paths.filter((p) => p.startsWith("/u/film_fan/recap/"))
+	assert.equal(paths.length, 1 + PROFILE_CARD_TABS.length + 2 + recaps.length)
+})
+
+test("the first recap card path appears on 2027-01-01, then one more each year", () => {
+	const recaps = (iso: string) =>
+		profileCardPaths("film_fan", Date.parse(iso)).filter((p) => p.includes("/recap/"))
+	assert.deepEqual(recaps("2026-12-31T23:59:59Z"), [])
+	assert.deepEqual(recaps("2027-01-01T00:00:00Z"), ["/u/film_fan/recap/2026"])
+	assert.deepEqual(recaps("2028-03-01T00:00:00Z"), [
+		"/u/film_fan/recap/2026",
+		"/u/film_fan/recap/2027",
+	])
 })
 
 test("the everyone card ranks by the plain gap between the two scores it shows", () => {
 	// A generous scorer: the view's lists adjust for generosity, so a title scored above everyone can sit in "lower".
 	const takes = everyoneTakes(
-		ready(
-			[r("Mild", 8, 75), r("Big", 10, 50)],
-			[r("Above", 7, 60), r("Below", 3, 70)],
-		),
+		ready([r("Mild", 8, 75), r("Big", 10, 50)], [r("Above", 7, 60), r("Below", 3, 70)]),
 		true,
 	)
 	assert.deepEqual(

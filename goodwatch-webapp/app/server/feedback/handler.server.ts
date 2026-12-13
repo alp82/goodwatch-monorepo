@@ -14,12 +14,7 @@ import { nativeFetch } from "../native-fetch.server.ts"
 import { readJsonLimited } from "../profile/request.server.ts"
 import { clientAddress } from "../talked-about-now/rate-limit.server.ts"
 import { discordConfigured, postDiscord } from "./discord.server.ts"
-import {
-	type FeedbackInput,
-	type FeedbackStatus,
-	feedbackSchema,
-	safePath,
-} from "./schema.ts"
+import { type FeedbackInput, type FeedbackStatus, feedbackSchema, safePath } from "./schema.ts"
 
 export interface Report {
 	id: string
@@ -75,9 +70,7 @@ export function dedupeKey(input: FeedbackInput): string | null {
 				problem: input.data.problem,
 				target: input.data.target
 					? Object.fromEntries(
-							Object.entries(input.data.target).sort(([a], [b]) =>
-								a.localeCompare(b),
-							),
+							Object.entries(input.data.target).sort(([a], [b]) => a.localeCompare(b)),
 						)
 					: undefined,
 				// Omitted suggestions remain distinct from an explicit null.
@@ -97,11 +90,7 @@ export interface FeedbackStore {
 	/** Accept a new report, merge an open data report, or recognize an accepted retry. */
 	insert(report: Report): Promise<StoredReport>
 	storeScreenshot(id: string, screenshot: Screenshot): Promise<void>
-	discordId(
-		id: string,
-		messageId: string,
-		threadId: string | null,
-	): Promise<void>
+	discordId(id: string, messageId: string, threadId: string | null): Promise<void>
 	screenshot(id: string): Promise<Screenshot | null>
 }
 /** The shared limiter (app/server/rate-limit.server.ts): counted in Valkey, so every webapp instance shares it. */
@@ -124,11 +113,7 @@ const headers = {
 	"Cache-Control": "private, no-store",
 	"Content-Type": "application/json",
 }
-const answer = (
-	status: number,
-	body: unknown = null,
-	extra: Record<string, string> = {},
-) =>
+const answer = (status: number, body: unknown = null, extra: Record<string, string> = {}) =>
 	new Response(JSON.stringify(body), {
 		status,
 		headers: { ...headers, ...extra },
@@ -154,10 +139,7 @@ export interface Dependencies {
 	send?: typeof fetch
 	now?: () => number
 }
-export async function handleFeedback(
-	request: Request,
-	deps: Dependencies,
-): Promise<Response> {
+export async function handleFeedback(request: Request, deps: Dependencies): Promise<Response> {
 	const env = deps.env ?? process.env
 	if (request.method !== "POST")
 		return new Response(null, {
@@ -166,16 +148,13 @@ export async function handleFeedback(
 		})
 	const origin =
 		env.APP_ORIGIN ||
-		(env.NODE_ENV === "production"
-			? "https://goodwatch.app"
-			: new URL(request.url).origin)
+		(env.NODE_ENV === "production" ? "https://goodwatch.app" : new URL(request.url).origin)
 	if (
 		request.headers.get("origin") !== origin ||
 		![null, "same-origin"].includes(request.headers.get("sec-fetch-site"))
 	)
 		return answer(403)
-	if (!request.headers.get("content-type")?.startsWith("application/json"))
-		return answer(415)
+	if (!request.headers.get("content-type")?.startsWith("application/json")) return answer(415)
 	try {
 		const body = await readJsonLimited(request, MAX_BODY_BYTES)
 		if (!body.ok) return answer(body.problem === "too-large" ? 413 : 400)
@@ -183,17 +162,11 @@ export async function handleFeedback(
 		if (!parsed.success) return answer(400)
 		const input = parsed.data
 		const now = (deps.now ?? Date.now)()
-		if (
-			input.website ||
-			now - input.startedAt < 2000 ||
-			now - input.startedAt > 86400000
-		)
+		if (input.website || now - input.startedAt < 2000 || now - input.startedAt > 86400000)
 			return answer(400)
 		const memberId = await deps.memberId(request)
 		// The limiter keys carry a hash, never the address itself.
-		const address = createHash("sha256")
-			.update(clientAddress(request))
-			.digest("hex")
+		const address = createHash("sha256").update(clientAddress(request)).digest("hex")
 		const verdict = memberId
 			? await firstRefusal(deps.limiter, [
 					["feedback-member", memberId, MEMBER_LIMIT],
@@ -215,10 +188,7 @@ export async function handleFeedback(
 					animated: false,
 				})
 				const info = await image.metadata()
-				if (
-					!SCREENSHOT_FORMATS.includes(info.format ?? "") ||
-					(info.pages ?? 1) > 1
-				)
+				if (!SCREENSHOT_FORMATS.includes(info.format ?? "") || (info.pages ?? 1) > 1)
 					return answer(400)
 				const webp = await image.rotate().webp({ quality: 82 }).toBuffer()
 				if (webp.length > MAX_SCREENSHOT_BYTES) return answer(413)
@@ -241,7 +211,7 @@ export async function handleFeedback(
 			url: safePath(input.metadata?.url ?? ""),
 			userAgent: request.headers.get("user-agent")?.slice(0, 500),
 			country: country && /^[A-Z]{2}$/.test(country) ? country : undefined,
-			// Coolify supplies SOURCE_COMMIT at runtime (see list-exposure.server.ts).
+			// Coolify supplies SOURCE_COMMIT at runtime (see deployed.server.ts).
 			buildCommit: env.SOURCE_COMMIT || "unknown",
 			receivedAt: new Date(now).toISOString(),
 		}
@@ -253,9 +223,7 @@ export async function handleFeedback(
 			data: input.data
 				? {
 						...input.data,
-						sourceLink: input.data.sourceLink
-							? sanitizeSource(input.data.sourceLink)
-							: undefined,
+						sourceLink: input.data.sourceLink ? sanitizeSource(input.data.sourceLink) : undefined,
 					}
 				: undefined,
 			metadata,
@@ -276,14 +244,8 @@ export async function handleFeedback(
 		let duplicate: Extract<StoredReport, { kind: "duplicate" }> | undefined
 		try {
 			const result = await deps.store.insert(report)
-			if (
-				result.kind === "retry" ||
-				(result.kind === "duplicate" && result.retry)
-			)
-				return answer(
-					200,
-					await correctionResponse(result.reportId, deps, report.data?.area),
-				)
+			if (result.kind === "retry" || (result.kind === "duplicate" && result.retry))
+				return answer(200, await correctionResponse(result.reportId, deps, report.data?.area))
 			if (result.kind === "duplicate") duplicate = result
 			stored = true
 		} catch (error) {
@@ -292,18 +254,12 @@ export async function handleFeedback(
 				error: error instanceof Error ? error.message : String(error),
 			})
 		}
-		let outcome: "live" | "pending" | "flag" = flagArea(report.data?.area)
-			? "flag"
-			: "pending"
+		let outcome: "live" | "pending" | "flag" = flagArea(report.data?.area) ? "flag" : "pending"
 		let correctionId: string | null = null
 		if (stored && deps.corrections) {
 			try {
 				if (duplicate) {
-					const prior = await correctionResponse(
-						duplicate.reportId,
-						deps,
-						report.data?.area,
-					)
+					const prior = await correctionResponse(duplicate.reportId, deps, report.data?.area)
 					outcome = prior.outcome
 					correctionId = prior.correctionId
 				} else {
@@ -350,13 +306,9 @@ export async function handleFeedback(
 					memberId && deps.memberHandle
 						? await withTimeout(deps.memberHandle(memberId), 1500)
 						: null
-				receipt = await postDiscord(
-					report,
-					env,
-					deps.send ?? nativeFetch,
-					duplicate,
-					{ memberHandle },
-				)
+				receipt = await postDiscord(report, env, deps.send ?? nativeFetch, duplicate, {
+					memberHandle,
+				})
 				delivered = true
 			} catch (error) {
 				console.error("[feedback] Discord delivery failed", {
@@ -430,14 +382,9 @@ function sanitizeSource(value: string) {
 	return url.origin + path
 }
 /** Authorization precedes storage access. Deny by default. */
-export async function readScreenshot(
-	id: string,
-	staff: boolean,
-	store: FeedbackStore,
-) {
+export async function readScreenshot(id: string, staff: boolean, store: FeedbackStore) {
 	if (!staff) return new Response(null, { status: 403, headers })
-	if (!/^[a-f0-9]{64}$/.test(id))
-		return new Response(null, { status: 404, headers })
+	if (!/^[a-f0-9]{64}$/.test(id)) return new Response(null, { status: 404, headers })
 	let data: Screenshot | null
 	try {
 		data = await store.screenshot(id)
@@ -460,11 +407,7 @@ export async function readScreenshot(
 		: new Response(null, { status: 404, headers })
 }
 
-async function correctionResponse(
-	reportId: string,
-	deps: Dependencies,
-	area?: string,
-) {
+async function correctionResponse(reportId: string, deps: Dependencies, area?: string) {
 	try {
 		if (deps.corrections) return await deps.corrections.response(reportId)
 	} catch {

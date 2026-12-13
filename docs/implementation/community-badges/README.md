@@ -215,7 +215,9 @@ are in the tracking plan below; `user_score_match` from the first draft became t
 Primary key (user_id, badge, step). A step is never taken back, even if the member later deletes scores: badges record
 what happened.
 
-`user_recap`: (user_id, year, data JSON, generated_at, frozen BOOLEAN). See Recap.
+No recap table: the stored recap is the member's `user_setting` row `recap:<year>` (the existing primary key
+(user_id, key)), a JSON value of a few KB holding title keys and counts, well under CrateDB's 32 KB text limit. See
+Recap.
 
 ## Tracking plan
 
@@ -531,8 +533,10 @@ Colours come from the share cards' themes (`ui/share-card/model.ts`, `THEMES`).
 
 ### When it's generated
 
-- The recap opens on January 1 and covers the whole year before it (Q34). It's computed on a member's first open,
-  stored in `user_recap` and never recomputed, so it stays the same at `/u/:handle/recap/2026`.
+- The recap opens on January 1 and covers the whole year before it (Q34); the first is 2026's, on 2027-01-01. It's
+  computed on the member's own first open, stored in their `user_setting` row `recap:<year>` (first write wins) and
+  never recomputed, so it stays the same at `/u/:handle/recap/2026`. A visitor's view or a link preview before then
+  counts it without storing it. Only a deployed server stores it, never a local run against production data.
 - A member with fewer than 20 titles scored in the year gets a short recap (titles, top 5, share), not empty cards.
 - The share link previews as the top-5 card through the OG pipeline (`server/og-image/render.server.ts:79`).
 

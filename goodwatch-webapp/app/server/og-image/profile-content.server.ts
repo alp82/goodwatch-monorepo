@@ -18,6 +18,8 @@ import {
 import { getProfilePortrait } from "~/server/profile/portrait.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { getTasteStats } from "~/server/profile/taste-stats.server"
+import { titleDisplays } from "~/server/taste-portrait/display.server"
+import { titleKey } from "~/utils/title-key"
 import { familyOf } from "~/server/taste-portrait/families.server"
 import type { PortraitTitle } from "~/server/taste-portrait/view"
 import { AVATAR_GRADIENTS } from "~/ui/account/AccountAvatar"
@@ -324,4 +326,47 @@ export async function profileCardContent(
 	}
 	const known = PROFILE_CARD_TABS.find((t) => t === tab)
 	return (known && (await tabCard(view, known))) || mainCard(view)
+}
+
+/**
+ * A year recap's link preview: the top 5 as a signed-out visitor may see it, checked on every render; null (no card of
+ * its own) when the recap isn't open or isn't shared with everyone.
+ */
+export async function recapCardContent(
+	handle: string,
+	year: number,
+): Promise<OgProfileTabContent | null> {
+	const { recapOpen, recapFor, recapReadable } = await import("~/server/recap/model")
+	if (recapOpen(year, Date.now(), process.env.NODE_ENV !== "production") === "closed") return null
+	const view = await loadGuestView(handle)
+	if (!view || !recapReadable("guest", view.shell.visibility)) return null
+	const { frozenRecap, computeRecap } = await import("~/server/recap/recap.server")
+	const open = recapOpen(year, Date.now(), false) === "open"
+	// A link preview never stores the recap: only the member's own first open does.
+	const data = open
+		? await frozenRecap(view.ownerId, year, false)
+		: await computeRecap(view.ownerId, year)
+	const recap = recapFor(data, {
+		viewer: "guest",
+		visibility: view.shell.visibility,
+		twinVisible: false,
+	})
+	if (!recap?.cards.length || !data.top5.length) return null
+	const keys = data.top5.map((t) => {
+		const [type, id] = t.key.split(":")
+		return titleKey(type === "show" ? "show" : "movie", Number(id))
+	})
+	const display = await titleDisplays(keys)
+	return {
+		kind: "profile-tab",
+		...view.person,
+		title: `Top ${data.top5.length} of ${year}`,
+		line: `@${view.shell.handle}'s year on GoodWatch`,
+		visual: {
+			type: "posters",
+			kicker: null,
+			posters: keys.map((k) => poster(display.get(k)?.poster)),
+			split: null,
+		},
+	}
 }

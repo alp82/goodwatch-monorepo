@@ -1,4 +1,5 @@
 import { installBadgeJournal, startBadgeRefresh } from "~/server/badges/evaluate.server"
+import { startBoardsRefresh } from "~/server/leaderboards/snapshot.server"
 import { applyBrowseEdgePolicy, browseGeneration } from "~/server/browse-edge.server"
 import { BROWSE_EDGE_HEADER } from "~/utils/browse-edge"
 import { startBrowserGate } from "~/server/browser-gate.server"
@@ -104,6 +105,8 @@ startHotOnSocialsWarmup()
 if (processRole() !== "search") startNewPagesRefresh()
 // The /stats snapshot: its metrics, and its daily refresh on a deployed server (see stats.server.ts).
 if (processRole() !== "search") startStatsRefresh()
+// The leaderboards snapshot, hourly on a deployed server (see leaderboards/snapshot.server.ts).
+if (processRole() !== "search") startBoardsRefresh()
 if (processRole() !== "search") startBadgeRefresh()
 else installBadgeJournal()
 // While the process is overloaded, anonymous page requests from clients that never ran the site's scripts get a short
