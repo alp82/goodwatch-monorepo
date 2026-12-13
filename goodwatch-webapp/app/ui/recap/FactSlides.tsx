@@ -261,7 +261,7 @@ export function factSlide(
 						A trope {w.you} can't resist
 					</p>
 					<p
-						className={`rc-pop mt-3 ${c.fact.name.length > 22 ? "text-[clamp(2rem,9vw,3.25rem)]" : "text-[clamp(2.75rem,13vw,4.5rem)]"} ${BIG}`}
+						className={`rc-pop mt-3 [overflow-wrap:anywhere] ${c.fact.name.length > 22 ? "text-[clamp(2rem,9vw,3.25rem)]" : c.fact.name.length > 14 ? "text-[clamp(2.5rem,11vw,3.75rem)]" : "text-[clamp(2.75rem,13vw,4.5rem)]"} ${BIG}`}
 						style={at(300)}
 					>
 						“{c.fact.name}”

@@ -98,6 +98,21 @@ export function passportOf(mine: Score[], facts: Facts, home: string | null) {
 	}
 }
 
+/** Every trope on 3+ of the 8+ titles, most frequent first: the tropes whose catalog share the trope card needs. */
+export function tropeCandidates(
+	mine: { key: string; score: number }[],
+	byTitle: ReadonlyMap<string, readonly string[]>,
+) {
+	const counts = new Map<string, number>()
+	for (const s of mine)
+		if (s.score >= 8)
+			for (const t of new Set(byTitle.get(s.key) ?? [])) counts.set(t, (counts.get(t) ?? 0) + 1)
+	return [...counts]
+		.filter(([, n]) => n >= 3)
+		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+		.map(([t]) => t)
+}
+
 /** A trope in more than 1 of 20 catalog titles ("Foreshadowing") says nothing about a member. */
 const COMMON_TROPE = 0.05
 

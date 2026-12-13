@@ -25,7 +25,7 @@ import { type Stamp, type TitleRow, airedEpisodes, ms, rowKey } from "~/server/m
 import { query, upsert } from "~/utils/crate"
 import { titlePath } from "~/utils/helpers"
 import { parseTitleKey, titleKey } from "~/utils/title-key"
-import { firstSentence } from "./fun-facts"
+import { firstSentence, tropeCandidates } from "./fun-facts"
 import {
 	type People,
 	type RecapCard,
@@ -145,24 +145,59 @@ async function moreFactsOf(keys: string[]) {
 	return out
 }
 
-/** How many catalog titles carry tropes, and how many carry each trope; kept for the process's lifetime. */
-let tropeTitles = 0
-const tropeCounts = new Map<string, number>()
-async function tropeCount(name: string) {
-	const kept = tropeCounts.get(name)
-	if (kept != null) return kept
-	const counts = await Promise.all(
-		(["movie", "show"] as const).map((type) =>
-			query<{ n: number }>(`SELECT count(*) AS n FROM doc."${type}" WHERE ? = ANY(tropes)`, [name]),
-		),
-	)
-	const n = counts.reduce((sum, [row]) => sum + Number(row?.n ?? 0), 0)
-	tropeCounts.set(name, n)
-	return n
+/** The catalog-wide trope counts are read again after a day. */
+const TROPE_COUNTS_MS = 24 * 60 * 60 * 1000
+/** Counting every trope of the catalog takes about a minute on production: far past the usual query deadline. */
+const TROPE_COUNTS_TIMEOUT_MS = 180_000
+/**
+ * How many catalog titles carry tropes, and how many carry each trope: two aggregate statements (one per title table),
+ * read once per process and kept for a day. Recaps that ask while it is being read wait for the same read; a failed
+ * read is forgotten, so the next recap asks again.
+ */
+let tropeCatalog: {
+	at: number
+	counts: Promise<{ titles: number; byTrope: Map<string, number> }>
+} | null = null
+function tropeCounts() {
+	if (tropeCatalog && Date.now() - tropeCatalog.at < TROPE_COUNTS_MS) return tropeCatalog.counts
+	const counts = (async () => {
+		const tables = await Promise.all(
+			(["movie", "show"] as const).map((type) =>
+				Promise.all([
+					query<{ n: number }>(
+						`SELECT count(*) AS n FROM doc."${type}" WHERE array_length(tropes,1)>0`,
+						[],
+						{
+							timeoutMs: TROPE_COUNTS_TIMEOUT_MS,
+						},
+					),
+					query<{ t: string; n: number }>(
+						`SELECT t, count(*) AS n FROM (SELECT unnest(tropes) AS t FROM doc."${type}") x GROUP BY t LIMIT 1000000`,
+						[],
+						{ timeoutMs: TROPE_COUNTS_TIMEOUT_MS },
+					),
+				]),
+			),
+		)
+		const byTrope = new Map<string, number>()
+		let titles = 0
+		for (const [[total], rows] of tables) {
+			titles += Number(total?.n ?? 0)
+			for (const r of rows) byTrope.set(r.t, (byTrope.get(r.t) ?? 0) + Number(r.n))
+		}
+		return { titles, byTrope }
+	})()
+	const entry = { at: Date.now(), counts }
+	tropeCatalog = entry
+	counts.catch(() => {
+		if (tropeCatalog === entry) tropeCatalog = null
+	})
+	return counts
 }
 
-/** Tropes of the year's 8+ titles, and the catalog share of the 40 most frequent among them (3+ titles). */
-async function tropesOf(loved: string[]) {
+/** Tropes of the year's 8+ titles, and the catalog share of every trope on 3+ of them. */
+async function tropesOf(scores: { key: string; score: number }[]) {
+	const loved = [...new Set(scores.filter((s) => s.score >= 8).map((s) => s.key))]
 	const byTitle = new Map<string, string[]>()
 	for (const type of ["movie", "show"] as const) {
 		const ids = loved.filter((k) => k.startsWith(type + ":")).map((k) => Number(k.split(":")[1]))
@@ -175,30 +210,13 @@ async function tropesOf(loved: string[]) {
 			for (const r of rows) if (r.tropes?.length) byTitle.set(type + ":" + r.tmdb_id, r.tropes)
 		}
 	}
-	const counts = new Map<string, number>()
-	for (const list of byTitle.values())
-		for (const t of new Set(list)) counts.set(t, (counts.get(t) ?? 0) + 1)
-	const candidates = [...counts]
-		.filter(([, n]) => n >= 3)
-		.sort((a, b) => b[1] - a[1])
-		.slice(0, 40)
-		.map(([t]) => t)
+	const candidates = tropeCandidates(scores, byTitle)
 	const share = new Map<string, number>()
 	if (!candidates.length) return { byTitle, share }
-	if (!tropeTitles) {
-		const totals = await Promise.all(
-			(["movie", "show"] as const).map((type) =>
-				query<{ n: number }>(
-					`SELECT count(*) AS n FROM doc."${type}" WHERE array_length(tropes,1)>0`,
-				),
-			),
-		)
-		tropeTitles = totals.reduce((sum, [row]) => sum + Number(row?.n ?? 0), 0)
-	}
-	for (let i = 0; i < candidates.length; i += 10) {
-		const batch = candidates.slice(i, i + 10)
-		const found = await Promise.all(batch.map(tropeCount))
-		batch.forEach((t, j) => found[j] && tropeTitles && share.set(t, found[j] / tropeTitles))
+	const { titles, byTrope } = await tropeCounts()
+	for (const t of candidates) {
+		const n = byTrope.get(t)
+		if (n && titles) share.set(t, n / titles)
 	}
 	return { byTitle, share }
 }
@@ -342,10 +360,7 @@ export async function computeRecap(userId: string, year: number): Promise<RecapD
 	).map((f) => ({ key: "show:" + f.show, at: f.at }))
 
 	const yearKeys = [...new Set([...inYear.map((r) => r.key), ...finished.map((f) => f.key)])]
-	const [more, tropes] = await Promise.all([
-		moreFactsOf(yearKeys),
-		tropesOf([...new Set(inYear.filter((r) => r.score >= 8).map((r) => r.key))]),
-	])
+	const [more, tropes] = await Promise.all([moreFactsOf(yearKeys), tropesOf(inYear)])
 	const facts = new Map<string, TitleFact>(base)
 	for (const [key, extra] of more)
 		facts.set(key, { ...(base.get(key) ?? { year: null, genres: [], countries: [] }), ...extra })

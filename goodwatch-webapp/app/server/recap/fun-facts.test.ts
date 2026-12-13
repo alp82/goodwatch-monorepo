@@ -8,6 +8,7 @@ import {
 	decadeOf,
 	fastOf,
 	firstSentence,
+	tropeCandidates,
 	gemOf,
 	hotTakeOf,
 	moodsOf,
@@ -165,6 +166,22 @@ test("the trope you can't resist is in 3+ titles scored 8+, skipping tropes in m
 	assert.equal(t?.loved, 5)
 	assert.deepEqual(t?.keys, ["movie:2", "movie:1", "movie:0"])
 	assert.equal(tropeOf(loved.slice(0, 2), { byTitle, share }), null)
+})
+
+test("trope candidates are every trope on 3+ of the 8+ titles, however many there are", () => {
+	const loved = Array.from({ length: 6 }, (_, i) => score("movie:" + i, 9))
+	const many = Array.from({ length: 120 }, (_, i) => `Trope ${i}`)
+	const byTitle = new Map<string, string[]>(
+		loved.map((s, i) => [
+			s.key,
+			i < 3 ? [...many, "Twice", "Twice"] : i < 4 ? ["Twice"] : ["Once"],
+		]),
+	)
+	byTitle.set("movie:99", [...many])
+	const candidates = tropeCandidates([...loved, score("movie:99", 6)], byTitle)
+	assert.equal(candidates.length, 121)
+	assert.equal(candidates[0], "Twice")
+	assert.ok(!candidates.includes("Once"))
 })
 
 test("a trope's meaning is its first plain sentence, never a teaser or a question", () => {
