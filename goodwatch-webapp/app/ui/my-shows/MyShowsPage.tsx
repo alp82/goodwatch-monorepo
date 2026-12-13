@@ -136,6 +136,7 @@ function ShowScores({ id, goodwatch }: { id: number; goodwatch: number | null })
 
 /** A row of the list. The whole row is the link to the show's page. */
 function Row({
+	pickUp,
 	row,
 	n,
 	big,
@@ -143,6 +144,7 @@ function Row({
 	services,
 }: {
 	row: RowWords
+	pickUp?: boolean
 	n: number
 	big: boolean
 	/** The service the show is new on, when it landed in the last 14 days (#489). */
@@ -151,7 +153,7 @@ function Row({
 	services?: RowService[]
 }) {
 	return (
-		<li data-row={row.id} data-tag={row.tag}>
+		<li data-pick-up={pickUp || undefined} data-row={row.id} data-tag={row.tag}>
 			<Link
 				to={showHref(row)}
 				prefetch="intent"
@@ -556,6 +558,7 @@ export function MyShowsPage({
 								<Row
 									key={row.id}
 									row={row}
+									pickUp
 									n={continues.length + i + 1}
 									big={!continues.length && i === 0}
 									newOn={newOn.get(row.id)}

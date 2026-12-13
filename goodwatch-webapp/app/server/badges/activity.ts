@@ -1,3 +1,4 @@
+import type { Selection } from "../../domain/badge-selection.ts"
 export interface Change {
 	type: string
 	id: number
@@ -14,7 +15,9 @@ export interface Change {
 	season?: number | null
 	imported?: boolean
 	token?: string
-	kind?: "mark" | "transition"
+	kind?: "mark" | "transition" | "open"
+	selection?: Selection
+	firstWatch?: boolean
 	added?: boolean
 	wishedAt?: number
 	transition?: {

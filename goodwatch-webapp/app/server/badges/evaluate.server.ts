@@ -192,6 +192,9 @@ async function members() {
 	)
 }
 async function nightly() {
+	await execute("DELETE FROM doc.user_badge_activity WHERE kind='open' AND logged_at<?", [
+		new Date(Date.now() - 90 * DAY),
+	])
 	const users = await members()
 	const now = new Date()
 	if (!(await generation()))

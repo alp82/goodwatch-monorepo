@@ -63,6 +63,23 @@ export async function record(userId: string, rows: Change[]) {
 			}))
 		const data = rows[0].kind || rows[0].watch ? rows : await snapshots(userId, rows)
 		const first = data[0]
+		if (first.kind === "open" && first.selection) {
+			const { query } = await import("../../utils/crate")
+			if (first.source === "newly") {
+				const [wish] = await query<{ tmdb_id: number }>(
+					"SELECT tmdb_id FROM doc.user_wishlist WHERE user_id=? AND tmdb_id=? AND media_type=?",
+					[userId, first.id, first.type],
+				)
+				if (!wish) first.source = first.selection.source = "landed"
+			}
+			if (first.source === "list") {
+				const [list] = await query<{ id: string }>(
+					"SELECT id FROM doc.user_list WHERE id=? AND user_id<>? AND visibility<>'private' AND deleted_at IS NULL",
+					[first.selection.entity ?? "", userId],
+				)
+				if (!list) first.source = first.selection.source = "other"
+			}
+		}
 		if (first.transition && first.transition.to === "seen") {
 			const { query } = await import("../../utils/crate")
 			const [show] = await query<{ status: string }>(

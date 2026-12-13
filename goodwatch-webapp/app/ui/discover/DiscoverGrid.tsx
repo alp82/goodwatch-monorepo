@@ -28,12 +28,16 @@ const FLIP_GLIDE: Transition = { type: "spring", stiffness: 140, damping: 22 }
 
 export function DiscoverGrid({
 	cards: listed,
+	exposures,
+	reading,
 	marks,
 	flipping = false,
 	dimmed = false,
 	children,
 }: {
 	cards: TitleCard[]
+	reading?: string
+	exposures?: Map<TitleKey, { listId: string | null; position: number }>
 	/**
 	 * How far each title moved when For you last flipped (positive: up); null when no marks show. Turned on, it is the
 	 * distance in the whole list, which can be thousands of places.
@@ -61,6 +65,9 @@ export function DiscoverGrid({
 							<motion.div
 								key={card.key}
 								data-result-position={index + 1}
+								data-reading={dimmed ? "stale" : reading}
+								data-exposure={exposures?.get(card.key)?.listId}
+								data-page-position={exposures?.get(card.key)?.position}
 								layout={reduce ? false : "position"}
 								initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
 								animate={{

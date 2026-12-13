@@ -8,11 +8,7 @@ import type { ViewerContext } from "./viewer.server.ts"
 
 const { registerHooks } = nodeModule as unknown as {
 	registerHooks(hooks: {
-		load(
-			url: string,
-			context: unknown,
-			next: (url: string, context: unknown) => unknown,
-		): unknown
+		load(url: string, context: unknown, next: (url: string, context: unknown) => unknown): unknown
 	}): void
 }
 registerHooks({
@@ -25,7 +21,10 @@ registerHooks({
 		else if (url.endsWith("/title-snapshot/format.server.ts"))
 			source = `
 			export const getTitleSnapshot = () => null;
-			export const UNKNOWN_SCORE = 255;`
+			export const FLAG_ADULT = 4;
+ export const UNKNOWN_DAY = -2147483648;
+ export const presentableAt = () => true;
+ export const UNKNOWN_SCORE = 255;`
 		else if (url.endsWith("/availability-index.server.ts"))
 			source = `
 			export const availabilityLoadedAt = () => 1;
@@ -51,9 +50,7 @@ registerHooks({
 })
 
 const { getDiscoverResults } = await import("./discover-results.server.ts")
-const { getWatchNext, getWatchNextCardsPage } = await import(
-	"./watch-next.server.ts"
-)
+const { getWatchNext, getWatchNextCardsPage } = await import("./watch-next.server.ts")
 const { defaultFilterState } = await import("../domain/filter-state.ts")
 const { setCrateClientForTest } = await import("../utils/crate.ts")
 const ctx = (): ViewerContext => ({
@@ -65,9 +62,7 @@ const ctx = (): ViewerContext => ({
 	skipped: new Set(),
 	hidden: new Set(),
 	notInterested: new Set(),
-	wishlist: new Map(
-		Array.from({ length: 50 }, (_, i) => [1e12 + i + 1, new Date(50 - i)]),
-	),
+	wishlist: new Map(Array.from({ length: 50 }, (_, i) => [1e12 + i + 1, new Date(50 - i)])),
 	forYou: true,
 })
 const turn = () => new Promise<void>((resolve) => setImmediate(resolve))
@@ -90,12 +85,8 @@ beforeEach(() => {
 					})),
 				}
 			assert.match(sql, /INSERT INTO user_list_exposure/)
-			const columns = [...sql.split("VALUES")[0].matchAll(/"(\w+)"/g)].map(
-				(m) => m[1],
-			)
-			rows.push(
-				Object.fromEntries(columns.map((column, i) => [column, params[i]])),
-			)
+			const columns = [...sql.split("VALUES")[0].matchAll(/"(\w+)"/g)].map((m) => m[1])
+			rows.push(Object.fromEntries(columns.map((column, i) => [column, params[i]])))
 			return { json: [], rowcount: 1 }
 		},
 	})
@@ -103,8 +94,7 @@ beforeEach(() => {
 afterEach(async () => {
 	await turn()
 	setCrateClientForTest(null)
-	if (originalNodeEnv === undefined)
-		Reflect.deleteProperty(process.env, "NODE_ENV")
+	if (originalNodeEnv === undefined) Reflect.deleteProperty(process.env, "NODE_ENV")
 	else process.env.NODE_ENV = originalNodeEnv
 	if (originalCommit === undefined) delete process.env.SOURCE_COMMIT
 	else process.env.SOURCE_COMMIT = originalCommit
@@ -195,10 +185,7 @@ test("Watch next logs hero, Then and loaded tiers, then separately logs a later 
 		shown.slice(0, 30).map((c) => c.match),
 	)
 	assert.equal(rows[0].list_id, first.listId)
-	assert.deepEqual(
-		[rows[0].surface, rows[0].sort, rows[0].batch],
-		["watch-next", "added", "page"],
-	)
+	assert.deepEqual([rows[0].surface, rows[0].sort, rows[0].batch], ["watch-next", "added", "page"])
 	assert.deepEqual(rows[1].title_keys, [1e12 + 45, 1e12 + 46])
 	assert.deepEqual(
 		[rows[1].list_id, rows[1].sort, rows[1].batch, rows[1].positions],
@@ -219,13 +206,7 @@ test("My movies captures the movie and time filters; Watch next guests get ident
 	assert.equal(member.listId, rows[0].list_id)
 	assert.equal(guest.listId, null)
 	assert.deepEqual(
-		[
-			member.hero,
-			member.thenColumn,
-			member.tiers,
-			member.start,
-			member.worthAdding,
-		],
+		[member.hero, member.thenColumn, member.tiers, member.start, member.worthAdding],
 		[guest.hero, guest.thenColumn, guest.tiers, guest.start, guest.worthAdding],
 	)
 	assert.deepEqual(rows[0].filters, {

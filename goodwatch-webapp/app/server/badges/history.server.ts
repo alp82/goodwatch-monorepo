@@ -1,3 +1,5 @@
+import { execute } from "~/utils/crate"
+import { linkSelections, discoveryCounts } from "./opens"
 import { query } from "~/utils/crate"
 import { loadTaste } from "~/server/taste/index.server"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
@@ -6,7 +8,7 @@ import { hiddenFrom } from "~/server/community/block.server"
 import { getMemberMatch } from "~/server/taste/member-match.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { sharesWithMembers } from "~/domain/profile"
-import { type Change, classify, minuteStillOpen, votes } from "./activity"
+import { type Change, classify, receipt, minuteStillOpen, votes } from "./activity"
 import { point, voteColumns } from "./journal.server"
 import { DAY, evaluate, friendships, type Title } from "./rules"
 
@@ -46,8 +48,8 @@ export async function history(
 	}
 	const read = <T extends {}>(sql: string) => query<T>(sql + " LIMIT 1000000", [user])
 	const [events, scores, watches, parts, states, wishes, settings, imports] = await Promise.all([
-		read<{ payload: string; processed_at: Stamp | null }>(
-			"SELECT payload,processed_at FROM doc.user_badge_activity WHERE user_id=? ORDER BY logged_at,event_id",
+		read<{ event_id: string; payload: string; processed_at: Stamp | null }>(
+			"SELECT event_id,payload,processed_at FROM doc.user_badge_activity WHERE user_id=? ORDER BY logged_at,event_id",
 		),
 		read<Key & { score: number; created_at: Stamp; review: string }>(
 			"SELECT media_type,tmdb_id,score,created_at,review FROM doc.user_score WHERE user_id=? AND score IS NOT NULL",
@@ -98,7 +100,7 @@ export async function history(
 		classified.filter((e) => e.quiet).map((e) => e.type + ":" + e.id + ":" + e.at),
 	)
 	for (const e of classified) {
-		if (e.quiet || !e.kind) continue
+		if (e.quiet || !e.kind || e.kind === "open") continue
 		const t = title(e.type + ":" + e.id)
 		;(t.actions ??= []).push(e)
 	}
@@ -225,6 +227,28 @@ export async function history(
 		[...titles.values()].sort((a, b) => a.at - b.at),
 		joined,
 	)
+	// Resolve after the minute closes so even a fast click followed by a score sees the indexed open.
+	const eligible = classified.filter((a) => !a.quiet)
+	const linked = linkSelections(eligible)
+	const pendingIds = new Map(actions.map((a, i) => [receipt(a), events[i]]))
+	const evidence: Change[] = []
+	for (const row of linked) {
+		const t = titles.get(row.type + ":" + row.id)
+		if (!t) continue
+		if (row.watch) {
+			if (!t.watches?.some((w) => w.at === row.at)) continue
+			row.firstWatch = !t.watches.some((w) => w.at != null && w.at < row.at)
+		} else if (t.at !== row.at) continue
+		const stored = pendingIds.get(receipt(row))
+		if (stored && !stored.processed_at && !JSON.parse(stored.payload).selection)
+			await execute("UPDATE doc.user_badge_activity SET payload=? WHERE user_id=? AND event_id=?", [
+				JSON.stringify({ ...JSON.parse(stored.payload), selection: row.selection }),
+				user,
+				stored.event_id,
+			])
+		evidence.push(row)
+	}
+	Object.assign(counts, discoveryCounts(evidence, eligible))
 	const put = (id: string, n: number | boolean) => {
 		counts[id] = { have: Number(n), titles: [] }
 	}
