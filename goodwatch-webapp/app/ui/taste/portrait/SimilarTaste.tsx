@@ -8,10 +8,10 @@ import type { SimilarTasteData } from "~/server/community/similar-taste.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { FollowButton, FollowsYouTag } from "~/ui/community/FollowButton"
 import { MatchBasis } from "~/ui/profile/MatchBasis"
-import { matchColor } from "~/ui/profile/match"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { TierWord } from "~/ui/profile/TierWord"
 import { TmdbImage } from "~/ui/TmdbImage"
+import { SectionHeading } from "~/ui/heading"
 
 type Match = SimilarTasteData["matches"][number]
 const tiers: [MatchTier, string][] = [
@@ -52,9 +52,7 @@ export function SimilarTaste({ handle }: { handle: string | null }) {
 			aria-labelledby="similar-heading"
 			className="scroll-mt-44 space-y-6 text-white"
 		>
-			<h2 id="similar-heading" className="text-3xl font-black tracking-tight sm:text-4xl">
-				{SIMILAR_TASTE_NAME}
-			</h2>
+			<SectionHeading id="similar-heading">{SIMILAR_TASTE_NAME}</SectionHeading>
 			{result === "error" ? (
 				<button
 					type="button"
@@ -106,13 +104,10 @@ function Results({ data, handle }: { data: SimilarTasteData; handle: string | nu
 				return (
 					<div key={tier} className="space-y-3">
 						<div className="flex flex-wrap items-baseline gap-x-3">
-							<h3
-								className="text-xl font-extrabold"
-								style={{ color: matchColor(group[0].percent) }}
-							>
-								{tier}{" "}
+							<SectionHeading as="h3" size="group">
+								<TierWord percent={group[0].percent} />{" "}
 								<span className="ml-1 text-sm tabular-nums text-gray-400">{group.length}</span>
-							</h3>
+							</SectionHeading>
 							<p className="text-sm text-gray-400">{line}</p>
 						</div>
 						<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
