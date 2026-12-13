@@ -1,7 +1,8 @@
 // How many catalog titles carry tropes, and how many carry each trope, for the recap's trope card (fun-facts.ts tropeOf).
 // Counting every trope takes about a minute on production, so no recap ever waits for it: the counts live in the shared
 // Valkey for a day, one process at a time recounts them (a short lock key), stale counts are served while that runs,
-// and a recap that asks before any counts exist gets none (the trope card is skipped and the recap isn't frozen).
+// a failed count holds the whole fleet off for a while, and a recap that asks before any counts exist gets none (the
+// trope card is skipped and the recap isn't frozen).
 // The store and the reader are passed in, so tests use a fake store and never touch Valkey or Crate.
 
 export type TropeCatalog = { titles: number; byTrope: Record<string, number> }
@@ -20,6 +21,11 @@ export const FRESH_MS = 24 * 60 * 60 * 1000
 const STORED_SECONDS = 8 * 24 * 60 * 60
 /** Longer than a count may take (its statements have a 3-minute deadline), so a dead process's lock clears itself. */
 const LOCK_SECONDS = 5 * 60
+/**
+ * After a failed count the lock stays this long, so no process in the fleet starts another: a statement past its
+ * deadline may still be running in Crate.
+ */
+export const FAILED_BACKOFF_SECONDS = 15 * 60
 /** The least time between two refresh attempts of one process while its counts are missing or stale. */
 export const RETRY_MS = 30_000
 
@@ -68,13 +74,17 @@ export function tropeCountsCache({
 		if (fresh(memory)) return
 		const token = `${now()}-${Math.random()}`
 		if (client && !(await client.set(LOCK_KEY, token, "EX", LOCK_SECONDS, "NX"))) return
+		let stored = false
 		try {
 			const counted: TropeCounts = { v: 1, at: now(), ...(await read()) }
 			keep(counted)
 			await client?.set(STORE_KEY, JSON.stringify(counted), "EX", STORED_SECONDS)
+			stored = true
 		} finally {
 			if (client && (await client.get(LOCK_KEY).catch(() => null)) === token)
-				await client.del(LOCK_KEY).catch(report)
+				await (
+					stored ? client.del(LOCK_KEY) : client.set(LOCK_KEY, token, "EX", FAILED_BACKOFF_SECONDS)
+				).catch(report)
 		}
 	}
 

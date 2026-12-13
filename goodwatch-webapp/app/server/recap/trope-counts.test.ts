@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {
+	FAILED_BACKOFF_SECONDS,
 	FRESH_MS,
 	LOCK_KEY,
 	RETRY_MS,
@@ -136,32 +137,46 @@ test("stale counts are served at once while one process refreshes them", async (
 	assert.equal((await cache.counts())?.titles, 2000)
 })
 
-test("a failed count releases the lock and is tried again after the retry gap", async () => {
+test("a failed count holds the whole fleet off for the backoff, then one process tries again", async () => {
+	// A count past its statement deadline may still run in Crate: nobody starts another for a while.
 	let reads = 0
 	let fail = true
-	const { cache, store, reports, advance } = setup(async () => {
+	const { cache, store, reports, advance, now } = setup(async () => {
 		reads++
 		if (fail) throw new Error("Crate timeout")
 		return counts
+	})
+	const other = tropeCountsCache({
+		store: () => store,
+		read: async () => {
+			reads++
+			return counts
+		},
+		now,
+		report: () => {},
 	})
 	assert.equal(await cache.counts(), null)
 	await settle()
 	await settle()
 	assert.equal(reads, 1)
 	assert.equal(reports.length, 1)
-	assert.ok(!store.data.has(LOCK_KEY))
-	// Within the gap: no new count.
+	assert.ok(store.data.has(LOCK_KEY), "the lock stays for the backoff")
+	// Past this process's retry gap, but within the backoff: neither process counts.
+	advance(RETRY_MS)
 	assert.equal(await cache.counts(), null)
+	assert.equal(await other.counts(), null)
+	await settle()
 	await settle()
 	assert.equal(reads, 1)
 	fail = false
-	advance(RETRY_MS)
+	advance(FAILED_BACKOFF_SECONDS * 1000)
 	// An instant fake count may finish before this ask returns; a real one takes a minute.
 	await cache.counts()
 	await settle()
 	await settle()
 	assert.equal(reads, 2)
 	assert.equal((await cache.counts())?.titles, 1000)
+	assert.ok(!store.data.has(LOCK_KEY), "a good count releases the lock")
 })
 
 test("without a shared store (a local run) the counts stay in the process and still never block", async () => {
