@@ -26,12 +26,21 @@ test("hot takes require both Taste and Scores, even when Seen is visible", () =>
 	assert.equal(seesHotTakes({ viewer: "member", visibility: DEFAULT_VISIBILITY }), true)
 })
 
-import { badgeAccess } from "./profile.ts"
+import { badgeAccess, parseVisibility } from "./profile.ts"
 test("badges show to others right away, without a recorded notice (owner, Q88)", () => {
 	assert.equal(DEFAULT_VISIBILITY.badges, "everyone")
 	const open = badgeAccess(DEFAULT_VISIBILITY, "guest")
 	assert.ok(open.read && open.recap && open.shareRecap && open.board("lists"))
 	assert.equal(open.title("scores"), true)
+})
+test("members who kept every saved part private keep Badges private until they set it (Q88)", () => {
+	const hidden = { scores: "me", seen: "me", wishlist: "me", shows: "me", lists: "me", taste: "me" }
+	assert.equal(parseVisibility(hidden).badges, "me")
+	assert.equal(badgeAccess(parseVisibility(hidden), "guest").read, false)
+	assert.equal(parseVisibility({ ...hidden, badges: "everyone" }).badges, "everyone")
+	assert.equal(parseVisibility({ ...hidden, lists: "members" }).badges, "everyone")
+	assert.equal(parseVisibility({}).badges, "everyone")
+	assert.equal(parseVisibility(null).badges, "everyone")
 })
 test("the Badges part, blocks and title parts still decide who sees what", () => {
 	const v = { ...DEFAULT_VISIBILITY, scores: "me", badges: "members" } as const

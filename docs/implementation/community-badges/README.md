@@ -67,6 +67,7 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Q81 | PostHog isn't anonymized: badge and other events carry the member's identity and details. |
 | Q85 | A show marked Seen in one press counts as tracked for Thousands and thousands, Through every season, Quick and intense and Priorities, priorities. Saw it through still needs the last aired episode watched, not a Seen press. |
 | Q88 | Show badges now: others see them right away, with the Badges part's default of everyone. The profile notice stays as information and no longer gates visibility. Hidden Badges and opt-out rules are unchanged. |
+| Q88a | A member with no saved Badges setting whose every saved profile part is "me" is treated as Badges "me". A saved Badges setting always wins. Protects members who made their profile private before Badges existed. |
 
 ## Glossary
 
@@ -603,6 +604,8 @@ blocks are applied at read time, so a new follow shows on the next page load.
 - Badges are visible to others right away, with the Badges part's default of everyone (owner, Q88). Members still get
   a notice on their own profile that badges are here and who can see them (the Plex lesson in the brief), closable as
   before, but closing it isn't required before others see them.
+- A member with no saved Badges setting whose every saved profile part is "me" keeps Badges to themselves too; a saved
+  Badges setting always wins (coordinator, Q88a).
 
 ## Surfaces
 

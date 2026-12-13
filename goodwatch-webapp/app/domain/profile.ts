@@ -91,14 +91,23 @@ export const owesProfilesStrip = (claimedAt: string | null, noticeSeen: boolean)
 /** Where the strip leads: Edit profile, scrolled to Who sees what, with its Confirm button. */
 export const CONFIRM_VISIBILITY_PATH = "/settings/profile?confirm=1"
 
-/** Reads a stored visibility value, keeping only known parts and audiences. */
+/**
+ * Reads a stored visibility value, keeping only known parts and audiences. A member who saved no Badges setting but
+ * kept every saved part to themselves keeps Badges to themselves too; a saved Badges setting always wins (Q88).
+ */
 export function parseVisibility(value: unknown): ProfileVisibility {
 	const out = { ...DEFAULT_VISIBILITY }
+	const saved: ProfilePart[] = []
 	if (value && typeof value === "object")
 		for (const part of PROFILE_PARTS) {
 			const audience = (value as Record<string, unknown>)[part]
-			if (AUDIENCES.includes(audience as Audience)) out[part] = audience as Audience
+			if (AUDIENCES.includes(audience as Audience)) {
+				out[part] = audience as Audience
+				saved.push(part)
+			}
 		}
+	if (!saved.includes("badges") && saved.length && saved.every((part) => out[part] === "me"))
+		out.badges = "me"
 	return out
 }
 
