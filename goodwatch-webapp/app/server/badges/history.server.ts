@@ -320,7 +320,7 @@ export async function history(
 	const counted = (r: Change) => processed.has(r) || !!pendingIds.get(receipt(r))?.processed_at
 	Object.assign(
 		counts,
-		creditSince(aiCounts, eligible, evidence, counted),
+		creditSince((r, l) => aiCounts(r, l, localDay), eligible, evidence, counted),
 		creditSince(discordCounts, eligible, evidence, counted),
 		creditSince(roomCounts, eligible, evidence, counted),
 		await goodCalls(user, actions, pending),

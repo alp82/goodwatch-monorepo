@@ -87,7 +87,11 @@ export function aiSelections(rows: Change[]) {
 		}
 	})
 }
-export function aiCounts(rows: Change[], linked: Change[]): Counts {
+export function aiCounts(
+	rows: Change[],
+	linked: Change[],
+	localDay = (at: number) => Math.floor(at / 86400000),
+): Counts {
 	const picks = linked.filter((r) => r.selection?.source === "ai-pick")
 	const watched = picks.filter((r) => r.watch)
 	const scored = picks.filter((r) => r.score)
@@ -141,7 +145,7 @@ export function aiCounts(rows: Change[], linked: Change[]): Counts {
 							key(r) === key(s) &&
 							s.selection!.at < r.at &&
 							r.at < s.at &&
-							Math.floor(s.selection!.at / 86400000) === Math.floor(s.at / 86400000),
+							localDay(s.selection!.at) === localDay(s.at),
 					),
 				),
 			),

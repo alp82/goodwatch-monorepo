@@ -68,3 +68,33 @@ test("GoodWatch everywhere needs proof of this decision on native and a real MCP
 	assert.equal(count(rows), 1)
 	for (const row of rows) assert.equal(count(rows.filter((r) => r !== row)), 0)
 })
+test("Unlikely coincidence uses the member's local day", () => {
+	const hour = 3600000
+	const day = 86400000
+	const found = 10 * day + 21 * hour
+	const scored = 10 * day + 23 * hour
+	const pick = {
+		type: "movie",
+		id: 1,
+		source: "single",
+		score: 8,
+		at: scored,
+		selection: { source: "ai-pick", filters: [], at: found, entity: "app" },
+	}
+	const room = {
+		type: "movie",
+		id: 1,
+		source: "yepwatch",
+		kind: "feature" as const,
+		at: 10 * day + 22 * hour,
+		room: { host: "a", self: "a", dice: false, seats: [] },
+	}
+	const coincidence = (localDay?: (at: number) => number) =>
+		aiCounts([room, pick], [pick], localDay)["milestone-across-the-room"].have
+	assert.equal(coincidence(), 1)
+	// UTC+2: found at 23:00 on day 10, scored at 01:00 on day 11.
+	assert.equal(
+		coincidence((at) => Math.floor((at + 2 * hour) / day)),
+		0,
+	)
+})
