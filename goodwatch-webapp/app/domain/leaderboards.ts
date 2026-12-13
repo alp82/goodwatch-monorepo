@@ -350,3 +350,19 @@ export function followingBoard(input: {
 	}
 	return { entries, rows: ranked(entries) }
 }
+
+/** Handles of the people you follow whom at least one board may name to you: who the Following tab compares you with. */
+export function namedFollows(input: {
+	following: ReadonlySet<string>
+	viewer: Viewer
+	hidden: ReadonlySet<string>
+	members: ReadonlyMap<string, BoardMember>
+}): string[] {
+	const { following, viewer, hidden, members } = input
+	return [...following].flatMap((id) => {
+		const m = members.get(id)
+		return m?.handle && CATEGORIES.some((c) => namedOnBoard(m, c.part, viewer, hidden))
+			? [m.handle]
+			: []
+	})
+}

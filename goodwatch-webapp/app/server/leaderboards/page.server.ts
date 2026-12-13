@@ -11,6 +11,7 @@ import {
 	type Viewer,
 	everyoneBoard,
 	followingBoard,
+	namedFollows,
 	rangeOf,
 } from "~/domain/leaderboards"
 import { parseVisibility } from "~/domain/profile"
@@ -106,9 +107,6 @@ export async function loadLeaderboards(request: Request) {
 		}
 	}
 	// The people you follow who may be named to you on at least one board.
-	const people = [...following].flatMap((id) => {
-		const handle = members.get(id)?.handle
-		return handle ? [handle] : []
-	})
+	const people = namedFollows({ following, viewer, hidden, members })
 	return { ready: true as const, signedIn: !!viewerId, ranges, people }
 }

@@ -7,6 +7,7 @@ import {
 	type Facts,
 	everyoneBoard,
 	followingBoard,
+	namedFollows,
 	rangeOf,
 	reviewTime,
 	tally,
@@ -380,5 +381,26 @@ test("the Following board keeps zeros for the side-by-side and ranks only values
 	assert.deepEqual(
 		board.rows.map((r) => r.handle),
 		["a"],
+	)
+})
+
+test("the people you follow are named only when at least one board may name them", () => {
+	const members = new Map<string, BoardMember>([
+		["a", member("a")],
+		["b", member("b", setOptOut(DEFAULT_VISIBILITY, true))],
+		["c", member("c", { ...DEFAULT_VISIBILITY, scores: "me", lists: "me", shows: "me" })],
+		["d", member("d")],
+		["e", member("e", DEFAULT_VISIBILITY, null)],
+		["f", member("f", { ...DEFAULT_VISIBILITY, scores: "me", shows: "me" })],
+	])
+	// b opted out, c hides every board's part, d is blocked, e has no handle; f still shares Lists.
+	assert.deepEqual(
+		namedFollows({
+			following: new Set(["a", "b", "c", "d", "e", "f"]),
+			viewer: { id: "v", kind: "member" },
+			hidden: new Set(["d"]),
+			members,
+		}),
+		["a", "f"],
 	)
 })
