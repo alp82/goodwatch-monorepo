@@ -105,9 +105,9 @@ startHotOnSocialsWarmup()
 if (processRole() !== "search") startNewPagesRefresh()
 // The /stats snapshot: its metrics, and its daily refresh on a deployed server (see stats.server.ts).
 if (processRole() !== "search") startStatsRefresh()
-if (processRole() !== "search") startBadgeRefresh()
 // The leaderboards snapshot, hourly on a deployed server (see leaderboards/snapshot.server.ts).
 if (processRole() !== "search") startBoardsRefresh()
+if (processRole() !== "search") startBadgeRefresh()
 else installBadgeJournal()
 // While the process is overloaded, anonymous page requests from clients that never ran the site's scripts get a short
 // busy page (see overload-shed.server.ts). Started before the page cache, so that a stored page is still answered, and
