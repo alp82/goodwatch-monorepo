@@ -263,11 +263,12 @@ export function memoryRepo(w: World): TalkRepo {
 			[...w.reactions.values()].filter((r) => targets.includes(r.target)),
 		setHidden: async (userId, target, on) =>
 			void (on ? w.hidden.add(key(userId, target)) : w.hidden.delete(key(userId, target))),
-		hiddenFor: async (userId) =>
+		hiddenFor: async (userId, among) =>
 			new Set(
 				[...w.hidden]
 					.filter((h) => h.startsWith(userId + "|"))
-					.map((h) => h.slice(userId.length + 1)),
+					.map((h) => h.slice(userId.length + 1))
+					.filter((target) => !among || among.includes(target)),
 			),
 		setting: async (userId, k) => w.settings.get(key(userId, k)) ?? null,
 		settings: async (userIds, k) =>

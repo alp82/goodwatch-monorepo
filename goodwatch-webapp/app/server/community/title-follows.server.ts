@@ -1,7 +1,7 @@
 // The people you follow who scored a title, for the piece beside the score (community page spec, "Beside the score on
 // title pages"). Every read is keyed: the follows list, then user_score and talk_review by (user_id in followees,
 // title), then the scorers' profiles and settings. Never a join with user_score, never a scan.
-import type { MediaType } from "~/domain/talk"
+import { type MediaType, reviewTarget } from "~/domain/talk"
 import {
 	type FollowedProfile,
 	type TitleFollows,
@@ -158,7 +158,10 @@ export async function followsOnTitle(
 	])
 	const live = reviews.filter((r) => r.state === "live" && r.deleted_at == null)
 	const [hiddenForMe, watched] = await Promise.all([
-		live.length ? repo.hiddenFor(viewer) : Promise.resolve(new Set<string>()),
+		repo.hiddenFor(
+			viewer,
+			live.map((r) => reviewTarget(r.user_id, place.mediaType, place.tmdbId)),
+		),
 		live.some((r) => r.spoiler !== "none") ? hasWatched(viewer, place) : Promise.resolve(false),
 	])
 	const out = peopleOnTitle({

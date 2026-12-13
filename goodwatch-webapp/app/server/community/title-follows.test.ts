@@ -12,6 +12,8 @@ async function fixture() {
 		"@remix-run/node": "export const json=(data,init)=>Response.json(data,init)",
 		"~/utils/crate": `
 export const db={viewer:"me",follows:[],hidden:[],scores:[],profiles:[],settings:[],reviews:[],hiddenForMe:[],watched:false,reads:[]}
+export async function execute(sql){throw Error("no writes: "+sql)}
+export const timestampsAsMillis=(row)=>row
 export async function query(sql,args){
  db.reads.push(sql)
  if(/JOIN/i.test(sql))throw Error("no joins: "+sql)
@@ -26,6 +28,10 @@ export async function query(sql,args){
  if(sql.includes("doc.talk_review")){
   if(!sql.includes("user_id = ANY(?)"))throw Error("unkeyed: "+sql)
   return db.reviews.filter(r=>args[0].includes(r.user_id))}
+ if(sql.includes("doc.talk_hidden")){
+  if(!sql.includes("user_id = ?")||!sql.includes("target = ANY(?)"))throw Error("unkeyed: "+sql)
+  db.hiddenAsked=args[1]
+  return db.hiddenForMe.filter(t=>args[1].includes(t)).map(target=>({target}))}
  if(sql.includes("doc.user_avatar"))return []
  throw Error("unexpected: "+sql)
 }`,
@@ -33,8 +39,6 @@ export async function query(sql,args){
 			'import {db} from "~/utils/crate";export const hiddenFrom=async()=>{db.reads.push("blocks");return new Set(db.hidden)}',
 		"./follow.server":
 			'import {db} from "~/utils/crate";export const followingIds=async()=>{db.reads.push("follows");return new Set(db.follows)}',
-		"~/server/talk/repo.server":
-			'import {db} from "~/utils/crate";export const repo={hiddenFor:async()=>{db.reads.push("talk_hidden");return new Set(db.hiddenForMe)}}',
 		"~/server/talk/stream.server":
 			'import {db} from "~/utils/crate";export const hasWatched=async()=>{db.reads.push("watched");return db.watched}',
 		"~/server/profile/avatar-choice.server":
@@ -195,4 +199,15 @@ test("a review hidden for the viewer in Talk drops its preview but keeps the sco
 	const ana = body.people.find((p: { handle: string }) => p.handle === "ana_x")
 	assert.equal(ana.review, undefined)
 	assert.equal(ana.score, 8)
+})
+
+test("Talk's hidden flags are read by key, for the live reviews shown and nothing else", async () => {
+	const { loader, db } = await fixture()
+	seed(db)
+	db.scores[1].review = "Words that never went live in Talk."
+	db.reviews.push({ user_id: "bo", state: "held", spoiler: "none", deleted_at: null })
+	db.hiddenForMe = ["review:ana:movie:603", "post:elsewhere"]
+	const body = await (await ask(loader)).json()
+	assert.deepEqual(db.hiddenAsked, ["review:ana:movie:603", "review:cy:movie:603"])
+	assert.equal(body.people.find((p: { handle: string }) => p.handle === "ana_x").review, undefined)
 })

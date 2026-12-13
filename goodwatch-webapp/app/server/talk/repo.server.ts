@@ -282,11 +282,18 @@ export const repo = {
 		await execute("REFRESH TABLE doc.talk_hidden", [])
 	},
 
-	async hiddenFor(userId: string) {
-		const rows = await query<{ target: string }>(
-			"SELECT target FROM doc.talk_hidden WHERE user_id = ? LIMIT 100000",
-			[userId],
-		)
+	/** The targets the reader hid or reported; with `among`, only those of them, read by key. */
+	async hiddenFor(userId: string, among?: string[]) {
+		if (among && !among.length) return new Set<string>()
+		const rows = among
+			? await query<{ target: string }>(
+					"SELECT target FROM doc.talk_hidden WHERE user_id = ? AND target = ANY(?) LIMIT 1000",
+					[userId, among as never],
+				)
+			: await query<{ target: string }>(
+					"SELECT target FROM doc.talk_hidden WHERE user_id = ? LIMIT 100000",
+					[userId],
+				)
 		return new Set(rows.map((row) => row.target))
 	},
 
