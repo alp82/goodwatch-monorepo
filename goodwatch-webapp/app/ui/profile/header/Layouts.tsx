@@ -7,7 +7,7 @@
 // (Compare.tsx).
 import { Link } from "@remix-run/react"
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react"
-import type { ProfileShell } from "~/domain/profile"
+import { privateScoresLine, seesPart, type ProfileShell } from "~/domain/profile"
 import type { HeaderMatch } from "~/server/profile/header.server"
 import { WRAP } from "~/ui/my-pages/style"
 import type { WhorlAttribute } from "../taste/Whorl"
@@ -143,6 +143,7 @@ export function InlineHeader(props: HeaderProps) {
 	const id = useId()
 	const facts = useMemo(() => (print ? keyFacts(print) : null), [print])
 	const { motion, handlers } = useMotion(open)
+	const hidden = shell.viewer === "member" && !seesPart(shell, "scores")
 	const view = matchView(match)
 	useEffect(() => {
 		if (!open) return
@@ -197,14 +198,19 @@ export function InlineHeader(props: HeaderProps) {
 						>
 							<div className="min-w-0 flex-1">
 								<div className="flex min-w-0 flex-col items-start sm:flex-row sm:items-center sm:gap-3">
-									<PageTitle className="min-w-0 truncate text-xl leading-7 text-white sm:text-[2.125rem] sm:leading-10">
+									<PageTitle className="max-w-full min-w-0 truncate text-xl leading-7 text-white sm:text-[2.125rem] sm:leading-10">
 										@{shell.handle}
 									</PageTitle>
+									{hidden && (
+										<span className="text-xs text-gray-400 break-words">
+											{privateScoresLine(shell.handle)}
+										</span>
+									)}
 									{match && <MatchChip orbit={!!facts} handle={shell.handle} match={match} />}
 								</div>
 								{props.since && (
 									<p
-										className={`truncate text-xs leading-4 text-gray-400 sm:text-sm sm:leading-5 ${match ? "max-sm:hidden" : ""}`}
+										className={`truncate text-xs leading-4 text-gray-400 sm:text-sm sm:leading-5 ${match || hidden ? "max-sm:hidden" : ""}`}
 										data-header-since
 									>
 										{/* Phones say "Since October 2026", so the year still fits beside the controls. */}

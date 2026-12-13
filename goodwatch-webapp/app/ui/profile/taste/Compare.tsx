@@ -4,7 +4,7 @@
 import { useReducedMotion } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
 import type { MemberCompare } from "~/domain/profile-taste"
-import type { ProfileShell } from "~/domain/profile"
+import { privateScoresLine, type ProfileShell } from "~/domain/profile"
 import { COMPARE_ID, onCompareRequest, scrollUnderRows } from "../compare-link"
 import { ThinMatch } from "./twins/parts"
 import TwinsStrip from "./twins/Strip"
@@ -26,10 +26,16 @@ export function TasteMatch({ shell, compare }: { shell: ProfileShell; compare: M
 	useEffect(() => {
 		if (scroll && open && topRef.current) scrollUnderRows(topRef.current)
 	}, [scroll, open])
+	if (compare.status === "private")
+		return <p className="text-sm text-gray-400">{privateScoresLine(shell.handle)}</p>
 	if (compare.status === "thin") return <ThinMatch compare={compare} handle={shell.handle} />
 	const toggle = () => {
 		if (open && window.location.hash === `#${COMPARE_ID}`)
-			window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search)
+			window.history.replaceState(
+				window.history.state,
+				"",
+				window.location.pathname + window.location.search,
+			)
 		setOpen(!open)
 	}
 	return (

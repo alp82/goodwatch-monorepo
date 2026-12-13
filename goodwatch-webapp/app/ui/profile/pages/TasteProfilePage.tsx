@@ -213,7 +213,7 @@ export function TasteSummary({
 								<span className="min-w-0">
 									<span className="block leading-tight font-bold">{g.name}</span>
 									<span className="text-sm text-gray-400">
-										{g.count} titles · average {g.average.toFixed(1)}
+										{g.count} titles{g.average != null && ` · average ${g.average.toFixed(1)}`}
 									</span>
 								</span>
 							</li>

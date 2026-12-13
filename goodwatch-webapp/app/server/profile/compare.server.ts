@@ -52,12 +52,13 @@ export async function getMemberCompare(
 	ownerId: string,
 	ownerVisibility: ProfileVisibility,
 ): Promise<MemberCompare | null> {
-	if (!viewerId || viewerId === ownerId || !canSee(ownerVisibility, "scores", "member")) return null
+	if (!viewerId || viewerId === ownerId) return null
+	if (!canSee(ownerVisibility, "scores", "member")) return { status: "private" }
 	const match = await getMemberMatch(viewerId, ownerId)
 	if ("thin" in match) return { status: "thin", side: match.side, liked: match.liked }
 
 	const seesTaste = canSee(ownerVisibility, "taste", "member")
-	const seesScores = canSee(ownerVisibility, "scores", "member")
+
 	const seesWishlist = canSee(ownerVisibility, "wishlist", "member")
 	const [yourData, theirData, yourPrint, theirPrint, yourTaste] = await Promise.all([
 		getUserData({ user_id: viewerId }),
@@ -65,14 +66,14 @@ export async function getMemberCompare(
 		getProfilePortrait(viewerId, "fingerprint", { summary: true }),
 		seesTaste
 			? getProfilePortrait(ownerId, "fingerprint", {
-					scores: seesScores,
+					scores: true,
 					summary: true,
 				})
 			: Promise.resolve(null),
 		loadMemberTaste(viewerId),
 	])
 	const yours = scoresOf(yourData)
-	const theirs = seesScores ? scoresOf(theirData) : new Map<string, number>()
+	const theirs = scoresOf(theirData)
 	const shared = sharedScores(yours, theirs)
 	const both = bothLove(shared)
 
@@ -86,15 +87,13 @@ export async function getMemberCompare(
 		.sort((a, b) => b.fit - a.fit || a.key.localeCompare(b.key))
 	// Your 8s and up they haven't rated (only knowable with their scores), the ones on their wishlist first.
 	const wished = new Set(seesWishlist ? Object.keys(theirData.wishlist) : [])
-	const onlyYou = seesScores
-		? [...yours.entries()]
-				.filter(([key, score]) => score >= 8 && !theirs.has(key))
-				.map(([key, score]) => ({ key, score, wished: wished.has(key) }))
-				.sort(
-					(a, b) =>
-						Number(b.wished) - Number(a.wished) || b.score - a.score || a.key.localeCompare(b.key),
-				)
-		: []
+	const onlyYou = [...yours.entries()]
+		.filter(([key, score]) => score >= 8 && !theirs.has(key))
+		.map(([key, score]) => ({ key, score, wished: wished.has(key) }))
+		.sort(
+			(a, b) =>
+				Number(b.wished) - Number(a.wished) || b.score - a.score || a.key.localeCompare(b.key),
+		)
 
 	const shown = [
 		...shared.slice(0, SHARED_MAX).map((s) => s.key),

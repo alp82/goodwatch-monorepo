@@ -27,7 +27,7 @@ export function TasteGroups({ requested = null }: { requested?: string | null })
 			<SectionHeading id="sides-head">{TASTE_GROUPS_NAME.title}</SectionHeading>
 			<ul className="mt-8 grid gap-6 md:grid-cols-2">
 				{groups.map((g) => {
-					const diff = usual != null ? g.average - usual : null
+					const diff = usual != null && g.average != null ? g.average - usual : null
 					const asked = g.id === requested
 					return (
 						<li

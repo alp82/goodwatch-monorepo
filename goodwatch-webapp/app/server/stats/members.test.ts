@@ -15,8 +15,7 @@ import {
 } from "./members.ts"
 import type { MemberTitleRow, RawMembers } from "./raw.ts"
 
-const id = (n: number) =>
-	`00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 
 const empty = (): RawMembers => ({
 	visibility: [],
@@ -73,16 +72,8 @@ test("a member counts for a part only while everyone can see it", () => {
 	])
 	assert.equal(counts(id(1), "scores"), false)
 	assert.equal(counts(id(1), "wishlist"), true)
-	assert.equal(
-		counts(id(2), "scores"),
-		false,
-		"members only is hidden from a public page",
-	)
-	assert.equal(
-		counts(id(3), "scores"),
-		true,
-		"an unreadable setting is the default",
-	)
+	assert.equal(counts(id(2), "scores"), false, "members only is hidden from a public page")
+	assert.equal(counts(id(3), "scores"), true, "an unreadable setting is the default")
 	assert.equal(counts(id(4), "hours"), true, "no setting: everything public")
 })
 
@@ -94,16 +85,10 @@ test("ids that aren't accounts never count", () => {
 
 test("a member who hides every part is left out of the countries too", () => {
 	const all = Object.fromEntries(
-		[
-			"scores",
-			"seen",
-			"wishlist",
-			"shows",
-			"lists",
-			"taste",
-			"hours",
-			"activity",
-		].map((p) => [p, "me"]),
+		["scores", "seen", "wishlist", "shows", "lists", "taste", "hours", "activity"].map((p) => [
+			p,
+			"me",
+		]),
 	)
 	const counts = memberCounts([hide(id(1), all), hide(id(2), { scores: "me" })])
 	assert.equal(counts(id(1), "any"), false)
@@ -133,10 +118,8 @@ test("title lists need 10 members, averages 25", () => {
 		raw.seen.push({ userId: id(m), type: "movie", tmdbId: 1 })
 	for (let m = 1; m <= MIN_TITLE_MEMBERS; m++)
 		raw.seen.push({ userId: id(m), type: "movie", tmdbId: 2 })
-	for (let m = 1; m <= MIN_AVERAGE_MEMBERS - 1; m++)
-		raw.scores.push(score(id(m), 2, 9))
-	for (let m = 1; m <= MIN_AVERAGE_MEMBERS; m++)
-		raw.scores.push(score(id(m), 3, m % 2 ? 10 : 6))
+	for (let m = 1; m <= MIN_AVERAGE_MEMBERS - 1; m++) raw.scores.push(score(id(m), 2, 9))
+	for (let m = 1; m <= MIN_AVERAGE_MEMBERS; m++) raw.scores.push(score(id(m), 3, m % 2 ? 10 : 6))
 	const counts = memberCounts([])
 	const agg = memberAggregates(raw, counts)
 	const stats = memberStats(raw, counts, agg, titles, NOW)
@@ -165,18 +148,9 @@ test("a hidden part's rows are left out before counting", () => {
 	const raw = empty()
 	raw.visibility.push(hide(id(1), { scores: "me", hours: "me" }))
 	raw.scores.push(score(id(1), 1, 1), score(id(2), 1, 9))
-	raw.movieMinutes.push(
-		{ userId: id(1), minutes: 1000 },
-		{ userId: id(2), minutes: 120 },
-	)
+	raw.movieMinutes.push({ userId: id(1), minutes: 1000 }, { userId: id(2), minutes: 120 })
 	const counts = memberCounts(raw.visibility)
-	const stats = memberStats(
-		raw,
-		counts,
-		memberAggregates(raw, counts),
-		titles,
-		NOW,
-	)
+	const stats = memberStats(raw, counts, memberAggregates(raw, counts), titles, NOW)
 	assert.equal(stats.scores.count, 1)
 	assert.equal(stats.scores.average, 9)
 	assert.equal(stats.loggedMovieMinutes, 120)
@@ -188,13 +162,7 @@ test("the week and the day count hand-given scores in UTC", () => {
 	raw.scores.push(score(id(1), 1, 8), score(id(1), 2, 8))
 	raw.importedScores.push({ userId: id(1), type: "movie", tmdbId: 2 })
 	const counts = memberCounts([])
-	const stats = memberStats(
-		raw,
-		counts,
-		memberAggregates(raw, counts),
-		titles,
-		NOW,
-	)
+	const stats = memberStats(raw, counts, memberAggregates(raw, counts), titles, NOW)
 	assert.equal(stats.weekdays.find((d) => d.day === 7)?.scores, 1)
 	assert.equal(stats.hours.find((h) => h.hour === 21)?.scores, 1)
 	assert.equal(stats.scores.count, 2, "imports still count as scores")
@@ -202,10 +170,8 @@ test("the week and the day count hand-given scores in UTC", () => {
 
 test("countries need 10 members; wishlists count their last 30 days", () => {
 	const raw = empty()
-	for (let m = 1; m <= 10; m++)
-		raw.countries.push({ userId: id(m), code: "DE" })
-	for (let m = 11; m <= 19; m++)
-		raw.countries.push({ userId: id(m), code: "FR" })
+	for (let m = 1; m <= 10; m++) raw.countries.push({ userId: id(m), code: "DE" })
+	for (let m = 11; m <= 19; m++) raw.countries.push({ userId: id(m), code: "FR" })
 	raw.wishlist.push(
 		{
 			userId: id(1),
@@ -223,13 +189,7 @@ test("countries need 10 members; wishlists count their last 30 days", () => {
 		},
 	)
 	const counts = memberCounts([])
-	const stats = memberStats(
-		raw,
-		counts,
-		memberAggregates(raw, counts),
-		titles,
-		NOW,
-	)
+	const stats = memberStats(raw, counts, memberAggregates(raw, counts), titles, NOW)
 	assert.deepEqual(stats.countries, [{ code: "DE", members: 10 }])
 	assert.equal(stats.wishlist.addedLast30Days, 1)
 	assert.equal(stats.wishlist.movieMinutes, 100)
@@ -268,29 +228,50 @@ test("an import source shows with 10 members; smaller ones only together", () =>
 		"the fold has 10 members: shown as one",
 	)
 	// Members count once per source however many imports they ran.
-	assert.deepEqual(
-		importsBySource([...rows("imdb", 1, 9), ...rows("imdb", 1, 9)]),
-		[],
-	)
+	assert.deepEqual(importsBySource([...rows("imdb", 1, 9), ...rows("imdb", 1, 9)]), [])
 	// Members in more than one small source count once in the fold.
-	assert.deepEqual(
-		importsBySource([...rows("csv", 1, 6), ...rows("tvtime", 1, 6)]),
-		[],
-	)
+	assert.deepEqual(importsBySource([...rows("csv", 1, 6), ...rows("tvtime", 1, 6)]), [])
 })
 
-test("imports count only members who show their activity", () => {
+test("imports count hidden activity at the minimum group size", () => {
 	const raw = empty()
-	for (let m = 1; m <= 10; m++)
-		raw.imports.push({ userId: id(m), source: "trakt", added: 10 })
+	for (let m = 1; m <= 10; m++) raw.imports.push({ userId: id(m), source: "trakt", added: 10 })
 	raw.visibility.push(hide(id(1), { activity: "me" }))
 	const counts = memberCounts(raw.visibility)
-	const stats = memberStats(
-		raw,
-		counts,
-		memberAggregates(raw, counts),
-		titles,
-		NOW,
-	)
-	assert.deepEqual(stats.imports, [], "9 visible members are too few")
+	const stats = memberStats(raw, counts, memberAggregates(raw, counts), titles, NOW)
+	assert.deepEqual(stats.imports, [{ source: "trakt", titles: 100 }])
+})
+
+test("hidden rows count at title, genre and country minimums but stay out of unrestricted totals", () => {
+	const raw = empty()
+	for (let m = 1; m <= MIN_AVERAGE_MEMBERS; m++) {
+		const userId = id(m)
+		raw.visibility.push(
+			hide(userId, {
+				scores: "me",
+				seen: "me",
+				wishlist: "me",
+				shows: "me",
+				activity: "me",
+				hours: "me",
+				lists: "me",
+				taste: "me",
+			}),
+		)
+		raw.scores.push(score(userId, 1, 8))
+		raw.seen.push({ userId, type: "movie", tmdbId: 1 })
+		raw.countries.push({ userId, code: "DE" })
+		raw.wishlist.push({ userId, type: "movie", tmdbId: 1, createdAt: NOW, runtime: 90 })
+	}
+	const counts = memberCounts(raw.visibility)
+	const stats = memberStats(raw, counts, memberAggregates(raw, counts), titles, NOW)
+	assert.equal(stats.highestRated[0]?.average, 8)
+	assert.equal(stats.genres[0]?.average, 8)
+	assert.equal(stats.mostSeen[0]?.members, 25)
+	assert.equal(stats.countries[0]?.members, 25)
+	assert.equal(stats.wishlist.most[0]?.members, 25)
+	assert.equal(stats.scores.count, 0)
+	assert.equal(stats.seenTitles, 0)
+	assert.equal(stats.wishlist.movies, 0)
+	assert.deepEqual(stats.decades, [])
 })

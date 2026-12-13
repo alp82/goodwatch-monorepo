@@ -98,9 +98,7 @@ test("without scores: no score numbers, averages, rating style or score-ranked l
 		),
 	)
 	assert.ok(!view.badges.some((b) => b.id === "style"))
-	assert.ok(
-		!/averaging/.test(view.badges.find((b) => b.id === "anime")?.line ?? ""),
-	)
+	assert.ok(!/averaging/.test(view.badges.find((b) => b.id === "anime")?.line ?? ""))
 	assert.ok(!text.includes('"score":9') && !text.includes('"score":8'))
 })
 
@@ -110,16 +108,18 @@ test("without Seen: no facts about watched titles", () => {
 
 test("without Shows or time watched: no episodes, no plate spinner without Shows", () => {
 	assert.ok(stats.facts?.mostEpisodes)
-	assert.equal(
-		statsForViewer(stats, { ...all, hours: false }).facts?.mostEpisodes,
-		null,
-	)
+	assert.equal(statsForViewer(stats, { ...all, hours: false }).facts?.mostEpisodes, null)
 	const noShows = statsForViewer(stats, { ...all, shows: false })
 	assert.equal(noShows.facts?.mostEpisodes, null)
 	assert.ok(!noShows.badges.some((b) => b.id === "plates"))
 	assert.ok(
-		statsForViewer(stats, { ...all, hours: false }).people.directors.every(
-			(p) => p.hours === null,
-		),
+		statsForViewer(stats, { ...all, hours: false }).people.directors.every((p) => p.hours === null),
 	)
+})
+
+test("no title survives stats serialization without Scores or Seen", () => {
+	const view = statsForViewer(stats, { ...all, scores: false, seen: false })
+	assert.equal(view.facts, null)
+	assert.ok(!JSON.stringify(view).includes("tmdbId"))
+	assert.ok(view.eras.decades[0].count > 0)
 })

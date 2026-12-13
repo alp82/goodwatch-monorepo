@@ -6,11 +6,7 @@
 import type { LoaderFunctionArgs, MetaFunction } from "@remix-run/node"
 import { json } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
-import {
-	type ProfileOverview,
-	type ProfileShell,
-	seesPart,
-} from "~/domain/profile"
+import { type ProfileOverview, type ProfileShell, seesPart } from "~/domain/profile"
 import type { MemberCompare } from "~/domain/profile-taste"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { getMemberCompare } from "~/server/profile/compare.server"
@@ -21,17 +17,11 @@ import {
 } from "~/server/profile/page.server"
 import { getProfilePortrait } from "~/server/profile/portrait.server"
 import { statsTastePayload } from "~/server/profile/stats-payload"
-import {
-	type TastePageData,
-	readTastePage,
-} from "~/server/taste-portrait/page.server"
+import { type TastePageData, readTastePage } from "~/server/taste-portrait/page.server"
 import { profileMeta } from "~/ui/profile/meta"
 import { TasteProfilePage } from "~/ui/profile/pages/TasteProfilePage"
 import { type ProfileTaste, buildProfileTaste } from "~/ui/profile/taste/model"
-import {
-	TastePageBody,
-	sideShouldRevalidate,
-} from "~/ui/taste/portrait/TastePageBody"
+import { TastePageBody, sideShouldRevalidate } from "~/ui/taste/portrait/TastePageBody"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
@@ -65,8 +55,7 @@ const load = async ({ request, params }: LoaderFunctionArgs) => {
 				view: "owner",
 				shell,
 				page,
-				viewerType:
-					page.kind === "portrait" ? (page.taste.identity?.name ?? null) : null,
+				viewerType: page.kind === "portrait" ? (page.taste.identity?.name ?? null) : null,
 			},
 			{ headers },
 		)
@@ -83,6 +72,7 @@ const load = async ({ request, params }: LoaderFunctionArgs) => {
 			? orNull(
 					getProfilePortrait(ownerId, tab, {
 						scores: seesPart(shell, "scores"),
+						seen: seesPart(shell, "seen"),
 						summary: true,
 						request,
 					}),
@@ -100,17 +90,16 @@ const load = async ({ request, params }: LoaderFunctionArgs) => {
 	])
 	const built =
 		fingerprint && sides && everyone
-			? statsTastePayload(buildProfileTaste(fingerprint, sides, everyone))
+			? statsTastePayload(
+					buildProfileTaste(fingerprint, sides, everyone, seesPart(shell, "scores")),
+				)
 			: null
 	return json<Data>(
 		{
 			view: "visitor",
 			shell,
 			taste: built,
-			viewerType:
-				fingerprint?.status === "ready"
-					? (fingerprint.identity?.name ?? null)
-					: null,
+			viewerType: fingerprint?.status === "ready" ? (fingerprint.identity?.name ?? null) : null,
 			overview,
 			compare,
 		},
@@ -130,9 +119,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 		d?.shell,
 		"overview",
 		d?.shell?.bio ||
-			(viewerType
-				? `@${d?.shell?.handle} on GoodWatch. Viewer type: ${viewerType}.`
-				: undefined),
+			(viewerType ? `@${d?.shell?.handle} on GoodWatch. Viewer type: ${viewerType}.` : undefined),
 	)
 }
 
