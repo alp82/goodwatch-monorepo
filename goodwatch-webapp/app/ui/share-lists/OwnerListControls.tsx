@@ -1,3 +1,4 @@
+import { badgeAction } from "~/utils/badge-action"
 // The owner's controls under one of their lists on their profile: Edit, Share (copy the link), a Public or Unlisted
 // switch, and Delete with a confirmation. The profile applies each change to its grid right away.
 import { PencilSquareIcon, TrashIcon } from "@heroicons/react/20/solid"
@@ -5,11 +6,7 @@ import { Link } from "@remix-run/react"
 import { useState } from "react"
 import { toast } from "~/ui/toast"
 import { useShareListOwnerAction } from "~/routes/api.share-lists"
-import {
-	publicOrigin,
-	shareListEditPath,
-	shareListPath,
-} from "~/ui/share-card/links"
+import { publicOrigin, shareListEditPath, shareListPath } from "~/ui/share-card/links"
 import { DialogShell } from "~/ui/share-list-editor/ShareFlow"
 import type { ShareListSummary } from "~/ui/share-lists/ShareListTile"
 
@@ -30,9 +27,7 @@ export function OwnerListControls({
 	const [copied, setCopied] = useState(false)
 	const [confirming, setConfirming] = useState(false)
 	const visibility = list.visibility ?? "public"
-	const path = list.collection
-		? `/lists/${list.id}`
-		: shareListPath(handle, list.id)
+	const path = list.collection ? `/lists/${list.id}` : shareListPath(handle, list.id)
 
 	const share = async () => {
 		if (visibility === "private") {
@@ -49,14 +44,12 @@ export function OwnerListControls({
 			}
 		}
 		// Make sure the card image is current before the link gets pasted somewhere.
-		navigator.sendBeacon?.(
-			"/api/og-image-warm",
-			new Blob([path], { type: "text/plain" }),
-		)
+		navigator.sendBeacon?.("/api/og-image-warm", new Blob([path], { type: "text/plain" }))
 		const url = `${publicOrigin()}${path}`
 		try {
 			await navigator.clipboard.writeText(url)
 			setCopied(true)
+			badgeAction({ source: "card", list: list.id })
 			setTimeout(() => setCopied(false), 2000)
 		} catch {
 			window.prompt("Copy this link", url)
@@ -74,11 +67,7 @@ export function OwnerListControls({
 			})
 		} catch (error) {
 			onVisibility(visibility)
-			toast.error(
-				error instanceof Error
-					? error.message
-					: "Changing who can see the list failed.",
-			)
+			toast.error(error instanceof Error ? error.message : "Changing who can see the list failed.")
 		}
 	}
 
@@ -88,9 +77,7 @@ export function OwnerListControls({
 			setConfirming(false)
 			onDeleted()
 		} catch (error) {
-			toast.error(
-				error instanceof Error ? error.message : "Deleting the list failed.",
-			)
+			toast.error(error instanceof Error ? error.message : "Deleting the list failed.")
 		}
 	}
 
@@ -100,21 +87,13 @@ export function OwnerListControls({
 		<div className="mt-3 flex flex-col gap-3">
 			<div className="flex flex-wrap items-center gap-2">
 				<Link
-					to={
-						list.collection
-							? `/lists/${list.id}`
-							: shareListEditPath(handle, list.id)
-					}
+					to={list.collection ? `/lists/${list.id}` : shareListEditPath(handle, list.id)}
 					className={button}
 				>
 					<PencilSquareIcon className="size-4" aria-hidden />
 					{list.collection ? "Open list" : "Edit"}
 				</Link>
-				<button
-					type="button"
-					onClick={share}
-					className={`${button} w-32 justify-center`}
-				>
+				<button type="button" onClick={share} className={`${button} w-32 justify-center`}>
 					{copied ? "Link copied ✓" : "Share"}
 				</button>
 				<button
@@ -153,8 +132,8 @@ export function OwnerListControls({
 				<DialogShell label="Delete list" onClose={() => setConfirming(false)}>
 					<h2 className="text-2xl font-black">Delete this list?</h2>
 					<p className="text-neutral-300">
-						“{list.title}” will disappear from your profile, and its link will
-						stop working. You can undo this for a few minutes.
+						“{list.title}” will disappear from your profile, and its link will stop working. You can
+						undo this for a few minutes.
 					</p>
 					<div className="flex gap-2">
 						<button

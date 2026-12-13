@@ -176,6 +176,7 @@ export function RankedRow({
 		<li>
 			<Link
 				to={title.path}
+				data-arrival={title.service}
 				prefetch="intent"
 				className="group flex items-center gap-3 border-b border-white/[0.07] py-2.5 hover:bg-white/[0.04]"
 			>
@@ -230,7 +231,11 @@ export function PosterRow({ titles, data }: { titles: NewTitle[]; data: NewPageD
 					return service ? [{ id, name: service.name, logo_path: service.logo_path }] : []
 				})
 				return (
-					<li key={title.key} className="w-[calc(25%-6px)] sm:w-[6.5rem] lg:w-28">
+					<li
+						key={title.key}
+						data-arrival={title.service}
+						className="w-[calc(25%-6px)] sm:w-[6.5rem] lg:w-28"
+					>
 						<MovieTvCard
 							details={{
 								tmdb_id: title.tmdb_id,

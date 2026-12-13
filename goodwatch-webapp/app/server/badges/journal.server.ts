@@ -59,16 +59,53 @@ export async function record(userId: string, rows: Change[]) {
 			rows = rows.map((r) => ({
 				...r,
 				surface,
-				source: r.watch || r.source === "undo" ? r.source : surface,
+				source: r.kind || r.watch || r.source === "undo" ? r.source : surface,
 			}))
-		const data = rows[0].watch ? rows : await snapshots(userId, rows)
+		const data = rows[0].kind || rows[0].watch ? rows : await snapshots(userId, rows)
+		const first = data[0]
+		if (first.kind === "open" && first.selection) {
+			const { query } = await import("../../utils/crate")
+			if (first.source === "newly") {
+				const [wish] = await query<{ tmdb_id: number }>(
+					"SELECT tmdb_id FROM doc.user_wishlist WHERE user_id=? AND tmdb_id=? AND media_type=?",
+					[userId, first.id, first.type],
+				)
+				if (!wish) first.source = first.selection.source = "landed"
+			}
+			if (first.source === "list") {
+				const [list] = await query<{ id: string }>(
+					"SELECT id FROM doc.user_list WHERE id=? AND user_id<>? AND visibility<>'private' AND deleted_at IS NULL",
+					[first.selection.entity ?? "", userId],
+				)
+				if (!list) first.source = first.selection.source = "other"
+			}
+		}
+		if (first.transition && first.transition.to === "seen") {
+			const { query } = await import("../../utils/crate")
+			const [show] = await query<{ status: string }>(
+				'SELECT status FROM doc."show" WHERE tmdb_id=?',
+				[first.id],
+			)
+			first.transition.waiting =
+				!!show?.status &&
+				!["ended", "canceled"].includes(show.status.toLowerCase()) &&
+				first.transition.aired > 0
+		}
+		if (first.kind === "mark" && first.source === "wishlist" && first.added) {
+			const { query } = await import("../../utils/crate")
+			const [prior] = await query<{ watch_id: string }>(
+				"SELECT watch_id FROM doc.user_watch_log WHERE user_id=? AND media_type=? AND tmdb_id=? LIMIT 1",
+				[userId, first.type, first.id],
+			)
+			if (prior) first.source = "rewatch"
+		}
 		await insertRows(
 			"user_badge_activity",
 			["user_id", "event_id", "kind", "logged_at", "by_import", "payload"],
 			data.map((r) => [
 				userId,
 				receipt(r),
-				r.watch ? "watch" : r.part ? "part" : "score",
+				r.kind ?? (r.watch ? "watch" : r.part ? "part" : "score"),
 				new Date(r.at),
 				!!r.imported,
 				JSON.stringify(r),

@@ -1,3 +1,4 @@
+import { badgeAction } from "~/utils/badge-action"
 // The share list editor. The card is the centerpiece; Edit flips it to one panel with the title, ranking, and titles
 // to add. The card is signed with the owner's @handle (byline). A single toolbar holds Lists (back to the lists),
 // Edit, the design and color pickers, the save status, and Share: one row at 1024 px and wider, two rows below (Lists,
@@ -51,6 +52,10 @@ function ShareButton({ ed, share }: { ed: Editor; share?: ShareAction }) {
 		if (!url) return
 		try {
 			await navigator.clipboard.writeText(url)
+			badgeAction({
+				source: "card",
+				list: new URL(url, window.location.href).pathname.split("/").pop(),
+			})
 			setState("copied")
 			setTimeout(() => setState("idle"), 2000)
 		} catch {

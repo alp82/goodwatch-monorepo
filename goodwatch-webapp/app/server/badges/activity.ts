@@ -1,3 +1,4 @@
+import type { Selection } from "../../domain/badge-selection.ts"
 export interface Change {
 	type: string
 	id: number
@@ -14,13 +15,46 @@ export interface Change {
 	season?: number | null
 	imported?: boolean
 	token?: string
+	kind?: "mark" | "transition" | "open" | "feature" | "fix"
+	fix?: string
+	zone?: string
+	country?: string
+	priorCountry?: string
+	services?: number[]
+	priorServices?: number[]
+	list?: string
+	theme?: string
+	design?: string
+	selection?: Selection
+	firstWatch?: boolean
+	added?: boolean
+	wishedAt?: number
+	transition?: {
+		from: string
+		to: string
+		rule: string | null
+		aired: number
+		lastSeason: number
+		bySeason?: Record<number, number>
+		waiting: boolean
+		started: boolean
+	}
 }
 export function votes(values: (number | null)[]) {
 	const present = values.filter((n): n is number => n != null && n > 0)
 	return { maxVotes: present.length ? Math.max(...present) : null, sources: present.length }
 }
 export const receipt = (r: Change) =>
-	JSON.stringify([r.source, r.type, r.id, r.part, r.watch, r.token ?? r.at, r.score])
+	JSON.stringify([
+		r.source,
+		r.type,
+		r.id,
+		r.part,
+		r.watch,
+		r.token ?? r.at,
+		r.score,
+		...(r.kind ? [r.kind, r.added] : []),
+	])
 const minuteOf = (at: number) => Math.floor(at / 60000)
 /** Bulk is known only once a minute closes, so no step is released while a pending write sits in the open minute. */
 export const minuteStillOpen = (pending: number[], now: number) =>

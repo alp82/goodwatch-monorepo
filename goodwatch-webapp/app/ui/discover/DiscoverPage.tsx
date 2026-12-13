@@ -787,6 +787,20 @@ export function DiscoverPage({ initial, member, savedForYou, searchScope }: Disc
 							</div>
 						) : (
 							<DiscoverGrid
+								reading={reading.items
+									.filter((item) => item.on && !item.aside)
+									.map((item) => (item.words ? "words" : "concept"))
+									.join(",")}
+								exposures={
+									new Map(
+										pages.flatMap((page) =>
+											page.cards.map(
+												(card, index) =>
+													[card.key, { listId: page.listId, position: index + 1 }] as const,
+											),
+										),
+									)
+								}
 								cards={first.total === 0 && !stale ? [] : cards}
 								marks={marks}
 								flipping={Boolean(flip)}

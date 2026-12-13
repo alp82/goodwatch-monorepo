@@ -92,13 +92,14 @@ export async function evaluateBadges(
 				["apps-home-library", "apps-all-together"].includes(b.id)
 			for (let i = from; i < steps.length; i++) {
 				const step = i + 1
+				const backfilled = historical || steps[i].goal <= (count.historicalHave ?? 0)
 				const result = await insertRows(
 					"user_badge_step",
 					["user_id", "badge", "step", "reached_at", "seen_at", "by_import"],
-					[[user, b.id, step, start, historical || byImport ? start : null, byImport]],
+					[[user, b.id, step, start, backfilled || byImport ? start : null, byImport]],
 					{ conflict: ["user_id", "badge", "step"] },
 				)
-				if (!result.rowcount || historical) continue
+				if (!result.rowcount || backfilled) continue
 				const entry = {
 					badge: b.id,
 					step,
@@ -169,6 +170,8 @@ async function rarity(now: Date, launch: Date) {
  * adapter allows reading a user by id only (call-shapes.server.ts), so each account is read by id.
  */
 const MEMBER_SOURCES = [
+	"SELECT DISTINCT user_id AS id FROM doc.user_badge_activity",
+	"SELECT DISTINCT member_id AS id FROM doc.catalog_correction WHERE status='live'",
 	"SELECT DISTINCT user_id AS id FROM doc.user_score",
 	"SELECT DISTINCT user_id AS id FROM doc.user_watch_log",
 	"SELECT DISTINCT user_id AS id FROM doc.user_wishlist",
@@ -194,6 +197,9 @@ async function members() {
 	)
 }
 async function nightly() {
+	await execute("DELETE FROM doc.user_badge_activity WHERE kind='open' AND logged_at<?", [
+		new Date(Date.now() - 90 * DAY),
+	])
 	const users = await members()
 	const now = new Date()
 	if (!(await generation()))

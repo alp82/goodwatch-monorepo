@@ -1,3 +1,4 @@
+import { badgeAction } from "~/utils/badge-action"
 // The For you page: unseen, worthwhile picks steered by the taste print and a recipe.
 //
 // Phones:
@@ -314,13 +315,27 @@ function Steering({
 	// ---------- the open pick ----------
 	const [openKey, setOpenKey] = useState<string | null>(null)
 	const closePick = useCallback(() => setOpenKey(null), [])
-	const openPick = useCallback((r: Ranked) => setOpenKey(pool.keys[r.index]), [pool])
+	const openPick = useCallback(
+		(r: Ranked) => {
+			const key = pool.keys[r.index]
+			const [type, id] = key.split("-")
+			badgeAction({
+				type,
+				id: Number(id),
+				source: recipe?.startsWith("side-") ? "taste" : recipe ? "recipe" : "other",
+				entity: recipe,
+			})
+			setOpenKey(key)
+		},
+		[pool, recipe],
+	)
 	const togglePick = useCallback(
 		(r: Ranked) => {
 			const key = pool.keys[r.index]
-			setOpenKey((cur) => (cur === key ? null : key))
+			if (openKey === key) closePick()
+			else openPick(r)
 		},
-		[pool],
+		[pool, openKey, openPick, closePick],
 	)
 	const pickApi = useMemo(() => ({ openId: openKey, toggle: togglePick }), [openKey, togglePick])
 	// Crossing the desktop breakpoint closes the pick and the drawers: each screen size has its own surfaces.
@@ -379,14 +394,15 @@ function Steering({
 	}
 
 	// The recipe drawer opens by itself on the first phone visit in this tab.
+	const initialDrawer = useRef({ steering, setSheet })
 	useEffect(() => {
 		if (isDesk()) return
 		try {
 			if (window.sessionStorage.getItem(DRAWER_SEEN)) return
 			window.sessionStorage.setItem(DRAWER_SEEN, "1")
 		} catch {}
-		steering.sortDrawer()
-		setSheet("recipes")
+		initialDrawer.current.steering.sortDrawer()
+		initialDrawer.current.setSheet("recipes")
 	}, [])
 
 	// The search dialog sits under the raised bar: close everything of ours when it opens.

@@ -1,7 +1,14 @@
+import type { Change } from "./activity.ts"
 import { LIKED_FROM, MIN_LIKED } from "../../domain/taste-rules.ts"
 export const DAY = 86400000
 type Episode = { s: number; e: number; day: number }
-type Watch = Omit<Episode, "day"> & { day: number | null; pass: number; source: string }
+type Watch = Omit<Episode, "day"> & {
+	day: number | null
+	pass: number
+	source: string
+	at?: number
+	watchedAt?: number
+}
 export type Title = {
 	key: string
 	score?: number | null
@@ -9,6 +16,8 @@ export type Title = {
 	match?: number | null
 	gw?: number | null
 	maxVotes?: number | null
+	sources?: number
+	excluded?: boolean
 	year?: number
 	runtime?: number
 	countries?: string[]
@@ -30,8 +39,9 @@ export type Title = {
 	previous?: number | null
 	dayOne?: boolean
 	wish?: number
+	actions?: Change[]
 }
-export type Progress = { have: number; titles: string[] }
+export type Progress = { have: number; historicalHave?: number; titles: string[] }
 export type Counts = Record<string, Progress>
 const size = (x: unknown[]) => new Set(x).size
 /** Maximum assignment of different titles to different facts: which option (title) took each fact. */
@@ -103,10 +113,15 @@ export function friendships(
 		),
 	}
 }
-export function evaluate(rows: Title[], joined: number, now = Date.now()) {
+export function evaluate(
+	rows: Title[],
+	joined: number,
+	now = Date.now(),
+	localDay = (at: number) => Math.floor(at / DAY),
+) {
 	const counts: Counts = {}
 	const titles = [...groups(rows, (t) => t.key).values()].map((g) => g[0])
-	const scored = titles.filter((t) => t.score)
+	const scored = titles.filter((t) => t.score && !t.excluded)
 	const liked = scored.filter((t) => t.score! >= LIKED_FROM)
 	const loved = liked.filter((t) => t.score! >= 8)
 	function add(id: string, items: Title[], have = items.length) {
@@ -153,10 +168,11 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 		"your-own-call",
 		scored.filter((t) => t.gw != null && t.score! * 10 - t.gw >= 30),
 	)
-	taste(
-		"hidden-gems",
-		loved.filter((t) => t.maxVotes != null && t.maxVotes < 10000),
+	const gems = loved.filter(
+		(t) => t.maxVotes != null && t.maxVotes > 0 && t.maxVotes < 10000 && (t.sources ?? 1) > 0,
 	)
+	taste("hidden-gems", gems)
+	counts["taste-hidden-gems"].historicalHave = gems.filter((t) => !t.source).length
 	const decade = (t: Title) => [t.year ? Math.floor(t.year / 10) : undefined]
 	taste("time-traveler", perFact(scored, decade), decades(scored))
 	taste(
@@ -261,9 +277,53 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 		if (dates.some((day) => new Date(day * DAY).toISOString().slice(5, 10) === "02-29"))
 			credit("milestone-leap-day", t)
 		if (dates.includes(anniversary(dates[0], 1))) credit("milestone-exactly-a-year", t)
-		const wish = t.wish
-		if (wish && dates.some((d) => d * DAY >= wish))
-			credit(dates[0] * DAY < wish ? "feature-once-more" : "feature-wish-granted", t)
+		const actions = (t.actions ?? []).filter((a) => !a.imported)
+		const logged = watches.flatMap((w) => (w.at == null ? [] : [w.at])).sort((a, b) => a - b)
+		const firstWatch = logged[0]
+		const marks = actions.filter((a) => a.kind === "mark")
+		const wishes = marks.flatMap((a) => (a.wishedAt ? [a.wishedAt] : []))
+		if (t.wish) wishes.push(t.wish)
+		for (const mark of marks) {
+			if (!mark.added) continue
+			if (mark.source === "wishlist" || mark.source === "rewatch") wishes.push(mark.at)
+			if (mark.source === "not_now" && logged.some((at) => at > mark.at))
+				credit("feature-another-time", t)
+		}
+		for (const wish of wishes) {
+			if (wish < firstWatch) credit("feature-wish-granted", t)
+			if (firstWatch < wish && logged.some((at) => at > wish)) credit("feature-once-more", t)
+		}
+		const changes = actions.filter((a) => a.transition)
+		let held = false
+		for (const a of changes) {
+			const state = a.transition!
+			if (state.from === "on_hold" || state.to === "on_hold") held = true
+			if (
+				state.to === "dropped" &&
+				state.started &&
+				titles.some(
+					(other) =>
+						other !== t &&
+						other.key.startsWith("show:") &&
+						other.watches?.some((w) => w.at && w.at > a.at),
+				)
+			)
+				credit("shows-clear-choices", t)
+			if (state.to !== "seen") continue
+			if (held) credit("shows-back-on-track", t)
+			if (state.rule === "2") {
+				credit("shows-saw-it-through", t)
+				if (state.aired >= 100) credit("shows-the-long-haul", t)
+			}
+			if (state.waiting) {
+				credit("shows-caught-up", t)
+				if (
+					watches.some((w) => w.at && w.at > a.at && w.s > state.lastSeason && w.source !== "seen")
+				)
+					credit("shows-welcome-back", t)
+			}
+			if ((a.pass ?? 1) >= 2) credit("shows-another-pass", t)
+		}
 		const eps = t.episodes ?? []
 		if (!eps.length) continue
 		const key = ({ s, e }: Episode | Watch) => s + ":" + e
@@ -311,7 +371,7 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 			byEpisode
 				.get(key(last))
 				?.filter((w) => ["single", "upto", "season", "score"].includes(w.source)) ?? []
-		if (finished.length) {
+		if (finished.length && !changes.length) {
 			credit("shows-saw-it-through", t)
 			if (eps.length >= 100) credit("shows-the-long-haul", t)
 			if (!t.ended && t.state === "seen") credit("shows-caught-up", t)
@@ -324,40 +384,32 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 	}
 	for (const [id, items] of awards) add(id, items)
 	add("milestone-thousand-episodes", tracked, tracked.length >= 25 ? totalEpisodes : 0)
-	add(
-		"shows-clear-choices",
-		titles.filter(
-			(t) =>
-				t.state === "dropped" &&
-				t.watches?.length &&
-				titles.some((other) => other.state === "watching"),
-		),
-	)
-	return { ...counts, ...calendar(titles, joined, now) }
+	return { ...counts, ...calendar(titles, joined, now, localDay) }
 }
 const week = (day: number) => Math.floor((day + 3) / 7)
-function calendar(titles: Title[], joined: number, now: number) {
+function calendar(titles: Title[], joined: number, now: number, localDay: (at: number) => number) {
 	const result: Counts = {}
 	const put = (id: string, have: number, items: Title[] = []) => {
 		result[id] = { have, titles: items.slice(-5).map((t) => t.key) }
 	}
-	const scored = titles.filter((t) => t.score)
+	const scored = titles.filter((t) => t.score && !t.excluded)
 	const watched = titles.flatMap((t) =>
 		(t.watches ?? []).flatMap((w) => (w.day == null ? [] : [{ t, day: w.day }])),
 	)
-	const events = [...watched, ...scored.map((t) => ({ t, day: Math.floor(t.at / DAY) }))].sort(
+	const events = [...watched, ...scored.map((t) => ({ t, day: localDay(t.at) }))].sort(
 		(a, b) => a.day - b.day,
 	)
 	const weeks = groups(events, (r) => week(r.day))
 	let longest = 0
 	for (const start of weeks.keys()) {
-		const used = new Set<string>()
-		for (let w = start; weeks.has(w); w++) {
-			const next = weeks.get(w)!.find((r) => !used.has(r.t.key))
-			if (!next) break
-			used.add(next.t.key)
+		const options: string[][] = []
+		// Forty is the final step. Reassign a previous week's pick when that keeps a streak alive.
+		for (let w = start; weeks.has(w) && options.length < 40; w++) {
+			options.push([...new Set(weeks.get(w)!.map((r) => r.t.key))])
+			if (distinct(options) < options.length) break
+			longest = Math.max(longest, options.length)
 		}
-		longest = Math.max(longest, used.size)
+		if (longest === 40) break
 	}
 	put("time-week-by-week", longest)
 	const date = (day: number) => new Date(day * DAY)
@@ -371,18 +423,22 @@ function calendar(titles: Title[], joined: number, now: number) {
 			),
 		),
 	)
-	const years = groups(scored, (t) => new Date(t.at).getUTCFullYear())
+	const years = groups(scored, (t) => date(localDay(t.at)).getUTCFullYear())
 	put(
 		"time-every-month",
 		[...years.values()].filter(
-			(items) => size(items.map((t) => new Date(t.at).getUTCMonth())) === 12,
+			(items) => size(items.map((t) => date(localDay(t.at)).getUTCMonth())) === 12,
 		).length,
 	)
 	let yearsActive = 0
 	for (let y = 1; joined > 0; y++) {
-		const d = new Date(joined)
+		const d = date(localDay(joined))
 		d.setUTCFullYear(d.getUTCFullYear() + y)
-		if (+d > now || [...months].filter((m) => m >= month(d) - 12 && m < month(d)).length < 2) break
+		if (
+			+d > localDay(now) * DAY ||
+			[...months].filter((m) => m >= month(d) - 12 && m < month(d)).length < 2
+		)
+			break
 		yearsActive++
 	}
 	put("time-still-here", yearsActive)

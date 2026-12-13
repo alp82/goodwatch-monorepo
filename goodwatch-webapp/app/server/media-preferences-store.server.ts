@@ -1,3 +1,4 @@
+import { record as recordBadge } from "./badges/record.server.ts"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { randomUUID } from "node:crypto"
 import { execute, query, upsert } from "../utils/crate.ts"
@@ -27,8 +28,7 @@ export function readEffectiveMediaPreferences(userId: string) {
 	const remembered = memberReads.get(userId)
 	if (remembered && remembered.expires > Date.now()) return remembered.pending
 	memberReads.delete(userId)
-	while (memberReads.size >= 2048)
-		memberReads.delete(memberReads.keys().next().value!)
+	while (memberReads.size >= 2048) memberReads.delete(memberReads.keys().next().value!)
 	const entry = {
 		expires: Date.now() + 15_000,
 		pending: readMediaPreferences(userId).then((value) => ({
@@ -80,18 +80,12 @@ export async function writeMediaPreferences(
 ): Promise<LocalizationRecord> {
 	const before = await readMediaPreferences(userId)
 	if (options.adoptOnly && before.record) return before.record
-	const ownPrior =
-		!!options.writer &&
-		before.record?.writer?.clientId === options.writer.clientId
+	const ownPrior = !!options.writer && before.record?.writer?.clientId === options.writer.clientId
 	if (ownPrior && before.record && options.writer) {
 		const previous = before.record.writer!
-		if (options.writer.sequence < previous.sequence)
-			throw new MediaPreferencesConflict()
+		if (options.writer.sequence < previous.sequence) throw new MediaPreferencesConflict()
 		if (options.writer.sequence === previous.sequence) {
-			if (
-				pair.country === before.record.country &&
-				pair.language === before.record.language
-			)
+			if (pair.country === before.record.country && pair.language === before.record.language)
 				return before.record
 			throw new MediaPreferencesConflict()
 		}
@@ -114,21 +108,13 @@ export async function writeMediaPreferences(
 	}
 	const raw = JSON.stringify(record)
 	if (
-		(options.adoptOnly ||
-			options.expectedVersion !== undefined ||
-			options.writer) &&
+		(options.adoptOnly || options.expectedVersion !== undefined || options.writer) &&
 		before.raw !== null
 	) {
 		try {
 			const result = await execute(
 				"UPDATE user_setting SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND key = ? AND _seq_no = ? AND _primary_term = ?",
-				[
-					raw,
-					userId,
-					MEDIA_PREFERENCES_KEY,
-					before.seqNo!,
-					before.primaryTerm!,
-				],
+				[raw, userId, MEDIA_PREFERENCES_KEY, before.seqNo!, before.primaryTerm!],
 			)
 			if (result.rowcount !== 1) {
 				const current = await readMediaPreferences(userId)
@@ -153,6 +139,18 @@ export async function writeMediaPreferences(
 	}
 	invalidateMediaPreferencesRead(userId)
 	const stored = await readMediaPreferences(userId)
+	if (stored.raw === raw && record.country !== before.record?.country)
+		await recordBadge(userId, [
+			{
+				type: "member",
+				id: 0,
+				kind: "feature",
+				source: "country",
+				at: Date.now(),
+				country: record.country,
+				priorCountry: before.record?.country ?? "",
+			},
+		])
 	if (options.adoptOnly && stored.record) return stored.record
 	if (stored.raw !== raw) throw new MediaPreferencesConflict()
 	captureProductEvent(userId, "settings changed", {

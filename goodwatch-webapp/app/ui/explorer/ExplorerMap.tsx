@@ -1,3 +1,4 @@
+import { badgeAction } from "~/utils/badge-action"
 import useLocale from "~/utils/locale"
 // The Explorer's page: one map with every grouping's islands, each grouping in a region of its own around a middle
 // kept free. The Viewing menu flies to a region; a tap picks an island, which sails to the middle, and two to five
@@ -6,14 +7,7 @@ import useLocale from "~/utils/locale"
 // the map as accents.
 import { useSearchParams } from "@remix-run/react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
 	type CombinationKind,
 	type ExplorerTitle,
@@ -51,11 +45,7 @@ import {
 	fetchWorld,
 } from "./api"
 import { rgbCss, rgbHex } from "./color"
-import {
-	combinationSentence,
-	sharedLine,
-	sharedNote,
-} from "./combination-words"
+import { combinationSentence, sharedLine, sharedNote } from "./combination-words"
 import type { EffectTitle, MapEffects } from "./effects/types"
 import { type Drawn, type MapEngine, type Pad, createMapEngine } from "./engine"
 import type { IslandInput, MapIsland } from "./island"
@@ -91,8 +81,7 @@ function filtersOf(params: URLSearchParams): Filters {
 		...titleTypeParams(parseTitleType(params)),
 	}
 }
-const filterKey = (f: Filters) =>
-	`${f.services}|${f.unseen}|${f.type}|${f.anime}`
+const filterKey = (f: Filters) => `${f.services}|${f.unseen}|${f.type}|${f.anime}`
 
 const currentParams = () => new URLSearchParams(window.location.search)
 
@@ -118,9 +107,7 @@ const sideOf = (island: MapIsland) => ({
 	color: rgbCss(island.tint),
 	group: GROUPING_NAMES[groupingOf(island.id)],
 	total: island.count,
-	posters: (island.top.length ? island.top : island.titles)
-		.slice(0, 3)
-		.map((t) => t.poster),
+	posters: (island.top.length ? island.top : island.titles).slice(0, 3).map((t) => t.poster),
 })
 
 /**
@@ -247,9 +234,9 @@ export function ExplorerMap({
 		const measure = () => {
 			const w = el.clientWidth
 			const h = el.clientHeight
-			const rows = [
-				...el.querySelectorAll<HTMLElement>(".ex-top .ex-row"),
-			].filter((r) => r.offsetHeight > 0)
+			const rows = [...el.querySelectorAll<HTMLElement>(".ex-top .ex-row")].filter(
+				(r) => r.offsetHeight > 0,
+			)
 			const last = rows[rows.length - 1]
 			const t = last ? last.offsetTop + last.offsetHeight + 12 : 120
 			// The combine bar gets its own row under the controls, and the map leaves room for it.
@@ -281,10 +268,7 @@ export function ExplorerMap({
 		return () => ro.disconnect()
 	}, [])
 
-	const world = useMemo(
-		() => (maps && aspect ? layRegions(maps, aspect) : null),
-		[maps, aspect],
-	)
+	const world = useMemo(() => (maps && aspect ? layRegions(maps, aspect) : null), [maps, aspect])
 	const inputs = useMemo<IslandInput[]>(
 		() =>
 			maps?.flatMap((m) =>
@@ -347,20 +331,12 @@ export function ExplorerMap({
 			const to = ev.relatedTarget
 			if (
 				ev.pointerType === "mouse" &&
-				!(
-					to instanceof Node &&
-					(el.contains(to) || to === posterCanvas.current)
-				)
+				!(to instanceof Node && (el.contains(to) || to === posterCanvas.current))
 			)
 				engineRef.current?.leave()
 		}
 		el.addEventListener("pointerout", out)
-		const kinds = [
-			"pointerdown",
-			"pointermove",
-			"pointerup",
-			"pointercancel",
-		] as const
+		const kinds = ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const
 		for (const k of kinds) el.addEventListener(k, on, true)
 		el.addEventListener("click", click, true)
 		return () => {
@@ -377,10 +353,7 @@ export function ExplorerMap({
 		queryFn: () => fetchCard(cardKey as number, member, locale.language),
 		enabled: cardKey != null && !userLoading,
 	})
-	const card =
-		cardQuery.data && cardQuery.data.title.key === active?.key
-			? cardQuery.data
-			: null
+	const card = cardQuery.data && cardQuery.data.title.key === active?.key ? cardQuery.data : null
 
 	const say = (text: string) => {
 		setToast(text)
@@ -423,12 +396,22 @@ export function ExplorerMap({
 		return { x: (p.l + w - p.r) / 2, y: (p.t + h - p.b) / 2 }
 	}
 
-	const pin = (d: { island: MapIsland; title: ExplorerTitle }) =>
+	const mixRef = useRef<Mix | null>(null)
+	const pin = (d: { island: MapIsland; title: ExplorerTitle }) => {
+		const mix = mixRef.current
+		if (mix && mix.id === d.island.id)
+			badgeAction({
+				source: "island",
+				type: d.title.mediaType,
+				id: d.title.tmdbId,
+				entity: [...mix.of].sort().join(","),
+			})
 		setActive({
 			key: d.title.key,
 			island: d.island.id,
 			title: d.title,
 		})
+	}
 	const unpin = () => {
 		if (activeRef.current) setActive(null)
 	}
@@ -439,7 +422,7 @@ export function ExplorerMap({
 	const [picks, setPicksState] = useState<string[]>([])
 	const picksRef = useRef<string[]>([])
 	const [mix, setMixState] = useState<Mix | null>(null)
-	const mixRef = useRef<Mix | null>(null)
+
 	const setMix = (m: Mix | null) => {
 		mixRef.current = m
 		setMixState(m)
@@ -449,27 +432,18 @@ export function ExplorerMap({
 
 	/** What every other island would hold with the picked ones, for the counts on the islands. */
 	const sharesQuery = useQuery({
-		queryKey: [
-			...explorerKeys.picked("shares", viewer, shown ?? filters, picks),
-			locale.language,
-		],
-		queryFn: () =>
-			fetchShares(shown as Filters, picks, member, locale.language),
-		enabled:
-			!!shown && !userLoading && picks.length > 0 && picks.length < MAX_PICKS,
+		queryKey: [...explorerKeys.picked("shares", viewer, shown ?? filters, picks), locale.language],
+		queryFn: () => fetchShares(shown as Filters, picks, member, locale.language),
+		enabled: !!shown && !userLoading && picks.length > 0 && picks.length < MAX_PICKS,
 	})
 	const shares = useMemo(() => {
 		const data = sharesQuery.data
-		if (!data || [...data.of].sort().join(",") !== [...picks].sort().join(","))
-			return null
+		if (!data || [...data.of].sort().join(",") !== [...picks].sort().join(",")) return null
 		return new Map(data.shares.map((s) => [s.id, s]))
 	}, [sharesQuery.data, picks])
 	/** What each picked island does to the combination, for its row in the selection. */
 	const partsQuery = useQuery({
-		queryKey: [
-			...explorerKeys.picked("parts", viewer, shown ?? filters, picks),
-			locale.language,
-		],
+		queryKey: [...explorerKeys.picked("parts", viewer, shown ?? filters, picks), locale.language],
 		queryFn: () => fetchParts(shown as Filters, picks, member, locale.language),
 		enabled: !!shown && !userLoading && picks.length > 1,
 	})
@@ -511,10 +485,7 @@ export function ExplorerMap({
 			if (!next.length && was.length) e.overview()
 			return
 		}
-		const known =
-			was.length < next.length
-				? sharesRef.current?.get(next[next.length - 1])
-				: null
+		const known = was.length < next.length ? sharesRef.current?.get(next[next.length - 1]) : null
 		setMix(null)
 		if (!e.raiseMix(next, null, known ?? null)) return
 		setForming(true)
@@ -525,19 +496,12 @@ export function ExplorerMap({
 		}
 		const tree = await queryClient
 			.fetchQuery({
-				queryKey: [
-					...explorerKeys.picked("combination", viewer, q, next),
-					locale.language,
-				],
+				queryKey: [...explorerKeys.picked("combination", viewer, q, next), locale.language],
 				queryFn: () => fetchCombination(q, next, member, locale.language),
 			})
 			.catch(() => null)
 		// Still the combination that's waiting: not changed since.
-		if (
-			engineRef.current !== e ||
-			picksRef.current.join(",") !== next.join(",")
-		)
-			return
+		if (engineRef.current !== e || picksRef.current.join(",") !== next.join(",")) return
 		setForming(false)
 		if (!tree || !tree.titles.length) {
 			say(
@@ -582,9 +546,7 @@ export function ExplorerMap({
 		if (cur.length >= MAX_PICKS)
 			return say(`${MAX_PICKS} islands at most. Let one go to pick another.`)
 		if (cur.length && sharesRef.current?.get(island.id)?.count === 0)
-			return say(
-				`${namesOf([...cur, island.id])} share no titles with these filters`,
-			)
+			return say(`${namesOf([...cur, island.id])} share no titles with these filters`)
 		burst("pick")
 		void applyPicks([...cur, island.id])
 	}
@@ -594,8 +556,7 @@ export function ExplorerMap({
 	const mixParam = params.get("mix") ?? ""
 	useEffect(() => {
 		const e = engineRef.current
-		if (!e || !shownRef.current || mixParam === picksRef.current.join(","))
-			return
+		if (!e || !shownRef.current || mixParam === picksRef.current.join(",")) return
 		const want = mixParam
 			.split(",")
 			.filter((id) => e.island(id))
@@ -663,15 +624,12 @@ export function ExplorerMap({
 					ptr.x <= d.x + d.w &&
 					ptr.y >= d.y &&
 					ptr.y <= d.y + d.h &&
-					(!hit ||
-						d.t > hit.t ||
-						(d.t === hit.t && d.generation < hit.generation))
+					(!hit || d.t > hit.t || (d.t === hit.t && d.generation < hit.generation))
 				)
 					hit = d
 		}
 		// The open title's poster has the panel.
-		if (hit && a && a.key === hit.title.key && a.island === hit.island.id)
-			hit = null
+		if (hit && a && a.key === hit.title.key && a.island === hit.island.id) hit = null
 		const key = hit ? `${hit.island.id}|${hit.title.key}` : ""
 		if (key !== hoveredKey.current) {
 			hoveredKey.current = key
@@ -701,8 +659,7 @@ export function ExplorerMap({
 		// "Go in" on a lit island: inside it, low, when it fits; otherwise next to it, wherever it covers the least of
 		// the other islands.
 		const go = goEl.current
-		const gi =
-			picksRef.current.length === 1 ? e.island(picksRef.current[0]) : null
+		const gi = picksRef.current.length === 1 ? e.island(picksRef.current[0]) : null
 		if (go && gi) {
 			const gw = go.offsetWidth || 110
 			const gh = go.offsetHeight || 40
@@ -751,9 +708,7 @@ export function ExplorerMap({
 
 	// ------------------------------------------------------------ the engine
 
-	const hooks = useRef(
-		null as unknown as Parameters<typeof createMapEngine>[2]["current"],
-	)
+	const hooks = useRef(null as unknown as Parameters<typeof createMapEngine>[2]["current"])
 	hooks.current = {
 		onTapRegion: (id) => goRegion(id),
 		visible,
@@ -777,15 +732,10 @@ export function ExplorerMap({
 			const p = padRef.current
 			const { w, h } = e.size()
 			// The poster stays in view, left of the docked panel.
-			const right =
-				w < 640 ? w - p.r : w - TITLE_PANEL.right - TITLE_PANEL.w - 24
+			const right = w < 640 ? w - p.r : w - TITLE_PANEL.right - TITLE_PANEL.w - 24
 			const out =
-				d.x < p.l ||
-				d.y < p.t - 20 ||
-				d.x + d.w > right ||
-				d.y + d.h > h - Math.min(p.b, 40)
-			if (d.w < e.activationWidth() || out || w < 640)
-				e.glideToPoster(d.island, d.i)
+				d.x < p.l || d.y < p.t - 20 || d.x + d.w > right || d.y + d.h > h - Math.min(p.b, 40)
+			if (d.w < e.activationWidth() || out || w < 640) e.glideToPoster(d.island, d.i)
 		},
 		onTapIsland: (island) => {
 			unpin()
@@ -845,8 +795,7 @@ export function ExplorerMap({
 		const sea = seaCanvas.current
 		const posters = posterCanvas.current
 		if (!sea || !posters) return
-		const reducedMotion =
-			window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+		const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 		const e = createMapEngine(sea, posters, hooks, { reducedMotion })
 		engineRef.current = e
 		setEngine(e)
@@ -923,7 +872,7 @@ export function ExplorerMap({
 			else engine.flyToRegion(to.grouping)
 		}
 		opened.current = true
-	}, [engine, world])
+	}, [engine, world, shown, inputs, setActive, locale.language])
 	useEffect(() => {
 		engine?.refilter()
 	}, [visible])
@@ -936,10 +885,7 @@ export function ExplorerMap({
 			raf = requestAnimationFrame(() => {
 				raf = 0
 				const v = engine.view()
-				const inside =
-					v.focus && v.cam.s >= (v.stops[1] ?? v.base * 3) * 0.8
-						? v.focus
-						: null
+				const inside = v.focus && v.cam.s >= (v.stops[1] ?? v.base * 3) * 0.8 ? v.focus : null
 				setFocusIsland((x) => (x === inside ? x : inside))
 				const overview = v.cam.s <= v.fit * 1.05
 				setAtOverview((x) => (x === overview ? x : overview))
@@ -1000,8 +946,7 @@ export function ExplorerMap({
 	const [zoomed, setZoomed] = useState(false)
 	let tutStep: TutorialStep | null = null
 	// After Separate, one line on what else there is: more islands narrow a combination. It goes with the next pick.
-	if (tutorial && maps && toldSeparate && picks.length < 2)
-		tutStep = picks.length ? null : "more"
+	if (tutorial && maps && toldSeparate && picks.length < 2) tutStep = picks.length ? null : "more"
 	else if (tutorial && maps && !active) {
 		const far = at === "all"
 		const inside = !!focusIsland?.bridge
@@ -1017,8 +962,7 @@ export function ExplorerMap({
 					: far
 						? "group3"
 						: "three"
-		else if (picks.length === 1 && at !== "hub")
-			tutStep = far ? "group2" : "two"
+		else if (picks.length === 1 && at !== "hub") tutStep = far ? "group2" : "two"
 		else if (!picks.length && at !== "hub") tutStep = far ? "group" : "one"
 	}
 	const inMix = picks.length === 2 && !!focusIsland?.bridge
@@ -1044,8 +988,7 @@ export function ExplorerMap({
 		const island = e && a ? e.island(a.island) : null
 		if (!island || !a) return null
 		const list: number[] = []
-		for (let i = 0; i < island.titles.length; i++)
-			if (visible(island.titles[i])) list.push(i)
+		for (let i = 0; i < island.titles.length; i++) if (visible(island.titles[i])) list.push(i)
 		const at = list.findIndex((i) => island.titles[i].key === a.key)
 		return { island, list, at }
 	}
@@ -1113,13 +1056,7 @@ export function ExplorerMap({
 				else e.stepZoom(-1)
 				return
 			}
-			if (
-				a &&
-				(ev.key === "[" || ev.key === "]") &&
-				!ev.altKey &&
-				!ev.ctrlKey &&
-				!ev.metaKey
-			) {
+			if (a && (ev.key === "[" || ev.key === "]") && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
 				ev.preventDefault()
 				k.stepTitle(ev.key === "[" ? -1 : 1)
 				return
@@ -1162,8 +1099,7 @@ export function ExplorerMap({
 				ev.preventDefault()
 				// Enter on the open title puts it on the big screen.
 				if (a) return k.openScreen()
-				const lone =
-					picksRef.current.length === 1 ? e.island(picksRef.current[0]) : null
+				const lone = picksRef.current.length === 1 ? e.island(picksRef.current[0]) : null
 				if (lone) return k.flyIn(lone)
 				const c = center()
 				const d = e.nearest(c.x, c.y, e.activationWidth() * 0.5, 1e9)
@@ -1233,8 +1169,7 @@ export function ExplorerMap({
 				status: forming
 					? "finding what they share…"
 					: mix
-						? mix.of.length === 2 &&
-							groupingOf(mix.of[0]) === groupingOf(mix.of[1])
+						? mix.of.length === 2 && groupingOf(mix.of[0]) === groupingOf(mix.of[1])
 							? sharedLine(mix.count, mix.kind)
 							: combinationSentence(mix.count, picked.map(sideOf))
 						: touch
@@ -1262,9 +1197,7 @@ export function ExplorerMap({
 			}
 		/>
 	)
-	const spoken = !bar
-		? ""
-		: `${bar.list.map((s) => s.name).join(" + ")}: ${bar.status}.`
+	const spoken = !bar ? "" : `${bar.list.map((s) => s.name).join(" + ")}: ${bar.status}.`
 
 	const hint = atOverview
 		? touch
@@ -1304,9 +1237,7 @@ export function ExplorerMap({
 						<button
 							type="button"
 							className="ex-goin"
-							style={
-								{ "--c": rgbCss(litIsland.tint, 0.6) } as React.CSSProperties
-							}
+							style={{ "--c": rgbCss(litIsland.tint, 0.6) } as React.CSSProperties}
 							onClick={() => {
 								flyIn(litIsland)
 								// The button goes with the light; the keys carry on on the map.
@@ -1331,10 +1262,7 @@ export function ExplorerMap({
 			<TopBar
 				selection={bar && !(phone && active) ? selection : null}
 				phone={width < 768}
-				groupings={
-					maps?.map((m) => ({ id: m.grouping, islands: m.islands.length })) ??
-					[]
-				}
+				groupings={maps?.map((m) => ({ id: m.grouping, islands: m.islands.length })) ?? []}
 				at={at}
 				onGo={goRegion}
 				picked={picks.length}
@@ -1409,9 +1337,7 @@ export function ExplorerMap({
 						}}
 					/>
 					<span className="ex-where-n">{focusIsland.name}</span>
-					<span className="ex-where-c">
-						{focusIsland.count.toLocaleString("en")} titles
-					</span>
+					<span className="ex-where-c">{focusIsland.count.toLocaleString("en")} titles</span>
 				</div>
 			)}
 			{tutStep ? (
@@ -1424,11 +1350,7 @@ export function ExplorerMap({
 					onSkip={endTutorial}
 				/>
 			) : (
-				maps &&
-				!tutorial &&
-				!active &&
-				!bar &&
-				!focusIsland && <p className="ex-hint">{hint}</p>
+				maps && !tutorial && !active && !bar && !focusIsland && <p className="ex-hint">{hint}</p>
 			)}
 			{screen.view}
 			{toast && <output className="ex-toast">{toast}</output>}

@@ -6,20 +6,9 @@
 // Titles and people show 4 at first; More grows the group in place (12, then 12 more a tap). "In Titles" and "In Cast
 // and crew" end Find and open that sub-tab with the text in its field. The field keeps focus: arrow keys move the
 // highlight, Enter picks it, or the best-scoring result when nothing is highlighted.
-import {
-	ArrowRightIcon,
-	CheckIcon,
-	LockClosedIcon,
-} from "@heroicons/react/20/solid"
+import { ArrowRightIcon, CheckIcon, LockClosedIcon } from "@heroicons/react/20/solid"
 import { motion } from "framer-motion"
-import {
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from "react"
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react"
 import { compactCount } from "~/ui/filter-bar/labels"
 import { TAP } from "~/ui/filter-bar/motion"
 import { PROVIDER_LOGO } from "~/ui/filter-bar/useFilterData"
@@ -52,11 +41,7 @@ const FULL: Record<RowKind, { more: string; open: string; sub: SubTabId }> = {
 }
 
 /** For DiscoverControls' `renderFind`. */
-export function renderFind(
-	text: string,
-	view: SubTabView,
-	controls: FindControls,
-): ReactNode {
+export function renderFind(text: string, view: SubTabView, controls: FindControls): ReactNode {
 	return <FindResults text={text} view={view} controls={controls} />
 }
 
@@ -110,6 +95,7 @@ export function FindResults({
 	return (
 		<div
 			ref={box}
+			data-badge-find=""
 			id={listId}
 			// biome-ignore lint/a11y/useSemanticElements: results the Find field drives, not a select
 			role="grid"
@@ -123,9 +109,7 @@ export function FindResults({
 					) : (
 						<>
 							Nothing called
-							<span className={`ml-1 font-semibold text-white ${PRIVATE}`}>
-								“{typed}”
-							</span>
+							<span className={`ml-1 font-semibold text-white ${PRIVATE}`}>“{typed}”</span>
 						</>
 					)}
 				</p>
@@ -157,11 +141,7 @@ export function FindResults({
 }
 
 /** Arrow keys over `flat` while the field keeps focus; Enter picks. Starts over when the text changes. */
-function useFindNav(
-	flat: FindHit[],
-	reset: string,
-	keys: RefObject<FindKeys | null>,
-) {
+function useFindNav(flat: FindHit[], reset: string, keys: RefObject<FindKeys | null>) {
 	const [active, setActive] = useState(-1)
 	useEffect(() => setActive(-1), [reset])
 	const live = useRef({ flat, active })
@@ -169,8 +149,7 @@ function useFindNav(
 	useEffect(() => {
 		const handle = keys as { current: FindKeys | null }
 		const registration: FindKeys = {
-			move: (delta) =>
-				setActive((at) => moveActive(at, delta, live.current.flat.length)),
+			move: (delta) => setActive((at) => moveActive(at, delta, live.current.flat.length)),
 			enter: () => enterPick(live.current.flat, live.current.active)?.pick(),
 		}
 		handle.current = registration
@@ -194,13 +173,7 @@ interface ItemsContext {
 	onOpenFull: (kind: RowKind) => void
 }
 
-function TabColumn({
-	column,
-	context,
-}: {
-	column: FindColumn
-	context: ItemsContext
-}) {
+function TabColumn({ column, context }: { column: FindColumn; context: ItemsContext }) {
 	return (
 		<section className="min-w-0">
 			<h3 className="mb-3 flex items-center gap-2.5 text-[15px] font-bold text-white">
@@ -210,9 +183,7 @@ function TabColumn({
 			<div className="flex flex-col gap-3.5">
 				{column.subs.map((sub) => (
 					<div key={sub.subTab} className="min-w-0">
-						<p className="mb-1.5 text-[12px] text-gray-500">
-							{subTabById(sub.subTab).label}
-						</p>
+						<p className="mb-1.5 text-[12px] text-gray-500">{subTabById(sub.subTab).label}</p>
 						<SubItems sub={sub} context={context} />
 					</div>
 				))}
@@ -221,13 +192,7 @@ function TabColumn({
 	)
 }
 
-function SubItems({
-	sub,
-	context,
-}: {
-	sub: FindColumn["subs"][number]
-	context: ItemsContext
-}) {
+function SubItems({ sub, context }: { sub: FindColumn["subs"][number]; context: ItemsContext }) {
 	const { flat, nav, rowId, steer, compact } = context
 	const at = (hit: FindHit) => flat.indexOf(hit)
 	return (

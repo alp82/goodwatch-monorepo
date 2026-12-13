@@ -132,3 +132,18 @@ test("distinct-fact badges show one title per fact, not the latest titles", () =
 	assert.deepEqual(counts["taste-time-traveler"].titles, ["movie:4", "movie:1"])
 	assert.deepEqual(counts["taste-many-voices"].titles, ["movie:4"])
 })
+test("hidden gems use peak votes, require a reporting source and separate old credit", async () => {
+	const { votes } = await import("./activity.ts")
+	const list = [[7000, 8000], [9999], [10000], [null], [9999], [100]].map((values, i) => ({
+		...title,
+		...votes(values),
+		key: "movie:" + i,
+		source: i === 1 ? "web" : undefined,
+		score: i === 4 ? 7 : 8,
+		excluded: i === 5,
+	}))
+	const count = evaluate(list, 0)["taste-hidden-gems"]
+	assert.equal(count.have, 2)
+	assert.equal(count.historicalHave, 1)
+	assert.equal(evaluate([{ ...title, sources: 0 }], 0)["taste-hidden-gems"].have, 0)
+})

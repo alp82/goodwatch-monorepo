@@ -1,3 +1,7 @@
+import { fixCounts, type CorrectionFact } from "./fixes"
+import { calendarFor, preferencesAt, featureCounts, serviceIds } from "./features"
+import { execute } from "~/utils/crate"
+import { linkSelections, discoveryCounts } from "./opens"
 import { query } from "~/utils/crate"
 import { loadTaste } from "~/server/taste/index.server"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
@@ -6,7 +10,7 @@ import { hiddenFrom } from "~/server/community/block.server"
 import { getMemberMatch } from "~/server/taste/member-match.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { sharesWithMembers } from "~/domain/profile"
-import { type Change, classify, minuteStillOpen, votes } from "./activity"
+import { type Change, bulkMinutes, classify, receipt, minuteStillOpen, votes } from "./activity"
 import { point, voteColumns } from "./journal.server"
 import { DAY, evaluate, friendships, type Title } from "./rules"
 
@@ -25,7 +29,7 @@ type Fact = Key & {
 	tropes: string[]
 	gw: number
 }
-type Event = Change & Pick<Title, "match" | "gw" | "maxVotes" | "seen">
+type Event = Change & Pick<Title, "match" | "gw" | "maxVotes" | "sources" | "seen">
 const mask = (bits: number) =>
 	Array.from({ length: 16 }, (_, i) => i)
 		.filter((i) => bits & (1 << i))
@@ -46,8 +50,8 @@ export async function history(
 	}
 	const read = <T extends {}>(sql: string) => query<T>(sql + " LIMIT 1000000", [user])
 	const [events, scores, watches, parts, states, wishes, settings, imports] = await Promise.all([
-		read<{ payload: string; processed_at: Stamp | null }>(
-			"SELECT payload,processed_at FROM doc.user_badge_activity WHERE user_id=? ORDER BY logged_at,event_id",
+		read<{ event_id: string; payload: string; processed_at: Stamp | null }>(
+			"SELECT event_id,payload,processed_at FROM doc.user_badge_activity WHERE user_id=? ORDER BY logged_at,event_id",
 		),
 		read<Key & { score: number; created_at: Stamp; review: string }>(
 			"SELECT media_type,tmdb_id,score,created_at,review FROM doc.user_score WHERE user_id=? AND score IS NOT NULL",
@@ -55,6 +59,7 @@ export async function history(
 		read<
 			Key & {
 				watched_at: Stamp | null
+				watched_at_precision: string
 				season_number: number
 				episode_number: number
 				origin: string
@@ -62,7 +67,7 @@ export async function history(
 				created_at: Stamp
 			}
 		>(
-			"SELECT media_type,tmdb_id,watched_at,season_number,episode_number,origin,pass,created_at FROM doc.user_watch_log WHERE user_id=?",
+			"SELECT media_type,tmdb_id,watched_at,watched_at_precision,season_number,episode_number,origin,pass,created_at FROM doc.user_watch_log WHERE user_id=? AND import_id IS NULL",
 		),
 		read<{ tmdb_id: number; season_number: number; episode_number: number }>(
 			"SELECT tmdb_id,season_number,episode_number FROM doc.user_episode_score WHERE user_id=? AND scope IN ('season','episode')",
@@ -74,12 +79,34 @@ export async function history(
 			"SELECT media_type,tmdb_id,created_at FROM doc.user_wishlist WHERE user_id=?",
 		),
 		getUserSettings({ userId: user }),
-		read<Key & { source: string; kind: string; episode_number: number }>(
-			"SELECT i.media_type,i.tmdb_id,i.kind,i.episode_number,b.source FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.user_id=? AND i.apply_state IN ('added','updated') AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL",
+		read<Key & { source: string; kind: string; episode_number: number; apply_state: string }>(
+			"SELECT i.media_type,i.tmdb_id,i.kind,i.episode_number,i.apply_state,b.source FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.user_id=? AND i.apply_state IN ('added','updated') AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL",
 		),
 	])
 	const actions = events.map((e) => JSON.parse(e.payload) as Event)
-	const pending = classify(actions).filter((_, i) => !events[i].processed_at)
+	const localDay = calendarFor(actions)
+	const changes = actions.filter(
+		(a) => a.kind === "feature" && (a.country !== undefined || a.services !== undefined),
+	)
+	const current = {
+		country: settings.country_default ?? "",
+		services: serviceIds(settings.streaming_providers_default),
+	}
+	const countries = [
+		...new Set(
+			[current.country, ...changes.flatMap((a) => [a.country, a.priorCountry])].filter(
+				(c): c is string => !!c,
+			),
+		),
+	]
+	const services = [
+		...new Set([
+			...current.services,
+			...changes.flatMap((a) => [...(a.services ?? []), ...(a.priorServices ?? [])]),
+		]),
+	]
+	const classified = classify(actions)
+	const pending = classified.filter((_, i) => !events[i].processed_at)
 	if (
 		minuteStillOpen(
 			pending.map((r) => r.at),
@@ -93,6 +120,23 @@ export async function history(
 			.filter((r) => r.quiet && !r.imported && r.source !== "undo")
 			.map((r) => Math.floor(r.at / 60000)),
 	)
+	const excluded = new Set(
+		classified.filter((e) => e.quiet).map((e) => e.type + ":" + e.id + ":" + e.at),
+	)
+	for (const e of classified) {
+		if (e.quiet || !e.kind || e.kind === "open" || e.kind === "feature" || e.kind === "fix")
+			continue
+		const t = title(e.type + ":" + e.id)
+		;(t.actions ??= []).push(e)
+	}
+	const importedScores = new Set(
+		imports.filter((i) => i.apply_state === "added" && (!i.kind || i.kind === "rating")).map(key),
+	)
+	const priorBulk = bulkMinutes(
+		scores
+			.filter((r) => !importedScores.has(key(r)))
+			.map((r) => ({ id: key(r), at: ms(r.created_at), score: r.score })),
+	)
 	const first = new Map<string, Event>()
 	for (const e of actions) {
 		if (e.source === "undo" || e.part || !e.score) continue
@@ -102,6 +146,7 @@ export async function history(
 	for (const r of scores) {
 		const t = title(key(r))
 		t.at = ms(r.created_at)
+		t.excluded = importedScores.has(key(r)) || priorBulk.has(Math.floor(t.at / 60000))
 		t.score = r.score
 		t.review = (r.review?.trim().length ?? 0) >= 60
 	}
@@ -117,16 +162,32 @@ export async function history(
 			match: e.match,
 			gw: e.gw,
 			maxVotes: e.maxVotes,
+			sources: e.sources,
+			excluded: excluded.has(k + ":" + e.at),
 		})
 	}
 	for (const r of watches) {
+		if (
+			r.origin === "import" ||
+			priorBulk.has(Math.floor(ms(r.created_at) / 60000)) ||
+			(r.origin === "score" && importedScores.has(key(r))) ||
+			excluded.has(key(r) + ":" + ms(r.created_at))
+		)
+			continue
 		const t = title(key(r))
 		;(t.watches ??= []).push({
 			s: r.season_number,
 			e: r.episode_number,
-			day: r.watched_at == null ? null : day(r.watched_at),
+			day:
+				r.watched_at == null
+					? null
+					: r.watched_at_precision === "day"
+						? day(r.watched_at)
+						: localDay(ms(r.watched_at)),
 			pass: r.pass,
 			source: r.origin,
+			watchedAt: r.watched_at == null ? undefined : ms(r.watched_at),
+			at: ms(r.created_at),
 		})
 	}
 	for (const r of parts) {
@@ -168,7 +229,7 @@ export async function history(
 				if (!t.source) {
 					t.match = taste.match([id])[0]
 					t.gw = f.gw
-					t.maxVotes = votes(columns.map((c) => f[c])).maxVotes
+					Object.assign(t, votes(columns.map((c) => f[c])))
 				}
 			}
 			for (const r of await query<{ media_tmdb_id: number; program_key: string }>(
@@ -178,17 +239,27 @@ export async function history(
 				const t = title(type + ":" + r.media_tmdb_id)
 				;(t.awards ??= []).push(r.program_key)
 			}
-			const services = (settings.streaming_providers_default ?? "")
-				.split(",")
-				.map(Number)
-				.filter((x) => x > 0)
-			if (services.length && settings.country_default) {
-				for (const r of await query<{ media_tmdb_id: number; appeared_on: Stamp }>(
-					`SELECT media_tmdb_id,appeared_on FROM doc.availability_history WHERE media_type=? AND country_code=? AND streaming_service_id IN (${services.map(() => "?")}) AND media_tmdb_id IN (${marks}) AND appeared_on IS NOT NULL LIMIT 100000`,
-					[type, settings.country_default, ...services, ...batch],
+			if (services.length && countries.length) {
+				for (const r of await query<{
+					media_tmdb_id: number
+					appeared_on: Stamp
+					country_code: string
+					streaming_service_id: number
+				}>(
+					`SELECT media_tmdb_id,appeared_on,country_code,streaming_service_id FROM doc.availability_history WHERE media_type=? AND country_code IN (${countries.map(() => "?")}) AND streaming_service_id IN (${services.map(() => "?")}) AND media_tmdb_id IN (${marks}) AND appeared_on IS NOT NULL LIMIT 100000`,
+					[type, ...countries, ...services, ...batch],
 				)) {
 					const t = title(type + ":" + r.media_tmdb_id)
-					if (t.watches?.some((w) => w.day === day(r.appeared_on))) t.dayOne = true
+					if (
+						t.watches?.some((w) => {
+							if (w.day !== localDay(ms(r.appeared_on))) return false
+							const prefs = preferencesAt(changes, w.watchedAt ?? w.day * DAY, current)
+							return (
+								prefs.country === r.country_code && prefs.services.includes(r.streaming_service_id)
+							)
+						})
+					)
+						t.dayOne = true
 				}
 			}
 			if (type === "show")
@@ -213,6 +284,34 @@ export async function history(
 	const counts = evaluate(
 		[...titles.values()].sort((a, b) => a.at - b.at),
 		joined,
+		Date.now(),
+		localDay,
+	)
+	// Resolve after the minute closes so even a fast click followed by a score sees the indexed open.
+	const eligible = classified.filter((a) => !a.quiet)
+	const linked = linkSelections(eligible)
+	const pendingIds = new Map(actions.map((a, i) => [receipt(a), events[i]]))
+	const evidence: Change[] = []
+	for (const row of linked) {
+		const t = titles.get(row.type + ":" + row.id)
+		if (!t) continue
+		if (row.watch) {
+			if (!t.watches?.some((w) => w.at === row.at)) continue
+			row.firstWatch = !t.watches.some((w) => w.at != null && w.at < row.at)
+		} else if (t.at !== row.at) continue
+		const stored = pendingIds.get(receipt(row))
+		if (stored && !stored.processed_at && !JSON.parse(stored.payload).selection)
+			await execute("UPDATE doc.user_badge_activity SET payload=? WHERE user_id=? AND event_id=?", [
+				JSON.stringify({ ...JSON.parse(stored.payload), selection: row.selection }),
+				user,
+				stored.event_id,
+			])
+		evidence.push(row)
+	}
+	Object.assign(
+		counts,
+		discoveryCounts(evidence, eligible, (at) => preferencesAt(changes, at, current).services),
+		featureCounts(eligible, [...titles.values()]),
 	)
 	const put = (id: string, n: number | boolean) => {
 		counts[id] = { have: Number(n), titles: [] }
@@ -279,27 +378,10 @@ export async function history(
 		"SELECT count(DISTINCT b.user_id) AS n FROM doc.user_list a JOIN doc.user_list b ON a.id=b.remixed_from WHERE a.user_id=? AND b.user_id<>a.user_id AND b.deleted_at IS NULL AND b.visibility='public' GROUP BY a.id",
 	)
 	put("milestone-remix-favorite", Math.max(0, ...remixers.map((r) => Number(r.n))))
-	const fixes = await read<{
-		entity_kind: string
-		tmdb_id: number
-		field: string
-		updated_at: Stamp
-	}>(
-		"SELECT entity_kind,tmdb_id,field,updated_at FROM doc.catalog_correction WHERE member_id=? AND status='approved'",
+	const fixes = await read<CorrectionFact>(
+		"SELECT entity_kind,tmdb_id,target,field,status,report_id,updated_at FROM doc.catalog_correction WHERE member_id=? AND status='live'",
 	)
-	const fixed = (rows: typeof fixes) =>
-		new Set(rows.map((r) => r.entity_kind + ":" + r.tmdb_id)).size
-	put("community-good-catch", fixed(fixes))
-	put(
-		"community-streaming-scout",
-		fixed(fixes.filter((r) => /stream|provider|availability/.test(r.field))),
-	)
-	put("community-episode-expert", fixed(fixes.filter((r) => /episode/.test(r.entity_kind))))
-	put(
-		"milestone-catalog-champion",
-		fixed(fixes) >= 250 &&
-			new Set(fixes.map((r) => new Date(r.updated_at).getUTCFullYear())).size >= 5,
-	)
+	Object.assign(counts, fixCounts(fixes, actions))
 	const incoming = await read<{ follower_id: string; created_at: Stamp }>(
 		"SELECT follower_id,created_at FROM doc.user_follow WHERE followee_id=?",
 	)

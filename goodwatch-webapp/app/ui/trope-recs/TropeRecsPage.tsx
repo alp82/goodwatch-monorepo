@@ -1,3 +1,4 @@
+import { badgeAction, fromProfileTrope } from "~/utils/badge-action"
 import { TitleKindControl } from "~/ui/title-kind/TitleKindControl"
 // By your tropes (/watch/for-you/tropes): unseen picks ranked by the member's top tropes, as a poster grid.
 // - Every poster is the site's poster card with its standard actions (a panel on hover) and one quiet gray line under
@@ -310,6 +311,12 @@ function Picks({
 								onOpen={() => {
 									void loadView().catch(() => {})
 									setDrawer(narrow())
+									badgeAction({
+										source: fromProfileTrope() ? "profile-tropes" : "for-you-tropes",
+										type: t.kind,
+										id: cardTitle(t).tmdb_id,
+										position: i + 1,
+									})
 									setOpenId(t.id)
 								}}
 								posterPriority={i < 6 ? "eager" : undefined}

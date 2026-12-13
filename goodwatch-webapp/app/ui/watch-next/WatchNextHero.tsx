@@ -1,3 +1,4 @@
+import { badgeAction } from "~/utils/badge-action"
 import { mediaFieldLanguage } from "~/utils/media-presentation"
 import { WatchButton, titleHref } from "./WatchButton"
 export { WatchButton, titleHref } from "./WatchButton"
@@ -261,6 +262,9 @@ export function WatchNextHero({
 								{...SWAP}
 								className="min-w-0 max-w-2xl"
 								data-hero={hero.key}
+								data-close={hero.closeToTaste}
+								data-exposure={data?.listId}
+								data-page-position={1}
 							>
 								<Link to={titleHref(hero)} className="block">
 									<h2
@@ -293,7 +297,17 @@ export function WatchNextHero({
 									<WatchButton title={hero} offers={heroOffers} />
 									<button
 										type="button"
-										onClick={() => onFinish(hero)}
+										onClick={() => {
+											badgeAction({
+												type: hero.media_type,
+												id: hero.tmdb_id,
+												source: "watch-next",
+												filters: hero.closeToTaste ? ["close"] : [],
+												position: 1,
+												listId: data?.listId,
+											})
+											onFinish(hero)
+										}}
 										className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-lg bg-white/10 px-4 font-semibold text-white backdrop-blur hover:bg-white/20"
 									>
 										<CheckIcon className="h-5 w-5 text-green-400" aria-hidden />

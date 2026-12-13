@@ -1,3 +1,4 @@
+import { record as recordBadge } from "./badges/record.server.ts"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { markTasteChanged } from "~/server/taste/index.server"
 import { canonicalTitleId } from "~/utils/title-identity"
@@ -53,11 +54,17 @@ export const updateNotInterested = async ({
 				ignoreUpdate: true, // Just ignore if already exists
 			})
 			if (result.rowcount) {
-				captureProductEvent(
-					user_id,
-					action === "add" ? "not interested added" : "not interested removed",
-					{ tmdb_id, media_type },
-				)
+				captureProductEvent(user_id, "not interested added", { tmdb_id, media_type })
+				await recordBadge(user_id, [
+					{
+						kind: "mark",
+						type: media_type,
+						id: tmdb_id,
+						at: Date.now(),
+						source: "not_interested",
+						added: true,
+					},
+				])
 				markPersonalOrderChanged(user_id)
 			}
 		} else {
@@ -69,11 +76,17 @@ export const updateNotInterested = async ({
 			const params = [user_id, tmdb_id, media_type]
 			const result = await execute(sql, params)
 			if (result.rowcount) {
-				captureProductEvent(
-					user_id,
-					action === "add" ? "not interested added" : "not interested removed",
-					{ tmdb_id, media_type },
-				)
+				captureProductEvent(user_id, "not interested removed", { tmdb_id, media_type })
+				await recordBadge(user_id, [
+					{
+						kind: "mark",
+						type: media_type,
+						id: tmdb_id,
+						at: Date.now(),
+						source: "not_interested",
+						added: false,
+					},
+				])
 				markPersonalOrderChanged(user_id)
 			}
 		}
@@ -85,6 +98,16 @@ export const updateNotInterested = async ({
 			)
 			// Removing Want to See changes taste; the hide itself is never a taste signal.
 			if (removed.rowcount) {
+				await recordBadge(user_id, [
+					{
+						kind: "mark",
+						type: media_type,
+						id: tmdb_id,
+						at: Date.now(),
+						source: "wishlist",
+						added: false,
+					},
+				])
 				captureProductEvent(user_id, "want to see removed", {
 					tmdb_id,
 					media_type,
