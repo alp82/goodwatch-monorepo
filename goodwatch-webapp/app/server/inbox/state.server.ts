@@ -4,6 +4,7 @@
 import { VIEWED_BATCH, parseBadgeObject } from "~/domain/inbox"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { execute, query } from "~/utils/crate"
+import { resetInboxCount } from "./count-cache.server"
 import { inboxCount } from "./read.server"
 
 const LAUNCH = "badge-launch"
@@ -58,6 +59,7 @@ export async function markViewed(userId: string, ids: string[]) {
 				rows.filter((r) => r.kind === "badge").map((r) => r.object),
 			)
 			await execute("REFRESH TABLE doc.user_inbox", [])
+			await resetInboxCount(userId)
 		}
 	}
 	return inboxCount(userId)
@@ -79,5 +81,6 @@ export async function markAllRead(userId: string) {
 	)
 	await openLaunch(userId)
 	await execute("REFRESH TABLE doc.user_inbox", [])
+	await resetInboxCount(userId)
 	return { before: count, ...(await inboxCount(userId)) }
 }

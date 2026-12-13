@@ -77,6 +77,20 @@ export const execute = async (sql, args = []) => {
   }
   return { rowcount: 0 }
 }`,
+	"~/utils/cache": `import {db} from "~/utils/crate"
+export const declareResettableCache = (d) => { db.cacheDeclared = d }
+export const cached = async ({ target, params, name }) => {
+  const key = JSON.stringify([name, params])
+  db.cacheReads = [...(db.cacheReads ?? []), { name, params }]
+  db.cache ??= new Map()
+  if (!db.cache.has(key)) db.cache.set(key, await target(params))
+  return db.cache.get(key)
+}
+export const resetCache = async ({ name, params }) => {
+  db.resets = [...(db.resets ?? []), { name, params }]
+  db.cache?.delete(JSON.stringify([name, params]))
+  return 1
+}`,
 	"~/telemetry/product-analytics.server":
 		'import {db} from "~/utils/crate"; export const captureProductEvent=(...args)=>db.events.push(args)',
 	"~/server/user-settings.server":

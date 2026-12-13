@@ -10,7 +10,6 @@ import {
 	type InboxKind,
 	type InboxLineView,
 	type InboxPage,
-	type InboxSettings,
 	KIND_GROUPS,
 	type KeptLine,
 	type KindGroup,
@@ -21,7 +20,6 @@ import {
 	isAfter,
 	keepLine,
 	lineOrder,
-	kindsOn,
 	parseBadgeObject,
 } from "~/domain/inbox"
 import { hiddenFrom } from "~/server/community/block.server"
@@ -30,10 +28,10 @@ import { getRecentlyLanded } from "~/server/newly-available.server"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { getProfileByUserId } from "~/server/share-lists/view.server"
-import { getUserSettings } from "~/server/user-settings.server"
 import { getViewerContext } from "~/server/viewer.server"
 import { query } from "~/utils/crate"
 import { titlePath } from "~/utils/helpers"
+import { cachedCount, kindsSwitchedOn } from "./count-cache.server"
 import { viewObjects } from "./objects.server"
 
 const DAY = 86_400_000
@@ -54,9 +52,7 @@ const asLine = (row: Raw): StoredLine => ({
 const COLUMNS = "id, kind, object, actor_ids, reactions, counts, updated_at, read_at"
 const marks = (n: number) => Array.from({ length: n }, () => "?").join(", ")
 
-async function settingsOf(userId: string) {
-	return kindsOn((await getUserSettings({ userId })) as InboxSettings)
-}
+const settingsOf = kindsSwitchedOn
 
 async function liveHandles(ids: string[]) {
 	if (!ids.length) return new Map<string, string>()
@@ -116,6 +112,9 @@ export async function inboxCount(userId: string, now = Date.now()) {
 		}
 	return { count, fresh }
 }
+
+/** The bell's number for GET /api/inbox/count, which every signed-in page load asks for: cached (count-cache.server). */
+export const cachedInboxCount = (userId: string) => cachedCount(userId, (id) => inboxCount(id))
 
 function badgeView(object: string) {
 	const step = parseBadgeObject(object)

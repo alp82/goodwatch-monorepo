@@ -4,6 +4,7 @@
 // back on shows the lines again.
 import { FOLLOW_REPEAT_DAYS, INBOX_KEEP_DAYS, type StoredKind, gatherId } from "~/domain/inbox"
 import { execute, query } from "~/utils/crate"
+import { resetInboxCount } from "./count-cache.server"
 
 const DAY = 86_400_000
 
@@ -70,6 +71,7 @@ ON CONFLICT (user_id, id) DO UPDATE SET actor_ids = array_unique(actor_ids, excl
 			at,
 		],
 	)
+	await resetInboxCount(userId)
 	return true
 }
 
@@ -125,6 +127,7 @@ export async function removeActor(
 				[userId, ...gone],
 			)
 		}
+		if (rows.length) await resetInboxCount(userId)
 	} catch (error) {
 		console.warn("Inbox actor not removed:", (error as Error)?.message)
 	}

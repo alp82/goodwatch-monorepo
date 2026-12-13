@@ -298,6 +298,32 @@ test("viewed lines lower the number one by one; Mark all read clears the rest", 
 	assert.equal(viewedIds("a").length, 0)
 })
 
+test("the bell's number is cached per member and kinds switched on, and every write to it resets it", async () => {
+	const { db, addLine, markViewed, markAllRead, removeActor, cachedInboxCount } = await setup()
+	assert.equal(db.cacheDeclared.staleMinutes, 0, "a member's number is never served stale")
+	assert.ok(db.cacheDeclared.ttlMinutes <= 1)
+	const key = (on: string) => ({ name: db.cacheDeclared.name, params: { userId: "me", on } })
+	const all = "available,badge,badge-launch,follow,list-comment,reaction,reply"
+	assert.equal((await cachedInboxCount("me")).count, 0)
+	await addLine("me", { kind: "follow", actorId: "ana", at: at("2026-12-13T08:00:00Z") })
+	assert.deepEqual(db.resets.at(-1), key(all), "a new line resets the member's number")
+	assert.equal((await cachedInboxCount("me")).count, 1)
+	const reads = db.reads.length
+	assert.equal((await cachedInboxCount("me")).count, 1)
+	assert.equal(db.reads.length, reads, "a second page load is answered from the cache")
+	db.settings = { inbox_follow: "off" }
+	assert.equal((await cachedInboxCount("me")).count, 0, "a switch change reads its own entry")
+	assert.deepEqual(db.cacheReads.at(-1), key(all.replace("follow,", "")))
+	db.settings = {}
+	db.resets = []
+	await markViewed("me", ["follow::2026-12-13"])
+	await markAllRead("me")
+	await addLine("me", { kind: "reply", object: "comment:1", actorId: "ana" })
+	await removeActor("me", "reply", "comment:1", "ana")
+	assert.deepEqual(db.resets, [key(all), key(all), key(all), key(all)])
+	assert.equal((await cachedInboxCount("me")).count, 0)
+})
+
 test("pages go back 30 at a time and stop at a year", async () => {
 	const { db, addLine, readInbox } = await setup()
 	for (let i = 0; i < 70; i++) {
