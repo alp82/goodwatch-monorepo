@@ -18,7 +18,7 @@ import { getProfileSettings } from "~/server/profile/settings.server"
 import { sharesWithMembers } from "~/domain/profile"
 import { type Change, classify, receipt, minuteStillOpen, votes } from "./activity"
 import { point, voteColumns } from "./journal.server"
-import { DAY, evaluate, friendships, type Title } from "./rules"
+import { DAY, creditSince, evaluate, friendships, type Title } from "./rules"
 
 type Stamp = number | string | Date
 const ms = (at: Stamp) => new Date(at).getTime()
@@ -315,11 +315,14 @@ export async function history(
 			])
 		evidence.push(row)
 	}
+	// Journal rows from before these counters shipped (MCP and Discord scores) mustn't show as New.
+	const processed = new Set(classified.filter((_, i) => events[i].processed_at))
+	const counted = (r: Change) => processed.has(r) || !!pendingIds.get(receipt(r))?.processed_at
 	Object.assign(
 		counts,
-		aiCounts(eligible, evidence),
-		discordCounts(eligible, evidence),
-		roomCounts(eligible, evidence),
+		creditSince(aiCounts, eligible, evidence, counted),
+		creditSince(discordCounts, eligible, evidence, counted),
+		creditSince(roomCounts, eligible, evidence, counted),
 		await goodCalls(user, actions, pending),
 		discoveryCounts(evidence, eligible, (at) => preferencesAt(changes, at, current).services),
 		featureCounts(eligible, [...titles.values()]),

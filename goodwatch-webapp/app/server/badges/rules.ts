@@ -44,6 +44,18 @@ export type Title = {
 }
 export type Progress = { have: number; historicalHave?: number; titles: string[] }
 export type Counts = Record<string, Progress>
+/** Steps that activity counted before this run already reaches arrive seen: a new counter never celebrates the past. */
+export function creditSince(
+	count: (rows: Change[], linked: Change[]) => Counts,
+	rows: Change[],
+	linked: Change[],
+	counted: (r: Change) => boolean,
+): Counts {
+	const now = count(rows, linked)
+	const then = count(rows.filter(counted), linked.filter(counted))
+	for (const [id, progress] of Object.entries(now)) progress.historicalHave = then[id]?.have ?? 0
+	return now
+}
 const size = (x: unknown[]) => new Set(x).size
 /** Maximum assignment of different titles to different facts: which option (title) took each fact. */
 function assignment(options: string[][]) {

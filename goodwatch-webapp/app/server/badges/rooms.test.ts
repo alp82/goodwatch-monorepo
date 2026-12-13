@@ -67,3 +67,15 @@ test("a host counts when two other people vote on the decision, whatever they vo
 	)
 	assert.equal(voted([yep, {}, yep]), 0)
 })
+test("credit from activity counted before this run arrives already seen", async () => {
+	const { creditSince } = await import("./rules.ts")
+	const [host] = decisionRows(decision, people)
+	const later = { ...host.row, token: "round-2", at: 20 }
+	const counts = creditSince(roomCounts, [host.row, later], [], (r) => r === host.row)
+	assert.equal(counts["apps-room-host"].have, 2)
+	assert.equal(counts["apps-room-host"].historicalHave, 1)
+	assert.equal(
+		creditSince(roomCounts, [later], [], () => false)["apps-room-host"].historicalHave,
+		0,
+	)
+})
