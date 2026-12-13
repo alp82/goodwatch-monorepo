@@ -92,13 +92,14 @@ export async function evaluateBadges(
 				["apps-home-library", "apps-all-together"].includes(b.id)
 			for (let i = from; i < steps.length; i++) {
 				const step = i + 1
+				const backfilled = historical || steps[i].goal <= (count.historicalHave ?? 0)
 				const result = await insertRows(
 					"user_badge_step",
 					["user_id", "badge", "step", "reached_at", "seen_at", "by_import"],
-					[[user, b.id, step, start, historical || byImport ? start : null, byImport]],
+					[[user, b.id, step, start, backfilled || byImport ? start : null, byImport]],
 					{ conflict: ["user_id", "badge", "step"] },
 				)
-				if (!result.rowcount || historical) continue
+				if (!result.rowcount || backfilled) continue
 				const entry = {
 					badge: b.id,
 					step,

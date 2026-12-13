@@ -16,6 +16,8 @@ export type Title = {
 	match?: number | null
 	gw?: number | null
 	maxVotes?: number | null
+	sources?: number
+	excluded?: boolean
 	year?: number
 	runtime?: number
 	countries?: string[]
@@ -39,7 +41,7 @@ export type Title = {
 	wish?: number
 	actions?: Change[]
 }
-export type Progress = { have: number; titles: string[] }
+export type Progress = { have: number; historicalHave?: number; titles: string[] }
 export type Counts = Record<string, Progress>
 const size = (x: unknown[]) => new Set(x).size
 /** Maximum assignment of different titles to different facts: which option (title) took each fact. */
@@ -119,7 +121,7 @@ export function evaluate(
 ) {
 	const counts: Counts = {}
 	const titles = [...groups(rows, (t) => t.key).values()].map((g) => g[0])
-	const scored = titles.filter((t) => t.score)
+	const scored = titles.filter((t) => t.score && !t.excluded)
 	const liked = scored.filter((t) => t.score! >= LIKED_FROM)
 	const loved = liked.filter((t) => t.score! >= 8)
 	function add(id: string, items: Title[], have = items.length) {
@@ -166,10 +168,11 @@ export function evaluate(
 		"your-own-call",
 		scored.filter((t) => t.gw != null && t.score! * 10 - t.gw >= 30),
 	)
-	taste(
-		"hidden-gems",
-		loved.filter((t) => t.maxVotes != null && t.maxVotes < 10000),
+	const gems = loved.filter(
+		(t) => t.maxVotes != null && t.maxVotes > 0 && t.maxVotes < 10000 && (t.sources ?? 1) > 0,
 	)
+	taste("hidden-gems", gems)
+	counts["taste-hidden-gems"].historicalHave = gems.filter((t) => !t.source).length
 	const decade = (t: Title) => [t.year ? Math.floor(t.year / 10) : undefined]
 	taste("time-traveler", perFact(scored, decade), decades(scored))
 	taste(
@@ -389,7 +392,7 @@ function calendar(titles: Title[], joined: number, now: number, localDay: (at: n
 	const put = (id: string, have: number, items: Title[] = []) => {
 		result[id] = { have, titles: items.slice(-5).map((t) => t.key) }
 	}
-	const scored = titles.filter((t) => t.score)
+	const scored = titles.filter((t) => t.score && !t.excluded)
 	const watched = titles.flatMap((t) =>
 		(t.watches ?? []).flatMap((w) => (w.day == null ? [] : [{ t, day: w.day }])),
 	)
