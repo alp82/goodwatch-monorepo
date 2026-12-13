@@ -274,6 +274,21 @@ test("a share list's Who can comment hides comments without deleting them", () =
 	assert.deepEqual(maker("off"), [])
 })
 
+test("a share list's comments are gone for a member blocked either way with its maker", () => {
+	const posts = [post({ target: "post:A", userId: "bob", listId: "L" })]
+	const list = { makerId: "ana", audience: "everyone" as const, makerFollows: new Set<string>() }
+	const reader = {
+		id: "me",
+		hiddenFrom: new Set(["ana"]),
+		hiddenForMe: new Set<string>(),
+		following: new Set<string>(),
+		followers: new Set<string>(),
+	}
+	const stream = buildStream(input({ posts, list, reader }))
+	assert.deepEqual(stream.cards, [])
+	assert.equal(stream.total, 0)
+})
+
 test("the publish prompt: a title asks about its pending review and title comments, an episode about its own", () => {
 	const review = {
 		userId: "me",

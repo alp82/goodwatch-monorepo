@@ -248,9 +248,13 @@ export function buildStream(input: StreamInput): Stream {
 		}
 	}
 
+	// A list's maker blocked either way with the reader: the list itself is a 404 for them (guardList), so its comments
+	// are gone too, whoever wrote them.
+	const listBlocked = Boolean(input.list && reader.id && reader.hiddenFrom.has(input.list.makerId))
 	const listAllows = (p: RawPost) =>
 		!input.list ||
-		(input.list.audience !== "off" &&
+		(!listBlocked &&
+			input.list.audience !== "off" &&
 			replyAllowed(
 				input.list.audience,
 				input.list.makerFollows.has(p.userId),

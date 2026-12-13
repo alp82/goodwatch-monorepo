@@ -313,6 +313,7 @@ export async function memberStream(input: {
 			Boolean(readerId) &&
 			(list === undefined ||
 				(list !== null &&
+					!hidden.has(list.makerId) &&
 					(readerId === list.makerId ||
 						(list.audience !== "off" &&
 							(list.audience === "everyone" || list.makerFollows.has(readerId!)))))),
@@ -514,6 +515,7 @@ export async function reveal(readerId: string | null, target: string) {
 	if (post.list_id) {
 		const list = await repo.getList(post.list_id)
 		if (!list || list.visibility === "private") return null
+		if (readerId && (await hiddenFrom(readerId)).has(list.user_id)) return null
 	}
 	return post.body
 }
