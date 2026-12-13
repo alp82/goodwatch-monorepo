@@ -43,9 +43,10 @@ def select_profiles(cursor) -> List[Tuple[str, Optional[date]]]:
     """(URL, lastmod) pairs, by handle. lastmod is the day of the member's latest score change."""
     if not PROFILES_IN_SITEMAP:
         return []
+    # A deleted member's profile is soft-deleted (deleteAccountData in the webapp). doc.auth_* stays unread: the
+    # Windmill and webapp database users are denied it, and its payload is encrypted.
     cursor.execute(
         "SELECT p.user_id, p.handle, count(*), max(s.updated_at), p.created_at FROM doc.user_profile p "
-        "JOIN doc.auth_user a ON a.id = p.user_id AND a.deleted = false "
         "JOIN doc.user_score s ON s.user_id = p.user_id "
         "WHERE p.deleted_at IS NULL AND p.handle IS NOT NULL AND s.score IS NOT NULL AND s.score > 0 "
         "GROUP BY p.user_id, p.handle, p.created_at HAVING count(*) >= ?", [MIN_SCORES])

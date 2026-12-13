@@ -19,13 +19,10 @@ class ProfilesTest(unittest.TestCase):
         with closing(sqlite3.connect(":memory:")) as db:
             db.executescript("""
                 ATTACH DATABASE ':memory:' AS doc;
-                CREATE TABLE doc.auth_user (id, deleted);
                 CREATE TABLE doc.user_profile (user_id, handle, created_at, deleted_at);
                 CREATE TABLE doc.user_score (user_id, score, updated_at);
             """)
-            for name in ("amy", "few", "closed", "removed", "missing", "nohandle"):
-                if name != "missing":
-                    db.execute("INSERT INTO doc.auth_user VALUES (?, ?)", (name, name == "closed"))
+            for name in ("amy", "few", "removed", "nohandle"):
                 db.execute("INSERT INTO doc.user_profile VALUES (?, ?, ?, ?)",
                            (name, None if name == "nohandle" else name, NEW, DAY if name == "removed" else None))
                 db.executemany("INSERT INTO doc.user_score VALUES (?, ?, ?)",
@@ -33,6 +30,8 @@ class ProfilesTest(unittest.TestCase):
 
             class Cursor:
                 def execute(self, sql, args):
+                    # Production's Windmill and webapp users are denied every doc.auth_* table.
+                    assert "auth_" not in sql, sql
                     self.rows = [] if "user_setting" in sql else db.execute(sql, args).fetchall()
 
                 def fetchall(self):
