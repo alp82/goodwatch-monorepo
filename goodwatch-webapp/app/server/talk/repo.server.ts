@@ -65,11 +65,39 @@ export interface ListRow {
 const POST_COLUMNS =
 	"id, user_id, media_type, tmdb_id, episode_tmdb_id, season_number, episode_number, list_id, parent, source, body, spoiler, state, check_result, written_at, created_at, edited_at, deleted_at, hidden_at, hidden_by"
 const REVIEW_COLUMNS =
-	"r.user_id, r.media_type, r.tmdb_id, r.published_at, r.spoiler, r.state, r.source, r.check_result, r.written_at, r.created_at, r.edited_at, r.deleted_at, r.hidden_at, r.hidden_by"
+	"user_id, media_type, tmdb_id, published_at, spoiler, state, source, check_result, written_at, created_at, edited_at, deleted_at, hidden_at, hidden_by"
 
 type Value = string | number | Date
 const args = (values: unknown[]) => values as Value[]
 const ts = (value: number | null) => (value == null ? null : new Date(value))
+const scoreKey = (userId: string, mediaType: string, tmdbId: number) =>
+	`${userId}|${mediaType}|${tmdbId}`
+
+/**
+ * The words and score on each review's user_score row, read by key. Never a join: Crate hash-joins the whole of
+ * user_score for one (docs/benchmarks/social-api-2026-10.md). `scored` keeps only reviews whose score row exists.
+ */
+export async function withScores(rows: ReviewRow[], scored = false): Promise<ReviewWithText[]> {
+	if (!rows.length) return []
+	const scores = await query<{
+		user_id: string
+		media_type: MediaType
+		tmdb_id: number
+		score: number | null
+		review: string | null
+	}>(
+		"SELECT user_id, media_type, tmdb_id, score, review FROM doc.user_score WHERE user_id = ANY(?) AND tmdb_id = ANY(?) LIMIT 100000",
+		args([[...new Set(rows.map((r) => r.user_id))], [...new Set(rows.map((r) => r.tmdb_id))]]),
+	)
+	const byKey = new Map(scores.map((s) => [scoreKey(s.user_id, s.media_type, s.tmdb_id), s]))
+	const out: ReviewWithText[] = []
+	for (const row of rows) {
+		const score = byKey.get(scoreKey(row.user_id, row.media_type, row.tmdb_id))
+		if (scored && !score) continue
+		out.push({ ...row, review: score?.review ?? null, score: score?.score ?? null })
+	}
+	return out
+}
 
 export const repo = {
 	async getPost(id: string): Promise<PostRow | null> {
@@ -140,10 +168,11 @@ export const repo = {
 		mediaType: MediaType,
 		tmdbId: number,
 	): Promise<ReviewWithText | null> {
-		const [row] = await query<ReviewWithText>(
-			`SELECT ${REVIEW_COLUMNS}, s.review, s.score FROM doc.talk_review r LEFT JOIN doc.user_score s ON s.user_id = r.user_id AND s.media_type = r.media_type AND s.tmdb_id = r.tmdb_id WHERE r.user_id = ? AND r.media_type = ? AND r.tmdb_id = ?`,
+		const rows = await query<ReviewRow>(
+			`SELECT ${REVIEW_COLUMNS} FROM doc.talk_review WHERE user_id = ? AND media_type = ? AND tmdb_id = ?`,
 			[userId, mediaType, tmdbId],
 		)
+		const [row] = await withScores(rows)
 		return row ?? null
 	},
 
@@ -160,7 +189,7 @@ export const repo = {
 	},
 
 	async putReview(row: ReviewRow) {
-		const columns = REVIEW_COLUMNS.replace(/r\./g, "")
+		const columns = REVIEW_COLUMNS
 		const names = columns.split(", ")
 		await execute(
 			`INSERT INTO doc.talk_review (${columns}) VALUES (${names.map(() => "?").join(", ")}) ON CONFLICT (user_id, media_type, tmdb_id) DO UPDATE SET ${names
@@ -195,18 +224,18 @@ export const repo = {
 				"SELECT id, body FROM doc.talk_post WHERE user_id = ? AND created_at >= ? AND deleted_at IS NULL AND state NOT IN ('pending', 'private') LIMIT 200",
 				args([userId, new Date(since)]),
 			),
-			query<{ media_type: MediaType; tmdb_id: number; body: string }>(
-				"SELECT r.media_type, r.tmdb_id, s.review AS body FROM doc.talk_review r JOIN doc.user_score s ON s.user_id = r.user_id AND s.media_type = r.media_type AND s.tmdb_id = r.tmdb_id WHERE r.user_id = ? AND coalesce(r.edited_at, r.published_at, r.created_at) >= ? AND r.deleted_at IS NULL LIMIT 200",
+			query<ReviewRow>(
+				`SELECT ${REVIEW_COLUMNS} FROM doc.talk_review WHERE user_id = ? AND coalesce(edited_at, published_at, created_at) >= ? AND deleted_at IS NULL LIMIT 200`,
 				args([userId, new Date(since)]),
-			),
+			).then((rows) => withScores(rows, true)),
 		])
 		return [
 			...posts.map((row) => ({ key: `post:${row.id}`, body: row.body })),
 			...reviews
-				.filter((row) => row.body)
+				.filter((row) => row.review)
 				.map((row) => ({
 					key: `review:${userId}:${row.media_type}:${row.tmdb_id}`,
-					body: row.body,
+					body: row.review!,
 				})),
 		]
 	},
@@ -324,25 +353,34 @@ export const repo = {
 			query<PostRow>(
 				`SELECT ${POST_COLUMNS} FROM doc.talk_post WHERE state = 'held' AND hidden_by IN ('check', 'shout') AND deleted_at IS NULL LIMIT 200`,
 			),
-			query<ReviewWithText>(
-				`SELECT ${REVIEW_COLUMNS}, s.review, s.score FROM doc.talk_review r JOIN doc.user_score s ON s.user_id = r.user_id AND s.media_type = r.media_type AND s.tmdb_id = r.tmdb_id WHERE r.state = 'held' AND r.hidden_by = 'check' AND r.deleted_at IS NULL LIMIT 200`,
-			),
+			query<ReviewRow>(
+				`SELECT ${REVIEW_COLUMNS} FROM doc.talk_review WHERE state = 'held' AND hidden_by = 'check' AND deleted_at IS NULL LIMIT 200`,
+			).then((rows) => withScores(rows, true)),
 		])
 		return { posts, reviews }
 	},
 
 	/** Reviews on scores that have no Talk row yet: the four web reviews at launch, and imports since. */
 	async reviewsWithoutRow(userId?: string) {
-		return query<{
+		const words = await query<{
 			user_id: string
 			media_type: MediaType
 			tmdb_id: number
 			review: string
 			updated_at: number | null
 		}>(
-			`SELECT s.user_id, s.media_type, s.tmdb_id, s.review, s.updated_at FROM doc.user_score s WHERE ${userId ? "s.user_id = ? AND " : ""}s.review IS NOT NULL AND s.review <> '' AND NOT EXISTS (SELECT 1 FROM doc.talk_review r WHERE r.user_id = s.user_id AND r.media_type = s.media_type AND r.tmdb_id = s.tmdb_id) LIMIT 5000`,
+			`SELECT user_id, media_type, tmdb_id, review, updated_at FROM doc.user_score WHERE ${userId ? "user_id = ? AND " : ""}review IS NOT NULL AND review <> '' LIMIT 20000`,
 			userId ? [userId] : [],
 		)
+		if (!words.length) return words
+		const rows = await query<{ user_id: string; media_type: MediaType; tmdb_id: number }>(
+			"SELECT user_id, media_type, tmdb_id FROM doc.talk_review WHERE user_id = ANY(?) LIMIT 100000",
+			args([[...new Set(words.map((w) => w.user_id))]]),
+		)
+		const claimed = new Set(rows.map((r) => scoreKey(r.user_id, r.media_type, r.tmdb_id)))
+		return words
+			.filter((w) => !claimed.has(scoreKey(w.user_id, w.media_type, w.tmdb_id)))
+			.slice(0, 5000)
 	},
 
 	/** Which of these members ever had a review row in an import (Letterboxd, CSV, Watcharr): their reviews wait. */
@@ -357,10 +395,11 @@ export const repo = {
 
 	/** A member's reviews for their profile: live ones for everyone, every state for the member themself. */
 	async memberReviews(userId: string, own: boolean, limit: number) {
-		return query<ReviewWithText>(
-			`SELECT ${REVIEW_COLUMNS}, s.review, s.score FROM doc.talk_review r JOIN doc.user_score s ON s.user_id = r.user_id AND s.media_type = r.media_type AND s.tmdb_id = r.tmdb_id WHERE r.user_id = ? AND r.deleted_at IS NULL AND s.review IS NOT NULL AND ${own ? "r.state IN ('live', 'held', 'hidden', 'pending', 'private')" : "r.state = 'live'"} ORDER BY coalesce(r.published_at, r.created_at) DESC LIMIT ?`,
-			[userId, limit],
+		const rows = await query<ReviewRow>(
+			`SELECT ${REVIEW_COLUMNS} FROM doc.talk_review WHERE user_id = ? AND deleted_at IS NULL AND ${own ? "state IN ('live', 'held', 'hidden', 'pending', 'private')" : "state = 'live'"} ORDER BY coalesce(published_at, created_at) DESC LIMIT 1000`,
+			[userId],
 		)
+		return (await withScores(rows, true)).filter((r) => r.review).slice(0, limit)
 	},
 
 	async titleCards(keys: { mediaType: MediaType; tmdbId: number }[]) {
@@ -388,10 +427,11 @@ export const repo = {
 	},
 
 	async pendingReviews(userId: string) {
-		return query<ReviewWithText>(
-			`SELECT ${REVIEW_COLUMNS}, s.review, s.score FROM doc.talk_review r JOIN doc.user_score s ON s.user_id = r.user_id AND s.media_type = r.media_type AND s.tmdb_id = r.tmdb_id WHERE r.user_id = ? AND r.state = 'pending' AND r.deleted_at IS NULL LIMIT 5000`,
+		const rows = await query<ReviewRow>(
+			`SELECT ${REVIEW_COLUMNS} FROM doc.talk_review WHERE user_id = ? AND state = 'pending' AND deleted_at IS NULL LIMIT 5000`,
 			[userId],
 		)
+		return withScores(rows, true)
 	},
 
 	/** The member's imported comments still waiting for Publish or Keep private (Q96). */

@@ -28,7 +28,7 @@ import { getMovieTracking, getShowTracking } from "~/server/tracking.server"
 import { cached } from "~/utils/cache"
 import { query } from "~/utils/crate"
 import { REPLIES_KEY } from "./store.server"
-import { type ReviewWithText, repo } from "./repo.server"
+import { type ReviewRow, type ReviewWithText, repo, withScores } from "./repo.server"
 
 export type TalkPlace =
 	| { mediaType: MediaType; tmdbId: number; episodeTmdbId?: number | null }
@@ -73,9 +73,12 @@ async function placeRows(place: TalkPlace) {
 	const reviews =
 		"listId" in place || place.episodeTmdbId
 			? []
-			: await query<ReviewWithText>(
-					`SELECT r.user_id, r.media_type, r.tmdb_id, r.published_at, r.spoiler, r.state, r.source, r.check_result, r.written_at, r.created_at, r.edited_at, r.deleted_at, r.hidden_by, s.review, s.score FROM doc.talk_review r JOIN doc.user_score s ON s.user_id = r.user_id AND s.media_type = r.media_type AND s.tmdb_id = r.tmdb_id WHERE r.media_type = ? AND r.tmdb_id = ? AND r.state IN ('live', 'held', 'hidden') LIMIT 20000`,
-					[place.mediaType, place.tmdbId],
+			: await withScores(
+					await query<ReviewRow>(
+						`SELECT user_id, media_type, tmdb_id, published_at, spoiler, state, source, check_result, written_at, created_at, edited_at, deleted_at, hidden_at, hidden_by FROM doc.talk_review WHERE media_type = ? AND tmdb_id = ? AND state IN ('live', 'held', 'hidden') LIMIT 20000`,
+						[place.mediaType, place.tmdbId],
+					),
+					true,
 				)
 	// The author's score for the title or episode on each comment ("if they have one", section 1).
 	const scores =
