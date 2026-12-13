@@ -4,6 +4,9 @@ export interface Change {
 	id: number
 	at: number
 	source: string
+	surface?: string
+	app?: string
+	delivered?: string[]
 	score?: number | null
 	previous?: number | null
 	part?: string
@@ -15,7 +18,9 @@ export interface Change {
 	season?: number | null
 	imported?: boolean
 	token?: string
-	kind?: "mark" | "transition" | "open" | "feature" | "fix"
+	kind?: "mark" | "transition" | "open" | "feature" | "fix" | "call"
+	gem?: boolean
+	room?: import("./rooms.ts").RoomEvidence
 	fix?: string
 	zone?: string
 	country?: string
@@ -51,7 +56,7 @@ export const receipt = (r: Change) =>
 		r.id,
 		r.part,
 		r.watch,
-		r.token ?? r.at,
+		r.source === "history-press" ? [r.token, r.at] : (r.token ?? r.at),
 		r.score,
 		...(r.kind ? [r.kind, r.added] : []),
 	])
@@ -75,6 +80,11 @@ export function bulkMinutes(rows: { id: string; at: number; score?: number | nul
 
 /** Apply to the complete minute before releasing any public events. Include score-owned watches. */
 export function classify(rows: Change[]) {
+	rows = rows.map((r) =>
+		["library_batch", "mcp_batch", "bulk", "import"].includes(r.source)
+			? { ...r, imported: true }
+			: r,
+	)
 	const bulk = bulkMinutes(
 		rows
 			.filter((r) => !r.watch && !r.imported && r.source !== "undo")

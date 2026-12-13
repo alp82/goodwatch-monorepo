@@ -1,3 +1,4 @@
+import { record as recordHistory } from "../badges/record.server.ts"
 import { PROFILE_HEADER } from "../../../packages/yepwatch-contracts/proposal.ts"
 import { profileAnswersSchema, ProfileConflict } from "./proposal-taste-profile.ts"
 import { timed, timedSync, withServerTiming } from "./server-timing.ts"
@@ -525,6 +526,26 @@ export function createProposalHandler(service: ProposalService, options: HttpOpt
 					const session = keepSession(result.session, result.changed)
 					return reply({ ...result.status, ...(session ? { session } : {}) })
 				}
+				if (request.method === "POST" && url.pathname === paths.accountHome) {
+					originCheck(!nativeRequest())
+					const a = (await account(true))!
+					const { decision } = parse(
+						z.object({ decision: z.string().min(1).max(300) }).strict(),
+						await body(request),
+					)
+					if ((await service.accounts.history(a.userId)).some((d) => d.id === decision))
+						await recordHistory(a.userId, [
+							{
+								source: "history-press",
+								kind: "open",
+								type: "member",
+								id: 0,
+								at: Date.now(),
+								token: decision,
+							},
+						])
+					return reply({ ok: true })
+				}
 				if (request.method === "GET" && url.pathname === paths.accountHome) {
 					const a = (await account(true))!
 					return reply(await service.accountHome(a))
@@ -866,6 +887,22 @@ export function createProposalHandler(service: ProposalService, options: HttpOpt
 						)
 							snapshot = await service.read(id, actor)
 						snapshot.own.member = member
+					}
+					if (nativeRequest() && snapshot.shared.decision) {
+						const signedIn = await account(false, true)
+						if (signedIn) {
+							const d = snapshot.shared.decision
+							await recordHistory(signedIn.userId, [
+								{
+									kind: "feature",
+									type: "member",
+									id: 0,
+									source: "yep-native",
+									token: [id, snapshot.shared.generation, d.decidedAt].join(":"),
+									at: d.decidedAt,
+								},
+							])
+						}
 					}
 					// `known`: the shared revision the asking phone already holds (it reads after each live update for its own
 					// part). Still current: only the own part goes back, a few hundred bytes instead of the whole room again.

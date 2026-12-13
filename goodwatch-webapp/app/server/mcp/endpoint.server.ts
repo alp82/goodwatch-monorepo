@@ -16,18 +16,10 @@ import { describeRpc } from "./rpc-log.ts"
 import { createToolServer, readToolNames } from "./tools.server.ts"
 import { isWriteCall, writeItemCount, writeToolNames } from "./write-names.ts"
 
-const knownTools: ReadonlySet<string> = new Set([
-	...readToolNames,
-	...writeToolNames,
-])
+const knownTools: ReadonlySet<string> = new Set([...readToolNames, ...writeToolNames])
 
 interface Limiter {
-	take(
-		name: string,
-		member: string,
-		windows: RateWindow[],
-		cost?: number,
-	): Promise<RateVerdict>
+	take(name: string, member: string, windows: RateWindow[], cost?: number): Promise<RateVerdict>
 }
 
 /**
@@ -74,10 +66,7 @@ export function createReadMcpHandler(
 	async function handle(request: Request): Promise<Response> {
 		if (resource) {
 			const origin = request.headers.get("Origin")
-			if (
-				!isAddressedTo(request, resource) ||
-				(origin && origin !== new URL(resource).origin)
-			)
+			if (!isAddressedTo(request, resource) || (origin && origin !== new URL(resource).origin))
 				return new Response("Origin rejected", { status: 403 })
 		}
 		let auth: Awaited<ReturnType<typeof verifyBearerToken>>
@@ -95,16 +84,14 @@ export function createReadMcpHandler(
 						: authOptions.requiredScopes,
 			})
 		}
-		if (!resource)
-			return new Response("MCP resource is not configured", { status: 503 })
+		if (!resource) return new Response("MCP resource is not configured", { status: 503 })
 		const userId = auth.extra?.userId
 		if (typeof userId !== "string" || !userId.trim())
 			return new Response("Missing member subject", { status: 403 })
 		let body: unknown = null
 		if (request.method === "POST") {
 			const read = await readRequestBody(request.clone())
-			if (read.tooLarge)
-				return Response.json({ error: "request_too_large" }, { status: 413 })
+			if (read.tooLarge) return Response.json({ error: "request_too_large" }, { status: 413 })
 			try {
 				body = JSON.parse(read.text)
 			} catch {
@@ -128,24 +115,19 @@ export function createReadMcpHandler(
 			(Array.isArray(body) ? body : [body]).some(isWriteCall)
 		) {
 			return bearerAuthChallengeResponse(
-				new OAuthError(
-					"insufficient_scope",
-					"This operation requires mcp:write",
-				),
+				new OAuthError("insufficient_scope", "This operation requires mcp:write"),
 				{
 					requiredScopes: ["mcp:read", "mcp:write"],
 					resourceMetadataUrl: auth.resourceMetadataUrl,
 				},
 			)
 		}
-		const limiter =
-			options.limiter ?? (await import("../rate-limit.server.ts")).rateLimiter
+		const limiter = options.limiter ?? (await import("../rate-limit.server.ts")).rateLimiter
 		const verdict = await limiter.take("mcp-read", userId, [
 			{ limit: 60, seconds: 60 },
 			{ limit: 1000, seconds: 3600 },
 		])
-		if (!verdict.allowed)
-			return tooMany(verdict.retryAfterSeconds, { error: "rate_limited" })
+		if (!verdict.allowed) return tooMany(verdict.retryAfterSeconds, { error: "rate_limited" })
 		const writes = writeItemCount(body, MAX_BATCH_ITEMS)
 		// Batches of one member run one at a time per request: each judges its items against the data it read first.
 		if (writes.batches > 1 || writes.count > WRITE_ITEM_WINDOWS[0].limit)
@@ -162,12 +144,7 @@ export function createReadMcpHandler(
 				{ status: 400 },
 			)
 		if (writes.count) {
-			const budget = await limiter.take(
-				"mcp-write-items",
-				userId,
-				WRITE_ITEM_WINDOWS,
-				writes.count,
-			)
+			const budget = await limiter.take("mcp-write-items", userId, WRITE_ITEM_WINDOWS, writes.count)
 			if (!budget.allowed)
 				return tooMany(budget.retryAfterSeconds, {
 					error: "rate_limited",
@@ -182,6 +159,8 @@ export function createReadMcpHandler(
 					new URL(resource).origin,
 					auth.scopes.includes("mcp:write"),
 					options.rankedSearch,
+					undefined,
+					typeof auth.extra?.appKey === "string" ? auth.extra.appKey : undefined,
 				),
 			{ legacy: "stateless" },
 		)

@@ -1,3 +1,4 @@
+import { badgeSurface } from "~/server/badges/record.server"
 import { type ActionFunctionArgs, json } from "@remix-run/node"
 import { SCORE_BATCH_MAX } from "~/domain/my-scores"
 import { type Score, updateScores } from "~/server/scores.server"
@@ -65,6 +66,8 @@ export async function action({ request }: ActionFunctionArgs) {
 			results[at] = { tmdb_id: item.tmdb_id, media_type: item.media_type, status }
 		}
 	}
-	await Promise.all(Array.from({ length: Math.min(AT_ONCE, items.length) }, worker))
+	await badgeSurface.run("bulk", () =>
+		Promise.all(Array.from({ length: Math.min(AT_ONCE, items.length) }, worker)),
+	)
 	return json({ results }, { headers })
 }

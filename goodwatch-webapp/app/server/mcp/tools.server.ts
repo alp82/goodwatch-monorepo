@@ -1,3 +1,5 @@
+import { deliver } from "../badges/ai.ts"
+import { record } from "../badges/record.server.ts"
 import { SIMILAR_TASTE_NAME } from "../../domain/profile.ts"
 import { member } from "../../domain/member-paths.ts"
 import { getCachedProfileByUserId } from "../share-lists/view.server"
@@ -299,6 +301,7 @@ export function createToolServer(
 	rankedSearch?: RankedSearch,
 	/** Tests only: replaces the taste and display enrichment. */
 	enrich?: EnrichTitleResults,
+	app?: string,
 ) {
 	const server = new McpServer(mcpServerInfo, {
 		instructions: resultFacts,
@@ -376,6 +379,7 @@ export function createToolServer(
 				const profile = ["get_library", "get_taste", "get_similar_taste"].includes(tool.name)
 					? await getCachedProfileByUserId(userId).catch(() => null)
 					: null
+				if (app && outcome === "ok") await record(userId, deliver(tool.name, data, app, Date.now()))
 				data = withPageLink(origin, tool.name, args, data, member(profile?.handle ?? null))
 				return {
 					content: [{ type: "text", text: JSON.stringify(data) }],

@@ -1,3 +1,4 @@
+import { publishDecision } from "../badges/rooms.ts"
 import { PosterPreviews } from "./proposal-poster-preview.ts"
 import { initializeIns, setIn } from "./proposal-matches-in.ts"
 import { ideasForServiceReread } from "./proposal-redesign.ts"
@@ -2488,6 +2489,7 @@ export class ProposalService {
 			if (room.expiresAt > this.now() && !(await options.published))
 				await this.announce(this.committedEvent(room))
 			// After the announcement: phones never wait for the profile store to hear a decision.
+			if (room.decision) await publishDecision(room)
 			await this.profiles?.recordDecision(room).catch(() => {})
 			if (options.yieldToQueued && this.writes.has(id)) return stored
 			await this.repository.acknowledge(id, room.revision)

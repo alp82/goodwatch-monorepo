@@ -1,42 +1,19 @@
-import {
-	themeChoices,
-	styleChoices,
-	releasedChoices,
-} from "./filter-options.ts"
+import { record } from "../badges/record.server.ts"
+import { discordPick } from "../badges/discord.ts"
+import { themeChoices, styleChoices, releasedChoices } from "./filter-options.ts"
 import { CARD_COUNTRIES } from "./cards.ts"
 import { readingLine } from "./search-reading.ts"
 import type { ReadingChip } from "../combined-search/reading-retrieval.server.ts"
 import { guestWatchPick } from "./watch-picks.server.ts"
-import {
-	anotherId,
-	parseAnotherId,
-	watchOptions,
-	type WatchOptions,
-} from "./watch-id.ts"
+import { anotherId, parseAnotherId, watchOptions, type WatchOptions } from "./watch-id.ts"
 import { watchCard, nextCard, type NextEpisode } from "./watch-cards.ts"
-import {
-	linkPrompt,
-	memberNote,
-	ratePicker,
-	writeConfirmation,
-} from "./member-cards.ts"
+import { linkPrompt, memberNote, ratePicker, writeConfirmation } from "./member-cards.ts"
 import { discordWrite } from "./writes.server.ts"
-import {
-	isProfileCardChoice,
-	profileReply,
-	type MemberProfile,
-} from "./profile-cards.ts"
+import { isProfileCardChoice, profileReply, type MemberProfile } from "./profile-cards.ts"
 import { parseUndoId } from "./custom-id.ts"
-import {
-	handleTogether,
-	type TogetherDependencies,
-} from "./together/handler.server.ts"
+import { handleTogether, type TogetherDependencies } from "./together/handler.server.ts"
 import { appOrigin } from "./oauth.server.ts"
-import {
-	cachedTitleRead,
-	valkeyTitleStore,
-	type CacheStore,
-} from "./title-cache.server.ts"
+import { cachedTitleRead, valkeyTitleStore, type CacheStore } from "./title-cache.server.ts"
 import { commands } from "./commands.ts"
 import {
 	retryEntry,
@@ -167,12 +144,7 @@ export interface Dependencies extends PlaceDependencies {
 	countries?: () => Promise<{ code: string; name: string }[]>
 	read: typeof readGuestTool
 	take: (user: string) => Promise<RateVerdict>
-	edit: (
-		app: string,
-		token: string,
-		body: unknown,
-		signal?: AbortSignal,
-	) => Promise<void>
+	edit: (app: string, token: string, body: unknown, signal?: AbortSignal) => Promise<void>
 	log: (line: string) => void
 	guestPick?: typeof guestWatchPick
 	hot?: () => Promise<HotTitle[]>
@@ -197,15 +169,13 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 	write: discordWrite,
 	storeLinkMessage: async (app, token) =>
 		(await import("./link-message.server.ts")).storeLinkMessage(app, token),
-	memberHandle: async (id) =>
-		(await import("./link-message.server.ts")).memberHandle(id),
+	memberHandle: async (id) => (await import("./link-message.server.ts")).memberHandle(id),
 	memberProfile: async (id) => {
-		const [{ getProfileByUserId }, { getUserSettings }, { parseVisibility }] =
-			await Promise.all([
-				import("../share-lists/view.server.ts"),
-				import("../user-settings.server.ts"),
-				import("../../domain/profile.ts"),
-			])
+		const [{ getProfileByUserId }, { getUserSettings }, { parseVisibility }] = await Promise.all([
+			import("../share-lists/view.server.ts"),
+			import("../user-settings.server.ts"),
+			import("../../domain/profile.ts"),
+		])
 		// Uncached, so a handle claimed a moment ago counts.
 		const [profile, settings] = await Promise.all([
 			getProfileByUserId(id),
@@ -223,56 +193,42 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 		}
 	},
 	together: {},
-	linkedUser: async (id) =>
-		(await import("./link.server.ts")).getLinkedUserId(id),
+	linkedUser: async (id) => (await import("./link.server.ts")).getLinkedUserId(id),
 	unlink: async (target) => (await import("./link.server.ts")).unlink(target),
 	memberRead: async (userId, name, args) => {
-		const data = await (await import("../mcp/data.server.ts")).readMemberTool(
-			userId,
-			appOrigin(),
-			name,
-			args,
-		)
+		const data = await (
+			await import("../mcp/data.server.ts")
+		).readMemberTool(userId, appOrigin(), name, args)
 		return name === "get_title"
-			? (await import("../mcp/title-results.server.ts")).enrichTitleResults(
-					userId,
-					data,
-					{ posters: true },
-				)
+			? (await import("../mcp/title-results.server.ts")).enrichTitleResults(userId, data, {
+					posters: true,
+				})
 			: data
 	},
-	getGuild: async (id) =>
-		(await import("./guild.server.ts")).getGuildSettings(id),
-	saveGuild: async (settings) =>
-		(await import("./guild.server.ts")).saveGuildSettings(settings),
+	getGuild: async (id) => (await import("./guild.server.ts")).getGuildSettings(id),
+	saveGuild: async (settings) => (await import("./guild.server.ts")).saveGuildSettings(settings),
 	guildAvailable: guildSettingsAvailable,
-	countries: async () =>
-		(await import("../countries.server.ts")).getCountries({}),
-	read: async (...args) =>
-		(await import("../mcp/guest.server.ts")).readGuestTool(...args),
-	take: async (user) =>
-		(await import("./limits.server.ts")).takeDiscordLimit(user),
+	countries: async () => (await import("../countries.server.ts")).getCountries({}),
+	read: async (...args) => (await import("../mcp/guest.server.ts")).readGuestTool(...args),
+	take: async (user) => (await import("./limits.server.ts")).takeDiscordLimit(user),
 	edit: (...args) => discordRest().editOriginal(...args),
 	log: (line) => console.info(line),
 	hot: async () =>
 		hotTitles(
 			await (
 				await import("../talked-about-now/start-row.server.ts")
-			).getHotOnSocials().catch(() => null),
+			)
+				.getHotOnSocials()
+				.catch(() => null),
 		),
 	searchTitles: async (query, user, onReading) =>
 		(await import("./search.server.ts")).searchTitles(query, user, {
 			onReading,
 		}),
-	displays: async (ids) =>
-		(await import("./search.server.ts")).titleDisplays(ids),
+	displays: async (ids) => (await import("./search.server.ts")).titleDisplays(ids),
 	saveState: async (state, forceStore) =>
-		(await import("./discover-state.server.ts")).saveDiscoverState(
-			state,
-			forceStore,
-		),
-	loadState: async (key) =>
-		(await import("./discover-state.server.ts")).loadDiscoverState(key),
+		(await import("./discover-state.server.ts")).saveDiscoverState(state, forceStore),
+	loadState: async (key) => (await import("./discover-state.server.ts")).loadDiscoverState(key),
 	emojis: async () => (await import("./emoji.server.ts")).applicationEmojiIds(),
 	titleStore: valkeyTitleStore,
 	retryStore: valkeyRetryStore,
@@ -281,11 +237,7 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 export const HOT_TITLES = 12
 
 const tmdbImage = (path: string | null | undefined, size: string) =>
-	path
-		? /^https?:\/\//.test(path)
-			? path
-			: `https://image.tmdb.org/t/p/${size}${path}`
-		: null
+	path ? (/^https?:\/\//.test(path) ? path : `https://image.tmdb.org/t/p/${size}${path}`) : null
 
 const PLATFORMS: Record<string, string> = {
 	youtube: "YouTube",
@@ -298,9 +250,7 @@ export function hotPost(item: TalkedItem): HotPost {
 	const image = item.image
 		? /^https?:\/\//.test(item.image)
 			? item.image
-			: `https://goodwatch.app${item.image.startsWith("/") ? "" : "/"}${
-					item.image
-				}`
+			: `https://goodwatch.app${item.image.startsWith("/") ? "" : "/"}${item.image}`
 		: item.video
 			? `https://i.ytimg.com/vi/${item.video}/hqdefault.jpg`
 			: null
@@ -308,15 +258,8 @@ export function hotPost(item: TalkedItem): HotPost {
 		url: item.url,
 		author: item.author,
 		platform:
-			item.source === "rss"
-				? item.publisher || "the web"
-				: (PLATFORMS[item.source] ?? item.source),
-		kind:
-			item.source === "youtube"
-				? "video"
-				: item.source === "rss"
-					? "article"
-					: "post",
+			item.source === "rss" ? item.publisher || "the web" : (PLATFORMS[item.source] ?? item.source),
+		kind: item.source === "youtube" ? "video" : item.source === "rss" ? "article" : "post",
 		text: item.text,
 		image,
 		at: item.at,
@@ -339,9 +282,7 @@ export function hotTitles(row: Pick<TalkedRow, "titles"> | null): HotTitle[] {
 }
 const moodNames = new Map(
 	(
-		commands
-			.find((c) => c.name === "discover")
-			?.options.find((o) => o.name === "mood") as
+		commands.find((c) => c.name === "discover")?.options.find((o) => o.name === "mood") as
 			| { choices?: { name: string; value: string }[] }
 			| undefined
 	)?.choices?.map((c) => [c.value, c.name]) ?? [],
@@ -356,40 +297,19 @@ const sortNames: Record<string, string> = {
 /** "Cozy movies", "Comedy shows", "Movies and shows". */
 export function discoverHeading(args: DiscoverState["args"]) {
 	const kind =
-		args.type === "movie"
-			? "movies"
-			: args.type === "show"
-				? "shows"
-				: "movies and shows"
-	const lead = args.moods?.[0]
-		? (moodNames.get(args.moods[0]) ?? null)
-		: (args.genres?.[0] ?? null)
+		args.type === "movie" ? "movies" : args.type === "show" ? "shows" : "movies and shows"
+	const lead = args.moods?.[0] ? (moodNames.get(args.moods[0]) ?? null) : (args.genres?.[0] ?? null)
 	const heading = lead ? `${lead} ${kind}` : kind
-	const labels = (
-		choices: { value: string; name: string }[],
-		values?: string[],
-	) =>
-		values
-			?.map((value) => choices.find((c) => c.value === value)?.name)
-			.filter(Boolean) ?? []
+	const labels = (choices: { value: string; name: string }[], values?: string[]) =>
+		values?.map((value) => choices.find((c) => c.value === value)?.name).filter(Boolean) ?? []
 	const details = [
 		...labels(themeChoices, args.themes),
 		...labels(styleChoices, args.styles),
-		...(args.released && args.released !== "any"
-			? labels(releasedChoices, [args.released])
-			: []),
+		...(args.released && args.released !== "any" ? labels(releasedChoices, [args.released]) : []),
 		...(args.minimum_score ? [`GoodWatch ${args.minimum_score}+`] : []),
-		...(args.anime === "only"
-			? ["Only anime"]
-			: args.anime === "none"
-				? ["No anime"]
-				: []),
-		...(args.max_runtime !== undefined
-			? [`Under ${args.max_runtime + 1} min`]
-			: []),
-		...(args.min_runtime !== undefined
-			? [`${args.min_runtime} min or more`]
-			: []),
+		...(args.anime === "only" ? ["Only anime"] : args.anime === "none" ? ["No anime"] : []),
+		...(args.max_runtime !== undefined ? [`Under ${args.max_runtime + 1} min`] : []),
+		...(args.min_runtime !== undefined ? [`${args.min_runtime} min or more`] : []),
 	]
 	return (
 		heading[0].toUpperCase() +
@@ -404,25 +324,31 @@ export async function routeInteraction(
 	 * replaces the error card in place. */
 	internal: { retrying?: boolean } = {},
 ): Promise<{ type: number; data?: unknown }> {
-    if (interaction.type === 3 && interaction.data?.custom_id?.startsWith("feedback:")) {
-        const { feedbackStaff } = await import("../feedback/corrections.ts")
-        const user = interaction.member?.user?.id ?? interaction.user?.id
-        if (!feedbackStaff(user,interaction.member?.roles)) return {type:4,data:{content:"Staff only.",flags:64}}
-        return defer(async () => {
-            const { reviewInteraction } = await import("../feedback/review.server.ts")
-            const { correctionStore } = await import("../feedback/correction-runtime.server.ts")
-            const result = await reviewInteraction(interaction,{decide: correctionStore.decide})
-            return result.type === 7 ? textCard("Correction updated.") : textCard((result.data as {content:string}).content)
-        }, body => (overrides.edit ?? defaults.edit)(interaction.application_id!,interaction.token!,body), () => {}, {ephemeral:true})
-    }
+	if (interaction.type === 3 && interaction.data?.custom_id?.startsWith("feedback:")) {
+		const { feedbackStaff } = await import("../feedback/corrections.ts")
+		const user = interaction.member?.user?.id ?? interaction.user?.id
+		if (!feedbackStaff(user, interaction.member?.roles))
+			return { type: 4, data: { content: "Staff only.", flags: 64 } }
+		return defer(
+			async () => {
+				const { reviewInteraction } = await import("../feedback/review.server.ts")
+				const { correctionStore } = await import("../feedback/correction-runtime.server.ts")
+				const result = await reviewInteraction(interaction, { decide: correctionStore.decide })
+				return result.type === 7
+					? textCard("Correction updated.")
+					: textCard((result.data as { content: string }).content)
+			},
+			(body) =>
+				(overrides.edit ?? defaults.edit)(interaction.application_id!, interaction.token!, body),
+			() => {},
+			{ ephemeral: true },
+		)
+	}
 	const deps = { ...defaults, ...overrides }
 	const start = Date.now()
 	let logged = false
 	let memberId: string | null = null
-	const customId =
-		typeof interaction.data?.custom_id === "string"
-			? interaction.data.custom_id
-			: ""
+	const customId = typeof interaction.data?.custom_id === "string" ? interaction.data.custom_id : ""
 	const another = parseAnotherId(customId)
 	const parsed = parseCustomId(customId),
 		list = parseListId(customId),
@@ -431,6 +357,23 @@ export async function routeInteraction(
 	const finish = (outcome: string) => {
 		if (logged) return
 		logged = true
+		if (
+			outcome === "ok" &&
+			memberId &&
+			interaction.id &&
+			interaction.guild_id &&
+			(interaction.type === 2 || interaction.type === 3)
+		)
+			void record(memberId, [
+				{
+					kind: "feature",
+					source: "discord-use",
+					type: interaction.guild_id,
+					id: 0,
+					token: interaction.id,
+					at: start,
+				},
+			]).catch(() => {})
 		deps.log(
 			`DISCORD interaction: ${JSON.stringify({
 				kind: interaction.type,
@@ -460,15 +403,9 @@ export async function routeInteraction(
 		)
 	}
 	/** The type 7 answer for a press that updates its own message, or null when the message carries nothing to show. */
-	const loading = (line: string) =>
-		loadingMessage(interaction.message?.components, line)
+	const loading = (line: string) => loadingMessage(interaction.message?.components, line)
 	const pressed = (fallback = "") =>
-		pressedName(
-			interaction.message?.components ?? [],
-			customId,
-			interaction.data?.values,
-			fallback,
-		)
+		pressedName(interaction.message?.components ?? [], customId, interaction.data?.values, fallback)
 	const reply = (data: unknown, outcome = "ok", type = 4) => {
 		finish(outcome)
 		return { type, data }
@@ -515,8 +452,7 @@ export async function routeInteraction(
 		const member = await within(
 			(async () => {
 				const id = discordId ? await deps.linkedUser(discordId) : null
-				const settings =
-					id && !share ? await deps.memberRead(id, "get_settings", {}) : null
+				const settings = id && !share ? await deps.memberRead(id, "get_settings", {}) : null
 				return {
 					id,
 					place:
@@ -535,8 +471,7 @@ export async function routeInteraction(
 			memberId: member?.id ?? null,
 			viewer: await resolveViewerPlace(interaction, {
 				...deps,
-				resolveMemberPlace:
-					deps.resolveMemberPlace ?? (async () => member?.place ?? null),
+				resolveMemberPlace: deps.resolveMemberPlace ?? (async () => member?.place ?? null),
 			}),
 		}
 	}
@@ -548,29 +483,17 @@ export async function routeInteraction(
 	const allServices = () => !viewer.services?.length
 	const servicesNote = () =>
 		allServices() ? `Using every service in ${countryName(country)}` : undefined
-	const emojis = () =>
-		within(deps.emojis(), 300, {}).catch((): EmojiIds => ({}))
+	const emojis = () => within(deps.emojis(), 300, {}).catch((): EmojiIds => ({}))
 	const read = (
 		name: Parameters<typeof readGuestTool>[2],
 		args: Parameters<typeof readGuestTool>[3],
 	) => deps.read(viewer, "https://goodwatch.app", name, args)
-	const card = async (
-		id: string,
-		share = false,
-		back?: ListRef,
-		selectedCountry?: string,
-	) => {
+	const card = async (id: string, share = false, back?: ListRef, selectedCountry?: string) => {
 		// Read the displayed country without member fields; the member read fills the private block.
 		const personal = !share ? memberId : null
-		const guestPlace = selectedCountry
-			? { country: selectedCountry, services: [] }
-			: viewer
+		const guestPlace = selectedCountry ? { country: selectedCountry, services: [] } : viewer
 		const [mine, result] = await Promise.all([
-			personal
-				? deps
-						.memberRead(personal, "get_title", { title_id: id })
-						.catch(() => null)
-				: null,
+			personal ? deps.memberRead(personal, "get_title", { title_id: id }).catch(() => null) : null,
 			within(deps.titleStore(), 200, null)
 				.catch(() => null)
 				.then((store) =>
@@ -585,16 +508,15 @@ export async function routeInteraction(
 					),
 				),
 		])
-		if (!result.title)
-			return textCard("No matching title found. Try /search again.")
+		if (!result.title) return textCard("No matching title found. Try /search again.")
+		if (memberId && interaction.id && list?.action === "open" && back) {
+			const choice = discordPick(back.kind, id, interaction.guild_id, interaction.id, start)
+			if (choice) await record(memberId, [choice])
+		}
 		const memberTitle = mine?.title ? (mine.title as GuestTitle) : undefined
 		const searchState =
-			back?.kind === "search"
-				? await deps.loadState(back.key).catch(() => null)
-				: null
-		const reasons = searchState?.search?.titles.find(
-			(t) => t.id === id,
-		)?.reasons
+			back?.kind === "search" ? await deps.loadState(back.key).catch(() => null) : null
+		const reasons = searchState?.search?.titles.find((t) => t.id === id)?.reasons
 		// A private country switch changes availability only, preserving the pick's Another button,
 		// episode, member match and list navigation exactly as displayed.
 		if (
@@ -603,18 +525,13 @@ export async function routeInteraction(
 			interaction.message?.components &&
 			(interaction.message.flags ?? 0) & EPHEMERAL
 		) {
-			const replacement = streamLinks(
-				result.title as GuestTitle,
-				guestPlace.country,
-				{
-					emojis: await emojis(),
-					back,
-				},
-			)
+			const replacement = streamLinks(result.title as GuestTitle, guestPlace.country, {
+				emojis: await emojis(),
+				back,
+			})
 			const update = (components: Component[]): Component[] => {
 				const menu = components.findIndex(
-					(c) =>
-						c.type === 1 && c.components?.some((x) => x.custom_id === customId),
+					(c) => c.type === 1 && c.components?.some((x) => x.custom_id === customId),
 				)
 				let updated = components
 				if (menu >= 0) {
@@ -622,9 +539,7 @@ export async function routeInteraction(
 					while (
 						start > 0 &&
 						components[start - 1].type === 1 &&
-						components[start - 1].components?.every(
-							(c) => c.type === 2 && c.style === 5,
-						)
+						components[start - 1].components?.every((c) => c.type === 2 && c.style === 5)
 					)
 						start--
 					if (
@@ -634,44 +549,30 @@ export async function routeInteraction(
 						)
 					)
 						start--
-					updated = [
-						...components.slice(0, start),
-						...replacement,
-						...components.slice(menu + 1),
-					]
+					updated = [...components.slice(0, start), ...replacement, ...components.slice(menu + 1)]
 				}
 				return updated.map((c) => ({
 					...c,
 					...(c.components ? { components: update(c.components) } : {}),
-					...(c.custom_id ===
-						formatCustomId("share", id, back, parsed.country) ||
-					(typeof c.custom_id === "string" &&
-						c.custom_id.startsWith(`gw1:share:${id}`))
+					...(c.custom_id === formatCustomId("share", id, back, parsed.country) ||
+					(typeof c.custom_id === "string" && c.custom_id.startsWith(`gw1:share:${id}`))
 						? { custom_id: formatCustomId("share", id, back, selectedCountry) }
 						: {}),
 				}))
 			}
 			return message(update(interaction.message.components))
 		}
-		return titleCard(
-			{ ...(result.title as GuestTitle), reasons },
-			guestPlace.country,
-			{
-				share,
-				member: memberTitle ? ((mine?.member ?? {}) as MemberMarks) : undefined,
-				memberTitle,
-				emojis: await emojis(),
-				back,
-			},
-		)
+		return titleCard({ ...(result.title as GuestTitle), reasons }, guestPlace.country, {
+			share,
+			member: memberTitle ? ((mine?.member ?? {}) as MemberMarks) : undefined,
+			memberTitle,
+			emojis: await emojis(),
+			back,
+		})
 	}
 	/** Fills in posters and scores the read left out; the list stays as it is when that read fails. */
 	const withDisplays = async <T extends GuestTitle>(titles: T[]) => {
-		const found = await within(
-			deps.displays(titles.map((t) => t.id)),
-			1500,
-			null,
-		).catch(() => null)
+		const found = await within(deps.displays(titles.map((t) => t.id)), 1500, null).catch(() => null)
 		return found
 			? titles.map((t) => {
 					const d = found.get(t.id)
@@ -703,19 +604,12 @@ export async function routeInteraction(
 			episode = pick?.episode ?? null
 		} else id = await deps.guestPick(viewer, options)
 		if (!id || !isTitleId(id) || options.recent.includes(id))
-			return textCard(
-				"No more picks with these filters. Try /watch with another mood or type.",
-			)
+			return textCard("No more picks with these filters. Try /watch with another mood or type.")
 		const mine = memberId
-			? await deps
-					.memberRead(memberId, "get_title", { title_id: id })
-					.catch(() => null)
+			? await deps.memberRead(memberId, "get_title", { title_id: id }).catch(() => null)
 			: null
-		const result = mine?.title
-			? mine
-			: await read("get_title", { title_id: id })
-		if (!result.title)
-			return textCard("Could not load this pick. Try /watch again.")
+		const result = mine?.title ? mine : await read("get_title", { title_id: id })
+		if (!result.title) return textCard("Could not load this pick. Try /watch again.")
 		return watchCard(result.title as GuestTitle, country, {
 			another: anotherId(options, id),
 			origin: appOrigin(),
@@ -738,10 +632,7 @@ export async function routeInteraction(
 			next_episode?: NextEpisode | null
 		})[]
 		const episodes = rows
-			.filter(
-				(row) =>
-					["continue", "pick_up"].includes(row.group ?? "") && row.next_episode,
-			)
+			.filter((row) => ["continue", "pick_up"].includes(row.group ?? "") && row.next_episode)
 			.slice(0, 8)
 		const cards = episodes.map((row) => ({
 			title: row,
@@ -772,14 +663,9 @@ export async function routeInteraction(
 		const result = await read("get_person", { person_id: id, limit: 10 })
 		if (!result.person) return textCard("No matching person found.")
 		const found = result.person as GuestPerson
-		const [knownFor, ids] = await Promise.all([
-			withDisplays(found.known_for ?? []),
-			emojis(),
-		])
+		const [knownFor, ids] = await Promise.all([withDisplays(found.known_for ?? []), emojis()])
 		return personCard({ ...found, known_for: knownFor }, share, {
-			note: allServices()
-				? `Using every service in ${countryName(country)}`
-				: undefined,
+			note: allServices() ? `Using every service in ${countryName(country)}` : undefined,
 			emojis: ids,
 		})
 	}
@@ -787,12 +673,7 @@ export async function routeInteraction(
 		const [titles, ids] = await Promise.all([deps.hot(), emojis()])
 		return hotCard(await withDisplays(titles), { page, share, emojis: ids })
 	}
-	const searchList = async (
-		key: string,
-		page: number,
-		share = false,
-		initial?: DiscoverState,
-	) => {
+	const searchList = async (key: string, page: number, share = false, initial?: DiscoverState) => {
 		const state = initial ?? (await deps.loadState(key))
 		if (!state?.query || !state.search)
 			return textCard("This search expired. Search again with /search.")
@@ -811,9 +692,7 @@ export async function routeInteraction(
 				share,
 				stateKey: key,
 				pageAction: "search",
-				subtitle: [readingLine(state.search.reading), state.search.note]
-					.filter(Boolean)
-					.join("\n"),
+				subtitle: [readingLine(state.search.reading), state.search.note].filter(Boolean).join("\n"),
 				page,
 				next: titles.length > (page + 1) * 10,
 				total: titles.length,
@@ -838,8 +717,7 @@ export async function routeInteraction(
 							: hot(ref.page)
 	const discover = async (key: string, page: number, share = false) => {
 		const state = await deps.loadState(key)
-		if (!state)
-			return textCard("This discovery expired. Start again with /discover.")
+		if (!state) return textCard("This discovery expired. Start again with /discover.")
 		const args = {
 			...state.args,
 			...(!state.args.providers?.length && viewer.services?.length
@@ -852,43 +730,29 @@ export async function routeInteraction(
 		const result =
 			memberId && !share
 				? await deps.memberRead(memberId, "discover_titles", effectiveArgs)
-				: await deps.read(
-						viewer,
-						"https://goodwatch.app",
-						"discover_titles",
-						effectiveArgs,
-					)
-		const sort = effectiveArgs.order
-			? sortNames[effectiveArgs.order]
-			: undefined
-		return titleListCard(
-			discoverHeading(state.args),
-			(result.items ?? []) as GuestTitle[],
-			{
-				share,
-				stateKey: key,
-				page,
-				next: !!result.next_cursor,
-				total: typeof result.total === "number" ? result.total : undefined,
-				shareId: listCustomId("discover-share", `${key}:${page}`),
-				subtitle: [
-					sort,
-					!state.args.providers?.length && allServices()
-						? `every service in ${countryName(country)}`
-						: `streaming in ${countryName(country)}`,
-				]
-					.filter(Boolean)
-					.join(" · "),
-				emojis: await emojis(),
-				ref: { kind: "discover", key, page },
-			},
-		)
+				: await deps.read(viewer, "https://goodwatch.app", "discover_titles", effectiveArgs)
+		const sort = effectiveArgs.order ? sortNames[effectiveArgs.order] : undefined
+		return titleListCard(discoverHeading(state.args), (result.items ?? []) as GuestTitle[], {
+			share,
+			stateKey: key,
+			page,
+			next: !!result.next_cursor,
+			total: typeof result.total === "number" ? result.total : undefined,
+			shareId: listCustomId("discover-share", `${key}:${page}`),
+			subtitle: [
+				sort,
+				!state.args.providers?.length && allServices()
+					? `every service in ${countryName(country)}`
+					: `streaming in ${countryName(country)}`,
+			]
+				.filter(Boolean)
+				.join(" · "),
+			emojis: await emojis(),
+			ref: { kind: "discover", key, page },
+		})
 	}
 	const options = Object.fromEntries(
-		(interaction.data?.options ?? []).map((o) => [
-			o.name,
-			String(o.value ?? ""),
-		]),
+		(interaction.data?.options ?? []).map((o) => [o.name, String(o.value ?? "")]),
 	)
 	const resolveTitle = async (input?: string) => {
 		const value = (input ?? "").trim().slice(0, 120)
@@ -896,10 +760,7 @@ export async function routeInteraction(
 		if (isTitleId(value)) return value
 		const result = await read("search_titles", { query: value, limit: 25 })
 		const items = (result.items ?? []) as GuestTitle[]
-		return (
-			items.find((t) => t.name.toLowerCase() === value.trim().toLowerCase()) ??
-			items[0]
-		)?.id
+		return (items.find((t) => t.name.toLowerCase() === value.trim().toLowerCase()) ?? items[0])?.id
 	}
 	try {
 		if (interaction.type === 1) {
@@ -907,8 +768,7 @@ export async function routeInteraction(
 			return { type: 1 }
 		}
 		const user = interaction.member?.user?.id ?? interaction.user?.id
-		if (!user)
-			return reply(textCard("This interaction has no user."), "invalid")
+		if (!user) return reply(textCard("This interaction has no user."), "invalid")
 		const verdict = internal.retrying
 			? null
 			: await within<RateVerdict | null>(deps.take(user), 300, null)
@@ -926,18 +786,14 @@ export async function routeInteraction(
 						undefined,
 					).catch(() => undefined)
 				: null
-			if (entry === undefined)
-				return reply(errorCard(ERROR_TEXT, customId), "retry_unavailable")
+			if (entry === undefined) return reply(errorCard(ERROR_TEXT, customId), "retry_unavailable")
 			if (!entry)
 				return reply(
 					textCard("This can't be retried anymore. Run the command again."),
 					"retry_expired",
 				)
 			if (entry.user !== user)
-				return reply(
-					textCard("Only the person who ran this can try again."),
-					"forbidden",
-				)
+				return reply(textCard("Only the person who ran this can try again."), "forbidden")
 			// The original command or press, as if it arrived now from the presser: their place, their token.
 			return routeInteraction(
 				{
@@ -952,26 +808,19 @@ export async function routeInteraction(
 		}
 		if (
 			interaction.data?.name === "setup" ||
-			(interaction.type === 3 &&
-				/^setup:(clear|remove:[1-9]\d*|page:\d+)$/.test(customId))
+			(interaction.type === 3 && /^setup:(clear|remove:[1-9]\d*|page:\d+)$/.test(customId))
 		) {
 			if (!canManageGuild(interaction))
 				return interaction.type === 4
 					? reply({ choices: [] }, "forbidden", 8)
 					: reply(
-							textCard(
-								"You need Manage Server permission to change server setup.",
-							),
+							textCard("You need Manage Server permission to change server setup."),
 							"forbidden",
 						)
 			if (interaction.type === 4)
 				return reply(
 					{
-						choices: await within(
-							setupAutocomplete(interaction, deps),
-							2000,
-							[],
-						).catch(() => []),
+						choices: await within(setupAutocomplete(interaction, deps), 2000, []).catch(() => []),
 					},
 					"ok",
 					8,
@@ -980,8 +829,7 @@ export async function routeInteraction(
 				return reply(textCard("Invalid interaction."), "invalid")
 			return deferred(
 				() => setup(interaction, deps),
-				(body) =>
-					deps.edit(interaction.application_id!, interaction.token!, body),
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
 				finish,
 				interaction.type === 3
 					? { type: 7, loading: loading("Updating server setup…") }
@@ -994,8 +842,7 @@ export async function routeInteraction(
 		) {
 			return handleTogether(interaction, user, finish, {
 				edit: deps.edit,
-				place: (starter) =>
-					resolveViewerPlace(starter, { getGuild: deps.getGuild }),
+				place: (starter) => resolveViewerPlace(starter, { getGuild: deps.getGuild }),
 				emojis: deps.emojis,
 				retry: keepRetry,
 				...deps.together,
@@ -1027,15 +874,14 @@ export async function routeInteraction(
 								name: id,
 								value: id,
 							}))
-						: ((filters.providers ?? []) as { id: number; name: string }[]).map(
-								(p) => ({ name: p.name, value: String(p.id) }),
-							)
+						: ((filters.providers ?? []) as { id: number; name: string }[]).map((p) => ({
+								name: p.name,
+								value: String(p.id),
+							}))
 				return reply(
 					{
 						choices: entries
-							.filter(
-								(c) => query.length < 2 || c.name.toLowerCase().includes(query),
-							)
+							.filter((c) => query.length < 2 || c.name.toLowerCase().includes(query))
 							.slice(0, 25)
 							.map((c) => ({ ...c, name: discordText(c.name).slice(0, 100) })),
 					},
@@ -1044,11 +890,7 @@ export async function routeInteraction(
 				)
 			}
 			const isPerson = interaction.data?.name === "person"
-			if (
-				!["search", "similar", "person", "rate", "seen"].includes(
-					interaction.data?.name ?? "",
-				)
-			)
+			if (!["search", "similar", "person", "rate", "seen"].includes(interaction.data?.name ?? ""))
 				return reply({ choices: [] }, "unsupported", 8)
 			const query = String(
 				interaction.data?.options?.find(
@@ -1077,11 +919,7 @@ export async function routeInteraction(
 					choices: items.slice(0, 25).map((t) => ({
 						name: discordText(
 							`${t.name}${t.year ? ` (${t.year})` : ""} · ${
-								isPerson
-									? "Person"
-									: t.id.startsWith("movie:")
-										? "Movie"
-										: "TV show"
+								isPerson ? "Person" : t.id.startsWith("movie:") ? "Movie" : "TV show"
 							}`,
 						).slice(0, 100),
 						value: isPerson ? String(t.person_id) : t.id,
@@ -1092,12 +930,9 @@ export async function routeInteraction(
 			)
 		}
 		const memberAction =
-			parsed && ["want", "seen", "rate", "rate-submit"].includes(parsed.action)
-				? parsed
-				: null
+			parsed && ["want", "seen", "rate", "rate-submit"].includes(parsed.action) ? parsed : null
 		const writeCommand =
-			interaction.type === 2 &&
-			["rate", "seen"].includes(interaction.data?.name ?? "")
+			interaction.type === 2 && ["rate", "seen"].includes(interaction.data?.name ?? "")
 		if (
 			writeCommand ||
 			(interaction.type === 3 && (memberAction || undo)) ||
@@ -1113,9 +948,7 @@ export async function routeInteraction(
 					undefined,
 				)
 				if (linked === undefined)
-					return reply(
-						textCard("Could not load your account. Please press Rate again."),
-					)
+					return reply(textCard("Could not load your account. Please press Rate again."))
 				memberId = linked
 				if (linked) {
 					const result = await within(
@@ -1127,8 +960,7 @@ export async function routeInteraction(
 					)
 					if (result?.title) {
 						const onPublic =
-							interaction.message != null &&
-							!((interaction.message.flags ?? 0) & EPHEMERAL)
+							interaction.message != null && !((interaction.message.flags ?? 0) & EPHEMERAL)
 						const picker = ratePicker(
 							result.title as GuestTitle,
 							(result.member as MemberMarks)?.score,
@@ -1140,17 +972,11 @@ export async function routeInteraction(
 							? reply(picker)
 							: reply({ ...picker, flags: picker.flags & ~EPHEMERAL }, "ok", 7)
 					}
-					return reply(
-						errorCard(
-							"Could not load this title. Please try again.",
-							await keepRetry(),
-						),
-					)
+					return reply(errorCard("Could not load this title. Please try again.", await keepRetry()))
 				}
 			}
 			const publicMessage =
-				interaction.message != null &&
-				!((interaction.message.flags ?? 0) & EPHEMERAL)
+				interaction.message != null && !((interaction.message.flags ?? 0) & EPHEMERAL)
 			// The list the title was opened from: every result of a press on its card keeps Back to it.
 			const back = memberAction?.back ?? undo?.back
 			return deferred(
@@ -1168,12 +994,10 @@ export async function routeInteraction(
 					)
 						return textCard("Invalid interaction ID.")
 					if (undo) {
-						const result = await deps.write(
-							memberId,
-							appOrigin(),
-							"undo_watch",
-							{ action_id: interaction.id, batch_id: undo.batchId },
-						)
+						const result = await deps.write(memberId, appOrigin(), "undo_watch", {
+							action_id: interaction.id,
+							batch_id: undo.batchId,
+						})
 						const summary = result.summary as Record<string, number> | undefined
 						if (
 							!["applied", "unchanged"].includes(String(result.outcome)) ||
@@ -1183,18 +1007,12 @@ export async function routeInteraction(
 									summary.not_undoable ||
 									summary.error))
 						)
-							return memberNote(
-								String(result.message ?? "Could not undo this change."),
-								back,
-							)
+							return memberNote(String(result.message ?? "Could not undo this change."), back)
 						// Refresh state when the catalog read is available, retaining the undo acknowledgement.
 						try {
 							usePlace(await place())
 							const refreshed = await card(undo.titleId, false, back)
-							return message([
-								{ type: 10, content: "Undone." },
-								...refreshed.components,
-							])
+							return message([{ type: 10, content: "Undone." }, ...refreshed.components])
 						} catch {
 							/* The receipt remains undone if the refresh fails. */
 						}
@@ -1205,10 +1023,8 @@ export async function routeInteraction(
 							? "rate"
 							: (memberAction?.action ?? interaction.data?.name)
 					) as "rate" | "seen" | "want"
-					const id =
-						memberAction?.titleId ?? (await resolveTitle(options.title))
-					if (!id)
-						return textCard("No matching title found. Try another title.")
+					const id = memberAction?.titleId ?? (await resolveTitle(options.title))
+					if (!id) return textCard("No matching title found. Try another title.")
 					const result = await deps.memberRead(memberId, "get_title", {
 						title_id: id,
 					})
@@ -1216,28 +1032,20 @@ export async function routeInteraction(
 					const title = result.title as GuestTitle
 					const marks = result.member as MemberMarks | undefined
 					const selected = interaction.data?.components
-						?.flatMap((c) =>
-							c.component ? [c.component] : (c.components ?? []),
-						)
+						?.flatMap((c) => (c.component ? [c.component] : (c.components ?? [])))
 						.find((c) => c.custom_id === "score")?.values
-					const picked =
-						interaction.type === 3 ? interaction.data?.values : selected
+					const picked = interaction.type === 3 ? interaction.data?.values : selected
 					const score =
 						memberAction?.action === "rate-submit"
 							? Number(picked?.length === 1 ? picked[0] : NaN)
 							: Number(options.score)
-					if (
-						action === "rate" &&
-						(!Number.isInteger(score) || score < 1 || score > 10)
-					)
+					if (action === "rate" && (!Number.isInteger(score) || score < 1 || score > 10))
 						return memberNote("Choose a score from 1 to 10.", back)
 					if (
 						action === "seen" &&
 						!writeCommand &&
 						id.startsWith("movie:") &&
-						(marks?.status === "seen" ||
-							(marks?.watch_count ?? 0) > 0 ||
-							marks?.score != null)
+						(marks?.status === "seen" || (marks?.watch_count ?? 0) > 0 || marks?.score != null)
 					)
 						return memberNote(
 							"Already seen. Use Undo on the earlier confirmation, or /seen to log a rewatch.",
@@ -1256,11 +1064,7 @@ export async function routeInteraction(
 					const written = await deps.write(
 						memberId,
 						appOrigin(),
-						action === "rate"
-							? "rate_title"
-							: action === "seen"
-								? "log_watch"
-								: "set_want_to_see",
+						action === "rate" ? "rate_title" : action === "seen" ? "log_watch" : "set_want_to_see",
 						{ action_id: interaction.id, items: [item] },
 					)
 					const items = written.items as
@@ -1275,9 +1079,7 @@ export async function routeInteraction(
 						| undefined
 					if (written.outcome !== "applied")
 						return memberNote(
-							String(
-								items?.[0]?.message ?? written.message ?? "No change was made.",
-							),
+							String(items?.[0]?.message ?? written.message ?? "No change was made."),
 							back,
 						)
 					return writeConfirmation(
@@ -1289,8 +1091,7 @@ export async function routeInteraction(
 						back,
 					)
 				},
-				(body) =>
-					deps.edit(interaction.application_id!, interaction.token!, body),
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
 				finish,
 				interaction.type === 3 && !publicMessage
 					? {
@@ -1321,8 +1122,7 @@ export async function routeInteraction(
 			const choice = profileShare ?? (options.card || "profile")
 			if (!isProfileCardChoice(choice))
 				return reply(textCard("Choose a card from /profile."), "invalid")
-			const linkReason =
-				"Link your account to share your profile with /profile."
+			const linkReason = "Link your account to share your profile with /profile."
 			const linkUrl = new URL("/discord/link", appOrigin()).href
 			if (profileShare) {
 				// The shared copy is a new public message, so it answers at once; the visibility check runs again because
@@ -1337,9 +1137,7 @@ export async function routeInteraction(
 				).catch(() => null)
 				if (!loaded)
 					return reply(
-						textCard(
-							"Could not load your profile. Please press Share to channel again.",
-						),
+						textCard("Could not load your profile. Please press Share to channel again."),
 						"timeout",
 					)
 				memberId = loaded.id
@@ -1360,42 +1158,33 @@ export async function routeInteraction(
 						origin: appOrigin(),
 					})
 				},
-				(body) =>
-					deps.edit(interaction.application_id!, interaction.token!, body),
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
 				finish,
 				{ type: 5 },
 			)
 		}
 		if (
-			(interaction.type === 2 &&
-				["link", "unlink"].includes(interaction.data?.name ?? "")) ||
+			(interaction.type === 2 && ["link", "unlink"].includes(interaction.data?.name ?? "")) ||
 			(interaction.type === 3 &&
 				["gw:unlink:ask", "gw:unlink:yes", "gw:unlink:keep"].includes(
 					interaction.data?.custom_id ?? "",
 				))
 		) {
 			const { application_id: applicationId, token } = interaction
-			if (!applicationId || !token)
-				return reply(textCard("Invalid interaction."), "invalid")
+			if (!applicationId || !token) return reply(textCard("Invalid interaction."), "invalid")
 			return deferred(
 				async () => {
-					memberId = await within(deps.linkedUser(user), 300, null).catch(
-						() => null,
-					)
+					memberId = await within(deps.linkedUser(user), 300, null).catch(() => null)
 					const action = interaction.data?.custom_id
 					if (action === "gw:unlink:yes") {
 						await deps.unlink({ byDiscordUserId: user })
 						return textCard("Your Discord account is unlinked from GoodWatch.")
 					}
-					if (action === "gw:unlink:keep")
-						return textCard("Your GoodWatch account stays linked.")
+					if (action === "gw:unlink:keep") return textCard("Your GoodWatch account stays linked.")
 					if (!memberId) {
 						const url = new URL("/discord/link", appOrigin())
 						try {
-							url.searchParams.set(
-								"n",
-								await deps.storeLinkMessage(applicationId, token),
-							)
+							url.searchParams.set("n", await deps.storeLinkMessage(applicationId, token))
 						} catch (error) {
 							const nonce =
 								error instanceof Error &&
@@ -1408,12 +1197,8 @@ export async function routeInteraction(
 						}
 						return linkPromptCard(url.href)
 					}
-					const confirming =
-						interaction.data?.name === "unlink" || action === "gw:unlink:ask"
-					if (!confirming)
-						return linkedCard(
-							await deps.memberHandle(memberId).catch(() => null),
-						)
+					const confirming = interaction.data?.name === "unlink" || action === "gw:unlink:ask"
+					if (!confirming) return linkedCard(await deps.memberHandle(memberId).catch(() => null))
 					return message([
 						{ type: 10, content: "Unlink your GoodWatch account?" },
 						{
@@ -1440,17 +1225,13 @@ export async function routeInteraction(
 				{
 					type:
 						interaction.type === 3 &&
-						(!interaction.message ||
-							(interaction.message.flags ?? 0) & EPHEMERAL)
+						(!interaction.message || (interaction.message.flags ?? 0) & EPHEMERAL)
 							? 6
 							: 5,
 				},
 			)
 		}
-		if (
-			interaction.type === 2 &&
-			commands.some((c) => c.name === interaction.data?.name)
-		) {
+		if (interaction.type === 2 && commands.some((c) => c.name === interaction.data?.name)) {
 			if (!interaction.application_id || !interaction.token)
 				return reply(textCard("Invalid interaction."), "invalid")
 			const progressAbort = new AbortController()
@@ -1464,11 +1245,8 @@ export async function routeInteraction(
 					switch (interaction.data?.name) {
 						case "search": {
 							// A chosen suggestion is a title ID and opens its card; free text answers with the results.
-							const value = (options.query ?? options.title ?? "")
-								.trim()
-								.slice(0, 120)
-							if (!value)
-								return textCard("No matching title found. Try another title.")
+							const value = (options.query ?? options.title ?? "").trim().slice(0, 120)
+							if (!value) return textCard("No matching title found. Try another title.")
 							if (isTitleId(value)) return card(value)
 							const result = await deps.searchTitles(value, user, (reading) => {
 								if (finalRequested) return
@@ -1481,12 +1259,8 @@ export async function routeInteraction(
 								pendingProgress = pendingProgress
 									.then(async () => {
 										if (internal.retrying) {
-											const wait =
-												LOADING_MIN_MS - (Date.now() - progressStarted)
-											if (wait > 0)
-												await new Promise((resolve) =>
-													setTimeout(resolve, wait),
-												)
+											const wait = LOADING_MIN_MS - (Date.now() - progressStarted)
+											if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
 										}
 										if (progressAbort.signal.aborted) return
 										return deps.edit(
@@ -1499,11 +1273,7 @@ export async function routeInteraction(
 									.then(() => {
 										// Restore results if progress outlives the bounded wait and ignores abort.
 										if (finalBody)
-											return deps.edit(
-												interaction.application_id!,
-												interaction.token!,
-												finalBody,
-											)
+											return deps.edit(interaction.application_id!, interaction.token!, finalBody)
 									})
 									.catch(() => {})
 							})
@@ -1523,17 +1293,13 @@ export async function routeInteraction(
 						}
 						case "watch": {
 							const filters = watchOptions(options.type, options.mood)
-							return filters
-								? watch(filters)
-								: textCard("Choose a type and mood from /watch.")
+							return filters ? watch(filters) : textCard("Choose a type and mood from /watch.")
 						}
 						case "next":
 							return next()
 						case "similar": {
 							const id = await resolveTitle(options.title ?? "")
-							return id
-								? similar(id)
-								: textCard("No matching title found. Try another title.")
+							return id ? similar(id) : textCard("No matching title found. Try another title.")
 						}
 						case "person": {
 							const name = (options.name ?? "").trim().slice(0, 120)
@@ -1546,11 +1312,8 @@ export async function routeInteraction(
 								})
 								const people = (result.items ?? []) as GuestPerson[]
 								id =
-									(
-										people.find(
-											(p) => p.name.toLowerCase() === name.toLowerCase(),
-										) ?? people[0]
-									)?.person_id ?? 0
+									(people.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? people[0])
+										?.person_id ?? 0
 							}
 							return id ? person(id) : textCard("No matching person found.")
 						}
@@ -1561,17 +1324,8 @@ export async function routeInteraction(
 							if (options.type && options.type !== "any")
 								args.type = options.type as "movie" | "show"
 							if (options.mood)
-								args.moods = [
-									options.mood as NonNullable<typeof args.moods>[number],
-								]
-							for (const name of [
-								"theme",
-								"style",
-								"released",
-								"score",
-								"anime",
-								"length",
-							]) {
+								args.moods = [options.mood as NonNullable<typeof args.moods>[number]]
+							for (const name of ["theme", "style", "released", "score", "anime", "length"]) {
 								const value = options[name]
 								if (!value) continue
 								const option = commands
@@ -1583,15 +1337,10 @@ export async function routeInteraction(
 									return textCard("Choose filters from /discover.")
 							}
 							if (options.theme)
-								args.themes = [
-									options.theme as NonNullable<typeof args.themes>[number],
-								]
+								args.themes = [options.theme as NonNullable<typeof args.themes>[number]]
 							if (options.style)
-								args.styles = [
-									options.style as NonNullable<typeof args.styles>[number],
-								]
-							if (options.released)
-								args.released = options.released as typeof args.released
+								args.styles = [options.style as NonNullable<typeof args.styles>[number]]
+							if (options.released) args.released = options.released as typeof args.released
 							if (options.score) args.minimum_score = Number(options.score)
 							if (options.anime) args.anime = options.anime as typeof args.anime
 							if (options.length === "short") args.max_runtime = 99
@@ -1602,23 +1351,17 @@ export async function routeInteraction(
 							if (options.genre || options.service) {
 								const filters = await read("get_discover_filters", {})
 								if (filters.status === "data_unavailable")
-									return textCard(
-										"Discover is starting up. Try again in a minute.",
-									)
+									return textCard("Discover is starting up. Try again in a minute.")
 								if (
 									options.genre &&
-									!(filters.genres as string[] | undefined)?.includes(
-										options.genre,
-									)
+									!(filters.genres as string[] | undefined)?.includes(options.genre)
 								)
 									return textCard(
 										`That genre is unavailable in ${country}. Choose a genre from /discover autocomplete.`,
 									)
 								if (options.service) {
 									const provider = (
-										filters.providers as
-											| { id: number; name: string }[]
-											| undefined
+										filters.providers as { id: number; name: string }[] | undefined
 									)?.find((p) => String(p.id) === options.service)
 									if (!provider)
 										return textCard(
@@ -1641,11 +1384,7 @@ export async function routeInteraction(
 					await within(pendingProgress, 1500, undefined).catch(() => {})
 					progressAbort.abort()
 					finalBody = body
-					return deps.edit(
-						interaction.application_id!,
-						interaction.token!,
-						body,
-					)
+					return deps.edit(interaction.application_id!, interaction.token!, body)
 				},
 				finish,
 			)
@@ -1666,11 +1405,9 @@ export async function routeInteraction(
 								: list?.action === "back"
 									? "the list"
 									: pressed("the page")
-			const share =
-				parsed?.action === "share" || list?.action.endsWith("-share")
+			const share = parsed?.action === "share" || list?.action.endsWith("-share")
 			const publicMessage =
-				interaction.message != null &&
-				!((interaction.message.flags ?? 0) & EPHEMERAL)
+				interaction.message != null && !((interaction.message.flags ?? 0) & EPHEMERAL)
 			return deferred(
 				async () => {
 					usePlace(await place())
@@ -1690,8 +1427,7 @@ export async function routeInteraction(
 										offered(c.components ?? []),
 								)
 							return /^[A-Z]{2}$/.test(selected) &&
-								(CARD_COUNTRIES.some((code) => code === selected) ||
-									offered(current ?? []))
+								(CARD_COUNTRIES.some((code) => code === selected) || offered(current ?? []))
 								? card(parsed.titleId, false, parsed.back, selected)
 								: textCard("Choose a country from the menu.")
 						}
@@ -1709,32 +1445,20 @@ export async function routeInteraction(
 						return ref ? backTo(ref) : textCard("Unsupported action.")
 					}
 					if (list?.action === "similar-share") return similar(list.value, true)
-					if (list?.action === "person-share")
-						return person(Number(list.value), true)
+					if (list?.action === "person-share") return person(Number(list.value), true)
 					if (list?.action === "hot" || list?.action === "hot-share")
-						return hot(
-							list.value === "now" ? 0 : Number(list.value),
-							list.action === "hot-share",
-						)
+						return hot(list.value === "now" ? 0 : Number(list.value), list.action === "hot-share")
 					if (list?.action === "search" || list?.action === "search-share") {
 						const [key, page] = list.value.split(":")
 						return searchList(key, Number(page), !!share)
 					}
-					if (
-						list?.action === "discover" ||
-						list?.action === "discover-share"
-					) {
+					if (list?.action === "discover" || list?.action === "discover-share") {
 						const [key, page] = list.value.split(":")
 						return discover(key, Number(page), !!share)
 					}
 					return textCard("Unsupported action.")
 				},
-				(body) =>
-					deps.edit(
-						interaction.application_id ?? "",
-						interaction.token ?? "",
-						body,
-					),
+				(body) => deps.edit(interaction.application_id ?? "", interaction.token ?? "", body),
 				finish,
 				share || publicMessage
 					? { type: 5, ephemeral: !share && publicMessage }

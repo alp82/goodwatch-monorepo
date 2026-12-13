@@ -12,8 +12,13 @@ import {
 
 let userId: string | null = null
 export function setAnalyticsUser(id: string | null) {
-	if (id && id !== userId && typeof window !== "undefined")
+	if (id && id !== userId && typeof window !== "undefined") {
+		const token = window.location.hash.match(/^#pick=([a-f0-9-]{36})$/)?.[1]
+		const title = window.location.pathname.match(/^\/(movie|show)\/(\d+)/)
+		if (token && title)
+			badgeAction({ source: "ai-press", token, type: title[1], id: Number(title[2]) })
 		badgeAction({ source: "zone", zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+	}
 	userId = id
 }
 export function analyticsUserProperties() {
