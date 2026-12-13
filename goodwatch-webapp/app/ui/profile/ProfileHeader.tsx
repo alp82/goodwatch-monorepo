@@ -176,6 +176,7 @@ export function ProfileChrome({
 		<>
 			{asVisitor && controls.view && <VisitorBar own={controls.view.own} />}
 			<InlineHeader
+				key={`${shell.handle}-${shell.viewer}-${shell.followState}`}
 				shell={view}
 				identity={seesPart(view, "taste") ? identity : null}
 				print={seesPart(view, "taste") ? print : null}

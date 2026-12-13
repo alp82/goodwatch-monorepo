@@ -1,3 +1,4 @@
+import { blockedEitherWay } from "~/server/community/block.server"
 // The editor for a saved share list: /u/:handle/lists/:id/edit, inside the profile layout (the header and the Profile
 // row with Lists lit stay above it). Only the owner can open it; everyone else goes to the list page. A wrong or
 // differently cased handle redirects to the canonical URL, and deleted lists answer 404. The underscore after $id
@@ -30,10 +31,11 @@ export { pageHeaders as headers } from "~/utils/headers"
 async function canonicalLoader({ params, request }: LoaderFunctionArgs) {
 	const list = await getList(params.id ?? "")
 	if (!list) throw notFound()
+	const userId = await getUserIdFromRequest({ request })
+	if (userId && (await blockedEitherWay(userId, list.userId))) throw notFound()
 	const owner = await getCachedProfileByUserId(list.userId)
 	if (!owner) throw notFound()
 
-	const userId = await getUserIdFromRequest({ request })
 	if (userId !== list.userId)
 		return redirect(shareListPath(owner.handle, list.id), {
 			headers: { "Cache-Control": "private, no-store" },

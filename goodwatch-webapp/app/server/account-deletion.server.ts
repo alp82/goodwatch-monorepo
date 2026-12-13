@@ -5,6 +5,10 @@
 // `user_skipped`, `user_not_interested` and `user_setting` have no deletion
 // (docs/implementation/tracking/data-model.md, section 8).
 const defaults = {
+	deleteFollows: async (id: string) =>
+		(await import("./community/edges.server.ts")).deleteFollows(id),
+	deleteBlocks: async (id: string) =>
+		(await import("./community/block.server.ts")).deleteBlocks(id),
 	unlink: async (target: { byUserId: string }) =>
 		(await import("./discord/link.server.ts")).unlink(target),
 	deleteAccountData: async (id: string) =>
@@ -31,6 +35,8 @@ export async function deleteMemberData(userId: string, deps = defaults): Promise
 	// Read before the profile is soft-deleted: the caches are keyed by the handle.
 	const handle = await deps.handleOf(userId)
 	await deps.deleteAccountData(userId)
+	await deps.deleteFollows(userId)
+	await deps.deleteBlocks(userId)
 	await deps.deleteTrackingData(userId)
 	await deps.deleteAvatar(userId)
 	try {

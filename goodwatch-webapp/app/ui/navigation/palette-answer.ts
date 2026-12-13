@@ -94,8 +94,13 @@ export async function fetchPaletteAnswer(
  * prefix is looked up again the next time it's typed. Each prefix is its own query, so an answer that arrives late
  * lands in its own entry and never replaces the answer for newer text.
  */
-export const paletteAnswerQuery = (prefix: string, language?: string) => ({
-	queryKey: ["command-palette", prefix, ...(language ? [language] : [])],
+export const paletteAnswerQuery = (prefix: string, language?: string, viewer?: string) => ({
+	queryKey: [
+		"command-palette",
+		prefix,
+		...(viewer ? [viewer] : []),
+		...(language ? [language] : []),
+	],
 	queryFn: ({ signal }: { signal: AbortSignal }) => fetchPaletteAnswer(prefix, signal, language),
 	enabled: prefix.length >= MIN_PREFIX_CHARS,
 	staleTime: 5 * 60 * 1000,

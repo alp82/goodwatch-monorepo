@@ -1,9 +1,11 @@
+import { blockedHandles } from "~/server/community/block.server"
 // Settings, Edit profile: the member's public profile at /u/:handle. Without a handle, the handle picker first (a handle
 // is chosen once and can't be changed, so every card is honestly signed). With one: the picture, cover, bio, links to
 // their other profiles, and who sees each part of the profile.
 // Spec: docs/implementation/member-profile/README.md
 import { type LoaderFunctionArgs, type MetaFunction, json } from "@remix-run/node"
 import { useLoaderData, useRevalidator } from "@remix-run/react"
+import { BlockedMembers } from "~/ui/community/BlockMenu"
 import type { ProfileTitle } from "~/domain/profile"
 import { avatarPath, avatarVersion } from "~/server/profile/avatar.server"
 import { providerPhotoForSettings } from "~/server/profile/provider-photo-choice.server"
@@ -24,9 +26,17 @@ const latest = (a: ProfileTitle, b: ProfileTitle) => (b.date ?? "").localeCompar
 export async function loader({ request }: LoaderFunctionArgs) {
 	const user = await getUserFromRequest({ request, fresh: true })
 	const headers = { "Cache-Control": "private, no-store" }
-	if (!user?.id) return json({ signedIn: false as const, handle: null, edit: null }, { headers })
-	const profile = await getCachedProfileByUserId(user.id)
-	if (!profile) return json({ signedIn: true as const, handle: null, edit: null }, { headers })
+	if (!user?.id)
+		return json(
+			{ blocked: [] as string[], signedIn: false as const, handle: null, edit: null },
+			{ headers },
+		)
+	const [profile, blocked] = await Promise.all([
+		getCachedProfileByUserId(user.id),
+		blockedHandles(user.id),
+	])
+	if (!profile)
+		return json({ blocked, signedIn: true as const, handle: null, edit: null }, { headers })
 
 	const [settings, library, version] = await Promise.all([
 		getProfileSettings(user.id),
@@ -55,7 +65,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 			.slice(0, COVERS)
 			.map(plain),
 	}
-	return json({ signedIn: true as const, handle: profile.handle, edit }, { headers })
+	return json({ blocked, signedIn: true as const, handle: profile.handle, edit }, { headers })
 }
 
 export const meta: MetaFunction = () => [
@@ -73,6 +83,7 @@ export default function SettingsProfile() {
 				intro={`Your public profile at goodwatch.app/u/${loaded.edit.handle}: how it looks, and who sees each part.`}
 			>
 				<EditProfile data={loaded.edit as EditProfileData} />
+				<BlockedMembers handles={loaded.blocked} />
 			</SettingsPage>
 		)
 	return (
@@ -87,6 +98,7 @@ export default function SettingsProfile() {
 					<p className="text-gray-400">Sign in to choose a handle.</p>
 				)}
 			</div>
+			<BlockedMembers handles={loaded.blocked} />
 		</SettingsPage>
 	)
 }

@@ -1,3 +1,5 @@
+import { followState, followCounts } from "~/server/community/follow.server"
+import { guardProfile } from "~/server/community/block.server"
 // The member profile's loaders (/u/:handle and its tabs): who the profile belongs to, who is looking, and each page's
 // view model, with every part the viewer may not see left empty. The routes call these and add their own headers.
 // Spec: docs/implementation/member-profile/README.md
@@ -100,6 +102,8 @@ async function readProfileShell(
 	listCards: boolean,
 	asVisitor: boolean,
 ): Promise<LoadedShell> {
+	const viewerId = (await getUserIdFromRequest({ request })) ?? null
+	await guardProfile(viewerId, handle)
 	// Overview and Lists render the cards, so retain their combined cache and avoid another metadata lookup.
 	const page = listCards
 		? await getProfilePage(handle).then(
@@ -115,13 +119,15 @@ async function readProfileShell(
 		return redirect(`${profilePath(profile.handle)}${rest}${url.search}`, 301)
 	}
 	const ownerId = profile.userId
-	const viewerId = (await getUserIdFromRequest({ request })) ?? null
+
 	const viewer: ProfileViewer =
 		viewerId === ownerId ? (asVisitor ? "guest" : "owner") : viewerId ? "member" : "guest"
-	const [settings, library, listCount] = await Promise.all([
+	const [settings, library, listCount, relationship, totals] = await Promise.all([
 		getProfileSettings(ownerId),
 		timeRequestWork(request, "profile_library", () => getHeaderLibrary(ownerId, request)),
 		viewer === "owner" ? listsByUser(ownerId).then((lists) => lists.length) : page.publicListCount,
+		viewerId && viewer === "member" ? followState(viewerId, ownerId) : ("none" as const),
+		followCounts(ownerId),
 	])
 	const { visibility } = settings
 	const see = (part: Parameters<typeof canSee>[1]) => seesPart({ visibility, viewer }, part)
@@ -141,6 +147,8 @@ async function readProfileShell(
 		viewerId,
 		shell: {
 			handle: profile.handle,
+			followState: relationship,
+			followCounts: totals,
 			viewer,
 			visibility,
 			avatar,

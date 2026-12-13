@@ -1,10 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import {
-	createLinkStore,
-	LinkingUnavailable,
-	type LinkRow,
-} from "./link.server.ts"
+import { createLinkStore, LinkingUnavailable, type LinkRow } from "./link.server.ts"
 import { deleteMemberData } from "../account-deletion.server.ts"
 function fixture() {
 	type Row = LinkRow & { deleted_at: number | null }
@@ -17,9 +13,7 @@ function fixture() {
 		query: async (sql, args) => {
 			sqls.push(sql)
 			assert.match(sql, /deleted_at IS NULL/)
-			const source = sql.includes("WHERE discord_user_id = ?")
-				? [...rows.values()]
-				: indexed
+			const source = sql.includes("WHERE discord_user_id = ?") ? [...rows.values()] : indexed
 			return source
 				.filter(
 					(r) =>
@@ -27,15 +21,14 @@ function fixture() {
 						(sql.includes("OR discord_user_id")
 							? r.user_id === args[0] || r.discord_user_id === args[1]
 							: sql.includes("WHERE user_id")
-							? r.user_id === args[0]
-							: r.discord_user_id === args[0]),
+								? r.user_id === args[0]
+								: r.discord_user_id === args[0]),
 				)
 				.map((r) => ({ ...r }))
 		},
 		execute: async (sql, args) => {
 			sqls.push(sql)
-			if (sql.startsWith("REFRESH"))
-				indexed = [...rows.values()].map((r) => ({ ...r }))
+			if (sql.startsWith("REFRESH")) indexed = [...rows.values()].map((r) => ({ ...r }))
 			else if (sql.startsWith("INSERT"))
 				rows.set(String(args[0]), {
 					discord_user_id: String(args[0]),
@@ -48,8 +41,8 @@ function fixture() {
 					const matches = sql.includes("OR discord_user_id")
 						? r.user_id === args[1] || r.discord_user_id === args[2]
 						: sql.includes("WHERE user_id")
-						? r.user_id === args[1]
-						: r.discord_user_id === args[1]
+							? r.user_id === args[1]
+							: r.discord_user_id === args[1]
 					if (matches && r.deleted_at === null) r.deleted_at = Number(args[0])
 				}
 		},
@@ -81,17 +74,11 @@ test("linking replaces both directions, refreshes indexed reads, invalidates eve
 	assert.equal(await store.getLinkedUserId("1"), null)
 	assert.equal(await store.getLinkedUserId("2"), "alice")
 	assert.equal(await store.getUserLink("bob"), null)
-	assert.equal(
-		(await store.getUserLink("alice"))?.discord_username,
-		"replacement",
-	)
+	assert.equal((await store.getUserLink("alice"))?.discord_username, "replacement")
 	assert.ok(rows.get("1")?.deleted_at)
 	assert.deepEqual(invalidated, ["1", "2", "2", "1"])
 	await store.getLinkedUserId("2")
-	assert.match(
-		sqls[sqls.length - 1],
-		/WHERE discord_user_id = \? AND deleted_at IS NULL/,
-	)
+	assert.match(sqls[sqls.length - 1], /WHERE discord_user_id = \? AND deleted_at IS NULL/)
 })
 test("concurrent relinks leave one live link per member", async () => {
 	const { store, rows } = fixture()
@@ -99,10 +86,7 @@ test("concurrent relinks leave one live link per member", async () => {
 		store.linkAccounts("1", "alice", "one"),
 		store.linkAccounts("2", "alice", "two"),
 	])
-	assert.equal(
-		[...rows.values()].filter((r) => r.deleted_at === null).length,
-		1,
-	)
+	assert.equal([...rows.values()].filter((r) => r.deleted_at === null).length, 1)
 })
 test("unlink works by Discord id and by member id; account deletion invokes it", async () => {
 	const { store } = fixture()
@@ -112,6 +96,12 @@ test("unlink works by Discord id and by member id; account deletion invokes it",
 	await store.linkAccounts("1", "alice", "one")
 	const calls: string[] = []
 	await deleteMemberData("alice", {
+		deleteFollows: async (id) => {
+			calls.push("follows " + id)
+		},
+		deleteBlocks: async (id) => {
+			calls.push("blocks " + id)
+		},
 		unlink: store.unlink,
 		deleteAccountData: async (id) => {
 			calls.push(id)
@@ -126,7 +116,7 @@ test("unlink works by Discord id and by member id; account deletion invokes it",
 		},
 	})
 	assert.equal(await store.getLinkedUserId("1"), null)
-	assert.deepEqual(calls, ["alice", "alice", "forget alice alice"])
+	assert.deepEqual(calls, ["alice", "follows alice", "blocks alice", "alice", "forget alice alice"])
 })
 test("missing table reads as unlinked; writes produce the rollout message", async () => {
 	const missing = async (): Promise<never> => {
@@ -142,10 +132,7 @@ test("missing table reads as unlinked; writes produce the rollout message", asyn
 	assert.equal(await store.getLinkedUserId("1"), null)
 	assert.equal(await store.getUserLink("alice"), null)
 	assert.equal(await store.available(), false)
-	await assert.rejects(
-		store.linkAccounts("1", "alice", "one"),
-		LinkingUnavailable,
-	)
+	await assert.rejects(store.linkAccounts("1", "alice", "one"), LinkingUnavailable)
 })
 test("database failures other than a missing table are not treated as an absent link", async () => {
 	const fail = async (): Promise<never> => {
@@ -166,6 +153,12 @@ test("account deletion completes before a failed Discord unlink and logs the fai
 	const error = new Error("Valkey unavailable")
 	const logged = t.mock.method(console, "error", () => {})
 	await deleteMemberData("alice", {
+		deleteFollows: async (id) => {
+			calls.push("follows " + id)
+		},
+		deleteBlocks: async (id) => {
+			calls.push("blocks " + id)
+		},
 		deleteAccountData: async () => {
 			calls.push("account")
 		},
@@ -182,7 +175,7 @@ test("account deletion completes before a failed Discord unlink and logs the fai
 			throw error
 		},
 	})
-	assert.deepEqual(calls, ["account", "tracking", "unlink"])
+	assert.deepEqual(calls, ["account", "follows alice", "blocks alice", "tracking", "unlink"])
 	assert.equal(logged.mock.calls.length, 1)
 	assert.equal(logged.mock.calls[0].arguments[1], error)
 })

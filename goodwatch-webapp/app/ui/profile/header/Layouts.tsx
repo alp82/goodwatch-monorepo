@@ -1,3 +1,6 @@
+import { FollowCounts } from "~/ui/community/FollowCounts"
+import { FollowButton, FollowsYouTag } from "~/ui/community/FollowButton"
+import type { FollowState } from "~/domain/community"
 // The profile header: the orbit round the picture (Ring.tsx), the handle with the join date under it, the facts, and one
 // control cluster (Controls.tsx). It has one height per width (BOX) on every profile tab, list page and Settings page,
 // and the handle strip uses the same one. The orbit is a key: hover, touch or focus wakes it, a click opens the
@@ -138,6 +141,21 @@ function useMotion(open: boolean): {
 
 export function InlineHeader(props: HeaderProps) {
 	const { shell, match, print } = props
+	const [updated, setUpdated] = useState<FollowState | null>(null)
+	const relationship = updated ?? shell.followState ?? "none"
+	const [followers, setFollowers] = useState<number | undefined>()
+	function changeFollow(state: FollowState, total?: number) {
+		const active = (value: FollowState) => Number(value === "following" || value === "friends")
+		setFollowers(
+			(old) =>
+				total ??
+				Math.max(
+					0,
+					(old ?? shell.followCounts?.followers ?? 0) + active(state) - active(relationship),
+				),
+		)
+		setUpdated(state)
+	}
 	const [open, setOpen] = useState(false)
 	const key = useRef<HTMLButtonElement>(null)
 	const id = useId()
@@ -206,6 +224,7 @@ export function InlineHeader(props: HeaderProps) {
 											{privateScoresLine(shell.handle)}
 										</span>
 									)}
+									{relationship === "followsYou" && <FollowsYouTag />}
 									{match && <MatchChip orbit={!!facts} handle={shell.handle} match={match} />}
 								</div>
 								{props.since && (
@@ -219,6 +238,7 @@ export function InlineHeader(props: HeaderProps) {
 									</p>
 								)}
 								<FactLine facts={props.facts} />
+								<FollowCounts shell={shell} followers={followers} />
 							</div>
 						</div>
 						{facts && (
@@ -234,8 +254,18 @@ export function InlineHeader(props: HeaderProps) {
 					</div>
 				</div>
 				{/* On a phone the open facts take the controls' room too. */}
-				<div className={covers ? "max-sm:hidden" : ""}>
-					<ClusterControls {...props.controls} />
+				<div
+					className={`flex items-center gap-2 max-md:flex-col-reverse ${covers ? "max-sm:hidden" : ""}`}
+				>
+					{shell.viewer !== "owner" && !props.controls.view && (
+						<FollowButton
+							handle={shell.handle}
+							state={relationship}
+							guest={shell.viewer === "guest"}
+							onChange={changeFollow}
+						/>
+					)}
+					<ClusterControls {...props.controls} member={shell.viewer === "member"} />
 				</div>
 			</div>
 		</Frame>

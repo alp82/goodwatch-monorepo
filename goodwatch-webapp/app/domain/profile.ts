@@ -1,3 +1,4 @@
+import type { FollowState } from "./community"
 // The member profile at /u/:handle: who may see which part, the member's profile settings, and the view models the
 // profile's loaders return. Types and pure rules only, so browser code can import them.
 // Spec: docs/implementation/member-profile/README.md
@@ -192,6 +193,8 @@ export interface ProfileTitle {
 
 /** Everything every profile page needs: who, what they share, who is looking. */
 export interface ProfileShell {
+	followState?: FollowState
+	followCounts?: { followers: number; following: number }
 	handle: string
 	viewer: ProfileViewer
 	/** The visibility as the owner set it; parts the viewer may not see are hidden by the pages. */

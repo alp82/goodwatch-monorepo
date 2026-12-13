@@ -108,7 +108,8 @@ function usePaletteGroups(q: string) {
 	const prefix = useDebounced(now, DEBOUNCE_MS)
 	const typed = now.length >= MIN_PREFIX_CHARS
 	const { locale } = useLocale()
-	const query = useQuery(paletteAnswerQuery(prefix, locale.language))
+	const { user } = useUser()
+	const query = useQuery(paletteAnswerQuery(prefix, locale.language, user?.id))
 	const settled =
 		prefix === now &&
 		!query.isFetching &&
