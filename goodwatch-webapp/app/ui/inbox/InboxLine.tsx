@@ -197,15 +197,18 @@ function Extra({ line }: { line: InboxLineView }) {
 	return null
 }
 
-/** Solid while the line adds to the number; a hollow ring once it has been viewed this time; gone next time. */
+/**
+ * Solid while the line adds to the number; once viewed this time, a faint ring that no longer reads as new (it no
+ * longer counts); gone the next time the list opens.
+ */
 function Dot({ state }: { state: "new" | "viewed" | "read" }) {
 	if (state === "read") return <span className="w-2.5 shrink-0" />
 	return (
 		<>
 			<span
 				aria-hidden
-				className={`mt-2 size-2.5 shrink-0 rounded-full ring-[1.5px] ring-rose-400 transition-colors duration-500 ring-inset motion-reduce:transition-none ${
-					state === "viewed" ? "bg-transparent" : "bg-rose-400"
+				className={`mt-2 size-2.5 shrink-0 rounded-full ring-[1.5px] ring-rose-400 transition-[background-color,opacity] duration-500 ring-inset motion-reduce:transition-none ${
+					state === "viewed" ? "bg-transparent opacity-35" : "bg-rose-400"
 				}`}
 			/>
 			<span className="sr-only">{state === "new" ? "New" : "Seen just now"}</span>
