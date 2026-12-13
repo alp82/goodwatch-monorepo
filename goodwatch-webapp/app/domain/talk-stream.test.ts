@@ -356,6 +356,7 @@ test("a guest's stream request maps to one shared cache entry: nothing a member 
 		keep: ["post:01KCZ0000000000000000000AA"],
 	}
 	const key = guestStreamParams(base)
+	assert.ok(key)
 	assert.deepEqual(guestStreamParams({ ...base, keep: [] }), key)
 	assert.equal("keep" in key, false)
 	assert.equal(guestStreamParams({ ...base, offset: 7 }), null)

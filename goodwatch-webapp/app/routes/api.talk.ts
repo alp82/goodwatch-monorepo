@@ -7,7 +7,7 @@ import { REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason, type Sort } from "~
 import { fromThisSite, readJsonLimited } from "~/server/profile/request.server"
 import { talk } from "~/server/talk/index.server"
 import { guestStreamParams } from "~/domain/talk-stream"
-import { memberStream } from "~/server/talk/stream.server"
+import { type MemberStream, memberStream } from "~/server/talk/stream.server"
 import { cached } from "~/utils/cache"
 import { getUserFromRequest, getUserIdFromRequest } from "~/utils/auth"
 
@@ -111,12 +111,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
 	// Guests read show pages' streams too (the episode chips): one shared entry per request shape, read for a minute.
 	const guest = readerId ? null : guestStreamParams(asked)
 	const stream = guest
-		? await cached({
+		? ((await cached({
 				name: "talk-guest-stream-v1",
-				target: (shared: typeof guest) => memberStream({ readerId: null, ...shared }),
+				// Plain JSON (it goes out through json() as it is); the cache's type wants an index signature.
+				target: async (shared: typeof guest) =>
+					(await memberStream({ readerId: null, ...shared })) as unknown as Record<string, never>,
 				params: guest,
 				ttlMinutes: 1,
-			})
+			})) as unknown as MemberStream)
 		: await memberStream({ readerId, ...asked })
 	return json(stream, { headers: PRIVATE })
 }
