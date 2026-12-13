@@ -50,6 +50,7 @@ const RANK: Partial<Record<string, number>> = {
 	services: 3,
 	notSeenYet: 5,
 	wishlist: 5,
+	showNotInterested: 5,
 	minMatch: 5,
 	tasteGroups: 5,
 	awards: 5,
@@ -60,11 +61,7 @@ const RANK: Partial<Record<string, number>> = {
 const OTHER = 6
 
 const rankOf = (chip: BarChip) =>
-	chip.kind === "query"
-		? 0
-		: chip.key === "not-seen-yet"
-			? 4
-			: (RANK[chip.group ?? ""] ?? OTHER)
+	chip.kind === "query" ? 0 : chip.key === "not-seen-yet" ? 4 : (RANK[chip.group ?? ""] ?? OTHER)
 
 /** The title key or person id at the end of a chip key ("loved-123"), or null for a grouped chip. */
 const idOf = (key: string) => {
@@ -177,9 +174,7 @@ export function barChips(
 		.map((chip, index) => ({ chip, index }))
 		.sort(
 			(a, b) =>
-				rankOf(a.chip) - rankOf(b.chip) ||
-				steer(a.chip) - steer(b.chip) ||
-				a.index - b.index,
+				rankOf(a.chip) - rankOf(b.chip) || steer(a.chip) - steer(b.chip) || a.index - b.index,
 		)
 		.map(({ chip }) => chip)
 }
@@ -196,8 +191,7 @@ export function countWords(
 			n:
 				total < 100
 					? total
-					: Math.round(total / (total < 1000 ? 10 : 100)) *
-						(total < 1000 ? 10 : 100),
+					: Math.round(total / (total < 1000 ? 10 : 100)) * (total < 1000 ? 10 : 100),
 			words: total === 1 ? "match" : "matches",
 			about: true,
 		}
@@ -215,7 +209,6 @@ export function footerRecoveries<T extends { titles: number }>(
 	recoveries: readonly T[] | undefined,
 	max: number,
 ): T[] {
-	if (total == null || total > RECOVERY_LIST_MAX || !recoveries?.length)
-		return []
+	if (total == null || total > RECOVERY_LIST_MAX || !recoveries?.length) return []
 	return [...recoveries].sort((a, b) => b.titles - a.titles).slice(0, max)
 }

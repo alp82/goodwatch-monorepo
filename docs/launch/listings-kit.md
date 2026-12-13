@@ -29,7 +29,7 @@ One repo change came with this kit: `goodwatch-webapp/public/site.webmanifest` h
 | 4 | Launching Next | 10 min | Nothing |
 | 5 | Tiny Startups (the free route may ask for a verification post) | 10 to 15 min | Nothing |
 | 6 | Registry login and publish (DNS has propagated by now) | 10 min | Step 1 |
-| 7 | Claude directory: capture the carousel shots in Claude.ai, then fill the portal | 2 to 3 h | Nothing: the owner decided on 2026-10-18 to go ahead without asking TMDB first |
+| 7 | [GoodWatch plugin for Claude](https://claude.ai/plugins/id/plugin_01Pw8Teot2dNGu5XnDoGMHT8?via=directory) | Live | Confirm the standalone connector listing separately and [check installation](../implementation/claude-directory/handoff.md). |
 
 Steps 1 to 6 take about 1.5 hours. Step 1 comes first so that the TXT record propagates while you do the listing sites.
 

@@ -99,6 +99,7 @@ test("MCP guide explains the member grant and public discovery", async () => {
 	)!.text()
 	assert.match(guide, /^# GoodWatch MCP server\n/)
 	for (const fact of [
+		"https://claude.ai/plugins/id/plugin_01Pw8Teot2dNGu5XnDoGMHT8?via=directory",
 		"Streamable HTTP",
 		"free",
 		"no API key",

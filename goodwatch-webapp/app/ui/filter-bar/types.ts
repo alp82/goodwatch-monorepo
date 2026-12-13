@@ -5,6 +5,7 @@ import type { FilterName } from "~/domain/filter-state"
 
 /** What the title filter counted for the current state; the results endpoints return it (see FilterResult). */
 export interface FilterBarCounts {
+	includedDismissals?: number
 	tasteGroups?: {
 		groups: { key: string; name: string }[]
 		names: Record<string, string>

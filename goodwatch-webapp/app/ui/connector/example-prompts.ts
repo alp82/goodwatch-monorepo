@@ -111,8 +111,8 @@ export const USE_WITH_AI_GROUPS = [
 			},
 			{
 				key: "list",
-				ask: "make a list of my top 10 comedies",
-				does: "Creates a share list you can post",
+				ask: "make a list of my top 5 comedies",
+				does: "Creates a five-title share list if you have a public handle",
 			},
 			{
 				key: "services",

@@ -242,7 +242,7 @@ Import ratings, watch history, and Wishlists from other apps, so your taste is r
 
 Ask ChatGPT, Claude, and other AI apps what to start tonight, compare scores, or log the episode you just watched.
 
-[Set up Use with AI →](https://goodwatch.app/use-with-ai)
+[Add to Claude](https://claude.ai/plugins/id/plugin_01Pw8Teot2dNGu5XnDoGMHT8?via=directory) · [Set up another AI app →](https://goodwatch.app/use-with-ai#setup)
 
 </td>
 </tr>

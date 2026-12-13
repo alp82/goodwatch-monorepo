@@ -2,9 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../../server/title-filter/test-alias.ts"
 
-const { FILTER_NAMES, defaultFilterState } = await import(
-	"~/domain/filter-state"
-)
+const { FILTER_NAMES, defaultFilterState } = await import("~/domain/filter-state")
 const { MOOD_BY_KEY } = await import("~/domain/moods")
 const { THEME_BY_KEY } = await import("~/domain/themes-styles")
 const { activeChips } = await import("~/ui/filter-bar/labels")
@@ -66,11 +64,8 @@ const busy: State = {
 }
 const searching: Context = { ...member, query: "space" }
 
-const shownIds = (
-	tab: (typeof MAIN_TABS)[number],
-	state: State,
-	context: Context,
-) => subTabsOf(tab, state, context).map((sub) => sub.id)
+const shownIds = (tab: (typeof MAIN_TABS)[number], state: State, context: Context) =>
+	subTabsOf(tab, state, context).map((sub) => sub.id)
 
 test("four main tabs, each with its sub-tabs", () => {
 	assert.deepEqual(MAIN_TABS, ["search", "mood", "watch", "you"])
@@ -92,7 +87,7 @@ test("four main tabs, each with its sub-tabs", () => {
 })
 
 test("every filter group has its place, in a sub-tab that exists", () => {
-	assert.deepEqual(Object.keys(GROUP_PLACES).sort(), [...FILTER_NAMES].sort())
+	assert.deepEqual(Object.keys(GROUP_PLACES).sort(), [...FILTER_NAMES, "showNotInterested"].sort())
 	const ids = new Set(SUB_TABS.map((sub) => sub.id))
 	for (const { subTab } of Object.values(GROUP_PLACES))
 		if (subTab) assert.ok(ids.has(subTab), subTab)
@@ -101,13 +96,13 @@ test("every filter group has its place, in a sub-tab that exists", () => {
 		"minMatch",
 		"tasteGroups",
 		"notSeenYet",
+		"showNotInterested",
 		"wishlist",
 	])
 })
 
 test("a sub-tab counts its choices, and a tab's badge is the sum of its sub-tabs", () => {
-	const badge = (id: Parameters<typeof subTabBadge>[0]) =>
-		subTabBadge(id, busy, searching)
+	const badge = (id: Parameters<typeof subTabBadge>[0]) => subTabBadge(id, busy, searching)
 	assert.equal(badge("titles"), 3) // the search, Like Severance, Movies
 	assert.equal(badge("people"), 2)
 	// The picks count on Everything, not Combos.
@@ -150,10 +145,7 @@ test("Clear all counts the search and every chip, and keeps On my services and N
 	const defaults = { ...empty, onMyServices: true, notSeenYet: true }
 	assert.equal(clearAllCount(defaults, member), 0)
 	// Everything the tabs count except Not seen yet.
-	const total = MAIN_TABS.reduce(
-		(n, tab) => n + tabBadge(tab, busy, searching),
-		0,
-	)
+	const total = MAIN_TABS.reduce((n, tab) => n + tabBadge(tab, busy, searching), 0)
 	assert.equal(clearAllCount(busy, searching), total - 1)
 	const cleared = clearAll({ ...busy, onMyServices: true })
 	assert.equal(cleared.onMyServices, true)
@@ -179,20 +171,8 @@ test("Budget and Shows follow the list's kind, Age the ladder", () => {
 		assert.equal(isSubTabShown("shows", state, member), type !== "movie")
 	}
 	// Active choices keep their tab reachable after switching kind.
-	assert.ok(
-		isSubTabShown(
-			"budget",
-			{ ...empty, type: "show", budget: { min: 100 } },
-			member,
-		),
-	)
-	assert.ok(
-		isSubTabShown(
-			"shows",
-			{ ...empty, type: "movie", showStatus: "ended" },
-			member,
-		),
-	)
+	assert.ok(isSubTabShown("budget", { ...empty, type: "show", budget: { min: 100 } }, member))
+	assert.ok(isSubTabShown("shows", { ...empty, type: "movie", showStatus: "ended" }, member))
 	assert.ok(!subTabShown(budget, [], empty, member))
 	assert.ok(isSubTabShown("age", empty, member))
 	assert.ok(!isSubTabShown("age", empty, { ...member, ladder: undefined }))
@@ -203,14 +183,8 @@ test("each tab opens on its first sub-tab; Mood on Everything once something is 
 		MAIN_TABS.map((tab) => defaultSubTab(tab, empty)),
 		["titles", "combos", "services", "taste"],
 	)
-	assert.equal(
-		defaultSubTab("mood", { ...empty, genres: ["Drama"] }),
-		"everything",
-	)
-	assert.equal(
-		defaultSubTab("mood", { ...empty, styles: ["slow"] }),
-		"everything",
-	)
+	assert.equal(defaultSubTab("mood", { ...empty, genres: ["Drama"] }), "everything")
+	assert.equal(defaultSubTab("mood", { ...empty, styles: ["slow"] }), "everything")
 })
 
 test("value lines read the choices, and empty tabs show their placeholders", () => {
@@ -231,10 +205,8 @@ test("value lines read the choices, and empty tabs show their placeholders", () 
 
 	const names = {
 		title: (key: number) => (key === severance ? "Severance" : undefined),
-		person: (id: number) =>
-			({ 17419: "Bryan Cranston", 1245: "Scarlett Johansson" })[id],
-		service: (id: number) =>
-			({ 8: "Netflix", 337: "Disney Plus", 9: "Prime Video" })[id],
+		person: (id: number) => ({ 17419: "Bryan Cranston", 1245: "Scarlett Johansson" })[id],
+		service: (id: number) => ({ 8: "Netflix", 337: "Disney Plus", 9: "Prime Video" })[id],
 	}
 	const values = tabValues(busy, searching, names)
 	assert.equal(values.search.query, "space")
@@ -251,23 +223,14 @@ test("value lines read the choices, and empty tabs show their placeholders", () 
 	assert.deepEqual(values.watch.services, [8])
 	assert.equal(values.you.value, "Match 80%+ · Not seen yet")
 
-	const mine = tabValues(
-		{ ...empty, onMyServices: true, notSeenYet: true },
-		member,
-	)
+	const mine = tabValues({ ...empty, onMyServices: true, notSeenYet: true }, member)
 	assert.equal(mine.watch.value, "My services")
 	assert.equal(mine.watch.services, "mine")
 	assert.equal(mine.you.value, "Any match · Not seen yet")
 	const three = tabValues({ ...empty, services: [8, 337, 9] }, member, names)
 	assert.equal(three.watch.value, "Netflix, Disney Plus +1")
-	assert.equal(
-		tabValues({ ...empty, services: [8, 4] }, member, names).watch.value,
-		"2 services",
-	)
-	assert.equal(
-		tabValues({ ...empty, anyService: true }, member).watch.value,
-		"Any service",
-	)
+	assert.equal(tabValues({ ...empty, services: [8, 4] }, member, names).watch.value, "2 services")
+	assert.equal(tabValues({ ...empty, anyService: true }, member).watch.value, "Any service")
 	assert.equal(headPlus(["A"]), "A")
 })
 
@@ -288,10 +251,7 @@ test("main's newer fields count and clear through their real filter groups", () 
 	}
 	// Badges count every pick in either mode; all of only joins the picks into one chip.
 	assert.equal(subTabBadge("everything", state, member), 2)
-	assert.equal(
-		subTabBadge("everything", { ...state, allOf: undefined }, member),
-		2,
-	)
+	assert.equal(subTabBadge("everything", { ...state, allOf: undefined }, member), 2)
 	assert.equal(subTabBadge("taste", state, member), 3)
 	assert.equal(subTabBadge("popularity", state, member), 2)
 	assert.equal(subTabBadge("length", state, member), 1)
@@ -342,13 +302,9 @@ test("Budget and Shows choices feed Watch values, badges and Clear all", () => {
 test("resolved taste-group names appear on You and missing references stay absent", () => {
 	const selected = { ...empty, tasteGroups: ["movie-603", "movie-999"] }
 	const names = {
-		tasteGroup: (key: string) =>
-			key === "movie-603" ? "Dark thrillers" : undefined,
+		tasteGroup: (key: string) => (key === "movie-603" ? "Dark thrillers" : undefined),
 	}
-	assert.equal(
-		tabValues(selected, member, names).you.value,
-		"Any match · Dark thrillers",
-	)
+	assert.equal(tabValues(selected, member, names).you.value, "Any match · Dark thrillers")
 	assert.equal(tabValues(selected, guest, names).you.value, null)
 	assert.equal(tabValues(selected, member).you.value, null)
 	assert.equal(clearAll(selected).tasteGroups, undefined)
@@ -358,17 +314,13 @@ test("resolved taste-group picks count in the You badge and Clear all", () => {
 	const selected = { ...empty, tasteGroups: ["movie-603", "movie-999"] }
 	const named = {
 		...member,
-		tasteGroup: (key: string) =>
-			key === "movie-603" ? "Dark thrillers" : undefined,
+		tasteGroup: (key: string) => (key === "movie-603" ? "Dark thrillers" : undefined),
 	}
 	assert.equal(tabBadge("you", selected, named), 1)
 	assert.equal(subTabBadge("taste", selected, named), 1)
 	assert.equal(clearAllCount(selected, named), 1)
 	assert.equal(tabValues(selected, named).you.badge, 1)
-	assert.equal(
-		tabBadge("you", selected, { ...guest, tasteGroup: named.tasteGroup }),
-		0,
-	)
+	assert.equal(tabBadge("you", selected, { ...guest, tasteGroup: named.tasteGroup }), 0)
 })
 
 test("the first segment counts steering and people, not the search", () => {
@@ -387,4 +339,19 @@ test("the first segment counts steering and people, not the search", () => {
 	assert.equal(shown.label, "Titles & people")
 	assert.equal(shown.badge, 2)
 	assert.equal(titlesAndPeople(value, chips, false).label, "Like")
+})
+
+test("Show not interested has its own removable chip and counts once in You", () => {
+	const state = { ...empty, seenBefore: true, showNotInterested: true }
+	const chips = activeChips(state, {})
+	const inclusion = chips.find((c) => c.group === "showNotInterested")
+	assert.ok(inclusion)
+	assert.equal(inclusion.label, "Show not interested")
+	assert.equal(tabBadge("you", state, member), 2)
+	assert.equal(clearAllCount(state, member), 2)
+	const next = inclusion.remove(state)
+	assert.equal(next.showNotInterested, undefined)
+	assert.equal(next.seenBefore, true)
+	assert.equal(clearAllCount(next, member), 1)
+	assert.equal(clearAllCount(clearAll(state), member), 0)
 })

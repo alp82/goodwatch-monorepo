@@ -178,7 +178,7 @@ export function FilterMix({
 	const members = new Map<string, string[]>()
 	const join = (group: string, member: string) =>
 		members.set(group, [...(members.get(group) ?? []), member])
-	for (const g of groups) join(g.group, `own:${g.group}`)
+	for (const g of groups) if (g.group !== "showNotInterested") join(g.group, `own:${g.group}`)
 	for (const r of readRows) if (r.inHidden && r.nativeGroup) join(r.nativeGroup, r.group)
 	const allocated = allocateHidden(
 		hidden,
@@ -286,6 +286,12 @@ export function FilterMix({
 				<span className="shrink-0 text-xs tabular-nums text-gray-500">
 					{row.off ? (
 						"off"
+					) : row.group === "showNotInterested" ? (
+						counts?.includedDismissals == null ? (
+							"on"
+						) : (
+							`includes ${counts.includedDismissals.toLocaleString("en")}`
+						)
 					) : row.inSearch ? (
 						"set in search"
 					) : row.hides < 1 ? (

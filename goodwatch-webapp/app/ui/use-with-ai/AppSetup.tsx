@@ -5,11 +5,7 @@ import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline"
 import { Fragment, type KeyboardEvent, useRef } from "react"
 import { AppBadge } from "~/ui/connector/AppBadge"
 import { CopyField } from "~/ui/connector/CopyField"
-import {
-	APP_GUIDES,
-	type AppGuide,
-	type GuideKey,
-} from "~/ui/connector/app-guides"
+import { APP_GUIDES, type AppGuide, type GuideKey } from "~/ui/connector/app-guides"
 import { More, OpenButton } from "~/ui/connector/help-parts"
 
 export const SETUP_PANEL_ID = "app-setup"
@@ -30,7 +26,10 @@ function GuideMark({ app }: { app: GuideKey }) {
 export function AppPicker({
 	selected,
 	onSelect,
-}: { selected: GuideKey; onSelect: (key: GuideKey) => void }) {
+}: {
+	selected: GuideKey
+	onSelect: (key: GuideKey) => void
+}) {
 	const tabs = useRef<Partial<Record<GuideKey, HTMLButtonElement | null>>>({})
 
 	const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -60,7 +59,7 @@ export function AppPicker({
 		<div
 			role="tablist"
 			aria-label="Pick your app"
-			className="grid grid-cols-3 gap-2 sm:grid-cols-5"
+			className="grid grid-cols-3 gap-2 sm:grid-cols-4"
 		>
 			{APP_GUIDES.map((guide, index) => {
 				const on = guide.key === selected
@@ -95,8 +94,7 @@ export function AppPicker({
 
 function Action({ guide }: { guide: AppGuide }) {
 	const { action, extraAction, note } = guide
-	if (!action)
-		return note ? <p className="text-sm text-gray-400">{note}</p> : null
+	if (!action) return note ? <p className="text-sm text-gray-400">{note}</p> : null
 	return (
 		<div className="flex flex-col items-start gap-2">
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -104,10 +102,7 @@ function Action({ guide }: { guide: AppGuide }) {
 					{action.label}
 					{action.external && (
 						<>
-							<ArrowTopRightOnSquareIcon
-								className="h-5 w-5"
-								aria-hidden="true"
-							/>
+							<ArrowTopRightOnSquareIcon className="h-5 w-5" aria-hidden="true" />
 							<span className="sr-only">(opens in a new tab)</span>
 						</>
 					)}
@@ -133,10 +128,7 @@ export function AppSetup({ guide }: { guide: AppGuide }) {
 			<Fragment key={command.text}>
 				{command.label}
 				<div className="mt-2">
-					<CopyField
-						text={command.text}
-						label={`Copy the ${guide.name} command`}
-					/>
+					<CopyField text={command.text} label={`Copy the ${guide.name} command`} />
 				</div>
 			</Fragment>
 		)),
@@ -164,7 +156,9 @@ export function AppSetup({ guide }: { guide: AppGuide }) {
 				</ul>
 			)}
 			{guide.manual && (
-				<More title={guide.manual.title}>{guide.manual.body}</More>
+				<More key={guide.key} title={guide.manual.title}>
+					{guide.manual.body}
+				</More>
 			)}
 		</div>
 	)

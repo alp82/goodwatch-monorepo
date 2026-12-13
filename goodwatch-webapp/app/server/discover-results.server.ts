@@ -39,7 +39,7 @@ export type ForYouStatus = "ready" | "needsTaste" | "signUp"
 export interface DiscoverResults
 	extends
 		Omit<FilterResult, "keys" | "moved" | "personalOrder">,
-		Pick<FilterBarCounts, "tasteGroups"> {
+		Pick<FilterBarCounts, "tasteGroups" | "includedDismissals"> {
 	/** Exposure record for this member's page; null for guests or a dropped write. */
 	listId: string | null
 	page: number
@@ -298,6 +298,10 @@ export async function getDiscoverResults(
 		explanation,
 		searching,
 		hasNotInterested: ctx.notInterested.size > 0,
+		includedDismissals:
+			showNotInterested && page === 1
+				? all.reduce((n, key) => n + Number(ctx.notInterested.has(key)), 0)
+				: undefined,
 		showNotInterested,
 		...(scope ? { scope } : {}),
 	}

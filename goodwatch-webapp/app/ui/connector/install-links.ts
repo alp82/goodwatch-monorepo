@@ -70,9 +70,7 @@ export type TerminalSteps = {
 	signInWhere: "terminal" | "app"
 }
 
-export function claudeCodeCommands(
-	server: Server = GOODWATCH_SERVER,
-): TerminalSteps {
+export function claudeCodeCommands(server: Server = GOODWATCH_SERVER): TerminalSteps {
 	return {
 		add: `claude mcp add --transport http --scope user ${server.id} ${server.url}`,
 		signIn: `claude mcp login ${server.id}`,
@@ -80,9 +78,7 @@ export function claudeCodeCommands(
 	}
 }
 
-export function geminiCliCommands(
-	server: Server = GOODWATCH_SERVER,
-): TerminalSteps {
+export function geminiCliCommands(server: Server = GOODWATCH_SERVER): TerminalSteps {
 	return {
 		add: `gemini mcp add --transport http --scope user ${server.id} ${server.url}`,
 		// Typed inside Gemini CLI, not in the shell.
@@ -91,9 +87,7 @@ export function geminiCliCommands(
 	}
 }
 
-export function codexCommands(
-	server: Server = GOODWATCH_SERVER,
-): TerminalSteps {
+export function codexCommands(server: Server = GOODWATCH_SERVER): TerminalSteps {
 	return {
 		add: `codex mcp add ${server.id} --url ${server.url}`,
 		signIn: `codex mcp login ${server.id}`,
@@ -103,3 +97,5 @@ export function codexCommands(
 
 export const CLAUDE_CONNECTORS_URL = "https://claude.ai/customize/connectors"
 export const CHATGPT_PLUGINS_URL = "https://chatgpt.com/plugins"
+export const GEMINI_APPS_URL = "https://gemini.google.com/apps"
+export const PERPLEXITY_PLUGINS_URL = "https://www.perplexity.ai/plugins"

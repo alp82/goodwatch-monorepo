@@ -5,6 +5,7 @@
 import {
 	AdjustmentsHorizontalIcon,
 	ArrowRightIcon,
+	ArrowTopRightOnSquareIcon,
 	BookmarkIcon,
 	CheckBadgeIcon,
 	CheckIcon,
@@ -37,6 +38,7 @@ import {
 	APP_CAN_CHANGE,
 	APP_CAN_NEVER,
 	APP_CAN_SEE,
+	CLAUDE_PLUGIN_URL,
 	CONNECTED_APPS_PATH,
 	CONNECTOR_URL,
 	PRIVACY_CONNECTED_APPS_PATH,
@@ -57,9 +59,9 @@ export { pageHeaders as headers } from "~/utils/headers"
 
 export const meta: MetaFunction = () => {
 	const pageMeta: PageMeta = {
-		title: "GoodWatch MCP server for Claude, ChatGPT and more | GoodWatch",
+		title: "Claude plugin and MCP server for ChatGPT and more | GoodWatch",
 		description:
-			"Add the GoodWatch MCP server to Claude, ChatGPT, Cursor, VS Code and other AI apps in a few steps. Then ask what to watch, log episodes and rate titles by chatting.",
+			"Find what to watch, log episodes and rate movies in chat. Add the GoodWatch plugin to Claude or connect ChatGPT, Cursor and more with the GoodWatch MCP server.",
 		url: `https://goodwatch.app${USE_WITH_AI_PATH}`,
 		image: "https://goodwatch.app/images/heroes/hero-movies.png",
 		// Describes the chat card (ChatCard.tsx).
@@ -103,25 +105,29 @@ const APP_NAMES = APP_GUIDES.filter(({ key }) => key !== "other").map(({ name })
 const linkClass = "font-semibold text-amber-500 hover:text-amber-400"
 
 export default function UseWithAi() {
+	const selection = useSelectedGuide()
 	return (
 		<div className="mx-auto flex w-full max-w-6xl flex-col gap-20 px-4 py-8 pb-24 text-gray-300 sm:px-8 md:gap-28 md:py-14">
 			<Hero />
-			<Setup />
+			<Setup {...selection} />
 			<UseCases />
 			<HowItWorks />
-			<Faq />
+			<Faq claude={selection.guide.key === "claude"} />
 		</div>
 	)
 }
 
-function SetupButton({ className = "" }: { className?: string }) {
+function ClaudeButton() {
 	return (
 		<PrimaryButton
 			variant="rect"
-			href="#setup"
-			className={`inline-flex min-h-12 items-center justify-center gap-2 px-5 py-3 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 focus-visible:outline-none ${className}`}
+			href={CLAUDE_PLUGIN_URL}
+			target="_blank"
+			rel="noreferrer"
+			className="inline-flex min-h-12 items-center justify-center gap-2 px-5 py-3 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 focus-visible:outline-none"
 		>
-			Set it up
+			Add to Claude <ArrowTopRightOnSquareIcon className="h-5 w-5" aria-hidden="true" />
+			<span className="sr-only">(opens in a new tab)</span>
 		</PrimaryButton>
 	)
 }
@@ -131,28 +137,34 @@ function Hero() {
 		<header className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-14">
 			<div className="flex flex-col gap-5">
 				<Kicker>AI setup guide</Kicker>
-				<PageTitle className="text-4xl text-white sm:text-5xl">GoodWatch MCP server</PageTitle>
+				<PageTitle className="text-balance text-4xl text-white sm:text-5xl">
+					Use GoodWatch with Claude, ChatGPT and more
+				</PageTitle>
 				<p className="max-w-xl text-lg leading-relaxed text-gray-300 sm:text-xl">
-					Ask what to watch tonight, log the episode you finished, and rate what you saw, all by
-					chatting. Every answer fits your taste and your streaming services.
+					Find something you’ll love on the services you have. Log the episode you just finished or
+					rate a movie, all in the same chat.
 				</p>
 				<p className="max-w-xl leading-relaxed text-gray-400">
-					GoodWatch is a remote MCP server. It works in Claude, ChatGPT, Cursor, VS Code, and any
-					other app that supports MCP with sign-in.
+					Add the GoodWatch plugin to Claude or use our MCP server with ChatGPT, Cursor, VS Code and
+					other AI apps.
 				</p>
 				<div className="flex flex-wrap items-center gap-3">
-					<SetupButton />
+					<ClaudeButton />
 					<a
-						href="#ask"
+						href="#setup"
 						className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-white/[0.06] px-5 py-3 font-semibold text-gray-100 ring-1 ring-white/10 transition hover:bg-white/10"
 					>
-						What you can ask
+						Set up another app
 					</a>
 				</div>
 				<ul className="flex flex-col gap-2 text-sm text-gray-400 sm:flex-row sm:flex-wrap sm:gap-x-6">
-					<HeroFact icon={SparklesIcon}>Free</HeroFact>
+					<HeroFact icon={SparklesIcon}>
+						<a className={linkClass} href="#ask">
+							What you can ask
+						</a>
+					</HeroFact>
 					<HeroFact icon={UserIcon}>Free GoodWatch account</HeroFact>
-					<HeroFact icon={PuzzlePieceIcon}>Set up in about a minute</HeroFact>
+					<HeroFact icon={PuzzlePieceIcon}>No API key</HeroFact>
 				</ul>
 			</div>
 			<ChatDemo />
@@ -169,13 +181,11 @@ function HeroFact({ icon: Icon, children }: { icon: Icon; children: ReactNode })
 	)
 }
 
-function Setup() {
-	const { guide, select } = useSelectedGuide()
-
+function Setup({ guide, select }: ReturnType<typeof useSelectedGuide>) {
 	return (
 		<section aria-labelledby="setup" className="flex flex-col gap-10">
 			<SectionIntro id="setup" title="Set it up in four steps">
-				Add the GoodWatch MCP server to your app once. After that, GoodWatch is there in every chat.
+				Choose your app to see how to connect your GoodWatch account.
 			</SectionIntro>
 			<ol className="max-w-3xl">
 				<PageStep n={1} title="Pick your app">
@@ -190,18 +200,32 @@ function Setup() {
 					<AppSetup guide={guide} />
 				</PageStep>
 
-				<PageStep n={3} title="Sign in and allow">
+				<PageStep n={3} title="Choose what your app can do">
 					<p className="leading-relaxed">
-						GoodWatch opens in your browser. Sign in and press <Ui>Allow</Ui>.
+						Sign in on GoodWatch. <Ui>Read-only</Ui> is enough for recommendations. To log watches
+						or save ratings, choose <Ui>Read and change my GoodWatch</Ui> if available. Then allow
+						access.
 					</p>
 					{guide.after && <p className="leading-relaxed">{guide.after}</p>}
 				</PageStep>
 
 				<PageStep n={4} title="Ask" last>
 					<p className="leading-relaxed">
-						Start a new chat and ask in your own words, like{" "}
-						<q className="text-white">{USE_WITH_AI_GROUPS[0].asks[0].ask}</q>. Your app picks the
-						GoodWatch tools it needs.{" "}
+						{guide.key === "claude" ? (
+							<>
+								Try the plugin’s two skills in a new chat.{" "}
+								<strong className="text-white">Watch tonight</strong> helps you pick something to
+								watch. Ask <q>{USE_WITH_AI_GROUPS[0].asks[0].ask}</q>. With{" "}
+								<strong className="text-white">Track watching</strong>, say{" "}
+								<q>{USE_WITH_AI_GROUPS[1].asks[0].ask}</q> to log an episode.{" "}
+							</>
+						) : (
+							<>
+								Start a new chat and ask in your own words, like{" "}
+								<q className="text-white">{USE_WITH_AI_GROUPS[0].asks[0].ask}</q>. Your app picks
+								the GoodWatch tools it needs.{" "}
+							</>
+						)}
 						<a href="#ask" className={linkClass}>
 							See what you can ask
 						</a>
@@ -332,7 +356,11 @@ function HowItWorks() {
 			</div>
 			<div className="flex flex-col divide-y divide-white/10 rounded-2xl bg-white/[0.04] ring-1 ring-white/10">
 				<Access icon={EyeIcon} title="Your app can see" items={APP_CAN_SEE} />
-				<Access icon={PencilSquareIcon} title="Your app can change" items={APP_CAN_CHANGE} />
+				<Access
+					icon={PencilSquareIcon}
+					title="With write access, your app can change"
+					items={APP_CAN_CHANGE}
+				/>
 				<Access icon={LockClosedIcon} title="Your app can never" items={APP_CAN_NEVER} never />
 				<p className="px-5 py-4 text-sm leading-relaxed text-gray-400">
 					Disconnect any time in{" "}
@@ -388,14 +416,18 @@ function Access({
 	)
 }
 
-function Faq() {
+function Faq({ claude }: { claude: boolean }) {
 	return (
 		<section aria-labelledby="faq" className="flex flex-col gap-8">
 			<SectionIntro id="faq" title="Questions" />
 			<div className="flex max-w-3xl flex-col divide-y divide-white/10 rounded-2xl bg-white/[0.04] ring-1 ring-white/10">
 				<Question q="Is it free?">
-					Yes. The GoodWatch MCP server is free, and so is a GoodWatch account. Your AI app's own
-					plan decides whether it can add MCP servers.
+					The GoodWatch plugin, MCP server and account are free. Your AI plan or workspace may limit
+					which plugins or connectors you can add.
+				</Question>
+				<Question q="I already use GoodWatch in Claude. Do I need the plugin?">
+					You can keep your existing connection. The plugin adds two skills for picking what to
+					watch and tracking your progress. If you add it, skip the manual setup.
 				</Question>
 				<Question q="Do I need a GoodWatch account?">
 					Yes, a free one. GoodWatch uses it to fit answers to your taste and to save what you log
@@ -429,7 +461,8 @@ function Faq() {
 					<Link to={CONNECTED_APPS_PATH} className={linkClass}>
 						Connected apps
 					</Link>{" "}
-					in your settings and remove the app.
+					in your settings and disconnect the app. To remove the plugin from Claude too, open it in
+					Claude and choose <Ui>Remove</Ui>.
 				</Question>
 				<Question q="Something isn't working?">
 					The{" "}
@@ -441,7 +474,13 @@ function Faq() {
 			</div>
 			<div className="flex flex-col items-start gap-4 pt-4">
 				<p className="text-lg text-gray-300">Ready to try it?</p>
-				<SetupButton />
+				{claude ? (
+					<ClaudeButton />
+				) : (
+					<PrimaryButton variant="rect" href="#setup" className="px-5 py-3">
+						Back to setup
+					</PrimaryButton>
+				)}
 			</div>
 		</section>
 	)

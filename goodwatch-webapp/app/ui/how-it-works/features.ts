@@ -121,7 +121,7 @@ export const HOW_IT_WORKS_FEATURES: Feature[] = [
 		phone: "square",
 		kicker: "AI apps",
 		title: "Use with AI",
-		line: "Ask ChatGPT, Claude and other AI apps what to start tonight, compare scores, or log the episode you just watched.",
+		line: "Find your next movie or log an episode with the GoodWatch plugin for Claude. You can also connect ChatGPT and other AI apps.",
 		link: { to: "/use-with-ai", label: "Set it up" },
 	},
 	{
