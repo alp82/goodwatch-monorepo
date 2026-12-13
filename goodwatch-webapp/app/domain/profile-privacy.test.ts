@@ -27,23 +27,28 @@ test("hot takes require both Taste and Scores, even when Seen is visible", () =>
 })
 
 import { badgeAccess } from "./profile.ts"
-test("badge notice is required immediately for visitors, independently of title visibility", () => {
-	const v = { ...DEFAULT_VISIBILITY, scores: "me", badges: "members" } as const
+test("badges show to others right away, without a recorded notice (owner, Q88)", () => {
 	assert.equal(DEFAULT_VISIBILITY.badges, "everyone")
-	assert.equal(badgeAccess(v, "guest", true).read, false)
-	assert.equal(badgeAccess(v, "member", false).read, false)
-	assert.equal(badgeAccess(v, "member", true, true).read, false)
-	const allowed = badgeAccess(v, "member", true)
+	const open = badgeAccess(DEFAULT_VISIBILITY, "guest")
+	assert.ok(open.read && open.recap && open.shareRecap && open.board("lists"))
+	assert.equal(open.title("scores"), true)
+})
+test("the Badges part, blocks and title parts still decide who sees what", () => {
+	const v = { ...DEFAULT_VISIBILITY, scores: "me", badges: "members" } as const
+	assert.equal(badgeAccess(v, "guest").read, false)
+	assert.equal(badgeAccess(v, "member", true).read, false)
+	const allowed = badgeAccess(v, "member")
 	assert.equal(allowed.read, true)
 	assert.equal(allowed.title("scores"), false)
 	assert.equal(allowed.title("seen"), true)
-	assert.equal(badgeAccess({ ...v, badges: "me" }, "owner", false).read, true)
+	assert.equal(badgeAccess({ ...v, badges: "me" }, "member").read, false)
+	assert.equal(badgeAccess({ ...v, badges: "me" }, "owner").read, true)
 })
 test("opting out keeps private earnings and recap but removes board names and sharing", () => {
 	const v = setOptOut(DEFAULT_VISIBILITY, true)
-	const owner = badgeAccess(v, "owner", true)
+	const owner = badgeAccess(v, "owner")
 	assert.ok(owner.read && owner.recap)
 	assert.equal(owner.shareRecap, false)
 	assert.equal(owner.board("lists"), false)
-	assert.equal(badgeAccess(v, "member", true).title("seen"), false)
+	assert.equal(badgeAccess(v, "member").title("seen"), false)
 })

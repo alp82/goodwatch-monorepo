@@ -22,7 +22,7 @@ async function followed(viewer: string) {
 		step: number
 		visibility: string | null
 	}>(
-		`SELECT p.user_id,p.handle,b.badge,b.step,v.value AS visibility FROM doc.user_profile p JOIN doc.user_badge b ON p.user_id=b.user_id JOIN doc.user_setting n ON n.user_id=p.user_id AND n.key='profile_badge_notice_seen' LEFT JOIN doc.user_setting v ON v.user_id=p.user_id AND v.key='profile_visibility' WHERE n.value='yes' AND b.step>0 AND p.deleted_at IS NULL AND p.handle IS NOT NULL AND p.user_id IN (${allowed.map(() => "?")}) LIMIT 188000`,
+		`SELECT p.user_id,p.handle,b.badge,b.step,v.value AS visibility FROM doc.user_profile p JOIN doc.user_badge b ON p.user_id=b.user_id LEFT JOIN doc.user_setting v ON v.user_id=p.user_id AND v.key='profile_visibility' WHERE b.step>0 AND p.deleted_at IS NULL AND p.handle IS NOT NULL AND p.user_id IN (${allowed.map(() => "?")}) LIMIT 188000`,
 		allowed,
 	)
 	return rows.flatMap((r) => {
@@ -31,7 +31,6 @@ async function followed(viewer: string) {
 				{
 					...r,
 					visibility: parseVisibility(JSON.parse(r.visibility ?? "{}")),
-					seen: true,
 					blocked: hidden.has(r.user_id),
 				},
 			]
@@ -97,7 +96,7 @@ export async function loadBadges(request: Request, handle: string) {
 	const loaded = await loadProfileShell(request, handle)
 	if (loaded instanceof Response) throw loaded
 	const { shell, ownerId, viewerId } = loaded
-	const access = badgeAccess(shell.visibility, shell.viewer, !!shell.badgeNoticeSeen)
+	const access = badgeAccess(shell.visibility, shell.viewer)
 	if (!access.read) throw new Response(null, { status: 404 })
 	const owner = shell.viewer === "owner"
 	const [rows, unseen, rarity, follows] = await Promise.all([

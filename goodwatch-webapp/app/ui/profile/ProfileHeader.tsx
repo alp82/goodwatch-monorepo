@@ -151,9 +151,7 @@ export function ProfileChrome({
 			seen: view.counts.seen,
 			wishlist: view.counts.wishlist,
 		},
-		visible: (tab) =>
-			(tab !== "badges" || view.viewer === "owner" || !!view.badgeNoticeSeen) &&
-			partsOf(tab).every((part) => seesPart(view, part)),
+		visible: (tab) => partsOf(tab).every((part) => seesPart(view, part)),
 		mark: (tab) => {
 			const audience = audienceOf(shell, tab)
 			return audience === "everyone" ? undefined : audience

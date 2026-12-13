@@ -66,6 +66,7 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Q65, Q66 | Legendary: burst and sunburst with confetti on top. |
 | Q81 | PostHog isn't anonymized: badge and other events carry the member's identity and details. |
 | Q85 | A show marked Seen in one press counts as tracked for Thousands and thousands, Through every season, Quick and intense and Priorities, priorities. Saw it through still needs the last aired episode watched, not a Seen press. |
+| Q88 | Show badges now: others see them right away, with the Badges part's default of everyone. The profile notice stays as information and no longer gates visibility. Hidden Badges and opt-out rules are unchanged. |
 
 ## Glossary
 
@@ -599,8 +600,9 @@ blocks are applied at read time, so a new follow shows on the next page load.
   shareable, and they leave every leaderboard by name.
 - Counts of members use the `/stats` group sizes. A member's data enters an anonymous count only as `/stats` already
   allows.
-- Before anything here becomes visible to others, existing members are told on their profile (the Plex lesson in the
-  brief).
+- Badges are visible to others right away, with the Badges part's default of everyone (owner, Q88). Members still get
+  a notice on their own profile that badges are here and who can see them (the Plex lesson in the brief), closable as
+  before, but closing it isn't required before others see them.
 
 ## Surfaces
 

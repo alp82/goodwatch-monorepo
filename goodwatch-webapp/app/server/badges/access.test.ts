@@ -22,7 +22,7 @@ async function profile() {
 					)
 					builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({
 						contents: `
- export const db={events:[],writes:[],reads:[],shell:{viewer:"member",visibility:${JSON.stringify(DEFAULT_VISIBILITY)},badgeNoticeSeen:false}}
+ export const db={events:[],writes:[],reads:[],shell:{viewer:"member",visibility:${JSON.stringify(DEFAULT_VISIBILITY)}}}
  export const loadProfileShell=()=>{if(db.blocked)throw new Response(null,{status:404});return {ownerId:"owner",viewerId:"me",shell:db.shell}}
  export const titlePath=()=>"/movie",titleDisplays=async keys=>new Map(keys.map(k=>[k,{title:"Shown"}]))
  export const captureProductEvent=(...a)=>db.events.push(a),followingIds=()=>new Set(["blocked","eligible"]),hiddenFrom=()=>new Set(["blocked"])
@@ -49,15 +49,13 @@ async function profile() {
 			crypto.randomUUID()
 	)
 }
-test("a missing notice, block or hidden audience stops before any progress read", async () => {
+test("a block or hidden audience stops before any progress read", async () => {
 	const { db, loadBadges, seen } = await profile()
 	const denied = () =>
 		assert.rejects(
 			loadBadges({}, "owner"),
 			(e: unknown) => e instanceof Response && e.status === 404,
 		)
-	await denied()
-	db.shell.badgeNoticeSeen = true
 	db.blocked = true
 	await denied()
 	db.blocked = false
@@ -69,7 +67,6 @@ test("a missing notice, block or hidden audience stops before any progress read"
 })
 test("scores and seen evidence are filtered independently, seen writes target only the owner", async () => {
 	const { db, loadBadges, seen } = await profile()
-	db.shell.badgeNoticeSeen = true
 	db.shell.visibility.scores = "me"
 	const { cards } = await loadBadges({}, "owner")
 	const card = (id: string) => cards.find((c: { id: string }) => c.id === id)
@@ -82,6 +79,14 @@ test("scores and seen evidence are filtered independently, seen writes target on
 	await seen({}, "owner", "scoring-scores", 1)
 	assert.deepEqual(db.writes[0], ["owner", "scoring-scores", 1])
 })
+test("a visitor sees badges before the member closes the notice (owner, Q88)", async () => {
+	const { db, loadBadges } = await profile()
+	const { cards } = await loadBadges({}, "owner")
+	assert.ok(
+		cards.some((c: { id: string; step: number }) => c.id === "scoring-scores" && c.step === 1),
+	)
+	assert.ok(!JSON.stringify(db.reads).includes("badge_notice"))
+})
 test("the profile header keeps working when the launch line can't be read", async () => {
 	const { db, badgeLaunchLine } = await profile()
 	assert.equal(await badgeLaunchLine("owner"), "Your badges are here")
@@ -93,7 +98,6 @@ test("seeing a step is tracked with the member's real badge, whoever may see the
 	db.shell = {
 		viewer: "owner",
 		visibility: { ...db.shell.visibility, badges: "me" },
-		badgeNoticeSeen: false,
 	}
 	await seen({}, "owner", "scoring-scores", 1)
 	assert.deepEqual(db.events, [["owner", "badge seen", { badge: "scoring-scores", step: 1 }]])

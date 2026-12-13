@@ -19,14 +19,13 @@ export function present(b: Badge, step: number, have: number, fresh: number, own
 }
 type Earner = {
 	handle: string
-	seen: boolean
 	visibility: ProfileVisibility
 	blocked: boolean
 	step: number
 }
 export function people(rows: Earner[], step: number) {
 	return rows
-		.filter((r) => r.step >= step && badgeAccess(r.visibility, "member", r.seen, r.blocked).read)
+		.filter((r) => r.step >= step && badgeAccess(r.visibility, "member", r.blocked).read)
 		.map((r) => r.handle)
 }
 export const rarityText = (count: number, percent: number) =>

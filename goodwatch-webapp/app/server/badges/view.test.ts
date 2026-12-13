@@ -11,15 +11,14 @@ test("never serialize secret names or private progress to visitors", () => {
 	assert.equal(item.fresh, 0)
 	assert.equal(present(b, 1, 123, 1, true).name, b.name)
 })
-test("followed earners must permit access and meet the displayed step", () => {
-	const base = { handle: "ok", blocked: false, visibility: DEFAULT_VISIBILITY, seen: true, step: 2 }
+test("followed earners must permit access and meet the displayed step, notice or not (owner, Q88)", () => {
+	const base = { handle: "ok", blocked: false, visibility: DEFAULT_VISIBILITY, step: 2 }
 	assert.deepEqual(
 		people(
 			[
 				base,
 				{ ...base, blocked: true },
 				{ ...base, step: 1 },
-				{ ...base, seen: false },
 				{ ...base, visibility: { ...DEFAULT_VISIBILITY, badges: "me" } },
 			],
 			2,

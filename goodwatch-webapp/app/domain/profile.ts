@@ -288,27 +288,19 @@ export interface ProfileShowsPage {
 	}[]
 }
 
-export function badgeAccess(
-	visibility: ProfileVisibility,
-	viewer: ProfileViewer,
-	noticed: boolean,
-	blocked = false,
-) {
+export function badgeAccess(visibility: ProfileVisibility, viewer: ProfileViewer, blocked = false) {
 	const optedOut = isOptedOut(visibility)
-	const read = !blocked && (viewer === "owner" || (noticed && canSee(visibility, "badges", viewer)))
+	const read = !blocked && (viewer === "owner" || canSee(visibility, "badges", viewer))
 	return {
 		read,
 		title: (part: "scores" | "seen") => read && canSee(visibility, part, viewer),
 		recap:
 			viewer === "owner" ||
 			(!blocked &&
-				noticed &&
 				!optedOut &&
 				canSee(visibility, "scores", viewer) &&
 				canSee(visibility, "seen", viewer)),
-		shareRecap:
-			noticed && !optedOut && visibility.scores === "everyone" && visibility.seen === "everyone",
-		board: (part: ProfilePart) =>
-			!blocked && noticed && !optedOut && sharesWithMembers(visibility, part),
+		shareRecap: !optedOut && visibility.scores === "everyone" && visibility.seen === "everyone",
+		board: (part: ProfilePart) => !blocked && !optedOut && sharesWithMembers(visibility, part),
 	}
 }

@@ -38,7 +38,6 @@ export function profileMeta(
 	const description = line || shell.bio || fallbackDescription(shell)
 	const indexable =
 		shell.indexable &&
-		(tab !== "badges" || !!shell.badgeNoticeSeen) &&
 		PROFILE_TAB_PARTS[tab].every((part) => canSee(shell.visibility, part, "guest"))
 	const profilePage =
 		indexable && tab === "overview"
