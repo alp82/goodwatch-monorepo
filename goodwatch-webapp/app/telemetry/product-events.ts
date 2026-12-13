@@ -44,6 +44,10 @@ export const PRODUCT_EVENTS = [
 	"guest progress transferred",
 	"badge step reached",
 	"badge seen",
+	"inbox opened",
+	"inbox line opened",
+	"inbox all read",
+	"inbox kind switched",
 ] as const
 export type ProductEvent = (typeof PRODUCT_EVENTS)[number]
 export type AnalyticsValue = string | number | boolean | null | string[] | number[]
@@ -124,6 +128,11 @@ const keys = new Set([
 	"title_type",
 	"unseen",
 	"services_scope",
+	"count",
+	"lines",
+	"place",
+	"kind",
+	"on",
 ])
 export function productProperties(properties: EventProperties): EventProperties {
 	return Object.fromEntries(

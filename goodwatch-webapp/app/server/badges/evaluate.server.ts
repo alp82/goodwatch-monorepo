@@ -1,4 +1,6 @@
 import { RARITIES, badges, ladder, measuredTier } from "~/domain/badges"
+import { badgeObject } from "~/domain/inbox"
+import { addLine } from "~/server/inbox/lines.server"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { getRedisCluster } from "~/utils/cache"
 import { execute, query, insertRows } from "~/utils/crate"
@@ -107,7 +109,11 @@ export async function evaluateBadges(
 					family: b.family,
 					by_import: byImport,
 				}
-				if (!byImport) reached.push(entry)
+				if (!byImport) {
+					reached.push(entry)
+					// A live step reaches the Inbox; addLine never throws, so the Inbox can't fail the count.
+					await addLine(user, { kind: "badge", object: badgeObject(b.id, step) })
+				}
 				// PostHog sees members as they are, like every other event (owner, Q81).
 				captureProductEvent(user, "badge step reached", entry)
 			}

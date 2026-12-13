@@ -1,4 +1,4 @@
-// Reading a member's Inbox: the stored lines, each line read against the
+// Reading a member's Inbox: the stored lines and the badge launch line, each line read against the
 // live facts (blocks, deleted actors, ended follows, switched-off kinds, seen badge steps, Talk posts the reader may
 // still see), newest first. Reading never marks anything.
 import { stepLabel, stepWords, badgePath } from "~/domain/badge-moment"
@@ -174,6 +174,31 @@ async function storedView(
 	}
 }
 
+async function launchLine(userId: string, me: string | null): Promise<InboxLineView | null> {
+	if (!me) return null
+	const [[row], [launch]] = await Promise.all([
+		query<{ inbox_line: string | null; opened_at: number | null }>(
+			"SELECT inbox_line, opened_at FROM doc.user_badge_launch WHERE user_id = ?",
+			[userId],
+		),
+		query<{ launched_at: number }>(
+			"SELECT launched_at FROM doc.badge_generation WHERE name = 'launch'",
+		),
+	])
+	if (!row?.inbox_line || !launch) return null
+	return {
+		id: "badge-launch",
+		kind: "badge-launch",
+		at: ms(launch.launched_at),
+		unread: false,
+		actors: [],
+		handles: [],
+		total: 0,
+		href: `/u/${me}/badges`,
+		badge: { index: 1, label: row.inbox_line },
+	}
+}
+
 async function groupsOf(
 	userId: string,
 	on: ReadonlySet<InboxKind>,
@@ -227,10 +252,15 @@ export async function readInbox(
 	const rows = raw.map(asLine)
 	const ctx = await contextFor(userId, rows, on, now)
 	const kept = rows.flatMap((r) => keepLine(r, ctx) ?? [])
-	const following = kept.some((k) => k.row.kind === "follow" && k.actors.length === 1)
-		? await followingIds(userId)
-		: null
-	const extra: InboxLineView[] = []
+	const [following, launch] = await Promise.all([
+		kept.some((k) => k.row.kind === "follow" && k.actors.length === 1)
+			? followingIds(userId)
+			: null,
+		on.has("badge-launch") ? launchLine(userId, me) : null,
+	])
+	const extra = (launch ? [launch] : []).filter(
+		(l) => l.at > +since && (first || l.at < (before as number)),
+	)
 	// Lines are drawn only for the page; the rest only need to sort.
 	const candidates = [
 		...kept.map((k) => ({ at: k.row.updated_at, kept: k, view: null as InboxLineView | null })),

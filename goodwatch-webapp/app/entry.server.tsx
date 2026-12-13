@@ -1,4 +1,5 @@
 import { installBadgeJournal, startBadgeRefresh } from "~/server/badges/evaluate.server"
+import { startInboxUpkeep } from "~/server/inbox/lines.server"
 import { startBoardsRefresh } from "~/server/leaderboards/snapshot.server"
 import { applyBrowseEdgePolicy, browseGeneration } from "~/server/browse-edge.server"
 import { BROWSE_EDGE_HEADER } from "~/utils/browse-edge"
@@ -109,6 +110,8 @@ if (processRole() !== "search") startStatsRefresh()
 if (processRole() !== "search") startBoardsRefresh()
 if (processRole() !== "search") startBadgeRefresh()
 else installBadgeJournal()
+// Inbox lines are kept a year: a daily delete on a deployed page server (see inbox/lines.server.ts).
+if (processRole() !== "search") startInboxUpkeep()
 // While the process is overloaded, anonymous page requests from clients that never ran the site's scripts get a short
 // busy page (see overload-shed.server.ts). Started before the page cache, so that a stored page is still answered, and
 // after the lifecycle, whose health answers stay inside it.

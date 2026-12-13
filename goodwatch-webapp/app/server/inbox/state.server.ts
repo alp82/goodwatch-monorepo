@@ -60,7 +60,7 @@ export async function markViewed(userId: string, ids: string[]) {
 			await execute("REFRESH TABLE doc.user_inbox", [])
 		}
 	}
-	return (await inboxCount(userId)).count
+	return inboxCount(userId)
 }
 
 export async function markAllRead(userId: string) {
@@ -79,5 +79,5 @@ export async function markAllRead(userId: string) {
 	)
 	await openLaunch(userId)
 	await execute("REFRESH TABLE doc.user_inbox", [])
-	return { before: count, count: (await inboxCount(userId)).count }
+	return { before: count, ...(await inboxCount(userId)) }
 }

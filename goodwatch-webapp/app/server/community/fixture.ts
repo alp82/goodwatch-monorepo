@@ -19,6 +19,8 @@ export async function fixture(entry: string) {
 				name: "isolated",
 				setup(builder) {
 					const stubs: Record<string, string> = {
+						"~/server/inbox/lines.server":
+							'import {db} from "~/utils/crate";export const addLine=async(...args)=>{(db.inbox??=[]).push(args);return true}',
 						"~/server/profile/settings.server":
 							'export const getProfileSettings=async id=>({visibility:{scores:id==="private"?"me":"members"}})',
 						"~/server/taste/member-match.server":

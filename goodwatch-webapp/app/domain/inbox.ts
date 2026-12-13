@@ -2,6 +2,8 @@
 // lines a member sees and which count toward the bell's number. Pure and browser-safe; the server reads the rows and
 // the live facts (blocks, handles, followers, seen badge steps, Talk posts) and hands them in.
 
+import type { AvatarColor } from "./profile.ts"
+
 /** Every kind of line. `badge-launch` is read from the badge launch row and `available` from Recently landed. */
 export const INBOX_KINDS = [
 	"follow",
@@ -264,7 +266,7 @@ export interface InboxLineView {
 	/** Counts toward the bell's number and is new: the dot. */
 	unread: boolean
 	/** Up to two actors to draw, newest first, and how many in all. */
-	actors: { handle: string; avatar: { url: string | null; color: string } }[]
+	actors: { handle: string; avatar: { url: string | null; color: AvatarColor } }[]
 	handles: string[]
 	total: number
 	/** Where the line opens: the follower's profile, the post, the badge, the title. */

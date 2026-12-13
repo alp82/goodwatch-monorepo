@@ -17,6 +17,7 @@ import { CAPTION, Caption } from "~/ui/eyebrow"
 import { useOpenedOnce } from "~/utils/first-use"
 import { whenInteractive } from "~/utils/page-interactive"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
+import { PhoneInboxBell } from "~/ui/inbox/InboxBell"
 
 const PhoneTabsSheet = lazy(reloadOnStaleChunk(() => import("./PhoneTabsSheet")))
 
@@ -157,12 +158,16 @@ function SignUpText() {
 	)
 }
 
-/** The bar's right end: the search key, after Sign up for guests (nothing extra while the sign-in check runs). */
+/**
+ * The bar's right end: the search key, after Sign up for guests or the Inbox bell for members (nothing extra while the
+ * sign-in check runs).
+ */
 function EndKey() {
 	const { user, loading } = useUser()
 	return (
 		<span className="flex shrink-0 items-center gap-2">
 			{!loading && !user && <SignUpText />}
+			<PhoneInboxBell />
 			<SearchKey />
 		</span>
 	)

@@ -184,6 +184,8 @@ export const SETTINGS_PATHS = {
 	imports: "/settings/imports",
 	notInterested: "/settings/not-interested",
 	export: "/settings/export",
+	/** Settings › Inbox and email: what reaches the member's Inbox. */
+	inbox: "/settings/inbox",
 } as const
 
 export const SETTINGS_PATH = SETTINGS_PATHS.home
@@ -191,6 +193,9 @@ export const IMPORTS_PATH = SETTINGS_PATHS.imports
 export const NOT_INTERESTED_PATH = SETTINGS_PATHS.notInterested
 export const EXPORT_PATH = SETTINGS_PATHS.export
 export const EDIT_PROFILE_PATH = SETTINGS_PATHS.profile
+
+/** The Inbox page: every kept line, a page at a time (the bell keeps the short list). */
+export const INBOX_PATH = "/inbox"
 
 // ---------------------------------------------------------------------------------------------------------
 // Library statuses → their new pages (old `?status=` links, `statusPage`, MCP's get_library)

@@ -12,21 +12,18 @@ import {
 	useLoaderData,
 	useLocation,
 } from "@remix-run/react"
-import { badgeLaunchLine } from "~/server/badges/page.server"
 import { type ProfileHeaderData, loadProfileHeader } from "~/server/profile/header.server"
 import { profileCacheControl } from "~/server/profile/page.server"
 import { ProfileChrome, isVisitorView } from "~/ui/profile/ProfileHeader"
 import { withRequestTiming } from "~/utils/request-work"
 import { visitorBarStyle } from "~/ui/profile/header/VisitorView"
-import { BadgesLaunchStrip, BadgesNoticeStrip } from "~/ui/site-strip/BadgesStrip"
+import { BadgesNoticeStrip } from "~/ui/site-strip/BadgesStrip"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
 export const loader = withRequestTiming(async ({ request, params }: LoaderFunctionArgs) => {
 	const loaded = await loadProfileHeader(request, params.handle ?? "")
 	if (loaded instanceof Response) return loaded
-	if (loaded.header.shell.viewer === "owner")
-		loaded.header.shell.badgeInbox = await badgeLaunchLine(loaded.ownerId)
 	return json<ProfileHeaderData>(loaded.header, {
 		headers: { "Cache-Control": profileCacheControl(loaded.viewerId) },
 	})
@@ -65,9 +62,6 @@ export default function ProfileLayout() {
 				search={search}
 			/>
 			{ownView && !shell.badgeNoticeSeen && <BadgesNoticeStrip />}
-			{ownView && shell.badgeNoticeSeen && shell.badgeInbox && !pathname.endsWith("/badges") && (
-				<BadgesLaunchStrip handle={shell.handle} line={shell.badgeInbox} />
-			)}
 			<Outlet />
 		</div>
 	)

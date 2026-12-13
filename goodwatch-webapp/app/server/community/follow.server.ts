@@ -1,5 +1,6 @@
 import { schedule } from "../badges/record.server.ts"
 import { FOLLOW_LIMIT, FOLLOW_WINDOWS, PAIR_WINDOWS, followStateOf } from "~/domain/community"
+import { addLine } from "~/server/inbox/lines.server"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { execute, query } from "~/utils/crate"
 import { blockedEitherWay, missing, targetId } from "./block.server"
@@ -77,6 +78,8 @@ async function change(me: SessionMember, handle: string, on: boolean) {
 		if (inserted.rowcount) {
 			schedule(me.id)
 			schedule(other)
+			// After the follow is written; addLine never throws, so the Inbox can't fail the follow.
+			await addLine(other, { kind: "follow", actorId: me.id })
 		}
 		if (inserted.rowcount) captureProductEvent(me.id, "member followed")
 	} else {

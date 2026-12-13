@@ -144,3 +144,26 @@ export async function pruneInbox(now = Date.now()) {
 		new Date(now - INBOX_KEEP_DAYS * DAY),
 	])
 }
+
+/**
+ * On a deployed page server: once a UTC day, delete the lines older than a year (reading already hides them). One
+ * process wins the day through Redis, like the badges' nightly recount.
+ */
+export function startInboxUpkeep() {
+	if (
+		process.env.NODE_ENV !== "production" ||
+		!/^[a-f0-9]{40}$/.test(process.env.SOURCE_COMMIT ?? "")
+	)
+		return
+	const run = async () => {
+		const { getRedisCluster } = await import("~/utils/cache")
+		const redis = getRedisCluster()
+		const key = "inbox:prune:" + new Date().toISOString().slice(0, 10)
+		if (!redis || !(await redis.set(key, "1", "EX", 172800, "NX"))) return
+		await pruneInbox()
+	}
+	setInterval(
+		() => run().catch(() => console.warn("Inbox upkeep failed, will retry")),
+		3_600_000,
+	).unref()
+}

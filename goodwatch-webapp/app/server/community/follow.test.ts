@@ -43,6 +43,7 @@ test("existing mutual survives score drop, unfollow still works and charges only
 	db.rows.push([], [], yes, yes, yes, [], [], yes, yes, [])
 	assert.equal((await follow(me, "ana")).state, "friends")
 	assert.equal(db.writes.length, 0)
+	assert.equal(db.inbox, undefined, "an existing follow adds no Inbox line")
 	assert.equal((await unfollow(me, "ana")).state, "followsYou")
 	assert.equal(db.limits.length, 1)
 	assert.deepEqual(db.limits[0][2], [{ limit: 5, seconds: 86400 }])
@@ -55,6 +56,7 @@ test("follow back, account cap and new follow windows", async () => {
 	assert.equal(db.writes.length, 0)
 	db.rows.push([], [], [], yes, ten, [], [], [], yes, yes)
 	assert.deepEqual(await follow(me, "ana"), { state: "friends", followers: 1 })
+	assert.deepEqual(db.inbox, [["ana", { kind: "follow", actorId: "me" }]])
 	assert.ok(
 		db.limits.some(
 			([, , windows]: [string, string, unknown[]]) =>

@@ -17,6 +17,7 @@ import { HEADER_BAR, PHONE_BAR } from "./bar-layers"
 import { NewEpisodesMark } from "./bits"
 import { useOpenerSignal } from "./useWhatsNew"
 import { NAV_PILL } from "~/ui/selection/selected"
+import { HeaderInboxBell } from "~/ui/inbox/InboxBell"
 
 export interface AreaKeyView extends AreaDef {
 	on: boolean
@@ -114,6 +115,7 @@ export function SiteHeader() {
 							<HeaderSearchBar />
 						</div>
 					</div>
+					<HeaderInboxBell />
 					<AccountSlot />
 				</div>
 			</header>

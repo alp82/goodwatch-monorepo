@@ -99,7 +99,7 @@ test("a badge line counts until its step is seen anywhere; viewing it in the Inb
 	db.unseen = []
 	assert.equal((await inboxCount("me", now)).count, 0)
 	db.unseen = ["feature-found-it:2"]
-	assert.equal(await markViewed("me", [page.lines[0].id]), 0)
+	assert.equal((await markViewed("me", [page.lines[0].id])).count, 0)
 	assert.deepEqual(db.steps, [["feature-found-it", 2]])
 	assert.deepEqual(
 		db.events.map((e: unknown[]) => e[1]),
@@ -118,6 +118,26 @@ test("a switched-off kind hides and uncounts its lines, and switching it on show
 	page = await readInbox(request, "me", { limit: 15, now })
 	assert.equal(page.lines.length, 1)
 	assert.equal(page.count, 1)
+})
+
+test("the badge launch line shows without counting, until opened from anywhere", async () => {
+	const { db, readInbox, markViewed } = await setup()
+	db.launch = { inbox_line: "Your badges are here", opened_at: null }
+	db.launchedAt = now - 3 * DAY
+	const page = await readInbox(request, "me", { limit: 15, now })
+	assert.deepEqual(
+		page.lines.map((l: { kind: string; href: string }) => [l.kind, l.href]),
+		[["badge-launch", "/u/me/badges"]],
+	)
+	assert.equal(page.lines[0].unread, false)
+	assert.equal(page.count, 0)
+	assert.deepEqual(page.groups, ["badges"])
+	await markViewed("me", ["badge-launch"])
+	assert.ok(
+		db.writes.some(([sql]: [string]) => /UPDATE doc\.user_badge_launch SET opened_at/.test(sql)),
+	)
+	db.settings = { inbox_badge: "off" }
+	assert.equal((await readInbox(request, "me", { limit: 15, now })).lines.length, 0)
 })
 
 test("Talk lines plug in through addLine and show once Talk resolves their post", async () => {
@@ -208,8 +228,11 @@ test("viewed lines lower the number one by one; Mark all read clears the rest", 
 	await addLine("me", { kind: "follow", actorId: "ben", at: at("2026-12-12T08:00:00Z") })
 	await addLine("me", { kind: "follow", actorId: "cy", at: at("2026-12-11T08:00:00Z") })
 	assert.equal((await inboxCount("me", now)).count, 3)
-	assert.equal(await markViewed("me", ["follow::2026-12-13", "someone-elses-line"]), 2)
-	assert.deepEqual(await markAllRead("me"), { before: 2, count: 0 })
+	assert.deepEqual(await markViewed("me", ["follow::2026-12-13", "someone-elses-line"]), {
+		count: 2,
+		fresh: { people: 2 },
+	})
+	assert.deepEqual(await markAllRead("me"), { before: 2, count: 0, fresh: {} })
 	assert.deepEqual(viewedIds(["a", "a", 3, "b"]), ["a", "b"])
 	assert.equal(viewedIds("a").length, 0)
 })

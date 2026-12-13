@@ -137,6 +137,10 @@ _Avoid_: Arrival (the member arriving on a page), Notification, Alert, Release
 A Newly available title in the 14 days from the day it landed, the day itself included, whether the member has opened its page since or not. For those days My movies and My shows list it in one row that names the latest title with its service and day and opens to all of them, the title carries the service's logo with "New", and on the TV it comes first among Watch next’s movies, or among the shows to start of Watch next and My shows. Nothing is stored for it. A show the member is in the middle of is listed and marked and keeps its place.
 _Avoid_: Fresh, Just arrived, Arrival, New release
 
+**Inbox**:
+The list behind the bell in the header: things that involve the member, such as new followers, replies, reactions, badge steps they reached, and Newly available titles. The bell's number counts the new lines about people and badges and goes down by one as each line is viewed; Newly available titles show in the list without adding to it, and opening the Inbox never clears the Watch key's number. The bell keeps the latest lines; the Inbox page keeps a year of them. What people the member follows do is their activity, never the member's Inbox. In docs and copy the number is "the Inbox number" or "new in your Inbox".
+_Avoid_: Notification, Notifications, Alerts, Activity, Feed, Unread count, Badge (for the number)
+
 **My movies visit**:
 A member opening My movies. The time of the last one is stored per member, and it clears the movies that are Newly available from the signal. It does not end the 14 days a movie is Recently landed. Loading the page ahead of a tap is not a visit.
 
