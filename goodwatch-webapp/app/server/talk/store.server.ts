@@ -91,7 +91,9 @@ const PUBLISHED = new Set(["live", "held", "hidden"])
 
 export const REPLIES_KEY = "talk_replies"
 
-const missing = () => fail(404, "Not found")
+function missing(): never {
+	return fail(404, "Not found")
+}
 
 const toScope = (row: PostRow): TalkScope =>
 	row.list_id

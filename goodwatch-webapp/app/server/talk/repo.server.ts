@@ -72,7 +72,7 @@ const args = (values: unknown[]) => values as Value[]
 const ts = (value: number | null) => (value == null ? null : new Date(value))
 
 export const repo = {
-	async getPost(id: string) {
+	async getPost(id: string): Promise<PostRow | null> {
 		const [row] = await query<PostRow>(`SELECT ${POST_COLUMNS} FROM doc.talk_post WHERE id = ?`, [
 			id,
 		])
@@ -135,7 +135,11 @@ export const repo = {
 		return new Map(rows.map((row) => [row.parent, Number(row.n)]))
 	},
 
-	async getReview(userId: string, mediaType: MediaType, tmdbId: number) {
+	async getReview(
+		userId: string,
+		mediaType: MediaType,
+		tmdbId: number,
+	): Promise<ReviewWithText | null> {
 		const [row] = await query<ReviewWithText>(
 			`SELECT ${REVIEW_COLUMNS}, s.review, s.score FROM doc.talk_review r LEFT JOIN doc.user_score s ON s.user_id = r.user_id AND s.media_type = r.media_type AND s.tmdb_id = r.tmdb_id WHERE r.user_id = ? AND r.media_type = ? AND r.tmdb_id = ?`,
 			[userId, mediaType, tmdbId],
@@ -143,7 +147,11 @@ export const repo = {
 		return row ?? null
 	},
 
-	async getScore(userId: string, mediaType: MediaType, tmdbId: number) {
+	async getScore(
+		userId: string,
+		mediaType: MediaType,
+		tmdbId: number,
+	): Promise<{ score: number | null; review: string | null } | null> {
 		const [row] = await query<{ score: number | null; review: string | null }>(
 			"SELECT score, review FROM doc.user_score WHERE user_id = ? AND media_type = ? AND tmdb_id = ?",
 			[userId, mediaType, tmdbId],
@@ -203,7 +211,7 @@ export const repo = {
 		]
 	},
 
-	async getReaction(target: string, userId: string) {
+	async getReaction(target: string, userId: string): Promise<ReactionRow | null> {
 		const [row] = await query<ReactionRow>(
 			"SELECT target, user_id, reaction, target_user_id, created_at FROM doc.talk_reaction WHERE target = ? AND user_id = ?",
 			[target, userId],
@@ -253,7 +261,7 @@ export const repo = {
 		return new Set(rows.map((row) => row.target))
 	},
 
-	async setting(userId: string, key: string) {
+	async setting(userId: string, key: string): Promise<string | null> {
 		const [row] = await query<{ value: string }>(
 			"SELECT value FROM doc.user_setting WHERE user_id = ? AND key = ?",
 			[userId, key],
@@ -280,7 +288,7 @@ export const repo = {
 		await execute("REFRESH TABLE doc.user_setting", [])
 	},
 
-	async getList(id: string) {
+	async getList(id: string): Promise<ListRow | null> {
 		const [row] = await query<ListRow>(
 			"SELECT id, user_id, title, visibility, comments FROM doc.user_list WHERE id = ? AND deleted_at IS NULL",
 			[id],

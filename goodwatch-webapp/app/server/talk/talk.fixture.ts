@@ -187,7 +187,7 @@ export function feedbackSql(w: World): Sql {
 }
 
 export function memoryRepo(w: World): TalkRepo {
-	return {
+	const fake = {
 		getPost: async (id) => structuredClone(w.posts.get(id) ?? null),
 		insertPost: async (row) => void w.posts.set(row.id, structuredClone(row)),
 		updatePost: async (id, fields) =>
@@ -329,7 +329,9 @@ export function memoryRepo(w: World): TalkRepo {
 				if (p.user_id === userId)
 					Object.assign(p, { body: "", deleted_at: p.deleted_at ?? w.clock })
 		},
-	} as unknown as TalkRepo
+	} satisfies Partial<TalkRepo>
+	// Only what the store calls; the rest of the live repo stays out of the fixture.
+	return fake as unknown as TalkRepo
 }
 
 export function world(over: Partial<World> = {}): World {
