@@ -21,7 +21,7 @@ export const query = async (sql, args = []) => {
     if (like(sql, /kind = 'follow' AND \\? = ANY\\(actor_ids\\) AND created_at > \\?/))
       return rows.filter((r) => r.kind === "follow" && r.actor_ids.includes(args[1]) && r.created_at > +args[2]).slice(0, 1)
     if (like(sql, /AND id = \\?$/)) return rows.filter((r) => r.id === args[1])
-    if (like(sql, /kind = \\? AND object = \\? AND \\? = ANY/)) return rows.filter((r) => r.kind === args[1] && r.object === args[2] && r.actor_ids.includes(args[3]))
+    if (like(sql, /kind = \\? AND subject = \\? AND \\? = ANY/)) return rows.filter((r) => r.kind === args[1] && r.subject === args[2] && r.actor_ids.includes(args[3]))
     if (like(sql, /kind = 'badge' AND read_at IS NULL/)) return rows.filter((r) => r.kind === "badge" && r.read_at === null)
     if (like(sql, /counts = true AND read_at IS NULL/)) return rows.filter((r) => r.counts && r.read_at === null && r.updated_at > +args[1])
     if (like(sql, /AND id IN/)) return rows.filter((r) => args.slice(1).includes(r.id))
@@ -40,10 +40,10 @@ export const query = async (sql, args = []) => {
 export const execute = async (sql, args = []) => {
   db.writes.push([sql, args])
   if (like(sql, /^INSERT INTO doc\\.user_inbox/)) {
-    const [user_id, id, kind, object, actor_ids, reactions, counts, created_at, updated_at] = args
+    const [user_id, id, kind, subject, actor_ids, reactions, counts, created_at, updated_at] = args
     const old = inbox().find((r) => r.user_id === user_id && r.id === id)
     if (old) Object.assign(old, { actor_ids: [...new Set([...old.actor_ids, ...actor_ids])], reactions, updated_at: +updated_at, read_at: null })
-    else inbox().push({ user_id, id, kind, object, actor_ids, reactions, counts, created_at: +created_at, updated_at: +updated_at, read_at: null })
+    else inbox().push({ user_id, id, kind, subject, actor_ids, reactions, counts, created_at: +created_at, updated_at: +updated_at, read_at: null })
     return { rowcount: 1 }
   }
   if (like(sql, /^UPDATE doc\\.user_inbox SET actor_ids/)) {

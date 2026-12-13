@@ -56,7 +56,7 @@ async function write(userId: string, line: NewLine) {
 			: null
 	// A new actor on a line already read makes it new again.
 	await execute(
-		`INSERT INTO doc.user_inbox (user_id, id, kind, object, actor_ids, reactions, counts, created_at, updated_at, read_at)
+		`INSERT INTO doc.user_inbox (user_id, id, kind, subject, actor_ids, reactions, counts, created_at, updated_at, read_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
 ON CONFLICT (user_id, id) DO UPDATE SET actor_ids = array_unique(actor_ids, excluded.actor_ids), reactions = excluded.reactions, updated_at = excluded.updated_at, read_at = NULL`,
 		[
@@ -98,7 +98,7 @@ export async function removeActor(
 ): Promise<void> {
 	try {
 		const rows = await query<Row>(
-			"SELECT id, actor_ids, reactions FROM doc.user_inbox WHERE user_id = ? AND kind = ? AND object = ? AND ? = ANY(actor_ids) LIMIT 400",
+			"SELECT id, actor_ids, reactions FROM doc.user_inbox WHERE user_id = ? AND kind = ? AND subject = ? AND ? = ANY(actor_ids) LIMIT 400",
 			[userId, kind, object, actorId],
 		)
 		const gone: string[] = []

@@ -324,6 +324,39 @@ test("the bell's number is cached per member and kinds switched on, and every wr
 	assert.equal((await cachedInboxCount("me")).count, 0)
 })
 
+test("no Inbox statement names the reserved word object", async () => {
+	const { db, addLine, removeActor, readInbox, markViewed, markAllRead, inboxCount } = await setup()
+	db.objects = { "comment:1": { href: "/x", about: "your comment on" } }
+	await addLine("me", { kind: "follow", actorId: "ana", at: at("2026-12-13T08:00:00Z") })
+	await addLine("me", {
+		kind: "badge",
+		object: "badge:feature-found-it:1",
+		at: at("2026-12-13T09:00:00Z"),
+	})
+	await addLine("me", { kind: "reaction", object: "comment:1", actorId: "ben", reaction: "👍" })
+	db.unseen = ["feature-found-it:1"]
+	const page = await readInbox(request, "me", { limit: 15, now })
+	assert.equal(page.lines.length, 3, "every stored line still reads back")
+	await markViewed("me", ["badge:badge:feature-found-it:1:2026-12-13"])
+	assert.deepEqual(
+		db.steps,
+		[["feature-found-it", 1]],
+		"a viewed badge line still marks its step seen",
+	)
+	await removeActor("me", "reaction", "comment:1", "ben")
+	await markAllRead("me")
+	await inboxCount("me", now)
+	const statements = [...db.reads, ...db.writes]
+		.map(([sql]: [string]) => sql)
+		.filter((sql: string) => sql.includes("user_inbox"))
+	assert.ok(statements.length > 8)
+	// CrateDB refuses object as a column name; the column is subject.
+	assert.deepEqual(
+		statements.filter((sql: string) => /\bobject\b/i.test(sql)),
+		[],
+	)
+})
+
 test("pages go back 30 at a time and stop at a year", async () => {
 	const { db, addLine, readInbox } = await setup()
 	for (let i = 0; i < 70; i++) {

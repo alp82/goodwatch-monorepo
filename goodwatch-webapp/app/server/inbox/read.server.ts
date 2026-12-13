@@ -38,18 +38,21 @@ const DAY = 86_400_000
 /** Recently landed: the 14 days after a title landed. */
 const LANDED_DAYS = 14
 
-type Raw = Omit<StoredLine, "updated_at" | "read_at"> & {
+type Raw = Omit<StoredLine, "object" | "updated_at" | "read_at"> & {
+	subject: string | null
 	updated_at: number | string
 	read_at: number | string | null
 }
 const ms = (value: number | string | Date) => +new Date(value)
-const asLine = (row: Raw): StoredLine => ({
+const asLine = ({ subject, ...row }: Raw): StoredLine => ({
 	...row,
+	object: subject ?? "",
 	actor_ids: row.actor_ids ?? [],
 	updated_at: ms(row.updated_at),
 	read_at: row.read_at === null || row.read_at === undefined ? null : ms(row.read_at),
 })
-const COLUMNS = "id, kind, object, actor_ids, reactions, counts, updated_at, read_at"
+// The column is subject (object is reserved in CrateDB); lines carry it as `object`.
+const COLUMNS = "id, kind, subject, actor_ids, reactions, counts, updated_at, read_at"
 const marks = (n: number) => Array.from({ length: n }, () => "?").join(", ")
 
 const settingsOf = kindsSwitchedOn

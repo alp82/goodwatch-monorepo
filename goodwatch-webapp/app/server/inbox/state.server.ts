@@ -45,8 +45,8 @@ export async function markViewed(userId: string, ids: string[]) {
 	const stored = ids.filter((id) => id !== LAUNCH && !id.startsWith("available:"))
 	if (ids.includes(LAUNCH)) await openLaunch(userId)
 	if (stored.length) {
-		const rows = await query<{ id: string; kind: string; object: string }>(
-			`SELECT id, kind, object FROM doc.user_inbox WHERE user_id = ? AND id IN (${marks(stored.length)}) LIMIT ${VIEWED_BATCH}`,
+		const rows = await query<{ id: string; kind: string; subject: string }>(
+			`SELECT id, kind, subject FROM doc.user_inbox WHERE user_id = ? AND id IN (${marks(stored.length)}) LIMIT ${VIEWED_BATCH}`,
 			[userId, ...stored],
 		)
 		if (rows.length) {
@@ -56,7 +56,7 @@ export async function markViewed(userId: string, ids: string[]) {
 			)
 			await seeSteps(
 				userId,
-				rows.filter((r) => r.kind === "badge").map((r) => r.object),
+				rows.filter((r) => r.kind === "badge").map((r) => r.subject),
 			)
 			await execute("REFRESH TABLE doc.user_inbox", [])
 			await resetInboxCount(userId)
@@ -67,8 +67,8 @@ export async function markViewed(userId: string, ids: string[]) {
 
 export async function markAllRead(userId: string) {
 	const { count } = await inboxCount(userId)
-	const badgeRows = await query<{ object: string }>(
-		"SELECT object FROM doc.user_inbox WHERE user_id = ? AND kind = 'badge' AND read_at IS NULL LIMIT 1000",
+	const badgeRows = await query<{ subject: string }>(
+		"SELECT subject FROM doc.user_inbox WHERE user_id = ? AND kind = 'badge' AND read_at IS NULL LIMIT 1000",
 		[userId],
 	)
 	await execute("UPDATE doc.user_inbox SET read_at = ? WHERE user_id = ? AND read_at IS NULL", [
@@ -77,7 +77,7 @@ export async function markAllRead(userId: string) {
 	])
 	await seeSteps(
 		userId,
-		badgeRows.map((r) => r.object),
+		badgeRows.map((r) => r.subject),
 	)
 	await openLaunch(userId)
 	await execute("REFRESH TABLE doc.user_inbox", [])
