@@ -2,29 +2,24 @@ import { createHash, randomUUID } from "node:crypto"
 import type { Change } from "./activity.ts"
 import type { Counts } from "./rules.ts"
 
-// Registration IDs rotate. Prefer the registered callback host, ignoring paths and local callback ports.
+// Registration IDs rotate, and a member can register any number of local clients. Only a real https callback host
+// tells apps apart (paths ignored); every localhost, plain http or custom-scheme app counts as one local app.
 export function appKey(client: {
 	uri?: string | null
 	name?: string | null
 	redirectUris?: string[]
 }) {
-	const hosts = [
-		...(Array.isArray(client.redirectUris) ? client.redirectUris : []),
-		client.uri,
-	].flatMap((uri) => {
-		if (!uri) return []
+	const hosts = (Array.isArray(client.redirectUris) ? client.redirectUris : []).flatMap((uri) => {
 		try {
 			const u = new URL(uri)
 			if (u.protocol === "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1")
 				return [u.hostname.replace(/^www\./, "")]
-			if (!["https:", "http:"].includes(u.protocol)) return [u.protocol]
-		} catch {
-			return []
-		}
+		} catch {}
 		return []
 	})
-	const identity = hosts[0] ?? client.name?.trim().toLowerCase().replace(/\s+/g, " ") ?? "unknown"
-	return createHash("sha256").update(identity).digest("hex")
+	return createHash("sha256")
+		.update(hosts[0] ?? "local")
+		.digest("hex")
 }
 const key = (r: Change) => r.type + ":" + r.id
 // The fragment holds only a random receipt. The app and delivered IDs stay in this member's journal.

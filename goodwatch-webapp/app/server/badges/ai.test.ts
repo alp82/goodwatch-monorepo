@@ -12,9 +12,22 @@ test("duplicate registrations, paths and callback ports do not multiply apps", (
 		appKey({ name: "assistant", redirectUris: ["http://127.0.0.1:8080"] }),
 	)
 	assert.notEqual(
-		appKey({ uri: "https://first.example" }),
-		appKey({ uri: "https://second.example" }),
+		appKey({ redirectUris: ["https://first.example/cb"] }),
+		appKey({ redirectUris: ["https://second.example/cb"] }),
 	)
+})
+test("only a real https callback host tells apps apart; local and custom-scheme apps are one app", () => {
+	const local = appKey({ name: "Assistant", redirectUris: ["http://localhost:9000"] })
+	for (const client of [
+		{ name: "Another name", redirectUris: ["http://127.0.0.1:1234/cb"] },
+		{ name: "Editor", redirectUris: ["cursor://anysphere.cursor-retrieval/oauth"] },
+		{ name: "Other editor", redirectUris: ["vscode://callback"] },
+		{ name: "Homepage only", uri: "https://claims-to-be.example" },
+		{ name: "Plain http", redirectUris: ["http://intranet.example/cb"] },
+		{},
+	])
+		assert.equal(appKey(client), local, JSON.stringify(client))
+	assert.notEqual(appKey({ redirectUris: ["https://chat.example/cb"] }), local)
 })
 test("both recommendation tools require a matching intentional link open before a watch", () => {
 	for (const tool of ["get_tonight", "discover_titles"]) {
