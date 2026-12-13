@@ -103,21 +103,21 @@ function Bars({
 const PERSONALITY = {
 	cheerleader: {
 		name: "The cheerleader",
-		line: (w: Words, n: number) => `${w.You} score ${n} points above Everyone, on average.`,
+		line: (w: Words, n: number) => `${w.You} score${w.s} ${n} points above Everyone, on average.`,
 	},
 	critic: {
 		name: "The tough critic",
-		line: (w: Words, n: number) => `${w.You} score ${-n} points below Everyone, on average.`,
+		line: (w: Words, n: number) => `${w.You} score${w.s} ${-n} points below Everyone, on average.`,
 	},
 	wildcard: {
 		name: "The wild card",
 		line: (w: Words, _: number, s: number) =>
-			`${w.You} land ${s} points away from Everyone, either way.`,
+			`${w.You} land${w.s} ${s} points away from Everyone, either way.`,
 	},
 	whisperer: {
 		name: "The crowd whisperer",
 		line: (w: Words, _: number, s: number) =>
-			`${w.You} land within ${s} points of Everyone, on average.`,
+			`${w.You} land${w.s} within ${s} points of Everyone, on average.`,
 	},
 	compass: {
 		name: "Your own compass",
@@ -126,7 +126,8 @@ const PERSONALITY = {
 	},
 }
 
-type Words = { You: string; you: string; your: string; Your: string; owner: boolean }
+/** The viewer's words: "You score" for the owner, "@handle scores" for others (`s` is the verb ending). */
+type Words = { You: string; you: string; your: string; Your: string; owner: boolean; s: string }
 
 export function factSlide(
 	c: FactPageCard,
@@ -134,8 +135,8 @@ export function factSlide(
 ): Slide {
 	const t = (key: string) => ctx.titles[key]
 	const w: Words = ctx.owner
-		? { You: "You", you: "you", your: "your", Your: "Your", owner: true }
-		: { You: `@${ctx.handle}`, you: "they", your: "their", Your: "Their", owner: false }
+		? { You: "You", you: "you", your: "your", Your: "Your", owner: true, s: "" }
+		: { You: `@${ctx.handle}`, you: "they", your: "their", Your: "Their", owner: false, s: "s" }
 	const slide = (theme: Slide["theme"], body: ReactNode, solid = false): Slide => ({
 		key: c.kind,
 		theme,
@@ -487,7 +488,7 @@ export function factSlide(
 						When critics and audiences split
 					</p>
 					<p className={`rc-pop mt-3 text-[clamp(3rem,15vw,5rem)] ${BIG}`} style={at(300)}>
-						{w.You} side with the {k.side === "critics" ? "critics" : "audience"}.
+						{w.You} side{w.s} with the {k.side === "critics" ? "critics" : "audience"}.
 					</p>
 					<p className="rc-in mt-4 max-w-xs text-xl font-bold" style={at(1000)}>
 						{k.agree} of {k.of} times, when they were 15+ points apart.
