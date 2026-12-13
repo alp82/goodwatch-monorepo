@@ -35,6 +35,7 @@ are its grants, as `sys.privileges` lists them on 2026-10-16:
 | DML | `doc.user_badge_activity` | The badge journal of MCP writes. Added on 2026-12-13 (`docs/implementation/community-badges-grants.sql`): without it every journal insert failed with `MissingPrivilegeException` (4011), and the writes still answered. |
 | DML | `doc.user_episode_score` | Episode and season scores from MCP. Added on 2026-12-13 (`docs/implementation/mcp-episode-taste-grants.sql`): refused with 4011 before. |
 | DML | `doc.profile_tropes_snapshot` | The profile tropes snapshot the taste rebuild writes after an MCP score. Added on 2026-12-13, same file. |
+| DML | `doc.member_event` | Community activity: a share card made public through MCP records a List event. Added on 2026-12-13 (`docs/implementation/community-activity-grants.sql`). |
 
 When the roles write to a new table, grant it before the deploy, as `admin`. `app/server/mcp/search-grants.test.ts`
 fails when MCP code writes a table that isn't granted or explained there.
