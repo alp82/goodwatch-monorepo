@@ -223,7 +223,7 @@ export function Badges({
 													<span className="mt-1 text-xs text-gray-300">
 														{reached
 															? amount(item, reached.goal)
-															: item.have !== undefined && item.unit
+															: item.have && item.unit
 																? item.have + " / " + amount(item, next.goal)
 																: "Not earned"}
 													</span>

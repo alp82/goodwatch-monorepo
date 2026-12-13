@@ -10,8 +10,12 @@ export function BadgesNoticeStrip() {
 	return (
 		<SiteStrip
 			label="Badges"
-			lead={<NewPill />}
-			title="Badges are here."
+			title={
+				<>
+					<NewPill />
+					Badges are here.
+				</>
+			}
 			actions={
 				<>
 					<Link className={STRIP_QUIET} to={CONFIRM_VISIBILITY_PATH}>
@@ -50,8 +54,12 @@ export function BadgesLaunchStrip({ handle, line }: { handle: string; line: stri
 	return (
 		<SiteStrip
 			label="Badges"
-			lead={<NewPill />}
-			title={line}
+			title={
+				<>
+					<NewPill />
+					{line}
+				</>
+			}
 			actions={
 				<Link className={STRIP_BUTTON} to={profileTabPath(handle, "badges")}>
 					See badges
