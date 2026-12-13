@@ -6,7 +6,7 @@ import { DEFAULT_VISIBILITY } from "../../domain/profile.ts"
 async function fixture() {
 	const mocks: Record<string, string> = {
 		"~/utils/crate": `export const db={user:"owner",visibility:${JSON.stringify(DEFAULT_VISIBILITY)},writes:[],owner:"owner"}
- export const query=async sql=>db.read?db.read(sql):sql.includes("user_badge")?[{step:1}]:[{owner_id:db.owner,source:"list",titles:["movie:12"]}]
+ export const query=async (sql,args)=>db.read?db.read(sql,args):sql.includes("user_badge")?[{step:1}]:[{owner_id:db.owner,source:"list",titles:["movie:12"]}]
  export const execute=async(sql,args)=>{db.writes.push({sql,args});return {rowcount:1}}`,
 		"~/utils/auth":
 			'import {db} from "~/utils/crate";export const getUserIdFromRequest=async()=>db.user',
@@ -142,4 +142,56 @@ test("only the first owner receives post-signup credit and blocked, unverified o
 	db.hidden = []
 	for (const key of ["scores", "wishlist", "seen", "shows"]) db.visibility[key] = "me"
 	assert.equal(await count(200), 0)
+})
+
+test("an owner's links record at most DAILY_LANDINGS new visitors per UTC day, so a script can't flood the table", async () => {
+	const { action, db } = await fixture()
+	// The bundled fixture module is shared with the tests above.
+	Object.assign(db, {
+		user: "owner",
+		owner: "owner",
+		writes: [],
+		visibility: { ...DEFAULT_VISIBILITY, lists: "everyone" },
+	})
+	const land = async (token: string) =>
+		action({
+			request: new Request("https://example.org/api/share-visit", {
+				method: "POST",
+				headers: {
+					origin: "https://example.org",
+					"user-agent":
+						"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+				},
+				body: JSON.stringify({ action: "land", path: "/u/ana/lists/1234567890", token }),
+			}),
+		})
+	const proof = await (
+		await action({
+			request: new Request("https://example.org/api/share-visit", {
+				method: "POST",
+				headers: {
+					origin: "https://example.org",
+					"user-agent":
+						"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+				},
+				body: JSON.stringify({ action: "share", path: "/u/ana/lists/1234567890" }),
+			}),
+		})
+	).text()
+	db.user = null
+	let today = 499
+	const counted: unknown[][] = []
+	db.read = (sql: string, args: unknown[]) => {
+		if (sql.includes("count(*)")) {
+			counted.push(args)
+			return [{ n: today }]
+		}
+		return []
+	}
+	assert.equal((await land(proof)).status, 201)
+	assert.equal(counted[0][0], "owner")
+	assert.equal(+new Date(counted[0][1] as number) % 86400000, 0)
+	today = 500
+	assert.equal((await land(proof)).status, 204)
+	assert.equal(db.writes.length, 1)
 })

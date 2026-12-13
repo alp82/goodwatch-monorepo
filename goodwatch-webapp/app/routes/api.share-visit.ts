@@ -9,6 +9,7 @@ import { getList, getProfileByHandle } from "~/server/share-lists/view.server"
 import { recapOpen, recapFor } from "~/server/recap/model"
 import { storedRecap, recapKeys } from "~/server/recap/recap.server"
 import {
+	DAILY_LANDINGS,
 	humanLanding,
 	signShare,
 	visitorCookie,
@@ -133,6 +134,12 @@ export async function action({ request }: ActionFunctionArgs) {
 			? new Response(proof, { headers: { "Cache-Control": "private, no-store" } })
 			: skip()
 	if (proof !== token) return skip()
+	const day = new Date(Math.floor(Date.now() / 86400000) * 86400000)
+	const [today] = await query<{ n: number }>(
+		"SELECT count(*) AS n FROM doc.user_share_visit WHERE owner_id=? AND landed_at>=?",
+		[data.owner, day],
+	)
+	if (Number(today?.n) >= DAILY_LANDINGS) return skip()
 	const id = randomUUID()
 	await visitStore((sql, args) => execute(sql, args as string[])).land(
 		id,

@@ -2,6 +2,9 @@ import { createHmac } from "node:crypto"
 import { isbot } from "isbot"
 
 const lifetime = 90 * 86400000
+// New visitors one owner's links record per UTC day. Bounds what a script holding a link can write; credit is capped
+// lower (DAILY_VISIT_CREDIT).
+export const DAILY_LANDINGS = 500
 export const signShare = (secret: string, owner: string, path: string) =>
 	createHmac("sha256", secret)
 		.update(JSON.stringify(["gw-share-v1", owner, path]))
