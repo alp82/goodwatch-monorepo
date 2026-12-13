@@ -9,12 +9,26 @@ Start with the person who organizes movie night. One host can bring a whole grou
 | When | Who | Action and evidence |
 | --- | --- | --- |
 | Before the first public post | Release owner | Ship the App Store link and QR change. From the live homepage tap the iPhone button and scan the desktop QR. On two phones, have a guest open a fresh invite, vote, reach a shared pick and open the provider. Record device, build and result. Resolve a broken invite or decision before driving traffic. |
-| Android production access under review | Play account owner | Play Console confirmed receipt on 11 December 2026 at 06:56 after all three closed-test checks passed. Google will email the account owner with its decision. The console says review usually takes seven days or less and can take longer. |
+| Android closed test extended | Play account owner | Google reviewed the 11 December application at 20:32 that Friday and requested 14 more days of closed testing with real testers. The dashboard shared on 13 December shows 12 testers opted in for one day of the new period. Check for eligibility around 25 December after 20:32 and reapply when Play enables the button. |
 | Once Google grants production access | Release owner | Verify the tested Android build, countries, store gallery and current Data safety answers. Submit the production release and follow its status through public availability. |
 | First evening after the live check | Founder | Activate the GoodWatch website link and publish the founder post from @alperortac. Attach the first vertical clip. Ask five willing hosts to try it with someone they already watch with. Record the post URL and ask each host what they picked and where anyone got stuck. |
 | 48 hours later | Founder | Read host replies and aggregate app activity. If guests cannot join or finish, fix that step and repeat the five-host run. If at least three hosts independently confirm a shared pick, approach one film-club organizer with the pitch below. Three of five is a proposed threshold for expanding outreach. |
 | After Play approval and public availability | Release owner | Open the store signed out in a released country, then verify install and invitation on a device with no tester enrollment. Switch Android home buttons and QR from the enrollment guide to the public listing. Announce Android to existing testers and on the channel that produced confirmed movie nights. |
 | End of week one | Founder | Compare confirmed movie nights, recurring friction and interested hosts by channel. Repeat the best-performing placement. Defer paid promotion until groups can consistently finish the journey. |
+
+## Additional Android closed test
+
+Keep at least 12 testers continuously opted in. The release and enrollment boxes are already checked. Google lists engagement and feedback practices as possible reasons for the decision. Its notice gives no app-specific finding. [Google Play testing guidance](https://support.google.com/googleplay/android-developer/answer/14151465)
+
+**Message for existing testers on Discord or in private messages**
+
+> Could you use the Android Play version of YepWatch to pick something with someone you actually watch with over the next two weeks? Please stay opted in. Your friend can join in their browser. Afterward, tell me where you got to, what you picked if you found a match, and anything that felt confusing. A quick reply here is perfect. If I change something you flagged, I’d love for you to try that step again.
+
+**First week.** Ask existing testers to use the app on their next movie night. Include people hosting from Android and people joining an invitation on Android. Record the date, build or update, step reached, and feedback in an anonymized log. A group that stopped before finding a match is worth recording too.
+
+**Second week.** Address reproducible blockers, deliver relevant fixes to the closed track or a compatible update, and invite the people who reported them to retry. Record what changed, which version they tried, and whether it helped. If no change was warranted, record that outcome.
+
+**Reapplication.** Check the dashboard counter. Summarize actual tester participation, completed and interrupted sessions, feedback channels, and one concrete feedback-to-retest example if one occurred. The earlier application copy below is background for the new answers.
 
 ## Google Play production-access application
 
