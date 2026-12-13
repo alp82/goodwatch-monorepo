@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { appKey, deliver, aiSelections, aiCounts } from "./ai.ts"
 import { linkSelections } from "./opens.ts"
+import type { Change } from "./activity.ts"
 test("duplicate registrations, paths and callback ports do not multiply apps", () => {
 	assert.equal(
 		appKey({ redirectUris: ["https://APP.example/oauth/1"] }),
@@ -112,7 +113,12 @@ test("Unlikely coincidence uses the member's local day", () => {
 	)
 })
 test("a short batch counts like a single write: In conversation and GoodWatch everywhere", () => {
-	const base = (r: Record<string, unknown>) => ({ at: 1, id: 1, type: "movie", ...r })
+	const base = (r: Partial<Change> & { source: string }): Change => ({
+		at: 1,
+		id: 1,
+		type: "movie",
+		...r,
+	})
 	const batchScores = [1, 2].map((id) => base({ id, source: "mcp_batch", score: 7 }))
 	assert.equal(aiCounts(batchScores, [])["apps-in-conversation"].have, 2)
 	const everywhere = [
