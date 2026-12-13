@@ -1,3 +1,5 @@
+import { query } from "~/utils/crate"
+import { nextForGrid } from "~/server/tracking.server"
 import { selectionSources, filterNames } from "~/domain/badge-selection"
 import type { ActionFunctionArgs } from "@remix-run/node"
 import { getUserIdFromRequest } from "~/utils/auth"
@@ -11,15 +13,72 @@ export async function action({ request }: ActionFunctionArgs) {
 	if (!user) return new Response(null, { status: 401 })
 	const body = await request.json().catch(() => null)
 	const { type, id, source } = body ?? {}
+	const at = Date.now()
+	if (source === "zone") {
+		if (typeof body.zone !== "string" || body.zone.length > 80)
+			return new Response(null, { status: 400 })
+		let zone: string
+		try {
+			zone = new Intl.DateTimeFormat("en", { timeZone: body.zone }).resolvedOptions().timeZone
+		} catch {
+			return new Response(null, { status: 400 })
+		}
+		const [last] = await query<{ payload: string }>(
+			"SELECT payload FROM doc.user_badge_activity WHERE user_id=? AND kind='feature' AND event_id LIKE ? ORDER BY logged_at DESC LIMIT 1",
+			[user, '["zone",%'],
+		)
+		if (!last || JSON.parse(last.payload).zone !== zone)
+			await record(user, [{ type: "member", id: 0, at, source, kind: "feature", zone }])
+		return new Response(null, { status: 204 })
+	}
+	if (source === "portrait" || source === "taste-print") {
+		await record(user, [{ type: "member", id: 0, at, source, kind: "feature" }])
+		return new Response(null, { status: 204 })
+	}
+	if (source === "card" && typeof body.list === "string" && body.list.length < 100) {
+		const [card] = await query<{ theme: string; design: string }>(
+			"SELECT design,theme FROM doc.user_list WHERE user_id=? AND id=? AND deleted_at IS NULL AND visibility<>'private'",
+			[user, body.list],
+		)
+		if (card)
+			await record(user, [
+				{
+					type: "member",
+					id: 0,
+					at,
+					source,
+					kind: "feature",
+					list: body.list,
+					theme: card.theme,
+					design: card.design,
+				},
+			])
+		return new Response(null, { status: 204 })
+	}
 	if (
 		(type !== "show" && type !== "movie") ||
 		!Number.isSafeInteger(id) ||
 		id < 1 ||
-		(source !== "not_now" && !selectionSources.includes(source))
+		(!["not_now", "grid", "stream", "fingerprint"].includes(source) &&
+			!selectionSources.includes(source))
 	)
 		return new Response(null, { status: 400 })
-	if (source !== "not_now") {
-		const at = Date.now()
+	if (["grid", "stream", "fingerprint"].includes(source)) {
+		const titleId = canonicalTitleId(type, id)
+		const next = source === "grid" && type === "show" ? await nextForGrid(user, titleId) : null
+		if (source !== "grid" || next)
+			await record(user, [
+				{
+					type,
+					id: titleId,
+					at,
+					source,
+					kind: "feature",
+					season: next?.season,
+					episode: next?.number,
+				},
+			])
+	} else if (source !== "not_now") {
 		const { position, listId, entity } = body
 		const filters = filterNames.filter(
 			(name) => Array.isArray(body.filters) && body.filters.includes(name),

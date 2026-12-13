@@ -15,7 +15,15 @@ export interface Change {
 	season?: number | null
 	imported?: boolean
 	token?: string
-	kind?: "mark" | "transition" | "open"
+	kind?: "mark" | "transition" | "open" | "feature"
+	zone?: string
+	country?: string
+	priorCountry?: string
+	services?: number[]
+	priorServices?: number[]
+	list?: string
+	theme?: string
+	design?: string
 	selection?: Selection
 	firstWatch?: boolean
 	added?: boolean

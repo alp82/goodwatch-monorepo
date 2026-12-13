@@ -12,6 +12,8 @@ import {
 
 let userId: string | null = null
 export function setAnalyticsUser(id: string | null) {
+	if (id && id !== userId && typeof window !== "undefined")
+		badgeAction({ source: "zone", zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
 	userId = id
 }
 export function analyticsUserProperties() {
@@ -135,6 +137,16 @@ export function installProductInteractions() {
 		"click",
 		(event) => {
 			if (!(event.target instanceof Element)) return
+			if (userId) {
+				const from = window.location.pathname.match(/^\/(movie|show)\/(\d+)/)
+				if (from && event.target.closest("[data-fingerprint-section]"))
+					badgeAction({ source: "fingerprint", type: from[1], id: Number(from[2]) })
+				if (event.target.closest('section[aria-labelledby="fingerprint"] button'))
+					badgeAction({ source: "taste-print" })
+				if (event.target.closest(".gw-whorl")) badgeAction({ source: "portrait" })
+				if (from?.[1] === "show" && event.target.closest("[data-view-toggle] button:first-child"))
+					badgeAction({ type: "show", id: Number(from[2]), source: "grid" })
+			}
 			if (userId && event.target.closest("[data-badge-find]")) find = true
 			interactionContext = {
 				result_position:
@@ -146,6 +158,7 @@ export function installProductInteractions() {
 			if (!element) return
 			const data = element.dataset
 			if (data.productEvent === "streaming service clicked") {
+				if (userId) badgeAction({ source: "stream", type: data.mediaType, id: Number(data.tmdbId) })
 				captureProductEvent("streaming service clicked", {
 					tmdb_id: Number(data.tmdbId),
 					media_type: data.mediaType,

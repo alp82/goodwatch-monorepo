@@ -39,7 +39,11 @@ const watchRules: Record<string, string> = {
 	services: "already-included",
 	close: "right-at-home",
 }
-export function discoveryCounts(rows: Change[], actions: Change[] = []) {
+export function discoveryCounts(
+	rows: Change[],
+	actions: Change[] = [],
+	servicesAt: (at: number) => number[] = () => [],
+) {
 	const results: Counts = {}
 	const groups = new Map<string, Set<string>>()
 	const distinct = new Map<string, Set<string>>()
@@ -78,6 +82,15 @@ export function discoveryCounts(rows: Change[], actions: Change[] = []) {
 				if (filters.includes("unseen") && r.firstWatch) feature("fresh-eyes")
 			}
 		} else if (r.score) {
+			if (source === "landed" && entity && servicesAt(pick.at).includes(Number(entity)))
+				feature("new-arrivals")
+			if (
+				source === "taste" &&
+				["portrait", "taste-print"].every((f) =>
+					actions.some((a) => a.source === f && a.at < pick.at),
+				)
+			)
+				add("taste-know-your-taste", r)
 			if (source === "discover") {
 				for (const name of filters) if (scoreRules[name]) feature(scoreRules[name])
 				if (filters.includes("productionCountries") && filters.includes("decade"))

@@ -1,3 +1,4 @@
+import { calendarFor, preferencesAt, featureCounts, serviceIds } from "./features"
 import { execute } from "~/utils/crate"
 import { linkSelections, discoveryCounts } from "./opens"
 import { query } from "~/utils/crate"
@@ -57,6 +58,7 @@ export async function history(
 		read<
 			Key & {
 				watched_at: Stamp | null
+				watched_at_precision: string
 				season_number: number
 				episode_number: number
 				origin: string
@@ -64,7 +66,7 @@ export async function history(
 				created_at: Stamp
 			}
 		>(
-			"SELECT media_type,tmdb_id,watched_at,season_number,episode_number,origin,pass,created_at FROM doc.user_watch_log WHERE user_id=?",
+			"SELECT media_type,tmdb_id,watched_at,watched_at_precision,season_number,episode_number,origin,pass,created_at FROM doc.user_watch_log WHERE user_id=? AND import_id IS NULL",
 		),
 		read<{ tmdb_id: number; season_number: number; episode_number: number }>(
 			"SELECT tmdb_id,season_number,episode_number FROM doc.user_episode_score WHERE user_id=? AND scope IN ('season','episode')",
@@ -81,6 +83,27 @@ export async function history(
 		),
 	])
 	const actions = events.map((e) => JSON.parse(e.payload) as Event)
+	const localDay = calendarFor(actions)
+	const changes = actions.filter(
+		(a) => a.kind === "feature" && (a.country !== undefined || a.services !== undefined),
+	)
+	const current = {
+		country: settings.country_default ?? "",
+		services: serviceIds(settings.streaming_providers_default),
+	}
+	const countries = [
+		...new Set(
+			[current.country, ...changes.flatMap((a) => [a.country, a.priorCountry])].filter(
+				(c): c is string => !!c,
+			),
+		),
+	]
+	const services = [
+		...new Set([
+			...current.services,
+			...changes.flatMap((a) => [...(a.services ?? []), ...(a.priorServices ?? [])]),
+		]),
+	]
 	const classified = classify(actions)
 	const pending = classified.filter((_, i) => !events[i].processed_at)
 	if (
@@ -100,7 +123,7 @@ export async function history(
 		classified.filter((e) => e.quiet).map((e) => e.type + ":" + e.id + ":" + e.at),
 	)
 	for (const e of classified) {
-		if (e.quiet || !e.kind || e.kind === "open") continue
+		if (e.quiet || !e.kind || e.kind === "open" || e.kind === "feature") continue
 		const t = title(e.type + ":" + e.id)
 		;(t.actions ??= []).push(e)
 	}
@@ -136,9 +159,15 @@ export async function history(
 		;(t.watches ??= []).push({
 			s: r.season_number,
 			e: r.episode_number,
-			day: r.watched_at == null ? null : day(r.watched_at),
+			day:
+				r.watched_at == null
+					? null
+					: r.watched_at_precision === "day"
+						? day(r.watched_at)
+						: localDay(ms(r.watched_at)),
 			pass: r.pass,
 			source: r.origin,
+			watchedAt: r.watched_at == null ? undefined : ms(r.watched_at),
 			at: ms(r.created_at),
 		})
 	}
@@ -191,17 +220,27 @@ export async function history(
 				const t = title(type + ":" + r.media_tmdb_id)
 				;(t.awards ??= []).push(r.program_key)
 			}
-			const services = (settings.streaming_providers_default ?? "")
-				.split(",")
-				.map(Number)
-				.filter((x) => x > 0)
-			if (services.length && settings.country_default) {
-				for (const r of await query<{ media_tmdb_id: number; appeared_on: Stamp }>(
-					`SELECT media_tmdb_id,appeared_on FROM doc.availability_history WHERE media_type=? AND country_code=? AND streaming_service_id IN (${services.map(() => "?")}) AND media_tmdb_id IN (${marks}) AND appeared_on IS NOT NULL LIMIT 100000`,
-					[type, settings.country_default, ...services, ...batch],
+			if (services.length && countries.length) {
+				for (const r of await query<{
+					media_tmdb_id: number
+					appeared_on: Stamp
+					country_code: string
+					streaming_service_id: number
+				}>(
+					`SELECT media_tmdb_id,appeared_on,country_code,streaming_service_id FROM doc.availability_history WHERE media_type=? AND country_code IN (${countries.map(() => "?")}) AND streaming_service_id IN (${services.map(() => "?")}) AND media_tmdb_id IN (${marks}) AND appeared_on IS NOT NULL LIMIT 100000`,
+					[type, ...countries, ...services, ...batch],
 				)) {
 					const t = title(type + ":" + r.media_tmdb_id)
-					if (t.watches?.some((w) => w.day === day(r.appeared_on))) t.dayOne = true
+					if (
+						t.watches?.some((w) => {
+							if (w.day !== localDay(ms(r.appeared_on))) return false
+							const prefs = preferencesAt(changes, w.watchedAt ?? w.day * DAY, current)
+							return (
+								prefs.country === r.country_code && prefs.services.includes(r.streaming_service_id)
+							)
+						})
+					)
+						t.dayOne = true
 				}
 			}
 			if (type === "show")
@@ -226,6 +265,8 @@ export async function history(
 	const counts = evaluate(
 		[...titles.values()].sort((a, b) => a.at - b.at),
 		joined,
+		Date.now(),
+		localDay,
 	)
 	// Resolve after the minute closes so even a fast click followed by a score sees the indexed open.
 	const eligible = classified.filter((a) => !a.quiet)
@@ -248,7 +289,11 @@ export async function history(
 			])
 		evidence.push(row)
 	}
-	Object.assign(counts, discoveryCounts(evidence, eligible))
+	Object.assign(
+		counts,
+		discoveryCounts(evidence, eligible, (at) => preferencesAt(changes, at, current).services),
+		featureCounts(eligible, [...titles.values()]),
+	)
 	const put = (id: string, n: number | boolean) => {
 		counts[id] = { have: Number(n), titles: [] }
 	}

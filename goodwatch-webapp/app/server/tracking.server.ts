@@ -28,6 +28,7 @@ import {
 	groupWatchId,
 	importShowStatus,
 	isDay,
+	nextEpisode,
 	serverShow,
 	showAiredBy,
 	utcDay,
@@ -1751,6 +1752,18 @@ export async function getWatchState(userId: string): Promise<Record<TitleKey, Wa
  * the episodes. The state is read in real time; the log rows are as fresh as the last refresh, which every write
  * through `applyTrackingEvent` ends with.
  */
+export async function nextForGrid(userId: string, showId: number) {
+	const [{ state, log }, episodes] = await Promise.all([
+		getShowTracking(userId, showId),
+		getSourceEpisodeList(showId),
+	])
+	if (state?.state !== "watching") return null
+	return nextEpisode(
+		showAiredBy(listed(episodes), utcDay(Date.now())),
+		recordFromRows(state, log, { score: null, wantToSee: false, notInterested: false }),
+	)
+}
+
 export async function getShowTracking(
 	userId: string,
 	showId: number,

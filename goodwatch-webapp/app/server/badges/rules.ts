@@ -7,6 +7,7 @@ type Watch = Omit<Episode, "day"> & {
 	pass: number
 	source: string
 	at?: number
+	watchedAt?: number
 }
 export type Title = {
 	key: string
@@ -110,7 +111,12 @@ export function friendships(
 		),
 	}
 }
-export function evaluate(rows: Title[], joined: number, now = Date.now()) {
+export function evaluate(
+	rows: Title[],
+	joined: number,
+	now = Date.now(),
+	localDay = (at: number) => Math.floor(at / DAY),
+) {
 	const counts: Counts = {}
 	const titles = [...groups(rows, (t) => t.key).values()].map((g) => g[0])
 	const scored = titles.filter((t) => t.score)
@@ -375,10 +381,10 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 	}
 	for (const [id, items] of awards) add(id, items)
 	add("milestone-thousand-episodes", tracked, tracked.length >= 25 ? totalEpisodes : 0)
-	return { ...counts, ...calendar(titles, joined, now) }
+	return { ...counts, ...calendar(titles, joined, now, localDay) }
 }
 const week = (day: number) => Math.floor((day + 3) / 7)
-function calendar(titles: Title[], joined: number, now: number) {
+function calendar(titles: Title[], joined: number, now: number, localDay: (at: number) => number) {
 	const result: Counts = {}
 	const put = (id: string, have: number, items: Title[] = []) => {
 		result[id] = { have, titles: items.slice(-5).map((t) => t.key) }
@@ -387,19 +393,20 @@ function calendar(titles: Title[], joined: number, now: number) {
 	const watched = titles.flatMap((t) =>
 		(t.watches ?? []).flatMap((w) => (w.day == null ? [] : [{ t, day: w.day }])),
 	)
-	const events = [...watched, ...scored.map((t) => ({ t, day: Math.floor(t.at / DAY) }))].sort(
+	const events = [...watched, ...scored.map((t) => ({ t, day: localDay(t.at) }))].sort(
 		(a, b) => a.day - b.day,
 	)
 	const weeks = groups(events, (r) => week(r.day))
 	let longest = 0
 	for (const start of weeks.keys()) {
-		const used = new Set<string>()
-		for (let w = start; weeks.has(w); w++) {
-			const next = weeks.get(w)!.find((r) => !used.has(r.t.key))
-			if (!next) break
-			used.add(next.t.key)
+		const options: string[][] = []
+		// Forty is the final step. Reassign a previous week's pick when that keeps a streak alive.
+		for (let w = start; weeks.has(w) && options.length < 40; w++) {
+			options.push([...new Set(weeks.get(w)!.map((r) => r.t.key))])
+			if (distinct(options) < options.length) break
+			longest = Math.max(longest, options.length)
 		}
-		longest = Math.max(longest, used.size)
+		if (longest === 40) break
 	}
 	put("time-week-by-week", longest)
 	const date = (day: number) => new Date(day * DAY)
@@ -413,18 +420,22 @@ function calendar(titles: Title[], joined: number, now: number) {
 			),
 		),
 	)
-	const years = groups(scored, (t) => new Date(t.at).getUTCFullYear())
+	const years = groups(scored, (t) => date(localDay(t.at)).getUTCFullYear())
 	put(
 		"time-every-month",
 		[...years.values()].filter(
-			(items) => size(items.map((t) => new Date(t.at).getUTCMonth())) === 12,
+			(items) => size(items.map((t) => date(localDay(t.at)).getUTCMonth())) === 12,
 		).length,
 	)
 	let yearsActive = 0
 	for (let y = 1; joined > 0; y++) {
-		const d = new Date(joined)
+		const d = date(localDay(joined))
 		d.setUTCFullYear(d.getUTCFullYear() + y)
-		if (+d > now || [...months].filter((m) => m >= month(d) - 12 && m < month(d)).length < 2) break
+		if (
+			+d > localDay(now) * DAY ||
+			[...months].filter((m) => m >= month(d) - 12 && m < month(d)).length < 2
+		)
+			break
 		yearsActive++
 	}
 	put("time-still-here", yearsActive)
