@@ -433,7 +433,7 @@ export function PodiumBoard({
 	rows: BoardRow[]
 	/** Your row when it sits outside `rows`. */
 	mine: BoardRow | null
-	/** You and your neighbours, for your card. */
+	/** You and the members just above and below you, for your card. */
 	around: BoardRow[]
 	total?: number
 	view: BoardView
