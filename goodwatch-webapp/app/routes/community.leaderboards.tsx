@@ -1,0 +1,40 @@
+// Leaderboards (#824) until the Community page exists and places the section itself.
+import { type LoaderFunctionArgs, type MetaFunction, json } from "@remix-run/node"
+import { useLoaderData } from "@remix-run/react"
+import { loadLeaderboards } from "~/server/leaderboards/page.server"
+import { Leaderboards } from "~/ui/leaderboards/Leaderboards"
+import { WRAP } from "~/ui/my-pages/style"
+import { buildMeta } from "~/utils/meta"
+export { pageHeaders as headers } from "~/utils/headers"
+
+export async function loader({ request }: LoaderFunctionArgs) {
+	return json(await loadLeaderboards(request), {
+		headers: { "Cache-Control": "private, no-store" },
+	})
+}
+
+export const meta: MetaFunction = () =>
+	buildMeta({
+		pageMeta: {
+			title: "Leaderboards · GoodWatch",
+			description:
+				"Who wrote the most reviews, made share lists, saw shows through and found hidden gems this month.",
+			url: "https://goodwatch.app/community/leaderboards",
+			image: "",
+			alt: "GoodWatch leaderboards",
+		},
+		robots: "noindex, follow",
+	}) as ReturnType<MetaFunction>
+
+export default function LeaderboardsPage() {
+	const data = useLoaderData<typeof loader>()
+	return (
+		<div className={`${WRAP} pt-6 pb-16 sm:pt-10`}>
+			{data.ready ? (
+				<Leaderboards ranges={data.ranges} />
+			) : (
+				<p className="text-gray-300">The leaderboards are being counted. Try again in a minute.</p>
+			)}
+		</div>
+	)
+}
