@@ -240,6 +240,7 @@ export const FILTER_ACCENTS: Record<FilterName, { dot: string; bar: string }> = 
 	scoreGap: { dot: "bg-rose-400", bar: "bg-rose-500" },
 	services: { dot: "bg-emerald-400", bar: "bg-emerald-500" },
 	tasteGroups: { dot: "bg-amber-400", bar: "bg-amber-500" },
+	showNotInterested: { dot: "bg-pink-400", bar: "bg-pink-500" },
 	wishlist: { dot: "bg-blue-400", bar: "bg-blue-500" },
 	notSeenYet: { dot: "bg-blue-400", bar: "bg-blue-500" },
 	type: { dot: "bg-teal-400", bar: "bg-teal-500" },
@@ -304,6 +305,8 @@ export function recoveryLabel(
 			return state.seenBefore ? `${n} you haven't seen` : `${n} you've seen`
 		case "tasteGroups":
 			return `${n} outside ${state.tasteGroups?.length === 1 ? "this taste group" : "these taste groups"}`
+		case "showNotInterested":
+			return `${n} marked Not interested`
 		case "wishlist":
 			return `${n} outside your wishlist`
 		case "type":
@@ -427,6 +430,13 @@ export function activeChips(state: FilterState, names: FilterNames = {}): Active
 			group: "wishlist",
 			label: "On your wishlist",
 			remove: (s) => dropFilter(s, "wishlist"),
+		})
+	if (state.showNotInterested)
+		chips.push({
+			key: "show-not-interested",
+			group: "showNotInterested",
+			label: "Show not interested",
+			remove: (s) => dropFilter(s, "showNotInterested"),
 		})
 	if (state.outsideUsual)
 		chips.push({

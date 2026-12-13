@@ -170,7 +170,7 @@ export function DiscoverControls(props: DiscoverControlsProps) {
 
 function DiscoverControlsContent({
 	bar,
-	filters,
+	filters: bound,
 	counts,
 	member,
 	query,
@@ -192,7 +192,21 @@ function DiscoverControlsContent({
 	searchPending,
 	onUnsentWords,
 }: DiscoverControlsProps) {
-	const { state } = filters
+	// All chip actions use the same binding, including the count popover's temporary off/on switches.
+	const inclusion = page.notInterested
+	const state = inclusion?.show ? { ...bound.state, showNotInterested: true } : bound.state
+	const filters: FilterStateBinding = inclusion
+		? {
+				...bound,
+				state,
+				update(change) {
+					const next = change(state)
+					if (Boolean(next.showNotInterested) !== inclusion.show)
+						inclusion.set(Boolean(next.showNotInterested))
+					bound.update(change)
+				},
+			}
+		: bound
 	const data = useBarData({ filters, counts, member, query })
 	const desktop = useDesktop()
 	const panelId = useId()
@@ -239,10 +253,7 @@ function DiscoverControlsContent({
 	const clearAllNow = useClearAll({
 		query: asked || query,
 		clearSearch: onClearSearch,
-		clearFilters: () => {
-			page.notInterested?.set(false)
-			filters.update(clearAll)
-		},
+		clearFilters: () => filters.update(clearAll),
 	})
 	const openChip = (chip: BarChip) => chip.opens && openTab(tabOfSubTab(chip.opens), chip.opens)
 	const { mode, setMode } = useDiscoverMode()
@@ -320,7 +331,7 @@ function DiscoverControlsContent({
 			counts={counts}
 			searching={searching}
 			chips={data.chips}
-			clearCount={data.clearCount + (page.notInterested?.show ? 1 : 0)}
+			clearCount={data.clearCount}
 			onChange={filters.update}
 			onClearAll={clearAllNow}
 			onShow={close}

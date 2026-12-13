@@ -144,7 +144,10 @@ test("the taste match filter has a label per option, a chip, and its recovery wo
 })
 
 test("every filter group has its own accent, and amber is the taste match's", () => {
-	assert.deepEqual(Object.keys(FILTER_ACCENTS).sort(), [...FILTER_NAMES].sort())
+	assert.deepEqual(
+		Object.keys(FILTER_ACCENTS).sort(),
+		[...FILTER_NAMES, "showNotInterested"].sort(),
+	)
 	assert.equal(FILTER_ACCENTS.years.dot, FILTER_ACCENTS.released.dot)
 	assert.equal(FILTER_ACCENTS.runtime.dot, "bg-sky-400")
 	assert.equal(FILTER_ACCENTS.sourceScores.dot, "bg-yellow-400")

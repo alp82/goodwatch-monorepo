@@ -13,11 +13,7 @@ import {
 	stateAsApplied,
 } from "~/domain/filter-state"
 import type { MoodKey } from "~/domain/moods"
-import {
-	type ActiveChip,
-	type FilterNames,
-	activeChips,
-} from "~/ui/filter-bar/labels"
+import { type ActiveChip, type FilterNames, activeChips } from "~/ui/filter-bar/labels"
 
 export type MainTab = "search" | "mood" | "watch" | "you"
 
@@ -87,9 +83,10 @@ export const SUB_TABS: readonly SubTab[] = [
 	{ id: "taste", tab: "you", label: "Taste and lists" },
 ]
 
-const SUB_TAB_BY_ID = Object.fromEntries(
-	SUB_TABS.map((sub) => [sub.id, sub]),
-) as Record<SubTabId, SubTab>
+const SUB_TAB_BY_ID = Object.fromEntries(SUB_TABS.map((sub) => [sub.id, sub])) as Record<
+	SubTabId,
+	SubTab
+>
 
 export const subTabById = (id: SubTabId): SubTab => SUB_TAB_BY_ID[id]
 
@@ -108,10 +105,7 @@ export const subTabOfFind = (id: FindSubTab): SubTabId => FIND_SUB_TABS[id]
  * Where a filter group lives: its sub-tab (null: in no tab; its chips still show and Clear all still clears them),
  * and its part of the tab's value line. Groups with the same `line` share one part ("A, B +N"); lower comes first.
  */
-export const GROUP_PLACES: Record<
-	FilterName,
-	{ subTab: SubTabId | null; line: number }
-> = {
+export const GROUP_PLACES: Record<FilterName, { subTab: SubTabId | null; line: number }> = {
 	// Search: one list, Like this, people, More like, Less like, type.
 	similarTo: { subTab: "titles", line: 0 },
 	trope: { subTab: "titles", line: 0 },
@@ -144,6 +138,7 @@ export const GROUP_PLACES: Record<
 	minMatch: { subTab: "taste", line: 0 },
 	tasteGroups: { subTab: "taste", line: 1 },
 	notSeenYet: { subTab: "taste", line: 1 },
+	showNotInterested: { subTab: "taste", line: 1 },
 	wishlist: { subTab: "taste", line: 1 },
 	// Old URLs' filters: a chip, in no tab.
 	legacy: { subTab: null, line: 0 },
@@ -151,13 +146,10 @@ export const GROUP_PLACES: Record<
 
 /** The filter groups a sub-tab counts, in GROUP_PLACES order. */
 export const groupsOf = (id: SubTabId): FilterName[] =>
-	(Object.keys(GROUP_PLACES) as FilterName[]).filter(
-		(group) => GROUP_PLACES[group].subTab === id,
-	)
+	(Object.keys(GROUP_PLACES) as FilterName[]).filter((group) => GROUP_PLACES[group].subTab === id)
 
 /** The sub-tab a chip of this group opens. */
-export const subTabOfGroup = (group: FilterName): SubTabId | null =>
-	GROUP_PLACES[group].subTab
+export const subTabOfGroup = (group: FilterName): SubTabId | null => GROUP_PLACES[group].subTab
 
 export const tabOfSubTab = (id: SubTabId): MainTab => SUB_TAB_BY_ID[id].tab
 
@@ -184,20 +176,10 @@ const hasQuery = (context: TabContext) => Boolean(context.query?.trim())
 
 /** The URL choices that actually narrow the last response's results. */
 export const appliedStateOf = (state: FilterState, context: TabContext) =>
-	stateAsApplied(
-		state,
-		context.ladder,
-		context.member,
-		context.viewerCountry,
-		context.facts,
-	)
+	stateAsApplied(state, context.ladder, context.member, context.viewerCountry, context.facts)
 
 /** The chips that count: activeChips of the state as it applies. */
-const chipsOf = (
-	state: FilterState,
-	context: TabContext,
-	names?: FilterNames,
-) =>
+const chipsOf = (state: FilterState, context: TabContext, names?: FilterNames) =>
 	activeChips(appliedStateOf(state, context), {
 		tasteGroup: context.tasteGroup,
 		...names,
@@ -207,11 +189,7 @@ const chipsOf = (
  * How many choices a filter group has active: its chips, plus Not seen yet, which has no chip in activeChips. On my
  * services counts nowhere: it is the member's default, like For you and the sort.
  */
-function groupCount(
-	group: FilterName,
-	state: FilterState,
-	chips: readonly ActiveChip[],
-): number {
+function groupCount(group: FilterName, state: FilterState, chips: readonly ActiveChip[]): number {
 	const own = chips.filter((chip) => chip.group === group).length
 	return group === "notSeenYet" && state.notSeenYet ? own + 1 : own
 }
@@ -224,23 +202,15 @@ function subTabCount(
 ): number {
 	if (sub.countsOn) return 0
 	// Badges count every tag pick: an all-of group is one combined chip, so count its picks from the any-of chips.
-	const picks = state.allOf?.length
-		? chipsOf({ ...state, allOf: undefined }, context)
-		: chips
+	const picks = state.allOf?.length ? chipsOf({ ...state, allOf: undefined }, context) : chips
 	return (
-		groupsOf(sub.id).reduce(
-			(n, group) => n + groupCount(group, state, picks),
-			0,
-		) + (sub.id === "titles" && hasQuery(context) ? 1 : 0)
+		groupsOf(sub.id).reduce((n, group) => n + groupCount(group, state, picks), 0) +
+		(sub.id === "titles" && hasQuery(context) ? 1 : 0)
 	)
 }
 
 /** The small count on a sub-tab: its active choices (Titles also counts the search). */
-export const subTabBadge = (
-	id: SubTabId,
-	state: FilterState,
-	context: TabContext,
-): number =>
+export const subTabBadge = (id: SubTabId, state: FilterState, context: TabContext): number =>
 	subTabCount(SUB_TAB_BY_ID[id], state, context, chipsOf(state, context))
 
 /** Whether the list holds this kind of title. */
@@ -265,21 +235,12 @@ export function subTabShown(
 }
 
 /** Whether a sub-tab shows (subTabShown with its groups from GROUP_PLACES). */
-export const isSubTabShown = (
-	id: SubTabId,
-	state: FilterState,
-	context: TabContext,
-): boolean => subTabShown(SUB_TAB_BY_ID[id], groupsOf(id), state, context)
+export const isSubTabShown = (id: SubTabId, state: FilterState, context: TabContext): boolean =>
+	subTabShown(SUB_TAB_BY_ID[id], groupsOf(id), state, context)
 
 /** The sub-tabs a main tab shows, in order. */
-export const subTabsOf = (
-	tab: MainTab,
-	state: FilterState,
-	context: TabContext,
-): SubTab[] =>
-	SUB_TABS.filter(
-		(sub) => sub.tab === tab && isSubTabShown(sub.id, state, context),
-	)
+export const subTabsOf = (tab: MainTab, state: FilterState, context: TabContext): SubTab[] =>
+	SUB_TABS.filter((sub) => sub.tab === tab && isSubTabShown(sub.id, state, context))
 
 /** The sub-tab a main tab opens on: Titles; Everything once Mood has a pick, else Combos; Services; Taste and lists. */
 export function defaultSubTab(tab: MainTab, state: FilterState): SubTabId {
@@ -287,10 +248,7 @@ export function defaultSubTab(tab: MainTab, state: FilterState): SubTabId {
 		case "search":
 			return "titles"
 		case "mood":
-			return state.moods.length ||
-				state.themes.length ||
-				state.styles.length ||
-				state.genres.length
+			return state.moods.length || state.themes.length || state.styles.length || state.genres.length
 				? "everything"
 				: "combos"
 		case "watch":
@@ -301,11 +259,7 @@ export function defaultSubTab(tab: MainTab, state: FilterState): SubTabId {
 }
 
 /** A main tab's badge: the sum of its shown sub-tabs' badges. */
-export function tabBadge(
-	tab: MainTab,
-	state: FilterState,
-	context: TabContext,
-): number {
+export function tabBadge(tab: MainTab, state: FilterState, context: TabContext): number {
 	const chips = chipsOf(state, context)
 	return subTabsOf(tab, state, context).reduce(
 		(n, sub) => n + subTabCount(sub, state, context, chips),
@@ -317,17 +271,14 @@ export function tabBadge(
  * What Clear all counts: the search and every active chip. On my services and Not seen yet stay (they have no chip in
  * activeChips), and so do For you and the sort.
  */
-export const clearAllCount = (
-	state: FilterState,
-	context: TabContext,
-): number => chipsOf(state, context).length + (hasQuery(context) ? 1 : 0)
+export const clearAllCount = (state: FilterState, context: TabContext): number =>
+	chipsOf(state, context).length + (hasQuery(context) ? 1 : 0)
 
 /**
  * Clear all's filters: every filter except On my services and Not seen yet, as with today's sheet. The caller clears
  * the search first, so the two URL writes don't overwrite each other.
  */
-export const clearAll = (state: FilterState): FilterState =>
-	clearSecondaryFilters(state)
+export const clearAll = (state: FilterState): FilterState => clearSecondaryFilters(state)
 
 // ---------------------------------------------------------------------------------------------------------------
 // Value lines
@@ -360,9 +311,7 @@ export function headPlus(labels: readonly string[]): string | null {
 
 /** The first label and "+N" for the rest: "Not seen yet +1". */
 const firstPlus = (labels: readonly string[]) =>
-	labels.length
-		? `${labels[0]}${labels.length > 1 ? ` +${labels.length - 1}` : ""}`
-		: null
+	labels.length ? `${labels[0]}${labels.length > 1 ? ` +${labels.length - 1}` : ""}` : null
 
 const joinParts = (parts: (string | null)[]) =>
 	parts.filter((part): part is string => Boolean(part)).join(" · ") || null
@@ -378,17 +327,12 @@ function lineParts(
 	const groups = (Object.keys(GROUP_PLACES) as FilterName[])
 		.filter((group) => {
 			const { subTab } = GROUP_PLACES[group]
-			return (
-				subTab && SUB_TAB_BY_ID[subTab].tab === tab && !skip.includes(group)
-			)
+			return subTab && SUB_TAB_BY_ID[subTab].tab === tab && !skip.includes(group)
 		})
 		.sort((a, b) => GROUP_PLACES[a].line - GROUP_PLACES[b].line)
 	for (const group of groups) {
-		const labels = chips
-			.filter((chip) => chip.group === group)
-			.map((chip) => chip.label)
-		if (group === "notSeenYet" && state.notSeenYet)
-			labels.unshift("Not seen yet")
+		const labels = chips.filter((chip) => chip.group === group).map((chip) => chip.label)
+		if (group === "notSeenYet" && state.notSeenYet) labels.unshift("Not seen yet")
 		if (!labels.length) continue
 		const line = GROUP_PLACES[group].line
 		parts.set(line, [...(parts.get(line) ?? []), ...labels])
@@ -396,16 +340,11 @@ function lineParts(
 	return parts
 }
 
-function servicesPart(
-	state: FilterState,
-	chips: readonly ActiveChip[],
-	names: FilterNames,
-) {
+function servicesPart(state: FilterState, chips: readonly ActiveChip[], names: FilterNames) {
 	if (state.onMyServices) return "My services"
 	if (state.anyService)
 		return state.streamingCountry
-			? (chips.find((chip) => chip.key === "anyService")?.label ??
-					"Any service")
+			? (chips.find((chip) => chip.key === "anyService")?.label ?? "Any service")
 			: "Any service"
 	if (state.services?.length) {
 		const found = state.services.map((id) => names.service?.(id))
@@ -431,8 +370,7 @@ export function titlesAndPeople(
 		query: null,
 		label: desktop ? "Titles & people" : value.label,
 		placeholder: desktop ? value.placeholder : "Any",
-		badge: chips.filter((chip) => chip.kind === "steer" || chip.kind === "person")
-			.length,
+		badge: chips.filter((chip) => chip.kind === "steer" || chip.kind === "person").length,
 	}
 }
 
@@ -461,9 +399,7 @@ export function tabValues(
 		.flatMap(([, labels]) => labels)
 
 	const partsOf = (parts: Map<number, string[]>) =>
-		[...parts.entries()]
-			.sort(([a], [b]) => a - b)
-			.map(([, labels]) => headPlus(labels))
+		[...parts.entries()].sort(([a], [b]) => a - b).map(([, labels]) => headPlus(labels))
 
 	return {
 		search: {

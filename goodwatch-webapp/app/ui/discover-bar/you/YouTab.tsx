@@ -10,7 +10,13 @@
 //
 // Counts come with `counts=taste` (optionCounts.tasteGroups, minMatch, notSeenYet, wishlist); the groups come from
 // /api/discover/panel?part=taste.
-import { LockClosedIcon } from "@heroicons/react/20/solid"
+import {
+	LockClosedIcon,
+	EyeSlashIcon,
+	EyeIcon,
+	BookmarkIcon,
+	NoSymbolIcon,
+} from "@heroicons/react/20/solid"
 import { FingerPrintIcon } from "@heroicons/react/24/solid"
 import { motion } from "framer-motion"
 import { type ReactNode, useId } from "react"
@@ -245,6 +251,18 @@ function YourLists({ view }: { view: SubTabView }) {
 	const marked = view.page.notInterested
 	const history = (label: string, id?: "notSeenYet" | "seenBefore") => ({
 		label,
+		icon:
+			id === "notSeenYet" ? (
+				<EyeSlashIcon
+					aria-hidden
+					className="size-3.5 text-blue-400 group-aria-pressed/choice:text-blue-700"
+				/>
+			) : id === "seenBefore" ? (
+				<EyeIcon
+					aria-hidden
+					className="size-3.5 text-emerald-400 group-aria-pressed/choice:text-emerald-700"
+				/>
+			) : null,
 		on: id ? Boolean(state[id]) : !state.notSeenYet && !state.seenBefore,
 		count: locked ? undefined : listCount(counts, id ?? "anySeen"),
 		select: () =>
@@ -252,6 +270,12 @@ function YourLists({ view }: { view: SubTabView }) {
 	})
 	const wishlist = (on: boolean) => ({
 		label: on ? "Wishlist only" : "Any",
+		icon: on && (
+			<BookmarkIcon
+				aria-hidden
+				className="size-3.5 text-amber-400 group-aria-pressed/choice:text-amber-700"
+			/>
+		),
 		on: Boolean(state.onWishlist) === on,
 		count: locked ? undefined : listCount(counts, on ? "onWishlist" : "anyWishlist"),
 		select: () => set({ onWishlist: on || undefined }),
@@ -280,7 +304,17 @@ function YourLists({ view }: { view: SubTabView }) {
 						<Choice
 							options={[
 								{ label: "Hide them", on: !marked.show, select: () => marked.set(false) },
-								{ label: "Show them", on: marked.show, select: () => marked.set(true) },
+								{
+									label: "Show them",
+									icon: (
+										<NoSymbolIcon
+											aria-hidden
+											className="size-3.5 text-pink-400 group-aria-pressed/choice:text-pink-700"
+										/>
+									),
+									on: marked.show,
+									select: () => marked.set(true),
+								},
 							]}
 						/>
 					</fieldset>

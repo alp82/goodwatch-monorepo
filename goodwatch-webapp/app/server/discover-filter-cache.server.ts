@@ -65,6 +65,7 @@ export function discoverFilterKey(input: {
 	// Explicit fields keep insertion order stable and make new FilterState fields fail typecheck here.
 	const serialized: Record<keyof FilterState, unknown> = {
 		trope: state.trope,
+		showNotInterested: state.showNotInterested,
 		budget: state.budget && [state.budget.min, state.budget.max],
 		boxOffice: state.boxOffice && [state.boxOffice.min, state.boxOffice.max],
 		returns: state.returns,
@@ -73,19 +74,13 @@ export function discoverFilterKey(input: {
 		showStatus: state.showStatus,
 		hours: state.hours && [state.hours.min, state.hours.max],
 		votes: state.votes && [state.votes.min, state.votes.max],
-		popularityRank: state.popularityRank && [
-			state.popularityRank.min,
-			state.popularityRank.max,
-		],
+		popularityRank: state.popularityRank && [state.popularityRank.min, state.popularityRank.max],
 		years: state.years && [state.years.min, state.years.max],
 		runtime: state.runtime && [state.runtime.min, state.runtime.max],
 		episodeRuntime:
 			state.episodeRuntime === null
 				? "any"
-				: state.episodeRuntime && [
-						state.episodeRuntime.min,
-						state.episodeRuntime.max,
-					],
+				: state.episodeRuntime && [state.episodeRuntime.min, state.episodeRuntime.max],
 		restOfWorld: state.restOfWorld,
 		sourceScores: sortedFields(state.sourceScores),
 		scoreGap: state.scoreGap,
@@ -171,10 +166,7 @@ export function createFilterResultCache(
 		entries.delete(key)
 	}
 	return {
-		run(
-			key: string | null,
-			compute: () => Promise<FilterResult>,
-		): Promise<FilterResult> {
+		run(key: string | null, compute: () => Promise<FilterResult>): Promise<FilterResult> {
 			if (key === null || !enabled()) {
 				uncacheable++
 				outcomes.inc(["uncacheable"])

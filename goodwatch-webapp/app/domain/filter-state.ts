@@ -72,22 +72,26 @@ export const FILTER_NAMES = [
 	"awards",
 	"trope",
 ] as const
-export type FilterName = (typeof FILTER_NAMES)[number]
+// Showing dismissed titles expands the pool. It never needs a failure bit or a recovery count.
+export type FilterName = (typeof FILTER_NAMES)[number] | "showNotInterested"
 
 /** Facts count blocks are absent unless requested, and null when facts are unavailable. */
 export type FilterOptionCounts = {
-	[Name in Exclude<
-		FilterName,
-		| "trope"
-		| "popularity"
-		| "budget"
-		| "shows"
-		| "years"
-		| "runtime"
-		| "productionCountries"
-		| "sourceScores"
-		| "scoreGap"
-	>]: Record<string, number>
+	[
+		Name in Exclude<
+			FilterName,
+			| "showNotInterested"
+			| "trope"
+			| "popularity"
+			| "budget"
+			| "shows"
+			| "years"
+			| "runtime"
+			| "productionCountries"
+			| "sourceScores"
+			| "scoreGap"
+		>
+	]: Record<string, number>
 } & {
 	trope?: Record<string, number>
 	sourceScores?: Record<string, number> | null
@@ -100,13 +104,7 @@ export type FilterOptionCounts = {
 	productionCountries?: Record<string, number> | null
 }
 
-export const SORT_KEYS = [
-	"popular",
-	"top",
-	"newest",
-	"relevance",
-	"match",
-] as const
+export const SORT_KEYS = ["popular", "top", "newest", "relevance", "match"] as const
 /**
  * Relevance is the order of a ranked list (a search); it's offered only while searching. Match is Best match: taste
  * match, highest first. It needs taste; without it the results fall back to Popular, or Relevance while searching.
@@ -120,13 +118,7 @@ export type MinScore = (typeof MIN_SCORES)[number]
 export const MIN_MATCHES = [0, 60, 70, 80, 90] as const
 export type MinMatch = (typeof MIN_MATCHES)[number]
 
-export const RELEASED = [
-	"any",
-	"recent",
-	"2010s",
-	"2000s",
-	"before2000",
-] as const
+export const RELEASED = ["any", "recent", "2010s", "2000s", "before2000"] as const
 export type Released = (typeof RELEASED)[number]
 
 /**
@@ -201,6 +193,8 @@ export interface FilterState {
 	notSeenYet: boolean
 	seenBefore?: boolean
 	onWishlist?: boolean
+	/** Discover only, scoped to this search and omitted from saved filters. */
+	showNotInterested?: boolean
 	outsideUsual?: boolean
 	/** Up to MAX_MOODS; a title fits if it belongs to at least one (all picks when listed in allOf). */
 	moods: MoodKey[]
@@ -289,10 +283,8 @@ const kinds = (value: string | null) =>
 	list(value).filter((kind): kind is ContentKind =>
 		(CONTENT_KINDS as readonly string[]).includes(kind),
 	)
-const oneOf = <T extends string | number>(
-	options: readonly T[],
-	value: unknown,
-): T | undefined => options.find((option) => String(option) === value)
+const oneOf = <T extends string | number>(options: readonly T[], value: unknown): T | undefined =>
+	options.find((option) => String(option) === value)
 
 // Empty, negative and reversed ranges are ignored; money and hours accept decimals. New names take precedence.
 function rangeFromParams(
@@ -303,13 +295,9 @@ function rangeFromParams(
 ): FilterRange | undefined {
 	const raw = params.has(name)
 		? params.get(name)!
-		: `${oldMin ? (params.get(oldMin) ?? "") : ""}-${
-				oldMax ? (params.get(oldMax) ?? "") : ""
-			}`
+		: `${oldMin ? (params.get(oldMin) ?? "") : ""}-${oldMax ? (params.get(oldMax) ?? "") : ""}`
 	const decimal = ["budget", "boxOffice", "hours"].includes(name)
-	const match = (
-		decimal ? /^(\d*(?:\.\d+)?)-(\d*(?:\.\d+)?)$/ : /^(\d*)-(\d*)$/
-	).exec(raw)
+	const match = (decimal ? /^(\d*(?:\.\d+)?)-(\d*(?:\.\d+)?)$/ : /^(\d*)-(\d*)$/).exec(raw)
 	if (!match || (!match[1] && !match[2])) return undefined
 	const min = match[1] ? Number(match[1]) : undefined
 	const max = match[2] ? Number(match[2]) : undefined
@@ -317,9 +305,7 @@ function rangeFromParams(
 		[min, max].some(
 			(n) =>
 				n !== undefined &&
-				!(decimal
-					? Number.isFinite(n) && n <= Number.MAX_SAFE_INTEGER
-					: Number.isSafeInteger(n)),
+				!(decimal ? Number.isFinite(n) && n <= Number.MAX_SAFE_INTEGER : Number.isSafeInteger(n)),
 		) ||
 		(min !== undefined && max !== undefined && min > max)
 	)
@@ -342,8 +328,7 @@ export function filterStateFromParams(
 	if (streamingCountry && /^[A-Z]{2}$/.test(streamingCountry))
 		state.streamingCountry = streamingCountry
 	const ratingCountry = params.get("ratingCountry")?.trim().toUpperCase()
-	if (ratingCountry && /^[A-Z]{2}$/.test(ratingCountry))
-		state.ratingCountry = ratingCountry
+	if (ratingCountry && /^[A-Z]{2}$/.test(ratingCountry)) state.ratingCountry = ratingCountry
 	const services = params.get("services")
 	if (services === "mine") state.onMyServices = true
 	else if (services === "any") {
@@ -385,15 +370,11 @@ export function filterStateFromParams(
 	state.styles = parseKeys(STYLE_KEYS, params.get("styles"), MAX_STYLES)
 	state.genres = [...new Set(list(params.get("genres")))]
 	const all = list(params.get("all"))
-	const allOf = TAG_GROUPS.filter(
-		(group) => all.includes(group) && state[group].length >= 2,
-	)
+	const allOf = TAG_GROUPS.filter((group) => all.includes(group) && state[group].length >= 2)
 	if (allOf.length) state.allOf = allOf
 	const score = params.get("score")
 	state.minScore =
-		score !== null && /^\d{1,3}$/.test(score) && Number(score) <= 100
-			? Number(score)
-			: 0
+		score !== null && /^\d{1,3}$/.test(score) && Number(score) <= 100 ? Number(score) : 0
 	state.minMatch = oneOf(MIN_MATCHES, params.get("match")) ?? 0
 	if (params.get("match") === "outside") state.outsideUsual = true
 	for (const field of ["budget", "boxOffice", "seasons", "hours"] as const) {
@@ -404,10 +385,7 @@ export function filterStateFromParams(
 	if (returns) state.returns = returns
 	const awards = parseAwardParam(params.get("awards"))
 	if (awards) state.awards = awards
-	const showStatus = oneOf(
-		["running", "ended", "canceled"] as const,
-		params.get("showStatus"),
-	)
+	const showStatus = oneOf(["running", "ended", "canceled"] as const, params.get("showStatus"))
 	if (showStatus) state.showStatus = showStatus
 	const votes = rangeFromParams(params, "votes")
 	if (votes) state.votes = votes
@@ -423,9 +401,7 @@ export function filterStateFromParams(
 		if (episodeRuntime) state.episodeRuntime = episodeRuntime
 	}
 	if (params.get("restOfWorld") === "1") state.restOfWorld = true
-	state.released = state.years
-		? "any"
-		: (oneOf(RELEASED, params.get("released")) ?? "any")
+	state.released = state.years ? "any" : (oneOf(RELEASED, params.get("released")) ?? "any")
 	const sources: Partial<Record<SourceKey, number>> = {}
 	for (const part of list(params.get("sources"))) {
 		const [key, value] = part.split(":")
@@ -455,17 +431,13 @@ export function filterStateFromParams(
 		if (chosen.length) state[name] = chosen
 	}
 	// Disliked wins if a hand-written URL names a title in both groups.
-	if (state.loved)
-		state.loved = state.loved.filter((key) => !state.disliked?.includes(key))
+	if (state.loved) state.loved = state.loved.filter((key) => !state.disliked?.includes(key))
 	const productionCountries = [
 		...new Set(
-			(params.get("productionCountries") ?? "")
-				.split(",")
-				.map((code) => code.trim().toUpperCase()),
+			(params.get("productionCountries") ?? "").split(",").map((code) => code.trim().toUpperCase()),
 		),
 	].filter((code) => /^[A-Z]{2}$/.test(code))
-	if (productionCountries.length)
-		state.productionCountries = productionCountries
+	if (productionCountries.length) state.productionCountries = productionCountries
 	const similar = ids(params.get("similar"))
 	if (similar.length) state.similarTo = similar
 	const people = ids(params.get("people"), 1e9)
@@ -477,8 +449,7 @@ export function filterStateFromParams(
 	}
 	if (Object.keys(legacy).length) state.legacy = legacy
 	const age = params.get("age")
-	if (age !== null && /^\d{1,2}$/.test(age) && Number(age) <= MAX_AGE)
-		state.ageLimit = Number(age)
+	if (age !== null && /^\d{1,2}$/.test(age) && Number(age) <= MAX_AGE) state.ageLimit = Number(age)
 	// A kind named in both is hidden.
 	const overrides: ContentOverrides = {}
 	for (const kind of kinds(params.get("ok"))) overrides[kind] = "show"
@@ -498,11 +469,7 @@ export function filterStateToParams(
 	}
 	set("seen", state.seenBefore ? "1" : null)
 	set("wishlist", state.onWishlist ? "1" : null)
-	set(
-		"taste",
-		tasteRefsOf(state.tasteGroups?.join(",")).slice(0, MAX_PICKS).join(",") ||
-			null,
-	)
+	set("taste", tasteRefsOf(state.tasteGroups?.join(",")).slice(0, MAX_PICKS).join(",") || null)
 	set("streamingCountry", state.streamingCountry ?? null)
 	set("ratingCountry", state.ratingCountry ?? null)
 	const services = state.anyService
@@ -512,18 +479,8 @@ export function filterStateToParams(
 			: state.services?.length
 				? state.services.join(",")
 				: "all"
-	set(
-		"services",
-		services === (defaults.onMyServices ? "mine" : "all") ? null : services,
-	)
-	set(
-		"unseen",
-		state.notSeenYet === defaults.notSeenYet
-			? null
-			: state.notSeenYet
-				? "1"
-				: "0",
-	)
+	set("services", services === (defaults.onMyServices ? "mine" : "all") ? null : services)
+	set("unseen", state.notSeenYet === defaults.notSeenYet ? null : state.notSeenYet ? "1" : "0")
 	const titleType = titleTypeParams({ format: state.type, anime: state.anime })
 	set("type", titleType.type)
 	set("anime", titleType.anime)
@@ -536,18 +493,8 @@ export function filterStateToParams(
 	)
 	set("all", allOf.length ? allOf.join(",") : null)
 	set("score", state.minScore ? String(state.minScore) : null)
-	set(
-		"match",
-		state.outsideUsual
-			? "outside"
-			: state.minMatch
-				? String(state.minMatch)
-				: null,
-	)
-	set(
-		"released",
-		state.years || state.released === "any" ? null : state.released,
-	)
+	set("match", state.outsideUsual ? "outside" : state.minMatch ? String(state.minMatch) : null)
+	set("released", state.years || state.released === "any" ? null : state.released)
 	for (const name of [
 		"years",
 		"runtime",
@@ -563,8 +510,7 @@ export function filterStateToParams(
 		set(
 			name === "popularityRank" ? "rank" : name,
 			range === null
-				? state.runtime &&
-					(state.runtime.min !== undefined || state.runtime.max !== undefined)
+				? state.runtime && (state.runtime.min !== undefined || state.runtime.max !== undefined)
 					? "any"
 					: null
 				: range && (range.min !== undefined || range.max !== undefined)
@@ -576,8 +522,7 @@ export function filterStateToParams(
 	set("awards", awardParam(state.awards))
 	set("showStatus", state.showStatus ?? null)
 	set("restOfWorld", state.restOfWorld ? "1" : null)
-	for (const name of ["minYear", "maxYear", "minRuntime", "maxRuntime"])
-		params.delete(name)
+	for (const name of ["minYear", "maxYear", "minRuntime", "maxRuntime"]) params.delete(name)
 	set(
 		"sources",
 		SOURCE_KEYS.filter((key) => state.sourceScores?.[key] !== undefined)
@@ -602,18 +547,14 @@ export function filterStateToParams(
 		)
 	set(
 		"productionCountries",
-		state.productionCountries?.length
-			? state.productionCountries.join(",")
-			: null,
+		state.productionCountries?.length ? state.productionCountries.join(",") : null,
 	)
 	set("people", state.people?.length ? state.people.join(",") : null)
 	for (const name of LEGACY_PARAMS) set(name, state.legacy?.[name] ?? null)
 	set("age", state.ageLimit === undefined ? null : String(state.ageLimit))
 	// Every override is written, also one the age limit sets anyway: it has to be there after the limit changes.
 	const chosen = (choice: "hide" | "show") =>
-		CONTENT_KINDS.filter((kind) => state.content?.[kind] === choice).join(
-			",",
-		) || null
+		CONTENT_KINDS.filter((kind) => state.content?.[kind] === choice).join(",") || null
 	set("hide", chosen("hide"))
 	set("ok", chosen("show"))
 	return params
@@ -624,42 +565,27 @@ export function filterStateToParams(
  * the same string for the same state. On my services and Not seen yet are spelled out, so the server's defaults for
  * the viewer can't read them differently.
  */
-export function filterQuery(
-	state: FilterState,
-	sort: SortKey,
-	defaults: FilterDefaults,
-): string {
+export function filterQuery(state: FilterState, sort: SortKey, defaults: FilterDefaults): string {
 	const out = filterStateToParams(state, defaults)
-	if (!out.has("services"))
-		out.set("services", state.onMyServices ? "mine" : "all")
+	if (!out.has("services")) out.set("services", state.onMyServices ? "mine" : "all")
 	out.set("unseen", state.notSeenYet ? "1" : "0")
 	out.set("sort", sort)
 	return out.toString()
 }
 
 /** The sort from `sort`; Relevance only while searching, where it's also the default. Best match is kept as asked. */
-export function sortFromParams(
-	params: URLSearchParams,
-	searching: boolean,
-): SortKey {
+export function sortFromParams(params: URLSearchParams, searching: boolean): SortKey {
 	const sort = oneOf(SORT_KEYS, params.get("sort"))
 	if (sort === "relevance") return searching ? sort : "popular"
 	return sort ?? (searching ? "relevance" : "popular")
 }
 
 /** Resolve newly enabled, mutually exclusive choices after a state change. */
-export function resolveFilterChange(
-	previous: FilterState,
-	next: FilterState,
-): FilterState {
-	if (next.seenBefore && !previous.seenBefore)
-		next = { ...next, notSeenYet: false }
-	else if (next.notSeenYet && !previous.notSeenYet)
-		next = { ...next, seenBefore: undefined }
-	if (next.outsideUsual && !previous.outsideUsual)
-		next = { ...next, minMatch: 0 }
-	else if (next.minMatch !== previous.minMatch)
-		next = { ...next, outsideUsual: undefined }
+export function resolveFilterChange(previous: FilterState, next: FilterState): FilterState {
+	if (next.seenBefore && !previous.seenBefore) next = { ...next, notSeenYet: false }
+	else if (next.notSeenYet && !previous.notSeenYet) next = { ...next, seenBefore: undefined }
+	if (next.outsideUsual && !previous.outsideUsual) next = { ...next, minMatch: 0 }
+	else if (next.minMatch !== previous.minMatch) next = { ...next, outsideUsual: undefined }
 	return next
 }
 
@@ -699,6 +625,8 @@ export function dropFilter(state: FilterState, name: FilterName): FilterState {
 			}
 		case "notSeenYet":
 			return { ...state, notSeenYet: false, seenBefore: undefined }
+		case "showNotInterested":
+			return { ...state, showNotInterested: undefined }
 		case "wishlist":
 			return { ...state, onWishlist: undefined }
 		case "type":
@@ -753,6 +681,7 @@ export const clearSecondaryFilters = (state: FilterState): FilterState => ({
 	trope: undefined,
 	seenBefore: undefined,
 	onWishlist: undefined,
+	showNotInterested: undefined,
 	tasteGroups: undefined,
 	outsideUsual: undefined,
 	allOf: undefined,
@@ -825,6 +754,7 @@ export function secondaryFilterCount(state: FilterState): number {
 		(state.minMatch || state.outsideUsual ? 1 : 0) +
 		(state.seenBefore ? 1 : 0) +
 		(state.onWishlist ? 1 : 0) +
+		(state.showNotInterested ? 1 : 0) +
 		(state.tasteGroups?.length ?? 0) +
 		(state.released !== "any" ? 1 : 0) +
 		Number(Boolean(state.trope)) +
@@ -877,10 +807,7 @@ export const stateAsApplied = (
 		applied = { ...applied, ageLimit: undefined, content: undefined }
 	if (
 		!member &&
-		(state.seenBefore ||
-			state.onWishlist ||
-			state.outsideUsual ||
-			state.tasteGroups?.length)
+		(state.seenBefore || state.onWishlist || state.outsideUsual || state.tasteGroups?.length)
 	)
 		applied = {
 			...applied,
@@ -922,9 +849,7 @@ const DISCOVER_PATH_TYPES: Record<string, "movie" | "show"> = {
 }
 
 /** The `type` a Discover type path stands for (/discover/movies is /discover?type=movie); undefined for others. */
-export const typeOfDiscoverPath = (
-	segment: string,
-): "movie" | "show" | undefined =>
+export const typeOfDiscoverPath = (segment: string): "movie" | "show" | undefined =>
 	Object.prototype.hasOwnProperty.call(DISCOVER_PATH_TYPES, segment)
 		? DISCOVER_PATH_TYPES[segment]
 		: undefined
@@ -945,8 +870,7 @@ export function rewriteLegacyDiscoverParams(
 ): URLSearchParams | null {
 	const oldType = params.get("type")
 	const typeIsOld = oldType === "movies" || oldType === "all"
-	if (!typeIsOld && !RENAMED_DISCOVER_PARAMS.some((name) => params.has(name)))
-		return null
+	if (!typeIsOld && !RENAMED_DISCOVER_PARAMS.some((name) => params.has(name))) return null
 
 	const next = new URLSearchParams(params)
 	for (const name of RENAMED_DISCOVER_PARAMS) next.delete(name)
@@ -996,10 +920,7 @@ export function rewriteLegacyDiscoverParams(
 		}),
 	)
 
-	setIfMissing("people", [
-		...numbers(params.get("withCast")),
-		...numbers(params.get("withCrew")),
-	])
+	setIfMissing("people", [...numbers(params.get("withCast")), ...numbers(params.get("withCrew"))])
 
 	return next
 }
