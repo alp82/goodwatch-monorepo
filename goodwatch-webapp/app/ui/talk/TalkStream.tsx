@@ -12,6 +12,7 @@ import { captureProductEvent } from "~/telemetry/product-analytics"
 import { useUser } from "~/utils/auth"
 import { HiddenLine, type HiddenHow } from "./Report"
 import { StaticPills, TalkCard } from "./TalkCard"
+import { firstView, readsStream } from "./stream-view"
 import {
 	type Card,
 	type MemberStream,
@@ -47,8 +48,6 @@ export interface TalkContext {
 	hideHere: (target: string, how: HiddenHow) => void
 	unhideHere: (target: string) => void
 }
-
-const EMPTY_PREVIEW: TalkPreview = { cards: [], total: 0 }
 
 /** A stream URL without the visit's hidden posts: what decides whether the loaded pages still apply. */
 function withoutKeep(url: string) {
@@ -133,10 +132,17 @@ export function TalkStream({
 	const member = useQuery({
 		queryKey: key,
 		queryFn: () => fetchStream(url),
-		// Guests read the preview, except on shows (the episode chips) and share lists (no preview there).
+		// Guests read the preview, except on shows (the episode chips), share lists, and a page whose preview was late.
 		enabled:
 			near &&
-			(signedIn || Boolean(episode) || sort !== "best" || "listId" in place || isShowPlace(place)),
+			readsStream({
+				signedIn,
+				episode: Boolean(episode),
+				sort,
+				list: "listId" in place,
+				show: isShowPlace(place),
+				preview,
+			}),
 		staleTime: 15_000,
 		// Hiding a post changes only `keep` in the URL: the stream stays on screen while that one loads.
 		placeholderData: (previous, query) =>
@@ -176,7 +182,7 @@ export function TalkStream({
 		unhideHere: (target) => setHiddenNow(({ [target]: _gone, ...rest }) => rest),
 	}
 
-	const shown = stream ?? (episode || sort !== "best" ? null : (preview ?? EMPTY_PREVIEW))
+	const shown = stream ?? firstView(preview, { episode: Boolean(episode), sort })
 	const cards = [...(shown?.cards ?? []), ...more]
 	const total = shown?.total ?? 0
 	const loading = !shown

@@ -453,17 +453,21 @@ async function loadPreview(
 export async function listTalkPreview(
 	listId: string,
 	budgetMs = 500,
-): Promise<TalkPreview | "late"> {
+): Promise<TalkPreview | "late" | null> {
 	return within(
 		cached({ name: TALK_PREVIEW_CACHE, target: loadPreview, params: { listId }, ttlMinutes: 5 }),
 		budgetMs,
 	)
 }
 
-async function within(work: Promise<TalkPreview>, budgetMs: number): Promise<TalkPreview | "late"> {
+/** "late" past the budget; null when the read failed (unknown, so the page never says nobody has talked). */
+async function within(
+	work: Promise<TalkPreview>,
+	budgetMs: number,
+): Promise<TalkPreview | "late" | null> {
 	const safe = work.catch((error: unknown) => {
 		console.warn("[talk] preview failed", error instanceof Error ? error.message : error)
-		return { cards: [], total: 0 } satisfies TalkPreview
+		return null
 	})
 	let timer: NodeJS.Timeout | undefined
 	const late = new Promise<"late">((resolve) => {
@@ -479,13 +483,13 @@ async function within(work: Promise<TalkPreview>, budgetMs: number): Promise<Tal
 /**
  * The guest preview in the title loaders (and in the guest HTML crawlers read): public, cached per title for 5
  * minutes, and never more than `budgetMs` of the page's time. "late" makes the page incomplete (not cached without
- * its reviews); a failed read gives an empty preview, so a Talk outage never stops title pages from caching.
+ * its reviews); a failed read gives null (unknown), so a Talk outage never stops title pages from caching nor says nobody talked.
  */
 export async function talkPreview(
 	mediaType: MediaType,
 	tmdbId: number,
 	budgetMs = 500,
-): Promise<TalkPreview | "late"> {
+): Promise<TalkPreview | "late" | null> {
 	return within(
 		cached({
 			name: TALK_PREVIEW_CACHE,
