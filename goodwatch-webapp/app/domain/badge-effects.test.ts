@@ -66,9 +66,9 @@ test("the effect follows the rarity of the latest step reached", () => {
 	const card = {
 		step: 2,
 		steps: [
-			{ goal: 10, rarity: "Common" },
-			{ goal: 50, rarity: "Uncommon" },
-			{ goal: 100, rarity: "Rare" },
+			{ goal: 10, rarity: "Common" as const },
+			{ goal: 50, rarity: "Uncommon" as const },
+			{ goal: 100, rarity: "Rare" as const },
 		],
 	}
 	assert.equal(effectRarity(card), "Uncommon")
