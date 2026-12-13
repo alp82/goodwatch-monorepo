@@ -10,6 +10,10 @@ export function stepWords(badge: { id: string; unit: string }, goal: number) {
 	return badge.unit ? amountWords(badge.unit, goal) : null
 }
 
+/** A step as a heading, "Took a chance: 25 titles", or inside a sentence with `joiner` ", ". */
+export const stepLabel = (name: string, words: string | null, joiner = ": ") =>
+	words ? name + joiner + words : name
+
 /** A badge's public page: the Badges tab with that badge open. Share copies it and See badge opens it. */
 export const badgePath = (handle: string, badge: string) =>
 	`/u/${handle}/badges/${encodeURIComponent(badge)}`
@@ -29,6 +33,6 @@ export const previewShows = (visibility: ProfileVisibility, step: number) =>
 /** The line MCP `rate_title` adds for new steps, so an assistant can tell the member. */
 export function stepNote(steps: { name: string; words: string | null; rarity: Rarity }[]) {
 	if (!steps.length) return undefined
-	const each = steps.map((s) => `${s.name}${s.words ? ", " + s.words : ""} (${s.rarity})`)
+	const each = steps.map((s) => `${stepLabel(s.name, s.words, ", ")} (${s.rarity})`)
 	return `New badge step${steps.length > 1 ? "s" : ""}: ${each.join("; ")}. ${steps.length > 1 ? "They're" : "It's"} on the member's Badges tab.`
 }

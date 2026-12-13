@@ -1,9 +1,9 @@
 // A shared badge's link preview, "the badge, big" (badge spec, Sharing a badge; owner Q50): the badge's mark at full
 // colour on a glow of its deep tone, "New badge", its name, the step in the member's words, "@handle on GoodWatch" and
 // the wordmark. Satori layout: every box is display flex, positions are explicit, colours are blended here (satori has
-// no color-mix), and the icon is plain paths (ui/badges/icons.ts), as on the page.
+// no color-mix), and the icon is plain paths (ui/badges/icons.tsx), as on the page.
 import { INK, blend } from "~/domain/badge-colours"
-import { badgeIcon } from "~/ui/badges/icons"
+import { badgeIconPaths } from "~/ui/badges/icons"
 import { Brand, Frame } from "./parts"
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const
@@ -55,13 +55,7 @@ export function BadgeCard({ badge }: { badge: BadgeCardContent }) {
 					}}
 				>
 					<svg width={icon} height={icon} viewBox="0 0 24 24" fill="currentColor">
-						{badgeIcon(badge.index).map((p) =>
-							p.evenodd ? (
-								<path key={p.d.slice(0, 24)} fillRule="evenodd" clipRule="evenodd" d={p.d} />
-							) : (
-								<path key={p.d.slice(0, 24)} d={p.d} />
-							),
-						)}
+						{badgeIconPaths(badge.index)}
 					</svg>
 				</div>
 				<div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>

@@ -1,8 +1,7 @@
 import { badgeHue } from "~/domain/badge-colours"
 import { ringTone, segments } from "~/domain/badge-progress"
 import type { Card } from "~/server/badges/view"
-import { badgeIcon } from "./icons"
-const EVENODD = { fillRule: "evenodd", clipRule: "evenodd" } as const
+import { badgeIconPaths } from "./icons"
 export const hues = (item: Pick<Card, "index">) => badgeHue(item.index)
 export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 	const [light, deep] = hues(item)
@@ -71,9 +70,7 @@ export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 				}}
 			>
 				<svg viewBox="0 0 24 24" fill="currentColor" className="size-[55%]">
-					{badgeIcon(item.index, item.locked).map((p) => (
-						<path key={p.d.slice(0, 24)} d={p.d} {...(p.evenodd ? EVENODD : {})} />
-					))}
+					{badgeIconPaths(item.index, item.locked)}
 				</svg>
 			</span>
 		</span>

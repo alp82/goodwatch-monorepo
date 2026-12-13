@@ -195,3 +195,10 @@ export const LOCK_ICON: IconPath[] = [
 
 export const badgeIcon = (index: number, locked = false) =>
 	locked ? LOCK_ICON : BADGE_ICONS[index % BADGE_ICONS.length]
+
+const EVENODD = { fillRule: "evenodd", clipRule: "evenodd" } as const
+/** A badge's icon as `<path>` elements for an `<svg viewBox="0 0 24 24">`, on the page and on the card alike. */
+export const badgeIconPaths = (index: number, locked = false) =>
+	badgeIcon(index, locked).map((p) => (
+		<path key={p.d.slice(0, 24)} d={p.d} {...(p.evenodd ? EVENODD : {})} />
+	))

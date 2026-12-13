@@ -9,7 +9,7 @@ import {
 	type MetaFunction,
 } from "@remix-run/node"
 import { useLoaderData, useFetcher } from "@remix-run/react"
-import { badgeCardPath, stepWords } from "~/domain/badge-moment"
+import { badgeCardPath, stepLabel, stepWords } from "~/domain/badge-moment"
 import { loadBadges, seen } from "~/server/badges/page.server"
 import { fromThisSite } from "~/server/profile/request.server"
 import { Badges } from "~/ui/badges/Badges"
@@ -39,9 +39,10 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 	const open = data?.open
 	if (!data?.shell || !open) return tags
 	const handle = data.shell.handle
-	const title = `${open.name}${open.words ? `: ${open.words}` : ""} · @${handle} · GoodWatch`
-	const line = `@${handle} reached ${open.name}${open.words ? `, ${open.words}` : ""} on GoodWatch.`
+	const title = `${stepLabel(open.name, open.words)} · @${handle} · GoodWatch`
+	const line = `@${handle} reached ${stepLabel(open.name, open.words, ", ")} on GoodWatch.`
 	const image = `https://goodwatch.app${badgeCardPath(handle, open.id)}`
+	const alt = `${open.name}, a badge on @${handle}'s GoodWatch profile`
 	const swap: Record<string, string> = {
 		"og:title": title,
 		"twitter:title": title,
@@ -50,8 +51,8 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 		description: line,
 		"og:image": image,
 		"twitter:image": image,
-		"og:image:alt": `${open.name}, a badge on @${handle}'s GoodWatch profile`,
-		"twitter:image:alt": `${open.name}, a badge on @${handle}'s GoodWatch profile`,
+		"og:image:alt": alt,
+		"twitter:image:alt": alt,
 	}
 	return tags.map((tag) => {
 		if ("title" in tag) return { title }

@@ -7,6 +7,7 @@ import {
 	badgeCardPath,
 	badgePath,
 	previewShows,
+	stepLabel,
 	stepNote,
 	stepWords,
 } from "../../domain/badge-moment.ts"
@@ -150,6 +151,12 @@ test("the step in the member's words", () => {
 	assert.equal(stepWords({ id: "x", unit: "countries" }, 1), "1 country")
 	assert.equal(stepWords({ id: "time-still-here", unit: "years" }, 3), "Year 3")
 	assert.equal(stepWords({ id: "x", unit: "" }, 1), null)
+})
+
+test("a step reads as a heading or inside a sentence", () => {
+	assert.equal(stepLabel("Took a chance", "25 titles"), "Took a chance: 25 titles")
+	assert.equal(stepLabel("Took a chance", "25 titles", ", "), "Took a chance, 25 titles")
+	assert.equal(stepLabel("Saw it through", null), "Saw it through")
 })
 
 test("a badge's page and preview show only while everyone may see the Badges part and the step exists", () => {

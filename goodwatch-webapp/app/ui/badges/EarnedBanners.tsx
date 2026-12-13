@@ -5,6 +5,7 @@
 // only, and nothing moves under reduced motion.
 import { Link } from "@remix-run/react"
 import { INK } from "~/domain/badge-colours"
+import { stepLabel } from "~/domain/badge-moment"
 import { type CSSProperties, useState } from "react"
 import { BadgeMark, hues } from "./BadgeMark"
 import { type Banner, closeBanner } from "./moment-store"
@@ -49,8 +50,7 @@ function Bar({ banner }: { banner: Banner }) {
 						New badge step · {banner.rarity}
 					</p>
 					<p className="line-clamp-2 text-base font-extrabold leading-snug text-white">
-						{card.name}
-						{words ? `: ${words}` : ""}
+						{stepLabel(card.name, words)}
 					</p>
 				</div>
 			</div>
