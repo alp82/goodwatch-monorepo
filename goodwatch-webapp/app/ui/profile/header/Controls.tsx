@@ -1,3 +1,4 @@
+import { sharedLink } from "~/utils/shared-link"
 // The profile header's controls, one compact cluster: Share, View as visitor and Edit profile. Share opens a small
 // menu that offers the whole profile and, on a tab or a list, the page you're on: each with its link and its card
 // image, and Copy link and (where the device has one) Share. Other members also get the block menu. The owner gets
@@ -150,7 +151,7 @@ function ShareMenu({ handle, targets }: { handle: string; targets: ShareTarget[]
 
 	const copy = async (target: ShareTarget) => {
 		try {
-			await navigator.clipboard.writeText(`https://goodwatch.app${target.path}`)
+			await navigator.clipboard.writeText(await sharedLink(`https://goodwatch.app${target.path}`))
 		} catch {
 			return
 		}
@@ -164,7 +165,7 @@ function ShareMenu({ handle, targets }: { handle: string; targets: ShareTarget[]
 					target.path === `/u/${handle}`
 						? `@${handle} on GoodWatch`
 						: `@${handle}'s ${target.name.replace(/ tab$/, "")} on GoodWatch`,
-				url: `https://goodwatch.app${target.path}`,
+				url: await sharedLink(`https://goodwatch.app${target.path}`),
 			})
 		} catch {
 			// Closed without sharing.

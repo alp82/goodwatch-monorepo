@@ -1,3 +1,4 @@
+import { roomVisit } from "../badges/visits.ts"
 import { publishDecision } from "../badges/rooms.ts"
 import { PosterPreviews } from "./proposal-poster-preview.ts"
 import { initializeIns, setIn } from "./proposal-matches-in.ts"
@@ -1133,6 +1134,13 @@ export class ProposalService {
 				continue
 			}
 			await this.notify(id)
+			if (!account)
+				await roomVisit(
+					id,
+					p.id,
+					p.joinedAt,
+					room.participants.find((m) => m.id === room.hostId)?.memberUserId ?? undefined,
+				)
 			return this.admission((await this.get(id)).room, base, account)
 		}
 		throw new RoomError("outcome_unknown", "Retain and retry same admission", 503, true)
@@ -1864,6 +1872,7 @@ export class ProposalService {
 				continue
 			}
 			await this.notify(id)
+			await roomVisit(id, source.id, this.now(), undefined, account.userId)
 			return {
 				...(await this.recoverAdmission(id, next)),
 				...(canonical ? { replacedGuest: true } : {}),

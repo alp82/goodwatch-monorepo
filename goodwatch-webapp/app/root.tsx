@@ -1,3 +1,4 @@
+import { exploreShare } from "~/utils/shared-link"
 import { RYBBIT_API, RYBBIT_SITE } from "./telemetry/rybbit"
 import { isCrawler } from "~/server/crawlers.server"
 import { CharacterQuickViewProvider } from "~/ui/character-quick-view/context"
@@ -348,6 +349,9 @@ function Root() {
 	const { locale, env, user } = useLoaderData<LoaderData>()
 	const location = useLocation()
 
+	React.useEffect(() => {
+		void exploreShare(location.pathname)
+	}, [location.pathname])
 	// Add check for custom scroll handling
 	const [shouldUseScrollRestoration, setShouldUseScrollRestoration] = React.useState(true)
 

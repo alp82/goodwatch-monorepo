@@ -1,3 +1,4 @@
+import { sharedLink } from "~/utils/shared-link"
 import { badgeAction } from "~/utils/badge-action"
 // The owner's controls under one of their lists on their profile: Edit, Share (copy the link), a Public or Unlisted
 // switch, and Delete with a confirmation. The profile applies each change to its grid right away.
@@ -45,7 +46,7 @@ export function OwnerListControls({
 		}
 		// Make sure the card image is current before the link gets pasted somewhere.
 		navigator.sendBeacon?.("/api/og-image-warm", new Blob([path], { type: "text/plain" }))
-		const url = `${publicOrigin()}${path}`
+		const url = await sharedLink(`${publicOrigin()}${path}`)
 		try {
 			await navigator.clipboard.writeText(url)
 			setCopied(true)

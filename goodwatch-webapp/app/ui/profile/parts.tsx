@@ -1,3 +1,4 @@
+import { sharedLink } from "~/utils/shared-link"
 // Pieces every profile page shares: buttons, the member's score chip, posters from TMDB paths, the score spread,
 // the notice for a hidden part, and the "You" tag a signed-in visitor sees on
 // titles they rated too.
@@ -171,7 +172,7 @@ export function ShareButton({
 }) {
 	const [copied, setCopied] = useState(false)
 	const onClick = async () => {
-		const url = `https://goodwatch.app/u/${handle}${path}`
+		const url = await sharedLink(`https://goodwatch.app/u/${handle}${path}`)
 		try {
 			if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
 				await navigator.share({ title: `@${handle} on GoodWatch`, url })

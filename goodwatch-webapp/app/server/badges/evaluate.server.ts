@@ -1,3 +1,4 @@
+import { installVisits, visitStore } from "./visits"
 import { RARITIES, badges, ladder, measuredTier } from "~/domain/badges"
 import { badgeObject } from "~/domain/inbox"
 import { addLine } from "~/server/inbox/lines.server"
@@ -7,6 +8,9 @@ import { execute, query, insertRows } from "~/utils/crate"
 import { cohortCutoff, inCohort } from "./activity"
 import { history } from "./history.server"
 import { DAY } from "./rules"
+
+const visitWrite = (sql: string, args: unknown[]) =>
+	execute(sql, args as (string | number | Date)[])
 
 type Account = { id: string; createdAt: Date; emailVerified?: boolean }
 async function accountById(id: string) {
@@ -33,7 +37,7 @@ export async function evaluateBadges(
 	user: string,
 	account?: Account,
 	early = false,
-	verified?: Set<string>,
+	verified?: Map<string, number>,
 ) {
 	const redis = getRedisCluster()
 	if (!redis) return []
@@ -56,9 +60,11 @@ export async function evaluateBadges(
 		const created = state?.created_at ?? account!.createdAt
 		const historical = !state && (!launch || +new Date(created) <= +new Date(launch.launched_at))
 		const start = new Date()
-		const counted = await history(user, +new Date(created), early, async (id) =>
-			verified ? verified.has(id) : !!(await accountById(id))?.emailVerified,
-		)
+		const counted = await history(user, +new Date(created), early, async (id) => {
+			if (verified) return verified.get(id) ?? null
+			const invitee = await accountById(id)
+			return invitee?.emailVerified ? +new Date(invitee.createdAt) : null
+		})
 		// Pending writes in the open minute may still become a bulk run. The queue counts them once it closes.
 		if (!counted) return []
 		const { counts, quiet, active, bulk } = counted
@@ -90,7 +96,7 @@ export async function evaluateBadges(
 			if (count.have <= (prior?.have ?? 0) && steps.length <= from) continue
 			const byImport =
 				quiet ||
-				b.id.endsWith("-memories") ||
+				(b.family === "apps" && b.id.endsWith("-memories")) ||
 				["apps-home-library", "apps-all-together"].includes(b.id)
 			for (let i = from; i < steps.length; i++) {
 				const step = i + 1
@@ -176,6 +182,8 @@ async function rarity(now: Date, launch: Date) {
  * adapter allows reading a user by id only (call-shapes.server.ts), so each account is read by id.
  */
 const MEMBER_SOURCES = [
+	"SELECT DISTINCT owner_id AS id FROM doc.user_share_visit",
+	"SELECT DISTINCT invitee_id AS id FROM doc.user_share_visit WHERE invitee_id IS NOT NULL",
 	"SELECT DISTINCT user_id AS id FROM doc.user_badge_activity",
 	"SELECT DISTINCT member_id AS id FROM doc.catalog_correction WHERE status='live'",
 	"SELECT DISTINCT user_id AS id FROM doc.user_score",
@@ -203,6 +211,7 @@ async function members() {
 	)
 }
 async function nightly() {
+	await visitStore(visitWrite).purge(Date.now())
 	await execute("DELETE FROM doc.user_badge_activity WHERE kind='open' AND logged_at<?", [
 		new Date(Date.now() - 90 * DAY),
 	])
@@ -223,7 +232,9 @@ async function nightly() {
 		)
 	const launch = await generation()
 	const cutoff = through(launch)
-	const verified = new Set(users.filter((u) => u.emailVerified).map((u) => u.id))
+	const verified = new Map(
+		users.filter((u) => u.emailVerified).map((u) => [u.id, +new Date(u.createdAt)]),
+	)
 	let failures = 0
 	for (const u of users) {
 		try {
@@ -277,6 +288,7 @@ export function startBadgeRefresh() {
 		!/^[a-f0-9]{40}$/.test(process.env.SOURCE_COMMIT ?? "")
 	)
 		return
+	installVisits(visitWrite)
 	setInterval(
 		() => drain().catch(() => console.warn("Badge refresh failed, will retry")),
 		30000,

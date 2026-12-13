@@ -1,3 +1,4 @@
+import { sharedLink } from "~/utils/shared-link"
 import { badgeAction } from "~/utils/badge-action"
 // Sharing a new list. Share needs an account and a handle, because list links live at /u/:handle/lists/:id:
 // 1. A guest is asked to sign up or sign in. The draft stays in this browser, and authentication returns to
@@ -61,7 +62,7 @@ export function useShareFlow() {
 					visibility: "public",
 				})
 				clearBrowserDraft()
-				const url = `${publicOrigin()}${shareListPath(handle, list.id)}`
+				const url = await sharedLink(`${publicOrigin()}${shareListPath(handle, list.id)}`)
 				const copied = await copy(url)
 				if (copied) badgeAction({ source: "card", list: list.id })
 				setStep({ kind: "idle" })

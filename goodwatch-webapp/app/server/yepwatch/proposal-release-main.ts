@@ -1,3 +1,4 @@
+import { installVisits } from "../badges/visits.ts"
 import { tasteClusters } from "./proposal-taste-deck.ts"
 import { createReleaseBus } from "./proposal-release-bus.ts"
 import { createRoomsValkey } from "./proposal-rooms-valkey.ts"
@@ -82,6 +83,7 @@ const roomSql = crateSql(config.origin, config.username, config.password)
 // (yepwatch_runtime, GRANT in migrations/20261213-badge-journal.sql). Phones never wait on it, a refused write is
 // swallowed, and the page role's queue counts the rows.
 const journal = directJournal(sqlJournalInsert(roomSql), () => {})
+installVisits(roomSql)
 installBadges({
 	write: async (user, rows) => {
 		void journal(user, rows)

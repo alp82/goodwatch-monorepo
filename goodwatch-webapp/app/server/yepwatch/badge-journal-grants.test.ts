@@ -17,14 +17,14 @@ const grants = (sql: string) =>
 		m[2].split(",").map((table) => ({ table: table.trim(), privileges: m[1].toUpperCase() })),
 	)
 
-test("the api's badge journal table is granted DML to yepwatch_runtime in a migration and the grants file", () => {
-	const table = `doc.${JOURNAL_TABLE}`
+test("the api's badge journal and share visit tables are granted DML to yepwatch_runtime in a migration and the grants file", () => {
 	const fromMigrations = readdirSync(migrations)
 		.filter((f) => f.endsWith(".sql"))
 		.flatMap((f) => grants(readFileSync(migrations + f, "utf8")))
-	for (const granted of [fromMigrations, grants(readFileSync(docsGrants, "utf8"))])
-		assert.ok(
-			granted.some((g) => g.table === table && g.privileges.includes("DML")),
-			`grant DML on ${table} to yepwatch_runtime`,
-		)
+	for (const table of [`doc.${JOURNAL_TABLE}`, "doc.user_share_visit"])
+		for (const granted of [fromMigrations, grants(readFileSync(docsGrants, "utf8"))])
+			assert.ok(
+				granted.some((g) => g.table === table && g.privileges.includes("DML")),
+				`grant DML on ${table} to yepwatch_runtime`,
+			)
 })

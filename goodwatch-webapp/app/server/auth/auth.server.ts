@@ -1,3 +1,4 @@
+import { signupVisit } from "../badges/visits.ts"
 import { AsyncLocalStorage } from "node:async_hooks"
 import {
 	assertYepWatchOAuthRequest,
@@ -705,7 +706,12 @@ export function createGoodwatchAuth(options: {
 		databaseHooks: {
 			user: {
 				create: {
-					after: async (user) => {
+					after: async (user, context) => {
+						await signupVisit(
+							context?.request?.headers.get("cookie") ?? "",
+							user.id,
+							user.createdAt,
+						)
 						options.analytics?.(user.id, "account created", {}, user)
 					},
 				},
@@ -717,6 +723,9 @@ export function createGoodwatchAuth(options: {
 			},
 			session: {
 				create: {
+					after: async (session, context) => {
+						await signupVisit(context?.request?.headers.get("cookie") ?? "", session.userId)
+					},
 					before: async (session, context) => {
 						if (!context) throw new Error("Auth request context required for session creation")
 						const user = await context.context.internalAdapter.findUserById(session.userId)

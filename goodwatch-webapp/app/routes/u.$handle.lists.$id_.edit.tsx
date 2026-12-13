@@ -1,3 +1,4 @@
+import { sharedLink } from "~/utils/shared-link"
 import { blockedEitherWay } from "~/server/community/block.server"
 // The editor for a saved share list: /u/:handle/lists/:id/edit, inside the profile layout (the header and the Profile
 // row with Lists lit stay above it). Only the owner can open it; everyone else goes to the list page. A wrong or
@@ -91,7 +92,7 @@ export default function EditShareList() {
 					share={async () => {
 						// Make sure the card image is current before the link gets pasted somewhere.
 						navigator.sendBeacon?.("/api/og-image-warm", new Blob([path], { type: "text/plain" }))
-						return `${publicOrigin()}${path}`
+						return await sharedLink(`${publicOrigin()}${path}`)
 					}}
 				/>
 			</div>

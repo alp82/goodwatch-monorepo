@@ -1,3 +1,4 @@
+import { sharedLink } from "~/utils/shared-link"
 import { blockedEitherWay } from "~/server/community/block.server"
 // A collection (a list made in an AI app, any length, with notes) or a private list: /lists/:id. Its address stays
 // (AI apps and imports link it), but it draws inside its owner's profile: the profile header and the Profile row with
@@ -121,7 +122,7 @@ export default function CollectionList() {
 										className="rounded bg-indigo-700 px-4 py-2 font-semibold"
 										type="button"
 										onClick={async () => {
-											await navigator.clipboard.writeText(window.location.href)
+											await navigator.clipboard.writeText(await sharedLink(window.location.href))
 											setCopied(true)
 										}}
 									>

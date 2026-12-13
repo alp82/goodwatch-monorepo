@@ -377,7 +377,7 @@ async function countRecap(
 	return { data, tropesReady: tropes != null }
 }
 
-async function storedRecap(userId: string, year: number): Promise<RecapData | null> {
+export async function storedRecap(userId: string, year: number): Promise<RecapData | null> {
 	const [row] = await query<{ value: string }>(
 		"SELECT value FROM user_setting WHERE user_id = ? AND key = ?",
 		[userId, settingKey(year)],
@@ -468,10 +468,9 @@ export async function loadRecap(request: Request, handle: string, yearParam: str
 	}
 }
 
-/** Titles, handles and badge marks for the cards a viewer may see, and nothing else. */
-export async function displayed(view: { cards: RecapCard[]; canShare: boolean }) {
+export function recapKeys(cards: RecapCard[]) {
 	const keys = new Set<string>()
-	for (const c of view.cards) {
+	for (const c of cards) {
 		if (c.kind === "genre") c.genre.keys.forEach((k) => keys.add(k))
 		if (c.kind === "back") keys.add(c.back.oldest.key)
 		if (c.kind === "surprise") keys.add(c.surprise.key)
@@ -502,6 +501,11 @@ export async function displayed(view: { cards: RecapCard[]; canShare: boolean })
 		if (c.kind === "critics") keys.add(c.fact.example.key)
 		if (c.kind === "moods") c.fact.moods.forEach((m) => keys.add(m.title))
 	}
+	return keys
+}
+/** Titles, handles and badge marks for the cards a viewer may see, and nothing else. */
+export async function displayed(view: { cards: RecapCard[]; canShare: boolean }) {
+	const keys = recapKeys(view.cards)
 	const asKey = (k: string) => {
 		const [type, id] = k.split(":")
 		return titleKey(type === "show" ? "show" : "movie", Number(id))

@@ -1,3 +1,4 @@
+import { sharedLink } from "~/utils/shared-link"
 // The account menu's contents. Members get a profile card (avatar and handle, Edit profile, View as visitor and Share
 // profile, then the Seen, Want, Lists and Rate more counts), the Watch and Set up groups (ui/navigation/areas.ts
 // MENU_WATCH and MENU_SETUP), and a footer with Feedback, How it works, About and Sign out. Desktop puts Watch and Set
@@ -122,7 +123,7 @@ const iconKeySize = (big?: boolean) => (big ? "size-11" : "size-10")
 function ShareKey({ handle, big }: { handle: string; big?: boolean }) {
 	const [done, setDone] = useState(false)
 	const onClick = async () => {
-		const url = `${window.location.origin}${profilePath(handle)}`
+		const url = await sharedLink(`${window.location.origin}${profilePath(handle)}`)
 		try {
 			if (navigator.share && window.matchMedia("(pointer: coarse)").matches)
 				await navigator.share({ title: `@${handle} on GoodWatch`, url })

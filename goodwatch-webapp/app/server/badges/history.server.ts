@@ -1,3 +1,4 @@
+import { growthCounts, scheduleInviter } from "./growth.server"
 import { setupRecord } from "./discord"
 import { schedule } from "./record.server"
 import { aiSelections, aiCounts } from "./ai"
@@ -44,7 +45,7 @@ export async function history(
 	user: string,
 	joined: number,
 	early: boolean,
-	verified: (id: string) => Promise<boolean>,
+	verifiedSince: (id: string) => Promise<number | null>,
 ) {
 	const snapshot = getTitleSnapshot()
 	if (!snapshot) throw new Error("Badge recount requires the title snapshot")
@@ -419,6 +420,8 @@ export async function history(
 		"SELECT entity_kind,tmdb_id,target,field,status,report_id,updated_at FROM doc.catalog_correction WHERE member_id=? AND status='live'",
 	)
 	Object.assign(counts, fixCounts(fixes, actions))
+	if (pending.length) await scheduleInviter(user)
+	for (const [id, n] of Object.entries(await growthCounts(user, verifiedSince))) put(id, n)
 	const incoming = await read<{ follower_id: string; created_at: Stamp }>(
 		"SELECT follower_id,created_at FROM doc.user_follow WHERE followee_id=?",
 	)
@@ -438,7 +441,7 @@ export async function history(
 				"SELECT count(*) AS n,max(updated_at) AS last_at FROM doc.user_score WHERE user_id=? AND score IS NOT NULL",
 				[id],
 			)
-			edge.eligible = Number(activity.n) >= 10 && (await verified(id))
+			edge.eligible = Number(activity.n) >= 10 && !!(await verifiedSince(id))
 			if (
 				edge.eligible &&
 				edge.mutual &&

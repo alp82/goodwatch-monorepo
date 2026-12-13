@@ -5,3 +5,4 @@
 -- Apply as an administrator before deploying the api that journals. Same grant as
 -- app/server/yepwatch/migrations/20261213-badge-journal.sql.
 GRANT DML ON TABLE doc.user_badge_activity TO yepwatch_runtime;
+GRANT DML ON TABLE doc.user_share_visit TO yepwatch_runtime;

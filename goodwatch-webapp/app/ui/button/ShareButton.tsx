@@ -1,3 +1,4 @@
+import { sharedLink } from "~/utils/shared-link"
 import { ClipboardDocumentCheckIcon, ShareIcon } from "@heroicons/react/24/solid"
 import { useLocation } from "@remix-run/react"
 import React, { type CSSProperties, useRef, useState } from "react"
@@ -87,12 +88,13 @@ export default function ShareButton({
 
 	const [copied, setCopied] = useState(false)
 	const shareLabelled = async () => {
+		const url = await sharedLink(linkToShare)
 		const result = await shareOrCopy(
-			title ? { url: linkToShare, title } : { url: linkToShare },
+			title ? { url, title } : { url },
 			sheet ? navigator : { clipboard: navigator.clipboard },
 		)
 		if (result === "copied") setCopied(true)
-		if (result === "failed") window.open(linkToShare, "_blank", "noopener")
+		if (result === "failed") window.open(url, "_blank", "noopener")
 	}
 	if (label)
 		return (
