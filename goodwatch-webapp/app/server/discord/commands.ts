@@ -1,9 +1,5 @@
 import { MOODS } from "../../domain/moods.ts"
-import {
-	themeChoices,
-	styleChoices,
-	releasedChoices,
-} from "./filter-options.ts"
+import { themeChoices, styleChoices, releasedChoices } from "./filter-options.ts"
 import { profileCardChoices } from "./profile-cards.ts"
 type Choice = { name: string; value: string }
 /** Registration is static and can run offline under plain Node. */
@@ -180,19 +176,16 @@ export function defineCommands() {
 			options: discover.options.slice(0, 2),
 		},
 		{ name: "next", description: "Next episodes from Watch next", options: [] },
+		{ name: "badges", description: "Share your latest public GoodWatch badge", options: [] },
 		{
 			name: "profile",
 			description: "Share your GoodWatch profile",
-			options: [
-				option("card", "Which part of your profile", profileCardChoices()),
-			],
+			options: [option("card", "Which part of your profile", profileCardChoices())],
 		},
 	].map((command) => ({
 		...command,
 		type: 1,
-		integration_types: ["setup", "together"].includes(command.name)
-			? [0]
-			: [0, 1],
+		integration_types: ["setup", "together"].includes(command.name) ? [0] : [0, 1],
 		contexts: ["setup", "together"].includes(command.name) ? [0] : [0, 1, 2],
 	}))
 }

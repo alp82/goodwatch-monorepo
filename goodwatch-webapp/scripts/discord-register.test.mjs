@@ -12,7 +12,7 @@ registerHooks({ resolve(specifier, context, next) {
   shortCircuit: true,
   url: 'data:text/javascript,' + encodeURIComponent(\`export const nativeFetch = async (url, init) => {
    if (url !== 'https://discord.com/api/v10/applications/test-app/commands' || init.method !== 'PUT') throw new Error('Unexpected request');
-   if (JSON.parse(init.body).length !== 14) throw new Error('Missing commands');
+   if (JSON.parse(init.body).length !== 15) throw new Error('Missing commands');
    return new Response(null, {status: 204});
   }\`)
  };

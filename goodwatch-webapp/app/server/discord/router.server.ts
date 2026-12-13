@@ -1,3 +1,4 @@
+import { badgeData, badgeReply } from "./badge-cards.server.ts"
 import { record } from "../badges/record.server.ts"
 import { discordPick } from "../badges/discord.ts"
 import { themeChoices, styleChoices, releasedChoices } from "./filter-options.ts"
@@ -122,6 +123,7 @@ export interface Dependencies extends PlaceDependencies {
 	write?: typeof discordWrite
 	storeLinkMessage?: (app: string, token: string) => Promise<string>
 	memberHandle?: (userId: string) => Promise<LinkedIdentity | null>
+	badgeData?: typeof badgeData
 	/** The member's profile handle (null without one) and who sees which part, for /profile. */
 	memberProfile?: (userId: string) => Promise<MemberProfile>
 	together?: Partial<TogetherDependencies>
@@ -170,6 +172,7 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 	storeLinkMessage: async (app, token) =>
 		(await import("./link-message.server.ts")).storeLinkMessage(app, token),
 	memberHandle: async (id) => (await import("./link-message.server.ts")).memberHandle(id),
+	badgeData,
 	memberProfile: async (id) => {
 		const [{ getProfileByUserId }, { getUserSettings }, { parseVisibility }] = await Promise.all([
 			import("../share-lists/view.server.ts"),
@@ -1110,6 +1113,33 @@ export async function routeInteraction(
 			)
 		}
 
+		const badgePress =
+			interaction.type === 3 && customId.startsWith("gw:badge:") ? customId : undefined
+		if ((interaction.type === 2 && interaction.data?.name === "badges") || badgePress) {
+			if (!interaction.application_id || !interaction.token || !interaction.id)
+				return reply(textCard("Invalid interaction."), "invalid")
+			const load = async () => {
+				const data = await deps.badgeData(user, interaction.guild_id)
+				if (!data)
+					return linkPromptCard(
+						new URL("/discord/link", appOrigin()).href,
+						"Link your account to share a badge with /badges.",
+					)
+				return badgeReply(data, interaction.id!, badgePress)
+			}
+			if (badgePress) {
+				const body = await within(load(), 2000, null).catch(() => null)
+				if (!body)
+					return reply(textCard("Could not check your badge. Run /badges again."), "timeout")
+				return reply(body, body.flags & EPHEMERAL ? "refused" : "ok")
+			}
+			return deferred(
+				load,
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				{ type: 5 },
+			)
+		}
 		// /profile and its Share to channel: always the presser's own profile, never another Discord user's, so the bot
 		// never tells a channel which Discord user is which GoodWatch member.
 		const profileShare = list?.action === "profile-share" ? list.value : null

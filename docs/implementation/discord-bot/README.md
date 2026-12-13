@@ -74,6 +74,7 @@ two-line overview, and where to watch in the viewer's country. Buttons: **Where 
 |---|---|---|
 | `/next` | none | Next episodes of the shows the member is watching, from Watch next. |
 | `/profile` | `card` (Profile, Taste, Different from everyone, Sides, Top scores, Seen, Wishlist, Shows, Lists) | The member's own profile card. See [`/profile`](#profile). |
+| `/badges` | None | Privately preview the latest earned non-secret badge. Share to channel checks the linked account, handle, step, public Badges, opt-out and blocks again. |
 | `/rate` | `title`, `score` (1-10) | Saves the score. Confirms with **Undo**. |
 | `/seen` | `title` | Logs a watch today. Confirms with **Undo**. |
 | `/unlink` | none | Removes the link after a confirmation. |
