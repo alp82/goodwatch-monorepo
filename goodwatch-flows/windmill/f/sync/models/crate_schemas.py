@@ -1433,6 +1433,23 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    "user_share_visit": {
+        "columns": {
+            "visitor_id": "TEXT",
+            "owner_id": "TEXT",
+            "source": "TEXT",
+            "item": "TEXT",
+            "landed_at": "TIMESTAMP WITH TIME ZONE",
+            "titles": "ARRAY(TEXT)",
+            "first_title": "TEXT",
+            "profile_opened": "BOOLEAN",
+            "invitee_id": "TEXT",
+        },
+        "primary_key": ["visitor_id"],
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     "user_badge_activity": {
         "columns": {
             "user_id": "TEXT",
