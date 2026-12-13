@@ -107,21 +107,34 @@ const scored: Record<string, string> = {
 	recap: "growth-next-year-s-company",
 	yepwatch: "apps-guest-to-member",
 }
+// Anyone holding a shared link can script fresh anonymous visitors, and without an IP nothing tells them apart. Visit
+// credit therefore counts at most this many visitors per owner, badge and UTC landing day. The rolling 90 days still
+// reach every top step (1000 needs 12 a day).
+export const DAILY_VISIT_CREDIT = 25
 export function growth(rows: (Visit & { member?: Member })[]) {
 	const counts: Record<string, number> = {}
 	const inc = (id: string) => {
 		counts[id] = (counts[id] ?? 0) + 1
+	}
+	const daily = new Map<string, number>()
+	const visited = (id: string, at: number) => {
+		const key = id + ":" + Math.floor(at / 86400000)
+		const n = daily.get(key) ?? 0
+		if (n >= DAILY_VISIT_CREDIT) return
+		daily.set(key, n + 1)
+		inc(id)
 	}
 	const visitors = new Set<string>(),
 		members = new Set<string>()
 	for (const r of rows) {
 		if (visitors.has(r.visitor_id)) continue
 		visitors.add(r.visitor_id)
+		const at = +new Date(r.landed_at)
 		if (r.first_title && r.titles?.includes(r.first_title)) {
-			if (r.source === "list") inc("growth-shared-picks")
-			if (r.source === "recap") inc("growth-shared-memories")
+			if (r.source === "list") visited("growth-shared-picks", at)
+			if (r.source === "recap") visited("growth-shared-memories", at)
 		}
-		if (r.source === "badge" && r.profile_opened) inc("growth-badge-spotlight")
+		if (r.source === "badge" && r.profile_opened) visited("growth-badge-spotlight", at)
 		const m = r.member
 		if (!m || !r.invitee_id || members.has(r.invitee_id)) continue
 		members.add(r.invitee_id)

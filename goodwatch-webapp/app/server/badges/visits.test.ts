@@ -7,6 +7,7 @@ import {
 	visitorCookie,
 	visitorId,
 	growth,
+	DAILY_VISIT_CREDIT,
 	type Visit,
 } from "./visits.ts"
 
@@ -102,4 +103,26 @@ test("credit distinct visitors, first qualifying title, verified member mileston
 		1,
 	)
 	assert.equal(growth([{ ...visit, source: "recap" }])["growth-shared-memories"], 1)
+})
+test("anonymous visitor credit is capped per owner and UTC day, so a scripted farm can't mint steps", () => {
+	const day = 86400000
+	const visitor = (i: number, source: string, at: number): Visit => ({
+		source,
+		visitor_id: source + i,
+		item: "a",
+		titles: ["movie:1"],
+		first_title: "movie:1",
+		profile_opened: true,
+		invitee_id: null,
+		landed_at: at,
+	})
+	const farm = (source: string, at: (i: number) => number) =>
+		growth(Array.from({ length: DAILY_VISIT_CREDIT + 10 }, (_, i) => visitor(i, source, at(i))))
+	assert.equal(farm("list", () => 5 * day + 1)["growth-shared-picks"], DAILY_VISIT_CREDIT)
+	assert.equal(farm("recap", () => 5 * day + 1)["growth-shared-memories"], DAILY_VISIT_CREDIT)
+	assert.equal(farm("badge", () => 5 * day + 1)["growth-badge-spotlight"], DAILY_VISIT_CREDIT)
+	assert.equal(
+		farm("list", (i) => (i % 2 ? 5 : 6) * day + 1)["growth-shared-picks"],
+		DAILY_VISIT_CREDIT + 10,
+	)
 })
