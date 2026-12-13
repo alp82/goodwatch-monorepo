@@ -25,7 +25,7 @@ import {
 	SwatchIcon,
 	GiftIcon,
 } from "@heroicons/react/24/solid"
-import { progress } from "~/domain/badge-progress"
+import { segments } from "~/domain/badge-progress"
 import type { Card } from "~/server/badges/view"
 const icons = [
 	SparklesIcon,
@@ -73,7 +73,14 @@ export const hues = (item: Card) => palette[item.index % palette.length]
 export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 	const [light, deep] = hues(item)
 	const Icon = item.locked ? LockClosedIcon : icons[item.index % icons.length]
-	const fraction = item.locked ? 0 : progress(item).fraction
+	const arcs = item.locked ? [] : segments(item)
+	const started = arcs.some((x) => x > 0)
+	// One arc per step around the mark, with small gaps between them.
+	const gap = arcs.length > 1 ? Math.min(0.04, 0.3 / arcs.length) : 0
+	const span = arcs.length ? 1 / arcs.length : 1
+	const rings = arcs.length
+		? arcs.map((fill, at) => ({ goal: item.steps[at].goal, fill, at }))
+		: [{ goal: 0, fill: 0, at: 0 }]
 	return (
 		<span
 			aria-hidden
@@ -92,20 +99,35 @@ export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 				fill="none"
 				strokeWidth="2.5"
 			>
-				<circle cx="32" cy="32" r="30" stroke={item.step || fraction ? deep + "66" : "#ffffff20"} />
-				{fraction > 0 && (
-					// The arc toward the next step, in the badge's light tone over its deep track. It fades in (opacity only).
-					<circle
-						cx="32"
-						cy="32"
-						r="30"
-						pathLength={1}
-						strokeDasharray={fraction + " 1"}
-						strokeLinecap="round"
-						stroke={light}
-						className="transition-opacity duration-700 starting:opacity-0 motion-reduce:transition-none"
-					/>
-				)}
+				{rings.map(({ goal, fill, at: position }) => {
+					const length = span - gap
+					const at = {
+						cx: 32,
+						cy: 32,
+						r: 30,
+						pathLength: 1,
+						strokeDashoffset: -(position * span + gap / 2),
+					}
+					return (
+						<g key={goal}>
+							<circle
+								{...at}
+								strokeDasharray={`${length} ${1 - length}`}
+								stroke={started || item.step ? deep + "66" : "#ffffff20"}
+							/>
+							{fill > 0 && (
+								// A reached step's arc lights up in the badge's light tone; the next step's arc fills with progress.
+								// It fades in (opacity only).
+								<circle
+									{...at}
+									strokeDasharray={`${length * fill} ${1 - length * fill}`}
+									stroke={light}
+									className="transition-opacity duration-700 starting:opacity-0 motion-reduce:transition-none"
+								/>
+							)}
+						</g>
+					)
+				})}
 			</svg>
 			<span
 				className="relative grid size-[80%] place-items-center rounded-full"

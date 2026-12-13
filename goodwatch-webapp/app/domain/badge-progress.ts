@@ -6,16 +6,22 @@ export function onTab<T extends Shown>(cards: T[]) {
 }
 type Measured = Shown & { steps: { goal: number }[] }
 /**
- * The count under a mark and its ring: the owner sees their current count toward the next step (39 of 100, after
- * reaching 25); everyone else sees the last step reached, and the ring stays private.
+ * The count under a mark: the owner sees their current count toward the next step (39 of 100, after reaching 25);
+ * everyone else sees the last step reached.
  */
 export function progress(card: Measured) {
 	const next = card.steps[card.step]?.goal
-	if (card.have === undefined)
-		return {
-			current: card.steps[card.step - 1]?.goal ?? 0,
-			next,
-			fraction: next == null && card.step ? 1 : 0,
-		}
-	return { current: card.have, next, fraction: next == null ? 1 : Math.min(1, card.have / next) }
+	return { current: card.have ?? card.steps[card.step - 1]?.goal ?? 0, next }
+}
+/**
+ * The ring around a mark, one arc per step: a reached step's arc is full, the next step's arc fills with the owner's
+ * progress from the step before it, later arcs are empty. Visitors see reached steps only, since progress is private.
+ */
+export function segments(card: Measured) {
+	return card.steps.map((s, i) => {
+		if (i < card.step) return 1
+		if (i > card.step || card.have === undefined) return 0
+		const from = card.steps[i - 1]?.goal ?? 0
+		return Math.min(1, Math.max(0, (card.have - from) / (s.goal - from)))
+	})
 }
