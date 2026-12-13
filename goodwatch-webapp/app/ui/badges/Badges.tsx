@@ -129,16 +129,27 @@ function countLine(item: Card) {
 export function Badges({
 	cards,
 	owner,
+	initial,
 	onOpen,
 }: {
 	cards: Card[]
 	owner: boolean
+	/** The badge to open first: a badge's own page (/u/:handle/badges/:badge). */
+	initial?: string
 	onOpen: (id: string, step: number) => void
 }) {
-	const [open, setOpen] = useState<number | null>(null)
+	const first = initial ? cards.find((c) => c.id === initial) : undefined
+	const [open, setOpen] = useState<number | null>(first?.index ?? null)
 	// Whether the open badge had a New step when it was opened: its effect keeps looping while it stays open, even
 	// after opening marks the step seen and the page data reloads.
-	const [fresh, setFresh] = useState(false)
+	const [fresh, setFresh] = useState(!!first?.fresh)
+	// Opening a badge's page opens its New step: it's seen now, and its effect plays while it stays open.
+	const opened = useRef(false)
+	useEffect(() => {
+		if (opened.current || !first?.fresh) return
+		opened.current = true
+		onOpen(first.id, first.step)
+	}, [first, onOpen])
 	const total = cards.reduce((n, c) => n + c.fresh, 0)
 	return (
 		<main className="mx-auto max-w-6xl px-4 pb-24 pt-7 font-display text-white sm:px-7">

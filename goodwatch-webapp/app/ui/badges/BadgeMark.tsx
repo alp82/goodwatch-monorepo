@@ -1,58 +1,6 @@
-import {
-	LockClosedIcon,
-	StarIcon,
-	FireIcon,
-	GlobeAltIcon,
-	FilmIcon,
-	BookmarkIcon,
-	MusicalNoteIcon,
-	HeartIcon,
-	SunIcon,
-	SparklesIcon,
-	TicketIcon,
-	ClockIcon,
-	EyeIcon,
-	UserGroupIcon,
-	TrophyIcon,
-	LightBulbIcon,
-	MoonIcon,
-	LanguageIcon,
-	MapIcon,
-	ChatBubbleLeftRightIcon,
-	CalendarDaysIcon,
-	BeakerIcon,
-	TvIcon,
-	SwatchIcon,
-	GiftIcon,
-} from "@heroicons/react/24/solid"
 import { ringTone, segments } from "~/domain/badge-progress"
 import type { Card } from "~/server/badges/view"
-const icons = [
-	SparklesIcon,
-	GlobeAltIcon,
-	TicketIcon,
-	FilmIcon,
-	HeartIcon,
-	BookmarkIcon,
-	MusicalNoteIcon,
-	SunIcon,
-	FireIcon,
-	StarIcon,
-	ClockIcon,
-	EyeIcon,
-	UserGroupIcon,
-	TrophyIcon,
-	LightBulbIcon,
-	MoonIcon,
-	LanguageIcon,
-	MapIcon,
-	ChatBubbleLeftRightIcon,
-	CalendarDaysIcon,
-	BeakerIcon,
-	TvIcon,
-	SwatchIcon,
-	GiftIcon,
-]
+import { badgeIcon } from "./icons"
 const palette: [string, string][] = [
 	["#68efd5", "#0e9282"],
 	["#c2acff", "#8250ce"],
@@ -69,10 +17,12 @@ const palette: [string, string][] = [
 	["#ffabab", "#bb3647"],
 	["#a9efda", "#228878"],
 ]
-export const hues = (item: Card) => palette[item.index % palette.length]
+const EVENODD = { fillRule: "evenodd", clipRule: "evenodd" } as const
+/** A badge's duotone pair, light and deep, by catalogue order. */
+export const badgeHue = (index: number) => palette[index % palette.length]
+export const hues = (item: Pick<Card, "index">) => badgeHue(item.index)
 export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 	const [light, deep] = hues(item)
-	const Icon = item.locked ? LockClosedIcon : icons[item.index % icons.length]
 	const arcs = item.locked ? [] : segments(item)
 	const tone = ringTone(item.step, [light, deep])
 	// One arc per step around the mark, with small gaps between them.
@@ -137,7 +87,11 @@ export function BadgeMark({ item, size = 66 }: { item: Card; size?: number }) {
 					boxShadow: item.step ? "inset 0 0 0 1px " + light + "55" : undefined,
 				}}
 			>
-				<Icon className="size-[55%]" />
+				<svg viewBox="0 0 24 24" fill="currentColor" className="size-[55%]">
+					{badgeIcon(item.index, item.locked).map((p) => (
+						<path key={p.d.slice(0, 24)} d={p.d} {...(p.evenodd ? EVENODD : {})} />
+					))}
+				</svg>
 			</span>
 		</span>
 	)
