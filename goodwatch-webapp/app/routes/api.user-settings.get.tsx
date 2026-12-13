@@ -23,6 +23,8 @@ export type UserSettingsMap = {
 	profile_cover: string
 	profile_visibility: string
 	profile_public_notice_seen: "yes" | "no"
+	closest_members_notice_seen: "yes"
+	closest_members_notice_shown_at: string
 	/** The sign-in provider's photo URL, saved when the member picks it, so others can see it. */
 	profile_provider_photo: string
 	/** The owner dismissed the import card on their profile (ui/profile/ImportCta.tsx). */
@@ -48,6 +50,8 @@ export const UserSettingsSchema: Record<keyof UserSettingsMap, SettingType> = {
 	profile_cover: { type: "string" },
 	profile_visibility: { type: "string" },
 	profile_public_notice_seen: { type: "enum", options: ["yes", "no"] },
+	closest_members_notice_seen: { type: "enum", options: ["yes"] },
+	closest_members_notice_shown_at: { type: "string" },
 	profile_provider_photo: { type: "string" },
 	import_cta_ratings_dismissed: { type: "enum", options: ["yes", "no"] },
 	import_cta_wishlist_dismissed: { type: "enum", options: ["yes", "no"] },
@@ -111,9 +115,9 @@ export const useCookieConsent = () => {
 // Derived from individual step completion
 export const useOnboardingCompleted = () => {
 	const { data: userSettings } = useUserSettings()
-	
+
 	if (!userSettings) return false
-	
+
 	// Onboarding is complete when country and streaming are set
 	// Ratings are optional and done via /quiz
 	return (
@@ -155,9 +159,7 @@ export const useOnboardingRequired = () => {
 
 export const useUserStreamingProviders = () => {
 	const userSettings = useUserSettings()
-	const streamingProviderIds = (
-		userSettings.data?.streaming_providers_default || ""
-	)
+	const streamingProviderIds = (userSettings.data?.streaming_providers_default || "")
 		.split(",")
 		.filter(Boolean)
 	const streamingProviders = useStreamingProviders({

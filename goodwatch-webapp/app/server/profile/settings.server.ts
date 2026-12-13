@@ -27,6 +27,8 @@ export const PROFILE_KEYS = {
 	cover: "profile_cover",
 	visibility: "profile_visibility",
 	noticeSeen: "profile_public_notice_seen",
+	closestMembersSeen: "closest_members_notice_seen",
+	closestMembersShownAt: "closest_members_notice_shown_at",
 	providerPhoto: "profile_provider_photo",
 } as const satisfies Record<string, keyof UserSettingsMap>
 
@@ -108,11 +110,25 @@ export async function saveProfileSettings(
 		[PROFILE_KEYS.visibility]: JSON.stringify(settings.visibility),
 		// Saving Edit profile is choosing what's shown: the "GoodWatch has profiles now" strip has done its job.
 		[PROFILE_KEYS.noticeSeen]: "yes",
+		[PROFILE_KEYS.closestMembersSeen]: "yes",
 	}
 	if (settings.avatar.kind === "provider" && providerPhoto)
 		values[PROFILE_KEYS.providerPhoto] = providerPhoto
 	const result = await setUserSettings({ user_id: userId, settings: values })
 	if (result) await pruneProviderAvatars(userId)
+	return result !== null
+}
+
+/** The server owns the clock. Concurrent tabs cannot advance or restart it. */
+export async function recordClosestMembersNotice(userId: string, event: "shown" | "seen") {
+	const result = await setUserSettings({
+		user_id: userId,
+		settings:
+			event === "shown"
+				? { [PROFILE_KEYS.closestMembersShownAt]: new Date().toISOString() }
+				: { [PROFILE_KEYS.closestMembersSeen]: "yes" },
+		options: { ignoreUpdate: true },
+	})
 	return result !== null
 }
 

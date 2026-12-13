@@ -1,20 +1,10 @@
 import { analyticsAction } from "~/telemetry/product-analytics.server"
 import { parseLocalizationPair } from "~/utils/media-language"
-import {
-	saveMediaPreferences,
-	currentSavedMediaPreferences,
-} from "~/server/media-context.server"
+import { saveMediaPreferences, currentSavedMediaPreferences } from "~/server/media-context.server"
 import { MediaPreferencesConflict } from "~/server/media-preferences-store.server"
-import {
-	json,
-	type ActionFunction,
-	type ActionFunctionArgs,
-} from "@remix-run/node"
+import { json, type ActionFunction, type ActionFunctionArgs } from "@remix-run/node"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import {
-	type UserSettingsMap,
-	queryKeyUserSettings,
-} from "~/routes/api.user-settings.get"
+import { type UserSettingsMap, queryKeyUserSettings } from "~/routes/api.user-settings.get"
 import { setUserSettings } from "~/server/user-settings.server"
 import { getUserIdFromRequest, useUser } from "~/utils/auth"
 import { queryKeyStreamingProviders } from "./api.streaming-providers"
@@ -29,38 +19,32 @@ export interface SetUserSettingsOptions {
 
 // API endpoint
 
-export const action: ActionFunction = analyticsAction(
-	async ({ request }: ActionFunctionArgs) => {
-		if (request.method !== "POST")
-		return json(
-			{ error: "Use POST" },
-			{ status: 405, headers: { "Cache-Control": "no-store" } },
-		)
-		const origin = request.headers.get("Origin")
-		// Coolify terminates TLS, so use the public origin rather than the internal HTTP URL.
-		const expectedOrigin =
+export const action: ActionFunction = analyticsAction(async ({ request }: ActionFunctionArgs) => {
+	if (request.method !== "POST")
+		return json({ error: "Use POST" }, { status: 405, headers: { "Cache-Control": "no-store" } })
+	const origin = request.headers.get("Origin")
+	// Coolify terminates TLS, so use the public origin rather than the internal HTTP URL.
+	const expectedOrigin =
 		process.env.APP_ORIGIN ||
-		(process.env.NODE_ENV === "production"
-			? "https://goodwatch.app"
-			: new URL(request.url).origin)
-		if (origin && origin !== expectedOrigin)
+		(process.env.NODE_ENV === "production" ? "https://goodwatch.app" : new URL(request.url).origin)
+	if (origin && origin !== expectedOrigin)
 		return json(
 			{ error: "Origin mismatch" },
 			{ status: 403, headers: { "Cache-Control": "no-store" } },
 		)
-		let params
-		try {
+	let params
+	try {
 		params = await request.json()
 	} catch {
 		return json({ error: "Invalid JSON" }, { status: 400 })
 	}
-		if (!params || typeof params !== "object" || Array.isArray(params))
+	if (!params || typeof params !== "object" || Array.isArray(params))
 		return json({ error: "Invalid request" }, { status: 400 })
-		const user_id = await getUserIdFromRequest({ request })
+	const user_id = await getUserIdFromRequest({ request })
 
-		if ("pair" in params) {
-			const pair = parseLocalizationPair(params.pair)
-			if (
+	if ("pair" in params) {
+		const pair = parseLocalizationPair(params.pair)
+		if (
 			!pair ||
 			typeof params.clientId !== "string" ||
 			!/^[\w-]{8,80}$/.test(params.clientId) ||
@@ -76,28 +60,24 @@ export const action: ActionFunction = analyticsAction(
 				{ status: 400, headers: { "Cache-Control": "no-store" } },
 			)
 		}
-			try {
-				const saved = await saveMediaPreferences(request, user_id, {
+		try {
+			const saved = await saveMediaPreferences(request, user_id, {
 				pair,
 				clientId: params.clientId,
 				sequence: params.sequence,
 				expectedVersion: params.expectedVersion,
 			})
-				return json(saved.response, {
-					headers: {
-						"Set-Cookie": saved.setCookie,
-						"Cache-Control": "no-store",
-					},
-				})
-			} catch (error) {
+			return json(saved.response, {
+				headers: {
+					"Set-Cookie": saved.setCookie,
+					"Cache-Control": "no-store",
+				},
+			})
+		} catch (error) {
 			const conflict = error instanceof MediaPreferencesConflict
 			let current = null
 			if (conflict) {
-				const saved = await currentSavedMediaPreferences(
-					request,
-					user_id,
-					params.clientId,
-				)
+				const saved = await currentSavedMediaPreferences(request, user_id, params.clientId)
 				if (saved)
 					current = {
 						pair: { country: saved.country, language: saved.language },
@@ -107,9 +87,7 @@ export const action: ActionFunction = analyticsAction(
 			}
 			return json(
 				{
-					error: conflict
-						? error.message
-						: "Could not confirm save. Keep the preview and retry.",
+					error: conflict ? error.message : "Could not confirm save. Keep the preview and retry.",
 					sequence: params.sequence,
 					...(conflict ? { current } : {}),
 				},
@@ -119,26 +97,27 @@ export const action: ActionFunction = analyticsAction(
 				},
 			)
 		}
-		}
+	}
 
-		// Profile settings go through /api/profile/settings, which checks them (a poster must be one the member scored,
-		// links must be usernames).
-		const settings = (params as { settings?: unknown }).settings
-		if (
-			settings &&
-			typeof settings === "object" &&
-			Object.keys(settings).some((key) => key.startsWith("profile_"))
+	// Profile settings go through /api/profile/settings, which checks them (a poster must be one the member scored,
+	// links must be usernames).
+	const settings = (params as { settings?: unknown }).settings
+	if (
+		settings &&
+		typeof settings === "object" &&
+		Object.keys(settings).some(
+			(key) => key.startsWith("profile_") || key.startsWith("closest_members_notice_"),
 		)
-			return json(
-				{ error: "Use /api/profile/settings" },
-				{ status: 400, headers: { "Cache-Control": "no-store" } },
-			)
-		return await setUserSettings({
-			...params,
-			user_id,
-		})
-	},
-)
+	)
+		return json(
+			{ error: "Use /api/profile/settings" },
+			{ status: 400, headers: { "Cache-Control": "no-store" } },
+		)
+	return await setUserSettings({
+		...params,
+		user_id,
+	})
+})
 
 // Query hook
 

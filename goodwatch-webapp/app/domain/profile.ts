@@ -42,6 +42,41 @@ export function setOptOut(visibility: ProfileVisibility, on: boolean): ProfileVi
 	return next
 }
 
+export const sharesWithMembers = (visibility: ProfileVisibility, part: ProfilePart) =>
+	canSee(visibility, part, "member")
+
+type ProfileSight = Pick<ProfileShell, "visibility" | "viewer">
+export const seesProfileTitles = (shell: ProfileSight) =>
+	seesPart(shell, "scores") || seesPart(shell, "seen")
+export const seesHotTakes = (shell: ProfileSight) =>
+	seesPart(shell, "taste") && seesPart(shell, "scores")
+export const privateScoresLine = (handle: string) => `@${handle} keeps their scores to themselves.`
+
+/** A week after first display only affects discovery. The strip stays until acknowledged. */
+export function toldAboutClosestMembers(
+	seen: boolean,
+	shownAt: string | null | undefined,
+	now = Date.now(),
+) {
+	if (seen) return true
+	if (!shownAt) return false
+	const first = Date.parse(shownAt)
+	return (
+		Number.isFinite(first) &&
+		new Date(first).toISOString() === shownAt &&
+		now - first >= 7 * 24 * 60 * 60 * 1000
+	)
+}
+
+export function owesClosestMembersNotice(
+	handle: string | null,
+	visibility: ProfileVisibility,
+	profilesStrip: boolean,
+	seen: boolean,
+) {
+	return !!handle && !profilesStrip && !seen && sharesWithMembers(visibility, "scores")
+}
+
 /** Who is looking at a profile. */
 export type ProfileViewer = "owner" | "member" | "guest"
 
@@ -52,15 +87,8 @@ export function canSee(visibility: ProfileVisibility, part: ProfilePart, viewer:
 }
 
 /** Whether the profile's viewer may see a part. */
-type ProfileSight = Pick<ProfileShell, "visibility" | "viewer">
-export const seesPart = (shell: ProfileSight, part: ProfilePart) =>
+export const seesPart = (shell: Pick<ProfileShell, "visibility" | "viewer">, part: ProfilePart) =>
 	canSee(shell.visibility, part, shell.viewer)
-
-export const seesProfileTitles = (shell: ProfileSight) =>
-	seesPart(shell, "scores") || seesPart(shell, "seen")
-export const seesHotTakes = (shell: ProfileSight) =>
-	seesPart(shell, "taste") && seesPart(shell, "scores")
-export const privateScoresLine = (handle: string) => `@${handle} keeps their scores to themselves.`
 
 /**
  * Profiles went public with the release deployed on October 23, 2026 (owner decision Q1). Members whose handle predates it get the
