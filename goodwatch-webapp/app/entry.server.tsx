@@ -1,4 +1,4 @@
-import { startBadgeRefresh } from "~/server/badges/evaluate.server"
+import { installBadgeJournal, startBadgeRefresh } from "~/server/badges/evaluate.server"
 import { applyBrowseEdgePolicy, browseGeneration } from "~/server/browse-edge.server"
 import { BROWSE_EDGE_HEADER } from "~/utils/browse-edge"
 import { startBrowserGate } from "~/server/browser-gate.server"
@@ -105,6 +105,7 @@ if (processRole() !== "search") startNewPagesRefresh()
 // The /stats snapshot: its metrics, and its daily refresh on a deployed server (see stats.server.ts).
 if (processRole() !== "search") startStatsRefresh()
 if (processRole() !== "search") startBadgeRefresh()
+else installBadgeJournal()
 // While the process is overloaded, anonymous page requests from clients that never ran the site's scripts get a short
 // busy page (see overload-shed.server.ts). Started before the page cache, so that a stored page is still answered, and
 // after the lifecycle, whose health answers stay inside it.

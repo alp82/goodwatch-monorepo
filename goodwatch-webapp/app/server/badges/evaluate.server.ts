@@ -216,6 +216,13 @@ async function drain() {
 }
 import { installBadges } from "./record.server"
 import { record } from "./journal.server"
+/**
+ * The search roles serve /mcp writes but don't count badges: they journal the writes, and the
+ * page role's queue counts them after the minute closes.
+ */
+export function installBadgeJournal() {
+	installBadges({ write: record, evaluate: async () => [] })
+}
 export function startBadgeRefresh() {
 	installBadges({ write: record, evaluate: evaluateBadges })
 	if (
