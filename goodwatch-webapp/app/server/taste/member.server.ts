@@ -14,12 +14,10 @@
 // TASTE_REDIS_URL points the store at a single Redis (for development and scripts); without it, it uses the webapp's
 // Redis cluster. Without a Redis connection, a member's taste is built on every read and not stored.
 import Redis from "ioredis"
+import { resetSimilarTaste } from "~/server/community/similar-taste-cache.server"
 import { markPersonalOrderChanged } from "../personal-order/rebuild.server.ts"
 import { clearTastePortrait } from "~/server/taste-portrait/cache.server"
-import {
-	type TitleSnapshot,
-	getTitleSnapshot,
-} from "~/server/title-snapshot/index.server"
+import { type TitleSnapshot, getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { query } from "~/utils/crate"
 import { titleKey } from "~/utils/title-key"
 import { type TasteSignals, quantileTable, tasteVector } from "./formula.server"
@@ -43,12 +41,7 @@ const MAX_ROWS = 20_000
 interface TasteRedis {
 	getBuffer(key: string): Promise<Buffer | null>
 	get(key: string): Promise<string | null>
-	set(
-		key: string,
-		value: string | Buffer,
-		expiry: "EX",
-		seconds: number,
-	): Promise<unknown>
+	set(key: string, value: string | Buffer, expiry: "EX", seconds: number): Promise<unknown>
 }
 
 let singleRedis: Redis | undefined
@@ -82,8 +75,7 @@ async function readSignals(userId: string): Promise<TasteSignals> {
 	for (const row of rows) {
 		const key = titleKey(row.media_type, Number(row.tmdb_id))
 		const at = row.updated_at == null ? 0 : new Date(row.updated_at).getTime()
-		if (row.kind === "score")
-			signals.ratings.push({ key, score: Number(row.score), at })
+		if (row.kind === "score") signals.ratings.push({ key, score: Number(row.score), at })
 		else signals.wantToSee.push({ key, at })
 	}
 	return signals
@@ -150,9 +142,7 @@ function sharedRebuild(
 ): Promise<StoredTaste> {
 	let running = inflight.get(userId)
 	if (!running) {
-		running = rebuild(userId, snapshot, knownTouched).finally(() =>
-			inflight.delete(userId),
-		)
+		running = rebuild(userId, snapshot, knownTouched).finally(() => inflight.delete(userId))
 		inflight.set(userId, running)
 	}
 	return running
@@ -175,11 +165,7 @@ export async function loadMemberTaste(userId: string): Promise<Taste> {
 		} catch (error) {
 			console.error("Taste: reading the stored taste failed:", error)
 		}
-	if (
-		!stored ||
-		stored.snapshotVersion !== snapshot.version ||
-		stored.touchedAt < touched
-	)
+	if (!stored || stored.snapshotVersion !== snapshot.version || stored.touchedAt < touched)
 		stored = await sharedRebuild(userId, snapshot, touched)
 	return makeTaste(snapshot, stored)
 }
@@ -196,9 +182,7 @@ export async function readStoredTaste(
 	try {
 		const value = await redis.getBuffer(tasteKey(userId))
 		const stored = value ? decodeTaste(value) : null
-		return stored?.vector
-			? { vector: stored.vector, liked: stored.liked }
-			: null
+		return stored?.vector ? { vector: stored.vector, liked: stored.liked } : null
 	} catch (error) {
 		console.error("Taste: reading a stored taste failed:", error)
 		return null
@@ -210,9 +194,7 @@ export async function readStoredTaste(
  * the person's cached Taste page views, and schedules a rebuild off the request path.
  * Never throws.
  */
-export async function markTasteChanged(
-	userId: string | null | undefined,
-): Promise<void> {
+export async function markTasteChanged(userId: string | null | undefined): Promise<void> {
 	if (!userId) return
 	markPersonalOrderChanged(userId)
 	try {
@@ -222,7 +204,12 @@ export async function markTasteChanged(
 		console.error("Taste: recording the write failed:", error)
 	}
 	// /taste views need the new ratings. Public Stats retains its last summary while it refreshes.
-	await clearTastePortrait(userId)
+	await Promise.all([
+		clearTastePortrait(userId),
+		resetSimilarTaste(userId).catch((error) =>
+			console.error("Similar taste cache reset failed", error),
+		),
+	])
 	if (rebuildsHeld || scheduled.has(userId)) return
 	const timer = setTimeout(async () => {
 		scheduled.delete(userId)
@@ -232,20 +219,12 @@ export async function markTasteChanged(
 			const snapshot = getTitleSnapshot()
 			await Promise.all([
 				snapshot ? sharedRebuild(userId, snapshot) : Promise.resolve(),
-				import("~/server/profile/taste-stats.server").then((m) =>
-					m.refreshTasteStats(userId),
-				),
+				import("~/server/profile/taste-stats.server").then((m) => m.refreshTasteStats(userId)),
 				import("~/server/taste-portrait/index.server").then(async (m) => {
-					const { getMemberViewerContext } = await import(
-						"~/server/viewer.server"
-					)
-					await m.refreshStatsPortraits(userId, () =>
-						getMemberViewerContext(userId, "US"),
-					)
+					const { getMemberViewerContext } = await import("~/server/viewer.server")
+					await m.refreshStatsPortraits(userId, () => getMemberViewerContext(userId, "US"))
 				}),
-				import("~/server/profile/tropes.server").then((m) =>
-					m.refreshProfileTropes(userId),
-				),
+				import("~/server/profile/tropes.server").then((m) => m.refreshProfileTropes(userId)),
 			])
 		} catch (error) {
 			console.error("Taste: the scheduled rebuild failed:", error)

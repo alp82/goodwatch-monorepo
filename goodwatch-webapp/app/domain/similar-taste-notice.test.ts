@@ -1,22 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { DEFAULT_VISIBILITY, owesSimilarTasteNotice, toldAboutSimilarTaste } from "./profile.ts"
-const now = Date.parse("2026-12-13T00:00:00.000Z")
-test("discovery requires acknowledgement or a full week after actual display", () => {
-	for (const stamp of [
-		null,
-		undefined,
-		"",
-		"invalid",
-		"2026",
-		"2026-12-06T00:00:00.001Z",
-		"2026-12-14T00:00:00.000Z",
-	])
-		assert.equal(toldAboutSimilarTaste(false, stamp, now), false)
-	assert.equal(toldAboutSimilarTaste(false, "2026-12-06T00:00:00.000Z", now), true)
-	assert.equal(toldAboutSimilarTaste(true, null, now), true)
-})
-test("the strip waits for the older notice and stays until acknowledgement regardless of time elapsed", () => {
+import { DEFAULT_VISIBILITY, owesSimilarTasteNotice } from "./profile.ts"
+test("the strip waits for the older notice and stays until acknowledgement", () => {
 	const owes = (
 		handle: string | null,
 		older: boolean,

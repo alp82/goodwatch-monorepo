@@ -53,22 +53,6 @@ export const seesHotTakes = (shell: ProfileSight) =>
 	seesPart(shell, "taste") && seesPart(shell, "scores")
 export const SIMILAR_TASTE_NAME = "Similar taste"
 
-/** A week after first display only affects discovery. The strip stays until acknowledged. */
-export function toldAboutSimilarTaste(
-	seen: boolean,
-	shownAt: string | null | undefined,
-	now = Date.now(),
-) {
-	if (seen) return true
-	if (!shownAt) return false
-	const first = Date.parse(shownAt)
-	return (
-		Number.isFinite(first) &&
-		new Date(first).toISOString() === shownAt &&
-		now - first >= 7 * 24 * 60 * 60 * 1000
-	)
-}
-
 export function owesSimilarTasteNotice(
 	handle: string | null,
 	visibility: ProfileVisibility,

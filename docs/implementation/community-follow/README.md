@@ -39,7 +39,7 @@ Paths below are relative to `goodwatch-webapp/` unless they start with another t
 | F8 | Similar taste: a match from 5 titles in common, always with the exact count and a four-step bar (5/15/30/50). Under 15 the bar alone carries the uncertainty: no "so far", no other hedging words. | Prototype picks, Q27 |
 | F9 | The profile's member match keeps its tier at any count and gains the count and the bar. The 5-title floor is for Similar taste. | Q42 |
 | F10 | Score agreement counts in the member match from 5 titles in common, down from 10. | Q47 |
-| F11 | Nobody appears under Similar taste before GoodWatch has told them in the app. There is no email. | Plex lesson, Q41 |
+| F11 | Eligible members appear immediately. The in-app banner remains until they choose Got it or Edit privacy. | Plex lesson, Q41 |
 | F12 | Use **Similar taste** for the section heading, navigation and glossary. Use the same name in code. | Q42 note |
 | F13 | MCP gets the read-only `get_similar_taste` tool in this build. Everything else from R3.5 comes later. | R3.5 |
 | F14 | Profiles join the sitemap in this build's last slice, once Similar taste is live. | R3.6, Q44 |
@@ -373,12 +373,12 @@ Layout, from the prototype round 2:
 - **Taste twins, Like-minded, Common ground**: each tier a heading in its match colour with a count and its one-line
   meaning, then cards. A card: face, @handle, tier word, the bar with "22 in common", the Follows you tag, the Follow
   button; "You both loved X, Y and Z" with up to four small posters (titles both scored 8 or more); "They love
-  <title>. You haven't seen it. It fits your <pull> side." (their 9 or 10 you haven't rated, best fit first, picked the
+  <title>. You haven't rated it. It fits your <pull> side." (their 9 or 10 you haven't rated, best fit first, picked the
   way Compare tastes picks it).
 - **Some overlap, Different worlds**: closed under "Show 7 people with less in common"; plain rows (face, handle, tier,
   bar, count, Follow).
 - **No match yet**: one quiet line with up to five faces: "12 more members have scored some of the same titles. They
-  don't have a match with you yet." It counts eligible members (rules 1–4, 7 and 8 below) with 1 to 4 titles in
+  don't have a match with you yet." It counts eligible members (rules 1–4 and 7 below) with 1 to 4 titles in
   common, or with 5 or more but fewer than 5 liked titles. No tiers.
 - **How a match firms up**: a closed panel at the end with the prototype's four steps (5, 15, 30, 50 or more titles),
   each with the bar at that step and one plain line. No "so far" anywhere.
@@ -443,7 +443,6 @@ Viewer A sees member B under Similar taste when all of these apply.
 6. Both tastes have at least `MIN_LIKED` liked titles (the match needs both tastes).
 7. B doesn't owe the 2026-10-23 profiles strip (`owesProfilesStrip`), the rule search and the palette already use
    (`publicProfileSearchable` in `app/server/profile/search-eligibility.server.ts`), without its 20-score floor.
-8. B has been told (F11, section 5).
 
 ### How the list is computed
 
@@ -459,8 +458,8 @@ Viewer A sees member B under Similar taste when all of these apply.
    GROUP BY b.user_id
    ```
 
-2. **Filter** to rules 1–4, 7 and 8 with one read of `doc.user_profile` and one of the candidates' `user_setting`
-   rows (`profile_visibility`, `profile_public_notice_seen`, the notice keys of section 5), plus `hiddenFrom(viewer)`.
+2. **Filter** to rules 1–4 and 7 with one read of `doc.user_profile` and one of the candidates' `user_setting`
+   rows (`profile_visibility`, `profile_public_notice_seen`), plus `hiddenFrom(viewer)`.
    Split the rest: 5 or more in common go on to the match, the others to the "no match yet" count.
 3. **Match** each candidate with the existing blend: stored tastes (`readStoredTaste`, never rebuilding one), the
    shared score pairs from one statement over the candidates' scores, and the existing `rankTables()`. This is
@@ -468,20 +467,19 @@ Viewer A sees member B under Similar taste when all of these apply.
    Candidates without enough liked titles join the "no match yet" count.
 4. **Card details** (both loved, their pick) only for the cards shown first: up to 12 per tier.
 
-**Cache**: the computed list (ids, percent, shared, rank value) is kept with `cached()` from `app/utils/cache.ts`
+**Cache**: the ranked list (ids, percent, shared counts and selected title keys) is kept with `cached()` from `app/utils/cache.ts`
 (`name: "community-similar-taste-v1"`, `params: { userId }`, 6 hours, `staleMinutes: 0` like other member caches),
 declared with `declareResettableCache` so `resetCache` can drop it. `markTasteChanged`
 (`app/server/taste/member.server.ts`, called on every score, Wishlist, watch and import write) resets the viewer's
-entry. Rules 1–4, 7 and 8 run again on every read, after the cache, so a block, a new opt-out, a deleted handle or a
-newly told member shows at once. A listed member's own new scores reach the viewer's list within 6 hours.
+entry. Rules 1–4 and 7 run again on every read, after the cache, so a block, a new opt-out, a deleted handle or a
+member who clears the older profile notice shows at once. A listed member's own new scores reach the viewer's list within 6 hours.
 
 The section loads deferred: the Taste page renders first and the list fills in, so a cold compute never holds the page.
 
-**Today's size**: see section 5 for how many members can be listed. Among the members who could be listed, the median
-shares 5 or more titles with 57 of the other 68, so a list holds nearly everyone who has been told; the pool, not the
-overlap, sets its length. Slice 7 measures the cold compute time read-only against production before shipping; the
-join reads the viewer's titles and every score on them and should stay well under 300 ms. Each cold compute logs its
-time.
+**Measured 2026-12-13** through the read-only Crate proxy, excluding internal accounts. Of 170 live profiles,
+167 shared Scores with members, 143 also cleared the earlier profile notice, and 71 had at least five liked titles.
+Actual matches also require stored tastes, enough overlap and no block. The cold overlap query took 75 ms for
+the median eligible scorer by liked count and 58 ms for the most prolific. Log total compute time on every cache miss.
 
 **How it scales**: the join grows with (the viewer's titles) × (members per title). At 10× today (about 3 000 scorers,
 250 000 scores) it stays a per-request query behind the cache. When a cold compute passes 500 ms at p95, move step 1 to
@@ -489,10 +487,9 @@ a nightly Windmill job that writes each member's top 200 candidates to a `doc.si
 from the taste vectors in Qdrant and count titles in common only for those. The page, the rules and the cache stay the
 same.
 
-## 5. Telling members before anything becomes visible
+## 5. Similar taste notice
 
-The Plex lesson: nobody should find out from a stranger that they are visible. What changes for others' eyes in this
-build:
+Discovery starts as soon as the conditions in section 4 are met. The banner controls notification only.
 
 | Change | Newly visible to whom | Needs a notice |
 |---|---|---|
@@ -503,58 +500,15 @@ build:
 
 ### The notice, in the app only (Q41)
 
-1. **The strip** reads “Other members will soon see you under Similar taste on their Taste page and in connected
+1. **The strip** reads “Other members can see you under Similar taste on their Taste page and in connected
    AI apps.” **Edit privacy** opens Edit profile at Who sees what. **Got it** dismisses the strip. Either action
    acknowledges the notice. Show it on signed-in pages to members with a handle who share Scores with members.
-   Show the older profile announcement first if both are due. The strip stays until acknowledged, even after a week.
+   Show the older profile announcement first if both are due. Only the two buttons dismiss the strip.
 2. **At handle claim**, show “You may appear under Similar taste.” once above the permanent handle field.
 3. **In Who sees what**, use the Scores row in section 3.
 
-### Who counts as told (rule 8)
-
-A member counts as told when any of these is true:
-
-- They pressed either strip button (`similar_taste_notice_seen = "yes"`).
-- They claimed their handle after slice 4 shipped, or saved Edit profile after it (they saw line 2 or 3); both set the
-  same key.
-- The strip was first shown to them at least **7 days ago** (`similar_taste_notice_shown_at`). The strip saves that
-  time through the existing settings route the first time it is on screen. Seven days gives a member who saw it and
-  kept using GoodWatch time to opt out before anyone can find them.
-
-Both keys are declared in `PROFILE_KEYS` (`app/server/profile/settings.server.ts`) and in `UserSettingsMap` /
-`UserSettingsSchema` (`app/routes/api.user-settings.get.tsx`). Members who don't come back are never listed; that is
-the cost of telling people first without an email. Everyone who claims a handle later is told at the claim, so the gap
-closes on its own as members return. Slice 4 ships at least 7 days before slice 7, so the first members are already
-told on the day lists appear.
-
-### How thin the lists are at launch
-
-Measured 2026-12-12, read-only on production (internal accounts excluded):
-
-| Step | Members |
-|---|---:|
-| Live handles | 162 |
-| ...with Scores shared with members | 159 |
-| ...and not owing the 2026-10-23 profiles strip | 135 (24 still owe it) |
-| ...and with 5 or more liked titles: **could be listed once told** | **69** |
-| ...of those, active in the last 7 days (a write, or a sign-in on a new device) | **27** |
-| ...of those, active in the last 30 days | **44** |
-
-"Active" stands in for "will see the strip": a member who visits without writing and stays signed in is missed, so
-the true numbers are somewhat higher.
-
-What a member will see under Similar taste:
-
-- **On launch day** (7 days after the strip): about **25 people**, if the week before launch looks like the last 7
-  days. Of the 27 told members, the median shares 5 or more titles with 25 of the other 26.
-- **After a month**: about **40 people** (44 told members; the median shares 5 or more titles with 38).
-- **Ceiling today**: about **57 people** (the median of the 69), reached only if every eligible member comes back.
-- The 24 members who still owe the October profiles strip see it first and join once they confirm, which also counts
-  as told.
-
-So at launch the lists are short, and close to the same few dozen people for every viewer: the regulars who visit
-weekly. They still have tiers and counts, so a viewer sees at once who is a Taste twin and who is only Common ground.
-The no-match line and the empty state cover members whose list is empty.
+Both buttons save `similar_taste_notice_seen = "yes"`. Claiming a handle and saving profile settings leave this
+marker alone. The older profile notice still requires confirmation for members who owe it.
 
 ## 6. Other apps (R3.5)
 
@@ -610,7 +564,7 @@ _Avoid_: Overlap, Shared ratings
 
 **Similar taste**:
 The section on your Taste page that groups people by member match tier. Each match has at least 5 titles in common
-with you. People listed here share their scores with members and have been told they can appear here.
+with you. People listed here share their scores with members and have cleared the earlier profile notice.
 _Avoid_: Neighbors, Taste neighbors, Closest tastes (too near Close to your taste, which is about titles), Similar
 users, Taste buddies
 
@@ -657,12 +611,10 @@ slices are marked **[backend]**; those can run through Codex.
 
 ### Slice 4: the notice
 
-- `app/domain/profile.ts`: `owesSimilarTasteNotice(...)`, `toldAboutSimilarTaste(...)`.
-- `app/server/profile/settings.server.ts` (`PROFILE_KEYS`) and `app/routes/api.user-settings.get.tsx`: the two keys.
+- `app/domain/profile.ts`: `owesSimilarTasteNotice(...)`.
+- `app/server/profile/settings.server.ts` (`PROFILE_KEYS`) and `app/routes/api.user-settings.get.tsx`: the dismissal key.
 - `app/server/account/summary.server.ts`: `similarTasteStrip` next to `profilesStrip`.
-- `app/ui/site-strip/SimilarTasteStrip.tsx`, beside `ProfilesStrip.tsx`; the handle-claim line and the
-  "saved Edit profile" marker in `EditProfile.tsx`.
-- Starts the 7-day clock for slice 7.
+- `app/ui/site-strip/SimilarTasteStrip.tsx`, beside `ProfilesStrip.tsx`, plus the handle and Scores notices.
 
 ### Slice 5: Block
 
@@ -687,15 +639,13 @@ slices are marked **[backend]**; those can run through Codex.
 
 ### Slice 7 [backend first, then UI]: Similar taste on the Taste page
 
-At least 7 days after slice 4 is live.
-
-- The read-only measurement of cold compute time, and a fresh count of told members, before the UI.
+- The read-only measurement of cold compute time, and a fresh count of eligible members, before the UI.
 - `app/server/community/similar-taste.server.ts`: candidates, filter, batch match, card details, cache, timing log.
 - `app/server/taste/member-match.server.ts`: the per-pair match factored out for batching.
 - `markTasteChanged` in `app/server/taste/member.server.ts`: reset the viewer's cached list.
 - `app/ui/taste/portrait/SimilarTaste.tsx` (section, tiers, cards, rows, no-match line, firms-up panel, empty
   states), wired into `app/ui/taste/portrait/TastePortrait.tsx` and its section nav.
-- `app/server/taste-portrait/page.server.ts`: a deferred list promise for the Taste page loaders.
+- `app/routes/api.taste.similar.ts` serves the signed-in viewer only. The owner’s section fetches it after the portrait renders, outside the page cache.
 - `app/telemetry/product-events.ts`: `similar taste shown`.
 - `CONTEXT.md`: Member match, Titles in common, Similar taste.
 

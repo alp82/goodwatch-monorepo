@@ -15,7 +15,6 @@ export interface AccountSummary {
 	/** Show the "GoodWatch has profiles now" strip. */
 	profilesStrip: boolean
 	similarTasteStrip: boolean
-	similarTasteShown: boolean
 }
 
 export const queryKeyAccountSummary = ["account-summary"] as const
@@ -43,7 +42,6 @@ export function useAccountSummary() {
 		loaded: Boolean(data),
 		profilesStrip: data?.profilesStrip === true,
 		similarTasteStrip: data?.similarTasteStrip === true,
-		similarTasteShown: data?.similarTasteShown === true,
 	}
 }
 

@@ -375,6 +375,15 @@ _Avoid_: Mutuals, Connections
 A member’s choice to hide two members from each other while signed in. It ends their follows without telling the blocked member.
 _Avoid_: Mute, Ban
 
+**Similar taste**:
+A private section of your Taste page where you can find members who score titles the way you do. A match needs at least five titles in common and five liked titles each. People who hide their scores from members or have a block with you do not appear.
+
+**Member match**:
+How closely two members’ tastes and scores agree, from 1 to 99. The five tiers are Taste twins, Like-minded, Common ground, Some overlap and Different worlds. A title’s Taste match estimates how much a member will like it.
+
+**Titles in common**:
+Titles both members scored. The bars beside a member match fill at 5, 15, 30 and 50 titles in common.
+
 **Episode grid**:
 A show's episode ratings laid out with one row per season and one tile per episode, wrapping to fit the screen. Everyone gets the same Grid and Consistency views; Consistency uses a fixed score scale from 1 to 10 across shows and seasons. Members also see watched marks and can track episodes. Its numbering follows IMDb except where a reviewed episode presentation gives it the same seasons as the episode list.
 

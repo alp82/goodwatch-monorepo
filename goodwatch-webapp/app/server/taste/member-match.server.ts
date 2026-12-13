@@ -12,13 +12,7 @@ import { loadMemberTaste, readStoredTaste } from "~/server/taste/member.server"
 import { getUserData } from "~/server/userData.server"
 import { withBackendTimeout } from "~/utils/backend-timeout"
 import { query } from "~/utils/crate"
-import {
-	type RankTables,
-	blend,
-	matchPercent,
-	rankTable,
-	samplePairs,
-} from "./member-match-formula"
+import { type RankTables, blend, pairMatch, rankTable, samplePairs } from "./member-match-formula"
 
 const TABLE_KEY = "member-match:v2:ranks"
 const LOCK_KEY = "member-match:v2:ranks:lock"
@@ -95,10 +89,7 @@ export async function getMemberMatch(viewerId: string, ownerId: string): Promise
 	if (!owner.vector || owner.liked < MIN_LIKED)
 		return { thin: true, side: "them", liked: owner.liked }
 	const shared = sharedScores(viewerScores, ownerScores)
-	return {
-		percent: matchPercent(blend(viewer.vector, owner.vector, shared), tables),
-		shared: shared.length,
-	}
+	return pairMatch(viewer.vector, owner.vector, shared, tables)
 }
 
 // ---------- the sample of member pairs ----------

@@ -31,7 +31,7 @@ type Review = {
 export function AccountTransfer() {
 	const { pathname } = useLocation()
 	const { user } = useUser()
-	const { profilesStrip, similarTasteStrip, similarTasteShown } = useAccountSummary()
+	const { profilesStrip, similarTasteStrip } = useAccountSummary()
 	const queryClient = useQueryClient()
 	const [pending, setPending] = useState<PendingTransfer | undefined>()
 	const [ready, setReady] = useState(false)
@@ -260,8 +260,7 @@ export function AccountTransfer() {
 	const onListEditor = /^\/lists\/new$|^\/u\/[^/]+\/lists\/[^/]+\/edit$/.test(pathname)
 	if (!pending && !error && !finished) {
 		if (profilesStrip) return <ProfilesStrip className="mt-16 -mb-16" />
-		if (similarTasteStrip)
-			return <SimilarTasteStrip shown={similarTasteShown} className="mt-16 -mb-16" />
+		if (similarTasteStrip) return <SimilarTasteStrip className="mt-16 -mb-16" />
 	}
 	if (!pending)
 		return error ? (

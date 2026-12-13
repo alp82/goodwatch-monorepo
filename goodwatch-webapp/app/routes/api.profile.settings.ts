@@ -34,9 +34,8 @@ export async function action({ request }: ActionFunctionArgs) {
 
 	if ("similarTasteNotice" in body) {
 		const event = body.similarTasteNotice
-		if (event !== "shown" && event !== "seen")
-			return json({ error: "Invalid notice action" }, { status: 400, headers })
-		const ok = await recordSimilarTasteNotice(user.id, event)
+		if (event !== "seen") return json({ error: "Invalid notice action" }, { status: 400, headers })
+		const ok = await recordSimilarTasteNotice(user.id)
 		return json({ ok }, { status: ok ? 200 : 500, headers })
 	}
 
