@@ -10,10 +10,12 @@ import {
 	type Range,
 	type Viewer,
 	everyoneBoard,
+	followingBoard,
 	rangeOf,
 } from "~/domain/leaderboards"
 import { parseVisibility } from "~/domain/profile"
 import { hiddenFrom } from "~/server/community/block.server"
+import { followingIds } from "~/server/community/follow.server"
 import { getUserIdFromRequest } from "~/utils/auth"
 import { query } from "~/utils/crate"
 import { readBoards } from "./snapshot.server"
@@ -50,6 +52,8 @@ export type RangeBoards = {
 	/** Members on any board in the range, shown only from the /stats minimum. */
 	active: number | null
 	everyone: Record<CategoryKey, Board>
+	/** Signed in only: you and the people you follow. */
+	following: Record<CategoryKey, ReturnType<typeof followingBoard>> | null
 }
 
 export async function loadLeaderboards(request: Request) {
@@ -60,10 +64,13 @@ export async function loadLeaderboards(request: Request) {
 	for (const r of RANGES)
 		for (const values of Object.values(snapshot.ranges[r].tally))
 			for (const id of Object.keys(values)) ids.add(id)
-	const [members, hidden] = await Promise.all([
-		boardMembers([...ids]),
+	const [hidden, follows] = await Promise.all([
 		viewerId ? hiddenFrom(viewerId) : new Set<string>(),
+		viewerId ? followingIds(viewerId) : new Set<string>(),
 	])
+	// A block ends a follow already; the board rechecks it anyway (#825).
+	const following = new Set([...follows].filter((id) => !hidden.has(id)))
+	const members = await boardMembers([...new Set([...ids, ...following])])
 	const viewer: Viewer = { id: viewerId, kind: viewerId ? "member" : "guest" }
 	const now = Date.now()
 	const ranges = {} as Record<Range, RangeBoards>
@@ -81,7 +88,27 @@ export async function loadLeaderboards(request: Request) {
 					everyoneBoard({ values: tally[c.key], part: c.part, viewer, hidden, members }),
 				]),
 			) as Record<CategoryKey, Board>,
+			following: viewerId
+				? (Object.fromEntries(
+						CATEGORIES.map((c) => [
+							c.key,
+							followingBoard({
+								values: tally[c.key],
+								part: c.part,
+								viewer: { id: viewerId, kind: "member" },
+								following,
+								hidden,
+								members,
+							}),
+						]),
+					) as Record<CategoryKey, ReturnType<typeof followingBoard>>)
+				: null,
 		}
 	}
-	return { ready: true as const, signedIn: !!viewerId, ranges }
+	// The people you follow who may be named to you on at least one board.
+	const people = [...following].flatMap((id) => {
+		const handle = members.get(id)?.handle
+		return handle ? [handle] : []
+	})
+	return { ready: true as const, signedIn: !!viewerId, ranges, people }
 }

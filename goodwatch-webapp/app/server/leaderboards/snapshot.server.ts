@@ -155,6 +155,38 @@ export async function loadFacts(since: number): Promise<Facts> {
 		episodes.set(e.show_id, list)
 	}
 
+	// Good calls need the followed members' own scores from any time, and which of them an import wrote.
+	const follows = await query<{ follower_id: string; followee_id: string; created_at: Stamp }>(
+		"SELECT follower_id,followee_id,created_at FROM doc.user_follow" + LIMIT,
+	)
+	const followees = [...new Set(follows.map((f) => f.followee_id))]
+	const followeeScores: Facts["followeeScores"] = []
+	const importedKeys = new Set(imported.map((r) => r.user_id + "|" + keyOf(r)))
+	for (let i = 0; i < followees.length; i += 200) {
+		const batch = followees.slice(i, i + 200)
+		const marks = batch.map(() => "?").join(",")
+		const [own, ownImports] = await Promise.all([
+			query<Key & { user_id: string; score: number; created_at: Stamp }>(
+				`SELECT user_id,media_type,tmdb_id,score,created_at FROM doc.user_score WHERE score IS NOT NULL AND user_id IN (${marks})` +
+					LIMIT,
+				batch,
+			),
+			query<Key & { user_id: string }>(
+				`SELECT i.user_id,i.media_type,i.tmdb_id FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.apply_state='added' AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL AND i.user_id IN (${marks})` +
+					LIMIT,
+				batch,
+			),
+		])
+		for (const r of own)
+			followeeScores.push({
+				user: r.user_id,
+				key: keyOf(r),
+				score: Number(r.score),
+				at: ms(r.created_at),
+			})
+		for (const r of ownImports) importedKeys.add(r.user_id + "|" + keyOf(r))
+	}
+
 	return {
 		scores: scores.map((s) => {
 			const k = keyOf(s)
@@ -170,10 +202,16 @@ export async function loadFacts(since: number): Promise<Facts> {
 				maxVotes: atScoring.has(own) ? (atScoring.get(own) ?? null) : (current.get(k) ?? null),
 			}
 		}),
-		imported: new Set(imported.map((r) => r.user_id + "|" + keyOf(r))),
+		imported: importedKeys,
 		lists: lists.map((l) => ({ user: l.user_id, at: ms(l.created_at), visibility: l.visibility })),
 		watches,
 		episodes,
+		follows: follows.map((f) => ({
+			follower: f.follower_id,
+			followee: f.followee_id,
+			at: ms(f.created_at),
+		})),
+		followeeScores,
 	}
 }
 

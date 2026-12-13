@@ -1,4 +1,4 @@
-// Leaderboards (#824) until the Community page exists and places the section itself.
+// Leaderboards (#824, #825) until the Community page exists and places the section itself.
 import { type LoaderFunctionArgs, type MetaFunction, json } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
 import { loadLeaderboards } from "~/server/leaderboards/page.server"
@@ -31,7 +31,7 @@ export default function LeaderboardsPage() {
 	return (
 		<div className={`${WRAP} pt-6 pb-16 sm:pt-10`}>
 			{data.ready ? (
-				<Leaderboards ranges={data.ranges} />
+				<Leaderboards ranges={data.ranges} signedIn={data.signedIn} people={data.people} />
 			) : (
 				<p className="text-gray-300">The leaderboards are being counted. Try again in a minute.</p>
 			)}

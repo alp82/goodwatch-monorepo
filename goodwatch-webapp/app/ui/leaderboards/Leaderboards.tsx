@@ -15,6 +15,7 @@ import {
 	amount,
 } from "~/domain/leaderboards"
 import type { RangeBoards } from "~/server/leaderboards/page.server"
+import { FollowButton } from "~/ui/community/FollowButton"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { PageTitle } from "~/ui/heading"
 import { Segmented } from "~/ui/selection/Segmented"
@@ -73,17 +74,24 @@ export function BoardLine({
 				{ordinal(r.rank)}
 			</span>
 			<Face handle={r.handle} />
-			{r.handle ? (
-				<Link
-					to={`/u/${r.handle}`}
-					className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100 hover:text-white hover:underline"
+			{/* With an action (Follow) the value moves under the name, so a phone keeps the handle readable. */}
+			<span className={`flex min-w-0 flex-1 ${action ? "flex-col" : "items-center gap-3"}`}>
+				{r.handle ? (
+					<Link
+						to={`/u/${r.handle}`}
+						className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100 hover:text-white hover:underline"
+					>
+						@{r.handle}
+					</Link>
+				) : (
+					<span className="min-w-0 flex-1 truncate text-sm font-bold text-white">You</span>
+				)}
+				<span
+					className={`shrink-0 tabular-nums ${action ? "text-xs text-gray-400" : "text-sm text-gray-300"}`}
 				>
-					@{r.handle}
-				</Link>
-			) : (
-				<span className="min-w-0 flex-1 truncate text-sm font-bold text-white">You</span>
-			)}
-			<span className="shrink-0 text-sm text-gray-300 tabular-nums">{words(r.value)}</span>
+					{words(r.value)}
+				</span>
+			</span>
 			{action}
 		</li>
 	)
@@ -139,16 +147,172 @@ function EveryoneBoard({
 	)
 }
 
-export interface LeaderboardsProps {
-	ranges: Record<Range, RangeBoards>
+type Following = NonNullable<RangeBoards["following"]>
+
+/** Nobody followed: Everyone's top three with Follow, when that board has enough members to name anyone. */
+function Suggestions({ board, words }: { board: Board; words: (n: number) => string }) {
+	const top = board.state === "ok" ? board.rows.filter((r) => !r.you && r.handle).slice(0, 3) : []
+	return (
+		<Quiet>
+			<p>You don't follow anyone yet, so this board would only have you on it.</p>
+			{top.length ? (
+				<>
+					<p className="mt-1 text-gray-400">
+						Here's who leads Everyone: follow one and they show up here.
+					</p>
+					<ol className="mt-4 flex flex-col gap-1">
+						{top.map((r) => (
+							<BoardLine
+								key={r.handle}
+								r={r}
+								words={words}
+								action={<FollowButton handle={r.handle ?? ""} state="none" size="sm" />}
+							/>
+						))}
+					</ol>
+				</>
+			) : (
+				<p className="mt-1 text-gray-400">
+					Follow members from their profiles, or from Similar taste on your Taste page.
+				</p>
+			)}
+		</Quiet>
+	)
 }
 
-export function Leaderboards({ ranges }: LeaderboardsProps) {
+/** One person followed: a side-by-side per category, not a table of two. */
+function SideBySide({
+	them,
+	following,
+	range,
+}: {
+	them: string
+	following: Following
+	range: Range
+}) {
+	return (
+		<div className="flex flex-col gap-4">
+			<div className="flex items-center gap-3">
+				<Face handle={null} />
+				<Face handle={them} />
+				<p className="text-sm text-gray-200">
+					You and <b className="text-white">@{them}</b>, {RANGE_LABELS[range].toLowerCase()}
+				</p>
+			</div>
+			<ul className="divide-y divide-white/10 rounded-2xl bg-white/[0.035] px-4 ring-1 ring-white/10">
+				{CATEGORIES.map((c) => {
+					const board = following[c.key]
+					const you = board.entries.find((e) => e.you)?.value ?? 0
+					const other = board.entries.find((e) => e.handle === them)
+					const fmt = (n: number) => (n === 0 ? "none" : amount(c, n))
+					const lead = !other
+						? null
+						: you === other.value
+							? "level"
+							: you > other.value
+								? "you lead"
+								: `@${them} leads`
+					return (
+						<li
+							key={c.key}
+							className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm"
+						>
+							<span className="font-semibold text-gray-100">{c.tab}</span>
+							<span className="text-gray-300 tabular-nums">
+								You {fmt(you)} · @{them} {other ? fmt(other.value) : "keeps this private"}
+								{lead && (
+									<>
+										{" "}
+										· <span className="font-semibold text-white">{lead}</span>
+									</>
+								)}
+							</span>
+						</li>
+					)
+				})}
+			</ul>
+		</div>
+	)
+}
+
+/** Where you stand among people you follow: the two categories where you place best, in one sentence. */
+function Standing({
+	following,
+	people,
+	title,
+}: {
+	following: Following
+	people: number
+	title: string
+}) {
+	const places = CATEGORIES.map((c) => ({
+		c,
+		rank: following[c.key].rows.find((r) => r.you)?.rank,
+	}))
+		.filter((p): p is { c: (typeof CATEGORIES)[number]; rank: number } => p.rank != null)
+		.sort((a, b) => a.rank - b.rank)
+		.slice(0, 2)
+	if (!places.length) return null
+	return (
+		<p className="text-lg text-gray-200">
+			{title}, among the {people} people you follow, you're{" "}
+			{places.map((p, i) => (
+				<span key={p.c.key}>
+					{i > 0 && " and "}
+					<b className="text-white">{ordinal(p.rank)}</b> at {p.c.tab.toLowerCase()}
+				</span>
+			))}
+			.
+		</p>
+	)
+}
+
+function FollowingTable({
+	board,
+	words,
+	range,
+}: {
+	board: Following[CategoryKey]
+	words: (n: number) => string
+	range: Range
+}) {
+	const when = RANGE_LABELS[range].toLowerCase()
+	const mine = board.rows.find((r) => r.you)
+	const others = board.rows.filter((r) => !r.you)
+	return (
+		<ol className="flex flex-col">
+			{board.rows.map((r) => (
+				<BoardLine key={r.handle ?? "you"} r={r} words={words} />
+			))}
+			{!others.length && (
+				<li className="px-3 pt-3 text-sm text-gray-400">
+					Nobody you follow is on this board {when} yet.
+				</li>
+			)}
+			{!mine && (
+				<li className="px-3 pt-3 text-sm text-gray-400">You're not on this board {when} yet.</li>
+			)}
+		</ol>
+	)
+}
+
+type Scope = "following" | "everyone"
+
+export interface LeaderboardsProps {
+	ranges: Record<Range, RangeBoards>
+	signedIn: boolean
+	/** Handles of the people you follow who may be named to you. */
+	people: string[]
+}
+
+export function Leaderboards({ ranges, signedIn, people }: LeaderboardsProps) {
 	const [range, setRange] = useState<Range>(DEFAULT_RANGE)
+	const [scope, setScope] = useState<Scope>(signedIn && people.length ? "following" : "everyone")
 	const [catKey, setCatKey] = useState<CategoryKey>(CATEGORIES[0].key)
 	const cat = CATEGORIES.find((c) => c.key === catKey) ?? CATEGORIES[0]
 	const words = (n: number) => amount(cat, n)
 	const current = ranges[range]
+	const following = scope === "following" ? current.following : null
 	return (
 		<section aria-labelledby="leaderboards" className="flex max-w-3xl flex-col gap-7">
 			<div>
@@ -156,39 +320,80 @@ export function Leaderboards({ ranges }: LeaderboardsProps) {
 					Leaderboards
 				</PageTitle>
 				<p className="mt-1 text-sm text-gray-400">
-					Reviews, share lists, shows seen through and hidden gems. Never how many titles someone
-					scored.
+					Reviews, good calls, share lists, shows seen through and hidden gems. Never how many
+					titles someone scored.
 				</p>
 			</div>
-			<Segmented<Range>
-				className="self-start"
-				label="Date range"
-				value={range}
-				onChange={setRange}
-				options={RANGES.map((key) => ({ key, label: RANGE_LABELS[key] }))}
-			/>
-			<div className="flex flex-col gap-2">
-				<SegmentedTabs
-					label="Category"
-					className="flex-wrap"
-					value={cat.key}
-					onChange={(key) => setCatKey(key as CategoryKey)}
-					tabs={CATEGORIES.map((c) => ({ key: c.key, label: c.tab }))}
+			<div className="flex flex-wrap items-center gap-3">
+				<Segmented<Range>
+					label="Date range"
+					value={range}
+					onChange={setRange}
+					options={RANGES.map((key) => ({ key, label: RANGE_LABELS[key] }))}
 				/>
-				<p className="text-sm text-gray-400">{cat.line}</p>
+				{signedIn && (
+					<Segmented<Scope>
+						label="Whose board"
+						size="sm"
+						value={scope}
+						onChange={setScope}
+						options={[
+							{ key: "following", label: "People you follow", count: people.length },
+							{ key: "everyone", label: "Everyone" },
+						]}
+					/>
+				)}
 			</div>
-			<EveryoneBoard
-				board={current.everyone[cat.key]}
-				words={words}
-				range={range}
-				onMonth={() => setRange("month")}
-			/>
+			{following && people.length > 1 && (
+				<Standing following={following} people={people.length} title={current.title} />
+			)}
+			{following && people.length === 1 ? (
+				<SideBySide them={people[0]} following={following} range={range} />
+			) : (
+				<>
+					<div className="flex flex-col gap-2">
+						<SegmentedTabs
+							label="Category"
+							className="flex-wrap"
+							value={cat.key}
+							onChange={(key) => setCatKey(key as CategoryKey)}
+							tabs={CATEGORIES.map((c) => ({ key: c.key, label: c.tab }))}
+						/>
+						<p className="text-sm text-gray-400">{cat.line}</p>
+					</div>
+					{following && !people.length ? (
+						<Suggestions board={current.everyone[cat.key]} words={words} />
+					) : following ? (
+						<FollowingTable board={following[cat.key]} words={words} range={range} />
+					) : (
+						<EveryoneBoard
+							board={current.everyone[cat.key]}
+							words={words}
+							range={range}
+							onMonth={() => setRange("month")}
+						/>
+					)}
+				</>
+			)}
 			<p className="text-sm text-gray-400">
 				{range === "month" ? `${current.title}. ` : ""}
 				{current.resets}
-				{current.active != null &&
+				{scope === "everyone" &&
+					current.active != null &&
 					` ${current.active} members were active ${RANGE_LABELS[range].toLowerCase()}.`}{" "}
 				Members who keep a part to themselves don't appear on its board.
+				{!signedIn && (
+					<>
+						{" "}
+						<Link
+							to="/sign-in?redirectTo=%2Fcommunity%2Fleaderboards"
+							className="text-amber-300 hover:underline"
+						>
+							Sign in
+						</Link>{" "}
+						to compare with the people you follow.
+					</>
+				)}
 			</p>
 		</section>
 	)

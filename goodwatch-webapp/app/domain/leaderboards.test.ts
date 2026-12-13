@@ -1,10 +1,12 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import type { AiredEpisode } from "./hand-counted.ts"
 import { DEFAULT_VISIBILITY, type ProfileVisibility, setOptOut } from "./profile.ts"
 import {
 	type BoardMember,
 	type Facts,
 	everyoneBoard,
+	followingBoard,
 	rangeOf,
 	reviewTime,
 	tally,
@@ -36,12 +38,14 @@ test("a review's time is its publication time once recorded, else its last updat
 	assert.equal(reviewTime({ updatedAt: 9, publishedAt: 3 }), 3)
 })
 
-const empty = (): Facts => ({
+const empty = (): Facts & { imported: Set<string>; episodes: Map<number, AiredEpisode[]> } => ({
 	scores: [],
 	imported: new Set(),
 	lists: [],
 	watches: [],
 	episodes: new Map(),
+	follows: [],
+	followeeScores: [],
 })
 const score = (
 	user: string,
@@ -275,5 +279,106 @@ test("the top ten plus the viewer's own row, private or not; ties share a rank",
 		other.state === "ok" &&
 			!other.rows.some((r) => r.handle === "v") &&
 			other.mine?.handle === null,
+	)
+})
+
+test("good calls: a title you scored 8+ that someone who follows you then scored 6+, each title once", () => {
+	const facts = empty()
+	const mine = (key: string, when: string, value = 9) => ({
+		user: "m",
+		key,
+		score: value,
+		at: at(when),
+	})
+	facts.followeeScores.push(
+		mine("movie:1", "2026-06-01T00:00:00Z"),
+		mine("movie:2", "2026-06-02T00:00:00Z"),
+		mine("movie:3", "2026-06-03T00:00:00Z", 7),
+		mine("movie:4", "2026-12-20T00:00:00Z"),
+		mine("movie:5", "2026-06-05T00:00:00Z"),
+		mine("movie:6", "2026-06-06T00:00:00Z"),
+	)
+	facts.imported.add("m|movie:5")
+	facts.follows.push(
+		{ follower: "f", followee: "m", at: at("2026-01-01T00:00:00Z") },
+		{ follower: "g", followee: "m", at: at("2026-01-01T00:00:00Z") },
+		{ follower: "late", followee: "m", at: at("2026-12-25T00:00:00Z") },
+	)
+	facts.scores.push(
+		score("f", "movie:1", "2026-12-02T00:00:00Z", { score: 6 }),
+		// A second follower on the same title doesn't count it twice.
+		score("g", "movie:1", "2026-12-03T00:00:00Z", { score: 10 }),
+		score("f", "movie:2", "2026-12-02T01:00:00Z", { score: 5 }),
+		score("f", "movie:3", "2026-12-02T02:00:00Z", { score: 9 }),
+		// The follower scored it before the member did.
+		score("f", "movie:4", "2026-12-10T00:00:00Z", { score: 9 }),
+		// The member's score came from an import.
+		score("f", "movie:5", "2026-12-02T03:00:00Z", { score: 9 }),
+		// Scored before following.
+		score("late", "movie:6", "2026-12-20T00:00:00Z", { score: 9 }),
+		// Last month.
+		score("g", "movie:6", "2026-11-20T00:00:00Z", { score: 9 }),
+	)
+	assert.equal(tally(facts, ...DEC).calls.m, 1)
+	assert.equal(tally(facts, ...DEC).calls.f, undefined)
+})
+
+test("good calls from a bulk minute don't count", () => {
+	const facts = empty()
+	facts.followeeScores.push({ user: "m", key: "movie:1", score: 9, at: at("2026-06-01T00:00:00Z") })
+	facts.follows.push({ follower: "f", followee: "m", at: at("2026-01-01T00:00:00Z") })
+	for (let i = 0; i < 60; i++)
+		facts.scores.push(score("f", "movie:" + (i + 1), "2026-12-02T10:00:00Z", { score: 8 }))
+	assert.equal(tally(facts, ...DEC).calls.m, undefined)
+})
+
+test("the Following board ranks you and the people you follow, rechecking blocks, parts and opt-out", () => {
+	const values = { v: 2, a: 5, b: 3, c: 4, d: 1, e: 9 }
+	const members = new Map<string, BoardMember>([
+		["v", member("v", setOptOut(DEFAULT_VISIBILITY, true))],
+		["a", member("a")],
+		["b", member("b", { ...DEFAULT_VISIBILITY, lists: "me" })],
+		["c", member("c", setOptOut(DEFAULT_VISIBILITY, true))],
+		["d", member("d")],
+		["e", member("e")],
+	])
+	const board = followingBoard({
+		values,
+		part: "lists",
+		viewer: { id: "v", kind: "member" },
+		following: new Set(["a", "b", "c", "d"]),
+		hidden: new Set(["d"]),
+		members,
+	})
+	// e isn't followed, b hides Lists, c opted out, d is blocked: you and a. Your own rank stays yours, opted out or not.
+	assert.deepEqual(
+		board.rows.map((r) => [r.handle, r.rank]),
+		[
+			["a", 1],
+			[null, 2],
+		],
+	)
+	assert.deepEqual(
+		board.entries.map((e) => e.handle),
+		[null, "a"],
+	)
+})
+
+test("the Following board keeps zeros for the side-by-side and ranks only values", () => {
+	const board = followingBoard({
+		values: { a: 2 },
+		part: "scores",
+		viewer: { id: "v", kind: "member" },
+		following: new Set(["a"]),
+		hidden: new Set(),
+		members: new Map([["a", member("a")]]),
+	})
+	assert.deepEqual(board.entries, [
+		{ handle: null, you: true, value: 0 },
+		{ handle: "a", you: false, value: 2 },
+	])
+	assert.deepEqual(
+		board.rows.map((r) => r.handle),
+		["a"],
 	)
 })

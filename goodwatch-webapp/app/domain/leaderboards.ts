@@ -78,7 +78,7 @@ export function rangeOf(range: Range, now: number) {
 
 // ---------- categories (Q25) ----------
 
-export type CategoryKey = "reviews" | "lists" | "finished" | "seasons" | "gems"
+export type CategoryKey = "reviews" | "calls" | "lists" | "finished" | "seasons" | "gems"
 export interface Category {
 	key: CategoryKey
 	tab: string
@@ -94,6 +94,13 @@ export const CATEGORIES: Category[] = [
 		tab: "Reviews",
 		line: "Reviews of a full sentence or more.",
 		unit: ["review", "reviews"],
+		part: "scores",
+	},
+	{
+		key: "calls",
+		tab: "Good calls",
+		line: "Titles scored 8 or more that someone who follows them then scored 6 or more.",
+		unit: ["good call", "good calls"],
 		part: "scores",
 	},
 	{
@@ -130,6 +137,8 @@ export const amount = (c: Pick<Category, "unit">, n: number) =>
 
 /** About one full sentence. */
 export const REVIEW_MIN_CHARS = 60
+export const CALL_MIN_SCORE = 8
+export const CALL_FOLLOWER_MIN_SCORE = 6
 export const GEM_MIN_SCORE = 8
 export const GEM_MAX_VOTES = 10_000
 /** An Everyone board names members, so it follows the /stats minimum (Q35). */
@@ -164,6 +173,10 @@ export interface Facts {
 	/** Show watches (imports left out), `at` when logged. */
 	watches: (ShowWatch & { user: string })[]
 	episodes: ReadonlyMap<number, AiredEpisode[]>
+	/** Who follows whom, and since when. */
+	follows: { follower: string; followee: string; at: number }[]
+	/** Every score of the members someone follows, any time: the calls they could have made. */
+	followeeScores: { user: string; key: string; score: number; at: number }[]
 }
 export type Tally = Record<CategoryKey, Record<string, number>>
 
@@ -180,7 +193,7 @@ function groupBy<T>(rows: T[], key: (r: T) => string) {
 
 /** Each member's value per category for [start, end). Imports, bulk writes and one-press Seen never count. */
 export function tally(facts: Facts, start: number, end: number): Tally {
-	const t: Tally = { reviews: {}, lists: {}, finished: {}, seasons: {}, gems: {} }
+	const t: Tally = { reviews: {}, calls: {}, lists: {}, finished: {}, seasons: {}, gems: {} }
 	const add = (cat: CategoryKey, user: string) => {
 		t[cat][user] = (t[cat][user] ?? 0) + 1
 	}
@@ -195,6 +208,21 @@ export function tally(facts: Facts, start: number, end: number): Tally {
 		)
 			add("gems", s.user)
 	}
+	// Good calls: a member's title scored 8+ that a follower scored 6+ afterwards, while following, in the range.
+	const called = new Map<string, number>()
+	for (const s of byHand(facts.followeeScores, facts.imported))
+		if (s.score >= CALL_MIN_SCORE) called.set(s.user + "|" + s.key, s.at)
+	const followsOf = groupBy(facts.follows, (f) => f.follower)
+	const calls = new Map<string, Set<string>>()
+	for (const s of byHand(facts.scores, facts.imported)) {
+		if (s.score < CALL_FOLLOWER_MIN_SCORE || !within(s.at)) continue
+		for (const f of followsOf.get(s.user) ?? []) {
+			const when = called.get(f.followee + "|" + s.key)
+			if (f.followee === s.user || when == null || when >= s.at || f.at > s.at) continue
+			calls.set(f.followee, (calls.get(f.followee) ?? new Set()).add(s.key))
+		}
+	}
+	for (const [user, keys] of calls) t.calls[user] = keys.size
 	for (const l of facts.lists) if (l.visibility === "public" && within(l.at)) add("lists", l.user)
 	for (const [user, watches] of groupBy(facts.watches, (w) => w.user)) {
 		const shows = new Set(
@@ -296,4 +324,29 @@ export function everyoneBoard(input: {
 	const mine = all.find((r) => r.you) ?? null
 	if (visible < MIN_BOARD_MEMBERS) return { state: "small", visible, mine }
 	return { state: "ok", rows: all.slice(0, BOARD_SIZE), mine, visible }
+}
+
+/**
+ * The board among the people you follow, for one category: you and your follows, rechecking blocks, the part and the
+ * opt-out at read time. Your own row is always there and only you see it. `entries` keeps zeros for the side-by-side
+ * with one person; `rows` ranks the values.
+ */
+export function followingBoard(input: {
+	values: Record<string, number>
+	part: ProfilePart
+	viewer: Viewer & { id: string }
+	following: ReadonlySet<string>
+	hidden: ReadonlySet<string>
+	members: ReadonlyMap<string, BoardMember>
+}) {
+	const { values, part, viewer, following, hidden, members } = input
+	const entries: Omit<BoardRow, "rank">[] = [
+		{ handle: null, you: true, value: values[viewer.id] ?? 0 },
+	]
+	for (const id of following) {
+		const m = members.get(id)
+		if (!namedOnBoard(m, part, viewer, hidden)) continue
+		entries.push({ handle: m?.handle ?? null, you: false, value: values[id] ?? 0 })
+	}
+	return { entries, rows: ranked(entries) }
 }
