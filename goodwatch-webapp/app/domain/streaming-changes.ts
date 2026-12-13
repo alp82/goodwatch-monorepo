@@ -142,7 +142,7 @@ export interface BrandChanges {
 	month: Tally
 	earlier: Tally | null
 	lastMonth: Tally | null
-	/** The titles that arrived and that left this month. */
+	/** The titles that arrived this month, and those that left and aren't back. */
 	arrivedKeys: TitleKey[]
 	leftKeys: TitleKey[]
 	/** The other service that most of this month's arrivals already streamed on when they arrived. */
@@ -235,13 +235,18 @@ export function changesOf(runs: readonly Run[], periods: Periods): Changes {
 		const quiet = (tally: Tally | null) => !tally || tally.arrived + tally.left === 0
 		if (quiet(month) && quiet(lastMonth)) continue
 		const arrivals = list.filter((run) => run.arrived && within(run.start, periods.month))
+		const streaming = new Set(list.filter((run) => run.end === null).map((run) => run.key))
 		brands.push({
 			slug: brand.slug,
 			month,
 			earlier,
 			lastMonth,
 			arrivedKeys: arrivals.map((run) => run.key),
-			leftKeys: list.filter((run) => within(run.end, periods.month)).map((run) => run.key),
+			// A title that left and is back on the service is counted as both, but never named as gone.
+			leftKeys: list
+				.filter((run) => within(run.end, periods.month))
+				.map((run) => run.key)
+				.filter((key) => !streaming.has(key)),
 			alsoOn: alsoOnOf(arrivals),
 		})
 	}

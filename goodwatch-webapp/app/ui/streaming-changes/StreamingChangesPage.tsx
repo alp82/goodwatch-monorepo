@@ -435,7 +435,10 @@ export function StreamingChangesPage({ data }: { data: StreamingChangesData | nu
 					<SectionHeading id="titles-heading">
 						What left and arrived, service by service
 					</SectionHeading>
-					<Sub>The best-known titles first, by how many ratings they have.</Sub>
+					<Sub>
+						The best-known titles first, by how many ratings they have. A title that left and came
+						back is not named as gone.
+					</Sub>
 					<div className="mt-5 flex flex-col gap-10">
 						{data.services.map((service) => (
 							<Service key={service.slug} service={service} data={data} />

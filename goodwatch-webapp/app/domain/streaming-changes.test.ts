@@ -227,3 +227,17 @@ test("a jump in arrivals is named, with the service most of them already streame
 		),
 	)
 })
+
+test("a title that left and came back is counted twice but not named as gone", () => {
+	const runs = runsOf([
+		stay({ key: dune, landedOn: nov(1), backfill: true, droppedOn: dec(2) }),
+		stay({ key: dune, landedOn: dec(6) }),
+		stay({ key: heat, landedOn: nov(1), backfill: true, droppedOn: dec(3) }),
+	])
+	const netflix = changesOf(runs, periodsOf(dec(13))).brands.find(
+		(brand) => brand.slug === "netflix",
+	)
+	assert.deepEqual(netflix?.month, { arrived: 1, left: 2 })
+	assert.deepEqual(netflix?.leftKeys, [heat])
+	assert.deepEqual(netflix?.arrivedKeys, [dune])
+})
