@@ -11,10 +11,7 @@ import type {
 	ParsedImport,
 } from "~/domain/imports"
 import { canonicalTitleId } from "~/utils/title-identity"
-import {
-	episodeScoreKey,
-	importedScoreTarget,
-} from "../../domain/episode-scores.ts"
+import { episodeScoreKey, importedScoreTarget } from "../../domain/episode-scores.ts"
 import {
 	IMPORT_MAX_ROWS,
 	IMPORT_QUESTION_GATE_ORDER,
@@ -27,14 +24,8 @@ import {
 } from "../../domain/imports.ts"
 import { PROTECTED_STATES } from "../../domain/tracking/machine.ts"
 import { isMissingEpisodeScoreTable } from "../episode-scores.server.ts"
-import type {
-	ImportStatusItem,
-	ImportTrackingPlan,
-} from "../tracking.server.ts"
-import {
-	createCatalogAnimeLookup,
-	resolveAnimeParent,
-} from "./anime-mapping-data.server.ts"
+import type { ImportStatusItem, ImportTrackingPlan } from "../tracking.server.ts"
+import { createCatalogAnimeLookup, resolveAnimeParent } from "./anime-mapping-data.server.ts"
 import {
 	createCatalogEpisodeResolver,
 	createTvdbParentLookup,
@@ -79,15 +70,10 @@ export async function matchCatalog(
 ) {
 	const animeMappings = createCatalogAnimeLookup()
 	const lookup =
-		source === "tvtime"
-			? await createTvtimeCatalogLookup(rows, remoteLookup)
-			: undefined
+		source === "tvtime" ? await createTvtimeCatalogLookup(rows, remoteLookup) : undefined
 	const resolveEpisode = createCatalogEpisodeResolver(animeMappings, lookup)
 	const tvdbParent = createTvdbParentLookup(lookup)
-	const unavailableParents = new Map<
-		ImportObservation,
-		NonNullable<ImportObservation["problem"]>
-	>()
+	const unavailableParents = new Map<ImportObservation, NonNullable<ImportObservation["problem"]>>()
 	if (source === "tvtime")
 		for (const batch of chunks(rows, TVDB_LOOKUP_LIMITS.concurrency))
 			await Promise.all(
@@ -96,9 +82,7 @@ export async function matchCatalog(
 					if (row.mediaType === "movie" && !row.imdbId) {
 						row.problem = {
 							outcome: "unmatched",
-							code: row.tvtimeMovie
-								? "tvtime_movie_identity_missing"
-								: "tvtime_movie_imdb_missing",
+							code: row.tvtimeMovie ? "tvtime_movie_identity_missing" : "tvtime_movie_imdb_missing",
 							reason: row.tvtimeMovie
 								? "This TV Time movie has no catalog ID. Choose a movie to match it."
 								: "This TV Time movie has no IMDb ID, so it wasn't matched.",
@@ -111,12 +95,9 @@ export async function matchCatalog(
 						: row.episodeTvdbId
 							? `episode:${row.episodeTvdbId}`
 							: null
-					const parent = identity
-						? await tvdbParent(identity)
-						: { status: "unmatched" as const }
+					const parent = identity ? await tvdbParent(identity) : { status: "unmatched" as const }
 					if (parent.status === "matched") row.tmdbId = parent.showId
-					if (parent.status === "unavailable")
-						unavailableParents.set(row, parent.problem)
+					if (parent.status === "unavailable") unavailableParents.set(row, parent.problem)
 					if (parent.status === "unavailable" && !row.imdbId) {
 						row.problem = parent.problem
 						return
@@ -158,26 +139,16 @@ export async function matchCatalog(
 		if (row.animeEntry && (row.kind === "rating" || row.kind === "review")) {
 			row.problem = {
 				outcome: "unsupported",
-				reason:
-					"Anime cour ratings and reviews cannot be applied to the whole show.",
+				reason: "Anime cour ratings and reviews cannot be applied to the whole show.",
 			}
 			continue
 		}
-		if (
-			!row.animeEntry ||
-			row.problem ||
-			row.mediaType !== "show" ||
-			row.tmdbId != null
-		)
-			continue
+		if (!row.animeEntry || row.problem || row.mediaType !== "show" || row.tmdbId != null) continue
 		const parent = await resolveAnimeParent(row.animeEntry, animeMappings)
 		if (parent.status === "matched") row.tmdbId = parent.mapping.showId
 		else row.problem = { outcome: "unmatched", reason: parent.reason }
 	}
-	const found = new Map<
-		number,
-		{ tmdbId: number; mediaType: "movie" | "show" }
-	>()
+	const found = new Map<number, { tmdbId: number; mediaType: "movie" | "show" }>()
 	for (const type of ["movie", "show"] as const) {
 		const typed = rows
 			.map((row, index) => ({ row, index }))
@@ -185,9 +156,7 @@ export async function matchCatalog(
 		const tmdbCandidates = new Map<number, CatalogRow>()
 		const tmdbIds = [
 			...new Set(
-				typed.flatMap((x) =>
-					x.row.tmdbId ? [canonicalTitleId(type, x.row.tmdbId)] : [],
-				),
+				typed.flatMap((x) => (x.row.tmdbId ? [canonicalTitleId(type, x.row.tmdbId)] : [])),
 			),
 		]
 		for (const batch of chunks(tmdbIds, 800)) {
@@ -195,9 +164,7 @@ export async function matchCatalog(
 				`SELECT tmdb_id, imdb_id, title, release_year FROM ${type} WHERE tmdb_id IN (${marks(batch.length)})`,
 				batch,
 			)
-			const byId = new Map(
-				result.map((candidate) => [Number(candidate.tmdb_id), candidate]),
-			)
+			const byId = new Map(result.map((candidate) => [Number(candidate.tmdb_id), candidate]))
 			for (const x of typed) {
 				if (!x.row.tmdbId) continue
 				const tmdbId = canonicalTitleId(type, x.row.tmdbId)
@@ -212,14 +179,11 @@ export async function matchCatalog(
 				typed
 					.filter(
 						(x) =>
-							(!found.has(x.index) ||
-								(source === "wishlist" && x.row.kind === "want")) &&
+							(!found.has(x.index) || (source === "wishlist" && x.row.kind === "want")) &&
 							x.row.imdbId &&
 							!x.row.wishlistResolution,
 					)
-					.flatMap((x) =>
-						typeof x.row.imdbId === "string" ? [x.row.imdbId] : [],
-					),
+					.flatMap((x) => (typeof x.row.imdbId === "string" ? [x.row.imdbId] : [])),
 			),
 		]
 		for (const batch of chunks(imdbIds, 800)) {
@@ -260,8 +224,7 @@ export async function matchCatalog(
 					x.row.wishlistIdConflict = { candidates, suggestion: null }
 					x.row.problem = {
 						outcome: "unmatched",
-						reason:
-							"The supplied TMDB and IMDb IDs identify different titles. Choose a match.",
+						reason: "The supplied TMDB and IMDb IDs identify different titles. Choose a match.",
 					}
 					found.delete(x.index)
 					continue
@@ -302,12 +265,8 @@ export async function matchCatalog(
 			}
 	}
 	for (const [index, row] of rows.entries())
-		if (unavailableParents.has(row) && !found.has(index))
-			row.problem = unavailableParents.get(row)
-	for (const batch of chunks(
-		[...found],
-		source === "tvtime" ? TVDB_LOOKUP_LIMITS.concurrency : 1,
-	))
+		if (unavailableParents.has(row) && !found.has(index)) row.problem = unavailableParents.get(row)
+	for (const batch of chunks([...found], source === "tvtime" ? TVDB_LOOKUP_LIMITS.concurrency : 1))
 		await Promise.all(
 			batch.map(async ([index, title]) => {
 				const row = rows[index]
@@ -315,16 +274,12 @@ export async function matchCatalog(
 				if (row.kind === "episode_rating" && row.scoreScope === "season") {
 					if (
 						title.mediaType !== "show" ||
-						!(await resolveEpisode.seasonInCatalog(
-							title.tmdbId,
-							row.season ?? -1,
-						))
+						!(await resolveEpisode.seasonInCatalog(title.tmdbId, row.season ?? -1))
 					) {
 						found.delete(index)
 						row.problem = {
 							outcome: "unmatched",
-							reason:
-								"This season isn't in the show's episode list in GoodWatch.",
+							reason: "This season isn't in the show's episode list in GoodWatch.",
 						}
 					}
 					return
@@ -332,8 +287,7 @@ export async function matchCatalog(
 				// Wishlist and MDBList Watchlist season/episode rows reuse episode-scope fields as source evidence;
 				// their target is the whole show, so they must skip episode resolution.
 				if (
-					(row.kind === "want" &&
-						(source === "wishlist" || !!row.wishlistEvidence)) ||
+					(row.kind === "want" && (source === "wishlist" || !!row.wishlistEvidence)) ||
 					title.mediaType !== "show" ||
 					(row.episodeTmdbId == null &&
 						!(row.animeEntry && row.kind === "watch") &&
@@ -417,9 +371,7 @@ async function currentValues(userId: string) {
 			]),
 		),
 		wants: new Set(wants.map((x) => key(x.media_type, Number(x.tmdb_id)))),
-		favorites: new Set(
-			favorites.map((x) => key(x.media_type, Number(x.tmdb_id))),
-		),
+		favorites: new Set(favorites.map((x) => key(x.media_type, Number(x.tmdb_id)))),
 		watched: new Set(watched.map((x) => key(x.media_type, Number(x.tmdb_id)))),
 	}
 }
@@ -490,10 +442,7 @@ async function classifyWatchDuplicates(
 		for (const item of group)
 			if (kept.has(item.key)) {
 				item.outcome = "unchanged"
-				item.reason = [
-					item.reason,
-					"This watch is already in your GoodWatch watch log.",
-				]
+				item.reason = [item.reason, "This watch is already in your GoodWatch watch log."]
 					.filter(Boolean)
 					.join(" ")
 			}
@@ -536,8 +485,7 @@ function classify(
 				...base,
 				tmdbId: null,
 				outcome: "unmatched",
-				reason:
-					"This title could not be matched uniquely in the GoodWatch catalog.",
+				reason: "This title could not be matched uniquely in the GoodWatch catalog.",
 			}
 		const ref = key(title.mediaType, title.tmdbId)
 		const known = current.scores.get(ref)
@@ -552,12 +500,7 @@ function classify(
 					reason:
 						"This season or episode could not be matched uniquely in the show's episode list.",
 				}
-			if (
-				typeof score !== "number" ||
-				!Number.isInteger(score) ||
-				score < 1 ||
-				score > 10
-			)
+			if (typeof score !== "number" || !Number.isInteger(score) || score < 1 || score > 10)
 				return {
 					...base,
 					...title,
@@ -587,15 +530,9 @@ function classify(
 				...base,
 				...title,
 				currentScore: stored?.score ?? null,
-				outcome: !stored
-					? "new"
-					: stored.score === score
-						? "unchanged"
-						: "conflict",
+				outcome: !stored ? "new" : stored.score === score ? "unchanged" : "conflict",
 				reason:
-					stored && stored.score !== score
-						? `You scored this ${stored.score} in GoodWatch.`
-						: null,
+					stored && stored.score !== score ? `You scored this ${stored.score} in GoodWatch.` : null,
 				_preview: stored ?? null,
 			} as ImportItem
 		}
@@ -620,13 +557,20 @@ function classify(
 				...title,
 				currentScore: known?.score ?? null,
 				outcome: known?.score == null ? "new" : "conflict",
-				reason:
-					known?.score == null
-						? null
-						: `You rated this ${known.score} in GoodWatch.`,
+				reason: known?.score == null ? null : `You rated this ${known.score} in GoodWatch.`,
 				_preview: known ?? null,
 			} as ImportItem
 		}
+		// A comment lands in Talk as pending (#851); a second import of the same words is kept there, not doubled.
+		if (row.kind === "comment")
+			return row.comment?.trim()
+				? { ...base, ...title, outcome: "new" }
+				: {
+						...base,
+						...title,
+						outcome: "invalid",
+						reason: "This comment is empty.",
+					}
 		if (row.kind === "review") {
 			if (!row.review?.trim())
 				return {
@@ -646,16 +590,11 @@ function classify(
 				...base,
 				...title,
 				outcome: known?.review ? "conflict" : "new",
-				reason: known?.review
-					? "You already have a different review in GoodWatch."
-					: null,
+				reason: known?.review ? "You already have a different review in GoodWatch." : null,
 				_preview: known ?? null,
 			} as ImportItem
 		}
-		if (
-			row.kind === "want" ||
-			(row.kind === "show_status" && row.showStatus === "plan_to_watch")
-		)
+		if (row.kind === "want" || (row.kind === "show_status" && row.showStatus === "plan_to_watch"))
 			return {
 				...base,
 				...title,
@@ -672,8 +611,7 @@ function classify(
 					(!!row.wishlistEvidence || row.kind === "want") &&
 					(current.watched.has(ref) || !!row.wishlistRewatchChoice),
 				reason:
-					!current.wants.has(ref) &&
-					(current.watched.has(ref) || row.wishlistRewatchChoice)
+					!current.wants.has(ref) && (current.watched.has(ref) || row.wishlistRewatchChoice)
 						? row.wishlistEvidence
 							? current.watched.has(ref)
 								? "Seen in GoodWatch. Choose whether to add this title as Want to rewatch."
@@ -761,25 +699,12 @@ export async function createPreview(
 	wishlist?: Uint8Array,
 	mode?: { cachedOnly?: boolean; pending?: boolean },
 ): Promise<ImportSummary> {
-	const parsed: ParsedImport = await parseImportFile(
-		source,
-		bytes,
-		wishlist,
-		fileName,
-	)
+	const parsed: ParsedImport = await parseImportFile(source, bytes, wishlist, fileName)
 	if (source === "tvtime" && mode?.cachedOnly)
-		for (const row of parsed.observations)
-			row.resolutionOriginal = structuredClone(row)
+		for (const row of parsed.observations) row.resolutionOriginal = structuredClone(row)
 	const fileHash = createHash("sha256").update(bytes)
-	if (wishlist)
-		fileHash.update(`\0wishlist:${wishlist.length}:`).update(wishlist)
-	return createParsedPreview(
-		userId,
-		fileName,
-		parsed,
-		fileHash.digest("hex"),
-		mode,
-	)
+	if (wishlist) fileHash.update(`\0wishlist:${wishlist.length}:`).update(wishlist)
+	return createParsedPreview(userId, fileName, parsed, fileHash.digest("hex"), mode)
 }
 
 /** Trusted server adapters can preview normalized observations without inventing an upload format. */
@@ -799,9 +724,7 @@ export async function createParsedPreview(
 	const parsed = input
 	await expandWatcharrWatches(parsed)
 	if (parsed.observations.length > IMPORT_MAX_ROWS)
-		throw new ImportFileError(
-			"That source produces more than 50,000 import items.",
-		)
+		throw new ImportFileError("That source produces more than 50,000 import items.")
 	for (const row of parsed.observations) {
 		if (row.kind !== "show_status") continue
 		if (row.mediaType !== "show")
@@ -819,26 +742,18 @@ export async function createParsedPreview(
 		)
 			row.problem = {
 				outcome: "unsupported",
-				reason:
-					"A show status must describe the matched show, not an episode, season or part.",
+				reason: "A show status must describe the matched show, not an episode, season or part.",
 			}
-		else if (
-			!isApplicableStatus(row.showStatus) &&
-			row.showStatus !== "plan_to_watch"
-		)
+		else if (!isApplicableStatus(row.showStatus) && row.showStatus !== "plan_to_watch")
 			row.problem = {
 				outcome: "invalid",
 				reason: "This show status has no supported value.",
 			}
 	}
 	const source = parsed.source
-	const listEntries = parsed.observations.flatMap(
-		(row) => row.customList?.entries ?? [],
-	)
+	const listEntries = parsed.observations.flatMap((row) => row.customList?.entries ?? [])
 	if (listEntries.length + parsed.observations.length > IMPORT_MAX_ROWS)
-		throw new ImportFileError(
-			"That export has more than 50,000 list entries and import items.",
-		)
+		throw new ImportFileError("That export has more than 50,000 list entries and import items.")
 	if (listEntries.length) {
 		const matches = await matchCatalog(
 			source,
@@ -850,8 +765,7 @@ export async function createParsedPreview(
 			else if (!item.entry.problem)
 				item.entry.problem = {
 					outcome: "unmatched",
-					reason:
-						"This list entry could not be matched uniquely in the GoodWatch catalog.",
+					reason: "This list entry could not be matched uniquely in the GoodWatch catalog.",
 				}
 		})
 	}
@@ -861,9 +775,7 @@ export async function createParsedPreview(
 			parsed.observations,
 			mode?.cachedOnly
 				? async () => {
-						throw mode?.pending
-							? new TvdbLookupPending()
-							: new TvdbLookupBudgetExceeded()
+						throw mode?.pending ? new TvdbLookupPending() : new TvdbLookupBudgetExceeded()
 					}
 				: undefined,
 		),
@@ -886,8 +798,7 @@ export async function createParsedPreview(
 			[userId, ...batch],
 		)
 		for (const state of states)
-			if (state.state !== "not_started")
-				interactedShows.add(Number(state.tmdb_id))
+			if (state.state !== "not_started") interactedShows.add(Number(state.tmdb_id))
 	}
 	const popularity = new Map<string, number | null>()
 	for (const type of ["movie", "show"] as const) {
@@ -905,10 +816,7 @@ export async function createParsedPreview(
 			const titles = await select<{
 				tmdb_id: number
 				popularity: number | null
-			}>(
-				`SELECT tmdb_id, popularity FROM ${type} WHERE tmdb_id IN (${marks(batch.length)})`,
-				batch,
-			)
+			}>(`SELECT tmdb_id, popularity FROM ${type} WHERE tmdb_id IN (${marks(batch.length)})`, batch)
 			for (const title of titles)
 				popularity.set(
 					key(type, Number(title.tmdb_id)),
@@ -925,8 +833,7 @@ export async function createParsedPreview(
 				current.wants.has(identity) ||
 				current.watched.has(identity) ||
 				current.scores.get(identity)?.score != null ||
-				(candidate.mediaType === "show" &&
-					interactedShows.has(candidate.tmdbId))
+				(candidate.mediaType === "show" && interactedShows.has(candidate.tmdbId))
 			)
 		})
 		if (interacted.length === 1) {
@@ -939,8 +846,7 @@ export async function createParsedPreview(
 		}
 		const agrees = conflict.candidates.filter(
 			(candidate) =>
-				candidate.title.trim().toLocaleLowerCase() ===
-					row.title.trim().toLocaleLowerCase() &&
+				candidate.title.trim().toLocaleLowerCase() === row.title.trim().toLocaleLowerCase() &&
 				(row.year === null || candidate.year === row.year),
 		)
 		if (agrees.length === 1) {
@@ -954,12 +860,9 @@ export async function createParsedPreview(
 		// A small difference or missing popularity is not clear evidence for a default.
 		const ranked = conflict.candidates.map((candidate) => ({
 			candidate,
-			value:
-				popularity.get(key(candidate.mediaType, candidate.tmdbId)) ??
-				Number.NaN,
+			value: popularity.get(key(candidate.mediaType, candidate.tmdbId)) ?? Number.NaN,
 		}))
-		if (ranked.some(({ value }) => !Number.isFinite(value) || value <= 0))
-			continue
+		if (ranked.some(({ value }) => !Number.isFinite(value) || value <= 0)) continue
 		ranked.sort((a, b) => b.value - a.value)
 		if (ranked[0].value >= 2 * ranked[1].value) {
 			const candidate = ranked[0].candidate
@@ -1002,14 +905,8 @@ export async function createParsedPreview(
 		const ratings = new Map<string, ImportObservation[]>()
 		for (const [index, row] of parsed.observations.entries()) {
 			const title = matched.get(index)
-			if (
-				!title ||
-				row.problem ||
-				!["rating", "episode_rating"].includes(row.kind)
-			)
-				continue
-			const target =
-				row.kind === "episode_rating" ? importedScoreTarget(row) : null
+			if (!title || row.problem || !["rating", "episode_rating"].includes(row.kind)) continue
+			const target = row.kind === "episode_rating" ? importedScoreTarget(row) : null
 			if (row.kind === "episode_rating" && !target) continue
 			const identity = `${key(title.mediaType, title.tmdbId)}:${target ? episodeScoreKey(target) : "title"}`
 			const group = ratings.get(identity) ?? []
@@ -1057,8 +954,7 @@ export async function createParsedPreview(
 		show_status: 0,
 	}
 	for (const item of items)
-		if (item.kind !== "unsupported")
-			kinds[item.kind] = (kinds[item.kind] ?? 0) + 1
+		if (item.kind !== "unsupported") kinds[item.kind] = (kinds[item.kind] ?? 0) + 1
 	// Count after watch deduplication: watches already in the log need no date decision. Each row counts under one
 	// question only, the first that would hold it in gate order (undated, whole show, rewatch, conflict), so preview
 	// counts add up the same way the held rows will after confirm.
@@ -1073,35 +969,24 @@ export async function createParsedPreview(
 		const applies = {
 			conflict: followsConflictChoice(item),
 			rewatch:
-				(item.kind === "want" ||
-					(item.kind === "show_status" && !!item.wishlistEvidence)) &&
+				(item.kind === "want" || (item.kind === "show_status" && !!item.wishlistEvidence)) &&
 				item.outcome === "conflict" &&
 				item.wishlistRewatchChoice === true,
-			wholeShow:
-				item.outcome === "conflict" && item.wishlistShowChoice === true,
+			wholeShow: item.outcome === "conflict" && item.wishlistShowChoice === true,
 			undated:
 				item.kind === "watch" &&
 				item.outcome === "new" &&
 				(!item.precision || item.precision === "unknown") &&
 				!item.watcharrSnapshot,
 		}
-		const first = IMPORT_QUESTION_GATE_ORDER.find(
-			(question) => applies[question],
-		)
-		if (first)
-			questions[first][item.kind] = (questions[first][item.kind] ?? 0) + 1
+		const first = IMPORT_QUESTION_GATE_ORDER.find((question) => applies[question])
+		if (first) questions[first][item.kind] = (questions[first][item.kind] ?? 0) + 1
 	}
 	const now = new Date()
 	// Manually matchable source groups, and those that already carry a member's match.
 	const matchGroups = { all: new Set<string>(), resolved: new Set<string>() }
 	parsed.observations.forEach((row, index) => {
-		if (
-			!isManuallyMatchableWishlistSource(
-				row.wishlistOriginal,
-				row.wishlistMatchRequired,
-			)
-		)
-			return
+		if (!isManuallyMatchableWishlistSource(row.wishlistOriginal, row.wishlistMatchRequired)) return
 		const group = wishlistSourceGroup(row.wishlistOriginal, index)
 		matchGroups.all.add(group)
 		if (row.wishlistResolution) matchGroups.resolved.add(group)
@@ -1128,8 +1013,7 @@ export async function createParsedPreview(
 					_questions: questions,
 					_wishlistRewatchChoiceCount: items.filter(
 						(item) =>
-							(item.kind === "want" ||
-								(item.kind === "show_status" && !!item.wishlistEvidence)) &&
+							(item.kind === "want" || (item.kind === "show_status" && !!item.wishlistEvidence)) &&
 							item.outcome === "conflict" &&
 							item.wishlistRewatchChoice,
 					).length,
@@ -1139,8 +1023,7 @@ export async function createParsedPreview(
 					source === "mdblist"
 						? {
 								_wishlistShowChoiceCount: items.filter(
-									(item) =>
-										item.outcome === "conflict" && item.wishlistShowChoice,
+									(item) => item.outcome === "conflict" && item.wishlistShowChoice,
 								).length,
 
 								_wishlistMatchCount: matchGroups.all.size,
@@ -1153,8 +1036,7 @@ export async function createParsedPreview(
 					...(source === "tvtime"
 						? {
 								_tvtimeLookupLimitCount: items.filter(
-									(item) =>
-										item.problem?.code === "tvtime_lookup_budget_exhausted",
+									(item) => item.problem?.code === "tvtime_lookup_budget_exhausted",
 								).length,
 								_tvtimeLookupUnavailableCount: items.filter(
 									(item) => item.problem?.code === "tvtime_lookup_unavailable",
@@ -1168,9 +1050,7 @@ export async function createParsedPreview(
 		await refreshImports()
 	} catch (error) {
 		await mode?.guard?.()
-		await run("DELETE FROM doc.user_import_item WHERE import_id = ?", [
-			id,
-		]).catch(() => null)
+		await run("DELETE FROM doc.user_import_item WHERE import_id = ?", [id]).catch(() => null)
 		throw error
 	}
 	return summarize(await getImportRow(userId, id, mode?.unpublished))
@@ -1188,9 +1068,7 @@ async function classifyWishlistShows(userId: string, items: ImportItem[]) {
 	if (!wishes.length) return
 	const { getImportStatusSnapshots } = await import("../tracking.server.ts")
 	const snapshots = await getImportStatusSnapshots(userId, [
-		...new Set(
-			wishes.flatMap((item) => (item.tmdbId === null ? [] : [item.tmdbId])),
-		),
+		...new Set(wishes.flatMap((item) => (item.tmdbId === null ? [] : [item.tmdbId]))),
 	])
 	for (const item of wishes) {
 		if (item.tmdbId === null) continue
@@ -1201,9 +1079,7 @@ async function classifyWishlistShows(userId: string, items: ImportItem[]) {
 			item.reason = item.wishlistShowChoice
 				? "Seen in GoodWatch. This file lists a season or episode. Choose Want to See the show and Want to rewatch to add the whole show."
 				: "Seen in GoodWatch. Choose whether to add this title as Want to rewatch."
-		} else if (
-			!canImportWantToSee(snapshot?.state?.state, !!snapshot?.hasWatches)
-		) {
+		} else if (!canImportWantToSee(snapshot?.state?.state, !!snapshot?.hasWatches)) {
 			item.outcome = "unchanged"
 			item.reason = "Your GoodWatch show status is kept."
 		}
@@ -1232,9 +1108,7 @@ async function classifyShowStatuses(
 		const values = [...new Set(group.map((item) => item.showStatus))]
 		if (values.length > 1) {
 			const names = values
-				.map((value) =>
-					value ? IMPORT_SHOW_STATUS_LABELS[value].split(" → ")[0] : "Unknown",
-				)
+				.map((value) => (value ? IMPORT_SHOW_STATUS_LABELS[value].split(" → ")[0] : "Unknown"))
 				.sort()
 				.join(", ")
 			for (const item of group) {
@@ -1249,10 +1123,7 @@ async function classifyShowStatuses(
 			duplicate.reason =
 				"Another entry for this show has the same status; it is imported only once."
 		}
-		if (
-			first.showStatus === "completed" &&
-			group.some((item) => item.completionScope !== "show")
-		) {
+		if (first.showStatus === "completed" && group.some((item) => item.completionScope !== "show")) {
 			first.outcome = "unsupported"
 			first.reason =
 				"Completed does not establish completion of the whole TMDB show. A part or cour never marks the whole show Seen."
@@ -1274,15 +1145,9 @@ async function classifyShowStatuses(
 		const before = snapshot?.state ?? null
 		const after = plan?.afterState ?? before
 		if (item.showStatus === "plan_to_watch") {
-			if (
-				!canImportWantToSee(
-					after?.state,
-					!!snapshot?.hasWatches || !!plan?.watches.length,
-				)
-			) {
+			if (!canImportWantToSee(after?.state, !!snapshot?.hasWatches || !!plan?.watches.length)) {
 				item.outcome = "unchanged"
-				item.reason =
-					"Plan to watch becomes Want to See only for a show you have not started."
+				item.reason = "Plan to watch becomes Want to See only for a show you have not started."
 			} else item.reason = "Plan to watch becomes Want to See."
 			continue
 		}

@@ -2,6 +2,7 @@
 // under them, the reaction pills and the order. Pure: the server loads the rows, this decides.
 import {
 	type Audience,
+	type MediaType,
 	type PostKind,
 	type PostState,
 	REPLIES_SHOWN,
@@ -9,9 +10,12 @@ import {
 	type Sort,
 	type Spoiler,
 	covered,
+	postTarget,
 	replyAllowed,
+	reviewTarget,
 	seenBy,
 	sortPosts,
+	tooLongToPublish,
 } from "./talk.ts"
 
 export interface RawPost {
@@ -318,6 +322,85 @@ export function previewCards(
 		posts: input.posts.filter((p) => p.spoiler === "none" && p.state === "live" && !p.deleted),
 	})
 	return stream
+}
+
+/** One imported review or comment the reader can publish here (Q96): the card above the composer asks about it. */
+export interface PendingImport {
+	kind: "review" | "comment"
+	target: string
+	score: number | null
+	text: string
+	source: string
+	writtenAt: number | null
+	/** The check's last words, after a Publish it refused. */
+	why: string | null
+	/** A comment on an episode: which one, for "S1 E4". */
+	episode: { season: number; number: number } | null
+	/** Over Talk's limit: it can't publish until shortened (section 12). */
+	tooLong: boolean
+}
+
+/**
+ * What the publish prompt asks about in one discussion: on a title, its pending review and title-level comments; in
+ * an episode's discussion, the comments on that episode. Reviews first, then comments oldest first.
+ */
+export function pendingHere(
+	place: { mediaType: MediaType; tmdbId: number; episodeTmdbId?: number | null },
+	reviews: {
+		userId: string
+		mediaType: MediaType
+		tmdbId: number
+		score: number | null
+		text: string | null
+		source: string
+		writtenAt: number | null
+		why: string | null
+	}[],
+	comments: {
+		id: string
+		mediaType: MediaType | null
+		tmdbId: number | null
+		episode: { tmdbId: number; season: number; number: number } | null
+		text: string
+		source: string
+		writtenAt: number | null
+		why: string | null
+	}[],
+): PendingImport[] {
+	const episode = place.episodeTmdbId ?? null
+	const here = (mediaType: MediaType | null, tmdbId: number | null) =>
+		mediaType === place.mediaType && tmdbId === place.tmdbId
+	return [
+		...(episode
+			? []
+			: reviews
+					.filter((r) => here(r.mediaType, r.tmdbId) && r.text)
+					.map((r): PendingImport => ({
+						kind: "review",
+						target: reviewTarget(r.userId, r.mediaType, r.tmdbId),
+						score: r.score,
+						text: r.text!,
+						source: r.source,
+						writtenAt: r.writtenAt,
+						why: r.why,
+						episode: null,
+						tooLong: tooLongToPublish(r.text!, "review"),
+					}))),
+		...comments
+			.filter((c) => here(c.mediaType, c.tmdbId) && (c.episode?.tmdbId ?? null) === episode)
+			.sort((a, b) => (a.writtenAt ?? 0) - (b.writtenAt ?? 0))
+			.map((c): PendingImport => ({
+				kind: "comment",
+				target: postTarget(c.id),
+				score: null,
+				text: c.text,
+				source: c.source,
+				writtenAt: c.writtenAt,
+				why: c.why,
+				episode: c.episode ? { season: c.episode.season, number: c.episode.number } : null,
+				tooLong: tooLongToPublish(c.text, "comment"),
+			})),
+	]
 }
 
 /** The pills after the reader picks `emoji` (null takes theirs back). */

@@ -62,7 +62,10 @@ const body = z.discriminatedUnion("action", [
 		action: z.literal("imported"),
 		items: z
 			.array(
-				z.object({ mediaType: z.enum(["movie", "show"]), tmdbId: z.number().int().positive() }),
+				z.union([
+					z.object({ mediaType: z.enum(["movie", "show"]), tmdbId: z.number().int().positive() }),
+					z.object({ post: z.string().min(1).max(40) }),
+				]),
 			)
 			.max(5000),
 		answer: z.enum(["publish", "private"]),

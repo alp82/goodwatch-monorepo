@@ -11,11 +11,7 @@ import { Link } from "@remix-run/react"
 import { type ReactNode, useRef, useState } from "react"
 import type { ImportOptions, ImportSummary } from "~/domain/imports"
 import { useOpenedOnce } from "~/utils/first-use"
-import {
-	type ConflictRow,
-	useConflictRows,
-	useImportPosters,
-} from "./ImportFlowData"
+import { type ConflictRow, useConflictRows, useImportPosters } from "./ImportFlowData"
 import {
 	Answer,
 	BackArrow,
@@ -36,10 +32,7 @@ import { ImportNotes } from "./ImportNotes"
 import { sourceImportCopy } from "./SourceImportCopy"
 import { SourceOutcomeRow } from "./SourceImportCounts"
 import { sourceSkippedDownloadUrl } from "./SourceImportHooks"
-import type {
-	PreviewUpdate,
-	SourceImportChoices,
-} from "./SourceImportPreviewModel"
+import type { PreviewUpdate, SourceImportChoices } from "./SourceImportPreviewModel"
 import { tvtimeProgress } from "./TvTimeMatchCopy"
 import {
 	TvTimeLookupNotices,
@@ -64,6 +57,7 @@ import {
 	conflictsAreScores,
 	firstUnanswered,
 	formatCount,
+	importedTalkLine,
 	isWishlistOnly,
 	leftOutCount,
 	matchableCount,
@@ -80,18 +74,8 @@ import {
 	waitsForAnswer,
 	wholeShowCount,
 } from "./import-flow-model"
-import {
-	asksWhileRunning,
-	runOptions,
-	runWouldWrite,
-} from "./import-questions-model"
-import {
-	errorBox,
-	infoBox,
-	primaryButton,
-	secondaryButton,
-	textLink,
-} from "./shared"
+import { asksWhileRunning, runOptions, runWouldWrite } from "./import-questions-model"
+import { errorBox, infoBox, primaryButton, secondaryButton, textLink } from "./shared"
 
 type ChooseProps = {
 	summary: ImportSummary
@@ -140,11 +124,7 @@ type InnerProps = ChooseProps & {
 
 /** TV Time adds background matching and movie matching to the general steps. */
 function TvTimeChoose(props: InnerProps) {
-	const tvtime = useTvTimeMatching(
-		props.summary,
-		props.confirming,
-		props.onPreviewReplaced,
-	)
+	const tvtime = useTvTimeMatching(props.summary, props.confirming, props.onPreviewReplaced)
 	return <ChooseAndAsk {...props} tvtime={tvtime} />
 }
 
@@ -156,8 +136,7 @@ function WishlistChoose(props: InnerProps) {
 		props.confirming,
 		props.onPreviewReplaced,
 		() =>
-			answers.rewatch === ANSWER.rewatch.add ||
-			answers["whole-show"] === ANSWER["whole-show"].add,
+			answers.rewatch === ANSWER.rewatch.add || answers["whole-show"] === ANSWER["whole-show"].add,
 	)
 	return <ChooseAndAsk {...props} wishlist={wishlist} />
 }
@@ -189,9 +168,7 @@ function ChooseAndAsk({
 	const available = availableKinds(summary)
 	const { kinds, answers } = choices
 	const stillMatching =
-		!!tvtime &&
-		!!summary.resolution &&
-		tvtimeProgress(summary.resolution).active
+		!!tvtime && !!summary.resolution && tvtimeProgress(summary.resolution).active
 	const content = sourcePreviewContent(summary, stillMatching)
 	// A preview that counts its questions asks them while the import runs; only matching stays before it.
 	const live = asksWhileRunning(summary)
@@ -237,8 +214,7 @@ function ChooseAndAsk({
 			if (!runWouldWrite(summary, options)) return go({ at: "nothing" }, 1)
 			return onConfirm(options)
 		}
-		if (!sourceWouldWrite(summary, now.kinds, final))
-			return go({ at: "nothing" }, 1)
+		if (!sourceWouldWrite(summary, now.kinds, final)) return go({ at: "nothing" }, 1)
 		onConfirm(sourceOptions(summary, now.kinds, final))
 	}
 	const start = () => {
@@ -258,18 +234,14 @@ function ChooseAndAsk({
 			const given = { ...now.answers, [q]: value }
 			const at = now.questions.indexOf(q)
 			const open = now.questions.filter((item) => waitsForAnswer(given, item))
-			const to =
-				open.find((item) => now.questions.indexOf(item) > at) ?? open[0]
+			const to = open.find((item) => now.questions.indexOf(item) > at) ?? open[0]
 			if (to === undefined || !now.settled) finish(given)
 			else go({ at: "ask", question: to }, 1)
 		})
 	}
 
 	const asking =
-		screen.at === "ask" &&
-		content === "some" &&
-		settled &&
-		questions.includes(screen.question)
+		screen.at === "ask" && content === "some" && settled && questions.includes(screen.question)
 			? screen.question
 			: null
 	// The match panel mounts once the member says they'll check, and stays while they go back and forth between
@@ -279,12 +251,7 @@ function ChooseAndAsk({
 	const onMatching = checking && asking === "matching"
 	const panel =
 		panelOpened && (tvtime || wishlist) ? (
-			<div
-				key="match-panel"
-				hidden={!onMatching}
-				className="mt-6"
-				data-match-panel
-			>
+			<div key="match-panel" hidden={!onMatching} className="mt-6" data-match-panel>
 				{tvtime ? (
 					<TvTimeMatchPanel
 						summary={summary}
@@ -335,10 +302,7 @@ function ChooseAndAsk({
 								count: leftOutCount(summary),
 								url: sourceSkippedDownloadUrl(summary.id),
 								reasons: (
-									<SkippedReasons
-										summary={summary}
-										wishlist={summary.source === "wishlist"}
-									/>
+									<SkippedReasons summary={summary} wishlist={summary.source === "wishlist"} />
 								),
 							}
 						: undefined
@@ -361,12 +325,9 @@ function ChooseAndAsk({
 		return (
 			<Slide key="nothing" dir={1}>
 				<section className="flex flex-col gap-4">
-					<StepHeading focus={acted}>
-						Nothing changes with these answers
-					</StepHeading>
+					<StepHeading focus={acted}>Nothing changes with these answers</StepHeading>
 					<p className="text-gray-300">
-						Your answers keep everything in GoodWatch as it is, so there's
-						nothing to import.
+						Your answers keep everything in GoodWatch as it is, so there's nothing to import.
 					</p>
 					<div className="flex flex-wrap gap-3">
 						<button
@@ -410,12 +371,7 @@ function ChooseAndAsk({
 						unapplied={unapplied}
 						error={error}
 						onAnswer={(value) => answer(q, value)}
-						onBack={() =>
-							go(
-								previous ? { at: "ask", question: previous } : { at: "choose" },
-								-1,
-							)
-						}
+						onBack={() => go(previous ? { at: "ask", question: previous } : { at: "choose" }, -1)}
 						tvtime={tvtime}
 					/>
 				</Slide>
@@ -426,9 +382,7 @@ function ChooseAndAsk({
 
 	const toggle = (kind: (typeof available)[number]) =>
 		setChoices({
-			kinds: kinds.includes(kind)
-				? kinds.filter((item) => item !== kind)
-				: [...kinds, kind],
+			kinds: kinds.includes(kind) ? kinds.filter((item) => item !== kind) : [...kinds, kind],
 			answers,
 		})
 	const explicitChoices = summary.wishlistRewatchChoiceCount !== undefined
@@ -436,12 +390,7 @@ function ChooseAndAsk({
 		<>
 			<Slide key="choose" dir={dir}>
 				<section className="flex flex-col gap-6" data-choose>
-					<button
-						type="button"
-						onClick={back}
-						className={backClass}
-						disabled={locked}
-					>
+					<button type="button" onClick={back} className={backClass} disabled={locked}>
 						<BackArrow />
 						{tvtime?.cancel.isPending ? "Discarding preview" : "Back"}
 					</button>
@@ -456,9 +405,7 @@ function ChooseAndAsk({
 									: " Your answer about titles you've already seen was reset.")}
 						</p>
 					)}
-					{tvtime && (
-						<TvTimeLookupNotices summary={summary} matching={tvtime} />
-					)}
+					{tvtime && <TvTimeLookupNotices summary={summary} matching={tvtime} />}
 					<fieldset>
 						<legend className="sr-only">From {src}</legend>
 						<ul className="divide-y divide-white/10 overflow-hidden rounded-2xl bg-gray-900/70 ring-1 ring-white/10">
@@ -487,6 +434,9 @@ function ChooseAndAsk({
 							))}
 						</ul>
 					</fieldset>
+					{importedTalkLine(summary) && (
+						<p className="-mt-2 text-sm text-gray-300">{importedTalkLine(summary)}</p>
+					)}
 					<ImportNotes warnings={summary.warnings} title={copy.details} />
 					<button
 						type="button"
@@ -512,31 +462,23 @@ function ChooseAndAsk({
 									: "Import"}
 					</button>
 					{kinds.length === 0 && (
-						<p
-							id="source-import-required"
-							className="-mt-3 text-sm text-gray-300"
-						>
+						<p id="source-import-required" className="-mt-3 text-sm text-gray-300">
 							Select at least one kind to import.
 						</p>
 					)}
 					{unapplied && (
-						<p
-							id="source-import-unapplied"
-							className="-mt-3 text-sm text-gray-300"
-						>
-							Your matches aren't in this preview yet. Choose Update preview to
-							add them, or Discard changes.
+						<p id="source-import-unapplied" className="-mt-3 text-sm text-gray-300">
+							Your matches aren't in this preview yet. Choose Update preview to add them, or Discard
+							changes.
 						</p>
 					)}
 					{stillMatching && (
 						<p className="-mt-3 text-sm text-gray-300">
-							GoodWatch is still matching. Importing now brings in only what's
-							matched so far, and matching stops.
+							GoodWatch is still matching. Importing now brings in only what's matched so far, and
+							matching stops.
 						</p>
 					)}
-					<div aria-live="assertive">
-						{error && <p className={errorBox}>{error}</p>}
-					</div>
+					<div aria-live="assertive">{error && <p className={errorBox}>{error}</p>}</div>
 				</section>
 			</Slide>
 			{panel}
@@ -590,22 +532,14 @@ function Ask({
 	switch (question) {
 		case "conflicts": {
 			const n = scoreConflicts
-			const scores = conflictsAreScores(
-				conflictRows?.map((row) => row.kind) ?? null,
-			)
+			const scores = conflictsAreScores(conflictRows?.map((row) => row.kind) ?? null)
 			title =
 				n === null
 					? `If anything in your ${source} ${thing} differs from what you have in GoodWatch, keep yours?`
 					: scores
 						? `${plural(n, "score")} in your ${source} ${thing} ${oneOrMany(n, "differs", "differ")} from yours in GoodWatch. Keep yours?`
 						: `${plural(n, "entry", "entries")} in your ${source} ${thing} ${oneOrMany(n, "differs", "differ")} from what you have in GoodWatch. Keep yours?`
-			body = (
-				<ConflictExamples
-					importId={summary.id}
-					rows={conflictRows}
-					source={source}
-				/>
-			)
+			body = <ConflictExamples importId={summary.id} rows={conflictRows} source={source} />
 			answers = (
 				<>
 					<Answer
@@ -618,8 +552,7 @@ function Ask({
 						selected={picked === ANSWER.conflicts.source}
 						title={`No, use ${source}'s`}
 						note={
-							summary.source === "tvtime" &&
-							summary.wishlistRewatchChoiceCount === undefined
+							summary.source === "tvtime" && summary.wishlistRewatchChoiceCount === undefined
 								? "For later titles you've already seen also come in as Want to rewatch."
 								: undefined
 						}
@@ -634,9 +567,8 @@ function Ask({
 			const it = oneOrMany(n, "it", "them")
 			title = (
 				<>
-					{plural(n, "title")} in your {source} {thing}{" "}
-					{oneOrMany(n, "is", "are")} already <ListName>Seen</ListName>. Add{" "}
-					{it} to <ListName>Want to rewatch</ListName>?
+					{plural(n, "title")} in your {source} {thing} {oneOrMany(n, "is", "are")} already{" "}
+					<ListName>Seen</ListName>. Add {it} to <ListName>Want to rewatch</ListName>?
 				</>
 			)
 			answers = (
@@ -669,8 +601,8 @@ function Ask({
 			const shows = oneOrMany(n, "show", "shows")
 			title = (
 				<>
-					Your {source} {thing} lists seasons or episodes of {plural(n, "show")}
-					. Add the whole {shows} to <ListName>Want to See</ListName>?
+					Your {source} {thing} lists seasons or episodes of {plural(n, "show")}. Add the whole{" "}
+					{shows} to <ListName>Want to See</ListName>?
 				</>
 			)
 			body = <p className="text-gray-400">No episode progress comes in.</p>
@@ -701,9 +633,7 @@ function Ask({
 					: `Your file doesn't say whether ${formatCount(n)} entries are movies or shows. Check them now?`
 			const checking = picked === ANSWER.matching.check
 			// Background matching can publish a new preview while the member matches: say so here too.
-			body = tvtime && (
-				<TvTimeLookupNotices summary={summary} matching={tvtime} />
-			)
+			body = tvtime && <TvTimeLookupNotices summary={summary} matching={tvtime} />
 			answers = (
 				<>
 					<Answer
@@ -726,8 +656,8 @@ function Ask({
 			)
 			after = unapplied && (
 				<p id="import-match-unapplied" className="text-sm text-gray-300">
-					Your matches aren't in this preview yet. Choose Update preview to add
-					them, or Discard changes.
+					Your matches aren't in this preview yet. Choose Update preview to add them, or Discard
+					changes.
 				</p>
 			)
 			break
@@ -754,9 +684,7 @@ function Ask({
 							</p>
 						)}
 					</div>
-					<div aria-live="assertive">
-						{error && <p className={errorBox}>{error}</p>}
-					</div>
+					<div aria-live="assertive">{error && <p className={errorBox}>{error}</p>}</div>
 				</>
 			}
 		/>
@@ -780,9 +708,7 @@ export function ConflictExamples({
 		limit: 12,
 		enabled: !!rows?.length,
 	})
-	const scored = (rows ?? []).filter(
-		(row) => row.yours !== null && row.theirs !== null,
-	)
+	const scored = (rows ?? []).filter((row) => row.yours !== null && row.theirs !== null)
 	const byKey = new Map(posters.map((poster) => [poster.key, poster]))
 	const shown: (FlowPoster & { yours: number; theirs: number })[] = []
 	for (const row of scored) {
@@ -845,8 +771,7 @@ export function CaughtUp({
 			{skipped && skipped.count > 0 && (
 				<div className="flex flex-col gap-2" data-caught-up-skipped>
 					<p className="text-gray-200">
-						{plural(skipped.count, "entry", "entries")} from your {source}{" "}
-						{thing} couldn't come in.
+						{plural(skipped.count, "entry", "entries")} from your {source} {thing} couldn't come in.
 					</p>
 					{skipped.reasons}
 					<a
@@ -881,33 +806,20 @@ export function CaughtUp({
 const LEFT_OUT = ["unmatched", "unsupported", "invalid"] as const
 
 /** The entries that couldn't come in, by reason, each opening to its titles. */
-function SkippedReasons({
-	summary,
-	wishlist,
-}: {
-	summary: ImportSummary
-	wishlist: boolean
-}) {
+function SkippedReasons({ summary, wishlist }: { summary: ImportSummary; wishlist: boolean }) {
 	const [open, setOpen] = useState(false)
 	return (
-		<Disclosure
-			label="Why they couldn't come in"
-			open={open}
-			onToggle={setOpen}
-			bordered={false}
-		>
+		<Disclosure label="Why they couldn't come in" open={open} onToggle={setOpen} bordered={false}>
 			<ul className="divide-y divide-slate-800 rounded-lg border border-slate-700">
-				{LEFT_OUT.filter((outcome) => summary.counts[outcome] > 0).map(
-					(outcome) => (
-						<SourceOutcomeRow
-							key={outcome}
-							importId={summary.id}
-							outcome={outcome}
-							count={summary.counts[outcome]}
-							wishlist={wishlist}
-						/>
-					),
-				)}
+				{LEFT_OUT.filter((outcome) => summary.counts[outcome] > 0).map((outcome) => (
+					<SourceOutcomeRow
+						key={outcome}
+						importId={summary.id}
+						outcome={outcome}
+						count={summary.counts[outcome]}
+						wishlist={wishlist}
+					/>
+				))}
 			</ul>
 		</Disclosure>
 	)
@@ -930,13 +842,10 @@ export function NothingToBring({
 	onBack: () => void
 }) {
 	return (
-		<ProblemCard
-			title={`Nothing in this ${source} ${thing} can come in`}
-			focus={focus}
-		>
+		<ProblemCard title={`Nothing in this ${source} ${thing} can come in`} focus={focus}>
 			<p>
-				GoodWatch couldn't match any of the {plural(rows, "entry", "entries")}{" "}
-				to a movie or show it can import.
+				GoodWatch couldn't match any of the {plural(rows, "entry", "entries")} to a movie or show it
+				can import.
 			</p>
 			<a
 				href={skippedUrl}

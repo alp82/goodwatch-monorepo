@@ -36,6 +36,12 @@ const NOT_RUN_BY_MCP: Record<string, string> = {
 	user_weekly_email: "account deletion only (deleteInbox)",
 	user_handle: "handle claim on the site; MCP lists read handles",
 	user_profile: "profile settings on the site; MCP lists read profiles",
+	talk_post:
+		"Talk writes on the site, imports on the page role and Discord staff buttons; no MCP community writes (T15)",
+	talk_review:
+		"Talk writes on the site, imports on the page role and Discord staff buttons; no MCP community writes (T15)",
+	talk_reaction: "reactions on the site and account deletion; no MCP community writes (T15)",
+	talk_hidden: "Hide for me on the site and account deletion; no MCP community writes (T15)",
 }
 // The badge journal is installed by the server entry, not imported by the MCP modules.
 const STARTS = [

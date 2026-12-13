@@ -3,7 +3,7 @@
 // a held post says who can see it, a covered one offers "It isn't a spoiler", and the gate opens its popover.
 import { useEffect, useId, useRef, useState } from "react"
 import type { GateFailure } from "~/domain/community"
-import { MIN_WORDS, countWords } from "~/domain/talk"
+import { MAX_CHARS, MIN_WORDS, countWords } from "~/domain/talk"
 import { useUserScore } from "~/hooks/useUserDataAccessors"
 import { useScoreMutation } from "~/hooks/useUserDataMutations"
 import type { Score } from "~/server/scores.server"
@@ -274,9 +274,11 @@ function ReviewField({
 	useEffect(() => setText(review ?? ""), [review])
 	const n = countWords(text)
 	const more = text.trim() ? Math.max(0, MIN_WORDS - n) : 0
+	// An imported review can be longer than Talk takes: it stays whole here until the member shortens it.
+	const over = Math.max(0, [...text.trim()].length - MAX_CHARS.review)
 
 	const submit = async () => {
-		if (busy || !picked || more > 0) return
+		if (busy || !picked || more > 0 || over > 0) return
 		setBusy(true)
 		try {
 			if (picked !== score)
@@ -351,7 +353,6 @@ function ReviewField({
 					if (outcome?.tone === "error") setOutcome(null)
 				}}
 				rows={4}
-				maxLength={2000}
 				placeholder={`What did you think of ${ctx.titleName}?`}
 				className={`${FIELD} mt-3`}
 			/>
@@ -363,10 +364,16 @@ function ReviewField({
 							{more} more {more === 1 ? "word" : "words"}
 						</span>
 					)}
+					{over > 0 && (
+						<span className="text-xs font-semibold text-amber-200 tabular-nums">
+							{over.toLocaleString("en-US")} {over === 1 ? "character" : "characters"} over{" "}
+							{MAX_CHARS.review.toLocaleString("en-US")}
+						</span>
+					)}
 				</div>
 				<button
 					type="submit"
-					disabled={busy || !picked || more > 0 || (!text.trim() && !review)}
+					disabled={busy || !picked || more > 0 || over > 0 || (!text.trim() && !review)}
 					className="h-10 shrink-0 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-gray-400"
 				>
 					{busy ? "Saving…" : review && !text.trim() ? "Take it down" : "Save review"}

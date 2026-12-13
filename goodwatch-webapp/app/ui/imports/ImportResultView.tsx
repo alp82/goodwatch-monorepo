@@ -35,6 +35,7 @@ const HEADINGS: Record<ImportResultSectionKey, string> = {
 	ratings_replaced: "Ratings replaced",
 	episode_ratings_added: "Season and episode scores",
 	reviews: "Reviews",
+	comments: "Comments, private until you publish them",
 	watches_added: "Watches added",
 	statuses_set: "Show statuses set",
 	want_added: "Added to Want to See",
@@ -47,6 +48,7 @@ const HEADINGS: Record<ImportResultSectionKey, string> = {
 	ratings_restored: "Ratings put back",
 	episode_ratings_removed: "Season and episode scores taken back",
 	reviews_reverted: "Reviews taken back",
+	comments_removed: "Comments taken back",
 	watches_removed: "Watches removed",
 	statuses_restored: "Show statuses put back",
 	want_removed: "Removed from Want to See",
@@ -60,6 +62,7 @@ const KINDS: Record<ImportResultKind, string> = {
 	rating: "Rating",
 	episode_rating: "Season or episode score",
 	review: "Review",
+	comment: "Comment",
 	watch: "Watch",
 	want: "Want to See",
 	favorite: "Favorite",
@@ -70,6 +73,7 @@ const LEFT: Record<ImportResultKind, string> = {
 	rating: "Your rating",
 	episode_rating: "Your season or episode score",
 	review: "Your review",
+	comment: "Your comment",
 	watch: "Your watch",
 	want: "Want to See",
 	favorite: "Your favorite",
@@ -94,23 +98,19 @@ const DAYS = new Intl.DateTimeFormat("en-US", {
 const noon = (day: string) => new Date(`${day}T12:00:00Z`)
 
 function dayRange(watches: ImportResultWatches) {
-	if (!watches.firstDay || !watches.lastDay)
-		return watches.undated ? "Date unknown" : null
+	if (!watches.firstDay || !watches.lastDay) return watches.undated ? "Date unknown" : null
 	const range =
 		watches.firstDay === watches.lastDay
 			? DAYS.format(noon(watches.firstDay))
 			: DAYS.formatRange(noon(watches.firstDay), noon(watches.lastDay))
-	return watches.undated
-		? `${range} · ${formatCount(watches.undated)} without a date`
-		: range
+	return watches.undated ? `${range} · ${formatCount(watches.undated)} without a date` : range
 }
 
 function episodeRange(watches: ImportResultWatches) {
 	const { first, last } = watches
 	if (!first || !last) return null
 	const start = `S${first.season} E${first.episode}`
-	if (first.season === last.season && first.episode === last.episode)
-		return start
+	if (first.season === last.season && first.episode === last.episode) return start
 	return first.season === last.season
 		? `${start}–E${last.episode}`
 		: `${start}–S${last.season} E${last.episode}`
@@ -168,8 +168,7 @@ function changeLine(change: ImportResultChange): ReactNode {
 				</>
 			) : (
 				<>
-					{change.part}: your <Score n={change.from} muted /> is now{" "}
-					<Score n={change.score} />
+					{change.part}: your <Score n={change.from} muted /> is now <Score n={change.score} />
 				</>
 			)
 		case "episode-rating-removed":
@@ -187,6 +186,8 @@ function changeLine(change: ImportResultChange): ReactNode {
 			return "Review added"
 		case "review-replaced":
 			return "Review replaced"
+		case "comment-added":
+			return change.part ? `Comment on ${change.part}` : "Comment"
 		case "watches-added":
 			return `${watchLine(change.watches)}${statusLine(change.status, false)}`
 		case "status-set":
@@ -210,14 +211,15 @@ function changeLine(change: ImportResultChange): ReactNode {
 		case "rating-restored":
 			return (
 				<>
-					Back to <Score n={change.to} /> (the import set{" "}
-					<Score n={change.from} muted />)
+					Back to <Score n={change.to} /> (the import set <Score n={change.from} muted />)
 				</>
 			)
 		case "review-removed":
 			return "Review removed"
 		case "review-restored":
 			return "Your earlier review is back"
+		case "comment-removed":
+			return change.part ? `Comment on ${change.part} removed` : "Comment removed"
 		case "watches-removed":
 			return `${watchLine(change.watches)}${statusLine(change.status, true)}`
 		case "status-restored":
@@ -248,8 +250,7 @@ function Poster({ title }: { title: ImportResultTitle }) {
 	)
 }
 
-export const resultList =
-	"divide-y divide-slate-800 rounded-lg border bg-slate-900/60"
+export const resultList = "divide-y divide-slate-800 rounded-lg border bg-slate-900/60"
 
 /** The rows of a section: poster, linked title, and one line per change. */
 export function ResultRows({
@@ -262,10 +263,7 @@ export function ResultRows({
 	return rows.map((row) => {
 		const skipped = row.changes.find((change) => change.type === "skipped")
 		return (
-			<li
-				key={row.key}
-				className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5"
-			>
+			<li key={row.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
 				{row.title ? (
 					<Poster title={row.title} />
 				) : (
@@ -275,11 +273,7 @@ export function ResultRows({
 					{row.title ? (
 						<p className="truncate">
 							<Link
-								to={titlePath(
-									row.title.mediaType,
-									row.title.tmdbId,
-									row.title.title,
-								)}
+								to={titlePath(row.title.mediaType, row.title.tmdbId, row.title.title)}
 								className="font-semibold text-gray-100 underline-offset-4 hover:text-indigo-200 hover:underline"
 							>
 								{row.title.title}
@@ -292,9 +286,7 @@ export function ResultRows({
 					) : (
 						skipped && (
 							<p>
-								<span className="font-semibold text-gray-100">
-									{skipped.label}
-								</span>
+								<span className="font-semibold text-gray-100">{skipped.label}</span>
 								<span className="text-gray-400">
 									{" "}
 									· {KINDS[skipped.kind]} · row {formatCount(skipped.row)}
@@ -340,13 +332,9 @@ export function ResultSection({
 		<div data-result-section={section.key}>
 			<h4 className="mb-2 flex items-baseline justify-between gap-3 font-semibold text-gray-100">
 				<span>{HEADINGS[section.key]}</span>
-				<span className="tabular-nums text-gray-400">
-					{formatCount(section.count)}
-				</span>
+				<span className="tabular-nums text-gray-400">{formatCount(section.count)}</span>
 			</h4>
-			<ul
-				className={`${resultList} ${attention ? "border-amber-800" : "border-slate-700"}`}
-			>
+			<ul className={`${resultList} ${attention ? "border-amber-800" : "border-slate-700"}`}>
 				<ResultRows
 					rows={section.rows}
 					putBack={section.key === "not_restored" ? putBack : undefined}

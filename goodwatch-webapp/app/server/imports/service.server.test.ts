@@ -1,9 +1,10 @@
 import "../tracking-loader.test-support.ts"
 import assert from "node:assert/strict"
-import { afterEach, describe, it } from "node:test"
+import { afterEach, beforeEach, describe, it } from "node:test"
 import type { ImportOptions } from "../../domain/imports.ts"
 import { FakeTrackingCrate } from "../tracking-fake-crate.ts"
 import { ImportDb } from "./import-db.test-support.ts"
+import { memoryImportTalk } from "./import-talk.test-support.ts"
 
 process.env.REDIS_HOST = ""
 process.env.TASTE_REDIS_URL = ""
@@ -11,9 +12,7 @@ const { setCrateClientForTest } = await import("../../utils/crate.ts")
 
 const { holdTasteRebuildsForTest } = await import("../taste/member.server.ts")
 holdTasteRebuildsForTest()
-const { getMovieTracking, getShowTracking } = await import(
-	"../tracking.server.ts"
-)
+const { getMovieTracking, getShowTracking } = await import("../tracking.server.ts")
 const {
 	previewImport,
 	previewParsedImport,
@@ -26,8 +25,15 @@ const {
 	getImportPosters,
 } = await import("./service.server.ts")
 const { setImportDbForTest, itemRows } = await import("./store.server.ts")
-const { setImportEffectsForTest } = await import("./apply.server.ts")
+const { setImportEffectsForTest, setImportTalkForTest } = await import("./apply.server.ts")
 const { clearResultCacheForTest } = await import("./result-catalog.server.ts")
+
+// Talk in memory for every test here: an import test never reaches the live Talk store.
+let talk = memoryImportTalk()
+beforeEach(() => {
+	talk = memoryImportTalk()
+	setImportTalkForTest(talk.talk)
+})
 
 type Row = Record<string, unknown>
 function requiredRow(row: Row | undefined): Row {
@@ -53,6 +59,7 @@ afterEach(() => {
 	setCrateClientForTest(null)
 	setImportDbForTest()
 	setImportEffectsForTest()
+	setImportTalkForTest()
 })
 
 describe("native import service", () => {
@@ -61,10 +68,7 @@ describe("native import service", () => {
 		db.seed()
 		setImportDbForTest(db)
 		setImportEffectsForTest(async () => {})
-		await assert.rejects(
-			() => getImport("someone-else", String(db.imports[0].id)),
-			/couldn't find/,
-		)
+		await assert.rejects(() => getImport("someone-else", String(db.imports[0].id)), /couldn't find/)
 		await confirmImport("member", String(db.imports[0].id), options)
 		await waitFor(db, "done")
 		assert.equal(db.favorites.length, 1)
@@ -94,11 +98,7 @@ describe("native import service", () => {
 		assert.equal(db.favorites.length, 1)
 		db.favorites[0].updated_at = new Date("2026-10-10T00:00:00Z")
 		await undoImport("member", String(db.imports[0].id))
-		assert.equal(
-			db.favorites.length,
-			1,
-			"a row edited after the import is not removed",
-		)
+		assert.equal(db.favorites.length, 1, "a row edited after the import is not removed")
 	})
 
 	it("resumes dependent rating and review writes on one title, then undoes both", async () => {
@@ -227,9 +227,7 @@ describe("native import service", () => {
 		})
 		setImportDbForTest(db)
 		assert.deepEqual(
-			(await itemRows("member", String(db.imports[0].id), true)).map(
-				(item) => item.kind,
-			),
+			(await itemRows("member", String(db.imports[0].id), true)).map((item) => item.kind),
 			["favorite"],
 		)
 		assert.equal(db.items[1].apply_state, null)
@@ -298,14 +296,8 @@ describe("import and Undo result", () => {
 	}
 	const section = (result: { sections: { key: string }[] }, key: string) => {
 		const found = result.sections.find((s) => s.key === key)
-		if (!found)
-			assert.fail(
-				`no ${key} section in ${result.sections.map((s) => s.key).join(", ")}`,
-			)
-		return found as Extract<
-			(typeof result.sections)[number],
-			{ key: string }
-		> & {
+		if (!found) assert.fail(`no ${key} section in ${result.sections.map((s) => s.key).join(", ")}`)
+		return found as Extract<(typeof result.sections)[number], { key: string }> & {
 			count: number
 			total: number
 			rows: {
@@ -390,20 +382,10 @@ describe("import and Undo result", () => {
 				row.title?.posterPath,
 				row.changes,
 			]),
-			[
-				[
-					"Dune: Part Two",
-					2024,
-					"/dune.jpg",
-					[{ type: "rating-added", score: 9 }],
-				],
-			],
+			[["Dune: Part Two", 2024, "/dune.jpg", [{ type: "rating-added", score: 9 }]]],
 		)
 		assert.deepEqual(
-			section(result, "ratings_replaced").rows.map((row) => [
-				row.title?.title,
-				row.changes,
-			]),
+			section(result, "ratings_replaced").rows.map((row) => [row.title?.title, row.changes]),
 			[["Arrival", [{ type: "rating-replaced", from: 7, to: 9 }]]],
 		)
 	})
@@ -431,20 +413,14 @@ describe("import and Undo result", () => {
 
 		const result = await getImportResult("member", id)
 		assert.deepEqual(
-			section(result, "want_added").rows.map((row) => [
-				row.title?.title,
-				row.changes,
-			]),
+			section(result, "want_added").rows.map((row) => [row.title?.title, row.changes]),
 			[
 				["Anora", [{ type: "list-added", list: "want_to_see" }]],
 				["Conclave", [{ type: "list-added", list: "want_to_see" }]],
 			],
 		)
 		assert.deepEqual(
-			section(result, "lists_cleared").rows.map((row) => [
-				row.title?.title,
-				row.changes,
-			]),
+			section(result, "lists_cleared").rows.map((row) => [row.title?.title, row.changes]),
 			[
 				[
 					"Anora",
@@ -565,12 +541,7 @@ describe("import and Undo result", () => {
 
 	it("lists watches per title with their days, the show status they set and the lists they cleared", async () => {
 		const { db, parsed } = watchFixture()
-		const preview = await previewParsedImport(
-			"member",
-			"history.json",
-			parsed,
-			"synthetic",
-		)
+		const preview = await previewParsedImport("member", "history.json", parsed, "synthetic")
 		await confirmImport("member", preview.id, { ...options, kinds: ["watch"] })
 		await waitFor(db, "done")
 
@@ -634,10 +605,7 @@ describe("import and Undo result", () => {
 			],
 		)
 		assert.deepEqual(
-			section(result, "lists_cleared").rows.map((row) => [
-				row.title?.title,
-				row.changes,
-			]),
+			section(result, "lists_cleared").rows.map((row) => [row.title?.title, row.changes]),
 			[
 				[
 					"Dune: Part Two",
@@ -684,8 +652,7 @@ describe("import and Undo result", () => {
 				year: 2021,
 				score: 6,
 				outcome: "unmatched",
-				reason:
-					"This title could not be matched uniquely in the GoodWatch catalog.",
+				reason: "This title could not be matched uniquely in the GoodWatch catalog.",
 			},
 			{
 				kind: "watch",
@@ -734,10 +701,7 @@ describe("import and Undo result", () => {
 		const result = await getImportResult("member", id)
 		assert.equal(result.titles, 0)
 		assert.deepEqual(
-			section(result, "kept").rows.map((row) => [
-				row.title?.title,
-				row.changes,
-			]),
+			section(result, "kept").rows.map((row) => [row.title?.title, row.changes]),
 			[
 				[
 					"Parasite",
@@ -772,8 +736,7 @@ describe("import and Undo result", () => {
 							kind: "rating",
 							label: "Kurzfilmnacht Vol. 3 (2021)",
 							row: 3,
-							reason:
-								"This title could not be matched uniquely in the GoodWatch catalog.",
+							reason: "This title could not be matched uniquely in the GoodWatch catalog.",
 						},
 					],
 				],
@@ -867,10 +830,7 @@ describe("import and Undo result", () => {
 		return id
 	}
 	const undoResult = (result: Awaited<ReturnType<typeof getImportResult>>) =>
-		result.sections.map((s) => [
-			s.key,
-			s.rows.map((row) => [row.title?.title, row.changes]),
-		])
+		result.sections.map((s) => [s.key, s.rows.map((row) => [row.title?.title, row.changes])])
 
 	it("lists reviews the import added or replaced, and that Undo took back", async () => {
 		const db = new ImportDb()
@@ -916,9 +876,10 @@ describe("import and Undo result", () => {
 		await confirmImport("member", id, { ...options, kinds: ["review"] })
 		await waitFor(db, "done")
 		assert.deepEqual(
-			section(await getImportResult("member", id), "reviews").rows.map(
-				(row) => [row.title?.title, row.changes],
-			),
+			section(await getImportResult("member", id), "reviews").rows.map((row) => [
+				row.title?.title,
+				row.changes,
+			]),
 			[
 				["Dune: Part Two", [{ type: "review-added" }]],
 				["Arrival", [{ type: "review-replaced" }]],
@@ -926,12 +887,159 @@ describe("import and Undo result", () => {
 		)
 		await undoImport("member", id)
 		assert.deepEqual(
-			section(await getImportResult("member", id), "reviews_reverted").rows.map(
-				(row) => [row.title?.title, row.changes],
-			),
+			section(await getImportResult("member", id), "reviews_reverted").rows.map((row) => [
+				row.title?.title,
+				row.changes,
+			]),
 			[
 				["Dune: Part Two", [{ type: "review-removed" }]],
 				["Arrival", [{ type: "review-restored" }]],
+			],
+		)
+	})
+
+	it("lands imported reviews pending in Talk with their source and date, never over a published review", async () => {
+		const db = new ImportDb()
+		const id = seedImport(db, [
+			{
+				kind: "review",
+				tmdbId: 693134,
+				title: "Dune: Part Two",
+				review: "The sand looks real on a big screen",
+				addedAt: "2019-05-04",
+				_preview: null,
+			},
+			{
+				kind: "review",
+				tmdbId: 329865,
+				title: "Arrival",
+				review: "Language as a weapon, and a gift",
+				outcome: "conflict",
+				_preview: {
+					score: 7,
+					review: "My published review",
+					updatedAt: "2026-01-01T00:00:00.000Z",
+					seq: 3,
+					term: 1,
+				},
+			},
+		])
+		db.imports[0].source = "letterboxd"
+		db.scores.push({
+			user_id: "member",
+			tmdb_id: 329865,
+			media_type: "movie",
+			score: 7,
+			review: "My published review",
+			created_at: new Date("2026-01-01T00:00:00Z"),
+			updated_at: new Date("2026-01-01T00:00:00Z"),
+			_seq_no: 3,
+			_primary_term: 1,
+		})
+		talk.published.add(talk.key("member", "movie", 329865))
+		setImportDbForTest(db)
+		setImportEffectsForTest(
+			async () => {},
+			async () => {},
+		)
+		// "Use the file's" for conflicts: even so, the published review stays.
+		await confirmImport("member", id, { ...options, kinds: ["review"], conflictChoice: "source" })
+		await waitFor(db, "done")
+		assert.deepEqual(
+			[...talk.reviews.values()].map((r) => [r.tmdbId, r.state, r.source, r.writtenAt]),
+			[[693134, "pending", "letterboxd", Date.parse("2019-05-04")]],
+		)
+		assert.equal(
+			requiredRow(db.scores.find((s) => s.tmdb_id === 329865)).review,
+			"My published review",
+		)
+		const kept = requiredRow(db.items.find((item) => item.tmdb_id === 329865))
+		assert.equal(kept.apply_state, "kept")
+		assert.equal(kept.reason, "Your review is published in Talk, so the import left it as it is.")
+		assert.ok(
+			!talk.calls.includes("review movie:329865"),
+			"a published review is never handed to Talk",
+		)
+		await undoImport("member", id)
+		assert.ok(talk.calls.includes("undo review movie:693134"))
+		assert.equal(talk.reviews.size, 0)
+	})
+
+	it("lands imported comments pending on their episode or title, and Undo takes them back", async () => {
+		const db = new ImportDb()
+		const id = seedImport(db, [
+			{
+				kind: "comment",
+				tmdbId: 1399,
+				mediaType: "show",
+				title: "Game of Thrones",
+				episodeTmdbId: 63056,
+				season: 1,
+				episode: 4,
+				comment: "The cliffhanger at the end got me good",
+				addedAt: "2021-03-02T20:15:00.000Z",
+				spoiler: true,
+			},
+			{
+				kind: "comment",
+				tmdbId: 1399,
+				mediaType: "show",
+				title: "Game of Thrones",
+				comment: "A show I keep coming back to every year",
+				addedAt: null,
+			},
+		])
+		db.imports[0].source = "trakt"
+		setImportDbForTest(db)
+		setImportEffectsForTest(
+			async () => {},
+			async () => {},
+		)
+		await confirmImport("member", id, { ...options, kinds: ["comment"] })
+		await waitFor(db, "done")
+		assert.deepEqual(
+			[...talk.comments.values()].map((c) => [
+				c.place.episode,
+				c.state,
+				c.source,
+				c.writtenAt,
+				c.spoiler,
+			]),
+			[
+				[
+					{ tmdbId: 63056, season: 1, number: 4 },
+					"pending",
+					"trakt",
+					Date.parse("2021-03-02T20:15:00.000Z"),
+					true,
+				],
+				[null, "pending", "trakt", null, false],
+			],
+		)
+		assert.deepEqual(
+			db.items.map((item) => item.apply_state),
+			["added", "added"],
+		)
+		assert.deepEqual(
+			section(await getImportResult("member", id), "comments").rows.map((row) => row.changes),
+			[
+				[
+					{ type: "comment-added", part: "S1 E4" },
+					{ type: "comment-added", part: null },
+				],
+			],
+		)
+		await undoImport("member", id)
+		assert.ok([...talk.comments.values()].every((c) => c.deleted))
+		assert.deepEqual(
+			section(await getImportResult("member", id), "comments_removed").rows.map(
+				(row) => row.changes,
+			),
+			[
+				[
+					{ type: "comment-removed", part: "S1 E4" },
+					{ type: "comment-removed", part: null },
+				],
 			],
 		)
 	})
@@ -994,13 +1102,7 @@ describe("import and Undo result", () => {
 			1,
 			"pages of a finished import reuse its result instead of reading every row again",
 		)
-		const last = await getImportResultPage(
-			"member",
-			id,
-			"ratings_added",
-			28,
-			50,
-		)
+		const last = await getImportResultPage("member", id, "ratings_added", 28, 50)
 		assert.deepEqual(
 			last.rows.map((row) => [row.title?.title, row.title?.posterPath]),
 			[
@@ -1026,41 +1128,72 @@ describe("import and Undo result", () => {
 		assert.equal(result.operation, "undo")
 		assert.equal(result.titles, 3)
 		assert.deepEqual(undoResult(result), [
-			[
-				"not_restored",
-				[["Anora", [{ type: "not-restored", list: "not_interested" }]]],
-			],
-			[
-				"ratings_removed",
-				[["Dune: Part Two", [{ type: "rating-removed", score: 9 }]]],
-			],
-			[
-				"ratings_restored",
-				[["Arrival", [{ type: "rating-restored", from: 9, to: 7 }]]],
-			],
-			[
-				"want_removed",
-				[["Anora", [{ type: "list-removed", list: "want_to_see" }]]],
-			],
+			["not_restored", [["Anora", [{ type: "not-restored", list: "not_interested" }]]]],
+			["ratings_removed", [["Dune: Part Two", [{ type: "rating-removed", score: 9 }]]]],
+			["ratings_restored", [["Arrival", [{ type: "rating-restored", from: 9, to: 7 }]]]],
+			["want_removed", [["Anora", [{ type: "list-removed", list: "want_to_see" }]]]],
 			["left", [["Shōgun", [{ type: "left", kind: "rating" }]]]],
 		])
 	})
 
-	it("after Undo lists the watches it removed and leaves a show status the member changed", async () => {
-		const { db, trackingDb, parsed } = watchFixture()
+	it("counts the comments a file brings before confirm, and lands the matched ones pending on their episode", async () => {
+		const { db, parsed } = watchFixture()
+		const comment = (key: string, tmdbId: number, text: string, episode?: number) => ({
+			key,
+			kind: "comment" as const,
+			mediaType: episode ? ("show" as const) : ("movie" as const),
+			title: episode ? "The Bear" : "Dune: Part Two",
+			year: null,
+			tmdbId,
+			imdbId: null,
+			comment: text,
+			addedAt: "2024-03-09T20:00:00.000Z",
+			...(episode
+				? {
+						episodeTmdbId: 9000 + episode,
+						season: 1,
+						episode,
+						episodeNumbering: "tmdb" as const,
+					}
+				: {}),
+		})
 		const preview = await previewParsedImport(
 			"member",
-			"history.json",
-			parsed,
+			"comments.zip",
+			{
+				...parsed,
+				observations: [
+					comment("c-bear", 136315, "Yes chef, this one was stressful", 3),
+					comment("c-dune", 693134, "The sound in the Harkonnen arena"),
+					comment("c-empty", 693134, "   "),
+				],
+			},
 			"synthetic",
 		)
+		assert.equal(preview.kinds.comment, 3)
+		assert.deepEqual(
+			db.items.map((item) => item.outcome),
+			["new", "new", "invalid"],
+		)
+		await confirmImport("member", preview.id, { ...options, kinds: ["comment"] })
+		await waitFor(db, "done")
+		assert.deepEqual(
+			[...talk.comments.values()].map((c) => [c.place.tmdbId, c.place.episode, c.state]),
+			[
+				[136315, { tmdbId: 9003, season: 1, number: 3 }, "pending"],
+				[693134, null, "pending"],
+			],
+		)
+	})
+
+	it("after Undo lists the watches it removed and leaves a show status the member changed", async () => {
+		const { db, trackingDb, parsed } = watchFixture()
+		const preview = await previewParsedImport("member", "history.json", parsed, "synthetic")
 		await confirmImport("member", preview.id, { ...options, kinds: ["watch"] })
 		await waitFor(db, "done")
 		// The member puts The Bear on hold after the import.
 		const bear = requiredRow(
-			trackingDb
-				.table("user_watch_state")
-				.find((row) => row.tmdb_id === 136315),
+			trackingDb.table("user_watch_state").find((row) => row.tmdb_id === 136315),
 		)
 		Object.assign(bear, {
 			state: "on_hold",
@@ -1068,20 +1201,14 @@ describe("import and Undo result", () => {
 			_seq_no: 999,
 		})
 		await undoImport("member", preview.id)
-		assert.equal(
-			(await getShowTracking("member", 136315)).state?.state,
-			"on_hold",
-		)
+		assert.equal((await getShowTracking("member", 136315)).state?.state, "on_hold")
 		assert.deepEqual((await getShowTracking("member", 136315)).log, [])
 
 		const result = await getImportResult("member", preview.id)
 		const watches = section(result, "watches_removed")
 		assert.equal(watches.count, 5)
 		assert.deepEqual(
-			watches.rows.map((row) => [
-				row.title?.title,
-				(row.changes[0] as { status: unknown }).status,
-			]),
+			watches.rows.map((row) => [row.title?.title, (row.changes[0] as { status: unknown }).status]),
 			[
 				["Dune: Part Two", null],
 				["Past Lives", null],
@@ -1089,20 +1216,14 @@ describe("import and Undo result", () => {
 			],
 		)
 		assert.deepEqual(
-			section(result, "not_restored").rows.map((row) => [
-				row.title?.title,
-				row.changes,
-			]),
+			section(result, "not_restored").rows.map((row) => [row.title?.title, row.changes]),
 			[
 				["Dune: Part Two", [{ type: "not-restored", list: "want_to_see" }]],
 				["The Bear", [{ type: "not-restored", list: "not_interested" }]],
 			],
 		)
 		assert.deepEqual(
-			section(result, "left").rows.map((row) => [
-				row.title?.title,
-				row.changes,
-			]),
+			section(result, "left").rows.map((row) => [row.title?.title, row.changes]),
 			[["The Bear", [{ type: "left", kind: "show_status" }]]],
 		)
 		assert.equal(result.titles, 3)
@@ -1172,10 +1293,7 @@ describe("import and Undo result", () => {
 		assert.deepEqual(
 			imported.sections.map((s) => [s.key, s.rows.map((row) => row.changes)]),
 			[
-				[
-					"statuses_set",
-					[[{ type: "status-set", status: { from: null, to: "dropped" } }]],
-				],
+				["statuses_set", [[{ type: "status-set", status: { from: null, to: "dropped" } }]]],
 				[
 					"lists_cleared",
 					[
@@ -1218,30 +1336,15 @@ describe("import and Undo result", () => {
 		const db = new ImportDb()
 		const id = await importForUndo(db)
 		db.failWishlistDeleteOnce = true
-		await assert.rejects(
-			() => undoImport("member", id),
-			/injected interruption/,
-		)
+		await assert.rejects(() => undoImport("member", id), /injected interruption/)
 		assert.equal(db.imports[0].status, "failed")
 		await undoImport("member", id)
 		assert.equal(db.imports[0].status, "undone")
 		assert.deepEqual(undoResult(await getImportResult("member", id)), [
-			[
-				"not_restored",
-				[["Anora", [{ type: "not-restored", list: "not_interested" }]]],
-			],
-			[
-				"ratings_removed",
-				[["Dune: Part Two", [{ type: "rating-removed", score: 9 }]]],
-			],
-			[
-				"ratings_restored",
-				[["Arrival", [{ type: "rating-restored", from: 9, to: 7 }]]],
-			],
-			[
-				"want_removed",
-				[["Anora", [{ type: "list-removed", list: "want_to_see" }]]],
-			],
+			["not_restored", [["Anora", [{ type: "not-restored", list: "not_interested" }]]]],
+			["ratings_removed", [["Dune: Part Two", [{ type: "rating-removed", score: 9 }]]]],
+			["ratings_restored", [["Arrival", [{ type: "rating-restored", from: 9, to: 7 }]]]],
+			["want_removed", [["Anora", [{ type: "list-removed", list: "want_to_see" }]]]],
 			["left", [["Shōgun", [{ type: "left", kind: "rating" }]]]],
 		])
 	})
@@ -1255,10 +1358,7 @@ describe("import and Undo result", () => {
 		await undoImport("member", id)
 		const result = await getImportResult("member", id)
 		assert.deepEqual(
-			section(result, "left").rows.map((row) => [
-				row.title?.title,
-				row.changes,
-			]),
+			section(result, "left").rows.map((row) => [row.title?.title, row.changes]),
 			[
 				["Anora", [{ type: "left", kind: "want" }]],
 				["Dune: Part Two", [{ type: "left", kind: "rating" }]],
@@ -1266,9 +1366,7 @@ describe("import and Undo result", () => {
 			],
 		)
 		assert.equal(
-			result.sections.some(
-				(s) => s.key === "ratings_removed" || s.key === "want_removed",
-			),
+			result.sections.some((s) => s.key === "ratings_removed" || s.key === "want_removed"),
 			false,
 		)
 	})
@@ -1293,9 +1391,7 @@ describe("import and Undo result", () => {
 		await confirmImport("member", id, { ...options, kinds: ["rating"] })
 		await waitFor(db, "failed")
 		assert.deepEqual(
-			section(await getImportResult("member", id), "skipped").rows.map(
-				(row) => row.changes,
-			),
+			section(await getImportResult("member", id), "skipped").rows.map((row) => row.changes),
 			[
 				[
 					{
@@ -1321,10 +1417,7 @@ describe("import and Undo result", () => {
 		await undoImport("member", id)
 		const result = await getImportResult("member", id)
 		assert.deepEqual(
-			section(result, "not_restored").rows.map((row) => [
-				row.title?.title,
-				row.changes,
-			]),
+			section(result, "not_restored").rows.map((row) => [row.title?.title, row.changes]),
 			[
 				["Anora", [{ type: "not-restored", list: "not_interested" }]],
 				["Arrival", [{ type: "not-reverted", kind: "rating" }]],
@@ -1341,28 +1434,13 @@ describe("import and Undo result", () => {
 		const id = await importForUndo(db)
 		// Undo puts Arrival's 7 back, then stops before it records that.
 		db.failUndoOutcomeOnce = "reverted"
-		await assert.rejects(
-			() => undoImport("member", id),
-			/injected interruption/,
-		)
+		await assert.rejects(() => undoImport("member", id), /injected interruption/)
 		await undoImport("member", id)
 		assert.deepEqual(undoResult(await getImportResult("member", id)), [
-			[
-				"not_restored",
-				[["Anora", [{ type: "not-restored", list: "not_interested" }]]],
-			],
-			[
-				"ratings_removed",
-				[["Dune: Part Two", [{ type: "rating-removed", score: 9 }]]],
-			],
-			[
-				"ratings_restored",
-				[["Arrival", [{ type: "rating-restored", from: 9, to: 7 }]]],
-			],
-			[
-				"want_removed",
-				[["Anora", [{ type: "list-removed", list: "want_to_see" }]]],
-			],
+			["not_restored", [["Anora", [{ type: "not-restored", list: "not_interested" }]]]],
+			["ratings_removed", [["Dune: Part Two", [{ type: "rating-removed", score: 9 }]]]],
+			["ratings_restored", [["Arrival", [{ type: "rating-restored", from: 9, to: 7 }]]]],
+			["want_removed", [["Anora", [{ type: "list-removed", list: "want_to_see" }]]]],
 			["left", [["Shōgun", [{ type: "left", kind: "rating" }]]]],
 		])
 	})
@@ -1370,10 +1448,7 @@ describe("import and Undo result", () => {
 	it("reads a show status as put back when Undo stopped right after restoring it", async () => {
 		const { db, id } = await importDroppedStatus()
 		db.failUndoOutcomeOnce = "reverted"
-		await assert.rejects(
-			() => undoImport("member", id),
-			/injected interruption/,
-		)
+		await assert.rejects(() => undoImport("member", id), /injected interruption/)
 		await undoImport("member", id)
 		const undone = await getImportResult("member", id)
 		assert.deepEqual(
@@ -1399,9 +1474,7 @@ describe("import and Undo result", () => {
 		const { db, trackingDb, id } = await importDroppedStatus()
 		trackingDb.rows.set(
 			"user_watch_state",
-			trackingDb
-				.table("user_watch_state")
-				.filter((row) => row.tmdb_id !== 1668),
+			trackingDb.table("user_watch_state").filter((row) => row.tmdb_id !== 1668),
 		)
 		await undoImport("member", id)
 		const undone = await getImportResult("member", id)
@@ -1515,9 +1588,7 @@ it("MovieLens combined upload matches only IDs and applies and undoes ratings an
 		Buffer.from(
 			"movie_id,imdb_id,tmdb_id,rating,title\n1,0087884,862,4.5,Toy Story (1995)\n2,,,3,Toy Story (1995)\n",
 		),
-		Buffer.from(
-			'movie_id,imdb_id,tmdb_id,title\n3,87884,999,"Paris, Texas (1984)"\n',
-		),
+		Buffer.from('movie_id,imdb_id,tmdb_id,title\n3,87884,999,"Paris, Texas (1984)"\n'),
 	)
 	assert.equal(preview.counts.new, 2)
 	assert.equal(preview.counts.unmatched, 1)
@@ -1545,9 +1616,7 @@ it("MovieLens combined upload matches only IDs and applies and undoes ratings an
 		"member",
 		"movielens",
 		"ratings.csv",
-		Buffer.from(
-			"movie_id,imdb_id,tmdb_id,rating,title\n1,0114709,862,4.5,Toy Story (1995)\n",
-		),
+		Buffer.from("movie_id,imdb_id,tmdb_id,rating,title\n1,0114709,862,4.5,Toy Story (1995)\n"),
 	)
 	assert.equal(again.counts.new, 1)
 })
@@ -1642,10 +1711,9 @@ it("Kodi episodes resolve through TMDB and TVDB evidence, leave untrusted coordi
 		globalThis,
 		"fetch",
 		async () =>
-			new Response(
-				JSON.stringify({ tv_episode_results: [{ id: 102, show_id: 1668 }] }),
-				{ status: 200 },
-			),
+			new Response(JSON.stringify({ tv_episode_results: [{ id: 102, show_id: 1668 }] }), {
+				status: 200,
+			}),
 	)
 	const episode = (ids: string, number: number) =>
 		`<episodedetails>${ids}<season>4</season><episode>${number}</episode><playcount>3</playcount><lastplayed>2026-10-12</lastplayed></episodedetails>`
@@ -1667,9 +1735,7 @@ it("Kodi episodes resolve through TMDB and TVDB evidence, leave untrusted coordi
 	await waitFor(db, "done")
 	assert.equal((await getImport("member", preview.id)).applied.added, 2)
 	assert.deepEqual(
-		(await getShowTracking("member", 1668)).log
-			.map((x) => x.episode_tmdb_id)
-			.sort(),
+		(await getShowTracking("member", 1668)).log.map((x) => x.episode_tmdb_id).sort(),
 		[101, 102],
 	)
 	await undoImport("member", preview.id)
@@ -1702,9 +1768,10 @@ it("Kodi ratings prefer TMDB then IMDb, keep missing IDs unmatched, and apply an
 	)
 	const preview = await previewImport("member", "kodi", "videodb.xml", file)
 	assert.deepEqual(
-		(await getImportItems("member", preview.id, undefined, 0, 50)).items.map(
-			(x) => [x.outcome, x.tmdbId],
-		),
+		(await getImportItems("member", preview.id, undefined, 0, 50)).items.map((x) => [
+			x.outcome,
+			x.tmdbId,
+		]),
 		[
 			["new", 862],
 			["new", 655],
@@ -1716,10 +1783,7 @@ it("Kodi ratings prefer TMDB then IMDb, keep missing IDs unmatched, and apply an
 	assert.equal((await getImport("member", preview.id)).applied.added, 2)
 	await undoImport("member", preview.id)
 	assert.equal((await getImport("member", preview.id)).status, "undone")
-	assert.equal(
-		(await previewImport("member", "kodi", "videodb.xml", file)).counts.new,
-		2,
-	)
+	assert.equal((await previewImport("member", "kodi", "videodb.xml", file)).counts.new, 2)
 })
 
 it("anime cour progress previews canonical episodes, keeps failed mappings on the receipt, and applies and undoes only its cour", async () => {
@@ -1841,8 +1905,7 @@ it("anime cour progress previews canonical episodes, keeps failed mappings on th
 			.slice(16)
 			.every(
 				(item) =>
-					item.outcome === "unsupported" &&
-					/cour.*rating|cour.*review/i.test(item.reason ?? ""),
+					item.outcome === "unsupported" && /cour.*rating|cour.*review/i.test(item.reason ?? ""),
 			),
 	)
 	assert.deepEqual(
@@ -1850,9 +1913,7 @@ it("anime cour progress previews canonical episodes, keeps failed mappings on th
 		[13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
 	)
 	assert.ok(
-		receipt.items
-			.slice(0, 13)
-			.every((x) => x.watchedAt === null && x.precision === "unknown"),
+		receipt.items.slice(0, 13).every((x) => x.watchedAt === null && x.precision === "unknown"),
 	)
 	assert.match(receipt.items[14].reason ?? "", /does not fit/)
 	await confirmImport("member", preview.id, {
@@ -1874,9 +1935,7 @@ it("show status observations preview, apply without watches, appear in the recei
 	const { previewParsedImport } = await import("./service.server.ts")
 	for (const showStatus of ["watching", "on_hold", "dropped"] as const) {
 		const db = new ImportDb()
-		db.catalog = [
-			{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-		]
+		db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 		setImportDbForTest(db)
 		setCrateClientForTest(new FakeTrackingCrate())
 		setImportEffectsForTest(
@@ -1899,12 +1958,7 @@ it("show status observations preview, apply without watches, appear in the recei
 				},
 			],
 		}
-		const preview = await previewParsedImport(
-			"member",
-			"statuses.json",
-			parsed,
-			"synthetic",
-		)
+		const preview = await previewParsedImport("member", "statuses.json", parsed, "synthetic")
 		assert.equal(preview.kinds.show_status, 1)
 		assert.equal(preview.counts.new, 1)
 		assert.equal((await getShowTracking("member", 1668)).state, null)
@@ -1920,12 +1974,7 @@ it("show status observations preview, apply without watches, appear in the recei
 		const receipt = await getImportItems("member", preview.id, undefined, 0, 50)
 		assert.equal(receipt.items[0].showStatus, showStatus)
 		assert.equal(receipt.items[0].applyState, "added")
-		const repeated = await previewParsedImport(
-			"member",
-			"statuses.json",
-			parsed,
-			"synthetic",
-		)
+		const repeated = await previewParsedImport("member", "statuses.json", parsed, "synthetic")
 		assert.equal(repeated.counts.unchanged, 1)
 		await undoImport("member", preview.id)
 		assert.equal((await getShowTracking("member", 1668)).state, null)
@@ -1937,9 +1986,7 @@ it("Completed without whole-show scope stays unapplied; whole-show completion ma
 	for (const seasonAiring of [false, true])
 		for (const completionScope of [undefined, "part", "show"] as const) {
 			const db = new ImportDb()
-			db.catalog = [
-				{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-			]
+			db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 			const trackingDb = new FakeTrackingCrate()
 			trackingDb.seed("episode", [
 				...(seasonAiring
@@ -1991,10 +2038,7 @@ it("Completed without whole-show scope stays unapplied; whole-show completion ma
 				},
 				"synthetic",
 			)
-			assert.equal(
-				preview.counts.unsupported,
-				completionScope === "show" ? 0 : 1,
-			)
+			assert.equal(preview.counts.unsupported, completionScope === "show" ? 0 : 1)
 			await confirmImport("member", preview.id, {
 				...options,
 				kinds: ["show_status"],
@@ -2012,13 +2056,7 @@ it("Completed without whole-show scope stays unapplied; whole-show completion ma
 			} else {
 				assert.equal(show.state, null)
 				assert.deepEqual(show.log, [])
-				const receipt = await getImportItems(
-					"member",
-					preview.id,
-					undefined,
-					0,
-					50,
-				)
+				const receipt = await getImportItems("member", preview.id, undefined, 0, 50)
 				assert.match(receipt.items[0].reason ?? "", /whole.*show/i)
 			}
 			await undoImport("member", preview.id)
@@ -2031,9 +2069,7 @@ for (const interrupted of [false, true])
 	it(`Plan to watch adds only Want to See, with receipt and ${interrupted ? "resumed" : "normal"} undo`, async () => {
 		const { previewParsedImport } = await import("./service.server.ts")
 		const db = new ImportDb()
-		db.catalog = [
-			{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-		]
+		db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 		setImportDbForTest(db)
 		setCrateClientForTest(new FakeTrackingCrate())
 		setImportEffectsForTest(
@@ -2056,12 +2092,7 @@ for (const interrupted of [false, true])
 				},
 			],
 		}
-		const preview = await previewParsedImport(
-			"member",
-			"statuses.json",
-			parsed,
-			"synthetic",
-		)
+		const preview = await previewParsedImport("member", "statuses.json", parsed, "synthetic")
 		await confirmImport("member", preview.id, {
 			...options,
 			kinds: ["show_status"],
@@ -2069,31 +2100,16 @@ for (const interrupted of [false, true])
 		await waitFor(db, "done")
 		assert.equal((await getImport("member", preview.id)).applied.added, 1)
 		assert.equal((await getShowTracking("member", 1668)).state, null)
-		const again = await previewParsedImport(
-			"member",
-			"statuses.json",
-			parsed,
-			"synthetic",
-		)
+		const again = await previewParsedImport("member", "statuses.json", parsed, "synthetic")
 		assert.equal(again.counts.unchanged, 1)
 		if (interrupted) {
 			db.failWishlistDeleteOnce = true
-			await assert.rejects(
-				undoImport("member", preview.id),
-				/injected interruption/,
-			)
+			await assert.rejects(undoImport("member", preview.id), /injected interruption/)
 		}
 		await undoImport("member", preview.id)
 		assert.equal((await getImport("member", preview.id)).status, "undone")
 		assert.equal(
-			(
-				await previewParsedImport(
-					"member",
-					"statuses.json",
-					parsed,
-					"synthetic",
-				)
-			).counts.new,
+			(await previewParsedImport("member", "statuses.json", parsed, "synthetic")).counts.new,
 			1,
 		)
 	})
@@ -2102,9 +2118,7 @@ it("a member's move after preview wins over a source status, even when the new s
 	const { previewParsedImport } = await import("./service.server.ts")
 	const { applyTrackingEvent } = await import("../tracking.server.ts")
 	const db = new ImportDb()
-	db.catalog = [
-		{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-	]
+	db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 	const trackingDb = new FakeTrackingCrate()
 	trackingDb.seed(
 		"episode",
@@ -2164,9 +2178,7 @@ it("a member's move after preview wins over a source status, even when the new s
 it("conflicting statuses for one show stay unapplied with a reason instead of choosing an arbitrary row", async () => {
 	const { previewParsedImport } = await import("./service.server.ts")
 	const db = new ImportDb()
-	db.catalog = [
-		{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-	]
+	db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 	setImportDbForTest(db)
 	setCrateClientForTest(new FakeTrackingCrate())
 	setImportEffectsForTest(
@@ -2194,9 +2206,7 @@ it("conflicting statuses for one show stay unapplied with a reason instead of ch
 	)
 	assert.equal(preview.counts.invalid, 2)
 	const receipt = await getImportItems("member", preview.id, undefined, 0, 50)
-	assert.ok(
-		receipt.items.every((item) => /multiple.*status/i.test(item.reason ?? "")),
-	)
+	assert.ok(receipt.items.every((item) => /multiple.*status/i.test(item.reason ?? "")))
 	await confirmImport("member", preview.id, {
 		...options,
 		kinds: ["show_status"],
@@ -2208,9 +2218,7 @@ it("conflicting statuses for one show stay unapplied with a reason instead of ch
 it("show statuses reject movies and missing values and respect the selected kinds", async () => {
 	const { previewParsedImport } = await import("./service.server.ts")
 	const db = new ImportDb()
-	db.catalog = [
-		{ tmdb_id: 1668, imdb_id: null, title: "Title", release_year: 1994 },
-	]
+	db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Title", release_year: 1994 }]
 	setImportDbForTest(db)
 	setCrateClientForTest(new FakeTrackingCrate())
 	setImportEffectsForTest(
@@ -2260,9 +2268,7 @@ it("show statuses reject movies and missing values and respect the selected kind
 it("a status receipt resumes after an interrupted write and undo restores the previous status without watches", async () => {
 	const { previewParsedImport } = await import("./service.server.ts")
 	const db = new ImportDb()
-	db.catalog = [
-		{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-	]
+	db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 	const trackingDb = new FakeTrackingCrate()
 	trackingDb.seed("user_watch_state", [
 		{
@@ -2334,9 +2340,7 @@ it("existing On hold, Dropped and Seen decisions remain protected regardless of 
 	const { previewParsedImport } = await import("./service.server.ts")
 	for (const state of ["on_hold", "dropped", "seen"]) {
 		const db = new ImportDb()
-		db.catalog = [
-			{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-		]
+		db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 		const trackingDb = new FakeTrackingCrate()
 		trackingDb.seed("user_watch_state", [
 			{
@@ -2397,9 +2401,7 @@ it("existing On hold, Dropped and Seen decisions remain protected regardless of 
 it("a status is kept when its imported watches finish an already Watching show", async () => {
 	const { previewParsedImport } = await import("./service.server.ts")
 	const db = new ImportDb()
-	db.catalog = [
-		{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-	]
+	db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 	db.episodes = [
 		{
 			show_id: 1668,
@@ -2498,9 +2500,7 @@ describe("imported episode scores mark their episodes watched (#759 follow-up)",
 	})
 	function setup() {
 		const db = new ImportDb()
-		db.catalog = [
-			{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-		]
+		db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 		db.episodes = [1, 2, 3, 4].map((number) => ({
 			show_id: 1668,
 			tmdb_id: 100 + number,
@@ -2621,17 +2621,11 @@ describe("imported episode scores mark their episodes watched (#759 follow-up)",
 			// Watched already: the member's tick only.
 			[103, "single", "unknown", null],
 		])
-		assert.equal(
-			(await getShowTracking("member", 1668)).state?.state,
-			"watching",
-		)
+		assert.equal((await getShowTracking("member", 1668)).state?.state, "watching")
 		await undoImport("member", preview.id)
 		assert.equal((await getImport("member", preview.id)).status, "undone")
 		assert.deepEqual(await logOf(), [[103, "single", "unknown", null]])
-		assert.equal(
-			(await getShowTracking("member", 1668)).state?.state,
-			"watching",
-		)
+		assert.equal((await getShowTracking("member", 1668)).state?.state, "watching")
 		assert.equal(db.episodeScores.length, 0)
 	})
 
@@ -2747,10 +2741,7 @@ describe("imported episode scores mark their episodes watched (#759 follow-up)",
 		})
 		await waitFor(again.db, "done")
 		assert.deepEqual(await logOf(), [[101, "import", "unknown", "this import"]])
-		assert.equal(
-			(await getShowTracking("member", 1668)).state?.state,
-			"on_hold",
-		)
+		assert.equal((await getShowTracking("member", 1668)).state?.state, "on_hold")
 	})
 })
 
@@ -2780,15 +2771,9 @@ it("previews a thousand show statuses with bounded tracking reads and no episode
 				year: 2020,
 				tmdbId: Number(show.tmdb_id),
 				imdbId: null,
-				showStatus: (
-					[
-						"watching",
-						"on_hold",
-						"dropped",
-						"plan_to_watch",
-						"completed",
-					] as const
-				)[i % 5],
+				showStatus: (["watching", "on_hold", "dropped", "plan_to_watch", "completed"] as const)[
+					i % 5
+				],
 				completionScope: "show",
 			})),
 		},
@@ -2799,20 +2784,14 @@ it("previews a thousand show statuses with bounded tracking reads and no episode
 		trackingDb.statements.length <= 5,
 		`${trackingDb.statements.length} tracking statements`,
 	)
-	assert.equal(
-		trackingDb.statements.filter(({ sql }) => sql.includes("FROM episode"))
-			.length,
-		0,
-	)
+	assert.equal(trackingDb.statements.filter(({ sql }) => sql.includes("FROM episode")).length, 0)
 })
 
 it("re-importing Dropped after Resume explains the replacement in this show's preview and receipt", async () => {
 	const { previewParsedImport } = await import("./service.server.ts")
 	const { applyTrackingEvent } = await import("../tracking.server.ts")
 	const db = new ImportDb()
-	db.catalog = [
-		{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-	]
+	db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 	setImportDbForTest(db)
 	const trackingDb = new FakeTrackingCrate()
 	trackingDb.seed(
@@ -2853,12 +2832,7 @@ it("re-importing Dropped after Resume explains the replacement in this show's pr
 		{ type: "watch", season: 1, number: 1 },
 		"first-watch",
 	)
-	const first = await previewParsedImport(
-		"member",
-		"statuses.json",
-		parsed,
-		"same-file",
-	)
+	const first = await previewParsedImport("member", "statuses.json", parsed, "same-file")
 	await confirmImport("member", first.id, {
 		...options,
 		kinds: ["show_status"],
@@ -2870,12 +2844,7 @@ it("re-importing Dropped after Resume explains the replacement in this show's pr
 		{ type: "resume" },
 		"resume-show",
 	)
-	const again = await previewParsedImport(
-		"member",
-		"statuses.json",
-		parsed,
-		"same-file",
-	)
+	const again = await previewParsedImport("member", "statuses.json", parsed, "same-file")
 	const before = await getImportItems("member", again.id, undefined, 0, 50)
 	assert.match(before.items[0].reason ?? "", /Watching.*Dropped/)
 	assert.match(before.items[0].reason ?? "", /resumed.*earlier import/)
@@ -2884,11 +2853,7 @@ it("re-importing Dropped after Resume explains the replacement in this show's pr
 		kinds: ["show_status"],
 	})
 	// Wait for this upload, rather than the first receipt that is already done.
-	for (
-		let i = 0;
-		i < 100 && (await getImport("member", again.id)).status === "running";
-		i++
-	)
+	for (let i = 0; i < 100 && (await getImport("member", again.id)).status === "running"; i++)
 		await new Promise((resolve) => setTimeout(resolve, 5))
 	assert.equal((await getShowTracking("member", 1668)).state?.state, "dropped")
 	const receipt = await getImportItems("member", again.id, undefined, 0, 50)
@@ -2914,9 +2879,7 @@ it("a fetched source uses the shared preview, receipt and undo without a file", 
 	const { previewFetchedImport } = await import("./service.server.ts")
 	const preview = await previewFetchedImport("member", "TMDB account", {
 		source: "tmdb",
-		warnings: [
-			{ kind: "info", message: "Half steps round up: 7.5 becomes 8." },
-		],
+		warnings: [{ kind: "info", message: "Half steps round up: 7.5 becomes 8." }],
 		observations: [
 			{
 				key: "tmdb:rating:movie:862",
@@ -2936,8 +2899,7 @@ it("a fetched source uses the shared preview, receipt and undo without a file", 
 	assert.equal(preview.counts.new, 1)
 	assert.equal(preview.kinds.watch, 0)
 	assert.equal(
-		(await getImportItems("member", preview.id, undefined, 0, 50)).items[0]
-			.addedAt,
+		(await getImportItems("member", preview.id, undefined, 0, 50)).items[0].addedAt,
 		"2020-02-01T12:00:00.000Z",
 	)
 	await assert.rejects(getImport("someone-else", preview.id))
@@ -2962,9 +2924,7 @@ it("TMDB's six fetched lists share kind selection, skipped receipts, repeat prev
 		async () => {},
 	)
 	const { createTmdbClient } = await import("./tmdb-client.server.ts")
-	const { previewFetchedImport, getSkippedCsv } = await import(
-		"./service.server.ts"
-	)
+	const { previewFetchedImport, getSkippedCsv } = await import("./service.server.ts")
 	const client = createTmdbClient({
 		apiKey: "app",
 		sleep: async () => {},
@@ -2977,11 +2937,7 @@ it("TMDB's six fetched lists share kind selection, skipped receipts, repeat prev
 					total_results: 0,
 					results: [],
 				})
-			const id = path.includes("/rated/")
-				? 1
-				: path.includes("/watchlist/")
-					? 2
-					: 3
+			const id = path.includes("/rated/") ? 1 : path.includes("/watchlist/") ? 2 : 3
 			// The seventh list, rated episodes, is empty here; its own tests are below (#759).
 			const results = path.endsWith("rated/tv/episodes")
 				? []
@@ -2992,9 +2948,7 @@ it("TMDB's six fetched lists share kind selection, skipped receipts, repeat prev
 							name: "Synthetic show",
 							rating: 8.5,
 						},
-						...(path.endsWith("rated/movies")
-							? [{ id: 99, title: "Missing title" }]
-							: []),
+						...(path.endsWith("rated/movies") ? [{ id: 99, title: "Missing title" }] : []),
 					]
 			return Response.json({
 				page: 1,
@@ -3005,11 +2959,7 @@ it("TMDB's six fetched lists share kind selection, skipped receipts, repeat prev
 		},
 	})
 	const read = () => client.readAccount("account", "member-token")
-	const preview = await previewFetchedImport(
-		"member",
-		"TMDB account",
-		await read(),
-	)
+	const preview = await previewFetchedImport("member", "TMDB account", await read())
 	assert.deepEqual(preview.kinds, {
 		show_status: 0,
 		rating: 3,
@@ -3027,19 +2977,11 @@ it("TMDB's six fetched lists share kind selection, skipped receipts, repeat prev
 	const receipt = await getImport("member", preview.id)
 	assert.equal(receipt.applied.added, 6)
 	assert.match(await getSkippedCsv("member", preview.id), /Missing title/)
-	const repeat = await previewFetchedImport(
-		"member",
-		"TMDB account",
-		await read(),
-	)
+	const repeat = await previewFetchedImport("member", "TMDB account", await read())
 	assert.equal(repeat.counts.unchanged, 6)
 	await undoImport("member", preview.id)
 	assert.equal((await getImport("member", preview.id)).status, "undone")
-	const afterUndo = await previewFetchedImport(
-		"member",
-		"TMDB account",
-		await read(),
-	)
+	const afterUndo = await previewFetchedImport("member", "TMDB account", await read())
 	assert.equal(afterUndo.counts.new, 6)
 })
 
@@ -3087,17 +3029,11 @@ it("MAL file preview offers the entry score as a part score and applies On hold 
 	const file = Buffer.from(
 		"<myanimelist><myinfo><user_export_type>1</user_export_type></myinfo><anime><series_animedb_id>50602</series_animedb_id><series_title>Spy x Family Part 2</series_title><series_episodes>13</series_episodes><my_watched_episodes>2</my_watched_episodes><my_status>On-Hold</my_status><my_score>8</my_score><my_times_watched>3</my_times_watched></anime></myanimelist>",
 	)
-	const preview = await previewImport(
-		"member",
-		"myanimelist",
-		"animelist.xml",
-		file,
-	)
+	const preview = await previewImport("member", "myanimelist", "animelist.xml", file)
 	// Two watches, the status, and the entry's part score; the member leaves the score out below.
 	assert.equal(preview.counts.new, 4)
 	assert.equal((await getShowTracking("member", 120089)).log.length, 0)
-	const rows = (await getImportItems("member", preview.id, undefined, 0, 50))
-		.items
+	const rows = (await getImportItems("member", preview.id, undefined, 0, 50)).items
 	assert.deepEqual(
 		rows.filter((x) => x.kind === "watch").map((x) => x.episode),
 		[13, 14],
@@ -3113,44 +3049,23 @@ it("MAL file preview offers the entry score as a part score and applies On hold 
 	assert.ok(tracked.log.every((x) => x.watched_at === null))
 	const receipt = await getImport("member", preview.id)
 	assert.equal(receipt.applied.added, 3)
-	assert.match(
-		receipt.warnings.map((w) => w.message).join(" "),
-		/comments and tags/i,
-	)
-	const repeated = await previewImport(
-		"member",
-		"myanimelist",
-		"kitsu-member-anime.xml",
-		file,
-	)
+	assert.match(receipt.warnings.map((w) => w.message).join(" "), /comments and tags/i)
+	const repeated = await previewImport("member", "myanimelist", "kitsu-member-anime.xml", file)
 	// Only the part score is new again: the member left it out of the first import.
 	assert.equal(repeated.counts.new, 1)
-	const repeatedRows = (
-		await getImportItems("member", repeated.id, undefined, 0, 50)
-	).items
+	const repeatedRows = (await getImportItems("member", repeated.id, undefined, 0, 50)).items
 	assert.equal(repeatedRows.find((x) => x.score != null)?.score, 8)
 	await undoImport("member", preview.id)
 	assert.equal((await getImport("member", preview.id)).status, "undone")
 	const undone = await getShowTracking("member", 120089)
 	assert.equal(undone.log.length, 0)
 	assert.ok(!undone.state || undone.state.state === "not_started")
-	const restored = await previewImport(
-		"member",
-		"myanimelist",
-		"animelist.xml",
-		file,
-	)
+	const restored = await previewImport("member", "myanimelist", "animelist.xml", file)
 	assert.equal(restored.counts.new, 4)
 })
 
 it("completed MAL cours date watches only when both complete dates establish one viewing day, and never fill the rest of a show", async () => {
-	for (const [
-		start,
-		finish,
-		watchDates,
-		expected,
-		fileName = "animelist.xml.gz",
-	] of [
+	for (const [start, finish, watchDates, expected, fileName = "animelist.xml.gz"] of [
 		["2022-12-24", "2022-12-24", "preserve", "2022-12-24"],
 		["2022-12-24", "2022-12-24", "unknown", null],
 		["2022-10-01", "2022-12-24", "preserve", null],
@@ -3213,11 +3128,7 @@ it("completed MAL cours date watches only when both complete dates establish one
 		const tracked = await getShowTracking("member", 120089)
 		assert.equal(tracked.log.length, 13)
 		assert.equal(tracked.state?.state, "watching")
-		assert.ok(
-			tracked.log.every(
-				(x) => x.watched_at === (expected ? Date.parse(expected) : null),
-			),
-		)
+		assert.ok(tracked.log.every((x) => x.watched_at === (expected ? Date.parse(expected) : null)))
 		await undoImport("member", preview.id)
 		assert.equal((await getShowTracking("member", 120089)).log.length, 0)
 	}
@@ -3255,22 +3166,15 @@ it("different anime entry scores and statuses for one show stay unapplied instea
 	const file = Buffer.from(
 		`<myanimelist><myinfo><user_export_type>1</user_export_type></myinfo>${[50265, 50602].map((id, i) => `<anime><series_animedb_id>${id}</series_animedb_id><my_status>${i ? "Dropped" : "Watching"}</my_status><my_score>${i ? 9 : 8}</my_score></anime>`).join("")}</myanimelist>`,
 	)
-	const preview = await previewImport(
-		"member",
-		"myanimelist",
-		"kitsu-member-anime.xml",
-		file,
-	)
+	const preview = await previewImport("member", "myanimelist", "kitsu-member-anime.xml", file)
 	assert.equal(preview.counts.invalid, 2)
-	const items = (await getImportItems("member", preview.id, undefined, 0, 50))
-		.items
+	const items = (await getImportItems("member", preview.id, undefined, 0, 50)).items
 	assert.ok(
 		items
 			.filter((x) => x.score != null)
 			.every(
 				(x) =>
-					x.kind === "episode_rating" &&
-					/episode range couldn't be placed/i.test(x.reason || ""),
+					x.kind === "episode_rating" && /episode range couldn't be placed/i.test(x.reason || ""),
 			),
 	)
 	await confirmImport("member", preview.id, {
@@ -3319,35 +3223,16 @@ const courStatuses = (first: string, second: string) =>
 	)
 
 it("identical cour statuses make one show change, keep duplicate rows on the receipt, and undo together", async () => {
-	for (const status of [
-		"Plan to Watch",
-		"Watching",
-		"On-Hold",
-		"Dropped",
-		"Completed",
-	]) {
+	for (const status of ["Plan to Watch", "Watching", "On-Hold", "Dropped", "Completed"]) {
 		const db = setupCourStatuses()
 		const file = courStatuses(status, status)
-		const preview = await previewImport(
-			"member",
-			"myanimelist",
-			"animelist.xml",
-			file,
-		)
+		const preview = await previewImport("member", "myanimelist", "animelist.xml", file)
 		assert.equal(preview.counts.invalid, 0, status)
 		assert.equal(preview.counts.unchanged, 1, status)
 		assert.equal(preview.counts.new, status === "Completed" ? 0 : 1, status)
-		assert.equal(
-			preview.counts.unsupported,
-			status === "Completed" ? 1 : 0,
-			status,
-		)
-		const rows = (await getImportItems("member", preview.id, undefined, 0, 50))
-			.items
-		assert.match(
-			rows.find((x) => x.outcome === "unchanged")?.reason ?? "",
-			/same status.*once/i,
-		)
+		assert.equal(preview.counts.unsupported, status === "Completed" ? 1 : 0, status)
+		const rows = (await getImportItems("member", preview.id, undefined, 0, 50)).items
+		assert.match(rows.find((x) => x.outcome === "unchanged")?.reason ?? "", /same status.*once/i)
 		await confirmImport("member", preview.id, {
 			...options,
 			kinds: ["show_status"],
@@ -3357,20 +3242,10 @@ it("identical cour statuses make one show change, keep duplicate rows on the rec
 			(await getImport("member", preview.id)).applied.added,
 			status === "Completed" ? 0 : 1,
 		)
-		const repeated = await previewImport(
-			"member",
-			"myanimelist",
-			"animelist.xml",
-			file,
-		)
+		const repeated = await previewImport("member", "myanimelist", "animelist.xml", file)
 		assert.equal(repeated.counts.new, 0)
 		await undoImport("member", preview.id)
-		const restored = await previewImport(
-			"member",
-			"myanimelist",
-			"animelist.xml",
-			file,
-		)
+		const restored = await previewImport("member", "myanimelist", "animelist.xml", file)
 		assert.equal(restored.counts.new, status === "Completed" ? 0 : 1)
 	}
 })
@@ -3389,9 +3264,7 @@ it("different cour statuses name every conflicting status, including Completed, 
 				courStatuses(statuses[0], statuses[1]),
 			)
 			assert.equal(preview.counts.invalid, 2)
-			const rows = (
-				await getImportItems("member", preview.id, undefined, 0, 50)
-			).items
+			const rows = (await getImportItems("member", preview.id, undefined, 0, 50)).items
 			for (const row of rows) {
 				assert.match(row.reason || "", /MyAnimeList.*different statuses/)
 				for (const status of pair)
@@ -3443,10 +3316,7 @@ function setupCourParts() {
 	return db
 }
 /** One section of an import result; fails the test when it's missing. */
-function partSection(
-	result: Awaited<ReturnType<typeof getImportResult>>,
-	key: string,
-) {
+function partSection(result: Awaited<ReturnType<typeof getImportResult>>, key: string) {
 	const found = result.sections.find((each) => each.key === key)
 	assert.ok(found, `no ${key} section`)
 	return found
@@ -3457,12 +3327,7 @@ const courParts = Buffer.from(
 
 it("cour scores become part scores with each entry's full episode range, through apply and undo, without rating or marking the show Seen", async () => {
 	const db = setupCourParts()
-	const preview = await previewImport(
-		"member",
-		"myanimelist",
-		"animelist.xml",
-		courParts,
-	)
+	const preview = await previewImport("member", "myanimelist", "animelist.xml", courParts)
 	// One Plan to watch status (the other is its duplicate) and two part scores.
 	assert.equal(preview.counts.new, 3)
 	assert.equal(preview.counts.unsupported, 0)
@@ -3588,8 +3453,7 @@ it("cour scores become part scores with each entry's full episode range, through
 	})
 	assert.equal(check.counts.new, 1)
 	assert.equal(
-		(await getImportItems("member", check.id, undefined, 0, 50)).items[0]
-			.currentScore,
+		(await getImportItems("member", check.id, undefined, 0, 50)).items[0].currentScore,
 		null,
 	)
 	await undoImport("member", preview.id)
@@ -3597,9 +3461,7 @@ it("cour scores become part scores with each entry's full episode range, through
 	assert.equal((await getImport("member", preview.id)).status, "undone")
 	const undone = await getImportResult("member", preview.id)
 	assert.deepEqual(
-		partSection(undone, "episode_ratings_removed").rows[0].changes.map(
-			(change) => change.type,
-		),
+		partSection(undone, "episode_ratings_removed").rows[0].changes.map((change) => change.type),
 		["episode-rating-removed", "episode-rating-removed"],
 	)
 })
@@ -3624,14 +3486,8 @@ it("an imported part score that differs from the member's follows the conflict c
 			_seq_no: 3,
 			_primary_term: 1,
 		})
-		const preview = await previewImport(
-			"member",
-			"myanimelist",
-			"animelist.xml",
-			courParts,
-		)
-		const rows = (await getImportItems("member", preview.id, undefined, 0, 50))
-			.items
+		const preview = await previewImport("member", "myanimelist", "animelist.xml", courParts)
+		const rows = (await getImportItems("member", preview.id, undefined, 0, 50)).items
 		const first = rows.find((row) => row.score === 8)
 		assert.equal(first?.outcome, "conflict")
 		assert.equal(first?.currentScore, 6)
@@ -3642,39 +3498,27 @@ it("an imported part score that differs from the member's follows the conflict c
 			kinds: ["episode_rating"],
 		})
 		await waitFor(db, "done")
-		const stored = () =>
-			db.episodeScores.find((row) => row.score_key === "p:s1e1-12")
+		const stored = () => db.episodeScores.find((row) => row.score_key === "p:s1e1-12")
 		assert.equal(stored()?.score, conflictChoice === "keep" ? 6 : 8)
 		if (conflictChoice === "source") {
 			const result = await getImportResult("member", preview.id)
-			assert.deepEqual(
-				partSection(result, "episode_ratings_added").rows[0].changes[0],
-				{
-					type: "episode-rating-added",
-					part: "S1 E1–12 (Spy x Family)",
-					score: 8,
-					from: 6,
-				},
-			)
+			assert.deepEqual(partSection(result, "episode_ratings_added").rows[0].changes[0], {
+				type: "episode-rating-added",
+				part: "S1 E1–12 (Spy x Family)",
+				score: 8,
+				from: 6,
+			})
 		}
 		await undoImport("member", preview.id)
 		assert.equal(stored()?.score, 6)
-		assert.equal(
-			new Date(String(stored()?.created_at)).toISOString(),
-			earlier.toISOString(),
-		)
+		assert.equal(new Date(String(stored()?.created_at)).toISOString(), earlier.toISOString())
 		assert.equal(db.episodeScores.length, 1)
 	}
 })
 
 it("Undo leaves an imported part score the member changed after the import", async () => {
 	const db = setupCourParts()
-	const preview = await previewImport(
-		"member",
-		"myanimelist",
-		"animelist.xml",
-		courParts,
-	)
+	const preview = await previewImport("member", "myanimelist", "animelist.xml", courParts)
 	await confirmImport("member", preview.id, {
 		...options,
 		kinds: ["episode_rating"],
@@ -3701,15 +3545,10 @@ it("Undo leaves an imported part score the member changed after the import", asy
 it("before the season and episode score table exists, previews keep those scores as not imported yet", async () => {
 	const db = setupCourParts()
 	db.episodeScoreTableMissing = true
-	const preview = await previewImport(
-		"member",
-		"myanimelist",
-		"animelist.xml",
-		courParts,
+	const preview = await previewImport("member", "myanimelist", "animelist.xml", courParts)
+	const scores = (await getImportItems("member", preview.id, undefined, 0, 50)).items.filter(
+		(row) => row.kind === "episode_rating",
 	)
-	const scores = (
-		await getImportItems("member", preview.id, undefined, 0, 50)
-	).items.filter((row) => row.kind === "episode_rating")
 	assert.equal(scores.length, 2)
 	assert.ok(
 		scores.every(
@@ -3728,31 +3567,19 @@ it("before the season and episode score table exists, previews keep those scores
 })
 
 it("unresolved cour scores keep their facts and a reason without inventing episode ranges", async () => {
-	for (const situation of [
-		"unknown-total",
-		"missing-catalog",
-		"missing-snapshot",
-	] as const) {
+	for (const situation of ["unknown-total", "missing-catalog", "missing-snapshot"] as const) {
 		const db = setupCourStatuses()
 		if (situation === "missing-snapshot") db.animeSnapshot = null
 		const file = Buffer.from(
 			`<myanimelist><myinfo><user_export_type>1</user_export_type></myinfo><anime><series_animedb_id>50265</series_animedb_id><series_episodes>${situation === "unknown-total" ? 0 : 12}</series_episodes><my_status>Plan to Watch</my_status><my_score>8</my_score></anime></myanimelist>`,
 		)
-		const preview = await previewImport(
-			"member",
-			"myanimelist",
-			"animelist.xml",
-			file,
+		const preview = await previewImport("member", "myanimelist", "animelist.xml", file)
+		const score = (await getImportItems("member", preview.id, undefined, 0, 50)).items.find(
+			(row) => row.score === 8,
 		)
-		const score = (
-			await getImportItems("member", preview.id, undefined, 0, 50)
-		).items.find((row) => row.score === 8)
 		assert.ok(score)
 		assert.equal(score.animeEntry?.id, 50265)
-		assert.equal(
-			score.outcome,
-			situation === "missing-snapshot" ? "unmatched" : "unsupported",
-		)
+		assert.equal(score.outcome, situation === "missing-snapshot" ? "unmatched" : "unsupported")
 		assert.equal(score.animeScorePlacement?.ranges, null)
 		assert.equal(score.scoreRanges, undefined)
 		assert.ok(score.animeScorePlacement?.reason)
@@ -3912,9 +3739,7 @@ it("an explicit Wishlist wish can coexist with a prior watch and Undo preserves 
 
 function wishlistShowFixture(state: string) {
 	const db = new ImportDb()
-	db.catalog = [
-		{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 },
-	]
+	db.catalog = [{ tmdb_id: 1668, imdb_id: null, title: "Friends", release_year: 1994 }]
 	const trackingDb = new FakeTrackingCrate()
 	const seedState = (next: string) => {
 		trackingDb.table("user_watch_state").length = 0
@@ -4140,11 +3965,7 @@ it("Seen movies stay off Wishlist by default and an existing rewatch wish never 
 		await waitFor(db, "done")
 		assert.equal(db.wishlist.length, conflictChoice === "source" ? 1 : 0)
 		if (conflictChoice === "source") {
-			const repeat = await previewParsedImport(
-				"member",
-				"wishlist.json",
-				parsed,
-			)
+			const repeat = await previewParsedImport("member", "wishlist.json", parsed)
 			assert.equal(repeat.counts.unchanged, 1)
 			assert.equal(repeat.counts.conflict, 0)
 			const rows = await getImportItems("member", repeat.id, undefined, 0, 50)
@@ -4249,9 +4070,7 @@ it("Trakt season and episode ratings import as season and episode scores, never 
 	assert.equal(preview.kinds.rating, 0)
 	assert.equal(preview.counts.new, 3)
 	assert.equal(preview.counts.unmatched, 1)
-	const missing = (
-		await getImportItems("member", preview.id, "unmatched", 0, 50)
-	).items[0]
+	const missing = (await getImportItems("member", preview.id, "unmatched", 0, 50)).items[0]
 	assert.equal(missing.season, 9)
 	assert.match(missing.reason ?? "", /isn't in the show's episode list/)
 	await confirmImport("member", preview.id, {
@@ -4387,28 +4206,18 @@ describe("import posters", () => {
 			poster_path: tmdbId === 10 ? null : `/${tmdbId}.jpg`,
 		}))
 		setImportDbForTest(db)
-		await assert.rejects(
-			() => getImportPosters("someone-else", id, undefined, 24),
-			/couldn't find/,
-		)
+		await assert.rejects(() => getImportPosters("someone-else", id, undefined, 24), /couldn't find/)
+		assert.deepEqual((await getImportPosters("member", id, undefined, 24)).posters, [
+			{ key: "movie:8", title: "Catalog 8", posterPath: "/8.jpg" },
+			{ key: "movie:9", title: "Catalog 9", posterPath: "/9.jpg" },
+			{ key: "movie:7", title: "Catalog 7", posterPath: "/7.jpg" },
+		])
 		assert.deepEqual(
-			(await getImportPosters("member", id, undefined, 24)).posters,
-			[
-				{ key: "movie:8", title: "Catalog 8", posterPath: "/8.jpg" },
-				{ key: "movie:9", title: "Catalog 9", posterPath: "/9.jpg" },
-				{ key: "movie:7", title: "Catalog 7", posterPath: "/7.jpg" },
-			],
-		)
-		assert.deepEqual(
-			(await getImportPosters("member", id, "conflict", 24)).posters.map(
-				(poster) => poster.key,
-			),
+			(await getImportPosters("member", id, "conflict", 24)).posters.map((poster) => poster.key),
 			["movie:9"],
 		)
 		assert.deepEqual(
-			(await getImportPosters("member", id, undefined, 1)).posters.map(
-				(poster) => poster.key,
-			),
+			(await getImportPosters("member", id, undefined, 1)).posters.map((poster) => poster.key),
 			["movie:8"],
 		)
 	})

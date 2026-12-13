@@ -1,11 +1,7 @@
 // One import, drawn by where it is in its life: Choose and the questions while it's a preview, the progress strip
 // while it runs or after it stopped, and the Done step once it finished or was undone.
 import { useRef, useState } from "react"
-import {
-	IMPORT_SOURCE_UPLOAD,
-	type ImportOptions,
-	type ImportSummary,
-} from "~/domain/imports"
+import { IMPORT_SOURCE_UPLOAD, type ImportOptions, type ImportSummary } from "~/domain/imports"
 import { Spinner } from "~/ui/wait/Spinner"
 import { ImportDone, type LeftToDecide } from "./ImportDone"
 import { useImportPosters } from "./ImportFlowData"
@@ -23,10 +19,7 @@ import {
 	useSourceImport,
 	useUndoSourceImport,
 } from "./SourceImportHooks"
-import type {
-	PreviewUpdate,
-	SourceImportChoices,
-} from "./SourceImportPreviewModel"
+import type { PreviewUpdate, SourceImportChoices } from "./SourceImportPreviewModel"
 import { sourceName, sourceThing } from "./import-flow-model"
 import { liveQuestions } from "./import-questions-model"
 import { errorBox, secondaryButton, textLink } from "./shared"
@@ -40,6 +33,7 @@ const FALLBACK_OPTIONS: ImportOptions = {
 		"want",
 		"favorite",
 		"review",
+		"comment",
 		"show_status",
 	],
 	conflictChoice: "keep",
@@ -71,19 +65,14 @@ export function SourceImportCurrent({
 	useRefreshAfterSourceImport(summary)
 	// Done speaks of an import as just done when the member watched it run here.
 	const watched = useRef(false)
-	if (summary?.status === "running" || summary?.status === "preview")
-		watched.current = true
+	if (summary?.status === "running" || summary?.status === "preview") watched.current = true
 	// The member pressed Import here: questions held while it runs come right away.
 	const startedHere = useRef(false)
 	if (!summary)
 		return query.isError ? (
 			<div className="space-y-3" aria-live="assertive">
 				<p className={errorBox}>{query.error.message}</p>
-				<button
-					type="button"
-					className={secondaryButton}
-					onClick={() => query.refetch()}
-				>
+				<button type="button" className={secondaryButton} onClick={() => query.refetch()}>
 					Try again
 				</button>
 			</div>
@@ -115,9 +104,7 @@ export function SourceImportCurrent({
 			/>
 		)
 	const resume = () =>
-		summary.operation === "undo"
-			? undo.mutate()
-			: confirm.mutate(resumeOptions(summary.options))
+		summary.operation === "undo" ? undo.mutate() : confirm.mutate(resumeOptions(summary.options))
 	const run = (extras?: RunExtras) => {
 		const action = summary.operation === "undo" ? undo : confirm
 		return (
@@ -163,11 +150,7 @@ export function SourceImportCurrent({
 		</ImportDone>
 	)
 	// Questions held while it runs, from an import confirmed with `ask`. Undo has none.
-	if (
-		summary.options?.ask?.length &&
-		summary.operation !== "undo" &&
-		summary.status !== "undone"
-	)
+	if (summary.options?.ask?.length && summary.operation !== "undo" && summary.status !== "undone")
 		return (
 			<ImportWithQuestions
 				api="/api/imports"
@@ -203,8 +186,7 @@ function resumeOptions(options: ImportOptions | null): ImportOptions {
 /** What Undo does for this source, asked before it runs. */
 export function undoQuestion(summary: ImportSummary) {
 	const watcharrWatches =
-		summary.source === "wishlist" &&
-		(summary.kinds.watch > 0 || summary.kinds.show_status > 0)
+		summary.source === "wishlist" && (summary.kinds.watch > 0 || summary.kinds.show_status > 0)
 	return summary.source === "plex" && summary.kinds.watch > 0
 		? "Undo this import? GoodWatch removes watches this import added and restores earlier scores and show statuses. Choices cleared by watches are restored when no newer watch or choice remains. Later ratings, statuses and list choices stay protected. Undo of Want to See does not restore earlier Not interested choices."
 		: watcharrWatches
@@ -242,9 +224,7 @@ function SourceDoneNotes({ summary }: { summary: ImportSummary }) {
 					onToggle={setListsOpen}
 				>
 					<ul className="divide-y divide-slate-800 rounded-lg border border-slate-700">
-						{ENTRY_OUTCOMES.filter(
-							(outcome) => summary.counts[outcome] > 0,
-						).map((outcome) => (
+						{ENTRY_OUTCOMES.filter((outcome) => summary.counts[outcome] > 0).map((outcome) => (
 							<SourceOutcomeRow
 								key={outcome}
 								importId={summary.id}
@@ -258,12 +238,7 @@ function SourceDoneNotes({ summary }: { summary: ImportSummary }) {
 			{credits.map((credit) => (
 				<p key={credit.url} className="text-sm text-gray-400">
 					{credit.purpose} courtesy of{" "}
-					<a
-						href={credit.url}
-						target="_blank"
-						rel="noopener noreferrer"
-						className={textLink}
-					>
+					<a href={credit.url} target="_blank" rel="noopener noreferrer" className={textLink}>
 						{credit.name}
 					</a>
 					.
@@ -271,9 +246,7 @@ function SourceDoneNotes({ summary }: { summary: ImportSummary }) {
 			))}
 			<ImportNotes
 				warnings={summary.warnings}
-				title={
-					summary.source === "wishlist" ? "About this file" : "Export notes"
-				}
+				title={summary.source === "wishlist" ? "About this file" : "Export notes"}
 			/>
 		</div>
 	)

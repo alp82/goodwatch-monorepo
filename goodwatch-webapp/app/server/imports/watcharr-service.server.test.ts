@@ -1,35 +1,35 @@
 import "../tracking-loader.test-support.ts"
 import assert from "node:assert/strict"
 import { readFileSync, writeFileSync } from "node:fs"
-import { afterEach, it } from "node:test"
+import { afterEach, beforeEach, it } from "node:test"
 import { FakeTrackingCrate } from "../tracking-fake-crate.ts"
 import { ImportDb } from "./import-db.test-support.ts"
+import { memoryImportTalk } from "./import-talk.test-support.ts"
 
 process.env.REDIS_HOST = ""
 process.env.TASTE_REDIS_URL = ""
 const { setCrateClientForTest } = await import("../../utils/crate.ts")
 const { holdTasteRebuildsForTest } = await import("../taste/member.server.ts")
 holdTasteRebuildsForTest()
-const {
-	previewImport,
-	getImportItems,
-	confirmImport,
-	getImport,
-	undoImport,
-	getImportResult,
-} = await import("./service.server.ts")
+const { previewImport, getImportItems, confirmImport, getImport, undoImport, getImportResult } =
+	await import("./service.server.ts")
 const { setImportDbForTest } = await import("./store.server.ts")
-const { setImportEffectsForTest } = await import("./apply.server.ts")
+const { setImportEffectsForTest, setImportTalkForTest } = await import("./apply.server.ts")
 const { clearResultCacheForTest } = await import("./result-catalog.server.ts")
-const fixture = readFileSync(
-	new URL("./fixtures/watcharr-library-synthetic.json", import.meta.url),
-)
+const fixture = readFileSync(new URL("./fixtures/watcharr-library-synthetic.json", import.meta.url))
 
+// Watcharr thoughts are reviews: they wait in an in-memory Talk, never the live store.
+let talk = memoryImportTalk()
+beforeEach(() => {
+	talk = memoryImportTalk()
+	setImportTalkForTest(talk.talk)
+})
 afterEach(() => {
 	clearResultCacheForTest()
 	setCrateClientForTest(null)
 	setImportDbForTest()
 	setImportEffectsForTest()
+	setImportTalkForTest()
 })
 function setup() {
 	const db = new ImportDb()
@@ -81,19 +81,12 @@ async function finished(id: string) {
 
 it("previews, confirms, reimports and undoes a complete Watcharr library without losing dates or multiplying snapshots", async () => {
 	const { db, tracking } = setup()
-	const preview = await previewImport(
-		"member",
-		"wishlist",
-		"watcharr-export.json",
-		fixture,
-	)
+	const preview = await previewImport("member", "wishlist", "watcharr-export.json", fixture)
 	const rows = await getImportItems("member", preview.id, undefined, 0, 200)
 	assert.equal(preview.counts.invalid, 0)
 	assert.equal(preview.counts.unmatched, 0)
 	assert.equal(
-		rows.items.filter(
-			(i) => i.tmdbId === 9005 && i.kind === "watch" && i.outcome === "new",
-		).length,
+		rows.items.filter((i) => i.tmdbId === 9005 && i.kind === "watch" && i.outcome === "new").length,
 		5,
 	)
 	assert.equal(preview.kinds.rating, 2)
@@ -115,19 +108,15 @@ it("previews, confirms, reimports and undoes a complete Watcharr library without
 	const done = await finished(preview.id)
 	assert.equal(done.status, "done")
 	assert.equal(done.applied.failed, 0)
-	const movieWatches = tracking
-		.table("user_watch_log")
-		.filter((w) => w.tmdb_id === 9002)
+	// The thoughts wait in Talk as a pending review from Watcharr; nothing is published.
+	assert.deepEqual(
+		[...talk.reviews.values()].map((r) => [r.tmdbId, r.state, r.source]),
+		[[9002, "pending", "watcharr"]],
+	)
+	const movieWatches = tracking.table("user_watch_log").filter((w) => w.tmdb_id === 9002)
 	assert.equal(movieWatches.length, 2)
-	assert.ok(
-		movieWatches.every(
-			(w) => w.watched_at === Date.parse("2020-05-04T20:30:00+02:00"),
-		),
-	)
-	assert.equal(
-		tracking.table("user_watch_log").filter((w) => w.tmdb_id === 9005).length,
-		5,
-	)
+	assert.ok(movieWatches.every((w) => w.watched_at === Date.parse("2020-05-04T20:30:00+02:00")))
+	assert.equal(tracking.table("user_watch_log").filter((w) => w.tmdb_id === 9005).length, 5)
 	assert.equal(db.scores.find((s) => s.tmdb_id === 9002)?.score, 9)
 	assert.equal(
 		db.scores.find((s) => s.tmdb_id === 9002)?.review,
@@ -147,12 +136,7 @@ it("previews, confirms, reimports and undoes a complete Watcharr library without
 		],
 	)
 	const count = tracking.table("user_watch_log").length
-	const repeated = await previewImport(
-		"member",
-		"wishlist",
-		"again.json",
-		fixture,
-	)
+	const repeated = await previewImport("member", "wishlist", "again.json", fixture)
 	assert.ok(
 		(await getImportItems("member", repeated.id, undefined, 0, 200)).items
 			.filter((i) => i.kind === "watch")
@@ -168,9 +152,7 @@ it("previews, confirms, reimports and undoes a complete Watcharr library without
 	await undoImport("member", preview.id)
 	assert.equal((await getImport("member", preview.id)).status, "undone")
 	assert.equal(tracking.table("user_watch_log").length, 0)
-	assert.ok(
-		tracking.table("user_watch_state").every((s) => s.state === "not_started"),
-	)
+	assert.ok(tracking.table("user_watch_state").every((s) => s.state === "not_started"))
 	assert.equal(db.scores.length, 0)
 	assert.equal(db.wishlist.length, 0)
 })
@@ -202,12 +184,7 @@ it("keeps Watcharr rewatch consent independent from rating and review conflicts 
 			)
 			assert.equal(preview.wishlistRewatchChoiceCount, 1)
 			const options = {
-				kinds: ["want", "watch", "rating", "review"] as (
-					| "want"
-					| "watch"
-					| "rating"
-					| "review"
-				)[],
+				kinds: ["want", "watch", "rating", "review"] as ("want" | "watch" | "rating" | "review")[],
 				conflictChoice,
 				wishlistRewatch,
 				watchDates: "preserve" as const,
@@ -218,24 +195,13 @@ it("keeps Watcharr rewatch consent independent from rating and review conflicts 
 				(await getImport("member", preview.id)).options?.wishlistRewatch,
 				wishlistRewatch,
 			)
-			assert.equal(
-				tracking.table("user_watch_log").filter((w) => w.origin === "import")
-					.length,
-				2,
-			)
+			assert.equal(tracking.table("user_watch_log").filter((w) => w.origin === "import").length, 2)
 			assert.equal(db.wishlist.length, wishlistRewatch ? 1 : 0)
 			assert.equal(db.scores[0].score, conflictChoice === "keep" ? 4 : 9)
-			assert.equal(
-				db.scores[0].review,
-				conflictChoice === "keep" ? "My review" : source.thoughts,
-			)
+			assert.equal(db.scores[0].review, conflictChoice === "keep" ? "My review" : source.thoughts)
 			await undoImport("member", preview.id)
 			assert.equal(db.wishlist.length, 0)
-			assert.equal(
-				tracking.table("user_watch_log").filter((w) => w.origin === "import")
-					.length,
-				0,
-			)
+			assert.equal(tracking.table("user_watch_log").filter((w) => w.origin === "import").length, 0)
 			assert.equal(db.scores[0].score, 4)
 			assert.equal(db.scores[0].review, "My review")
 		}
@@ -244,9 +210,7 @@ it("keeps Watcharr rewatch consent independent from rating and review conflicts 
 it("expands a whole-show play at its recorded bulk date and honors the explicit unknown-date choice", async () => {
 	for (const watchDates of ["preserve", "unknown"] as const) {
 		const { tracking } = setup()
-		const source = JSON.parse(fixture.toString()).find(
-			(row: { id: number }) => row.id === 8,
-		)
+		const source = JSON.parse(fixture.toString()).find((row: { id: number }) => row.id === 8)
 		source.activity = [
 			{
 				id: 800,
@@ -283,9 +247,7 @@ it("expands a whole-show play at its recorded bulk date and honors the explicit 
 			watches.every(
 				(w) =>
 					w.watched_at ===
-					(watchDates === "preserve"
-						? Date.parse("2020-02-01T12:34:56+01:00")
-						: null),
+					(watchDates === "preserve" ? Date.parse("2020-02-01T12:34:56+01:00") : null),
 			),
 		)
 		await undoImport("member", preview.id)
@@ -295,9 +257,7 @@ it("expands a whole-show play at its recorded bulk date and honors the explicit 
 
 it("uses whole-show Finished activity only for episodes without a source or existing GoodWatch watch", async () => {
 	const { tracking } = setup()
-	const source = JSON.parse(fixture.toString()).find(
-		(row: { id: number }) => row.id === 8,
-	)
+	const source = JSON.parse(fixture.toString()).find((row: { id: number }) => row.id === 8)
 	source.activity = [
 		{
 			id: 800,
@@ -349,15 +309,12 @@ it("uses whole-show Finished activity only for episodes without a source or exis
 	assert.equal((await finished(preview.id)).status, "done")
 	const watches = tracking.table("user_watch_log")
 	assert.equal(watches.length, 4)
-	assert.deepEqual(
-		watches.map((w) => [w.episode_tmdb_id, w.watched_at]).sort(),
-		[
-			[900811, Date.parse("2020-01-01T00:00:00Z")],
-			[900812, Date.parse("2020-02-02T00:00:00Z")],
-			[900821, Date.parse("2021-01-01T00:00:00Z")],
-			[900822, Date.parse("2021-01-01T00:00:00Z")],
-		],
-	)
+	assert.deepEqual(watches.map((w) => [w.episode_tmdb_id, w.watched_at]).sort(), [
+		[900811, Date.parse("2020-01-01T00:00:00Z")],
+		[900812, Date.parse("2020-02-02T00:00:00Z")],
+		[900821, Date.parse("2021-01-01T00:00:00Z")],
+		[900822, Date.parse("2021-01-01T00:00:00Z")],
+	])
 	await undoImport("member", preview.id)
 	assert.deepEqual(
 		tracking.table("user_watch_log").map((w) => w.watch_id),
@@ -430,9 +387,7 @@ it("Watcharr Undo preserves newer list choices and does not restore intentions o
 		})
 		assert.equal((await finished(preview.id)).status, "done")
 		if (edit === "same-list")
-			tracking.seed("user_not_interested", [
-				{ ...old, created_at: 2, updated_at: 2 },
-			])
+			tracking.seed("user_not_interested", [{ ...old, created_at: 2, updated_at: 2 }])
 		if (edit === "opposite-list")
 			tracking.seed("user_wishlist", [{ ...old, created_at: 2, updated_at: 2 }])
 		if (edit === "new-watch")
@@ -456,14 +411,9 @@ it("Watcharr Undo preserves newer list choices and does not restore intentions o
 				},
 			])
 		await undoImport("member", preview.id)
-		assert.equal(
-			tracking.table("user_not_interested").length,
-			edit === "same-list" ? 1 : 0,
-		)
-		if (edit === "same-list")
-			assert.equal(tracking.table("user_not_interested")[0].updated_at, 2)
-		if (edit === "opposite-list")
-			assert.equal(tracking.table("user_wishlist")[0].updated_at, 2)
+		assert.equal(tracking.table("user_not_interested").length, edit === "same-list" ? 1 : 0)
+		if (edit === "same-list") assert.equal(tracking.table("user_not_interested")[0].updated_at, 2)
+		if (edit === "opposite-list") assert.equal(tracking.table("user_wishlist")[0].updated_at, 2)
 		if (edit === "new-watch")
 			assert.deepEqual(
 				tracking.table("user_watch_log").map((w) => w.watch_id),
@@ -475,9 +425,7 @@ it("Watcharr Undo preserves newer list choices and does not restore intentions o
 it("prefers dated fillers and chooses the earliest completion independently of activity order", async () => {
 	for (const reverse of [false, true]) {
 		const { tracking } = setup()
-		const source = JSON.parse(fixture.toString()).find(
-			(row: { id: number }) => row.id === 8,
-		)
+		const source = JSON.parse(fixture.toString()).find((row: { id: number }) => row.id === 8)
 		source.watchedEpisodes = [
 			{
 				id: 1,
@@ -523,9 +471,7 @@ it("prefers dated fillers and chooses the earliest completion independently of a
 
 it("Watcharr status-only Undo also preserves a newer opposite list choice", async () => {
 	const { tracking } = setup()
-	const source = JSON.parse(fixture.toString()).find(
-		(row: { id: number }) => row.id === 6,
-	)
+	const source = JSON.parse(fixture.toString()).find((row: { id: number }) => row.id === 6)
 	const title = {
 		user_id: "member",
 		tmdb_id: 9006,
@@ -559,9 +505,7 @@ it("preserves the recorded whole-show finish date for both episodes when S1E1 ha
 	)
 	tracking.table("episode").splice(0)
 	tracking.seed("episode", db.episodes)
-	const source = JSON.parse(fixture.toString()).find(
-		(row: { id: number }) => row.id === 8,
-	)
+	const source = JSON.parse(fixture.toString()).find((row: { id: number }) => row.id === 8)
 	source.activity = [
 		{
 			id: 800,

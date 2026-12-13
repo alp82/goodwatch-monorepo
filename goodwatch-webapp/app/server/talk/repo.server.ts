@@ -180,11 +180,11 @@ export const repo = {
 		await resetUserDataCache({ user_id: userId }).catch(() => {})
 	},
 
-	/** The member's own words in the last 24 hours, for the repeats rule. */
+	/** The member's own words in the last 24 hours, for the repeats rule. Imported comments count once published. */
 	async recentTexts(userId: string, since: number) {
 		const [posts, reviews] = await Promise.all([
 			query<{ id: string; body: string }>(
-				"SELECT id, body FROM doc.talk_post WHERE user_id = ? AND created_at >= ? AND deleted_at IS NULL LIMIT 200",
+				"SELECT id, body FROM doc.talk_post WHERE user_id = ? AND created_at >= ? AND deleted_at IS NULL AND state NOT IN ('pending', 'private') LIMIT 200",
 				args([userId, new Date(since)]),
 			),
 			query<{ media_type: MediaType; tmdb_id: number; body: string }>(
@@ -374,6 +374,31 @@ export const repo = {
 			`SELECT ${REVIEW_COLUMNS}, s.review, s.score FROM doc.talk_review r JOIN doc.user_score s ON s.user_id = r.user_id AND s.media_type = r.media_type AND s.tmdb_id = r.tmdb_id WHERE r.user_id = ? AND r.state = 'pending' AND r.deleted_at IS NULL LIMIT 5000`,
 			[userId],
 		)
+	},
+
+	/** The member's imported comments still waiting for Publish or Keep private (Q96). */
+	async pendingPosts(userId: string) {
+		return query<PostRow>(
+			`SELECT ${POST_COLUMNS} FROM doc.talk_post WHERE user_id = ? AND state = 'pending' AND deleted_at IS NULL LIMIT 5000`,
+			[userId],
+		)
+	},
+
+	/** Whether an import already brought these words to this place, deleted or not: a second import doesn't double them. */
+	async importedPostExists(row: PostRow) {
+		const episode = row.episode_tmdb_id == null ? "IS NULL" : "= ?"
+		const rows = await query<{ n: number }>(
+			`SELECT count(*) AS n FROM doc.talk_post WHERE user_id = ? AND source = ? AND media_type = ? AND tmdb_id = ? AND episode_tmdb_id ${episode} AND parent IS NULL AND body = ?`,
+			args([
+				row.user_id,
+				row.source,
+				row.media_type,
+				row.tmdb_id,
+				...(row.episode_tmdb_id == null ? [] : [row.episode_tmdb_id]),
+				row.body,
+			]),
+		)
+		return Number(rows[0]?.n ?? 0) > 0
 	},
 
 	/** Account deletion (spec, section 2). */

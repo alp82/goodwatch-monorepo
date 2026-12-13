@@ -13,9 +13,11 @@ import {
 } from "~/domain/talk"
 import {
 	type Author,
+	type PendingImport,
 	type RawPost,
 	type Stream,
 	buildStream,
+	pendingHere,
 	previewCards,
 } from "~/domain/talk-stream"
 import { hiddenFrom } from "~/server/community/block.server"
@@ -50,19 +52,21 @@ type PostDb = {
 	check_result: { why?: string } | null
 }
 
+// Pending imported comments go to the publish prompt, not the stream; private ones show to their member only.
 const POSTS = `SELECT id, user_id, parent, body, spoiler, state, deleted_at, created_at, edited_at, list_id, episode_tmdb_id, hidden_by, source, written_at, check_result FROM doc.talk_post`
+const NOT_PENDING = "AND state <> 'pending'"
 
 async function placeRows(place: TalkPlace) {
 	const posts =
 		"listId" in place
-			? await query<PostDb>(`${POSTS} WHERE list_id = ? LIMIT 20000`, [place.listId])
+			? await query<PostDb>(`${POSTS} WHERE list_id = ? ${NOT_PENDING} LIMIT 20000`, [place.listId])
 			: place.episodeTmdbId
 				? await query<PostDb>(
-						`${POSTS} WHERE media_type = ? AND tmdb_id = ? AND episode_tmdb_id = ? LIMIT 20000`,
+						`${POSTS} WHERE media_type = ? AND tmdb_id = ? AND episode_tmdb_id = ? ${NOT_PENDING} LIMIT 20000`,
 						[place.mediaType, place.tmdbId, place.episodeTmdbId],
 					)
 				: await query<PostDb>(
-						`${POSTS} WHERE media_type = ? AND tmdb_id = ? AND episode_tmdb_id IS NULL AND list_id IS NULL LIMIT 20000`,
+						`${POSTS} WHERE media_type = ? AND tmdb_id = ? AND episode_tmdb_id IS NULL AND list_id IS NULL ${NOT_PENDING} LIMIT 20000`,
 						[place.mediaType, place.tmdbId],
 					)
 	// Reviews belong to the title as a whole. Pending and private ones go to the publish prompt, not the stream.
@@ -211,15 +215,8 @@ export type MemberStream = Stream & {
 	sort: Sort
 	/** An episode discussion the reader hasn't watched, with posts in it: the whole thing waits behind the gate. */
 	gate: { count: number } | null
-	/** The reader's imported reviews here that wait for Publish or Keep private (Q96). */
-	pending: {
-		target: string
-		score: number | null
-		text: string
-		source: string
-		writtenAt: number | null
-		why: string | null
-	}[]
+	/** The reader's imported reviews and comments here that wait for Publish or Keep private (Q96). */
+	pending: PendingImport[]
 	/** Shows: the seasons, and one season's episodes as chips with the count of their talk (the dots). */
 	seasons: number[]
 	season: number | null
@@ -285,19 +282,7 @@ export async function memberStream(input: {
 	})
 	const isEpisode = !("listId" in place) && Boolean(place.episodeTmdbId)
 	const gated = isEpisode && !watched && !input.anyway && stream.total > 0
-	const pending =
-		readerId && !("listId" in place) && !place.episodeTmdbId
-			? (await repo.pendingReviews(readerId))
-					.filter((r) => r.media_type === place.mediaType && r.tmdb_id === place.tmdbId && r.review)
-					.map((r) => ({
-						target: reviewTarget(r.user_id, r.media_type, r.tmdb_id),
-						score: r.score,
-						text: r.review!,
-						source: r.source,
-						writtenAt: r.written_at == null ? null : Number(r.written_at),
-						why: (r.check_result as { why?: string } | null)?.why ?? null,
-					}))
-			: []
+	const pending = readerId && !("listId" in place) ? await pendingImports(readerId, place) : []
 	const chips =
 		!("listId" in place) && place.mediaType === "show"
 			? await episodeChips(place.tmdbId, input.season ?? null, place.episodeTmdbId ?? null, reader)
@@ -327,6 +312,53 @@ export async function memberStream(input: {
 		listAudience: list?.audience ?? null,
 		replies: readerId ? parseAudience(await repo.setting(readerId, REPLIES_KEY)) : "everyone",
 	}
+}
+
+const time = (value: number | null) => (value == null ? null : Number(value))
+const why = (result: Record<string, unknown> | null) =>
+	typeof result?.why === "string" ? result.why : null
+
+/** The reader's pending imports for this discussion; domain/talk-stream.ts picks the ones that belong here. */
+async function pendingImports(
+	readerId: string,
+	place: Exclude<TalkPlace, { listId: string }>,
+): Promise<PendingImport[]> {
+	const [reviews, comments] = await Promise.all([
+		place.episodeTmdbId ? Promise.resolve([] as ReviewWithText[]) : repo.pendingReviews(readerId),
+		repo.pendingPosts(readerId),
+	])
+	return pendingHere(
+		place,
+		reviews.map((r) => ({
+			userId: r.user_id,
+			mediaType: r.media_type,
+			tmdbId: r.tmdb_id,
+			score: r.score,
+			text: r.review,
+			source: r.source,
+			writtenAt: time(r.written_at),
+			why: why(r.check_result),
+		})),
+		comments
+			.filter((c) => !c.parent && !c.list_id)
+			.map((c) => ({
+				id: c.id,
+				mediaType: c.media_type,
+				tmdbId: c.tmdb_id,
+				episode:
+					c.episode_tmdb_id == null
+						? null
+						: {
+								tmdbId: c.episode_tmdb_id,
+								season: c.season_number ?? 0,
+								number: c.episode_number ?? 0,
+							},
+				text: c.body,
+				source: c.source,
+				writtenAt: time(c.written_at),
+				why: why(c.check_result),
+			})),
+	)
 }
 
 async function episodeChips(

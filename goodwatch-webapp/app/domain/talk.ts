@@ -5,7 +5,8 @@
 export type PostKind = "comment" | "reply" | "review"
 export type MediaType = "movie" | "show"
 export type Spoiler = "none" | "author" | "check" | "staff"
-export type PostState = "live" | "held" | "hidden"
+/** Pending and private are imported comments (Q96): waiting for their member's Publish, or kept to themselves. */
+export type PostState = "pending" | "private" | "live" | "held" | "hidden"
 export type ReviewState = "pending" | "private" | "live" | "held" | "hidden"
 export type Sort = "best" | "newest" | "following"
 export type Audience = "everyone" | "following" | "off"
@@ -194,6 +195,12 @@ export const HELD_COPY = {
 	check: "Only you can see this until a check finishes.",
 } as const
 export const COVERED_BY_CHECK = "Posted under a spoiler cover: it seems to tell what happens."
+
+/** Imported words over Talk's limit stay whole with their member and can't publish until shortened (section 12). */
+export const tooLongToPublish = (text: string, kind: "review" | "comment") =>
+	[...text.trim()].length > MAX_CHARS[kind]
+export const TOO_LONG_COPY = (kind: "review" | "comment") =>
+	`This ${kind} is longer than Talk's ${MAX_CHARS[kind].toLocaleString("en-US")} characters. It stays private until you shorten it.`
 
 // ---------- Reactions ----------
 

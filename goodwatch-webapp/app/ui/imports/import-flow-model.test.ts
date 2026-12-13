@@ -17,6 +17,7 @@ const {
 	libraryTotals,
 	clearedByList,
 	stopReason,
+	importedTalkLine,
 } = await import("./import-flow-model.ts")
 const { groupImportResult } = await import("../../domain/import-result.ts")
 
@@ -71,14 +72,11 @@ test("questions come in a fixed order and only when they apply to the kinds left
 		["conflicts", "rewatch", "whole-show"],
 	)
 	// Without scores, no score question; without Want to See, no wishlist questions.
-	assert.deepEqual(
-		sourceQuestions({ summary: all, kinds: ["watch"], scoreConflicts: 2 }),
-		[],
-	)
-	assert.deepEqual(
-		sourceQuestions({ summary: all, kinds: ["want"], scoreConflicts: 2 }),
-		["rewatch", "whole-show"],
-	)
+	assert.deepEqual(sourceQuestions({ summary: all, kinds: ["watch"], scoreConflicts: 2 }), [])
+	assert.deepEqual(sourceQuestions({ summary: all, kinds: ["want"], scoreConflicts: 2 }), [
+		"rewatch",
+		"whole-show",
+	])
 	// Entries to match by hand come last.
 	assert.deepEqual(
 		sourceQuestions({
@@ -152,10 +150,7 @@ test("a Seen season wish counted by both wishlist answers never hides a differin
 		}),
 		["conflicts"],
 	)
-	assert.deepEqual(
-		sourceQuestions({ summary: mdblist, kinds: ["rating"], scoreConflicts: 0 }),
-		[],
-	)
+	assert.deepEqual(sourceQuestions({ summary: mdblist, kinds: ["rating"], scoreConflicts: 0 }), [])
 })
 
 test("every question that applies needs an explicit answer; checking matches still waits", () => {
@@ -187,30 +182,24 @@ test("the options always keep the source's watch dates and send what the answers
 		watchDates: "preserve",
 		wishlistRewatch: false,
 	})
-	assert.deepEqual(
-		sourceOptions(summary(), ["rating"], { conflicts: "source" }),
-		{
-			kinds: ["rating"],
-			conflictChoice: "source",
-			watchDates: "preserve",
-			wishlistRewatch: false,
-		},
-	)
+	assert.deepEqual(sourceOptions(summary(), ["rating"], { conflicts: "source" }), {
+		kinds: ["rating"],
+		conflictChoice: "source",
+		watchDates: "preserve",
+		wishlistRewatch: false,
+	})
 	const mdblist = summary({
 		source: "mdblist",
 		wishlistRewatchChoiceCount: 1,
 		wishlistShowChoiceCount: 1,
 	})
-	assert.deepEqual(
-		sourceOptions(mdblist, ["want"], { rewatch: "add", "whole-show": "leave" }),
-		{
-			kinds: ["want"],
-			conflictChoice: "keep",
-			watchDates: "preserve",
-			wishlistRewatch: true,
-			wishlistShows: false,
-		},
-	)
+	assert.deepEqual(sourceOptions(mdblist, ["want"], { rewatch: "add", "whole-show": "leave" }), {
+		kinds: ["want"],
+		conflictChoice: "keep",
+		watchDates: "preserve",
+		wishlistRewatch: true,
+		wishlistShows: false,
+	})
 	// A wishlist-only file says Want to rewatch through the conflict choice too, as the server reads it.
 	const wishlist = summary({
 		source: "wishlist",
@@ -252,10 +241,7 @@ test("answers that keep everything as it is start no import", () => {
 		counts: { ...summary().counts, new: 0, conflict: 1 },
 		wishlistRewatchChoiceCount: 1,
 	})
-	assert.equal(
-		sourceWouldWrite(seenOnly, ["want"], { rewatch: "leave" }),
-		false,
-	)
+	assert.equal(sourceWouldWrite(seenOnly, ["want"], { rewatch: "leave" }), false)
 	assert.equal(sourceWouldWrite(seenOnly, ["want"], { rewatch: "add" }), true)
 	assert.equal(sourceWouldWrite(summary(), [], {}), false)
 	assert.equal(sourceWouldWrite(summary(), ["rating"], {}), true)
@@ -296,10 +282,7 @@ test("a file with nothing new is caught up; one with nothing usable says so; sti
 		},
 	}
 	assert.equal(imdbPreviewContent(imdb as never), "caught-up")
-	assert.equal(
-		imdbPreviewContent({ counts: { ...imdb.counts, conflict: 1 } } as never),
-		"some",
-	)
+	assert.equal(imdbPreviewContent({ counts: { ...imdb.counts, conflict: 1 } } as never), "some")
 })
 
 const title = (tmdbId: number) => ({
@@ -353,9 +336,7 @@ test("Done tiles show the member's total now, with what came in and what came of
 			},
 		},
 	])
-	const cleared = clearedByList(
-		result.sections.find((s) => s.key === "lists_cleared")?.rows ?? [],
-	)
+	const cleared = clearedByList(result.sections.find((s) => s.key === "lists_cleared")?.rows ?? [])
 	assert.deepEqual(cleared, { want_to_see: 1, not_interested: 1 })
 	const data = {
 		scores: Object.fromEntries(
@@ -439,9 +420,11 @@ test("Done tiles count only what was added: a review-only entry isn't a score, a
 		notInterested: {},
 	} as never
 	assert.deepEqual(
-		doneTiles(result, { want_to_see: 0, not_interested: 0 }, data).map(
-			(tile) => [tile.key, tile.total, tile.added],
-		),
+		doneTiles(result, { want_to_see: 0, not_interested: 0 }, data).map((tile) => [
+			tile.key,
+			tile.total,
+			tile.added,
+		]),
 		[
 			["reviews", 3, 1],
 			["episode-scores", null, 1],
@@ -472,14 +455,30 @@ test("every source asks rewatch and sends an explicit answer when its preview co
 	for (const source of ["letterboxd", "trakt", "tvtime", "csv"] as const) {
 		const preview = summary({ source, wishlistRewatchChoiceCount: 1 })
 		assert.equal(conflictCountNeedsRows(preview), true)
-		assert.deepEqual(
-			sourceQuestions({ summary: preview, kinds: ["want"], scoreConflicts: 0 }),
-			["rewatch"],
-		)
+		assert.deepEqual(sourceQuestions({ summary: preview, kinds: ["want"], scoreConflicts: 0 }), [
+			"rewatch",
+		])
 		for (const answer of ["add", "leave"])
 			assert.equal(
 				sourceOptions(preview, ["want"], { rewatch: answer }).wishlistRewatch,
 				answer === "add",
 			)
 	}
+})
+
+test("the preview says how many reviews and comments it found, and that they come in private", () => {
+	const kinds = summary().kinds
+	assert.equal(importedTalkLine(summary()), null)
+	assert.equal(
+		importedTalkLine(summary({ source: "letterboxd", kinds: { ...kinds, review: 12 } })),
+		"Your file has 12 reviews. They come in private: nothing shows in Talk until you publish it.",
+	)
+	assert.equal(
+		importedTalkLine(summary({ source: "tvtime", kinds: { ...kinds, review: 1, comment: 3 } })),
+		"Your file has 1 review and 3 comments. They come in private: nothing shows in Talk until you publish it.",
+	)
+	assert.equal(
+		importedTalkLine(summary({ source: "tvtime", kinds: { ...kinds, comment: 1 } })),
+		"Your file has 1 comment. It comes in private: nothing shows in Talk until you publish it.",
+	)
 })

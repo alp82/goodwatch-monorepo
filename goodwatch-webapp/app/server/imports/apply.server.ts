@@ -1,5 +1,6 @@
 import { record as recordBadgeActivity } from "../badges/record.server.ts"
 import type { UndoOutcome } from "~/domain/import-result"
+import type { TalkStore } from "~/server/talk/store.server"
 import type {
 	ImportAnswer,
 	ImportItem,
@@ -83,6 +84,34 @@ export const setImportEffectsForTest = (
 	resetMemberData = reset ?? defaultImportEffects
 	ratingEffects = ratings ?? settleRatings
 }
+/**
+ * Talk's side of an import (Talk spec, section 12): reviews and comments land pending and wait for their member's
+ * Publish. The import never publishes anything, and never changes a review that is out in Talk.
+ */
+export type ImportTalk = Pick<
+	TalkStore,
+	| "reviewPublished"
+	| "reviewRow"
+	| "importReview"
+	| "importComment"
+	| "undoImportedComment"
+	| "undoImportedReview"
+>
+const liveTalk = async (): Promise<ImportTalk> => (await import("~/server/talk/index.server")).talk
+let importTalk = liveTalk
+/** Test-only Talk boundary; passing no value restores the live Talk store. */
+export const setImportTalkForTest = (talk?: ImportTalk) => {
+	importTalk = talk ? async () => talk : liveTalk
+}
+/** The source a Talk row names: Watcharr's thoughts come in through the wishlist file source. */
+const talkSource = (source: ImportSource) => (source === "wishlist" ? "watcharr" : source)
+const writtenAt = (value: string | null | undefined) => {
+	const at = value ? Date.parse(value) : Number.NaN
+	return Number.isFinite(at) ? at : null
+}
+/** The Result's words for a review kept because it is out in Talk. */
+const PUBLISHED_REVIEW_KEPT = "Your review is published in Talk, so the import left it as it is."
+
 async function settleRatings(userId: string, movieIds: number[]) {
 	if (!movieIds.length) return
 	const { settleMovies } = await import("~/server/tracking.server")
@@ -285,6 +314,68 @@ async function applyScoreLike(
 	const applied = sameScore(await scoreSnapshot(userId, item), journal.after)
 	if (applied) await saveActivity(journal)
 	return applied ? (journal.before.exists ? "updated" : "added") : "failed"
+}
+
+/**
+ * A review row of this import: never written over a review that is out in Talk. The words land on the score as
+ * before, then wait in Talk as pending with their source and date. `talkBefore` (the Talk row as it was) rides in the
+ * write-ahead payload, so Undo can put it back.
+ */
+async function applyReview(
+	userId: string,
+	importId: string,
+	source: ImportSource,
+	item: ImportItem & { payload: Record<string, unknown> },
+	own: Snapshot[],
+): Promise<{ state: "added" | "updated" | "kept" | "failed"; reason?: string }> {
+	if (item.tmdbId === null) return { state: "kept" }
+	const talk = await importTalk()
+	if (await talk.reviewPublished(userId, item.mediaType, item.tmdbId))
+		return { state: "kept", reason: PUBLISHED_REVIEW_KEPT }
+	if (!item.payload.journal && !("talkBefore" in item.payload))
+		item.payload.talkBefore = await talk.reviewRow(userId, item.mediaType, item.tmdbId)
+	const state = await applyScoreLike(userId, importId, item, own)
+	if (state === "added" || state === "updated")
+		await talk.importReview(userId, {
+			mediaType: item.mediaType,
+			tmdbId: item.tmdbId,
+			source: talkSource(source),
+			writtenAt: writtenAt(item.addedAt),
+		})
+	return { state }
+}
+
+/** A comment row: a pending post in Talk on its episode or title, never published here. */
+async function applyComment(
+	userId: string,
+	importId: string,
+	source: ImportSource,
+	item: ImportItem & { payload: Record<string, unknown> },
+): Promise<{ state: "added" | "kept"; reason?: string }> {
+	if (typeof item.payload.talkPost === "string") return { state: "added" }
+	if (item.tmdbId === null || !item.comment?.trim()) return { state: "kept" }
+	const episode =
+		item.mediaType === "show" && item.episodeTmdbId != null
+			? { tmdbId: item.episodeTmdbId, season: item.season ?? 0, number: item.episode ?? 0 }
+			: null
+	const landed = await (
+		await importTalk()
+	).importComment(userId, {
+		place: { mediaType: item.mediaType, tmdbId: item.tmdbId, episode },
+		text: item.comment,
+		source: talkSource(source),
+		writtenAt: writtenAt(item.addedAt),
+		spoiler: item.spoiler === true,
+	})
+	if (!("id" in landed)) return { state: "kept", reason: "Already in Talk from an earlier import." }
+	const payload = { ...item.payload, talkPost: landed.id }
+	await run("UPDATE doc.user_import_item SET payload = ? WHERE import_id = ? AND row_index = ?", [
+		JSON.stringify(payload),
+		importId,
+		item.index,
+	])
+	item.payload = payload
+	return { state: "added" }
 }
 
 async function canApplyWishlistShow(userId: string, item: ImportItem, allowRewatch: boolean) {
@@ -713,6 +804,7 @@ async function applyRunStored(userId: string, id: string, initialOptions: Import
 					.map(ref),
 			)
 			const rewatchWishes: typeof pending = []
+			const source = (await getImportRow(userId, id)).source as ImportSource
 			const tally = { added: 0, updated: 0, kept: 0, failed: 0 }
 			for (const item of pending) {
 				let state: keyof typeof tally = "kept"
@@ -740,11 +832,21 @@ async function applyRunStored(userId: string, id: string, initialOptions: Import
 						continue
 					} else if (isWant(item) && watchRefs.has(ref(item))) state = "kept"
 					else if (item.kind === "rating" || item.kind === "review") {
-						state = await applyScoreLike(userId, id, item, ownScores.get(ref(item)) ?? [])
+						if (item.kind === "review")
+							({ state, reason } = await applyReview(
+								userId,
+								id,
+								source,
+								item,
+								ownScores.get(ref(item)) ?? [],
+							))
+						else state = await applyScoreLike(userId, id, item, ownScores.get(ref(item)) ?? [])
 						const journal = item.payload.journal as Journal | undefined
 						if (journal)
 							ownScores.set(ref(item), [...(ownScores.get(ref(item)) ?? []), journal.after])
-					} else if (item.kind === "episode_rating")
+					} else if (item.kind === "comment")
+						({ state, reason } = await applyComment(userId, id, source, item))
+					else if (item.kind === "episode_rating")
 						state = await applyImportedEpisodeScore(userId, id, item)
 					else if (item.kind === "list") {
 						const { applyImportedList } = await import("./custom-list-apply.server.ts")
@@ -942,6 +1044,14 @@ type UndoItem = Awaited<ReturnType<typeof itemRows>>[number]
 async function undoScore(userId: string, importId: string, item: UndoItem): Promise<UndoOutcome> {
 	const journal = item.payload.journal as Journal | undefined
 	if (!journal) return "not_restored"
+	// A review its member published since the import stays as it is, words and all.
+	const talk = item.kind === "review" && item.tmdbId !== null ? await importTalk() : null
+	if (
+		talk &&
+		item.tmdbId !== null &&
+		(await talk.reviewPublished(userId, item.mediaType, item.tmdbId))
+	)
+		return "left"
 	const current = await scoreSnapshot(userId, item)
 	// As before the import already: an earlier, interrupted Undo got this far if it marked the row; otherwise
 	// the member changed it back, or removed it.
@@ -983,6 +1093,13 @@ async function undoScore(userId: string, importId: string, item: UndoItem): Prom
 			],
 		)
 	}
+	if (result.rowcount && talk && item.tmdbId)
+		await talk.undoImportedReview(
+			userId,
+			item.mediaType,
+			item.tmdbId,
+			(item.payload.talkBefore as Parameters<ImportTalk["undoImportedReview"]>[3]) ?? null,
+		)
 	if (result.rowcount && item.tmdbId && item.mediaType)
 		await recordBadgeActivity(userId, [
 			{
@@ -1016,6 +1133,13 @@ async function undoScore(userId: string, importId: string, item: UndoItem): Prom
 			},
 		)
 	return result.rowcount === 0 ? "left" : "reverted"
+}
+
+/** Takes back one comment while it still waits in Talk or was kept private; a published one stays. */
+async function undoComment(userId: string, item: UndoItem): Promise<UndoOutcome> {
+	const id = item.payload.talkPost
+	if (typeof id !== "string") return "not_restored"
+	return (await importTalk()).undoImportedComment(userId, id)
 }
 
 /** Takes back one Want to See or favorite row, unless the member changed it after the import. */
@@ -1133,6 +1257,7 @@ async function undoImportStored(userId: string, id: string): Promise<ImportSumma
 			let outcome: UndoOutcome | null = null
 			if (item.kind === "rating" || item.kind === "review")
 				outcome = await undoScore(userId, id, item)
+			else if (item.kind === "comment") outcome = await undoComment(userId, item)
 			else if (item.kind === "episode_rating")
 				outcome = await undoImportedEpisodeScore(userId, id, item)
 			else if (item.kind === "list") {

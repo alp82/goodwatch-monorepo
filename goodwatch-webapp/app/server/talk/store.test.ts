@@ -321,6 +321,274 @@ test("imported reviews: pending until answered; publish runs the check, private 
 	)
 })
 
+test("an import's review waits as pending with its source and date, and never publishes by itself", async () => {
+	const w = world()
+	const talk = await store(w)
+	w.scores.set("me|movie|1", { score: 8, review: words })
+	const written = Date.parse("2019-05-04")
+	assert.equal(
+		await talk.importReview("me", {
+			mediaType: "movie",
+			tmdbId: 1,
+			source: "letterboxd",
+			writtenAt: written,
+		}),
+		"pending",
+	)
+	const row = w.reviews.get("me|movie|1")!
+	assert.equal(row.state, "pending")
+	assert.equal(row.source, "letterboxd")
+	assert.equal(row.written_at, written)
+	assert.equal(row.published_at, null)
+	assert.equal(w.reads.length, 0, "an import never runs the check: only the member's Publish does")
+	assert.deepEqual(w.limits, [])
+	assert.deepEqual(
+		(await talk.pending(me)).map((r) => r.source),
+		["letterboxd"],
+	)
+	// The adoption job never turns it into a generic import or publishes it.
+	await talk.adoptReviews(Date.parse("2026-12-14"))
+	assert.equal(w.reviews.get("me|movie|1")!.source, "letterboxd")
+	assert.equal(w.reviews.get("me|movie|1")!.state, "pending")
+})
+
+test("an import never touches a published review; a private one asks again with the new words", async () => {
+	const w = world()
+	const talk = await store(w)
+	w.scores.set("me|movie|438631", { score: 9, review: null })
+	await talk.saveReview(me, { ...dune, text: words })
+	const live = structuredClone(w.reviews.get("me|movie|438631")!)
+	assert.equal(await talk.reviewPublished("me", "movie", 438631), true)
+	assert.equal(
+		await talk.importReview("me", {
+			...dune,
+			source: "letterboxd",
+			writtenAt: null,
+		}),
+		"published",
+	)
+	assert.deepEqual(w.reviews.get("me|movie|438631"), live)
+	w.scores.set("me|movie|2", { score: 6, review: words })
+	await talk.importReview("me", { mediaType: "movie", tmdbId: 2, source: "csv", writtenAt: null })
+	await talk.answerImported(me, [{ mediaType: "movie", tmdbId: 2 }], "private", "scores")
+	assert.equal(await talk.reviewPublished("me", "movie", 2), false)
+	await talk.importReview("me", { mediaType: "movie", tmdbId: 2, source: "csv", writtenAt: null })
+	assert.equal(w.reviews.get("me|movie|2")!.state, "pending")
+})
+
+test("over-long imported text stays whole and private until shortened; the prompt's words say why", async () => {
+	const w = world()
+	const talk = await store(w)
+	const long = "A long review that keeps going. ".repeat(80)
+	assert.ok(long.length > 2000)
+	w.scores.set("me|movie|1", { score: 7, review: long })
+	await talk.importReview("me", {
+		mediaType: "movie",
+		tmdbId: 1,
+		source: "letterboxd",
+		writtenAt: null,
+	})
+	const answered = await talk.answerImported(
+		me,
+		[{ mediaType: "movie", tmdbId: 1 }],
+		"publish",
+		"import",
+	)
+	assert.deepEqual(
+		answered.results.map((r) => [r.ok, r.state]),
+		[[false, "pending"]],
+	)
+	assert.equal(answered.results[0].message, "Not saved: reviews can be up to 2,000 characters.")
+	assert.equal(w.scores.get("me|movie|1")!.review, long, "kept whole on the score")
+	assert.equal(w.reads.length, 0)
+	const comment = await talk.importComment("me", {
+		place: { mediaType: "show", tmdbId: 1399, episode: { tmdbId: 63056, season: 1, number: 4 } },
+		text: "So much happens in this episode. ".repeat(40),
+		source: "tvtime",
+		writtenAt: null,
+	})
+	assert.ok("id" in comment)
+	const tried = await talk.answerImported(me, [{ post: comment.id }], "publish", "talk")
+	assert.equal(tried.results[0].ok, false)
+	assert.equal(tried.results[0].message, "Not posted: comments can be up to 1,000 characters.")
+	assert.equal(w.posts.get(comment.id)!.state, "pending")
+	assert.equal(w.posts.get(comment.id)!.body, "So much happens in this episode. ".repeat(40).trim())
+})
+
+test("an import's comment lands pending on its episode with source and date, only its member sees it", async () => {
+	const w = world()
+	const talk = await store(w)
+	const written = Date.parse("2021-03-02T20:15:00Z")
+	const episode = { tmdbId: 63056, season: 1, number: 4 }
+	const landed = await talk.importComment("me", {
+		place: { mediaType: "show", tmdbId: 1399, episode },
+		text: words,
+		source: "tvtime",
+		writtenAt: written,
+		spoiler: true,
+	})
+	assert.ok("id" in landed)
+	const row = w.posts.get(landed.id)!
+	assert.equal(row.state, "pending")
+	assert.equal(row.source, "tvtime")
+	assert.equal(row.written_at, written)
+	assert.equal(row.episode_tmdb_id, 63056)
+	assert.equal(row.season_number, 1)
+	assert.equal(row.episode_number, 4)
+	assert.equal(row.spoiler, "author")
+	assert.equal(w.reads.length, 0)
+	assert.deepEqual(w.events, [], "nothing announced while pending")
+	// The same comment again (a second import of the archive) is kept, not doubled.
+	assert.deepEqual(
+		await talk.importComment("me", {
+			place: { mediaType: "show", tmdbId: 1399, episode },
+			text: words,
+			source: "tvtime",
+			writtenAt: written,
+		}),
+		{ kept: true },
+	)
+	assert.equal(w.posts.size, 1)
+	// Nobody can reply to or react on it while it waits.
+	await assert.rejects(talk.react(ana, `post:${landed.id}`, "👍"), status(404))
+	assert.deepEqual(
+		(await talk.pendingComments(me)).map((p) => p.id),
+		[landed.id],
+	)
+	assert.deepEqual(await talk.pendingComments(ana), [])
+})
+
+test("imported comments: Publish runs the check and goes live now, Keep private never returns", async () => {
+	const w = world()
+	const talk = await store(w)
+	const place = { mediaType: "show" as const, tmdbId: 1399, episode: null }
+	const one = await talk.importComment("me", {
+		place,
+		text: words,
+		source: "trakt",
+		writtenAt: null,
+	})
+	const two = await talk.importComment("me", {
+		place,
+		text: "watch the rest free at freemovies.to tonight",
+		source: "trakt",
+		writtenAt: null,
+	})
+	const three = await talk.importComment("me", {
+		place,
+		text: "The pacing in the middle season drags a lot",
+		source: "trakt",
+		writtenAt: null,
+	})
+	assert.ok("id" in one && "id" in two && "id" in three)
+	w.clock += 60_000
+	const answered = await talk.answerImported(
+		me,
+		[{ post: one.id }, { post: two.id }],
+		"publish",
+		"import",
+	)
+	assert.deepEqual(
+		answered.results.map((r) => [r.target, r.ok, r.state]),
+		[
+			[`post:${one.id}`, true, "live"],
+			[`post:${two.id}`, false, "pending"],
+		],
+	)
+	assert.match(answered.results[1].message!, /links/)
+	assert.equal(w.posts.get(one.id)!.created_at, w.clock, "it shows as new when published")
+	assert.deepEqual(w.limits, ["talk-comment"])
+	await talk.answerImported(me, [{ post: three.id }], "private", "talk")
+	assert.equal(w.posts.get(three.id)!.state, "private")
+	assert.deepEqual(
+		(await talk.pendingComments(me)).map((p) => p.id),
+		[two.id],
+	)
+	// Someone else's comment can't be answered for them, and a live one isn't moved back.
+	await talk.answerImported(ana, [{ post: two.id }], "private", "talk")
+	assert.equal(w.posts.get(two.id)!.state, "pending")
+	await talk.answerImported(me, [{ post: one.id }], "private", "talk")
+	assert.equal(w.posts.get(one.id)!.state, "live")
+})
+
+test("editing a pending imported comment is the member's Publish: checked, live, not marked edited", async () => {
+	const w = world()
+	const talk = await store(w)
+	const landed = await talk.importComment("me", {
+		place: { mediaType: "movie", tmdbId: 438631 },
+		text: "Far too long ".repeat(100),
+		source: "trakt",
+		writtenAt: null,
+	})
+	assert.ok("id" in landed)
+	const edited = await talk.edit(me, landed.id, words)
+	assert.ok(edited.ok && edited.state === "live")
+	assert.equal(w.posts.get(landed.id)!.edited_at, null)
+	assert.equal(w.posts.get(landed.id)!.source, "trakt")
+})
+
+test("undoing an import takes back its waiting comments and reviews, never published ones", async () => {
+	const w = world()
+	const talk = await store(w)
+	const place = { mediaType: "movie" as const, tmdbId: 438631 }
+	const waiting = await talk.importComment("me", {
+		place,
+		text: words,
+		source: "trakt",
+		writtenAt: null,
+	})
+	const out = await talk.importComment("me", {
+		place,
+		text: "A slow start but a strong finish overall",
+		source: "trakt",
+		writtenAt: null,
+	})
+	assert.ok("id" in waiting && "id" in out)
+	await talk.answerImported(me, [{ post: out.id }], "publish", "talk")
+	assert.equal(await talk.undoImportedComment("me", waiting.id), "reverted")
+	assert.ok(w.posts.get(waiting.id)!.deleted_at)
+	assert.equal(await talk.undoImportedComment("me", out.id), "left")
+	assert.equal(w.posts.get(out.id)!.deleted_at, null)
+	assert.equal(await talk.undoImportedComment("ana", waiting.id), "left")
+
+	w.scores.set("me|movie|1", { score: 8, review: words })
+	await talk.importReview("me", {
+		mediaType: "movie",
+		tmdbId: 1,
+		source: "letterboxd",
+		writtenAt: null,
+	})
+	assert.equal(await talk.undoImportedReview("me", "movie", 1, null), "reverted")
+	assert.ok(w.reviews.get("me|movie|1")!.deleted_at)
+	// A review the import replaced gets its earlier row back.
+	w.scores.set("me|movie|2", { score: 8, review: words })
+	await talk.importReview("me", { mediaType: "movie", tmdbId: 2, source: "csv", writtenAt: null })
+	await talk.answerImported(me, [{ mediaType: "movie", tmdbId: 2 }], "private", "scores")
+	const before = structuredClone(w.reviews.get("me|movie|2")!)
+	await talk.importReview("me", {
+		mediaType: "movie",
+		tmdbId: 2,
+		source: "letterboxd",
+		writtenAt: null,
+	})
+	assert.equal(await talk.undoImportedReview("me", "movie", 2, before), "reverted")
+	assert.deepEqual(w.reviews.get("me|movie|2"), before)
+	// Published since the import: Undo leaves it.
+	w.scores.set("me|movie|3", {
+		score: 8,
+		review: "The score and the sound design carry every scene",
+	})
+	await talk.importReview("me", {
+		mediaType: "movie",
+		tmdbId: 3,
+		source: "letterboxd",
+		writtenAt: null,
+	})
+	await talk.answerImported(me, [{ mediaType: "movie", tmdbId: 3 }], "publish", "talk")
+	assert.equal(await talk.undoImportedReview("me", "movie", 3, null), "left")
+	assert.equal(w.reviews.get("me|movie|3")!.state, "live")
+})
+
 test("web reviews from before launch are checked and go live at the launch time", async () => {
 	const w = world()
 	const talk = await store(w)

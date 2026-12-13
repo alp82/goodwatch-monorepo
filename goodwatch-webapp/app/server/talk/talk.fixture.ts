@@ -226,7 +226,14 @@ export function memoryRepo(w: World): TalkRepo {
 		},
 		recentTexts: async (userId, since) => [
 			...[...w.posts.values()]
-				.filter((p) => p.user_id === userId && p.created_at >= since && !p.deleted_at)
+				.filter(
+					(p) =>
+						p.user_id === userId &&
+						p.created_at >= since &&
+						!p.deleted_at &&
+						p.state !== "pending" &&
+						p.state !== "private",
+				)
 				.map((p) => ({ key: `post:${p.id}`, body: p.body })),
 			...[...w.reviews.values()]
 				.filter(
@@ -299,6 +306,23 @@ export function memoryRepo(w: World): TalkRepo {
 			[...w.reviews.values()].filter(
 				(r) => r.user_id === userId && r.state === "pending" && !r.deleted_at,
 			) as never,
+		pendingPosts: async (userId) =>
+			structuredClone(
+				[...w.posts.values()].filter(
+					(p) => p.user_id === userId && p.state === "pending" && !p.deleted_at,
+				),
+			),
+		importedPostExists: async (row) =>
+			[...w.posts.values()].some(
+				(p) =>
+					p.user_id === row.user_id &&
+					p.source === row.source &&
+					p.media_type === row.media_type &&
+					p.tmdb_id === row.tmdb_id &&
+					p.episode_tmdb_id === row.episode_tmdb_id &&
+					!p.parent &&
+					p.body === row.body,
+			),
 		deleteMember: async (userId) => {
 			for (const [k, r] of w.reactions) if (r.user_id === userId) w.reactions.delete(k)
 			for (const p of w.posts.values())

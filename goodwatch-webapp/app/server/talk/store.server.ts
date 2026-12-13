@@ -83,6 +83,12 @@ export type WriteResult =
 			held?: keyof typeof HELD_COPY
 	  }
 
+/** An imported review to answer by its score, or an imported comment by its post id. */
+export type ImportedItem = { mediaType: MediaType; tmdbId: number } | { post: string }
+
+/** Review states that are out in Talk, which imports and their Undo never change. */
+const PUBLISHED = new Set(["live", "held", "hidden"])
+
 export const REPLIES_KEY = "talk_replies"
 
 const missing = () => fail(404, "Not found")
@@ -401,12 +407,14 @@ export function createTalkStore(deps: TalkDeps) {
 				row.spoiler === "staff",
 			)
 			const wasLive = row.state === "live"
+			// Editing an imported comment that waits (or was kept private) is its member's Publish: not an edit.
+			const imported = row.state === "pending" || row.state === "private"
 			await repo.updatePost(id, {
 				body: text.trim(),
 				...placed,
 				hidden_at: placed.state === "held" ? deps.now() : null,
 				check_result: result as unknown as Record<string, unknown>,
-				edited_at: deps.now(),
+				...(imported ? { created_at: deps.now() } : { edited_at: deps.now() }),
 			})
 			if (placed.hidden_by === "shout") scheduleShout(id)
 			if (!wasLive && placed.state === "live") await announce({ ...row, ...placed })
@@ -622,19 +630,72 @@ export function createTalkStore(deps: TalkDeps) {
 		/** The member's imported reviews still waiting for Publish or Keep private (Q96). */
 		pending: (me: Member) => repo.pendingReviews(me.id),
 
+		/** The member's imported comments still waiting for Publish or Keep private (Q96). */
+		pendingComments: (me: Member) => repo.pendingPosts(me.id),
+
 		/**
-		 * Publish or keep private imported reviews. Each published one passes the check first; one that fails stays
-		 * pending with the check's words for its member. Ignoring the prompt never calls this.
+		 * Publish or keep private imported reviews and comments. Each published one passes the check first; one that
+		 * fails stays pending with the check's words for its member. Ignoring the prompt never calls this.
 		 */
 		async answerImported(
 			me: Member,
-			items: { mediaType: MediaType; tmdbId: number }[],
+			items: ImportedItem[],
 			answer: "publish" | "private",
 			where: "import" | "talk" | "scores",
 		) {
 			const results: { target: string; ok: boolean; message?: string; state: string }[] = []
-			if (answer === "publish" && items.length) await mayPost(me, "review")
-			for (const item of items.slice(0, 5000)) {
+			const kept = items.slice(0, 5000)
+			const posts = kept.filter((item): item is { post: string } => "post" in item)
+			const reviews = kept.filter(
+				(item): item is { mediaType: MediaType; tmdbId: number } => !("post" in item),
+			)
+			if (answer === "publish" && reviews.length) await mayPost(me, "review")
+			if (answer === "publish" && posts.length) await mayPost(me, "comment")
+			for (const item of posts) {
+				const row = await repo.getPost(item.post)
+				const target = postTarget(item.post)
+				if (
+					!row ||
+					row.user_id !== me.id ||
+					row.deleted_at ||
+					row.parent ||
+					(row.state !== "pending" && row.state !== "private")
+				)
+					continue
+				if (answer === "private") {
+					await repo.updatePost(row.id, { state: "private" })
+					results.push({ target, ok: true, state: "private" })
+					continue
+				}
+				const title = row.list_id
+					? await titleOf({ listId: row.list_id })
+					: await titleOf({ mediaType: row.media_type!, tmdbId: row.tmdb_id! })
+				const { outcome, result, more } = await check(me.id, row.body, "comment", title, target)
+				if (outcome.kind === "refused") {
+					await repo.updatePost(row.id, {
+						check_result: result as unknown as Record<string, unknown>,
+					})
+					results.push({
+						target,
+						ok: false,
+						message: REFUSAL_COPY[outcome.reason]("comment", more),
+						state: row.state,
+					})
+					continue
+				}
+				const placed = placement(outcome, row.spoiler === "author")
+				const now = deps.now()
+				// Published now: it takes its place in the stream as new, and keeps its original date in written_at.
+				await repo.updatePost(row.id, {
+					...placed,
+					created_at: now,
+					hidden_at: placed.state === "held" ? now : null,
+					check_result: result as unknown as Record<string, unknown>,
+				})
+				if (placed.hidden_by === "shout") scheduleShout(row.id)
+				results.push({ target, ok: true, state: placed.state })
+			}
+			for (const item of reviews) {
 				const review = await repo.getReview(me.id, item.mediaType, item.tmdbId)
 				const target = reviewTarget(me.id, item.mediaType, item.tmdbId)
 				if (
@@ -701,6 +762,120 @@ export function createTalkStore(deps: TalkDeps) {
 			if (!list || list.user_id !== me.id) missing()
 			await repo.setListComments(listId, value === "everyone" ? null : value)
 			return { comments: value }
+		},
+
+		/** The Talk row of the review on this score, without its words: what an import's Undo puts back. */
+		async reviewRow(
+			userId: string,
+			mediaType: MediaType,
+			tmdbId: number,
+		): Promise<ReviewRow | null> {
+			const row = await repo.getReview(userId, mediaType, tmdbId)
+			if (!row) return null
+			const { review: _review, score: _score, ...plain } = row
+			return plain
+		},
+
+		/** Whether the review on this score is out in Talk (live, held or hidden): an import never changes it. */
+		async reviewPublished(userId: string, mediaType: MediaType, tmdbId: number) {
+			const row = await repo.getReview(userId, mediaType, tmdbId)
+			return Boolean(row && !row.deleted_at && PUBLISHED.has(row.state))
+		},
+
+		/**
+		 * An import wrote review text on this score (spec, section 12): it waits for its member as pending, with the
+		 * source and the date it was written there. Never checked or published here; a published review is left alone.
+		 */
+		async importReview(
+			userId: string,
+			input: { mediaType: MediaType; tmdbId: number; source: string; writtenAt: number | null },
+		): Promise<"pending" | "published"> {
+			const existing = await repo.getReview(userId, input.mediaType, input.tmdbId)
+			if (existing && !existing.deleted_at && PUBLISHED.has(existing.state)) return "published"
+			const now = deps.now()
+			await repo.putReview({
+				user_id: userId,
+				media_type: input.mediaType,
+				tmdb_id: input.tmdbId,
+				published_at: null,
+				spoiler: "none",
+				state: "pending",
+				source: input.source,
+				check_result: null,
+				written_at: input.writtenAt,
+				created_at: now,
+				edited_at: null,
+				deleted_at: null,
+				hidden_at: null,
+				hidden_by: null,
+			})
+			return "pending"
+		},
+
+		/**
+		 * A comment an import found (TV Time, Trakt): a pending post on its episode or title, with its source and
+		 * original date. Words already brought to the same place by the same source are kept, not doubled.
+		 */
+		async importComment(
+			userId: string,
+			input: {
+				place: Extract<Place, { mediaType: MediaType }>
+				text: string
+				source: string
+				writtenAt: number | null
+				spoiler?: boolean
+			},
+		): Promise<{ id: string } | { kept: true }> {
+			const text = input.text.trim()
+			if (!text) return { kept: true }
+			const now = deps.now()
+			const row: PostRow = {
+				...blankRow(userId, now, input.source),
+				media_type: input.place.mediaType,
+				tmdb_id: input.place.tmdbId,
+				episode_tmdb_id: input.place.episode?.tmdbId ?? null,
+				season_number: input.place.episode?.season ?? null,
+				episode_number: input.place.episode?.number ?? null,
+				written_at: input.writtenAt,
+				body: text,
+				spoiler: input.spoiler ? "author" : "none",
+				state: "pending",
+				check_result: null,
+				hidden_by: null,
+			}
+			if (await repo.importedPostExists(row)) return { kept: true }
+			await repo.insertPost(row)
+			return { id: row.id }
+		},
+
+		/** Undo of an import: its comment goes while it still waits or is private; a published one stays. */
+		async undoImportedComment(userId: string, id: string): Promise<"reverted" | "left"> {
+			const row = await repo.getPost(id)
+			if (!row || row.user_id !== userId) return "left"
+			if (row.deleted_at) return "reverted"
+			if (row.state !== "pending" && row.state !== "private") return "left"
+			await repo.updatePost(id, { deleted_at: deps.now() })
+			return "reverted"
+		},
+
+		/**
+		 * Undo of an import's review: the Talk row goes back to what it was before (`before`, or none), unless the
+		 * member published it since. The caller puts the earlier words back on the score.
+		 */
+		async undoImportedReview(
+			userId: string,
+			mediaType: MediaType,
+			tmdbId: number,
+			before: ReviewRow | null,
+		): Promise<"reverted" | "left"> {
+			const row = await repo.getReview(userId, mediaType, tmdbId)
+			if (row && !row.deleted_at && PUBLISHED.has(row.state)) return "left"
+			if (before) await repo.putReview(before)
+			else if (row && !row.deleted_at) {
+				const { review: _review, score: _score, ...plain } = row
+				await repo.putReview({ ...plain, deleted_at: deps.now() })
+			}
+			return "reverted"
 		},
 
 		/** Who can reply to your reviews and comments (T13). Off hides existing replies; they come back on. */

@@ -29,8 +29,7 @@ describe("native import files", () => {
 	})
 
 	it("doesn't make extra watches from Letterboxd watched and review overlaps", async () => {
-		const identity =
-			"2026-10-09,The Example,2024,https://letterboxd.com/film/the-example/"
+		const identity = "2026-10-09,The Example,2024,https://letterboxd.com/film/the-example/"
 		const archive = zipFixture({
 			"diary.csv": `Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n${identity},4.5,No,,2026-10-08\n`,
 			"watched.csv": `Date,Name,Year,Letterboxd URI\n${identity}\n`,
@@ -55,10 +54,7 @@ describe("native import files", () => {
 
 		const parsed = await parseImportFile("letterboxd", archive)
 
-		assert.equal(
-			parsed.observations.filter(({ kind }) => kind === "watch").length,
-			1,
-		)
+		assert.equal(parsed.observations.filter(({ kind }) => kind === "watch").length, 1)
 	})
 
 	it("doesn't invent a watch date from Letterboxd's general Date column", async () => {
@@ -74,8 +70,7 @@ describe("native import files", () => {
 	})
 
 	it("keeps duplicate Letterboxd diary plays distinct with keys independent of row order", async () => {
-		const header =
-			"Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n"
+		const header = "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n"
 		const first =
 			"2026-10-09,The Example,2024,https://letterboxd.com/film/the-example/,,No,,2026-10-08"
 		const second =
@@ -119,6 +114,106 @@ describe("native import files", () => {
 		const parsed = await parseImportFile("letterboxd", archive)
 
 		assert.equal(new Set(parsed.observations.map(({ key }) => key)).size, 2)
+	})
+
+	it("keeps a Letterboxd review's text whole with the date it was written", async () => {
+		const long = "Every frame matters here. ".repeat(100).trim()
+		const parsed = await parseImportFile(
+			"letterboxd",
+			zipFixture({
+				"reviews.csv": `Date,Name,Year,Letterboxd URI,Rating,Rewatch,Review,Tags,Watched Date\n2019-05-04,The Example,2024,https://boxd.it/abc,4,,"${long}",,2019-05-03\n`,
+			}),
+		)
+		assert.deepEqual(
+			parsed.observations.map((row) => [row.kind, row.addedAt, row.review]),
+			[["review", "2019-05-04", long]],
+		)
+	})
+
+	// Trakt's comments files follow its API's comment objects (GET /users/:id/comments); the export's file names
+	// aren't documented, so any comments*.json is read. Season and list comments have nowhere to go in Talk.
+	it("reads Trakt comments on movies, shows and episodes, leaving replies, seasons and lists out", async () => {
+		const show = { title: "A Show", year: 2023, ids: { trakt: 6, tmdb: 66, imdb: "tt2345678" } }
+		const parsed = await parseImportFile(
+			"trakt",
+			zipFixture({
+				"comments-1.json": JSON.stringify([
+					{
+						type: "movie",
+						movie: { title: "A Movie", year: 2024, ids: { trakt: 5, tmdb: 55 } },
+						comment: {
+							id: 301,
+							comment: "The ending stayed with me for days",
+							spoiler: true,
+							review: false,
+							parent_id: 0,
+							created_at: "2024-02-03T04:05:06.000Z",
+						},
+					},
+					{
+						type: "episode",
+						show,
+						episode: { season: 2, number: 3, ids: { trakt: 7, tmdb: 77 } },
+						comment: {
+							id: 302,
+							comment: "Best episode of the season by far",
+							spoiler: false,
+							parent_id: 0,
+							created_at: "2024-03-04T05:06:07.000Z",
+						},
+					},
+					{
+						type: "show",
+						show,
+						comment: { id: 303, comment: "Agreed with you there", parent_id: 299 },
+					},
+					{
+						type: "season",
+						show,
+						season: { number: 2, ids: { trakt: 62 } },
+						comment: { id: 304, comment: "A season comment", parent_id: 0 },
+					},
+					{
+						type: "list",
+						list: { name: "Mine", ids: { trakt: 9 } },
+						comment: { id: 305, comment: "A list comment", parent_id: 0 },
+					},
+				]),
+			}),
+		)
+		assert.deepEqual(parsed.observations, [
+			{
+				key: "trakt:comment:301",
+				kind: "comment",
+				mediaType: "movie",
+				title: "A Movie",
+				year: 2024,
+				tmdbId: 55,
+				imdbId: null,
+				comment: "The ending stayed with me for days",
+				addedAt: "2024-02-03T04:05:06.000Z",
+				spoiler: true,
+			},
+			{
+				key: "trakt:comment:302",
+				kind: "comment",
+				mediaType: "show",
+				title: "A Show",
+				year: 2023,
+				tmdbId: 66,
+				imdbId: "tt2345678",
+				episodeTmdbId: 77,
+				episodeNumbering: "tmdb",
+				season: 2,
+				episode: 3,
+				comment: "Best episode of the season by far",
+				addedAt: "2024-03-04T05:06:07.000Z",
+			},
+		])
+		assert.deepEqual(
+			parsed.warnings.map((w) => w.message),
+			["2 Trakt season or list comments were left out: Talk has no place for them."],
+		)
 	})
 
 	it("uses Trakt history IDs for separate movie and episode watches", async () => {
@@ -227,8 +322,8 @@ describe("native import files", () => {
 			[...parsed.observations]
 				.sort(
 					(a, b) =>
-						Number(a.scoreScope === "episode") -
-							Number(b.scoreScope === "episode") || a.key.localeCompare(b.key),
+						Number(a.scoreScope === "episode") - Number(b.scoreScope === "episode") ||
+						a.key.localeCompare(b.key),
 				)
 				.map((x) => [
 					x.key,
@@ -308,10 +403,7 @@ describe("native import files", () => {
 				],
 			],
 		)
-		assert.doesNotMatch(
-			parsed.warnings.map((w) => w.message).join(" "),
-			/unsupported/,
-		)
+		assert.doesNotMatch(parsed.warnings.map((w) => w.message).join(" "), /unsupported/)
 	})
 
 	it("keeps Trakt custom lists as unsupported observations", async () => {
@@ -325,17 +417,11 @@ describe("native import files", () => {
 
 		assert.equal(parsed.observations[0].kind, "unsupported")
 		assert.equal(parsed.observations[0].title, "A Custom List")
-		assert.match(
-			parsed.observations[0].problem?.reason ?? "",
-			/custom Trakt lists/,
-		)
+		assert.match(parsed.observations[0].problem?.reason ?? "", /custom Trakt lists/)
 	})
 
 	it("rejects an encrypted file before trying to read its contents", async () => {
-		const archive = zipFixture(
-			{ "diary.csv": "secret" },
-			{ encrypted: "diary.csv" },
-		)
+		const archive = zipFixture({ "diary.csv": "secret" }, { encrypted: "diary.csv" })
 
 		await assert.rejects(parseImportFile("letterboxd", archive), (error) => {
 			assert.ok(error instanceof ImportFileError)
@@ -347,10 +433,7 @@ describe("native import files", () => {
 	it("rejects archive paths that escape their directory", async () => {
 		const archive = zipFixture({ "../diary.csv": "Date,Name\n" })
 
-		await assert.rejects(
-			parseImportFile("letterboxd", archive),
-			/unsafe file path/,
-		)
+		await assert.rejects(parseImportFile("letterboxd", archive), /unsafe file path/)
 	})
 
 	it("rejects duplicate archive paths even when their case differs", async () => {
@@ -359,17 +442,11 @@ describe("native import files", () => {
 			["DIARY.csv", "Date,Name\n"],
 		])
 
-		await assert.rejects(
-			parseImportFile("letterboxd", archive),
-			/duplicate file path/,
-		)
+		await assert.rejects(parseImportFile("letterboxd", archive), /duplicate file path/)
 	})
 
 	it("rejects an archive whose file contents fail their checksum", async () => {
-		const archive = zipFixture(
-			{ "diary.csv": "Date,Name\n" },
-			{ method: "store" },
-		)
+		const archive = zipFixture({ "diary.csv": "Date,Name\n" }, { method: "store" })
 		archive[30 + Buffer.byteLength("diary.csv")] ^= 0xff
 
 		await assert.rejects(parseImportFile("letterboxd", archive), /corrupt/)
@@ -425,21 +502,13 @@ it("imports named Letterboxd lists with their metadata, rank order and per-film 
 	assert.equal(list.customList?.name, "Source list: six someday films")
 	assert.equal(list.customList?.description, "A list description")
 	assert.deepEqual(
-		list.customList?.entries.map((item) => [
-			item.position,
-			item.entry.title,
-			item.note,
-		]),
+		list.customList?.entries.map((item) => [item.position, item.entry.title, item.note]),
 		[
 			[1, "First film", "First note\nSecond line"],
 			[2, "Second film", "Second note"],
 		],
 	)
-	assert.ok(
-		parsed.observations.every(
-			(row) => row.kind !== "watch" && row.kind !== "want",
-		),
-	)
+	assert.ok(parsed.observations.every((row) => row.kind !== "watch" && row.kind !== "want"))
 })
 
 it("imports Trakt archive lists separately with original names, ranked movie/show entries and notes, including explicit empty lists", async () => {
@@ -490,11 +559,7 @@ it("imports Trakt archive lists separately with original names, ranked movie/sho
 		["Mixed discoveries", "An empty source list", "Split contents"],
 	)
 	assert.deepEqual(
-		lists[0].entries.map((item) => [
-			item.position,
-			item.entry.title,
-			item.note,
-		]),
+		lists[0].entries.map((item) => [item.position, item.entry.title, item.note]),
 		[
 			[1, "A Movie", "Movie note"],
 			[2, "A Show", "Show note"],
@@ -504,9 +569,5 @@ it("imports Trakt archive lists separately with original names, ranked movie/sho
 	assert.equal(lists[0].entries[2].entry.problem?.outcome, "unsupported")
 	assert.equal(lists[1].entries.length, 0)
 	assert.equal(lists[2].entries[0].note, "Split note")
-	assert.ok(
-		parsed.observations.every(
-			(row) => row.kind !== "want" && row.kind !== "watch",
-		),
-	)
+	assert.ok(parsed.observations.every((row) => row.kind !== "want" && row.kind !== "watch"))
 })

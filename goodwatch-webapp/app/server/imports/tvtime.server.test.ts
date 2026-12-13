@@ -24,31 +24,15 @@ test("official movie intents without a name retain their evidence and explain th
 			row.problem?.code,
 		]),
 		[
-			[
-				"want",
-				"movie",
-				"TV Time movie",
-				"unmatched",
-				"tvtime_movie_title_missing",
-			],
-			[
-				"watch",
-				"movie",
-				"TV Time movie",
-				"unmatched",
-				"tvtime_movie_title_missing",
-			],
+			["want", "movie", "TV Time movie", "unmatched", "tvtime_movie_title_missing"],
+			["watch", "movie", "TV Time movie", "unmatched", "tvtime_movie_title_missing"],
 		],
 	)
 	assert.deepEqual(
 		parsed.observations.map((row) => row.tvtimeMovie?.releaseDate),
 		["2001-02-03 00:00:00", "2002-03-04 00:00:00"],
 	)
-	assert.ok(
-		parsed.observations.every(
-			(row) => row.tvtimeMovie?.sourceId && !row.wishlistOriginal,
-		),
-	)
+	assert.ok(parsed.observations.every((row) => row.tvtimeMovie?.sourceId && !row.wishlistOriginal))
 })
 
 test("TV Time GDPR episode plays keep TVDB evidence and zone-less viewing days", async () => {
@@ -92,42 +76,18 @@ test("TV Time official flags and movie plays preserve intentions and every disti
 		[
 			...parsed.observations.filter((r) => r.mediaType === "show"),
 			...parsed.observations.filter((r) => r.mediaType === "movie"),
-		].map((r) => [
-			r.kind,
-			r.showStatus,
-			r.mediaType,
-			r.episodeTvdbId,
-			r.watchedAt,
-			r.precision,
-		]),
+		].map((r) => [r.kind, r.showStatus, r.mediaType, r.episodeTvdbId, r.watchedAt, r.precision]),
 		[
 			["watch", undefined, "show", 201, null, "unknown"],
 			["show_status", "dropped", "show", undefined, undefined, undefined],
 			["want", undefined, "show", undefined, undefined, undefined],
 			["want", undefined, "show", undefined, undefined, undefined],
-			[
-				"watch",
-				undefined,
-				"movie",
-				undefined,
-				"2022-04-10T11:26:55.000Z",
-				"moment",
-			],
-			[
-				"watch",
-				undefined,
-				"movie",
-				undefined,
-				"2023-04-10T11:26:55.000Z",
-				"moment",
-			],
+			["watch", undefined, "movie", undefined, "2022-04-10T11:26:55.000Z", "moment"],
+			["watch", undefined, "movie", undefined, "2023-04-10T11:26:55.000Z", "moment"],
 			["want", undefined, "movie", undefined, undefined, undefined],
 		],
 	)
-	assert.equal(
-		parsed.observations.find((r) => r.title === "Another movie")?.year,
-		null,
-	)
+	assert.equal(parsed.observations.find((r) => r.title === "Another movie")?.year, null)
 	assert.ok(
 		parsed.observations
 			.filter((r) => r.kind === "want")
@@ -148,10 +108,7 @@ test("TV Time extension CSVs import watched episodes, statuses, IMDb movies and 
 		}),
 	)
 	assert.equal(parsed.observations.filter((r) => r.kind === "watch").length, 2)
-	assert.equal(
-		parsed.observations.find((r) => r.episodeTvdbId === 200)?.showTvdbId,
-		100,
-	)
+	assert.equal(parsed.observations.find((r) => r.episodeTvdbId === 200)?.showTvdbId, 100)
 	assert.deepEqual(
 		parsed.observations
 			.filter((r) => r.kind === "show_status")
@@ -160,14 +117,8 @@ test("TV Time extension CSVs import watched episodes, statuses, IMDb movies and 
 		["dropped", "watching"],
 	)
 	assert.equal(parsed.observations.filter((r) => r.kind === "want").length, 2)
-	assert.equal(
-		parsed.observations.find((r) => r.title === "Synthetic movie")?.imdbId,
-		"tt0114709",
-	)
-	assert.equal(
-		parsed.observations.find((r) => r.title === "Another movie")?.imdbId,
-		null,
-	)
+	assert.equal(parsed.observations.find((r) => r.title === "Synthetic movie")?.imdbId, "tt0114709")
+	assert.equal(parsed.observations.find((r) => r.title === "Another movie")?.imdbId, null)
 	assert.ok(parsed.warnings.some((w) => /rewatch counts/i.test(w.message)))
 })
 
@@ -214,14 +165,8 @@ test("TV Time JSON and Liberator CSV keep source identity without treating compu
 	assert.equal(parsed.observations.filter((r) => r.kind === "watch").length, 2)
 	assert.equal(parsed.observations.filter((r) => r.kind === "want").length, 0)
 	assert.equal(parsed.observations.find((r) => r.kind === "rating")?.score, 8)
-	assert.equal(
-		parsed.observations.find((r) => r.episodeTvdbId === 200)?.showTvdbId,
-		100,
-	)
-	assert.equal(
-		parsed.observations.find((r) => r.kind === "episode_rating")?.score,
-		8,
-	)
+	assert.equal(parsed.observations.find((r) => r.episodeTvdbId === 200)?.showTvdbId, 100)
+	assert.equal(parsed.observations.find((r) => r.kind === "episode_rating")?.score, 8)
 	const csv = await parseImportFile(
 		"tvtime",
 		Buffer.from(
@@ -233,8 +178,7 @@ test("TV Time JSON and Liberator CSV keep source identity without treating compu
 	assert.equal(csv.observations.filter((r) => r.kind === "want").length, 0)
 	assert.equal(csv.observations.filter((r) => r.kind === "watch").length, 2)
 	assert.equal(
-		csv.observations.find((r) => r.kind === "watch" && r.mediaType === "movie")
-			?.precision,
+		csv.observations.find((r) => r.kind === "watch" && r.mediaType === "movie")?.precision,
 		"unknown",
 	)
 })
@@ -243,8 +187,7 @@ test("TV Time ignores private archive payloads and keeps supplemental follows wi
 	const parsed = await parseImportFile(
 		"tvtime",
 		zipFixture({
-			"gdpr-data/tracking-prod-records-v2.csv":
-				"key,is_for_later\ntracking-stats,false\n",
+			"gdpr-data/tracking-prod-records-v2.csv": "key,is_for_later\ntracking-stats,false\n",
 			"gdpr-data/followed_tv_show.csv":
 				"tv_show_id,tv_show_name,archived,active,created_at\n100,Later show,0,1,2024-01-01\n101,Dropped show,1,1,2024-01-01\n",
 			"gdpr-data/access_token.csv": 'Never parse this,"broken CSV',
@@ -271,16 +214,11 @@ test("TV Time ignores private archive payloads and keeps supplemental follows wi
 			["episode_rating", 10, undefined],
 		],
 	)
-	assert.ok(
-		!parsed.warnings.some((w) =>
-			/access_token|lists-prod-lists/.test(w.message),
-		),
-	)
+	assert.ok(!parsed.warnings.some((w) => /access_token|lists-prod-lists/.test(w.message)))
 	assert.ok(!JSON.stringify(parsed).includes("private-user"))
-	await assert.rejects(
-		parseImportFile("tvtime", zipFixture({ "access_token.csv": "secret" })),
-		{ code: "tvtime_no_tracking" },
-	)
+	await assert.rejects(parseImportFile("tvtime", zipFixture({ "access_token.csv": "secret" })), {
+		code: "tvtime_no_tracking",
+	})
 })
 
 test("TV Time collapses shared-timestamp rewatch counts while preserving distinct plays on one day", async () => {
@@ -309,11 +247,7 @@ test("TV Time collapses shared-timestamp rewatch counts while preserving distinc
 
 test("TV Time rejects unrecognized, mixed or malformed exports with actionable errors", async () => {
 	for (const [name, contents, code] of [
-		[
-			"seen_episode.csv",
-			"episode_id,ts,show_name\n200,123,Show",
-			"tvtime_variant_unsupported",
-		],
+		["seen_episode.csv", "episode_id,ts,show_name\n200,123,Show", "tvtime_variant_unsupported"],
 		[
 			"tv-time-export.csv",
 			"type,media_type,title,season,episode\nepisode,show,Show,1,2",
@@ -328,10 +262,9 @@ test("TV Time rejects unrecognized, mixed or malformed exports with actionable e
 			"tvtime_columns_duplicate",
 		],
 	] as const)
-		await assert.rejects(
-			parseImportFile("tvtime", Buffer.from(contents), undefined, name),
-			{ code },
-		)
+		await assert.rejects(parseImportFile("tvtime", Buffer.from(contents), undefined, name), {
+			code,
+		})
 	await assert.rejects(
 		parseImportFile(
 			"tvtime",
@@ -473,10 +406,7 @@ test("TV Time never promotes an unidentified episode to a whole-show watch, and 
 		}),
 	)
 	assert.equal(p.observations.length, 2)
-	assert.equal(
-		p.observations.find((r) => r.episodeTvdbId === null)?.problem?.outcome,
-		"unmatched",
-	)
+	assert.equal(p.observations.find((r) => r.episodeTvdbId === null)?.problem?.outcome, "unmatched")
 	assert.ok(p.warnings.some((w) => /shared.*timestamp/i.test(w.message)))
 })
 
@@ -547,10 +477,7 @@ test("official movie snapshots use the final stable play key after timestamp col
 	)
 	assert.equal(p.observations.length, 1)
 	assert.equal(p.observations[0].key, p.observations[0].wishlistOriginal?.key)
-	assert.equal(
-		p.observations[0].wishlistOriginal?.tvtimeMovie?.releaseDate,
-		"1995-11-22",
-	)
+	assert.equal(p.observations[0].wishlistOriginal?.tvtimeMovie?.releaseDate, "1995-11-22")
 })
 
 test("only Liberator movie scores use the verified scale; extension show scores and TV Time Out scores stay unapplied", async () => {
@@ -598,9 +525,7 @@ test("only Liberator movie scores use the verified scale; extension show scores 
 	}
 	const csv = await parseImportFile(
 		"tvtime",
-		Buffer.from(
-			"uuid,tvdb_id,imdb_id,title,is_watched,rating\nm1,300,tt0114709,Movie,true,8\n",
-		),
+		Buffer.from("uuid,tvdb_id,imdb_id,title,is_watched,rating\nm1,300,tt0114709,Movie,true,8\n"),
 		undefined,
 		"tvtime-movies-2026-07-01.csv",
 	)
@@ -622,12 +547,7 @@ test("only Liberator movie scores use the verified scale; extension show scores 
 
 test("TV Time ZIP failures distinguish password detection from a generic unreadable archive", async () => {
 	await assert.rejects(
-		parseImportFile(
-			"tvtime",
-			Buffer.from("broken archive"),
-			undefined,
-			"gdpr-data.zip",
-		),
+		parseImportFile("tvtime", Buffer.from("broken archive"), undefined, "gdpr-data.zip"),
 		{ code: "tvtime_zip_unreadable" },
 	)
 	await assert.rejects(
@@ -644,14 +564,10 @@ test("TV Time ZIP failures distinguish password detection from a generic unreada
 				"This TV Time ZIP is password-protected. Open it on your computer with its password, then upload its CSV files in a new ZIP without a password, or upload tracking-prod-records-v2.csv by itself.",
 		},
 	)
-	await assert.rejects(
-		parseImportFile("tvtime", Buffer.from("PKinvalid archive")),
-		{
-			code: "tvtime_zip_unreadable",
-			message:
-				"GoodWatch couldn't open this TV Time ZIP. Check the file and try again.",
-		},
-	)
+	await assert.rejects(parseImportFile("tvtime", Buffer.from("PKinvalid archive")), {
+		code: "tvtime_zip_unreadable",
+		message: "GoodWatch couldn't open this TV Time ZIP. Check the file and try again.",
+	})
 })
 
 test("official TV Time movie country survives in immutable matching evidence", async () => {
@@ -664,31 +580,97 @@ test("official TV Time movie country survives in immutable matching evidence", a
 		"tracking-prod-records.csv",
 	)
 	assert.equal(parsed.observations[0].tvtimeMovie?.country, "DE")
-	assert.equal(
-		parsed.observations[0].wishlistOriginal?.tvtimeMovie?.country,
-		"DE",
-	)
+	assert.equal(parsed.observations[0].wishlistOriginal?.tvtimeMovie?.country, "DE")
 })
 
 test("TV Time official archives skip ancillary files without warnings", async () => {
 	const files = {
 		"tracking-prod-records-v2.csv":
 			"key,s_id,ep_id,s_no,ep_no,created_at\nwatch-episode-a,100,200,1,1,2024-01-01\n",
-		"tracking-prod-records.csv":
-			"type,entity_type,uuid,movie_name,created_at\n",
+		"tracking-prod-records.csv": "type,entity_type,uuid,movie_name,created_at\n",
 		"followed_tv_show.csv": "tv_show_id,tv_show_name,active,archived\n",
 		"user_tv_show_data.csv": "tv_show_id,tv_show_name,active,archived\n",
 		"ratings-live-votes.csv": "vote_key,uuid\n",
 		...Object.fromEntries(
-			officialAncillaryFiles.map((name) => [
-				`gdpr-data/${name}`,
-				'Never parse this,"broken CSV',
-			]),
+			officialAncillaryFiles.map((name) => [`gdpr-data/${name}`, 'Never parse this,"broken CSV']),
 		),
 	}
 	const parsed = await parseImportFile("tvtime", zipFixture(files))
 	assert.equal(parsed.observations.length, 1)
 	assert.deepEqual(parsed.warnings, [])
+})
+
+// The comment files' headers aren't in research/tv-time-exports: these synthetic rows use the names the rest of the
+// export uses (episode_id is a TVDB episode, tv_show_id a TVDB show), and the reader accepts the usual alternatives.
+test("TV Time episode and show comments come in whole, with their date; replies and deleted ones stay out", async () => {
+	const long = "This episode was a lot. ".repeat(60).trim()
+	const parsed = await parseImportFile(
+		"tvtime",
+		zipFixture({
+			"gdpr-data/tracking-prod-records-v2.csv":
+				"key,s_id,ep_id,s_no,ep_no,created_at\nwatch-episode-a,100,200,1,4,2024-01-01\n",
+			"gdpr-data/episode_comment.csv": [
+				"id,user_id,episode_id,tv_show_id,comment,is_spoiler,parent_id,created_at,deleted_at",
+				"11,9,200,100,The cliffhanger at the end got me good,1,,2021-03-02 20:15:00,",
+				`12,9,201,,"${long}",0,,2021-03-09 20:15:00,`,
+				"13,9,200,100,Replying to someone else here,0,11,2021-03-03 10:00:00,",
+				"14,9,200,100,I deleted this one later on,0,,2021-03-04 10:00:00,2021-03-05 10:00:00",
+			].join("\n"),
+			"gdpr-data/comments-prod-comments.csv": [
+				"uuid,entity_type,entity_id,text,created_at",
+				"c-1,series,100,A show I keep coming back to every year,2022-01-02T03:04:05Z",
+				// The same comment as in episode_comment.csv: kept once.
+				"c-2,episode,200,The cliffhanger at the end got me good,2021-03-02 20:15:00",
+				"c-3,movie,abc,A movie comment without a catalog link,2022-01-02T03:04:05Z",
+			].join("\n"),
+		}),
+	)
+	// Order-free: the ZIP's entry order decides which file is read first.
+	const comments = parsed.observations
+		.filter((row) => row.kind === "comment")
+		.sort((a, b) => (a.episodeTvdbId ?? 999) - (b.episodeTvdbId ?? 999))
+	assert.deepEqual(
+		comments.map((row) => [
+			row.mediaType,
+			row.showTvdbId,
+			row.episodeTvdbId ?? null,
+			row.addedAt,
+			row.spoiler ?? false,
+		]),
+		[
+			["show", 100, 200, "2021-03-02", true],
+			// No watch names episode 201's show here: the preview's TVDB lookup finds it.
+			["show", null, 201, "2021-03-09", false],
+			["show", 100, null, "2022-01-02T03:04:05.000Z", false],
+		],
+	)
+	assert.equal(comments[1].comment, long, "kept whole, over Talk's 1,000 characters")
+	assert.equal(comments[0].comment, "The cliffhanger at the end got me good")
+	assert.ok(comments.every((row) => row.key.startsWith("tvtime:comment:")))
+	assert.deepEqual(
+		parsed.warnings.map((w) => w.message),
+		["1 TV Time movie comment was left out: TV Time movies have no catalog ID in the export."],
+	)
+})
+
+test("a TV Time comment file GoodWatch can't read never stops the import", async () => {
+	const parsed = await parseImportFile(
+		"tvtime",
+		zipFixture({
+			"tracking-prod-records-v2.csv":
+				"key,s_id,ep_id,s_no,ep_no,created_at\nwatch-episode-a,100,200,1,1,2024-01-01\n",
+			"gdpr-data/episode_comment.csv": 'Never parse this,"broken CSV',
+			"gdpr-data/comments-prod-comments.csv": "uuid,likes\nx,3\n",
+		}),
+	)
+	assert.deepEqual(
+		parsed.observations.map((row) => row.kind),
+		["watch"],
+	)
+	assert.deepEqual(parsed.warnings.map((w) => w.message).sort(), [
+		"TV Time comments in gdpr-data/comments-prod-comments.csv couldn't be read, so they weren't imported.",
+		"TV Time comments in gdpr-data/episode_comment.csv couldn't be read, so they weren't imported.",
+	])
 })
 
 test("TV Time keeps unread history filenames visible while skipping account data", async () => {
@@ -723,12 +705,8 @@ test("TV Time counts distinct watches with bulk or invalid dates in one note", a
 	assert.equal(parsed.observations.length, 3)
 	assert.ok(parsed.observations.every((row) => row.precision === "unknown"))
 	assert.deepEqual(
-		parsed.warnings
-			.filter((w) => /bulk|invalid/.test(w.message))
-			.map((w) => w.message),
-		[
-			"2 TV Time watches have invalid dates or bulk marks and are imported without a date.",
-		],
+		parsed.warnings.filter((w) => /bulk|invalid/.test(w.message)).map((w) => w.message),
+		["2 TV Time watches have invalid dates or bulk marks and are imported without a date."],
 	)
 })
 

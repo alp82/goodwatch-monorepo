@@ -6,6 +6,7 @@ import {
 	type StreamInput,
 	afterPick,
 	buildStream,
+	pendingHere,
 	previewCards,
 } from "./talk-stream.ts"
 
@@ -271,4 +272,58 @@ test("a share list's Who can comment hides comments without deleting them", () =
 		["post:A"],
 	)
 	assert.deepEqual(maker("off"), [])
+})
+
+test("the publish prompt: a title asks about its pending review and title comments, an episode about its own", () => {
+	const review = {
+		userId: "me",
+		mediaType: "show" as const,
+		tmdbId: 1399,
+		score: 8,
+		text: "A review from Letterboxd with enough words",
+		source: "letterboxd",
+		writtenAt: 1,
+		why: null,
+	}
+	const comment = (
+		id: string,
+		episode: { tmdbId: number; season: number; number: number } | null,
+		over: { tmdbId?: number; text?: string } = {},
+	) => ({
+		id,
+		mediaType: "show" as const,
+		tmdbId: over.tmdbId ?? 1399,
+		episode,
+		text: over.text ?? "A comment from TV Time with words",
+		source: "tvtime",
+		writtenAt: 2,
+		why: null,
+	})
+	const comments = [
+		comment("SHOW", null),
+		comment("E4", { tmdbId: 63056, season: 1, number: 4 }),
+		comment("LONG", { tmdbId: 63057, season: 1, number: 5 }, { text: "x".repeat(1001) }),
+		comment("OTHER", null, { tmdbId: 1 }),
+	]
+	assert.deepEqual(
+		pendingHere({ mediaType: "show", tmdbId: 1399 }, [review], comments).map((p) => [
+			p.kind,
+			p.target,
+			p.episode,
+			p.tooLong,
+		]),
+		[
+			["review", "review:me:show:1399", null, false],
+			["comment", "post:SHOW", null, false],
+		],
+	)
+	assert.deepEqual(
+		pendingHere({ mediaType: "show", tmdbId: 1399, episodeTmdbId: 63056 }, [review], comments).map(
+			(p) => [p.kind, p.target, p.episode],
+		),
+		[["comment", "post:E4", { season: 1, number: 4 }]],
+	)
+	const long = pendingHere({ mediaType: "show", tmdbId: 1399, episodeTmdbId: 63057 }, [], comments)
+	assert.equal(long[0].tooLong, true)
+	assert.deepEqual(pendingHere({ mediaType: "movie", tmdbId: 1399 }, [], comments), [])
 })

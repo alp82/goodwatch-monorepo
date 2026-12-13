@@ -72,11 +72,10 @@ const zipUpload = {
 	extensions: [".zip"],
 	accept: ".zip,application/zip,application/x-zip-compressed",
 	acceptedMimeTypes: ["application/zip", "application/x-zip-compressed"],
-	invalidFileMessage:
-		"Choose the ZIP file you downloaded from Letterboxd or Trakt.",
+	invalidFileMessage: "Choose the ZIP file you downloaded from Letterboxd or Trakt.",
 	oversizeHint: "Choose a smaller export ZIP file.",
 	notes:
-		"GoodWatch reads ratings, watches, your watchlist, favorites, and reviews when present. Maximum ZIP size: 20 MB.",
+		"GoodWatch reads ratings, watches, your watchlist, favorites, reviews, and Trakt comments when present. Reviews and comments stay private until you publish them. Maximum ZIP size: 20 MB.",
 }
 const csvUpload = {
 	...uploadDefaults,
@@ -103,7 +102,7 @@ export const IMPORT_SOURCE_UPLOAD = {
 			"If your ZIP asks for a password, open it on your computer with that password. Put the CSV files from inside it in a new ZIP without a password and upload that, or upload tracking-prod-records-v2.csv by itself.",
 		],
 		notes:
-			"GoodWatch imports episode and movie watches and ratings, Watching and Dropped show statuses, and For later as Want to See. Movies with one verified title and release date or year match are matched automatically. Uncertain matches stay out of the import. Maximum size: 20 MB.",
+			"GoodWatch imports episode and movie watches and ratings, Watching and Dropped show statuses, and For later as Want to See. Episode and show comments stay private until you publish them. Movies with one verified title and release date or year match are matched automatically. Uncertain matches stay out of the import. Maximum size: 20 MB.",
 	},
 	letterboxd: {
 		...zipUpload,
@@ -141,8 +140,7 @@ export const IMPORT_SOURCE_UPLOAD = {
 		...uploadDefaults,
 		label: "XML or ZIP",
 		extensions: [".xml", ".zip"],
-		accept:
-			".xml,application/xml,text/xml,.zip,application/zip,application/x-zip-compressed",
+		accept: ".xml,application/xml,text/xml,.zip,application/zip,application/x-zip-compressed",
 		hint: "Drop videodb.xml or its ZIP here, or choose it from your device.",
 		invalidFileMessage:
 			"Choose videodb.xml or a ZIP from Kodi’s Single file export, not separate .nfo files.",
@@ -155,11 +153,9 @@ export const IMPORT_SOURCE_UPLOAD = {
 		...uploadDefaults,
 		label: "XML or gzip",
 		extensions: [".xml", ".gz"],
-		accept:
-			".xml,application/xml,text/xml,.gz,application/gzip,application/x-gzip",
+		accept: ".xml,application/xml,text/xml,.gz,application/gzip,application/x-gzip",
 		hint: "Drop your anime XML or gzip file here, or choose it from your device.",
-		invalidFileMessage:
-			"Choose a MyAnimeList or Kitsu anime XML or gzip export.",
+		invalidFileMessage: "Choose a MyAnimeList or Kitsu anime XML or gzip export.",
 		oversizeHint: "Choose a smaller export XML or gzip file.",
 		instructions: [
 			"Sign in to MyAnimeList, open its export page, select Export my: Anime List, and choose Export My List. Upload animelist_*.xml.gz as downloaded, or the extracted .xml. Maximum size: 20 MB.",
@@ -211,9 +207,8 @@ export type FileImportSource = {
 		? Source
 		: never
 }[ImportSource]
-export const isFileImportSource = (
-	source: ImportSource,
-): source is FileImportSource => IMPORT_SOURCE_UPLOAD[source] !== null
+export const isFileImportSource = (source: ImportSource): source is FileImportSource =>
+	IMPORT_SOURCE_UPLOAD[source] !== null
 export const IMPORT_KINDS = [
 	"rating",
 	/** A score for a season, an episode, or a part with its episode range; never a whole-show rating (#759). */
@@ -222,17 +217,21 @@ export const IMPORT_KINDS = [
 	"want",
 	"favorite",
 	"review",
+	/** A comment on a title or an episode (TV Time, Trakt): lands in Talk as pending, never published by the import. */
+	"comment",
 	"show_status",
 	"list",
 ] as const
 export type ImportKind = (typeof IMPORT_KINDS)[number]
 export type ImportKindCounts = Record<
-	Exclude<ImportKind, "list" | "episode_rating">,
+	Exclude<ImportKind, "list" | "episode_rating" | "comment">,
 	number
 > & {
 	list?: number
 	/** Absent on previews made before season and episode scores were imported. */
 	episode_rating?: number
+	/** Absent on previews made before comments were imported. */
+	comment?: number
 }
 export const IMPORT_SHOW_STATUS_LABELS = {
 	watching: "Watching",
@@ -241,28 +240,18 @@ export const IMPORT_SHOW_STATUS_LABELS = {
 	plan_to_watch: "Plan to watch → Want to See",
 	completed: "Completed → Seen",
 } as const
-export type ImportShowStatus =
-	| "watching"
-	| "on_hold"
-	| "dropped"
-	| "plan_to_watch"
-	| "completed"
+export type ImportShowStatus = "watching" | "on_hold" | "dropped" | "plan_to_watch" | "completed"
 export function isApplicableStatus(
 	status: unknown,
 ): status is Exclude<ImportShowStatus, "plan_to_watch"> {
 	return (
-		status === "watching" ||
-		status === "on_hold" ||
-		status === "dropped" ||
-		status === "completed"
+		status === "watching" || status === "on_hold" || status === "dropped" || status === "completed"
 	)
 }
 
 /** Plan to watch is an intention, and must never replace tracking or existing watches. */
-export const canImportWantToSee = (
-	state: string | null | undefined,
-	hasWatches: boolean,
-) => (!state || state === "not_started") && !hasWatches
+export const canImportWantToSee = (state: string | null | undefined, hasWatches: boolean) =>
+	(!state || state === "not_started") && !hasWatches
 
 export type ImportMediaType = "movie" | "show"
 export type ImportOutcome =
@@ -343,6 +332,10 @@ export interface ImportObservation {
 	scoreLabel?: string
 	score?: number | null
 	review?: string | null
+	/** A comment's words, kept whole (Talk keeps over-long ones private until shortened). `addedAt` is when it was written. */
+	comment?: string | null
+	/** The source marked the comment a spoiler: it publishes under the author's own cover. */
+	spoiler?: boolean
 	watchedAt?: string | null
 	precision?: "moment" | "day" | "unknown"
 	pass?: number
@@ -442,9 +435,7 @@ export interface WishlistOriginalObservation {
 }
 
 export interface TvtimeSuggestionProof {
-	rule:
-		| "tvtime_exact_title_release_date_v1"
-		| "tvtime_exact_title_release_year_v1"
+	rule: "tvtime_exact_title_release_date_v1" | "tvtime_exact_title_release_year_v1"
 	mediaType: "movie"
 	tmdbId: number
 	sourceFingerprint: string
@@ -539,12 +530,8 @@ export const importActionable = (message: string): ImportWarning => ({
 })
 
 /** Stored previews from before warning kinds existed are kept visible conservatively. */
-export const normalizeImportWarnings = (
-	warnings: (ImportWarning | string)[],
-): ImportWarning[] =>
-	warnings.map((warning) =>
-		typeof warning === "string" ? importActionable(warning) : warning,
-	)
+export const normalizeImportWarnings = (warnings: (ImportWarning | string)[]): ImportWarning[] =>
+	warnings.map((warning) => (typeof warning === "string" ? importActionable(warning) : warning))
 
 export interface ParsedImport {
 	source: ImportSource
@@ -569,21 +556,14 @@ export interface ImportItem extends ImportObservation {
 }
 
 /** Legacy evidence sources with independent rewatch consent before every source gained the question. */
-export const REWATCH_QUESTION_EVIDENCE = [
-	"watcharr",
-	"imdb-watchlist",
-	"mdblist",
-]
+export const REWATCH_QUESTION_EVIDENCE = ["watcharr", "imdb-watchlist", "mdblist"]
 
 /**
  * Whether confirm decides a row by the conflict choice (keep GoodWatch's, or use the source's) rather than by a
  * wishlist answer. A row held only for the whole-show answer carries `wishlistRewatchChoice: false` and never does.
  */
 export const followsConflictChoice = (
-	item: Pick<
-		ImportItem,
-		"outcome" | "wishlistRewatchChoice" | "wishlistEvidence"
-	>,
+	item: Pick<ImportItem, "outcome" | "wishlistRewatchChoice" | "wishlistEvidence">,
 	options?: Pick<ImportOptions, "wishlistRewatch" | "ask">,
 ) =>
 	item.outcome === "conflict" &&
@@ -603,9 +583,7 @@ export function effectiveImportOptions(
 		wishlistRewatch:
 			options.wishlistRewatch !== undefined || options.ask?.includes("rewatch")
 				? options.wishlistRewatch === true
-				: REWATCH_QUESTION_EVIDENCE.includes(
-							item.wishlistEvidence?.source ?? "",
-						)
+				: REWATCH_QUESTION_EVIDENCE.includes(item.wishlistEvidence?.source ?? "")
 					? options.wishlistRewatch === true
 					: !!item.wishlistEvidence && options.conflictChoice === "source",
 	}
@@ -619,10 +597,7 @@ export const isUndatedImportWatch = (item: ImportItem) =>
 	!item.watcharrSnapshot
 
 /** Titles still awaiting watch consent, including rows not held by confirm yet. */
-export function importUndatedTitles(
-	items: ImportItem[],
-	options: ImportOptions,
-): Set<string> {
+export function importUndatedTitles(items: ImportItem[], options: ImportOptions): Set<string> {
 	return new Set(
 		options.ask?.includes("undated") && options.kinds.includes("watch")
 			? items
@@ -638,12 +613,7 @@ export function importUndatedTitles(
 }
 
 /** Shared gate order, independent of the order in ask. */
-export const IMPORT_QUESTION_GATE_ORDER = [
-	"undated",
-	"wholeShow",
-	"rewatch",
-	"conflict",
-] as const
+export const IMPORT_QUESTION_GATE_ORDER = ["undated", "wholeShow", "rewatch", "conflict"] as const
 
 /**
  * Pure eligibility boundary before any writes. Open questions hold their rows;
@@ -659,9 +629,7 @@ export function importGate(
 	| { effective: ImportOptions } {
 	const answers = {
 		...options.answers,
-		...(item.payload?._answer as
-			| Partial<Record<ImportQuestion, ImportAnswer>>
-			| undefined),
+		...(item.payload?._answer as Partial<Record<ImportQuestion, ImportAnswer>> | undefined),
 	}
 	if (item.applyState?.startsWith("approved:")) {
 		const question = item.applyState.slice(9) as ImportQuestion
@@ -671,15 +639,10 @@ export function importGate(
 		...options,
 		...(answers.conflict
 			? {
-					conflictChoice:
-						answers.conflict === "source"
-							? ("source" as const)
-							: ("keep" as const),
+					conflictChoice: answers.conflict === "source" ? ("source" as const) : ("keep" as const),
 				}
 			: {}),
-		...(answers.wholeShow
-			? { wishlistShows: answers.wholeShow === "add" }
-			: {}),
+		...(answers.wholeShow ? { wishlistShows: answers.wholeShow === "add" } : {}),
 		...(answers.rewatch ? { wishlistRewatch: answers.rewatch === "add" } : {}),
 	})
 	if (
@@ -697,8 +660,7 @@ export function importGate(
 				return { hold: "undated" }
 			if (!isUndatedImportWatch(item)) continue
 			if (!answers.undated) return { hold: "undated" }
-			if (answers.undated === "leave")
-				return { kept: true, question: "undated" }
+			if (answers.undated === "leave") return { kept: true, question: "undated" }
 			continue
 		}
 		const applies =
@@ -707,8 +669,7 @@ export function importGate(
 				: question === "rewatch"
 					? item.wishlistRewatchChoice
 					: followsConflictChoice(item, options)
-		if (applies && options.ask?.includes(question) && !answers[question])
-			return { hold: question }
+		if (applies && options.ask?.includes(question) && !answers[question]) return { hold: question }
 		if (applies && question !== "conflict" && answers[question] === "leave")
 			return { kept: true, question }
 	}
@@ -717,8 +678,7 @@ export function importGate(
 		((item.wishlistShowChoice && effective.wishlistShows !== true) ||
 			(item.wishlistRewatchChoice
 				? !effective.wishlistRewatch
-				: item.wishlistRewatchChoice !== false &&
-					effective.conflictChoice === "keep"))
+				: item.wishlistRewatchChoice !== false && effective.conflictChoice === "keep"))
 	) {
 		if (
 			item.wishlistShowChoice &&
@@ -737,12 +697,7 @@ export function importGate(
 	return { effective }
 }
 
-export const IMPORT_QUESTIONS = [
-	"conflict",
-	"rewatch",
-	"wholeShow",
-	"undated",
-] as const
+export const IMPORT_QUESTIONS = ["conflict", "rewatch", "wholeShow", "undated"] as const
 export type ImportQuestion = (typeof IMPORT_QUESTIONS)[number]
 export type ImportAnswer = "keep" | "source" | "add" | "leave"
 
@@ -781,10 +736,7 @@ export interface ImportOptions {
 	watchDates: "preserve" | "unknown"
 }
 
-export type ImportQuestionCounts = Record<
-	ImportQuestion,
-	Partial<Record<ImportKind, number>>
->
+export type ImportQuestionCounts = Record<ImportQuestion, Partial<Record<ImportKind, number>>>
 
 export interface ImportSummary {
 	questions?: {
@@ -852,5 +804,4 @@ export interface ImportSummary {
 // All errors: { error: string }, all routes require a member and private/no-store responses.
 
 /** Opaque IDs used in import return URLs and connect cookies. */
-export const IMPORT_ID_PATTERN =
-	/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/
+export const IMPORT_ID_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/

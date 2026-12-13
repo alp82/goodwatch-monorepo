@@ -36,7 +36,6 @@ export const officialAncillaryFiles = [
 	"user_connection.csv",
 	"episode_comment_like.csv",
 	"show_character_episode_vote.csv",
-	"episode_comment.csv",
 	"tv_show_user_emotion_count.csv",
 	"tracking-deployment-prod-tracks.csv",
 	"lists-prod-lists.csv",
@@ -49,5 +48,7 @@ export const officialAncillaryFiles = [
 	"emotions-3-prod-episode_votes.csv",
 	"emotions-live-votes.csv",
 	"where-to-watch-prod-table.csv",
-	"comments-prod-comments.csv",
 ]
+
+/** The export's two comment files, read for Talk (#851): episode comments, and the newer comments service. */
+export const officialCommentFiles = ["episode_comment.csv", "comments-prod-comments.csv"]

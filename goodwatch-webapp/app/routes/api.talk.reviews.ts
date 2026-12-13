@@ -1,5 +1,5 @@
-// A member's reviews for their profile (?handle=), and the signed-in member's imported reviews still waiting for an
-// answer (?pending=1, the end of an import asks about them once). Private, no-store.
+// A member's reviews for their profile (?handle=), and the signed-in member's imported reviews and comments still
+// waiting for an answer (?pending=1, the end of an import asks about them once). Private, no-store.
 import type { LoaderFunctionArgs } from "@remix-run/node"
 import { getProfileByHandle } from "~/server/share-lists/view.server"
 import { TALK_LAUNCHED_AT, talk } from "~/server/talk/index.server"
@@ -12,14 +12,21 @@ export async function loader({ request }: LoaderFunctionArgs) {
 	const params = new URL(request.url).searchParams
 	const user = await getUserFromRequest({ request })
 	if (params.get("pending") === "1") {
-		if (!user?.id) return Response.json({ count: 0 }, { headers: PRIVATE })
-		// An import writes review text on scores; give those reviews their pending row now, not at the next minute.
+		if (!user?.id) return Response.json({ count: 0, comments: 0, items: [] }, { headers: PRIVATE })
+		// An import writes review text on scores; give any review still without a row its pending row now.
 		await talk.adoptReviews(TALK_LAUNCHED_AT, user.id).catch(() => {})
-		const pending = await talk.pending({ id: user.id })
+		const [reviews, comments] = await Promise.all([
+			talk.pending({ id: user.id }),
+			talk.pendingComments({ id: user.id }),
+		])
 		return Response.json(
 			{
-				count: pending.length,
-				items: pending.map((r) => ({ mediaType: r.media_type, tmdbId: r.tmdb_id })),
+				count: reviews.length,
+				comments: comments.length,
+				items: [
+					...reviews.map((r) => ({ mediaType: r.media_type, tmdbId: r.tmdb_id })),
+					...comments.map((c) => ({ post: c.id })),
+				],
 			},
 			{ headers: PRIVATE },
 		)

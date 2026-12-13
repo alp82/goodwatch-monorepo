@@ -30,6 +30,7 @@ export const KIND_NAME: Record<ImportKind, string> = {
 	want: "Want to See",
 	favorite: "Favorites",
 	review: "Reviews",
+	comment: "Comments",
 	show_status: "Show statuses",
 	list: "Lists",
 }
@@ -39,8 +40,7 @@ export const formatCount = (n: number) => n.toLocaleString("en-US")
 export const plural = (n: number, one: string, many = `${one}s`) =>
 	`${formatCount(n)} ${n === 1 ? one : many}`
 /** One or many: picks the verb or pronoun. */
-export const oneOrMany = (n: number, one: string, many: string) =>
-	n === 1 ? one : many
+export const oneOrMany = (n: number, one: string, many: string) => (n === 1 ? one : many)
 
 /** How the flow names a source in a sentence: "Trakt", "TV Time", "IMDb". */
 export const sourceName = (source: ImportSource | "imdb") =>
@@ -58,9 +58,7 @@ const sourceShortName = (source: ImportSource) =>
 
 /** "your Trakt file", or "your TMDB account" for a source that connects. */
 export const sourceThing = (source: ImportSource | "imdb") =>
-	source === "imdb" ||
-	isFileImportSource(source as ImportSource) ||
-	source === "imdb_list"
+	source === "imdb" || isFileImportSource(source as ImportSource) || source === "imdb_list"
 		? "file"
 		: "account"
 
@@ -68,32 +66,41 @@ export const sourceThing = (source: ImportSource | "imdb") =>
 export const availableKinds = (summary: Pick<ImportSummary, "kinds">) =>
 	IMPORT_KINDS.filter((kind) => (summary.kinds[kind] ?? 0) > 0)
 
+/**
+ * Before the member confirms: how many reviews and comments the file brought, and that none of them publish by
+ * themselves (Talk spec, section 12). Null when it brought none.
+ */
+export function importedTalkLine(summary: Pick<ImportSummary, "kinds" | "source">) {
+	const reviews = summary.kinds.review ?? 0
+	const comments = summary.kinds.comment ?? 0
+	if (!reviews && !comments) return null
+	const found = [
+		reviews ? plural(reviews, "review") : null,
+		comments ? plural(comments, "comment") : null,
+	]
+		.filter(Boolean)
+		.join(" and ")
+	const one = reviews + comments === 1
+	return `Your ${sourceThing(summary.source)} has ${found}. ${one ? "It comes" : "They come"} in private: nothing shows in Talk until you publish it.`
+}
+
 /** A wishlist file that only brings Want to See. */
-export const isWishlistOnly = (
-	summary: Pick<ImportSummary, "source" | "kinds">,
-) =>
+export const isWishlistOnly = (summary: Pick<ImportSummary, "source" | "kinds">) =>
 	summary.source === "wishlist" &&
-	!(
-		["rating", "episode_rating", "watch", "review", "show_status"] as const
-	).some((kind) => (summary.kinds[kind] ?? 0) > 0)
+	!(["rating", "episode_rating", "watch", "review", "show_status"] as const).some(
+		(kind) => (summary.kinds[kind] ?? 0) > 0,
+	)
 
 /** Sources whose preview counts titles already Seen and season or episode wishes for a whole-show choice. */
-const WISHLIST_CHOICE_SOURCES: ImportSource[] = [
-	"wishlist",
-	"imdb_list",
-	"mdblist",
-]
+const WISHLIST_CHOICE_SOURCES: ImportSource[] = ["wishlist", "imdb_list", "mdblist"]
 
 /** Titles on the wishlist already Seen, which can come in as Want to rewatch. */
 export const rewatchCount = (summary: ImportSummary) =>
-	summary.wishlistRewatchChoiceCount ??
-	(isWishlistOnly(summary) ? summary.counts.conflict : 0)
+	summary.wishlistRewatchChoiceCount ?? (isWishlistOnly(summary) ? summary.counts.conflict : 0)
 
 /** Shows the file lists by season or episode, which can come in as the whole show on Want to See. */
 export const wholeShowCount = (summary: ImportSummary) =>
-	WISHLIST_CHOICE_SOURCES.includes(summary.source)
-		? (summary.wishlistShowChoiceCount ?? 0)
-		: 0
+	WISHLIST_CHOICE_SOURCES.includes(summary.source) ? (summary.wishlistShowChoiceCount ?? 0) : 0
 
 /** Entries GoodWatch couldn't tie to one title, which the member can match by hand. */
 export const matchableCount = (summary: ImportSummary) =>
@@ -132,9 +139,7 @@ export function scoreConflictCount(
  * Wishlist rows waiting on the rewatch and whole-show choices are left out: they have their own questions.
  */
 export const conflictsAreScores = (conflictKinds: readonly string[] | null) => {
-	const scoreLike = (conflictKinds ?? []).filter((kind) =>
-		SCORE_LIKE.includes(kind as ImportKind),
-	)
+	const scoreLike = (conflictKinds ?? []).filter((kind) => SCORE_LIKE.includes(kind as ImportKind))
 	return (
 		scoreLike.length > 0 &&
 		scoreLike.every((kind) => kind === "rating" || kind === "episode_rating")
@@ -168,8 +173,7 @@ export function sourceQuestions(input: {
 	const out: Question[] = []
 	if (
 		scoreConflicts !== 0 &&
-		(summary.source === "tvtime" ||
-			kinds.some((kind) => SCORE_LIKE.includes(kind)))
+		(summary.source === "tvtime" || kinds.some((kind) => SCORE_LIKE.includes(kind)))
 	)
 		out.push("conflicts")
 	if (want && rewatchCount(summary) > 0) out.push("rewatch")
@@ -187,8 +191,7 @@ export const waitsForAnswer = (answers: Answers, question: Question) =>
 export const firstUnanswered = (
 	questions: readonly Question[],
 	answers: Answers,
-): Question | null =>
-	questions.find((question) => waitsForAnswer(answers, question)) ?? null
+): Question | null => questions.find((question) => waitsForAnswer(answers, question)) ?? null
 
 /** What the server takes at confirm. Watch dates always keep the source's own dates (owner rule). */
 export function sourceOptions(
@@ -205,19 +208,14 @@ export function sourceOptions(
 			// Always explicit, so the server never falls back to tying rewatch to the conflict answer.
 			wishlistRewatch: rewatch,
 			watchDates: "preserve",
-			...(shows
-				? { wishlistShows: answers["whole-show"] === ANSWER["whole-show"].add }
-				: {}),
+			...(shows ? { wishlistShows: answers["whole-show"] === ANSWER["whole-show"].add } : {}),
 		}
 	return {
 		kinds: [...kinds],
-		conflictChoice:
-			answers.conflicts === ANSWER.conflicts.source ? "source" : "keep",
+		conflictChoice: answers.conflicts === ANSWER.conflicts.source ? "source" : "keep",
 		watchDates: "preserve",
 		wishlistRewatch: rewatch,
-		...(shows
-			? { wishlistShows: answers["whole-show"] === ANSWER["whole-show"].add }
-			: {}),
+		...(shows ? { wishlistShows: answers["whole-show"] === ANSWER["whole-show"].add } : {}),
 	}
 }
 
@@ -235,16 +233,13 @@ export function sourceWouldWrite(
 		const rewatchOnly = summary.counts.conflict - showChoices
 		const showOnly = summary.counts.conflict - seen
 		return (
-			summary.counts.new > 0 ||
-			(rewatch && (rewatchOnly > 0 || shows)) ||
-			(shows && showOnly > 0)
+			summary.counts.new > 0 || (rewatch && (rewatchOnly > 0 || shows)) || (shows && showOnly > 0)
 		)
 	}
 	if (kinds.length === 0) return false
 	return (
 		summary.counts.new > 0 ||
-		(answers.conflicts === ANSWER.conflicts.source &&
-			summary.counts.conflict > 0) ||
+		(answers.conflicts === ANSWER.conflicts.source && summary.counts.conflict > 0) ||
 		rewatch ||
 		shows
 	)
@@ -261,24 +256,14 @@ export function sourcePreviewContent(
 	stillMatching: boolean,
 ): PreviewContent {
 	const { counts } = summary
-	if (
-		counts.new > 0 ||
-		counts.conflict > 0 ||
-		matchableCount(summary) > 0 ||
-		stillMatching
-	)
+	if (counts.new > 0 || counts.conflict > 0 || matchableCount(summary) > 0 || stillMatching)
 		return "some"
 	return counts.unchanged > 0 ? "caught-up" : "nothing"
 }
 
 /** IMDb ratings: rows the import writes with the conflict choice. */
-export const imdbToWrite = (
-	summary: Pick<ImdbImportSummary, "counts">,
-	useImdb: boolean,
-) =>
-	summary.counts.new +
-	summary.counts.update +
-	(useImdb ? summary.counts.conflict : 0)
+export const imdbToWrite = (summary: Pick<ImdbImportSummary, "counts">, useImdb: boolean) =>
+	summary.counts.new + summary.counts.update + (useImdb ? summary.counts.conflict : 0)
 
 export function imdbPreviewContent(summary: ImdbImportSummary): PreviewContent {
 	if (imdbToWrite(summary, true) > 0) return "some"
@@ -288,17 +273,14 @@ export function imdbPreviewContent(summary: ImdbImportSummary): PreviewContent {
 /** Rows the member can't bring in: not in the catalog, a kind GoodWatch doesn't take, or unreadable. */
 export const leftOutCount = (summary: {
 	counts: { unmatched: number; unsupported: number; invalid: number }
-}) =>
-	summary.counts.unmatched + summary.counts.unsupported + summary.counts.invalid
+}) => summary.counts.unmatched + summary.counts.unsupported + summary.counts.invalid
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* Running                                                                                                            */
 
 /** How far a run is, from 0 to 1. */
 export const runProgress = (summary: { processed: number; total: number }) =>
-	summary.total > 0
-		? Math.min(1, Math.max(0, summary.processed / summary.total))
-		: 0
+	summary.total > 0 ? Math.min(1, Math.max(0, summary.processed / summary.total)) : 0
 
 /** Rows above which a run takes a few minutes, so the member hears they can leave. */
 export const LONG_RUN_ROWS = 3000
@@ -343,28 +325,18 @@ const addedOf = (result: ImportResult, key: ImportResultSectionKey) => {
 export function clearedByList(rows: readonly ImportResultRow[]) {
 	const out = { want_to_see: 0, not_interested: 0 }
 	for (const row of rows)
-		for (const change of row.changes)
-			if (change.type === "list-cleared") out[change.list]++
+		for (const change of row.changes) if (change.type === "list-cleared") out[change.list]++
 	return out
 }
 
 type Totals = Record<
-	| "scores"
-	| "reviews"
-	| "watches"
-	| "statuses"
-	| "want"
-	| "notInterested"
-	| "favorites",
+	"scores" | "reviews" | "watches" | "statuses" | "want" | "notInterested" | "favorites",
 	number
 >
 
 /** The member's totals per kind, from their user data. */
 export function libraryTotals(
-	data: Pick<
-		UserData,
-		"scores" | "wishlist" | "watchState" | "favorites" | "notInterested"
-	>,
+	data: Pick<UserData, "scores" | "wishlist" | "watchState" | "favorites" | "notInterested">,
 ): Totals {
 	const scores = Object.values(data.scores ?? {})
 	const states = Object.entries(data.watchState ?? {})
@@ -390,12 +362,7 @@ export function doneTiles(
 	data: Parameters<typeof libraryTotals>[0] | undefined,
 ): CountTile[] {
 	const totals = data ? libraryTotals(data) : null
-	const tile = (
-		key: keyof Totals,
-		name: string,
-		added: number,
-		removed = 0,
-	): CountTile => ({
+	const tile = (key: keyof Totals, name: string, added: number, removed = 0): CountTile => ({
 		key,
 		name,
 		total: totals ? totals[key] : null,
@@ -415,12 +382,7 @@ export function doneTiles(
 		},
 		tile("watches", "Watches", countOf(result, "watches_added")),
 		tile("statuses", "Show statuses", addedOf(result, "statuses_set")),
-		tile(
-			"want",
-			"Want to See",
-			countOf(result, "want_added"),
-			cleared.want_to_see,
-		),
+		tile("want", "Want to See", countOf(result, "want_added"), cleared.want_to_see),
 		tile("notInterested", "Not interested", 0, cleared.not_interested),
 		tile("favorites", "Favorites", countOf(result, "favorites_added")),
 		{

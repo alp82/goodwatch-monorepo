@@ -1,8 +1,4 @@
-import {
-	letterboxdLists,
-	traktLists,
-	isTraktCustomListFile,
-} from "./custom-list-files.server.ts"
+import { letterboxdLists, traktLists, isTraktCustomListFile } from "./custom-list-files.server.ts"
 import { gunzipSync, inflateRawSync } from "node:zlib"
 import { SaxesParser, type SaxesTagPlain } from "saxes"
 import {
@@ -45,11 +41,7 @@ function parseCsv(value: string, backslashQuotes = false): string[][] {
 	let row: string[] = []
 	let field = ""
 	let quoted = false
-	for (
-		let index = value.charCodeAt(0) === 0xfeff ? 1 : 0;
-		index < value.length;
-		index++
-	) {
+	for (let index = value.charCodeAt(0) === 0xfeff ? 1 : 0; index < value.length; index++) {
 		const char = value[index]
 		if (quoted) {
 			if (backslashQuotes && char === "\\" && value[index + 1] === "\\") {
@@ -94,8 +86,7 @@ function crc32(bytes: Uint8Array): number {
 	let crc = 0xffffffff
 	for (const byte of bytes) {
 		crc ^= byte
-		for (let bit = 0; bit < 8; bit++)
-			crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0)
+		for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0)
 	}
 	return (crc ^ 0xffffffff) >>> 0
 }
@@ -110,10 +101,7 @@ function checkUploadSize(
 	if (bytes.byteLength > IMPORT_MAX_BYTES) fail(message)
 }
 
-function zipEntries(
-	input: Uint8Array,
-	include?: (name: string) => boolean,
-): ArchiveEntry[] {
+function zipEntries(input: Uint8Array, include?: (name: string) => boolean): ArchiveEntry[] {
 	checkUploadSize(
 		input,
 		`That ZIP file is too large. GoodWatch accepts files up to ${uploadSizeLabel}.`,
@@ -134,20 +122,16 @@ function zipEntries(
 	if (bytes.readUInt16LE(eocd + 4) !== 0 || bytes.readUInt16LE(eocd + 6) !== 0)
 		fail("Multi-part ZIP archives aren't supported.")
 	const count = bytes.readUInt16LE(eocd + 10)
-	if (count !== bytes.readUInt16LE(eocd + 8))
-		fail("That ZIP archive is incomplete.")
+	if (count !== bytes.readUInt16LE(eocd + 8)) fail("That ZIP archive is incomplete.")
 	if (count === 0xffff) fail("ZIP64 archives aren't supported.")
 	const maxFiles = include ? MAX_FILTERED_ARCHIVE_FILES : MAX_ARCHIVE_FILES
 	if (count > maxFiles)
-		fail(
-			`That ZIP archive has too many files. GoodWatch accepts up to ${maxFiles}.`,
-		)
+		fail(`That ZIP archive has too many files. GoodWatch accepts up to ${maxFiles}.`)
 	const directorySize = bytes.readUInt32LE(eocd + 12)
 	const directoryOffset = bytes.readUInt32LE(eocd + 16)
 	if (directorySize === 0xffffffff || directoryOffset === 0xffffffff)
 		fail("ZIP64 archives aren't supported.")
-	if (directoryOffset + directorySize !== eocd)
-		fail("That ZIP archive has a malformed directory.")
+	if (directoryOffset + directorySize !== eocd) fail("That ZIP archive has a malformed directory.")
 
 	const result: ArchiveEntry[] = []
 	const paths = new Set<string>()
@@ -171,13 +155,8 @@ function zipEntries(
 		if (next > eocd) fail("That ZIP archive has a malformed directory.")
 		if (flags & 1) fail("Password-protected ZIP files aren't supported.")
 		if (flags & 0x40) fail("Encrypted ZIP files aren't supported.")
-		if (method !== 0 && method !== 8)
-			fail("That ZIP file uses an unsupported compression method.")
-		if (
-			compressedSize === 0xffffffff ||
-			size === 0xffffffff ||
-			localOffset === 0xffffffff
-		)
+		if (method !== 0 && method !== 8) fail("That ZIP file uses an unsupported compression method.")
+		if (compressedSize === 0xffffffff || size === 0xffffffff || localOffset === 0xffffffff)
 			fail("ZIP64 archives aren't supported.")
 		const rawName = bytes.subarray(cursor + 46, cursor + 46 + nameLength)
 		let name: string
@@ -201,21 +180,13 @@ function zipEntries(
 		const pieces = name.split("/").slice(0, directory ? -1 : undefined)
 		if (pieces.some((piece) => piece === "" || piece === "." || piece === ".."))
 			fail("That ZIP archive contains an unsafe file path.")
-		const pathKey = name
-			.replace(/\/$/, "")
-			.normalize("NFC")
-			.toLocaleLowerCase("en-US")
-		if (paths.has(pathKey))
-			fail("That ZIP archive contains a duplicate file path.")
+		const pathKey = name.replace(/\/$/, "").normalize("NFC").toLocaleLowerCase("en-US")
+		if (paths.has(pathKey)) fail("That ZIP archive contains a duplicate file path.")
 		paths.add(pathKey)
 		const unixMode = externalAttributes >>> 16
-		if ((unixMode & 0xf000) === 0xa000)
-			fail("That ZIP archive contains a symbolic link.")
+		if ((unixMode & 0xf000) === 0xa000) fail("That ZIP archive contains a symbolic link.")
 
-		if (
-			localOffset + 30 > directoryOffset ||
-			bytes.readUInt32LE(localOffset) !== 0x04034b50
-		)
+		if (localOffset + 30 > directoryOffset || bytes.readUInt32LE(localOffset) !== 0x04034b50)
 			fail("That ZIP archive has a malformed file entry.")
 		const localFlags = bytes.readUInt16LE(localOffset + 6)
 		const localMethod = bytes.readUInt16LE(localOffset + 8)
@@ -223,30 +194,19 @@ function zipEntries(
 		const localExtraLength = bytes.readUInt16LE(localOffset + 28)
 		const dataOffset = localOffset + 30 + localNameLength + localExtraLength
 		const dataEnd = dataOffset + compressedSize
-		if (
-			localFlags !== flags ||
-			localMethod !== method ||
-			dataEnd > directoryOffset
-		)
+		if (localFlags !== flags || localMethod !== method || dataEnd > directoryOffset)
 			fail("That ZIP archive has a malformed file entry.")
-		if (
-			!bytes
-				.subarray(localOffset + 30, localOffset + 30 + localNameLength)
-				.equals(rawName)
-		)
+		if (!bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength).equals(rawName))
 			fail("That ZIP archive has inconsistent file names.")
 		ranges.push([localOffset, dataEnd])
-		if (directory && size)
-			fail("That ZIP archive has a malformed directory entry.")
+		if (directory && size) fail("That ZIP archive has a malformed directory entry.")
 		if (include && !include(name)) {
 			cursor = next
 			continue
 		}
-		if (size > MAX_ENTRY_BYTES)
-			fail("A file inside that ZIP archive is too large.")
+		if (size > MAX_ENTRY_BYTES) fail("A file inside that ZIP archive is too large.")
 		totalSize += size
-		if (totalSize > MAX_UNCOMPRESSED_BYTES)
-			fail("That ZIP archive expands to too much data.")
+		if (totalSize > MAX_UNCOMPRESSED_BYTES) fail("That ZIP archive expands to too much data.")
 		const compressed = bytes.subarray(dataOffset, dataEnd)
 		let data: Buffer
 		try {
@@ -261,16 +221,14 @@ function zipEntries(
 		}
 		if (data.length !== size || crc32(data) !== expectedCrc)
 			fail("A file inside that ZIP archive is corrupt.")
-		if (directory && data.length)
-			fail("That ZIP archive has a malformed directory entry.")
+		if (directory && data.length) fail("That ZIP archive has a malformed directory entry.")
 		if (!directory) result.push({ name, data })
 		cursor = next
 	}
 	if (cursor !== eocd) fail("That ZIP archive has a malformed directory.")
 	ranges.sort((a, b) => a[0] - b[0])
 	for (let i = 1; i < ranges.length; i++)
-		if (ranges[i][0] < ranges[i - 1][1])
-			fail("That ZIP archive contains overlapping files.")
+		if (ranges[i][0] < ranges[i - 1][1]) fail("That ZIP archive contains overlapping files.")
 	return result.sort((a, b) => a.name.localeCompare(b.name, "en"))
 }
 
@@ -283,23 +241,18 @@ function text(entry: ArchiveEntry): string {
 }
 
 const validYear = (value: unknown): number | null => {
-	const year =
-		typeof value === "number" ? value : Number(String(value ?? "").trim())
+	const year = typeof value === "number" ? value : Number(String(value ?? "").trim())
 	return Number.isInteger(year) && year > 1800 && year < 2200 ? year : null
 }
 const validId = (value: unknown): number | null =>
-	typeof value === "number" && Number.isSafeInteger(value) && value > 0
-		? value
-		: null
+	typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null
 const validImdb = (value: unknown): string | null =>
 	typeof value === "string" && /^tt\d+$/.test(value) ? value : null
 const day = (value: string): string | null => {
 	const candidate = value.trim()
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(candidate)
 	if (!match) return null
-	const date = new Date(
-		Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
-	)
+	const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
 	return date.toISOString().slice(0, 10) === candidate ? candidate : null
 }
 const moment = (value: unknown): string | null => {
@@ -334,15 +287,11 @@ function letterboxd(entries: ArchiveEntry[]): ParsedImport {
 		const data = csv.slice(1).filter((row) => row.some((cell) => cell.trim()))
 		rows += data.length
 		if (rows > IMPORT_MAX_ROWS)
-			fail(
-				`That export has more than ${IMPORT_MAX_ROWS.toLocaleString("en-US")} rows.`,
-			)
+			fail(`That export has more than ${IMPORT_MAX_ROWS.toLocaleString("en-US")} rows.`)
 		tables.set(
 			name,
 			data.map((fields) =>
-				Object.fromEntries(
-					headers.map((header, index) => [header, fields[index] ?? ""]),
-				),
+				Object.fromEntries(headers.map((header, index) => [header, fields[index] ?? ""])),
 			),
 		)
 	}
@@ -352,11 +301,7 @@ function letterboxd(entries: ArchiveEntry[]): ParsedImport {
 			try {
 				const parsed = new URL(uri)
 				const parts = parsed.pathname.split("/").filter(Boolean)
-				if (
-					parsed.hostname === "letterboxd.com" &&
-					parts.length === 2 &&
-					parts[0] === "film"
-				)
+				if (parsed.hostname === "letterboxd.com" && parts.length === 2 && parts[0] === "film")
 					return parts[1].slice(0, 240)
 				return `${parsed.hostname}:${parts.join(":")}`.slice(0, 240)
 			} catch {
@@ -418,9 +363,7 @@ function letterboxd(entries: ArchiveEntry[]): ParsedImport {
 			kind: "rating",
 			...base(row),
 			score:
-				Number.isFinite(rating) && rating >= 0.5 && rating <= 5
-					? Math.round(rating * 2)
-					: null,
+				Number.isFinite(rating) && rating >= 0.5 && rating <= 5 ? Math.round(rating * 2) : null,
 			addedAt: day(row.date),
 			...(Number.isFinite(rating) && rating >= 0.5 && rating <= 5
 				? {}
@@ -467,22 +410,15 @@ function letterboxd(entries: ArchiveEntry[]): ParsedImport {
 			].includes(entry.name),
 	)
 	if (
-		ignored.some(
-			(entry) =>
-				entry.name.startsWith("deleted/") || entry.name.startsWith("orphaned/"),
-		)
+		ignored.some((entry) => entry.name.startsWith("deleted/") || entry.name.startsWith("orphaned/"))
 	)
 		warnings.push("Deleted and orphaned Letterboxd entries were left out.")
 	if (
 		ignored.some(
-			(entry) =>
-				!entry.name.startsWith("deleted/") &&
-				!entry.name.startsWith("orphaned/"),
+			(entry) => !entry.name.startsWith("deleted/") && !entry.name.startsWith("orphaned/"),
 		)
 	)
-		warnings.push(
-			"Profile, comments, and list likes aren't part of this import.",
-		)
+		warnings.push("Profile, comments, and list likes aren't part of this import.")
 	return {
 		source: "letterboxd",
 		observations,
@@ -503,19 +439,13 @@ function jsonArray(entry: ArchiveEntry): unknown[] {
 	} catch {
 		return fail(`${entry.name} isn't valid JSON.`)
 	}
-	if (!Array.isArray(value))
-		fail(`${entry.name} doesn't contain the expected list.`)
+	if (!Array.isArray(value)) fail(`${entry.name} doesn't contain the expected list.`)
 	return value
 }
 
 /** A Trakt rating: a whole number from 1 to 10, or null. */
 const traktScore = (value: unknown) =>
-	typeof value === "number" &&
-	Number.isInteger(value) &&
-	value >= 1 &&
-	value <= 10
-		? value
-		: null
+	typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10 ? value : null
 
 function trakt(entries: ArchiveEntry[]): ParsedImport {
 	const observations: ImportObservation[] = traktLists(
@@ -524,34 +454,29 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 			.map((entry) => ({ name: entry.name, values: jsonArray(entry) })),
 	)
 	if (
-		observations.reduce(
-			(count, row) => count + (row.customList?.entries.length ?? 0) + 1,
-			0,
-		) > IMPORT_MAX_ROWS
+		observations.reduce((count, row) => count + (row.customList?.entries.length ?? 0) + 1, 0) >
+		IMPORT_MAX_ROWS
 	)
 		fail("That export has more than 50,000 list entries.")
 	const warnings: string[] = []
 	let rows = 0
 	const timestampCounts = new Map<string, number>()
 	const usedHistoryIds = new Set<string>()
+	let placelessComments = 0
 	for (const entry of entries) {
 		const name = entry.name.toLowerCase()
 		if (!name.endsWith(".json")) continue
 		const isHistory = /^watched-history(?:-\d+)?\.json$/.test(name)
-		const isRating = /^ratings-(movies|shows|seasons|episodes)\.json$/.test(
-			name,
-		)
-		const isList =
-			name === "lists-watchlist.json" || name === "lists-favorites.json"
+		const isRating = /^ratings-(movies|shows|seasons|episodes)\.json$/.test(name)
+		const isList = name === "lists-watchlist.json" || name === "lists-favorites.json"
 		const isCustomList = isTraktCustomListFile(name)
+		const isComments = /^comments(?:[-_][\w-]*)?\.json$/.test(name)
 		if (isCustomList) continue
-		if (!isHistory && !isRating && !isList && !isCustomList) continue
+		if (!isHistory && !isRating && !isList && !isComments) continue
 		const values = jsonArray(entry)
 		rows += values.length
 		if (rows > IMPORT_MAX_ROWS)
-			fail(
-				`That export has more than ${IMPORT_MAX_ROWS.toLocaleString("en-US")} rows.`,
-			)
+			fail(`That export has more than ${IMPORT_MAX_ROWS.toLocaleString("en-US")} rows.`)
 		for (let index = 0; index < values.length; index++) {
 			const item = record(values[index])
 			if (!item) {
@@ -571,9 +496,7 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 				continue
 			}
 			const type =
-				item.type === "episode" ||
-				item.type === "show" ||
-				item.type === "season"
+				item.type === "episode" || item.type === "show" || item.type === "season"
 					? item.type
 					: "movie"
 			const titleObject = record(type === "movie" ? item.movie : item.show)
@@ -602,17 +525,39 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 								: ids?.trakt) ??
 					`${name}:${index}`,
 			)
-			if (isHistory) {
+			if (isComments) {
+				// The member's own comments (#851): pending in Talk until they publish them. Replies to others stay out.
+				const comment = record(item.comment) ?? item
+				const words = typeof comment.comment === "string" ? comment.comment.trim() : ""
+				const parent = Number(comment.parent_id ?? 0)
+				if (!words || (Number.isFinite(parent) && parent > 0)) continue
+				if (type === "season" || item.type === "list") {
+					placelessComments++
+					continue
+				}
+				observations.push({
+					key: `trakt:comment:${String(comment.id ?? `${name}:${index}`)}`,
+					kind: "comment",
+					...base,
+					...(type === "episode"
+						? {
+								episodeTmdbId: validId(episodeIds?.tmdb),
+								episodeNumbering: "tmdb" as const,
+								season: validId(episodeObject?.season) ?? (episodeObject?.season === 0 ? 0 : null),
+								episode: validId(episodeObject?.number),
+							}
+						: {}),
+					comment: words.slice(0, 20_000),
+					addedAt: moment(comment.created_at),
+					...(comment.spoiler === true ? { spoiler: true } : {}),
+				})
+			} else if (isHistory) {
 				const historyId = String(item.id ?? "")
 				const watchedAt = moment(item.watched_at)
 				if (historyId && usedHistoryIds.has(historyId))
 					fail("That Trakt export contains a duplicate history ID.")
 				if (historyId) usedHistoryIds.add(historyId)
-				if (watchedAt)
-					timestampCounts.set(
-						watchedAt,
-						(timestampCounts.get(watchedAt) ?? 0) + 1,
-					)
+				if (watchedAt) timestampCounts.set(watchedAt, (timestampCounts.get(watchedAt) ?? 0) + 1)
 				observations.push({
 					key: `trakt:watch:${historyId || `${name}:${index}`}`,
 					kind: "watch",
@@ -621,9 +566,7 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 						? {
 								episodeTmdbId: validId(episodeIds?.tmdb),
 								episodeNumbering: "tmdb" as const,
-								season:
-									validId(episodeObject?.season) ??
-									(episodeObject?.season === 0 ? 0 : null),
+								season: validId(episodeObject?.season) ?? (episodeObject?.season === 0 ? 0 : null),
 								episode: validId(episodeObject?.number),
 							}
 						: {}),
@@ -631,10 +574,7 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 					precision: watchedAt ? "moment" : "unknown",
 					pass: 1,
 				})
-			} else if (
-				isRating &&
-				(name.includes("seasons") || name.includes("episodes"))
-			) {
+			} else if (isRating && (name.includes("seasons") || name.includes("episodes"))) {
 				// A season or episode score (#759): Trakt numbers like TMDB and names the episode's TMDB id, as its
 				// history rows do. The preview checks the season against the episode list and resolves the episode.
 				const fields = {
@@ -646,8 +586,7 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 					name.includes("seasons")
 						? seasonScoreObservation(
 								base,
-								validId(seasonObject?.number) ??
-									(seasonObject?.number === 0 ? 0 : null),
+								validId(seasonObject?.number) ?? (seasonObject?.number === 0 ? 0 : null),
 								{ ...fields, key: `trakt:episode_rating:season:${sourceId}` },
 							)
 						: episodeScoreObservation(
@@ -656,8 +595,7 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 									episodeTmdbId: validId(episodeIds?.tmdb),
 									episodeNumbering: "tmdb",
 									season:
-										validId(episodeObject?.season) ??
-										(episodeObject?.season === 0 ? 0 : null),
+										validId(episodeObject?.season) ?? (episodeObject?.season === 0 ? 0 : null),
 									episode: validId(episodeObject?.number),
 								},
 								{ ...fields, key: `trakt:episode_rating:episode:${sourceId}` },
@@ -696,19 +634,19 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 		warnings.push(
 			`${largestCluster.toLocaleString("en-US")} watches share one Trakt timestamp. Their original dates were preserved.`,
 		)
-	if (
-		entries.some((entry) => /^watched-(movies|shows)\.json$/i.test(entry.name))
-	)
+	if (entries.some((entry) => /^watched-(movies|shows)\.json$/i.test(entry.name)))
 		warnings.push(
 			"Trakt's watched summaries were left out because the history files contain the individual watches.",
 		)
-	if (
-		entries.some((entry) =>
-			/^(user-|network-|comments-|notes-|hidden-|deleted)/i.test(entry.name),
-		)
-	)
+	if (placelessComments)
 		warnings.push(
-			"Account, social, notes, comments, hidden, and deleted Trakt data aren't part of this import.",
+			placelessComments === 1
+				? "1 Trakt season or list comment was left out: Talk has no place for it."
+				: `${placelessComments} Trakt season or list comments were left out: Talk has no place for them.`,
+		)
+	if (entries.some((entry) => /^(user-|network-|notes-|hidden-|deleted)/i.test(entry.name)))
+		warnings.push(
+			"Account, social, notes, hidden, and deleted Trakt data aren't part of this import.",
 		)
 	return { source: "trakt", observations, warnings: warnings.map(importInfo) }
 }
@@ -720,12 +658,10 @@ export async function parseImportFile(
 	wishlist?: Uint8Array,
 	fileName?: string,
 ): Promise<ParsedImport> {
-	if (!isFileImportSource(source))
-		fail("Use Connect for this source instead of uploading a file.")
+	if (!isFileImportSource(source)) fail("Use Connect for this source instead of uploading a file.")
 	if (source === "wishlist") return parseWishlistFile(bytes, fail)
 	if (source === "tvtime") {
-		const isZip =
-			(bytes[0] === 0x50 && bytes[1] === 0x4b) || /\.zip$/i.test(fileName ?? "")
+		const isZip = (bytes[0] === 0x50 && bytes[1] === 0x4b) || /\.zip$/i.test(fileName ?? "")
 		try {
 			checkUploadSize(bytes)
 			const ignored: string[] = []
@@ -777,26 +713,19 @@ function readCsvTable(
 	const table = parseCsv(text({ name, data }), true)
 	if (!table.length) fail("That file is empty.")
 	const [originalHeaders, ...rows] = table
-	if (rows.length > remainingRows)
-		fail(`That export has more than ${rowLimitLabel} rows.`)
+	if (rows.length > remainingRows) fail(`That export has more than ${rowLimitLabel} rows.`)
 	const headers = originalHeaders.map((header) => {
 		const normalized = header.trim().toLowerCase()
 		return compactHeaders ? normalized.replace(/ /g, "") : normalized
 	})
-	if (new Set(headers).size !== headers.length)
-		fail("The CSV has duplicate columns.")
+	if (new Set(headers).size !== headers.length) fail("The CSV has duplicate columns.")
 	if (rows.some((row) => row.length !== headers.length))
 		fail("A CSV row has the wrong number of fields.")
 	return { headers, originalHeaders, rows }
 }
 
 function genericCsv(bytes: Uint8Array): ParsedImport {
-	const { headers, originalHeaders, rows } = readCsvTable(
-		bytes,
-		"CSV",
-		IMPORT_MAX_ROWS,
-		true,
-	)
+	const { headers, originalHeaders, rows } = readCsvTable(bytes, "CSV", IMPORT_MAX_ROWS, true)
 	if (
 		!headers.some((header) =>
 			["title", "name", "tmdbid", "imdbid", "letterboxduri"].includes(header),
@@ -818,19 +747,11 @@ function genericCsv(bytes: Uint8Array): ParsedImport {
 		"tags",
 		"review",
 	])
-	const unknown = originalHeaders.filter(
-		(_, index) => !known.has(headers[index]),
-	)
-	const warnings = unknown.length
-		? [`Unknown columns ignored: ${unknown.join(", ")}.`]
-		: []
+	const unknown = originalHeaders.filter((_, index) => !known.has(headers[index]))
+	const warnings = unknown.length ? [`Unknown columns ignored: ${unknown.join(", ")}.`] : []
 	const observations: ImportObservation[] = []
 	const occurrences = new Map<string, number>()
-	if (
-		headers.includes("tags") ||
-		headers.includes("directors") ||
-		headers.includes("rewatch")
-	)
+	if (headers.includes("tags") || headers.includes("directors") || headers.includes("rewatch"))
 		warnings.push(
 			"Tags, Directors and Rewatch metadata are not applied. Each dated row represents one watch; a rewatch flag does not create extra watches.",
 		)
@@ -840,9 +761,7 @@ function genericCsv(bytes: Uint8Array): ParsedImport {
 		)
 	const dateColumn = headers.indexOf("watcheddate")
 	// Process dated rows newest first, so repeated titles use their latest supplied rating.
-	const sortedRows = rows.sort((a, b) =>
-		(b[dateColumn] ?? "").localeCompare(a[dateColumn] ?? ""),
-	)
+	const sortedRows = rows.sort((a, b) => (b[dateColumn] ?? "").localeCompare(a[dateColumn] ?? ""))
 	for (const fields of sortedRows) {
 		const row = Object.fromEntries(
 			headers.map((header, index) => [header, fields[index]?.trim() ?? ""]),
@@ -894,8 +813,7 @@ function genericCsv(bytes: Uint8Array): ParsedImport {
 		if (row.rating10 || row.rating) {
 			const rating10 = Number(row.rating10)
 			const rating = Number(row.rating) * 2
-			const validScore = (value: number) =>
-				Number.isInteger(value) && value >= 1 && value <= 10
+			const validScore = (value: number) => Number.isInteger(value) && value >= 1 && value <= 10
 			const score = validScore(rating10) ? rating10 : rating
 			const valid = validScore(score)
 			observations.push({
@@ -956,23 +874,12 @@ function movielens(bytes: Uint8Array, wishlist?: Uint8Array): ParsedImport {
 				`MovieLens ${kind} CSV is missing required columns: ${required.join(", ")}. Use your personal export from Settings, not a GroupLens dataset.`,
 			)
 		if (kind === "want" && headers.includes("rating"))
-			fail(
-				"Choose the wishlist CSV for the optional file, not the ratings columns.",
-			)
+			fail("Choose the wishlist CSV for the optional file, not the ratings columns.")
 		const identities = new Set<number>()
-		const known = new Set([
-			"movie_id",
-			"imdb_id",
-			"tmdb_id",
-			"rating",
-			"average_rating",
-			"title",
-		])
+		const known = new Set(["movie_id", "imdb_id", "tmdb_id", "rating", "average_rating", "title"])
 		const unknown = headers.filter((header) => !known.has(header))
 		if (unknown.length)
-			warnings.push(
-				`Unknown MovieLens ${kind} columns ignored: ${unknown.join(", ")}.`,
-			)
+			warnings.push(`Unknown MovieLens ${kind} columns ignored: ${unknown.join(", ")}.`)
 		for (const [index, fields] of rows.entries()) {
 			const row = Object.fromEntries(
 				headers.map((header, index) => [header, fields[index]?.trim() ?? ""]),
@@ -1085,12 +992,9 @@ function kodiXml(value: string): KodiElement {
 		const keep =
 			stack.length === 0 ||
 			(parent &&
-				((stack.length === 1 &&
-					["movie", "tvshow", "musicvideo"].includes(tag.name)) ||
+				((stack.length === 1 && ["movie", "tvshow", "musicvideo"].includes(tag.name)) ||
 					(parent.name === "tvshow" && tag.name === "episodedetails") ||
-					(["movie", "tvshow", "musicvideo", "episodedetails"].includes(
-						parent.name,
-					) &&
+					(["movie", "tvshow", "musicvideo", "episodedetails"].includes(parent.name) &&
 						KODI_FIELDS.has(tag.name))))
 		// Keep a depth marker but no object or text for artwork, actors and other unused subtrees.
 		if (!keep) {
@@ -1099,8 +1003,7 @@ function kodiXml(value: string): KodiElement {
 		}
 		const element: KodiElement = {
 			name: tag.name,
-			attributes:
-				tag.name === "uniqueid" ? { type: tag.attributes.type ?? "" } : {},
+			attributes: tag.name === "uniqueid" ? { type: tag.attributes.type ?? "" } : {},
 			value: "",
 			children: [],
 		}
@@ -1120,16 +1023,11 @@ function kodiXml(value: string): KodiElement {
 		},
 	})
 	if (!root || root.name !== "videodb")
-		fail(
-			"Choose Kodi's Single file export (videodb.xml), not separate .nfo files.",
-		)
+		fail("Choose Kodi's Single file export (videodb.xml), not separate .nfo files.")
 	return root
 }
 
-type KodiTitle = Pick<
-	ImportObservation,
-	"mediaType" | "title" | "year" | "tmdbId" | "imdbId"
->
+type KodiTitle = Pick<ImportObservation, "mediaType" | "title" | "year" | "tmdbId" | "imdbId">
 
 function kodi(bytes: Uint8Array): ParsedImport {
 	checkUploadSize(
@@ -1143,9 +1041,7 @@ function kodi(bytes: Uint8Array): ParsedImport {
 			(name) => name.split("/").at(-1)?.toLowerCase() === "videodb.xml",
 		)
 		if (libraries.length !== 1)
-			fail(
-				"Choose a ZIP containing exactly one videodb.xml from Kodi's Single file export.",
-			)
+			fail("Choose a ZIP containing exactly one videodb.xml from Kodi's Single file export.")
 		data = libraries[0].data
 	}
 	const root = kodiXml(text({ name: "videodb.xml", data }))
@@ -1157,19 +1053,12 @@ function kodi(bytes: Uint8Array): ParsedImport {
 		node.children.find((child) => child.name === name)?.value.trim() ?? ""
 	const id = (node: KodiElement, type: string) =>
 		node.children
-			.find(
-				(child) => child.name === "uniqueid" && child.attributes.type === type,
-			)
+			.find((child) => child.name === "uniqueid" && child.attributes.type === type)
 			?.value.trim() ?? ""
-	const baseFor = (
-		node: KodiElement,
-		mediaType: "movie" | "show",
-	): KodiTitle => ({
+	const baseFor = (node: KodiElement, mediaType: "movie" | "show"): KodiTitle => ({
 		mediaType,
 		title: clipped(value(node, "title")),
-		year: validYear(
-			value(node, "year") || value(node, "premiered").slice(0, 4),
-		),
+		year: validYear(value(node, "year") || value(node, "premiered").slice(0, 4)),
 		tmdbId: validId(Number(id(node, "tmdb"))),
 		imdbId: validImdb(id(node, "imdb")) ?? validImdb(value(node, "id")),
 	})
@@ -1177,12 +1066,7 @@ function kodi(bytes: Uint8Array): ParsedImport {
 		base.tmdbId
 			? `tmdb:${base.tmdbId}`
 			: (base.imdbId ?? `${base.title.toLowerCase()}:${base.year}`)
-	const emit = (
-		node: KodiElement,
-		base: KodiTitle,
-		ref: string,
-		episode = false,
-	) => {
+	const emit = (node: KodiElement, base: KodiTitle, ref: string, episode = false) => {
 		const score = Number(value(node, "userrating"))
 		const validScore = Number.isInteger(score) && score >= 1 && score <= 10
 		const season = value(node, "season")
@@ -1222,9 +1106,7 @@ function kodi(bytes: Uint8Array): ParsedImport {
 		if (node.name !== "tvshow" && Number(value(node, "playcount")) > 0) {
 			const watchedAt = day(value(node, "lastplayed"))
 			if (!watchedAt && value(node, "lastplayed"))
-				warnings.push(
-					"An invalid Kodi last-played date was imported without a date.",
-				)
+				warnings.push("An invalid Kodi last-played date was imported without a date.")
 			observations.push({
 				...base,
 				key: `kodi:watch:${base.mediaType}:${ref}`,
@@ -1242,12 +1124,7 @@ function kodi(bytes: Uint8Array): ParsedImport {
 		if (node.name !== "movie") continue
 		const { tmdbId, imdbId } = baseFor(node, "movie")
 		if (tmdbId && imdbId)
-			movieIds.set(
-				imdbId,
-				!movieIds.has(imdbId) || movieIds.get(imdbId) === tmdbId
-					? tmdbId
-					: null,
-			)
+			movieIds.set(imdbId, !movieIds.has(imdbId) || movieIds.get(imdbId) === tmdbId ? tmdbId : null)
 	}
 	for (const node of root.children) {
 		if (node.name === "movie" || node.name === "tvshow") {
@@ -1256,9 +1133,7 @@ function kodi(bytes: Uint8Array): ParsedImport {
 				base.tmdbId = movieIds.get(base.imdbId) ?? null
 			const ref = reference(base)
 			emit(node, base, ref)
-			for (const episode of node.children.filter(
-				(child) => child.name === "episodedetails",
-			)) {
+			for (const episode of node.children.filter((child) => child.name === "episodedetails")) {
 				const episodeRef = id(episode, "tmdb")
 					? `tmdb:${id(episode, "tmdb")}`
 					: id(episode, "tvdb")
@@ -1289,16 +1164,13 @@ function kodi(bytes: Uint8Array): ParsedImport {
 	}
 }
 
-function deduplicateKodi(
-	observations: ImportObservation[],
-): ImportObservation[] {
+function deduplicateKodi(observations: ImportObservation[]): ImportObservation[] {
 	const unique = new Map<string, ImportObservation>()
 	for (const observation of observations) {
 		const previous = unique.get(observation.key)
 		if (
 			!previous ||
-			(observation.kind === "watch" &&
-				(observation.watchedAt ?? "") > (previous.watchedAt ?? ""))
+			(observation.kind === "watch" && (observation.watchedAt ?? "") > (previous.watchedAt ?? ""))
 		)
 			unique.set(observation.key, observation)
 	}
@@ -1345,10 +1217,7 @@ function entryObservations(
 	const id = Number(row.series_animedb_id)
 	const progress = Number(row.my_watched_episodes || 0)
 	const total = Number(row.series_episodes || 0)
-	const status = Object.prototype.hasOwnProperty.call(
-		MAL_STATUSES,
-		row.my_status,
-	)
+	const status = Object.prototype.hasOwnProperty.call(MAL_STATUSES, row.my_status)
 		? MAL_STATUSES[row.my_status]
 		: undefined
 	const base = {
@@ -1368,25 +1237,14 @@ function entryObservations(
 		},
 	}
 	let invalid: string | null = null
-	if (
-		!/^\d+$/.test(row.series_animedb_id ?? "") ||
-		!Number.isSafeInteger(id) ||
-		id <= 0
-	)
+	if (!/^\d+$/.test(row.series_animedb_id ?? "") || !Number.isSafeInteger(id) || id <= 0)
 		invalid = "This entry has no valid MyAnimeList id."
-	else if (
-		!/^\d+$/.test(row.my_watched_episodes || "0") ||
-		!Number.isSafeInteger(progress)
-	)
+	else if (!/^\d+$/.test(row.my_watched_episodes || "0") || !Number.isSafeInteger(progress))
 		invalid = "This entry has invalid episode progress."
-	else if (
-		!/^\d+$/.test(row.series_episodes || "0") ||
-		!Number.isSafeInteger(total)
-	)
+	else if (!/^\d+$/.test(row.series_episodes || "0") || !Number.isSafeInteger(total))
 		invalid = "This entry has an invalid episode count."
 	const unsupported =
-		row.series_type &&
-		!["TV", "OVA", "ONA", "Special", "TV Special"].includes(row.series_type)
+		row.series_type && !["TV", "OVA", "ONA", "Special", "TV Special"].includes(row.series_type)
 			? `${row.series_type} entries are not supported by the anime-to-show mapping.`
 			: null
 	if (invalid || unsupported) {
@@ -1428,15 +1286,11 @@ function entryObservations(
 			scoreScope: "part",
 			...(row.series_title ? { scoreLabel: row.series_title } : {}),
 			score: Number.isFinite(score) ? score : null,
-			...(!/^\d+$/.test(row.my_score) ||
-			!Number.isInteger(score) ||
-			score < 1 ||
-			score > 10
+			...(!/^\d+$/.test(row.my_score) || !Number.isInteger(score) || score < 1 || score > 10
 				? {
 						problem: {
 							outcome: "invalid" as const,
-							reason:
-								"The score must be a whole number from 1 to 10 (0 means no score).",
+							reason: "The score must be a whole number from 1 to 10 (0 means no score).",
 						},
 					}
 				: {}),
@@ -1465,9 +1319,7 @@ function myanimelist(bytes: Uint8Array, fileName?: string): ParsedImport {
 		try {
 			data = gunzipSync(bytes, { maxOutputLength: MAX_ENTRY_BYTES })
 		} catch {
-			fail(
-				`That gzip export is corrupt or expands beyond ${MAX_ENTRY_BYTES / 1024 / 1024} MB.`,
-			)
+			fail(`That gzip export is corrupt or expands beyond ${MAX_ENTRY_BYTES / 1024 / 1024} MB.`)
 		}
 	}
 	const observations: ImportObservation[] = []
@@ -1481,32 +1333,22 @@ function myanimelist(bytes: Uint8Array, fileName?: string): ParsedImport {
 	const append = (value: string) => {
 		if (stack.length === 3 && stack[1] === "anime" && MAL_FIELDS.has(stack[2]))
 			row[stack[2]] = (row[stack[2]] ?? "") + value
-		if (stack.join("/") === "myanimelist/myinfo/user_export_type")
-			exportType += value
+		if (stack.join("/") === "myanimelist/myinfo/user_export_type") exportType += value
 	}
 	const open = (tag: SaxesTagPlain) => {
 		if (!stack.length && tag.name !== "myanimelist")
 			fail("Choose a MyAnimeList or Kitsu anime XML export.")
-		if (
-			stack.length === 2 &&
-			stack[1] === "myinfo" &&
-			["user_id", "user_name"].includes(tag.name)
-		)
+		if (stack.length === 2 && stack[1] === "myinfo" && ["user_id", "user_name"].includes(tag.name))
 			hasMalIdentity = true
 		if (stack.length === 1 && tag.name === "manga")
 			fail("Manga lists are not supported. Export your Anime List instead.")
-		if (
-			stack.length === 2 &&
-			stack[1] === "anime" &&
-			MAL_FIELDS.has(tag.name)
-		) {
+		if (stack.length === 2 && stack[1] === "anime" && MAL_FIELDS.has(tag.name)) {
 			if (Object.prototype.hasOwnProperty.call(row, tag.name))
 				fail("The anime export contains a duplicate field.")
 			row[tag.name] = ""
 		}
 		if (stack.length === 1 && tag.name === "anime") {
-			if (++rows > IMPORT_MAX_ROWS)
-				fail(`That export has more than ${rowLimitLabel} rows.`)
+			if (++rows > IMPORT_MAX_ROWS) fail(`That export has more than ${rowLimitLabel} rows.`)
 			row = {}
 		}
 		stack.push(tag.name)
@@ -1516,12 +1358,9 @@ function myanimelist(bytes: Uint8Array, fileName?: string): ParsedImport {
 			for (const key of Object.keys(row)) row[key] = row[key].trim()
 			if (row.series_title) hasTitle = true
 			const id = Number(row.series_animedb_id)
-			if (ids.has(id))
-				fail("The anime export contains a duplicate MyAnimeList id.")
+			if (ids.has(id)) fail("The anime export contains a duplicate MyAnimeList id.")
 			if (Number.isSafeInteger(id) && id > 0) ids.add(id)
-			observations.push(
-				...entryObservations(row, rows, IMPORT_MAX_ROWS - observations.length),
-			)
+			observations.push(...entryObservations(row, rows, IMPORT_MAX_ROWS - observations.length))
 		}
 		stack.pop()
 	}
@@ -1533,9 +1372,7 @@ function myanimelist(bytes: Uint8Array, fileName?: string): ParsedImport {
 	if (exportType.trim() === "2")
 		fail("Manga lists are not supported. Export your Anime List instead.")
 	if (exportType.trim() !== "1")
-		fail(
-			"Choose a MyAnimeList or Kitsu Anime List export (user_export_type 1).",
-		)
+		fail("Choose a MyAnimeList or Kitsu Anime List export (user_export_type 1).")
 	const days = new Map<string, number>()
 	for (const observation of observations) {
 		const entry = observation.animeEntry

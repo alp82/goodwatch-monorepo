@@ -143,7 +143,7 @@ need what was said and what happened to it.
         "source": "TEXT",                     # web, or the import source for an imported comment
         "text": "TEXT NOT NULL",
         "spoiler": "TEXT NOT NULL",           # none | author | check | staff
-        "state": "TEXT NOT NULL",             # live | held | hidden
+        "state": "TEXT NOT NULL",             # pending | private (imported comments, Q96) | live | held | hidden
         "check": "OBJECT(DYNAMIC)",           # verdict, probabilities, model, checked_at
         "created_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
         "edited_at": "TIMESTAMP WITH TIME ZONE",
@@ -503,15 +503,30 @@ asked for them.
 The existing imports are extended to bring in what members wrote elsewhere, landing as `pending` (section 1) so nothing
 publishes without its member's yes:
 
-| Source | What it holds | Today |
+What each source holds, as built in TK9 (#851):
+
+| Source | What it holds | What the import does |
 |---|---|---|
-| Letterboxd | Review text per film | Read into `user_score.review` (`server/imports/files.server.ts:437-440`) |
-| TV Time | Episode and show comments (`episode_comment.csv`, `comments-prod-comments.csv` in the official archive, `server/imports/tvtime-official-archive.test-support.ts:39,52`) | Not read |
-| Trakt | Comments, where the export has them | Left out on purpose (`server/imports/files.server.ts:711`) |
-| Others (IMDb list, MovieLens, Kodi, TMDB, Plex, MyAnimeList / Kitsu, MDBList, CSV, wishlist files) | Checked in the slice; MyAnimeList's personal notes are notes, not reviews | — |
+| Letterboxd | Review text per film (`reviews.csv`, with the date it was written) | The review on the score, with a `pending` `talk_review`, `source` `letterboxd`, `written_at` the review's date |
+| Generic CSV | The Letterboxd import format's `Review` column | The same, `source` `csv` (the format has no review date: `written_at` empty) |
+| Wishlist files | Watcharr's "thoughts" per title; the other wishlist files hold no member text | Watcharr thoughts as reviews, `source` `watcharr` |
+| TV Time | Episode and show comments (`episode_comment.csv`, `comments-prod-comments.csv` in the official archive) | `pending` `talk_post` rows on the episode, or on the show, `source` `tvtime`, `written_at` the comment's date. Replies to other members, deleted comments and movie comments (TV Time movies have no catalog id) stay out. The files' headers aren't documented: the reader takes the usual column names and leaves a note, never an error, for a file it can't read |
+| Trakt | Comments on movies, shows and episodes (`comments*.json`, Trakt's API comment objects) | `pending` `talk_post` rows on the title or episode, `source` `trakt`; Trakt's spoiler flag becomes the author's cover. Replies, season and list comments stay out |
+| IMDb list | List and item descriptions | Notes, not reviews: not imported. IMDb exports no reviews |
+| MovieLens | Ratings, tags, a wishlist | No member text beyond tags: nothing for Talk |
+| Kodi | Library ratings and plays (`videodb.xml`) | No member text: nothing for Talk |
+| TMDB | Ratings, watchlist, favorites, lists with entry notes | Entry notes are notes, not reviews; TMDB's API lists no account reviews: nothing for Talk |
+| Plex | Ratings and plays | No member text (Plex's reviews are critics'): nothing for Talk |
+| MyAnimeList / Kitsu | Personal notes (`my_comments`, Kitsu notes) | Notes, not reviews: not imported |
+| MDBList | Ratings, watchlist, lists | No member text in what the reader reads: nothing for Talk |
 
 - A review (text on a title the member scores) becomes the review with a `pending` `talk_review`. A comment on an
-  episode becomes a `pending` `talk_post` on that episode, with `source` and the original date kept in `check`.
+  episode becomes a `pending` `talk_post` on that episode, with `source` and the original date kept in `written_at`.
+- An import never runs the check and never publishes. It never writes over a review that is out in Talk (`live`,
+  `held` or `hidden`): that row is kept, and the Result says why. Undo takes back only what still waits or is
+  private; a review or comment its member published since stays.
+- Publishing an imported comment (or editing it, which is its member's Publish) runs the check and puts it in the
+  stream as new; `written_at` keeps when it was first written.
 - Pending imported comments follow the same prompts as reviews: once at the end of the import, then again in each
   episode's discussion until answered.
 - Import previews say how many reviews and comments were found, before the member confirms the import.

@@ -54,6 +54,8 @@ export type ImportResultChange =
 	  }
 	| { type: "review-added" }
 	| { type: "review-replaced" }
+	/** A comment that waits in Talk for its member's Publish (#851). `part` names an episode, such as "S1 E4". */
+	| { type: "comment-added"; part: string | null }
 	| {
 			type: "watches-added"
 			watches: ImportResultWatches
@@ -83,6 +85,7 @@ export type ImportResultChange =
 	  }
 	| { type: "review-removed" }
 	| { type: "review-restored" }
+	| { type: "comment-removed"; part: string | null }
 	| {
 			type: "watches-removed"
 			watches: ImportResultWatches
@@ -116,6 +119,7 @@ export type ImportResultKind =
 	| "want"
 	| "favorite"
 	| "review"
+	| "comment"
 	| "show_status"
 	| "unsupported"
 
@@ -128,6 +132,7 @@ export const IMPORT_RESULT_SECTIONS = {
 		"ratings_replaced",
 		"episode_ratings_added",
 		"reviews",
+		"comments",
 		"watches_added",
 		"statuses_set",
 		"want_added",
@@ -142,6 +147,7 @@ export const IMPORT_RESULT_SECTIONS = {
 		"ratings_restored",
 		"episode_ratings_removed",
 		"reviews_reverted",
+		"comments_removed",
 		"watches_removed",
 		"statuses_restored",
 		"want_removed",
@@ -167,6 +173,8 @@ const SECTION_OF: Record<ImportResultChangeType, ImportResultSectionKey> = {
 	"review-replaced": "reviews",
 	"review-removed": "reviews_reverted",
 	"review-restored": "reviews_reverted",
+	"comment-added": "comments",
+	"comment-removed": "comments_removed",
 	"watches-added": "watches_added",
 	"status-set": "statuses_set",
 	"list-added": "want_added",
@@ -185,16 +193,11 @@ const SECTION_OF: Record<ImportResultChangeType, ImportResultSectionKey> = {
 }
 
 /** In sections that mix additions with replacements: the changes that add to the member's totals. */
-const ADDS: Partial<
-	Record<ImportResultSectionKey, (change: ImportResultChange) => boolean>
-> = {
+const ADDS: Partial<Record<ImportResultSectionKey, (change: ImportResultChange) => boolean>> = {
 	reviews: (change) => change.type === "review-added",
 	statuses_set: (change) =>
-		change.type === "status-set" &&
-		change.status.from === null &&
-		change.status.to !== null,
-	episode_ratings_added: (change) =>
-		change.type === "episode-rating-added" && change.from === null,
+		change.type === "status-set" && change.status.from === null && change.status.to !== null,
+	episode_ratings_added: (change) => change.type === "episode-rating-added" && change.from === null,
 }
 
 /** Changes that leave the member's library as it was. */
@@ -259,14 +262,10 @@ export function groupImportResult(
 	operation: ImportResultOperation,
 	entries: ImportResultEntry[],
 ): ImportResult {
-	const sections = new Map<
-		ImportResultSectionKey,
-		Map<string, ImportResultRow>
-	>()
+	const sections = new Map<ImportResultSectionKey, Map<string, ImportResultRow>>()
 	for (const entry of entries) {
 		const key =
-			(entry.change.type === "list-added" ||
-				entry.change.type === "list-removed") &&
+			(entry.change.type === "list-added" || entry.change.type === "list-removed") &&
 			entry.change.list === "favorites"
 				? entry.change.type === "list-added"
 					? "favorites_added"
@@ -283,9 +282,7 @@ export function groupImportResult(
 		row.changes.push(entry.change)
 	}
 	const titles = new Set(
-		entries
-			.filter((entry) => !UNCHANGED.includes(entry.change.type))
-			.map((entry) => entry.key),
+		entries.filter((entry) => !UNCHANGED.includes(entry.change.type)).map((entry) => entry.key),
 	)
 	return {
 		operation,
@@ -300,8 +297,7 @@ export function groupImportResult(
 						row.changes.reduce(
 							(n, change) =>
 								n +
-								(change.type === "watches-added" ||
-								change.type === "watches-removed"
+								(change.type === "watches-added" || change.type === "watches-removed"
 									? change.watches.count
 									: 0),
 							0,
@@ -310,8 +306,7 @@ export function groupImportResult(
 				)
 				const watches = key === "watches_added" || key === "watches_removed"
 				// A show can bring many season and episode scores: the heading counts the scores.
-				const scores =
-					key === "episode_ratings_added" || key === "episode_ratings_removed"
+				const scores = key === "episode_ratings_added" || key === "episode_ratings_removed"
 				const added = ADDS[key]
 				return {
 					key,
@@ -323,10 +318,7 @@ export function groupImportResult(
 					total: rows.length,
 					...(added
 						? {
-								added: rows.reduce(
-									(sum, row) => sum + row.changes.filter(added).length,
-									0,
-								),
+								added: rows.reduce((sum, row) => sum + row.changes.filter(added).length, 0),
 							}
 						: {}),
 					rows,
@@ -343,8 +335,7 @@ export const resultTitleKey = (title: { mediaType: string; tmdbId: number }) =>
 	`${title.mediaType}:${title.tmdbId}`
 
 /** The reason a row that failed to save shows under Not imported. */
-export const FAILED_REASON =
-	"Couldn't be saved. Import the file again to retry."
+export const FAILED_REASON = "Couldn't be saved. Import the file again to retry."
 
 /** "Heat (1995)", or the title alone when the export has no year. */
 export const exportLabel = (title: string, year: number | null | undefined) =>
@@ -399,6 +390,7 @@ const KEPT: Record<ImportResultKind, string> = {
 	rating: "You changed it in GoodWatch after the preview.",
 	episode_rating: "You changed it in GoodWatch after the preview.",
 	review: "You changed it in GoodWatch after the preview.",
+	comment: "Already in Talk from an earlier import.",
 	watch: "Already in your watch log.",
 	want: "Already on Want to See, or already watched.",
 	favorite: "Already a favorite.",
@@ -414,8 +406,7 @@ export function undoneEntry(
 	outcome: StoredUndoOutcome | null,
 ): ImportResultEntry | null {
 	if (outcome === "left") return { key, title, change: { type: "left", kind } }
-	if (outcome === "not_restored")
-		return { key, title, change: { type: "not-reverted", kind } }
+	if (outcome === "not_restored") return { key, title, change: { type: "not-reverted", kind } }
 	// Imports undone before Undo recorded its outcomes count as taken back.
 	return null
 }
