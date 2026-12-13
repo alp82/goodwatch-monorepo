@@ -216,6 +216,35 @@ describe("native import files", () => {
 		)
 	})
 
+	it("leaves an unreadable Trakt comments file out with a note and imports the rest", async () => {
+		const parsed = await parseImportFile(
+			"trakt",
+			zipFixture({
+				"comments-1.json": "{ not json",
+				"comments-2.json": JSON.stringify({ comments: [] }),
+				"ratings-movies.json": JSON.stringify([
+					{
+						rated_at: "2024-01-02T03:04:05.000Z",
+						rating: 8,
+						type: "movie",
+						movie: { title: "A Movie", year: 2024, ids: { trakt: 5, tmdb: 55 } },
+					},
+				]),
+			}),
+		)
+		assert.deepEqual(
+			parsed.observations.map((o) => o.kind),
+			["rating"],
+		)
+		assert.deepEqual(
+			parsed.warnings.map((w) => w.message),
+			[
+				"comments-1.json couldn't be read, so its comments were left out.",
+				"comments-2.json couldn't be read, so its comments were left out.",
+			],
+		)
+	})
+
 	it("uses Trakt history IDs for separate movie and episode watches", async () => {
 		const archive = zipFixture({
 			"watched-history-1.json": JSON.stringify([

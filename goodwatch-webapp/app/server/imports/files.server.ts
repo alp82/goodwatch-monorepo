@@ -473,7 +473,15 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 		const isComments = /^comments(?:[-_][\w-]*)?\.json$/.test(name)
 		if (isCustomList) continue
 		if (!isHistory && !isRating && !isList && !isComments) continue
-		const values = jsonArray(entry)
+		// The comments files aren't documented: one the reader can't read leaves a note, never fails the import.
+		let values: unknown[]
+		try {
+			values = jsonArray(entry)
+		} catch (error) {
+			if (!isComments || !(error instanceof ImportFileError)) throw error
+			warnings.push(`${entry.name} couldn't be read, so its comments were left out.`)
+			continue
+		}
 		rows += values.length
 		if (rows > IMPORT_MAX_ROWS)
 			fail(`That export has more than ${IMPORT_MAX_ROWS.toLocaleString("en-US")} rows.`)
