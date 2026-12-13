@@ -140,6 +140,67 @@ test("the badge launch line shows without counting, until opened from anywhere",
 	assert.equal((await readInbox(request, "me", { limit: 15, now })).lines.length, 0)
 })
 
+test("newly available titles show without counting and never clear the Watch key's number", async () => {
+	const { db, readInbox, markAllRead } = await setup()
+	db.landed = {
+		movies: [
+			{
+				mediaType: "movie",
+				tmdbId: 7,
+				title: "Wildwood",
+				poster_path: "/w.jpg",
+				at: now - DAY,
+				days: 1,
+				service: { name: "Netflix" },
+			},
+			{
+				mediaType: "movie",
+				tmdbId: 8,
+				title: "Old",
+				poster_path: null,
+				at: now - 20 * DAY,
+				days: 20,
+				service: null,
+			},
+		],
+		shows: [],
+	}
+	const page = await readInbox(request, "me", { limit: 15, now })
+	assert.deepEqual(
+		page.lines.map((l: { kind: string }) => l.kind),
+		["available"],
+		"only the 14 days of Recently landed",
+	)
+	assert.equal(page.lines[0].service, "Netflix")
+	assert.equal(page.lines[0].href, "/movie/7-wildwood")
+	assert.equal(page.lines[0].unread, false)
+	assert.equal(page.count, 0)
+	assert.deepEqual(page.groups, ["wishlist"])
+	// The Watch key's number is the newly available signal's own: the Inbox never writes the My movies or My shows visit.
+	await markAllRead("me")
+	assert.ok(db.writes.every(([sql]: [string]) => !/visit/i.test(sql)))
+	// Nothing is stored: a title that left the member's services is simply no longer in Recently landed.
+	assert.ok(db.writes.every(([sql]: [string]) => !/INSERT/i.test(sql)))
+	db.landed = { movies: [], shows: [] }
+	assert.equal((await readInbox(request, "me", { limit: 15, now })).lines.length, 0)
+	db.landed = {
+		movies: [
+			{
+				mediaType: "movie",
+				tmdbId: 7,
+				title: "Wildwood",
+				poster_path: null,
+				at: now - DAY,
+				days: 1,
+				service: null,
+			},
+		],
+		shows: [],
+	}
+	db.settings = { inbox_available: "off" }
+	assert.equal((await readInbox(request, "me", { limit: 15, now })).lines.length, 0)
+})
+
 test("Talk lines plug in through addLine and show once Talk resolves their post", async () => {
 	const { db, addLine, readInbox, removeActor } = await setup()
 	await addLine("me", {

@@ -1,4 +1,4 @@
-// Reading a member's Inbox: the stored lines and the badge launch line, each line read against the
+// Reading a member's Inbox: the stored lines, the badge launch line and Recently landed, each line read against the
 // live facts (blocks, deleted actors, ended follows, switched-off kinds, seen badge steps, Talk posts the reader may
 // still see), newest first. Reading never marks anything.
 import { stepLabel, stepWords, badgePath } from "~/domain/badge-moment"
@@ -23,14 +23,19 @@ import {
 } from "~/domain/inbox"
 import { hiddenFrom } from "~/server/community/block.server"
 import { followerIds, followingIds } from "~/server/community/follow.server"
+import { getRecentlyLanded } from "~/server/newly-available.server"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { getProfileByUserId } from "~/server/share-lists/view.server"
 import { getUserSettings } from "~/server/user-settings.server"
+import { getViewerContext } from "~/server/viewer.server"
 import { query } from "~/utils/crate"
+import { titlePath } from "~/utils/helpers"
 import { viewObjects } from "./objects.server"
 
 const DAY = 86_400_000
+/** Recently landed: the 14 days after a title landed. */
+const LANDED_DAYS = 14
 
 type Raw = Omit<StoredLine, "updated_at" | "read_at"> & {
 	updated_at: number | string
@@ -199,6 +204,42 @@ async function launchLine(userId: string, me: string | null): Promise<InboxLineV
 	}
 }
 
+/** Recently landed, read at request time: a title that leaves the member's services drops out by itself. */
+/** Recently landed never holds the bell: past this, the list shows without arrivals and the slow read is dropped. */
+const LANDED_WAIT_MS = 3000
+
+async function arrivals(request: Request, userId: string, now: number): Promise<InboxLineView[]> {
+	let timer: ReturnType<typeof setTimeout> | undefined
+	try {
+		const landed = (async () =>
+			getRecentlyLanded(await getViewerContext(request, undefined, userId), now))()
+		landed.catch(() => {})
+		const late = new Promise<never>((_, reject) => {
+			timer = setTimeout(() => reject(new Error("took too long")), LANDED_WAIT_MS)
+		})
+		const { movies, shows } = await Promise.race([landed, late])
+		return [...movies, ...shows]
+			.filter((t) => t.days <= LANDED_DAYS)
+			.map((t) => ({
+				id: `available:${t.mediaType}:${t.tmdbId}`,
+				kind: "available" as const,
+				at: t.at,
+				unread: false,
+				actors: [],
+				handles: [],
+				total: 0,
+				href: titlePath(t.mediaType, t.tmdbId, t.title),
+				title: { name: t.title, poster: t.poster_path },
+				service: t.service?.name ?? "your services",
+			}))
+	} catch (error) {
+		console.warn("Inbox: Recently landed unavailable:", (error as Error)?.message)
+		return []
+	} finally {
+		clearTimeout(timer)
+	}
+}
+
 async function groupsOf(
 	userId: string,
 	on: ReadonlySet<InboxKind>,
@@ -225,7 +266,7 @@ export interface ReadOptions {
 }
 
 export async function readInbox(
-	_request: Request,
+	request: Request,
 	userId: string,
 	{ limit, before, group, now = Date.now() }: ReadOptions,
 ): Promise<InboxPage> {
@@ -252,13 +293,14 @@ export async function readInbox(
 	const rows = raw.map(asLine)
 	const ctx = await contextFor(userId, rows, on, now)
 	const kept = rows.flatMap((r) => keepLine(r, ctx) ?? [])
-	const [following, launch] = await Promise.all([
+	const [following, launch, landed] = await Promise.all([
 		kept.some((k) => k.row.kind === "follow" && k.actors.length === 1)
 			? followingIds(userId)
 			: null,
 		on.has("badge-launch") ? launchLine(userId, me) : null,
+		on.has("available") ? arrivals(request, userId, now) : [],
 	])
-	const extra = (launch ? [launch] : []).filter(
+	const extra = [...(launch ? [launch] : []), ...landed].filter(
 		(l) => l.at > +since && (first || l.at < (before as number)),
 	)
 	// Lines are drawn only for the page; the rest only need to sort.
