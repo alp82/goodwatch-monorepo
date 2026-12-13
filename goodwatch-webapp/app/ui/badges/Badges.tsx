@@ -5,6 +5,7 @@ import { families } from "~/domain/badge-families"
 import { PageTitle, SectionHeading } from "~/ui/heading"
 import type { Card } from "~/server/badges/view"
 import { BadgeMark, hues } from "./BadgeMark"
+import { StepEffect } from "./StepEffect"
 function amount(c: Card, n: number) {
 	if (!c.unit) return c.step ? "Earned" : "One step"
 	return (
@@ -27,14 +28,14 @@ function Detail({ item, close }: { item: Card; close: () => void }) {
 		<div
 			id={"detail-" + item.index}
 			ref={panel}
-			className="col-span-full my-2 rounded-2xl border p-5 text-left sm:p-7"
+			className="isolate col-span-full my-2 overflow-hidden rounded-2xl border p-5 text-left sm:p-7"
 			style={{ background: hues(item)[1] + "18", borderColor: color + "42" }}
 		>
 			<div className="flex items-start gap-4">
-				<span className="hidden sm:block">
+				<StepEffect rarity={item.steps[item.step - 1]?.rarity} size="compact">
 					<BadgeMark item={item} size={76} />
-				</span>
-				<div className="grow">
+				</StepEffect>
+				<div className="relative z-[3] grow">
 					<SectionHeading as="h3" size="group">
 						{item.name}
 					</SectionHeading>
