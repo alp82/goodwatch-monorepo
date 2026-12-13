@@ -70,3 +70,33 @@ test("a follower whose scores members can't see, or who opted out, gives no one 
 	assert.equal(callAnswers(pending, setOptOut(DEFAULT_VISIBILITY, true)).size, 0)
 	assert.equal(callAnswers(pending, { ...DEFAULT_VISIBILITY, scores: "members" }).size, 1)
 })
+test("one activity read for every followed member: rows are split by member, follow time kept per member", async () => {
+	const { peerCalls } = await import("./calls.ts")
+	const { receipt } = await import("./activity.ts")
+	const fan = { ...answer, at: 50 }
+	const result = peerCalls(
+		"fan",
+		[
+			{ id: "early", since: 5 },
+			{ id: "late", since: 60 },
+		],
+		[
+			{ user: "early", row: pick },
+			{ user: "late", row: pick },
+			{
+				user: "early",
+				row: { kind: "call" as const, source: "follow", token: "fan", type: "show", id: 9, at: 3 },
+			},
+		],
+		[fan],
+		new Set([receipt(fan)]),
+	)
+	assert.deepEqual([...result.earned.keys()], ["early"])
+	assert.deepEqual(
+		result.reverse.map((r) => [r.token, r.type]),
+		[
+			["early", "show"],
+			["early", "movie"],
+		],
+	)
+})

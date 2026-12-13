@@ -1,7 +1,7 @@
 import { query, insertRows } from "~/utils/crate"
 import { hiddenFrom } from "../community/block.server"
 import { receipt, type Change } from "./activity"
-import { calls, callAnswers, callCounts } from "./calls"
+import { callAnswers, callCounts, peerCalls } from "./calls"
 import { getProfileSettings } from "../profile/settings.server"
 import { schedule } from "./record.server"
 
@@ -16,33 +16,32 @@ export async function goodCalls(user: string, actions: Change[], pending: Change
 		"SELECT followee_id,created_at FROM doc.user_follow WHERE follower_id=? LIMIT 1000000",
 		[user],
 	)
-	const reverse: Change[] = []
-	for (const { followee_id: id, created_at } of peers) {
-		if (id === user || hidden.has(id)) continue
-		const events = await query<{ payload: string }>(
-			answers.size
-				? "SELECT payload FROM doc.user_badge_activity WHERE user_id=? AND kind IN ('score','part','call') ORDER BY logged_at,event_id LIMIT 1000000"
-				: "SELECT payload FROM doc.user_badge_activity WHERE user_id=? AND kind='call' LIMIT 1000000",
-			[id],
-		)
-		const rows = events.map((e) => JSON.parse(e.payload) as Change)
-		for (const r of rows)
-			if (r.kind === "call" && r.token === user) reverse.push({ ...r, token: id })
-		if (!answers.size) continue
-		const earned = calls(user, +new Date(created_at), rows, actions).filter((r) =>
-			actions.some(
-				(a) => a.at === r.at && a.id === r.id && a.type === r.type && answers.has(receipt(a)),
-			),
-		)
-		if (!earned.length) continue
+	const followed = peers
+		.filter((p) => p.followee_id !== user && !hidden.has(p.followee_id))
+		.map((p) => ({ id: p.followee_id, since: +new Date(p.created_at) }))
+	const events = !followed.length
+		? []
+		: await query<{ user_id: string; payload: string }>(
+				answers.size
+					? "SELECT user_id,payload FROM doc.user_badge_activity WHERE user_id = ANY(?) AND kind IN ('score','part','call') ORDER BY logged_at,event_id LIMIT 1000000"
+					: "SELECT user_id,payload FROM doc.user_badge_activity WHERE user_id = ANY(?) AND kind='call' LIMIT 1000000",
+				[followed.map((p) => p.id) as unknown as string],
+			)
+	const { earned, reverse } = peerCalls(
+		user,
+		followed,
+		events.map((e) => ({ user: e.user_id, row: JSON.parse(e.payload) as Change })),
+		actions,
+		answers,
+	)
+	for (const [id, credit] of earned) {
 		await insertRows(
 			"user_badge_activity",
 			["user_id", "event_id", "kind", "logged_at", "by_import", "payload"],
-			earned.map((r) => [id, receipt(r), "call", new Date(r.at), false, JSON.stringify(r)]),
+			credit.map((r) => [id, receipt(r), "call", new Date(r.at), false, JSON.stringify(r)]),
 			{ conflict: ["user_id", "event_id"] },
 		)
 		schedule(id)
-		reverse.push(...earned.map((r) => ({ ...r, token: id })))
 	}
 	return callCounts(
 		ledger.filter((r) => !hidden.has(r.token!)),

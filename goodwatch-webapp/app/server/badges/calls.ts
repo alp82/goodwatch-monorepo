@@ -49,6 +49,35 @@ export function callAnswers(pending: Change[], visibility: ProfileVisibility) {
 		pending.filter((r) => !r.kind && !r.part && !r.previous && Number(r.score) >= 6).map(receipt),
 	)
 }
+/** Splits one read of every followed member's journal: their calls back to this member (for trading picks) and the
+ * new good calls this member's pending answers earn each of them. */
+export function peerCalls(
+	follower: string,
+	peers: { id: string; since: number }[],
+	rows: { user: string; row: Score }[],
+	actions: Change[],
+	answers: Set<string>,
+) {
+	const byPeer = new Map<string, Score[]>()
+	for (const { user, row } of rows) byPeer.set(user, [...(byPeer.get(user) ?? []), row])
+	const reverse: Change[] = []
+	const earned = new Map<string, Change[]>()
+	for (const { id, since } of peers) {
+		const own = byPeer.get(id) ?? []
+		for (const r of own)
+			if (r.kind === "call" && r.token === follower) reverse.push({ ...r, token: id })
+		if (!answers.size) continue
+		const credit = calls(follower, since, own, actions).filter((r) =>
+			actions.some(
+				(a) => a.at === r.at && a.id === r.id && a.type === r.type && answers.has(receipt(a)),
+			),
+		)
+		if (!credit.length) continue
+		earned.set(id, credit)
+		reverse.push(...credit.map((r) => ({ ...r, token: id })))
+	}
+	return { earned, reverse }
+}
 export function callCounts(ledger: Change[], reverse: Change[]): Counts {
 	const followers = new Map<string, Set<string>>()
 	const people = new Set<string>(),
