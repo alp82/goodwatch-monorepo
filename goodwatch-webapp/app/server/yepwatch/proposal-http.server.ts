@@ -1,3 +1,4 @@
+import { record as recordHistory } from "../badges/record.server.ts"
 import { PROFILE_HEADER } from "../../../packages/yepwatch-contracts/proposal.ts"
 import { profileAnswersSchema, ProfileConflict } from "./proposal-taste-profile.ts"
 import { timed, timedSync, withServerTiming } from "./server-timing.ts"
@@ -524,6 +525,26 @@ export function createProposalHandler(service: ProposalService, options: HttpOpt
 					}
 					const session = keepSession(result.session, result.changed)
 					return reply({ ...result.status, ...(session ? { session } : {}) })
+				}
+				if (request.method === "POST" && url.pathname === paths.accountHome) {
+					originCheck(!nativeRequest())
+					const a = (await account(true))!
+					const { decision } = parse(
+						z.object({ decision: z.string().min(1).max(300) }).strict(),
+						await body(request),
+					)
+					if ((await service.accounts.history(a.userId)).some((d) => d.id === decision))
+						await recordHistory(a.userId, [
+							{
+								source: "history-press",
+								kind: "open",
+								type: "member",
+								id: 0,
+								at: Date.now(),
+								token: decision,
+							},
+						])
+					return reply({ ok: true })
 				}
 				if (request.method === "GET" && url.pathname === paths.accountHome) {
 					const a = (await account(true))!

@@ -1,3 +1,4 @@
+import { historyOpen, roomCounts, sharedBefore } from "./rooms"
 import { goodCalls } from "./calls.server"
 import { fixCounts, type CorrectionFact } from "./fixes"
 import { calendarFor, preferencesAt, featureCounts, serviceIds } from "./features"
@@ -287,7 +288,11 @@ export async function history(
 	)
 	// Resolve after the minute closes so even a fast click followed by a score sees the indexed open.
 	const eligible = classified.filter((a) => !a.quiet)
-	const linked = linkSelections(eligible)
+	const linked = linkSelections(
+		eligible.map((r) =>
+			r.source === "history-press" ? (historyOpen(eligible, r.token!, r.at) ?? r) : r,
+		),
+	)
 	const pendingIds = new Map(actions.map((a, i) => [receipt(a), events[i]]))
 	const evidence: Change[] = []
 	for (const row of linked) {
@@ -308,6 +313,7 @@ export async function history(
 	}
 	Object.assign(
 		counts,
+		roomCounts(eligible, evidence),
 		await goodCalls(user, actions, pending),
 		discoveryCounts(evidence, eligible, (at) => preferencesAt(changes, at, current).services),
 		featureCounts(eligible, [...titles.values()]),
@@ -391,6 +397,7 @@ export async function history(
 		)
 		const mutual = new Map(outgoing.map((r) => [r.followee_id, ms(r.created_at)]))
 		const edges = []
+		let roomFriends = 0
 		for (const r of incoming) {
 			const id = r.follower_id
 			if (hidden.has(id)) continue
@@ -400,6 +407,12 @@ export async function history(
 				[id],
 			)
 			edge.eligible = Number(activity.n) >= 10 && (await verified(id))
+			if (
+				edge.eligible &&
+				edge.mutual &&
+				sharedBefore(eligible, id, Math.max(edge.since, edge.mutual))
+			)
+				roomFriends++
 			const match =
 				edge.mutual && sharesWithMembers((await getProfileSettings(id)).visibility, "scores")
 					? await getMemberMatch(user, id)
@@ -410,6 +423,7 @@ export async function history(
 				...(match && "percent" in match ? { ...match, similar: match.percent >= 60 } : {}),
 			})
 		}
+		put("apps-room-friends", roomFriends)
 		for (const [id, n] of Object.entries(friendships(edges, Date.now()))) put(id, n)
 	}
 	return {

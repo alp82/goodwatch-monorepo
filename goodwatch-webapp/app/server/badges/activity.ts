@@ -17,6 +17,7 @@ export interface Change {
 	token?: string
 	kind?: "mark" | "transition" | "open" | "feature" | "fix" | "call"
 	gem?: boolean
+	room?: import("./rooms.ts").RoomEvidence
 	fix?: string
 	zone?: string
 	country?: string
@@ -52,7 +53,7 @@ export const receipt = (r: Change) =>
 		r.id,
 		r.part,
 		r.watch,
-		r.token ?? r.at,
+		r.source === "history-press" ? [r.token, r.at] : (r.token ?? r.at),
 		r.score,
 		...(r.kind ? [r.kind, r.added] : []),
 	])

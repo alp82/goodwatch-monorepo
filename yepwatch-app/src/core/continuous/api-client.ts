@@ -216,6 +216,7 @@ export class ContinuousApi {
   accountExchange = (body: AccountExchangeRequest) => this.request<AccountStatus>(paths.accountExchange, body);
   accountLogout = (session?: string | null) => this.request<AccountStatus>(paths.accountLogout, {}, undefined, undefined, session);
   accountHome = () => this.request<AccountHome>(paths.accountHome);
+  selectDecision = (decision: string) => this.request<{ ok: boolean }>(paths.accountHome, { decision });
   deletionStatus = () => this.request<{ deletion: import('./deletion-state').DeletionState | null; accountTag: string }>(`${paths.account}/deletion`);
   deleteAccount = () => this.request<{ deletion: import('./deletion-state').DeletionState }>(`${paths.account}/deletion`, { confirm: 'DELETE' });
   restoreAccount = () => this.request<{ restored: boolean }>(`${paths.account}/restore`, { confirm: 'RESTORE' });
