@@ -150,6 +150,7 @@ export interface ProfileTitle {
 /** Everything every profile page needs: who, what they share, who is looking. */
 export interface ProfileShell {
 	followState?: FollowState
+	followCounts?: { followers: number; following: number }
 	handle: string
 	viewer: ProfileViewer
 	/** The visibility as the owner set it; parts the viewer may not see are hidden by the pages. */

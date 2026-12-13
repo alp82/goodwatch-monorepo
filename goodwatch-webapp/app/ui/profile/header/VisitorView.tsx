@@ -17,6 +17,7 @@ export function viewSwitchHref(handle: string, pathname: string, toVisitor: bool
 	const query = toVisitor ? { as: "visitor" } : undefined
 	if (!/^\/u\/[^/]+/.test(pathname)) return tastePath(handle, "profile", query)
 	const rest = pathname.replace(/^\/u\/[^/]+/, "").replace(/\/$/, "")
+	if (toVisitor && rest === "/follows") return tastePath(handle, "profile", query)
 	if (toVisitor && rest.startsWith("/scores/")) return tastePath(handle, "scores", query)
 	if (!toVisitor && ["/seen", "/want", "/shows"].includes(rest)) return tastePath(handle)
 	return `/u/${handle}${rest}${toVisitor ? "?as=visitor" : ""}`

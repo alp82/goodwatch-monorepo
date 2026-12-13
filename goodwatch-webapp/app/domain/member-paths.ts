@@ -25,8 +25,7 @@ export const member = (handle: string | null): PathViewer => ({
 })
 
 /** The viewer's handle, or null for guests and for members without one. */
-export const handleOf = (viewer: PathViewer) =>
-	viewer.kind === "member" ? viewer.handle : null
+export const handleOf = (viewer: PathViewer) => (viewer.kind === "member" ? viewer.handle : null)
 
 const sameHandle = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
@@ -60,8 +59,7 @@ export const WATCH_MOVIES_PATH = WATCH_PATHS.tonight
 export const FOR_YOU_PATH = WATCH_PATHS.forYou
 
 /** The Seen page with one kind selected. */
-export const watchSeenPath = (kind: "movie" | "show") =>
-	`${WATCH_PATHS.showsSeen}?type=${kind}`
+export const watchSeenPath = (kind: "movie" | "show") => `${WATCH_PATHS.showsSeen}?type=${kind}`
 
 /** What one Watch list page shows: a library status, a fixed kind ("all" keeps the kind control), and its sort. */
 export interface WatchList {
@@ -89,6 +87,7 @@ export const WATCH_MOVIE_LISTS: Record<string, WatchList> = {
 
 /** The Taste area's pages on a profile. Seen, Wishlist and Shows are tabs only visitors get. */
 export type TasteTab =
+	| "follows"
 	| "profile"
 	| "tropes"
 	| "scores"
@@ -101,6 +100,7 @@ export type TasteTab =
 	| "shows"
 
 const TASTE_SUFFIX: Record<TasteTab, string> = {
+	follows: "/follows",
 	profile: "",
 	tropes: "/tropes",
 	scores: "/scores",
@@ -127,19 +127,14 @@ const withQuery = (path: string, query?: Query) => {
  * A Taste page on a profile: `tastePath("ana")` is the Taste profile, `tastePath("ana", "rate", { mode: "quick" })` is
  * Rate more's Quick list, `{ view: "taste" }` its taste view, and `{ as: "visitor" }` any tab as visitors see it.
  */
-export const tastePath = (
-	handle: string,
-	tab: TasteTab = "profile",
-	query?: Query,
-) => withQuery(`/u/${handle}${TASTE_SUFFIX[tab]}`, query)
+export const tastePath = (handle: string, tab: TasteTab = "profile", query?: Query) =>
+	withQuery(`/u/${handle}${TASTE_SUFFIX[tab]}`, query)
 
 /** One of a profile's Top 5 lists, under the profile header with the Lists tab lit. */
-export const tasteListPath = (handle: string, id: string) =>
-	`/u/${handle}/lists/${id}`
+export const tasteListPath = (handle: string, id: string) => `/u/${handle}/lists/${id}`
 
 /** A Top 5 list's editor, inside the profile like the list. */
-export const tasteListEditPath = (handle: string, id: string) =>
-	`${tasteListPath(handle, id)}/edit`
+export const tasteListEditPath = (handle: string, id: string) => `${tasteListPath(handle, id)}/edit`
 
 /** The editor for a new list, inside the owner's profile. Guests and members without a handle use `/lists/new`. */
 export const tasteNewListPath = (handle: string) => `/u/${handle}/lists/new`
@@ -161,17 +156,11 @@ export const tasteHome = (viewer: PathViewer) => {
 /** Rate more for this viewer, with Quick list's `mode` or the taste `view` in the query. */
 export const ratePath = (viewer: PathViewer, query?: Query) => {
 	const handle = handleOf(viewer)
-	return handle
-		? tastePath(handle, "rate", query)
-		: withQuery(RATE_FALLBACK_PATH, query)
+	return handle ? tastePath(handle, "rate", query) : withQuery(RATE_FALLBACK_PATH, query)
 }
 
 /** A Taste tab that needs a profile, or `/taste` for a viewer without a handle. */
-export const tasteTabFor = (
-	viewer: PathViewer,
-	tab: TasteTab,
-	query?: Query,
-) => {
+export const tasteTabFor = (viewer: PathViewer, tab: TasteTab, query?: Query) => {
 	const handle = handleOf(viewer)
 	return handle ? tastePath(handle, tab, query) : TASTE_FALLBACK_PATH
 }
@@ -208,13 +197,8 @@ export const EDIT_PROFILE_PATH = SETTINGS_PATHS.profile
  * The page of a library status for this viewer. Want to see splits by kind: shows are Start, movies (and "all") Want to
  * Watch; Seen keeps its kind in the query; the show statuses are Up next chips; Not rated is a Taste page, so it needs a handle.
  */
-export function statusHome(
-	status: LibraryStatus,
-	kind: LibraryKind,
-	viewer: PathViewer,
-): string {
-	if (status === "want")
-		return kind === "show" ? WATCH_PATHS.notStarted : WATCH_PATHS.wishlist
+export function statusHome(status: LibraryStatus, kind: LibraryKind, viewer: PathViewer): string {
+	if (status === "want") return kind === "show" ? WATCH_PATHS.notStarted : WATCH_PATHS.wishlist
 	if (status === "seen") return WATCH_PATHS.showsSeen
 	if (status === "watching") return WATCH_PATHS.watching
 	if (status === "on_hold") return WATCH_PATHS.onHold
@@ -284,16 +268,14 @@ function statusMove(
 ): Move {
 	const to = statusHome(status, kindOf(search), viewer)
 	const query = carry(to, search, status === "seen" ? drop : [...drop, "type"])
-	if (!statusIsShared(status))
-		return personal(to === TASTE_FALLBACK_PATH ? to : query)
+	if (!statusIsShared(status)) return personal(to === TASTE_FALLBACK_PATH ? to : query)
 	return shared(query)
 }
 
 /** The owner's own Seen, Wishlist and Shows tabs live in Watch. */
 const OWNER_TAB_HOME: Record<string, (search: URLSearchParams) => string> = {
 	seen: () => WATCH_PATHS.showsSeen,
-	wishlist: (search) =>
-		kindOf(search) === "show" ? WATCH_PATHS.notStarted : WATCH_PATHS.wishlist,
+	wishlist: (search) => (kindOf(search) === "show" ? WATCH_PATHS.notStarted : WATCH_PATHS.wishlist),
 	shows: () => WATCH_PATHS.watching,
 }
 
@@ -329,10 +311,7 @@ export function oldToNew(
 	search: string | URLSearchParams,
 	viewer: PathViewer,
 ): Move | null {
-	const path =
-		pathname.length > 1 && pathname.endsWith("/")
-			? pathname.slice(0, -1)
-			: pathname
+	const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname
 	const params = new URLSearchParams(search)
 	const handle = handleOf(viewer)
 
@@ -341,34 +320,26 @@ export function oldToNew(
 
 	const section = TASTE_SECTIONS[path]
 	if (section) {
-		const destination = handle
-			? section.replace("/taste", tastePath(handle))
-			: section
+		const destination = handle ? section.replace("/taste", tastePath(handle)) : section
 		return personal(carry(destination, params))
 	}
 
 	if (path === "/my-library") {
 		const old = params.get("status")
-		if (old !== null)
-			return statusMove(OLD_STATUS[old] ?? "want", params, viewer, ["status"])
+		if (old !== null) return statusMove(OLD_STATUS[old] ?? "want", params, viewer, ["status"])
 		if (viewer.kind === "guest") return personal(carry(WATCH_PATH, params))
-		return personal(
-			handle ? carry(tastePath(handle), params) : TASTE_FALLBACK_PATH,
-		)
+		return personal(handle ? carry(tastePath(handle), params) : TASTE_FALLBACK_PATH)
 	}
 
 	if (path === "/my-library/scores")
-		return personal(
-			handle ? carry(tastePath(handle, "scores"), params) : TASTE_FALLBACK_PATH,
-		)
+		return personal(handle ? carry(tastePath(handle, "scores"), params) : TASTE_FALLBACK_PATH)
 
 	if (path.startsWith("/my-library/")) {
 		const status = OLD_LIST_SLUG[path.slice("/my-library/".length)]
 		return status ? statusMove(status, params, viewer) : null
 	}
 
-	if (path === "/taste")
-		return handle ? personal(carry(tastePath(handle), params)) : null
+	if (path === "/taste") return handle ? personal(carry(tastePath(handle), params)) : null
 
 	if (path === "/taste/quiz")
 		return handle ? personal(carry(tastePath(handle, "rate"), params)) : null
@@ -380,11 +351,8 @@ export function oldToNew(
 	// Someone else's new-list address leads to your own editor (or the one outside a profile).
 	const newList = /^\/u\/([^/]+)\/lists\/new$/.exec(path)
 	if (newList) {
-		if (handle && sameHandle(handle, decodeURIComponent(newList[1])))
-			return null
-		return personal(
-			carry(handle ? tasteNewListPath(handle) : NEW_LIST_FALLBACK_PATH, params),
-		)
+		if (handle && sameHandle(handle, decodeURIComponent(newList[1]))) return null
+		return personal(carry(handle ? tasteNewListPath(handle) : NEW_LIST_FALLBACK_PATH, params))
 	}
 
 	if (path === "/wishlist") {
@@ -392,19 +360,14 @@ export function oldToNew(
 		params.delete("sortBy")
 		if (sort === "most_recently_added") params.set("sort", "added")
 		return personal(
-			carry(
-				viewer.kind === "member" ? WATCH_PATHS.wishlist : WATCH_PATHS.tonight,
-				params,
-			),
+			carry(viewer.kind === "member" ? WATCH_PATHS.wishlist : WATCH_PATHS.tonight, params),
 		)
 	}
 
 	const profileTaste = /^\/u\/([^/]+)\/taste(?:\/([^/]+))?$/.exec(path)
 	if (profileTaste) {
 		const [, owner, view] = profileTaste
-		return shared(
-			carry(`${tastePath(owner, "stats")}${view ? `/${view}` : ""}`, params),
-		)
+		return shared(carry(`${tastePath(owner, "stats")}${view ? `/${view}` : ""}`, params))
 	}
 
 	const profileTab = /^\/u\/([^/]+)\/(seen|wishlist|want|shows)$/.exec(path)

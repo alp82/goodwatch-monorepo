@@ -1,3 +1,4 @@
+import { FollowCounts } from "~/ui/community/FollowCounts"
 import { FollowButton, FollowsYouTag } from "~/ui/community/FollowButton"
 import type { FollowState } from "~/domain/community"
 // The profile header: the orbit round the picture (Ring.tsx), the handle with the join date under it, the facts, and one
@@ -142,6 +143,19 @@ export function InlineHeader(props: HeaderProps) {
 	const { shell, match, print } = props
 	const [updated, setUpdated] = useState<FollowState | null>(null)
 	const relationship = updated ?? shell.followState ?? "none"
+	const [followers, setFollowers] = useState<number | undefined>()
+	function changeFollow(state: FollowState, total?: number) {
+		const active = (value: FollowState) => Number(value === "following" || value === "friends")
+		setFollowers(
+			(old) =>
+				total ??
+				Math.max(
+					0,
+					(old ?? shell.followCounts?.followers ?? 0) + active(state) - active(relationship),
+				),
+		)
+		setUpdated(state)
+	}
 	const [open, setOpen] = useState(false)
 	const key = useRef<HTMLButtonElement>(null)
 	const id = useId()
@@ -218,6 +232,7 @@ export function InlineHeader(props: HeaderProps) {
 									</p>
 								)}
 								<FactLine facts={props.facts} />
+								<FollowCounts shell={shell} followers={followers} />
 							</div>
 						</div>
 						{facts && (
@@ -241,7 +256,7 @@ export function InlineHeader(props: HeaderProps) {
 							handle={shell.handle}
 							state={relationship}
 							guest={shell.viewer === "guest"}
-							onChange={setUpdated}
+							onChange={changeFollow}
 						/>
 					)}
 					<ClusterControls {...props.controls} member={shell.viewer === "member"} />

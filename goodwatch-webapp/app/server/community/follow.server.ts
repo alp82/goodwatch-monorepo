@@ -86,3 +86,27 @@ async function change(me: SessionMember, handle: string, on: boolean) {
 }
 export const follow = (me: SessionMember, handle: string) => change(me, handle, true)
 export const unfollow = (me: SessionMember, handle: string) => change(me, handle, false)
+
+export async function followCounts(userId: string) {
+	const [followers, following] = await Promise.all([
+		count("followee_id", userId),
+		count("follower_id", userId),
+	])
+	return { followers, following }
+}
+
+async function ids(me: string, outgoing: boolean) {
+	const rows = await query<{ id: string }>(
+		outgoing
+			? "SELECT followee_id AS id FROM doc.user_follow WHERE follower_id = ? ORDER BY created_at DESC, followee_id LIMIT 1000"
+			: "SELECT follower_id AS id FROM doc.user_follow WHERE followee_id = ? ORDER BY created_at DESC, follower_id LIMIT 1000000",
+		[me],
+	)
+	return new Set(rows.map((row) => row.id))
+}
+export const followingIds = (me: string) => ids(me, true)
+export const followerIds = (me: string) => ids(me, false)
+export async function friendIds(me: string) {
+	const [out, incoming] = await Promise.all([followingIds(me), followerIds(me)])
+	return new Set([...out].filter((id) => incoming.has(id)))
+}
