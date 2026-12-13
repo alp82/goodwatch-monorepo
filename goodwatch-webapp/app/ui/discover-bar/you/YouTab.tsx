@@ -340,7 +340,7 @@ export function YouTab({ view, fixture = false }: { view: SubTabView; fixture?: 
 		)
 	return (
 		<div
-			className={`grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(17.5rem,0.62fr)] gap-8 ${tabPad(false)}`}
+			className={`grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(20.5rem,0.62fr)] gap-8 ${tabPad(false)}`}
 		>
 			<TasteGroups view={view} fixture={fixture} />
 			<div className="min-w-0 border-l border-white/[0.06] pl-8">
