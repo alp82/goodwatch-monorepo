@@ -2,8 +2,8 @@
 //
 // - Both tastes come from the taste store (member.server.ts); either below MIN_LIKED liked titles has no match.
 // - Shared scores come from both members' data (getUserData, cached 5 minutes).
-// - The ranking tables come from a sample of member pairs, kept in Redis at `member-match:v1:ranks` and rebuilt when
-//   older than a day. One instance rebuilds at a time (`member-match:v1:ranks:lock`, NX). A rebuild reads stored
+// - The ranking tables come from a sample of member pairs, kept in Redis at `member-match:v2:ranks` and rebuilt when
+//   older than a day. One instance rebuilds at a time (`member-match:v2:ranks:lock`, NX). A rebuild reads stored
 //   tastes only (never rebuilding one) and the sampled members' scores in one bounded statement; until the first
 //   table exists, the blend itself is the share.
 // - Without Redis, nothing is sampled and the fallback applies.
@@ -20,8 +20,8 @@ import {
 	samplePairs,
 } from "./member-match-formula"
 
-const TABLE_KEY = "member-match:v1:ranks"
-const LOCK_KEY = "member-match:v1:ranks:lock"
+const TABLE_KEY = "member-match:v2:ranks"
+const LOCK_KEY = "member-match:v2:ranks:lock"
 const TABLE_TTL_SECONDS = 3 * 24 * 60 * 60
 const LOCK_SECONDS = 10 * 60
 const STALE_MS = 24 * 60 * 60_000
@@ -73,8 +73,7 @@ export function sharedScores(
 	const [small, large] = a.size <= b.size ? [a, b] : [b, a]
 	for (const [key, score] of small) {
 		const other = large.get(key)
-		if (other !== undefined)
-			pairs.push(small === a ? [score, other] : [other, score])
+		if (other !== undefined) pairs.push(small === a ? [score, other] : [other, score])
 	}
 	return pairs
 }
@@ -83,10 +82,7 @@ export function sharedScores(
  * The match between two members, or `thin` when either has fewer than MIN_LIKED liked titles: the visitor's side when
  * theirs is thin, else the owner's. `shared` is how many titles both scored.
  */
-export async function getMemberMatch(
-	viewerId: string,
-	ownerId: string,
-): Promise<MemberMatch> {
+export async function getMemberMatch(viewerId: string, ownerId: string): Promise<MemberMatch> {
 	const [viewer, owner, viewerScores, ownerScores, tables] = await Promise.all([
 		loadMemberTaste(viewerId),
 		loadMemberTaste(ownerId),
@@ -118,9 +114,7 @@ export async function rankTables(): Promise<RankTables | null> {
 	try {
 		const store = await redis()
 		const raw = store
-			? await withBackendTimeout("valkey", REDIS_TIMEOUT_MS, () =>
-					store.get(TABLE_KEY),
-				)
+			? await withBackendTimeout("valkey", REDIS_TIMEOUT_MS, () => store.get(TABLE_KEY))
 			: null
 		tables = raw ? (JSON.parse(raw) as StoredTables) : null
 	} catch (error) {
@@ -129,12 +123,7 @@ export async function rankTables(): Promise<RankTables | null> {
 	memo = { at: now, tables }
 	if (!tables || now - tables.builtAt > STALE_MS) {
 		building ??= rebuildTables()
-			.catch((error) =>
-				console.error(
-					"Member match: building the ranking tables failed:",
-					error,
-				),
-			)
+			.catch((error) => console.error("Member match: building the ranking tables failed:", error))
 			.finally(() => {
 				building = null
 			})
@@ -145,13 +134,7 @@ export async function rankTables(): Promise<RankTables | null> {
 async function rebuildTables(): Promise<void> {
 	const store = await redis()
 	if (!store) return
-	const locked = await store.set(
-		LOCK_KEY,
-		String(Date.now()),
-		"EX",
-		LOCK_SECONDS,
-		"NX",
-	)
+	const locked = await store.set(LOCK_KEY, String(Date.now()), "EX", LOCK_SECONDS, "NX")
 	if (locked !== "OK") return
 	const startedAt = Date.now()
 	const candidates = await query<{ user_id: string }>(
@@ -159,16 +142,11 @@ async function rebuildTables(): Promise<void> {
 		"SELECT user_id FROM user_score GROUP BY user_id HAVING count(*) >= ? ORDER BY random() LIMIT 20000",
 		[SAMPLE_MIN_SCORES],
 	)
-	const ids = shuffle(candidates.map((row) => row.user_id)).slice(
-		0,
-		SAMPLE_CANDIDATES,
-	)
+	const ids = shuffle(candidates.map((row) => row.user_id)).slice(0, SAMPLE_CANDIDATES)
 	const tastes: { id: string; vector: Float32Array }[] = []
 	for (let i = 0; i < ids.length && tastes.length < SAMPLE_MEMBERS; i += 50) {
 		const batch = await Promise.all(
-			ids
-				.slice(i, i + 50)
-				.map(async (id) => ({ id, taste: await readStoredTaste(id) })),
+			ids.slice(i, i + 50).map(async (id) => ({ id, taste: await readStoredTaste(id) })),
 		)
 		for (const { id, taste } of batch)
 			if (taste && taste.liked >= MIN_LIKED && tastes.length < SAMPLE_MEMBERS)
@@ -196,15 +174,11 @@ async function rebuildTables(): Promise<void> {
 	for (const [i, j] of pairs) {
 		const a = tastes[i]
 		const b = tastes[j]
-		const shared = sharedScores(
-			scores.get(a.id) ?? new Map(),
-			scores.get(b.id) ?? new Map(),
-		)
+		const shared = sharedScores(scores.get(a.id) ?? new Map(), scores.get(b.id) ?? new Map())
 		const value = blend(a.vector, b.vector, shared)
 		;(value.kind === "blended" ? blended : vector).push(value.value)
 		// Every blended pair also has a vector likeness: rank vector-only pairs against all pairs' likeness.
-		if (value.kind === "blended")
-			vector.push(blend(a.vector, b.vector, []).value)
+		if (value.kind === "blended") vector.push(blend(a.vector, b.vector, []).value)
 	}
 	const stored: StoredTables = {
 		builtAt: Date.now(),

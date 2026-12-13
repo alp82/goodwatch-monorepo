@@ -3,6 +3,8 @@
 // comparison. The owner and guests see the same pill without the ring. It closes on the orbit again or Escape.
 import { DISPLAY } from "~/ui/my-pages/style"
 import { FAMILY_COLOR } from "~/domain/fingerprint-effects/palette"
+import { MatchBasis } from "../MatchBasis"
+import { TierWord } from "../TierWord"
 import { MatchLink, type MatchView } from "./Compare"
 import { Layer, PillFrame, type RevealProps } from "./Reveal"
 import type { KeyFacts } from "./facts"
@@ -122,7 +124,13 @@ export function PillFacts(props: RevealProps) {
 						{props.identity}
 					</p>
 				)}
-				<div className="mt-1.5 sm:mt-2">
+				{match && (
+					<div className="flex flex-wrap gap-x-2 text-[10px] font-bold sm:text-xs">
+						<TierWord className="sm:hidden" percent={match.percent} />
+						<MatchBasis shared={match.shared} percent={match.percent} compact />
+					</div>
+				)}
+				<div className={match ? "mt-2 max-sm:hidden" : "mt-1.5 sm:mt-2"}>
 					<ChipRow facts={facts} />
 				</div>
 				<p className="mt-1.5 truncate text-xs font-semibold text-gray-400 max-sm:hidden">

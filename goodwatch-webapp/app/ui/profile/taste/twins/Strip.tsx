@@ -2,18 +2,11 @@
 // big numbers. Its bottom edge is the 0 to 100 bar, filled from the left up to the match with a thin line marking it.
 // The whole strip is the button; the panels open under it (Panels.tsx), and the strip's own
 // surface stays the same open or closed.
+import { MatchBasis } from "../../MatchBasis"
+import { TierWord } from "../../TierWord"
 import { DISPLAY } from "~/ui/my-pages/bits"
 import { CARD, Panels } from "./Panels"
-import {
-	Cue,
-	EdgeBar,
-	STRIP,
-	TierWord,
-	Trio,
-	counts,
-	matchFacts,
-	stripLabel,
-} from "./kit"
+import { Cue, EdgeBar, STRIP, Trio, counts, matchFacts, stripLabel } from "./kit"
 import type { TwinsProps } from "./types"
 
 export default function TwinsStrip({
@@ -50,12 +43,9 @@ export default function TwinsStrip({
 					<Trio shell={shell} f={f} px={38} ring={58} still={still} />
 				</span>
 				<span className="relative flex min-w-0 flex-1 flex-col gap-1">
-					<TierWord
-						f={f}
-						className="text-2xl max-sm:whitespace-normal sm:text-3xl"
-					/>
-					<span className="truncate text-xs text-gray-400 sm:text-sm">
-						You and <span className="text-gray-200">@{shell.handle}</span>
+					<TierWord percent={f.p} className={`${DISPLAY} leading-none text-xl sm:text-3xl`} />
+					<span className="text-[11px] sm:text-sm">
+						<MatchBasis percent={f.p} shared={f.rated} />
 					</span>
 				</span>
 				<span className="relative flex w-full items-center justify-between gap-4 lg:w-auto lg:justify-end lg:gap-7 max-lg:order-last">

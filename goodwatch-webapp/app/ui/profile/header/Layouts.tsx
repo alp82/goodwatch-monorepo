@@ -196,15 +196,15 @@ export function InlineHeader(props: HeaderProps) {
 							className={`absolute inset-0 flex items-center transition-opacity duration-300 ease-out ${covers ? "pointer-events-none opacity-0" : "opacity-100"}`}
 						>
 							<div className="min-w-0 flex-1">
-								<div className="flex min-w-0 items-center gap-2 sm:gap-3">
+								<div className="flex min-w-0 flex-col items-start sm:flex-row sm:items-center sm:gap-3">
 									<PageTitle className="min-w-0 truncate text-xl leading-7 text-white sm:text-[2.125rem] sm:leading-10">
 										@{shell.handle}
 									</PageTitle>
-									{match && !facts && <MatchChip handle={shell.handle} match={match} />}
+									{match && <MatchChip orbit={!!facts} handle={shell.handle} match={match} />}
 								</div>
 								{props.since && (
 									<p
-										className="truncate text-xs leading-4 text-gray-400 sm:text-sm sm:leading-5"
+										className={`truncate text-xs leading-4 text-gray-400 sm:text-sm sm:leading-5 ${match ? "max-sm:hidden" : ""}`}
 										data-header-since
 									>
 										{/* Phones say "Since October 2026", so the year still fits beside the controls. */}

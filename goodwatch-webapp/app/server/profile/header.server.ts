@@ -18,6 +18,7 @@ const MAX_KEPT = 200
 /** The signed-in visitor's match with the profile's owner, for the header. */
 export interface HeaderMatch {
 	percent: number
+	shared: number
 	tier: MatchTier
 }
 
@@ -66,7 +67,7 @@ export async function loadProfileHeader(
 					return null
 				})
 			: null,
-		shell.viewer === "member" && viewerId
+		shell.viewer === "member" && viewerId && seesPart(shell, "scores")
 			? keep(`match:${viewerId}:${ownerId}`, () => readMatch(viewerId, ownerId)).catch((error) => {
 					console.error("[profile] header: match failed", error)
 					return null
@@ -106,5 +107,5 @@ function keep(key: string, read: () => Promise<HeaderMatch | null>): Promise<Hea
 async function readMatch(viewerId: string, ownerId: string): Promise<HeaderMatch | null> {
 	const match = await getMemberMatch(viewerId, ownerId)
 	if ("thin" in match) return null
-	return { percent: match.percent, tier: matchTier(match.percent) }
+	return { ...match, tier: matchTier(match.percent) }
 }

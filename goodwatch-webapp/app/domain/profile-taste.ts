@@ -100,6 +100,11 @@ export interface TasteStats {
 }
 
 // ---------- Member match ----------
+export const MATCH_MIN_SHARED = 5
+export const MATCH_BASIS_STEPS = [MATCH_MIN_SHARED, 15, 30, 50] as const
+export const basisStep = (shared: number) => MATCH_BASIS_STEPS.filter((n) => shared >= n).length
+export const basisLabel = (shared: number) =>
+	`${shared} ${shared === 1 ? "title" : "titles"} in common, ${basisStep(shared)} of 4 steps`
 
 export type MatchTier =
 	| "Taste twins"
@@ -124,6 +129,7 @@ export type MemberCompare =
 			status: "ready"
 			/** 1 to 99, ranked against a sample of member pairs. */
 			percent: number
+			sharedCount: number
 			/** Labels of worded attributes: pulling both, only them, only you (strongest first). */
 			pulls: { both: string[]; onlyThem: string[]; onlyYou: string[] }
 			/** Titles both rated: your score and theirs, widest gap first. */

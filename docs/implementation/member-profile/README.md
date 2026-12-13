@@ -21,7 +21,7 @@ only because its fixture holds the owner's ratings).
 | Q11 | No prototype code, routes or names on main. |
 | Q12 | Members without a handle: the menu's identity row leads to `/settings/profile` ("Pick a handle to get your profile"). |
 | Q13 | "On GoodWatch since <month year>": the earliest rating or watch date in the member's own library. |
-| Q14, Q18 | Person-to-person match on 1 to 99: a blend (taste vectors alone below 10 shared rated titles; 70 % vectors and 30 % score agreement from 10 on), ranked against a nightly sample of member pairs (50 = a typical pair). Either side below 5 liked titles: no number, "Rate 5 titles you love to see your match". |
+| Q14, Q18 | Person-to-person match on 1 to 99: a blend (taste vectors alone below 5 shared rated titles; 70 % vectors and 30 % score agreement from 5 on), ranked against a nightly sample of member pairs (50 = a typical pair). Either side below 5 liked titles: no number, "Rate 5 titles you love to see your match". |
 | Q15 | Fix the empty-profile `name` ReferenceError on `u.$handle._index.tsx`. |
 | Q16 | A one-time in-app banner for existing members with a handle: "Your profile is public now. Choose what's shown." |
 | Q19 | Visibility: 8 parts (scores, seen, wishlist, shows, lists, taste, hours, activity), each `everyone`, `members` or `me`, one `profile_visibility` user setting. Share lists keep their own per-list visibility. |

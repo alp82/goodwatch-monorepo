@@ -2,7 +2,7 @@
 // the Taste tab's "Where your tastes meet", the fingerprint's Vs me, and the "You" tags.
 //
 // Everything follows the owner's visibility as a member sees it: pulls need their Taste, titles both rated and their
-// favorites need their Scores, "on their wishlist" needs their Wishlist. The match itself is always shown.
+// favorites need their Scores, "on their wishlist" needs their Wishlist. The match needs Scores.
 // Cost: the match (two stored tastes, two members' data), two fingerprint summaries (with stale refresh), and one
 // display read for at most 180 titles (60 shared, 40 per group list).
 import type { ProfileTitle } from "~/domain/profile"
@@ -17,12 +17,7 @@ import { getUserData } from "~/server/userData.server"
 import type { MediaKey } from "~/types/user-data"
 import { titlePath } from "~/utils/helpers"
 import { type TitleKey, parseTitleKey, titleKey } from "~/utils/title-key"
-import {
-	bothLove,
-	comparePulls,
-	sharedScores,
-	yourEdgesOnTheirScale,
-} from "./compare-model"
+import { bothLove, comparePulls, sharedScores, yourEdgesOnTheirScale } from "./compare-model"
 import { getProfilePortrait } from "./portrait.server"
 
 /** How many titles each list carries (the comparison's groups open into these); the counts say how many in all. */
@@ -57,27 +52,25 @@ export async function getMemberCompare(
 	ownerId: string,
 	ownerVisibility: ProfileVisibility,
 ): Promise<MemberCompare | null> {
-	if (!viewerId || viewerId === ownerId) return null
+	if (!viewerId || viewerId === ownerId || !canSee(ownerVisibility, "scores", "member")) return null
 	const match = await getMemberMatch(viewerId, ownerId)
-	if ("thin" in match)
-		return { status: "thin", side: match.side, liked: match.liked }
+	if ("thin" in match) return { status: "thin", side: match.side, liked: match.liked }
 
 	const seesTaste = canSee(ownerVisibility, "taste", "member")
 	const seesScores = canSee(ownerVisibility, "scores", "member")
 	const seesWishlist = canSee(ownerVisibility, "wishlist", "member")
-	const [yourData, theirData, yourPrint, theirPrint, yourTaste] =
-		await Promise.all([
-			getUserData({ user_id: viewerId }),
-			getUserData({ user_id: ownerId }),
-			getProfilePortrait(viewerId, "fingerprint", { summary: true }),
-			seesTaste
-				? getProfilePortrait(ownerId, "fingerprint", {
-						scores: seesScores,
-						summary: true,
-					})
-				: Promise.resolve(null),
-			loadMemberTaste(viewerId),
-		])
+	const [yourData, theirData, yourPrint, theirPrint, yourTaste] = await Promise.all([
+		getUserData({ user_id: viewerId }),
+		getUserData({ user_id: ownerId }),
+		getProfilePortrait(viewerId, "fingerprint", { summary: true }),
+		seesTaste
+			? getProfilePortrait(ownerId, "fingerprint", {
+					scores: seesScores,
+					summary: true,
+				})
+			: Promise.resolve(null),
+		loadMemberTaste(viewerId),
+	])
 	const yours = scoresOf(yourData)
 	const theirs = seesScores ? scoresOf(theirData) : new Map<string, number>()
 	const shared = sharedScores(yours, theirs)
@@ -99,9 +92,7 @@ export async function getMemberCompare(
 				.map(([key, score]) => ({ key, score, wished: wished.has(key) }))
 				.sort(
 					(a, b) =>
-						Number(b.wished) - Number(a.wished) ||
-						b.score - a.score ||
-						a.key.localeCompare(b.key),
+						Number(b.wished) - Number(a.wished) || b.score - a.score || a.key.localeCompare(b.key),
 				)
 		: []
 
@@ -113,10 +104,7 @@ export async function getMemberCompare(
 	]
 	const titles = await profileTitles(shown, theirs)
 	const labelOf = new Map(
-		(yourPrint.status === "ready" ? yourPrint.attributes : []).map((a) => [
-			a.key,
-			a.label,
-		]),
+		(yourPrint.status === "ready" ? yourPrint.attributes : []).map((a) => [a.key, a.label]),
 	)
 	const edges = (view: FingerprintView | null) =>
 		view?.status === "ready"
@@ -133,12 +121,12 @@ export async function getMemberCompare(
 	const pick = <T extends { key: string }>(list: T[]) =>
 		list.flatMap((item) => (titles.has(item.key) ? [item] : []))
 	const yourScores: Record<string, number> = {}
-	for (const [key, score] of [...yours.entries()].slice(0, YOUR_SCORES_MAX))
-		yourScores[key] = score
+	for (const [key, score] of [...yours.entries()].slice(0, YOUR_SCORES_MAX)) yourScores[key] = score
 
 	return {
 		status: "ready",
 		percent: match.percent,
+		sharedCount: match.shared,
 		pulls:
 			seesTaste && theirEdges.length && yourEdges.length
 				? comparePulls(theirEdges, yourEdges)
@@ -149,9 +137,7 @@ export async function getMemberCompare(
 			theirs: s.theirs,
 		})),
 		overlap: {
-			both: pick(both.slice(0, LIST_MAX)).map(
-				(s) => titles.get(s.key) as ProfileTitle,
-			),
+			both: pick(both.slice(0, LIST_MAX)).map((s) => titles.get(s.key) as ProfileTitle),
 			bothCount: both.length,
 			onlyThem: pick(onlyThem.slice(0, LIST_MAX)).map((s) => {
 				const reason = yourTaste.reasons(toTitleKey(s.key), 1)[0]
@@ -169,11 +155,8 @@ export async function getMemberCompare(
 			onlyYouCount: onlyYou.length,
 		},
 		yourEdges:
-			theirEdges.length && yourEdges.length
-				? yourEdgesOnTheirScale(theirEdges, yourEdges)
-				: {},
-		yourIdentity:
-			yourPrint.status === "ready" ? (yourPrint.identity?.name ?? null) : null,
+			theirEdges.length && yourEdges.length ? yourEdgesOnTheirScale(theirEdges, yourEdges) : {},
+		yourIdentity: yourPrint.status === "ready" ? (yourPrint.identity?.name ?? null) : null,
 		yourUsual: yourPrint.subject.usual,
 		yourScores,
 	}
