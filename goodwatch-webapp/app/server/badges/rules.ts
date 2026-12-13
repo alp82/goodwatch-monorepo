@@ -34,8 +34,8 @@ export type Title = {
 export type Progress = { have: number; titles: string[] }
 export type Counts = Record<string, Progress>
 const size = (x: unknown[]) => new Set(x).size
-/** Maximum assignment of different titles to different facts. */
-export function distinct(options: string[][]) {
+/** Maximum assignment of different titles to different facts: which option (title) took each fact. */
+function assignment(options: string[][]) {
 	const owner = new Map<string, number>()
 	function assign(i: number, visited: Set<string>): boolean {
 		for (const key of options[i]) {
@@ -50,7 +50,20 @@ export function distinct(options: string[][]) {
 		return false
 	}
 	options.forEach((_, i) => assign(i, new Set()))
-	return owner.size
+	return owner
+}
+export const distinct = (options: string[][]) => assignment(options).size
+/** The titles a distinct-fact badge shows: one per fact (the latest title for each), in scoring order. */
+export function perFact<T>(items: T[], facts: (t: T) => (string | number | undefined)[]) {
+	const covered = new Set<string | number>()
+	const picks: T[] = []
+	for (const t of [...items].reverse()) {
+		const fact = facts(t).find((f) => f !== undefined && !covered.has(f))
+		if (fact === undefined) continue
+		covered.add(fact)
+		picks.push(t)
+	}
+	return picks.reverse()
 }
 function groups<T, K>(rows: T[], key: (r: T) => K) {
 	const out = new Map<K, T[]>()
@@ -115,7 +128,11 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 	const movies = scored.filter((t) => t.key.startsWith("movie:"))
 	add("scoring-scores", scored)
 	add("scoring-taste-ready", liked, Number(liked.length >= MIN_LIKED))
-	add("scoring-full-range", scored, Number(size(scored.map((t) => t.score)) >= 8))
+	add(
+		"scoring-full-range",
+		perFact(scored, (t) => [t.score ?? undefined]),
+		Number(size(scored.map((t) => t.score)) >= 8),
+	)
 	add(
 		"scoring-filling-the-gaps",
 		scored.filter(
@@ -140,9 +157,18 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 		"hidden-gems",
 		loved.filter((t) => t.maxVotes != null && t.maxVotes < 10000),
 	)
-	taste("time-traveler", scored, decades(scored))
-	taste("around-the-world", scored, countries(scored).size)
-	taste("many-voices", scored, size(scored.map((t) => t.language).filter(Boolean)))
+	const decade = (t: Title) => [t.year ? Math.floor(t.year / 10) : undefined]
+	taste("time-traveler", perFact(scored, decade), decades(scored))
+	taste(
+		"around-the-world",
+		perFact(scored, (t) => t.countries ?? []),
+		countries(scored).size,
+	)
+	taste(
+		"many-voices",
+		perFact(scored, (t) => [t.language || undefined]),
+		size(scored.map((t) => t.language).filter(Boolean)),
+	)
 	taste(
 		"silent-stories",
 		movies.filter((t) => t.year && t.year < 1928),
@@ -150,22 +176,32 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 	const lengths = movies.filter((t) => t.runtime && (t.runtime < 75 || t.runtime >= 180))
 	taste("short-and-long", lengths, Number(size(lengths.map((t) => t.runtime! < 75)) === 2))
 	const docs = liked.filter((t) => t.genres?.includes("Documentary"))
-	taste("true-stories", docs, countries(docs).size)
+	taste(
+		"true-stories",
+		perFact(docs, (t) => t.countries ?? []),
+		countries(docs).size,
+	)
+	const longLived = [...countries(scored)].filter(
+		(c) => decades(scored.filter((t) => t.countries?.includes(c))) >= 5,
+	)
 	taste(
 		"through-the-years",
-		scored,
-		[...countries(scored)].filter(
-			(c) => decades(scored.filter((t) => t.countries?.includes(c))) >= 5,
-		).length,
+		perFact(scored, (t) => longLived.filter((c) => t.countries?.includes(c))),
+		longLived.length,
 	)
 	const genres = new Set(liked.flatMap((t) => t.genres ?? []))
-	taste("genre-hopper", liked, genres.size)
+	taste(
+		"genre-hopper",
+		perFact(liked, (t) => t.genres ?? []),
+		genres.size,
+	)
+	const bothKinds = [...genres].filter(
+		(g) => size(liked.filter((t) => t.genres?.includes(g)).map((t) => t.key.split(":")[0])) === 2,
+	)
 	taste(
 		"two-ways",
-		liked,
-		[...genres].filter(
-			(g) => size(liked.filter((t) => t.genres?.includes(g)).map((t) => t.key.split(":")[0])) === 2,
-		).length,
+		perFact(liked, (t) => bothKinds.filter((g) => t.genres?.includes(g))),
+		bothKinds.length,
 	)
 	for (const [id, k] of [
 		["every-feeling", "moods"],
@@ -175,7 +211,12 @@ export function evaluate(rows: Title[], joined: number, now = Date.now()) {
 		["winners-circle", "awards"],
 	] as const) {
 		const pool = (k === "awards" ? scored : liked).filter((t) => t[k]?.length)
-		taste(id, pool, distinct(pool.map((t) => t[k]!)))
+		const took = new Set(assignment(pool.map((t) => t[k]!)).values())
+		taste(
+			id,
+			pool.filter((_, i) => took.has(i)),
+			took.size,
+		)
 	}
 	add(
 		"milestone-world-of-stories",

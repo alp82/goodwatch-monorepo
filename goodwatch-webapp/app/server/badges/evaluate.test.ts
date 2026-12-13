@@ -115,3 +115,20 @@ test("families avoid rarity words: the long-haul family is Milestones", async ()
 		assert.doesNotMatch(name, /^(common|uncommon|rare|epic|legendary)$/i)
 	assert.ok(badges.every((b) => !b.id.startsWith("rare-")))
 })
+test("distinct-fact badges show one title per fact, not the latest titles", () => {
+	const t = (key: string, year: number, at: number): Title => ({
+		key,
+		score: 7,
+		at,
+		year,
+		countries: ["US"],
+		language: "en",
+	})
+	const counts = evaluate(
+		[t("movie:1", 1955, 1), t("movie:2", 2021, 2), t("movie:3", 2022, 3), t("movie:4", 2023, 4)],
+		0,
+	)
+	assert.equal(counts["taste-time-traveler"].have, 2)
+	assert.deepEqual(counts["taste-time-traveler"].titles, ["movie:4", "movie:1"])
+	assert.deepEqual(counts["taste-many-voices"].titles, ["movie:4"])
+})
