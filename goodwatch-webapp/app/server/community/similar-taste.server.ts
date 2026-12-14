@@ -80,14 +80,31 @@ async function eligible(userId: string, ids: string[]) {
 	return profiles
 }
 
-async function compute(userId: string, viewer: Taste) {
-	const start = performance.now()
-	const overlaps = await query<{ user_id: string; shared: number }>(
-		`SELECT b.user_id, count(*) AS shared FROM doc.user_score a
- JOIN doc.user_score b ON b.tmdb_id=a.tmdb_id AND b.media_type=a.media_type AND b.user_id<>a.user_id
- WHERE a.user_id=? AND a.score>0 AND b.score>0 GROUP BY b.user_id LIMIT 100000`,
+// A self-join builds a hash table over all scores in Crate. Count matches for the viewer's
+// titles in batches instead. Movie and show IDs are separate namespaces.
+async function sharedCounts(userId: string) {
+	const mine = await query<{ media_type: MediaType; tmdb_id: number }>(
+		"SELECT media_type,tmdb_id FROM doc.user_score WHERE user_id=? AND score>0 LIMIT 20000",
 		[userId],
 	)
+	const counts = new Map<string, number>()
+	for (const type of ["movie", "show"]) {
+		const ids = mine.filter((r) => r.media_type === type).map((r) => r.tmdb_id)
+		for (let i = 0; i < ids.length; i += 500) {
+			const rows = await query<{ user_id: string; shared: number }>(
+				"SELECT user_id,count(*) AS shared FROM doc.user_score WHERE media_type=? AND tmdb_id=ANY(?) AND user_id<>? AND score>0 GROUP BY user_id LIMIT 100000",
+				[type, ids.slice(i, i + 500) as never, userId],
+			)
+			for (const row of rows)
+				counts.set(row.user_id, (counts.get(row.user_id) ?? 0) + Number(row.shared))
+		}
+	}
+	return [...counts].map(([user_id, shared]) => ({ user_id, shared }))
+}
+
+async function compute(userId: string, viewer: Taste) {
+	const start = performance.now()
+	const overlaps = await sharedCounts(userId)
 	const ids = overlaps.map((r) => r.user_id)
 	const allowed = await eligible(userId, ids)
 	const candidates = overlaps

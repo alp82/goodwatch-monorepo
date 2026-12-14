@@ -15,7 +15,10 @@ async function fixture() {
  {user_id:"better",key:"profile_visibility",value:'{"scores":"members"}'}],cold:0}
  export async function query(sql,args){
  if(sql.includes("doc.auth_"))throw Error("permission denied: the webapp and search users can't read doc.auth_*")
- if(sql.includes("GROUP BY b.user_id")){db.cold++;return [...db.profiles,"gone"].map(user_id=>({user_id,shared:user_id==="short"?4:5}))}
+ if(/JOIN doc.user_score/i.test(sql))throw Error("score join")
+ if(sql.includes("GROUP BY user_id")){
+ if(!sql.includes("tmdb_id=ANY(?)")||!sql.includes("media_type=?")||!sql.includes("LIMIT"))throw Error("unkeyed")
+ db.cold++;return [...db.profiles,"gone"].map(user_id=>({user_id,shared:user_id==="short"?4:5}))}
  if(sql.includes("doc.user_profile")){
  if(!sql.includes("deleted_at IS NULL"))throw Error("missing account check")
  return db.profiles.map(user_id=>({user_id,handle:user_id,created_at:user_id==="old"?1:1800000000000}))}
