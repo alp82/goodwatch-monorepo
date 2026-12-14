@@ -39,11 +39,15 @@ const decks = new Map<
 >()
 
 const keyPattern = /^(movie|show)-([1-9]\d{0,14})$/
+function parseTitleKey(key: string) {
+	const match = key.match(keyPattern)
+	return match && Number(match[2]) <= 2147483647 ? match : null
+}
 const pageSize = 400
 
 // Page on the stable score key. Sorting by popularity happens inside each bounded batch.
 async function batch(owner: string, after?: string) {
-	const cursor = after?.match(keyPattern)
+	const cursor = after === undefined ? null : parseTitleKey(after)
 	if (after !== undefined && !cursor) missing()
 	const rows = await query<Rating>(
 		`SELECT media_type,tmdb_id,score FROM user_score WHERE user_id=? AND score IS NOT NULL
@@ -122,7 +126,10 @@ const turn = z
 	.object({
 		viewer: z.string().nullable(),
 		restore: z.literal(true).optional(),
-		keys: z.array(z.string().regex(keyPattern)).min(1).max(GUEST_RATING_LIMIT),
+		keys: z
+			.array(z.string().refine((key) => !!parseTitleKey(key)))
+			.min(1)
+			.max(GUEST_RATING_LIMIT),
 	})
 	.strict()
 export async function inviteScores(

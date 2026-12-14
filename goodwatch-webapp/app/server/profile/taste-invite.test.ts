@@ -237,3 +237,12 @@ test("guest history restores only shared titles across pages with a single keyed
 	await assert.rejects(send(["movie-1"]), { status: 404 })
 	state.visibility.taste = "everyone"
 })
+
+test("oversized title IDs never reach CrateDB through a cursor or comparison", async () => {
+	const { inviteScores, invitePage } = await import("./taste-invite.server.ts")
+	state.calls = []
+	const key = "movie-2147483648"
+	assert.equal(await inviteScores("owner", null, { viewer: null, keys: [key] }), null)
+	await assert.rejects(invitePage("owner", null, key), { status: 404 })
+	assert.deepEqual(state.calls, [])
+})
