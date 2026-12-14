@@ -156,7 +156,7 @@ export function EmojiPicker({
 				role="dialog"
 				aria-label="Pick a reaction"
 				style={place}
-				className="fixed inset-x-0 bottom-0 z-[1200] flex max-h-[72vh] flex-col overflow-hidden rounded-t-3xl bg-gray-900 pb-[env(safe-area-inset-bottom)] shadow-[0_-20px_50px_-10px_rgba(0,0,0,0.8)] ring-1 ring-white/10 sm:inset-x-auto sm:top-[var(--picker-top)] sm:bottom-auto sm:left-[var(--picker-left)] sm:h-[380px] sm:w-[336px] sm:rounded-2xl sm:pb-0 sm:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8)]"
+				className="fixed inset-x-0 bottom-0 z-[1200] flex h-[72dvh] flex-col overflow-hidden rounded-t-3xl bg-gray-900 pb-[env(safe-area-inset-bottom)] shadow-[0_-20px_50px_-10px_rgba(0,0,0,0.8)] ring-1 ring-white/10 sm:inset-x-auto sm:top-[var(--picker-top)] sm:bottom-auto sm:left-[var(--picker-left)] sm:h-[380px] sm:w-[336px] sm:rounded-2xl sm:pb-0 sm:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8)]"
 			>
 				<div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/20 sm:hidden" />
 				<div className="flex shrink-0 items-center gap-2 p-2.5">
