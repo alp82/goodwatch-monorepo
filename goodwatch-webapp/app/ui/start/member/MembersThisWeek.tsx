@@ -18,10 +18,7 @@ function elapsed(ms: number) {
 export function MembersThisWeek({ data: { rows, now } }: { data: StartActivity }) {
 	if (!rows.length) return null
 	return (
-		<section
-			aria-labelledby="start-members"
-			className="mx-auto flex min-h-80 max-w-7xl flex-col justify-center px-4 sm:px-8"
-		>
+		<section aria-labelledby="start-members" className="mx-auto max-w-7xl px-4 sm:px-8">
 			<div className="flex h-10 items-center justify-between gap-2">
 				<SectionHeading id="start-members">Community this week</SectionHeading>
 				<Link
@@ -45,19 +42,19 @@ export function MembersThisWeek({ data: { rows, now } }: { data: StartActivity }
 								avatar={avatar ?? { url: null, color: "amber" }}
 							/>
 						</Link>
-						<div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-1">
-							<p className="truncate sm:shrink-0">
+						<div className="min-w-0 flex-1 wrap-anywhere sm:flex-none sm:shrink">
+							<p className="sm:inline">
 								<Link className="font-bold text-white hover:underline" to={tastePath(handle)}>
 									@{handle}
 								</Link>{" "}
 								{activityVerbs[kind]}
-							</p>
+							</p>{" "}
 							<Link
 								to={href}
 								data-activity-source="pulse"
 								data-activity-kind={kind}
 								data-activity-handle={handle}
-								className="block truncate font-semibold text-white hover:underline"
+								className="block font-semibold text-white hover:underline sm:inline"
 								style={{ color }}
 								onClick={() =>
 									captureProductEvent("activity row opened", { kind, scope, place: "start" })
@@ -69,7 +66,7 @@ export function MembersThisWeek({ data: { rows, now } }: { data: StartActivity }
 						<ScoreChip size="sm" score={score} />
 						<time
 							dateTime={new Date(at).toISOString()}
-							className="w-14 shrink-0 text-right text-xs text-gray-400"
+							className="shrink-0 whitespace-nowrap text-xs text-gray-400"
 						>
 							{elapsed(now - at)}
 						</time>

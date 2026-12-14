@@ -116,7 +116,7 @@ export default function Activity() {
 	)
 	return (
 		<div
-			className={`${WRAP} grid grid-cols-1 gap-10 pt-5 pb-16 lg:grid-cols-[minmax(0,1fr)_320px] lg:pt-8`}
+			className={`${WRAP} grid grid-cols-1 gap-5 pt-5 pb-16 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:pt-8`}
 		>
 			<div className="min-w-0">
 				<h1 className="sr-only">Activity</h1>

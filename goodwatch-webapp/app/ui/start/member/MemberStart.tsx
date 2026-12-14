@@ -420,11 +420,11 @@ function MemberAfter({ browse }: { browse: StartBrowseData }) {
 		let observer: IntersectionObserver | undefined
 		// Release the space when Browse is below the fold. If someone already scrolled
 		// to Browse, don't pull its links out from under their pointer.
-		function empty() {
+		function release(next: ReactNode = null) {
 			if (signal.aborted) return
 			const below = slot.current?.nextElementSibling
 			if (!below || below.getBoundingClientRect().top >= window.innerHeight) {
-				setContent(null)
+				setContent(next)
 				return
 			}
 			if (typeof IntersectionObserver === "undefined") return
@@ -435,7 +435,7 @@ function MemberAfter({ browse }: { browse: StartBrowseData }) {
 					entry.boundingClientRect.top >= window.innerHeight
 				) {
 					observer?.disconnect()
-					setContent(null)
+					setContent(next)
 				}
 			})
 			observer.observe(below)
@@ -447,10 +447,14 @@ function MemberAfter({ browse }: { browse: StartBrowseData }) {
 					fetch("/api/community/activity?place=start", { signal, cache: "no-store" }),
 				])
 				const data: StartActivity | null = response.ok ? await response.json() : null
-				if (!data?.rows.length) empty()
-				else if (!signal.aborted) setContent(<MembersThisWeek data={data} />)
+				if (!data?.rows.length) release()
+				else if (!signal.aborted) {
+					const section = <MembersThisWeek data={data} />
+					setContent(<div className="min-h-80">{section}</div>)
+					release(section)
+				}
 			} catch {
-				empty()
+				release()
 			}
 		}
 		let frame = requestAnimationFrame(() => {

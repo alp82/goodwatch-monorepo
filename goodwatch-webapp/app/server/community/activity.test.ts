@@ -744,3 +744,36 @@ test("the open endpoint stores only the verified member and source, never client
 	db.viewer = null
 	assert.equal((await post()).status, 401)
 })
+
+test("start reuses unused slots for older live ratings and actors after stale events", async (t) => {
+	t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 16) })
+	const { db, loader } = await fixture()
+	db.following = []
+	const handles = ["ana", ...Array.from({ length: 12 }, (_, i) => "member" + i)]
+	db.profiles = handles.map((handle) => ({ user_id: handle, handle, created_at: db.claimed }))
+	db.extra = [...Array<string>(28).fill("ana"), ...handles.slice(1)].map((user_id, i) => ({
+		user_id,
+		kind: "rated",
+		id: "rated:movie:" + (100 + i),
+		media_type: "movie",
+		tmdb_id: 100 + i,
+		occurred_at: Date.now() - 2000 - i,
+	}))
+	db.batch = [
+		{ ...db.extra[27], score: 9 },
+		{ ...db.extra.at(-1), score: 7 },
+	]
+	const { rows } = await (
+		await loader({
+			request: new Request("https://goodwatch.app/api/community/activity?place=start"),
+		})
+	).json()
+	assert.deepEqual(
+		rows.map((r: { handle: string }) => r.handle),
+		["ana", "member11"],
+	)
+	const reads = db.queries.filter(({ sql }: { sql: string }) => sql.includes("doc.user_score"))
+	assert.equal(reads.length, 1)
+	const [users, ids] = reads[0].args
+	assert.ok(users.length <= 20 && ids.length <= 100)
+})

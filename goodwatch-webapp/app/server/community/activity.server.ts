@@ -67,27 +67,35 @@ function shared(profile: FollowedProfile, kind: ActivityKind, member: boolean) {
 	}
 }
 
-// Keep independent budgets so a busy Everyone feed cannot crowd out older follows.
-// The snapshot is newest first. Leave room for stale sources and hidden profiles.
+// Reserve half the slots for each audience, then lend unused slots to the other.
 function startPeople(ids: string[], following: Set<string>, limit: number) {
+	const followed = ids.filter((id) => following.has(id))
+	const others = ids.filter((id) => !following.has(id))
 	return [
-		...ids.filter((id) => following.has(id)).slice(0, limit),
-		...ids.filter((id) => !following.has(id)).slice(0, limit),
+		...followed.slice(0, Math.max(limit, 2 * limit - others.length)),
+		...others.slice(0, Math.max(limit, 2 * limit - followed.length)),
 	]
 }
 
 function startEvents(events: Event[], following: Set<string>) {
 	const people = startPeople([...new Set(events.map((r) => r.user_id))], following, 10)
-	const counts = new Map(people.map((id) => [id, 0]))
-	const rows = events.filter(({ user_id }) => {
-		const count = counts.get(user_id)
-		if (count === undefined) return false
-		counts.set(user_id, count + 1)
-		return count < 5
-	})
-	// If the budget split a burst, show the latest title instead of an incomplete count.
-	const partial = new Set(people.filter((id) => counts.get(id)! > 5))
-	return { rows, partial }
+	// Deal one event per person per round. When most people have only one event,
+	// spend the remaining slots on older sources without another live read.
+	const byPerson = new Map(people.map((id) => [id, [] as Event[]]))
+	for (const event of events) byPerson.get(event.user_id)?.push(event)
+	const selected = new Set<Event>()
+	const partial = new Set<string>()
+	for (let round = 0; selected.size < 100; round++) {
+		const before = selected.size
+		for (const group of byPerson.values()) {
+			if (group[round]) selected.add(group[round])
+			if (selected.size === 100) break
+		}
+		if (selected.size === before) break
+	}
+	// Never report a burst count when part of that person's history was cut off.
+	for (const [id, group] of byPerson) if (!selected.has(group[group.length - 1])) partial.add(id)
+	return { rows: events.filter((event) => selected.has(event)), partial }
 }
 
 type Options = { scope?: string | null; kinds?: ActivityKind[]; before?: string | null }

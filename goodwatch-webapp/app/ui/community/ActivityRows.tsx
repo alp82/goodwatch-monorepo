@@ -85,7 +85,7 @@ function ActivityLine({
 				<span className="w-11 shrink-0" />
 			)}
 			<div className="min-w-0 flex-1">
-				<p className="text-[15px] leading-7 text-gray-300">
+				<p className="text-[15px] leading-7 wrap-anywhere text-gray-300">
 					<Link className="font-bold text-white hover:underline" to={profile}>
 						@{handle}
 					</Link>{" "}
