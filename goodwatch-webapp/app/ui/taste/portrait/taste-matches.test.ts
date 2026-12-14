@@ -122,3 +122,15 @@ test("the linked hero poster alone supplies the title and year", async () => {
 	assert.equal(html.match(/2016/g)?.length, 1)
 	assert.match(html, /Their pick · Unrated by you/)
 })
+
+test("Find uses the unrated pick for the poster only when there are no shared favorites", async () => {
+	const { SimilarTasteCard, scores } = await fixture()
+	const render = (both: typeof match.picks) =>
+		renderToStaticMarkup(createElement(SimilarTasteCard, { match: { ...match, both } }))
+	assert.match(render([]), /Arrival 2016/)
+	const shared = { ...match.picks[0], title: "Dune", tmdbId: 7, href: "/movie/7-dune", year: 2021 }
+	assert.match(render([shared]), /Dune 2021/)
+	assert.doesNotMatch(render([shared]), /Arrival 2016/)
+	scores["movie-42"] = { score: 9 }
+	assert.doesNotMatch(render([]), /Arrival/)
+})

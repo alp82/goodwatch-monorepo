@@ -151,11 +151,9 @@ function Person({ match: m, onFollow }: { match: Match; onFollow?: () => void })
 export function SimilarTasteCard({ match: m, onFollow }: { match: Match; onFollow?: () => void }) {
 	const [pick] = unratedPicks(m, usePosterScores())
 	return (
-		<article
-			className={`flex min-w-0 flex-col gap-4 rounded-2xl bg-white/[0.045] p-4 ring-1 ring-white/10 sm:p-5 ${m.both.length ? "" : "self-start"}`}
-		>
+		<article className="flex min-w-0 flex-col gap-4 rounded-2xl bg-white/[0.045] p-4 ring-1 ring-white/10 sm:p-5">
 			<Person match={m} onFollow={onFollow} />
-			{m.both.length > 0 && (
+			{m.both.length > 0 ? (
 				<div className="space-y-3">
 					<div className="flex gap-2">
 						{m.both.map((t) => (
@@ -177,7 +175,11 @@ export function SimilarTasteCard({ match: m, onFollow }: { match: Match; onFollo
 						.
 					</p>
 				</div>
-			)}
+			) : pick ? (
+				<div className="mx-auto mt-auto hidden w-1/3 md:block">
+					<MatchPoster title={pick} handle={m.handle} />
+				</div>
+			) : null}
 			{pick && (
 				<p className="mt-auto border-t border-white/10 pt-3 text-sm text-gray-300">
 					They love{" "}
