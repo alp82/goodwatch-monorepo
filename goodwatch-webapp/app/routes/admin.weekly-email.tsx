@@ -19,7 +19,13 @@ import {
 } from "~/domain/weekly-email"
 import { adminHeaders as headers, requireOwner } from "~/server/admin/owner.server"
 import { withoutAddresses } from "~/server/admin/privacy"
-import { appWeeklyDeps, sendTest, sentLogWeeks, weekFor } from "~/server/inbox/weekly.server"
+import {
+	appWeeklyDeps,
+	sendTest,
+	sentLogWeeks,
+	weekFor,
+	weeklyProduction,
+} from "~/server/inbox/weekly.server"
 import { type EmailScheme, withScheme } from "~/ui/admin/email-scheme"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
@@ -99,7 +105,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
 			log,
 			sending: {
 				members: audience,
-				slot: `${WEEKDAYS[WEEKLY_SEND_WEEKDAY]}s at ${WEEKLY_SEND_HOUR}:00 Berlin time`,
+				slot: weeklyProduction(process.env)
+					? `${WEEKDAYS[WEEKLY_SEND_WEEKDAY]}s at ${WEEKLY_SEND_HOUR}:00 Berlin time`
+					: "No schedule on this server",
 			},
 		},
 		{ headers },

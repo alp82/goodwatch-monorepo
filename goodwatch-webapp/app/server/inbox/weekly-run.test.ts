@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { dueWeek, runWeekly, weeklyAudience } from "./weekly-run.server.ts"
+import { scheduleWeekly, dueWeek, runWeekly, weeklyAudience } from "./weekly-run.server.ts"
 
 test("only Wednesday from 14:00 Berlin, including the weeks on either side of DST", () => {
 	for (const [date, hour] of [
@@ -59,4 +59,37 @@ test("one of two workers wins, pages in order and marks completion despite a mem
 	keys.delete("inbox:weekly:2026-W51:lock")
 	await run()
 	assert.deepEqual(seen, ["a2026-W51", "b2026-W51", "c2026-W51"])
+})
+
+test("only production schedules a check, never immediately on startup", (t) => {
+	t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.parse("2026-12-16T13:07Z") })
+	const prod = {
+		NODE_ENV: "production",
+		SOURCE_COMMIT: "a".repeat(40),
+		BETTER_AUTH_URL: "https://goodwatch.app",
+		COOLIFY_URL: "https://goodwatch.app",
+	}
+	let checks = 0
+	const tick = async () => {
+		checks++
+	}
+	for (const override of [
+		{ NODE_ENV: "development" },
+		{ NODE_ENV: "test" },
+		{ NODE_TEST_CONTEXT: "child-v8" },
+		{ SOURCE_COMMIT: "" },
+		{ COOLIFY_URL: "" },
+		{ COOLIFY_URL: "https://preview.goodwatch.app" },
+		{ APP_ORIGIN: "https://preview.goodwatch.app" },
+		{ AUTH_LOCAL_SERVICES: "true" },
+	]) {
+		scheduleWeekly({ ...prod, ...override }, tick)
+	}
+	scheduleWeekly(prod, tick)
+	t.mock.timers.tick(8 * 60000 - 1)
+	assert.equal(checks, 0)
+	t.mock.timers.tick(1)
+	assert.equal(checks, 1)
+	t.mock.timers.tick(15 * 60000)
+	assert.equal(checks, 2)
 })

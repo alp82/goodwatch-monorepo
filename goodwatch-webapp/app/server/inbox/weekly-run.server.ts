@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { WEEKLY_SEND_HOUR, weekKey, weekWindow } from "../../domain/weekly-email.ts"
-import { sendWeek } from "./weekly.server.ts"
+import { onShutdown, isShuttingDown } from "../lifecycle.server.ts"
+import { weeklyProduction, sendWeek } from "./weekly.server.ts"
 
 // Berlin's clocks change on Sundays, so Wednesday always has 24 hours.
 export function dueWeek(now: number) {
@@ -58,12 +59,7 @@ export async function runWeekly(now: number, redis: Guard, job: Job) {
 }
 
 export function startWeeklyEmail() {
-	if (
-		process.env.NODE_ENV !== "production" ||
-		!/^[a-f0-9]{40}$/.test(process.env.SOURCE_COMMIT ?? "")
-	)
-		return
-	const tick = async () => {
+	scheduleWeekly(process.env, async () => {
 		const now = Date.now()
 		if (!dueWeek(now)) return
 		const { getRedisCluster } = await import("~/utils/cache")
@@ -75,12 +71,18 @@ export function startWeeklyEmail() {
 			send: sendWeek,
 			pause: () => new Promise((resolve) => setTimeout(resolve, 250)),
 		})
-	}
-	// Align the checks to wall-clock quarters, including 14:00, even after a deploy.
+	})
+}
+
+export function scheduleWeekly(env: Record<string, string | undefined>, tick: () => Promise<void>) {
+	if (!weeklyProduction(env)) return
 	const quarter = 15 * 60 * 1000
+	const schedule = () => setTimeout(check, quarter - (Date.now() % quarter)).unref()
 	const check = () => {
-		setTimeout(check, quarter - (Date.now() % quarter)).unref()
+		if (isShuttingDown()) return
+		timer = schedule()
 		void tick().catch(() => console.warn("Weekly email run deferred"))
 	}
-	check()
+	let timer = schedule()
+	onShutdown("Weekly email", () => clearTimeout(timer))
 }

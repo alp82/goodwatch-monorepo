@@ -1,3 +1,4 @@
+import { isDeployed } from "../deployed.server.ts"
 // Sending the Weekly email (Inbox spec, section 5). A week is read through the Inbox reader, so it follows the bell's
 // filters at send time, and rendered by weekly-email-html.ts. `sendWeek` claims the member's week in the sent log
 // (`doc.user_weekly_email`) before it sends, so a restart or a second process never sends a week twice, logs an
@@ -22,6 +23,21 @@ import { type WeeklyEmail, weeklyEmail } from "./weekly-email-html.ts"
 import { unsubscribeHeaders, weeklyOffUrl } from "./weekly-off.ts"
 
 export const WEEKLY_SITE = "https://goodwatch.app"
+// A preview can have a real commit and copied auth settings. Require the
+// canonical public URL in the deployment metadata too.
+export function weeklyProduction(env: Record<string, string | undefined>) {
+	return (
+		isDeployed(env) &&
+		!env.NODE_TEST_CONTEXT &&
+		env.AUTH_LOCAL_SERVICES !== "true" &&
+		env.BETTER_AUTH_URL === WEEKLY_SITE &&
+		(!env.APP_ORIGIN || env.APP_ORIGIN === WEEKLY_SITE) &&
+		Boolean(
+			env.COOLIFY_URL?.split(",").some((url) => url.trim().replace(/\/$/, "") === WEEKLY_SITE),
+		)
+	)
+}
+
 /** The account emails' sender (Q93). */
 const FROM = "GoodWatch <hello@goodwatch.app>"
 
@@ -168,8 +184,7 @@ export const appWeeklyDeps: WeeklyDeps = {
 		return user?.email && user.emailVerified ? user.email : null
 	},
 	async send(message) {
-		// Local runs and previews never send: only a deployed server has the sender's credentials.
-		if (process.env.NODE_ENV !== "production")
+		if (!weeklyProduction(process.env))
 			throw new Error("The Weekly email is sent only from a deployed server")
 		const { smtpTransport } = await import("../auth/mail.server.ts")
 		transport ??= smtpTransport({
