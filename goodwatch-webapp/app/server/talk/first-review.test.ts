@@ -150,3 +150,72 @@ test("chips show on the review that holds the claim, for that publication only",
 	assert.deepEqual(firstReviewChips({ ...review, publishedAt: 300 }, [title]), [])
 	assert.deepEqual(firstReviewChips({ ...review, tmdbId: 2 }, [member]), [])
 })
+
+test("a missing chip table or a Crate hiccup never breaks Talk: the review goes live without chips", async () => {
+	const w = world({ firstsDown: true })
+	const talk = await store(w)
+	w.scores.set("me|movie|438631", { score: 9, review: null })
+	const warn = console.warn
+	console.warn = () => {}
+	try {
+		const saved = await talk.saveReview(me, { ...dune, text: words })
+		assert.equal((saved as { state?: string }).state, "live")
+		assert.equal(w.reviews.get("me|movie|438631")!.state, "live")
+		assert.deepEqual(w.credited, [])
+		const props = w.captured.find(([, e]) => e === "review saved")![2] as Record<string, unknown>
+		assert.equal(props.first_on_title, false)
+		assert.equal(props.new_here, false)
+		// Deleting it still works, through the review box and through Delete.
+		await talk.saveReview(me, { ...dune, text: "" })
+		await talk.saveReview(me, { ...dune, text: words })
+		await talk.remove(me, "review:me:movie:438631")
+		assert.ok(w.reviews.get("me|movie|438631")!.deleted_at)
+	} finally {
+		console.warn = warn
+	}
+})
+
+test("a title's stream reads no chips, rather than failing, when the chip table can't be read", async () => {
+	const { build } = await import("esbuild")
+	const result = await build({
+		stdin: {
+			contents: `export { repo } from "./app/server/talk/repo.server"`,
+			resolveDir: process.cwd(),
+		},
+		bundle: true,
+		platform: "node",
+		format: "esm",
+		write: false,
+		plugins: [
+			{
+				name: "crate-down",
+				setup(builder) {
+					builder.onResolve(
+						{ filter: /^~\/(utils\/crate|server\/userData\.server)$/ },
+						({ path }) => ({
+							path,
+							namespace: "stub",
+						}),
+					)
+					builder.onLoad({ filter: /.*/, namespace: "stub" }, ({ path }) => ({
+						contents: path.endsWith("crate")
+							? `const down = async () => { throw new Error("TableUnknownException: doc.talk_first_review") }
+export const query = down
+export const execute = down`
+							: "export const resetUserDataCache = () => {}",
+					}))
+				},
+			},
+		],
+	})
+	const { repo } = (await import(
+		`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`
+	)) as typeof import("./repo.server.ts")
+	const warn = console.warn
+	console.warn = () => {}
+	try {
+		assert.deepEqual(await repo.firstsFor("movie", 438631, ["me"]), [])
+	} finally {
+		console.warn = warn
+	}
+})

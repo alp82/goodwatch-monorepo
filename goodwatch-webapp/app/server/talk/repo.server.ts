@@ -260,12 +260,18 @@ export const repo = {
 		)
 	},
 
-	/** The claims a title's stream can show: the title's own and its reviewers' New here, by key. */
+	/**
+	 * The claims a title's stream can show: the title's own and its reviewers' New here, by key. Chips are decoration:
+	 * when the table can't be read (not created yet, a Crate hiccup) the stream shows none rather than failing.
+	 */
 	async firstsFor(mediaType: MediaType, tmdbId: number, userIds: string[]): Promise<FirstClaim[]> {
 		const rows = await query<FirstClaim>(
 			"SELECT scope, subject, user_id, media_type, tmdb_id, published_at, ended_at FROM doc.talk_first_review WHERE (scope = 'title' AND subject = ?) OR (scope = 'member' AND subject = ANY(?)) LIMIT 20001",
 			args([`${mediaType}:${tmdbId}`, userIds]),
-		)
+		).catch((error) => {
+			console.warn("First review chips not read:", (error as Error)?.message)
+			return [] as FirstClaim[]
+		})
 		return rows.map((r) => ({
 			...r,
 			published_at: Number(r.published_at),

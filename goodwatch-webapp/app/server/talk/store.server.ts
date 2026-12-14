@@ -353,6 +353,20 @@ export function createTalkStore(deps: TalkDeps) {
 		publishedAt: number,
 		scored: boolean,
 	) {
+		// The chips ride on the review, never hold it up: a missing table or a Crate hiccup means no chip, logged.
+		try {
+			return await claimFirsts(review, publishedAt, scored)
+		} catch (error) {
+			console.warn("First review chips skipped:", (error as Error)?.message)
+			return { first_on_title: false, new_here: false }
+		}
+	}
+
+	async function claimFirsts(
+		review: { user_id: string; media_type: MediaType; tmdb_id: number },
+		publishedAt: number,
+		scored: boolean,
+	) {
 		const { user_id: userId, media_type: mediaType, tmdb_id: tmdbId } = review
 		const claim = (scope: "title" | "member", subject: string) =>
 			repo.claimFirst({
@@ -374,6 +388,13 @@ export function createTalkStore(deps: TalkDeps) {
 			(await claim("member", userId))
 		if (onTitle && scored) deps.credit(userId)
 		return { first_on_title: onTitle, new_here: newHere }
+	}
+
+	/** A review was deleted: end its chips. Like claiming, this never fails the deletion. */
+	async function endFirsts(userId: string, mediaType: MediaType, tmdbId: number) {
+		await repo
+			.endFirsts(userId, mediaType, tmdbId, deps.now())
+			.catch((error) => console.warn("First review chips not ended:", (error as Error)?.message))
 	}
 
 	const moderation = createModeration({ deps, liveTarget, announce, clear, firstLiveReview })
@@ -506,7 +527,7 @@ export function createTalkStore(deps: TalkDeps) {
 				const review = await repo.getReview(me.id, parsed.mediaType, parsed.tmdbId)
 				if (!review || review.deleted_at) missing()
 				await repo.putReview({ ...review, deleted_at: deps.now() })
-				await repo.endFirsts(me.id, parsed.mediaType, parsed.tmdbId, deps.now())
+				await endFirsts(me.id, parsed.mediaType, parsed.tmdbId)
 				await repo.writeReviewText(me.id, parsed.mediaType, parsed.tmdbId, null)
 				await clear({ mediaType: parsed.mediaType, tmdbId: parsed.tmdbId })
 				deps.capture(me.id, "talk deleted", { kind: "review" })
@@ -648,7 +669,7 @@ export function createTalkStore(deps: TalkDeps) {
 			if (!input.text.trim()) {
 				if (existing && !existing.deleted_at) {
 					await repo.putReview({ ...existing, deleted_at: deps.now() })
-					await repo.endFirsts(me.id, input.mediaType, input.tmdbId, deps.now())
+					await endFirsts(me.id, input.mediaType, input.tmdbId)
 				}
 				await repo.writeReviewText(me.id, input.mediaType, input.tmdbId, null)
 				if (existing?.state === "live" && !existing.deleted_at)

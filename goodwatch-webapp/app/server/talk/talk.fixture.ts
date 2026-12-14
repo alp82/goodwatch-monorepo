@@ -66,9 +66,15 @@ export type World = {
 	firsts: Map<string, FirstRow>
 	/** Members whose badges the store asked to count. */
 	credited: string[]
+	/** talk_first_review can't be read or written (not created yet, or a Crate hiccup). */
+	firstsDown?: boolean
 }
 
 const key = (...parts: (string | number)[]) => parts.join("|")
+const firstsUp = (w: World) => {
+	if (w.firstsDown) throw new Error("TableUnknownException: doc.talk_first_review")
+	return true
+}
 
 /**
  * The statements the feedback store and createTalkReports send, against an in-memory feedback_report, so the real
@@ -353,6 +359,7 @@ export function memoryRepo(w: World): TalkRepo {
 			return [...seen.values()] as never
 		},
 		publishedBefore: async (mediaType, tmdbId, at, except) =>
+			firstsUp(w) &&
 			[...w.reviews.values()].some(
 				(r) =>
 					r.media_type === mediaType &&
@@ -362,6 +369,7 @@ export function memoryRepo(w: World): TalkRepo {
 					r.published_at < at,
 			),
 		memberPublishedBefore: async (userId, at, mediaType, tmdbId) =>
+			firstsUp(w) &&
 			[...w.reviews.values()].some(
 				(r) =>
 					r.user_id === userId &&
@@ -370,12 +378,14 @@ export function memoryRepo(w: World): TalkRepo {
 					r.published_at < at,
 			),
 		claimFirst: async (row) => {
+			firstsUp(w)
 			const k = key(row.scope, row.subject)
 			if (w.firsts.has(k)) return false
 			w.firsts.set(k, structuredClone(row))
 			return true
 		},
 		endFirsts: async (userId, mediaType, tmdbId, at) => {
+			firstsUp(w)
 			for (const row of w.firsts.values())
 				if (
 					row.user_id === userId &&
