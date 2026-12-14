@@ -20,7 +20,12 @@ export async function weeklyAudience(after: string, query: ReadIds) {
 	return rows.map((row) => row.user_id)
 }
 
+const LEASE_SECONDS = 900
+const RENEW =
+	"if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('expire', KEYS[1], ARGV[2]) else return 0 end"
+
 interface Guard {
+	eval(script: string, count: 1, key: string, token: string, seconds: number): Promise<unknown>
 	get(key: string): Promise<string | null>
 	set(key: string, value: string, mode: "EX", seconds: number, nx: "NX"): Promise<string | null>
 	setex(key: string, seconds: number, value: string): Promise<string>
@@ -37,7 +42,7 @@ export async function runWeekly(now: number, redis: Guard, job: Job) {
 	const key = "inbox:weekly:" + week
 	const lock = key + ":lock"
 	const token = randomUUID()
-	if ((await redis.get(key)) || !(await redis.set(lock, token, "EX", 900, "NX"))) return
+	if ((await redis.get(key)) || !(await redis.set(lock, token, "EX", LEASE_SECONDS, "NX"))) return
 	// A crash leaves a short lease. A replacement can walk from the start:
 	// permanent per-member claims protect deliveries even after a Redis restart.
 	let after = ""
@@ -45,7 +50,7 @@ export async function runWeekly(now: number, redis: Guard, job: Job) {
 		const ids = await job.page(after)
 		if (!ids.length) break
 		for (const id of ids) {
-			if ((await redis.get(lock)) !== token) return
+			if (isShuttingDown() || (await redis.eval(RENEW, 1, lock, token, LEASE_SECONDS)) !== 1) return
 			try {
 				await job.send(id, week)
 			} catch {

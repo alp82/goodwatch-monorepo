@@ -29,6 +29,9 @@ test("one of two workers wins, pages in order and marks completion despite a mem
 			keys.set(key, value)
 			return "OK" as const
 		},
+		async eval(_script: string, _n: number, key: string, token: string) {
+			return keys.get(key) === token ? 1 : 0
+		},
 		async setex(key: string, _ttl: number, value: string) {
 			keys.set(key, value)
 			return "OK" as const
@@ -92,4 +95,58 @@ test("only production schedules a check, never immediately on startup", (t) => {
 	assert.equal(checks, 1)
 	t.mock.timers.tick(15 * 60000)
 	assert.equal(checks, 2)
+})
+
+test("a long run keeps its lease and a replacement skips claims after a crash", async () => {
+	const now = Date.parse("2026-12-16T13:00Z")
+	let time = 0,
+		expires = 0,
+		owner = "",
+		done = false
+	const redis = {
+		async get(key: string) {
+			return key.endsWith(":lock") ? (time < expires ? owner : null) : done ? "1" : null
+		},
+		async set(_key: string, token: string, _mode: string, ttl: number) {
+			if (time < expires) return null
+			owner = token
+			expires = time + ttl
+			return "OK"
+		},
+		async eval(_script: string, _n: number, _key: string, token: string, ttl: number) {
+			if (token !== owner || time >= expires) return 0
+			expires = time + ttl
+			return 1
+		},
+		async setex() {
+			done = true
+			return "OK"
+		},
+	}
+	const sent: string[] = []
+	const job = {
+		page: async (after: string) => ["a", "b", "c", "d"].filter((id) => id > after),
+		send: async (id: string) => {
+			if (sent.includes(id)) return "already"
+			sent.push(id)
+			time += 400
+			return "sent"
+		},
+		pause: async () => {},
+	}
+	await assert.rejects(
+		runWeekly(now, redis, {
+			...job,
+			pause: async () => {
+				throw Error("crash")
+			},
+		}),
+	)
+	assert.equal(done, false)
+	await runWeekly(now, redis, job)
+	assert.deepEqual(sent, ["a"])
+	time += 901
+	await runWeekly(now, redis, job)
+	assert.deepEqual(sent, ["a", "b", "c", "d"])
+	assert.equal(done, true)
 })
