@@ -246,3 +246,15 @@ test("the handle input and echoed empty result share a replay and autocapture ma
 		/<section className="[^"]*search-private ph-no-capture sentry-mask[^"]*">[\s\S]*<input[\s\S]*Nobody goes by/,
 	)
 })
+
+test("replay and autocapture masks include activity authors and scores on both surfaces", () => {
+	for (const path of ["community/ActivityRows", "start/member/MembersThisWeek"]) {
+		const source = readFileSync(new URL("../ui/" + path + ".tsx", import.meta.url), "utf8")
+		const row = source
+			.split("<li")
+			.find((fragment) => fragment.split("</li>")[0].includes("<ScoreChip"))
+		assert.ok(row)
+		assert.match(row.split(">")[0], /className="[^"]*ph-no-capture/)
+		assert.ok(row.split("</li>")[0].includes("<ProfileAvatar"))
+	}
+})

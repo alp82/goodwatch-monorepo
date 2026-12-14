@@ -72,7 +72,7 @@ function ActivityLine({
 		"data-activity-handle": handle,
 	}
 	return (
-		<li className="flex gap-3 py-4 motion-safe:animate-fade-in sm:gap-4">
+		<li className="ph-no-capture flex gap-3 py-4 motion-safe:animate-fade-in sm:gap-4">
 			{face ? (
 				<Link to={profile} aria-label={"@" + handle} className="h-fit">
 					<ProfileAvatar
@@ -97,7 +97,7 @@ function ActivityLine({
 							to={row.href ?? items[0].href}
 							{...pick}
 							onClick={open}
-							className="ph-no-capture font-semibold text-white hover:underline"
+							className="font-semibold text-white hover:underline"
 							style={{ color: row.color }}
 						>
 							{row.label ?? items[0].title}
@@ -120,7 +120,7 @@ function ActivityLine({
 								onClick={open}
 								aria-label={item.title + (item.score ? " · " + item.score : "")}
 								title={item.title}
-								className={`ph-no-capture relative shrink-0 overflow-hidden rounded-xl ring-inset hover:opacity-90 ${single ? "w-24" : "w-[min(5rem,calc((100%_-_1.5rem)/4))] sm:w-20"}`}
+								className={`relative shrink-0 overflow-hidden rounded-xl ring-inset hover:opacity-90 ${single ? "w-24" : "w-[min(5rem,calc((100%_-_1.5rem)/4))] sm:w-20"}`}
 							>
 								<PosterImg title={item} width={96} />
 								{item.score && (
@@ -143,7 +143,7 @@ function ActivityLine({
 								</button>
 							) : (
 								<Link
-									className="ph-no-capture mt-1 line-clamp-5 max-w-prose text-sm leading-6 text-gray-300 hover:text-white"
+									className="mt-1 line-clamp-5 max-w-prose text-sm leading-6 text-gray-300 hover:text-white"
 									to={row.href}
 									{...pick}
 									onClick={open}

@@ -36,7 +36,7 @@ export function MembersThisWeek({ data: { rows, now } }: { data: StartActivity }
 				{rows.map(({ handle, kind, scope, avatar, at, title, href, score, color }) => (
 					<li
 						key={handle}
-						className="flex min-h-14 items-center gap-3 py-1 text-sm text-gray-300 sm:text-[15px]"
+						className="ph-no-capture flex min-h-14 items-center gap-3 py-1 text-sm text-gray-300 sm:text-[15px]"
 					>
 						<Link to={tastePath(handle)} aria-label={"@" + handle}>
 							<ProfileAvatar
@@ -57,7 +57,7 @@ export function MembersThisWeek({ data: { rows, now } }: { data: StartActivity }
 								data-activity-source="pulse"
 								data-activity-kind={kind}
 								data-activity-handle={handle}
-								className="ph-no-capture block truncate font-semibold text-white hover:underline"
+								className="block truncate font-semibold text-white hover:underline"
 								style={{ color }}
 								onClick={() =>
 									captureProductEvent("activity row opened", { kind, scope, place: "start" })
