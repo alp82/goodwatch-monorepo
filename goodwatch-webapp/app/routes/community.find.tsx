@@ -134,7 +134,7 @@ function HandleSearch({
 		)
 	}, [q, term, search.data, guest, viewer])
 	return (
-		<section className="max-w-xl">
+		<section className="search-private ph-no-capture sentry-mask max-w-xl">
 			<SectionHeading size="group">Search by handle</SectionHeading>
 			<label className="mt-3 flex h-12 items-center gap-3 rounded-2xl bg-white/[0.06] px-4 ring-1 ring-white/10 focus-within:ring-amber-400/60">
 				<MagnifyingGlassIcon className="size-5 text-amber-300" aria-hidden />

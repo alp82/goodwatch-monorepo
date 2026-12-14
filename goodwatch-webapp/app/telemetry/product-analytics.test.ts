@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { personProperties } from "./person-properties.ts"
 import {
@@ -235,4 +236,13 @@ test("member search keeps only the result count from a handle lookup", () => {
 	assert.deepEqual(productProperties({ results: 3, query: "private", handle: "private" }), {
 		results: 3,
 	})
+})
+
+test("the handle input and echoed empty result share a replay and autocapture mask", () => {
+	const source = readFileSync(new URL("../routes/community.find.tsx", import.meta.url), "utf8")
+	const section = source.split("function HandleSearch(")[1].split("</section>")[0]
+	assert.match(
+		section,
+		/<section className="[^"]*search-private ph-no-capture sentry-mask[^"]*">[\s\S]*<input[\s\S]*Nobody goes by/,
+	)
 })
