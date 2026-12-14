@@ -190,22 +190,49 @@ export const BROWSE_HUBS = {
 	showGenres: "/shows/genres",
 } as const
 
-/** Every way to browse the site, as plain links at the section's end: there whether or not the rails have titles. */
-export const MORE_HUBS = [
-	{ href: "/discover", label: "Discover" },
-	{ href: "/movies", label: "Movies" },
-	{ href: "/shows", label: "TV shows" },
-	{ href: "/movies/top", label: "Top movies" },
-	{ href: "/shows/top", label: "Top shows" },
-	{ href: "/new", label: "New on streaming" },
-	{ href: "/streaming-changes", label: "Streaming changes" },
-	{ href: "/movies/moods", label: "Movies by mood" },
-	{ href: "/shows/moods", label: "Shows by mood" },
-	{ href: "/movies/genres", label: "Movies by genre" },
-	{ href: "/shows/genres", label: "Shows by genre" },
-	{ href: "/movies/streaming/us", label: "Movies by service" },
-	{ href: "/shows/streaming/us", label: "Shows by service" },
-	{ href: "/map", label: "Explorer" },
-	{ href: TASTE_FALLBACK_PATH, label: "Your taste" },
-	{ href: "/how-it-works", label: "How it works" },
+/**
+ * Every way to browse the site, as plain links at the section's end, in four groups: there whether or not the rails
+ * have titles.
+ */
+export const MORE_HUB_GROUPS = [
+	{
+		id: "movies",
+		label: "Movies",
+		hubs: [
+			{ href: "/movies", label: "Movies" },
+			{ href: "/movies/top", label: "Top movies" },
+			{ href: "/movies/moods", label: "Movies by mood" },
+			{ href: "/movies/genres", label: "Movies by genre" },
+			{ href: "/movies/streaming/us", label: "Movies by service" },
+		],
+	},
+	{
+		id: "shows",
+		label: "TV shows",
+		hubs: [
+			{ href: "/shows", label: "TV shows" },
+			{ href: "/shows/top", label: "Top shows" },
+			{ href: "/shows/moods", label: "Shows by mood" },
+			{ href: "/shows/genres", label: "Shows by genre" },
+			{ href: "/shows/streaming/us", label: "Shows by service" },
+		],
+	},
+	{
+		id: "streaming",
+		label: "Discover",
+		hubs: [
+			{ href: "/discover", label: "Discover" },
+			{ href: "/new", label: "New on streaming" },
+			{ href: "/streaming-changes", label: "Streaming changes" },
+			{ href: "/map", label: "Explorer" },
+		],
+	},
+	{
+		id: "you",
+		label: "You and GoodWatch",
+		hubs: [
+			{ href: TASTE_FALLBACK_PATH, label: "Your taste" },
+			{ href: "/how-it-works", label: "How it works" },
+		],
+	},
 ] as const

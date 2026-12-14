@@ -9,7 +9,7 @@ import { Suspense, memo } from "react"
 import { GenreCloud } from "./GenreCloud"
 import { ArrivalsRail, MoodRail, ServiceRail } from "./Rails"
 import { TopTen } from "./TopTen"
-import { MORE_HUBS, type StartBrowseData } from "./browse-data"
+import { MORE_HUB_GROUPS, type StartBrowseData } from "./browse-data"
 
 // Searches and lighting changes leave the browse data unchanged; its controls still update themselves.
 export const StartBrowse = memo(function StartBrowse({ data }: { data: StartBrowseData }) {
@@ -35,15 +35,23 @@ function BrowseContents({ data }: { data: StartBrowseData }) {
 			</div>
 			<nav aria-labelledby="sb-more" className="sb-more">
 				<h3 id="sb-more">More ways to browse</h3>
-				<ul>
-					{MORE_HUBS.map((hub) => (
-						<li key={hub.href}>
-							<Link to={hub.href} discover="none">
-								{hub.label}
-							</Link>
-						</li>
+				<div className="sb-hubs">
+					{MORE_HUB_GROUPS.map((group) => (
+						// A labelled list, not a heading: the start page has nothing below H3.
+						<div key={group.id}>
+							<p id={`sb-hub-${group.id}`}>{group.label}</p>
+							<ul aria-labelledby={`sb-hub-${group.id}`}>
+								{group.hubs.map((hub) => (
+									<li key={hub.href}>
+										<Link to={hub.href} discover="none">
+											{hub.label}
+										</Link>
+									</li>
+								))}
+							</ul>
+						</div>
 					))}
-				</ul>
+				</div>
 			</nav>
 		</section>
 	)

@@ -111,8 +111,8 @@
 
 /* The section is skipped until it nears the screen: its posters (lazy, but a browser fetches lazy images thousands of
    pixels ahead, more on slow connections) and its layout then don't compete with the room on the first view. The
-   reserved height is about the section's own (measured: 2,480 px at 375 px wide, 2,230 at 768, 2,100 from 1024), and
-   `auto` keeps the real one once it has rendered. Nothing in it is `position: fixed`, which the containment would
+   reserved height is about the section's own (measured December 14, 2026, with the grouped hub links: 2,211 px at 375 px
+   wide, 2,043 at 768, 2,052 at 1024), and `auto` keeps the real one once it has rendered. Nothing in it is `position: fixed`, which the containment would
    capture. */
 .sb {
 	max-width: 80rem;
@@ -120,16 +120,16 @@
 	padding: 40px 16px 48px;
 	color: #f3f4f6;
 	content-visibility: auto;
-	contain-intrinsic-size: auto 2400px;
+	contain-intrinsic-size: auto 2210px;
 }
 @media (min-width: 640px) {
 	.sb {
-		contain-intrinsic-size: auto 2230px;
+		contain-intrinsic-size: auto 2045px;
 	}
 }
 @media (min-width: 1024px) {
 	.sb {
-		contain-intrinsic-size: auto 2100px;
+		contain-intrinsic-size: auto 2050px;
 	}
 }
 .sb-eye {
@@ -619,32 +619,66 @@
 	}
 }
 
-/* More ways to browse */
+/* More ways to browse: four labelled groups, each a panel of hub pills */
 .sb-more {
 	margin-top: 48px;
-	padding-top: 24px;
+	padding-top: 32px;
 	border-top: 1px solid rgb(255 255 255 / 0.1);
 }
 .sb-more h3 {
+	margin-bottom: 20px;
+	font-size: 18px;
+	line-height: 1.25;
+	font-weight: 700;
+	color: #fff;
+}
+.sb-hubs {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+.sb-hubs > div {
+	padding: 16px;
+	border-radius: 16px;
+	background: rgb(255 255 255 / 0.035);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.sb-hubs p {
 	margin-bottom: 12px;
-	font-size: 14px;
+	font-size: 12px;
 	font-weight: 600;
-	letter-spacing: 0.1em;
+	letter-spacing: 0.12em;
 	text-transform: uppercase;
 	color: #9ca3af;
 }
-.sb-more ul {
+.sb-hubs ul {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px 20px;
+	gap: 8px;
 }
-.sb-more a {
-	font-size: 15px;
-	color: #e5e7eb;
-}
-.sb-more a:hover {
+.sb-hubs a {
+	display: block;
+	padding: 8px 14px;
+	border-radius: 9999px;
+	background: #111827;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	font-size: 14px;
+	font-weight: 600;
 	color: #fff;
-	text-decoration: underline;
+}
+.sb-hubs a:hover {
+	background: #1f2937;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+}
+@media (min-width: 640px) {
+	.sb-hubs {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@media (min-width: 768px) {
+	.sb-more h3 {
+		font-size: 20px;
+	}
 }
 
 @media (min-width: 640px) {
