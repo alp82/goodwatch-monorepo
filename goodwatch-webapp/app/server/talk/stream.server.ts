@@ -17,6 +17,7 @@ import {
 	type RawPost,
 	type Stream,
 	buildStream,
+	episodeGate,
 	pendingHere,
 	previewCards,
 } from "~/domain/talk-stream"
@@ -220,8 +221,11 @@ export async function hasWatched(readerId: string | null, place: TalkPlace) {
 
 export type MemberStream = Stream & {
 	sort: Sort
-	/** An episode discussion the reader hasn't watched, with posts in it: the whole thing waits behind the gate. */
-	gate: { count: number } | null
+	/**
+	 * An episode discussion the reader hasn't watched, with posts in it: the whole thing waits behind the gate, shown as
+	 * placeholder cards (counts only, never words).
+	 */
+	gate: { count: number; placeholders: number } | null
 	/** The reader's imported reviews and comments here that wait for Publish or Keep private (Q96). */
 	pending: PendingImport[]
 	/** Shows: the seasons, and one season's episodes as chips with the count of their talk (the dots). */
@@ -288,7 +292,13 @@ export async function memberStream(input: {
 		allReplies: Boolean(input.thread),
 	})
 	const isEpisode = !("listId" in place) && Boolean(place.episodeTmdbId)
-	const gated = isEpisode && !watched && !input.anyway && stream.total > 0
+	const gate = episodeGate({
+		stream,
+		posts: scoped,
+		hidden,
+		covered: isEpisode && !watched && !input.anyway,
+	})
+	const gated = gate !== null
 	const pending = readerId && !("listId" in place) ? await pendingImports(readerId, place) : []
 	const chips =
 		!("listId" in place) && place.mediaType === "show"
@@ -298,15 +308,7 @@ export async function memberStream(input: {
 		...stream,
 		cards: gated ? [] : stream.cards,
 		sort: input.sort,
-		gate: gated
-			? {
-					count: new Set(
-						scoped
-							.filter((p) => !p.parent && p.state === "live" && !p.deleted && !hidden.has(p.userId))
-							.map((p) => p.userId),
-					).size,
-				}
-			: null,
+		gate,
 		pending,
 		...chips,
 		canPost:

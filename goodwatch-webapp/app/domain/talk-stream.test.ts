@@ -6,6 +6,7 @@ import {
 	type StreamInput,
 	afterPick,
 	buildStream,
+	episodeGate,
 	guestStreamParams,
 	pendingHere,
 	previewCards,
@@ -362,4 +363,44 @@ test("a guest's stream request maps to one shared cache entry: nothing a member 
 	assert.equal(guestStreamParams({ ...base, offset: 7 }), null)
 	assert.notEqual(guestStreamParams({ ...base, offset: 20 }), null)
 	assert.equal(guestStreamParams({ ...base, coverReason: "x".repeat(81) }), null)
+})
+
+test("a covered episode's gate counts its talk as shapes only: up to three placeholder cards, never words", () => {
+	const posts = [
+		post({ target: "post:A", userId: "ana", episodeTmdbId: 9 }),
+		post({ target: "post:B", userId: "bob", episodeTmdbId: 9 }),
+		post({ target: "post:C", userId: "ana", episodeTmdbId: 9 }),
+		post({ target: "post:D", userId: "lou", episodeTmdbId: 9 }),
+		post({ target: "post:E", userId: "blocked", episodeTmdbId: 9 }),
+	]
+	const reader = {
+		id: "me",
+		hiddenFrom: new Set(["blocked"]),
+		hiddenForMe: new Set<string>(),
+		following: new Set<string>(),
+		followers: new Set<string>(),
+	}
+	const stream = buildStream(input({ posts, reader }))
+	const gate = episodeGate({ stream, posts, hidden: reader.hiddenFrom, covered: true })
+	assert.deepEqual(gate, { count: 3, placeholders: 3 })
+	assert.equal(JSON.stringify(gate).includes("text"), false)
+	const one = buildStream(input({ posts: posts.slice(0, 1), reader }))
+	assert.deepEqual(
+		episodeGate({
+			stream: one,
+			posts: posts.slice(0, 1),
+			hidden: reader.hiddenFrom,
+			covered: true,
+		}),
+		{
+			count: 1,
+			placeholders: 1,
+		},
+	)
+	assert.equal(episodeGate({ stream, posts, hidden: reader.hiddenFrom, covered: false }), null)
+	const empty = buildStream(input({ posts: [], reader }))
+	assert.equal(
+		episodeGate({ stream: empty, posts: [], hidden: reader.hiddenFrom, covered: true }),
+		null,
+	)
 })

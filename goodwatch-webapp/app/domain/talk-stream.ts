@@ -461,3 +461,26 @@ export function guestStreamParams(request: GuestStreamRequest) {
 		season: request.season ?? null,
 	}
 }
+
+/** At most this many placeholder cards stand in for a covered episode's talk. */
+export const GATE_PLACEHOLDERS = 3
+
+/**
+ * A covered episode's gate (section 4): how many members talk there, and how many placeholder cards show it. Shapes
+ * only: the gate carries counts, never a post's words, so nothing of the episode reaches the browser until the reader
+ * uncovers it. Null when the discussion isn't covered for this reader or holds no talk they could see.
+ */
+export function episodeGate(input: {
+	stream: { total: number }
+	posts: RawPost[]
+	hidden: Set<string>
+	covered: boolean
+}): { count: number; placeholders: number } | null {
+	if (!input.covered || input.stream.total === 0) return null
+	const count = new Set(
+		input.posts
+			.filter((p) => !p.parent && p.state === "live" && !p.deleted && !input.hidden.has(p.userId))
+			.map((p) => p.userId),
+	).size
+	return { count, placeholders: Math.min(GATE_PLACEHOLDERS, input.stream.total) }
+}

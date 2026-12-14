@@ -243,7 +243,7 @@ export function TalkStream({
 					)}
 			{stream?.gate ? (
 				<EpisodeGate
-					count={stream.gate.count}
+					placeholders={stream.gate.placeholders}
 					episode={episode}
 					showId={"listId" in place ? 0 : place.tmdbId}
 					onWatched={async () => {
@@ -473,14 +473,37 @@ function ScopeRow({
 }
 
 /** An episode's whole discussion stays covered until the reader has watched it (Picks, spec section 4). */
+/** Line widths for the placeholder cards: fixed shapes, so the cover never carries a post's words or length. */
+const PLACEHOLDER_LINES = [
+	["92%", "78%", "54%"],
+	["85%", "62%"],
+	["96%", "88%", "71%"],
+]
+
+/** A comment's shape under the cover: a face, a name and a few lines, all blurred blocks with no text in them. */
+function PlaceholderCard({ lines }: { lines: string[] }) {
+	return (
+		<div className="flex gap-3 blur-[2px]">
+			<div className="size-9 shrink-0 rounded-full bg-white/25" />
+			<div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
+				<div className="h-3 w-24 rounded-full bg-white/30" />
+				{lines.map((width) => (
+					<div key={width} className="h-2.5 rounded-full bg-white/[0.18]" style={{ width }} />
+				))}
+			</div>
+		</div>
+	)
+}
+
 function EpisodeGate({
-	count,
+	placeholders,
 	episode,
 	showId,
 	onWatched,
 	onAnyway,
 }: {
-	count: number
+	/** How many comments wait under the cover, up to three: shown as shapes, never as words. */
+	placeholders: number
 	episode: { season: number; number: number; name: string | null } | null
 	showId: number
 	onWatched: () => Promise<void>
@@ -490,50 +513,56 @@ function EpisodeGate({
 	const [failed, setFailed] = useState(false)
 	const name = episode?.name ?? (episode ? `S${episode.season} E${episode.number}` : "this episode")
 	return (
-		<div className="rounded-2xl bg-white/[0.04] p-5 text-center ring-1 ring-white/10">
-			<p className="font-display text-lg font-semibold text-white">Seen “{name}”?</p>
-			<p className="mx-auto mt-1 max-w-sm text-sm text-gray-400">
-				{count === 1 ? "One member talks" : `${count} members talk`} about what happens in it. It
-				stays covered until you mark it watched.
-			</p>
-			{failed && <p className="mt-2 text-sm text-red-300">That didn't save. Try again.</p>}
-			<div className="mt-4 flex flex-wrap justify-center gap-2">
-				<button
-					type="button"
-					disabled={busy || !episode}
-					onClick={async () => {
-						if (!episode) return
-						setBusy(true)
-						setFailed(false)
-						const response = await fetch("/api/tracking/show", {
-							method: "POST",
-							credentials: "same-origin",
-							body: JSON.stringify({
-								id: showId,
-								event: {
-									type: "watch",
-									season: episode.season,
-									number: episode.number,
-									when: { precision: "moment" },
-								},
-								actionId: crypto.randomUUID?.() ?? String(Date.now()),
-							}),
-						}).catch(() => null)
-						setBusy(false)
-						if (!response?.ok) return setFailed(true)
-						await onWatched()
-					}}
-					className="h-10 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
-				>
-					I've watched it
-				</button>
-				<button
-					type="button"
-					onClick={onAnyway}
-					className="h-10 cursor-pointer rounded-full bg-white/10 px-4 text-sm font-bold text-gray-100 hover:bg-white/20"
-				>
-					Show anyway
-				</button>
+		<div className="relative isolate overflow-hidden rounded-2xl ring-1 ring-white/10">
+			<div aria-hidden className="flex flex-col gap-6 p-5 pb-44 select-none sm:pb-36">
+				{PLACEHOLDER_LINES.slice(0, Math.max(1, placeholders)).map((lines) => (
+					<PlaceholderCard key={lines.join()} lines={lines} />
+				))}
+			</div>
+			<div className="absolute inset-0 flex flex-col items-center justify-end bg-linear-to-b from-gray-950/0 via-gray-950/50 to-gray-950/90 p-5 text-center">
+				<p className="font-display text-lg font-semibold text-white">Seen “{name}”?</p>
+				<p className="mx-auto mt-1 max-w-sm text-sm text-gray-400">
+					Covered until you mark it watched.
+				</p>
+				{failed && <p className="mt-2 text-sm text-red-300">That didn't save. Try again.</p>}
+				<div className="mt-4 flex flex-wrap justify-center gap-2">
+					<button
+						type="button"
+						disabled={busy || !episode}
+						onClick={async () => {
+							if (!episode) return
+							setBusy(true)
+							setFailed(false)
+							const response = await fetch("/api/tracking/show", {
+								method: "POST",
+								credentials: "same-origin",
+								body: JSON.stringify({
+									id: showId,
+									event: {
+										type: "watch",
+										season: episode.season,
+										number: episode.number,
+										when: { precision: "moment" },
+									},
+									actionId: crypto.randomUUID?.() ?? String(Date.now()),
+								}),
+							}).catch(() => null)
+							setBusy(false)
+							if (!response?.ok) return setFailed(true)
+							await onWatched()
+						}}
+						className="h-10 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
+					>
+						I've watched it
+					</button>
+					<button
+						type="button"
+						onClick={onAnyway}
+						className="h-10 cursor-pointer rounded-full bg-white/10 px-4 text-sm font-bold text-gray-100 hover:bg-white/20"
+					>
+						Show anyway
+					</button>
+				</div>
 			</div>
 		</div>
 	)
