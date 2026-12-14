@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from test_sitemap_blog import create_sitemaps
 from unittest.mock import Mock, patch
-from sitemap_profiles import MIN_SCORES, PUBLIC_SINCE_MS, scores_public, select_profiles, valid_handle
+from sitemap_profiles import MIN_SCORES, PUBLIC_SINCE_MS, select_profiles, valid_handle
 
 DAY = 1792713600000  # 2026-10-21 UTC, as Crate returns timestamps
 NEW = PUBLIC_SINCE_MS  # a profile created with the release or later
@@ -63,8 +63,8 @@ class ProfilesTest(unittest.TestCase):
 
     def test_public_profiles_listed_by_handle(self):
         cursor = self.cursor(
-            [("u1", "zed", 40, DAY, NEW), ("u2", "amy", 30, DAY, NEW), ("u3", "hidden", 50, DAY, NEW)],
-            [("u3", "profile_visibility", '{"scores": "me"}'), ("u2", "profile_visibility", '{"wishlist": "me"}')],
+            [("u1", "zed", 40, DAY, NEW), ("u2", "amy", 30, DAY, NEW)],
+            [],
         )
         self.assertEqual(select_profiles(cursor), [
             ("https://goodwatch.app/u/amy", date.fromtimestamp(DAY / 1000)),
@@ -72,11 +72,13 @@ class ProfilesTest(unittest.TestCase):
         ])
         self.assertEqual(cursor.execute.call_args_list[0].args[1], [MIN_SCORES])
         self.assertIn("deleted_at IS NULL", cursor.execute.call_args_list[0].args[0])
-        self.assertEqual(sorted(cursor.execute.call_args_list[1].args[1][0]), ["u1", "u2", "u3"])
+        self.assertEqual(sorted(cursor.execute.call_args_list[1].args[1][0]), ["u1", "u2"])
 
-    def test_members_only_scores_are_left_out(self):
-        cursor = self.cursor([("u1", "amy", 30, DAY, NEW)], [("u1", "profile_visibility", '{"scores": "members"}')])
-        self.assertEqual(select_profiles(cursor), [])
+    def test_scores_are_always_public_so_visibility_is_not_read(self):
+        # Q97: a Scores audience saved before scores became always visible no longer keeps a profile out.
+        cursor = self.cursor([("u1", "amy", 30, DAY, NEW)], [])
+        self.assertEqual(select_profiles(cursor), [("https://goodwatch.app/u/amy", date.fromtimestamp(DAY / 1000))])
+        self.assertNotIn("profile_visibility", cursor.execute.call_args_list[1].args[0])
 
     def test_profiles_from_before_the_release_wait_for_confirmation(self):
         cursor = self.cursor(
@@ -89,14 +91,6 @@ class ProfilesTest(unittest.TestCase):
         cursor = self.cursor([], [])
         self.assertEqual(select_profiles(cursor), [])
         self.assertEqual(cursor.execute.call_count, 1)
-
-    def test_visibility_defaults_to_public(self):
-        for raw in (None, "{}", '{"scores": "everyone"}'):
-            self.assertTrue(scores_public(raw), raw)
-
-    def test_invalid_visibility_is_not_indexed(self):
-        for raw in ("", "not json", "[]", '{"scores": "nonsense"}'):
-            self.assertFalse(scores_public(raw), raw)
 
     def test_bad_handles_are_skipped(self):
         self.assertTrue(valid_handle("alp_82"))

@@ -94,7 +94,7 @@ export function createShareListPageLoader(deps: ShareListDependencies) {
 			isOwner
 				? null
 				: timeRequestWork(request, "list_scores", () =>
-						deps.getOwnerScores(list.userId, viewerId ? "member" : "guest", list.items),
+						deps.getOwnerScores(list.userId, list.items),
 					).catch((error) => {
 						console.error("[share-list] owner scores failed", error)
 						return null

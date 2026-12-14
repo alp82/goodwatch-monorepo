@@ -30,7 +30,6 @@ export default function ProfileScoresLayout() {
 		return (
 			<ProfileTabPage
 				shell={shell}
-				part="scores"
 				title="Scores"
 				line={`${count(shell.counts.rated)} titles${average}.`}
 			>

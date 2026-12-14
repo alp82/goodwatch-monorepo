@@ -15,8 +15,6 @@ import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { getUserSettings } from "~/server/user-settings.server"
 import { hiddenFrom } from "~/server/community/block.server"
 import { getMemberMatch } from "~/server/taste/member-match.server"
-import { getProfileSettings } from "~/server/profile/settings.server"
-import { sharesWithMembers } from "~/domain/profile"
 import { type Change, classify, receipt, minuteStillOpen, votes } from "./activity"
 import { point, voteColumns } from "./journal.server"
 import { DAY, creditSince, evaluate, friendships, type Title } from "./rules"
@@ -449,10 +447,7 @@ export async function history(
 				sharedBefore(eligible, id, Math.max(edge.since, edge.mutual))
 			)
 				roomFriends++
-			const match =
-				edge.mutual && sharesWithMembers((await getProfileSettings(id)).visibility, "scores")
-					? await getMemberMatch(user, id)
-					: null
+			const match = edge.mutual ? await getMemberMatch(user, id) : null
 			edges.push({
 				...edge,
 				active: ms(activity.last_at) > Date.now() - 90 * DAY,

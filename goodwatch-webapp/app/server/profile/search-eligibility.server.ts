@@ -1,21 +1,12 @@
-import {
-	type ProfileVisibility,
-	canSee,
-	owesProfilesStrip,
-} from "~/domain/profile"
+import { owesProfilesStrip } from "../../domain/profile.ts"
 
-/** A profile with at least this many public scores may be indexed (owner decision Q5). */
+/** A profile with at least this many scores may be indexed (owner decision Q5); scores are always public (Q97). */
 export const INDEX_MIN_SCORES = 20
 /** Shared by /u/:handle's shell.indexable and the public member search index. */
 export function publicProfileSearchable(
-	visibility: ProfileVisibility,
 	scores: number,
 	claimedAt: string | null,
 	noticeSeen: boolean,
 ): boolean {
-	return (
-		canSee(visibility, "scores", "guest") &&
-		scores >= INDEX_MIN_SCORES &&
-		!owesProfilesStrip(claimedAt, noticeSeen)
-	)
+	return scores >= INDEX_MIN_SCORES && !owesProfilesStrip(claimedAt, noticeSeen)
 }

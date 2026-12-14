@@ -4,13 +4,7 @@
 import { ArrowRightIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
 import type { ReactNode } from "react"
-import {
-	type ProfileOverview,
-	type ProfilePart,
-	type ProfileShell,
-	type ProfileTitle,
-	seesPart,
-} from "~/domain/profile"
+import { type ProfileOverview, type ProfileShell, type ProfileTitle } from "~/domain/profile"
 import type { Score } from "~/server/scores.server"
 import { RowScores, rowMark, useRowMarks } from "~/ui/list-row/RowScores"
 import { profileTabPath } from "./links"
@@ -23,7 +17,6 @@ import { PrimaryButton } from "~/ui/button/PrimaryButton"
  * signed-out visitor), every 10, and the hot takes. Each follows the owner's "who sees what".
  */
 export function Overview({ shell, overview }: { shell: ProfileShell; overview: ProfileOverview }) {
-	const see = (part: ProfilePart) => seesPart(shell, part)
 	const owner = shell.viewer === "owner"
 	const tier = (score: number) => `${profileTabPath(shell.handle, "scores")}#tier-${score}`
 	return (
@@ -32,7 +25,7 @@ export function Overview({ shell, overview }: { shell: ProfileShell; overview: P
 			visitor's match is at the top of the tab (taste/Compare.tsx). */}
 			{shell.viewer === "guest" && <GuestMatch handle={shell.handle} />}
 
-			{see("scores") && overview.favorites.length > 0 && (
+			{overview.favorites.length > 0 && (
 				<Section
 					title="Their 10s"
 					note="Every 10, latest watched first"
@@ -54,7 +47,7 @@ export function Overview({ shell, overview }: { shell: ProfileShell; overview: P
 				</Section>
 			)}
 
-			{see("scores") && overview.hotTakes.length > 0 && (
+			{overview.hotTakes.length > 0 && (
 				<Section
 					title="Hot takes"
 					note={`Where ${owner ? "you part" : "they part"} with everyone most`}

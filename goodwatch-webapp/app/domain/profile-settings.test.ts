@@ -3,9 +3,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../server/title-filter/test-alias.ts"
 
-const { DEFAULT_VISIBILITY, canSee, parseVisibility } = await import(
-	"./profile.ts"
-)
+const { DEFAULT_VISIBILITY, canSee, parseVisibility } = await import("./profile.ts")
 const {
 	normalizeLinkValue,
 	profileLinkUrl,
@@ -35,7 +33,6 @@ test("the owner sees everything, members see Everyone and Members, guests see Ev
 	assert.equal(canSee(visibility, "wishlist", "member"), true)
 	assert.equal(canSee(visibility, "taste", "member"), false)
 	assert.equal(canSee(visibility, "wishlist", "guest"), false)
-	assert.equal(canSee(visibility, "scores", "guest"), true)
 })
 
 test("stored visibility keeps known parts and audiences and defaults the rest to everyone", () => {
@@ -52,10 +49,7 @@ test("stored visibility keeps known parts and audiences and defaults the rest to
 
 test("links: usernames per service, a leading @ and a website's scheme are dropped", () => {
 	assert.equal(normalizeLinkValue("letterboxd", " @alper "), "alper")
-	assert.equal(
-		normalizeLinkValue("website", "HTTPS://Example.com/films/"),
-		"example.com/films",
-	)
+	assert.equal(normalizeLinkValue("website", "HTTPS://Example.com/films/"), "example.com/films")
 	const ok = validateProfileSettings(
 		{
 			links: [
@@ -71,10 +65,7 @@ test("links: usernames per service, a leading @ and a website's scheme are dropp
 			{ service: "letterboxd", value: "alper_o" },
 			{ service: "website", value: "example.com" },
 		])
-		assert.equal(
-			profileLinkUrl(ok.settings.links[0]),
-			"https://letterboxd.com/alper_o/",
-		)
+		assert.equal(profileLinkUrl(ok.settings.links[0]), "https://letterboxd.com/alper_o/")
 	}
 	for (const bad of [
 		{ service: "letterboxd", value: "a/../../x" },
@@ -83,23 +74,11 @@ test("links: usernames per service, a leading @ and a website's scheme are dropp
 		{ service: "website", value: "exa mple.com" },
 		{ service: "myspace", value: "x" },
 	])
-		assert.equal(
-			validateProfileSettings({ links: [bad] }, context).ok,
-			false,
-			JSON.stringify(bad),
-		)
+		assert.equal(validateProfileSettings({ links: [bad] }, context).ok, false, JSON.stringify(bad))
 })
 
 test("at most 6 links, each service once", () => {
-	const services = [
-		"letterboxd",
-		"trakt",
-		"tmdb",
-		"simkl",
-		"anilist",
-		"serializd",
-		"instagram",
-	]
+	const services = ["letterboxd", "trakt", "tmdb", "simkl", "anilist", "serializd", "instagram"]
 	const seven = validateProfileSettings(
 		{ links: services.map((service) => ({ service, value: "alper" })) },
 		context,
@@ -123,55 +102,28 @@ test("bio: control characters go, at most 160 characters", () => {
 		context,
 	)
 	assert.equal(ok.ok && ok.settings.bio, "Sci-fi with ideas\n\nand satire")
-	assert.equal(
-		validateProfileSettings({ bio: "x".repeat(161) }, context).ok,
-		false,
-	)
+	assert.equal(validateProfileSettings({ bio: "x".repeat(161) }, context).ok, false)
 })
 
 test("a poster or cover must be a title the member scored; a photo must exist", () => {
 	assert.equal(
-		validateProfileSettings(
-			{ avatar: { kind: "poster", title: "movie-550" } },
-			context,
-		).ok,
+		validateProfileSettings({ avatar: { kind: "poster", title: "movie-550" } }, context).ok,
 		true,
 	)
 	assert.equal(
-		validateProfileSettings(
-			{ avatar: { kind: "poster", title: "movie-551" } },
-			context,
-		).ok,
+		validateProfileSettings({ avatar: { kind: "poster", title: "movie-551" } }, context).ok,
 		false,
 	)
+	assert.equal(validateProfileSettings({ cover: "movie-550" }, context).ok, true)
+	assert.equal(validateProfileSettings({ cover: "show-1396" }, context).ok, false)
+	assert.equal(validateProfileSettings({ avatar: { kind: "photo" } }, context).ok, false)
 	assert.equal(
-		validateProfileSettings({ cover: "movie-550" }, context).ok,
+		validateProfileSettings({ avatar: { kind: "photo" } }, { ...context, hasPhoto: true }).ok,
 		true,
 	)
+	assert.equal(validateProfileSettings({ avatar: { kind: "provider" } }, context).ok, false)
 	assert.equal(
-		validateProfileSettings({ cover: "show-1396" }, context).ok,
-		false,
-	)
-	assert.equal(
-		validateProfileSettings({ avatar: { kind: "photo" } }, context).ok,
-		false,
-	)
-	assert.equal(
-		validateProfileSettings(
-			{ avatar: { kind: "photo" } },
-			{ ...context, hasPhoto: true },
-		).ok,
-		true,
-	)
-	assert.equal(
-		validateProfileSettings({ avatar: { kind: "provider" } }, context).ok,
-		false,
-	)
-	assert.equal(
-		validateProfileSettings(
-			{ avatar: { kind: "initial", color: "chartreuse" } },
-			context,
-		).ok,
+		validateProfileSettings({ avatar: { kind: "initial", color: "chartreuse" } }, context).ok,
 		false,
 	)
 	const none = validateProfileSettings({ cover: null }, context)
@@ -182,15 +134,9 @@ test("a save must say who sees each of the eight parts", () => {
 	assert.equal(validate({}, context).ok, false)
 	assert.equal(validate({ visibility: { scores: "me" } }, context).ok, false)
 	assert.equal(
-		validate(
-			{ visibility: { ...DEFAULT_VISIBILITY, taste: "nobody" } },
-			context,
-		).ok,
+		validate({ visibility: { ...DEFAULT_VISIBILITY, taste: "nobody" } }, context).ok,
 		false,
 	)
-	const ok = validate(
-		{ visibility: { ...DEFAULT_VISIBILITY, wishlist: "members" } },
-		context,
-	)
+	const ok = validate({ visibility: { ...DEFAULT_VISIBILITY, wishlist: "members" } }, context)
 	assert.equal(ok.ok && ok.settings.visibility.wishlist, "members")
 })

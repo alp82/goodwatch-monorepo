@@ -93,9 +93,7 @@ async function loadGuestView(handle: string): Promise<Loaded | null> {
 /** The fingerprint as the print draws it, or null when the taste is hidden or not formed. */
 async function printOf({ ownerId, shell }: Loaded): Promise<CardAttribute[] | null> {
 	if (!seesPart(shell, "taste")) return null
-	const view = await getProfilePortrait(ownerId, "fingerprint", {
-		scores: seesPart(shell, "scores"),
-	}).catch(() => null)
+	const view = await getProfilePortrait(ownerId, "fingerprint").catch(() => null)
 	if (!view || view.status !== "ready" || !view.attributes.length) return null
 	return view.attributes.map((a) => ({
 		key: a.key,
@@ -134,7 +132,7 @@ async function tabCard(view: Loaded, tab: ProfileCardTab): Promise<OgProfileTabC
 	switch (tab) {
 		case "scores": {
 			const line = scoresLine(shell.spread)
-			if (!seesPart(shell, "scores") || !line) return null
+			if (!line) return null
 			const { tiers } = await loadProfileScores(ownerId, shell)
 			const best = tiers.filter((t) => t.score >= 9).flatMap((t) => t.titles)
 			return {
@@ -151,10 +149,8 @@ async function tabCard(view: Loaded, tab: ProfileCardTab): Promise<OgProfileTabC
 			const { titles } = await loadProfileSeen(ownerId, shell)
 			if (!titles.length || !shell.counts.seen) return null
 			const movies = shell.counts.seenMovies / shell.counts.seen
-			// The decade comes from the Stats tab's numbers (their rated titles), so it goes with the scores.
-			const stats = seesPart(shell, "scores")
-				? await getTasteStats(ownerId).catch(() => null)
-				: null
+			// The decade comes from the Stats tab's numbers (their rated titles).
+			const stats = await getTasteStats(ownerId).catch(() => null)
 			return {
 				...base,
 				line: PROFILE_CARD_COPY.seenLine(mediumWord(movies), peakDecade(stats?.eras.decades ?? [])),
@@ -225,15 +221,13 @@ async function tabCard(view: Loaded, tab: ProfileCardTab): Promise<OgProfileTabC
 		case "stats": {
 			const print = await printOf(view)
 			if (!print) return null
-			const sides = await getProfilePortrait(ownerId, "sides", {
-				scores: seesPart(shell, "scores"),
-			}).catch(() => null)
+			const sides = await getProfilePortrait(ownerId, "sides").catch(() => null)
 			const groups =
 				sides?.status === "ready"
 					? sides.sides.map((s) => ({
 							name: s.name,
 							size: s.count,
-							average: seesPart(shell, "scores") ? s.average : null,
+							average: s.average,
 						}))
 					: []
 			const picks = pickAttributes(print)
@@ -246,21 +240,16 @@ async function tabCard(view: Loaded, tab: ProfileCardTab): Promise<OgProfileTabC
 	}
 }
 
-/** A Stats tab section's card (the Stats tab's own rules: taste public, and scores for you vs everyone), or null. */
+/** A Stats tab section's card (the Stats tab's own rule: taste public), or null. */
 async function viewCard(
 	view: Loaded,
 	section: ProfileCardView,
 ): Promise<OgProfileEveryoneContent | OgProfileSidesContent | null> {
 	const { ownerId, shell } = view
 	if (!seesPart(shell, "taste")) return null
-	const scores = seesPart(shell, "scores")
 	const titleOf = (titles: Record<string, PortraitTitle>, key: number) => titles[String(key)]
 	if (section === "everyone") {
-		// Without public scores the portrait has no rows, so there is no card; checked first to skip the load.
-		if (!scores) return null
-		const everyone = await getProfilePortrait(ownerId, "everyone", {
-			scores,
-		}).catch(() => null)
+		const everyone = await getProfilePortrait(ownerId, "everyone").catch(() => null)
 		if (!everyone) return null
 		const rows = (list: typeof everyone.higher) =>
 			list.map((r) => {
@@ -278,13 +267,11 @@ async function viewCard(
 				higher: rows(everyone.higher),
 				lower: rows(everyone.lower),
 			},
-			scores,
+			true,
 		)
 		return takes && { kind: "profile-everyone", ...view.person, takes }
 	}
-	// A group's posters are titles rated 7 or more: without Scores there are none to show (Q75).
-	if (!scores) return null
-	const sides = await getProfilePortrait(ownerId, "sides", { scores }).catch(() => null)
+	const sides = await getProfilePortrait(ownerId, "sides").catch(() => null)
 	if (!sides) return null
 	const pair = sidesPair({
 		status: sides.status,

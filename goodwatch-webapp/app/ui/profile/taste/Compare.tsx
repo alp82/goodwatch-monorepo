@@ -26,8 +26,6 @@ export function TasteMatch({ shell, compare }: { shell: ProfileShell; compare: M
 	useEffect(() => {
 		if (scroll && open && topRef.current) scrollUnderRows(topRef.current)
 	}, [scroll, open])
-	// The profile header already shows the privacy label.
-	if (compare.status === "private") return null
 	if (compare.status === "thin") return <ThinMatch compare={compare} handle={shell.handle} />
 	const toggle = () => {
 		if (open && window.location.hash === `#${COMPARE_ID}`)

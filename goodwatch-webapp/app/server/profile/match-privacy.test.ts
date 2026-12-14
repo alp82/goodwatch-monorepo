@@ -42,14 +42,11 @@ export const getProfilePortrait=null, titleDisplays=null,loadMemberTaste=null,ge
 const fixture = await import(
 	`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`
 )
-test("private Scores prevent Compare reads and override a cached header match", async () => {
+test("a saved Scores audience no longer hides the header match (Q97)", async () => {
 	const header = async () =>
 		(await fixture.loadProfileHeader(new Request("https://example.test/u/ana"), "ana")).header.match
-	assert.deepEqual(await header(), { percent: 82, tier: "Like-minded", shared: 103 })
+	const match = { percent: 82, tier: "Like-minded", shared: 103 }
+	assert.deepEqual(await header(), match)
 	fixture.visibility.scores = "me"
-	assert.equal(await header(), null)
-	assert.deepEqual(await fixture.getMemberCompare("jay", "ana", fixture.visibility), {
-		status: "private",
-	})
-	assert.equal(fixture.reads, 1)
+	assert.deepEqual(await header(), match)
 })

@@ -128,7 +128,6 @@ export function matchTier(percent: number): MatchTier {
 
 /** The comparison between the signed-in visitor ("you") and the profile owner ("them"). */
 export type MemberCompare =
-	| { status: "private" }
 	/** One side has fewer than 5 liked titles: "you" the visitor (checked first) or "them" the owner, with its count. */
 	| { status: "thin"; side: "you" | "them"; liked: number }
 	| {

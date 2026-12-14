@@ -39,7 +39,7 @@ scores 300 titles in an evening earns no more than one who scores 20 carefully.
 | Picks | Leaderboards both among people you follow and for everyone, over a date range, never all time. |
 | Q25 | One category set: reviews, helpful reactions, good calls, share lists, shows finished, seasons finished, hidden gems. |
 | Q26 | Boards open on This month. This week and This season are one tap away. |
-| Q9 | Opting out stops a member's scores, Wishlist and seen titles from showing to others. Their ratings still count in anonymous totals that meet `/stats` group sizes. |
+| Q9 | Opting out stops a member's scores, Wishlist and seen titles from showing to others. Their ratings still count in anonymous totals that meet `/stats` group sizes. Since Q97 scores always show; the opt-out covers Wishlist, Seen and Shows. |
 | R3.3 | A block hides both members from each other everywhere, boards included. |
 | R3.5 | MCP reads only for community: no MCP writes. |
 | Q30 | Write this spec next. |
@@ -577,9 +577,10 @@ its range and says when.
   plus your own row.
 
 A member is on a board only for categories whose data they share with members, checked with
-`sharesWithMembers(visibility, part)` (`app/domain/community.ts`): Scores for Reviews, Hidden gems and Good calls,
-Shows for Shows finished and Seasons, Lists for Lists. The opt-out (follow spec, section 3) hides Scores and Seen, so
-an opted-out member never appears by name on those boards. Their own rank is shown only to them.
+`sharesWithMembers(visibility, part)` (`app/domain/community.ts`): Shows for Shows finished and Seasons, Lists for
+Lists. Reviews, Hidden gems and Good calls rest on scores, which are always visible since [Q97](../community-talk/README.md#11-scores-are-always-visible-q97), so
+their Scores check falls away. An opted-out member (Wishlist, Seen and Shows, follow spec,
+section 3) still never appears by name on any board. Their own rank is shown only to them.
 
 ### Group sizes on the Everyone board
 
@@ -599,9 +600,10 @@ blocks are applied at read time, so a new follow shows on the next page load.
 
 - Badges are their own profile part, `badges` (default everyone), added to `PROFILE_PARTS` (Q32). Community surfaces
   check it with `sharesWithMembers`. The titles that earned a badge show only where the viewer may see the member's
-  scores or seen titles.
-- Opting out (Q9, the one-press preset in the follow spec, section 3) hides scores, Wishlist and seen titles. The
-  member still earns badges and sees their own recap. Others see none of their badge titles, their recap isn't
+  scores or seen titles; scores always show since Q97.
+- Opting out (Q9, the one-press preset in the follow spec, section 3) hides Wishlist, Seen and Shows (Scores left it
+  with Q97, so an opted-out member's scores count for good calls). The member still earns badges and sees their own
+  recap. Others see none of their badge titles, their recap isn't
   shareable, and they leave every leaderboard by name.
 - Counts of members use the `/stats` group sizes. A member's data enters an anonymous count only as `/stats` already
   allows.

@@ -24,7 +24,7 @@ export async function fixture(entry: string) {
 						"~/server/profile/settings.server":
 							'export const getProfileSettings=async id=>({visibility:{scores:id==="private"?"me":"members"}})',
 						"~/server/taste/member-match.server":
-							'export const getMemberMatch=async (a,b)=>{if(b==="private")throw Error("private scores");return {shared:17,percent:80}}',
+							"export const getMemberMatch=async ()=>({shared:17,percent:80})",
 						"~/server/profile/avatar-choice.server":
 							'export const resolveAvatar=async()=>({url:null,color:"sky"})',
 						"~/utils/auth":

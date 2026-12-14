@@ -8,14 +8,12 @@ import { amountWords } from "~/domain/badge-progress"
 import { badges, ladder } from "~/domain/badges"
 import { finishes } from "~/domain/hand-counted"
 import { type MoodKey, moodsOf as titleMoods } from "~/domain/moods"
-import { type ProfileViewer, canSee } from "~/domain/profile"
 import { present } from "~/server/badges/view"
 import { point } from "~/server/badges/journal.server"
 import { hiddenFrom } from "~/server/community/block.server"
 import { followingIds } from "~/server/community/follow.server"
 import { episodeMinutes } from "~/server/profile/library.server"
 import { loadProfileShell } from "~/server/profile/page.server"
-import { getProfileSettings } from "~/server/profile/settings.server"
 import { getProfileByUserId } from "~/server/share-lists/view.server"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { loadTaste } from "~/server/taste/index.server"
@@ -185,35 +183,27 @@ async function tropesOf(scores: { key: string; score: number }[]) {
 	return { byTitle, share }
 }
 
-/** Whether a member shares their scores with members. */
-async function sharesScores(userId: string) {
-	return canSee((await getProfileSettings(userId)).visibility, "scores", "member")
-}
-
 /** The person you follow with the closest taste, and the title most of you scored in the year. */
 async function peopleOf(userId: string, year: number, mine: Set<string>): Promise<People | null> {
 	const [follows, hidden] = await Promise.all([followingIds(userId), hiddenFrom(userId)])
 	const candidates = [...follows].filter((id) => !hidden.has(id)).slice(0, PEOPLE_LIMIT)
 	if (!candidates.length) return { kind: "solo" }
-	const open = (
-		await Promise.all(candidates.map(async (id) => ((await sharesScores(id)) ? id : null)))
-	).filter((id): id is string => !!id)
 	let twin: { userId: string; percent: number; shared: number } | null = null
-	for (const id of open) {
+	for (const id of candidates) {
 		const match = await getMemberMatch(userId, id).catch(() => null)
 		if (match && "percent" in match && (!twin || match.percent > twin.percent))
 			twin = { userId: id, percent: match.percent, shared: match.shared }
 	}
 	if (!twin) return null
-	const marks = open.map(() => "?").join(",")
+	const marks = candidates.map(() => "?").join(",")
 	const [scores, imported] = await Promise.all([
 		query<TitleRow & { user_id: string; created_at: Stamp }>(
 			`SELECT user_id,media_type,tmdb_id,created_at FROM doc.user_score WHERE user_id IN (${marks}) AND score IS NOT NULL AND created_at>=? AND created_at<? LIMIT 1000000`,
-			[...open, new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year + 1, 0, 1))],
+			[...candidates, new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year + 1, 0, 1))],
 		),
 		query<TitleRow & { user_id: string }>(
 			`SELECT i.user_id,i.media_type,i.tmdb_id FROM doc.user_import_item i JOIN doc.user_import b ON b.id=i.import_id WHERE i.user_id IN (${marks}) AND i.apply_state='added' AND b.confirmed_at IS NOT NULL AND i.tmdb_id IS NOT NULL LIMIT 1000000`,
-			open,
+			candidates,
 		),
 	])
 	const together = mostScoredTogether(
@@ -415,22 +405,14 @@ export async function frozenRecap(
 }
 
 /** Whether the people card's person may show to this viewer, checked on every view. */
-async function twinVisible(
-	people: People | null,
-	ownerId: string,
-	viewerId: string | null,
-	viewer: ProfileViewer,
-) {
+async function twinVisible(people: People | null, ownerId: string, viewerId: string | null) {
 	if (people?.kind !== "twin") return false
-	const [profile, settings, ownerHidden, viewerHidden] = await Promise.all([
+	const [profile, ownerHidden, viewerHidden] = await Promise.all([
 		getProfileByUserId(people.userId),
-		getProfileSettings(people.userId),
 		hiddenFrom(ownerId),
 		viewerId && viewerId !== ownerId ? hiddenFrom(viewerId) : new Set<string>(),
 	])
-	if (!profile?.handle || ownerHidden.has(people.userId) || viewerHidden.has(people.userId))
-		return false
-	return canSee(settings.visibility, "scores", viewer === "guest" ? "guest" : "member")
+	return !!profile?.handle && !ownerHidden.has(people.userId) && !viewerHidden.has(people.userId)
 }
 
 export type RecapTitle = {
@@ -456,7 +438,7 @@ export async function loadRecap(request: Request, handle: string, yearParam: str
 	const view = recapFor(data, {
 		viewer: shell.viewer,
 		visibility: shell.visibility,
-		twinVisible: await twinVisible(data.people, ownerId, viewerId, shell.viewer),
+		twinVisible: await twinVisible(data.people, ownerId, viewerId),
 	})
 	if (!view) throw notFound()
 	return {

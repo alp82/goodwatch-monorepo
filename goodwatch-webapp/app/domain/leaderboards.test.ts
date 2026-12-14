@@ -184,14 +184,14 @@ function crowd(n: number) {
 test("the Everyone board needs ten visible members, after blocks, hidden parts and opt-outs", () => {
 	const { values, members } = crowd(12)
 	members.set("m0", member("m0", setOptOut(DEFAULT_VISIBILITY, true)))
-	members.set("m1", member("m1", { ...DEFAULT_VISIBILITY, scores: "me" }))
+	members.set("m1", member("m1", { ...DEFAULT_VISIBILITY, lists: "me" }))
 	const viewer = { id: "v", kind: "member" as const }
-	const board = everyoneBoard({ values, part: "scores", viewer, hidden: new Set(["m2"]), members })
+	const board = everyoneBoard({ values, part: "lists", viewer, hidden: new Set(["m2"]), members })
 	assert.equal(board.state, "small")
 	assert.equal(board.visible, 9)
 	const open = everyoneBoard({
 		values,
-		part: "scores",
+		part: null,
 		viewer,
 		hidden: new Set(),
 		members: crowd(12).members,
@@ -240,7 +240,7 @@ test("members without a handle can't be named", () => {
 	members.set("m3", member("m3", DEFAULT_VISIBILITY, null))
 	const board = everyoneBoard({
 		values,
-		part: "scores",
+		part: null,
 		viewer: { id: null, kind: "guest" },
 		hidden: new Set(),
 		members,
@@ -255,7 +255,7 @@ test("the top ten plus the viewer's own row, private or not; ties share a rank",
 	members.set("v", member("v", setOptOut(DEFAULT_VISIBILITY, true)))
 	const board = everyoneBoard({
 		values,
-		part: "scores",
+		part: null,
 		viewer: { id: "v", kind: "member" },
 		hidden: new Set(),
 		members,
@@ -274,7 +274,7 @@ test("the top ten plus the viewer's own row, private or not; ties share a rank",
 	// Opted out, the viewer doesn't count toward the ten and nobody else sees them.
 	const other = everyoneBoard({
 		values,
-		part: "scores",
+		part: null,
 		viewer: { id: "m5", kind: "member" },
 		hidden: new Set(),
 		members,
@@ -371,7 +371,7 @@ test("the Following board ranks you and the people you follow, rechecking blocks
 test("the Following board keeps zeros for the side-by-side and ranks only values", () => {
 	const board = followingBoard({
 		values: { a: 2 },
-		part: "scores",
+		part: null,
 		viewer: { id: "v", kind: "member" },
 		following: new Set(["a"]),
 		hidden: new Set(),
@@ -391,12 +391,12 @@ test("the people you follow are named only when at least one board may name them
 	const members = new Map<string, BoardMember>([
 		["a", member("a")],
 		["b", member("b", setOptOut(DEFAULT_VISIBILITY, true))],
-		["c", member("c", { ...DEFAULT_VISIBILITY, scores: "me", lists: "me", shows: "me" })],
+		["c", member("c", { ...DEFAULT_VISIBILITY, lists: "me", shows: "me" })],
 		["d", member("d")],
 		["e", member("e", DEFAULT_VISIBILITY, null)],
-		["f", member("f", { ...DEFAULT_VISIBILITY, scores: "me", shows: "me" })],
+		["f", member("f", { ...DEFAULT_VISIBILITY, shows: "me" })],
 	])
-	// b opted out, c hides every board's part, d is blocked, e has no handle; f still shares Lists.
+	// b opted out, d is blocked, e has no handle; c and f hide parts but boards of scores always name them (Q97).
 	assert.deepEqual(
 		namedFollows({
 			following: new Set(["a", "b", "c", "d", "e", "f"]),
@@ -404,7 +404,7 @@ test("the people you follow are named only when at least one board may name them
 			hidden: new Set(["d"]),
 			members,
 		}),
-		["a", "f"],
+		["a", "c", "f"],
 	)
 })
 

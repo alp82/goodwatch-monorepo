@@ -93,7 +93,6 @@ export function ProfileAbout({ shell }: { shell: ProfileShell }) {
 }
 
 const PART_NAMES: Record<ProfilePart, string> = {
-	scores: "their scores",
 	seen: "what they've seen",
 	wishlist: "their Wishlist",
 	shows: "their shows",

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { type ProfileShell, seesPart } from "~/domain/profile"
+import type { ProfileShell } from "~/domain/profile"
 import { seesTropes } from "~/server/profile/tropes-model"
 import type { TropesPreview } from "~/server/profile/tropes-preview"
 import { WRAP } from "~/ui/my-pages/bits"
@@ -85,8 +85,7 @@ export function TropesTab({ shell, preview, pending }: TropesTabProps) {
 	return (
 		<ProfileTabPage
 			shell={shell}
-			// The tab shows scores and the titles that carry them: both parts must be visible.
-			part={seesPart(shell, "taste") ? "scores" : "taste"}
+			part="taste"
 			title="Tropes"
 			line={
 				tropes && ready

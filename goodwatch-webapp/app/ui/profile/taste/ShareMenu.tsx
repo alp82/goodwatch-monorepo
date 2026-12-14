@@ -10,7 +10,7 @@ import { QUIET_BUTTON, ShareButton } from "../parts"
 
 const CARDS: { name: string; path: string; parts: ProfilePart[] }[] = [
 	{ name: "Viewer type", path: "", parts: ["taste"] },
-	{ name: "Vs everyone", path: "/everyone", parts: ["taste", "scores"] },
+	{ name: "Vs everyone", path: "/everyone", parts: ["taste"] },
 	{ name: "Taste groups", path: "/sides", parts: ["taste"] },
 ]
 
@@ -74,9 +74,7 @@ export function ShareMenu({ shell }: { shell: ProfileShell }) {
 								className="aspect-[1200/630] h-auto w-full bg-white/5 object-cover"
 							/>
 							<figcaption className="flex items-center justify-between gap-3 px-3 py-2">
-								<span className="text-sm font-semibold text-gray-200">
-									{c.name}
-								</span>
+								<span className="text-sm font-semibold text-gray-200">{c.name}</span>
 								<ShareButton
 									handle={shell.handle}
 									path={`/stats${c.path}`}

@@ -16,7 +16,6 @@ import {
 	AVATAR_COLORS,
 	type Audience,
 	BIO_MAX,
-	SIMILAR_TASTE_NAME,
 	DEFAULT_VISIBILITY,
 	LINK_SERVICES,
 	type LinkService,
@@ -26,7 +25,6 @@ import {
 	type ProfileShell,
 	type ProfileTitle,
 } from "~/domain/profile"
-import { MIN_TITLE_MEMBERS } from "~/server/stats/members"
 import { isOptedOut, setOptOut } from "~/domain/profile"
 import { LINK_RULES, normalizeLinkValue } from "~/domain/profile-settings"
 import { queryKeyAccountSummary, useAccountSummary } from "~/ui/account/useAccountSummary"
@@ -46,11 +44,6 @@ import { PrimaryButton } from "~/ui/button/PrimaryButton"
 import { Caption } from "~/ui/eyebrow"
 
 const PARTS: { part: ProfilePart; name: string; line: string }[] = [
-	{
-		part: "scores",
-		name: "Scores",
-		line: `“Only me” hides you from ${SIMILAR_TASTE_NAME}.`,
-	},
 	{ part: "seen", name: "Seen", line: "The diary of what you watched" },
 	{
 		part: "badges",
@@ -339,11 +332,11 @@ export function EditProfile({ data }: { data: EditProfileData }) {
 							>
 								<span>
 									<span id={optOutLabel} className="block font-semibold text-gray-100">
-										Hide Scores, Wishlist, Seen and Shows
+										Hide Wishlist, Seen and Shows
 									</span>
 									<span className="mt-1 block text-xs text-gray-400">
-										Your recap stays private and your name stays off leaderboards. Scores count
-										anonymously in groups of {MIN_TITLE_MEMBERS}+.
+										Your recap stays private and your name stays off leaderboards. Your scores still
+										show on your Public profile.
 									</span>
 								</span>
 								<span

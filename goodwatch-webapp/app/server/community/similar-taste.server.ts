@@ -1,10 +1,5 @@
 import { followStateOf } from "~/domain/community"
-import {
-	DEFAULT_PROFILE_SETTINGS,
-	owesProfilesStrip,
-	parseVisibility,
-	sharesWithMembers,
-} from "~/domain/profile"
+import { DEFAULT_PROFILE_SETTINGS, owesProfilesStrip } from "~/domain/profile"
 import { parseAvatarChoice } from "~/domain/profile-settings"
 import { matchTier, MATCH_MIN_SHARED } from "~/domain/profile-taste"
 import { MIN_LIKED } from "~/domain/taste-rules"
@@ -79,9 +74,7 @@ async function eligible(userId: string, ids: string[]) {
 		const stored = byId.get(id) ?? {}
 		const created = created_at == null ? null : new Date(created_at).toISOString()
 		if (owesProfilesStrip(created, stored.profile_public_notice_seen === "yes")) continue
-		const visibility = parse(stored.profile_visibility)
-		if (stored.profile_visibility && !visibility) continue
-		if (!sharesWithMembers(parseVisibility(visibility), "scores")) continue
+		if (stored.profile_visibility && !parse(stored.profile_visibility)) continue
 		profiles.set(id, { handle, stored, version })
 	}
 	return profiles

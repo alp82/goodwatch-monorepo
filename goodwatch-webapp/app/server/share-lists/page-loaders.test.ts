@@ -164,10 +164,9 @@ for (const [viewerId, unlisted, isOwner] of [
 				return { "movie-1": [{ id: 8, name: "Service 8", logoPath: "/8.png" }] }
 			},
 			// The owner's score ends the rows of someone else's list.
-			getOwnerScores: async (ownerId, viewer, entries) => {
+			getOwnerScores: async (ownerId, entries) => {
 				assert.equal(isOwner, false)
 				assert.equal(ownerId, "owner")
-				assert.equal(viewer, viewerId ? "member" : "guest")
 				assert.deepEqual(entries, view.list.items)
 				return { "movie:1": 7 }
 			},

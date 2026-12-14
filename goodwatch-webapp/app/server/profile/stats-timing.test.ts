@@ -302,12 +302,10 @@ test("header fills use current library dates and share one owner's aggregates ac
 	assert.equal((await read()).since, "2023-02")
 })
 
-test("list row scores read only the requested movie and show IDs after the visibility check", async () => {
+test("list row scores read only the requested movie and show IDs (scores always show, Q97)", async () => {
 	const mod = await fixture(
 		"server/share-lists/owner-scores.server.ts",
 		{
-			"server/profile/settings.server": `export const getProfileSettings = async () => ({visibility:{}})`,
-			"domain/profile": `export const canSee = (_,__,viewer) => viewer === "member"`,
 			"utils/crate": `export const calls = []; export const query = async (sql, params) => {calls.push([sql, params]); return [{media_type:"movie",tmdb_id:9,score:7},{media_type:"show",tmdb_id:2,score:8}] }`,
 			"ui/share-card/model": `export const titleKey = (kind,id) => kind+":"+id`,
 		},
@@ -317,10 +315,9 @@ test("list row scores read only the requested movie and show IDs after the visib
 		{ media_type: "movie", tmdb_id: 9 },
 		{ media_type: "show", tmdb_id: 2 },
 	]
-	assert.equal(await mod.getOwnerScores("owner", "guest", entries), null)
-	assert.deepEqual(await mod.getOwnerScores("owner", "member", []), {})
+	assert.deepEqual(await mod.getOwnerScores("owner", []), {})
 	assert.equal(mod.calls.length, 0)
-	assert.deepEqual(await mod.getOwnerScores("owner", "member", entries), {
+	assert.deepEqual(await mod.getOwnerScores("owner", entries), {
 		"movie:9": 7,
 		"show:2": 8,
 	})

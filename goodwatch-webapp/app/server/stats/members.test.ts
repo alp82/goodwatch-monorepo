@@ -66,31 +66,28 @@ const titles: MemberTitleRow[] = [1, 2, 3].map((tmdbId) => ({
 
 test("a member counts for a part only while everyone can see it", () => {
 	const counts = memberCounts([
-		hide(id(1), { scores: "me" }),
-		hide(id(2), { scores: "members", wishlist: "everyone" }),
+		hide(id(1), { seen: "me" }),
+		hide(id(2), { seen: "members", wishlist: "everyone" }),
 		{ userId: id(3), value: "not json" },
 	])
-	assert.equal(counts(id(1), "scores"), false)
+	assert.equal(counts(id(1), "seen"), false)
 	assert.equal(counts(id(1), "wishlist"), true)
-	assert.equal(counts(id(2), "scores"), false, "members only is hidden from a public page")
-	assert.equal(counts(id(3), "scores"), true, "an unreadable setting is the default")
+	assert.equal(counts(id(2), "seen"), false, "members only is hidden from a public page")
+	assert.equal(counts(id(3), "seen"), true, "an unreadable setting is the default")
 	assert.equal(counts(id(4), "hours"), true, "no setting: everything public")
 })
 
 test("ids that aren't accounts never count", () => {
 	const counts = memberCounts([])
-	assert.equal(counts("owner", "scores"), false)
+	assert.equal(counts("owner", "seen"), false)
 	assert.equal(counts("owner", "any"), false)
 })
 
 test("a member who hides every part is left out of the countries too", () => {
 	const all = Object.fromEntries(
-		["scores", "seen", "wishlist", "shows", "lists", "taste", "hours", "activity"].map((p) => [
-			p,
-			"me",
-		]),
+		["seen", "wishlist", "shows", "lists", "taste", "hours", "activity"].map((p) => [p, "me"]),
 	)
-	const counts = memberCounts([hide(id(1), all), hide(id(2), { scores: "me" })])
+	const counts = memberCounts([hide(id(1), all), hide(id(2), { seen: "me" })])
 	assert.equal(counts(id(1), "any"), false)
 	assert.equal(counts(id(2), "any"), true)
 })
@@ -144,15 +141,15 @@ test("title lists need 10 members, averages 25", () => {
 	)
 })
 
-test("a hidden part's rows are left out before counting", () => {
+test("a hidden part's rows are left out before counting; scores always count (Q97)", () => {
 	const raw = empty()
 	raw.visibility.push(hide(id(1), { scores: "me", hours: "me" }))
 	raw.scores.push(score(id(1), 1, 1), score(id(2), 1, 9))
 	raw.movieMinutes.push({ userId: id(1), minutes: 1000 }, { userId: id(2), minutes: 120 })
 	const counts = memberCounts(raw.visibility)
 	const stats = memberStats(raw, counts, memberAggregates(raw, counts), titles, NOW)
-	assert.equal(stats.scores.count, 1)
-	assert.equal(stats.scores.average, 9)
+	assert.equal(stats.scores.count, 2, "a saved Scores audience is ignored")
+	assert.equal(stats.scores.average, 5)
 	assert.equal(stats.loggedMovieMinutes, 120)
 	assert.equal(stats.watchers, 1)
 })
@@ -270,8 +267,7 @@ test("hidden rows count at title, genre and country minimums but stay out of unr
 	assert.equal(stats.mostSeen[0]?.members, 25)
 	assert.equal(stats.countries[0]?.members, 25)
 	assert.equal(stats.wishlist.most[0]?.members, 25)
-	assert.equal(stats.scores.count, 0)
+	assert.equal(stats.scores.count, 25, "scores show wherever a profile does (Q97)")
 	assert.equal(stats.seenTitles, 0)
 	assert.equal(stats.wishlist.movies, 0)
-	assert.deepEqual(stats.decades, [])
 })

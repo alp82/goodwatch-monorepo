@@ -84,13 +84,13 @@ test("the full Everyone ranking leaves out blocks, hidden parts and opt-outs, an
 	const members = new Map([
 		["a", member("a")],
 		["b", member("b", setOptOut(DEFAULT_VISIBILITY, true))],
-		["c", member("c", { ...DEFAULT_VISIBILITY, scores: "me" })],
+		["c", member("c", { ...DEFAULT_VISIBILITY, lists: "me" })],
 		["d", member("d")],
 		["e", member("e")],
 	])
 	const ranking = everyoneRanking({
 		values: { a: 9, b: 8, c: 7, d: 6, e: 5, v: 4 },
-		part: "scores",
+		part: "lists",
 		viewer: { id: "v", kind: "member" },
 		hidden: new Set(["e"]),
 		members,
@@ -116,7 +116,7 @@ test("the Everyone board names the member just above you, even outside the top t
 	values.m13 = 16
 	const board = everyoneBoard({
 		values,
-		part: "scores",
+		part: null,
 		viewer: { id: "v", kind: "member" },
 		hidden: new Set(["m12"]),
 		members,

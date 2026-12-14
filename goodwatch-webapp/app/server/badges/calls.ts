@@ -1,6 +1,6 @@
 import { classify, type Change, receipt } from "./activity.ts"
 import type { Counts } from "./rules.ts"
-import { sharesWithMembers, type ProfileVisibility } from "../../domain/profile.ts"
+import { isOptedOut, type ProfileVisibility } from "../../domain/profile.ts"
 type Score = Change & { maxVotes?: number | null; sources?: number }
 const title = (r: Change) => r.type + ":" + r.id
 /** Good calls feed rankings, so even a short explicit batch stays off them (#823), unlike other badge steps. */
@@ -42,9 +42,9 @@ export function calls(follower: string, since: number, picks: Score[], answers: 
 		]
 	})
 }
-/** The follower's new 6+ scores that may credit a pick: none when members can't see their scores (or they opted out). */
+/** The follower's new 6+ scores that may credit a pick: none when they opted out (scores always show, Q97). */
 export function callAnswers(pending: Change[], visibility: ProfileVisibility) {
-	if (!sharesWithMembers(visibility, "scores")) return new Set<string>()
+	if (isOptedOut(visibility)) return new Set<string>()
 	return new Set(
 		pending.filter((r) => !r.kind && !r.part && !r.previous && Number(r.score) >= 6).map(receipt),
 	)

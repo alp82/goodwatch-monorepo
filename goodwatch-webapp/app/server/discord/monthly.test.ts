@@ -125,8 +125,10 @@ test("a single UTC podium per server across processes, with the current linked a
 	const [post] = f.posts
 	assert.match(post, /December 2026/)
 	assert.match(post, /Lists/)
+	// fan10's saved Scores audience is ignored (Q97), so Reviews has enough public members too.
+	assert.match(post, /Reviews/)
 	assert.match(post, /fan10/)
-	assert.doesNotMatch(post, /Reviews|fan9|fan11|fan12/)
+	assert.doesNotMatch(post, /fan9|fan11|fan12/)
 	assert.deepEqual(JSON.parse(post).allowed_mentions, { parse: [] })
 	assert.deepEqual(f.claim(), { outcome: "posted", message_id: "999000" })
 })

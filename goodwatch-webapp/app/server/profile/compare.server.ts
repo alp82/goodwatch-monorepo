@@ -53,7 +53,6 @@ export async function getMemberCompare(
 	ownerVisibility: ProfileVisibility,
 ): Promise<MemberCompare | null> {
 	if (!viewerId || viewerId === ownerId) return null
-	if (!canSee(ownerVisibility, "scores", "member")) return { status: "private" }
 	const match = await getMemberMatch(viewerId, ownerId)
 	if ("thin" in match) return { status: "thin", side: match.side, liked: match.liked }
 

@@ -67,13 +67,13 @@ test("a block or hidden audience stops before any progress read", async () => {
 })
 test("scores and seen evidence are filtered independently, seen writes target only the owner", async () => {
 	const { db, loadBadges, seen } = await profile()
-	db.shell.visibility.scores = "me"
+	db.shell.visibility.seen = "me"
 	const { cards } = await loadBadges({}, "owner")
 	const card = (id: string) => cards.find((c: { id: string }) => c.id === id)
-	assert.deepEqual(card("scoring-scores").titles, [])
-	assert.equal(card("scoring-scores").have, undefined)
+	// Scores always show (Q97); the diary's titles follow Seen.
+	assert.equal(card("scoring-scores").titles.length, 1)
 	assert.deepEqual(card("scoring-scores").following, ["reader"])
-	assert.equal(card("shows-saw-it-through").titles.length, 1)
+	assert.deepEqual(card("shows-saw-it-through").titles, [])
 	assert.ok(!JSON.stringify(db.reads).includes("blocked"))
 	db.shell.viewer = "owner"
 	await seen({}, "owner", "scoring-scores", 1)

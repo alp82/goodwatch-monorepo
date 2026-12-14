@@ -10,11 +10,8 @@ import {
 	type MemberProfile,
 	type ProfileCardChoice,
 } from "./profile-cards.ts"
-import { DEFAULT_VISIBILITY } from "../../domain/profile.ts"
-import {
-	PROFILE_CARD_TABS,
-	PROFILE_CARD_VIEWS,
-} from "../../ui/og-image/profile-card-model.ts"
+import { DEFAULT_VISIBILITY, parseVisibility } from "../../domain/profile.ts"
+import { PROFILE_CARD_TABS, PROFILE_CARD_VIEWS } from "../../ui/og-image/profile-card-model.ts"
 
 type Body = { flags: number; components: Component[] }
 const flatten = (cs: Component[]): Component[] =>
@@ -145,15 +142,11 @@ test("an unlinked Discord user gets the link prompt and no profile lookup", asyn
 	const { response, body } = await f.command("taste")
 	assert.equal(response.type, 5)
 	assert.ok(body.flags & EPHEMERAL)
-	assert.match(
-		text(body),
-		/Link your account to share your profile with \/profile\./,
-	)
+	assert.match(text(body), /Link your account to share your profile with \/profile\./)
 	assert.match(text(body), /## Link GoodWatch/)
 	assert.ok(
 		buttons(body).some(
-			(b) =>
-				b.label === "Link GoodWatch" && /\/discord\/link$/.test(String(b.url)),
+			(b) => b.label === "Link GoodWatch" && /\/discord\/link$/.test(String(b.url)),
 		),
 	)
 	assert.deepEqual(f.lookups, [])
@@ -198,35 +191,21 @@ test("a part hidden from everyone is refused privately with no image", async () 
 	// The main card needs no part: it draws only what everyone may see.
 	const f = fixture("member", {
 		handle: "film_fan",
-		visibility: { ...DEFAULT_VISIBILITY, taste: "me", scores: "me" },
+		visibility: { ...DEFAULT_VISIBILITY, taste: "me" },
 	})
 	assert.ok(image((await f.command()).body))
-	const scores = fixture("member", {
-		handle: "film_fan",
-		visibility: { ...DEFAULT_VISIBILITY, scores: "members" },
-	})
-	assert.match(text((await scores.command("scores")).body), /your Scores/)
 })
 
-test("Different from everyone needs public scores too; Sides doesn't", async () => {
-	const visibility = { ...DEFAULT_VISIBILITY, scores: "me" as const }
-	const f = fixture("member", { handle: "film_fan", visibility })
-	const { body } = await f.command("crowd")
-	assert.ok(body.flags & EPHEMERAL)
-	assert.equal(image(body), undefined)
-	assert.equal(
-		text(body),
-		"### This part of your profile isn't public\nOnly you can see your Scores, so its card can't be shared. To share it, set Scores to Everyone in Who sees what.",
-	)
-	const refused = await f.share("gw1:profile-share:crowd")
-	assert.ok(refused.data.flags & EPHEMERAL)
-	assert.equal(image(refused.data), undefined)
-	// The taste groups card has no numbers, so it needs only the taste.
-	const sides = await fixture("member", {
-		handle: "film_fan",
-		visibility,
-	}).command("sides")
-	assert.match(image(sides.body)!, /\/og\/u\/film_fan\/stats\/sides\.jpg\?/)
+test("Top scores, Different from everyone and Sides need no Scores part: scores always show (Q97)", async () => {
+	const visibility = parseVisibility({ scores: "me" })
+	for (const [card, path] of [
+		["scores", /\/og\/u\/film_fan\/scores\.jpg\?/],
+		["crowd", /\/og\/u\/film_fan\/stats\/everyone\.jpg\?/],
+		["sides", /\/og\/u\/film_fan\/stats\/sides\.jpg\?/],
+	] as const) {
+		const { body } = await fixture("member", { handle: "film_fan", visibility }).command(card)
+		assert.match(image(body)!, path, card)
+	}
 })
 
 const EXPECTED: Record<ProfileCardChoice, { image: string; link: string }> = {
@@ -253,33 +232,23 @@ const EXPECTED: Record<ProfileCardChoice, { image: string; link: string }> = {
 test("each card choice shows its card image and links to its place on the profile, with Share to channel", async () => {
 	for (const [choice, expected] of Object.entries(EXPECTED)) {
 		const f = fixture("member")
-		const { response, body } = await f.command(
-			choice === "profile" ? undefined : choice,
-		)
+		const { response, body } = await f.command(choice === "profile" ? undefined : choice)
 		assert.equal(response.type, 5)
 		assert.ok(body.flags & EPHEMERAL)
 		assert.deepEqual(f.lookups, ["member"])
 		const url = new URL(image(body)!)
-		assert.equal(
-			url.origin + url.pathname,
-			`https://goodwatch.app${expected.image}`,
-		)
+		assert.equal(url.origin + url.pathname, `https://goodwatch.app${expected.image}`)
 		assert.ok(url.searchParams.get("brand"))
 		assert.match(url.searchParams.get("v") ?? "", /^[0-9a-z]+(-[0-9a-z]+)?$/)
 		const open = buttons(body).find((b) => b.label === "Open on GoodWatch")!
 		assert.equal(open.url, `https://goodwatch.app${expected.link}`)
-		const shareButton = buttons(body).find(
-			(b) => b.label === "Share to channel",
-		)!
+		const shareButton = buttons(body).find((b) => b.label === "Share to channel")!
 		assert.equal(shareButton.custom_id, `gw1:profile-share:${choice}`)
 		assert.match(text(body), /^## @film_fan on GoodWatch/)
 		if (choice !== "profile")
 			assert.match(
 				text(body),
-				new RegExp(
-					`\\n-# ${PROFILE_CARDS[choice as ProfileCardChoice].name}$`,
-					"m",
-				),
+				new RegExp(`\\n-# ${PROFILE_CARDS[choice as ProfileCardChoice].name}$`, "m"),
 			)
 		for (const b of buttons(body)) assert.doesNotMatch(String(b.label), /_/)
 	}
@@ -323,9 +292,7 @@ test("Share to channel checks again and refuses privately once the part is hidde
 
 test("an unknown card value is refused", async () => {
 	assert.equal(parseListId("gw1:profile-share:Taste"), null)
-	const { type, data } = await fixture("member").share(
-		"gw1:profile-share:other",
-	)
+	const { type, data } = await fixture("member").share("gw1:profile-share:other")
 	assert.equal(type, 4)
 	assert.equal(text(data), "Choose a card from /profile.")
 	const { body } = await fixture("member").command("other")
@@ -346,9 +313,6 @@ test("bot text keeps handles but not ids or other underscores", () => {
 	assert.equal(discordText("@film_fan on GoodWatch"), "@film_fan on GoodWatch")
 	assert.equal(discordText("Thanks, @film_fan."), "Thanks, @film_fan.")
 	assert.doesNotMatch(discordText("@movie:123"), /123/)
-	assert.doesNotMatch(
-		discordText("@abcdef12-1234-1234-1234-123456789abc"),
-		/abcdef12/,
-	)
+	assert.doesNotMatch(discordText("@abcdef12-1234-1234-1234-123456789abc"), /abcdef12/)
 	assert.doesNotMatch(discordText("contact@some_domain.com"), /_/)
 })

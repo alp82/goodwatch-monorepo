@@ -74,7 +74,9 @@ test("/badges previews the latest non-secret step privately and shares a freshly
 })
 test("absent settings use Q88 defaults, old private profiles stay private and malformed settings fail closed", () => {
 	assert.equal(publicVisibility(null).badges, "everyone")
-	assert.equal(publicVisibility('{"scores":"me"}').badges, "me")
+	assert.equal(publicVisibility('{"scores":"me","seen":"me"}').badges, "me")
+	// A saved Scores audience is ignored (Q97): on its own it no longer makes a profile private.
+	assert.equal(publicVisibility('{"scores":"me"}').badges, "everyone")
 	assert.throws(() => publicVisibility('{"badges":"unknown"}'))
 	assert.throws(() => publicVisibility("bad"))
 })

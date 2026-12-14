@@ -37,7 +37,7 @@ export const PROFILE_CARDS = {
 		name: "Different from everyone",
 		image: "stats/everyone",
 		link: "/stats#everyone",
-		parts: ["taste", "scores"],
+		parts: ["taste"],
 	},
 	sides: {
 		name: "Sides",
@@ -49,7 +49,7 @@ export const PROFILE_CARDS = {
 		name: "Top scores",
 		image: "scores",
 		link: "/scores",
-		parts: ["scores"],
+		parts: [],
 	},
 	seen: { name: "Seen", image: "seen", link: "/seen", parts: ["seen"] },
 	wishlist: {
@@ -82,7 +82,6 @@ export const profileCardChoices = () =>
 
 /** The part names of Edit profile's Who sees what. */
 const PART_NAMES: Record<ProfilePart, string> = {
-	scores: "Scores",
 	seen: "Seen",
 	wishlist: "Wishlist",
 	shows: "Shows",

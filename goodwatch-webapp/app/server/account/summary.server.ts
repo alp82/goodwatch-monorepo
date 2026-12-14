@@ -38,7 +38,6 @@ export async function getAccountSummary(
 	const profilesStrip = owesProfilesStrip(profile?.claimedAt ?? null, settings.noticeSeen)
 	const similarTasteStrip = owesSimilarTasteNotice(
 		handle,
-		settings.visibility,
 		profilesStrip,
 		stored.similar_taste_notice_seen === "yes",
 	)

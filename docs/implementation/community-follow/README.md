@@ -1,6 +1,7 @@
 # Follow and Similar taste
 
-Members can follow or block each other and keep their scores, Wishlist and Seen private. On the Taste page,
+Members can follow or block each other and keep their Wishlist, Seen and Shows private; their scores are always
+visible ([Q97](../community-talk/README.md#11-scores-are-always-visible-q97)). On the Taste page,
 **Similar taste** shows people who score titles the way they do. Activity, the Inbox and leaderboards among people
 you follow come next and use the follow table.
 
@@ -34,8 +35,8 @@ Paths below are relative to `goodwatch-webapp/` unless they start with another t
 | F3 | The Follow button is quiet grey everywhere, the profile included. It shows on profiles and under Similar taste. | Prototype picks |
 | F4 | Every profile shows its follower and following counts to everyone. Who exactly follows whom stays private to the two members: only you open your own Following and Followers. | Q40 |
 | F5 | Block from day one: the two members stop seeing each other while signed in, and the follows between them end. Block ships before Follow. | R3.3 |
-| F6 | The opt-out is a one-press preset over the existing Who sees what parts (Scores, Wishlist, Seen, Shows), not a new mode. | Q9, Q43 |
-| F7 | A member whose scores are hidden from other members never appears under Similar taste and shows no member match on their profile. Their scores still count in anonymous totals at the `/stats` minimums, `/stats` included. | Q9, Q46 |
+| F6 | The opt-out is a one-press preset over the existing Who sees what parts (Wishlist, Seen, Shows), not a new mode. Scores left it with Q97. | Q9, Q43, Q97 |
+| F7 | A member whose scores are hidden from other members never appears under Similar taste and shows no member match on their profile. Superseded by Q97: scores can't be hidden, so everyone qualifies. Their scores still count in anonymous totals at the `/stats` minimums, `/stats` included. | Q9, Q46, Q97 |
 | F8 | Similar taste: a match from 5 titles in common, always with the exact count and a four-step bar (5/15/30/50). Under 15 the bar alone carries the uncertainty: no "so far", no other hedging words. | Prototype picks, Q27 |
 | F9 | The profile's member match keeps its tier at any count and gains the count and the bar. The 5-title floor is for Similar taste. | Q42 |
 | F10 | Score agreement counts in the member match from 5 titles in common, down from 10. | Q47 |
@@ -56,7 +57,7 @@ Not in the brief; each is easy to change in review.
 | Order within a tier | Percent pulled toward 50 below 30 titles in common (section 4) |
 | Cards | Up to 12 per tier with details; the two lower tiers closed by default |
 | Opted-out members | Can still see and follow people under Similar taste |
-| Opt-out switch off | Sets the four parts back to `everyone` |
+| Opt-out switch off | Sets the three parts back to `everyone` |
 | Counts of a blocked pair | Counts are plain numbers and include everyone; a block ends the follows, so they drop out anyway |
 
 ## 1. Follow
@@ -122,8 +123,8 @@ Why this shape:
   - Boards among people you follow: `followingIds(me)` plus `me`. A block already ended any follow between the two,
     so these boards never read `user_block`.
   - Boards for everyone: drop `hiddenFrom(me)` (section 2).
-  - Both: skip members whose ranked part is hidden from members (`sharesWithMembers`, section 3), for example Scores
-    for "most rated".
+  - Both: skip members whose ranked part is hidden from members (`sharesWithMembers`, section 3), for example Shows
+    for "Shows finished". Scores are always visible (Q97), so boards on scores check no part.
 - At today's size (162 handles) both tables stay tiny. At 100 000 follows they are still small for CrateDB; nothing
   here needs a cache.
 
@@ -292,28 +293,28 @@ Where:
 
 ## 3. Minimal opt-out (Q9)
 
-The opt-out stops your scores, your Wishlist and your Seen titles from showing to other members. It maps onto the
-existing visibility parts in `app/domain/profile.ts`:
+The opt-out stops your Wishlist, your Seen titles and your Shows from showing to other members. Scores were part of
+it until [Q97](../community-talk/README.md#11-scores-are-always-visible-q97) made them always visible. It maps onto the existing
+visibility parts in `app/domain/profile.ts`:
 
 | Part | Opt-out sets it to | Why |
 |---|---|---|
-| `scores` | `me` | Q9: scores |
 | `wishlist` | `me` | Q9: Wishlist (Want to See) |
 | `seen` | `me` | Q9: seen titles |
 | `shows` | `me` | Q43: the Shows tab lists shows by watch status, so it shows which shows you've seen |
 
-The other four parts (`lists`, `taste`, `hours`, `activity`) keep their values. Share lists keep their own per-list
+The other parts (`lists`, `taste`, `hours`, `activity`, `badges`) keep their values. Share lists keep their own per-list
 visibility. Follower counts are not a visibility part and stay. The activity row already needs both `activity` and the
 part an item comes from (`loadProfileOverview` in `app/server/profile/page.server.ts`), so with the opt-out it shows
 nothing.
 
 UI, in Settings › Edit profile › Who sees what (`app/ui/profile/edit/EditProfile.tsx`):
 
-- One switch above the eight rows reads **Hide Scores, Wishlist, Seen and Shows**. On sets all four to `me`.
-  Off resets them to `everyone`. Each row remains editable. The switch is on whenever all four are `me`.
-- Under the switch, “Scores count anonymously in groups of 10+.” Use `MIN_TITLE_MEMBERS` from
-  `app/server/stats/members.ts` for the number.
-- Under Scores, “Only me” hides you from Similar taste.
+- One switch above the rows reads **Hide Wishlist, Seen and Shows**. On sets all three to `me`.
+  Off resets them to `everyone`. Each row remains editable. The switch is on whenever all three are `me`.
+- Under the switch, “Your recap stays private and your name stays off leaderboards. Your scores still show on your
+  Public profile.”
+- Who sees what has no Scores row since Q97.
 - The picture and cover stay as chosen: a favorite's poster or a cover backdrop is a title the member picked to show.
 
 The switch is a preset, not a new stored mode: `profile_visibility` keeps its shape, and `parseVisibility` and
@@ -332,11 +333,14 @@ export const sharesWithMembers = (visibility: ProfileVisibility, part: ProfilePa
 With Scores and Seen both hidden, the profile's Stats tab still lists titles the member scored:
 `statsForViewer` (`app/server/profile/taste-stats-view.ts`) keeps each decade's titles (by GoodWatch score), every
 person's titles and the facts' titles, only without scores. Slice 3 fixes that: **a title list needs the viewer to see
-Scores or Seen**; counts and averages follow their own parts as today. Slice 3 checks every profile surface that lists
-titles (Stats, the public portrait, Tropes, Hot takes, the link-preview cards in
-`app/server/og-image/profile-content.server.ts`) against that rule, with a test per surface.
+Scores or Seen**; counts and averages follow their own parts as today. Since Q97 the viewer always sees Scores. Slice 3 checks every profile surface that lists titles (Stats, the public portrait, Tropes,
+Hot takes, the link-preview cards in `app/server/og-image/profile-content.server.ts`) against that rule, with a test
+per surface.
 
 ### What hidden Scores mean beyond the profile (F7)
+
+Since [Q97](../community-talk/README.md#11-scores-are-always-visible-q97) scores can't be hidden: a Scores audience saved before it
+is ignored, so every rule below except anonymous totals falls away.
 
 - **Similar taste** excludes people who hide Scores from members. "22 in common" and "you
   both loved" are derived from scores, so showing them would undo the opt-out.
@@ -436,7 +440,7 @@ New shared pieces, used on the Taste page, the profile match and the follows pag
 Viewer A sees member B under Similar taste when all of these apply.
 
 1. B has a live handle (each entry links to a profile).
-2. B's Scores are shared with members (F7).
+2. B's Scores are shared with members (F7). Always true since Q97.
 3. Neither has blocked the other.
 4. B is not A, and B's account is not deleted.
 5. A and B have scored at least 5 of the same titles.
@@ -502,10 +506,11 @@ Discovery starts as soon as the conditions in section 4 are met. The banner cont
 
 1. **The strip** reads “Other members can see you under Similar taste on their Taste page and in connected
    AI apps.” **Edit privacy** opens Edit profile at Who sees what. **Got it** dismisses the strip. Either action
-   acknowledges the notice. Show it on signed-in pages to members with a handle who share Scores with members.
+   acknowledges the notice. Show it on signed-in pages to members with a handle who share Scores with members (all of
+   them since Q97).
    Show the older profile announcement first if both are due. Only the two buttons dismiss the strip.
 2. **At handle claim**, show “You may appear under Similar taste.” once above the permanent handle field.
-3. **In Who sees what**, use the Scores row in section 3.
+3. **In Who sees what**, the Scores row in section 3 (removed with Q97).
 
 Both buttons save `similar_taste_notice_seen = "yes"`. Claiming a handle and saving profile settings leave this
 marker alone. The older profile notice still requires confirmation for members who owe it.
@@ -516,7 +521,7 @@ marker alone. The older profile notice still requires confirmation for members w
 |---|---|---|---|
 | MCP | `get_similar_taste`: people under Similar taste with tier, titles in common and profile link | **This build**, slice 8 | Read-only, same `getSimilarTaste` and rules, top 20. No MCP writes for community (R3.5). Counts against the existing `mcp-read` limit. |
 | MCP | What people I follow rated (recent scores of the people you follow, optionally for one title) | Next build, with activity | Needs the activity rules (which events show: the `activity` part plus the event's own part) written once and shared. |
-| Discord | `/compare @member` in a server: both linked members' tier, count and bar, with a link to Compare tastes | Next build | New command in `app/server/discord/commands.ts` and `router.server.ts`; the Discord spec lists `/compare` as out of scope today, so it needs a line there. Applies block and Scores visibility. 8 linked accounts today. |
+| Discord | `/compare @member` in a server: both linked members' tier, count and bar, with a link to Compare tastes | Next build | New command in `app/server/discord/commands.ts` and `router.server.ts`; the Discord spec lists `/compare` as out of scope today, so it needs a line there. Applies blocks (scores are always visible, Q97). 8 linked accounts today. |
 | Discord | Similar taste for linked members of a Discord server | Later | Needs a server-scoped privacy rule (who in a server may see your match) and the server's member list. |
 | YepWatch | Follow people you shared a room with | Later | Participants with a `member_user_id` (`doc.yepwatch_participant`) and a handle get a Follow button in the room's people sheet (`PeopleSheet` in `yepwatch-app/src/features/room/Sheets.tsx`) and in Decision history. Real multi-person rooms: 4, 0 and 0 in the last three weeks, so it waits. |
 
@@ -524,7 +529,8 @@ marker alone. The older profile notice still requires confirmation for members w
 
 Similar taste provides in-app discovery. Once it is live, the weekly Windmill sitemap job includes public
 profiles under the same rules as `publicProfileSearchable`. A live account and handle, at least 20 public scores
-and clearance of the 2026-10-23 profile notice are required. Hiding scores keeps a profile out. The Similar taste
+and clearance of the 2026-10-23 profile notice are required. Since Q97 a Scores audience saved earlier keeps no
+profile out. The Similar taste
 banner doesn't affect eligibility. The job checks each live page before publishing (see [Member profiles](../../sitemap.md#member-profiles)).
 Share-list indexing remains separate under #163.
 
@@ -559,7 +565,7 @@ _Avoid_: Overlap, Shared ratings
 
 **Similar taste**:
 The section on your Taste page that groups people by member match tier. Each match has at least 5 titles in common
-with you. People listed here share their scores with members and have cleared the earlier profile notice.
+with you. People listed here have cleared the earlier profile notice; their scores are always visible (Q97).
 _Avoid_: Neighbors, Taste neighbors, Closest tastes (too near Close to your taste, which is about titles), Similar
 users, Taste buddies
 
@@ -594,6 +600,9 @@ slices are marked **[backend]**; those can run through Codex.
 - `docs/implementation/member-profile/README.md`: Q14/Q18 says agreement counts from 5.
 
 ### Slice 3: the opt-out and hidden scores in totals
+
+As built; Q97 later dropped Scores from the opt-out and Who sees what (`OPT_OUT_PARTS = ["wishlist", "seen",
+"shows"]`, [Q97](../community-talk/README.md#11-scores-are-always-visible-q97)).
 
 - `app/ui/profile/edit/EditProfile.tsx` (Who sees what): the switch, its line, the Scores row's line.
 - `app/domain/profile.ts`: `OPT_OUT_PARTS = ["scores", "wishlist", "seen", "shows"]`, `isOptedOut(visibility)`.

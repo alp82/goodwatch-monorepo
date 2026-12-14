@@ -39,7 +39,6 @@ const load = (args: LoaderFunctionArgs) => {
 		throw new Response("Not found", { status: 404 })
 	return profileLoader(args, async ({ ownerId, viewerId, shell }): Promise<Omit<Data, "shell">> => {
 		if (!seesPart(shell, "taste")) return { taste: null, stats: null, compare: null }
-		const scores = seesPart(shell, "scores")
 		const seen = seesPart(shell, "seen")
 		// A part that fails to load is left out; the page still renders.
 		const orNull = <T,>(work: Promise<T>, what: string) =>
@@ -51,7 +50,6 @@ const load = (args: LoaderFunctionArgs) => {
 			orNull(
 				timeRequestWork(args.request, "portrait_fingerprint", () =>
 					getProfilePortrait(ownerId, "fingerprint", {
-						scores,
 						summary: true,
 						request: args.request,
 					}),
@@ -61,7 +59,6 @@ const load = (args: LoaderFunctionArgs) => {
 			orNull(
 				timeRequestWork(args.request, "portrait_sides", () =>
 					getProfilePortrait(ownerId, "sides", {
-						scores,
 						summary: true,
 						request: args.request,
 					}),
@@ -71,7 +68,6 @@ const load = (args: LoaderFunctionArgs) => {
 			orNull(
 				timeRequestWork(args.request, "portrait_everyone", () =>
 					getProfilePortrait(ownerId, "everyone", {
-						scores,
 						summary: true,
 						request: args.request,
 					}),
@@ -87,7 +83,8 @@ const load = (args: LoaderFunctionArgs) => {
 		const stats =
 			raw &&
 			statsForViewer(raw, {
-				scores,
+				// Scores show wherever the profile does (Q97).
+				scores: true,
 				seen,
 				shows: seesPart(shell, "shows"),
 				hours: seesPart(shell, "hours"),
@@ -109,7 +106,7 @@ const load = (args: LoaderFunctionArgs) => {
 		}
 		const taste =
 			fingerprint && sides && everyone
-				? statsTastePayload(buildProfileTaste(fingerprint, sides, everyone, scores))
+				? statsTastePayload(buildProfileTaste(fingerprint, sides, everyone))
 				: null
 		return { taste, stats: named, compare }
 	})
@@ -152,9 +149,7 @@ export default function ProfileStatsTab() {
 				part="taste"
 				title="Stats"
 				line={
-					taste?.status === "ready" && seesPart(shell, "scores")
-						? `${taste.counted.toLocaleString("en-US")} scores`
-						: undefined
+					taste?.status === "ready" ? `${taste.counted.toLocaleString("en-US")} scores` : undefined
 				}
 			>
 				{taste && <StatsPage shell={shell} taste={taste} stats={stats} compare={compare} />}

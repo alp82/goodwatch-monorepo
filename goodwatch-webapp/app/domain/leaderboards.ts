@@ -81,8 +81,9 @@ export interface Category {
 	tab: string
 	line: string
 	unit: [string, string]
-	/** The profile part a member must share for this board: Scores, Shows or Lists. */
-	part: ProfilePart
+	/** The profile part a member must share for this board (Shows or Lists); null for boards of scores, which always
+	 * show (Q97). */
+	part: ProfilePart | null
 }
 /** Helpful waits for comments and reactions; it stays hidden until they ship. */
 export const CATEGORIES: Category[] = [
@@ -91,14 +92,14 @@ export const CATEGORIES: Category[] = [
 		tab: "Reviews",
 		line: "Reviews of a full sentence or more.",
 		unit: ["review", "reviews"],
-		part: "scores",
+		part: null,
 	},
 	{
 		key: "calls",
 		tab: "Good calls",
 		line: "Titles scored 8 or more that someone who follows them then scored 6 or more.",
 		unit: ["good call", "good calls"],
-		part: "scores",
+		part: null,
 	},
 	{
 		key: "lists",
@@ -126,7 +127,7 @@ export const CATEGORIES: Category[] = [
 		tab: "Hidden gems",
 		line: "Titles scored 8 or more that fewer than 10,000 people have rated on any one site.",
 		unit: ["gem", "gems"],
-		part: "scores",
+		part: null,
 	},
 ]
 export const amount = (c: Pick<Category, "unit">, n: number) =>
@@ -269,7 +270,7 @@ export type Board =
 /** Whether a member may appear by name to this viewer on a board for `part`. */
 export function namedOnBoard(
 	m: BoardMember | undefined,
-	part: ProfilePart,
+	part: ProfilePart | null,
 	viewer: Viewer,
 	hidden: ReadonlySet<string>,
 ) {
@@ -278,7 +279,7 @@ export function namedOnBoard(
 		m.id !== viewer.id &&
 		!hidden.has(m.id) &&
 		!isOptedOut(m.visibility) &&
-		canSee(m.visibility, part, viewer.kind)
+		(part === null || canSee(m.visibility, part, viewer.kind))
 	)
 }
 
@@ -319,7 +320,7 @@ export function chase(ranking: BoardRow[]) {
 
 type EveryoneInput = {
 	values: Record<string, number>
-	part: ProfilePart
+	part: ProfilePart | null
 	viewer: Viewer
 	hidden: ReadonlySet<string>
 	members: ReadonlyMap<string, BoardMember>
@@ -338,7 +339,12 @@ function everyoneRows({ values, part, viewer, hidden, members }: EveryoneInput) 
 		const m = members.get(id)
 		if (id === viewer.id) {
 			rows.push({ handle: null, you: true, value })
-			if (m?.handle && !isOptedOut(m.visibility) && canSee(m.visibility, part, "member")) visible++
+			if (
+				m?.handle &&
+				!isOptedOut(m.visibility) &&
+				(part === null || canSee(m.visibility, part, "member"))
+			)
+				visible++
 			continue
 		}
 		if (!namedOnBoard(m, part, viewer, hidden)) continue
@@ -369,7 +375,7 @@ export function everyoneBoard(input: EveryoneInput): Board {
  */
 export function followingBoard(input: {
 	values: Record<string, number>
-	part: ProfilePart
+	part: ProfilePart | null
 	viewer: Viewer & { id: string }
 	following: ReadonlySet<string>
 	hidden: ReadonlySet<string>

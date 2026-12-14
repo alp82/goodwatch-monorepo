@@ -78,7 +78,7 @@ function shellFacts(shell: ProfileShell, query: { as: string } | undefined): Hea
 			value: plural(c.rated, "score", "scores"),
 			label: "given",
 			to: tastePath(shell.handle, "scores", query),
-			parts: ["scores"],
+			parts: [],
 		})
 	return out
 }

@@ -87,11 +87,13 @@ export function profileMeta(
 /** "@handle on GoodWatch: 1,008 scores, taste and lists.", naming only what this visitor may see. */
 function fallbackDescription(shell: ProfileShell) {
 	const parts: [ProfilePart, string][] = [
-		["scores", `${shell.counts.rated.toLocaleString("en-US")} scores`],
 		["taste", "taste"],
 		["lists", "lists"],
 	]
-	const shown = parts.filter(([part]) => seesPart(shell, part)).map(([, words]) => words)
+	const shown = [
+		`${shell.counts.rated.toLocaleString("en-US")} scores`,
+		...parts.filter(([part]) => seesPart(shell, part)).map(([, words]) => words),
+	]
 	if (!shown.length) return `@${shell.handle} on GoodWatch.`
 	const list = shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0]
 	return `@${shell.handle} on GoodWatch: ${list}.`

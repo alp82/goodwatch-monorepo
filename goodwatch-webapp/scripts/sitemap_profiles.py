@@ -1,5 +1,6 @@
-"""Member profiles (/u/<handle>) for sitemap_profiles.xml: members with a handle whose scores are public and who have
-enough of them that the profile page is indexed (docs/implementation/member-profile/README.md, Q5).
+"""Member profiles (/u/<handle>) for sitemap_profiles.xml: members with a handle and enough scores that the profile
+page is indexed (docs/implementation/member-profile/README.md, Q5). Scores are always public (Q97), so no visibility
+setting keeps a profile out.
 
 The page decides `indexable` from scores the catalog still has (at least 20, app/server/profile/search-eligibility.server.ts). A
 score whose title left the catalog still has a row here, so a listed profile can answer noindex; the Windmill flow
@@ -8,7 +9,6 @@ score whose title left the catalog still has a row here, so a listed profile can
 Members whose profile went public with the release (created before PROFILE_PUBLIC_SINCE in app/domain/profile.ts) stay
 out until they confirm Who sees what on Edit profile (profile_public_notice_seen = "yes"); the page answers noindex
 until then (owesProfilesStrip)."""
-import json
 from datetime import date, datetime, timezone
 from typing import List, Optional, Tuple
 
@@ -21,17 +21,6 @@ MIN_SCORES = 20
 # PROFILE_PUBLIC_SINCE in app/domain/profile.ts, as epoch milliseconds.
 PUBLIC_SINCE_MS = int(datetime(2026, 10, 23, 2, 30, tzinfo=timezone.utc).timestamp() * 1000)
 HANDLE_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789_")
-
-
-def scores_public(raw: Optional[str]) -> bool:
-    """profile_visibility is a JSON object of part -> audience; only an unset audience defaults to public."""
-    if raw is None:
-        return True
-    try:
-        value = json.loads(raw)
-    except (TypeError, ValueError):
-        return False
-    return isinstance(value, dict) and value.get("scores", "everyone") == "everyone"
 
 
 def valid_handle(handle) -> bool:
@@ -59,18 +48,14 @@ def select_profiles(cursor) -> List[Tuple[str, Optional[date]]]:
     if not members:
         return []
     cursor.execute("SELECT user_id, key, value FROM doc.user_setting "
-                   "WHERE key IN ('profile_visibility', 'profile_public_notice_seen') AND user_id = ANY(?)",
+                   "WHERE key = 'profile_public_notice_seen' AND user_id = ANY(?)",
                    [list(members)])
-    hidden = set()
-    for user_id, key, value in cursor.fetchall():
-        if key == "profile_visibility" and not scores_public(value):
-            hidden.add(user_id)
-        elif key == "profile_public_notice_seen" and value == "yes":
+    for user_id, _key, value in cursor.fetchall():
+        if value == "yes":
             unconfirmed.discard(user_id)
-    hidden |= unconfirmed
     urls = []
     for user_id, (handle, updated) in members.items():
-        if user_id in hidden:
+        if user_id in unconfirmed:
             continue
         # Crate returns timestamps as epoch milliseconds.
         lastmod = date.fromtimestamp(updated / 1000) if isinstance(updated, (int, float)) and updated > 0 else None

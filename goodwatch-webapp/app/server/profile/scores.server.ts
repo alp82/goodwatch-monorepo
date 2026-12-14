@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { seesPart, type ProfileShell } from "~/domain/profile"
+import type { ProfileShell } from "~/domain/profile"
 import { scoresPage, type ScoresChoice } from "~/domain/profile-scores"
 import { getProfileLibrary, type ProfileLibrary } from "./library.server"
 import { yourScores } from "./your-scores.server"
@@ -15,7 +15,6 @@ export async function loadProfileScores(
 	you: Record<string, number> | null = null,
 	page?: { tier?: number; offset: number },
 ) {
-	if (!seesPart(shell, "scores")) return scoresPage([], choice)
 	const library = await getProfileLibrary(ownerId)
 	return scoresPage(scoredTitles(library), choice, you, page)
 }
@@ -28,19 +27,10 @@ export async function loadProfileScoreView(
 	batch?: { tier?: number; offset: number },
 	expectedRevision?: string | null,
 ) {
-	if (!seesPart(shell, "scores"))
-		return {
-			page: scoresPage([], choice),
-			you: null,
-			viewerKey: viewerId,
-			revision: "hidden",
-		}
 	const library = await getProfileLibrary(ownerId)
 	// Compute the comparison over the whole library, but send only the current batch's visitor scores.
 	const yours =
-		viewerId && shell.viewer === "member"
-			? await yourScores(viewerId, library.scored.keys())
-			: null
+		viewerId && shell.viewer === "member" ? await yourScores(viewerId, library.scored.keys()) : null
 	const revision = createHash("sha256")
 		.update(
 			JSON.stringify([

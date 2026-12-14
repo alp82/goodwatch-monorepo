@@ -68,7 +68,7 @@ export function TasteProfilePage({
 							<TasteContext.Provider value={value}>
 								<TasteSummary
 									counts={{
-										rated: seesPart(shell, "scores") ? shell.counts.rated : undefined,
+										rated: shell.counts.rated,
 										seen: seesPart(shell, "seen") ? shell.counts.seen : undefined,
 										hours: seesPart(shell, "hours") ? shell.counts.hours : undefined,
 									}}

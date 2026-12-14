@@ -366,6 +366,7 @@ _Avoid_: Signature, Display name, Username
 
 **Public profile**:
 The page at `/u/:handle` showing a member’s taste, scores, Seen, Wishlist, Shows, share lists and stats according to their visibility settings. Follower and following totals are public. Only the owner can open the lists.
+Scores always show wherever the profile does; members choose audiences in Who sees what for the other parts.
 
 **Follow**:
 A one-way choice to keep up with another member. Following requires a verified email, ten scored titles and a handle. Anyone with a public profile can be followed.
@@ -380,7 +381,7 @@ A member’s choice to hide two members from each other while signed in. It ends
 _Avoid_: Mute, Ban
 
 **Similar taste**:
-A private section of your Taste page where you can find members who score titles the way you do. A match needs at least five titles in common and five liked titles each. People who hide their scores from members or have a block with you do not appear.
+A private section of your Taste page where you can find members who score titles the way you do. A match needs at least five titles in common and five liked titles each. People who have a block with you do not appear.
 
 **Member match**:
 How closely two members’ tastes and scores agree, from 1 to 99. The five tiers are Taste twins, Like-minded, Common ground, Some overlap and Different worlds. A title’s Taste match estimates how much a member will like it.

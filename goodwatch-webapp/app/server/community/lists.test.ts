@@ -20,7 +20,7 @@ const blocks = [
 	{ blocker_id: "hidden", blocked_id: "ana" },
 	{ blocker_id: "ana", blocked_id: "blocked" },
 ]
-test("private lists derive Friends, omit either block, hide matches with private scores and expose no ids", async () => {
+test("private lists derive Friends, omit either block, show every match (Q97) and expose no ids", async () => {
 	const { loadFollows, db } = await fixture("lists")
 	for (const [tab, names] of [
 		["following", ["bob", "friend"]],
@@ -38,7 +38,7 @@ test("private lists derive Friends, omit either block, hide matches with private
 				row.state,
 				row.handle === "friend" ? "friends" : row.handle === "bob" ? "following" : "followsYou",
 			)
-			assert.equal(row.match?.shared, row.handle === "private" ? undefined : 17)
+			assert.equal(row.match?.shared, 17)
 			assert.equal("id" in row || "userId" in row, false)
 		}
 	}

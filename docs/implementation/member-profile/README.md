@@ -12,7 +12,7 @@ only because its fixture holds the owner's ratings).
 | Q2 | One release; the owner reviews it live. |
 | Q3, Q26, Q27 | Photo upload: square crop in the browser, JPEG/PNG/WebP up to 5 MB, re-encoded to a 512 px WebP (metadata stripped) and stored in Crate `doc.user_avatar`, served from `/api/avatar/:handle?v=<version>` with long caching. Other picture choices: the sign-in provider's photo, the handle's initial on a colour, or a favorite's poster. |
 | Q4 | Links to other profiles: 11 services, at most 6, usernames only (Website takes a domain), validated per service, `rel="me nofollow"`. |
-| Q5 | Profiles with 20 or more public scores are indexed, listed in the sitemap, and carry `ProfilePage` structured data; the rest stay `noindex`. Profiles that went public with the release also stay `noindex` and out of the sitemap until the member confirms Who sees what (owner, October 23, 2026). |
+| Q5 | Profiles with 20 or more public scores (since Q97 every score is public) are indexed, listed in the sitemap, and carry `ProfilePage` structured data; the rest stay `noindex`. Profiles that went public with the release also stay `noindex` and out of the sitemap until the member confirms Who sees what (owner, October 23, 2026). |
 | Q6 | Edit profile lives at `/settings/profile` (today the handle page), linked from the profile's Edit profile button. |
 | Q7 | Time watched shows "about N days", real runtimes where known. |
 | Q8 | Wishlist "Watch now": wishlist titles on the owner's services, best match first, owner only. |
@@ -24,7 +24,7 @@ only because its fixture holds the owner's ratings).
 | Q14, Q18 | Person-to-person match on 1 to 99: a blend (taste vectors alone below 5 shared rated titles; 70 % vectors and 30 % score agreement from 5 on), ranked against a nightly sample of member pairs (50 = a typical pair). Either side below 5 liked titles: no number, "Rate 5 titles you love to see your match". |
 | Q15 | Fix the empty-profile `name` ReferenceError on `u.$handle._index.tsx`. |
 | Q16 | A one-time in-app banner for existing members with a handle: "Your profile is public now. Choose what's shown." |
-| Q19 | Visibility: 8 parts (scores, seen, wishlist, shows, lists, taste, hours, activity), each `everyone`, `members` or `me`, one `profile_visibility` user setting. Share lists keep their own per-list visibility. |
+| Q19 | Visibility: 8 parts (scores, seen, wishlist, shows, lists, taste, hours, activity), each `everyone`, `members` or `me`, one `profile_visibility` user setting. Share lists keep their own per-list visibility. Since [Q97](../community-talk/README.md#11-scores-are-always-visible-q97) scores are always visible: they left the parts, and a stored `scores` value is ignored and dropped on the next save. |
 | Q20 | Taste tab: real taste portrait (viewer type, fingerprint, sides, crowd) plus new stats (genres, people, eras, world, tags, facts) computed per member, cached 10 minutes in Redis, cleared on the taste-changed signal. |
 | Q21 | `/taste` stays the private tool (groups with suggestions, quiz, start); the profile's Taste tab links to it for the owner. |
 | Q22 | The account menu's library links go to the private pages (`/my-library/*`, `/my-shows`, `/taste`); the identity row goes to the profile. |

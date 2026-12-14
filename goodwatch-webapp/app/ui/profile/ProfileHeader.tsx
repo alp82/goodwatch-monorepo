@@ -31,18 +31,18 @@ export function asGuestSees(shell: ProfileShell): ProfileShell {
 	return {
 		...shell,
 		viewer: "guest",
-		since: see("scores") || see("seen") ? shell.since : null,
+		since: shell.since,
 		counts: {
 			seen: see("seen") ? c.seen : 0,
 			seenMovies: see("seen") ? c.seenMovies : 0,
-			rated: see("scores") ? c.rated : 0,
+			rated: c.rated,
 			wishlist: see("wishlist") ? c.wishlist : 0,
 			lists: see("lists") ? c.lists : 0,
 			hours: see("hours") ? c.hours : 0,
 			episodes: see("hours") ? c.episodes : 0,
-			average: see("scores") ? c.average : null,
+			average: c.average,
 		},
-		spread: see("scores") ? shell.spread : shell.spread.map(() => 0),
+		spread: shell.spread,
 		dismissedImports: [],
 	}
 }

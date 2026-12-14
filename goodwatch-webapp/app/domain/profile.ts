@@ -5,8 +5,11 @@ import type { FollowState } from "./community"
 
 // ---------- Visibility ----------
 
+/**
+ * The parts a member picks an audience for in Who sees what. Scores aren't one: they show wherever the profile does
+ * (Q97, docs/implementation/community-talk/README.md section 11).
+ */
 export const PROFILE_PARTS = [
-	"scores",
 	"seen",
 	"wishlist",
 	"shows",
@@ -25,7 +28,6 @@ export type ProfileVisibility = Record<ProfilePart, Audience>
 
 /** Everything is public until the member narrows it (owner decision, 2026-10-23). */
 export const DEFAULT_VISIBILITY: ProfileVisibility = {
-	scores: "everyone",
 	seen: "everyone",
 	wishlist: "everyone",
 	shows: "everyone",
@@ -36,7 +38,7 @@ export const DEFAULT_VISIBILITY: ProfileVisibility = {
 	badges: "everyone",
 }
 
-export const OPT_OUT_PARTS = ["scores", "wishlist", "seen", "shows"] as const
+export const OPT_OUT_PARTS = ["wishlist", "seen", "shows"] as const
 export const isOptedOut = (visibility: ProfileVisibility) =>
 	OPT_OUT_PARTS.every((part) => visibility[part] === "me")
 export function setOptOut(visibility: ProfileVisibility, on: boolean): ProfileVisibility {
@@ -49,17 +51,15 @@ export const sharesWithMembers = (visibility: ProfileVisibility, part: ProfilePa
 	canSee(visibility, part, "member")
 
 type ProfileSight = Pick<ProfileShell, "visibility" | "viewer">
-export const seesHotTakes = (shell: ProfileSight) =>
-	seesPart(shell, "taste") && seesPart(shell, "scores")
+export const seesHotTakes = (shell: ProfileSight) => seesPart(shell, "taste")
 export const SIMILAR_TASTE_NAME = "Similar taste"
 
 export function owesSimilarTasteNotice(
 	handle: string | null,
-	visibility: ProfileVisibility,
 	profilesStrip: boolean,
 	seen: boolean,
 ) {
-	return !!handle && !profilesStrip && !seen && sharesWithMembers(visibility, "scores")
+	return !!handle && !profilesStrip && !seen
 }
 
 /** Who is looking at a profile. */
@@ -92,8 +92,9 @@ export const owesProfilesStrip = (claimedAt: string | null, noticeSeen: boolean)
 export const CONFIRM_VISIBILITY_PATH = "/settings/profile?confirm=1"
 
 /**
- * Reads a stored visibility value, keeping only known parts and audiences. A member who saved no Badges setting but
- * kept every saved part to themselves keeps Badges to themselves too; a saved Badges setting always wins (Q88).
+ * Reads a stored visibility value, keeping only known parts and audiences, so a Scores audience saved before Q97 is
+ * ignored and the next save drops it. A member who saved no Badges setting but kept every saved part to themselves
+ * keeps Badges to themselves too; a saved Badges setting always wins (Q88).
  */
 export function parseVisibility(value: unknown): ProfileVisibility {
 	const out = { ...DEFAULT_VISIBILITY }
@@ -228,7 +229,7 @@ export const IMPORT_CTA_KEYS = {
 } as const satisfies Record<ImportCtaKind, string>
 
 export interface ProfileOverview {
-	/** Every 10, latest watched first. Empty when scores are hidden from the viewer. */
+	/** Every 10, latest watched first. */
 	favorites: ProfileTitle[]
 	recent: ProfileTitle[]
 	watching: (ProfileTitle & {
@@ -301,14 +302,13 @@ export function badgeAccess(visibility: ProfileVisibility, viewer: ProfileViewer
 	const read = !blocked && (viewer === "owner" || canSee(visibility, "badges", viewer))
 	return {
 		read,
-		title: (part: "scores" | "seen") => read && canSee(visibility, part, viewer),
-		recap:
-			viewer === "owner" ||
-			(!blocked &&
-				!optedOut &&
-				canSee(visibility, "scores", viewer) &&
-				canSee(visibility, "seen", viewer)),
-		shareRecap: !optedOut && visibility.scores === "everyone" && visibility.seen === "everyone",
-		board: (part: ProfilePart) => !blocked && !optedOut && sharesWithMembers(visibility, part),
+		/** Badge titles from scores show wherever badges do; those from the diary need Seen. */
+		title: (part: "scores" | "seen") =>
+			read && (part === "scores" || canSee(visibility, part, viewer)),
+		recap: viewer === "owner" || (!blocked && !optedOut && canSee(visibility, "seen", viewer)),
+		shareRecap: !optedOut && visibility.seen === "everyone",
+		/** `null` for boards of scores, which need no part. */
+		board: (part: ProfilePart | null) =>
+			!blocked && !optedOut && (part === null || sharesWithMembers(visibility, part)),
 	}
 }

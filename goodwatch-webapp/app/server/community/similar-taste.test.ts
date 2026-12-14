@@ -67,11 +67,12 @@ async function fixture() {
 			Math.random()
 	)
 }
-test("five shared scores and ready tastes suffice without a banner action, including members-only scores", async () => {
+test("five shared scores and ready tastes suffice without a banner action; saved Scores audiences are ignored (Q97)", async () => {
 	const { db, getSimilarTaste } = await fixture()
 	const result = await getSimilarTaste("viewer")
-	assert.equal(result.matches.length, 1)
-	const [m] = result.matches
+	const handles = (r: { matches: { handle: string }[] }) => r.matches.map((m) => m.handle).sort()
+	assert.deepEqual(handles(result), ["better", "private"])
+	const m = result.matches.find((x: { handle: string }) => x.handle === "better")
 	assert.deepEqual([m.handle, m.shared, m.percent, m.state], ["better", 5, 99, "followsYou"])
 	assert.equal(m.both.length, 4)
 	assert.equal(m.pick.href, "/movie/7")
@@ -81,17 +82,22 @@ test("five shared scores and ready tastes suffice without a banner action, inclu
 	db.liked = 4
 	assert.equal((await getSimilarTaste("viewer")).starter, true)
 })
-test("cached matches and unmatched faces obey new blocks, private scores, deleted accounts and October clearance", async () => {
+test("cached matches and unmatched faces obey new blocks, deleted accounts and October clearance, not saved Scores audiences", async () => {
 	const { db, getSimilarTaste } = await fixture()
 	const read = () => getSimilarTaste("viewer")
 	await read()
-	db.hidden.push("better", "short")
+	db.hidden.push("better", "short", "private")
 	assert.deepEqual((await read()).matches, [])
 	assert.equal((await read()).unmatched, 1)
 	db.hidden = ["blocked"]
 	db.settings[1].value = '{"scores":"me"}'
-	assert.deepEqual((await read()).matches, [])
-	db.profiles = db.profiles.filter((id: string) => id !== "thin" && id !== "better")
+	assert.deepEqual((await read()).matches.map((m: { handle: string }) => m.handle).sort(), [
+		"better",
+		"private",
+	])
+	db.profiles = db.profiles.filter(
+		(id: string) => id !== "thin" && id !== "better" && id !== "private",
+	)
 	assert.equal((await read()).unmatched, 1)
 	assert.equal(db.cold, 1)
 	db.settings.push({ user_id: "old", key: "profile_public_notice_seen", value: "yes" })
@@ -126,7 +132,10 @@ test("personal endpoint refuses guests and visitor previews, ignores a requested
 test("MCP returns the same ranked profiles and links, never faces, private details or blocked matches", async () => {
 	const { db, readSimilarTaste } = await fixture()
 	const read = () => readSimilarTaste("viewer", "https://goodwatch.app")
-	assert.deepEqual((await read()).items, [
+	const items = (await read()).items
+	assert.deepEqual(items.map((i: { handle: string }) => i.handle).sort(), ["better", "private"])
+	assert.deepEqual(
+		items.find((i: { handle: string }) => i.handle === "better"),
 		{
 			handle: "better",
 			tier: "Taste twins",
@@ -134,12 +143,12 @@ test("MCP returns the same ranked profiles and links, never faces, private detai
 			url: "https://goodwatch.app/u/better",
 			link: "[@better](https://goodwatch.app/u/better)",
 		},
-	])
-	db.hidden.push("better")
+	)
+	db.hidden.push("better", "private")
 	assert.deepEqual((await read()).items, [])
 	db.hidden = ["blocked"]
 	db.settings[1].value = '{"scores":"me"}'
-	assert.deepEqual((await read()).items, [])
+	assert.equal((await read()).items.length, 2, "a saved Scores audience is ignored (Q97)")
 	assert.equal(db.cold, 1)
 	db.liked = 2
 	assert.deepEqual((await read()).items, [])

@@ -1,19 +1,14 @@
-// The list owner's scores for the titles of their share list, for the filled score square at the end of each row. Only
-// what their profile shows the viewer: nothing when they keep their scores to themselves (or to members, for a guest).
-import { canSee } from "~/domain/profile"
-import { getProfileSettings } from "~/server/profile/settings.server"
+// The list owner's scores for the titles of their share list, for the filled score square at the end of each row. Scores
+// show wherever the profile does (Q97).
 import type { ListEntry } from "~/server/share-lists/titles.server"
 import { query } from "~/utils/crate"
 import { titleKey } from "~/ui/share-card/model"
 
-/** By the list's title key ("movie:603"); null when the viewer may not see the owner's scores. */
+/** By the list's title key ("movie:603"). */
 export async function getOwnerScores(
 	ownerId: string,
-	viewer: "member" | "guest",
 	entries: readonly ListEntry[],
-): Promise<Record<string, number> | null> {
-	const settings = await getProfileSettings(ownerId)
-	if (!canSee(settings.visibility, "scores", viewer)) return null
+): Promise<Record<string, number>> {
 	if (!entries.length) return {}
 	const ids = (kind: ListEntry["media_type"]) =>
 		entries.filter((entry) => entry.media_type === kind).map((entry) => entry.tmdb_id)

@@ -137,9 +137,7 @@ async function readProfileShell(
 			? settings.cover
 				? getChosenCover(ownerId, settings.cover)
 				: null
-			: see("scores")
-				? library.defaultCover
-				: null,
+			: library.defaultCover,
 	])
 
 	return {
@@ -156,22 +154,21 @@ async function readProfileShell(
 			cover,
 			bio: settings.bio,
 			links: settings.links,
-			// When their record starts says something about their library; it goes with it when both are hidden.
-			since: see("scores") || see("seen") ? library.since : null,
+			// When their record starts says something about their library, which their scores always show (Q97).
+			since: library.since,
 			counts: {
 				seen: see("seen") ? library.seen : 0,
 				seenMovies: see("seen") ? library.seenMovies : 0,
-				rated: see("scores") ? library.rated : 0,
+				rated: library.rated,
 				wishlist: see("wishlist") ? library.wishlist : 0,
 				lists: see("lists") ? listCount : 0,
 				hours: see("hours") ? library.hours : 0,
 				episodes: see("hours") ? library.episodes : 0,
-				average: see("scores") ? library.average : null,
+				average: library.average,
 			},
-			spread: see("scores") ? library.spread : Array.from({ length: 10 }, () => 0),
+			spread: library.spread,
 			// Members whose profile went public with the release stay out of search until they confirm Who sees what.
 			indexable: publicProfileSearchable(
-				visibility,
 				library.rated,
 				profile.claimedAt ?? null,
 				settings.noticeSeen,
@@ -201,7 +198,7 @@ export async function loadProfileOverview(
 	const { data } = library
 	const scored = [...library.scored.values()].map(plainTitle)
 
-	const favorites = see("scores") ? scored.filter((t) => t.score === 10).sort(byDateDesc) : []
+	const favorites = scored.filter((t) => t.score === 10).sort(byDateDesc)
 
 	const activity = see("activity")
 	// Activity shows the latest watches, so it also needs the Seen part.
@@ -216,9 +213,7 @@ export async function loadProfileOverview(
 					)
 					.slice(0, 20)
 			: []
-	const recent = (
-		await titlesOf(recentKeys, library, (key) => iso(data.watchState[key]?.watchedAt))
-	).map((t) => (see("scores") ? t : { ...t, score: null }))
+	const recent = await titlesOf(recentKeys, library, (key) => iso(data.watchState[key]?.watchedAt))
 
 	const watching =
 		activity && see("shows")
@@ -290,11 +285,10 @@ export async function loadProfileSeen(
 		.sort((a, b) => watchedAt(b) - watchedAt(a))
 		.slice(0, SEEN_MAX)
 	const titles = await titlesOf(shownKeys, library, (key) => iso(data.watchState[key]?.watchedAt))
-	const scoresVisible = seesPart(shell, "scores")
 	const dated = titles.filter((t) => t.date).sort(byDateDesc)
 	const undated = titles.filter((t) => !t.date).sort((a, b) => a.title.localeCompare(b.title))
 	return {
-		titles: [...dated, ...undated].map((t) => (scoresVisible ? t : { ...t, score: null })),
+		titles: [...dated, ...undated],
 		total: library.seenKeys.length,
 	}
 }

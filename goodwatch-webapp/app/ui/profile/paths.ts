@@ -19,11 +19,11 @@ export const profileTabPath = (handle: string, tab: ProfileTab = "overview") =>
 export const PROFILE_TAB_PARTS: Record<ProfileTab, readonly ProfilePart[]> = {
 	overview: [],
 	seen: ["seen"],
-	scores: ["scores"],
+	scores: [],
 	wishlist: ["wishlist"],
 	shows: ["shows"],
 	lists: ["lists"],
 	stats: ["taste"],
-	tropes: ["taste", "scores"],
+	tropes: ["taste"],
 	badges: ["badges"],
 }

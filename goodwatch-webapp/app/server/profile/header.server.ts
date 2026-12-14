@@ -58,7 +58,6 @@ export async function loadProfileHeader(
 		seesPart(shell, "taste")
 			? timeRequestWork(request, "profile_fingerprint", () =>
 					getProfilePortrait(ownerId, "fingerprint", {
-						scores: seesPart(shell, "scores"),
 						summary: true,
 						request,
 					}),
@@ -67,7 +66,7 @@ export async function loadProfileHeader(
 					return null
 				})
 			: null,
-		shell.viewer === "member" && viewerId && seesPart(shell, "scores")
+		shell.viewer === "member" && viewerId
 			? keep(`match:${viewerId}:${ownerId}`, () => readMatch(viewerId, ownerId)).catch((error) => {
 					console.error("[profile] header: match failed", error)
 					return null

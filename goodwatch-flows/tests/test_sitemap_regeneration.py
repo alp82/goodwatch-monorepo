@@ -204,7 +204,7 @@ class SitemapRegenerationTests(unittest.TestCase):
         self.assertEqual(state["urls"]["https://goodwatch.app/movie/7-example"]["date"], "2026-10-25")
 
     def test_a_failing_profile_is_left_out_not_fatal(self):
-        # A member who hides their scores after the list was read answers noindex: the rest still publishes.
+        # A profile that fails its live check after the list was read is left out: the rest still publishes.
         files = self.run_real_generator(lambda url: 404 if "/u/" in url else 200, 200, profiles=0)
         self.assertNotIn(worker.OUTPUT + "sitemap_profiles.xml", files)
         self.assertNotIn(b"sitemap_profiles.xml", files[worker.OUTPUT + "sitemap.xml"])

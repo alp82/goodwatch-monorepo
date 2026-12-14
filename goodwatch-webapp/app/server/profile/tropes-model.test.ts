@@ -32,10 +32,7 @@ test("genre folding splits TV pairs and removes duplicates and TV-only genres", 
 	)
 })
 test("ranking scales its floor and handles empty and uniform ratings", () => {
-	assert.deepEqual(
-		[0, 149, 150, 399, 400, 800].map(leastTitles),
-		[3, 3, 6, 6, 10, 10],
-	)
+	assert.deepEqual([0, 149, 150, 399, 400, 800].map(leastTitles), [3, 3, 6, 6, 10, 10])
 	assert.equal(lovedZ(0, 0, 0.5), 0)
 	assert.equal(lovedZ(3, 3, 1), 0)
 	assert.equal(lovedZ(0, 3, 0), 0)
@@ -78,9 +75,7 @@ test("HTML conversion decodes once, retains spoiler text and removes scripts", (
 })
 test("excerpt inputs enforce bounds and deduplicate", () => {
 	assert.deepEqual(
-		excerptParams(
-			new URLSearchParams({ trope: " Name ", keys: "movie-1,movie-1,show-2" }),
-		),
+		excerptParams(new URLSearchParams({ trope: " Name ", keys: "movie-1,movie-1,show-2" })),
 		{ trope: "Name", keys: ["movie-1", "show-2"] },
 	)
 	for (const keys of [
@@ -91,25 +86,13 @@ test("excerpt inputs enforce bounds and deduplicate", () => {
 		"movie-1'",
 		Array(17).fill("movie-1").join(","),
 	])
-		assert.equal(
-			excerptParams(new URLSearchParams({ trope: "Name", keys })),
-			null,
-		)
+		assert.equal(excerptParams(new URLSearchParams({ trope: "Name", keys })), null)
 })
-test("visibility requires both taste and scores for every audience", () => {
+test("visibility requires taste for every audience; scores always show (Q97)", () => {
 	for (const viewer of ["owner", "member", "guest"] as const)
 		for (const taste of ["everyone", "members", "me"] as const)
-			for (const scores of ["everyone", "members", "me"] as const) {
-				const visible = (part: string) =>
-					viewer === "owner" ||
-					part === "everyone" ||
-					(viewer === "member" && part === "members")
-				assert.equal(
-					seesTropes({
-						viewer,
-						visibility: { ...DEFAULT_VISIBILITY, taste, scores },
-					}),
-					visible(taste) && visible(scores),
-				)
-			}
+			assert.equal(
+				seesTropes({ viewer, visibility: { ...DEFAULT_VISIBILITY, taste } }),
+				viewer === "owner" || taste === "everyone" || (viewer === "member" && taste === "members"),
+			)
 })

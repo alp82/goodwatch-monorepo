@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { DEFAULT_VISIBILITY, setOptOut } from "../../domain/profile.ts"
+import { DEFAULT_VISIBILITY, parseVisibility, setOptOut } from "../../domain/profile.ts"
 import {
 	type RecapData,
 	type RecapInput,
@@ -277,8 +277,9 @@ test("opted-out members see their own recap but can't share it; others never see
 })
 
 test("visitors see only the parts the member shares with them, and never the Share button", () => {
-	const members = { ...DEFAULT_VISIBILITY, scores: "members" as const }
-	assert.equal(recapFor(data(), { viewer: "guest", visibility: members, twinVisible: true }), null)
+	// A saved Scores audience is ignored (Q97): guests and members both open the recap.
+	const members = parseVisibility({ scores: "members" })
+	assert.ok(recapFor(data(), { viewer: "guest", visibility: members, twinVisible: true }))
 	const member = recapFor(data(), { viewer: "member", visibility: members, twinVisible: true })
 	assert.ok(member)
 	assert.equal(member?.canShare, false)
@@ -295,15 +296,6 @@ test("visitors see only the parts the member shares with them, and never the Sha
 	assert.ok(!kinds.includes("people"))
 	const titles = guest?.cards.find((c) => c.kind === "titles")
 	assert.equal(titles?.kind === "titles" && titles.minutes, null)
-	// Scores hidden from members: no recap for them, even when other parts are shared.
-	assert.equal(
-		recapFor(data(), {
-			viewer: "member",
-			visibility: { ...DEFAULT_VISIBILITY, scores: "me" },
-			twinVisible: true,
-		}),
-		null,
-	)
 })
 
 test("the solo invitation card is the owner's alone", () => {
@@ -330,12 +322,12 @@ test("a year with nothing scored has no cards", () => {
 	)
 })
 
-test("only the owner, or a visitor the scores part reaches without an opt-out, may open a recap at all", () => {
+test("only the owner, or a visitor of a member who didn't opt out, may open a recap at all", () => {
 	const out = setOptOut(DEFAULT_VISIBILITY, true)
-	const members = { ...DEFAULT_VISIBILITY, scores: "members" as const }
+	const members = parseVisibility({ scores: "members" })
 	assert.equal(recapReadable("owner", out), true)
 	assert.equal(recapReadable("member", out), false)
-	assert.equal(recapReadable("guest", members), false)
+	assert.equal(recapReadable("guest", members), true, "a saved Scores audience is ignored (Q97)")
 	assert.equal(recapReadable("member", members), true)
 	assert.equal(recapReadable("guest", DEFAULT_VISIBILITY), true)
 })
@@ -368,8 +360,12 @@ test("Share your year shows only when a signed-out visitor could open the recap,
 	const share = (visibility: typeof DEFAULT_VISIBILITY) =>
 		recapFor(data(), { viewer: "owner", visibility, twinVisible: false })?.canShare
 	assert.equal(share(DEFAULT_VISIBILITY), true)
-	assert.equal(share({ ...DEFAULT_VISIBILITY, scores: "members" }), false)
-	assert.equal(share({ ...DEFAULT_VISIBILITY, scores: "me" }), false)
+	assert.equal(
+		share(parseVisibility({ scores: "me" })),
+		true,
+		"a saved Scores audience is ignored (Q97)",
+	)
+	assert.equal(share({ ...DEFAULT_VISIBILITY, seen: "members" }), true)
 	assert.equal(share(setOptOut(DEFAULT_VISIBILITY, true)), false)
 	assert.equal(
 		recapFor(data(), { viewer: "member", visibility: DEFAULT_VISIBILITY, twinVisible: false })

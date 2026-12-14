@@ -1,5 +1,4 @@
 import { followStateOf } from "~/domain/community"
-import { canSee } from "~/domain/profile"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { getProfileByUserId } from "~/server/share-lists/view.server"
@@ -35,7 +34,7 @@ export async function loadFollows(viewer: string | null, handle: string, params:
 			const settings = await getProfileSettings(id)
 			const [avatar, match] = await Promise.all([
 				resolveAvatar(id, profile.handle, settings.avatar, settings.providerPhoto),
-				canSee(settings.visibility, "scores", "member") ? getMemberMatch(viewer, id) : null,
+				getMemberMatch(viewer, id),
 			])
 			return {
 				handle: profile.handle,

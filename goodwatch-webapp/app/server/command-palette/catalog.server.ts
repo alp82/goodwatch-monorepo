@@ -3,7 +3,6 @@ import { createHash } from "node:crypto"
 // Whole palette catalog snapshots, refreshed serially in the background; requests only read memory.
 // Spec: docs/implementation/grouped-search-panel.md
 import { BRANDS } from "~/domain/new-on-services"
-import { parseVisibility } from "~/domain/profile"
 import { asMediaKey, parseAvatarChoice } from "~/domain/profile-settings"
 import { searchStatement } from "~/server/combined-search/catalog.server"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
@@ -149,7 +148,7 @@ const loaders = {
 				"SELECT user_id, handle, created_at FROM user_profile WHERE handle IS NOT NULL AND deleted_at IS NULL LIMIT 100000",
 			),
 			await backgroundRows<[string, string, string]>(
-				"SELECT user_id, key, value FROM user_setting WHERE key IN ('profile_visibility', 'profile_public_notice_seen', 'profile_avatar', 'profile_provider_photo') LIMIT 500000",
+				"SELECT user_id, key, value FROM user_setting WHERE key IN ('profile_public_notice_seen', 'profile_avatar', 'profile_provider_photo') LIMIT 500000",
 			),
 			await backgroundRows<[string, number]>(
 				"SELECT user_id, count(*) FROM user_score WHERE user_id IN (SELECT user_id FROM user_profile WHERE handle IS NOT NULL) AND score IS NOT NULL GROUP BY user_id LIMIT 100000",
@@ -171,7 +170,6 @@ const loaders = {
 			// Exactly the guest-search eligibility from profile/page.server.ts readProfileShell (shell.indexable).
 			if (
 				!publicProfileSearchable(
-					parseVisibility(json(stored.profile_visibility)),
 					counts.get(id) ?? 0,
 					created == null ? null : new Date(created).toISOString(),
 					stored.profile_public_notice_seen === "yes",

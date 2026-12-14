@@ -15,19 +15,32 @@ const shell = (): ProfileShell => ({
 	bio: "A public profile",
 	links: [],
 	since: null,
-	counts: { seen: 30, seenMovies: 20, rated: 30, wishlist: 5, lists: 1, hours: 10, episodes: 2, average: 7 },
+	counts: {
+		seen: 30,
+		seenMovies: 20,
+		rated: 30,
+		wishlist: 5,
+		lists: 1,
+		hours: 10,
+		episodes: 2,
+		average: 7,
+	},
 	spread: [],
 	indexable: true,
 	dismissedImports: [],
 })
 const robots = (profile: ProfileShell, tab: ProfileTab) =>
-	profileMeta(profile, tab).filter((tag) => "name" in tag && tag.name === "robots")
-		.map((tag) => "content" in tag ? tag.content : undefined)
+	profileMeta(profile, tab)
+		.filter((tag) => "name" in tag && tag.name === "robots")
+		.map((tag) => ("content" in tag ? tag.content : undefined))
 
 const parts: [ProfileTab, ProfilePart[]][] = [
-	["seen", ["seen"]], ["scores", ["scores"]], ["wishlist", ["wishlist"]],
-	["shows", ["shows"]], ["lists", ["lists"]], ["stats", ["taste"]],
-	["tropes", ["taste", "scores"]],
+	["seen", ["seen"]],
+	["wishlist", ["wishlist"]],
+	["shows", ["shows"]],
+	["lists", ["lists"]],
+	["stats", ["taste"]],
+	["tropes", ["taste"]],
 ]
 
 test("restricted profile tabs stay out of search for every viewer", () => {
@@ -38,7 +51,11 @@ test("restricted profile tabs stay out of search for every viewer", () => {
 					const profile = shell()
 					profile.viewer = viewer
 					profile.visibility[part] = audience
-					assert.deepEqual(robots(profile, tab), ["noindex, nofollow"], `${tab}: ${part}/${audience}/${viewer}`)
+					assert.deepEqual(
+						robots(profile, tab),
+						["noindex, nofollow"],
+						`${tab}: ${part}/${audience}/${viewer}`,
+					)
 				}
 })
 

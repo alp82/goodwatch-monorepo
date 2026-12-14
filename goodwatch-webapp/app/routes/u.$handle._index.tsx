@@ -71,7 +71,6 @@ const load = async ({ request, params }: LoaderFunctionArgs) => {
 		taste
 			? orNull(
 					getProfilePortrait(ownerId, tab, {
-						scores: seesPart(shell, "scores"),
 						summary: true,
 						request,
 					}),
@@ -89,9 +88,7 @@ const load = async ({ request, params }: LoaderFunctionArgs) => {
 	])
 	const built =
 		fingerprint && sides && everyone
-			? statsTastePayload(
-					buildProfileTaste(fingerprint, sides, everyone, seesPart(shell, "scores")),
-				)
+			? statsTastePayload(buildProfileTaste(fingerprint, sides, everyone))
 			: null
 	return json<Data>(
 		{

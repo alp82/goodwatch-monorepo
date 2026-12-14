@@ -292,7 +292,7 @@ test("visible descriptions authorize owner target IDs, bound reads, refresh vers
 		(
 			await loader.loadProfileTropeDescriptions(
 				"owner",
-				{ ...shell, visibility: { ...DEFAULT_VISIBILITY, scores: "me" } },
+				{ ...shell, visibility: { ...DEFAULT_VISIBILITY, taste: "me" } },
 				[target],
 			)
 		).entries,

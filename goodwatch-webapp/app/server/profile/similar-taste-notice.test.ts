@@ -44,7 +44,7 @@ const result = await build({
  return {rowcount:1}
  }
  export const pruneProviderAvatars=async()=>{}
- export const DEFAULT_PROFILE_SETTINGS={}, IMPORT_CTA_KEYS={},LINK_SERVICES=[],parseVisibility=null,LINK_RULES={},parseAvatarChoice=null,forgetOgCard=null,resetPageCache=null,getCachedProfileByUserId=null,resetProfileViews=null,getUserSettings=null,readProviderAvatar=null,profileCardPaths=null
+ export const DEFAULT_PROFILE_SETTINGS={}, IMPORT_CTA_KEYS={},LINK_SERVICES=[],parseVisibility=null,owedScoresNotice=null,visibilityToStore=(v)=>v,LINK_RULES={},parseAvatarChoice=null,forgetOgCard=null,resetPageCache=null,getCachedProfileByUserId=null,resetProfileViews=null,getUserSettings=async()=>stored,readProviderAvatar=null,profileCardPaths=null
  `,
 				}))
 			},

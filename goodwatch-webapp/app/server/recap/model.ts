@@ -440,11 +440,12 @@ export interface RecapAccess {
 }
 
 /**
- * Whether a viewer may open a member's recap at all: the owner always, opted out or not; others need the scores part and
- * no opt-out. Checked before anything is counted or stored, so a visitor who can't see it never freezes it.
+ * Whether a viewer may open a member's recap at all: the owner always, opted out or not; others need no opt-out (scores
+ * show wherever the profile does, Q97). Checked before anything is counted or stored, so a visitor who can't see it
+ * never freezes it.
  */
 export function recapReadable(viewer: ProfileViewer, visibility: ProfileVisibility) {
-	return viewer === "owner" || (!isOptedOut(visibility) && canSee(visibility, "scores", viewer))
+	return viewer === "owner" || !isOptedOut(visibility)
 }
 
 /**
@@ -496,9 +497,10 @@ export function recapFor(
 	const canShare = owner && recapReadable("guest", visibility)
 	if (!data.scored) return { cards: [], canShare: false }
 	const hours = see("hours")
-	const fact = <K extends FactKind>(kind: K, part: Parameters<typeof canSee>[1] = "scores") => {
+	// Facts from scores show to everyone who opens the recap; the others need their part.
+	const fact = <K extends FactKind>(kind: K, part?: Parameters<typeof canSee>[1]) => {
 		const value = data[kind]
-		return value != null && see(part) ? ({ kind, fact: value } as FactCard) : null
+		return value != null && (!part || see(part)) ? ({ kind, fact: value } as FactCard) : null
 	}
 	const titles: RecapCard = {
 		kind: "titles",
@@ -515,19 +517,18 @@ export function recapFor(
 		return { cards: cards.filter((c): c is RecapCard => !!c), canShare }
 	}
 	// The member's country is their own (a public view drops it): others get the most visited beyond the US alone.
-	const passport: RecapCard | null =
-		data.passport && see("scores")
-			? {
-					kind: "passport",
-					fact: owner
-						? data.passport
-						: {
-								...data.passport,
-								home: null,
-								abroad: data.passport.stamps.find((s) => s.code !== "US") ?? null,
-							},
-				}
-			: null
+	const passport: RecapCard | null = data.passport
+		? {
+				kind: "passport",
+				fact: owner
+					? data.passport
+					: {
+							...data.passport,
+							home: null,
+							abroad: data.passport.stamps.find((s) => s.code !== "US") ?? null,
+						},
+			}
+		: null
 	const people = data.people
 	// The story: how much, when, what kind, from where and when, how you score, what surprised you, how you watch, who
 	// with, what you earned, and your best.

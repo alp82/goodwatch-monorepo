@@ -151,23 +151,11 @@ test("pool retains baseline titles, aligns indexes, deduplicates tropes, coalesc
 	assert.ok(cached)
 	assert.equal("seen" in cached, false)
 	assert.equal(
-		(
-			await f.loadProfileTropes(
-				"owner",
-				{ ...f.shell, viewer: "owner" },
-				"owner",
-			)
-		)?.seen.length,
+		(await f.loadProfileTropes("owner", { ...f.shell, viewer: "owner" }, "owner"))?.seen.length,
 		6,
 	)
 	assert.deepEqual(
-		(
-			await f.loadProfileTropes(
-				"owner",
-				{ ...f.shell, viewer: "member" },
-				"viewer",
-			)
-		)?.seen,
+		(await f.loadProfileTropes("owner", { ...f.shell, viewer: "member" }, "viewer"))?.seen,
 		["movie-1", "show-2"],
 	)
 	assert.equal(f.calls.length, 4)
@@ -176,13 +164,10 @@ test("hidden parts perform no reads", async () => {
 	const f = fixture()
 	const shell = {
 		viewer: "guest" as const,
-		visibility: { ...DEFAULT_VISIBILITY, scores: "me" as const },
+		visibility: { ...DEFAULT_VISIBILITY, taste: "me" as const },
 	}
 	assert.equal(await f.loadProfileTropes("owner", shell), null)
-	assert.deepEqual(
-		await f.loadProfileTropeExcerpts("owner", shell, "Common", ["movie-1"]),
-		[],
-	)
+	assert.deepEqual(await f.loadProfileTropeExcerpts("owner", shell, "Common", ["movie-1"]), [])
 	assert.equal(f.calls.length, 0)
 	assert.equal(f.users.length, 0)
 })
@@ -203,18 +188,10 @@ test("excerpts restrict keys to this profile and trope but permit guest reveals"
 		],
 	)
 	const calls = f.calls.length
-	assert.deepEqual(
-		await f.loadProfileTropeExcerpts("owner", f.shell, "Unknown", ["movie-1"]),
-		[],
-	)
+	assert.deepEqual(await f.loadProfileTropeExcerpts("owner", f.shell, "Unknown", ["movie-1"]), [])
 	assert.equal(f.calls.length, calls)
 	await assert.rejects(
-		f.loadProfileTropeExcerpts(
-			"owner",
-			f.shell,
-			"Common",
-			Array(17).fill("movie-1"),
-		),
+		f.loadProfileTropeExcerpts("owner", f.shell, "Common", Array(17).fill("movie-1")),
 		RangeError,
 	)
 })
@@ -224,29 +201,17 @@ test("800 titles with 450 tropes page through lengths without name cross product
 	assert.equal(pool?.pool.length, 800)
 	assert.equal(pool?.tropes.length, 450)
 	assert.ok(
-		pool?.pool.every(
-			(t) =>
-				t.r.length === 450 && t.d.length === 450 && t.d.every((d) => d > 0),
-		),
+		pool?.pool.every((t) => t.r.length === 450 && t.d.length === 450 && t.d.every((d) => d > 0)),
 	)
 	const lengths = f.calls.filter((c) => c.sql.includes("AS length"))
 	// 180,000 rows per media type, including the final empty page.
 	assert.equal(lengths.length, 38)
 	assert.equal(f.calls.length, 40)
-	assert.ok(
-		f.calls.every((c) => !c.sql.includes("SELECT media_tmdb_id, content")),
-	)
-	assert.ok(
-		lengths.every(
-			(c) => c.params.length === 401 && !c.sql.includes("AND name"),
-		),
-	)
+	assert.ok(f.calls.every((c) => !c.sql.includes("SELECT media_tmdb_id, content")))
+	assert.ok(lengths.every((c) => c.params.length === 401 && !c.sql.includes("AND name")))
 	assert.ok(lengths.every((c) => c.sql.includes("LIMIT 10000 OFFSET")))
 	assert.ok(
-		lengths.every(
-			(c) =>
-				c.sql.includes("content_length") && !c.sql.includes("regexp_replace"),
-		),
+		lengths.every((c) => c.sql.includes("content_length") && !c.sql.includes("regexp_replace")),
 	)
 })
 test("lengths discard names that do not qualify", async () => {
@@ -260,18 +225,13 @@ test("duplicate excerpt rows cannot truncate other requested titles", async () =
 	const f = fixture(6, 0, 10_001)
 	await f.refreshProfileTropes("owner")
 	assert.deepEqual(
-		await f.loadProfileTropeExcerpts("owner", f.shell, "Common", [
-			"movie-3",
-			"movie-1",
-		]),
+		await f.loadProfileTropeExcerpts("owner", f.shell, "Common", ["movie-3", "movie-1"]),
 		[
 			{ key: "movie-3", text: "Secret 3 & more." },
 			{ key: "movie-1", text: "Secret 1 & more." },
 		],
 	)
-	const excerpts = f.calls.filter((c) =>
-		c.sql.includes("SELECT media_tmdb_id, name, content"),
-	)
+	const excerpts = f.calls.filter((c) => c.sql.includes("SELECT media_tmdb_id, name, content"))
 	assert.equal(excerpts.length, 3)
 	assert.ok(excerpts.every((c) => c.sql.includes("LIMIT 10000 OFFSET")))
 })
@@ -285,17 +245,10 @@ test("empty libraries have finite bounds and no catalog reads", async () => {
 
 test("a cold page starts a build without waiting and the next read gets the snapshot", async () => {
 	const f = fixture()
-	assert.equal(
-		await f.loadProfileTropes("owner", f.shell, null, { wait: false }),
-		null,
-	)
+	assert.equal(await f.loadProfileTropes("owner", f.shell, null, { wait: false }), null)
 	const built = await f.refreshProfileTropes("owner")
 	assert.equal(built.pool.length, 6)
-	assert.equal(
-		(await f.loadProfileTropes("owner", f.shell, null, { wait: false }))?.pool
-			.length,
-		6,
-	)
+	assert.equal((await f.loadProfileTropes("owner", f.shell, null, { wait: false }))?.pool.length, 6)
 })
 
 test("stale snapshots are returned while a single background refresh runs", async () => {
@@ -392,10 +345,7 @@ test("catalog additions replace legacy descriptions on warmed pools without a re
 	})
 	const first = (await loader.loadProfileTropes("owner", f.shell))!
 	assert.equal(first.descriptions.Common, "Database description.")
-	assert.equal(
-		first.urls.Common,
-		"https://tvtropes.org/pmwiki/pmwiki.php/Main/Common",
-	)
+	assert.equal(first.urls.Common, "https://tvtropes.org/pmwiki/pmwiki.php/Main/Common")
 	text = "Updated in the catalog."
 	const second = (await loader.loadProfileTropes("owner", f.shell))!
 	assert.equal(second.descriptions.Common, text)

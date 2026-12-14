@@ -466,9 +466,8 @@ are visible wherever their profile is. This is its own slice (TK10) because it r
 
 - `PROFILE_PARTS` (`domain/profile.ts:8-18`) drops `scores`; Who sees what (`ui/profile/edit/EditProfile.tsx:50`) loses
   the row. A saved `scores` value in `profile_visibility` is ignored on read (`parseVisibility`, `domain/profile.ts:95-103`)
-  and dropped on the next save. Members who had chosen "Only me" or "Members" for Scores (12 members ever changed any
-  part) get one line on their own profile: "Scores are now always visible on profiles." with **Edit privacy** for the
-  other parts.
+  and dropped on the next save. The change is silent: no notice to the members who had narrowed Scores (5 members, all
+  "Only me", every one of them also keeping their other parts to themselves; owner, #852).
 - The opt-out preset (`OPT_OUT_PARTS`, `domain/profile.ts:39-46`) becomes Wishlist, Seen and Shows; its switch reads
   **Hide Wishlist, Seen and Shows**.
 - Every reader of the Scores part, from `rg '"scores"'` over `goodwatch-webapp/app`, treats it as visible:
@@ -492,6 +491,12 @@ are visible wherever their profile is. This is its own slice (TK10) because it r
   rules and glossary) and the [badges spec](../community-badges/README.md) (Leaderboards, Privacy and opt-out), and adds
   a line to `CONTEXT.md`'s Public profile entry.
 - Tests: a member with a saved Scores "Only me" shows scores on every surface above; the opt-out leaves Scores alone.
+
+**As built.** `ProfilePart` has no `scores`: readers drop their Scores checks, boards of scores (Reviews, Good calls,
+Hidden gems) carry `part: null`, and `parseVisibility` reads only the parts in Who sees what, so a stored `scores` value
+never counts, not even toward the Badges default (Q88). The sitemap script no longer reads `profile_visibility`. View
+helpers that can still strip scores (`statsForViewer`, the portrait's `scores` option, `everyoneTakes`) are always
+asked for them.
 
 ## 12. Reviews and comments from imports (Q96)
 

@@ -1,5 +1,5 @@
 import { query } from "~/utils/crate"
-import { isOptedOut, sharesWithMembers } from "~/domain/profile"
+import { isOptedOut } from "~/domain/profile"
 import { hiddenFrom } from "~/server/community/block.server"
 import { getMemberMatch } from "~/server/taste/member-match.server"
 import { getProfileSettings } from "~/server/profile/settings.server"
@@ -68,10 +68,7 @@ async function memberFacts(
 	)
 	const key = (e: Change) => e.type + ":" + e.id
 	const scores = new Set(actions.filter((e) => e.score && !e.watch).map(key)).size
-	const match =
-		v.source === "taste" && sharesWithMembers(visibility, "scores")
-			? await getMemberMatch(owner, id)
-			: null
+	const match = v.source === "taste" ? await getMemberMatch(owner, id) : null
 	const friends = follows.filter((f) => !hidden.has(f.friend))
 	const since = friends.find((f) => f.friend === owner)?.since
 	const anniversary = new Date(joined)

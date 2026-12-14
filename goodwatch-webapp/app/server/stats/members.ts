@@ -239,7 +239,8 @@ export function memberStats(
 		watchRows.filter((w) => w.type === type).reduce((a, w) => a + w.watches, 0)
 
 	// Scores.
-	const scores = agg.scoreRows.filter((s) => counts(s.userId, "scores"))
+	// Scores show wherever a profile does (Q97): every counted member's scores count.
+	const scores = agg.scoreRows
 	const spread = Array.from({ length: 10 }, () => 0)
 	for (const s of scores) if (s.score >= 1 && s.score <= 10) spread[Math.round(s.score) - 1]++
 	const total = scores.reduce((a, s) => a + s.score, 0)
@@ -301,7 +302,7 @@ export function memberStats(
 			g.members.add(s.userId)
 			genres.set(genre, g)
 		}
-		if (counts(s.userId, "scores") && s.year !== null && s.year >= 1920) {
+		if (s.year !== null && s.year >= 1920) {
 			const decade = Math.floor(s.year / 10) * 10
 			decades.set(decade, (decades.get(decade) ?? 0) + 1)
 		}
