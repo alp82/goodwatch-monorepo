@@ -183,7 +183,7 @@ function HeadToHead({
 
 function FollowingBoard({ board, view }: { board: Following[CategoryKey]; view: BoardView }) {
 	const when = RANGE_LABELS[view.range].toLowerCase()
-	const mine = board.rows.find((r) => r.you)
+
 	const others = board.rows.filter((r) => !r.you)
 	return (
 		<div className="flex flex-col gap-3">
@@ -199,7 +199,6 @@ function FollowingBoard({ board, view }: { board: Following[CategoryKey]; view: 
 			{!others.length && (
 				<p className="px-3 text-sm text-gray-400">Nobody you follow is on this board {when} yet.</p>
 			)}
-			{!mine && <p className="px-3 text-sm text-gray-400">You're not on this board {when} yet.</p>}
 		</div>
 	)
 }
@@ -287,10 +286,6 @@ export function Leaderboards({ ranges, signedIn, people, faces }: LeaderboardsPr
 						)}
 					</>
 				)}
-				<p className="text-sm text-gray-400">
-					{range === "month" ? `${current.title}. ` : ""}
-					{current.resets}
-				</p>
 			</section>
 		</Faces.Provider>
 	)
