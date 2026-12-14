@@ -4,6 +4,7 @@ import { watchPlaceOf } from "./areas.ts"
 
 export type DestinationKey =
 	| "home"
+	| "community"
 	// Watch's three tabs: Up next (shows), Ready to watch (movies), Recommendations (For you).
 	| "upNext"
 	| "ready"
@@ -34,6 +35,7 @@ const PREFIXES: [string, DestinationKey][] = [
 	["/movies", "movies"],
 	["/shows", "shows"],
 	["/people", "people"],
+	["/community", "community"],
 	["/map", "explorer"],
 	["/taste", "taste"],
 ]
@@ -53,8 +55,7 @@ export function currentDestination(
 	if (watch === "for-you") return "forYou"
 	// Only the member's own page: /new/us/netflix and /new/us are public pages for a country.
 	if (pathname === "/new") return "new"
-	if (handle && under(pathname.toLowerCase(), `/u/${handle.toLowerCase()}`))
-		return "taste"
+	if (handle && under(pathname.toLowerCase(), `/u/${handle.toLowerCase()}`)) return "taste"
 	for (const [prefix, key] of PREFIXES) if (under(pathname, prefix)) return key
 	return null
 }

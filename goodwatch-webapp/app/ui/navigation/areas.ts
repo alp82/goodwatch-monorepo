@@ -1,4 +1,4 @@
-// The three areas of the site navigation (Watch · Explore · Profile): which area a page belongs to, each area's tabs, the
+// The four areas of the site navigation (Watch · Explore · Community · Profile): which area a page belongs to, each area's tabs, the
 // views under Watch's tabs and on Scores (drawn by SubNav.tsx), and PLACES, the account menu's rows, built from the
 // same Place lists as the Settings column (SETTINGS_COLUMN). Pure: the header, the dock, the area layouts and
 // the account menu read from here; AreaTabs.tsx draws the rows.
@@ -9,6 +9,7 @@
 // lit, since a guest has no profile of their own there.
 import {
 	ArrowDownTrayIcon,
+	HomeIcon,
 	BellIcon,
 	ArrowUpTrayIcon,
 	BookmarkIcon,
@@ -48,11 +49,13 @@ import {
 import {
 	GlobeAltIcon as GlobeAltSolid,
 	PlayIcon as PlaySolid,
+	UserGroupIcon as UserGroupSolid,
 	UserCircleIcon as UserCircleSolid,
 } from "@heroicons/react/24/solid"
 import { type ComponentType, type SVGProps, createElement } from "react"
 import {
 	type PathViewer,
+	COMMUNITY_PATHS,
 	RATE_FALLBACK_PATH,
 	SETTINGS_PATHS,
 	TASTE_FALLBACK_PATH,
@@ -68,7 +71,7 @@ export type NavIcon = ComponentType<SVGProps<SVGSVGElement>>
 // ---------------------------------------------------------------------------------------------------------
 // Areas
 
-export type AreaKey = "watch" | "explore" | "taste"
+export type AreaKey = "watch" | "explore" | "community" | "taste"
 
 export interface AreaDef {
 	key: AreaKey
@@ -80,7 +83,7 @@ export interface AreaDef {
 	iconOn: NavIcon
 }
 
-/** The three area keys, in order, for this viewer (Profile: the profile, or /taste without a handle). */
+/** The four area keys, in order, for this viewer (Profile: the profile, or /taste without a handle). */
 export function areaKeys(viewer: PathViewer): AreaDef[] {
 	return [
 		{
@@ -96,6 +99,13 @@ export function areaKeys(viewer: PathViewer): AreaDef[] {
 			href: "/all",
 			icon: GlobeAltIcon,
 			iconOn: GlobeAltSolid,
+		},
+		{
+			key: "community",
+			label: "Community",
+			href: COMMUNITY_PATHS.activity,
+			icon: UserGroupIcon,
+			iconOn: UserGroupSolid,
 		},
 		{
 			key: "taste",
@@ -130,6 +140,7 @@ const TASTE_PREFIXES = ["/u", "/settings", "/taste", "/lists"]
  * areas: home, title and person pages, Help and the apps pages.
  */
 export function areaOf(pathname: string): AreaKey | null {
+	if (under(pathname, COMMUNITY_PATHS.activity)) return "community"
 	if (under(pathname, WATCH_PREFIX)) return "watch"
 	if (EXPLORE_PREFIXES.some((p) => under(pathname, p))) return "explore"
 	if (TASTE_PREFIXES.some((p) => under(pathname, p))) return "taste"
@@ -296,6 +307,19 @@ const BROWSE_KINDS = ["/movies", "/shows", "/all"]
 const TOP_PATH = /^\/(?:movies|shows|all)\/top$/
 const isTop = (path: string) => TOP_PATH.test(path)
 const isBrowse = (path: string) => BROWSE_KINDS.some((k) => under(path, k)) && !isTop(path)
+
+const COMMUNITY_TABS = [
+	{ key: "activity", label: "Activity", icon: ClockIcon },
+	{ key: "leaderboards", label: "Leaderboards", icon: TrophyIcon },
+	{ key: "find", label: "Find members", icon: MagnifyingGlassIcon },
+] as const
+export function communityTabs(path: string): AreaTab[] {
+	return COMMUNITY_TABS.map((tab) => ({
+		...tab,
+		href: COMMUNITY_PATHS[tab.key],
+		here: path.replace(/\/$/, "") === COMMUNITY_PATHS[tab.key],
+	}))
+}
 
 const EXPLORE_TABS: {
 	key: ExploreTabKey
@@ -721,6 +745,7 @@ export const DATA_PLACES: Place[] = [
 	},
 ]
 
+export const MENU_START: Place = { id: "start", label: "Start", icon: HomeIcon, href: "/" }
 /** The account menu's Watch group: the Watch pages, then what just arrived on the member's services. */
 export const MENU_WATCH: Place[] = [
 	{

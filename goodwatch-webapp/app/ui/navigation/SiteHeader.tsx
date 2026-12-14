@@ -1,4 +1,4 @@
-// The site header. Desktop: the wordmark, the three area keys (Watch · Explore · Profile, which wears the member's
+// The site header. Desktop: the wordmark, the four area keys (Watch · Explore · Community · Profile, which wears the member's
 // avatar), the search field in the middle, and the Menu button that opens the account menu (Sign in and Sign up for
 // guests). Phones: the page's own bar (PhoneBar.tsx: area label, title, the area's pages in a sheet, search); the area
 // keys and the menu's G live in the dock.
@@ -25,7 +25,7 @@ export interface AreaKeyView extends AreaDef {
 	fresh?: SignalWords | null
 }
 
-/** The three area keys for this viewer and page, with the lit one and their marks. Shared with the dock. */
+/** The four area keys for this viewer and page, with the lit one and their marks. Shared with the dock. */
 export function useAreaKeys(): AreaKeyView[] {
 	const viewer = usePathViewer()
 	const { pathname } = useLocation()
@@ -50,7 +50,7 @@ function Wordmark({ fontSize }: { fontSize: number }) {
 	)
 }
 
-/** The three area keys in one segmented track, equal weight. */
+/** The four area keys in one segmented track, equal weight. */
 function AreaKeys({ areas }: { areas: AreaKeyView[] }) {
 	return (
 		<nav

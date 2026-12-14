@@ -42,3 +42,9 @@ test("a search goes to Discover's search", () => {
 	assert.equal(searchHref("  heat "), "/discover?q=heat")
 	assert.equal(searchHref(""), "/discover")
 })
+
+test("Community covers each tab", () => {
+	for (const path of ["/community", "/community/find", "/community/leaderboards"])
+		assert.equal(currentDestination(path), "community")
+	assert.equal(currentDestination("/community-other"), null)
+})

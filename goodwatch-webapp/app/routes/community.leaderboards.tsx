@@ -1,4 +1,3 @@
-// Leaderboards (#824, #825) until the Community page exists and places the section itself.
 import { type LoaderFunctionArgs, type MetaFunction, json } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
 import { loadLeaderboards } from "~/server/leaderboards/page.server"

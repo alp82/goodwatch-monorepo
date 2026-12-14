@@ -19,6 +19,7 @@ import {
 	type AreaTab,
 	SETTINGS_COLUMN,
 	areaOf,
+	communityTabs,
 	exploreTabs,
 	placeHere,
 	tasteRow,
@@ -153,6 +154,7 @@ export function areaTabsOf(
 	viewer: PathViewer,
 ): { label: string; tabs: AreaTab[] } | null {
 	if (area === "watch") return { label: "Watch", tabs: [...watchTabsFor(path), seenTab(path)] }
+	if (area === "community") return { label: "Community", tabs: communityTabs(path) }
 	if (area === "explore") return { label: "Explore", tabs: exploreTabs(path) }
 	if (area === "taste") {
 		const row = tasteRow({ pathname: path, search, viewer })

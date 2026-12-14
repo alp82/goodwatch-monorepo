@@ -1,7 +1,6 @@
-// Leaderboards as one self-contained section (#824): the Community page places it; for now its own page shows it.
 // One category set, a date range that keeps the boards moving (opens on This month), and never how many titles
 // someone scored. Each board is a podium (Podium.tsx); one person followed is a head-to-head.
-import { Link } from "@remix-run/react"
+import { CommunitySignIn } from "~/ui/community/CommunitySignIn"
 import { type ReactNode, useState } from "react"
 import {
 	type Board,
@@ -19,7 +18,7 @@ import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { PageTitle } from "~/ui/heading"
 import { Segmented } from "~/ui/selection/Segmented"
 import { CategoryIcon, hueOf } from "./marks"
-import { type BoardView, Face, Faces, PodiumBoard, PodiumStage, ordinal } from "./Podium"
+import { type BoardView, Face, Faces, PodiumBoard, PodiumStage } from "./Podium"
 
 export function Quiet({ children }: { children: ReactNode }) {
 	return (
@@ -71,24 +70,16 @@ function Suggestions({ board, view }: { board: Board; view: BoardView }) {
 	const top = board.state === "ok" ? board.rows.filter((r) => !r.you && r.handle).slice(0, 3) : []
 	return (
 		<Quiet>
-			<p>You don't follow anyone yet, so this board would only have you on it.</p>
 			{top.length ? (
-				<>
-					<p className="mt-1 text-gray-400">
-						Here's who leads Everyone: follow one and they show up here.
-					</p>
-					<div className="mt-6">
-						<PodiumStage
-							rows={top}
-							view={{ ...view, marks: null }}
-							action={(r) => <FollowButton handle={r.handle ?? ""} state="none" size="sm" />}
-						/>
-					</div>
-				</>
+				<div className="mt-6">
+					<PodiumStage
+						rows={top}
+						view={{ ...view, marks: null }}
+						action={(r) => <FollowButton handle={r.handle ?? ""} state="none" size="sm" />}
+					/>
+				</div>
 			) : (
-				<p className="mt-1 text-gray-400">
-					Follow members from their profiles, or from Similar taste on your Taste page.
-				</p>
+				<p>No people followed.</p>
 			)}
 		</Quiet>
 	)
@@ -190,38 +181,6 @@ function HeadToHead({
 	)
 }
 
-/** Where you stand among people you follow: the two categories where you place best, in one sentence. */
-function Standing({
-	following,
-	people,
-	title,
-}: {
-	following: Following
-	people: number
-	title: string
-}) {
-	const places = CATEGORIES.map((c) => ({
-		c,
-		rank: following[c.key].rows.find((r) => r.you)?.rank,
-	}))
-		.filter((p): p is { c: (typeof CATEGORIES)[number]; rank: number } => p.rank != null)
-		.sort((a, b) => a.rank - b.rank)
-		.slice(0, 2)
-	if (!places.length) return null
-	return (
-		<p className="text-lg text-gray-200">
-			{title}, among the {people} people you follow, you're{" "}
-			{places.map((p, i) => (
-				<span key={p.c.key}>
-					{i > 0 && " and "}
-					<b className="text-white">{ordinal(p.rank)}</b> at {p.c.tab.toLowerCase()}
-				</span>
-			))}
-			.
-		</p>
-	)
-}
-
 function FollowingBoard({ board, view }: { board: Following[CategoryKey]; view: BoardView }) {
 	const when = RANGE_LABELS[view.range].toLowerCase()
 	const mine = board.rows.find((r) => r.you)
@@ -274,10 +233,6 @@ export function Leaderboards({ ranges, signedIn, people, faces }: LeaderboardsPr
 					<PageTitle id="leaderboards" className="text-3xl text-white sm:text-4xl">
 						Leaderboards
 					</PageTitle>
-					<p className="mt-1 text-sm text-gray-400">
-						Reviews, helpful reactions, good calls, share lists, shows seen through and hidden gems.
-						Never how many titles someone scored.
-					</p>
 				</div>
 				<div className="flex flex-wrap items-center gap-3">
 					<Segmented<Range>
@@ -286,7 +241,7 @@ export function Leaderboards({ ranges, signedIn, people, faces }: LeaderboardsPr
 						onChange={setRange}
 						options={RANGES.map((key) => ({ key, label: RANGE_LABELS[key] }))}
 					/>
-					{signedIn && (
+					{signedIn ? (
 						<Segmented<Scope>
 							label="Whose board"
 							size="sm"
@@ -297,11 +252,10 @@ export function Leaderboards({ ranges, signedIn, people, faces }: LeaderboardsPr
 								{ key: "everyone", label: "Everyone" },
 							]}
 						/>
+					) : (
+						<CommunitySignIn />
 					)}
 				</div>
-				{following && people.length > 1 && (
-					<Standing following={following} people={people.length} title={current.title} />
-				)}
 				{following && people.length === 1 ? (
 					<HeadToHead them={people[0]} following={following} range={range} />
 				) : (
@@ -314,12 +268,6 @@ export function Leaderboards({ ranges, signedIn, people, faces }: LeaderboardsPr
 								onChange={(key) => setCatKey(key as CategoryKey)}
 								tabs={CATEGORIES.map((c) => ({ key: c.key, label: c.tab }))}
 							/>
-							<p className="flex items-center gap-2 text-sm text-gray-400">
-								<span style={{ color: hueOf(cat.key)[0] }}>
-									<CategoryIcon cat={cat.key} />
-								</span>
-								{cat.line}
-							</p>
 						</div>
 						{following && !people.length ? (
 							<Suggestions board={current.everyone[cat.key]} view={view(null)} />
@@ -342,22 +290,6 @@ export function Leaderboards({ ranges, signedIn, people, faces }: LeaderboardsPr
 				<p className="text-sm text-gray-400">
 					{range === "month" ? `${current.title}. ` : ""}
 					{current.resets}
-					{scope === "everyone" &&
-						current.active != null &&
-						` ${current.active} members were active ${RANGE_LABELS[range].toLowerCase()}.`}{" "}
-					Members who keep a part to themselves don't appear on its board.
-					{!signedIn && (
-						<>
-							{" "}
-							<Link
-								to="/sign-in?redirectTo=%2Fcommunity%2Fleaderboards"
-								className="text-amber-300 hover:underline"
-							>
-								Sign in
-							</Link>{" "}
-							to compare with the people you follow.
-						</>
-					)}
 				</p>
 			</section>
 		</Faces.Provider>

@@ -59,6 +59,7 @@ import type { ComponentType, SVGProps } from "react"
 import {
 	EXPORT_PATH,
 	GUEST,
+	COMMUNITY_PATHS,
 	INBOX_PATH,
 	SETTINGS_PATHS,
 	NOT_INTERESTED_PATH,
@@ -235,6 +236,10 @@ function browsePages(): PalettePage[] {
  */
 const PAGES: Entry[] = [
 	// The main places (destinations.ts).
+	page("community", "Community", COMMUNITY_PATHS.activity, UserGroupIcon, {
+		destination: "community",
+		words: ["activity", "leaderboards", "find members"],
+	}),
 	page("home", "Home", "/", HomeIcon, {
 		destination: "home",
 		words: ["start", "front page", "landing"],

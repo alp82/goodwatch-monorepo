@@ -74,3 +74,27 @@ test("search, detail, settings and plain pages", () => {
 	assert.equal(bar("/for-you").kind, "page")
 	assert.equal(bar("/").kind, "home")
 })
+
+test("Community names the active tab and offers all three pages to guests and members", () => {
+	const labels = ["Activity", "Leaderboards", "Find members"]
+	for (const viewer of [me, GUEST]) {
+		for (const [i, path] of [
+			"/community",
+			"/community/leaderboards",
+			"/community/find/",
+		].entries()) {
+			const page = bar(path, viewer)
+			assert.equal(page.area, "community")
+			assert.equal(page.eyebrow, "Community")
+			assert.equal(page.title, labels[i])
+			assert.deepEqual(
+				page.siblings.map((t) => t.label),
+				labels,
+			)
+			assert.deepEqual(
+				page.siblings.filter((t) => t.here).map((t) => t.label),
+				[labels[i]],
+			)
+		}
+	}
+})

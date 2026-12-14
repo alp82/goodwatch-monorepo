@@ -79,17 +79,18 @@ test("areaKeys: Taste leads to the profile, or /taste without a handle", () => {
 		[
 			["watch", "/watch/shows"],
 			["explore", "/all"],
+			["community", "/community"],
 			["taste", "/u/ana"],
 		],
 	)
-	assert.equal(areaKeys(NO_HANDLE)[2].href, "/taste")
-	assert.equal(areaKeys(GUEST)[2].href, "/taste")
+	assert.equal(areaKeys(NO_HANDLE)[3].href, "/taste")
+	assert.equal(areaKeys(GUEST)[3].href, "/taste")
 })
 
-test("the third key says Profile, and every tab of every area has an icon", () => {
+test("the fourth key says Profile, and every tab of every area has an icon", () => {
 	assert.deepEqual(
 		areaKeys(ANA).map((a) => a.label),
-		["Watch", "Explore", "Profile"],
+		["Watch", "Explore", "Community", "Profile"],
 	)
 	const rows = [
 		watchTabs("/watch/shows"),

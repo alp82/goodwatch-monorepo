@@ -1,12 +1,10 @@
-// The phone dock (below the large breakpoint): Home and Watch on the left, Explore and Profile on the right.
+// The phone dock (below the large breakpoint): Community and Watch on the left, Explore and Profile on the right.
 // The GoodWatch G is raised over the middle and opens the menu (the account menu for
 // members; search, the main pages and Sign in for guests). The area keys don't navigate: each opens the sheet of its
 // area's pages (PhoneBar.tsx draws it). For two pages after a person left the living room through its TV, the TV
 // button shows in a row above the keys. The dock's height is published as --nav-dock-height so full-screen pages
 // such as Explorer can keep clear of it.
-import { HomeIcon } from "@heroicons/react/24/outline"
-import { HomeIcon as HomeSolid } from "@heroicons/react/24/solid"
-import { Link, useLocation } from "@remix-run/react"
+import { Link } from "@remix-run/react"
 import { type ReactNode, useEffect, useRef } from "react"
 import { DockMenuKey, ProfileKeyIcon } from "~/ui/account/AccountKey"
 import { TvBackDockKey, useTvWayBack } from "~/ui/living-room/TvWayBackHost"
@@ -37,7 +35,7 @@ function DockAreaKey({ area }: { area: AreaKeyView }) {
 				event.preventDefault()
 				navigation.openSheet(area.key)
 			}}
-			className={`dock-area ${area.on ? NAV_PILL : "text-gray-400 active:bg-white/[0.06]"}`}
+			className={`dock-area text-[clamp(9px,3vw,11.5px)]! tracking-[-0.01em] ${area.on ? NAV_PILL : "text-gray-400 active:bg-white/[0.06]"}`}
 		>
 			<span className="relative">
 				{profile ? (
@@ -52,32 +50,23 @@ function DockAreaKey({ area }: { area: AreaKeyView }) {
 	)
 }
 
-/** Home · Watch · (the G's column) · Explore · Profile, with equal space for the four navigation keys. */
+const TRAY =
+	"grid h-[62px] min-w-0 flex-1 items-center gap-0.5 rounded-[22px] bg-white/[0.04] p-1 ring-1 ring-white/[0.07]"
 function DockKeys() {
 	const areas = useAreaKeys()
-	const { pathname } = useLocation()
-	const home = pathname === "/"
-	const Home = home ? HomeSolid : HomeIcon
-	const byKey = (key: string) => areas.find((a) => a.key === key)
-	const watch = byKey("watch")
-	const explore = byKey("explore")
-	const profile = byKey("taste")
+	function keyFor(key: AreaKeyView["key"]) {
+		const area = areas.find((a) => a.key === key)
+		return area && <DockAreaKey area={area} />
+	}
 	return (
-		<div className="relative flex h-[76px] items-center px-2">
-			<div className="grid h-[62px] flex-1 grid-cols-[1fr_1fr_80px_1fr_1fr] items-center gap-0.5 rounded-[22px] bg-white/[0.04] p-1 ring-1 ring-white/[0.07]">
-				<Link
-					to="/"
-					prefetch="intent"
-					aria-current={home ? "page" : undefined}
-					className={`dock-area ${home ? NAV_PILL : "text-gray-400 active:bg-white/[0.06]"}`}
-				>
-					<Home className={`h-[22px] w-[22px] ${home ? "text-amber-300" : ""}`} aria-hidden />
-					<span>Home</span>
-				</Link>
-				{watch && <DockAreaKey area={watch} />}
-				<span aria-hidden />
-				{explore && <DockAreaKey area={explore} />}
-				{profile && <DockAreaKey area={profile} />}
+		<div className="relative flex h-[76px] items-center gap-[74px] px-2">
+			<div className={`${TRAY} grid-cols-[1.3fr_1fr]`}>
+				{keyFor("community")}
+				{keyFor("watch")}
+			</div>
+			<div className={`${TRAY} grid-cols-[1fr_1.3fr]`}>
+				{keyFor("explore")}
+				{keyFor("taste")}
 			</div>
 			<DockMenuKey />
 		</div>
@@ -129,7 +118,7 @@ export function MobileDock({ strip }: { strip?: ReactNode } = {}) {
 			>
 				{docked && <div className="flex items-end gap-1.5 px-2.5 pt-2.5 pb-1">{strip}</div>}
 				<nav
-					aria-label="Site"
+					aria-label="Community, Watch, Explore and Profile"
 					className={`relative transition-opacity duration-150 motion-reduce:transition-none ${
 						quiet ? "pointer-events-none opacity-0" : ""
 					}`}

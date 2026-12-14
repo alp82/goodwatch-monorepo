@@ -32,7 +32,7 @@ import { openFeedback } from "~/ui/feedback/FeedbackTab"
 import { DiscordMark } from "~/ui/footer/links"
 import { useNavigation } from "~/ui/navigation/NavigationContext"
 import { holdKeyboardForSearch } from "~/ui/navigation/Search"
-import { MENU_FOOTER, MENU_SETUP, MENU_WATCH, type Place } from "~/ui/navigation/areas"
+import { MENU_START, MENU_FOOTER, MENU_SETUP, MENU_WATCH, type Place } from "~/ui/navigation/areas"
 import { guestMenuPages, palettePages } from "~/ui/navigation/palette-pages"
 import { useWatchNews } from "~/ui/navigation/useWhatsNew"
 import { profilePath } from "~/ui/share-card/links"
@@ -359,6 +359,7 @@ export function PhoneAccountPanel({ close }: { close: () => void }) {
 	return (
 		<>
 			<ProfileCard close={close} big />
+			<PlaceRow place={MENU_START} close={close} big />
 			<div className="pb-1">
 				<Group name="Watch" places={MENU_WATCH} close={close} big />
 				<Group name="Set up" places={MENU_SETUP} close={close} big />
@@ -392,6 +393,7 @@ export function GuestPanel({ close }: { close: () => void }) {
 				<MagnifyingGlassIcon className="size-5 text-amber-300" aria-hidden />
 				Search titles, people, moods
 			</button>
+			<PlaceRow place={MENU_START} close={close} big />
 			<div className="grid grid-cols-3 gap-1 px-3 pb-2">
 				{pages.map((page) => {
 					const Icon = page.icon === "discord" ? DiscordMark : page.icon

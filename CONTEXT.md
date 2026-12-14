@@ -274,8 +274,12 @@ _Avoid_: Pillar
 **Slider group**:
 One of the three groups of sliders on the title page's fingerprint: Feel (pace, energy, intensity, tone, heart, humor), Story (attention, setting, world), and Look (style, craft). Each slider belongs to one area. A slider group is not a fingerprint family, even where the names match. On the TV these groups are read-only indicators, with Summary, Feel, Story, and Look views on a phone.
 
+**Community**:
+The top-level area for Activity, Leaderboards and Find members. Guests see a read-only view.
+_Avoid_: Social, Network, Members (as the area's name)
+
 **You vs everyone**:
-The comparison of a person's ratings with the GoodWatch score of the same titles. "Everyone" means the GoodWatch score, not other members.
+The comparison of a person's ratings with the GoodWatch score of the same titles. "Everyone" means the GoodWatch score, not other members. In Community, Everyone means all members in Activity and Leaderboards alongside People you follow.
 
 **Explorer**:
 The page where a person browses by moving across a map of islands. Every grouping's islands are on the one map.

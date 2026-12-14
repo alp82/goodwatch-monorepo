@@ -406,3 +406,9 @@ export function moveResponse(move: Move): Response {
 	}
 	return new Response(null, { status: move.status, headers })
 }
+
+export const COMMUNITY_PATHS = {
+	activity: "/community",
+	leaderboards: "/community/leaderboards",
+	find: "/community/find",
+} as const
