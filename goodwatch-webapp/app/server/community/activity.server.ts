@@ -125,7 +125,7 @@ export async function readActivity(
 				})
 		} else if (onTitle(event)) {
 			const score = scores.get(actorKey(event))
-			const title = item(keyOf(event), score?.score ?? null)
+			const title = item(keyOf(event), score?.score || null)
 			if (!title) continue
 			const review = reviews.get(actorKey(event))
 			const target = reviewTarget(userId, event.media_type, event.tmdb_id)

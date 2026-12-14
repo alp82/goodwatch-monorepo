@@ -38,7 +38,7 @@ export async function snapshot(now: number) {
 }
 
 type List = { id: string; user_id: string; title: string; items: Subject[] }
-type Score = Key & { score: number; review: string | null }
+type Score = Key & { score: number | null; review: string | null }
 type Review = Key & { spoiler: Spoiler }
 async function titleFacts<T extends Key>(rows: Key[], select: string) {
 	const found = new Map<string, T>()
@@ -92,7 +92,7 @@ export async function currentFacts(rows: Event[]) {
 	const [scores, lists, steps, finished] = await Promise.all([
 		titleFacts<Score>(
 			titles,
-			"SELECT user_id,media_type,tmdb_id,score,review FROM doc.user_score WHERE score>0",
+			"SELECT user_id,media_type,tmdb_id,score,review FROM doc.user_score WHERE (score > 0 OR review IS NOT NULL)",
 		),
 		listIds.length
 			? query<List>(
@@ -121,7 +121,9 @@ export async function currentFacts(rows: Event[]) {
 		if (!onTitle(r)) return false
 		if (r.kind === "finished") return finished.has(id)
 		const score = scores.get(actorKey(r))
-		return r.kind === "rated" ? !!score : !!score?.review?.trim() && reviews.has(actorKey(r))
+		return r.kind === "rated"
+			? (score?.score ?? 0) > 0
+			: !!score?.review?.trim() && reviews.has(actorKey(r))
 	})
 	return { live, cards, scores, reviews }
 }

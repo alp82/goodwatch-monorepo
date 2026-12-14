@@ -46,7 +46,7 @@ export async function query(sql,args){
  if(sql.includes("doc.user_watch_log"))return db.finished?[{user_id:"ana",tmdb_id:1,pass:1,season_number:1,episode_number:1,origin:"single",import_id:null,created_at:Date.now()-4000}]:[]
  if(sql.includes("doc.episode"))return [{show_id:1,season_number:1,episode_number:1,air_date:1}]
  if(sql.includes("doc.user_badge_step"))return db.steps??[]
- if(sql.includes("doc.user_score"))return db.score?[{...base,score:db.score,review:db.review}]:[]
+ if(sql.includes("doc.user_score"))return db.score||(sql.includes("review IS NOT NULL")&&db.review)?[{...base,score:db.score,review:db.review}]:[]
  if(sql.includes("doc.user_list"))return db.list&&sql.includes("visibility = 'public'")&&sql.includes("deleted_at IS NULL")?[{user_id:"ana",id:"L",title:"Best",items:[base]}]:[]
  if(sql.includes("doc.talk_review"))return db.live?[{...base,spoiler:"author",state:"live",deleted_at:null}]:[]
  throw Error(sql)
@@ -213,4 +213,27 @@ test("following ten members pages twelve at a time even with tied timestamps", a
 	assert.equal(next.rows.length, 2)
 	assert.equal(next.more, null)
 	assert.equal(new Set([...first.rows, ...next.rows].map((r) => r.id)).size, 14)
+})
+
+test("a published review without a score is visible without inventing a rating", async () => {
+	const { db, readActivity } = await fixture()
+	db.score = null
+	db.review = "Published from an import"
+	db.live = true
+	db.extra = [
+		{
+			user_id: "ana",
+			id: "review:movie:10",
+			kind: "review",
+			media_type: "movie",
+			tmdb_id: 10,
+			occurred_at: Date.now() - 2000,
+		},
+	]
+	const { rows } = await readActivity("viewer", {})
+	assert.equal(rows.length, 1)
+	assert.equal(rows[0].kind, "review")
+	assert.equal(rows[0].items[0].score, null)
+	db.live = false
+	assert.deepEqual((await readActivity("viewer", {})).rows, [])
 })
