@@ -114,62 +114,81 @@ async function eligible(userId: string, ids: string[]) {
 // A self-join builds a hash table over all scores in Crate. Count matches for the viewer's
 // titles in batches instead. Movie and show IDs are separate namespaces.
 async function sharedCounts(userId: string) {
-	const mine = await query<{ media_type: MediaType; tmdb_id: number }>(
-		"SELECT media_type,tmdb_id FROM doc.user_score WHERE user_id=? AND score>0 LIMIT 20000",
+	const mine = await query<{ media_type: MediaType; tmdb_id: number; score: number }>(
+		"SELECT media_type,tmdb_id,score FROM doc.user_score WHERE user_id=? AND score>0 LIMIT 20001",
 		[userId],
 	)
+	if (mine.length > 20000) throw Error("Similar taste viewer score limit exceeded")
+	const titles = { movie: [] as number[], show: [] as number[] }
+	for (const row of mine) titles[row.media_type]?.push(Number(row.tmdb_id))
 	const counts = new Map<string, number>()
-	for (const type of ["movie", "show"]) {
-		const ids = mine.filter((r) => r.media_type === type).map((r) => r.tmdb_id)
+	for (const type of ["movie", "show"] as const) {
+		const ids = titles[type]
 		for (let i = 0; i < ids.length; i += 500) {
 			const rows = await query<{ user_id: string; shared: number }>(
-				"SELECT user_id,count(*) AS shared FROM doc.user_score WHERE media_type=? AND tmdb_id=ANY(?) AND user_id<>? AND score>0 GROUP BY user_id LIMIT 100000",
+				"SELECT user_id,count(*) AS shared FROM doc.user_score WHERE media_type=? AND tmdb_id=ANY(?) AND user_id<>? AND score>0 GROUP BY user_id LIMIT 100001",
 				[type, ids.slice(i, i + 500) as never, userId],
 			)
+			if (rows.length > 100000) throw Error("Similar taste overlap limit exceeded")
 			for (const row of rows)
 				counts.set(row.user_id, (counts.get(row.user_id) ?? 0) + Number(row.shared))
 		}
 	}
-	return (
-		[...counts]
-			.sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
-			// Bound profile and taste lookups even for viewers with a large library.
-			.slice(0, 2000)
-			.map(([user_id, shared]) => ({ user_id, shared }))
-	)
+	const overlaps = [...counts]
+		.sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+		// Bound profile and taste lookups even for viewers with a large library.
+		.slice(0, 2000)
+		.map(([user_id, shared]) => ({ user_id, shared }))
+	return {
+		overlaps,
+		titles,
+		mine: new Map(mine.map((r) => [titleKey(r.media_type, Number(r.tmdb_id)), Number(r.score)])),
+	}
 }
 
 async function compute(userId: string, viewer: Taste) {
 	const start = performance.now()
-	const overlaps = await sharedCounts(userId)
+	const { overlaps, titles, mine } = await sharedCounts(userId)
 	const ids = overlaps.map((r) => r.user_id)
 	const allowed = await eligible(userId, ids)
 	const candidates = overlaps
 		.filter((r) => allowed.has(r.user_id) && r.shared >= MATCH_MIN_SHARED)
 		.map((r) => r.user_id)
-	const wanted = [userId, ...candidates]
-	const [rows, tastes, tables] = await Promise.all([
-		query<{ user_id: string; media_type: MediaType; tmdb_id: number; score: number }>(
-			`SELECT user_id,media_type,tmdb_id,score FROM doc.user_score WHERE user_id IN (${wanted.map(() => "?").join(",")}) AND score>0 LIMIT 1000000`,
-			wanted,
-		),
-		readStoredTastes(candidates),
-		rankTables(),
-	])
-	const scores = new Map(wanted.map((id) => [id, new Map<number, number>()]))
-	for (const row of rows)
-		scores.get(row.user_id)?.set(titleKey(row.media_type, Number(row.tmdb_id)), Number(row.score))
-	const mine = scores.get(userId)!
-	const ranked: Ranked[] = []
+	const tastes = await readStoredTastes(candidates)
 	const unmatched = overlaps
 		.filter((r) => allowed.has(r.user_id) && r.shared < MATCH_MIN_SHARED)
 		.map((r) => r.user_id)
-	for (const [i, id] of candidates.entries()) {
+	const ready = candidates.flatMap((id, i) => {
 		const taste = tastes[i]
-		if (!taste || taste.liked < MIN_LIKED || !viewer.vector) {
-			unmatched.push(id)
-			continue
-		}
+		if (taste && taste.liked >= MIN_LIKED) return [{ id, vector: taste.vector }]
+		unmatched.push(id)
+		return []
+	})
+	const ranked: Ranked[] = []
+	const excluded = ids.filter((id) => !allowed.has(id))
+	if (!ready.length || !viewer.vector) return { ids, ranked, unmatched, excluded }
+
+	// Only shared scores affect agreement. Of the rest, only 9+ scores can become picks.
+	const wanted = ready.map((r) => r.id)
+	const keys: string[] = []
+	const args: (string | number)[] = [...wanted]
+	for (const type of ["movie", "show"] as const) {
+		if (!titles[type].length) continue
+		keys.push(`(media_type = '${type}' AND tmdb_id = ANY(?))`)
+		args.push(titles[type] as never)
+	}
+	const [rows, tables] = await Promise.all([
+		query<{ user_id: string; media_type: MediaType; tmdb_id: number; score: number }>(
+			`SELECT user_id,media_type,tmdb_id,score FROM doc.user_score WHERE user_id IN (${wanted.map(() => "?").join(",")}) AND score>0 AND (score >= 9 OR ${keys.join(" OR ")}) LIMIT 100001`,
+			args,
+		),
+		rankTables(),
+	])
+	if (rows.length > 100000) throw Error("Similar taste candidate score limit exceeded")
+	const scores = new Map(wanted.map((id) => [id, new Map<number, number>()]))
+	for (const row of rows)
+		scores.get(row.user_id)?.set(titleKey(row.media_type, Number(row.tmdb_id)), Number(row.score))
+	for (const { id, vector } of ready) {
 		const shared = []
 		const favorites = []
 		let totalGap = 0
@@ -188,7 +207,7 @@ async function compute(userId: string, viewer: Taste) {
 		}
 		const match = pairMatch(
 			viewer.vector,
-			taste.vector,
+			vector,
 			shared.map((s) => [s.yours, s.theirs]),
 			tables,
 		)
@@ -208,7 +227,7 @@ async function compute(userId: string, viewer: Taste) {
 		ms: Math.round(performance.now() - start),
 		matches: ranked.length,
 	})
-	return { ids, ranked, unmatched, excluded: ids.filter((id) => !allowed.has(id)) }
+	return { ids, ranked, unmatched, excluded }
 }
 
 export async function getSimilarTaste(userId: string) {

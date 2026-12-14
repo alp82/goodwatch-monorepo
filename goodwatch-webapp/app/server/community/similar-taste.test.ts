@@ -23,6 +23,11 @@ async function fixture() {
  if(!sql.includes("deleted_at IS NULL"))throw Error("missing account check")
  return db.profiles.map(user_id=>({user_id,handle:user_id,created_at:user_id==="old"?1:1800000000000}))}
  if(sql.includes("doc.user_setting"))return db.settings
+ if(sql.includes("doc.user_score")&&sql.includes("user_id IN")){
+ db.detail={sql,ids:args.filter(a=>typeof a==="string"),keys:args.filter(Array.isArray)}
+ if(db.overflow)return Array(Number(sql.match(/LIMIT (\\d+)/)[1])).fill({user_id:"better",media_type:"movie",tmdb_id:1,score:9})
+ args=db.detail.ids
+ }
  if(sql.includes("doc.user_score")&&db.scores)return args.flatMap(user_id=>db.scores[user_id].map((score,i)=>({user_id,media_type:"movie",tmdb_id:i+1,score})))
  if(sql.includes("doc.user_score"))return args.flatMap(user_id=>Array.from({length:user_id==="viewer"?5:7},(_,i)=>({user_id,media_type:"movie",tmdb_id:i+1,score:9})))
  throw Error(sql)
@@ -218,4 +223,20 @@ test("MCP returns the first twenty in web order", async () => {
 		result.items.map((r: { handle: string }) => r.handle),
 		web.matches.slice(0, 20).map((r: { handle: string }) => r.handle),
 	)
+})
+
+test("score details only read shared titles or favorite picks for ready candidates", async () => {
+	const { db, getSimilarTaste } = await fixture()
+	await getSimilarTaste("viewer")
+	assert.deepEqual(db.detail.ids, ["better", "private"])
+	assert.deepEqual(db.detail.keys, [[1, 2, 3, 4, 5]])
+	assert.match(db.detail.sql, /score >= 9/)
+	assert.match(db.detail.sql, /media_type = 'movie' AND tmdb_id = ANY/)
+})
+test("a full score batch cannot silently produce and cache a partial ranking", async () => {
+	const { db, getSimilarTaste } = await fixture()
+	db.overflow = true
+	await assert.rejects(getSimilarTaste("viewer"), /score limit/)
+	db.overflow = false
+	assert.equal((await getSimilarTaste("viewer")).matches.length, 2)
 })
