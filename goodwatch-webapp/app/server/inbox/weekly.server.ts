@@ -14,10 +14,12 @@ import {
 	type WeekWindow,
 	type WeeklyContent,
 	lastDays,
+	nextSendWeek,
 	weekKey,
 	weekWindow,
 	weeklyContent,
 } from "../../domain/weekly-email.ts"
+import type { WeeklyPick } from "./weekly-picks.ts"
 import { ownerId } from "../admin/access.ts"
 import { type WeeklyEmail, weeklyEmail } from "./weekly-email-html.ts"
 import { unsubscribeHeaders, weeklyOffUrl } from "./weekly-off.ts"
@@ -59,6 +61,8 @@ export interface WeeklyDeps {
 	send(message: WeeklyMessage): Promise<void>
 	/** Between a failed send and its retry. */
 	pause(): Promise<void>
+	picks(userId: string, week: string): Promise<WeeklyPick[]>
+	record(userId: string, week: string, keys: number[]): Promise<void>
 	log: SentLog
 }
 
@@ -145,6 +149,13 @@ export const appWeeklyDeps: WeeklyDeps = {
 		await transport.sendMail({ from: FROM, ...message })
 	},
 	pause: () => new Promise((resolve) => setTimeout(resolve, 2000)),
+	async picks(userId, week) {
+		return (await import("./weekly-picks.server.ts")).weeklyPicks(userId, week)
+	},
+	async record(userId, week, keys) {
+		const { historyStore } = await import("./weekly-picks.server.ts")
+		await historyStore.record(userId, week, keys)
+	},
 	log: crateSentLog(async (sql, args) =>
 		// Crate takes a null parameter as NULL; the driver's type leaves it out.
 		(await import("../../utils/crate.ts")).execute(sql, args as (string | number | Date)[]),
@@ -171,6 +182,7 @@ function secretOf(deps: WeeklyDeps) {
 
 export interface RenderedWeek {
 	content: WeeklyContent
+	picks: WeeklyPick[]
 	email: WeeklyEmail
 	offUrl: string
 }
@@ -180,11 +192,21 @@ export async function weekFor(
 	userId: string,
 	window: WeekWindow,
 	deps: WeeklyDeps = appWeeklyDeps,
+	sendKey = nextSendWeek(window.end),
 ): Promise<RenderedWeek | null> {
 	const content = weeklyContent(await deps.lines(userId, window), window)
 	if (!content) return null
 	const offUrl = weeklyOffUrl(deps.site, userId, secretOf(deps))
-	return { content, email: weeklyEmail(content, { site: deps.site, offUrl }), offUrl }
+	let picks: WeeklyPick[] = []
+	if (content.badges.length && !content.memberLines && !content.arrivals.length) {
+		// If history or taste is unavailable, keep the news without risking repeats.
+		try {
+			picks = await deps.picks(userId, sendKey)
+		} catch {
+			console.warn("Weekly picks unavailable")
+		}
+	}
+	return { content, picks, email: weeklyEmail(content, { site: deps.site, offUrl, picks }), offUrl }
 }
 
 const lineCount = (c: WeeklyContent) => c.arrivals.length + c.memberLines + c.badges.length
@@ -228,7 +250,7 @@ export async function sendWeek(
 	const window = weekWindow(week)
 	if (!window) throw new Error(`Not an ISO week: ${week}`)
 	if (!(await deps.log.claim(userId, week))) return "already"
-	const rendered = await weekFor(userId, window, deps)
+	const rendered = await weekFor(userId, window, deps, week)
 	if (!rendered) {
 		await deps.log.finish(userId, week, "empty", 0)
 		return "empty"
@@ -236,7 +258,22 @@ export async function sendWeek(
 	const lines = lineCount(rendered.content)
 	const to = await deps.address(userId)
 	const ok = to ? await deliver(messageOf(to, rendered), deps) : false
-	await deps.log.finish(userId, week, ok ? "sent" : "failed", lines)
+	// A history failure must never trigger another delivery. Keep the claim and
+	// mark accepted mail sent even if persisting its picks fails.
+	try {
+		if (ok && rendered.picks.length) {
+			const keys = rendered.picks.map((p) => p.key)
+			try {
+				await deps.record(userId, week, keys)
+			} catch {
+				// Slots have stable primary keys, so a partially accepted batch is safe to retry.
+				await deps.pause()
+				await deps.record(userId, week, keys)
+			}
+		}
+	} finally {
+		await deps.log.finish(userId, week, ok ? "sent" : "failed", lines)
+	}
 	return ok ? "sent" : "failed"
 }
 

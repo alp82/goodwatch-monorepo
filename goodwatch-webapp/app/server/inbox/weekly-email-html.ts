@@ -8,6 +8,7 @@
 // with images off, and a dark scheme for the mail apps that honour `prefers-color-scheme` (Apple Mail, iOS Mail,
 // Outlook's apps) or Outlook.com's `data-ogsc`. Gmail ignores both and re-colours by itself. The look, the wordmark
 // and the amber button are the account emails' (server/auth/emails.server.ts). Every member-written word is escaped.
+import type { WeeklyPick } from "./weekly-picks.ts"
 import { badgeHue } from "../../domain/badge-colours.ts"
 import type { InboxLineView } from "../../domain/inbox.ts"
 import { INBOX_PATH, SETTINGS_PATHS } from "../../domain/member-paths.ts"
@@ -65,6 +66,8 @@ const DARK: [string, string][] = [
 	["gw-pill", "background-color:#1f2937!important;color:#e5e7eb!important"],
 	["gw-poster", "background-color:#263042!important"],
 	["gw-face", "border-color:#161d2b!important"],
+	["gw-service", "color:#ffbd82!important"],
+	["gw-match", "color:#68efd5!important"],
 	["gw-word", "color:#f9fafb!important"],
 ]
 
@@ -293,6 +296,48 @@ function button(site: string, label: string) {
 	return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;"><tr><td style="border-radius:8px;background-color:${C.amber};"><a href="${esc(absolute(site, INBOX_PATH))}" style="display:inline-block;padding:12px 24px;${type(16, 24, 600)}color:#ffffff;text-decoration:none;border-radius:8px;">${esc(label)}</a></td></tr></table>`
 }
 
+function picksPart(site: string, picks: readonly WeeklyPick[]) {
+	const [lead, ...posters] = picks
+	if (!lead?.backdrop) return ""
+	const heading = (words: string) =>
+		`<h2 class="gw-ink" style="margin:0 0 15px;${type(21, 26, 700)}color:${C.ink};">${words}</h2>`
+	const image = (pick: WeeklyPick, path: string, width: number) => {
+		const src = `https://image.tmdb.org/t/p/${width === 520 ? "w780" : "w185"}/${path.replace(/^\//, "")}`
+		return link(
+			site,
+			pick.href,
+			`<img class="gw-poster" src="${esc(src)}" width="${width}" alt="${esc(pick.title)}" style="display:block;width:100%;height:auto;border:0;border-radius:8px;background-color:${C.rule};">`,
+		)
+	}
+	const title = (pick: WeeklyPick, size: number) =>
+		link(
+			site,
+			pick.href,
+			`<span style="display:block;${type(size, size + 4, 700)}overflow-wrap:anywhere;">${esc(pick.title)}</span>`,
+		)
+	const note = (s: string) => P(esc(s), `margin-top:4px;${type(14, 20)}`)
+	const cells = (body: (pick: WeeklyPick) => string) =>
+		posters
+			.map(
+				(p, i) =>
+					`<td valign="top" width="33.33%" style="padding:0 ${i === 2 ? 0 : 6}px 0 ${i === 0 ? 0 : 6}px;">${body(p)}</td>`,
+			)
+			.join("") + `<td width="33.33%"></td>`.repeat(3 - posters.length)
+	const more = posters.length
+		? heading(posters.length === 3 ? "Three more for you" : "More for you") +
+			`<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="table-layout:fixed;"><tr>${cells(
+				(p) =>
+					image(p, p.poster, 164) +
+					P(`${p.match}% match`, `margin:10px 0 4px;${type(13, 18, 700)}`, "gw-match", "#06765d") +
+					title(p, 15),
+			)}</tr><tr>${cells((p) => (p.service ? note(p.service) : ""))}</tr></table>`
+		: ""
+	const label = [lead.service, `${lead.match}% match`].filter(Boolean).join(" · ")
+	return rows(`<tr><td height="28"></td></tr><tr><td style="padding-top:25px;border-top:1px solid ${C.rule};" class="gw-rule">${heading("Watch next")}${image(lead, lead.backdrop, 520)}</td></tr>
+ <tr><td style="padding:16px 0 26px;">${P(esc(label), `margin-bottom:5px;${type(12, 17, 700)}letter-spacing:1px;text-transform:uppercase;`, "gw-service", "#994209")}${title(lead, 23)}${note(lead.detail)}</td></tr>
+ ${more ? `<tr><td>${more}</td></tr>` : ""}`)
+}
+
 function footer(site: string, offUrl: string) {
 	const a = (href: string, words: string) =>
 		`<a href="${esc(href)}" class="gw-muted" style="color:${C.muted};text-decoration:underline;">${esc(words)}</a>`
@@ -314,7 +359,7 @@ function darkCss(c: WeeklyContent) {
 
 // ---------- Plain text ----------
 
-function plain(site: string, c: WeeklyContent, offUrl: string) {
+function plain(site: string, c: WeeklyContent, offUrl: string, picks: readonly WeeklyPick[]) {
 	const out = ["Your week on GoodWatch", rangeLabel(c.window), ""]
 	if (!c.memberLines && c.arrivals.length) out.push(QUIET_WEEK, "")
 	if (c.arrivals.length) {
@@ -354,9 +399,21 @@ function plain(site: string, c: WeeklyContent, offUrl: string) {
 			)
 		out.push("")
 	}
+	out.push(`Open your Inbox: ${absolute(site, INBOX_PATH)}`, "")
+	if (picks.length) {
+		out.push("WATCH NEXT")
+		for (const [i, p] of picks.entries()) {
+			if (i === 1) out.push("", picks.length === 4 ? "THREE MORE FOR YOU" : "MORE FOR YOU")
+			out.push(
+				[p.title, p.service, `${p.match}% match`, i === 0 ? p.detail : null]
+					.filter(Boolean)
+					.join(" · "),
+				absolute(site, p.href),
+			)
+		}
+		out.push("")
+	}
 	out.push(
-		`Open your Inbox: ${absolute(site, INBOX_PATH)}`,
-		"",
 		`Choose what's in it: ${absolute(site, SETTINGS_PATHS.inbox)}`,
 		`Turn it off: ${offUrl}`,
 		"",
@@ -371,7 +428,7 @@ function plain(site: string, c: WeeklyContent, offUrl: string) {
 /** The email for one member's week. `offUrl` is their signed one-tap off link. */
 export function weeklyEmail(
 	c: WeeklyContent,
-	{ site, offUrl }: { site: string; offUrl: string },
+	{ site, offUrl, picks = [] }: { site: string; offUrl: string; picks?: readonly WeeklyPick[] },
 ): WeeklyEmail {
 	const subject = weeklySubject(c)
 	const preheader = weeklyPreheader(c)
@@ -389,6 +446,7 @@ export function weeklyEmail(
 ${intro}
 ${parts.map(([h, html], i) => heading(h, i === 0) + html).join("\n")}
 ${button(site, "Open your Inbox")}
+${picksPart(site, picks)}
 ${footer(site, offUrl)}`
 	const html = `<!doctype html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
@@ -424,5 +482,5 @@ ${body}
 </body>
 </html>
 `
-	return { subject, preheader, html, text: plain(site, c, offUrl) }
+	return { subject, preheader, html, text: plain(site, c, offUrl, picks) }
 }

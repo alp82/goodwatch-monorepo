@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { InboxLineView } from "../../domain/inbox.ts"
-import { weekWindow } from "../../domain/weekly-email.ts"
+import { lastDays, weekWindow } from "../../domain/weekly-email.ts"
 import {
 	type SentState,
 	type WeeklyDeps,
@@ -41,6 +41,8 @@ function deps({
 	const log = new Map<string, { state: SentState; lines: number }>()
 	const asked: { userId: string; before: number }[] = []
 	const d: WeeklyDeps = {
+		picks: async () => [],
+		record: async () => {},
 		env: {
 			FEEDBACK_STAFF_MEMBER_IDS: ` ${owner ?? "owner"} , staff-2`,
 			BETTER_AUTH_SECRET: secret,
@@ -280,4 +282,119 @@ test("the eight Berlin weeks stay exact just after the spring clock change", asy
 		assert.equal(args[7], "2026-W07")
 		return []
 	}, Date.parse("2026-03-29T22:30Z"))
+})
+
+const badge = {
+	...follow,
+	kind: "badge" as const,
+	handles: [],
+	actors: [],
+	badge: { index: 3, label: "AI connected" },
+}
+const picks = [1, 2, 3, 4].map((key) => ({
+	key,
+	title: "Film <" + key + ">",
+	href: "/movie/" + key,
+	poster: "/p.jpg",
+	backdrop: "/b.jpg",
+	match: 91,
+	service: "A & B",
+	detail: "2026 · Drama",
+}))
+
+test("preview and test use next Wednesday's picks without consuming them, only a successful claim records slots", async () => {
+	const events: (string | number[])[][] = []
+	const { d, sent } = deps({
+		week: [badge],
+		picks: async (user, week) => {
+			events.push([user, week])
+			return picks
+		},
+		record: async (user, week, keys) => {
+			assert.equal(sent.length, 2)
+			events.push([user, week, keys])
+		},
+	})
+	const preview = await weekFor("owner", lastDays(d.now()), d)
+	assert.ok(preview)
+	await sendTest("owner", d)
+	assert.deepEqual(events, [
+		["owner", "2026-W51"],
+		["owner", "2026-W51"],
+	])
+	assert.equal(sent[0].html, preview.email.html)
+	assert.equal(await sendWeek("owner", "2026-W51", d), "sent")
+	assert.equal(await sendWeek("owner", "2026-W51", d), "already")
+	assert.deepEqual(events.slice(2), [
+		["owner", "2026-W51"],
+		["owner", "2026-W51", [1, 2, 3, 4]],
+	])
+	const { html, text } = sent[1]
+	assert.ok(html.indexOf("Open your Inbox") < html.indexOf("Watch next"))
+	assert.match(html, /Film &lt;1&gt;/)
+	assert.match(html, /A &amp; B/)
+	assert.equal(html.match(/w780\/b.jpg/g)?.length, 1)
+	assert.equal(html.match(/w185\/p.jpg/g)?.length, 3)
+	for (const p of picks) assert.ok(text.includes(p.title) && text.includes(d.site + p.href))
+})
+
+test("no history on failed delivery and no picks lookup for empty weeks, arrivals or member news", async () => {
+	let reads = 0,
+		writes = 0
+	for (const week of [[], [follow], [badge, { ...follow, kind: "available" as const }], [badge]]) {
+		const { d } = deps({
+			week,
+			picks: async () => {
+				reads++
+				return picks
+			},
+			record: async () => {
+				writes++
+			},
+			send: async () => {
+				throw Error()
+			},
+		})
+		await sendWeek("owner", "2026-W51", d)
+	}
+	assert.equal(reads, 1)
+	assert.equal(writes, 0)
+})
+
+test("failed pick reads keep the badge news and a transient write retries only the history", async () => {
+	const fallback = deps({
+		week: [badge],
+		picks: async () => {
+			throw new Error("unavailable")
+		},
+	})
+	assert.equal(await sendWeek("owner", "2026-W51", fallback.d), "sent")
+	assert.match(fallback.sent[0].html, /AI connected/)
+	assert.doesNotMatch(fallback.sent[0].html, /Watch next/)
+	let attempts = 0
+	const { d, sent, log } = deps({
+		week: [badge],
+		picks: async () => picks,
+		record: async () => {
+			if (++attempts === 1) throw new Error("timeout")
+		},
+	})
+	assert.equal(await sendWeek("owner", "2026-W51", d), "sent")
+	assert.equal(attempts, 2)
+	assert.equal(sent.length, 1)
+	assert.deepEqual(log.get("owner:2026-W51"), { state: "sent", lines: 1 })
+})
+
+test("a permanent history failure leaves the sent claim intact", async () => {
+	const { d, sent, log } = deps({
+		week: [badge],
+		picks: async () => picks,
+		record: async () => {
+			throw new Error("unavailable")
+		},
+	})
+	await assert.rejects(sendWeek("owner", "2026-W51", d), /unavailable/)
+	assert.equal(log.get("owner:2026-W51")?.state, "sent")
+	assert.equal(await sendWeek("owner", "2026-W51", d), "already")
+	assert.equal(sent.length, 1)
 })

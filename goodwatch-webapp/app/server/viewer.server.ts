@@ -90,11 +90,18 @@ export async function getViewerContext(
 export async function getMemberViewerContext(
 	userId: string,
 	guessedCountry: string,
+	{ excludeFavorites = false } = {},
 ): Promise<ViewerContext> {
 	const [userData, settings] = await Promise.all([
 		getUserData({ user_id: userId }),
 		getUserSettings({ userId }),
 	])
+	const visibility = seenAndHidden(userData)
+	if (excludeFavorites)
+		visibility.hidden = new Set([
+			...visibility.hidden,
+			...Object.keys(userData.favorites).map((key) => toTitleKey(key as MediaKey)),
+		])
 	const ratings = new Map<TitleKey, number>()
 	for (const [key, entry] of Object.entries(userData.scores)) {
 		if (entry.score) ratings.set(toTitleKey(key as MediaKey), entry.score)
@@ -107,7 +114,7 @@ export async function getMemberViewerContext(
 		viewer: { kind: "member", userId },
 		country: countryCode(settings.country_default) ?? guessedCountry,
 		services: expandServices(settings.streaming_providers_default),
-		...seenAndHidden(userData),
+		...visibility,
 		ratings,
 		wishlist,
 		skipped: new Set(Object.keys(userData.skipped).map((key) => toTitleKey(key as MediaKey))),

@@ -138,7 +138,8 @@ export async function removeActor(
 
 /** Account deletion: the member's own lines and Weekly email log. */
 export async function deleteInbox(userId: string) {
-	await execute("REFRESH TABLE doc.user_inbox", [])
+	await execute("REFRESH TABLE doc.user_inbox, doc.user_weekly_email, doc.user_weekly_pick", [])
+	await execute("DELETE FROM doc.user_weekly_pick WHERE user_id = ?", [userId])
 	await execute("DELETE FROM doc.user_inbox WHERE user_id = ?", [userId])
 	await execute("DELETE FROM doc.user_weekly_email WHERE user_id = ?", [userId])
 }

@@ -82,6 +82,12 @@ export function weekWindow(week: string): WeekWindow | null {
 	}
 }
 
+/** The next scheduled Wednesday, including today until the Berlin send hour. */
+export function nextSendWeek(now: number) {
+	const week = weekKey(now)
+	return now < weekWindow(week)!.end + WEEKLY_SEND_HOUR * 3600000 ? week : weekKey(now + 7 * DAY)
+}
+
 /** The last `days` days up to now: what the owner's test sends and the dry run show by default. */
 export const lastDays = (now: number, days = 7): WeekWindow => ({
 	start: now - days * DAY,

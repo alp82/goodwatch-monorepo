@@ -33,6 +33,7 @@ const NOT_RUN_BY_MCP: Record<string, string> = {
 	user_block: "block buttons on the site",
 	user_inbox:
 		"Inbox lines come from follows and badge counts on the page role; MCP is read-only for community",
+	user_weekly_pick: "Weekly delivery and account deletion on the page role only",
 	user_weekly_email: "account deletion only (deleteInbox)",
 	user_handle: "handle claim on the site; MCP lists read handles",
 	user_profile: "profile settings on the site; MCP lists read profiles",
