@@ -454,6 +454,42 @@ html[data-scrollbar-near] {
 		transition: none;
 	}
 }
+/* A spoiler in a trope's intro (ui/browse/tropes/TropeProse.tsx): the words keep their place under a quiet wash and
+   fade in when pressed, then stay as text with a dotted line under them. Opacity is the only thing that animates. */
+.gw-isp {
+	border-radius: 3px;
+	cursor: pointer;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+.gw-isp:not([data-shown]) {
+	user-select: none;
+	background-color: rgb(140 150 175 / 0.16);
+}
+.gw-isp:not([data-shown]):hover {
+	background-color: rgb(140 150 175 / 0.26);
+}
+.gw-isp[data-shown] {
+	cursor: auto;
+	text-decoration: underline dotted 1px rgb(140 150 175 / 0.6);
+	text-underline-offset: 3px;
+}
+.gw-isp > .gw-isp-words {
+	opacity: 0;
+	transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gw-isp[data-shown] > .gw-isp-words {
+	opacity: 1;
+}
+.gw-isp:focus-visible {
+	outline: 2px solid rgb(251 191 36);
+	outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.gw-isp > .gw-isp-words {
+		transition: none;
+	}
+}
 /* The rest of a trope page's description, as "Read more" opens it. */
 @keyframes gw-prose-in {
 	from {

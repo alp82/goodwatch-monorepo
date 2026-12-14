@@ -20,6 +20,7 @@ import { SpoilerScope, SpoilerSwitch, WriteUp } from "~/ui/browse/tropes/Spoiler
 import { LinkList } from "~/ui/browse/tropes/TropePage"
 import { CAPTION } from "~/ui/eyebrow"
 import { ASIDE_UNDER_SUBNAV } from "~/ui/navigation/AreaTabs"
+import { TropeProse } from "~/ui/browse/tropes/TropeProse"
 import { LinkedText } from "~/ui/tropes/LinkedText"
 import { TropeName } from "~/ui/tropes/TropeName"
 import { TitlePosterCard } from "~/ui/title-card/TitlePosterCard"
@@ -75,23 +76,28 @@ function WhatItIs({
 	return (
 		<section>
 			<h2 className={CAPTION}>What it is</h2>
-			<p className="mt-2 text-[15px] leading-relaxed text-gray-300">
-				{t.opening ? (
-					<LinkedText of={t.id} text={t.opening} links={t.openingLinks} kind={kind} />
-				) : (
-					<>
-						A storytelling device TV Tropes calls <TropeName of={t.id} label={t.label} />.
-					</>
-				)}{" "}
-				<a
-					href={t.url}
-					target="_blank"
-					rel="noreferrer"
-					className={`rounded-sm font-semibold whitespace-nowrap text-gray-300 underline decoration-white/20 underline-offset-2 hover:text-white ${FOCUS}`}
-				>
-					More on TV Tropes<span className="sr-only"> (opens in a new tab)</span>
-				</a>
-			</p>
+			{t.prose ? (
+				// Our own intro, whole, in place of TV Tropes' opening.
+				<TropeProse of={t.id} prose={t.prose} kind={kind} compact className="mt-2" />
+			) : (
+				<p className="mt-2 text-[15px] leading-relaxed text-gray-300">
+					{t.opening ? (
+						<LinkedText of={t.id} text={t.opening} links={t.openingLinks} kind={kind} />
+					) : (
+						<>
+							A storytelling device TV Tropes calls <TropeName of={t.id} label={t.label} />.
+						</>
+					)}{" "}
+					<a
+						href={t.url}
+						target="_blank"
+						rel="noreferrer"
+						className={`rounded-sm font-semibold whitespace-nowrap text-gray-300 underline decoration-white/20 underline-offset-2 hover:text-white ${FOCUS}`}
+					>
+						More on TV Tropes<span className="sr-only"> (opens in a new tab)</span>
+					</a>
+				</p>
+			)}
 			<p className="mt-3 text-sm text-gray-400">
 				{t.n > 0 ? `${many(t.n)} well-known ${noun}` : `${many(t.count)} ${noun}`} ·{" "}
 				{twistWords[data.twist]}

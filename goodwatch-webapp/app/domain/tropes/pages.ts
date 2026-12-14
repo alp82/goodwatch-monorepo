@@ -4,6 +4,7 @@
 import type { Kind } from "~/domain/browse/address"
 import type { Person, ShowTitle, Suggestion, TraitWord } from "~/domain/browse/types"
 import type { Play, TropeGroupId } from "~/domain/tropes/catalog"
+import type { Emphasis, Held } from "~/domain/tropes/markup"
 import type { TropeLinkTo } from "~/domain/tropes/text-links"
 import { hideBucket } from "~/ui/discover-bar/hide-count"
 
@@ -19,10 +20,15 @@ export interface Example {
 	links?: TropeLinkTo[]
 }
 
-/** TV Tropes' description as the trope page's header sets it: whole paragraphs, with their links (per paragraph). */
+/**
+ * The trope's description as the page sets it: whole paragraphs, with their links (per paragraph). Our own intros
+ * also carry emphasis and spoilers per paragraph (domain/tropes/markup.ts); TV Tropes' text has neither.
+ */
 export interface TropeProse {
 	paragraphs: string[]
 	links: TropeLinkTo[][]
+	em?: Emphasis[][]
+	spoilers?: Held[][]
 }
 
 export interface TropeRow {
@@ -250,10 +256,12 @@ export interface UncataloguedTropePageData {
 		color: string | null
 		/** Its TV Tropes page. */
 		url: string
-		/** TV Tropes' own opening, credited on the page. */
+		/** TV Tropes' own opening, credited on the page, or the first sentences of our own intro. */
 		opening: string | null
 		/** The opening's links to other tropes' pages of the page's kind. */
 		openingLinks?: TropeLinkTo[]
+		/** Our own intro, whole: the page shows it in place of the opening. */
+		prose?: TropeProse
 		/** Well-known titles of the kind that carry it. */
 		n: number
 		/** Every title of the kind with a write-up of it (the robots rule counts these). */

@@ -31,9 +31,10 @@ import type { TitleKey } from "~/utils/title-key"
 import type { Places } from "./places.server"
 import { ensureTropeMember, tropeMembers, tropeMembersVersion } from "./trope-members.server"
 import { tropeLinkResolver } from "./trope-links.server"
-import { ensureTropes, tropeDescription, tropeExamples } from "./tropes.server"
+import { ensureTropes, pageProse, tropeDescription, tropeExamples } from "./tropes.server"
 import { cachedPage } from "./page-cache.server"
 import { createVersionMemo } from "./version-memo"
+import { ownTropeDescriptionsLoaded } from "./trope-descriptions.server"
 import { pageTropeBySlug } from "./written-tropes.server"
 
 const part = (t: PageTrope): Ingredient => ing("trope", t.slug)
@@ -246,11 +247,11 @@ export async function loadTropePage(atlas: Places, slug: string): Promise<TropeP
 	if (!t) return null
 	const written = !tropeById(t.id)
 	return cachedPage(atlas, {
-		// Older cached pages lack the intro source decision.
-		name: "trope-intro",
+		// Older cached pages lack the intro source decision, or our own intros' emphasis and spoilers.
+		name: "trope-intro-own",
 		key: `${atlas.kind}|${t.slug}`,
 		build: () => buildTropePage(atlas, t),
-		complete: () => tropeMembersVersion() > 0,
+		complete: () => tropeMembersVersion() > 0 && ownTropeDescriptionsLoaded(),
 		// Thousands of written tropes: their pages stay in this process.
 		shared: !written,
 	})
@@ -348,9 +349,7 @@ async function buildTropePage(atlas: Places, t: PageTrope): Promise<TropePageDat
 			posters: list.titles.slice(0, 5),
 			opening: description.opening,
 			say: t.say,
-			prose: description.prose.length
-				? { paragraphs: description.prose, links: description.proseLinks.map(resolve) }
-				: null,
+			prose: description.prose.length ? pageProse(description, resolve) : null,
 		},
 		group: group && { id: group.id, name: group.name, color: group.color },
 		written: !tropeById(t.id),

@@ -1,6 +1,6 @@
 // The pure part of the Browse sitemap: how it stays inside one file, and the XML.
 // The URL list itself comes from the loaded snapshot (~/server/browse/sitemap.server).
-import { type TropeIntro, showsTvTropesProse } from "../tropes/intro"
+import { type TropeIntro, showsIntro } from "../tropes/intro"
 import type { Family } from "./address"
 
 /** A sitemap file holds at most 50,000 URLs. */
@@ -20,16 +20,20 @@ export interface BrowseUrl {
 	print?: string
 }
 
-/** Most written tropes show copied text in both layouts. Only load their title membership
- * to resolve the actual layout if the two decisions differ. */
+/**
+ * A trope page is listed only while it shows no intro text at all. Copied TV Tropes text is never listed; our own
+ * intros drop noindex but stay off the list until the owner's SEO gate decides (December 18, 2026). Most written
+ * tropes decide the same for both layouts; only when the two differ is their title membership loaded to tell which
+ * layout the page has.
+ */
 export async function listTrope(
 	short: TropeIntro,
 	full: TropeIntro | undefined,
 	hasFullPage: () => Promise<boolean>,
 ): Promise<boolean> {
-	const allowShort = !showsTvTropesProse(short, "short")
+	const allowShort = !showsIntro(short, "short")
 	if (!full) return allowShort
-	const allowFull = !showsTvTropesProse(full, "full")
+	const allowFull = !showsIntro(full, "full")
 	if (allowFull === allowShort) return allowFull
 	return (await hasFullPage()) ? allowFull : allowShort
 }

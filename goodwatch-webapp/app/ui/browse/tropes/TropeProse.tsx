@@ -1,11 +1,22 @@
-// TV Tropes' description in a trope page's header, set to be read: a 65-character measure, generous leading, whole
-// paragraphs with their links to our trope pages. The first sentences show (fewer on a phone); "Read more" opens the
-// rest in place, and all of it is in the HTML either way. A quiet "More on TV Tropes" closes it.
-import { useMemo, useState } from "react"
+// A trope's description in its page's header, set to be read: a 65-character measure, generous leading, whole
+// paragraphs with their links to our trope pages, and in our own intros italics, bold and spoilers. The first
+// sentences show (fewer on a phone); "Read more" opens the rest in place, and all of it is in the HTML either way. A
+// quiet "More on TV Tropes" closes it. `compact` sets it in the body size of a short trope page.
+import {
+	Fragment,
+	type KeyboardEvent,
+	type MouseEvent,
+	type ReactNode,
+	useMemo,
+	useState,
+} from "react"
 import type { Kind } from "~/domain/browse/address"
 import { tropeUrlOf } from "~/domain/tropes/catalog"
+import type { Emphasis, Held } from "~/domain/tropes/markup"
 import type { TropeProse as Prose } from "~/domain/tropes/pages"
-import { type Tier, tiersOf } from "~/domain/tropes/prose"
+import { type ProseSentence, type Tier, tiersOf } from "~/domain/tropes/prose"
+import { segments } from "~/domain/tropes/ranges"
+import { type TropeLinkTo, linksWithin } from "~/domain/tropes/text-links"
 import { FOCUS } from "~/ui/browse/motion"
 import { LinkedText } from "~/ui/tropes/LinkedText"
 
@@ -22,16 +33,22 @@ export function TropeProse({
 	of,
 	prose,
 	kind,
+	compact = false,
 	className = "",
 }: {
 	/** The trope's TV Tropes page name. */
 	of: string
 	prose: Prose
 	kind: Kind
+	compact?: boolean
 	className?: string
 }) {
 	const [open, setOpen] = useState(false)
-	const tiers = useMemo(() => tiersOf(prose.paragraphs, prose.links, BUDGET), [prose])
+	const tiers = useMemo(
+		() =>
+			tiersOf(prose.paragraphs, prose.links, BUDGET, { em: prose.em, spoilers: prose.spoilers }),
+		[prose],
+	)
 	const flat = tiers.flat()
 	if (!flat.length) return null
 	const has1 = flat.some((s) => s.tier === 1)
@@ -50,7 +67,7 @@ export function TropeProse({
 	let at = 0
 	return (
 		<div
-			className={`text-[18px] leading-[1.62] text-pretty text-gray-200 sm:text-xl sm:leading-[1.65] ${className}`}
+			className={`${compact ? "text-[15px] leading-relaxed text-gray-300" : "text-[18px] leading-[1.62] text-gray-200 sm:text-xl sm:leading-[1.65]"} text-pretty ${className}`}
 		>
 			<div className="max-w-[65ch]">
 				{tiers.map((sentences, p) => {
@@ -58,15 +75,18 @@ export function TropeProse({
 					at += sentences.length
 					return (
 						<p
-							key={sentences[0].text}
+							// Paragraphs and sentences never reorder, and a short one ("Clink.") may repeat.
+							// oxlint-disable-next-line react/no-array-index-key
+							key={p}
 							className={`${p === 0 ? "" : "mt-[0.85em]"} ${hide(sentences[0].tier)}`}
 						>
 							{sentences.map((s, k) => {
 								const more = moreAt(start + k)
 								return (
-									<span key={s.text}>
+									// oxlint-disable-next-line react/no-array-index-key
+									<span key={k}>
 										<span className={k === 0 ? "" : hide(s.tier)}>
-											<LinkedText of={of} text={s.text} links={s.links} kind={kind} />{" "}
+											<Sentence of={of} s={s} kind={kind} />{" "}
 										</span>
 										{more !== null && (
 											<button
@@ -106,5 +126,82 @@ export function TropeProse({
 				</a>
 			</p>
 		</div>
+	)
+}
+
+/** Emphasis inside `[from, to)`, cut to it and moved to its offsets: a spoiler may start or end inside italics. */
+function emWithin(em: readonly Emphasis[], from: number, to: number): Emphasis[] {
+	return em.flatMap(([s, e, k]) =>
+		e > from && s < to ? [[Math.max(s, from) - from, Math.min(e, to) - from, k] as Emphasis] : [],
+	)
+}
+
+/** One sentence: its links and emphasis, and any spoiler in it held back until pressed. */
+function Sentence({ of, s, kind }: { of: string; s: ProseSentence<TropeLinkTo>; kind: Kind }) {
+	if (!s.spoilers.length)
+		return <LinkedText of={of} text={s.text} links={s.links} em={s.em} kind={kind} />
+	return (
+		<>
+			{segments({ text: s.text, spoilers: s.spoilers as Held[] }).map((seg) => {
+				const end = seg.at + seg.text.length
+				const words = (live: boolean) => (
+					<LinkedText
+						of={of}
+						text={seg.text}
+						links={linksWithin(s.links, seg.at, end)}
+						em={emWithin(s.em, seg.at, end)}
+						kind={kind}
+						live={live}
+					/>
+				)
+				return seg.spoiler ? (
+					<HeldBack key={seg.at}>{words}</HeldBack>
+				) : (
+					<Fragment key={seg.at}>{words(true)}</Fragment>
+				)
+			})}
+		</>
+	)
+}
+
+/**
+ * A spoiler in an intro: the words keep their place under a quiet wash and fade in when pressed (`.gw-isp`, main.css;
+ * opacity only). While hidden it is a control a screen reader names ("Spoiler, hidden"), its words plain and silent,
+ * so nothing inside it can be pressed or focused. Once shown it is ordinary text with live links, and it stays shown:
+ * a button can't hold links.
+ */
+function HeldBack({ children }: { children: (shown: boolean) => ReactNode }) {
+	const [shown, setShown] = useState(false)
+	if (shown)
+		return (
+			// Focus stays where the press was, on the words it opened.
+			<span tabIndex={-1} data-shown="" className="gw-isp">
+				<span className="gw-isp-words">{children(true)}</span>
+			</span>
+		)
+	return (
+		<span
+			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- inline words that wrap across lines; a <button> can't
+			role="button"
+			tabIndex={0}
+			aria-expanded={false}
+			aria-label="Spoiler, hidden. Press to show it."
+			title="Spoiler. Click to show it."
+			className="gw-isp"
+			onClick={(ev: MouseEvent) => {
+				ev.preventDefault()
+				setShown(true)
+			}}
+			onKeyDown={(k: KeyboardEvent) => {
+				if (k.key === "Enter" || k.key === " ") {
+					k.preventDefault()
+					setShown(true)
+				}
+			}}
+		>
+			<span className="gw-isp-words" aria-hidden>
+				{children(false)}
+			</span>
+		</span>
 	)
 }

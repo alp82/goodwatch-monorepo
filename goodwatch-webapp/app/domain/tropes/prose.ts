@@ -1,6 +1,7 @@
 // A trope's TV Tropes description as prose for its page header. `proseOf` picks the paragraphs worth reading (the
 // plain description: blank lines between paragraphs); `tiersOf` says how much of them shows before "Read more" on a
 // phone and on a wider screen, never ending a part inside a link. Pure.
+import type { Emphasis, Held } from "./markup"
 import { sentencesOf } from "./opening"
 import { linksWithin, sentenceRanges } from "./text-links"
 
@@ -63,6 +64,9 @@ export interface ProseSentence<L> {
 	tier: Tier
 	/** The sentence's links, in its own offsets. */
 	links: L[]
+	/** Our own text's emphasis and spoilers, in the sentence's offsets. */
+	em: Emphasis[]
+	spoilers: Held[]
 }
 
 /** How many whole sentences fit a budget; at least the first. A short rest isn't worth a "Read more". */
@@ -79,20 +83,27 @@ function within(sentences: string[], budget: number): number {
 }
 
 /**
- * Each paragraph as sentences with their tier and links (`links[k]` in paragraph k's offsets). `phone` and `wide`:
- * how many characters show before "Read more". A sentence never ends inside a link, so the cuts never split one.
+ * Each paragraph as sentences with their tier and marks (`links[k]`, `marks.em[k]`, `marks.spoilers[k]` in paragraph
+ * k's offsets). `phone` and `wide`: how many characters show before "Read more". A sentence never ends inside a link,
+ * an emphasis or a spoiler, so the cuts never split one.
  */
 export function tiersOf<L extends readonly [number, number, ...unknown[]]>(
 	paragraphs: readonly string[],
 	links: readonly (readonly L[] | undefined)[],
 	{ phone, wide }: { phone: number; wide: number },
+	marks: { em?: readonly (readonly Emphasis[])[]; spoilers?: readonly (readonly Held[])[] } = {},
 ): ProseSentence<L>[][] {
-	const parts = paragraphs.map((p, k) =>
-		sentenceRanges(p, sentencesOf(p), links[k] ?? []).map(([a, b]) => ({
+	const parts = paragraphs.map((p, k) => {
+		const em = marks.em?.[k] ?? []
+		const spoilers = marks.spoilers?.[k] ?? []
+		const whole = [...(links[k] ?? []), ...em, ...spoilers]
+		return sentenceRanges(p, sentencesOf(p), whole).map(([a, b]) => ({
 			text: p.slice(a, b),
 			links: linksWithin(links[k], a, b),
-		})),
-	)
+			em: linksWithin(em, a, b),
+			spoilers: linksWithin(spoilers, a, b),
+		}))
+	})
 	const flat = parts.flat().map((s) => s.text)
 	const small = within(flat, phone)
 	const large = Math.max(small, within(flat, wide))

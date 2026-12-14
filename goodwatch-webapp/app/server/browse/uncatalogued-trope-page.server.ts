@@ -24,7 +24,8 @@ import { resolveTropeSlug } from "./trope-directory.server"
 import { tropeMembers, tropeMembersVersion } from "./trope-members.server"
 import { writtenTropeBySlug } from "./written-tropes.server"
 import { tropeLinkResolver } from "./trope-links.server"
-import { ensureTropes, tropeDescription, tropeExamples } from "./tropes.server"
+import { ensureTropes, pageProse, tropeDescription, tropeExamples } from "./tropes.server"
+import { ownTropeDescriptionsLoaded } from "./trope-descriptions.server"
 import { createVersionMemo } from "./version-memo"
 
 /** The uncatalogued trope's page, or null when the slug names none or no title of the kind carries it. */
@@ -39,7 +40,7 @@ export async function loadUncataloguedTropePage(
 		name: "trope-uncatalogued",
 		key: `${atlas.kind}|${slug}`,
 		build: () => build(atlas, slug, entry),
-		complete: () => tropeMembersVersion() > 0,
+		complete: () => tropeMembersVersion() > 0 && ownTropeDescriptionsLoaded(),
 		shared: false,
 	})
 }
@@ -106,6 +107,9 @@ async function build(
 			url: entry.url,
 			opening,
 			...(openingLinks.length ? { openingLinks } : {}),
+			...(description.marks && description.prose.length
+				? { prose: pageProse(description, resolve) }
+				: {}),
 			n: known.length,
 			count: heads.size,
 		},

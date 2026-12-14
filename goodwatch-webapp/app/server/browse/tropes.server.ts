@@ -14,7 +14,7 @@ import {
 	tropeMembersVersion,
 } from "./trope-members.server"
 import { type TropeIntro, tropeIntro } from "~/domain/tropes/intro"
-import descriptions from "./trope-descriptions.json" with { type: "json" }
+import { ownTropeDescriptions, ownTropeDescriptionsLoaded } from "./trope-descriptions.server"
 import { PROSE_READ } from "~/domain/tropes/prose"
 import {
 	type Source,
@@ -25,6 +25,8 @@ import {
 } from "~/domain/tropes/text-links"
 import { htmlToText } from "~/server/profile/trope-text"
 import { parseDescriptionDoc } from "~/utils/trope-opening"
+import type { TropeProse } from "~/domain/tropes/pages"
+import type { ResolveLinks } from "./trope-links.server"
 import { pageTropeById } from "./written-tropes.server"
 
 /** Starts (or joins) the membership load (T1's shared cache); resolves once every trope has been tried once. */
@@ -114,12 +116,20 @@ export interface TropeDescription extends TropeIntro {
 	proseLinks: TextLink[][]
 }
 
-// GoodWatch descriptions keyed by TV Tropes page id, shared by the page and the sitemap.
-const originals = new Map<string, string>(Object.entries(descriptions))
+/** The description as a page sets it, its links resolved to our trope pages of the page's kind. */
+export function pageProse(d: TropeDescription, resolve: ResolveLinks): TropeProse {
+	const marks = d.marks?.prose
+	return {
+		paragraphs: d.prose,
+		links: d.proseLinks.map(resolve),
+		...(marks ? { em: marks.map((m) => m.em), spoilers: marks.map((m) => m.spoilers) } : {}),
+	}
+}
 
 /** Read only the text needed to decide inclusion, once per id across both kinds. */
 export async function sitemapTropeIntros(ids: string[]): Promise<Map<string, TropeIntro>> {
 	const result = new Map<string, TropeIntro>()
+	const originals = await ownTropeDescriptions()
 	for (let i = 0; i < ids.length; i += 200) {
 		const batch = ids.slice(i, i + 200)
 		const urls = batch.map(tropeUrlOf)
@@ -135,23 +145,34 @@ export async function sitemapTropeIntros(ids: string[]): Promise<Map<string, Tro
 	return result
 }
 
-/** The selected description: one row by its address, kept for half a day. */
-export function tropeDescription(id: string): Promise<TropeDescription> {
-	return remember(`text|${id}`, 12 * 60 * 60 * 1000, async () => {
-		const rows = await query<{ description: string | null; description_doc: string | null }>(
-			`SELECT substr(description, 1, ${PROSE_READ}) AS description, description_doc FROM trope_catalog_page WHERE url = ? LIMIT 1`,
-			[tropeUrlOf(id)],
-			{ timeoutMs: 3000 },
-		).catch(() => [])
-		const raw = rows[0]?.description ?? ""
-		const intro = tropeIntro(raw, originals.get(id))
-		const doc = intro.source === "tv-tropes" ? parseDescriptionDoc(rows[0]?.description_doc) : null
-		const sources: Source[] = doc ? sourcesOfDoc(doc.blocks) : []
-		const { opening, prose } = intro
+/** The selected description: our own intro when there is one, else TV Tropes' row by its address; kept for half a day. */
+export async function tropeDescription(id: string): Promise<TropeDescription> {
+	const own = await ownTropeDescriptions()
+	// Without the intros file, read now and keep nothing: the next page tries the file again.
+	if (!ownTropeDescriptionsLoaded()) return describe(id, undefined)
+	return remember(`text|${id}`, 12 * 60 * 60 * 1000, () => describe(id, own.get(id)))
+}
+
+async function describe(id: string, original: string | undefined): Promise<TropeDescription> {
+	const mine = tropeIntro("", original)
+	if (mine.marks)
 		return {
-			...intro,
-			openingLinks: opening ? overlay(opening, sources) : [],
-			proseLinks: prose.map((p) => overlay(p, sources)),
+			...mine,
+			openingLinks: mine.marks.openingLinks,
+			proseLinks: mine.marks.prose.map((m) => m.links),
 		}
-	})
+	const rows = await query<{ description: string | null; description_doc: string | null }>(
+		`SELECT substr(description, 1, ${PROSE_READ}) AS description, description_doc FROM trope_catalog_page WHERE url = ? LIMIT 1`,
+		[tropeUrlOf(id)],
+		{ timeoutMs: 3000 },
+	).catch(() => [])
+	const intro = tropeIntro(rows[0]?.description ?? "")
+	const doc = parseDescriptionDoc(rows[0]?.description_doc)
+	const sources: Source[] = doc ? sourcesOfDoc(doc.blocks) : []
+	const { opening, prose } = intro
+	return {
+		...intro,
+		openingLinks: opening ? overlay(opening, sources) : [],
+		proseLinks: prose.map((p) => overlay(p, sources)),
+	}
 }

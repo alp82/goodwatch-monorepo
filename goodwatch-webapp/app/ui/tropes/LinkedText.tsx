@@ -1,9 +1,11 @@
 // Trope texts with TV Tropes' links as links to our own trope pages. A link is set in the color of the trope it opens,
 // halfway to the text's light gray, with an underline to distinguish it from the surrounding text.
-// Crude names stay covered inside a link, and a link under a cover (a spoiler not shown yet) is plain text.
+// Crude names stay covered inside a link, and a link under a cover (a spoiler not shown yet) is plain text. Our own
+// intros also set words in italics or bold (domain/tropes/markup.ts); TV Tropes' text has none.
 import { Link } from "@remix-run/react"
-import type { CSSProperties, ReactNode } from "react"
+import { type CSSProperties, Fragment, type ReactNode } from "react"
 import { type Kind, browsePath, ing, place } from "~/domain/browse/address"
+import { type Emphasis, emPieces } from "~/domain/tropes/markup"
 import { type TropeLinkTo, linkRuns } from "~/domain/tropes/text-links"
 import { TropeName, TropeText } from "~/ui/tropes/TropeName"
 
@@ -50,6 +52,7 @@ export function LinkedText({
 	of,
 	text,
 	links,
+	em,
 	kind,
 	live = true,
 	linkClassName,
@@ -57,12 +60,20 @@ export function LinkedText({
 	of: string
 	text: string
 	links?: readonly TropeLinkTo[] | null
+	/** Italics and bold, in the text's offsets. */
+	em?: readonly Emphasis[] | null
 	/** The page's kind: a link goes to the trope's page of that kind. */
 	kind: Kind
 	live?: boolean
 	linkClassName?: string
 }) {
-	if (!live || !links?.length) return <TropeText of={of} text={text} />
+	const words = (at: number, run: string) =>
+		em?.length ? (
+			<Emphasized of={of} text={run} em={em} from={at} />
+		) : (
+			<TropeText of={of} text={run} />
+		)
+	if (!live || !links?.length) return words(0, text)
 	return (
 		<>
 			{linkRuns(text, links).map((run) =>
@@ -74,12 +85,43 @@ export function LinkedText({
 						kind={kind}
 						className={linkClassName}
 					>
-						<TropeName of={run.link[2]} label={run.text} />
+						{em?.some(([a, b]) => a < run.at + run.text.length && b > run.at) ? (
+							<Emphasized of={run.link[2]} text={run.text} em={em} from={run.at} />
+						) : (
+							<TropeName of={run.link[2]} label={run.text} />
+						)}
 					</TropeTextLink>
 				) : (
-					<TropeText key={run.at} of={of} text={run.text} />
+					<Fragment key={run.at}>{words(run.at, run.text)}</Fragment>
 				),
 			)}
+		</>
+	)
+}
+
+/** A run of the text with its italics and bold; `from` is where the run starts in the ranges' offsets. */
+function Emphasized({
+	of,
+	text,
+	em,
+	from,
+}: {
+	of: string
+	text: string
+	em: readonly Emphasis[]
+	from: number
+}) {
+	return (
+		<>
+			{emPieces(text, em, from).map((p) => {
+				const plain = <TropeText of={of} text={p.text} />
+				const italic = p.i ? <em>{plain}</em> : plain
+				return (
+					<Fragment key={p.at}>
+						{p.b ? <strong className="font-semibold">{italic}</strong> : italic}
+					</Fragment>
+				)
+			})}
 		</>
 	)
 }
