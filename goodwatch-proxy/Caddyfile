@@ -76,6 +76,9 @@ a.alperortac.com, a.seen.is {
     }
 
     handle {
+        # Keep Rybbit dashboard pages out of search results.
+        @alperAnalytics host a.alperortac.com
+        header @alperAnalytics X-Robots-Tag "noindex"
         reverse_proxy 10.0.0.31:3002
     }
 }
