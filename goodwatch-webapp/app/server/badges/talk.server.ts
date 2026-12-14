@@ -69,10 +69,37 @@ export async function talkLaunch() {
 }
 
 /**
- * The member's Talk facts, or null when this tracking hasn't launched or they have no Talk at all. `scores` holds
+ * The titles whose First review the member claimed with a score (#826), oldest claim first; a deleted review keeps
+ * what it earned. Null when the claims can't be read: Coming for you then waits for the next count.
+ */
+export async function comingForYou(user: string) {
+	return query<{ media_type: string; tmdb_id: number }>(
+		"SELECT media_type,tmdb_id FROM doc.talk_first_review WHERE scope='title' AND user_id=? AND scored=true ORDER BY claimed_at" +
+			LIMIT,
+		[user],
+	).catch((error) => {
+		console.warn("Coming for you not counted:", (error as Error)?.message)
+		return null
+	})
+}
+
+/**
+ * The member's Talk facts, or null when this tracking hasn't launched, they have no Talk at all, or the rows can't be
+ * read (the conversation badges then wait for the next count; the member's other badges still count). `scores` holds
  * the member's own scores by title key; `gem` says whether a title is a lesser-known one they love.
  */
 export async function loadTalkFacts(
+	user: string,
+	scores: ReadonlyMap<string, number>,
+	gem: (title: string) => boolean,
+): Promise<TalkFacts | null> {
+	return readTalkFacts(user, scores, gem).catch((error) => {
+		console.warn("Conversation badges not counted:", (error as Error)?.message)
+		return null
+	})
+}
+
+async function readTalkFacts(
 	user: string,
 	scores: ReadonlyMap<string, number>,
 	gem: (title: string) => boolean,

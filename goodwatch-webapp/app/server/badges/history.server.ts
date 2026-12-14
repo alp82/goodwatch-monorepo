@@ -20,7 +20,7 @@ import { point, voteColumns } from "./journal.server"
 import { DAY, creditSince, evaluate, friendships, type Title } from "./rules"
 import { drainEvents } from "~/server/community/activity-events"
 import { talkCounts } from "./talk"
-import { loadTalkFacts } from "./talk.server"
+import { comingForYou, loadTalkFacts } from "./talk.server"
 
 type Stamp = number | string | Date
 const ms = (at: Stamp) => new Date(at).getTime()
@@ -423,13 +423,13 @@ export async function history(
 	Object.assign(counts, fixCounts(fixes, actions))
 	// Coming for you: the title's First review chip, claimed when the review went live with a score (#826). Claims
 	// exist only from this tracking's launch, so nothing older is guessed; a deleted review keeps what it earned.
-	const firsts = await read<Key>(
-		"SELECT media_type,tmdb_id FROM doc.talk_first_review WHERE scope='title' AND user_id=? AND scored=true ORDER BY claimed_at",
-	)
-	counts["community-coming-for-you"] = {
-		have: firsts.length,
-		titles: firsts.slice(-5).reverse().map(key),
-	}
+	// Unreadable claims leave it for the next count; the member's other badges still count.
+	const firsts = await comingForYou(user)
+	if (firsts)
+		counts["community-coming-for-you"] = {
+			have: firsts.length,
+			titles: firsts.slice(-5).reverse().map(key),
+		}
 	// The conversation badges (#827): replies and reactions since this tracking launched.
 	const talk = await loadTalkFacts(
 		user,
