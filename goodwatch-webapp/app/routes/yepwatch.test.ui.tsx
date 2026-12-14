@@ -23,6 +23,13 @@ try {
 			"https://testflight.apple.com/join/V2gzwSFA",
 		],
 	)
+	const screenshots = Array.from(host.querySelectorAll("button img"))
+	assert.equal(screenshots.length, 3)
+	for (const image of screenshots) {
+		const current = image.closest("button")?.getAttribute("aria-label") === "Next screenshot"
+		assert.equal(image.getAttribute("loading"), current ? "eager" : "lazy")
+		assert.ok(image.getAttribute("alt"))
+	}
 	const click = async (selector: string) => {
 		const button = host.querySelector<HTMLButtonElement>(selector)
 		assert.ok(button, selector)

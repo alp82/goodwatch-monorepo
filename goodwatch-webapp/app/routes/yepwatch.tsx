@@ -101,6 +101,7 @@ export default function YepWatch() {
 								<img
 									className="h-auto w-full rounded-[1.6rem]"
 									alt={steps[i][1]}
+									loading={offset === 0 ? "eager" : "lazy"}
 									width={540}
 									height={1200}
 									src={assetUrl(`/images/yepwatch/${steps[i][0]}.webp`)}
