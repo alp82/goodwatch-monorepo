@@ -1,12 +1,15 @@
 // The overload shedder: who may be shed, when the process counts as overloaded, and what a real server answers.
 import assert from "node:assert/strict"
-import { type Server, createServer } from "node:http"
+import { subscribe } from "node:diagnostics_channel"
+import { type IncomingMessage, type Server, createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { test } from "node:test"
+import { markVerifiedCrawler } from "./verified-crawler.server.ts"
 import {
 	HOLD_MS,
 	RETRY_AFTER_SECONDS,
 	TICK_MS,
+	CRAWLER_LAG_MS,
 	createShedder,
 	isOverloaded,
 	isSheddable,
@@ -75,18 +78,15 @@ test("APIs, data requests, writes, health, share cards and crawler files are nev
 	assert.equal(isSheddable({ method: "GET", url: undefined, headers: {} }), false)
 })
 
-test("search engines, link previews and the status monitor are let through", () => {
+test("a user agent alone exempts no one: claimed crawlers, link previews and monitors may be shed", () => {
 	for (const agent of [
 		"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
-		"Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.122 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
 		"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36",
+		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)",
 		"facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
-		"Twitterbot/1.0",
-		"Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
-		"WhatsApp/2.23.20.0",
 		"Uptime-Kuma/1.23.16",
 	])
-		assert.equal(isSheddable(page("/movie/1-x", { "user-agent": agent })), false, agent)
+		assert.equal(isSheddable(page("/movie/1-x", { "user-agent": agent })), true, agent)
 })
 
 test("overloaded means a late event loop or too many requests in the app", () => {
@@ -337,4 +337,83 @@ test("real HTTP first visits get the canonical page during low-concurrency lag h
 		server.closeAllConnections()
 		server.close()
 	}
+})
+
+const GOOGLEBOT = page("/discover?trope=fixture", {
+	"user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+})
+const MEMBER = page("/person/1-x", { cookie: "__Secure-gw.session_token=abc" })
+
+test("the crawler limit is the one measured from production stalls", () => {
+	assert.equal(CRAWLER_LAG_MS, 1_000)
+})
+
+test("a verified crawler is served through a stall under the crawler limit; a claimed one is shed", () => {
+	const { shedder, advance, run } = clockedShedder()
+	run(1_000)
+	// 990 ms late: past the anonymous limit, just under the crawler limit.
+	advance(CRAWLER_LAG_MS - 10 + TICK_MS)
+	assert.equal(shedder.shouldShed(GOOGLEBOT, true), false)
+	assert.equal(shedder.shouldShed(GOOGLEBOT), true)
+	assert.equal(shedder.shouldShed(BOT), true)
+	shedder.tick()
+	run(HOLD_MS - TICK_MS)
+	assert.equal(shedder.shouldShed(GOOGLEBOT, true), false)
+	assert.equal(shedder.shouldShed(GOOGLEBOT), true)
+})
+
+test("a verified crawler is shed at the crawler limit, for the hold, and then served again", () => {
+	const { shedder, advance, run } = clockedShedder()
+	run(1_000)
+	// The next tick was due TICK_MS after the last one: the loop is now exactly CRAWLER_LAG_MS late.
+	advance(CRAWLER_LAG_MS + TICK_MS)
+	assert.equal(shedder.shouldShed(GOOGLEBOT, true), true)
+	shedder.tick()
+	run(HOLD_MS - 200)
+	assert.equal(shedder.shouldShed(GOOGLEBOT, true), true)
+	run(HOLD_MS + 2_000)
+	assert.equal(shedder.shouldShed(GOOGLEBOT, true), false)
+})
+
+test("a verified crawler is shed when the app is full, like everyone eligible", () => {
+	const { shedder, run } = clockedShedder()
+	run(500)
+	shedder.entered()
+	shedder.entered()
+	shedder.entered()
+	assert.equal(shedder.shouldShed(GOOGLEBOT, true), true)
+})
+
+test("signed-in members and browsers that ran the scripts are never shed, whatever the lag", () => {
+	const { shedder, advance, run } = clockedShedder()
+	run(1_000)
+	advance(3_000)
+	assert.equal(shedder.shouldShed(MEMBER), false)
+	assert.equal(shedder.shouldShed(MEMBER, true), false)
+	assert.equal(shedder.shouldShed(BROWSER), false)
+	assert.equal(shedder.shouldShed(BOT), true)
+})
+
+test("on a real server: the edge module's verdict reaches the shedder", async (t) => {
+	// 500 ms late on every request: past the anonymous limit, under the crawler limit.
+	let time = 10_000
+	const shedder = createShedder({ now: () => time, limits: { lagMs: 200, inFlight: 64 } })
+	const server = createServer((request, response) => response.end(`app ${request.url}`))
+	// Stands in for the edge module, which marks a request on the same channel, before any request listener runs.
+	subscribe("http.server.request.start", (message) => {
+		const { request } = message as { request: IncomingMessage }
+		if (request.headers["x-test-verified"] === "1") markVerifiedCrawler(request)
+	})
+	putShedderFirst(server, shedder)
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+	t.after(() => {
+		server.closeAllConnections()
+		server.close()
+	})
+	const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	const ask = (headers: Record<string, string>) =>
+		fetch(`${base}/discover?trope=fixture`, { headers: { "user-agent": SAFARI, ...headers } })
+	time += 600
+	assert.equal((await ask({})).status, 503)
+	assert.equal((await ask({ "x-test-verified": "1" })).status, 200)
 })

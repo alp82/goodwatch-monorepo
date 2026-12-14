@@ -15,7 +15,9 @@
 //   every proxied request, overwriting anything the visitor sent. The ranges alone aren't enough: someone else's
 //   Worker reaches the origin from the same ranges, and can choose CF-Connecting-IP.
 // Then X-Real-Ip and X-Forwarded-For become the validated visitor address. The app always receives headers without
-// GW-Edge-Key, CF-Connecting-IP, True-Client-IP or X-Client-IP, and CF-IPCountry only from keyed requests.
+// GW-Edge-Key, GW-Verified-Search, GW-Verified-Bot, CF-Connecting-IP, True-Client-IP or X-Client-IP, and CF-IPCountry
+// only from keyed requests. GW-Verified-Bot is read first: on a request through the zone it marks a verified crawler
+// for the overload shedder (verified-crawler.server.ts).
 //
 // Without EDGE_ORIGIN_KEYS nothing is restored: behind Cloudflare, the limits would count edges. Set it before the
 // flip. Keys are comma-separated (two during a rotation), at least 32 characters each.
@@ -34,6 +36,11 @@ import { BlockList, isIPv4 } from "node:net"
 import { counter } from "./metrics/registry.server.ts"
 import { canonicalAddress } from "./search-bot-verification.server.ts"
 import { isHealthPath } from "./lifecycle.server.ts"
+import {
+	VERIFIED_BOT_HEADER,
+	crawlerCategoryOf,
+	markVerifiedCrawler,
+} from "./verified-crawler.server.ts"
 
 export const CLOUDFLARE_RANGES = [
 	"173.245.48.0/20",
@@ -73,6 +80,7 @@ export const EDGE_KEY_HEADER = "gw-edge-key"
 const EDGE_HEADERS = [
 	EDGE_KEY_HEADER,
 	"gw-verified-search",
+	VERIFIED_BOT_HEADER,
 	"cf-connecting-ip",
 	"true-client-ip",
 	"x-client-ip",
@@ -139,6 +147,12 @@ const outcomes = counter(
 	["outcome"],
 	6,
 )
+const verdicts = counter(
+	"goodwatch_verified_bot_verdict_total",
+	"Requests through the zone by Cloudflare's verified-bot verdict (verified-crawler.server.ts): crawler, other, or missing.",
+	["verdict"],
+	3,
+)
 const unknownKinds = counter(
 	"goodwatch_edge_client_address_unknown_total",
 	"Requests without a usable proxy address header, by bounded request kind.",
@@ -192,7 +206,15 @@ export function startEdgeClientAddress(): void {
 	// rewritten headers.
 	subscribe("http.server.request.start", (message) => {
 		const request = (message as { request: IncomingMessage }).request
+		// Read before the edge headers are stripped; it counts only when the request came through the zone with its key.
+		const verifiedBot = request.headers[VERIFIED_BOT_HEADER]
 		const outcome = sanitizeRequest(request, keys, restore)
+		if (outcome === "cloudflare") {
+			const crawler = crawlerCategoryOf(verifiedBot) !== null
+			if (crawler) markVerifiedCrawler(request)
+			// A zone request without the verdict means the transform rule is missing or broken.
+			verdicts.inc([crawler ? "crawler" : verifiedBot === undefined ? "missing" : "other"])
+		}
 		const { headers } = request
 		const proof = headers[BROWSE_EDGE_PROOF]
 		delete headers[BROWSE_EDGE_PROOF]

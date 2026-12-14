@@ -335,6 +335,19 @@ The same commit fixes a pre-existing gap the review found: `isStaticHost` compar
 `Host: static.goodwatch.app:443` (or a trailing dot) reached Traefik's static router but got the full app instead of
 files only. It now ignores any port and a trailing dot when the configured static host has no port.
 
+### Verified crawlers for the overload guard (December 15, 2026)
+
+A second transform rule, "GoodWatch: verified bot verdict for the overload guard (Q153)", matches the same three hosts
+as the key rule. It sets `GW-Verified-Bot` to `concat("v1;", to_string(cf.client.bot), ";", cf.verified_bot_category)`
+on every request, overwriting what a visitor sends. The edge module reads it only on a request it restored as
+`cloudflare` (address, key and visitor address all valid), then strips it with the other edge headers. A Search
+Engine Crawler, AI Search, AI Assistant or Page Preview verdict marks the request for the overload shedder, which
+gives it a 1,000 ms lag limit instead of 200 ms
+([verified-crawler.server.ts](../goodwatch-webapp/app/server/verified-crawler.server.ts),
+[overload-shed.server.ts](../goodwatch-webapp/app/server/overload-shed.server.ts)). A user agent alone exempts no one.
+`goodwatch_verified_bot_verdict_total{verdict}` counts zone requests as `crawler`, `other` or `missing`: `missing`
+rising means the rule is off or broken, and verified crawlers are then treated like anonymous visitors.
+
 The ranges are hard-coded from `https://www.cloudflare.com/ips-v4` and `/ips-v6` (read November 13, 2026).
 Cloudflare announces changes in advance. When the lists change, update `CLOUDFLARE_RANGES` and the Traefik allowlist
 in stage 5 together.

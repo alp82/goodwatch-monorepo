@@ -12,8 +12,13 @@ import { filterAdmission } from "./filter-admission.server.ts"
 //   counts for a moment after it ends, and the backlog that built up during the stall is shed instead of rendered), or
 //   more requests are in the app than OVERLOAD_IN_FLIGHT. Once overloaded, it stays so for HOLD_MS.
 // - Who is shed: a GET or HEAD for a page (not an API, not Remix's own data request) without the member cookie and
-//   without the cookie that every page sets with a script. Search engines, link preview fetchers and the status
-//   monitor named in their user agent are let through. Everyone else is served as before.
+//   without the cookie that every page sets with a script. Everyone else is served as before.
+// - Crawlers that Cloudflare verified (search engines, AI search, a person's AI assistant, link previews; see
+//   verified-crawler.server.ts) have their own, higher limit: they are shed only while the loop runs at least
+//   OVERLOAD_CRAWLER_LAG_MS late, or the app is full. Measured in production on December 14, 2026: the longest stall
+//   of a minute was 337 ms at the median and 893 ms at most once a process had run for a few minutes, and 1,014 to
+//   1,242 ms in the first minutes after a start. A user agent alone never counts: a request that names Googlebot
+//   without Cloudflare's verdict is an anonymous request like any other.
 // - The answer: 503 with `Retry-After`, `no-store` and `noindex`, a few hundred bytes. In a browser its script sets
 //   the cookie and reloads after a moment, and that request passes. A browser that can't keep the cookie (or had it and
 //   lost it on the way) reloads only after `Retry-After`, never in a fast loop. A crawler that runs no script gets the
@@ -22,19 +27,21 @@ import { filterAdmission } from "./filter-admission.server.ts"
 //
 // Clean documents have a bounded half-capacity reserve during lag holds (32-request burst, 8/second refill with default settings), so isolated stalls
 // do not require first-time visitors to carry a JS cookie. The 200 ms threshold, 64 hard cap and 3 s hold stay.
-// Settings: OVERLOAD_SHED=off turns it off; OVERLOAD_LAG_MS (default 200) and OVERLOAD_IN_FLIGHT (default 64).
+// Settings: OVERLOAD_SHED=off turns it off; OVERLOAD_LAG_MS (default 200), OVERLOAD_CRAWLER_LAG_MS (default 1000) and
+// OVERLOAD_IN_FLIGHT (default 64).
 import { subscribe } from "node:diagnostics_channel"
 import type { IncomingMessage, Server, ServerResponse } from "node:http"
 import { hasAuthCookie } from "../utils/auth-cookie.ts"
 import { BROWSER_COOKIE } from "../utils/browser-cookie.ts"
 import { isHealthPath, onShutdown } from "./lifecycle.server.ts"
 import { counter } from "./metrics/registry.server.ts"
+import { isVerifiedCrawler } from "./verified-crawler.server.ts"
 
 const admissions = counter(
 	"goodwatch_overload_admission_total",
-	"Shedder outcomes including reserved cookie-free document admission.",
+	"Shedder outcomes, by eligibility (exempt, eligible, verified crawler), including reserved cookie-free document admission.",
 	["eligibility", "outcome"],
-	6,
+	8,
 )
 
 export const CANONICAL_REFILL_PER_SECOND = 8
@@ -44,7 +51,8 @@ const DECAY = 0.7
 export const HOLD_MS = 3_000
 export const RETRY_AFTER_SECONDS = 30
 
-export type ShedLimits = { lagMs: number; inFlight: number }
+export type ShedLimits = { lagMs: number; inFlight: number; crawlerLagMs?: number }
+export const CRAWLER_LAG_MS = 1_000
 export type ShedState = { lagMs: number; inFlight: number }
 type Head = {
 	method?: string
@@ -61,10 +69,6 @@ const NEVER =
 	/^\/(?:api\/|mcp(?:\/|$|\?)|\.well-known\/|og\/|build\/|assets\/|robots\.txt|sitemap|favicon|site\.webmanifest|health\/)/
 const FILE = /\.[A-Za-z0-9]{1,8}$/
 const LOADER_DATA = /[?&]_data=/
-// Search engines, link preview fetchers, and the status monitor. A user agent can say anything; this list only decides
-// who is served while the process is overloaded, and a crawler that pretends to be one of these is served as before.
-const LET_THROUGH =
-	/Googlebot|Google-InspectionTool|Storebot-Google|bingbot|Applebot|DuckDuckBot|YandexBot|facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|LinkedInBot|WhatsApp|TelegramBot|redditbot|Pinterestbot|Embedly|Uptime-Kuma/i
 
 /** Whether a request may be shed: an anonymous page request from a client that never ran the site's scripts. */
 export function isSheddable({ method, url, headers }: Head): boolean {
@@ -73,8 +77,7 @@ export function isSheddable({ method, url, headers }: Head): boolean {
 	const at = url.indexOf("?")
 	if (FILE.test(at < 0 ? url : url.slice(0, at))) return false
 	const cookie = headers.cookie
-	if (cookie && (HAS_BROWSER_COOKIE.test(cookie) || hasAuthCookie(cookie))) return false
-	return !LET_THROUGH.test(headers["user-agent"] ?? "")
+	return !(cookie && (HAS_BROWSER_COOKIE.test(cookie) || hasAuthCookie(cookie)))
 }
 
 /** Whether the process counts as overloaded now. */
@@ -108,9 +111,16 @@ export function createShedder(options: { now?: () => number; limits?: ShedLimits
 	const limits = options.limits ?? {
 		lagMs: setting("OVERLOAD_LAG_MS", 200),
 		inFlight: setting("OVERLOAD_IN_FLIGHT", 64),
+		crawlerLagMs: setting("OVERLOAD_CRAWLER_LAG_MS", CRAWLER_LAG_MS),
+	}
+	// Never stricter for crawlers than for anonymous visitors.
+	const crawlerLimits = {
+		lagMs: Math.max(limits.lagMs, limits.crawlerLagMs ?? CRAWLER_LAG_MS),
+		inFlight: limits.inFlight,
 	}
 	const state: ShedState = { lagMs: 0, inFlight: 0 }
 	let overloadedUntil = Number.NEGATIVE_INFINITY
+	let crawlersShedUntil = Number.NEGATIVE_INFINITY
 	let expected = now() + TICK_MS
 	// Reserve half the unchanged hard cap for ordinary query-free documents during lag holds.
 	// A small refill budget keeps a unique-title flood from turning the reserve into unbounded work.
@@ -129,8 +139,8 @@ export function createShedder(options: { now?: () => number; limits?: ShedLimits
 		expected = at + TICK_MS
 	}
 
-	/** Whether this request is answered with the busy page. */
-	function shouldShed(request: Head): boolean {
+	/** Whether this request is answered with the busy page. `crawler`: it came from a verified crawler. */
+	function shouldShed(request: Head, crawler = false): boolean {
 		const at = now()
 		// A tick that is due but hasn't run yet: the loop is that late already.
 		const pending = Math.max(0, at - expected)
@@ -139,12 +149,15 @@ export function createShedder(options: { now?: () => number; limits?: ShedLimits
 			inFlight: state.inFlight,
 		}
 		if (isOverloaded(current, limits)) overloadedUntil = at + HOLD_MS
+		if (isOverloaded(current, crawlerLimits)) crawlersShedUntil = at + HOLD_MS
 		const eligible = isSheddable(request)
 		const decide = (shed: boolean, outcome: string) => {
-			admissions.inc([eligible ? "eligible" : "exempt", outcome])
+			admissions.inc([eligible ? (crawler ? "crawler" : "eligible") : "exempt", outcome])
 			return shed
 		}
-		if (at >= overloadedUntil || !eligible) return decide(false, "pass")
+		if (!eligible) return decide(false, "pass")
+		if (crawler) return at < crawlersShedUntil ? decide(true, "shed") : decide(false, "pass")
+		if (at >= overloadedUntil) return decide(false, "pass")
 		if (!stripTracking(request.url ?? "/").url.includes("?") && current.inFlight < reserve) {
 			canonicalTokens = Math.min(
 				reserve,
@@ -206,7 +219,7 @@ export function putShedderFirst(server: Server, shedder: Shedder): void {
 		// A request can reach this wrapper after its client left: the page cache hands some requests on after a wait.
 		// Nobody is there to answer, and a "close" listener added now would never run.
 		if (response.destroyed || response.writableEnded || response.closed) return
-		if (shedder.shouldShed(request)) {
+		if (shedder.shouldShed(request, isVerifiedCrawler(request))) {
 			shedder.shed()
 			shedTotal.inc([])
 			response.writeHead(503, BUSY_HEADERS)
