@@ -154,7 +154,7 @@ export function ReactionControls({
 						disabled={busy}
 						aria-label="React"
 						aria-expanded={open}
-						className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-semibold text-gray-400 transition-colors duration-150 hover:bg-white/10 hover:text-white"
+						className="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-full px-2 text-xs font-semibold text-gray-400 transition-colors duration-150 hover:bg-white/10 hover:text-white"
 					>
 						<span className="relative">
 							<FaceSmileIcon className="h-4 w-4" />
