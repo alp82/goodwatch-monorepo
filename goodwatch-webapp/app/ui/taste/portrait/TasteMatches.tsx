@@ -5,11 +5,11 @@ import { useRef, useState } from "react"
 import { tastePath } from "~/domain/member-paths"
 import type { FollowState } from "~/domain/community"
 import type { SimilarTasteData } from "~/server/community/similar-taste.server"
-import type { Score } from "~/server/scores.server"
-import { FollowButton } from "~/ui/community/FollowButton"
-import { SectionHeading } from "~/ui/heading"
-import { MovieTvCard } from "~/ui/MovieTvCard"
-import { OwnerScore } from "~/ui/poster-card/OwnerScore"
+import { FollowButton, FollowsYouTag } from "~/ui/community/FollowButton"
+import { SectionHeading, PageTitle } from "~/ui/heading"
+import { ProfilePoster, TILE } from "~/ui/profile/parts"
+import { Pills } from "~/ui/profile/taste/parts"
+import { SELECTED_QUIET_CARD } from "~/ui/selection/selected"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { MatchBasis } from "~/ui/profile/MatchBasis"
 import { TmdbImage } from "~/ui/TmdbImage"
@@ -24,34 +24,28 @@ export function unratedPicks(m: Match, scores: ReturnType<typeof usePosterScores
 }
 
 export function MatchPoster({ title: t, handle }: { title: Title; handle: string }) {
-	const score = t.score
 	return (
-		<MovieTvCard
-			mediaType={t.mediaType}
-			href={t.href}
-			details={{
-				tmdb_id: t.tmdbId,
-				title: t.title,
-				release_year: t.year,
-				poster_path: t.poster,
-				goodwatch_overall_score_normalized_percent: t.gw,
+		<ProfilePoster
+			title={{
+				...t,
+				key: `${t.mediaType}-${t.tmdbId}`,
+				date: null,
+				score: t.score ?? null,
+				gw: t.gw ?? null,
 			}}
-			ownerScore={
-				score === undefined
-					? undefined
-					: (cls) => (
-							<OwnerScore name={"@" + handle} score={score as Score} size="auto" className={cls} />
-						)
-			}
+			owner={handle}
 		/>
 	)
 }
 
 function Handle({ person }: { person: Match }) {
 	return (
-		<Link to={tastePath(person.handle)} className="font-bold break-all hover:underline">
-			@{person.handle}
-		</Link>
+		<span className="inline-flex max-w-full flex-wrap items-center gap-2">
+			<Link to={tastePath(person.handle)} className="font-bold break-all hover:underline">
+				@{person.handle}
+			</Link>
+			{person.state === "followsYou" && <FollowsYouTag />}
+		</span>
 	)
 }
 
@@ -68,25 +62,27 @@ function Follow({ person, change }: PersonProps) {
 }
 function Backdrop({ title }: { title?: Title }) {
 	return (
-		<>
+		<div
+			aria-hidden
+			className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] bg-gray-950"
+		>
 			{title?.backdrop && (
 				<TmdbImage
 					kind="backdrop"
 					path={title.backdrop}
 					width={1100}
 					alt=""
-					className="absolute inset-0 -z-20 size-full object-cover"
+					className="size-full object-cover opacity-65"
 				/>
 			)}
-			<div className="absolute inset-0 -z-10 bg-gradient-to-r from-gray-950 via-gray-950/85 to-gray-950/40" />
-			<div className="absolute inset-0 -z-10 bg-gradient-to-t from-gray-950/80 to-transparent" />
-		</>
+			<div className="absolute inset-0 bg-linear-to-r from-gray-950 via-gray-950/75 to-gray-950/50 sm:to-gray-950/20" />
+		</div>
 	)
 }
 function Twin({ person: p, change }: PersonProps) {
 	const [first, ...rest] = p.picks
 	return (
-		<article className="relative isolate overflow-hidden rounded-3xl bg-gray-800 p-4 ring-1 ring-white/10 sm:p-8">
+		<article className={`${TILE} relative isolate p-4 sm:p-8`}>
 			<Backdrop title={first} />
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="min-w-0 space-y-3">
@@ -123,28 +119,30 @@ function Twin({ person: p, change }: PersonProps) {
 				)}
 			</div>
 			{first ? (
-				<div className="mt-5 flex flex-wrap items-end justify-between gap-5 sm:mt-16">
-					<div className="flex min-w-0 flex-1 items-end gap-4 sm:min-w-96 sm:gap-6">
+				<div className="mt-6 grid items-end gap-6 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_auto]">
+					<div className="flex min-w-0 items-end gap-4 sm:gap-6">
 						<div className="w-32 shrink-0 sm:w-48">
 							<MatchPoster key={first.href} title={first} handle={p.handle} />
 						</div>
 						<div className="min-w-0 space-y-2 pb-2">
-							<p className="text-xs font-bold tracking-wide text-teal-300 uppercase">
+							<p className="text-xs font-bold tracking-wide text-balance text-teal-300 uppercase">
 								Their pick · Unrated by you
 							</p>
-							<Link
-								to={first.href}
-								className="block text-2xl font-black leading-tight [overflow-wrap:anywhere] hover:underline sm:text-5xl"
+							<PageTitle
+								as="p"
+								className="text-2xl leading-tight [overflow-wrap:anywhere] sm:text-5xl"
 							>
-								{first.title}
-							</Link>
+								<Link to={first.href} className="hover:underline">
+									{first.title}
+								</Link>
+							</PageTitle>
 							<p className="text-sm text-gray-300">
 								{first.year && first.year + " · "}Rated {first.score}/10
 							</p>
 						</div>
 					</div>
 					{rest.length > 0 && (
-						<div className="w-full max-w-md space-y-3">
+						<div className="w-full max-w-md space-y-3 lg:w-[34vw]">
 							<p className="text-sm font-bold">More you haven’t rated</p>
 							<div className="flex gap-2 sm:gap-3">
 								{rest.map((t) => (
@@ -168,7 +166,7 @@ function Preview({ person: p, change }: PersonProps) {
 	return (
 		<article
 			aria-live="polite"
-			className="relative isolate flex h-full min-w-0 items-center gap-3 overflow-hidden rounded-xl bg-gray-800 p-4"
+			className={`${TILE} relative isolate flex h-full min-w-0 items-center gap-3 p-4`}
 		>
 			<Backdrop title={title} />
 			{title && (
@@ -178,8 +176,9 @@ function Preview({ person: p, change }: PersonProps) {
 			)}
 			<div className="min-w-0 space-y-2">
 				<Handle person={p} />
-				<p className="text-xs text-gray-300">
-					{p.shared} in common · Match {p.percent}
+				<p className="flex flex-wrap items-center gap-x-2 text-xs text-gray-300">
+					<MatchBasis shared={p.shared} percent={p.percent} compact />
+					Match {p.percent}
 				</p>
 				{title ? (
 					<>
@@ -257,7 +256,7 @@ function LikeMinded({ rows, change }: GroupProps) {
 								setIndex(start + i)
 								preview.current?.scrollIntoView({ block: "nearest" })
 							}}
-							className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-2 text-sm hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-white aria-pressed:bg-white/10 aria-pressed:ring-1 aria-pressed:ring-amber-300"
+							className={`flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-2 text-sm focus-visible:outline-2 focus-visible:outline-white ${start + i === index ? SELECTED_QUIET_CARD : "hover:bg-white/5"}`}
 						>
 							<ProfileAvatar handle={p.handle} avatar={p.avatar} size="xs" />
 							<b className="truncate">@{p.handle}</b>
@@ -315,22 +314,15 @@ function Surprise({ rows, change }: GroupProps) {
 					</button>
 				))}
 			</div>
-			<div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-				{filters.map((f) => (
-					<button
-						type="button"
-						key={f.name}
-						aria-pressed={filter === f}
-						onClick={() => {
-							setFilter(f)
-							setIndex(0)
-						}}
-						className="rounded-full bg-white/5 px-3 py-2 text-xs font-semibold text-gray-300 hover:bg-white/10 aria-pressed:bg-white aria-pressed:text-gray-950"
-					>
-						{f.name}
-					</button>
-				))}
-			</div>
+			<Pills
+				label="Filter members"
+				value={filter.name}
+				options={filters.map(({ name }) => ({ value: name, label: name }))}
+				onChange={(name) => {
+					setFilter(filters.find((f) => f.name === name) ?? filters[0])
+					setIndex(0)
+				}}
+			/>
 			{pool.length > 1 && (
 				<button
 					type="button"
@@ -366,9 +358,13 @@ export function TasteMatches({ matches }: { matches: Match[] }) {
 	return (
 		<>
 			<p className="-mt-4 text-sm text-gray-300">
-				Taste twins have a match of 95 or higher, at least 30 titles in common and an average rating
-				gap of one point or less. Within each group, the most titles in common come first. Ties go
-				by match, then handle.
+				{twins.length > 0 && (
+					<>
+						Taste twins have a match of 95 or higher, at least 30 titles in common and an average
+						rating gap of one point or less.{" "}
+					</>
+				)}{" "}
+				Within each group, the most titles in common come first. Ties go by match, then handle.
 			</p>
 			{twins.length > 0 && (
 				<section aria-label="Taste twins" className="space-y-4">

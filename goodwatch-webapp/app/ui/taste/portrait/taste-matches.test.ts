@@ -82,3 +82,14 @@ test("a poster score updates unrated picks on Taste and Find without confusing m
 	for (const tier of tiers) assert.doesNotMatch(render(tier), /Unrated by you/)
 	assert.doesNotMatch(find(), /haven’t rated/)
 })
+
+test("previews show the match basis and a linked handle even without twins", async () => {
+	const { TasteMatches } = await fixture()
+	const html = renderToStaticMarkup(
+		createElement(TasteMatches, { matches: [{ ...match, tier: "Like-minded" }] }),
+	)
+	assert.match(html, /Basis/)
+	assert.match(html, /<a href="\/u\/sam">@sam<\/a>/)
+	assert.match(html, /aria-label="Preview @sam, 34 in common"/)
+	assert.doesNotMatch(html, /Taste twins have/)
+})
