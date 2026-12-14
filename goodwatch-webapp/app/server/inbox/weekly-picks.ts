@@ -1,7 +1,8 @@
 import { weekKey, weekWindow } from "../../domain/weekly-email.ts"
 import type { Taste } from "../taste/index.server.ts"
 import type { ExplorerPool } from "../explorer/pool.server.ts"
-import { eligiblePool, type PoolInput } from "../for-you-page/pool.server.ts"
+import { titleKey } from "../../utils/title-key.ts"
+import { QUALITY_FLOOR } from "../for-you-page/pool.server.ts"
 
 export interface WeeklyPick {
 	key: number
@@ -60,9 +61,33 @@ export function pickHistory(
 	}
 }
 
+// The Weekly job needs keys, not reviews, watch dates or per-episode aggregates.
+// Never recommend from a truncated exclusion list.
+const MAX_MARKS = 20_000
+export async function weeklyExclusions(
+	userId: string,
+	select: (
+		sql: string,
+		args: string[],
+	) => Promise<{ media_type: "movie" | "show"; tmdb_id: number }[]>,
+) {
+	const rows = await select(
+		`SELECT media_type, tmdb_id FROM user_score WHERE user_id = ? AND score IS NOT NULL
+		UNION ALL SELECT media_type, tmdb_id FROM user_watch_state WHERE user_id = ? AND state <> 'not_started'
+		UNION ALL SELECT media_type, tmdb_id FROM user_wishlist WHERE user_id = ?
+		UNION ALL SELECT media_type, tmdb_id FROM user_favorite WHERE user_id = ?
+		UNION ALL SELECT media_type, tmdb_id FROM user_skipped WHERE user_id = ?
+		UNION ALL SELECT media_type, tmdb_id FROM user_not_interested WHERE user_id = ?
+		LIMIT ${MAX_MARKS + 1}`,
+		[userId, userId, userId, userId, userId, userId],
+	)
+	if (rows.length > MAX_MARKS) return null
+	return new Set(rows.map((r) => titleKey(r.media_type, Number(r.tmdb_id))))
+}
+
 interface Selection {
-	pool: PoolInput["pool"] & Pick<ExplorerPool, "display">
-	ctx: PoolInput["ctx"]
+	pool: Pick<ExplorerPool, "display" | "keys" | "rows" | "snapshot" | "n">
+	excluded: ReadonlySet<number>
 	taste: Pick<Taste, "vector" | "percentile">
 	recent: ReadonlySet<number>
 	service: ((key: number) => number | null) | null
@@ -73,13 +98,21 @@ interface Selection {
 export function selectWeekly(input: Selection) {
 	const { pool, taste, recent, service } = input
 	if (!taste.vector) return []
-	const { indices } = eligiblePool({ ...input, tasteView: null, onServices: null })
-	const candidates = indices.filter(
-		(i) =>
-			!recent.has(pool.keys[i]) &&
-			pool.display[i].poster &&
-			(!service || service(pool.keys[i]) !== null),
-	)
+	const candidates: number[] = []
+	for (let i = 0; i < pool.n; i++) {
+		const key = pool.keys[i]
+		const score = pool.snapshot.columns.scores[pool.rows[i]]
+		if (
+			score === 255 ||
+			score < QUALITY_FLOOR ||
+			input.excluded.has(key) ||
+			recent.has(key) ||
+			!pool.display[i].poster ||
+			(service && service(key) === null)
+		)
+			continue
+		candidates.push(i)
+	}
 	const ranks = taste.percentile(candidates.map((i) => pool.keys[i]))
 	const ordered = candidates
 		.flatMap((i, n) => {

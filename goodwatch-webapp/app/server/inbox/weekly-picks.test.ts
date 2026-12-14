@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { nextSendWeek } from "../../domain/weekly-email.ts"
 import "../title-filter/test-alias.ts"
-const { pickHistory, selectWeekly } = await import("./weekly-picks.ts")
+const { pickHistory, selectWeekly, weeklyExclusions } = await import("./weekly-picks.ts")
 
 test("preview switches at 14 Berlin even across DST", () => {
 	assert.equal(nextSendWeek(Date.parse("2026-03-22T22:30Z")), "2026-W13")
@@ -52,14 +52,7 @@ test("rank eligible For you titles on saved services, skip recent and marked tit
 			rows: Int32Array.from(keys, (k) => k - 1),
 			snapshot: { columns: { scores: new Uint8Array(12).fill(85) } },
 		},
-		ctx: {
-			viewer: { kind: "member", userId: "m" },
-			services: [8],
-			seen: new Set([1]),
-			hidden: new Set([2]),
-			skipped: new Set([3]),
-			wishlist: new Map([[4, new Date()]]),
-		},
+		excluded: new Set([1, 2, 3, 4]),
 		taste: {
 			vector: new Float32Array([1]),
 			percentile: (ids: number[]) => ids.map((id) => (id === 12 ? 99 : 90)),
@@ -93,4 +86,34 @@ test("an interrupted send or incomplete pick record makes the previous eight wee
 		async () => {},
 	)
 	assert.equal(await history.recent("m", "2027-W02"), null)
+})
+
+test("weekly exclusions read only this member's marked keys and reject incomplete libraries", async () => {
+	const excluded = await weeklyExclusions("me", async (sql, args) => {
+		assert.doesNotMatch(sql, /join|review|watch_log/i)
+		for (const table of [
+			"score",
+			"watch_state",
+			"wishlist",
+			"favorite",
+			"skipped",
+			"not_interested",
+		])
+			assert.ok(sql.includes(`FROM user_${table} WHERE user_id = ?`))
+		assert.match(sql, /state <> 'not_started'/)
+		assert.match(sql, /score IS NOT NULL/)
+		assert.match(sql, /LIMIT 20001/)
+		assert.deepEqual(args, Array(6).fill("me"))
+		return [
+			{ media_type: "movie", tmdb_id: 8 },
+			{ media_type: "show", tmdb_id: 8 },
+		]
+	})
+	assert.deepEqual(excluded, new Set([1e12 + 8, 2e12 + 8]))
+	assert.equal(
+		await weeklyExclusions("me", async () =>
+			Array(20001).fill({ media_type: "movie", tmdb_id: 1 }),
+		),
+		null,
+	)
 })

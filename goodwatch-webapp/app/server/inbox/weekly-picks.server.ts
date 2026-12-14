@@ -6,25 +6,31 @@ import { explorerPool } from "../explorer/pool.server.ts"
 import { loadTaste } from "../taste/index.server.ts"
 import { getServiceCards } from "../title-cards.server.ts"
 import { getTitleSnapshot } from "../title-snapshot/index.server.ts"
-import { getMemberViewerContext } from "../viewer.server.ts"
-import { pickHistory, selectWeekly, type WeeklyPick } from "./weekly-picks.ts"
+import { getUserSettings } from "../user-settings.server.ts"
+import { countryCode, expandServices } from "../viewer.server.ts"
+import { pickHistory, selectWeekly, weeklyExclusions, type WeeklyPick } from "./weekly-picks.ts"
 
 export const historyStore = pickHistory(query, execute)
 
 export async function weeklyPicks(userId: string, week: string): Promise<WeeklyPick[]> {
 	const snapshot = getTitleSnapshot()
 	if (!snapshot) return []
-	const [ctx, taste, recent] = await Promise.all([
-		getMemberViewerContext(userId, "", { excludeFavorites: true }),
+	const [settings, taste, recent] = await Promise.all([
+		getUserSettings({ userId }),
 		loadTaste({ kind: "member", userId }),
 		historyStore.recent(userId, week),
 	])
 	if (!recent || !taste.vector) return []
+	const region = countryCode(settings.country_default)
+	const services = expandServices(settings.streaming_providers_default)
+	if (!region && services.length) return []
+	if (region && !(await availabilityLoaded(region, 3000))) return []
+	const country = region ? countryServices(region) : null
+	if (region && !country) return []
+	const excluded = await weeklyExclusions(userId, query)
+	if (!excluded) return []
 	const pool = await explorerPool(snapshot)
-	if (ctx.country && !(await availabilityLoaded(ctx.country, 3000))) return []
-	const country = ctx.country ? countryServices(ctx.country) : null
-	if (ctx.country && !country) return []
-	const own = new Set(ctx.services.map((id) => country?.indexOfService(id)))
+	const own = new Set(services.map((id) => country?.indexOfService(id)))
 	const service = country
 		? (key: number) => {
 				const row = country.rowOf(key)
@@ -36,7 +42,7 @@ export async function weeklyPicks(userId: string, week: string): Promise<WeeklyP
 				return null
 			}
 		: null
-	const indices = selectWeekly({ pool, ctx, taste, recent, service })
+	const indices = selectWeekly({ pool, excluded, taste, recent, service })
 	const keys = indices.map((i) => pool.keys[i])
 	const matches = taste.match(keys)
 	const ids = keys.map((key) => service?.(key) ?? null)
