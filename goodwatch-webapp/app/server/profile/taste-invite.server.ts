@@ -1,3 +1,5 @@
+import { z } from "zod"
+import { firstLook } from "~/domain/taste-invite"
 import { inviteDeck, inviteVisible } from "~/domain/taste-invite"
 import { blockedEitherWay, missing } from "~/server/community/block.server"
 import { getProfileByHandle } from "~/server/share-lists/view.server"
@@ -87,4 +89,26 @@ async function selectDeck(rows: Rating[]) {
 	const deck = inviteDeck((await Promise.all([cards("movie"), cards("show")])).flat())
 	if (deck.length < 5) missing()
 	return deck
+}
+
+type Deck = Awaited<ReturnType<typeof inviteTitles>>
+export function inviteCards(deck: Deck, own: boolean) {
+	return deck.map(({ votes: _votes, score, ...title }) => ({
+		...title,
+		score: own ? score : undefined,
+	}))
+}
+
+const selection = z
+	.array(z.object({ key: z.string().max(32), score: z.number().int().min(1).max(10) }).strict())
+	.length(5)
+export function revealInvite(deck: Deck, body: unknown) {
+	const parsed = selection.safeParse(body)
+	if (!parsed.success || new Set(parsed.data.map((p) => p.key)).size !== 5) return null
+	const theirs = parsed.data.map((p) => deck.find((t) => t.key === p.key)?.score ?? 0)
+	const result = firstLook(
+		theirs,
+		parsed.data.map((p) => p.score),
+	)
+	return result ? { ...result, theirs, picks: parsed.data } : null
 }

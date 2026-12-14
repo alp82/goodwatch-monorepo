@@ -54,3 +54,15 @@ test("bounded reads without joins never admit unscored catalog rows or pad a sho
 	state.size = 4
 	await assert.rejects(inviteTitles("owner"), { status: 404 })
 })
+
+test("guest loader data has no scores and reveal returns only five current public pairs", async () => {
+	state.size = 7
+	const { inviteCards, revealInvite } = await import("./taste-invite.server.ts")
+	const deck = await inviteTitles("owner")
+	assert.ok(inviteCards(deck, false).every((t) => t.score === undefined))
+	const picks = deck.slice(0, 5).map((t) => ({ key: t.key, score: 8 }))
+	assert.deepEqual(revealInvite(deck, picks)?.theirs, [8, 7, 6, 5, 4])
+	assert.equal(revealInvite(deck, [...picks, picks[0]]), null)
+	for (const pick of [picks[1], { key: "movie-999", score: 8 }, { key: picks[0].key, score: 11 }])
+		assert.equal(revealInvite(deck, [pick, ...picks.slice(1)]), null)
+})

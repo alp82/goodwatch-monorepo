@@ -1,10 +1,10 @@
 import { json, redirect, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/node"
 import { Link, useLoaderData } from "@remix-run/react"
 import { useState } from "react"
-import { firstLook, swapTitle } from "~/domain/taste-invite"
+import { swapTitle } from "~/domain/taste-invite"
 import { MIN_LIKED, LIKED_FROM } from "~/domain/taste-rules"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
-import { inviteOwner, inviteTitles } from "~/server/profile/taste-invite.server"
+import { inviteCards, inviteOwner, inviteTitles } from "~/server/profile/taste-invite.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { PageTitle, SectionHeading } from "~/ui/heading"
 import { ScoreKeys } from "~/ui/my-library/scores/ScoreRow"
@@ -24,7 +24,12 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 		resolveAvatar(owner, handle, settings.avatar, settings.providerPhoto),
 	])
 	return json(
-		{ handle, titles, avatar: avatar.url, own: viewer === owner },
+		{
+			handle,
+			titles: inviteCards(titles, viewer === owner),
+			avatar: avatar.url,
+			own: viewer === owner,
+		},
 		{ headers: privateHeaders },
 	)
 }
@@ -61,27 +66,40 @@ function Invitation({
 	const [order, setOrder] = useState(titles.map((_, i) => i))
 	const deck = order.map((i) => titles[i])
 	const [scores, setScores] = useState<Record<string, number>>({})
-	const [revealed, setRevealed] = useState(false)
+	const [preview, setPreview] = useState<{ tier: string; close: number; theirs: number[] } | null>(
+		null,
+	)
+	const [busy, setBusy] = useState(false)
+	const [failed, setFailed] = useState(false)
 	const [saved, setSaved] = useState(false)
 	const [notice, setNotice] = useState("")
 	const five = deck.slice(0, 5)
 	const count = Object.keys(scores).length
-	const result = firstLook(
-		five.map((t) => t.score),
-		five.map((t) => scores[t.key]),
-	)
-	const preview = revealed ? result : null
-	const reveal = () => {
-		if (!result) return
-		setSaved(
-			keepInviteScores(
-				compare,
-				five.map((t) => ({ mediaType: t.mediaType, id: t.id, score: scores[t.key] })),
-			),
-		)
-		setRevealed(true)
-		captureProductEvent("taste invite revealed")
-		window.scrollTo(0, 0)
+	const reveal = async () => {
+		setBusy(true)
+		setFailed(false)
+		try {
+			const response = await fetch("/api/taste-invite/" + handle, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(five.map((t) => ({ key: t.key, score: scores[t.key] }))),
+			})
+			if (!response.ok) throw new Error()
+			const result = await response.json()
+			setSaved(
+				keepInviteScores(
+					compare,
+					five.map((t) => ({ mediaType: t.mediaType, id: t.id, score: scores[t.key] })),
+				),
+			)
+			setPreview(result)
+			captureProductEvent("taste invite revealed")
+			window.scrollTo(0, 0)
+		} catch {
+			setFailed(true)
+		} finally {
+			setBusy(false)
+		}
 	}
 	const question = "Are we Taste twins?"
 	return (
@@ -208,6 +226,7 @@ function Invitation({
 										<button
 											type="button"
 											className="shrink-0 py-1 text-sm text-gray-300 hover:underline"
+											disabled={busy}
 											onClick={swap}
 										>
 											{score ? "Swap title" : "Haven’t seen it"}
@@ -221,7 +240,7 @@ function Invitation({
 												You <ScoreChip size="sm" score={score} />
 											</>
 										)}{" "}
-										@{handle} <ScoreChip size="sm" score={t.score} />
+										@{handle} <ScoreChip size="sm" score={preview?.theirs[index] ?? t.score!} />
 									</div>
 								) : (
 									<ScoreKeys
@@ -229,17 +248,23 @@ function Invitation({
 										label={`Your score for ${t.title}`}
 										score={score ?? null}
 										gw={null}
-										onPick={(n) => setScores({ ...scores, [t.key]: n })}
+										onPick={(n) => !busy && setScores({ ...scores, [t.key]: n })}
 									/>
 								)}
 							</div>
 						</div>
 					)
 				})}
-				{!preview && !own && result && (
+				{failed && (
+					<p role="alert">
+						Couldn’t compare these scores. Try again or reload for the latest titles.
+					</p>
+				)}
+				{!preview && !own && count === 5 && (
 					<button
 						className="mt-4 w-full rounded-xl bg-amber-400 py-3 font-bold text-gray-950 hover:bg-amber-300"
 						type="button"
+						disabled={busy}
 						onClick={reveal}
 					>
 						Reveal our match
