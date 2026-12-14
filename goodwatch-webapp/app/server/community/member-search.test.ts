@@ -23,7 +23,11 @@ test("handle snapshot ranks prefixes first and rechecks blocks, live handles and
 		profile("ant"),
 		profile("angel", 0),
 	]
-	db.rows.push([...live, profile("andrea")], live, [])
+	db.rows.push(
+		[...live, profile("andrea")].sort((a, b) => a.handle.localeCompare(b.handle)),
+		live,
+		[],
+	)
 	const guest = await loader(request("q=%40AN"))
 	assert.equal(guest.headers.get("Cache-Control"), "public, max-age=60")
 	assert.equal(guest.headers.get("Vary"), "Cookie")
@@ -89,7 +93,7 @@ test("newest public share cards respect the maker's Lists audience and blocks, i
 		/visibility = 'public'.*deleted_at IS NULL.*collection_metadata IS NULL.*ORDER BY created_at DESC/s,
 	)
 	db.viewer = "me"
-	db.rows.push(blocks, cards, people, settings)
+	db.rows.push(cards, blocks, people, settings)
 	assert.deepEqual(await read(), ["ant", "sue"])
 })
 
@@ -132,7 +136,7 @@ test("one stored taste batch and one keyed score read for six search hits", asyn
 test("follow reads are restricted to the displayed peers in both directions", async () => {
 	const { loader, db } = await fixture("members")
 	db.viewer = "anna"
-	const people = ["anna", "andy", "ant"].map((id) => profile(id))
+	const people = ["andy", "anna", "ant"].map((id) => profile(id))
 	db.rows.push(people, [], people, [], [{ id: "ant" }], [{ id: "ant" }, { id: "andy" }])
 	const { members } = await (await loader(request("q=an"))).json()
 	assert.deepEqual(
@@ -144,5 +148,30 @@ test("follow reads are restricted to the displayed peers in both directions", as
 	for (const [sql, args] of edges) {
 		assert.match(sql, /AND follow(er|ee)_id = ANY\(\?\) LIMIT 2/)
 		assert.deepEqual(args, ["anna", ["andy", "ant"]])
+	}
+})
+
+test("even all-hidden results use one bounded candidate batch and check blocks only for those ids", async () => {
+	for (const part of ["q=an", "part=lists"]) {
+		const { loader, db } = await fixture("members")
+		db.viewer = "me"
+		const people = Array.from({ length: 200 }, (_, i) => profile("ann" + i, 0))
+		db.rows.push(people, [], people, [])
+		assert.deepEqual(
+			await (await loader(request(part))).json(),
+			part === "q=an" ? { members: [] } : { lists: [] },
+		)
+		assert.equal(db.reads.length, 4)
+		const [sql, args] = db.reads[1]
+		assert.match(
+			sql,
+			/blocker_id = \? AND blocked_id = ANY\(\?\).*blocked_id = \? AND blocker_id = ANY\(\?\).*LIMIT 400/s,
+		)
+		assert.equal(args[1].length, 200)
+		assert.deepEqual(args[1], args[3])
+		if (part === "part=lists") {
+			assert.doesNotMatch(db.reads[0][0], /OFFSET/)
+			assert.match(db.reads[0][0], /LIMIT 200/)
+		}
 	}
 })

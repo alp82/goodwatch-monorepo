@@ -9,7 +9,6 @@ import { rankTables } from "~/server/taste/member-match.server"
 import { cardDate, isThemeKey } from "~/ui/share-card/model"
 import { query } from "~/utils/crate"
 import { normalizeHandle } from "~/utils/handles"
-import { hiddenFrom } from "./block.server"
 import { profilesOf } from "./followed-profiles.server"
 import { facesOf } from "./title-follows.server"
 
@@ -31,8 +30,27 @@ function handles() {
 	return snapshot.rows
 }
 
-const visible = (profile: FollowedProfile | undefined): profile is FollowedProfile =>
-	!!profile && !owesProfilesStrip(profile.claimedAt, profile.noticeSeen)
+// Overfetch before visibility checks, but never scan further pages of hidden makers or stale handles.
+const CANDIDATES = 200
+
+async function visibleProfiles(viewer: string | null, candidates: { user_id: string }[]) {
+	const ids = [...new Set(candidates.map((p) => p.user_id))]
+	const [blocks, { profiles, stored }] = await Promise.all([
+		viewer
+			? query<{ blocker_id: string; blocked_id: string }>(
+					`SELECT blocker_id,blocked_id FROM doc.user_block
+ WHERE (blocker_id = ? AND blocked_id = ANY(?)) OR (blocked_id = ? AND blocker_id = ANY(?))
+ LIMIT ${ids.length * 2}`,
+					[viewer, ids as never, viewer, ids as never],
+				)
+			: [],
+		profilesOf(ids),
+	])
+	for (const b of blocks) profiles.delete(b.blocker_id === viewer ? b.blocked_id : b.blocker_id)
+	for (const [id, p] of profiles)
+		if (owesProfilesStrip(p.claimedAt, p.noticeSeen)) profiles.delete(id)
+	return { profiles, stored }
+}
 
 export interface MemberResult {
 	handle: string
@@ -90,35 +108,28 @@ async function followEdges(viewer: string, ids: string[], outgoing: boolean) {
 export async function searchMembers(viewer: string | null, raw: string): Promise<MemberResult[]> {
 	const q = normalizeHandle(raw)
 	if (!q) return []
-	const [all, hidden] = await Promise.all([
-		handles(),
-		viewer ? hiddenFrom(viewer) : new Set<string>(),
-	])
-	const hits = all.filter((p) => !hidden.has(p.user_id) && p.handle.includes(q))
-	hits.sort(
-		(a, b) =>
-			Number(b.handle.startsWith(q)) - Number(a.handle.startsWith(q)) ||
-			a.handle.localeCompare(b.handle),
-	)
-	const people: { userId: string; handle: string }[] = []
-	const settings = new Map<string, Record<string, string>>()
-	for (let i = 0; i < hits.length && people.length < 6; i += 50) {
-		const batch = hits.slice(i, i + 50)
-		const { profiles, stored } = await profilesOf(batch.map((p) => p.user_id))
-		for (const { user_id: userId, handle } of batch) {
-			const p = profiles.get(userId)
-			if (!visible(p) || p.handle !== handle) continue
-			people.push({ userId, handle })
-			settings.set(userId, stored.get(userId) ?? {})
-			if (people.length === 6) break
-		}
+	const all = await handles()
+	// The snapshot is already alphabetical. Only keep a bounded prefix and substring shortlist.
+	const prefix: Handle[] = []
+	const contains: Handle[] = []
+	for (const row of all) {
+		if (row.handle.startsWith(q)) prefix.push(row)
+		else if (contains.length < CANDIDATES && row.handle.includes(q)) contains.push(row)
+		if (prefix.length === CANDIDATES) break
 	}
+	const hits = prefix.concat(contains).slice(0, CANDIDATES)
+	if (!hits.length) return []
+	const { profiles, stored } = await visibleProfiles(viewer, hits)
+	const people = hits
+		.filter((p) => profiles.get(p.user_id)?.handle === p.handle)
+		.slice(0, 6)
+		.map(({ user_id, handle }) => ({ userId: user_id, handle }))
 	if (!people.length) return []
 	const others = people.map((p) => p.userId).filter((id) => id !== viewer)
 	const [out, incoming, faces, matches] = await Promise.all([
 		viewer ? followEdges(viewer, others, true) : null,
 		viewer ? followEdges(viewer, others, false) : null,
-		facesOf(people, settings),
+		facesOf(people, stored),
 		viewer
 			? searchMatches(viewer, others).catch((error) => {
 					console.error("[community] Member matches unavailable", error)
@@ -159,33 +170,24 @@ function sharesLists(profile: FollowedProfile, viewer: string | null) {
 }
 
 export async function memberLists(viewer: string | null) {
-	const hidden = viewer ? await hiddenFrom(viewer) : new Set<string>()
-	const selected: { card: Card; userId: string; handle: string }[] = []
-	const settings = new Map<string, Record<string, string>>()
-	// Page past hidden makers before applying the display limit.
-	for (let offset = 0; selected.length < 8; offset += 50) {
-		const cards = await query<Card>(
-			`SELECT id,user_id,title,items,design,theme,created_at FROM doc.user_list
+	const cards = await query<Card>(
+		`SELECT id,user_id,title,items,design,theme,created_at FROM doc.user_list
  WHERE visibility = 'public' AND deleted_at IS NULL AND collection_metadata IS NULL
- ORDER BY created_at DESC, id LIMIT 50 OFFSET ?`,
-			[offset],
-		)
-		const ids = [...new Set(cards.map((c) => c.user_id))].filter((id) => !hidden.has(id))
-		if (ids.length) {
-			const { profiles, stored } = await profilesOf(ids)
-			for (const card of cards) {
-				const userId = card.user_id
-				const p = profiles.get(userId)
-				if (hidden.has(userId) || !visible(p) || !sharesLists(p, viewer)) continue
-				selected.push({ card, userId, handle: p.handle })
-				settings.set(userId, stored.get(userId) ?? {})
-				if (selected.length === 8) break
-			}
-		}
-		if (cards.length < 50) break
+ ORDER BY created_at DESC, id LIMIT ${CANDIDATES}`,
+		[],
+	)
+	if (!cards.length) return []
+	const { profiles, stored } = await visibleProfiles(viewer, cards)
+	const selected: { card: Card; userId: string; handle: string }[] = []
+	for (const card of cards) {
+		const userId = card.user_id
+		const p = profiles.get(userId)
+		if (!p || !sharesLists(p, viewer)) continue
+		selected.push({ card, userId, handle: p.handle })
+		if (selected.length === 8) break
 	}
 	const [faces, titles] = await Promise.all([
-		facesOf(selected, settings),
+		facesOf(selected, stored),
 		resolveCardTitles(selected.flatMap(({ card }) => card.items)),
 	])
 	const byKey = new Map(titles.map((t) => [t.key, t]))
