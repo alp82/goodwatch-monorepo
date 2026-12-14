@@ -4,7 +4,8 @@ import { test } from "node:test"
 import type { OAuthTokenVerifier } from "@modelcontextprotocol/server"
 import { createMcpHandler } from "@modelcontextprotocol/server"
 import { renderMetrics } from "../metrics/registry.server.ts"
-const { createReadToolServer, createToolServer } = await import("./tools.server.ts")
+const { createReadToolServer, createToolServer, readToolDefinitions } =
+	await import("./tools.server.ts")
 
 const { createReadMcpHandler } = await import("./endpoint.server.ts")
 
@@ -265,6 +266,7 @@ test("A member sees separate catalog and personal read tools, with valid schemas
 			"get_library",
 			"get_taste",
 			"get_similar_taste",
+			"get_following_activity",
 			"get_badges",
 			"get_recap",
 			"search_people",
@@ -335,7 +337,7 @@ test(
 				limiter: unlimited,
 			})
 			const tools = (await result(await handle(rpc("tools/list")))).result.tools
-			assert.equal(tools.length, 28)
+			assert.equal(tools.length, 29)
 			assert.equal(
 				tools.find((tool: { name: string }) => tool.name === "search_titles").inputSchema.properties
 					.ranked.default,
@@ -394,7 +396,7 @@ test("Write scopes expose all writes with destructive hints except list creation
 		limiter: unlimited,
 	})
 	const listed = (await result(await handle(rpc("tools/list")))).result.tools
-	assert.equal(listed.length, 28)
+	assert.equal(listed.length, 29)
 	const writes = listed.filter(
 		(tool: { annotations: { readOnlyHint: boolean } }) => !tool.annotations.readOnlyHint,
 	)
@@ -543,6 +545,7 @@ test("MCP initialization describes result fields without answer-formatting instr
 	assert.deepEqual(initialized.serverInfo, mcpServerInfo)
 	assert.match(initialized.instructions, /canonical GoodWatch URLs in url/)
 	assert.match(initialized.instructions, /page_url/)
+	assert.match(initialized.instructions, /get_following_activity.*people you follow/)
 	assert.match(initialized.instructions, /match_label.*null means/)
 	assert.match(initialized.instructions, /runtime_minutes/)
 	assert.match(initialized.instructions, /stream_link/)
@@ -622,7 +625,7 @@ test("All read and write descriptions omit answer-formatting commands and retain
 		limiter: unlimited,
 	})
 	const tools = (await result(await writeHandle(rpc("tools/list")))).result.tools
-	assert.equal(tools.length, 28)
+	assert.equal(tools.length, 29)
 	for (const tool of tools) {
 		assert.doesNotMatch(
 			tool.description,
@@ -1006,4 +1009,30 @@ test("badge and recap tools reject account overrides", async () => {
 			)
 			assert.ok(reply.error || reply.result?.isError)
 		}
+})
+
+test("Following activity accepts only an optional title ID and uses the member read budget", async () => {
+	const tool = readToolDefinitions.find((t) => t.name === "get_following_activity")
+	assert.ok(tool)
+	for (const args of [{}, { title_id: "movie:603" }, { title_id: "show:1399" }])
+		assert.deepEqual(tool.schema.parse(args), args)
+	for (const args of [
+		{ handle: "ana" },
+		{ user_id: "someone" },
+		{ title_id: "episode:1" },
+		{ title_id: "show:0" },
+	])
+		assert.equal(tool.schema.safeParse(args).success, false)
+	const handle = createReadMcpHandler({
+		resource,
+		authorization: verifier,
+		limiter: {
+			async take(name, member) {
+				assert.equal(name, "mcp-read")
+				assert.equal(member, "member-A")
+				return { allowed: false, store: "memory", retryAfterSeconds: 5 }
+			},
+		},
+	})
+	assert.equal((await handle(rpc("tools/call", { name: tool.name, arguments: {} }))).status, 429)
 })

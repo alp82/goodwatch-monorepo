@@ -2,7 +2,6 @@ import { libraryKeys, sortKey } from "../../domain/my-library"
 import { derive, showAiredBy, utcDay } from "../../domain/tracking/machine"
 import { recordFromRows } from "../../domain/tracking/storage"
 import { type MediaKey, type UserData, parseMediaKey } from "../../types/user-data"
-import { titlePath } from "../../utils/helpers"
 import { tmdbImageUrl } from "../../utils/tmdb-image.ts"
 import { canonicalTitleId, retiredMovieIds } from "../../utils/title-identity"
 import { parseTitleKey, titleKey } from "../../utils/title-key"
@@ -18,28 +17,11 @@ import { getTonightsPick } from "../tonight.server"
 import { getUserData } from "../userData.server"
 import { getMemberViewerContext } from "../viewer.server"
 import { hasDiscoverFilters, isDiscoverySearch } from "./discover-filters.ts"
-import { titleLink } from "./links.ts"
+import { type CatalogTitle, summary } from "./links.ts"
 import type { ReadArgs, ReadToolName } from "./tools.server.ts"
 import { watchAvailability } from "./watch-links.server.ts"
 
-export interface CatalogTitle {
-	media_type: "movie" | "show"
-	tmdb_id: number
-	title: string
-	release_year: number | null
-	runtime_minutes?: number | null
-}
-export const summary = (title: CatalogTitle, origin: string) => {
-	const url = new URL(titlePath(title.media_type, title.tmdb_id, title.title), origin).href
-	return {
-		id: `${title.media_type}:${canonicalTitleId(title.media_type, title.tmdb_id)}`,
-		name: title.title,
-		year: title.release_year,
-		url,
-		link: titleLink(title.title, title.release_year, url),
-		...(title.runtime_minutes == null ? {} : { runtime_minutes: title.runtime_minutes }),
-	}
-}
+export { type CatalogTitle, summary } from "./links.ts"
 
 const offsetOf = (args: ReadArgs) => Number(args.cursor?.slice(7) ?? 0)
 export const page = <T>(items: T[], args: ReadArgs) => {
@@ -349,6 +331,12 @@ export async function readMemberTool(
 		const { query } = await import("../../utils/crate")
 		return (await import("./achievements.ts")).readAchievements(query, userId, name, args)
 	}
+	if (name === "get_following_activity")
+		return (await import("./following-activity.server.ts")).readFollowingActivity(
+			userId,
+			origin,
+			args.title_id,
+		)
 	if (name === "get_similar_taste")
 		return (await import("./similar-taste.server.ts")).readSimilarTaste(userId, origin)
 	if (name === "get_taste") {

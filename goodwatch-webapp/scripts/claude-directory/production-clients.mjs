@@ -187,7 +187,9 @@ try {
 			? tools.some((t) => t.name === "get_similar_taste")
 				? 26
 				: 25
-			: 28,
+			: replayPath && !tools.some((t) => t.name === "get_following_activity")
+				? 28
+				: 29,
 	)
 	assert.ok(tools.every((t) => t.name.length <= 64 && t.title && t.annotations))
 	console.log(
@@ -209,6 +211,7 @@ try {
 		await call("get_library", { limit: 5 })
 		await call("get_taste")
 		await call("get_similar_taste")
+		await call("get_following_activity")
 		await call("get_badges")
 		const people = await call("search_people", { query: "Greta Gerwig", limit: 3 })
 		await call("get_person", { person_id: people.items[0].person_id, limit: 3 })

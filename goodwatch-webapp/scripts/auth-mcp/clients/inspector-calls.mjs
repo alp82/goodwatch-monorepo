@@ -20,6 +20,7 @@ for (const [name, args] of [
 	["get_library", {}],
 	["get_taste", {}],
 	["get_similar_taste", {}],
+	["get_following_activity", {}],
 	["get_badges", {}],
 ]) {
 	const output = execFileSync(

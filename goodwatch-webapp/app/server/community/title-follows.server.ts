@@ -2,12 +2,7 @@
 // title pages"). Every read is keyed: the follows list, then user_score and talk_review by (user_id in followees,
 // title), then the scorers' profiles and settings. Never a join with user_score, never a scan.
 import { type MediaType, reviewTarget } from "~/domain/talk"
-import {
-	type FollowedProfile,
-	type TitleFollows,
-	anyCandidate,
-	peopleOnTitle,
-} from "~/domain/title-follows"
+import { type TitleFollows, anyCandidate, peopleOnTitle } from "~/domain/title-follows"
 import type { Author } from "~/domain/talk-stream"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { asMediaKey, parseAvatarChoice } from "~/domain/profile-settings"
@@ -17,7 +12,7 @@ import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { parseMediaKey } from "~/types/user-data"
 import { hasWatched } from "~/server/talk/stream.server"
 import { query } from "~/utils/crate"
-import { handleProblem } from "~/utils/handles"
+import { profilesOf } from "./followed-profiles.server"
 import { titleKey } from "~/utils/title-key"
 import { hiddenFrom } from "./block.server"
 import { followingIds } from "./follow.server"
@@ -38,34 +33,6 @@ function json(raw: string | undefined) {
 	} catch {
 		return null
 	}
-}
-
-async function profilesOf(ids: string[]) {
-	const [rows, settings] = await Promise.all([
-		query<{ user_id: string; handle: string | null; created_at: number | null }>(
-			"SELECT user_id, handle, created_at FROM doc.user_profile WHERE user_id = ANY(?) AND deleted_at IS NULL LIMIT 1000",
-			[ids as never],
-		),
-		query<{ user_id: string; key: string; value: string }>(
-			"SELECT user_id, key, value FROM doc.user_setting WHERE user_id = ANY(?) AND key IN ('profile_visibility', 'profile_public_notice_seen', 'profile_avatar', 'profile_provider_photo') LIMIT 4000",
-			[ids as never],
-		),
-	])
-	const stored = new Map<string, Record<string, string>>()
-	for (const { user_id, key, value } of settings)
-		stored.set(user_id, { ...stored.get(user_id), [key]: value })
-	const profiles = new Map<string, FollowedProfile>()
-	for (const row of rows) {
-		if (!row.handle || handleProblem(row.handle)) continue
-		const s = stored.get(row.user_id) ?? {}
-		profiles.set(row.user_id, {
-			handle: row.handle,
-			claimedAt: row.created_at == null ? null : new Date(row.created_at).toISOString(),
-			noticeSeen: s.profile_public_notice_seen === "yes",
-			visibility: s.profile_visibility,
-		})
-	}
-	return { profiles, stored }
 }
 
 /** Faces for the people shown, with one read for photo versions and one for poster titles (no query per member). */

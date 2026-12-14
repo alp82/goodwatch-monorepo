@@ -1,3 +1,5 @@
+import { titlePath } from "../../utils/helpers.ts"
+import { canonicalTitleId } from "../../utils/title-identity.ts"
 import { SIMILAR_TASTE_NAME } from "../../domain/profile.ts"
 import { type LibraryStatus, sortsFor } from "../../domain/my-library.ts"
 import {
@@ -16,7 +18,7 @@ import type { ReadArgs, ReadToolName } from "./tools.server.ts"
 export const resultFacts =
 	"Results include canonical GoodWatch URLs in url and ready-made Markdown links in link for titles and people. List-like results include page_url for the corresponding page and may include page_note describing differences from that page. GoodWatch match (50–99 percent) and match_label describe taste fit; null means insufficient liked titles or a missing title fingerprint. runtime_minutes is movie duration or usual episode duration for shows. Availability offers include provider stream_link values; link_kind=where_to_watch identifies a TMDB fallback rather than a direct playback link. Different IDs can identify distinct works with the same title and year." +
 	"\n\nGoodWatch helps with what to watch, where it streams, and the member's own ratings, watches, Wishlist, shows, share lists and taste. Availability answers depend on the member's saved country and streaming services: get_settings reads them, set_my_services replaces them, and set_settings changes country or language while preserving services. Title write tools accept GoodWatch title IDs returned by search_titles or other read results, with title_name and optional year as a fallback. Batch-capable write tools accept items with up to 50 entries per call; undo_watch with batch_id takes back that batch's changes where undoable, preserving newer edits. get_tonight picks one thing to watch next; discover_titles browses with filters; get_similar_titles finds neighbors of a title. get_title includes reported TVDB awards when available. Their coverage is incomplete: they don't establish award totals, and an omitted awards field doesn't mean a title has none." +
-	` Use get_badges for your progress and New steps, and get_recap for a saved year. Both are read-only. Use get_similar_taste to find people listed under ${SIMILAR_TASTE_NAME} on your Taste page.` +
+	` Use get_badges for your progress and New steps, and get_recap for a saved year. Both are read-only. Use get_similar_taste to find people listed under ${SIMILAR_TASTE_NAME} on your Taste page. Use get_following_activity to see what people you follow recently rated or finished, optionally for one title.` +
 	`\n\nSimple examples: "${TONIGHT_ASK}" uses get_tonight. "${MCP_PROMPT_EXAMPLES.log_and_score}" uses search_titles, log_watch, then rate_title.` +
 	`\nAdvanced examples: "${MCP_PROMPT_EXAMPLES.bulk_mark_seen}" uses search_titles, then batch items in log_watch (movies), set_show_status (shows) and rate_title; each result's batch_id can undo that batch. "${MCP_PROMPT_EXAMPLES.top_five_year}" uses get_library sorted by score, then create_list with five titles.`
 
@@ -24,6 +26,25 @@ export const resultFacts =
 export function titleLink(name: string, year: number | null, url: string): string {
 	const label = `${name} (${year ?? "Year unknown"})`.replace(/[\\[\]]/g, "\\$&")
 	return `[${label}](${url.replace(/\(/g, "%28").replace(/\)/g, "%29")})`
+}
+
+export interface CatalogTitle {
+	media_type: "movie" | "show"
+	tmdb_id: number
+	title: string
+	release_year: number | null
+	runtime_minutes?: number | null
+}
+export const summary = (title: CatalogTitle, origin: string) => {
+	const url = new URL(titlePath(title.media_type, title.tmdb_id, title.title), origin).href
+	return {
+		id: `${title.media_type}:${canonicalTitleId(title.media_type, title.tmdb_id)}`,
+		name: title.title,
+		year: title.release_year,
+		url,
+		link: titleLink(title.title, title.release_year, url),
+		...(title.runtime_minutes == null ? {} : { runtime_minutes: title.runtime_minutes }),
+	}
 }
 
 /** Existing page routes only. MCP has some filters the website does not expose. */

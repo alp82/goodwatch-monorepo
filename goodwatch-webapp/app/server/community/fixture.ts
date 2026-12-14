@@ -19,6 +19,8 @@ export async function fixture(entry: string) {
 				name: "isolated",
 				setup(builder) {
 					const stubs: Record<string, string> = {
+						"~/server/title-cards.server":
+							'import {db} from "~/utils/crate"; export const MAX_KEYS=60;export const getDisplayFields=async keys=>new Map(keys.map(k=>[k,db.titles.get(k)]))',
 						"~/server/inbox/lines.server":
 							'import {db} from "~/utils/crate";export const addLine=async(...args)=>{(db.inbox??=[]).push(args);return true}',
 						"~/server/profile/settings.server":

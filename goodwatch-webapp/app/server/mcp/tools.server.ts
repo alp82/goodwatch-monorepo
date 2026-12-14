@@ -49,6 +49,7 @@ export type ReadToolName =
 	| "get_library"
 	| "get_taste"
 	| "get_similar_taste"
+	| "get_following_activity"
 	| "get_badges"
 	| "get_recap"
 	| "search_people"
@@ -246,6 +247,13 @@ export const readToolDefinitions: {
 		title: SIMILAR_TASTE_NAME,
 		description: `The first 20 members under ${SIMILAR_TASTE_NAME} on your Taste page, in order, with match tiers, titles in common and profile links.`,
 		schema: z.object({}).strict(),
+	},
+	{
+		name: "get_following_activity",
+		title: "Get activity from people I follow",
+		description:
+			"The latest 30 ratings and show finishes from people you follow in the past 30 days, optionally filtered by title_id. Includes handles, current scores when available, dates and links.",
+		schema: z.object({ title_id: selected.shape.title_id }).strict(),
 	},
 	{
 		name: "get_badges",
