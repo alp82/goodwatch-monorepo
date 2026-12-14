@@ -105,6 +105,8 @@ const call = async (
 
 test("Search, My library and Watch next point at the versioned poster grid; other tools don't", async () => {
 	const { tools } = (await call("tools/list", {})).result
+	const library = tools.find((tool: { name: string }) => tool.name === "get_library")
+	assert.match(library.description, /filter=unrated for Seen titles without a score/)
 	const withUi = tools
 		.filter((tool: { _meta?: { ui?: unknown } }) => tool._meta?.ui)
 		.map((tool: { name: string }) => tool.name)

@@ -25,6 +25,7 @@ interface OpenAiGlobals {
 	toolOutput?: unknown
 	toolInput?: Record<string, unknown>
 	theme?: string
+	notifyIntrinsicHeight?: (height: number) => void
 	openExternal?: (options: { href: string }) => void
 }
 const openai = () => (window as unknown as { openai?: OpenAiGlobals }).openai ?? null
@@ -59,6 +60,7 @@ const notify = (method: string, params: Record<string, unknown> = {}) => post({ 
 function show(result: unknown) {
 	lastResult = result
 	render(posterView(result, origin, args))
+	reportSize()
 }
 
 window.addEventListener("message", (event) => {
@@ -475,8 +477,9 @@ function render(view: PosterView) {
 
 // --- Size reporting: the host sizes the frame to the content --------------------------------------------------------
 
-let lastWidth = 0
-let lastHeight = 0
+let handshakePending = true
+let lastWidth = -1
+let lastHeight = -1
 let queued = false
 function reportSize() {
 	if (queued) return
@@ -492,7 +495,8 @@ function reportSize() {
 		if (width === lastWidth && height === lastHeight) return
 		lastWidth = width
 		lastHeight = height
-		notify("ui/notifications/size-changed", { width, height })
+		if (!handshakePending) notify("ui/notifications/size-changed", { width, height })
+		openai()?.notifyIntrinsicHeight?.(height)
 	})
 }
 
@@ -523,6 +527,9 @@ async function start() {
 		if (!host && !lastResult)
 			showMessage("Posters could not load here. The title links in the answer still work.")
 	}
+	// A globals result may already have sized the widget while the MCP handshake was pending.
+	handshakePending = false
+	lastWidth = -1
 	const observer = new ResizeObserver(reportSize)
 	observer.observe(document.documentElement)
 	observer.observe(document.body)

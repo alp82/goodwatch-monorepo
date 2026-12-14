@@ -257,13 +257,14 @@ export function posterView(
 		pageUrl,
 	}
 	const status = text(data.status)
-	if (status && !OK_STATUSES.has(status))
-		return {
-			...base,
-			layout: "message",
-			eyebrow: "GoodWatch",
-			message: text(data.message, 300) ?? "GoodWatch could not answer this.",
-		}
+	const message = text(data.message, 300)
+	const notice: PosterView = {
+		...base,
+		layout: "message",
+		eyebrow: "GoodWatch",
+		message: message ?? "GoodWatch could not answer this.",
+	}
+	if (status && !OK_STATUSES.has(status)) return notice
 	if ("pick" in data) {
 		const pick = record(data.pick)
 		const title = record(pick?.title)
@@ -288,7 +289,11 @@ export function posterView(
 		}
 	}
 	const items = Array.isArray(data.items) ? data.items : []
-	const empty: PosterView = { ...base, layout: "empty", eyebrow: "", message: null }
+	// Some tools report unavailable data with a message and no status.
+	const empty: PosterView =
+		message || !Array.isArray(data.items)
+			? notice
+			: { ...base, layout: "empty", eyebrow: "", message: null }
 	const query = text(args.query, 60)
 	// search_people: people, not titles.
 	if (items.some((item) => record(item)?.person_id !== undefined)) {
@@ -320,15 +325,7 @@ export function posterView(
 			person,
 			message: null,
 		}
-	if (!cards.length) {
-		if (Array.isArray(data.items)) return empty
-		return {
-			...base,
-			layout: "message",
-			eyebrow: "GoodWatch",
-			message: "GoodWatch could not answer this.",
-		}
-	}
+	if (!cards.length) return empty
 	const source = text(record(data.source)?.name, 80)
 	const list = text(data.name, 80)
 	const eyebrow = source
