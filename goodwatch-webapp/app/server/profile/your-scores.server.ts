@@ -5,16 +5,21 @@ import { loadMemberTaste } from "~/server/taste/member.server"
 import { getUserData } from "~/server/userData.server"
 import type { MediaKey } from "~/types/user-data"
 
+export async function comparisonData(viewerId: string) {
+	const [taste, data] = await Promise.all([
+		loadMemberTaste(viewerId),
+		getUserData({ user_id: viewerId }),
+	])
+	return taste.liked < MIN_LIKED ? null : data
+}
+
 /** The visitor's score per title key ("movie-550") among `keys`; null when the visitor can't compare yet. */
 export async function yourScores(
 	viewerId: string,
 	keys: Iterable<string>,
 ): Promise<Record<string, number> | null> {
-	const [taste, data] = await Promise.all([
-		loadMemberTaste(viewerId),
-		getUserData({ user_id: viewerId }),
-	])
-	if (taste.liked < MIN_LIKED) return null
+	const data = await comparisonData(viewerId)
+	if (!data) return null
 	const out: Record<string, number> = {}
 	for (const key of keys) {
 		const score = data.scores[key as MediaKey]?.score

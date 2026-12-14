@@ -3,6 +3,7 @@ import { test } from "node:test"
 import type { ProfileTitle } from "./profile.ts"
 import {
 	SCORES_PAGE_SIZE,
+	scoreComparison,
 	scoresChoiceOf,
 	scoresPage,
 	scoresParams,
@@ -10,9 +11,7 @@ import {
 
 const choice = scoresChoiceOf(new URLSearchParams())
 // Exact live distribution: the old 120-per-tier cap returned 593 of these 1,010 ratings.
-const titles: ProfileTitle[] = [
-	0, 2, 10, 28, 58, 194, 313, 269, 121, 15,
-].flatMap((n, i) =>
+const titles: ProfileTitle[] = [0, 2, 10, 28, 58, 194, 313, 269, 121, 15].flatMap((n, i) =>
 	Array.from({ length: n }, (_, j) => {
 		const id = (i + 1) * 1000 + j
 		const mediaType = j % 5 === 0 ? "show" : "movie"
@@ -64,15 +63,11 @@ test("all 1,010 ratings are reachable exactly once, with full counts and a bound
 test("all kinds and sorts apply before pagination; equal sort values have stable ordering", () => {
 	for (const kind of ["all", "movie", "show"] as const)
 		for (const sort of ["recent", "gw", "title"] as const) {
-			const selected = { kind, sort, both: false }
+			const selected = { ...choice, kind, sort }
 			const first = scoresPage([...titles].reverse(), selected)
 			for (const tier of first.tiers) {
 				const expected = titles
-					.filter(
-						(t) =>
-							t.score === tier.score &&
-							(kind === "all" || t.mediaType === kind),
-					)
+					.filter((t) => t.score === tier.score && (kind === "all" || t.mediaType === kind))
 					.sort(
 						(a, b) =>
 							(sort === "title"
@@ -103,7 +98,7 @@ test("all kinds and sorts apply before pagination; equal sort values have stable
 test("comparison and its counts use the complete library, and cannot be enabled without a member", () => {
 	const shared = titles.filter((_, i) => i % 3 === 0)
 	const you = Object.fromEntries(shared.map((t) => [t.key, t.score!]))
-	const page = scoresPage(titles, { ...choice, both: true }, you)
+	const page = scoresPage(titles, { ...choice, compare: "both" }, you)
 	assert.equal(page.counts.all, shared.length)
 	assert.deepEqual(page.shared, { count: shared.length, agree: shared.length })
 	assert.equal(
@@ -112,15 +107,63 @@ test("comparison and its counts use the complete library, and cannot be enabled 
 	)
 	assert.ok(page.tiers.every((t) => t.titles.every((t) => you[t.key] != null)))
 	assert.equal(scoresPage(titles, choice, you).shared?.count, shared.length)
-	assert.equal(scoresPage(titles, { ...choice, both: true }).choice.both, false)
+	assert.equal(scoresPage(titles, { ...choice, compare: "both" }).choice.compare, "all")
 	assert.deepEqual(scoresPage([], choice).tiers, [])
 })
 
 test("URL choices round trip and invalid choices use defaults", () => {
-	const selected = { kind: "show", sort: "gw", both: true } as const
+	const selected = { kind: "show", sort: "gw", compare: "both" } as const
 	assert.deepEqual(scoresChoiceOf(scoresParams(selected)), selected)
-	assert.deepEqual(
-		scoresChoiceOf(new URLSearchParams("type=oops&sort=oops&both=true")),
-		choice,
+	assert.deepEqual(scoresChoiceOf(new URLSearchParams("type=oops&sort=oops&both=true")), choice)
+})
+
+test("unseen excludes a score or Seen mark, keeps Wishlist titles and preserves shared totals", () => {
+	const library = titles.slice(0, 4)
+	const data = {
+		scores: { "show-2000": { score: 2 as const, updatedAt: new Date(), review: null } },
+		watchState: {
+			"movie-2001": {
+				state: "seen" as const,
+				watchedAt: null,
+				precision: "unknown" as const,
+				count: 1,
+				pass: 1,
+				episodesWatched: 0,
+				furthest: null,
+				lastActivityAt: null,
+			},
+		},
+		wishlist: { "show-3000": { createdAt: new Date(), updatedAt: new Date() } },
+	}
+	const you = scoreComparison(
+		library.map((t) => t.key),
+		data,
 	)
+	const unseen = scoresChoiceOf(new URLSearchParams("compare=unseen"))
+	const page = scoresPage(library, unseen, you)
+	assert.deepEqual(
+		page.tiers.flatMap((t) => t.titles.map((title) => title.key)),
+		["movie-3001", "show-3000"],
+	)
+	assert.deepEqual(page.counts, { all: 2, movie: 1, show: 1 })
+	assert.deepEqual(page.shared, { count: 1, agree: 1 })
+	assert.equal(scoresPage(library, unseen).counts.all, 4)
+	assert.equal(scoresParams(unseen).toString(), "compare=unseen")
+})
+
+test("comparison links keep legacy both=1 working and preserve the filter across sorted tier pages", () => {
+	const both = scoresChoiceOf(new URLSearchParams("both=1"))
+	assert.equal(both.compare, "both")
+	assert.equal(scoresParams(both).toString(), "compare=both")
+	const filter = scoresChoiceOf(new URLSearchParams("compare=unseen&type=movie&sort=title"))
+	const you = { "movie-7001": null, "movie-7002": 7 }
+	const first = scoresPage(titles, filter, you).tiers.find((t) => t.score === 7)!
+	assert.equal(first.total, 248)
+	assert.equal(first.titles[0].key, "movie-7003")
+	assert.equal(first.next, 24)
+	const second = scoresPage(titles, scoresChoiceOf(scoresParams(filter)), you, {
+		tier: 7,
+		offset: first.next!,
+	})
+	assert.equal(second.tiers[0].titles[0].key, "movie-7033")
 })

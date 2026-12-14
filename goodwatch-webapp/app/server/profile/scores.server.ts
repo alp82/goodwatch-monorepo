@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto"
 import type { ProfileShell } from "~/domain/profile"
-import { scoresPage, type ScoresChoice } from "~/domain/profile-scores"
+import { scoreComparison, scoresPage, type ScoresChoice } from "~/domain/profile-scores"
 import { getProfileLibrary, type ProfileLibrary } from "./library.server"
-import { yourScores } from "./your-scores.server"
+import { comparisonData } from "./your-scores.server"
 
 const scoredTitles = (library: ProfileLibrary) =>
 	[...library.scored.values()].map(({ genres: _genres, ...title }) => title)
@@ -29,8 +29,8 @@ export async function loadProfileScoreView(
 ) {
 	const library = await getProfileLibrary(ownerId)
 	// Compute the comparison over the whole library, but send only the current batch's visitor scores.
-	const yours =
-		viewerId && shell.viewer === "member" ? await yourScores(viewerId, library.scored.keys()) : null
+	const viewer = viewerId && shell.viewer === "member" ? await comparisonData(viewerId) : null
+	const yours = viewer && scoreComparison(library.scored.keys(), viewer)
 	const revision = createHash("sha256")
 		.update(
 			JSON.stringify([
@@ -52,8 +52,10 @@ export async function loadProfileScoreView(
 			: Object.fromEntries(
 					page.tiers
 						.flatMap((t) => t.titles)
-						.filter((t) => yours[t.key] != null)
-						.map((t) => [t.key, yours[t.key]]),
+						.flatMap((t) => {
+							const score = yours[t.key]
+							return score == null ? [] : [[t.key, score] as const]
+						}),
 				)
 	return { page, you, viewerKey: viewerId, revision }
 }

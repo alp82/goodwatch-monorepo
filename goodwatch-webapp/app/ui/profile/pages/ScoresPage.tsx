@@ -1,3 +1,4 @@
+import { Segmented } from "~/ui/selection/Segmented"
 import { TitleKindControl } from "~/ui/title-kind/TitleKindControl"
 import { useEffect, useState } from "react"
 import { useSearchParams, useRevalidator } from "@remix-run/react"
@@ -7,7 +8,7 @@ import useLocale from "~/utils/locale"
 // The profile's Scores tab: every score grouped by tier. The spread on top is the tier navigator: a bar jumps to its tier
 // (#tier-N, also Overview's link). Movies/Shows/All and a sort apply to every tier; a large tier shows its first 24 until
 // opened. The owner gets the import call to action and the way to the editable scores page; a signed-in visitor sees
-// their own scores in each poster's pill and can keep to the titles both rated. The posters don't repeat the owner's
+// their own scores in each poster's pill and can filter by shared ratings or unseen titles. The posters don't repeat the owner's
 // score: their tier's heading says it. On the owner's own page the pill shows the GoodWatch score instead.
 import type { ProfileScoresPage, ProfileShell } from "~/domain/profile"
 import { FOLLOW_PHONE_BAR, STICKY_SUBBAR } from "~/ui/layers"
@@ -37,7 +38,7 @@ export function ScoresPage({
 	revision: string
 }) {
 	const [params, setParams] = useSearchParams()
-	const { kind, sort, both } = page.choice
+	const { kind, sort, compare } = page.choice
 	const owner = shell.viewer === "owner"
 	const sharedCount = page.shared?.count ?? 0
 	const agree = page.shared?.agree ?? 0
@@ -48,7 +49,7 @@ export function ScoresPage({
 	)
 	const setChoice = (patch: Partial<ScoresChoice>) => {
 		const next = new URLSearchParams(params)
-		for (const key of ["type", "sort", "both"]) next.delete(key)
+		for (const key of ["type", "sort", "both", "compare"]) next.delete(key)
 		for (const [key, value] of scoresParams({ ...page.choice, ...patch })) next.set(key, value)
 		setParams(next, { preventScrollReset: true })
 	}
@@ -60,7 +61,7 @@ export function ScoresPage({
 		if (hash.startsWith("tier-")) document.getElementById(hash)?.scrollIntoView({ block: "start" })
 	}, [])
 
-	if (!page.counts.all && !both)
+	if (!page.counts.all && compare === "all")
 		return (
 			<>
 				<ImportCta shell={shell} what="ratings" />
@@ -84,21 +85,36 @@ export function ScoresPage({
 				</div>
 			</div>
 			<ImportCta shell={shell} what="ratings" />
-			{you && (sharedCount > 0 || both) && (
-				<div className="flex flex-wrap items-center gap-2 rounded-xl bg-sky-400/[0.07] px-4 py-3 text-sm text-sky-100 ring-1 ring-sky-400/25">
-					<span className="min-w-0 flex-1">
-						You rated <b>{count(sharedCount)}</b> of these too, and score within a point of @
-						{shell.handle} on <b>{count(agree)}</b>. Your scores show in each poster's pill, as{" "}
-						<ScorePill score={8} mark={null} size="S" className="align-middle" />.
+			{you && (
+				<div className="flex flex-col items-start gap-3 rounded-xl bg-sky-400/[0.07] px-4 py-3 text-sm text-sky-100 ring-1 ring-sky-400/25 md:flex-row md:items-center">
+					<span className="min-w-0 flex-1 wrap-anywhere">
+						{sharedCount ? (
+							<>
+								You and @{shell.handle} both rated <b>{count(sharedCount)}</b>{" "}
+								{sharedCount === 1 ? "title" : "titles"}. Your scores are within a point on{" "}
+								<b>{count(agree)}</b>.
+								{compare !== "unseen" && (
+									<>
+										{" "}
+										Look for your score on the poster, like{" "}
+										<ScorePill score={8} mark={null} size="S" className="align-middle" />.
+									</>
+								)}
+							</>
+						) : (
+							<>You and @{shell.handle} haven’t rated any of the same titles yet.</>
+						)}
 					</span>
-					<button
-						type="button"
-						aria-pressed={both}
-						onClick={() => setChoice({ both: !both })}
-						className={`min-h-9 rounded-full px-3 text-xs font-bold ring-1 ${both ? "bg-sky-400 text-gray-950 ring-sky-400" : "text-sky-200 ring-sky-400/40 hover:bg-sky-400/10"}`}
-					>
-						{both ? "Showing titles you both rated" : "Only titles you both rated"}
-					</button>
+					<Segmented<ScoresChoice["compare"]>
+						label="Compare titles"
+						value={compare}
+						onChange={(compare) => setChoice({ compare })}
+						options={[
+							{ key: "all", label: "All" },
+							{ key: "both", label: "You both rated" },
+							{ key: "unseen", label: "You haven't seen" },
+						]}
+					/>
 				</div>
 			)}
 
