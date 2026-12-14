@@ -5,12 +5,16 @@ import { stubModules } from "./rating-onboarding.test-support.ts"
 
 // One account row for The Matrix: a review whose score was cleared, which a guest score should fill in.
 const state = {
+	claims: new Map<string, string>(),
+	scores: null as Map<number, number> | null,
 	settings: new Map<string, string>(),
 	score: { score: null as number | null, review: "Kept from before." },
 	rated: 0,
 }
 Object.assign(globalThis, { reviewTransfer: state })
 stubModules({
+	"~/utils/cache":
+		"export const getRedisCluster=()=>({get:async k=>globalThis.reviewTransfer.claims.get(k.slice(8))})",
 	"@remix-run/node": "export const json = (data, init) => Response.json(data,init)",
 	"~/telemetry/product-analytics.server":
 		"export const analyticsAction = fn => fn; export const withProductContext = (_,fn) => fn(); export const captureProductEvent = () => {}; export const eventUuid = x => x",
@@ -21,11 +25,13 @@ stubModules({
 	"~/utils/crate": `const s = () => globalThis.reviewTransfer
 	 export const query = async (sql, p) => {
 	   if (sql.includes('FROM user_setting')) return s().settings.has(p[1]) ? [{ value: s().settings.get(p[1]) }] : []
+	   if(sql.includes("FROM user_score") && s().scores)return s().scores.has(p[1])?[{score:s().scores.get(p[1])}]:[]
 	   if (sql.includes('FROM user_score')) return [{ score: s().score.score }]
 	   throw new Error(sql) }
 	 export const upsert = async ({ table, data }) => {
 	   for (const r of data) {
 	     if (table === 'user_setting') { if (!s().settings.has(r.key)) s().settings.set(r.key, r.value) }
+	     else if(table==="user_score" && s().scores){if(!s().scores.has(r.tmdb_id))s().scores.set(r.tmdb_id,r.score)}
 	     else if (table === 'user_score') throw new Error('The insert does nothing on an existing row')
 	     else throw new Error(table) }
 	   return { rowcount: 1 } }
@@ -75,4 +81,58 @@ test("a guest score fills in a title that kept only its review, and keeps the re
 	assert.equal(response.status, 200, JSON.stringify(await response.clone().json()))
 	assert.deepEqual(state.score, { score: 8, review: "Kept from before." })
 	assert.equal(state.rated, 1)
+})
+
+test("only the account created with the signed invitation can import it, once, without replacing ratings", async () => {
+	const { signInvitation, bindInvitation, readInvitation } =
+		await import("./profile/invite-receipt.server.ts")
+	const secret = "test-only"
+	process.env.BETTER_AUTH_SECRET = secret
+	const accountId = "11111111-1111-4111-8111-111111111111"
+	const picks = Array.from({ length: 5 }, (_, i) => ({ key: "movie-" + (i + 1), score: 9 }))
+	const token = signInvitation(secret, picks)
+	const cookie = "__Host-gw-invite=" + token
+	const post = (invite: string, extra = {}) =>
+		action({
+			request: new Request("http://test/api/import-guest-interactions", {
+				method: "POST",
+				headers: { origin: "http://test" },
+				body: JSON.stringify({ accountId, invite, ...extra }),
+			}),
+			params: {},
+			context: {},
+		})
+	const before = state.settings.size
+	const storage = {
+		claim: async (key: string, value: string) => {
+			if (!state.claims.has(key)) state.claims.set(key, value)
+		},
+	}
+	assert.equal(readInvitation(secret, token, Date.now() + 3601000), null)
+	assert.equal(readInvitation("wrong", token), null)
+	await bindInvitation(secret, cookie + "x", accountId, storage)
+	assert.equal(state.claims.size, 0)
+	assert.equal((await post(token)).status, 403)
+	await bindInvitation(secret, cookie, "other", storage)
+	await bindInvitation(secret, cookie, accountId, storage)
+	assert.equal((await post(token)).status, 403)
+	const fresh = signInvitation(secret, picks)
+	await bindInvitation(secret, "__Host-gw-invite=" + fresh, accountId, storage)
+	assert.equal((await post(fresh + "x")).status, 403)
+	assert.equal((await post("X" + fresh.slice(1))).status, 403)
+	assert.equal(
+		(await post(fresh, { accountId: "22222222-2222-4222-8222-222222222222" })).status,
+		403,
+	)
+	assert.equal((await post(fresh, { changes: [] })).status, 400)
+	assert.equal((await post("x".repeat(70000))).status, 400)
+	assert.equal(state.settings.size, before)
+	state.scores = new Map([[1, 4]])
+	assert.equal((await post(fresh)).status, 200)
+	assert.deepEqual([...state.scores.values()], [4, 9, 9, 9, 9])
+	const rated = state.rated
+	state.scores.set(2, 7)
+	assert.equal((await post(fresh)).status, 200)
+	assert.equal(state.scores.get(2), 7)
+	assert.equal(state.rated, rated)
 })

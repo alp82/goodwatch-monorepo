@@ -1,3 +1,4 @@
+import { bindInvitation } from "../profile/invite-receipt.server.ts"
 import { signupVisit } from "../badges/visits.ts"
 import { AsyncLocalStorage } from "node:async_hooks"
 import {
@@ -707,6 +708,12 @@ export function createGoodwatchAuth(options: {
 			user: {
 				create: {
 					after: async (user, context) => {
+						await bindInvitation(
+							options.secret,
+							context?.request?.headers.get("cookie") ?? "",
+							user.id,
+							options.storage,
+						).catch(() => console.warn("Invitation transfer unavailable during signup"))
 						await signupVisit(
 							context?.request?.headers.get("cookie") ?? "",
 							user.id,

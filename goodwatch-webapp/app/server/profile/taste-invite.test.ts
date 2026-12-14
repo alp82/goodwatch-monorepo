@@ -4,6 +4,7 @@ import { stubModules } from "../rating-onboarding.test-support.ts"
 import { DEFAULT_VISIBILITY } from "../../domain/profile.ts"
 
 const state = {
+	viewer: "member" as string | null,
 	blocked: false,
 	visibility: { ...DEFAULT_VISIBILITY },
 	calls: [] as string[],
@@ -15,7 +16,7 @@ stubModules({
  export const missing=()=>{throw new Response(null,{status:404})}`,
 	"~/server/share-lists/view.server":
 		'export const getProfileByHandle=async h=>h==="alice"?{userId:"owner",handle:h}:null',
-	"~/utils/auth": 'export const getUserIdFromRequest=async()=> "member"',
+	"~/utils/auth": "export const getUserIdFromRequest=async()=>globalThis.inviteTest.viewer",
 	"./settings.server":
 		"export const getProfileSettings=async()=>({visibility:globalThis.inviteTest.visibility})",
 	"~/utils/crate": `export const query=async (sql,params)=>{
@@ -65,4 +66,33 @@ test("guest loader data has no scores and reveal returns only five current publi
 	assert.equal(revealInvite(deck, [...picks, picks[0]]), null)
 	for (const pick of [picks[1], { key: "movie-999", score: 8 }, { key: picks[0].key, score: 11 }])
 		assert.equal(revealInvite(deck, [pick, ...picks.slice(1)]), null)
+})
+
+test("reveal is bounded, same site, private and checks the owner again", async () => {
+	const { action } = await import("../../routes/api.taste-invite.$handle.ts")
+	state.viewer = null
+	process.env.BETTER_AUTH_ENABLED = "true"
+	process.env.BETTER_AUTH_SECRET = "test-only"
+	const picks = (await inviteTitles("owner")).slice(0, 5).map((t) => ({ key: t.key, score: 9 }))
+	const post = (body: unknown, origin = "https://goodwatch.app") =>
+		action({
+			request: new Request("https://goodwatch.app/api/taste-invite/alice", {
+				method: "POST",
+				headers: { origin },
+				body: JSON.stringify(body),
+			}),
+			params: { handle: "alice" },
+			context: {},
+		})
+	assert.equal((await post("x".repeat(1025))).status, 400)
+	assert.equal((await post(picks, "https://other.invalid")).status, 400)
+	state.visibility.taste = "me"
+	await assert.rejects(post(picks), { status: 404 })
+	state.visibility.taste = "everyone"
+	const response = await post(picks)
+	assert.equal(response.headers.get("cache-control"), "private, no-store")
+	assert.equal(response.headers.get("x-robots-tag"), "noindex")
+	const result = await response.json()
+	assert.equal(result.theirs.length, 5)
+	assert.ok(result.token)
 })

@@ -1,4 +1,4 @@
-import { inviteScores, clearInviteScores } from "./invite-progress"
+import { stageInvitation, clearInviteScores } from "./invite-progress"
 import type { User } from "@supabase/auth-js"
 import {
 	clearGuestProgress,
@@ -24,6 +24,7 @@ export type PendingTransfer = {
 	accountId?: string
 	snapshot: ReturnType<typeof snapshotGuestProgress>
 	returnTo: string
+	invite?: ReturnType<typeof stageInvitation>
 	automatic: boolean
 	changes?: TransferChange[]
 	selected?: string[]
@@ -104,11 +105,8 @@ export function pendingTransfer(accountId: string) {
 }
 
 export function beginAuthentication(mode: "sign-in" | "sign-up" | "oauth", returnTo?: string) {
-	const progress = snapshotGuestProgress()
-	const snapshot = normalizeTransferSnapshot({
-		...progress,
-		interactions: [...progress.interactions, ...inviteScores(returnTo)],
-	})
+	const snapshot = normalizeTransferSnapshot(snapshotGuestProgress())
+	const invite = stageInvitation(mode === "sign-in" ? undefined : returnTo)
 	const transfers = read<PendingTransfer[]>(pendingKey, [])
 	// Bound snapshots belong to their original account, even after signing out.
 	const alreadyOwned = transfers.some(
@@ -119,10 +117,13 @@ export function beginAuthentication(mode: "sign-in" | "sign-up" | "oauth", retur
 	const hasProgress =
 		snapshot.interactions.length > 0 || snapshot.country !== null || snapshot.services !== null
 	const transfer =
-		!alreadyOwned && hasProgress
+		(!alreadyOwned && hasProgress) || invite
 			? {
 					id: crypto.randomUUID(),
-					snapshot,
+					invite,
+					snapshot: alreadyOwned
+						? { ...snapshot, interactions: [], country: null, services: null }
+						: snapshot,
 					returnTo: discoveryReturnTo(returnTo),
 					automatic: false,
 				}
@@ -177,8 +178,20 @@ export function attachTransfer(user: User) {
 	const createdHere =
 		(attempt?.mode === "oauth" || attempt?.mode === "sign-up") &&
 		Date.parse(user.created_at) >= attempt.startedAt
+	// Existing OAuth members retain only regular browser progress.
+	const invite = createdHere ? transfer.invite : undefined
+	const snapshot = transfer.snapshot
 	saveTransfer({
 		...transfer,
+		invite,
+		snapshot: invite
+			? normalizeTransferSnapshot({
+					...snapshot,
+					interactions: [...snapshot.interactions, ...invite.scores].sort(
+						(a, b) => a.timestamp - b.timestamp,
+					),
+				})
+			: snapshot,
 		accountId: user.id,
 		automatic: read<string[]>("goodwatch_created_accounts", []).includes(user.id) || createdHere,
 	})
@@ -221,4 +234,32 @@ export function completeEmptyTransfer(transfer: PendingTransfer) {
 	const sameSource =
 		JSON.stringify(readGuestInteractions()) === JSON.stringify(transfer.snapshot.interactions)
 	completeTransfer(transfer, sameSource)
+}
+
+// Keep the signed picks out of the ordinary, editable guest transfer. A later
+// browser mark for the same title stays in the ordinary selection.
+export function transferRequests(transfer: PendingTransfer, confirmed: TransferChange[]) {
+	const requests: unknown[] = []
+	const { accountId, invite, id } = transfer
+	let changes = confirmed
+	if (invite) {
+		const keys = invite.scores.map((i) => i.media_type + "-" + i.tmdb_id)
+		const selected = keys.filter(
+			(key) =>
+				confirmed.some((c) => c.id === key && c.kind === "score") &&
+				transfer.snapshot.interactions.some(
+					(i) =>
+						i.media_type + "-" + i.tmdb_id === key && i.timestamp === invite.scores[0].timestamp,
+				),
+		)
+		if (selected.length)
+			requests.push({
+				accountId,
+				invite: invite.token,
+				omit: keys.filter((key) => !selected.includes(key)),
+			})
+		changes = confirmed.filter((c) => !selected.includes(c.id))
+	}
+	if (changes.length || !invite) requests.push({ id, accountId, changes })
+	return requests
 }

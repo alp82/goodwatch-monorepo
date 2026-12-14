@@ -1,3 +1,4 @@
+import { signInvitation } from "~/server/profile/invite-receipt.server"
 import { json, type ActionFunctionArgs } from "@remix-run/node"
 import { inviteOwner, inviteTitles, revealInvite } from "~/server/profile/taste-invite.server"
 import { fromThisSite, readJsonLimited } from "~/server/profile/request.server"
@@ -13,5 +14,15 @@ export async function action({ request, params }: ActionFunctionArgs) {
 	if (viewer) return reject()
 	const result = revealInvite(await inviteTitles(owner), body.value)
 	if (!result) return reject()
-	return json(result, { headers })
+	const secret = process.env.BETTER_AUTH_SECRET
+	return json(
+		{
+			...result,
+			token:
+				secret && process.env.BETTER_AUTH_ENABLED === "true"
+					? signInvitation(secret, result.picks)
+					: null,
+		},
+		{ headers },
+	)
 }

@@ -15,16 +15,14 @@ export class ValkeyAuthStorage implements SecondaryStorage {
 	private key(key: string) {
 		return `gw:auth:${key}`
 	}
+	async claim(key: string, value: string, ttl: number) {
+		return this.redis().set(this.key(key), value, "EX", ttl, "NX")
+	}
 	async get(key: string) {
 		return this.redis().get(this.key(key))
 	}
 	async set(key: string, value: string, ttl = 90 * 86400) {
-		await this.redis().set(
-			this.key(key),
-			value,
-			"EX",
-			Math.max(1, Math.ceil(ttl)),
-		)
+		await this.redis().set(this.key(key), value, "EX", Math.max(1, Math.ceil(ttl)))
 	}
 	async delete(key: string) {
 		await this.redis().del(this.key(key))

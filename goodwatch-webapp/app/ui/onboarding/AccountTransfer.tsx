@@ -10,6 +10,7 @@ import {
 	pendingTransfer,
 	saveTransfer,
 	transferEvent,
+	transferRequests,
 	type PendingTransfer,
 	type TransferChange,
 } from "~/utils/account-transfer"
@@ -198,7 +199,7 @@ export function AccountTransfer() {
 		}
 	}, [pending, review.data, titles.data, providers, providersReady, user?.id])
 	const finish = async () => {
-		if (!pending || !user || running.current) return
+		if (!pending || !user || pending.accountId !== user.id || running.current) return
 		running.current = true
 		setBusy(true)
 		setError(undefined)
@@ -208,18 +209,27 @@ export function AccountTransfer() {
 				pending.changes!.filter((c) => c.kind === "skip" || pending.selected!.includes(c.id))
 			const transfer = { ...pending, confirmed }
 			saveTransfer(transfer)
-			const response = await fetch("/api/import-guest-interactions", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					id: transfer.id,
-					accountId: user.id,
-					changes: confirmed,
-				}),
-			})
-			const result = await response.json()
-			if (!response.ok || result.success !== true)
-				throw new Error(result.error || "Transfer interrupted. Retry to finish.")
+			let expired = false
+			for (const payload of transferRequests(transfer, confirmed)) {
+				const response = await fetch("/api/import-guest-interactions", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(payload),
+				})
+				const result = await response.json()
+				// A refused receipt can never be retried as editable browser scores.
+				if (
+					response.status === 403 &&
+					payload &&
+					typeof payload === "object" &&
+					"invite" in payload
+				) {
+					expired = true
+					continue
+				}
+				if (!response.ok || result.success !== true)
+					throw new Error(result.error || "Transfer interrupted. Retry to finish.")
+			}
 			completeTransfer(transfer)
 			// Signup can return to Compare before its new scores have been imported.
 			if (/^\/u\/[^/]+$/.test(currentPath.current)) revalidate()
@@ -228,7 +238,11 @@ export function AccountTransfer() {
 				queryClient.invalidateQueries({ queryKey: ["user-settings", user.id] }),
 				queryClient.invalidateQueries({ queryKey: ["streaming-providers"] }),
 			])
-			setFinished("Your progress is now in your account.")
+			setFinished(
+				expired
+					? "The invitation could not be verified. Its scores were not added."
+					: "Your progress is now in your account.",
+			)
 			setOpen(false)
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Transfer interrupted. Retry to finish.")

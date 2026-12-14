@@ -89,6 +89,7 @@ function Invitation({
 			setSaved(
 				keepInviteScores(
 					compare,
+					result.token,
 					five.map((t) => ({ mediaType: t.mediaType, id: t.id, score: scores[t.key] })),
 				),
 			)
@@ -174,8 +175,8 @@ function Invitation({
 							{saved ? "Sign up to keep your scores" : "Sign up to compare tastes"}
 						</Link>
 						<p className="mt-2 text-sm text-gray-300">
-							{!saved && `Turn on browser storage and try again to keep these scores. `}See your
-							full match once you’ve each scored {MIN_LIKED} titles {LIKED_FROM} or higher.
+							{!saved && `These scores couldn’t be saved for signup. `}See your full match once
+							you’ve each scored {MIN_LIKED} titles {LIKED_FROM} or higher.
 						</p>
 						<Link className="mt-2 inline-block text-sm underline" to={auth("sign-in", compare)}>
 							Already a member? Sign in

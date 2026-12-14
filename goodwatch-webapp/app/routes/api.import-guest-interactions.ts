@@ -1,3 +1,6 @@
+import { readInvitation, invitationClaim } from "~/server/profile/invite-receipt.server"
+import { fromThisSite, readJsonLimited } from "~/server/profile/request.server"
+import { ValkeyAuthStorage } from "~/server/auth/secondary-storage.server"
 import { record as recordBadgeActivity } from "../server/badges/record.server.ts"
 import {
 	analyticsAction,
@@ -288,6 +291,13 @@ async function persistChangeStored(userId: string, c: Change, transferId: string
 			{ type: "rate", score: Number(c.value), byHand: false },
 		)
 }
+const inviteSchema = z
+	.object({
+		accountId: z.string().uuid(),
+		invite: z.string().max(1024),
+		omit: z.array(z.string().max(32)).max(5).optional(),
+	})
+	.strict()
 async function productAction({ request }: ActionFunctionArgs) {
 	const { user, headers } = await getAuthFromRequest({ request, fresh: true })
 	headers.set("Cache-Control", "private, no-store")
@@ -296,7 +306,50 @@ async function productAction({ request }: ActionFunctionArgs) {
 			{ error: "Sign in again to finish transferring your progress." },
 			{ status: 401, headers },
 		)
-	const parsed = requestSchema.safeParse(await request.json().catch(() => null))
+	const body = await readJsonLimited(request, 64 * 1024)
+	if (!body.ok) return json({ error: "Invalid transfer selection." }, { status: 400, headers })
+	let input = body.value
+	const invite = !!input && typeof input === "object" && "invite" in input
+	if (invite) {
+		const payload = inviteSchema.safeParse(input)
+		if (!payload.success) return json({ error: "Invalid invitation." }, { status: 400, headers })
+		const receipt = readInvitation(process.env.BETTER_AUTH_SECRET ?? "", payload.data.invite)
+		const reject = () =>
+			json(
+				{ error: "This invitation expired or belongs to another account." },
+				{ status: 403, headers },
+			)
+		if (
+			!receipt ||
+			payload.data.accountId !== user.id ||
+			request.method !== "POST" ||
+			!request.headers.has("origin") ||
+			!fromThisSite(request)
+		)
+			return reject()
+		const { getRedisCluster } = await import("~/utils/cache")
+		const storage = new ValkeyAuthStorage(getRedisCluster)
+		if ((await storage.get(invitationClaim(receipt.id))) !== user.id) return reject()
+		// Only the signed picks determine scores and journal identity. Later browser marks may omit picks.
+		input = {
+			accountId: user.id,
+			id: receipt.id,
+			changes: receipt.picks
+				.filter((p) => !payload.data.omit?.includes(p.key))
+				.map((p) => {
+					const [media_type, id] = p.key.split("-")
+					return {
+						id: p.key,
+						kind: "score",
+						media_type,
+						tmdb_id: Number(id),
+						value: String(p.score),
+						before: null,
+					}
+				}),
+		}
+	}
+	const parsed = requestSchema.safeParse(input)
 	if (!parsed.success)
 		return json({ error: "Invalid transfer selection." }, { status: 400, headers })
 	const { id, accountId, changes } = parsed.data
@@ -310,7 +363,7 @@ async function productAction({ request }: ActionFunctionArgs) {
 		)
 	if (new Set(changes.map((c) => c.id)).size !== changes.length)
 		return json({ error: "Duplicate selected changes." }, { status: 400, headers })
-	const key = `browser_transfer:${id}`
+	const key = invite ? `browser_transfer:invite:${id}` : `browser_transfer:${id}`
 	let completed: string[] = []
 	try {
 		const prior = await setting(user.id, key)
@@ -326,7 +379,18 @@ async function productAction({ request }: ActionFunctionArgs) {
 		if (!journal.done) {
 			for (const c of changes) {
 				if (completed.includes(c.id)) continue
-				await persistChange(user.id, c, key)
+				// Never replace an account score, even if it appeared after signup. A racing
+				// insert is also protected by ignoreUpdate and the null-only score update.
+				const existing =
+					invite &&
+					(
+						await query<{ score: number | null }>(
+							"SELECT score FROM user_score WHERE user_id = ? AND tmdb_id = ? AND media_type = ?",
+							[user.id, c.tmdb_id!, c.media_type!],
+						)
+					)[0]
+				if (!existing || existing.score == null || String(existing.score) === c.value)
+					await persistChange(user.id, c, key)
 				completed = [...completed, c.id]
 				await saveJournal(user.id, key, { changes, completed, done: false })
 			}

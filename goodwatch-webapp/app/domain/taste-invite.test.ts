@@ -37,7 +37,7 @@ test("first look only counts five valid pairs and describes closeness without a 
 	assert.deepEqual(firstLook(theirs, [10, 10, 1, 1, 1]), { tier: "Different worlds", close: 0 })
 })
 test("signup transfers the final five even with a full browser, leaving unrelated signups alone", async () => {
-	const { beginAuthentication, attachTransfer, pendingTransfer } =
+	const { beginAuthentication, attachTransfer, pendingTransfer, transferRequests } =
 		await import("../utils/account-transfer.ts")
 	const { keepInviteScores } = await import("../utils/invite-progress.ts")
 	const { updateGuestInteraction, readGuestInteractions } =
@@ -50,6 +50,7 @@ test("signup transfers the final five even with a full browser, leaving unrelate
 	}
 	for (const [key, value] of Object.entries({
 		window: new EventTarget(),
+		document: { cookie: "" },
 		localStorage: store,
 		sessionStorage: store,
 	}))
@@ -61,11 +62,22 @@ test("signup transfers the final five even with a full browser, leaving unrelate
 		score: i + 5,
 	}))
 	const back = "/u/alice#compare"
-	assert.ok(keepInviteScores(back, five))
+	assert.ok(keepInviteScores(back, "body." + "x".repeat(43), five))
+	beginAuthentication("sign-in", back)
+	assert.equal(
+		JSON.parse(storage.get("goodwatch_account_transfers") ?? "[]")[0].snapshot.interactions.length,
+		20,
+	)
 	assert.equal(readGuestInteractions().length, 20)
 	beginAuthentication("sign-up", "/")
 	const attempt = () => JSON.parse(storage.get("goodwatch_account_transfers") ?? "[]")[0]
 	assert.equal(attempt().snapshot.interactions.length, 20)
+	beginAuthentication("oauth", back)
+	attachTransfer({ id: "old", created_at: new Date(0).toISOString() } as Parameters<
+		typeof attachTransfer
+	>[0])
+	assert.ok(!pendingTransfer("old")?.invite)
+	storage.delete("goodwatch_account_transfers")
 	beginAuthentication("sign-up", back)
 	attachTransfer({ id: "new", created_at: new Date().toISOString() } as Parameters<
 		typeof attachTransfer
@@ -73,6 +85,26 @@ test("signup transfers the final five even with a full browser, leaving unrelate
 	const saved = pendingTransfer("new")
 	assert.ok(saved?.automatic)
 	assert.equal(saved.snapshot.interactions.length, 24)
+	const selected = five.map((p) => ({ id: "movie-" + p.id, kind: "score" })) as Parameters<
+		typeof transferRequests
+	>[1]
+	assert.deepEqual(transferRequests(saved, selected), [
+		{ accountId: "new", invite: "body." + "x".repeat(43), omit: [] },
+	])
 	for (const pick of five)
 		assert.equal(saved.snapshot.interactions.find((i) => i.tmdb_id === pick.id)?.score, pick.score)
+
+	storage.delete("goodwatch_account_transfers")
+	await new Promise((resolve) => setTimeout(resolve, 5))
+	updateGuestInteraction("movie", 1, "score", 10)
+	beginAuthentication("sign-up", back)
+	attachTransfer({ id: "later", created_at: new Date().toISOString() } as Parameters<
+		typeof attachTransfer
+	>[0])
+	const latest = pendingTransfer("later")!
+	assert.equal(latest.snapshot.interactions.find((i) => i.tmdb_id === 1)?.score, 10)
+	assert.deepEqual(transferRequests(latest, selected), [
+		{ accountId: "later", invite: "body." + "x".repeat(43), omit: ["movie-1"] },
+		{ id: latest.id, accountId: "later", changes: [selected[0]] },
+	])
 })
