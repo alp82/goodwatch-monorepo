@@ -16,7 +16,7 @@ test("only the previous eight calendar weeks, including week 53, are read for th
 	const history = pickHistory(
 		async (sql, args) => {
 			calls.push([sql, args])
-			return [{ title_key: 2e12 + 4 }]
+			return sql.includes("user_weekly_email") ? [] : [{ title_key: 2e12 + 4 }]
 		},
 		async (sql, args) => {
 			calls.push([sql, args])
@@ -36,9 +36,9 @@ test("only the previous eight calendar weeks, including week 53, are read for th
 		"2026-W47",
 	])
 	await history.record("m", "2027-W02", [1e12 + 4, 2e12 + 4])
-	assert.match(calls[1][0], /ON CONFLICT \(user_id, week, slot\) DO NOTHING/)
-	assert.deepEqual(calls[1][1], ["m", "2027-W02", 0, 1e12 + 4, "m", "2027-W02", 1, 2e12 + 4])
-	assert.equal(calls[2][0], "REFRESH TABLE doc.user_weekly_pick")
+	assert.match(calls[2][0], /ON CONFLICT \(user_id, week, slot\) DO NOTHING/)
+	assert.deepEqual(calls[2][1], ["m", "2027-W02", 0, 1e12 + 4, "m", "2027-W02", 1, 2e12 + 4])
+	assert.equal(calls[3][0], "REFRESH TABLE doc.user_weekly_pick")
 })
 
 test("rank eligible For you titles on saved services, skip recent and marked titles and keep stable ties", () => {
@@ -75,4 +75,22 @@ test("rank eligible For you titles on saved services, skip recent and marked tit
 	assert.deepEqual(selectWeekly(input), [])
 	input.taste = { ...input.taste, vector: null }
 	assert.deepEqual(selectWeekly({ ...input, recent: new Set() }), [])
+})
+
+test("an interrupted send or incomplete pick record makes the previous eight weeks unsafe", async () => {
+	const history = pickHistory(
+		async (sql, args) => {
+			if (!sql.includes("user_weekly_email")) return []
+			assert.match(
+				sql,
+				/user_id = \? AND week IN .*state IN \('claimed', 'sent-untracked'\).*LIMIT 1/,
+			)
+			assert.equal(args.length, 9)
+			assert.equal(args[0], "m")
+			assert.equal(args[8], "2026-W47")
+			return [{ week: "2026-W53" }]
+		},
+		async () => {},
+	)
+	assert.equal(await history.recent("m", "2027-W02"), null)
 })

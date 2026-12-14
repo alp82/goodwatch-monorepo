@@ -19,7 +19,7 @@ export async function weeklyPicks(userId: string, week: string): Promise<WeeklyP
 		loadTaste({ kind: "member", userId }),
 		historyStore.recent(userId, week),
 	])
-	if (!taste.vector) return []
+	if (!recent || !taste.vector) return []
 	const pool = await explorerPool(snapshot)
 	if (ctx.country && !(await availabilityLoaded(ctx.country, 3000))) return []
 	const country = ctx.country ? countryServices(ctx.country) : null

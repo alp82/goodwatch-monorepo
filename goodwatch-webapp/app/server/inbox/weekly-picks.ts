@@ -18,7 +18,7 @@ const WEEKS = 8
 const SLOTS = 4
 
 export function pickHistory(
-	select: (sql: string, args: string[]) => Promise<{ title_key: number }[]>,
+	select: (sql: string, args: string[]) => Promise<({ title_key: number } | { week: string })[]>,
 	execute: (sql: string, args: (string | number)[]) => Promise<unknown>,
 ) {
 	return {
@@ -27,11 +27,27 @@ export function pickHistory(
 			const weeks = Array.from({ length: WEEKS }, (_, i) =>
 				weekKey(wednesday - (i + 1) * 7 * 86400000),
 			)
-			const rows = await select(
-				`SELECT title_key FROM doc.user_weekly_pick WHERE user_id = ? AND week IN (${weeks.map(() => "?").join(", ")}) LIMIT ${SLOTS * WEEKS}`,
-				[userId, ...weeks],
+			// A crash can leave a claim after SMTP acceptance. With no reliable list of
+			// delivered titles, keep the news but skip picks until that week ages out.
+			const where = `user_id = ? AND week IN (${weeks.map(() => "?").join(", ")})`
+			const args = [userId, ...weeks]
+			const [rows, uncertain] = await Promise.all([
+				select(
+					`SELECT title_key FROM doc.user_weekly_pick WHERE ${where} LIMIT ${SLOTS * WEEKS}`,
+					args,
+				),
+				select(
+					`SELECT week FROM doc.user_weekly_email WHERE ${where} AND state IN ('claimed', 'sent-untracked') LIMIT 1`,
+					args,
+				),
+			])
+			if (uncertain.length) return null
+			return new Set(
+				rows.map((r) => {
+					if (!("title_key" in r)) throw new Error("Missing weekly title key")
+					return Number(r.title_key)
+				}),
 			)
-			return new Set(rows.map((r) => Number(r.title_key)))
 		},
 		async record(userId: string, week: string, keys: number[]) {
 			if (!keys.length) return

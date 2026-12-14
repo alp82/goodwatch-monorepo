@@ -39,7 +39,7 @@ function deps({
 		html: string
 		text: string
 	}[] = []
-	const log = new Map<string, { state: SentState; lines: number }>()
+	const log = new Map<string, { state: SentState | "sent-untracked"; lines: number }>()
 	const asked: { userId: string; before: number }[] = []
 	const d: WeeklyDeps = {
 		aiRating: async () => null,
@@ -261,7 +261,8 @@ test("the sent log's recent weeks: counts per state, newest first, read without 
 		return [
 			{ week: "2026-W49", state: "sent", n: 1 },
 			{ week: "2026-W51", state: "failed", n: 2 },
-			{ week: "2026-W51", state: "sent", n: 5 },
+			{ week: "2026-W51", state: "sent", n: 4 },
+			{ week: "2026-W51", state: "sent-untracked", n: 1 },
 			{ week: "2026-W51", state: "claimed", n: 1 },
 			{ week: "2026-W50", state: "empty", n: 3 },
 			{ week: "2026-W50", state: "bogus", n: 9 },
@@ -283,7 +284,7 @@ test("the sent log's recent weeks: counts per state, newest first, read without 
 		args.slice(0, 8),
 		Array.from({ length: 8 }, (_, i) => `2026-W${51 - i}`),
 	)
-	assert.deepEqual(args.slice(8), ["claimed", "sent", "empty", "failed"])
+	assert.deepEqual(args.slice(8), ["claimed", "sent", "empty", "failed", "sent-untracked"])
 })
 
 test("the eight Berlin weeks stay exact just after the spring clock change", async () => {
@@ -395,7 +396,7 @@ test("failed pick reads keep the badge news and a transient write retries only t
 	assert.deepEqual(log.get("owner:2026-W51"), { state: "sent", lines: 1 })
 })
 
-test("a permanent history failure leaves the sent claim intact", async () => {
+test("a permanent history failure marks delivered mail as untracked without allowing a resend", async () => {
 	const { d, sent, log } = deps({
 		week: [badge],
 		picks: async () => picks,
@@ -404,7 +405,7 @@ test("a permanent history failure leaves the sent claim intact", async () => {
 		},
 	})
 	await assert.rejects(sendWeek("owner", "2026-W51", d), /unavailable/)
-	assert.equal(log.get("owner:2026-W51")?.state, "sent")
+	assert.equal(log.get("owner:2026-W51")?.state, "sent-untracked")
 	assert.equal(await sendWeek("owner", "2026-W51", d), "already")
 	assert.equal(sent.length, 1)
 })

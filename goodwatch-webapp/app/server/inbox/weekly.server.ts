@@ -32,15 +32,12 @@ const FROM = "GoodWatch <hello@goodwatch.app>"
 
 export type SentState = "claimed" | "sent" | "failed" | "empty"
 
+type DeliveryState = Exclude<SentState, "claimed"> | "sent-untracked"
+
 export interface SentLog {
 	/** Insert-if-absent: true only for the one caller that claimed the week. */
 	claim(userId: string, week: string): Promise<boolean>
-	finish(
-		userId: string,
-		week: string,
-		state: Exclude<SentState, "claimed">,
-		lines: number,
-	): Promise<void>
+	finish(userId: string, week: string, state: DeliveryState, lines: number): Promise<void>
 }
 
 export interface WeeklyMessage {
@@ -87,7 +84,13 @@ export function crateSentLog(execute: Execute): SentLog {
 			await execute("REFRESH TABLE doc.user_weekly_email", [])
 			await execute(
 				"UPDATE doc.user_weekly_email SET state = ?, lines = ?, sent_at = ? WHERE user_id = ? AND week = ?",
-				[state, lines, state === "sent" ? new Date() : null, userId, week],
+				[
+					state,
+					lines,
+					state === "sent" || state === "sent-untracked" ? new Date() : null,
+					userId,
+					week,
+				],
 			)
 		},
 	}
@@ -106,11 +109,12 @@ export async function sentLogWeeks(select: Select, now: number): Promise<SentWee
 	const wednesday = weekWindow(weekKey(now))!.end
 	const weeks = Array.from({ length: 8 }, (_, i) => weekKey(wednesday - i * 7 * 86400000))
 	const rows = await select(
-		"SELECT week, state, count(*) AS n FROM doc.user_weekly_email WHERE week IN (?, ?, ?, ?, ?, ?, ?, ?) AND state IN (?, ?, ?, ?) GROUP BY week, state",
-		[...weeks, ...STATES],
+		"SELECT week, state, count(*) AS n FROM doc.user_weekly_email WHERE week IN (?, ?, ?, ?, ?, ?, ?, ?) AND state IN (?, ?, ?, ?, ?) GROUP BY week, state",
+		[...weeks, ...STATES, "sent-untracked"],
 	)
 	const byWeek = new Map<string, SentWeek>()
-	for (const { week, state, n } of rows) {
+	for (const { week, state: stored, n } of rows) {
+		const state = stored === "sent-untracked" ? "sent" : stored
 		if (!STATES.includes(state as SentState)) continue
 		const row = byWeek.get(week) ?? { week, claimed: 0, sent: 0, empty: 0, failed: 0 }
 		row[state as SentState] += Number(n)
@@ -296,6 +300,7 @@ export async function sendWeek(
 	const ok = to ? await deliver(messageOf(to, rendered), deps) : false
 	// A history failure must never trigger another delivery. Keep the claim and
 	// mark accepted mail sent even if persisting its picks fails.
+	let state: DeliveryState = ok ? "sent" : "failed"
 	try {
 		if (ok && rendered.picks.length) {
 			const keys = rendered.picks.map((p) => p.key)
@@ -307,8 +312,11 @@ export async function sendWeek(
 				await deps.record(userId, week, keys)
 			}
 		}
+	} catch (error) {
+		state = "sent-untracked"
+		throw error
 	} finally {
-		await deps.log.finish(userId, week, ok ? "sent" : "failed", lines)
+		await deps.log.finish(userId, week, state, lines)
 	}
 	return ok ? "sent" : "failed"
 }
