@@ -92,14 +92,8 @@ export function ScoresPage({
 							<>
 								You and @{shell.handle} both rated <b>{count(sharedCount)}</b>{" "}
 								{sharedCount === 1 ? "title" : "titles"}. Your scores are within a point on{" "}
-								<b>{count(agree)}</b>.
-								{compare !== "unseen" && (
-									<>
-										{" "}
-										Look for your score on the poster, like{" "}
-										<ScorePill score={8} mark={null} size="S" className="align-middle" />.
-									</>
-								)}
+								<b>{count(agree)}</b>. Shared titles show your score on the poster, like{" "}
+								<ScorePill score={8} mark={null} size="S" className="align-middle" />.
 							</>
 						) : (
 							<>You and @{shell.handle} haven’t rated any of the same titles yet.</>
@@ -119,27 +113,28 @@ export function ScoresPage({
 			)}
 
 			<div
-				className={`sticky top-[calc(4rem_+_var(--visitor-bar-h,0px))] ${STICKY_SUBBAR} ${FOLLOW_PHONE_BAR} -mx-4 flex flex-wrap items-center gap-3 bg-gray-950/90 px-4 py-2 sm:-mx-6 sm:px-6 lg:top-28 lg:-mx-8 lg:px-8`}
+				className={`sticky top-[calc(4rem_+_var(--visitor-bar-h,0px))] ${STICKY_SUBBAR} ${FOLLOW_PHONE_BAR} -mx-4 flex flex-wrap items-center justify-between gap-1 bg-gray-950/90 px-4 py-2 sm:-mx-6 sm:px-6 lg:top-28 lg:-mx-8 lg:px-8`}
 			>
 				<TitleKindControl
 					value={kind}
 					onChange={(kind) => setChoice({ kind })}
 					counts={page.counts}
 				/>
-				<span className="grow" />
-				<SortSelect
-					value={sort}
-					onChange={(sort) => setChoice({ sort })}
-					options={[
-						{ key: "recent", label: "Last watched", hint: "Most recent first" },
-						{
-							key: "gw",
-							label: "GoodWatch score",
-							hint: "Highest scored first",
-						},
-						{ key: "title", label: "Title", hint: "A to Z" },
-					]}
-				/>
+				<div className="max-sm:[&_[data-sort-button]]:gap-1 max-sm:[&_[data-sort-button]]:px-2 max-sm:[&_[data-sort-button]]:text-[13px] max-sm:[&_[data-sort-button]>span.text-gray-400]:hidden max-sm:[&_[data-sort-button]>svg:first-child]:hidden">
+					<SortSelect
+						value={sort}
+						onChange={(sort) => setChoice({ sort })}
+						options={[
+							{ key: "recent", label: "Last watched", hint: "Most recent first" },
+							{
+								key: "gw",
+								label: "GoodWatch score",
+								hint: "Highest scored first",
+							},
+							{ key: "title", label: "Title", hint: "A to Z" },
+						]}
+					/>
+				</div>
 			</div>
 
 			{!tiers.length && <p className="py-8 text-gray-400">No titles match these filters.</p>}
