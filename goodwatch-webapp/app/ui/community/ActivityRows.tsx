@@ -105,7 +105,7 @@ function ActivityLine({
 					</time>
 				</p>
 				{!!items.length && (
-					<div className="mt-2 flex items-start gap-3 overflow-x-auto pb-1">
+					<div className="mt-2 flex items-start gap-2 overflow-x-auto pb-1 sm:gap-3">
 						{items.map((item) => (
 							<Link
 								key={item.href}
@@ -113,7 +113,7 @@ function ActivityLine({
 								onClick={open}
 								aria-label={item.title + (item.score ? " · " + item.score : "")}
 								title={item.title}
-								className={`relative shrink-0 overflow-hidden rounded-xl ring-inset hover:opacity-90 ${single ? "w-24" : "w-20"}`}
+								className={`relative shrink-0 overflow-hidden rounded-xl ring-inset hover:opacity-90 ${single ? "w-24" : "w-[min(5rem,calc((100%_-_1.5rem)/4))] sm:w-20"}`}
 							>
 								<PosterImg title={item} width={96} />
 								{item.score && (
