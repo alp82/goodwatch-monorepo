@@ -163,7 +163,8 @@ def house_style(text: str, t: dict) -> list[str]:
     stock = STOCK.search(text)
     if stock:
         out.append(f"uses a stock phrase ({stock.group(0)!r})")
-    if re.match(rf"\s*{re.escape(t['label'])}\s+(is|are)\b", text, re.I):
+    fold = lambda x: x.replace("’", "'")
+    if re.match(rf"\s*(?:the |an? )?{re.escape(fold(t['label']))}\s+(is|are|means)\b", fold(text), re.I):
         out.append("opens with the trope's name followed by 'is'")
     return out
 
@@ -231,8 +232,11 @@ shows. Check it strictly and reply with JSON only: {{"ok": true|false, "issues":
 Flag as issues:
 - A factual claim about a title that is wrong or that you cannot confirm (a scene, a character, a detail).
 - A title that is not in the list below.
-- A spoiler: how a named title ends, who dies, what a twist reveals.
-- A misreading of what the trope means.
+- A spoiler: how a named title ends, who dies, what a twist reveals. Also a spoiler hint: saying that a named
+  title's prop, line or character will matter later, or that a named title ends badly.
+- Not saying what the trope is: a reader who knows none of the titles could not tell what the pattern is, or
+  the text only narrates one scene or one title.
+- A misreading of what the trope means, or a narrow slice of it presented as the whole.
 - For tropes about suicide, sexual violence, abuse, slurs or gore: any joke at the expense of the act or the
   people it happens to.
 - Writing that is clumsy, smug or confusing for a general reader.

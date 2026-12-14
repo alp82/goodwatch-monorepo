@@ -70,6 +70,11 @@ class HouseStyleTest(unittest.TestCase):
         for closer in ("Spotting it is half the fun.", "The pleasure is in the gap."):
             self.assertTrue(any("stock phrase" in r for r in tr.house_style(self.words(80) + " " + closer, TROPE)))
 
+    def test_name_is_opener_matches_curly_apostrophes_and_articles(self):
+        t = {**TROPE, "label": "Chekhov's Gun"}
+        for opener in ("Chekhov’s gun is a detail. ", "The Chekhov's Gun means this. "):
+            self.assertIn("opens with the trope's name followed by 'is'", tr.house_style(opener + self.words(80), t))
+
     def test_two_hump_names_are_not_wiki_words(self):
         self.assertEqual(tr.house_style(self.words(80) + " DiCaprio and McConaughey agree.", TROPE), [])
 
