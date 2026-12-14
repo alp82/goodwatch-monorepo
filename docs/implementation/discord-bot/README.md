@@ -353,6 +353,61 @@ previews). The payload files are ignored by git. The bot keeps only the emoji na
 - Member data appears only in ephemeral replies unless the member presses **Share to channel**.
 - The Discord app settings list the privacy page and the terms URL.
 
+## Eight additions for review · December 2026
+
+These proposals extend the October build. Paths below start at `goodwatch-webapp/app`. The current registry already
+has 15 commands, including `/badges`. Keep the existing monthly podium and `/setup` unchanged.
+
+### Shared contract
+
+- Add four commands in `server/discord/commands.ts` for both install types, in servers and DMs. Only `/new` takes
+  an option, required `service` with autocomplete. Register the complete 19-command set once after deployment.
+  The four button additions need no registration. Keep old component references working.
+- Keep the signed HTTP route `routes/api.discord.interactions.ts` and dispatch in `server/discord/router.server.ts`.
+  No gateway. Acknowledge within three seconds. Defer slow reads privately via `server/discord/respond.server.ts`,
+  then edit the reply. Show loading on private updates. Public buttons always start a fresh private reply for the
+  presser. Link buttons open the web directly. Autocomplete must answer immediately with at most 25 cached choices.
+- Reuse `server/discord/cards.ts` and `custom-id.ts`. Preserve the cinematic title, separate personal block, poster
+  gallery, Back and retry. Keep each message within 40 components and 4,000 text characters. Split actions into
+  rows of at most five buttons, one select per row. Use plain names throughout, including menus, errors and image
+  descriptions. Keep raw identifiers and underscores out of visible copy. Use a neutral linked label for a handle
+  that cannot be displayed intact. Suppress mentions.
+- Everything starts private. Guests receive Link GoodWatch for A, F, I and K. For A and F, preview the exact
+  public content first. On explicit confirmation, defer privately, re-read the presser’s link, handle, eligibility,
+  public visibility and opt-out, and repeat the linked block and audience checks in `server/discord/badge-cards.server.ts`
+  and `audience.server.ts`. Refuse changed or unverifiable audiences privately, including unresolved blocks in DMs.
+  Only then send the public copy as a separate follow-up. Never embed owner-only images, scores or progress.
+  Web routes recheck access on open. Never resolve a Discord mention to a member.
+
+### Cards and data
+
+| Pick | Experience | Reuse and boundaries |
+|---|---|---|
+| A · Taste invitation | On your private `/profile`, **Invite a friend** previews “How similar is our taste?” and **Share to channel**. The public **Compare tastes** link opens `/u/:handle/taste/invite`. Friends need no Discord link. | `server/discord/profile-cards.ts`, `domain/taste-invite.ts`, `server/profile/taste-invite.server.ts`. Require public Taste and a playable deck. Offer settings privately if hidden. Let the web own scoring, swaps and any future guest limit. Promise no fixed length. |
+| B · `/new service` | Anyone chooses a local brand by name. Privately show up to three top GoodWatch scores among arrivals in the last 14 days, country and service, an open-title menu and the full page. | `server/discord/place.server.ts`, `domain/new-on-services.ts`, `server/new-on-services-page.server.ts`. Use the website’s order and deduplicated live subscription, free and ad-supported offers. Exclude backfills, rentals and purchases. Only show exact dates when known. |
+| F · `/recap` | Linked owner, no options. Before 1 January 2027 UTC give the date privately. After opening day use the latest completed year, starting with 2026. **Open my recap** leads to `/u/:handle/recap/:year`. Offer **Share to channel** only for a saved, guest-readable, nonempty story. | `server/mcp/achievements.ts`, `server/recap/model.ts`, `server/recap/recap.server.ts`. The bot never freezes a story. First owner web open does. Rebuild guest eligibility per part, omit hidden cards and share only a neutral title and link. Suppress automatic previews. |
+| H · Trope trail | **Trope trail** on a title opens a private menu for anyone. Pick a safe label and see up to three other titles, then open a title or go Back. | `routes/api.title-tropes.ts`, `domain/tropes/catalog.ts`, `server/trope-recs/index.server.ts`. Intersect verified title tags with a reviewed safe-label allowlist. Reject endings, spoiler-disabled and unknown tags. Require the selected tag on every result. No excerpts or plot details. |
+| I · `/arrivals` | Linked owner, no options. Privately show recent Wishlist arrivals on saved services, newest first, three per page with direct service buttons. Never share this list. | `server/newly-available.server.ts`, `server/inbox/read.server.ts`, `server/discord/stream-redirect.server.ts`. Use the Inbox 14-day filter and current Wishlist membership. Recheck live local offers. Never mark Inbox or library viewed. A hidden Wishlist remains usable by its owner. |
+| J · Season scorecard | **Season scores** on shows opens a private IMDb season summary for anyone. Select a season to fetch numbered episode ratings, then Back. No episode names, plot, stills, personal scores or watch status. | `server/episode-grid.server.ts`, `server/mcp/title-details.ts`. Use the public presentation grid and its vote-weighted IMDb season scores out of ten. Page long seasons and menus. Keep displayed numbering and gaps. Missing scores read “Unrated”. |
+| K · `/twins` | Linked owner, no options. Privately show one eligible GoodWatch match, the actual tier, exact shared count and a favorite scored at least nine that the viewer has not scored. Offer **Open title**, **View profile** and **Another** when available. No share. | `server/community/similar-taste.server.ts` supplies picks that `server/mcp/similar-taste.server.ts` omits. Use site ranking across GoodWatch, not guild membership. Recheck blocks, discovery opt-outs, applicable part visibility and current scores on every press. Skip stale picks. |
+| L · Talk about it | **Talk about it** on movie and show cards opens the title’s `#talk` section for guests and members, including on guest-safe shared copies. No Discord post. | `utils/helpers.ts` titlePath and `ui/talk/TalkStream.tsx`. Leave sign-in, writing permissions, blocks, moderation and spoiler reveals on the site. No snippets, counts, author names or episode links in Discord. |
+
+### Proposed tickets and acceptance checks
+
+Each ticket includes guest and linked fixtures, privacy changes between presses, readable copy at mobile width,
+component limits and the relevant timeout or empty state. A command ticket includes its offline registration check.
+
+| Ticket | Acceptance criteria |
+|---|---|
+| A · Share a taste invitation from Profile | Preview stays private. Cancel posts nothing. Confirm posts one question and a working guest link. A hidden Taste, empty deck, changed link or blocked audience stops the share. |
+| B · Browse new arrivals by service | Validate autocomplete against the resolved country. Match the web top three across tiers and the 14-day boundary. Show fewer results honestly and offer another service on empty. |
+| F · Open and share the annual recap | Test both sides of midnight UTC, first web open, no data, hidden parts and revoked sharing. A Discord read never creates a recap. Only the guest link leaves the preview. |
+| H · Follow a safe trope | Hide the action when no safe tag exists. Exclude the source, duplicates and unrelated titles. Back restores the menu and the original card. |
+| I · Play newly available Wishlist titles | Distinguish no services, no matches and read failure. Suppress dropped offers and removed titles. Long links use the existing redirect. Verify no read receipts or public copy. |
+| J · Browse season and episode ratings | No movie action. Fetch episodes only on selection. Test missing scores, numbering gaps and more than 25 seasons. No spoilers in text, controls or image descriptions. |
+| K · Discover an unscored favorite | Match site tier and overlap. Never suggest the viewer’s own score or disclose an excluded profile. Explain sparse ratings, no matches and exhausted picks separately. |
+| L · Open Talk from title cards | Both media types land at Talk on mobile and desktop. Guest and shared links preserve web spoiler gates. Check the combined action layout with H and J enabled. |
+
 ## Out of scope for the first release
 
 - Weekly "new on your services" posts in a channel (Windmill flow).
