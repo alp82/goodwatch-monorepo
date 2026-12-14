@@ -47,10 +47,12 @@ export function ReactionBar({ card, onReply }: { card: Card; onReply?: () => voi
 
 export function ReactionControls({
 	target,
+	proof,
 	reactions,
 	onReply,
 }: {
 	target: string | null
+	proof?: string
 	reactions: Pill[]
 	onReply?: () => void
 }) {
@@ -79,6 +81,7 @@ export function ReactionControls({
 		setError(null)
 		const answer = await sendTalk({
 			action: "react",
+			proof,
 			target,
 			emoji: emoji === mine ? null : emoji,
 		}).catch(() => null)

@@ -31,6 +31,7 @@ test("each weekly measure needs ten distinct members independently, including hi
 
 async function fixture() {
 	const stubs: Record<string, string> = {
+		"~/telemetry/product-analytics.server": "export const captureProductEvent=()=>{}",
 		"~/utils/auth":
 			'import {db} from "~/utils/crate";export const getUserIdFromRequest=async()=>db.viewer',
 		"@remix-run/node": "export const json=(data,init)=>Response.json(data,init)",
@@ -82,7 +83,7 @@ export async function query(sql,args){
 		"./follow.server":
 			'import {db} from "~/utils/crate";export const followingIds=async()=>new Set(db.following)',
 		"./block.server":
-			'import {db} from "~/utils/crate";export const hiddenFrom=async()=>new Set(db.hidden)',
+			'import {db} from "~/utils/crate";export const hiddenFrom=async()=>new Set(db.hidden);export const blockedEitherWay=async (_,id)=>db.hidden.includes(id)',
 		"~/server/taste-portrait/display.server":
 			"export const titleDisplays=async keys=>new Map([...keys].map(k=>[k,{title:'Film',poster:null}]))",
 		"~/server/profile/avatar-choice.server":
@@ -99,6 +100,7 @@ export async function query(sql,args){
 				'export {loader} from "./app/routes/api.community.activity";export {currentFacts} from "./app/server/community/activity-facts.server";export {viewObjects} from "./app/server/inbox/objects.server";export {readActivity,activityOwner} from "./app/server/community/activity.server";export {db} from "~/utils/crate"',
 			resolveDir: process.cwd(),
 		},
+		define: { "process.env.BETTER_AUTH_SECRET": JSON.stringify("fixture-only") },
 		bundle: true,
 		platform: "node",
 		format: "esm",
@@ -181,7 +183,7 @@ test("current lists and reviews are required, list audiences and spoiler covers 
 	const list = "activity:ana:list:L"
 	const review = "activity:ana:review:movie:10"
 	assert.equal(await activityOwner("viewer", list), "ana")
-	assert.equal(await activityOwner("viewer", review), "ana")
+	assert.equal(await activityOwner("viewer", review), null)
 	const lines = await viewObjects("ana", [list, review])
 	assert.equal(lines.get(list).detail, "Best")
 	assert.equal(lines.get(review).href, "/movie/10#review-ana-movie-10")
@@ -283,7 +285,7 @@ test("a published review without a score is visible without inventing a rating",
 })
 
 test("spoiler checks batch one page by viewer, distinguish shows and movies and fail covered", async () => {
-	const { db, readActivity } = await fixture()
+	const { db, readActivity, activityOwner } = await fixture()
 	db.reads = 0
 	db.titles = ["movie", "show", "show", "movie"].map((media_type, i) => ({
 		media_type,
@@ -307,6 +309,11 @@ test("spoiler checks batch one page by viewer, distinguish shows and movies and 
 	assert.equal(db.reads, 0)
 	assert.deepEqual(await read("viewer"), ["Secret 0", null, "Secret 2", null])
 	assert.equal(db.reads, 2)
+	const { rows } = await readActivity("viewer", { kinds: ["review"] })
+	assert.equal(rows[0].target, "activity:ana:review:movie:10")
+	assert.equal(rows[1].target, null)
+	assert.equal(await activityOwner("viewer", rows[0].target), "ana")
+	assert.equal(await activityOwner("viewer", rows[1].reveal), null)
 	db.fail = true
 	assert.deepEqual(await read("viewer"), [null, null, null, null])
 })
@@ -592,4 +599,53 @@ test("a reaction timeout leaves the feed readable without offering a blind toggl
 	assert.equal(rows.length, 1)
 	assert.equal(rows[0].target, null)
 	assert.deepEqual(rows[0].reactions, [])
+})
+
+test("covered reviews require a member reveal for this review version before reacting", async () => {
+	const { db, activityOwner, readActivity, loader } = await fixture()
+	const target = "activity:ana:review:movie:10"
+	db.extra = [
+		{
+			user_id: "ana",
+			id: "review:movie:10",
+			kind: "review",
+			media_type: "movie",
+			tmdb_id: 10,
+			occurred_at: Date.now() - 4000,
+		},
+	]
+	db.live = true
+	db.review = "Secret words"
+	db.reactions = [{ target, user_id: "ben", reaction: "🔥" }]
+	const read = async (viewer: string | null) =>
+		(await readActivity(viewer, { kinds: ["review"] })).rows[0]
+	const reveal = () =>
+		loader({
+			request: new Request("https://goodwatch.app/api/community/activity?reveal=" + target),
+		})
+	const guest = await read(null)
+	assert.equal(guest.target, null)
+	assert.equal(guest.reveal, null)
+	assert.equal(guest.reactions[0].count, 1)
+	db.viewer = null
+	assert.equal((await reveal()).status, 404)
+	db.viewer = "viewer"
+	const row = await read("viewer")
+	assert.equal(row.target, null)
+	assert.equal(row.reveal, target)
+	assert.equal(await activityOwner("viewer", target), null)
+	assert.equal(await activityOwner("viewer", target, "fake"), null)
+	const response = await reveal()
+	assert.equal(response.headers.get("Cache-Control"), "private, no-store")
+	const { text, proof } = await response.json()
+	assert.equal(text, "Secret words")
+	assert.equal(await activityOwner("viewer", target, proof), "ana")
+	assert.equal(await activityOwner("other", target, proof), null)
+	db.review = "Updated spoiler"
+	assert.equal(await activityOwner("viewer", target, proof), null)
+	db.hidden = ["ana"]
+	assert.equal((await reveal()).status, 404)
+	db.hidden = []
+	db.visibility = { activity: "me" }
+	assert.equal((await reveal()).status, 404)
 })

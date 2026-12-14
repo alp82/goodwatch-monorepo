@@ -44,7 +44,7 @@ export type Member = { id: string; email_confirmed_at?: string | null }
 
 export interface TalkDeps {
 	repo: TalkRepo
-	activityOwner: (viewer: string, target: string) => Promise<string | null>
+	activityOwner: (viewer: string, target: string, proof?: string) => Promise<string | null>
 	gate: (me: Member) => Promise<{ ok: true } | GateFailure>
 	blockedEitherWay: (a: string, b: string) => Promise<boolean>
 	enforce: (
@@ -287,10 +287,10 @@ export function createTalkStore(deps: TalkDeps) {
 		return (await repo.getPost(parsed.id))?.user_id ?? null
 	}
 
-	async function reactionTarget(me: Member, target: string) {
+	async function reactionTarget(me: Member, target: string, proof?: string) {
 		if (!target.startsWith("activity:")) return liveTarget(me.id, target)
 		await checkGate(me)
-		const author = await deps.activityOwner(me.id, target)
+		const author = await deps.activityOwner(me.id, target, proof)
 		if (!author || author === me.id || (await deps.blockedEitherWay(me.id, author))) missing()
 		return { author, on: "activity" as const, scope: { activity: target } }
 	}
@@ -580,11 +580,11 @@ export function createTalkStore(deps: TalkDeps) {
 		},
 
 		/** One emoji per member per post: a new one switches, the same one (or null) takes it back. */
-		async react(me: Member, target: string, emoji: string | null) {
+		async react(me: Member, target: string, emoji: string | null, proof?: string) {
 			if (emoji !== null && !isOneEmoji(emoji)) fail(400, "Pick one emoji.")
 			if (emoji && isRefusedReaction(emoji))
 				fail(422, "That one reads like a dig at someone. Pick another.")
-			const live = await reactionTarget(me, target)
+			const live = await reactionTarget(me, target, proof)
 			const current = await repo.getReaction(target, me.id)
 			const next = emoji && current?.reaction !== emoji ? emoji : null
 			if (next) {

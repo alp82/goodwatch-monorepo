@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Link } from "@remix-run/react"
 import { activityDay, type ActivityScope } from "~/domain/activity"
 import { tastePath } from "~/domain/member-paths"
@@ -39,6 +40,28 @@ function ActivityLine({
 	face: boolean
 }) {
 	const { kind, items, handle, at } = row
+	const [shown, setShown] = useState<{ row: Row; text: string; proof: string } | null>(null)
+	const [busy, setBusy] = useState(false)
+	const [failed, setFailed] = useState(false)
+	const revealed = shown?.row === row ? shown : null
+	const target = revealed ? row.reveal : row.target
+	const uncover = async () => {
+		if (!row.reveal || busy) return
+		setBusy(true)
+		try {
+			const response = await fetch(
+				"/api/community/activity?reveal=" + encodeURIComponent(row.reveal),
+				{ cache: "no-store" },
+			)
+			if (!response.ok) throw Error("Unavailable")
+			const { text, proof } = await response.json()
+			setShown({ row, text, proof })
+		} catch {
+			setFailed(true)
+		} finally {
+			setBusy(false)
+		}
+	}
 	const profile = tastePath(handle)
 	const open = () => captureProductEvent("activity row opened", { kind, scope, place: "community" })
 	const burst = kind === "rated" && items.length > 1
@@ -100,20 +123,31 @@ function ActivityLine({
 								)}
 							</Link>
 						))}
-						{kind === "review" && row.href && (
-							<Link
-								className="mt-1 line-clamp-5 max-w-prose text-sm leading-6 text-gray-300 hover:text-white"
-								to={row.href}
-								onClick={open}
-							>
-								{row.review ?? "Spoiler covered"}
-							</Link>
-						)}
+						{kind === "review" &&
+							row.href &&
+							(row.reveal && !revealed ? (
+								<button
+									type="button"
+									disabled={busy}
+									onClick={uncover}
+									className="mt-1 min-h-11 cursor-pointer rounded-xl bg-white/[0.04] px-3 py-2 text-left text-sm font-semibold text-gray-200 ring-1 ring-inset ring-white/10 hover:bg-white/[0.07] disabled:cursor-wait"
+								>
+									{failed ? "Couldn't load it. Tap to try again." : "Spoiler · tap to show"}
+								</button>
+							) : (
+								<Link
+									className="mt-1 line-clamp-5 max-w-prose text-sm leading-6 text-gray-300 hover:text-white"
+									to={row.href}
+									onClick={open}
+								>
+									{revealed?.text ?? row.review ?? "Spoiler covered"}
+								</Link>
+							))}
 					</div>
 				)}
-				{(row.target || row.reactions.length > 0) && (
+				{(target || row.reactions.length > 0) && (
 					<div className="mt-2 flex flex-wrap items-center gap-2">
-						<ReactionControls target={row.target} reactions={row.reactions} />
+						<ReactionControls target={target} proof={revealed?.proof} reactions={row.reactions} />
 					</div>
 				)}
 			</div>

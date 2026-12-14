@@ -45,7 +45,12 @@ const body = z.discriminatedUnion("action", [
 		spoiler: z.boolean().optional(),
 	}),
 	z.object({ action: z.literal("delete"), target }),
-	z.object({ action: z.literal("react"), target, emoji: z.string().max(32).nullable() }),
+	z.object({
+		action: z.literal("react"),
+		target,
+		emoji: z.string().max(32).nullable(),
+		proof: z.string().max(64).optional(),
+	}),
 	z.object({ action: z.literal("hide"), target, on: z.boolean() }),
 	z.object({
 		action: z.literal("report"),
@@ -149,7 +154,7 @@ export async function action({ request }: ActionFunctionArgs) {
 				case "delete":
 					return talk.remove(me, input.target)
 				case "react":
-					return talk.react(me, input.target, input.emoji)
+					return talk.react(me, input.target, input.emoji, input.proof)
 				case "hide":
 					return talk.hide(me, input.target, input.on)
 				case "report":

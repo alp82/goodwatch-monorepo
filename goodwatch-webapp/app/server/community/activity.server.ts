@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto"
 import {
 	ACTIVITY_KINDS,
 	activityScope,
@@ -33,7 +34,7 @@ import {
 	keyOf,
 } from "./activity-facts.server"
 import { activityTarget, reactionCandidates, targetEvents } from "./activity-targets.server"
-import { hiddenFrom } from "./block.server"
+import { blockedEitherWay, hiddenFrom } from "./block.server"
 import { followingIds } from "./follow.server"
 import { profilesOf } from "./followed-profiles.server"
 import { facesOf } from "./title-follows.server"
@@ -313,7 +314,8 @@ export async function readActivity(viewer: string | null, options: Options) {
 		delete row.hasReview
 		return {
 			...row,
-			target: viewer && reactions ? targets[i] : null,
+			target: viewer && reactions && row.review !== null ? targets[i] : null,
+			reveal: viewer && reactions && row.review === null ? targets[i] : null,
 			reactions: reactions?.[i] ?? [],
 			avatar: faces.get(userId) ?? null,
 		}
@@ -352,13 +354,49 @@ async function reactionCounts(targets: string[], viewer: string | null, hiddenFr
 	)
 }
 
+// A tap reveals this version for one reader. A changed review needs a fresh reveal.
+function revealProof(viewer: string, target: string, text: string) {
+	const secret = process.env.BETTER_AUTH_SECRET
+	return secret
+		? createHmac("sha256", secret)
+				.update(JSON.stringify(["activity-review", viewer, target, text]))
+				.digest("base64url")
+		: null
+}
+
+export async function revealActivityReview(viewer: string, target: string) {
+	const [prefix, owner, kind] = target.split(":")
+	if (
+		target.length > 200 ||
+		prefix !== "activity" ||
+		!owner ||
+		owner === viewer ||
+		kind !== "review"
+	)
+		return null
+	if (await blockedEitherWay(viewer, owner)) return null
+	const events = await reactionCandidates(owner, target)
+	const { rows, previews } = await visibleRows(viewer, events)
+	const preview = previews.get(rows[0])
+	if (!preview) return null
+	const proof = revealProof(viewer, target, preview.text)
+	return proof ? { text: reviewPreview(preview.text), proof } : null
+}
+
 /** Only an actual row can be reacted to. Ratings can also appear on their own under the Ratings filter. */
-export async function activityOwner(viewer: string, target: string) {
+export async function activityOwner(viewer: string, target: string, proof?: string) {
 	const [, owner] = target.split(":")
 	if (!owner || owner === viewer) return null
 	const candidates = await reactionCandidates(owner, target)
 	if (!candidates.length) return null
-	const { rows } = await visibleRows(viewer, candidates)
+	const { rows, previews } = await visibleRows(viewer, candidates)
+	const preview = previews.get(rows[0])
+	if (
+		preview &&
+		!(proof && proof === revealProof(viewer, target, preview.text)) &&
+		!(await watchedTitles(viewer, [preview.key])).has(preview.key)
+	)
+		return null
 	const matches = (row: ActivityRow) => activityTarget(owner, row.id) === target
 	return combineBursts(rows).some(matches) ||
 		combineBursts(rows.filter((r) => r.kind === "rated")).some(matches)
