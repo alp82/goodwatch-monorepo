@@ -1,6 +1,8 @@
 import {
 	ACTIVITY_KINDS,
 	activityScope,
+	monday,
+	type ActivityScope,
 	combineBursts,
 	type ActivityKind,
 	type ActivityRow,
@@ -9,7 +11,7 @@ import {
 import { badgeHue } from "~/domain/badge-colours"
 import { badgePath, stepWords, stepLabel } from "~/domain/badge-moment"
 import { badges, ladder } from "~/domain/badges"
-import { tasteListPath } from "~/domain/member-paths"
+import { COMMUNITY_PATHS, tasteListPath } from "~/domain/member-paths"
 import { canSee, owesProfilesStrip, parseVisibility, type ProfilePart } from "~/domain/profile"
 import { covered, reviewTarget, talkAnchor } from "~/domain/talk"
 import { reviewPreview, type FollowedProfile } from "~/domain/title-follows"
@@ -52,9 +54,9 @@ function shared(profile: FollowedProfile, kind: ActivityKind, member: boolean) {
 }
 
 type Options = { scope?: string | null; kinds?: ActivityKind[]; before?: string | null }
-export async function readActivity(
+async function visibleActivity(
 	viewer: string | null,
-	{ scope: requested, kinds, before }: Options,
+	{ scope: requested, kinds, thisWeek }: Options & { thisWeek?: boolean },
 ) {
 	const now = Date.now()
 	const [events, following, hidden] = await Promise.all([
@@ -64,8 +66,10 @@ export async function readActivity(
 	])
 	const follows = [...following].filter((id) => !hidden.has(id) && id !== viewer).length
 	const scope = activityScope(requested, follows, !!viewer)
+	const since = thisWeek ? monday(now) : 0
 	const candidates = events.filter(
 		(r) =>
+			r.at >= since &&
 			ACTIVITY_KINDS.includes(r.kind) &&
 			(!kinds?.length || kinds.includes(r.kind)) &&
 			r.user_id !== viewer &&
@@ -156,7 +160,57 @@ export async function readActivity(
 			} else rows.push({ ...base, items: [title], ...(visible && { hasReview: true }) })
 		}
 	}
-	const combined = combineBursts(rows)
+	const actors = new Map([...profiles].map(([userId, p]) => [p.handle, userId]))
+	return { combined: combineBursts(rows), actors, following, stored, previews, scope, follows, now }
+}
+
+// Select across the whole visible week before pagination. A prolific member can fill an entire Activity page.
+export async function readStartActivity(viewer: string) {
+	const { combined, actors, following, stored, now } = await visibleActivity(viewer, {
+		scope: "everyone",
+		thisWeek: true,
+	})
+	const seen = new Set<string>()
+	const followed: ActivityRow[] = []
+	const others: ActivityRow[] = []
+	for (const row of combined) {
+		const id = actors.get(row.handle)!
+		if (seen.has(id)) continue
+		seen.add(id)
+		if (following.has(id)) followed.push(row)
+		else others.push(row)
+	}
+	const page = [...followed, ...others].slice(0, 5)
+	const faces = await facesOf(
+		page.map(({ handle }) => ({ handle, userId: actors.get(handle)! })),
+		stored,
+	)
+	const rows = page.map(({ handle, kind, at, items, label, href, color }) => {
+		const userId = actors.get(handle)!
+		const scope: ActivityScope = following.has(userId) ? "following" : "everyone"
+		const burst = kind === "rated" && items.length > 1
+		return {
+			handle,
+			kind,
+			at,
+			scope,
+			avatar: faces.get(userId) ?? null,
+			title: burst ? items.length + " titles" : (label ?? items[0].title),
+			href: burst ? COMMUNITY_PATHS.activity + "?scope=" + scope : (href ?? items[0].href),
+			score: burst ? null : (items[0]?.score ?? null),
+			color,
+		}
+	})
+	return { rows, now }
+}
+export type StartActivity = Awaited<ReturnType<typeof readStartActivity>>
+
+export async function readActivity(viewer: string | null, options: Options) {
+	const { before } = options
+	const { combined, actors, stored, previews, scope, follows, now } = await visibleActivity(
+		viewer,
+		options,
+	)
 	const cursor = (row: ActivityRow) => [row.at, row.handle, row.id].join(":")
 	const index = before ? combined.findIndex((r) => cursor(r) === before) : -1
 	const earlier =
@@ -165,7 +219,7 @@ export async function readActivity(
 			: combined.slice(index + 1)
 	const size = scope === "following" && follows >= 10 ? 12 : 20
 	const page = earlier.slice(0, size)
-	const actors = new Map([...profiles].map(([userId, p]) => [p.handle, userId]))
+
 	const people = [...new Set(page.map((r) => r.handle))].map((handle) => ({
 		handle,
 		userId: actors.get(handle)!,

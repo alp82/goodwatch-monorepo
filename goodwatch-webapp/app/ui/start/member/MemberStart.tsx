@@ -14,8 +14,9 @@
 // list gets the first steps under the results. Nothing on this page writes.
 import { ArrowRightIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react"
 import type { Roll } from "~/domain/start-roll/roll"
+import type { StartActivity } from "~/server/community/activity.server"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
 import type { StartTitle } from "~/ui/living-room/living-room-data"
 import { usePathViewer } from "~/ui/navigation/NavigationContext"
@@ -368,6 +369,7 @@ export function MemberStart({
 			/>
 
 			<div className="roll-after">
+				<StartActivitySlot />
 				<StartBrowse data={browse} />
 			</div>
 		</div>
@@ -407,4 +409,35 @@ function useArrived(data: MemberStartData, later: MemberStartLater | undefined):
 		() => withArrived(data, { forYou, popular }, arrived),
 		[data, forYou, popular, arrived],
 	)
+}
+
+// Keep the activity UI out of the guest's initial bundle. Also wait for paint on client-side navigation.
+function StartActivitySlot() {
+	const [content, setContent] = useState<ReactNode>(
+		<div data-start-activity="" aria-hidden="true" className="h-80" />,
+	)
+	useEffect(() => {
+		const controller = new AbortController()
+		const { signal } = controller
+		async function load() {
+			try {
+				const [{ MembersThisWeek }, response] = await Promise.all([
+					import("./MembersThisWeek"),
+					fetch("/api/community/activity?place=start", { signal, cache: "no-store" }),
+				])
+				const data: StartActivity | null = response.ok ? await response.json() : null
+				if (!signal.aborted) setContent(data ? <MembersThisWeek data={data} /> : null)
+			} catch {
+				if (!signal.aborted) setContent(null)
+			}
+		}
+		let frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => void load())
+		})
+		return () => {
+			cancelAnimationFrame(frame)
+			controller.abort()
+		}
+	}, [])
+	return content
 }

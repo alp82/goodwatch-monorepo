@@ -57,7 +57,7 @@ export async function query(sql,args){
  }
  const base={user_id:"ana",media_type:"movie",tmdb_id:10}
  if(sql.includes("doc.member_event")){db.count++;return [{...base,id:"rated:movie:10",kind:"rated",occurred_at:Date.now()-1000},...db.extra??[]]}
- if(sql.includes("doc.user_profile"))return [{...base,handle:db.handle,created_at:db.claimed}]
+ if(sql.includes("doc.user_profile"))return db.profiles??[{...base,handle:db.handle,created_at:db.claimed}]
  if(sql.includes("doc.user_setting"))return [{...base,key:"profile_visibility",value:JSON.stringify(db.visibility)}]
  if(sql.includes("doc.user_watch_log"))return db.finished?[{user_id:"ana",tmdb_id:1,pass:1,season_number:1,episode_number:1,origin:"single",import_id:null,created_at:Date.now()-4000}]:[]
  if(sql.includes("doc.episode"))return [{show_id:1,season_number:1,episode_number:1,air_date:1}]
@@ -307,4 +307,44 @@ test("Activity batches score and review keys without OR chains and drops unrelat
 	assert.equal(result.reviews.size, 401)
 	assert.equal(result.live.length, 402)
 	assert.ok(db.reads <= 10)
+})
+
+test("start picks this week's newest row per person across pages, follows first, then everyone", async (t) => {
+	t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 16) })
+	const { db, loader } = await fixture()
+	const handles = ["ana", "bea", "cam", "dan", "eve", "fay", "gus", "hal"]
+	db.profiles = handles.map((handle) => ({ user_id: handle, handle, created_at: db.claimed }))
+	db.following = ["gus", "fay", "hal"]
+	db.hidden = ["fay"]
+	db.steps = handles.flatMap((user_id) =>
+		Array.from({ length: 22 }, (_, i) => ({ user_id, badge: "time-still-here", step: i + 1 })),
+	)
+	db.extra = [...Array<string>(22).fill("ana"), ...handles.slice(1)].map((user_id, i) => ({
+		user_id,
+		kind: "badge",
+		id: "badge:time-still-here:" + (i < 22 ? i + 1 : 1),
+		occurred_at: user_id === "hal" ? Date.UTC(2026, 11, 13, 23, 59) : Date.now() - 2000 - i,
+	}))
+	const read = () =>
+		loader({ request: new Request("https://goodwatch.app/api/community/activity?place=start") })
+	const result = await read()
+	assert.equal(result.headers.get("Cache-Control"), "private, no-store")
+	const { rows } = await result.json()
+	assert.deepEqual(
+		rows.map((r: { handle: string }) => r.handle),
+		["gus", "ana", "bea", "cam", "dan"],
+	)
+	assert.equal(rows[0].scope, "following")
+	assert.equal(rows[1].scope, "everyone")
+	assert.equal(rows[1].kind, "rated")
+	db.following = []
+	db.visibility = { activity: "me" }
+	assert.deepEqual(
+		(await (await read()).json()).rows.map((r: { handle: string }) => r.handle),
+		["bea", "cam", "dan", "eve", "gus"],
+	)
+	db.hidden = handles
+	assert.deepEqual((await (await read()).json()).rows, [])
+	db.viewer = null
+	assert.equal((await read()).status, 401)
 })

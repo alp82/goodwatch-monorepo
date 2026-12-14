@@ -7,6 +7,7 @@ import type { Roll, RollTitle } from "~/domain/start-roll/roll"
 import type { StartTitle } from "~/ui/living-room/living-room-data"
 import { EMPTY_BROWSE } from "./browse/browse-data"
 import { GuestStart } from "./guest/GuestStart"
+import { MembersThisWeek } from "./member/MembersThisWeek"
 import { MemberStart } from "./member/MemberStart"
 import type { MemberStartData, MemberStartLater } from "./member/member-data"
 import { FULL, MEMBERS } from "./member/member-fixtures.test-support"
@@ -89,6 +90,27 @@ const member = (
 
 console.log(
 	`__START_RENDER__${JSON.stringify({
+		emptyActivity: page(<MembersThisWeek data={{ now: 0, rows: [] }} />),
+		activity: page(
+			<MembersThisWeek
+				data={{
+					now: 60000,
+					rows: [
+						{
+							handle: "ana",
+							avatar: null,
+							at: 0,
+							kind: "rated",
+							title: "Dune",
+							score: 8,
+							color: undefined,
+							scope: "following",
+							href: "/movie/1-dune",
+						},
+					],
+				}}
+			/>,
+		),
 		guest: page(<GuestStart rolls={[DARK_COMEDY, NEXT]} titles={popular} browse={EMPTY_BROWSE} />),
 		// The server's pool is still warming: no roll yet.
 		warming: page(<GuestStart rolls={[]} titles={popular} browse={EMPTY_BROWSE} />),

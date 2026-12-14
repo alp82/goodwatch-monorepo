@@ -8,7 +8,7 @@ import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { PosterImg, ScoreChip } from "~/ui/profile/parts"
 
 type Row = ActivityPage["rows"][number]
-const verbs = {
+export const activityVerbs = {
 	rated: "rated",
 	review: "reviewed",
 	list: "made a share list",
@@ -60,7 +60,7 @@ function ActivityLine({
 					<Link className="font-bold text-white hover:underline" to={profile}>
 						@{handle}
 					</Link>{" "}
-					{verbs[kind]}{" "}
+					{activityVerbs[kind]}{" "}
 					{burst ? (
 						<span>{items.length} titles</span>
 					) : (

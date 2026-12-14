@@ -31,7 +31,8 @@ test("every style sheet of the start page's first load is in START_SHEETS, none 
 		assert.ok(readFileSync(`app/ui/start/${source}`, "utf8").length > 0, source)
 	// Nothing of the old TV home is in the start page's first load.
 	for (const path of modules) assert.doesNotMatch(path, /ui\/living-room\/(tv|intro)\//, path)
-	// The tag menu and the intro film come on demand, with their sheets.
+	// The tag menu, intro film and member activity load on demand.
 	assert.ok(!modules.has("app/ui/start/roll/TagMenu.tsx"))
 	assert.ok(!modules.has("app/ui/start/how/IntroTheater.tsx"))
+	assert.ok(!modules.has("app/ui/start/member/MembersThisWeek.tsx"))
 })

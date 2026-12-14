@@ -19,6 +19,8 @@ const rendered = JSON.parse(
 		.split("__START_RENDER__")
 		.at(-1) ?? "",
 ) as {
+	activity: string
+	emptyActivity: string
 	guest: string
 	warming: string
 	members: Record<Member, string>
@@ -266,4 +268,27 @@ test("only a member with nothing on any list gets the first steps, under the sta
 		assert.doesNotMatch(members[name], /roll-first/, name)
 	// While For you is still on its way nobody is told they have nothing yet.
 	assert.doesNotMatch(rendered.later, /roll-first/)
+})
+
+test("only members reserve space for activity before Where to start, without embedding any activity", () => {
+	for (const html of [guest, warming])
+		assert.doesNotMatch(html, /data-start-activity|Members this week/)
+	for (const html of [...Object.values(members), rendered.later, rendered.plain]) {
+		assert.match(
+			html,
+			/class="roll-after"><div data-start-activity="" aria-hidden="true" class="h-80"><\/div>[\s\S]*Where to start/,
+		)
+		assert.doesNotMatch(html, /Members this week/)
+	}
+})
+
+test("Members this week links to Community, the profile and the title, and disappears when empty", () => {
+	assert.equal(rendered.emptyActivity, "")
+	assert.match(rendered.activity, /Members this week/)
+	assert.match(rendered.activity, />See all<\/a>/)
+	assert.deepEqual(
+		[...new Set(links(rendered.activity))],
+		["/community", "/u/ana", "/movie/1-dune"],
+	)
+	assert.match(rendered.activity, /Scored 8/)
 })
