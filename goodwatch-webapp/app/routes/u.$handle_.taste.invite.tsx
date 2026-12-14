@@ -1,0 +1,251 @@
+import { json, redirect, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/node"
+import { Link, useLoaderData } from "@remix-run/react"
+import { useState } from "react"
+import { firstLook, swapTitle } from "~/domain/taste-invite"
+import { MIN_LIKED, LIKED_FROM } from "~/domain/taste-rules"
+import { resolveAvatar } from "~/server/profile/avatar-choice.server"
+import { inviteOwner, inviteTitles } from "~/server/profile/taste-invite.server"
+import { captureProductEvent } from "~/telemetry/product-analytics"
+import { PageTitle, SectionHeading } from "~/ui/heading"
+import { ScoreKeys } from "~/ui/my-library/scores/ScoreRow"
+import { ScoreChip, ShareButton, posterUrl } from "~/ui/profile/parts"
+import { useAuthHref } from "~/utils/auth-href"
+import { keepInviteScores } from "~/utils/invite-progress"
+import { buildMeta } from "~/utils/meta"
+
+export { pageHeaders as headers } from "~/utils/headers"
+const privateHeaders = { "Cache-Control": "private, no-store" }
+export async function loader({ params, request }: LoaderFunctionArgs) {
+	const { owner, viewer, handle, settings } = await inviteOwner(request, params.handle ?? "")
+	if (viewer && viewer !== owner)
+		return redirect(`/u/${handle}#compare`, { headers: privateHeaders })
+	const [titles, avatar] = await Promise.all([
+		inviteTitles(owner),
+		resolveAvatar(owner, handle, settings.avatar, settings.providerPhoto),
+	])
+	return json(
+		{ handle, titles, avatar: avatar.url, own: viewer === owner },
+		{ headers: privateHeaders },
+	)
+}
+
+export const meta: MetaFunction<typeof loader> = ({ data }) => {
+	if (!data) return [{ name: "robots", content: "noindex, nofollow" }]
+	const url = `https://goodwatch.app/u/${data.handle}/taste/invite`
+	const title = "Are we Taste twins?"
+	return buildMeta({
+		robots: "noindex, follow",
+		pageMeta: {
+			title,
+			description: `Score five titles to compare with @${data.handle} on GoodWatch.`,
+			url,
+			image: "",
+			alt: title,
+		},
+	}) as ReturnType<MetaFunction>
+}
+
+export default function TasteInvite() {
+	const data = useLoaderData<typeof loader>()
+	return <Invitation key={data.handle + data.titles.map((t) => t.key).join()} {...data} />
+}
+
+function Invitation({
+	titles,
+	handle,
+	avatar,
+	own,
+}: ReturnType<typeof useLoaderData<typeof loader>>) {
+	const auth = useAuthHref()
+	const compare = `/u/${handle}#compare`
+	const [order, setOrder] = useState(titles.map((_, i) => i))
+	const deck = order.map((i) => titles[i])
+	const [scores, setScores] = useState<Record<string, number>>({})
+	const [revealed, setRevealed] = useState(false)
+	const [saved, setSaved] = useState(false)
+	const [notice, setNotice] = useState("")
+	const five = deck.slice(0, 5)
+	const count = Object.keys(scores).length
+	const result = firstLook(
+		five.map((t) => t.score),
+		five.map((t) => scores[t.key]),
+	)
+	const preview = revealed ? result : null
+	const reveal = () => {
+		if (!result) return
+		setSaved(
+			keepInviteScores(
+				compare,
+				five.map((t) => ({ mediaType: t.mediaType, id: t.id, score: scores[t.key] })),
+			),
+		)
+		setRevealed(true)
+		captureProductEvent("taste invite revealed")
+		window.scrollTo(0, 0)
+	}
+	const question = "Are we Taste twins?"
+	return (
+		<div className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-6 text-white sm:py-10 md:grid-cols-[2fr_3fr] md:gap-10">
+			<div>
+				<div className="rounded-2xl bg-gray-800/60 p-5 ring-1 ring-white/10 sm:p-7">
+					<div className="flex items-center gap-3">
+						{avatar ? (
+							<img className="size-10 rounded-full object-cover" alt="" src={avatar} />
+						) : (
+							<span className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-400 font-bold text-gray-950">
+								{handle[0].toUpperCase()}
+							</span>
+						)}
+						<b className="break-all">@{handle}</b>
+					</div>
+					{preview && (
+						<p className="mt-4 text-sm font-bold text-amber-300">First look · Five titles</p>
+					)}
+					<PageTitle className="my-4 text-3xl leading-tight sm:text-4xl">
+						{preview ? (
+							<>
+								{preview.tier === "Taste twins" ? "We’re " : ""}
+								<span className="text-amber-300">{preview.tier}</span>
+							</>
+						) : (
+							question
+						)}
+					</PageTitle>
+					<div className="flex -space-x-2">
+						{five.map((t) => (
+							<div
+								key={t.key}
+								className="aspect-[2/3] w-[21%] overflow-hidden rounded-lg bg-gray-800 ring-2 ring-gray-900"
+							>
+								{t.poster ? (
+									<img
+										alt={t.title}
+										className="size-full object-cover"
+										src={posterUrl(t.poster, "w185") ?? undefined}
+									/>
+								) : (
+									<span className="text-xs">{t.title}</span>
+								)}
+							</div>
+						))}
+					</div>
+					<p className="mt-4 font-bold text-amber-300">
+						{preview
+							? `Within one point on ${preview.close} of 5`
+							: "Score five titles to find out"}
+					</p>
+					<p className="mt-1 text-sm text-gray-300">
+						{preview
+							? "This first look compares just these five scores."
+							: own
+								? "Send this link to a friend to compare scores."
+								: "No account needed for a first look."}
+					</p>
+				</div>
+				{own ? (
+					<div className="mt-4">
+						<ShareButton handle={handle} path="/taste/invite" label="Copy taste link" />
+					</div>
+				) : preview ? (
+					<div className="mt-5">
+						<Link
+							to={auth("sign-up", compare)}
+							onClick={() => captureProductEvent("taste invite signup clicked")}
+							className="block rounded-xl bg-amber-400 px-3 py-3 text-center font-bold text-gray-950 hover:bg-amber-300"
+						>
+							{saved ? "Sign up to keep your scores" : "Sign up to compare tastes"}
+						</Link>
+						<p className="mt-2 text-sm text-gray-300">
+							{!saved && `Turn on browser storage and try again to keep these scores. `}See your
+							full match once you’ve each scored {MIN_LIKED} titles {LIKED_FROM} or higher.
+						</p>
+						<Link className="mt-2 inline-block text-sm underline" to={auth("sign-in", compare)}>
+							Already a member? Sign in
+						</Link>
+					</div>
+				) : null}
+			</div>
+			<div>
+				<SectionHeading>
+					{preview ? "How you compared" : own ? "Your invitation" : "Your scores"}
+				</SectionHeading>
+				{!own && !preview && (
+					<p aria-live="polite" className="mt-1 text-sm text-gray-300">
+						{count} of 5 ·{" "}
+						{count === 5 ? "Ready to compare." : "Score all five to reveal your first look."}{" "}
+						{deck.length === 5 && " There are no other scored titles to swap in yet."}
+						<span className="sr-only">{notice}</span>
+					</p>
+				)}
+				{five.map((t, index) => {
+					const score = scores[t.key]
+					const swap = () => {
+						const next = swapTitle(order, index)
+						setOrder(next)
+						const remaining = { ...scores }
+						delete remaining[t.key]
+						setScores(remaining)
+						setNotice(`${t.title} replaced by ${titles[next[index]].title}.`)
+					}
+					return (
+						<div
+							key={t.key}
+							className="flex items-center gap-3 border-b border-white/10 py-3 last:border-0"
+						>
+							{t.poster && (
+								<img
+									src={posterUrl(t.poster, "w92") ?? undefined}
+									alt=""
+									className="hidden w-12 rounded-md sm:block"
+								/>
+							)}
+							<div className="min-w-0 flex-1 space-y-2 break-words">
+								<div className="flex items-center justify-between gap-2">
+									<b>
+										{t.title} <span className="font-normal text-gray-400">{t.year}</span>
+									</b>
+									{!own && !preview && deck.length > 5 && (
+										<button
+											type="button"
+											className="shrink-0 py-1 text-sm text-gray-300 hover:underline"
+											onClick={swap}
+										>
+											{score ? "Swap title" : "Haven’t seen it"}
+										</button>
+									)}
+								</div>
+								{own || preview ? (
+									<div className="flex flex-wrap items-center gap-2 text-sm">
+										{preview && (
+											<>
+												You <ScoreChip size="sm" score={score} />
+											</>
+										)}{" "}
+										@{handle} <ScoreChip size="sm" score={t.score} />
+									</div>
+								) : (
+									<ScoreKeys
+										plain
+										label={`Your score for ${t.title}`}
+										score={score ?? null}
+										gw={null}
+										onPick={(n) => setScores({ ...scores, [t.key]: n })}
+									/>
+								)}
+							</div>
+						</div>
+					)
+				})}
+				{!preview && !own && result && (
+					<button
+						className="mt-4 w-full rounded-xl bg-amber-400 py-3 font-bold text-gray-950 hover:bg-amber-300"
+						type="button"
+						onClick={reveal}
+					>
+						Reveal our match
+					</button>
+				)}
+			</div>
+		</div>
+	)
+}

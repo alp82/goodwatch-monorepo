@@ -1,3 +1,4 @@
+import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { randomUUID } from "node:crypto"
 import type { ActionFunctionArgs } from "@remix-run/node"
 import { isOptedOut, canSee } from "~/domain/profile"
@@ -129,6 +130,9 @@ export async function action({ request }: ActionFunctionArgs) {
 	const data = await target(path)
 	if (!data) return skip()
 	const proof = signShare(secret, data.owner, path)
+	const invite = data.source === "taste" && path.endsWith("/taste/invite")
+	if (invite && action === "share" && user === data.owner)
+		captureProductEvent(user, "taste invite requested")
 	if (action === "share")
 		return user === data.owner
 			? new Response(proof, { headers: { "Cache-Control": "private, no-store" } })
@@ -149,6 +153,7 @@ export async function action({ request }: ActionFunctionArgs) {
 		data.titles,
 		Date.now(),
 	)
+	if (invite) captureProductEvent(data.owner, "taste invite opened")
 	return new Response(null, {
 		status: 201,
 		headers: { "Set-Cookie": visitorCookie(id), "Cache-Control": "private, no-store" },

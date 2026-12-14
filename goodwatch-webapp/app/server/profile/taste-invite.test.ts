@@ -1,0 +1,53 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { stubModules } from "../rating-onboarding.test-support.ts"
+import { DEFAULT_VISIBILITY } from "../../domain/profile.ts"
+
+const state = {
+	blocked: false,
+	visibility: { ...DEFAULT_VISIBILITY },
+	calls: [] as string[],
+	size: 5,
+}
+Object.assign(globalThis, { inviteTest: state })
+stubModules({
+	"~/server/community/block.server": `export const blockedEitherWay=async (a,b)=>a==="member"&&b==="owner"&&globalThis.inviteTest.blocked
+ export const missing=()=>{throw new Response(null,{status:404})}`,
+	"~/server/share-lists/view.server":
+		'export const getProfileByHandle=async h=>h==="alice"?{userId:"owner",handle:h}:null',
+	"~/utils/auth": 'export const getUserIdFromRequest=async()=> "member"',
+	"./settings.server":
+		"export const getProfileSettings=async()=>({visibility:globalThis.inviteTest.visibility})",
+	"~/utils/crate": `export const query=async (sql,params)=>{
+ const state=globalThis.inviteTest
+ state.calls.push(sql)
+ if(sql.includes("FROM user_score WHERE user_id=?")&&params[0]==="owner")return Array.from({length:state.size},(_,i)=>({media_type:"movie",tmdb_id:i+1,score:i+2}))
+ if(!sql.includes("FROM movie WHERE tmdb_id IN"))throw new Error(sql)
+ return [...params,999].map(id=>({tmdb_id:id,title:"Movie "+id,votes:id}))
+ }`,
+})
+const { inviteOwner, inviteTitles } = await import("./taste-invite.server.ts")
+const request = new Request("https://goodwatch.app/u/alice/taste/invite")
+test("the shared page and card guard denies deleted handles, private Taste and blocks", async () => {
+	await assert.rejects(inviteOwner(request, "deleted"), { status: 404 })
+	state.blocked = true
+	await assert.rejects(inviteOwner(request, "alice"), { status: 404 })
+	state.blocked = false
+	state.visibility.taste = "members"
+	await assert.rejects(inviteOwner(request, "alice"), { status: 404 })
+	state.visibility.taste = "everyone"
+	assert.equal((await inviteOwner(request, "alice")).owner, "owner")
+	assert.deepEqual(state.calls, [])
+})
+test("bounded reads without joins never admit unscored catalog rows or pad a short deck", async () => {
+	const deck = await inviteTitles("owner")
+	assert.deepEqual(
+		deck.map((t) => t.id),
+		[5, 4, 3, 2, 1],
+	)
+	assert.equal(state.calls.length, 2)
+	assert.match(state.calls[0], /LIMIT 400/)
+	assert.doesNotMatch(state.calls.join(" "), /JOIN/i)
+	state.size = 4
+	await assert.rejects(inviteTitles("owner"), { status: 404 })
+})

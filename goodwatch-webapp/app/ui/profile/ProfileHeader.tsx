@@ -7,6 +7,7 @@ import { UserCircleIcon } from "@heroicons/react/24/outline"
 import { useLocation } from "@remix-run/react"
 import { EDIT_PROFILE_PATH, type PathViewer } from "~/domain/member-paths"
 import { AUDIENCES, type Audience, type ProfileShell, canSee, seesPart } from "~/domain/profile"
+import { inviteVisible } from "~/domain/taste-invite"
 import type { HeaderMatch } from "~/server/profile/header.server"
 import { BUTTON_BOX, WRAP } from "~/ui/my-pages/style"
 import { TasteTabs } from "~/ui/navigation/AreaTabs"
@@ -170,8 +171,15 @@ export function ProfileChrome({
 	}
 
 	// The owner's way to view as a visitor: on the profile's pages only, never on Settings.
+	const share = shareTargets(shell.handle, row?.tabs ?? [], location.pathname)
+	if (owner && !asVisitor && shell.counts.rated >= 5 && inviteVisible(shell.visibility, false)) {
+		share.unshift({
+			name: "Taste link",
+			path: `/u/${shell.handle}/taste/invite`,
+		})
+	}
 	const controls = {
-		share: shareTargets(shell.handle, row?.tabs ?? [], location.pathname),
+		share,
 		handle: shell.handle,
 		view:
 			owner && onProfile

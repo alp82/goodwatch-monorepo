@@ -1,5 +1,5 @@
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react"
-import { Link, useLocation } from "@remix-run/react"
+import { Link, useLocation, useRevalidator } from "@remix-run/react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { useUser } from "~/utils/auth"
@@ -30,6 +30,7 @@ type Review = {
 }
 export function AccountTransfer() {
 	const { pathname } = useLocation()
+	const { revalidate } = useRevalidator()
 	const { user } = useUser()
 	const { profilesStrip, similarTasteStrip } = useAccountSummary()
 	const queryClient = useQueryClient()
@@ -220,6 +221,8 @@ export function AccountTransfer() {
 			if (!response.ok || result.success !== true)
 				throw new Error(result.error || "Transfer interrupted. Retry to finish.")
 			completeTransfer(transfer)
+			// Signup can return to Compare before its new scores have been imported.
+			if (/^\/u\/[^/]+$/.test(currentPath.current)) revalidate()
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: ["user-data", user.id] }),
 				queryClient.invalidateQueries({ queryKey: ["user-settings", user.id] }),

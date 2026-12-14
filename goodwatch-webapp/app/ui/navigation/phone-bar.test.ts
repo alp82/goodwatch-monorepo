@@ -31,6 +31,7 @@ test("area pages: area label over the current tab, siblings in the sheet", () =>
 	assert.ok(scores.siblings.some((t) => t.key === "rate"))
 	assert.equal(bar("/u/alp/scores/rate").title, "Rate more")
 	assert.equal(bar("/taste").title, "Taste")
+	assert.equal(bar("/u/alp/taste/invite", GUEST).title, "Taste invitation")
 })
 
 test("the awards pages: Explore over Awards with the trophy; Top keeps the check badge", () => {

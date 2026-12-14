@@ -102,6 +102,8 @@ export function phoneBarOf({
 	const base = { siblings: [] as AreaTab[], pinned: false }
 	if (path === "/") return { ...base, kind: "home", area: null, eyebrow: "", title: "" }
 
+	if (/^\/u\/[^/]+\/taste\/invite$/.test(path))
+		return { ...base, kind: "page", area: null, eyebrow: "GoodWatch", title: "Taste invitation" }
 	const detail = detailOf(path, viewer)
 	if (detail)
 		return {
