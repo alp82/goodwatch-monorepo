@@ -297,51 +297,57 @@ function Surprise({ rows, change }: GroupProps) {
 			<SectionHeading as="h3" size="group">
 				Find someone unexpected
 			</SectionHeading>
-			<div className="grid grid-cols-3 gap-1 sm:flex sm:gap-5">
-				{groups.map((name) => (
-					<button
-						type="button"
-						key={name}
-						aria-pressed={tier === name}
-						onClick={() => {
-							setTier(name)
-							setFilter(filters[0])
+			<div className="grid gap-3 lg:grid-cols-2">
+				<div className="min-w-0 space-y-4 lg:self-center">
+					<div className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:gap-5">
+						{groups.map((name) => (
+							<button
+								type="button"
+								key={name}
+								aria-pressed={tier === name}
+								onClick={() => {
+									setTier(name)
+									setFilter(filters[0])
+									setIndex(0)
+								}}
+								className="border-b-2 border-transparent pb-2 text-xs font-semibold aria-pressed:border-white sm:text-base"
+							>
+								{name}{" "}
+								<span className="block text-gray-400 sm:inline">
+									{rows.filter((m) => m.tier === name).length}
+								</span>
+							</button>
+						))}
+					</div>
+					<Pills
+						label="Filter members"
+						value={filter.name}
+						options={filters.map(({ name }) => ({ value: name, label: name }))}
+						onChange={(name) => {
+							setFilter(filters.find((f) => f.name === name) ?? filters[0])
 							setIndex(0)
 						}}
-						className="border-b-2 border-transparent pb-2 text-xs font-semibold aria-pressed:border-white sm:text-base"
-					>
-						{name}{" "}
-						<span className="block text-gray-400 sm:inline">
-							{rows.filter((m) => m.tier === name).length}
-						</span>
-					</button>
-				))}
+					/>
+					{pool.length > 1 && (
+						<button
+							type="button"
+							className="rounded-full bg-white/10 px-4 py-3 text-sm font-bold hover:bg-white/20"
+							onClick={() =>
+								setIndex(
+									(selected + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length,
+								)
+							}
+						>
+							Surprise me · {pool.length} members
+						</button>
+					)}
+				</div>
+				{pool.length ? (
+					<Preview person={pool[selected]} change={change} />
+				) : (
+					<p className="text-sm text-gray-300">Nobody matches this filter yet.</p>
+				)}
 			</div>
-			<Pills
-				label="Filter members"
-				value={filter.name}
-				options={filters.map(({ name }) => ({ value: name, label: name }))}
-				onChange={(name) => {
-					setFilter(filters.find((f) => f.name === name) ?? filters[0])
-					setIndex(0)
-				}}
-			/>
-			{pool.length > 1 && (
-				<button
-					type="button"
-					className="rounded-full bg-white/10 px-4 py-3 text-sm font-bold hover:bg-white/20"
-					onClick={() =>
-						setIndex((selected + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length)
-					}
-				>
-					Surprise me · {pool.length} members
-				</button>
-			)}
-			{pool.length ? (
-				<Preview person={pool[selected]} change={change} />
-			) : (
-				<p className="text-sm text-gray-300">Nobody matches this filter yet.</p>
-			)}
 		</section>
 	)
 }
