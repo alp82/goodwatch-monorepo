@@ -14,11 +14,18 @@ import { canSee, owesProfilesStrip, parseVisibility, type ProfilePart } from "~/
 import { covered, reviewTarget, talkAnchor } from "~/domain/talk"
 import { reviewPreview, type FollowedProfile } from "~/domain/title-follows"
 import { repo } from "~/server/talk/repo.server"
-import { hasWatched } from "~/server/talk/stream.server"
+import { canonicalTitleId } from "~/utils/title-identity"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { titlePath } from "~/utils/helpers"
-import { parseTitleKey } from "~/utils/title-key"
-import { snapshot, currentFacts, onTitle, actorKey, keyOf } from "./activity-facts.server"
+import { parseTitleKey, titleKey } from "~/utils/title-key"
+import {
+	snapshot,
+	watchedTitles,
+	currentFacts,
+	onTitle,
+	actorKey,
+	keyOf,
+} from "./activity-facts.server"
 import { hiddenFrom } from "./block.server"
 import { followingIds } from "./follow.server"
 import { profilesOf } from "./followed-profiles.server"
@@ -97,7 +104,7 @@ export async function readActivity(
 		}
 	}
 	const rows: ActivityRow[] = []
-	const previews = new Map<ActivityRow, () => Promise<string | null>>()
+	const previews = new Map<ActivityRow, { key: number; text: string }>()
 	for (const event of live) {
 		const { id, kind, at, user_id: userId } = event
 		const handle = profiles.get(userId)!.handle
@@ -133,15 +140,19 @@ export async function readActivity(
 			if (kind === "review") {
 				const text = score?.review
 				if (!visible || !text) continue
-				const row = { ...base, items: [title], href: title.href + "#" + talkAnchor(target) }
+				const row: ActivityRow = {
+					...base,
+					items: [title],
+					href: title.href + "#" + talkAnchor(target),
+				}
 				rows.push(row)
-				const place = { mediaType: event.media_type, tmdbId: event.tmdb_id }
-				// Only check watched status for spoilers on the requested page. Covered words stay on the server.
-				previews.set(row, async () => {
-					const spoiler = review.spoiler
-					const watched = viewer && spoiler !== "none" ? await hasWatched(viewer, place) : false
-					return covered({ userId, spoiler }, viewer, watched) ? null : reviewPreview(text)
-				})
+				if (covered({ userId, spoiler: review.spoiler }, viewer, false)) {
+					row.review = null
+					previews.set(row, {
+						key: titleKey(event.media_type, canonicalTitleId(event.media_type, event.tmdb_id)),
+						text,
+					})
+				} else row.review = reviewPreview(text)
 			} else rows.push({ ...base, items: [title], ...(visible && { hasReview: true }) })
 		}
 	}
@@ -159,16 +170,23 @@ export async function readActivity(
 		handle,
 		userId: actors.get(handle)!,
 	}))
-	const faces = await facesOf(people, stored)
-	const result = await Promise.all(
-		page.map(async (row) => {
-			const userId = actors.get(row.handle)!
-			const preview = previews.get(row)
-			if (preview) row.review = await preview()
-			delete row.hasReview
-			return { ...row, avatar: faces.get(userId) ?? null }
-		}),
-	)
+	const [faces, watched] = await Promise.all([
+		facesOf(people, stored),
+		watchedTitles(
+			viewer,
+			page.flatMap((row) => {
+				const preview = previews.get(row)
+				return preview ? [preview.key] : []
+			}),
+		),
+	])
+	const result = page.map((row) => {
+		const userId = actors.get(row.handle)!
+		const preview = previews.get(row)
+		if (preview && watched.has(preview.key)) row.review = reviewPreview(preview.text)
+		delete row.hasReview
+		return { ...row, avatar: faces.get(userId) ?? null }
+	})
 	const remaining = earlier.length - page.length
 	return {
 		rows: result,

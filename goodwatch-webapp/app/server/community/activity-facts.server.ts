@@ -3,7 +3,7 @@ import { ACTIVITY_DAYS, type ActivityKind } from "~/domain/activity"
 import type { Spoiler, MediaType } from "~/domain/talk"
 import { cached } from "~/utils/cache"
 import { query } from "~/utils/crate"
-import { titleKey } from "~/utils/title-key"
+import { titleKey, parseTitleKey } from "~/utils/title-key"
 import { ACTIVITY_CACHE } from "./activity-cache.server"
 import { backfillFinished } from "./activity-events"
 
@@ -126,4 +126,28 @@ export async function currentFacts(rows: Event[]) {
 			: !!score?.review?.trim() && reviews.has(actorKey(r))
 	})
 	return { live, cards, scores, reviews }
+}
+
+// Whole-title Talk covers open for Seen titles and movies with any watch. Never load full logs.
+export async function watchedTitles(viewer: string | null, keys: number[]) {
+	if (!viewer || !keys.length) return new Set<number>()
+	const titles = [...new Set(keys)].map(parseTitleKey)
+	const movies = titles.filter((t) => t.mediaType === "movie").map((t) => t.tmdbId)
+	try {
+		const [states, logs] = await Promise.all([
+			query<Subject>(
+				"SELECT media_type,tmdb_id FROM doc.user_watch_state WHERE user_id=? AND tmdb_id=ANY(?) AND state='seen' LIMIT 40",
+				[viewer, titles.map((t) => t.tmdbId) as never],
+			),
+			movies.length
+				? query<{ tmdb_id: number }>(
+						"SELECT DISTINCT tmdb_id FROM doc.user_watch_log WHERE user_id=? AND media_type='movie' AND tmdb_id=ANY(?) LIMIT 20",
+						[viewer, movies as never],
+					)
+				: [],
+		])
+		return new Set([...states.map(keyOf), ...logs.map((r) => titleKey("movie", r.tmdb_id))])
+	} catch {
+		return new Set<number>()
+	}
 }

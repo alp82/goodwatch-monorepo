@@ -39,6 +39,15 @@ async function fixture() {
 		"~/utils/crate": `
 export const db={count:0,viewer:"viewer",following:["ana"],hidden:[],score:8,visibility:{},handle:"ana",claimed:1800000000000}
 export async function query(sql,args){
+ if(db.titles){
+ if(sql.includes("doc.user_score"))return db.titles
+ if(sql.includes("doc.talk_review"))return db.titles
+ if(sql.includes("doc.user_watch_")){
+ db.reads++
+ if(db.fail||args[0]!=="viewer"||!sql.includes("LIMIT"))throw Error("tracking unavailable")
+ return sql.includes("watch_state")?[db.titles[2]]:[db.titles[0]]
+ }
+ }
  const base={user_id:"ana",media_type:"movie",tmdb_id:10}
  if(sql.includes("doc.member_event")){db.count++;return [{...base,id:"rated:movie:10",kind:"rated",occurred_at:Date.now()-1000},...db.extra??[]]}
  if(sql.includes("doc.user_profile"))return [{...base,handle:db.handle,created_at:db.claimed}]
@@ -236,4 +245,33 @@ test("a published review without a score is visible without inventing a rating",
 	assert.equal(rows[0].items[0].score, null)
 	db.live = false
 	assert.deepEqual((await readActivity("viewer", {})).rows, [])
+})
+
+test("spoiler checks batch one page by viewer, distinguish shows and movies and fail covered", async () => {
+	const { db, readActivity } = await fixture()
+	db.reads = 0
+	db.titles = ["movie", "show", "show", "movie"].map((media_type, i) => ({
+		media_type,
+		user_id: "ana",
+		tmdb_id: 10 + Math.floor(i / 2),
+		review: "Secret " + i,
+		spoiler: "author",
+		score: 7,
+	}))
+	db.extra = db.titles.map((r: { media_type: string; tmdb_id: number }) => ({
+		...r,
+		kind: "review",
+		id: "review:" + r.media_type + ":" + r.tmdb_id,
+		occurred_at: Date.now() - 4000,
+	}))
+	const read = async (viewer: string | null) =>
+		(await readActivity(viewer, { kinds: ["review"] })).rows.map(
+			(r: { review: string | null }) => r.review,
+		)
+	assert.deepEqual(await read(null), [null, null, null, null])
+	assert.equal(db.reads, 0)
+	assert.deepEqual(await read("viewer"), ["Secret 0", null, "Secret 2", null])
+	assert.equal(db.reads, 2)
+	db.fail = true
+	assert.deepEqual(await read("viewer"), [null, null, null, null])
 })
