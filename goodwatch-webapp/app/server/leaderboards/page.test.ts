@@ -57,4 +57,9 @@ throw Error(sql)}`,
 	const data = await loadLeaderboards(new Request("https://example.test/community/leaderboards"))
 	assert.equal(db.settings, 1)
 	assert.equal(Object.keys(data.faces.byHandle).length, 10)
+	assert.doesNotMatch(
+		JSON.stringify(data),
+		/reader_0/,
+		"a member awaiting the profiles strip stays hidden",
+	)
 })

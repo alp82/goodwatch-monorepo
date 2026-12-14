@@ -16,7 +16,7 @@ import {
 	rangeOf,
 	shownHandles,
 } from "~/domain/leaderboards"
-import { parseVisibility } from "~/domain/profile"
+import { owesProfilesStrip, parseVisibility } from "~/domain/profile"
 import { hiddenFrom } from "~/server/community/block.server"
 import { followingIds } from "~/server/community/follow.server"
 import { type ResolvedAvatar, resolveAvatar } from "~/server/profile/avatar-choice.server"
@@ -34,6 +34,7 @@ async function boardMembers(ids: string[]) {
 	for (let i = 0; i < ids.length; i += 1000) {
 		const batch = await profilesOf(ids.slice(i, i + 1000))
 		for (const [id, p] of batch.profiles) {
+			if (owesProfilesStrip(p.claimedAt, p.noticeSeen)) continue
 			let visibility
 			try {
 				visibility = parseVisibility(JSON.parse(p.visibility ?? "{}"))
