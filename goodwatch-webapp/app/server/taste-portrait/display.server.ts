@@ -10,6 +10,7 @@ export interface TitleDisplay {
 	year: number | null
 	poster: string | null
 	backdrop: string | null
+	gw?: number | null
 }
 
 const KEEP_MS = 6 * 60 * 60_000
@@ -17,10 +18,7 @@ const MAX_KEPT = 50_000
 // One statement per media type and batch, far below Crate's timeout: primary-key lookups.
 const BATCH = 400
 
-const kept = new Map<
-	TitleKey,
-	{ until: number; display: TitleDisplay | null }
->()
+const kept = new Map<TitleKey, { until: number; display: TitleDisplay | null }>()
 
 async function read(
 	mediaType: "movie" | "show",
@@ -28,8 +26,7 @@ async function read(
 ): Promise<Map<TitleKey, TitleDisplay>> {
 	const found = new Map<TitleKey, TitleDisplay>()
 	const batches: number[][] = []
-	for (let i = 0; i < ids.length; i += BATCH)
-		batches.push(ids.slice(i, i + BATCH))
+	for (let i = 0; i < ids.length; i += BATCH) batches.push(ids.slice(i, i + BATCH))
 	await Promise.all(
 		batches.map(async (batch) => {
 			const rows = await query<{
@@ -38,8 +35,9 @@ async function read(
 				release_year: number | null
 				poster_path: string | null
 				backdrop_path: string | null
+				goodwatch_overall_score_normalized_percent: number | null
 			}>(
-				`SELECT tmdb_id, title, release_year, poster_path, backdrop_path FROM ${mediaType}
+				`SELECT tmdb_id, title, release_year, poster_path, backdrop_path, goodwatch_overall_score_normalized_percent FROM ${mediaType}
 				 WHERE tmdb_id IN (${batch.map(() => "?").join(",")}) LIMIT ${batch.length}`,
 				batch,
 			)
@@ -49,6 +47,7 @@ async function read(
 					year: row.release_year ?? null,
 					poster: row.poster_path ?? null,
 					backdrop: row.backdrop_path ?? null,
+					gw: row.goodwatch_overall_score_normalized_percent,
 				})
 		}),
 	)

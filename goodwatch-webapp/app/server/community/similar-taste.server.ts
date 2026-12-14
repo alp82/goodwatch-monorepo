@@ -1,12 +1,17 @@
 import { followStateOf } from "~/domain/community"
-import { DEFAULT_PROFILE_SETTINGS, owesProfilesStrip } from "~/domain/profile"
+import {
+	DEFAULT_PROFILE_SETTINGS,
+	owesProfilesStrip,
+	isOptedOut,
+	parseVisibility,
+	sharesWithMembers,
+} from "~/domain/profile"
 import { parseAvatarChoice } from "~/domain/profile-settings"
-import { matchTier, MATCH_MIN_SHARED } from "~/domain/profile-taste"
+import { type MatchTier, MATCH_MIN_SHARED } from "~/domain/profile-taste"
 import { MIN_LIKED } from "~/domain/taste-rules"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { bothLove } from "~/server/profile/compare-model"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
-import { label } from "~/server/taste-portrait/words.server"
 import { pairMatch } from "~/server/taste/member-match-formula"
 import { rankTables } from "~/server/taste/member-match.server"
 import { loadMemberTaste, readStoredTastes } from "~/server/taste/member.server"
@@ -21,13 +26,35 @@ import { hiddenFrom } from "./block.server"
 import { followingIds, followerIds } from "./follow.server"
 import { SIMILAR_TASTE_CACHE, resetSimilarTaste } from "./similar-taste-cache.server"
 
-type Pair = { percent: number; shared: number }
-type Ranked = Pair & { id: string; both: number[]; pick: number | null; why: string | null }
-const rank = ({ percent, shared }: Pair) => 50 + (percent - 50) * Math.min(1, shared / 30)
-export function compareRank(a: Pair, b: Pair) {
-	return matchTier(a.percent) === matchTier(b.percent)
-		? rank(b) - rank(a) || b.shared - a.shared || b.percent - a.percent
-		: b.percent - a.percent
+type Pair = { percent: number; shared: number; gap: number }
+type Ranked = Pair & {
+	id: string
+	both: number[]
+	shows: number
+	picks: { key: number; score: number }[]
+}
+const tiers: MatchTier[] = [
+	"Taste twins",
+	"Like-minded",
+	"Common ground",
+	"Some overlap",
+	"Different worlds",
+]
+
+export function similarTier({ percent, shared, gap }: Pair): MatchTier {
+	if (percent >= 95 && shared >= 30 && gap <= 1) return "Taste twins"
+	if (percent >= 80 && shared >= 15 && gap <= 1.6) return "Like-minded"
+	if (percent >= 60) return "Common ground"
+	return percent >= 45 ? "Some overlap" : "Different worlds"
+}
+type NamedPair = Pair & { handle: string }
+export function compareRank(a: NamedPair, b: NamedPair) {
+	return (
+		tiers.indexOf(similarTier(a)) - tiers.indexOf(similarTier(b)) ||
+		b.shared - a.shared ||
+		b.percent - a.percent ||
+		a.handle.localeCompare(b.handle, "en")
+	)
 }
 
 function parse(raw?: string): unknown {
@@ -74,7 +101,11 @@ async function eligible(userId: string, ids: string[]) {
 		const stored = byId.get(id) ?? {}
 		const created = created_at == null ? null : new Date(created_at).toISOString()
 		if (owesProfilesStrip(created, stored.profile_public_notice_seen === "yes")) continue
-		if (stored.profile_visibility && !parse(stored.profile_visibility)) continue
+		const value = parse(stored.profile_visibility)
+		if (stored.profile_visibility && (!value || typeof value !== "object" || Array.isArray(value)))
+			continue
+		const visibility = parseVisibility(value)
+		if (isOptedOut(visibility) || !sharesWithMembers(visibility, "taste")) continue
 		profiles.set(id, { handle, stored, version })
 	}
 	return profiles
@@ -99,7 +130,13 @@ async function sharedCounts(userId: string) {
 				counts.set(row.user_id, (counts.get(row.user_id) ?? 0) + Number(row.shared))
 		}
 	}
-	return [...counts].map(([user_id, shared]) => ({ user_id, shared }))
+	return (
+		[...counts]
+			.sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+			// Bound profile and taste lookups even for viewers with a large library.
+			.slice(0, 2000)
+			.map(([user_id, shared]) => ({ user_id, shared }))
+	)
 }
 
 async function compute(userId: string, viewer: Taste) {
@@ -133,48 +170,39 @@ async function compute(userId: string, viewer: Taste) {
 			unmatched.push(id)
 			continue
 		}
-		const shared: [number, number][] = []
+		const shared = []
+		const favorites = []
+		let totalGap = 0
+		let shows = 0
 		for (const [key, score] of scores.get(id)!) {
-			const own = mine.get(key)
-			if (own !== undefined) shared.push([own, score])
+			const yours = mine.get(key)
+			if (yours !== undefined) {
+				shared.push({ key: String(key), yours, theirs: score })
+				totalGap += Math.abs(yours - score)
+				if (parseTitleKey(key).mediaType === "show") shows++
+			} else if (score >= 9) favorites.push({ key, score })
 		}
 		if (shared.length < MATCH_MIN_SHARED) {
 			if (shared.length) unmatched.push(id)
 			continue
 		}
+		const match = pairMatch(
+			viewer.vector,
+			taste.vector,
+			shared.map((s) => [s.yours, s.theirs]),
+			tables,
+		)
+		const pair = { ...match, gap: totalGap / shared.length }
+		const twin = similarTier(pair) === "Taste twins"
 		ranked.push({
 			id,
-			...pairMatch(viewer.vector, taste.vector, shared, tables),
-			both: [],
-			pick: null,
-			why: null,
+			...pair,
+			shows,
+			both: bothLove(shared)
+				.slice(0, 4)
+				.map((s) => Number(s.key)),
+			picks: favorites.sort((a, b) => b.score - a.score || a.key - b.key).slice(0, twin ? 4 : 1),
 		})
-	}
-	ranked.sort((a, b) => compareRank(a, b) || a.id.localeCompare(b.id))
-	const perTier = new Map<string, number>()
-	for (const row of ranked) {
-		const tier = matchTier(row.percent)
-		const count = perTier.get(tier) ?? 0
-		if (count >= 12 || tier === "Some overlap" || tier === "Different worlds") continue
-		perTier.set(tier, count + 1)
-		const theirs = scores.get(row.id)!
-		const favorites: number[] = []
-		const shared = []
-		for (const [key, score] of theirs) {
-			const yours = mine.get(key)
-			if (yours !== undefined) shared.push({ key: String(key), yours, theirs: score })
-			else if (score >= 9) favorites.push(key)
-		}
-		row.both = bothLove(shared)
-			.slice(0, 4)
-			.map((s) => Number(s.key))
-		const fits = viewer.percentile(favorites)
-		row.pick =
-			favorites
-				.map((key, i) => ({ key, fit: fits[i] ?? -1 }))
-				.sort((a, b) => b.fit - a.fit || a.key - b.key)[0]?.key ?? null
-		const reason = row.pick && viewer.reasons(row.pick, 1)[0]
-		row.why = reason ? label(reason) : null
 	}
 	console.info("Similar taste cold compute", {
 		ms: Math.round(performance.now() - start),
@@ -197,7 +225,10 @@ export async function getSimilarTaste(userId: string) {
 		result = await read()
 		profiles = await eligible(userId, result.ids)
 	}
-	const matches = result.ranked.filter((row) => profiles.has(row.id))
+	const matches = result.ranked
+		.filter((row) => profiles.has(row.id))
+		.map((row) => ({ ...row, handle: profiles.get(row.id)!.handle }))
+		.sort(compareRank)
 	const unmatched = result.unmatched.filter((id) => profiles.has(id))
 	const displayIds = [...matches.map((r) => r.id), ...unmatched.slice(0, 5)]
 	const choices = new Map(
@@ -216,7 +247,7 @@ export async function getSimilarTaste(userId: string) {
 	const [titles, out, incoming] = await Promise.all([
 		titleDisplays([
 			...posters.values(),
-			...matches.flatMap((m) => (m.pick ? [...m.both, m.pick] : m.both)),
+			...matches.flatMap((m) => [...m.both, ...m.picks.map((p) => p.key)]),
 		]),
 		followingIds(userId),
 		followerIds(userId),
@@ -242,6 +273,9 @@ export async function getSimilarTaste(userId: string) {
 			tmdbId,
 			title: info.title,
 			poster: info.poster,
+			backdrop: info.backdrop,
+			year: info.year,
+			gw: info.gw,
 			href: titlePath(mediaType, tmdbId, info.title),
 		}
 	}
@@ -250,15 +284,19 @@ export async function getSimilarTaste(userId: string) {
 		unmatched: unmatched.length,
 		faces: await Promise.all(unmatched.slice(0, 5).map(face)),
 		matches: await Promise.all(
-			matches.map(async ({ id, percent, shared, both, pick, why }) => ({
+			matches.map(async ({ id, percent, shared, gap, shows, both, picks }) => ({
 				...(await face(id)),
 				percent,
 				shared,
-				tier: matchTier(percent),
+				gap,
+				shows,
+				tier: similarTier({ percent, shared, gap }),
 				state: followStateOf(out.has(id), incoming.has(id)),
 				both: both.map(display).filter((t) => t !== null),
-				pick: pick ? display(pick) : null,
-				why,
+				picks: picks.flatMap(({ key, score }) => {
+					const title = display(key)
+					return title ? [{ ...title, score }] : []
+				}),
 			})),
 		),
 	}

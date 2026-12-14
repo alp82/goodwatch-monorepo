@@ -9,11 +9,9 @@ import { captureProductEvent } from "~/telemetry/product-analytics"
 import { FollowButton, FollowsYouTag } from "~/ui/community/FollowButton"
 import { MatchBasis } from "~/ui/profile/MatchBasis"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
-import { TierWord } from "~/ui/profile/TierWord"
-import { TmdbImage } from "~/ui/TmdbImage"
+import { matchColor } from "~/ui/profile/match"
+import { TasteMatches, MatchPoster } from "./TasteMatches"
 import { SectionHeading } from "~/ui/heading"
-
-import { cardTiers } from "./similar-taste-cards"
 
 type Match = SimilarTasteData["matches"][number]
 const steps = [
@@ -85,43 +83,9 @@ function Results({ data, handle }: { data: SimilarTasteData; handle: string | nu
 				</Link>
 			</div>
 		)
-	const later = data.matches.filter(
-		(m) => m.tier === "Some overlap" || m.tier === "Different worlds",
-	)
 	return (
 		<>
-			<p className="-mt-4 text-sm text-gray-400">
-				Members who score titles the way you do. The bars fill at 5, 15, 30 and 50 titles in common.
-			</p>
-			{cardTiers.map(([tier, line]) => {
-				const group = data.matches.filter((m) => m.tier === tier)
-				if (!group.length) return null
-				return (
-					<div key={tier} className="space-y-3">
-						<div className="flex flex-wrap items-baseline gap-x-3">
-							<SectionHeading as="h3" size="group">
-								<TierWord percent={group[0].percent} />{" "}
-								<span className="ml-1 text-sm tabular-nums text-gray-400">{group.length}</span>
-							</SectionHeading>
-							<p className="text-sm text-gray-400">{line}</p>
-						</div>
-						<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-							{group.slice(0, 12).map((m) => (
-								<SimilarTasteCard key={m.handle} match={m} />
-							))}
-						</div>
-						{group.length > 12 && (
-							<Rows rows={group.slice(12)} summary={`Show ${group.length - 12} more`} />
-						)}
-					</div>
-				)
-			})}
-			{later.length > 0 && (
-				<Rows
-					rows={later}
-					summary={`Show ${later.length} ${later.length === 1 ? "person" : "people"} with less in common`}
-				/>
-			)}
+			{data.matches.length > 0 && <TasteMatches matches={data.matches} />}
 			{data.unmatched > 0 && (
 				<div className="flex flex-wrap items-center gap-4 text-sm text-gray-400">
 					<div className="flex -space-x-2">
@@ -154,26 +118,6 @@ function Results({ data, handle }: { data: SimilarTasteData; handle: string | nu
 	)
 }
 
-function Rows({ rows, summary }: { rows: Match[]; summary: string }) {
-	const [open, setOpen] = useState(false)
-	return (
-		<details
-			onToggle={(e) => setOpen(e.currentTarget.open)}
-			className="border-y border-white/10 py-4"
-		>
-			<summary className="cursor-pointer text-sm font-bold">
-				{open ? "Show fewer" : summary}
-			</summary>
-			<ul className="mt-3 divide-y divide-white/10">
-				{rows.map((m) => (
-					<li className="py-3" key={m.handle}>
-						<Person match={m} />
-					</li>
-				))}
-			</ul>
-		</details>
-	)
-}
 function Person({ match: m, onFollow }: { match: Match; onFollow?: () => void }) {
 	return (
 		<div className="flex items-center justify-between gap-2">
@@ -185,7 +129,7 @@ function Person({ match: m, onFollow }: { match: Match; onFollow?: () => void })
 						{m.state === "followsYou" && <FollowsYouTag />}
 					</span>
 					<span className="flex flex-wrap items-center gap-x-2 text-xs">
-						<TierWord percent={m.percent} className="font-bold" />
+						<b style={{ color: matchColor(m.percent) }}>{m.tier}</b>
 						<MatchBasis percent={m.percent} shared={m.shared} compact />
 					</span>
 				</span>
@@ -210,20 +154,11 @@ export function SimilarTasteCard({ match: m, onFollow }: { match: Match; onFollo
 			{m.both.length > 0 && (
 				<div className="space-y-3">
 					<div className="flex gap-2">
-						{m.both.map(
-							(t) =>
-								t.poster && (
-									<Link key={t.href} to={t.href} aria-label={t.title}>
-										<TmdbImage
-											kind="poster"
-											path={t.poster}
-											width={54}
-											alt=""
-											className="rounded-md shadow-md"
-										/>
-									</Link>
-								),
-						)}
+						{m.both.map((t) => (
+							<div key={t.href} className="min-w-0 flex-1">
+								<MatchPoster title={t} handle={m.handle} />
+							</div>
+						))}
 					</div>
 					<p className="text-sm text-gray-300">
 						You both loved{" "}
@@ -239,13 +174,13 @@ export function SimilarTasteCard({ match: m, onFollow }: { match: Match; onFollo
 					</p>
 				</div>
 			)}
-			{m.pick && (
+			{m.picks[0] && (
 				<p className="mt-auto border-t border-white/10 pt-3 text-sm text-gray-300">
 					They love{" "}
-					<Link to={m.pick.href} className="font-semibold text-white hover:underline">
-						{m.pick.title}
+					<Link to={m.picks[0].href} className="font-semibold text-white hover:underline">
+						{m.picks[0].title}
 					</Link>
-					. You haven’t rated it.{m.why && <> It fits your {m.why.toLowerCase()} side.</>}
+					. You haven’t rated it.
 				</p>
 			)}
 		</article>

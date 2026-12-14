@@ -23,6 +23,7 @@ async function fixture() {
  if(!sql.includes("deleted_at IS NULL"))throw Error("missing account check")
  return db.profiles.map(user_id=>({user_id,handle:user_id,created_at:user_id==="old"?1:1800000000000}))}
  if(sql.includes("doc.user_setting"))return db.settings
+ if(sql.includes("doc.user_score")&&db.scores)return args.flatMap(user_id=>db.scores[user_id].map((score,i)=>({user_id,media_type:"movie",tmdb_id:i+1,score})))
  if(sql.includes("doc.user_score"))return args.flatMap(user_id=>Array.from({length:user_id==="viewer"?5:7},(_,i)=>({user_id,media_type:"movie",tmdb_id:i+1,score:9})))
  throw Error(sql)
  }`,
@@ -31,11 +32,10 @@ async function fixture() {
 			'import {db} from "~/utils/crate";export const hiddenFrom=async()=>new Set(db.hidden)',
 		"./follow.server":
 			'export const followingIds=async()=>new Set(),followerIds=async()=>new Set(["better"])',
-		"~/server/taste/member.server": `import {db} from "~/utils/crate";export const loadMemberTaste=async()=>({vector:[1,0],liked:db.liked??5,percentile:keys=>keys.map((_,i)=>i),reasons:()=>["wit"]}),readStoredTastes=async ids=>{db.batches=(db.batches??0)+1;return ids.map(id=>({vector:[1,0],liked:id==="thin"?4:5}))}`,
+		"~/server/taste/member.server": `import {db} from "~/utils/crate";export const loadMemberTaste=async()=>({vector:[1,0],liked:db.liked??5}),readStoredTastes=async ids=>{db.batches=(db.batches??0)+1;return ids.map(id=>({vector:[1,0],liked:id==="thin"?4:5}))}`,
 		"~/server/taste/member-match.server": "export const rankTables=async()=>null",
 		"~/server/taste-portrait/display.server":
 			"export const titleDisplays=async keys=>new Map([...keys].map(key=>[key,{title:String(key),poster:null}]))",
-		"~/server/taste-portrait/words.server": "export const label=k=>k",
 		"~/server/profile/avatar-choice.server":
 			'export const resolveAvatar=async()=>({url:null,color:"amber"})',
 		"~/utils/helpers": 'export const titlePath=(kind,id)=>"/"+kind+"/"+id',
@@ -78,7 +78,11 @@ test("five shared scores and ready tastes suffice without a banner action; saved
 	const m = result.matches.find((x: { handle: string }) => x.handle === "better")
 	assert.deepEqual([m.handle, m.shared, m.percent, m.state], ["better", 5, 99, "followsYou"])
 	assert.equal(m.both.length, 4)
-	assert.equal(m.pick.href, "/movie/7")
+	assert.deepEqual(
+		m.picks.map((t: { tmdbId: number }) => t.tmdbId),
+		[6],
+	)
+	assert.equal(m.gap, 0)
 	assert.equal(result.unmatched, 2)
 	assert.deepEqual(result.faces.map((f: { handle: string }) => f.handle).sort(), ["short", "thin"])
 	assert.equal(JSON.stringify(result).includes("user_id"), false)
@@ -106,19 +110,66 @@ test("cached matches and unmatched faces obey new blocks, deleted accounts and O
 	db.settings.push({ user_id: "old", key: "profile_public_notice_seen", value: "yes" })
 	assert.equal((await read()).matches[0].handle, "old")
 })
-test("tier takes priority, then stronger evidence within a tier", async () => {
+test("agreement thresholds include exact boundaries and use the unrounded gap", async () => {
+	const { similarTier } = await fixture()
+	for (const [percent, shared, gap, tier] of [
+		[95, 30, 1, "Taste twins"],
+		[99, 29, 0, "Like-minded"],
+		[94, 30, 0, "Like-minded"],
+		[99, 300, 1.001, "Like-minded"],
+		[80, 15, 1.6, "Like-minded"],
+		[79, 15, 0, "Common ground"],
+		[99, 14, 0, "Common ground"],
+		[99, 1000, 1.601, "Common ground"],
+		[60, 5, 3, "Common ground"],
+		[59, 30, 0, "Some overlap"],
+		[45, 8, 2, "Some overlap"],
+		[44, 100, 0, "Different worlds"],
+	])
+		assert.equal(similarTier({ percent, shared, gap }), tier)
+})
+test("tier, then shared count, match and current handle", async () => {
 	const { compareRank } = await fixture()
-	const sorted = [
-		{ percent: 99, shared: 5 },
-		{ percent: 92, shared: 30 },
-		{ percent: 89, shared: 100 },
-	].sort(compareRank)
+	const rows = [
+		["small", 99, 5],
+		["long", 89, 100],
+		["zed", 95, 30],
+		["alice", 95, 30],
+		["high", 96, 30],
+		["many", 95, 31],
+	].map(([handle, percent, shared]) => ({ handle, percent, shared, gap: 1 }))
 	assert.deepEqual(
-		sorted.map((r) => r.percent),
-		[92, 99, 89],
+		rows.sort(compareRank).map((r) => r.handle),
+		["many", "high", "alice", "zed", "long", "small"],
 	)
 })
-
+test("twins use the absolute gap and show up to four unrated 9+ picks, highest scores first", async () => {
+	const { db, getSimilarTaste } = await fixture()
+	db.profiles = ["better"]
+	db.scores = {
+		viewer: Array(30).fill(9),
+		better: [...Array(15).fill(8), ...Array(15).fill(10), 9, 8, 10, 9, 10, 9],
+	}
+	const {
+		matches: [twin],
+	} = await getSimilarTaste("viewer")
+	assert.equal(twin.gap, 1)
+	assert.equal(twin.tier, "Taste twins")
+	assert.deepEqual(
+		twin.picks.map((t: { tmdbId: number }) => t.tmdbId),
+		[33, 35, 31, 34],
+	)
+})
+test("privacy is checked even on warm reads for matches and faces", async () => {
+	const { db, getSimilarTaste } = await fixture()
+	await getSimilarTaste("viewer")
+	db.settings[0].value = '{"taste":"me"}'
+	db.settings[1].value = '{"seen":"me","shows":"me","wishlist":"me"}'
+	db.settings.push({ user_id: "short", key: "profile_visibility", value: '{"taste":"me"}' })
+	const data = await getSimilarTaste("viewer")
+	assert.deepEqual(data.matches, [])
+	assert.equal(data.unmatched, 1)
+})
 test("personal endpoint refuses guests and visitor previews, ignores a requested account and never allows shared caching", async () => {
 	const { db, loader } = await fixture()
 	const get = (search: string) =>
@@ -141,7 +192,7 @@ test("MCP returns the same ranked profiles and links, never faces, private detai
 		items.find((i: { handle: string }) => i.handle === "better"),
 		{
 			handle: "better",
-			tier: "Taste twins",
+			tier: "Common ground",
 			titles_in_common: 5,
 			url: "https://goodwatch.app/u/better",
 			link: "[@better](https://goodwatch.app/u/better)",
