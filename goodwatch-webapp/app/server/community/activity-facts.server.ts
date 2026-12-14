@@ -20,7 +20,8 @@ type EventRecord = {
 }
 export type Event = Omit<EventRecord, "occurred_at"> & { at: number }
 export const keyOf = (r: Subject) => titleKey(r.media_type, r.tmdb_id)
-export const actorKey = (r: Key) => r.user_id + ":" + keyOf(r)
+// Keep the literal media type for publication checks. titleKey treats every non-movie as a show.
+export const actorKey = (r: Key) => r.user_id + ":" + r.media_type + ":" + r.tmdb_id
 export const onTitle = (r: Event): r is Event & Key => !!r.media_type && r.tmdb_id != null
 export async function snapshot(now: number) {
 	const since = now - ACTIVITY_DAYS * 86400000
@@ -125,7 +126,7 @@ export async function currentFacts(rows: Event[], compact = false) {
 	])
 	const reviews = await titleFacts<Review>(
 		[...scores.values()].filter((r) => r.review?.trim()),
-		"SELECT user_id,media_type,tmdb_id,spoiler FROM doc.talk_review WHERE state='live' AND published_at IS NOT NULL AND deleted_at IS NULL AND",
+		"SELECT user_id,media_type,tmdb_id,spoiler FROM doc.talk_review WHERE media_type IN ('movie','show') AND state='live' AND published_at IS NOT NULL AND deleted_at IS NULL AND",
 	)
 	const cards = new Map(lists.map((l) => [l.user_id + ":list:" + l.id, l]))
 	const badges = new Set(steps.map((b) => b.user_id + ":badge:" + b.badge + ":" + b.step))

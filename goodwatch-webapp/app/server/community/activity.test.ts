@@ -44,13 +44,15 @@ export async function query(sql,args){
  if(db.batch && (sql.includes("doc.user_score")||sql.includes("doc.talk_review"))){
  if(!sql.includes("user_id = ANY(?)")||!sql.includes("tmdb_id = ANY(?)")||sql.includes(" OR ")||sql.includes("JOIN"))throw Error("unbounded or disjunctive Activity read")
  const [users,ids]=args
- if(users.length*ids.length*2>Number(sql.split(" LIMIT ")[1]))throw Error("batch could silently truncate")
+ if(sql.includes("doc.talk_review")&&!sql.includes("media_type IN ('movie','show')"))throw Error("review media types are unbounded")
+ const limit=Number(sql.split(" LIMIT ")[1])
+ if(!Number.isInteger(limit)||limit>80000||users.length*ids.length*2>limit)throw Error("missing or unsafe Activity batch limit")
  db.reads++
  return db.batch.filter(r=>users.includes(r.user_id)&&ids.includes(r.tmdb_id))
  }
  if(db.titles){
  if(sql.includes("doc.user_score"))return db.titles
- if(sql.includes("doc.talk_review"))return db.titles
+ if(sql.includes("doc.talk_review"))return db.liveReviews??db.titles
  if(sql.includes("doc.user_watch_")){
  db.reads++
  if(db.fail||args[0]!=="viewer"||!sql.includes("LIMIT"))throw Error("tracking unavailable")
@@ -316,6 +318,18 @@ test("spoiler checks batch one page by viewer, distinguish shows and movies and 
 	assert.equal(await activityOwner("viewer", rows[1].reveal), null)
 	db.fail = true
 	assert.deepEqual(await read("viewer"), [null, null, null, null])
+})
+
+test("a live review of an unknown media type cannot publish a private show review to guests", async () => {
+	const { db, readActivity } = await fixture()
+	const show = { user_id: "ana", media_type: "show", tmdb_id: 10 }
+	db.extra = [{ ...show, kind: "review", id: "review:show:10", occurred_at: Date.now() - 1000 }]
+	db.titles = [{ ...show, score: 8, review: "Private show review" }]
+	db.liveReviews = [{ ...show, media_type: "episode", spoiler: "none" }]
+	const feed = () => readActivity(null, { kinds: ["review"] })
+	assert.deepEqual((await feed()).rows, [])
+	db.liveReviews = [{ ...show, spoiler: "none" }]
+	assert.equal((await feed()).rows[0].review, "Private show review")
 })
 
 test("Activity batches score and review keys without OR chains and drops unrelated pairs", async () => {
