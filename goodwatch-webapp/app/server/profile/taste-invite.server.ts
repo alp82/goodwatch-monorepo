@@ -30,13 +30,33 @@ type Card = {
 	votes: number | null
 }
 
+type Rating = { media_type: Kind; tmdb_id: number; score: number }
+const decks = new Map<
+	string,
+	{ signature: string; until: number; deck: ReturnType<typeof selectDeck> }
+>()
+
 export async function inviteTitles(owner: string) {
 	// Bound the candidate set even for large imports. The public Scores tab uses
 	// the same non-null scores and catalog keys. No review or watch history.
-	const rows = await query<{ media_type: Kind; tmdb_id: number; score: number }>(
+	const rows = await query<Rating>(
 		"SELECT media_type,tmdb_id,score FROM user_score WHERE user_id=? AND score IS NOT NULL ORDER BY updated_at DESC,media_type,tmdb_id LIMIT 400",
 		[owner],
 	)
+	// Refresh membership every time so clearing a score immediately retires that title.
+	const signature = JSON.stringify(rows)
+	const hit = decks.get(owner)
+	if (hit && hit.signature === signature && hit.until > Date.now()) return hit.deck
+	const deck = selectDeck(rows)
+	decks.set(owner, { signature, until: Date.now() + 300000, deck })
+	if (decks.size > 100) decks.delete(decks.keys().next().value!)
+	deck.catch(() => {
+		if (decks.get(owner)?.deck === deck) decks.delete(owner)
+	})
+	return deck
+}
+
+async function selectDeck(rows: Rating[]) {
 	async function cards(mediaType: Kind) {
 		const scores = new Map(
 			rows

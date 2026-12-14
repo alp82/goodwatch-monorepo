@@ -48,6 +48,9 @@ test("bounded reads without joins never admit unscored catalog rows or pad a sho
 	assert.equal(state.calls.length, 2)
 	assert.match(state.calls[0], /LIMIT 400/)
 	assert.doesNotMatch(state.calls.join(" "), /JOIN/i)
+	const again = await inviteTitles("owner")
+	assert.deepEqual(again, deck)
+	assert.equal(state.calls.filter((sql) => sql.includes("FROM movie")).length, 1)
 	state.size = 4
 	await assert.rejects(inviteTitles("owner"), { status: 404 })
 })
