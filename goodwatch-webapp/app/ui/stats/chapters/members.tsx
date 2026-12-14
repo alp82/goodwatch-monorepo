@@ -118,7 +118,7 @@ function MostSeen({ m }: { m: MemberStats }) {
 	if (!top) return null
 	return (
 		<Block
-			title={`The ${top.type === "show" ? "show" : "movie"} members have seen most`}
+			title={`The ${top.type === "show" ? "show" : "movie"} the community has seen most`}
 			line="Members can mark a title as seen without scoring it. These have the most marks."
 		>
 			<div
@@ -231,7 +231,7 @@ function Binges({ m }: { m: MemberStats }) {
 			)}
 			{m.highestRated.length > 0 && (
 				<div className={`${PANEL} p-4 sm:p-5`}>
-					<p className="mb-3 text-sm font-bold text-gray-200">Members' highest rated</p>
+					<p className="mb-3 text-sm font-bold text-gray-200">Highest rated by the community</p>
 					<ul className="grid grid-cols-3 gap-2.5">
 						{m.highestRated.map((t) => (
 							<li key={titleKey(t)}>
@@ -302,7 +302,7 @@ function Agreement({ m }: { m: MemberStats }) {
 	if (!agreed || !split) return null
 	return (
 		<Block
-			title="Where members agree, and where they split"
+			title="Where the community agrees and where it’s divided"
 			line={
 				<>
 					{agreed.title} gets {oneDecimal(agreed.average)} give or take {oneDecimal(agreed.spread)}.{" "}
@@ -313,8 +313,8 @@ function Agreement({ m }: { m: MemberStats }) {
 		>
 			<div className="grid gap-4 lg:grid-cols-2">
 				{[
-					{ head: "Members agree", rows: m.agreed, effect: "agree" },
-					{ head: "Members split", rows: m.split, effect: "split" },
+					{ head: "Community agrees", rows: m.agreed, effect: "agree" },
+					{ head: "Community divided", rows: m.split, effect: "split" },
 				].map((g) => (
 					<div key={g.head} className={`${PANEL} p-4`}>
 						<p className={`${LABEL} mb-1`}>{g.head}</p>
@@ -399,7 +399,7 @@ function VersusImdb({ m }: { m: MemberStats }) {
 	const lean = mostly(m.belowImdb, "show") && mostly(m.aboveImdb, "movie")
 	return (
 		<Block
-			title="Members against IMDb"
+			title="Community vs. IMDb"
 			line={
 				lean ? (
 					<>
@@ -418,7 +418,7 @@ function VersusImdb({ m }: { m: MemberStats }) {
 				<span className="flex items-center gap-4 text-xs text-gray-400">
 					<span className="flex items-center gap-1.5">
 						<span className="size-3 rounded-full bg-amber-400" />
-						Members
+						Community
 					</span>
 					<span className="flex items-center gap-1.5">
 						<span className="size-2.5 rounded-full bg-gray-300" />
@@ -467,7 +467,7 @@ function GenreLove({ m }: { m: MemberStats }) {
 	const at = (x: number) => `${((x - min) / (max - min)) * 100}%`
 	return (
 		<Block
-			title={`${genres[0].genre} movies and shows score highest with members`}
+			title={`${genres[0].genre} movies and shows score highest with the community`}
 			line={`${genres[0].genre} averages ${oneDecimal(genres[0].average)}. ${last.genre} comes last, at ${oneDecimal(last.average)}.`}
 		>
 			<div className={`${PANEL} p-4 sm:p-5`}>
@@ -611,7 +611,7 @@ function Decades({ m }: { m: MemberStats }) {
 	const oldest = m.oldestShared[0]
 	return (
 		<Block
-			title={`Members score the ${top.decade}s most`}
+			title={`The community rates the ${top.decade}s most often`}
 			line={`Titles from before 1990 get ${pct(before1990 / total)} of all member scores.${oldest ? ` The oldest title 10 or more members share is from ${oldest.year}.` : ""}`}
 		>
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
@@ -920,8 +920,8 @@ export function MembersChapter({ s }: { s: StatsSnapshot }) {
 		<Chapter
 			id="members"
 			n={10}
-			name="Members"
-			lead="Members have logged"
+			name="Community"
+			lead="The community has logged"
 			accent={`${oneDecimal(loggedOf(m) / MINUTES_PER_YEAR)} years`}
 			tail="of watching."
 			sub={<LoggedRecount m={m} generatedAt={s.generatedAt} />}

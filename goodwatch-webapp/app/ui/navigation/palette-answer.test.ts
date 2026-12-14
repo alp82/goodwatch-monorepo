@@ -219,3 +219,16 @@ test("a cached member hit waits for a new block check when the palette reopens",
 		[],
 	)
 })
+
+test("Community labels member hits even when the search role still sends Members", async (t) => {
+	const group = {
+		key: "members",
+		label: "Members",
+		total: 1,
+		items: [{ key: "anna", label: "@anna", match: 1, href: "/u/anna" }],
+	}
+	stubFetch(t, () => Response.json({ titles: [], groups: [group] }))
+	assert.deepEqual((await fetchPaletteAnswer("anna", new AbortController().signal)).groups, [
+		{ ...group, label: "Community" },
+	])
+})

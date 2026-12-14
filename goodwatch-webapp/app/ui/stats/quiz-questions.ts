@@ -2,11 +2,7 @@
 // are real runners-up wherever the snapshot has them, so every reveal teaches something. A question whose data is too
 // thin for three different answers is left out. `answers` is in a mixed order: the order before the page shuffles
 // (server render, first paint). Plain Node runs quiz-questions.test.ts on this file, so its imports are relative.
-import type {
-	StatsEpisode,
-	StatsSnapshot,
-	StatsTitle,
-} from "../../domain/stats/snapshot.ts"
+import type { StatsEpisode, StatsSnapshot, StatsTitle } from "../../domain/stats/snapshot.ts"
 import { regionName } from "../../utils/display-names.ts"
 import {
 	count,
@@ -68,22 +64,8 @@ const distinct = (answers: QuizAnswer[]) =>
 	new Set(answers.map((a) => a.label)).size === answers.length
 
 /** Country names that read with "the": "the United States". */
-const WITH_THE = new Set([
-	"US",
-	"GB",
-	"NL",
-	"PH",
-	"AE",
-	"CZ",
-	"DO",
-	"BS",
-	"GM",
-	"CF",
-	"KM",
-	"MV",
-])
-const country = (code: string) =>
-	`${WITH_THE.has(code) ? "the " : ""}${regionName(code)}`
+const WITH_THE = new Set(["US", "GB", "NL", "PH", "AE", "CZ", "DO", "BS", "GM", "CF", "KM", "MV"])
+const country = (code: string) => `${WITH_THE.has(code) ? "the " : ""}${regionName(code)}`
 
 type Build = (s: StatsSnapshot) => QuizQuestion | null
 
@@ -149,8 +131,7 @@ const QUESTIONS: Build[] = [
 	(s) => {
 		const [first, second, third] = s.records.mostEpisodes
 		if (!third) return null
-		const episodes = (x: { episodes: number }) =>
-			`${count(x.episodes)} episodes`
+		const episodes = (x: { episodes: number }) => `${count(x.episodes)} episodes`
 		return {
 			id: "quiz-most-episodes",
 			category: "Shows",
@@ -171,8 +152,7 @@ const QUESTIONS: Build[] = [
 			.map((n, i) => ({ score: i + 1, n }))
 			.sort((a, b) => b.n - a.n)
 		const [top, next] = given
-		const other =
-			given.find((x) => x.score === 10 && x !== top && x !== next) ?? given[2]
+		const other = given.find((x) => x.score === 10 && x !== top && x !== next) ?? given[2]
 		if (!other || !top.n) return null
 		const times = (x: { n: number }) => `given ${count(x.n)} times`
 		const answer = (x: { score: number; n: number }): QuizAnswer => ({
@@ -183,7 +163,7 @@ const QUESTIONS: Build[] = [
 		})
 		return {
 			id: "quiz-member-score",
-			category: "Members",
+			category: "Community",
 			question: "Which score do members give most often?",
 			answers: three(answer(top), [answer(next), answer(other)], 2),
 			right: String(top.score),
@@ -259,38 +239,24 @@ const QUESTIONS: Build[] = [
 	(s) => {
 		const agree = s.trivia.sourcesAgree[0]
 		const split = s.records.criticsVsAudience[0]
-		const lb = [...s.records.imdbOverLetterboxd].sort(
-			(a, b) => b.imdbVotes - a.imdbVotes,
-		)[0]
+		const lb = [...s.records.imdbOverLetterboxd].sort((a, b) => b.imdbVotes - a.imdbVotes)[0]
 		if (!agree || !split || !lb) return null
-		const marks = [
-			agree.imdb * 10,
-			agree.letterboxd * 20,
-			agree.metascore,
-			agree.tomatometer,
-		]
+		const marks = [agree.imdb * 10, agree.letterboxd * 20, agree.metascore, agree.tomatometer]
 		const answers = three(
 			titleAnswer(
 				agree,
 				`${Math.round(Math.min(...marks))} to ${Math.round(Math.max(...marks))} out of 100 everywhere`,
 			),
 			[
-				titleAnswer(
-					split,
-					`Critics ${split.critics}%, audiences ${split.audience}%`,
-				),
-				titleAnswer(
-					lb,
-					`IMDb ${oneDecimal(lb.imdb)}, Letterboxd ${lb.letterboxd.toFixed(2)}`,
-				),
+				titleAnswer(split, `Critics ${split.critics}%, audiences ${split.audience}%`),
+				titleAnswer(lb, `IMDb ${oneDecimal(lb.imdb)}, Letterboxd ${lb.letterboxd.toFixed(2)}`),
 			],
 			1,
 		)
 		return {
 			id: "quiz-sources-agree",
 			category: "Scores",
-			question:
-				"Which movie do IMDb, Letterboxd, Metacritic and Rotten Tomatoes score alike?",
+			question: "Which movie do IMDb, Letterboxd, Metacritic and Rotten Tomatoes score alike?",
 			answers,
 			right: titleKey(agree),
 			explain: `IMDb ${oneDecimal(agree.imdb)}, Letterboxd ${agree.letterboxd.toFixed(2)} of 5, a Metascore of ${agree.metascore} and ${agree.tomatometer}% on the Tomatometer.`,
@@ -313,7 +279,7 @@ const QUESTIONS: Build[] = [
 		})
 		return {
 			id: "quiz-member-genre",
-			category: "Members",
+			category: "Community",
 			question: "Which genre do members score highest?",
 			answers: three(answer(best), [answer(busiest), answer(second)], 0),
 			right: best.genre,
@@ -322,15 +288,12 @@ const QUESTIONS: Build[] = [
 	},
 ]
 
-const capitalize = (text: string) =>
-	text.charAt(0).toUpperCase() + text.slice(1)
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function buildQuiz(s: StatsSnapshot): QuizQuestion[] {
 	return QUESTIONS.flatMap((build) => {
 		const q = build(s)
-		return q && distinct(q.answers) && q.answers.some((a) => a.key === q.right)
-			? [q]
-			: []
+		return q && distinct(q.answers) && q.answers.some((a) => a.key === q.right) ? [q] : []
 	})
 }
 

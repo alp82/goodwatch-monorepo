@@ -272,19 +272,20 @@ test("only a member with nothing on any list gets the first steps, under the sta
 
 test("only members reserve space for activity before Where to start, without embedding any activity", () => {
 	for (const html of [guest, warming])
-		assert.doesNotMatch(html, /data-start-activity|Members this week/)
+		assert.doesNotMatch(html, /data-start-activity|Community this week/)
 	for (const html of [...Object.values(members), rendered.later, rendered.plain]) {
 		assert.match(
 			html,
 			/class="roll-after"><div data-start-activity="" aria-hidden="true" class="h-80"><\/div>[\s\S]*Where to start/,
 		)
-		assert.doesNotMatch(html, /Members this week/)
+		assert.doesNotMatch(html, /Community this week/)
 	}
 })
 
-test("Members this week links to Community, the profile and the title, and disappears when empty", () => {
+test("Community this week links to Community, the profile and the title, and disappears when empty", () => {
 	assert.equal(rendered.emptyActivity, "")
-	assert.match(rendered.activity, /Members this week/)
+	assert.match(rendered.activity, /Community this week/)
+	assert.match(rendered.activity, /aria-label="See all community activity"/)
 	assert.match(rendered.activity, />See all<\/a>/)
 	assert.deepEqual(
 		[...new Set(links(rendered.activity))],

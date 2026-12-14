@@ -3,11 +3,7 @@ import { test } from "node:test"
 import type { StatsSnapshot, StatsTitle } from "../../domain/stats/snapshot.ts"
 import { buildQuiz, verdict } from "./quiz-questions.ts"
 
-const title = (
-	tmdbId: number,
-	name: string,
-	type: "movie" | "show" = "movie",
-): StatsTitle => ({
+const title = (tmdbId: number, name: string, type: "movie" | "show" = "movie"): StatsTitle => ({
 	type,
 	tmdbId,
 	title: name,
@@ -50,9 +46,7 @@ function snapshot(): StatsSnapshot {
 				movies: 170 - i * 20,
 			})),
 			friday13Horror: 32,
-			friday13Top: [
-				{ ...title(20, "Friday the 13th"), imdb: 6.4, votes: 150_000 },
-			],
+			friday13Top: [{ ...title(20, "Friday the 13th"), imdb: 6.4, votes: 150_000 }],
 			sourcesAgree: [
 				{
 					...title(30, "Twister"),
@@ -113,9 +107,7 @@ test("ten questions, each with three different answers and the right one among t
 
 test("the right answer isn't always in the same place before the shuffle", () => {
 	const places = new Set(
-		buildQuiz(snapshot()).map((q) =>
-			q.answers.findIndex((a) => a.key === q.right),
-		),
+		buildQuiz(snapshot()).map((q) => q.answers.findIndex((a) => a.key === q.right)),
 	)
 	assert.equal(places.size, 3)
 })
@@ -132,10 +124,7 @@ test("a question without enough data is left out", () => {
 
 test("country names read with an article where English needs one", () => {
 	const q = buildQuiz(snapshot()).find((x) => x.id === "quiz-streaming-country")
-	assert.equal(
-		q?.question,
-		"After the United States, which country has the most streaming offers?",
-	)
+	assert.equal(q?.question, "After the United States, which country has the most streaming offers?")
 	assert.match(q?.explain ?? "", /^The United Kingdom has /)
 })
 
@@ -151,4 +140,12 @@ test("the verdict grows with the score", () => {
 	assert.equal(verdict(5, 10).label, "Regular")
 	assert.equal(verdict(2, 10).label, "Casual viewer")
 	assert.equal(verdict(0, 10).label, "Fresh eyes")
+})
+
+test("the two member score questions belong to Community", () => {
+	const questions = buildQuiz(snapshot()).filter((q) => q.id.startsWith("quiz-member-"))
+	assert.deepEqual(
+		questions.map((q) => q.category),
+		["Community", "Community"],
+	)
 })

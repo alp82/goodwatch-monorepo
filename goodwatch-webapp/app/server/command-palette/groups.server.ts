@@ -50,7 +50,7 @@ export function vocabularyGroups(prefix: string): PaletteGroup[] {
 		matchGroup("sequels", "Sequels", catalogEntries("sequels"), prefix, discover({ q: prefix })),
 		matchGroup("services", "Streaming services", catalogEntries("services"), prefix, "/new"),
 		matchGroup("lists", "Lists", lists, prefix, "/movies"),
-		matchGroup("members", "Members", catalogEntries("members"), prefix),
+		matchGroup("members", "Community", catalogEntries("members"), prefix),
 		matchGroup("blog", "Blog", blog, prefix, "/blog"),
 	]
 	return groups.filter((g): g is PaletteGroup => !!g)

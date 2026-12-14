@@ -85,7 +85,12 @@ export async function fetchPaletteAnswer(
 	return {
 		titles,
 		more: count,
-		groups: Array.isArray(groups) ? groups.filter(isGroup) : groupsFromTitles(titles, count),
+		// Search roles deploy separately and can still send the previous group label.
+		groups: Array.isArray(groups)
+			? groups
+					.filter(isGroup)
+					.map((group) => (group.key === "members" ? { ...group, label: "Community" } : group))
+			: groupsFromTitles(titles, count),
 	}
 }
 

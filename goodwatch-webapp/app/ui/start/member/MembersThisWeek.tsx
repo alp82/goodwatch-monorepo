@@ -23,9 +23,10 @@ export function MembersThisWeek({ data: { rows, now } }: { data: StartActivity }
 			className="mx-auto flex min-h-80 max-w-7xl flex-col justify-center px-4 sm:px-8"
 		>
 			<div className="flex h-10 items-center justify-between gap-2">
-				<SectionHeading id="start-members">Members this week</SectionHeading>
+				<SectionHeading id="start-members">Community this week</SectionHeading>
 				<Link
 					to={COMMUNITY_PATHS.activity}
+					aria-label="See all community activity"
 					className="py-2 text-sm font-semibold text-amber-300 hover:text-amber-200"
 				>
 					See all

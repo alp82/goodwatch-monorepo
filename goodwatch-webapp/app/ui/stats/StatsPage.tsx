@@ -34,7 +34,7 @@ const CHAPTERS = [
 	{ id: "streaming", label: "Streaming" },
 	{ id: "awards", label: "Awards" },
 	{ id: "trivia", label: "Trivia" },
-	{ id: "members", label: "Members" },
+	{ id: "members", label: "Community" },
 ]
 
 export function StatsPage({ snapshot }: { snapshot: StatsSnapshot | null }) {
