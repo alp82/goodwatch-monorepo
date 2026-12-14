@@ -57,7 +57,7 @@ STATIC_ROUTES = [
     "/", "/movies", "/movies/top", "/shows", "/shows/top", "/people", "/awards", "/discover",
     "/map", "/hot", "/how-it-works",
     "/about", "/stats", "/streaming-changes", "/disclaimer", "/privacy", "/support", "/use-with-ai",
-    "/discord"
+    "/discord", "/yepwatch"
 ]
 
 

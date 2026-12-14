@@ -11,6 +11,7 @@ export { Kicker } from "~/ui/eyebrow"
 
 /** An amber text link with an arrow; links that leave the site open in a new tab. */
 export function MoreLink({
+	onClick,
 	to,
 	children,
 	className = "",
@@ -18,14 +19,15 @@ export function MoreLink({
 	to: string
 	children: ReactNode
 	className?: string
+	onClick?: () => void
 }) {
 	const cls = `inline-flex w-fit items-center gap-1 font-semibold text-amber-500 transition hover:text-amber-400 ${className}`
 	return to.startsWith("http") ? (
-		<a href={to} className={cls} target="_blank" rel="noreferrer">
+		<a href={to} className={cls} onClick={onClick} target="_blank" rel="noreferrer">
 			{children} <span aria-hidden="true">→</span>
 		</a>
 	) : (
-		<Link to={to} prefetch="intent" className={cls}>
+		<Link to={to} prefetch="intent" className={cls} onClick={onClick}>
 			{children} <span aria-hidden="true">→</span>
 		</Link>
 	)

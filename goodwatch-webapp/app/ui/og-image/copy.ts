@@ -180,6 +180,11 @@ export const STATIC_PAGE_COPY: Record<string, PageCopy> = {
 		title: "GoodWatch in Discord",
 		subtitle: "Pick what to watch, right in the chat.",
 	},
+	"/yepwatch": {
+		tag: "YepWatch",
+		title: "Find a movie you all want to watch.",
+		subtitle: "Vote in private and see what everyone likes.",
+	},
 	"/support": {
 		tag: "Support",
 		title: "How can we help?",

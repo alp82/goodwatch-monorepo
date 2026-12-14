@@ -134,6 +134,7 @@ STATIC_ROUTE_FILES = {
     "/about": "about.tsx", "/stats": "stats.tsx", "/streaming-changes": "streaming-changes.tsx",
     "/disclaimer": "disclaimer.tsx", "/privacy": "privacy.tsx",
     "/support": "support.tsx", "/use-with-ai": "use-with-ai.tsx", "/discord": "discord._index.tsx",
+    "/yepwatch": "yepwatch.tsx",
 }
 ROUTES_DIR = "goodwatch-webapp/app/routes/"
 

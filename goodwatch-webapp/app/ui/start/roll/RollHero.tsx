@@ -2,6 +2,9 @@
 // fixed height, so nothing under it moves when the roll changes), the dice, and for a guest the intro's button on the
 // sofa. Stacked (a phone), a strip of room follows that shows the sofa; on a wide screen the card stands over the
 // window and the sofa shows in the band under it.
+import { UserGroupIcon } from "@heroicons/react/24/solid"
+import { Link } from "@remix-run/react"
+import { captureProductEvent } from "~/telemetry/product-analytics"
 import { type ReactNode, type RefObject, useMemo } from "react"
 import type { Roll } from "~/domain/start-roll/roll"
 import { Kicker } from "~/ui/eyebrow"
@@ -126,6 +129,15 @@ export function RollHero({
 				<div aria-hidden className="roll-gap" />
 			</div>
 			<div aria-hidden className="roll-band" />
+			<Link
+				to="/yepwatch"
+				data-start-obstacle=""
+				onClick={() => captureProductEvent("yepwatch guide clicked")}
+				className="pointer-events-auto mx-auto mb-2 flex w-fit shrink-0 items-center gap-2 rounded-full bg-gray-950/85 px-3 py-2 text-sm leading-5 sm:px-4 font-bold ring-1 ring-white/20 hover:ring-amber-400"
+			>
+				<UserGroupIcon className="size-5 text-amber-400" />
+				Watching together? <span className="text-amber-300">Try YepWatch →</span>
+			</Link>
 		</div>
 	)
 }

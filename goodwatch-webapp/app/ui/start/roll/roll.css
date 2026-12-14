@@ -97,7 +97,7 @@
 		--roll-barh: 36px;
 		--roll-strip: 50px;
 		--roll-eyebrow: 28px;
-		--roll-gap: clamp(60px, calc(100svh - 712px), 190px);
+		--roll-gap: clamp(var(--roll-gap-least, 60px), calc(100svh - 712px), 190px);
 		--roll-tags: 84px;
 		--roll-go: 12px;
 		--roll-dice: 60px;
@@ -153,6 +153,9 @@
 
 .start-stage.roll-stage[data-start-guest] {
 	--roll-strip: 12px;
+	/* Keep both the intro and the YepWatch link in reach above the results. */
+	--roll-gap-least: 80px;
+	--roll-guide: 44px; /* The 36px link and its bottom margin. */
 	/* The stage cuts the painting off at its foot but is never a scroller of its own: with the taste band right under
 	   the results, a poster that takes the focus (its room over the dock is a scroll margin) would otherwise move
 	   the stage's inside up instead of the page. */
@@ -166,8 +169,11 @@
 		--roll-rows: 1;
 		--roll-resh: calc(var(--roll-ph) * var(--roll-rows) + var(--roll-gy) * (var(--roll-rows) - 1));
 		--roll-gap: clamp(
-			var(--roll-gap-least, 14px),
-			calc(100svh - 4rem - 172px - var(--roll-gap-top) - var(--roll-barh) - var(--roll-resh)),
+			var(--roll-gap-least),
+			calc(
+				100svh - 4rem - var(--roll-guide) - 172px - var(--roll-gap-top) - var(--roll-barh) -
+					var(--roll-resh)
+			),
 			320px
 		);
 	}
@@ -196,7 +202,7 @@
 @media (max-width: 639.98px) and (max-height: 780px) {
 	.start-stage.roll-stage[data-start-guest] {
 		/* The strip of room always holds the "How it works" button (its words beside it here). */
-		--roll-gap-least: 46px;
+		--roll-gap-least: 52px;
 		--roll-strip: 6px;
 		--roll-eyebrow: 22px;
 		--roll-tags: 64px;
@@ -216,7 +222,7 @@
 		--roll-card-top: calc(var(--roll-strip) + 2px);
 		--roll-cardh: calc(var(--roll-eyebrow) + var(--roll-tags) + 12px + var(--roll-dice));
 		/* The clear strip between the dice and the prompt; a taller screen gives the sofa a little more. */
-		--roll-band: clamp(108px, calc(108px + (var(--roll-v) - 836px) * 0.3), 176px);
+		--roll-band: clamp(124px, calc(108px + (var(--roll-v) - 836px) * 0.3), 176px);
 		/* The sofa's body (from 53.4% to 65.6% of the painting's height) stands in that strip: its back a little
 		   behind the dice's foot, its feet at the prompt's top edge. */
 		--roll-ih: min(calc((var(--roll-band) + 16px) / 0.122), calc(92cqw * var(--start-hw)));
@@ -2141,13 +2147,23 @@ body:has(.roll-page[data-start-guest]) footer {
 		0 1px 10px rgb(3 7 18 / 0.95);
 }
 
+/* Keep the intro's extended touch target above the YepWatch link on the sofa. */
+@media (min-width: 1024px) {
+	.start-stage.roll-stage[data-start-guest] .roll-intro-box {
+		top: min(
+			calc(var(--start-img-top) + var(--roll-ih) * var(--start-sby)),
+			calc(var(--roll-top) - var(--roll-barh) - var(--roll-guide) - 40px)
+		);
+	}
+}
+
 /* Stacked, the button never stands on the dice or on the results' prompt: where the screen is too short for the
    sofa's back to show between them, it stands where the strip of room left allows, nearest to the sofa.
    `--roll-intro-half` is half the button's height and a little air. */
 
 @media (max-width: 1023.98px) {
 	.start-stage.roll-stage[data-start-guest] .roll-intro-box {
-		--roll-intro-half: 34px;
+		--roll-intro-half: 39px;
 		top: clamp(
 			calc(var(--roll-gap-top) + var(--roll-intro-half)),
 			calc(var(--start-img-top) + var(--roll-ih) * var(--start-sby)),
@@ -2160,7 +2176,7 @@ body:has(.roll-page[data-start-guest]) footer {
 
 @media (max-width: 639.98px) and (max-height: 780px) {
 	.start-stage.roll-stage[data-start-guest] .roll-intro-box {
-		--roll-intro-half: 21px;
+		--roll-intro-half: 26px;
 	}
 	.roll-intro {
 		flex-direction: row;

@@ -24,6 +24,8 @@ export const PRODUCT_EVENTS = [
 	"discovery results shown",
 	"discovery filters changed",
 	"title opened",
+	"yepwatch guide clicked",
+	"yepwatch link clicked",
 	"availability checked",
 	"streaming service clicked",
 	"tracking action applied",

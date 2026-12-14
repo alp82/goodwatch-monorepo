@@ -293,3 +293,13 @@ test("Community this week links to Community, the profile and the title, and dis
 	)
 	assert.match(rendered.activity, /Scored 8/)
 })
+
+test("every guest and member roll offers one YepWatch guide link", () => {
+	for (const [name, html] of everyPage) {
+		assert.deepEqual(
+			links(stage(html)).filter((href) => href === "/yepwatch"),
+			["/yepwatch"],
+			name,
+		)
+	}
+})
