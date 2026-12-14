@@ -252,8 +252,12 @@ export const repo = {
 		return Number(result?.rowcount ?? 0) > 0
 	},
 
-	/** A review was deleted: the chips it held end with it, read by key. Nobody inherits them. */
+	/**
+	 * A review was deleted: the chips it held end with it. Nobody inherits them. An UPDATE by query sees refreshed
+	 * rows only, so a claim made a moment ago is refreshed first (deleting a review is rare).
+	 */
 	async endFirsts(userId: string, mediaType: MediaType, tmdbId: number, at: number) {
+		await execute("REFRESH TABLE doc.talk_first_review", [])
 		await execute(
 			"UPDATE doc.talk_first_review SET ended_at = ? WHERE ((scope = 'title' AND subject = ?) OR (scope = 'member' AND subject = ?)) AND user_id = ? AND media_type = ? AND tmdb_id = ? AND ended_at IS NULL",
 			args([new Date(at), `${mediaType}:${tmdbId}`, userId, userId, mediaType, tmdbId]),

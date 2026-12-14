@@ -175,11 +175,12 @@ test("a missing chip table or a Crate hiccup never breaks Talk: the review goes 
 	}
 })
 
-test("a title's stream reads no chips, rather than failing, when the chip table can't be read", async () => {
+/** The real repo over a scripted Crate: `crate` is the module's source. */
+async function repoOver(crate: string) {
 	const { build } = await import("esbuild")
 	const result = await build({
 		stdin: {
-			contents: `export { repo } from "./app/server/talk/repo.server"`,
+			contents: `export { repo } from "./app/server/talk/repo.server"; export * as crate from "~/utils/crate"`,
 			resolveDir: process.cwd(),
 		},
 		bundle: true,
@@ -188,7 +189,7 @@ test("a title's stream reads no chips, rather than failing, when the chip table 
 		write: false,
 		plugins: [
 			{
-				name: "crate-down",
+				name: "crate-stub",
 				setup(builder) {
 					builder.onResolve(
 						{ filter: /^~\/(utils\/crate|server\/userData\.server)$/ },
@@ -198,19 +199,22 @@ test("a title's stream reads no chips, rather than failing, when the chip table 
 						}),
 					)
 					builder.onLoad({ filter: /.*/, namespace: "stub" }, ({ path }) => ({
-						contents: path.endsWith("crate")
-							? `const down = async () => { throw new Error("TableUnknownException: doc.talk_first_review") }
-export const query = down
-export const execute = down`
-							: "export const resetUserDataCache = () => {}",
+						contents: path.endsWith("crate") ? crate : "export const resetUserDataCache = () => {}",
 					}))
 				},
 			},
 		],
 	})
-	const { repo } = (await import(
+	return (await import(
 		`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`
-	)) as typeof import("./repo.server.ts")
+	)) as { repo: typeof import("./repo.server.ts").repo; crate: { sql: string[] } }
+}
+
+test("a title's stream reads no chips, rather than failing, when the chip table can't be read", async () => {
+	const { repo } =
+		await repoOver(`const down = async () => { throw new Error("TableUnknownException: doc.talk_first_review") }
+export const query = down
+export const execute = down`)
 	const warn = console.warn
 	console.warn = () => {}
 	try {
@@ -218,4 +222,15 @@ export const execute = down`
 	} finally {
 		console.warn = warn
 	}
+})
+
+test("ending a review's chips sees a claim made a moment ago (Crate updates by query see refreshed rows only)", async () => {
+	const { repo, crate } = await repoOver(`export const sql = []
+export const query = async (s) => { sql.push(s); return [] }
+export const execute = async (s) => { sql.push(s); return { rowcount: 1 } }`)
+	await repo.endFirsts("me", "movie", 438631, Date.now())
+	const refresh = crate.sql.findIndex((s) => /REFRESH TABLE doc\.talk_first_review/.test(s))
+	const update = crate.sql.findIndex((s) => /UPDATE doc\.talk_first_review/.test(s))
+	assert.ok(update >= 0)
+	assert.ok(refresh >= 0 && refresh < update, "REFRESH before the UPDATE")
 })
