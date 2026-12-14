@@ -90,4 +90,5 @@ export function scheduleWeekly(env: Record<string, string | undefined>, tick: ()
 	}
 	let timer = schedule()
 	onShutdown("Weekly email", () => clearTimeout(timer))
+	console.info("Weekly email scheduler started")
 }

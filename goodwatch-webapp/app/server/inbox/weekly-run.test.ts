@@ -105,6 +105,7 @@ test("Weekly requires the exact public host in either Coolify list", () => {
 test("only production schedules a check, never immediately on startup", (t) => {
 	t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.parse("2026-12-16T13:07Z") })
 	const prod = { ...production, COOLIFY_URL: hosts, COOLIFY_FQDN: origins }
+	const started = t.mock.method(console, "info", () => {})
 	let checks = 0
 	const tick = async () => {
 		checks++
@@ -122,6 +123,10 @@ test("only production schedules a check, never immediately on startup", (t) => {
 		scheduleWeekly({ ...prod, ...override }, tick)
 	}
 	scheduleWeekly(prod, tick)
+	assert.deepEqual(
+		started.mock.calls.map((call) => call.arguments),
+		[["Weekly email scheduler started"]],
+	)
 	t.mock.timers.tick(8 * 60000 - 1)
 	assert.equal(checks, 0)
 	t.mock.timers.tick(1)
