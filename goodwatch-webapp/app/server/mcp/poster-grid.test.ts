@@ -4,11 +4,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 import { createMcpHandler } from "@modelcontextprotocol/server"
-import {
-	MCP_APP_MIME_TYPE,
-	POSTER_GRID_URI,
-	posterGridHtml,
-} from "./poster-grid.server.ts"
+import { MCP_APP_MIME_TYPE, POSTER_GRID_URI, posterGridHtml } from "./poster-grid.server.ts"
 import { posterView, safePageUrl, safePosterUrl } from "./poster-grid/cards.ts"
 import { POSTER_GRID_SOURCE_HASH } from "./poster-grid/html.generated.ts"
 import { enrichTitleResults } from "./title-results.server.ts"
@@ -64,8 +60,7 @@ const server = () =>
 		origin,
 		false,
 		async () => ({ items, ranked: true, next_cursor: null }),
-		(userId, data, options) =>
-			enrichTitleResults(userId, data, { ...options, sources }),
+		(userId, data, options) => enrichTitleResults(userId, data, { ...options, sources }),
 	)
 
 const call = async (
@@ -102,9 +97,7 @@ const call = async (
 			}),
 		)
 		const text = await response.text()
-		return JSON.parse(
-			text.startsWith("event:") ? text.split("data: ")[1].split("\n")[0] : text,
-		)
+		return JSON.parse(text.startsWith("event:") ? text.split("data: ")[1].split("\n")[0] : text)
 	} finally {
 		await handler.close()
 	}
@@ -125,9 +118,7 @@ test("Search, My library and Watch next point at the versioned poster grid; othe
 		"get_person",
 		"get_list",
 	])
-	for (const tool of tools.filter(
-		(t: { _meta?: { ui?: unknown } }) => t._meta?.ui,
-	))
+	for (const tool of tools.filter((t: { _meta?: { ui?: unknown } }) => t._meta?.ui))
 		assert.deepEqual(tool._meta, {
 			securitySchemes: [{ type: "oauth2", scopes: ["mcp:read"] }],
 			ui: { resourceUri: POSTER_GRID_URI },
@@ -138,16 +129,14 @@ test("Search, My library and Watch next point at the versioned poster grid; othe
 
 test("The poster grid resource is listed and read as an MCP App with a tight CSP", async () => {
 	const { resources } = (await call("resources/list", {})).result
-	const listed = resources.find(
-		(entry: { uri: string }) => entry.uri === POSTER_GRID_URI,
-	)
+	const listed = resources.find((entry: { uri: string }) => entry.uri === POSTER_GRID_URI)
 	assert.equal(listed.mimeType, MCP_APP_MIME_TYPE)
 	const read = (await call("resources/read", { uri: POSTER_GRID_URI })).result
 	const [content] = read.contents
 	assert.equal(content.uri, POSTER_GRID_URI)
 	assert.equal(content.mimeType, "text/html;profile=mcp-app")
-	assert.equal(Object.hasOwn(content._meta.ui, "domain"), false)
-	assert.equal(Object.hasOwn(listed._meta.ui, "domain"), false)
+	assert.equal("domain" in content._meta.ui, false)
+	assert.equal("domain" in listed._meta.ui, false)
 	assert.equal(content._meta["openai/widgetDomain"], "https://goodwatch.app")
 	assert.deepEqual(content._meta.ui.csp, {
 		resourceDomains: [
@@ -173,14 +162,8 @@ test("The poster grid resource is listed and read as an MCP App with a tight CSP
 	assert.doesNotMatch(html, /<script[^>]+src=/i)
 	assert.doesNotMatch(html, /<link[^>]+stylesheet/i)
 	assert.doesNotMatch(html, /<iframe/i)
-	assert.doesNotMatch(
-		html,
-		/innerHTML|outerHTML|insertAdjacentHTML|document\.write/,
-	)
-	assert.ok(
-		Buffer.byteLength(html) < 30_000,
-		`${Buffer.byteLength(html)} bytes`,
-	)
+	assert.doesNotMatch(html, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/)
+	assert.ok(Buffer.byteLength(html) < 30_000, `${Buffer.byteLength(html)} bytes`)
 })
 
 test("Poster tools add a nullable poster_url; the answer is the same with and without UI support", async () => {
@@ -235,11 +218,7 @@ test("Poster tools add a nullable poster_url; the answer is the same with and wi
 })
 
 test("Tools without the grid don't get poster_url", async () => {
-	const data = await enrichTitleResults(
-		"member-A",
-		{ title: items[0] },
-		{ sources },
-	)
+	const data = await enrichTitleResults("member-A", { title: items[0] }, { sources })
 	assert.equal("poster_url" in (data.title as object), false)
 	assert.equal("backdrop_url" in (data.title as object), false)
 	const pick = await enrichTitleResults(
@@ -254,10 +233,7 @@ test("Tools without the grid don't get poster_url", async () => {
 })
 
 test("The grid keeps GoodWatch links and TMDB posters only", () => {
-	assert.equal(
-		safePageUrl(`${origin}/movie/603`, origin),
-		`${origin}/movie/603`,
-	)
+	assert.equal(safePageUrl(`${origin}/movie/603`, origin), `${origin}/movie/603`)
 	for (const bad of [
 		"javascript:alert(1)",
 		"http://goodwatch.app/movie/603",
@@ -280,8 +256,7 @@ test("The grid keeps GoodWatch links and TMDB posters only", () => {
 })
 
 test("The card view covers search, library, Watch next, errors and empty answers", () => {
-	const backdrop =
-		"https://image.tmdb.org/t/p/w780/ncEsesgOJDNrTUED89hYbA117wo.jpg"
+	const backdrop = "https://image.tmdb.org/t/p/w780/ncEsesgOJDNrTUED89hYbA117wo.jpg"
 	const search = posterView(
 		{
 			items: [
@@ -410,17 +385,31 @@ test("The card view covers search, library, Watch next, errors and empty answers
 	assert.equal(fallback.eyebrow, "A pick for you")
 	assert.equal(fallback.watch?.label, "Where to watch")
 	assert.equal(fallback.watch?.logo, null)
+	assert.equal(posterView({ pick: null }, origin).message, "There is nothing to pick right now.")
 	assert.equal(
-		posterView({ pick: null }, origin).message,
-		"There is nothing to pick right now.",
-	)
-	assert.equal(
-		posterView({ status: "quota_exceeded", message: "Used up." }, origin)
-			.message,
+		posterView({ status: "quota_exceeded", message: "Used up.", items: [] }, origin).message,
 		"Used up.",
 	)
 	assert.equal(posterView(null, origin).layout, "message")
-	assert.equal(posterView({ items: [] }, origin).message, "No titles to show.")
+})
+
+test("Empty lists leave the answer to chat, without a headline or placeholder", () => {
+	for (const [result, args] of [
+		[{ items: [], sort: "match" }, { filter: "unrated" }],
+		[{ items: [], sort: "match" }, { filter: "want_to_see" }],
+		[{ items: [], list_id: "one", name: "Favorites" }, {}],
+		[{ items: [{ list_id: "one", name: "Favorites" }] }, {}],
+		[{ items: [] }, { query: "missing" }],
+		[{ items: [{ ...items[0], url: "javascript:alert(1)" }] }, {}],
+		[{ items: [{ person_id: 1 }], status: "seen" }, {}],
+	] as const) {
+		const view = posterView(result, origin, args)
+		assert.equal(view.layout, "empty")
+		assert.equal(view.eyebrow, "")
+		assert.equal(view.message, null)
+	}
+	const person = { person_id: 1, name: "Actor", url: origin + "/person/1" }
+	assert.equal(posterView({ person, items: [] }, origin).layout, "grid")
 })
 
 test("The generated widget matches its sources (run node scripts/build-mcp-poster-grid.mjs)", async () => {
@@ -508,20 +497,11 @@ test("The MCP rpc log names the member id, methods and UI support, never argumen
 		"MCP rpc: user=user_123 method=tools/call tool=search_titles protocol=2025-06-18",
 	)
 	assert.equal(
-		describeRpc(
-			{ method: "tools/call", params: { name: "member-A" } },
-			tools,
-			null,
-			"user_123",
-		),
+		describeRpc({ method: "tools/call", params: { name: "member-A" } }, tools, null, "user_123"),
 		"MCP rpc: user=user_123 method=tools/call tool=other protocol=-",
 	)
 	assert.equal(
-		describeRpc(
-			{ method: "resources/read", params: { uri: POSTER_GRID_URI } },
-			tools,
-			null,
-		),
+		describeRpc({ method: "resources/read", params: { uri: POSTER_GRID_URI } }, tools, null),
 		`MCP rpc: user=- method=resources/read uri=${POSTER_GRID_URI} protocol=-`,
 	)
 	assert.equal(
@@ -565,8 +545,7 @@ test("The other card tools get their own eyebrow, and people get person cards", 
 		"More like Dark",
 	)
 	assert.equal(
-		posterView({ list_id: "l1", name: "Comfort", items: [row] }, origin)
-			.eyebrow,
+		posterView({ list_id: "l1", name: "Comfort", items: [row] }, origin).eyebrow,
 		"On your list “Comfort”",
 	)
 	assert.equal(
@@ -579,20 +558,15 @@ test("The other card tools get their own eyebrow, and people get person cards", 
 		url: `${origin}/person/137427-denis-villeneuve`,
 		link: `[Denis Villeneuve](${origin}/person/137427-denis-villeneuve)`,
 		known_for_department: "Directing",
-		profile_url:
-			"https://image.tmdb.org/t/p/w185/zdDx9Xs93UIrJFWYApYR28J8M6b.jpg",
-		backdrop_url:
-			"https://image.tmdb.org/t/p/w780/jYEW5xZkZk2WTrdbMGAPFuBqbDc.jpg",
+		profile_url: "https://image.tmdb.org/t/p/w185/zdDx9Xs93UIrJFWYApYR28J8M6b.jpg",
+		backdrop_url: "https://image.tmdb.org/t/p/w780/jYEW5xZkZk2WTrdbMGAPFuBqbDc.jpg",
 		known_for: [
 			{ name: "Dune", year: 2021, url: `${origin}/movie/438631-dune` },
 			{ name: "Arrival", year: 2016, url: `${origin}/movie/329865-arrival` },
 			{ name: "Third", year: 2010, url: `${origin}/movie/1-third` },
 		],
 	}
-	const filmography = posterView(
-		{ person: villeneuve, items: [row], sort: "for_you" },
-		origin,
-	)
+	const filmography = posterView({ person: villeneuve, items: [row], sort: "for_you" }, origin)
 	assert.equal(filmography.layout, "grid")
 	assert.equal(filmography.eyebrow, "Filmography")
 	assert.deepEqual(filmography.person, {

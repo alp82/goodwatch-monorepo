@@ -49,7 +49,7 @@ export interface PosterView {
 	 * "pick" is Watch next's single card; "grid" is a banner (the first title, or the person of a filmography) and a
 	 * row of posters; "people" is a banner for the first person and a row of the others.
 	 */
-	layout: "pick" | "grid" | "people" | "message"
+	layout: "pick" | "grid" | "people" | "message" | "empty"
 	/** The line above the first title, such as "Next episode · S3 E7" or "Best match on your Wishlist". */
 	eyebrow: string
 	/** The episode name after the eyebrow; narrow cards leave it out. */
@@ -68,13 +68,7 @@ export const TVDB_IMAGE_ORIGIN = "https://artworks.thetvdb.com"
 const IMAGE_PATH =
 	/^\/t\/p\/(w45|w92|w154|w185|w300|w342|w500|w780|w1280|h632)\/[A-Za-z0-9_-]{1,80}\.(?:jpg|jpeg|png|webp|svg)$/
 // The statuses a successful tool answer can carry; any other status string is an error answer.
-const OK_STATUSES = new Set([
-	"not_started",
-	"watching",
-	"on_hold",
-	"dropped",
-	"seen",
-])
+const OK_STATUSES = new Set(["not_started", "watching", "on_hold", "dropped", "seen"])
 const MAX_CARDS = 60
 const SORTS: Record<string, string> = {
 	match: "Best match",
@@ -99,10 +93,7 @@ const record = (value: unknown): Record<string, unknown> | null =>
 const text = (value: unknown, max = 200): string | null =>
 	typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null
 const int = (value: unknown, min: number, max: number): number | null =>
-	typeof value === "number" &&
-	Number.isInteger(value) &&
-	value >= min &&
-	value <= max
+	typeof value === "number" && Number.isInteger(value) && value >= min && value <= max
 		? value
 		: null
 
@@ -118,10 +109,7 @@ export function safePageUrl(value: unknown, origin: string): string | null {
 }
 
 /** A TMDB image file, or null. `sizes` limits the size steps. */
-export function safeImageUrl(
-	value: unknown,
-	sizes?: readonly string[],
-): string | null {
+export function safeImageUrl(value: unknown, sizes?: readonly string[]): string | null {
 	if (typeof value !== "string") return null
 	try {
 		const url = new URL(value)
@@ -168,9 +156,7 @@ export function safeExternalUrl(value: unknown): string | null {
 	if (typeof value !== "string") return null
 	try {
 		const url = new URL(value)
-		return ["https:", "http:"].includes(url.protocol) && !url.username
-			? url.href
-			: null
+		return ["https:", "http:"].includes(url.protocol) && !url.username ? url.href : null
 	} catch {
 		return null
 	}
@@ -182,8 +168,7 @@ const resized = (url: string | null, from: string, to: string) =>
 function card(value: unknown, origin: string): PosterCard | null {
 	const row = record(value)
 	// Titles only: a people search (get_person without an ID) lists people, which have no poster card.
-	if (!row || typeof row.id !== "string" || !/^(movie|show):\d+$/.test(row.id))
-		return null
+	if (!row || typeof row.id !== "string" || !/^(movie|show):\d+$/.test(row.id)) return null
 	const name = text(row.name)
 	const url = safePageUrl(row.url, origin)
 	if (!name || !url) return null
@@ -192,10 +177,7 @@ function card(value: unknown, origin: string): PosterCard | null {
 	return {
 		name,
 		year: int(row.year, 1800, 2200),
-		kind:
-			typeof row.id === "string" && row.id.startsWith("show:")
-				? "Show"
-				: "Movie",
+		kind: typeof row.id === "string" && row.id.startsWith("show:") ? "Show" : "Movie",
 		url,
 		poster,
 		poster2x: resized(poster, "w185", "w342"),
@@ -245,15 +227,11 @@ function watchOffer(title: Record<string, unknown> | null): WatchOffer | null {
 		.filter((offer): offer is Record<string, unknown> =>
 			Boolean(offer && safeExternalUrl(offer.url)),
 		)
-	const offer =
-		usable.find((item) => item.link_kind === "provider") ?? usable[0]
+	const offer = usable.find((item) => item.link_kind === "provider") ?? usable[0]
 	if (!offer) return null
 	const name = text(offer.name, 40)
 	return {
-		label:
-			offer.link_kind === "provider" && name
-				? `Watch on ${name}`
-				: "Where to watch",
+		label: offer.link_kind === "provider" && name ? `Watch on ${name}` : "Where to watch",
 		url: safeExternalUrl(offer.url) as string,
 		logo: safeImageUrl(offer.logo_url, ["w45", "w92", "w154"]),
 	}
@@ -302,9 +280,7 @@ export function posterView(
 		return {
 			...base,
 			layout: "pick",
-			eyebrow: code
-				? `Next episode · ${code}`
-				: (REASONS[String(pick.reason)] ?? "Watch next"),
+			eyebrow: code ? `Next episode · ${code}` : (REASONS[String(pick.reason)] ?? "Watch next"),
 			eyebrowDetail: code ? text(episode?.name, 120) : null,
 			cards: [{ ...one, match: one.match ?? int(pick.match, 0, 100) }],
 			watch: watchOffer(title),
@@ -312,6 +288,7 @@ export function posterView(
 		}
 	}
 	const items = Array.isArray(data.items) ? data.items : []
+	const empty: PosterView = { ...base, layout: "empty", eyebrow: "", message: null }
 	const query = text(args.query, 60)
 	// search_people: people, not titles.
 	if (items.some((item) => record(item)?.person_id !== undefined)) {
@@ -319,12 +296,13 @@ export function posterView(
 			.slice(0, MAX_CARDS)
 			.map((item) => personCard(item, origin))
 			.filter((item): item is PersonCard => item !== null)
+		if (!people.length) return empty
 		return {
 			...base,
-			layout: people.length ? "people" : "message",
+			layout: "people",
 			eyebrow: query ? `Top result for “${query}”` : "People",
 			people,
-			message: people.length ? null : "No people to show.",
+			message: null,
 		}
 	}
 	const cards = items
@@ -342,6 +320,15 @@ export function posterView(
 			person,
 			message: null,
 		}
+	if (!cards.length) {
+		if (Array.isArray(data.items)) return empty
+		return {
+			...base,
+			layout: "message",
+			eyebrow: "GoodWatch",
+			message: "GoodWatch could not answer this.",
+		}
+	}
 	const source = text(record(data.source)?.name, 80)
 	const list = text(data.name, 80)
 	const eyebrow = source
@@ -359,9 +346,9 @@ export function posterView(
 						: "Top result"
 	return {
 		...base,
-		layout: cards.length ? "grid" : "message",
+		layout: "grid",
 		eyebrow,
 		cards,
-		message: cards.length ? null : "No titles to show.",
+		message: null,
 	}
 }

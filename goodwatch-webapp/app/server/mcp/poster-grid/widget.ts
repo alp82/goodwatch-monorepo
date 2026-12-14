@@ -27,8 +27,7 @@ interface OpenAiGlobals {
 	theme?: string
 	openExternal?: (options: { href: string }) => void
 }
-const openai = () =>
-	(window as unknown as { openai?: OpenAiGlobals }).openai ?? null
+const openai = () => (window as unknown as { openai?: OpenAiGlobals }).openai ?? null
 
 const root = document.getElementById("gw") as HTMLElement
 let args: Record<string, unknown> = {}
@@ -44,8 +43,7 @@ const pending = new Map<
 		reject: (error: Error) => void
 	}
 >()
-const post = (message: Message) =>
-	window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*")
+const post = (message: Message) => window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*")
 function request(method: string, params: Record<string, unknown>) {
 	const id = nextId++
 	post({ id, method, params })
@@ -56,8 +54,7 @@ function request(method: string, params: Record<string, unknown>) {
 		}, 10_000)
 	})
 }
-const notify = (method: string, params: Record<string, unknown> = {}) =>
-	post({ method, params })
+const notify = (method: string, params: Record<string, unknown> = {}) => post({ method, params })
 
 function show(result: unknown) {
 	lastResult = result
@@ -72,8 +69,7 @@ window.addEventListener("message", (event) => {
 		const waiting = pending.get(message.id)
 		if (!waiting) return
 		pending.delete(message.id)
-		if (message.error)
-			waiting.reject(new Error(message.error.message ?? "Request failed"))
+		if (message.error) waiting.reject(new Error(message.error.message ?? "Request failed"))
 		else waiting.resolve(message.result ?? {})
 		return
 	}
@@ -114,15 +110,9 @@ function applyContext(context: Record<string, unknown> | undefined) {
 		document.documentElement.dataset.theme = theme
 		document.documentElement.style.colorScheme = theme
 	}
-	const styles = context?.styles as
-		| { variables?: Record<string, unknown> }
-		| undefined
+	const styles = context?.styles as { variables?: Record<string, unknown> } | undefined
 	for (const [name, value] of Object.entries(styles?.variables ?? {}))
-		if (
-			/^--[a-z0-9-]{1,60}$/.test(name) &&
-			typeof value === "string" &&
-			value.length < 300
-		)
+		if (/^--[a-z0-9-]{1,60}$/.test(name) && typeof value === "string" && value.length < 300)
 			document.documentElement.style.setProperty(name, value)
 }
 
@@ -240,18 +230,9 @@ function poster(card: PosterCard, className: string, eager: boolean) {
 	return box
 }
 const portrait = (person: PersonCard, className: string, eager: boolean) =>
-	frame(
-		person.profile,
-		person.profile2x,
-		person.name,
-		`${className} face`,
-		eager,
-	)
+	frame(person.profile, person.profile2x, person.name, `${className} face`, eager)
 
-function backdrop(source: {
-	backdrop: string | null
-	backdrop2x: string | null
-}) {
+function backdrop(source: { backdrop: string | null; backdrop2x: string | null }) {
 	if (!source.backdrop) return null
 	const img = image(source.backdrop, source.backdrop2x, true)
 	img.className = "bd"
@@ -264,11 +245,7 @@ function logo(pageUrl: string | null) {
 	const mark = pageUrl ? link(pageUrl, "mark") : element("span", "mark")
 	mark.setAttribute("aria-label", pageUrl ? "See it on GoodWatch" : "GoodWatch")
 	if (pageUrl) mark.title = "See it on GoodWatch"
-	mark.append(
-		gEmblem(),
-		element("span", "ood", "ood"),
-		element("span", "w", "Watch"),
-	)
+	mark.append(gEmblem(), element("span", "ood", "ood"), element("span", "w", "Watch"))
 	return mark
 }
 
@@ -285,10 +262,7 @@ const facts = (card: PosterCard) =>
 		.filter(Boolean)
 		.join(" · ")
 const personFacts = (person: PersonCard) =>
-	[
-		person.department,
-		person.knownFor.length ? `Known for ${person.knownFor.join(", ")}` : null,
-	]
+	[person.department, person.knownFor.length ? `Known for ${person.knownFor.join(", ")}` : null]
 		.filter(Boolean)
 		.join(" · ")
 
@@ -317,8 +291,7 @@ function pickCard(view: PosterView) {
 	posterLink.append(poster(card, "", true))
 	const body = element("div", "tx")
 	const eyebrow = element("p", "eyebrow", view.eyebrow)
-	if (view.eyebrowDetail)
-		eyebrow.append(element("span", "detail", ` · ${view.eyebrowDetail}`))
+	if (view.eyebrowDetail) eyebrow.append(element("span", "detail", ` · ${view.eyebrowDetail}`))
 	const title = link(card.url, "title")
 	title.append(element("h2", "display", card.name))
 	body.append(eyebrow, title)
@@ -353,10 +326,7 @@ function banner(
 	opts.image.classList.add("pf")
 	featLink.append(opts.image)
 	const body = element("span", "tx")
-	body.append(
-		element("span", "eyebrow", view.eyebrow),
-		element("span", "display name", opts.name),
-	)
+	body.append(element("span", "eyebrow", view.eyebrow), element("span", "display name", opts.name))
 	if (opts.facts) body.append(element("span", "meta", opts.facts))
 	featLink.append(body)
 	feat.append(featLink, logo(view.pageUrl))
@@ -438,8 +408,7 @@ function gridCards(view: PosterView) {
 			}),
 		)
 	const titles = person ? view.cards : rest
-	if (titles.length || view.pageUrl)
-		article.append(row(titles.map(titleItem), view.pageUrl))
+	if (titles.length || view.pageUrl) article.append(row(titles.map(titleItem), view.pageUrl))
 	return article
 }
 
@@ -455,8 +424,7 @@ function peopleCards(view: PosterView) {
 			facts: personFacts(first),
 		}),
 	)
-	if (rest.length || view.pageUrl)
-		article.append(row(rest.map(personItem), view.pageUrl))
+	if (rest.length || view.pageUrl) article.append(row(rest.map(personItem), view.pageUrl))
 	return article
 }
 
@@ -488,6 +456,12 @@ function showMessage(text: string) {
 }
 
 function render(view: PosterView) {
+	root.dataset.state = "ready"
+	root.dataset.layout = view.layout
+	if (view.layout === "empty") {
+		root.replaceChildren()
+		return
+	}
 	root.replaceChildren(
 		view.layout === "pick"
 			? pickCard(view)
@@ -497,8 +471,6 @@ function render(view: PosterView) {
 					? peopleCards(view)
 					: messageCard(view),
 	)
-	root.dataset.state = "ready"
-	root.dataset.layout = view.layout
 }
 
 // --- Size reporting: the host sizes the frame to the content --------------------------------------------------------
@@ -533,8 +505,7 @@ async function start() {
 		if (host.toolInput) args = host.toolInput
 		if (host.toolOutput) show(host.toolOutput)
 		window.addEventListener("openai:set_globals", (event) => {
-			const globals = (event as CustomEvent<{ globals?: OpenAiGlobals }>).detail
-				?.globals
+			const globals = (event as CustomEvent<{ globals?: OpenAiGlobals }>).detail?.globals
 			if (globals?.theme) applyContext({ theme: globals.theme })
 			if (globals?.toolInput) args = globals.toolInput
 			if (globals?.toolOutput) show(globals.toolOutput)
@@ -550,9 +521,7 @@ async function start() {
 		notify("ui/notifications/initialized")
 	} catch {
 		if (!host && !lastResult)
-			showMessage(
-				"Posters could not load here. The title links in the answer still work.",
-			)
+			showMessage("Posters could not load here. The title links in the answer still work.")
 	}
 	const observer = new ResizeObserver(reportSize)
 	observer.observe(document.documentElement)
