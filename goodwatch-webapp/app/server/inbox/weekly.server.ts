@@ -25,7 +25,6 @@ import { unsubscribeHeaders, weeklyOffUrl } from "./weekly-off.ts"
 export const WEEKLY_SITE = "https://goodwatch.app"
 /** The account emails' sender (Q93). */
 const FROM = "GoodWatch <hello@goodwatch.app>"
-const MAILBOX = "hello@goodwatch.app"
 
 export type SentState = "claimed" | "sent" | "failed" | "empty"
 
@@ -192,7 +191,7 @@ const lineCount = (c: WeeklyContent) => c.arrivals.length + c.memberLines + c.ba
 
 function messageOf(to: string, week: RenderedWeek): WeeklyMessage {
 	const { subject, text, html } = week.email
-	return { to, subject, text, html, headers: unsubscribeHeaders(week.offUrl, MAILBOX) }
+	return { to, subject, text, html, headers: unsubscribeHeaders(week.offUrl) }
 }
 
 async function deliver(message: WeeklyMessage, deps: WeeklyDeps) {

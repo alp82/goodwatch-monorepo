@@ -29,10 +29,10 @@ export function weeklyOffUrl(origin: string, userId: string, secret: string) {
 	return url.toString()
 }
 
-/** One-click unsubscribe (RFC 8058) and a mailto for mail apps without it. */
-export function unsubscribeHeaders(offUrl: string, mailbox: string) {
+/** One-click unsubscribe (RFC 8058). */
+export function unsubscribeHeaders(offUrl: string) {
 	return {
-		"List-Unsubscribe": `<${offUrl}>, <mailto:${mailbox}?subject=${encodeURIComponent("Turn off the weekly email")}>`,
+		"List-Unsubscribe": `<${offUrl}>`,
 		"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
 	}
 }

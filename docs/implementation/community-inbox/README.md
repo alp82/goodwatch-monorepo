@@ -317,7 +317,7 @@ The Weekly email is designed and tried before any member can get it:
     in weeks when something happened. Every email has a link that turns it off."
 - **Off from the email**: a link to `/email/weekly-off?u=<id>&t=<token>` where the token is an HMAC of the member id
   and the purpose with the server's secret. The page has one button, **Turn off the weekly email**, so link scanners
-  that fetch the page don't switch it off. The email also carries `List-Unsubscribe` (that page's address and a mailto)
+  that fetch the page don't switch it off. The email also carries `List-Unsubscribe` (only that page's HTTPS URL)
   and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; a `POST` to the page with the token turns it off without the
   button (RFC 8058). This is the first unsubscribe in the app.
 

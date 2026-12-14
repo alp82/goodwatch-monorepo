@@ -93,7 +93,7 @@ test("the mail carries one-click List-Unsubscribe headers signed for that member
 	await sendWeek("owner", "2026-W51", d)
 	const [message] = sent
 	assert.equal(message.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
-	const url = /<(https:[^>]+)>/.exec(message.headers["List-Unsubscribe"])?.[1] as string
+	const url = /^<(https:[^>]+)>$/.exec(message.headers["List-Unsubscribe"])?.[1] as string
 	assert.equal(new URL(url).searchParams.get("u"), "owner")
 	assert.ok(message.html.includes(url.replace(/&/g, "&amp;")))
 	assert.equal(message.subject, "ana followed you")
