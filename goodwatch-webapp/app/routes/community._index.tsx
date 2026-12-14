@@ -67,10 +67,10 @@ export default function Activity() {
 		queryFn: ({ signal }) => get<WeekStats>("/api/community/week", signal),
 	})
 	const similar = useQuery({
-		queryKey: ["community", "suggestions", viewer],
+		queryKey: ["community", "suggestions", viewer, "activity"],
 		enabled: !!user,
 		gcTime: 0,
-		queryFn: ({ signal }) => get<SimilarTasteData>("/api/taste/similar", signal),
+		queryFn: ({ signal }) => get<SimilarTasteData>("/api/taste/similar?view=activity", signal),
 	})
 	const pages = activity.data?.pages
 	const first = pages?.[0]

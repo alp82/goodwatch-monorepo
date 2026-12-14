@@ -230,10 +230,9 @@ async function compute(userId: string, viewer: Taste) {
 	return { ids, ranked, unmatched, excluded }
 }
 
-export async function getSimilarTaste(userId: string) {
+async function ranking(userId: string) {
 	const viewer = await loadMemberTaste(userId)
-	if (!viewer.vector || viewer.liked < MIN_LIKED)
-		return { starter: true, matches: [], faces: [], unmatched: 0 }
+	if (!viewer.vector || viewer.liked < MIN_LIKED) return null
 	const read = () =>
 		cached({ ...SIMILAR_TASTE_CACHE, params: { userId }, target: () => compute(userId, viewer) })
 	let result = await read()
@@ -246,9 +245,38 @@ export async function getSimilarTaste(userId: string) {
 	}
 	const matches = result.ranked
 		.filter((row) => profiles.has(row.id))
-		.map((row) => ({ ...row, handle: profiles.get(row.id)!.handle }))
+		.map((row) => ({ ...row, handle: profiles.get(row.id)!.handle, tier: similarTier(row) }))
 		.sort(compareRank)
 	const unmatched = result.unmatched.filter((id) => profiles.has(id))
+	return { profiles, matches, unmatched }
+}
+
+export async function similarTasteLinks(userId: string) {
+	const data = await ranking(userId)
+	return {
+		starter: !data,
+		matches: data?.matches.map(({ handle, shared, tier }) => ({ handle, shared, tier })) ?? [],
+	}
+}
+
+export async function getSimilarTaste(
+	userId: string,
+	view: "taste" | "activity" | "find" = "taste",
+) {
+	const data = await ranking(userId)
+	if (!data) return { starter: true, matches: [], faces: [], unmatched: 0 }
+	const { profiles } = data
+	const unmatched = view === "taste" ? data.unmatched : []
+	const [out, incoming] = await Promise.all([followingIds(userId), followerIds(userId)])
+	const matches =
+		view === "activity"
+			? data.matches
+					.filter((m) => !out.has(m.id))
+					.slice(0, 5)
+					.map((m) => ({ ...m, both: [], picks: [] }))
+			: view === "find"
+				? data.matches.filter((m) => tiers.indexOf(m.tier) < 3).slice(0, 6)
+				: data.matches
 	const displayIds = [...matches.map((r) => r.id), ...unmatched.slice(0, 5)]
 	const choices = new Map(
 		displayIds.map((id) => [
@@ -263,13 +291,9 @@ export async function getSimilarTaste(userId: string) {
 			const [type, key] = choice.title.split("-")
 			posters.set(id, titleKey(type as MediaType, Number(key)))
 		}
-	const [titles, out, incoming] = await Promise.all([
-		titleDisplays([
-			...posters.values(),
-			...matches.flatMap((m) => [...m.both, ...m.picks.map((p) => p.key)]),
-		]),
-		followingIds(userId),
-		followerIds(userId),
+	const titles = await titleDisplays([
+		...posters.values(),
+		...matches.flatMap((m) => [...m.both, ...m.picks.map((p) => p.key)]),
 	])
 	const face = async (id: string) => {
 		const { handle, version, stored } = profiles.get(id)!
@@ -303,13 +327,13 @@ export async function getSimilarTaste(userId: string) {
 		unmatched: unmatched.length,
 		faces: await Promise.all(unmatched.slice(0, 5).map(face)),
 		matches: await Promise.all(
-			matches.map(async ({ id, percent, shared, gap, shows, both, picks }) => ({
+			matches.map(async ({ id, percent, shared, gap, shows, both, picks, tier }) => ({
 				...(await face(id)),
 				percent,
 				shared,
 				gap,
 				shows,
-				tier: similarTier({ percent, shared, gap }),
+				tier,
 				state: followStateOf(out.has(id), incoming.has(id)),
 				both: both.map(display).filter((t) => t !== null),
 				picks: picks.flatMap(({ key, score }) => {

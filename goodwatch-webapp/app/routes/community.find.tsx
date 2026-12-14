@@ -192,10 +192,10 @@ export default function Page() {
 			get<{ lists: MemberLists }>("/api/community/members?part=lists", signal),
 	})
 	const similar = useQuery({
-		queryKey: ["community", "suggestions", viewer],
+		queryKey: ["community", "suggestions", viewer, "find"],
 		enabled: !!user,
 		gcTime: 0,
-		queryFn: ({ signal }) => get<SimilarTasteData>("/api/taste/similar", signal),
+		queryFn: ({ signal }) => get<SimilarTasteData>("/api/taste/similar?view=find", signal),
 	})
 	const cards = similar.data ? similarTasteCards(similar.data.matches) : []
 	function refreshFollows() {

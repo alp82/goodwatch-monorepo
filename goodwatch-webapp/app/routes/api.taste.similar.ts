@@ -8,5 +8,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
 	const viewer = await getUserIdFromRequest({ request })
 	if (!viewer || new URL(request.url).searchParams.get("as") === "visitor")
 		return json(null, { status: 404, headers })
-	return json(await getSimilarTaste(viewer), { headers })
+	const view = new URL(request.url).searchParams.get("view")
+	return json(
+		await getSimilarTaste(viewer, view === "activity" || view === "find" ? view : "taste"),
+		{ headers },
+	)
 }

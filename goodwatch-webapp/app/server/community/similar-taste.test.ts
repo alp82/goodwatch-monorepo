@@ -36,11 +36,11 @@ async function fixture() {
 		"./block.server":
 			'import {db} from "~/utils/crate";export const hiddenFrom=async()=>new Set(db.hidden)',
 		"./follow.server":
-			'export const followingIds=async()=>new Set(),followerIds=async()=>new Set(["better"])',
+			'import {db} from "~/utils/crate";export const followingIds=async()=>new Set(db.following),followerIds=async()=>new Set(["better"])',
 		"~/server/taste/member.server": `import {db} from "~/utils/crate";export const loadMemberTaste=async()=>({vector:[1,0],liked:db.liked??5}),readStoredTastes=async ids=>{db.batches=(db.batches??0)+1;return ids.map(id=>({vector:[1,0],liked:id==="thin"?4:5}))}`,
 		"~/server/taste/member-match.server": "export const rankTables=async()=>null",
 		"~/server/taste-portrait/display.server":
-			"export const titleDisplays=async keys=>new Map([...keys].map(key=>[key,{title:String(key),poster:null}]))",
+			'import {db} from "~/utils/crate";export const titleDisplays=async keys=>{db.displays=(db.displays??0)+keys.length;return new Map([...keys].map(key=>[key,{title:String(key),poster:null}]))}',
 		"~/server/profile/avatar-choice.server":
 			'export const resolveAvatar=async()=>({url:null,color:"amber"})',
 		"~/utils/helpers": 'export const titlePath=(kind,id)=>"/"+kind+"/"+id',
@@ -239,4 +239,27 @@ test("a full score batch cannot silently produce and cache a partial ranking", a
 	await assert.rejects(getSimilarTaste("viewer"), /score limit/)
 	db.overflow = false
 	assert.equal((await getSimilarTaste("viewer")).matches.length, 2)
+})
+
+test("MCP and Activity skip card details and Find hydrates only six without changing full results", async () => {
+	const { db, loader, readSimilarTaste } = await fixture()
+	db.viewer = "viewer"
+	db.profiles = Array.from({ length: 25 }, (_, i) => "member_" + i)
+	db.following = ["member_0", "member_1"]
+	const get = async (view: string) =>
+		(
+			await loader({ request: new Request("https://example.test/api/taste/similar?view=" + view) })
+		).json()
+	assert.equal((await readSimilarTaste("viewer", "https://goodwatch.app")).items.length, 20)
+	assert.equal(db.displays ?? 0, 0)
+	const activity = await get("activity")
+	assert.equal(activity.matches.length, 5)
+	assert.equal(activity.matches[0].handle, "member_10")
+	assert.equal(db.displays ?? 0, 0)
+	const find = await get("find")
+	assert.equal(find.matches.length, 6)
+	assert.equal(find.matches[0].handle, "member_0")
+	assert.equal(db.displays, 30)
+	assert.equal((await get("")).matches.length, 25)
+	assert.equal(db.cold, 1)
 })
