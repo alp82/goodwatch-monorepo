@@ -219,3 +219,14 @@ test("title opened keeps the opens source for feature adoption (badge spec, Post
 		{ media_type: "movie", tmdb_id: 1, source: "watch-next", result_position: 2 },
 	)
 })
+
+test("Community properties keep the tab, filters and row context without review words", () => {
+	const props = {
+		tab: "activity",
+		scope: "everyone",
+		show: "reviews",
+		kind: "review",
+		place: "community",
+	}
+	assert.deepEqual(productProperties({ ...props, review: "Private words" }), props)
+})

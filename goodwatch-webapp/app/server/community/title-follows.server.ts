@@ -6,7 +6,7 @@ import { type TitleFollows, anyCandidate, peopleOnTitle } from "~/domain/title-f
 import type { Author } from "~/domain/talk-stream"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { asMediaKey, parseAvatarChoice } from "~/domain/profile-settings"
-import { DEFAULT_PROFILE_SETTINGS } from "~/domain/profile"
+import { DEFAULT_PROFILE_SETTINGS, type ProfileShell } from "~/domain/profile"
 import { repo } from "~/server/talk/repo.server"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { parseMediaKey } from "~/types/user-data"
@@ -36,7 +36,7 @@ function json(raw: string | undefined) {
 }
 
 /** Faces for the people shown, with one read for photo versions and one for poster titles (no query per member). */
-async function facesOf(
+export async function facesOf(
 	people: { userId: string; handle: string }[],
 	stored: Map<string, Record<string, string>>,
 ) {
@@ -66,7 +66,7 @@ async function facesOf(
 		posters.size ? titleDisplays([...new Set(posters.values())]) : Promise.resolve(new Map()),
 	])
 	const version = new Map(versions.map((v) => [v.user_id, v.version]))
-	const faces = new Map<string, Author["avatar"]>()
+	const faces = new Map<string, ProfileShell["avatar"] | null>()
 	await Promise.all(
 		people.map(async ({ userId, handle }) => {
 			try {

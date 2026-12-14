@@ -70,6 +70,10 @@ export interface TalkDeps {
 	invalidate: (place: GuestPlace) => Promise<void>
 	/** Counts a member's badges once their minute closes: a First review with a score is Coming for you. */
 	credit: (userId: string) => void
+	published: (
+		review: { user_id: string; media_type: MediaType; tmdb_id: number },
+		at: number,
+	) => void
 }
 
 /** A place whose Talk has a cached guest copy: a title (its own stream, not an episode's) or a share list. */
@@ -353,6 +357,7 @@ export function createTalkStore(deps: TalkDeps) {
 		publishedAt: number,
 		scored: boolean,
 	) {
+		deps.published(review, publishedAt)
 		// The chips ride on the review, never hold it up: a missing table or a Crate hiccup means no chip, logged.
 		try {
 			return await claimFirsts(review, publishedAt, scored)

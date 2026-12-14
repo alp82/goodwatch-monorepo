@@ -18,6 +18,14 @@ async function store() {
 			{
 				name: "isolated",
 				setup(builder) {
+					builder.onResolve({ filter: /activity-cache.server/ }, () => ({
+						path: "cache",
+						namespace: "cache",
+					}))
+					builder.onLoad({ filter: /.*/, namespace: "cache" }, () => ({
+						contents:
+							'import {db} from "~/utils/crate"; export const resetActivity=async()=>{db.resets++}',
+					}))
 					builder.onResolve({ filter: /^~\/utils\/crate$/ }, () => ({
 						path: "crate",
 						namespace: "stub",
@@ -41,6 +49,7 @@ export const insertRows=async(table,columns,rows,opts)=>{if(db.fail)throw Error(
 	const mod = await import(url)
 	mod.db.writes = []
 	mod.db.fail = false
+	mod.db.resets = 0
 	return mod
 }
 
@@ -49,6 +58,7 @@ const T = Date.UTC(2026, 11, 10)
 test("events insert keyed by member and id, with no score, text or visibility", async () => {
 	const { db, recordEvents } = await store()
 	assert.equal(await recordEvents("u1", [ratedEvent("movie", 603, T), listEvent("L1", T)]), 2)
+	assert.equal(db.resets, 1)
 	const [table, columns, rows, opts] = db.writes[0]
 	assert.equal(table, "member_event")
 	assert.deepEqual(columns, [

@@ -1,3 +1,4 @@
+import { useCommunityOpened } from "~/ui/community/useCommunityOpened"
 import { type LoaderFunctionArgs, type MetaFunction, json } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
 import { loadLeaderboards } from "~/server/leaderboards/page.server"
@@ -27,6 +28,8 @@ export const meta: MetaFunction = () =>
 
 export default function LeaderboardsPage() {
 	const data = useLoaderData<typeof loader>()
+	const scope = data.ready && data.signedIn && data.people.length ? "following" : "everyone"
+	useCommunityOpened("leaderboards", scope)
 	return (
 		<div className={`${WRAP} pt-6 pb-16 sm:pt-10`}>
 			{data.ready ? (

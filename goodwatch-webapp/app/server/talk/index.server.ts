@@ -1,3 +1,4 @@
+import { recordEvent } from "~/server/community/activity-store.server"
 // The live Talk store: the real repo, gate, blocks, limits, Jev, PostHog, feedback_report and the staff Discord forum.
 // Routes import `talk` from here.
 import { schedule } from "~/server/badges/record.server"
@@ -70,6 +71,15 @@ export const talk = createTalkStore({
 	member: memberFacts,
 	// Counted after the minute closes, where this role counts badges; never in a local run (record.server.ts).
 	credit: schedule,
+	published: ({ user_id, media_type, tmdb_id }, at) =>
+		recordEvent(user_id, {
+			id: `review:${media_type}:${tmdb_id}`,
+			kind: "review",
+			mediaType: media_type,
+			tmdbId: tmdb_id,
+			subject: null,
+			occurredAt: at,
+		}),
 	// The 5-minute preview everywhere, and the stored title pages in every process (the correction-reset signal).
 	invalidate: async (place) => {
 		const { resetCache } = await import("~/utils/cache")

@@ -234,3 +234,13 @@ export const execute = async (s) => { sql.push(s); return { rowcount: 1 } }`)
 	assert.ok(update >= 0)
 	assert.ok(refresh >= 0 && refresh < update, "REFRESH before the UPDATE")
 })
+
+test("Activity gets the first live publication only", async () => {
+	const w = world()
+	const talk = await store(w)
+	w.scores.set("me|movie|438631", { score: 9, review: null })
+	await talk.saveReview(me, { ...dune, text: words })
+	w.clock += 60000
+	await talk.saveReview(me, { ...dune, text: words + " again" })
+	assert.deepEqual(w.publications, ["me:movie:438631"])
+})

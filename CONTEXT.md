@@ -274,6 +274,10 @@ _Avoid_: Pillar
 **Slider group**:
 One of the three groups of sliders on the title page's fingerprint: Feel (pace, energy, intensity, tone, heart, humor), Story (attention, setting, world), and Look (style, craft). Each slider belongs to one area. A slider group is not a fingerprint family, even where the names match. On the TV these groups are read-only indicators, with Summary, Feel, Story, and Look views on a phone.
 
+**Activity**:
+What members rate, finish, share, review and reach, shown under Community for the people you follow or everyone, newest first. It never reaches the Inbox. Wishlist adds and single episodes are excluded.
+_Avoid_: Feed, Timeline, Pulse, Stream
+
 **Community**:
 The top-level area for Activity, Leaderboards and Find members. Guests see a read-only view.
 _Avoid_: Social, Network, Members (as the area's name)

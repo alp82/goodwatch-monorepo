@@ -1,3 +1,4 @@
+import { weekStats } from "~/server/community/week.server"
 // The /stats snapshot for the page: computed in the background (store.ts says when), never on a request.
 //
 // Only a deployed production server shares its snapshot through Valkey: NODE_ENV production and the 40-character
@@ -62,7 +63,10 @@ export function startStatsRefresh(): void {
 		() => [{ labels: [], value: source.status().failures }],
 	)
 	if (!isDeployed()) return
-	const look = () => void source.check().catch(report)
+	const look = () => {
+		void source.check().catch(report)
+		void weekStats().catch(report)
+	}
 	setTimeout(look, 30_000).unref()
 	setInterval(look, 60 * 60 * 1000).unref()
 }

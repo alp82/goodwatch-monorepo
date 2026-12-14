@@ -1,0 +1,127 @@
+// The shared snapshot has identifiers and timestamps only. Resolve the current sources on every read.
+import { ACTIVITY_DAYS, type ActivityKind } from "~/domain/activity"
+import type { Spoiler, MediaType } from "~/domain/talk"
+import { cached } from "~/utils/cache"
+import { query } from "~/utils/crate"
+import { titleKey } from "~/utils/title-key"
+import { ACTIVITY_CACHE } from "./activity-cache.server"
+import { backfillFinished } from "./activity-events"
+
+type Subject = { media_type: MediaType; tmdb_id: number }
+type Key = Subject & { user_id: string }
+type EventRecord = {
+	user_id: string
+	id: string
+	kind: ActivityKind
+	media_type: MediaType | null
+	tmdb_id: number | null
+	subject: string | null
+	occurred_at: Date
+}
+export type Event = Omit<EventRecord, "occurred_at"> & { at: number }
+export const keyOf = (r: Subject) => titleKey(r.media_type, r.tmdb_id)
+export const actorKey = (r: Key) => r.user_id + ":" + keyOf(r)
+export const onTitle = (r: Event): r is Event & Key => !!r.media_type && r.tmdb_id != null
+export async function snapshot(now: number) {
+	const since = now - ACTIVITY_DAYS * 86400000
+	const events = await cached({
+		...ACTIVITY_CACHE,
+		target: async () => {
+			const rows = await query<EventRecord>(
+				`SELECT user_id,id,kind,media_type,tmdb_id,subject,occurred_at FROM doc.member_event WHERE occurred_at >= ? AND occurred_at <= ? ORDER BY occurred_at DESC,user_id,id LIMIT 100000`,
+				[new Date(since), new Date(now)],
+			)
+			return rows.map(({ occurred_at, ...r }) => ({ ...r, at: +new Date(occurred_at) }))
+		},
+	})
+	return events.filter((r) => r.at >= since && r.at <= now)
+}
+
+type List = { id: string; user_id: string; title: string; items: Subject[] }
+type Score = Key & { score: number; review: string | null }
+type Review = Key & { spoiler: Spoiler }
+async function titleFacts<T extends Key>(rows: Key[], select: string) {
+	const found = new Map<string, T>()
+	const keys = [...new Map(rows.map((r) => [actorKey(r), r])).values()]
+	for (let i = 0; i < keys.length; i += 100) {
+		const batch = keys.slice(i, i + 100)
+		const match = batch.map(() => "(user_id=? AND media_type=? AND tmdb_id=?)").join(" OR ")
+		const facts = await query<T>(
+			select + " AND (" + match + ") LIMIT 100",
+			batch.flatMap((r) => [r.user_id, r.media_type, r.tmdb_id]),
+		)
+		for (const row of facts) found.set(actorKey(row), row)
+	}
+	return found
+}
+
+// Recheck the finishing pass after watch-log edits, with the same aired-episode rule as the launch backfill.
+async function finishes(rows: Event[]) {
+	const ids = [...new Set(rows.map((r) => r.tmdb_id))]
+	const found = new Set<string>()
+	if (!ids.length) return found
+	type Watch = Parameters<typeof backfillFinished>[0][number]
+	type Episode = { show_id: number; season_number: number; episode_number: number; air_date: Date }
+	const [logs, episodes] = await Promise.all([
+		query<Watch>(
+			`SELECT user_id,tmdb_id,season_number,episode_number,origin,pass,import_id,created_at FROM doc.user_watch_log WHERE media_type='show' AND user_id=ANY(?) AND tmdb_id=ANY(?) AND origin IN ('single','upto','season','score') AND import_id IS NULL AND created_at>=? LIMIT 100000`,
+			[
+				[...new Set(rows.map((r) => r.user_id))] as never,
+				ids as never,
+				new Date(Math.min(...rows.map((r) => r.at)) - 86400000),
+			],
+		),
+		query<Episode>(
+			"SELECT show_id,season_number,episode_number,air_date FROM doc.episode WHERE show_id=ANY(?) AND season_number>0 AND removed_at IS NULL AND air_date IS NOT NULL LIMIT 1000000",
+			[ids as never],
+		),
+	])
+	const byShow = new Map<number, Episode[]>()
+	for (const e of episodes) {
+		const group = byShow.get(e.show_id) ?? []
+		group.push(e)
+		byShow.set(e.show_id, group)
+	}
+	for (const { userId, event } of backfillFinished(logs, byShow)) found.add(userId + ":" + event.id)
+	return found
+}
+export async function currentFacts(rows: Event[]) {
+	const titles = rows.filter(onTitle)
+	const listIds = rows.filter((r) => r.kind === "list").map((r) => r.subject)
+	const badgeUsers = rows.filter((r) => r.kind === "badge").map((r) => r.user_id)
+	const [scores, lists, steps, finished] = await Promise.all([
+		titleFacts<Score>(
+			titles,
+			"SELECT user_id,media_type,tmdb_id,score,review FROM doc.user_score WHERE score>0",
+		),
+		listIds.length
+			? query<List>(
+					"SELECT user_id,id,title,items FROM doc.user_list WHERE id=ANY(?) AND visibility = 'public' AND deleted_at IS NULL AND collection_metadata IS NULL LIMIT 100000",
+					[listIds as never],
+				)
+			: [],
+		badgeUsers.length
+			? query<{ user_id: string; badge: string; step: number }>(
+					"SELECT user_id,badge,step FROM doc.user_badge_step WHERE user_id=ANY(?) AND by_import=false AND (seen_at IS NULL OR seen_at<>reached_at) LIMIT 100000",
+					[badgeUsers as never],
+				)
+			: [],
+		finishes(rows.filter((r) => r.kind === "finished")),
+	])
+	const reviews = await titleFacts<Review>(
+		[...scores.values()].filter((r) => r.review?.trim()),
+		"SELECT user_id,media_type,tmdb_id,spoiler FROM doc.talk_review WHERE state='live' AND published_at IS NOT NULL AND deleted_at IS NULL",
+	)
+	const cards = new Map(lists.map((l) => [l.user_id + ":list:" + l.id, l]))
+	const badges = new Set(steps.map((b) => b.user_id + ":badge:" + b.badge + ":" + b.step))
+	const live = rows.filter((r) => {
+		const id = r.user_id + ":" + r.id
+		if (r.kind === "list") return cards.has(id)
+		if (r.kind === "badge") return badges.has(id)
+		if (!onTitle(r)) return false
+		if (r.kind === "finished") return finished.has(id)
+		const score = scores.get(actorKey(r))
+		return r.kind === "rated" ? !!score : !!score?.review?.trim() && reviews.has(actorKey(r))
+	})
+	return { live, cards, scores, reviews }
+}

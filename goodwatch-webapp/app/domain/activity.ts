@@ -77,3 +77,88 @@ export const listBecamePublic = (
 	before: { visibility: string } | null,
 	after: { visibility: string; collection?: unknown },
 ) => isActivityList(after) && before?.visibility !== "public"
+
+export const ACTIVITY_FILTERS = [
+	{ key: "all", label: "Everything", kind: undefined },
+	{ key: "ratings", label: "Ratings", kind: "rated" },
+	{ key: "finished", label: "Finished shows", kind: "finished" },
+	{ key: "lists", label: "Share lists", kind: "list" },
+	{ key: "reviews", label: "Reviews", kind: "review" },
+	{ key: "badges", label: "Badges", kind: "badge" },
+] as const
+export const activityFilter = (show: string | null) =>
+	ACTIVITY_FILTERS.find((f) => f.key === show)?.kind
+export type ActivityScope = "following" | "everyone"
+export function activityScope(
+	scope: string | null | undefined,
+	follows: number,
+	member: boolean,
+): ActivityScope {
+	return member && (scope === "following" || (scope !== "everyone" && follows > 0))
+		? "following"
+		: "everyone"
+}
+export type ActivityItem = {
+	title: string
+	href: string
+	poster: string | null
+	score: number | null
+}
+export type ActivityRow = {
+	handle: string
+	id: string
+	kind: ActivityKind
+	at: number
+	items: ActivityItem[]
+	hasReview?: boolean
+	review?: string | null
+	label?: string
+	href?: string
+	color?: string
+}
+const DAY = 86400000
+export function monday(now: number) {
+	return Math.floor(now / DAY) * DAY - ((new Date(now).getUTCDay() + 6) % 7) * DAY
+}
+export function activityDay(at: number, now: number) {
+	const today = Math.floor(now / DAY) * DAY
+	if (at >= today) return "Today"
+	if (at >= today - DAY) return "Yesterday"
+	if (at >= monday(now)) return "Earlier this week"
+	return new Date(at).toLocaleDateString("en-US", {
+		month: "short",
+		day: "numeric",
+		timeZone: "UTC",
+	})
+}
+
+/** Input is newest first. Anchor each burst to its newest rating so chained ratings cannot span days. */
+export function combineBursts(rows: ActivityRow[]) {
+	const windowMs = 6 * 3600000
+	const finishes = new Map<string, number[]>()
+	const key = (row: ActivityRow) => row.handle + ":" + row.items[0]?.href
+	for (const row of rows)
+		if (row.kind === "finished") finishes.set(key(row), [...(finishes.get(key(row)) ?? []), row.at])
+	const open = new Map<string, ActivityRow>()
+	const out: ActivityRow[] = []
+	for (const row of rows) {
+		if (row.kind !== "rated") {
+			out.push(row)
+			continue
+		}
+		if (finishes.get(key(row))?.some((at) => Math.abs(at - row.at) <= windowMs)) continue
+		if (row.hasReview) {
+			out.push(row)
+			continue
+		}
+		const burst = open.get(row.handle)
+		if (burst && burst.at - row.at <= windowMs) {
+			burst.items.push(...row.items)
+			continue
+		}
+		const next = { ...row, items: [...row.items] }
+		open.set(row.handle, next)
+		out.push(next)
+	}
+	return out
+}

@@ -1,0 +1,216 @@
+import assert from "node:assert/strict"
+import path from "node:path"
+import { test } from "node:test"
+import { build } from "esbuild"
+import { weeklyCounts } from "./activity-week.ts"
+
+test("each weekly measure needs ten distinct members independently, including hidden activity", () => {
+	const now = Date.UTC(2026, 11, 14, 1)
+	const ratings = Array.from({ length: 10 }, (_, i) => ({
+		userId: String(i),
+		kind: "rated" as const,
+		at: now,
+		score: 8,
+		titleKey: 123,
+	}))
+	const nine = ratings.slice(1)
+	assert.deepEqual(weeklyCounts([...nine, ...nine, { ...ratings[0], at: now - 3600001 }], now), {})
+	const result = weeklyCounts(
+		[...ratings, ...nine.map((r) => ({ ...r, kind: "finished" as const }))],
+		now,
+	)
+	assert.deepEqual(result, { members: 10, ratings: 10, mostWatched: 123, mostLoved: 123 })
+	assert.equal(
+		weeklyCounts(
+			ratings.map((r, i) => ({ ...r, score: i ? 8 : 7 })),
+			now,
+		).mostLoved,
+		undefined,
+	)
+})
+
+async function fixture() {
+	const stubs: Record<string, string> = {
+		"~/utils/auth":
+			'import {db} from "~/utils/crate";export const getUserIdFromRequest=async()=>db.viewer',
+		"@remix-run/node": "export const json=(data,init)=>Response.json(data,init)",
+		"~/utils/cache":
+			"let entry;export const declareResettableCache=()=>{},resetCache=()=>{entry=undefined},cached=async o=>entry??=await o.target(o.params)",
+		"~/utils/crate": `
+export const db={count:0,viewer:"viewer",following:["ana"],hidden:[],score:8,visibility:{},handle:"ana",claimed:1800000000000}
+export async function query(sql,args){
+ const base={user_id:"ana",media_type:"movie",tmdb_id:10}
+ if(sql.includes("doc.member_event")){db.count++;return [{...base,id:"rated:movie:10",kind:"rated",occurred_at:Date.now()-1000},...db.extra??[]]}
+ if(sql.includes("doc.user_profile"))return [{...base,handle:db.handle,created_at:db.claimed}]
+ if(sql.includes("doc.user_setting"))return [{...base,key:"profile_visibility",value:JSON.stringify(db.visibility)}]
+ if(sql.includes("doc.user_watch_log"))return db.finished?[{user_id:"ana",tmdb_id:1,pass:1,season_number:1,episode_number:1,origin:"single",import_id:null,created_at:Date.now()-4000}]:[]
+ if(sql.includes("doc.episode"))return [{show_id:1,season_number:1,episode_number:1,air_date:1}]
+ if(sql.includes("doc.user_badge_step"))return db.steps??[]
+ if(sql.includes("doc.user_score"))return db.score?[{...base,score:db.score,review:db.review}]:[]
+ if(sql.includes("doc.user_list"))return db.list&&sql.includes("visibility = 'public'")&&sql.includes("deleted_at IS NULL")?[{user_id:"ana",id:"L",title:"Best",items:[base]}]:[]
+ if(sql.includes("doc.talk_review"))return db.live?[{...base,spoiler:"author",state:"live",deleted_at:null}]:[]
+ throw Error(sql)
+}`,
+		"./follow.server":
+			'import {db} from "~/utils/crate";export const followingIds=async()=>new Set(db.following)',
+		"./block.server":
+			'import {db} from "~/utils/crate";export const hiddenFrom=async()=>new Set(db.hidden)',
+		"~/server/taste-portrait/display.server":
+			"export const titleDisplays=async keys=>new Map([...keys].map(k=>[k,{title:'Film',poster:null}]))",
+		"~/server/profile/avatar-choice.server":
+			"export const resolveAvatar=async()=>({url:null,color:'red'})",
+		"~/server/talk/repo.server": "export const repo={hiddenFor:async()=>new Set()}",
+		"~/server/talk/stream.server": "export const hasWatched=async()=>false",
+		"~/utils/helpers": "export const titlePath=(m,id)=>'/'+m+'/'+id",
+	}
+	const out = await build({
+		stdin: {
+			contents:
+				'export {loader} from "./app/routes/api.community.activity";export {readActivity} from "./app/server/community/activity.server";export {db} from "~/utils/crate"',
+			resolveDir: process.cwd(),
+		},
+		bundle: true,
+		platform: "node",
+		format: "esm",
+		alias: { "~": path.resolve("app") },
+		write: false,
+		plugins: [
+			{
+				name: "fixture",
+				setup(b) {
+					b.onResolve({ filter: /.*/ }, ({ path }) =>
+						path in stubs ? { path, namespace: "test" } : undefined,
+					)
+					b.onLoad({ filter: /.*/, namespace: "test" }, ({ path }) => ({ contents: stubs[path] }))
+				},
+			},
+		],
+	})
+	return import(
+		"data:text/javascript;base64," +
+			Buffer.from(out.outputFiles[0].text).toString("base64") +
+			"#" +
+			Math.random()
+	)
+}
+
+test("the snapshot is shared but scores, follows, blocks, handles, visibility and the notice are live", async () => {
+	const { db, readActivity, loader } = await fixture()
+	const rows = async (viewer: string | null = "viewer") => (await readActivity(viewer, {})).rows
+	assert.equal((await rows())[0].items[0].score, 8)
+	db.score = 5
+	assert.equal((await rows())[0].items[0].score, 5)
+	db.visibility = { activity: "members" }
+	assert.equal((await rows(null)).length, 0)
+	assert.equal((await rows()).length, 1)
+	db.visibility = { activity: "me" }
+	assert.equal((await rows()).length, 0)
+	db.visibility = {}
+	db.following = []
+	assert.equal((await readActivity("viewer", { scope: "following" })).rows.length, 0)
+	assert.equal((await rows("ana")).length, 0)
+	db.hidden = ["ana"]
+	assert.equal((await rows()).length, 0)
+	db.hidden = []
+	db.claimed = 1
+	assert.equal((await rows()).length, 0)
+	db.claimed = 1800000000000
+	db.handle = null
+	assert.equal((await rows()).length, 0)
+	db.handle = "ana"
+	db.score = 0
+	assert.equal((await rows()).length, 0)
+	const request = new Request("https://goodwatch.app/api/community/activity")
+	assert.equal((await loader({ request })).headers.get("Cache-Control"), "private, no-store")
+	db.viewer = null
+	assert.equal((await loader({ request })).headers.get("Cache-Control"), "public, max-age=60")
+	assert.equal(db.count, 1)
+})
+test("current lists and reviews are required, list audiences and spoiler covers survive cache hits", async () => {
+	const { db, readActivity } = await fixture()
+	db.extra = [
+		{ user_id: "ana", id: "list:L", subject: "L", kind: "list", occurred_at: Date.now() - 2000 },
+		{
+			user_id: "ana",
+			id: "review:movie:10",
+			kind: "review",
+			media_type: "movie",
+			tmdb_id: 10,
+			occurred_at: Date.now() - 3000,
+		},
+	]
+	db.list = true
+	db.live = true
+	db.review = "Secret words"
+	const rows = async (viewer: string | null) => (await readActivity(viewer, {})).rows
+	assert.equal((await rows(null)).length, 3)
+	assert.doesNotMatch(JSON.stringify(await rows("viewer")), /Secret words/)
+	db.visibility = { lists: "members" }
+	assert.equal((await rows(null)).length, 2)
+	assert.equal((await rows("viewer")).length, 3)
+	db.list = false
+	db.live = false
+	assert.equal((await rows("viewer")).length, 1)
+})
+
+test("the API never signals an unpublished review on a rating", async () => {
+	const { db, readActivity } = await fixture()
+	db.review = "Kept private"
+	const { rows } = await readActivity(null, {})
+	assert.equal("hasReview" in rows[0], false)
+	assert.doesNotMatch(JSON.stringify(rows), /Kept private/)
+})
+test("finishes need Seen and Shows, steps need Badges, and both require current sources", async () => {
+	const { db, readActivity } = await fixture()
+	db.finished = true
+	db.steps = [{ user_id: "ana", badge: "time-still-here", step: 1 }]
+	db.extra = [
+		{
+			user_id: "ana",
+			id: "finished:show:1:1",
+			kind: "finished",
+			media_type: "show",
+			tmdb_id: 1,
+			occurred_at: Date.now() - 4000,
+		},
+		{
+			user_id: "ana",
+			id: "badge:time-still-here:1",
+			kind: "badge",
+			occurred_at: Date.now() - 5000,
+		},
+	]
+	const read = async (viewer: string | null) =>
+		(await readActivity(viewer, { kinds: ["badge", "finished"] })).rows.length
+	assert.equal(await read(null), 2)
+	db.visibility = { badges: "members", seen: "members" }
+	assert.equal(await read(null), 0)
+	assert.equal(await read("viewer"), 2)
+	db.visibility = { shows: "me", badges: "everyone" }
+	assert.equal(await read("viewer"), 1)
+	db.visibility = {}
+	db.finished = false
+	db.steps = []
+	assert.equal(await read("viewer"), 0)
+})
+test("following ten members pages twelve at a time even with tied timestamps", async () => {
+	const { db, readActivity } = await fixture()
+	db.following = ["ana", ...Array.from({ length: 9 }, (_, i) => String(i))]
+	db.steps = Array.from({ length: 14 }, (_, i) => ({
+		user_id: "ana",
+		badge: "time-still-here",
+		step: i + 1,
+	}))
+	db.extra = db.steps.map(({ step }: { step: number }) => ({
+		user_id: "ana",
+		id: "badge:time-still-here:" + step,
+		kind: "badge",
+		occurred_at: Date.now() - 5000,
+	}))
+	const first = await readActivity("viewer", { kinds: ["badge"] })
+	assert.equal(first.rows.length, 12)
+	const next = await readActivity("viewer", { kinds: ["badge"], before: first.more })
+	assert.equal(next.rows.length, 2)
+	assert.equal(next.more, null)
+	assert.equal(new Set([...first.rows, ...next.rows].map((r) => r.id)).size, 14)
+})

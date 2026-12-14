@@ -1,0 +1,62 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import {
+	activityFilter,
+	combineBursts,
+	activityDay,
+	activityScope,
+	type ActivityRow,
+} from "./activity.ts"
+
+const hour = 3600000
+function row(
+	id: number,
+	hours: number,
+	handle = "alice",
+	kind: ActivityRow["kind"] = "rated",
+): ActivityRow {
+	return {
+		handle,
+		kind,
+		at: hours * hour,
+		id: String(id),
+		items: [{ title: String(id), href: "/" + id, poster: null, score: 8 }],
+	}
+}
+test("combine across intervening actors within six hours, newest first, leaving reviews alone", () => {
+	const rows = combineBursts([
+		row(1, 9),
+		row(2, 8, "bob"),
+		{ ...row(3, 6), hasReview: true },
+		row(4, 3),
+		row(5, 2),
+	])
+	assert.deepEqual(
+		rows.map((r) => r.items.map((t) => t.title)),
+		[["1", "4"], ["2"], ["3"], ["5"]],
+	)
+})
+test("a rating merges into a nearby finish for that member and title only", () => {
+	assert.deepEqual(
+		combineBursts([row(1, 12), row(1, 11, "alice", "finished"), row(1, 10, "bob"), row(2, 9)]).map(
+			(r) => r.kind,
+		),
+		["finished", "rated", "rated"],
+	)
+})
+test("filters and default scope respect current follows and guest access", () => {
+	assert.equal(activityFilter("reviews"), "review")
+	assert.equal(activityFilter("bogus"), undefined)
+	assert.equal(activityScope(null, 0, true), "everyone")
+	assert.equal(activityScope(null, 1, true), "following")
+	assert.equal(activityScope("everyone", 2, true), "everyone")
+	assert.equal(activityScope("following", 0, true), "following")
+	assert.equal(activityScope("following", 0, false), "everyone")
+})
+test("day headings use UTC calendar days and start a week on Monday", () => {
+	const now = Date.UTC(2026, 11, 16, 1)
+	assert.equal(activityDay(now - hour, now), "Today")
+	assert.equal(activityDay(now - 2 * hour, now), "Yesterday")
+	assert.equal(activityDay(now - 48 * hour, now), "Earlier this week")
+	assert.match(activityDay(now - 72 * hour, now), /Dec/)
+})
