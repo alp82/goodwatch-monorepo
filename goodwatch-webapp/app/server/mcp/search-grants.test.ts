@@ -125,3 +125,29 @@ test("owner achievement reads stay inside the search role's doc DQL grant", () =
 		"user_setting",
 	])
 })
+
+test("following activity reads stay inside the search role's doc DQL grant", () => {
+	const grants = readFileSync(
+		path.join(root, "goodwatch-webapp/scripts/mcp-features/scoped-grants.py"),
+		"utf8",
+	)
+	assert.match(grants, /GRANT DQL ON SCHEMA doc TO goodwatch_search/)
+	const read = (file: string) => readFileSync(path.join(app, file), "utf8")
+	const source = [
+		"server/mcp/following-activity.server.ts",
+		"server/community/followed-profiles.server.ts",
+	]
+		.map(read)
+		.join("\n")
+	assert.deepEqual([...source.matchAll(/\bFROM (\S+)/g)].map((m) => m[1]).sort(), [
+		"doc.member_event",
+		"doc.user_profile",
+		"doc.user_score",
+		"doc.user_setting",
+	])
+	assert.match(read("server/community/follow.server.ts"), /FROM doc\.user_follow WHERE follower_id/)
+	assert.match(
+		read("server/community/block.server.ts"),
+		/FROM doc\.user_block WHERE blocker_id = \? OR/,
+	)
+})
