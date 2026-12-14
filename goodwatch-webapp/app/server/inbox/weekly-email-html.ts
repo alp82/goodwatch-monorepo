@@ -339,7 +339,7 @@ function picksPart(site: string, picks: readonly WeeklyPick[]) {
 					image(p, p.poster, 164) +
 					P(`${p.match}% match`, `margin:10px 0 4px;${type(13, 18, 700)}`, "gw-match", "#06765d") +
 					title(p, 15),
-			)}</tr><tr>${cells((p) => (p.service ? note(p.service) : ""))}</tr></table>`
+			)}</tr><tr>${cells((p) => (p.service ? note(p.service === "Amazon Prime Video" ? "Prime Video" : p.service) : ""))}</tr></table>`
 		: ""
 	const label = [lead.service, `${lead.match}% match`].filter(Boolean).join(" · ")
 	return rows(`<tr><td height="28"></td></tr><tr><td style="padding-top:25px;border-top:1px solid ${C.rule};" class="gw-rule">${heading("Watch next")}${image(lead, lead.backdrop, 520)}</td></tr>

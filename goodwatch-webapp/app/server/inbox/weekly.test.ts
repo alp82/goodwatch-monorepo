@@ -309,7 +309,7 @@ const picks = [1, 2, 3, 4].map((key) => ({
 	poster: "/p.jpg",
 	backdrop: "/b.jpg",
 	match: 91,
-	service: "A & B",
+	service: key === 2 ? "Amazon Prime Video" : "A & B",
 	detail: "2026 · Drama",
 }))
 
@@ -344,6 +344,8 @@ test("preview and test use next Wednesday's picks without consuming them, only a
 	assert.ok(html.indexOf("Open your Inbox") < html.indexOf("Watch next"))
 	assert.match(html, /Film &lt;1&gt;/)
 	assert.match(html, /A &amp; B/)
+	assert.match(html, />Prime Video</)
+	assert.match(text, /Amazon Prime Video/)
 	assert.equal(html.match(/w780\/b.jpg/g)?.length, 1)
 	assert.equal(html.match(/w185\/p.jpg/g)?.length, 3)
 	for (const p of picks) assert.ok(text.includes(p.title) && text.includes(d.site + p.href))
