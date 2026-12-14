@@ -1,4 +1,3 @@
-import { isDeployed } from "../deployed.server.ts"
 // Sending the Weekly email (Inbox spec, section 5). A week is read through the Inbox reader, so it follows the bell's
 // filters at send time, and rendered by weekly-email-html.ts. `sendWeek` claims the member's week in the sent log
 // (`doc.user_weekly_email`) before it sends, so a restart or a second process never sends a week twice, logs an
@@ -15,6 +14,7 @@ import {
 	weekWindow,
 	weeklyContent,
 } from "../../domain/weekly-email.ts"
+import { isDeployed } from "../deployed.server.ts"
 import { isAiRating } from "../badges/ai.ts"
 import type { Change } from "../badges/activity.ts"
 import type { WeeklyPick } from "./weekly-picks.ts"
@@ -180,8 +180,12 @@ export const appWeeklyDeps: WeeklyDeps = {
 	},
 	async address(userId) {
 		const { getBetterAuth } = await import("../auth/runtime.server.ts")
-		const user = await (await (await getBetterAuth()).$context).internalAdapter.findUserById(userId)
-		return user?.email && user.emailVerified ? user.email : null
+		const { internalAdapter } = await (await getBetterAuth()).$context
+		return weeklyAddress(
+			userId,
+			(id) => internalAdapter.findUserById(id),
+			(await import("../../utils/crate.ts")).query,
+		)
 	},
 	async send(message) {
 		if (!weeklyProduction(process.env))
@@ -208,6 +212,36 @@ export const appWeeklyDeps: WeeklyDeps = {
 		// Crate takes a null parameter as NULL; the driver's type leaves it out.
 		(await import("../../utils/crate.ts")).execute(sql, args as (string | number | Date)[]),
 	),
+}
+
+// Account deletion can leave the setting behind while the auth account is
+// being removed. A missing profile is normal for members without a handle.
+export async function weeklyAddress(
+	userId: string,
+	findById: (id: string) => Promise<{
+		id: string
+		email: string
+		emailVerified: boolean
+		blocked?: boolean
+		banned?: boolean
+	} | null>,
+	query: (sql: string, args: string[]) => Promise<{ user_id: string }[]>,
+) {
+	const user = await findById(userId)
+	if (
+		!user ||
+		user.id !== userId ||
+		!user.email ||
+		user.emailVerified !== true ||
+		user.blocked ||
+		user.banned
+	)
+		return null
+	const deleted = await query(
+		"SELECT user_id FROM doc.user_profile WHERE user_id = ? AND deleted_at IS NOT NULL",
+		[userId],
+	)
+	return deleted.length ? null : user.email
 }
 
 // Bypass the preference cache for delivery, including a retry after an opt-out.

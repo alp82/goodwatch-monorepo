@@ -11,6 +11,7 @@ import {
 	sentLogWeeks,
 	weekFor,
 	weeklyEnabled,
+	weeklyAddress,
 	weeklyAiRating,
 } from "./weekly.server.ts"
 
@@ -558,4 +559,38 @@ test("a retry cannot go to a removed, unverified or replaced address", async () 
 		await sendWeek("owner", "2026-W51", d)
 		assert.equal(attempts, 1)
 	}
+})
+
+test("delivery requires a live, verified, unblocked recipient looked up only by ID", async () => {
+	const active = { id: "owner", email: "fixture@example.invalid", emailVerified: true }
+	for (const account of [
+		null,
+		active,
+		{ ...active, blocked: true },
+		{ ...active, banned: true },
+		{ ...active, emailVerified: false },
+		{ ...active, id: "other" },
+	]) {
+		const result = await weeklyAddress(
+			"owner",
+			async (id) => {
+				assert.equal(id, "owner")
+				return account
+			},
+			async (sql, args) => {
+				assert.match(sql, /FROM doc.user_profile WHERE user_id = \? AND deleted_at IS NOT NULL/)
+				assert.deepEqual(args, ["owner"])
+				return []
+			},
+		)
+		assert.equal(result, account === active ? active.email : null)
+	}
+	assert.equal(
+		await weeklyAddress(
+			"owner",
+			async () => active,
+			async () => [{ user_id: "owner" }],
+		),
+		null,
+	)
 })
