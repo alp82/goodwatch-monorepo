@@ -10,7 +10,6 @@ import { cardDate, isThemeKey } from "~/ui/share-card/model"
 import { query } from "~/utils/crate"
 import { normalizeHandle } from "~/utils/handles"
 import { hiddenFrom } from "./block.server"
-import { followerIds, followingIds } from "./follow.server"
 import { profilesOf } from "./followed-profiles.server"
 import { facesOf } from "./title-follows.server"
 
@@ -77,6 +76,17 @@ async function searchMatches(viewer: string, others: string[]) {
 	return matches
 }
 
+async function followEdges(viewer: string, ids: string[], outgoing: boolean) {
+	if (!ids.length) return new Set<string>()
+	const rows = await query<{ id: string }>(
+		outgoing
+			? `SELECT followee_id AS id FROM doc.user_follow WHERE follower_id = ? AND followee_id = ANY(?) LIMIT ${ids.length}`
+			: `SELECT follower_id AS id FROM doc.user_follow WHERE followee_id = ? AND follower_id = ANY(?) LIMIT ${ids.length}`,
+		[viewer, ids as never],
+	)
+	return new Set(rows.map((row) => row.id))
+}
+
 export async function searchMembers(viewer: string | null, raw: string): Promise<MemberResult[]> {
 	const q = normalizeHandle(raw)
 	if (!q) return []
@@ -106,8 +116,8 @@ export async function searchMembers(viewer: string | null, raw: string): Promise
 	if (!people.length) return []
 	const others = people.map((p) => p.userId).filter((id) => id !== viewer)
 	const [out, incoming, faces, matches] = await Promise.all([
-		viewer ? followingIds(viewer) : null,
-		viewer ? followerIds(viewer) : null,
+		viewer ? followEdges(viewer, others, true) : null,
+		viewer ? followEdges(viewer, others, false) : null,
 		facesOf(people, settings),
 		viewer
 			? searchMatches(viewer, others).catch((error) => {

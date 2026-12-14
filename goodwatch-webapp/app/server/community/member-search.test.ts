@@ -128,3 +128,21 @@ test("one stored taste batch and one keyed score read for six search hits", asyn
 	})
 	assert.equal(members.find((m: { handle: string }) => m.handle === "allan").match.shared, 0)
 })
+
+test("follow reads are restricted to the displayed peers in both directions", async () => {
+	const { loader, db } = await fixture("members")
+	db.viewer = "anna"
+	const people = ["anna", "andy", "ant"].map((id) => profile(id))
+	db.rows.push(people, [], people, [], [{ id: "ant" }], [{ id: "ant" }, { id: "andy" }])
+	const { members } = await (await loader(request("q=an"))).json()
+	assert.deepEqual(
+		members.map((m: { state?: string }) => m.state),
+		["followsYou", undefined, "friends"],
+	)
+	const edges = db.reads.filter(([sql]: [string]) => sql.includes("user_follow"))
+	assert.equal(edges.length, 2)
+	for (const [sql, args] of edges) {
+		assert.match(sql, /AND follow(er|ee)_id = ANY\(\?\) LIMIT 2/)
+		assert.deepEqual(args, ["anna", ["andy", "ant"]])
+	}
+})
