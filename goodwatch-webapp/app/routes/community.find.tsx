@@ -70,7 +70,7 @@ function MemberRow({
 				<span className="min-w-0">
 					<span className="block truncate font-bold text-white">@{m.handle}</span>
 					{m.match && (
-						<span className="flex flex-wrap items-center gap-x-2 text-xs">
+						<span className="flex flex-col items-start text-xs">
 							<TierWord percent={m.match.percent} className="font-bold" />
 							<MatchBasis {...m.match} compact />
 						</span>
@@ -134,7 +134,7 @@ function HandleSearch({
 		)
 	}, [q, term, search.data, guest, viewer])
 	return (
-		<section className="search-private ph-no-capture sentry-mask max-w-xl">
+		<section className="search-private ph-no-capture sentry-mask min-w-0">
 			<SectionHeading size="group">Search by handle</SectionHeading>
 			<label className="mt-3 flex h-12 items-center gap-3 rounded-2xl bg-white/[0.06] px-4 ring-1 ring-white/10 focus-within:ring-amber-400/60">
 				<MagnifyingGlassIcon className="size-5 text-amber-300" aria-hidden />
@@ -161,7 +161,7 @@ function HandleSearch({
 					) : !search.data ? (
 						<p className="mt-3">Searching…</p>
 					) : search.data.length ? (
-						<ul className="mt-2">
+						<ul className="mt-2 grid gap-x-6 md:grid-cols-2 xl:grid-cols-3">
 							{search.data.map((m) => (
 								<MemberRow key={m.handle} member={m} guest={guest} onFollow={onFollow} />
 							))}
@@ -206,7 +206,7 @@ export default function Page() {
 		<div className={`${WRAP} flex flex-col gap-10 pt-5 pb-16 lg:pt-8`}>
 			<h1 className="sr-only">Find members</h1>
 			<HandleSearch viewer={viewer} guest={guest} onFollow={refreshFollows} />
-			<section className={guest ? "max-w-xl" : undefined}>
+			<section>
 				<div className="mb-3 flex items-center justify-between">
 					<SectionHeading size="group">Similar taste</SectionHeading>
 					{user && (

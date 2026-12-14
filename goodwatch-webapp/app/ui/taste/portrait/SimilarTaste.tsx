@@ -129,7 +129,7 @@ function Person({ match: m, onFollow }: { match: Match; onFollow?: () => void })
 						<b className="truncate">@{m.handle}</b>
 						{m.state === "followsYou" && <FollowsYouTag />}
 					</span>
-					<span className="flex flex-wrap items-center gap-x-2 text-xs">
+					<span className="flex flex-col items-start text-xs">
 						<b style={{ color: matchColor(m.percent) }}>{m.tier}</b>
 						<MatchBasis percent={m.percent} shared={m.shared} compact />
 					</span>
@@ -151,7 +151,9 @@ function Person({ match: m, onFollow }: { match: Match; onFollow?: () => void })
 export function SimilarTasteCard({ match: m, onFollow }: { match: Match; onFollow?: () => void }) {
 	const [pick] = unratedPicks(m, usePosterScores())
 	return (
-		<article className="flex min-w-0 flex-col gap-4 rounded-2xl bg-white/[0.045] p-4 ring-1 ring-white/10 sm:p-5">
+		<article
+			className={`flex min-w-0 flex-col gap-4 rounded-2xl bg-white/[0.045] p-4 ring-1 ring-white/10 sm:p-5 ${m.both.length ? "" : "self-start"}`}
+		>
 			<Person match={m} onFollow={onFollow} />
 			{m.both.length > 0 && (
 				<div className="space-y-3">

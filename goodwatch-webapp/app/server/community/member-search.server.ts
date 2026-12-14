@@ -30,10 +30,19 @@ function handles() {
 	return snapshot.rows
 }
 
-// Overfetch before visibility checks, but never scan further pages of hidden makers or stale handles.
-const CANDIDATES = 200
+// Two keyed pages at most. Handle search checks 3 settings instead of 5:
+// 256 × (profile + 3 settings + 2 block directions) < the old 200 × 8 keys.
+const PAGE_SIZE = 128
+const HANDLE_CANDIDATES = 2 * PAGE_SIZE
+// Lists also need the maker’s visibility. Keep the two pages below 1,600 keys
+// even with a different maker for each card (224 × 7 = 1,568).
+const LIST_CANDIDATES = 224
 
-async function visibleProfiles(viewer: string | null, candidates: { user_id: string }[]) {
+async function visibleProfiles(
+	viewer: string | null,
+	candidates: { user_id: string }[],
+	purpose: "handles" | "lists",
+) {
 	const ids = [...new Set(candidates.map((p) => p.user_id))]
 	const [blocks, { profiles, stored }] = await Promise.all([
 		viewer
@@ -44,12 +53,36 @@ async function visibleProfiles(viewer: string | null, candidates: { user_id: str
 					[viewer, ids as never, viewer, ids as never],
 				)
 			: [],
-		profilesOf(ids),
+		profilesOf(ids, purpose),
 	])
 	for (const b of blocks) profiles.delete(b.blocker_id === viewer ? b.blocked_id : b.blocker_id)
 	for (const [id, p] of profiles)
 		if (owesProfilesStrip(p.claimedAt, p.noticeSeen)) profiles.delete(id)
 	return { profiles, stored }
+}
+
+async function shortlist<T extends { user_id: string }>(
+	viewer: string | null,
+	candidates: T[],
+	purpose: "handles" | "lists",
+	eligible: (candidate: T, profile: FollowedProfile) => boolean,
+) {
+	const selected: { candidate: T; userId: string; handle: string }[] = []
+	const stored = new Map<string, Record<string, string>>()
+	const limit = purpose === "handles" ? 6 : 8
+	for (let i = 0; i < candidates.length && selected.length < limit; i += PAGE_SIZE) {
+		const page = candidates.slice(i, i + PAGE_SIZE)
+		const batch = await visibleProfiles(viewer, page, purpose)
+		for (const candidate of page) {
+			const userId = candidate.user_id
+			const profile = batch.profiles.get(userId)
+			if (!profile || !eligible(candidate, profile)) continue
+			selected.push({ candidate, userId, handle: profile.handle })
+			stored.set(userId, batch.stored.get(userId) ?? {})
+			if (selected.length === limit) break
+		}
+	}
+	return { selected, stored }
 }
 
 export interface MemberResult {
@@ -114,16 +147,16 @@ export async function searchMembers(viewer: string | null, raw: string): Promise
 	const contains: Handle[] = []
 	for (const row of all) {
 		if (row.handle.startsWith(q)) prefix.push(row)
-		else if (contains.length < CANDIDATES && row.handle.includes(q)) contains.push(row)
-		if (prefix.length === CANDIDATES) break
+		else if (contains.length < HANDLE_CANDIDATES && row.handle.includes(q)) contains.push(row)
+		if (prefix.length === HANDLE_CANDIDATES) break
 	}
-	const hits = prefix.concat(contains).slice(0, CANDIDATES)
-	if (!hits.length) return []
-	const { profiles, stored } = await visibleProfiles(viewer, hits)
-	const people = hits
-		.filter((p) => profiles.get(p.user_id)?.handle === p.handle)
-		.slice(0, 6)
-		.map(({ user_id, handle }) => ({ userId: user_id, handle }))
+	const hits = prefix.concat(contains).slice(0, HANDLE_CANDIDATES)
+	const { selected: people, stored } = await shortlist(
+		viewer,
+		hits,
+		"handles",
+		(hit, profile) => hit.handle === profile.handle,
+	)
 	if (!people.length) return []
 	const others = people.map((p) => p.userId).filter((id) => id !== viewer)
 	const [out, incoming, faces, matches] = await Promise.all([
@@ -169,23 +202,27 @@ function sharesLists(profile: FollowedProfile, viewer: string | null) {
 	}
 }
 
+const PUBLIC_LIST = "visibility = 'public' AND deleted_at IS NULL AND collection_metadata IS NULL"
+
 export async function memberLists(viewer: string | null) {
-	const cards = await query<Card>(
-		`SELECT id,user_id,title,items,design,theme,created_at FROM doc.user_list
- WHERE visibility = 'public' AND deleted_at IS NULL AND collection_metadata IS NULL
- ORDER BY created_at DESC, id LIMIT ${CANDIDATES}`,
+	// Only read item arrays for the eight visible cards. Recheck publication
+	// and ownership because the list may have changed since the shortlist.
+	const candidates = await query<Pick<Card, "id" | "user_id">>(
+		`SELECT id,user_id FROM doc.user_list WHERE ${PUBLIC_LIST} ORDER BY created_at DESC, id LIMIT ${LIST_CANDIDATES}`,
 		[],
 	)
-	if (!cards.length) return []
-	const { profiles, stored } = await visibleProfiles(viewer, cards)
-	const selected: { card: Card; userId: string; handle: string }[] = []
-	for (const card of cards) {
-		const userId = card.user_id
-		const p = profiles.get(userId)
-		if (!p || !sharesLists(p, viewer)) continue
-		selected.push({ card, userId, handle: p.handle })
-		if (selected.length === 8) break
-	}
+	const { selected: hits, stored } = await shortlist(viewer, candidates, "lists", (_, p) =>
+		sharesLists(p, viewer),
+	)
+	if (!hits.length) return []
+	const cards = await query<Card>(
+		`SELECT id,user_id,title,items,design,theme,created_at FROM doc.user_list WHERE id = ANY(?) AND ${PUBLIC_LIST} LIMIT 8`,
+		[hits.map((h) => h.candidate.id) as never],
+	)
+	const selected = hits.flatMap(({ candidate, userId, handle }) => {
+		const card = cards.find((c) => c.id === candidate.id && c.user_id === userId)
+		return card ? [{ card, userId, handle }] : []
+	})
 	const [faces, titles] = await Promise.all([
 		facesOf(selected, stored),
 		resolveCardTitles(selected.flatMap(({ card }) => card.items)),

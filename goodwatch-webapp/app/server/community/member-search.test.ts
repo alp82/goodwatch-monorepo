@@ -82,7 +82,7 @@ test("newest public share cards respect the maker's Lists audience and blocks, i
 		key: "profile_visibility",
 		value: JSON.stringify({ lists, activity: "me" }),
 	}))
-	db.rows.push(cards, people, settings)
+	db.rows.push(cards, people, settings, [...cards].reverse())
 	const read = async () =>
 		(await (await loader(request("part=lists"))).json()).lists.map(
 			(row: { handle: string }) => row.handle,
@@ -93,7 +93,7 @@ test("newest public share cards respect the maker's Lists audience and blocks, i
 		/visibility = 'public'.*deleted_at IS NULL.*collection_metadata IS NULL.*ORDER BY created_at DESC/s,
 	)
 	db.viewer = "me"
-	db.rows.push(cards, blocks, people, settings)
+	db.rows.push(cards, blocks, people, settings, [...cards].reverse())
 	assert.deepEqual(await read(), ["ant", "sue"])
 })
 
@@ -151,27 +151,65 @@ test("follow reads are restricted to the displayed peers in both directions", as
 	}
 })
 
-test("even all-hidden results use one bounded candidate batch and check blocks only for those ids", async () => {
+test("even all-hidden results stop after two bounded pages and check blocks only for those ids", async () => {
 	for (const part of ["q=an", "part=lists"]) {
 		const { loader, db } = await fixture("members")
 		db.viewer = "me"
-		const people = Array.from({ length: 200 }, (_, i) => profile("ann" + i, 0))
-		db.rows.push(people, [], people, [])
+		const size = part === "q=an" ? 256 : 224
+		const people = Array.from({ length: size }, (_, i) => profile("ann" + i, 0))
+		db.rows.push(people, [], people.slice(0, 128), [], [], people.slice(128), [])
 		assert.deepEqual(
 			await (await loader(request(part))).json(),
 			part === "q=an" ? { members: [] } : { lists: [] },
 		)
-		assert.equal(db.reads.length, 4)
+		assert.equal(db.reads.length, 7)
+		const keys = db.reads.slice(1).reduce((sum: number, [query, params]: [string, string[][]]) => {
+			if (query.includes("doc.user_profile")) return sum + params[0].length
+			return sum + Number(query.split(" LIMIT ")[1])
+		}, 0)
+		assert.ok(keys <= 1600)
 		const [sql, args] = db.reads[1]
 		assert.match(
 			sql,
-			/blocker_id = \? AND blocked_id = ANY\(\?\).*blocked_id = \? AND blocker_id = ANY\(\?\).*LIMIT 400/s,
+			/blocker_id = \? AND blocked_id = ANY\(\?\).*blocked_id = \? AND blocker_id = ANY\(\?\).*LIMIT 256/s,
 		)
-		assert.equal(args[1].length, 200)
+		assert.equal(args[1].length, 128)
 		assert.deepEqual(args[1], args[3])
 		if (part === "part=lists") {
 			assert.doesNotMatch(db.reads[0][0], /OFFSET/)
-			assert.match(db.reads[0][0], /LIMIT 200/)
+			assert.match(db.reads[0][0], /LIMIT 224/)
+		}
+	}
+})
+
+test("visibility checks continue past 200 excluded candidates but hydrate only eligible hits", async () => {
+	for (const part of ["q=an", "part=lists"]) {
+		const { loader, db } = await fixture("members")
+		const hidden = Array.from({ length: 200 }, (_, i) => profile("ann" + i, 0))
+		const visible = Array.from({ length: 10 }, (_, i) => profile("brian" + i))
+		const candidates = [...hidden, ...visible].map((p) => ({
+			...p,
+			id: p.user_id,
+			items: [],
+			created_at: 1000,
+		}))
+		db.rows.push(candidates, hidden.slice(0, 128), [], [...hidden.slice(128), ...visible], [])
+		if (part === "part=lists") db.rows.push(candidates.slice(200, 208))
+		const data = await (await loader(request(part))).json()
+		const limit = part === "q=an" ? 6 : 8
+		assert.deepEqual(
+			(data.members ?? data.lists).map((r: { handle: string }) => r.handle),
+			visible.slice(0, limit).map((r) => r.handle),
+		)
+		assert.equal(
+			db.reads.filter(([sql]: [string]) => sql.includes("doc.user_profile WHERE user_id")).length,
+			2,
+		)
+		if (part === "part=lists") {
+			assert.doesNotMatch(db.reads[0][0], /items/)
+			const [sql, args] = db.reads.find(([sql]: [string]) => sql.includes("items"))
+			assert.match(sql, /id = ANY.*visibility = 'public'.*deleted_at IS NULL.*LIMIT 8/s)
+			assert.equal(args[0].length, 8)
 		}
 	}
 })
