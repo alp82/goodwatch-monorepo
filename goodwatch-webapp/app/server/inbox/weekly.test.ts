@@ -544,3 +544,18 @@ test("ambiguous SMTP outcomes keep the claim and never record picks or sent even
 		assert.deepEqual([attempts, records, events], [1, 0, 0])
 	}
 })
+
+test("a retry cannot go to a removed, unverified or replaced address", async () => {
+	for (const next of [null, "new-address"]) {
+		let attempts = 0
+		const { d } = deps({
+			address: async () => (attempts ? next : "old-address"),
+			send: async () => {
+				attempts++
+				throw { responseCode: 451 }
+			},
+		})
+		await sendWeek("owner", "2026-W51", d)
+		assert.equal(attempts, 1)
+	}
+})

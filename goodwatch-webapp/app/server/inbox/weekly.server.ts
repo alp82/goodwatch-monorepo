@@ -283,6 +283,7 @@ function definitelyRejected(error: unknown) {
 
 async function deliver(message: WeeklyMessage, deps: WeeklyDeps, memberId?: string) {
 	for (let attempt = 0; attempt < 2; attempt++) {
+		if (attempt && memberId && (await deps.address(memberId)) !== message.to) return false
 		if (memberId && !(await deps.enabled(memberId))) return false
 		try {
 			await deps.send(message)
