@@ -115,7 +115,7 @@ export async function invitePage(owner: string, viewer?: string | null, after?: 
 
 const turn = z
 	.object({
-		member: z.boolean(),
+		viewer: z.string().nullable(),
 		keys: z.array(z.string().regex(keyPattern)).min(1).max(GUEST_RATING_LIMIT),
 	})
 	.strict()
@@ -125,7 +125,7 @@ export async function inviteScores(
 	body: unknown,
 ) {
 	const parsed = turn.safeParse(body)
-	if (!parsed.success || viewer === owner || parsed.data.member !== Boolean(viewer)) return null
+	if (!parsed.success || viewer === owner || parsed.data.viewer !== (viewer ?? null)) return null
 	const { keys } = parsed.data
 	if (new Set(keys).size !== keys.length) return null
 	const scores = await scoresFor(owner, keys)

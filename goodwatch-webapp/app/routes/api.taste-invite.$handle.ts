@@ -21,7 +21,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 	const { owner, viewer } = await inviteOwner(request, params.handle ?? "")
 	const after = new URL(request.url).searchParams.get("after")
 	if (!after || owner === viewer) return new Response(null, { status: 400, headers })
-	return json({ ...(await invitePage(owner, viewer, after)), member: Boolean(viewer) }, { headers })
+	return json({ ...(await invitePage(owner, viewer, after)), viewer: viewer ?? null }, { headers })
 }
 
 // Only distinct title keys travel with the browser session. No guest scores or server-side journal.

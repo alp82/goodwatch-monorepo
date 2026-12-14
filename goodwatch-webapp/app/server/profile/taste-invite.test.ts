@@ -130,6 +130,7 @@ test("keyset pages are bounded, retain prior member scores and recheck blocks an
 		[406, 405, 404, 403, 402, 401],
 	)
 	assert.equal(more.next, null)
+	assert.equal(more.viewer, "member")
 	state.blocked = true
 	await assert.rejects(load(), { status: 404 })
 	state.blocked = false
@@ -144,7 +145,7 @@ test("only current public scores are paired on each turn, with the right viewer 
 			request: new Request("https://goodwatch.app/api/taste-invite/alice", {
 				method: "POST",
 				headers: { origin: "https://goodwatch.app" },
-				body: JSON.stringify({ keys, member }),
+				body: JSON.stringify({ keys, viewer: member ? "member" : null }),
 			}),
 			params: { handle: "alice" },
 			context: {},
@@ -163,6 +164,9 @@ test("only current public scores are paired on each turn, with the right viewer 
 	state.size = 50
 	assert.equal((await post(["movie-1", "movie-1"])).status, 400)
 	assert.equal((await post(["movie-1"], false)).status, 400)
+	state.viewer = "second-member"
+	assert.equal((await post(["movie-1"])).status, 400)
+	state.viewer = "member"
 	state.blocked = true
 	await assert.rejects(post(["movie-1"]), { status: 404 })
 	state.blocked = false
@@ -198,7 +202,7 @@ test("the guest limit counts distinct titles across turns and the legacy reveal,
 		cookie = res.headers.get("set-cookie")?.split(";")[0] ?? cookie
 		return res.status
 	}
-	const turn = (id: number) => send({ member: false, keys: ["movie-" + id] })
+	const turn = (id: number) => send({ viewer: null, keys: ["movie-" + id] })
 	for (let i = 1; i <= 20; i++) assert.equal(await turn(i), 200)
 	assert.equal(await turn(1), 200)
 	assert.equal(await turn(21), 400)

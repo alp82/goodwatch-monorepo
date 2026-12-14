@@ -24,6 +24,7 @@ interface MutationResult {
 }
 
 interface UseScoreMutationParams extends Batched {
+	accountId?: string
 	mediaType: MediaType
 	tmdbId: number
 	score: Score | null
@@ -190,7 +191,7 @@ export const useScoreMutation = () => {
 	const userDataQueryKey = getQueryKeyUserData(user?.id)
 
 	return useMutation<MutationResult, Error, UseScoreMutationParams, MutationContext>({
-		mutationFn: async ({ mediaType, tmdbId, score, review, byHand, celebrate }) => {
+		mutationFn: async ({ mediaType, tmdbId, score, review, byHand, celebrate, accountId }) => {
 			if (!user) {
 				// Over the guest limit nothing is saved (and the limit prompt opens): a rejection, not a success.
 				if (!updateGuestInteraction(mediaType, tmdbId, "score", score, score === null))
@@ -200,6 +201,7 @@ export const useScoreMutation = () => {
 			const response = await productAnalyticsFetch("/api/update-scores", {
 				method: "POST",
 				body: JSON.stringify({
+					accountId,
 					tmdb_id: tmdbId,
 					media_type: mediaType,
 					score,

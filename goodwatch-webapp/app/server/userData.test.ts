@@ -617,6 +617,15 @@ test("the score API accepts 2,000 Unicode characters and rejects invalid reviews
 	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].score, 9)
 })
 
+test("a stale invitation cannot score on the account that replaced it", async () => {
+	const { action } = await import("../routes/api.update-scores.tsx")
+	const item = { tmdb_id: 123, media_type: "movie", score: 7 }
+	await action(scoreRequest({ ...item, accountId: "member-A" }))
+	const response = await action(scoreRequest({ ...item, accountId: "member-B", score: 1 }))
+	assert.ok(response instanceof Response && response.status === 403)
+	assert.equal((await getUserData({ user_id: user })).scores["movie-123"].score, 7)
+})
+
 test("a library batch only changes scores and cannot inject a review", async () => {
 	const { action } = await import("../routes/api.update-scores-batch.ts")
 	await updateScores({ ...params, score: 7, review: "Keep this." })

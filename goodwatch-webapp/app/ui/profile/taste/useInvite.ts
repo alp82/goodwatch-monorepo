@@ -25,13 +25,13 @@ function deal(page: Page) {
 
 async function compare(
 	url: string,
-	member: boolean,
+	viewer: string | null,
 	keys: string[],
 ): Promise<Record<string, number>> {
 	const response = await fetch(url, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ member, keys }),
+		body: JSON.stringify({ viewer, keys }),
 	})
 	if (!response.ok) throw response
 	return response.json()
@@ -59,7 +59,7 @@ export function useInvite(page: Page, handle: string, viewer: string | null) {
 	const url = "/api/taste-invite/" + encodeURIComponent(handle)
 	const mutation = useScoreMutation()
 	const { mutateAsync: lookup } = useMutation({
-		mutationFn: (keys: string[]) => compare(url, member, keys),
+		mutationFn: (keys: string[]) => compare(url, viewer, keys),
 	})
 	const guest = useGuestInteractions()
 	const guestCount = guest.filter((i) => i.type === "score").length
@@ -104,8 +104,8 @@ export function useInvite(page: Page, handle: string, viewer: string | null) {
 				cache: "no-store",
 			})
 			if (!response.ok) throw response
-			const incoming: Page & { member: boolean } = await response.json()
-			if (incoming.member !== member) throw new Response(null, { status: 403 })
+			const incoming: Page & { viewer: string | null } = await response.json()
+			if (incoming.viewer !== viewer) throw new Response(null, { status: 403 })
 			return member ? deal(incoming) : restore(incoming, lookup)
 		},
 		onSuccess: (added, cursor) => {
@@ -144,6 +144,7 @@ export function useInvite(page: Page, handle: string, viewer: string | null) {
 			// Check visibility and current membership before submitting the normal rating mutation.
 			const scores = await lookup([active.key])
 			await mutation.mutateAsync({
+				accountId: viewer ?? undefined,
 				mediaType: active.mediaType,
 				tmdbId: active.id,
 				score: score as Score,

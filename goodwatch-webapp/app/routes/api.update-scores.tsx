@@ -7,6 +7,7 @@ import { momentCheckIn } from "~/server/badges/activity"
 
 const MAX_REVIEW_CHARACTERS = 2000
 const scoreRequest = z.object({
+	accountId: z.string().optional(),
 	tmdb_id: z.number().int().positive(),
 	media_type: z.enum(["movie", "show"]),
 	score: z.number().int().min(1).max(10).nullable(),
@@ -31,9 +32,11 @@ export const action: ActionFunction = analyticsAction(async ({ request }: Action
 			},
 			{ status: 400 },
 		)
-	const params = parsed.data
+	const { accountId, ...params } = parsed.data
 	const user_id = await getUserIdFromRequest({ request })
 
+	if (accountId !== undefined && accountId !== user_id)
+		return json({ error: "Account changed. Reload before scoring." }, { status: 403 })
 	const result = await updateScores({
 		...params,
 		score: params.score as Score | null,
