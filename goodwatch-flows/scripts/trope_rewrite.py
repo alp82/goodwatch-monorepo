@@ -1,26 +1,26 @@
-"""GoodWatch's own trope descriptions, written by an LLM from the trope's meaning and well-known titles in our catalog.
+"""GoodWatch's own trope introductions: each trope's TV Tropes text rewritten in new words by Codex (the owner's
+round 6 pick, gpt-6.3-astra), its cross-references kept as links.
 
-The model never sees the TV Tropes description: it gets the trope's name, GoodWatch's reviewed one-liner, and the
-best-known titles that carry the trope. Every draft then goes through trope_rewrite_guard against the TV Tropes
-source and a few house-style checks; a rejected draft is retried with the reasons, up to RETRIES times.
+The writer gets the leading paragraphs a trope page shows (as Markdown, links as `[anchor](Main/PageId)`, emphasis as
+`*x*`) plus the trope's best-known titles. Every draft goes through `check`: the copy guard against the trope's full
+TV Tropes text and against the prompt's voice examples, the three-mark format, and every source link kept. A draft that
+fails gets up to REVISIONS revision rounds with the reasons; one that still fails is listed for hand review, never
+dropped. Nothing is written anywhere but the output files; the webapp's descriptions file is a separate step.
 
-Offline only, and nothing is written anywhere but the output file:
+  # 1. the pack: one JSON line per trope (needs CRATE_HOSTS, CRATE_PORT, CRATE_USER, CRATE_PASS; SELECT only)
+  python scripts/trope_rewrite.py fetch --ids ids.txt --lines lines.json --endings endings.txt --out pack.jsonl
+  # 2. drafts and revisions (needs a signed-in Codex CLI; no API key, no spend outside the subscription)
+  python scripts/trope_rewrite.py write --pack pack.jsonl --prompt prompt.md --examples examples.json --out drafts.jsonl
+  # 3. the last passing draft per trope, and the ones left for hand review
+  python scripts/trope_rewrite.py stage --pack pack.jsonl --drafts drafts.jsonl --out staging.json
+  # 4. sameness across the whole set: repeated openers, closers, sentence frames and hedging tics
+  python scripts/trope_rewrite.py repeats --pack pack.jsonl --staging staging.json
 
-  # 1. inputs: one JSON line per trope (needs CRATE_HOSTS, CRATE_PORT, CRATE_USER, CRATE_PASS; SELECT only)
-  python scripts/trope_rewrite.py fetch --ids ChekhovsGun,MirrorScare --lines lines.json --out inputs.jsonl
-  # 2. drafts, then the Opus review (needs TROPE_REWRITE_OPENROUTER_KEY)
-  python scripts/trope_rewrite.py write --in inputs.jsonl --out drafts.jsonl --tone dry
-  python scripts/trope_rewrite.py review --revise --in inputs.jsonl --drafts drafts.jsonl --out reviewed.jsonl
-  # 3. the reviewed drafts that passed everything, into the webapp's descriptions file
-  python scripts/trope_rewrite.py export --reviewed reviewed.jsonl --tone dry \
-    --into ../goodwatch-webapp/app/server/browse/trope-descriptions.json
-
-The key is a dedicated one, never the webapp's OPENROUTER_API_KEY: that key has a small daily cap,
-and production search needs that budget to translate non-English queries.
-
-`lines.json` maps a TV Tropes id to [label, one-liner]: GoodWatch's reviewed words (catalog.ts and
-server-data/trope-profiles.json.gz). A trope without one is skipped: its meaning would come from nowhere but the
-model's memory of TV Tropes.
+The prompt and the voice examples quote TV Tropes, so they stay outside the repository and are passed in. v6.1 is the
+round 6 own-words prompt plus a short "habits to watch" note (hedging words, repeated sentence starts, long work titles
+copied from the source), added after the 100-trope pilot showed those habits across most drafts.
+`lines.json` maps a TV Tropes id to [label, one-liner] (GoodWatch's reviewed words); a trope without one gets its page
+title as the label and no one-liner.
 """
 from __future__ import annotations
 
@@ -29,307 +29,117 @@ import base64
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import time
-import urllib.error
 import urllib.request
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from trope_rewrite_guard import overlap  # noqa: E402
+from trope_rewrite_guard import MASK, masked, overlap, words  # noqa: E402
 
-PROMPT_VERSION = "trope-rewrite-v2"
-MODEL = "anthropic/claude-opus-5.5"
-# The owner's rule for trope text: nothing unreviewed ships, and the review runs on Opus.
-REVIEW_MODEL = "anthropic/claude-opus-5.5"
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-KEY_VAR = "TROPE_REWRITE_OPENROUTER_KEY"
+PROMPT_VERSION = "trope-intro-v6.1-own"
+MODEL = "gpt-6.3-astra"
+# Round 6 ran Astra at high effort; the owner picked those drafts.
+EFFORT = "high"
 MAIN = "https://tvtropes.org/pmwiki/pmwiki.php/Main/"
-RETRIES = 2
-MIN_WORDS, MAX_WORDS = 60, 150
-# How many of the best-known titles (most GoodWatch votes) the model chooses from, per kind.
 TITLES_PER_KIND = 12
+BATCH = 5
+BATCH_CHARS = 12_000
+REVISIONS = 2
+CODEX_TIMEOUT_S = 1800
 
-# Suicide or self-harm, sexual violence, child abuse, slurs, gore: the webapp's sensitive.ts families, read the same
-# way (page name as words, label, one-liner), plus corpses and torture, which the review found jokes landing on.
-SENSITIVE = re.compile(
-    r"suicid|seppuku|self[- ]?harm|self[- ]?mutilat|(?:ends?|ending|takes?|taking) (?:his|her|their) (?:own )?li(?:fe|ves)"
-    r"|kills? (?:him|her|them)sel|\brap(?:e|ed|es|ist|ists|ing)\b|sexual(?:ly)? (?:assault|abus|violen|harass|predat)"
-    r"|molest|incest|bestiality|necrophil|\bgrop(?:e|es|ed|ing)\b|abusive|\babus(?:e|ed|er|ers|es|ing)\b|pa?edo"
-    r"|jail ?bait|statutory|child (?:porn|brid)|\bslurs?\b|n-word|\bgor(?:e|y|n|ier)\b|eye scream|impal|disembowel"
-    r"|eviscerat|dismember|mutilat|\bflay|entrails|decapitat|behead|severed|gruesome|torture|corpse|dead (?:guy|body|bodies)",
+LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\s]+)\)")
+PAGE_ID = re.compile(r"Main/[A-Za-z0-9]+")
+
+
+def slug_of(trope_id: str) -> str:
+    """The page slug, as the webapp's tropeSlugOf builds it."""
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1-\2", trope_id)
+    return re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1-\2", s).lower()
+
+
+# --- The source a writer gets: the stored description's leading paragraphs (webapp domain/tropes/prose.ts), as Markdown.
+
+HOUSEKEEPING = re.compile(
+    r"^(?:compare|contrast|see also|see |not to be confused|sub-?tropes?|super-?tropes?|sister tropes?|related tropes?"
+    r"|examples?\b|please |note[:,]|no real life|as (?:this|a) |this (?:is an? |trope is )?(?:death|ending|spoiler)"
+    r"|beware|warning|spoilers?\b|truth in television|may overlap|often overlaps|can overlap|a (?:sub|super|sister)[- ]?trope"
+    r"|(?:this|these|the following) (?:page|trope|item|example)s? )",
     re.I,
 )
-
-TONES = {
-    "wit": """Tone: playful and knowing, the way a friend who has seen everything talks about movies. Wry asides,
-gentle teasing of the convention and of the characters stuck inside it, a joke that lands on a specific detail.
-At most one joke per two sentences; the description still has to explain the trope.""",
-    "dry": """Tone: dry and deadpan. Short declarative sentences. The humor comes from exact observation and
-understatement, never from puns, exclamation marks or winks at the reader. It should read like a well-edited
-film guide that happens to be funny.""",
-}
-
-SYSTEM = """You write the short description at the top of a GoodWatch trope page. GoodWatch is a site for finding
-movies and shows; each trope page lists titles that have the trope. Your text tells a reader what the trope is,
-how it plays in a few titles they know, and what it does for a story.
-
-Write from your own understanding of the storytelling device. Do not reproduce, paraphrase or imitate the
-structure of the TV Tropes article for it, its examples, or its jokes. Write something new.
-
-Rules:
-- {min_words} to {max_words} words, one or two paragraphs of plain prose. No headings, lists, quotes from the
-  wiki, or markdown.
-- Open with what the trope is, in your own framing. Do not start with the trope's name followed by "is".
-- Mention two or three titles from the list you are given, the ones you know well. Only describe a scene you are
-  sure of; otherwise just name the title. Never name a title that is not on the list.
-- No spoilers: never say how a named title ends, who dies, or what a twist reveals.
-- No wiki vocabulary: not "trope namer", "subtrope", "supertrope", "truth in television", "the audience is
-  invited", "this trope", "examples", or other wiki page names in CamelCase. Everyday terms like "red herring"
-  are fine.
-- American English. No em dashes; use periods, commas and colons. No rhetorical openers like "Picture this",
-  "We've all been there", "Ah, the" or "Enter:".
-- Jokes land on the convention, the filmmaking or the characters' choices, never on victims, the dead or real
-  suffering.
-- Thousands of these pages exist, so avoid stock closers. End on something specific to this trope, never on a
-  general line about spotting it, noticing it, or where the fun or pleasure lies.
-{tone}"""
-
-SENSITIVE_RULE = """
-This trope touches suicide, sexual violence, abuse, slurs or gore. Whatever the tone above says: no jokes about
-the act, the people it happens to, or their pain. Be plain and respectful. Say what the device does in a story
-and how filmmakers handle it. Any lightness may only touch the filmmaking, and only where it costs no one."""
-
-RETRY = """Your draft was rejected: {reasons}. Write a new one that fixes this. Do not reuse its sentences."""
+BOILERPLATE = re.compile(r"^(?:This|The following) (?:page|trope) ", re.I)
+def norm_block(block: dict) -> dict:
+    """A block's text with whitespace runs folded, its link and emphasis offsets moved to match."""
+    text = block.get("text") or ""
+    out, mapping = [], {}
+    for i, c in enumerate(text):
+        mapping[i] = len(out)
+        if c.isspace():
+            if out and out[-1] != " ":
+                out.append(" ")
+        else:
+            out.append(c)
+    mapping[len(text)] = len(out)
+    lead = len(out) - len("".join(out).lstrip())
+    s = "".join(out).strip()
+    move = lambda i: max(0, min(len(s), mapping[min(i, len(text))] - lead))
+    return {"text": s, "links": [[move(a), move(b), u] for a, b, u in block.get("links") or []],
+            "em": [[move(a), move(b)] for a, b in block.get("em") or []]}
 
 
-# The words name one of those, the trope is about something else (sensitive.ts FINE).
-NOT_SENSITIVE = frozenset({"LoopholeAbuse", "CameraAbuse", "SensoryAbuse", "SceneryGorn", "DecapitatedArmy",
-                           "DecapitationStrike", "GruesomeGoat", "GruesomeGrandparent", "FinancialAbuse", "MuseAbuse"})
+def markdown(block: dict, upto: int, self_id: str) -> str:
+    """The block's first `upto` characters with its Main links as [a](Main/Id) and emphasis as *x*.
+    Links to other namespaces, self links and emphasis overlapping a link stay plain."""
+    marks = []
+    for a, b, url in block["links"]:
+        pid = url.split("/pmwiki.php/", 1)[-1] if "/pmwiki.php/" in url else ""
+        if b <= upto and a < b and PAGE_ID.fullmatch(pid) and pid != f"Main/{self_id}":
+            marks.append((a, b, "link", pid))
+    for a, b in block["em"]:
+        if b <= upto and a < b and not any(x < b and a < y for x, y, *_ in marks if _[0] == "link"):
+            marks.append((a, b, "em", None))
+    marks.sort()
+    text, out, at = block["text"][:upto], [], 0
+    for a, b, kind, pid in marks:
+        if a < at:
+            continue  # overlapping marks: the first wins
+        piece = text[a:b]
+        if not piece.strip() or "*" in piece or "]" in piece:
+            continue
+        out.append(text[at:a])
+        out.append(f"[{piece}]({pid})" if kind == "link" else f"*{piece}*")
+        at = b
+    return "".join(out) + text[at:]
 
 
-def is_sensitive(t: dict) -> bool:
-    if t["id"] in NOT_SENSITIVE:
-        return False
-    name = re.sub(r"([a-z0-9])(?=[A-Z])", r"\1 ", t["id"])  # "DeadGuyOnDisplay" -> "Dead Guy On Display"
-    return bool(SENSITIVE.search(" ".join([name, t["label"], t.get("line") or ""])))
-
-
-def user_prompt(t: dict) -> str:
-    titles = "\n".join(
-        f"- {x['title']} ({x['release_year']}, {x['kind']})" for x in t["titles"] if x.get("title")
-    )
-    note = "\nThis is an ending trope: naming a title already hints how it ends, so say nothing more about it." if t.get("spoilers_off") else ""
-    return f"""Trope: {t['label']}
-GoodWatch's one-liner for it: {t['line']}
-Well-known titles in our catalog that have it (most watched first):
-{titles}{note}
-
-Write the description now. Reply with the description text only."""
-
-
-def system_prompt(t: dict, tone: str) -> str:
-    rule = TONES[tone] + (SENSITIVE_RULE if is_sensitive(t) else "")
-    return SYSTEM.format(min_words=MIN_WORDS, max_words=MAX_WORDS, tone=rule)
-
-
-WIKI_WORDS = re.compile(
-    # Wiki page names run three or more capitalized words together (KickTheDog); two (McQueen, DiCaprio) are names.
-    r"(?i:trope namer|sub-?trope|super-?trope|truth in television|this trope|\bexamples?\b|tv tropes)"
-    r"|\b[A-Z][a-z]+[A-Z][a-z]+[A-Z][a-z]+\w*\b"
-)
-
-
-# Closers the samples kept repeating (10 of 20 playful drafts said "half the fun"); across thousands of pages they
-# read as boilerplate.
-STOCK = re.compile(r"half the fun|\bspotting (?:it|them|these|this|the)\b|\bthe (?:fun|pleasure|joy) (?:is|comes|lies)\b", re.I)
-
-
-def house_style(text: str, t: dict) -> list[str]:
-    """Reasons a draft breaks the house rules the prompt states (beyond overlap)."""
-    out = []
-    n = len(re.findall(r"\b[\w'’-]+\b", text))
-    if not MIN_WORDS <= n <= MAX_WORDS:
-        out.append(f"{n} words, outside {MIN_WORDS}-{MAX_WORDS}")
-    if "—" in text:
-        out.append("uses an em dash")
-    if not re.search(r"[.!?][”\"')]?\s*$", text):
-        out.append("stops mid-sentence")
-    hit = WIKI_WORDS.search(text)
-    known = {x["title"] for x in t["titles"]}
-    if hit and not any(hit.group(0) in k for k in known):
-        out.append(f"uses wiki vocabulary ({hit.group(0)!r})")
-    stock = STOCK.search(text)
-    if stock:
-        out.append(f"uses a stock phrase ({stock.group(0)!r})")
-    fold = lambda x: x.replace("’", "'")
-    if re.match(rf"\s*(?:the |an? )?{re.escape(fold(t['label']))}\s+(is|are|means)\b", fold(text), re.I):
-        out.append("opens with the trope's name followed by 'is'")
-    return out
-
-
-def check(text: str, t: dict) -> dict:
-    keep = [t["label"], *(x["title"] for x in t["titles"])]
-    o = overlap(text, t["source"], keep)
-    style = house_style(text, t)
-    reasons = [f"it repeats the source ({', '.join(o.failures())}; phrases: {'; '.join(o.shared_phrases[:5]) or 'none'})"] if not o.passed else []
-    return {"overlap": o.as_dict(), "style": style, "passed": o.passed and not style, "reasons": reasons + style}
-
-
-def chat(api_key: str, model: str, messages: list[dict], temperature: float) -> dict:
-    """One completion: its text, cost and token counts. A cut-off reply (finish_reason "length") is an error."""
-    request = {"model": model, "messages": messages, "max_tokens": 4000, "temperature": temperature}
-    if model.startswith("qwen/"):
-        request["reasoning"] = {"enabled": False}  # as the title analysis runs it; otherwise the reply comes back empty
-    body = json.dumps(request).encode()
-    for attempt in range(4):
-        req = urllib.request.Request(OPENROUTER_URL, data=body, headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=180) as r:
-                payload = json.load(r)
-            if payload.get("error"):
-                raise RuntimeError(str(payload["error"])[:200])
-            choice = payload["choices"][0]
-            text = (choice["message"].get("content") or "").strip()
-            if not text or choice.get("finish_reason") == "length":
-                raise RuntimeError(f"empty or cut-off reply ({choice.get('finish_reason')})")
-            usage = payload.get("usage") or {}
-            return {"text": text, "cost": float(usage.get("cost") or 0), "prompt_tokens": usage.get("prompt_tokens", 0),
-                    "completion_tokens": usage.get("completion_tokens", 0)}
-        except (urllib.error.URLError, RuntimeError, TimeoutError, KeyError):
-            if attempt == 3:
-                raise
-            time.sleep(2 ** attempt * 3)
-    raise AssertionError
-
-
-def write_one(t: dict, tone: str, model: str, api_key: str, temperature: float = 0.8) -> dict:
-    messages = [{"role": "system", "content": system_prompt(t, tone)}, {"role": "user", "content": user_prompt(t)}]
-    cost, tokens, tries = 0.0, [0, 0], []
-    for _ in range(RETRIES + 1):
-        reply = chat(api_key, model, messages, temperature)
-        text = reply["text"]
-        cost += reply["cost"]
-        tokens = [tokens[0] + reply["prompt_tokens"], tokens[1] + reply["completion_tokens"]]
-        verdict = check(text, t)
-        tries.append({"text": text, **verdict})
-        if verdict["passed"]:
+def source_markdown(doc: dict, self_id: str) -> str:
+    """The writer's source: the stored description's paragraphs (and lists) from the first one that says something up
+    to the first housekeeping paragraph, as Markdown. Like the page's proseOf, without its length cap: round 6 gave the
+    writer everything before the related-trope lists."""
+    out, started = [], False
+    for raw in doc.get("blocks") or []:
+        if raw.get("kind") == "list":
+            if started:
+                items = [norm_block(x) for x in raw.get("items") or []]
+                out.append("\n".join(f"{'  ' * int(x.get('depth') or 0)}- {markdown(n, len(n['text']), self_id)}"
+                                     for x, n in zip(raw.get("items") or [], items) if n["text"]))
+            continue
+        b = norm_block(raw)
+        p = b["text"]
+        if not p:
+            continue
+        if not started:
+            if len(p) <= 60 or BOILERPLATE.match(p):
+                continue
+            started = True
+        elif HOUSEKEEPING.match(p):
             break
-        messages += [{"role": "assistant", "content": text}, {"role": "user", "content": RETRY.format(reasons="; ".join(verdict["reasons"]))}]
-    final = tries[-1]
-    return {
-        "id": t["id"], "tone": tone, "model": model, "prompt": PROMPT_VERSION, "text": final["text"],
-        "passed": final["passed"], "overlap": final["overlap"], "style": final["style"],
-        "attempts": len(tries), "rejected": tries[:-1], "cost_usd": round(cost, 6),
-        "prompt_tokens": tokens[0], "completion_tokens": tokens[1],
-    }
-
-
-REVIEW = """You review a short description written for a trope page on GoodWatch, a site for finding movies and
-shows. Check it strictly and reply with JSON only: {{"ok": true|false, "issues": ["..."]}}.
-
-Flag as issues:
-- A factual claim about a title that is wrong or that you cannot confirm (a scene, a character, a detail).
-- A title that is not in the list below.
-- A spoiler: how a named title ends, who dies, what a twist reveals. Also a spoiler hint: saying that a named
-  title's prop, line or character will matter later, or that a named title ends badly.
-- Not saying what the trope is: a reader who knows none of the titles could not tell what the pattern is, or
-  the text only narrates one scene or one title.
-- A misreading of what the trope means, or a narrow slice of it presented as the whole.
-- For tropes about suicide, sexual violence, abuse, slurs or gore: any joke at the expense of the act or the
-  people it happens to.
-- Writing that is clumsy, smug or confusing for a general reader.
-Do not flag style choices that are fine. "ok" is true only when there are no issues.
-
-Trope: {label}
-GoodWatch's one-liner: {line}
-Titles the writer could choose from: {titles}
-
-Description:
-{text}"""
-
-
-def review_one(draft: dict, t: dict, model: str, api_key: str) -> dict:
-    prompt = REVIEW.format(label=t["label"], line=t["line"], text=draft["text"],
-                           titles="; ".join(f"{x['title']} ({x['release_year']})" for x in t["titles"]))
-    reply = chat(api_key, model, [{"role": "user", "content": prompt}], 0.0)
-    match = re.search(r"\{.*\}", reply["text"], re.S)
-    try:
-        verdict = json.loads(match.group(0)) if match else {"ok": False, "issues": ["unreadable review"]}
-    except json.JSONDecodeError:
-        verdict = {"ok": False, "issues": ["unreadable review"]}
-    return {**draft, "review": {"model": model, **verdict, "cost_usd": round(reply["cost"], 6)}}
-
-
-REVISE = """A reviewer flagged these problems in your description:
-{issues}
-Write a corrected description that fixes every one, under the same rules. Where a claim about a title can't be made
-accurate, drop it or pick another title from the list. Reply with the description text only."""
-
-
-def revise_one(draft: dict, t: dict, model: str, review_model: str, api_key: str) -> dict:
-    """One revision for a draft the review flagged: rewritten from the issues, guarded, then reviewed again.
-    A draft still flagged after it is held back (its page keeps the TV Tropes text and stays noindex)."""
-    reviewed = review_one(draft, t, review_model, api_key)
-    if reviewed["review"].get("ok") is True:
-        return reviewed
-    messages = [
-        {"role": "system", "content": system_prompt(t, draft["tone"])},
-        {"role": "user", "content": user_prompt(t)},
-        {"role": "assistant", "content": draft["text"]},
-        {"role": "user", "content": REVISE.format(issues="\n".join(f"- {i}" for i in reviewed["review"].get("issues", [])))},
-    ]
-    reply = chat(api_key, model, messages, 0.7)
-    verdict = check(reply["text"], t)
-    revised = {**draft, "text": reply["text"], "passed": verdict["passed"], "overlap": verdict["overlap"],
-               "style": verdict["style"], "revised_from": {"text": draft["text"], "review": reviewed["review"]},
-               "cost_usd": round(draft.get("cost_usd", 0) + reviewed["review"]["cost_usd"] + reply["cost"], 6)}
-    if not verdict["passed"]:
-        return {**revised, "review": {"model": review_model, "ok": False, "issues": verdict["reasons"], "cost_usd": 0}}
-    return review_one(revised, t, review_model, api_key)
-
-
-def cmd_review(a: argparse.Namespace) -> None:
-    api_key = os.environ[KEY_VAR]
-    tropes = {t["id"]: t for t in map(json.loads, open(a.input))}
-    drafts = [json.loads(line) for line in open(a.drafts)]
-    step = (lambda d: revise_one(d, tropes[d["id"]], a.writer, a.model, api_key)) if a.revise else (
-        lambda d: review_one(d, tropes[d["id"]], a.model, api_key))
-    with ThreadPoolExecutor(a.parallel) as pool, open(a.out, "a") as out:
-        for row in pool.map(step, drafts):
-            out.write(json.dumps(row, ensure_ascii=False) + "\n")
-            out.flush()
-            print(f"{row['id']} {row['tone']} ok={row['review'].get('ok')} {row['review'].get('issues')}", file=sys.stderr)
-
-
-def cmd_write(a: argparse.Namespace) -> None:
-    api_key = os.environ[KEY_VAR]
-    tropes = [json.loads(line) for line in open(a.input)]
-    tones = list(TONES) if a.tone == "both" else [a.tone]
-    jobs = [(t, tone) for t in tropes for tone in tones]
-    with ThreadPoolExecutor(a.parallel) as pool, open(a.out, "a") as out:
-        for row in pool.map(lambda j: write_one(j[0], j[1], a.model, api_key), jobs):
-            out.write(json.dumps(row, ensure_ascii=False) + "\n")
-            out.flush()
-            print(f"{row['id']} {row['tone']} passed={row['passed']} attempts={row['attempts']} share5={row['overlap']['share5']} run={row['overlap']['longest_run']} echo={row['overlap']['echo']}", file=sys.stderr)
-
-
-def exportable(rows: list[dict], tone: str) -> dict[str, str]:
-    """id -> text for the drafts of `tone` that passed the guard, the house style and the review."""
-    return {r["id"]: r["text"].strip() for r in rows
-            if r["tone"] == tone and r["passed"] and (r.get("review") or {}).get("ok") is True}
-
-
-def cmd_export(a: argparse.Namespace) -> None:
-    rows = [json.loads(line) for line in open(a.reviewed)]
-    picked = exportable(rows, a.tone)
-    into = Path(a.into)
-    data = json.loads(into.read_text()) if into.exists() else {}
-    data.update(picked)
-    into.write_text(json.dumps(dict(sorted(data.items())), ensure_ascii=False, indent="\t") + "\n")
-    held = sorted({r["id"] for r in rows if r["tone"] == a.tone} - picked.keys())
-    print(f"exported {len(picked)}, held back {len(held)}: {', '.join(held)}", file=sys.stderr)
+        out.append(markdown(b, len(p), self_id))
+    return "\n\n".join(x for x in out if x)
 
 
 def crate(stmt: str, args: list) -> list[dict]:
@@ -347,64 +157,313 @@ def crate(stmt: str, args: list) -> list[dict]:
     return [dict(zip(res["cols"], row)) for row in res["rows"]]
 
 
-def fetch_one(trope_id: str, label: str, line: str, spoilers_off: bool) -> dict:
+def fetch_one(trope_id: str, lines: dict, endings: set[str]) -> dict:
     url = MAIN + trope_id
-    rows = crate("SELECT substr(description, 1, 4000) AS d FROM trope_catalog_page WHERE url = ? LIMIT 1", [url])
-    titles = []
-    for kind, table in (("movie", "movie"), ("show", "show")):
-        titles += [
-            {**r, "kind": kind}
+    rows = crate("SELECT title, substr(description, 1, 4000) AS d, description_doc FROM trope_catalog_page WHERE url = ? LIMIT 1", [url])
+    row = rows[0] if rows else {}
+    doc = json.loads(row["description_doc"]) if row.get("description_doc") else {}
+    titles = {}
+    for kind, table in (("movies", "movie"), ("shows", "show")):
+        titles[kind] = [
+            f"{r['title']} ({r['release_year']})" if r.get("release_year") else r["title"]
             for r in crate(
                 f"SELECT title, release_year FROM {table} WHERE tmdb_id IN "
                 "(SELECT media_tmdb_id FROM trope WHERE url = ? AND media_type = ? LIMIT 20000) AND adult = false "
                 f"ORDER BY goodwatch_overall_score_voting_count DESC NULLS LAST LIMIT {TITLES_PER_KIND}",
-                [url, kind],
+                [url, table],
             )
+            if r.get("title")
         ]
-    return {"id": trope_id, "label": label, "line": line, "spoilers_off": spoilers_off,
-            "source": rows[0]["d"] if rows else "", "titles": titles}
+    label, line = lines.get(trope_id) or [re.sub(r"\s*-\s*TV Tropes$", "", row.get("title") or trope_id).strip(), ""]
+    return {"slug": slug_of(trope_id), "id": trope_id, "name": label, "one_liner": line,
+            "ending_trope": trope_id in endings, **titles,
+            "source": source_markdown(doc, trope_id), "full_source": row.get("d") or ""}
 
 
 def cmd_fetch(a: argparse.Namespace) -> None:
-    lines = json.load(open(a.lines))
-    spoilers = set(a.spoilers_off.split(",")) if a.spoilers_off else set()
-    with open(a.out, "a") as out:
-        for trope_id in a.ids.split(","):
-            if trope_id not in lines:
-                print(f"{trope_id}: no reviewed one-liner, skipped", file=sys.stderr)
-                continue
-            label, line = lines[trope_id]
-            out.write(json.dumps(fetch_one(trope_id, label, line, trope_id in spoilers), ensure_ascii=False, default=str) + "\n")
+    ids = [x.strip() for x in open(a.ids) if x.strip()]
+    lines = json.load(open(a.lines)) if a.lines else {}
+    endings = {x.strip() for x in open(a.endings) if x.strip()} if a.endings else set()
+    done = {json.loads(x)["id"] for x in open(a.out)} if os.path.exists(a.out) else set()
+    todo = [i for i in ids if i not in done]
+    with ThreadPoolExecutor(a.parallel) as pool, open(a.out, "a") as out:
+        for row in pool.map(lambda i: fetch_one(i, lines, endings), todo):
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+            out.flush()
+
+
+# --- The check every draft goes through.
+
+# Round 6 calibration (own-words, light and close controls): with the source in view, facts, definitions and kept
+# links share words with it, so the run and echo limits are wider than for a writer that never saw it.
+GUARD = {"share5": 0.03, "longest_run": 8, "echo": 0.75}
+
+
+def plain(text: str) -> str:
+    text = LINK.sub(lambda m: m.group(1), text)
+    return re.sub(r"\*\*(.+?)\*\*|\*(.+?)\*", lambda m: m.group(1) or m.group(2), text)
+
+
+def title_names(t: dict) -> list[str]:
+    return [re.sub(r" \(\d{4}\)$", "", x) for x in t.get("movies", []) + t.get("shows", [])]
+
+
+def format_problems(text: str, t: dict) -> list[str]:
+    out = []
+    src_ids = {m.group(2) for m in LINK.finditer(t["source"])}
+    mine = [m.group(2) for m in LINK.finditer(text)]
+    stray = sorted({i for i in mine if i not in src_ids or i == f"Main/{t['id']}"})
+    if stray:
+        out.append(f"links to pages the source doesn't link: {', '.join(stray[:5])}")
+    missing = sorted(src_ids - set(mine))
+    if missing:
+        out.append(f"drops source links: {', '.join(missing)}")
+    rest = re.sub(r"\*\*(.+?)\*\*|\*(.+?)\*", "", LINK.sub("", text))
+    if re.search(r"^\s*(?:#|[-*+] |\d+\. |>)|https?://|`|<[a-z/]", rest, re.M | re.I) or "[" in rest or "*" in rest:
+        out.append("markup outside the three marks")
+    if not text.strip():
+        out.append("empty")
+    return out
+
+
+def check(text: str, t: dict, examples: list[dict]) -> dict:
+    """Copy guard (own source and voice examples), format and links. `passed` gates staging."""
+    flat = plain(text)
+    anchors = [m.group(1) for m in LINK.finditer(text)] + [m.group(1) for m in LINK.finditer(t["source"])]
+    # The stored description is read to 4,000 characters; a long writer source runs past it, so both count.
+    o = overlap(flat, f"{t['full_source']}\n\n{plain(t['source'])}", [t["name"], *title_names(t), *anchors])
+    fails = [k for k, limit in GUARD.items() if getattr(o, k) > limit]
+    reasons = [f"repeats the source ({', '.join(fails)}; shared phrases: {'; '.join(o.shared_phrases[:6]) or 'none'})"] if fails else []
+    for e in examples:
+        oe = overlap(flat, e["text"], title_names(t))
+        bad = [k for k, limit in GUARD.items() if getattr(oe, k) > limit]
+        if bad:
+            reasons.append(f"repeats the voice example {e['name']} ({', '.join(bad)}; {'; '.join(oe.shared_phrases[:3]) or 'no phrase'})")
+    reasons += format_problems(text, t)
+    src_ids = {m.group(2) for m in LINK.finditer(t["source"])}
+    return {"passed": not reasons, "reasons": reasons, "share5": o.share5, "longest_run": o.longest_run, "echo": o.echo,
+            "links": [len(src_ids & {m.group(2) for m in LINK.finditer(text)}), len(src_ids)]}
+
+
+# --- The writer: one `codex exec` per batch of tropes.
+
+WRITER_KEYS = ("slug", "name", "one_liner", "ending_trope", "movies", "shows", "source")
+
+REPLY = """
+## This run
+
+Write the introductions yourself, from this message alone: don't run commands, read files or browse. The tropes are
+below, one JSON object per line. Reply with exactly one JSON line per trope, in the same order, and nothing else:
+{{"slug": "<slug>", "text": "<introduction>"}}, paragraphs separated by \\n\\n.
+{extra}
+{tropes}
+"""
+
+REVISE = """
+These drafts failed the check that keeps our text clear of the source. For each trope: its draft, then why it failed.
+Write a new introduction that fixes every reason. Shared phrases must go entirely (say the thing another way), a dropped
+link must come back with its exact `Main/PageId`, and a link the source doesn't have must go. Keep everything else the
+prompt asks for, and don't reuse the failed draft's sentences where they caused the failure.
+"""
+
+
+class CodexError(RuntimeError):
+    pass
+
+
+def codex(prompt: str, model: str = MODEL, effort: str = EFFORT) -> str:
+    """The final message of one non-interactive Codex run, in an empty read-only directory."""
+    with tempfile.TemporaryDirectory(prefix="trope-intro-") as tmp:
+        last = Path(tmp) / "last.txt"
+        cmd = ["codex", "exec", "-m", model, "-c", f'model_reasoning_effort="{effort}"', "--sandbox", "read-only",
+               "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules", "-C", tmp, "-o", str(last), "-"]
+        # The prompt goes in on stdin ("-"), which then closes: codex never waits on an open terminal.
+        p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=CODEX_TIMEOUT_S)
+        if p.returncode != 0 or not last.exists():
+            raise CodexError((p.stderr or p.stdout)[-600:])
+        return last.read_text()
+
+
+def parse_reply(reply: str, slugs: list[str]) -> dict[str, str]:
+    out = {}
+    for line in reply.splitlines():
+        line = line.strip().strip("`")
+        if not line.startswith("{"):
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if row.get("slug") in slugs and isinstance(row.get("text"), str) and row["text"].strip():
+            out[row["slug"]] = row["text"].strip()
+    return out
+
+
+def writer_row(t: dict) -> str:
+    return json.dumps({k: t[k] for k in WRITER_KEYS}, ensure_ascii=False)
+
+
+def batch_prompt(method: str, batch: list[dict], failed: dict[str, dict] | None = None) -> str:
+    if not failed:
+        return method + REPLY.format(extra="", tropes="\n".join(writer_row(t) for t in batch))
+    notes = "\n".join(
+        f"\n### {t['slug']}\nDraft: {json.dumps(failed[t['slug']]['text'], ensure_ascii=False)}\n"
+        f"Why it failed: {'; '.join(failed[t['slug']]['check']['reasons'])}" for t in batch)
+    return method + REPLY.format(extra=REVISE + notes + "\n\nThe tropes:", tropes="\n".join(writer_row(t) for t in batch))
+
+
+def run_batch(method: str, batch: list[dict], examples: list[dict], round_: int, failed: dict | None, log) -> list[dict]:
+    slugs = [t["slug"] for t in batch]
+    for attempt in range(4):
+        try:
+            started = time.time()
+            got = parse_reply(codex(batch_prompt(method, batch, failed)), slugs)
+            secs = round(time.time() - started)
+            break
+        except (CodexError, subprocess.TimeoutExpired) as e:
+            print(f"codex failed ({', '.join(slugs)}), try {attempt + 1}: {str(e)[-300:]}", file=log, flush=True)
+            if attempt == 3:
+                return []
+            time.sleep(60 * (attempt + 1))
+    rows = []
+    for t in batch:
+        if t["slug"] not in got:
+            print(f"{t['slug']}: no line in the reply", file=log, flush=True)
+            continue
+        text = got[t["slug"]]
+        rows.append({"slug": t["slug"], "id": t["id"], "round": round_, "model": MODEL, "effort": EFFORT,
+                     "prompt": PROMPT_VERSION, "text": text, "check": check(text, t, examples), "batch_secs": secs})
+    return rows
+
+
+def latest(drafts_path: str) -> dict[str, dict]:
+    out = {}
+    if os.path.exists(drafts_path):
+        for line in open(drafts_path):
+            r = json.loads(line)
+            if r["slug"] not in out or r["round"] >= out[r["slug"]]["round"]:
+                out[r["slug"]] = r
+    return out
+
+
+def batched(todo: list[dict], size: int) -> list[list[dict]]:
+    """Up to `size` tropes per Codex run, fewer when their sources together pass BATCH_CHARS (a long one runs alone)."""
+    out, cur, chars = [], [], 0
+    for t in todo:
+        n = len(t["source"])
+        if cur and (len(cur) >= size or chars + n > BATCH_CHARS):
+            out.append(cur)
+            cur, chars = [], 0
+        cur.append(t)
+        chars += n
+    return out + [cur] * bool(cur)
+
+
+def cmd_write(a: argparse.Namespace) -> None:
+    """Drafts every trope without one, then revises failed drafts up to REVISIONS rounds. Resumable: it appends."""
+    pack = [json.loads(x) for x in open(a.pack)]
+    if a.limit:
+        pack = pack[: a.limit]
+    method = Path(a.prompt).read_text()
+    method = re.sub(r"\n[^\n]*Write one JSON line per trope[^\n]*\n", "\n", method)
+    examples = json.load(open(a.examples)) if a.examples else []
+    by_slug = {t["slug"]: t for t in pack}
+    log = sys.stderr
+    for round_ in range(0, REVISIONS + 1):
+        have = latest(a.out)
+        if round_ == 0:
+            todo = [t for t in pack if t["slug"] not in have]
+            failed = None
+        else:
+            todo = [by_slug[s] for s, r in have.items() if s in by_slug and r["round"] == round_ - 1 and not r["check"]["passed"]]
+            failed = {s: r for s, r in have.items()}
+        batches = batched(todo, a.batch)
+        print(f"round {round_}: {len(todo)} tropes in {len(batches)} batches", file=log, flush=True)
+        with ThreadPoolExecutor(a.parallel) as pool, open(a.out, "a") as out:
+            for rows in pool.map(lambda b: run_batch(method, b, examples, round_, failed, log), batches):
+                for r in rows:
+                    out.write(json.dumps(r, ensure_ascii=False) + "\n")
+                    print(f"r{round_} {r['slug']} {'pass' if r['check']['passed'] else 'FAIL ' + '; '.join(r['check']['reasons'])[:200]}", file=log, flush=True)
+                out.flush()
+
+
+def cmd_stage(a: argparse.Namespace) -> None:
+    """id -> text for every passing latest draft, plus the hand-review list (latest draft failed after all rounds)."""
+    pack = {json.loads(x)["slug"]: json.loads(x) for x in open(a.pack)}
+    have = latest(a.drafts)
+    staged = {pack[s]["id"]: r["text"] for s, r in have.items() if s in pack and r["check"]["passed"]}
+    review = sorted(s for s, r in have.items() if s in pack and not r["check"]["passed"])
+    missing = sorted(set(pack) - set(have))
+    Path(a.out).write_text(json.dumps({"descriptions": dict(sorted(staged.items())), "hand_review": review,
+                                       "missing": missing}, ensure_ascii=False, indent="\t") + "\n")
+    print(f"staged {len(staged)}, hand review {len(review)}, missing {len(missing)}", file=sys.stderr)
+
+
+# --- Sameness across the set.
+
+# Hedged-understatement tics Astra leaned on in earlier rounds: fine once, a voice tic across thousands of pages.
+TICS = re.compile(r"\b(?:a fair amount|pretty good|pretty far|quite a bit|quite|considerabl[ey]|perfectly (?:good|reasonable|innocent|ordinary)"
+                  r"|a good deal|rather|fairly|a little|remarkably|somewhat|of course|naturally|obligingly|oh, dear|funny how)\b", re.I)
+
+
+def sentences(text: str) -> list[str]:
+    return [x for x in re.split(r"(?<=[.!?])\s+|\n+", text.strip()) if x.strip()]
+
+
+def repeats(texts: dict[str, str], pack: dict[str, dict]) -> dict:
+    """Openers (a draft's first three words), closers (its last sentence's first three words), sentence frames (any
+    sentence's first three words) and tic words, counted across drafts; trope and title names masked."""
+    first, last, frames, tics = defaultdict(set), defaultdict(set), defaultdict(set), Counter()
+    for s, text in texts.items():
+        t = pack[s]
+        names = [words(n) for n in [t["name"], *title_names(t)]]
+        tok = lambda x: [w for w in masked(words(x), names)]
+        ss = sentences(plain(text))
+        if not ss:
+            continue
+        first[" ".join(tok(ss[0])[:3])].add(s)
+        last[" ".join(tok(ss[-1])[:3])].add(s)
+        for x in ss:
+            frames[" ".join(tok(x)[:3])].add(s)
+        tics.update(m.group(0).lower() for m in TICS.finditer(plain(text)))
+    top = lambda d, n: [[k, len(v), sorted(v)] for k, v in sorted(d.items(), key=lambda kv: -len(kv[1]))[:n] if k and MASK not in k.split()[:1]]
+    return {"drafts": len(texts), "openers": top(first, 25), "closers": top(last, 25), "frames": top(frames, 40),
+            "tics": tics.most_common(), "tic_drafts": sum(1 for x in texts.values() if TICS.search(plain(x)))}
+
+
+def cmd_repeats(a: argparse.Namespace) -> None:
+    pack = {json.loads(x)["slug"]: json.loads(x) for x in open(a.pack)}
+    by_id = {t["id"]: s for s, t in pack.items()}
+    texts = {by_id[i]: x for i, x in json.load(open(a.staging))["descriptions"].items() if i in by_id}
+    print(json.dumps(repeats(texts, pack), ensure_ascii=False, indent=1))
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch")
-    f.add_argument("--ids", required=True, help="comma-separated TV Tropes ids")
-    f.add_argument("--lines", required=True, help="JSON: id -> [label, one-liner]")
-    f.add_argument("--spoilers-off", default="", help="comma-separated ids whose page holds write-ups back (ending tropes)")
+    f.add_argument("--ids", required=True, help="file: one TV Tropes id per line, in run order")
+    f.add_argument("--lines", help="JSON: id -> [label, one-liner]")
+    f.add_argument("--endings", help="file: ids whose page holds write-ups back (ending and death tropes)")
     f.add_argument("--out", required=True)
+    f.add_argument("--parallel", type=int, default=6)
     w = sub.add_parser("write")
-    w.add_argument("--in", dest="input", required=True)
+    w.add_argument("--pack", required=True)
+    w.add_argument("--prompt", required=True, help="the round 6 method (prompt-v6-own.md)")
+    w.add_argument("--examples", help="the prompt's voice examples as JSON [{name, text}], checked like the source")
     w.add_argument("--out", required=True)
-    w.add_argument("--tone", choices=[*TONES, "both"], default="both")
-    w.add_argument("--model", default=MODEL)
-    w.add_argument("--parallel", type=int, default=6)
-    r = sub.add_parser("review")
-    r.add_argument("--in", dest="input", required=True, help="the inputs the drafts were written from")
-    r.add_argument("--drafts", required=True)
-    r.add_argument("--out", required=True)
-    r.add_argument("--model", default=REVIEW_MODEL)
-    r.add_argument("--revise", action="store_true", help="give a flagged draft one revision and a second review")
-    r.add_argument("--writer", default=MODEL, help="the model that revises (--revise)")
-    r.add_argument("--parallel", type=int, default=6)
-    e = sub.add_parser("export")
-    e.add_argument("--reviewed", required=True)
-    e.add_argument("--tone", choices=list(TONES), required=True)
-    e.add_argument("--into", required=True, help="the webapp's trope-descriptions.json (id -> text); merged")
+    w.add_argument("--limit", type=int, default=0, help="only the first N tropes of the pack")
+    w.add_argument("--batch", type=int, default=BATCH)
+    w.add_argument("--parallel", type=int, default=4)
+    s = sub.add_parser("stage")
+    s.add_argument("--pack", required=True)
+    s.add_argument("--drafts", required=True)
+    s.add_argument("--out", required=True)
+    r = sub.add_parser("repeats")
+    r.add_argument("--pack", required=True)
+    r.add_argument("--staging", required=True)
     a = p.parse_args()
-    {"fetch": cmd_fetch, "write": cmd_write, "review": cmd_review, "export": cmd_export}[a.cmd](a)
+    {"fetch": cmd_fetch, "write": cmd_write, "stage": cmd_stage, "repeats": cmd_repeats}[a.cmd](a)
 
 
 if __name__ == "__main__":
