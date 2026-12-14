@@ -19,6 +19,8 @@ import { type Change, classify, receipt, minuteStillOpen, votes } from "./activi
 import { point, voteColumns } from "./journal.server"
 import { DAY, creditSince, evaluate, friendships, type Title } from "./rules"
 import { drainEvents } from "~/server/community/activity-events"
+import { talkCounts } from "./talk"
+import { loadTalkFacts } from "./talk.server"
 
 type Stamp = number | string | Date
 const ms = (at: Stamp) => new Date(at).getTime()
@@ -428,6 +430,16 @@ export async function history(
 		have: firsts.length,
 		titles: firsts.slice(-5).reverse().map(key),
 	}
+	// The conversation badges (#827): replies and reactions since this tracking launched.
+	const talk = await loadTalkFacts(
+		user,
+		new Map(scores.map((r) => [key(r), Number(r.score)])),
+		(k) => {
+			const t = titles.get(k)
+			return (t?.score ?? 0) >= 8 && t?.maxVotes != null && t.maxVotes > 0 && t.maxVotes < 10000
+		},
+	)
+	if (talk) Object.assign(counts, talkCounts(talk))
 	if (pending.length) await scheduleInviter(user)
 	for (const [id, n] of Object.entries(await growthCounts(user, verifiedSince))) put(id, n)
 	const incoming = await read<{ follower_id: string; created_at: Stamp }>(

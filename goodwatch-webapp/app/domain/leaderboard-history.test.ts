@@ -146,7 +146,15 @@ test("how far to the next place: the gap to the one above, or your lead", () => 
 	assert.equal(chase([row("a", 1)]).you, null)
 })
 
-const blank = () => ({ reviews: {}, calls: {}, lists: {}, finished: {}, seasons: {}, gems: {} })
+const blank = () => ({
+	reviews: {},
+	helpful: {},
+	calls: {},
+	lists: {},
+	finished: {},
+	seasons: {},
+	gems: {},
+})
 
 test("history marks rank past periods by today's rules: a blocked or opted-out member never counts", () => {
 	const members = new Map<string, BoardMember>([

@@ -43,6 +43,10 @@ export const talk = createTalkStore({
 	// Listeners, then the Inbox's lines (reply, reaction, list-comment); neither ever fails the write.
 	emit: async (event) => {
 		await emitTalkActivity(event)
+		// The conversation badges of the people it concerns (#827); never fails the write.
+		await import("~/server/badges/talk.server")
+			.then(({ creditTalk }) => creditTalk(event as Parameters<typeof creditTalk>[0]))
+			.catch(() => {})
 		const [{ addLine, removeActor }, { toInbox }] = await Promise.all([
 			import("~/server/inbox/lines.server"),
 			import("./inbox.server"),

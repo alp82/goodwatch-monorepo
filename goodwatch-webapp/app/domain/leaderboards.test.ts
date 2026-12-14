@@ -39,6 +39,8 @@ test("ranges start in UTC: Monday weeks, calendar months, meteorological seasons
 const empty = (): Facts & { imported: Set<string>; episodes: Map<number, AiredEpisode[]> } => ({
 	scores: [],
 	reviews: [],
+	reactions: [],
+	blocks: new Set(),
 	imported: new Set(),
 	lists: [],
 	watches: [],
@@ -86,6 +88,42 @@ test("reviews count by publication time, once per title, long enough, written he
 	const t = tally(facts, ...DEC)
 	assert.equal(t.reviews.a, 2)
 	assert.equal(t.reviews.b, undefined)
+})
+
+const reaction = (
+	author: string,
+	reactor: string,
+	when: string,
+	extra: Partial<Facts["reactions"][number]> = {},
+) => ({ author, reactor, at: at(when), emoji: "👍", source: "web", ...extra })
+
+test("Helpful counts other members' helpful reactions on reviews, in the range, across blocks never", () => {
+	const facts = empty()
+	facts.reactions.push(
+		reaction("a", "b", "2026-12-02T10:00:00Z"),
+		reaction("a", "c", "2026-12-02T10:00:00Z", { emoji: "❤️" }),
+		reaction("a", "d", "2026-12-02T10:00:00Z", { emoji: "👍🏾" }),
+		// Not helpful, out of range, your own, across a block, on an import's words.
+		reaction("a", "e", "2026-12-02T10:00:00Z", { emoji: "😂" }),
+		reaction("a", "f", "2026-11-30T10:00:00Z"),
+		reaction("a", "a", "2026-12-02T10:00:00Z"),
+		reaction("a", "g", "2026-12-02T10:00:00Z"),
+		reaction("a", "h", "2026-12-02T10:00:00Z", { source: "letterboxd" }),
+		reaction("b", "a", "2026-12-03T10:00:00Z"),
+	)
+	facts.blocks = new Set(["g|a"])
+	const t = tally(facts, ...DEC)
+	assert.equal(t.helpful.a, 3)
+	assert.equal(t.helpful.b, 1)
+})
+
+test("a member reacting in bulk moves no Helpful board", () => {
+	const facts = empty()
+	for (let i = 0; i < 20; i++) facts.reactions.push(reaction("a" + i, "z", "2026-12-02T10:00:30Z"))
+	facts.reactions.push(reaction("a0", "y", "2026-12-02T10:00:30Z"))
+	const t = tally(facts, ...DEC)
+	assert.equal(t.helpful.a0, 1)
+	assert.equal(t.helpful.a1, undefined)
 })
 
 test("bulk minutes never move a board", () => {

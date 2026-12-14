@@ -18,7 +18,7 @@ export const meta: MetaFunction = () =>
 		pageMeta: {
 			title: "Leaderboards · GoodWatch",
 			description:
-				"Who wrote the most reviews, made share lists, saw shows through and found hidden gems this month.",
+				"Who wrote the most reviews, got the most helpful reactions, made share lists, saw shows through and found hidden gems this month.",
 			url: "https://goodwatch.app/community/leaderboards",
 			image: "",
 			alt: "GoodWatch leaderboards",

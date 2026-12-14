@@ -275,8 +275,8 @@ export function Leaderboards({ ranges, signedIn, people, faces }: LeaderboardsPr
 						Leaderboards
 					</PageTitle>
 					<p className="mt-1 text-sm text-gray-400">
-						Reviews, good calls, share lists, shows seen through and hidden gems. Never how many
-						titles someone scored.
+						Reviews, helpful reactions, good calls, share lists, shows seen through and hidden gems.
+						Never how many titles someone scored.
 					</p>
 				</div>
 				<div className="flex flex-wrap items-center gap-3">

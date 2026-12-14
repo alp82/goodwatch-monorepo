@@ -379,7 +379,14 @@ don't strip data from events either. The property allow-list (`telemetry/product
 6. **Good calls ledger**, after follows ship.
 7. **App extensions**: YepWatch decision history, Discord setup owner and participants, MCP app identity.
 8. **Visit attribution (VIS)**: referral tokens, landings and signup binding, after badge pages and the recap exist.
-9. **Talk-dependent badges**, after comments and reactions ship.
+9. **Talk-dependent badges**, after comments and reactions ship. Built (#827): `server/badges/talk.ts` counts Helpful
+   words, Worth discovering, Trendsetter, Widely appreciated, Good to hear, Thanks for the fish, New perspective,
+   First thoughts, Conversation starter, Back and forth, Warm welcome and Made a friend from replies and reactions
+   since the `talk` row in `badge_generation` (stamped by the first deployed badge worker run), never across a block
+   and only on live posts and reviews. A reply or reaction queues a count for the people it concerns
+   (`creditTalk`); the nightly recount catches the rest. Safe to read, Episode notes, New voice and Do you remember
+   when are not counted yet: reviews have no spoiler-free introduction or episode scope, and the others need the
+   visit attribution and YepWatch rooms joined to Talk.
 
 Each slice also sends its PostHog properties, and the badges it unlocks start counting from the day it ships.
 
@@ -557,7 +564,7 @@ Colours come from the share cards' themes (`ui/share-card/model.ts`, `THEMES`).
 | Category | Counts | Data | Depends on |
 |---|---|---|---|
 | Reviews | reviews of about 60 characters or more published in the range, each title once, written here (not an import's words) | `talk_review.published_at` (live), `user_score.review` length by key | — |
-| Helpful | reactions other members left on your reviews in the range | reactions table | the comments and reactions spec |
+| Helpful | helpful reactions (the Talk mapping, `HELPFUL_REACTIONS`) other members left on your live reviews written here, in the range | `talk_reaction` on `review:` targets, `talk_review` state and source by key, `user_block` | Talk (#848) |
 | Good calls | titles you scored 8 or more that someone who follows you then scored 6 or more, in the range | the good calls ledger (tracking plan), `doc.user_follow` | community-follow |
 | Lists | share lists made in the range and not deleted | `doc.user_list` | — |
 | Shows finished | shows that reached Seen by rule 2 in the range | `user_watch_state`, `user_watch_log` | — |
@@ -569,7 +576,9 @@ sources (`goodwatch-flows/windmill/f/sync/copy/all_ratings.py:262`). The `max_so
 from the tracking plan's catalog slice keep the check cheap, and the score kind of member activity keeps the value at
 scoring time.
 
-Helpful and Good calls stay hidden until their dependency ships. Imports and bulk writes never count.
+Imports and bulk writes never count. For Helpful (#827) that means reactions on an import's words don't count, nor
+any reaction from a minute in which that member left 20 or more (`BULK_REACTIONS_PER_MINUTE`); a reaction across a
+block, either way, never counts.
 
 ### Ranges
 

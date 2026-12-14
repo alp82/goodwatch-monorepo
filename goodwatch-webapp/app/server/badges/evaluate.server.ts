@@ -255,9 +255,22 @@ async function nightly() {
 		console.warn(`Badge recount finished with ${failures} of ${users.length} members deferred`)
 	await rarity(now, launch.launched_at)
 }
+let talkStamped = false
 async function drain() {
 	const redis = getRedisCluster()
 	if (!redis || !(await redis.set("badges:worker", "1", "EX", 20, "NX"))) return
+	// The conversation badges count replies and reactions from the first deployed run on (#827); the first stamp wins.
+	if (!talkStamped) {
+		await insertRows(
+			"badge_generation",
+			["name", "cohort", "launched_at"],
+			[["talk", "{}", new Date()]],
+			{
+				conflict: ["name"],
+			},
+		)
+		talkStamped = true
+	}
 	const waiting = await query<{ user_id: string }>(
 		"SELECT DISTINCT user_id FROM doc.user_badge_activity WHERE processed_at IS NULL AND logged_at<? LIMIT 200",
 		[new Date(Date.now() - 60000)],

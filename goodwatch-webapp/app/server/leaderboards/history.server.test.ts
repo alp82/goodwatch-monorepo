@@ -6,6 +6,7 @@ import { pastTallies, saveValues } from "./history.server.ts"
 const at = (iso: string) => Date.parse(iso)
 const tally = (reviews: Record<string, number> = {}): Tally => ({
 	reviews,
+	helpful: {},
 	calls: {},
 	lists: {},
 	finished: {},
@@ -13,7 +14,7 @@ const tally = (reviews: Record<string, number> = {}): Tally => ({
 	gems: {},
 })
 const snapshot = (builtAt: number) => ({
-	v: 1 as const,
+	v: 2 as const,
 	builtAt,
 	ranges: {
 		week: { start: at("2026-12-07T00:00:00Z"), end: 0, tally: tally({ a: 2 }) },

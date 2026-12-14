@@ -34,12 +34,13 @@ import { discordRest } from "../discord/rest.server"
 import { pastTallies, saveValues } from "./history.server"
 
 export interface BoardsSnapshot {
-	v: 1
+	/** 2 adds Helpful (#827): a stored snapshot without it is computed again. */
+	v: 2
 	builtAt: number
 	ranges: Record<Range, { start: number; end: number; tally: Tally }>
 }
 
-const KEY = "{leaderboards}:v1"
+const KEY = "{leaderboards}:v2"
 const LOCK = "{leaderboards}:lock"
 const MAX_AGE_MS = REFRESH_MS
 const STORED_SECONDS = 6 * 60 * 60
@@ -197,6 +198,7 @@ export async function loadFacts(since: number): Promise<Facts> {
 			}
 		}),
 		reviews: await publishedReviews(from),
+		...(await reviewReactions(from)),
 		imported: importedKeys,
 		lists: lists.map((l) => ({ user: l.user_id, at: ms(l.created_at), visibility: l.visibility })),
 		watches,
@@ -240,6 +242,60 @@ async function publishedReviews(from: Date): Promise<Facts["reviews"]> {
 	}))
 }
 
+/**
+ * Reactions left since `from` on reviews that are still live, with each review's source, and the blocks between the
+ * members involved. Reviews and blocks are read by key; the Helpful mapping is applied when counting (domain).
+ */
+async function reviewReactions(from: Date): Promise<Pick<Facts, "reactions" | "blocks">> {
+	const rows = await query<{
+		target: string
+		user_id: string
+		reaction: string
+		created_at: Stamp
+	}>(
+		"SELECT target,user_id,reaction,created_at FROM doc.talk_reaction WHERE target LIKE 'review:%' AND created_at>=?" +
+			LIMIT,
+		[from],
+	)
+	const byAuthor = new Map<string, number[]>()
+	for (const r of rows) {
+		const [, author, , id] = r.target.split(":")
+		byAuthor.set(author, [...(byAuthor.get(author) ?? []), Number(id)])
+	}
+	const live = new Map<string, string>()
+	for (const [author, ids] of byAuthor)
+		for (const r of await inBatches([...new Set(ids)], (batch) =>
+			query<TitleRow & { source: string }>(
+				`SELECT media_type,tmdb_id,source FROM doc.talk_review WHERE user_id=? AND tmdb_id IN (${batch.map(() => "?")}) AND state='live' AND deleted_at IS NULL LIMIT 800`,
+				[author, ...batch],
+			),
+		))
+			live.set(`review:${author}:${rowKey(r)}`, r.source)
+	const reactions = rows.flatMap((r) => {
+		const source = live.get(r.target)
+		return source === undefined
+			? []
+			: [
+					{
+						author: r.target.split(":")[1],
+						reactor: r.user_id,
+						at: ms(r.created_at),
+						emoji: r.reaction,
+						source,
+					},
+				]
+	})
+	const people = [...new Set(reactions.flatMap((r) => [r.author, r.reactor]))]
+	const blocks = new Set<string>()
+	for (let i = 0; i < people.length; i += 500)
+		for (const b of await query<{ blocker_id: string; blocked_id: string }>(
+			"SELECT blocker_id,blocked_id FROM doc.user_block WHERE blocker_id = ANY(?)" + LIMIT,
+			[people.slice(i, i + 500) as never],
+		))
+			blocks.add(b.blocker_id + "|" + b.blocked_id)
+	return { reactions, blocks }
+}
+
 export async function computeBoards(now: number): Promise<BoardsSnapshot> {
 	const ranges = Object.fromEntries(RANGES.map((r) => [r, rangeOf(r, now)])) as Record<
 		Range,
@@ -247,7 +303,7 @@ export async function computeBoards(now: number): Promise<BoardsSnapshot> {
 	>
 	const facts = await loadFacts(Math.min(...RANGES.map((r) => ranges[r].start)))
 	return {
-		v: 1,
+		v: 2,
 		builtAt: now,
 		ranges: Object.fromEntries(
 			RANGES.map((r) => [
@@ -279,7 +335,7 @@ async function stored(): Promise<BoardsSnapshot | null> {
 	try {
 		const raw = await redis()?.get(KEY)
 		const parsed = raw ? (JSON.parse(raw) as BoardsSnapshot) : null
-		return parsed?.v === 1 ? parsed : null
+		return parsed?.v === 2 ? parsed : null
 	} catch (error) {
 		report(error)
 		return null

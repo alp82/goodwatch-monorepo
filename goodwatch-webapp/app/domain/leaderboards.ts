@@ -11,6 +11,7 @@ import {
 	finishes,
 } from "./hand-counted.ts"
 import { type ProfilePart, type ProfileVisibility, canSee, isOptedOut } from "./profile.ts"
+import { isHelpful } from "./talk.ts"
 
 // ---------- ranges ----------
 
@@ -75,7 +76,14 @@ export function rangeOf(range: Range, now: number) {
 
 // ---------- categories ----------
 
-export type CategoryKey = "reviews" | "calls" | "lists" | "finished" | "seasons" | "gems"
+export type CategoryKey =
+	| "reviews"
+	| "helpful"
+	| "calls"
+	| "lists"
+	| "finished"
+	| "seasons"
+	| "gems"
 export interface Category {
 	key: CategoryKey
 	tab: string
@@ -85,13 +93,19 @@ export interface Category {
 	 * show (Q97). */
 	part: ProfilePart | null
 }
-/** Helpful waits for comments and reactions; it stays hidden until they ship. */
 export const CATEGORIES: Category[] = [
 	{
 		key: "reviews",
 		tab: "Reviews",
 		line: "Reviews of a full sentence or more.",
 		unit: ["review", "reviews"],
+		part: null,
+	},
+	{
+		key: "helpful",
+		tab: "Helpful",
+		line: "Helpful reactions other members left on their reviews.",
+		unit: ["helpful reaction", "helpful reactions"],
 		part: null,
 	},
 	{
@@ -139,6 +153,8 @@ export const CALL_MIN_SCORE = 8
 export const CALL_FOLLOWER_MIN_SCORE = 6
 export const GEM_MIN_SCORE = 8
 export const GEM_MAX_VOTES = 10_000
+/** A member leaving this many reactions in one minute is tapping through, not reading: none of that minute counts. */
+export const BULK_REACTIONS_PER_MINUTE = 20
 /** An Everyone board names members, so it follows the /stats minimum. */
 export const MIN_BOARD_MEMBERS = MIN_TITLE_MEMBERS
 export const BOARD_SIZE = 10
@@ -160,6 +176,13 @@ export interface Facts {
 	 * into another period. `length` is the words' length; `source` is web, or the import that brought the words.
 	 */
 	reviews: { user: string; key: string; publishedAt: number; length: number; source: string }[]
+	/**
+	 * Reactions on live reviews: `author` wrote the review, `reactor` reacted, `at` when, `source` the review's (web,
+	 * or the import that brought its words).
+	 */
+	reactions: { author: string; reactor: string; at: number; emoji: string; source: string }[]
+	/** "a|b": a blocked b. Either way keeps a reaction off the board. */
+	blocks: ReadonlySet<string>
 	/** "user|key" of scores an import wrote. */
 	imported: ReadonlySet<string>
 	/** Share lists not deleted. */
@@ -187,7 +210,15 @@ function groupBy<T>(rows: T[], key: (r: T) => string) {
 
 /** Each member's value per category for [start, end). Imports, bulk writes and one-press Seen never count. */
 export function tally(facts: Facts, start: number, end: number): Tally {
-	const t: Tally = { reviews: {}, calls: {}, lists: {}, finished: {}, seasons: {}, gems: {} }
+	const t: Tally = {
+		reviews: {},
+		helpful: {},
+		calls: {},
+		lists: {},
+		finished: {},
+		seasons: {},
+		gems: {},
+	}
 	const add = (cat: CategoryKey, user: string) => {
 		t[cat][user] = (t[cat][user] ?? 0) + 1
 	}
@@ -201,6 +232,24 @@ export function tally(facts: Facts, start: number, end: number): Tally {
 			!facts.imported.has(r.user + "|" + r.key)
 		)
 			add("reviews", r.user)
+	// Helpful: another member's helpful reaction on a review written here, in the range, never across a block, never
+	// from a minute in which that member reacted in bulk.
+	const perMinute = new Map<string, number>()
+	for (const r of facts.reactions) {
+		const k = r.reactor + "|" + Math.floor(r.at / 60_000)
+		perMinute.set(k, (perMinute.get(k) ?? 0) + 1)
+	}
+	for (const r of facts.reactions)
+		if (
+			r.reactor !== r.author &&
+			r.source === "web" &&
+			isHelpful(r.emoji) &&
+			within(r.at) &&
+			!facts.blocks.has(r.author + "|" + r.reactor) &&
+			!facts.blocks.has(r.reactor + "|" + r.author) &&
+			(perMinute.get(r.reactor + "|" + Math.floor(r.at / 60_000)) ?? 0) < BULK_REACTIONS_PER_MINUTE
+		)
+			add("helpful", r.author)
 	for (const s of byHand(facts.scores, facts.imported)) {
 		if (
 			within(s.at) &&

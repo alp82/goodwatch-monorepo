@@ -5,9 +5,13 @@ import type { Move } from "~/domain/leaderboard-history"
 import type { CategoryKey, Range } from "~/domain/leaderboards"
 import { badgeIconPaths } from "~/ui/badges/icons"
 
-/** [badge colour, badge icon] per category, from the badge set: Chat, Light bulb, Bookmark, Tv, Calendar, Sparkles. */
+/**
+ * [badge colour, badge icon] per category, from the badge set: Chat, Heart, Light bulb, Bookmark, Tv, Calendar,
+ * Sparkles.
+ */
 const MARKS: Record<CategoryKey, [number, number]> = {
 	reviews: [3, 18],
+	helpful: [2, 4],
 	calls: [9, 14],
 	lists: [1, 5],
 	finished: [8, 21],
