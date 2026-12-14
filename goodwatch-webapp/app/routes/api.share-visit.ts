@@ -1,3 +1,4 @@
+import { inviteTitles } from "~/server/profile/taste-invite.server"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { randomUUID } from "node:crypto"
 import type { ActionFunctionArgs } from "@remix-run/node"
@@ -131,13 +132,20 @@ export async function action({ request }: ActionFunctionArgs) {
 	if (!data) return skip()
 	const proof = signShare(secret, data.owner, path)
 	const invite = data.source === "taste" && path.endsWith("/taste/invite")
-	if (invite && action === "share" && user === data.owner)
-		captureProductEvent(user, "taste invite requested")
-	if (action === "share")
-		return user === data.owner
-			? new Response(proof, { headers: { "Cache-Control": "private, no-store" } })
-			: skip()
-	if (proof !== token) return skip()
+	if ((action === "share" && user !== data.owner) || (action === "land" && proof !== token))
+		return skip()
+	if (invite) {
+		try {
+			await inviteTitles(data.owner)
+		} catch (error) {
+			if (error instanceof Response && error.status === 404) return skip()
+			throw error
+		}
+	}
+	if (action === "share") {
+		if (invite) captureProductEvent(data.owner, "taste invite requested")
+		return new Response(proof, { headers: { "Cache-Control": "private, no-store" } })
+	}
 	const day = new Date(Math.floor(Date.now() / 86400000) * 86400000)
 	const [today] = await query<{ n: number }>(
 		"SELECT count(*) AS n FROM doc.user_share_visit WHERE owner_id=? AND landed_at>=?",

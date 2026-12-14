@@ -5,6 +5,10 @@ import { DEFAULT_VISIBILITY } from "../../domain/profile.ts"
 
 async function fixture() {
 	const mocks: Record<string, string> = {
+		"~/telemetry/product-analytics.server":
+			'import {db} from "~/utils/crate";export const captureProductEvent=(user,event)=>(db.events??=[]).push([user,event])',
+		"~/server/profile/taste-invite.server":
+			'import {db} from "~/utils/crate";export async function inviteTitles(){if(db.short)throw new Response(null,{status:404});return Array(5)}',
 		"~/utils/crate": `export const db={user:"owner",visibility:${JSON.stringify(DEFAULT_VISIBILITY)},writes:[],owner:"owner"}
  export const query=async (sql,args)=>db.read?db.read(sql,args):sql.includes("user_badge")?[{step:1}]:[{owner_id:db.owner,source:"list",titles:["movie:12"]}]
  export const execute=async(sql,args)=>{db.writes.push({sql,args});return {rowcount:1}}`,
@@ -194,4 +198,43 @@ test("an owner's links record at most DAILY_LANDINGS new visitors per UTC day, s
 	today = 500
 	assert.equal((await land(proof)).status, 204)
 	assert.equal(db.writes.length, 1)
+})
+
+test("an invite must still have five titles for credit and only credits the first guest landing", async () => {
+	const { action, db } = await fixture()
+	Object.assign(db, {
+		user: "owner",
+		owner: "owner",
+		writes: [],
+		events: [],
+		read: undefined,
+		visibility: { ...DEFAULT_VISIBILITY },
+	})
+	const post = (op: string, token = "", cookie = "") =>
+		action({
+			request: new Request("https://example.org/api/share-visit", {
+				method: "POST",
+				headers: {
+					origin: "https://example.org",
+					cookie,
+					"user-agent":
+						"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+				},
+				body: JSON.stringify({ action: op, path: "/u/ana/taste/invite", token }),
+			}),
+		})
+	const proof = await (await post("share")).text()
+	db.user = null
+	db.short = true
+	await post("land", proof)
+	assert.equal(db.writes.length, 0)
+	db.short = false
+	const response = await post("land", proof)
+	await post("land", proof, response.headers.get("set-cookie")!)
+	assert.equal(db.writes.length, 1)
+	assert.equal(db.writes[0].args[2], "taste")
+	assert.deepEqual(db.events, [
+		["owner", "taste invite requested"],
+		["owner", "taste invite opened"],
+	])
 })
