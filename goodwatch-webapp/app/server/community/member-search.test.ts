@@ -82,19 +82,21 @@ test("newest public share cards respect the maker's Lists audience and blocks, i
 		key: "profile_visibility",
 		value: JSON.stringify({ lists, activity: "me" }),
 	}))
-	db.rows.push(cards, people, settings, [...cards].reverse())
+	db.rows.push(cards, people, settings)
 	const read = async () =>
 		(await (await loader(request("part=lists"))).json()).lists.map(
 			(row: { handle: string }) => row.handle,
 		)
 	assert.deepEqual(await read(), ["anna", "andy", "sue"])
+	assert.equal(db.reads.length, 3)
 	assert.match(
 		db.reads[0][0],
 		/visibility = 'public'.*deleted_at IS NULL.*collection_metadata IS NULL.*ORDER BY created_at DESC/s,
 	)
 	db.viewer = "me"
-	db.rows.push(cards, blocks, people, settings, [...cards].reverse())
+	db.rows.push(cards, blocks, people, settings)
 	assert.deepEqual(await read(), ["ant", "sue"])
+	assert.equal(db.reads.length, 3 + 4)
 })
 
 test("one stored taste batch and one keyed score read for six search hits", async () => {
@@ -157,13 +159,17 @@ test("even all-hidden results stop after two bounded pages and check blocks only
 		db.viewer = "me"
 		const size = part === "q=an" ? 256 : 224
 		const people = Array.from({ length: size }, (_, i) => profile("ann" + i, 0))
-		db.rows.push(people, [], people.slice(0, 128), [], [], people.slice(128), [])
+		const lists = part === "part=lists"
+		db.rows.push(lists ? people.slice(0, 128) : people, [], people.slice(0, 128), [])
+		if (lists) db.rows.push(people.slice(128))
+		db.rows.push([], people.slice(128), [])
 		assert.deepEqual(
 			await (await loader(request(part))).json(),
 			part === "q=an" ? { members: [] } : { lists: [] },
 		)
-		assert.equal(db.reads.length, 7)
+		assert.equal(db.reads.length, lists ? 8 : 7)
 		const keys = db.reads.slice(1).reduce((sum: number, [query, params]: [string, string[][]]) => {
+			if (query.includes("doc.user_list")) return sum
 			if (query.includes("doc.user_profile")) return sum + params[0].length
 			return sum + Number(query.split(" LIMIT ")[1])
 		}, 0)
@@ -177,7 +183,9 @@ test("even all-hidden results stop after two bounded pages and check blocks only
 		assert.deepEqual(args[1], args[3])
 		if (part === "part=lists") {
 			assert.doesNotMatch(db.reads[0][0], /OFFSET/)
-			assert.match(db.reads[0][0], /LIMIT 224/)
+			assert.match(db.reads[0][0], /LIMIT 128/)
+			assert.match(db.reads[4][0], /created_at < .*created_at = .*id > .*LIMIT 96/)
+			assert.doesNotMatch(db.reads[4][0], /items|OFFSET/)
 		}
 	}
 })
@@ -193,7 +201,13 @@ test("visibility checks continue past 200 excluded candidates but hydrate only e
 			items: [],
 			created_at: 1000,
 		}))
-		db.rows.push(candidates, hidden.slice(0, 128), [], [...hidden.slice(128), ...visible], [])
+		db.rows.push(
+			part === "part=lists" ? candidates.slice(0, 128) : candidates,
+			hidden.slice(0, 128),
+			[],
+		)
+		if (part === "part=lists") db.rows.push(candidates.slice(128))
+		db.rows.push([...hidden.slice(128), ...visible], [])
 		if (part === "part=lists") db.rows.push(candidates.slice(200, 208))
 		const data = await (await loader(request(part))).json()
 		const limit = part === "q=an" ? 6 : 8
@@ -206,8 +220,8 @@ test("visibility checks continue past 200 excluded candidates but hydrate only e
 			2,
 		)
 		if (part === "part=lists") {
-			assert.doesNotMatch(db.reads[0][0], /items/)
-			const [sql, args] = db.reads.find(([sql]: [string]) => sql.includes("items"))
+			assert.deepEqual(db.reads[3][1], [1000, 1000, "ann127"])
+			const [sql, args] = db.reads.at(-1)
 			assert.match(sql, /id = ANY.*visibility = 'public'.*deleted_at IS NULL.*LIMIT 8/s)
 			assert.equal(args[0].length, 8)
 		}

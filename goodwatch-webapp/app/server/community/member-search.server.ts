@@ -66,10 +66,10 @@ async function shortlist<T extends { user_id: string }>(
 	candidates: T[],
 	purpose: "handles" | "lists",
 	eligible: (candidate: T, profile: FollowedProfile) => boolean,
+	limit = purpose === "handles" ? 6 : 8,
 ) {
 	const selected: { candidate: T; userId: string; handle: string }[] = []
 	const stored = new Map<string, Record<string, string>>()
-	const limit = purpose === "handles" ? 6 : 8
 	for (let i = 0; i < candidates.length && selected.length < limit; i += PAGE_SIZE) {
 		const page = candidates.slice(i, i + PAGE_SIZE)
 		const batch = await visibleProfiles(viewer, page, purpose)
@@ -205,30 +205,42 @@ function sharesLists(profile: FollowedProfile, viewer: string | null) {
 const PUBLIC_LIST = "visibility = 'public' AND deleted_at IS NULL AND collection_metadata IS NULL"
 
 export async function memberLists(viewer: string | null) {
-	// Only read item arrays for the eight visible cards. Recheck publication
-	// and ownership because the list may have changed since the shortlist.
-	const candidates = await query<Pick<Card, "id" | "user_id">>(
-		`SELECT id,user_id FROM doc.user_list WHERE ${PUBLIC_LIST} ORDER BY created_at DESC, id LIMIT ${LIST_CANDIDATES}`,
+	// Serve the common case in one list read. Only page past a full, filtered batch.
+	const fields = "id,user_id,title,items,design,theme,created_at"
+	const first = await query<Card>(
+		`SELECT ${fields} FROM doc.user_list WHERE ${PUBLIC_LIST} ORDER BY created_at DESC, id LIMIT ${PAGE_SIZE}`,
 		[],
 	)
-	const { selected: hits, stored } = await shortlist(viewer, candidates, "lists", (_, p) =>
-		sharesLists(p, viewer),
-	)
-	if (!hits.length) return []
-	const cards = await query<Card>(
-		`SELECT id,user_id,title,items,design,theme,created_at FROM doc.user_list WHERE id = ANY(?) AND ${PUBLIC_LIST} LIMIT 8`,
-		[hits.map((h) => h.candidate.id) as never],
-	)
-	const selected = hits.flatMap(({ candidate, userId, handle }) => {
-		const card = cards.find((c) => c.id === candidate.id && c.user_id === userId)
-		return card ? [{ card, userId, handle }] : []
-	})
+	const eligible = (_: Pick<Card, "user_id">, p: FollowedProfile) => sharesLists(p, viewer)
+	const { selected, stored } = await shortlist(viewer, first, "lists", eligible)
+	if (first.length === PAGE_SIZE && selected.length < 8) {
+		const last = first[PAGE_SIZE - 1]
+		// Read only keys on the second page so even the fallback loads at most 136 full cards.
+		const more = await query<Pick<Card, "id" | "user_id">>(
+			`SELECT id,user_id FROM doc.user_list WHERE ${PUBLIC_LIST} AND (created_at < ? OR (created_at = ? AND id > ?)) ORDER BY created_at DESC, id LIMIT ${LIST_CANDIDATES - PAGE_SIZE}`,
+			[last.created_at, last.created_at, last.id],
+		)
+		const next = await shortlist(viewer, more, "lists", eligible, 8 - selected.length)
+		if (next.selected.length) {
+			const cards = await query<Card>(
+				`SELECT ${fields} FROM doc.user_list WHERE id = ANY(?) AND ${PUBLIC_LIST} LIMIT 8`,
+				[next.selected.map((h) => h.candidate.id) as never],
+			)
+			for (const hit of next.selected) {
+				const card = cards.find((c) => c.id === hit.candidate.id && c.user_id === hit.userId)
+				if (!card) continue
+				selected.push({ ...hit, candidate: card })
+				stored.set(hit.userId, next.stored.get(hit.userId) ?? {})
+			}
+		}
+	}
+	if (!selected.length) return []
 	const [faces, titles] = await Promise.all([
 		facesOf(selected, stored),
-		resolveCardTitles(selected.flatMap(({ card }) => card.items)),
+		resolveCardTitles(selected.flatMap(({ candidate: card }) => card.items)),
 	])
 	const byKey = new Map(titles.map((t) => [t.key, t]))
-	return selected.map(({ userId, handle, card }) => ({
+	return selected.map(({ userId, handle, candidate: card }) => ({
 		handle,
 		avatar: faces.get(userId) ?? null,
 		list: {
