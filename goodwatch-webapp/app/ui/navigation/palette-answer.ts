@@ -103,7 +103,9 @@ export const paletteAnswerQuery = (prefix: string, language?: string, viewer?: s
 	],
 	queryFn: ({ signal }: { signal: AbortSignal }) => fetchPaletteAnswer(prefix, signal, language),
 	enabled: prefix.length >= MIN_PREFIX_CHARS,
-	staleTime: 5 * 60 * 1000,
+	// A peer may have blocked the viewer since this prefix was last shown.
+	staleTime: ({ state }: { state: { data?: PaletteAnswer } }) =>
+		viewer && state.data?.groups.some((g) => g.key === "members") ? 0 : 5 * 60 * 1000,
 	// While the next prefix loads, the last answer stays, so the panel doesn't jump on every keystroke.
 	placeholderData: (previous: PaletteAnswer | undefined) => previous,
 })
@@ -114,7 +116,12 @@ const NONE: PaletteAnswer = { titles: [], more: 0, groups: [] }
 export const shownPaletteAnswer = (
 	typed: boolean,
 	answer: PaletteAnswer | undefined,
-): PaletteAnswer => (typed ? (answer ?? NONE) : NONE)
+	membersChecked = true,
+): PaletteAnswer => {
+	if (!typed || !answer) return NONE
+	if (membersChecked) return answer
+	return { ...answer, groups: answer.groups.filter((g) => g.key !== "members") }
+}
 
 // ---------------------------------------------------------------- before typing
 

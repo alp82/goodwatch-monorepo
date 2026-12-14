@@ -186,3 +186,36 @@ test("the Search action opens a trope's page only when the text is one trope's s
 	assert.equal(exactTropeHref(tropes(trope("Twins"), trope("Twins!")), true, "twins"), null)
 	assert.equal(exactTropeHref([], true, "anything"), null)
 })
+
+test("a cached member hit waits for a new block check when the palette reopens", async (t) => {
+	const client = new QueryClient()
+	t.after(() => client.clear())
+	const options = paletteAnswerQuery("anna", "en", "viewer")
+	const answer: PaletteAnswer = {
+		titles: [matrix],
+		more: 0,
+		groups: [
+			{
+				key: "members",
+				label: "Members",
+				total: 1,
+				items: [{ key: "anna", label: "@anna", match: 1, href: "/u/anna" }],
+			},
+		],
+	}
+	client.setQueryData(options.queryKey, answer)
+	const fetched = stubFetch(t, () => Response.json({ titles: [matrix], groups: [] }))
+	const observer = new QueryObserver<PaletteAnswer>(client, options)
+	t.after(observer.subscribe(() => {}))
+	const pending = observer.getCurrentResult()
+	assert.equal(fetched.mock.callCount(), 1)
+	assert.deepEqual(shownPaletteAnswer(true, pending.data, !pending.isFetching).groups, [])
+	assert.deepEqual(shownPaletteAnswer(true, answer, false).titles, [matrix])
+	assert.equal(shownPaletteAnswer(true, answer, true).groups.length, 1)
+	observer.setOptions(paletteAnswerQuery("anna", "en", "other"))
+	const next = observer.getCurrentResult()
+	assert.deepEqual(
+		shownPaletteAnswer(true, next.data, !next.isPlaceholderData && !next.isFetching).groups,
+		[],
+	)
+})

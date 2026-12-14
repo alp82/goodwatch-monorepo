@@ -114,7 +114,11 @@ function usePaletteGroups(q: string) {
 		prefix === now &&
 		!query.isFetching &&
 		(query.isError || (query.isSuccess && !query.isPlaceholderData))
-	const groups = shownPaletteAnswer(typed, query.data).groups
+	const checked = settled && query.isSuccess && !query.isPaused
+	const groups = useMemo(
+		() => shownPaletteAnswer(typed, query.data, checked).groups,
+		[typed, query.data, checked],
+	)
 	return useMemo(() => ({ groups, settled: !typed || settled }), [groups, typed, settled])
 }
 
