@@ -30,7 +30,9 @@ export async function fixture(entry: string) {
 						"~/server/profile/settings.server":
 							'export const getProfileSettings=async id=>({visibility:{scores:id==="private"?"me":"members"}})',
 						"~/server/taste/member-match.server":
-							"export const getMemberMatch=async ()=>({shared:17,percent:80})",
+							"export const getMemberMatch=async ()=>({shared:17,percent:80}), rankTables=async()=>null",
+						"~/server/taste/member.server":
+							'import {db} from "~/utils/crate"; export const readStoredTastes=async ids=>{(db.tasteBatches??=[]).push(ids);return ids.map(id=>id==="brian"?null:{vector:[1,0],liked:5})}',
 						"~/server/profile/avatar-choice.server":
 							'export const resolveAvatar=async()=>({url:null,color:"sky"})',
 						"~/utils/auth":

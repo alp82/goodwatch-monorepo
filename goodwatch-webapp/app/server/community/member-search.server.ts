@@ -2,7 +2,10 @@ import { type FollowState, followStateOf } from "~/domain/community"
 import { canSee, owesProfilesStrip, parseVisibility, type ProfileShell } from "~/domain/profile"
 import type { FollowedProfile } from "~/domain/title-follows"
 import { entryKey, resolveCardTitles, type ListEntry } from "~/server/share-lists/titles.server"
-import { getMemberMatch } from "~/server/taste/member-match.server"
+import { MIN_LIKED } from "~/domain/taste-rules"
+import { readStoredTastes } from "~/server/taste/member.server"
+import { pairMatch } from "~/server/taste/member-match-formula"
+import { rankTables } from "~/server/taste/member-match.server"
 import { cardDate, isThemeKey } from "~/ui/share-card/model"
 import { query } from "~/utils/crate"
 import { normalizeHandle } from "~/utils/handles"
@@ -40,6 +43,40 @@ export interface MemberResult {
 	match?: { percent: number; shared: number } | null
 }
 
+// Typeahead must never rebuild a taste or load a full library per hit.
+async function searchMatches(viewer: string, others: string[]) {
+	const matches = new Map<string, ReturnType<typeof pairMatch>>()
+	if (!others.length) return matches
+	const [mine, ...theirs] = await readStoredTastes([viewer, ...others])
+	if (!mine || mine.liked < MIN_LIKED) return matches
+	const vectors = new Map<string, Float32Array>()
+	theirs.forEach((taste, i) => {
+		if (taste && taste.liked >= MIN_LIKED) vectors.set(others[i], taste.vector)
+	})
+	if (!vectors.size) return matches
+	const ids = [viewer, ...vectors.keys()]
+	const rows = await query<{ user_id: string; media_type: string; tmdb_id: number; score: number }>(
+		"SELECT user_id,media_type,tmdb_id,score FROM doc.user_score WHERE user_id = ANY(?) AND score > 0 LIMIT 20001",
+		[ids as never],
+	)
+	// Never display counts based on a truncated batch.
+	if (rows.length > 20000) return matches
+	const scores = new Map(ids.map((id) => [id, new Map<string, number>()]))
+	for (const row of rows)
+		scores.get(row.user_id)?.set(`${row.media_type}-${row.tmdb_id}`, Number(row.score))
+	const tables = await rankTables()
+	const own = scores.get(viewer)!
+	for (const [id, vector] of vectors) {
+		const shared: [number, number][] = []
+		for (const [key, score] of scores.get(id)!) {
+			const other = own.get(key)
+			if (other !== undefined) shared.push([other, score])
+		}
+		matches.set(id, pairMatch(mine.vector, vector, shared, tables))
+	}
+	return matches
+}
+
 export async function searchMembers(viewer: string | null, raw: string): Promise<MemberResult[]> {
 	const q = normalizeHandle(raw)
 	if (!q) return []
@@ -67,26 +104,27 @@ export async function searchMembers(viewer: string | null, raw: string): Promise
 		}
 	}
 	if (!people.length) return []
-	const [out, incoming, faces] = await Promise.all([
+	const others = people.map((p) => p.userId).filter((id) => id !== viewer)
+	const [out, incoming, faces, matches] = await Promise.all([
 		viewer ? followingIds(viewer) : null,
 		viewer ? followerIds(viewer) : null,
 		facesOf(people, settings),
+		viewer
+			? searchMatches(viewer, others).catch((error) => {
+					console.error("[community] Member matches unavailable", error)
+					return null
+				})
+			: null,
 	])
-	return Promise.all(
-		people.map(async ({ userId, handle }) => {
-			const person = { handle, avatar: faces.get(userId) ?? null }
-			if (!viewer || userId === viewer) return { ...person, self: userId === viewer }
-			const match = await getMemberMatch(viewer, userId).catch((error) => {
-				console.error("[community] Member match unavailable", error)
-				return null
-			})
-			return {
-				...person,
-				state: followStateOf(!!out?.has(userId), !!incoming?.has(userId)),
-				match: match && "percent" in match ? match : null,
-			}
-		}),
-	)
+	return people.map(({ userId, handle }) => {
+		const person = { handle, avatar: faces.get(userId) ?? null }
+		if (!viewer || userId === viewer) return { ...person, self: userId === viewer }
+		return {
+			...person,
+			state: followStateOf(!!out?.has(userId), !!incoming?.has(userId)),
+			match: matches?.get(userId) ?? null,
+		}
+	})
 }
 
 type Card = {

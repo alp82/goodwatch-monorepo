@@ -49,7 +49,8 @@ test("handle snapshot ranks prefixes first and rechecks blocks, live handles and
 		data.members.map((m: { handle: string }) => m.handle),
 		["angel", "ant", "brian"],
 	)
-	assert.deepEqual(data.members[1].match, { shared: 17, percent: 80 })
+	assert.deepEqual(data.members[1].match, { shared: 0, percent: 99 })
+	assert.equal(data.members[2].match, null)
 	assert.equal(data.members[1].state, "following")
 	assert.deepEqual(await (await loader(request("q=@"))).json(), { members: [] })
 })
@@ -90,4 +91,40 @@ test("newest public share cards respect the maker's Lists audience and blocks, i
 	db.viewer = "me"
 	db.rows.push(blocks, cards, people, settings)
 	assert.deepEqual(await read(), ["ant", "sue"])
+})
+
+test("one stored taste batch and one keyed score read for six search hits", async () => {
+	const { loader, db } = await fixture("members")
+	db.viewer = "me"
+	const ids = ["alice", "allan", "alma", "aloe", "alvin", "alex"]
+	const people = ids.map((id) => profile(id))
+	const score = (user_id: string, media_type: string) => ({
+		user_id,
+		media_type,
+		tmdb_id: 42,
+		score: 9,
+	})
+	db.rows.push(
+		people,
+		[],
+		people,
+		[],
+		[],
+		[],
+		[score("me", "movie"), score("alice", "movie"), score("allan", "show")],
+	)
+	const { members } = await (await loader(request("q=al"))).json()
+	assert.equal(members.length, 6)
+	assert.equal(db.tasteBatches?.length, 1)
+	assert.deepEqual(new Set(db.tasteBatches[0]), new Set(["me", ...ids]))
+	const reads = db.reads.filter(([sql]: [string]) => sql.includes("user_score"))
+	assert.equal(reads.length, 1)
+	assert.match(reads[0][0], /WHERE user_id = ANY\(\?\).*LIMIT \d+/)
+	assert.doesNotMatch(reads[0][0], /JOIN/i)
+	assert.deepEqual(new Set(reads[0][1][0]), new Set(["me", ...ids]))
+	assert.deepEqual(members.find((m: { handle: string }) => m.handle === "alice").match, {
+		shared: 1,
+		percent: 99,
+	})
+	assert.equal(members.find((m: { handle: string }) => m.handle === "allan").match.shared, 0)
 })
