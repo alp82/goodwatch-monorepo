@@ -141,6 +141,7 @@ export default function Activity() {
 					)}
 					<Segmented
 						label="Show"
+						className="max-sm:grid max-sm:w-full max-sm:grid-cols-[1fr_1fr_1.35fr] max-sm:rounded-2xl max-sm:[&>button]:justify-center max-sm:[&>button]:px-1 max-[375px]:[&>button]:text-xs"
 						size="sm"
 						value={show.key}
 						options={[...ACTIVITY_FILTERS]}
