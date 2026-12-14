@@ -282,14 +282,17 @@ export function SortSelect<T extends string>({
 	value,
 	onChange,
 	options,
+	compactOnMobile,
 }: {
 	value: T
 	onChange: (v: T) => void
 	options: SortOption<T>[]
+	compactOnMobile?: boolean
 }) {
 	return (
 		<SortControl
 			size="sm"
+			compactOnMobile={compactOnMobile}
 			align="right"
 			portal
 			menuClassName="w-64"

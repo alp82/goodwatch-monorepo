@@ -120,21 +120,20 @@ export function ScoresPage({
 					onChange={(kind) => setChoice({ kind })}
 					counts={page.counts}
 				/>
-				<div className="max-sm:[&_[data-sort-button]]:gap-1 max-sm:[&_[data-sort-button]]:px-2 max-sm:[&_[data-sort-button]]:text-[13px] max-sm:[&_[data-sort-button]>span.text-gray-400]:hidden max-sm:[&_[data-sort-button]>svg:first-child]:hidden">
-					<SortSelect
-						value={sort}
-						onChange={(sort) => setChoice({ sort })}
-						options={[
-							{ key: "recent", label: "Last watched", hint: "Most recent first" },
-							{
-								key: "gw",
-								label: "GoodWatch score",
-								hint: "Highest scored first",
-							},
-							{ key: "title", label: "Title", hint: "A to Z" },
-						]}
-					/>
-				</div>
+				<SortSelect
+					compactOnMobile
+					value={sort}
+					onChange={(sort) => setChoice({ sort })}
+					options={[
+						{ key: "recent", label: "Last watched", hint: "Most recent first" },
+						{
+							key: "gw",
+							label: "GoodWatch score",
+							hint: "Highest scored first",
+						},
+						{ key: "title", label: "Title", hint: "A to Z" },
+					]}
+				/>
 			</div>
 
 			{!tiers.length && <p className="py-8 text-gray-400">No titles match these filters.</p>}
