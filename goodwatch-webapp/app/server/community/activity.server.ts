@@ -21,6 +21,7 @@ import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { titlePath } from "~/utils/helpers"
 import { parseTitleKey, titleKey } from "~/utils/title-key"
 import {
+	type Event,
 	snapshot,
 	watchedTitles,
 	currentFacts,
@@ -53,6 +54,29 @@ function shared(profile: FollowedProfile, kind: ActivityKind, member: boolean) {
 	}
 }
 
+// Keep independent budgets so a busy Everyone feed cannot crowd out older follows.
+// The snapshot is newest first. Leave room for stale sources and hidden profiles.
+function startPeople(ids: string[], following: Set<string>, limit: number) {
+	return [
+		...ids.filter((id) => following.has(id)).slice(0, limit),
+		...ids.filter((id) => !following.has(id)).slice(0, limit),
+	]
+}
+
+function startEvents(events: Event[], following: Set<string>) {
+	const people = startPeople([...new Set(events.map((r) => r.user_id))], following, 10)
+	const counts = new Map(people.map((id) => [id, 0]))
+	const rows = events.filter(({ user_id }) => {
+		const count = counts.get(user_id)
+		if (count === undefined) return false
+		counts.set(user_id, count + 1)
+		return count < 5
+	})
+	// If the budget split a burst, show the latest title instead of an incomplete count.
+	const partial = new Set(people.filter((id) => counts.get(id)! > 5))
+	return { rows, partial }
+}
+
 type Options = { scope?: string | null; kinds?: ActivityKind[]; before?: string | null }
 async function visibleActivity(
 	viewer: string | null,
@@ -76,7 +100,8 @@ async function visibleActivity(
 			!hidden.has(r.user_id) &&
 			(scope === "everyone" || following.has(r.user_id)),
 	)
-	const ids = [...new Set(candidates.map((r) => r.user_id))]
+	const allIds = [...new Set(candidates.map((r) => r.user_id))]
+	const ids = thisWeek ? startPeople(allIds, following, 100) : allIds
 	const profiles = new Map<string, FollowedProfile>()
 	const stored = new Map<string, Record<string, string>>()
 	for (let i = 0; i < ids.length; i += 1000) {
@@ -84,17 +109,26 @@ async function visibleActivity(
 		batch.profiles.forEach((v, k) => profiles.set(k, v))
 		batch.stored.forEach((v, k) => stored.set(k, v))
 	}
-	const { live, cards, scores, reviews } = await currentFacts(
-		candidates.filter((r) => {
-			const profile = profiles.get(r.user_id)
-			return profile && shared(profile, r.kind, !!viewer)
-		}),
-	)
+	const sharedEvents = candidates.filter((r) => {
+		const profile = profiles.get(r.user_id)
+		return profile && shared(profile, r.kind, !!viewer)
+	})
+	const selection = thisWeek
+		? startEvents(sharedEvents, following)
+		: { rows: sharedEvents, partial: new Set<string>() }
+	const { live, cards, scores, reviews } = await currentFacts(selection.rows, thisWeek)
 	const keys = live.filter(onTitle).map(keyOf)
-	for (const list of cards.values()) keys.push(...list.items.map(keyOf))
+	if (!thisWeek) for (const list of cards.values()) keys.push(...list.items.map(keyOf))
 	const [titles, ignored] = await Promise.all([
 		titleDisplays(keys),
-		viewer && reviews.size ? repo.hiddenFor(viewer) : new Set<string>(),
+		viewer && reviews.size
+			? repo.hiddenFor(
+					viewer,
+					thisWeek
+						? [...reviews.values()].map((r) => reviewTarget(r.user_id, r.media_type, r.tmdb_id))
+						: undefined,
+				)
+			: new Set<string>(),
 	])
 	function item(key: number, score: number | null): ActivityItem | null {
 		const info = titles.get(key)
@@ -119,7 +153,9 @@ async function visibleActivity(
 				...base,
 				label: list.title,
 				href: tasteListPath(handle, list.id),
-				items: list.items.map((t) => item(keyOf(t), null)).filter((t) => t !== null),
+				items: thisWeek
+					? []
+					: list.items.map((t) => item(keyOf(t), null)).filter((t) => t !== null),
 			})
 		} else if (kind === "badge") {
 			const [, name, step] = id.split(":")
@@ -150,6 +186,7 @@ async function visibleActivity(
 					href: title.href + "#" + talkAnchor(target),
 				}
 				rows.push(row)
+				if (thisWeek) continue
 				if (covered({ userId, spoiler: review.spoiler }, viewer, false)) {
 					row.review = null
 					previews.set(row, {
@@ -161,12 +198,22 @@ async function visibleActivity(
 		}
 	}
 	const actors = new Map([...profiles].map(([userId, p]) => [p.handle, userId]))
-	return { combined: combineBursts(rows), actors, following, stored, previews, scope, follows, now }
+	return {
+		partial: selection.partial,
+		combined: combineBursts(rows),
+		actors,
+		following,
+		stored,
+		previews,
+		scope,
+		follows,
+		now,
+	}
 }
 
-// Select across the whole visible week before pagination. A prolific member can fill an entire Activity page.
+// Select independently of Activity pagination. A prolific member can fill an entire Activity page.
 export async function readStartActivity(viewer: string) {
-	const { combined, actors, following, stored, now } = await visibleActivity(viewer, {
+	const { partial, combined, actors, following, stored, now } = await visibleActivity(viewer, {
 		scope: "everyone",
 		thisWeek: true,
 	})
@@ -188,7 +235,7 @@ export async function readStartActivity(viewer: string) {
 	const rows = page.map(({ handle, kind, at, items, label, href, color }) => {
 		const userId = actors.get(handle)!
 		const scope: ActivityScope = following.has(userId) ? "following" : "everyone"
-		const burst = kind === "rated" && items.length > 1
+		const burst = kind === "rated" && items.length > 1 && !partial.has(userId)
 		return {
 			handle,
 			kind,

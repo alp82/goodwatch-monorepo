@@ -64,15 +64,17 @@ async function titleFacts<T extends Key>(rows: Key[], select: string) {
 }
 
 // Recheck the finishing pass after watch-log edits, with the same aired-episode rule as the launch backfill.
-async function finishes(rows: Event[]) {
+async function finishes(rows: Event[], compact: boolean) {
 	const ids = [...new Set(rows.map((r) => r.tmdb_id))]
 	const found = new Set<string>()
 	if (!ids.length) return found
 	type Watch = Parameters<typeof backfillFinished>[0][number]
 	type Episode = { show_id: number; season_number: number; episode_number: number; air_date: Date }
+	const logLimit = compact ? 5000 : 100000
+	const episodeLimit = compact ? 10000 : 1000000
 	const [logs, episodes] = await Promise.all([
 		query<Watch>(
-			`SELECT user_id,tmdb_id,season_number,episode_number,origin,pass,import_id,created_at FROM doc.user_watch_log WHERE media_type='show' AND user_id=ANY(?) AND tmdb_id=ANY(?) AND origin IN ('single','upto','season','score') AND import_id IS NULL AND created_at>=? LIMIT 100000`,
+			`SELECT user_id,tmdb_id,season_number,episode_number,origin,pass,import_id,created_at FROM doc.user_watch_log WHERE media_type='show' AND user_id=ANY(?) AND tmdb_id=ANY(?) AND origin IN ('single','upto','season','score') AND import_id IS NULL AND created_at>=? LIMIT ${logLimit}`,
 			[
 				[...new Set(rows.map((r) => r.user_id))] as never,
 				ids as never,
@@ -80,10 +82,12 @@ async function finishes(rows: Event[]) {
 			],
 		),
 		query<Episode>(
-			"SELECT show_id,season_number,episode_number,air_date FROM doc.episode WHERE show_id=ANY(?) AND season_number>0 AND removed_at IS NULL AND air_date IS NOT NULL LIMIT 1000000",
+			`SELECT show_id,season_number,episode_number,air_date FROM doc.episode WHERE show_id=ANY(?) AND season_number>0 AND removed_at IS NULL AND air_date IS NOT NULL LIMIT ${episodeLimit}`,
 			[ids as never],
 		),
 	])
+	// Never infer a finish from a truncated episode history.
+	if (compact && (logs.length === logLimit || episodes.length === episodeLimit)) return found
 	const byShow = new Map<number, Episode[]>()
 	for (const e of episodes) {
 		const group = byShow.get(e.show_id) ?? []
@@ -93,7 +97,7 @@ async function finishes(rows: Event[]) {
 	for (const { userId, event } of backfillFinished(logs, byShow)) found.add(userId + ":" + event.id)
 	return found
 }
-export async function currentFacts(rows: Event[]) {
+export async function currentFacts(rows: Event[], compact = false) {
 	const titles = rows.filter(onTitle)
 	const listIds = rows.filter((r) => r.kind === "list").map((r) => r.subject)
 	const badgeUsers = rows.filter((r) => r.kind === "badge").map((r) => r.user_id)
@@ -104,17 +108,20 @@ export async function currentFacts(rows: Event[]) {
 		),
 		listIds.length
 			? query<List>(
-					"SELECT user_id,id,title,items FROM doc.user_list WHERE id=ANY(?) AND visibility = 'public' AND deleted_at IS NULL AND collection_metadata IS NULL LIMIT 100000",
+					`SELECT user_id,id,title${compact ? "" : ",items"} FROM doc.user_list WHERE id=ANY(?) AND visibility = 'public' AND deleted_at IS NULL AND collection_metadata IS NULL LIMIT ${compact ? 100 : 100000}`,
 					[listIds as never],
 				)
 			: [],
 		badgeUsers.length
 			? query<{ user_id: string; badge: string; step: number }>(
-					"SELECT user_id,badge,step FROM doc.user_badge_step WHERE user_id=ANY(?) AND by_import=false AND (seen_at IS NULL OR seen_at<>reached_at) LIMIT 100000",
+					`SELECT user_id,badge,step FROM doc.user_badge_step WHERE user_id=ANY(?) AND by_import=false AND (seen_at IS NULL OR seen_at<>reached_at) LIMIT ${compact ? 5000 : 100000}`,
 					[badgeUsers as never],
 				)
 			: [],
-		finishes(rows.filter((r) => r.kind === "finished")),
+		finishes(
+			rows.filter((r) => r.kind === "finished"),
+			compact,
+		),
 	])
 	const reviews = await titleFacts<Review>(
 		[...scores.values()].filter((r) => r.review?.trim()),

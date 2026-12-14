@@ -39,6 +39,7 @@ async function fixture() {
 		"~/utils/crate": `
 export const db={count:0,viewer:"viewer",following:["ana"],hidden:[],score:8,visibility:{},handle:"ana",claimed:1800000000000}
 export async function query(sql,args){
+db.queries?.push({sql,args})
  if(db.batch && (sql.includes("doc.user_score")||sql.includes("doc.talk_review"))){
  if(!sql.includes("user_id = ANY(?)")||!sql.includes("tmdb_id = ANY(?)")||sql.includes(" OR ")||sql.includes("JOIN"))throw Error("unbounded or disjunctive Activity read")
  const [users,ids]=args
@@ -57,7 +58,7 @@ export async function query(sql,args){
  }
  const base={user_id:"ana",media_type:"movie",tmdb_id:10}
  if(sql.includes("doc.member_event")){db.count++;return [{...base,id:"rated:movie:10",kind:"rated",occurred_at:Date.now()-1000},...db.extra??[]]}
- if(sql.includes("doc.user_profile"))return db.profiles??[{...base,handle:db.handle,created_at:db.claimed}]
+ if(sql.includes("doc.user_profile"))return db.profiles?.filter(p=>args[0].includes(p.user_id))??[{...base,handle:db.handle,created_at:db.claimed}]
  if(sql.includes("doc.user_setting"))return [{...base,key:"profile_visibility",value:JSON.stringify(db.visibility)}]
  if(sql.includes("doc.user_watch_log"))return db.finished?[{user_id:"ana",tmdb_id:1,pass:1,season_number:1,episode_number:1,origin:"single",import_id:null,created_at:Date.now()-4000}]:[]
  if(sql.includes("doc.episode"))return [{show_id:1,season_number:1,episode_number:1,air_date:1}]
@@ -75,7 +76,8 @@ export async function query(sql,args){
 			"export const titleDisplays=async keys=>new Map([...keys].map(k=>[k,{title:'Film',poster:null}]))",
 		"~/server/profile/avatar-choice.server":
 			"export const resolveAvatar=async()=>({url:null,color:'red'})",
-		"~/server/talk/repo.server": "export const repo={hiddenFor:async()=>new Set()}",
+		"~/server/talk/repo.server":
+			'import {db} from "~/utils/crate";export const repo={hiddenFor:async(_,keys)=>{db.targets=keys;return new Set(db.ignored)}}',
 		"~/server/talk/stream.server": "export const hasWatched=async()=>false",
 		"~/utils/helpers": "export const titlePath=(m,id)=>'/'+m+'/'+id",
 	}
@@ -347,4 +349,96 @@ test("start picks this week's newest row per person across pages, follows first,
 	assert.deepEqual((await (await read()).json()).rows, [])
 	db.viewer = null
 	assert.equal((await read()).status, 401)
+})
+
+test("start bounds live reads before hydration and reserves room for older follows", async (t) => {
+	t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 16) })
+	const { db, loader } = await fixture()
+	db.queries = []
+	db.following = ["friend"]
+	db.profiles = ["ana", "friend"].map((handle) => ({
+		user_id: handle,
+		handle,
+		created_at: db.claimed,
+	}))
+	db.extra = Array.from({ length: 3000 }, (_, i) => ({
+		user_id: i < 1000 ? "ana" : i === 2999 ? "friend" : "member" + i,
+		kind: "rated",
+		id: "rated:movie:" + (100 + i),
+		media_type: "movie",
+		tmdb_id: 100 + i,
+		occurred_at: Date.now() - 2000 - i,
+	}))
+	db.batch = [
+		{ user_id: "ana", tmdb_id: 10, media_type: "movie", score: 7, review: "Secret" },
+		{ ...db.extra.at(-1), score: 9 },
+	]
+	const response = await loader({
+		request: new Request("https://goodwatch.app/api/community/activity?place=start"),
+	})
+	const { rows } = await response.json()
+	assert.deepEqual(
+		rows.map((r: { handle: string }) => r.handle),
+		["friend", "ana"],
+	)
+	const reads = (table: string) =>
+		db.queries.filter(({ sql }: { sql: string }) => sql.includes("doc." + table))
+	assert.equal(reads("user_profile").length, 1)
+	assert.ok(reads("user_profile")[0].args[0].length <= 200)
+	assert.equal(reads("user_score").length, 1)
+	assert.ok(reads("user_score")[0].args[1].length <= 100)
+	assert.equal(db.targets.length, 1)
+	assert.doesNotMatch(JSON.stringify(rows), /Secret/)
+})
+
+test("start checks live sources and hidden reviews without fetching list items", async (t) => {
+	t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 16) })
+	const { db, loader } = await fixture()
+	db.score = 0
+	db.live = true
+	db.review = "Secret"
+	db.list = true
+	db.queries = []
+	db.extra = [
+		{
+			user_id: "ana",
+			id: "review:movie:10",
+			kind: "review",
+			media_type: "movie",
+			tmdb_id: 10,
+			occurred_at: Date.now() - 2000,
+		},
+		{ user_id: "ana", id: "list:L", subject: "L", kind: "list", occurred_at: Date.now() - 3000 },
+		{
+			user_id: "ana",
+			id: "finished:show:1:1",
+			kind: "finished",
+			media_type: "show",
+			tmdb_id: 1,
+			occurred_at: Date.now() - 4000,
+		},
+	]
+	db.finished = true
+	const read = async () =>
+		(
+			await (
+				await loader({
+					request: new Request("https://goodwatch.app/api/community/activity?place=start"),
+				})
+			).json()
+		).rows
+	const rows = await read()
+	assert.equal(rows[0].kind, "review")
+	assert.doesNotMatch(JSON.stringify(rows), /Secret/)
+	assert.equal(db.targets.length, 1)
+	db.ignored = db.targets
+	assert.equal((await read())[0].kind, "list")
+	assert.doesNotMatch(
+		db.queries.find(({ sql }: { sql: string }) => sql.includes("doc.user_list")).sql,
+		/items/,
+	)
+	db.visibility = { lists: "me" }
+	assert.equal((await read())[0].kind, "finished")
+	db.visibility = { lists: "me", shows: "me" }
+	assert.deepEqual(await read(), [])
 })
