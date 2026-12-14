@@ -41,7 +41,7 @@ export function MatchPoster({ title: t, handle }: { title: Title; handle: string
 function Handle({ person }: { person: Match }) {
 	return (
 		<span className="inline-flex max-w-full flex-wrap items-center gap-2">
-			<Link to={tastePath(person.handle)} className="font-bold break-all hover:underline">
+			<Link to={tastePath(person.handle)} className="relative font-bold break-all hover:underline">
 				@{person.handle}
 			</Link>
 			{person.state === "followsYou" && <FollowsYouTag />}
@@ -79,11 +79,24 @@ function Backdrop({ title }: { title?: Title }) {
 		</div>
 	)
 }
-function Twin({ person: p, change }: PersonProps) {
+function Twin({
+	person: p,
+	change,
+	selected,
+	select,
+}: PersonProps & { selected: boolean; select: () => void }) {
 	const [first, ...rest] = p.picks
 	return (
 		<article className={`${TILE} relative isolate p-4 sm:p-8`}>
 			<Backdrop title={first} />
+			{/* Keep the row button a sibling of the independent links, follow and poster actions. */}
+			<button
+				type="button"
+				aria-label={"Select @" + p.handle}
+				aria-pressed={selected}
+				onClick={select}
+				className="absolute inset-0 cursor-pointer rounded-[inherit] hover:ring-1 hover:ring-white/40 focus-visible:outline-2 focus-visible:outline-white aria-pressed:ring-2 aria-pressed:ring-emerald-300"
+			/>
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="min-w-0 space-y-3">
 					<div className="flex flex-wrap items-center gap-3">
@@ -110,7 +123,7 @@ function Twin({ person: p, change }: PersonProps) {
 						{p.both.slice(0, 3).map((t, i) => (
 							<span key={t.href}>
 								{i > 0 ? " · " : ""}
-								<Link to={t.href} className="font-semibold text-white hover:underline">
+								<Link to={t.href} className="relative font-semibold text-white hover:underline">
 									{t.title}
 								</Link>
 							</span>
@@ -121,7 +134,7 @@ function Twin({ person: p, change }: PersonProps) {
 			{first ? (
 				<div className="mt-6 grid items-end gap-6 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_auto]">
 					<div className="flex min-w-0 items-end gap-4 sm:gap-6">
-						<div className="w-32 shrink-0 sm:w-48">
+						<div className="relative w-32 shrink-0 sm:w-48">
 							<MatchPoster key={first.href} title={first} handle={p.handle} />
 						</div>
 						<div className="min-w-0 space-y-2 pb-2">
@@ -132,7 +145,7 @@ function Twin({ person: p, change }: PersonProps) {
 								as="p"
 								className="text-2xl leading-tight [overflow-wrap:anywhere] sm:text-5xl"
 							>
-								<Link to={first.href} className="hover:underline">
+								<Link to={first.href} className="relative hover:underline">
 									{first.title}
 								</Link>
 							</PageTitle>
@@ -146,7 +159,7 @@ function Twin({ person: p, change }: PersonProps) {
 							<p className="text-sm font-bold">More you haven’t rated</p>
 							<div className="flex gap-2 sm:gap-3">
 								{rest.map((t) => (
-									<div key={t.href} className="min-w-0 max-w-36 flex-1">
+									<div key={t.href} className="relative min-w-0 max-w-36 flex-1">
 										<MatchPoster title={t} handle={p.handle} />
 									</div>
 								))}
@@ -344,6 +357,7 @@ function Surprise({ rows, change }: GroupProps) {
 }
 
 export function TasteMatches({ matches }: { matches: Match[] }) {
+	const [selectedTwin, selectTwin] = useState<string | null>(null)
 	const [states, setStates] = useState<Map<string, FollowState>>(new Map())
 	const change: Change = (handle, state) => setStates((old) => new Map(old).set(handle, state))
 	const scores = usePosterScores()
@@ -373,7 +387,13 @@ export function TasteMatches({ matches }: { matches: Match[] }) {
 						<span className="text-sm text-gray-400">{twins.length}</span>
 					</SectionHeading>
 					{twins.map((person) => (
-						<Twin key={person.handle} person={person} change={change} />
+						<Twin
+							key={person.handle}
+							person={person}
+							change={change}
+							selected={selectedTwin === person.handle}
+							select={() => selectTwin(person.handle)}
+						/>
 					))}
 				</section>
 			)}

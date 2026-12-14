@@ -93,3 +93,15 @@ test("previews show the match basis and a linked handle even without twins", asy
 	assert.match(html, /aria-label="Preview @sam, 34 in common"/)
 	assert.doesNotMatch(html, /Taste twins have/)
 })
+
+test("every twin has a whole-row selection button separate from profile and title links", async () => {
+	const { TasteMatches } = await fixture()
+	const html = renderToStaticMarkup(
+		createElement(TasteMatches, { matches: [match, { ...match, handle: "alex" }] }),
+	)
+	for (const handle of ["sam", "alex"]) {
+		assert.match(html, new RegExp('<button[^>]*aria-label="Select @' + handle + '"[^>]*></button>'))
+		assert.ok(html.includes('href="/u/' + handle + '"'))
+	}
+	assert.match(html, /href="\/movie\/42-arrival"/)
+})
