@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { weeklyProduction } from "./weekly.server.ts"
 import { scheduleWeekly, dueWeek, runWeekly, weeklyAudience } from "./weekly-run.server.ts"
 
 test("only Wednesday from 14:00 Berlin, including the weeks on either side of DST", () => {
@@ -64,14 +65,46 @@ test("one of two workers wins, pages in order and marks completion despite a mem
 	assert.deepEqual(seen, ["a2026-W51", "b2026-W51", "c2026-W51"])
 })
 
+const production = {
+	NODE_ENV: "production",
+	SOURCE_COMMIT: "a".repeat(40),
+	BETTER_AUTH_URL: "https://goodwatch.app",
+	WEBAPP_ROLE: "page",
+}
+const hosts = "goodwatch.app,www.goodwatch.app,static.goodwatch.app"
+const origins = "https://goodwatch.app,https://www.goodwatch.app,https://static.goodwatch.app"
+
+test("Weekly requires the exact public host in either Coolify list", () => {
+	assert.equal(weeklyProduction(production), false)
+	for (const name of ["COOLIFY_URL", "COOLIFY_FQDN"]) {
+		for (const list of [
+			hosts,
+			origins,
+			"www.goodwatch.app, goodwatch.app ",
+			"https://static.goodwatch.app, http://goodwatch.app/",
+		]) {
+			assert.equal(weeklyProduction({ ...production, [name]: list }), true, name + " " + list)
+		}
+		for (const list of [
+			"",
+			"www.goodwatch.app,static.goodwatch.app",
+			"https://preview.goodwatch.app",
+			"goodwatch.app.example.org",
+			"https://goodwatch.app@preview.example.org",
+			"https://example.org/goodwatch.app",
+		]) {
+			assert.equal(weeklyProduction({ ...production, [name]: list }), false, name + " " + list)
+		}
+	}
+	assert.equal(
+		weeklyProduction({ ...production, COOLIFY_URL: "www.goodwatch.app", COOLIFY_FQDN: origins }),
+		true,
+	)
+})
+
 test("only production schedules a check, never immediately on startup", (t) => {
 	t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.parse("2026-12-16T13:07Z") })
-	const prod = {
-		NODE_ENV: "production",
-		SOURCE_COMMIT: "a".repeat(40),
-		BETTER_AUTH_URL: "https://goodwatch.app",
-		COOLIFY_URL: "https://goodwatch.app",
-	}
+	const prod = { ...production, COOLIFY_URL: hosts, COOLIFY_FQDN: origins }
 	let checks = 0
 	const tick = async () => {
 		checks++
@@ -81,8 +114,8 @@ test("only production schedules a check, never immediately on startup", (t) => {
 		{ NODE_ENV: "test" },
 		{ NODE_TEST_CONTEXT: "child-v8" },
 		{ SOURCE_COMMIT: "" },
-		{ COOLIFY_URL: "" },
-		{ COOLIFY_URL: "https://preview.goodwatch.app" },
+		{ COOLIFY_URL: "", COOLIFY_FQDN: "" },
+		{ COOLIFY_URL: "preview.goodwatch.app", COOLIFY_FQDN: "https://preview.goodwatch.app" },
 		{ APP_ORIGIN: "https://preview.goodwatch.app" },
 		{ AUTH_LOCAL_SERVICES: "true" },
 	]) {

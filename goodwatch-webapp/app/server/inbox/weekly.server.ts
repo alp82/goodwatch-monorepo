@@ -24,7 +24,7 @@ import { unsubscribeHeaders, weeklyOffUrl } from "./weekly-off.ts"
 
 export const WEEKLY_SITE = "https://goodwatch.app"
 // A preview can have a real commit and copied auth settings. Require the
-// canonical public URL in the deployment metadata too.
+// exact public host in Coolify metadata, which can list bare hosts or origins.
 export function weeklyProduction(env: Record<string, string | undefined>) {
 	return (
 		isDeployed(env) &&
@@ -32,8 +32,8 @@ export function weeklyProduction(env: Record<string, string | undefined>) {
 		env.AUTH_LOCAL_SERVICES !== "true" &&
 		env.BETTER_AUTH_URL === WEEKLY_SITE &&
 		(!env.APP_ORIGIN || env.APP_ORIGIN === WEEKLY_SITE) &&
-		Boolean(
-			env.COOLIFY_URL?.split(",").some((url) => url.trim().replace(/\/$/, "") === WEEKLY_SITE),
+		[env.COOLIFY_URL, env.COOLIFY_FQDN].some((list) =>
+			list?.split(",").some((entry) => /^(?:https?:\/\/)?goodwatch\.app\/?$/i.test(entry.trim())),
 		)
 	)
 }
