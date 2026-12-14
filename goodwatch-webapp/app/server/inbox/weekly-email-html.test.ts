@@ -138,7 +138,10 @@ test("every email links to Settings › Inbox and email and turns off with the s
 		html,
 		/href="https:\/\/goodwatch\.app\/email\/weekly-off\?u=me&amp;t=signed"[^>]*>Turn it off</,
 	)
-	assert.match(html, /It never tells you what people you follow watched\./)
+	for (const part of [html, text]) {
+		assert.doesNotMatch(part, /You get this because|It never tells you/)
+	}
+	assert.match(text, /Choose what's in it: https:\/\/goodwatch\.app\/settings\/inbox/)
 	assert.match(html, /href="https:\/\/goodwatch\.app\/inbox"[^>]*>Open your Inbox</)
 	assert.match(text, /Turn it off: https:\/\/goodwatch\.app\/email\/weekly-off\?u=me&t=signed/)
 	assert.match(html, /@media \(prefers-color-scheme: dark\)/)

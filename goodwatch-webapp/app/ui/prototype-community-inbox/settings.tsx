@@ -348,8 +348,6 @@ function EmailBody({ list }: { list: Entry[] }) {
 				</tbody>
 			</table>
 			<p style={{ margin: "26px 0 0", fontSize: 13, lineHeight: "20px", color: "#6b7280" }}>
-				You get this because you turned on the weekly email. It never tells you what people you
-				follow watched, only things that involve you.{" "}
 				<span style={{ color: "#374151", textDecoration: "underline" }}>Choose what's in it</span> ·{" "}
 				<span style={{ color: "#374151", textDecoration: "underline" }}>Turn it off</span>
 			</p>

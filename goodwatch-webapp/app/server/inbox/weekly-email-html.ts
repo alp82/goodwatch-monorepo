@@ -293,14 +293,10 @@ function button(site: string, label: string) {
 	return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;"><tr><td style="border-radius:8px;background-color:${C.amber};"><a href="${esc(absolute(site, INBOX_PATH))}" style="display:inline-block;padding:12px 24px;${type(16, 24, 600)}color:#ffffff;text-decoration:none;border-radius:8px;">${esc(label)}</a></td></tr></table>`
 }
 
-const FOOTER =
-	"You get this because you turned on the weekly email. It never tells you what people you follow watched."
-
 function footer(site: string, offUrl: string) {
 	const a = (href: string, words: string) =>
 		`<a href="${esc(href)}" class="gw-muted" style="color:${C.muted};text-decoration:underline;">${esc(words)}</a>`
-	return `<p class="gw-muted" style="margin:28px 0 0;${type(14, 22)}color:${C.muted};">${esc(FOOTER)}</p>
-<p style="margin:10px 0 0;${type(14, 22, 600)}">${a(absolute(site, SETTINGS_PATHS.inbox), "Choose what's in it")}<span class="gw-faint" style="color:${C.faint};">&nbsp;&nbsp;·&nbsp;&nbsp;</span>${a(offUrl, "Turn it off")}</p>`
+	return `<p style="margin:28px 0 0;${type(14, 22, 600)}">${a(absolute(site, SETTINGS_PATHS.inbox), "Choose what's in it")}<span class="gw-faint" style="color:${C.faint};">&nbsp;&nbsp;·&nbsp;&nbsp;</span>${a(offUrl, "Turn it off")}</p>`
 }
 
 /** Badge colours read on white as they are; on the dark card each takes its light tone. */
@@ -361,7 +357,6 @@ function plain(site: string, c: WeeklyContent, offUrl: string) {
 	out.push(
 		`Open your Inbox: ${absolute(site, INBOX_PATH)}`,
 		"",
-		FOOTER,
 		`Choose what's in it: ${absolute(site, SETTINGS_PATHS.inbox)}`,
 		`Turn it off: ${offUrl}`,
 		"",

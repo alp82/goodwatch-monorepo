@@ -331,8 +331,7 @@ From the prototype's email mock:
   landed titles with `w92` posters), Badges. Button **Open your Inbox** (opens the site with the bell open).
 - A week with only arrivals: "A quiet week among members, but something you wanted landed on your services." A week
   with nothing: no email.
-- Footer: "You get this because you turned on the weekly email. It never tells you what people you follow watched."
-  with **Choose what's in it** and **Turn it off**.
+- Footer links **Choose what's in it** · **Turn it off**.
 - Lines follow the same filters as the bell at send time (blocks, covered text, switched-off kinds).
 - Built with `email()` in `server/auth/emails.server.ts:8-64`, so it looks like the account emails.
 
