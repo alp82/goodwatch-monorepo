@@ -5,6 +5,7 @@ import "../title-filter/test-alias.ts"
 const { pickHistory, selectWeekly } = await import("./weekly-picks.ts")
 
 test("preview switches at 14 Berlin even across DST", () => {
+	assert.equal(nextSendWeek(Date.parse("2026-03-22T22:30Z")), "2026-W13")
 	assert.equal(nextSendWeek(Date.parse("2026-03-25T12:59Z")), "2026-W13")
 	assert.equal(nextSendWeek(Date.parse("2026-03-25T13:00Z")), "2026-W14")
 	assert.equal(nextSendWeek(Date.parse("2026-04-01T12:00Z")), "2026-W15")
