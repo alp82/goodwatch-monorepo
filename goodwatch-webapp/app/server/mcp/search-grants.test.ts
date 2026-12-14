@@ -42,6 +42,8 @@ const NOT_RUN_BY_MCP: Record<string, string> = {
 		"Talk writes on the site, imports on the page role and Discord staff buttons; no MCP community writes (T15)",
 	talk_reaction: "reactions on the site and account deletion; no MCP community writes (T15)",
 	talk_hidden: "Hide for me on the site and account deletion; no MCP community writes (T15)",
+	talk_first_review:
+		"first review chips, claimed where talk_review goes live: the site, imports on the page role, a staff Release; no MCP community writes (T15)",
 }
 // The badge journal is installed by the server entry, not imported by the MCP modules.
 const STARTS = [
