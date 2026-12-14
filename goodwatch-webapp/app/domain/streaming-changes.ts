@@ -332,6 +332,12 @@ export function periodWords(period: Period, whole = false): string {
 	return period.from === period.to ? start : `${start}–${dayOf(period.to)}`
 }
 
+/** "Nov 1–13": the same days with the month's first three letters, for tight places. */
+export function shortPeriodWords(period: Period): string {
+	const start = `${monthName(period.from).slice(0, 3)} ${dayOf(period.from)}`
+	return period.from === period.to ? start : `${start}–${dayOf(period.to)}`
+}
+
 export const brandNamed = (slug: string): Brand | undefined =>
 	BRANDS.find((brand) => brand.slug === slug)
 
@@ -345,12 +351,24 @@ export function changeWords(now: number, before: number): string | null {
 	return `${percent > 0 ? "up" : "down"} ${Math.abs(percent)}%`
 }
 
+/** One fact of the lead, number first: "852 arrived on Amazon Prime Video", then a short line. */
+export interface Highlight {
+	value: number
+	tone: "arrived" | "left"
+	/** The services it names; the first one's logo leads. */
+	slugs: string[]
+	label: string
+	detail: string
+}
+
 export interface ChangesCopy {
 	title: string
 	heading: string
 	description: string
-	/** The intro, one sentence per entry, written from the numbers. */
+	/** The intro, one sentence per entry, written from the numbers (the Dataset's description). */
 	intro: string[]
+	/** The lead's facts beside the totals: the services that changed the most, and the biggest jump. */
+	highlights: Highlight[]
 }
 
 /** The page's title, heading, description and intro, from the counts. */
@@ -368,12 +386,40 @@ export function changesCopy(changes: Changes): ChangesCopy {
 		[...brands].sort((a, b) => pick(b) - pick(a))[0]
 	const added = most((brand) => brand.month.arrived)
 	const lost = most((brand) => brand.month.left)
-	if (added && lost && added.month.arrived > 0 && lost.month.left > 0)
+	const highlights: Highlight[] = []
+	const nameOf = (slug: string) => brandNamed(slug)?.name ?? slug
+	if (added && lost && added.month.arrived > 0 && lost.month.left > 0) {
+		if (added.slug === lost.slug)
+			highlights.push({
+				value: added.month.arrived,
+				tone: "arrived",
+				slugs: [added.slug],
+				label: `arrived on ${nameOf(added.slug)}`,
+				detail: `And ${counted(added.month.left)} left: the most change of any service.`,
+			})
+		else
+			highlights.push(
+				{
+					value: added.month.arrived,
+					tone: "arrived",
+					slugs: [added.slug],
+					label: `arrived on ${nameOf(added.slug)}`,
+					detail: "The most of any service.",
+				},
+				{
+					value: lost.month.left,
+					tone: "left",
+					slugs: [lost.slug],
+					label: `left ${nameOf(lost.slug)}`,
+					detail: "The most of any service.",
+				},
+			)
 		intro.push(
 			added.slug === lost.slug
 				? `${brandNamed(added.slug)?.name} changed the most: ${counted(added.month.arrived)} titles arrived and ${counted(added.month.left)} left.`
 				: `${brandNamed(added.slug)?.name} added the most titles (${counted(added.month.arrived)}), and ${brandNamed(lost.slug)?.name} lost the most (${counted(lost.month.left)}).`,
 		)
+	}
 	if (total.earlier && periods.earlier) {
 		const arrivals = changeWords(total.month.arrived, total.earlier.arrived)
 		const departures = changeWords(total.month.left, total.earlier.left)
@@ -399,6 +445,13 @@ export function changesCopy(changes: Changes): ChangesCopy {
 		: undefined
 	if (jump?.earlier && periods.earlier) {
 		const shared = jump.alsoOn && jump.alsoOn.count * 4 >= jump.month.arrived ? jump.alsoOn : null
+		highlights.push({
+			value: jump.month.arrived,
+			tone: "arrived",
+			slugs: shared ? [jump.slug, shared.slug] : [jump.slug],
+			label: `arrived on ${nameOf(jump.slug)}`,
+			detail: `Against ${counted(jump.earlier.arrived)} in ${shortPeriodWords(periods.earlier)}.${shared ? ` ${counted(shared.count)} already streamed on ${nameOf(shared.slug)}.` : ""}`,
+		})
 		intro.push(
 			`${brandNamed(jump.slug)?.name} added ${counted(jump.month.arrived)} titles, against ${counted(jump.earlier.arrived)} in the same days of ${monthName(periods.earlier.from)}${shared ? `; ${counted(shared.count)} of them already streamed on ${brandNamed(shared.slug)?.name}` : ""}.`,
 		)
@@ -418,6 +471,7 @@ export function changesCopy(changes: Changes): ChangesCopy {
 		heading,
 		description: `${names}${services > 3 ? ` and ${services - 3} more US services` : ""}: ${counted(total.month.arrived)} titles arrived and ${counted(total.month.left)} left, ${days}, ${year}. Counted daily by GoodWatch, compared with last month.`,
 		intro,
+		highlights,
 	}
 }
 

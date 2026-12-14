@@ -1,11 +1,17 @@
 // Streaming changes (/streaming-changes): what arrived on and left each big US streaming service this month. The
-// heading and an intro written from the counts, the totals against the same days of last month, one table of every
-// service, the month day by day, each service's best-known arrivals and departures, the moves between services, and
-// how GoodWatch counts. Everything is in the server HTML with image sizes reserved, so nothing moves after the first
+// heading, one summary sentence and the lead cards (the totals against the same days of last month, the services that
+// changed the most, the biggest jump), one table of every service, the month day by day, each service's best-known
+// arrivals and departures, the moves between services, and how GoodWatch counts. Everything is in the server HTML with image sizes reserved, so nothing moves after the first
 // paint; nothing animates.
 import { ArrowRightIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
-import { type Tally, changeWords, periodWords, yearOf } from "~/domain/streaming-changes"
+import {
+	type Tally,
+	changeWords,
+	periodWords,
+	shortPeriodWords,
+	yearOf,
+} from "~/domain/streaming-changes"
 import type {
 	ChangeService,
 	ChangeTitle,
@@ -54,45 +60,117 @@ function Versus({
 	if (!words) return null
 	return (
 		<span className="block text-sm text-gray-400">
-			{words} on {label}
+			{words} vs {label}
 		</span>
 	)
 }
 
-function Totals({ data }: { data: StreamingChangesData }) {
-	const { total, periods } = data
-	const earlier = periods.earlier ? periodWords(periods.earlier) : ""
-	const tiles = [
-		{
-			label: "Arrived",
-			value: total.month.arrived,
-			tone: ARRIVED,
-			before: total.earlier?.arrived,
-		},
-		{ label: "Left", value: total.month.left, tone: LEFT, before: total.earlier?.left },
-		{ label: "Moved between services", value: data.moved, tone: "text-white", before: undefined },
-	]
+/** The services the page names, by slug, for their logos. */
+const servicesOf = (data: StreamingChangesData) => {
+	const map = new Map<string, ChangeService>()
+	for (const service of data.services) map.set(service.slug, service)
+	for (const move of data.moves)
+		for (const service of [move.from, move.to]) map.set(service.slug, service)
+	return map
+}
+
+/** Service logos side by side; `arrow` points from the first to the second (a move). */
+function Logos({
+	services,
+	size,
+	arrow = false,
+}: {
+	services: ChangeService[]
+	size: number
+	arrow?: boolean
+}) {
 	return (
-		<dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-			{tiles.map((tile, i) => (
-				<div
-					key={tile.label}
-					className={`${PANEL} p-4 ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}
-				>
+		<span className="flex shrink-0 items-center gap-1">
+			{services.map((service, i) => (
+				<span key={service.slug} className="flex items-center gap-1">
+					{arrow && i > 0 && <ArrowRightIcon className="h-3.5 w-3.5 text-gray-500" aria-hidden />}
+					<Logo service={asLogo(service)} size={size} />
+				</span>
+			))}
+		</span>
+	)
+}
+
+/** The biggest move, as its two logos and words: "Paramount+ to HBO Max, 10". */
+function TopMove({ data }: { data: StreamingChangesData }) {
+	const top = data.moves[0]
+	if (!top) return null
+	return (
+		<span className="mt-1 flex items-center gap-2 text-sm text-gray-400">
+			<Logos services={[top.from, top.to]} size={20} arrow />
+			<span className="min-w-0">
+				Most from {top.from.name} to {top.to.name} ({counted(top.count)})
+			</span>
+		</span>
+	)
+}
+
+const TONE = { arrived: ARRIVED, left: LEFT }
+
+/** The lead under the summary sentence: the totals and the highlights as one set of cards. */
+function LeadCards({ data }: { data: StreamingChangesData }) {
+	const { total, periods } = data
+	const earlier = periods.earlier ? shortPeriodWords(periods.earlier) : ""
+	const services = servicesOf(data)
+	return (
+		<div className="flex flex-col gap-3">
+			<dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+				<div className={`${PANEL} p-4`}>
 					<dt>
-						<Caption as="span">{tile.label}</Caption>
+						<Caption as="span">Arrived</Caption>
 					</dt>
 					<dd className="mt-1">
-						<span
-							className={`font-display text-4xl font-bold tabular-nums sm:text-5xl ${tile.tone}`}
-						>
-							{counted(tile.value)}
+						<span className={`font-display text-4xl font-bold tabular-nums sm:text-5xl ${ARRIVED}`}>
+							{counted(total.month.arrived)}
 						</span>
-						<Versus now={tile.value} before={tile.before} label={earlier} />
+						<Versus now={total.month.arrived} before={total.earlier?.arrived} label={earlier} />
 					</dd>
 				</div>
-			))}
-		</dl>
+				<div className={`${PANEL} p-4`}>
+					<dt>
+						<Caption as="span">Left</Caption>
+					</dt>
+					<dd className="mt-1">
+						<span className={`font-display text-4xl font-bold tabular-nums sm:text-5xl ${LEFT}`}>
+							{counted(total.month.left)}
+						</span>
+						<Versus now={total.month.left} before={total.earlier?.left} label={earlier} />
+					</dd>
+				</div>
+				<div className={`${PANEL} col-span-2 p-4 sm:col-span-1`}>
+					<dt>
+						<Caption as="span">Moved between services</Caption>
+					</dt>
+					<dd className="mt-1">
+						<span className="font-display text-4xl font-bold tabular-nums text-white sm:text-5xl">
+							{counted(data.moved)}
+						</span>
+						<TopMove data={data} />
+					</dd>
+				</div>
+			</dl>
+			{data.copy.highlights.length > 0 && (
+				<ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+					{data.copy.highlights.map((item) => (
+						<li key={item.label} className={`${PANEL} flex items-start gap-3 p-4`}>
+							<Logos services={item.slugs.flatMap((slug) => services.get(slug) ?? [])} size={36} />
+							<p className="min-w-0 leading-snug">
+								<span className={`font-display text-2xl font-bold tabular-nums ${TONE[item.tone]}`}>
+									{counted(item.value)}
+								</span>{" "}
+								<b className="font-semibold text-white">{item.label}</b>
+								<span className="mt-0.5 block text-sm text-gray-400">{item.detail}</span>
+							</p>
+						</li>
+					))}
+				</ul>
+			)}
+		</div>
 	)
 }
 
@@ -411,24 +489,24 @@ export function StreamingChangesPage({ data }: { data: StreamingChangesData | nu
 				</p>
 			</div>
 		)
+	// The first sentence of the intro; its other facts are the cards (the Dataset keeps every sentence).
+	const [summary] = data.copy.intro
 	return (
 		<div className="pb-28">
-			<header className={`${WRAP} flex flex-col gap-4 pb-8 pt-6 sm:pt-10`}>
+			<header className={`${WRAP} flex flex-col pb-12 pt-6 sm:pt-10`}>
 				<Kicker>Streaming changes · United States</Kicker>
-				<PageTitle className="max-w-4xl text-4xl leading-[1.05] text-white md:text-6xl">
+				<PageTitle className="mt-3 max-w-4xl text-4xl leading-[1.05] text-white md:text-6xl">
 					{data.copy.heading}
 				</PageTitle>
-				<div className="flex max-w-3xl flex-col gap-2 text-base leading-relaxed text-gray-200 sm:text-lg">
-					{data.copy.intro.map((sentence) => (
-						<p key={sentence}>{sentence}</p>
-					))}
-				</div>
-				<p className="text-sm text-gray-400">
+				<p className="mt-4 max-w-2xl text-lg leading-relaxed text-gray-200">{summary}</p>
+				<p className="mt-2 text-sm text-gray-400">
 					Counts through {dateWords(data.through)}. Updated every day.
 				</p>
+				<div className="mt-6">
+					<LeadCards data={data} />
+				</div>
 			</header>
 			<div className={`${WRAP} flex flex-col gap-14`}>
-				<Totals data={data} />
 				<ServiceTable data={data} />
 				<Days data={data} />
 				<section aria-labelledby="titles-heading">

@@ -14,6 +14,7 @@ const {
 	changesCopy,
 	changeWords,
 	periodWords,
+	shortPeriodWords,
 	COUNTS_START,
 } = await import("./streaming-changes.ts")
 const { titleKey } = await import("../utils/title-key.ts")
@@ -161,6 +162,7 @@ test("the words: periods, changes and the intro written from the counts", () => 
 	assert.equal(periodWords({ from: dec(1), to: dec(13) }), "December 1–13")
 	assert.equal(periodWords({ from: dec(1), to: dec(1) }), "December 1")
 	assert.equal(periodWords({ from: nov(1), to: nov(30) }, true), "November")
+	assert.equal(shortPeriodWords({ from: nov(1), to: nov(13) }), "Nov 1–13")
 	assert.equal(changeWords(112, 100), "up 12%")
 	assert.equal(changeWords(92, 100), "down 8%")
 	assert.equal(changeWords(100, 100), "unchanged")
@@ -221,6 +223,13 @@ test("a jump in arrivals is named, with the service most of them already streame
 	const changes = changesOf(runsOf(stays), periodsOf(dec(13)))
 	const disney = changes.brands.find((brand) => brand.slug === "disney-plus")
 	assert.deepEqual(disney?.alsoOn, { slug: "hulu", count: 60 })
+	assert.deepEqual(changesCopy(changes).highlights.at(-1), {
+		value: 60,
+		tone: "arrived",
+		slugs: ["disney-plus", "hulu"],
+		label: "arrived on Disney+",
+		detail: "Against 1 in Nov 1–13. 60 already streamed on Hulu.",
+	})
 	assert.ok(
 		changesCopy(changes).intro.includes(
 			"Disney+ added 60 titles, against 1 in the same days of November; 60 of them already streamed on Hulu.",
