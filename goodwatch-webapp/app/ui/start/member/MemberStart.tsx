@@ -14,7 +14,7 @@
 // list gets the first steps under the results. Nothing on this page writes.
 import { ArrowRightIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { Roll } from "~/domain/start-roll/roll"
 import type { StartActivity } from "~/server/community/activity.server"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
@@ -369,8 +369,7 @@ export function MemberStart({
 			/>
 
 			<div className="roll-after">
-				<StartActivitySlot />
-				<StartBrowse data={browse} />
+				<MemberAfter browse={browse} />
 			</div>
 		</div>
 	)
@@ -412,13 +411,35 @@ function useArrived(data: MemberStartData, later: MemberStartLater | undefined):
 }
 
 // Keep the activity UI out of the guest's initial bundle. Also wait for paint on client-side navigation.
-function StartActivitySlot() {
-	const [content, setContent] = useState<ReactNode>(
-		<div data-start-activity="" aria-hidden="true" className="h-80" />,
-	)
+function MemberAfter({ browse }: { browse: StartBrowseData }) {
+	const slot = useRef<HTMLDivElement>(null)
+	const [content, setContent] = useState<ReactNode>(undefined)
 	useEffect(() => {
 		const controller = new AbortController()
 		const { signal } = controller
+		let observer: IntersectionObserver | undefined
+		// Release the space when Browse is below the fold. If someone already scrolled
+		// to Browse, don't pull its links out from under their pointer.
+		function empty() {
+			if (signal.aborted) return
+			const below = slot.current?.nextElementSibling
+			if (!below || below.getBoundingClientRect().top >= window.innerHeight) {
+				setContent(null)
+				return
+			}
+			if (typeof IntersectionObserver === "undefined") return
+			observer = new IntersectionObserver(([entry]) => {
+				if (
+					!signal.aborted &&
+					!entry.isIntersecting &&
+					entry.boundingClientRect.top >= window.innerHeight
+				) {
+					observer?.disconnect()
+					setContent(null)
+				}
+			})
+			observer.observe(below)
+		}
 		async function load() {
 			try {
 				const [{ MembersThisWeek }, response] = await Promise.all([
@@ -426,18 +447,27 @@ function StartActivitySlot() {
 					fetch("/api/community/activity?place=start", { signal, cache: "no-store" }),
 				])
 				const data: StartActivity | null = response.ok ? await response.json() : null
-				if (!signal.aborted) setContent(data ? <MembersThisWeek data={data} /> : null)
+				if (!data?.rows.length) empty()
+				else if (!signal.aborted) setContent(<MembersThisWeek data={data} />)
 			} catch {
-				if (!signal.aborted) setContent(null)
+				empty()
 			}
 		}
 		let frame = requestAnimationFrame(() => {
 			frame = requestAnimationFrame(() => void load())
 		})
 		return () => {
+			observer?.disconnect()
 			cancelAnimationFrame(frame)
 			controller.abort()
 		}
 	}, [])
-	return content
+	// On an empty response Browse takes the first slot once it is offscreen.
+	if (content === null) return <StartBrowse data={browse} />
+	return (
+		<>
+			{content ?? <div ref={slot} data-start-activity="" aria-hidden="true" className="h-80" />}
+			<StartBrowse data={browse} />
+		</>
+	)
 }
