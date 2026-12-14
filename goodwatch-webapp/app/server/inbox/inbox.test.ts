@@ -482,3 +482,17 @@ test("activity reactions gather on the actor's row and drop blocked members, swi
 	await toInbox({ kind: "reaction-removed", target, userId: "me", actorId: "ben" }, inbox)
 	assert.equal((await read()).length, 0)
 })
+
+test("reaction changes are searchable before a quick switch, withdrawal or bell read", async () => {
+	const { db, addLine, removeActor } = await setup()
+	const object = "activity:me:rated:movie:10"
+	for (const actorId of ["ana", "ben"]) {
+		await addLine("me", { kind: "reaction", object, actorId, reaction: "🍿" })
+		assert.equal(db.writes.at(-1)[0], "REFRESH TABLE doc.user_inbox")
+	}
+	for (const actorId of ["ana", "ben"]) {
+		await removeActor("me", "reaction", object, actorId)
+		assert.equal(db.writes.at(-1)[0], "REFRESH TABLE doc.user_inbox")
+	}
+	assert.equal(db.rows.length, 0)
+})

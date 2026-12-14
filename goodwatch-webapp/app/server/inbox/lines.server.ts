@@ -71,6 +71,8 @@ ON CONFLICT (user_id, id) DO UPDATE SET actor_ids = array_unique(actor_ids, excl
 			at,
 		],
 	)
+	// An immediate switch searches by subject and actor, outside the primary key.
+	if (line.kind === "reaction") await execute("REFRESH TABLE doc.user_inbox", [])
 	await resetInboxCount(userId)
 	return true
 }
@@ -127,6 +129,7 @@ export async function removeActor(
 				[userId, ...gone],
 			)
 		}
+		if (rows.length && kind === "reaction") await execute("REFRESH TABLE doc.user_inbox", [])
 		if (rows.length) await resetInboxCount(userId)
 	} catch (error) {
 		console.warn("Inbox actor not removed:", (error as Error)?.message)
