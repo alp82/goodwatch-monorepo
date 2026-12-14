@@ -234,3 +234,22 @@ test("Made a friend: a mutual follow that came after you first met in title or e
 	assert.equal(friends([{ ...mutual[0], at: 2_500 }, mutual[1]]), 0)
 	assert.equal(friends(mutual, new Set(["ana"])), 0)
 })
+
+test("activity and Talk share distinct reactors, including for score gaps, never replies", () => {
+	const mine = review("me", "movie:1")
+	const counts = talkCounts(
+		facts({
+			posts: [mine],
+			reactions: [react(mine.target, "ana")],
+			hidden: new Set(["zed"]),
+			activity: ["ana", "ana", "bo", "me", "zed"].map((reactor) => ({
+				reactor,
+				apart: reactor !== "bo",
+			})),
+		}),
+	)
+	assert.equal(have(counts, "community-good-to-hear"), 2)
+	assert.equal(have(counts, "community-new-perspective"), 1)
+	assert.equal(have(counts, "community-helpful-reply"), 0)
+	assert.equal(have(counts, "milestone-widely-appreciated"), 1)
+})

@@ -7,6 +7,8 @@ export interface Selection {
 	filters: string[]
 }
 export const selectionSources = [
+	"pulse",
+	"following",
 	"discover",
 	"watch-next",
 	"recipe",

@@ -73,6 +73,8 @@ export const talk = createTalkStore({
 	member: memberFacts,
 	// Counted after the minute closes, where this role counts badges; never in a local run (record.server.ts).
 	credit: schedule,
+	claimActivity: async (owner, reactor, target) =>
+		(await import("~/server/badges/talk.server")).claimActivity(owner, reactor, target),
 	published: ({ user_id, media_type, tmdb_id }, at) =>
 		recordEvent(user_id, {
 			id: `review:${media_type}:${tmdb_id}`,

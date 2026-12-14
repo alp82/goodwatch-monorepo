@@ -58,3 +58,56 @@ test("taste and top lists need distinct choices and both media types", () => {
 	assert.equal(discoveryCounts(taste)["taste-many-sides"].have, 1)
 	assert.equal(discoveryCounts(taste)["feature-recipe-book"].have, 1)
 })
+
+test("pulse counts titles and Following counts members only after both actions from the same pick", () => {
+	const pick = (source: string, entity: string, id = 2) => ({
+		...open,
+		id,
+		source,
+		selection: { source, entity, filters: [], at: day },
+	})
+	const pair = (source: string, entity: string, id = 2) =>
+		linkSelections([
+			pick(source, entity, id),
+			{ ...score, id, score: null, watch: "w" },
+			{ ...score, id },
+		])
+	const pulse = pair("pulse", "ana"),
+		following = pair("following", "bo", 3)
+	const counts = discoveryCounts([
+		...pulse,
+		...pulse,
+		...following,
+		...pair("following", "bo", 4),
+		...pair("following", "cy", 5),
+	])
+	assert.deepEqual(counts["community-from-the-pulse"], { have: 1, titles: ["movie:2"] })
+	assert.equal(counts["community-following-along"].have, 2)
+	const split = linkSelections([
+		pick("pulse", "ana"),
+		{ ...score, watch: "w", score: null },
+		pick("following", "bo"),
+		score,
+	])
+	for (const incomplete of [split, pulse.slice(1), following.slice(0, 1), pair("pulse", "")]) {
+		assert.ok(!discoveryCounts(incomplete)["community-from-the-pulse"]?.have)
+		assert.ok(!discoveryCounts(incomplete)["community-following-along"]?.have)
+	}
+})
+
+test("a later block or ended follow prevents new credit", () => {
+	const evidence = (source: string) =>
+		[score, { ...score, watch: "w" }].map((r) => ({
+			...r,
+			selection: { source, entity: "ana", at: day, filters: [] },
+		}))
+	const rows = [...evidence("following"), ...evidence("pulse")]
+	const count = (hidden: Set<string>, following: Map<string, number>) =>
+		discoveryCounts(rows, [], undefined, { hidden, following })
+	assert.deepEqual(count(new Set(["ana"]), new Map([["ana", 1]])), {})
+	assert.deepEqual(Object.keys(count(new Set(), new Map())), ["community-from-the-pulse"])
+	assert.equal(
+		count(new Set(), new Map([["ana", day + 1]]))["community-following-along"],
+		undefined,
+	)
+})

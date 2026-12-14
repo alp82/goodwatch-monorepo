@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto"
 import {
+	ACTIVITY_DAYS,
 	ACTIVITY_KINDS,
 	activityScope,
 	monday,
@@ -16,7 +17,13 @@ import { badgeHue } from "~/domain/badge-colours"
 import { badgePath, stepWords, stepLabel } from "~/domain/badge-moment"
 import { badges, ladder } from "~/domain/badges"
 import { COMMUNITY_PATHS, tasteListPath } from "~/domain/member-paths"
-import { canSee, owesProfilesStrip, parseVisibility, type ProfilePart } from "~/domain/profile"
+import {
+	canSee,
+	isOptedOut,
+	owesProfilesStrip,
+	parseVisibility,
+	type ProfilePart,
+} from "~/domain/profile"
 import { covered, reviewTarget, talkAnchor } from "~/domain/talk"
 import { reviewPreview, type FollowedProfile } from "~/domain/title-follows"
 import { repo } from "~/server/talk/repo.server"
@@ -53,6 +60,7 @@ function shared(profile: FollowedProfile, kind: ActivityKind, member: boolean) {
 			profile.visibility === undefined ? {} : JSON.parse(profile.visibility),
 		)
 		const sees = (part: ProfilePart) => canSee(visibility, part, member ? "member" : "guest")
+		if (kind === "badge" && isOptedOut(visibility)) return false
 		return sees("activity") && PART_FOR_KIND[kind].every(sees)
 	} catch {
 		return false
@@ -141,7 +149,13 @@ async function visibleRows(
 		batch.profiles.forEach((v, k) => profiles.set(k, v))
 		batch.stored.forEach((v, k) => stored.set(k, v))
 	}
+	const steps = new Set<string>()
 	const sharedEvents = candidates.filter((r) => {
+		if (r.kind === "badge") {
+			const key = r.user_id + ":" + r.id
+			if (stored.get(r.user_id)?.profile_badge_notice_seen !== "yes" || steps.has(key)) return false
+			steps.add(key)
+		}
 		const profile = profiles.get(r.user_id)
 		return profile && shared(profile, r.kind, !!viewer)
 	})
@@ -230,6 +244,33 @@ async function visibleRows(
 		}
 	}
 	return { rows, profiles, stored, previews, partial: selection.partial }
+}
+
+/** Resolve the selected title again on POST. A burst links each title separately. */
+export async function activityPick(
+	viewer: string,
+	source: "pulse" | "following",
+	handle: string,
+	kind: string,
+	type: "movie" | "show",
+	id: number,
+) {
+	if (!["rated", "finished", "review"].includes(kind)) return null
+	const [profile] = await query<{ user_id: string }>(
+		"SELECT user_id FROM doc.user_profile WHERE handle=? AND deleted_at IS NULL LIMIT 1",
+		[handle],
+	)
+	const owner = profile?.user_id
+	if (!owner || owner === viewer || (await blockedEitherWay(viewer, owner))) return null
+	if (source === "following" && !(await followingIds(viewer)).has(owner)) return null
+	const now = Date.now()
+	const [event] = await query<Omit<Event, "at"> & { occurred_at: Date }>(
+		"SELECT user_id,id,kind,media_type,tmdb_id,subject,occurred_at FROM doc.member_event WHERE user_id=? AND kind=? AND media_type=? AND tmdb_id=? AND occurred_at>=? AND occurred_at<=? ORDER BY occurred_at DESC LIMIT 1",
+		[owner, kind, type, id, new Date(now - ACTIVITY_DAYS * 86400000), new Date(now)],
+	)
+	if (!event) return null
+	const { rows } = await visibleRows(viewer, [{ ...event, at: +new Date(event.occurred_at) }])
+	return rows[0]?.handle === handle ? owner : null
 }
 
 // Select independently of Activity pagination. A prolific member can fill an entire Activity page.

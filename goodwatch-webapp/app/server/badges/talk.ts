@@ -32,6 +32,7 @@ export interface TalkReaction {
 
 export interface TalkFacts {
 	me: string
+	activity?: { reactor: string; apart: boolean }[]
 	/** When this tracking launched: replies and reactions before it never count. */
 	since: number
 	/** The member's own reviews and posts, the replies under them, and the threads they replied in. */
@@ -89,10 +90,10 @@ export function talkCounts(f: TalkFacts): Counts {
 	put("milestone-widely-appreciated", Math.max(0, ...reviews.map((p) => reactorsOn(p.target).size)))
 
 	const liveMine = new Set(mine.map((p) => p.target))
-	put(
-		"community-good-to-hear",
-		new Set(received.filter((r) => liveMine.has(r.target)).map((r) => r.reactor)).size,
-	)
+	const activity = f.activity?.filter((r) => other(r.reactor)) ?? []
+	const heard = new Set(received.filter((r) => liveMine.has(r.target)).map((r) => r.reactor))
+	for (const r of activity) heard.add(r.reactor)
+	put("community-good-to-hear", heard.size)
 	const talkReplies = new Set(
 		mine.filter((p) => p.kind === "reply" && p.place !== "list").map((p) => p.target),
 	)
@@ -101,7 +102,7 @@ export function talkCounts(f: TalkFacts): Counts {
 		new Set(received.filter((r) => talkReplies.has(r.target)).map((r) => r.reactor)).size,
 	)
 
-	const apart = new Set<string>()
+	const apart = new Set(activity.filter((r) => r.apart).map((r) => r.reactor))
 	for (const r of received) {
 		const post = byTarget.get(r.target)
 		if (!post?.live || !post.title) continue

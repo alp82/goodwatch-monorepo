@@ -41,6 +41,7 @@ const NOT_RUN_BY_MCP: Record<string, string> = {
 		"Talk writes on the site, imports on the page role and Discord staff buttons; no MCP community writes (T15)",
 	talk_review:
 		"Talk writes on the site, imports on the page role and Discord staff buttons; no MCP community writes (T15)",
+	badge_activity_reaction: "web activity reactions and account deletion only, no MCP reactions",
 	talk_reaction: "reactions on the site and account deletion; no MCP community writes (T15)",
 	talk_hidden: "Hide for me on the site and account deletion; no MCP community writes (T15)",
 	talk_first_review:

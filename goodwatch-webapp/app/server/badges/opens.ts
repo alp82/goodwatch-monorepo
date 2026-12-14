@@ -46,6 +46,7 @@ export function discoveryCounts(
 	rows: Change[],
 	actions: Change[] = [],
 	servicesAt: (at: number) => number[] = () => [],
+	community?: { hidden: ReadonlySet<string>; following: ReadonlyMap<string, number> },
 ) {
 	const results: Counts = {}
 	const groups = new Map<string, Set<string>>()
@@ -61,6 +62,17 @@ export function discoveryCounts(
 		keys.add(key(r))
 		groups.set(id, keys)
 	}
+	// Both actions must trace back to the same member and surface. Watches may precede or follow scores.
+	const activityKey = (r: Change) =>
+		JSON.stringify([key(r), r.selection?.source, r.selection?.entity])
+	const eligible = (r: Change) => {
+		const pick = r.selection
+		if (!pick?.entity || community?.hidden.has(pick.entity)) return false
+		if (pick.source === "pulse") return true
+		if (pick.source !== "following") return false
+		return !community || (community.following.get(pick.entity) ?? Infinity) <= pick.at
+	}
+	const watched = new Set(rows.filter((r) => r.watch && eligible(r)).map(activityKey))
 	const hidden = actions.filter((a) => a.source === "not_interested" && a.added)
 	for (const r of rows) {
 		const pick = r.selection
@@ -85,6 +97,10 @@ export function discoveryCounts(
 				if (filters.includes("unseen") && r.firstWatch) feature("fresh-eyes")
 			}
 		} else if (r.score) {
+			if (eligible(r) && watched.has(activityKey(r))) {
+				if (source === "pulse") add("community-from-the-pulse", r)
+				else add("community-following-along", r, entity)
+			}
 			if (source === "landed" && entity && servicesAt(pick.at).includes(Number(entity)))
 				feature("new-arrivals")
 			if (

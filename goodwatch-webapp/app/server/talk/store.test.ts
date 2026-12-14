@@ -863,6 +863,7 @@ test("activity reactions require the gate, a live row and no block either way, t
 	assert.equal(w.events.length, 0)
 	await talk.react(me, target, "🍿")
 	await talk.react(me, target, "🔥")
+	assert.deepEqual(w.reactionClaims, [["ana", "me", target]])
 	assert.equal(w.reactions.size, 1)
 	const [row] = w.reactions.values()
 	assert.equal(row.target_user_id, "ana")

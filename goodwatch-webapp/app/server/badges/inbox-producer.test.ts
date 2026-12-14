@@ -6,13 +6,14 @@ import { build } from "esbuild"
 
 async function evaluator(history: string) {
 	const stubs: Record<string, string> = {
-		"~/utils/crate": `export const db={inbox:[],steps:[],events:[],launch:{created_at:new Date("2025-01-01"),inbox_line:null}}
+		"~/utils/crate": `export const db={analytics:[],inbox:[],steps:[],events:[],launch:{created_at:new Date("2025-01-01"),inbox_line:null}}
 export const query=async(sql)=>sql.includes("FROM doc.user_badge_launch")?(db.launch?[db.launch]:[]):[]
 export const execute=async()=>({rowcount:1})
-export const insertRows=async(table,cols,rows)=>{db.steps.push(rows[0]);return {rowcount:1}}`,
+export const insertRows=async(table,cols,rows,opts)=>{if(opts.conflict.join()!=="user_id,badge,step")throw Error("missing PK"); if(db.steps.some(s=>s.slice(0,3).join()===rows[0].slice(0,3).join()))return {rowcount:0};db.steps.push(rows[0]);return {rowcount:1}}`,
 		"~/utils/cache":
 			"export const getRedisCluster=()=>({set:async()=>'OK',eval:async()=>1,get:async()=>null})",
-		"~/telemetry/product-analytics.server": "export const captureProductEvent=()=>{}",
+		"~/telemetry/product-analytics.server":
+			'import {db} from "~/utils/crate";export const captureProductEvent=(...args)=>db.analytics.push(args)',
 		"~/server/inbox/lines.server":
 			'import {db} from "~/utils/crate";export const addLine=async(...args)=>{db.inbox.push(args);return true}',
 		"./history.server": history,
@@ -87,4 +88,29 @@ test("imported and historical steps never make a line", async () => {
 	await backfilled.evaluateBadges("me", account)
 	assert.deepEqual(backfilled.db.inbox, [])
 	assert.deepEqual(backfilled.db.events, [])
+})
+
+test("a replay of a claimed step cannot repeat the feed or notify followers", async () => {
+	const { evaluateBadges, db } = await evaluator(
+		'export const history=async()=>({counts:{"community-from-the-pulse":{have:1,titles:["movie:2"]}},quiet:false,active:true,bulk:[],events:[]})',
+	)
+	await evaluateBadges("me", account)
+	await evaluateBadges("me", account)
+	assert.deepEqual(db.events, [["me", "badge:community-from-the-pulse:1", "badge"]])
+	assert.deepEqual(db.analytics, [
+		[
+			"me",
+			"badge step reached",
+			{
+				step: 1,
+				badge: "community-from-the-pulse",
+				family: "community",
+				rarity: "Common",
+				by_import: false,
+			},
+		],
+	])
+	assert.deepEqual(db.inbox, [
+		["me", { kind: "badge", object: "badge:community-from-the-pulse:1" }],
+	])
 })

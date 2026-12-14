@@ -2,7 +2,7 @@
 // the parents) and bounded; user_score is read by key, never joined. Nothing loads before this tracking launched:
 // its stamp is the badge_generation row 'talk', written once by the deployed badge worker (evaluate.server.ts).
 import { hiddenFrom } from "~/server/community/block.server"
-import { query } from "~/utils/crate"
+import { query, insertRows } from "~/utils/crate"
 import { schedule } from "./record.server"
 import type { TalkFacts, TalkPost } from "./talk"
 
@@ -59,6 +59,50 @@ const fromReview = (r: ReviewDb): TalkPost => ({
 	live: r.state === "live" && r.deleted_at == null,
 })
 const postId = (target: string) => (target.startsWith("post:") ? target.slice(5) : null)
+
+/** Called only after the gate, visibility and block checks and a successful new reaction.
+ * An emoji switch never creates evidence for a pre-launch reaction. The PK preserves
+ * the first score-gap verdict across retries and removal followed by a new tap. */
+export async function claimActivity(owner: string, reactor: string, target: string) {
+	if (owner === reactor || !target.startsWith("activity:" + owner + ":")) return
+	const [, , kind, type, id] = target.split(":")
+	let apart = false
+	if (
+		["rated", "review", "finished"].includes(kind) &&
+		(type === "movie" || type === "show") &&
+		Number.isSafeInteger(Number(id))
+	) {
+		const rows = await query<{ user_id: string; score: number }>(
+			"SELECT user_id,score FROM doc.user_score WHERE user_id=ANY(?) AND media_type=? AND tmdb_id=? AND score>0 LIMIT 2",
+			[[owner, reactor] as never, type, Number(id)],
+		)
+		const own = rows.find((r) => r.user_id === owner)?.score
+		const theirs = rows.find((r) => r.user_id === reactor)?.score
+		apart = own != null && theirs != null && Math.abs(own - theirs) >= 4
+	}
+	await insertRows(
+		"badge_activity_reaction",
+		["user_id", "target", "reactor", "apart", "claimed_at"],
+		[[owner, target, reactor, apart, new Date()]],
+		{ conflict: ["user_id", "target", "reactor"] },
+	)
+}
+
+async function liveActivity(user: string, reactions: ReactionDb[]) {
+	const active = new Set(
+		reactions
+			.filter((r) => r.target.startsWith("activity:" + user + ":"))
+			.map((r) => r.target + "|" + r.user_id),
+	)
+	if (!active.size) return []
+	const claims = await query<{ target: string; reactor: string; apart: boolean }>(
+		"SELECT target,reactor,apart FROM doc.badge_activity_reaction WHERE user_id=?" + LIMIT,
+		[user],
+	)
+	return claims
+		.filter((r) => active.has(r.target + "|" + r.reactor))
+		.map(({ reactor, apart }) => ({ reactor, apart }))
+}
 
 /** When this tracking launched, or null before the deployed worker stamped it. */
 export async function talkLaunch() {
@@ -118,7 +162,8 @@ async function readTalkFacts(
 			[user],
 		),
 	])
-	if (!ownPosts.length && !ownReviews.length) return null
+	const activity = await liveActivity(user, onMine)
+	if (!ownPosts.length && !ownReviews.length && !activity.length) return null
 	const posts = new Map<string, TalkPost>()
 	const add = (p: TalkPost) => posts.set(p.target, p)
 	ownPosts.map(fromPost).forEach(add)
@@ -239,6 +284,7 @@ async function readTalkFacts(
 	])
 	return {
 		me: user,
+		activity,
 		since,
 		posts: [...posts.values()],
 		reactions,

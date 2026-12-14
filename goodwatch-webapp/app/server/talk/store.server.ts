@@ -71,6 +71,7 @@ export interface TalkDeps {
 	invalidate: (place: GuestPlace) => Promise<void>
 	/** Counts a member's badges once their minute closes: a First review with a score is Coming for you. */
 	credit: (userId: string) => void
+	claimActivity: (owner: string, reactor: string, target: string) => Promise<void>
 	published: (
 		review: { user_id: string; media_type: MediaType; tmdb_id: number },
 		at: number,
@@ -601,6 +602,10 @@ export function createTalkStore(deps: TalkDeps) {
 					target_user_id: live.author,
 					created_at: deps.now(),
 				})
+				if (!current && live.on === "activity")
+					await deps
+						.claimActivity(live.author, me.id, target)
+						.catch(() => console.warn("Activity badge claim unavailable"))
 				await deps.emit({
 					kind: "reaction",
 					userId: live.author,

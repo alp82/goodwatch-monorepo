@@ -31,6 +31,9 @@ test("each weekly measure needs ten distinct members independently, including hi
 
 async function fixture() {
 	const stubs: Record<string, string> = {
+		"~/server/badges/record.server":
+			'import {db} from "~/utils/crate"; export const record=async(_,entries)=>(db.picks??=[]).push(...entries)',
+		"~/server/tracking.server": "export const nextForGrid=async()=>null",
 		"~/telemetry/product-analytics.server": "export const captureProductEvent=()=>{}",
 		"~/utils/auth":
 			'import {db} from "~/utils/crate";export const getUserIdFromRequest=async()=>db.viewer',
@@ -65,6 +68,7 @@ export async function query(sql,args){
  const events=[{...base,id:"rated:movie:10",kind:"rated",occurred_at:db.at??=Date.now()-1000},...db.extra??[]]
  if(sql.includes("user_id=?")){
  const own=events.filter(e=>e.user_id===args[0])
+ if(sql.includes("AND kind=?"))return own.filter(e=>e.kind===args[1]&&e.media_type===args[2]&&e.tmdb_id===args[3]&&e.occurred_at>=args[4]&&e.occurred_at<=args[5])
  if(sql.includes("kind='rated'"))return own.filter(e=>e.kind==="rated"&&(e.occurred_at>+args[1]||e.occurred_at===+args[1]&&e.id<args[3])).reverse()
  if(sql.includes("kind='finished'"))return own.filter(e=>e.kind==="finished"&&args[1].includes(e.tmdb_id))
  return own.filter(e=>args[1].includes(e.id))
@@ -73,7 +77,7 @@ export async function query(sql,args){
  }
  if(sql.includes("doc.user_profile")&&sql.includes("handle IS NOT NULL"))return args[0].map(user_id=>({user_id,handle:user_id}))
  if(sql.includes("doc.user_profile"))return db.profiles?.filter(p=>args[0].includes(p.user_id))??[{...base,handle:db.handle,created_at:db.claimed}]
- if(sql.includes("doc.user_setting"))return [{...base,key:"profile_visibility",value:JSON.stringify(db.visibility)}]
+ if(sql.includes("doc.user_setting"))return [...(db.notice===false||!sql.includes("profile_badge_notice_seen")?[]:args[0].map(user_id=>({user_id,key:"profile_badge_notice_seen",value:"yes"}))),{...base,key:"profile_visibility",value:JSON.stringify(db.visibility)}]
  if(sql.includes("doc.user_watch_log"))return db.finished?[{user_id:"ana",tmdb_id:1,pass:1,season_number:1,episode_number:1,origin:"single",import_id:null,created_at:Date.now()-4000}]:[]
  if(sql.includes("doc.episode"))return [{show_id:1,season_number:1,episode_number:1,air_date:1}]
  if(sql.includes("doc.user_badge_step"))return db.steps??[]
@@ -99,7 +103,7 @@ export async function query(sql,args){
 	const out = await build({
 		stdin: {
 			contents:
-				'export {loader} from "./app/routes/api.community.activity";export {currentFacts} from "./app/server/community/activity-facts.server";export {viewObjects} from "./app/server/inbox/objects.server";export {readActivity,activityOwner} from "./app/server/community/activity.server";export {db} from "~/utils/crate"',
+				'export {action} from "./app/routes/api.badge-action";export {loader} from "./app/routes/api.community.activity";export {currentFacts} from "./app/server/community/activity-facts.server";export {viewObjects} from "./app/server/inbox/objects.server";export {readActivity,activityOwner,activityPick,readStartActivity} from "./app/server/community/activity.server";export {db} from "~/utils/crate"',
 			resolveDir: process.cwd(),
 		},
 		define: { "process.env.BETTER_AUTH_SECRET": JSON.stringify("fixture-only") },
@@ -662,4 +666,81 @@ test("covered reviews require a member reveal for this review version before rea
 	db.hidden = []
 	db.visibility = { activity: "me" }
 	assert.equal((await reveal()).status, 404)
+})
+
+test("one badge line after notice only, with live block, opt-out and part checks", async () => {
+	const { db, readActivity, activityOwner } = await fixture()
+	const id = "badge:community-from-the-pulse:1"
+	db.steps = [{ user_id: "ana", badge: "community-from-the-pulse", step: 1 }]
+	db.extra = Array(2).fill({ id, user_id: "ana", kind: "badge", occurred_at: Date.now() - 4000 })
+	const rows = async () => (await readActivity("viewer", { kinds: ["badge"] })).rows
+	db.notice = false
+	assert.equal((await rows()).length, 0)
+	assert.equal(await activityOwner("viewer", "activity:ana:" + id), null)
+	db.notice = true
+	assert.equal((await rows()).length, 1)
+	assert.match((await rows())[0].label, /From the pulse/)
+	for (const visibility of [
+		{ activity: "me" },
+		{ badges: "me" },
+		{ seen: "me", wishlist: "me", shows: "me" },
+	]) {
+		db.visibility = visibility
+		assert.equal((await rows()).length, 0)
+	}
+	db.visibility = {}
+	db.hidden = ["ana"]
+	assert.equal((await rows()).length, 0)
+})
+test("a pick must still resolve to the clicked title and member in its scope", async () => {
+	const { db, activityPick } = await fixture()
+	const pick = (source = "following", id = 10) =>
+		activityPick("viewer", source, "ana", "rated", "movie", id)
+	assert.equal(await pick(), "ana")
+	assert.equal(await pick("pulse", 11), null)
+	db.following = []
+	assert.equal(await pick(), null)
+	assert.equal(await pick("pulse"), "ana")
+	db.visibility = { activity: "me" }
+	assert.equal(await pick("pulse"), null)
+	db.visibility = {}
+	db.hidden = ["ana"]
+	assert.equal(await pick("pulse"), null)
+})
+
+test("the open endpoint stores only the verified member and source, never client-supplied evidence", async () => {
+	const { db, action } = await fixture()
+	const post = () =>
+		action({
+			request: new Request("https://goodwatch.app/api/badge-action", {
+				method: "POST",
+				headers: { "X-GoodWatch-Action": "1" },
+				body: JSON.stringify({
+					type: "movie",
+					id: 10,
+					source: "following",
+					handle: "ana",
+					activityKind: "rated",
+					entity: "forged",
+					filters: ["words"],
+					score: 9,
+				}),
+			}),
+		})
+	assert.equal((await post()).status, 204)
+	const [entry] = db.picks
+	assert.deepEqual(entry, {
+		id: 10,
+		type: "movie",
+		source: "following",
+		at: entry.at,
+		kind: "open",
+		surface: "web",
+		selection: { source: "following", at: entry.at, entity: "ana", filters: [] },
+	})
+	db.following = []
+	await post()
+	assert.equal(db.picks.length, 1)
+	db.viewer = null
+	assert.equal((await post()).status, 401)
 })

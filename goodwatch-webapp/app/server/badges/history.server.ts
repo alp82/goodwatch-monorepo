@@ -42,6 +42,13 @@ const mask = (bits: number) =>
 	Array.from({ length: 16 }, (_, i) => i)
 		.filter((i) => bits & (1 << i))
 		.map(String)
+async function followTimes(user: string) {
+	const outgoing = await query<{ followee_id: string; created_at: Stamp }>(
+		"SELECT followee_id,created_at FROM doc.user_follow WHERE follower_id=? LIMIT 1000",
+		[user],
+	)
+	return new Map(outgoing.map((r) => [r.followee_id, ms(r.created_at)]))
+}
 export async function history(
 	user: string,
 	joined: number,
@@ -317,6 +324,15 @@ export async function history(
 			])
 		evidence.push(row)
 	}
+	// Recheck blocks and the original follow before awarding new discovery steps.
+	const community = evidence.some(
+		(r) => r.selection?.source === "pulse" || r.selection?.source === "following",
+	)
+		? {
+				hidden: await hiddenFrom(user),
+				following: await followTimes(user),
+			}
+		: undefined
 	// Journal rows from before these counters shipped (MCP and Discord scores) mustn't show as New.
 	const processed = new Set<Change>(classified.filter((_, i) => events[i].processed_at))
 	const counted = (r: Change) => processed.has(r) || !!pendingIds.get(receipt(r))?.processed_at
@@ -326,7 +342,12 @@ export async function history(
 		creditSince(discordCounts, eligible, evidence, counted),
 		creditSince(roomCounts, eligible, evidence, counted),
 		await goodCalls(user, actions, pending),
-		discoveryCounts(evidence, eligible, (at) => preferencesAt(changes, at, current).services),
+		discoveryCounts(
+			evidence,
+			eligible,
+			(at) => preferencesAt(changes, at, current).services,
+			community,
+		),
 		featureCounts(eligible, [...titles.values()]),
 	)
 	const put = (id: string, n: number | boolean) => {
@@ -446,11 +467,8 @@ export async function history(
 		"SELECT follower_id,created_at FROM doc.user_follow WHERE followee_id=?",
 	)
 	if (incoming.length) {
-		const hidden = await hiddenFrom(user)
-		const outgoing = await read<{ followee_id: string; created_at: Stamp }>(
-			"SELECT followee_id,created_at FROM doc.user_follow WHERE follower_id=?",
-		)
-		const mutual = new Map(outgoing.map((r) => [r.followee_id, ms(r.created_at)]))
+		const hidden = community?.hidden ?? (await hiddenFrom(user))
+		const mutual = community?.following ?? (await followTimes(user))
 		const edges = []
 		let roomFriends = 0
 		for (const r of incoming) {

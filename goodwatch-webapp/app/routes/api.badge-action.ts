@@ -75,7 +75,28 @@ export async function action({ request }: ActionFunctionArgs) {
 			!selectionSources.includes(source))
 	)
 		return new Response(null, { status: 400 })
-	if (["grid", "stream", "fingerprint"].includes(source)) {
+	if (source === "pulse" || source === "following") {
+		if (
+			typeof body.handle !== "string" ||
+			body.handle.length > 64 ||
+			typeof body.activityKind !== "string"
+		)
+			return new Response(null, { status: 400 })
+		const { activityPick } = await import("~/server/community/activity.server")
+		const entity = await activityPick(user, source, body.handle, body.activityKind, type, id)
+		if (entity)
+			await record(user, [
+				{
+					type,
+					id: canonicalTitleId(type, id),
+					kind: "open",
+					source,
+					at,
+					surface: "web",
+					selection: { source, at, entity, filters: [] },
+				},
+			])
+	} else if (["grid", "stream", "fingerprint"].includes(source)) {
 		const titleId = canonicalTitleId(type, id)
 		const next = source === "grid" && type === "show" ? await nextForGrid(user, titleId) : null
 		if (source !== "grid" || next)

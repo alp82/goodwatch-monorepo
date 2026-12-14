@@ -54,7 +54,10 @@ export function MembersThisWeek({ data: { rows, now } }: { data: StartActivity }
 							</p>
 							<Link
 								to={href}
-								className="block truncate font-semibold text-white hover:underline"
+								data-activity-source="pulse"
+								data-activity-kind={kind}
+								data-activity-handle={handle}
+								className="ph-no-capture block truncate font-semibold text-white hover:underline"
 								style={{ color }}
 								onClick={() =>
 									captureProductEvent("activity row opened", { kind, scope, place: "start" })

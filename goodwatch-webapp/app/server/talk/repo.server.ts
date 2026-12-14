@@ -573,6 +573,11 @@ export const repo = {
 
 	/** Account deletion (spec, section 2). */
 	async deleteMember(userId: string) {
+		await execute("REFRESH TABLE doc.badge_activity_reaction,doc.talk_reaction", [])
+		await execute("DELETE FROM doc.badge_activity_reaction WHERE user_id=? OR reactor=?", [
+			userId,
+			userId,
+		])
 		await execute("DELETE FROM doc.talk_reaction WHERE user_id = ?", [userId])
 		await execute("DELETE FROM doc.talk_hidden WHERE user_id = ?", [userId])
 		await execute(

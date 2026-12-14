@@ -87,11 +87,16 @@ const choices = new Set<string>()
 let find = false
 let viaPerson: string | undefined
 let viaTrope: string | undefined
-function selection(element: Element, type: string, id: number) {
+function selection(element: HTMLAnchorElement, type: string, id: number) {
 	const { pathname: path, search } = window.location
 	const params = new URLSearchParams(search)
 	const grid = element.closest<HTMLElement>("[data-result-position],[data-hero]")
 
+	const { activitySource, activityKind, activityHandle } = element.dataset
+	if (activitySource === "pulse" || activitySource === "following") {
+		badgeAction({ source: activitySource, type, id, activityKind, handle: activityHandle })
+		return activitySource
+	}
 	let source = "other"
 	let entity: string | undefined
 	let filters: string[] = []
