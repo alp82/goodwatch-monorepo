@@ -105,7 +105,11 @@ export function MobileDock({ strip }: { strip?: ReactNode } = {}) {
 		<>
 			{/* Keeps the end of the page clear of the fixed dock. */}
 			{!docked && (
-				<div aria-hidden className="lg:hidden" style={{ height: "var(--nav-dock-height, 76px)" }} />
+				<div
+					aria-hidden
+					className="shrink-0 lg:hidden"
+					style={{ height: "var(--nav-dock-height, 76px)" }}
+				/>
 			)}
 			<div
 				ref={dock}

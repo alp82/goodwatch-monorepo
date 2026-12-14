@@ -25,9 +25,15 @@
 	aspect-ratio: var(--editor-ratio);
 }
 
+@property --nav-dock-height {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 76px;
+}
+
 /* The standalone navigation keys have a fixed height. Only a safe area, extra row or strip needs a measured override. */
 html[data-site-dock] {
-	--nav-dock-height: 76px;
+	--nav-dock-height: calc(76px + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 1024px) {
 	html[data-site-dock] {
