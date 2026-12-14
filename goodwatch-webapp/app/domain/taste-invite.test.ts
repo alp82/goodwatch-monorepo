@@ -117,3 +117,12 @@ test("the invite asks about similarity without promising a tier", async () => {
 		"@alice wants to know how similar your taste is. Score five titles to find out.",
 	)
 })
+
+test("sharing a first look sends the tier and a clean invitation without individual scores", async () => {
+	const { resultShare } = await import("./taste-invite.ts")
+	assert.deepEqual(resultShare("alice", "Like-minded"), {
+		title: "How similar is our taste?",
+		text: "My first look with @alice on five titles — Like-minded. Compare your taste with @alice.",
+		url: "https://goodwatch.app/u/alice/taste/invite",
+	})
+})

@@ -161,6 +161,7 @@ export function ShareButton({
 	label = "Share profile",
 	className = primaryButtonClass("pill", BUTTON_BOX),
 	compact = false,
+	message,
 	name,
 }: {
 	handle: string
@@ -168,23 +169,27 @@ export function ShareButton({
 	label?: string
 	className?: string
 	compact?: boolean
+	message?: { title: string; text: string; url: string }
 	/** The accessible name, when the visible label alone doesn't say what is shared. */
 	name?: string
 }) {
 	const [copied, setCopied] = useState(false)
+	const confirmation = message ? "Result copied" : "Link copied"
 	const onClick = async () => {
-		const url = await sharedLink(`https://goodwatch.app/u/${handle}${path}`)
+		const url = message?.url ?? (await sharedLink(`https://goodwatch.app/u/${handle}${path}`))
 		try {
 			if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
-				await navigator.share({
-					...(path === "/taste/invite"
-						? inviteShare(handle)
-						: { title: `@${handle} on GoodWatch` }),
-					url,
-				})
+				await navigator.share(
+					message ?? {
+						...(path === "/taste/invite"
+							? inviteShare(handle)
+							: { title: `@${handle} on GoodWatch` }),
+						url,
+					},
+				)
 				return
 			}
-			await navigator.clipboard.writeText(url)
+			await navigator.clipboard.writeText(message ? `${message.text}\n${url}` : url)
 		} catch {
 			return
 		}
@@ -195,7 +200,7 @@ export function ShareButton({
 		<button
 			type="button"
 			onClick={onClick}
-			aria-label={compact || name ? (copied ? "Link copied" : (name ?? label)) : undefined}
+			aria-label={compact || name ? (copied ? confirmation : (name ?? label)) : undefined}
 			className={`${className} ${compact ? ICON_ON_PHONE : ""}`}
 		>
 			{copied ? (
@@ -203,7 +208,7 @@ export function ShareButton({
 			) : (
 				<ShareIcon className="size-4" aria-hidden />
 			)}
-			<span className={compact ? "max-sm:hidden" : ""}>{copied ? "Link copied" : label}</span>
+			<span className={compact ? "max-sm:hidden" : ""}>{copied ? confirmation : label}</span>
 		</button>
 	)
 }

@@ -35,3 +35,8 @@ export const inviteShare = (handle: string) => ({
 	title: inviteQuestion,
 	text: inviteMessage(handle),
 })
+export const resultShare = (handle: string, tier: string) => ({
+	title: inviteQuestion,
+	text: `My first look with @${handle} on five titles — ${tier}. Compare your taste with @${handle}.`,
+	url: `https://goodwatch.app/u/${handle}/taste/invite`,
+})

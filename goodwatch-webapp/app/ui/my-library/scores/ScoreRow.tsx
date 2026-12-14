@@ -82,7 +82,12 @@ export function ScoreKeys({
 	label: string
 }) {
 	return (
-		<fieldset className="grid grid-cols-10 gap-1" disabled={disabled}>
+		<fieldset
+			className={
+				plain ? "grid grid-cols-5 min-[520px]:grid-cols-10 gap-1" : "grid grid-cols-10 gap-1"
+			}
+			disabled={disabled}
+		>
 			<legend className="sr-only">{label}</legend>
 			{SCORES.map((n) => {
 				const picked = score === n
@@ -100,7 +105,7 @@ export function ScoreKeys({
 						data-give={n}
 						className={
 							plain
-								? "h-10 rounded-md bg-white/[0.07] text-sm font-bold hover:bg-white/20 aria-pressed:bg-amber-400 aria-pressed:text-gray-950"
+								? "h-11 sm:h-10 rounded-md bg-white/[0.07] text-sm font-bold hover:bg-white/20 aria-pressed:bg-amber-400 aria-pressed:text-gray-950"
 								: `relative flex h-7 cursor-pointer items-center justify-center rounded-md text-xs font-black tabular-nums transition focus-visible:outline-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${picked ? "scale-110 text-gray-950 ring-2 ring-white" : "text-white/75 hover:ring-1 hover:ring-white/40 disabled:hover:ring-0"}`
 						}
 						style={
