@@ -14,6 +14,7 @@ import {
 	SHOUT_HOLD_MS,
 	type Spoiler,
 	codeSteps,
+	firstSubject,
 	isHelpful,
 	isOneEmoji,
 	isRefusedReaction,
@@ -67,6 +68,8 @@ export interface TalkDeps {
 	 * built from it), so words taken down don't stay in public HTML and its Review markup.
 	 */
 	invalidate: (place: GuestPlace) => Promise<void>
+	/** Counts a member's badges once their minute closes: a First review with a score is Coming for you. */
+	credit: (userId: string) => void
 }
 
 /** A place whose Talk has a cached guest copy: a title (its own stream, not an episode's) or a share list. */
@@ -339,7 +342,41 @@ export function createTalkStore(deps: TalkDeps) {
 		return parseAudience(await repo.setting(author, REPLIES_KEY))
 	}
 
-	const moderation = createModeration({ deps, liveTarget, announce, clear })
+	/**
+	 * A review just went live for the first time (its published_at was set now): settle its chips (badges spec, First
+	 * review chip). Only reviews that went live after this tracking shipped can claim: if another review on the title,
+	 * or another of this member's, went live earlier, nothing is guessed. Two at the same instant both try, and the
+	 * primary key lets one win.
+	 */
+	async function firstLiveReview(
+		review: { user_id: string; media_type: MediaType; tmdb_id: number },
+		publishedAt: number,
+		scored: boolean,
+	) {
+		const { user_id: userId, media_type: mediaType, tmdb_id: tmdbId } = review
+		const claim = (scope: "title" | "member", subject: string) =>
+			repo.claimFirst({
+				scope,
+				subject,
+				user_id: userId,
+				media_type: mediaType,
+				tmdb_id: tmdbId,
+				published_at: publishedAt,
+				scored,
+				claimed_at: deps.now(),
+				ended_at: null,
+			})
+		const onTitle =
+			!(await repo.publishedBefore(mediaType, tmdbId, publishedAt, userId)) &&
+			(await claim("title", firstSubject(mediaType, tmdbId)))
+		const newHere =
+			!(await repo.memberPublishedBefore(userId, publishedAt, mediaType, tmdbId)) &&
+			(await claim("member", userId))
+		if (onTitle && scored) deps.credit(userId)
+		return { first_on_title: onTitle, new_here: newHere }
+	}
+
+	const moderation = createModeration({ deps, liveTarget, announce, clear, firstLiveReview })
 
 	return {
 		/** A comment on a place, or a reply when `parent` is set (then the place comes from the parent). */
@@ -469,6 +506,7 @@ export function createTalkStore(deps: TalkDeps) {
 				const review = await repo.getReview(me.id, parsed.mediaType, parsed.tmdbId)
 				if (!review || review.deleted_at) missing()
 				await repo.putReview({ ...review, deleted_at: deps.now() })
+				await repo.endFirsts(me.id, parsed.mediaType, parsed.tmdbId, deps.now())
 				await repo.writeReviewText(me.id, parsed.mediaType, parsed.tmdbId, null)
 				await clear({ mediaType: parsed.mediaType, tmdbId: parsed.tmdbId })
 				deps.capture(me.id, "talk deleted", { kind: "review" })
@@ -608,8 +646,10 @@ export function createTalkStore(deps: TalkDeps) {
 			if (!scored?.score) fail(400, "Score it first.")
 			const existing = await repo.getReview(me.id, input.mediaType, input.tmdbId)
 			if (!input.text.trim()) {
-				if (existing && !existing.deleted_at)
+				if (existing && !existing.deleted_at) {
 					await repo.putReview({ ...existing, deleted_at: deps.now() })
+					await repo.endFirsts(me.id, input.mediaType, input.tmdbId, deps.now())
+				}
 				await repo.writeReviewText(me.id, input.mediaType, input.tmdbId, null)
 				if (existing?.state === "live" && !existing.deleted_at)
 					await clear({ mediaType: input.mediaType, tmdbId: input.tmdbId })
@@ -655,6 +695,13 @@ export function createTalkStore(deps: TalkDeps) {
 				hidden_at: placed.state === "held" ? now : null,
 				hidden_by: placed.hidden_by,
 			})
+			const firsts = firstLive
+				? await firstLiveReview(
+						{ user_id: me.id, media_type: input.mediaType, tmdb_id: input.tmdbId },
+						now,
+						true,
+					)
+				: null
 			await afterPlaced(target, placed)
 			if (wasLive) await clear({ mediaType: input.mediaType, tmdbId: input.tmdbId })
 			deps.capture(me.id, "talk posted", {
@@ -670,6 +717,7 @@ export function createTalkStore(deps: TalkDeps) {
 					tmdb_id: input.tmdbId,
 					media_type: input.mediaType,
 					source: "web",
+					...firsts,
 				})
 			return written(target, placed, outcome)
 		},
@@ -788,11 +836,16 @@ export function createTalkStore(deps: TalkDeps) {
 					hidden_at: placed.state === "held" ? now : null,
 					check_result: result as unknown as Record<string, unknown>,
 				})
+				const firsts =
+					placed.state === "live" && !review.published_at
+						? await firstLiveReview(review, now, review.score != null)
+						: null
 				if (placed.state === "live")
 					deps.capture(me.id, "review saved", {
 						tmdb_id: item.tmdbId,
 						media_type: item.mediaType,
 						source: review.source,
+						...firsts,
 					})
 				await afterPlaced(target, placed)
 				results.push({ target, ok: true, state: placed.state })
@@ -992,12 +1045,15 @@ export function createTalkStore(deps: TalkDeps) {
 					continue
 				}
 				const placed = placement(outcome, review.spoiler === "author")
+				const now = deps.now()
 				await repo.putReview({
 					...review,
 					...placed,
-					published_at: review.published_at ?? (placed.state === "live" ? deps.now() : null),
+					published_at: review.published_at ?? (placed.state === "live" ? now : null),
 					check_result: result as unknown as Record<string, unknown>,
 				})
+				if (placed.state === "live" && !review.published_at)
+					await firstLiveReview(review, now, review.score != null)
 				await afterPlaced(reviewTarget(review.user_id, review.media_type, review.tmdb_id), placed)
 			}
 		},

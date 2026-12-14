@@ -152,6 +152,9 @@ const keys = new Set([
 	"words",
 	"emoji",
 	"helpful",
+	// The first review chips (#826): booleans only.
+	"first_on_title",
+	"new_here",
 	"where",
 	"how",
 	"value",

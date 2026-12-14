@@ -2,6 +2,7 @@
 // under them, the reaction pills and the order. Pure: the server loads the rows, this decides.
 import {
 	type Audience,
+	type FirstChip,
 	type MediaType,
 	type PostKind,
 	type PostState,
@@ -40,6 +41,8 @@ export interface RawPost {
 	writtenAt: number | null
 	/** The check's last words for the author (refused imports). */
 	why: string | null
+	/** Reviews: First review and New here (firstReviewChips). */
+	chips?: FirstChip[]
 }
 
 export interface Author {
@@ -91,6 +94,8 @@ export interface Card {
 	source: string
 	writtenAt: number | null
 	why: string | null
+	/** First review, New here: on a review that shows, never on a deleted one. Absent on guest copies cached before. */
+	chips?: FirstChip[]
 	reactions: Pill[]
 	replies: Card[]
 	replyCount: number
@@ -237,6 +242,7 @@ export function buildStream(input: StreamInput): Stream {
 			source: post.source,
 			writtenAt: post.writtenAt,
 			why: you ? post.why : null,
+			chips: seen === "show" ? (post.chips ?? []) : [],
 			reactions: seen === "deleted" || post.state !== "live" ? [] : pills(post.target, input),
 			replies,
 			replyCount,

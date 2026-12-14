@@ -143,13 +143,6 @@ export const GEM_MAX_VOTES = 10_000
 export const MIN_BOARD_MEMBERS = MIN_TITLE_MEMBERS
 export const BOARD_SIZE = 10
 
-/**
- * When a review counts: its publication time once that is recorded (the talk build), so an edit can't move it into a
- * new period; until then its last update.
- */
-export const reviewTime = (s: { updatedAt: number; publishedAt: number | null }) =>
-	s.publishedAt ?? s.updatedAt
-
 // ---------- counting ----------
 
 export interface Facts {
@@ -160,10 +153,13 @@ export interface Facts {
 		score: number
 		at: number
 		updatedAt: number
-		publishedAt: number | null
-		reviewLength: number
 		maxVotes: number | null
 	}[]
+	/**
+	 * Live reviews by their publication time (talk_review.published_at, set once, #826), so an edit never moves one
+	 * into another period. `length` is the words' length; `source` is web, or the import that brought the words.
+	 */
+	reviews: { user: string; key: string; publishedAt: number; length: number; source: string }[]
 	/** "user|key" of scores an import wrote. */
 	imported: ReadonlySet<string>
 	/** Share lists not deleted. */
@@ -196,8 +192,16 @@ export function tally(facts: Facts, start: number, end: number): Tally {
 		t[cat][user] = (t[cat][user] ?? 0) + 1
 	}
 	const within = (at: number) => at >= start && at < end
+	// Reviews: written here (an import's words were written elsewhere), one per title, by publication time.
+	for (const r of facts.reviews)
+		if (
+			r.source === "web" &&
+			r.length >= REVIEW_MIN_CHARS &&
+			within(r.publishedAt) &&
+			!facts.imported.has(r.user + "|" + r.key)
+		)
+			add("reviews", r.user)
 	for (const s of byHand(facts.scores, facts.imported)) {
-		if (s.reviewLength >= REVIEW_MIN_CHARS && within(reviewTime(s))) add("reviews", s.user)
 		if (
 			within(s.at) &&
 			s.score >= GEM_MIN_SCORE &&

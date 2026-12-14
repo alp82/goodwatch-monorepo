@@ -6,6 +6,7 @@ import {
 	PAGE_SIZE,
 	PREVIEW_SIZE,
 	type Sort,
+	firstReviewChips,
 	parseAudience,
 	parseTarget,
 	postTarget,
@@ -85,6 +86,13 @@ async function placeRows(place: TalkPlace) {
 					),
 					true,
 				)
+	// First review and New here, read by key for this title and its reviewers (#826).
+	const claims =
+		"listId" in place || !reviews.length
+			? []
+			: await repo.firstsFor(place.mediaType, place.tmdbId, [
+					...new Set(reviews.map((r) => r.user_id)),
+				])
 	// The author's score for the title or episode on each comment ("if they have one", section 1).
 	const scores =
 		"listId" in place
@@ -132,6 +140,15 @@ async function placeRows(place: TalkPlace) {
 				source: r.source,
 				writtenAt: r.written_at == null ? null : Number(r.written_at),
 				why: (r.check_result as { why?: string } | null)?.why ?? null,
+				chips: firstReviewChips(
+					{
+						userId: r.user_id,
+						mediaType: r.media_type,
+						tmdbId: r.tmdb_id,
+						publishedAt: r.published_at == null ? null : Number(r.published_at),
+					},
+					claims,
+				),
 			})),
 	]
 	return raw

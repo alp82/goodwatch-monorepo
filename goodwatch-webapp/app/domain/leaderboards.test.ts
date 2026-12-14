@@ -12,7 +12,6 @@ import {
 	rangeOf,
 	REFRESH_MS,
 	snapshotDue,
-	reviewTime,
 	tally,
 } from "./leaderboards.ts"
 
@@ -37,13 +36,9 @@ test("ranges start in UTC: Monday weeks, calendar months, meteorological seasons
 	assert.equal(rangeOf("season", at("2026-09-01T00:00:00Z")).title, "Autumn")
 })
 
-test("a review's time is its publication time once recorded, else its last update", () => {
-	assert.equal(reviewTime({ updatedAt: 5, publishedAt: null }), 5)
-	assert.equal(reviewTime({ updatedAt: 9, publishedAt: 3 }), 3)
-})
-
 const empty = (): Facts & { imported: Set<string>; episodes: Map<number, AiredEpisode[]> } => ({
 	scores: [],
+	reviews: [],
 	imported: new Set(),
 	lists: [],
 	watches: [],
@@ -62,30 +57,30 @@ const score = (
 	score: 7,
 	at: at(when),
 	updatedAt: at(when),
-	publishedAt: null,
-	reviewLength: 0,
 	maxVotes: null,
 	...extra,
 })
 const DEC = [at("2026-12-01T00:00:00Z"), at("2027-01-01T00:00:00Z")] as const
 
-test("reviews count once per title in the range, long enough, by hand", () => {
+const review = (
+	user: string,
+	key: string,
+	when: string,
+	extra: Partial<Facts["reviews"][number]> = {},
+) => ({ user, key, publishedAt: at(when), length: LONG, source: "web", ...extra })
+
+test("reviews count by publication time, once per title, long enough, written here", () => {
 	const facts = empty()
-	facts.scores.push(
-		score("a", "movie:1", "2026-12-02T10:00:00Z", { reviewLength: LONG }),
-		score("a", "movie:2", "2026-12-02T11:00:00Z", { reviewLength: 59 }),
-		// An old score whose review was written this month counts by its update time.
-		score("a", "movie:3", "2025-01-01T00:00:00Z", {
-			reviewLength: LONG,
-			updatedAt: at("2026-12-05T00:00:00Z"),
-		}),
-		// A review published last month and edited now stays last month's.
-		score("a", "movie:4", "2025-01-01T00:00:00Z", {
-			reviewLength: LONG,
-			updatedAt: at("2026-12-05T00:00:00Z"),
-			publishedAt: at("2026-11-05T00:00:00Z"),
-		}),
-		score("b", "movie:1", "2026-12-03T00:00:00Z", { reviewLength: LONG }),
+	facts.reviews.push(
+		review("a", "movie:1", "2026-12-02T10:00:00Z"),
+		review("a", "movie:2", "2026-12-02T11:00:00Z", { length: 59 }),
+		// Published this month on a score from long ago: this month's, whatever the score's dates say.
+		review("a", "movie:3", "2026-12-05T00:00:00Z"),
+		// Published last month and edited now: stays last month's, so edits never move it between periods.
+		review("a", "movie:4", "2026-11-05T00:00:00Z"),
+		// Words an import brought, published here: written elsewhere, so they don't count.
+		review("a", "movie:5", "2026-12-06T00:00:00Z", { source: "letterboxd" }),
+		review("b", "movie:1", "2026-12-03T00:00:00Z"),
 	)
 	facts.imported.add("b|movie:1")
 	const t = tally(facts, ...DEC)
@@ -100,12 +95,10 @@ test("bulk minutes never move a board", () => {
 			score("a", "movie:" + i, "2026-12-02T10:00:00Z", {
 				score: 9,
 				maxVotes: 100,
-				reviewLength: LONG,
 			}),
 		)
 	const t = tally(facts, ...DEC)
 	assert.equal(t.gems.a, undefined)
-	assert.equal(t.reviews.a, undefined)
 })
 
 test("hidden gems: scored 8 or more in the range, under 10,000 votes on every source", () => {

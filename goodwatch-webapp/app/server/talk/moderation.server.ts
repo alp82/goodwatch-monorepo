@@ -7,6 +7,7 @@ import { json } from "@remix-run/node"
 import { createHash } from "node:crypto"
 import {
 	LIMITS,
+	type MediaType,
 	POSTING_BLOCK_DAYS,
 	REPORTED_COPY,
 	REPORT_NOTE_MAX,
@@ -111,6 +112,12 @@ export function createModeration(ctx: {
 	announce: (row: PostRow) => Promise<void>
 	/** Drops the cached guest copy where a post shows; never fails. */
 	clear: (place: GuestPlace | null) => Promise<void>
+	/** A review went live for the first time: its first review chips (#826). */
+	firstLiveReview: (
+		review: { user_id: string; media_type: MediaType; tmdb_id: number },
+		publishedAt: number,
+		scored: boolean,
+	) => Promise<unknown>
 }) {
 	const { deps } = ctx
 	const { repo } = deps
@@ -338,6 +345,8 @@ export function createModeration(ctx: {
 			if (until) await repo.setSetting(s.author, BLOCKED_KEY, String(until))
 			if (action === "release" && s.kind === "post")
 				await ctx.announce({ ...s.row, state: "live", hidden_by: null, hidden_at: null })
+			if (action === "release" && s.kind === "review" && !s.row.published_at)
+				await ctx.firstLiveReview(s.row, now, s.row.score != null)
 			return { action, seq: decision.seq, until: until ?? null }
 		},
 

@@ -58,10 +58,9 @@ export async function loadFacts(since: number): Promise<Facts> {
 				score: number
 				created_at: Stamp
 				updated_at: Stamp
-				review_length: number | null
 			}
 		>(
-			"SELECT user_id,media_type,tmdb_id,score,created_at,updated_at,char_length(review) AS review_length FROM doc.user_score WHERE score IS NOT NULL AND (created_at>=? OR updated_at>=?)" +
+			"SELECT user_id,media_type,tmdb_id,score,created_at,updated_at FROM doc.user_score WHERE score IS NOT NULL AND (created_at>=? OR updated_at>=?)" +
 				LIMIT,
 			[from, from],
 		),
@@ -194,11 +193,10 @@ export async function loadFacts(since: number): Promise<Facts> {
 				score: Number(s.score),
 				at: ms(s.created_at),
 				updatedAt: ms(s.updated_at),
-				publishedAt: null,
-				reviewLength: Number(s.review_length ?? 0),
 				maxVotes: atScoring.has(own) ? (atScoring.get(own) ?? null) : (current.get(k) ?? null),
 			}
 		}),
+		reviews: await publishedReviews(from),
 		imported: importedKeys,
 		lists: lists.map((l) => ({ user: l.user_id, at: ms(l.created_at), visibility: l.visibility })),
 		watches,
@@ -210,6 +208,36 @@ export async function loadFacts(since: number): Promise<Facts> {
 		})),
 		followeeScores,
 	}
+}
+
+/**
+ * Reviews that went live since `from`, by their publication time, with their words' length read by key from
+ * user_score (never a join: Crate hash-joins all of user_score for one).
+ */
+async function publishedReviews(from: Date): Promise<Facts["reviews"]> {
+	const live = await query<TitleRow & { user_id: string; published_at: Stamp; source: string }>(
+		"SELECT user_id,media_type,tmdb_id,published_at,source FROM doc.talk_review WHERE state='live' AND deleted_at IS NULL AND published_at>=?" +
+			LIMIT,
+		[from],
+	)
+	const byUser = new Map<string, number[]>()
+	for (const r of live) byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r.tmdb_id])
+	const lengths = new Map<string, number>()
+	for (const [user, ids] of byUser)
+		for (const r of await inBatches([...new Set(ids)], (batch) =>
+			query<TitleRow & { n: number | null }>(
+				`SELECT media_type,tmdb_id,char_length(review) AS n FROM doc.user_score WHERE user_id=? AND tmdb_id IN (${batch.map(() => "?")}) LIMIT 800`,
+				[user, ...batch],
+			),
+		))
+			lengths.set(user + "|" + rowKey(r), Number(r.n ?? 0))
+	return live.map((r) => ({
+		user: r.user_id,
+		key: rowKey(r),
+		publishedAt: ms(r.published_at),
+		length: lengths.get(r.user_id + "|" + rowKey(r)) ?? 0,
+		source: r.source,
+	}))
 }
 
 export async function computeBoards(now: number): Promise<BoardsSnapshot> {

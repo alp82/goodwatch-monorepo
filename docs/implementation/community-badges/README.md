@@ -510,6 +510,16 @@ comments and reviews build (the talk spec, not written yet); it's recorded here 
 - The chip stays on the first review that still exists. If it's deleted, the next one doesn't inherit it.
 - "Coming for you" is earned by the review that gets the "First review" chip, when it includes a score.
 
+**Built (#826).** `doc.talk_first_review` holds one claim per title (scope `title`, subject `movie:603`) and one per
+member (scope `member`, subject the member id), inserted by primary key with `ON CONFLICT DO NOTHING` at the moment a
+review first goes live (`firstLiveReview` in `server/talk/store.server.ts`: saving a review, publishing an imported
+one, the held-review retry and a staff Release). A review claims only when no other review on the title (or none of
+the member's own) went live before it, so reviews from before this tracking, including the launch-time reviews, never
+get a guessed chip. Deleting a review sets `ended_at` on its claims; nobody inherits them, and the same member writing
+again doesn't get them back. `firstReviewChips` (`domain/talk.ts`) puts the chips on the card that holds the claim for
+that very publication. Coming for you counts the member's scored title claims. PostHog gets `first_on_title` and
+`new_here` booleans on `review saved`, nothing else.
+
 ## Recap
 
 The yearly recap as story cards, built from the round 2/3 prototype (`variants/Recap.tsx`): ten cards that play on
@@ -546,7 +556,7 @@ Colours come from the share cards' themes (`ui/share-card/model.ts`, `THEMES`).
 
 | Category | Counts | Data | Depends on |
 |---|---|---|---|
-| Reviews | reviews of about 60 characters or more written in the range, each title once | `user_score.review`, `updated_at` | — |
+| Reviews | reviews of about 60 characters or more published in the range, each title once, written here (not an import's words) | `talk_review.published_at` (live), `user_score.review` length by key | — |
 | Helpful | reactions other members left on your reviews in the range | reactions table | the comments and reactions spec |
 | Good calls | titles you scored 8 or more that someone who follows you then scored 6 or more, in the range | the good calls ledger (tracking plan), `doc.user_follow` | community-follow |
 | Lists | share lists made in the range and not deleted | `doc.user_list` | — |

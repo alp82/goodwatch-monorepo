@@ -1,6 +1,13 @@
 // Talk's reads and writes, and nothing else: every rule is in domain/talk.ts and store.server.ts. Each function is
 // one statement or a small fixed group, so the store can be tested against an in-memory copy of this interface.
-import type { Audience, MediaType, PostState, ReviewState, Spoiler } from "~/domain/talk"
+import type {
+	Audience,
+	FirstClaim,
+	MediaType,
+	PostState,
+	ReviewState,
+	Spoiler,
+} from "~/domain/talk"
 import { execute, query } from "~/utils/crate"
 
 export interface PostRow {
@@ -53,6 +60,9 @@ export interface ReactionRow {
 	target_user_id: string
 	created_at: number
 }
+
+/** A talk_first_review row as written. */
+export type FirstRow = FirstClaim & { scored: boolean; claimed_at: number }
 
 export interface ListRow {
 	id: string
@@ -204,6 +214,63 @@ export const repo = {
 			),
 		)
 		await execute("REFRESH TABLE doc.talk_review", [])
+	},
+
+	/** Whether another member's review on this title went live before `at` (any state since, deleted too). */
+	async publishedBefore(mediaType: MediaType, tmdbId: number, at: number, exceptUser: string) {
+		const [row] = await query<{ n: number }>(
+			"SELECT count(*) AS n FROM doc.talk_review WHERE media_type = ? AND tmdb_id = ? AND user_id <> ? AND published_at < ?",
+			args([mediaType, tmdbId, exceptUser, new Date(at)]),
+		)
+		return Number(row?.n ?? 0) > 0
+	},
+
+	/** Whether this member had another review go live before `at` (any state since, deleted too). */
+	async memberPublishedBefore(userId: string, at: number, mediaType: MediaType, tmdbId: number) {
+		const [row] = await query<{ n: number }>(
+			"SELECT count(*) AS n FROM doc.talk_review WHERE user_id = ? AND published_at < ? AND NOT (media_type = ? AND tmdb_id = ?)",
+			args([userId, new Date(at), mediaType, tmdbId]),
+		)
+		return Number(row?.n ?? 0) > 0
+	},
+
+	/** One claim per (scope, subject), settled by the primary key: true when this insert won it. */
+	async claimFirst(row: FirstRow) {
+		const result = await execute(
+			"INSERT INTO doc.talk_first_review (scope, subject, user_id, media_type, tmdb_id, published_at, scored, claimed_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT (scope, subject) DO NOTHING",
+			args([
+				row.scope,
+				row.subject,
+				row.user_id,
+				row.media_type,
+				row.tmdb_id,
+				new Date(row.published_at),
+				row.scored,
+				new Date(row.claimed_at),
+			]),
+		)
+		return Number(result?.rowcount ?? 0) > 0
+	},
+
+	/** A review was deleted: the chips it held end with it, read by key. Nobody inherits them. */
+	async endFirsts(userId: string, mediaType: MediaType, tmdbId: number, at: number) {
+		await execute(
+			"UPDATE doc.talk_first_review SET ended_at = ? WHERE ((scope = 'title' AND subject = ?) OR (scope = 'member' AND subject = ?)) AND user_id = ? AND media_type = ? AND tmdb_id = ? AND ended_at IS NULL",
+			args([new Date(at), `${mediaType}:${tmdbId}`, userId, userId, mediaType, tmdbId]),
+		)
+	},
+
+	/** The claims a title's stream can show: the title's own and its reviewers' New here, by key. */
+	async firstsFor(mediaType: MediaType, tmdbId: number, userIds: string[]): Promise<FirstClaim[]> {
+		const rows = await query<FirstClaim>(
+			"SELECT scope, subject, user_id, media_type, tmdb_id, published_at, ended_at FROM doc.talk_first_review WHERE (scope = 'title' AND subject = ?) OR (scope = 'member' AND subject = ANY(?)) LIMIT 20001",
+			args([`${mediaType}:${tmdbId}`, userIds]),
+		)
+		return rows.map((r) => ({
+			...r,
+			published_at: Number(r.published_at),
+			ended_at: r.ended_at == null ? null : Number(r.ended_at),
+		}))
 	},
 
 	/** The words on a member's score. Only Talk's review writes call this; scores never touch it (#843). */
@@ -510,10 +577,23 @@ export const repo = {
 			"UPDATE doc.user_score SET review = NULL WHERE user_id = ? AND review IS NOT NULL",
 			[userId],
 		)
+		// Their New here goes; a title's First review stays claimed by nobody, so no later review inherits it.
+		await execute("DELETE FROM doc.talk_first_review WHERE scope = 'member' AND subject = ?", [
+			userId,
+		])
+		await execute(
+			"UPDATE doc.talk_first_review SET user_id = '', ended_at = coalesce(ended_at, CURRENT_TIMESTAMP) WHERE scope = 'title' AND user_id = ?",
+			[userId],
+		)
 		await Promise.all(
-			["talk_reaction", "talk_hidden", "talk_post", "talk_review", "user_score"].map((table) =>
-				execute(`REFRESH TABLE doc.${table}`, []),
-			),
+			[
+				"talk_reaction",
+				"talk_hidden",
+				"talk_post",
+				"talk_review",
+				"user_score",
+				"talk_first_review",
+			].map((table) => execute(`REFRESH TABLE doc.${table}`, [])),
 		)
 	},
 }

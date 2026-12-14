@@ -35,6 +35,37 @@ export function Face({
 	)
 }
 
+const CHIPS = {
+	first: {
+		label: "First review",
+		title: "The first review of this title",
+		tone: "bg-amber-400/12 text-amber-200 ring-amber-300/25",
+	},
+	new: {
+		label: "New here",
+		title: "Their first review on GoodWatch: say hello",
+		tone: "bg-emerald-400/12 text-emerald-200 ring-emerald-300/25",
+	},
+} as const
+
+/** First review and New here (#826): a review can carry both. Older cached cards have no chips. */
+export function FirstChips({ chips }: { chips?: Card["chips"] }) {
+	if (!chips?.length) return null
+	return (
+		<>
+			{chips.map((chip) => (
+				<span
+					key={chip}
+					title={CHIPS[chip].title}
+					className={`inline-flex h-5 items-center rounded-full px-2 text-[11px] font-semibold tracking-wide ring-1 ${CHIPS[chip].tone}`}
+				>
+					{CHIPS[chip].label}
+				</span>
+			))}
+		</>
+	)
+}
+
 /** The member's own score in the colors of the score keys: "9 Excellent". */
 export function ScoreChip({ score, small = false }: { score: number; small?: boolean }) {
 	return (
@@ -194,9 +225,10 @@ export function TalkCard({
 					)}
 					{menu}
 				</div>
-				{card.score != null && (
-					<div className="mt-1">
-						<ScoreChip score={card.score} small={compact} />
+				{(card.score != null || !!card.chips?.length) && (
+					<div className="mt-1 flex flex-wrap items-center gap-1.5">
+						{card.score != null && <ScoreChip score={card.score} small={compact} />}
+						<FirstChips chips={card.chips} />
 					</div>
 				)}
 				{card.note && (

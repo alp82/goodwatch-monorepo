@@ -419,6 +419,15 @@ export async function history(
 		"SELECT entity_kind,tmdb_id,target,field,status,report_id,updated_at FROM doc.catalog_correction WHERE member_id=? AND status='live'",
 	)
 	Object.assign(counts, fixCounts(fixes, actions))
+	// Coming for you: the title's First review chip, claimed when the review went live with a score (#826). Claims
+	// exist only from this tracking's launch, so nothing older is guessed; a deleted review keeps what it earned.
+	const firsts = await read<Key>(
+		"SELECT media_type,tmdb_id FROM doc.talk_first_review WHERE scope='title' AND user_id=? AND scored=true ORDER BY claimed_at",
+	)
+	counts["community-coming-for-you"] = {
+		have: firsts.length,
+		titles: firsts.slice(-5).reverse().map(key),
+	}
 	if (pending.length) await scheduleInviter(user)
 	for (const [id, n] of Object.entries(await growthCounts(user, verifiedSince))) put(id, n)
 	const incoming = await read<{ follower_id: string; created_at: Stamp }>(

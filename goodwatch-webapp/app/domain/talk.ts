@@ -235,6 +235,49 @@ export const isRefusedReaction = (emoji: string) =>
 export const HELPFUL_REACTIONS = ["👍", "❤️"]
 export const isHelpful = (emoji: string) => HELPFUL_REACTIONS.some((h) => bare(h) === bare(emoji))
 
+// ---------- First review chips (badges spec, First review chip; #826) ----------
+
+/** "first": the title's first review. "new": the member's own first review, which invites a Warm welcome. */
+export type FirstChip = "first" | "new"
+
+/** A talk_first_review row: claimed once, when a review first went live, and never moved. */
+export interface FirstClaim {
+	scope: "title" | "member"
+	subject: string
+	user_id: string
+	media_type: MediaType
+	tmdb_id: number
+	published_at: number
+	ended_at: number | null
+}
+
+export const firstSubject = (mediaType: MediaType, tmdbId: number) => `${mediaType}:${tmdbId}`
+
+/**
+ * The chips a review carries: a claim that names this member, this title and this very publication, and hasn't
+ * ended. A deleted review ends its claim, so a later review (even the same member's) never picks the chip up.
+ */
+export function firstReviewChips(
+	review: { userId: string; mediaType: MediaType; tmdbId: number; publishedAt: number | null },
+	claims: FirstClaim[],
+): FirstChip[] {
+	const holds = (scope: FirstClaim["scope"]) =>
+		claims.some(
+			(c) =>
+				c.scope === scope &&
+				c.ended_at == null &&
+				c.user_id === review.userId &&
+				c.media_type === review.mediaType &&
+				c.tmdb_id === review.tmdbId &&
+				review.publishedAt != null &&
+				Number(c.published_at) === Number(review.publishedAt),
+		)
+	return [
+		...(holds("title") ? ["first" as const] : []),
+		...(holds("member") ? ["new" as const] : []),
+	]
+}
+
 /** The starting Recently used row before a member has picked anything. */
 export const STARTING_REACTIONS = ["👍", "❤️", "😂", "🤔"]
 

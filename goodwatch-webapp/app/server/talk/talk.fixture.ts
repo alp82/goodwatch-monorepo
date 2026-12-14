@@ -1,7 +1,7 @@
 // Test support: the real Talk store over an in-memory copy of its repo, a scripted Jev and recorded side effects.
 import { build } from "esbuild"
 import type { Answers } from "../../domain/talk.ts"
-import type { PostRow, ReactionRow, ReviewRow, TalkRepo } from "./repo.server.ts"
+import type { FirstRow, PostRow, ReactionRow, ReviewRow, TalkRepo } from "./repo.server.ts"
 import { type Sql, createTalkReports } from "./reports.server.ts"
 import type { TalkDeps, createTalkStore } from "./store.server.ts"
 
@@ -62,6 +62,10 @@ export type World = {
 	reviewImporters: Set<string>
 	/** Places whose cached guest copy the store cleared. */
 	invalidated: unknown[]
+	/** talk_first_review by "scope|subject". */
+	firsts: Map<string, FirstRow>
+	/** Members whose badges the store asked to count. */
+	credited: string[]
 }
 
 const key = (...parts: (string | number)[]) => parts.join("|")
@@ -348,7 +352,44 @@ export function memoryRepo(w: World): TalkRepo {
 				}
 			return [...seen.values()] as never
 		},
+		publishedBefore: async (mediaType, tmdbId, at, except) =>
+			[...w.reviews.values()].some(
+				(r) =>
+					r.media_type === mediaType &&
+					r.tmdb_id === tmdbId &&
+					r.user_id !== except &&
+					r.published_at != null &&
+					r.published_at < at,
+			),
+		memberPublishedBefore: async (userId, at, mediaType, tmdbId) =>
+			[...w.reviews.values()].some(
+				(r) =>
+					r.user_id === userId &&
+					!(r.media_type === mediaType && r.tmdb_id === tmdbId) &&
+					r.published_at != null &&
+					r.published_at < at,
+			),
+		claimFirst: async (row) => {
+			const k = key(row.scope, row.subject)
+			if (w.firsts.has(k)) return false
+			w.firsts.set(k, structuredClone(row))
+			return true
+		},
+		endFirsts: async (userId, mediaType, tmdbId, at) => {
+			for (const row of w.firsts.values())
+				if (
+					row.user_id === userId &&
+					row.media_type === mediaType &&
+					row.tmdb_id === tmdbId &&
+					row.ended_at == null
+				)
+					row.ended_at = at
+		},
 		deleteMember: async (userId) => {
+			for (const [k, row] of w.firsts)
+				if (row.scope === "member" && row.subject === userId) w.firsts.delete(k)
+				else if (row.user_id === userId)
+					Object.assign(row, { user_id: "", ended_at: row.ended_at ?? w.clock })
 			for (const [k, r] of w.reactions) if (r.user_id === userId) w.reactions.delete(k)
 			for (const p of w.posts.values())
 				if (p.user_id === userId)
@@ -385,6 +426,8 @@ export function world(over: Partial<World> = {}): World {
 		joined: new Map(),
 		reviewImporters: new Set(),
 		invalidated: [],
+		firsts: new Map(),
+		credited: [],
 		...over,
 	}
 }
@@ -460,6 +503,7 @@ export async function store(w: World) {
 			}
 		},
 		invalidate: async (place) => void w.invalidated.push(place),
+		credit: (userId) => void w.credited.push(userId),
 		member: async (userId) => ({
 			handle: userId === "nohandle" ? null : userId,
 			joinedAt: w.joined.get(userId) ?? null,

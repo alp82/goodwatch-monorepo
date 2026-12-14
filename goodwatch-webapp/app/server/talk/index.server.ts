@@ -1,5 +1,6 @@
 // The live Talk store: the real repo, gate, blocks, limits, Jev, PostHog, feedback_report and the staff Discord forum.
 // Routes import `talk` from here.
+import { schedule } from "~/server/badges/record.server"
 import { blockedEitherWay } from "~/server/community/block.server"
 import { followGate } from "~/server/community/gate.server"
 import { enforce } from "~/server/community/limits.server"
@@ -63,6 +64,8 @@ export const talk = createTalkStore({
 			? postDiscord(report, process.env, nativeFetch, duplicate, extra)
 			: Promise.resolve(null),
 	member: memberFacts,
+	// Counted after the minute closes, where this role counts badges; never in a local run (record.server.ts).
+	credit: schedule,
 	// The 5-minute preview everywhere, and the stored title pages in every process (the correction-reset signal).
 	invalidate: async (place) => {
 		const { resetCache } = await import("~/utils/cache")
