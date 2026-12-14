@@ -24,6 +24,15 @@ export function WeeklyChoice({ onClose }: { onClose?: () => void }) {
 					{value === "weekly" ? (
 						<>
 							<span className="flex-1">Weekly email on, Wednesdays.</span>
+							<button
+								type="button"
+								aria-label="Turn off weekly email"
+								disabled={save.isPending}
+								onClick={() => change("off")}
+								className="min-h-9 cursor-pointer font-semibold text-gray-100 hover:underline disabled:opacity-60"
+							>
+								Turn off
+							</button>
 							<Link
 								to={SETTINGS_PATHS.inbox}
 								onClick={onClose}
