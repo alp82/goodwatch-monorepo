@@ -230,3 +230,9 @@ test("Community properties keep the tab, filters and row context without review 
 	}
 	assert.deepEqual(productProperties({ ...props, review: "Private words" }), props)
 })
+
+test("member search keeps only the result count from a handle lookup", () => {
+	assert.deepEqual(productProperties({ results: 3, query: "private", handle: "private" }), {
+		results: 3,
+	})
+})

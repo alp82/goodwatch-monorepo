@@ -2,7 +2,7 @@ import { Link } from "@remix-run/react"
 import { useEffect, useState } from "react"
 import { member, ratePath, tastePath } from "~/domain/member-paths"
 import { SIMILAR_TASTE_NAME } from "~/domain/profile"
-import { MATCH_BASIS_STEPS, type MatchTier } from "~/domain/profile-taste"
+import { MATCH_BASIS_STEPS } from "~/domain/profile-taste"
 import { MIN_LIKED } from "~/domain/taste-rules"
 import type { SimilarTasteData } from "~/server/community/similar-taste.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
@@ -13,14 +13,9 @@ import { TierWord } from "~/ui/profile/TierWord"
 import { TmdbImage } from "~/ui/TmdbImage"
 import { SectionHeading } from "~/ui/heading"
 
+import { cardTiers } from "./similar-taste-cards"
+
 type Match = SimilarTasteData["matches"][number]
-const tiers: [MatchTier, string][] = [
-	["Taste twins", "You score titles almost the same way."],
-	["Like-minded", "You usually agree."],
-	["Common ground", "Shared favorites, with room for surprises."],
-	["Some overlap", "A few shared favorites, different habits."],
-	["Different worlds", "You rarely agree. Try something unexpected."],
-]
 const steps = [
 	"Your first match.",
 	"A few scores carry less weight.",
@@ -98,7 +93,7 @@ function Results({ data, handle }: { data: SimilarTasteData; handle: string | nu
 			<p className="-mt-4 text-sm text-gray-400">
 				Members who score titles the way you do. The bars fill at 5, 15, 30 and 50 titles in common.
 			</p>
-			{tiers.slice(0, 3).map(([tier, line]) => {
+			{cardTiers.map(([tier, line]) => {
 				const group = data.matches.filter((m) => m.tier === tier)
 				if (!group.length) return null
 				return (
@@ -112,7 +107,7 @@ function Results({ data, handle }: { data: SimilarTasteData; handle: string | nu
 						</div>
 						<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
 							{group.slice(0, 12).map((m) => (
-								<Card key={m.handle} match={m} />
+								<SimilarTasteCard key={m.handle} match={m} />
 							))}
 						</div>
 						{group.length > 12 && (
@@ -179,7 +174,7 @@ function Rows({ rows, summary }: { rows: Match[]; summary: string }) {
 		</details>
 	)
 }
-function Person({ match: m }: { match: Match }) {
+function Person({ match: m, onFollow }: { match: Match; onFollow?: () => void }) {
 	return (
 		<div className="flex items-center justify-between gap-2">
 			<Link to={tastePath(m.handle)} className="flex min-w-0 items-center gap-3 hover:underline">
@@ -195,15 +190,23 @@ function Person({ match: m }: { match: Match }) {
 					</span>
 				</span>
 			</Link>
-			<FollowButton handle={m.handle} state={m.state} size="sm" />
+			<FollowButton
+				key={m.state}
+				handle={m.handle}
+				state={m.state}
+				size="sm"
+				onChange={(_, count) => {
+					if (count !== undefined) onFollow?.()
+				}}
+			/>
 		</div>
 	)
 }
 
-function Card({ match: m }: { match: Match }) {
+export function SimilarTasteCard({ match: m, onFollow }: { match: Match; onFollow?: () => void }) {
 	return (
 		<article className="flex min-w-0 flex-col gap-4 rounded-2xl bg-white/[0.045] p-4 ring-1 ring-white/10 sm:p-5">
-			<Person match={m} />
+			<Person match={m} onFollow={onFollow} />
 			{m.both.length > 0 && (
 				<div className="space-y-3">
 					<div className="flex gap-2">

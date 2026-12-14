@@ -49,6 +49,8 @@ test("filter signed-in palette results after the shared cache without mutating g
 	db.viewer = "viewer"
 	db.rows.push([{ handle: "ana" }, { handle: "max" }])
 	const signedIn = await (await loader({ request })).json()
+	assert.match(db.reads[0][0], /UNION ALL.*b.blocked_id = \?/)
+	assert.deepEqual(db.reads[0][1], ["viewer", "viewer"])
 	assert.deepEqual(signedIn.groups, [{ key: "members", total: 1, items: [{ label: "@bob" }] }])
 	db.viewer = null
 	assert.equal((await (await loader({ request })).json()).groups[0].items.length, 3)

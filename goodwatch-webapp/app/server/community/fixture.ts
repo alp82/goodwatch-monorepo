@@ -2,9 +2,11 @@
 import { build } from "esbuild"
 export async function fixture(entry: string) {
 	const path =
-		entry === "palette"
-			? "./app/routes/api.command-palette"
-			: "./app/server/community/" + entry + ".server"
+		entry === "members"
+			? "./app/routes/api.community.members"
+			: entry === "palette"
+				? "./app/routes/api.command-palette"
+				: "./app/server/community/" + entry + ".server"
 	const result = await build({
 		stdin: {
 			contents: `export * from "${path}"; export { db } from "~/utils/crate"`,
@@ -19,6 +21,8 @@ export async function fixture(entry: string) {
 				name: "isolated",
 				setup(builder) {
 					const stubs: Record<string, string> = {
+						"./title-follows.server":
+							'export const facesOf=async people=>new Map(people.map(p=>[p.userId,{url:null,color:"sky"}]))',
 						"~/server/title-cards.server":
 							'import {db} from "~/utils/crate"; export const MAX_KEYS=60;export const getDisplayFields=async keys=>new Map(keys.map(k=>[k,db.titles.get(k)]))',
 						"~/server/inbox/lines.server":
