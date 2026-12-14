@@ -23,34 +23,28 @@ function deal(page: Page) {
 	}
 }
 
-async function compare(
+async function compare<T>(
 	url: string,
 	viewer: string | null,
 	keys: string[],
-): Promise<Record<string, number>> {
+	restore?: true,
+): Promise<T> {
 	const response = await fetch(url, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ viewer, keys }),
+		body: JSON.stringify({ viewer, keys, restore }),
 	})
 	if (!response.ok) throw response
 	return response.json()
 }
 
 // Onboarding holds guest scores across visits. Re-pair only titles still in the public selection.
-async function restore(page: Page, lookup: (keys: string[]) => Promise<Record<string, number>>) {
+async function restore(page: Page, url: string) {
 	const stored = new Map(guestScores().map((i) => [i.media_type + "-" + i.tmdb_id, i.score]))
-	const keys = page.titles.filter((t) => stored.has(t.key)).map((t) => t.key)
-	if (!keys.length) return deal(page)
-	const scores = await lookup(keys)
-	return deal({
-		...page,
-		titles: page.titles.map((t) => ({
-			...t,
-			yours: stored.get(t.key) ?? null,
-			score: scores[t.key] ?? null,
-		})),
-	})
+	if (!stored.size) return deal(page)
+	const shared = await compare<Omit<Rated, "yours">[]>(url, null, [...stored.keys()], true)
+	const rated = shared.map((t) => ({ ...t, yours: stored.get(t.key)! }))
+	return { deck: page.titles.filter((t) => !stored.has(t.key)), rated, next: page.next }
 }
 
 export function useInvite(page: Page, handle: string, viewer: string | null) {
@@ -59,7 +53,7 @@ export function useInvite(page: Page, handle: string, viewer: string | null) {
 	const url = "/api/taste-invite/" + encodeURIComponent(handle)
 	const mutation = useScoreMutation()
 	const { mutateAsync: lookup } = useMutation({
-		mutationFn: (keys: string[]) => compare(url, viewer, keys),
+		mutationFn: (keys: string[]) => compare<Record<string, number>>(url, viewer, keys),
 	})
 	const guest = useGuestInteractions()
 	const guestCount = guest.filter((i) => i.type === "score").length
@@ -78,7 +72,7 @@ export function useInvite(page: Page, handle: string, viewer: string | null) {
 	useEffect(() => {
 		if (member) return
 		let live = true
-		restore(page, lookup)
+		restore(page, url)
 			.then((initial) => {
 				if (live) {
 					setSession(initial)
@@ -91,7 +85,7 @@ export function useInvite(page: Page, handle: string, viewer: string | null) {
 		return () => {
 			live = false
 		}
-	}, [page, lookup, member])
+	}, [page, url, member])
 
 	function fail(reason: unknown) {
 		if (reason instanceof Response && [400, 403, 404].includes(reason.status)) setClosed(true)
@@ -106,18 +100,23 @@ export function useInvite(page: Page, handle: string, viewer: string | null) {
 			if (!response.ok) throw response
 			const incoming: Page & { viewer: string | null } = await response.json()
 			if (incoming.viewer !== viewer) throw new Response(null, { status: 403 })
-			return member ? deal(incoming) : restore(incoming, lookup)
+			return deal(incoming)
 		},
 		onSuccess: (added, cursor) => {
-			setSession((current) =>
-				current.next !== cursor
+			setSession((current) => {
+				const known = new Set(current.rated.map((t) => t.key))
+				return current.next !== cursor
 					? current
 					: {
-							deck: refillInvite(current.deck, skipped, added.deck),
+							deck: refillInvite(
+								current.deck,
+								skipped,
+								added.deck.filter((t) => !known.has(t.key)),
+							),
 							rated: [...current.rated, ...added.rated],
 							next: added.next,
-						},
-			)
+						}
+			})
 			setError("")
 		},
 		onError: fail,

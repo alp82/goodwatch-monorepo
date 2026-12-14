@@ -208,3 +208,32 @@ test("the guest limit counts distinct titles across turns and the legacy reveal,
 	assert.equal(await turn(21), 400)
 	assert.equal(await send([1, 2, 3, 4, 21].map((id) => ({ key: "movie-" + id, score: 7 }))), 400)
 })
+
+test("guest history restores only shared titles across pages with a single keyed score lookup", async () => {
+	const { action } = await import("../../routes/api.taste-invite.$handle.ts")
+	state.viewer = null
+	state.size = 450
+	state.calls = []
+	const send = (keys: string[]) =>
+		action({
+			request: new Request("https://goodwatch.app/api/taste-invite/alice", {
+				method: "POST",
+				headers: { origin: "https://goodwatch.app" },
+				body: JSON.stringify({ restore: true, viewer: null, keys }),
+			}),
+			params: { handle: "alice" },
+			context: {},
+		})
+	const response = await send(["movie-1", "movie-450", "movie-501", "show-1"])
+	assert.equal(response.status, 200)
+	assert.deepEqual(
+		(await response.json()).map((t: { key: string }) => t.key),
+		["movie-450", "movie-1"],
+	)
+	assert.equal(state.calls.length, 2)
+	assert.match(state.calls[0], /tmdb_id IN/)
+	assert.equal((await send(Array.from({ length: 21 }, (_, i) => "movie-" + (i + 1)))).status, 400)
+	state.visibility.taste = "members"
+	await assert.rejects(send(["movie-1"]), { status: 404 })
+	state.visibility.taste = "everyone"
+})

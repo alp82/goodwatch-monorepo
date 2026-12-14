@@ -52,8 +52,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
 	if (!Array.isArray(body.value)) {
 		const scores = await inviteScores(owner, viewer, body.value)
 		if (!scores) return reject()
-		const responseHeaders = viewer ? headers : await guestHeaders(request, Object.keys(scores))
-		return responseHeaders ? json(scores, { headers: responseHeaders }) : reject()
+		const responseHeaders = viewer ? headers : await guestHeaders(request, scores.keys)
+		return responseHeaders ? json(scores.data, { headers: responseHeaders }) : reject()
 	}
 	// Keep outstanding five-title invitations usable during a rolling deploy.
 	if (viewer) return reject()

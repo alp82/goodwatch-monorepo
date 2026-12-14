@@ -77,21 +77,26 @@ export async function inviteTitles(owner: string) {
 }
 
 // One bounded lookup for both kinds, then match the complete key (movie and show IDs can coincide).
-async function scoresFor(user: string, keys: string[]) {
+async function scoredRows(user: string, keys: string[]) {
 	const ids = [...new Set(keys.map((key) => Number(key.split("-")[1])))]
-	if (!ids.length) return new Map<string, number>()
+	if (!ids.length) return []
+	const requested = new Set(keys)
 	const rows = await query<Rating>(
 		`SELECT media_type,tmdb_id,score FROM user_score WHERE user_id=? AND tmdb_id IN (${ids.map(() => "?").join(",")}) AND score IS NOT NULL LIMIT ${ids.length * 2}`,
 		[user, ...ids],
 	)
-	return new Map(
-		rows
-			.filter(
-				(r) =>
-					r.score >= 1 && r.score <= 10 && canonicalTitleId(r.media_type, r.tmdb_id) === r.tmdb_id,
-			)
-			.map((r) => [r.media_type + "-" + r.tmdb_id, r.score]),
+	return rows.filter(
+		(r) =>
+			requested.has(r.media_type + "-" + r.tmdb_id) &&
+			r.score >= 1 &&
+			r.score <= 10 &&
+			canonicalTitleId(r.media_type, r.tmdb_id) === r.tmdb_id,
 	)
+}
+
+async function scoresFor(user: string, keys: string[]) {
+	const rows = await scoredRows(user, keys)
+	return new Map(rows.map((r) => [r.media_type + "-" + r.tmdb_id, r.score]))
 }
 
 export async function invitePage(owner: string, viewer?: string | null, after?: string) {
@@ -116,6 +121,7 @@ export async function invitePage(owner: string, viewer?: string | null, after?: 
 const turn = z
 	.object({
 		viewer: z.string().nullable(),
+		restore: z.literal(true).optional(),
 		keys: z.array(z.string().regex(keyPattern)).min(1).max(GUEST_RATING_LIMIT),
 	})
 	.strict()
@@ -128,9 +134,14 @@ export async function inviteScores(
 	if (!parsed.success || viewer === owner || parsed.data.viewer !== (viewer ?? null)) return null
 	const { keys } = parsed.data
 	if (new Set(keys).size !== keys.length) return null
+	if (parsed.data.restore) {
+		if (viewer) return null
+		const titles = await selectDeck(await scoredRows(owner, keys))
+		return { keys: titles.map((t) => t.key), data: titles.map(({ votes: _votes, ...t }) => t) }
+	}
 	const scores = await scoresFor(owner, keys)
 	if (keys.some((key) => !scores.has(key))) return null
-	return Object.fromEntries(keys.map((key) => [key, scores.get(key)!]))
+	return { keys, data: Object.fromEntries(scores) }
 }
 
 async function selectDeck(rows: Rating[]) {
