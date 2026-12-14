@@ -1,4 +1,5 @@
 import { json, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/node"
+import { useEffect, useRef } from "react"
 import { Link, useLoaderData } from "@remix-run/react"
 import { inviteQuestion, inviteMessage, inviteMatch, resultShare } from "~/domain/taste-invite"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
@@ -126,6 +127,20 @@ function Invitation({ handle, page, avatar, viewer }: Data) {
 	const signup = auth("sign-up")
 	const clicked = () =>
 		captureProductEvent("taste invite signup clicked", { rating_count: guestCount })
+	// Disabling the fieldset during a save drops keyboard focus. Return it to the
+	// next choice (or the save link), unless the visitor has moved on.
+	const controls = useRef<HTMLDivElement>(null)
+	const pendingFocus = useRef<Element | null>(null)
+	useEffect(() => {
+		if (busy || !pendingFocus.current) return
+		const origin = pendingFocus.current
+		pendingFocus.current = null
+		if (document.activeElement !== document.body && document.activeElement !== origin) return
+		const target = edit
+			? '[data-give="' + edit.yours + '"]'
+			: "[data-choice][aria-pressed=true], [data-start-save], [data-more], [data-edit]"
+		controls.current?.querySelector<HTMLElement>(target)?.focus()
+	}, [busy, edit, active, save])
 	if (closed)
 		return (
 			<p role="alert" className="text-center">
@@ -151,7 +166,13 @@ function Invitation({ handle, page, avatar, viewer }: Data) {
 					</div>
 				)}
 			</div>
-			<div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1">
+			<div
+				ref={controls}
+				onClickCapture={(event) => {
+					pendingFocus.current = event.detail === 0 ? document.activeElement : null
+				}}
+				className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1"
+			>
 				{save && !edit ? (
 					<div className="flex flex-col items-center gap-4 rounded-2xl bg-gray-900 p-4 text-center ring-1 ring-white/10 sm:gap-5 sm:p-6">
 						{rated.length > 0 && (
@@ -186,6 +207,7 @@ function Invitation({ handle, page, avatar, viewer }: Data) {
 										type="button"
 										disabled={busy}
 										key={t.key}
+										data-choice
 										aria-pressed={t.key === active.key}
 										className="rounded-lg opacity-75 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:ring-2 aria-pressed:ring-amber-400 aria-pressed:ring-offset-2 aria-pressed:ring-offset-black"
 										onClick={() => select(i)}
@@ -228,7 +250,7 @@ function Invitation({ handle, page, avatar, viewer }: Data) {
 					<SectionHeading>You’ve scored every title @{handle} has shared.</SectionHeading>
 				) : null}
 				{more && !stopped && !edit && (
-					<button type="button" disabled={busy} className={quiet} onClick={more}>
+					<button type="button" disabled={busy} className={quiet} data-more onClick={more}>
 						Load more titles
 					</button>
 				)}
@@ -273,6 +295,7 @@ function Invitation({ handle, page, avatar, viewer }: Data) {
 								<button
 									type="button"
 									disabled={busy}
+									data-edit
 									title={t.title}
 									aria-label={`Edit ${t.title}, scored ${t.yours}`}
 									aria-pressed={edit?.key === t.key}
