@@ -167,3 +167,16 @@ test("comparison links keep legacy both=1 working and preserve the filter across
 	})
 	assert.equal(second.tiers[0].titles[0].key, "movie-7033")
 })
+
+test("Scores sorts by last watch without publishing diary timestamps in any batch", () => {
+	const library = titles.filter((t) => t.score === 7).slice(0, SCORES_PAGE_SIZE + 1)
+	const latest = { ...library.pop()!, date: "2026-11-01T12:34:56Z" }
+	library.push(latest)
+	const unseen = { ...choice, compare: "unseen" } as const
+	const first = scoresPage(library, unseen, {}).tiers[0]
+	assert.equal(first.titles[0].key, latest.key)
+	const next = scoresPage(library, unseen, {}, { tier: 7, offset: first.next! }).tiers[0]
+	assert.equal(next.titles.length, 1)
+	for (const title of [...first.titles, ...next.titles]) assert.equal(title.date, null)
+	assert.equal(latest.date, "2026-11-01T12:34:56Z")
+})

@@ -89,7 +89,8 @@ export function scoresPage(
 				{
 					score,
 					total: titles.length,
-					titles: titles.slice(page.offset, end),
+					// Scores are public even when Seen is private. Only the server needs dates for sorting.
+					titles: titles.slice(page.offset, end).map((title) => ({ ...title, date: null })),
 					next: end < titles.length ? end : null,
 				},
 			]
