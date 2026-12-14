@@ -15,6 +15,11 @@ export function PosterMarksProvider({ children }: { children: ReactNode }) {
 	return <PosterData.Provider value={data}>{children}</PosterData.Provider>
 }
 
+/** Also keep recommendations in sync with scores from the poster controls. */
+export function usePosterScores() {
+	return useContext(PosterData)?.scores
+}
+
 export function useTitleMarks(mediaType: "movie" | "show", tmdbId: number): TitleMarks {
 	const data = useContext(PosterData)
 	const key = createMediaKey(mediaType, tmdbId)

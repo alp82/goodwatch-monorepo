@@ -10,7 +10,8 @@ import { FollowButton, FollowsYouTag } from "~/ui/community/FollowButton"
 import { MatchBasis } from "~/ui/profile/MatchBasis"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { matchColor } from "~/ui/profile/match"
-import { TasteMatches, MatchPoster } from "./TasteMatches"
+import { usePosterScores } from "~/ui/poster-card/marks"
+import { TasteMatches, MatchPoster, unratedPicks } from "./TasteMatches"
 import { SectionHeading } from "~/ui/heading"
 
 type Match = SimilarTasteData["matches"][number]
@@ -148,6 +149,7 @@ function Person({ match: m, onFollow }: { match: Match; onFollow?: () => void })
 }
 
 export function SimilarTasteCard({ match: m, onFollow }: { match: Match; onFollow?: () => void }) {
+	const [pick] = unratedPicks(m, usePosterScores())
 	return (
 		<article className="flex min-w-0 flex-col gap-4 rounded-2xl bg-white/[0.045] p-4 ring-1 ring-white/10 sm:p-5">
 			<Person match={m} onFollow={onFollow} />
@@ -174,11 +176,11 @@ export function SimilarTasteCard({ match: m, onFollow }: { match: Match; onFollo
 					</p>
 				</div>
 			)}
-			{m.picks[0] && (
+			{pick && (
 				<p className="mt-auto border-t border-white/10 pt-3 text-sm text-gray-300">
 					They love{" "}
-					<Link to={m.picks[0].href} className="font-semibold text-white hover:underline">
-						{m.picks[0].title}
+					<Link to={pick.href} className="font-semibold text-white hover:underline">
+						{pick.title}
 					</Link>
 					. You haven’t rated it.
 				</p>

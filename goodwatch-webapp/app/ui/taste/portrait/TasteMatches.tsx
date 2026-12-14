@@ -1,3 +1,5 @@
+import { createMediaKey } from "~/types/user-data"
+import { usePosterScores } from "~/ui/poster-card/marks"
 import { Link } from "@remix-run/react"
 import { useRef, useState } from "react"
 import { tastePath } from "~/domain/member-paths"
@@ -16,6 +18,10 @@ type Match = SimilarTasteData["matches"][number]
 type Title = Match["both"][number] & { score?: number }
 type Change = (handle: string, state: FollowState) => void
 type PersonProps = { person: Match; change: Change }
+
+export function unratedPicks(m: Match, scores: ReturnType<typeof usePosterScores>) {
+	return m.picks.filter((t) => scores?.[createMediaKey(t.mediaType, t.tmdbId)]?.score == null)
+}
 
 export function MatchPoster({ title: t, handle }: { title: Title; handle: string }) {
 	const score = t.score
@@ -120,7 +126,7 @@ function Twin({ person: p, change }: PersonProps) {
 				<div className="mt-5 flex flex-wrap items-end justify-between gap-5 sm:mt-16">
 					<div className="flex min-w-0 flex-1 items-end gap-4 sm:min-w-96 sm:gap-6">
 						<div className="w-32 shrink-0 sm:w-48">
-							<MatchPoster title={first} handle={p.handle} />
+							<MatchPoster key={first.href} title={first} handle={p.handle} />
 						</div>
 						<div className="min-w-0 space-y-2 pb-2">
 							<p className="text-xs font-bold tracking-wide text-teal-300 uppercase">
@@ -279,6 +285,7 @@ function Surprise({ rows, change }: GroupProps) {
 	const [filter, setFilter] = useState(filters[0])
 	const [index, setIndex] = useState(0)
 	const pool = rows.filter((m) => m.tier === tier && filter.test(m))
+	const selected = Math.min(index, pool.length - 1)
 	const groups = [...new Set(rows.map((m) => m.tier))]
 	return (
 		<section
@@ -329,14 +336,14 @@ function Surprise({ rows, change }: GroupProps) {
 					type="button"
 					className="rounded-full bg-white/10 px-4 py-3 text-sm font-bold hover:bg-white/20"
 					onClick={() =>
-						setIndex((index + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length)
+						setIndex((selected + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length)
 					}
 				>
 					Surprise me · {pool.length} members
 				</button>
 			)}
 			{pool.length ? (
-				<Preview person={pool[index]} change={change} />
+				<Preview person={pool[selected]} change={change} />
 			) : (
 				<p className="text-sm text-gray-300">Nobody matches this filter yet.</p>
 			)}
@@ -347,7 +354,12 @@ function Surprise({ rows, change }: GroupProps) {
 export function TasteMatches({ matches }: { matches: Match[] }) {
 	const [states, setStates] = useState<Map<string, FollowState>>(new Map())
 	const change: Change = (handle, state) => setStates((old) => new Map(old).set(handle, state))
-	const rows = matches.map((m) => ({ ...m, state: states.get(m.handle) ?? m.state }))
+	const scores = usePosterScores()
+	const rows = matches.map((m) => ({
+		...m,
+		picks: unratedPicks(m, scores),
+		state: states.get(m.handle) ?? m.state,
+	}))
 	const twins = rows.filter((m) => m.tier === "Taste twins")
 	const like = rows.filter((m) => m.tier === "Like-minded")
 	const other = rows.slice(twins.length + like.length)
