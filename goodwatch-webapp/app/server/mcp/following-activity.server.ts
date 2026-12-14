@@ -20,6 +20,8 @@ interface EventRow extends Subject {
 	kind: "rated" | "finished"
 	occurred_at: Date
 }
+// At most 300 events per call: hidden events can't turn one read into a walk of the whole window.
+const MAX_PAGES = 5
 const key = (row: Subject) => titleKey(row.media_type, row.tmdb_id)
 const scoreKey = (row: Subject) => row.user_id + ":" + key(row)
 
@@ -69,7 +71,7 @@ export async function readFollowingActivity(
 	const filter = titleId ? [type, canonicalTitleId(type, Number(id))] : []
 	const items = []
 	// A deleted score or hidden finish must not displace an older visible event.
-	for (let offset = 0; items.length < 30; offset += MAX_KEYS) {
+	for (let offset = 0; items.length < 30 && offset < MAX_PAGES * MAX_KEYS; offset += MAX_KEYS) {
 		const rows = await query<EventRow>(
 			`SELECT user_id, kind, occurred_at, media_type, tmdb_id FROM doc.member_event
 		WHERE user_id = ANY(?) AND kind IN ('rated', 'finished') AND occurred_at >= ? AND occurred_at <= ?

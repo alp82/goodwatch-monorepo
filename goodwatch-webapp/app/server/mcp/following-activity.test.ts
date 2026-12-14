@@ -156,3 +156,24 @@ test("Fill the newest 30 visible items even after a batch of deleted ratings", a
 	assert.equal(result.items[0].id, "movie:61")
 	assert.equal(result.items[29].id, "movie:90")
 })
+
+test("Paging stops after five event pages even when every event stays hidden", async () => {
+	const { db, read } = await setup()
+	db.rows.push([{ id: "person" }], [], [actor], [])
+	for (let p = 0; p < 10; p++)
+		db.rows.push(
+			Array.from({ length: 60 }, (_, i) => ({
+				...rated,
+				tmdb_id: p * 60 + i + 1,
+				occurred_at: new Date(now - (p * 60 + i) * 1000),
+			})),
+			[],
+		)
+	assert.equal((await read()).returned, 0)
+	const pages = db.reads.filter(([sql]: [string]) => /FROM doc\.member_event/.test(sql))
+	assert.equal(pages.length, 5)
+	assert.deepEqual(
+		pages.map(([, args]: [string, unknown[]]) => args.at(-1)),
+		[0, 60, 120, 180, 240],
+	)
+})
