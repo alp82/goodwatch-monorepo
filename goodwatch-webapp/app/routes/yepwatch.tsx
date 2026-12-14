@@ -65,7 +65,7 @@ export default function YepWatch() {
 						target="_blank"
 						rel="noreferrer"
 						variant="rect"
-						className="mt-4 inline-flex min-h-12 items-center px-5"
+						className="mt-4 inline-flex min-h-12 items-center px-5 hover:bg-amber-800!"
 					>
 						Open YepWatch in your browser
 					</PrimaryButton>
