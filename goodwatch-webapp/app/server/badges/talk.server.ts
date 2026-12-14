@@ -242,11 +242,11 @@ async function readTalkFacts(
 	// The member's episode comments that opened their episode's talk.
 	const episodeFirsts = new Set<string>()
 	for (const p of ownPosts.filter((p) => !p.parent && p.episode_tmdb_id)) {
-		const [row] = await query<{ first: Stamp }>(
-			`SELECT min(created_at) AS first FROM doc.talk_post WHERE episode_tmdb_id=? AND parent IS NULL AND ${SAID}`,
+		const [row] = await query<{ first_at: Stamp }>(
+			`SELECT min(created_at) AS first_at FROM doc.talk_post WHERE episode_tmdb_id=? AND parent IS NULL AND ${SAID}`,
 			[p.episode_tmdb_id!],
 		)
-		if (row && ms(row.first) === ms(p.created_at)) episodeFirsts.add("post:" + p.id)
+		if (row && ms(row.first_at) === ms(p.created_at)) episodeFirsts.add("post:" + p.id)
 	}
 
 	const claims = await query<{ media_type: string; tmdb_id: number }>(

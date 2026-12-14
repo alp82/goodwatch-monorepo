@@ -128,3 +128,25 @@ test("an absent activity claim table leaves existing conversation badges availab
 	assert.equal(facts?.posts[0].target, "review:ana:movie:10")
 	assert.deepEqual(facts?.activity, [])
 })
+
+test("episode firsts use a legal Crate alias so the member's activity reactions still count", async () => {
+	const { loadTalkFacts } = await loader(`
+ const target="activity:ana:rated:movie:10"
+ export const insertRows=async()=>{}
+ export const query=async(sql)=>{
+ if(sql.includes("FROM doc.badge_generation"))return [{launched_at:1}]
+ if(sql.includes("SELECT min(created_at)")){
+ const alias=sql.match(/ AS (\\w+) FROM /i)?.[1]
+ if(!alias || alias.toLowerCase()==="first")throw Error("ParsingException: FIRST is reserved")
+ return [{[alias]:2}]
+ }
+ if(sql.includes("FROM doc.talk_post WHERE user_id=?"))return [{id:"p",user_id:"ana",episode_tmdb_id:20,media_type:"show",tmdb_id:10,state:"live",created_at:2}]
+ if(sql.includes("FROM doc.talk_reaction"))return [{target,user_id:"me",created_at:3}]
+ if(sql.includes("FROM doc.badge_activity_reaction"))return [{target,reactor:"me",apart:true}]
+ return []
+ }
+ `)
+	const facts = await loadTalkFacts("ana", new Map(), () => false)
+	assert.deepEqual(facts?.activity, [{ reactor: "me", apart: true }])
+	assert.deepEqual(facts?.episodeFirsts, new Set(["post:p"]))
+})
