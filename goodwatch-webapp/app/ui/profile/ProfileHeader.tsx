@@ -5,13 +5,12 @@
 // under the site header (header/VisitorView.tsx).
 import { UserCircleIcon } from "@heroicons/react/24/outline"
 import { useLocation } from "@remix-run/react"
-import type { ReactNode } from "react"
 import { EDIT_PROFILE_PATH, type PathViewer } from "~/domain/member-paths"
 import { AUDIENCES, type Audience, type ProfileShell, canSee, seesPart } from "~/domain/profile"
 import type { HeaderMatch } from "~/server/profile/header.server"
 import { BUTTON_BOX, WRAP } from "~/ui/my-pages/style"
 import { TasteTabs } from "~/ui/navigation/AreaTabs"
-import { type TasteTabKey, tasteRow } from "~/ui/navigation/areas"
+import { type AreaTab, type TasteTabKey, tasteRow } from "~/ui/navigation/areas"
 import type { ShareTarget } from "./header/Controls"
 import { Frame, InlineHeader } from "./header/Layouts"
 import { VisitorBar, viewSwitchHref } from "./header/VisitorView"
@@ -123,7 +122,7 @@ export function ProfileChrome({
 	match = null,
 	pathname,
 	search,
-	notice = null,
+	news,
 }: {
 	shell: ProfileShell
 	/** The viewer type, from the owner's taste; shown when the viewer may see the taste. */
@@ -134,11 +133,8 @@ export function ProfileChrome({
 	match?: HeaderMatch | null
 	pathname: string
 	search: string
-	/**
-	 * The owner's one profile notice (badges, the Scores change): a small line in the header band, above the tab bar,
-	 * so nothing ever sits between the tab bar and a tab's own sub-tabs.
-	 */
-	notice?: ReactNode
+	/** Something new behind a tab: the Badges tab's New mark while the badge notice waits there. */
+	news?: Partial<Record<TasteTabKey, AreaTab["news"]>>
 }) {
 	const location = useLocation()
 	const owner = shell.viewer === "owner"
@@ -148,7 +144,7 @@ export function ProfileChrome({
 	const viewer: PathViewer = owner
 		? { kind: "member", handle: shell.handle }
 		: { kind: shell.viewer === "member" ? "member" : "guest", handle: null }
-	const row = tasteRow({
+	const plainRow = tasteRow({
 		pathname,
 		search,
 		viewer,
@@ -164,6 +160,14 @@ export function ProfileChrome({
 			return audience === "everyone" ? undefined : audience
 		},
 	})
+
+	const row = plainRow && {
+		...plainRow,
+		tabs: plainRow.tabs.map((tab) => {
+			const mark = news?.[tab.key as TasteTabKey]
+			return mark ? { ...tab, news: mark } : tab
+		}),
+	}
 
 	// The owner's way to view as a visitor: on the profile's pages only, never on Settings.
 	const controls = {
@@ -194,11 +198,6 @@ export function ProfileChrome({
 				match={shell.viewer === "member" ? match : null}
 				ring={asVisitor}
 			/>
-			{notice && (
-				<div className="bg-gray-950" data-profile-notice>
-					<div className={`${WRAP} pb-2`}>{notice}</div>
-				</div>
-			)}
 			{row && <TasteTabs row={row} />}
 		</>
 	)

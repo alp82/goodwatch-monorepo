@@ -13,6 +13,7 @@ import { badgeCardPath, stepLabel, stepWords } from "~/domain/badge-moment"
 import { loadBadges, seen } from "~/server/badges/page.server"
 import { fromThisSite } from "~/server/profile/request.server"
 import { Badges } from "~/ui/badges/Badges"
+import { BadgeNoticeCard } from "~/ui/badges/BadgeNotice"
 import { profileMeta } from "~/ui/profile/meta"
 export { pageHeaders as headers } from "~/utils/headers"
 const privatePage = { "Cache-Control": "private, no-store" }
@@ -74,6 +75,7 @@ export default function BadgePage() {
 			cards={cards}
 			owner={owner}
 			initial={open?.id}
+			intro={<BadgeNoticeCard />}
 			onOpen={(badge, step) => fetcher.submit({ badge, step: String(step) }, { method: "post" })}
 		/>
 	)

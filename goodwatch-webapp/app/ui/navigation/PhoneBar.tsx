@@ -178,6 +178,8 @@ function TitleBlock({ bar, title }: { bar: Bar; title: string }) {
 	const navigation = useNavigation()
 	const Icon = bar.icon
 	const menu = bar.siblings.length > 0
+	// Something new behind another page in the sheet (a tab's news): a sky dot on the chevron.
+	const elsewhere = navigation.phoneRow?.tabs.some((tab) => !tab.here && tab.news)
 	const inner = (
 		<>
 			{Icon && <Icon className="size-6 shrink-0 text-amber-300" aria-hidden />}
@@ -189,7 +191,18 @@ function TitleBlock({ bar, title }: { bar: Bar; title: string }) {
 				)}
 				<span className="flex min-w-0 items-center gap-1 text-xl font-black text-white">
 					<span className="truncate">{title}</span>
-					{menu && <ChevronDownIcon className="size-5 shrink-0 text-gray-400" aria-hidden />}
+					{menu && (
+						<span className="relative shrink-0">
+							<ChevronDownIcon className="size-5 text-gray-400" aria-hidden />
+							{elsewhere && (
+								<span
+									aria-hidden
+									data-sheet-news
+									className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-sky-400 ring-2 ring-gray-950"
+								/>
+							)}
+						</span>
+					)}
 				</span>
 			</span>
 		</>

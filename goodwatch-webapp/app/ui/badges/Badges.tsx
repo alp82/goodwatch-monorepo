@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useRef } from "react"
+import { Fragment, type ReactNode, useState, useEffect, useRef } from "react"
 import { amountWords, progress } from "~/domain/badge-progress"
 import { Link } from "@remix-run/react"
 import { families } from "~/domain/badge-families"
@@ -131,9 +131,12 @@ export function Badges({
 	owner,
 	initial,
 	onOpen,
+	intro,
 }: {
 	cards: Card[]
 	owner: boolean
+	/** A card above the badges (the owner's badge notice, when it waits on this tab). */
+	intro?: ReactNode
 	/** The badge to open first: a badge's own page (/u/:handle/badges/:badge). */
 	initial?: string
 	onOpen: (id: string, step: number) => void
@@ -157,6 +160,7 @@ export function Badges({
 				<PageTitle className="text-3xl tracking-tight sm:text-4xl">Badges</PageTitle>
 				{owner && total > 0 && <NewPill size="title">{total} new</NewPill>}
 			</header>
+			{intro}
 			<details className="my-5 max-w-2xl text-sm text-gray-300">
 				<summary className="cursor-pointer font-semibold text-teal-200">How badges count</summary>
 				<p className="mt-2 leading-relaxed">

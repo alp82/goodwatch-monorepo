@@ -17,7 +17,8 @@ import { profileCacheControl } from "~/server/profile/page.server"
 import { ProfileChrome, isVisitorView } from "~/ui/profile/ProfileHeader"
 import { withRequestTiming } from "~/utils/request-work"
 import { visitorBarStyle } from "~/ui/profile/header/VisitorView"
-import { BadgesNoticeStrip } from "~/ui/site-strip/BadgesStrip"
+import { badgeNoticeDue } from "~/domain/badge-notice"
+import { BadgeNoticeProvider, useBadgesTabNews } from "~/ui/badges/BadgeNotice"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
@@ -46,24 +47,41 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 export default function ProfileLayout() {
 	const { shell, identity, print, match } = useLoaderData<typeof loader>() as ProfileHeaderData
 	const { pathname, search } = useLocation()
-	const ownView = shell.viewer === "owner" && !isVisitorView(shell, pathname, search)
+	const asVisitor = isVisitorView(shell, pathname, search)
+	const due = badgeNoticeDue({ viewer: shell.viewer, asVisitor, seen: !!shell.badgeNoticeSeen })
 	// --visitor-bar-h: the sticky visitor bar's height while it shows, for the sticky rows under it.
 	return (
-		<div
-			className="min-h-screen overflow-x-clip text-white"
-			style={visitorBarStyle(isVisitorView(shell, pathname, search))}
-		>
-			<ProfileChrome
-				shell={shell}
-				identity={identity}
-				print={print}
-				match={match}
-				pathname={pathname}
-				search={search}
-				notice={ownView && !shell.badgeNoticeSeen ? <BadgesNoticeStrip /> : null}
-			/>
-			<Outlet />
+		<div className="min-h-screen overflow-x-clip text-white" style={visitorBarStyle(asVisitor)}>
+			{/* The badge notice waits on the Badges tab; the tab row's New mark goes with it. */}
+			<BadgeNoticeProvider due={due}>
+				<Chrome data={{ shell, identity, print, match }} pathname={pathname} search={search} />
+				<Outlet />
+			</BadgeNoticeProvider>
 		</div>
+	)
+}
+
+/** The profile's header and tabs; the Badges tab carries the badge notice's New mark while it waits. */
+function Chrome({
+	data: { shell, identity, print, match },
+	pathname,
+	search,
+}: {
+	data: Pick<ProfileHeaderData, "shell" | "identity" | "print" | "match">
+	pathname: string
+	search: string
+}) {
+	const badges = useBadgesTabNews()
+	return (
+		<ProfileChrome
+			shell={shell}
+			identity={identity}
+			print={print}
+			match={match}
+			pathname={pathname}
+			search={search}
+			news={badges ? { badges } : undefined}
+		/>
 	)
 }
 
