@@ -496,3 +496,15 @@ test("reaction changes are searchable before a quick switch, withdrawal or bell 
 	}
 	assert.equal(db.rows.length, 0)
 })
+
+test("daily upkeep refreshes then removes only picks older than the eight prior Berlin weeks", async () => {
+	const { db, pruneInbox } = await setup()
+	await pruneInbox(Date.parse("2027-01-10T23:30Z"))
+	assert.deepEqual(
+		db.writes.filter(([sql]: [string]) => sql.includes("user_weekly_pick")),
+		[
+			["REFRESH TABLE doc.user_weekly_pick", []],
+			["DELETE FROM doc.user_weekly_pick WHERE week < ?", ["2026-W47"]],
+		],
+	)
+})

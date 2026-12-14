@@ -82,6 +82,12 @@ export function weekWindow(week: string): WeekWindow | null {
 	}
 }
 
+/** Sent picks rotate out after eight full weeks. Anchor on Wednesday across clock changes. */
+export function previousPickWeeks(week: string) {
+	const wednesday = weekWindow(week)!.end
+	return Array.from({ length: 8 }, (_, i) => weekKey(wednesday - (i + 1) * 7 * DAY))
+}
+
 /** The next scheduled Wednesday, including today until the Berlin send hour. */
 export function nextSendWeek(now: number) {
 	const week = weekKey(now)

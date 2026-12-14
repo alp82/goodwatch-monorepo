@@ -1,4 +1,4 @@
-import { weekKey, weekWindow } from "../../domain/weekly-email.ts"
+import { previousPickWeeks } from "../../domain/weekly-email.ts"
 import type { Taste } from "../taste/index.server.ts"
 import type { ExplorerPool } from "../explorer/pool.server.ts"
 import { titleKey } from "../../utils/title-key.ts"
@@ -15,7 +15,6 @@ export interface WeeklyPick {
 	detail: string
 }
 
-const WEEKS = 8
 const SLOTS = 4
 
 export function pickHistory(
@@ -24,17 +23,14 @@ export function pickHistory(
 ) {
 	return {
 		async recent(userId: string, week: string) {
-			const wednesday = weekWindow(week)!.end
-			const weeks = Array.from({ length: WEEKS }, (_, i) =>
-				weekKey(wednesday - (i + 1) * 7 * 86400000),
-			)
+			const weeks = previousPickWeeks(week)
 			// A crash can leave a claim after SMTP acceptance. With no reliable list of
 			// delivered titles, keep the news but skip picks until that week ages out.
 			const where = `user_id = ? AND week IN (${weeks.map(() => "?").join(", ")})`
 			const args = [userId, ...weeks]
 			const [rows, uncertain] = await Promise.all([
 				select(
-					`SELECT title_key FROM doc.user_weekly_pick WHERE ${where} LIMIT ${SLOTS * WEEKS}`,
+					`SELECT title_key FROM doc.user_weekly_pick WHERE ${where} LIMIT ${SLOTS * weeks.length}`,
 					args,
 				),
 				select(

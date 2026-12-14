@@ -3,6 +3,7 @@
 // over it: an Inbox error is logged and swallowed. The member's switch for a kind doesn't stop writing, so turning it
 // back on shows the lines again.
 import { FOLLOW_REPEAT_DAYS, INBOX_KEEP_DAYS, type StoredKind, gatherId } from "~/domain/inbox"
+import { previousPickWeeks, weekKey } from "../../domain/weekly-email.ts"
 import { execute, query } from "~/utils/crate"
 import { resetInboxCount } from "./count-cache.server"
 
@@ -144,12 +145,16 @@ export async function deleteInbox(userId: string) {
 	await execute("DELETE FROM doc.user_weekly_email WHERE user_id = ?", [userId])
 }
 
-/** Lines are kept a year. */
+/** Keep lines for a year and picks for the current and previous eight ISO weeks. */
 export async function pruneInbox(now = Date.now()) {
 	await execute("REFRESH TABLE doc.user_inbox", [])
-	return execute("DELETE FROM doc.user_inbox WHERE updated_at < ?", [
+	const result = await execute("DELETE FROM doc.user_inbox WHERE updated_at < ?", [
 		new Date(now - INBOX_KEEP_DAYS * DAY),
 	])
+	const weeks = previousPickWeeks(weekKey(now))
+	await execute("REFRESH TABLE doc.user_weekly_pick", [])
+	await execute("DELETE FROM doc.user_weekly_pick WHERE week < ?", [weeks[weeks.length - 1]])
+	return result
 }
 
 /**
