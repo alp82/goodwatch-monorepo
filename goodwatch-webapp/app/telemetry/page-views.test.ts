@@ -24,10 +24,7 @@ test("a query or hash change on the same path is the same page", () => {
 	const same: [string, string][] = [
 		["/discover", "/discover?type=movie&withGenres=28"],
 		["/discover?type=movie", "/discover?type=show"],
-		[
-			"/person/138-quentin-tarantino",
-			"/person/138-quentin-tarantino?department=Directing",
-		],
+		["/person/138-quentin-tarantino", "/person/138-quentin-tarantino?department=Directing"],
 		["/movie/603-the-matrix", "/movie/603-the-matrix?tab=streaming&country=DE"],
 		["/movie/603-the-matrix", "/movie/603-the-matrix#cast"],
 		["/", "/?tv=picks&mood=cozy"],
@@ -35,11 +32,7 @@ test("a query or hash change on the same path is the same page", () => {
 		["/discover", "/discover"],
 	]
 	for (const [from, to] of same)
-		assert.equal(
-			isNewPage(ORIGIN + from, ORIGIN + to),
-			false,
-			`${from} -> ${to}`,
-		)
+		assert.equal(isNewPage(ORIGIN + from, ORIGIN + to), false, `${from} -> ${to}`)
 })
 
 test("an address that can't be read is never a new page", () => {
@@ -162,10 +155,7 @@ test("search text is redacted in the address and in the referrer", () => {
 		}),
 	)
 	assert.equal(sent.properties.$current_url, `${ORIGIN}/search?q=[redacted]`)
-	assert.equal(
-		sent.properties.$referrer,
-		`${ORIGIN}/discover?q=[redacted]&type=movie`,
-	)
+	assert.equal(sent.properties.$referrer, `${ORIGIN}/discover?q=[redacted]&type=movie`)
 	assert.equal(JSON.stringify(sent).includes("secret"), false)
 })
 
@@ -186,4 +176,20 @@ test("the queue keeps the order and drops the oldest beyond its limit", () => {
 		[2, 3],
 	)
 	assert.deepEqual(queue.drain(), [])
+})
+
+test("activity review navigation excludes the referring member but keeps the viewer", () => {
+	const title = ORIGIN + "/movie/10-dune"
+	const page = navigationPageviewProperties({
+		href: title + "#review-author-123-movie-10",
+		referrer: ORIGIN + "/show/11?query=words#review-other-show-11",
+		title: "Dune",
+		time: 1,
+		navigationType: "pushState",
+	})
+	const sent = redactSearchTelemetry({ ...page, user_id: "viewer" } as Record<string, unknown>)
+	assert.equal(sent.$current_url, title)
+	assert.equal(sent.$referrer, ORIGIN + "/show/11?query=[redacted]")
+	assert.equal(sent.user_id, "viewer")
+	assert.equal(redactSearchTelemetry(title + "#post-123"), title + "#post-123")
 })
