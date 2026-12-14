@@ -1709,6 +1709,20 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    # Activity reactions from tracking launch. Keep the first score-gap verdict, never the scores.
+    "badge_activity_reaction": {
+        "columns": {
+            "user_id": "TEXT NOT NULL",
+            "target": "TEXT NOT NULL",
+            "reactor": "TEXT NOT NULL",
+            "apart": "BOOLEAN NOT NULL",
+            "claimed_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
+        },
+        "primary_key": ["user_id", "target", "reactor"],
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     # Hide for me: a post one member chose not to see, undoable.
     "talk_hidden": {
         "columns": {
