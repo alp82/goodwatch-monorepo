@@ -6,7 +6,7 @@ import { tastePath } from "~/domain/member-paths"
 import type { FollowState } from "~/domain/community"
 import type { SimilarTasteData } from "~/server/community/similar-taste.server"
 import { FollowButton, FollowsYouTag } from "~/ui/community/FollowButton"
-import { SectionHeading, PageTitle } from "~/ui/heading"
+import { SectionHeading } from "~/ui/heading"
 import { ProfilePoster, TILE } from "~/ui/profile/parts"
 import { Pills } from "~/ui/profile/taste/parts"
 import { SELECTED_QUIET_CARD } from "~/ui/selection/selected"
@@ -141,17 +141,7 @@ function Twin({
 							<p className="text-xs font-bold tracking-wide text-balance text-teal-300 uppercase">
 								Their pick · Unrated by you
 							</p>
-							<PageTitle
-								as="p"
-								className="text-2xl leading-tight [overflow-wrap:anywhere] sm:text-5xl"
-							>
-								<Link to={first.href} className="relative hover:underline">
-									{first.title}
-								</Link>
-							</PageTitle>
-							<p className="text-sm text-gray-300">
-								{first.year && first.year + " · "}Rated {first.score}/10
-							</p>
+							<p className="text-sm text-gray-300">Rated {first.score}/10</p>
 						</div>
 					</div>
 					{rest.length > 0 && (

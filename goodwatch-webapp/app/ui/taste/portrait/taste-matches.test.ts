@@ -13,7 +13,8 @@ async function fixture() {
 		"~/ui/MovieTvCard": "export const MovieTvCard=()=>null",
 		"~/ui/poster-card/OwnerScore": "export const OwnerScore=()=>null",
 		"~/ui/poster-card/marks": "export const scores={},usePosterScores=()=>scores",
-		"~/ui/profile/parts": 'export const ProfilePoster=()=>null,TILE=""',
+		"~/ui/profile/parts":
+			'export const ProfilePoster=({title})=><a href={title.href}>{title.title} {title.year}</a>,TILE=""',
 		"~/ui/profile/taste/parts": "export const Pills=()=>null",
 		"~/ui/profile/match": "export const matchColor=()=>null",
 		"~/telemetry/product-analytics": "export const captureProductEvent=()=>{}",
@@ -66,7 +67,14 @@ const match = {
 	gap: 0.89,
 	both: [],
 	picks: [
-		{ mediaType: "movie", tmdbId: 42, title: "Arrival", href: "/movie/42-arrival", score: 10 },
+		{
+			mediaType: "movie",
+			tmdbId: 42,
+			title: "Arrival",
+			year: 2016,
+			href: "/movie/42-arrival",
+			score: 10,
+		},
 	],
 }
 test("a poster score updates unrated picks on Taste and Find without confusing movie and show IDs", async () => {
@@ -104,4 +112,13 @@ test("every twin has a whole-row selection button separate from profile and titl
 		assert.ok(html.includes('href="/u/' + handle + '"'))
 	}
 	assert.match(html, /href="\/movie\/42-arrival"/)
+})
+
+test("the linked hero poster alone supplies the title and year", async () => {
+	const { TasteMatches } = await fixture()
+	const html = renderToStaticMarkup(createElement(TasteMatches, { matches: [match] }))
+	assert.match(html, /<a href="\/movie\/42-arrival">Arrival 2016<\/a>/)
+	assert.equal(html.match(/Arrival/g)?.length, 1)
+	assert.equal(html.match(/2016/g)?.length, 1)
+	assert.match(html, /Their pick · Unrated by you/)
 })
