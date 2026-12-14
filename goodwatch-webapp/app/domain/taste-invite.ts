@@ -27,3 +27,11 @@ export function firstLook(theirs: number[], yours: number[]) {
 	const similarity = agreement(theirs.map((n, i) => [n, yours[i]])) ?? 0
 	return { tier: matchTier(100 * similarity), close: gaps.filter((gap) => gap <= 1).length }
 }
+
+export const inviteQuestion = "How similar is our taste?"
+export const inviteMessage = (handle: string) =>
+	`@${handle} wants to know how similar your taste is. Score five titles to find out.`
+export const inviteShare = (handle: string) => ({
+	title: inviteQuestion,
+	text: inviteMessage(handle),
+})

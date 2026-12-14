@@ -1,3 +1,4 @@
+import { inviteQuestion } from "~/domain/taste-invite"
 import type { LoaderFunctionArgs } from "@remix-run/node"
 import { inviteOwner, inviteTitles } from "~/server/profile/taste-invite.server"
 import { Brand, Frame, AMBER } from "~/ui/og-image/parts"
@@ -9,7 +10,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 	const { owner, handle } = await inviteOwner(request, params.handle ?? "")
 	const five = (await inviteTitles(owner)).slice(0, 5)
 	const redis = getRedisCluster()
-	const key = "taste-invite:v1:" + handle + ":" + five.map((t) => t.key).join(":")
+	const key = "taste-invite:v2:" + handle + ":" + five.map((t) => t.key).join(":")
 	let image = await redis?.getBuffer(key).catch(() => null)
 	if (!image) {
 		const { renderOgCard, toDataUri } = await import("~/server/og-image/render.server")
@@ -31,8 +32,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 					>
 						<Brand size={48} />@{handle}
 					</div>
-					<div style={{ display: "flex", fontSize: 86, fontWeight: 900, marginTop: 16 }}>
-						Are we Taste twins?
+					<div style={{ display: "flex", fontSize: 80, fontWeight: 900, marginTop: 16 }}>
+						{inviteQuestion}
 					</div>
 					<div style={{ display: "flex", gap: 14, marginTop: 16 }}>
 						{posters.map((src, i) =>

@@ -1,3 +1,4 @@
+import { inviteShare } from "~/domain/taste-invite"
 import { sharedLink } from "~/utils/shared-link"
 // The profile header's controls, one compact cluster: Share, View as visitor and Edit profile. Share opens a small
 // menu that offers the whole profile and, on a tab or a list, the page you're on: each with its link and its card
@@ -161,10 +162,14 @@ function ShareMenu({ handle, targets }: { handle: string; targets: ShareTarget[]
 	const shareOut = async (target: ShareTarget) => {
 		try {
 			await navigator.share({
-				title:
-					target.path === `/u/${handle}`
-						? `@${handle} on GoodWatch`
-						: `@${handle}'s ${target.name.replace(/ tab$/, "")} on GoodWatch`,
+				...(target.path === `/u/${handle}/taste/invite`
+					? inviteShare(handle)
+					: {
+							title:
+								target.path === `/u/${handle}`
+									? `@${handle} on GoodWatch`
+									: `@${handle}'s ${target.name.replace(/ tab$/, "")} on GoodWatch`,
+						}),
 				url: await sharedLink(`https://goodwatch.app${target.path}`),
 			})
 		} catch {

@@ -1,7 +1,7 @@
 import { json, redirect, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/node"
 import { Link, useLoaderData } from "@remix-run/react"
 import { useState } from "react"
-import { swapTitle } from "~/domain/taste-invite"
+import { inviteQuestion, inviteMessage, swapTitle } from "~/domain/taste-invite"
 import { MIN_LIKED, LIKED_FROM } from "~/domain/taste-rules"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { inviteCards, inviteOwner, inviteTitles } from "~/server/profile/taste-invite.server"
@@ -37,12 +37,12 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
 	if (!data) return [{ name: "robots", content: "noindex, nofollow" }]
 	const url = `https://goodwatch.app/u/${data.handle}/taste/invite`
-	const title = "Are we Taste twins?"
+	const title = inviteQuestion
 	return buildMeta({
 		robots: "noindex, follow",
 		pageMeta: {
 			title,
-			description: `Score five titles to compare with @${data.handle} on GoodWatch.`,
+			description: inviteMessage(data.handle),
 			url,
 			image: "",
 			alt: title,
@@ -102,7 +102,6 @@ function Invitation({
 			setBusy(false)
 		}
 	}
-	const question = "Are we Taste twins?"
 	return (
 		<div className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-6 text-white sm:py-10 md:grid-cols-[2fr_3fr] md:gap-10">
 			<div>
@@ -127,7 +126,7 @@ function Invitation({
 								<span className="text-amber-300">{preview.tier}</span>
 							</>
 						) : (
-							question
+							inviteQuestion
 						)}
 					</PageTitle>
 					<div className="flex -space-x-2">

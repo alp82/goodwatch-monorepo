@@ -1,3 +1,4 @@
+import { inviteShare } from "~/domain/taste-invite"
 import { sharedLink } from "~/utils/shared-link"
 // Pieces every profile page shares: buttons, the member's score chip, posters from TMDB paths, the score spread,
 // the notice for a hidden part, and the "You" tag a signed-in visitor sees on
@@ -175,7 +176,12 @@ export function ShareButton({
 		const url = await sharedLink(`https://goodwatch.app/u/${handle}${path}`)
 		try {
 			if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
-				await navigator.share({ title: `@${handle} on GoodWatch`, url })
+				await navigator.share({
+					...(path === "/taste/invite"
+						? inviteShare(handle)
+						: { title: `@${handle} on GoodWatch` }),
+					url,
+				})
 				return
 			}
 			await navigator.clipboard.writeText(url)

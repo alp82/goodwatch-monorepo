@@ -108,3 +108,12 @@ test("signup transfers the final five even with a full browser, leaving unrelate
 		{ id: latest.id, accountId: "later", changes: [selected[0]] },
 	])
 })
+
+test("the invite asks about similarity without promising a tier", async () => {
+	const { inviteQuestion, inviteMessage } = await import("./taste-invite.ts")
+	assert.equal(inviteQuestion, "How similar is our taste?")
+	assert.equal(
+		inviteMessage("alice"),
+		"@alice wants to know how similar your taste is. Score five titles to find out.",
+	)
+})
