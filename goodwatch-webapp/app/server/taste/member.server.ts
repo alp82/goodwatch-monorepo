@@ -13,7 +13,7 @@
 //
 // TASTE_REDIS_URL points the store at a single Redis (for development and scripts); without it, it uses the webapp's
 // Redis cluster. Without a Redis connection, a member's taste is built on every read and not stored.
-import Redis from "ioredis"
+import Redis, { Command, type Cluster } from "ioredis"
 import { resetSimilarTaste } from "~/server/community/similar-taste-cache.server"
 import { markPersonalOrderChanged } from "../personal-order/rebuild.server.ts"
 import { clearTastePortrait } from "~/server/taste-portrait/cache.server"
@@ -46,7 +46,7 @@ interface TasteRedis {
 
 let singleRedis: Redis | undefined
 
-async function tasteRedis(): Promise<TasteRedis | null> {
+async function tasteRedis(): Promise<Redis | Cluster | null> {
 	const url = process.env.TASTE_REDIS_URL
 	if (url) {
 		singleRedis ??= new Redis(url, { maxRetriesPerRequest: 1 })
@@ -187,6 +187,46 @@ export async function readStoredTaste(
 		console.error("Taste: reading a stored taste failed:", error)
 		return null
 	}
+}
+
+// A cluster pipeline must stay on one shard. Keep input order even when some vectors
+// have expired or a shard is unavailable, so no member inherits another member's taste.
+export async function readStoredTastes(ids: string[]) {
+	const result = ids.map((): Awaited<ReturnType<typeof readStoredTaste>> => null)
+	if (!ids.length) return result
+	const redis = await tasteRedis()
+	if (!redis) return result
+	const groups = new Map<string, number[]>()
+	ids.forEach((id, index) => {
+		const owner =
+			redis instanceof Redis.Cluster
+				? redis.slots[new Command("get", [tasteKey(id)]).getSlot()]?.[0]
+				: "single"
+		if (!owner) return
+		const group = groups.get(owner) ?? []
+		group.push(index)
+		groups.set(owner, group)
+	})
+	await Promise.all(
+		[...groups.values()].map(async (indices) => {
+			for (let i = 0; i < indices.length; i += 200) {
+				const batch = indices.slice(i, i + 200)
+				const pipeline = redis.pipeline()
+				for (const index of batch) pipeline.getBuffer(tasteKey(ids[index]))
+				try {
+					const rows = await pipeline.exec()
+					rows?.forEach(([error, buffer], j) => {
+						const taste = !error && Buffer.isBuffer(buffer) ? decodeTaste(buffer) : null
+						if (taste?.vector) result[batch[j]] = { vector: taste.vector, liked: taste.liked }
+					})
+				} catch (error) {
+					console.error("Taste: reading a batch failed:", error)
+					return
+				}
+			}
+		}),
+	)
+	return result
 }
 
 /**

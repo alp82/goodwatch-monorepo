@@ -31,7 +31,7 @@ async function fixture() {
 			'import {db} from "~/utils/crate";export const hiddenFrom=async()=>new Set(db.hidden)',
 		"./follow.server":
 			'export const followingIds=async()=>new Set(),followerIds=async()=>new Set(["better"])',
-		"~/server/taste/member.server": `import {db} from "~/utils/crate";export const loadMemberTaste=async()=>({vector:[1,0],liked:db.liked??5,percentile:keys=>keys.map((_,i)=>i),reasons:()=>["wit"]}),readStoredTaste=async id=>({vector:[1,0],liked:id==="thin"?4:5})`,
+		"~/server/taste/member.server": `import {db} from "~/utils/crate";export const loadMemberTaste=async()=>({vector:[1,0],liked:db.liked??5,percentile:keys=>keys.map((_,i)=>i),reasons:()=>["wit"]}),readStoredTastes=async ids=>{db.batches=(db.batches??0)+1;return ids.map(id=>({vector:[1,0],liked:id==="thin"?4:5}))}`,
 		"~/server/taste/member-match.server": "export const rankTables=async()=>null",
 		"~/server/taste-portrait/display.server":
 			"export const titleDisplays=async keys=>new Map([...keys].map(key=>[key,{title:String(key),poster:null}]))",
@@ -161,6 +161,7 @@ test("MCP returns the first twenty in web order", async () => {
 	db.profiles = Array.from({ length: 25 }, (_, i) => "member_" + i)
 	const web = await getSimilarTaste("viewer")
 	const result = await readSimilarTaste("viewer", "https://goodwatch.app")
+	assert.equal(db.batches, 1)
 	assert.equal(result.items.length, 20)
 	assert.deepEqual(
 		result.items.map((r: { handle: string }) => r.handle),

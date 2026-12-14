@@ -9,7 +9,7 @@ import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { label } from "~/server/taste-portrait/words.server"
 import { pairMatch } from "~/server/taste/member-match-formula"
 import { rankTables } from "~/server/taste/member-match.server"
-import { loadMemberTaste, readStoredTaste } from "~/server/taste/member.server"
+import { loadMemberTaste, readStoredTastes } from "~/server/taste/member.server"
 import type { Taste } from "~/server/taste/taste.server"
 import type { MediaType } from "~/types/user-data"
 import { cached } from "~/utils/cache"
@@ -116,7 +116,7 @@ async function compute(userId: string, viewer: Taste) {
 			`SELECT user_id,media_type,tmdb_id,score FROM doc.user_score WHERE user_id IN (${wanted.map(() => "?").join(",")}) AND score>0 LIMIT 1000000`,
 			wanted,
 		),
-		Promise.all(candidates.map((id) => readStoredTaste(id))),
+		readStoredTastes(candidates),
 		rankTables(),
 	])
 	const scores = new Map(wanted.map((id) => [id, new Map<number, number>()]))
