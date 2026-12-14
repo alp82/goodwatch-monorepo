@@ -36,10 +36,13 @@ export function NewPill({
 	)
 }
 
-/** A secondary notice inside a page: contained to the content width, a quiet panel with no gradient. */
-const QUIET_OUTER = "mx-auto max-w-7xl px-4 pt-4"
+/**
+ * A secondary notice: one small line with no panel of its own. It sits in its slot's width (the profile header's
+ * notice row, ProfileChrome), never between a tab bar and its sub-tabs. Its buttons shrink to the line's size.
+ */
+const QUIET_OUTER = ""
 const QUIET_INNER =
-	"flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-white/10 bg-white/4 py-2 pr-2 pl-4 sm:flex-nowrap"
+	"flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 sm:flex-nowrap [&_a]:min-h-7 [&_a]:px-2.5 [&_a]:text-xs [&_button]:min-h-7 [&_button]:px-3 [&_button]:text-xs"
 /** The quiet notice's main action: an amber outline, since the view's one amber fill may be a site strip above it. */
 export const QUIET_BUTTON = primaryButtonClass(
 	"outline",
@@ -49,7 +52,7 @@ export const QUIET_BUTTON = primaryButtonClass(
 /**
  * A strip with its own buttons. `title` is the bold lead-in, `children` the rest of the sentence. `className` places
  * it (strips outside `<main>` need `mt-16 -mb-16` to sit under the fixed header). `tone="quiet"` is the secondary
- * notice inside a page (the badge notice on a profile): content width, no gradient, one short line.
+ * notice in a profile's header (badges, scores): one small line, no panel, no gradient.
  */
 export function SiteStrip({
 	label,
@@ -79,8 +82,11 @@ export function SiteStrip({
 		>
 			<div className={quiet ? QUIET_INNER : `${STRIP_INNER} flex-wrap sm:flex-nowrap`}>
 				{lead}
-				<p className="min-w-0 flex-1 basis-56 text-sm leading-snug">
-					<b>{title}</b> {children && <span className="text-white/75">{children}</span>}
+				<p
+					className={`min-w-0 flex-1 basis-56 ${quiet ? "text-xs text-gray-400" : "text-sm leading-snug"}`}
+				>
+					<b className={quiet ? "font-semibold text-gray-200" : undefined}>{title}</b>{" "}
+					{children && <span className={quiet ? undefined : "text-white/75"}>{children}</span>}
 				</p>
 				{actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
 			</div>

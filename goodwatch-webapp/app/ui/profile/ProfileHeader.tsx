@@ -5,6 +5,7 @@
 // under the site header (header/VisitorView.tsx).
 import { UserCircleIcon } from "@heroicons/react/24/outline"
 import { useLocation } from "@remix-run/react"
+import type { ReactNode } from "react"
 import { EDIT_PROFILE_PATH, type PathViewer } from "~/domain/member-paths"
 import { AUDIENCES, type Audience, type ProfileShell, canSee, seesPart } from "~/domain/profile"
 import type { HeaderMatch } from "~/server/profile/header.server"
@@ -122,6 +123,7 @@ export function ProfileChrome({
 	match = null,
 	pathname,
 	search,
+	notice = null,
 }: {
 	shell: ProfileShell
 	/** The viewer type, from the owner's taste; shown when the viewer may see the taste. */
@@ -132,6 +134,11 @@ export function ProfileChrome({
 	match?: HeaderMatch | null
 	pathname: string
 	search: string
+	/**
+	 * The owner's one profile notice (badges, the Scores change): a small line in the header band, above the tab bar,
+	 * so nothing ever sits between the tab bar and a tab's own sub-tabs.
+	 */
+	notice?: ReactNode
 }) {
 	const location = useLocation()
 	const owner = shell.viewer === "owner"
@@ -187,6 +194,11 @@ export function ProfileChrome({
 				match={shell.viewer === "member" ? match : null}
 				ring={asVisitor}
 			/>
+			{notice && (
+				<div className="bg-gray-950" data-profile-notice>
+					<div className={`${WRAP} pb-2`}>{notice}</div>
+				</div>
+			)}
 			{row && <TasteTabs row={row} />}
 		</>
 	)

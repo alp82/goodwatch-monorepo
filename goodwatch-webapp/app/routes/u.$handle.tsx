@@ -60,8 +60,8 @@ export default function ProfileLayout() {
 				match={match}
 				pathname={pathname}
 				search={search}
+				notice={ownView && !shell.badgeNoticeSeen ? <BadgesNoticeStrip /> : null}
 			/>
-			{ownView && !shell.badgeNoticeSeen && <BadgesNoticeStrip />}
 			<Outlet />
 		</div>
 	)
