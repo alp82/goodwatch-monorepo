@@ -1,3 +1,4 @@
+import { useAuthHref } from "~/utils/auth-href"
 import { Link } from "@remix-run/react"
 import { tastePath, COMMUNITY_PATHS } from "~/domain/member-paths"
 import type { ActivityPage } from "~/server/community/activity.server"
@@ -64,6 +65,7 @@ export function Suggestions({
 	guest: boolean
 	onFollow: () => void
 }) {
+	const authHref = useAuthHref()
 	const matches =
 		similar?.matches.filter((m) => m.state === "none" || m.state === "followsYou").slice(0, 5) ?? []
 	const publicActors = [...new Map(page.rows.map((r) => [r.handle, r])).values()].slice(0, 5)
@@ -90,15 +92,24 @@ export function Suggestions({
 								)}
 							</span>
 						</Link>
-						<FollowButton
-							guest={guest}
-							handle={m.handle}
-							state={"state" in m ? m.state : "none"}
-							size="sm"
-							onChange={(_, count) => {
-								if (count !== undefined) onFollow()
-							}}
-						/>
+						{guest ? (
+							<Link
+								to={authHref("sign-in")}
+								aria-label={`Follow @${m.handle}`}
+								className="flex h-8 shrink-0 items-center rounded-full px-3 text-sm font-bold text-amber-300 ring-1 ring-amber-400/55 ring-inset hover:bg-amber-400/12"
+							>
+								Follow
+							</Link>
+						) : (
+							<FollowButton
+								handle={m.handle}
+								state={"state" in m ? m.state : "none"}
+								size="sm"
+								onChange={(_, count) => {
+									if (count !== undefined) onFollow()
+								}}
+							/>
+						)}
 					</div>
 				))}
 				{!guest && !matches.length && (
