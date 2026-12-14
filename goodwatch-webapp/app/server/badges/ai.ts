@@ -24,6 +24,7 @@ export function appKey(client: {
 const key = (r: Change) => r.type + ":" + r.id
 // A short batch counts like a single write (a run of 60+ a minute is quiet and never reaches these counts).
 const AI_SOURCES = ["mcp", "mcp_batch"]
+export const isAiRating = (r: Change) => AI_SOURCES.includes(r.source) && !r.part && !!r.score
 const WEB_SCORE_SOURCES = [
 	"title",
 	"web",
@@ -106,7 +107,7 @@ export function aiCounts(
 	const both = watched.filter((w) =>
 		scored.some((s) => key(w) === key(s) && w.selection?.entity === s.selection?.entity),
 	)
-	const scores = rows.filter((r) => AI_SOURCES.includes(r.source) && !r.part && r.score)
+	const scores = rows.filter(isAiRating)
 	const count = (have: number) => ({ have, titles: [] })
 	return {
 		"apps-one-goodwatch": count(

@@ -7,8 +7,7 @@ import {
 	weekKey,
 	weekWindow,
 	weeklyContent,
-	weeklyPreheader,
-	weeklySubject,
+	weeklyHeadline,
 } from "./weekly-email.ts"
 
 const face = (handle: string) => ({ handle, avatar: { url: null, color: "amber" as const } })
@@ -132,85 +131,163 @@ test("lines sort into the email's parts, followers gathered across days, newest 
 		["badge", "badge-launch"],
 	)
 	assert.equal(c.memberLines, 6)
-	assert.equal(weeklySubject(c), "ana replied to your comment, and Wildwood is on Netflix now")
-	assert.equal(
-		weeklyPreheader(c),
-		"3 new followers, 2 replies, 6 reactions, 1 badge step and 1 Wishlist title landed.",
-	)
-})
-
-test("the subject puts the most personal line first, then what landed", () => {
-	const arrival = line({
-		kind: "available",
-		at: inWeek,
-		title: { name: "Wildwood", poster: null },
-		service: "Netflix",
+	assert.deepEqual(weeklyHeadline(c), {
+		subject: "GoodWatch Weekly · New on Netflix",
+		preheader: "Wildwood is ready to watch from your Wishlist.",
 	})
-	const one = (l: InboxLineView, ...more: InboxLineView[]) =>
-		weeklySubject(
-			weeklyContent([l, ...more], window) as NonNullable<ReturnType<typeof weeklyContent>>,
-		)
-	assert.equal(
-		one(line({ kind: "follow", at: inWeek, handles: ["ana"] }), arrival),
-		"ana followed you, and Wildwood is on Netflix now",
+})
+
+const title = (name: string) => ({ name, poster: null })
+const arrival = line({ kind: "available", at: inWeek, title: title("Dune"), service: "Max" })
+const reply = line({
+	kind: "reply",
+	at: inWeek,
+	handles: ["Sam"],
+	about: "your review of",
+	title: title("Heat"),
+	quote: "do not expose",
+	covered: "Spoiler",
+})
+const follow = line({ kind: "follow", at: inWeek + 1, handles: ["Mia"] })
+const reaction = line({
+	kind: "reaction",
+	at: inWeek,
+	handles: ["Jo"],
+	about: "your review of",
+	title: title("Arrival"),
+	reactions: [["❤️", 1]],
+})
+const badge = line({
+	kind: "badge",
+	at: inWeek,
+	badge: { id: "apps-in-conversation", index: 4, label: "In conversation: 1 title" },
+})
+const launch = line({ kind: "badge-launch", at: inWeek + 1 })
+function headline(lines: InboxLineView[], options: Parameters<typeof weeklyHeadline>[1] = {}) {
+	const c = weeklyContent(lines, window)
+	assert.ok(c)
+	const result = weeklyHeadline(c, options)
+	assert.ok(result.subject.length <= 40)
+	assert.doesNotMatch(
+		result.subject + result.preheader,
+		/do not expose|Spoiler|In conversation|1 title|AI connected|[\r\n]/,
 	)
-	assert.equal(
-		one(line({ kind: "follow", at: inWeek, handles: ["ana", "ben", "cy"] })),
-		"ana and 2 others followed you",
-	)
-	assert.equal(
-		one(
-			line({
-				kind: "reaction",
-				at: inWeek,
-				handles: ["ana"],
-				about: "your review of",
-				reactions: [["🔥", 1]],
-			}),
-		),
-		"ana reacted to your review",
-	)
-	assert.equal(
-		one(line({ kind: "list-comment", at: inWeek, handles: ["ana"], about: "your share list" })),
-		"ana commented on your share list",
-	)
-	assert.equal(one(arrival), "Wildwood is on Netflix now")
-	assert.equal(
-		one(
+	return result
+}
+test("a playable Wishlist title wins, even before a newer reply, with long names in the preview", () => {
+	assert.deepEqual(headline([reply, { ...arrival, at: inWeek - 1 }, follow]), {
+		subject: "GoodWatch Weekly · Dune is on Max",
+		preheader: "It’s on your Wishlist. Sam also replied to your review of Heat.",
+	})
+	assert.deepEqual(
+		headline([
 			arrival,
-			line({
-				kind: "available",
-				at: inWeek - 1,
-				title: { name: "Dune", poster: null },
-				service: "Max",
-			}),
-		),
-		"Wildwood and 1 more Wishlist title landed on your services",
+			{
+				...arrival,
+				at: inWeek + 1,
+				title: title("Everything Everywhere All at Once"),
+				service: "Netflix",
+			},
+		]),
+		{
+			subject: "GoodWatch Weekly · New on Netflix",
+			preheader: "Everything Everywhere All at Once is ready to watch from your Wishlist.",
+		},
 	)
 	assert.equal(
-		one(
-			line({ kind: "badge", at: inWeek, badge: { index: 2, label: "Took a chance: 25 titles" } }),
-		),
-		"You reached Took a chance: 25 titles",
+		headline([{ ...arrival, service: "your services" }, reply]).subject,
+		"GoodWatch Weekly · A reply on Heat",
+	)
+	assert.equal(
+		headline([
+			{ ...arrival, service: "A very long streaming service", title: title("Dune\r\nTwo") },
+		]).subject,
+		"GoodWatch Weekly · From your Wishlist",
+	)
+})
+test("the newest reply or list comment leads over follows, then reactions", () => {
+	assert.deepEqual(headline([reply, follow, reaction, badge]), {
+		subject: "GoodWatch Weekly · A reply on Heat",
+		preheader: "Sam replied to your review. Mia also followed you.",
+	})
+	assert.deepEqual(
+		headline([reply, { ...reply, at: inWeek + 1, kind: "list-comment", detail: "do not expose" }]),
+		{
+			subject: "GoodWatch Weekly · A list comment",
+			preheader: "Sam commented on your share list.",
+		},
+	)
+	assert.deepEqual(headline([follow, reaction]), {
+		subject: "GoodWatch Weekly · Mia followed you",
+		preheader: "See Mia’s profile in your Inbox.",
+	})
+	assert.deepEqual(headline([{ ...follow, handles: ["Mia", "Jo"] }]), {
+		subject: "GoodWatch Weekly · New followers",
+		preheader: "Mia and Jo followed you. See their profiles in your Inbox.",
+	})
+	assert.equal(
+		headline([{ ...follow, handles: ["a_long_member_handle"] }]).subject,
+		"GoodWatch Weekly · New follower",
+	)
+	assert.deepEqual(headline([reaction, badge]), {
+		subject: "GoodWatch Weekly · A heart on Arrival",
+		preheader: "Jo left a heart on your review of Arrival.",
+	})
+	assert.equal(
+		headline([
+			{
+				...reaction,
+				reactions: [
+					["🔥", 1],
+					["❤️", 1],
+				],
+			},
+		]).subject,
+		"GoodWatch Weekly · New reaction",
+	)
+})
+test("earned badges lead over picks, use verified facts only and never copy labels or counts", () => {
+	const other = {
+		...badge,
+		at: inWeek - 1,
+		badge: { id: "apps-ai-connected", index: 3, label: "AI connected" },
+	}
+	assert.deepEqual(
+		headline([launch, badge, other], {
+			aiRating: "show",
+			pick: { title: "Past Lives", service: "Max" },
+		}),
+		{ subject: "GoodWatch Weekly · New badges", preheader: "You rated a show through an AI app." },
+	)
+	assert.deepEqual(headline([badge]), {
+		subject: "GoodWatch Weekly · New badge",
+		preheader: "You earned a badge for rating through an AI app.",
+	})
+	assert.equal(
+		headline([{ ...badge, badge: { index: 1, label: "Unknown: 1 title" } }]).preheader,
+		"See which badge you earned this week.",
+	)
+	assert.equal(headline([launch]).subject, "GoodWatch Weekly · Meet your badges")
+})
+test("a quiet launch week can feature a real pick without inventing a reason", () => {
+	assert.deepEqual(headline([launch], { pick: { title: "Past Lives", service: "Max" } }), {
+		subject: "GoodWatch Weekly · Try Past Lives",
+		preheader: "A pick for your taste, streaming on Max.",
+	})
+	assert.deepEqual(
+		headline([launch], { pick: { title: "Everything Everywhere All at Once", service: null } }),
+		{
+			subject: "GoodWatch Weekly · A pick for you",
+			preheader: "Try Everything Everywhere All at Once.",
+		},
 	)
 })
 
-test("a week with only arrivals says so in the preheader", () => {
-	const c = weeklyContent(
-		[
-			line({
-				kind: "available",
-				at: inWeek,
-				title: { name: "Wildwood", poster: null },
-				service: "Netflix",
-			}),
-		],
-		window,
-	)
-	assert.ok(c)
-	assert.equal(c.memberLines, 0)
-	assert.equal(
-		weeklyPreheader(c),
-		"A quiet week among members, but something you wanted landed on your services.",
-	)
+test("tracked shows that land aren't described as Wishlist titles", () => {
+	const tracked = { ...arrival, onWishlist: false }
+	assert.equal(headline([tracked, reply]).subject, "GoodWatch Weekly · A reply on Heat")
+	assert.deepEqual(headline([tracked]), {
+		subject: "GoodWatch Weekly · Now streaming",
+		preheader: "Dune is now on Max.",
+	})
 })

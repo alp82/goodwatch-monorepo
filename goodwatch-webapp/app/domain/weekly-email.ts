@@ -160,61 +160,140 @@ export function weeklyContent(
 	}
 }
 
-/** The first handle of a line and how many more: "ana", "ana and 2 others". */
-function who(handles: readonly string[]) {
-	const [first] = handles
-	return handles.length > 1
-		? `${first} and ${handles.length - 1} ${handles.length === 2 ? "other" : "others"}`
-		: first
-}
-
-/** "your review of" → "your review"; "your share list" stays. */
-const postWord = (about = "") => about.replace(/\s+(of|on)$/, "") || "post"
-
-/** The most personal line first, then what landed (spec, Content). Handles without "@", as people write them. */
-export function weeklySubject(c: WeeklyContent) {
-	const reply = c.replies[0]
-	const reaction = c.reactions[0]
-	const personal = reply
-		? `${who(reply.handles)} ${reply.kind === "list-comment" ? "commented on" : "replied to"} ${postWord(reply.about)}`
-		: c.followers.handles.length
-			? `${who(c.followers.handles)} followed you`
-			: reaction
-				? `${who(reaction.handles)} reacted to ${postWord(reaction.about)}`
-				: null
-	const [first, ...more] = c.arrivals
-	const landed = first
-		? more.length
-			? `${first.title?.name} and ${more.length} more Wishlist ${more.length === 1 ? "title" : "titles"} landed on your services`
-			: `${first.title?.name} is on ${first.service} now`
-		: null
-	if (personal && landed)
-		return `${personal}, and ${landed.replace(/ landed on your services$/, " landed")}`
-	const badge = c.badges.find((l) => l.kind === "badge")
-	return (
-		personal ??
-		landed ??
-		(badge?.badge ? `You reached ${badge.badge.label}` : "Your week on GoodWatch")
-	)
-}
-
 export const QUIET_WEEK =
 	"A quiet week among members, but something you wanted landed on your services."
 
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const PREFIX = "GoodWatch Weekly · "
+const fits = (hook: string) => PREFIX.length + hook.length <= 40
+const clean = (value?: string | null) => value?.replace(/\s+/g, " ").trim() ?? ""
+const headline = (hook: string, preheader: string) => ({ subject: PREFIX + hook, preheader })
 
-/** The line a mail app shows after the subject. */
-export function weeklyPreheader(c: WeeklyContent) {
-	if (!c.memberLines && c.arrivals.length) return QUIET_WEEK
-	const steps = c.badges.filter((l) => l.kind === "badge").length
-	const reactions = c.emoji.reduce((n, [, k]) => n + k, 0)
-	const bits = [
-		c.followers.handles.length && count(c.followers.handles.length, "new follower"),
-		c.replies.length && count(c.replies.length, "reply", "replies"),
-		reactions && count(reactions, "reaction"),
-		steps && count(steps, "badge step"),
-		c.arrivals.length && `${count(c.arrivals.length, "Wishlist title")} landed`,
-	].filter(Boolean) as string[]
-	if (!bits.length) return "Your badges are here."
-	return bits.length > 1 ? `${bits.slice(0, -1).join(", ")} and ${bits.at(-1)}.` : `${bits[0]}.`
+export interface WeeklyDetails {
+	pick?: { title: string; service: string | null }
+	aiRating?: "movie" | "show" | null
+}
+
+// Only the already-filtered actors and catalog titles belong in a lock-screen preview.
+// Never copy a quote, a list name, episode details or a badge label.
+function postWords(line: InboxLineView) {
+	switch (line.about) {
+		case "your review of":
+			return "your review"
+		case "your reply on":
+			return "your reply"
+		default:
+			return "your comment"
+	}
+}
+
+function replyWords(line: InboxLineView, also = false, includeTitle = true) {
+	const name = clean(line.handles[0]) || "Someone"
+	const actor = also ? `${name} also` : name
+	if (line.kind === "list-comment") return `${actor} commented on your share list.`
+	const title = includeTitle ? clean(line.title?.name) : ""
+	const post = postWords(line)
+	const where = title ? ` ${post === "your review" ? "of" : "on"} ${title}` : ""
+	return `${actor} replied to ${post}${where}.`
+}
+
+/** One story for the subject and preview, newest first within each group. */
+export function weeklyHeadline(c: WeeklyContent, { pick, aiRating }: WeeklyDetails = {}) {
+	const [reply] = c.replies
+	const [first, second] = c.followers.handles.map(clean)
+	const [reaction] = c.reactions
+	const arrival = c.arrivals.find(
+		(l) =>
+			l.onWishlist !== false &&
+			clean(l.title?.name) &&
+			clean(l.service) &&
+			l.service !== "your services",
+	)
+	if (arrival) {
+		const title = clean(arrival.title?.name)
+		const service = clean(arrival.service)
+		const hook = `${title} is on ${service}`
+		if (fits(hook)) {
+			const next = reply ? replyWords(reply, true) : first ? `${first} also followed you.` : ""
+			return headline(
+				hook,
+				next ? `It’s on your Wishlist. ${next}` : "It’s ready to watch from your Wishlist.",
+			)
+		}
+		const on = `New on ${service}`
+		return fits(on)
+			? headline(on, `${title} is ready to watch from your Wishlist.`)
+			: headline("From your Wishlist", `${title} is now on ${service}.`)
+	}
+	if (reply) {
+		if (reply.kind === "list-comment") return headline("A list comment", replyWords(reply))
+		const title = clean(reply.title?.name)
+		const hook = `A reply on ${title}`
+		const named = title && fits(hook)
+		return headline(
+			named ? hook : "A new reply",
+			replyWords(reply, false, !named) + (first ? ` ${first} also followed you.` : ""),
+		)
+	}
+	if (first) {
+		if (second)
+			return headline(
+				"New followers",
+				`${first} and ${second} followed you. See their profiles in your Inbox.`,
+			)
+		const hook = `${first} followed you`
+		return fits(hook)
+			? headline(hook, `See ${first}’s profile in your Inbox.`)
+			: headline("New follower", `${first} followed you. See their profile in your Inbox.`)
+	}
+	if (reaction) {
+		const actor = clean(reaction.handles[0]) || "Someone"
+		const title = clean(reaction.title?.name)
+		const post = postWords(reaction)
+		const where = title ? ` ${post === "your review" ? "of" : "on"} ${title}` : ""
+		// Grouped reactions don't identify which member left a particular emoji.
+		const heart = reaction.reactions?.length === 1 && /^❤\uFE0F?$/u.test(reaction.reactions[0][0])
+		const hook = `A heart on ${title}`
+		return headline(
+			heart && title && fits(hook) ? hook : "New reaction",
+			`${actor} ${heart ? "left a heart on" : "reacted to"} ${post}${where}.`,
+		)
+	}
+	const earned = c.badges.filter((l) => l.kind === "badge")
+	if (earned.length) {
+		const plural = earned.length > 1
+		const hook = plural ? "New badges" : "New badge"
+		switch (earned[0].badge?.id) {
+			case "apps-in-conversation":
+				return headline(
+					hook,
+					aiRating
+						? `You rated a ${aiRating} through an AI app.`
+						: "You earned a badge for rating through an AI app.",
+				)
+			case "apps-ai-connected":
+				return headline(hook, "You used GoodWatch through a connected AI app.")
+			default:
+				return headline(hook, `See which ${plural ? "badges" : "badge"} you earned this week.`)
+		}
+	}
+	if (pick) {
+		const title = clean(pick.title)
+		const hook = `Try ${title}`
+		const service = clean(pick.service)
+		return fits(hook)
+			? headline(
+					hook,
+					service
+						? `A pick for your taste, streaming on ${service}.`
+						: "Picked for you based on your ratings.",
+				)
+			: headline("A pick for you", `Try ${title}${service ? ` on ${service}` : ""}.`)
+	}
+	const [landed] = c.arrivals
+	if (landed)
+		return headline(
+			landed.onWishlist === false ? "Now streaming" : "From your Wishlist",
+			`${clean(landed.title?.name)} is now on ${clean(landed.service) || "your services"}.`,
+		)
+	return headline("Meet your badges", "See how your activity on GoodWatch earns badges.")
 }

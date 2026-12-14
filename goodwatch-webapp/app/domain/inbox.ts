@@ -273,9 +273,11 @@ export interface InboxLineView {
 	href: string
 	/** A single follower: whether you follow them, for the Follow button. */
 	follow?: "none" | "followsYou" | "following" | "friends"
-	badge?: { index: number; label: string }
+	badge?: { id?: string; index: number; label: string }
 	title?: { name: string; poster: string | null }
 	service?: string
+	/** Recently landed also includes shows being watched or on hold. */
+	onWishlist?: boolean
 	about?: string
 	detail?: string
 	quote?: string

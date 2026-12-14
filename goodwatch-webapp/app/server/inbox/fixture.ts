@@ -101,7 +101,8 @@ export const resetCache = async ({ name, params }) => {
 		'import {db} from "~/utils/crate"; export const followerIds=async()=>new Set(db.followers); export const followingIds=async()=>new Set(db.following)',
 	"~/server/newly-available.server":
 		'import {db} from "~/utils/crate"; export const getRecentlyLanded=async()=>db.landed',
-	"~/server/viewer.server": "export const getViewerContext=async()=>({})",
+	"~/server/viewer.server":
+		"export const getViewerContext=async()=>({wishlist:new Map([[1e12+7,new Date()]])})",
 	"~/server/profile/settings.server":
 		'export const getProfileSettings=async()=>({avatar:{kind:"initial",color:"sky"},providerPhoto:null})',
 	"~/server/profile/avatar-choice.server":

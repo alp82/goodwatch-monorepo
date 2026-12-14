@@ -11,6 +11,7 @@ import {
 	sentLogWeeks,
 	weekFor,
 	weeklyAudience,
+	weeklyAiRating,
 } from "./weekly.server.ts"
 
 const secret = "a-test-secret-that-is-long-enough-000"
@@ -41,6 +42,7 @@ function deps({
 	const log = new Map<string, { state: SentState; lines: number }>()
 	const asked: { userId: string; before: number }[] = []
 	const d: WeeklyDeps = {
+		aiRating: async () => null,
 		picks: async () => [],
 		record: async () => {},
 		env: {
@@ -98,7 +100,7 @@ test("the mail carries one-click List-Unsubscribe headers signed for that member
 	const url = /^<(https:[^>]+)>$/.exec(message.headers["List-Unsubscribe"])?.[1] as string
 	assert.equal(new URL(url).searchParams.get("u"), "owner")
 	assert.ok(message.html.includes(url.replace(/&/g, "&amp;")))
-	assert.equal(message.subject, "ana followed you")
+	assert.equal(message.subject, "GoodWatch Weekly · ana followed you")
 })
 
 test("an empty week is logged as empty and nothing is sent", async () => {
@@ -155,8 +157,14 @@ test("a member without a confirmed address is logged as failed, never sent", asy
 
 test("the owner's test sends the last 7 days to the owner only, without the sent log, as often as asked", async () => {
 	const { d, sent, log, asked } = deps()
-	assert.deepEqual(await sendTest("owner", d), { sent: true, subject: "ana followed you" })
-	assert.deepEqual(await sendTest("owner", d), { sent: true, subject: "ana followed you" })
+	assert.deepEqual(await sendTest("owner", d), {
+		sent: true,
+		subject: "GoodWatch Weekly · ana followed you",
+	})
+	assert.deepEqual(await sendTest("owner", d), {
+		sent: true,
+		subject: "GoodWatch Weekly · ana followed you",
+	})
 	assert.equal(sent.length, 2)
 	assert.ok(sent.every((m) => m.to === "owner-address"))
 	assert.equal(log.size, 0)
@@ -397,4 +405,52 @@ test("a permanent history failure leaves the sent claim intact", async () => {
 	assert.equal(log.get("owner:2026-W51")?.state, "sent")
 	assert.equal(await sendWeek("owner", "2026-W51", d), "already")
 	assert.equal(sent.length, 1)
+})
+
+test("owner week uses a verified AI rating, never infers a show from an earned badge", async () => {
+	const week = [
+		{
+			...badge,
+			badge: { index: 4, id: "apps-in-conversation", label: "In conversation: 1 title" },
+		},
+		{ ...badge, at: badge.at - 1 },
+	]
+	const { d } = deps({
+		week,
+		aiRating: async (user, w) => {
+			assert.equal(user, "owner")
+			assert.deepEqual(w, lastDays(d.now()))
+			return "show"
+		},
+	})
+	const preview = await weekFor("owner", lastDays(d.now()), d)
+	assert.equal(preview?.email.subject, "GoodWatch Weekly · New badges")
+	assert.equal(preview?.email.preheader, "You rated a show through an AI app.")
+	assert.match(preview!.email.html, /<title>GoodWatch Weekly · New badges<\/title>/)
+	assert.match(preview!.email.html, /mso-hide:all;">You rated a show through an AI app\./)
+	d.aiRating = async () => {
+		throw new Error("unavailable")
+	}
+	const fallback = await weekFor("owner", lastDays(d.now()), d)
+	assert.equal(fallback?.email.preheader, "You earned a badge for rating through an AI app.")
+})
+
+test("only whole-title AI scores in the member’s week verify the media type", async () => {
+	const rows = [
+		{ source: "web", type: "movie", score: 7 },
+		{ source: "mcp", part: "episode", type: "show", score: 9 },
+		{ source: "mcp", type: "show", score: null },
+	]
+	const read = () =>
+		weeklyAiRating("owner", lastDays(inWeek), async (sql, args) => {
+			assert.match(
+				sql,
+				/user_id = \? AND kind = 'score' AND by_import = false AND logged_at >= \? AND logged_at < \?.*LIMIT 64/,
+			)
+			assert.deepEqual(args, ["owner", lastDays(inWeek).start, inWeek])
+			return rows.map((row) => ({ payload: JSON.stringify(row) }))
+		})
+	assert.equal(await read(), null)
+	rows.push({ source: "mcp_batch", type: "movie", score: 8 })
+	assert.equal(await read(), "movie")
 })

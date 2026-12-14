@@ -19,6 +19,8 @@ import {
 	weekWindow,
 	weeklyContent,
 } from "../../domain/weekly-email.ts"
+import { isAiRating } from "../badges/ai.ts"
+import type { Change } from "../badges/activity.ts"
 import type { WeeklyPick } from "./weekly-picks.ts"
 import { ownerId } from "../admin/access.ts"
 import { type WeeklyEmail, weeklyEmail } from "./weekly-email-html.ts"
@@ -61,6 +63,7 @@ export interface WeeklyDeps {
 	send(message: WeeklyMessage): Promise<void>
 	/** Between a failed send and its retry. */
 	pause(): Promise<void>
+	aiRating(userId: string, window: WeekWindow): Promise<"movie" | "show" | null>
 	picks(userId: string, week: string): Promise<WeeklyPick[]>
 	record(userId: string, week: string, keys: number[]): Promise<void>
 	log: SentLog
@@ -115,6 +118,24 @@ export async function sentLogWeeks(select: Select, now: number): Promise<SentWee
 	return [...byWeek.values()].sort((a, b) => b.week.localeCompare(a.week))
 }
 
+/** A badge proves the action but doesn't say what was rated. Only mention a
+ * media type verified in this week's own journal. No match is a safe fallback. */
+export async function weeklyAiRating(
+	userId: string,
+	window: WeekWindow,
+	select: (sql: string, args: (string | number)[]) => Promise<{ payload: string }[]>,
+): Promise<"movie" | "show" | null> {
+	const rows = await select(
+		"SELECT payload FROM doc.user_badge_activity WHERE user_id = ? AND kind = 'score' AND by_import = false AND logged_at >= ? AND logged_at < ? ORDER BY logged_at DESC, event_id LIMIT 64",
+		[userId, window.start, window.end],
+	)
+	for (const row of rows) {
+		const event = JSON.parse(row.payload) as Change
+		if (isAiRating(event) && (event.type === "movie" || event.type === "show")) return event.type
+	}
+	return null
+}
+
 let transport: { sendMail(message: object): Promise<unknown> } | null = null
 
 export const appWeeklyDeps: WeeklyDeps = {
@@ -149,6 +170,9 @@ export const appWeeklyDeps: WeeklyDeps = {
 		await transport.sendMail({ from: FROM, ...message })
 	},
 	pause: () => new Promise((resolve) => setTimeout(resolve, 2000)),
+	async aiRating(userId, window) {
+		return weeklyAiRating(userId, window, (await import("../../utils/crate.ts")).query)
+	},
 	async picks(userId, week) {
 		return (await import("./weekly-picks.server.ts")).weeklyPicks(userId, week)
 	},
@@ -198,15 +222,26 @@ export async function weekFor(
 	if (!content) return null
 	const offUrl = weeklyOffUrl(deps.site, userId, secretOf(deps))
 	let picks: WeeklyPick[] = []
+	let aiRating: "movie" | "show" | null = null
 	if (content.badges.length && !content.memberLines && !content.arrivals.length) {
-		// If history or taste is unavailable, keep the news without risking repeats.
-		try {
-			picks = await deps.picks(userId, sendKey)
-		} catch {
-			console.warn("Weekly picks unavailable")
-		}
+		const badge = content.badges.find((l) => l.kind === "badge")
+		// Neither optional read should prevent the real Inbox news from reaching the member.
+		;[picks, aiRating] = await Promise.all([
+			deps.picks(userId, sendKey).catch(() => {
+				console.warn("Weekly picks unavailable")
+				return []
+			}),
+			badge?.badge?.id === "apps-in-conversation"
+				? deps.aiRating(userId, window).catch(() => null)
+				: null,
+		])
 	}
-	return { content, picks, email: weeklyEmail(content, { site: deps.site, offUrl, picks }), offUrl }
+	return {
+		content,
+		picks,
+		email: weeklyEmail(content, { site: deps.site, offUrl, picks, aiRating }),
+		offUrl,
+	}
 }
 
 const lineCount = (c: WeeklyContent) => c.arrivals.length + c.memberLines + c.badges.length

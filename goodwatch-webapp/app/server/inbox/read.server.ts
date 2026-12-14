@@ -30,6 +30,7 @@ import { getProfileSettings } from "~/server/profile/settings.server"
 import { getProfileByUserId } from "~/server/share-lists/view.server"
 import { getViewerContext } from "~/server/viewer.server"
 import { query } from "~/utils/crate"
+import { titleKey } from "~/utils/title-key"
 import { titlePath } from "~/utils/helpers"
 import { cachedCount, kindsSwitchedOn } from "./count-cache.server"
 import { viewObjects } from "./objects.server"
@@ -149,7 +150,7 @@ async function storedView(
 			handles: [],
 			total: 0,
 			href: badgePath(me, badge.id),
-			badge: { index: badge.index, label: badge.label },
+			badge,
 		}
 	}
 	const handles = actors.map((id) => ctx.handles.get(id) as string)
@@ -216,13 +217,15 @@ const LANDED_WAIT_MS = 3000
 async function arrivals(request: Request, userId: string, now: number): Promise<InboxLineView[]> {
 	let timer: ReturnType<typeof setTimeout> | undefined
 	try {
-		const landed = (async () =>
-			getRecentlyLanded(await getViewerContext(request, undefined, userId), now))()
+		const landed = (async () => {
+			const ctx = await getViewerContext(request, undefined, userId)
+			return { ...(await getRecentlyLanded(ctx, now)), wishlist: ctx.wishlist }
+		})()
 		landed.catch(() => {})
 		const late = new Promise<never>((_, reject) => {
 			timer = setTimeout(() => reject(new Error("took too long")), LANDED_WAIT_MS)
 		})
-		const { movies, shows } = await Promise.race([landed, late])
+		const { movies, shows, wishlist } = await Promise.race([landed, late])
 		return [...movies, ...shows]
 			.filter((t) => t.days <= LANDED_DAYS)
 			.map((t) => ({
@@ -236,6 +239,7 @@ async function arrivals(request: Request, userId: string, now: number): Promise<
 				href: titlePath(t.mediaType, t.tmdbId, t.title),
 				title: { name: t.title, poster: t.poster_path },
 				service: t.service?.name ?? "your services",
+				onWishlist: wishlist.has(titleKey(t.mediaType, t.tmdbId)),
 			}))
 	} catch (error) {
 		console.warn("Inbox: Recently landed unavailable:", (error as Error)?.message)

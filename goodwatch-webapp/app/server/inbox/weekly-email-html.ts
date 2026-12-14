@@ -17,8 +17,8 @@ import {
 	QUIET_WEEK,
 	type WeeklyContent,
 	rangeLabel,
-	weeklyPreheader,
-	weeklySubject,
+	type WeeklyDetails,
+	weeklyHeadline,
 } from "../../domain/weekly-email.ts"
 
 export interface WeeklyEmail {
@@ -185,13 +185,16 @@ function arrivalsPart(site: string, c: WeeklyContent) {
 						P(
 							`${link(site, l.href, esc(l.title?.name ?? ""))} is on ${esc(l.service ?? "your services")} now.`,
 							"padding-top:2px;",
-						) + P("It's on your Wishlist.", `${type(14, 20)}`, "gw-muted", C.muted),
+						) +
+							(l.onWishlist === false
+								? ""
+								: P("It's on your Wishlist.", `${type(14, 20)}`, "gw-muted", C.muted)),
 						14,
 						16,
 					),
 				)
 				.join(""),
-		) + more(site, c.arrivals.length - shown.length, "Wishlist titles")
+		) + more(site, c.arrivals.length - shown.length, "arrivals")
 	)
 }
 
@@ -428,10 +431,19 @@ function plain(site: string, c: WeeklyContent, offUrl: string, picks: readonly W
 /** The email for one member's week. `offUrl` is their signed one-tap off link. */
 export function weeklyEmail(
 	c: WeeklyContent,
-	{ site, offUrl, picks = [] }: { site: string; offUrl: string; picks?: readonly WeeklyPick[] },
+	{
+		site,
+		offUrl,
+		picks = [],
+		aiRating,
+	}: {
+		site: string
+		offUrl: string
+		picks?: readonly WeeklyPick[]
+		aiRating?: WeeklyDetails["aiRating"]
+	},
 ): WeeklyEmail {
-	const subject = weeklySubject(c)
-	const preheader = weeklyPreheader(c)
+	const { subject, preheader } = weeklyHeadline(c, { pick: picks[0], aiRating })
 	const parts: [string, string][] = []
 	if (c.arrivals.length) parts.push(["Landed on your services", arrivalsPart(site, c)])
 	if (c.memberLines) parts.push(["Among members", membersPart(site, c)])
@@ -466,7 +478,7 @@ ${darkCss(c)}
 </style>
 </head>
 <body class="gw-page" style="margin:0;padding:0;background-color:${C.page};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(preheader)}${"&#8199;&#65279;&#847;".repeat(60)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="gw-page" style="background-color:${C.page};">
 <tr><td align="center" class="gw-outer" style="padding:32px 16px;">
 <!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->

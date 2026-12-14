@@ -125,7 +125,7 @@ test("member-written words are escaped", () => {
 	assert.doesNotMatch(html, /<script>alert/)
 	assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/)
 	assert.match(html, /&lt;b&gt;Dune&lt;\/b&gt;/)
-	assert.equal(subject, "ana replied to your comment")
+	assert.equal(subject, "GoodWatch Weekly · A new reply")
 })
 
 test("every email links to Settings › Inbox and email and turns off with the signed link", () => {
