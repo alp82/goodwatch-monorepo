@@ -9,7 +9,7 @@ import { copyFor } from "~/domain/browse/copy"
 import { notFound } from "~/domain/browse/not-found"
 import { cachedClientLoader } from "~/navigation/instant-navigation"
 import { presentCatalogLoader } from "~/server/media-payload.server"
-import { compactHub, hubViewData } from "~/server/browse/hub/view-data"
+import { compactHubResult, hubViewData } from "~/server/browse/hub/view-data"
 import { loadHubPage } from "~/server/browse/hub/hub.server"
 import { PlacesNotReady, openPlaces } from "~/server/browse/places.server"
 import { BrowseRow } from "~/ui/browse/BrowseRow"
@@ -47,8 +47,7 @@ const to = (a: Address, extra?: Record<string, string | undefined>) => browsePat
 const presentedHub = presentCatalogLoader(boundedFilterLoader(canonicalLoader), { live: true })
 
 export async function loader(args: LoaderFunctionArgs) {
-	const result = await presentedHub(args)
-	return { ...result, data: compactHub(result.data) }
+	return compactHubResult(await presentedHub(args))
 }
 
 const HEADINGS = { movie: "Movies", show: "Shows", all: "Movies and shows" } as const

@@ -99,3 +99,19 @@ export function compactHub(data: PresentedHub) {
 }
 
 export type HubViewData = ReturnType<typeof compactHub>
+
+/** Compacts the hub after presentation, which returns the payload as a JSON Response on page loads. */
+export async function compactHubResult<T extends { data: PresentedHub }>(
+	result: T,
+): Promise<Omit<T, "data"> & { data: HubViewData }> {
+	if (!(result instanceof Response)) return { ...result, data: compactHub(result.data) }
+	if (result.status !== 200 || !result.headers.get("content-type")?.includes("application/json"))
+		return result as never
+	const value = (await result.json()) as T
+	const headers = new Headers(result.headers)
+	headers.delete("content-length")
+	return new Response(JSON.stringify({ ...value, data: compactHub(value.data) }), {
+		status: result.status,
+		headers,
+	}) as never
+}
