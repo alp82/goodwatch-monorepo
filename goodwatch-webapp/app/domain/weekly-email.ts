@@ -164,6 +164,8 @@ export function weeklyContent(
 export const QUIET_WEEK =
 	"A quiet week among members, but something you wanted landed on your services."
 
+export const visibleArrivals = (c: WeeklyContent) => c.arrivals.slice(0, 6)
+
 const PREFIX = "GoodWatch Weekly · "
 const fits = (hook: string) => PREFIX.length + hook.length <= 40
 const clean = (value?: string | null) => value?.replace(/\s+/g, " ").trim() ?? ""
@@ -202,7 +204,7 @@ export function weeklyHeadline(c: WeeklyContent, { pick, aiRating }: WeeklyDetai
 	const [reply] = c.replies
 	const [first, second] = c.followers.handles.map(clean)
 	const [reaction] = c.reactions
-	const arrival = c.arrivals.find(
+	const arrival = visibleArrivals(c).find(
 		(l) =>
 			l.onWishlist !== false &&
 			clean(l.title?.name) &&

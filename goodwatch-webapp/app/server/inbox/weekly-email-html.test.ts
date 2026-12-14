@@ -146,3 +146,18 @@ test("every email links to Settings › Inbox and email and turns off with the s
 	assert.match(text, /Turn it off: https:\/\/goodwatch\.app\/email\/weekly-off\?u=me&t=signed/)
 	assert.match(html, /@media \(prefers-color-scheme: dark\)/)
 })
+
+test("the headline only promises visible arrivals and both parts identify Wishlist titles", () => {
+	const tracked = Array.from({ length: 6 }, (_, i) => ({
+		...arrival,
+		at: at + i + 1,
+		onWishlist: false,
+		title: { name: "Show " + i, poster: null },
+		href: "/show/" + i,
+	}))
+	const { subject, preheader, html, text } = render([...tracked, arrival])
+	assert.equal(subject, "GoodWatch Weekly · Now streaming")
+	assert.doesNotMatch(preheader + html + text, /Wildwood|Wishlist/)
+	for (const part of [html, text]) assert.match(part, /1 more arrival in/)
+	assert.match(render([arrival]).text, /It's on your Wishlist/)
+})

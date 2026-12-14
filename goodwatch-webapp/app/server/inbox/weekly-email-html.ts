@@ -18,6 +18,7 @@ import {
 	type WeeklyContent,
 	rangeLabel,
 	type WeeklyDetails,
+	visibleArrivals,
 	weeklyHeadline,
 } from "../../domain/weekly-email.ts"
 
@@ -80,7 +81,6 @@ const AVATAR: Record<string, [string, string]> = {
 	slate: ["#64748b", "#ffffff"],
 }
 
-const MAX_ARRIVALS = 6
 const MAX_REPLIES = 5
 const MAX_BADGES = 5
 const MAX_EMOJI = 6
@@ -173,8 +173,11 @@ function more(site: string, n: number, what: string) {
 
 // ---------- Parts ----------
 
+const arrivalNoun = (n: number) => (n === 1 ? "arrival" : "arrivals")
+
 function arrivalsPart(site: string, c: WeeklyContent) {
-	const shown = c.arrivals.slice(0, MAX_ARRIVALS)
+	const shown = visibleArrivals(c)
+	const rest = c.arrivals.length - shown.length
 	return (
 		rows(
 			shown
@@ -194,7 +197,7 @@ function arrivalsPart(site: string, c: WeeklyContent) {
 					),
 				)
 				.join(""),
-		) + more(site, c.arrivals.length - shown.length, "arrivals")
+		) + more(site, rest, arrivalNoun(rest))
 	)
 }
 
@@ -367,10 +370,13 @@ function plain(site: string, c: WeeklyContent, offUrl: string, picks: readonly W
 	if (!c.memberLines && c.arrivals.length) out.push(QUIET_WEEK, "")
 	if (c.arrivals.length) {
 		out.push("LANDED ON YOUR SERVICES")
-		for (const l of c.arrivals.slice(0, MAX_ARRIVALS))
+		const shown = visibleArrivals(c)
+		for (const l of shown)
 			out.push(
-				`- ${l.title?.name} is on ${l.service ?? "your services"} now: ${absolute(site, l.href)}`,
+				`- ${l.title?.name} is on ${l.service ?? "your services"} now.${l.onWishlist === false ? "" : " It's on your Wishlist."} ${absolute(site, l.href)}`,
 			)
+		const rest = c.arrivals.length - shown.length
+		if (rest) out.push(`And ${rest} more ${arrivalNoun(rest)} in your Inbox.`)
 		out.push("")
 	}
 	if (c.memberLines) {
