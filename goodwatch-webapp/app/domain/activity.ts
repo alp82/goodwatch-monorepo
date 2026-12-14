@@ -132,9 +132,10 @@ export function activityDay(at: number, now: number) {
 	})
 }
 
+export const BURST_MS = 6 * 3600000
+
 /** Input is newest first. Anchor each burst to its newest rating so chained ratings cannot span days. */
 export function combineBursts(rows: ActivityRow[]) {
-	const windowMs = 6 * 3600000
 	const finishes = new Map<string, number[]>()
 	const key = (row: ActivityRow) => row.handle + ":" + row.items[0]?.href
 	for (const row of rows)
@@ -146,13 +147,13 @@ export function combineBursts(rows: ActivityRow[]) {
 			out.push(row)
 			continue
 		}
-		if (finishes.get(key(row))?.some((at) => Math.abs(at - row.at) <= windowMs)) continue
+		if (finishes.get(key(row))?.some((at) => Math.abs(at - row.at) <= BURST_MS)) continue
 		if (row.hasReview) {
 			out.push(row)
 			continue
 		}
 		const burst = open.get(row.handle)
-		if (burst && burst.at - row.at <= windowMs) {
+		if (burst && burst.at - row.at <= BURST_MS) {
 			burst.items.push(...row.items)
 			continue
 		}

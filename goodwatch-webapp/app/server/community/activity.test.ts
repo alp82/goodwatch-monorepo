@@ -39,7 +39,6 @@ async function fixture() {
 		"~/utils/crate": `
 export const db={count:0,viewer:"viewer",following:["ana"],hidden:[],score:8,visibility:{},handle:"ana",claimed:1800000000000}
 export async function query(sql,args){
-db.queries?.push({sql,args})
  if(db.batch && (sql.includes("doc.user_score")||sql.includes("doc.talk_review"))){
  if(!sql.includes("user_id = ANY(?)")||!sql.includes("tmdb_id = ANY(?)")||sql.includes(" OR ")||sql.includes("JOIN"))throw Error("unbounded or disjunctive Activity read")
  const [users,ids]=args
@@ -47,6 +46,7 @@ db.queries?.push({sql,args})
  db.reads++
  return db.batch.filter(r=>users.includes(r.user_id)&&ids.includes(r.tmdb_id))
  }
+ (db.queries??=[]).push({sql,args})
  if(db.titles){
  if(sql.includes("doc.user_score"))return db.titles
  if(sql.includes("doc.talk_review"))return db.titles
@@ -57,7 +57,16 @@ db.queries?.push({sql,args})
  }
  }
  const base={user_id:"ana",media_type:"movie",tmdb_id:10}
- if(sql.includes("doc.member_event")){db.count++;return [{...base,id:"rated:movie:10",kind:"rated",occurred_at:Date.now()-1000},...db.extra??[]]}
+ if(sql.includes("doc.member_event")){
+ const events=[{...base,id:"rated:movie:10",kind:"rated",occurred_at:db.at??=Date.now()-1000},...db.extra??[]]
+ if(sql.includes("user_id=?")){
+ const own=events.filter(e=>e.user_id===args[0])
+ if(sql.includes("kind='rated'"))return own.filter(e=>e.kind==="rated"&&(e.occurred_at>+args[1]||e.occurred_at===+args[1]&&e.id<args[3])).reverse()
+ if(sql.includes("kind='finished'"))return own.filter(e=>e.kind==="finished"&&args[1].includes(e.tmdb_id))
+ return own.filter(e=>args[1].includes(e.id))
+ }
+ db.count++;return events
+ }
  if(sql.includes("doc.user_profile")&&sql.includes("handle IS NOT NULL"))return args[0].map(user_id=>({user_id,handle:user_id}))
  if(sql.includes("doc.user_profile"))return db.profiles?.filter(p=>args[0].includes(p.user_id))??[{...base,handle:db.handle,created_at:db.claimed}]
  if(sql.includes("doc.user_setting"))return [{...base,key:"profile_visibility",value:JSON.stringify(db.visibility)}]
@@ -503,4 +512,67 @@ test("one reaction target per burst, viewer blocks and guest counts only", async
 	db.titles = []
 	assert.equal(await activityOwner("viewer", target), null)
 	assert.equal((await viewObjects("ana", [target])).size, 0)
+})
+
+test("writes and the bell use keyed events and skip unrelated scores and finishes", async () => {
+	const { db, activityOwner, viewObjects } = await fixture()
+	const target = "activity:ana:rated:movie:10"
+	db.extra = Array.from({ length: 250 }, (_, i) => ({
+		user_id: "ana",
+		id: "rated:movie:" + (i + 20),
+		kind: "rated",
+		media_type: "movie",
+		tmdb_id: i + 20,
+		occurred_at: Date.now() - 5000 - i,
+	}))
+	db.extra.push({
+		user_id: "ana",
+		id: "finished:show:1:1",
+		kind: "finished",
+		media_type: "show",
+		tmdb_id: 1,
+		occurred_at: Date.now() - 4000,
+	})
+	assert.equal(await activityOwner("viewer", target), "ana")
+	assert.equal((await viewObjects("ana", [target])).size, 1)
+	assert.equal(db.count, 0, "no Everyone snapshot")
+	for (const { sql, args } of db.queries) {
+		if (sql.includes("doc.member_event")) {
+			assert.match(sql, /user_id=\? .*LIMIT/)
+			assert.equal(args[0], "ana")
+		}
+		if (sql.includes("doc.user_score")) assert.deepEqual(args, [["ana"], [10]])
+		assert.doesNotMatch(sql, /doc.episode|doc.user_watch_log/)
+	}
+})
+
+test("retained events past the feed window still resolve in Inbox but cannot take new reactions", async () => {
+	const { db, activityOwner, viewObjects } = await fixture()
+	db.at = Date.now() - 31 * 86400000
+	const target = "activity:ana:rated:movie:10"
+	assert.equal(await activityOwner("viewer", target), null)
+	assert.equal((await viewObjects("ana", [target])).size, 1)
+})
+
+test("burst validation follows newer ratings across six-hour boundaries and breaks ties by id", async () => {
+	const { db, activityOwner } = await fixture()
+	const hour = 3600000
+	db.at = Date.now() - 1000
+	db.titles = [10, 11, 12].map((tmdb_id) => ({
+		user_id: "ana",
+		media_type: "movie",
+		tmdb_id,
+		score: 7,
+	}))
+	db.extra = db.titles.slice(1).map((title: { tmdb_id: number }, i: number) => ({
+		...title,
+		kind: "rated",
+		id: "rated:movie:" + title.tmdb_id,
+		occurred_at: db.at - (i + 1) * 5 * hour,
+	}))
+	const owner = (id: number) => activityOwner("viewer", "activity:ana:rated:movie:" + id)
+	assert.equal(await owner(11), null)
+	assert.equal(await owner(12), "ana")
+	db.extra[0].occurred_at = db.at
+	assert.equal(await owner(11), null)
 })

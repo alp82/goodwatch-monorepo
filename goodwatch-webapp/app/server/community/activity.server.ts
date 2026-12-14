@@ -32,6 +32,7 @@ import {
 	actorKey,
 	keyOf,
 } from "./activity-facts.server"
+import { activityTarget, reactionCandidates, targetEvents } from "./activity-targets.server"
 import { hiddenFrom } from "./block.server"
 import { followingIds } from "./follow.server"
 import { profilesOf } from "./followed-profiles.server"
@@ -326,8 +327,6 @@ export async function readActivity(viewer: string | null, options: Options) {
 }
 export type ActivityPage = Awaited<ReturnType<typeof readActivity>>
 
-const activityTarget = (owner: string, id: string) => `activity:${owner}:${id}`
-
 async function reactionCounts(targets: string[], viewer: string | null, hiddenFrom: Set<string>) {
 	const reactions = (await repo.reactionsOn(targets)).map((r) => ({
 		target: r.target,
@@ -354,15 +353,10 @@ async function reactionCounts(targets: string[], viewer: string | null, hiddenFr
 export async function activityOwner(viewer: string, target: string) {
 	const [, owner] = target.split(":")
 	if (!owner || owner === viewer) return null
-	const events = (await snapshot(Date.now())).filter((e) => e.user_id === owner)
-	const event = events.find((e) => activityTarget(owner, e.id) === target)
-	if (!event) return null
-	const candidates =
-		event.kind === "rated"
-			? events.filter((e) => e.kind === "rated" || e.kind === "finished")
-			: [event]
+	const candidates = await reactionCandidates(owner, target)
+	if (!candidates.length) return null
 	const { rows } = await visibleRows(viewer, candidates)
-	const matches = (row: ActivityRow) => row.id === event.id
+	const matches = (row: ActivityRow) => activityTarget(owner, row.id) === target
 	return combineBursts(rows).some(matches) ||
 		combineBursts(rows.filter((r) => r.kind === "rated")).some(matches)
 		? owner
@@ -377,10 +371,7 @@ const about = {
 	list: "your share list",
 }
 export async function viewActivityLines(owner: string, targets: readonly string[]) {
-	const wanted = new Set(targets)
-	const events = (await snapshot(Date.now())).filter(
-		(e) => e.user_id === owner && wanted.has(activityTarget(owner, e.id)),
-	)
+	const events = await targetEvents(owner, targets)
 	const { rows } = await visibleRows(owner, events)
 	const lines = new Map<string, InboxObjectView>()
 	for (const row of rows) {
