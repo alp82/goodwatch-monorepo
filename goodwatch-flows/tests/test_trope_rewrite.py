@@ -104,10 +104,17 @@ class CheckTest(unittest.TestCase):
             c = tr.check(FRESH + f" [x](Main/Foreshadowing) [y]({link}).", TROPE, [])
             self.assertTrue(any("doesn't link" in r for r in c["reasons"]), c)
 
-    def test_markup_outside_the_three_marks_fails(self):
-        for extra in ("\n\n- a list item.", " See https://example.com.", " A `code` span.", " An *open emphasis."):
+    def test_markup_outside_the_four_marks_fails(self):
+        for extra in ("\n\n- a list item.", " See https://example.com.", " A `code` span.", " An *open emphasis.", " A ||half spoiler."):
             c = tr.check(FRESH + " [x](Main/Foreshadowing)." + extra, TROPE, [])
-            self.assertIn("markup outside the three marks", c["reasons"], extra)
+            self.assertIn("markup outside the four marks", c["reasons"], extra)
+
+    def test_a_spoiler_mark_is_format_and_the_copy_check_reads_its_words(self):
+        c = tr.check(FRESH + " ||In the end [the gadget](Main/Foreshadowing) *saves* them.||", TROPE, [])
+        self.assertTrue(c["passed"], c)
+        self.assertEqual(tr.plain("A ||b *c*|| d."), "A b c d.")
+        c = tr.check(FRESH + " [x](Main/Foreshadowing) ||one.\n\ntwo.||", TROPE, [])
+        self.assertIn("a spoiler mark spans paragraphs", c["reasons"])
 
     def test_copy_check_runs_on_plain_text_and_against_the_voice_examples(self):
         copied = FRESH + " [Much later](Main/Foreshadowing), at the worst possible moment, the gadget turns out to be exactly what the hero needs."

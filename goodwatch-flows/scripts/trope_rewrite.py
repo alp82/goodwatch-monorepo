@@ -3,7 +3,7 @@ round 6 pick, gpt-6.3-astra), its cross-references kept as links.
 
 The writer gets the leading paragraphs a trope page shows (as Markdown, links as `[anchor](Main/PageId)`, emphasis as
 `*x*`) plus the trope's best-known titles. Every draft goes through `check`: the copy guard against the trope's full
-TV Tropes text and against the prompt's voice examples, the three-mark format, and every source link kept. A draft that
+TV Tropes text and against the prompt's voice examples, the four-mark format (links, italics, bold, ||spoilers||), and every source link kept. A draft that
 fails gets up to REVISIONS revision rounds with the reasons; one that still fails is listed for hand review, never
 dropped. Nothing is written anywhere but the output files; the webapp's descriptions file is a separate step.
 
@@ -199,7 +199,11 @@ def cmd_fetch(a: argparse.Namespace) -> None:
 GUARD = {"share5": 0.03, "longest_run": 8, "echo": 0.75}
 
 
+SPOILER = re.compile(r"\|\|(.+?)\|\|", re.S)
+
+
 def plain(text: str) -> str:
+    text = SPOILER.sub(lambda m: m.group(1), text)
     text = LINK.sub(lambda m: m.group(1), text)
     return re.sub(r"\*\*(.+?)\*\*|\*(.+?)\*", lambda m: m.group(1) or m.group(2), text)
 
@@ -218,9 +222,11 @@ def format_problems(text: str, t: dict) -> list[str]:
     missing = sorted(src_ids - set(mine))
     if missing:
         out.append(f"drops source links: {', '.join(missing)}")
-    rest = re.sub(r"\*\*(.+?)\*\*|\*(.+?)\*", "", LINK.sub("", text))
-    if re.search(r"^\s*(?:#|[-*+] |\d+\. |>)|https?://|`|<[a-z/]", rest, re.M | re.I) or "[" in rest or "*" in rest:
-        out.append("markup outside the three marks")
+    rest = re.sub(r"\*\*(.+?)\*\*|\*(.+?)\*", "", LINK.sub("", SPOILER.sub(lambda m: m.group(1), text)))
+    if re.search(r"^\s*(?:#|[-*+] |\d+\. |>)|https?://|`|<[a-z/]", rest, re.M | re.I) or "[" in rest or "*" in rest or "|" in rest:
+        out.append("markup outside the four marks")
+    if any("\n\n" in m.group(1) for m in SPOILER.finditer(text)):
+        out.append("a spoiler mark spans paragraphs")
     if not text.strip():
         out.append("empty")
     return out
