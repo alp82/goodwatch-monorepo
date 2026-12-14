@@ -844,3 +844,33 @@ test("account deletion clears the cached guest copies of the member's words", as
 		true,
 	)
 })
+
+test("activity reactions require the gate, a live row and no block either way, then switch and clear", async () => {
+	const w = world()
+	const talk = await store(w)
+	const target = "activity:ana:rated:movie:10"
+	w.gateFails.add("me")
+	await assert.rejects(talk.react(me, target, "🍿"), status(403))
+	w.gateFails.clear()
+	for (const block of ["ana|me", "me|ana"]) {
+		w.blocks.add(block)
+		await assert.rejects(talk.react(me, target, "🍿"), status(404))
+		w.blocks.clear()
+	}
+	await assert.rejects(talk.react(me, target + "0", "🍿"), status(404))
+	await assert.rejects(talk.react(me, target, "🖕🏽"), status(422))
+	await assert.rejects(talk.react(me, target, "❤️❤️"), status(400))
+	assert.equal(w.events.length, 0)
+	await talk.react(me, target, "🍿")
+	await talk.react(me, target, "🔥")
+	assert.equal(w.reactions.size, 1)
+	const [row] = w.reactions.values()
+	assert.equal(row.target_user_id, "ana")
+	assert.equal(row.reaction, "🔥")
+	await talk.react(me, target, null)
+	assert.equal(w.reactions.size, 0)
+	assert.deepEqual(
+		w.events.map((e) => (e as { kind: string }).kind),
+		["reaction", "reaction", "reaction-removed"],
+	)
+})

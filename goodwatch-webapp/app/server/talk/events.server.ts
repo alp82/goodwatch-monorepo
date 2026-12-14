@@ -22,7 +22,7 @@ export type TalkActivity =
 			actorId: string
 			target: string
 			reaction: string
-			scope: TalkScope
+			scope: TalkScope | { activity: string }
 	  }
 	| { kind: "reaction-removed"; userId: string; actorId: string; target: string }
 	| {

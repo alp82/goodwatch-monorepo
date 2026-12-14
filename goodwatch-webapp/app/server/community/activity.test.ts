@@ -58,6 +58,7 @@ db.queries?.push({sql,args})
  }
  const base={user_id:"ana",media_type:"movie",tmdb_id:10}
  if(sql.includes("doc.member_event")){db.count++;return [{...base,id:"rated:movie:10",kind:"rated",occurred_at:Date.now()-1000},...db.extra??[]]}
+ if(sql.includes("doc.user_profile")&&sql.includes("handle IS NOT NULL"))return args[0].map(user_id=>({user_id,handle:user_id}))
  if(sql.includes("doc.user_profile"))return db.profiles?.filter(p=>args[0].includes(p.user_id))??[{...base,handle:db.handle,created_at:db.claimed}]
  if(sql.includes("doc.user_setting"))return [{...base,key:"profile_visibility",value:JSON.stringify(db.visibility)}]
  if(sql.includes("doc.user_watch_log"))return db.finished?[{user_id:"ana",tmdb_id:1,pass:1,season_number:1,episode_number:1,origin:"single",import_id:null,created_at:Date.now()-4000}]:[]
@@ -76,15 +77,16 @@ db.queries?.push({sql,args})
 			"export const titleDisplays=async keys=>new Map([...keys].map(k=>[k,{title:'Film',poster:null}]))",
 		"~/server/profile/avatar-choice.server":
 			"export const resolveAvatar=async()=>({url:null,color:'red'})",
-		"~/server/talk/repo.server":
-			'import {db} from "~/utils/crate";export const repo={hiddenFor:async(_,keys)=>{db.targets=keys;return new Set(db.ignored)}}',
+		"~/server/talk/repo.server": `import {db} from "~/utils/crate";export const repo={hiddenFor:async(_,keys)=>{db.targets=keys;return new Set(db.ignored)},reactionsOn:async targets=>{db.targets=targets;return db.reactions??[]}}`,
+		"~/server/talk/inbox-view.server":
+			'export const viewTalkLines=async(_,keys)=>new Map(keys.map(k=>[k,{href:"/post"}]))',
 		"~/server/talk/stream.server": "export const hasWatched=async()=>false",
 		"~/utils/helpers": "export const titlePath=(m,id)=>'/'+m+'/'+id",
 	}
 	const out = await build({
 		stdin: {
 			contents:
-				'export {loader} from "./app/routes/api.community.activity";export {currentFacts} from "./app/server/community/activity-facts.server";export {readActivity} from "./app/server/community/activity.server";export {db} from "~/utils/crate"',
+				'export {loader} from "./app/routes/api.community.activity";export {currentFacts} from "./app/server/community/activity-facts.server";export {viewObjects} from "./app/server/inbox/objects.server";export {readActivity,activityOwner} from "./app/server/community/activity.server";export {db} from "~/utils/crate"',
 			resolveDir: process.cwd(),
 		},
 		bundle: true,
@@ -145,7 +147,7 @@ test("the snapshot is shared but scores, follows, blocks, handles, visibility an
 	assert.equal(db.count, 1)
 })
 test("current lists and reviews are required, list audiences and spoiler covers survive cache hits", async () => {
-	const { db, readActivity } = await fixture()
+	const { db, readActivity, activityOwner, viewObjects } = await fixture()
 	db.extra = [
 		{ user_id: "ana", id: "list:L", subject: "L", kind: "list", occurred_at: Date.now() - 2000 },
 		{
@@ -166,8 +168,22 @@ test("current lists and reviews are required, list audiences and spoiler covers 
 	db.visibility = { lists: "members" }
 	assert.equal((await rows(null)).length, 2)
 	assert.equal((await rows("viewer")).length, 3)
+	const list = "activity:ana:list:L"
+	const review = "activity:ana:review:movie:10"
+	assert.equal(await activityOwner("viewer", list), "ana")
+	assert.equal(await activityOwner("viewer", review), "ana")
+	const lines = await viewObjects("ana", [list, review])
+	assert.equal(lines.get(list).detail, "Best")
+	assert.equal(lines.get(review).href, "/movie/10#review-ana-movie-10")
+	db.visibility = { lists: "me" }
+	db.ignored = ["review:ana:movie:10"]
+	assert.equal(await activityOwner("viewer", list), null)
+	assert.equal(await activityOwner("viewer", review), null)
 	db.list = false
 	db.live = false
+	db.visibility = {}
+	db.ignored = []
+	assert.equal((await viewObjects("ana", [list, review])).size, 0)
 	assert.equal((await rows("viewer")).length, 1)
 })
 
@@ -441,4 +457,50 @@ test("start checks live sources and hidden reviews without fetching list items",
 	assert.equal((await read())[0].kind, "finished")
 	db.visibility = { lists: "me", shows: "me" }
 	assert.deepEqual(await read(), [])
+})
+
+test("one reaction target per burst, viewer blocks and guest counts only", async () => {
+	const { db, readActivity, activityOwner, viewObjects } = await fixture()
+	const target = "activity:ana:rated:movie:10"
+	const older = "activity:ana:rated:movie:11"
+	db.titles = [10, 11].map((tmdb_id) => ({
+		user_id: "ana",
+		tmdb_id,
+		media_type: "movie",
+		score: 7,
+	}))
+	db.extra = [
+		{ ...db.titles[1], id: "rated:movie:11", kind: "rated", occurred_at: Date.now() - 4000 },
+	]
+	db.reactions = ["viewer", "ben", "blocked"].map((user_id) => ({
+		target,
+		user_id,
+		reaction: "🍿",
+	}))
+	db.hidden = ["blocked"]
+	const { rows } = await readActivity("viewer", {})
+	assert.equal(rows[0].items.length, 2)
+	assert.equal(rows[0].target, target)
+	assert.deepEqual(db.targets, [target])
+	assert.deepEqual(rows[0].reactions, [
+		{ emoji: "🍿", count: 2, mine: true, names: ["you", "@ben"] },
+	])
+	const guest = (await readActivity(null, {})).rows[0]
+	assert.equal(guest.target, null)
+	assert.deepEqual(guest.reactions, [{ emoji: "🍿", count: 3, mine: false, names: [] }])
+	assert.equal(await activityOwner("viewer", target), "ana")
+	assert.equal(await activityOwner("viewer", older), null)
+	assert.equal(await activityOwner("viewer", "activity:ana:rated:movie:999"), null)
+	assert.equal(await activityOwner("ana", target), null)
+	const lines = await viewObjects("ana", [target, "post:1"])
+	assert.equal(lines.get("post:1").href, "/post")
+	assert.equal(lines.get(target).href, "/movie/10")
+	assert.equal((await viewObjects("viewer", [target])).size, 0)
+	db.visibility = { activity: "me" }
+	assert.equal(await activityOwner("viewer", target), null)
+	assert.equal((await viewObjects("ana", [target])).size, 0)
+	db.visibility = {}
+	db.titles = []
+	assert.equal(await activityOwner("viewer", target), null)
+	assert.equal((await viewObjects("ana", [target])).size, 0)
 })

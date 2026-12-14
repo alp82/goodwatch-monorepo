@@ -8,6 +8,9 @@ import {
 	type ActivityRow,
 	type ActivityItem,
 } from "~/domain/activity"
+import { pills } from "~/domain/talk-stream"
+import type { InboxObjectView } from "~/domain/inbox"
+import { query } from "~/utils/crate"
 import { badgeHue } from "~/domain/badge-colours"
 import { badgePath, stepWords, stepLabel } from "~/domain/badge-moment"
 import { badges, ladder } from "~/domain/badges"
@@ -100,6 +103,33 @@ async function visibleActivity(
 			!hidden.has(r.user_id) &&
 			(scope === "everyone" || following.has(r.user_id)),
 	)
+	const { rows, profiles, stored, previews, partial } = await visibleRows(
+		viewer,
+		candidates,
+		thisWeek,
+		following,
+	)
+	const actors = new Map([...profiles].map(([userId, p]) => [p.handle, userId]))
+	return {
+		partial,
+		hidden,
+		combined: combineBursts(rows),
+		actors,
+		following,
+		stored,
+		previews,
+		scope,
+		follows,
+		now,
+	}
+}
+
+async function visibleRows(
+	viewer: string | null,
+	candidates: Event[],
+	thisWeek = false,
+	following = new Set<string>(),
+) {
 	const allIds = [...new Set(candidates.map((r) => r.user_id))]
 	const ids = thisWeek ? startPeople(allIds, following, 100) : allIds
 	const profiles = new Map<string, FollowedProfile>()
@@ -197,18 +227,7 @@ async function visibleActivity(
 			} else rows.push({ ...base, items: [title], ...(visible && { hasReview: true }) })
 		}
 	}
-	const actors = new Map([...profiles].map(([userId, p]) => [p.handle, userId]))
-	return {
-		partial: selection.partial,
-		combined: combineBursts(rows),
-		actors,
-		following,
-		stored,
-		previews,
-		scope,
-		follows,
-		now,
-	}
+	return { rows, profiles, stored, previews, partial: selection.partial }
 }
 
 // Select independently of Activity pagination. A prolific member can fill an entire Activity page.
@@ -254,7 +273,7 @@ export type StartActivity = Awaited<ReturnType<typeof readStartActivity>>
 
 export async function readActivity(viewer: string | null, options: Options) {
 	const { before } = options
-	const { combined, actors, stored, previews, scope, follows, now } = await visibleActivity(
+	const { combined, actors, stored, previews, hidden, scope, follows, now } = await visibleActivity(
 		viewer,
 		options,
 	)
@@ -271,7 +290,8 @@ export async function readActivity(viewer: string | null, options: Options) {
 		handle,
 		userId: actors.get(handle)!,
 	}))
-	const [faces, watched] = await Promise.all([
+	const targets = page.map((row) => activityTarget(actors.get(row.handle)!, row.id))
+	const [faces, watched, reactions] = await Promise.all([
 		facesOf(people, stored),
 		watchedTitles(
 			viewer,
@@ -280,13 +300,19 @@ export async function readActivity(viewer: string | null, options: Options) {
 				return preview ? [preview.key] : []
 			}),
 		),
+		reactionCounts(targets, viewer, hidden),
 	])
-	const result = page.map((row) => {
+	const result = page.map((row, i) => {
 		const userId = actors.get(row.handle)!
 		const preview = previews.get(row)
 		if (preview && watched.has(preview.key)) row.review = reviewPreview(preview.text)
 		delete row.hasReview
-		return { ...row, avatar: faces.get(userId) ?? null }
+		return {
+			...row,
+			target: viewer ? targets[i] : null,
+			reactions: reactions[i],
+			avatar: faces.get(userId) ?? null,
+		}
 	})
 	const remaining = earlier.length - page.length
 	return {
@@ -299,3 +325,73 @@ export async function readActivity(viewer: string | null, options: Options) {
 	}
 }
 export type ActivityPage = Awaited<ReturnType<typeof readActivity>>
+
+const activityTarget = (owner: string, id: string) => `activity:${owner}:${id}`
+
+async function reactionCounts(targets: string[], viewer: string | null, hiddenFrom: Set<string>) {
+	const reactions = (await repo.reactionsOn(targets)).map((r) => ({
+		target: r.target,
+		userId: r.user_id,
+		reaction: r.reaction,
+	}))
+	const ids = [
+		...new Set(reactions.map((r) => r.userId).filter((id) => id !== viewer && !hiddenFrom.has(id))),
+	]
+	const handles =
+		viewer && ids.length
+			? await query<{ user_id: string; handle: string }>(
+					"SELECT user_id,handle FROM doc.user_profile WHERE user_id=ANY(?) AND deleted_at IS NULL AND handle IS NOT NULL LIMIT 100000",
+					[ids as never],
+				)
+			: []
+	const authors = new Map(handles.map((r) => [r.user_id, r]))
+	return targets.map((target) =>
+		pills(target, { reader: { id: viewer, hiddenFrom }, authors, reactions }),
+	)
+}
+
+/** Only an actual row can be reacted to. Ratings can also appear on their own under the Ratings filter. */
+export async function activityOwner(viewer: string, target: string) {
+	const [, owner] = target.split(":")
+	if (!owner || owner === viewer) return null
+	const events = (await snapshot(Date.now())).filter((e) => e.user_id === owner)
+	const event = events.find((e) => activityTarget(owner, e.id) === target)
+	if (!event) return null
+	const candidates =
+		event.kind === "rated"
+			? events.filter((e) => e.kind === "rated" || e.kind === "finished")
+			: [event]
+	const { rows } = await visibleRows(viewer, candidates)
+	const matches = (row: ActivityRow) => row.id === event.id
+	return combineBursts(rows).some(matches) ||
+		combineBursts(rows.filter((r) => r.kind === "rated")).some(matches)
+		? owner
+		: null
+}
+
+const about = {
+	rated: "your rating of",
+	finished: "your activity on",
+	review: "your review of",
+	badge: "your badge",
+	list: "your share list",
+}
+export async function viewActivityLines(owner: string, targets: readonly string[]) {
+	const wanted = new Set(targets)
+	const events = (await snapshot(Date.now())).filter(
+		(e) => e.user_id === owner && wanted.has(activityTarget(owner, e.id)),
+	)
+	const { rows } = await visibleRows(owner, events)
+	const lines = new Map<string, InboxObjectView>()
+	for (const row of rows) {
+		const item = row.items[0]
+		lines.set(activityTarget(owner, row.id), {
+			href: row.href ?? item.href,
+			about: about[row.kind],
+			...(row.label !== undefined
+				? { detail: row.label }
+				: { title: { name: item.title, poster: item.poster } }),
+		})
+	}
+	return lines
+}

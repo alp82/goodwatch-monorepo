@@ -138,7 +138,14 @@ export interface Stream {
 	nextOffset: number | null
 }
 
-function pills(target: string, input: StreamInput): Pill[] {
+export function pills(
+	target: string,
+	input: {
+		reactions: StreamInput["reactions"]
+		reader: Pick<StreamInput["reader"], "id" | "hiddenFrom">
+		authors: ReadonlyMap<string, Pick<Author, "handle">>
+	},
+): Pill[] {
 	const byEmoji = new Map<string, string[]>()
 	for (const r of input.reactions) {
 		if (r.target !== target) continue

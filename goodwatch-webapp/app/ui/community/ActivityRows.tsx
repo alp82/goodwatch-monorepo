@@ -3,6 +3,7 @@ import { activityDay, type ActivityScope } from "~/domain/activity"
 import { tastePath } from "~/domain/member-paths"
 import type { ActivityPage } from "~/server/community/activity.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
+import { ReactionControls } from "~/ui/talk/Reactions"
 import { SectionHeading } from "~/ui/heading"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { PosterImg, ScoreChip } from "~/ui/profile/parts"
@@ -108,6 +109,11 @@ function ActivityLine({
 								{row.review ?? "Spoiler covered"}
 							</Link>
 						)}
+					</div>
+				)}
+				{(row.target || row.reactions.length > 0) && (
+					<div className="mt-2 flex flex-wrap items-center gap-2">
+						<ReactionControls target={row.target} reactions={row.reactions} />
 					</div>
 				)}
 			</div>

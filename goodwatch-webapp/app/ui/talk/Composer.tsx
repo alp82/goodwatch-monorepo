@@ -75,7 +75,7 @@ export function OutcomeLine({
 	)
 }
 
-export function useGate() {
+export function useGate(purpose: "talk" | "react" = "talk") {
 	const [gate, setGate] = useState<GateFailure | null>(null)
 	const check = (answer: TalkAnswer) => {
 		const g = (answer.data as { gate?: GateFailure }).gate
@@ -85,7 +85,9 @@ export function useGate() {
 		}
 		return false
 	}
-	const dialog = gate ? <FollowGate gate={gate} close={() => setGate(null)} purpose="talk" /> : null
+	const dialog = gate ? (
+		<FollowGate gate={gate} close={() => setGate(null)} purpose={purpose} />
+	) : null
 	return { check, dialog }
 }
 

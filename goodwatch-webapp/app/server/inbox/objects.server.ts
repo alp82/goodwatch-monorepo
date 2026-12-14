@@ -9,6 +9,19 @@ export async function viewObjects(
 	viewerId: string,
 	objects: readonly string[],
 ): Promise<Map<string, InboxObjectView>> {
-	const { viewTalkLines } = await import("~/server/talk/inbox-view.server")
-	return viewTalkLines(viewerId, objects)
+	const activity = objects.filter((key) => key.startsWith("activity:"))
+	const posts = objects.filter((key) => !key.startsWith("activity:"))
+	const [talk, rows] = await Promise.all([
+		posts.length
+			? import("~/server/talk/inbox-view.server").then(({ viewTalkLines }) =>
+					viewTalkLines(viewerId, posts),
+				)
+			: [],
+		activity.length
+			? import("~/server/community/activity.server").then(({ viewActivityLines }) =>
+					viewActivityLines(viewerId, activity),
+				)
+			: [],
+	])
+	return new Map([...talk, ...rows])
 }

@@ -10,6 +10,12 @@ const WORDS = {
 		handle: "Pick a handle so people can see who follows them.",
 		email: "Confirm your email to follow members.",
 	},
+	react: {
+		title: "Before you react",
+		scores: "Reactions open",
+		handle: "Pick a handle so people can see who reacted.",
+		email: "Confirm your email to react.",
+	},
 	talk: {
 		title: "Before you join in",
 		scores: "Talk opens",

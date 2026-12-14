@@ -454,3 +454,31 @@ test("a page that has to drop many lines never skips older ones", async () => {
 	}
 	assert.deepEqual(seen, ["follow", "available"], "the follow line comes before the older arrival")
 })
+
+test("activity reactions gather on the actor's row and drop blocked members, switches and withdrawals", async () => {
+	const { toInbox } = await import("../talk/inbox.server.ts")
+	const inbox = await setup()
+	const { db, readInbox } = inbox
+	const target = "activity:me:rated:movie:10"
+	db.objects[target] = {
+		href: "/movie/10",
+		about: "your rating of",
+		title: { name: "Film", poster: null },
+	}
+	const read = async () => (await readInbox(request, "me", { limit: 15, now: Date.now() })).lines
+	const react = (actorId: string, reaction: string) =>
+		toInbox(
+			{ kind: "reaction", target, userId: "me", actorId, reaction, scope: { activity: target } },
+			inbox,
+		)
+	await react("ana", "👍")
+	await react("ben", "🍿")
+	await react("ana", "🍿")
+	const lines = await read()
+	assert.equal(lines.length, 1)
+	assert.deepEqual(lines[0].reactions, [["🍿", 2]])
+	db.hidden = ["ana"]
+	assert.deepEqual((await read())[0].reactions, [["🍿", 1]])
+	await toInbox({ kind: "reaction-removed", target, userId: "me", actorId: "ben" }, inbox)
+	assert.equal((await read()).length, 0)
+})

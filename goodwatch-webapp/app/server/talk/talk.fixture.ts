@@ -482,6 +482,7 @@ export async function store(w: World) {
 	const { createTalkStore } = await load()
 	const deps: TalkDeps = {
 		repo: memoryRepo(w),
+		activityOwner: async (_, target) => (target === "activity:ana:rated:movie:10" ? "ana" : null),
 		gate: async (me) =>
 			w.gateFails.has(me.id) ? { ok: false, missing: ["scores"], scored: 6 } : { ok: true },
 		blockedEitherWay: async (a, b) => w.blocks.has(key(a, b)) || w.blocks.has(key(b, a)),

@@ -38,6 +38,8 @@ async function memberFacts(userId: string) {
 export const talk = createTalkStore({
 	repo,
 	gate: followGate,
+	activityOwner: async (viewer, target) =>
+		(await import("~/server/community/activity.server")).activityOwner(viewer, target),
 	blockedEitherWay,
 	enforce: (name, userId, windows, message) => enforce(name, userId, [...windows], message),
 	read: jevReader,

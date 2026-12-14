@@ -44,6 +44,7 @@ export type Member = { id: string; email_confirmed_at?: string | null }
 
 export interface TalkDeps {
 	repo: TalkRepo
+	activityOwner: (viewer: string, target: string) => Promise<string | null>
 	gate: (me: Member) => Promise<{ ok: true } | GateFailure>
 	blockedEitherWay: (a: string, b: string) => Promise<boolean>
 	enforce: (
@@ -146,12 +147,15 @@ export function createTalkStore(deps: TalkDeps) {
 		if (place) await deps.invalidate(place).catch(() => {})
 	}
 
-	async function mayPost(me: Member, kind: PostKind | "publish") {
+	async function checkGate(me: Member) {
 		const gate = await deps.gate(me)
 		if (!gate.ok) {
 			deps.capture(me.id, "talk gate shown", { missing: gate.missing })
 			fail(403, "Talk opens after 10 scored titles.", { gate })
 		}
+	}
+	async function mayPost(me: Member, kind: PostKind | "publish") {
+		await checkGate(me)
 		const until = Number(await repo.setting(me.id, BLOCKED_KEY))
 		if (until > deps.now())
 			fail(
@@ -281,6 +285,14 @@ export function createTalkStore(deps: TalkDeps) {
 		if (!parsed) return null
 		if (parsed.kind === "review") return parsed.userId
 		return (await repo.getPost(parsed.id))?.user_id ?? null
+	}
+
+	async function reactionTarget(me: Member, target: string) {
+		if (!target.startsWith("activity:")) return liveTarget(me.id, target)
+		await checkGate(me)
+		const author = await deps.activityOwner(me.id, target)
+		if (!author || author === me.id || (await deps.blockedEitherWay(me.id, author))) missing()
+		return { author, on: "activity" as const, scope: { activity: target } }
 	}
 
 	/** The live thing a reply or reaction points at, with its author and place. Hidden from a blocked member. */
@@ -567,12 +579,12 @@ export function createTalkStore(deps: TalkDeps) {
 			return { deleted: true }
 		},
 
-		/** One emoji per member per post: a new one switches, the same one (or null) takes it back. Sign-in only. */
+		/** One emoji per member per post: a new one switches, the same one (or null) takes it back. */
 		async react(me: Member, target: string, emoji: string | null) {
 			if (emoji !== null && !isOneEmoji(emoji)) fail(400, "Pick one emoji.")
 			if (emoji && isRefusedReaction(emoji))
 				fail(422, "That one reads like a dig at someone. Pick another.")
-			const live = await liveTarget(me.id, target)
+			const live = await reactionTarget(me, target)
 			const current = await repo.getReaction(target, me.id)
 			const next = emoji && current?.reaction !== emoji ? emoji : null
 			if (next) {

@@ -36,8 +36,26 @@ const names = (p: Pill) =>
 		: `${p.names.slice(0, 3).join(", ")} and ${p.names.length - 3} others`
 
 export function ReactionBar({ card, onReply }: { card: Card; onReply?: () => void }) {
+	return (
+		<ReactionControls
+			target={!card.note && !card.deleted && card.text !== null ? card.target : null}
+			reactions={card.reactions}
+			onReply={card.canReply ? onReply : undefined}
+		/>
+	)
+}
+
+export function ReactionControls({
+	target,
+	reactions,
+	onReply,
+}: {
+	target: string | null
+	reactions: Pill[]
+	onReply?: () => void
+}) {
 	const { user } = useUser()
-	const [pills, setPills] = useState(card.reactions)
+	const [pills, setPills] = useState(reactions)
 	const [open, setOpen] = useState(false)
 	const [box, setBox] = useState<DOMRect | null>(null)
 	const [all, setAll] = useState(false)
@@ -45,27 +63,36 @@ export function ReactionBar({ card, onReply }: { card: Card; onReply?: () => voi
 	const [error, setError] = useState<string | null>(null)
 	const anchor = useRef<HTMLDivElement>(null)
 	const timer = useRef<number | null>(null)
-	useEffect(() => setPills(card.reactions), [card.reactions])
+	useEffect(() => setPills(reactions), [reactions])
 
-	const canReact = Boolean(user?.id) && !card.note && !card.deleted && card.text !== null
+	const canReact = Boolean(user?.id && target)
+	const gate = useGate("react")
+	const [busy, setBusy] = useState(false)
 	const mine = pills.find((p) => p.mine)?.emoji ?? null
 
 	const react = async (emoji: string) => {
-		if (!canReact) return
+		if (!canReact || busy) return
+		setBusy(true)
 		const before = pills
 		setPills(afterPick(pills, emoji))
 		setOpen(false)
 		setError(null)
-		remember(emoji)
 		const answer = await sendTalk({
 			action: "react",
-			target: card.target,
+			target,
 			emoji: emoji === mine ? null : emoji,
-		})
+		}).catch(() => null)
+		setBusy(false)
+		if (!answer) {
+			setPills(before)
+			setError("That didn't go through. Try again.")
+			return
+		}
 		if (!answer.ok) {
 			setPills(before)
+			if (gate.check(answer)) return
 			setError((answer.data as { error?: string }).error ?? "That didn't go through.")
-		}
+		} else remember(emoji)
 	}
 
 	const hidden = all ? 0 : Math.max(0, pills.length - 3)
@@ -75,13 +102,13 @@ export function ReactionBar({ card, onReply }: { card: Card; onReply?: () => voi
 				<span key={p.emoji} className={`relative ${i >= 3 && !all ? "max-sm:hidden" : ""}`}>
 					<button
 						type="button"
-						disabled={!canReact}
+						disabled={!canReact || busy}
 						onClick={() => {
 							if (peek) return setPeek(null)
 							void react(p.emoji)
 						}}
 						onPointerDown={(e) => {
-							if (e.pointerType !== "touch") return
+							if (!p.names.length || e.pointerType !== "touch") return
 							timer.current = window.setTimeout(() => setPeek(p.emoji), 450)
 						}}
 						onPointerUp={() => timer.current && window.clearTimeout(timer.current)}
@@ -89,7 +116,7 @@ export function ReactionBar({ card, onReply }: { card: Card; onReply?: () => voi
 						onContextMenu={(e) => e.preventDefault()}
 						title={names(p)}
 						aria-pressed={p.mine}
-						aria-label={`${p.emoji} ${p.count}: ${names(p)}`}
+						aria-label={`${p.emoji} ${p.count}${p.names.length ? ": " + names(p) : ""}`}
 						className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-bold tabular-nums ring-1 transition-colors duration-150 select-none disabled:cursor-default ${p.mine ? "bg-amber-400/15 text-amber-200 ring-amber-400/40" : "bg-white/[0.05] text-gray-300 ring-white/10 not-disabled:hover:bg-white/10"}`}
 					>
 						<span aria-hidden className="text-[14px] leading-none">
@@ -121,6 +148,7 @@ export function ReactionBar({ card, onReply }: { card: Card; onReply?: () => voi
 							setBox(anchor.current?.getBoundingClientRect() ?? null)
 							setOpen((o) => !o)
 						}}
+						disabled={busy}
 						aria-label="React"
 						aria-expanded={open}
 						className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-semibold text-gray-400 transition-colors duration-150 hover:bg-white/10 hover:text-white"
@@ -142,7 +170,7 @@ export function ReactionBar({ card, onReply }: { card: Card; onReply?: () => voi
 					)}
 				</div>
 			)}
-			{card.canReply && onReply && (
+			{onReply && (
 				<button
 					type="button"
 					onClick={onReply}
@@ -151,6 +179,7 @@ export function ReactionBar({ card, onReply }: { card: Card; onReply?: () => voi
 					Reply
 				</button>
 			)}
+			{gate.dialog}
 			{error && <span className="basis-full text-xs text-red-300">{error}</span>}
 		</>
 	)
