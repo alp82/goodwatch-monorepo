@@ -67,35 +67,59 @@ function shared(profile: FollowedProfile, kind: ActivityKind, member: boolean) {
 	}
 }
 
-// Reserve half the slots for each audience, then lend unused slots to the other.
+// Keep independent budgets so a busy Everyone feed cannot crowd out older follows.
+// The snapshot is newest first. Leave room for stale sources and hidden profiles.
 function startPeople(ids: string[], following: Set<string>, limit: number) {
-	const followed = ids.filter((id) => following.has(id))
-	const others = ids.filter((id) => !following.has(id))
 	return [
-		...followed.slice(0, Math.max(limit, 2 * limit - others.length)),
-		...others.slice(0, Math.max(limit, 2 * limit - followed.length)),
+		...ids.filter((id) => following.has(id)).slice(0, limit),
+		...ids.filter((id) => !following.has(id)).slice(0, limit),
 	]
 }
 
 function startEvents(events: Event[], following: Set<string>) {
 	const people = startPeople([...new Set(events.map((r) => r.user_id))], following, 10)
-	// Deal one event per person per round. When most people have only one event,
-	// spend the remaining slots on older sources without another live read.
-	const byPerson = new Map(people.map((id) => [id, [] as Event[]]))
-	for (const event of events) byPerson.get(event.user_id)?.push(event)
-	const selected = new Set<Event>()
-	const partial = new Set<string>()
-	for (let round = 0; selected.size < 100; round++) {
-		const before = selected.size
-		for (const group of byPerson.values()) {
-			if (group[round]) selected.add(group[round])
-			if (selected.size === 100) break
-		}
-		if (selected.size === before) break
+	const counts = new Map(people.map((id) => [id, 0]))
+	const rows = events.filter(({ user_id }) => {
+		const count = counts.get(user_id)
+		if (count === undefined) return false
+		counts.set(user_id, count + 1)
+		return count < 5
+	})
+	// If the budget split a burst, show the latest title instead of an incomplete count.
+	const partial = new Set(people.filter((id) => counts.get(id)! > 5))
+	return { rows, partial }
+}
+
+// A second batch is only useful for missing actors. Never widen a successful
+// first read, repeat episode/history or badge scans, or exceed 20 people / 100 events.
+function olderEvents(events: Event[], first: Event[], found: Set<string>, following: Set<string>) {
+	const people = new Set(first.map((r) => r.user_id))
+	if (found.size === people.size || first.length >= 100) return []
+	if ([...found].filter((id) => following.has(id)).length >= 5) return []
+	const checked = new Set(first)
+	const kinds = new Set(first.map((r) => r.kind))
+	const groups = new Map<string, Event[]>()
+	for (const r of events) {
+		if (found.has(r.user_id) || checked.has(r)) continue
+		if (found.size >= 5 && !following.has(r.user_id)) continue
+		if (!people.has(r.user_id) && people.size >= 20) continue
+		if ((r.kind === "finished" || r.kind === "badge") && kinds.has(r.kind)) continue
+		people.add(r.user_id)
+		if (!groups.has(r.user_id)) groups.set(r.user_id, [])
+		groups.get(r.user_id)!.push(r)
 	}
-	// Never report a burst count when part of that person's history was cut off.
-	for (const [id, group] of byPerson) if (!selected.has(group[group.length - 1])) partial.add(id)
-	return { rows: events.filter((event) => selected.has(event)), partial }
+	const ids = startPeople([...groups.keys()], following, 20)
+	const rows = new Set<Event>()
+	for (let round = 0; rows.size + first.length < 100; round++) {
+		const before = rows.size
+		for (const id of ids) {
+			const event = groups.get(id)![round]
+			if (event) rows.add(event)
+			if (rows.size + first.length === 100) break
+		}
+		if (before === rows.size) break
+	}
+	return events.filter((r) => rows.has(r))
 }
 
 type Options = { scope?: string | null; kinds?: ActivityKind[]; before?: string | null }
@@ -170,7 +194,29 @@ async function visibleRows(
 	const selection = thisWeek
 		? startEvents(sharedEvents, following)
 		: { rows: sharedEvents, partial: new Set<string>() }
-	const { live, cards, scores, reviews } = await currentFacts(selection.rows, thisWeek)
+	const { rows, previews } = await hydrateActivity(viewer, selection.rows, profiles, thisWeek)
+	if (thisWeek) {
+		const handles = new Set(rows.map((r) => r.handle))
+		const found = new Set([...profiles].filter(([, p]) => handles.has(p.handle)).map(([id]) => id))
+		const extra = olderEvents(sharedEvents, selection.rows, found, following)
+		if (extra.length) {
+			const older = await hydrateActivity(viewer, extra, profiles, true)
+			// Only the latest title is safe when we skipped part of an actor's history.
+			for (const event of extra) selection.partial.add(event.user_id)
+			rows.push(...older.rows)
+			rows.sort((a, b) => b.at - a.at)
+		}
+	}
+	return { rows, profiles, stored, previews, partial: selection.partial }
+}
+
+async function hydrateActivity(
+	viewer: string | null,
+	events: Event[],
+	profiles: Map<string, FollowedProfile>,
+	thisWeek: boolean,
+) {
+	const { live, cards, scores, reviews } = await currentFacts(events, thisWeek)
 	const keys = live.filter(onTitle).map(keyOf)
 	if (!thisWeek) for (const list of cards.values()) keys.push(...list.items.map(keyOf))
 	const [titles, ignored] = await Promise.all([
@@ -251,7 +297,7 @@ async function visibleRows(
 			} else rows.push({ ...base, items: [title], ...(visible && { hasReview: true }) })
 		}
 	}
-	return { rows, profiles, stored, previews, partial: selection.partial }
+	return { rows, previews }
 }
 
 /** Resolve the selected title again on POST. A burst links each title separately. */

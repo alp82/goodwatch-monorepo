@@ -773,7 +773,81 @@ test("start reuses unused slots for older live ratings and actors after stale ev
 		["ana", "member11"],
 	)
 	const reads = db.queries.filter(({ sql }: { sql: string }) => sql.includes("doc.user_score"))
-	assert.equal(reads.length, 1)
-	const [users, ids] = reads[0].args
-	assert.ok(users.length <= 20 && ids.length <= 100)
+	assert.equal(reads.length, 2)
+	const users = new Set(reads.flatMap(({ args }: { args: string[][] }) => args[0]))
+	const ids = reads.flatMap(({ args }: { args: number[][] }) => args[1])
+	assert.ok(users.size <= 20 && ids.length <= 100)
+	assert.equal(new Set(ids).size, ids.length)
+})
+
+test("start keeps the original query budget when recent activity fills the page", async (t) => {
+	t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 16) })
+	const { db, loader } = await fixture()
+	db.following = []
+	const handles = Array.from({ length: 200 }, (_, i) => "member" + i)
+	db.profiles = handles.map((handle) => ({ user_id: handle, handle, created_at: db.claimed }))
+	db.extra = handles.flatMap((user_id, i) =>
+		Array.from({ length: 6 }, (_, j) => {
+			const tmdb_id = 100 + i * 6 + j
+			const finish = j === 5
+			return {
+				user_id,
+				kind: finish ? "finished" : "rated",
+				id: finish ? "finished:show:" + tmdb_id + ":1" : "rated:movie:" + tmdb_id,
+				media_type: finish ? "show" : "movie",
+				tmdb_id,
+				occurred_at: Date.now() - 2000 - tmdb_id,
+				score: 8,
+			}
+		}),
+	)
+	db.batch = db.extra
+	const { rows } = await (
+		await loader({
+			request: new Request("https://goodwatch.app/api/community/activity?place=start"),
+		})
+	).json()
+	assert.deepEqual(
+		rows.map((r: { handle: string }) => r.handle),
+		handles.slice(0, 5),
+	)
+	const reads = (table: string) =>
+		db.queries.filter(({ sql }: { sql: string }) => sql.includes("doc." + table))
+	assert.equal(reads("user_profile").length, 1)
+	assert.equal(reads("user_profile")[0].args[0].length, 100)
+	assert.equal(reads("user_score").length, 1)
+	const [users, ids] = reads("user_score")[0].args
+	assert.equal(users.length, 10)
+	assert.equal(ids.length, 50)
+	assert.equal(reads("user_watch_log").length + reads("episode").length, 0)
+})
+
+test("older live follows still lead when five other members fill start", async (t) => {
+	t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 16) })
+	const { db, loader } = await fixture()
+	const others = ["bea", "cam", "dan", "eve", "fay"]
+	db.profiles = ["ana", ...others].map((handle) => ({
+		user_id: handle,
+		handle,
+		created_at: db.claimed,
+	}))
+	db.extra = [...others, ...Array<string>(5).fill("ana")].map((user_id, i) => ({
+		user_id,
+		kind: "rated",
+		media_type: "movie",
+		tmdb_id: 100 + i,
+		id: "rated:movie:" + (100 + i),
+		occurred_at: Date.now() - 2000 - i,
+		score: 9,
+	}))
+	db.batch = [...db.extra.slice(0, 5), db.extra.at(-1)]
+	const { rows } = await (
+		await loader({
+			request: new Request("https://goodwatch.app/api/community/activity?place=start"),
+		})
+	).json()
+	assert.deepEqual(
+		rows.map((r: { handle: string }) => r.handle),
+		["ana", "bea", "cam", "dan", "eve"],
+	)
 })
