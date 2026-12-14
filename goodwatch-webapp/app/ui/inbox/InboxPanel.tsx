@@ -6,6 +6,7 @@ import { type RefObject, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { INBOX_BELL_LINES } from "~/domain/inbox"
 import { INBOX_PATH } from "~/domain/member-paths"
+import { WeeklyChoice } from "./WeeklyChoice"
 import { DayGroups, GearLink, InboxEmpty, MarkAllRead } from "./InboxList"
 import { ViewingProvider, useBellLines, useInboxCount, useViewingState } from "./useInbox"
 
@@ -103,6 +104,9 @@ function ShortList({ onClose }: { onClose: () => void }) {
 					See all
 				</Link>
 			)}
+			<div className="shrink-0 border-t border-white/[0.07] px-4 py-3 text-sm text-gray-400">
+				<WeeklyChoice onClose={onClose} />
+			</div>
 		</ViewingProvider>
 	)
 }

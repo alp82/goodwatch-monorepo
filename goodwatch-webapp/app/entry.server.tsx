@@ -1,5 +1,6 @@
 import { startTalkJobs } from "~/server/talk/index.server"
 import { installBadgeJournal, startBadgeRefresh } from "~/server/badges/evaluate.server"
+import { startWeeklyEmail } from "~/server/inbox/weekly-run.server"
 import { startInboxUpkeep } from "~/server/inbox/lines.server"
 import { startBoardsRefresh } from "~/server/leaderboards/snapshot.server"
 import { startTropeCountsWarm } from "~/server/recap/trope-counts.server"
@@ -116,7 +117,10 @@ if (processRole() !== "search") startBadgeRefresh()
 else installBadgeJournal()
 if (processRole() !== "search") startTalkJobs()
 // Inbox lines are kept a year: a daily delete on a deployed page server (see inbox/lines.server.ts).
-if (processRole() !== "search") startInboxUpkeep()
+if (processRole() !== "search") {
+	startInboxUpkeep()
+	startWeeklyEmail()
+}
 // While the process is overloaded, anonymous page requests from clients that never ran the site's scripts get a short
 // busy page (see overload-shed.server.ts). Started before the page cache, so that a stored page is still answered, and
 // after the lifecycle, whose health answers stay inside it.

@@ -3,11 +3,6 @@
 // (`doc.user_weekly_email`) before it sends, so a restart or a second process never sends a week twice, logs an
 // empty week without sending, and retries a failed send once.
 //
-// Until the owner approves the email (#842), its audience is the owner alone: the first id in the staff list
-// (`FEEDBACK_STAFF_MEMBER_IDS`), never an address in code. There is no schedule and no member-facing choice yet. #842
-// turns `weeklyAudience` into the members who chose `weekly_email = weekly` and adds the Wednesday job that calls
-// `sendWeek` for each of them with `weekKey(now)`.
-//
 // The defaults import the app lazily, so the tests load this module with their own dependencies and nothing else.
 import type { InboxLineView } from "../../domain/inbox.ts"
 import {
@@ -63,6 +58,8 @@ export interface WeeklyDeps {
 	aiRating(userId: string, window: WeekWindow): Promise<"movie" | "show" | null>
 	picks(userId: string, week: string): Promise<WeeklyPick[]>
 	record(userId: string, week: string, keys: number[]): Promise<void>
+	enabled(userId: string): Promise<boolean>
+	sent(userId: string, lines: number, kinds: string[]): Promise<void>
 	log: SentLog
 }
 
@@ -145,6 +142,13 @@ let transport: { sendMail(message: object): Promise<unknown> } | null = null
 
 export const appWeeklyDeps: WeeklyDeps = {
 	env: process.env,
+	async enabled(userId) {
+		return weeklyEnabled(userId, (await import("../../utils/crate.ts")).query)
+	},
+	async sent(userId, lines, kinds) {
+		const { captureProductEvent } = await import("../../telemetry/product-analytics.server.ts")
+		captureProductEvent(userId, "weekly email sent", { lines, kinds })
+	},
 	site: WEEKLY_SITE,
 	now: () => Date.now(),
 	async lines(userId, window) {
@@ -191,16 +195,16 @@ export const appWeeklyDeps: WeeklyDeps = {
 	),
 }
 
-/**
- * What the admin page reports about sending. Until #842: the owner alone, and no scheduled send. #842 makes the
- * audience the members who chose weekly and adds the Wednesday job (WEEKLY_SEND_WEEKDAY, WEEKLY_SEND_HOUR, Berlin).
- */
-export const WEEKLY_SENDING = { audience: "owner", scheduled: false } as const
-
-/** Who gets the Weekly email. Until the owner approves it (#842): the owner alone. */
-export async function weeklyAudience(deps: WeeklyDeps = appWeeklyDeps): Promise<string[]> {
-	const owner = ownerId(deps.env)
-	return owner ? [owner] : []
+// Bypass the preference cache for delivery, including a retry after an opt-out.
+export async function weeklyEnabled(
+	userId: string,
+	query: (sql: string, args: string[]) => Promise<{ value: string }[]>,
+) {
+	const [row] = await query(
+		"SELECT value FROM doc.user_setting WHERE user_id = ? AND key = 'weekly_email'",
+		[userId],
+	)
+	return row?.value === "weekly"
 }
 
 function secretOf(deps: WeeklyDeps) {
@@ -256,26 +260,41 @@ function messageOf(to: string, week: RenderedWeek): WeeklyMessage {
 	return { to, subject, text, html, headers: unsubscribeHeaders(week.offUrl) }
 }
 
-async function deliver(message: WeeklyMessage, deps: WeeklyDeps) {
-	try {
-		await deps.send(message)
-		return true
-	} catch {
-		await deps.pause()
+async function deliver(message: WeeklyMessage, deps: WeeklyDeps, memberId?: string) {
+	for (let attempt = 0; attempt < 2; attempt++) {
+		if (memberId && !(await deps.enabled(memberId))) return false
 		try {
 			await deps.send(message)
 			return true
 		} catch (error) {
+			// A broken connection can lose the final acknowledgement after SMTP accepted
+			// the message. Keep the claim in that case. Retry a rejection or setup failure.
+			const { code, responseCode, timeoutType, errno } = (error ?? {}) as {
+				code?: unknown
+				responseCode?: unknown
+				timeoutType?: unknown
+				errno?: unknown
+			}
+			const uncertain =
+				!responseCode &&
+				(timeoutType === "SOCKET_TIMEOUT" ||
+					code === "ECONNECTION" ||
+					(code === "ESOCKET" && errno !== "ECONNREFUSED") ||
+					code === "ECONNRESET")
+			if (!attempt && !uncertain) {
+				await deps.pause()
+				continue
+			}
 			// The code only: a mail server's message can name the recipient's address.
-			const { code, responseCode } = (error ?? {}) as { code?: unknown; responseCode?: unknown }
 			console.warn(
-				"Weekly email not sent:",
+				"Weekly email not confirmed:",
 				typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown",
 				typeof responseCode === "number" ? responseCode : "",
 			)
 			return false
 		}
 	}
+	return false
 }
 
 export type SendResult = "sent" | "empty" | "failed" | "already" | "not-in-audience"
@@ -286,18 +305,38 @@ export async function sendWeek(
 	week: string,
 	deps: WeeklyDeps = appWeeklyDeps,
 ): Promise<SendResult> {
-	if (!(await weeklyAudience(deps)).includes(userId)) return "not-in-audience"
+	if (!(await deps.enabled(userId))) return "not-in-audience"
 	const window = weekWindow(week)
 	if (!window) throw new Error(`Not an ISO week: ${week}`)
 	if (!(await deps.log.claim(userId, week))) return "already"
-	const rendered = await weekFor(userId, window, deps, week)
+	let rendered: RenderedWeek | null
+	let ok = false
+	let lines = 0
+	try {
+		rendered = await weekFor(userId, window, deps, week)
+		if (rendered) {
+			lines = lineCount(rendered.content)
+			const to = await deps.address(userId)
+			ok = !!to && (await deliver(messageOf(to, rendered), deps, userId))
+		}
+	} catch (error) {
+		await deps.log.finish(userId, week, "failed", lines)
+		throw error
+	}
 	if (!rendered) {
 		await deps.log.finish(userId, week, "empty", 0)
 		return "empty"
 	}
-	const lines = lineCount(rendered.content)
-	const to = await deps.address(userId)
-	const ok = to ? await deliver(messageOf(to, rendered), deps) : false
+	if (ok) {
+		const c = rendered.content
+		const kinds = new Set(
+			[...c.arrivals, ...c.replies, ...c.reactions, ...c.badges].map((l) => l.kind),
+		)
+		if (c.memberLines > c.replies.length + c.reactions.length) kinds.add("follow")
+		await deps
+			.sent(userId, lines, [...kinds])
+			.catch(() => console.warn("Weekly email event failed"))
+	}
 	// A history failure must never trigger another delivery. Keep the claim and
 	// mark accepted mail sent even if persisting its picks fails.
 	let state: DeliveryState = ok ? "sent" : "failed"

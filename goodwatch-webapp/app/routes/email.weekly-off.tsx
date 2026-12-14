@@ -18,6 +18,7 @@ import {
 	useSearchParams,
 } from "@remix-run/react"
 import { SETTINGS_PATHS } from "~/domain/member-paths"
+import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { weeklyOffValid } from "~/server/inbox/weekly-off"
 import { setUserSettings } from "~/server/user-settings.server"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
@@ -47,7 +48,11 @@ export async function action({ request }: ActionFunctionArgs) {
 			return null
 		},
 	)
-	return saved ? json({ off: true }, { headers }) : json({ off: false }, { status: 503, headers })
+	if (saved?.rowcount)
+		captureProductEvent(userId, "weekly email switched", { on: false, from: "email" })
+	return saved?.rowcount
+		? json({ off: true }, { headers })
+		: json({ off: false }, { status: 503, headers })
 }
 
 export const meta: MetaFunction = () => [

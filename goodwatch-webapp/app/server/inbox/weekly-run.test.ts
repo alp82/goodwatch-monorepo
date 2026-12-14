@@ -1,0 +1,62 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { dueWeek, runWeekly, weeklyAudience } from "./weekly-run.server.ts"
+
+test("only Wednesday from 14:00 Berlin, including the weeks on either side of DST", () => {
+	for (const [date, hour] of [
+		["2026-03-25", 13],
+		["2026-04-01", 12],
+		["2026-10-21", 12],
+		["2026-10-28", 13],
+	] as const) {
+		const start = Date.parse(date + "T" + hour + ":00:00Z")
+		assert.equal(dueWeek(start - 1), null)
+		assert.ok(dueWeek(start))
+		assert.ok(dueWeek(start + 9 * 3600000))
+		assert.equal(dueWeek(start + 10 * 3600000), null)
+		assert.equal(dueWeek(start - 86400000), null)
+	}
+})
+
+test("one of two workers wins, pages in order and marks completion despite a member failure", async () => {
+	const keys = new Map<string, string>()
+	const redis = {
+		async get(key: string) {
+			return keys.get(key) ?? null
+		},
+		async set(key: string, value: string) {
+			if (keys.has(key)) return null
+			keys.set(key, value)
+			return "OK" as const
+		},
+		async setex(key: string, _ttl: number, value: string) {
+			keys.set(key, value)
+			return "OK" as const
+		},
+	}
+	const seen: string[] = []
+	const run = () =>
+		runWeekly(Date.parse("2026-12-16T13:00Z"), redis, {
+			page: async (after) =>
+				weeklyAudience(after, async (sql, args) => {
+					assert.match(
+						sql,
+						/key = 'weekly_email' AND value = 'weekly' AND user_id > \? ORDER BY user_id LIMIT 50/,
+					)
+					return ["a", "b", "c"]
+						.filter((id) => id > args[0])
+						.slice(0, 2)
+						.map((user_id) => ({ user_id }))
+				}),
+			send: async (id, week) => {
+				seen.push(id + week)
+				if (id === "b") throw Error()
+			},
+			pause: async () => {},
+		})
+	await Promise.all([run(), run()])
+	assert.ok(keys.has("inbox:weekly:2026-W51"))
+	keys.delete("inbox:weekly:2026-W51:lock")
+	await run()
+	assert.deepEqual(seen, ["a2026-W51", "b2026-W51", "c2026-W51"])
+})

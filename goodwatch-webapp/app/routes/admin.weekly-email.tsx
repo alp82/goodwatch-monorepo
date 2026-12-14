@@ -19,14 +19,7 @@ import {
 } from "~/domain/weekly-email"
 import { adminHeaders as headers, requireOwner } from "~/server/admin/owner.server"
 import { withoutAddresses } from "~/server/admin/privacy"
-import {
-	WEEKLY_SENDING,
-	appWeeklyDeps,
-	sendTest,
-	sentLogWeeks,
-	weekFor,
-	weeklyAudience,
-} from "~/server/inbox/weekly.server"
+import { appWeeklyDeps, sendTest, sentLogWeeks, weekFor } from "~/server/inbox/weekly.server"
 import { type EmailScheme, withScheme } from "~/ui/admin/email-scheme"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
@@ -91,7 +84,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
 				error: "Try again in a minute.",
 			}),
 		),
-		weeklyAudience().then((ids) => ids.length),
+		query<{ n: number }>(
+			"SELECT count(*) AS n FROM doc.user_setting WHERE key = 'weekly_email' AND value = 'weekly'",
+			[],
+		).then(
+			(rows) => Number(rows[0].n),
+			() => null,
+		),
 	])
 	return json(
 		{
@@ -99,9 +98,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 			preview,
 			log,
 			sending: {
-				audience: WEEKLY_SENDING.audience,
 				members: audience,
-				scheduled: WEEKLY_SENDING.scheduled,
 				slot: `${WEEKDAYS[WEEKLY_SEND_WEEKDAY]}s at ${WEEKLY_SEND_HOUR}:00 Berlin time`,
 			},
 		},
@@ -324,21 +321,20 @@ function SentLog() {
 
 function Status() {
 	const { sending } = useLoaderData<typeof loader>()
-	const members = `${sending.members} ${sending.members === 1 ? "member" : "members"}`
+	const members =
+		sending.members === null
+			? "Unavailable"
+			: `${sending.members} ${sending.members === 1 ? "member" : "members"}`
 	return (
 		<section aria-labelledby="status" className="flex flex-col gap-3">
 			<SectionHeading id="status" size="group">
 				Sending
 			</SectionHeading>
-			<Fact label="Audience" value={sending.audience === "owner" ? "You only" : members}>
-				{sending.audience === "owner"
-					? "Members don't get it until #842 lets them choose a weekly email."
-					: "The members who chose a weekly email."}
+			<Fact label="Audience" value={members}>
+				The members who chose a weekly email.
 			</Fact>
-			<Fact label="Next scheduled send" value={sending.scheduled ? sending.slot : "None"}>
-				{sending.scheduled
-					? "Each member's week, once."
-					: `No schedule yet. #842 adds the send, ${sending.slot}.`}
+			<Fact label="Next scheduled send" value={sending.slot}>
+				Each member's week, once.
 			</Fact>
 			<SentLog />
 		</section>

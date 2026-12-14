@@ -141,6 +141,10 @@ _Avoid_: Fresh, Just arrived, Arrival, New release
 The list behind the bell in the header: things that involve the member, such as new followers, replies, reactions, badge steps they reached, and Newly available titles. The bell's number counts the new lines about people and badges and goes down by one as each line is viewed; Newly available titles show in the list without adding to it, and opening the Inbox never clears the Watch key's number. The bell keeps the latest lines; the Inbox page keeps a year of them. What people the member follows do is their activity, never the member's Inbox. In docs and copy the number is "the Inbox number" or "new in your Inbox".
 _Avoid_: Notification, Notifications, Alerts, Activity, Feed, Unread count, Badge (for the number)
 
+**Weekly email**:
+An optional Wednesday email with the week’s Inbox lines. It stays off until the member turns it on and goes out only in weeks when something happened.
+_Avoid_: Digest, Newsletter, Notification email
+
 **My movies visit**:
 A member opening My movies. The time of the last one is stored per member, and it clears the movies that are Newly available from the signal. It does not end the 14 days a movie is Recently landed. Loading the page ahead of a tap is not a visit.
 

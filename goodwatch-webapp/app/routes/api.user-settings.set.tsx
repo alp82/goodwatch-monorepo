@@ -1,4 +1,4 @@
-import { analyticsAction } from "~/telemetry/product-analytics.server"
+import { analyticsAction, captureProductEvent } from "~/telemetry/product-analytics.server"
 import { parseLocalizationPair } from "~/utils/media-language"
 import { saveMediaPreferences, currentSavedMediaPreferences } from "~/server/media-context.server"
 import { MediaPreferencesConflict } from "~/server/media-preferences-store.server"
@@ -113,16 +113,16 @@ export const action: ActionFunction = analyticsAction(async ({ request }: Action
 			{ error: "Use /api/profile/settings" },
 			{ status: 400, headers: { "Cache-Control": "no-store" } },
 		)
-	// The Weekly email choice opens to members once the owner approves the email (#842); its off link sets it itself.
-	if (settings && typeof settings === "object" && "weekly_email" in settings)
-		return json(
-			{ error: "The weekly email can't be turned on yet" },
-			{ status: 400, headers: { "Cache-Control": "no-store" } },
-		)
-	return await setUserSettings({
-		...params,
-		user_id,
-	})
+	const saved = await setUserSettings({ ...params, user_id })
+	if (settings && typeof settings === "object" && "weekly_email" in settings) {
+		if (!user_id || !saved?.rowcount)
+			return json({ error: "Could not save Weekly email" }, { status: 400 })
+		captureProductEvent(user_id, "weekly email switched", {
+			on: settings.weekly_email === "weekly",
+			from: "settings",
+		})
+	}
+	return saved
 })
 
 // Query hook

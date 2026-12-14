@@ -37,7 +37,7 @@ export type UserSettingsMap = {
 	inbox_list_comment: "on" | "off"
 	inbox_badge: "on" | "off"
 	inbox_available: "on" | "off"
-	/** The Weekly email: off until the member turns it on (Inbox spec, section 5). Members can't set it before #842. */
+	/** The Weekly email: off until the member turns it on (Inbox spec, section 5). */
 	weekly_email: "off" | "weekly"
 }
 

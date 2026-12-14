@@ -10,7 +10,7 @@ import {
 	sendWeek,
 	sentLogWeeks,
 	weekFor,
-	weeklyAudience,
+	weeklyEnabled,
 	weeklyAiRating,
 } from "./weekly.server.ts"
 
@@ -42,6 +42,8 @@ function deps({
 	const log = new Map<string, { state: SentState | "sent-untracked"; lines: number }>()
 	const asked: { userId: string; before: number }[] = []
 	const d: WeeklyDeps = {
+		enabled: async (id) => id === "owner",
+		sent: async () => {},
 		aiRating: async () => null,
 		picks: async () => [],
 		record: async () => {},
@@ -76,10 +78,61 @@ function deps({
 	return { d, sent, log, asked }
 }
 
-test("until #842 the Weekly email reaches only the owner", async () => {
-	const { d } = deps()
-	assert.deepEqual(await weeklyAudience(d), ["owner"])
-	assert.deepEqual(await weeklyAudience({ ...d, env: {} }), [])
+test("weekly requires explicit opt-in, even for the owner", async () => {
+	for (const value of [undefined, "off", "on", "weekly"]) {
+		const enabled = (id: string) =>
+			weeklyEnabled(id, async (sql, args) => {
+				assert.match(sql, /FROM doc.user_setting WHERE user_id = \? AND key = 'weekly_email'/)
+				assert.deepEqual(args, ["owner"])
+				return value ? [{ value }] : []
+			})
+		const { d, sent } = deps({ enabled })
+		assert.equal(
+			await sendWeek("owner", "2026-W51", d),
+			value === "weekly" ? "sent" : "not-in-audience",
+		)
+		assert.equal(sent.length, value === "weekly" ? 1 : 0)
+	}
+})
+
+test("concurrent processes share only the primary-key claim and report a single accepted email", async () => {
+	const events: unknown[] = []
+	const { d, sent } = deps({
+		enabled: async () => true,
+		sent: async (...args) => {
+			events.push(args)
+		},
+	})
+	const results = await Promise.all([
+		sendWeek("member", "2026-W51", d),
+		sendWeek("member", "2026-W51", { ...d }),
+	])
+	assert.deepEqual(results.sort(), ["already", "sent"])
+	assert.equal(sent.length, 1)
+	assert.deepEqual(events, [["member", 1, ["follow"]]])
+})
+
+test("opting out during preparation or the retry pause stops delivery", async () => {
+	for (const during of ["address", "pause"]) {
+		let on = true,
+			attempts = 0
+		const { d } = deps({
+			enabled: async () => on,
+			address: async () => {
+				if (during === "address") on = false
+				return "address"
+			},
+			send: async () => {
+				attempts++
+				throw new Error()
+			},
+			pause: async () => {
+				on = false
+			},
+		})
+		await sendWeek("owner", "2026-W51", d)
+		assert.equal(attempts, during === "pause" ? 1 : 0)
+	}
 })
 
 test("a week is sent once: claimed in the sent log, then marked sent with its line count", async () => {
@@ -458,4 +511,20 @@ test("only whole-title AI scores in the member’s week verify the media type", 
 	assert.equal(await read(), null)
 	rows.push({ source: "mcp_batch", type: "movie", score: 8 })
 	assert.equal(await read(), "movie")
+})
+
+test("a lost SMTP acknowledgement is not proof of failure and must not trigger a duplicate", async () => {
+	let attempts = 0
+	const { d } = deps({
+		send: async () => {
+			attempts++
+			throw Object.assign(new Error("Timeout"), {
+				code: "ETIMEDOUT",
+				timeoutType: "SOCKET_TIMEOUT",
+			})
+		},
+	})
+	assert.equal(await sendWeek("owner", "2026-W51", d), "failed")
+	assert.equal(await sendWeek("owner", "2026-W51", d), "already")
+	assert.equal(attempts, 1)
 })

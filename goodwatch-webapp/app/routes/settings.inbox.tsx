@@ -1,7 +1,6 @@
 // Settings › Inbox and email: a switch per kind of Inbox line, all on until the member turns one off. Switching a kind
 // off hides its lines and stops them counting; switching it back on shows them again (nothing is deleted). Each switch
-// moves at once; its save follows, and a failed save puts it back with Retry. The Weekly email part waits for the
-// owner's approval of the email (Inbox spec, section 5).
+// moves at once; its save follows, and a failed save puts it back with Retry.
 import type { MetaFunction } from "@remix-run/node"
 import { useQueryClient } from "@tanstack/react-query"
 import { useId, useState } from "react"
@@ -9,6 +8,7 @@ import { INBOX_SWITCHES, type InboxSettingKey } from "~/domain/inbox"
 import { useUserSettings } from "~/routes/api.user-settings.get"
 import { useSetUserSettings } from "~/routes/api.user-settings.set"
 import { PagePart, SettingsPage } from "~/ui/settings/SettingsPage"
+import { WeeklyChoice } from "~/ui/inbox/WeeklyChoice"
 import { Switch } from "~/ui/toggle/Switch"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 
@@ -45,7 +45,10 @@ export default function SettingsInbox() {
 		)
 	}
 	return (
-		<SettingsPage title="Inbox and email" intro="Choose what reaches the Inbox behind the bell.">
+		<SettingsPage
+			title="Inbox and email"
+			intro="Choose what reaches your Inbox and whether to get a weekly email."
+		>
 			<div className="flex max-w-2xl flex-col gap-8">
 				<PagePart
 					title="In your inbox"
@@ -73,6 +76,12 @@ export default function SettingsInbox() {
 							</button>
 						</p>
 					)}
+				</PagePart>
+				<PagePart
+					title="Weekly email"
+					hint="A Wednesday email with the kinds of Inbox lines you’ve switched on above."
+				>
+					<WeeklyChoice />
 				</PagePart>
 			</div>
 		</SettingsPage>
