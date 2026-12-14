@@ -3,6 +3,7 @@
 // its stamp is the badge_generation row 'talk', written once by the deployed badge worker (evaluate.server.ts).
 import { hiddenFrom } from "~/server/community/block.server"
 import { query, insertRows } from "~/utils/crate"
+import { missingActivityClaims } from "./activity-claims"
 import { schedule } from "./record.server"
 import type { TalkFacts, TalkPost } from "./talk"
 
@@ -98,7 +99,10 @@ async function liveActivity(user: string, reactions: ReactionDb[]) {
 	const claims = await query<{ target: string; reactor: string; apart: boolean }>(
 		"SELECT target,reactor,apart FROM doc.badge_activity_reaction WHERE user_id=?" + LIMIT,
 		[user],
-	)
+	).catch((error: unknown) => {
+		if (missingActivityClaims(error)) return []
+		throw error
+	})
 	return claims
 		.filter((r) => active.has(r.target + "|" + r.reactor))
 		.map(({ reactor, apart }) => ({ reactor, apart }))

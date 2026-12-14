@@ -8,6 +8,7 @@ import type {
 	ReviewState,
 	Spoiler,
 } from "~/domain/talk"
+import { missingActivityClaims } from "../badges/activity-claims"
 import { execute, query } from "~/utils/crate"
 
 export interface PostRow {
@@ -573,11 +574,16 @@ export const repo = {
 
 	/** Account deletion (spec, section 2). */
 	async deleteMember(userId: string) {
-		await execute("REFRESH TABLE doc.badge_activity_reaction,doc.talk_reaction", [])
-		await execute("DELETE FROM doc.badge_activity_reaction WHERE user_id=? OR reactor=?", [
-			userId,
-			userId,
-		])
+		try {
+			await execute("REFRESH TABLE doc.badge_activity_reaction", [])
+			await execute("DELETE FROM doc.badge_activity_reaction WHERE user_id=? OR reactor=?", [
+				userId,
+				userId,
+			])
+		} catch (error) {
+			if (!missingActivityClaims(error)) throw error
+		}
+		await execute("REFRESH TABLE doc.talk_reaction", [])
 		await execute("DELETE FROM doc.talk_reaction WHERE user_id = ?", [userId])
 		await execute("DELETE FROM doc.talk_hidden WHERE user_id = ?", [userId])
 		await execute(
