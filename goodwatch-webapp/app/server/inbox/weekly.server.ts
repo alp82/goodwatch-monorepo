@@ -260,6 +260,27 @@ function messageOf(to: string, week: RenderedWeek): WeeklyMessage {
 	return { to, subject, text, html, headers: unsubscribeHeaders(week.offUrl) }
 }
 
+// Retry only a definite rejection or an error before message submission.
+// Unknown errors (including a lost final response) may follow acceptance.
+function definitelyRejected(error: unknown) {
+	const { code, responseCode, timeoutType, errno } = (error ?? {}) as {
+		code?: unknown
+		responseCode?: unknown
+		timeoutType?: unknown
+		errno?: unknown
+	}
+	return (
+		(typeof responseCode === "number" && responseCode >= 400 && responseCode < 600) ||
+		code === "EAUTH" ||
+		code === "EDNS" ||
+		code === "ECONNREFUSED" ||
+		errno === "ECONNREFUSED" ||
+		timeoutType === "CONNECT_TIMEOUT" ||
+		timeoutType === "GREETING_TIMEOUT" ||
+		timeoutType === "UPGRADE_TIMEOUT"
+	)
+}
+
 async function deliver(message: WeeklyMessage, deps: WeeklyDeps, memberId?: string) {
 	for (let attempt = 0; attempt < 2; attempt++) {
 		if (memberId && !(await deps.enabled(memberId))) return false
@@ -267,21 +288,9 @@ async function deliver(message: WeeklyMessage, deps: WeeklyDeps, memberId?: stri
 			await deps.send(message)
 			return true
 		} catch (error) {
-			// A broken connection can lose the final acknowledgement after SMTP accepted
-			// the message. Keep the claim in that case. Retry a rejection or setup failure.
-			const { code, responseCode, timeoutType, errno } = (error ?? {}) as {
-				code?: unknown
-				responseCode?: unknown
-				timeoutType?: unknown
-				errno?: unknown
-			}
-			const uncertain =
-				!responseCode &&
-				(timeoutType === "SOCKET_TIMEOUT" ||
-					code === "ECONNECTION" ||
-					(code === "ESOCKET" && errno !== "ECONNREFUSED") ||
-					code === "ECONNRESET")
-			if (!attempt && !uncertain) {
+			const rejected = definitelyRejected(error)
+			const { code, responseCode } = (error ?? {}) as { code?: unknown; responseCode?: unknown }
+			if (!attempt && rejected) {
 				await deps.pause()
 				continue
 			}
@@ -291,7 +300,7 @@ async function deliver(message: WeeklyMessage, deps: WeeklyDeps, memberId?: stri
 				typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown",
 				typeof responseCode === "number" ? responseCode : "",
 			)
-			return false
+			return rejected ? false : null
 		}
 	}
 	return false
@@ -317,7 +326,10 @@ export async function sendWeek(
 		if (rendered) {
 			lines = lineCount(rendered.content)
 			const to = await deps.address(userId)
-			ok = !!to && (await deliver(messageOf(to, rendered), deps, userId))
+			const delivered = !!to && (await deliver(messageOf(to, rendered), deps, userId))
+			// Keep the unresolved claim so pick history also treats this week as uncertain.
+			if (delivered === null) return "failed"
+			ok = delivered
 		}
 	} catch (error) {
 		await deps.log.finish(userId, week, "failed", lines)

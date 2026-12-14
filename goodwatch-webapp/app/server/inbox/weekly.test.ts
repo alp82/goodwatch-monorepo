@@ -124,7 +124,7 @@ test("opting out during preparation or the retry pause stops delivery", async ()
 			},
 			send: async () => {
 				attempts++
-				throw new Error()
+				throw Object.assign(new Error(), { responseCode: 451 })
 			},
 			pause: async () => {
 				on = false
@@ -176,7 +176,7 @@ test("a failed send is retried once, then logged as failed", async () => {
 	const flaky = deps({
 		send: async () => {
 			tries++
-			if (tries === 1) throw new Error("SMTP down")
+			if (tries === 1) throw Object.assign(new Error("SMTP down"), { responseCode: 451 })
 		},
 	})
 	assert.equal(await sendWeek("owner", "2026-W51", flaky.d), "sent")
@@ -185,7 +185,7 @@ test("a failed send is retried once, then logged as failed", async () => {
 	const down = deps({
 		send: async () => {
 			tries++
-			throw new Error("SMTP down")
+			throw Object.assign(new Error("SMTP down"), { responseCode: 451 })
 		},
 	})
 	assert.equal(await sendWeek("owner", "2026-W51", down.d), "failed")
@@ -513,18 +513,34 @@ test("only whole-title AI scores in the member’s week verify the media type", 
 	assert.equal(await read(), "movie")
 })
 
-test("a lost SMTP acknowledgement is not proof of failure and must not trigger a duplicate", async () => {
-	let attempts = 0
-	const { d } = deps({
-		send: async () => {
-			attempts++
-			throw Object.assign(new Error("Timeout"), {
-				code: "ETIMEDOUT",
-				timeoutType: "SOCKET_TIMEOUT",
-			})
-		},
-	})
-	assert.equal(await sendWeek("owner", "2026-W51", d), "failed")
-	assert.equal(await sendWeek("owner", "2026-W51", d), "already")
-	assert.equal(attempts, 1)
+test("ambiguous SMTP outcomes keep the claim and never record picks or sent events", async () => {
+	for (const error of [
+		{ code: "ETIMEDOUT", timeoutType: "SOCKET_TIMEOUT" },
+		{ code: "ETIMEDOUT" },
+		{ code: "ECONNECTION" },
+		{ code: "EPIPE" },
+		new Error("Connection closed"),
+	]) {
+		let attempts = 0,
+			records = 0,
+			events = 0
+		const { d, log } = deps({
+			week: [badge],
+			picks: async () => picks,
+			record: async () => {
+				records++
+			},
+			sent: async () => {
+				events++
+			},
+			send: async () => {
+				attempts++
+				throw error
+			},
+		})
+		assert.equal(await sendWeek("owner", "2026-W51", d), "failed")
+		assert.equal(await sendWeek("owner", "2026-W51", d), "already")
+		assert.equal(log.get("owner:2026-W51")?.state, "claimed")
+		assert.deepEqual([attempts, records, events], [1, 0, 0])
+	}
 })
