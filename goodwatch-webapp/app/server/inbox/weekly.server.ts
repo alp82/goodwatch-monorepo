@@ -84,6 +84,7 @@ export function crateSentLog(execute: Execute): SentLog {
 			return rowcount === 1
 		},
 		async finish(userId, week, state, lines) {
+			await execute("REFRESH TABLE doc.user_weekly_email", [])
 			await execute(
 				"UPDATE doc.user_weekly_email SET state = ?, lines = ?, sent_at = ? WHERE user_id = ? AND week = ?",
 				[state, lines, state === "sent" ? new Date() : null, userId, week],

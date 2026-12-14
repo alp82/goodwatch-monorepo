@@ -203,14 +203,16 @@ test("the sent log claims a week with an insert that does nothing on conflict", 
 	)
 	assert.deepEqual(statements[0][1], ["me", "2026-W51"])
 	await log.finish("me", "2026-W51", "sent", 3)
+	assert.deepEqual(statements[2], ["REFRESH TABLE doc.user_weekly_email", []])
 	assert.match(
-		statements[2][0],
+		statements[3][0],
 		/^UPDATE doc\.user_weekly_email SET state = \?, lines = \?, sent_at = \? WHERE user_id = \? AND week = \?$/,
 	)
-	assert.deepEqual(statements[2][1].slice(0, 2), ["sent", 3])
-	assert.ok(statements[2][1][2] instanceof Date)
+	assert.deepEqual(statements[3][1].slice(0, 2), ["sent", 3])
+	assert.ok(statements[3][1][2] instanceof Date)
 	await log.finish("me", "2026-W52", "failed", 0)
-	assert.equal(statements[3][1][2], null)
+	assert.deepEqual(statements[4], ["REFRESH TABLE doc.user_weekly_email", []])
+	assert.equal(statements[5][1][2], null)
 })
 
 test("a failed send logs no address, even when the mail server's error names the recipient", async () => {
