@@ -243,22 +243,25 @@ async function publishedReviews(from: Date): Promise<Facts["reviews"]> {
 }
 
 /**
- * Reactions left since `from` on reviews that are still live, with each review's source, and the blocks between the
+ * Every reaction left since `from`, with the source of the review it's on when that review is still live (otherwise
+ * null: it can't count, but it still tells a bulk minute, BULK_REACTIONS_PER_MINUTE), and the blocks between the
  * members involved. Reviews and blocks are read by key; the Helpful mapping is applied when counting (domain).
  */
 async function reviewReactions(from: Date): Promise<Pick<Facts, "reactions" | "blocks">> {
 	const rows = await query<{
 		target: string
 		user_id: string
+		target_user_id: string
 		reaction: string
 		created_at: Stamp
 	}>(
-		"SELECT target,user_id,reaction,created_at FROM doc.talk_reaction WHERE target LIKE 'review:%' AND created_at>=?" +
+		"SELECT target,user_id,target_user_id,reaction,created_at FROM doc.talk_reaction WHERE created_at>=?" +
 			LIMIT,
 		[from],
 	)
 	const byAuthor = new Map<string, number[]>()
 	for (const r of rows) {
+		if (!r.target.startsWith("review:")) continue
 		const [, author, , id] = r.target.split(":")
 		byAuthor.set(author, [...(byAuthor.get(author) ?? []), Number(id)])
 	}
@@ -271,21 +274,16 @@ async function reviewReactions(from: Date): Promise<Pick<Facts, "reactions" | "b
 			),
 		))
 			live.set(`review:${author}:${rowKey(r)}`, r.source)
-	const reactions = rows.flatMap((r) => {
-		const source = live.get(r.target)
-		return source === undefined
-			? []
-			: [
-					{
-						author: r.target.split(":")[1],
-						reactor: r.user_id,
-						at: ms(r.created_at),
-						emoji: r.reaction,
-						source,
-					},
-				]
-	})
-	const people = [...new Set(reactions.flatMap((r) => [r.author, r.reactor]))]
+	const reactions = rows.map((r) => ({
+		author: r.target_user_id,
+		reactor: r.user_id,
+		at: ms(r.created_at),
+		emoji: r.reaction,
+		source: live.get(r.target) ?? null,
+	}))
+	const people = [
+		...new Set(reactions.filter((r) => r.source).flatMap((r) => [r.author, r.reactor])),
+	]
 	const blocks = new Set<string>()
 	for (let i = 0; i < people.length; i += 500)
 		for (const b of await query<{ blocker_id: string; blocked_id: string }>(

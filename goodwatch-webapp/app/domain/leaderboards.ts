@@ -177,10 +177,11 @@ export interface Facts {
 	 */
 	reviews: { user: string; key: string; publishedAt: number; length: number; source: string }[]
 	/**
-	 * Reactions on live reviews: `author` wrote the review, `reactor` reacted, `at` when, `source` the review's (web,
-	 * or the import that brought its words).
+	 * Every reaction in the range: `author` wrote what was reacted to, `reactor` reacted, `at` when, `source` the
+	 * review's (web, or the import that brought its words) when it's on a review still live, else null. Only web ones
+	 * can count; all of them tell a bulk minute.
 	 */
-	reactions: { author: string; reactor: string; at: number; emoji: string; source: string }[]
+	reactions: { author: string; reactor: string; at: number; emoji: string; source: string | null }[]
 	/** "a|b": a blocked b. Either way keeps a reaction off the board. */
 	blocks: ReadonlySet<string>
 	/** "user|key" of scores an import wrote. */
