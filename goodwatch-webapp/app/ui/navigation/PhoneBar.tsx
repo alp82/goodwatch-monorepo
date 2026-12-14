@@ -187,7 +187,7 @@ function TitleBlock({ bar, title }: { bar: Bar; title: string }) {
 						{bar.eyebrow}
 					</Caption>
 				)}
-				<span className="flex min-w-0 items-center gap-1 text-xl font-black text-white">
+				<span className="flex min-w-0 items-center gap-1 text-xl font-black text-white max-[360px]:text-base">
 					<span className="truncate">{title}</span>
 					{menu && (
 						<span className="relative shrink-0">
@@ -251,7 +251,7 @@ export function PhoneBar({ surface }: { surface: string }) {
 		<>
 			<div
 				data-phone-bar={bar.kind}
-				className={`flex h-16 items-center gap-3 px-4 transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none lg:hidden ${surface} ${
+				className={`flex h-16 items-center gap-3 px-4 max-[360px]:gap-2 max-[360px]:px-2 transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none lg:hidden ${surface} ${
 					away ? "-translate-y-full" : ""
 				}`}
 			>
