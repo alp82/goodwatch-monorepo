@@ -178,14 +178,24 @@ export interface WeeklyDetails {
 
 // Only the already-filtered actors and catalog titles belong in a lock-screen preview.
 // Never copy a quote, a list name, episode details or a badge label.
-function postWords(line: InboxLineView) {
+function postWords(line: InboxLineView, includeTitle = true) {
+	const title = includeTitle ? clean(line.title?.name) : ""
+	const on = title ? ` on ${title}` : ""
+	const ofTitle = title ? ` of ${title}` : ""
 	switch (line.about) {
 		case "your review of":
-			return "your review"
+			return "your review" + ofTitle
+		case "your rating of":
+			return "your rating" + ofTitle
+		case "your activity on":
+			return "your activity" + on
+		case "your badge":
+		case "your share list":
+			return line.about
 		case "your reply on":
-			return "your reply"
+			return "your reply" + on
 		default:
-			return "your comment"
+			return "your comment" + on
 	}
 }
 
@@ -193,10 +203,7 @@ function replyWords(line: InboxLineView, also = false, includeTitle = true) {
 	const name = clean(line.handles[0]) || "Someone"
 	const actor = also ? `${name} also` : name
 	if (line.kind === "list-comment") return `${actor} commented on your share list.`
-	const title = includeTitle ? clean(line.title?.name) : ""
-	const post = postWords(line)
-	const where = title ? ` ${post === "your review" ? "of" : "on"} ${title}` : ""
-	return `${actor} replied to ${post}${where}.`
+	return `${actor} replied to ${postWords(line, includeTitle)}.`
 }
 
 /** One story for the subject and preview, newest first within each group. */
@@ -252,13 +259,12 @@ export function weeklyHeadline(c: WeeklyContent, { pick, aiRating }: WeeklyDetai
 		const actor = clean(reaction.handles[0]) || "Someone"
 		const title = clean(reaction.title?.name)
 		const post = postWords(reaction)
-		const where = title ? ` ${post === "your review" ? "of" : "on"} ${title}` : ""
 		// Grouped reactions don't identify which member left a particular emoji.
 		const heart = reaction.reactions?.length === 1 && /^❤\uFE0F?$/u.test(reaction.reactions[0][0])
 		const hook = `A heart on ${title}`
 		return headline(
 			heart && title && fits(hook) ? hook : "New reaction",
-			`${actor} ${heart ? "left a heart on" : "reacted to"} ${post}${where}.`,
+			`${actor} ${heart ? "left a heart on" : "reacted to"} ${post}.`,
 		)
 	}
 	const earned = c.badges.filter((l) => l.kind === "badge")

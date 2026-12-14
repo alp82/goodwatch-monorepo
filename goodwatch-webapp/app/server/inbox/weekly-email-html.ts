@@ -225,6 +225,12 @@ function quote(line: InboxLineView) {
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
+function reactionTargets(c: WeeklyContent, describe: (l: InboxLineView) => string) {
+	const posts = c.reactions.slice(0, 2).map(describe)
+	const others = c.reactions.length - posts.length
+	return posts.join(" and ") + (others ? " and " + count(others, "more post") : "")
+}
+
 function membersPart(site: string, c: WeeklyContent) {
 	const lines: string[] = []
 	const { handles } = c.followers
@@ -257,15 +263,12 @@ function membersPart(site: string, c: WeeklyContent) {
 		const reactors: Face[] = []
 		for (const f of c.reactions.flatMap((l) => l.actors))
 			if (!reactors.some((x) => x.handle === f.handle)) reactors.push(f)
-		const posts = c.reactions.slice(0, 2).map((l) => post(site, l))
-		const others = c.reactions.length - posts.length
 		lines.push(
 			row(
 				44,
 				faces(site, reactors),
-				P(
-					`${strong(count(total, "reaction"))} on ${posts.join(" and ")}${others > 0 ? ` and ${count(others, "more post")}` : ""}`,
-				) + emojiRow(c),
+				P(`${strong(count(total, "reaction"))} on ${reactionTargets(c, (l) => post(site, l))}`) +
+					emojiRow(c),
 				10,
 			),
 		)
@@ -365,6 +368,9 @@ function darkCss(c: WeeklyContent) {
 
 // ---------- Plain text ----------
 
+const plainPost = (l: InboxLineView) =>
+	`${l.about} ${l.title?.name ?? l.detail ?? ""}${l.title && l.detail ? ` · ${l.detail}` : ""}`
+
 function plain(site: string, c: WeeklyContent, offUrl: string, picks: readonly WeeklyPick[]) {
 	const out = ["Your week on GoodWatch", rangeLabel(c.window), ""]
 	if (!c.memberLines && c.arrivals.length) out.push(QUIET_WEEK, "")
@@ -387,16 +393,17 @@ function plain(site: string, c: WeeklyContent, offUrl: string, picks: readonly W
 				: hs.map((h, i) => (i === 0 ? "" : i === hs.length - 1 ? " and " : ", ") + `@${h}`).join("")
 		if (c.followers.handles.length) out.push(`- ${at(c.followers.handles)} followed you.`)
 		for (const l of c.replies.slice(0, MAX_REPLIES)) {
-			const what = `${l.about} ${l.title?.name ?? l.detail ?? ""}${l.title && l.detail ? ` · ${l.detail}` : ""}`
 			out.push(
-				`- ${at(l.handles)} ${l.kind === "list-comment" ? "commented on" : "replied to"} ${what}`,
+				`- ${at(l.handles)} ${l.kind === "list-comment" ? "commented on" : "replied to"} ${plainPost(l)}`,
 			)
 			const words = l.covered ?? l.quote
 			if (words) out.push(`  "${words}"`)
 		}
 		if (c.reactions.length) {
 			const total = c.emoji.reduce((n, [, k]) => n + k, 0)
-			out.push(`- ${count(total, "reaction")}: ${c.emoji.map(([e, n]) => `${e} ${n}`).join("  ")}`)
+			out.push(
+				`- ${count(total, "reaction")}: ${c.emoji.map(([e, n]) => `${e} ${n}`).join("  ")} on ${reactionTargets(c, plainPost)}`,
+			)
 		}
 		out.push("")
 	}

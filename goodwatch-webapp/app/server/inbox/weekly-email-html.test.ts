@@ -109,6 +109,7 @@ test("replies are quoted, covered replies show the cover instead, and reactions 
 	assert.match(html, /Covered until you&#39;ve watched S2 E5/)
 	assert.match(html, /5 reactions<\/b> on your review of/)
 	assert.ok(html.indexOf("😂</span>&nbsp;3") < html.indexOf("🔥</span>&nbsp;2"))
+	assert.match(text, /your review of Dune and your comment on Arcane/)
 	assert.match(text, /5 reactions: 😂 3 {2}🔥 2/)
 })
 

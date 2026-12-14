@@ -291,3 +291,20 @@ test("tracked shows that land aren't described as Wishlist titles", () => {
 		preheader: "Dune is now on Max.",
 	})
 })
+
+test("Activity reactions name the actual target without revealing private details", () => {
+	for (const [about, target] of [
+		["your rating of", "your rating of Arrival"],
+		["your activity on", "your activity on Arrival"],
+		["your badge", "your badge"],
+		["your share list", "your share list"],
+	]) {
+		const item = {
+			...reaction,
+			about,
+			title: target.includes("Arrival") ? reaction.title : undefined,
+			detail: "do not expose",
+		}
+		assert.equal(headline([item]).preheader, `Jo left a heart on ${target}.`)
+	}
+})
