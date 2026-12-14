@@ -301,7 +301,10 @@ export async function readActivity(viewer: string | null, options: Options) {
 				return preview ? [preview.key] : []
 			}),
 		),
-		reactionCounts(targets, viewer, hidden),
+		reactionCounts(targets, viewer, hidden).catch(() => {
+			console.warn("[activity] reactions unavailable")
+			return null
+		}),
 	])
 	const result = page.map((row, i) => {
 		const userId = actors.get(row.handle)!
@@ -310,8 +313,8 @@ export async function readActivity(viewer: string | null, options: Options) {
 		delete row.hasReview
 		return {
 			...row,
-			target: viewer ? targets[i] : null,
-			reactions: reactions[i],
+			target: viewer && reactions ? targets[i] : null,
+			reactions: reactions?.[i] ?? [],
 			avatar: faces.get(userId) ?? null,
 		}
 	})

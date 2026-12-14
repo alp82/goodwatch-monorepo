@@ -19,7 +19,10 @@ export async function viewObjects(
 			: [],
 		activity.length
 			? import("~/server/community/activity.server").then(({ viewActivityLines }) =>
-					viewActivityLines(viewerId, activity),
+					viewActivityLines(viewerId, activity).catch(() => {
+						console.warn("[inbox] activity lines unavailable")
+						return new Map<string, InboxObjectView>()
+					}),
 				)
 			: [],
 	])

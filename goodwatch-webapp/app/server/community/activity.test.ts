@@ -39,6 +39,7 @@ async function fixture() {
 		"~/utils/crate": `
 export const db={count:0,viewer:"viewer",following:["ana"],hidden:[],score:8,visibility:{},handle:"ana",claimed:1800000000000}
 export async function query(sql,args){
+ (db.queries??=[]).push({sql,args})
  if(db.batch && (sql.includes("doc.user_score")||sql.includes("doc.talk_review"))){
  if(!sql.includes("user_id = ANY(?)")||!sql.includes("tmdb_id = ANY(?)")||sql.includes(" OR ")||sql.includes("JOIN"))throw Error("unbounded or disjunctive Activity read")
  const [users,ids]=args
@@ -46,7 +47,6 @@ export async function query(sql,args){
  db.reads++
  return db.batch.filter(r=>users.includes(r.user_id)&&ids.includes(r.tmdb_id))
  }
- (db.queries??=[]).push({sql,args})
  if(db.titles){
  if(sql.includes("doc.user_score"))return db.titles
  if(sql.includes("doc.talk_review"))return db.titles
@@ -58,6 +58,7 @@ export async function query(sql,args){
  }
  const base={user_id:"ana",media_type:"movie",tmdb_id:10}
  if(sql.includes("doc.member_event")){
+ if(db.eventTimeout)throw Error("event timeout")
  const events=[{...base,id:"rated:movie:10",kind:"rated",occurred_at:db.at??=Date.now()-1000},...db.extra??[]]
  if(sql.includes("user_id=?")){
  const own=events.filter(e=>e.user_id===args[0])
@@ -86,7 +87,7 @@ export async function query(sql,args){
 			"export const titleDisplays=async keys=>new Map([...keys].map(k=>[k,{title:'Film',poster:null}]))",
 		"~/server/profile/avatar-choice.server":
 			"export const resolveAvatar=async()=>({url:null,color:'red'})",
-		"~/server/talk/repo.server": `import {db} from "~/utils/crate";export const repo={hiddenFor:async(_,keys)=>{db.targets=keys;return new Set(db.ignored)},reactionsOn:async targets=>{db.targets=targets;return db.reactions??[]}}`,
+		"~/server/talk/repo.server": `import {db} from "~/utils/crate";export const repo={hiddenFor:async(_,keys)=>{db.targets=keys;return new Set(db.ignored)},reactionsOn:async targets=>{if(db.reactionTimeout)throw Error("reaction timeout");db.targets=targets;return db.reactions??[]}}`,
 		"~/server/talk/inbox-view.server":
 			'export const viewTalkLines=async(_,keys)=>new Map(keys.map(k=>[k,{href:"/post"}]))',
 		"~/server/talk/stream.server": "export const hasWatched=async()=>false",
@@ -575,4 +576,20 @@ test("burst validation follows newer ratings across six-hour boundaries and brea
 	assert.equal(await owner(12), "ana")
 	db.extra[0].occurred_at = db.at
 	assert.equal(await owner(11), null)
+})
+
+test("an activity lookup timeout drops only unresolved activity lines from the Inbox", async () => {
+	const { db, viewObjects } = await fixture()
+	db.eventTimeout = true
+	const lines = await viewObjects("ana", ["activity:ana:rated:movie:10", "post:1"])
+	assert.deepEqual([...lines.keys()], ["post:1"])
+})
+
+test("a reaction timeout leaves the feed readable without offering a blind toggle", async () => {
+	const { db, readActivity } = await fixture()
+	db.reactionTimeout = true
+	const { rows } = await readActivity("viewer", {})
+	assert.equal(rows.length, 1)
+	assert.equal(rows[0].target, null)
+	assert.deepEqual(rows[0].reactions, [])
 })
