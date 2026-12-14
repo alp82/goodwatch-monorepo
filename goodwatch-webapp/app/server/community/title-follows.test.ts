@@ -168,7 +168,7 @@ test("a viewer who watched it reads the spoiler review", async () => {
 	)
 })
 
-test("blocks either way and a hidden Scores part apply on every load", async () => {
+test("blocks either way apply on every load; a saved Scores “Only me” no longer hides anyone (Q97)", async () => {
 	const { loader, db } = await fixture()
 	seed(db)
 	db.hidden = ["ana"]
@@ -176,7 +176,7 @@ test("blocks either way and a hidden Scores part apply on every load", async () 
 	const body = await (await ask(loader)).json()
 	assert.deepEqual(
 		body.people.map((p: { handle: string }) => p.handle),
-		["cy_x"],
+		["cy_x", "bo_x"],
 	)
 })
 

@@ -1,7 +1,7 @@
 // The people you follow beside the score on a title page (community page spec, "Beside the score on title pages"):
 // who shows, in which order, and which review previews show or stay covered. Pure: title-follows.server.ts loads the
 // rows by key, this decides.
-import { owesProfilesStrip, parseVisibility, sharesWithMembers } from "./profile.ts"
+import { owesProfilesStrip } from "./profile.ts"
 import { type MediaType, type Spoiler, covered, reviewTarget, talkAnchor } from "./talk.ts"
 
 /** Most people listed in the panel; the rest are counted in `more`. */
@@ -63,16 +63,17 @@ export interface TitleFollows<P = FollowedPerson> {
 	more: number
 }
 
-function parseStored(raw: string | undefined): { ok: boolean; value: unknown } {
-	if (raw === undefined) return { ok: true, value: null }
+function unreadable(raw: string | undefined) {
+	if (raw === undefined) return false
 	try {
-		return { ok: true, value: JSON.parse(raw) }
+		JSON.parse(raw)
+		return false
 	} catch {
-		return { ok: false, value: null }
+		return true
 	}
 }
 
-/** Whether a followed member may show beside the score: section 1's actor rules plus their Scores part. */
+/** Whether a followed member may show beside the score: section 1's actor rules. Scores are always visible (Q97). */
 export function showsBesideScore(
 	userId: string,
 	input: Pick<TitleFollowsInput, "viewer" | "following" | "hidden" | "profiles">,
@@ -82,10 +83,8 @@ export function showsBesideScore(
 	const profile = input.profiles.get(userId)
 	if (!profile?.handle) return false
 	if (owesProfilesStrip(profile.claimedAt, profile.noticeSeen)) return false
-	const stored = parseStored(profile.visibility)
-	// A value that no longer parses keeps the member out, like Similar taste does.
-	if (!stored.ok) return false
-	return sharesWithMembers(parseVisibility(stored.value), "scores")
+	// A stored visibility that no longer parses keeps the member out, like Similar taste does.
+	return !unreadable(profile.visibility)
 }
 
 /** The first REVIEW_PREVIEW_CHARS of a review, cut at a word, with "…" when cut. */

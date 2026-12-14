@@ -80,11 +80,14 @@ test("members who still owe the profiles strip don't show", () => {
 	assert.deepEqual(handles(i), ["bo", "ana", "cy"])
 })
 
-test("a Scores part kept to themselves hides the person; Members and Everyone show", () => {
+test("scores are always visible (Q97): a saved Scores “Only me” or the opt-out still shows the person", () => {
 	const i = input()
 	i.profiles.set("ana", profile("ana", { visibility: '{"scores":"me"}' }))
-	i.profiles.set("bo", profile("bo", { visibility: '{"scores":"members"}' }))
-	assert.deepEqual(handles(i), ["bo", "cy"])
+	i.profiles.set(
+		"bo",
+		profile("bo", { visibility: '{"scores":"me","wishlist":"me","seen":"me","shows":"me"}' }),
+	)
+	assert.deepEqual(handles(i), ["bo", "ana", "cy"])
 })
 
 test("an unreadable stored visibility keeps the person out", () => {
