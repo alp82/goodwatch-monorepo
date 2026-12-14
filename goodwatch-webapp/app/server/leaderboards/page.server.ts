@@ -23,33 +23,28 @@ import { type ResolvedAvatar, resolveAvatar } from "~/server/profile/avatar-choi
 import { getProfileSettings } from "~/server/profile/settings.server"
 import { getCachedProfileByUserId } from "~/server/share-lists/view.server"
 import { getUserIdFromRequest } from "~/utils/auth"
-import { query } from "~/utils/crate"
+import { profilesOf } from "~/server/community/followed-profiles.server"
+import { facesOf } from "~/server/community/title-follows.server"
 import { readBoards, readHistory } from "./snapshot.server"
 
 /** Handles and visibility as they are now, for the members a board could name. */
-export async function boardMembers(ids: string[]) {
+async function boardMembers(ids: string[]) {
 	const members = new Map<string, BoardMember>()
-	for (let i = 0; i < ids.length; i += 500) {
-		const batch = ids.slice(i, i + 500)
-		const rows = await query<{ user_id: string; handle: string | null; visibility: string | null }>(
-			`SELECT p.user_id,p.handle,v.value AS visibility FROM doc.user_profile p LEFT JOIN doc.user_setting v ON v.user_id=p.user_id AND v.key='profile_visibility' WHERE p.deleted_at IS NULL AND p.user_id IN (${batch.map(() => "?")}) LIMIT 500`,
-			batch,
-		)
-		for (const r of rows) {
-			let saved: unknown = null
+	const stored = new Map<string, Record<string, string>>()
+	for (let i = 0; i < ids.length; i += 1000) {
+		const batch = await profilesOf(ids.slice(i, i + 1000))
+		for (const [id, p] of batch.profiles) {
+			let visibility
 			try {
-				saved = JSON.parse(r.visibility ?? "null")
+				visibility = parseVisibility(JSON.parse(p.visibility ?? "{}"))
 			} catch {
-				// An unreadable setting keeps the defaults, as the profile does.
+				continue
 			}
-			members.set(r.user_id, {
-				id: r.user_id,
-				handle: r.handle,
-				visibility: parseVisibility(saved),
-			})
+			members.set(id, { id, handle: p.handle, visibility })
+			stored.set(id, batch.stored.get(id) ?? {})
 		}
 	}
-	return members
+	return { members, stored }
 }
 
 export type RangeBoards = ViewerBoards & {
@@ -76,16 +71,27 @@ async function avatarOf(userId: string, handle: string | null) {
 async function boardFaces(
 	handles: string[],
 	members: ReadonlyMap<string, BoardMember>,
+	stored: Map<string, Record<string, string>>,
 	viewerId: string | null,
 ): Promise<BoardFaces> {
-	const idOf = new Map([...members.values()].flatMap((m) => (m.handle ? [[m.handle, m.id]] : [])))
-	const [entries, you] = await Promise.all([
-		Promise.all(
-			handles.flatMap((handle) => {
-				const id = idOf.get(handle)
-				return id ? [avatarOf(id, handle).then((avatar) => [handle, avatar] as const)] : []
-			}),
-		),
+	const shown = new Set(handles)
+	const people = [...members.values()].flatMap(({ id, handle }) =>
+		handle && shown.has(handle) ? [{ userId: id, handle }] : [],
+	)
+	async function pictures() {
+		const byHandle: BoardFaces["byHandle"] = {}
+		for (let i = 0; i < people.length; i += 1000) {
+			const batch = people.slice(i, i + 1000)
+			const faces = await facesOf(batch, stored)
+			for (const { handle, userId } of batch) {
+				const face = faces.get(userId)
+				if (face) byHandle[handle] = face
+			}
+		}
+		return byHandle
+	}
+	const [byHandle, you] = await Promise.all([
+		pictures(),
 		viewerId
 			? getCachedProfileByUserId(viewerId).then(async (profile) => {
 					const handle = profile?.handle ?? null
@@ -93,7 +99,7 @@ async function boardFaces(
 				})
 			: null,
 	])
-	return { byHandle: Object.fromEntries(entries), you }
+	return { byHandle, you }
 }
 
 export async function loadLeaderboards(request: Request) {
@@ -114,7 +120,7 @@ export async function loadLeaderboards(request: Request) {
 	])
 	// A block ends a follow already; the board rechecks it anyway (#825).
 	const following = new Set([...follows].filter((id) => !hidden.has(id)))
-	const members = await boardMembers([...new Set([...ids, ...following])])
+	const { members, stored } = await boardMembers([...new Set([...ids, ...following])])
 	const viewer: Viewer = { id: viewerId, kind: viewerId ? "member" : "guest" }
 	const rules = { viewer, hidden, members, following: viewerId ? following : null }
 	const now = Date.now()
@@ -134,6 +140,11 @@ export async function loadLeaderboards(request: Request) {
 	}
 	// The people you follow who may be named to you on at least one board.
 	const people = namedFollows({ following, viewer, hidden, members })
-	const faces = await boardFaces(shownHandles(Object.values(ranges), people), members, viewerId)
+	const faces = await boardFaces(
+		shownHandles(Object.values(ranges), people),
+		members,
+		stored,
+		viewerId,
+	)
 	return { ready: true as const, signedIn: !!viewerId, ranges, people, faces }
 }
