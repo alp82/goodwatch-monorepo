@@ -1594,6 +1594,20 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    # Delivered Weekly email picks. TitleKey includes the media type. Slot 0 is the lead, 1–3 are posters.
+    "user_weekly_pick": {
+        "columns": {
+            "user_id": "TEXT NOT NULL",
+            "week": "TEXT NOT NULL",
+            "slot": "INTEGER NOT NULL",
+            "title_key": "LONG NOT NULL",
+        },
+        "primary_key": ["user_id", "week", "slot"],
+        "clustered_by": "user_id",
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     # Community activity: each rating, rule-2 finish, public share list, review and live badge step, recorded once.
     # The id is the once-per rule (rated:movie:603, finished:show:95396:1, list:<id>, review:movie:603,
     # badge:<badge>:<step>), so writes are idempotent. No score, text or visibility: those are read fresh, so a privacy

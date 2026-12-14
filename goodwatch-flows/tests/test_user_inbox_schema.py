@@ -29,3 +29,10 @@ class UserInboxSchema(unittest.TestCase):
         self.assertEqual(spec["clustered_by"], "user_id")
         self.assertEqual(set(spec["columns"]), {"user_id", "week", "sent_at", "lines", "state"})
         self.assertFalse(spec["timestamps"])
+
+    def test_weekly_picks_are_keyed_by_member_week_and_position(self):
+        spec = SCHEMAS["user_weekly_pick"]
+        self.assertEqual(spec["primary_key"], ["user_id", "week", "slot"])
+        self.assertEqual(spec["clustered_by"], "user_id")
+        self.assertEqual(spec["columns"]["title_key"], "LONG NOT NULL")
+        self.assertFalse(spec["timestamps"])
