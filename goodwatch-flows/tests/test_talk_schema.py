@@ -26,6 +26,13 @@ class TalkSchema(unittest.TestCase):
         self.assertIn("target_user_id", SCHEMAS["talk_reaction"]["columns"])
         self.assertEqual(SCHEMAS["talk_hidden"]["primary_key"], ["user_id", "target"])
 
+    def test_first_review_chips_are_claimed_once_per_title_and_member(self):
+        spec = SCHEMAS["talk_first_review"]
+        self.assertEqual(spec["primary_key"], ["scope", "subject"])
+        for column in ("user_id", "media_type", "tmdb_id", "published_at", "scored", "claimed_at", "ended_at"):
+            self.assertIn(column, spec["columns"])
+        self.assertFalse(spec["timestamps"])
+
     def test_share_lists_carry_who_can_comment(self):
         self.assertEqual(SCHEMAS["user_list"]["columns"]["comments"], "TEXT")
 

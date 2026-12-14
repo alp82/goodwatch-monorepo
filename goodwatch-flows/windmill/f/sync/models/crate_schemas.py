@@ -1707,6 +1707,29 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    # The first review chips (badges spec, First review chip; #826): one row per title (scope 'title', subject
+    # movie:603) for its "First review" and one per member (scope 'member', subject the member id) for "New here".
+    # Claimed once, by primary key, the moment a review first goes live, so two reviews in the same second can't
+    # both be first. Never moved: a deleted review sets ended_at and nobody inherits the chip. published_at is the
+    # review's own, so a later review by the same member doesn't pick the chip back up. scored: the review carried a
+    # score (Coming for you).
+    "talk_first_review": {
+        "columns": {
+            "scope": "TEXT NOT NULL",
+            "subject": "TEXT NOT NULL",
+            "user_id": "TEXT NOT NULL",
+            "media_type": "TEXT NOT NULL",
+            "tmdb_id": "INTEGER NOT NULL",
+            "published_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
+            "scored": "BOOLEAN NOT NULL",
+            "claimed_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
+            "ended_at": "TIMESTAMP WITH TIME ZONE",
+        },
+        "primary_key": ["scope", "subject"],
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     "user_discord_link": {
         "columns": {
             "discord_user_id": "TEXT",
