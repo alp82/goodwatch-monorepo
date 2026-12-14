@@ -5,7 +5,7 @@ import { ChevronDownIcon, ChevronLeftIcon } from "@heroicons/react/24/outline"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/solid"
 import { Link, useLocation, useMatches, useNavigate } from "@remix-run/react"
 import { lazy, Suspense, startTransition, useEffect, useState } from "react"
-import { SiteWordmark } from "~/ui/brand/SiteArtwork"
+import { SiteWordmark, SiteEmblem } from "~/ui/brand/SiteArtwork"
 import { useUser } from "~/utils/auth"
 import { useAuthHref } from "~/utils/auth-href"
 import { useNavigation, usePathViewer } from "./NavigationContext"
@@ -176,13 +176,11 @@ function EndKey() {
 /** The label over the title and the title, with the chevron when it opens the sheet. */
 function TitleBlock({ bar, title }: { bar: Bar; title: string }) {
 	const navigation = useNavigation()
-	const Icon = bar.icon
 	const menu = bar.siblings.length > 0
 	// Something new behind another page in the sheet (a tab's news): a sky dot on the chevron.
 	const elsewhere = navigation.phoneRow?.tabs.some((tab) => !tab.here && tab.news)
 	const inner = (
 		<>
-			{Icon && <Icon className="size-6 shrink-0 text-amber-300" aria-hidden />}
 			<span className="flex min-w-0 flex-col leading-tight">
 				{bar.eyebrow && bar.kind !== "settings" && (
 					<Caption as="span" className="truncate">
@@ -267,6 +265,15 @@ export function PhoneBar({ surface }: { surface: string }) {
 					</>
 				) : (
 					<>
+						<Link
+							to="/"
+							aria-label="Start"
+							prefetch="intent"
+							className="-ml-1 flex size-10 shrink-0 items-center justify-center rounded-full active:bg-white/[0.06]"
+						>
+							<SiteEmblem height={24} />
+						</Link>
+						<span aria-hidden className="-mx-1 h-6 w-px shrink-0 bg-white/10" />
 						{bar.back && <BackKey href={bar.back.href} label={bar.back.label} />}
 						{page ? <NameBlock page={page} /> : <TitleBlock bar={bar} title={title} />}
 						{bar.kind !== "settings" && <EndKey />}
