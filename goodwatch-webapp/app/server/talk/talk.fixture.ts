@@ -67,6 +67,7 @@ export type World = {
 	/** Members whose badges the store asked to count. */
 	credited: string[]
 	reactionClaims: string[][]
+	claimError?: Error
 	publications: string[]
 	/** talk_first_review can't be read or written (not created yet, or a Crate hiccup). */
 	firstsDown?: boolean
@@ -519,8 +520,10 @@ export async function store(w: World) {
 		},
 		invalidate: async (place) => void w.invalidated.push(place),
 		credit: (userId) => void w.credited.push(userId),
-		claimActivity: async (owner, actor, target) =>
-			void w.reactionClaims.push([owner, actor, target]),
+		claimActivity: async (owner, actor, target) => {
+			if (w.claimError) throw w.claimError
+			w.reactionClaims.push([owner, actor, target])
+		},
 		published: (r) => void w.publications.push([r.user_id, r.media_type, r.tmdb_id].join(":")),
 		member: async (userId) => ({
 			handle: userId === "nohandle" ? null : userId,

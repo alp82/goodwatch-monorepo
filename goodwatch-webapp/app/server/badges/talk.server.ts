@@ -61,7 +61,7 @@ const fromReview = (r: ReviewDb): TalkPost => ({
 })
 const postId = (target: string) => (target.startsWith("post:") ? target.slice(5) : null)
 
-/** Called only after the gate, visibility and block checks and a successful new reaction.
+/** Called only after the gate, visibility and block checks for a new reaction.
  * An emoji switch never creates evidence for a pre-launch reaction. The PK preserves
  * the first score-gap verdict across retries and removal followed by a new tap. */
 export async function claimActivity(owner: string, reactor: string, target: string) {

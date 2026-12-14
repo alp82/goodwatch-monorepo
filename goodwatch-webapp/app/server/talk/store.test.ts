@@ -875,3 +875,22 @@ test("activity reactions require the gate, a live row and no block either way, t
 		["reaction", "reaction", "reaction-removed"],
 	)
 })
+
+test("a failed activity claim leaves a retryable first reaction, except before schema rollout", async () => {
+	const target = "activity:ana:rated:movie:10"
+	const w = world({ claimError: new Error("claim timeout") })
+	const talk = await store(w)
+	await assert.rejects(talk.react(me, target, "🔥"), status(503))
+	assert.equal(w.reactions.size, 0)
+	assert.equal(w.events.length, 0)
+	delete w.claimError
+	await talk.react(me, target, "🔥")
+	assert.deepEqual(w.reactionClaims, [["ana", "me", target]])
+	assert.equal(w.reactions.size, 1)
+	const before = world({
+		claimError: new Error("RelationUnknown[Relation 'doc.badge_activity_reaction' unknown]"),
+	})
+	await (await store(before)).react(me, target, "🔥")
+	assert.equal(before.reactions.size, 1)
+	assert.equal(before.reactionClaims.length, 0)
+})

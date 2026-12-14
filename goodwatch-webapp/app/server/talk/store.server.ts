@@ -27,6 +27,7 @@ import {
 	sameText,
 	ulid,
 } from "~/domain/talk"
+import { missingActivityClaims } from "../badges/activity-claims"
 import type { GateFailure } from "~/domain/community"
 import { type CheckResult, type Reader, askJev, checkText } from "./check.server"
 import type { PostRow, ReviewRow, TalkRepo } from "./repo.server"
@@ -595,6 +596,18 @@ export function createTalkStore(deps: TalkDeps) {
 					LIMITS.reaction,
 					"You've reacted a lot. Try again later.",
 				)
+				// Reserve first. A committed reaction would turn a retry into a switch or removal.
+				// A reservation alone earns nothing: the count also requires a live reaction.
+				if (!current && live.on === "activity") {
+					try {
+						await deps.claimActivity(live.author, me.id, target)
+					} catch (error) {
+						if (!missingActivityClaims(error)) {
+							console.warn("Activity badge claim unavailable")
+							fail(503, "Couldn't save your reaction. Try again.")
+						}
+					}
+				}
 				await repo.putReaction({
 					target,
 					user_id: me.id,
@@ -602,10 +615,6 @@ export function createTalkStore(deps: TalkDeps) {
 					target_user_id: live.author,
 					created_at: deps.now(),
 				})
-				if (!current && live.on === "activity")
-					await deps
-						.claimActivity(live.author, me.id, target)
-						.catch(() => console.warn("Activity badge claim unavailable"))
 				await deps.emit({
 					kind: "reaction",
 					userId: live.author,
