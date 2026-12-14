@@ -133,7 +133,7 @@ export function RollHero({
 				to="/yepwatch"
 				data-start-obstacle=""
 				onClick={() => captureProductEvent("yepwatch guide clicked")}
-				className="pointer-events-auto mx-auto mb-2 flex w-fit shrink-0 items-center gap-2 rounded-full bg-gray-950/85 px-3 py-2 text-sm leading-5 sm:px-4 font-bold ring-1 ring-white/20 hover:ring-amber-400"
+				className="pointer-events-auto mx-auto mb-1 flex min-h-10 w-fit shrink-0 items-center gap-2 rounded-full bg-gray-950/85 px-3 py-2 text-sm leading-5 sm:px-4 font-bold ring-1 ring-white/20 hover:ring-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 			>
 				<UserGroupIcon className="size-5 text-amber-400" />
 				Watching together? <span className="text-amber-300">Try YepWatch →</span>

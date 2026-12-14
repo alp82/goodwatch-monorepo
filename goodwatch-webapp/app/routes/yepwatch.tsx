@@ -41,7 +41,12 @@ const steps = [
 export default function YepWatch() {
 	const [step, show] = useState(2)
 	return (
-		<div className={WRAP + " pt-7 sm:pt-12 pb-12"}>
+		<div
+			className={
+				WRAP +
+				" pt-7 sm:pt-12 pb-12 [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-white"
+			}
+		>
 			<div className="grid items-center gap-6 lg:grid-cols-[1fr_0.85fr]">
 				<div>
 					<div className="flex items-center gap-3">
@@ -69,7 +74,7 @@ export default function YepWatch() {
 					>
 						Open YepWatch in your browser
 					</PrimaryButton>
-					<div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+					<div className="mt-1.5 -mb-2.5 flex flex-wrap gap-x-6 text-sm [&_a]:min-h-10">
 						<MoreLink to={android} onClick={() => trackLink("android")}>
 							Android · Google Play beta
 						</MoreLink>
@@ -128,7 +133,7 @@ export default function YepWatch() {
 					</button>
 				))}
 			</div>
-			<div className="mt-8 divide-y divide-white/10 rounded-2xl ring-1 ring-white/10">
+			<div className="mt-8 divide-y divide-white/10 rounded-2xl ring-1 ring-white/10 [&_summary]:-my-2 [&_summary]:min-h-10">
 				<Question q="Can I use my GoodWatch account?">
 					Yes. Sign in to bring your streaming services and taste to YepWatch. Guests can join with
 					just the room link.

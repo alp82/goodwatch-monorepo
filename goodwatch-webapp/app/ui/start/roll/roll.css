@@ -155,7 +155,7 @@
 	--roll-strip: 12px;
 	/* Keep both the intro and the YepWatch link in reach above the results. */
 	--roll-gap-least: 80px;
-	--roll-guide: 44px; /* The 36px link and its bottom margin. */
+	--roll-guide: 44px; /* The 40px link and its bottom margin. */
 	/* The stage cuts the painting off at its foot but is never a scroller of its own: with the taste band right under
 	   the results, a poster that takes the focus (its room over the dock is a scroll margin) would otherwise move
 	   the stage's inside up instead of the page. */
