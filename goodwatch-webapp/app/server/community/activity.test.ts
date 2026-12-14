@@ -39,6 +39,13 @@ async function fixture() {
 		"~/utils/crate": `
 export const db={count:0,viewer:"viewer",following:["ana"],hidden:[],score:8,visibility:{},handle:"ana",claimed:1800000000000}
 export async function query(sql,args){
+ if(db.batch && (sql.includes("doc.user_score")||sql.includes("doc.talk_review"))){
+ if(!sql.includes("user_id = ANY(?)")||!sql.includes("tmdb_id = ANY(?)")||sql.includes(" OR ")||sql.includes("JOIN"))throw Error("unbounded or disjunctive Activity read")
+ const [users,ids]=args
+ if(users.length*ids.length*2>Number(sql.split(" LIMIT ")[1]))throw Error("batch could silently truncate")
+ db.reads++
+ return db.batch.filter(r=>users.includes(r.user_id)&&ids.includes(r.tmdb_id))
+ }
  if(db.titles){
  if(sql.includes("doc.user_score"))return db.titles
  if(sql.includes("doc.talk_review"))return db.titles
@@ -55,7 +62,7 @@ export async function query(sql,args){
  if(sql.includes("doc.user_watch_log"))return db.finished?[{user_id:"ana",tmdb_id:1,pass:1,season_number:1,episode_number:1,origin:"single",import_id:null,created_at:Date.now()-4000}]:[]
  if(sql.includes("doc.episode"))return [{show_id:1,season_number:1,episode_number:1,air_date:1}]
  if(sql.includes("doc.user_badge_step"))return db.steps??[]
- if(sql.includes("doc.user_score"))return db.score||(sql.includes("review IS NOT NULL")&&db.review)?[{...base,score:db.score,review:db.review}]:[]
+ if(sql.includes("doc.user_score"))return db.score||(!sql.includes("score>0")&&db.review)?[{...base,score:db.score,review:db.review}]:[]
  if(sql.includes("doc.user_list"))return db.list&&sql.includes("visibility = 'public'")&&sql.includes("deleted_at IS NULL")?[{user_id:"ana",id:"L",title:"Best",items:[base]}]:[]
  if(sql.includes("doc.talk_review"))return db.live?[{...base,spoiler:"author",state:"live",deleted_at:null}]:[]
  throw Error(sql)
@@ -75,7 +82,7 @@ export async function query(sql,args){
 	const out = await build({
 		stdin: {
 			contents:
-				'export {loader} from "./app/routes/api.community.activity";export {readActivity} from "./app/server/community/activity.server";export {db} from "~/utils/crate"',
+				'export {loader} from "./app/routes/api.community.activity";export {currentFacts} from "./app/server/community/activity-facts.server";export {readActivity} from "./app/server/community/activity.server";export {db} from "~/utils/crate"',
 			resolveDir: process.cwd(),
 		},
 		bundle: true,
@@ -274,4 +281,30 @@ test("spoiler checks batch one page by viewer, distinguish shows and movies and 
 	assert.equal(db.reads, 2)
 	db.fail = true
 	assert.deepEqual(await read("viewer"), [null, null, null, null])
+})
+
+test("Activity batches score and review keys without OR chains and drops unrelated pairs", async () => {
+	const { db, currentFacts } = await fixture()
+	const events = Array.from({ length: 401 }, (_, i) => ({
+		user_id: "member-" + i,
+		tmdb_id: i,
+		media_type: "movie",
+		kind: "review",
+		id: "review:movie:" + i,
+		at: 1,
+		score: 8,
+		review: "Published",
+		spoiler: "none",
+	}))
+	db.batch = [
+		...events,
+		{ ...events[0], media_type: "show" },
+		{ ...events[0], user_id: events[1].user_id },
+	]
+	db.reads = 0
+	const result = await currentFacts([...events, events[0]])
+	assert.equal(result.scores.size, 401)
+	assert.equal(result.reviews.size, 401)
+	assert.equal(result.live.length, 402)
+	assert.ok(db.reads <= 10)
 })

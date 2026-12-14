@@ -43,14 +43,22 @@ type Review = Key & { spoiler: Spoiler }
 async function titleFacts<T extends Key>(rows: Key[], select: string) {
 	const found = new Map<string, T>()
 	const keys = [...new Map(rows.map((r) => [actorKey(r), r])).values()]
-	for (let i = 0; i < keys.length; i += 100) {
-		const batch = keys.slice(i, i + 100)
-		const match = batch.map(() => "(user_id=? AND media_type=? AND tmdb_id=?)").join(" OR ")
-		const facts = await query<T>(
-			select + " AND (" + match + ") LIMIT 100",
-			batch.flatMap((r) => [r.user_id, r.media_type, r.tmdb_id]),
-		)
-		for (const row of facts) found.set(actorKey(row), row)
+	// Crate timed out planning an OR per composite key. As in Talk, query both ID sets
+	// together, then keep only the requested member, media type and title combinations.
+	// At most 200 members × 200 IDs × two media types fit below the result limit.
+	for (let i = 0; i < keys.length; i += 200) {
+		const batch = keys.slice(i, i + 200)
+		const wanted = new Set(batch.map(actorKey))
+		const users = [...new Set(batch.map((r) => r.user_id))]
+		const ids = [...new Set(batch.map((r) => r.tmdb_id))]
+		const facts = await query<T>(select + " user_id = ANY(?) AND tmdb_id = ANY(?) LIMIT 80000", [
+			users as never,
+			ids as never,
+		])
+		for (const row of facts) {
+			const key = actorKey(row)
+			if (wanted.has(key)) found.set(key, row)
+		}
 	}
 	return found
 }
@@ -92,7 +100,7 @@ export async function currentFacts(rows: Event[]) {
 	const [scores, lists, steps, finished] = await Promise.all([
 		titleFacts<Score>(
 			titles,
-			"SELECT user_id,media_type,tmdb_id,score,review FROM doc.user_score WHERE (score > 0 OR review IS NOT NULL)",
+			"SELECT user_id,media_type,tmdb_id,score,review FROM doc.user_score WHERE",
 		),
 		listIds.length
 			? query<List>(
@@ -110,7 +118,7 @@ export async function currentFacts(rows: Event[]) {
 	])
 	const reviews = await titleFacts<Review>(
 		[...scores.values()].filter((r) => r.review?.trim()),
-		"SELECT user_id,media_type,tmdb_id,spoiler FROM doc.talk_review WHERE state='live' AND published_at IS NOT NULL AND deleted_at IS NULL",
+		"SELECT user_id,media_type,tmdb_id,spoiler FROM doc.talk_review WHERE state='live' AND published_at IS NOT NULL AND deleted_at IS NULL AND",
 	)
 	const cards = new Map(lists.map((l) => [l.user_id + ":list:" + l.id, l]))
 	const badges = new Set(steps.map((b) => b.user_id + ":badge:" + b.badge + ":" + b.step))
