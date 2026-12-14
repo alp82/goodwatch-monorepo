@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { firstLook } from "~/domain/taste-invite"
-import { inviteDeck, inviteVisible } from "~/domain/taste-invite"
+import { GUEST_RATING_LIMIT } from "~/domain/taste-rules"
+import { firstLook, inviteDeck, inviteVisible } from "~/domain/taste-invite"
 import { blockedEitherWay, missing } from "~/server/community/block.server"
 import { getProfileByHandle } from "~/server/share-lists/view.server"
 import { getUserIdFromRequest } from "~/utils/auth"
@@ -38,24 +38,99 @@ const decks = new Map<
 	{ signature: string; until: number; deck: ReturnType<typeof selectDeck> }
 >()
 
-export async function inviteTitles(owner: string) {
-	// Bound the candidate set even for large imports. The public Scores tab uses
-	// the same non-null scores and catalog keys. No review or watch history.
+const keyPattern = /^(movie|show)-([1-9]\d{0,14})$/
+const pageSize = 400
+
+// Page on the stable score key. Sorting by popularity happens inside each bounded batch.
+async function batch(owner: string, after?: string) {
+	const cursor = after?.match(keyPattern)
+	if (after !== undefined && !cursor) missing()
 	const rows = await query<Rating>(
-		"SELECT media_type,tmdb_id,score FROM user_score WHERE user_id=? AND score IS NOT NULL ORDER BY updated_at DESC,media_type,tmdb_id LIMIT 400",
-		[owner],
+		`SELECT media_type,tmdb_id,score FROM user_score WHERE user_id=? AND score IS NOT NULL
+        ${cursor ? "AND (tmdb_id>? OR (tmdb_id=? AND media_type>?))" : ""}
+        ORDER BY tmdb_id,media_type LIMIT ${pageSize}`,
+		cursor ? [owner, Number(cursor[2]), Number(cursor[2]), cursor[1]] : [owner],
 	)
-	// Refresh membership every time so clearing a score immediately retires that title.
+	const last = rows.at(-1)
+	const next = last && rows.length === pageSize ? last.media_type + "-" + last.tmdb_id : null
+	// Always re-read the owner's scores. Cache only the first catalog lookup.
 	const signature = JSON.stringify(rows)
-	const hit = decks.get(owner)
-	if (hit && hit.signature === signature && hit.until > Date.now()) return hit.deck
-	const deck = selectDeck(rows)
-	decks.set(owner, { signature, until: Date.now() + 300000, deck })
-	if (decks.size > 100) decks.delete(decks.keys().next().value!)
-	deck.catch(() => {
-		if (decks.get(owner)?.deck === deck) decks.delete(owner)
+	const hit = !after && decks.get(owner)
+	let deck = hit && hit.signature === signature && hit.until > Date.now() ? hit.deck : undefined
+	if (!deck) {
+		deck = selectDeck(rows)
+		if (!after) {
+			decks.set(owner, { signature, until: Date.now() + 300000, deck })
+			if (decks.size > 100) decks.delete(decks.keys().next().value!)
+			deck.catch(() => {
+				if (decks.get(owner)?.deck === deck) decks.delete(owner)
+			})
+		}
+	}
+	const titles = await deck
+	if (!after && titles.length < 5) missing()
+	return { titles, next }
+}
+
+export async function inviteTitles(owner: string) {
+	return (await batch(owner)).titles
+}
+
+// One bounded lookup for both kinds, then match the complete key (movie and show IDs can coincide).
+async function scoresFor(user: string, keys: string[]) {
+	const ids = [...new Set(keys.map((key) => Number(key.split("-")[1])))]
+	if (!ids.length) return new Map<string, number>()
+	const rows = await query<Rating>(
+		`SELECT media_type,tmdb_id,score FROM user_score WHERE user_id=? AND tmdb_id IN (${ids.map(() => "?").join(",")}) AND score IS NOT NULL LIMIT ${ids.length * 2}`,
+		[user, ...ids],
+	)
+	return new Map(
+		rows
+			.filter(
+				(r) =>
+					r.score >= 1 && r.score <= 10 && canonicalTitleId(r.media_type, r.tmdb_id) === r.tmdb_id,
+			)
+			.map((r) => [r.media_type + "-" + r.tmdb_id, r.score]),
+	)
+}
+
+export async function invitePage(owner: string, viewer?: string | null, after?: string) {
+	const { titles, next } = await batch(owner, after)
+	const own = viewer === owner
+	const prior =
+		viewer && !own
+			? await scoresFor(
+					viewer,
+					titles.map((t) => t.key),
+				)
+			: null
+	return {
+		next,
+		titles: titles.map(({ votes: _votes, score, ...title }) => {
+			const yours = prior?.get(title.key) ?? null
+			return { ...title, yours, score: own || yours ? score : null }
+		}),
+	}
+}
+
+const turn = z
+	.object({
+		member: z.boolean(),
+		keys: z.array(z.string().regex(keyPattern)).min(1).max(GUEST_RATING_LIMIT),
 	})
-	return deck
+	.strict()
+export async function inviteScores(
+	owner: string,
+	viewer: string | null | undefined,
+	body: unknown,
+) {
+	const parsed = turn.safeParse(body)
+	if (!parsed.success || viewer === owner || parsed.data.member !== Boolean(viewer)) return null
+	const { keys } = parsed.data
+	if (new Set(keys).size !== keys.length) return null
+	const scores = await scoresFor(owner, keys)
+	if (keys.some((key) => !scores.has(key))) return null
+	return Object.fromEntries(keys.map((key) => [key, scores.get(key)!]))
 }
 
 async function selectDeck(rows: Rating[]) {
@@ -86,19 +161,10 @@ async function selectDeck(rows: Rating[]) {
 				votes: Number(t.votes ?? 0),
 			}))
 	}
-	const deck = inviteDeck((await Promise.all([cards("movie"), cards("show")])).flat())
-	if (deck.length < 5) missing()
-	return deck
+	return inviteDeck((await Promise.all([cards("movie"), cards("show")])).flat())
 }
 
 type Deck = Awaited<ReturnType<typeof inviteTitles>>
-export function inviteCards(deck: Deck, own: boolean) {
-	return deck.map(({ votes: _votes, score, ...title }) => ({
-		...title,
-		score: own ? score : undefined,
-	}))
-}
-
 const selection = z
 	.array(z.object({ key: z.string().max(32), score: z.number().int().min(1).max(10) }).strict())
 	.length(5)

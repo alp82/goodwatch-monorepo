@@ -10,6 +10,7 @@ const state = {
 	settings: new Map<string, string>(),
 	score: { score: null as number | null, review: "Kept from before." },
 	rated: 0,
+	refreshes: 0,
 }
 Object.assign(globalThis, { reviewTransfer: state })
 stubModules({
@@ -36,7 +37,8 @@ stubModules({
 	     else throw new Error(table) }
 	   return { rowcount: 1 } }
 	 export const execute = async (sql, p) => {
-	   if (sql.startsWith('UPDATE user_score')) {
+	   if(sql==="REFRESH TABLE user_score"){s().refreshes++;return {rowcount:1}}
+     if (sql.startsWith('UPDATE user_score')) {
 	     if (sql.includes('score IS NULL') ? s().score.score !== null : s().score.score !== p[4]) return { rowcount: 0 }
 	     s().score.score = p[0]
 	     return { rowcount: 1 } }
@@ -135,4 +137,34 @@ test("only the account created with the signed invitation can import it, once, w
 	assert.equal((await post(fresh)).status, 200)
 	assert.equal(state.scores.get(2), 7)
 	assert.equal(state.rated, rated)
+})
+
+test("signup makes all twenty onboarding scores visible to the returning invitation in one refresh", async () => {
+	state.scores = new Map()
+	state.refreshes = 0
+	const body = {
+		accountId: "11111111-1111-4111-8111-111111111111",
+		id: "44444444-4444-4444-8444-444444444444",
+		changes: Array.from({ length: 20 }, (_, i) => ({
+			id: "movie-" + (i + 1),
+			kind: "score",
+			media_type: "movie",
+			tmdb_id: i + 1,
+			value: "8",
+			before: null,
+		})),
+	}
+	const send = () =>
+		action({
+			request: new Request("http://test/api/import-guest-interactions", {
+				method: "POST",
+				body: JSON.stringify(body),
+			}),
+			params: {},
+			context: {},
+		})
+	assert.equal((await send()).status, 200)
+	assert.equal(state.scores.size, 20)
+	assert.equal((await send()).status, 200)
+	assert.equal(state.refreshes, 1)
 })

@@ -12,10 +12,14 @@ export const SAVE_LABEL = `${SAVE_TITLE}: create a free account`
 export const SIGN_UP_PATH = "/sign-up"
 
 /** The amber pill; the place it stands in sets its size (taste.css). */
-export function SaveButton() {
+export function SaveButton({
+	to = SIGN_UP_PATH,
+	onClick,
+}: { to?: string; onClick?: () => void } = {}) {
 	return (
 		<Link
-			to={SIGN_UP_PATH}
+			to={to}
+			onClick={onClick}
 			discover="none"
 			className="taste-cta-go"
 			aria-label={SAVE_LABEL}

@@ -7,6 +7,8 @@ export const PRODUCT_EVENTS = [
 	"taste invite requested",
 	"taste invite opened",
 	"taste invite revealed",
+	"taste invite scored",
+	"taste invite limit reached",
 	"taste invite signup clicked",
 	"taste quiz started",
 	"taste quiz completed",

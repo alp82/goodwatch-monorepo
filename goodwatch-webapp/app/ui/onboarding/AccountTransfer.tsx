@@ -231,8 +231,8 @@ export function AccountTransfer() {
 					throw new Error(result.error || "Transfer interrupted. Retry to finish.")
 			}
 			completeTransfer(transfer)
-			// Signup can return to Compare before its new scores have been imported.
-			if (/^\/u\/[^/]+$/.test(currentPath.current)) revalidate()
+			// Signup can return to Compare or a taste invitation before its new scores have been imported.
+			if (/^\/u\/[^/]+(?:\/taste\/invite\/?)?$/.test(currentPath.current)) revalidate()
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: ["user-data", user.id] }),
 				queryClient.invalidateQueries({ queryKey: ["user-settings", user.id] }),

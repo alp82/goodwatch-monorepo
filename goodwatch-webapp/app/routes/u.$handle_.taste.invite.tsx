@@ -1,36 +1,30 @@
-import { json, redirect, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/node"
+import { json, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/node"
 import { Link, useLoaderData } from "@remix-run/react"
-import { useState } from "react"
-import { inviteQuestion, inviteMessage, resultShare, swapTitle } from "~/domain/taste-invite"
-import { MIN_LIKED, LIKED_FROM } from "~/domain/taste-rules"
+import { inviteQuestion, inviteMessage, inviteMatch, resultShare } from "~/domain/taste-invite"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
-import { inviteCards, inviteOwner, inviteTitles } from "~/server/profile/taste-invite.server"
+import { inviteOwner, invitePage } from "~/server/profile/taste-invite.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { PageTitle, SectionHeading } from "~/ui/heading"
 import { ScoreKeys } from "~/ui/my-library/scores/ScoreRow"
 import { ScoreChip, ShareButton, posterUrl } from "~/ui/profile/parts"
+import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
+import { InviteMatch, YourTaste } from "~/ui/profile/taste/InviteMatch"
+import { useInvite, type Card } from "~/ui/profile/taste/useInvite"
+import { SaveButton, SaveWords } from "~/ui/start/taste/SaveTaste"
+import "~/ui/start/taste/taste.css"
 import { useAuthHref } from "~/utils/auth-href"
-import { clearInviteScores, keepInviteScores } from "~/utils/invite-progress"
 import { buildMeta } from "~/utils/meta"
 
 export { pageHeaders as headers } from "~/utils/headers"
-const privateHeaders = { "Cache-Control": "private, no-store" }
 export async function loader({ params, request }: LoaderFunctionArgs) {
 	const { owner, viewer, handle, settings } = await inviteOwner(request, params.handle ?? "")
-	if (viewer && viewer !== owner)
-		return redirect(`/u/${handle}#compare`, { headers: privateHeaders })
-	const [titles, avatar] = await Promise.all([
-		inviteTitles(owner),
+	const [page, avatar] = await Promise.all([
+		invitePage(owner, viewer),
 		resolveAvatar(owner, handle, settings.avatar, settings.providerPhoto),
 	])
 	return json(
-		{
-			handle,
-			titles: inviteCards(titles, viewer === owner),
-			avatar: avatar.url,
-			own: viewer === owner,
-		},
-		{ headers: privateHeaders },
+		{ page, avatar, handle, own: viewer === owner, viewer: viewer ?? null },
+		{ headers: { "Cache-Control": "private, no-store" } },
 	)
 }
 
@@ -50,258 +44,254 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 	}) as ReturnType<MetaFunction>
 }
 
-export default function TasteInvite() {
-	const data = useLoaderData<typeof loader>()
-	return <Invitation key={data.handle + data.titles.map((t) => t.key).join()} {...data} />
+type Data = ReturnType<typeof useLoaderData<typeof loader>>
+const quiet = "min-h-11 text-sm text-gray-300 hover:text-white hover:underline"
+function Poster({ title, small = false }: { title: Card; small?: boolean }) {
+	const src = posterUrl(title.poster, small ? "w92" : "w342")
+	return (
+		<span className="block aspect-[2/3] w-full overflow-hidden rounded-lg bg-gray-800">
+			{src ? (
+				<img
+					loading={small ? "lazy" : "eager"}
+					alt={title.title}
+					src={src}
+					className="size-full object-cover"
+				/>
+			) : (
+				<span className="block break-words p-1 text-xs">{title.title}</span>
+			)}
+		</span>
+	)
 }
 
-function Invitation({
-	titles,
-	handle,
-	avatar,
-	own,
-}: ReturnType<typeof useLoaderData<typeof loader>>) {
-	const auth = useAuthHref()
-	const compare = `/u/${handle}#compare`
-	const [order, setOrder] = useState(titles.map((_, i) => i))
-	const deck = order.map((i) => titles[i])
-	const [scores, setScores] = useState<Record<string, number>>({})
-	const [preview, setPreview] = useState<{ tier: string; close: number; theirs: number[] } | null>(
-		null,
-	)
-	const [busy, setBusy] = useState(false)
-	const [failed, setFailed] = useState(false)
-	const [saved, setSaved] = useState(false)
-	const [notice, setNotice] = useState("")
-	const five = deck.slice(0, 5)
-	const count = Object.keys(scores).length
-	const reveal = async () => {
-		setBusy(true)
-		setFailed(false)
-		try {
-			const response = await fetch("/api/taste-invite/" + handle, {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(five.map((t) => ({ key: t.key, score: scores[t.key] }))),
-			})
-			if (!response.ok) throw new Error()
-			const result = await response.json()
-			setSaved(
-				keepInviteScores(
-					compare,
-					result.token,
-					five.map((t) => ({ mediaType: t.mediaType, id: t.id, score: scores[t.key] })),
-				),
-			)
-			setPreview(result)
-			captureProductEvent("taste invite revealed")
-			window.scrollTo(0, 0)
-		} catch {
-			setFailed(true)
-		} finally {
-			setBusy(false)
-		}
-	}
+export default function TasteInvite() {
+	const data = useLoaderData<typeof loader>()
+	const { page, handle, avatar, own, viewer } = data
 	return (
-		<div className="min-h-[calc(100dvh-4rem)] bg-[#080808] pb-20 sm:pb-8">
-			<div className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-6 text-white sm:py-10 md:grid-cols-[2fr_3fr] md:gap-10">
-				<div>
-					<div className="rounded-2xl bg-gray-900 p-5 ring-1 ring-white/10 sm:p-7">
-						<div className="flex items-center gap-3">
-							{avatar ? (
-								<img className="size-10 rounded-full object-cover" alt="" src={avatar} />
-							) : (
-								<span className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-400 font-bold text-gray-950">
-									{handle[0].toUpperCase()}
-								</span>
-							)}
-							<b className="break-all">@{handle}</b>
-						</div>
-						{preview && (
-							<p className="mt-4 text-sm font-bold text-green-400">First look · Five titles</p>
+		<div className="min-h-[calc(100dvh-4rem)] bg-[#080808] px-4 pt-4 pb-28 text-white sm:pt-10">
+			{own ? (
+				<div className="mx-auto max-w-xl space-y-5">
+					<div className="flex items-center gap-2">
+						<ProfileAvatar handle={handle} avatar={avatar} size="sm" />
+						<b>@{handle}</b>
+					</div>
+					<PageTitle className="text-4xl">{inviteQuestion}</PageTitle>
+					<p>
+						Send this link to a friend. They’ll get a first look after five scores. Each new score
+						helps sharpen the comparison.
+					</p>
+					<ShareButton handle={handle} path="/taste/invite" label="Copy taste link" />
+					<SectionHeading>Your invitation</SectionHeading>
+					<div className="grid grid-cols-4 gap-3">
+						{page.titles.slice(0, 4).map((t) => (
+							<div key={t.key} className="space-y-2">
+								<Poster title={t} />
+								<ScoreChip size="sm" score={t.score} />
+							</div>
+						))}
+					</div>
+				</div>
+			) : (
+				<Invitation
+					key={JSON.stringify([handle, viewer, page.titles.map((t) => [t.key, t.yours, t.score])])}
+					{...data}
+				/>
+			)}
+		</div>
+	)
+}
+
+function Invitation({ handle, page, avatar, viewer }: Data) {
+	const auth = useAuthHref()
+	const {
+		rated,
+		deck,
+		next,
+		active,
+		edit,
+		setEdit,
+		select,
+		skip,
+		pick,
+		more,
+		stopped,
+		guestCount,
+		busy,
+		error,
+		closed,
+	} = useInvite(page, handle, viewer)
+	const match = inviteMatch(rated)
+	const save = !viewer && (stopped || (!deck.length && !next && guestCount > 0))
+	const taste = <YourTaste rated={rated} handle={handle} member={!!viewer} />
+	const signup = auth("sign-up")
+	const clicked = () =>
+		captureProductEvent("taste invite signup clicked", { rating_count: guestCount })
+	if (closed)
+		return (
+			<p role="alert" className="text-center">
+				This invitation has changed or is no longer available.{" "}
+				<a className="underline" href={`/u/${handle}/taste/invite`}>
+					Reload invitation
+				</a>
+			</p>
+		)
+	return (
+		<div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-5 lg:grid-cols-[3fr_2fr] lg:gap-10">
+			<div className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1">
+				<InviteMatch count={rated.length} match={match} handle={handle} avatar={avatar} />
+				<div className="hidden lg:block">{taste}</div>
+				{match && (
+					<div className="hidden lg:block">
+						<ShareButton
+							handle={handle}
+							label="Share result and invite"
+							message={resultShare(handle, match.tier, rated.length)}
+							className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-bold hover:bg-white/20"
+						/>
+					</div>
+				)}
+			</div>
+			<div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1">
+				{save && !edit ? (
+					<div className="flex flex-col items-center gap-4 rounded-2xl bg-gray-900 p-4 text-center ring-1 ring-white/10 sm:gap-5 sm:p-6">
+						{rated.length > 0 && (
+							<div className="flex max-w-sm -space-x-2">
+								{rated.slice(0, 5).map((t) => (
+									<div key={t.key} className="w-1/5 rounded-lg ring-2 ring-gray-900">
+										<Poster title={t} />
+									</div>
+								))}
+							</div>
 						)}
-						<PageTitle className="my-4 text-balance text-3xl leading-tight sm:text-4xl">
-							{preview ? (
-								<>
-									{preview.tier === "Taste twins" ? "We’re " : ""}
-									<span className="text-green-400">{preview.tier}</span>
-								</>
-							) : (
-								inviteQuestion
-							)}
-						</PageTitle>
-						<div className="flex -space-x-2">
-							{five.map((t) => (
-								<div
-									key={t.key}
-									className="aspect-[2/3] w-[21%] overflow-hidden rounded-lg bg-gray-800 ring-2 ring-gray-900"
+						<SaveWords />
+						<p className="max-w-xs text-gray-300">
+							Keep all {guestCount} scores, get suggestions based on your taste and keep comparing.
+						</p>
+						<SaveButton to={signup} onClick={clicked} />
+						<Link className={quiet} to={auth("sign-in")}>
+							Already a member? <u>Sign in</u>
+						</Link>
+					</div>
+				) : active ? (
+					<div className="space-y-4">
+						<SectionHeading>{edit ? "Change your score" : "Pick one you’ve seen"}</SectionHeading>
+						{edit ? (
+							<div className="mx-auto w-1/4">
+								<Poster title={edit} />
+							</div>
+						) : (
+							<div className="grid grid-cols-4 gap-3">
+								{deck.slice(0, 4).map((t, i) => (
+									<button
+										type="button"
+										disabled={busy}
+										key={t.key}
+										aria-pressed={t.key === active.key}
+										className="rounded-lg opacity-75 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:ring-2 aria-pressed:ring-amber-400 aria-pressed:ring-offset-2 aria-pressed:ring-offset-black"
+										onClick={() => select(i)}
+									>
+										<Poster title={t} />
+									</button>
+								))}
+							</div>
+						)}
+						<div className="space-y-2 text-center">
+							<SectionHeading as="h3" className="break-words">
+								{active.title}{" "}
+								<span className="text-base font-normal text-gray-400">{active.year}</span>
+							</SectionHeading>
+							<ScoreKeys
+								plain
+								label={`Your score for ${active.title}`}
+								score={active.yours}
+								gw={null}
+								onPick={pick}
+								disabled={busy}
+							/>
+							{edit ? (
+								<button
+									className={quiet}
+									type="button"
+									disabled={busy}
+									onClick={() => setEdit(null)}
 								>
-									{t.poster ? (
-										<img
-											alt={t.title}
-											className="size-full object-cover"
-											src={posterUrl(t.poster, "w185") ?? undefined}
-										/>
-									) : (
-										<span className="text-xs">{t.title}</span>
-									)}
-								</div>
+									Cancel
+								</button>
+							) : deck.length > 4 ? (
+								<button className={quiet} type="button" disabled={busy} onClick={skip}>
+									Haven’t seen it
+								</button>
+							) : null}
+						</div>
+					</div>
+				) : !next ? (
+					<SectionHeading>You’ve scored every title @{handle} has shared.</SectionHeading>
+				) : null}
+				{more && !stopped && !edit && (
+					<button type="button" disabled={busy} className={quiet} onClick={more}>
+						Load more titles
+					</button>
+				)}
+				{error && (
+					<p role="alert" className="text-amber-300">
+						{error}
+					</p>
+				)}
+				<div className="lg:hidden">
+					{taste}
+					{match && (
+						<ShareButton
+							handle={handle}
+							label="Share result and invite"
+							message={resultShare(handle, match.tier, rated.length)}
+						/>
+					)}
+				</div>
+				{match && (
+					<div className="text-sm">
+						{viewer ? (
+							<Link className="underline" to={`/u/${handle}#compare`}>
+								Compare full taste profiles
+							</Link>
+						) : (
+							!save && (
+								<Link className="text-amber-300 underline" to={signup} onClick={clicked}>
+									Sign up to keep your scores
+								</Link>
+							)
+						)}
+					</div>
+				)}
+				{rated.length > 0 && (
+					<div className="space-y-3">
+						<div className="flex items-center justify-between">
+							<SectionHeading>Your scores · {rated.length}</SectionHeading>
+							<span className="text-sm text-gray-400">Tap to edit</span>
+						</div>
+						<div className="grid grid-cols-7 gap-2 sm:grid-cols-10">
+							{rated.map((t) => (
+								<button
+									type="button"
+									disabled={busy}
+									title={t.title}
+									aria-label={`Edit ${t.title}, scored ${t.yours}`}
+									aria-pressed={edit?.key === t.key}
+									className="relative rounded-lg hover:ring-2 aria-pressed:ring-2 aria-pressed:ring-amber-400"
+									key={t.key}
+									onClick={() => {
+										setEdit(t)
+										window.scrollTo({ top: 0, behavior: "instant" })
+									}}
+								>
+									<Poster title={t} small />
+									<span className="absolute right-0 bottom-0 origin-bottom-right scale-75">
+										<ScoreChip size="sm" score={t.yours} />
+									</span>
+								</button>
 							))}
 						</div>
-						<p className="mt-4 font-bold text-amber-300">
-							{preview
-								? `Within one point on ${preview.close} of 5`
-								: "Score five titles to find out"}
-						</p>
-						<p className="mt-1 text-sm text-gray-300">
-							{preview
-								? "This first look compares just these five scores."
-								: own
-									? "Send this link to a friend to compare scores."
-									: "No account needed for a first look."}
-						</p>
 					</div>
-					{own ? (
-						<div className="mt-4">
-							<ShareButton handle={handle} path="/taste/invite" label="Copy taste link" />
-						</div>
-					) : preview ? (
-						<div className="mt-5">
-							<ShareButton
-								handle={handle}
-								label="Share result and invite"
-								message={resultShare(handle, preview.tier)}
-								className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-bold hover:bg-white/20"
-							/>
-							<Link
-								to={auth("sign-up", compare)}
-								onClick={() => captureProductEvent("taste invite signup clicked")}
-								className="block rounded-xl bg-amber-400 px-3 py-3 text-center font-bold text-gray-950 hover:bg-amber-300"
-							>
-								{saved ? "Sign up to keep your scores" : "Sign up to compare tastes"}
-							</Link>
-							<p className="mt-2 text-sm text-gray-300">
-								{!saved && `These scores couldn’t be saved for signup. `}See your full match once
-								you’ve each scored {MIN_LIKED} titles {LIKED_FROM} or higher.
-							</p>
-							<Link className="mt-2 inline-block text-sm underline" to={auth("sign-in", compare)}>
-								Already a member? Sign in
-							</Link>
-						</div>
-					) : null}
-				</div>
-				<div>
-					<SectionHeading>
-						{preview ? "How you compared" : own ? "Your invitation" : "Your scores"}
-					</SectionHeading>
-					{preview && (
-						<p className="mt-1 text-sm text-gray-300">Your five scores next to @{handle}’s.</p>
-					)}
-					{!own && !preview && (
-						<p aria-live="polite" className="mt-1 text-sm text-gray-300">
-							{count} of 5 ·{" "}
-							{count === 5 ? "Ready to compare." : "Score all five to reveal your first look."}{" "}
-							{deck.length === 5 && " There are no other scored titles to swap in yet."}
-							<span className="sr-only">{notice}</span>
-						</p>
-					)}
-					{five.map((t, index) => {
-						const score = scores[t.key]
-						const swap = () => {
-							const next = swapTitle(order, index)
-							setOrder(next)
-							const remaining = { ...scores }
-							delete remaining[t.key]
-							setScores(remaining)
-							setNotice(`${t.title} replaced by ${titles[next[index]].title}.`)
-						}
-						return (
-							<div
-								key={t.key}
-								className="flex items-center gap-3 border-b border-white/10 py-3 last:border-0"
-							>
-								{t.poster && (
-									<img
-										src={posterUrl(t.poster, "w92") ?? undefined}
-										alt=""
-										className="hidden w-12 rounded-md sm:block"
-									/>
-								)}
-								<div className="min-w-0 flex-1 space-y-2 break-words">
-									<div className="flex items-center justify-between gap-2">
-										<b>
-											{t.title} <span className="font-normal text-gray-400">{t.year}</span>
-										</b>
-										{(preview || own) && (
-											<span className="flex min-w-0 max-w-[48%] shrink-0 items-center gap-2 text-sm">
-												<span className="truncate">@{handle}</span>
-												<ScoreChip size="sm" score={preview?.theirs[index] ?? t.score!} />
-											</span>
-										)}
-										{!own && !preview && deck.length > 5 && (
-											<button
-												type="button"
-												className="shrink-0 py-1 text-sm text-gray-300 hover:underline"
-												disabled={busy}
-												onClick={swap}
-											>
-												{score ? "Swap title" : "Haven’t seen it"}
-											</button>
-										)}
-									</div>
-									{preview ? (
-										<div className="flex items-center gap-2 text-sm">
-											You <ScoreChip size="sm" score={score} />
-										</div>
-									) : (
-										!own && (
-											<ScoreKeys
-												plain
-												disabled={busy}
-												label={`Your score for ${t.title}`}
-												score={score ?? null}
-												gw={null}
-												onPick={(n) => setScores({ ...scores, [t.key]: n })}
-											/>
-										)
-									)}
-								</div>
-							</div>
-						)
-					})}
-					{preview && (
-						<button
-							className="mt-4 min-h-11 rounded-full bg-white/10 px-4 text-sm font-bold hover:bg-white/20"
-							type="button"
-							onClick={() => {
-								clearInviteScores()
-								setPreview(null)
-								setScores({})
-								setSaved(false)
-								setNotice("")
-								setOrder(titles.map((_, i) => i))
-								window.scrollTo(0, 0)
-							}}
-						>
-							Try again
-						</button>
-					)}
-					{failed && (
-						<p role="alert">
-							Couldn’t compare these scores. Try again or reload for the latest titles.
-						</p>
-					)}
-					{!preview && !own && count === 5 && (
-						<button
-							className="mt-4 w-full rounded-xl bg-amber-400 py-3 font-bold text-gray-950 hover:bg-amber-300"
-							type="button"
-							disabled={busy}
-							onClick={reveal}
-						>
-							Reveal our match
-						</button>
-					)}
-				</div>
+				)}
 			</div>
 		</div>
 	)

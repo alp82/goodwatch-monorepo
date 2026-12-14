@@ -22,7 +22,14 @@ stubModules({
 	"~/utils/crate": `export const query=async (sql,params)=>{
  const state=globalThis.inviteTest
  state.calls.push(sql)
- if(sql.includes("FROM user_score WHERE user_id=?")&&params[0]==="owner")return Array.from({length:state.size},(_,i)=>({media_type:"movie",tmdb_id:i+1,score:i+2}))
+ if(sql.includes("FROM user_score WHERE user_id=?")){
+ if(!sql.includes("LIMIT"))throw Error("unbounded")
+ const rows=Array.from({length:state.size},(_,i)=>({media_type:"movie",tmdb_id:i+1,score:i%9+2}))
+ if(params[0]==="member")return [{media_type:"movie",tmdb_id:1,score:9}]
+ if(params[0]!=="owner")throw Error("wrong owner")
+ if(sql.includes("tmdb_id IN"))return rows.filter(r=>params.slice(1).includes(r.tmdb_id))
+ return rows.filter(r=>r.tmdb_id>(params[1]??0)).slice(0,400)
+ }
  if(!sql.includes("FROM movie WHERE tmdb_id IN"))throw new Error(sql)
  return [...params,999].map(id=>({tmdb_id:id,title:"Movie "+id,votes:id}))
  }`,
@@ -58,9 +65,9 @@ test("bounded reads without joins never admit unscored catalog rows or pad a sho
 
 test("guest loader data has no scores and reveal returns only five current public pairs", async () => {
 	state.size = 7
-	const { inviteCards, revealInvite } = await import("./taste-invite.server.ts")
+	const { invitePage, revealInvite } = await import("./taste-invite.server.ts")
 	const deck = await inviteTitles("owner")
-	assert.ok(inviteCards(deck, false).every((t) => t.score === undefined))
+	assert.ok((await invitePage("owner")).titles.every((t) => t.score === null && t.yours === null))
 	const picks = deck.slice(0, 5).map((t) => ({ key: t.key, score: 8 }))
 	assert.deepEqual(revealInvite(deck, picks)?.theirs, [8, 7, 6, 5, 4])
 	assert.equal(revealInvite(deck, [...picks, picks[0]]), null)
@@ -95,4 +102,79 @@ test("reveal is bounded, same site, private and checks the owner again", async (
 	const result = await response.json()
 	assert.equal(result.theirs.length, 5)
 	assert.ok(result.token)
+})
+
+test("keyset pages are bounded, retain prior member scores and recheck blocks and visibility", async () => {
+	const { loader } = await import("../../routes/api.taste-invite.$handle.ts")
+	const { invitePage } = await import("./taste-invite.server.ts")
+	state.viewer = "member"
+	state.size = 406
+	state.calls = []
+	const page = await invitePage("owner", "member")
+	assert.equal(page.titles.length, 400)
+	assert.equal(page.titles.find((t) => t.id === 1)?.yours, 9)
+	assert.ok(page.titles.every((t) => t.yours || !t.score))
+	assert.ok(state.calls.length <= 4)
+	assert.ok(page.next)
+	const load = () =>
+		loader({
+			request: new Request("https://goodwatch.app/api/taste-invite/alice?after=" + page.next),
+			params: { handle: "alice" },
+			context: {},
+		})
+	const response = await load()
+	assert.equal(response.headers.get("cache-control"), "private, no-store")
+	const more = await response.json()
+	assert.deepEqual(
+		more.titles.map((t: { id: number }) => t.id),
+		[406, 405, 404, 403, 402, 401],
+	)
+	assert.equal(more.next, null)
+	state.blocked = true
+	await assert.rejects(load(), { status: 404 })
+	state.blocked = false
+	state.visibility.taste = "me"
+	await assert.rejects(load(), { status: 404 })
+	state.visibility.taste = "everyone"
+})
+test("only current public scores are paired on each turn, with the right viewer and a bounded request", async () => {
+	const { action } = await import("../../routes/api.taste-invite.$handle.ts")
+	const post = (keys: string[], member = true) =>
+		action({
+			request: new Request("https://goodwatch.app/api/taste-invite/alice", {
+				method: "POST",
+				headers: { origin: "https://goodwatch.app" },
+				body: JSON.stringify({ keys, member }),
+			}),
+			params: { handle: "alice" },
+			context: {},
+		})
+	state.size = 50
+	state.viewer = "member"
+	state.calls = []
+	const res = await post(["movie-1", "movie-3"])
+	assert.deepEqual(await res.json(), { "movie-1": 2, "movie-3": 4 })
+	assert.equal(state.calls.length, 1)
+	assert.match(state.calls[0], /tmdb_id IN/)
+	assert.equal((await post(["movie-999"])).status, 400)
+	assert.equal((await post(["show-1"])).status, 400)
+	state.size = 0
+	assert.equal((await post(["movie-1"])).status, 400)
+	state.size = 50
+	assert.equal((await post(["movie-1", "movie-1"])).status, 400)
+	assert.equal((await post(["movie-1"], false)).status, 400)
+	state.blocked = true
+	await assert.rejects(post(["movie-1"]), { status: 404 })
+	state.blocked = false
+	state.viewer = null
+	assert.equal(
+		(
+			await post(
+				Array.from({ length: 21 }, (_, i) => "movie-" + (i + 1)),
+				false,
+			)
+		).status,
+		400,
+	)
+	assert.equal((await post(["movie-1"], false)).status, 200)
 })

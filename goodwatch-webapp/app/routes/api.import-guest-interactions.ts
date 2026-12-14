@@ -394,6 +394,8 @@ async function productAction({ request }: ActionFunctionArgs) {
 				completed = [...completed, c.id]
 				await saveJournal(user.id, key, { changes, completed, done: false })
 			}
+			// The returning invite reads multiple scores together, unlike the primary-key checks above.
+			if (changes.some((c) => c.kind === "score")) await execute("REFRESH TABLE user_score")
 			await saveJournal(user.id, key, { changes, completed, done: true })
 			captureProductEvent(
 				user.id,
