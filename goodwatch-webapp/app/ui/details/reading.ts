@@ -84,7 +84,7 @@ export function useReading(
 	return state
 }
 
-const smooth = (): ScrollBehavior =>
+export const smooth = (): ScrollBehavior =>
 	window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
 
 /**

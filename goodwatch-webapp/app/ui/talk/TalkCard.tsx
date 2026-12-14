@@ -149,7 +149,7 @@ export function TalkCard({
 	return (
 		<article
 			id={id}
-			className={`group/card relative flex scroll-mt-28 gap-3 ${highlight ? "rounded-2xl ring-2 ring-amber-400/40 ring-offset-8 ring-offset-transparent" : ""}`}
+			className={`group/card relative flex scroll-mt-44 gap-3 lg:scroll-mt-32 ${highlight ? "rounded-2xl ring-2 ring-amber-400/40 ring-offset-8 ring-offset-transparent" : ""}`}
 		>
 			{card.deleted ? (
 				<span

@@ -2,16 +2,19 @@
 // title pages"): up to three faces and "@ana 8 and 2 more" over "People you follow"; pressing it opens their scores
 // and review previews. Members only, fetched after paint. It renders no HTML on the server and takes no room in the
 // layout: it sits after the score ring, absolutely placed, so neither the title page's HTML nor the hero moves.
-import { EyeSlashIcon } from "@heroicons/react/24/outline"
+import { ChatBubbleLeftRightIcon, EyeSlashIcon } from "@heroicons/react/24/outline"
 import { useQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@remix-run/react"
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import type { TitleFollows } from "~/domain/title-follows"
 import type { TitlePerson } from "~/server/community/title-follows.server"
 import type { Score } from "~/server/scores.server"
+import { useBelowFold } from "~/ui/details/below-fold"
+import { smooth, useJump } from "~/ui/details/reading"
 import { Face, ScoreChip } from "~/ui/talk/TalkCard"
 import { useUser } from "~/utils/auth"
 import { selectedScoreStyle } from "~/utils/ratings"
+import { titlePage, toReview } from "./talk-jump"
 
 type Answer = TitleFollows<TitlePerson>
 
@@ -91,6 +94,11 @@ export function FollowsBesideScore({
 	const panel = useRef<HTMLElement>(null)
 	const panelId = useId()
 	const navigate = useNavigate()
+	const { layOutAll } = useBelowFold()
+	const jumpTo = useJump()
+	// A review link keeps following its card while Talk loads; a new jump or leaving the page ends that.
+	const following = useRef(() => {})
+	useEffect(() => () => following.current(), [])
 
 	useEffect(() => {
 		if (!open) return
@@ -119,12 +127,22 @@ export function FollowsBesideScore({
 	const compact = (box?.width ?? 0) < 250
 	const faces = compact ? [] : people.slice(0, 3)
 
-	// The review's card may not be in Talk's first page yet: go to Talk and let the card light up when it shows.
-	const toTalk = (anchor: string) => {
+	// Talk, the way On this page goes there: every section laid out, below the sticky bars, #talk in the address.
+	const openTalk = () => {
 		setOpen(false)
-		navigate(`#${anchor}`, { replace: true, preventScrollReset: true })
-		const card = document.getElementById(anchor) ?? document.getElementById("talk")
-		card?.scrollIntoView({ behavior: "smooth", block: "start" })
+		following.current()
+		jumpTo("talk")
+	}
+	// A review's card may not be in Talk yet: land on Talk, follow the card in, and light it up (its hash) once there.
+	const toCard = (anchor: string) => {
+		setOpen(false)
+		following.current()
+		following.current = toReview(titlePage(layOutAll, smooth), anchor, (a) =>
+			navigate(
+				{ search: window.location.search, hash: `#${a}` },
+				{ replace: true, preventScrollReset: true },
+			),
+		)
 	}
 
 	return (
@@ -207,7 +225,7 @@ export function FollowsBesideScore({
 										href={`#${p.review.anchor}`}
 										onClick={(e) => {
 											e.preventDefault()
-											toTalk(p.review!.anchor)
+											toCard(p.review!.anchor)
 										}}
 										className="mt-1.5 block rounded-lg text-sm text-gray-300 hover:text-white"
 									>
@@ -228,9 +246,20 @@ export function FollowsBesideScore({
 						</li>
 					))}
 				</ul>
-				{(data?.more ?? 0) > 0 && (
-					<p className="px-2 pt-1 pb-2 text-xs text-gray-400">And {data!.more} more</p>
-				)}
+				<div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-2 pt-2">
+					<a
+						href="#talk"
+						onClick={(e) => {
+							e.preventDefault()
+							openTalk()
+						}}
+						className="inline-flex items-center gap-1.5 rounded-lg py-1.5 text-sm font-semibold text-amber-300 hover:text-amber-200"
+					>
+						<ChatBubbleLeftRightIcon className="h-4 w-4 shrink-0" />
+						Open Talk
+					</a>
+					{(data?.more ?? 0) > 0 && <p className="text-xs text-gray-400">And {data!.more} more</p>}
+				</div>
 			</section>
 		</div>
 	)
