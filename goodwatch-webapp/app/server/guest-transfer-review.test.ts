@@ -168,3 +168,28 @@ test("signup makes all twenty onboarding scores visible to the returning invitat
 	assert.equal((await send()).status, 200)
 	assert.equal(state.refreshes, 1)
 })
+
+test("a guest transfer cannot journal more than twenty scores", async () => {
+	const before = state.settings.size
+	const response = await action({
+		request: new Request("http://test/api/import-guest-interactions", {
+			method: "POST",
+			body: JSON.stringify({
+				accountId: "11111111-1111-4111-8111-111111111111",
+				id: "55555555-5555-4555-8555-555555555555",
+				changes: Array.from({ length: 21 }, (_, i) => ({
+					id: "movie-" + (i + 1),
+					kind: "score",
+					media_type: "movie",
+					tmdb_id: i + 1,
+					value: "8",
+					before: null,
+				})),
+			}),
+		}),
+		params: {},
+		context: {},
+	})
+	assert.equal(response.status, 400)
+	assert.equal(state.settings.size, before)
+})

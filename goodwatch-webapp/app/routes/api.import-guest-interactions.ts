@@ -1,3 +1,4 @@
+import { GUEST_RATING_LIMIT } from "~/domain/taste-rules"
 import { readInvitation, invitationClaim } from "~/server/profile/invite-receipt.server"
 import { fromThisSite, readJsonLimited } from "~/server/profile/request.server"
 import { ValkeyAuthStorage } from "~/server/auth/secondary-storage.server"
@@ -45,7 +46,9 @@ const changeSchema = z
 const requestSchema = z.object({
 	id: z.string().uuid(),
 	accountId: z.string().uuid(),
-	changes: z.array(changeSchema),
+	changes: z
+		.array(changeSchema)
+		.refine((items) => items.filter((c) => c.kind === "score").length <= GUEST_RATING_LIMIT),
 })
 type Change = z.infer<typeof changeSchema>
 type Journal = { changes: Change[]; completed: string[]; done: boolean }
@@ -408,6 +411,10 @@ async function productAction({ request }: ActionFunctionArgs) {
 				{ uuid: eventUuid(`guest-transfer:${user.id}:${key}`) },
 			)
 		}
+		headers.append(
+			"Set-Cookie",
+			"gw-invite-turns=; Path=/api/taste-invite; Max-Age=0; HttpOnly; SameSite=Lax",
+		)
 		return json({ success: true, completed }, { headers })
 	} catch (error) {
 		return json(

@@ -178,3 +178,29 @@ test("only current public scores are paired on each turn, with the right viewer 
 	)
 	assert.equal((await post(["movie-1"], false)).status, 200)
 })
+
+test("the guest limit counts distinct titles across turns and the legacy reveal, allowing edits", async () => {
+	const { action } = await import("../../routes/api.taste-invite.$handle.ts")
+	state.viewer = null
+	state.size = 50
+	process.env.BETTER_AUTH_SECRET = "test-only"
+	let cookie = ""
+	async function send(body: unknown) {
+		const res = await action({
+			request: new Request("https://goodwatch.app/api/taste-invite/alice", {
+				method: "POST",
+				headers: { origin: "https://goodwatch.app", cookie },
+				body: JSON.stringify(body),
+			}),
+			params: { handle: "alice" },
+			context: {},
+		})
+		cookie = res.headers.get("set-cookie")?.split(";")[0] ?? cookie
+		return res.status
+	}
+	const turn = (id: number) => send({ member: false, keys: ["movie-" + id] })
+	for (let i = 1; i <= 20; i++) assert.equal(await turn(i), 200)
+	assert.equal(await turn(1), 200)
+	assert.equal(await turn(21), 400)
+	assert.equal(await send([1, 2, 3, 4, 21].map((id) => ({ key: "movie-" + id, score: 7 }))), 400)
+})
