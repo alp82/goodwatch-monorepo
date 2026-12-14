@@ -18,11 +18,13 @@ async function fixture() {
  if(/JOIN doc.user_score/i.test(sql))throw Error("score join")
  if(sql.includes("GROUP BY user_id")){
  if(!sql.includes("tmdb_id=ANY(?)")||!sql.includes("media_type=?")||!sql.includes("LIMIT"))throw Error("unkeyed")
- db.cold++;return [...db.profiles,"gone"].map(user_id=>({user_id,shared:user_id==="short"?4:5}))}
+ db.cold++;return (db.overlapIds??[...db.profiles,"gone"]).map(user_id=>({user_id,shared:user_id==="short"?4:5}))}
  if(sql.includes("doc.user_profile")){
  if(!sql.includes("deleted_at IS NULL"))throw Error("missing account check")
- return db.profiles.map(user_id=>({user_id,handle:user_id,created_at:user_id==="old"?1:1800000000000}))}
- if(sql.includes("doc.user_setting"))return db.settings
+ if(args.length>2000)throw Error("profile batch too large")
+ const requested=new Set(args)
+ return db.profiles.filter(id=>requested.has(id)).map(user_id=>({user_id,handle:user_id,created_at:user_id==="old"?1:1800000000000}))}
+ if(sql.includes("doc.user_setting"))return db.settings.filter(s=>args.includes(s.user_id))
  if(sql.includes("doc.user_score")&&sql.includes("user_id IN")){
  db.detail={sql,ids:args.filter(a=>typeof a==="string"),keys:args.filter(Array.isArray)}
  if(db.overflow)return Array(Number(sql.match(/LIMIT (\\d+)/)[1])).fill({user_id:"better",media_type:"movie",tmdb_id:1,score:9})
@@ -262,4 +264,32 @@ test("MCP and Activity skip card details and Find hydrates only six without chan
 	assert.equal(db.displays, 30)
 	assert.equal((await get("")).matches.length, 25)
 	assert.equal(db.cold, 1)
+})
+
+test("only eligible accounts consume the 2,000 slots and a warm block backfills the last slot", async () => {
+	const { db, similarTasteLinks } = await fixture()
+	const members = Array.from({ length: 2001 }, (_, i) => "member_" + String(i).padStart(4, "0"))
+	// The profile query returns the opposite order to overlap priority.
+	db.profiles = ["hidden", "blocked", "declined", "old", ...members].reverse()
+	db.overlapIds = [...db.profiles, "gone"]
+	db.settings = [
+		{ user_id: "hidden", key: "profile_visibility", value: '{"taste":"me"}' },
+		{
+			user_id: "declined",
+			key: "profile_visibility",
+			value: '{"seen":"me","shows":"me","wishlist":"me"}',
+		},
+	]
+	const read = async () =>
+		(await similarTasteLinks("viewer")).matches.map((m: { handle: string }) => m.handle)
+	const first = await read()
+	assert.equal(first.length, 2000)
+	assert.deepEqual(first, members.slice(0, 2000))
+	assert.equal(db.detail.ids.length, 2000)
+	assert.deepEqual(await read(), first)
+	assert.equal(db.cold, 1)
+	db.hidden.push(members[0])
+	assert.deepEqual(await read(), members.slice(1))
+	db.hidden.pop()
+	assert.deepEqual(await read(), first)
 })

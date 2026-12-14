@@ -1,7 +1,7 @@
 import { declareResettableCache, resetCache } from "~/utils/cache"
 
 export const SIMILAR_TASTE_CACHE = {
-	name: "community-similar-taste-v2",
+	name: "community-similar-taste-v3",
 	ttlMinutes: 360,
 	staleMinutes: 0,
 }

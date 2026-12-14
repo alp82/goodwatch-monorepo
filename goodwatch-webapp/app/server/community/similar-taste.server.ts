@@ -69,12 +69,29 @@ function parse(raw?: string): unknown {
 // Never trust profile fields from the ranking cache. Both directions of a block apply to faces too.
 // A deleted account's profile is soft-deleted (deleteAccountData). doc.auth_* stays unread: the webapp and search
 // database users are denied it.
+const CANDIDATE_LIMIT = 2000
+type Profile = { handle: string; stored: Record<string, string>; version: string | null }
+
+// Scan in overlap order. Ineligible profiles never take a slot, even across a batch boundary.
 async function eligible(userId: string, ids: string[]) {
-	const profiles = new Map<
-		string,
-		{ handle: string; stored: Record<string, string>; version: string | null }
-	>()
-	if (!ids.length) return profiles
+	const profiles = new Map<string, Profile>()
+	if (!ids.length) return { profiles, checked: 0 }
+	const hidden = hiddenFrom(userId)
+	for (let start = 0; start < ids.length; start += CANDIDATE_LIMIT) {
+		const batch = ids.slice(start, start + CANDIDATE_LIMIT)
+		const allowed = await eligibleBatch(userId, batch, hidden)
+		for (const [index, id] of batch.entries()) {
+			const profile = allowed.get(id)
+			if (!profile) continue
+			profiles.set(id, profile)
+			if (profiles.size === CANDIDATE_LIMIT) return { profiles, checked: start + index + 1 }
+		}
+	}
+	return { profiles, checked: ids.length }
+}
+
+async function eligibleBatch(userId: string, ids: string[], blocks: Promise<Set<string>>) {
+	const profiles = new Map<string, Profile>()
 	const placeholders = ids.map(() => "?").join(",")
 	const [rows, settings, hidden] = await Promise.all([
 		query<{ user_id: string; handle: string; created_at: number | null; version: string | null }>(
@@ -88,7 +105,7 @@ async function eligible(userId: string, ids: string[]) {
  AND key IN ('profile_visibility','profile_public_notice_seen','profile_avatar','profile_provider_photo') LIMIT ${ids.length * 4}`,
 			ids,
 		),
-		hiddenFrom(userId),
+		blocks,
 	])
 	const byId = new Map<string, Record<string, string>>()
 	for (const { user_id, key, value } of settings) {
@@ -136,8 +153,6 @@ async function sharedCounts(userId: string) {
 	}
 	const overlaps = [...counts]
 		.sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
-		// Bound profile and taste lookups even for viewers with a large library.
-		.slice(0, 2000)
 		.map(([user_id, shared]) => ({ user_id, shared }))
 	return {
 		overlaps,
@@ -149,8 +164,10 @@ async function sharedCounts(userId: string) {
 async function compute(userId: string, viewer: Taste) {
 	const start = performance.now()
 	const { overlaps, titles, mine } = await sharedCounts(userId)
-	const ids = overlaps.map((r) => r.user_id)
-	const allowed = await eligible(userId, ids)
+	const allIds = overlaps.map((r) => r.user_id)
+	const { profiles: allowed, checked } = await eligible(userId, allIds)
+	const ids = allIds.slice(0, checked)
+	const more = checked < allIds.length
 	const candidates = overlaps
 		.filter((r) => allowed.has(r.user_id) && r.shared >= MATCH_MIN_SHARED)
 		.map((r) => r.user_id)
@@ -166,7 +183,7 @@ async function compute(userId: string, viewer: Taste) {
 	})
 	const ranked: Ranked[] = []
 	const excluded = ids.filter((id) => !allowed.has(id))
-	if (!ready.length || !viewer.vector) return { ids, ranked, unmatched, excluded }
+	if (!ready.length || !viewer.vector) return { ids, ranked, unmatched, excluded, more }
 
 	// Only shared scores affect agreement. Of the rest, only 9+ scores can become picks.
 	const wanted = ready.map((r) => r.id)
@@ -227,7 +244,7 @@ async function compute(userId: string, viewer: Taste) {
 		ms: Math.round(performance.now() - start),
 		matches: ranked.length,
 	})
-	return { ids, ranked, unmatched, excluded }
+	return { ids, ranked, unmatched, excluded, more }
 }
 
 async function ranking(userId: string) {
@@ -236,12 +253,16 @@ async function ranking(userId: string) {
 	const read = () =>
 		cached({ ...SIMILAR_TASTE_CACHE, params: { userId }, target: () => compute(userId, viewer) })
 	let result = await read()
-	let profiles = await eligible(userId, result.ids)
+	let { profiles } = await eligible(userId, result.ids)
 	// An unblock, newly claimed handle, or newly cleared profile notice can add a match immediately.
-	if (result.excluded.some((id) => profiles.has(id))) {
+	// If the cached pool was capped, replace members who have since become hidden.
+	if (
+		(result.more && profiles.size < CANDIDATE_LIMIT) ||
+		result.excluded.some((id) => profiles.has(id))
+	) {
 		await resetSimilarTaste(userId)
 		result = await read()
-		profiles = await eligible(userId, result.ids)
+		profiles = (await eligible(userId, result.ids)).profiles
 	}
 	const matches = result.ranked
 		.filter((row) => profiles.has(row.id))
