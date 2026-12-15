@@ -268,6 +268,9 @@ test("a visitor typing a member page's name finds Sign in", () => {
 })
 
 test("Community is in the palette for every viewer", () => {
-	for (const viewer of [member, visitor])
+	for (const viewer of [member, visitor]) {
 		assert.equal(palettePages(viewer).find((p) => p.label === "Community")?.href, "/community")
+		assert.deepEqual(top(viewer, "find members"), ["community"])
+		assert.ok(!top(viewer, "leaderboards", 10).includes("community"))
+	}
 })

@@ -56,6 +56,7 @@ import { type ComponentType, type SVGProps, createElement } from "react"
 import {
 	type PathViewer,
 	COMMUNITY_PATHS,
+	SHOW_COMMUNITY_LEADERBOARDS,
 	RATE_FALLBACK_PATH,
 	SETTINGS_PATHS,
 	TASTE_FALLBACK_PATH,
@@ -308,11 +309,14 @@ const TOP_PATH = /^\/(?:movies|shows|all)\/top$/
 const isTop = (path: string) => TOP_PATH.test(path)
 const isBrowse = (path: string) => BROWSE_KINDS.some((k) => under(path, k)) && !isTop(path)
 
-const COMMUNITY_TABS = [
-	{ key: "activity", label: "Activity", icon: ClockIcon },
-	{ key: "leaderboards", label: "Leaderboards", icon: TrophyIcon },
-	{ key: "find", label: "Find members", icon: MagnifyingGlassIcon },
-] as const
+export const COMMUNITY_TABS = (
+	[
+		{ key: "activity", label: "Activity", icon: ClockIcon },
+		{ key: "leaderboards", label: "Leaderboards", icon: TrophyIcon },
+		{ key: "find", label: "Find members", icon: MagnifyingGlassIcon },
+	] as const
+).filter((tab) => tab.key !== "leaderboards" || SHOW_COMMUNITY_LEADERBOARDS)
+
 export function communityTabs(path: string): AreaTab[] {
 	return COMMUNITY_TABS.map((tab) => ({
 		...tab,

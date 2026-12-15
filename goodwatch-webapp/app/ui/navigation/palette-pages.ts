@@ -86,6 +86,7 @@ import {
 	TITLE_LANGUAGE_PATH,
 } from "~/ui/settings/paths"
 import { myListsPath, newListPath } from "~/ui/share-card/links"
+import { COMMUNITY_TABS } from "./areas"
 import type { DestinationKey } from "./destinations"
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>
@@ -238,7 +239,7 @@ const PAGES: Entry[] = [
 	// The main places (destinations.ts).
 	page("community", "Community", COMMUNITY_PATHS.activity, UserGroupIcon, {
 		destination: "community",
-		words: ["activity", "leaderboards", "find members"],
+		words: COMMUNITY_TABS.map((tab) => tab.label),
 	}),
 	page("home", "Home", "/", HomeIcon, {
 		destination: "home",

@@ -6,6 +6,7 @@ import {
 	type BoardMember,
 	type Tally,
 } from "../../domain/leaderboards.ts"
+import { COMMUNITY_PATHS, SHOW_COMMUNITY_LEADERBOARDS } from "../../domain/member-paths.ts"
 import type { query } from "../../utils/crate"
 import { pastTallies } from "../leaderboards/history.server.ts"
 import { inGuild, publicVisibility } from "./audience.server.ts"
@@ -134,7 +135,9 @@ function podium(start: number, tally: Tally, rules: Awaited<ReturnType<typeof au
 			{
 				color: AMBER,
 				title: `${month} · GoodWatch podium`,
-				url: "https://goodwatch.app/community/leaderboards",
+				url: SHOW_COMMUNITY_LEADERBOARDS
+					? `https://goodwatch.app${COMMUNITY_PATHS.leaderboards}`
+					: undefined,
 				fields,
 				footer: { text: "This server · Public results only · UTC" },
 			},

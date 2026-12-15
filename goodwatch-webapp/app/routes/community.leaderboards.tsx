@@ -1,6 +1,7 @@
 import { useCommunityOpened } from "~/ui/community/useCommunityOpened"
-import { type LoaderFunctionArgs, type MetaFunction, json } from "@remix-run/node"
+import { type LoaderFunctionArgs, type MetaFunction, json, redirect } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
+import { COMMUNITY_PATHS, SHOW_COMMUNITY_LEADERBOARDS } from "~/domain/member-paths"
 import { loadLeaderboards } from "~/server/leaderboards/page.server"
 import { Leaderboards } from "~/ui/leaderboards/Leaderboards"
 import { WRAP } from "~/ui/my-pages/style"
@@ -8,6 +9,9 @@ import { buildMeta } from "~/utils/meta"
 export { pageHeaders as headers } from "~/utils/headers"
 
 export async function loader({ request }: LoaderFunctionArgs) {
+	if (!SHOW_COMMUNITY_LEADERBOARDS) {
+		throw redirect(COMMUNITY_PATHS.activity, { headers: { "Cache-Control": "no-store" } })
+	}
 	return json(await loadLeaderboards(request), {
 		headers: { "Cache-Control": "private, no-store" },
 	})

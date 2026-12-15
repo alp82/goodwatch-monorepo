@@ -407,6 +407,9 @@ export function moveResponse(move: Move): Response {
 	return new Response(null, { status: move.status, headers })
 }
 
+// Keep counting rankings while there are too few members to fill the public boards.
+export const SHOW_COMMUNITY_LEADERBOARDS = false
+
 export const COMMUNITY_PATHS = {
 	activity: "/community",
 	leaderboards: "/community/leaderboards",

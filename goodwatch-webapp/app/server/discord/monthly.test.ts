@@ -124,6 +124,7 @@ test("a single UTC podium per server across processes, with the current linked a
 	assert.equal(f.posts.length, 1)
 	const [post] = f.posts
 	assert.match(post, /December 2026/)
+	assert.doesNotMatch(post, /community\/leaderboards/)
 	assert.match(post, /Lists/)
 	// fan10's saved Scores audience is ignored (Q97), so Reviews has enough public members too.
 	assert.match(post, /Reviews/)
