@@ -37,7 +37,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
 	const reviews = await profileReviews(
 		owner.userId,
 		user?.id ?? null,
-		Math.min(50, Number(params.get("limit")) || 12),
+		Math.max(1, Math.min(50, Math.trunc(Number(params.get("limit"))) || 12)),
+		params.get("public") === "1",
 	)
 	return json({ reviews }, { headers: PRIVATE })
 }

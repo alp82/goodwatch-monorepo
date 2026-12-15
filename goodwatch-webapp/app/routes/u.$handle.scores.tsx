@@ -13,7 +13,6 @@ import { scoresSwitch } from "~/ui/navigation/areas"
 import { ProfileTabPage, TabHead } from "~/ui/profile/ProfileFrame"
 import { asGuestSees } from "~/ui/profile/ProfileHeader"
 import { count } from "~/ui/profile/parts"
-import { ProfileReviews } from "~/ui/talk/ProfileReviews"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
@@ -36,7 +35,6 @@ export default function ProfileScoresLayout() {
 				title="Scores"
 				line={`${count(shell.counts.rated)} titles${average}.`}
 			>
-				<ProfileReviews handle={shell.handle} own={false} />
 				<Outlet />
 			</ProfileTabPage>
 		)
@@ -78,9 +76,7 @@ export default function ProfileScoresLayout() {
 						: `${count(shell.counts.rated)} titles${average}. Change any score right in the list.`
 				}
 			/>
-			{!notRated && (
-				<ProfileReviews handle={shell.handle} own={!asVisitor} limit={50} heading="Your reviews" />
-			)}
+
 			<Outlet />
 		</>
 	)

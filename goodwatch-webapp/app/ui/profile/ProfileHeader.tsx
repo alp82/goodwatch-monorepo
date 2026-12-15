@@ -54,6 +54,7 @@ const TAB_OF: Partial<Record<TasteTabKey, ProfileTab>> = {
 	tropes: "tropes",
 	badges: "badges",
 	scores: "scores",
+	reviews: "reviews",
 	stats: "stats",
 	lists: "lists",
 	seen: "seen",

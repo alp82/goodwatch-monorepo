@@ -199,6 +199,7 @@ test("Taste row, owner: Rate more and Review more after Scores, the gear, the cu
 		["/u/ana/tropes", ["tropes"]],
 		["/u/ana/badges", ["badges"]],
 		["/u/ana/scores", ["scores"]],
+		["/u/ana/reviews", ["reviews"]],
 		["/u/ana/scores/not-rated", ["scores"]],
 		["/u/ana/scores/rate", ["rate"]],
 		["/u/ana/scores/rate/", ["rate"]],
@@ -220,7 +221,17 @@ test("Taste row, owner: Rate more and Review more after Scores, the gear, the cu
 		assert.deepEqual(hereOf(row.tabs), here, path)
 		assert.deepEqual(
 			row.tabs.map((t) => t.label),
-			["Taste", "Tropes", "Scores", "Rate more", "Review more", "Lists", "Badges", "Stats"],
+			[
+				"Taste",
+				"Tropes",
+				"Scores",
+				"Rate more",
+				"Review more",
+				"Reviews",
+				"Lists",
+				"Badges",
+				"Stats",
+			],
 		)
 		assert.deepEqual(row.trailing, [])
 		assert.deepEqual(row.gear, { href: "/settings", here: path.startsWith("/settings") }, path)
@@ -264,6 +275,7 @@ test("Taste row, owner as visitor: visitor tabs keep ?as=visitor, no gear", () =
 	assert.equal(row.asVisitor, true)
 	assert.equal(row.gear, null)
 	assert.equal(row.tabs[0].href, "/u/ana?as=visitor")
+	assert.equal(row.tabs.find((t) => t.key === "reviews")?.href, "/u/ana/reviews?as=visitor")
 	assert.deepEqual(
 		row.trailing.map((t) => t.href),
 		["/u/ana/seen?as=visitor", "/u/ana/want?as=visitor", "/u/ana/shows?as=visitor"],
@@ -294,7 +306,7 @@ test("Taste row: visible and mark narrow the tabs; marks show to the owner only"
 	const owner = tasteRow({ pathname: "/u/ana", viewer: ANA, visible, mark })
 	assert.deepEqual(
 		owner?.tabs.map((t) => t.key),
-		["profile", "scores", "rate", "review", "lists", "badges", "stats"],
+		["profile", "scores", "rate", "review", "reviews", "lists", "badges", "stats"],
 	)
 	assert.equal(owner?.tabs.find((t) => t.key === "lists")?.mark, "me")
 	const visitor = tasteRow({ pathname: "/u/ana", viewer: GUEST, visible, mark })

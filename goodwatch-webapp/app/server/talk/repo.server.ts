@@ -493,12 +493,20 @@ export const repo = {
 	},
 
 	/** A member's reviews for their profile: live ones for everyone, every state for the member themself. */
-	async memberReviews(userId: string, own: boolean, limit: number) {
-		const rows = await query<ReviewRow>(
-			`SELECT ${REVIEW_COLUMNS} FROM doc.talk_review WHERE user_id = ? AND deleted_at IS NULL AND ${own ? "state IN ('live', 'held', 'hidden', 'pending', 'private')" : "state = 'live'"} ORDER BY coalesce(published_at, created_at) DESC LIMIT 1000`,
-			[userId],
+	async memberReviews(userId: string, own: boolean, limit: number, offset: number) {
+		return query<ReviewRow>(
+			`SELECT ${REVIEW_COLUMNS} FROM doc.talk_review WHERE user_id = ? AND deleted_at IS NULL AND ${own ? "state IN ('live', 'held', 'hidden', 'pending', 'private')" : "state = 'live'"} ORDER BY coalesce(published_at,written_at,created_at) DESC, media_type,tmdb_id LIMIT ? OFFSET ?`,
+			[userId, limit, offset],
 		)
-		return (await withScores(rows, true)).filter((r) => r.review).slice(0, limit)
+	},
+
+	// Keep the text out of the index. Only read the current page's words, even for large imports.
+	async memberReviewScores(userId: string, ids: number[]) {
+		const rows = await query<{ media_type: MediaType; tmdb_id: number; score: number | null }>(
+			"SELECT media_type, tmdb_id, score FROM doc.user_score WHERE user_id = ? AND tmdb_id = ANY(?) AND review IS NOT NULL AND review <> '' LIMIT 1000",
+			args([userId, ids]),
+		)
+		return new Map(rows.map((row) => [`${row.media_type}:${row.tmdb_id}`, row.score]))
 	},
 
 	async titleCards(keys: { mediaType: MediaType; tmdbId: number }[]) {

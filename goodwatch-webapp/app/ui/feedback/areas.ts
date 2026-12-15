@@ -448,7 +448,7 @@ export const PAGE_TYPES: PageType[] = [
 			"u.$handle.lists._index.tsx",
 		],
 		example: "/u/<handle>/taste",
-		match: re(/^\/u\/[^/]+\/(scores|seen|shows|want|wishlist|taste|lists)\/?$/),
+		match: re(/^\/u\/[^/]+\/(scores|reviews|seen|shows|want|wishlist|taste|lists)\/?$/),
 		areas: [
 			{
 				id: "titles",

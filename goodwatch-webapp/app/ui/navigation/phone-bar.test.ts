@@ -25,6 +25,8 @@ test("area pages: area label over the current tab, siblings in the sheet", () =>
 	assert.equal(bar("/movies/moods/cozy").title, "Browse")
 	assert.equal(bar("/discover").title, "Discover")
 	assert.equal(bar("/movies").eyebrow, "Explore")
+	assert.equal(bar("/u/alp/reviews").title, "Reviews")
+	assert.equal(bar("/u/bo/reviews", GUEST).title, "Reviews")
 	const scores = bar("/u/alp/scores")
 	assert.equal(scores.eyebrow, "Profile")
 	assert.equal(scores.title, "Scores")

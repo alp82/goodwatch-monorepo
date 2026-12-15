@@ -5,6 +5,7 @@ export type ProfileTab =
 	| "overview"
 	| "seen"
 	| "scores"
+	| "reviews"
 	| "wishlist"
 	| "shows"
 	| "lists"
@@ -20,6 +21,7 @@ export const PROFILE_TAB_PARTS: Record<ProfileTab, readonly ProfilePart[]> = {
 	overview: [],
 	seen: ["seen"],
 	scores: [],
+	reviews: [],
 	wishlist: ["wishlist"],
 	shows: ["shows"],
 	lists: ["lists"],

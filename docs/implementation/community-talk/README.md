@@ -107,7 +107,7 @@ the four existing reviews get a `talk_review` row after passing the check, with 
   the check (section 5) before it goes live; one that fails stays `pending` with the check's words shown to its member.
 - **Missed prompts come back.** As long as a review is `pending`, every discussion area where it applies asks again:
   that title's Talk shows the member a card above the composer, "You have a review of {title} from your Letterboxd
-  import. Publish it here?", with **Publish** and **Keep private**; the member's own Scores tab marks it the same way.
+  import. Publish it here?", with **Publish** and **Keep private**; the member's own Reviews tab marks it the same way.
   Ignoring or closing the card is not an answer: it comes back on the next visit.
 - **Publish** sets state `live` and `published_at`; **Keep private** (or Keep them private) sets state `private`, and
   the prompt never returns for that review. A private review can still be published later from the member's own score.
@@ -396,8 +396,10 @@ Member blocks and moderation still apply.
 ## 8. Reviews elsewhere
 
 - Scoring a title leaves the review field closed if the member already has a review.
-- **The profile** (T2): a review shows under its title on the Scores tab and in a Reviews row on the overview, under
-  the same rules as section 3, with the score if present. The profile gets no new visibility part.
+- **The profile** (T2): the overview links from three published reviews to the Reviews tab at `/u/:handle/reviews`.
+  The tab lists reviews with optional scores, newest first. Title search, movie and show filters and sorting apply
+  before pagination. Section 3 governs visibility, including spoiler covers. Only the owner sees unpublished
+  reviews and import controls. The profile gets no new visibility part.
 - **The Following feed**: a published review is an activity event (Community page spec).
 - **MCP**: `rate_title` keeps the review as it does today and gets no review parameter (R3.5). The member's own review
   stays in the title state it already returns (`server/mcp/title-write.server.ts:245`).

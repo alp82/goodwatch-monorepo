@@ -1,9 +1,10 @@
 // Reviews on a profile (Talk spec, section 8): each under its title with the score, newest first. The member sees
-// their own pending imported reviews marked, with Publish and Keep private (Q96). Fetched after paint.
+// their own pending imported reviews marked, with Publish and Keep private (Q96). The overview fetches a preview after paint.
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link } from "@remix-run/react"
+import { Link, useRevalidator, useSearchParams } from "@remix-run/react"
 import { useState } from "react"
 import type { ProfileReview } from "~/server/talk/profile-reviews.server"
+import { tastePath } from "~/domain/member-paths"
 import { WRAP } from "~/ui/my-pages/bits"
 import { titlePath } from "~/utils/helpers"
 import { PUBLISH_BATCH, TOO_LONG_COPY, tooLongToPublish } from "~/domain/talk"
@@ -13,23 +14,17 @@ import { OutcomeLine, useGate } from "./Composer"
 import { sourceName } from "./ImportPrompt"
 import { sendTalk, when } from "./talk-api"
 
-export function ProfileReviews({
-	handle,
-	own,
-	limit = 12,
-	heading = "Reviews",
-}: {
-	handle: string
-	own: boolean
-	limit?: number
-	heading?: string
-}) {
-	const key = ["talk-profile-reviews", handle, limit]
+export function ProfileReviews({ handle }: { handle: string }) {
+	const [params] = useSearchParams()
+	const href = tastePath(handle, "reviews", {
+		as: params.get("as") === "visitor" ? "visitor" : null,
+	})
+	const key = ["talk-profile-reviews", handle, "public"]
 	const query = useQuery({
 		queryKey: key,
 		queryFn: async () => {
 			const response = await fetch(
-				`/api/talk/reviews?handle=${encodeURIComponent(handle)}&limit=${limit}`,
+				`/api/talk/reviews?handle=${encodeURIComponent(handle)}&limit=3&public=1`,
 				{
 					credentials: "same-origin",
 				},
@@ -37,37 +32,41 @@ export function ProfileReviews({
 			if (!response.ok) return [] as ProfileReview[]
 			return ((await response.json()) as { reviews: ProfileReview[] }).reviews
 		},
-		staleTime: 30_000,
 	})
-	// Pending, private and held reviews show only on the member's own Scores tab.
-	const reviews = (query.data ?? []).filter((r) => own || r.state === "live")
+	const reviews = (query.data ?? []).filter((r) => r.state === "live")
 	if (!reviews.length) return null
 	return (
 		<section id="reviews" aria-labelledby="profile-reviews" className={`${WRAP} mb-8 scroll-mt-28`}>
-			<h2 id="profile-reviews" className="mb-4 font-display text-xl font-bold text-white">
-				{heading}
-			</h2>
+			<div className="mb-4 flex items-center justify-between gap-2">
+				<h2 id="profile-reviews" className="font-display text-xl font-bold text-white">
+					Reviews
+				</h2>
+				<Link to={href} className="py-2 text-sm font-semibold text-amber-300 hover:underline">
+					See all reviews →
+				</Link>
+			</div>
 			<ul className="flex flex-col gap-5">
 				{reviews.map((r) => (
-					<ReviewRow key={r.target} review={r} own={own} queryKey={key} />
+					<ReviewRow key={r.target} review={r} own={false} compact />
 				))}
 			</ul>
 		</section>
 	)
 }
 
-function ReviewRow({
+export function ReviewRow({
 	review: r,
 	own,
-	queryKey,
+	compact = false,
 }: {
 	review: ProfileReview
 	own: boolean
-	queryKey: unknown[]
+	compact?: boolean
 }) {
 	const [busy, setBusy] = useState(false)
 	const [message, setMessage] = useState<string | null>(null)
 	const gate = useGate()
+	const revalidator = useRevalidator()
 	const queryClient = useQueryClient()
 	const href = `${titlePath(r.mediaType, r.tmdbId, r.title)}#talk`
 	const from = sourceName(r.source)
@@ -84,39 +83,49 @@ function ReviewRow({
 		if (gate.check(result)) return
 		const first = (result.data as { results?: { ok: boolean; message?: string }[] }).results?.[0]
 		if (first && !first.ok) setMessage(first.message ?? "Not published.")
-		await queryClient.invalidateQueries({ queryKey })
+		revalidator.revalidate()
+		await queryClient.invalidateQueries({ queryKey: ["talk-profile-reviews"] })
 	}
 	return (
-		<li className="flex gap-3">
-			<Link to={href} className="shrink-0">
+		<li className={compact ? "flex gap-3" : "flex items-start gap-4 py-6 sm:gap-6"}>
+			<Link to={href} aria-label={r.title} className="shrink-0">
 				{r.poster ? (
 					<img
-						src={`https://image.tmdb.org/t/p/w92${r.poster}`}
+						src={`https://image.tmdb.org/t/p/${compact ? "w92" : "w185"}${r.poster}`}
 						alt=""
 						loading="lazy"
-						className="h-[69px] w-[46px] rounded-md object-cover ring-1 ring-white/10"
+						className={`aspect-[2/3] rounded-lg object-cover ring-1 ring-white/10 ${compact ? "w-[46px]" : "w-16 sm:w-24"}`}
 					/>
 				) : (
-					<span className="block h-[69px] w-[46px] rounded-md bg-white/[0.06]" />
+					<span
+						className={`block aspect-[2/3] rounded-md bg-white/[0.06] ${compact ? "w-[46px]" : "w-16 sm:w-24"}`}
+					/>
 				)}
 			</Link>
 			<div className="min-w-0 flex-1">
-				<p className="text-sm text-gray-400">
-					<Link to={href} className="font-semibold text-white hover:underline">
-						{r.title}
-					</Link>
-					{r.year ? <span> · {r.year}</span> : null}
-					<span className="text-gray-500">
-						{" "}
-						· {when(r.at)}
-						{r.edited ? " · edited" : ""}
-					</span>
-				</p>
-				{r.score != null && (
-					<div className="mt-1">
-						<ScoreChip score={r.score} small />
+				<div className={compact ? "" : "mb-3 flex flex-wrap items-start justify-between gap-2"}>
+					<div className="text-sm text-gray-400">
+						<Link
+							to={href}
+							className={`font-bold text-white hover:underline ${compact ? "" : "text-lg sm:text-xl"}`}
+						>
+							{r.title}
+						</Link>
+						{r.year ? <span> {r.year}</span> : null}
+						<span className={compact ? "" : "mt-1 block"}>
+							{compact ? " · " : r.mediaType === "movie" ? "Movie · " : "TV show · "}
+							{when(r.at)}
+							{r.edited ? " · edited" : ""}
+						</span>
 					</div>
-				)}
+					{r.score != null ? (
+						<div className="mt-1">
+							<ScoreChip score={r.score} small={compact} />
+						</div>
+					) : (
+						!compact && <span className="text-sm text-gray-400">Unscored</span>
+					)}
+				</div>
 				{own && r.state !== "live" && (
 					<p className="mt-1.5 text-xs font-semibold text-amber-200/90">
 						{r.state === "pending"
@@ -126,7 +135,13 @@ function ReviewRow({
 								: "Only you can see this for now"}
 					</p>
 				)}
-				<TalkText target={r.target} scope="title" text={r.text} spoiler={r.covered} compact />
+				<TalkText
+					target={r.target}
+					scope="title"
+					text={r.text}
+					spoiler={r.covered}
+					compact={compact}
+				/>
 				{own && (r.state === "pending" || r.state === "private") && (
 					<div className="mt-2 flex flex-wrap gap-2">
 						{tooLong ? (
@@ -181,7 +196,7 @@ function importedWords(reviews: number, comments: number) {
 
 /**
  * The end of an import that brought reviews or comments asks once (Q96): publish them all where they belong, choose
- * one by one (reviews on the Scores tab; comments where they were written), or keep them private. Each still passes
+ * one by one (reviews on the Reviews tab; comments where they were written), or keep them private. Each still passes
  * the check before it goes live; one over Talk's limit stays private until shortened.
  */
 export function ImportedReviewsPrompt({ handle }: { handle: string | null }) {
@@ -265,7 +280,7 @@ export function ImportedReviewsPrompt({ handle }: { handle: string | null }) {
 				</button>
 				{handle && reviews > 1 && (
 					<Link
-						to={`/u/${handle}/scores#reviews`}
+						to={tastePath(handle, "reviews")}
 						className="flex h-9 items-center rounded-full bg-white/[0.06] px-4 text-sm font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/10"
 					>
 						Choose one by one

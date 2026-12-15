@@ -127,7 +127,7 @@ export default function ProfileTasteTab() {
 			<>
 				<TastePageBody data={data.page} />
 				<div className="mt-10">
-					<ProfileReviews handle={data.shell.handle} own={false} limit={3} />
+					<ProfileReviews handle={data.shell.handle} />
 				</div>
 			</>
 		)
@@ -140,7 +140,7 @@ export default function ProfileTasteTab() {
 				compare={data.compare}
 			/>
 			<div className="mt-10">
-				<ProfileReviews handle={data.shell.handle} own={false} limit={3} />
+				<ProfileReviews handle={data.shell.handle} />
 			</div>
 		</>
 	)
