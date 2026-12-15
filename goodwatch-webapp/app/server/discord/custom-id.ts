@@ -62,7 +62,7 @@ const PAGE = "\\d{1,6}"
  */
 export type ListRef =
 	| { kind: "new"; slug: string }
-	| { kind: "trail"; titleId: string; tag: string }
+	| { kind: "trail"; titleId: string; tag: string; country?: string; parent?: ListRef }
 	| { kind: "discover" | "search"; key: string; page: number }
 	| { kind: "similar"; titleId: string }
 	| { kind: "person"; personId: number }
@@ -73,12 +73,17 @@ const REF = new RegExp(
 	`^(?:([dq]):(${STATE}):(${PAGE})|s:((?:movie|show):[1-9]\\d{0,9})|p:([1-9]\\d{0,9})|h:(${PAGE})|(n))$`,
 )
 
-export function formatListRef(ref: ListRef) {
+export function formatListRef(ref: ListRef): string {
 	switch (ref.kind) {
 		case "new":
 			return "b:" + ref.slug
-		case "trail":
-			return `t:${ref.titleId}:${ref.tag}`
+		case "trail": {
+			const base = `t:${ref.titleId}:${ref.tag}` + (ref.country ? ":c" + ref.country : "")
+			// A single parent keeps Back bounded even when following multiple trails.
+			const parent =
+				ref.parent && ref.parent.kind !== "trail" ? ":" + formatListRef(ref.parent) : ""
+			return base.length + parent.length <= 62 ? base + parent : base
+		}
 		case "discover":
 		case "search":
 			return `${ref.kind === "discover" ? "d" : "q"}:${ref.key}:${ref.page}`
@@ -95,8 +100,14 @@ export function formatListRef(ref: ListRef) {
 
 export function parseListRef(value: string): ListRef | null {
 	if (/^b:[a-z-]{1,30}$/.test(value)) return { kind: "new", slug: value.slice(2) }
-	const trail = /^t:((?:movie|show):[1-9]\d{0,9}):([A-Za-z]{1,24})$/.exec(value)
-	if (trail) return { kind: "trail", titleId: trail[1], tag: trail[2] }
+	const trail =
+		/^t:((?:movie|show):[1-9]\d{0,9}):([A-Za-z]{1,24})(?::c([A-Z]{2}))?(?::(.+))?$/.exec(value)
+	if (trail) {
+		if (trail[4]?.startsWith("t:")) return null
+		const parent = trail[4] ? parseListRef(trail[4]) : undefined
+		if (parent === null) return null
+		return { kind: "trail", titleId: trail[1], tag: trail[2], country: trail[3], parent }
+	}
 	const m = REF.exec(value)
 	if (!m) return null
 	if (m[1])
@@ -212,22 +223,24 @@ export function detailId(
 	page = 0,
 	season?: number,
 	back?: ListRef,
+	country?: string,
 ) {
-	const base = `gw1:${action}:${id}:${page}:${season ?? "x"}`
+	const base = `gw1:${action}:${id}:${page}:${season ?? "x"}` + (country ? ":c" + country : "")
 	const full = back ? base + ":" + formatListRef(back) : base
 	return full.length <= 100 ? full : base
 }
 export function parseDetail(value: string) {
 	if (value.length > 100) return null
 	const m =
-		/^gw1:(scores|tags|title):((?:movie|show):[1-9]\d{0,9}):(\d{1,6}):(x|-?\d{1,6})(?::(.+))?$/.exec(
+		/^gw1:(scores|tags|title):((?:movie|show):[1-9]\d{0,9}):(\d{1,6}):(x|-?\d{1,6})(?::c([A-Z]{2}))?(?::(.+))?$/.exec(
 			value,
 		)
 	if (!m || (m[1] === "scores" && !m[2].startsWith("show:"))) return null
-	const back = m[5] ? parseListRef(m[5]) : undefined
+	const back = m[6] ? parseListRef(m[6]) : undefined
 	if (back === null) return null
 	return {
-		action: m[1],
+		action: m[1] as "scores" | "tags" | "title",
+		country: m[5],
 		id: m[2],
 		page: Number(m[3]),
 		season: m[4] === "x" ? undefined : Number(m[4]),

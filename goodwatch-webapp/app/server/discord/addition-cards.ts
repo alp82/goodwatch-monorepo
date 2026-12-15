@@ -40,9 +40,10 @@ export function scorecard(
 	season?: number,
 	back?: ListRef,
 	summaryPage = 0,
+	country?: string,
 ) {
 	const summary = season === undefined
-	const target = (p: number) => detailId("scores", title.id, p, season, back)
+	const target = (p: number) => detailId("scores", title.id, p, season, back, country)
 	const shown = ratings.slice(page * 25, page * 25 + 25)
 	const label = (n: number) =>
 		summary ? (n < 0 ? "Additional episodes" : "Season " + n) : "Episode " + n
@@ -72,8 +73,8 @@ export function scorecard(
 			ratings.length > (page + 1) * 25,
 			target,
 			summary
-				? detailId("title", title.id, 0, undefined, back)
-				: detailId("scores", title.id, summaryPage, undefined, back),
+				? detailId("title", title.id, 0, undefined, back, country)
+				: detailId("scores", title.id, summaryPage, undefined, back, country),
 		),
 	)
 }
@@ -97,7 +98,7 @@ function side(title: GuestTitle, copy: string): Component {
 			}
 		: text(copy)
 }
-export function tropeMenu(title: GuestTitle, back?: ListRef) {
+export function tropeMenu(title: GuestTitle, back?: ListRef, country?: string) {
 	const tags = title.tags ?? []
 	return panel(
 		side(
@@ -110,11 +111,11 @@ export function tropeMenu(title: GuestTitle, back?: ListRef) {
 		tags.length
 			? menu(
 					"Choose a trope",
-					detailId("tags", title.id, 0, undefined, back),
+					detailId("tags", title.id, 0, undefined, back, country),
 					tags.map((t) => ({ label: t.label, value: t.id })),
 				)
 			: null,
-		row(button("Back", detailId("title", title.id, 0, undefined, back))),
+		row(button("Back", detailId("title", title.id, 0, undefined, back, country))),
 	)
 }
 export function trailCard(
@@ -123,6 +124,7 @@ export function trailCard(
 	candidates: GuestTitle[],
 	emojis: EmojiIds,
 	back?: ListRef,
+	country?: string,
 ) {
 	const seen = new Set([source.id])
 	const matches = candidates
@@ -135,11 +137,11 @@ export function trailCard(
 	const list = titleListCard(tag.label, matches, {
 		subtitle: "More like " + displayText(source.name),
 		emojis,
-		ref: { kind: "trail", titleId: source.id, tag: tag.id },
+		ref: { kind: "trail", titleId: source.id, tag: tag.id, country, parent: back },
 	})
 	return panel(
 		...list.components[0].components!,
-		row(button("Back", detailId("tags", source.id, 0, undefined, back))),
+		row(button("Back", detailId("tags", source.id, 0, undefined, back, country))),
 	)
 }
 

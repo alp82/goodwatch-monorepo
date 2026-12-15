@@ -399,3 +399,33 @@ test("New never suggests a fallback market on unresolved place or accepts ambigu
 	)
 	assert.doesNotMatch(JSON.stringify(extra.body), /New from your Wishlist/)
 })
+
+test("Returning from a trail example restores the source country and its original list", async () => {
+	const tags = safeTags([tropeUrlOf("CoolCar")])
+	const source = { ...show, tags }
+	const example = { ...source, id: "movie:7", name: "Example" }
+	const deps = {
+		detailSource: async () => source,
+		read: async (_place: unknown, _origin: string, _name: string, args: { title_id?: string }) => ({
+			title: args.title_id === show.id ? source : example,
+		}),
+		examples: async () => [example],
+	}
+	let card = titleCard(source, "DE", { back: { kind: "new", slug: "netflix" } })
+	for (const [label, value] of [
+		["Trope trail"],
+		["Choose a trope", "CoolCar"],
+		["Open a title", example.id],
+		["Back"],
+		["Back"],
+		["Back"],
+	]) {
+		const control = all(card.components).find((c) => (c.label ?? c.placeholder) === label)
+		assert.ok(control, label)
+		card = (
+			await run({ custom_id: String(control.custom_id), values: value ? [value] : undefined }, deps)
+		).body
+	}
+	assert.match(JSON.stringify(card), /gw1:back:b:netflix/)
+	assert.match(JSON.stringify(card), /Germany/)
+})

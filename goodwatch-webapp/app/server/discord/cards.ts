@@ -711,14 +711,14 @@ export function titleCard(
 			type: 2,
 			style: 1,
 			label: "Season scores",
-			custom_id: detailId("scores", title.id, 0, undefined, back),
+			custom_id: detailId("scores", title.id, 0, undefined, back, share ? undefined : country),
 		})
 	if (title.tags?.length)
 		actions.push({
 			type: 2,
 			style: 1,
 			label: "Trope trail",
-			custom_id: detailId("tags", title.id, 0, undefined, back),
+			custom_id: detailId("tags", title.id, 0, undefined, back, share ? undefined : country),
 		})
 	actions.push(linkButton("Talk about it", titlePageUrl(title, "#talk")))
 	const guest = container(

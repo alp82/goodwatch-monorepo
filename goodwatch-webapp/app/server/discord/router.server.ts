@@ -1,4 +1,4 @@
-import { parseDetail } from "./custom-id.ts"
+import { detailId, parseDetail } from "./custom-id.ts"
 import {
 	arrivalsCard,
 	localBrands,
@@ -623,14 +623,29 @@ export async function routeInteraction(
 						start--
 					updated = [...components.slice(0, start), ...replacement, ...components.slice(menu + 1)]
 				}
-				return updated.map((c) => ({
-					...c,
-					...(c.components ? { components: update(c.components) } : {}),
-					...(c.custom_id === formatCustomId("share", id, back, parsed.country) ||
-					(typeof c.custom_id === "string" && c.custom_id.startsWith(`gw1:share:${id}`))
-						? { custom_id: formatCustomId("share", id, back, selectedCountry) }
-						: {}),
-				}))
+				return updated.map((c) => {
+					const info = typeof c.custom_id === "string" ? parseDetail(c.custom_id) : null
+					if (info && info.id === id)
+						return {
+							...c,
+							custom_id: detailId(
+								info.action,
+								id,
+								info.page,
+								info.season,
+								info.back,
+								selectedCountry,
+							),
+						}
+					return {
+						...c,
+						...(c.components ? { components: update(c.components) } : {}),
+						...(c.custom_id === formatCustomId("share", id, back, parsed.country) ||
+						(typeof c.custom_id === "string" && c.custom_id.startsWith(`gw1:share:${id}`))
+							? { custom_id: formatCustomId("share", id, back, selectedCountry) }
+							: {}),
+					}
+				})
 			}
 			return message(update(interaction.message.components))
 		}
@@ -774,14 +789,14 @@ export async function routeInteraction(
 			},
 		)
 	}
-	const trail = async (id: string, value?: string, back?: ListRef) => {
+	const trail = async (id: string, value?: string, back?: ListRef, sourceCountry?: string) => {
 		const source = await deps.detailSource(id, true)
 		if (!source) return textCard("Title unavailable.")
 		const tag = source.tags?.find((t) => t.id === value)
 		opened = tag ? "trope examples" : "trope menu"
 		return tag
-			? trailCard(source, tag, await deps.examples(tag), await emojis(), back)
-			: tropeMenu(source, back)
+			? trailCard(source, tag, await deps.examples(tag), await emojis(), back, sourceCountry)
+			: tropeMenu(source, back, sourceCountry)
 	}
 	const newOn = async (value: string) => {
 		const brand = localBrands(await deps.providers(country)).find(
@@ -796,7 +811,7 @@ export async function routeInteraction(
 			case "new":
 				return newOn(ref.slug)
 			case "trail":
-				return trail(ref.titleId, ref.tag)
+				return trail(ref.titleId, ref.tag, ref.parent, ref.country)
 			case "discover":
 				return discover(ref.key, ref.page)
 			case "search":
@@ -1608,8 +1623,9 @@ export async function routeInteraction(
 					usePlace(await place())
 					if (detail) {
 						const { id, page, back } = detail
-						if (detail.action === "tags") return trail(id, interaction.data?.values?.[0], back)
-						if (detail.action === "title") return card(id, false, back)
+						if (detail.action === "tags")
+							return trail(id, interaction.data?.values?.[0], back, detail.country)
+						if (detail.action === "title") return card(id, false, back, detail.country)
 						const source = await deps.detailSource(id, false)
 						if (!source) return textCard("Title unavailable.")
 						const value = interaction.data?.values?.[0]
@@ -1625,6 +1641,7 @@ export async function routeInteraction(
 							season,
 							back,
 							result.summaryPage,
+							detail.country,
 						)
 					}
 					if (another) return watch(another)
