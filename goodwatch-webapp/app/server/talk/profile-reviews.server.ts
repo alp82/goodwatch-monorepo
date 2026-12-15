@@ -13,7 +13,7 @@ export interface ProfileReview {
 	poster: string | null
 	year: number | null
 	score: number | null
-	/** Null while covered for this viewer. */
+	/** Withhold spoiler text from everyone except the author until they reveal it. */
 	text: string | null
 	covered: boolean
 	state: string
@@ -37,7 +37,7 @@ export async function profileReviews(
 		.filter((r) => r.review)
 		.map((r) => {
 			const card = titles.get(`${r.media_type}:${r.tmdb_id}`)
-			const covered = !own && r.spoiler !== "none"
+			const covered = r.spoiler !== "none"
 			return {
 				target: reviewTarget(r.user_id, r.media_type, r.tmdb_id),
 				mediaType: r.media_type,
@@ -46,7 +46,7 @@ export async function profileReviews(
 				poster: card?.poster ?? null,
 				year: card?.year ?? null,
 				score: r.score,
-				text: covered ? null : r.review,
+				text: covered && !own ? null : r.review,
 				covered,
 				state: r.state,
 				source: r.source,

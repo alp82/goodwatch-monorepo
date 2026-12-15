@@ -216,16 +216,15 @@ Authors need a live handle: a post shows under `@handle`, linked to the profile 
 
 ### What is covered
 
-- On a title, a post with `spoiler` set (by its author, or by the check) is covered until the reader has watched. Other
-  posts show openly. The author always sees their own post uncovered.
+- A flagged post starts under the same speckled cover as a trope write-up, including for its author and readers
+  who have watched. Pressing the cover reveals the words in place. Pressing again hides them.
 - On an episode, the **whole discussion** is covered until the reader has watched that episode (Picks), from the
   prototype's `EpisodeGate` (`ui/prototype-community-talk/scenes.tsx:289-327`): "Seen “{episode}”? {N} members talk
   about what happens in it. It stays covered until you mark it watched." with **I've watched it** (logs the watch
   through the existing tracking path) and **Show anyway**. A discussion with no posts has no gate.
-- A cover reads "Spoiler · tap to show" with the reason ("Covered until you've seen Severance", "Covered until you've
-  watched the episode"). Tapping fetches the text; once shown it keeps a small Spoiler tag.
-- Covered text is never in the server HTML or the first JSON. `/api/talk/reveal` returns it on a tap, so crawlers and
-  link previews never index a spoiler.
+- Authors and readers who have watched can reveal a title post immediately. For other readers, the cover gives
+  the reason and the server withholds the text from the HTML and first JSON. The first reveal fetches the words
+  from `/api/talk/reveal`, so crawlers and link previews never index a spoiler.
 - An author can mark their own post a spoiler, and undo the check's cover with "It isn't a spoiler". That undo is
   recorded in `check` and goes to the owner's Discord thread only if the post is later reported.
 

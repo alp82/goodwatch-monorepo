@@ -4,6 +4,8 @@
 import { EyeSlashIcon } from "@heroicons/react/24/outline"
 import { Link } from "@remix-run/react"
 import { type ReactNode, useState } from "react"
+import { TalkHighlight } from "./TalkHighlight"
+import { TalkText } from "./TalkText"
 import { CardMenu, PostEditor } from "./CardMenu"
 import { ReviewField, OutcomeLine } from "./Composer"
 import type { TalkContext } from "./TalkStream"
@@ -11,7 +13,7 @@ import type { Score } from "~/server/scores.server"
 import type { ProfileShell } from "~/domain/profile"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { getVibeColorValue, scoreLabels, selectedScoreStyle } from "~/utils/ratings"
-import { type Card, sendTalk, revealText, talkAnchor, when } from "./talk-api"
+import { type Card, sendTalk, talkAnchor, when } from "./talk-api"
 
 export function Face({
 	handle,
@@ -99,65 +101,6 @@ const NOTES: Record<NonNullable<Card["note"]>, string> = {
 	refused: "Only you can see this: the check didn't let it through.",
 }
 
-/** "Spoiler · tap to show" with its reason. Tapping fetches the words; once shown they keep a small Spoiler tag. */
-export function Cover({
-	card,
-	scope,
-	onShown,
-}: {
-	card: Card
-	scope: "title" | "episode" | "list"
-	onShown: (text: string) => void
-}) {
-	const [busy, setBusy] = useState(false)
-	const [failed, setFailed] = useState(false)
-	return (
-		<button
-			type="button"
-			disabled={busy}
-			onClick={async () => {
-				setBusy(true)
-				const text = await revealText(card.target, scope).catch(() => null)
-				setBusy(false)
-				if (text === null) return setFailed(true)
-				onShown(text)
-			}}
-			className="mt-1 flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-xl bg-white/[0.04] px-3 py-2.5 text-left ring-1 ring-white/10 transition-colors hover:bg-white/[0.07] disabled:cursor-wait"
-		>
-			<span className="flex items-center gap-1.5 text-sm font-semibold text-gray-200">
-				<EyeSlashIcon className="h-4 w-4 text-gray-400" />
-				Spoiler · tap to show
-			</span>
-			<span className="text-xs text-gray-500">
-				{failed ? "Couldn't load it. Tap to try again." : card.cover}
-			</span>
-		</button>
-	)
-}
-
-export function SpoilerTag() {
-	return (
-		<span className="mr-1.5 inline-flex h-5 items-center rounded bg-white/[0.08] px-1.5 align-[1px] text-[11px] font-semibold tracking-wide text-gray-400">
-			Spoiler
-		</span>
-	)
-}
-
-/** The words of a post, its cover, or "Deleted comment". */
-export function CardText({ card, scope }: { card: Card; scope: "title" | "episode" | "list" }) {
-	const [shown, setShown] = useState<string | null>(null)
-	if (card.deleted) return <p className="mt-1 text-[15px] text-gray-500 italic">Deleted comment</p>
-	if (card.text === null && card.cover && shown === null)
-		return <Cover card={card} scope={scope} onShown={setShown} />
-	const text = shown ?? card.text ?? ""
-	return (
-		<p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-line text-gray-200">
-			{(card.spoiler || shown !== null) && <SpoilerTag />}
-			{text}
-		</p>
-	)
-}
-
 export function TalkCard({
 	card,
 	scope,
@@ -182,10 +125,8 @@ export function TalkCard({
 	const a = card.author
 	const id = talkAnchor(card.target)
 	return (
-		<article
-			id={id}
-			className={`group/card relative flex scroll-mt-44 gap-3 lg:scroll-mt-32 ${highlight ? "rounded-2xl ring-2 ring-amber-400/40 ring-offset-8 ring-offset-transparent" : ""}`}
-		>
+		<article id={id} className="group/card relative flex scroll-mt-44 gap-3 lg:scroll-mt-32">
+			{highlight && <TalkHighlight />}
 			{card.deleted ? (
 				<span
 					aria-hidden
@@ -254,7 +195,17 @@ export function TalkCard({
 								{NOTES[card.note]}
 							</p>
 						)}
-						<CardText card={card} scope={scope} />
+						{card.deleted ? (
+							<p className="mt-1 text-[15px] text-gray-500 italic">Deleted comment</p>
+						) : (
+							<TalkText
+								target={card.target}
+								scope={scope}
+								text={card.text}
+								spoiler={card.spoiler}
+								cover={card.cover}
+							/>
+						)}
 						{footer && <div className="mt-2 flex flex-wrap items-center gap-1.5">{footer}</div>}
 						{card.checkCover && a.you && ctx && (
 							<OutcomeLine

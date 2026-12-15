@@ -7,10 +7,11 @@ import type { ProfileReview } from "~/server/talk/profile-reviews.server"
 import { WRAP } from "~/ui/my-pages/bits"
 import { titlePath } from "~/utils/helpers"
 import { PUBLISH_BATCH, TOO_LONG_COPY, tooLongToPublish } from "~/domain/talk"
-import { ScoreChip, SpoilerTag } from "./TalkCard"
+import { ScoreChip } from "./TalkCard"
+import { TalkText } from "./TalkText"
 import { OutcomeLine, useGate } from "./Composer"
 import { sourceName } from "./ImportPrompt"
-import { revealText, sendTalk, when } from "./talk-api"
+import { sendTalk, when } from "./talk-api"
 
 export function ProfileReviews({
 	handle,
@@ -64,7 +65,6 @@ function ReviewRow({
 	own: boolean
 	queryKey: unknown[]
 }) {
-	const [text, setText] = useState(r.text)
 	const [busy, setBusy] = useState(false)
 	const [message, setMessage] = useState<string | null>(null)
 	const gate = useGate()
@@ -126,20 +126,7 @@ function ReviewRow({
 								: "Only you can see this for now"}
 					</p>
 				)}
-				{text === null ? (
-					<button
-						type="button"
-						onClick={async () => setText(await revealText(r.target, "title"))}
-						className="mt-1 cursor-pointer rounded-lg bg-white/[0.04] px-3 py-2 text-left text-sm font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/[0.07]"
-					>
-						Spoiler · tap to show
-					</button>
-				) : (
-					<p className="mt-1 line-clamp-4 text-[15px] leading-relaxed whitespace-pre-line text-gray-200">
-						{r.covered && <SpoilerTag />}
-						{text}
-					</p>
-				)}
+				<TalkText target={r.target} scope="title" text={r.text} spoiler={r.covered} compact />
 				{own && (r.state === "pending" || r.state === "private") && (
 					<div className="mt-2 flex flex-wrap gap-2">
 						{tooLong ? (

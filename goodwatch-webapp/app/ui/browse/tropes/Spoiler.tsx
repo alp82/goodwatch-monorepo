@@ -6,8 +6,6 @@
 // the plain runs and in shown ones; under a cover there is nothing to press but the cover.
 import {
 	type CSSProperties,
-	type KeyboardEvent,
-	type MouseEvent,
 	type ReactNode,
 	createContext,
 	useContext,
@@ -20,6 +18,7 @@ import type { Example } from "~/domain/tropes/pages"
 import { segments } from "~/domain/tropes/ranges"
 import { linksWithin } from "~/domain/tropes/text-links"
 import { LinkedText } from "~/ui/tropes/LinkedText"
+import { SpoilerRun } from "~/ui/tropes/SpoilerRun"
 import { useSpecks } from "~/ui/tropes/useSpecks"
 
 const SpoilerContext = createContext<{ shown: boolean; set: (v: boolean) => void }>({
@@ -78,34 +77,9 @@ export function WriteUp({
 				if (!s.spoiler) return <span key={s.at}>{words(s, true)}</span>
 				const shown = all !== flip.has(s.at)
 				return (
-					<span
-						key={s.at}
-						// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an inline run of text that acts as a button
-						role="button"
-						tabIndex={0}
-						aria-pressed={shown}
-						aria-label={shown ? undefined : "Spoiler. Press to show it."}
-						title={shown ? "Spoiler. Click to hide it again." : undefined}
-						data-spoil=""
-						data-shown={shown ? "" : undefined}
-						className="gw-sp"
-						style={{ "--tint": tint } as CSSProperties}
-						onClick={(ev: MouseEvent) => {
-							ev.preventDefault()
-							ev.stopPropagation()
-							toggle(s.at)
-						}}
-						onKeyDown={(k: KeyboardEvent) => {
-							// Enter on a link inside a shown spoiler follows the link.
-							if (k.target !== k.currentTarget) return
-							if (k.key === "Enter" || k.key === " ") {
-								k.preventDefault()
-								toggle(s.at)
-							}
-						}}
-					>
-						<span aria-hidden={!shown}>{words(s, shown)}</span>
-					</span>
+					<SpoilerRun key={s.at} shown={shown} tint={tint} onToggle={() => toggle(s.at)}>
+						{words(s, shown)}
+					</SpoilerRun>
 				)
 			})}
 			{has && (

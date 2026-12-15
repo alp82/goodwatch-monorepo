@@ -85,7 +85,7 @@ export interface Card {
 	text: string | null
 	/** The cover's reason, while covered. */
 	cover: string | null
-	/** Shown, but a spoiler: keeps a small tag. */
+	/** Spoiler text supplied to the reader, still concealed until pressed. */
 	spoiler: boolean
 	/** The check covered it, and this is its author: offer "It isn't a spoiler". */
 	checkCover: boolean
