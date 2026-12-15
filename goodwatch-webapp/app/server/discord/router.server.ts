@@ -583,7 +583,7 @@ export async function routeInteraction(
 		}
 		const memberTitle = mine?.title ? (mine.title as GuestTitle) : undefined
 		const searchState =
-			back?.kind === "search" ? await deps.loadState(back.key).catch(() => null) : null
+			!share && back?.kind === "search" ? await deps.loadState(back.key).catch(() => null) : null
 		const reasons = searchState?.search?.titles.find((t) => t.id === id)?.reasons
 		// A private country switch changes availability only, preserving the pick's Another button,
 		// episode, member match and list navigation exactly as displayed.

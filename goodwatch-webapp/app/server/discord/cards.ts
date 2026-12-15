@@ -728,7 +728,7 @@ export function titleCard(
 			separator(),
 			...streamLinks(title, country, {
 				emojis: options.emojis,
-				back: options.back,
+				back,
 			}),
 			titleButtons(title, share, separate ? undefined : backId, country, back),
 			{ type: 1, components: actions },

@@ -347,3 +347,13 @@ test("At the Inbox boundary only an unseen day-14 landing remains, and day 15 is
 	assert.equal(at(15, null).length, 0)
 	assert.equal(at(13, now).length, 1)
 })
+
+test("Shared title controls never expose the private trail or search that led to a title", () => {
+	for (const back of [
+		{ kind: "trail", titleId: "movie:123", tag: "CoolCar" },
+		{ kind: "search", key: "iprivate", page: 1 },
+	] as const) {
+		const card = titleCard(show, "US", { share: true, back })
+		assert.doesNotMatch(JSON.stringify(card), /movie:123|CoolCar|iprivate/)
+	}
+})
