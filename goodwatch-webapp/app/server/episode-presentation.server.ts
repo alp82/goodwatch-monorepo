@@ -85,8 +85,8 @@ async function finerOnImdb(): Promise<Set<number>> {
  * Whether the show is drawn in IMDb's season breaks (episode-structure.ts), kept for hours: the IMDb ingest runs
  * daily. A failed read answers no and is not kept.
  */
-async function borrowsSeasons(showId: number): Promise<boolean> {
-	if (!(await finerOnImdb()).has(showId)) return false
+async function borrowsSeasons(showId: number, candidate?: boolean): Promise<boolean> {
+	if (!(candidate ?? (await finerOnImdb()).has(showId))) return false
 	try {
 		const answer = await cached<{ showId: number }, { borrows: boolean }>({
 			name: "episode-structure-v1",
@@ -111,7 +111,10 @@ async function generated(showId: number): Promise<EpisodePresentation | null> {
 		params: { showId },
 		ttlMinutes: 10,
 		target: async () => {
-			const [list, { imdb, tmdb }] = await Promise.all([getSourceEpisodeList(showId), alignmentInput(showId)])
+			const [list, { imdb, tmdb }] = await Promise.all([
+				getSourceEpisodeList(showId),
+				alignmentInput(showId),
+			])
 			if (!list.length) return { presentation: null }
 			const alignment = alignEpisodes(imdb, tmdb)
 			const layout = borrowedLayout(alignment)
@@ -134,11 +137,12 @@ async function generated(showId: number): Promise<EpisodePresentation | null> {
 
 export async function getEpisodePresentation(
 	showId: number,
+	candidate?: boolean,
 ): Promise<EpisodePresentation | null> {
 	const mapping = episodeMapping(showId)
 	if (!mapping) {
 		// Reviewed mappings win; otherwise IMDb's season breaks when it cuts the run finer (episode-structure.ts).
-		if (!(await borrowsSeasons(showId))) return null
+		if (!(await borrowsSeasons(showId, candidate))) return null
 		const presentation = await generated(showId).catch((error) => {
 			console.error("generated episode presentation failed", { showId, error })
 			return null
@@ -146,17 +150,13 @@ export async function getEpisodePresentation(
 		return presentation && applyCorrections({ kind: "show", id: showId }, presentation)
 	}
 	try {
-		const presentation = await cached<
-			{ showId: number; version: string },
-			EpisodePresentation
-		>({
+		const presentation = await cached<{ showId: number; version: string }, EpisodePresentation>({
 			name: "episode-presentation-v2",
 			params: { showId, version: mapping.version },
 			ttlMinutes: 10,
 			target: async () => {
 				const list = await getSourceEpisodeList(showId)
-				if (!list.length)
-					throw new Error("The selected show's episode catalog is unavailable")
+				if (!list.length) throw new Error("The selected show's episode catalog is unavailable")
 				const catalog = list.map((e) => ({
 					id: e.tmdb_id,
 					season: e.season_number,
@@ -169,9 +169,7 @@ export async function getEpisodePresentation(
 				}))
 				let ratings
 				try {
-					ratings = await query<
-						Omit<ImdbEpisodeRating, "parentId"> & { parent_id: string }
-					>(
+					ratings = await query<Omit<ImdbEpisodeRating, "parentId"> & { parent_id: string }>(
 						`SELECT imdb_episode_id AS id, imdb_show_id AS parent_id, season_number AS season,
        episode_number AS number, name, imdb_user_score_original AS score, imdb_user_score_rating_count AS votes
        FROM imdb_episode WHERE show_id = ?`,

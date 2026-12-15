@@ -1,4 +1,4 @@
-import { getEpisodeGrid } from "../episode-grid.server"
+export { ratings } from "./score-reads.server.ts"
 import { query } from "../../utils/crate"
 import { tropeUrlOf, type Trope } from "../../domain/tropes/catalog.ts"
 import { type WishlistArrival, reviewed, safeTags } from "./addition-cards.ts"
@@ -21,22 +21,6 @@ import { MY_SHOWS_VISIT_KEY } from "../new-episodes.server"
 import { launchTime } from "../availability-first-seen.server"
 import { providerFamily } from "../mcp/watch-links.ts"
 import { playable, wishlistLandings } from "./wishlist-arrivals.ts"
-
-export async function ratings(id: string, season?: number) {
-	const grid = await getEpisodeGrid({ showId: id.slice(5) })
-	const seasons = grid?.seasons ?? []
-	if (season === undefined)
-		return {
-			rows: seasons.map((s) => ({ number: s.number, score: s.scores.imdb?.score ?? null })),
-			summaryPage: 0,
-		}
-	const index = seasons.findIndex((s) => s.number === season)
-	const episodes = seasons[index]?.episodes ?? []
-	return {
-		rows: episodes.map((e) => ({ number: e.number, score: e.unrated ? null : e.score })),
-		summaryPage: Math.max(0, Math.floor(index / 25)),
-	}
-}
 
 export async function tags(id: string) {
 	const [kind, key] = id.split(":")

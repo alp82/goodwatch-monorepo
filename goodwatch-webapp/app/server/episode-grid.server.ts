@@ -16,8 +16,8 @@ import { query } from "~/utils/crate"
 
 export interface GridEpisode {
 	canonicalSeason?: number
-    canonicalNumber?: number
-    tmdbId?: number
+	canonicalNumber?: number
+	tmdbId?: number
 	nameLanguage?: string
 	/** IMDb episode number. 0 is a numbered special such as a Christmas episode. */
 	number: number
@@ -30,8 +30,8 @@ export interface GridEpisode {
 
 export interface GridSpecial {
 	canonicalSeason?: number
-    canonicalNumber?: number
-    tmdbId?: number
+	canonicalNumber?: number
+	tmdbId?: number
 	nameLanguage?: string
 	name: string
 	score: number
@@ -123,8 +123,8 @@ export const PROVIDER_ORDER: (keyof SeasonScores)[] = [
 interface EpisodeRow {
 	nameLanguage?: string
 	canonicalSeason?: number
-    canonicalNumber?: number
-    tmdbId?: number
+	canonicalNumber?: number
+	tmdbId?: number
 	imdb_episode_id: string
 	season_number: number | null
 	episode_number: number | null
@@ -179,9 +179,15 @@ export interface EpisodeGridRows {
 // episodes of IMDb's highest episode number for the same season number.
 const TMDB_EPISODE_COUNT_TOLERANCE = 1
 
-export const getEpisodeGrid = async ({ showId }: { showId: string }) => {
+export const getEpisodeGrid = async ({
+	showId,
+	finerOnImdb,
+}: {
+	showId: string
+	finerOnImdb?: boolean
+}) => {
 	if (!/^\d+$/.test(showId)) return null
-	const presentation = await getEpisodePresentation(Number(showId))
+	const presentation = await getEpisodePresentation(Number(showId), finerOnImdb)
 	if (presentation) {
 		const id = Number(showId)
 		const providers = await cached<{ id: number }, ProviderSeasons>({
@@ -191,15 +197,21 @@ export const getEpisodeGrid = async ({ showId }: { showId: string }) => {
 			ttlMinutes: 6 * 60,
 		}).catch(() => null)
 		const grid = presentationGrid(id, presentation)
-		return applyCorrections({ kind: "show", id }, providers ? withProviderSeasons(grid, presentation, providers) : grid)
+		return applyCorrections(
+			{ kind: "show", id },
+			providers ? withProviderSeasons(grid, presentation, providers) : grid,
+		)
 	}
-	return applyCorrections({ kind: "show", id: Number(showId) }, await cached<{ showId: string }, EpisodeGrid>({
-		name: "episode-grid-media-v6",
-		target: _getEpisodeGrid,
-		params: { showId },
-		// The IMDb ingest runs daily and the critic crawls weekly per airing show.
-		ttlMinutes: 6 * 60,
-	}))
+	return applyCorrections(
+		{ kind: "show", id: Number(showId) },
+		await cached<{ showId: string }, EpisodeGrid>({
+			name: "episode-grid-media-v6",
+			target: _getEpisodeGrid,
+			params: { showId },
+			// The IMDb ingest runs daily and the critic crawls weekly per airing show.
+			ttlMinutes: 6 * 60,
+		}),
+	)
 }
 
 /** Every provider's season scores of a show, each in that provider's own season numbering. */
@@ -248,7 +260,9 @@ export function withProviderSeasons(
 	const tmdbSeasonOf = (ids: readonly number[]) => {
 		const first = presentation.episodes.find((e) => e.id === ids[0])?.season
 		const members = first === undefined ? undefined : tmdbMembers.get(first)
-		return members && members.size === ids.length && ids.every((id) => members.has(id)) ? first : undefined
+		return members && members.size === ids.length && ids.every((id) => members.has(id))
+			? first
+			: undefined
 	}
 	const seasons = grid.seasons.map((season) => {
 		const ids = presentation.seasons.find((s) => s.number === season.number)?.ids ?? []
@@ -263,40 +277,52 @@ export function withProviderSeasons(
 				...season.scores,
 				tmdb: tmdb ? providerScore(tmdb.vote_average, null) : null,
 				tomatometer: rotten ? providerScore(rotten.tomato, rotten.tomato_count, rotten.url) : null,
-				popcornmeter: rotten ? providerScore(rotten.audience, rotten.audience_count, rotten.url) : null,
-				metascore: metacritic ? providerScore(metacritic.meta, metacritic.meta_count, metacritic.url) : null,
-				metacriticUser: metacritic ? providerScore(metacritic.user_score, metacritic.user_count, metacritic.url) : null,
+				popcornmeter: rotten
+					? providerScore(rotten.audience, rotten.audience_count, rotten.url)
+					: null,
+				metascore: metacritic
+					? providerScore(metacritic.meta, metacritic.meta_count, metacritic.url)
+					: null,
+				metacriticUser: metacritic
+					? providerScore(metacritic.user_score, metacritic.user_count, metacritic.url)
+					: null,
 			},
 		}
 	})
-	return { ...grid, seasons, providers: PROVIDER_ORDER.filter((key) => seasons.some((s) => s.scores[key] !== null)) }
+	return {
+		...grid,
+		seasons,
+		providers: PROVIDER_ORDER.filter((key) => seasons.some((s) => s.scores[key] !== null)),
+	}
 }
 
-const _getEpisodeGrid = async ({
-	showId,
-}: { showId: string }): Promise<EpisodeGrid> => {
+const _getEpisodeGrid = async ({ showId }: { showId: string }): Promise<EpisodeGrid> => {
 	const id = Number(showId)
-	const [episodes, imdbSeasons, { tmdbSeasons, rottenSeasons, metacriticSeasons }, canonicalEpisodes] =
-		await Promise.all([
-			query<EpisodeRow>(
-				`SELECT imdb_episode_id, season_number, episode_number, name,
+	const [
+		episodes,
+		imdbSeasons,
+		{ tmdbSeasons, rottenSeasons, metacriticSeasons },
+		canonicalEpisodes,
+	] = await Promise.all([
+		query<EpisodeRow>(
+			`SELECT imdb_episode_id, season_number, episode_number, name,
 				imdb_user_score_original AS score, imdb_user_score_rating_count AS votes
 			FROM imdb_episode WHERE show_id = ?`,
-				[id],
-			),
-			query<ImdbSeasonRow>(
-				`SELECT season_number, imdb_user_score_original AS score,
+			[id],
+		),
+		query<ImdbSeasonRow>(
+			`SELECT season_number, imdb_user_score_original AS score,
 				imdb_user_score_rating_count AS votes, max_episode_number
 			FROM imdb_season WHERE show_id = ?`,
-				[id],
-			),
-			providerSeasons(id),
-			// Bounded to this show, not one query per grid cell. Identity failures keep the rated grid usable.
-			query<CanonicalGridEpisode>(
-				"SELECT tmdb_id, imdb_id, season_number, episode_number, name FROM episode WHERE show_id = ? AND removed_at IS NULL",
-				[id],
-			).catch(() => []),
-		])
+			[id],
+		),
+		providerSeasons(id),
+		// Bounded to this show, not one query per grid cell. Identity failures keep the rated grid usable.
+		query<CanonicalGridEpisode>(
+			"SELECT tmdb_id, imdb_id, season_number, episode_number, name FROM episode WHERE show_id = ? AND removed_at IS NULL",
+			[id],
+		).catch(() => []),
+	])
 	// Which TMDB episode each IMDb row is (episode-alignment.ts); IMDb's own season scores only fit IMDb's seasons.
 	const drawn = gridRows(episodes, canonicalEpisodes)
 	return buildEpisodeGrid(id, {
@@ -318,14 +344,9 @@ const providerScore = (
 	count: number | null,
 	url?: string | null,
 ): ProviderScore | null =>
-	present(score)
-		? { score, count: present(count) ? count : null, ...(url ? { url } : {}) }
-		: null
+	present(score) ? { score, count: present(count) ? count : null, ...(url ? { url } : {}) } : null
 
-export const buildEpisodeGrid = (
-	showId: number,
-	rows: EpisodeGridRows,
-): EpisodeGrid => {
+export const buildEpisodeGrid = (showId: number, rows: EpisodeGridRows): EpisodeGrid => {
 	const bySeason = new Map<number, Map<number, GridEpisode>>()
 	const specials: (GridSpecial & { order: number })[] = []
 
@@ -335,7 +356,14 @@ export const buildEpisodeGrid = (
 		const votes = row.votes ?? 0
 		if (row.season_number === null) {
 			specials.push({
-				...(row.tmdbId ? { tmdbId: row.tmdbId, canonicalSeason: row.canonicalSeason, canonicalNumber: row.canonicalNumber, nameLanguage: row.nameLanguage ?? "en" } : {}),
+				...(row.tmdbId
+					? {
+							tmdbId: row.tmdbId,
+							canonicalSeason: row.canonicalSeason,
+							canonicalNumber: row.canonicalNumber,
+							nameLanguage: row.nameLanguage ?? "en",
+						}
+					: {}),
 				name,
 				score: row.score,
 				votes,
@@ -345,14 +373,20 @@ export const buildEpisodeGrid = (
 		}
 		// A season episode without a number cannot be placed in the grid.
 		if (row.episode_number === null) continue
-		const season =
-			bySeason.get(row.season_number) ?? new Map<number, GridEpisode>()
+		const season = bySeason.get(row.season_number) ?? new Map<number, GridEpisode>()
 		bySeason.set(row.season_number, season)
 		// IMDb occasionally lists two episodes under one number; keep the one more people rated.
 		const existing = season.get(row.episode_number)
 		if (existing && existing.votes >= votes) continue
 		season.set(row.episode_number, {
-			...(row.tmdbId ? { tmdbId: row.tmdbId, canonicalSeason: row.canonicalSeason, canonicalNumber: row.canonicalNumber, nameLanguage: row.nameLanguage ?? "en" } : {}),
+			...(row.tmdbId
+				? {
+						tmdbId: row.tmdbId,
+						canonicalSeason: row.canonicalSeason,
+						canonicalNumber: row.canonicalNumber,
+						nameLanguage: row.nameLanguage ?? "en",
+					}
+				: {}),
 			number: row.episode_number,
 			name,
 			score: row.score,
@@ -362,19 +396,13 @@ export const buildEpisodeGrid = (
 
 	const imdbSeasons = new Map(rows.imdbSeasons.map((r) => [r.season_number, r]))
 	const tmdbSeasons = new Map(rows.tmdbSeasons.map((r) => [r.season_number, r]))
-	const rottenSeasons = new Map(
-		rows.rottenSeasons.map((r) => [r.season_number, r]),
-	)
-	const metacriticSeasons = new Map(
-		rows.metacriticSeasons.map((r) => [r.season_number, r]),
-	)
+	const rottenSeasons = new Map(rows.rottenSeasons.map((r) => [r.season_number, r]))
+	const metacriticSeasons = new Map(rows.metacriticSeasons.map((r) => [r.season_number, r]))
 
 	const seasons: GridSeason[] = [...bySeason.entries()]
 		.sort(([a], [b]) => a - b)
 		.map(([number, episodeMap]) => {
-			const episodes = [...episodeMap.values()].sort(
-				(a, b) => a.number - b.number,
-			)
+			const episodes = [...episodeMap.values()].sort((a, b) => a.number - b.number)
 			const imdb = imdbSeasons.get(number)
 			const maxEpisodeNumber = Math.max(
 				imdb?.max_episode_number ?? 0,
@@ -384,8 +412,7 @@ export const buildEpisodeGrid = (
 			const tmdbMatches =
 				tmdb &&
 				present(tmdb.episode_count) &&
-				Math.abs(tmdb.episode_count - maxEpisodeNumber) <=
-					TMDB_EPISODE_COUNT_TOLERANCE
+				Math.abs(tmdb.episode_count - maxEpisodeNumber) <= TMDB_EPISODE_COUNT_TOLERANCE
 			const rotten = rottenSeasons.get(number)
 			const metacritic = metacriticSeasons.get(number)
 			return {
@@ -402,18 +429,10 @@ export const buildEpisodeGrid = (
 						? providerScore(rotten.audience, rotten.audience_count, rotten.url)
 						: null,
 					metascore: metacritic
-						? providerScore(
-								metacritic.meta,
-								metacritic.meta_count,
-								metacritic.url,
-							)
+						? providerScore(metacritic.meta, metacritic.meta_count, metacritic.url)
 						: null,
 					metacriticUser: metacritic
-						? providerScore(
-								metacritic.user_score,
-								metacritic.user_count,
-								metacritic.url,
-							)
+						? providerScore(metacritic.user_score, metacritic.user_count, metacritic.url)
 						: null,
 				},
 			}
@@ -430,8 +449,6 @@ export const buildEpisodeGrid = (
 		maxEpisodeNumber: Math.max(0, ...seasons.map((s) => s.maxEpisodeNumber)),
 		hasEpisodeZero: seasons.some((s) => s.episodes[0]?.number === 0),
 		...(rows.tmdbNumbers ? { tmdbNumbers: true } : {}),
-		providers: PROVIDER_ORDER.filter((key) =>
-			seasons.some((s) => s.scores[key] !== null),
-		),
+		providers: PROVIDER_ORDER.filter((key) => seasons.some((s) => s.scores[key] !== null)),
 	}
 }
