@@ -1342,6 +1342,8 @@
 }
 .taste-pre {
 	display: block;
+	/* Keep the colored words level even when a column has no introductory text. */
+	min-height: 1lh;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
