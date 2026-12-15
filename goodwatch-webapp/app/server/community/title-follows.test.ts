@@ -281,3 +281,17 @@ test("a full candidate batch still includes follows and uses one score read", as
 	assert.equal(body.people.length, 3)
 	assert.equal(db.reads.filter((sql: string) => sql.includes("doc.user_score")).length, 1)
 })
+
+test("concurrent titles share only the candidate IDs and recheck current privacy", async () => {
+	const { loader, db } = await fixture()
+	seed(db)
+	db.follows = []
+	await Promise.all([ask(loader), ask(loader, "show:42")])
+	db.viewer = null
+	db.settings = [{ user_id: "bo", key: "profile_visibility", value: '{"taste":"members"}' }]
+	db.profiles = db.profiles.filter((p: { user_id: string }) => p.user_id !== "ana")
+	const body = await (await ask(loader)).json()
+	assert.deepEqual(body.bins, [{ score: 6, count: 1 }])
+	assert.equal(db.reads.filter((sql: string) => sql.includes("handle IS NOT NULL")).length, 1)
+	assert.equal(db.reads.filter((sql: string) => sql.includes("doc.user_score")).length, 3)
+})

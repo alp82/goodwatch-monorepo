@@ -112,20 +112,33 @@ async function cachedSimilarIds(userId: string) {
 	return ids
 }
 
+// One shared directory per process. Only IDs may lag by a minute. Account
+// status, settings, blocks and scores are always read for this request.
+let directory: { expires: number; ids: Promise<string[]> } | undefined
+function candidateIds() {
+	if (directory && directory.expires > Date.now()) return directory.ids
+	const ids = query<{ user_id: string }>(
+		"SELECT user_id FROM doc.user_profile WHERE deleted_at IS NULL AND handle IS NOT NULL ORDER BY user_id LIMIT 1000",
+		[],
+	).then((rows) => rows.map((row) => row.user_id))
+	directory = { expires: Date.now() + 60_000, ids }
+	void ids.catch(() => {
+		if (directory?.ids === ids) directory = undefined
+	})
+	return ids
+}
+
 export async function followsOnTitle(
 	viewer: string | null,
 	place: { mediaType: MediaType; tmdbId: number },
 ): Promise<TitleFollows<TitlePerson>> {
 	const [candidates, following, hidden, similar] = await Promise.all([
-		query<{ user_id: string }>(
-			"SELECT user_id FROM doc.user_profile WHERE deleted_at IS NULL AND handle IS NOT NULL ORDER BY user_id LIMIT 1000",
-			[],
-		),
+		candidateIds(),
 		viewer ? followingIds(viewer) : new Set<string>(),
 		viewer ? hiddenFrom(viewer) : new Set<string>(),
 		viewer ? cachedSimilarIds(viewer) : new Set<string>(),
 	])
-	const ids = [...new Set([...following, ...similar, ...candidates.map((p) => p.user_id)])]
+	const ids = [...new Set([...following, ...similar, ...candidates])]
 		.filter((id) => id !== viewer && !hidden.has(id))
 		.slice(0, 1000)
 	if (!ids.length) return EMPTY
