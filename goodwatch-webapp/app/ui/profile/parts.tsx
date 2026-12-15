@@ -48,7 +48,7 @@ export function ScoreChip({ score, size = "md" }: { score: number | null; size?:
 	if (!score) return null
 	return (
 		<span
-			className={`inline-flex items-center justify-center rounded-lg font-black tabular-nums text-gray-950 ring-2 ring-white/80 ${size === "sm" ? "h-6 min-w-7 px-1 text-xs" : "h-8 min-w-9 px-1.5 text-sm"}`}
+			className={`inline-flex items-center justify-center rounded-lg font-black tabular-nums ${Math.round(score) <= 3 ? "text-white" : "text-gray-950"} ring-2 ring-white/80 ${size === "sm" ? "h-6 min-w-7 px-1 text-xs" : "h-8 min-w-9 px-1.5 text-sm"}`}
 			style={{ background: vibe(score) }}
 			title={`Scored ${score}`}
 		>

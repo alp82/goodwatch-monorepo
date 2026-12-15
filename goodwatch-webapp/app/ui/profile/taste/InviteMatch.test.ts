@@ -27,3 +27,12 @@ test("confidence announces each count once and keeps the next milestone until 50
 	assert.match(panels[2].textContent, /50 titles in common, 4 of 4 steps/)
 	assert.equal(panels[2].textContent.match(/50 titles in common/g)?.length, 1)
 })
+
+test("score chips use light numerals only on the three darkest fills", () => {
+	const chips = document.querySelectorAll('[title^="Scored "]')
+	assert.equal(chips.length, 10)
+	for (const chip of chips) {
+		const ink = Number(chip.textContent) <= 3 ? "text-white" : "text-gray-950"
+		assert.ok(chip.classList.contains(ink), chip.outerHTML)
+	}
+})
