@@ -193,7 +193,7 @@ test("Explore tabs: one current tab per page; Browse covers every kind; Top cove
 	)
 })
 
-test("Taste row, owner: six tabs with Rate more after Scores, the gear, the current tab per page", () => {
+test("Taste row, owner: Rate more and Review more after Scores, the gear, the current tab per page", () => {
 	const cases: [string, string[]][] = [
 		["/u/ana", ["profile"]],
 		["/u/ana/tropes", ["tropes"]],
@@ -202,6 +202,7 @@ test("Taste row, owner: six tabs with Rate more after Scores, the gear, the curr
 		["/u/ana/scores/not-rated", ["scores"]],
 		["/u/ana/scores/rate", ["rate"]],
 		["/u/ana/scores/rate/", ["rate"]],
+		["/u/ana/scores/review", ["review"]],
 		["/u/ana/stats", ["stats"]],
 		["/u/ana/stats/numbers", ["stats"]],
 		["/u/ana/lists", ["lists"]],
@@ -219,7 +220,7 @@ test("Taste row, owner: six tabs with Rate more after Scores, the gear, the curr
 		assert.deepEqual(hereOf(row.tabs), here, path)
 		assert.deepEqual(
 			row.tabs.map((t) => t.label),
-			["Taste", "Tropes", "Scores", "Rate more", "Lists", "Badges", "Stats"],
+			["Taste", "Tropes", "Scores", "Rate more", "Review more", "Lists", "Badges", "Stats"],
 		)
 		assert.deepEqual(row.trailing, [])
 		assert.deepEqual(row.gear, { href: "/settings", here: path.startsWith("/settings") }, path)
@@ -247,6 +248,7 @@ test("Taste row: Rate more is the owner's own tab, never in a visitor's view", (
 		const row = tasteRow({ pathname: path, search, viewer })
 		assert.ok(row, path)
 		const keys = row.tabs.concat(row.trailing).map((t) => t.key)
+		assert.ok(!keys.includes("review"))
 		assert.ok(!keys.includes("rate"), `${path}${search}`)
 	}
 })
@@ -292,7 +294,7 @@ test("Taste row: visible and mark narrow the tabs; marks show to the owner only"
 	const owner = tasteRow({ pathname: "/u/ana", viewer: ANA, visible, mark })
 	assert.deepEqual(
 		owner?.tabs.map((t) => t.key),
-		["profile", "scores", "rate", "lists", "badges", "stats"],
+		["profile", "scores", "rate", "review", "lists", "badges", "stats"],
 	)
 	assert.equal(owner?.tabs.find((t) => t.key === "lists")?.mark, "me")
 	const visitor = tasteRow({ pathname: "/u/ana", viewer: GUEST, visible, mark })

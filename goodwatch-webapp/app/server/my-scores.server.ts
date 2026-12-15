@@ -70,6 +70,13 @@ export async function getMyScores(
 	})
 }
 
+/** Use the same catalog-backed list for the shortcut and the owner's queue. Never send review text. */
+export async function getReviewQueue(userId: string) {
+	const data = await getUserData({ user_id: userId })
+	const titles = await getMyScores(userId, { data })
+	return { titles, queue: titles.filter((t) => !data.scores[t.key]?.review?.trim()) }
+}
+
 /** What an opened row shows beyond the table's columns. */
 export interface ScoredTitleDetails {
 	synopsis: string | null

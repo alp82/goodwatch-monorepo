@@ -48,7 +48,8 @@ RUN node scripts/fetch-search-models.mjs /data/gw-search-models
 
 FROM deps AS build
 COPY . .
-RUN npm run build
+# The SSR bundle and source maps exceed Node’s default 4 GiB heap during rendering.
+RUN NODE_OPTIONS=--max-old-space-size=6144 npm run build
 
 FROM ${NODE_IMAGE}
 WORKDIR /app

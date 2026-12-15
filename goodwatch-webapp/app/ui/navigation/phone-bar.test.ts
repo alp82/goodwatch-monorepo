@@ -29,6 +29,7 @@ test("area pages: area label over the current tab, siblings in the sheet", () =>
 	assert.equal(scores.eyebrow, "Profile")
 	assert.equal(scores.title, "Scores")
 	assert.ok(scores.siblings.some((t) => t.key === "rate"))
+	assert.equal(bar("/u/alp/scores/review").title, "Review more")
 	assert.equal(bar("/u/alp/scores/rate").title, "Rate more")
 	assert.equal(bar("/taste").title, "Taste")
 	assert.equal(bar("/u/alp/taste/invite", GUEST).title, "Taste invitation")

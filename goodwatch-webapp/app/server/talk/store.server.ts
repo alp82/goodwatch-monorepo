@@ -679,9 +679,21 @@ export function createTalkStore(deps: TalkDeps) {
 		 */
 		async saveReview(
 			me: Member,
-			input: { mediaType: MediaType; tmdbId: number; text: string; spoiler?: boolean },
+			input: {
+				mediaType: MediaType
+				tmdbId: number
+				text: string
+				spoiler?: boolean
+				scoredOwner?: string
+			},
 		): Promise<WriteResult | { ok: true; removed: true }> {
+			const createOnly = input.scoredOwner !== undefined
+			if (createOnly && input.scoredOwner !== me.id)
+				fail(403, "Your account changed. Reload before posting.")
 			const scored = await repo.getScore(me.id, input.mediaType, input.tmdbId)
+			const changed = "Your score or review changed. Check this title on Scores."
+			if (createOnly && (scored?.score == null || scored.review?.trim() || !input.text.trim()))
+				fail(409, changed)
 			const existing = await repo.getReview(me.id, input.mediaType, input.tmdbId)
 			if (!input.text.trim()) {
 				if (existing && !existing.deleted_at) {
@@ -716,7 +728,14 @@ export function createTalkStore(deps: TalkDeps) {
 			const now = deps.now()
 			const firstLive = placed.state === "live" && !existing?.published_at
 			const wasLive = existing?.state === "live" && !existing.deleted_at
-			await repo.writeReviewText(me.id, input.mediaType, input.tmdbId, input.text.trim())
+			const stored = await repo.writeReviewText(
+				me.id,
+				input.mediaType,
+				input.tmdbId,
+				input.text.trim(),
+				createOnly,
+			)
+			if (!stored) fail(409, changed)
 			await repo.putReview({
 				user_id: me.id,
 				media_type: input.mediaType,

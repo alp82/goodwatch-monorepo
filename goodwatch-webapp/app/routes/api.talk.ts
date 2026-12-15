@@ -59,6 +59,7 @@ const body = z.discriminatedUnion("action", [
 	z.object({ action: z.literal("spoiler"), target, on: z.boolean() }),
 	z.object({
 		action: z.literal("review"),
+		scoredOwner: z.string().min(1).optional(),
 		mediaType: z.enum(["movie", "show"]),
 		tmdbId: z.number().int().positive(),
 		text,
@@ -164,6 +165,7 @@ export async function action({ request }: ActionFunctionArgs) {
 					return talk.setSpoiler(me, input.target, input.on)
 				case "review":
 					return talk.saveReview(me, {
+						scoredOwner: input.scoredOwner,
 						mediaType: input.mediaType,
 						tmdbId: input.tmdbId,
 						text: input.text,

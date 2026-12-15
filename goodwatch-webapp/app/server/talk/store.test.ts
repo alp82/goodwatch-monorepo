@@ -944,3 +944,21 @@ test("a failed activity claim leaves a retryable first reaction, except before s
 	assert.equal(before.reactions.size, 1)
 	assert.equal(before.reactionClaims.length, 0)
 })
+
+test("Review more only fills a blank review on the signed-in owner's scored title", async () => {
+	const w = world()
+	const talk = await store(w)
+	const input = { ...dune, scoredOwner: me.id, text: words, spoiler: true }
+	const key = "me|movie|438631"
+	await assert.rejects(talk.saveReview(me, input), status(409))
+	w.scores.set(key, { score: 9, review: null })
+	await assert.rejects(talk.saveReview(ana, input), status(403))
+	const result = await talk.saveReview(me, input)
+	assert.ok(result.ok && "spoiler" in result && result.spoiler === "author")
+	await assert.rejects(
+		talk.saveReview(me, { ...input, text: "A second review from a stale browser" }),
+		status(409),
+	)
+	await assert.rejects(talk.saveReview(me, { ...input, text: "" }), status(409))
+	assert.deepEqual(w.scores.get(key), { score: 9, review: words })
+})

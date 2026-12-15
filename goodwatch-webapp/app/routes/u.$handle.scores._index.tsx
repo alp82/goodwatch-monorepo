@@ -2,21 +2,14 @@ import { START_AFTER_PAINT } from "~/utils/start-after-paint"
 // Scores › Scored: /u/:handle/scores. The owner gets every score in one table, to change any of them in place. Visitors
 // (and the owner with ?as=visitor) get every public score, grouped by tier.
 // Spec: docs/implementation/member-profile/README.md
-import {
-	type LoaderFunctionArgs,
-	type MetaFunction,
-	json,
-} from "@remix-run/node"
+import { type LoaderFunctionArgs, type MetaFunction, json } from "@remix-run/node"
 import { type ShouldRevalidateFunction, useLoaderData } from "@remix-run/react"
 import type { ScoredTitle } from "~/domain/my-scores"
 import type { ProfileScoresPage, ProfileShell } from "~/domain/profile"
 import { scoresChoiceOf } from "~/domain/profile-scores"
 import { presentCatalogLoader } from "~/server/media-payload.server"
-import { getMyScores } from "~/server/my-scores.server"
-import {
-	loadProfileShell,
-	profileCacheControl,
-} from "~/server/profile/page.server"
+import { getReviewQueue } from "~/server/my-scores.server"
+import { loadProfileShell, profileCacheControl } from "~/server/profile/page.server"
 import { loadProfileScoreView } from "~/server/profile/scores.server"
 import { MyScoresPage } from "~/ui/my-library/scores/MyScoresPage"
 import { profileMeta } from "~/ui/profile/meta"
@@ -26,7 +19,7 @@ import { ScoresPage } from "~/ui/profile/pages/ScoresPage"
 export { pageHeaders as headers } from "~/utils/headers"
 
 type Data =
-	| { view: "owner"; shell: ProfileShell; titles: ScoredTitle[] }
+	| { view: "owner"; shell: ProfileShell; titles: ScoredTitle[]; remaining: number }
 	| {
 			view: "visitor"
 			shell: ProfileShell
@@ -41,11 +34,10 @@ const load = async ({ request, params }: LoaderFunctionArgs) => {
 	if (loaded instanceof Response) return loaded
 	const { ownerId, viewerId, shell } = loaded
 	const headers = { "Cache-Control": profileCacheControl(viewerId) }
-	if (shell.viewer === "owner")
-		return json<Data>(
-			{ view: "owner", shell, titles: await getMyScores(ownerId) },
-			{ headers },
-		)
+	if (shell.viewer === "owner") {
+		const { titles, queue } = await getReviewQueue(ownerId)
+		return json<Data>({ view: "owner", shell, titles, remaining: queue.length }, { headers })
+	}
 	const view = await loadProfileScoreView(
 		ownerId,
 		viewerId,
@@ -64,10 +56,7 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 	nextUrl,
 	formMethod,
 	defaultShouldRevalidate,
-}) =>
-	formMethod && currentUrl.href === nextUrl.href
-		? false
-		: defaultShouldRevalidate
+}) => (formMethod && currentUrl.href === nextUrl.href ? false : defaultShouldRevalidate)
 
 export const meta: MetaFunction<typeof loader> = ({ data }) =>
 	profileMeta((data as Partial<Data> | undefined)?.shell, "scores")

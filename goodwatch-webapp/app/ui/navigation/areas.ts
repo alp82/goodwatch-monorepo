@@ -422,6 +422,7 @@ export type TasteTabKey =
 	| "wishlist"
 	| "shows"
 	| "rate"
+	| "review"
 
 type TasteTabDef = { key: TasteTabKey; label: string; icon: NavIcon }
 
@@ -441,6 +442,8 @@ const RATE_TAB: TasteTabDef = {
 	label: "Rate more",
 	icon: StarIcon,
 }
+
+const REVIEW_TAB: TasteTabDef = { key: "review", label: "Review more", icon: PencilSquareIcon }
 
 /** Tabs only visitors get, set apart at the row's end: the owner keeps these in Watch. */
 export const VISITOR_TASTE_TABS: TasteTabDef[] = [
@@ -468,10 +471,10 @@ export interface TasteRow {
 
 const PROFILE_PATH = /^\/u\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?/
 
-/** The Profile tab a profile path lights: /scores/rate is Rate more, every other page under Scores is Scores. */
+/** The Profile tab a profile path lights: Rate more and Review more have their own tabs. */
 function profileTabOf(rest: string | undefined, sub: string | undefined): TasteTabKey | null {
 	if (!rest) return "profile"
-	if (rest === "scores" && sub === "rate") return "rate"
+	if (rest === "scores" && (sub === "rate" || sub === "review")) return sub
 	if (rest === "taste") return "stats"
 	return (
 		(["badges", "tropes", "scores", "stats", "lists", "seen", "wishlist", "shows"] as const).find(
@@ -493,7 +496,7 @@ export interface TasteRowOptions {
 }
 
 /**
- * The Profile row for a page in the Profile area, or null outside it. On a profile: the owner's five tabs with Rate more
+ * The Profile row for a page in the Profile area, or null outside it. On a profile: the owner's tabs with Rate more and Review more
  * after Scores, and the gear;
  * visitors (and the owner with ?as=visitor) get the five plus Seen · Wishlist · Shows and no gear, every link keeping
  * ?as=visitor. Without a profile (/taste, /taste/quiz, list pages and Settings for guests and members without a
@@ -583,7 +586,7 @@ export function tasteRow({
 			areaIcon: true,
 			handle,
 			asVisitor: false,
-			tabs: tabs.flatMap((t) => (t.key === "scores" ? [t, tab(RATE_TAB)] : [t])),
+			tabs: tabs.flatMap((t) => (t.key === "scores" ? [t, tab(RATE_TAB), tab(REVIEW_TAB)] : [t])),
 			trailing: [],
 			gear: gearOf(true),
 		}

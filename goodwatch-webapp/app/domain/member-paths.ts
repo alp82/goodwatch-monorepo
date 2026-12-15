@@ -94,6 +94,7 @@ export type TasteTab =
 	| "scores"
 	| "not-rated"
 	| "rate"
+	| "review"
 	| "stats"
 	| "lists"
 	| "seen"
@@ -108,6 +109,7 @@ const TASTE_SUFFIX: Record<TasteTab, string> = {
 	scores: "/scores",
 	"not-rated": "/scores/not-rated",
 	rate: "/scores/rate",
+	review: "/scores/review",
 	stats: "/stats",
 	lists: "/lists",
 	seen: "/seen",

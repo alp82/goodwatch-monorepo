@@ -285,8 +285,21 @@ export const repo = {
 	},
 
 	/** A review may be the first write for this title. Never change a rating, even on a concurrent score write. */
-	async writeReviewText(userId: string, mediaType: MediaType, tmdbId: number, text: string | null) {
-		if (text === null) {
+	async writeReviewText(
+		userId: string,
+		mediaType: MediaType,
+		tmdbId: number,
+		text: string | null,
+		createOnly = false,
+	) {
+		if (createOnly) {
+			// A different tab can post a review or remove the score while moderation runs.
+			const changed = await execute(
+				"UPDATE doc.user_score SET review = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND media_type = ? AND tmdb_id = ? AND score IS NOT NULL AND (review IS NULL OR trim(review) = '')",
+				args([text, userId, mediaType, tmdbId]),
+			)
+			if (changed.rowcount !== 1) return false
+		} else if (text === null) {
 			await execute(
 				"UPDATE doc.user_score SET review = NULL, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND media_type = ? AND tmdb_id = ?",
 				args([userId, mediaType, tmdbId]),
@@ -302,6 +315,7 @@ export const repo = {
 		await execute("REFRESH TABLE doc.user_score", [])
 		const { resetUserDataCache } = await import("~/server/userData.server")
 		await resetUserDataCache({ user_id: userId }).catch(() => {})
+		return true
 	},
 
 	/** The member's own words in the last 24 hours, for the repeats rule. Imported reviews and comments count once published. */

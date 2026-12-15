@@ -237,9 +237,12 @@ export function memoryRepo(w: World): TalkRepo {
 				structuredClone({ ...rest, created_at: prev?.created_at ?? rest.created_at }),
 			)
 		},
-		writeReviewText: async (userId, mediaType, tmdbId, text) => {
+		writeReviewText: async (userId, mediaType, tmdbId, text, createOnly) => {
 			const k = key(userId, mediaType, tmdbId)
+			const current = w.scores.get(k)
+			if (createOnly && (current?.score == null || current.review?.trim())) return false
 			w.scores.set(k, { ...(w.scores.get(k) ?? { score: null }), review: text })
+			return true
 		},
 		recentTexts: async (userId, since) => [
 			...[...w.posts.values()]
