@@ -372,3 +372,30 @@ test("A redirect cache hit without trope data cannot hide a valid trail", async 
 	)
 	assert.match(JSON.stringify(body), /Trope trail/)
 })
+
+test("New never suggests a fallback market on unresolved place or accepts ambiguous options", async () => {
+	const service = { name: "service", value: "netflix" }
+	const deps: Partial<Dependencies> = { providers: async () => [8], newTitles: async () => [show] }
+	const choices = await run(
+		{ name: "new", options: [{ ...service, focused: true }] },
+		{
+			...deps,
+			resolveMemberPlace: async () => {
+				throw Error()
+			},
+		},
+		4,
+	)
+	assert.deepEqual(choices.ack.data, { choices: [] })
+	const duplicate = await run({ name: "new", options: [service, service] }, deps)
+	assert.doesNotMatch(JSON.stringify(duplicate.body), /New on Netflix/)
+	const extra = await run(
+		{ name: "arrivals", options: [service] },
+		{
+			linkedUser: async () => "owner",
+			memberRead: async () => ({ country: "US", service_ids: [8] }),
+			wishlist: async () => [],
+		},
+	)
+	assert.doesNotMatch(JSON.stringify(extra.body), /New from your Wishlist/)
+})

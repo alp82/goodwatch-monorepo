@@ -514,6 +514,8 @@ export async function routeInteraction(
 		country: FALLBACK_COUNTRY,
 	}
 	let country = viewer.country
+	const needsMarket =
+		interaction.data?.name === "new" || (list?.action === "back" && list.value.startsWith("b:"))
 	const place = async () => {
 		const discordId = interaction.member?.user?.id ?? interaction.user?.id
 		const share = parsed?.action === "share" || list?.action.endsWith("-share")
@@ -535,6 +537,7 @@ export async function routeInteraction(
 			300,
 			null,
 		).catch(() => null)
+		if (needsMarket && !member) throw new Error("Market unavailable")
 		return {
 			memberId: member?.id ?? null,
 			viewer: await resolveViewerPlace(interaction, {
@@ -844,6 +847,14 @@ export async function routeInteraction(
 			ref: { kind: "discover", key, page },
 		})
 	}
+	const supplied = interaction.data?.options ?? []
+	const serviceOption =
+		supplied.length === 1 &&
+		supplied[0].name === "service" &&
+		typeof supplied[0].value === "string" &&
+		supplied[0].value.length <= 100
+			? supplied[0]
+			: undefined
 	const options = Object.fromEntries(
 		(interaction.data?.options ?? []).map((o) => [o.name, String(o.value ?? "")]),
 	)
@@ -942,14 +953,11 @@ export async function routeInteraction(
 			})
 		}
 		if (interaction.type === 4) {
-			usePlace(
-				await within(place(), 400, { viewer, memberId }).catch(() => ({
-					viewer,
-					memberId,
-				})),
-			)
+			const resolved = await within(place(), 400, null).catch(() => null)
+			if (!resolved && needsMarket) return reply({ choices: [] }, "unavailable", 8)
+			if (resolved) usePlace(resolved)
 			if (interaction.data?.name === "new") {
-				const service = interaction.data.options?.find((o) => o.focused && o.name === "service")
+				const service = serviceOption?.focused ? serviceOption : undefined
 				const query = String(service?.value ?? "")
 					.trim()
 					.toLowerCase()
@@ -1230,6 +1238,7 @@ export async function routeInteraction(
 				return reply(textCard("Invalid interaction."), "invalid")
 			return deferred(
 				async () => {
+					if (supplied.length) return textCard("Run /arrivals without options.")
 					// Never fall back to guild services or a guest country for a personal list.
 					memberId = await deps.linkedUser(user)
 					if (!memberId)
@@ -1426,7 +1435,9 @@ export async function routeInteraction(
 					usePlace(await place())
 					switch (interaction.data?.name) {
 						case "new":
-							return newOn(options.service ?? "")
+							return serviceOption && !serviceOption.focused
+								? newOn(options.service.trim())
+								: textCard("Choose a service from /new.")
 						case "search": {
 							// A chosen suggestion is a title ID and opens its card; free text answers with the results.
 							const value = (options.query ?? options.title ?? "").trim().slice(0, 120)
