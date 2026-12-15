@@ -1,5 +1,5 @@
 // The publish prompt for imported reviews and comments (Q96, the "card above the composer" pick): in every discussion
-// area where a pending import applies (a title for its review and title comments, an episode for its comments), until
+// area where a pending import applies (a title for its review, an episode for its comments), until
 // the member answers Publish or Keep private. Not now hides it for this visit only; ignoring it is never an answer.
 import { useState } from "react"
 import { MAX_CHARS, REFUSAL_COPY, type Refusal, TOO_LONG_COPY } from "~/domain/talk"
@@ -63,11 +63,7 @@ export function ImportPrompt({ ctx }: { ctx: TalkContext }) {
 					S{item.episode.season} E{item.episode.number}
 				</span>
 			</>
-		) : (
-			<>
-				a comment on <span className="font-semibold text-white">{ctx.titleName}</span>
-			</>
-		)
+		) : null
 
 	const answer = async (choice: "publish" | "private") => {
 		setBusy(true)

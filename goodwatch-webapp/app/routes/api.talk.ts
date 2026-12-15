@@ -15,15 +15,13 @@ const PRIVATE = { "Cache-Control": "private, no-store" }
 
 const placeSchema = z.union([
 	z.object({
-		mediaType: z.enum(["movie", "show"]),
+		mediaType: z.literal("show"),
 		tmdbId: z.number().int().positive(),
-		episode: z
-			.object({
-				tmdbId: z.number().int().positive(),
-				season: z.number().int().min(0),
-				number: z.number().int().min(0),
-			})
-			.nullish(),
+		episode: z.object({
+			tmdbId: z.number().int().positive(),
+			season: z.number().int().min(0),
+			number: z.number().int().min(0),
+		}),
 	}),
 	z.object({ listId: z.string().min(1).max(64) }),
 ])
@@ -142,9 +140,6 @@ export async function action({ request }: ActionFunctionArgs) {
 		const result = await (() => {
 			switch (input.action) {
 				case "post":
-					// A stale client must never replace a member's existing review with a new comment.
-					if (!input.parent && input.place && !("listId" in input.place) && !input.place.episode)
-						return { ok: false, message: "Reload to write a review. Copy your text first." }
 					return talk.post(me, {
 						place: input.place ?? undefined,
 						parent: input.parent,

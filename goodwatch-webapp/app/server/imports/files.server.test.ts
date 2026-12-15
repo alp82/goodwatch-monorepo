@@ -131,8 +131,8 @@ describe("native import files", () => {
 	})
 
 	// Trakt's comments files follow its API's comment objects (GET /users/:id/comments); the export's file names
-	// aren't documented, so any comments*.json is read. Season and list comments have nowhere to go in Talk.
-	it("reads Trakt comments on movies, shows and episodes, leaving replies, seasons and lists out", async () => {
+	// aren't documented, so any comments*.json is read. Only episode comments belong in Talk.
+	it("only imports Trakt comments on episodes", async () => {
 		const show = { title: "A Show", year: 2023, ids: { trakt: 6, tmdb: 66, imdb: "tt2345678" } }
 		const parsed = await parseImportFile(
 			"trakt",
@@ -183,18 +183,6 @@ describe("native import files", () => {
 		)
 		assert.deepEqual(parsed.observations, [
 			{
-				key: "trakt:comment:301",
-				kind: "comment",
-				mediaType: "movie",
-				title: "A Movie",
-				year: 2024,
-				tmdbId: 55,
-				imdbId: null,
-				comment: "The ending stayed with me for days",
-				addedAt: "2024-02-03T04:05:06.000Z",
-				spoiler: true,
-			},
-			{
 				key: "trakt:comment:302",
 				kind: "comment",
 				mediaType: "show",
@@ -212,7 +200,7 @@ describe("native import files", () => {
 		])
 		assert.deepEqual(
 			parsed.warnings.map((w) => w.message),
-			["2 Trakt season or list comments were left out: Talk has no place for them."],
+			["3 Trakt comments were skipped. Only episode comments are imported."],
 		)
 	})
 
@@ -223,8 +211,9 @@ describe("native import files", () => {
 			zipFixture({
 				"comments-1.json": JSON.stringify([
 					{
-						type: "movie",
-						movie: { title: "A Movie", year: 2024, ids: { trakt: 5, tmdb: 55 } },
+						type: "episode",
+						episode: { season: 2, number: 3, ids: { trakt: 7, tmdb: 77 } },
+						show: { title: "A Movie", year: 2024, ids: { trakt: 5, tmdb: 55 } },
 						comment: { id: 1, comment: long, created_at: "2024-01-02T03:04:05.000Z", parent_id: 0 },
 					},
 				]),

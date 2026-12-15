@@ -350,7 +350,7 @@ async function applyReview(
 	return { state }
 }
 
-/** A comment row: a pending post in Talk on its episode or title, never published here. */
+/** A comment row: a pending post in Talk on its episode, never published here. */
 async function applyComment(
 	userId: string,
 	importId: string,
@@ -359,14 +359,17 @@ async function applyComment(
 ): Promise<{ state: "added" | "kept"; reason?: string }> {
 	if (typeof item.payload.talkPost === "string") return { state: "added" }
 	if (item.tmdbId === null || !item.comment?.trim()) return { state: "kept" }
-	const episode =
-		item.mediaType === "show" && item.episodeTmdbId != null
-			? { tmdbId: item.episodeTmdbId, season: item.season ?? 0, number: item.episode ?? 0 }
-			: null
+	if (item.mediaType !== "show" || item.episodeTmdbId == null)
+		return { state: "kept", reason: "Only episode comments can be imported." }
+	const episode = {
+		tmdbId: item.episodeTmdbId,
+		season: item.season ?? 0,
+		number: item.episode ?? 0,
+	}
 	const landed = await (
 		await importTalk()
 	).importComment(userId, {
-		place: { mediaType: item.mediaType, tmdbId: item.tmdbId, episode },
+		place: { mediaType: "show", tmdbId: item.tmdbId, episode },
 		// Previews saved before the readers trimmed (text-fit.ts) may still carry more than Crate holds.
 		text: fitImportedText(item.comment),
 		source: talkSource(source),

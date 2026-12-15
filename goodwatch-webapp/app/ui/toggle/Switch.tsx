@@ -9,12 +9,14 @@ type Name =
 	| { label: string; labelledBy?: never }
 
 export function Switch({
+	id,
 	checked,
 	onChange,
 	disabled = false,
 	describedBy,
 	...name
 }: {
+	id?: string
 	checked: boolean
 	onChange: (checked: boolean) => void
 	disabled?: boolean
@@ -22,6 +24,7 @@ export function Switch({
 } & Name) {
 	return (
 		<button
+			id={id}
 			type="button"
 			role="switch"
 			aria-checked={checked}

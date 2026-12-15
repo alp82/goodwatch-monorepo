@@ -298,7 +298,7 @@ export interface Reader {
 	hiddenForMe: Set<string>
 }
 
-/** Rules 1–5 and 8 for one post; rule 6 (reply audience) and 7 (covers) are applied by the caller. */
+/** Visibility before spoiler covers are applied. */
 export function seenBy(
 	post: Viewable & { target: string },
 	reader: Reader,
@@ -314,8 +314,12 @@ export function seenBy(
 	return "show"
 }
 
-/** Rule 6: replies the author's setting doesn't allow are hidden, never deleted. */
-export function replyAllowed(audience: Audience, authorFollowsReplier: boolean, own: boolean) {
+/** Only a share list has a comment audience. */
+export function listCommentAllowed(
+	audience: Audience,
+	authorFollowsReplier: boolean,
+	own: boolean,
+) {
 	if (own) return true
 	if (audience === "off") return false
 	if (audience === "following") return authorFollowsReplier

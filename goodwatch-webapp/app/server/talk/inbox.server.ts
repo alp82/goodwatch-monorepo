@@ -8,15 +8,7 @@
 // first line of the newest reply or comment the reader may read, or the cover when it's covered for them. A key it
 // doesn't return (deleted, hidden, held, blocked, a private list) drops the line.
 import type { StoredKind } from "../../domain/inbox.ts"
-import {
-	type Audience,
-	type MediaType,
-	covered,
-	parseTarget,
-	postTarget,
-	replyAllowed,
-	talkAnchor,
-} from "../../domain/talk.ts"
+import { type MediaType, covered, parseTarget, postTarget, talkAnchor } from "../../domain/talk.ts"
 import type { TalkActivity } from "./events.server.ts"
 
 export interface InboxWriter {
@@ -119,10 +111,6 @@ export interface ViewDeps {
 		viewer: string,
 		place: { mediaType: MediaType; tmdbId: number; episodeTmdbId?: number | null },
 	) => Promise<boolean>
-	/** The reader's Who can reply to your reviews and comments (T13). */
-	replyAudience: (viewer: string) => Promise<Audience>
-	/** Who the reader follows, for People I follow. */
-	following: (viewer: string) => Promise<Set<string>>
 }
 
 const anchor = (target: string) => "#" + talkAnchor(target)
@@ -242,14 +230,7 @@ async function viewOne(
 				: {}),
 	}
 	if (!replies) return base
-	// Replies the reader's own setting hides from their posts are hidden here too (stream rule 6), never deleted.
-	const audience = await deps.replyAudience(viewer)
-	if (audience === "off") return null
-	const follows = audience === "following" ? await deps.following(viewer) : new Set<string>()
-	const reply = (await deps.replies(target)).find(
-		(r) =>
-			!hidden.has(r.userId) && replyAllowed(audience, follows.has(r.userId), r.userId === viewer),
-	)
+	const reply = (await deps.replies(target)).find((r) => !hidden.has(r.userId))
 	if (!reply) return null
 	const withReply = { ...base, href: `${pageHref}${anchor(postTarget(reply.id))}` }
 	if (where.list)

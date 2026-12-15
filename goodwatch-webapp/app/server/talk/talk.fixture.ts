@@ -284,12 +284,6 @@ export function memoryRepo(w: World): TalkRepo {
 					.filter((target) => !among || among.includes(target)),
 			),
 		setting: async (userId, k) => w.settings.get(key(userId, k)) ?? null,
-		settings: async (userIds, k) =>
-			new Map(
-				userIds
-					.filter((u) => w.settings.has(key(u, k)))
-					.map((u) => [u, w.settings.get(key(u, k))!]),
-			),
 		setSetting: async (userId, k, value) =>
 			void (value === null
 				? w.settings.delete(key(userId, k))

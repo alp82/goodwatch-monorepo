@@ -1640,8 +1640,8 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
-    # Talk (docs/implementation/community-talk/README.md, section 2): comments and replies on titles, episodes and
-    # share lists. `body` holds the words (the spec's `text`) and `check_result` the write-time check (the spec's
+    # Talk (docs/implementation/community-talk/README.md, section 2): replies to reviews, and discussions on
+    # episodes and share lists. `body` holds the words (the spec's `text`) and `check_result` the write-time check (the spec's
     # `check`, a reserved word in Crate). Every row soft-deletes; account deletion blanks `body`.
     "talk_post": {
         "columns": {

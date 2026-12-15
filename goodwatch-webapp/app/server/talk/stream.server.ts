@@ -29,7 +29,6 @@ import { getProfileSettings } from "~/server/profile/settings.server"
 import { getMovieTracking, getShowTracking } from "~/server/tracking.server"
 import { cached, declareResettableCache } from "~/utils/cache"
 import { query } from "~/utils/crate"
-import { REPLIES_KEY } from "./store.server"
 import { type ReviewRow, type ReviewWithText, repo, withScores } from "./repo.server"
 
 /** The guest preview's data cache (title pages and share lists), reset when words are taken down (store.server.ts). */
@@ -72,7 +71,7 @@ async function placeRows(place: TalkPlace) {
 						[place.mediaType, place.tmdbId, place.episodeTmdbId],
 					)
 				: await query<PostDb>(
-						`${POSTS} WHERE media_type = ? AND tmdb_id = ? AND episode_tmdb_id IS NULL AND list_id IS NULL ${NOT_PENDING} LIMIT 20000`,
+						`${POSTS} WHERE media_type = ? AND tmdb_id = ? AND parent LIKE 'review:%' AND episode_tmdb_id IS NULL AND list_id IS NULL ${NOT_PENDING} LIMIT 20000`,
 						[place.mediaType, place.tmdbId],
 					)
 	// Reviews belong to the title as a whole. Pending and private ones go to the publish prompt, not the stream.
@@ -93,9 +92,9 @@ async function placeRows(place: TalkPlace) {
 			: await repo.firstsFor(place.mediaType, place.tmdbId, [
 					...new Set(reviews.map((r) => r.user_id)),
 				])
-	// The author's score for the title or episode on each comment ("if they have one", section 1).
+	// Only episode discussions have standalone posts with a score.
 	const scores =
-		"listId" in place
+		"listId" in place || !place.episodeTmdbId
 			? new Map<string, number>()
 			: await commentScores(place, [
 					...new Set(posts.filter((p) => !p.parent).map((p) => p.user_id)),
@@ -156,15 +155,10 @@ async function placeRows(place: TalkPlace) {
 
 async function commentScores(place: Exclude<TalkPlace, { listId: string }>, userIds: string[]) {
 	if (!userIds.length) return new Map<string, number>()
-	const rows = place.episodeTmdbId
-		? await query<{ user_id: string; score: number }>(
-				"SELECT user_id, score FROM doc.user_episode_score WHERE tmdb_id = ? AND score_key = ? AND user_id = ANY(?) AND score IS NOT NULL LIMIT 10000",
-				[place.tmdbId, `e${place.episodeTmdbId}`, userIds as never],
-			)
-		: await query<{ user_id: string; score: number }>(
-				"SELECT user_id, score FROM doc.user_score WHERE media_type = ? AND tmdb_id = ? AND user_id = ANY(?) AND score IS NOT NULL LIMIT 10000",
-				[place.mediaType, place.tmdbId, userIds as never],
-			)
+	const rows = await query<{ user_id: string; score: number }>(
+		"SELECT user_id, score FROM doc.user_episode_score WHERE tmdb_id = ? AND score_key = ? AND user_id = ANY(?) AND score IS NOT NULL LIMIT 10000",
+		[place.tmdbId, `e${place.episodeTmdbId}`, userIds as never],
+	)
 	return new Map(rows.map((r) => [r.user_id, Number(r.score)]))
 }
 
@@ -204,20 +198,6 @@ async function reactionsOf(targets: string[]) {
 		userId: r.user_id,
 		reaction: r.reaction,
 	}))
-}
-
-async function replyRules(authorIds: string[]) {
-	const settings = await repo.settings([...new Set(authorIds)], REPLIES_KEY)
-	const audiences = new Map<string, Audience>(
-		[...settings].map(([id, v]) => [id, parseAudience(v)]),
-	)
-	const authorFollows = new Map<string, Set<string>>()
-	await Promise.all(
-		[...audiences]
-			.filter(([, a]) => a === "following")
-			.map(async ([id]) => authorFollows.set(id, await followingIds(id))),
-	)
-	return { audiences, authorFollows }
 }
 
 /** Whether the reader counts as having watched (section 4): any watch of a movie; a show Seen; an episode's watch. */
@@ -293,7 +273,6 @@ export async function memberStream(input: {
 		...scoped.map((p) => p.userId),
 		...reactions.map((r) => r.userId),
 	])
-	const rules = await replyRules(scoped.filter((p) => !p.parent).map((p) => p.userId))
 	for (const target of input.keep ?? []) hiddenMine.delete(target)
 	const reader = { id: readerId, hiddenFrom: hidden, hiddenForMe: hiddenMine, following, followers }
 	const list = "listId" in place ? await listRules(place.listId) : undefined
@@ -303,7 +282,6 @@ export async function memberStream(input: {
 		reactions,
 		reader,
 		authors,
-		...rules,
 		watchedTitle: watched,
 		coverReason: input.coverReason,
 		sort: input.sort,
@@ -362,7 +340,7 @@ async function pendingImports(
 	own: ReviewWithText | null,
 ): Promise<PendingImport[]> {
 	const reviews = own?.state === "pending" ? [own] : []
-	const comments = await repo.pendingPosts(readerId)
+	const comments = place.episodeTmdbId ? await repo.pendingPosts(readerId) : []
 	return pendingHere(
 		place,
 		reviews.map((r) => ({
@@ -465,12 +443,10 @@ async function loadPreview(
 	const live = posts.filter((p) => p.state === "live" && !p.deleted)
 	const reactions = await reactionsOf(live.map((p) => p.target))
 	const authors = await authorsOf([...live.map((p) => p.userId), ...reactions.map((r) => r.userId)])
-	const rules = await replyRules(live.filter((p) => !p.parent).map((p) => p.userId))
 	const stream = previewCards({
 		posts: live,
 		reactions,
 		authors,
-		...rules,
 		list,
 		limit: PREVIEW_SIZE,
 	})

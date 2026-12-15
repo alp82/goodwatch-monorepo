@@ -965,7 +965,7 @@ describe("import and Undo result", () => {
 		assert.equal(talk.reviews.size, 0)
 	})
 
-	it("lands imported comments pending on their episode or title, and Undo takes them back", async () => {
+	it("only lands episode comments from older previews, and Undo takes them back", async () => {
 		const db = new ImportDb()
 		const id = seedImport(db, [
 			{
@@ -1013,21 +1013,15 @@ describe("import and Undo result", () => {
 					Date.parse("2021-03-02T20:15:00.000Z"),
 					true,
 				],
-				[null, "pending", "trakt", null, false],
 			],
 		)
 		assert.deepEqual(
 			db.items.map((item) => item.apply_state),
-			["added", "added"],
+			["added", "kept"],
 		)
 		assert.deepEqual(
 			section(await getImportResult("member", id), "comments").rows.map((row) => row.changes),
-			[
-				[
-					{ type: "comment-added", part: "S1 E4" },
-					{ type: "comment-added", part: null },
-				],
-			],
+			[[{ type: "comment-added", part: "S1 E4" }]],
 		)
 		await undoImport("member", id)
 		assert.ok([...talk.comments.values()].every((c) => c.deleted))
@@ -1035,12 +1029,7 @@ describe("import and Undo result", () => {
 			section(await getImportResult("member", id), "comments_removed").rows.map(
 				(row) => row.changes,
 			),
-			[
-				[
-					{ type: "comment-removed", part: "S1 E4" },
-					{ type: "comment-removed", part: null },
-				],
-			],
+			[[{ type: "comment-removed", part: "S1 E4" }]],
 		)
 	})
 
@@ -1179,10 +1168,7 @@ describe("import and Undo result", () => {
 		await waitFor(db, "done")
 		assert.deepEqual(
 			[...talk.comments.values()].map((c) => [c.place.tmdbId, c.place.episode, c.state]),
-			[
-				[136315, { tmdbId: 9003, season: 1, number: 3 }, "pending"],
-				[693134, null, "pending"],
-			],
+			[[136315, { tmdbId: 9003, season: 1, number: 3 }, "pending"]],
 		)
 	})
 

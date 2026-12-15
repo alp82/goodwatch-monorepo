@@ -6,6 +6,7 @@ import { useUserScore } from "~/hooks/useUserDataAccessors"
 import { useScoreMutation } from "~/hooks/useUserDataMutations"
 import type { Score } from "~/server/scores.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
+import { Switch } from "~/ui/toggle/Switch"
 import { FollowGate } from "~/ui/community/FollowGate"
 import { scoreLabels, selectedScoreStyle } from "~/utils/ratings"
 import type { TalkContext } from "./TalkStream"
@@ -85,15 +86,14 @@ export function useGate(purpose: "talk" | "react" = "talk") {
 }
 
 export function SpoilerToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+	const id = useId()
 	return (
-		<label className="flex cursor-pointer items-center gap-2 text-sm text-gray-400 select-none">
-			<input
-				type="checkbox"
-				checked={on}
-				onChange={(e) => onChange(e.target.checked)}
-				className="size-4 cursor-pointer rounded border-white/20 bg-white/10 accent-amber-400"
-			/>
-			Spoiler
+		<label
+			htmlFor={id}
+			className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-gray-300 select-none hover:text-white"
+		>
+			<Switch id={id} checked={on} onChange={onChange} labelledBy={id + "-label"} />
+			<span id={id + "-label"}>Contains spoilers</span>
 		</label>
 	)
 }
@@ -184,7 +184,7 @@ function CommentField({ ctx }: { ctx: TalkContext }) {
 				className={FIELD}
 			/>
 			<div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-				<div className="flex items-center gap-4">
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
 					<SpoilerToggle on={spoiler} onChange={setSpoiler} />
 					{text.trim() && more > 0 && (
 						<span className="text-xs text-gray-500 tabular-nums">
@@ -323,7 +323,7 @@ export function ReviewField({
 				className={`${FIELD} mt-3`}
 			/>
 			<div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-				<div className="flex items-center gap-4">
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
 					<SpoilerToggle on={spoiler} onChange={setSpoiler} />
 					{more > 0 && (
 						<span className="text-xs text-gray-500 tabular-nums">

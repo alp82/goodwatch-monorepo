@@ -7,12 +7,17 @@ const me = { id: "me", email_confirmed_at: "2026-01-01" }
 const ana = { id: "ana", email_confirmed_at: "2026-01-01" }
 const bob = { id: "bob", email_confirmed_at: "2026-01-01" }
 const dune = { mediaType: "movie" as const, tmdbId: 438631 }
+const discussion = {
+	mediaType: "show" as const,
+	tmdbId: 1399,
+	episode: { tmdbId: 63056, season: 1, number: 4 },
+}
 const words = "The sandworm ride is huge on a big screen"
 const staffer = "123456789012345678"
 
 async function anaPosts(w: World, text = words) {
 	const talk = await store(w)
-	const r = await talk.post(ana, { place: dune, text })
+	const r = await talk.post(ana, { place: discussion, text })
 	assert.ok(r.ok)
 	return { talk, target: r.target, id: r.target.slice(5) }
 }
@@ -54,8 +59,8 @@ test("a report hides the post for the reporter and opens one staff thread with w
 	assert.equal(meta.target, target)
 	assert.equal(meta.reason, "other")
 	assert.equal(meta.note, "Reads like an ad to me")
-	assert.equal(meta.where, "movie 438631")
-	assert.equal(meta.url, `/movie/438631-movie-438631#post-${id}`)
+	assert.equal(meta.where, "show 1399 · S1 E4")
+	assert.equal(meta.url, `/show/1399-show-1399#post-${id}`)
 	assert.equal(meta.post, "comment")
 	assert.deepEqual(meta.author, { id: "ana", handle: "ana", joinedAt: Date.parse("2026-09-01") })
 	assert.equal((meta.check as { verdict: string }).verdict, "live")
@@ -212,7 +217,7 @@ test("Hide and block: the author can't post for 7 days, and Undo lifts both", as
 	assert.equal(w.posts.get(id)!.state, "hidden")
 	assert.equal(w.settings.get("ana|talk_blocked_until"), String(w.clock + 7 * 86_400_000))
 	const refused = await talk
-		.post(ana, { place: dune, text: "Another thought about the ending here" })
+		.post(ana, { place: discussion, text: "Another thought about the ending here" })
 		.catch((e: Response) => e)
 	assert.ok(refused instanceof Response && refused.status === 403)
 	assert.equal(
@@ -223,7 +228,7 @@ test("Hide and block: the author can't post for 7 days, and Undo lifts both", as
 	assert.equal(w.settings.has("ana|talk_blocked_until"), false)
 	assert.equal(w.posts.get(id)!.state, "live")
 	assert.ok(
-		(await talk.post(ana, { place: dune, text: "Another thought about the ending here" })).ok,
+		(await talk.post(ana, { place: discussion, text: "Another thought about the ending here" })).ok,
 	)
 })
 
@@ -247,12 +252,15 @@ test("a review can be reported and hidden by staff too", async () => {
 test("a post held as spam opens a staff thread with Release and Hide; Release takes it live", async () => {
 	const w = world({ answers: { dig: 0, spoiler: 0, spam: 0.95 } })
 	const talk = await store(w)
-	const parent = await talk.post(bob, { place: dune, text: words })
+	const parent = await talk.post(bob, { place: discussion, text: words })
 	assert.equal(parent.ok && parent.state, "held")
 	w.staff.length = 0
 	w.reports.clear()
 	w.answers = { dig: 0, spoiler: 0, spam: 0.02 }
-	const c = await talk.post(bob, { place: dune, text: "A fair comment about the second half" })
+	const c = await talk.post(bob, {
+		place: discussion,
+		text: "A fair comment about the second half",
+	})
 	assert.ok(c.ok)
 	w.answers = { dig: 0, spoiler: 0, spam: 0.95 }
 	const r = await talk.post(ana, { parent: c.target, text: "Free giveaway on my channel" })
@@ -284,21 +292,24 @@ test("a post held as spam opens a staff thread with Release and Hide; Release ta
 test("a held post edited and held again adds to its thread; a clean post opens none", async () => {
 	const w = world({ answers: { dig: 0, spoiler: 0, spam: 0.95 } })
 	const talk = await store(w)
-	const r = await talk.post(ana, { place: dune, text: "Join my channel for daily movie giveaways" })
+	const r = await talk.post(ana, {
+		place: discussion,
+		text: "Join my channel for daily movie giveaways",
+	})
 	assert.ok(r.ok)
 	w.clock += 60_000
 	await talk.edit(ana, r.target.slice(5), "Join my channel for weekly movie giveaways")
 	assert.equal(onlyReport(w).duplicate_count, 2)
 	assert.deepEqual(w.staff[1].duplicate, { count: 2, threadId: "800000000000000001" })
 	w.answers = { dig: 0, spoiler: 0.9, spam: 0 }
-	await talk.post(ana, { place: dune, text: "Paul drinks the water of life at the end" })
+	await talk.post(ana, { place: discussion, text: "Paul drinks the water of life at the end" })
 	assert.equal(w.reports.size, 1)
 })
 
 test("a held check retried into spam opens the thread then", async () => {
 	const w = world({ answers: "down" })
 	const talk = await store(w)
-	const r = await talk.post(ana, { place: dune, text: words })
+	const r = await talk.post(ana, { place: discussion, text: words })
 	assert.ok(r.ok && r.held === "check")
 	assert.equal(w.reports.size, 0)
 	w.answers = { dig: 0, spoiler: 0, spam: 0.95 }
@@ -308,7 +319,10 @@ test("a held check retried into spam opens the thread then", async () => {
 
 test("a staff Hide or Cover, and their Undo, clear the title's cached guest copy", async () => {
 	const w = world()
-	const { talk, target } = await anaPosts(w)
+	const talk = await store(w)
+	const saved = await talk.saveReview(ana, { ...dune, text: words })
+	assert.ok(saved.ok && "target" in saved)
+	const target = saved.target
 	await talk.report(me, { target, reason: "mean" })
 	const reportId = onlyReport(w).id
 	w.invalidated.length = 0

@@ -7,12 +7,30 @@ import { status, store, world } from "./talk.fixture.ts"
 const me = { id: "me", email_confirmed_at: "2026-01-01" }
 const ana = { id: "ana", email_confirmed_at: "2026-01-01" }
 const dune = { mediaType: "movie" as const, tmdbId: 438631 }
+const discussion = {
+	mediaType: "show" as const,
+	tmdbId: 1399,
+	episode: { tmdbId: 63056, season: 1, number: 4 },
+}
 const words = "The sandworm ride is huge on a big screen"
+
+test("title comments are rejected even from a stale client", async () => {
+	const w = world()
+	const talk = await store(w)
+	for (const mediaType of ["movie", "show"]) {
+		const oldRequest = JSON.parse(
+			JSON.stringify({ place: { mediaType, tmdbId: 1399, episode: null }, text: words }),
+		)
+		await assert.rejects(talk.post(me, oldRequest), status(400))
+	}
+	assert.equal(w.posts.size, 0)
+	assert.equal(w.reads.length, 0)
+})
 
 test("a clean comment goes live, is stored with its check and fires talk posted without text", async () => {
 	const w = world()
 	const talk = await store(w)
-	const result = await talk.post(me, { place: dune, text: words })
+	const result = await talk.post(me, { place: discussion, text: words })
 	assert.equal(result.ok, true)
 	assert.ok(result.ok && result.state === "live" && result.spoiler === "none")
 	const [row] = [...w.posts.values()]
@@ -27,24 +45,27 @@ test("a clean comment goes live, is stored with its check and fires talk posted 
 test("refusals keep nothing: short, links, repeats and digs, with the prototype's words", async () => {
 	const w = world()
 	const talk = await store(w)
-	assert.deepEqual(await talk.post(me, { place: dune, text: "So good" }), {
+	assert.deepEqual(await talk.post(me, { place: discussion, text: "So good" }), {
 		ok: false,
 		reason: "short",
 		message: "3 more words",
 	})
-	const link = await talk.post(me, { place: dune, text: "watch it free on freemovies.to tonight" })
+	const link = await talk.post(me, {
+		place: discussion,
+		text: "watch it free on freemovies.to tonight",
+	})
 	assert.equal(link.ok === false && link.reason, "link")
 	assert.equal(w.reads.length, 0, "code steps never reach Jev")
 	assert.deepEqual(w.limits, [], "a refusal in code costs no limit")
-	await talk.post(me, { place: dune, text: words })
+	await talk.post(me, { place: discussion, text: words })
 	const again = await talk.post(me, {
-		place: { mediaType: "show", tmdbId: 1 },
+		place: { ...discussion, tmdbId: 1 },
 		text: words.toUpperCase() + ".",
 	})
 	assert.deepEqual(again, { ok: false, reason: "repeat", message: "You've already posted this." })
 	w.answers = { dig: 0.95, spoiler: 0, spam: 0 }
 	const dig = await talk.post(me, {
-		place: dune,
+		place: discussion,
 		text: "Only an idiot would enjoy this boring film",
 	})
 	assert.equal(
@@ -57,13 +78,13 @@ test("refusals keep nothing: short, links, repeats and digs, with the prototype'
 test("the gate, a staff posting block and the limits stop posting before the check", async () => {
 	const w = world({ gateFails: new Set(["me"]) })
 	const talk = await store(w)
-	await assert.rejects(talk.post(me, { place: dune, text: words }), status(403))
+	await assert.rejects(talk.post(me, { place: discussion, text: words }), status(403))
 	w.gateFails.clear()
 	w.settings.set("me|talk_blocked_until", String(w.clock + 86_400_000))
-	await assert.rejects(talk.post(me, { place: dune, text: words }), status(403))
+	await assert.rejects(talk.post(me, { place: discussion, text: words }), status(403))
 	w.settings.clear()
 	w.limited = true
-	await assert.rejects(talk.post(me, { place: dune, text: words }), status(429))
+	await assert.rejects(talk.post(me, { place: discussion, text: words }), status(429))
 	assert.equal(w.reads.length, 0)
 	assert.equal(w.posts.size, 0)
 })
@@ -72,13 +93,13 @@ test("spam is held for staff, spoilers covered, the author's own cover stands", 
 	const w = world({ answers: { dig: 0, spoiler: 0, spam: 0.9 } })
 	const talk = await store(w)
 	const spam = await talk.post(me, {
-		place: dune,
+		place: discussion,
 		text: "Best giveaway ever join my channel now please",
 	})
 	assert.ok(spam.ok && spam.state === "held" && spam.held === "spam")
 	w.answers = { dig: 0, spoiler: 0.9, spam: 0 }
 	const spoiler = await talk.post(me, {
-		place: dune,
+		place: discussion,
 		text: "Paul drinks the water of life at the end",
 	})
 	assert.ok(spoiler.ok && spoiler.state === "live" && spoiler.spoiler === "check")
@@ -88,7 +109,7 @@ test("spam is held for staff, spoilers covered, the author's own cover stands", 
 	)
 	w.answers = { dig: 0, spoiler: 0, spam: 0 }
 	const own = await talk.post(me, {
-		place: dune,
+		place: discussion,
 		text: "Something happens later that I loved",
 		spoiler: true,
 	})
@@ -98,7 +119,10 @@ test("spam is held for staff, spoilers covered, the author's own cover stands", 
 test("It isn't a spoiler undoes the check's cover and records it; a staff cover can't be undone", async () => {
 	const w = world({ answers: { dig: 0, spoiler: 0.9, spam: 0 } })
 	const talk = await store(w)
-	const r = await talk.post(me, { place: dune, text: "Paul drinks the water of life at the end" })
+	const r = await talk.post(me, {
+		place: discussion,
+		text: "Paul drinks the water of life at the end",
+	})
 	assert.ok(r.ok)
 	await talk.setSpoiler(me, r.target, false)
 	const row = [...w.posts.values()][0]
@@ -112,7 +136,10 @@ test("It isn't a spoiler undoes the check's cover and records it; a staff cover 
 test("the minute job leaves a shouting hold to its own timer, and frees one whose timer was lost", async () => {
 	const w = world({ answers: { dig: 0.1, spoiler: 0, spam: 0 } })
 	const talk = await store(w)
-	const r = await talk.post(me, { place: dune, text: "THIS IS THE BEST MOVIE EVER MADE PERIOD" })
+	const r = await talk.post(me, {
+		place: discussion,
+		text: "THIS IS THE BEST MOVIE EVER MADE PERIOD",
+	})
 	assert.ok(r.ok && r.state === "held")
 	w.clock += 10_000
 	await talk.retryHeld()
@@ -125,7 +152,7 @@ test("the minute job leaves a shouting hold to its own timer, and frees one whos
 test("an unanswered check holds the post for its author; the minute job answers it later", async () => {
 	const w = world({ answers: "down" })
 	const talk = await store(w)
-	const r = await talk.post(me, { place: dune, text: words })
+	const r = await talk.post(me, { place: discussion, text: words })
 	assert.ok(r.ok && r.state === "held" && r.held === "check")
 	assert.equal(r.ok && r.message, "Only you can see this until a check finishes.")
 	await talk.retryHeld()
@@ -138,21 +165,27 @@ test("an unanswered check holds the post for its author; the minute job answers 
 test("shouting is held a few seconds, then goes live; a loud dig is refused at the stricter threshold", async () => {
 	const w = world({ answers: { dig: 0.1, spoiler: 0, spam: 0 } })
 	const talk = await store(w)
-	const r = await talk.post(me, { place: dune, text: "THIS IS THE BEST MOVIE EVER MADE PERIOD" })
+	const r = await talk.post(me, {
+		place: discussion,
+		text: "THIS IS THE BEST MOVIE EVER MADE PERIOD",
+	})
 	assert.ok(r.ok && r.state === "held" && r.held === "shouting")
 	assert.equal(w.timers.length, 1)
 	w.timers[0]()
 	await new Promise((resolve) => setTimeout(resolve, 10))
 	assert.equal([...w.posts.values()][0].state, "live")
 	w.answers = { dig: 0.5, spoiler: 0, spam: 0 }
-	const loud = await talk.post(me, { place: dune, text: "WHOEVER LIKES THIS HAS NO TASTE AT ALL" })
+	const loud = await talk.post(me, {
+		place: discussion,
+		text: "WHOEVER LIKES THIS HAS NO TASTE AT ALL",
+	})
 	assert.equal(loud.ok, false)
 })
 
 test("edits run the check again, keep refused text out and mark edited", async () => {
 	const w = world()
 	const talk = await store(w)
-	const r = await talk.post(me, { place: dune, text: words })
+	const r = await talk.post(me, { place: discussion, text: words })
 	assert.ok(r.ok)
 	const id = r.target.slice(5)
 	w.clock += 1000
@@ -168,23 +201,24 @@ test("edits run the check again, keep refused text out and mark edited", async (
 test("delete is soft and only yours", async () => {
 	const w = world()
 	const talk = await store(w)
-	const r = await talk.post(me, { place: dune, text: words })
+	const r = await talk.post(me, { place: discussion, text: words })
 	assert.ok(r.ok)
 	await assert.rejects(talk.remove(ana, r.target), status(404))
 	await talk.remove(me, r.target)
 	assert.ok(w.posts.get(r.target.slice(5))!.deleted_at)
 })
 
-test("replies: one level, short is fine, blocked or closed refused, the author hears about it", async () => {
+test("replies: one level, short is fine, blocked refused, the author hears about it", async () => {
 	const w = world()
 	const talk = await store(w)
-	const c = await talk.post(ana, { place: dune, text: words })
+	const c = await talk.post(ana, { place: discussion, text: words })
 	assert.ok(c.ok)
 	const reply = await talk.post(me, { parent: c.target, text: "Agreed!" })
 	assert.ok(reply.ok && reply.state === "live")
 	const row = w.posts.get(reply.ok ? reply.target.slice(5) : "")!
-	assert.equal(row.media_type, "movie")
-	assert.equal(row.tmdb_id, 438631)
+	assert.equal(row.media_type, "show")
+	assert.equal(row.tmdb_id, 1399)
+	assert.equal(row.episode_tmdb_id, 63056)
 	assert.equal(row.parent, c.target)
 	assert.deepEqual(
 		w.events.map((e) => (e as { kind: string }).kind),
@@ -193,12 +227,7 @@ test("replies: one level, short is fine, blocked or closed refused, the author h
 	assert.equal((w.events[0] as { userId: string }).userId, "ana")
 	assert.ok(reply.ok)
 	await assert.rejects(talk.post(ana, { parent: reply.target, text: "Thanks" }), status(400))
-	w.settings.set("ana|talk_replies", "following")
-	await assert.rejects(talk.post(me, { parent: c.target, text: "Me too" }), status(403))
-	w.follows.add("ana|me")
 	assert.ok((await talk.post(me, { parent: c.target, text: "Me too" })).ok)
-	w.settings.set("ana|talk_replies", "off")
-	await assert.rejects(talk.post(me, { parent: c.target, text: "Again here" }), status(403))
 	assert.ok((await talk.post(ana, { parent: c.target, text: "My own reply" })).ok)
 	w.settings.clear()
 	w.blocks.add("ana|me")
@@ -208,7 +237,7 @@ test("replies: one level, short is fine, blocked or closed refused, the author h
 test("reactions: one per member, switch, take back, refused digs, never on held posts or across blocks", async () => {
 	const w = world()
 	const talk = await store(w)
-	const c = await talk.post(ana, { place: dune, text: words })
+	const c = await talk.post(ana, { place: discussion, text: words })
 	assert.ok(c.ok)
 	assert.deepEqual(await talk.react(me, c.target, "👍🏽"), { reaction: "👍🏽" })
 	assert.deepEqual(await talk.react(me, c.target, "😂"), { reaction: "😂" })
@@ -230,7 +259,7 @@ test("reactions: one per member, switch, take back, refused digs, never on held 
 	assert.deepEqual(helpful, [true, false])
 	w.answers = { dig: 0, spoiler: 0, spam: 0.9 }
 	const held = await talk.post(ana, {
-		place: dune,
+		place: discussion,
 		text: "Join my channel for daily movie giveaways",
 	})
 	assert.ok(held.ok)
@@ -242,7 +271,7 @@ test("reactions: one per member, switch, take back, refused digs, never on held 
 test("reactions need sign-in only, not the gate", async () => {
 	const w = world()
 	const talk = await store(w)
-	const c = await talk.post(ana, { place: dune, text: words })
+	const c = await talk.post(ana, { place: discussion, text: words })
 	assert.ok(c.ok)
 	w.gateFails.add("me")
 	assert.deepEqual(await talk.react(me, c.target, "❤️"), { reaction: "❤️" })
@@ -532,7 +561,7 @@ test("an imported comment the check holds as spam on Publish opens a staff threa
 	const w = world()
 	const talk = await store(w)
 	const landed = await talk.importComment("me", {
-		place: { mediaType: "show", tmdbId: 1399, episode: null },
+		place: discussion,
 		text: "Season two of this was a real step up for everyone",
 		source: "tvtime",
 		writtenAt: null,
@@ -586,7 +615,7 @@ test("an imported review's words don't count as a repeat until they're published
 test("imported comments: Publish runs the check and goes live now, Keep private never returns", async () => {
 	const w = world()
 	const talk = await store(w)
-	const place = { mediaType: "show" as const, tmdbId: 1399, episode: null }
+	const place = discussion
 	const one = await talk.importComment("me", {
 		place,
 		text: words,
@@ -640,7 +669,7 @@ test("editing a pending imported comment is the member's Publish: checked, live,
 	const w = world()
 	const talk = await store(w)
 	const landed = await talk.importComment("me", {
-		place: { mediaType: "movie", tmdbId: 438631 },
+		place: discussion,
 		text: "Far too long ".repeat(100),
 		source: "trakt",
 		writtenAt: null,
@@ -655,7 +684,7 @@ test("editing a pending imported comment is the member's Publish: checked, live,
 test("undoing an import takes back its waiting comments and reviews, never published ones", async () => {
 	const w = world()
 	const talk = await store(w)
-	const place = { mediaType: "movie" as const, tmdbId: 438631 }
+	const place = discussion
 	const waiting = await talk.importComment("me", {
 		place,
 		text: words,
@@ -834,7 +863,9 @@ test("taking words down clears the cached guest copy where they showed", async (
 		comments: null,
 	})
 	const talk = await store(w)
-	const c = await talk.post(me, { place: dune, text: words })
+	const review = await talk.saveReview(ana, { ...dune, text: words })
+	assert.ok(review.ok && "target" in review)
+	const c = await talk.post(me, { parent: review.target, text: words })
 	const l = await talk.post(me, { place: { listId: "L1" }, text: words + " on a list" })
 	assert.ok(c.ok && l.ok)
 	assert.deepEqual(w.invalidated, [])
@@ -851,10 +882,11 @@ test("taking words down clears the cached guest copy where they showed", async (
 test("account deletion clears the cached guest copies of the member's words", async () => {
 	const w = world()
 	const talk = await store(w)
-	assert.ok((await talk.post(me, { place: dune, text: words })).ok)
+	assert.ok((await talk.saveReview(me, { ...dune, text: words })).ok)
 	assert.ok(
-		(await talk.post(me, { place: { mediaType: "show", tmdbId: 1399 }, text: words + " too" })).ok,
+		(await talk.saveReview(me, { mediaType: "show", tmdbId: 1399, text: words + " too" })).ok,
 	)
+	assert.ok((await talk.post(me, { parent: "review:me:movie:438631", text: "One more thing" })).ok)
 	await talk.deleteMember("me")
 	assert.deepEqual(w.invalidated, [dune, { mediaType: "show", tmdbId: 1399 }])
 	assert.equal(

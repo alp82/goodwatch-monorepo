@@ -13,7 +13,7 @@ import {
 	type Spoiler,
 	covered,
 	postTarget,
-	replyAllowed,
+	listCommentAllowed,
 	reviewTarget,
 	seenBy,
 	sortPosts,
@@ -113,10 +113,6 @@ export interface StreamInput {
 		followers: Set<string>
 	}
 	authors: Map<string, Author>
-	/** Each author's Who can reply. */
-	audiences: Map<string, Audience>
-	/** For authors with "People I follow": the members each follows. */
-	authorFollows: Map<string, Set<string>>
 	watchedTitle: boolean
 	/** "Covered until you've seen Severance" and the like. */
 	coverReason: string
@@ -202,13 +198,6 @@ export function buildStream(input: StreamInput): Stream {
 		if (p.parent && !p.deleted && p.state === "live")
 			replyCounts.set(p.parent, (replyCounts.get(p.parent) ?? 0) + 1)
 
-	const allowedReply = (reply: RawPost, parentAuthor: string) =>
-		replyAllowed(
-			input.audiences.get(parentAuthor) ?? "everyone",
-			input.authorFollows.get(parentAuthor)?.has(reply.userId) ?? false,
-			reply.userId === parentAuthor,
-		)
-
 	const card = (post: RawPost, replies: Card[], replyCount: number): Card | null => {
 		const author = input.authors.get(post.userId)
 		if (!author && !post.deleted) return null
@@ -222,7 +211,6 @@ export function buildStream(input: StreamInput): Stream {
 				reader.id,
 				input.watchedTitle,
 			)
-		const audience = input.audiences.get(post.userId) ?? "everyone"
 		return {
 			target: post.target,
 			kind: post.kind,
@@ -254,11 +242,7 @@ export function buildStream(input: StreamInput): Stream {
 			replies,
 			replyCount,
 			canReply:
-				post.kind !== "reply" &&
-				seen === "show" &&
-				post.state === "live" &&
-				reader.id !== null &&
-				replyAllowed(audience, input.authorFollows.get(post.userId)?.has(reader.id) ?? false, you),
+				post.kind !== "reply" && seen === "show" && post.state === "live" && reader.id !== null,
 		}
 	}
 
@@ -269,22 +253,22 @@ export function buildStream(input: StreamInput): Stream {
 		!input.list ||
 		(!listBlocked &&
 			input.list.audience !== "off" &&
-			replyAllowed(
+			listCommentAllowed(
 				input.list.audience,
 				input.list.makerFollows.has(p.userId),
 				p.userId === input.list.makerId,
 			))
 	const top = input.posts.filter((p) => !p.parent && listAllows(p))
-	const repliesOf = (target: string, parentAuthor: string) =>
+	const repliesOf = (target: string) =>
 		input.posts
-			.filter((p) => p.parent === target && allowedReply(p, parentAuthor))
+			.filter((p) => p.parent === target)
 			.sort((a, b) => a.at - b.at)
 			.map((p) => card(p, [], 0))
 			.filter((c): c is Card => c !== null)
 
 	const cards = top
 		.map((p) => {
-			const replies = repliesOf(p.target, p.userId)
+			const replies = repliesOf(p.target)
 			const c = card(p, replies, replies.length)
 			return (
 				c && {
@@ -359,7 +343,7 @@ export interface PendingImport {
 }
 
 /**
- * What the publish prompt asks about in one discussion: on a title, its pending review and title-level comments; in
+ * What the publish prompt asks about in one discussion: on a title, its pending review; in
  * an episode's discussion, the comments on that episode. Reviews first, then comments oldest first.
  */
 export function pendingHere(
@@ -405,7 +389,9 @@ export function pendingHere(
 						tooLong: tooLongToPublish(r.text!, "review"),
 					}))),
 		...comments
-			.filter((c) => here(c.mediaType, c.tmdbId) && (c.episode?.tmdbId ?? null) === episode)
+			.filter(
+				(c) => episode != null && here(c.mediaType, c.tmdbId) && c.episode?.tmdbId === episode,
+			)
 			.sort((a, b) => (a.writtenAt ?? 0) - (b.writtenAt ?? 0))
 			.map((c): PendingImport => ({
 				kind: "comment",

@@ -602,7 +602,7 @@ test("TV Time official archives skip ancillary files without warnings", async ()
 
 // The comment files' headers aren't in research/tv-time-exports: these synthetic rows use the names the rest of the
 // export uses (episode_id is a TVDB episode, tv_show_id a TVDB show), and the reader accepts the usual alternatives.
-test("TV Time episode and show comments come in whole, with their date; replies and deleted ones stay out", async () => {
+test("TV Time only imports episode comments and excludes replies and deleted comments", async () => {
 	const long = "This episode was a lot. ".repeat(60).trim()
 	const parsed = await parseImportFile(
 		"tvtime",
@@ -641,7 +641,6 @@ test("TV Time episode and show comments come in whole, with their date; replies 
 			["show", 100, 200, "2021-03-02", true],
 			// No watch names episode 201's show here: the preview's TVDB lookup finds it.
 			["show", null, 201, "2021-03-09", false],
-			["show", 100, null, "2022-01-02T03:04:05.000Z", false],
 		],
 	)
 	assert.equal(comments[1].comment, long, "kept whole, over Talk's 1,000 characters")

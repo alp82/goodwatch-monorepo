@@ -43,8 +43,6 @@ const input = (over: Partial<StreamInput> = {}): StreamInput => ({
 		followers: new Set(),
 	},
 	authors,
-	audiences: new Map(),
-	authorFollows: new Map(),
 	watchedTitle: false,
 	coverReason: "Covered until you've seen Dune",
 	sort: "best",
@@ -118,7 +116,7 @@ test("blocked, held, hidden-for-me and staff-hidden posts drop for others; delet
 	)
 })
 
-test("replies: oldest first, two shown, the author's Off hides them without losing them", () => {
+test("replies: oldest first, two shown for signed-in members", () => {
 	const posts = [
 		post({ target: "post:A", userId: "ana" }),
 		...[3, 1, 2].map((at) =>
@@ -139,18 +137,10 @@ test("replies: oldest first, two shown, the author's Off hides them without losi
 	)
 	assert.equal(s.cards[0].replyCount, 3)
 	assert.equal(s.cards[0].canReply, true)
-	const off = buildStream(input({ posts, audiences: new Map([["ana", "off"]]) }))
-	assert.equal(off.cards[0].replyCount, 0)
-	assert.equal(off.cards[0].canReply, false)
-	const following = buildStream(
-		input({
-			posts,
-			audiences: new Map([["ana", "following"]]),
-			authorFollows: new Map([["ana", new Set(["bob"])]]),
-		}),
+	assert.equal(
+		buildStream(input({ posts, reader: { ...input().reader, id: null } })).cards[0].canReply,
+		false,
 	)
-	assert.equal(following.cards[0].replyCount, 3)
-	assert.equal(following.cards[0].canReply, false)
 })
 
 test("reaction pills: counts, most used first, yours marked, blocked reactors left out, Best counts others", () => {
@@ -219,8 +209,6 @@ test("the guest preview leaves out spoilers, held and deleted posts", () => {
 		posts,
 		reactions: [],
 		authors,
-		audiences: new Map(),
-		authorFollows: new Map(),
 		limit: 5,
 	})
 	assert.deepEqual(
@@ -291,7 +279,7 @@ test("a share list's comments are gone for a member blocked either way with its 
 	assert.equal(stream.total, 0)
 })
 
-test("the publish prompt: a title asks about its pending review and title comments, an episode about its own", () => {
+test("the publish prompt: a title only asks about its pending review, an episode about its own comments", () => {
 	const review = {
 		userId: "me",
 		mediaType: "show" as const,
@@ -329,10 +317,7 @@ test("the publish prompt: a title asks about its pending review and title commen
 			p.episode,
 			p.tooLong,
 		]),
-		[
-			["review", "review:me:show:1399", null, false],
-			["comment", "post:SHOW", null, false],
-		],
+		[["review", "review:me:show:1399", null, false]],
 	)
 	assert.deepEqual(
 		pendingHere({ mediaType: "show", tmdbId: 1399, episodeTmdbId: 63056 }, [review], comments).map(

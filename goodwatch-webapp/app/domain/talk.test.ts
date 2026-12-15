@@ -14,7 +14,7 @@ import {
 	isShouting,
 	parseTarget,
 	postTarget,
-	replyAllowed,
+	listCommentAllowed,
 	reviewTarget,
 	sameText,
 	seenBy,
@@ -160,12 +160,12 @@ test("who sees what: deleted, blocks, staff hides, holds, pending, hide for me",
 	assert.equal(seenBy(post(), reader("me", { hiddenForMe: new Set(["post:A"]) })), "drop")
 })
 
-test("reply audience hides, never deletes", () => {
-	assert.ok(replyAllowed("everyone", false, false))
-	assert.ok(!replyAllowed("following", false, false))
-	assert.ok(replyAllowed("following", true, false))
-	assert.ok(!replyAllowed("off", true, false))
-	assert.ok(replyAllowed("off", false, true))
+test("a list's comment audience always includes its owner", () => {
+	assert.ok(listCommentAllowed("everyone", false, false))
+	assert.ok(!listCommentAllowed("following", false, false))
+	assert.ok(listCommentAllowed("following", true, false))
+	assert.ok(!listCommentAllowed("off", true, false))
+	assert.ok(listCommentAllowed("off", false, true))
 })
 
 test("covers: until watched on titles, always on share lists, never for the author", () => {

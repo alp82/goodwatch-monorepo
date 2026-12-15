@@ -1,7 +1,7 @@
 # Talk: one conversation on title pages
 
-Members talk about a title in one stream on its page. A review is a comment with a score: the optional text on your
-rating. Everyone else's comments sit in the same stream, sorted Best, Newest or Following, with one level of replies
+Members can write one review per title, with an optional score. Reviews share one stream on the title page,
+sorted Best, Newest or Following, with one level of replies
 and a small set of reactions. Spoilers stay covered until you've watched; an episode's whole discussion stays covered
 until you've watched that episode. A check at write time refuses links and digs at a person, covers likely spoilers
 and briefly holds shouting. Reports go to the staff Discord forum, where the owner decides. Next to Talk, the title page
@@ -31,7 +31,7 @@ Paths below are relative to `goodwatch-webapp/app/` unless they start with anoth
 
 | # | Decision | From |
 |---|---|---|
-| T1 | Members write reviews on titles. Earlier comments and imported discussions keep their threads. Sorts are Best, Newest and Following. | Picks, One conversation |
+| T1 | Members write reviews on titles. Standalone comments belong to episodes and share lists. Sorts are Best, Newest and Following. | Picks, One conversation |
 | T2 | Each member has one review per title, shown on the title page and profile. The score is optional. | Q13 |
 | T3 | Replies, one level deep. Reactions from a small fixed set. | Q12, prototype |
 | T4 | Spoilers are covered until the reader has watched. A whole episode discussion is covered until the reader has watched that episode. | Q12, Picks |
@@ -43,7 +43,7 @@ Paths below are relative to `goodwatch-webapp/app/` unless they start with anoth
 | T10 | Blocks hide both members' posts, replies and reactions from each other. | R3.3 |
 | T11 | Reviews render on title pages and are indexable now. | R3.6 |
 | T12 | Any language. | R3.7 |
-| T13 | The reply setting has been retired. Existing restrictions still apply. | Q12 |
+| T13 | Members can reply without a per-author audience setting. | Q12 |
 | T14 | "In members' share lists" is its own title page section, neutral words, grouped by the suggestion a list started from or by titles that read alike. | Picks, growth cards round 2 |
 | T15 | No MCP writes for community. No feature switch. PostHog events carry the member's identity, never the text. | R3.5, PRODUCT.md, Q81 |
 | T16 | Posting needs a handle, on top of R3.4's gate. | Q95 |
@@ -81,7 +81,7 @@ Three kinds of post, one stream:
 | Kind | Stored in | One per | Score chip | Minimum | Where |
 |---|---|---|---|---|---|
 | Review | `doc.user_score.review` (text, T2) plus `doc.talk_review` (publication, cover, state) | member and title | Only if scored | 5 words (Q99) | Title stream; your profile |
-| Comment | `doc.talk_post` | — | The author's score for that title or episode, if they have one | 5 words | Episodes and share lists, plus earlier and imported title comments |
+| Comment | `doc.talk_post` | — | Episode score if present | 5 words | Episodes and share lists |
 | Reply | `doc.talk_post` with `parent_id` | — | No | 1 word | Under a review or comment |
 
 Reactions (`doc.talk_reaction`) and replies point at a **target**: `review:<user_id>:<media_type>:<tmdb_id>` or
@@ -197,7 +197,7 @@ For each post and each reader, in this order:
 3. **Hidden by staff**: gone for everyone but the author, who sees "Hidden by GoodWatch after a report".
 4. **Held**: only the author sees it, with "Only you can see this for a few seconds while a second check runs."
 5. **Hidden for me** (`talk_hidden`): gone for that reader, with Undo where it was.
-6. Previously saved reply restrictions still hide replies outside the selected audience.
+6. Replies use the same visibility rules as their parent. List discussions also respect the list owner’s comment setting.
 7. **Covered** (section 4): shown as a cover without its text.
 8. **Pending and private reviews** (imported, not confirmed or declined, Q96): only their member sees them.
 9. The score chip appears whenever the author has a score for that title.
@@ -392,7 +392,7 @@ a phone and "+N" for the rest; names show on hover or long press.
 ### Replies
 
 Members can reply by default. The menu on a member's own card offers Edit and Delete.
-The stream, writes and Inbox still respect previously saved `talk_replies` restrictions.
+Member blocks and moderation still apply.
 
 ## 8. Reviews elsewhere
 
@@ -497,8 +497,8 @@ What each source holds, as built in TK9 (#851):
 | Letterboxd | Review text per film (`reviews.csv`, with the date it was written) | The review on the score, with a `pending` `talk_review`, `source` `letterboxd`, `written_at` the review's date |
 | Generic CSV | The Letterboxd import format's `Review` column | The same, `source` `csv` (the format has no review date: `written_at` empty) |
 | Wishlist files | Watcharr's "thoughts" per title; the other wishlist files hold no member text | Watcharr thoughts as reviews, `source` `watcharr` |
-| TV Time | Episode and show comments (`episode_comment.csv`, `comments-prod-comments.csv` in the official archive) | `pending` `talk_post` rows on the episode, or on the show, `source` `tvtime`, `written_at` the comment's date. Replies to other members, deleted comments and movie comments (TV Time movies have no catalog id) stay out. The files' headers aren't documented: the reader takes the usual column names and leaves a note, never an error, for a file it can't read |
-| Trakt | Comments on movies, shows and episodes (`comments*.json`, Trakt's API comment objects) | `pending` `talk_post` rows on the title or episode, `source` `trakt`; Trakt's spoiler flag becomes the author's cover. Replies, season and list comments stay out |
+| TV Time | Episode comments (`episode_comment.csv`, `comments-prod-comments.csv` in the official archive) | `pending` `talk_post` rows on the episode, `source` `tvtime`, `written_at` the comment's date. Replies to other members, deleted comments and movie comments (TV Time movies have no catalog id) stay out. The files' headers aren't documented: the reader takes the usual column names and leaves a note, never an error, for a file it can't read |
+| Trakt | Episode comments (`comments*.json`, Trakt's API comment objects) | `pending` `talk_post` rows on the episode, `source` `trakt`; Trakt's spoiler flag becomes the author's cover. Replies, season and list comments stay out |
 | IMDb list | List and item descriptions | Notes, not reviews: not imported. IMDb exports no reviews |
 | MovieLens | Ratings, tags, a wishlist | No member text beyond tags: nothing for Talk |
 | Kodi | Library ratings and plays (`videodb.xml`) | No member text: nothing for Talk |
@@ -507,7 +507,7 @@ What each source holds, as built in TK9 (#851):
 | MyAnimeList / Kitsu | Personal notes (`my_comments`, Kitsu notes) | Notes, not reviews: not imported |
 | MDBList | Ratings, watchlist, lists | No member text in what the reader reads: nothing for Talk |
 
-- A review (text on a title the member scores) becomes the review with a `pending` `talk_review`. A comment on an
+- A review (with or without a score) becomes the review with a `pending` `talk_review`. A comment on an
   episode becomes a `pending` `talk_post` on that episode, with `source` and the original date kept in `written_at`.
 - An import never runs the check and never publishes. It never writes over a review that is out in Talk (`live`,
   `held` or `hidden`): that row is kept, and the Result says why. Undo takes back only what still waits or is
@@ -547,7 +547,7 @@ published on the web.
 Proposed `CONTEXT.md` entries:
 
 **Talk**:
-The conversation on a title's page: reviews and comments in one stream, with replies and reactions. An episode has its
+The reviews on a title page, with replies and reactions. An episode has its
 own discussion, covered until you've watched it.
 _Avoid_: Comments section, Discussion board, Forum
 
@@ -556,7 +556,7 @@ Your written take on a title, one per title, shown in Talk and on your profile. 
 _Avoid_: Rating text, Critique
 
 **Comment**:
-A discussion post on an episode or a share list, or an earlier or imported title comment. At least five words.
+A discussion post on an episode or a share list. At least five words.
 _Avoid_: Post (in copy), Message
 
 **Spoiler cover**:
@@ -583,7 +583,7 @@ through Codex. Each slice is a GitHub issue, numbered below.
    again in each Talk area).
 5. **TK5 (#847) Reports.** The menu, `feedback_report` kind `talk`, the Discord thread and staff buttons, Hide for me.
 6. **TK6 (#848) Replies, reactions and the replies setting.** Reply under posts, any-emoji reactions with the picker and the
-   Helpful mapping, `talk_replies`, and the Inbox lines (`addLine` for `reply` and `reaction`).
+   Helpful mapping and the Inbox lines (`addLine` for `reply` and `reaction`).
 7. **TK7 (#849) In members' share lists.** The title index, grouping, the section. Independent of 2–6.
 8. **TK8 (#850) Comments on share lists.** The Comments part on list pages, the maker's Who can comment, the `comments`
    column, the `list-comment` Inbox line.

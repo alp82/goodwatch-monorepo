@@ -540,7 +540,7 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 				const words = typeof comment.comment === "string" ? comment.comment.trim() : ""
 				const parent = Number(comment.parent_id ?? 0)
 				if (!words || (Number.isFinite(parent) && parent > 0)) continue
-				if (type === "season" || item.type === "list") {
+				if (type !== "episode") {
 					placelessComments++
 					continue
 				}
@@ -548,14 +548,10 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 					key: `trakt:comment:${String(comment.id ?? `${name}:${index}`)}`,
 					kind: "comment",
 					...base,
-					...(type === "episode"
-						? {
-								episodeTmdbId: validId(episodeIds?.tmdb),
-								episodeNumbering: "tmdb" as const,
-								season: validId(episodeObject?.season) ?? (episodeObject?.season === 0 ? 0 : null),
-								episode: validId(episodeObject?.number),
-							}
-						: {}),
+					episodeTmdbId: validId(episodeIds?.tmdb),
+					episodeNumbering: "tmdb" as const,
+					season: validId(episodeObject?.season) ?? (episodeObject?.season === 0 ? 0 : null),
+					episode: validId(episodeObject?.number),
 					comment: fitImportedText(words),
 					addedAt: moment(comment.created_at),
 					...(comment.spoiler === true ? { spoiler: true } : {}),
@@ -650,8 +646,8 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 	if (placelessComments)
 		warnings.push(
 			placelessComments === 1
-				? "1 Trakt season or list comment was left out: Talk has no place for it."
-				: `${placelessComments} Trakt season or list comments were left out: Talk has no place for them.`,
+				? "1 Trakt comment was skipped. Only episode comments are imported."
+				: `${placelessComments} Trakt comments were skipped. Only episode comments are imported.`,
 		)
 	if (entries.some((entry) => /^(user-|network-|notes-|hidden-|deleted)/i.test(entry.name)))
 		warnings.push(

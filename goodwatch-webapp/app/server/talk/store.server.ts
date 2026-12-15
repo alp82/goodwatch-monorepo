@@ -22,7 +22,7 @@ import {
 	parseAudience,
 	parseTarget,
 	postTarget,
-	replyAllowed,
+	listCommentAllowed,
 	reviewTarget,
 	sameText,
 	ulid,
@@ -95,12 +95,12 @@ export const guestPlaceOf = (row: {
 			? { mediaType: row.media_type, tmdbId: row.tmdb_id }
 			: null
 
-/** Where a comment goes: a title, one of a show's episodes, or a share list. */
+/** Titles only take reviews and replies. Standalone comments belong to episodes or lists. */
 export type Place =
 	| {
-			mediaType: MediaType
+			mediaType: "show"
 			tmdbId: number
-			episode?: { tmdbId: number; season: number; number: number } | null
+			episode: { tmdbId: number; season: number; number: number }
 	  }
 	| { listId: string }
 
@@ -120,9 +120,6 @@ export type ImportedItem = { mediaType: MediaType; tmdbId: number } | { post: st
 
 /** Review states that are out in Talk, which imports and their Undo never change. */
 const PUBLISHED = new Set(["live", "held", "hidden"])
-
-// Honor previously saved restrictions so removing the control never exposes hidden replies.
-export const REPLIES_KEY = "talk_replies"
 
 /** How long past its hold a shouting post waits before the minute job assumes its timer was lost. */
 const LOST_TIMER_MS = 60_000
@@ -342,7 +339,7 @@ export function createTalkStore(deps: TalkDeps) {
 		if (await deps.blockedEitherWay(me, list.user_id)) missing()
 		if (!writing) return list
 		const audience = parseAudience(list.comments)
-		if (!replyAllowed(audience, await repo.follows(list.user_id, me), list.user_id === me))
+		if (!listCommentAllowed(audience, await repo.follows(list.user_id, me), list.user_id === me))
 			fail(
 				403,
 				audience === "off"
@@ -352,13 +349,9 @@ export function createTalkStore(deps: TalkDeps) {
 		return list
 	}
 
-	async function titleOf(place: Place) {
+	async function titleOf(place: GuestPlace) {
 		if ("listId" in place) return (await repo.getList(place.listId))?.title ?? "a share list"
 		return (await repo.titleName(place.mediaType, place.tmdbId)) ?? "this title"
-	}
-
-	async function replyAudience(author: string) {
-		return parseAudience(await repo.setting(author, REPLIES_KEY))
 	}
 
 	/**
@@ -432,15 +425,7 @@ export function createTalkStore(deps: TalkDeps) {
 			let title: string
 			if (input.parent) {
 				const parent = await liveTarget(me.id, input.parent)
-				if (parent.on === "reply") fail(400, "Reply to the comment instead.")
-				if (
-					!replyAllowed(
-						await replyAudience(parent.author),
-						await repo.follows(parent.author, me.id),
-						parent.author === me.id,
-					)
-				)
-					fail(403, "Replies are closed on this post.")
+				if (parent.on === "reply") fail(400, "Reply to the original post instead.")
 				const scope = parent.scope
 				// A reply on a share list is a comment there too: the maker's Who can comment applies.
 				if ("listId" in scope) await openList(me.id, scope.listId, true)
@@ -461,7 +446,8 @@ export function createTalkStore(deps: TalkDeps) {
 						: await titleOf({ mediaType: scope.mediaType, tmdbId: scope.tmdbId })
 			} else {
 				const place = input.place
-				if (!place) fail(400, "Invalid request")
+				if (!place || (!("listId" in place) && (place.mediaType !== "show" || !place.episode)))
+					fail(400, "Invalid discussion")
 				if ("listId" in place) await openList(me.id, place.listId, true)
 				row = blankRow(me.id, deps.now(), input.source)
 				if ("listId" in place) row.list_id = place.listId
@@ -469,9 +455,9 @@ export function createTalkStore(deps: TalkDeps) {
 					Object.assign(row, {
 						media_type: place.mediaType,
 						tmdb_id: place.tmdbId,
-						episode_tmdb_id: place.episode?.tmdbId ?? null,
-						season_number: place.episode?.season ?? null,
-						episode_number: place.episode?.number ?? null,
+						episode_tmdb_id: place.episode.tmdbId,
+						season_number: place.episode.season,
+						episode_number: place.episode.number,
 					})
 				title = await titleOf(place)
 			}
@@ -967,13 +953,13 @@ export function createTalkStore(deps: TalkDeps) {
 		},
 
 		/**
-		 * A comment an import found (TV Time, Trakt): a pending post on its episode or title, with its source and
+		 * A comment an import found (TV Time, Trakt): a pending post on its episode, with its source and
 		 * original date. Words already brought to the same place by the same source are kept, not doubled.
 		 */
 		async importComment(
 			userId: string,
 			input: {
-				place: Extract<Place, { mediaType: MediaType }>
+				place: Extract<Place, { mediaType: "show" }>
 				text: string
 				source: string
 				writtenAt: number | null
@@ -981,15 +967,15 @@ export function createTalkStore(deps: TalkDeps) {
 			},
 		): Promise<{ id: string } | { kept: true }> {
 			const text = input.text.trim()
-			if (!text) return { kept: true }
+			if (!text || input.place.mediaType !== "show" || !input.place.episode) return { kept: true }
 			const now = deps.now()
 			const row: PostRow = {
 				...blankRow(userId, now, input.source),
 				media_type: input.place.mediaType,
 				tmdb_id: input.place.tmdbId,
-				episode_tmdb_id: input.place.episode?.tmdbId ?? null,
-				season_number: input.place.episode?.season ?? null,
-				episode_number: input.place.episode?.number ?? null,
+				episode_tmdb_id: input.place.episode.tmdbId,
+				season_number: input.place.episode.season,
+				episode_number: input.place.episode.number,
 				written_at: input.writtenAt,
 				body: text,
 				spoiler: input.spoiler ? "author" : "none",

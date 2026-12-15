@@ -452,8 +452,8 @@ export function parseTvTime(
 				id(row.seriesid) ??
 				id(row.sid) ??
 				(entity === "series" || entity === "show" ? id(row.entityid) : null)
-			if (!episodeTvdbId && !showTvdbId) continue
-			const identity = `${episodeTvdbId ? `episode:${episodeTvdbId}` : `show:${showTvdbId}`}:${text.toLowerCase().replace(/\s+/g, " ")}`
+			if (!episodeTvdbId) continue
+			const identity = `episode:${episodeTvdbId}:${text.toLowerCase().replace(/\s+/g, " ")}`
 			const spoiler = yes(row.isspoiler) || yes(row.spoiler)
 			// Both files can hold the same comment: it comes in once, a spoiler if either file says so.
 			const seen = commentSeen.get(identity)
@@ -476,14 +476,10 @@ export function parseTvTime(
 				tmdbId: null,
 				imdbId: null,
 				showTvdbId,
-				...(episodeTvdbId
-					? {
-							episodeTvdbId,
-							season: coordinate(row.seasonnumber ?? row.sno),
-							episode: id(row.episodenumber ?? row.epno),
-							episodeNumbering: "unknown" as const,
-						}
-					: {}),
+				episodeTvdbId,
+				season: coordinate(row.seasonnumber ?? row.sno),
+				episode: id(row.episodenumber ?? row.epno),
+				episodeNumbering: "unknown" as const,
 				// Kept whole up to what Crate holds (text-fit.ts); Talk keeps anything over 1,000 characters private.
 				comment: fitImportedText(text),
 				addedAt: date(written).watchedAt ?? null,

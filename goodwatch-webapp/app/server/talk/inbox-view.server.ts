@@ -1,6 +1,5 @@
 // The live reads behind Talk's Inbox lines (inbox.server.ts): posts, reviews, titles and lists as one reader may see them.
-import { type MediaType, parseAudience } from "~/domain/talk"
-import { followingIds } from "~/server/community/follow.server"
+import { type MediaType } from "~/domain/talk"
 import { hiddenFrom } from "~/server/community/block.server"
 import { getProfileByUserId } from "~/server/share-lists/view.server"
 import { shareListPath } from "~/ui/share-card/links"
@@ -8,7 +7,6 @@ import { query } from "~/utils/crate"
 import { titlePath } from "~/utils/helpers"
 import { type ViewDeps, type ViewPost, viewTalkObjects } from "./inbox.server"
 import { type PostRow, repo } from "./repo.server"
-import { REPLIES_KEY } from "./store.server"
 import { hasWatched } from "./stream.server"
 
 const asView = (row: PostRow): ViewPost => ({
@@ -74,8 +72,6 @@ export const liveViewDeps: ViewDeps = {
 			: null
 	},
 	watched: (viewer, place) => hasWatched(viewer, place),
-	replyAudience: async (viewer) => parseAudience(await repo.setting(viewer, REPLIES_KEY)),
-	following: (viewer) => followingIds(viewer),
 }
 
 export const viewTalkLines = (viewer: string, keys: readonly string[]) =>

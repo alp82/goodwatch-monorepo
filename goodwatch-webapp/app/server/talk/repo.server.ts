@@ -392,15 +392,6 @@ export const repo = {
 		return row?.value ?? null
 	},
 
-	async settings(userIds: string[], key: string) {
-		if (!userIds.length) return new Map<string, string>()
-		const rows = await query<{ user_id: string; value: string }>(
-			"SELECT user_id, value FROM doc.user_setting WHERE user_id = ANY(?) AND key = ? LIMIT 100000",
-			args([userIds, key]),
-		)
-		return new Map(rows.map((row) => [row.user_id, row.value]))
-	},
-
 	async setSetting(userId: string, key: string, value: string | null) {
 		await execute(
 			value === null
@@ -531,24 +522,16 @@ export const repo = {
 	/** The member's imported comments still waiting for Publish or Keep private (Q96). */
 	async pendingPosts(userId: string) {
 		return query<PostRow>(
-			`SELECT ${POST_COLUMNS} FROM doc.talk_post WHERE user_id = ? AND state = 'pending' AND deleted_at IS NULL LIMIT 5000`,
+			`SELECT ${POST_COLUMNS} FROM doc.talk_post WHERE user_id = ? AND episode_tmdb_id IS NOT NULL AND state = 'pending' AND deleted_at IS NULL LIMIT 5000`,
 			[userId],
 		)
 	},
 
 	/** Whether an import already brought these words to this place, deleted or not: a second import doesn't double them. */
 	async importedPostExists(row: PostRow) {
-		const episode = row.episode_tmdb_id == null ? "IS NULL" : "= ?"
 		const rows = await query<{ n: number }>(
-			`SELECT count(*) AS n FROM doc.talk_post WHERE user_id = ? AND source = ? AND media_type = ? AND tmdb_id = ? AND episode_tmdb_id ${episode} AND parent IS NULL AND body = ?`,
-			args([
-				row.user_id,
-				row.source,
-				row.media_type,
-				row.tmdb_id,
-				...(row.episode_tmdb_id == null ? [] : [row.episode_tmdb_id]),
-				row.body,
-			]),
+			`SELECT count(*) AS n FROM doc.talk_post WHERE user_id = ? AND source = ? AND media_type = ? AND tmdb_id = ? AND episode_tmdb_id = ? AND parent IS NULL AND body = ?`,
+			args([row.user_id, row.source, row.media_type, row.tmdb_id, row.episode_tmdb_id, row.body]),
 		)
 		return Number(rows[0]?.n ?? 0) > 0
 	},

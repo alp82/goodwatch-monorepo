@@ -75,7 +75,7 @@ const zipUpload = {
 	invalidFileMessage: "Choose the ZIP file you downloaded from Letterboxd or Trakt.",
 	oversizeHint: "Choose a smaller export ZIP file.",
 	notes:
-		"GoodWatch reads ratings, watches, your watchlist, favorites, reviews, and Trakt comments when present. Reviews and comments stay private until you publish them. Maximum ZIP size: 20 MB.",
+		"GoodWatch reads ratings, watches, your watchlist, favorites, reviews, and Trakt episode comments when present. Reviews and comments stay private until you publish them. Maximum ZIP size: 20 MB.",
 }
 const csvUpload = {
 	...uploadDefaults,
@@ -102,7 +102,7 @@ export const IMPORT_SOURCE_UPLOAD = {
 			"If your ZIP asks for a password, open it on your computer with that password. Put the CSV files from inside it in a new ZIP without a password and upload that, or upload tracking-prod-records-v2.csv by itself.",
 		],
 		notes:
-			"GoodWatch imports episode and movie watches and ratings, Watching and Dropped show statuses, and For later as Want to See. Episode and show comments stay private until you publish them. Movies with one verified title and release date or year match are matched automatically. Uncertain matches stay out of the import. Maximum size: 20 MB.",
+			"GoodWatch imports episode and movie watches and ratings, Watching and Dropped show statuses, and For later as Want to See. Episode comments stay private until you publish them. Movies with one verified title and release date or year match are matched automatically. Uncertain matches stay out of the import. Maximum size: 20 MB.",
 	},
 	letterboxd: {
 		...zipUpload,

@@ -74,7 +74,6 @@ export const PRODUCT_EVENTS = [
 	"talk reported",
 	"talk hidden for me",
 	"talk sort changed",
-	"talk replies setting changed",
 	"talk gate shown",
 ] as const
 export type ProductEvent = (typeof PRODUCT_EVENTS)[number]
