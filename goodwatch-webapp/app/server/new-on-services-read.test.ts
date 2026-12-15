@@ -5,9 +5,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "./title-filter/test-alias.ts"
 
-const { readArrivalStays, readArrivals } = await import(
-	"./new-on-services-read.server.ts"
-)
+const { readArrivalStays, readArrivals } = await import("./new-on-services-read.server.ts")
 const { titleKey } = await import("../utils/title-key.ts")
 
 const DAY = 86_400_000
@@ -21,15 +19,11 @@ interface Statement {
 }
 
 /** Answers the candidate statement with `candidates` and each stays statement with the stays of its titles. */
-function fakeCrate(
-	candidates: [string, number][],
-	stays: Record<string, unknown[][]>,
-) {
+function fakeCrate(candidates: [string, number][], stays: Record<string, unknown[][]>) {
 	const statements: Statement[] = []
 	const run = async (sql: string, params: (string | number)[]) => {
 		statements.push({ sql, params })
-		if (sql.includes("SELECT DISTINCT media_type, media_tmdb_id"))
-			return { rows: candidates }
+		if (sql.includes("SELECT DISTINCT media_type, media_tmdb_id")) return { rows: candidates }
 		const type = params.find((p) => p === "movie" || p === "show") as string
 		const ids = new Set(params.slice(params.indexOf(type) + 1))
 		return {
@@ -41,10 +35,7 @@ function fakeCrate(
 
 test("candidates are live open stays first seen in the window on the page's services; backfill never is one", async () => {
 	const { run, statements } = fakeCrate([], {})
-	await readArrivalStays(
-		{ country: "US", services: [8], since: ago(13) },
-		run,
-	)
+	await readArrivalStays({ country: "US", services: [8], since: ago(13) }, run)
 	assert.equal(statements.length, 1)
 	const [{ sql, params }] = statements
 	assert.match(sql, /appeared_source <> 'backfill'/)
@@ -70,10 +61,7 @@ test("the stays of the candidates are read per kind, with stays that closed sinc
 			],
 		},
 	)
-	const stays = await readArrivalStays(
-		{ country: "US", services: [8], since: ago(13) },
-		run,
-	)
+	const stays = await readArrivalStays({ country: "US", services: [8], since: ago(13) }, run)
 	assert.equal(statements.length, 3)
 	for (const { sql, params } of statements.slice(1)) {
 		assert.match(sql, /dropped_on IS NULL OR dropped_on >= \?/)
@@ -139,7 +127,27 @@ test("a page's arrivals: the window from the launch, backfill as old catalog, ne
 		},
 		run,
 	)
-	assert.deepEqual(arrivals, [
-		{ key: titleKey("movie", 10), service: 8, at: ago(1), exact: true },
-	])
+	assert.deepEqual(arrivals, [{ key: titleKey("movie", 10), service: 8, at: ago(1), exact: true }])
+})
+
+test("A cold service read limits concurrent batches without losing late candidates", async () => {
+	const candidates = Array.from({ length: 9001 }, (_, i) => ["movie", i + 1])
+	let active = 0,
+		peak = 0
+	const stays = await readArrivalStays(
+		{ country: "US", services: [8], since: ago(13) },
+		async (sql, params) => {
+			if (sql.includes("SELECT DISTINCT")) return { rows: candidates }
+			peak = Math.max(peak, ++active)
+			await new Promise((resolve) => setImmediate(resolve))
+			active--
+			return {
+				rows: params
+					.slice(params.indexOf("movie") + 1)
+					.map((id) => [id, 8, "title", "exact", ago(1), null, ago(1)]),
+			}
+		},
+	)
+	assert.equal(stays.length, 9001)
+	assert.ok(peak <= 4, "concurrent reads: " + peak)
 })

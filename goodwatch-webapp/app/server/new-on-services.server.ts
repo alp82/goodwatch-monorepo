@@ -40,7 +40,11 @@ import {
 	offersOf,
 	weekTitlesOf,
 } from "~/server/new-on-services-page.server"
-import { readArrivalStays, readArrivals } from "~/server/new-on-services-read.server"
+import {
+	arrivalBatches,
+	readArrivalStays,
+	readArrivals,
+} from "~/server/new-on-services-read.server"
 import {
 	MAX_KEYS,
 	getCardServices,
@@ -93,10 +97,12 @@ async function titlesFor(lists: readonly Arrival[][]): Promise<ArrivalTitle[][]>
 	if (!keys.length) return lists.map(() => [])
 	const chunks: number[][] = []
 	for (let i = 0; i < keys.length; i += MAX_KEYS) chunks.push(keys.slice(i, i + MAX_KEYS))
-	const [displays, adult] = await Promise.all([
-		Promise.all(chunks.map((chunk) => getDisplayFields(chunk))),
-		adultKeys(keys),
-	])
+	const displays = await arrivalBatches(chunks, (chunk) => getDisplayFields(chunk))
+	const adultBatches: number[][] = []
+	for (let i = 0; i < keys.length; i += 1000) adultBatches.push(keys.slice(i, i + 1000))
+	const adult = new Set(
+		(await arrivalBatches(adultBatches, adultKeys)).flatMap((group) => [...group]),
+	)
 	return arrivalTitlesOf(lists, new Map(displays.flatMap((map) => [...map])), adult)
 }
 

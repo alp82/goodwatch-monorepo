@@ -16,22 +16,27 @@ const DAY_MS = 86_400_000
 const SUBSCRIPTION_TYPES = ["flatrate", "free", "ads"] as const
 const BATCH = 1_000
 
-/** A statement sent to Crate, answered with rows as arrays: `execute` of utils/crate. */
-export type Run = (
-	sql: string,
-	params: (string | number)[],
-) => Promise<{ rows?: unknown[][] }>
+/** Keep cold history and display reads bounded without truncating the website ranking. */
+export async function arrivalBatches<T, R>(
+	items: readonly T[],
+	read: (item: T) => Promise<R>,
+): Promise<R[]> {
+	const results: R[] = []
+	const concurrency = 4
+	for (let i = 0; i < items.length; i += concurrency) {
+		results.push(...(await Promise.all(items.slice(i, i + concurrency).map(read))))
+	}
+	return results
+}
 
-const marks = (count: number) =>
-	Array.from({ length: count }, () => "?").join(", ")
+/** A statement sent to Crate, answered with rows as arrays: `execute` of utils/crate. */
+export type Run = (sql: string, params: (string | number)[]) => Promise<{ rows?: unknown[][] }>
+
+const marks = (count: number) => Array.from({ length: count }, () => "?").join(", ")
 
 /** The stays of the titles first seen on the services in the country since `since` (a UTC day). */
 export async function readArrivalStays(
-	{
-		country,
-		services,
-		since,
-	}: { country: string; services: readonly number[]; since: number },
+	{ country, services, since }: { country: string; services: readonly number[]; since: number },
 	run: Run,
 ): Promise<HistoryStay[]> {
 	const ids = serviceIdsOf(services)
@@ -49,14 +54,14 @@ export async function readArrivalStays(
 		)
 	).rows ?? []) as [string, number][]
 
-	const reads: Promise<HistoryStay[]>[] = []
+	const reads: (() => Promise<HistoryStay[]>)[] = []
 	for (const type of ["movie", "show"] as const) {
 		const titles = candidates
 			.filter(([mediaType]) => (mediaType === "show") === (type === "show"))
 			.map(([, id]) => id)
 		for (let i = 0; i < titles.length; i += BATCH) {
 			const batch = titles.slice(i, i + BATCH)
-			reads.push(
+			reads.push(() =>
 				run(
 					`SELECT media_tmdb_id, streaming_service_id, appeared_source, appeared_precision, (${LANDED_DAY}), dropped_on, created_at
 					 FROM availability_history
@@ -65,31 +70,21 @@ export async function readArrivalStays(
 					[...scope, since - DAY_MS, type, ...batch],
 				).then(({ rows }) =>
 					(
-						(rows ?? []) as [
-							number,
-							number,
-							string,
-							string,
-							number,
-							number | null,
-							number | null,
-						][]
-					).map(
-						([id, service, source, precision, landedOn, droppedOn, createdAt]) => ({
-							key: titleKey(type, id),
-							service,
-							landedOn: Number(landedOn),
-							exact: precision === "exact",
-							backfill: source === "backfill",
-							droppedOn: droppedOn === null ? null : Number(droppedOn),
-							createdAt: Number(createdAt ?? 0),
-						}),
-					),
+						(rows ?? []) as [number, number, string, string, number, number | null, number | null][]
+					).map(([id, service, source, precision, landedOn, droppedOn, createdAt]) => ({
+						key: titleKey(type, id),
+						service,
+						landedOn: Number(landedOn),
+						exact: precision === "exact",
+						backfill: source === "backfill",
+						droppedOn: droppedOn === null ? null : Number(droppedOn),
+						createdAt: Number(createdAt ?? 0),
+					})),
 				),
 			)
 		}
 	}
-	return (await Promise.all(reads)).flat()
+	return (await arrivalBatches(reads, (read) => read())).flat()
 }
 
 /** The titles that arrived on the services in the country within the window, newest first. */
