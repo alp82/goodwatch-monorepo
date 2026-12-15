@@ -4,12 +4,13 @@
 // first paint read the cached preview from the loader; members get their own stream from /api/talk after paint.
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useLocation } from "@remix-run/react"
-import { type ReactNode, useEffect, useRef, useState } from "react"
+import { type ReactNode, Suspense, lazy, useEffect, useRef, useState } from "react"
 import type { Sort } from "~/domain/talk"
 import type { TalkPreview } from "~/server/talk/stream.server"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { useUser } from "~/utils/auth"
+import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import { HiddenLine, type HiddenHow } from "./Report"
 import { StaticPills, TalkCard } from "./TalkCard"
 import { firstView, readsStream } from "./stream-view"
@@ -395,6 +396,8 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 	)
 }
 
+const SeasonPicker = lazy(reloadOnStaleChunk(() => import("./SeasonPicker")))
+
 function ScopeRow({
 	stream,
 	episode,
@@ -421,21 +424,12 @@ function ScopeRow({
 				>
 					The show
 				</button>
-				{stream.seasons.length > 1 && (
-					<label className="flex items-center gap-2 text-sm text-gray-400">
-						<span className="sr-only">Season</span>
-						<select
-							value={stream.season ?? undefined}
-							onChange={(e) => onSeason(Number(e.target.value))}
-							className="h-10 cursor-pointer rounded-lg bg-white/[0.05] px-2 text-sm font-semibold text-gray-200 ring-1 ring-white/10"
-						>
-							{stream.seasons.map((s) => (
-								<option key={s} value={s}>
-									Season {s}
-								</option>
-							))}
-						</select>
-					</label>
+				{stream.seasons.length > 1 && stream.season !== null && (
+					<Suspense
+						fallback={<span aria-hidden className="h-10 w-32 rounded-lg bg-white/[0.05]" />}
+					>
+						<SeasonPicker seasons={stream.seasons} season={stream.season} onSeason={onSeason} />
+					</Suspense>
 				)}
 			</div>
 			<fieldset className="-mx-4 min-w-0 overflow-x-auto px-4 [scrollbar-width:none]">
