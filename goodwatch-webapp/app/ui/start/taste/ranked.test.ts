@@ -96,7 +96,7 @@ test("a loved title's recommendations that share the most traits go first, and l
 	assert.deepEqual(ranked[0].shared, ["dark", "witty"])
 })
 
-test("one on show only gives way to one that is clearly closer to the taste", () => {
+test("one extra shared trait beats a previous place in the row", () => {
 	const before = rank(
 		NO_RECOMMENDATIONS,
 		2,
@@ -106,9 +106,9 @@ test("one on show only gives way to one that is clearly closer to the taste", ()
 		none,
 	)
 	assert.deepEqual(ids(before), [10, 11])
-	// 12 shares one trait: no more than standing in the row counts for, so the row stays as it is.
+	// A single trait is enough to displace an unrelated suggestion.
 	const one: Record<string, string[]> = { [ref(12)]: ["dark"] }
-	const calm = rank(
+	const closer = rank(
 		before,
 		2,
 		[ref(1)],
@@ -116,7 +116,7 @@ test("one on show only gives way to one that is clearly closer to the taste", ()
 		NOTHING,
 		(r) => one[r] ?? [],
 	)
-	assert.equal(calm, before)
+	assert.deepEqual(ids(closer), [12, 10])
 	// 13 shares two: it takes a place, and leads.
 	const two: Record<string, string[]> = { [ref(13)]: ["dark", "witty"] }
 	const moved = rank(
@@ -170,4 +170,42 @@ test("nothing changed: the same row comes back, itself", () => {
 	const all = lists({ 1: [10, 11, 12] })
 	const before = rank(NO_RECOMMENDATIONS, 3, [ref(1)], all, NOTHING, none)
 	assert.equal(rank(before, 3, [ref(1)], all, NOTHING, none), before)
+})
+
+test("swapping the third favorite changes the first three even with identical taste traits", () => {
+	const common = Array.from({ length: 16 }, (_, i) => 10 + i)
+	const all = lists({
+		1: common,
+		2: common,
+		3: [10, 30, ...common.slice(1)],
+		4: [10, 40, ...common.slice(1)],
+	})
+	const shared = (r: TitleRef) => (r === ref(30) || r === ref(40) ? [] : ["funny"])
+	const before = rank([], 16, [ref(1), ref(2)], all, NOTHING, shared)
+	for (const id of [3, 4]) {
+		const loved = [ref(1), ref(2), ref(id)]
+		const after = rank(before, 16, loved, all, NOTHING, shared)
+		assert.deepEqual(ids(after).slice(0, 3), [...ids(before).slice(0, 2), id * 10])
+		assert.equal(after[2].from, ref(id))
+		assert.equal(new Set(ids(after)).size, 16)
+		assert.equal(rank(after, 16, loved, all, NOTHING, shared), after)
+	}
+})
+
+test("prefer a distinctive close match with more shared traits and respect exclusions", () => {
+	const all = lists({ 1: [10, 11, 12], 2: [10, 20, 21, 22, 23, 24] })
+	const shared = (r: TitleRef) => (r === ref(23) ? [] : ["funny"])
+	const ranked = rank([], 2, [ref(1), ref(2)], all, new Set([ref(20), ref(21)]), shared, (r) =>
+		r === ref(1) || r === ref(22) ? 5 : undefined,
+	)
+	assert.deepEqual(ids(ranked), [10, 24])
+})
+
+test("no forced change for overlapping top matches, missing reads, or a distant unique result", () => {
+	const common = [10, 11, 12, 13, 14, 15, 16, 17]
+	const all = lists({ 1: common, 2: [...common, 18], 3: [20] })
+	const before = rank([], 3, [ref(1)], all, NOTHING, none)
+	assert.deepEqual(ids(rank(before, 3, [ref(1), ref(2)], all, NOTHING, none)), ids(before))
+	assert.deepEqual(ids(rank(before, 3, [ref(1), ref(2), ref(4)], all, NOTHING, none)), ids(before))
+	assert.deepEqual(ids(rank(before, 0, [ref(1), ref(3)], all, NOTHING, none)), [])
 })

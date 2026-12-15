@@ -1,9 +1,8 @@
 // Which recommendations stand in the row, in what order. Pure.
 //
 // Every loved title brings its own recommendations, read one loved title at a time (two unrelated loved titles
-// blended bring neither's), and they take turns for the places. Of a loved title's recommendations the ones that have
-// the most of the taste's traits themselves go first, and the row stands in that order, the most shared first. With
-// every loved title the row is ranked again: a recommendation that stays moves to its new place.
+// blended bring neither's), and they take turns for the places. The newest favorite can bring one distinctive
+// match into the first three, even when the visitor's broad taste traits haven't changed.
 import { type RollTitle, type TitleRef, titleRef } from "../../../domain/start-roll/roll.ts"
 
 /** A recommendation: the title, the loved title that brought it, and the taste's traits it has itself. */
@@ -24,18 +23,30 @@ const same = (a: Ranked, b: Ranked) =>
 /** A place in the row before, for a title that was not in it. */
 const NOT_SHOWN = 99
 
+// Only consider the closest eight in the original list. Filtering out blocked titles mustn't make a distant
+// match count as close. Three cards fit even in the narrowest desktop tray.
+const CLOSE_MATCHES = 8
+const FIRST_VISIBLE = 3
+
+type Candidate = Recommendation & { ref: TitleRef; order: number }
+
+/** Give the latest favorite's best exclusive match its first turn, so it survives even a short row. */
+function leadWithDistinctiveMatch(queues: Candidate[][]): Candidate | undefined {
+	const [latest, ...earlier] = queues
+	if (!latest.length || !earlier.some((queue) => queue.length)) return
+	const known = new Set(earlier.flatMap((queue) => queue.map((candidate) => candidate.ref)))
+	const index = latest.findIndex(
+		(candidate) => candidate.order < CLOSE_MATCHES && !known.has(candidate.ref),
+	)
+	if (index < 0) return
+	const [match] = latest.splice(index, 1)
+	latest.unshift(match)
+	return match
+}
+
 /**
- * The recommendations after a tap, a read, a roll (`blocked`: what the results show now) or a new `count`.
- * - Nothing loved: none.
- * - Loved, but none of their recommendations read yet: what is on show stays (the row is never emptied between two
- *   taps).
- * - Else the loved titles take turns, the newest first, each giving its next best recommendation: the one that shares
- *   the most traits, where one already on show counts as sharing one more (so the row stays calm: a recommendation
- *   only gives way to one that is clearly closer to the taste), then its list's own order. Never a title of the
- *   results, a loved title or a movie in one of their series, never one twice.
- * - The row's order: the most shared traits first, then what stood further left before, then the closer one in its
- *   loved title's list (of two equally close, the newer loved title's first: the order they were chosen in).
- * Returns `prev` itself when nothing changed.
+ * Keep the row while reads are pending. Once ready, take turns newest first, ranking by shared traits.
+ * Previous places only break ties. Keep the two leaders when promoting a distinctive match in a full tray.
  */
 export function rank(
 	prev: Ranked,
@@ -67,13 +78,14 @@ export function rank(
 			})
 			.sort(
 				(a, b) =>
-					b.shared.length + Number(was.has(b.ref)) - (a.shared.length + Number(was.has(a.ref))) ||
+					b.shared.length - a.shared.length ||
 					Number(was.has(b.ref)) - Number(was.has(a.ref)) ||
 					a.order - b.order,
 			),
 	)
+	const distinctive = active.length === loved.length ? leadWithDistinctiveMatch(queues) : undefined
 	const taken = new Set<TitleRef>()
-	const chosen: (Recommendation & { ref: TitleRef; order: number })[] = []
+	const chosen: Candidate[] = []
 	for (let more = true; more && chosen.length < count;) {
 		more = false
 		for (const queue of queues) {
@@ -92,5 +104,12 @@ export function rank(
 			(was.get(a.ref) ?? NOT_SHOWN) - (was.get(b.ref) ?? NOT_SHOWN) ||
 			a.order - b.order,
 	)
+	if (distinctive) {
+		const position = chosen.indexOf(distinctive)
+		if (position >= FIRST_VISIBLE) {
+			chosen.splice(position, 1)
+			chosen.splice(FIRST_VISIBLE - 1, 0, distinctive)
+		}
+	}
 	return done(chosen.map(({ title, from, shared }) => ({ title, from, shared })))
 }
