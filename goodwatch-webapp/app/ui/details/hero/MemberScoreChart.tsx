@@ -7,6 +7,12 @@ export const MIN_CHART_VOTES = 10
 
 type Bins = TitleFollows["bins"]
 
+// The two darkest reds need a lighter tint against the dark chart background.
+export function scoreBarColor(score: Score) {
+	const color = getVibeColorValue(score)
+	return score <= 2 ? `color-mix(in srgb, ${color} 70%, white)` : color
+}
+
 export function MemberScoreChart({ bins, dialog = false }: { bins: Bins; dialog?: boolean }) {
 	const peak = Math.max(...bins.map((b) => b.count))
 	const height = dialog ? 32 : 12
@@ -29,7 +35,7 @@ export function MemberScoreChart({ bins, dialog = false }: { bins: Bins; dialog?
 						style={{
 							width: dialog ? 10 : 3,
 							height: count ? Math.max(2, Math.round((count * height) / peak)) : 1,
-							backgroundColor: count ? getVibeColorValue(score as Score) : undefined,
+							backgroundColor: count ? scoreBarColor(score as Score) : undefined,
 						}}
 					/>
 					{dialog && (

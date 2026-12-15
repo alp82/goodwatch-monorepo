@@ -6,8 +6,8 @@ import type { TitlePerson } from "~/server/community/title-follows.server"
 import type { Score } from "~/server/scores.server"
 import { FollowButton } from "~/ui/community/FollowButton"
 import { Face } from "~/ui/talk/TalkCard"
-import { getVibeColorValue, selectedScoreStyle } from "~/utils/ratings"
-import { MemberScoreChart, MIN_CHART_VOTES } from "./MemberScoreChart"
+import { selectedScoreStyle } from "~/utils/ratings"
+import { MemberScoreChart, MIN_CHART_VOTES, scoreBarColor } from "./MemberScoreChart"
 
 const groups = [
 	["following", "People you follow"],
@@ -91,7 +91,7 @@ export function MemberScoreDialog({ data, title, guest, position, close, toTalk,
 													<span
 														className="block h-full rounded-full"
 														style={{
-															backgroundColor: getVibeColorValue(p.score as Score),
+															backgroundColor: scoreBarColor(p.score as Score),
 															width: p.score * 10 + "%",
 														}}
 													/>
