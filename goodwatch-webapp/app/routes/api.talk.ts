@@ -111,7 +111,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 		// Posts the reader hid in this visit, still listed so their "Hidden for you · Undo" line stays where they were.
 		keep: (params.get("keep") ?? "").split(",").filter(Boolean).slice(0, 50),
 	}
-	// Guests read show pages' streams too (the episode chips): one shared entry per request shape, read for a minute.
+	// Guests share one entry per request shape for a minute.
 	const guest = readerId ? null : guestStreamParams(asked)
 	const stream = guest
 		? ((await cached({

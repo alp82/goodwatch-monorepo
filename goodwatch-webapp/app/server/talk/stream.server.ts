@@ -5,6 +5,7 @@ import {
 	type MediaType,
 	PAGE_SIZE,
 	PREVIEW_SIZE,
+	SHOW_TALK_EPISODE_PICKER,
 	type Sort,
 	firstReviewChips,
 	parseAudience,
@@ -300,7 +301,7 @@ export async function memberStream(input: {
 	const own = mine && !mine.deleted_at && mine.review ? mine : null
 	const pending = readerId && !("listId" in place) ? await pendingImports(readerId, place, own) : []
 	const chips =
-		!("listId" in place) && place.mediaType === "show"
+		SHOW_TALK_EPISODE_PICKER && !("listId" in place) && place.mediaType === "show"
 			? await episodeChips(place.tmdbId, input.season ?? null, place.episodeTmdbId ?? null, reader)
 			: { seasons: [], season: null, episodes: [] }
 	return {

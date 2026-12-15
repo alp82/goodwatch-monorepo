@@ -11,6 +11,9 @@ export type ReviewState = "pending" | "private" | "live" | "held" | "hidden"
 export type Sort = "best" | "newest" | "following"
 export type Audience = "everyone" | "following" | "off"
 
+// Keep Talk on the show as a whole while the season and episode picker is off.
+export const SHOW_TALK_EPISODE_PICKER = false
+
 // ---------- Lengths and limits (spec, Defaults and Spam limits) ----------
 
 export const MIN_WORDS = 5

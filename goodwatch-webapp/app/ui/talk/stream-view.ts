@@ -14,7 +14,7 @@ export function readsStream(reader: {
 	episode: boolean
 	sort: Sort
 	list: boolean
-	/** Shows: the episode chips come with the stream. */
+	/** Show pages load the full stream, including spoiler covers omitted from the preview. */
 	show: boolean
 	preview: unknown
 }) {

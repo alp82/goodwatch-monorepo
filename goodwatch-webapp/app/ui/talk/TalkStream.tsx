@@ -5,7 +5,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useLocation } from "@remix-run/react"
 import { type ReactNode, Suspense, lazy, useEffect, useRef, useState } from "react"
-import type { Sort } from "~/domain/talk"
+import { SHOW_TALK_EPISODE_PICKER, type Sort } from "~/domain/talk"
 import type { TalkPreview } from "~/server/talk/stream.server"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { captureProductEvent } from "~/telemetry/product-analytics"
@@ -131,7 +131,7 @@ export function TalkStream({
 	const member = useQuery({
 		queryKey: key,
 		queryFn: () => fetchStream(url),
-		// Guests read the preview, except on shows (the episode chips), share lists, and a page whose preview was late.
+		// Guests on shows still need the full stream for spoiler covers omitted from the preview.
 		enabled:
 			near &&
 			readsStream({
@@ -204,12 +204,12 @@ export function TalkStream({
 		if (card) setThreads((t) => ({ ...t, [target]: card.replies }))
 	}
 
-	const isShow = !("listId" in place) && place.mediaType === "show"
+	const showPicker = SHOW_TALK_EPISODE_PICKER && isShowPlace(place)
 	const remaining = nextOffset !== null ? total - cards.length : 0
 
 	return (
 		<div ref={slot} className="flex flex-col gap-5">
-			{isShow && chips && (
+			{showPicker && chips && (
 				<ScopeRow
 					stream={chips}
 					episode={episode}

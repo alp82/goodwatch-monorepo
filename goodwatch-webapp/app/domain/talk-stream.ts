@@ -446,9 +446,8 @@ export interface GuestStreamRequest {
 }
 
 /**
- * The shared cache entry a guest's request reads (show pages fetch the stream for their episode chips, crawlers that
- * run scripts included), or null for a request outside the pages' own shapes, which is read fresh. `keep` is a
- * member's own hides and never part of it.
+ * The shared cache entry a guest's request reads, or null for a request outside the pages' own shapes.
+ * A member's own hides (`keep`) never enter the shared cache.
  */
 export function guestStreamParams(request: GuestStreamRequest) {
 	if (request.offset % PREVIEW_SIZE !== 0 || request.offset > 1000) return null

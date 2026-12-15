@@ -359,8 +359,8 @@ From the prototype's One conversation (`variants.tsx:310-464`), with the owner's
     before comments, then newest.
   - Newest: `published_at` for reviews, `created_at` for comments.
   - Following: only authors you follow (`followingIds(me)`, `server/community/follow.server.ts:112`).
-- On shows, a scope row: **The show** and the season's episodes as chips with a dot where there is talk (prototype
-  `variants.tsx:418-438`). An episode chip opens that episode's discussion with its gate.
+- Talk on shows opens the discussion for the whole show. The season and episode picker is temporarily off
+  (`SHOW_TALK_EPISODE_PICKER`). Existing episode discussions stay separate.
 - Five posts, then "Show {N} more" (pages of 20 through `/api/talk?cursor=`).
 - A card: face, @handle, Friend or You follow, when, edited; the score chip (`MemberScore` look:
   `selectedScoreStyle`, `scoreLabels`); the text or its cover; reactions as pills with counts and names on hover; Reply;
