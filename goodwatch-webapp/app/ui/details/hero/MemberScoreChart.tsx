@@ -10,24 +10,18 @@ type Bins = TitleFollows["bins"]
 export function MemberScoreChart({ bins, dialog = false }: { bins: Bins; dialog?: boolean }) {
 	const peak = Math.max(...bins.map((b) => b.count))
 	const height = dialog ? 32 : 12
+	const description = bins
+		.map(({ score, count }) => score + " out of 10, " + count + (count === 1 ? " vote" : " votes"))
+		.join(". ")
 	return (
 		<span
 			className={
 				dialog ? "inline-flex shrink-0 items-end gap-1.5" : "inline-flex shrink-0 items-end gap-0.5"
 			}
-			aria-hidden={!dialog}
 			role={dialog ? "img" : undefined}
-			aria-label={
-				dialog
-					? bins
-							.map(
-								({ score, count }) =>
-									score + " out of 10, " + count + (count === 1 ? " vote" : " votes"),
-							)
-							.join(". ")
-					: undefined
-			}
+			aria-label={dialog ? description : undefined}
 		>
+			{!dialog && <span className="sr-only">Score distribution. {description}</span>}
 			{bins.map(({ score, count }) => (
 				<span key={score} className="flex flex-col items-center gap-1">
 					<span
