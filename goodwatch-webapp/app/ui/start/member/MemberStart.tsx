@@ -22,6 +22,7 @@ import type { StartTitle } from "~/ui/living-room/living-room-data"
 import { usePathViewer } from "~/ui/navigation/NavigationContext"
 import { Segmented } from "~/ui/selection/Segmented"
 import useLocale from "~/utils/locale"
+import { YepWatchCard } from "../YepWatch"
 import { StartBrowse } from "../browse/StartBrowse"
 import type { StartBrowseData } from "../browse/browse-data"
 import { gradeOfRoll } from "../lighting/grades"
@@ -466,11 +467,26 @@ function MemberAfter({ browse }: { browse: StartBrowseData }) {
 			controller.abort()
 		}
 	}, [])
-	// On an empty response Browse takes the first slot once it is offscreen.
-	if (content === null) return <StartBrowse data={browse} />
+	// The invitation stays available even if activity is empty or unavailable.
 	return (
 		<>
-			{content ?? <div ref={slot} data-start-activity="" aria-hidden="true" className="h-80" />}
+			<div
+				ref={slot}
+				className={
+					content === null
+						? "mx-auto max-w-sm px-4"
+						: "mx-auto grid max-w-7xl items-center gap-4 md:grid-cols-[minmax(0,1fr)_19rem] lg:grid-cols-[minmax(0,1fr)_23rem]"
+				}
+			>
+				{content === undefined ? (
+					<div data-start-activity="" aria-hidden="true" className="h-80" />
+				) : (
+					content
+				)}
+				<div className={content === null ? undefined : "mx-4 sm:mx-8 md:ml-0"}>
+					<YepWatchCard />
+				</div>
+			</div>
 			<StartBrowse data={browse} />
 		</>
 	)

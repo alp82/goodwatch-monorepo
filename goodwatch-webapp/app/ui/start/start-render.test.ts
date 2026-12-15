@@ -279,7 +279,7 @@ test("only members reserve space for activity before Where to start, without emb
 	for (const html of [...Object.values(members), rendered.later, rendered.plain]) {
 		assert.match(
 			html,
-			/class="roll-after"><div data-start-activity="" aria-hidden="true" class="h-80"><\/div>[\s\S]*Where to start/,
+			/class="roll-after">[\s\S]*data-start-activity="" aria-hidden="true" class="h-80"><\/div>[\s\S]*Try YepWatch[\s\S]*Where to start/,
 		)
 		assert.doesNotMatch(html, /Community this week/)
 	}
@@ -297,12 +297,19 @@ test("Community this week links to Community, the profile and the title, and dis
 	assert.match(rendered.activity, /Scored 8/)
 })
 
-test("every guest and member roll offers one YepWatch guide link", () => {
+test("Try YepWatch opens the website directly in a new tab, beside member activity or on the guest stage", () => {
 	for (const [name, html] of everyPage) {
+		const direct = "https://yepwatch.com/"
 		assert.deepEqual(
-			links(stage(html)).filter((href) => href === "/yepwatch"),
-			["/yepwatch"],
+			links(html).filter((href) => href.includes("yepwatch")),
+			[direct],
 			name,
 		)
+		assert.match(
+			html,
+			/<a [^>]*href="https:\/\/yepwatch\.com\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
+			name,
+		)
+		assert.equal(links(stage(html)).includes(direct), name === "guest" || name === "warming", name)
 	}
 })
