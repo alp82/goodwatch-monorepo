@@ -851,3 +851,33 @@ test("older live follows still lead when five other members fill start", async (
 		["ana", "bea", "cam", "dan", "eve"],
 	)
 })
+
+test("Everyone shows a member their newly published review on a previously rated movie", async () => {
+	const { db, readActivity, readStartActivity } = await fixture()
+	db.at = Date.now() - 86400000
+	db.extra = [
+		{
+			user_id: "ana",
+			id: "review:movie:10",
+			kind: "review",
+			media_type: "movie",
+			tmdb_id: 10,
+			occurred_at: Date.now() - 1000,
+		},
+	]
+	db.live = true
+	db.review = "Fight Club is worth a second watch."
+	db.following = []
+	const { rows } = await readActivity("ana", {})
+	assert.equal(rows[0]?.kind, "review")
+	assert.equal(rows.length, 1)
+	assert.equal(rows[0].review, db.review)
+	assert.equal(rows[0].items[0].score, 8)
+	assert.equal(rows[0].target, null)
+	assert.equal(rows[0].reveal, null)
+	assert.equal((await readActivity("ana", { scope: "everyone", kinds: ["review"] })).rows.length, 1)
+	assert.equal((await readActivity("ana", { scope: "following" })).rows.length, 0)
+	assert.equal((await readStartActivity("ana")).rows.length, 0)
+	db.live = false
+	assert.equal((await readActivity("ana", {})).rows.length, 0)
+})

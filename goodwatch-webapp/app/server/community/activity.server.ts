@@ -141,7 +141,7 @@ async function visibleActivity(
 			r.at >= since &&
 			ACTIVITY_KINDS.includes(r.kind) &&
 			(!kinds?.length || kinds.includes(r.kind)) &&
-			r.user_id !== viewer &&
+			(r.user_id !== viewer || (scope === "everyone" && !thisWeek && r.kind === "review")) &&
 			!hidden.has(r.user_id) &&
 			(scope === "everyone" || following.has(r.user_id)),
 	)
@@ -406,11 +406,12 @@ export async function readActivity(viewer: string | null, options: Options) {
 		const userId = actors.get(row.handle)!
 		const preview = previews.get(row)
 		if (preview && watched.has(preview.key)) row.review = reviewPreview(preview.text)
+		const canReact = viewer && viewer !== userId && reactions
 		delete row.hasReview
 		return {
 			...row,
-			target: viewer && reactions && row.review !== null ? targets[i] : null,
-			reveal: viewer && reactions && row.review === null ? targets[i] : null,
+			target: canReact && row.review !== null ? targets[i] : null,
+			reveal: canReact && row.review === null ? targets[i] : null,
 			reactions: reactions?.[i] ?? [],
 			avatar: faces.get(userId) ?? null,
 		}
