@@ -287,6 +287,7 @@ async function hydrateActivity(
 				}
 				rows.push(row)
 				if (thisWeek) continue
+				row.spoiler = review.spoiler !== "none"
 				if (covered({ userId, spoiler: review.spoiler }, viewer, false)) {
 					row.review = null
 					previews.set(row, {

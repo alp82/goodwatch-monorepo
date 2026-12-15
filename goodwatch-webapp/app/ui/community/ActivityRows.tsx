@@ -4,6 +4,7 @@ import { activityDay, type ActivityScope } from "~/domain/activity"
 import { tastePath } from "~/domain/member-paths"
 import type { ActivityPage } from "~/server/community/activity.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
+import { TalkSpoiler } from "~/ui/talk/TalkText"
 import { ReactionControls } from "~/ui/talk/Reactions"
 import { SectionHeading } from "~/ui/heading"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
@@ -41,26 +42,18 @@ function ActivityLine({
 }) {
 	const { kind, items, handle, at } = row
 	const [shown, setShown] = useState<{ row: Row; text: string; proof: string } | null>(null)
-	const [busy, setBusy] = useState(false)
-	const [failed, setFailed] = useState(false)
 	const revealed = shown?.row === row ? shown : null
 	const target = revealed ? row.reveal : row.target
 	const uncover = async () => {
-		if (!row.reveal || busy) return
-		setBusy(true)
-		try {
-			const response = await fetch(
-				"/api/community/activity?reveal=" + encodeURIComponent(row.reveal),
-				{ cache: "no-store" },
-			)
-			if (!response.ok) throw Error("Unavailable")
-			const { text, proof } = await response.json()
-			setShown({ row, text, proof })
-		} catch {
-			setFailed(true)
-		} finally {
-			setBusy(false)
-		}
+		if (!row.reveal) return null
+		const response = await fetch(
+			"/api/community/activity?reveal=" + encodeURIComponent(row.reveal),
+			{ cache: "no-store" },
+		)
+		if (!response.ok) return null
+		const { text, proof } = await response.json()
+		setShown({ row, text, proof })
+		return text
 	}
 	const profile = tastePath(handle)
 	const open = () => captureProductEvent("activity row opened", { kind, scope, place: "community" })
@@ -132,15 +125,16 @@ function ActivityLine({
 						))}
 						{kind === "review" &&
 							row.href &&
-							(row.reveal && !revealed ? (
-								<button
-									type="button"
-									disabled={busy}
-									onClick={uncover}
-									className="mt-1 min-h-11 cursor-pointer rounded-xl bg-white/[0.04] px-3 py-2 text-left text-sm font-semibold text-gray-200 ring-1 ring-inset ring-white/10 hover:bg-white/[0.07] disabled:cursor-wait"
-								>
-									{failed ? "Couldn't load it. Tap to try again." : "Spoiler · tap to show"}
-								</button>
+							(row.spoiler && (row.review != null || row.reveal) ? (
+								<div className="min-w-0 max-w-prose">
+									<TalkSpoiler
+										key={row.reveal ? now : row.review}
+										text={revealed?.text ?? row.review ?? null}
+										load={uncover}
+										cover={row.reveal ? "Spoiler · tap to show" : null}
+										className="mt-1 line-clamp-5 text-sm leading-6 break-words text-gray-300"
+									/>
+								</div>
 							) : (
 								<Link
 									className="mt-1 line-clamp-5 max-w-prose text-sm leading-6 text-gray-300 hover:text-white"
@@ -148,7 +142,7 @@ function ActivityLine({
 									{...pick}
 									onClick={open}
 								>
-									{revealed?.text ?? row.review ?? "Spoiler covered"}
+									{row.review ?? "Spoiler covered"}
 								</Link>
 							))}
 					</div>

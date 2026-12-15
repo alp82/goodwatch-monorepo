@@ -18,8 +18,7 @@ export function TalkText({ target, scope, text, spoiler, cover, compact }: Props
 	return (
 		<TalkSpoiler
 			key={target}
-			target={target}
-			scope={scope}
+			load={() => revealText(target, scope)}
 			text={text}
 			cover={cover}
 			className={className}
@@ -28,13 +27,15 @@ export function TalkText({ target, scope, text, spoiler, cover, compact }: Props
 }
 
 /** Authors and viewers who have watched already have the words. Only fetch withheld words on demand. */
-function TalkSpoiler({
-	target,
-	scope,
+export function TalkSpoiler({
+	load,
 	text,
 	cover,
 	className,
-}: Omit<Props, "compact" | "spoiler"> & { className: string }) {
+}: Pick<Props, "text" | "cover"> & {
+	className: string
+	load: () => Promise<string | null>
+}) {
 	const [loaded, setLoaded] = useState<string | null>(null)
 	const [shown, setShown] = useState(false)
 	const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle")
@@ -43,7 +44,7 @@ function TalkSpoiler({
 		if (status === "loading") return
 		if (words === null) {
 			setStatus("loading")
-			const result = await revealText(target, scope).catch(() => null)
+			const result = await load().catch(() => null)
 			if (result === null) return setStatus("failed")
 			setLoaded(result)
 			setStatus("idle")

@@ -112,6 +112,7 @@ export type ActivityRow = {
 	items: ActivityItem[]
 	hasReview?: boolean
 	review?: string | null
+	spoiler?: boolean
 	label?: string
 	href?: string
 	color?: string
