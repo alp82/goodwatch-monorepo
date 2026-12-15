@@ -36,3 +36,16 @@ test("score chips use light numerals only on the three darkest fills", () => {
 		assert.ok(chip.classList.contains(ink), chip.outerHTML)
 	}
 })
+
+test("the match header pairs the percentage with a colored tier and keeps instructions before five scores", () => {
+	const [start, match] = document.querySelectorAll('[aria-live="polite"]')
+	assert.match(start.textContent, /Score five titles for a first look/)
+	assert.doesNotMatch(match.textContent, /Score agreement|within one point/)
+	const tier = match.querySelector("h1 span")
+	assert.ok(tier?.textContent)
+	const color = tier.getAttribute("style")?.match(/color:(#[0-9a-f]{6})/i)?.[1]
+	assert.ok(
+		color &&
+			match.querySelector('[style*="conic-gradient"]')?.getAttribute("style")?.includes(color),
+	)
+})

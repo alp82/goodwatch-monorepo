@@ -47,15 +47,14 @@ export function InviteMatch({
 					</div>
 				)}
 				<div>
-					{match && <p className="text-sm text-gray-400">Score agreement</p>}
 					<PageTitle className="text-balance text-2xl leading-tight">
-						{match ? match.tier : inviteQuestion}
+						{match ? <span style={{ color }}>{match.tier}</span> : inviteQuestion}
 					</PageTitle>
-					<p className="text-sm text-gray-300">
-						{match
-							? `${match.close} of ${count} scores within one point`
-							: "Score five titles for a first look. Keep scoring for a clearer match."}
-					</p>
+					{!match && (
+						<p className="text-sm text-gray-300">
+							Score five titles for a first look. Keep scoring for a clearer match.
+						</p>
+					)}
 				</div>
 			</div>
 			<div className="border-t border-white/10 pt-3">
