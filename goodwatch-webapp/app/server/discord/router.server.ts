@@ -573,6 +573,7 @@ export async function routeInteraction(
 								title_id: id,
 							}),
 						store,
+						true,
 					),
 				),
 		])

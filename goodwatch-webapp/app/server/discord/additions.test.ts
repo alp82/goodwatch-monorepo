@@ -357,3 +357,18 @@ test("Shared title controls never expose the private trail or search that led to
 		assert.doesNotMatch(JSON.stringify(card), /movie:123|CoolCar|iprivate/)
 	}
 })
+
+test("A redirect cache hit without trope data cannot hide a valid trail", async () => {
+	const tags = safeTags([tropeUrlOf("CoolCar")])
+	const { body } = await run(
+		{ custom_id: "gw1:open:private", values: [show.id] },
+		{
+			titleStore: async () => ({
+				get: async () => JSON.stringify({ title: show }),
+				set: async () => {},
+			}),
+			read: async () => ({ title: { ...show, tags } }),
+		},
+	)
+	assert.match(JSON.stringify(body), /Trope trail/)
+})

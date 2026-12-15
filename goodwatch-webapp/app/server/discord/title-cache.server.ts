@@ -26,9 +26,7 @@ export function titleCacheKey(id: string, place: TitlePlace) {
 /** Valkey with the shared command deadline, or null when this process has no Valkey (tests, local runs). */
 export async function valkeyTitleStore(): Promise<CacheStore | null> {
 	if (!process.env.REDIS_HOST) return null
-	const { getRedisCluster, withRedisDeadline } = await import(
-		"../../utils/cache"
-	)
+	const { getRedisCluster, withRedisDeadline } = await import("../../utils/cache")
 	const redis = getRedisCluster()
 	if (!redis) return null
 	return {
@@ -48,6 +46,8 @@ export async function cachedTitleRead(
 	place: TitlePlace,
 	read: () => Promise<Record<string, unknown>>,
 	store: CacheStore | null,
+	/** Redirects only need links and may have cached a title without card enrichment. */
+	forCard = false,
 ): Promise<Record<string, unknown>> {
 	const key = titleCacheKey(id, place)
 	if (store) {
@@ -55,7 +55,7 @@ export async function cachedTitleRead(
 		if (hit) {
 			try {
 				const parsed = JSON.parse(hit) as Record<string, unknown>
-				if (parsed?.title) return parsed
+				if (parsed?.title && (!forCard || parsed.cardReady === true)) return parsed
 			} catch {
 				/* A corrupt entry is replaced below. */
 			}
@@ -65,7 +65,11 @@ export async function cachedTitleRead(
 	// The write runs after the answer; the card doesn't wait for it.
 	if (store && result.title)
 		void store
-			.set(key, JSON.stringify(result), TITLE_CACHE_SECONDS)
+			.set(
+				key,
+				JSON.stringify(forCard ? { ...result, cardReady: true } : result),
+				TITLE_CACHE_SECONDS,
+			)
 			.catch(() => {})
 	return result
 }
