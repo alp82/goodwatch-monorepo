@@ -14,6 +14,8 @@ import { BookmarkIcon } from "@heroicons/react/20/solid"
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ScoreKeys } from "~/ui/my-library/scores/ScoreRow"
 import { Poster } from "~/ui/my-pages/bits"
+import { useLocation } from "@remix-run/react"
+import { UNDER_SUBNAV, UNDER_TABS } from "~/ui/navigation/AreaTabs"
 import { STICKY_BAR } from "~/ui/layers"
 import { WORDS } from "~/ui/rating-flow/words"
 import { mediaFieldLanguage } from "~/utils/media-presentation"
@@ -40,10 +42,12 @@ const AT = {
 	poster: "col-start-1 row-start-1 md:row-span-2 xl:row-span-1",
 	info: "col-start-2 row-start-1 self-center",
 	keys: "col-span-2 col-start-1 row-start-2 self-center md:col-span-2 md:col-start-2 xl:col-span-1 xl:col-start-3 xl:row-start-1",
-	marks: "col-span-2 col-start-1 row-start-3 md:col-span-1 md:col-start-3 md:row-start-1 md:self-center xl:col-start-4",
+	marks:
+		"col-span-2 col-start-1 row-start-3 md:col-span-1 md:col-start-3 md:row-start-1 md:self-center xl:col-start-4",
 }
 // The row's keys: tall enough for a thumb, digits a size up, spread over their column.
-const KEYS_ROW = "[&_button]:h-11 [&_button]:text-sm md:[&_button]:h-12 md:[&_button]:text-base sm:[&_fieldset]:gap-1.5"
+const KEYS_ROW =
+	"[&_button]:h-11 [&_button]:text-sm md:[&_button]:h-12 md:[&_button]:text-base sm:[&_fieldset]:gap-1.5"
 // What a press on a row leaves alone: the controls in it.
 const OWN = "button, a, input, label, select, textarea, fieldset, [data-row-marks]"
 
@@ -122,7 +126,10 @@ const Row = memo(function Row({
 				className={`absolute inset-0 -z-10 bg-amber-400/[0.07] transition-opacity duration-150 ${checked ? "opacity-100" : "opacity-0"}`}
 			/>
 			{select && !checked && (
-				<span aria-hidden className="absolute inset-0 -z-10 bg-white/[0.025] opacity-0 group-hover/row:opacity-100" />
+				<span
+					aria-hidden
+					className="absolute inset-0 -z-10 bg-white/[0.025] opacity-0 group-hover/row:opacity-100"
+				/>
 			)}
 			<span
 				aria-hidden
@@ -160,17 +167,31 @@ const Row = memo(function Row({
 			{/* biome-ignore lint/a11y/useSemanticElements: a CSS grid table: div rows keep their table roles where display on table elements would drop them */}
 			<div role="cell" className={`${AT.info} min-w-0`}>
 				<p className="line-clamp-2 leading-snug">
-					<span className="text-base font-semibold text-white md:text-lg" lang={mediaFieldLanguage(t)}>
+					<span
+						className="text-base font-semibold text-white md:text-lg"
+						lang={mediaFieldLanguage(t)}
+					>
 						{t.title}
 					</span>
-					{meta && <span className="ml-2 whitespace-nowrap text-sm tabular-nums text-gray-400">{meta}</span>}
+					{meta && (
+						<span className="ml-2 whitespace-nowrap text-sm tabular-nums text-gray-400">
+							{meta}
+						</span>
+					)}
 				</p>
-				{t.tags.length > 0 && <p className="mt-1 truncate text-sm text-gray-300">{t.tags.join(", ")}</p>}
+				{t.tags.length > 0 && (
+					<p className="mt-1 truncate text-sm text-gray-300">{t.tags.join(", ")}</p>
+				)}
 				{latest && answer ? (
-					<p className="mt-1 truncate text-sm font-semibold text-amber-300">{answerLabel(answer)}</p>
+					<p className="mt-1 truncate text-sm font-semibold text-amber-300">
+						{answerLabel(answer)}
+					</p>
 				) : (
 					t.synopsis && (
-						<p className="mt-1 line-clamp-1 text-sm text-gray-500 xl:line-clamp-2" lang={mediaFieldLanguage(t)}>
+						<p
+							className="mt-1 line-clamp-1 text-sm text-gray-500 xl:line-clamp-2"
+							lang={mediaFieldLanguage(t)}
+						>
 							{t.synopsis}
 						</p>
 					)
@@ -217,17 +238,29 @@ function useRowMotion(keys: string) {
 			if (still || !kept) continue
 			const before = tops.current.get(key)
 			if (before == null && row.dataset.back != null)
-				row.animate([{ opacity: 0, transform: "translateX(-16px)" }, { opacity: 1, transform: "none" }], {
-					duration: 300,
-					easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-				})
+				row.animate(
+					[
+						{ opacity: 0, transform: "translateX(-16px)" },
+						{ opacity: 1, transform: "none" },
+					],
+					{
+						duration: 300,
+						easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+					},
+				)
 			else if (before == null)
-				row.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], {
-					duration: 280,
-					delay: 120,
-					easing: "ease-out",
-					fill: "backwards",
-				})
+				row.animate(
+					[
+						{ opacity: 0, transform: "translateY(14px)" },
+						{ opacity: 1, transform: "none" },
+					],
+					{
+						duration: 280,
+						delay: 120,
+						easing: "ease-out",
+						fill: "backwards",
+					},
+				)
 			else if (before !== top)
 				row.animate([{ transform: `translateY(${before - top}px)` }, { transform: "none" }], {
 					duration: 300,
@@ -244,7 +277,12 @@ function SortButton({
 	by,
 	order,
 	onOrder,
-}: { label: string; by: "title" | "year"; order: Order; onOrder: (o: Order) => void }) {
+}: {
+	label: string
+	by: "title" | "year"
+	order: Order
+	onOrder: (o: Order) => void
+}) {
 	const on = order.by === by
 	const state = on ? (order.dir === "asc" ? "ascending" : "descending") : null
 	return (
@@ -279,11 +317,13 @@ function SelectionBar({
 	/** Rows that were still saving at the last bulk answer, to try again. */
 	note: string | null
 }) {
+	const { pathname } = useLocation()
+	const top = pathname.startsWith("/u/") ? UNDER_SUBNAV.one : UNDER_TABS.one
 	const mark =
 		"inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border-2 border-gray-700 px-2.5 text-xs font-bold text-gray-100 hover:border-gray-500 focus-visible:outline-2 focus-visible:outline-amber-400"
 	return (
 		<div
-			className={`sticky top-[var(--nav-header-height,0px)] ${STICKY_BAR} mb-2 flex flex-wrap items-center gap-2 rounded-2xl bg-gray-900/95 px-3 py-2 text-sm ring-1 ring-amber-400/40`}
+			className={`sticky ${top} ${STICKY_BAR} mb-2 flex flex-wrap items-center gap-2 rounded-2xl bg-gray-900/95 px-3 py-2 text-sm ring-1 ring-amber-400/40`}
 			data-selection
 		>
 			<b className="mr-1" aria-live="polite">
@@ -301,9 +341,19 @@ function SelectionBar({
 			</button>
 			<span className="ml-2 text-gray-400">{QUICK_WORDS.scoreAs(n)}</span>
 			<div className="w-[19rem] [&_button]:h-9">
-				<ScoreKeys score={null} gw={null} label={QUICK_WORDS.scoreAs(n)} disabled={locked} onPick={onScore} />
+				<ScoreKeys
+					score={null}
+					gw={null}
+					label={QUICK_WORDS.scoreAs(n)}
+					disabled={locked}
+					onPick={onScore}
+				/>
 			</div>
-			<button type="button" onClick={onClear} className="ml-auto h-8 cursor-pointer px-2 text-xs text-gray-400 hover:text-white">
+			<button
+				type="button"
+				onClick={onClear}
+				className="ml-auto h-8 cursor-pointer px-2 text-xs text-gray-400 hover:text-white"
+			>
 				{QUICK_WORDS.clearSelection}
 			</button>
 			{note && (
@@ -339,24 +389,38 @@ export function QuickTable({
 	selects: boolean
 	locked: boolean
 	busy: (key: string) => boolean
-	onAnswer: (keys: readonly string[], a: QuickAnswer | null) => { written: string[]; busy: string[] }
+	onAnswer: (
+		keys: readonly string[],
+		a: QuickAnswer | null,
+	) => { written: string[]; busy: string[] }
 }) {
 	const latestSet = useMemo(() => new Set(latest), [latest])
 	const leavingSet = useMemo(() => new Set(leaving), [leaving])
 	const backSet = useMemo(() => new Set(back), [back])
-	const present = useMemo(() => rows.map((t) => t.key as string).filter((k) => !leavingSet.has(k)), [rows, leavingSet])
+	const present = useMemo(
+		() => rows.map((t) => t.key as string).filter((k) => !leavingSet.has(k)),
+		[rows, leavingSet],
+	)
 
 	// The selection: only on a desktop, only rows still here.
 	const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
 	const anchor = useRef<string | null>(null)
 	const presentNow = useRef(present)
 	presentNow.current = present
-	useEffect(() => setPicked((s) => (selects ? keepSelected(s, present) : s.size ? new Set() : s)), [present, selects])
+	useEffect(
+		() => setPicked((s) => (selects ? keepSelected(s, present) : s.size ? new Set() : s)),
+		[present, selects],
+	)
 	const onToggle = useCallback((key: string, range: boolean) => {
-		setPicked((s) => (range ? selectRange(s, presentNow.current, anchor.current, key) : toggleSelected(s, key)))
+		setPicked((s) =>
+			range ? selectRange(s, presentNow.current, anchor.current, key) : toggleSelected(s, key),
+		)
 		anchor.current = key
 	}, [])
-	const onRowAnswer = useCallback((key: string, a: QuickAnswer | null) => onAnswer([key], a), [onAnswer])
+	const onRowAnswer = useCallback(
+		(key: string, a: QuickAnswer | null) => onAnswer([key], a),
+		[onAnswer],
+	)
 	const chosen = present.filter((k) => picked.has(k))
 	const n = selects ? chosen.length : 0
 	const open = present.filter((k) => !answers[k])
@@ -392,7 +456,11 @@ export function QuickTable({
 				{/* biome-ignore lint/a11y/useSemanticElements: a CSS grid table: div rows keep their table roles where display on table elements would drop them */}
 				<div role="rowgroup">
 					{/* biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: a CSS grid table: div rows keep their table roles where display on table elements would drop them */}
-					<div role="row" className={`${COLS} ${GAPS} items-center border-b border-white/10 py-1.5 text-xs font-semibold text-gray-400`} data-head>
+					<div
+						role="row"
+						className={`${COLS} ${GAPS} items-center border-b border-white/10 py-1.5 text-xs font-semibold text-gray-400`}
+						data-head
+					>
 						{/* biome-ignore lint/a11y/useSemanticElements: a CSS grid table: div rows keep their table roles where display on table elements would drop them */}
 						<div role="columnheader" className={`${AT.poster} grid place-items-start`}>
 							{selects ? (
@@ -421,7 +489,10 @@ export function QuickTable({
 							{WORDS.ask}
 						</div>
 						{/* biome-ignore lint/a11y/useSemanticElements: a CSS grid table: div rows keep their table roles where display on table elements would drop them */}
-						<div role="columnheader" className="hidden md:col-start-3 md:row-start-1 md:block xl:col-start-4">
+						<div
+							role="columnheader"
+							className="hidden md:col-start-3 md:row-start-1 md:block xl:col-start-4"
+						>
 							<span className="sr-only">{`${WORDS.wantToSee} · ${WORDS.unseen} · ${WORDS.notInterested}`}</span>
 						</div>
 					</div>

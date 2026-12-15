@@ -1,5 +1,5 @@
 import { START_AFTER_PAINT } from "~/utils/start-after-paint"
-// Rate more, the owner's Profile tab after Scores: /u/:handle/scores/rate. The rating flow, one title at a time, or Quick list's table with
+// Rate more, the owner's rating flow under Scores: /u/:handle/scores/rate. The rating flow, one title at a time, or Quick list's table with
 // `?mode=quick`; `?view=taste` opens its taste view. Only the owner has this page; anyone else goes to Scores.
 import type { LoaderFunctionArgs, MetaFunction } from "@remix-run/node"
 import { useLoaderData, useSearchParams } from "@remix-run/react"
@@ -7,10 +7,7 @@ import { useCallback } from "react"
 import { moveResponse, tastePath } from "~/domain/member-paths"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { loadProfileShell } from "~/server/profile/page.server"
-import {
-	type RatingFlowPageData,
-	loadRatingFlowPage,
-} from "~/server/rating-flow-page.server"
+import { type RatingFlowPageData, loadRatingFlowPage } from "~/server/rating-flow-page.server"
 import { ModeSwitch } from "~/ui/quick-list/parts"
 import { QuickList } from "~/ui/quick-list/QuickList"
 import { RatingFlow } from "~/ui/rating-flow/RatingFlow"

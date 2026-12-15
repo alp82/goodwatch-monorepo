@@ -8,7 +8,7 @@ import type { ScoredTitle } from "~/domain/my-scores"
 import type { ProfileScoresPage, ProfileShell } from "~/domain/profile"
 import { scoresChoiceOf } from "~/domain/profile-scores"
 import { presentCatalogLoader } from "~/server/media-payload.server"
-import { getReviewQueue } from "~/server/my-scores.server"
+import { getMyScores } from "~/server/my-scores.server"
 import { loadProfileShell, profileCacheControl } from "~/server/profile/page.server"
 import { loadProfileScoreView } from "~/server/profile/scores.server"
 import { MyScoresPage } from "~/ui/my-library/scores/MyScoresPage"
@@ -19,7 +19,7 @@ import { ScoresPage } from "~/ui/profile/pages/ScoresPage"
 export { pageHeaders as headers } from "~/utils/headers"
 
 type Data =
-	| { view: "owner"; shell: ProfileShell; titles: ScoredTitle[]; remaining: number }
+	| { view: "owner"; shell: ProfileShell; titles: ScoredTitle[] }
 	| {
 			view: "visitor"
 			shell: ProfileShell
@@ -35,8 +35,8 @@ const load = async ({ request, params }: LoaderFunctionArgs) => {
 	const { ownerId, viewerId, shell } = loaded
 	const headers = { "Cache-Control": profileCacheControl(viewerId) }
 	if (shell.viewer === "owner") {
-		const { titles, queue } = await getReviewQueue(ownerId)
-		return json<Data>({ view: "owner", shell, titles, remaining: queue.length }, { headers })
+		const titles = await getMyScores(ownerId)
+		return json<Data>({ view: "owner", shell, titles }, { headers })
 	}
 	const view = await loadProfileScoreView(
 		ownerId,

@@ -10,14 +10,15 @@ import { FOLLOW_PHONE_BAR, STICKY_BAR } from "~/ui/layers"
 import { WRAP } from "~/ui/my-pages/style"
 
 /**
- * Where the view switch leads from this page. The owner-only pages (Not rated, Rate more) have no visitor view, so
- * they switch to Scores; the visitors-only tabs (Seen, Wishlist, Shows) switch back to the profile.
+ * Where the view switch leads from this page. The owner-only actions have no visitor view, so
+ * they switch to the parent tab; the visitors-only tabs (Seen, Wishlist, Shows) switch back to the profile.
  */
 export function viewSwitchHref(handle: string, pathname: string, toVisitor: boolean) {
 	const query = toVisitor ? { as: "visitor" } : undefined
 	if (!/^\/u\/[^/]+/.test(pathname)) return tastePath(handle, "profile", query)
 	const rest = pathname.replace(/^\/u\/[^/]+/, "").replace(/\/$/, "")
 	if (toVisitor && rest === "/follows") return tastePath(handle, "profile", query)
+	if (toVisitor && rest === "/reviews/write") return tastePath(handle, "reviews", query)
 	if (toVisitor && rest.startsWith("/scores/")) return tastePath(handle, "scores", query)
 	if (!toVisitor && ["/seen", "/want", "/shows"].includes(rest)) return tastePath(handle)
 	return `/u/${handle}${rest}${toVisitor ? "?as=visitor" : ""}`

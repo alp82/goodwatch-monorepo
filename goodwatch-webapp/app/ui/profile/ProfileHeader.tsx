@@ -230,8 +230,7 @@ function shareTargets(
 	if (
 		!tab ||
 		tab.key === "profile" ||
-		tab.key === "rate" ||
-		tab.key === "review" ||
+		/\/(scores\/rate|reviews\/write)$/.test(path) ||
 		!path.startsWith("/u/")
 	)
 		return [profile]

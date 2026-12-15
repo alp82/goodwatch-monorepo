@@ -407,10 +407,7 @@ export function exploreTabs(
 
 // Profile (key "taste") ------------------------------------------------------------------------------------
 
-/**
- * A Profile tab. "rate" is Rate more: the owner's tab after Scores (/u/:h/scores/rate), and the row without a profile's
- * (/taste/quiz). Visitors never get it.
- */
+/** "rate" remains a top-level choice only for people without a profile (/taste/quiz). */
 export type TasteTabKey =
 	| "profile"
 	| "tropes"
@@ -423,7 +420,6 @@ export type TasteTabKey =
 	| "wishlist"
 	| "shows"
 	| "rate"
-	| "review"
 
 type TasteTabDef = { key: TasteTabKey; label: string; icon: NavIcon }
 
@@ -437,15 +433,6 @@ export const OWNER_TASTE_TABS: TasteTabDef[] = [
 	{ key: "badges", label: "Badges", icon: CheckBadgeIcon },
 	{ key: "stats", label: "Stats", icon: ChartBarIcon },
 ]
-
-/** The owner's own tab, right after Scores: rating new titles. Never in a visitor's view, ?as=visitor included. */
-const RATE_TAB: TasteTabDef = {
-	key: "rate",
-	label: "Rate more",
-	icon: StarIcon,
-}
-
-const REVIEW_TAB: TasteTabDef = { key: "review", label: "Review more", icon: PencilSquareIcon }
 
 /** Tabs only visitors get, set apart at the row's end: the owner keeps these in Watch. */
 export const VISITOR_TASTE_TABS: TasteTabDef[] = [
@@ -473,10 +460,9 @@ export interface TasteRow {
 
 const PROFILE_PATH = /^\/u\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?/
 
-/** The Profile tab a profile path lights: Rate more and Review more have their own tabs. */
-function profileTabOf(rest: string | undefined, sub: string | undefined): TasteTabKey | null {
+/** Subpages keep the parent profile tab selected. */
+function profileTabOf(rest: string | undefined): TasteTabKey | null {
 	if (!rest) return "profile"
-	if (rest === "scores" && (sub === "rate" || sub === "review")) return sub
 	if (rest === "taste") return "stats"
 	return (
 		(
@@ -508,9 +494,8 @@ export interface TasteRowOptions {
 }
 
 /**
- * The Profile row for a page in the Profile area, or null outside it. On a profile: the owner's tabs with Rate more and Review more
- * after Scores, and the gear;
- * visitors (and the owner with ?as=visitor) get the five plus Seen · Wishlist · Shows and no gear, every link keeping
+ * The Profile row for a page in the Profile area, or null outside it. On a profile: the owner's tabs and the gear;
+ * visitors (and the owner with ?as=visitor) get the same tabs plus Seen · Wishlist · Shows and no gear, every link keeping
  * ?as=visitor. Without a profile (/taste, /taste/quiz, list pages and Settings for guests and members without a
  * handle): Taste → /taste, Rate more → /taste/quiz and Lists (/lists/mine for members, /lists/new for guests), plus the
  * gear for members.
@@ -534,7 +519,7 @@ export function tasteRow({
 	const profile = PROFILE_PATH.exec(path)
 	const handle = profile ? decodeURIComponent(profile[1]) : own
 	const here: TasteTabKey | null = profile
-		? profileTabOf(profile[2], profile[3])
+		? profileTabOf(profile[2])
 		: under(path, "/lists")
 			? "lists"
 			: under(path, RATE_FALLBACK_PATH)
@@ -598,7 +583,7 @@ export function tasteRow({
 			areaIcon: true,
 			handle,
 			asVisitor: false,
-			tabs: tabs.flatMap((t) => (t.key === "scores" ? [t, tab(RATE_TAB), tab(REVIEW_TAB)] : [t])),
+			tabs,
 			trailing: [],
 			gear: gearOf(true),
 		}
@@ -614,7 +599,19 @@ export function tasteRow({
 	}
 }
 
-/** Scores' "Scored | Not rated" switch, for the owner on /u/:h/scores and /scores/not-rated; null elsewhere. */
+/** Owner-only subnavigation. Each action keeps its section selected. */
+export function reviewsSwitch(handle: string, pathname: string): NavChoices {
+	const write = tastePath(handle, "review")
+	const writing = trim(pathname).toLowerCase() === write.toLowerCase()
+	return {
+		label: "Your reviews",
+		choices: [
+			{ key: "reviews", label: "All reviews", href: tastePath(handle, "reviews"), here: !writing },
+			{ key: "review", label: "Review more", href: write, here: writing },
+		],
+	}
+}
+
 export function scoresSwitch(
 	handle: string,
 	pathname: string,
@@ -624,7 +621,9 @@ export function scoresSwitch(
 	const scored = tastePath(handle, "scores")
 	const notRated = tastePath(handle, "not-rated")
 	const lower = path.toLowerCase()
-	if (lower !== scored.toLowerCase() && lower !== notRated.toLowerCase()) return null
+	const rate = tastePath(handle, "rate")
+	const rating = lower === rate.toLowerCase()
+	if (!rating && lower !== scored.toLowerCase() && lower !== notRated.toLowerCase()) return null
 	const onNotRated = lower === notRated.toLowerCase()
 	return {
 		label: "Your scores",
@@ -633,7 +632,7 @@ export function scoresSwitch(
 				key: "scored",
 				label: "Scored",
 				href: scored,
-				here: !onNotRated,
+				here: !onNotRated && !rating,
 				count: counts.scored,
 			},
 			{
@@ -643,6 +642,7 @@ export function scoresSwitch(
 				here: onNotRated,
 				count: counts.notRated,
 			},
+			{ key: "rate", label: "Rate more", href: rate, here: rating },
 		],
 	}
 }

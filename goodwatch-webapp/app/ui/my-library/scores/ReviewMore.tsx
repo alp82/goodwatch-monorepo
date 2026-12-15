@@ -8,7 +8,7 @@ import { getQueryKeyUserData } from "~/routes/api.user-data"
 import type { Score } from "~/server/scores.server"
 import { FOLLOW_PHONE_BAR, STICKY_BAR } from "~/ui/layers"
 import { Poster, WRAP, plural } from "~/ui/my-pages/bits"
-import { UNDER_TABS } from "~/ui/navigation/AreaTabs"
+import { UNDER_SUBNAV } from "~/ui/navigation/AreaTabs"
 import { TabHead } from "~/ui/profile/ProfileFrame"
 import { answerOutcome, SpoilerToggle, useGate } from "~/ui/talk/Composer"
 import { sendTalk, talkKey } from "~/ui/talk/talk-api"
@@ -179,7 +179,7 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 				const outcome = answerOutcome(answer, "review")
 				if (!answer.ok || answer.data.ok !== true) {
 					const error =
-						outcome?.text ?? "Could not confirm this review. Check Scores before trying again."
+						outcome?.text ?? "Could not confirm this review. Check Reviews before trying again."
 					updates[key] = { ...draft, error }
 					notes.push("Not saved — " + title + ". " + error)
 					if (gate.check(answer) || (answer.status !== 422 && answer.status !== 409)) break
@@ -190,7 +190,7 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 				if (outcome) notes.push(title + " — " + outcome.text)
 				void cache.invalidateQueries({ queryKey: talkKey(t) })
 			} catch {
-				const error = "Could not confirm this review. Check Scores before trying again."
+				const error = "Could not confirm this review. Check Reviews before trying again."
 				updates[key] = { ...draft, error }
 				notes.push(title + " — " + error)
 				break
@@ -222,7 +222,7 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 			/>
 			<div className={WRAP + " pb-24 text-white"}>
 				<div
-					className={`sticky ${UNDER_TABS.one} ${STICKY_BAR} ${FOLLOW_PHONE_BAR} mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-white/10 bg-gray-950/95 py-3 backdrop-blur`}
+					className={`sticky ${UNDER_SUBNAV.one} ${STICKY_BAR} ${FOLLOW_PHONE_BAR} mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-white/10 bg-gray-950/95 py-3 backdrop-blur`}
 				>
 					<div className="flex flex-1 flex-wrap gap-x-3 text-sm sm:text-base">
 						<span>{remaining.length} left</span>

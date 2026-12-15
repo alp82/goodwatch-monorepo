@@ -111,7 +111,7 @@ const TASTE_SUFFIX: Record<TasteTab, string> = {
 	reviews: "/reviews",
 	"not-rated": "/scores/not-rated",
 	rate: "/scores/rate",
-	review: "/scores/review",
+	review: "/reviews/write",
 	stats: "/stats",
 	lists: "/lists",
 	seen: "/seen",

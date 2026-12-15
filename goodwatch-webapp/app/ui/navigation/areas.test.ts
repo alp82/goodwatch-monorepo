@@ -21,6 +21,7 @@ import {
 	exploreTabs,
 	litArea,
 	placeHere,
+	reviewsSwitch,
 	scoresSwitch,
 	tasteRow,
 	watchChips,
@@ -193,7 +194,7 @@ test("Explore tabs: one current tab per page; Browse covers every kind; Top cove
 	)
 })
 
-test("Taste row, owner: Rate more and Review more after Scores, the gear, the current tab per page", () => {
+test("Taste row, owner: rating and writing keep their parent tabs, the gear, the current tab per page", () => {
 	const cases: [string, string[]][] = [
 		["/u/ana", ["profile"]],
 		["/u/ana/tropes", ["tropes"]],
@@ -201,9 +202,9 @@ test("Taste row, owner: Rate more and Review more after Scores, the gear, the cu
 		["/u/ana/scores", ["scores"]],
 		["/u/ana/reviews", ["reviews"]],
 		["/u/ana/scores/not-rated", ["scores"]],
-		["/u/ana/scores/rate", ["rate"]],
-		["/u/ana/scores/rate/", ["rate"]],
-		["/u/ana/scores/review", ["review"]],
+		["/u/ana/scores/rate", ["scores"]],
+		["/u/ana/scores/rate/", ["scores"]],
+		["/u/ana/reviews/write", ["reviews"]],
 		["/u/ana/stats", ["stats"]],
 		["/u/ana/stats/numbers", ["stats"]],
 		["/u/ana/lists", ["lists"]],
@@ -221,17 +222,7 @@ test("Taste row, owner: Rate more and Review more after Scores, the gear, the cu
 		assert.deepEqual(hereOf(row.tabs), here, path)
 		assert.deepEqual(
 			row.tabs.map((t) => t.label),
-			[
-				"Taste",
-				"Tropes",
-				"Scores",
-				"Rate more",
-				"Review more",
-				"Reviews",
-				"Lists",
-				"Badges",
-				"Stats",
-			],
+			["Taste", "Tropes", "Scores", "Reviews", "Lists", "Badges", "Stats"],
 		)
 		assert.deepEqual(row.trailing, [])
 		assert.deepEqual(row.gear, { href: "/settings", here: path.startsWith("/settings") }, path)
@@ -239,16 +230,9 @@ test("Taste row, owner: Rate more and Review more after Scores, the gear, the cu
 	}
 	assert.equal(tasteRow({ pathname: "/u/ana", viewer: ANA })?.tabs[0].href, "/u/ana")
 	assert.equal(tasteRow({ pathname: "/watch/shows", viewer: ANA }), null)
-	// Same label and icon as the guests' Rate more.
-	const guestRate = tasteRow({ pathname: "/taste", viewer: GUEST })?.tabs[1]
-	const rate = tasteRow({ pathname: "/u/ana", viewer: ANA })?.tabs[3]
-	assert.deepEqual(
-		[rate?.key, rate?.label, rate?.href, rate?.icon === guestRate?.icon],
-		["rate", "Rate more", "/u/ana/scores/rate", true],
-	)
 })
 
-test("Taste row: Rate more is the owner's own tab, never in a visitor's view", () => {
+test("Taste row: rating and writing shortcuts stay out of visitor tabs", () => {
 	for (const [path, search, viewer] of [
 		["/u/ana", "?as=visitor", ANA],
 		["/u/ana/scores", "?as=visitor", ANA],
@@ -306,7 +290,7 @@ test("Taste row: visible and mark narrow the tabs; marks show to the owner only"
 	const owner = tasteRow({ pathname: "/u/ana", viewer: ANA, visible, mark })
 	assert.deepEqual(
 		owner?.tabs.map((t) => t.key),
-		["profile", "scores", "rate", "review", "reviews", "lists", "badges", "stats"],
+		["profile", "scores", "reviews", "lists", "badges", "stats"],
 	)
 	assert.equal(owner?.tabs.find((t) => t.key === "lists")?.mark, "me")
 	const visitor = tasteRow({ pathname: "/u/ana", viewer: GUEST, visible, mark })
@@ -344,7 +328,7 @@ test("Profile row without a profile: Taste → /taste, Rate more → /taste/quiz
 	}
 })
 
-test("Scores switch: Scored | Not rated on the two score pages only", () => {
+test("Scores switch: Scored, Not rated and Rate more stay together", () => {
 	const sw = scoresSwitch("ana", "/u/ana/scores/not-rated", {
 		scored: 300,
 		notRated: 12,
@@ -354,9 +338,20 @@ test("Scores switch: Scored | Not rated on the two score pages only", () => {
 		[
 			["Scored", "/u/ana/scores", false, 300],
 			["Not rated", "/u/ana/scores/not-rated", true, 12],
+			["Rate more", "/u/ana/scores/rate", false, undefined],
 		],
 	)
-	assert.equal(scoresSwitch("ana", "/u/ana/scores/rate"), null)
+	for (const [path, key] of [
+		["/u/ana/scores", "scored"],
+		["/u/ana/scores/rate/", "rate"],
+	]) {
+		assert.deepEqual(
+			scoresSwitch("ana", path)
+				?.choices.filter((t) => t.here)
+				.map((t) => t.key),
+			[key],
+		)
+	}
 	assert.equal(scoresSwitch("ana", "/u/ana/stats"), null)
 })
 
@@ -408,4 +403,21 @@ test("placeHere: All settings only on /settings, other rows on their page and be
 	assert.deepEqual(here("/settings"), ["settings"])
 	assert.deepEqual(here("/settings/imports"), ["imports"])
 	assert.deepEqual(here("/settings/services/"), ["services"])
+})
+
+test("Review more and All reviews are siblings under Reviews", () => {
+	const all = reviewsSwitch("ana", "/u/ana/reviews")
+	assert.deepEqual(
+		all.choices.map((t) => [t.label, t.href, t.here]),
+		[
+			["All reviews", "/u/ana/reviews", true],
+			["Review more", "/u/ana/reviews/write", false],
+		],
+	)
+	assert.deepEqual(
+		reviewsSwitch("ana", "/u/ana/reviews/write/")
+			.choices.filter((t) => t.here)
+			.map((t) => t.key),
+		["review"],
+	)
 })
