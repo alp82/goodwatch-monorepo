@@ -1,8 +1,9 @@
-// The people you follow who scored a title, for the piece beside the score (community page spec, "Beside the score on
-// title pages"). Every read is keyed: the follows list, then user_score and talk_review by (user_id in followees,
-// title), then the scorers' profiles and settings. Never a join with user_score, never a scan.
+// Only request scores by the complete (member, title ID, media type) key. The
+// candidate set is bounded and reserves space for the viewer's follows first.
+import { cacheEntryKey, getRedisCluster, withRedisDeadline } from "~/utils/cache"
+import { SIMILAR_TASTE_CACHE } from "./similar-taste-cache.server"
 import { type MediaType, reviewTarget } from "~/domain/talk"
-import { type TitleFollows, anyCandidate, peopleOnTitle } from "~/domain/title-follows"
+import { type TitleFollows, type FollowedPerson, peopleOnTitle } from "~/domain/title-follows"
 import type { Author } from "~/domain/talk-stream"
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { asMediaKey, parseAvatarChoice } from "~/domain/profile-settings"
@@ -17,14 +18,11 @@ import { titleKey } from "~/utils/title-key"
 import { hiddenFrom } from "./block.server"
 import { followingIds } from "./follow.server"
 
-export interface TitlePerson {
-	handle: string
+export interface TitlePerson extends Omit<FollowedPerson, "userId"> {
 	avatar: Author["avatar"]
-	score: number
-	review?: { anchor: string; text: string | null }
 }
 
-const EMPTY: TitleFollows<TitlePerson> = { people: [], more: 0 }
+const EMPTY: TitleFollows<TitlePerson> = { people: [], more: 0, bins: [], line: null }
 
 function json(raw: string | undefined) {
 	if (!raw) return null
@@ -90,32 +88,57 @@ export async function facesOf(
 	return faces
 }
 
+// Use the same threshold as Find members (Common ground or better). Only reuse
+// ranking IDs. Callers must still check current profiles, privacy and blocks.
+async function cachedSimilarIds(userId: string) {
+	const ids = new Set<string>()
+	const redis = getRedisCluster()
+	if (!redis) return ids
+	try {
+		const key = cacheEntryKey(SIMILAR_TASTE_CACHE.name, { userId })
+		const raw = await withRedisDeadline(redis.get(key))
+		if (!raw) return ids
+		const { data, timestamp } = JSON.parse(raw)
+		if (
+			!Number.isFinite(timestamp) ||
+			Date.now() - timestamp >= SIMILAR_TASTE_CACHE.ttlMinutes * 60000
+		)
+			return ids
+		for (const row of data.ranked)
+			if (row.percent >= 60 && typeof row.id === "string") ids.add(row.id)
+	} catch {
+		// A cache miss or outage just leaves these people in Other members.
+	}
+	return ids
+}
+
 export async function followsOnTitle(
-	viewer: string,
+	viewer: string | null,
 	place: { mediaType: MediaType; tmdbId: number },
 ): Promise<TitleFollows<TitlePerson>> {
-	const following = await followingIds(viewer)
-	if (!following.size) return EMPTY
-	const ids = [...following]
-	const [scores, hidden] = await Promise.all([
-		query<{ user_id: string; score: number; review: string | null }>(
-			"SELECT user_id, score, review FROM doc.user_score WHERE user_id = ANY(?) AND tmdb_id = ? AND media_type = ? AND score > 0 LIMIT 1000",
-			[ids as never, place.tmdbId, place.mediaType],
+	const [candidates, following, hidden, similar] = await Promise.all([
+		query<{ user_id: string }>(
+			"SELECT user_id FROM doc.user_profile WHERE deleted_at IS NULL AND handle IS NOT NULL ORDER BY user_id LIMIT 1000",
+			[],
 		),
-		hiddenFrom(viewer),
+		viewer ? followingIds(viewer) : new Set<string>(),
+		viewer ? hiddenFrom(viewer) : new Set<string>(),
+		viewer ? cachedSimilarIds(viewer) : new Set<string>(),
 	])
-	const rows = scores.map((s) => ({
-		userId: s.user_id,
-		score: Number(s.score),
-		review: s.review,
-	}))
-	if (!anyCandidate(rows, viewer, hidden)) return EMPTY
-	const scorers = [...new Set(rows.map((r) => r.userId))].filter(
-		(id) => id !== viewer && !hidden.has(id),
+	const ids = [...new Set([...following, ...similar, ...candidates.map((p) => p.user_id)])]
+		.filter((id) => id !== viewer && !hidden.has(id))
+		.slice(0, 1000)
+	if (!ids.length) return EMPTY
+	const scores = await query<{ user_id: string; score: number; review: string | null }>(
+		"SELECT user_id, score, review FROM doc.user_score WHERE user_id = ANY(?) AND tmdb_id = ? AND media_type = ? AND score > 0 LIMIT 1000",
+		[ids as never, place.tmdbId, place.mediaType],
 	)
+	if (!scores.length) return EMPTY
+	const rows = scores.map((s) => ({ userId: s.user_id, score: Number(s.score), review: s.review }))
+	const scorers = rows.map((r) => r.userId)
 	const withWords = rows.filter((r) => r.review?.trim()).map((r) => r.userId)
 	const [{ profiles, stored }, reviews] = await Promise.all([
-		profilesOf(scorers),
+		profilesOf(scorers, "scores"),
 		withWords.length
 			? query<{ user_id: string; state: string; spoiler: string; deleted_at: number | null }>(
 					"SELECT user_id, state, spoiler, deleted_at FROM doc.talk_review WHERE user_id = ANY(?) AND media_type = ? AND tmdb_id = ? LIMIT 1000",
@@ -125,15 +148,20 @@ export async function followsOnTitle(
 	])
 	const live = reviews.filter((r) => r.state === "live" && r.deleted_at == null)
 	const [hiddenForMe, watched] = await Promise.all([
-		repo.hiddenFor(
-			viewer,
-			live.map((r) => reviewTarget(r.user_id, place.mediaType, place.tmdbId)),
-		),
-		live.some((r) => r.spoiler !== "none") ? hasWatched(viewer, place) : Promise.resolve(false),
+		viewer
+			? repo.hiddenFor(
+					viewer,
+					live.map((r) => reviewTarget(r.user_id, place.mediaType, place.tmdbId)),
+				)
+			: new Set<string>(),
+		viewer && live.some((r) => r.spoiler !== "none")
+			? hasWatched(viewer, place)
+			: Promise.resolve(false),
 	])
 	const out = peopleOnTitle({
 		viewer,
 		...place,
+		similar,
 		following,
 		hidden,
 		scores: rows,
@@ -154,5 +182,7 @@ export async function followsOnTitle(
 			avatar: faces.get(userId) ?? null,
 		})),
 		more: out.more,
+		line: out.line,
+		bins: out.bins,
 	}
 }

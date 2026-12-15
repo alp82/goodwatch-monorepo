@@ -39,7 +39,7 @@ async function fixture() {
 			'import {db} from "~/utils/crate";export const getUserIdFromRequest=async()=>db.viewer',
 		"@remix-run/node": "export const json=(data,init)=>Response.json(data,init)",
 		"~/utils/cache":
-			"let entry;export const declareResettableCache=()=>{},resetCache=()=>{entry=undefined},cached=async o=>entry??=await o.target(o.params)",
+			"let entry;export const getRedisCluster=()=>null,cacheEntryKey=()=>null,withRedisDeadline=p=>p,declareResettableCache=()=>{},resetCache=()=>{entry=undefined},cached=async o=>entry??=await o.target(o.params)",
 		"~/utils/crate": `
 export const db={count:0,viewer:"viewer",following:["ana"],hidden:[],score:8,visibility:{},handle:"ana",claimed:1800000000000}
 export async function query(sql,args){

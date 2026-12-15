@@ -51,6 +51,7 @@ export const PRODUCT_EVENTS = [
 	"activity scope changed",
 	"activity filter changed",
 	"activity row opened",
+	"title member scores opened",
 	"share lists section shown",
 	"member unblocked",
 	"list saved",

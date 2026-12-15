@@ -1,7 +1,5 @@
-// The people you follow beside the score on a title page (community page spec, "Beside the score on title pages"):
-// who shows, in which order, and which review previews show or stay covered. Pure: title-follows.server.ts loads the
-// rows by key, this decides.
-import { owesProfilesStrip } from "./profile.ts"
+// The label, histogram and dialog are derived from the same visible scores, before paging.
+import { AUDIENCES, canSee, isOptedOut, parseVisibility, owesProfilesStrip } from "./profile.ts"
 import { type MediaType, type Spoiler, covered, reviewTarget, talkAnchor } from "./talk.ts"
 
 /** Most people listed in the panel; the rest are counted in `more`. */
@@ -33,7 +31,8 @@ export interface FollowedReview {
 }
 
 export interface TitleFollowsInput {
-	viewer: string
+	viewer: string | null
+	similar?: Set<string>
 	mediaType: MediaType
 	tmdbId: number
 	/** The viewer's current follows. */
@@ -50,6 +49,7 @@ export interface TitleFollowsInput {
 }
 
 export interface FollowedPerson {
+	group: "following" | "similar" | "other"
 	userId: string
 	handle: string
 	score: number
@@ -59,6 +59,8 @@ export interface FollowedPerson {
 
 export interface TitleFollows<P = FollowedPerson> {
 	people: P[]
+	line: ReturnType<typeof scoreLine> | null
+	bins: ReturnType<typeof scoreBins>
 	/** People beyond `people` (more than TITLE_FOLLOWS_MAX). */
 	more: number
 }
@@ -73,7 +75,7 @@ function unreadable(raw: string | undefined) {
 	}
 }
 
-/** Whether a followed member may show beside the score: section 1's actor rules. Scores are always visible (Q97). */
+/** The following activity feed uses the original actor rules. */
 export function showsBesideScore(
 	userId: string,
 	input: Pick<TitleFollowsInput, "viewer" | "following" | "hidden" | "profiles">,
@@ -96,16 +98,47 @@ export function reviewPreview(text: string, max = REVIEW_PREVIEW_CHARS) {
 	return (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?-]+$/, "") + "…"
 }
 
+function visibleScorer(id: string, input: TitleFollowsInput) {
+	if (id === input.viewer || input.hidden.has(id)) return
+	const profile = input.profiles.get(id)
+	if (!profile?.handle || owesProfilesStrip(profile.claimedAt, profile.noticeSeen)) return
+	try {
+		const raw = profile.visibility === undefined ? {} : JSON.parse(profile.visibility)
+		if (
+			!raw ||
+			typeof raw !== "object" ||
+			Array.isArray(raw) ||
+			("taste" in raw && !AUDIENCES.includes(raw.taste))
+		)
+			return
+		const visibility = parseVisibility(raw)
+		if (!isOptedOut(visibility) && canSee(visibility, "taste", input.viewer ? "member" : "guest"))
+			return profile
+	} catch {
+		// Unreadable privacy settings must not contribute even an anonymous vote.
+	}
+}
+
+const priority = { following: 0, similar: 1, other: 2 }
+
 export function peopleOnTitle(input: TitleFollowsInput): TitleFollows {
 	const reviews = new Map(input.reviews.map((r) => [r.userId, r]))
 	const people: FollowedPerson[] = []
 	const seen = new Set<string>()
 	for (const row of input.scores) {
-		if (seen.has(row.userId) || !(row.score > 0) || !showsBesideScore(row.userId, input)) continue
+		if (seen.has(row.userId) || !Number.isInteger(row.score) || row.score < 1 || row.score > 10)
+			continue
+		const profile = visibleScorer(row.userId, input)
+		if (!profile) continue
 		seen.add(row.userId)
 		const person: FollowedPerson = {
 			userId: row.userId,
-			handle: input.profiles.get(row.userId)!.handle,
+			handle: profile.handle,
+			group: input.following.has(row.userId)
+				? "following"
+				: input.similar?.has(row.userId)
+					? "similar"
+					: "other",
 			score: row.score,
 		}
 		const review = reviews.get(row.userId)
@@ -130,19 +163,47 @@ export function peopleOnTitle(input: TitleFollowsInput): TitleFollows {
 		}
 		people.push(person)
 	}
-	// Reviews first, then the highest scores, then by handle.
+	// Within each group, reviews first, then the highest scores, then by handle.
 	people.sort(
 		(a, b) =>
+			priority[a.group] - priority[b.group] ||
 			Number(Boolean(b.review)) - Number(Boolean(a.review)) ||
 			b.score - a.score ||
 			a.handle.localeCompare(b.handle),
 	)
+	const follows: number[] = [],
+		others: number[] = []
+	for (const person of people) (person.group === "following" ? follows : others).push(person.score)
 	return {
+		bins: scoreBins([...follows, ...others]),
+		line: people.length ? scoreLine(follows, others) : null,
 		people: people.slice(0, TITLE_FOLLOWS_MAX),
 		more: Math.max(0, people.length - TITLE_FOLLOWS_MAX),
 	}
 }
 
-/** Whether a score row may matter at all: the server skips later reads when none can show. */
-export const anyCandidate = (scores: FollowedScore[], viewer: string, hidden: Set<string>) =>
-	scores.some((s) => s.userId !== viewer && !hidden.has(s.userId) && s.score > 0)
+/** Only compress a complete run of two or more distinct scores. Repeats don't break a run. */
+export function scoreLine(follows: number[], others: number[]) {
+	const sorted = [...(follows.length ? follows : others)].sort((a, b) => a - b)
+	const low = sorted[0],
+		high = sorted[sorted.length - 1]
+	const run = low !== high && sorted.every((score, i) => !i || score - sorted[i - 1] <= 1)
+	const scores = run ? [low, high] : sorted.slice(0, 3)
+	const rest = run ? [] : sorted.slice(3)
+	if (follows.length) rest.push(...others)
+	const remaining = rest.length
+		? { count: rest.length, min: Math.min(...rest), max: Math.max(...rest) }
+		: null
+	return { scores, run, remaining }
+}
+
+export function scoreBins(scores: number[]) {
+	if (!scores.length) return []
+	const low = Math.min(...scores)
+	const bins = Array.from({ length: Math.max(...scores) - low + 1 }, (_, i) => ({
+		score: i + low,
+		count: 0,
+	}))
+	for (const score of scores) bins[score - low].count++
+	return bins
+}

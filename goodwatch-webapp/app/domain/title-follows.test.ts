@@ -2,6 +2,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
+	scoreBins,
+	scoreLine,
 	type FollowedProfile,
 	type TitleFollowsInput,
 	TITLE_FOLLOWS_MAX,
@@ -45,15 +47,34 @@ const handles = (i: TitleFollowsInput) => peopleOnTitle(i).people.map((p) => p.h
 
 test("lists the people you follow who scored the title, highest score first", () => {
 	assert.deepEqual(handles(input()), ["bo", "ana", "cy"])
-	assert.deepEqual(peopleOnTitle(input()).people[0], { userId: "bo", handle: "bo", score: 9 })
+	assert.deepEqual(peopleOnTitle(input()).people[0], {
+		userId: "bo",
+		handle: "bo",
+		score: 9,
+		group: "following",
+	})
 })
 
-test("nobody you follow scored it: nothing", () => {
-	assert.deepEqual(peopleOnTitle(input({ scores: [] })), { people: [], more: 0 })
+test("no scores leaves the title empty", () => {
+	assert.deepEqual(peopleOnTitle(input({ scores: [] })), {
+		people: [],
+		more: 0,
+		bins: [],
+		line: null,
+	})
 })
 
-test("only current follows count", () => {
-	assert.deepEqual(handles(input({ following: new Set(["ana"]) })), ["ana"])
+test("follows come before similar taste and other members", () => {
+	const out = peopleOnTitle(input({ following: new Set(["ana"]), similar: new Set(["cy", "ana"]) }))
+	assert.deepEqual(
+		out.people.map((p) => [p.handle, p.group]),
+		[
+			["ana", "following"],
+			["cy", "similar"],
+			["bo", "other"],
+		],
+	)
+	assert.deepEqual(out.line, { scores: [8], run: false, remaining: { count: 2, min: 6, max: 9 } })
 })
 
 test("blocks either way hide the person", () => {
@@ -64,7 +85,7 @@ test("the viewer never lists themselves", () => {
 	const i = input({ following: new Set(["ana", "me"]) })
 	i.scores.push({ userId: "me", score: 10, review: null })
 	i.profiles.set("me", profile("me"))
-	assert.deepEqual(handles(i), ["ana"])
+	assert.deepEqual(handles(i), ["ana", "bo", "cy"])
 })
 
 test("members without a live handle don't show", () => {
@@ -80,14 +101,34 @@ test("members who still owe the profiles strip don't show", () => {
 	assert.deepEqual(handles(i), ["bo", "ana", "cy"])
 })
 
-test("scores are always visible (Q97): a saved Scores “Only me” or the opt-out still shows the person", () => {
+test("the legacy scores setting is retired, but opting out excludes a member from every total", () => {
 	const i = input()
 	i.profiles.set("ana", profile("ana", { visibility: '{"scores":"me"}' }))
 	i.profiles.set(
 		"bo",
 		profile("bo", { visibility: '{"scores":"me","wishlist":"me","seen":"me","shows":"me"}' }),
 	)
-	assert.deepEqual(handles(i), ["bo", "ana", "cy"])
+	assert.deepEqual(handles(i), ["ana", "cy"])
+	assert.deepEqual(peopleOnTitle(i).bins, [
+		{ score: 6, count: 1 },
+		{ score: 7, count: 0 },
+		{ score: 8, count: 1 },
+	])
+})
+
+test("Taste audience, invalid settings and blocks protect the label, bins and reviews", () => {
+	const i = input({ hidden: new Set(["bo"]) })
+	i.profiles.set("ana", profile("ana", { visibility: '{"taste":"members"}' }))
+	for (const visibility of ['{"taste":"me"}', "null", "[]", '{"taste":"invalid"}']) {
+		i.profiles.set("cy", profile("cy", { visibility }))
+		assert.deepEqual(handles(i), ["ana"])
+		assert.deepEqual(peopleOnTitle({ ...i, viewer: null }), {
+			people: [],
+			more: 0,
+			bins: [],
+			line: null,
+		})
+	}
 })
 
 test("an unreadable stored visibility keeps the person out", () => {
@@ -183,4 +224,30 @@ test("the panel lists at most TITLE_FOLLOWS_MAX people and counts the rest", () 
 	)
 	assert.equal(out.people.length, TITLE_FOLLOWS_MAX)
 	assert.equal(out.more, 7)
+	assert.deepEqual(out.bins, [{ score: 7, count: 57 }])
+})
+
+test("consecutive distinct scores form a range even with repeats, gaps show up to three", () => {
+	assert.deepEqual(scoreLine([10, 8, 9, 9], [4, 10]), {
+		scores: [8, 10],
+		run: true,
+		remaining: { count: 2, min: 4, max: 10 },
+	})
+	assert.deepEqual(scoreLine([9, 6], []), { scores: [6, 9], run: false, remaining: null })
+	assert.deepEqual(scoreLine([9, 6, 6, 10], [4]), {
+		scores: [6, 6, 9],
+		run: false,
+		remaining: { count: 2, min: 4, max: 10 },
+	})
+	assert.deepEqual(scoreLine([], [8, 8]), { scores: [8, 8], run: false, remaining: null })
+})
+
+test("the distribution trims only unused ends, retaining gaps and a lone vote", () => {
+	assert.deepEqual(scoreBins([6, 4, 6]), [
+		{ score: 4, count: 1 },
+		{ score: 5, count: 0 },
+		{ score: 6, count: 2 },
+	])
+	assert.deepEqual(scoreBins([10]), [{ score: 10, count: 1 }])
+	assert.deepEqual(scoreBins([]), [])
 })

@@ -2,8 +2,11 @@ import type { FollowedProfile } from "~/domain/title-follows"
 import { query } from "~/utils/crate"
 import { handleProblem } from "~/utils/handles"
 
-// At most 1,000 current follows, with up to five settings each.
-export async function profilesOf(ids: string[], purpose: "all" | "handles" | "lists" = "all") {
+// At most 1,000 profile IDs, with up to five settings each.
+export async function profilesOf(
+	ids: string[],
+	purpose: "all" | "handles" | "lists" | "scores" = "all",
+) {
 	const keys = ["profile_public_notice_seen", "profile_avatar", "profile_provider_photo"]
 	if (purpose !== "handles") keys.push("profile_visibility")
 	if (purpose === "all") keys.push("profile_badge_notice_seen")
