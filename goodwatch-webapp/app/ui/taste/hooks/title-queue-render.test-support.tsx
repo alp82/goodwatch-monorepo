@@ -11,20 +11,13 @@ const title = (id: number): ScoringMedia => ({
 })
 const titles = [title(1), title(2), title(2), title(3)]
 const fetchMoreTitles = async () => []
-function Queue({
-	answered = false,
-	empty = false,
-	resume = false,
-}: { answered?: boolean; empty?: boolean; resume?: boolean }) {
+function Queue({ answered = false, empty = false }: { answered?: boolean; empty?: boolean }) {
 	const q = useTitleQueue({
 		initialTitles: empty ? [] : titles,
-		interactions: answered
-			? [{ media_type: "movie", tmdb_id: 1, type: "skip", timestamp: 0 }]
-			: [],
+		interactions: answered ? [{ media_type: "movie", tmdb_id: 1, type: "skip", timestamp: 0 }] : [],
 		answeredKeys: answered ? new Set(["movie-2"]) : undefined,
 		isAuthenticated: answered,
 		fetchMoreTitles,
-		resume,
 	})
 	return (
 		<output>
@@ -50,6 +43,5 @@ console.log(
 			answered: draw({ answered: true }),
 			empty: draw({ empty: true }),
 			language: draw({}, "de"),
-			resume: draw({ resume: true }),
 		}),
 )

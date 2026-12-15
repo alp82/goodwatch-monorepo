@@ -67,7 +67,6 @@ import {
 } from "~/ui/details/title-sections"
 import { ageRating, fingerprintInput, fitMeta, metaItems } from "~/ui/details/title-words"
 import type { TitleQuestion } from "~/ui/details/titleQuestions"
-import ExploreBar from "~/ui/explore/ExploreBar"
 import { skipIf } from "~/ui/fingerprint/fingerprintText"
 import PreferencePair from "~/ui/media-preference/PreferencePair"
 import MediaText from "~/ui/media-text/MediaText"
@@ -505,13 +504,6 @@ export function TitlePage(props: TitlePageProps) {
 						className="relative max-lg:hidden [&>ol]:max-w-[88rem] lg:[&>ol]:px-8"
 					/>
 				)}
-				<ExploreBar
-					current={{
-						tmdb_id: details.tmdb_id,
-						media_type: media.mediaType,
-						title: details.title,
-					}}
-				/>
 
 				<TitleBar media={media} title={title} country={country} watchId={OPENER} youId={YOU}>
 					{/* While More like this is expanded, the row holds its shelves. */}

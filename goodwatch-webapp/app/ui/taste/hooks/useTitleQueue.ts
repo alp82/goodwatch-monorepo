@@ -1,11 +1,9 @@
 import useLocale from "~/utils/locale"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ScoringMedia } from "~/ui/scoring/types"
-import { readExploration, rememberExploration } from "../exploration"
 import type { TasteInteraction } from "../types"
 
 interface UseTitleQueueParams {
-	resume?: boolean
 	initialTitles: ScoringMedia[]
 	isAuthenticated: boolean
 	interactions: TasteInteraction[]
@@ -18,7 +16,6 @@ interface UseTitleQueueParams {
 }
 
 interface TitleQueueState {
-	remainingTitles: ScoringMedia[]
 	current: ScoringMedia | null
 	next: ScoringMedia | null
 	advance: () => void
@@ -28,14 +25,12 @@ interface TitleQueueState {
 	retry: () => void
 	isPrefetching: boolean
 	queueLength: number
-	reset: () => void
 }
 
 const DEFAULT_PREFETCH_THRESHOLD = 5
 const DEFAULT_BATCH_SIZE = 20
 
 export function useTitleQueue({
-	resume = false,
 	initialTitles,
 	isAuthenticated,
 	interactions,
@@ -52,10 +47,7 @@ export function useTitleQueue({
 		for (const i of interactions) answered.add(`${i.media_type}-${i.tmdb_id}`)
 		return initialTitles.filter((title) => {
 			const key = `${title.media_type}-${title.tmdb_id}`
-			if (
-				(title.presentation?.language ?? "en") !== locale.language ||
-				answered.has(key)
-			)
+			if ((title.presentation?.language ?? "en") !== locale.language || answered.has(key))
 				return false
 			answered.add(key)
 			return true
@@ -75,13 +67,10 @@ export function useTitleQueue({
 	}, [fetchMoreTitles])
 
 	// Track which items have been seen to avoid duplicates
-	const seenIds = useRef(
-		new Set(queue.map((t) => `${t.media_type}-${t.tmdb_id}`)),
-	)
+	const seenIds = useRef(new Set(queue.map((t) => `${t.media_type}-${t.tmdb_id}`)))
 
 	// Track if we've initialized from initial titles
 	const hasInitialized = useRef(queue.length > 0)
-	const restorePending = useRef(resume)
 
 	// Track ongoing fetch to prevent duplicate requests
 	const fetchInProgress = useRef(false)
@@ -122,32 +111,19 @@ export function useTitleQueue({
 		hasInitialized.current = false
 	}, [locale.language])
 
-	// Browser-only resume data may replace the server queue once. Delayed titles and language changes can fill it too.
+	// Delayed titles and language changes can fill an initially empty queue.
 	useEffect(() => {
-		const saved = restorePending.current
-			? readExploration(locale.language).ratingQueue
-			: undefined
-		restorePending.current = false
-		if (
-			!saved?.length &&
-			(hasInitialized.current || initialTitles.length === 0)
+		if (hasInitialized.current || initialTitles.length === 0) return
+		const filtered = filterNewTitles(
+			initialTitles.filter((title) => (title.presentation?.language ?? "en") === locale.language),
 		)
-			return
-		const filtered = saved?.length
-			? saved
-			: filterNewTitles(
-					initialTitles.filter(
-						(title) =>
-							(title.presentation?.language ?? "en") === locale.language,
-					),
-				)
 		if (filtered.length > 0) {
 			// Mark all as seen
 			filtered.forEach((t) => seenIds.current.add(makeKey(t)))
 			setQueue(filtered)
 			hasInitialized.current = true
 		}
-	}, [initialTitles, filterNewTitles, makeKey, resume, locale.language])
+	}, [initialTitles, filterNewTitles, makeKey, locale.language])
 
 	// Prefetch more titles when queue is running low
 	const prefetchMore = useCallback(async () => {
@@ -178,13 +154,7 @@ export function useTitleQueue({
 			setIsPrefetching(false)
 			fetchInProgress.current = false
 		}
-	}, [
-		fetchMoreTitles,
-		filterNewTitles,
-		makeKey,
-		isPrefetching,
-		locale.language,
-	])
+	}, [fetchMoreTitles, filterNewTitles, makeKey, isPrefetching, locale.language])
 
 	// Check if we need to prefetch. Not again on its own after a fetch that failed (`retry` asks again) or found
 	// nothing new: the next answer asks again, since the answers change what the server leaves out.
@@ -198,14 +168,7 @@ export function useTitleQueue({
 		) {
 			prefetchMore()
 		}
-	}, [
-		currentIndex,
-		queue.length,
-		prefetchThreshold,
-		prefetchMore,
-		failed,
-		exhausted,
-	])
+	}, [currentIndex, queue.length, prefetchThreshold, prefetchMore, failed, exhausted])
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each step on may find titles again
 	useEffect(() => {
 		if (currentIndex > 0) setExhausted(false)
@@ -214,20 +177,6 @@ export function useTitleQueue({
 	// Advance to next title
 	const advance = useCallback(() => {
 		setCurrentIndex((prev) => prev + 1)
-	}, [])
-
-	// Reset queue (for start over functionality)
-	const reset = useCallback(() => {
-		rememberExploration({
-			ratingQueue: [],
-			selectedMedia: null,
-			view: "rate",
-			scrollY: 0,
-		})
-		setCurrentIndex(0)
-		setQueue([])
-		seenIds.current.clear()
-		hasInitialized.current = false
 	}, [])
 
 	// Current and next titles
@@ -241,7 +190,6 @@ export function useTitleQueue({
 	}, [prefetchMore])
 
 	return {
-		remainingTitles: queue.slice(currentIndex),
 		current,
 		next,
 		advance,
@@ -250,6 +198,5 @@ export function useTitleQueue({
 		retry,
 		isPrefetching,
 		queueLength: queue.length - currentIndex,
-		reset,
 	}
 }

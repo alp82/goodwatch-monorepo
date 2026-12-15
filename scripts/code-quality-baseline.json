@@ -1189,7 +1189,6 @@
     "[\"goodwatch-webapp/app/ui/talked-about-now/start-row/Spark.tsx\",\"react(no-array-index-key)\",\"Usage of Array index in keys is not allowed\"]": 1,
     "[\"goodwatch-webapp/app/ui/talked-about-now/TalkedAboutNowSlot.tsx\",\"react-hooks(exhaustive-deps)\",\"React Hook useEffect has a missing dependency: 'title'\"]": 1,
     "[\"goodwatch-webapp/app/ui/talked-about-now/TitleSocialSection.tsx\",\"react-hooks(exhaustive-deps)\",\"React hook useMemo depends on `items`, which changes every render\"]": 1,
-    "[\"goodwatch-webapp/app/ui/taste/exploration.tsx\",\"eslint(no-unused-vars)\",\"Identifier 'mediaFieldLanguage' is imported but never used.\"]": 1,
     "[\"goodwatch-webapp/app/ui/taste/hooks/useTitleQueue.ts\",\"eslint(no-unused-vars)\",\"Parameter 'batchSize' is declared but never used. Unused parameters should start with a '_'.\"]": 1,
     "[\"goodwatch-webapp/app/ui/taste/hooks/useTitleQueue.ts\",\"eslint(no-unused-vars)\",\"Parameter 'isAuthenticated' is declared but never used. Unused parameters should start with a '_'.\"]": 1,
     "[\"goodwatch-webapp/app/ui/taste/portrait/Explorer.tsx\",\"jsx-a11y(prefer-tag-over-role)\",\"Prefer `address, details, fieldset, hgroup, optgroup` over `role` attribute `group`.\"]": 1,

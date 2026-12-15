@@ -20,9 +20,7 @@ let memoryOnly = false
 const empty: TasteInteraction[] = []
 let lastRaw = ""
 let cached = empty
-export function normalizeGuestInteractions(
-	parsed: unknown,
-): TasteInteraction[] {
+export function normalizeGuestInteractions(parsed: unknown): TasteInteraction[] {
 	const unique = new Map<string, TasteInteraction>()
 	if (Array.isArray(parsed))
 		for (const value of parsed) {
@@ -38,9 +36,7 @@ export function normalizeGuestInteractions(
 			if (
 				!["score", "plan", "skip", "not-interested"].includes(type) ||
 				(type === "score" &&
-					(!Number.isInteger(value.score) ||
-						value.score < 1 ||
-						value.score > 10))
+					(!Number.isInteger(value.score) || value.score < 1 || value.score > 10))
 			)
 				continue
 			unique.set(`${value.media_type}-${value.tmdb_id}`, {
@@ -93,12 +89,8 @@ export function canGuestRate(mediaType: MediaType, tmdbId: number) {
 	tmdbId = canonicalTitleId(mediaType, tmdbId)
 	const items = readGuestInteractions()
 	return (
-		items.some(
-			(i) =>
-				i.media_type === mediaType &&
-				i.tmdb_id === tmdbId &&
-				i.type === "score",
-		) || items.filter((i) => i.type === "score").length < GUEST_RATING_LIMIT
+		items.some((i) => i.media_type === mediaType && i.tmdb_id === tmdbId && i.type === "score") ||
+		items.filter((i) => i.type === "score").length < GUEST_RATING_LIMIT
 	)
 }
 export function updateGuestInteraction(
@@ -109,23 +101,13 @@ export function updateGuestInteraction(
 	remove = false,
 ) {
 	tmdbId = canonicalTitleId(mediaType, tmdbId)
-	if (
-		type === "score" &&
-		!remove &&
-		score !== null &&
-		!canGuestRate(mediaType, tmdbId)
-	) {
+	if (type === "score" && !remove && score !== null && !canGuestRate(mediaType, tmdbId)) {
 		window.dispatchEvent(new Event(guestLimitEvent))
 		return false
 	}
 	const items = readGuestInteractions()
 	const next = items.filter(
-		(i) =>
-			!(
-				i.media_type === mediaType &&
-				i.tmdb_id === tmdbId &&
-				(!remove || i.type === type)
-			),
+		(i) => !(i.media_type === mediaType && i.tmdb_id === tmdbId && (!remove || i.type === type)),
 	)
 	if (!remove)
 		next.push({
@@ -136,11 +118,8 @@ export function updateGuestInteraction(
 			timestamp: Date.now(),
 		})
 	write(next)
-	const before = items.find(
-		(i) => i.media_type === mediaType && i.tmdb_id === tmdbId,
-	)
-	if (!remove && before && before.type !== type)
-		captureGuestMark(before, true, "replacement")
+	const before = items.find((i) => i.media_type === mediaType && i.tmdb_id === tmdbId)
+	if (!remove && before && before.type !== type) captureGuestMark(before, true, "replacement")
 	if (!remove || (before && before.type === type))
 		captureGuestMark(
 			{
@@ -184,12 +163,7 @@ function captureGuestMark(
 		media_type: item.media_type,
 		storage: "guest",
 		origin,
-		score:
-			item.type === "score"
-				? remove
-					? null
-					: (item.score ?? null)
-				: undefined,
+		score: item.type === "score" ? (remove ? null : (item.score ?? null)) : undefined,
 		previous_score: previousScore,
 	})
 }
@@ -197,9 +171,7 @@ function captureGuestMark(
 /** A title's guest interactions as they are now, for putting them back later with restoreGuestInteractions. */
 export function guestInteractionsOf(mediaType: MediaType, tmdbId: number) {
 	tmdbId = canonicalTitleId(mediaType, tmdbId)
-	return readGuestInteractions().filter(
-		(i) => i.media_type === mediaType && i.tmdb_id === tmdbId,
-	)
+	return readGuestInteractions().filter((i) => i.media_type === mediaType && i.tmdb_id === tmdbId)
 }
 /** Undo: replaces a title's guest interactions with ones read earlier, timestamps included. */
 export function restoreGuestInteractions(
@@ -210,22 +182,14 @@ export function restoreGuestInteractions(
 	tmdbId = canonicalTitleId(mediaType, tmdbId)
 	const current = guestInteractionsOf(mediaType, tmdbId)
 	write([
-		...readGuestInteractions().filter(
-			(i) => !(i.media_type === mediaType && i.tmdb_id === tmdbId),
-		),
+		...readGuestInteractions().filter((i) => !(i.media_type === mediaType && i.tmdb_id === tmdbId)),
 		...previous,
 	])
 	for (const item of current)
-		if (!previous.some((p) => p.type === item.type))
-			captureGuestMark(item, true, "undo")
+		if (!previous.some((p) => p.type === item.type)) captureGuestMark(item, true, "undo")
 	for (const item of previous)
 		if (!current.some((c) => c.type === item.type && c.score === item.score))
-			captureGuestMark(
-				item,
-				false,
-				"undo",
-				current.find((c) => c.type === "score")?.score,
-			)
+			captureGuestMark(item, false, "undo", current.find((c) => c.type === "score")?.score)
 }
 export function guestUserData(interactions: TasteInteraction[]): UserData {
 	const data: UserData = {
@@ -240,12 +204,9 @@ export function guestUserData(interactions: TasteInteraction[]): UserData {
 	for (const item of interactions) {
 		const key = `${item.media_type}-${item.tmdb_id}` as const
 		const updatedAt = new Date(item.timestamp)
-		if (item.type === "score")
-			data.scores[key] = { score: item.score!, review: null, updatedAt }
-		else if (item.type === "plan")
-			data.wishlist[key] = { createdAt: updatedAt, updatedAt }
-		else if (item.type === "not-interested")
-			data.notInterested[key] = { updatedAt }
+		if (item.type === "score") data.scores[key] = { score: item.score!, review: null, updatedAt }
+		else if (item.type === "plan") data.wishlist[key] = { createdAt: updatedAt, updatedAt }
+		else if (item.type === "not-interested") data.notInterested[key] = { updatedAt }
 		else data.skipped[key] = { updatedAt }
 	}
 	return data
@@ -253,11 +214,7 @@ export function guestUserData(interactions: TasteInteraction[]): UserData {
 // Call only after a completed transfer/decline. Browser preferences and discovery stay intact.
 export function clearGuestProgress() {
 	write([])
-	for (const key of [
-		FIRST_UNLOCK_COUNT_KEY,
-		TASTE_PROFILE_FEATURES_KEY,
-		reminderKey,
-	]) {
+	for (const key of [FIRST_UNLOCK_COUNT_KEY, TASTE_PROFILE_FEATURES_KEY, reminderKey]) {
 		try {
 			localStorage.removeItem(key)
 		} catch {}
@@ -269,7 +226,6 @@ export function snapshotGuestProgress() {
 		country: localStorage.getItem("country"),
 		services: localStorage.getItem("withStreamingProviders"),
 		discovery: localStorage.getItem("goodwatch_discovery"),
-		taste: localStorage.getItem("taste_exploration"),
 		search: localStorage.getItem("goodwatch_search"),
 	}
 }

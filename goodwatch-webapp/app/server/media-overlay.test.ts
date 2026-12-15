@@ -11,16 +11,11 @@ import {
 	type CanonicalMediaRow,
 	type OverlayQuery,
 } from "../utils/media-overlay-core.ts"
-import {
-	mediaLanguageUrl,
-	canonicalMediaTitle,
-} from "../utils/media-presentation.ts"
+import { mediaLanguageUrl, canonicalMediaTitle } from "../utils/media-presentation.ts"
 const { localizeTitlePayload } = await import("../utils/media-payload-core.ts")
 const { overlayEpisodeText, createEpisodeTextReader, overlayAlignedGrid } =
 	await import("../utils/episode-text-overlay.ts")
-const { matchEpisodeRatings } = await import(
-	"../domain/tracking/episode-ratings.ts"
-)
+const { matchEpisodeRatings } = await import("../domain/tracking/episode-ratings.ts")
 const { movieCollectionQueryKey } = await import("../utils/title-extras.ts")
 const row: CanonicalMediaRow = {
 	media_type: "movie",
@@ -177,8 +172,8 @@ test("per-field nonblank fallback and actual source provenance, without mutation
 	assert.equal(german.poster_path, "/en.jpg")
 	assert.equal(german.presentation.poster.language, "en")
 	assert.equal(
-		overlayMediaRow({ ...row, poster_path: "/unknown.jpg" }, "de", sources)
-			.presentation.poster.language,
+		overlayMediaRow({ ...row, poster_path: "/unknown.jpg" }, "de", sources).presentation.poster
+			.language,
 		"und",
 	)
 })
@@ -256,9 +251,7 @@ test("source cache key is sorted IDs and language; cache failure preserves the e
 })
 test("graph adapter batches movies, shows, camel-case search/palette and share-card aliases without touching people or ranks", async () => {
 	const payload = {
-		movies: [
-			{ tmdb_id: 42, title: "Canonical", poster_path: "/en.jpg", score: 90 },
-		],
+		movies: [{ tmdb_id: 42, title: "Canonical", poster_path: "/en.jpg", score: 90 }],
 		people: [
 			{
 				tmdb_id: 42,
@@ -284,15 +277,10 @@ test("graph adapter batches movies, shows, camel-case search/palette and share-c
 	}
 	const before = structuredClone(payload)
 	let batches = 0
-	const result = await localizeTitlePayload(
-		payload,
-		"fr",
-		undefined,
-		async (rows) => {
-			batches++
-			return rows.map((r) => overlayMediaRow(r, "fr", sources))
-		},
-	)
+	const result = await localizeTitlePayload(payload, "fr", undefined, async (rows) => {
+		batches++
+		return rows.map((r) => overlayMediaRow(r, "fr", sources))
+	})
 	assert.equal(batches, 1)
 	assert.equal(result.movies[0].title, "Titre")
 	assert.equal(result.movies[0].score, 90)
@@ -312,9 +300,7 @@ test("public API addresses and SSR query keys separate display languages", () =>
 	)
 })
 test("episode overlay follows canonical name matching, stable IDs and preserves rating coverage; translation rows cannot invent episodes", async () => {
-	const episodes = [
-		{ id: 70, season: 1, number: 1, name: "Pilot", overview: "English" },
-	]
+	const episodes = [{ id: 70, season: 1, number: 1, name: "Pilot", overview: "English" }]
 	const matched = matchEpisodeRatings(episodes, [
 		{
 			number: 2,
@@ -325,20 +311,15 @@ test("episode overlay follows canonical name matching, stable IDs and preserves 
 		...e,
 		rating: matched.byEpisode.get(e.id)?.score ?? null,
 	}))
-	const result = await overlayEpisodeText(
-		"episode",
-		10,
-		rated,
-		"fr",
-		async () =>
-			[70, 71].map((tmdb_id) => ({
-				show_id: 10,
-				tmdb_id,
-				language_code: "fr",
-				country_code: "FR",
-				name: "Épisode pilote",
-				overview: "Résumé",
-			})),
+	const result = await overlayEpisodeText("episode", 10, rated, "fr", async () =>
+		[70, 71].map((tmdb_id) => ({
+			show_id: 10,
+			tmdb_id,
+			language_code: "fr",
+			country_code: "FR",
+			name: "Épisode pilote",
+			overview: "Résumé",
+		})),
 	)
 	assert.equal(result.length, 1)
 	assert.equal(result[0].id, 70)
@@ -354,10 +335,7 @@ test("episode overlay follows canonical name matching, stable IDs and preserves 
 		},
 		async () => [],
 	)
-	assert.equal(
-		(await overlayEpisodeText("episode", 10, episodes, "fr", absent))[0].name,
-		"Pilot",
-	)
+	assert.equal((await overlayEpisodeText("episode", 10, episodes, "fr", absent))[0].name, "Pilot")
 	assert.equal(reads, 0)
 })
 test("grid overlays only proved TMDB IDs, never equal season/episode numbers", async () => {
@@ -387,23 +365,19 @@ test("grid overlays only proved TMDB IDs, never equal season/episode numbers", a
 		hasEpisodeZero: false,
 		providers: [],
 	}
-	const translated = await overlayAlignedGrid(
-		grid,
-		"fr",
-		async (_kind, _show, ids) => {
-			assert.deepEqual(ids, [70])
-			return [
-				{
-					show_id: 10,
-					tmdb_id: 70,
-					language_code: "fr",
-					country_code: "FR",
-					name: "Pilote",
-					overview: null,
-				},
-			]
-		},
-	)
+	const translated = await overlayAlignedGrid(grid, "fr", async (_kind, _show, ids) => {
+		assert.deepEqual(ids, [70])
+		return [
+			{
+				show_id: 10,
+				tmdb_id: 70,
+				language_code: "fr",
+				country_code: "FR",
+				name: "Pilote",
+				overview: null,
+			},
+		]
+	})
 	assert.equal(translated.seasons[0].episodes[0].name, "Pilote")
 	assert.equal(translated.seasons[0].episodes[1].name, "Unmatched IMDb")
 	assert.equal(translated.seasons[0].episodes[1].nameLanguage, "und")
@@ -416,18 +390,13 @@ test("TMDB-only fallback and known-for id/type rows localize without changing pe
 			{
 				id: 42,
 				name: "Actor",
-				knownFor: [
-					{ type: "movie", id: 42, title: "Canonical", poster: "/en.jpg" },
-				],
+				knownFor: [{ type: "movie", id: 42, title: "Canonical", poster: "/en.jpg" }],
 			},
 		],
 		rows: [{ type: "movie", id: 42, title: "Canonical", score: 0.3 }],
 	}
-	const localized = await localizeTitlePayload(
-		payload,
-		"fr",
-		undefined,
-		async (rows) => rows.map((row) => overlayMediaRow(row, "fr", sources)),
+	const localized = await localizeTitlePayload(payload, "fr", undefined, async (rows) =>
+		rows.map((row) => overlayMediaRow(row, "fr", sources)),
 	)
 	assert.equal(localized.people[0].name, "Actor")
 	assert.equal(localized.people[0].knownFor[0].title, "Titre")
@@ -435,72 +404,44 @@ test("TMDB-only fallback and known-for id/type rows localize without changing pe
 })
 
 test("Next episode rows across shows share a table batch and respect show identity", async () => {
-	const { overlayEpisodeTextGroups } = await import(
-		"../utils/episode-text-overlay.ts"
-	)
+	const { overlayEpisodeTextGroups } = await import("../utils/episode-text-overlay.ts")
 	let queries = 0
 	const groups = [
 		{ showId: 1, rows: [{ id: 70, name: "Pilot" }] },
 		{ showId: 2, rows: [{ id: 71, name: "First" }] },
 	]
-	const localized = await overlayEpisodeTextGroups(
-		"episode",
-		groups,
-		"fr",
-		async (_kind, refs) => {
-			queries++
-			assert.deepEqual(refs, [
-				{ showId: 1, id: 70 },
-				{ showId: 2, id: 71 },
-			])
-			return [
-				{
-					show_id: 1,
-					tmdb_id: 70,
-					language_code: "fr",
-					country_code: "FR",
-					name: "Pilote",
-					overview: null,
-				},
-				{
-					show_id: 1,
-					tmdb_id: 71,
-					language_code: "fr",
-					country_code: "FR",
-					name: "Wrong show",
-					overview: null,
-				},
-			]
-		},
-	)
+	const localized = await overlayEpisodeTextGroups("episode", groups, "fr", async (_kind, refs) => {
+		queries++
+		assert.deepEqual(refs, [
+			{ showId: 1, id: 70 },
+			{ showId: 2, id: 71 },
+		])
+		return [
+			{
+				show_id: 1,
+				tmdb_id: 70,
+				language_code: "fr",
+				country_code: "FR",
+				name: "Pilote",
+				overview: null,
+			},
+			{
+				show_id: 1,
+				tmdb_id: 71,
+				language_code: "fr",
+				country_code: "FR",
+				name: "Wrong show",
+				overview: null,
+			},
+		]
+	})
 	assert.equal(queries, 1)
 	assert.equal(localized[0].rows[0].name, "Pilote")
 	assert.equal(localized[1].rows[0].name, "First")
 })
 
-test("browser exploration discards only old-language display data and preserves filter/navigation state", async () => {
-	const { explorationForLanguage } = await import(
-		"../ui/taste/exploration-cache.ts"
-	)
-	const saved = {
-		titles: [overlayMediaRow(row, "fr", sources)],
-		ratingQueue: [],
-		selectedMedia: null,
-		filters: { type: "show" },
-		scrollY: 50,
-	}
-	assert.equal(explorationForLanguage(saved, "fr"), saved)
-	const fresh = explorationForLanguage(saved, "ja")
-	assert.equal(fresh.titles, undefined)
-	assert.deepEqual(fresh.filters, saved.filters)
-	assert.equal(fresh.scrollY, 50)
-	assert.equal(saved.titles.length, 1)
-})
-
 test("card projections keep localized labels without shipping unconsumed overviews", async () => {
-	const { copyPresentationFields } = await import(
-		"../utils/media-overlay-core.ts"
-	)
+	const { copyPresentationFields } = await import("../utils/media-overlay-core.ts")
 	const thin = {
 		media_type: "movie" as const,
 		tmdb_id: 42,
@@ -508,10 +449,7 @@ test("card projections keep localized labels without shipping unconsumed overvie
 		poster_path: "/en.jpg",
 		tagline: null,
 	}
-	const presented = copyPresentationFields(
-		thin,
-		overlayMediaRow(thin, "fr", sources),
-	)
+	const presented = copyPresentationFields(thin, overlayMediaRow(thin, "fr", sources))
 	assert.equal(presented.title, "Titre")
 	assert.equal(presented.poster_path, "/fr.jpg")
 	assert.ok(!("synopsis" in presented))
@@ -556,11 +494,8 @@ test("TMDB television name/original_name aliases retain localized values and can
 			poster_path: "/en.jpg",
 		},
 	]
-	const translated = await localizeTitlePayload(
-		payload,
-		"fr",
-		undefined,
-		async (rows) => rows.map((r) => overlayMediaRow(r, "fr", showSources)),
+	const translated = await localizeTitlePayload(payload, "fr", undefined, async (rows) =>
+		rows.map((r) => overlayMediaRow(r, "fr", showSources)),
 	)
 	assert.equal(translated[0].name, "Titre")
 	assert.equal(payload[0].name, "Canonical")
@@ -635,8 +570,7 @@ test("poster SQL restricts candidate languages or canonical paths, and overlappi
 				),
 			),
 		write: async (values: ReadonlyMap<string, Sources>, language: string) => {
-			for (const [key, value] of values)
-				entries.set(`${language}:${key}`, value)
+			for (const [key, value] of values) entries.set(`${language}:${key}`, value)
 		},
 	}
 	const read: OverlayQuery = async <T extends {}>(
@@ -675,18 +609,12 @@ test("payload adapters skip completed overlays and cap Explorer source work with
 		size = 0
 	const presented = overlayMediaRow(row, "fr", sources)
 	const existing = { movies: [presented] }
-	const fake = async <T extends CanonicalMediaRow>(
-		rows: readonly T[],
-		language: string,
-	) => {
+	const fake = async <T extends CanonicalMediaRow>(rows: readonly T[], language: string) => {
 		calls++
 		size = rows.length
 		return overlayMediaRows(rows, language, sources)
 	}
-	assert.equal(
-		await localizeTitlePayload(existing, "fr", undefined, fake),
-		existing,
-	)
+	assert.equal(await localizeTitlePayload(existing, "fr", undefined, fake), existing)
 	assert.equal(calls, 0)
 	const payload = {
 		movies: Array.from({ length: 250 }, (_, i) => ({ ...row, tmdb_id: i + 1 })),
@@ -742,13 +670,9 @@ test("an Explorer world as large as production's localizes every grouping in fou
 		}
 		return {
 			calls,
-			result: localizeTitlePayload(
-				world,
-				"de",
-				undefined,
-				createMediaOverlay(read),
-				{ maxTitles: cap },
-			),
+			result: localizeTitlePayload(world, "de", undefined, createMediaOverlay(read), {
+				maxTitles: cap,
+			}),
 		}
 	}
 	const titlesOf = (value: typeof world) =>
@@ -760,37 +684,24 @@ test("an Explorer world as large as production's localizes every grouping in fou
 	const old = titlesOf(await before.result)
 	assert.equal(before.calls.length, 3)
 	assert.equal(
-		new Set(old.filter((t) => t.title.startsWith("Titel")).map((t) => t.tmdbId))
-			.size,
+		new Set(old.filter((t) => t.title.startsWith("Titel")).map((t) => t.tmdbId)).size,
 		200,
 	)
 
 	const after = statements(800)
 	const all = titlesOf(await after.result)
-	assert.equal(
-		after.calls.length,
-		12,
-		"four batches of 200, three statements each",
-	)
+	assert.equal(after.calls.length, 12, "four batches of 200, three statements each")
 	assert.ok(all.every((t) => t.title === `Titel ${t.tmdbId}`))
 	assert.equal(all.length, 1190)
 })
 
 test("English season, episode and grouped text return canonical provenance without a source read", async () => {
-	const { overlayEpisodeTextGroups } = await import(
-		"../utils/episode-text-overlay.ts"
-	)
+	const { overlayEpisodeTextGroups } = await import("../utils/episode-text-overlay.ts")
 	const fail = async () => {
 		throw new Error("English must not query translations")
 	}
 	for (const kind of ["season", "episode"] as const) {
-		const result = await overlayEpisodeText(
-			kind,
-			1,
-			[{ id: 70, name: "Pilot" }],
-			"en",
-			fail,
-		)
+		const result = await overlayEpisodeText(kind, 1, [{ id: 70, name: "Pilot" }], "en", fail)
 		assert.equal(result[0].name, "Pilot")
 		assert.equal(result[0].textPresentation.name.language, "en")
 	}
@@ -852,9 +763,7 @@ test("English fast path does not mistake a prefilled original-language title for
 	let queries = 0
 	const overlay = createMediaOverlay(async <T extends {}>(sql: string) => {
 		queries++
-		return sql.includes("UNION ALL")
-			? [{ ...original, title: null } as unknown as T]
-			: []
+		return sql.includes("UNION ALL") ? [{ ...original, title: null } as unknown as T] : []
 	})
 	const [result] = await overlay([original], "en")
 	assert.equal(queries, 3)
@@ -863,17 +772,16 @@ test("English fast path does not mistake a prefilled original-language title for
 })
 
 test("concurrent page overlays share each cold title's canonical, translation and poster reads", async () => {
-	const { createLocaleSourceCache } = await import(
-		"./locale-source-cache.server.ts"
+	const { createLocaleSourceCache } = await import("./locale-source-cache.server.ts")
+	const cache = createLocaleSourceCache<import("../utils/media-overlay-core.ts").Sources>(
+		() => null,
+		{
+			namespace: "overlay-flight",
+			deadline: (p) => p,
+			validate: (v): v is import("../utils/media-overlay-core.ts").Sources =>
+				!!v && typeof v === "object",
+		},
 	)
-	const cache = createLocaleSourceCache<
-		import("../utils/media-overlay-core.ts").Sources
-	>(() => null, {
-		namespace: "overlay-flight",
-		deadline: (p) => p,
-		validate: (v): v is import("../utils/media-overlay-core.ts").Sources =>
-			!!v && typeof v === "object",
-	})
 	let queries = 0,
 		release!: () => void
 	const gate = new Promise<void>((resolve) => {

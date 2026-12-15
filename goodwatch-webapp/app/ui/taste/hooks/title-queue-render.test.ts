@@ -43,6 +43,3 @@ test("an empty or different-language queue waits for titles", () => {
 			loading: true,
 		})
 })
-test("browser-only resume data does not hide the server's first title", () => {
-	assert.equal(rendered.resume, rendered.first)
-})
