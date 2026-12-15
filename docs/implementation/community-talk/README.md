@@ -31,8 +31,8 @@ Paths below are relative to `goodwatch-webapp/app/` unless they start with anoth
 
 | # | Decision | From |
 |---|---|---|
-| T1 | One stream per title: reviews and comments together. A review is a comment with a score; sorts are Best, Newest and Following. | Picks, One conversation |
-| T2 | A review is the optional text on your rating, `user_score.review`: one per title, shown on the title page and your profile. | Q13 |
+| T1 | Members write reviews on titles. Earlier comments and imported discussions keep their threads. Sorts are Best, Newest and Following. | Picks, One conversation |
+| T2 | Each member has one review per title, shown on the title page and profile. The score is optional. | Q13 |
 | T3 | Replies, one level deep. Reactions from a small fixed set. | Q12, prototype |
 | T4 | Spoilers are covered until the reader has watched. A whole episode discussion is covered until the reader has watched that episode. | Q12, Picks |
 | T5 | The check's strictness stays as prototyped: links and digs at a person are refused, likely spoilers are covered, shouting is held briefly. Flagged text is held or covered, never silently deleted. | Picks, R3.2 |
@@ -43,7 +43,7 @@ Paths below are relative to `goodwatch-webapp/app/` unless they start with anoth
 | T10 | Blocks hide both members' posts, replies and reactions from each other. | R3.3 |
 | T11 | Reviews render on title pages and are indexable now. | R3.6 |
 | T12 | Any language. | R3.7 |
-| T13 | Owner controls for replies to your posts: Everyone, People I follow, Off. | Q12 |
+| T13 | The reply setting has been retired. Existing restrictions still apply. | Q12 |
 | T14 | "In members' share lists" is its own title page section, neutral words, grouped by the suggestion a list started from or by titles that read alike. | Picks, growth cards round 2 |
 | T15 | No MCP writes for community. No feature switch. PostHog events carry the member's identity, never the text. | R3.5, PRODUCT.md, Q81 |
 | T16 | Posting needs a handle, on top of R3.4's gate. | Q95 |
@@ -80,8 +80,8 @@ Three kinds of post, one stream:
 
 | Kind | Stored in | One per | Score chip | Minimum | Where |
 |---|---|---|---|---|---|
-| Review | `doc.user_score.review` (text, T2) plus `doc.talk_review` (publication, cover, state) | member and title | Yes: the member's current score | 5 words (Q99) | Title stream; your profile |
-| Comment | `doc.talk_post` | — | The author's score for that title or episode, if they have one | 5 words | Title stream, an episode's discussion, or a share list (section 10) |
+| Review | `doc.user_score.review` (text, T2) plus `doc.talk_review` (publication, cover, state) | member and title | Only if scored | 5 words (Q99) | Title stream; your profile |
+| Comment | `doc.talk_post` | — | The author's score for that title or episode, if they have one | 5 words | Episodes and share lists, plus earlier and imported title comments |
 | Reply | `doc.talk_post` with `parent_id` | — | No | 1 word | Under a review or comment |
 
 Reactions (`doc.talk_reaction`) and replies point at a **target**: `review:<user_id>:<media_type>:<tmdb_id>` or
@@ -89,17 +89,10 @@ Reactions (`doc.talk_reaction`) and replies point at a **target**: `review:<user
 
 ### Reviews stay on `user_score`
 
-Q13 makes the review the text on your rating, and the badges build already reads it there (a review counts at 60
-characters or more, `server/badges/history.server.ts:106`, `server/badges/rules.ts:144`). So the text stays in
-`user_score.review` (`crate_schemas.py:957`) and Talk adds a side row for what `user_score` can't hold: when it was
-published, whether it is covered, and its state. A review shows in Talk only with a live `talk_review` row.
-
-**First fix the review loss.** Today any score change on the web sets the review to null: `updateScores`
-(`server/scores.server.ts:73-80`) sends `review: review || null`, and the upsert writes every column it's given
-(`utils/crate.ts:534-541`). None of the web callers pass a review (`hooks/useUserDataMutations.ts:191-216`), so the
-next re-score deletes it. MCP keeps it (`server/mcp/title-write.server.ts:320-328`). Slice 1 writes `review` only when
-the caller sends one, adds a length limit and a type check to `routes/api.update-scores.tsx:6-16` (which spreads raw
-JSON today), and stops using `user_score.updated_at` as a review time anywhere.
+A review can create a `user_score` row with a null score. Saving the text updates only the review and
+timestamp on an existing row. Clearing the score keeps the text, and deleting the review keeps any score.
+The publication time, cover and moderation state live in `talk_review`. A review with no rating uses the
+same publication rules and target as a scored review.
 
 **Existing and imported reviews.** Four reviews exist, by two members (community size research, section 3.4).
 Letterboxd imports can bring review text of up to 20 000 characters (`server/imports/files.server.ts:437-440`). At launch
@@ -204,11 +197,10 @@ For each post and each reader, in this order:
 3. **Hidden by staff**: gone for everyone but the author, who sees "Hidden by GoodWatch after a report".
 4. **Held**: only the author sees it, with "Only you can see this for a few seconds while a second check runs."
 5. **Hidden for me** (`talk_hidden`): gone for that reader, with Undo where it was.
-6. **Owner control**: replies from people the author's setting doesn't allow are hidden, not deleted, and come back if
-   the setting opens again.
+6. Previously saved reply restrictions still hide replies outside the selected audience.
 7. **Covered** (section 4): shown as a cover without its text.
 8. **Pending and private reviews** (imported, not confirmed or declined, Q96): only their member sees them.
-9. **Score chip**: always shown. Scores are no longer hidable (Q97, section 11), so a review always carries its score.
+9. The score chip appears whenever the author has a score for that title.
 
 Authors need a live handle: a post shows under `@handle`, linked to the profile (Q95).
 
@@ -359,9 +351,9 @@ reporting need sign-in only (Q100).
 
 From the prototype's One conversation (`variants.tsx:310-464`), with the owner's heading words kept short:
 
-- Heading **Talk** with the count of reviews and comments. No explanation line.
-- Composer on top for members: **Comment** or **Review with your score** ("Your review" once you have one). The review
-  side is the rating control with a text field; saving a review publishes it. Guests see "Sign in to join in".
+- The **Talk** heading shows the post count.
+- Members see one review field with an optional score. Saving closes the field. Edit opens inside the
+  review card and Cancel discards the draft. Guests see "Sign in to join in".
 - Sort: **Best**, **Newest**, **Following** (with the count of people you follow in it). Your own posts come first in
   every sort.
   - Best: people you follow first, then reactions from distinct members (not yours, not hidden from you), then reviews
@@ -376,7 +368,7 @@ From the prototype's One conversation (`variants.tsx:310-464`), with the owner's
   the menu (Edit and Delete on yours; Report and Hide for me on others').
 - Replies sit under their post, oldest first, two shown and "{N} more replies".
 - Empty states:
-  - No talk: "Nobody has talked about {title} yet." with **Leave the first comment** and **Score it and say why**.
+  - No talk: "Nobody has talked about {title} yet."
   - Following with nobody: "Nobody you follow has talked about it yet."
 - Motion: transform and opacity only; nothing moves under reduced motion. The cover, Reply and reactions are buttons
   with names; the sort is a `Segmented` with a label.
@@ -397,21 +389,16 @@ a phone and "+N" for the rest; names show on hover or long press.
   counts). Other members' helpful reactions on your reviews count for the Helpful board and the conversation badges; the
   owner can add emoji to the mapping later, and the board counts by the mapping at read time.
 
-### Owner control for replies (T13)
+### Replies
 
-A member-wide setting, **Who can reply to your reviews and comments**: Everyone (default), People I follow, Off, on
-Settings › Inbox and email (the Inbox spec's page) and in the menu of your own post. People I follow: others can still
-react. Off: existing replies are hidden, not deleted, and come back when it's turned on. Stored as `talk_replies` in
-`user_setting`, added to `UserSettingsSchema` (`routes/api.user-settings.get.tsx:11-58`).
+Members can reply by default. The menu on a member's own card offers Edit and Delete.
+The stream, writes and Inbox still respect previously saved `talk_replies` restrictions.
 
 ## 8. Reviews elsewhere
 
-- **The rating flow and score controls**: wherever a member scores a title on the web (`ui/title-actions/TitleControl`,
-  the quick list, the rating flow), "Want to say why?" opens the review field after a score, from the prototype's
-  `RateAndReview` (`scenes.tsx:83-227`): "{Label}. Want to say why? Optional. It shows on {title} and your profile."
-  Saved: "Saved. Your review is on {title} and on your profile."
+- Scoring a title leaves the review field closed if the member already has a review.
 - **The profile** (T2): a review shows under its title on the Scores tab and in a Reviews row on the overview, under
-  the same rules as section 3, with the score. The profile gets no new visibility part.
+  the same rules as section 3, with the score if present. The profile gets no new visibility part.
 - **The Following feed**: a published review is an activity event (Community page spec).
 - **MCP**: `rate_title` keeps the review as it does today and gets no review parameter (R3.5). The member's own review
   stays in the title state it already returns (`server/mcp/title-write.server.ts:245`).
@@ -565,11 +552,11 @@ own discussion, covered until you've watched it.
 _Avoid_: Comments section, Discussion board, Forum
 
 **Review**:
-The optional text on your score for a title, one per title, shown in Talk with your score and on your profile.
+Your written take on a title, one per title, shown in Talk and on your profile. Scoring is optional.
 _Avoid_: Rating text, Critique
 
 **Comment**:
-A post in Talk without a score, on a title, an episode or a share list. At least five words.
+A discussion post on an episode or a share list, or an earlier or imported title comment. At least five words.
 _Avoid_: Post (in copy), Message
 
 **Spoiler cover**:

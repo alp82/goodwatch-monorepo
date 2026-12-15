@@ -121,6 +121,7 @@ export type ImportedItem = { mediaType: MediaType; tmdbId: number } | { post: st
 /** Review states that are out in Talk, which imports and their Undo never change. */
 const PUBLISHED = new Set(["live", "held", "hidden"])
 
+// Honor previously saved restrictions so removing the control never exposes hidden replies.
 export const REPLIES_KEY = "talk_replies"
 
 /** How long past its hold a shouting post waits before the minute job assumes its timer was lost. */
@@ -687,7 +688,7 @@ export function createTalkStore(deps: TalkDeps) {
 		},
 
 		/**
-		 * Write or change the review on your score; empty text takes it down. Refused text isn't saved ("Not saved: …"),
+		 * Write or change your title review, with or without a score; empty text takes it down. Refused text isn't saved ("Not saved: …"),
 		 * the score stays as it is. Saving publishes: the review goes live (or held) with published_at set once.
 		 */
 		async saveReview(
@@ -695,7 +696,6 @@ export function createTalkStore(deps: TalkDeps) {
 			input: { mediaType: MediaType; tmdbId: number; text: string; spoiler?: boolean },
 		): Promise<WriteResult | { ok: true; removed: true }> {
 			const scored = await repo.getScore(me.id, input.mediaType, input.tmdbId)
-			if (!scored?.score) fail(400, "Score it first.")
 			const existing = await repo.getReview(me.id, input.mediaType, input.tmdbId)
 			if (!input.text.trim()) {
 				if (existing && !existing.deleted_at) {
@@ -751,7 +751,7 @@ export function createTalkStore(deps: TalkDeps) {
 				? await firstLiveReview(
 						{ user_id: me.id, media_type: input.mediaType, tmdb_id: input.tmdbId },
 						now,
-						true,
+						scored?.score != null,
 					)
 				: null
 			await afterPlaced(target, placed)
@@ -1030,13 +1030,6 @@ export function createTalkStore(deps: TalkDeps) {
 				await repo.putReview({ ...plain, deleted_at: deps.now() })
 			}
 			return "reverted"
-		},
-
-		/** Who can reply to your reviews and comments (T13). Off hides existing replies; they come back on. */
-		async setReplies(me: Member, value: Audience) {
-			await repo.setSetting(me.id, REPLIES_KEY, value === "everyone" ? null : value)
-			deps.capture(me.id, "talk replies setting changed", { value })
-			return { replies: value }
 		},
 
 		/** The minute job: posts held by an unanswered check get it again; shouting holds whose timer was lost go live. */

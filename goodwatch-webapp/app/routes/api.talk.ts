@@ -1,5 +1,5 @@
 // Talk for members (spec, section 7): GET is the reader's own stream (private, no-store, after paint); POST writes
-// (post, edit, delete, react, hide, report, spoiler, review, imported, replies). Covered words come only from /api/talk/reveal.
+// (post, edit, delete, react, hide, report, spoiler, review, imported). Covered words come only from /api/talk/reveal.
 import { json } from "@remix-run/node"
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node"
 import { z } from "zod"
@@ -79,7 +79,6 @@ const body = z.discriminatedUnion("action", [
 		answer: z.enum(["publish", "private"]),
 		where: z.enum(["import", "talk", "scores"]),
 	}),
-	z.object({ action: z.literal("replies"), value: z.enum(["everyone", "following", "off"]) }),
 	z.object({
 		action: z.literal("list-comments"),
 		listId: z.string().min(1).max(64),
@@ -143,6 +142,9 @@ export async function action({ request }: ActionFunctionArgs) {
 		const result = await (() => {
 			switch (input.action) {
 				case "post":
+					// A stale client must never replace a member's existing review with a new comment.
+					if (!input.parent && input.place && !("listId" in input.place) && !input.place.episode)
+						return { ok: false, message: "Reload to write a review. Copy your text first." }
 					return talk.post(me, {
 						place: input.place ?? undefined,
 						parent: input.parent,
@@ -174,8 +176,6 @@ export async function action({ request }: ActionFunctionArgs) {
 					})
 				case "imported":
 					return talk.answerImported(me, input.items, input.answer, input.where)
-				case "replies":
-					return talk.setReplies(me, input.value)
 				case "list-comments":
 					return talk.setListComments(me, input.listId, input.value)
 			}

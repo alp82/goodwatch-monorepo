@@ -284,12 +284,21 @@ export const repo = {
 		}))
 	},
 
-	/** The words on a member's score. Only Talk's review writes call this; scores never touch it (#843). */
+	/** A review may be the first write for this title. Never change a rating, even on a concurrent score write. */
 	async writeReviewText(userId: string, mediaType: MediaType, tmdbId: number, text: string | null) {
-		await execute(
-			"UPDATE doc.user_score SET review = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND media_type = ? AND tmdb_id = ?",
-			args([text, userId, mediaType, tmdbId]),
-		)
+		if (text === null) {
+			await execute(
+				"UPDATE doc.user_score SET review = NULL, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND media_type = ? AND tmdb_id = ?",
+				args([userId, mediaType, tmdbId]),
+			)
+		} else {
+			await execute(
+				`INSERT INTO doc.user_score (user_id, media_type, tmdb_id, review, created_at, updated_at)
+				 VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+				 ON CONFLICT (user_id, tmdb_id, media_type) DO UPDATE SET review = excluded.review, updated_at = excluded.updated_at`,
+				args([userId, mediaType, tmdbId, text]),
+			)
+		}
 		await execute("REFRESH TABLE doc.user_score", [])
 		const { resetUserDataCache } = await import("~/server/userData.server")
 		await resetUserDataCache({ user_id: userId }).catch(() => {})

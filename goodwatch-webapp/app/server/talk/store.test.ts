@@ -248,10 +248,28 @@ test("reactions need sign-in only, not the gate", async () => {
 	assert.deepEqual(await talk.react(me, c.target, "❤️"), { reaction: "❤️" })
 })
 
-test("reviews: need a score and 5 words, refused text isn't saved, published_at set once, edits marked", async () => {
+test("a review without a rating can be published, replied to, edited and removed", async () => {
 	const w = world()
 	const talk = await store(w)
-	await assert.rejects(talk.saveReview(me, { ...dune, text: words }), status(400))
+	const key = "me|movie|438631"
+	const saved = await talk.saveReview(me, { ...dune, text: words })
+	assert.ok(saved.ok && "target" in saved)
+	assert.equal(saved.target, "review:me:movie:438631")
+	assert.deepEqual(w.scores.get(key), { score: null, review: words })
+	assert.equal(w.reviews.get(key)?.state, "live")
+	assert.equal(w.firsts.get("title|movie:438631")?.scored, false)
+	assert.deepEqual(w.credited, [])
+	assert.ok((await talk.post(ana, { parent: saved.target, text: "Absolutely!" })).ok)
+	await talk.saveReview(me, { ...dune, text: words + " and worth a second watch" })
+	assert.equal(w.reviews.size, 1)
+	assert.equal(w.scores.get(key)?.score, null)
+	await talk.remove(me, saved.target)
+	assert.equal(w.scores.get(key)?.review, null)
+})
+
+test("reviews: need 5 words, refused text isn't saved, published_at set once, edits marked", async () => {
+	const w = world()
+	const talk = await store(w)
 	w.scores.set("me|movie|438631", { score: 9, review: null })
 	const short = await talk.saveReview(me, { ...dune, text: "Great" })
 	assert.equal(short.ok, false)

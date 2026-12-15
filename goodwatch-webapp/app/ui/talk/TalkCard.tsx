@@ -4,11 +4,14 @@
 import { EyeSlashIcon } from "@heroicons/react/24/outline"
 import { Link } from "@remix-run/react"
 import { type ReactNode, useState } from "react"
+import { CardMenu, PostEditor } from "./CardMenu"
+import { ReviewField, OutcomeLine } from "./Composer"
+import type { TalkContext } from "./TalkStream"
 import type { Score } from "~/server/scores.server"
 import type { ProfileShell } from "~/domain/profile"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { getVibeColorValue, scoreLabels, selectedScoreStyle } from "~/utils/ratings"
-import { type Card, revealText, talkAnchor, when } from "./talk-api"
+import { type Card, sendTalk, revealText, talkAnchor, when } from "./talk-api"
 
 export function Face({
 	handle,
@@ -159,7 +162,7 @@ export function TalkCard({
 	card,
 	scope,
 	compact = false,
-	menu,
+	ctx,
 	footer,
 	children,
 	highlight = false,
@@ -167,14 +170,15 @@ export function TalkCard({
 	card: Card
 	scope: "title" | "episode" | "list"
 	compact?: boolean
-	/** The card's menu button (Edit and Delete on yours; Report and Hide for me on others'). */
-	menu?: ReactNode
+	ctx?: TalkContext
 	/** Reactions and Reply. */
 	footer?: ReactNode
 	/** Replies or a box under the card. */
 	children?: ReactNode
 	highlight?: boolean
 }) {
+	const [editing, setEditing] = useState(false)
+	const close = () => setEditing(false)
 	const a = card.author
 	const id = talkAnchor(card.target)
 	return (
@@ -223,22 +227,50 @@ export function TalkCard({
 							</span>
 						</p>
 					)}
-					{menu}
+					{ctx && !editing && <CardMenu card={card} ctx={ctx} onEdit={() => setEditing(true)} />}
 				</div>
-				{(card.score != null || !!card.chips?.length) && (
-					<div className="mt-1 flex flex-wrap items-center gap-1.5">
-						{card.score != null && <ScoreChip score={card.score} small={compact} />}
-						<FirstChips chips={card.chips} />
-					</div>
+				{editing && ctx && a.you ? (
+					card.kind === "review" && !("listId" in ctx.place) ? (
+						<ReviewField
+							ctx={ctx}
+							mediaType={ctx.place.mediaType}
+							tmdbId={ctx.place.tmdbId}
+							close={close}
+						/>
+					) : (
+						<PostEditor ctx={ctx} card={card} close={close} />
+					)
+				) : (
+					<>
+						{(card.score != null || !!card.chips?.length) && (
+							<div className="mt-1 flex flex-wrap items-center gap-1.5">
+								{card.score != null && <ScoreChip score={card.score} small={compact} />}
+								<FirstChips chips={card.chips} />
+							</div>
+						)}
+						{card.note && (
+							<p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-gray-400">
+								<EyeSlashIcon className="h-4 w-4 shrink-0" />
+								{NOTES[card.note]}
+							</p>
+						)}
+						<CardText card={card} scope={scope} />
+						{footer && <div className="mt-2 flex flex-wrap items-center gap-1.5">{footer}</div>}
+						{card.checkCover && a.you && ctx && (
+							<OutcomeLine
+								outcome={{
+									tone: "note",
+									text: "Posted under a spoiler cover.",
+									undoCover: card.target,
+								}}
+								onUndoCover={async (target) => {
+									await sendTalk({ action: "spoiler", target, on: false })
+									await ctx.refresh()
+								}}
+							/>
+						)}
+					</>
 				)}
-				{card.note && (
-					<p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-gray-400">
-						<EyeSlashIcon className="h-4 w-4 shrink-0" />
-						{NOTES[card.note]}
-					</p>
-				)}
-				<CardText card={card} scope={scope} />
-				{footer && <div className="mt-2 flex flex-wrap items-center gap-1.5">{footer}</div>}
 				{children}
 			</div>
 		</article>

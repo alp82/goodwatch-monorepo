@@ -159,7 +159,7 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 		id: "talk",
 		label: "Talk",
 		icon: ChatBubbleLeftRightIcon,
-		peek: talkCount ?? `Reviews and comments on ${d.title}`,
+		peek: talkCount ?? `Reviews of ${d.title}`,
 		subtitle: talkCount,
 		aliases: "reviews comments discussion members spoilers",
 		body: () => <TalkSection media={media} />,

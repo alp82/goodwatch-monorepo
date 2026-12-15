@@ -6,7 +6,7 @@ import { MAX_CHARS, REFUSAL_COPY, type Refusal, TOO_LONG_COPY } from "~/domain/t
 import type { PendingImport } from "~/domain/talk-stream"
 import { ScoreChip } from "./TalkCard"
 import type { TalkContext } from "./TalkStream"
-import { OPEN_REVIEW_EVENT, OutcomeLine, answerOutcome, useGate } from "./Composer"
+import { ReviewField, OutcomeLine, answerOutcome, useGate } from "./Composer"
 import { sendTalk, when } from "./talk-api"
 
 const SOURCES: Record<string, string> = {
@@ -85,10 +85,7 @@ export function ImportPrompt({ ctx }: { ctx: TalkContext }) {
 		await ctx.refresh()
 	}
 
-	const edit = () => {
-		if (item.kind === "review") window.dispatchEvent(new Event(OPEN_REVIEW_EVENT))
-		else setEditing(item.target)
-	}
+	const edit = () => setEditing(item.target)
 
 	return (
 		<section
@@ -98,7 +95,14 @@ export function ImportPrompt({ ctx }: { ctx: TalkContext }) {
 			<p className="text-[15px] leading-snug text-gray-100">
 				You have {where} from your {from ? `${from} import` : "import"}. Publish it here?
 			</p>
-			{editing === item.target ? (
+			{editing === item.target && item.kind === "review" ? (
+				<ReviewField
+					ctx={ctx}
+					mediaType={place.mediaType}
+					tmdbId={place.tmdbId}
+					close={() => setEditing(null)}
+				/>
+			) : editing === item.target ? (
 				<CommentEditor
 					key={item.target}
 					item={item}

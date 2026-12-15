@@ -121,7 +121,7 @@ async function placeRows(place: TalkPlace) {
 			why: p.check_result?.why ?? null,
 		})),
 		...reviews
-			.filter((r) => r.review && r.score)
+			.filter((r) => r.review)
 			.map((r): RawPost => ({
 				target: reviewTarget(r.user_id, r.media_type, r.tmdb_id),
 				kind: "review",
@@ -237,6 +237,8 @@ export async function hasWatched(readerId: string | null, place: TalkPlace) {
 }
 
 export type MemberStream = Stream & {
+	/** Only the signed-in author's own title review, even when off-page or unscored. */
+	myReview: { text: string; spoiler: boolean; state: ReviewRow["state"] } | null
 	sort: Sort
 	/**
 	 * An episode discussion the reader hasn't watched, with posts in it: the whole thing waits behind the gate, shown as
@@ -252,8 +254,6 @@ export type MemberStream = Stream & {
 	canPost: boolean
 	/** A share list's Who can comment, for the composer's words. */
 	listAudience: Audience | null
-	/** The reader's own Who can reply to your reviews and comments. */
-	replies: Audience
 }
 
 export async function memberStream(input: {
@@ -274,13 +274,16 @@ export async function memberStream(input: {
 	keep?: string[]
 }): Promise<MemberStream> {
 	const { readerId, place } = input
-	const [posts, hidden, hiddenMine, following, followers, watched] = await Promise.all([
+	const [posts, hidden, hiddenMine, following, followers, watched, mine] = await Promise.all([
 		placeRows(place),
 		readerId ? hiddenFrom(readerId) : Promise.resolve(new Set<string>()),
 		readerId ? repo.hiddenFor(readerId) : Promise.resolve(new Set<string>()),
 		readerId ? followingIds(readerId) : Promise.resolve(new Set<string>()),
 		readerId ? followerIds(readerId) : Promise.resolve(new Set<string>()),
 		hasWatched(readerId, place),
+		readerId && !("listId" in place) && !place.episodeTmdbId
+			? repo.getReview(readerId, place.mediaType, place.tmdbId)
+			: null,
 	])
 	const scoped = input.thread
 		? posts.filter((p) => p.target === input.thread || p.parent === input.thread)
@@ -316,13 +319,21 @@ export async function memberStream(input: {
 		covered: isEpisode && !watched && !input.anyway,
 	})
 	const gated = gate !== null
-	const pending = readerId && !("listId" in place) ? await pendingImports(readerId, place) : []
+	const own = mine && !mine.deleted_at && mine.review ? mine : null
+	const pending = readerId && !("listId" in place) ? await pendingImports(readerId, place, own) : []
 	const chips =
 		!("listId" in place) && place.mediaType === "show"
 			? await episodeChips(place.tmdbId, input.season ?? null, place.episodeTmdbId ?? null, reader)
 			: { seasons: [], season: null, episodes: [] }
 	return {
 		...stream,
+		myReview: own
+			? {
+					text: own.review!,
+					spoiler: own.spoiler === "author",
+					state: own.state,
+				}
+			: null,
 		cards: gated ? [] : stream.cards,
 		sort: input.sort,
 		gate,
@@ -337,7 +348,6 @@ export async function memberStream(input: {
 						(list.audience !== "off" &&
 							(list.audience === "everyone" || list.makerFollows.has(readerId!)))))),
 		listAudience: list?.audience ?? null,
-		replies: readerId ? parseAudience(await repo.setting(readerId, REPLIES_KEY)) : "everyone",
 	}
 }
 
@@ -349,11 +359,10 @@ const why = (result: Record<string, unknown> | null) =>
 async function pendingImports(
 	readerId: string,
 	place: Exclude<TalkPlace, { listId: string }>,
+	own: ReviewWithText | null,
 ): Promise<PendingImport[]> {
-	const [reviews, comments] = await Promise.all([
-		place.episodeTmdbId ? Promise.resolve([] as ReviewWithText[]) : repo.pendingReviews(readerId),
-		repo.pendingPosts(readerId),
-	])
+	const reviews = own?.state === "pending" ? [own] : []
+	const comments = await repo.pendingPosts(readerId)
 	return pendingHere(
 		place,
 		reviews.map((r) => ({

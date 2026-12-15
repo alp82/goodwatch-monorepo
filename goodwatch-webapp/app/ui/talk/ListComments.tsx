@@ -6,7 +6,6 @@ import type { TalkPreview } from "~/server/talk/stream.server"
 import { SectionHeading } from "~/ui/heading"
 import { Segmented } from "~/ui/selection/Segmented"
 import { useUser } from "~/utils/auth"
-import { CardMenu } from "./CardMenu"
 import { Composer } from "./Composer"
 import { ReactionBar, ReplySlot, openReply } from "./Reactions"
 import { type TalkExtras, TalkStream } from "./TalkStream"
@@ -15,11 +14,10 @@ import { sendTalk } from "./talk-api"
 const LIST_EXTRAS: TalkExtras = {
 	top: (ctx) =>
 		ctx.stream?.canPost ? (
-			<Composer ctx={ctx} allowReview={false} />
+			<Composer ctx={ctx} />
 		) : ctx.stream?.listAudience === "following" ? (
 			<p className="text-sm text-gray-400">Only people the maker follows can comment here.</p>
 		) : null,
-	menu: (card, ctx) => <CardMenu card={card} ctx={ctx} />,
 	footer: (card) => <ReactionBar card={card} onReply={() => openReply(card.target)} />,
 	under: (card, ctx) => <ReplySlot card={card} ctx={ctx} />,
 }

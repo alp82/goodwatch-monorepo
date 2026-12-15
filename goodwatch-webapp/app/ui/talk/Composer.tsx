@@ -1,7 +1,5 @@
-// The Talk composer (spec, section 7): Comment, or Review with your score ("Your review" once you have one), on top
-// of the stream for members. Every write goes through the check: refused text stays in the box with the check's words,
-// a held post says who can see it, a covered one offers "It isn't a spoiler", and the gate opens its popover.
-import { useEffect, useId, useRef, useState } from "react"
+// Titles have one editable review per member. Episodes and lists keep their discussion posts.
+import { useId, useState } from "react"
 import type { GateFailure } from "~/domain/community"
 import { MAX_CHARS, MIN_WORDS, countWords } from "~/domain/talk"
 import { useUserScore } from "~/hooks/useUserDataAccessors"
@@ -14,11 +12,6 @@ import type { TalkContext } from "./TalkStream"
 import { type TalkAnswer, sendTalk } from "./talk-api"
 
 type Outcome = { tone: "error" | "note" | "done"; text: string; undoCover?: string } | null
-
-/** Opens the composer on the review side and brings it into view (the "Want to say why?" nudge). */
-export const OPEN_REVIEW_EVENT = "goodwatch:talk-review"
-/** Opens the comment side and focuses it (the empty state's Leave the first comment). */
-export const OPEN_COMMENT_EVENT = "goodwatch:talk-comment"
 
 export function answerOutcome(answer: TalkAnswer, kind: "comment" | "reply" | "review"): Outcome {
 	const d = answer.data as {
@@ -108,67 +101,36 @@ export function SpoilerToggle({ on, onChange }: { on: boolean; onChange: (on: bo
 const FIELD =
 	"block w-full resize-none rounded-xl bg-gray-950/60 px-3 py-2.5 text-[15px] leading-relaxed text-white ring-1 ring-white/10 placeholder:text-gray-500 focus:outline-none focus:ring-amber-400/60"
 
-export function Composer({ ctx, allowReview }: { ctx: TalkContext; allowReview: boolean }) {
+export function Composer({ ctx }: { ctx: TalkContext }) {
 	const place = ctx.place
-	const title = "listId" in place ? null : place
-	const scoreData = useUserScore(title?.mediaType ?? "movie", title?.tmdbId ?? 0)
-	const myScore = title ? (scoreData?.score ?? null) : null
-	const myReview = title ? ((scoreData as { review?: string | null } | null)?.review ?? null) : null
-	const [mode, setMode] = useState<"comment" | "review">("comment")
-	const ref = useRef<HTMLDivElement>(null)
-
-	useEffect(() => {
-		const open = (to: "comment" | "review") => () => {
-			if (to === "review" && !allowReview) return
-			setMode(to)
-			ref.current?.scrollIntoView({ block: "center" })
-			window.setTimeout(
-				() => ref.current?.querySelector("textarea")?.focus({ preventScroll: true }),
-				300,
-			)
-		}
-		const review = open("review")
-		const comment = open("comment")
-		window.addEventListener(OPEN_REVIEW_EVENT, review)
-		window.addEventListener(OPEN_COMMENT_EVENT, comment)
-		return () => {
-			window.removeEventListener(OPEN_REVIEW_EVENT, review)
-			window.removeEventListener(OPEN_COMMENT_EVENT, comment)
-		}
-	}, [allowReview])
-
-	return (
-		<div ref={ref} className="rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10 sm:p-4">
-			{allowReview && title && (
-				<div
-					role="tablist"
-					aria-label="What to write"
-					className="mb-3 flex items-center gap-1 text-sm"
+	const [editPrivate, setEditPrivate] = useState(false)
+	if (!("listId" in place) && !place.episode) {
+		if (!ctx.stream) return null
+		const review = ctx.stream.myReview
+		if (review && review.state !== "private") return null
+		if (review && !editPrivate)
+			return (
+				<button
+					type="button"
+					className="w-fit cursor-pointer text-sm font-semibold text-amber-300"
+					onClick={() => setEditPrivate(true)}
 				>
-					{(["comment", "review"] as const).map((m) => (
-						<button
-							key={m}
-							type="button"
-							role="tab"
-							aria-selected={mode === m}
-							onClick={() => setMode(m)}
-							className={`h-8 cursor-pointer rounded-lg px-3 font-semibold transition-colors ${mode === m ? "bg-white/[0.12] text-white" : "text-gray-400 hover:text-white"}`}
-						>
-							{m === "comment" ? "Comment" : myReview ? "Your review" : "Review with your score"}
-						</button>
-					))}
-				</div>
-			)}
-			{mode === "review" && title ? (
-				<ReviewField
-					ctx={ctx}
-					mediaType={title.mediaType}
-					tmdbId={title.tmdbId}
-					score={myScore}
-					review={myReview}
-				/>
+					Edit private review
+				</button>
+			)
+	}
+	return (
+		<div className="rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10 sm:p-4">
+			{"listId" in place || place.episode ? (
+				<CommentField ctx={ctx} key={"listId" in place ? place.listId : place.episode?.tmdbId} />
 			) : (
-				<CommentField ctx={ctx} />
+				<ReviewField
+					close={editPrivate ? () => setEditPrivate(false) : undefined}
+					key={place.mediaType + ":" + place.tmdbId}
+					ctx={ctx}
+					mediaType={place.mediaType}
+					tmdbId={place.tmdbId}
+				/>
 			)}
 		</div>
 	)
@@ -251,61 +213,62 @@ function CommentField({ ctx }: { ctx: TalkContext }) {
 	)
 }
 
-function ReviewField({
+export function ReviewField({
+	close,
 	ctx,
 	mediaType,
 	tmdbId,
-	score,
-	review,
 }: {
 	ctx: TalkContext
 	mediaType: "movie" | "show"
 	tmdbId: number
-	score: number | null
-	review: string | null
+	close?: () => void
 }) {
-	const [picked, setPicked] = useState<number | null>(score)
-	const [text, setText] = useState(review ?? "")
-	const [spoiler, setSpoiler] = useState(false)
+	const score = useUserScore(mediaType, tmdbId)?.score ?? null
+	const review = ctx.stream?.myReview
+	const [selection, setPicked] = useState<Score | null>()
+	const picked = selection === undefined ? score : selection
+	const [text, setText] = useState(review?.text ?? "")
+	const [spoiler, setSpoiler] = useState(review?.spoiler ?? false)
 	const [busy, setBusy] = useState(false)
 	const [outcome, setOutcome] = useState<Outcome>(null)
 	const scoreMutation = useScoreMutation()
 	const gate = useGate()
 	const id = useId()
-	useEffect(() => setPicked(score), [score])
-	useEffect(() => setText(review ?? ""), [review])
 	const n = countWords(text)
 	const more = text.trim() ? Math.max(0, MIN_WORDS - n) : 0
 	// An imported review can be longer than Talk takes: it stays whole here until the member shortens it.
 	const over = Math.max(0, [...text.trim()].length - MAX_CHARS.review)
 
+	const disabled = busy || !ctx.stream || more > 0 || over > 0 || !text.trim()
 	const submit = async () => {
-		if (busy || !picked || more > 0 || over > 0) return
+		if (disabled) return
 		setBusy(true)
 		try {
-			if (picked !== score)
-				await scoreMutation.mutateAsync({ mediaType, tmdbId, score: picked as Score })
+			if (picked !== score) {
+				try {
+					await scoreMutation.mutateAsync({ mediaType, tmdbId, score: picked })
+					setPicked(undefined)
+				} catch {
+					setOutcome({ tone: "error", text: "The score didn't save. Try again." })
+					return
+				}
+			}
 			const answer = await sendTalk({ action: "review", mediaType, tmdbId, text, spoiler })
 			if (gate.check(answer)) return
-			const result = answerOutcome(answer, "review")
-			if (answer.ok && !result) {
-				const removed = (answer.data as { removed?: boolean }).removed
-				setOutcome({
-					tone: "done",
-					text: removed
-						? "Review taken down. Your score stays."
-						: `Saved. Your review is on ${ctx.titleName} and on your profile.`,
-				})
-				if (!removed)
-					captureProductEvent("review saved", {
-						tmdb_id: tmdbId,
-						media_type: mediaType,
-						origin: "talk",
-					})
-			} else setOutcome(result)
+			if (!answer.ok) {
+				setOutcome(answerOutcome(answer, "review"))
+				return
+			}
+			captureProductEvent("review saved", {
+				tmdb_id: tmdbId,
+				media_type: mediaType,
+				origin: "talk",
+			})
 			await ctx.refresh()
+			close?.()
 		} catch {
-			setOutcome({ tone: "error", text: "The score didn't save. Try again." })
+			setOutcome({ tone: "error", text: "The review didn't save. Try again." })
 		} finally {
 			setBusy(false)
 		}
@@ -317,17 +280,8 @@ function ReviewField({
 				void submit()
 			}}
 		>
-			<fieldset>
-				<legend className="mb-2 text-sm text-gray-400">
-					{picked ? (
-						<>
-							<span className="font-semibold text-white">{scoreLabels[picked]}.</span> Want to say
-							why? Optional. It shows on {ctx.titleName} and your profile.
-						</>
-					) : (
-						"Your score"
-					)}
-				</legend>
+			<fieldset disabled={busy}>
+				<legend className="mb-2 text-sm text-gray-400">Your score (optional)</legend>
 				<div className="flex flex-wrap gap-1">
 					{Array.from({ length: 10 }, (_, i) => i + 1).map((s) => (
 						<button
@@ -335,24 +289,34 @@ function ReviewField({
 							type="button"
 							aria-pressed={picked === s}
 							aria-label={`${s} ${scoreLabels[s]}`}
-							onClick={() => setPicked(s)}
+							onClick={() => setPicked(s as Score)}
 							style={picked === s ? selectedScoreStyle(s as Score) : undefined}
 							className={`h-9 w-9 cursor-pointer rounded-lg text-sm font-extrabold tabular-nums transition-colors ${picked === s ? "" : "bg-white/[0.05] text-gray-300 ring-1 ring-white/10 hover:bg-white/10"}`}
 						>
 							{s}
 						</button>
 					))}
+					{picked !== null && (
+						<button
+							type="button"
+							onClick={() => setPicked(null)}
+							className="h-9 cursor-pointer px-2 text-sm text-gray-400 hover:text-white"
+						>
+							Clear score
+						</button>
+					)}
 				</div>
 			</fieldset>
 			<label htmlFor={id} className="sr-only">
 				Review
 			</label>
 			<textarea
+				disabled={busy || !ctx.stream}
 				id={id}
 				value={text}
 				onChange={(e) => {
 					setText(e.target.value)
-					if (outcome?.tone === "error") setOutcome(null)
+					setOutcome(null)
 				}}
 				rows={4}
 				placeholder={`What did you think of ${ctx.titleName}?`}
@@ -373,22 +337,31 @@ function ReviewField({
 						</span>
 					)}
 				</div>
-				<button
-					type="submit"
-					disabled={busy || !picked || more > 0 || over > 0 || (!text.trim() && !review)}
-					className="h-10 shrink-0 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-gray-400"
-				>
-					{busy ? "Saving…" : review && !text.trim() ? "Take it down" : "Save review"}
-				</button>
+				<div className="flex items-center gap-2">
+					{close && (
+						<button
+							type="button"
+							disabled={busy}
+							onClick={close}
+							className="h-10 cursor-pointer rounded-full px-4 text-sm font-semibold text-gray-300 hover:bg-white/10"
+						>
+							Cancel
+						</button>
+					)}
+					<button
+						type="submit"
+						disabled={disabled}
+						className="h-10 shrink-0 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-gray-400"
+					>
+						{busy
+							? "Saving…"
+							: review?.state === "pending" || review?.state === "private"
+								? "Publish review"
+								: "Save review"}
+					</button>
+				</div>
 			</div>
-			<OutcomeLine
-				outcome={outcome}
-				onUndoCover={async (target) => {
-					await sendTalk({ action: "spoiler", target, on: false })
-					setOutcome({ tone: "done", text: "Uncovered." })
-					await ctx.refresh()
-				}}
-			/>
+			<OutcomeLine outcome={outcome} />
 			{gate.dialog}
 		</form>
 	)

@@ -26,8 +26,6 @@ import {
 export interface TalkExtras {
 	/** The composer and the import prompt above the stream (members). */
 	top?: (ctx: TalkContext) => ReactNode
-	/** A card's menu. */
-	menu?: (card: Card, ctx: TalkContext) => ReactNode
 	/** A card's footer: reactions and Reply. */
 	footer?: (card: Card, ctx: TalkContext) => ReactNode
 	/** Under a card, after its replies: the reply box. */
@@ -111,7 +109,7 @@ export function TalkStream({
 	const keep = Object.keys(hiddenNow)
 	const base = streamUrl(here, { sort, anyway, cover, season })
 	const url = streamUrl(here, { sort, anyway, cover, season, keep })
-	const key = [...talkKey(place), url] as const
+	const key = [...talkKey(place), user?.id ?? null, url] as const
 
 	useEffect(() => {
 		if (!slot.current) return
@@ -146,7 +144,9 @@ export function TalkStream({
 		staleTime: 15_000,
 		// Hiding a post changes only `keep` in the URL: the stream stays on screen while that one loads.
 		placeholderData: (previous, query) =>
-			query && withoutKeep(String(query.queryKey[query.queryKey.length - 1])) === base
+			query &&
+			query.queryKey.at(-2) === (user?.id ?? null) &&
+			withoutKeep(String(query.queryKey[query.queryKey.length - 1])) === base
 				? previous
 				: undefined,
 	})
@@ -229,18 +229,22 @@ export function TalkStream({
 					{episode.name ? `: ${episode.name}` : ""}
 				</p>
 			)}
-			{signedIn
-				? extras.top?.(ctx)
-				: baseScope === "title" && (
-						<p className="text-sm text-gray-400">
-							<Link
-								to={`/sign-in?redirectTo=${encodeURIComponent(location.pathname + "#talk")}`}
-								className="font-semibold text-amber-300 underline-offset-4 hover:underline"
-							>
-								Sign in to join in
-							</Link>
-						</p>
-					)}
+			{signedIn ? (
+				<div key={user?.id} className="contents">
+					{extras.top?.(ctx)}
+				</div>
+			) : (
+				baseScope === "title" && (
+					<p className="text-sm text-gray-400">
+						<Link
+							to={`/sign-in?redirectTo=${encodeURIComponent(location.pathname + "#talk")}`}
+							className="font-semibold text-amber-300 underline-offset-4 hover:underline"
+						>
+							Sign in to join in
+						</Link>
+					</p>
+				)
+			)}
 			{stream?.gate ? (
 				<EpisodeGate
 					placeholders={stream.gate.placeholders}
@@ -302,7 +306,7 @@ export function TalkStream({
 										card={card}
 										scope={scope}
 										highlight={location.hash === `#${talkAnchor(card.target)}`}
-										menu={stream ? extras.menu?.(card, ctx) : null}
+										ctx={stream ? ctx : undefined}
 										footer={
 											stream && extras.footer ? (
 												extras.footer(card, ctx)
@@ -328,7 +332,7 @@ export function TalkStream({
 															scope={scope}
 															compact
 															highlight={location.hash === `#${talkAnchor(reply.target)}`}
-															menu={stream ? extras.menu?.(reply, ctx) : null}
+															ctx={stream ? ctx : undefined}
 															footer={
 																stream && extras.footer ? (
 																	extras.footer(reply, ctx)
