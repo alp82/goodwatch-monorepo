@@ -38,3 +38,21 @@ export function playable<T extends Offer & { stream_url: string | null }>(
 			live.some((l) => l.service_id === o.service_id && l.offer_type === o.offer_type),
 	)
 }
+
+// A batch size limits one lookup, not the list. Recheck in rank order, one batch at a time.
+// Stop scheduling work before the interaction deadline even if most candidates have dropped.
+export async function liveArrivals<T, U>(
+	ranked: readonly T[],
+	needed: number,
+	batchSize: number,
+	read: (batch: T[]) => Promise<U[]>,
+	started = Date.now(),
+): Promise<U[]> {
+	const live: U[] = []
+	for (let i = 0; i < ranked.length && live.length < needed; i += batchSize) {
+		if (i >= 10000 || Date.now() - started > 10000)
+			throw new Error("Arrival lookup budget exhausted")
+		live.push(...(await read(ranked.slice(i, i + batchSize))))
+	}
+	return live.slice(0, needed)
+}

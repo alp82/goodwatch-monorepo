@@ -429,3 +429,17 @@ test("Returning from a trail example restores the source country and its origina
 	assert.match(JSON.stringify(card), /gw1:back:b:netflix/)
 	assert.match(JSON.stringify(card), /Germany/)
 })
+
+test("Live arrival checks continue past dropped titles in bounded batches and stop once the page is full", async () => {
+	const { liveArrivals } = await import("./wishlist-arrivals.ts")
+	const candidates = Array.from({ length: 240 }, (_, i) => i)
+	const batches: number[] = []
+	const read = async (ids: number[]) => {
+		batches.push(ids.length)
+		return ids.filter((id) => id >= 60)
+	}
+	assert.deepEqual(await liveArrivals(candidates, 3, 60, read), [60, 61, 62])
+	assert.deepEqual(batches, [60, 60])
+	const titles = await liveArrivals(candidates, 64, 60, read)
+	assert.deepEqual(titles.slice(60), [120, 121, 122, 123])
+})

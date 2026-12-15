@@ -20,7 +20,7 @@ import { MY_MOVIES_VISIT_KEY } from "../newly-available.server"
 import { MY_SHOWS_VISIT_KEY } from "../new-episodes.server"
 import { launchTime } from "../availability-first-seen.server"
 import { providerFamily } from "../mcp/watch-links.ts"
-import { playable, wishlistLandings } from "./wishlist-arrivals.ts"
+import { liveArrivals, playable, wishlistLandings } from "./wishlist-arrivals.ts"
 
 export async function tags(id: string) {
 	const [kind, key] = id.split(":")
@@ -75,34 +75,41 @@ export async function providers(country: string) {
 export async function newTitles(country: string, brand: Brand): Promise<GuestTitle[]> {
 	const now = Date.now()
 	// Same ranked family read as the website, with a bounded live recheck before offering any title.
-	const ranked = (await getMemberTitles({ country, services: brand.ids, now })).slice(0, MAX_KEYS)
-	const evidence = await getAvailabilityEvidenceBatch(
-		ranked.map((t) => ({ country, mediaType: t.media_type, tmdbId: t.tmdb_id })),
-		{ throwOnError: true },
+	const titles = await getMemberTitles({ country, services: brand.ids, now })
+	return liveArrivals(
+		titles,
+		3,
+		MAX_KEYS,
+		async (ranked) => {
+			const evidence = await getAvailabilityEvidenceBatch(
+				ranked.map((t) => ({ country, mediaType: t.media_type, tmdbId: t.tmdb_id })),
+				{ throwOnError: true },
+			)
+			return ranked
+				.filter(
+					(t) =>
+						evaluateAvailability(
+							evidence.get(t.media_type + "-" + t.tmdb_id),
+							{
+								country,
+								mediaType: t.media_type,
+								tmdbId: t.tmdb_id,
+								serviceIds: [...brand.ids],
+							},
+							now,
+						).offers.length,
+				)
+				.map((t) => ({
+					id: t.media_type + ":" + t.tmdb_id,
+					name: t.title,
+					year: t.release_year,
+					runtime_minutes: t.runtime,
+					goodwatch_score: t.score,
+					poster_url: t.poster_path ? "https://image.tmdb.org/t/p/w342" + t.poster_path : null,
+				}))
+		},
+		now,
 	)
-	return ranked
-		.filter(
-			(t) =>
-				evaluateAvailability(
-					evidence.get(t.media_type + "-" + t.tmdb_id),
-					{
-						country,
-						mediaType: t.media_type,
-						tmdbId: t.tmdb_id,
-						serviceIds: [...brand.ids],
-					},
-					now,
-				).offers.length,
-		)
-		.slice(0, 3)
-		.map((t) => ({
-			id: t.media_type + ":" + t.tmdb_id,
-			name: t.title,
-			year: t.release_year,
-			runtime_minutes: t.runtime,
-			goodwatch_score: t.score,
-			poster_url: t.poster_path ? "https://image.tmdb.org/t/p/w342" + t.poster_path : null,
-		}))
 }
 
 type LinkRow = {
@@ -118,6 +125,7 @@ export async function wishlist(
 	user: string,
 	country: string,
 	services: number[],
+	page = 0,
 ): Promise<WishlistArrival[]> {
 	const now = Date.now()
 	const [saved, watched] = await Promise.all([
@@ -144,23 +152,28 @@ export async function wishlist(
 		const at = Date.parse(visits.find((r) => r.key === key)?.value ?? "")
 		return Number.isFinite(at) ? at : null
 	}
-	const recent = wishlistLandings(wishes, states, landings, now, launchTime(), {
+	const candidates = wishlistLandings(wishes, states, landings, now, launchTime(), {
 		movie: visited(MY_MOVIES_VISIT_KEY),
 		show: visited(MY_SHOWS_VISIT_KEY),
-	}).slice(0, MAX_KEYS)
-	if (!recent.length) return []
-	const scopes = recent.map((r) => ({ ...parseTitleKey(r.key), country }))
-	const ids = [...new Set(recent.flatMap((r) => providerFamily(r.service)))]
-	const [displays, evidence, providers, links] = await Promise.all([
-		getDisplayFields(recent.map((r) => r.key)),
-		getAvailabilityEvidenceBatch(scopes, { throwOnError: true }),
-		getServiceCards(ids),
-		Promise.all(
-			(["movie", "show"] as const).map(async (kind) => {
-				const keys = scopes.filter((s) => s.mediaType === kind).map((s) => s.tmdbId)
-				if (!keys.length) return []
-				return query<LinkRow>(
-					`SELECT a.media_type,a.media_tmdb_id,a.streaming_service_id AS service_id,a.streaming_type AS offer_type,a.stream_url,h.appeared_on
+	})
+	// Include one extra verified arrival for Next.
+	return liveArrivals(
+		candidates,
+		(page + 1) * 3 + 1,
+		MAX_KEYS,
+		async (recent) => {
+			const scopes = recent.map((r) => ({ ...parseTitleKey(r.key), country }))
+			const ids = [...new Set(recent.flatMap((r) => providerFamily(r.service)))]
+			const [displays, evidence, providers, links] = await Promise.all([
+				getDisplayFields(recent.map((r) => r.key)),
+				getAvailabilityEvidenceBatch(scopes, { throwOnError: true }),
+				getServiceCards(ids),
+				Promise.all(
+					(["movie", "show"] as const).map(async (kind) => {
+						const keys = scopes.filter((s) => s.mediaType === kind).map((s) => s.tmdbId)
+						if (!keys.length) return []
+						return query<LinkRow>(
+							`SELECT a.media_type,a.media_tmdb_id,a.streaming_service_id AS service_id,a.streaming_type AS offer_type,a.stream_url,h.appeared_on
  FROM streaming_availability a LEFT JOIN (SELECT media_type,media_tmdb_id,country_code,streaming_service_id,streaming_type,appeared_on
  FROM availability_history WHERE country_code=? AND media_type=? AND media_tmdb_id=ANY(?) AND streaming_service_id=ANY(?)
  AND dropped_on IS NULL AND appeared_precision='exact' AND appeared_source <> 'backfill') h
@@ -169,60 +182,63 @@ export async function wishlist(
 
  WHERE a.country_code=? AND a.media_type=? AND a.media_tmdb_id=ANY(?) AND a.streaming_service_id=ANY(?)
  AND a.streaming_type IN ('flatrate','free','ads') AND a.updated_at>? AND a.updated_at<=? LIMIT 5000`,
-					[
-						country,
-						kind,
-						keys as never,
-						ids as never,
-						country,
-						kind,
-						keys as never,
-						ids as never,
-						now - AVAILABILITY_MAX_AGE_MS,
-						now,
-					],
+							[
+								country,
+								kind,
+								keys as never,
+								ids as never,
+								country,
+								kind,
+								keys as never,
+								ids as never,
+								now - AVAILABILITY_MAX_AGE_MS,
+								now,
+							],
+						)
+					}),
+				),
+			])
+			const rows = links.flat()
+			return recent.flatMap((r): WishlistArrival[] => {
+				const d = displays.get(r.key)
+				if (!d) return []
+				const scope = {
+					country,
+					mediaType: d.media_type,
+					tmdbId: r.tmdbId,
+					serviceIds: providerFamily(r.service),
+				}
+				const live = evaluateAvailability(evidence.get(d.media_type + "-" + r.tmdbId), scope, now)
+				const offer = playable(
+					r,
+					rows.filter((o) => o.media_type === d.media_type && o.media_tmdb_id === r.tmdbId),
+					live.offers,
 				)
-			}),
-		),
-	])
-	const rows = links.flat()
-	return recent.flatMap((r): WishlistArrival[] => {
-		const d = displays.get(r.key)
-		if (!d) return []
-		const scope = {
-			country,
-			mediaType: d.media_type,
-			tmdbId: r.tmdbId,
-			serviceIds: providerFamily(r.service),
-		}
-		const live = evaluateAvailability(evidence.get(d.media_type + "-" + r.tmdbId), scope, now)
-		const offer = playable(
-			r,
-			rows.filter((o) => o.media_type === d.media_type && o.media_tmdb_id === r.tmdbId),
-			live.offers,
-		)
-		if (!offer?.stream_url) return []
-		const name =
-			providers.find((p) => p.id === r.service)?.name ??
-			providers.find((p) => p.id === offer.service_id)?.name
-		if (!name) return []
-		return [
-			{
-				...display(d),
-				at: r.at,
-				exact: Number(offer.appeared_on) === r.at,
-				availability: {
-					offers: [
-						{
-							service_id: offer.service_id,
-							name,
-							offer_type: offer.offer_type,
-							stream_link: "",
-							url: offer.stream_url,
+				if (!offer?.stream_url) return []
+				const name =
+					providers.find((p) => p.id === r.service)?.name ??
+					providers.find((p) => p.id === offer.service_id)?.name
+				if (!name) return []
+				return [
+					{
+						...display(d),
+						at: r.at,
+						exact: Number(offer.appeared_on) === r.at,
+						availability: {
+							offers: [
+								{
+									service_id: offer.service_id,
+									name,
+									offer_type: offer.offer_type,
+									stream_link: "",
+									url: offer.stream_url,
+								},
+							],
 						},
-					],
-				},
-			},
-		]
-	})
+					},
+				]
+			})
+		},
+		now,
+	)
 }

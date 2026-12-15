@@ -1273,14 +1273,10 @@ export async function routeInteraction(
 						return textCard(
 							"Save a streaming service and country in GoodWatch Settings to see Wishlist arrivals.",
 						)
-					const titles = await deps.wishlist(memberId, settings.country, services)
+					const page = Number(arrivalPage?.[1] ?? 0)
+					const titles = await deps.wishlist(memberId, settings.country, services, page)
 					opened = "arrivals"
-					return arrivalsCard(
-						settings.country,
-						titles,
-						Number(arrivalPage?.[1] ?? 0),
-						await emojis(),
-					)
+					return arrivalsCard(settings.country, titles, page, await emojis())
 				},
 				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
 				finish,
