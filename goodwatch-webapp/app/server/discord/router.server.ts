@@ -1,3 +1,13 @@
+import { parseDetail } from "./custom-id.ts"
+import {
+	arrivalsCard,
+	localBrands,
+	newCard,
+	scorecard,
+	trailCard,
+	tropeMenu,
+} from "./addition-cards.ts"
+import type * as AdditionReads from "./addition-reads.server.ts"
 import { badgeData, badgeReply } from "./badge-cards.server.ts"
 import { record } from "../badges/record.server.ts"
 import { discordPick } from "../badges/discord.ts"
@@ -121,6 +131,13 @@ export interface Interaction {
 	}
 }
 export interface Dependencies extends PlaceDependencies {
+	detailSource?: typeof AdditionReads.detailSource
+	examples?: typeof AdditionReads.examples
+	providers?: typeof AdditionReads.providers
+	newTitles?: typeof AdditionReads.newTitles
+	wishlist?: typeof AdditionReads.wishlist
+	ratings?: typeof AdditionReads.ratings
+	trackCard?: (user: string, action: string) => void
 	write?: typeof discordWrite
 	storeLinkMessage?: (app: string, token: string) => Promise<string>
 	memberHandle?: (userId: string) => Promise<LinkedIdentity | null>
@@ -168,6 +185,20 @@ export interface Dependencies extends PlaceDependencies {
 	retryStore?: () => Promise<RetryStore>
 }
 const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
+	detailSource: async (...args) =>
+		(await import("./addition-reads.server.ts")).detailSource(...args),
+	examples: async (tag) => (await import("./addition-reads.server.ts")).examples(tag),
+	providers: async (country) => (await import("./addition-reads.server.ts")).providers(country),
+	newTitles: async (...args) => (await import("./addition-reads.server.ts")).newTitles(...args),
+	wishlist: async (...args) => (await import("./addition-reads.server.ts")).wishlist(...args),
+	ratings: async (...args) => (await import("./addition-reads.server.ts")).ratings(...args),
+	trackCard: (user, action) => {
+		void import("../../telemetry/product-analytics.server.ts")
+			.then(({ captureProductEvent }) =>
+				captureProductEvent(user, "discord card opened", { source: "discord", action }),
+			)
+			.catch(() => {})
+	},
 	guestPick: guestWatchPick,
 	write: discordWrite,
 	storeLinkMessage: async (app, token) =>
@@ -214,7 +245,19 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 		(await import("./guild.server.ts")).saveGuildSettings(settings, changeChannel),
 	guildAvailable: guildSettingsAvailable,
 	countries: async () => (await import("../countries.server.ts")).getCountries({}),
-	read: async (...args) => (await import("../mcp/guest.server.ts")).readGuestTool(...args),
+	read: async (...args) => {
+		const result = await (await import("../mcp/guest.server.ts")).readGuestTool(...args)
+		if (args[2] === "get_title" && result.title) {
+			const title = result.title as GuestTitle
+			const tags = await within(
+				import("./addition-reads.server.ts").then((m) => m.tags(title.id)),
+				600,
+				[],
+			).catch(() => [])
+			return { ...result, title: { ...title, tags } }
+		}
+		return result
+	},
 	take: async (user) => (await import("./limits.server.ts")).takeDiscordLimit(user),
 	edit: (...args) => discordRest().editOriginal(...args),
 	log: (line) => console.info(line),
@@ -369,6 +412,9 @@ export async function routeInteraction(
 	let logged = false
 	let memberId: string | null = null
 	const customId = typeof interaction.data?.custom_id === "string" ? interaction.data.custom_id : ""
+	const arrivalPage = /^gw1:arrivals:(\d{1,4})$/.exec(customId)
+	const detail = parseDetail(customId)
+	let opened: string | undefined
 	const another = parseAnotherId(customId)
 	const parsed = parseCustomId(customId),
 		list = parseListId(customId),
@@ -377,6 +423,7 @@ export async function routeInteraction(
 	const finish = (outcome: string) => {
 		if (logged) return
 		logged = true
+		if (outcome === "ok" && memberId && opened) deps.trackCard(memberId, opened)
 		if (
 			outcome === "ok" &&
 			memberId &&
@@ -400,6 +447,7 @@ export async function routeInteraction(
 				...(interaction.type === 3
 					? {
 							action:
+								(arrivalPage ? "arrivals" : detail?.action) ??
 								parsed?.action ??
 								list?.action ??
 								together?.action ??
@@ -722,19 +770,43 @@ export async function routeInteraction(
 			},
 		)
 	}
-	/** The list a Back button returns to. */
-	const backTo = (ref: ListRef) =>
-		ref.kind === "discover"
-			? discover(ref.key, ref.page)
-			: ref.kind === "search"
-				? searchList(ref.key, ref.page)
-				: ref.kind === "similar"
-					? similar(ref.titleId)
-					: ref.kind === "person"
-						? person(ref.personId)
-						: ref.kind === "next"
-							? next()
-							: hot(ref.page)
+	const trail = async (id: string, value?: string, back?: ListRef) => {
+		const source = await deps.detailSource(id, true)
+		if (!source) return textCard("Title unavailable.")
+		const tag = source.tags?.find((t) => t.id === value)
+		opened = tag ? "trope examples" : "trope menu"
+		return tag
+			? trailCard(source, tag, await deps.examples(tag), await emojis(), back)
+			: tropeMenu(source, back)
+	}
+	const newOn = async (value: string) => {
+		const brand = localBrands(await deps.providers(country)).find(
+			(b) => b.slug === value || b.name.toLowerCase() === value.toLowerCase(),
+		)
+		if (!brand) return textCard("Choose another service from /new in " + countryName(country) + ".")
+		opened = "new"
+		return newCard(country, brand, await deps.newTitles(country, brand), await emojis())
+	}
+	const backTo = (ref: ListRef) => {
+		switch (ref.kind) {
+			case "new":
+				return newOn(ref.slug)
+			case "trail":
+				return trail(ref.titleId, ref.tag)
+			case "discover":
+				return discover(ref.key, ref.page)
+			case "search":
+				return searchList(ref.key, ref.page)
+			case "similar":
+				return similar(ref.titleId)
+			case "person":
+				return person(ref.personId)
+			case "next":
+				return next()
+			case "hot":
+				return hot(ref.page)
+		}
+	}
 	const discover = async (key: string, page: number, share = false) => {
 		const state = await deps.loadState(key)
 		if (!state) return textCard("This discovery expired. Start again with /discover.")
@@ -875,6 +947,25 @@ export async function routeInteraction(
 					memberId,
 				})),
 			)
+			if (interaction.data?.name === "new") {
+				const service = interaction.data.options?.find((o) => o.focused && o.name === "service")
+				const query = String(service?.value ?? "")
+					.trim()
+					.toLowerCase()
+				const brands = service
+					? localBrands(await within(deps.providers(country), 400, []).catch(() => []))
+					: []
+				return reply(
+					{
+						choices: brands
+							.filter((b) => b.name.toLowerCase().includes(query))
+							.slice(0, 25)
+							.map((b) => ({ name: b.name, value: b.slug })),
+					},
+					"ok",
+					8,
+				)
+			}
 			if (interaction.data?.name === "discover") {
 				const focused = interaction.data.options?.find((o) => o.focused)
 				if (!focused || !["genre", "service"].includes(focused.name))
@@ -1130,6 +1221,49 @@ export async function routeInteraction(
 			)
 		}
 
+		if (
+			(interaction.type === 2 && interaction.data?.name === "arrivals") ||
+			(interaction.type === 3 && arrivalPage)
+		) {
+			if (!interaction.application_id || !interaction.token)
+				return reply(textCard("Invalid interaction."), "invalid")
+			return deferred(
+				async () => {
+					// Never fall back to guild services or a guest country for a personal list.
+					memberId = await deps.linkedUser(user)
+					if (!memberId)
+						return linkPromptCard(
+							new URL("/discord/link", appOrigin()).href,
+							"Link your account to see your Wishlist arrivals.",
+						)
+					const settings = await deps.memberRead(memberId, "get_settings", {})
+					const services = Array.isArray(settings.service_ids)
+						? settings.service_ids.filter((id): id is number => Number.isSafeInteger(id) && id > 0)
+						: []
+					if (
+						!services.length ||
+						typeof settings.country !== "string" ||
+						!/^([A-Z]{2})$/.test(settings.country)
+					)
+						return textCard(
+							"Save a streaming service and country in GoodWatch Settings to see Wishlist arrivals.",
+						)
+					const titles = await deps.wishlist(memberId, settings.country, services)
+					opened = "arrivals"
+					return arrivalsCard(
+						settings.country,
+						titles,
+						Number(arrivalPage?.[1] ?? 0),
+						await emojis(),
+					)
+				},
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				arrivalPage && (interaction.message?.flags ?? 0) & EPHEMERAL
+					? { type: 7, loading: loading(loadingLine("Wishlist arrivals")) }
+					: { type: 5, ephemeral: true },
+			)
+		}
 		const badgePress =
 			interaction.type === 3 && customId.startsWith("gw:badge:") ? customId : undefined
 		if ((interaction.type === 2 && interaction.data?.name === "badges") || badgePress) {
@@ -1290,6 +1424,8 @@ export async function routeInteraction(
 				async () => {
 					usePlace(await place())
 					switch (interaction.data?.name) {
+						case "new":
+							return newOn(options.service ?? "")
 						case "search": {
 							// A chosen suggestion is a title ID and opens its card; free text answers with the results.
 							const value = (options.query ?? options.title ?? "").trim().slice(0, 120)
@@ -1436,7 +1572,7 @@ export async function routeInteraction(
 				finish,
 			)
 		}
-		if (interaction.type === 3 && (parsed || list || another)) {
+		if (interaction.type === 3 && (parsed || list || another || detail)) {
 			if (!interaction.application_id || !interaction.token)
 				return reply(textCard("Invalid interaction."), "invalid")
 			/** What this press loads, for the loading line: "Similar", the chosen title, "the next page". */
@@ -1458,6 +1594,27 @@ export async function routeInteraction(
 			return deferred(
 				async () => {
 					usePlace(await place())
+					if (detail) {
+						const { id, page, back } = detail
+						if (detail.action === "tags") return trail(id, interaction.data?.values?.[0], back)
+						if (detail.action === "title") return card(id, false, back)
+						const source = await deps.detailSource(id, false)
+						if (!source) return textCard("Title unavailable.")
+						const value = interaction.data?.values?.[0]
+						if (value !== undefined && !/^-?\d{1,6}$/.test(value))
+							return textCard("Choose a season from the menu.")
+						const season = value !== undefined ? Number(value) : detail.season
+						const result = await deps.ratings(id, season)
+						opened = season === undefined ? "seasons" : "episodes"
+						return scorecard(
+							source,
+							result.rows,
+							value !== undefined ? 0 : page,
+							season,
+							back,
+							result.summaryPage,
+						)
+					}
 					if (another) return watch(another)
 					if (parsed) {
 						if (parsed.action === "similar") return similar(parsed.titleId)

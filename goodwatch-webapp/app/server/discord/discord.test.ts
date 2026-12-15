@@ -11,6 +11,7 @@ import {
 	message,
 	titleCard,
 	type GuestTitle,
+	type Component,
 } from "./cards.ts"
 import { formatCustomId, parseCustomId } from "./custom-id.ts"
 import { localeCountry } from "./country.ts"
@@ -48,11 +49,7 @@ function signed(
 	timestamp = String(Math.floor(Date.now() / 1000)),
 ) {
 	const body = JSON.stringify(value)
-	const signature = sign(
-		null,
-		Buffer.from(timestamp + body),
-		keys.privateKey,
-	).toString("hex")
+	const signature = sign(null, Buffer.from(timestamp + body), keys.privateKey).toString("hex")
 	return new Request("https://goodwatch.app/api/discord/interactions", {
 		method: "POST",
 		headers: {
@@ -62,10 +59,7 @@ function signed(
 		body,
 	})
 }
-const interaction = (
-	type: number,
-	data: Interaction["data"] = {},
-): Interaction => ({
+const interaction = (type: number, data: Interaction["data"] = {}): Interaction => ({
 	type,
 	data,
 	user: { id: "test-user" },
@@ -123,8 +117,7 @@ function fixture(overrides: Partial<Dependencies> = {}) {
 		reads,
 		edits,
 		dependencies,
-		run: (value: unknown) =>
-			handleInteraction(signed(value), { publicKey, dependencies }),
+		run: (value: unknown) => handleInteraction(signed(value), { publicKey, dependencies }),
 	}
 }
 test("Ed25519 verifies exact timestamp and raw body with a generated key", async () => {
@@ -140,12 +133,7 @@ test("Ed25519 verifies exact timestamp and raw body with a generated key", async
 		true,
 	)
 	assert.equal(
-		verifySignature(
-			publicKey,
-			request.headers.get("X-Signature-Ed25519"),
-			"changed",
-			body,
-		),
+		verifySignature(publicKey, request.headers.get("X-Signature-Ed25519"), "changed", body),
 		false,
 	)
 	assert.equal(
@@ -163,26 +151,15 @@ test("signed PING, bad and absent signatures, unset key and methods", async () =
 	const f = fixture()
 	assert.deepEqual(await (await f.run({ type: 1 })).json(), { type: 1 })
 	assert.equal(f.logs.length, 1)
+	assert.equal((await handleInteraction(signed({ type: 1 }, true), { publicKey })).status, 401)
 	assert.equal(
-		(await handleInteraction(signed({ type: 1 }, true), { publicKey })).status,
-		401,
-	)
-	assert.equal(
-		(
-			await handleInteraction(
-				new Request("https://example.com", { method: "POST" }),
-				{ publicKey },
-			)
-		).status,
-		401,
-	)
-	assert.equal(
-		(await handleInteraction(signed({ type: 1 }), { publicKey: "" })).status,
-		503,
-	)
-	assert.equal(
-		(await handleInteraction(new Request("https://example.com"), { publicKey }))
+		(await handleInteraction(new Request("https://example.com", { method: "POST" }), { publicKey }))
 			.status,
+		401,
+	)
+	assert.equal((await handleInteraction(signed({ type: 1 }), { publicKey: "" })).status, 503)
+	assert.equal(
+		(await handleInteraction(new Request("https://example.com"), { publicKey })).status,
 		405,
 	)
 })
@@ -224,9 +201,7 @@ for (const value of ["movie:42", "A title"])
 		})
 		const f = fixture({ log: () => done() })
 		const body = await (
-			await f.run(
-				interaction(2, { name: "search", options: [{ name: "title", value }] }),
-			)
+			await f.run(interaction(2, { name: "search", options: [{ name: "title", value }] }))
 		).json()
 		assert.deepEqual(body, { type: 5, data: { flags: EPHEMERAL } })
 		await finished
@@ -294,10 +269,7 @@ test("a press on a private card answers at once with the card disabled and a loa
 	await finished
 	// The result waits for the loading card, so it can't be replaced by it.
 	assert.ok(Date.now() - started >= 380)
-	assert.equal(
-		(f.edits[0] as [string, string, { flags: number }])[2].flags,
-		IS_COMPONENTS_V2,
-	)
+	assert.equal((f.edits[0] as [string, string, { flags: number }])[2].flags, IS_COMPONENTS_V2)
 	assert.match(JSON.stringify(f.edits), /https:\/\/example.com\/watch/)
 	assert.match(JSON.stringify(f.edits), /"placeholder":"Germany"/)
 	assert.doesNotMatch(JSON.stringify(f.edits), /Where to watch"|flatrate/)
@@ -309,16 +281,11 @@ test("Share defers publicly then patches a guest card without Share", async () =
 	})
 	const f = fixture({ log: () => done() })
 	const body = await (
-		await f.run(
-			interaction(3, { custom_id: formatCustomId("share", "movie:42") }),
-		)
+		await f.run(interaction(3, { custom_id: formatCustomId("share", "movie:42") }))
 	).json()
 	assert.deepEqual(body, { type: 5, data: { flags: 0 } })
 	await finished
-	assert.equal(
-		(f.edits[0] as [string, string, { flags: number }])[2].flags,
-		IS_COMPONENTS_V2,
-	)
+	assert.equal((f.edits[0] as [string, string, { flags: number }])[2].flags, IS_COMPONENTS_V2)
 	assert.doesNotMatch(JSON.stringify(f.edits), /Share to channel|member|match/)
 	assert.deepEqual(f.reads, [
 		{
@@ -349,10 +316,7 @@ test("rate limits produce a retry card; autocomplete stays type 8", async () => 
 })
 test("unsupported modal and malformed component return ephemeral errors", async () => {
 	const f = fixture()
-	for (const value of [
-		interaction(5),
-		interaction(3, { custom_id: "gw2:watch:movie:42" }),
-	]) {
+	for (const value of [interaction(5), interaction(3, { custom_id: "gw2:watch:movie:42" })]) {
 		const body = await (await f.run(value)).json()
 		assert.equal(body.type, 4)
 		assert.equal(body.data.flags, IS_COMPONENTS_V2 | EPHEMERAL)
@@ -382,9 +346,7 @@ test("cards without a backdrop keep the poster thumbnail, score label, short ove
 	)
 })
 test("40 component cap counts nested components and accessories", () => {
-	assert.doesNotThrow(() =>
-		message(Array.from({ length: 40 }, () => ({ type: 10, content: "a" }))),
-	)
+	assert.doesNotThrow(() => message(Array.from({ length: 40 }, () => ({ type: 10, content: "a" }))))
 	assert.throws(
 		() =>
 			message([
@@ -448,16 +410,10 @@ test("REST retries twice on 429, respects delay and keeps webhook auth separate"
 	})
 	await rest.editOriginal("app", "token", { flags: IS_COMPONENTS_V2 })
 	assert.deepEqual(delays, [100, 100])
-	assert.equal(
-		calls[0].url,
-		"https://discord.com/api/v10/webhooks/app/token/messages/@original",
-	)
+	assert.equal(calls[0].url, "https://discord.com/api/v10/webhooks/app/token/messages/@original")
 	assert.equal(new Headers(calls[0].init?.headers).has("Authorization"), false)
 	await rest.request("PUT", "/applications/app/commands", [], true)
-	assert.equal(
-		new Headers(calls[3].init?.headers).get("Authorization"),
-		"Bot test-token",
-	)
+	assert.equal(new Headers(calls[3].init?.headers).get("Authorization"), "Bot test-token")
 	await rest.followup("app", "token", {})
 	assert.equal(calls[4].init?.method, "POST")
 })
@@ -515,9 +471,7 @@ test("interaction responses work with Remix's Response without static json", asy
 })
 
 for (const query of ["", " ", "a", " a "])
-	test(`short autocomplete skips catalog reads: ${JSON.stringify(
-		query,
-	)}`, async () => {
+	test(`short autocomplete skips catalog reads: ${JSON.stringify(query)}`, async () => {
 		const f = fixture()
 		const body = await (
 			await f.run(
@@ -570,14 +524,9 @@ for (const action of ["watch", "share"] as const) {
 		})
 		const f = fixture({ read: () => result, log: () => done() })
 		const body = await (
-			await f.run(
-				interaction(3, { custom_id: formatCustomId(action, "movie:42") }),
-			)
+			await f.run(interaction(3, { custom_id: formatCustomId(action, "movie:42") }))
 		).json()
-		assert.deepEqual(
-			body,
-			action === "watch" ? { type: 6 } : { type: 5, data: { flags: 0 } },
-		)
+		assert.deepEqual(body, action === "watch" ? { type: 6 } : { type: 5, data: { flags: 0 } })
 		assert.equal(f.edits.length, 0)
 		release({ title })
 		await finished
@@ -594,16 +543,11 @@ for (const action of ["watch", "share"] as const) {
 			},
 			log: () => done(),
 		})
-		await f.run(
-			interaction(3, { custom_id: formatCustomId(action, "movie:42") }),
-		)
+		await f.run(interaction(3, { custom_id: formatCustomId(action, "movie:42") }))
 		await finished
 		assert.match(JSON.stringify(f.edits), /Something went wrong/)
 		assert.doesNotMatch(JSON.stringify(f.edits), /private data/)
-		assert.equal(
-			(f.edits[0] as [string, string, { flags: number }])[2].flags,
-			IS_COMPONENTS_V2,
-		)
+		assert.equal((f.edits[0] as [string, string, { flags: number }])[2].flags, IS_COMPONENTS_V2)
 	})
 }
 test("signature timestamp window accepts boundaries and rejects stale, future and malformed timestamps", async () => {
@@ -634,11 +578,7 @@ test("signature timestamp window accepts boundaries and rejects stale, future an
 })
 test("endpoint rejects correctly signed stale and future requests", async () => {
 	for (const offset of [-301, 62]) {
-		const request = signed(
-			{ type: 1 },
-			false,
-			String(Math.floor(Date.now() / 1000) + offset),
-		)
+		const request = signed({ type: 1 }, false, String(Math.floor(Date.now() / 1000) + offset))
 		assert.equal((await handleInteraction(request, { publicKey })).status, 401)
 	}
 })
@@ -723,10 +663,7 @@ test("member search: the saved country fills the top block and Share preserves i
 	assert.match(personal, /You rated it \*\*9 · Excellent\*\*/)
 	assert.match(personal, /In your Wishlist/)
 	const [top, member] = JSON.parse(personal)[2].components
-	assert.doesNotMatch(
-		JSON.stringify(top),
-		/93%|You rated|Wishlist|Member provider/,
-	)
+	assert.doesNotMatch(JSON.stringify(top), /93%|You rated|Wishlist|Member provider/)
 	assert.match(JSON.stringify(top), /"placeholder":"France"/)
 	assert.match(JSON.stringify(top), /subscription service in France/)
 	assert.equal(member.type, 17)
@@ -764,10 +701,10 @@ test("member search: the saved country fills the top block and Share preserves i
 	assert.equal(shared.components.length, 1)
 	// Everything but the Share to channel button, which a shared copy never carries.
 	const withoutShare = JSON.parse(JSON.stringify(top))
-	const row = withoutShare.components.at(-1)
-	row.components = row.components.filter(
-		(c: { label?: string }) => c.label !== "Share to channel",
+	const row = withoutShare.components.find((part: Component) =>
+		part.components?.some((c) => c.label === "Share to channel"),
 	)
+	row.components = row.components.filter((c: { label?: string }) => c.label !== "Share to channel")
 	assert.deepEqual(
 		shared.components[0],
 		withoutShare,
@@ -801,20 +738,14 @@ test("/link gives guests a link and members an unlink button; /unlink requires c
 			return JSON.stringify(f.edits[previous])
 		}
 		const link = await run(2, { name: "link" })
-		assert.match(
-			link,
-			linked ? /Linked to GoodWatch/ : /https:\/\/goodwatch.app\/discord\/link/,
-		)
+		assert.match(link, linked ? /Linked to GoodWatch/ : /https:\/\/goodwatch.app\/discord\/link/)
 		if (!linked) {
 			assert.match(link, /\?n=aaaaaaaaaaaaaaaaaaaaaaaa/)
 			continue
 		}
 		assert.match(link, /gwtester/)
 		assert.match(link, /gw:unlink:ask/)
-		assert.match(
-			await run(2, { name: "unlink" }),
-			/Unlink your GoodWatch account/,
-		)
+		assert.match(await run(2, { name: "unlink" }), /Unlink your GoodWatch account/)
 		assert.match(await run(3, { custom_id: "gw:unlink:keep" }), /stays linked/)
 		assert.equal(removed.length, 0)
 		assert.match(await run(3, { custom_id: "gw:unlink:ask" }), /gw:unlink:yes/)
@@ -824,18 +755,13 @@ test("/link gives guests a link and members an unlink button; /unlink requires c
 })
 
 test("a partly watched show is Watching rather than Seen; sharing strips even supplied personal fields", () => {
-	const result = titleCard(
-		{ ...title, id: "show:42", match: 90, match_label: "Fit" },
-		"DE",
-		{ member: { status: "watching", watch_count: 2 } },
-	)
+	const result = titleCard({ ...title, id: "show:42", match: 90, match_label: "Fit" }, "DE", {
+		member: { status: "watching", watch_count: 2 },
+	})
 	assert.match(JSON.stringify(result), /Watching/)
 	const member = result.components.at(-1)!
 	assert.doesNotMatch(String(member.components?.[0].content), /\bSeen\b/)
-	assert.equal(
-		member.components?.[1].components?.find((c) => c.label === "Seen")?.style,
-		2,
-	)
+	assert.equal(member.components?.[1].components?.find((c) => c.label === "Seen")?.style, 2)
 	const shared = titleCard({ ...title, match: 90, match_label: "Fit" }, "DE", {
 		share: true,
 		member: { score: 8, status: "seen" },
@@ -866,12 +792,7 @@ for (const failure of ["reject", "timeout"])
 				await new Promise((resolve) => setTimeout(resolve, 5))
 			assert.equal(f.edits.length, 1)
 			const card = JSON.stringify(f.edits[0])
-			assert.match(
-				card,
-				data.data.name === "link"
-					? /Link GoodWatch/
-					: /"placeholder":"Germany"/,
-			)
+			assert.match(card, data.data.name === "link" ? /Link GoodWatch/ : /"placeholder":"Germany"/)
 			assert.doesNotMatch(card, /Something went wrong/)
 			assert.ok(f.logs.some((line) => /"viewer":"guest"/.test(line)))
 		})
@@ -892,13 +813,8 @@ test("link storage failure logs only the nonce and still renders the prompt", as
 		await new Promise((resolve) => setTimeout(resolve, 5))
 	assert.equal(f.edits.length, 1)
 	assert.match(JSON.stringify(f.edits), /Link GoodWatch/)
-	const diagnostic = f.logs.find((line) =>
-		line.startsWith("discord link message storage failed"),
-	)!
-	assert.match(
-		diagnostic,
-		/^discord link message storage failed nonce=[A-Za-z0-9_-]{24}$/,
-	)
+	const diagnostic = f.logs.find((line) => line.startsWith("discord link message storage failed"))!
+	assert.match(diagnostic, /^discord link message storage failed nonce=[A-Za-z0-9_-]{24}$/)
 	assert.doesNotMatch(f.logs.join("\n"), /test-token|private storage payload/)
 })
 
@@ -930,9 +846,7 @@ test("cancelling a progress edit aborts its request and prevents a rate-limit re
 		fetch: async (_url, init) => {
 			requestSignal = init?.signal
 			return new Promise((_resolve, reject) => {
-				requestSignal?.addEventListener("abort", () =>
-					reject(new Error("cancelled")),
-				)
+				requestSignal?.addEventListener("abort", () => reject(new Error("cancelled")))
 				started()
 			})
 		},

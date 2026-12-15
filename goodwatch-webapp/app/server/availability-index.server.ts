@@ -93,9 +93,11 @@ export function landingsOnServices(
 	country: string,
 	services: readonly number[],
 	keys: readonly TitleKey[],
+	requireHistory = false,
 ): (Landing | null)[] {
 	const index = loadedIndex(country)
 	const times = firstSeen.get(country.toUpperCase())
+	if (requireHistory && (!index || !times)) throw new Error("Landing history unavailable")
 	if (!index || !times) return keys.map(() => null)
 	const mine = new Set(services.map(baseService))
 	return keys.map((key) => {

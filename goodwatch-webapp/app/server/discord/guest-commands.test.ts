@@ -27,9 +27,7 @@ import {
 } from "./cards.ts"
 import { listCustomId, parseListId, formatCustomId } from "./custom-id.ts"
 import { rankSearchResults } from "./search.server.ts"
-const { saveDiscoverState, loadDiscoverState } = await import(
-	"./discover-state.server.ts"
-)
+const { saveDiscoverState, loadDiscoverState } = await import("./discover-state.server.ts")
 const { commands } = await import("./commands.ts")
 const title: GuestTitle = { id: "movie:42", name: "A title", year: 2024 }
 const titles = Array.from({ length: 30 }, (_, i) => ({
@@ -112,9 +110,7 @@ function fixture() {
 				token: "token",
 				user: { id: "user" },
 				message: {
-					flags: publicMessage
-						? IS_COMPONENTS_V2
-						: IS_COMPONENTS_V2 | EPHEMERAL,
+					flags: publicMessage ? IS_COMPONENTS_V2 : IS_COMPONENTS_V2 | EPHEMERAL,
 					...(components ? { components } : {}),
 				},
 			},
@@ -130,10 +126,8 @@ function all(components: Component[]): Component[] {
 		...(c.accessory ? all([c.accessory]) : []),
 	])
 }
-const selectIn = (components: Component[]) =>
-	all(components).find((c) => c.type === 3)!
-const buttonsIn = (components: Component[]) =>
-	all(components).filter((c) => c.type === 2)
+const selectIn = (components: Component[]) => all(components).find((c) => c.type === 3)!
+const buttonsIn = (components: Component[]) => all(components).filter((c) => c.type === 2)
 function assertLimits(components: Component[]) {
 	assert.ok(componentCount(components) <= 40)
 	function visit(items: Component[]) {
@@ -142,8 +136,7 @@ function assertLimits(components: Component[]) {
 			if (c.custom_id) assert.ok(String(c.custom_id).length <= 100)
 			if (c.type === 1) {
 				assert.ok(c.components!.length <= 5)
-				if (c.components!.some((x) => x.type === 3))
-					assert.equal(c.components!.length, 1)
+				if (c.components!.some((x) => x.type === 3)) assert.equal(c.components!.length, 1)
 			}
 			if (c.type === 3) {
 				const options = c.options as { label: string; description: string }[]
@@ -186,10 +179,7 @@ test("every builder stays within component, button, select and text limits", () 
 		assertLimits(titleSelect(titles, shared))
 	}
 	assert.equal(titleSelect(titles).length, 1)
-	assert.equal(
-		(titleSelect(titles)[0].components![0].options as unknown[]).length,
-		25,
-	)
+	assert.equal((titleSelect(titles)[0].components![0].options as unknown[]).length, 25)
 	assertLimits(titleListCard("Empty", []).components)
 })
 test("builders reject invalid row, label and select lengths", () => {
@@ -210,9 +200,7 @@ test("builders reject invalid row, label and select lengths", () => {
 		[
 			{
 				type: 3,
-				options: [
-					{ label: "title", description: "x".repeat(101), value: "movie:1" },
-				],
+				options: [{ label: "title", description: "x".repeat(101), value: "movie:1" }],
 			},
 		],
 	])
@@ -237,9 +225,7 @@ for (const name of ["similar", "person", "hot", "discover"])
 	})
 for (const name of ["similar", "person"]) {
 	for (const query of ["", "a", " \t "])
-		test(`${name} blank/short autocomplete skips reads: ${JSON.stringify(
-			query,
-		)}`, async () => {
+		test(`${name} blank/short autocomplete skips reads: ${JSON.stringify(query)}`, async () => {
 			const f = fixture()
 			assert.deepEqual(
 				await f.run(4, {
@@ -262,23 +248,18 @@ for (const name of ["similar", "person"]) {
 			name,
 			options: [
 				{
-					name:
-						name === "person" ? "name" : name === "search" ? "query" : "title",
+					name: name === "person" ? "name" : name === "search" ? "query" : "title",
 					value: " query ",
 					focused: true,
 				},
 			],
 		})
-		const choices = (
-			response as { data: { choices: { name: string; value: string }[] } }
-		).data.choices
+		const choices = (response as { data: { choices: { name: string; value: string }[] } }).data
+			.choices
 		assert.equal(choices.length, name === "person" ? 1 : 25)
 		assert.equal(choices[0].value, name === "person" ? "12" : "movie:1")
 		assert.ok(choices.every((c) => c.name.length <= 100))
-		assert.equal(
-			f.reads[0].name,
-			name === "person" ? "search_people" : "search_titles",
-		)
+		assert.equal(f.reads[0].name, name === "person" ? "search_people" : "search_titles")
 		assert.deepEqual(f.reads[0].args, { query: "query", limit: 25 })
 	})
 }
@@ -311,20 +292,15 @@ for (const [action, value] of [
 	test(`${action} rebuilds public guest content from its ID`, async () => {
 		const f = fixture()
 		f.states.set(key, { args: { type: "movie" } })
-		assert.deepEqual(
-			await f.run(3, { custom_id: listCustomId(action, value) }),
-			{ type: 5, data: { flags: 0 } },
-		)
+		assert.deepEqual(await f.run(3, { custom_id: listCustomId(action, value) }), {
+			type: 5,
+			data: { flags: 0 },
+		})
 		await f.finished
 		assert.equal(f.edits[0].flags, IS_COMPONENTS_V2)
-		assert.doesNotMatch(
-			JSON.stringify(f.edits),
-			/Share to channel|member|taste_match/,
-		)
+		assert.doesNotMatch(JSON.stringify(f.edits), /Share to channel|member|taste_match/)
 		assertLimits(f.edits[0].components)
-		assert.ok(
-			f.reads.every((r) => JSON.stringify(r.viewer) === '{"country":"DE"}'),
-		)
+		assert.ok(f.reads.every((r) => JSON.stringify(r.viewer) === '{"country":"DE"}'))
 	})
 for (const publicMessage of [false, true])
 	test(`title select opens privately: public=${publicMessage}`, async () => {
@@ -350,10 +326,11 @@ test("title Similar button shows the disabled card with a loading line and reads
 	const f = fixture()
 	const card = titleCard(title, "DE").components
 	const buttons = buttonsIn(card).filter((b) => b.style !== 5 || !b.emoji)
-	assert.deepEqual(buttons.map((b) => b.label).slice(-3), [
+	assert.deepEqual(buttons.map((b) => b.label).slice(-4), [
 		"Similar",
 		"Open on GoodWatch",
 		"Share to channel",
+		"Talk about it",
 	])
 	const answer = (await f.run(
 		3,
@@ -365,10 +342,7 @@ test("title Similar button shows the disabled card with a loading line and reads
 	assert.equal(answer.data.components.at(-1)!.content, "-# Loading Similar…")
 	assert.ok(buttonsIn(answer.data.components).every((b) => b.disabled === true))
 	// Without the pressed message's components there's nothing to show, so the press updates silently.
-	assert.deepEqual(
-		await f.run(3, { custom_id: formatCustomId("similar", title.id) }),
-		{ type: 6 },
-	)
+	assert.deepEqual(await f.run(3, { custom_id: formatCustomId("similar", title.id) }), { type: 6 })
 	await f.finished
 	assert.equal(f.reads[0].name, "get_similar_titles")
 	assert.deepEqual(f.reads[0].args, { title_id: title.id, limit: 10 })
@@ -404,10 +378,7 @@ test("discover applies local service IDs, filters and ten-title pagination", asy
 	})
 	const g = fixture()
 	g.states.set(key, state)
-	assert.deepEqual(
-		await g.run(3, { custom_id: listCustomId("discover", `${key}:2`) }),
-		{ type: 6 },
-	)
+	assert.deepEqual(await g.run(3, { custom_id: listCustomId("discover", `${key}:2`) }), { type: 6 })
 	await g.finished
 	assert.equal(g.reads[0].args.cursor, "offset:20")
 	assert.equal(g.reads[0].args.limit, 10)
@@ -465,10 +436,7 @@ test("static registration pins choices to the real domain definitions", async ()
 		).choices
 	assert.deepEqual(
 		choices("type").map((c) => c.value),
-		[
-			...discoverFilters.type.unwrap().options.filter((t) => t !== "all"),
-			"any",
-		],
+		[...discoverFilters.type.unwrap().options.filter((t) => t !== "all"), "any"],
 	)
 	assert.deepEqual(
 		choices("mood"),
@@ -499,16 +467,10 @@ for (const action of ["similar", "watch", "open", "previous", "next"]) {
 				? { custom_id: listCustomId("open", "public"), values: ["movie:42"] }
 				: action === "previous" || action === "next"
 					? {
-							custom_id: listCustomId(
-								"discover",
-								`${key}:${action === "previous" ? 0 : 2}`,
-							),
+							custom_id: listCustomId("discover", `${key}:${action === "previous" ? 0 : 2}`),
 						}
 					: {
-							custom_id: formatCustomId(
-								action as "similar" | "watch",
-								"movie:42",
-							),
+							custom_id: formatCustomId(action as "similar" | "watch", "movie:42"),
 						}
 		assert.deepEqual(await f.run(3, data, true), {
 			type: 5,
@@ -537,9 +499,7 @@ for (const name of ["genre", "service"]) {
 			name: "discover",
 			options: [{ name, value: "", focused: true }],
 		})
-		const choices = (
-			result.data as { choices: { name: string; value: string }[] }
-		).choices
+		const choices = (result.data as { choices: { name: string; value: string }[] }).choices
 		assert.equal(result.type, 8)
 		assert.equal(choices.length, 25)
 		assert.equal(choices[0].value, name === "genre" ? "Genre 0" : "1")
@@ -547,15 +507,12 @@ for (const name of ["genre", "service"]) {
 	test(`discover rejects free text ${name} and handles startup`, async () => {
 		for (const unavailable of [false, true]) {
 			const f = fixture()
-			if (unavailable)
-				f.deps.read = async () => ({ status: "data_unavailable" })
+			if (unavailable) f.deps.read = async () => ({ status: "data_unavailable" })
 			await f.run(2, { name: "discover", options: [{ name, value: "fake" }] })
 			await f.finished
 			assert.match(
 				JSON.stringify(f.edits),
-				unavailable
-					? /Discover is starting up. Try again in a minute./
-					: /unavailable in DE/,
+				unavailable ? /Discover is starting up. Try again in a minute./ : /unavailable in DE/,
 			)
 			assert.equal(f.states.size, 0)
 		}
@@ -637,13 +594,8 @@ test("a linked member opens a discover title with match_label and shares a fresh
 	await discovery.run(2, { name: "discover" })
 	await discovery.finished
 	assert.equal(discovery.reads.length, 0)
-	assert.match(
-		JSON.stringify(discovery.edits[0]),
-		/For you · streaming in France/,
-	)
-	const next = buttonsIn(discovery.edits[0].components).find(
-		(c) => c.label === "Next",
-	)!
+	assert.match(JSON.stringify(discovery.edits[0]), /For you · streaming in France/)
+	const next = buttonsIn(discovery.edits[0].components).find((c) => c.label === "Next")!
 	const paging = configure(fixture())
 	paging.deps.loadState = discovery.deps.loadState
 	await paging.run(3, { custom_id: String(next.custom_id) })
@@ -686,14 +638,8 @@ test("a linked member opens a discover title with match_label and shares a fresh
 		[["get_title", { title_id: selected }]],
 	)
 	assert.equal(shared.edits[0].flags, IS_COMPONENTS_V2)
-	assert.doesNotMatch(
-		JSON.stringify(shared.edits[0]),
-		/Excellent taste fit|You rated|Wishlist|93%/,
-	)
-	assert.match(
-		JSON.stringify(shared.edits[0]),
-		/Not on a subscription service in France/,
-	)
+	assert.doesNotMatch(JSON.stringify(shared.edits[0]), /Excellent taste fit|You rated|Wishlist|93%/)
+	assert.match(JSON.stringify(shared.edits[0]), /Not on a subscription service in France/)
 })
 
 for (const source of ["similar", "person", "hot", "similar-button"]) {
@@ -702,11 +648,7 @@ for (const source of ["similar", "person", "hot", "similar-button"]) {
 			const f = fixture()
 			f.deps.linkedUser = async () => "linked-member"
 			if (source === "similar-button")
-				await f.run(
-					3,
-					{ custom_id: formatCustomId("similar", title.id) },
-					publicMessage,
-				)
+				await f.run(3, { custom_id: formatCustomId("similar", title.id) }, publicMessage)
 			else
 				await f.run(2, {
 					name: source,
@@ -783,8 +725,7 @@ test("hot adapter maps the Hot on socials row into /hot titles with their posts"
 			curve: [1, 2, 3],
 			reason: null,
 			move: i === 0 ? ("new" as const) : i,
-			items:
-				i === 0 ? [item(1, "bluesky"), item(2, "youtube"), item(3, "rss")] : [],
+			items: i === 0 ? [item(1, "bluesky"), item(2, "youtube"), item(3, "rss")] : [],
 		})),
 	}
 	const titles = hotTitles(row)
@@ -838,9 +779,7 @@ test("/hot puts what people say first: three titles a page with quotes, post ima
 		author: `critic${i}.bsky.social`,
 		platform,
 		kind: "post",
-		text: `Just watched it https://t.co/x and wow, ${"the third act is something else ".repeat(
-			8,
-		)}`,
+		text: `Just watched it https://t.co/x and wow, ${"the third act is something else ".repeat(8)}`,
 		image: `https://goodwatch.app/api/social/image/p${i}`,
 		at: "2026-10-22T10:00:00.000Z",
 	})
@@ -868,10 +807,7 @@ test("/hot puts what people say first: three titles a page with quotes, post ima
 		const links = buttonsIn([first]).filter((b) => b.style === 5)
 		assert.deepEqual(
 			links.map((b) => b.label),
-			[
-				`critic${page * 6}.bsky.social on Bluesky`,
-				`critic${page * 6 + 1}.bsky.social on Bluesky`,
-			],
+			[`critic${page * 6}.bsky.social on Bluesky`, `critic${page * 6 + 1}.bsky.social on Bluesky`],
 		)
 		assert.equal(selectIn(card.components).custom_id, `gw1:open:h:${page}`)
 		assert.doesNotMatch(sent, /t\.co|—|!/)
@@ -880,9 +816,7 @@ test("/hot puts what people say first: three titles a page with quotes, post ima
 	const first = JSON.stringify(hotCard(hot))
 	assert.match(first, /No\. 1 on socials, new today/)
 	assert.match(
-		JSON.stringify(
-			hotCard([{ ...hot[0], reason: { kind: "trailer", day: "2026-10-20" } }]),
-		),
+		JSON.stringify(hotCard([{ ...hot[0], reason: { kind: "trailer", day: "2026-10-20" } }])),
 		/No\. 1 on socials, new today, trailer Oct 20/,
 	)
 	const quiet = hotCard([
@@ -919,10 +853,7 @@ test("/hot pages and shares by page, and old hot-share buttons still open the fi
 				year: 2026,
 			}))
 		const response = await f.run(3, { custom_id: id })
-		assert.deepEqual(
-			response,
-			flags === null ? { type: 6 } : { type: 5, data: { flags } },
-		)
+		assert.deepEqual(response, flags === null ? { type: 6 } : { type: 5, data: { flags } })
 		await f.finished
 		assert.match(JSON.stringify(f.edits), new RegExp(`Hot ${page * 3 + 1}\\b`))
 	}
@@ -941,9 +872,7 @@ test("a title opened from a list goes Back to the same list page", async () => {
 		g.states.set(key, { args: { type: "movie" } })
 		await g.run(3, { custom_id: `gw1:open:${ref}`, values: ["movie:7"] })
 		await g.finished
-		const back = buttonsIn(g.edits[0].components).find(
-			(b) => b.label === "Back",
-		)
+		const back = buttonsIn(g.edits[0].components).find((b) => b.label === "Back")
 		assert.equal(back?.custom_id, `gw1:back:${ref}`)
 		assert.equal(buttonsIn(g.edits[0].components)[0].label, "Back")
 		const h = fixture()
@@ -992,11 +921,7 @@ test("/search with free text answers with a ranked results list that pages and o
 	await g.run(3, { custom_id: String(next.custom_id) })
 	await g.finished
 	assert.match(JSON.stringify(g.edits), /Page 2 of 3/)
-	assert.deepEqual(
-		g.reads,
-		[],
-		"paging uses the stored ranked IDs without a second search",
-	)
+	assert.deepEqual(g.reads, [], "paging uses the stored ranked IDs without a second search")
 	const opened = fixture()
 	for (const [k, v] of f.states) opened.states.set(k, v)
 	await opened.run(3, {
@@ -1005,9 +930,7 @@ test("/search with free text answers with a ranked results list that pages and o
 	})
 	await opened.finished
 	assert.equal(
-		buttonsIn(opened.edits[0].components).some(
-			(b) => b.label === "Where to watch",
-		),
+		buttonsIn(opened.edits[0].components).some((b) => b.label === "Where to watch"),
 		false,
 	)
 	// An old Where to watch button still opens the card, with its links and Back.
@@ -1015,13 +938,10 @@ test("/search with free text answers with a ranked results list that pages and o
 	for (const [k, v] of f.states) watched.states.set(k, v)
 	await watched.run(3, { custom_id: `gw1:watch:movie:7:q:${key}:0` })
 	await watched.finished
-	const back = buttonsIn(watched.edits[0].components).find(
-		(b) => b.label === "Back",
-	)!
+	const back = buttonsIn(watched.edits[0].components).find((b) => b.label === "Back")!
 	assert.equal(back.custom_id, `gw1:back:q:${key}:0`)
 	assert.equal(
-		buttonsIn(opened.edits[0].components).find((b) => b.label === "Back")
-			?.custom_id,
+		buttonsIn(opened.edits[0].components).find((b) => b.label === "Back")?.custom_id,
 		back.custom_id,
 	)
 	const returned = fixture()
@@ -1037,18 +957,11 @@ test("/search with free text answers with a ranked results list that pages and o
 		options: [{ name: "title", value: "zzzz" }],
 	})
 	await empty.finished
-	assert.match(
-		JSON.stringify(empty.edits),
-		/No titles match zzzz. Try another search./,
-	)
+	assert.match(JSON.stringify(empty.edits), /No titles match zzzz. Try another search./)
 })
 
 test("search ranking: better known titles first, led by how closely the name matches", () => {
-	const t = (
-		name: string,
-		votes: number,
-		year = 2000,
-	): GuestTitle & { votes: number } => ({
+	const t = (name: string, votes: number, year = 2000): GuestTitle & { votes: number } => ({
 		id: `movie:${votes}`,
 		name,
 		year,
@@ -1090,10 +1003,7 @@ test("members and guests pass the Discord identity to free-text search and show 
 			options: [{ name: "query", value: "dark vibes" }],
 		})
 		await f.finished
-		assert.match(
-			JSON.stringify(f.edits),
-			/Showing title matches\. Mood searches reset tomorrow\./,
-		)
+		assert.match(JSON.stringify(f.edits), /Showing title matches\. Mood searches reset tomorrow\./)
 	}
 })
 
@@ -1106,20 +1016,11 @@ test("8B link prompt and linked cards obey component limits and use only the Goo
 		content:
 			"## Link GoodWatch\n- Your taste match on every title\n- Picks from your own services\n- Rate, log, and add to your Wishlist without leaving Discord",
 	})
-	assert.equal(
-		prompt.components[0].components![1].components![0].label,
-		"Link GoodWatch",
-	)
+	assert.equal(prompt.components[0].components![1].components![0].label, "Link GoodWatch")
 	for (const body of [prompt, linkedCard("goodwatch_member"), linkedCard()])
 		assertLimits(body.components)
-	assert.match(
-		JSON.stringify(linkedCard("goodwatch_member")),
-		/＠goodwatch|@goodwatch/,
-	)
-	assert.equal(
-		linkedCard().components[0].components![0].content,
-		"## Linked to GoodWatch",
-	)
+	assert.match(JSON.stringify(linkedCard("goodwatch_member")), /＠goodwatch|@goodwatch/)
+	assert.equal(linkedCard().components[0].components![0].content, "## Linked to GoodWatch")
 })
 
 for (const failure of ["reject", "unavailable"] as const) {
@@ -1234,10 +1135,7 @@ test("/search shows its reading while ranking, then preserves reading and three 
 	await progress
 	assert.equal(f.edits.length, 1)
 	assert.match(JSON.stringify(f.edits[0]), /Results for funny family forest/)
-	assert.match(
-		JSON.stringify(f.edits[0]),
-		/Reads as: Funny · Family · Forest · not horror/,
-	)
+	assert.match(JSON.stringify(f.edits[0]), /Reads as: Funny · Family · Forest · not horror/)
 	assert.match(JSON.stringify(f.edits[0]), /Finding matching movies and shows…/)
 	await new Promise((resolve) => setTimeout(resolve, 30))
 	assert.equal(f.edits.length, 1, "loading stays visible throughout ranking")
@@ -1245,15 +1143,9 @@ test("/search shows its reading while ranking, then preserves reading and three 
 	await f.finished
 	const final = f.edits.at(-1)!
 	assertLimits(final.components)
-	assert.match(
-		JSON.stringify(final),
-		/Reads as: Funny · Family · Forest · not horror/,
-	)
+	assert.match(JSON.stringify(final), /Reads as: Funny · Family · Forest · not horror/)
 	assert.match(JSON.stringify(final), /Matches: Funny · Family · Forest/)
-	assert.doesNotMatch(
-		JSON.stringify(final),
-		/Finding matching|Fourth chip|but scare/,
-	)
+	assert.doesNotMatch(JSON.stringify(final), /Finding matching|Fourth chip|but scare/)
 	const select = selectIn(final.components)
 	const opened = fixture()
 	for (const [k, v] of f.states) opened.states.set(k, v)
@@ -1264,21 +1156,13 @@ test("/search shows its reading while ranking, then preserves reading and three 
 	await opened.finished
 	assert.match(JSON.stringify(opened.edits), /Matches: Funny · Family · Forest/)
 	assert.doesNotMatch(JSON.stringify(opened.edits), /Fourth chip|but scare/)
-	const back = buttonsIn(opened.edits[0].components).find(
-		(b) => b.label === "Back",
-	)!
+	const back = buttonsIn(opened.edits[0].components).find((b) => b.label === "Back")!
 	const returned = fixture()
 	for (const [k, v] of f.states) returned.states.set(k, v)
 	await returned.run(3, { custom_id: String(back.custom_id) })
 	await returned.finished
-	assert.match(
-		JSON.stringify(returned.edits),
-		/Reads as: Funny · Family · Forest · not horror/,
-	)
-	assert.match(
-		JSON.stringify(returned.edits),
-		/Matches: Funny · Family · Forest/,
-	)
+	assert.match(JSON.stringify(returned.edits), /Reads as: Funny · Family · Forest · not horror/)
+	assert.match(JSON.stringify(returned.edits), /Matches: Funny · Family · Forest/)
 	assert.deepEqual(returned.reads, [])
 })
 
@@ -1318,11 +1202,7 @@ test("/search waits for an in-flight progress PATCH before applying results", as
 	await resultsBuilt
 	await new Promise((resolve) => setTimeout(resolve, 30))
 	assert.ok(signal)
-	assert.equal(
-		signal.aborted,
-		false,
-		"final results wait before aborting progress",
-	)
+	assert.equal(signal.aborted, false, "final results wait before aborting progress")
 	assert.equal(f.edits.length, 0, "results must not overtake progress")
 	release()
 	await f.finished
@@ -1344,9 +1224,7 @@ test("/search progress and results escape the same query heading", async () => {
 	})
 	await f.finished
 	const heading = (body: ReturnType<typeof textCard>) =>
-		String(all(body.components).find((c) => c.type === 10)?.content).split(
-			"\n",
-		)[0]
+		String(all(body.components).find((c) => c.type === 10)?.content).split("\n")[0]
 	assert.equal(heading(f.edits[0]), "### Results for \\* \\# \\| ＠everyone")
 	assert.equal(heading(f.edits[0]), heading(f.edits.at(-1)!))
 })
@@ -1470,9 +1348,7 @@ test("search cards keep reading and reason copy within Discord limits and hide r
 		.map((c) => String(c.content))
 		.join("\n")
 	assert.equal((ranked.match(/Matches:/g) ?? []).length, 10)
-	for (const line of ranked
-		.split("\n")
-		.filter((line) => line.startsWith("-# Matches:")))
+	for (const line of ranked.split("\n").filter((line) => line.startsWith("-# Matches:")))
 		assert.ok(line.length <= 83)
 	const opened = titleCard({ ...title, reasons }, "DE", {
 		back: { kind: "search", key, page: 0 },
@@ -1534,8 +1410,7 @@ for (const publicMessage of [false, true])
 			original.components,
 		)
 		assert.equal(response.type, publicMessage ? 5 : 7)
-		if (publicMessage)
-			assert.equal((response.data as { flags: number }).flags, EPHEMERAL)
+		if (publicMessage) assert.equal((response.data as { flags: number }).flags, EPHEMERAL)
 		await f.finished
 		assert.deepEqual(f.reads.find((r) => r.name === "get_title")?.viewer, {
 			country: "GB",
@@ -1543,14 +1418,9 @@ for (const publicMessage of [false, true])
 		})
 		const card = f.edits.at(-1)!
 		assertLimits(card.components)
-		assert.match(
-			JSON.stringify(card),
-			/Not on a subscription service in the United Kingdom/,
-		)
+		assert.match(JSON.stringify(card), /Not on a subscription service in the United Kingdom/)
 		assert.ok(
-			buttonsIn(card.components).some(
-				(c) => c.custom_id === listCustomId("back", `d:${key}:2`),
-			),
+			buttonsIn(card.components).some((c) => c.custom_id === listCustomId("back", `d:${key}:2`)),
 		)
 		assert.ok(
 			buttonsIn(card.components).some(
@@ -1570,22 +1440,16 @@ for (const publicMessage of [false, true])
 
 test("country switch preserves a member match, marks, and a watch pick's Another button", async () => {
 	const { watchCard } = await import("./watch-cards.ts")
-	const original = watchCard(
-		{ ...title, match: 93, match_label: "Excellent taste fit" },
-		"DE",
-		{
-			another: "gw1:another:any:none:m42",
-			origin: "https://goodwatch.app",
-			member: { score: 9 },
-			episode: { code: "S1 E2", name: "The next chapter" },
-		},
-	)
+	const original = watchCard({ ...title, match: 93, match_label: "Excellent taste fit" }, "DE", {
+		another: "gw1:another:any:none:m42",
+		origin: "https://goodwatch.app",
+		member: { score: 9 },
+		episode: { code: "S1 E2", name: "The next chapter" },
+	})
 	const f = fixture()
 	f.deps.linkedUser = async () => "member"
 	f.deps.memberRead = async (_user, name) =>
-		name === "get_settings"
-			? { country: "DE" }
-			: { title, member: { score: 9 } }
+		name === "get_settings" ? { country: "DE" } : { title, member: { score: 9 } }
 	await f.run(
 		3,
 		{ custom_id: formatCustomId("country", title.id), values: ["FR"] },
@@ -1597,9 +1461,7 @@ test("country switch preserves a member match, marks, and a watch pick's Another
 	assert.match(JSON.stringify(f.edits[0]), /You rated it/)
 	assert.match(JSON.stringify(f.edits[0]), /The next chapter/)
 	assert.ok(
-		buttonsIn(f.edits[0].components).some(
-			(c) => c.custom_id === "gw1:another:any:none:m42",
-		),
+		buttonsIn(f.edits[0].components).some((c) => c.custom_id === "gw1:another:any:none:m42"),
 	)
 })
 
@@ -1654,10 +1516,7 @@ test("registered filter choices use site keys and labels; Want to see stays a bu
 	for (const [name, choices] of [
 		["theme", THEMES.map((r) => ({ name: r.name, value: r.id }))],
 		["style", STYLES.map((r) => ({ name: r.name, value: r.id }))],
-		[
-			"released",
-			Object.entries(RELEASED_LABELS).map(([value, name]) => ({ name, value })),
-		],
+		["released", Object.entries(RELEASED_LABELS).map(([value, name]) => ({ name, value }))],
 	] as const) {
 		assert.deepEqual(
 			(options.find((o) => o.name === name) as { choices: unknown }).choices,
@@ -1670,11 +1529,7 @@ test("registered filter choices use site keys and labels; Want to see stays a bu
 	)
 	assert.ok(commands.some((c) => c.name === "rate"))
 	assert.ok(commands.some((c) => c.name === "seen"))
-	assert.ok(
-		commands
-			.find((c) => c.name === "together")!
-			.options.some((o) => o.name === "theme"),
-	)
+	assert.ok(commands.find((c) => c.name === "together")!.options.some((o) => o.name === "theme"))
 })
 
 for (const [name, value, expected] of [

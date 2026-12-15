@@ -29,6 +29,7 @@ export const PRODUCT_EVENTS = [
 	"yepwatch guide clicked",
 	"yepwatch link clicked",
 	"availability checked",
+	"discord card opened",
 	"streaming service clicked",
 	"tracking action applied",
 	"watch state changed",

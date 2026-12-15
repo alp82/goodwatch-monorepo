@@ -12,6 +12,7 @@ import { titlePath } from "../../utils/helpers.ts"
 import { providerIdentity } from "./provider-aliases.ts"
 import {
 	formatCustomId,
+	detailId,
 	formatListRef,
 	listCustomId,
 	isTitleId,
@@ -38,6 +39,7 @@ export interface MemberMarks {
 	watch_count?: number
 }
 export interface GuestTitle {
+	tags?: import("../../domain/tropes/catalog.ts").Trope[]
 	reasons?: SearchReason[]
 	trailer_url?: string | null
 	match?: number | null
@@ -82,9 +84,7 @@ export function componentCount(components: Component[]): number {
 export function textLength(components: Component[]): number {
 	return components.reduce(
 		(n, c) =>
-			n +
-			(c.type === 10 ? String(c.content ?? "").length : 0) +
-			textLength(c.components ?? []),
+			n + (c.type === 10 ? String(c.content ?? "").length : 0) + textLength(c.components ?? []),
 		0,
 	)
 }
@@ -95,18 +95,15 @@ export function message(components: Component[], ephemeral = true) {
 		return Object.fromEntries(
 			Object.entries(value).map(([key, item]) => [
 				key,
-				["content", "label", "description", "placeholder"].includes(key) &&
-				typeof item === "string"
+				["content", "label", "description", "placeholder"].includes(key) && typeof item === "string"
 					? discordText(item)
 					: clean(item),
 			]),
 		)
 	}
 	components = clean(components) as Component[]
-	if (componentCount(components) > 40)
-		throw new Error("Discord component limit exceeded")
-	if (textLength(components) > 4000)
-		throw new Error("Discord text limit exceeded")
+	if (componentCount(components) > 40) throw new Error("Discord component limit exceeded")
+	if (textLength(components) > 4000) throw new Error("Discord text limit exceeded")
 	validateComponents(components)
 	return {
 		flags: IS_COMPONENTS_V2 | (ephemeral ? EPHEMERAL : 0),
@@ -119,15 +116,11 @@ export function displayText(value: string) {
 	return value
 		.replace(/\b(?:movie|show):\d+\b/g, "this title")
 		.replace(/\bperson:\d+\b/g, "this person")
-		.replace(
-			/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
-			"this change",
-		)
+		.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "this change")
 		.replace(/\b\d{15,20}\b/g, "this change")
 		.replace(/\\?_/g, " ")
 }
-export const textCard = (text: string) =>
-	message([{ type: 10, content: text.slice(0, 4000) }])
+export const textCard = (text: string) => message([{ type: 10, content: text.slice(0, 4000) }])
 /** An error card, with a Try again button when the interaction could be kept for a retry. */
 export const errorCard = (text: string, retryId?: string | null) =>
 	retryId
@@ -135,9 +128,7 @@ export const errorCard = (text: string, retryId?: string | null) =>
 				{ type: 10, content: text.slice(0, 4000) },
 				{
 					type: 1,
-					components: [
-						{ type: 2, style: 2, label: "Try again", custom_id: retryId },
-					],
+					components: [{ type: 2, style: 2, label: "Try again", custom_id: retryId }],
 				},
 			])
 		: textCard(text)
@@ -188,10 +179,7 @@ const linkButton = (label: string, url: string): Component => ({
 export function countryName(code: string) {
 	let name = code
 	try {
-		name =
-			new Intl.DisplayNames(["en"], { type: "region" }).of(
-				code.toUpperCase(),
-			) ?? code
+		name = new Intl.DisplayNames(["en"], { type: "region" }).of(code.toUpperCase()) ?? code
 	} catch {
 		/* Keep the code. */
 	}
@@ -207,8 +195,8 @@ export function scoreAccent(
 		return Number.parseInt(getVibeColorValue(score as Score).slice(1), 16)
 	if (!hasGoodwatchScore(score)) return undefined
 	const colors = [
-		0x7f1d1d, 0x991b1b, 0xb91c1c, 0xc2410c, 0xd97706, 0xca8a04, 0xa3a323,
-		0x65a32d, 0x16934a, 0x15803d, 0x166534,
+		0x7f1d1d, 0x991b1b, 0xb91c1c, 0xc2410c, 0xd97706, 0xca8a04, 0xa3a323, 0x65a32d, 0x16934a,
+		0x15803d, 0x166534,
 	]
 	return colors[Math.min(10, Math.floor(goodwatchScoreDisplay(score) / 10))]
 }
@@ -249,11 +237,7 @@ export function titleFacts(title: GuestTitle, emojis: EmojiIds = {}) {
 	return [
 		scoreLine(title.goodwatch_score, emojis),
 		title.year ? String(title.year) : null,
-		isMovie(title)
-			? title.runtime_minutes
-				? runtime(title.runtime_minutes)
-				: null
-			: "TV show",
+		isMovie(title) ? (title.runtime_minutes ? runtime(title.runtime_minutes) : null) : "TV show",
 		(title.genres ?? []).slice(0, 3).map(escape).join(", ") || null,
 	]
 		.filter(Boolean)
@@ -267,16 +251,11 @@ export function shortOverview(value: string | null | undefined, max = 180) {
 	if (clean.length <= max) return clean
 	const cut = clean.slice(0, max)
 	const space = cut.lastIndexOf(" ")
-	return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(
-		/[,.;:\\]+$/,
-		"",
-	)}…`
+	return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[,.;:\\]+$/, "")}…`
 }
 
 /** The wide backdrop at the top of 1C-style cards, or null without a backdrop. */
-export function backdropHero(
-	title: Pick<GuestTitle, "name" | "backdrop_url">,
-): Component | null {
+export function backdropHero(title: Pick<GuestTitle, "name" | "backdrop_url">): Component | null {
 	return title.backdrop_url
 		? {
 				type: 12,
@@ -303,9 +282,7 @@ export function titleHero(
 	const eyebrow = options.eyebrow ? `-# ${options.eyebrow}\n` : ""
 	const hero = backdropHero(title)
 	// With a backdrop the title is large and the poster sits beside it; without one the poster carries the card.
-	const facts = text(
-		`${eyebrow}${hero ? "#" : "##"} ${name}\n${titleFacts(title, emojis)}`,
-	)
+	const facts = text(`${eyebrow}${hero ? "#" : "##"} ${name}\n${titleFacts(title, emojis)}`)
 	const overview = text(shortOverview(title.synopsis, hero ? 150 : 160))
 	return [
 		hero,
@@ -352,15 +329,8 @@ export const CARD_COUNTRIES = [
 	"IE",
 ] as const
 
-export function countryMenu(
-	titleId: string,
-	country: string,
-	back?: ListRef,
-): Component {
-	const codes = [...new Set([country.toUpperCase(), ...CARD_COUNTRIES])].slice(
-		0,
-		25,
-	)
+export function countryMenu(titleId: string, country: string, back?: ListRef): Component {
+	const codes = [...new Set([country.toUpperCase(), ...CARD_COUNTRIES])].slice(0, 25)
 	return {
 		type: 1,
 		components: [
@@ -374,9 +344,7 @@ export function countryMenu(
 					label: countryName(code).replace(/^the /, ""),
 					value: code,
 					emoji: {
-						name: [...code]
-							.map((c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
-							.join(""),
+						name: [...code].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join(""),
 					},
 					default: i === 0,
 				})),
@@ -460,36 +428,23 @@ export function whereToWatchParts(
 				.join(" ")
 		: noOffers(title)
 	return {
-		heading: `-# ${watchHeading(country, options)}${
-			more > 0 ? `  ·  ${more} more` : ""
-		}`,
+		heading: `-# ${watchHeading(country, options)}${more > 0 ? `  ·  ${more} more` : ""}`,
 		body: body.slice(0, 2800),
 	}
 }
 
 const noOffers = (title: GuestTitle) =>
-	title.availability?.state === "no_match"
-		? "No current offers found."
-		: "Availability unknown."
+	title.availability?.state === "no_match" ? "No current offers found." : "Availability unknown."
 
-const watchHeading = (
-	country: string,
-	options: { allServices?: boolean; heading?: string },
-) =>
+const watchHeading = (country: string, options: { allServices?: boolean; heading?: string }) =>
 	options.heading ??
-	`Where to watch ${
-		options.allServices ? "on every service " : ""
-	}in ${countryName(country)}`
+	`Where to watch ${options.allServices ? "on every service " : ""}in ${countryName(country)}`
 
 /**
  * Services for compact rows, as text: each logo with its name ("<logo> Netflix, <logo> MUBI and 2 more"), the name
  * alone while a logo isn't uploaded. Never links.
  */
-export function serviceNames(
-	title: GuestTitle,
-	emojis: EmojiIds = {},
-	limit = 4,
-) {
+export function serviceNames(title: GuestTitle, emojis: EmojiIds = {}, limit = 4) {
 	const providers = watchProviders(title.availability?.offers ?? [])
 	if (!providers.length) return noOffers(title)
 	const names = providers
@@ -508,11 +463,7 @@ export function serviceNames(
  * Services for rows where the place is said once above: each logo (the name while a logo isn't uploaded), then
  * "+2 more". Never links.
  */
-export function serviceLogos(
-	title: GuestTitle,
-	emojis: EmojiIds = {},
-	limit = 3,
-) {
+export function serviceLogos(title: GuestTitle, emojis: EmojiIds = {}, limit = 3) {
 	const providers = watchProviders(title.availability?.offers ?? [])
 	if (!providers.length) return noOffers(title)
 	const more = providers.length - limit
@@ -543,10 +494,7 @@ export function whereToWatch(
 export const GOODWATCH_ORIGIN = "https://goodwatch.app"
 
 /** The title page's URL. A long name's slug is cut; the page redirects any slug to its own. */
-export function titlePageUrl(
-	title: Pick<GuestTitle, "id" | "name">,
-	hash = "",
-) {
+export function titlePageUrl(title: Pick<GuestTitle, "id" | "name">, hash = "") {
 	const [kind, id] = title.id.split(":")
 	return `${GOODWATCH_ORIGIN}${titlePath(kind, Number(id), title.name.slice(0, 120))}${hash}`
 }
@@ -568,11 +516,7 @@ const httpUrl = (url: string | undefined) => {
  * The URL a service button opens: the offer's own link, or for links over Discord's 512 characters (long JustWatch
  * click URLs), the GoodWatch redirect that looks the same link up again. Null when neither works.
  */
-export function streamButtonUrl(
-	offer: Offer,
-	titleId: string,
-	country: string,
-) {
+export function streamButtonUrl(offer: Offer, titleId: string, country: string) {
 	const url = httpUrl(offer.url)
 	if (!url) return null
 	if (url.length <= BUTTON_URL_LIMIT) return url
@@ -596,9 +540,7 @@ export function streamLinks(
 	} = {},
 ): Component[] {
 	const emojis = options.emojis ?? {}
-	const providers = watchProviders(
-		(title.availability?.offers ?? []).filter(subscriptionOffer),
-	)
+	const providers = watchProviders((title.availability?.offers ?? []).filter(subscriptionOffer))
 	const buttons = providers.flatMap((p): Component[] => {
 		// The service's own offer first, then its channels and tiers.
 		const url = [
@@ -653,9 +595,7 @@ export function titleButtons(
 	ref?: ListRef,
 ): Component {
 	const buttons: Component[] = [
-		...(back && !share
-			? [{ type: 2, style: 2, label: "Back", custom_id: back }]
-			: []),
+		...(back && !share ? [{ type: 2, style: 2, label: "Back", custom_id: back }] : []),
 		{
 			type: 2,
 			style: 2,
@@ -675,15 +615,10 @@ export function titleButtons(
 }
 
 /** `back` is the list the title was opened from: each press keeps it, so its result can offer Back. */
-export function memberButtons(
-	title: GuestTitle,
-	marks: MemberMarks,
-	back?: ListRef,
-): Component[] {
+export function memberButtons(title: GuestTitle, marks: MemberMarks, back?: ListRef): Component[] {
 	const seen =
 		marks.status === "seen" ||
-		(title.id.startsWith("movie:") &&
-			((marks.watch_count ?? 0) > 0 || marks.score != null))
+		(title.id.startsWith("movie:") && ((marks.watch_count ?? 0) > 0 || marks.score != null))
 	return (
 		[
 			["want", "Want to see", marks.want_to_see],
@@ -712,15 +647,9 @@ export function memberLines(
 			: null
 	const state = [
 		marks.want_to_see ? "In your Wishlist" : null,
-		seen
-			? "Seen"
-			: progress
-				? progress[0].toUpperCase() + progress.slice(1)
-				: "Not seen yet",
+		seen ? "Seen" : progress ? progress[0].toUpperCase() + progress.slice(1) : "Not seen yet",
 		marks.score != null && marks.score >= 1 && marks.score <= 10
-			? `You rated it **${marks.score} · ${
-					scoreLabels[Math.round(marks.score)]
-				}**`
+			? `You rated it **${marks.score} · ${scoreLabels[Math.round(marks.score)]}**`
 			: null,
 	]
 		.filter(Boolean)
@@ -773,6 +702,25 @@ export function titleCard(
 	} = {},
 ) {
 	const share = !!options.share
+	const back = share ? undefined : options.back
+	const backId = back ? listCustomId("back", formatListRef(back)) : undefined
+	const separate = back?.kind === "new" || back?.kind === "trail"
+	const actions: Component[] = []
+	if (title.id.startsWith("show:"))
+		actions.push({
+			type: 2,
+			style: 1,
+			label: "Season scores",
+			custom_id: detailId("scores", title.id, 0, undefined, back),
+		})
+	if (title.tags?.length)
+		actions.push({
+			type: 2,
+			style: 1,
+			label: "Trope trail",
+			custom_id: detailId("tags", title.id, 0, undefined, back),
+		})
+	actions.push(linkButton("Talk about it", titlePageUrl(title, "#talk")))
 	const guest = container(
 		[
 			...titleHero(title, options.emojis),
@@ -782,15 +730,11 @@ export function titleCard(
 				emojis: options.emojis,
 				back: options.back,
 			}),
-			titleButtons(
-				title,
-				share,
-				options.back
-					? listCustomId("back", formatListRef(options.back))
-					: undefined,
-				country,
-				options.back,
-			),
+			titleButtons(title, share, separate ? undefined : backId, country, back),
+			{ type: 1, components: actions },
+			separate
+				? { type: 1, components: [{ type: 2, style: 2, label: "Back", custom_id: backId }] }
+				: null,
 		],
 		scoreAccent(title.goodwatch_score),
 	)
@@ -802,8 +746,7 @@ export function titleCard(
 					memberBlock(
 						mine,
 						options.member,
-						options.memberButtons ??
-							memberButtons(mine, options.member, options.back),
+						options.memberButtons ?? memberButtons(mine, options.member, options.back),
 					),
 				]
 			: [guest],
@@ -819,8 +762,7 @@ function validateComponents(components: Component[], depth = 0) {
 			throw new Error("Discord custom ID limit exceeded")
 		if (typeof c.url === "string" && c.url.length > BUTTON_URL_LIMIT)
 			throw new Error("Discord button URL limit exceeded")
-		if (c.type === 17 && depth > 0)
-			throw new Error("Discord container limit exceeded")
+		if (c.type === 17 && depth > 0) throw new Error("Discord container limit exceeded")
 		if (c.type === 12) {
 			const items = c.items as unknown[] | undefined
 			if (!items?.length || items.length > 10)
@@ -845,10 +787,7 @@ function validateComponents(components: Component[], depth = 0) {
 				!options?.length ||
 				options.length > 25 ||
 				options.some(
-					(o) =>
-						o.label.length > 100 ||
-						(o.description?.length ?? 0) > 100 ||
-						o.value.length > 100,
+					(o) => o.label.length > 100 || (o.description?.length ?? 0) > 100 || o.value.length > 100,
 				)
 			)
 				throw new Error("Discord select limit exceeded")
@@ -865,9 +804,7 @@ export function titleSelect(
 	ref?: ListRef,
 ): Component[] {
 	const unique = [
-		...new Map(
-			titles.filter((t) => isTitleId(t.id)).map((t) => [t.id, t]),
-		).values(),
+		...new Map(titles.filter((t) => isTitleId(t.id)).map((t) => [t.id, t])).values(),
 	].slice(0, 25)
 	return unique.length
 		? [
@@ -896,9 +833,7 @@ export function titleSelect(
 									]
 										.filter(Boolean)
 										.join(" · "),
-									...(name && emojis[name]
-										? { emoji: { id: emojis[name], name } }
-										: {}),
+									...(name && emojis[name] ? { emoji: { id: emojis[name], name } } : {}),
 								}
 							}),
 						},
@@ -909,31 +844,21 @@ export function titleSelect(
 }
 
 /** One ranked line: rank, score emoji, name, score, year, runtime. */
-function rankedLine(
-	t: GuestTitle,
-	rank: number,
-	emojis: EmojiIds,
-	nameLimit = 180,
-) {
+function rankedLine(t: GuestTitle, rank: number, emojis: EmojiIds, nameLimit = 180) {
 	const score = hasGoodwatchScore(t.goodwatch_score)
 		? goodwatchScoreDisplay(t.goodwatch_score)
 		: null
 	const emoji = score === null ? "" : scoreEmoji(score, emojis)
 	return (
 		[
-			`**${rank}**  ${emoji ? `${emoji}  ` : ""}**${escape(t.name).slice(
-				0,
-				nameLimit,
-			)}**`,
+			`**${rank}**  ${emoji ? `${emoji}  ` : ""}**${escape(t.name).slice(0, nameLimit)}**`,
 			score === null ? null : String(score),
 			t.year ? String(t.year) : null,
 			isMovie(t) && t.runtime_minutes ? runtime(t.runtime_minutes) : null,
 		]
 			.filter(Boolean)
 			.join("  ·  ") +
-		(reasonsLine(t.reasons)
-			? `\n-# ${escape(reasonsLine(t.reasons)).slice(0, 80)}`
-			: "")
+		(reasonsLine(t.reasons) ? `\n-# ${escape(reasonsLine(t.reasons)).slice(0, 80)}` : "")
 	)
 }
 
@@ -945,10 +870,7 @@ function posterGallery(titles: GuestTitle[]): Component | null {
 				type: 12,
 				items: posters.map((t) => ({
 					media: { url: t.poster_url },
-					description: `${t.name}${t.year ? ` (${t.year})` : ""}`.slice(
-						0,
-						1024,
-					),
+					description: `${t.name}${t.year ? ` (${t.year})` : ""}`.slice(0, 1024),
 				})),
 			}
 		: null
@@ -960,20 +882,14 @@ function pageSubtitle(subtitle?: string, page?: number, pages?: number | null) {
 		subtitle,
 		page === undefined
 			? null
-			: `page ${page + 1}${
-					pages ? ` of ${pages.toLocaleString("en-US")}` : ""
-				}`,
+			: `page ${page + 1}${pages ? ` of ${pages.toLocaleString("en-US")}` : ""}`,
 	]
 		.filter(Boolean)
 		.join(" · ")
 		.replace(/^./, (c) => c.toUpperCase())
 }
 
-const pageButtons = (
-	page: number,
-	hasNext: boolean,
-	id: (page: number) => string,
-): Component[] =>
+const pageButtons = (page: number, hasNext: boolean, id: (page: number) => string): Component[] =>
 	(
 		[
 			["Previous", Math.max(0, page - 1), page === 0],
@@ -987,8 +903,7 @@ const pageButtons = (
 		custom_id: id(target),
 	}))
 
-export const listHeading = (heading: string) =>
-	`### ${escape(heading).slice(0, 200)}`
+export const listHeading = (heading: string) => `### ${escape(heading).slice(0, 200)}`
 
 /**
  * 4D list card for /discover, /search, /similar, and /person lists: up to ten posters as one media gallery, the ranked
@@ -1019,17 +934,12 @@ export function titleListCard(
 	const shown = titles.slice(0, 10)
 	const page = options.page
 	const pages =
-		typeof options.total === "number" && options.total > 0
-			? Math.ceil(options.total / 10)
-			: null
+		typeof options.total === "number" && options.total > 0 ? Math.ceil(options.total / 10) : null
 	const subtitle = pageSubtitle(options.subtitle, page, pages)
-	const headingText = `${listHeading(heading)}${
-		subtitle ? `\n-# ${subtitle.slice(0, 300)}` : ""
-	}`
+	const headingText = `${listHeading(heading)}${subtitle ? `\n-# ${subtitle.slice(0, 300)}` : ""}`
 	// Reserve the heading and separators before dividing the remaining text budget among all ten rows.
 	const rowBudget = Math.floor(
-		(4000 - headingText.length - Math.max(0, shown.length - 1)) /
-			Math.max(1, shown.length),
+		(4000 - headingText.length - Math.max(0, shown.length - 1)) / Math.max(1, shown.length),
 	)
 	const rows = shown.map((t, i) => {
 		const line = rankedLine(t, i + 1, emojis)
@@ -1092,9 +1002,7 @@ export function personCard(
 	const titles = (person.known_for ?? []).slice(0, 10)
 	const heading = text(
 		`## ${escape(person.name).slice(0, 200)}${
-			person.known_for_department
-				? `\n-# ${escape(person.known_for_department)}`
-				: ""
+			person.known_for_department ? `\n-# ${escape(person.known_for_department)}` : ""
 		}`,
 	)
 	const note = options.note ? text(`-# ${options.note}`) : null
@@ -1177,10 +1085,7 @@ export function shortQuote(value: string, max = 180) {
 	if (clean.length <= max) return escape(clean)
 	const cut = clean.slice(0, max)
 	const space = cut.lastIndexOf(" ")
-	return `${escape(space > max / 2 ? cut.slice(0, space) : cut).replace(
-		/[,.;:\\]+$/,
-		"",
-	)}…`
+	return `${escape(space > max / 2 ? cut.slice(0, space) : cut).replace(/[,.;:\\]+$/, "")}…`
 }
 
 const moveWords = (move: HotTitle["move"]) =>
@@ -1288,13 +1193,7 @@ function hotBlock(title: HotTitle, emojis: EmojiIds): Component {
 				? {
 						type: 1,
 						components: posts.map((p, i) =>
-							linkButton(
-								(same ? `${p.author} on ${p.platform}` : labels[i]).slice(
-									0,
-									80,
-								),
-								p.url,
-							),
+							linkButton((same ? `${p.author} on ${p.platform}` : labels[i]).slice(0, 80), p.url),
 						),
 					}
 				: null,
@@ -1323,9 +1222,7 @@ export function hotCard(
 	const shown = titles.slice(page * HOT_PAGE_SIZE, (page + 1) * HOT_PAGE_SIZE)
 	const buttons: Component[] = [
 		...(pages > 1
-			? pageButtons(page, page + 1 < pages, (target) =>
-					listCustomId("hot", String(target)),
-				)
+			? pageButtons(page, page + 1 < pages, (target) => listCustomId("hot", String(target)))
 			: []),
 		linkButton("Open on GoodWatch", "https://goodwatch.app/hot"),
 		...(!options.share
@@ -1399,17 +1296,16 @@ export function linkedCard(identity?: LinkedIdentity | null) {
 					type: 10,
 					content: `## Linked to GoodWatch${
 						identity
-							? `\n${escape(
-									typeof identity === "string" ? `@${identity}` : identity.name,
-								).slice(0, 100)}`
+							? `\n${escape(typeof identity === "string" ? `@${identity}` : identity.name).slice(
+									0,
+									100,
+								)}`
 							: ""
 					}`,
 				},
 				{
 					type: 1,
-					components: [
-						{ type: 2, style: 2, label: "Unlink", custom_id: "gw:unlink:ask" },
-					],
+					components: [{ type: 2, style: 2, label: "Unlink", custom_id: "gw:unlink:ask" }],
 				},
 			],
 		},

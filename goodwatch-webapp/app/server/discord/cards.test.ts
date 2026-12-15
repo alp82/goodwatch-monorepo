@@ -20,20 +20,12 @@ import {
 	type Component,
 	type GuestTitle,
 } from "./cards.ts"
-import {
-	SCORE_EMOJI_NAMES,
-	scoreBand,
-	scoreEmojiName,
-	scoreEmojiSvg,
-} from "./score-emoji.ts"
+import { SCORE_EMOJI_NAMES, scoreBand, scoreEmojiName, scoreEmojiSvg } from "./score-emoji.ts"
 import { applicationEmojiIds, resetEmojiCache } from "./emoji.server.ts"
 const { discoverHeading } = await import("./router.server.ts")
 
 const emojis = Object.fromEntries(
-	SCORE_EMOJI_NAMES.map((name, i) => [
-		name,
-		`14300000000000000${String(i).padStart(2, "0")}`,
-	]),
+	SCORE_EMOJI_NAMES.map((name, i) => [name, `14300000000000000${String(i).padStart(2, "0")}`]),
 )
 const title: GuestTitle = {
 	id: "movie:687163",
@@ -198,11 +190,9 @@ test("where to watch: service logos as app emojis, junk and channel variants fol
 		],
 	)
 	const ids = { ...emojis, Netflix: "1001", HBOMax: "1002" }
-	const card = titleCard(
-		{ ...title, availability: { state: "watchable", offers } },
-		"US",
-		{ emojis: ids },
-	)
+	const card = titleCard({ ...title, availability: { state: "watchable", offers } }, "US", {
+		emojis: ids,
+	})
 	const buttons = all(card.components).filter((c) => c.style === 5)
 	assert.deepEqual(buttons.slice(0, 3), [
 		{
@@ -227,24 +217,16 @@ test("where to watch: service logos as app emojis, junk and channel variants fol
 		},
 	])
 	const visible = texts(card.components).join("\n")
-	assert.doesNotMatch(
-		visible,
-		/Provider|Amazon Channel|_|flatrate|\(ads\)|https?:/,
-	)
+	assert.doesNotMatch(visible, /Provider|Amazon Channel|_|flatrate|\(ads\)|https?:/)
 	assert.doesNotMatch(visible, /Where to watch|Subscription:|Rent:|Buy:/)
 	assert.equal(
-		whereToWatch(
-			{ ...title, availability: { state: "watchable", offers } },
-			"US",
-			{ emojis: ids },
-		).split("\n")[1],
+		whereToWatch({ ...title, availability: { state: "watchable", offers } }, "US", {
+			emojis: ids,
+		}).split("\n")[1],
 		"<:Netflix:1001> <:HBOMax:1002> **Tiny Local Service**",
 	)
 	assert.equal(
-		whereToWatch(
-			{ ...title, availability: { state: "watchable", offers } },
-			"US",
-		).split("\n")[1],
+		whereToWatch({ ...title, availability: { state: "watchable", offers } }, "US").split("\n")[1],
 		"**Netflix** **HBO Max** **Tiny Local Service**",
 	)
 })
@@ -284,19 +266,12 @@ test("provider IDs fold verified tiers and channels while distinct services keep
 	}))
 	const providers = watchProviders(offers)
 	assert.equal(providers.length, 9)
-	assert.equal(
-		providers.find((p) => p.brand === "Amazon Prime Video")?.offers.length,
-		2,
-	)
+	assert.equal(providers.find((p) => p.brand === "Amazon Prime Video")?.offers.length, 2)
 	assert.equal(providers.find((p) => p.brand === "Peacock")?.offers.length, 3)
 	assert.equal(providers.find((p) => p.brand === "HBO Max")?.offers.length, 3)
-	assert.equal(
-		providers.find((p) => p.brand === "HBO Max Amazon Channel")?.offers.length,
-		1,
-	)
+	assert.equal(providers.find((p) => p.brand === "HBO Max Amazon Channel")?.offers.length, 1)
 	const links = all(
-		titleCard({ ...title, availability: { state: "watchable", offers } }, "US")
-			.components,
+		titleCard({ ...title, availability: { state: "watchable", offers } }, "US").components,
 	)
 		.filter((c) => c.style === 5)
 		.map((c) => `[${c.label}](${c.url})`)
@@ -312,8 +287,7 @@ test("provider IDs fold verified tiers and channels while distinct services keep
 		assert.ok(links.includes(`[${name}](https://service.example/${id})`))
 	}
 	// Distinct services never share a logo emoji (the emoji map is generated, so a service may also have none).
-	const emojiOf = (brand: string) =>
-		providers.find((p) => p.brand === brand)?.emoji ?? null
+	const emojiOf = (brand: string) => providers.find((p) => p.brand === brand)?.emoji ?? null
 	for (const [a, b] of [
 		["Amazon Video", "Amazon Prime Video"],
 		["YouTube Premium", "YouTube"],
@@ -340,13 +314,8 @@ test("visible copy has no enum underscores or raw title IDs; link destinations s
 	)
 	assert.doesNotMatch(visible.join("\n"), /_|(?:movie|show):\d+/)
 	assert.match(visible.join("\n"), /a title|science fiction/)
-	const linked = message([
-		{ type: 10, content: "A_label [Watch](https://example.com/a_b)" },
-	])
-	assert.equal(
-		linked.components[0].content,
-		"A label [Watch](https://example.com/a_b)",
-	)
+	const linked = message([{ type: 10, content: "A_label [Watch](https://example.com/a_b)" }])
+	assert.equal(linked.components[0].content, "A label [Watch](https://example.com/a_b)")
 })
 
 test("1C without a backdrop falls back to the poster thumbnail with the vibe accent", () => {
@@ -368,11 +337,10 @@ test("1C without a backdrop falls back to the poster thumbnail with the vibe acc
 test("2C personal card: guest container on top, amber member block below with a button seam", () => {
 	const marks = { score: 9, want_to_see: true, watch_count: 1 }
 	const guest = titleCard(title, "DE", { emojis })
-	const personal = titleCard(
-		{ ...title, match: 70, match_label: "70% taste match" },
-		"DE",
-		{ emojis, member: marks },
-	)
+	const personal = titleCard({ ...title, match: 70, match_label: "70% taste match" }, "DE", {
+		emojis,
+		member: marks,
+	})
 	assert.equal(personal.components.length, 2)
 	assert.deepEqual(personal.components[0], guest.components[0])
 	const [, member] = personal.components
@@ -387,14 +355,12 @@ test("2C personal card: guest container on top, amber member block below with a 
 		member.components![1].components!.map((c) => c.label),
 		["Want to see", "Seen", "Rate"],
 	)
-	const buttons: Component[] = ["Want to see", "Seen", "Rate"].map(
-		(label, i) => ({
-			type: 2,
-			style: 2,
-			label,
-			custom_id: `gw1:member:${i}`,
-		}),
-	)
+	const buttons: Component[] = ["Want to see", "Seen", "Rate"].map((label, i) => ({
+		type: 2,
+		style: 2,
+		label,
+		custom_id: `gw1:member:${i}`,
+	}))
 	const withButtons = titleCard(title, "DE", {
 		member: {},
 		memberButtons: buttons,
@@ -404,14 +370,10 @@ test("2C personal card: guest container on top, amber member block below with a 
 		components: buttons,
 	})
 	assert.equal(
-		memberBlock({ id: "show:1" }, { status: "watching" }).components![0]
-			.content,
+		memberBlock({ id: "show:1" }, { status: "watching" }).components![0].content,
 		"-# Watching",
 	)
-	assert.equal(
-		memberBlock({ id: "movie:1" }, {}).components![0].content,
-		"-# Not seen yet",
-	)
+	assert.equal(memberBlock({ id: "movie:1" }, {}).components![0].content, "-# Not seen yet")
 	const shared = titleCard(title, "DE", {
 		share: true,
 		member: marks,
@@ -484,25 +446,13 @@ test("4D list card: poster gallery above the ranked list, then the menu and pagi
 		parts.some((c) => c.type === 12),
 		false,
 	)
-	assert.equal(
-		String(parts[1].content).split("\n")[0],
-		"**1**  **Title 1**  ·  2000  ·  1h 35m",
-	)
-	assert.equal(
-		(parts[2].components![0].options as { emoji?: unknown }[])[0].emoji,
-		undefined,
-	)
+	assert.equal(String(parts[1].content).split("\n")[0], "**1**  **Title 1**  ·  2000  ·  1h 35m")
+	assert.equal((parts[2].components![0].options as { emoji?: unknown }[])[0].emoji, undefined)
 })
 
 test("discover heading names the mood or genre and the kind", () => {
-	assert.equal(
-		discoverHeading({ moods: ["feelgood"], type: "movie" }),
-		"Cozy movies",
-	)
-	assert.equal(
-		discoverHeading({ genres: ["Comedy"], type: "show" }),
-		"Comedy shows",
-	)
+	assert.equal(discoverHeading({ moods: ["feelgood"], type: "movie" }), "Cozy movies")
+	assert.equal(discoverHeading({ genres: ["Comedy"], type: "show" }), "Comedy shows")
 	assert.equal(discoverHeading({}), "Movies and shows")
 })
 
@@ -528,10 +478,7 @@ test("8B link prompt lists three benefits around one link button", () => {
 			},
 		],
 	})
-	assert.match(
-		String(box.components![2].content),
-		/Unlink any time with \/unlink/,
-	)
+	assert.match(String(box.components![2].content), /Unlink any time with \/unlink/)
 })
 
 test("9B slow down is a quiet grey card with a Discord timestamp", () => {
@@ -547,10 +494,7 @@ test("9B slow down is a quiet grey card with a Discord timestamp", () => {
 })
 
 test("message rejects nested containers, oversized galleries and more than 4000 characters", () => {
-	assert.throws(
-		() => message([{ type: 17, components: [{ type: 17, components: [] }] }]),
-		/limit/,
-	)
+	assert.throws(() => message([{ type: 17, components: [{ type: 17, components: [] }] }]), /limit/)
 	assert.throws(
 		() =>
 			message([
@@ -585,9 +529,7 @@ test("message rejects nested containers, oversized galleries and more than 4000 
 			})),
 		),
 	)
-	assert.doesNotThrow(() =>
-		titleCard({ ...title, name: long, synopsis: long }, "DE", { emojis }),
-	)
+	assert.doesNotThrow(() => titleCard({ ...title, name: long, synopsis: long }, "DE", { emojis }))
 })
 
 test("country names read naturally after in", () => {
@@ -654,12 +596,8 @@ test("emoji IDs: read once, cached 24 hours when complete, briefly while missing
 		"the entry carries its own expiry",
 	)
 	resetEmojiCache()
-	const failing = (async () =>
-		new Response("", { status: 500 })) as typeof globalThis.fetch
-	assert.deepEqual(
-		await applicationEmojiIds({ ...options, fetch: failing, store: null }),
-		{},
-	)
+	const failing = (async () => new Response("", { status: 500 })) as typeof globalThis.fetch
+	assert.deepEqual(await applicationEmojiIds({ ...options, fetch: failing, store: null }), {})
 	resetEmojiCache()
 })
 
@@ -670,10 +608,7 @@ test("emoji IDs: a partial Valkey hit keeps only its remaining few minutes in pr
 	const one = { GoodWatchScore1: emojis.GoodWatchScore1 }
 	// Another process wrote a partial map at 0, which Valkey keeps for 300 s.
 	const stored = new Map([
-		[
-			"discord:emojis:v3:app",
-			JSON.stringify({ ids: one, expires_at: 300_000 }),
-		],
+		["discord:emojis:v3:app", JSON.stringify({ ids: one, expires_at: 300_000 })],
 	])
 	const store = {
 		get: async (key: string) => stored.get(key) ?? null,
@@ -726,11 +661,7 @@ test("service links: long links go through the GoodWatch redirect, more than ten
 		"https://goodwatch.app/go/stream/movie/687163/8?country=DE",
 	)
 	assert.equal(
-		streamButtonUrl(
-			{ name: "Netflix", url: long, stream_link: "" },
-			"movie:687163",
-			"DE",
-		),
+		streamButtonUrl({ name: "Netflix", url: long, stream_link: "" }, "movie:687163", "DE"),
 		null,
 	)
 	assert.equal(
@@ -757,20 +688,14 @@ test("service links: long links go through the GoodWatch redirect, more than ten
 		[5, 5],
 	)
 	const buttons = rows.flatMap((r) => r.components!)
-	assert.equal(
-		buttons[0].url,
-		"https://goodwatch.app/go/stream/movie/687163/900000?country=DE",
-	)
+	assert.equal(buttons[0].url, "https://goodwatch.app/go/stream/movie/687163/900000?country=DE")
 	assert.equal(buttons.at(-1)!.label, "More on GoodWatch")
 	assert.equal(
 		buttons.at(-1)!.url,
 		"https://goodwatch.app/movie/687163-project-hail-mary#streaming",
 	)
 	assert.ok(buttons.every((b) => String(b.url).length <= 512))
-	assert.doesNotMatch(
-		JSON.stringify(parts),
-		/Where to watch|Subscription:|Rent:/,
-	)
+	assert.doesNotMatch(JSON.stringify(parts), /Where to watch|Subscription:|Rent:/)
 	const card = titleCard(many, "DE", {
 		member: { want_to_see: true },
 		back: { kind: "hot", page: 1 },
@@ -782,16 +707,11 @@ test("service links: long links go through the GoodWatch redirect, more than ten
 			.map((c) => c.label),
 		["Back", "Similar", "Share to channel", "Want to see", "Seen", "Rate"],
 	)
-	const none = streamLinks(
-		{ ...title, availability: { state: "no_match", offers: [] } },
-		"DE",
-	)
+	const none = streamLinks({ ...title, availability: { state: "no_match", offers: [] } }, "DE")
 	assert.equal(none[0].content, "Not on a subscription service in Germany")
 	assert.equal(none[1].components![0].placeholder, "Germany")
 	assert.throws(() =>
-		message([
-			{ type: 1, components: [{ type: 2, style: 5, label: "x", url: long }] },
-		]),
+		message([{ type: 1, components: [{ type: 2, style: 5, label: "x", url: long }] }]),
 	)
 })
 
@@ -836,12 +756,9 @@ test("subscription buttons preserve incoming country popularity, exclude paid an
 	const controls = all(card.components)
 	assert.deepEqual(
 		controls.filter((c) => c.style === 5).map((c) => c.label),
-		["HBO Max", "MUBI", "Netflix", "Open on GoodWatch"],
+		["HBO Max", "MUBI", "Netflix", "Open on GoodWatch", "Talk about it"],
 	)
-	assert.doesNotMatch(
-		texts(card.components).join("\n"),
-		/Where to watch|Subscription:|Rent|Buy/,
-	)
+	assert.doesNotMatch(texts(card.components).join("\n"), /Where to watch|Subscription:|Rent|Buy/)
 	const menu = controls.find((c) => c.type === 3)!
 	assert.equal(menu.placeholder, "New Zealand")
 	const choices = menu.options as {

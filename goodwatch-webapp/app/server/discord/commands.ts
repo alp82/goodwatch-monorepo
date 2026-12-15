@@ -175,6 +175,24 @@ export function defineCommands() {
 	return [
 		...discovery,
 		{
+			name: "new",
+			description: "Best new arrivals on a streaming service",
+			options: [
+				{
+					name: "service",
+					description: "Streaming service in your country",
+					type: 3,
+					required: true,
+					autocomplete: true,
+				},
+			],
+		},
+		{
+			name: "arrivals",
+			description: "New arrivals from your Wishlist on your saved services",
+			options: [],
+		},
+		{
 			name: "watch",
 			description: "Get a pick to watch",
 			options: discover.options.slice(0, 2),

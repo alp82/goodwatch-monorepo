@@ -7,18 +7,9 @@ export type CardAction =
 	| "seen"
 	| "rate"
 	| "rate-submit"
-export const isTitleId = (value: string) =>
-	/^(movie|show):[1-9]\d{0,9}$/.test(value)
+export const isTitleId = (value: string) => /^(movie|show):[1-9]\d{0,9}$/.test(value)
 /** Actions whose card or result keeps the list the title was opened from, for Back. */
-const KEEPS_BACK = [
-	"country",
-	"share",
-	"watch",
-	"want",
-	"seen",
-	"rate",
-	"rate-submit",
-]
+const KEEPS_BACK = ["country", "share", "watch", "want", "seen", "rate", "rate-submit"]
 /** The custom ID for a title action. A list reference that would pass Discord's 100 characters is left out. */
 export function formatCustomId(
 	action: CardAction,
@@ -28,22 +19,12 @@ export function formatCustomId(
 ): string {
 	if (country && !/^[A-Z]{2}$/.test(country)) throw new Error("Invalid country")
 	const plain = `gw1:${action}:${titleId}${country ? `:c${country}` : ""}`
-	const withBack =
-		KEEPS_BACK.includes(action) && back
-			? `${plain}:${formatListRef(back)}`
-			: plain
+	const withBack = KEEPS_BACK.includes(action) && back ? `${plain}:${formatListRef(back)}` : plain
 	const value = withBack.length <= 100 ? withBack : plain
 	if (
-		![
-			"country",
-			"watch",
-			"share",
-			"similar",
-			"want",
-			"seen",
-			"rate",
-			"rate-submit",
-		].includes(action) ||
+		!["country", "watch", "share", "similar", "want", "seen", "rate", "rate-submit"].includes(
+			action,
+		) ||
 		!isTitleId(titleId) ||
 		value.length > 100
 	)
@@ -80,6 +61,8 @@ const PAGE = "\\d{1,6}"
  * `s:<title ID>` (/similar), `p:<person ID>` (/person), `h:<page>` (/hot), `n` (/next).
  */
 export type ListRef =
+	| { kind: "new"; slug: string }
+	| { kind: "trail"; titleId: string; tag: string }
 	| { kind: "discover" | "search"; key: string; page: number }
 	| { kind: "similar"; titleId: string }
 	| { kind: "person"; personId: number }
@@ -92,6 +75,10 @@ const REF = new RegExp(
 
 export function formatListRef(ref: ListRef) {
 	switch (ref.kind) {
+		case "new":
+			return "b:" + ref.slug
+		case "trail":
+			return `t:${ref.titleId}:${ref.tag}`
 		case "discover":
 		case "search":
 			return `${ref.kind === "discover" ? "d" : "q"}:${ref.key}:${ref.page}`
@@ -107,6 +94,9 @@ export function formatListRef(ref: ListRef) {
 }
 
 export function parseListRef(value: string): ListRef | null {
+	if (/^b:[a-z-]{1,30}$/.test(value)) return { kind: "new", slug: value.slice(2) }
+	const trail = /^t:((?:movie|show):[1-9]\d{0,9}):([A-Za-z]{1,24})$/.exec(value)
+	if (trail) return { kind: "trail", titleId: trail[1], tag: trail[2] }
 	const m = REF.exec(value)
 	if (!m) return null
 	if (m[1])
@@ -136,8 +126,7 @@ export type ListAction =
 
 export function listCustomId(action: ListAction, value: string) {
 	const id = `gw1:${action}:${value}`
-	if (id.length > 100 || !/^[A-Za-z0-9_:.-]+$/.test(id))
-		throw new Error("Invalid custom ID")
+	if (id.length > 100 || !/^[A-Za-z0-9_:.-]+$/.test(id)) throw new Error("Invalid custom ID")
 	return id
 }
 export function parseListId(id: string) {
@@ -148,23 +137,14 @@ export function parseListId(id: string) {
 		)
 	if (!match) return null
 	const [, action, value] = match as unknown as [string, ListAction, string]
-	if (
-		action === "open" &&
-		!["private", "public"].includes(value) &&
-		!parseListRef(value)
-	)
+	if (action === "open" && !["private", "public"].includes(value) && !parseListRef(value))
 		return null
 	if (action === "back" && !parseListRef(value)) return null
 	if (action === "person-share" && !/^[1-9]\d{0,9}$/.test(value)) return null
 	if (action === "similar-share" && !isTitleId(value)) return null
 	if (action === "profile-share" && !/^[a-z]{1,20}$/.test(value)) return null
 	if (action === "hot" && !new RegExp(`^${PAGE}$`).test(value)) return null
-	if (
-		action === "hot-share" &&
-		value !== "now" &&
-		!new RegExp(`^${PAGE}$`).test(value)
-	)
-		return null
+	if (action === "hot-share" && value !== "now" && !new RegExp(`^${PAGE}$`).test(value)) return null
 	if (
 		(action.startsWith("discover") || action.startsWith("search")) &&
 		!new RegExp(`^${STATE}:${PAGE}$`).test(value)
@@ -176,10 +156,7 @@ export function parseListId(id: string) {
 /** Undo for one write; `back` keeps the list the title was opened from when it fits in 100 characters. */
 export function undoCustomId(batchId: string, titleId: string, back?: ListRef) {
 	const id = `gw1:undo:${batchId}:${titleId}`
-	if (
-		!/^gw1:undo:[A-Za-z0-9_-]{1,65}:(movie|show):[1-9]\d{0,9}$/.test(id) ||
-		id.length > 100
-	)
+	if (!/^gw1:undo:[A-Za-z0-9_-]{1,65}:(movie|show):[1-9]\d{0,9}$/.test(id) || id.length > 100)
 		throw new Error("Invalid undo ID")
 	const withBack = back ? `${id}:${formatListRef(back)}` : id
 	return withBack.length <= 100 ? withBack : id
@@ -188,10 +165,7 @@ export function parseUndoId(
 	id: string,
 ): { batchId: string; titleId: string; back?: ListRef } | null {
 	if (id.length > 100) return null
-	const match =
-		/^gw1:undo:([A-Za-z0-9_-]{1,65}):((?:movie|show):[1-9]\d{0,9})(?::(.+))?$/.exec(
-			id,
-		)
+	const match = /^gw1:undo:([A-Za-z0-9_-]{1,65}):((?:movie|show):[1-9]\d{0,9})(?::(.+))?$/.exec(id)
 	if (!match) return null
 	const back = match[3] ? parseListRef(match[3]) : null
 	if (match[3] && !back) return null
@@ -208,11 +182,7 @@ export type TogetherAction =
 	| "end"
 	| "remove"
 	| "choose"
-export function togetherCustomId(
-	action: TogetherAction,
-	session: string,
-	titleId?: string,
-) {
+export function togetherCustomId(action: TogetherAction, session: string, titleId?: string) {
 	const id = `gw1:together:${action}:${session}${titleId ? `:${titleId}` : ""}`
 	if (!parseTogetherId(id)) throw new Error("Invalid together custom ID")
 	return id
@@ -233,5 +203,34 @@ export function parseTogetherId(
 		action,
 		session: match[2],
 		...(match[3] ? { titleId: match[3] } : {}),
+	}
+}
+
+export function detailId(
+	action: "scores" | "tags" | "title",
+	id: string,
+	page = 0,
+	season?: number,
+	back?: ListRef,
+) {
+	const base = `gw1:${action}:${id}:${page}:${season ?? "x"}`
+	const full = back ? base + ":" + formatListRef(back) : base
+	return full.length <= 100 ? full : base
+}
+export function parseDetail(value: string) {
+	if (value.length > 100) return null
+	const m =
+		/^gw1:(scores|tags|title):((?:movie|show):[1-9]\d{0,9}):(\d{1,6}):(x|-?\d{1,6})(?::(.+))?$/.exec(
+			value,
+		)
+	if (!m || (m[1] === "scores" && !m[2].startsWith("show:"))) return null
+	const back = m[5] ? parseListRef(m[5]) : undefined
+	if (back === null) return null
+	return {
+		action: m[1],
+		id: m[2],
+		page: Number(m[3]),
+		season: m[4] === "x" ? undefined : Number(m[4]),
+		back,
 	}
 }
