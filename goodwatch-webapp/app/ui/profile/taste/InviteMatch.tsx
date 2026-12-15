@@ -62,7 +62,7 @@ export function InviteMatch({
 				<div className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
 					<span className="font-medium">Confidence</span>
 					{match && <span className="sr-only">{basisLabel(count)}</span>}
-					<span className="text-gray-300">
+					<span className="text-gray-300" aria-hidden={!!match && !next}>
 						{!match
 							? `${count} of ${MATCH_MIN_SHARED} scored`
 							: next
