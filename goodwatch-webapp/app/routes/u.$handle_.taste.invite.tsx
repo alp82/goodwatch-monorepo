@@ -5,6 +5,7 @@ import { inviteQuestion, inviteMessage, inviteMatch, resultShare } from "~/domai
 import { resolveAvatar } from "~/server/profile/avatar-choice.server"
 import { inviteOwner, invitePage } from "~/server/profile/taste-invite.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
+import { PrimaryButton, primaryButtonClass } from "~/ui/button/PrimaryButton"
 import { PageTitle, SectionHeading } from "~/ui/heading"
 import { ScoreKeys } from "~/ui/my-library/scores/ScoreRow"
 import { ScoreChip, ShareButton, posterUrl } from "~/ui/profile/parts"
@@ -123,10 +124,41 @@ function Invitation({ handle, page, avatar, viewer }: Data) {
 	} = useInvite(page, handle, viewer)
 	const match = inviteMatch(rated)
 	const save = !viewer && (stopped || (!deck.length && !next && guestCount > 0))
-	const taste = <YourTaste rated={rated} handle={handle} member={!!viewer} />
 	const signup = auth("sign-up")
 	const clicked = () =>
 		captureProductEvent("taste invite signup clicked", { rating_count: guestCount })
+	const taste = (
+		<YourTaste rated={rated} handle={handle} member={!!viewer}>
+			{match && (
+				<>
+					{!viewer && !save && (
+						<PrimaryButton
+							to={signup}
+							onClick={clicked}
+							className="inline-flex min-h-11 items-center px-4"
+						>
+							Sign up to save
+						</PrimaryButton>
+					)}
+					<ShareButton
+						handle={handle}
+						label="Share result"
+						message={resultShare(handle, match.tier, rated.length)}
+						className={
+							viewer
+								? primaryButtonClass("pill", "inline-flex min-h-11 items-center gap-2 px-4")
+								: `${quiet} inline-flex items-center gap-2`
+						}
+					/>
+					{viewer && (
+						<Link className={`${quiet} inline-flex items-center`} to={`/u/${handle}#compare`}>
+							Compare profiles
+						</Link>
+					)}
+				</>
+			)}
+		</YourTaste>
+	)
 	// Disabling the fieldset during a save drops keyboard focus. Return it to the
 	// next choice (or the save link), unless the visitor has moved on.
 	const controls = useRef<HTMLDivElement>(null)
@@ -155,16 +187,6 @@ function Invitation({ handle, page, avatar, viewer }: Data) {
 			<div className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1">
 				<InviteMatch count={rated.length} match={match} handle={handle} avatar={avatar} />
 				<div className="hidden lg:block">{taste}</div>
-				{match && (
-					<div className="hidden lg:block">
-						<ShareButton
-							handle={handle}
-							label="Share result and invite"
-							message={resultShare(handle, match.tier, rated.length)}
-							className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-bold hover:bg-white/20"
-						/>
-					</div>
-				)}
 			</div>
 			<div
 				ref={controls}
@@ -259,31 +281,7 @@ function Invitation({ handle, page, avatar, viewer }: Data) {
 						{error}
 					</p>
 				)}
-				<div className="lg:hidden">
-					{taste}
-					{match && (
-						<ShareButton
-							handle={handle}
-							label="Share result and invite"
-							message={resultShare(handle, match.tier, rated.length)}
-						/>
-					)}
-				</div>
-				{match && (
-					<div className="text-sm">
-						{viewer ? (
-							<Link className="underline" to={`/u/${handle}#compare`}>
-								Compare full taste profiles
-							</Link>
-						) : (
-							!save && (
-								<Link className="text-amber-300 underline" to={signup} onClick={clicked}>
-									Sign up to keep your scores
-								</Link>
-							)
-						)}
-					</div>
-				)}
+				<div className="lg:hidden">{taste}</div>
 				{rated.length > 0 && (
 					<div className="space-y-3">
 						<div className="flex items-center justify-between">
