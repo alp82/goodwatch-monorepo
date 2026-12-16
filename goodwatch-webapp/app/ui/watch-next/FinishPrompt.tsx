@@ -6,14 +6,10 @@ import { UndoToast } from "~/ui/title-actions/UndoToast"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import type { Finished } from "./useFinish"
 
-const TitleScoreDialog = lazy(
-	reloadOnStaleChunk(() => import("~/ui/scoring/TitleScoreDialog")),
-)
+const TitleScoreDialog = lazy(reloadOnStaleChunk(() => import("~/ui/scoring/TitleScoreDialog")))
 
 // The date line of the dialog, with the date choice behind its "Change": loaded when the dialog first shows it.
-const WatchedLine = lazy(
-	reloadOnStaleChunk(() => import("~/ui/watch-log/WatchedLine")),
-)
+const WatchedLine = lazy(reloadOnStaleChunk(() => import("~/ui/watch-log/WatchedLine")))
 
 export function FinishPrompt({
 	finished,
@@ -39,6 +35,7 @@ export function FinishPrompt({
 				}}
 				onClose={() => onClose(false)}
 				onRated={() => onClose(true)}
+				pill
 				aside={<span className="text-xs text-green-300">✓ Seen</span>}
 				footer={
 					<>
@@ -74,16 +71,13 @@ export function FinishToast({
 	onUndo: () => void
 	onDismiss: () => void
 }) {
-	const next =
-		data?.hero && data.hero.key !== toast?.title.key ? data.hero : null
+	const next = data?.hero && data.hero.key !== toast?.title.key ? data.hero : null
 	return (
 		<UndoToast
 			toast={
 				toast && {
 					id: toast.id,
-					text: next
-						? `Watch next: ${next.title}`
-						: `${toast.title.title} moved to Seen`,
+					text: next ? `Watch next: ${next.title}` : `${toast.title.title} moved to Seen`,
 				}
 			}
 			onUndo={onUndo}

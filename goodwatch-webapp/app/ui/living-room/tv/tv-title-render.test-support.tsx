@@ -5,12 +5,7 @@ import { renderToStaticMarkup as renderMarkup } from "react-dom/server"
 import type { CardService, TitleCard } from "~/server/title-cards.server"
 import { TvScreen } from "./TvScreen"
 import { Layer, TvViewProvider, keySize } from "./kit"
-import {
-	PHONE_TV_CANVAS,
-	TV_CANVAS,
-	layoutPhoneLandscape,
-	layoutPhoneRoom,
-} from "./room-layout"
+import { PHONE_TV_CANVAS, TV_CANVAS, layoutPhoneLandscape, layoutPhoneRoom } from "./room-layout"
 import type { TvCanvas } from "./room-tv"
 import Rate from "./screens/Rate"
 import Title from "./screens/Title"
@@ -71,12 +66,7 @@ const guest: TvHomeData = {
 	services: [],
 }
 const pool: TvPool = {
-	suggestions: [
-		card("movie", 1),
-		card("show", 2),
-		card("movie", 3),
-		card("movie", 4),
-	],
+	suggestions: [card("movie", 1), card("show", 2), card("movie", 3), card("movie", 4)],
 }
 const member: TvHomeData = {
 	...guest,
@@ -97,8 +87,7 @@ const member: TvHomeData = {
  * fixed canvas of 480 x 270 is shown there, from the room's layouts (2026-10-22: a 16:9 TV on every phone). The
  * page's header (64) and dock (72) and the lip (60) upright; the whole window on its side, the lip a tab.
  */
-const upright = (w: number, h: number) =>
-	layoutPhoneRoom(w, h - 136, 60).canvas.scale
+const upright = (w: number, h: number) => layoutPhoneRoom(w, h - 136, 60).canvas.scale
 const PHONES = [
 	{ phone: "360x740", scale: upright(360, 740), h: PHONE_TV_CANVAS.h },
 	{ phone: "375x667", scale: upright(375, 667), h: PHONE_TV_CANVAS.h },
@@ -121,11 +110,7 @@ const CANVAS: Record<"desktop" | "phone" | "short", TvCanvas> = {
 
 /** The page's query client: Watch next asks for the pick's offers, as the title screen does. Nothing is fetched here. */
 const renderToStaticMarkup = (node: React.ReactNode) =>
-	renderMarkup(
-		<QueryClientProvider client={new QueryClient()}>
-			{node}
-		</QueryClientProvider>,
-	)
+	renderMarkup(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>)
 
 /** A screen drawn as it is once its code is there. */
 const html = (canvas: TvCanvas, focused: string, node: React.ReactNode) =>
@@ -157,7 +142,14 @@ const tonightOf = (
 		...editions((canvas) => {
 			const own = canvas.edition === "phone" ? phoneItems : items
 			// Where the machine starts the focus: on Watch, not on the phone's arrows over it.
-			const start: TvState = { screen, focus: null, power: "on", menuOpen: false, menuFocus: null, depth: 0 }
+			const start: TvState = {
+				screen,
+				focus: null,
+				power: "on",
+				menuOpen: false,
+				menuFocus: null,
+				depth: 0,
+			}
 			return html(
 				canvas,
 				focusedItem(start, canvas.edition === "phone" ? { ...ctx, phone: true } : ctx),
@@ -204,10 +196,7 @@ const titleOf = (title: TvTitleOnScreen, focused = "watch") =>
 		html(
 			canvas,
 			focused,
-			<Title
-				items={canvas.edition === "phone" ? titlePhoneItems : titleItems}
-				title={title}
-			/>,
+			<Title items={canvas.edition === "phone" ? titlePhoneItems : titleItems} title={title} />,
 		),
 	)
 
@@ -292,11 +281,7 @@ console.log(
 				phone,
 				scale,
 				key: keySize(canvas, 52),
-				title: html(
-					canvas,
-					"watch",
-					<Title items={titlePhoneItems} title={on()} />,
-				),
+				title: html(canvas, "watch", <Title items={titlePhoneItems} title={on()} />),
 				watch: html(
 					canvas,
 					"section:watch",
@@ -305,10 +290,7 @@ console.log(
 				print: html(
 					canvas,
 					"group:-1",
-					<Title
-						items={printPhoneItems}
-						title={on({ panel: "fingerprint" })}
-					/>,
+					<Title items={printPhoneItems} title={on({ panel: "fingerprint" })} />,
 				),
 				tonight: html(
 					canvas,
@@ -323,11 +305,7 @@ console.log(
 						waiting={false}
 					/>,
 				),
-				rate: html(
-					canvas,
-					"level:9",
-					<Rate items={ratePhoneItems} title={on()} />,
-				),
+				rate: html(canvas, "score:9", <Rate items={ratePhoneItems} title={on()} />),
 				toast: toastHtml(TITLE, canvas),
 			}
 		}),
@@ -359,17 +337,10 @@ console.log(
 			watchItems: watchPhoneItems,
 			printItems: printPhoneItems,
 			known: titleOf(on()),
-			short: html(
-				CANVAS.short,
-				"watch",
-				<Title items={titlePhoneItems} title={on()} />,
-			),
+			short: html(CANVAS.short, "watch", <Title items={titlePhoneItems} title={on()} />),
 			another: titleOf(on({ mine: [] })),
 			nowhere: titleOf(on({ title: card("movie", 603, { services: [] }) })),
-			nowhereFocusedElsewhere: titleOf(
-				on({ title: card("movie", 603, { services: [] }) }),
-				"seen",
-			),
+			nowhereFocusedElsewhere: titleOf(on({ title: card("movie", 603, { services: [] }) }), "seen"),
 			unknown: titleOf(on({ title: card("movie", 603, { services: null }) })),
 			marked: titleOf(on({ want: true, seen: true, score: 8 })),
 			seen: titleOf(on({ seen: true })),
@@ -400,16 +371,13 @@ console.log(
 			...editions((canvas) =>
 				html(
 					canvas,
-					"level:9",
-					<Rate
-						items={canvas.edition === "phone" ? ratePhoneItems : rateItems}
-						title={on()}
-					/>,
+					"score:9",
+					<Rate items={canvas.edition === "phone" ? ratePhoneItems : rateItems} title={on()} />,
 				),
 			),
 			waiting: html(
 				CANVAS.desktop,
-				"level:9",
+				"score:9",
 				<Rate items={rateItems} title={on({ title: null })} />,
 			),
 		},

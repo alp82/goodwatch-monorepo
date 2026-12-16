@@ -7,7 +7,7 @@
 // flow.ts; binding: use-rating-flow.ts.
 import { type ReactNode, useEffect, useRef } from "react"
 import type { ScoringMedia } from "~/ui/scoring/types"
-import { ScoreControl } from "~/ui/title-actions/ScoreControl"
+import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
 import { HiddenTileContext } from "~/ui/title-actions/hide-feedback"
 import { MIN_LIKED } from "~/domain/taste-rules"
 import { HERO_TIMING } from "~/utils/start-after-paint"
@@ -93,6 +93,7 @@ type FlowKeys = {
 function useFlowKeys(flow: RatingFlowModel, keys: FlowKeys) {
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
+			if (e.defaultPrevented) return
 			if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]"))
 				return
 			if (!flow.title) return
@@ -235,12 +236,13 @@ function RateView({
 								{locked && flow.tally ? (
 									<LockedPanel rated={flow.tally.rated} />
 								) : (
-									<ScoreControl
+									<ScoreStrip
 										key={tKey}
 										replayGroup={`rate:${tKey}`}
 										value={shownScore}
 										acknowledged={a.score != null}
-										onRate={flow.rate}
+										onPick={flow.rate}
+										label={`Your score for ${t.title}`}
 									/>
 								)}
 							</div>

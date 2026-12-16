@@ -1,13 +1,15 @@
-// TV uses the same word/number layout and selection treatment as the web picker (ui/scoring/ScoreChoices.tsx): four
-// level keys over one row of ten numbers. On the phone it is one band (the owner, 2026-10-22: the ten numbers in one
-// row under the four categories), each level joined over its own scores and every key a touch target; the desktop
-// keeps its approved strip.
-// Item registers each choice with the remote navigation machine. An answer just given lights and holds the same
-// way as on /taste/quiz (ui/scoring/score-ack.ts, the `score-ack` classes of main.css).
+// TV uses the web's score strip (ui/scoring/ScoreStrip.tsx): the ten exact scores in one row, each a square block
+// in a dim tint of its score's color with that color as its bottom edge, the chosen one in its full color with a white
+// ring and round corners. No words over the numbers, and no Clear: the TV never takes a score back. The phone's
+// edition is the same row, every key a touch target.
+// Item registers each key with the remote navigation machine. An answer just given lights and holds the same way as
+// on /taste/quiz (ui/scoring/score-ack.ts, the `score-ack` classes of main.css).
 import type { ReactNode } from "react"
 import type { Score } from "~/server/scores.server"
 import { mediaTextAttributes } from "~/ui/media-text/media-text"
-import { ScoreChoices } from "~/ui/scoring/ScoreChoices"
+import { SCORES } from "~/ui/scoring/score-model"
+import { scoreKeyStyle } from "~/ui/scoring/ScoreStrip"
+import { scoreLabels } from "~/utils/ratings"
 import { tmdbImageUrl } from "~/utils/tmdb-image"
 import { MediaFact } from "./MediaFact"
 import {
@@ -25,7 +27,7 @@ import {
 	keySize,
 	useTvView,
 } from "./kit"
-import { stripFocus, stripSays } from "./tv-strip"
+import { stripSays } from "./tv-strip"
 import type { TvQuizAnswered } from "./tv-taste"
 
 export function RatingStrip({
@@ -35,46 +37,39 @@ export function RatingStrip({
 }: {
 	items: readonly string[]
 	value?: number | null
-	/** `value` is an answer just given and held: its choices light (`score-ack`). */
+	/** `value` is an answer just given and held: its key lights (`score-ack`). */
 	acknowledged?: boolean
 }) {
-	const { canvas, focused } = useTvView()
+	const { canvas } = useTvView()
 	const phone = canvas.edition === "phone"
-	const focus = stripFocus(focused)
-	// The phone's two rows of the band: each a touch target, 44 px or more on the phone's screen.
-	const phoneKey = keySize(canvas, 50)
+	// The phone's keys: each a touch target, 44 px or more on the phone's screen.
+	const height = phone ? keySize(canvas, 50) : 64
 	return (
-		<div className="@container [&_[data-score-range]]:text-[18px]">
-			<ScoreChoices
-				value={value as Score | null}
-				acknowledged={acknowledged}
-				hot={focus?.at ?? null}
-				layout={phone ? "band" : undefined}
-				renderChoice={(choice) =>
-					items.includes(choice.id) ? (
-						<Item
-							key={choice.id}
-							id={choice.id}
-							label={choice.label}
-							pressed={choice.selected}
-							className={`${choice.acknowledged ? "score-ack" : ""} flex min-w-0 items-center justify-center gap-1.5 text-white ${phone ? "whitespace-nowrap" : ""} ${choice.kind === "level" ? `tvc-lvl ${phone ? "text-[16px]" : "text-[26px]"}` : `tvc-num ${phone ? "text-[18px]" : "text-[30px]"}`}`}
-							style={{
-								...choice.style,
-								height: phone ? phoneKey : choice.kind === "level" ? 92 : 64,
-								// The band: a level's top corners round, its scores' bottom ones, so each level and its scores
-								// read as one part.
-								...(phone &&
-									(choice.kind === "level"
-										? { borderRadius: "14px 14px 3px 3px" }
-										: { borderRadius: "3px 3px 12px 12px", marginTop: 3 })),
-							}}
-						>
-							{choice.children}
-						</Item>
-					) : null
-				}
-			/>
-		</div>
+		<fieldset
+			className={`grid grid-cols-10 ${phone ? "gap-1" : "gap-2"}`}
+			style={{ gridTemplateColumns: "repeat(10, minmax(0, 1fr))" }}
+		>
+			<legend className="sr-only">Your score</legend>
+			{SCORES.map((score) => {
+				const id = `score:${score}`
+				if (!items.includes(id)) return null
+				const picked = value === score
+				return (
+					<Item
+						key={id}
+						id={id}
+						label={`${score}, ${scoreLabels[score]}`}
+						pressed={picked}
+						className={`tvc-num flex min-w-0 items-center justify-center ${phone ? "text-[18px]" : "text-[30px]"} ${
+							picked ? `tvc-picked ${acknowledged ? "score-ack" : ""}` : "text-white/80"
+						}`}
+						style={{ ...scoreKeyStyle(score as Score, picked), height }}
+					>
+						{score}
+					</Item>
+				)
+			})}
+		</fieldset>
 	)
 }
 
@@ -133,21 +128,15 @@ export function RatingScreen({
 	const { canvas, focused } = useTvView()
 	const P = canvas.edition === "phone"
 	const given = answered?.line ?? null
-	const says = given ?? stripSays(focused, P)
-	const sayClass = answered?.failed
-		? "text-red-300"
-		: given
-			? "text-amber-300"
-			: ""
+	const says = given ?? stripSays(focused)
+	const sayClass = answered?.failed ? "text-red-300" : given ? "text-amber-300" : ""
 	const motion = answered?.leaving ? "score-ack-leave" : "score-ack-enter"
 	const shownValue = answered?.score ?? value
 	const lit = answered?.score != null
 	const expands = items.includes("expand")
 	return (
 		<>
-			{backdrop && (
-				<Ambient src={tmdbImageUrl(backdrop, backdropSize(canvas))} />
-			)}
+			{backdrop && <Ambient src={tmdbImageUrl(backdrop, backdropSize(canvas))} />}
 			<Shade dim={0.82} />
 			{P ? (
 				// The phone: the question in the header, where the screen's name stands, and under it the band to answer
@@ -197,10 +186,7 @@ export function RatingScreen({
 				</div>
 			) : (
 				<div className="absolute inset-0 flex flex-col justify-center px-14 pt-16">
-					<div
-						key={titleKey}
-						className={`flex items-end gap-8 ${titleKey ? motion : ""}`}
-					>
+					<div key={titleKey} className={`flex items-end gap-8 ${titleKey ? motion : ""}`}>
 						{poster && (
 							<Img
 								src={tmdbImageUrl(poster, "w342")}

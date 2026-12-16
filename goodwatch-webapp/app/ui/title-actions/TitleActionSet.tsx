@@ -3,12 +3,11 @@ import { useRef } from "react"
 import type { ScoredMedia } from "~/ui/user/actions/ScoreAction"
 import { useReplayedTap } from "~/utils/useReplayedTap"
 import { ActionButton } from "./ActionButton"
-import { TitleScore } from "./TitleScore"
 import { SEEN_INSTRUCTIONS, SEEN_SO_NOT_HIDEABLE, useTitleActions } from "./useTitleActions"
 
 /**
- * The whole title action set at full size: the score control, then Want to See, Seen, and Not interested. The
- * phone sheet of a poster card shows it.
+ * The whole title action set at full size: Want to See, Seen, and Not interested. The phone sheet of a poster card
+ * shows it under the score picker.
  *
  * `layout="row"` is the title page's: Want to See and Not interested alone in one row that they fill, 36px high.
  * Seen and the score are one control there, in the hero's ratings (SeenScore). On a phone Not interested is its
@@ -19,12 +18,10 @@ export function TitleActionSet({
 	onHide,
 	onOpenLog,
 	layout = "sheet",
-	scoring = true,
 	onWant,
 }: {
 	media: ScoredMedia
 	layout?: "sheet" | "row"
-	scoring?: boolean
 	/** After Not interested was turned on; `undo` takes it back. */
 	onHide?: (undo: () => void) => void
 	/** The Seen button is about to open the movie's watch log: a sheet that holds this set makes room for it. */
@@ -50,20 +47,45 @@ export function TitleActionSet({
 	if (layout === "row")
 		return (
 			<div ref={row} data-title-actions className="flex min-w-0 gap-2">
-				<ActionButton kind="want" label="long" size="sm" className="flex-1" rewatch={a.seen} active={a.want} disabled={a.wantPending} data-replay-tap={`want:${a.want ? "on" : "off"}`} onClick={() => {
-					a.toggleWant()
-					onWant?.(!a.want)
-				}} />
+				<ActionButton
+					kind="want"
+					label="long"
+					size="sm"
+					className="flex-1"
+					rewatch={a.seen}
+					active={a.want}
+					disabled={a.wantPending}
+					data-replay-tap={`want:${a.want ? "on" : "off"}`}
+					onClick={() => {
+						a.toggleWant()
+						onWant?.(!a.want)
+					}}
+				/>
 				{(a.canHide || a.hidden) && (
-					<ActionButton kind="hide" label="wide" size="sm" className="max-sm:w-9 max-sm:flex-none sm:flex-1" active={a.hidden} disabled={a.hidePending} title={hideTitle} onClick={pressHide} />
+					<ActionButton
+						kind="hide"
+						label="wide"
+						size="sm"
+						className="max-sm:w-9 max-sm:flex-none sm:flex-1"
+						active={a.hidden}
+						disabled={a.hidePending}
+						title={hideTitle}
+						onClick={pressHide}
+					/>
 				)}
 			</div>
 		)
 	return (
 		<div className="@container">
-			{scoring && <TitleScore media={media} />}
 			<div className="mt-3 grid grid-cols-2 gap-2 @lg:grid-cols-3">
-				<ActionButton kind="want" label="long" rewatch={a.seen} active={a.want} disabled={a.wantPending} onClick={a.toggleWant} />
+				<ActionButton
+					kind="want"
+					label="long"
+					rewatch={a.seen}
+					active={a.want}
+					disabled={a.wantPending}
+					onClick={a.toggleWant}
+				/>
 				<UserAction instructions={SEEN_INSTRUCTIONS}>
 					<ActionButton
 						kind="seen"
@@ -72,7 +94,7 @@ export function TitleActionSet({
 						disabled={a.seenPending}
 						{...a.seenLog}
 						onClick={(event) => {
-							// The sheet shows the score control above, or is itself the score picker's footer.
+							// The sheet is the score picker's footer.
 							a.toggleSeen(event, null)
 							if (a.seenLog?.opensLog) onOpenLog?.()
 						}}

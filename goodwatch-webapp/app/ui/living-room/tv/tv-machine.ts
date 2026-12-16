@@ -43,17 +43,12 @@ import {
 import type { Score } from "~/server/scores.server"
 import { titlePath } from "../../../utils/helpers.ts"
 import { parseTitleKey } from "../../../utils/title-key.ts"
-import { RATING_LEVELS, SCORES, levelOf } from "../../scoring/score-model.ts"
+import { SCORES } from "../../scoring/score-model.ts"
 import { type TvBox, type TvDir, nextInDirection } from "./tv-move.ts"
 
 /** The apps on home, in order. My shows is a member's. */
 export type TvApp = "tonight" | "discover" | "explorer" | "taste" | "shows"
-export const TV_APPS: readonly TvApp[] = [
-	"tonight",
-	"discover",
-	"taste",
-	"shows",
-]
+export const TV_APPS: readonly TvApp[] = ["tonight", "discover", "taste", "shows"]
 
 /**
  * The member pages Tonight's pick is the first thing on; My shows expands into the first. The server's Tonight's
@@ -91,8 +86,7 @@ export const SEARCH_IDEAS: readonly string[] = [
 	"animated for adults",
 ]
 /** The ideas the search screen shows under its line. */
-export const searchIdeas = () =>
-	SEARCH_IDEAS.slice(0, 4).map((idea) => `idea:${idea}`)
+export const searchIdeas = () => SEARCH_IDEAS.slice(0, 4).map((idea) => `idea:${idea}`)
 
 /** The shortest query the search takes (`SEARCH_MIN_CHARS`, domain/discover-search.ts). */
 export const MIN_QUERY_LENGTH = 2
@@ -365,9 +359,7 @@ function readScreen(params: URLSearchParams, member: boolean): TvScreen {
 						name,
 						title,
 						panel,
-						...(group !== null
-							? { group: /^(-1|[012])$/.test(group) ? Number(group) : -1 }
-							: {}),
+						...(group !== null ? { group: /^(-1|[012])$/.test(group) ? Number(group) : -1 } : {}),
 					}
 				: { name, title }
 		}
@@ -388,9 +380,7 @@ function readScreen(params: URLSearchParams, member: boolean): TvScreen {
 		case "moods":
 			return discoverChoice("moods")
 		case "picks":
-			return params.get("mood")
-				? readDiscover(params)
-				: { name: "tonight", pick: 0 }
+			return params.get("mood") ? readDiscover(params) : { name: "tonight", pick: 0 }
 		case "services":
 		case "this-or-that":
 			return { name: "tonight", pick: 0 }
@@ -446,10 +436,7 @@ const TV_KEYS = [
 ]
 
 /** Writes the TV screen into a copy of `params`, keeping unrelated params. Home writes no `tv`; nothing writes the focus. */
-export function writeTvParams(
-	screen: TvScreen,
-	params = new URLSearchParams(),
-): URLSearchParams {
+export function writeTvParams(screen: TvScreen, params = new URLSearchParams()): URLSearchParams {
 	const out = new URLSearchParams(params)
 	for (const key of TV_KEYS) out.delete(key)
 	if (screen.name !== "home") out.set("tv", screen.name)
@@ -519,10 +506,7 @@ function tonightPick(
  * Where the Expand key takes a screen, with what travels (the mood, the island, the query), or null for a screen without a page: home, the quiz, the rating, search before a query, What is
  * GoodWatch?
  */
-export function destinationHref(
-	screen: TvScreen,
-	ctx: TvContext,
-): string | null {
+export function destinationHref(screen: TvScreen, ctx: TvContext): string | null {
 	switch (screen.name) {
 		case "tonight":
 			// A member's Watch next opens the page of its pick: My movies or My shows (`/watch-next` sends a member
@@ -576,10 +560,7 @@ const DOOR_NAME: Record<string, string> = {
  * The name of the page the Expand key opens, for a screen reader ("Expand: Discover"), or null for a screen
  * without a page. A title's page goes by the title's name once the page knows it.
  */
-export function destinationName(
-	screen: TvScreen,
-	ctx: TvContext,
-): string | null {
+export function destinationName(screen: TvScreen, ctx: TvContext): string | null {
 	if (!destinationHref(screen, ctx)) return null
 	switch (screen.name) {
 		case "tonight": {
@@ -616,10 +597,7 @@ const PAGE_LABEL: Record<string, string> = {
  * screen without a page. Discover with what was chosen there is the full Discover; Discover from the Popular row
  * or a service is all of the catalog.
  */
-export function destinationLabel(
-	screen: TvScreen,
-	ctx: TvContext,
-): string | null {
+export function destinationLabel(screen: TvScreen, ctx: TvContext): string | null {
 	const href = destinationHref(screen, ctx)
 	if (!href) return null
 	switch (screen.name) {
@@ -644,10 +622,7 @@ export const STREAMING_BLOCK = "streaming"
  * GoodWatch, not the service. The fragment is all that travels in the address; the wish to highlight the block
  * goes in the history entry's state, so a shared link scrolls and does not glow.
  */
-export function watchHref(
-	title: string,
-	ctx: Pick<TvContext, "titleName">,
-): string | null {
+export function watchHref(title: string, ctx: Pick<TvContext, "titleName">): string | null {
 	const href = destinationHref(
 		{ name: "title", title },
 		{ ...EMPTY_CONTEXT, titleName: ctx.titleName },
@@ -667,8 +642,7 @@ const titleItems = (keys: readonly string[], max = LIST_TITLES) =>
  */
 export const JUMP = "jump:"
 export const jumpItem = (target: string) => `${JUMP}${target}`
-export const jumpTarget = (item: string) =>
-	item.startsWith(JUMP) ? item.slice(JUMP.length) : null
+export const jumpTarget = (item: string) => (item.startsWith(JUMP) ? item.slice(JUMP.length) : null)
 /** Whether `item` is one of `items`, or a page arrow to one of them. */
 export const amongItems = (items: readonly string[], item: string) => {
 	const target = jumpTarget(item)
@@ -687,15 +661,10 @@ const navigates = (items: readonly string[]) =>
 	items.some((id) => id.startsWith("nav:") && id !== "nav:home")
 
 /** Keys that stand over a phone screen's content, where its focus never starts. */
-const SECTION_KEYS: ReadonlySet<string> = new Set([
-	...TITLE_SECTIONS,
-	"prev-pick",
-	"next-pick",
-])
+const SECTION_KEYS: ReadonlySet<string> = new Set([...TITLE_SECTIONS, "prev-pick", "next-pick"])
 
 /** Watch next's stack and Popular's wall: `pick:<n>`, from 0. */
-const pickItems = (count: number) =>
-	Array.from({ length: count }, (_, i) => `pick:${i}`)
+const pickItems = (count: number) => Array.from({ length: count }, (_, i) => `pick:${i}`)
 
 /**
  * Something is typed on the search screen: it has its own key from the first character on, so the focus is on what
@@ -720,9 +689,7 @@ function contentItems(screen: TvScreen, ctx: TvContext): string[] {
 					"start:shows",
 					"start:about",
 				]
-			const apps = TV_APPS.filter((app) => app !== "shows" || ctx.member).map(
-				(app) => `app:${app}`,
-			)
+			const apps = TV_APPS.filter((app) => app !== "shows" || ctx.member).map((app) => `app:${app}`)
 			return [...apps, ...ctx.services.map((id) => `service:${id}`)]
 		}
 		case "tonight": {
@@ -747,10 +714,7 @@ function contentItems(screen: TvScreen, ctx: TvContext): string[] {
 			return discoverItems(screen, ctx)
 		case "explorer":
 			return screen.island
-				? [
-						...titleItems(ctx.titles),
-						...ctx.hops.slice(0, ISLAND_HOPS).map((id) => `hop:${id}`),
-					]
+				? [...titleItems(ctx.titles), ...ctx.hops.slice(0, ISLAND_HOPS).map((id) => `hop:${id}`)]
 				: ctx.islands.slice(0, MAP_ISLANDS).map((id) => `island:${id}`)
 		case "taste":
 			if (screen.side) return titleItems(ctx.titles)
@@ -766,8 +730,7 @@ function contentItems(screen: TvScreen, ctx: TvContext): string[] {
 		// Your taste lights amber (screens/Quiz.tsx), and the person goes on rating or opens it.
 		case "quiz":
 			if (ctx.quizLocked && !ctx.member) return ["sign-up", "your-taste"]
-			if (!ctx.titles.length && ctx.quizFailed)
-				return ["retry-titles", "your-taste"]
+			if (!ctx.titles.length && ctx.quizFailed) return ["retry-titles", "your-taste"]
 			return [...stripItems(screen, ctx), "your-taste"]
 		case "rate":
 			return stripItems(screen, ctx)
@@ -838,10 +801,7 @@ export function tvItems(screen: TvScreen, ctx: TvContext): string[] {
 	return [
 		...contentItems(screen, ctx),
 		...(destinationHref(screen, ctx) &&
-		!(
-			screen.name === "title" &&
-			((screen.panel && screen.panel !== "watch") || ctx.phone)
-		) &&
+		!(screen.name === "title" && ((screen.panel && screen.panel !== "watch") || ctx.phone)) &&
 		!(ctx.phone && screen.name === "discover" && !screen.filters && !screen.choice && !screen.all)
 			? ["expand"]
 			: []),
@@ -850,14 +810,14 @@ export function tvItems(screen: TvScreen, ctx: TvContext): string[] {
 		...(ctx.phone
 			? [...(screen.name === "home" ? [] : ["bar:back"]), ...navItems(ctx)]
 			: hasNav(screen, ctx)
-			? navItems(ctx)
-			: [
-					// The white G on every desktop screen but home (the owner, 2026-10-22: always there on any subpage).
-					...(screen.name === "home" ? [] : ["nav:home"]),
-					...(screen.name === "home" ? [] : ["bar:back"]),
-					...(screen.name === "search" ? [] : ["bar:search"]),
-					"bar:menu",
-				]),
+				? navItems(ctx)
+				: [
+						// The white G on every desktop screen but home (the owner, 2026-10-22: always there on any subpage).
+						...(screen.name === "home" ? [] : ["nav:home"]),
+						...(screen.name === "home" ? [] : ["bar:back"]),
+						...(screen.name === "search" ? [] : ["bar:search"]),
+						"bar:menu",
+					]),
 	]
 }
 
@@ -877,9 +837,7 @@ export const hasNav = (screen: TvScreen, ctx: Pick<TvContext, "member">) =>
 	NAV_SCREENS.has(screen.name) || (screen.name === "home" && ctx.member)
 
 /** The navigation's items, left to right. Popular is a member's. */
-export function navItems(
-	ctx: Pick<TvContext, "member" | "popular" | "phone">,
-): string[] {
+export function navItems(ctx: Pick<TvContext, "member" | "popular" | "phone">): string[] {
 	// The phone's header has the white G and Menu only, the screen's name between them: the menu has every screen.
 	if (ctx.phone) return ["nav:home", "bar:menu"]
 	return [
@@ -927,7 +885,7 @@ export function activeItems(state: TvState, ctx: TvContext): string[] {
 function screenFocus(state: TvState, ctx: TvContext): string {
 	const items = tvItems(state.screen, ctx)
 	if (state.focus && amongItems(items, state.focus)) return state.focus
-	// The rating strip starts on Good.
+	// The rating strip starts on 7.
 	if (items.includes(STRIP_START) && onStrip(state.screen)) return STRIP_START
 	// The desktop's overview reached as Where to watch starts on its first service, else its row to all of them.
 	if (state.screen.name === "title" && state.screen.panel === "watch" && !ctx.phone) {
@@ -960,20 +918,14 @@ function screenFocus(state: TvState, ctx: TvContext): string {
 export function focusedItem(state: TvState, ctx: TvContext): string {
 	if (!state.menuOpen) return screenFocus(state, ctx)
 	const items = menuItems(ctx)
-	return state.menuFocus && items.includes(state.menuFocus)
-		? state.menuFocus
-		: items[0]
+	return state.menuFocus && items.includes(state.menuFocus) ? state.menuFocus : items[0]
 }
 
 /**
  * The focus to remember for the history entry an action leaves (`focus-memory.ts`): the item a pointer chose,
  * else the screen's focused item. The menu's focus is never remembered.
  */
-export function focusLeftBehind(
-	state: TvState,
-	action: TvAction,
-	ctx: TvContext,
-): string {
+export function focusLeftBehind(state: TvState, action: TvAction, ctx: TvContext): string {
 	return action.type === "choose" &&
 		!state.menuOpen &&
 		tvItems(state.screen, ctx).includes(action.item)
@@ -993,17 +945,11 @@ const none = (state: TvState, effects: TvEffect[] = []): TvTransition => ({
 function cleanScreen(screen: TvScreen): TvScreen {
 	if (screen.name !== "search" && screen.name !== "discover") return screen
 	return Object.fromEntries(
-		Object.entries(screen).filter(
-			([k, v]) => v !== undefined && !(k === "page" && v === 1),
-		),
+		Object.entries(screen).filter(([k, v]) => v !== undefined && !(k === "page" && v === 1)),
 	) as TvScreen
 }
 
-function push(
-	state: TvState,
-	screen: TvScreen,
-	effects: TvEffect[] = [],
-): TvTransition {
+function push(state: TvState, screen: TvScreen, effects: TvEffect[] = []): TvTransition {
 	return {
 		state: {
 			...state,
@@ -1044,56 +990,36 @@ const closeMenu = (state: TvState): TvState =>
 /** Moves the focus of whatever has it: the menu while it is open, else the screen. */
 function focusOn(state: TvState, item: string, ctx: TvContext): TvState {
 	if (focusedItem(state, ctx) === item) return state
-	return state.menuOpen
-		? { ...state, menuFocus: item }
-		: { ...state, focus: item }
+	return state.menuOpen ? { ...state, menuFocus: item } : { ...state, focus: item }
 }
 
 /**
  * One step back in this visit's history. Without history (a deep link), `fallback` takes the screen's place;
  * `fallback` showing already stays.
  */
-function leave(
-	state: TvState,
-	fallback: TvScreen,
-	effects: TvEffect[] = [],
-): TvTransition {
+function leave(state: TvState, fallback: TvScreen, effects: TvEffect[] = []): TvTransition {
 	if (state.depth > 0) return { state, history: "back", effects }
-	if (state.screen.name === "home" && fallback.name === "home")
-		return none(state, effects)
+	if (state.screen.name === "home" && fallback.name === "home") return none(state, effects)
 	return replace(state, fallback, effects)
 }
 
 /** Back: close the menu, else one step back, home included. A deep link falls back to home; home itself stays. */
 function back(state: TvState): TvTransition {
 	if (state.menuOpen) return none(closeMenu(state))
-	if (
-		(state.screen.name === "discover" || state.screen.name === "search") &&
-		state.screen.filters
-	)
-		return replace(
-			state,
-			{ ...state.screen, filters: undefined },
-			[],
-			"browse:filters",
-		)
+	if ((state.screen.name === "discover" || state.screen.name === "search") && state.screen.filters)
+		return replace(state, { ...state.screen, filters: undefined }, [], "browse:filters")
 	if (state.screen.name === "title" && state.screen.panel) {
 		const next = leave(state, { name: "title", title: state.screen.title })
 		// The key that opened the panel: Where to watch's is the phone's section key.
-		const focus =
-			state.screen.panel === "watch" ? "section:watch" : state.screen.panel
-		return next.history === "replace"
-			? { ...next, state: { ...next.state, focus } }
-			: next
+		const focus = state.screen.panel === "watch" ? "section:watch" : state.screen.panel
+		return next.history === "replace" ? { ...next, state: { ...next.state, focus } } : next
 	}
 	return leave(state, HOME)
 }
 
 /** A jump from the menu or the Remote: a new screen, unless that screen is already showing. */
 function jump(state: TvState, screen: TvScreen): TvTransition {
-	return state.screen.name === screen.name
-		? none(closeMenu(state))
-		: push(state, screen)
+	return state.screen.name === screen.name ? none(closeMenu(state)) : push(state, screen)
 }
 
 /** The Search key: the search screen, or Back from it while nothing is searched yet. */
@@ -1117,9 +1043,7 @@ function submitSearch(state: TvState, text: string): TvTransition {
 		page: undefined,
 		filters: undefined,
 	}
-	return state.screen.name === "search"
-		? replace(state, screen)
-		: push(state, screen)
+	return state.screen.name === "search" ? replace(state, screen) : push(state, screen)
 }
 
 /**
@@ -1133,10 +1057,7 @@ function typedOnSearch(state: TvState): TvTransition {
 		: none(state)
 }
 
-function browseItems(
-	screen: BrowseState & { name: string },
-	ctx: TvContext,
-): string[] {
+function browseItems(screen: BrowseState & { name: string }, ctx: TvContext): string[] {
 	return [
 		...titleItems(ctx.titles, 40),
 		"browse:filters",
@@ -1147,11 +1068,7 @@ function browseItems(
 		...(ctx.browseFailed ? ["browse:retry"] : []),
 	]
 }
-function chooseBrowse(
-	state: TvState,
-	item: string,
-	ctx: TvContext,
-): TvTransition {
+function chooseBrowse(state: TvState, item: string, ctx: TvContext): TvTransition {
 	const s = state.screen
 	if (s.name !== "search" && s.name !== "discover") return none(state)
 	const arg = item.split(":")[1]
@@ -1163,18 +1080,14 @@ function chooseBrowse(
 		const options = (BROWSE_OPTIONS[key] as readonly string[]).filter(
 			(v) =>
 				key !== "sort" ||
-				((v !== "relevance" || s.name === "search") &&
-					(v !== "match" || ctx.browseTaste)),
+				((v !== "relevance" || s.name === "search") && (v !== "match" || ctx.browseTaste)),
 		)
 		const defaults: Record<string, string> = {
 			type: "all",
 			sort: s.name === "search" ? "relevance" : "popular",
 			...ctx.browseDefaults,
 		}
-		if (
-			key === "foryou" &&
-			bestMatchActive(p, defaults, ctx.browseTaste ?? false)
-		) {
+		if (key === "foryou" && bestMatchActive(p, defaults, ctx.browseTaste ?? false)) {
 			// Match shows On without changing the underlying preference. Turning it
 			// Off must also leave taste ordering, using this screen's plain default.
 			p.set("foryou", "0")
@@ -1183,12 +1096,7 @@ function chooseBrowse(
 			const current = p.get(key) ?? defaults[key] ?? ""
 			p.set(key, options[(options.indexOf(current) + 1) % options.length])
 		}
-		return replace(
-			state,
-			{ ...s, browse: p.toString(), page: undefined },
-			[],
-			item,
-		)
+		return replace(state, { ...s, browse: p.toString(), page: undefined }, [], item)
 	}
 	switch (arg) {
 		case "filters":
@@ -1210,9 +1118,7 @@ function chooseBrowse(
 		case "all":
 			return push(state, { ...s, all: true, page: undefined })
 		case "edit":
-			return s.name === "search"
-				? replace(state, { ...s, query: null }, [], "key:q")
-				: none(state)
+			return s.name === "search" ? replace(state, { ...s, query: null }, [], "key:q") : none(state)
 		case "prev":
 		case "next":
 			return replace(state, {
@@ -1282,13 +1188,10 @@ const discoverChoice = (tab: TvDiscoverTab): DiscoverScreen => ({
 function readDiscover(params: URLSearchParams): DiscoverScreen {
 	for (const { tab, kind, keys } of DISCOVER_TABS) {
 		const key = params.get(kind)
-		if (key)
-			return { name: "discover", tab, choice: keys.includes(key) ? key : null }
+		if (key) return { name: "discover", tab, choice: keys.includes(key) ? key : null }
 	}
 	const open = params.get("tab")
-	return discoverChoice(
-		DISCOVER_TABS.find((one) => one.tab === open)?.tab ?? "moods",
-	)
+	return discoverChoice(DISCOVER_TABS.find((one) => one.tab === open)?.tab ?? "moods")
 }
 
 function writeDiscover(screen: DiscoverScreen, out: URLSearchParams) {
@@ -1320,11 +1223,7 @@ function discoverItems(screen: DiscoverScreen, ctx: TvContext): string[] {
  * Opens a tab in place, so Back from the titles finds the tab that was open. The focus stays on the tab, so
  * Left and Right along the tabs turn the pages.
  */
-function openTab(
-	state: TvState,
-	screen: DiscoverScreen,
-	tab: string,
-): TvTransition {
+function openTab(state: TvState, screen: DiscoverScreen, tab: string): TvTransition {
 	const open = DISCOVER_TABS.find((one) => one.tab === tab)?.tab
 	return !open || open === screen.tab || screen.choice
 		? none(state)
@@ -1339,11 +1238,7 @@ function openTab(
  *   the wheel's step give it the focus, and OK or a click opens it.
  * Null for every other move, which the rule decides alone.
  */
-function moveInDiscover(
-	state: TvState,
-	from: string,
-	to: string | null,
-): TvTransition | null {
+function moveInDiscover(state: TvState, from: string, to: string | null): TvTransition | null {
 	const s = state.screen
 	if (s.name !== "discover" || s.choice || state.menuOpen) return null
 	if (!to?.startsWith("tab:")) return null
@@ -1363,78 +1258,41 @@ function chooseInDiscover(
 ): TvTransition {
 	if (kind === "tab") return openTab(state, screen, arg)
 	if (kind === "change")
-		return screen.choice || screen.all
-			? leave(state, discoverChoice(screen.tab))
-			: none(state)
-	return screen.choice
-		? none(state)
-		: push(state, { ...screen, choice: arg, page: undefined })
+		return screen.choice || screen.all ? leave(state, discoverChoice(screen.tab)) : none(state)
+	return screen.choice ? none(state) : push(state, { ...screen, choice: arg, page: undefined })
 }
 
 // ---------------------------------------------------------------------------------------------------------
 // The rating strip: the answers of Rate titles and of the rating after Seen it (the plan's "The rating strip"). The
-// app's four labelled levels from low on the left to high on the right, and under them, on the desktop, the ten
-// exact scores. OK on a level gives the level's score; "Haven't seen it" and "Not interested" are Rate titles' own
-// keys.
+// ten exact scores in one row, low on the left, high on the right, as the web's score strip (ui/scoring/ScoreStrip.tsx).
+// Left and Right walk the scores; OK gives the score. "Haven't seen it" and "Not interested" are Rate titles' own keys.
+// The TV never clears a score.
 
 type StripScreen = Extract<TvScreen, { name: "quiz" | "rate" }>
 
 const onStrip = (screen: TvScreen): screen is StripScreen =>
 	screen.name === "quiz" || screen.name === "rate"
 
-/** The scores the strip's levels give, low to high: 3, 5, 7 and 9. */
-export const STRIP_LEVELS: readonly Score[] = RATING_LEVELS.map(
-	(level) => level.score,
-)
-
-/** The exact scores under the levels, low to high. */
+/** The strip's scores, low to high. */
 export const STRIP_SCORES = SCORES
 
-/** The level a score is under, as its item. */
-const levelItem = (score: number) =>
-	`level:${RATING_LEVELS[levelOf(score)].score}`
-
-/** Where the strip's focus starts: Good, the level a 7 is in. */
-export const STRIP_START = levelItem(7)
+/** Where the strip's focus starts: 7. */
+export const STRIP_START = "score:7"
 
 /**
- * The strip's items in reading order: the levels, the exact scores where they show, and on Rate titles its three marks,
- * Want to See, "Haven't seen it" and "Not interested". Rate titles has them while it has a title to ask about (`titles`); the
- * rating's title is in its address.
+ * The strip's items in reading order: the ten scores, and on Rate titles its three marks, Want to See, "Haven't seen
+ * it" and "Not interested". Rate titles has them while it has a title to ask about (`titles`); the rating's title is in
+ * its address.
  */
 function stripItems(screen: StripScreen, ctx: TvContext): string[] {
 	if (screen.name === "quiz" && !ctx.titles.length) return []
 	return [
-		...STRIP_LEVELS.map((score) => `level:${score}`),
 		...STRIP_SCORES.map((score) => `score:${score}`),
 		...(screen.name === "quiz" ? ["want", "skip", "not-interested"] : []),
 	]
 }
 
-/**
- * The two moves of the strip that the direction rule does not give by itself (a level spans two or four scores,
- * so from it the rule goes to the row's left end or to either score): Down from a level lands on the lowest exact
- * score under it, Up from a score on the level over it. Null for every other move, which is the rule's.
- */
-function stripMove(
-	state: TvState,
-	from: string,
-	dir: TvDir,
-	items: readonly string[],
-): string | null {
-	if (state.menuOpen || !onStrip(state.screen)) return null
-	const [kind, arg] = from.split(":")
-	const score = Number(arg)
-	const to =
-		kind === "level" && dir === "down"
-			? `score:${RATING_LEVELS[levelOf(score)].lo}`
-			: kind === "score" && dir === "up"
-				? levelItem(score)
-				: null
-	return to && items.includes(to) ? to : null
-}
-
-/** A level's score or an exact score, for the title of the rating or the quiz's title on screen. */
+/** A score, for the title of the rating or the quiz's title on screen. */
 function chooseScore(
 	state: TvState,
 	screen: StripScreen,
@@ -1464,9 +1322,7 @@ function serviceKey(state: TvState, service: number): TvTransition {
 	const s = state.screen
 	const screen: TvScreen = { name: "service", service }
 	if (s.name !== "service") return push(state, screen)
-	return s.service === service
-		? leave(closeMenu(state), HOME)
-		: replace(state, screen)
+	return s.service === service ? leave(closeMenu(state), HOME) : replace(state, screen)
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -1500,28 +1356,22 @@ function guideSideItems(ctx: Pick<TvContext, "homeSides">): string[] {
 
 /** The guide's list: the apps' entries and the sides' entries, top to bottom. */
 function guideEntries(items: readonly string[]): string[] {
-	return items.filter(
-		(item) => item.startsWith("app:") || item.startsWith("home-side:"),
-	)
+	return items.filter((item) => item.startsWith("app:") || item.startsWith("home-side:"))
 }
 
 /**
  * The side an item of home's guide belongs to: a side's entry, one of its picks or its Watch next key. Null for an
  * app, the bar, and any item off the guide.
  */
-export function guideSideOf(
-	item: string,
-	ctx: Pick<TvContext, "homeSides">,
-): TvHomeSideRef | null {
+export function guideSideOf(item: string, ctx: Pick<TvContext, "homeSides">): TvHomeSideRef | null {
 	const [kind, ...rest] = item.split(":")
 	const arg = rest.join(":")
 	if (kind === "home-side" || kind === "watch-next")
 		return ctx.homeSides.find((side) => side.id === arg) ?? null
 	if (kind === "title")
 		return (
-			ctx.homeSides.find((side) =>
-				side.picks.slice(0, HOME_TASTE_GROUP_PICKS).includes(arg),
-			) ?? null
+			ctx.homeSides.find((side) => side.picks.slice(0, HOME_TASTE_GROUP_PICKS).includes(arg)) ??
+			null
 		)
 	return null
 }
@@ -1536,14 +1386,8 @@ const intoSide = (side: TvHomeSideRef) =>
  * Watch next key comes back to the side's entry, Down from a pick goes to Watch next and Up from it to the first
  * pick. Returns the item to move to (the item itself to stay), or null for the rule.
  */
-function guideMove(
-	state: TvState,
-	from: string,
-	dir: TvDir,
-	ctx: TvContext,
-): string | null {
-	if (state.menuOpen || state.screen.name !== "home" || !ctx.homeSides.length)
-		return null
+function guideMove(state: TvState, from: string, dir: TvDir, ctx: TvContext): string | null {
+	if (state.menuOpen || state.screen.name !== "home" || !ctx.homeSides.length) return null
 	const entries = guideEntries(tvItems(state.screen, ctx))
 	const at = entries.indexOf(from)
 	if (at >= 0) {
@@ -1560,19 +1404,13 @@ function guideMove(
 		if (dir === "down") return `watch-next:${side.id}`
 		return null
 	}
-	if (dir === "up")
-		return side.picks.length ? intoSide(side) : `home-side:${side.id}`
+	if (dir === "up") return side.picks.length ? intoSide(side) : `home-side:${side.id}`
 	if (dir === "left") return `home-side:${side.id}`
 	return from
 }
 
 /** OK on a side's entry steps into it; OK on its Watch next key opens Watch next with the side's moods. */
-function chooseInGuide(
-	state: TvState,
-	kind: string,
-	arg: string,
-	ctx: TvContext,
-): TvTransition {
+function chooseInGuide(state: TvState, kind: string, arg: string, ctx: TvContext): TvTransition {
 	const side = ctx.homeSides.find((one) => one.id === arg)
 	if (!side) return none(state)
 	if (kind === "home-side") return none(focusOn(state, intoSide(side), ctx))
@@ -1606,11 +1444,7 @@ const START_SCREEN: Record<string, TvScreen | undefined> = {
  * The title Watch next or Popular is on: the pick `at`, or the one on show (Watch next steps through its picks and
  * wraps; Popular names the one picked last). Null on any other screen.
  */
-function pickedTitle(
-	screen: TvScreen,
-	ctx: TvContext,
-	at?: number,
-): string | null {
+function pickedTitle(screen: TvScreen, ctx: TvContext, at?: number): string | null {
 	if (screen.name === "tonight") {
 		const { count } = tonightPick(screen, ctx)
 		return count ? (ctx.tonight[(at ?? screen.pick) % count]?.title ?? null) : null
@@ -1681,26 +1515,14 @@ function choose(state: TvState, item: string, ctx: TvContext): TvTransition {
 		kind === "style" ||
 		kind === "change"
 	)
-		return s.name === "discover"
-			? chooseInDiscover(state, s, kind, arg)
-			: none(state)
-	if (kind === "level" || kind === "score")
-		return onStrip(s)
-			? chooseScore(state, s, Number(arg) as Score, ctx)
-			: none(state)
+		return s.name === "discover" ? chooseInDiscover(state, s, kind, arg) : none(state)
+	if (kind === "score")
+		return onStrip(s) ? chooseScore(state, s, Number(arg) as Score, ctx) : none(state)
 	// The three marks go on to the next title.
-	if (kind === "want")
-		return s.name === "quiz"
-			? none(state, [{ type: "quiz-want" }])
-			: none(state)
-	if (kind === "skip")
-		return s.name === "quiz"
-			? none(state, [{ type: "quiz-skip" }])
-			: none(state)
+	if (kind === "want") return s.name === "quiz" ? none(state, [{ type: "quiz-want" }]) : none(state)
+	if (kind === "skip") return s.name === "quiz" ? none(state, [{ type: "quiz-skip" }]) : none(state)
 	if (kind === "not-interested")
-		return s.name === "quiz"
-			? none(state, [{ type: "quiz-not-interested" }])
-			: none(state)
+		return s.name === "quiz" ? none(state, [{ type: "quiz-not-interested" }]) : none(state)
 	switch (kind) {
 		case "start": {
 			if (s.name !== "home" || !ctx.member) return none(state)
@@ -1722,12 +1544,7 @@ function choose(state: TvState, item: string, ctx: TvContext): TvTransition {
 			if (s.name !== "tonight") return none(state)
 			const { at, count } = tonightPick(s, ctx)
 			// The focus stays on the key, so the next press shows the next pick.
-			return replace(
-				state,
-				{ name: "tonight", pick: (at + 1) % count },
-				[],
-				item,
-			)
+			return replace(state, { name: "tonight", pick: (at + 1) % count }, [], item)
 		}
 		case "island":
 			return push(state, { name: "explorer", island: arg })
@@ -1738,9 +1555,7 @@ function choose(state: TvState, item: string, ctx: TvContext): TvTransition {
 			return push(state, { name: "taste", side: arg })
 		case "home-side":
 		case "watch-next":
-			return s.name === "home"
-				? chooseInGuide(state, kind, arg, ctx)
-				: none(state)
+			return s.name === "home" ? chooseInGuide(state, kind, arg, ctx) : none(state)
 		case "start-quiz":
 			return push(state, { name: "quiz" })
 		// A service's tile on home.
@@ -1781,13 +1596,10 @@ function choose(state: TvState, item: string, ctx: TvContext): TvTransition {
 				return none(state)
 			if (s.name === "title" && s.panel && s.panel !== "trailer" && kind === "fingerprint")
 				return replace(state, { name: "title", title: s.title, panel: kind })
-			if (s.name === "title")
-				return push(state, { name: "title", title: s.title, panel: kind })
+			if (s.name === "title") return push(state, { name: "title", title: s.title, panel: kind })
 			// Watch next's and Popular's Trailer: the trailer of the title on show, straight away.
 			const title = kind === "trailer" ? pickedTitle(s, ctx) : null
-			return title
-				? push(state, { name: "title", title, panel: "trailer" })
-				: none(state)
+			return title ? push(state, { name: "title", title, panel: "trailer" }) : none(state)
 		}
 		case "group":
 			return s.name === "title" && s.panel === "fingerprint"
@@ -1808,21 +1620,15 @@ function choose(state: TvState, item: string, ctx: TvContext): TvTransition {
 			return title ? none(state, [{ type: kind, title }]) : none(state)
 		}
 		case "want-to-see":
-			return s.name === "title"
-				? none(state, [{ type: kind, title: s.title }])
-				: none(state)
+			return s.name === "title" ? none(state, [{ type: kind, title: s.title }]) : none(state)
 		// Where to watch's row to all the services: the title's page, where it streams (the Watch key's way there).
 		case "where":
-			return s.name === "title"
-				? none(state, [{ type: "watch", title: s.title }])
-				: none(state)
+			return s.name === "title" ? none(state, [{ type: "watch", title: s.title }]) : none(state)
 		case "your-taste":
 			return s.name === "quiz" ? push(state, APP_SCREEN.taste) : none(state)
 		// Asking for more titles failed: ask again.
 		case "retry-titles":
-			return s.name === "quiz"
-				? none(state, [{ type: "quiz-retry" }])
-				: none(state)
+			return s.name === "quiz" ? none(state, [{ type: "quiz-retry" }]) : none(state)
 		case "sign-up":
 			return (s.name === "taste" || s.name === "quiz") && !ctx.member
 				? none(state, [{ type: "sign-up" }])
@@ -1832,11 +1638,8 @@ function choose(state: TvState, item: string, ctx: TvContext): TvTransition {
 			if (s.name !== "title") return none(state)
 			// My shows (slice 9): on a show the member is midway through it marks the Next episode and stays. The key
 			// then names the episode after it, so the next press marks that one.
-			if (ctx.nextEpisode)
-				return none(state, [{ type: "seen-episode", title: s.title }])
-			return push(state, { name: "rate", title: s.title }, [
-				{ type: "seen", title: s.title },
-			])
+			if (ctx.nextEpisode) return none(state, [{ type: "seen-episode", title: s.title }])
+			return push(state, { name: "rate", title: s.title }, [{ type: "seen", title: s.title }])
 		case "go":
 			return submitSearch(state, ctx.draft)
 		case "idea":
@@ -1882,11 +1685,7 @@ function keyboardMove(
 	const y = boxes.find((b) => b.id === "key:y")
 	const phone = q && y && Math.abs(q.top - y.top) > 10
 	const rows = (
-		phone
-			? KEY_ROWS.flatMap((row) =>
-					[row.slice(0, 5), row.slice(5)].filter(Boolean),
-				)
-			: KEY_ROWS
+		phone ? KEY_ROWS.flatMap((row) => [row.slice(0, 5), row.slice(5)].filter(Boolean)) : KEY_ROWS
 	).map((row) => [...row].map((c) => `key:${c}`))
 	// Up from the top row of keys: the ideas under the line, then the navigation along the top (or the bar's keys
 	// on a screen without it).
@@ -1899,46 +1698,29 @@ function keyboardMove(
 	if (r < 0) return null
 	const c = rows[r].indexOf(from)
 	if (dir === "left" || dir === "right")
-		return rows[r][
-			Math.max(0, Math.min(rows[r].length - 1, c + (dir === "right" ? 1 : -1)))
-		]
-	const next =
-		rows[Math.max(0, Math.min(rows.length - 1, r + (dir === "down" ? 1 : -1)))]
-	return next[
-		Math.min(
-			next.length - 1,
-			Math.floor(((c + 0.5) * next.length) / rows[r].length),
-		)
-	]
+		return rows[r][Math.max(0, Math.min(rows[r].length - 1, c + (dir === "right" ? 1 : -1)))]
+	const next = rows[Math.max(0, Math.min(rows.length - 1, r + (dir === "down" ? 1 : -1)))]
+	return next[Math.min(next.length - 1, Math.floor(((c + 0.5) * next.length) / rows[r].length))]
 }
 
-export function transition(
-	state: TvState,
-	action: TvAction,
-	ctx: TvContext,
-): TvTransition {
+export function transition(state: TvState, action: TvAction, ctx: TvContext): TvTransition {
 	if (action.type === "power") {
 		if (!action.on) return none({ ...closeMenu(state), power: "off" })
-		return state.power === "off"
-			? none({ ...state, power: "booting" })
-			: none(state)
+		return state.power === "off" ? none({ ...state, power: "booting" }) : none(state)
 	}
 	if (state.power === "off") return none(state)
 	// Turning the set on boots again, then shows home.
 	if (action.type === "boot-done")
-		return state.power === "booting"
-			? replace({ ...state, power: "on" }, HOME)
-			: none(state)
+		return state.power === "booting" ? replace({ ...state, power: "on" }, HOME) : none(state)
 	if (state.power === "booting") return none(state)
 
 	switch (action.type) {
 		case "move": {
 			const items = activeItems(state, ctx)
 			const from = focusedItem(state, ctx)
-			// The rating strip and home's guide name some moves themselves, before the rule.
+			// Search's keyboard names some moves itself, before the rule.
 			const to =
 				keyboardMove(state, from, action.dir, action.boxes) ??
-				stripMove(state, from, action.dir, items) ??
 				nextInDirection(
 					action.boxes.filter((box) => amongItems(items, box.id)),
 					from,
@@ -1955,13 +1737,7 @@ export function transition(
 			const at = items.indexOf(focusedItem(state, ctx))
 			return showPick(
 				state,
-				none(
-					focusOn(
-						state,
-						items[(at + action.by + items.length) % items.length],
-						ctx,
-					),
-				),
+				none(focusOn(state, items[(at + action.by + items.length) % items.length], ctx)),
 			)
 		}
 		case "focus":
@@ -1975,9 +1751,7 @@ export function transition(
 			)
 		case "ok": {
 			const item = focusedItem(state, ctx)
-			return state.menuOpen
-				? chooseInMenu(state, item)
-				: showPick(state, choose(state, item, ctx))
+			return state.menuOpen ? chooseInMenu(state, item) : showPick(state, choose(state, item, ctx))
 		}
 		case "choose":
 			// With the menu open, pressing anything behind it only closes it.

@@ -1,13 +1,12 @@
 // Your taste, a side's screen, Rate titles and the rating as they are drawn: the items in the markup are the
-// machine's, in its order, in both editions; the rating strip is the app's levels from low to high with the ten
-// exact scores, under the levels on the desktop and in one band on the phone; and the Expand key is there once. The phone
+// machine's, in its order, in both editions; the rating strip is the web's score strip, the ten exact scores in one
+// row from low to high, with no words over them; and the Expand key is there once. The phone
 // draws its header (the white G and Menu), pages its sides with arrows (`jump:` items), and leaves Rate titles'
 // Your taste to the menu.
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { test } from "node:test"
 import { scoreLabels } from "../../../utils/ratings.ts"
-import { RATING_LEVELS } from "../../scoring/score-model.ts"
 import { TASTE_GROUPS_NAME } from "../../taste/taste-groups-name.ts"
 
 type Drawn = { items: string[]; focus: string; html: string }
@@ -53,7 +52,6 @@ const rendered = JSON.parse(
 	quiz: Record<
 		| "asking"
 		| "onScore"
-		| "onLevel"
 		| "onSkip"
 		| "onNotInterested"
 		| "more"
@@ -65,7 +63,7 @@ const rendered = JSON.parse(
 		| "none",
 		Editions
 	>
-	rate: Record<"fresh" | "again" | "againOnIt" | "againOnLevel", Editions>
+	rate: Record<"fresh" | "again" | "againOnIt", Editions>
 	phones: ({ phone: string; scale: number } & Record<
 		"start" | "sides" | "picks" | "quiz" | "rate",
 		Phone
@@ -74,17 +72,13 @@ const rendered = JSON.parse(
 }
 
 /** The item ids in the markup, in its order. */
-const ids = (html: string) =>
-	[...html.matchAll(/data-tv-item="([^"]+)"/g)].map((match) => match[1])
+const ids = (html: string) => [...html.matchAll(/data-tv-item="([^"]+)"/g)].map((match) => match[1])
 const focused = (html: string) =>
-	[...html.matchAll(/data-tv-item="([^"]+)" aria-current="true"/g)].map(
-		(match) => match[1],
-	)
+	[...html.matchAll(/data-tv-item="([^"]+)" aria-current="true"/g)].map((match) => match[1])
 /** An item's opening tag. */
 const tag = (html: string, id: string) =>
 	new RegExp(`<button[^>]*data-tv-item="${id}"[^>]*>`).exec(html)?.[0] ?? ""
-const styleOf = (html: string, id: string) =>
-	/style="([^"]*)"/.exec(tag(html, id))?.[1] ?? ""
+const styleOf = (html: string, id: string) => /style="([^"]*)"/.exec(tag(html, id))?.[1] ?? ""
 /**
  * An item's height in canvas pixels: its own, or, for a key that fills its row (`h-full`, a phone list's keys,
  * TitleList.tsx), the row's.
@@ -93,16 +87,9 @@ const heightOf = (html: string, id: string) => {
 	const own = /(?:^|;)height:(\d+)px/.exec(styleOf(html, id))?.[1]
 	if (own) return Number(own)
 	const at = html.indexOf(`data-tv-item="${id}"`)
-	const tagOf = html.slice(
-		html.lastIndexOf("<button", at),
-		html.indexOf(">", at),
-	)
+	const tagOf = html.slice(html.lastIndexOf("<button", at), html.indexOf(">", at))
 	if (at < 0 || !/\bh-full\b/.test(tagOf)) return Number.NaN
-	const rows = [
-		...html
-			.slice(0, at)
-			.matchAll(/<div class="[^"]*" style="height:(\d+)px">/g),
-	]
+	const rows = [...html.slice(0, at).matchAll(/<div class="[^"]*" style="height:(\d+)px">/g)]
 	return Number(rows.at(-1)?.[1] ?? Number.NaN)
 }
 const count = (html: string, part: string) => html.split(part).length - 1
@@ -126,29 +113,16 @@ const BAR = ["nav:home", "bar:back", "bar:search", "bar:menu"]
 /** The phone's header on every screen. */
 /** The phone's header on every screen but home (2026-10-22): Back, the white G and Menu. */
 const HEADER = ["bar:back", "nav:home", "bar:menu"]
-const barOf = (edition: "desktop" | "phone") =>
-	edition === "phone" ? HEADER : BAR
+const barOf = (edition: "desktop" | "phone") => (edition === "phone" ? HEADER : BAR)
 /** The items a screen draws: the machine's, but the phone's quiz leaves Your taste to the menu where it asks. */
-const shownOf = (
-	items: string[],
-	edition: "desktop" | "phone",
-	quiz: boolean,
-) =>
+const shownOf = (items: string[], edition: "desktop" | "phone", quiz: boolean) =>
 	edition === "phone" && quiz && items.includes("skip")
 		? items.filter((item) => item !== "your-taste")
 		: items
 /** The item ids in the markup without the page arrows, which stand for the items they lead to. */
 const own = (html: string) => ids(html).filter((id) => !id.startsWith("jump:"))
 /** The quiz has the TV's navigation along the top, in the bar's place. */
-const NAV = [
-	"nav:home",
-	"nav:tonight",
-	"nav:discover",
-	"nav:search",
-	"nav:quiz",
-	"bar:menu",
-]
-const LEVELS = RATING_LEVELS.map((level) => `level:${level.score}`)
+const NAV = ["nav:home", "nav:tonight", "nav:discover", "nav:search", "nav:quiz", "bar:menu"]
 const SCORES = Array.from({ length: 10 }, (_, at) => `score:${at + 1}`)
 const EDITIONS = ["desktop", "phone"] as const
 const all = <K extends string>(group: Record<K, Editions>) =>
@@ -176,24 +150,16 @@ test("every screen's items in the markup are the machine's, in reading order, in
 })
 
 test("exactly the focused item is marked, and the focus starts where the machine says", () => {
-	for (const screen of [
-		...all(rendered.taste),
-		...all(rendered.quiz),
-		...all(rendered.rate),
-	])
-		assert.deepEqual(
-			focused(screen.html),
-			[screen.focus],
-			`${screen.name} ${screen.edition}`,
-		)
+	for (const screen of [...all(rendered.taste), ...all(rendered.quiz), ...all(rendered.rate)])
+		assert.deepEqual(focused(screen.html), [screen.focus], `${screen.name} ${screen.edition}`)
 	assert.equal(rendered.taste.start.desktop.focus, "start-quiz")
 	assert.equal(rendered.taste.three.desktop.focus, "side:dark-crime")
 	assert.equal(rendered.taste.picks.phone.focus, "title:show-901")
 	assert.equal(rendered.taste.side.desktop.focus, "title:movie-10")
-	// The strip starts on Good.
+	// The strip starts on 7.
 	for (const edition of EDITIONS) {
-		assert.equal(rendered.quiz.asking[edition].focus, "level:7")
-		assert.equal(rendered.rate.fresh[edition].focus, "level:7")
+		assert.equal(rendered.quiz.asking[edition].focus, "score:7")
+		assert.equal(rendered.rate.fresh[edition].focus, "score:7")
 	}
 })
 
@@ -201,15 +167,8 @@ test("Your taste before the taste is ready: the next step, the totals, and Rate 
 	const { start, started } = rendered.taste
 	for (const edition of EDITIONS) {
 		// A guest can sign up to keep what they rated.
-		assert.deepEqual(drawn(start[edition].items), [
-			"start-quiz",
-			"sign-up",
-			...barOf(edition),
-		])
-		assert.match(
-			start[edition].html,
-			/aria-label="Sign up to save your scores and taste"/,
-		)
+		assert.deepEqual(drawn(start[edition].items), ["start-quiz", "sign-up", ...barOf(edition)])
+		assert.match(start[edition].html, /aria-label="Sign up to save your scores and taste"/)
 		assert.match(start[edition].html, />5 more liked to your taste\.</)
 		assert.match(start[edition].html, />0 rated · 0 liked \(6 or higher\)\.</)
 		assert.match(start[edition].html, />Rate titles</)
@@ -244,18 +203,10 @@ test("the sides are tiles, two to five of them, under the view's name in the bar
 		for (const edition of EDITIONS) {
 			const { html, items } = screen[edition]
 			// The phone leaves the name out for a guest, whose sign-up takes a row.
-			if (edition === "desktop")
-				assert.ok(html.includes(`>${TASTE_GROUPS_NAME.title}<`))
+			if (edition === "desktop") assert.ok(html.includes(`>${TASTE_GROUPS_NAME.title}<`))
 			assert.ok(!/\bsides? of you\b/i.test(html))
-			assert.equal(
-				items.filter((item) => item.startsWith("side:")).length,
-				sides,
-			)
-			assert.deepEqual(drawn(items).slice(sides), [
-				"start-quiz",
-				"sign-up",
-				...barOf(edition),
-			])
+			assert.equal(items.filter((item) => item.startsWith("side:")).length, sides)
+			assert.deepEqual(drawn(items).slice(sides), ["start-quiz", "sign-up", ...barOf(edition)])
 			assert.match(html, />Rate titles</)
 		}
 	assert.match(three.desktop.html, />Slow-burning crime stories</)
@@ -268,14 +219,8 @@ test("the sides are tiles, two to five of them, under the view's name in the bar
 test("the picture and the phone's line follow the focused side, and stay while the focus is on the bar", () => {
 	const { three, threeSecond, threeOnBar } = rendered.taste
 	assert.equal(count(three.desktop.html, "/t/p/w1280/side-dark-crime.jpg"), 1)
-	assert.equal(
-		count(threeSecond.desktop.html, "/t/p/w1280/side-gentle-comedy.jpg"),
-		1,
-	)
-	assert.equal(
-		count(threeOnBar.desktop.html, "/t/p/w1280/side-dark-crime.jpg"),
-		1,
-	)
+	assert.equal(count(threeSecond.desktop.html, "/t/p/w1280/side-gentle-comedy.jpg"), 1)
+	assert.equal(count(threeOnBar.desktop.html, "/t/p/w1280/side-dark-crime.jpg"), 1)
 	// A tile's own picture is the small file, once per tile.
 	assert.equal(count(three.desktop.html, "/t/p/w780/side-"), 3)
 })
@@ -292,10 +237,7 @@ test("the phone shows three sides a page, with arrows to more; the desktop all o
 	// More than three: the next page is an arrow away, to the fourth side; none before the first page.
 	assert.ok(!three.phone.html.includes('data-tv-item="jump:'))
 	for (const screen of [four, five]) {
-		assert.match(
-			screen.phone.html,
-			/data-tv-item="jump:side:[^"]+" aria-label="More sides"/,
-		)
+		assert.match(screen.phone.html, /data-tv-item="jump:side:[^"]+" aria-label="More sides"/)
 		assert.ok(!screen.phone.html.includes('aria-label="Sides before"'))
 	}
 	assert.match(four.desktop.html, /grid-template-columns:repeat\(4,/)
@@ -304,10 +246,7 @@ test("the phone shows three sides a page, with arrows to more; the desktop all o
 	assert.match(five.desktop.html, /text-\[21px\]/)
 	assert.ok(!four.desktop.html.includes("text-[21px]"))
 	// Two sides keep a tile's width: they do not stretch over the picture.
-	assert.match(
-		rendered.taste.two.desktop.html,
-		/grid-template-columns:repeat\(3,/,
-	)
+	assert.match(rendered.taste.two.desktop.html, /grid-template-columns:repeat\(3,/)
 })
 
 test("a side's screen lists the titles of it the person rated, under the side's name", () => {
@@ -322,15 +261,11 @@ test("a side's screen lists the titles of it the person rated, under the side's 
 			...barOf(edition),
 		])
 		// The side's name: in the crumb on the desktop; on the phone see the test after this one.
-		if (edition === "desktop")
-			assert.match(html, />Slow-burning crime stories</)
+		if (edition === "desktop") assert.match(html, />Slow-burning crime stories</)
 		assert.match(html, />Title 10</)
 		assert.match(html, />2019 · Movie · 810 score · You gave it 10</)
 		// The shared list's posters: the small file on the phone.
-		assert.equal(
-			count(html, `/t/p/${edition === "phone" ? "w185" : "w342"}/poster-`),
-			4,
-		)
+		assert.equal(count(html, `/t/p/${edition === "phone" ? "w185" : "w342"}/poster-`), 4)
 		// No Rate titles here.
 		assert.ok(!html.includes("Rate titles"))
 		// There can be fewer than four.
@@ -341,10 +276,7 @@ test("a side's screen lists the titles of it the person rated, under the side's 
 		])
 		// A side the portrait no longer has: the bar, and words.
 		assert.deepEqual(drawn(sideGone[edition].items), barOf(edition))
-		assert.match(
-			sideGone[edition].html,
-			/>This isn&#x27;t in your taste any more\.</,
-		)
+		assert.match(sideGone[edition].html, />This isn&#x27;t in your taste any more\.</)
 	}
 	assert.equal(count(side.desktop.html, "/t/p/w1280/backdrop-10.jpg"), 1)
 	assert.equal(count(side.phone.html, "/t/p/w780/backdrop-10.jpg"), 1)
@@ -379,11 +311,7 @@ test("a ready taste and no sides yet: the flow's picks as Made for you, four of 
 			[picksWaiting, "Your picks are on their way."],
 			[picksNone, "No picks right now. Rate a few more titles."],
 		] as const) {
-			assert.deepEqual(drawn(screen[edition].items), [
-				"start-quiz",
-				"sign-up",
-				...barOf(edition),
-			])
+			assert.deepEqual(drawn(screen[edition].items), ["start-quiz", "sign-up", ...barOf(edition)])
 			assert.ok(screen[edition].html.includes(`>${words}<`))
 			assert.equal(screen[edition].focus, "start-quiz")
 		}
@@ -398,9 +326,7 @@ test("the Expand key stands in its corner on Your taste and a side, Rate titles 
 				screen.html,
 			)
 		assert.ok(
-			screen.edition === "desktop"
-				? corner
-				: !screen.html.includes("data-tv-expand-place"),
+			screen.edition === "desktop" ? corner : !screen.html.includes("data-tv-expand-place"),
 			`${screen.name} ${screen.edition}`,
 		)
 		assert.ok(screen.items.includes("expand"))
@@ -409,11 +335,7 @@ test("the Expand key stands in its corner on Your taste and a side, Rate titles 
 	// Rate titles grows into the site's /taste/quiz.
 	for (const screen of all(rendered.quiz)) {
 		assert.ok(screen.items.includes("expand"), screen.name)
-		assert.equal(
-			count(screen.html, 'data-tv-item="expand"'),
-			1,
-			`${screen.name} ${screen.edition}`,
-		)
+		assert.equal(count(screen.html, 'data-tv-item="expand"'), 1, `${screen.name} ${screen.edition}`)
 	}
 	for (const screen of all(rendered.rate)) {
 		assert.ok(!screen.html.includes("data-tv-expand-place"))
@@ -421,30 +343,19 @@ test("the Expand key stands in its corner on Your taste and a side, Rate titles 
 	}
 })
 
-test("the strip on the desktop: four levels low to high, each as wide as its scores, over the ten exact scores", () => {
+test("the strip in both editions: the ten exact scores in one row, low to high, and no words over them", () => {
 	for (const { items, html } of [
 		rendered.quiz.asking.desktop,
 		rendered.rate.fresh.desktop,
+		rendered.quiz.asking.phone,
+		rendered.rate.fresh.phone,
 	]) {
-		const strip = items.filter(
-			(item) => item.startsWith("level:") || item.startsWith("score:"),
-		)
-		assert.deepEqual(strip, [...LEVELS, ...SCORES])
-		assert.deepEqual(LEVELS, ["level:3", "level:5", "level:7", "level:9"])
-		// Each level says its name and range, read from the app's levels, and spans its scores.
-		for (const level of RATING_LEVELS) {
-			const id = `level:${level.score}`
-			assert.match(
-				tag(html, id),
-				new RegExp(`aria-label="${level.name} ${level.lo}–${level.hi}. Give ${level.score}"`),
-			)
-			assert.match(
-				styleOf(html, id),
-				new RegExp(`grid-column:span ${level.hi - level.lo + 1}`),
-			)
-			assert.ok(html.includes(`>${level.name}<`))
-			assert.ok(html.includes(`>${level.lo}–${level.hi}<`))
-		}
+		const strip = items.filter((item) => /^(level|score):/.test(item))
+		assert.deepEqual(strip, SCORES)
+		assert.equal(count(html, 'data-tv-item="score:'), 10)
+		assert.ok(!html.includes('data-tv-item="level:'))
+		for (const word of ["Bad", "Mediocre", "Good", "Excellent"])
+			assert.ok(!html.includes(`>${word}<`), word)
 		assert.match(html, /grid-template-columns:repeat\(10,/)
 		// Each exact score says its number, and the app's name for it to a screen reader.
 		for (let score = 1; score <= 10; score++)
@@ -455,36 +366,25 @@ test("the strip on the desktop: four levels low to high, each as wide as its sco
 	}
 })
 
-test("both phone rating screens render one band: each of the four words joined over its own exact scores", () => {
-	for (const { items, html } of [
-		rendered.quiz.asking.phone,
-		rendered.rate.fresh.phone,
-	]) {
-		assert.deepEqual(
-			items.filter((item) => /^(level|score):/.test(item)),
-			[...LEVELS, ...SCORES],
-		)
-		assert.equal(count(html, 'data-tv-item="score:'), 10)
-		assert.match(html, /grid-template-columns:repeat\(10,/)
-		assert.match(html, /gap-x-1 gap-y-0/)
-		for (const level of RATING_LEVELS)
-			assert.match(
-				styleOf(html, `level:${level.score}`),
-				new RegExp(`grid-column:span ${level.hi - level.lo + 1}`),
-			)
+test("resting keys are square in a dim tint of their color with that color as a bottom edge", () => {
+	for (const edition of EDITIONS) {
+		const { html } = rendered.quiz.asking[edition]
+		for (let score = 1; score <= 10; score++) {
+			assert.match(styleOf(html, `score:${score}`), /box-shadow:inset 0 -3px 0 #/)
+			assert.doesNotMatch(tag(html, `score:${score}`), /tvc-picked/)
+		}
 	}
 })
 
-test("a line says what the focus would give, on a level and on an exact score", () => {
-	const { asking, onScore, onLevel, onSkip } = rendered.quiz
-	assert.match(asking.desktop.html, />Good · OK gives it 7</)
-	assert.match(onLevel.desktop.html, />Bad · OK gives it 3</)
+test("a line says what the focus would give on a score", () => {
+	const { asking, onScore, onSkip } = rendered.quiz
+	assert.match(asking.desktop.html, />7 · Good</)
 	assert.match(onScore.desktop.html, />8 · Great</)
 	// Off the strip the line is Rate titles' question.
 	assert.match(onSkip.desktop.html, />2005 · Show\. Have you seen it\?</)
 	// The phone has no line: its keys say their words, and the header names the title asked about, with its year,
 	// and the next step under it.
-	assert.ok(!asking.phone.html.includes("Good · gives 7"))
+	assert.ok(!asking.phone.html.includes("7 · Good"))
 	assert.match(
 		onSkip.phone.html,
 		/<nav aria-label="TV"[\s\S]*?>The Office \(2005\)<\/span><span[^>]*>3 more liked to your taste</,
@@ -493,17 +393,14 @@ test("a line says what the focus would give, on a level and on an exact score", 
 	assert.equal(onScore.phone.focus, "score:8")
 })
 
-test("selected numerals stay white on their full score color, with one lighter inset edge of that color independent of focus", () => {
+test("the chosen key is the only one marked: white numeral on its full score color, the larger round key", () => {
 	for (const edition of EDITIONS) {
-		for (const drawn of [
-			rendered.rate.again[edition],
-			rendered.rate.againOnIt[edition],
-		]) {
+		for (const drawn of [rendered.rate.again[edition], rendered.rate.againOnIt[edition]]) {
 			assert.match(tag(drawn.html, "score:8"), /aria-pressed="true"/)
+			assert.match(tag(drawn.html, "score:8"), /tvc-picked/)
 			assert.match(styleOf(drawn.html, "score:8"), /color:#fff/)
 			assert.match(styleOf(drawn.html, "score:8"), /background:#25a73d/)
-			assert.match(styleOf(drawn.html, "score:8"), /inset 0 0 0 2px color-mix\(in srgb, #25a73d 45%, #fff\)/)
-			assert.match(tag(drawn.html, "level:7"), /aria-pressed="true"/)
+			assert.equal(count(drawn.html, 'aria-pressed="true"'), 1)
 		}
 	}
 })
@@ -555,7 +452,7 @@ test("a milestone lights Your taste amber and never ends rating", () => {
 	const { lit, asking } = rendered.quiz
 	for (const edition of EDITIONS) {
 		// The strip and the marks stay: rating goes on.
-		assert.ok(lit[edition].items.includes("level:7"))
+		assert.ok(lit[edition].items.includes("score:7"))
 		assert.ok(lit[edition].items.includes("skip"))
 		assert.match(lit[edition].html, /aria-live="polite">Your taste is ready</)
 		assert.ok(!asking[edition].html.includes("Your taste is ready"))
@@ -572,10 +469,7 @@ test("a milestone lights Your taste amber and never ends rating", () => {
 test("an answer just given and a save that failed: the title stays named on the phone", () => {
 	const { given, failed, onNotInterested } = rendered.quiz
 	// The answer in full under the question on the desktop; in a few words under the title on the phone.
-	assert.match(
-		given.desktop.html,
-		/>Haven&#x27;t seen it\. We won&#x27;t ask about it again\.</,
-	)
+	assert.match(given.desktop.html, />Haven&#x27;t seen it\. We won&#x27;t ask about it again\.</)
 	assert.match(given.phone.html, />The Office \(2005\)</)
 	assert.match(given.phone.html, /text-amber-300[^"]*">Haven&#x27;t seen it</)
 	for (const edition of EDITIONS) {
@@ -591,7 +485,7 @@ test("an answer just given and a save that failed: the title stays named on the 
 })
 
 test("the rating is the same strip without Haven't seen it, and marks the score the title has", () => {
-	const { fresh, again, againOnIt, againOnLevel } = rendered.rate
+	const { fresh } = rendered.rate
 	for (const edition of EDITIONS) {
 		// The phone's header has the screen's name from the TV (TvScreen.tsx), not drawn here.
 		if (edition === "desktop") assert.match(fresh[edition].html, />Seen it</)
@@ -629,9 +523,8 @@ test("on every phone of the room's table every key is 44 px or more on the phone
 				)
 			}
 		}
-	// The band's two rows are each 44 px or more on every phone.
+	// The strip's keys are 44 px or more on the narrowest phone.
 	const narrow = rendered.phones[0]
-	assert.ok(heightOf(narrow.quiz.html, "level:7") * narrow.scale >= 44)
 	assert.ok(heightOf(narrow.quiz.html, "score:7") * narrow.scale >= 44)
 })
 
@@ -645,14 +538,8 @@ test("on the phone the last row ends with the Expand key, with or without Rate t
 		for (const screen of ["picks"] as const) {
 			const foot = phoneFoot(p[screen].html)
 			assert.ok(foot, `${p.phone} ${screen}`)
-			assert.ok(
-				(foot?.height ?? 0) * p.scale >= 44,
-				`${p.phone} ${screen}: a key tall`,
-			)
-			assert.ok(
-				!p[screen].html.includes("data-tv-expand-place"),
-				`${p.phone} ${screen}`,
-			)
+			assert.ok((foot?.height ?? 0) * p.scale >= 44, `${p.phone} ${screen}: a key tall`)
+			assert.ok(!p[screen].html.includes("data-tv-expand-place"), `${p.phone} ${screen}`)
 		}
 	// A side's list has no key in that row, and the row is still there, with the Expand key.
 	const side = phoneFoot(rendered.taste.side.phone.html)
@@ -663,11 +550,7 @@ test("on the phone the last row ends with the Expand key, with or without Rate t
 test("a screen in a chunk of its own is not in the server's HTML: its bar alone is, and no h1", () => {
 	// With the Expand key where the screen has a page: a focus that came back to it is on something.
 	assert.deepEqual(ids(rendered.first.quiz), ["expand", ...NAV])
-	for (const html of [
-		rendered.first.taste,
-		rendered.first.side,
-		rendered.first.tasteWithData,
-	])
+	for (const html of [rendered.first.taste, rendered.first.side, rendered.first.tasteWithData])
 		assert.deepEqual(ids(html), ["expand", ...BAR])
 	for (const html of Object.values(rendered.first)) {
 		assert.ok(!html.includes("<template"))

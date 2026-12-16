@@ -69,40 +69,26 @@ const rendered = JSON.parse(
 }
 
 /** The item ids in the markup, in its order. */
-const ids = (html: string) =>
-	[...html.matchAll(/data-tv-item="([^"]+)"/g)].map((match) => match[1])
+const ids = (html: string) => [...html.matchAll(/data-tv-item="([^"]+)"/g)].map((match) => match[1])
 /** What an item says. */
 const label = (html: string, id: string) =>
-	new RegExp(`data-tv-item="${id}"[^>]*>(?:<span[^>]*>)?([^<]*)<`).exec(
-		html,
-	)?.[1]
+	new RegExp(`data-tv-item="${id}"[^>]*>(?:<span[^>]*>)?([^<]*)<`).exec(html)?.[1]
 /** The height and, where it is set, the width each item is drawn with, in canvas pixels. */
 const sizes = (html: string) =>
-	[...html.matchAll(/data-tv-item="([^"]+)"[^>]*style="([^"]*)"/g)].map(
-		([, id, style]) => ({
-			id,
-			height: Number(/height:([\d.]+)px/.exec(style)?.[1]),
-			width: Number(/width:([\d.]+)px/.exec(style)?.[1] ?? Number.NaN),
-		}),
-	)
+	[...html.matchAll(/data-tv-item="([^"]+)"[^>]*style="([^"]*)"/g)].map(([, id, style]) => ({
+		id,
+		height: Number(/height:([\d.]+)px/.exec(style)?.[1]),
+		width: Number(/width:([\d.]+)px/.exec(style)?.[1] ?? Number.NaN),
+	}))
 const focused = (html: string) =>
-	[...html.matchAll(/data-tv-item="([^"]+)" aria-current="true"/g)].map(
-		(match) => match[1],
-	)
+	[...html.matchAll(/data-tv-item="([^"]+)" aria-current="true"/g)].map((match) => match[1])
 const count = (html: string, part: string) => html.split(part).length - 1
 /** A screen's own items and its bar's, without the Expand key: for the lists written out here. */
 const drawn = (items: string[]) => items.filter((item) => item !== "expand")
 /** The desktop bar of a screen without the navigation: the white G (since 2026-10-22), Back, Search, Menu. */
 const BAR = ["nav:home", "bar:back", "bar:search", "bar:menu"]
 /** Watch next has the TV's navigation along the top, in the bar's place. */
-const NAV = [
-	"nav:home",
-	"nav:tonight",
-	"nav:discover",
-	"nav:search",
-	"nav:quiz",
-	"bar:menu",
-]
+const NAV = ["nav:home", "nav:tonight", "nav:discover", "nav:search", "nav:quiz", "bar:menu"]
 /** What a screen says, its tags and React's text markers left out, a "|" between its pieces. */
 const text = (html: string) =>
 	html
@@ -119,11 +105,8 @@ const HEADER = ["bar:back", "nav:home", "bar:menu"]
 /** What a key says for a screen reader, where its words are short: the phone's "Watch". */
 const ariaOf = (html: string, id: string) =>
 	new RegExp(`data-tv-item="${id}"[^>]*aria-label="([^"]*)"`).exec(html)?.[1]
-/** The rating strip: its four levels, then its ten exact scores. */
-const LINE = [
-	...["level:3", "level:5", "level:7", "level:9"],
-	...Array.from({ length: 10 }, (_, at) => `score:${at + 1}`),
-]
+/** The rating strip: its ten exact scores. */
+const LINE = Array.from({ length: 10 }, (_, at) => `score:${at + 1}`)
 /** The same items, in any order: what a phone screen draws of the machine's, where the reading order is its own test. */
 const sameSet = (a: readonly string[], b: readonly string[], what?: string) =>
 	assert.deepEqual([...a].sort(), [...b].sort(), what)
@@ -210,25 +193,14 @@ test("Tonight shows one pick at a time, says which, and wraps", () => {
 		const words = edition === "phone" ? "Watch" : "Where to watch"
 		assert.deepEqual(focused(guest[edition]), ["watch"])
 		assert.equal(label(guest[edition], "watch"), words)
-		assert.ok(
-			text(guest[edition]).includes(`|${words}|Trailer|Details|`),
-			edition,
-		)
+		assert.ok(text(guest[edition]).includes(`|${words}|Trailer|Details|`), edition)
 		assert.equal(label(guest[edition], "details"), "Details")
 		assert.equal(label(guest[edition], "another"), "Not now")
 	}
 	assert.match(guest.desktop, />Best rated right now</)
 	// Each pick of the desktop's stack is named for a screen reader; the phone's arrows say where they go.
-	for (const [i, name] of [
-		"Title 1",
-		"Title 2",
-		"Title 3",
-		"Title 4",
-	].entries())
-		assert.match(
-			guest.desktop,
-			new RegExp(`data-tv-item="pick:${i}" aria-label="${name}"`),
-		)
+	for (const [i, name] of ["Title 1", "Title 2", "Title 3", "Title 4"].entries())
+		assert.match(guest.desktop, new RegExp(`data-tv-item="pick:${i}" aria-label="${name}"`))
 	assert.match(guest.phone, /data-tv-item="prev-pick" aria-label="[^"]+"/)
 	assert.match(guest.phone, /data-tv-item="next-pick" aria-label="[^"]+"/)
 })
@@ -248,9 +220,7 @@ test("a pick's facts: the GoodWatch score, its year, kind and length, and where 
 	const { guest, member } = rendered.tonight
 	const desktop = text(guest.desktop)
 	assert.ok(
-		desktop.includes(
-			"|Title 1|2019 · Movie · 2 h 10 min|86|Excellent|GoodWatch score|Netflix|",
-		),
+		desktop.includes("|Title 1|2019 · Movie · 2 h 10 min|86|Excellent|GoodWatch score|Netflix|"),
 	)
 	// A Next episode's length is its own, not the show's usual one (130 min episodes in the fixture).
 	assert.ok(text(member.desktop).includes("|2019 · Show · 50 min|"))
@@ -291,8 +261,7 @@ test("the title screen's items in the markup are the machine's, in reading order
 		"expand",
 		...BAR,
 	])
-	const { items, phoneItems, watchItems, printItems, short, ...states } =
-		rendered.title
+	const { items, phoneItems, watchItems, printItems, short, ...states } = rendered.title
 	// The phone's overview (2026-10-22): the hub, its keys to the two sections and Expand at its top, then its four
 	// keys, then the header with Back.
 	assert.deepEqual(phoneItems, [
@@ -353,10 +322,7 @@ test("every key of the title screen is a real button, 54 canvas px tall on the d
 	])
 	assert.equal(count(known.desktop, "h-[64px]"), 5)
 	// The Fingerprint is a card as tall as its readings.
-	assert.match(
-		known.desktop,
-		/data-tv-item="fingerprint" aria-label="Fingerprint: all readings"/,
-	)
+	assert.match(known.desktop, /data-tv-item="fingerprint" aria-label="Fingerprint: all readings"/)
 	assert.equal(rendered.keySizes.desktop, 74)
 })
 
@@ -367,18 +333,10 @@ test("on every phone of the room's table every key is 44 px or more on the phone
 	)
 	for (const p of rendered.phones) {
 		for (const [screen, items] of [
-			[
-				"title",
-				rendered.title.phoneItems.filter((id) => id !== "section:overview"),
-			],
+			["title", rendered.title.phoneItems.filter((id) => id !== "section:overview")],
 			["watch", rendered.title.watchItems],
 			["print", rendered.title.printItems],
-			[
-				"tonight",
-				rendered.tonight.guest.phoneItems.filter(
-					(id) => !id.startsWith("pick:"),
-				),
-			],
+			["tonight", rendered.tonight.guest.phoneItems.filter((id) => !id.startsWith("pick:"))],
 			["rate", rendered.rate.phoneItems],
 		] as const) {
 			const drawn = sizes(p[screen])
@@ -418,12 +376,7 @@ test("on the phone nothing scrolls: the title's four keys share one row, and the
 		// The title's keys share one row: the four of them, nothing between them.
 		const keys = ids(p.title)
 		const at = keys.indexOf("watch")
-		assert.deepEqual(keys.slice(at, at + 4), [
-			"watch",
-			"trailer",
-			"want-to-see",
-			"seen",
-		])
+		assert.deepEqual(keys.slice(at, at + 4), ["watch", "trailer", "want-to-see", "seen"])
 		const row =
 			/<div class="[^"]*">((?:<button[^>]*data-tv-item="(?:watch|trailer|want-to-see|seen)"[\s\S]*?<\/button>){4})<\/div>/.exec(
 				p.title,
@@ -446,17 +399,13 @@ test("the toast stands in the bar's row, and on the phone in the header between 
 	// Menu at the right, where the screen's name is: it covers neither key.
 	for (const p of rendered.phones) {
 		const box =
-			/<div class="pointer-events-none absolute[^"]*" style="([^"]*)"><output/.exec(
-				p.toast,
-			)?.[1] ?? ""
+			/<div class="pointer-events-none absolute[^"]*" style="([^"]*)"><output/.exec(p.toast)?.[1] ??
+			""
 		const left = Number(/left:(\d+(?:\.\d+)?)px/.exec(box)?.[1] ?? 0)
 		const width = Number(/max-width:(\d+)px/.exec(box)?.[1])
 		const key = keySize54(p.scale)
 		assert.match(box, /height:66px/, `${p.phone}: the header's height`)
-		assert.ok(
-			left >= 12 + key,
-			`${p.phone}: starts at ${left}, after the G (${12 + key})`,
-		)
+		assert.ok(left >= 12 + key, `${p.phone}: starts at ${left}, after the G (${12 + key})`)
 		assert.ok(
 			left + width <= 480 - 12 - key,
 			`${p.phone}: ends at ${left + width}, before Menu (${480 - 12 - key})`,
@@ -486,8 +435,7 @@ test("the title screen names the title, its facts and its line", () => {
 	assert.ok(!known.phone.includes("Free your mind."))
 	// Where to watch says it is looking until the title's offers are there: on the phone in its own section.
 	assert.match(known.desktop, />Looking for where it streams\.</)
-	for (const p of rendered.phones)
-		assert.match(p.watch, />Looking for where it streams\.</)
+	for (const p of rendered.phones) assert.match(p.watch, />Looking for where it streams\.</)
 })
 
 test("without an offer URL the watch action honestly leads to Where to watch", () => {
@@ -498,15 +446,11 @@ test("without an offer URL the watch action honestly leads to Where to watch", (
 		rendered.title.unknown,
 	])
 		for (const edition of EDITIONS)
-			if (edition === "desktop")
-				assert.equal(label(state[edition], "watch"), "Where to watch")
+			if (edition === "desktop") assert.equal(label(state[edition], "watch"), "Where to watch")
 			// The phone's key says "Watch", and where it leads to a screen reader.
 			else {
 				assert.equal(label(state[edition], "watch"), "Watch")
-				assert.match(
-					ariaOf(state[edition], "watch") ?? "",
-					/^Watch: where it streams/,
-				)
+				assert.match(ariaOf(state[edition], "watch") ?? "", /^Watch: where it streams/)
 			}
 })
 
@@ -535,53 +479,36 @@ test("a title is drawn from what a list knew, from its key alone, and says when 
 })
 
 test("the Expand key stands in its corner on the desktop, and ends the phone's content", () => {
-	for (const html of [
-		rendered.tonight.guest.desktop,
-		rendered.title.known.desktop,
-	]) {
+	for (const html of [rendered.tonight.guest.desktop, rendered.title.known.desktop]) {
 		assert.match(
 			html,
 			/<div data-tv-expand-place="true"[^>]*><button type="button" data-tv-item="expand"[^>]*aria-label="Expand"[^>]*>.*?Expand<\/button><\/div>/,
 		)
 		assert.equal(count(html, 'data-tv-item="expand"'), 1)
 	}
-	for (const html of [
-		rendered.tonight.guest.phone,
-		rendered.title.known.phone,
-	]) {
+	for (const html of [rendered.tonight.guest.phone, rendered.title.known.phone]) {
 		assert.ok(!html.includes("data-tv-expand-place"))
 		assert.equal(count(html, 'data-tv-item="expand"'), 1)
 	}
 })
 
-// The strip itself, with its exact scores on the desktop, is tv-taste-render.test.ts's.
-test("the rating asks how the title was, on the strip's levels from low to high", () => {
+// The strip itself is tv-taste-render.test.ts's.
+test("the rating asks how the title was, on the strip's ten scores from low to high", () => {
 	const { items, phoneItems, desktop, phone, waiting } = rendered.rate
 	assert.deepEqual(items, [...LINE, ...BAR])
-	// The phone's band: the levels over their scores, then the header.
-	assert.deepEqual(phoneItems, [
-		"level:3",
-		"level:5",
-		"level:7",
-		"level:9",
-		...Array.from({ length: 10 }, (_, i) => `score:${i + 1}`),
-		...HEADER,
-	])
+	// The phone: the same row, then the header.
+	assert.deepEqual(phoneItems, [...LINE, ...HEADER])
 	assert.match(desktop, />Seen it</)
 	for (const [html, own] of [
 		[desktop, items],
 		[phone, phoneItems],
 	] as const) {
 		assert.deepEqual(ids(html), own)
-		assert.deepEqual(focused(html), ["level:9"])
+		assert.deepEqual(focused(html), ["score:9"])
 		assert.match(html, />How was The Matrix\?</)
-		for (const name of [
-			"Bad 1–4. Give 3",
-			"Mediocre 5–6. Give 5",
-			"Good 7–8. Give 7",
-			"Excellent 9–10. Give 9",
-		])
-			assert.equal(count(html, `aria-label="${name}"`), 1)
+		for (const word of ["Bad", "Mediocre", "Good", "Excellent"])
+			assert.ok(!html.includes(`>${word}<`), word)
+		assert.equal(count(html, 'aria-label="9, '), 1)
 		assert.ok(!html.includes("data-tv-expand-place"))
 	}
 	assert.match(waiting, />How was it\?</)
@@ -613,9 +540,6 @@ test("on every phone Watch next's Expand key is in a row of its own keys, not af
 // The TV's navigation button must enter the same intent prefetch path as catalog links.
 test("Full Details carries its canonical destination for hover, touch and keyboard prefetch", () => {
 	for (const html of [rendered.first.title, rendered.first.titlePhone]) {
-		assert.match(
-			html,
-			/data-tv-item="expand"[^>]*data-prefetch-href="\/movie\/[^"]+"/,
-		)
+		assert.match(html, /data-tv-item="expand"[^>]*data-prefetch-href="\/movie\/[^"]+"/)
 	}
 })

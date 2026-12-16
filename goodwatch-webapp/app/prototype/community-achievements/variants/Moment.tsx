@@ -6,7 +6,8 @@ import { useCallback, useState } from "react"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
 import { Caption } from "~/ui/eyebrow"
 import { PageTitle, SectionHeading } from "~/ui/heading"
-import { ScoreKeys } from "~/ui/my-library/scores/ScoreRow"
+import type { Score } from "~/server/scores.server"
+import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
 import { WRAP } from "~/ui/my-pages/style"
 import { CardFonts } from "~/ui/share-card/ScaledCard"
 import { Segmented } from "~/ui/selection/Segmented"
@@ -127,8 +128,9 @@ export default function Moment({ people }: { people: People }) {
 								</div>
 							</div>
 							<div className="w-full sm:w-80">
-								<ScoreKeys
-									score={scores[r.key] ?? null}
+								<ScoreStrip
+									size="compact"
+									value={(scores[r.key] ?? null) as Score | null}
 									gw={x.gw ? Math.round(x.gw / 10) : null}
 									onPick={(n) => pick(r.key, n)}
 									label={`Your score for ${x.title}`}

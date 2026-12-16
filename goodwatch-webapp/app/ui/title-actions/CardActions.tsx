@@ -38,7 +38,9 @@ export default function CardActions({
 	const a = useTitleActions(media)
 	const scoreButton = useRef<HTMLButtonElement>(null)
 	const sheetOpener = useRef<HTMLElement | null>(null)
-	if (open === "sheet") sheetOpener.current = frame.current?.querySelector<HTMLElement>("[aria-haspopup=dialog]") ?? null
+	if (open === "sheet")
+		sheetOpener.current =
+			frame.current?.querySelector<HTMLElement>("[aria-haspopup=dialog]") ?? null
 	const undo = useRef<() => void>(() => {})
 
 	const feedback = useContext(HideFeedbackContext)
@@ -79,7 +81,9 @@ export default function CardActions({
 			{!touch && (
 				<div
 					className={`absolute inset-x-2.5 z-20 hidden gap-1 rounded-lg bg-gray-900/90 p-1 transition-opacity can-hover:grid can-hover:grid-cols-3 ${ROW_AT[placement]} ${
-						open === "score" ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+						open === "score"
+							? "opacity-100"
+							: "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
 					}`}
 				>
 					<ActionButton
@@ -116,17 +120,31 @@ export default function CardActions({
 						size="sm"
 						active={a.hidden}
 						disabled={!a.canHide || a.hidePending}
-						title={a.hidden ? "Not interested. Press to bring it back." : a.canHide ? "Not interested" : SEEN_SO_NOT_HIDEABLE}
+						title={
+							a.hidden
+								? "Not interested. Press to bring it back."
+								: a.canHide
+									? "Not interested"
+									: SEEN_SO_NOT_HIDEABLE
+						}
 						onClick={() => (a.hidden ? a.unhide() : onHide(a.hide()))}
 					/>
 				</div>
 			)}
-			{open !== null && <TitleScoreDialog
-				media={media} open onClose={() => setOpen(null)}
-				opener={touch ? sheetOpener : scoreButton}
-				onRated={() => setOpen(null)}
-				footer={open === "sheet" ? <TitleActionSet media={media} scoring={false} onHide={onHide} onOpenLog={() => setOpen(null)} /> : undefined}
-			/>}
+			{open !== null && (
+				<TitleScoreDialog
+					media={media}
+					open
+					onClose={() => setOpen(null)}
+					opener={touch ? sheetOpener : scoreButton}
+					onRated={() => setOpen(null)}
+					footer={
+						open === "sheet" ? (
+							<TitleActionSet media={media} onHide={onHide} onOpenLog={() => setOpen(null)} />
+						) : undefined
+					}
+				/>
+			)}
 		</>
 	)
 }

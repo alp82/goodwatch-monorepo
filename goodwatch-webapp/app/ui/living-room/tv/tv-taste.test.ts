@@ -3,17 +3,12 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import type { Score } from "~/server/scores.server"
-import type {
-	PortraitTitle,
-	Side,
-	SidesView,
-} from "~/server/taste-portrait/view"
+import type { PortraitTitle, Side, SidesView } from "~/server/taste-portrait/view"
 import type { ScoringMedia } from "~/ui/scoring/types"
 import type { Tally } from "~/ui/rating-flow/flow"
 import type { FlowPick } from "~/ui/rating-flow/use-picks"
 import {
 	EMPTY_CONTEXT,
-	STRIP_LEVELS,
 	STRIP_SCORES,
 	type TvContext,
 	type TvEffect,
@@ -62,12 +57,7 @@ const title = (
 	...rest,
 })
 
-const side = (
-	id: string,
-	name: string,
-	here: number[],
-	rest: Partial<Side> = {},
-) =>
+const side = (id: string, name: string, here: number[], rest: Partial<Side> = {}) =>
 	({
 		id,
 		name,
@@ -134,10 +124,7 @@ describe("Your taste's three states", () => {
 		assert.equal(tasteState(null, t(4)), "start")
 		assert.equal(tasteState(view({}, "sample"), t(3)), "start")
 		assert.equal(tasteState(view({ status: "empty", sides: [] }), t(4)), "start")
-		assert.equal(
-			tasteState(view({ status: "unavailable", sides: [] }), t(2)),
-			"start",
-		)
+		assert.equal(tasteState(view({ status: "unavailable", sides: [] }), t(2)), "start")
 		// Five scores aren't a taste: five liked ones are (the rating flow's rule, ~/domain/taste-rules).
 		assert.equal(tasteState(null, t(5, 4)), "start")
 		assert.equal(tasteState(null, t(12, 2)), "start")
@@ -145,16 +132,10 @@ describe("Your taste's three states", () => {
 
 	it("picks from five liked titles on, while there are no sides", () => {
 		assert.equal(tasteState(view({ status: "empty", sides: [] }), t(5)), "picks")
-		assert.equal(
-			tasteState(view({ status: "empty", sides: [] }, "member"), t(30, 9)),
-			"picks",
-		)
+		assert.equal(tasteState(view({ status: "empty", sides: [] }, "member"), t(30, 9)), "picks")
 		// The portrait did not come, or the title snapshot is not loaded yet.
 		assert.equal(tasteState(null, t(7, 5)), "picks")
-		assert.equal(
-			tasteState(view({ status: "unavailable", sides: [] }), t(9)),
-			"picks",
-		)
+		assert.equal(tasteState(view({ status: "unavailable", sides: [] }), t(9)), "picks")
 	})
 
 	it("never shows the sample taste's sides as the person's", () => {
@@ -219,10 +200,7 @@ describe("the sides on the TV", () => {
 
 	it("a side's line is its first three attributes, or nothing", () => {
 		assert.equal(sideLine({ attributes: [] }), "")
-		assert.equal(
-			sideLine({ attributes: [{ key: "a", label: "Absurd humor" }] }),
-			"Absurd humor.",
-		)
+		assert.equal(sideLine({ attributes: [{ key: "a", label: "Absurd humor" }] }), "Absurd humor.")
 	})
 })
 
@@ -233,8 +211,7 @@ describe("what a list says of a title", () => {
 			"2019 · Movie · 86 score · You gave it 9",
 		)
 		assert.equal(
-			portraitListTitle(title(1, "movie", 603, { mine: null, match: 91 }))
-				.facts,
+			portraitListTitle(title(1, "movie", 603, { mine: null, match: 91 })).facts,
 			"2019 · Movie · 86 score · 91% match",
 		)
 		assert.equal(
@@ -314,15 +291,12 @@ describe("what Your taste and Rate titles say", () => {
 			facts: "2005 · Show",
 		})
 		const liked = { kind: "liked", done: 2, of: 5, left: 3 } as const
-		assert.deepEqual(
-			quizWords({ title: asked, tally: t(4, 2), next: liked, lit: null }),
-			{
-				kicker: "3 more liked to your taste",
-				line: "2005 · Show. Have you seen it?",
-				taste: "Your taste",
-				totals: "4 rated · 2 liked (6 or higher)",
-			},
-		)
+		assert.deepEqual(quizWords({ title: asked, tally: t(4, 2), next: liked, lit: null }), {
+			kicker: "3 more liked to your taste",
+			line: "2005 · Show. Have you seen it?",
+			taste: "Your taste",
+			totals: "4 rated · 2 liked (6 or higher)",
+		})
 		// After the taste is ready: ratings toward new picks, and Your taste lights at a milestone.
 		const rated = { kind: "rated", done: 6, of: 10, left: 4 } as const
 		const words = quizWords({
@@ -360,10 +334,7 @@ describe("what Your taste and Rate titles say", () => {
 	})
 
 	it("the phone's header names the title with its year", () => {
-		assert.equal(
-			quizHeaderName({ title: "The Office", year: "2005" }),
-			"The Office (2005)",
-		)
+		assert.equal(quizHeaderName({ title: "The Office", year: "2005" }), "The Office (2005)")
 		assert.equal(quizHeaderName({ title: "Bare", year: null }), "Bare")
 	})
 
@@ -411,23 +382,16 @@ const asked = {
 	poster: null,
 	facts: "",
 }
-const picks = [
-	"movie-603",
-	"movie-604",
-	"show-1399",
-	"movie-13",
-	"movie-14",
-].map((key) => ({ key, title: key, poster: null, backdrop: null, facts: "" }))
+const picks = ["movie-603", "movie-604", "show-1399", "movie-13", "movie-14"].map((key) => ({
+	key,
+	title: key,
+	poster: null,
+	backdrop: null,
+	facts: "",
+}))
 /** The desktop bar of a screen without the navigation: the white G (since 2026-10-22), Back, Search, Menu. */
 const BAR = ["nav:home", "bar:back", "bar:search", "bar:menu"]
-const NAV = [
-	"nav:home",
-	"nav:tonight",
-	"nav:discover",
-	"nav:search",
-	"nav:quiz",
-	"bar:menu",
-]
+const NAV = ["nav:home", "nav:tonight", "nav:discover", "nav:search", "nav:quiz", "bar:menu"]
 const ctxOf = (screen: TvScreen, shown: TvTasteScreens): TvContext => ({
 	...EMPTY_CONTEXT,
 	...tasteContext(screen, shown),
@@ -452,10 +416,11 @@ describe("the machine's context for Taste, and the items it gives", () => {
 				"expand",
 				...BAR,
 			])
-			assert.deepEqual(
-				tvItems(TASTE, { ...ctxOf(TASTE, shown), member: true }),
-				["start-quiz", "expand", ...BAR],
-			)
+			assert.deepEqual(tvItems(TASTE, { ...ctxOf(TASTE, shown), member: true }), [
+				"start-quiz",
+				"expand",
+				...BAR,
+			])
 		}
 	})
 
@@ -508,12 +473,7 @@ describe("the machine's context for Taste, and the items it gives", () => {
 		)
 		assert.equal(tasteContext(QUIZ, shown).quizLocked, true)
 		assert.equal(tasteContext(TASTE, shown).quizLocked, undefined)
-		assert.deepEqual(tvItems(QUIZ, ctxOf(QUIZ, shown)), [
-			"sign-up",
-			"your-taste",
-			"expand",
-			...NAV,
-		])
+		assert.deepEqual(tvItems(QUIZ, ctxOf(QUIZ, shown)), ["sign-up", "your-taste", "expand", ...NAV])
 	})
 
 	it("Rate titles: the strip and its two marks while there is a title to ask about, then Your taste", () => {
@@ -526,9 +486,7 @@ describe("the machine's context for Taste, and the items it gives", () => {
 			sides: [],
 			titles: ["show-2316"],
 		})
-		const levels = STRIP_LEVELS.map((score) => `level:${score}`)
 		assert.deepEqual(tvItems(QUIZ, ctxOf(QUIZ, shown)), [
-			...levels,
 			...STRIP_SCORES.map((score) => `score:${score}`),
 			"want",
 			"skip",
@@ -537,15 +495,8 @@ describe("the machine's context for Taste, and the items it gives", () => {
 			"expand",
 			...NAV,
 		])
-		const waiting = screensOf(
-			{ state: "start", tally: t(3), backdrop: null },
-			{ waiting: true },
-		)
-		assert.deepEqual(tvItems(QUIZ, ctxOf(QUIZ, waiting)), [
-			"your-taste",
-			"expand",
-			...NAV,
-		])
+		const waiting = screensOf({ state: "start", tally: t(3), backdrop: null }, { waiting: true })
+		assert.deepEqual(tvItems(QUIZ, ctxOf(QUIZ, waiting)), ["your-taste", "expand", ...NAV])
 	})
 
 	it("nothing of Taste on another screen", () => {
@@ -572,10 +523,7 @@ describe("what Taste's lists know of a title", () => {
 		const sides = screensOf({ state: "sides", sides: tvSides(view()) })
 		assert.equal(tasteKnown(sides, "movie-1"), null)
 		assert.equal(
-			tasteKnown(
-				screensOf({ state: "start", tally: t(0), backdrop: null }),
-				"movie-603",
-			),
+			tasteKnown(screensOf({ state: "start", tally: t(0), backdrop: null }), "movie-603"),
 			null,
 		)
 		assert.equal(tasteKnown(sides, "nothing"), null)
@@ -601,32 +549,23 @@ describe("Rate titles' write path", () => {
 		}
 	}
 	/** Presses an item of Rate titles as the TV does, and carries out what the machine names. */
-	function press(
-		item: string,
-		ctx: TvContext,
-		flow: ReturnType<typeof recorder>,
-	) {
+	function press(item: string, ctx: TvContext, flow: ReturnType<typeof recorder>) {
 		const state = readTvState(new URLSearchParams("tv=quiz"), ctx, 1)
 		const next = transition(state, { type: "choose", item }, ctx)
 		for (const effect of next.effects) carryOutQuiz(effect, flow.flow)
 		return next
 	}
-	const shown = screensOf(
-		{ state: "start", tally: t(0), backdrop: null },
-		{ title: asked },
-	)
+	const shown = screensOf({ state: "start", tally: t(0), backdrop: null }, { title: asked })
 
-	it("OK on each level stores the level's score: 3, 5, 7 and 9", () => {
+	it("a level of the old strip stores nothing", () => {
 		const flow = recorder()
-		for (const score of STRIP_LEVELS)
-			press(`level:${score}`, ctxOf(QUIZ, shown), flow)
-		assert.deepEqual(flow.stored, [3, 5, 7, 9])
+		for (const score of [3, 5, 7, 9]) press(`level:${score}`, ctxOf(QUIZ, shown), flow)
+		assert.deepEqual(flow.stored, [])
 	})
 
 	it("an exact score is stored as given", () => {
 		const flow = recorder()
-		for (const score of STRIP_SCORES)
-			press(`score:${score}`, ctxOf(QUIZ, shown), flow)
+		for (const score of STRIP_SCORES) press(`score:${score}`, ctxOf(QUIZ, shown), flow)
 		assert.deepEqual(flow.stored, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 	})
 
@@ -640,10 +579,7 @@ describe("Rate titles' write path", () => {
 		const flow = recorder()
 		assert.equal(press("want", ctxOf(QUIZ, shown), flow).history, "none")
 		assert.equal(press("skip", ctxOf(QUIZ, shown), flow).history, "none")
-		assert.equal(
-			press("not-interested", ctxOf(QUIZ, shown), flow).history,
-			"none",
-		)
+		assert.equal(press("not-interested", ctxOf(QUIZ, shown), flow).history, "none")
 		assert.deepEqual(flow.stored, ["want", "unseen", "not-interested"])
 	})
 
@@ -661,7 +597,7 @@ describe("Rate titles' write path", () => {
 			{ title: asked, tally: t(4) },
 		)
 		const ctx = ctxOf(QUIZ, ready)
-		for (const item of ["level:7", "score:9", "want", "skip", "not-interested"]) {
+		for (const item of ["score:7", "score:9", "want", "skip", "not-interested"]) {
 			const next = press(item, ctx, flow)
 			assert.equal(next.history, "none", item)
 			assert.equal(next.state.screen.name, "quiz", item)
@@ -672,7 +608,7 @@ describe("Rate titles' write path", () => {
 	it("without a title to ask about nothing can be pressed", () => {
 		const flow = recorder()
 		const empty = screensOf({ state: "start", tally: t(0), backdrop: null })
-		for (const item of ["level:7", "want", "skip", "not-interested"])
+		for (const item of ["score:7", "want", "skip", "not-interested"])
 			press(item, ctxOf(QUIZ, empty), flow)
 		assert.deepEqual(flow.stored, [])
 	})
@@ -685,15 +621,11 @@ describe("Rate titles' write path", () => {
 			{ type: "sign-in" },
 			{ type: "expand", href: "/taste" },
 		]
-		for (const effect of others)
-			assert.equal(carryOutQuiz(effect, flow.flow), false)
+		for (const effect of others) assert.equal(carryOutQuiz(effect, flow.flow), false)
 		assert.deepEqual(flow.stored, [])
 		assert.equal(carryOutQuiz({ type: "quiz-rate", score: 8 }, flow.flow), true)
 		assert.equal(carryOutQuiz({ type: "quiz-skip" }, flow.flow), true)
 		assert.equal(carryOutQuiz({ type: "quiz-want" }, flow.flow), true)
-		assert.equal(
-			carryOutQuiz({ type: "quiz-not-interested" }, flow.flow),
-			true,
-		)
+		assert.equal(carryOutQuiz({ type: "quiz-not-interested" }, flow.flow), true)
 	})
 })

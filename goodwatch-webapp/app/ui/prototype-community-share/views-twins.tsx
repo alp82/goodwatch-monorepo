@@ -11,7 +11,7 @@ import { DISPLAY } from "~/ui/my-pages/style"
 import { matchColor } from "~/ui/profile/match"
 import { Ring } from "~/ui/profile/taste/twins/kit"
 import { CountUp } from "~/ui/profile/taste/twins/parts"
-import { ScoreChoices } from "~/ui/scoring/ScoreChoices"
+import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
 import {
 	Avatar,
 	AvatarStack,
@@ -187,30 +187,9 @@ function SenderHead({ people }: { people: People }) {
 	)
 }
 
-/** Just the numbers: the site's ten score keys without the word row, for a list of titles to score in a row. */
+/** Just the numbers: the site's score strip, for a list of titles to score in a row. */
 function ScoreKeys({ value, onPick }: { value: Score | null; onPick: (s: Score) => void }) {
-	return (
-		<ScoreChoices
-			value={value}
-			hot={null}
-			className="max-w-md"
-			renderChoice={(c) =>
-				c.kind === "level" ? null : (
-					<button
-						key={c.id}
-						type="button"
-						aria-label={c.label}
-						aria-pressed={c.selected}
-						onClick={() => onPick(c.score)}
-						style={c.style}
-						className="flex h-9 items-center justify-center rounded-md text-sm font-bold text-white tabular-nums transition-[background-color,transform] active:scale-95"
-					>
-						{c.children}
-					</button>
-				)
-			}
-		/>
-	)
+	return <ScoreStrip value={value} size="compact" onPick={onPick} className="max-w-md" />
 }
 
 const senderScore = (t: Title) => (t.key === "dune2" || t.key === "slowHorses" ? 9 : 10)

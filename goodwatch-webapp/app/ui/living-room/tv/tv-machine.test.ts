@@ -1,14 +1,12 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { searchHref } from "../../navigation/destinations.ts"
-import { RATING_LEVELS, levelOf } from "../../scoring/score-model.ts"
 import { KEY_ITEMS } from "./tv-browse.ts"
 import {
 	DISCOVER_TABS,
 	DOOR_HREF,
 	EMPTY_CONTEXT,
 	SEARCH_IDEAS,
-	STRIP_LEVELS,
 	STRIP_SCORES,
 	STRIP_START,
 	type TvAction,
@@ -34,12 +32,7 @@ import type { TvBox } from "./tv-move.ts"
 
 const guest: TvContext = {
 	...EMPTY_CONTEXT,
-	tonight: [
-		{ title: "movie-1" },
-		{ title: "movie-2" },
-		{ title: "show-3" },
-		{ title: "movie-4" },
-	],
+	tonight: [{ title: "movie-1" }, { title: "movie-2" }, { title: "show-3" }, { title: "movie-4" }],
 	titles: ["movie-11", "show-12", "movie-13", "movie-14", "movie-15"],
 	islands: ["i1", "i2", "i3", "i4", "i5", "i6", "i7"],
 	hops: ["i2", "i4", "i5"],
@@ -64,14 +57,7 @@ const keyed: TvContext = { ...guest, services: [8, 337] }
 /** The desktop bar of a screen without the navigation: the white G (since 2026-10-22), Back, Search, Menu. */
 const BAR = ["nav:home", "bar:back", "bar:search", "bar:menu"]
 /** The TV's navigation along the top of its own screens (Watch next, Discover, Search, the quiz, a member's Start). */
-const NAV = [
-	"nav:home",
-	"nav:tonight",
-	"nav:discover",
-	"nav:search",
-	"nav:quiz",
-	"bar:menu",
-]
+const NAV = ["nav:home", "nav:tonight", "nav:discover", "nav:search", "nav:quiz", "bar:menu"]
 /** A member's Start: Watch next, the other screens, Your taste, My shows and the intro. */
 const START = [
 	"start:tonight",
@@ -83,16 +69,14 @@ const START = [
 	"start:about",
 ]
 const TABS = ["tab:moods", "tab:themes", "tab:styles"]
-/** The rating strip: its levels low to high, and the exact scores the desktop shows under them. */
-const LEVELS = ["level:3", "level:5", "level:7", "level:9"]
+/** The rating strip: the ten scores, low to high. */
 const SCORES = Array.from({ length: 10 }, (_, at) => `score:${at + 1}`)
 const desktop: TvContext = { ...guest }
 
 const at = (query: string, depth = 0, ctx: TvContext = guest) =>
 	readTvState(new URLSearchParams(query), ctx, depth)
 const url = (state: TvState) => writeTvParams(state.screen).toString()
-const items = (query: string, ctx: TvContext = guest) =>
-	tvItems(at(query, 0, ctx).screen, ctx)
+const items = (query: string, ctx: TvContext = guest) => tvItems(at(query, 0, ctx).screen, ctx)
 
 /** Runs actions from a state and returns the final transition plus the URL it ends on. */
 function run(start: TvState, ctx: TvContext, ...actions: TvAction[]) {
@@ -109,23 +93,9 @@ const choose = (query: string, item: string, ctx = guest, depth = 1) =>
 	run(at(query, depth, ctx), ctx, { type: "choose", item })
 
 describe("TV state in the URL", () => {
-	for (const group of [
-		"0.5",
-		"-0.5",
-		"nope",
-		"NaN",
-		"Infinity",
-		"-2",
-		"3",
-		"99",
-		"",
-		" ",
-		"0x1",
-	]) {
+	for (const group of ["0.5", "-0.5", "nope", "NaN", "Infinity", "-2", "3", "99", "", " ", "0x1"]) {
 		it(`defaults malformed Fingerprint group ${JSON.stringify(group)} to Summary`, () => {
-			const params = new URLSearchParams(
-				"tv=title&title=movie-1946&panel=fingerprint",
-			)
+			const params = new URLSearchParams("tv=title&title=movie-1946&panel=fingerprint")
 			params.set("group", group)
 			const linked = readTvState(params, guest)
 			assert.deepEqual(linked.screen, {
@@ -146,41 +116,25 @@ describe("TV state in the URL", () => {
 	}
 	for (const group of [-1, 0, 1, 2]) {
 		it(`roundtrips Fingerprint group ${group} and returns to the invoking action`, () => {
-			const linked = at(
-				`tv=title&title=movie-1946&panel=fingerprint&group=${group}`,
-			)
+			const linked = at(`tv=title&title=movie-1946&panel=fingerprint&group=${group}`)
 			assert.deepEqual(linked.screen, {
 				name: "title",
 				title: "movie-1946",
 				panel: "fingerprint",
 				group,
 			})
-			assert.deepEqual(
-				readTvState(writeTvParams(linked.screen), guest).screen,
-				linked.screen,
-			)
+			assert.deepEqual(readTvState(writeTvParams(linked.screen), guest).screen, linked.screen)
 			const opened = transition(
 				at("tv=title&title=movie-1946"),
 				{ type: "choose", item: "fingerprint" },
 				guest,
 			)
 			assert.equal(opened.history, "push")
-			const selected = transition(
-				opened.state,
-				{ type: "choose", item: `group:${group}` },
-				guest,
-			)
+			const selected = transition(opened.state, { type: "choose", item: `group:${group}` }, guest)
 			assert.equal(selected.history, "replace")
 			assert.deepEqual(selected.state.screen, linked.screen)
-			assert.equal(
-				transition(selected.state, { type: "back" }, guest).history,
-				"back",
-			)
-			const closed = transition(
-				linked,
-				{ type: "choose", item: "close" },
-				guest,
-			)
+			assert.equal(transition(selected.state, { type: "back" }, guest).history, "back")
+			const closed = transition(linked, { type: "choose", item: "close" }, guest)
 			assert.equal(closed.state.focus, "fingerprint")
 		})
 	}
@@ -267,10 +221,7 @@ describe("old addresses", () => {
 
 	it("the picks for a mood are Discover with that mood", () => {
 		assert.equal(url(at("tv=picks&mood=funny")), "tv=discover&mood=funny")
-		assert.equal(
-			url(at("tv=picks&mood=funny&from=new&service=Netflix")),
-			"tv=discover&mood=funny",
-		)
+		assert.equal(url(at("tv=picks&mood=funny&from=new&service=Netflix")), "tv=discover&mood=funny")
 	})
 
 	it("the picks for a mood the TV no longer offers, and for Any mood, are Discover's moods", () => {
@@ -280,10 +231,7 @@ describe("old addresses", () => {
 
 	it("the picks without a mood are Tonight", () => {
 		assert.equal(url(at("tv=picks")), "tv=tonight")
-		assert.equal(
-			url(at("tv=picks&from=wishlist&service=Netflix")),
-			"tv=tonight",
-		)
+		assert.equal(url(at("tv=picks&from=wishlist&service=Netflix")), "tv=tonight")
 	})
 
 	it("the services step and this or that are Tonight", () => {
@@ -296,14 +244,8 @@ describe("old addresses", () => {
 	})
 
 	it("a title's catalog number becomes its key", () => {
-		assert.equal(
-			url(at("tv=title&title=1000000000603")),
-			"tv=title&title=movie-603",
-		)
-		assert.equal(
-			url(at("tv=title&title=2000000001399")),
-			"tv=title&title=show-1399",
-		)
+		assert.equal(url(at("tv=title&title=1000000000603")), "tv=title&title=movie-603")
+		assert.equal(url(at("tv=title&title=2000000001399")), "tv=title&title=show-1399")
 	})
 
 	it("a title it cannot parse is home", () => {
@@ -324,18 +266,16 @@ describe("the screens and their items, in reading order", () => {
 			"bar:menu",
 		])
 		// A member's home is Start: no service tiles, the navigation instead of the bar.
-		assert.deepEqual(items("", { ...member, services: [9] }), [
-			...START,
-			...NAV,
-		])
+		assert.deepEqual(items("", { ...member, services: [9] }), [...START, ...NAV])
 	})
 
 	it("on a service: up to twelve titles in a row that pages, then Expand and the bar", () => {
 		const twenty = Array.from({ length: 20 }, (_, at) => `movie-${at + 1}`)
-		assert.deepEqual(
-			items("tv=service&service=8", { ...guest, titles: twenty }),
-			[...twenty.slice(0, 12).map((key) => `title:${key}`), "expand", ...BAR],
-		)
+		assert.deepEqual(items("tv=service&service=8", { ...guest, titles: twenty }), [
+			...twenty.slice(0, 12).map((key) => `title:${key}`),
+			"expand",
+			...BAR,
+		])
 		// Whatever service a link names has a screen, the person's own or not.
 		assert.deepEqual(items("tv=service&service=1796", keyed), [
 			"title:movie-11",
@@ -350,10 +290,7 @@ describe("the screens and their items, in reading order", () => {
 		const empty = { ...guest, titles: [] }
 		assert.deepEqual(items("tv=service&service=8", empty), ["expand", ...BAR])
 		assert.equal(focusedItem(at("tv=service&service=8"), empty), "bar:back")
-		assert.equal(
-			focusedItem(at("tv=service&service=8"), guest),
-			"title:movie-11",
-		)
+		assert.equal(focusedItem(at("tv=service&service=8"), guest), "title:movie-11")
 	})
 
 	it("home: the apps, and My shows for a member; no Back, no Expand", () => {
@@ -407,8 +344,8 @@ describe("the screens and their items, in reading order", () => {
 		const twelve = Array.from({ length: 12 }, (_, at) => ({
 			title: `movie-${at + 1}`,
 		}))
-		const picks = items("tv=tonight", { ...guest, tonight: twelve }).filter(
-			(id) => id.startsWith("pick:"),
+		const picks = items("tv=tonight", { ...guest, tonight: twelve }).filter((id) =>
+			id.startsWith("pick:"),
 		)
 		assert.equal(picks.length, 10)
 		assert.equal(picks.at(-1), "pick:9")
@@ -441,10 +378,7 @@ describe("the screens and their items, in reading order", () => {
 			...NAV.slice(2),
 		])
 		// It starts on the poster the address names.
-		assert.equal(
-			focusedItem(at("tv=popular&pick=3", 0, popular), popular),
-			"pick:3",
-		)
+		assert.equal(focusedItem(at("tv=popular&pick=3", 0, popular), popular), "pick:3")
 		// Without Popular titles the wall is empty.
 		assert.deepEqual(items("tv=popular", member), ["expand", ...NAV])
 		// A guest has no Popular screen: the address reads as home.
@@ -558,10 +492,11 @@ describe("the screens and their items, in reading order", () => {
 			...BAR,
 		])
 		// A member without a taste yet has no Sign up.
-		assert.deepEqual(
-			items("tv=taste", { ...member, taste: false, titles: [] }),
-			["start-quiz", "expand", ...BAR],
-		)
+		assert.deepEqual(items("tv=taste", { ...member, taste: false, titles: [] }), [
+			"start-quiz",
+			"expand",
+			...BAR,
+		])
 	})
 
 	it("Your taste with a taste: each side, then Rate titles", () => {
@@ -586,9 +521,9 @@ describe("the screens and their items, in reading order", () => {
 		])
 	})
 
-	it("Rate titles: the strip's four levels from low to high, its three marks, Your taste, then Expand", () => {
+	it("Rate titles: the strip's ten scores from low to high, its three marks, Your taste, then Expand", () => {
 		assert.deepEqual(items("tv=quiz"), [
-			...LEVELS, ...SCORES,
+			...SCORES,
 			"want",
 			"skip",
 			"not-interested",
@@ -598,9 +533,9 @@ describe("the screens and their items, in reading order", () => {
 		])
 	})
 
-	it("Rate titles on the desktop: the ten exact scores under the levels", () => {
+	it("Rate titles on the desktop: the same ten scores, and no level of the old strip", () => {
 		assert.deepEqual(items("tv=quiz", desktop), [
-			...LEVELS, ...SCORES,
+			...SCORES,
 			"want",
 			"skip",
 			"not-interested",
@@ -608,19 +543,13 @@ describe("the screens and their items, in reading order", () => {
 			"expand",
 			...NAV,
 		])
-		// The phone's band has the same order: the four levels over their scores.
-		assert.deepEqual(
-			items("tv=quiz", { ...desktop, phone: true }).slice(0, 14),
-			[...LEVELS, ...SCORES],
-		)
+		// The phone's row has the same order.
+		assert.deepEqual(items("tv=quiz", { ...desktop, phone: true }).slice(0, 10), [...SCORES])
+		assert.ok(!items("tv=quiz", desktop).some((item) => item.startsWith("level:")))
 	})
 
 	it("the quiz without a title to ask about: Your taste, Expand and the navigation", () => {
-		assert.deepEqual(items("tv=quiz", { ...desktop, titles: [] }), [
-			"your-taste",
-			"expand",
-			...NAV,
-		])
+		assert.deepEqual(items("tv=quiz", { ...desktop, titles: [] }), ["your-taste", "expand", ...NAV])
 	})
 
 	it("My shows: up to three Next episodes and up to three shows to start", () => {
@@ -671,13 +600,10 @@ describe("the screens and their items, in reading order", () => {
 	})
 
 	it("the rating: the same strip without Haven't seen it, no Expand", () => {
-		assert.deepEqual(items("tv=rate&title=movie-1"), [...LEVELS, ...SCORES, ...BAR])
-		assert.deepEqual(items("tv=rate&title=movie-1", desktop), [...LEVELS, ...SCORES, ...BAR])
+		assert.deepEqual(items("tv=rate&title=movie-1"), [...SCORES, ...BAR])
+		assert.deepEqual(items("tv=rate&title=movie-1", desktop), [...SCORES, ...BAR])
 		// Its title is in the address: the strip is there whatever list the page holds.
-		assert.deepEqual(items("tv=rate&title=movie-1", { ...guest, titles: [] }), [
-			...LEVELS, ...SCORES,
-			...BAR,
-		])
+		assert.deepEqual(items("tv=rate&title=movie-1", { ...guest, titles: [] }), [...SCORES, ...BAR])
 	})
 
 	it("search without a query: the ideas, and what is typed from its first character on; no Search, no Expand", () => {
@@ -744,9 +670,7 @@ describe("the screens and their items, in reading order", () => {
 			"menu:about",
 		])
 		// Popular is a member's, whatever a guest's context holds.
-		assert.ok(
-			!menuItems({ ...guest, popular: ["movie-41"] }).includes("menu:popular"),
-		)
+		assert.ok(!menuItems({ ...guest, popular: ["movie-41"] }).includes("menu:popular"))
 	})
 })
 
@@ -848,18 +772,12 @@ describe("history: what pushes", () => {
 			assert.equal(t.history, "push", q)
 			assert.equal(t.url, "tv=title&title=show-12")
 		}
-		assert.equal(
-			choose("tv=shows", "title:show-31", member).url,
-			"tv=title&title=show-31",
-		)
+		assert.equal(choose("tv=shows", "title:show-31", member).url, "tv=title&title=show-31")
 	})
 
 	it("Tonight's Details, for the pick on show", () => {
 		assert.equal(choose("tv=tonight", "details").url, "tv=title&title=movie-1")
-		assert.equal(
-			choose("tv=tonight&pick=2", "details").url,
-			"tv=title&title=show-3",
-		)
+		assert.equal(choose("tv=tonight&pick=2", "details").url, "tv=title&title=show-3")
 	})
 
 	it("the quiz", () => {
@@ -907,12 +825,7 @@ describe("history: what pushes", () => {
 	})
 
 	it("a new screen starts with its own focus", () => {
-		const t = run(
-			at("focus=app%3Adiscover"),
-			guest,
-			{ type: "ok" },
-			{ type: "ok" },
-		)
+		const t = run(at("focus=app%3Adiscover"), guest, { type: "ok" }, { type: "ok" })
 		assert.equal(t.url, "tv=discover&mood=funny")
 		assert.equal(t.state.focus, null)
 		assert.equal(focusedItem(t.state, guest), "title:movie-11")
@@ -926,22 +839,13 @@ describe("history: what replaces", () => {
 		assert.equal(second.url, "tv=tonight&pick=1")
 		assert.equal(second.state.depth, 1)
 		assert.equal(focusedItem(second.state, guest), "another")
-		const t = run(
-			second.state,
-			guest,
-			{ type: "ok" },
-			{ type: "ok" },
-			{ type: "ok" },
-		)
+		const t = run(second.state, guest, { type: "ok" }, { type: "ok" }, { type: "ok" })
 		assert.equal(t.history, "replace")
 		assert.equal(t.url, "tv=tonight")
 	})
 
 	it("Another one counts a pick past the end from the pick it shows", () => {
-		assert.equal(
-			choose("tv=tonight&pick=5", "another").url,
-			"tv=tonight&pick=2",
-		)
+		assert.equal(choose("tv=tonight&pick=5", "another").url, "tv=tonight&pick=2")
 	})
 
 	it("Sail to an island", () => {
@@ -983,10 +887,7 @@ describe("history: what replaces", () => {
 
 describe("history: what goes back", () => {
 	it("Back with history from this visit", () => {
-		for (const action of [
-			{ type: "back" },
-			{ type: "choose", item: "bar:back" },
-		] as const) {
+		for (const action of [{ type: "back" }, { type: "choose", item: "bar:back" }] as const) {
 			const t = run(at("tv=about", 1), guest, action)
 			assert.equal(t.history, "back")
 			assert.equal(t.url, "tv=about")
@@ -998,19 +899,19 @@ describe("history: what goes back", () => {
 	})
 
 	it("a score on Rate titles stays, with the effect that stores it", () => {
-		const t = choose("tv=quiz", "level:7")
+		const t = choose("tv=quiz", "score:7")
 		assert.equal(t.history, "none")
 		assert.equal(t.url, "tv=quiz")
-		assert.equal(focusedItem(t.state, guest), "level:7")
+		assert.equal(focusedItem(t.state, guest), "score:7")
 		assert.deepEqual(t.effects, [{ type: "quiz-rate", score: 7 }])
 	})
 
-	it("a rating level, with the effect that stores it", () => {
+	it("a rating score, with the effect that stores it", () => {
 		for (const [item, score] of [
-			["level:9", 9],
-			["level:7", 7],
-			["level:5", 5],
-			["level:3", 3],
+			["score:9", 9],
+			["score:7", 7],
+			["score:5", 5],
+			["score:3", 3],
 		] as const) {
 			const t = choose("tv=rate&title=movie-1", item)
 			assert.equal(t.history, "back")
@@ -1044,7 +945,7 @@ describe("history: a deep link has nothing to go back to", () => {
 	})
 
 	it("Rate titles from a deep link stays on Rate titles after a score; Your taste opens on top of it", () => {
-		const scored = choose("tv=quiz", "level:9", guest, 0)
+		const scored = choose("tv=quiz", "score:9", guest, 0)
 		assert.equal(scored.history, "none")
 		assert.equal(scored.url, "tv=quiz")
 		assert.deepEqual(scored.effects, [{ type: "quiz-rate", score: 9 }])
@@ -1053,8 +954,8 @@ describe("history: a deep link has nothing to go back to", () => {
 		assert.equal(t.url, "tv=taste")
 	})
 
-	it("a rating level shows the title", () => {
-		const t = choose("tv=rate&title=movie-1", "level:5", guest, 0)
+	it("a rating score shows the title", () => {
+		const t = choose("tv=rate&title=movie-1", "score:5", guest, 0)
 		assert.equal(t.history, "replace")
 		assert.equal(t.url, "tv=title&title=movie-1")
 		assert.deepEqual(t.effects, [{ type: "rate", title: "movie-1", score: 5 }])
@@ -1114,10 +1015,7 @@ describe("history: what changes nothing", () => {
 	})
 
 	it("power", () => {
-		assert.equal(
-			run(at("tv=tonight"), guest, { type: "power", on: false }).history,
-			"none",
-		)
+		assert.equal(run(at("tv=tonight"), guest, { type: "power", on: false }).history, "none")
 	})
 
 	it("an action that only has an effect: Watch, Want to See, a score on Rate titles", () => {
@@ -1127,7 +1025,7 @@ describe("history: what changes nothing", () => {
 		const want = choose("tv=title&title=movie-1", "want-to-see")
 		assert.equal(want.history, "none")
 		assert.deepEqual(want.effects, [{ type: "want-to-see", title: "movie-1" }])
-		const answer = choose("tv=quiz", "level:3")
+		const answer = choose("tv=quiz", "score:3")
 		assert.equal(answer.history, "none")
 		assert.deepEqual(answer.effects, [{ type: "quiz-rate", score: 3 }])
 	})
@@ -1169,19 +1067,11 @@ describe("the Expand key's destinations", () => {
 		assert.equal(label("tv=popular", member), "Explore all titles")
 		assert.equal(label("tv=service&service=8"), "Explore all titles")
 		assert.equal(label("tv=taste"), "Full taste profile")
-		assert.equal(
-			label("tv=taste&side=dark-crime", member),
-			"Full taste profile",
-		)
+		assert.equal(label("tv=taste&side=dark-crime", member), "Full taste profile")
 		assert.equal(label("tv=quiz"), "Full page")
 		assert.equal(label("tv=explorer&island=i3"), "Full Explorer")
 		assert.equal(label("tv=shows", member), "All my shows")
-		for (const query of [
-			"",
-			"tv=about",
-			"tv=search",
-			"tv=rate&title=movie-603",
-		])
+		for (const query of ["", "tv=about", "tv=search", "tv=rate&title=movie-603"])
 			assert.equal(label(query), null, query)
 	})
 
@@ -1194,12 +1084,7 @@ describe("the Expand key's destinations", () => {
 	})
 
 	it("a screen without a page has no name for one", () => {
-		for (const query of [
-			"",
-			"tv=about",
-			"tv=search",
-			"tv=rate&title=movie-603",
-		])
+		for (const query of ["", "tv=about", "tv=search", "tv=rate&title=movie-603"])
 			assert.equal(name(query), null, query)
 	})
 
@@ -1247,16 +1132,11 @@ describe("the Expand key's destinations", () => {
 		assert.equal(dest("tv=service&service=337"), "/discover?services=337")
 		const t = choose("tv=service&service=337", "expand", keyed)
 		assert.equal(t.history, "none")
-		assert.deepEqual(t.effects, [
-			{ type: "expand", href: "/discover?services=337" },
-		])
+		assert.deepEqual(t.effects, [{ type: "expand", href: "/discover?services=337" }])
 	})
 
 	it("Discover never carries a streaming service", () => {
-		assert.equal(
-			dest("tv=discover&mood=funny&service=Netflix"),
-			"/discover?moods=funny",
-		)
+		assert.equal(dest("tv=discover&mood=funny&service=Netflix"), "/discover?moods=funny")
 	})
 
 	it("Explorer, the map: the grouping travels", () => {
@@ -1264,18 +1144,12 @@ describe("the Expand key's destinations", () => {
 	})
 
 	it("Explorer, an island: the island travels", () => {
-		assert.equal(
-			dest("tv=explorer&island=i3"),
-			"/map?grouping=mood&island=i3",
-		)
+		assert.equal(dest("tv=explorer&island=i3"), "/map?grouping=mood&island=i3")
 	})
 
 	it("Taste: Taste; a side: Taste on that side", () => {
 		assert.equal(dest("tv=taste"), "/taste")
-		assert.equal(
-			dest("tv=taste&side=dark-crime", member),
-			"/taste?side=dark-crime",
-		)
+		assert.equal(dest("tv=taste&side=dark-crime", member), "/taste?side=dark-crime")
 	})
 
 	it("My shows: My shows", () => {
@@ -1284,10 +1158,7 @@ describe("the Expand key's destinations", () => {
 
 	it("a title: its page", () => {
 		const named = { ...guest, titleName: "Knives Out" }
-		assert.equal(
-			dest("tv=title&title=movie-546554", named),
-			"/movie/546554-knives-out",
-		)
+		assert.equal(dest("tv=title&title=movie-546554", named), "/movie/546554-knives-out")
 		assert.equal(
 			dest("tv=title&title=show-107113", {
 				...guest,
@@ -1304,10 +1175,7 @@ describe("the Expand key's destinations", () => {
 	it("search results: the search for that query, as the site's own search goes there", () => {
 		assert.equal(dest("tv=search&q=heist"), "/discover?q=heist")
 		for (const q of ["heist", "cozy mystery", "feel-good & more"])
-			assert.equal(
-				destinationHref({ name: "search", query: q }, guest),
-				searchHref(q),
-			)
+			assert.equal(destinationHref({ name: "search", query: q }, guest), searchHref(q))
 	})
 
 	it("the quiz: the site's taste quiz, which goes on where the TV's left off", () => {
@@ -1331,9 +1199,7 @@ describe("the Expand key's destinations", () => {
 		assert.equal(t.history, "none")
 		assert.equal(t.url, "tv=discover&mood=funny")
 		assert.equal(t.state.focus, "expand")
-		assert.deepEqual(t.effects, [
-			{ type: "expand", href: "/discover?moods=funny" },
-		])
+		assert.deepEqual(t.effects, [{ type: "expand", href: "/discover?moods=funny" }])
 	})
 
 	it("knows the member pages' addresses, which the server's Tonight's pick links to too", () => {
@@ -1349,7 +1215,7 @@ describe("the title screen and the rating", () => {
 	it("Seen it asks how it was, and the rating returns to the title", () => {
 		const rate = choose("tv=title&title=show-3", "seen", member)
 		assert.equal(rate.state.depth, 2)
-		assert.equal(focusedItem(rate.state, member), "level:7")
+		assert.equal(focusedItem(rate.state, member), "score:7")
 		const t = run(rate.state, member, { type: "ok" })
 		assert.equal(t.history, "back")
 		assert.deepEqual(t.effects, [{ type: "rate", title: "show-3", score: 7 }])
@@ -1374,10 +1240,7 @@ describe("the title screen and the rating", () => {
 
 	it("Watch opens the title's page on GoodWatch at its streaming block", () => {
 		const named = { ...guest, titleName: "Knives Out" }
-		assert.equal(
-			watchHref("movie-546554", named),
-			"/movie/546554-knives-out#streaming",
-		)
+		assert.equal(watchHref("movie-546554", named), "/movie/546554-knives-out#streaming")
 		assert.equal(
 			watchHref("movie-546554", named),
 			`${destinationHref({ name: "title", title: "movie-546554" }, named)}#streaming`,
@@ -1397,9 +1260,7 @@ describe("the title screen and the rating", () => {
 		assert.equal(focusedItem(t.state, midway), "seen")
 		const again = run(t.state, midway, { type: "ok" })
 		assert.equal(again.history, "none")
-		assert.deepEqual(again.effects, [
-			{ type: "seen-episode", title: "show-21" },
-		])
+		assert.deepEqual(again.effects, [{ type: "seen-episode", title: "show-21" }])
 	})
 
 	it("Seen it asks how it was once the show has no Next episode to mark", () => {
@@ -1423,14 +1284,12 @@ describe("the title screen and the rating", () => {
 			assert.deepEqual(t.effects, [{ type: item, title: "show-21" }])
 		}
 		// The rating of another title is not this show's episode.
-		const rate = choose("tv=rate&title=show-21", "level:7", midway)
-		assert.deepEqual(rate.effects, [
-			{ type: "rate", title: "show-21", score: 7 },
-		])
+		const rate = choose("tv=rate&title=show-21", "score:7", midway)
+		assert.deepEqual(rate.effects, [{ type: "rate", title: "show-21", score: 7 }])
 	})
 
 	it("ignores an action of another screen", () => {
-		for (const item of ["watch", "seen", "level:9", "details", "go"]) {
+		for (const item of ["watch", "seen", "score:9", "details", "go"]) {
 			const start = at("tv=about", 1)
 			const t = run(start, guest, { type: "choose", item })
 			assert.equal(t.history, "none", item)
@@ -1441,58 +1300,35 @@ describe("the title screen and the rating", () => {
 })
 
 describe("the rating strip", () => {
-	// The strip as the desktop lays it out: each level as wide as its scores, the ten scores under them, and on Rate
-	// titles its two marks, Haven't seen it and Not interested, under those. The bar is above, at the right.
+	// The strip as the desktop lays it out: the ten scores in one row, and on Rate titles its two marks, Haven't seen
+	// it and Not interested, under them. The bar is above, at the right.
 	const cell = 100
-	const span = [
-		["level:3", 0, 4],
-		["level:5", 4, 2],
-		["level:7", 6, 2],
-		["level:9", 8, 2],
-	] as const
 	const boxes: TvBox[] = [
-		...span.map(([id, from, width]) => ({
-			id,
-			left: from * cell,
-			top: 300,
-			width: width * cell - 8,
-			height: 92,
-		})),
 		...SCORES.map((id, at) => ({
 			id,
 			left: at * cell,
-			top: 400,
+			top: 300,
 			width: cell - 8,
 			height: 64,
 		})),
-		{ id: "skip", left: 0, top: 492, width: 280, height: 64 },
-		{ id: "not-interested", left: 296, top: 492, width: 260, height: 64 },
+		{ id: "skip", left: 0, top: 392, width: 280, height: 64 },
+		{ id: "not-interested", left: 296, top: 392, width: 260, height: 64 },
 		{ id: "bar:back", left: 560, top: 20, width: 130, height: 64 },
 		{ id: "bar:search", left: 700, top: 20, width: 150, height: 64 },
 		{ id: "bar:menu", left: 860, top: 20, width: 132, height: 64 },
 	]
-	const move = (
-		query: string,
-		from: string,
-		dir: TvAction & { type: "move" },
-	) =>
+	const move = (query: string, from: string, dir: TvAction & { type: "move" }) =>
 		focusedItem(
-			run(at(query, 1, desktop), desktop, { type: "focus", item: from }, dir)
-				.state,
+			run(at(query, 1, desktop), desktop, { type: "focus", item: from }, dir).state,
 			desktop,
 		)
-	const go = (dir: "up" | "down" | "left" | "right") =>
-		({ type: "move", dir, boxes }) as const
+	const go = (dir: "up" | "down" | "left" | "right") => ({ type: "move", dir, boxes }) as const
 
-	it("reads its levels and their scores from the app's rating levels", () => {
-		assert.deepEqual(
-			STRIP_LEVELS,
-			RATING_LEVELS.map((level) => level.score),
-		)
-		assert.deepEqual(STRIP_LEVELS, [3, 5, 7, 9])
+	it("is the ten scores, and starts on 7", () => {
 		assert.deepEqual(STRIP_SCORES, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-		assert.equal(STRIP_START, "level:7")
-		assert.equal(RATING_LEVELS[levelOf(7)].name, "Good")
+		assert.equal(STRIP_START, "score:7")
+		assert.equal(focusedItem(at("tv=quiz", 1, desktop), desktop), "score:7")
+		assert.equal(focusedItem(at("tv=rate&title=movie-1", 1, desktop), desktop), "score:7")
 	})
 
 	it("the two marks sit side by side under the scores", () => {
@@ -1501,29 +1337,21 @@ describe("the rating strip", () => {
 		assert.equal(move("tv=quiz", "score:2", go("down")), "skip")
 	})
 
-	it("OK on a level gives the level's score: 3, 5, 7 and 9", () => {
-		for (const score of [3, 5, 7, 9] as const) {
-			assert.deepEqual(choose("tv=quiz", `level:${score}`).effects, [
-				{ type: "quiz-rate", score },
-			])
-			assert.deepEqual(
-				choose("tv=rate&title=movie-1", `level:${score}`).effects,
-				[{ type: "rate", title: "movie-1", score }],
-			)
-		}
-	})
-
-	it("an exact score is given as it is, in the quiz and for a title", () => {
+	it("OK on a score gives that score, in the quiz and for a title", () => {
 		for (const score of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const) {
 			assert.deepEqual(choose("tv=quiz", `score:${score}`, desktop).effects, [
 				{ type: "quiz-rate", score },
 			])
 			const rated = choose("tv=rate&title=movie-1", `score:${score}`, desktop)
 			assert.equal(rated.history, "back")
-			assert.deepEqual(rated.effects, [
-				{ type: "rate", title: "movie-1", score },
-			])
+			assert.deepEqual(rated.effects, [{ type: "rate", title: "movie-1", score }])
 		}
+	})
+
+	it("a level of the old strip is no key: it gives nothing", () => {
+		const start = at("tv=quiz", 1, desktop)
+		const t = run(start, desktop, { type: "choose", item: "level:7" })
+		assert.deepEqual(t.effects, [])
 	})
 
 	it("every exact score can be selected on the phone in quiz and title rating", () => {
@@ -1531,47 +1359,10 @@ describe("the rating strip", () => {
 			assert.deepEqual(choose("tv=quiz", `score:${score}`, guest).effects, [
 				{ type: "quiz-rate", score },
 			])
-			assert.deepEqual(
-				choose("tv=rate&title=movie-1", `score:${score}`, guest).effects,
-				[{ type: "rate", title: "movie-1", score }],
-			)
+			assert.deepEqual(choose("tv=rate&title=movie-1", `score:${score}`, guest).effects, [
+				{ type: "rate", title: "movie-1", score },
+			])
 		}
-	})
-
-	it("Left and Right move along the levels, and stop at the ends", () => {
-		assert.equal(move("tv=quiz", "level:7", go("right")), "level:9")
-		assert.equal(move("tv=quiz", "level:9", go("right")), "level:9")
-		assert.equal(move("tv=quiz", "level:7", go("left")), "level:5")
-		assert.equal(move("tv=quiz", "level:5", go("left")), "level:3")
-		assert.equal(move("tv=quiz", "level:3", go("left")), "level:3")
-	})
-
-	it("Down from a level lands on the lowest exact score under it", () => {
-		for (const [level, score] of [
-			["level:3", "score:1"],
-			["level:5", "score:5"],
-			["level:7", "score:7"],
-			["level:9", "score:9"],
-		])
-			for (const query of ["tv=quiz", "tv=rate&title=movie-1"])
-				assert.equal(move(query, level, go("down")), score, level)
-	})
-
-	it("Up from an exact score lands on the level over it", () => {
-		const over = [3, 3, 3, 3, 5, 5, 7, 7, 9, 9]
-		for (const query of ["tv=quiz", "tv=rate&title=movie-1"])
-			SCORES.forEach((score, at) =>
-				assert.equal(move(query, score, go("up")), `level:${over[at]}`, score),
-			)
-	})
-
-	it("these two moves need no boxes: the machine names them before the direction rule", () => {
-		const blind = { type: "move", dir: "down", boxes: [] } as const
-		assert.equal(move("tv=quiz", "level:3", blind), "score:1")
-		assert.equal(
-			move("tv=quiz", "score:10", { ...blind, dir: "up" }),
-			"level:9",
-		)
 	})
 
 	it("Left and Right move along all ten scores", () => {
@@ -1594,20 +1385,10 @@ describe("the rating strip", () => {
 		)
 	})
 
-	it("Up from a level reaches the bar, and Down from the bar comes back to the levels", () => {
-		assert.equal(move("tv=quiz", "level:9", go("up")), "bar:menu")
-		assert.equal(move("tv=quiz", "bar:menu", go("down")), "level:9")
-	})
-
-	it("on the phone Down from a level reaches its exact scores", () => {
-		const phone = boxes
-		const t = run(
-			at("tv=quiz", 1),
-			guest,
-			{ type: "focus", item: "level:5" },
-			{ type: "move", dir: "down", boxes: phone },
-		)
-		assert.equal(focusedItem(t.state, guest), "score:5")
+	it("Up from the scores reaches the bar, and Down from the bar comes back to the score under it", () => {
+		assert.equal(move("tv=quiz", "score:9", go("up")), "bar:menu")
+		assert.equal(move("tv=quiz", "score:10", go("up")), "bar:menu")
+		assert.equal(move("tv=quiz", "bar:menu", go("down")), "score:10")
 	})
 
 	it("leaves the menu's own moves alone while the menu is open", () => {
@@ -1635,10 +1416,10 @@ describe("the rating strip", () => {
 		assert.deepEqual(t.effects, [{ type: "quiz-rate", score: 8 }])
 	})
 
-	it("the wheel steps through the levels, the scores and Haven't seen it in reading order", () => {
+	it("the wheel steps through the scores and Haven't seen it in reading order", () => {
 		const all = tvItems({ name: "quiz" }, desktop)
 		let state = at("tv=quiz", 1, desktop)
-		const from = all.indexOf("level:7")
+		const from = all.indexOf("score:7")
 		const seen = all.map(() => {
 			state = transition(state, { type: "step", by: 1 }, desktop).state
 			return focusedItem(state, desktop)
@@ -1650,19 +1431,12 @@ describe("the rating strip", () => {
 describe("Rate titles", () => {
 	it("a guest at the rating limit gets sign-up and Your taste in place of the strip; a member never", () => {
 		const locked = { ...guest, quizLocked: true }
-		assert.deepEqual(tvItems({ name: "quiz" }, locked).slice(0, 2), [
-			"sign-up",
-			"your-taste",
-		])
-		assert.ok(!tvItems({ name: "quiz" }, locked).includes("level:7"))
+		assert.deepEqual(tvItems({ name: "quiz" }, locked).slice(0, 2), ["sign-up", "your-taste"])
+		assert.ok(!tvItems({ name: "quiz" }, locked).includes("score:7"))
 		const up = choose("tv=quiz", "sign-up", locked)
 		assert.equal(up.history, "none")
 		assert.deepEqual(up.effects, [{ type: "sign-up" }])
-		assert.ok(
-			tvItems({ name: "quiz" }, { ...member, quizLocked: true }).includes(
-				"level:7",
-			),
-		)
+		assert.ok(tvItems({ name: "quiz" }, { ...member, quizLocked: true }).includes("score:7"))
 	})
 
 	it("Haven't seen it and Not interested go on to the next title and never end rating", () => {
@@ -1677,7 +1451,7 @@ describe("Rate titles", () => {
 	})
 
 	it("keeps the focus where it was after a score, so the next title takes the same press", () => {
-		for (const item of ["level:3", "level:9", "score:8", "score:1"]) {
+		for (const item of ["score:3", "score:9", "score:8", "score:1"]) {
 			const t = run(
 				at("tv=quiz", 2, desktop),
 				desktop,
@@ -1687,14 +1461,12 @@ describe("Rate titles", () => {
 			)
 			assert.equal(focusedItem(t.state, desktop), item)
 			assert.equal(t.history, "none")
-			assert.deepEqual(t.effects, [
-				{ type: "quiz-rate", score: Number(item.split(":")[1]) },
-			])
+			assert.deepEqual(t.effects, [{ type: "quiz-rate", score: Number(item.split(":")[1]) }])
 		}
 	})
 
 	it("a milestone never stops rating: every answer stays, whichever key gave it", () => {
-		for (const item of ["level:5", "score:10", "skip", "not-interested"]) {
+		for (const item of ["score:5", "score:10", "skip", "not-interested"]) {
 			const t = choose("tv=quiz", item, desktop)
 			assert.equal(t.history, "none", item)
 			assert.equal(t.url, "tv=quiz", item)
@@ -1710,7 +1482,7 @@ describe("Rate titles", () => {
 	})
 
 	it("a member rates on too", () => {
-		const t = choose("tv=quiz", "level:9", member)
+		const t = choose("tv=quiz", "score:9", member)
 		assert.equal(t.history, "none")
 	})
 
@@ -1741,10 +1513,7 @@ describe("Watch next and Popular show the pick with the focus", () => {
 			assert.equal(t.state.depth, 1)
 			assert.equal(focusedItem(t.state, ctx), "pick:2")
 			// The pick already on show: nothing changes in the address.
-			assert.equal(
-				run(t.state, ctx, { type: "focus", item: "pick:2" }).history,
-				"none",
-			)
+			assert.equal(run(t.state, ctx, { type: "focus", item: "pick:2" }).history, "none")
 		}
 	})
 
@@ -1785,21 +1554,12 @@ describe("Watch next and Popular show the pick with the focus", () => {
 
 	it("OK on a pick opens its title; Details, Trailer and Watch are for the pick on show", () => {
 		assert.equal(choose("tv=tonight", "pick:3").url, "tv=title&title=movie-4")
-		assert.equal(
-			choose("tv=popular&pick=2", "details", popular).url,
-			"tv=title&title=show-43",
-		)
-		assert.equal(
-			choose("tv=popular", "pick:1", popular).url,
-			"tv=title&title=movie-42",
-		)
+		assert.equal(choose("tv=popular&pick=2", "details", popular).url, "tv=title&title=show-43")
+		assert.equal(choose("tv=popular", "pick:1", popular).url, "tv=title&title=movie-42")
 		const trailer = choose("tv=popular&pick=3", "trailer", popular)
 		assert.equal(trailer.history, "push")
 		assert.equal(trailer.url, "tv=title&title=movie-44&panel=trailer")
-		assert.equal(
-			choose("tv=tonight&pick=1", "trailer").url,
-			"tv=title&title=movie-2&panel=trailer",
-		)
+		assert.equal(choose("tv=tonight&pick=1", "trailer").url, "tv=title&title=movie-2&panel=trailer")
 		const watch = choose("tv=tonight&pick=2", "watch")
 		assert.equal(watch.history, "none")
 		assert.deepEqual(watch.effects, [{ type: "watch", title: "show-3" }])
@@ -1818,8 +1578,7 @@ describe("a title's where to watch", () => {
 describe("search", () => {
 	it("ignores queries shorter than two characters", () => {
 		assert.equal(
-			run(at("tv=search"), guest, { type: "submit-search", query: " a " })
-				.history,
+			run(at("tv=search"), guest, { type: "submit-search", query: " a " }).history,
 			"none",
 		)
 	})
@@ -1851,10 +1610,7 @@ describe("search", () => {
 		const typing = { ...guest, draft: "h" }
 		const start = run(at("tv=search", 1), typing, { type: "typed" }).state
 		assert.equal(focusedItem(start, typing), "go")
-		for (const action of [
-			{ type: "ok" },
-			{ type: "choose", item: "go" },
-		] as const) {
+		for (const action of [{ type: "ok" }, { type: "choose", item: "go" }] as const) {
 			const t = run(start, typing, action)
 			assert.equal(t.history, "none")
 			assert.deepEqual(t.effects, [])
@@ -1908,10 +1664,7 @@ describe("search", () => {
 	})
 
 	it("the Search key on the empty search screen goes back", () => {
-		assert.equal(
-			run(at("tv=search", 1), guest, { type: "open-search" }).history,
-			"back",
-		)
+		assert.equal(run(at("tv=search", 1), guest, { type: "open-search" }).history, "back")
 	})
 
 	it("the Search key on the results opens the search screen again", () => {
@@ -1943,11 +1696,7 @@ describe("the menu", () => {
 			["tv=explorer", guest, "menu:home"],
 		] as const) {
 			assert.equal(focusedItem(open(query, ctx), ctx), start, query)
-			assert.equal(
-				focusedItem(choose(query, "bar:menu", ctx).state, ctx),
-				start,
-				query,
-			)
+			assert.equal(focusedItem(choose(query, "bar:menu", ctx).state, ctx), start, query)
 		}
 	})
 
@@ -2031,10 +1780,7 @@ describe("the menu", () => {
 		assert.equal(t.url, "tv=about")
 		assert.equal(t.state.depth, 3)
 		assert.equal(t.state.menuOpen, false)
-		assert.equal(
-			run(t.state, guest, { type: "choose", item: "got-it" }).history,
-			"back",
-		)
+		assert.equal(run(t.state, guest, { type: "choose", item: "got-it" }).history, "back")
 	})
 
 	it("only closes when it points at the screen already showing", () => {
@@ -2103,9 +1849,9 @@ describe("focus", () => {
 			["tv=discover&tab=styles", "style:animated"],
 			["tv=discover&mood=funny", "title:movie-11"],
 			["tv=explorer", "island:i1"],
-			["tv=quiz", "level:7"],
+			["tv=quiz", "score:7"],
 			["tv=title&title=movie-1", "watch"],
-			["tv=rate&title=movie-1", "level:7"],
+			["tv=rate&title=movie-1", "score:7"],
 			// Search starts on the keys: OK at once doesn't search for an idea nobody chose.
 			["tv=search", "key:q"],
 			["tv=about", "got-it"],
@@ -2119,10 +1865,7 @@ describe("focus", () => {
 
 	it("starts on the first action of a list with no titles", () => {
 		const empty = { ...guest, titles: [] }
-		assert.equal(
-			focusedItem(at("tv=discover&mood=funny"), empty),
-			"browse:filters",
-		)
+		assert.equal(focusedItem(at("tv=discover&mood=funny"), empty), "browse:filters")
 		assert.equal(focusedItem(at("tv=explorer&island=i1"), empty), "hop:i2")
 	})
 
@@ -2151,13 +1894,9 @@ describe("focus", () => {
 
 	it("stays when there is nothing in that direction, or the focused item was not measured", () => {
 		const start = at("")
+		assert.equal(run(start, guest, { type: "move", dir: "left", boxes: home }).state, start)
 		assert.equal(
-			run(start, guest, { type: "move", dir: "left", boxes: home }).state,
-			start,
-		)
-		assert.equal(
-			run(start, guest, { type: "move", dir: "right", boxes: home.slice(1) })
-				.state,
+			run(start, guest, { type: "move", dir: "right", boxes: home.slice(1) }).state,
 			start,
 		)
 	})
@@ -2176,8 +1915,7 @@ describe("focus", () => {
 			{ id: "app:taste", left: 600, top: 190, width: 200, height: 100 },
 		]
 		const down = (scale?: number) =>
-			run(at(""), guest, { type: "move", dir: "down", boxes, scale }).state
-				.focus
+			run(at(""), guest, { type: "move", dir: "down", boxes, scale }).state.focus
 		assert.equal(down(2), "app:taste")
 		assert.equal(down(), "app:discover")
 	})
@@ -2190,31 +1928,19 @@ describe("focus", () => {
 			return focusedItem(state, guest)
 		})
 		assert.deepEqual(seen, [...all.slice(1), all[0]])
-		assert.equal(
-			run(at(""), guest, { type: "step", by: -1 }).state.focus,
-			"bar:menu",
-		)
+		assert.equal(run(at(""), guest, { type: "step", by: -1 }).state.focus, "bar:menu")
 	})
 
 	it("takes the item the pointer is over, and ignores one the screen does not have", () => {
 		const start = at("")
 		const t = run(start, guest, { type: "focus", item: "app:taste" })
 		assert.equal(t.state.focus, "app:taste")
-		assert.equal(
-			run(t.state, guest, { type: "focus", item: "app:taste" }).state,
-			t.state,
-		)
-		assert.equal(
-			run(start, guest, { type: "focus", item: "title:gone" }).state,
-			start,
-		)
+		assert.equal(run(t.state, guest, { type: "focus", item: "app:taste" }).state, t.state)
+		assert.equal(run(start, guest, { type: "focus", item: "title:gone" }).state, start)
 	})
 
 	it("falls back to where the focus starts when the focused item is gone", () => {
-		assert.equal(
-			run(at("focus=title%3Agone"), guest, { type: "ok" }).url,
-			"tv=tonight",
-		)
+		assert.equal(run(at("focus=title%3Agone"), guest, { type: "ok" }).url, "tv=tonight")
 	})
 
 	it("a pointer's choice takes the focus too", () => {
@@ -2225,36 +1951,27 @@ describe("focus", () => {
 	it("remembers the focus of the screen an action leaves", () => {
 		const screen = at("tv=discover&focus=mood%3Ascary", 1)
 		assert.equal(focusLeftBehind(screen, { type: "ok" }, guest), "mood:scary")
-		assert.equal(
-			focusLeftBehind(at("tv=discover"), { type: "home" }, guest),
-			"mood:funny",
-		)
-		assert.equal(
-			focusLeftBehind(screen, { type: "choose", item: "mood:mind" }, guest),
-			"mood:mind",
-		)
+		assert.equal(focusLeftBehind(at("tv=discover"), { type: "home" }, guest), "mood:funny")
+		assert.equal(focusLeftBehind(screen, { type: "choose", item: "mood:mind" }, guest), "mood:mind")
 		assert.equal(
 			focusLeftBehind(screen, { type: "choose", item: "title:gone" }, guest),
 			"mood:scary",
 		)
 		const menu = run(screen, guest, { type: "toggle-menu" }).state
-		assert.equal(
-			focusLeftBehind(menu, { type: "choose", item: "menu:about" }, guest),
-			"mood:scary",
-		)
+		assert.equal(focusLeftBehind(menu, { type: "choose", item: "menu:about" }, guest), "mood:scary")
 	})
 })
 
 describe("mini Discover: the tabs", () => {
 	// The choice screen as the desktop lays it out: the navigation along the top, the tabs at the left under it, the
 	// six options three by three, the Expand key at the bottom right.
-	const box = (
-		id: string,
-		left: number,
-		top: number,
-		width = 340,
-		height = 150,
-	): TvBox => ({ id, left, top, width, height })
+	const box = (id: string, left: number, top: number, width = 340, height = 150): TvBox => ({
+		id,
+		left,
+		top,
+		width,
+		height,
+	})
 	const layout = (kind: string, keys: readonly string[]): TvBox[] => [
 		box("nav:home", 40, 20, 60, 60),
 		box("nav:tonight", 120, 20, 160, 60),
@@ -2272,23 +1989,15 @@ describe("mini Discover: the tabs", () => {
 	]
 	const boxesOf = (state: TvState) => {
 		const screen = state.screen as Extract<TvScreen, { name: "discover" }>
-		const { kind, keys } =
-			DISCOVER_TABS.find((one) => one.tab === screen.tab) ?? DISCOVER_TABS[0]
+		const { kind, keys } = DISCOVER_TABS.find((one) => one.tab === screen.tab) ?? DISCOVER_TABS[0]
 		return layout(kind, keys)
 	}
 	/** Presses direction keys one after another, each over the boxes of the tab then open. */
-	function press(
-		start: TvState,
-		...dirs: ("up" | "down" | "left" | "right")[]
-	) {
+	function press(start: TvState, ...dirs: ("up" | "down" | "left" | "right")[]) {
 		let state = start
 		let last = transition(state, { type: "focus", item: "" }, guest)
 		for (const dir of dirs) {
-			last = transition(
-				state,
-				{ type: "move", dir, boxes: boxesOf(state) },
-				guest,
-			)
+			last = transition(state, { type: "move", dir, boxes: boxesOf(state) }, guest)
 			state = last.state
 		}
 		return { ...last, url: url(state), focus: focusedItem(state, guest) }
@@ -2299,30 +2008,13 @@ describe("mini Discover: the tabs", () => {
 			DISCOVER_TABS.map((one) => one.tab),
 			["moods", "themes", "styles"],
 		)
-		for (const { tab, keys } of DISCOVER_TABS)
-			assert.equal(new Set(keys).size, 6, tab)
+		for (const { tab, keys } of DISCOVER_TABS) assert.equal(new Set(keys).size, 6, tab)
 		assert.deepEqual(
 			DISCOVER_TABS.map((one) => [one.tab, ...one.keys]),
 			[
 				["moods", "funny", "feelgood", "romance", "action", "scary", "mind"],
-				[
-					"themes",
-					"crime",
-					"mystery",
-					"family",
-					"growing",
-					"future",
-					"fantasy",
-				],
-				[
-					"styles",
-					"animated",
-					"spectacle",
-					"slow",
-					"fast",
-					"talky",
-					"nonlinear",
-				],
+				["themes", "crime", "mystery", "family", "growing", "future", "fantasy"],
+				["styles", "animated", "spectacle", "slow", "fast", "talky", "nonlinear"],
 			],
 		)
 	})
@@ -2349,17 +2041,11 @@ describe("mini Discover: the tabs", () => {
 			choice: "future",
 		})
 		// A choice goes before `tab=`.
-		assert.equal(
-			url(at("tv=discover&tab=styles&mood=funny")),
-			"tv=discover&mood=funny",
-		)
+		assert.equal(url(at("tv=discover&tab=styles&mood=funny")), "tv=discover&mood=funny")
 		// Discover has these; the TV's tabs do not.
 		assert.equal(url(at("tv=discover&mood=heavy")), "tv=discover")
 		assert.equal(url(at("tv=discover&theme=war")), "tv=discover&tab=themes")
-		assert.equal(
-			url(at("tv=discover&style=documentary")),
-			"tv=discover&tab=styles",
-		)
+		assert.equal(url(at("tv=discover&style=documentary")), "tv=discover&tab=styles")
 		// A key of another tab is no option of this one.
 		assert.equal(url(at("tv=discover&mood=crime")), "tv=discover")
 		assert.equal(url(at("tv=discover&style=funny")), "tv=discover&tab=styles")
@@ -2456,12 +2142,7 @@ describe("mini Discover: the tabs", () => {
 		assert.equal(t.history, "none")
 		assert.equal(focusedItem(t.state, guest), "tab:themes")
 		assert.equal(t.url, "tv=discover")
-		const on = run(
-			t.state,
-			guest,
-			{ type: "step", by: 1 },
-			{ type: "step", by: 1 },
-		)
+		const on = run(t.state, guest, { type: "step", by: 1 }, { type: "step", by: 1 })
 		assert.equal(focusedItem(on.state, guest), "mood:funny")
 	})
 
@@ -2648,20 +2329,12 @@ describe("on a service", () => {
 			seen.push(focusedItem(state, ctx))
 			state = run(state, ctx, { type: "step", by: 1 }).state
 		}
-		assert.deepEqual(seen, [
-			...twelve.map((key) => `title:${key}`),
-			"expand",
-			...BAR,
-		])
+		assert.deepEqual(seen, [...twelve.map((key) => `title:${key}`), "expand", ...BAR])
 		assert.equal(focusedItem(state, ctx), "title:movie-1")
 	})
 
 	it("Back leaves: one step with history, home on a deep link", () => {
-		assert.equal(
-			run(at("tv=service&service=8", 2, keyed), keyed, { type: "back" })
-				.history,
-			"back",
-		)
+		assert.equal(run(at("tv=service&service=8", 2, keyed), keyed, { type: "back" }).history, "back")
 		const deep = run(at("tv=service&service=8", 0, keyed), keyed, {
 			type: "back",
 		})
@@ -2678,10 +2351,7 @@ describe("on a service", () => {
 			true,
 		)
 		assert.equal(
-			isTvOnlyChange(
-				new URL("https://x/"),
-				new URL("https://x/?tv=service&service=8"),
-			),
+			isTvOnlyChange(new URL("https://x/"), new URL("https://x/?tv=service&service=8")),
 			true,
 		)
 	})
@@ -2718,12 +2388,7 @@ describe("power and boot", () => {
 	})
 
 	it("turning off closes the menu", () => {
-		const t = run(
-			at(""),
-			guest,
-			{ type: "toggle-menu" },
-			{ type: "power", on: false },
-		)
+		const t = run(at(""), guest, { type: "toggle-menu" }, { type: "power", on: false })
 		assert.equal(t.state.menuOpen, false)
 		assert.equal(t.state.power, "off")
 	})
@@ -2732,10 +2397,7 @@ describe("power and boot", () => {
 describe("loader revalidation", () => {
 	it("treats changes to TV params alone as TV-only", () => {
 		assert.equal(
-			isTvOnlyChange(
-				new URL("https://x/?tv=about"),
-				new URL("https://x/?tv=discover&mood=funny"),
-			),
+			isTvOnlyChange(new URL("https://x/?tv=about"), new URL("https://x/?tv=discover&mood=funny")),
 			true,
 		)
 		assert.equal(
@@ -2753,16 +2415,10 @@ describe("loader revalidation", () => {
 			true,
 		)
 		assert.equal(
-			isTvOnlyChange(
-				new URL("https://x/?tv=about"),
-				new URL("https://x/?tv=about&ref=a"),
-			),
+			isTvOnlyChange(new URL("https://x/?tv=about"), new URL("https://x/?tv=about&ref=a")),
 			false,
 		)
-		assert.equal(
-			isTvOnlyChange(new URL("https://x/"), new URL("https://x/movie/1")),
-			false,
-		)
+		assert.equal(isTvOnlyChange(new URL("https://x/"), new URL("https://x/movie/1")), false)
 	})
 })
 
@@ -2808,22 +2464,16 @@ describe("every screen", () => {
 		for (const [screen, ctx] of screens) {
 			const all = tvItems(screen, ctx)
 			const tail = all.slice(
-				all.findIndex(
-					(i) => i === "expand" || i.startsWith("bar:") || i.startsWith("nav:"),
-				),
+				all.findIndex((i) => i === "expand" || i.startsWith("bar:") || i.startsWith("nav:")),
 			)
-			const withNav =
-				nav.has(screen.name) || (screen.name === "home" && ctx.member)
+			const withNav = nav.has(screen.name) || (screen.name === "home" && ctx.member)
 			assert.deepEqual(
 				tail,
 				[
 					...(destinationHref(screen, ctx) ? ["expand"] : []),
 					...(withNav
 						? NAV.slice(0, -1)
-						: [
-								...(screen.name === "home" ? [] : ["nav:home", "bar:back"]),
-								"bar:search",
-							]),
+						: [...(screen.name === "home" ? [] : ["nav:home", "bar:back"]), "bar:search"]),
 					"bar:menu",
 				],
 				`${screen.name} ${ctx.member ? "member" : "guest"}`,
@@ -2876,12 +2526,7 @@ describe("the phone edition (2026-10-22): a header, pages, sections, and the pho
 			)
 			assert.equal(all.filter((id) => id === "bar:back").length, query ? 1 : 0, query)
 			assert.ok(!all.some((id) => id.startsWith("bar:search")), query)
-			assert.ok(
-				!all.some((id) =>
-					/^nav:(tonight|popular|discover|search|quiz)$/.test(id),
-				),
-				query,
-			)
+			assert.ok(!all.some((id) => /^nav:(tonight|popular|discover|search|quiz)$/.test(id)), query)
 		}
 	})
 
@@ -2901,10 +2546,7 @@ describe("the phone edition (2026-10-22): a header, pages, sections, and the pho
 		assert.equal(next.url, "tv=tonight&pick=1")
 		assert.equal(focusedItem(next.state, phone), "next-pick")
 		// Back from the first pick wraps to the last.
-		assert.equal(
-			choose("tv=tonight&pick=0", "prev-pick", phone).url,
-			"tv=tonight&pick=2",
-		)
+		assert.equal(choose("tv=tonight&pick=0", "prev-pick", phone).url, "tv=tonight&pick=2")
 		// The desktop has no arrows.
 		assert.ok(!items("tv=tonight", member).includes("next-pick"))
 	})
@@ -2922,11 +2564,7 @@ describe("the phone edition (2026-10-22): a header, pages, sections, and the pho
 			{ id: "offer:0", left: 0, top: 0, width: 300, height: 50 },
 			{ id: "jump:offer:3", left: 320, top: 0, width: 50, height: 50 },
 		]
-		const moved = transition(
-			start,
-			{ type: "move", dir: "right", boxes },
-			phone,
-		)
+		const moved = transition(start, { type: "move", dir: "right", boxes }, phone)
 		assert.equal(focusedItem(moved.state, phone), "jump:offer:3")
 		const chosen = transition(moved.state, { type: "ok" }, phone)
 		assert.equal(focusedItem(chosen.state, phone), "offer:3")
@@ -2949,10 +2587,13 @@ describe("the phone edition (2026-10-22): a header, pages, sections, and the pho
 			"where",
 			...header,
 		])
-		assert.deepEqual(
-			items("tv=title&title=movie-1&panel=fingerprint", phone),
-			["group:-1", "group:0", "group:1", "group:2", ...header],
-		)
+		assert.deepEqual(items("tv=title&title=movie-1&panel=fingerprint", phone), [
+			"group:-1",
+			"group:0",
+			"group:1",
+			"group:2",
+			...header,
+		])
 		for (const [query, first] of [
 			["tv=title&title=movie-1", "watch"],
 			["tv=title&title=movie-1&panel=watch", "offer:0"],
@@ -2969,27 +2610,16 @@ describe("the phone edition (2026-10-22): a header, pages, sections, and the pho
 		assert.equal(print.history, "push")
 		assert.equal(print.url, "tv=title&title=movie-1&panel=fingerprint")
 		// From a section there is no key to another one: Back to the overview, as the header's Back does.
-		assert.equal(
-			run(watch.state, phone, { type: "choose", item: "fingerprint" }).history,
-			"none",
-		)
-		assert.equal(
-			run(watch.state, phone, { type: "choose", item: "bar:back" }).history,
-			"back",
-		)
+		assert.equal(run(watch.state, phone, { type: "choose", item: "fingerprint" }).history, "none")
+		assert.equal(run(watch.state, phone, { type: "choose", item: "bar:back" }).history, "back")
 		// A deep link to a section: Back takes the overview's place, on the section's key.
-		const deep = run(
-			at("tv=title&title=movie-1&panel=watch", 0, phone),
-			phone,
-			{ type: "back" },
-		)
+		const deep = run(at("tv=title&title=movie-1&panel=watch", 0, phone), phone, { type: "back" })
 		assert.equal(deep.url, "tv=title&title=movie-1")
 		assert.equal(focusedItem(deep.state, phone), "section:watch")
-		const deepPrint = run(
-			at("tv=title&title=movie-1&panel=fingerprint", 0, phone),
-			phone,
-			{ type: "choose", item: "bar:back" },
-		)
+		const deepPrint = run(at("tv=title&title=movie-1&panel=fingerprint", 0, phone), phone, {
+			type: "choose",
+			item: "bar:back",
+		})
 		assert.equal(deepPrint.url, "tv=title&title=movie-1")
 		assert.equal(focusedItem(deepPrint.state, phone), "fingerprint")
 	})
@@ -3004,9 +2634,7 @@ describe("the phone edition (2026-10-22): a header, pages, sections, and the pho
 			"bar:menu",
 		])
 		assert.ok(!items("tv=search", phone).some((id) => id.startsWith("key:")))
-		assert.deepEqual(choose("tv=search", "field", phone).effects, [
-			{ type: "focus-input" },
-		])
+		assert.deepEqual(choose("tv=search", "field", phone).effects, [{ type: "focus-input" }])
 		// The desktop keeps its keyboard.
 		assert.ok(items("tv=search", member).includes("key:q"))
 	})
@@ -3026,17 +2654,28 @@ describe("Where to watch on the desktop (panel=watch): the overview, which holds
 		assert.equal(focusedItem(at("tv=title&title=movie-1&panel=watch", 0, none), none), "where")
 	})
 	it("keeps the address, so Back is one step; a link's Back lands on the overview", () => {
-		assert.equal(url(at("tv=title&title=movie-1&panel=watch", 0, desk)), "tv=title&title=movie-1&panel=watch")
-		assert.equal(run(at("tv=title&title=movie-1&panel=watch", 2, desk), desk, { type: "back" }).history, "back")
-		assert.equal(run(at("tv=title&title=movie-1&panel=watch", 0, desk), desk, { type: "back" }).url, "tv=title&title=movie-1")
+		assert.equal(
+			url(at("tv=title&title=movie-1&panel=watch", 0, desk)),
+			"tv=title&title=movie-1&panel=watch",
+		)
+		assert.equal(
+			run(at("tv=title&title=movie-1&panel=watch", 2, desk), desk, { type: "back" }).history,
+			"back",
+		)
+		assert.equal(
+			run(at("tv=title&title=movie-1&panel=watch", 0, desk), desk, { type: "back" }).url,
+			"tv=title&title=movie-1",
+		)
 	})
 })
 
-
 it("TV expansion opens a member's own Taste and rate pages when a handle is known", () => {
- const ctx = { ...EMPTY_CONTEXT, member: true, handle: "ana" }
- assert.equal(destinationHref({name: "taste", side: null}, ctx), "/u/ana")
- assert.equal(destinationHref({name: "taste", side: "dark-crime"}, ctx), "/u/ana?side=dark-crime")
- assert.equal(destinationHref({name: "quiz"}, ctx), "/u/ana/scores/rate")
- assert.equal(destinationLabel({name: "taste", side: null}, ctx), "Full taste profile")
+	const ctx = { ...EMPTY_CONTEXT, member: true, handle: "ana" }
+	assert.equal(destinationHref({ name: "taste", side: null }, ctx), "/u/ana")
+	assert.equal(
+		destinationHref({ name: "taste", side: "dark-crime" }, ctx),
+		"/u/ana?side=dark-crime",
+	)
+	assert.equal(destinationHref({ name: "quiz" }, ctx), "/u/ana/scores/rate")
+	assert.equal(destinationLabel({ name: "taste", side: null }, ctx), "Full taste profile")
 })

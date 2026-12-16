@@ -63,9 +63,7 @@ const side = (id: string, name: string, n: number, count = 4): TvSide => ({
 	name,
 	line: `Line of ${id}.`,
 	backdrop: `/side-${id}.jpg`,
-	titles: Array.from({ length: count }, (_, at) =>
-		listTitle(`movie-${n * 10 + at}`, n * 10 + at),
-	),
+	titles: Array.from({ length: count }, (_, at) => listTitle(`movie-${n * 10 + at}`, n * 10 + at)),
 })
 const SIDES = [
 	side("dark-crime", "Slow-burning crime stories", 1),
@@ -84,10 +82,7 @@ const ASKED = {
 	facts: "2005 · Show",
 }
 
-const screensOf = (
-	taste: TvTasteOnScreen,
-	quiz: Partial<TvQuizOnScreen> = {},
-): TvTasteScreens => ({
+const screensOf = (taste: TvTasteOnScreen, quiz: Partial<TvQuizOnScreen> = {}): TvTasteScreens => ({
 	taste,
 	tasteLit: null,
 	quiz: {
@@ -118,11 +113,7 @@ const LIT: Partial<TvQuizOnScreen> = {
 	lit: { kind: "ready", rated: 7, of: 5 },
 }
 /** The machine's context as the scene builds it: Taste's part; both editions have exact scores. */
-const ctxOf = (
-	screen: Screen,
-	shown: TvTasteScreens,
-	canvas: TvCanvas,
-): TvContext => ({
+const ctxOf = (screen: Screen, shown: TvTasteScreens, canvas: TvCanvas): TvContext => ({
 	...EMPTY_CONTEXT,
 	...tasteContext(screen, shown),
 	// The phone's items (its header, the quiz's keys), as the page gives them.
@@ -168,11 +159,7 @@ const TASTE: Screen = { name: "taste", side: null }
 const QUIZ: Screen = { name: "quiz" }
 const RATE: Screen = { name: "rate", title: "movie-603" }
 
-const tasteOf = (
-	taste: TvTasteOnScreen,
-	screen: Screen = TASTE,
-	focus?: string,
-) =>
+const tasteOf = (taste: TvTasteOnScreen, screen: Screen = TASTE, focus?: string) =>
 	editions((canvas) => {
 		const shown = screensOf(taste)
 		const ctx = ctxOf(screen, shown, canvas)
@@ -182,11 +169,7 @@ const tasteOf = (
 			ctx,
 			screen,
 			node: () => (
-				<Taste
-					items={items}
-					taste={taste}
-					side={screen.name === "taste" ? screen.side : null}
-				/>
+				<Taste items={items} taste={taste} side={screen.name === "taste" ? screen.side : null} />
 			),
 		}
 	}, focus)
@@ -305,7 +288,6 @@ console.log(
 		quiz: {
 			asking: quizOf({ title: ASKED, ...ON_THE_WAY }),
 			onScore: quizOf({ title: ASKED, ...ON_THE_WAY }, "score:8"),
-			onLevel: quizOf({ title: ASKED, ...ON_THE_WAY }, "level:3"),
 			onSkip: quizOf({ title: ASKED, ...ON_THE_WAY }, "skip"),
 			onNotInterested: quizOf({ title: ASKED, ...ON_THE_WAY }, "not-interested"),
 			more: quizOf({ title: ASKED, ...READY }),
@@ -345,7 +327,6 @@ console.log(
 			fresh: rateOf(rated()),
 			again: rateOf(rated({ score: 8, seen: true })),
 			againOnIt: rateOf(rated({ score: 8, seen: true }), "score:8"),
-			againOnLevel: rateOf(rated({ score: 8, seen: true }), "level:7"),
 		},
 		phones: PHONES.map(({ phone, scale, h }) => {
 			const canvas: TvCanvas = {
@@ -375,12 +356,8 @@ console.log(
 				picks: drawn(TASTE, screensOf(picks), (items) => (
 					<Taste items={items} taste={picks} side={null} />
 				)),
-				quiz: drawn(QUIZ, asking, (items) => (
-					<Quiz items={items} quiz={asking.quiz} />
-				)),
-				rate: drawn(RATE, screensOf(start), (items) => (
-					<Rate items={items} title={rated()} />
-				)),
+				quiz: drawn(QUIZ, asking, (items) => <Quiz items={items} quiz={asking.quiz} />),
+				rate: drawn(RATE, screensOf(start), (items) => <Rate items={items} title={rated()} />),
 			}
 		}),
 		first: {

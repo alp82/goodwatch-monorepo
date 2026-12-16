@@ -16,6 +16,10 @@ const rendered = JSON.parse(
 		.at(-1)!,
 ) as {
 	library: string
+	clearNone: string
+	clearPill: string
+	clearOnly: string
+	noClear: string
 	faces: string[]
 	status: string
 	empty: string
@@ -24,33 +28,50 @@ const rendered = JSON.parse(
 }
 const buttons = (html: string) => [...html.matchAll(/<button\b[^>]*>/g)].map((match) => match[0])
 
-test("every score, including no score, offers four words and all ten numbers", () => {
+test("every score, including no score, offers the ten numbers and no words over them", () => {
 	for (const html of [rendered.empty, ...rendered.scored]) {
-		for (const [word, range, n] of [
-			["Bad", "1–4", 3],
-			["Mediocre", "5–6", 5],
-			["Good", "7–8", 7],
-			["Excellent", "9–10", 9],
-		])
-			assert.ok(html.includes(`aria-label="${word} ${range}. Give ${n}"`))
 		assert.equal(buttons(html).filter((b) => /data-give=/.test(b)).length, 10)
+		for (const word of ["Bad", "Mediocre", "Good", "Excellent"])
+			assert.doesNotMatch(html, new RegExp(`>${word}<`))
 	}
 })
 
-test("each saved exact score and its coarse group are independently marked; numerals remain white", () => {
+test("only the chosen key is marked: full color, white ring, the only rounded key; the rest stay square", () => {
 	for (const [i, html] of rendered.scored.entries()) {
-		const marked = buttons(html).filter((b) => b.includes('aria-pressed="true"'))
-		assert.equal(marked.length, 2)
-		const exact = marked.find((b) => b.includes(`data-give="${i + 1}"`))
-		assert.ok(exact)
-		assert.match(exact, /color:#fff/)
-		assert.match(exact, /box-shadow:inset/)
+		const keys = buttons(html)
+		const marked = keys.filter((b) => b.includes('aria-pressed="true"'))
+		assert.equal(marked.length, 1)
+		assert.match(marked[0], new RegExp(`data-give="${i + 1}"`))
+		assert.match(marked[0], /rounded-\[5px\]/)
+		assert.match(marked[0], /ring-white/)
+		assert.match(marked[0], /color:#fff/)
+		for (const rest of keys.filter((b) => !b.includes('aria-pressed="true"'))) {
+			assert.match(rest, /rounded-none/)
+			assert.match(rest, /box-shadow:inset 0 -3px 0/)
+		}
 	}
+	for (const key of buttons(rendered.empty)) assert.doesNotMatch(key, /aria-pressed/)
 })
 
-test("pending submission disables every score button and Clear for keyboard as well as pointer", () => {
-	assert.equal(buttons(rendered.busy).length, 15)
-	for (const button of buttons(rendered.busy)) assert.match(button, /disabled=""/)
+test("where a score can be cleared, the chosen key says a press clears it; elsewhere it names the score", () => {
+	const chosen = (html: string) =>
+		buttons(html).find((b) => b.includes('aria-pressed="true"')) ?? ""
+	assert.match(chosen(rendered.scored[6]), /aria-label="Clear score \(7, [^"]+\)"/)
+	assert.match(chosen(rendered.noClear), /aria-label="7, [^"]+"/)
+})
+
+test("Clear adds nothing without a score; with one, the score pill and a hairline stand before it only when asked", () => {
+	assert.equal(rendered.clearNone, "")
+	assert.match(rendered.clearPill, /data-clear-score/)
+	assert.match(rendered.clearPill, /you/)
+	assert.match(rendered.clearPill, /w-px/)
+	assert.match(rendered.clearOnly, /data-clear-score/)
+	assert.doesNotMatch(rendered.clearOnly, /you/)
+	assert.doesNotMatch(rendered.clearOnly, /w-px/)
+})
+
+test("pending submission disables every score key for keyboard as well as pointer", () => {
+	assert.equal(buttons(rendered.busy).length, 10)
 	assert.match(rendered.busy, /<fieldset disabled=""/)
 })
 
@@ -82,7 +103,7 @@ test("a tracked show's frame can stack its status over its score; a Seen frame h
 	for (const html of rendered.faces) assert.doesNotMatch(html, /data-status-face/)
 })
 
-test("library row and bulk picker offer ten exact scores and the comparison dot", () => {
+test("a compact list row offers ten exact scores and the comparison dot", () => {
 	const keys = buttons(rendered.library)
 	assert.equal(keys.length, 10)
 	assert.match(rendered.library, /<legend[^>]*>Your score for Dune<\/legend>/)
@@ -90,6 +111,9 @@ test("library row and bulk picker offer ten exact scores and the comparison dot"
 	assert.ok(picked)
 	assert.match(picked, /aria-label="7, [^"]+"/)
 	assert.match(picked, /aria-pressed="true"/)
-	assert.match(picked, /text-gray-950/)
-	assert.match(rendered.library, /data-give="8"[^>]*>8<span[^>]*class="absolute -bottom-1 h-1 w-1/)
+	assert.match(picked, /h-8/)
+	assert.match(
+		rendered.library,
+		/data-give="8"[^>]*>8<span[^>]*class="pointer-events-none absolute bottom-1 h-1 w-1/,
+	)
 })

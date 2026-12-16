@@ -1,7 +1,7 @@
 // Quick list's table. Each row: the poster filling its height, the title, year · type, genres and tags, a synopsis
 // line, the ten score keys across the width, and the two marks at the right (Haven't seen it turns them into the Want
-// to See question in their box). Pressing the chosen score again clears it. On a phone the poster and words sit on
-// top, the keys a full row wide under them, the marks under the keys. One grid template for the head and every row,
+// to See question in their box). Pressing the chosen score again clears it, as does Clear beside the latest answer.
+// On a phone the poster and words sit on top, the keys a full row wide under them, the marks under the keys. One grid template for the head and every row,
 // with columns that never depend on a row's content, so every column starts at the same place in every row and state.
 //
 // On a desktop (a fine pointer on a wide window) rows can be selected for the bar above the table: a press anywhere
@@ -12,8 +12,9 @@
 // a new title fades in at the bottom, and a row Undo brings back comes in from the left.
 import { BookmarkIcon } from "@heroicons/react/20/solid"
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { ScoreKeys } from "~/ui/my-library/scores/ScoreRow"
 import { Poster } from "~/ui/my-pages/bits"
+import { ScoreStrip, ScoreStripClear } from "~/ui/scoring/ScoreStrip"
+import type { Score } from "~/server/scores.server"
 import { useLocation } from "@remix-run/react"
 import { UNDER_SUBNAV, UNDER_TABS } from "~/ui/navigation/AreaTabs"
 import { STICKY_BAR } from "~/ui/layers"
@@ -45,9 +46,6 @@ const AT = {
 	marks:
 		"col-span-2 col-start-1 row-start-3 md:col-span-1 md:col-start-3 md:row-start-1 md:self-center xl:col-start-4",
 }
-// The row's keys: tall enough for a thumb, digits a size up, spread over their column.
-const KEYS_ROW =
-	"[&_button]:h-11 [&_button]:text-sm md:[&_button]:h-12 md:[&_button]:text-base sm:[&_fieldset]:gap-1.5"
 // What a press on a row leaves alone: the controls in it.
 const OWN = "button, a, input, label, select, textarea, fieldset, [data-row-marks]"
 
@@ -183,9 +181,16 @@ const Row = memo(function Row({
 					<p className="mt-1 truncate text-sm text-gray-300">{t.tags.join(", ")}</p>
 				)}
 				{latest && answer ? (
-					<p className="mt-1 truncate text-sm font-semibold text-amber-300">
-						{answerLabel(answer)}
-					</p>
+					<div className="mt-1 flex h-5 items-center gap-2">
+						<p className="min-w-0 truncate text-sm font-semibold text-amber-300">
+							{answerLabel(answer)}
+						</p>
+						<ScoreStripClear
+							value={score as Score | null}
+							busy={busy}
+							onClear={() => onAnswer(t.key, null)}
+						/>
+					</div>
 				) : (
 					t.synopsis && (
 						<p
@@ -198,10 +203,9 @@ const Row = memo(function Row({
 				)}
 			</div>
 			{/* biome-ignore lint/a11y/useSemanticElements: a CSS grid table: div rows keep their table roles where display on table elements would drop them */}
-			<div role="cell" className={`${AT.keys} ${KEYS_ROW}`}>
-				<ScoreKeys
-					score={score}
-					gw={null}
+			<div role="cell" className={AT.keys}>
+				<ScoreStrip
+					value={score as Score | null}
 					label={`Your score for ${t.title}`}
 					disabled={busy || (locked && score == null)}
 					onPick={(n) => give({ type: "score", score: n })}
@@ -340,10 +344,10 @@ function SelectionBar({
 				{WORDS.notInterested}
 			</button>
 			<span className="ml-2 text-gray-400">{QUICK_WORDS.scoreAs(n)}</span>
-			<div className="w-[19rem] [&_button]:h-9">
-				<ScoreKeys
-					score={null}
-					gw={null}
+			<div className="w-[19rem]">
+				<ScoreStrip
+					value={null}
+					size="compact"
 					label={QUICK_WORDS.scoreAs(n)}
 					disabled={locked}
 					onPick={onScore}

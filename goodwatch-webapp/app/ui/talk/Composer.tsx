@@ -8,7 +8,7 @@ import type { Score } from "~/server/scores.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { Switch } from "~/ui/toggle/Switch"
 import { FollowGate } from "~/ui/community/FollowGate"
-import { scoreLabels, selectedScoreStyle } from "~/utils/ratings"
+import { ScoreStrip, ScoreStripClear } from "~/ui/scoring/ScoreStrip"
 import type { TalkContext } from "./TalkStream"
 import { type TalkAnswer, sendTalk } from "./talk-api"
 
@@ -280,33 +280,19 @@ export function ReviewField({
 				void submit()
 			}}
 		>
-			<fieldset disabled={busy}>
-				<legend className="mb-2 text-sm text-gray-400">Your score (optional)</legend>
-				<div className="flex flex-wrap gap-1">
-					{Array.from({ length: 10 }, (_, i) => i + 1).map((s) => (
-						<button
-							key={s}
-							type="button"
-							aria-pressed={picked === s}
-							aria-label={`${s} ${scoreLabels[s]}`}
-							onClick={() => setPicked(s as Score)}
-							style={picked === s ? selectedScoreStyle(s as Score) : undefined}
-							className={`h-9 w-9 cursor-pointer rounded-lg text-sm font-extrabold tabular-nums transition-colors ${picked === s ? "" : "bg-white/[0.05] text-gray-300 ring-1 ring-white/10 hover:bg-white/10"}`}
-						>
-							{s}
-						</button>
-					))}
-					{picked !== null && (
-						<button
-							type="button"
-							onClick={() => setPicked(null)}
-							className="h-9 cursor-pointer px-2 text-sm text-gray-400 hover:text-white"
-						>
-							Clear score
-						</button>
-					)}
-				</div>
-			</fieldset>
+			<div className="mb-2 flex min-h-7 items-center justify-between gap-2">
+				<span className="text-sm text-gray-400" aria-hidden>
+					Your score (optional)
+				</span>
+				<ScoreStripClear value={picked} pill busy={busy} onClear={() => setPicked(null)} />
+			</div>
+			<ScoreStrip
+				value={picked}
+				busy={busy}
+				label="Your score (optional)"
+				onPick={setPicked}
+				onClear={() => setPicked(null)}
+			/>
 			<label htmlFor={id} className="sr-only">
 				Review
 			</label>

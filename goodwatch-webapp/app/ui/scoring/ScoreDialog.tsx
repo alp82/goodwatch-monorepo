@@ -7,7 +7,7 @@ import type { Score } from "~/server/scores.server"
 import { useFloatSurface } from "~/ui/details/tint-surface"
 import { NESTED_OVERLAY, useOverlayRoot } from "~/ui/overlay"
 import { useAnchoredPanel } from "~/ui/scoring/anchor"
-import { ScoreControl } from "~/ui/title-actions/ScoreControl"
+import { ScoreStrip, ScoreStripClear } from "~/ui/scoring/ScoreStrip"
 
 const FOCUSABLE =
 	"button:enabled, input:enabled, select:enabled, textarea:enabled, [href], [tabindex]:not([tabindex='-1'])"
@@ -24,8 +24,11 @@ export default function ScoreDialog({
 	aside,
 	step,
 	footer,
+	pill = false,
 	layer = "z-[1100]",
 }: {
+	/** The score beside Clear in the heading: where nothing right above the dialog's opener shows it. */
+	pill?: boolean
 	title: string
 	/** Its stacking layer: a surface that is itself an overlay (For you) opens it above. */
 	layer?: string
@@ -57,6 +60,7 @@ export default function ScoreDialog({
 			aside={aside}
 			step={step}
 			footer={footer}
+			pill={pill}
 			layer={layer}
 		/>
 	)
@@ -73,6 +77,7 @@ function Panel({
 	aside,
 	step,
 	footer,
+	pill,
 	layer,
 }: Omit<Parameters<typeof ScoreDialog>[0], "open">) {
 	const panel = useRef<HTMLDivElement>(null)
@@ -174,6 +179,7 @@ function Panel({
 				/>
 				<div className="mb-3 flex items-center justify-between gap-3">
 					<h2 className="min-w-0 flex-1 text-base font-bold md:text-xl">{title}</h2>
+					{!step && <ScoreStripClear value={value} onClear={onClear} pill={pill} busy={busy} />}
 					{aside}
 					<button
 						type="button"
@@ -197,7 +203,13 @@ function Panel({
 				</div>
 				{step ?? (
 					<>
-						<ScoreControl value={value} busy={busy} onRate={onRate} onClear={onClear} />
+						<ScoreStrip
+							value={value}
+							busy={busy}
+							onPick={onRate}
+							onClear={onClear}
+							label={`Your score for ${title}`}
+						/>
 						{footer}
 					</>
 				)}

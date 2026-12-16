@@ -1,6 +1,6 @@
 // Binds the answer's acknowledgement (score-ack.ts) to time and to the save. One per page or screen that asks one
-// title at a time; the page draws what `state` says with `ScoreChoices`'s `acknowledged` and the `score-ack-*`
-// classes of main.css, so the web and the TV look and move the same.
+// title at a time; the page draws what `state` says with the score strip's `acknowledged` (ScoreStrip, the TV's
+// RatingStrip) and the `score-ack-*` classes of main.css, so the web and the TV look and move the same.
 import { useCallback, useEffect, useRef, useState } from "react"
 import { scoreLabels } from "~/utils/ratings"
 import {
@@ -34,8 +34,7 @@ export function useScoreAck() {
 	// that press would answer the next title. Taken before the page sees it, so only a new press answers.
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
-			if (pressesButtonAgain(event, event.target as HTMLElement | null))
-				event.preventDefault()
+			if (pressesButtonAgain(event, event.target as HTMLElement | null)) event.preventDefault()
 		}
 		window.addEventListener("keydown", onKey, true)
 		return () => window.removeEventListener("keydown", onKey, true)
@@ -56,12 +55,7 @@ export function useScoreAck() {
 	 * held).
 	 */
 	const answer = useCallback(
-		(
-			key: string,
-			given: AckAnswer,
-			save: () => Promise<unknown>,
-			next: () => void,
-		) => {
+		(key: string, given: AckAnswer, save: () => Promise<unknown>, next: () => void) => {
 			if (!takesPress(latest.current)) return false
 			const mine = ++run.current
 			send({ type: "press", key, answer: given, at: now() })

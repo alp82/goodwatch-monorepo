@@ -1,31 +1,20 @@
-# Shared personal scoring — 2026-10-18
+# Shared personal scoring
 
-The approved design uses four word choices above all ten exact scores, with a white selected numeral on a dark score-colored fill and a bright colored inset rim (prototype A). The yellow TV border was rejected; keyboard/remote focus uses a separate white outline.
+## The score strip — 2026-12-16
 
-The accepted prototypes are captured on branch `prototype/scoring-20261018`, commit `f4c407b3f1e6c7e41057c04676170beda0699b4f`. The source audit is [the scoring inventory](../../research/scoring/inventory.md).
+Owner decisions Q233, Q244 and Q248 (December 2026) replaced the four words over ten numbers with one strip of ten exact scores, the same in every web location and on the TV. The source audit is `~/.cache/gw-community/score-input/inventory.md` (local).
 
-## Implementation
+- `ui/scoring/ScoreStrip.tsx` is the only score input. Ten square keys in the score colors, each with its color as a bottom edge; the chosen key takes its full color, grows a little, gets a white ring and is the only key with round (5 px) corners. No word row. `size="compact"` is for rows of a long list and selection bars.
+- Where a host can take a score back it passes `onClear`: pressing the chosen key clears, as do Delete and Backspace with the focus in the strip. `ScoreStripClear` goes at the end of the host's own heading line (never its own row): nothing without a score; with one, a ghost "× Clear", and with `pill` the score as `ScorePill` size M and a hairline before it. Leave `pill` out where the score already shows right above (title page, quick view, explorer, posters, library, Quick list).
+- Keyboard, with the focus in the strip: 1 to 9 and 0 (10) score; arrows, Home and End only move the focus, because every score is a save. The rules are pure and tested in `ui/scoring/score-strip-keys.ts`.
+- Hosts own saving, guest limits, analytics, confirmation, watch effects and what follows a score. Clear is offered in the score dialog (title page, quick view, explorer, poster cards, library, Watch next, episodes and seasons), Quick list and the Talk review composer. The rating flow (onboarding, taste quiz, Rate more), Your scores, selection bars, the taste invite and the TV never clear.
+- The TV's `RatingStrip` draws the same ten keys as remote `Item`s (`score:1` to `score:10`); the remote starts on 7 and walks 1 to 10.
+- Discord keeps its native select. The YepWatch app has no personal score input yet; a React Native strip could reuse `scoreKeyStyle`, the key rules and the colors from `utils/ratings.ts`.
 
-- `ui/scoring/score-model.ts` owns levels, exact scores and level lookup. `ScoreChoices` renders their shared layout, accessible labels and selection state. The TV supplies registered remote `Item` buttons; the web supplies ordinary buttons through `ScoreControl`.
+## Before: words over numbers — 2026-10-18
+
+The October design put four word choices (Bad 3, Mediocre 5, Good 7, Excellent 9) above all ten exact scores, captured on branch `prototype/scoring-20261018`, commit `f4c407b3f1e6c7e41057c04676170beda0699b4f`; audit in [the scoring inventory](../../research/scoring/inventory.md). What still holds from it:
+
 - The shared `ScoreDialog` opens as a phone sheet, a 36rem tablet panel and a 42.5rem desktop panel. It limits height to the viewport, scrolls when needed, restores focus and preserves contextual headers, footers and follow-up steps. `TitleScoreDialog` connects ordinary title editors to existing guest/member persistence.
-- Details, card mouse/touch actions, My library, Explorer and the post-watch prompt use that shell. The standalone Taste quiz keeps the shared picker inline.
-- Both living-room rating screens expose exact scores on phones; the old `exactScores` exclusion is removed from the machine. Short phone canvases retain the title and every rating choice, placing secondary progress/focus text offscreen for screen readers rather than clipping the title.
-- `selectedScoreStyle` is shared with saved-score faces. My library and poster score triggers display the score word and number. Pending web submissions disable the actual buttons, including keyboard activation.
+- Watch semantics, guest limits, quiz progression and the details page's first-show-rating question stay with their existing controllers. Interaction-only dialogs remain lazy-loaded.
 - My library discards its temporary optimistic score after refresh, including failure, rather than masking the mutation's rollback indefinitely.
-
-Watch semantics, guest limits, quiz progression and the details page's first-show-rating question stay with their existing controllers. Interaction-only dialogs remain lazy-loaded, either directly or inside the already-lazy card actions/library editor.
-
-## Verification
-
-- 253 focused tests pass: quiz/TV model and rendering, every numeric choice, saved-score faces, word/number selection and pending-button behavior.
-- Browser checks on the existing in-memory watch-log harness cover 390×844, 768×900, 1280×900 and 375×420: ten numbers, save/reopen, white selected numeral, viewport containment, Escape and focus restoration.
-- Card scoring and the post-watch prompt pass browser interaction checks on mouse and touch.
-- The TV rendering fixtures were visually checked across six phone canvas sizes, including landscape; short-screen title clipping found during the check was fixed.
-- Production build passes. The full repository typecheck still reports errors outside the scoring changes; no errors were reported in changed scoring files after correction.
-- `goodwatch-benchmark/bench.sh budget --runs 1 --label scoring` stops before Lighthouse because `SHARE_LIST_PATH` is not configured. No budget pass is claimed. A deployed performance check remains outstanding.
-
-Integrated with current main before shipping: the new Your scores row and bulk picker also used ScoreChoices at first, retaining the GoodWatch comparison dot and showing a white selected numeral. The 23 library domain tests and the library picker rendering check pass.
-
-**Exception, owner decision October 18, 2026:** Your scores (`/my-library/scores`) went back to its compact strip of ten exact scores in each row, in the selection bar and in the phone's score key (`ui/my-library/scores/ScoreRow.tsx`, `ScoreKeys`). The page is for rescoring many titles in a row and is aimed at power users. Its opened row keeps the shared control. Don't move those keys to ScoreChoices.
-
-Screenshots in this directory use the development harness, not a real account.

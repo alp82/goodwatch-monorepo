@@ -1,6 +1,7 @@
-// A row of Your scores: the tick box with the title as its label, the columns, the ten keys in the score control
-// strip's colors, and the arrow that opens the row in place (synopsis, facts, the GoodWatch ring and the real score
-// control). On a phone the score is one key in its color, and it opens the row too.
+// A row of Your scores: the tick box with the title as its label, the columns, the compact score strip, and the arrow
+// that opens the row in place (synopsis, facts, the GoodWatch ring and the full-size strip). On a phone the score is
+// one key in its color, and it opens the row too. Your scores keeps every title scored: no Clear here, and pressing
+// the chosen key gives the same score again.
 import { CheckIcon, ChevronDownIcon, MinusIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
 import { useQuery } from "@tanstack/react-query"
@@ -10,10 +11,10 @@ import type { ScoredTitleDetails } from "~/server/my-scores.server"
 import type { Score } from "~/server/scores.server"
 import ScoreRing from "~/ui/details/hero/ScoreRing"
 import { Poster } from "~/ui/my-pages/bits"
-import { ScoreControl } from "~/ui/title-actions/ScoreControl"
+import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
 import { titleToDashed } from "~/utils/helpers"
 import { canonicalMediaTitle, mediaFieldLanguage } from "~/utils/media-presentation"
-import { getVibeColorValue, goodwatchVibeIndex, scoreLabels } from "~/utils/ratings"
+import { getVibeColorValue, goodwatchVibeIndex } from "~/utils/ratings"
 import { VERSUS_LABEL } from "./ScoreFilters"
 
 export const titleHref = (t: ScoredTitle) =>
@@ -41,87 +42,6 @@ export function TickBox({ on, mixed = false }: { on: boolean; mixed?: boolean })
 		>
 			{mixed && !on ? <MinusIcon className="h-3.5 w-3.5" /> : <CheckIcon className="h-3.5 w-3.5" />}
 		</span>
-	)
-}
-
-const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
-/** The hint on the chosen key where pressing it again clears the score. */
-export const CLEAR_SCORE = "Clear score"
-
-/**
- * The ten keys in the score control strip's colors: the score in its full color with a white ring, a dot under
- * GoodWatch's score. Hovering a key draws a subtle border; its number keeps its color.
- *
- * Deliberately not the shared word and number control (ui/scoring/ScoreChoices) the rest of the site uses: owner
- * decision, October 18, 2026. Your scores is for rescoring many titles in a row and is aimed at power users, so each
- * row and the selection bar keep one compact strip of exact scores, one press per change. The opened row keeps the
- * shared control. Don't swap this for ScoreChoices when the site's scoring changes again.
- */
-export function ScoreKeys({
-	plain = false,
-	score,
-	gw,
-	onPick,
-	onClear,
-	disabled = false,
-	label,
-}: {
-	plain?: boolean
-	/** Null: none is lit (setting many titles at once). */
-	score: number | null
-	/** GoodWatch's score on the 1-10 scale: a dot under that key. */
-	gw: number | null
-	onPick: (n: number) => void
-	/**
-	 * Set where a score can be taken back (Quick list): pressing the chosen key again clears it, and its hint says so.
-	 * Without it the chosen key gives the same score again (Your scores keeps every title scored).
-	 */
-	onClear?: () => void
-	/** The keys don't take presses (a guest at the rating limit). */
-	disabled?: boolean
-	label: string
-}) {
-	return (
-		<fieldset
-			className={
-				plain ? "grid grid-cols-5 min-[520px]:grid-cols-10 gap-1" : "grid grid-cols-10 gap-1"
-			}
-			disabled={disabled}
-		>
-			<legend className="sr-only">{label}</legend>
-			{SCORES.map((n) => {
-				const picked = score === n
-				const clears = picked && onClear != null
-				return (
-					<button
-						key={n}
-						type="button"
-						aria-pressed={score === null ? undefined : picked}
-						aria-label={
-							clears ? `${CLEAR_SCORE} (${n}, ${scoreLabels[n]})` : `${n}, ${scoreLabels[n]}`
-						}
-						title={clears ? CLEAR_SCORE : `${n} · ${scoreLabels[n]}`}
-						onClick={() => (clears ? onClear() : onPick(n))}
-						data-give={n}
-						className={
-							plain
-								? "h-11 sm:h-10 rounded-md bg-white/[0.07] text-sm font-bold hover:bg-white/20 aria-pressed:bg-amber-400 aria-pressed:text-gray-950"
-								: `relative flex h-7 cursor-pointer items-center justify-center rounded-md text-xs font-black tabular-nums transition focus-visible:outline-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${picked ? "scale-110 text-gray-950 ring-2 ring-white" : "text-white/75 hover:ring-1 hover:ring-white/40 disabled:hover:ring-0"}`
-						}
-						style={
-							plain
-								? undefined
-								: { background: `${getVibeColorValue(n as Score)}${picked ? "" : "44"}` }
-						}
-					>
-						{n}
-						{gw === n && !picked && (
-							<span aria-hidden className="absolute -bottom-1 h-1 w-1 rounded-full bg-white/80" />
-						)}
-					</button>
-				)
-			})}
-		</fieldset>
 	)
 }
 
@@ -206,7 +126,12 @@ function Opened({
 					media={{ details: { goodwatch_overall_score_normalized_percent: t.gw } }}
 					size={48}
 				/>
-				<ScoreControl value={score as Score} onRate={onRate} fit="box" />
+				<ScoreStrip
+					value={score as Score}
+					gw={gwOnTen(t)}
+					label={`Your score for ${t.title}`}
+					onPick={onRate}
+				/>
 			</div>
 		</div>
 	)
@@ -294,8 +219,9 @@ export const ScoreRow = memo(function ScoreRow({
 					{gap == null ? "" : `${gap > 0 ? "+" : ""}${gap.toFixed(1)}`}
 				</td>
 				<td className="hidden py-1 pl-3 pr-1 lg:table-cell">
-					<ScoreKeys
-						score={score}
+					<ScoreStrip
+						value={score as Score}
+						size="compact"
 						gw={gwOnTen(t)}
 						label={`Your score for ${t.title}`}
 						onPick={(n) => onPick(t, n)}
@@ -306,7 +232,7 @@ export const ScoreRow = memo(function ScoreRow({
 						type="button"
 						onClick={() => onOpen(t.key)}
 						aria-label={`Your score for ${t.title}: ${score}. Change it`}
-						// The exact score in its strip color, like the keys above (see ScoreKeys for why).
+						// The exact score in its strip color, like the chosen key of the strip.
 						className="h-9 w-10 cursor-pointer rounded-lg text-sm font-black tabular-nums text-gray-950 ring-2 ring-white/80"
 						style={{ background: getVibeColorValue(score as Score) }}
 					>

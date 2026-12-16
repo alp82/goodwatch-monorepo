@@ -14,7 +14,7 @@ import { Segmented } from "~/ui/selection/Segmented"
 import { designByKey } from "~/ui/share-card/designs"
 import type { CardTitle } from "~/ui/share-card/model"
 import { ScaledCard } from "~/ui/share-card/ScaledCard"
-import { ScoreChoices } from "~/ui/scoring/ScoreChoices"
+import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
 import { scoreLabels } from "~/utils/ratings"
 import { LIST_TITLE, type Member, type Post, YOU, activityFor } from "./data"
 import { Avatar, Composer, Handle, MemberScore, Notice, Reactions } from "./parts"
@@ -91,7 +91,6 @@ export function RateAndReview({
 }) {
 	const talk = useTalk()
 	const [score, setScore] = useState<Score | null>((talk.myReview?.score as Score) ?? null)
-	const [hot, setHot] = useState<number | null>(null)
 	const [text, setText] = useState(talk.myReview?.text ?? "")
 	const [spoiler, setSpoiler] = useState(talk.myReview?.spoiler ?? false)
 	const [note, setNote] = useState<"refused-link" | "refused-abuse" | "covered" | "saved" | null>(
@@ -116,27 +115,12 @@ export function RateAndReview({
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="@container">
-				<ScoreChoices
+				<ScoreStrip
 					value={score}
-					hot={hot}
-					renderChoice={(choice) => (
-						<button
-							key={choice.id}
-							type="button"
-							aria-label={choice.label}
-							aria-pressed={choice.selected}
-							onClick={() => {
-								setScore(choice.score)
-								setNote(null)
-							}}
-							onMouseEnter={() => setHot(choice.level)}
-							onMouseLeave={() => setHot(null)}
-							style={choice.style}
-							className={`${choice.selected ? "" : "hover:bg-(--score-hover)!"} flex min-w-0 cursor-pointer items-center justify-center gap-1.5 font-extrabold text-white transition-[background-color,opacity] duration-150 ${choice.kind === "level" ? `${tight ? "h-11 text-[10px] tracking-tight" : "h-14 text-[11px] @lg:h-16 @lg:text-sm"} rounded-xl` : `${tight ? "h-9 text-xs" : "h-11 text-xs @lg:h-12 @lg:text-sm"} rounded-md tabular-nums`}`}
-						>
-							{choice.children}
-						</button>
-					)}
+					onPick={(next) => {
+						setScore(next)
+						setNote(null)
+					}}
 				/>
 			</div>
 			<div

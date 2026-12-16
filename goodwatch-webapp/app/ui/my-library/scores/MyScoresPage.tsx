@@ -7,7 +7,12 @@
 // together: all to one score, or each a step up or down. A change saves at once and Undo takes it back.
 //
 // The member's whole list comes with the page; rows are drawn in steps while scrolling, so a long list stays light.
-import { ArrowUturnLeftIcon, ArrowsUpDownIcon, ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid"
+import {
+	ArrowUturnLeftIcon,
+	ArrowsUpDownIcon,
+	ChevronDownIcon,
+	ChevronRightIcon,
+} from "@heroicons/react/20/solid"
 import { useSearchParams } from "@remix-run/react"
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FOLLOW_PHONE_BAR, STICKY_BAR } from "~/ui/layers"
@@ -27,8 +32,16 @@ import {
 import type { Score } from "~/server/scores.server"
 import { Empty, WRAP } from "~/ui/my-pages/bits"
 import { getVibeColorValue, scoreLabels } from "~/utils/ratings"
-import { ChangedSwitch, FilterChips, FiltersButton, FiltersSheet, GroupControl, RowSearch } from "./ScoreFilters"
-import { ScoreKeys, ScoreRow, TickBox } from "./ScoreRow"
+import {
+	ChangedSwitch,
+	FilterChips,
+	FiltersButton,
+	FiltersSheet,
+	GroupControl,
+	RowSearch,
+} from "./ScoreFilters"
+import { ScoreRow, TickBox } from "./ScoreRow"
+import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
 import { type Change, type SaveState, useScores } from "./useScores"
 
 const GROUPINGS: { key: ScoreGrouping; label: string; hint: string }[] = [
@@ -107,7 +120,15 @@ function Th({
 }
 
 /** The last change and Undo, or how saving goes. Above the phone's dock. */
-function ChangeBar({ changes, save, onUndo }: { changes: Change[]; save: SaveState; onUndo: () => void }) {
+function ChangeBar({
+	changes,
+	save,
+	onUndo,
+}: {
+	changes: Change[]
+	save: SaveState
+	onUndo: () => void
+}) {
 	const last = changes[0]
 	if (!last && save.kind === "idle") return null
 	return (
@@ -119,7 +140,9 @@ function ChangeBar({ changes, save, onUndo }: { changes: Change[]; save: SaveSta
 				{save.kind === "saving" ? (
 					`Saving ${count(save.done)} of ${count(save.of)}…`
 				) : save.kind === "failed" ? (
-					<span className="text-rose-300">Couldn't save {save.label}. Its score is back as it was.</span>
+					<span className="text-rose-300">
+						Couldn't save {save.label}. Its score is back as it was.
+					</span>
 				) : (
 					<>
 						<b>{last.label}</b>{" "}
@@ -176,7 +199,10 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 	const [span, setSpan] = useState(10)
 	useEffect(() => {
 		const measure = () =>
-			setSpan([...(head.current?.children ?? [])].filter((c) => getComputedStyle(c).display !== "none").length || 1)
+			setSpan(
+				[...(head.current?.children ?? [])].filter((c) => getComputedStyle(c).display !== "none")
+					.length || 1,
+			)
 		measure()
 		window.addEventListener("resize", measure)
 		return () => window.removeEventListener("resize", measure)
@@ -218,7 +244,9 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 		return (
 			<div className="pb-24" data-my-scores>
 				<div className={WRAP}>
-					<Empty title="No scores yet">A score you give a title on its page appears here, to change any time.</Empty>
+					<Empty title="No scores yet">
+						A score you give a title on its page appears here, to change any time.
+					</Empty>
 				</div>
 			</div>
 		)
@@ -243,7 +271,11 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 							onChange={(by) => setSort({ by, dir: FIRST_DIRECTION[by] })}
 						/>
 						<GroupControl options={GROUPINGS} value={grouping} onChange={setGrouping} />
-						<FiltersButton count={activeFilterCount(f)} expanded={sheet} onClick={() => setSheet(true)} />
+						<FiltersButton
+							count={activeFilterCount(f)}
+							expanded={sheet}
+							onClick={() => setSheet(true)}
+						/>
 					</div>
 				</div>
 				<FilterChips f={f} set={setF} />
@@ -264,7 +296,12 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 						{s.save.kind === "saving" && <span className="text-gray-400">Saving…</span>}
 						<span className="text-gray-500">Set to</span>
 						<div className="w-full max-w-[19rem]">
-							<ScoreKeys score={null} gw={null} label="Set the selected titles to" onPick={(n) => s.rescoreMany(picked, n)} />
+							<ScoreStrip
+								value={null}
+								size="compact"
+								label="Set the selected titles to"
+								onPick={(n) => s.rescoreMany(picked, n)}
+							/>
 						</div>
 						<button
 							type="button"
@@ -294,7 +331,13 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 					<thead className="border-b border-white/10">
 						<tr ref={head}>
 							<th
-								aria-sort={sort.by === "title" ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+								aria-sort={
+									sort.by === "title"
+										? sort.dir === "asc"
+											? "ascending"
+											: "descending"
+										: undefined
+								}
 								className="py-2 text-left text-xs font-semibold text-gray-400"
 							>
 								<span className="flex items-center gap-1.5">
@@ -304,7 +347,9 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 										role="checkbox"
 										aria-checked={allOn ? true : someOn ? "mixed" : false}
 										aria-label="Select all shown"
-										onClick={() => setChecked(allOn ? new Set() : new Set(visible.map((t) => t.key)))}
+										onClick={() =>
+											setChecked(allOn ? new Set() : new Set(visible.map((t) => t.key)))
+										}
 										className="group grid h-9 w-8 cursor-pointer place-items-center pl-1"
 									>
 										<TickBox on={allOn} mixed={someOn} />
@@ -313,13 +358,54 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 									<SortButton label="Title" sort="title" current={sort} onSort={onSort} />
 								</span>
 							</th>
-							<Th label="Year" sort="year" current={sort} onSort={onSort} className="hidden w-16 md:table-cell" />
-							<Th label="Type" sort="kind" current={sort} onSort={onSort} className="hidden w-16 md:table-cell" />
-							<Th label="Genres" current={sort} onSort={onSort} className="hidden w-40 xl:table-cell" />
-							<Th label="GoodWatch" sort="gw" current={sort} onSort={onSort} className="hidden w-24 text-right md:table-cell" />
-							<Th label="Gap" sort="gap" current={sort} onSort={onSort} className="hidden w-16 text-right md:table-cell" />
-							<Th label="My score" sort="score" current={sort} onSort={onSort} className="hidden w-[21rem] pl-3 lg:table-cell" />
-							<Th label="Mine" sort="score" current={sort} onSort={onSort} className="w-16 text-right lg:hidden" />
+							<Th
+								label="Year"
+								sort="year"
+								current={sort}
+								onSort={onSort}
+								className="hidden w-16 md:table-cell"
+							/>
+							<Th
+								label="Type"
+								sort="kind"
+								current={sort}
+								onSort={onSort}
+								className="hidden w-16 md:table-cell"
+							/>
+							<Th
+								label="Genres"
+								current={sort}
+								onSort={onSort}
+								className="hidden w-40 xl:table-cell"
+							/>
+							<Th
+								label="GoodWatch"
+								sort="gw"
+								current={sort}
+								onSort={onSort}
+								className="hidden w-24 text-right md:table-cell"
+							/>
+							<Th
+								label="Gap"
+								sort="gap"
+								current={sort}
+								onSort={onSort}
+								className="hidden w-16 text-right md:table-cell"
+							/>
+							<Th
+								label="My score"
+								sort="score"
+								current={sort}
+								onSort={onSort}
+								className="hidden w-[21rem] pl-3 lg:table-cell"
+							/>
+							<Th
+								label="Mine"
+								sort="score"
+								current={sort}
+								onSort={onSort}
+								className="w-16 text-right lg:hidden"
+							/>
 							<Th current={sort} onSort={onSort} className="hidden w-16 md:table-cell" />
 							<Th current={sort} onSort={onSort} className="w-11" />
 						</tr>
@@ -341,12 +427,21 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 													onClick={() => setFolded((x) => toggleIn(x, g.key))}
 													className="flex cursor-pointer items-center gap-1.5 text-sm font-black text-white"
 												>
-													{shut ? <ChevronRightIcon className="h-4 w-4" aria-hidden /> : <ChevronDownIcon className="h-4 w-4" aria-hidden />}
+													{shut ? (
+														<ChevronRightIcon className="h-4 w-4" aria-hidden />
+													) : (
+														<ChevronDownIcon className="h-4 w-4" aria-hidden />
+													)}
 													{grouping === "score" && (
-														<span className="h-2.5 w-2.5 rounded-full" style={{ background: getVibeColorValue(Number(g.key) as Score) }} />
+														<span
+															className="h-2.5 w-2.5 rounded-full"
+															style={{ background: getVibeColorValue(Number(g.key) as Score) }}
+														/>
 													)}
 													{g.label}
-													<span className="ml-1 text-xs font-semibold text-gray-500">{count(g.titles.length)}</span>
+													<span className="ml-1 text-xs font-semibold text-gray-500">
+														{count(g.titles.length)}
+													</span>
 												</button>
 											</td>
 										</tr>

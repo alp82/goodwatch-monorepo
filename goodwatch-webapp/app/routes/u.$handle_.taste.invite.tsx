@@ -7,7 +7,8 @@ import { inviteOwner, invitePage } from "~/server/profile/taste-invite.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { PrimaryButton, primaryButtonClass } from "~/ui/button/PrimaryButton"
 import { PageTitle, SectionHeading } from "~/ui/heading"
-import { ScoreKeys } from "~/ui/my-library/scores/ScoreRow"
+import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
+import type { Score } from "~/server/scores.server"
 import { ScoreChip, ShareButton, posterUrl } from "~/ui/profile/parts"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { InviteMatch, YourTaste } from "~/ui/profile/taste/InviteMatch"
@@ -244,13 +245,11 @@ function Invitation({ handle, page, avatar, viewer }: Data) {
 								{active.title}{" "}
 								<span className="text-base font-normal text-gray-400">{active.year}</span>
 							</SectionHeading>
-							<ScoreKeys
-								plain
+							<ScoreStrip
 								label={`Your score for ${active.title}`}
-								score={active.yours}
-								gw={null}
+								value={active.yours as Score | null}
 								onPick={pick}
-								disabled={busy}
+								busy={busy}
 							/>
 							{edit ? (
 								<button

@@ -9,11 +9,9 @@
 .remote-body {
 	width: 312px;
 	border-radius: 38px;
-	background: radial-gradient(
-			140% 50% at 50% -10%,
-			rgba(255, 255, 255, 0.1),
-			transparent 60%
-		), linear-gradient(180deg, #2c2e33 0%, #212226 45%, #18191c 100%);
+	background:
+		radial-gradient(140% 50% at 50% -10%, rgba(255, 255, 255, 0.1), transparent 60%),
+		linear-gradient(180deg, #2c2e33 0%, #212226 45%, #18191c 100%);
 	/* A warm edge on the lantern side and a cool one on the window side, so the body sits in the room's light. */
 	box-shadow:
 		inset 0 1px 0 rgba(255, 255, 255, 0.18),
@@ -27,22 +25,33 @@
 .remote-key {
 	color: rgba(255, 255, 255, 0.8);
 	background: linear-gradient(180deg, #34363b, #26272b);
-	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 2px 0 #0e0f11, 0 5px
-		10px rgba(0, 0, 0, 0.4);
-	transition: transform 80ms, box-shadow 80ms, color 120ms, background 120ms;
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.08) inset,
+		0 2px 0 #0e0f11,
+		0 5px 10px rgba(0, 0, 0, 0.4);
+	transition:
+		transform 80ms,
+		box-shadow 80ms,
+		color 120ms,
+		background 120ms;
 }
 .remote-key:hover {
 	color: #fff;
 	background: linear-gradient(180deg, #3d4046, #2c2e33);
-	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 3px 0 #0e0f11, 0 7px
-		14px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.12) inset,
+		0 3px 0 #0e0f11,
+		0 7px 14px rgba(0, 0, 0, 0.45),
+		0 0 0 1px rgba(255, 255, 255, 0.08);
 	transform: translateY(-1px);
 }
 .remote-key:active {
 	transform: translateY(2px);
 	transition-duration: 0ms;
-	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 0 0 #0e0f11, 0 2px 4px
-		rgba(0, 0, 0, 0.4);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.05) inset,
+		0 0 0 #0e0f11,
+		0 2px 4px rgba(0, 0, 0, 0.4);
 }
 .remote-key:focus-visible,
 .remote-ok:focus-visible,
@@ -52,30 +61,37 @@
 }
 .remote-key[aria-pressed="true"] {
 	color: #fdba74;
-	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 2px 0 #0e0f11, 0 0 16px
-		rgba(251, 146, 60, 0.25), inset 0 0 0 1px rgba(251, 146, 60, 0.55);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.08) inset,
+		0 2px 0 #0e0f11,
+		0 0 16px rgba(251, 146, 60, 0.25),
+		inset 0 0 0 1px rgba(251, 146, 60, 0.55);
 }
 .remote-key[aria-pressed="true"]:hover {
 	color: #fed7aa;
 }
 .remote-wheel {
 	background: #121315;
-	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 2px 5px
-		rgba(0, 0, 0, 0.8);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.08),
+		inset 0 2px 5px rgba(0, 0, 0, 0.8);
 	cursor: grab;
 	transition: box-shadow 150ms;
 }
 .remote-wheel:hover {
-	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 2px 5px
-		rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.08),
+		inset 0 2px 5px rgba(0, 0, 0, 0.8),
+		0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 .remote-wheel:active {
 	cursor: grabbing;
 }
 .remote-face {
 	background: radial-gradient(circle at 50% 30%, #303237, #1d1e21 70%);
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), inset 0 -2px 6px
-		rgba(0, 0, 0, 0.6);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.07),
+		inset 0 -2px 6px rgba(0, 0, 0, 0.6);
 }
 .remote-glow {
 	background: radial-gradient(circle, rgba(251, 146, 60, 0.45), transparent 70%);
@@ -85,16 +101,21 @@
 }
 .remote-ok {
 	background: radial-gradient(circle at 50% 30%, #3e4046, #25262a 70%);
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 8px
-		rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.6);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.14),
+		0 3px 8px rgba(0, 0, 0, 0.6),
+		0 0 0 1px rgba(0, 0, 0, 0.6);
 }
 .remote-ok:hover {
 	background: radial-gradient(circle at 50% 30%, #4a4d54, #2b2c31 70%);
 	color: #fff;
 }
 .remote-service[aria-pressed="true"] {
-	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 2px 0 #0e0f11, 0 0 0
-		2px #fdba74, 0 0 16px rgba(251, 146, 60, 0.35);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.25) inset,
+		0 2px 0 #0e0f11,
+		0 0 0 2px #fdba74,
+		0 0 16px rgba(251, 146, 60, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -155,10 +176,7 @@ html:not([data-lr]):has(#browse:target) body {
 	z-index: 40;
 	/* What the phone navigation takes at the bottom: the navigation's dock, which measures itself after hydration.
 	   Before that the same height, so the room doesn't move. MobileDock.tsx: 72px and the safe area. */
-	--lr-nav: var(
-		--nav-dock-height,
-		calc(72px + env(safe-area-inset-bottom, 0px))
-	);
+	--lr-nav: var(--nav-dock-height, calc(72px + env(safe-area-inset-bottom, 0px)));
 	/* The small viewport height: a phone's address bar showing or hiding doesn't resize the room. */
 	height: calc(100vh - 4rem - var(--lr-nav));
 	height: calc(100svh - 4rem - var(--lr-nav));
@@ -353,7 +371,9 @@ main:has(.lr-page) + footer {
 	.lrb-lip i {
 		width: 52px;
 		height: 52px;
-		box-shadow: 0 0 0 8px rgba(252, 211, 77, 0.08), 0 10px 30px rgba(245, 158, 11, 0.25);
+		box-shadow:
+			0 0 0 8px rgba(252, 211, 77, 0.08),
+			0 10px 30px rgba(245, 158, 11, 0.25);
 		animation: lrb-bob 2.4s ease-in-out infinite;
 	}
 	.lrb-lip:hover i,
@@ -486,7 +506,9 @@ main:has(.lr-page) + footer {
 	border-radius: 18px;
 	background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025));
 	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-	transition: background 0.15s, box-shadow 0.15s;
+	transition:
+		background 0.15s,
+		box-shadow 0.15s;
 }
 .lrb-cards a::before {
 	content: "";
@@ -497,22 +519,40 @@ main:has(.lr-page) + footer {
 	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
 .lrb-hub-discover a::before {
-	background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>') center / 26px no-repeat, linear-gradient(135deg,#f97316,#ec4899 55%,#8b5cf6);
+	background:
+		url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>')
+			center / 26px no-repeat,
+		linear-gradient(135deg, #f97316, #ec4899 55%, #8b5cf6);
 }
 .lrb-hub-movies a::before {
-	background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>') center / 26px no-repeat, linear-gradient(135deg,#f59e0b,#b45309);
+	background:
+		url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>')
+			center / 26px no-repeat,
+		linear-gradient(135deg, #f59e0b, #b45309);
 }
 .lrb-hub-shows a::before {
-	background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M9 2l3 4 3-4"/></svg>') center / 26px no-repeat, linear-gradient(135deg,#3b82f6,#1e3a8a);
+	background:
+		url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M9 2l3 4 3-4"/></svg>')
+			center / 26px no-repeat,
+		linear-gradient(135deg, #3b82f6, #1e3a8a);
 }
 .lrb-hub-explorer a::before {
-	background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>') center / 26px no-repeat, linear-gradient(135deg,#14b8a6,#0f4c5c);
+	background:
+		url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>')
+			center / 26px no-repeat,
+		linear-gradient(135deg, #14b8a6, #0f4c5c);
 }
 .lrb-hub-taste a::before {
-	background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>') center / 26px no-repeat, linear-gradient(135deg,#ec4899,#9d174d);
+	background:
+		url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>')
+			center / 26px no-repeat,
+		linear-gradient(135deg, #ec4899, #9d174d);
 }
 .lrb-hub-how-it-works a::before {
-	background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 0 0-8 8M12 8a4 4 0 0 0-4 4v3M16 12a4 4 0 0 0-4-4M12 12v6M16 12v4M20 12a8 8 0 0 0-8-8"/></svg>') center / 26px no-repeat, linear-gradient(135deg,#8b5cf6,#4c1d95);
+	background:
+		url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 0 0-8 8M12 8a4 4 0 0 0-4 4v3M16 12a4 4 0 0 0-4-4M12 12v6M16 12v4M20 12a8 8 0 0 0-8-8"/></svg>')
+			center / 26px no-repeat,
+		linear-gradient(135deg, #8b5cf6, #4c1d95);
 }
 .lrb-cards a:hover {
 	background: linear-gradient(180deg, rgba(252, 211, 77, 0.12), rgba(252, 211, 77, 0.04));
@@ -569,7 +609,9 @@ main:has(.lr-page) + footer {
 	color: #fff;
 	font-size: 14px;
 	font-weight: 600;
-	transition: background 0.15s, box-shadow 0.15s;
+	transition:
+		background 0.15s,
+		box-shadow 0.15s;
 }
 .lrb-by a::before {
 	content: "";
@@ -579,19 +621,28 @@ main:has(.lr-page) + footer {
 	border-radius: 999px;
 }
 .lrb-by-moods a::before {
-	background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 1.5 3.5 1.5 3.5-1.5 3.5-1.5M9 9.5h.01M15 9.5h.01"/></svg>') center / 13px no-repeat, #fb923c;
+	background:
+		url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 1.5 3.5 1.5 3.5-1.5 3.5-1.5M9 9.5h.01M15 9.5h.01"/></svg>')
+			center / 13px no-repeat,
+		#fb923c;
 }
 .lrb-by-moods a:hover {
 	box-shadow: inset 0 0 0 1px #fb923c;
 }
 .lrb-by-genres a::before {
-	background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg>') center / 13px no-repeat, #60a5fa;
+	background:
+		url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg>')
+			center / 13px no-repeat,
+		#60a5fa;
 }
 .lrb-by-genres a:hover {
 	box-shadow: inset 0 0 0 1px #60a5fa;
 }
 .lrb-by-streaming a::before {
-	background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="white"/></svg>') center / 13px no-repeat, #34d399;
+	background:
+		url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="white"/></svg>')
+			center / 13px no-repeat,
+		#34d399;
 }
 .lrb-by-streaming a:hover {
 	box-shadow: inset 0 0 0 1px #34d399;
@@ -745,21 +796,26 @@ main:has(.lr-page) + footer {
 
 /* The desktop TV's light on the wall while it is on. */
 .tvr[data-room="desktop"][data-tv-power="on"] .tvr-tv {
-	box-shadow: 0 0 120px 10px rgba(251, 191, 36, 0.14), 0 0 22px 1px
-		rgba(251, 191, 36, 0.18);
+	box-shadow:
+		0 0 120px 10px rgba(251, 191, 36, 0.14),
+		0 0 22px 1px rgba(251, 191, 36, 0.18);
 }
 
 /* The phone's TV has a body: a thin dark bezel, and its light on the wall while it is on. */
 .tvr-body {
-	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13), inset 0 0 0 4px #0b0c0e,
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 255, 255, 0.13),
+		inset 0 0 0 4px #0b0c0e,
 		0 10px 24px rgba(0, 0, 0, 0.55);
 	transition: box-shadow 700ms;
 }
 .tvr-body[data-tv-power="on"] {
 	box-shadow:
-		inset 0 0 0 1px rgba(255, 255, 255, 0.13), inset 0 0 0 4px
-		#0b0c0e, 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 70px 8px
-		rgba(251, 191, 36, 0.16), 0 0 16px 1px rgba(251, 191, 36, 0.2);
+		inset 0 0 0 1px rgba(255, 255, 255, 0.13),
+		inset 0 0 0 4px #0b0c0e,
+		0 10px 24px rgba(0, 0, 0, 0.55),
+		0 0 70px 8px rgba(251, 191, 36, 0.16),
+		0 0 16px 1px rgba(251, 191, 36, 0.2);
 }
 
 /* A phone in landscape: the TV is on the left, down to the room's bottom edge, so the lip's tab, which
@@ -865,8 +921,10 @@ html[data-tv-transition] .tvr-bracket {
 	position: absolute;
 	display: block;
 	border-radius: 50%;
-	transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color
-		0.16s, border-color 0.16s;
+	transition:
+		transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+		background-color 0.16s,
+		border-color 0.16s;
 }
 .tvp-ring {
 	left: -27px;
@@ -874,7 +932,9 @@ html[data-tv-transition] .tvr-bracket {
 	width: 54px;
 	height: 54px;
 	border: 4px solid var(--tvp-ink);
-	box-shadow: 0 0 0 2px var(--tvp-edge), inset 0 0 0 2px var(--tvp-edge);
+	box-shadow:
+		0 0 0 2px var(--tvp-edge),
+		inset 0 0 0 2px var(--tvp-edge);
 }
 .tvp-dot {
 	left: -5px;
@@ -966,14 +1026,14 @@ html[data-tv-transition] .tvr-bracket {
 	--f-fit: clamp(0px, (var(--f-under) - 280.6px) * 10000 + 1px, 1px);
 	--f-r: calc(
 		clamp(0.5px, var(--f-h) / 1800, 0.68px) +
-		(max(0.46px, min(0.8px, var(--f-under) / 610)) - clamp(0.5px, var(--f-h) / 1800, 0.68px)) *
-		tan(atan2(var(--f-fit), 1px))
+			(max(0.46px, min(0.8px, var(--f-under) / 610)) - clamp(0.5px, var(--f-h) / 1800, 0.68px)) *
+			tan(atan2(var(--f-fit), 1px))
 	);
 	--f-rl: calc(var(--f-w) / 2 - 156 * var(--f-r));
 	--f-rt: calc(
 		var(--f-tvt) + var(--f-tvh) - 18px +
-		(var(--f-h) - 8px - 610 * var(--f-r) - var(--f-tvt) - var(--f-tvh) + 18px) *
-		tan(atan2(var(--f-fit), 1px))
+			(var(--f-h) - 8px - 610 * var(--f-r) - var(--f-tvt) - var(--f-tvh) + 18px) *
+			tan(atan2(var(--f-fit), 1px))
 	);
 	--f-height: max(var(--f-h), var(--f-rt) + 610 * var(--f-r) + 8px);
 }
@@ -991,8 +1051,9 @@ html[data-tv-transition] .tvr-bracket {
 	border-radius: 4px;
 }
 .tvr[data-room="unmeasured"][data-tv-power="on"] .tvr-f-tv {
-	box-shadow: 0 0 120px 10px rgba(251, 191, 36, 0.14), 0 0 22px 1px
-		rgba(251, 191, 36, 0.18);
+	box-shadow:
+		0 0 120px 10px rgba(251, 191, 36, 0.14),
+		0 0 22px 1px rgba(251, 191, 36, 0.18);
 }
 /* The room scrolls when its content is taller than it (`height` of the layouts): where the TV at the room's width
    and the Remote under it don't both fit, the Remote is a scroll away. The wheel and a swipe outside the picture
@@ -1021,10 +1082,7 @@ html[data-tv-transition] .tvr-bracket {
 .tvr[data-room="unmeasured"] .tvr-f-cv-desktop {
 	width: 1200px;
 	height: 648px;
-	transform: translate(
-			calc((var(--f-tvw) - 1200 * var(--f-tvh) / 648) / 2),
-			0px
-		)
+	transform: translate(calc((var(--f-tvw) - 1200 * var(--f-tvh) / 648) / 2), 0px)
 		scale(tan(atan2(var(--f-tvh) / 648, 1px)));
 }
 .tvr[data-room="unmeasured"] .tvr-f-remote {
@@ -1272,7 +1330,10 @@ html[data-tv-transition] .tvr-bracket {
 		outline: none;
 		border-radius: 14px;
 		-webkit-tap-highlight-color: transparent;
-		transition: box-shadow 0.15s, background-color 0.15s, color 0.15s;
+		transition:
+			box-shadow 0.15s,
+			background-color 0.15s,
+			color 0.15s;
 	}
 	/* A tile is a picture without a frame. The focused one comes forward; the others sit back in the dark, under
 	   a plain overlay (a brightness filter would repaint every picture). */
@@ -1384,17 +1445,24 @@ html[data-tv-transition] .tvr-bracket {
 	.tvc-act.tvc-on {
 		background: #fff;
 		color: #000;
-		box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35), 0 12px 30px rgba(0, 0, 0, 0.5);
+		box-shadow:
+			0 0 0 3px rgba(255, 255, 255, 0.35),
+			0 12px 30px rgba(0, 0, 0, 0.5);
 	}
 	/* The Trailer key (kit.tsx, TrailerKey): the title page's white pill with the red mark. White already, so the
 	   focus rings it with a dark gap and a white edge. */
 	.tvc-trailer {
 		background: #fff;
 		color: #000;
-		box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.6);
+		box-shadow:
+			0 0 0 1px rgba(0, 0, 0, 0.4),
+			0 8px 24px rgba(0, 0, 0, 0.6);
 	}
 	.tvc-trailer.tvc-on {
-		box-shadow: 0 0 0 3px #05060a, 0 0 0 6px #fff, 0 12px 30px rgba(0, 0, 0, 0.5);
+		box-shadow:
+			0 0 0 3px #05060a,
+			0 0 0 6px #fff,
+			0 12px 30px rgba(0, 0, 0, 0.5);
 	}
 	/* The navigation along the top (kit.tsx, NavBar): its tabs are quiet words, the screen on show is marked, and the
 	   focus is white as on every key. */
@@ -1479,7 +1547,9 @@ html[data-tv-transition] .tvr-bracket {
 	.tvc-x.tvc-on {
 		background: #fbbf24;
 		color: #000;
-		box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35), 0 12px 30px rgba(0, 0, 0, 0.5);
+		box-shadow:
+			0 0 0 3px rgba(251, 191, 36, 0.35),
+			0 12px 30px rgba(0, 0, 0, 0.5);
 	}
 	/* Its motif: four brackets at the corners of a small picture. At rest they stand close to the picture; with
 	   the focus they move out twice and rest open. `transform` only, and the animation ends (#190). */
@@ -1638,29 +1708,31 @@ html[data-tv-transition] .tvr-bracket {
 		font-weight: 700;
 	}
 }
-/* The rating strip (RatingStrip.tsx): the app's score control at TV size. A level is a quiet plate, an exact
-   score a block of its own colour; the focused one comes forward with the white edge a focused tile has. */
+/* The rating strip (RatingStrip.tsx): the web's score strip at TV size. Square keys; the chosen one larger with
+   round corners and a white ring; the focused one comes forward with the white edge a focused tile has. */
 @layer components {
-	.tvc-lvl {
-		background: rgba(255, 255, 255, 0.12);
-		border-radius: 18px;
-		font-weight: 800;
-	}
-	.tvc-lvl.tvc-on {
-		outline: 2px solid rgba(255, 255, 255, 0.85);
-		outline-offset: 3px;
-		z-index: 2;
-	}
 	.tvc-num {
-		border-radius: 12px;
+		border-radius: 0;
 		font-weight: 900;
 		font-variant-numeric: tabular-nums;
+		transition: scale 0.15s ease-out;
+	}
+	.tvc-num.tvc-picked {
+		z-index: 1;
+		scale: 1.1;
+		border-radius: 5px;
+		box-shadow: 0 0 0 2px #fff;
 	}
 	.tvc-num.tvc-on {
 		color: #fff;
 		outline: 2px solid rgba(255, 255, 255, 0.85);
 		outline-offset: 3px;
 		z-index: 2;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.tvc-num {
+			transition: none;
+		}
 	}
 }
 @keyframes tvc-fade {

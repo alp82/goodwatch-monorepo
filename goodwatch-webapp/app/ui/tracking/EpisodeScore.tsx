@@ -8,11 +8,7 @@ import type { MemberEpisodeScore } from "~/domain/episode-scores"
 import type { Score } from "~/server/scores.server"
 import { HALF_FOCUS, ScoreFace } from "~/ui/details/hero/seen-score-faces"
 import { useOpenedOnce } from "~/utils/first-use"
-import {
-	getVibeColorValue,
-	scoreLabels,
-	selectedScoreStyle,
-} from "~/utils/ratings"
+import { getVibeColorValue, scoreLabels, selectedScoreStyle } from "~/utils/ratings"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import type { EpisodeScoreStore, ScoreTarget } from "./episode-score-store"
 import { FOCUS } from "./store"
@@ -27,10 +23,7 @@ const asScore = (value: number | null | undefined) =>
 	value != null && value >= 1 && value <= 10 ? (value as Score) : null
 
 /** A small star (Heroicons 20 solid, MIT): the mark of the member's own score beside IMDb's. */
-function StarMark({
-	className = "",
-	style,
-}: { className?: string; style?: React.CSSProperties }) {
+function StarMark({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
 	return (
 		<svg
 			viewBox="0 0 20 20"
@@ -101,6 +94,7 @@ function Picker({
 				open={open}
 				value={value}
 				busy={false}
+				pill
 				opener={opener}
 				onRate={onRate}
 				onClear={onClear}
@@ -237,9 +231,7 @@ export function EpisodeScoreButton(props: ControlProps) {
 					<>
 						<StarMark className="h-4 w-4" style={{ color }} />
 						<span className="tabular-nums">{value}</span>
-						<span className="font-medium text-gray-300">
-							{scoreLabels[value]}
-						</span>
+						<span className="font-medium text-gray-300">{scoreLabels[value]}</span>
 					</>
 				) : (
 					<>
@@ -343,9 +335,7 @@ export function PartScoreLine(
 			>
 				<span className="shrink-0">Your score for {props.name}</span>
 				{props.part.label && (
-					<span className="min-w-0 truncate text-gray-500">
-						· {props.part.label}
-					</span>
+					<span className="min-w-0 truncate text-gray-500">· {props.part.label}</span>
 				)}
 				<span className="flex-1" />
 				<OwnScoreChip score={picker.value} />
