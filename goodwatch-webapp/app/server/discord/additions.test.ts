@@ -318,6 +318,46 @@ test("Opened arrival keeps the full title action row and a separate Back row wit
 		[["Season scores", "Trope trail", "Talk about it"], ["Back"]],
 	)
 })
+test("Each arrival keeps its service button inside its own entry, with a divider between entries", async () => {
+	const { arrivalsCard } = await import("./addition-cards.ts")
+	const offer = (name: string, id: number) => ({
+		availability: {
+			offers: [
+				{ service_id: id, name, offer_type: "flatrate", stream_link: "", url: "https://s.test" },
+			],
+		},
+	})
+	const titles = [
+		{
+			...show,
+			id: "show:1",
+			name: "Interview",
+			at: Date.UTC(2026, 11, 4),
+			exact: true,
+			...offer("Netflix", 8),
+		},
+		{ ...show, id: "movie:2", name: "Shrek", at: 1, exact: false, ...offer("Peacock", 386) },
+	]
+	const parts = arrivalsCard("US", titles, 0, {}).components[0].components!
+	const entries = parts.filter((p) => p.type === 9)
+	assert.equal(entries.length, 2)
+	for (const [i, entry] of entries.entries()) {
+		const name = titles[i].name
+		const service = titles[i].availability.offers[0].name
+		// The service is named on the title's own lines and its button is that entry's accessory.
+		assert.match(String(entry.components![0].content), new RegExp(name + "[\\s\\S]*" + service))
+		assert.equal(entry.accessory?.type, 2)
+		assert.equal(entry.accessory?.style, 5)
+		assert.match(String(entry.accessory?.label), new RegExp(service))
+	}
+	assert.match(String(entries[0].components![0].content), /since 4 December/)
+	// No loose button rows between entries: only a divider separates them.
+	const between = parts.slice(parts.indexOf(entries[0]) + 1, parts.indexOf(entries[1]))
+	assert.deepEqual(
+		between.map((p) => [p.type, p.divider]),
+		[[14, true]],
+	)
+})
 test("Country headings on both arrival cards fit the approved phone copy", async () => {
 	const { arrivalsCard, newCard, localBrands } = await import("./addition-cards.ts")
 	for (const card of [

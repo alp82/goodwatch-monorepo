@@ -174,11 +174,13 @@ export function arrivalsCard(
 	emojis: EmojiIds,
 ) {
 	const shown = titles.slice(page * 3, page * 3 + 3)
-	const parts = shown.flatMap((t) => {
-		const buttons = streamLinks(t, country, { emojis }).find(
+	// Each entry is one block: its service button sits beside its own title (the section's accessory), and a divider
+	// separates entries, so a button can never read as belonging to the next title.
+	const entries = shown.flatMap((t) => {
+		const watch = streamLinks(t, country, { emojis }).find(
 			(r) => r.type === 1 && r.components?.[0].type === 2,
-		)
-		if (!buttons) return []
+		)?.components?.[0]
+		if (!watch) return []
 		const date = t.exact
 			? " since " +
 				new Date(t.at).toLocaleDateString("en-GB", {
@@ -188,19 +190,24 @@ export function arrivalsCard(
 				})
 			: ""
 		return [
-			side(
-				t,
-				"### " +
-					displayText(t.name).slice(0, 200) +
-					"\n" +
-					[t.year, t.id.startsWith("show:") ? "TV show" : "Movie"].filter(Boolean).join(" · ") +
-					"\n-# On " +
-					buttons.components![0].label +
-					date,
-			),
-			buttons,
+			{
+				type: 9,
+				components: [
+					text(
+						"### " +
+							displayText(t.name).slice(0, 200) +
+							"\n" +
+							[t.year, t.id.startsWith("show:") ? "TV show" : "Movie"].filter(Boolean).join(" · ") +
+							"\n-# Now on " +
+							watch.label +
+							date,
+					),
+				],
+				accessory: watch,
+			},
 		]
 	})
+	const parts = entries.flatMap((entry, i) => (i ? [separator(), entry] : [entry]))
 	return panel(
 		text(
 			"## New from your Wishlist\n-# " +
