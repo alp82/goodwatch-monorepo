@@ -14,8 +14,23 @@ export type BadgeData = {
 	earned: Earned[]
 }
 
-// Read through primary keys on every press. Neither a cached link nor a preview authorizes a share.
-export async function badgeData(discord: string, guild?: string): Promise<BadgeData | null> {
+export type ShareAudience = {
+	user: string
+	handle: string | null
+	visibility: ProfileVisibility
+	blocked: boolean
+}
+
+/**
+ * Who is sharing and whether this audience may see it, read through primary keys on every press: the linked member,
+ * their handle and who sees which part, and whether anyone on either side of one of their blocks is in this server. A
+ * DM or an inaccessible server has no verifiable audience, so linked blocks fail closed. Neither a cached link nor a
+ * preview authorizes a share. Null when the Discord user isn't linked.
+ */
+export async function shareAudience(
+	discord: string,
+	guild?: string,
+): Promise<ShareAudience | null> {
 	const { query } = await import("../../utils/crate")
 	const [link] = await query<{ user_id: string }>(
 		"SELECT user_id FROM doc.user_discord_link WHERE discord_user_id=? AND deleted_at IS NULL",
@@ -23,7 +38,7 @@ export async function badgeData(discord: string, guild?: string): Promise<BadgeD
 	)
 	if (!link) return null
 	const user = link.user_id
-	const [[profile], [setting], earned, blocks] = await Promise.all([
+	const [[profile], [setting], blocks] = await Promise.all([
 		query<{ handle: string | null }>(
 			"SELECT handle FROM doc.user_profile WHERE user_id=? AND deleted_at IS NULL",
 			[user],
@@ -32,17 +47,12 @@ export async function badgeData(discord: string, guild?: string): Promise<BadgeD
 			"SELECT value FROM doc.user_setting WHERE user_id=? AND key='profile_visibility'",
 			[user],
 		),
-		query<Earned>(
-			"SELECT b.badge,b.step FROM doc.user_badge b JOIN doc.user_badge_step s ON s.user_id=b.user_id AND s.badge=b.badge AND s.step=b.step WHERE b.user_id=? AND b.step>0 ORDER BY s.reached_at DESC,b.badge LIMIT 500",
-			[user],
-		),
 		query<{ discord_user_id: string }>(
 			`SELECT l.discord_user_id FROM doc.user_block b JOIN doc.user_discord_link l ON l.user_id=b.blocked_id WHERE b.blocker_id=? AND l.deleted_at IS NULL
  UNION ALL SELECT l.discord_user_id FROM doc.user_block b JOIN doc.user_discord_link l ON l.user_id=b.blocker_id WHERE b.blocked_id=? AND l.deleted_at IS NULL LIMIT 10000`,
 			[user, user],
 		),
 	])
-	// A DM or an inaccessible server has no verifiable audience. Fail closed if there are linked blocks.
 	const blocked =
 		blocks.length >= 10000 ||
 		(await blockedIn(
@@ -52,10 +62,26 @@ export async function badgeData(discord: string, guild?: string): Promise<BadgeD
 			AbortSignal.timeout(1600),
 		))
 	return {
+		user,
 		handle: profile?.handle ?? null,
 		visibility: publicVisibility(setting?.value ?? null),
-		earned,
 		blocked,
+	}
+}
+
+export async function badgeData(discord: string, guild?: string): Promise<BadgeData | null> {
+	const audience = await shareAudience(discord, guild)
+	if (!audience) return null
+	const { query } = await import("../../utils/crate")
+	const earned = await query<Earned>(
+		"SELECT b.badge,b.step FROM doc.user_badge b JOIN doc.user_badge_step s ON s.user_id=b.user_id AND s.badge=b.badge AND s.step=b.step WHERE b.user_id=? AND b.step>0 ORDER BY s.reached_at DESC,b.badge LIMIT 500",
+		[audience.user],
+	)
+	return {
+		handle: audience.handle,
+		visibility: audience.visibility,
+		earned,
+		blocked: audience.blocked,
 	}
 }
 

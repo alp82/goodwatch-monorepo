@@ -42,7 +42,10 @@ import {
 	pullWords,
 	scoresLine,
 	sidesPair,
+	contrastHalf,
+	type OgTasteContrastContent,
 } from "~/ui/og-image/profile-card-model"
+import { parsePairCode } from "~/domain/taste-invite"
 
 const poster = (path: string | null | undefined) =>
 	path ? (path.startsWith("http") ? path : `https://image.tmdb.org/t/p/w342${path}`) : null
@@ -244,7 +247,8 @@ async function tabCard(view: Loaded, tab: ProfileCardTab): Promise<OgProfileTabC
 async function viewCard(
 	view: Loaded,
 	section: ProfileCardView,
-): Promise<OgProfileEveryoneContent | OgProfileSidesContent | null> {
+	pairCode?: string,
+): Promise<OgProfileEveryoneContent | OgProfileSidesContent | OgTasteContrastContent | null> {
 	const { ownerId, shell } = view
 	if (!seesPart(shell, "taste")) return null
 	const titleOf = (titles: Record<string, PortraitTitle>, key: number) => titles[String(key)]
@@ -273,6 +277,19 @@ async function viewCard(
 	}
 	const sides = await getProfilePortrait(ownerId, "sides").catch(() => null)
 	if (!sides) return null
+	// The taste invitation's Contrasts picture: the two chosen groups over a still from one of their films. A pair
+	// that can't be drawn (gone, or without a still) falls back to the groups card.
+	const chosen = pairCode ? parsePairCode(pairCode) : null
+	if (chosen && sides.status === "ready") {
+		const halves = chosen.map((n) => {
+			const side = sides.sides.find((s) => s.id === `side-${n}`)
+			const film = side?.image != null ? titleOf(sides.titles, side.image) : undefined
+			return side && film?.backdrop
+				? contrastHalf(side.name, film.title, `https://image.tmdb.org/t/p/w780${film.backdrop}`)
+				: null
+		})
+		if (halves[0] && halves[1]) return { kind: "taste-contrast", halves: [halves[0], halves[1]] }
+	}
 	const pair = sidesPair({
 		status: sides.status,
 		headline: sides.headline,
@@ -302,14 +319,20 @@ export async function profileCardContent(
 	handle: string,
 	tab?: string,
 	section?: string,
+	pair?: string,
 ): Promise<
-	OgProfileContent | OgProfileTabContent | OgProfileEveryoneContent | OgProfileSidesContent | null
+	| OgProfileContent
+	| OgProfileTabContent
+	| OgProfileEveryoneContent
+	| OgProfileSidesContent
+	| OgTasteContrastContent
+	| null
 > {
 	const view = await loadGuestView(handle)
 	if (!view) return null
 	if (section) {
 		const known = PROFILE_CARD_VIEWS.find((v) => v === section)
-		return (tab === "stats" && known && (await viewCard(view, known))) || mainCard(view)
+		return (tab === "stats" && known && (await viewCard(view, known, pair))) || mainCard(view)
 	}
 	const known = PROFILE_CARD_TABS.find((t) => t === tab)
 	return (known && (await tabCard(view, known))) || mainCard(view)

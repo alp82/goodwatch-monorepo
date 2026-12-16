@@ -162,6 +162,9 @@ export function profileCard(
 			label: "Share to channel",
 			custom_id: listCustomId("profile-share", choice),
 		})
+	// The taste invitation needs Taste visible to everyone; the press checks everything again.
+	if (!options.share && options.visibility && canSee(options.visibility, "taste", "guest"))
+		buttons.push({ type: 2, style: 1, label: "Invite to compare tastes", custom_id: "gw1:invite" })
 	return message(
 		[
 			container(

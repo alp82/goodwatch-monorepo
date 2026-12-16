@@ -23,17 +23,11 @@
 // Image fields hold data URIs, so satori never fetches anything itself.
 import { AwardsCard, type OgAwardsContent } from "~/ui/og-image/AwardsCard"
 import { ChatCard } from "~/ui/og-image/ChatCard"
-import {
-	DiscoveryCard,
-	type DiscoveryFeature,
-} from "~/ui/og-image/DiscoveryCard"
+import { DiscoveryCard, type DiscoveryFeature } from "~/ui/og-image/DiscoveryCard"
 import { ForYouCard, type OgForYouContent } from "~/ui/og-image/ForYouCard"
 import { HotCard, type OgHotContent } from "~/ui/og-image/HotCard"
 import { type OgStatsContent, StatsCard } from "~/ui/og-image/StatsCard"
-import {
-	NewServicesCard,
-	type OgNewServicesContent,
-} from "~/ui/og-image/NewServicesCard"
+import { NewServicesCard, type OgNewServicesContent } from "~/ui/og-image/NewServicesCard"
 import {
 	type OgProfileContent,
 	type OgProfileTabContent,
@@ -43,11 +37,9 @@ import {
 import {
 	ProfileEveryoneCard,
 	ProfileSidesCard,
+	TasteContrastCard,
 } from "~/ui/og-image/ProfileTasteCards"
-import {
-	type OgTasteQuizContent,
-	TasteQuizCard,
-} from "~/ui/og-image/TasteQuizCard"
+import { type OgTasteQuizContent, TasteQuizCard } from "~/ui/og-image/TasteQuizCard"
 import {
 	type OgTitleFingerprintContent,
 	type OgTitleGlanceContent,
@@ -77,6 +69,7 @@ import {
 import type {
 	OgProfileEveryoneContent,
 	OgProfileSidesContent,
+	OgTasteContrastContent,
 } from "~/ui/og-image/profile-card-model"
 import { hasGoodwatchScore } from "~/utils/ratings"
 
@@ -145,6 +138,7 @@ export type {
 	OgProfileTabContent,
 	OgProfileEveryoneContent,
 	OgProfileSidesContent,
+	OgTasteContrastContent,
 }
 
 export type OgContent =
@@ -162,6 +156,7 @@ export type OgContent =
 	| OgProfileTabContent
 	| OgProfileEveryoneContent
 	| OgProfileSidesContent
+	| OgTasteContrastContent
 	| OgChatContent
 	| OgDiscoveryContent
 	| OgTitleContent
@@ -206,23 +201,17 @@ function TitleCard({ content }: { content: OgTitleContent }) {
 					}
 					max={176}
 				/>
-				{hasGoodwatchScore(content.score) && (
-					<ScoreBlock score={content.score} />
-				)}
+				{hasGoodwatchScore(content.score) && <ScoreBlock score={content.score} />}
 			</div>
 		</Frame>
 	)
 }
 
-function SplitCard({
-	content,
-}: { content: OgPersonContent | OgCollectionContent }) {
+function SplitCard({ content }: { content: OgPersonContent | OgCollectionContent }) {
 	const isPerson = content.kind === "person"
 	const picture = isPerson ? content.photo : content.backdrop
 	const providerLogo =
-		!isPerson && content.providerId
-			? PROVIDER_LOGOS[content.providerId]
-			: undefined
+		!isPerson && content.providerId ? PROVIDER_LOGOS[content.providerId] : undefined
 	return (
 		<Frame>
 			<Picture
@@ -250,9 +239,7 @@ function SplitCard({
 					/>
 				</div>
 			)}
-			<div
-				style={{ position: "absolute", top: 44, left: 616, display: "flex" }}
-			>
+			<div style={{ position: "absolute", top: 44, left: 616, display: "flex" }}>
 				<Brand dark />
 			</div>
 			<div
@@ -277,9 +264,7 @@ function SplitCard({
 						52 -
 						TAG_HEIGHT -
 						16 -
-						(!isPerson && showsSubtext(content.subtitle)
-							? SUBTEXT_HEIGHT + 16
-							: 0)
+						(!isPerson && showsSubtext(content.subtitle) ? SUBTEXT_HEIGHT + 16 : 0)
 					}
 					max={156}
 				/>
@@ -292,10 +277,7 @@ function SplitCard({
 function BandCard({ content }: { content: OgPageContent }) {
 	return (
 		<Frame>
-			<Picture
-				src={content.backdrop}
-				style={{ top: 0, left: 0, width: 1200, height: 340 }}
-			/>
+			<Picture src={content.backdrop} style={{ top: 0, left: 0, width: 1200, height: 340 }} />
 			<div
 				style={{
 					position: "absolute",
@@ -304,8 +286,7 @@ function BandCard({ content }: { content: OgPageContent }) {
 					width: 1200,
 					height: 160,
 					display: "flex",
-					backgroundImage:
-						"linear-gradient(180deg, rgba(10,10,10,0.65) 0%, rgba(10,10,10,0) 100%)",
+					backgroundImage: "linear-gradient(180deg, rgba(10,10,10,0.65) 0%, rgba(10,10,10,0) 100%)",
 				}}
 			/>
 			<div style={{ position: "absolute", top: 36, left: 56, display: "flex" }}>
@@ -352,22 +333,16 @@ export function OgCard({ content }: { content: OgContent }) {
 	if (content.kind === "hot") return <HotCard content={content} />
 	if (content.kind === "stats") return <StatsCard content={content} />
 	if (content.kind === "tropes") return <TropesCard />
-	if (content.kind === "new-services")
-		return <NewServicesCard content={content} />
+	if (content.kind === "new-services") return <NewServicesCard content={content} />
 	if (content.kind === "profile") return <ProfileCard content={content} />
-	if (content.kind === "profile-tab")
-		return <ProfileTabCard content={content} />
-	if (content.kind === "profile-everyone")
-		return <ProfileEveryoneCard content={content} />
-	if (content.kind === "profile-sides")
-		return <ProfileSidesCard content={content} />
+	if (content.kind === "profile-tab") return <ProfileTabCard content={content} />
+	if (content.kind === "profile-everyone") return <ProfileEveryoneCard content={content} />
+	if (content.kind === "profile-sides") return <ProfileSidesCard content={content} />
+	if (content.kind === "taste-contrast") return <TasteContrastCard content={content} />
 	if (content.kind === "title") return <TitleCard content={content} />
-	if (content.kind === "title-fingerprint")
-		return <TitleFingerprintCard content={content} />
-	if (content.kind === "title-tropes")
-		return <TitleTropesCard content={content} />
-	if (content.kind === "title-glance")
-		return <TitleGlanceCard content={content} />
+	if (content.kind === "title-fingerprint") return <TitleFingerprintCard content={content} />
+	if (content.kind === "title-tropes") return <TitleTropesCard content={content} />
+	if (content.kind === "title-glance") return <TitleGlanceCard content={content} />
 	if (content.kind === "page") return <BandCard content={content} />
 	return <SplitCard content={content} />
 }

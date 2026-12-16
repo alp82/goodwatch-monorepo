@@ -172,6 +172,25 @@ export interface CardSide {
 }
 
 /** /u/<handle>/stats/sides: "Loves X, and just as much Y", the two taste groups least alike. No numbers. */
+/** One half of the taste invitation's Contrasts picture: a group's name split at its comma, and one of its films. */
+export interface ContrastHalf {
+	lead: string
+	rest: string
+	film: string
+	backdrop: string | null
+}
+/** Two contrasting taste groups for "How similar is our taste?" (/u/<handle>/stats/sides/<a>-<b>). */
+export interface OgTasteContrastContent {
+	kind: "taste-contrast"
+	halves: [ContrastHalf, ContrastHalf]
+}
+export function contrastHalf(name: string, film: string, backdrop: string | null): ContrastHalf {
+	const comma = name.indexOf(", ")
+	return comma > 0
+		? { lead: name.slice(0, comma + 1), rest: name.slice(comma + 2), film, backdrop }
+		: { lead: name, rest: "", film, backdrop }
+}
+
 export interface OgProfileSidesContent extends CardPerson {
 	kind: "profile-sides"
 	first: CardSide

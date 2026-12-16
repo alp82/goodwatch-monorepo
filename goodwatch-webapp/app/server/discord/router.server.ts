@@ -2,6 +2,15 @@ import { detailId, parseDetail } from "./custom-id.ts"
 import { arrivalsCard, localBrands, newCard, scorecard } from "./addition-cards.ts"
 import type { TasteTwins } from "../community/similar-taste.server.ts"
 import {
+	INVITE_CANCEL,
+	INVITE_OPEN,
+	invitePost,
+	invitePreview,
+	inviteRefusal,
+	parseInvitePost,
+	type InviteData,
+} from "./invite-cards.ts"
+import {
 	drawTwin,
 	noTwinsCard,
 	parseTwinsId,
@@ -147,6 +156,9 @@ export interface Dependencies extends PlaceDependencies {
 	examples?: typeof AdditionReads.examples
 	tropeIntros?: typeof AdditionReads.tropeIntros
 	tasteTwins?: (userId: string) => Promise<TasteTwins>
+	inviteData?: (discordUser: string, guild?: string) => Promise<InviteData | null>
+	/** Sends a separate message for this interaction (a public copy after a private confirmation). */
+	followup?: (app: string, token: string, body: unknown) => Promise<unknown>
 	providers?: typeof AdditionReads.providers
 	newTitles?: typeof AdditionReads.newTitles
 	wishlist?: typeof AdditionReads.wishlist
@@ -204,6 +216,8 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 	examples: async (tag) => (await import("./addition-reads.server.ts")).examples(tag),
 	tropeIntros: async (ids) => (await import("./addition-reads.server.ts")).tropeIntros(ids),
 	tasteTwins: async (id) => (await import("../community/similar-taste.server.ts")).tasteTwins(id),
+	inviteData: async (...args) => (await import("./invite.server.ts")).inviteData(...args),
+	followup: (...args) => discordRest().followup(...args),
 	providers: async (country) => (await import("./addition-reads.server.ts")).providers(country),
 	newTitles: async (...args) => (await import("./addition-reads.server.ts")).newTitles(...args),
 	wishlist: async (...args) => (await import("./addition-reads.server.ts")).wishlist(...args),
@@ -432,6 +446,8 @@ export async function routeInteraction(
 	const detail = parseDetail(customId)
 	const trailPress = parseTrailId(customId)
 	const twinsPress = parseTwinsId(customId)
+	const invitePress =
+		customId === INVITE_OPEN || customId === INVITE_CANCEL || parseInvitePost(customId)
 	let opened: string | undefined
 	const another = parseAnotherId(customId)
 	const parsed = parseCustomId(customId),
@@ -471,7 +487,13 @@ export async function routeInteraction(
 										? "trail"
 										: twinsPress
 											? "twins"
-											: detail?.action) ??
+											: invitePress
+												? customId === INVITE_OPEN
+													? "invite"
+													: customId === INVITE_CANCEL
+														? "invite-cancel"
+														: "invite-post"
+												: detail?.action) ??
 								parsed?.action ??
 								list?.action ??
 								together?.action ??
@@ -1312,6 +1334,47 @@ export async function routeInteraction(
 			)
 		}
 
+		// The taste invitation: a private preview of up to three variations, then one public copy of the chosen one.
+		if (interaction.type === 3 && invitePress) {
+			if (!interaction.application_id || !interaction.token)
+				return reply(textCard("Invalid interaction."), "invalid")
+			if (customId === INVITE_CANCEL) return reply(textCard("Nothing was posted."), "ok", 7)
+			const code = parseInvitePost(customId)
+			return deferred(
+				async () => {
+					// Read everything again on every press: neither the preview nor a cached link authorizes a post.
+					const data = await deps.inviteData(user, interaction.guild_id)
+					memberId = data?.user ?? null
+					if (!data)
+						return linkPromptCard(
+							new URL("/discord/link", appOrigin()).href,
+							"Link your account to invite others to compare tastes.",
+						)
+					const refusal = inviteRefusal(data, appOrigin())
+					if (refusal) return refusal
+					if (!code) {
+						opened = "invite preview"
+						return invitePreview(data)
+					}
+					if (code !== "plain" && !data.variants.some((v) => v.code === code))
+						return textCard("Your taste groups changed. Press Invite to compare tastes again.")
+					if (code === "plain" && data.variants.length)
+						return textCard("Your taste groups changed. Press Invite to compare tastes again.")
+					await deps.followup(
+						interaction.application_id!,
+						interaction.token!,
+						invitePost(data, code),
+					)
+					opened = "invite posted"
+					return textCard("Posted to the channel.")
+				},
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				(interaction.message?.flags ?? 0) & EPHEMERAL
+					? { type: 7, loading: loading(code ? "Posting…" : loadingLine("your taste groups")) }
+					: { type: 5, ephemeral: true },
+			)
+		}
 		if ((interaction.type === 2 && interaction.data?.name === "twins") || twinsPress) {
 			if (!interaction.application_id || !interaction.token)
 				return reply(textCard("Invalid interaction."), "invalid")

@@ -18,6 +18,7 @@ import { hotCardContent } from "~/server/og-image/hot-content.server"
 import { statsCardContent } from "~/server/og-image/stats-content.server"
 import { canonicalNewPath, newServicesContent } from "~/server/og-image/new-services-content.server"
 import { profileCardContent, recapCardContent } from "~/server/og-image/profile-content.server"
+import { parsePairCode } from "~/domain/taste-invite"
 import {
 	type TitleSubPage,
 	titleSubPageContent,
@@ -80,7 +81,7 @@ const TITLE_SUB_PAGES = ["fingerprint", "tropes", "at-a-glance"]
  */
 export function canonicalOgPath(path: string): string | null {
 	const segments = path.split("/").filter(Boolean)
-	const [first, second, third, fourth] = segments
+	const [first, second, third, fourth, fifth] = segments
 
 	if (first === "movie" || first === "show" || first === "tv") {
 		const id = positiveId(second)
@@ -118,6 +119,9 @@ export function canonicalOgPath(path: string): string | null {
 				: null
 		if (tab === "scores" && (fourth === "not-rated" || fourth === "rate") && segments.length === 4)
 			return `/u/${handle}/scores`
+		// The taste invitation's Contrasts picture: two chosen groups (/stats/sides/2-4).
+		if (fourth === "sides" && tab === "stats" && segments.length === 5)
+			return parsePairCode(fifth ?? "") ? `/u/${handle}/stats/sides/${fifth}` : null
 		if (fourth)
 			return segments.length === 4 && tab === "stats" && PROFILE_VIEWS.has(fourth)
 				? `/u/${handle}/stats/${fourth}`
@@ -515,7 +519,7 @@ async function hotContent() {
  * no data. Throws when the data can't be loaded.
  */
 export async function resolveOgContent(path: string): Promise<OgContent | null> {
-	const [first, second, third, fourth] = path.split("/").filter(Boolean)
+	const [first, second, third, fourth, fifth] = path.split("/").filter(Boolean)
 	if ((first === "movie" || first === "show") && third)
 		return titleSubPageContent(first, Number(second), third as TitleSubPage, {
 			details: loadDetails,
@@ -524,7 +528,7 @@ export async function resolveOgContent(path: string): Promise<OgContent | null> 
 	if (first === "movie" || first === "show") return titleContent(first, Number(second))
 	if (first === "person") return personContent(Number(second))
 	if (first === "u" && third === "recap") return recapCardContent(second, Number(fourth))
-	if (first === "u") return profileCardContent(second, third, fourth)
+	if (first === "u") return profileCardContent(second, third, fourth, fifth)
 	if (first === "movies" || first === "shows") return browseContent(path)
 	if (first === "new") return newServicesContent(path, newDeps)
 	if (first === "blog" && second) return blogContent(path)

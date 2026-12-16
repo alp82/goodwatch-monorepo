@@ -1,24 +1,16 @@
 // Open Graph cards for every page: resolve what the card shows, render it in the card renderer, and keep it in the
 // card store (store.server.ts). Also the generic card that a request gets when its own card can't be drawn in time.
 import { counter } from "~/server/metrics/registry.server"
-import {
-	canonicalOgPath,
-	resolveOgContent,
-} from "~/server/og-image/content.server"
+import { canonicalOgPath, resolveOgContent } from "~/server/og-image/content.server"
 import { renderOgCard, toDataUri } from "~/server/og-image/render.server"
-import {
-	type CardFreshness,
-	createOgStore,
-} from "~/server/og-image/store.server"
+import { type CardFreshness, createOgStore } from "~/server/og-image/store.server"
 import { OgCard, type OgContent } from "~/ui/og-image/OgCard"
 import { HOME_COPY } from "~/ui/og-image/copy"
 import { getRedisCluster } from "~/utils/cache"
 export { OG_WAIT_MS } from "~/server/og-image/store.server"
-const inlineAll = (sources: (string | null)[]) =>
-	Promise.all(sources.map((src) => toDataUri(src)))
+const inlineAll = (sources: (string | null)[]) => Promise.all(sources.map((src) => toDataUri(src)))
 // A photo comes as a data URI already.
-const inlineAvatar = async (src: string | null) =>
-	src?.startsWith("data:") ? src : toDataUri(src)
+const inlineAvatar = async (src: string | null) => (src?.startsWith("data:") ? src : toDataUri(src))
 async function inlineImages(content: OgContent): Promise<OgContent> {
 	switch (content.kind) {
 		case "discovery":
@@ -70,15 +62,23 @@ async function inlineImages(content: OgContent): Promise<OgContent> {
 		case "profile-sides": {
 			const inline = async (side: typeof content.first) => ({
 				...side,
-				posters: (await inlineAll(side.posters)).filter((p): p is string =>
-					Boolean(p),
-				),
+				posters: (await inlineAll(side.posters)).filter((p): p is string => Boolean(p)),
 			})
 			return {
 				...content,
 				avatar: await inlineAvatar(content.avatar),
 				first: await inline(content.first),
 				second: await inline(content.second),
+			}
+		}
+		case "taste-contrast": {
+			const [first, second] = await inlineAll(content.halves.map((h) => h.backdrop))
+			return {
+				...content,
+				halves: [
+					{ ...content.halves[0], backdrop: first },
+					{ ...content.halves[1], backdrop: second },
+				],
 			}
 		}
 		case "profile-tab": {
@@ -155,12 +155,8 @@ async function render(path: string): Promise<Buffer | null> {
 	const started = Date.now()
 	const content = await resolveOgContent(path)
 	if (!content) return null
-	const image = await renderOgCard(
-		<OgCard content={await inlineImages(content)} />,
-	)
-	console.info(
-		`[og-image] rendered ${path} in ${Date.now() - started} ms: ${image.length} bytes`,
-	)
+	const image = await renderOgCard(<OgCard content={await inlineImages(content)} />)
+	console.info(`[og-image] rendered ${path} in ${Date.now() - started} ms: ${image.length} bytes`)
 	return image
 }
 
@@ -221,15 +217,11 @@ export function getFallbackCard(): Buffer | null {
 export function getOgImage(pagePath: string, options?: { waitMs?: number }) {
 	if (!fallback && !fallbackPending) {
 		fallbackPending = true
-		renderOgCard(
-			<OgCard content={{ kind: "page", ...HOME_COPY, backdrop: null }} />,
-		)
+		renderOgCard(<OgCard content={{ kind: "page", ...HOME_COPY, backdrop: null }} />)
 			.then((image) => {
 				fallback = image
 			})
-			.catch((error) =>
-				console.warn("[og-image] fallback render failed", error),
-			)
+			.catch((error) => console.warn("[og-image] fallback render failed", error))
 			.finally(() => {
 				fallbackPending = false
 			})

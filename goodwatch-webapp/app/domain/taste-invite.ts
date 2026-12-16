@@ -63,3 +63,49 @@ export const resultShare = (handle: string, tier: string, count = 5) => ({
 			: `My first look with @${handle} on five titles — ${tier}. Compare your taste with @${handle}.`,
 	url: `https://goodwatch.app/u/${handle}/taste/invite`,
 })
+
+type ContrastSide = { id: string; attributes: { key: string }[]; image: unknown }
+const sideNumber = (id: string) => Number(/^side-([1-8])$/.exec(id)?.[1] ?? 0)
+/** Two taste groups as an address segment: "2-4" for side-2 and side-4. */
+export const pairCode = (a: ContrastSide, b: ContrastSide) =>
+	`${sideNumber(a.id)}-${sideNumber(b.id)}`
+export function parsePairCode(code: string): [number, number] | null {
+	const m = /^([1-8])-([1-8])$/.exec(code)
+	return m && m[1] !== m[2] ? [Number(m[1]), Number(m[2])] : null
+}
+
+/**
+ * Up to `max` pairs of a member's taste groups for the invitation's Contrasts picture: the headline pair (the two least
+ * alike) first, then pairs sharing the fewest traits, using each group at most twice so the choices differ. Only
+ * groups with a picture and a numbered id can be drawn.
+ */
+export function contrastPairs<S extends ContrastSide>(
+	sides: S[],
+	headline: { first: string; second: string } | null,
+	max = 3,
+): [S, S][] {
+	const drawable = sides.filter((s) => s.image != null && sideNumber(s.id))
+	const shared = (a: S, b: S) =>
+		a.attributes.filter((x) => b.attributes.some((y) => y.key === x.key)).length
+	const lead = (a: S, b: S) =>
+		headline && [a.id, b.id].includes(headline.first) && [a.id, b.id].includes(headline.second)
+			? 0
+			: 1
+	const candidates = drawable
+		.flatMap((a, i) => drawable.slice(i + 1).map((b): [S, S] => [a, b]))
+		.sort(
+			([a, b], [c, d]) =>
+				lead(a, b) - lead(c, d) ||
+				shared(a, b) - shared(c, d) ||
+				sides.indexOf(a) + sides.indexOf(b) - (sides.indexOf(c) + sides.indexOf(d)),
+		)
+	const uses = new Map<string, number>()
+	const chosen: [S, S][] = []
+	for (const pair of candidates) {
+		if (chosen.length === max) break
+		if (pair.some((s) => (uses.get(s.id) ?? 0) >= 2)) continue
+		chosen.push(pair)
+		for (const s of pair) uses.set(s.id, (uses.get(s.id) ?? 0) + 1)
+	}
+	return chosen
+}

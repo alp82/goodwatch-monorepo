@@ -4,14 +4,7 @@
 //   score (a star) and everyone's (a ring), in points out of 10.
 // - /u/<handle>/taste/sides: "Loves X, and just as much Y", the two taste groups least alike, three posters each.
 // Satori: flex only, every multi-child element needs display:flex, no text inside <svg>.
-import {
-	HEADER_H,
-	Header,
-	MUTED,
-	ONE_LINE,
-	Poster,
-	clip,
-} from "~/ui/og-image/ProfileCard"
+import { HEADER_H, Header, MUTED, ONE_LINE, Poster, clip } from "~/ui/og-image/ProfileCard"
 import { PROFILE_CARD_COPY } from "~/ui/og-image/copy"
 import { AMBER, Frame, INK, col, row } from "~/ui/og-image/parts"
 import {
@@ -19,6 +12,7 @@ import {
 	type EveryoneTake,
 	type OgProfileEveryoneContent,
 	type OgProfileSidesContent,
+	type OgTasteContrastContent,
 	labelCenters,
 } from "~/ui/og-image/profile-card-model"
 import { FAMILY_COLOR } from "~/ui/profile/taste/model"
@@ -76,7 +70,11 @@ const ScoreNumber = ({
 	value,
 	center,
 	color,
-}: { value: string; center: number; color: string }) => (
+}: {
+	value: string
+	center: number
+	color: string
+}) => (
 	<div
 		style={{
 			display: "flex",
@@ -99,12 +97,7 @@ function Take({ take, top }: { take: EveryoneTake; top: number }) {
 	const mine = at(take.mine)
 	const everyone = at(take.everyone)
 	const [a, b] = [Math.min(mine, everyone), Math.max(mine, everyone)]
-	const [mineLabel, everyoneLabel] = labelCenters(
-		mine,
-		everyone,
-		LABEL_W,
-		RAIL_BOX,
-	)
+	const [mineLabel, everyoneLabel] = labelCenters(mine, everyone, LABEL_W, RAIL_BOX)
 	return (
 		<div
 			style={row({
@@ -186,24 +179,14 @@ function Take({ take, top }: { take: EveryoneTake; top: number }) {
 				>
 					<Star size={STAR} />
 				</div>
-				<ScoreNumber
-					value={take.everyone.toFixed(1)}
-					center={everyoneLabel}
-					color={EVERYONE}
-				/>
-				<ScoreNumber
-					value={String(take.mine)}
-					center={mineLabel}
-					color={AMBER}
-				/>
+				<ScoreNumber value={take.everyone.toFixed(1)} center={everyoneLabel} color={EVERYONE} />
+				<ScoreNumber value={String(take.mine)} center={mineLabel} color={AMBER} />
 			</div>
 		</div>
 	)
 }
 
-export function ProfileEveryoneCard({
-	content,
-}: { content: OgProfileEveryoneContent }) {
+export function ProfileEveryoneCard({ content }: { content: OgProfileEveryoneContent }) {
 	const takes = content.takes.slice(0, 2)
 	// One title sits in the middle of the body.
 	const tops = takes.length > 1 ? [210, 420] : [300]
@@ -262,7 +245,11 @@ function Half({
 	side,
 	kicker,
 	align,
-}: { side: CardSide; kicker: string; align: "left" | "right" }) {
+}: {
+	side: CardSide
+	kicker: string
+	align: "left" | "right"
+}) {
 	const edge = align === "left" ? "flex-start" : "flex-end"
 	return (
 		<div style={col({ width: HALF_W, gap: 16, alignItems: edge })}>
@@ -301,9 +288,7 @@ function Half({
 	)
 }
 
-export function ProfileSidesCard({
-	content,
-}: { content: OgProfileSidesContent }) {
+export function ProfileSidesCard({ content }: { content: OgProfileSidesContent }) {
 	return (
 		<Frame bg={INK}>
 			<Header person={content} tab={PROFILE_CARD_COPY.views.sides} />
@@ -316,16 +301,8 @@ export function ProfileSidesCard({
 					justifyContent: "space-between",
 				})}
 			>
-				<Half
-					side={content.first}
-					kicker={PROFILE_CARD_COPY.loves}
-					align="left"
-				/>
-				<Half
-					side={content.second}
-					kicker={PROFILE_CARD_COPY.justAsMuch}
-					align="right"
-				/>
+				<Half side={content.first} kicker={PROFILE_CARD_COPY.loves} align="left" />
+				<Half side={content.second} kicker={PROFILE_CARD_COPY.justAsMuch} align="right" />
 			</div>
 			<div
 				style={{
@@ -338,6 +315,137 @@ export function ProfileSidesCard({
 					backgroundColor: "rgba(255,255,255,0.15)",
 				}}
 			/>
+		</Frame>
+	)
+}
+
+/**
+ * The taste invitation's Contrasts picture: two of a member's taste groups side by side, each over a still from one of
+ * its films, joined by an ampersand. Text stays at 28 px or more for a 400 px wide Discord embed.
+ */
+export function TasteContrastCard({ content }: { content: OgTasteContrastContent }) {
+	const accents = [AMBER, "#8ae1ed"]
+	return (
+		<Frame bg="#111526">
+			{content.halves.map((half, i) => (
+				<div
+					key={i ? "second" : "first"}
+					style={{
+						display: "flex",
+						position: "absolute",
+						left: i * 600,
+						top: 0,
+						width: 600,
+						height: 630,
+						overflow: "hidden",
+					}}
+				>
+					{half.backdrop ? (
+						<img
+							alt=""
+							src={half.backdrop}
+							style={{
+								position: "absolute",
+								left: 0,
+								top: 0,
+								width: 600,
+								height: 630,
+								objectFit: "cover",
+							}}
+						/>
+					) : null}
+					<div
+						style={{
+							display: "flex",
+							position: "absolute",
+							left: 0,
+							top: 0,
+							width: 600,
+							height: 630,
+							backgroundImage:
+								"linear-gradient(180deg, rgba(17,21,38,0.05) 15%, rgba(17,21,38,0.94) 72%)",
+						}}
+					/>
+					<div
+						style={col({
+							position: "absolute",
+							left: 40,
+							bottom: 44,
+							width: 520,
+						})}
+					>
+						<div
+							style={{
+								display: "flex",
+								fontSize: 64,
+								fontWeight: 900,
+								color: accents[i],
+								lineHeight: 1,
+							}}
+						>
+							{clip(half.lead, 18)}
+						</div>
+						{half.rest ? (
+							<div
+								style={{
+									display: "flex",
+									fontSize: 50,
+									fontWeight: 700,
+									color: "#fff7df",
+									lineHeight: 1.05,
+									marginTop: 6,
+								}}
+							>
+								{clip(half.rest, 22)}
+							</div>
+						) : null}
+						<div
+							style={{
+								display: "flex",
+								fontFamily: "Anton",
+								fontSize: 30,
+								letterSpacing: 1,
+								color: "#fff7df",
+								opacity: 0.85,
+								marginTop: 18,
+								textTransform: "uppercase",
+							}}
+						>
+							{clip(half.film, 30)}
+						</div>
+					</div>
+				</div>
+			))}
+			<div
+				style={{
+					display: "flex",
+					position: "absolute",
+					left: 598,
+					top: 0,
+					width: 4,
+					height: 630,
+					backgroundColor: "#fff7df",
+				}}
+			/>
+			<div
+				style={{
+					display: "flex",
+					position: "absolute",
+					left: 548,
+					top: 230,
+					width: 104,
+					height: 104,
+					borderRadius: 52,
+					backgroundColor: "#fff7df",
+					color: "#111526",
+					fontSize: 72,
+					fontWeight: 900,
+					alignItems: "center",
+					justifyContent: "center",
+				}}
+			>
+				{"&"}
+			</div>
 		</Frame>
 	)
 }

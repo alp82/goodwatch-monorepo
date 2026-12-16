@@ -31,6 +31,11 @@ const result = await build({
 							"~/server/blog/posts.server",
 							"~/content/blog/posts.json",
 							"~/utils/blog-posts",
+							"~/domain/taste-invite",
+							"~/server/taste/member-match-formula.ts",
+							"~/domain/profile.ts",
+							"~/domain/taste-rules.ts",
+							"~/domain/profile-taste.ts",
 						].includes(args.path)
 					)
 						return
@@ -126,4 +131,17 @@ test("By your tropes and its old address share one card", () => {
 		assert.equal(canonicalOgPath(address), "/watch/for-you/tropes", address)
 	assert.equal(canonicalOgPath("/watch/for-you"), "/watch/for-you")
 	assert.equal(canonicalOgPath("/for-you"), "/watch/for-you")
+})
+
+test("the taste invitation's picture has an address for two distinct groups only", () => {
+	assert.equal(canonicalOgPath("/u/Ana/stats/sides/2-4"), "/u/ana/stats/sides/2-4")
+	assert.equal(canonicalOgPath("/u/ana/taste/sides/1-3"), "/u/ana/stats/sides/1-3")
+	for (const bad of [
+		"/u/ana/stats/sides/2-2",
+		"/u/ana/stats/sides/9-1",
+		"/u/ana/stats/everyone/1-2",
+		"/u/ana/seen/sides/1-2",
+	])
+		assert.equal(canonicalOgPath(bad), null, bad)
+	assert.equal(canonicalOgPath("/u/ana/stats/sides"), "/u/ana/stats/sides")
 })

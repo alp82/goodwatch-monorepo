@@ -194,3 +194,35 @@ test("later pages arrive before skipped titles and leave the visible four in pla
 	assert.deepEqual(refillInvite(remaining, 1, [7, 8]), [1, 5, 3, 4, 6, 7, 8, 2])
 	assert.deepEqual(refillInvite([1, 2, 3], 0, [4, 5]), [1, 2, 3, 4, 5])
 })
+
+test("Invite variations: the least alike pair first, then distinct pairs that share the fewest traits", async () => {
+	const { contrastPairs, pairCode, parsePairCode } = await import("./taste-invite.ts")
+	const side = (n: number, keys: string[], image: number | null = n) => ({
+		id: "side-" + n,
+		attributes: keys.map((key) => ({ key })),
+		image,
+	})
+	const sides = [side(1, ["a", "b"]), side(2, ["a", "c"]), side(3, ["d", "e"]), side(4, ["b", "c"])]
+	const pairs = contrastPairs(sides, { first: "side-2", second: "side-4" })
+	assert.equal(pairs.length, 3)
+	assert.deepEqual(
+		pairs[0].map((s) => s.id),
+		["side-2", "side-4"],
+	)
+	// Every pair is distinct, and none repeats the same two groups.
+	const codes = pairs.map(([a, b]) => pairCode(a, b))
+	assert.equal(new Set(codes).size, 3)
+	for (const [a, b] of pairs) assert.notEqual(a.id, b.id)
+	// Pairs that share no trait come before pairs that share one.
+	assert.ok(
+		pairs
+			.slice(1)
+			.every(([a, b]) => a.attributes.every((x) => !b.attributes.some((y) => y.key === x.key))),
+	)
+	// A group with no picture can't be drawn, so it isn't offered.
+	assert.ok(contrastPairs([side(1, ["a"]), side(2, ["b"], null)], null).length === 0)
+	assert.deepEqual(contrastPairs([side(1, ["a"])], null), [])
+	assert.deepEqual(parsePairCode(codes[0]), [2, 4])
+	for (const bad of ["2-2", "0-1", "1-", "9-1", "12-3", "1-2-3"])
+		assert.equal(parsePairCode(bad), null)
+})
