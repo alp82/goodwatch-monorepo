@@ -14,7 +14,7 @@ registerHooks({ resolve(specifier, context, next) {
    if (url !== 'https://discord.com/api/v10/applications/test-app/commands' || init.method !== 'PUT') throw new Error('Unexpected request');
    const names = JSON.parse(init.body).map(command => command.name).sort();
    const expected = ['arrivals', 'badges', 'discover', 'hot', 'link', 'new', 'next', 'person', 'profile',
-    'rate', 'recap', 'search', 'seen', 'setup', 'similar', 'together', 'twins', 'unlink', 'watch'];
+    'random', 'rate', 'recap', 'search', 'seen', 'setup', 'similar', 'together', 'twins', 'unlink', 'watch'];
    if (JSON.stringify(names) !== JSON.stringify(expected)) throw new Error('Unexpected registry: ' + names);
    return new Response(null, {status: 204});
   }\`)
