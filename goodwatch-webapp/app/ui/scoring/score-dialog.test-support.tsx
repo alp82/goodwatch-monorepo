@@ -31,11 +31,8 @@ for (const key of [
 	finished: Promise.resolve(),
 })
 // happy-dom buttons have empty getClientRects by default; give visible elements a rect so Tab trap sees them.
-win.HTMLElement.prototype.getClientRects = function () {
-	return [
-		{ x: 0, y: 0, width: 40, height: 40, top: 0, left: 0, right: 40, bottom: 40 },
-	] as unknown as DOMRectList
-}
+;(win.HTMLElement.prototype as unknown as { getClientRects: () => object[] }).getClientRects =
+	() => [{ x: 0, y: 0, width: 40, height: 40, top: 0, left: 0, right: 40, bottom: 40 }]
 
 const { act, createElement, useState } = await import("react")
 const { createRoot } = await import("react-dom/client")
