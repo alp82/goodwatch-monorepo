@@ -210,6 +210,32 @@ export function defineCommands() {
 			description: "Share your GoodWatch profile",
 			options: [option("card", "Which part of your profile", profileCardChoices())],
 		},
+		{
+			name: "random",
+			description: "A random draw, just for you",
+			options: [
+				["title", "A title you could like"],
+				["trope", "A trope and the titles that define it"],
+				["gem", "A hidden gem on a streaming service"],
+				["next", "Spin your Wishlist for what to watch next"],
+				["frame", "Name the movie from a single frame"],
+			].map(([name, description]) => ({
+				name,
+				description,
+				type: 1,
+				options:
+					name === "gem"
+						? [
+								{
+									name: "service",
+									description: "Streaming service in your country",
+									type: 3,
+									autocomplete: true,
+								},
+							]
+						: [],
+			})),
+		},
 	].map((command) => ({
 		...command,
 		type: 1,

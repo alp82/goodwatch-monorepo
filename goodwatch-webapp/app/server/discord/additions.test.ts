@@ -164,7 +164,7 @@ test("Trope trail keeps only safe catalog tropes, excludes visited titles and du
 	assert.match(JSON.stringify(await press("Back", menu)), /Talk about it/)
 })
 test("New, arrivals, twins and recap join the registry, with both installs and all contexts", () => {
-	assert.equal(commands.length, 19)
+	assert.equal(commands.length, 20)
 	for (const name of ["new", "arrivals"]) {
 		const command = commands.find((c) => c.name === name)!
 		assert.deepEqual(command.integration_types, [0, 1])

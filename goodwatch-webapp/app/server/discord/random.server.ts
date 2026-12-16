@@ -1,0 +1,554 @@
+// /random draws: which pool each subcommand draws from, bounded reads, and the recheck before a draw is shown.
+// Cards and custom IDs: random-cards.ts. Every answer is private; nothing is written or shared.
+import { tropeUrlOf, type Trope } from "../../domain/tropes/catalog.ts"
+import { tropePath } from "../../domain/tropes/destination.ts"
+import {
+	RANDOM_KINDS,
+	RANDOM_TROPES,
+	frameCard,
+	parseRandomId,
+	pickOne,
+	randomGemCard,
+	randomNextCard,
+	randomTitleCard,
+	randomTropeCard,
+	type RandomKind,
+	type TitleSource,
+} from "./random-cards.ts"
+import {
+	GOODWATCH_ORIGIN,
+	countryName,
+	linkPromptCard,
+	subscriptionOffer,
+	textCard,
+	type EmojiIds,
+	type GuestTitle,
+	type MemberMarks,
+} from "./cards.ts"
+import { providerFamily } from "../mcp/watch-links.ts"
+import type { readGuestTool } from "../mcp/guest.server.ts"
+
+type ReadArgs = Parameters<typeof readGuestTool>[3]
+type Place = { country: string; services: number[] }
+
+export interface RandomReads {
+	/** Per eligible similar member (blocks, opt-outs and hidden parts already applied), their 9–10 favorites the viewer
+	 * hasn't scored. */
+	similarPicks(memberId: string): Promise<string[][]>
+	/** Each random trope's first intro paragraph, for tropes whose first paragraph holds no spoiler. */
+	tropeIntros(): Promise<ReadonlyMap<string, string>>
+	/** Up to three well-known titles where the trope matters most. */
+	definingTitles(trope: Trope): Promise<GuestTitle[]>
+	/** A movie's textless backdrops, most liked first, as TMDB file paths. */
+	frames(titleId: string): Promise<string[]>
+	/** How many ratings a title's GoodWatch score is built on. */
+	votes(titleId: string): Promise<number | null>
+}
+
+export interface RandomRequest {
+	kind: RandomKind | "reveal"
+	last?: string
+	service?: number
+	image?: string
+	memberId: string | null
+	/** The viewer's place: a member's saved country and services, else the server's setup or the locale's country. */
+	country: string
+	services: number[]
+	guest: (
+		name: Parameters<typeof readGuestTool>[2],
+		args: ReadArgs,
+		place?: Place,
+	) => Promise<Record<string, unknown>>
+	/** Reads as the linked member; only called with a memberId. */
+	member: (
+		name: "get_title" | "discover_titles",
+		args: ReadArgs,
+	) => Promise<Record<string, unknown>>
+	emojis: EmojiIds
+	linkUrl: string
+	random?: () => number
+	reads?: Partial<RandomReads>
+}
+
+/** Draws per call before a pool counts as empty: each failed recheck costs one keyed title read. */
+const TRIES = 4
+
+const ids = (result: Record<string, unknown>) =>
+	((result.items ?? []) as { id?: unknown }[])
+		.map((item) => item.id)
+		.filter((id): id is string => typeof id === "string" && /^(movie|show):[1-9]\d{0,9}$/.test(id))
+
+/** Draws from a pool until `accept` takes one, trying each title at most once. */
+async function drawUntil<T>(
+	pool: string[],
+	last: string | undefined,
+	random: () => number,
+	accept: (id: string) => Promise<T | null>,
+): Promise<{ id: string; value: T; only: boolean } | null> {
+	const unique = [...new Set(pool)]
+	const tried = new Set<string>()
+	for (let i = 0; i < TRIES; i++) {
+		const id = pickOne(
+			unique.filter((x) => !tried.has(x)),
+			last,
+			(x) => x,
+			random,
+		)
+		if (!id) return null
+		tried.add(id)
+		const value = await accept(id)
+		if (value) return { id, value, only: unique.length === 1 }
+	}
+	return null
+}
+
+export async function randomCard(req: RandomRequest) {
+	const random = req.random ?? Math.random
+	const reads = { ...randomReads, ...req.reads }
+	const memberId = req.memberId
+	/** The title as the viewer sees it: a member's read carries their marks and their saved services' offers. */
+	const titleOf = async (id: string, place?: Place) => {
+		const result = memberId
+			? await req.member("get_title", { title_id: id })
+			: await req.guest("get_title", { title_id: id }, place)
+		return result.title
+			? { title: result.title as GuestTitle, marks: (result.member ?? {}) as MemberMarks }
+			: null
+	}
+	const live = (title: GuestTitle, services: number[]) => {
+		const family = new Set(services.flatMap((id) => providerFamily(id)))
+		const offers = (title.availability?.offers ?? []).filter(
+			(o) => subscriptionOffer(o) && (!family.size || family.has(o.service_id ?? 0)),
+		)
+		return offers.length ? { ...title, availability: { ...title.availability, offers } } : null
+	}
+
+	switch (req.kind) {
+		case "title": {
+			let source: TitleSource = "popular"
+			let pool: string[] = []
+			let groups: string[][] = []
+			if (memberId) {
+				groups = (await reads.similarPicks(memberId)).filter((g) => g.length)
+				source = groups.length ? "similar" : "taste"
+				if (!groups.length)
+					pool = ids(
+						await req.member("discover_titles", {
+							order: "for_you",
+							for_you: true,
+							exclude_seen: true,
+							minimum_score: 70,
+							limit: 40,
+						}),
+					)
+			} else
+				pool = ids(
+					await req.guest("discover_titles", { order: "popularity", minimum_score: 75, limit: 40 }),
+				)
+			// Unscored and unseen when shown: the cached similar-taste picks may predate the member's latest scores.
+			const accept = async (id: string) => {
+				const read = await titleOf(id)
+				if (!read) return null
+				const { marks } = read
+				if (
+					memberId &&
+					(marks.score != null || marks.status === "seen" || (marks.watch_count ?? 0) > 0)
+				)
+					return null
+				return read.title
+			}
+			let drawn: { id: string; value: GuestTitle; only: boolean } | null = null
+			if (groups.length) {
+				// A member first, then one of their favorites, so members with more favorites don't weigh more.
+				const tried = new Set<string>()
+				const all = new Set(groups.flat())
+				for (let i = 0; i < TRIES && !drawn; i++) {
+					const open = groups.map((g) => g.filter((id) => !tried.has(id)))
+					const fresh = open.map((g) => g.filter((id) => id !== req.last)).filter((g) => g.length)
+					const choice = fresh.length ? fresh : open.filter((g) => g.length)
+					const group = choice[Math.min(choice.length - 1, Math.floor(random() * choice.length))]
+					if (!group) break
+					const id = group[Math.min(group.length - 1, Math.floor(random() * group.length))]
+					tried.add(id)
+					const title = await accept(id)
+					if (title) drawn = { id, value: title, only: all.size === 1 }
+				}
+			} else drawn = await drawUntil(pool, req.last, random, accept)
+			if (!drawn)
+				return textCard(
+					memberId
+						? "No new picks for your taste right now. Score a few more titles and try /random title again."
+						: "No picks right now. Try /random title again in a minute.",
+				)
+			return randomTitleCard(drawn.value, source, {
+				only: drawn.only,
+				emojis: req.emojis,
+				linkUrl: req.linkUrl,
+			})
+		}
+		case "trope": {
+			const intros = await reads.tropeIntros()
+			const pool = RANDOM_TROPES.filter((t) => intros.has(t.id))
+			const trope = pickOne(pool, req.last, (t) => t.id, random)
+			if (!trope)
+				return textCard("No tropes to draw right now. Try /random trope again in a minute.")
+			const titles = await reads.definingTitles(trope).catch(() => [])
+			return randomTropeCard(trope, intros.get(trope.id)!, titles, {
+				only: pool.length === 1,
+				url: GOODWATCH_ORIGIN + tropePath(tropeUrlOf(trope.id)),
+			})
+		}
+		case "gem": {
+			let services = req.services
+			let where = req.services.length
+				? memberId
+					? "Your services"
+					: "This server’s services"
+				: "Every service"
+			if (req.service) {
+				const filters = await req.guest("get_discover_filters", {})
+				const provider = ((filters.providers ?? []) as { id: number; name: string }[]).find(
+					(p) => p.id === req.service,
+				)
+				if (!provider)
+					return textCard("Choose a service from /random gem in " + countryName(req.country) + ".")
+				services = [provider.id]
+				where = provider.name
+			}
+			const place = { country: req.country, services }
+			const args: ReadArgs = {
+				minimum_score: 75,
+				min_votes: 1000,
+				max_votes: 9999,
+				order: "score",
+				limit: 60,
+				...(req.service
+					? { providers: services }
+					: services.length
+						? memberId
+							? { on_my_services: true }
+							: { providers: services }
+						: { any_service: true }),
+				...(memberId ? { exclude_seen: true } : {}),
+			}
+			const pool = ids(
+				memberId && !req.service
+					? await req.member("discover_titles", args)
+					: await req.guest("discover_titles", args, place),
+			)
+			// Discover's availability index can trail the live offers: show only a title playable on those services now.
+			const drawn = await drawUntil(pool, req.last, random, async (id) => {
+				const read =
+					memberId && !req.service ? await titleOf(id) : await titleOf(id, place).catch(() => null)
+				return read ? live(read.title, services) : null
+			})
+			if (!drawn)
+				return textCard(
+					"No hidden gems on " +
+						(req.service ? where : services.length ? "these services" : "streaming") +
+						" in " +
+						countryName(req.country) +
+						" right now. Try another service.",
+				)
+			return randomGemCard(drawn.value, {
+				where: where + " · " + countryName(req.country).replace(/^the /, ""),
+				ratings: await reads.votes(drawn.id).catch(() => null),
+				country: req.country,
+				service: req.service,
+				only: drawn.only,
+				emojis: req.emojis,
+			})
+		}
+		case "next": {
+			if (!memberId)
+				return linkPromptCard(
+					req.linkUrl,
+					"Link your account to spin your Wishlist with /random next.",
+				)
+			if (!req.services.length)
+				return textCard(
+					"Save your streaming services in GoodWatch Settings to spin your Wishlist with /random next.",
+				)
+			const args: ReadArgs = {
+				wishlist_only: true,
+				on_my_services: true,
+				order: "popularity",
+				limit: 100,
+			}
+			const first = await req.member("discover_titles", args)
+			const total = typeof first.total === "number" ? first.total : 0
+			// A long Wishlist spins over a random window of it rather than its 100 most popular titles.
+			const pool =
+				total > 100
+					? ids(
+							await req.member("discover_titles", {
+								...args,
+								cursor: "offset:" + Math.floor(random() * (total - 99)),
+							}),
+						)
+					: ids(first)
+			const drawn = await drawUntil(pool, req.last, random, async (id) => {
+				const read = await titleOf(id)
+				return read ? live(read.title, req.services) : null
+			})
+			if (!drawn)
+				return textCard(
+					"No Wishlist titles are on your services right now. Add more on GoodWatch, then spin again.",
+				)
+			return randomNextCard(drawn.value, {
+				country: req.country,
+				only: total <= 1 || drawn.only,
+				emojis: req.emojis,
+			})
+		}
+		case "frame": {
+			const pool = ids(
+				await req.guest("discover_titles", {
+					type: "movie",
+					order: "popularity",
+					min_votes: 50000,
+					limit: 100,
+				}),
+			)
+			const drawn = await drawUntil(pool, req.last, random, async (id) => {
+				const frames = await reads.frames(id)
+				const image = frames[Math.min(frames.length - 1, Math.floor(random() * frames.length))]
+				return image ? { image } : null
+			})
+			if (!drawn)
+				return textCard("No frames to guess right now. Try /random frame again in a minute.")
+			// Only the ID is needed until Reveal: the card never carries the name or year.
+			return frameCard({ id: drawn.id, name: "", year: null }, drawn.value.image, {
+				revealed: false,
+				only: drawn.only,
+				emojis: req.emojis,
+			})
+		}
+		case "reveal": {
+			if (!req.last?.startsWith("movie:") || !req.image)
+				return textCard("This frame expired. Try /random frame.")
+			const read = await titleOf(req.last)
+			if (!read) return textCard("Could not load this movie. Try /random frame again.")
+			return frameCard(read.title, req.image, { revealed: true, only: false, emojis: req.emojis })
+		}
+	}
+}
+
+// ---------- reads ----------
+
+const tmdb = (path: string | null | undefined, size: string) =>
+	path ? "https://image.tmdb.org/t/p/" + size + path : null
+let intros: Promise<ReadonlyMap<string, string>> | null = null
+/** Defining titles per trope (at most the random pool's size), kept for half a day. */
+const defining = new Map<string, { at: number; titles: Promise<GuestTitle[]> }>()
+const DEFINING_TTL_MS = 12 * 60 * 60 * 1000
+/** Well known enough to recognize from a name. */
+const DEFINING_MIN_VOTES = 20000
+
+/** The titles where the trope matters most: the longest write-ups among well-known titles, one per name. */
+async function readDefining(trope: Trope): Promise<GuestTitle[]> {
+	const [{ query }, { getTitleSnapshot }, { getDisplayFields }, { titleKey }] = await Promise.all([
+		import("../../utils/crate"),
+		import("../title-snapshot/index.server"),
+		import("../title-cards.server"),
+		import("../../utils/title-key.ts"),
+	])
+	const snapshot = getTitleSnapshot()
+	if (!snapshot) return []
+	const rows = await query<{ media_type: "movie" | "show"; media_tmdb_id: number }>(
+		"SELECT media_type, media_tmdb_id, max(char_length(content)) AS n FROM trope WHERE url = ? GROUP BY media_type, media_tmdb_id ORDER BY n DESC LIMIT 200",
+		[tropeUrlOf(trope.id)],
+		{ timeoutMs: 4000 },
+	)
+	const keys = rows
+		.map((r) => titleKey(r.media_type, Number(r.media_tmdb_id)))
+		.filter((key) => {
+			const facts = snapshot.facts(key)
+			return (
+				!!facts &&
+				!facts.adult &&
+				facts.hasPoster &&
+				facts.score != null &&
+				facts.votes >= DEFINING_MIN_VOTES
+			)
+		})
+		.slice(0, 8)
+	const displays = await getDisplayFields(keys)
+	const names = new Set<string>()
+	return keys
+		.flatMap((key) => {
+			const d = displays.get(key)
+			if (!d || names.has(d.title)) return []
+			names.add(d.title)
+			return [
+				{
+					id: d.media_type + ":" + d.tmdb_id,
+					name: d.title,
+					year: d.release_year,
+					poster_url: tmdb(d.poster_path, "w342"),
+					goodwatch_score: d.goodwatch_overall_score_normalized_percent,
+				},
+			]
+		})
+		.slice(0, 3)
+}
+
+export const randomReads: RandomReads = {
+	similarPicks: async (memberId) => {
+		const { getSimilarTaste } = await import("../community/similar-taste.server.ts")
+		const data = await getSimilarTaste(memberId, "taste")
+		return data.matches.map((m) => m.picks.map((p) => p.mediaType + ":" + p.tmdbId))
+	},
+	tropeIntros: () =>
+		(intros ??= (async () => {
+			const [{ ownTropeDescriptions, ownTropeDescriptionsLoaded }, { tropeIntro }] =
+				await Promise.all([
+					import("../browse/trope-descriptions.server.ts"),
+					import("../../domain/tropes/intro.ts"),
+				])
+			const own = await ownTropeDescriptions()
+			const result = new Map<string, string>()
+			for (const t of RANDOM_TROPES) {
+				const intro = tropeIntro("", own.get(t.id))
+				// Our own intros only, and only a first paragraph without a spoiler.
+				if (
+					intro.source === "goodwatch" &&
+					intro.prose[0] &&
+					!intro.marks?.prose[0]?.spoilers.length
+				)
+					result.set(t.id, intro.prose[0])
+			}
+			// Without the intros file, try again on the next draw.
+			if (!ownTropeDescriptionsLoaded()) intros = null
+			return result
+		})()),
+	definingTitles: (trope) => {
+		const hit = defining.get(trope.id)
+		if (hit && Date.now() - hit.at < DEFINING_TTL_MS) return hit.titles
+		const titles = readDefining(trope).catch((error) => {
+			defining.delete(trope.id)
+			throw error
+		})
+		defining.set(trope.id, { at: Date.now(), titles })
+		return titles
+	},
+	frames: async (titleId) => {
+		const { query } = await import("../../utils/crate")
+		const [kind, id] = titleId.split(":")
+		const rows = await query<{ url_path: string }>(
+			"SELECT url_path FROM media_image WHERE media_type = ? AND media_tmdb_id = ? AND image_type = 'backdrops' AND language_code = '' AND width >= 1280 ORDER BY tmdb_vote_count DESC LIMIT 6",
+			[kind, Number(id)],
+			{ timeoutMs: 2000 },
+		)
+		return rows.map((r) => r.url_path).filter((p) => /^\/[A-Za-z0-9]{8,48}\.(?:jpg|png)$/.test(p))
+	},
+	votes: async (titleId) => {
+		const [{ getTitleSnapshot }, { titleKey }] = await Promise.all([
+			import("../title-snapshot/index.server"),
+			import("../../utils/title-key.ts"),
+		])
+		const [kind, id] = titleId.split(":")
+		return (
+			getTitleSnapshot()?.facts(titleKey(kind === "show" ? "show" : "movie", Number(id)))?.votes ??
+			null
+		)
+	},
+}
+
+// ---------- interactions ----------
+
+type Viewer = { country: string; services?: number[] }
+export interface RandomContext {
+	user: string
+	/** The router's quick place: the member when the link lookup answered in time, and their or the server's place. */
+	memberId: string | null
+	viewer: Viewer
+	linkedUser: (discordId: string) => Promise<string | null>
+	memberRead: (
+		userId: string,
+		name: "get_title" | "get_settings" | "discover_titles",
+		args: ReadArgs,
+	) => Promise<Record<string, unknown>>
+	read: typeof readGuestTool
+	emojis: EmojiIds
+	linkUrl: string
+	reads?: Partial<RandomReads>
+	random?: () => number
+}
+type Pressed = {
+	type: number
+	data?: {
+		custom_id?: string
+		options?: {
+			name: string
+			value?: string | number
+			options?: { name: string; value?: unknown }[]
+		}[]
+	}
+}
+
+/** A /random command or a press on a draw: the card, and what was opened for the member's analytics. */
+export async function randomInteraction(interaction: Pressed, ctx: RandomContext) {
+	let press: ReturnType<typeof parseRandomId> = null
+	if (interaction.type === 3) press = parseRandomId(interaction.data?.custom_id ?? "")
+	else {
+		const sub = interaction.data?.options?.[0]
+		const service = sub?.options?.find((o) => o.name === "service")?.value
+		if (sub && (RANDOM_KINDS as readonly string[]).includes(sub.name)) {
+			if (service !== undefined && !/^[1-9]\d{0,8}$/.test(String(service)))
+				return { card: textCard("Choose a service from /random gem."), memberId: ctx.memberId }
+			press = {
+				kind: sub.name as RandomKind,
+				...(service !== undefined && sub.name === "gem" ? { service: Number(service) } : {}),
+			}
+		}
+	}
+	if (!press) return { card: textCard("Choose a draw from /random."), memberId: ctx.memberId }
+	// A slow link lookup must not turn a member into a guest, least of all for their own Wishlist.
+	const memberId = ctx.memberId ?? (await ctx.linkedUser(ctx.user))
+	let viewer = ctx.viewer
+	if (memberId && !ctx.memberId) {
+		const settings = await ctx.memberRead(memberId, "get_settings", {})
+		if (typeof settings.country === "string")
+			viewer = { country: settings.country, services: settings.service_ids as number[] | undefined }
+	}
+	const services = (viewer.services ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
+	const card = await randomCard({
+		...press,
+		memberId,
+		country: viewer.country,
+		services,
+		guest: (name, args, place) => ctx.read(place ?? viewer, GOODWATCH_ORIGIN, name, args),
+		member: (name, args) => ctx.memberRead(memberId!, name, args),
+		emojis: ctx.emojis,
+		linkUrl: ctx.linkUrl,
+		random: ctx.random,
+		reads: ctx.reads,
+	})
+	return {
+		card,
+		memberId,
+		opened: "random " + (press.kind === "reveal" ? "frame reveal" : press.kind),
+	}
+}
+
+/** Service choices for /random gem: the place's providers by name, at most 25. */
+export async function randomAutocomplete(
+	options:
+		| { name: string; options?: { name: string; value?: unknown; focused?: boolean }[] }[]
+		| undefined,
+	read: (name: "get_discover_filters", args: ReadArgs) => Promise<Record<string, unknown>>,
+) {
+	const focused =
+		options?.[0]?.name === "gem" ? options[0].options?.find((o) => o.focused) : undefined
+	if (focused?.name !== "service") return []
+	const query = String(focused.value ?? "")
+		.trim()
+		.slice(0, 100)
+		.toLowerCase()
+	const filters = await read("get_discover_filters", {})
+	return ((filters.providers ?? []) as { id: number; name: string }[])
+		.filter((p) => p.name.toLowerCase().includes(query))
+		.slice(0, 25)
+		.map((p) => ({ name: p.name.slice(0, 100), value: String(p.id) }))
+}

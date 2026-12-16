@@ -40,6 +40,7 @@ import {
 	type Trail,
 } from "./trope-trail.ts"
 import type * as AdditionReads from "./addition-reads.server.ts"
+import type { RandomReads, randomInteraction } from "./random.server.ts"
 import { badgeData, badgeReply } from "./badge-cards.server.ts"
 import { record } from "../badges/record.server.ts"
 import { discordPick } from "../badges/discord.ts"
@@ -180,6 +181,8 @@ export interface Dependencies extends PlaceDependencies {
 	newTitles?: typeof AdditionReads.newTitles
 	wishlist?: typeof AdditionReads.wishlist
 	ratings?: typeof AdditionReads.ratings
+	/** Overrides for the /random draws' reads. */
+	randomReads?: Partial<RandomReads>
 	trackCard?: (user: string, action: string) => void
 	write?: typeof discordWrite
 	storeLinkMessage?: (app: string, token: string) => Promise<string>
@@ -241,6 +244,7 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 	newTitles: async (...args) => (await import("./addition-reads.server.ts")).newTitles(...args),
 	wishlist: async (...args) => (await import("./addition-reads.server.ts")).wishlist(...args),
 	ratings: async (...args) => (await import("./addition-reads.server.ts")).ratings(...args),
+	randomReads: {},
 	trackCard: (user, action) => {
 		void import("../../telemetry/product-analytics.server.ts")
 			.then(({ captureProductEvent }) =>
@@ -519,7 +523,13 @@ export async function routeInteraction(
 								parsed?.action ??
 								list?.action ??
 								together?.action ??
-								(another ? "another" : undo ? "undo" : "unknown"),
+								(another
+									? "another"
+									: undo
+										? "undo"
+										: customId.startsWith("gw1:random:")
+											? "random"
+											: "unknown"),
 						}
 					: {
 							command: commands.some((c) => c.name === interaction.data?.name)
@@ -1135,6 +1145,12 @@ export async function routeInteraction(
 					8,
 				)
 			}
+			if (interaction.data?.name === "random") {
+				const { randomAutocomplete } = await import("./random.server.ts")
+				const options = interaction.data.options as Parameters<typeof randomAutocomplete>[0]
+				const choices = await within(randomAutocomplete(options, read), 1800, []).catch(() => [])
+				return reply({ choices }, "ok", 8)
+			}
 			const isPerson = interaction.data?.name === "person"
 			if (!["search", "similar", "person", "rate", "seen"].includes(interaction.data?.name ?? ""))
 				return reply({ choices: [] }, "unsupported", 8)
@@ -1502,6 +1518,39 @@ export async function routeInteraction(
 				finish,
 				arrivalPage && (interaction.message?.flags ?? 0) & EPHEMERAL
 					? { type: 7, loading: loading(loadingLine("Wishlist arrivals")) }
+					: { type: 5, ephemeral: true },
+			)
+		}
+		if (
+			(interaction.type === 2 && interaction.data?.name === "random") ||
+			(interaction.type === 3 && customId.startsWith("gw1:random:"))
+		) {
+			if (!interaction.application_id || !interaction.token)
+				return reply(textCard("Invalid interaction."), "invalid")
+			return deferred(
+				async () => {
+					usePlace(await place())
+					const drawn = await (
+						await import("./random.server.ts")
+					).randomInteraction(interaction as Parameters<typeof randomInteraction>[0], {
+						user,
+						memberId,
+						viewer,
+						linkedUser: deps.linkedUser,
+						memberRead: deps.memberRead,
+						read: deps.read,
+						emojis: await emojis(),
+						linkUrl: new URL("/discord/link", appOrigin()).href,
+						reads: deps.randomReads,
+					})
+					opened = drawn.opened
+					memberId = drawn.memberId
+					return drawn.card
+				},
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				interaction.type === 3 && (interaction.message?.flags ?? 0) & EPHEMERAL
+					? { type: 7, loading: loading(loadingLine("another draw")) }
 					: { type: 5, ephemeral: true },
 			)
 		}
