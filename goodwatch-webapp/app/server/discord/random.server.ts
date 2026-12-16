@@ -132,19 +132,20 @@ export async function randomCard(req: RandomRequest) {
 			let source: TitleSource = "popular"
 			let pool: string[] = []
 			let groups: string[][] = []
+			const forYou = async () =>
+				ids(
+					await req.member("discover_titles", {
+						order: "for_you",
+						for_you: true,
+						exclude_seen: true,
+						minimum_score: 70,
+						limit: 40,
+					}),
+				)
 			if (memberId) {
 				groups = (await reads.similarPicks(memberId)).filter((g) => g.length)
 				source = groups.length ? "similar" : "taste"
-				if (!groups.length)
-					pool = ids(
-						await req.member("discover_titles", {
-							order: "for_you",
-							for_you: true,
-							exclude_seen: true,
-							minimum_score: 70,
-							limit: 40,
-						}),
-					)
+				if (!groups.length) pool = await forYou()
 			} else
 				pool = ids(
 					await req.guest("discover_titles", { order: "popularity", minimum_score: 75, limit: 40 }),
@@ -178,6 +179,11 @@ export async function randomCard(req: RandomRequest) {
 					if (title) drawn = { id, value: title, only: all.size === 1 }
 				}
 			} else drawn = await drawUntil(pool, req.last, random, accept)
+			// Every similar-taste pick tried was scored after the cached picks were built: draw from For you instead.
+			if (!drawn && memberId && groups.length) {
+				source = "taste"
+				drawn = await drawUntil(await forYou(), req.last, random, accept)
+			}
 			if (!drawn)
 				return textCard(
 					memberId
@@ -285,22 +291,40 @@ export async function randomCard(req: RandomRequest) {
 				order: "popularity",
 				limit: 100,
 			}
-			const first = await req.member("discover_titles", args)
-			const total = typeof first.total === "number" ? first.total : 0
-			// A long Wishlist spins over a random window of it rather than its 100 most popular titles.
-			const pool =
-				total > 100
-					? ids(
-							await req.member("discover_titles", {
-								...args,
-								cursor: "offset:" + Math.floor(random() * (total - 99)),
-							}),
-						)
-					: ids(first)
-			const drawn = await drawUntil(pool, req.last, random, async (id) => {
+			const accept = async (id: string) => {
 				const read = await titleOf(id)
 				return read ? live(read.title, req.services) : null
-			})
+			}
+			const first = await req.member("discover_titles", args)
+			const total = typeof first.total === "number" ? first.total : 0
+			const firstPage = ids(first)
+			let drawn: { id: string; value: GuestTitle; only: boolean } | null = null
+			if (total <= firstPage.length) drawn = await drawUntil(firstPage, req.last, random, accept)
+			else {
+				// A long Wishlist: one uniform position, then the titles after it (wrapping) when it fails the recheck.
+				const at = Math.min(total - 1, Math.floor(random() * total))
+				const window = async (from: number, count: number) =>
+					from + count <= firstPage.length
+						? firstPage.slice(from, from + count)
+						: ids(
+								await req.member("discover_titles", {
+									...args,
+									cursor: "offset:" + from,
+									limit: count,
+								}),
+							)
+				const count = Math.min(total, TRIES + 1)
+				const head = await window(at, Math.min(count, total - at))
+				const candidates =
+					head.length < count ? [...head, ...(await window(0, count - head.length))] : head
+				for (const id of candidates.filter((x) => x !== req.last).slice(0, TRIES)) {
+					const value = await accept(id)
+					if (value) {
+						drawn = { id, value, only: false }
+						break
+					}
+				}
+			}
 			if (!drawn)
 				return textCard(
 					"No Wishlist titles are on your services right now. Add more on GoodWatch, then spin again.",

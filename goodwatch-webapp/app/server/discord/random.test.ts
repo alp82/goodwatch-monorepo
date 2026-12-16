@@ -672,3 +672,87 @@ test("/random next never inherits guild services when a linked member has no sav
 	)
 	assert.match(JSON.stringify(result.body), /Save your streaming services/)
 })
+
+test("/random title falls back to the For you pool when every similar-taste pick has been scored since", async () => {
+	const asked: string[] = []
+	const card = await randomCard(
+		request({
+			memberId: "me",
+			reads: { similarPicks: async () => [["movie:1"], ["movie:2"]] },
+			member: async (name, args) => {
+				asked.push(name + " " + (args.title_id ?? args.order))
+				if (name === "discover_titles") return { items: [{ id: "movie:5" }] }
+				return args.title_id === "movie:5"
+					? { title: film("movie:5", "For you pick"), member: {} }
+					: { title: film(String(args.title_id), "Scored"), member: { score: 8 } }
+			},
+		}),
+	)
+	const json = JSON.stringify(card)
+	assert.match(json, /For you pick/)
+	assert.match(json, /Picked for your taste/)
+	assert.doesNotMatch(json, /similar taste/)
+	assert.deepEqual(asked, [
+		"get_title movie:1",
+		"get_title movie:2",
+		"discover_titles for_you",
+		"get_title movie:5",
+	])
+})
+
+test("/random next draws every Wishlist position with the same chance, wrapping past the end", async () => {
+	const total = 250
+	const wishlist = Array.from({ length: total }, (_, i) => "show:" + (i + 1))
+	const spin = async (r: number, last?: string) => {
+		const cursors: string[] = []
+		const card = await randomCard(
+			request({
+				kind: "next",
+				memberId: "me",
+				services: [8],
+				last,
+				random: () => r,
+				member: async (name, args) => {
+					if (name === "discover_titles") {
+						cursors.push(String(args.cursor ?? "offset:0") + "/" + args.limit)
+						const from = Number(String(args.cursor ?? "offset:0").slice(7))
+						return {
+							items: wishlist.slice(from, from + (args.limit ?? 40)).map((id) => ({ id })),
+							total,
+						}
+					}
+					return {
+						title: film(String(args.title_id), "Wish " + args.title_id, { availability: netflix }),
+						member: {},
+					}
+				},
+			}),
+		)
+		return { json: JSON.stringify(card), cursors }
+	}
+	// The draw position is floor(r × total): the first, a middle one and the very last are all reachable.
+	assert.match((await spin(0)).json, /gw1:watch:show:1"/)
+	assert.match((await spin(0.5)).json, /gw1:watch:show:126"/)
+	const end = await spin(0.999)
+	assert.match(end.json, /gw1:watch:show:250"/)
+	// Past the end, the next candidates wrap to the start of the Wishlist.
+	assert.match((await spin(0.999, "show:250")).json, /gw1:watch:show:1"/)
+	assert.ok(
+		end.cursors.every((c) => !c.startsWith("offset:") || Number(c.slice(7).split("/")[0]) < total),
+	)
+})
+
+test("/random trope headings use the intro's curly apostrophe", async () => {
+	const gun = RANDOM_TROPES.find((t) => t.label.includes("'"))!
+	const card = await randomCard(
+		request({
+			kind: "trope",
+			reads: {
+				tropeIntros: async () => new Map([[gun.id, "An object the story couldn’t do without."]]),
+				definingTitles: async () => [],
+			},
+		}),
+	)
+	const heading = String(all(card.components).find((c) => c.type === 10)!.content)
+	assert.equal(heading.split("\n")[0], "## " + gun.label.replace(/'/g, "’"))
+})

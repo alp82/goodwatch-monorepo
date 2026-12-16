@@ -248,7 +248,7 @@ export function randomTropeCard(
 ) {
 	const shown = titles.slice(0, 3)
 	return panel(
-		text("## " + escape(trope.label) + "\n-# Random trope"),
+		text("## " + escape(trope.label.replace(/'/g, "’")) + "\n-# Random trope"),
 		text(paragraph.slice(0, 1500)),
 		shown.length ? separator() : null,
 		shown.length
