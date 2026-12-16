@@ -150,7 +150,8 @@ function arrivedLine(
 	const emoji = identity?.id !== undefined ? PROVIDER_EMOJI_BY_ID[identity.id] : undefined
 	// A known channel or tier has its brand; otherwise the logo's own brand names the service.
 	// Unknown brands come from the service catalog, never from button text in a Share ID.
-	const fallback = name && /^[\p{L}\p{M}\p{N} &+’'!()-]{1,80}$/u.test(name) ? name : undefined
+	// Dots keep names like "france.tv"; without ":" or "/" none of these characters can form a link or mention.
+	const fallback = name && /^[\p{L}\p{M}\p{N} .&+’'!()-]{1,80}$/u.test(name) ? name : undefined
 	const brand = identity?.name || PROVIDER_EMOJIS.find((p) => p.name === emoji)?.brand || fallback
 	if (!brand) return at === undefined ? null : "-# Arrived " + sinceDay(at)
 	return (

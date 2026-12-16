@@ -292,6 +292,10 @@ test("An arrival without a logo keeps its public catalog name and date", async (
 	})
 	assert.match(JSON.stringify(result), /Now on Local Cinema since 4 December/)
 	assert.deepEqual(result.allowed_mentions, { parse: [] })
+	// A catalog name with a dot still reads, without an exact date too.
+	const dotted = { ...entry, exact: false }
+	dotted.availability = { offers: [{ ...entry.availability.offers[0], name: "ICI TOU.TV" }] }
+	assert.match(JSON.stringify(arrivalsCard("DE", [dotted], 0, {})), /-# Now on ICI TOU\.TV/)
 })
 
 test("A full next page fits and invalid snapshots are refused", () => {
