@@ -21,12 +21,42 @@ export const profileCardPaths = (handle: string, now = Date.now()) => [
 	`/u/${handle}`,
 	...PROFILE_CARD_TABS.map((tab) => `/u/${handle}/${tab}`),
 	...PROFILE_CARD_VIEWS.map((view) => `/u/${handle}/stats/${view}`),
+	// Taste invitation Contrasts pictures (`/stats/sides/2-4`). Forget them with the rest so a hidden
+	// Taste never keeps serving the old stills.
+	...Array.from({ length: 8 }, (_, a) =>
+		Array.from({ length: 8 }, (_, b) =>
+			a === b ? null : `/u/${handle}/stats/sides/${a + 1}-${b + 1}`,
+		),
+	)
+		.flat()
+		.filter((path): path is string => Boolean(path)),
 	// Every open year recap (#821): its top-5 card goes too when the member changes who sees what.
 	...Array.from(
 		{ length: Math.max(0, new Date(now).getUTCFullYear() - FIRST_RECAP_YEAR) },
 		(_, i) => `/u/${handle}/recap/${FIRST_RECAP_YEAR + i}`,
 	),
 ]
+
+/**
+ * Which card a profile card address draws: its tab's or Stats section's own card, else the main card. A taste
+ * invitation picture (`/stats/sides/2-4`) has no stand-in: when its Contrasts can't be drawn (Taste hidden), the
+ * address has no card at all.
+ */
+export async function pickProfileCard<T>(
+	address: { tab?: string; section?: string; pair?: string },
+	draw: {
+		main: () => Promise<T>
+		tab: (tab: ProfileCardTab) => Promise<T | null>
+		view: (view: ProfileCardView, pair?: string) => Promise<T | null>
+	},
+): Promise<T | null> {
+	const { tab, section, pair } = address
+	const view = tab === "stats" ? PROFILE_CARD_VIEWS.find((v) => v === section) : undefined
+	if (pair) return view === "sides" ? draw.view(view, pair) : null
+	if (section) return (view && (await draw.view(view))) || draw.main()
+	const known = PROFILE_CARD_TABS.find((t) => t === tab)
+	return (known && (await draw.tab(known))) || draw.main()
+}
 
 /** What the print needs of an attribute (the Whorl's shape). */
 export interface CardAttribute {
@@ -171,7 +201,6 @@ export interface CardSide {
 	posters: string[]
 }
 
-/** /u/<handle>/stats/sides: "Loves X, and just as much Y", the two taste groups least alike. No numbers. */
 /** One half of the taste invitation's Contrasts picture: a group's name split at its comma, and one of its films. */
 export interface ContrastHalf {
 	lead: string
@@ -191,6 +220,7 @@ export function contrastHalf(name: string, film: string, backdrop: string | null
 		: { lead: name, rest: "", film, backdrop }
 }
 
+/** /u/<handle>/stats/sides: "Loves X, and just as much Y", the two taste groups least alike. No numbers. */
 export interface OgProfileSidesContent extends CardPerson {
 	kind: "profile-sides"
 	first: CardSide

@@ -5,6 +5,7 @@ import {
 	everyoneTakes,
 	labelCenters,
 	mediumWord,
+	pickProfileCard,
 	peakDecade,
 	pickAttributes,
 	profileCardPaths,
@@ -198,14 +199,57 @@ test("the two numbers move apart only when they'd overlap, and stay in the box",
 	assert.deepEqual(labelCenters(860, 850, 110, 900), [845, 735])
 })
 
-test("a profile's card paths: main, each tab, the two Stats tab sections and each open year recap", () => {
+test("a profile's card paths: main, each tab, the two Stats tab sections, each invitation pair and each open year recap", () => {
 	const paths = profileCardPaths("film_fan")
 	assert.equal(paths[0], "/u/film_fan")
 	assert.ok(paths.includes("/u/film_fan/stats"))
 	assert.ok(paths.includes("/u/film_fan/stats/everyone"))
 	assert.ok(paths.includes("/u/film_fan/stats/sides"))
 	const recaps = paths.filter((p) => p.startsWith("/u/film_fan/recap/"))
-	assert.equal(paths.length, 1 + PROFILE_CARD_TABS.length + 2 + recaps.length)
+	const pairs = paths.filter((p) => p.startsWith("/u/film_fan/stats/sides/"))
+	assert.equal(paths.length, 1 + PROFILE_CARD_TABS.length + 2 + pairs.length + recaps.length)
+})
+
+test("a profile's card paths include every taste invitation picture: 56 ordered pairs of distinct groups 1-8", () => {
+	const paths = profileCardPaths("film_fan")
+	const pairs = paths.filter((p) => p.startsWith("/u/film_fan/stats/sides/"))
+	assert.ok(paths.includes("/u/film_fan/stats/sides/2-4"))
+	assert.ok(paths.includes("/u/film_fan/stats/sides/4-2"))
+	assert.ok(paths.includes("/u/film_fan/stats/sides/1-8"))
+	assert.ok(!paths.includes("/u/film_fan/stats/sides/2-2"))
+	assert.ok(!paths.includes("/u/film_fan/stats/sides/9-1"))
+	assert.equal(pairs.length, 56)
+	assert.equal(new Set(pairs).size, 56)
+})
+
+const drawn = (cards: { view?: string | null; tab?: string | null }) => ({
+	main: async () => "main",
+	tab: async (tab: string) => (cards.tab === undefined ? `tab:${tab}` : cards.tab),
+	view: async (view: string, pair?: string) =>
+		cards.view === undefined ? `view:${view}${pair ? `:${pair}` : ""}` : cards.view,
+})
+
+test("a profile card address draws its own card, else the main card", async () => {
+	assert.equal(await pickProfileCard({}, drawn({})), "main")
+	assert.equal(await pickProfileCard({ tab: "scores" }, drawn({})), "tab:scores")
+	assert.equal(await pickProfileCard({ tab: "scores" }, drawn({ tab: null })), "main")
+	assert.equal(await pickProfileCard({ tab: "nope" }, drawn({})), "main")
+	assert.equal(await pickProfileCard({ tab: "stats", section: "sides" }, drawn({})), "view:sides")
+	// Taste hidden: the groups card can't be drawn, the address shows the main card.
+	assert.equal(
+		await pickProfileCard({ tab: "stats", section: "sides" }, drawn({ view: null })),
+		"main",
+	)
+	assert.equal(await pickProfileCard({ tab: "stats", section: "nope" }, drawn({})), "main")
+})
+
+test("a taste invitation picture never falls back to the main card", async () => {
+	const pair = { tab: "stats", section: "sides", pair: "2-4" }
+	assert.equal(await pickProfileCard(pair, drawn({})), "view:sides:2-4")
+	// Taste hidden (or no portrait): no card at all, so a cached still can't stand in with the main card.
+	assert.equal(await pickProfileCard(pair, drawn({ view: null })), null)
+	assert.equal(await pickProfileCard({ ...pair, section: "everyone" }, drawn({})), null)
+	assert.equal(await pickProfileCard({ ...pair, tab: "scores" }, drawn({})), null)
 })
 
 test("the first recap card path appears on 2027-01-01, then one more each year", () => {

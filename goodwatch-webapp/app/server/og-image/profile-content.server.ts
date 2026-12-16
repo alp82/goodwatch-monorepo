@@ -31,8 +31,6 @@ import {
 	type OgProfileEveryoneContent,
 	type OgProfileSidesContent,
 	type OgProfileTabContent,
-	PROFILE_CARD_TABS,
-	PROFILE_CARD_VIEWS,
 	type ProfileCardTab,
 	type ProfileCardView,
 	everyoneTakes,
@@ -43,6 +41,7 @@ import {
 	scoresLine,
 	sidesPair,
 	contrastHalf,
+	pickProfileCard,
 	type OgTasteContrastContent,
 } from "~/ui/og-image/profile-card-model"
 import { parsePairCode } from "~/domain/taste-invite"
@@ -312,8 +311,8 @@ async function viewCard(
 }
 
 /**
- * The card's content for a handle, a tab, and a Stats tab section (/u/<handle>/stats/<view>); null when no member has
- * the handle.
+ * The card's content for a handle, a tab, a Stats tab section (/u/<handle>/stats/<view>) and a taste invitation pair
+ * (/stats/sides/<a>-<b>); null when no member has the handle, or for a pair whose Contrasts can't be drawn.
  */
 export async function profileCardContent(
 	handle: string,
@@ -330,12 +329,20 @@ export async function profileCardContent(
 > {
 	const view = await loadGuestView(handle)
 	if (!view) return null
-	if (section) {
-		const known = PROFILE_CARD_VIEWS.find((v) => v === section)
-		return (tab === "stats" && known && (await viewCard(view, known, pair))) || mainCard(view)
-	}
-	const known = PROFILE_CARD_TABS.find((t) => t === tab)
-	return (known && (await tabCard(view, known))) || mainCard(view)
+	return pickProfileCard<
+		| OgProfileContent
+		| OgProfileTabContent
+		| OgProfileEveryoneContent
+		| OgProfileSidesContent
+		| OgTasteContrastContent
+	>(
+		{ tab, section, pair },
+		{
+			main: () => mainCard(view),
+			tab: (known) => tabCard(view, known),
+			view: (known, chosen) => viewCard(view, known, chosen),
+		},
+	)
 }
 
 /**
