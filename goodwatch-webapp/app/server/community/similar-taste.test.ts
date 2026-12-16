@@ -25,6 +25,10 @@ async function fixture() {
  const requested=new Set(args)
  return db.profiles.filter(id=>requested.has(id)).map(user_id=>({user_id,handle:user_id,created_at:user_id==="old"?1:1800000000000}))}
  if(sql.includes("doc.user_setting"))return db.settings.filter(s=>args.includes(s.user_id))
+ if(sql.includes("doc.user_score")&&sql.includes("tmdb_id IN (")&&sql.includes("WHERE user_id=?")){
+ if(!sql.includes("LIMIT"))throw Error("unbounded recheck")
+ db.rechecks=(db.rechecks??[]).concat([args.slice(1)])
+ return (db.rescored??[]).filter(id=>args.slice(1).includes(id)).map(tmdb_id=>({media_type:"movie",tmdb_id}))}
  if(sql.includes("doc.user_score")&&sql.includes("user_id IN")){
  db.detail={sql,ids:args.filter(a=>typeof a==="string"),keys:args.filter(Array.isArray)}
  if(db.overflow)return Array(Number(sql.match(/LIMIT (\\d+)/)[1])).fill({user_id:"better",media_type:"movie",tmdb_id:1,score:9})
@@ -166,6 +170,37 @@ test("twins use the absolute gap and show up to four unrated 9+ picks, highest s
 		twin.picks.map((t: { tmdbId: number }) => t.tmdbId),
 		[33, 35, 31, 34],
 	)
+})
+test("Discord twins drop favorites scored after the ranking was cached, and twins left with none", async () => {
+	const { db, tasteTwins } = await fixture()
+	db.profiles = ["better"]
+	db.scores = {
+		viewer: Array(30).fill(9),
+		better: [...Array(15).fill(8), ...Array(15).fill(10), 9, 8, 10, 9, 10, 9],
+	}
+	const first = await tasteTwins("viewer")
+	assert.deepEqual(
+		first.twins[0].picks.map((t: { id: string; score: number }) => [t.id, t.score]),
+		[
+			["movie:33", 10],
+			["movie:35", 10],
+			["movie:31", 9],
+			["movie:34", 9],
+		],
+	)
+	assert.equal(first.twins[0].handle, "better")
+	// The member scores one pick after the ranking is cached: the next draw rereads and leaves it out.
+	db.rescored = [33]
+	const second = await tasteTwins("viewer")
+	assert.deepEqual(
+		second.twins[0].picks.map((t: { id: string }) => t.id),
+		["movie:35", "movie:31", "movie:34"],
+	)
+	db.rescored = [31, 33, 34, 35]
+	assert.deepEqual((await tasteTwins("viewer")).twins, [])
+	// One keyed recheck per draw, of the picks only.
+	assert.equal(db.rechecks.length, 3)
+	assert.deepEqual([...db.rechecks[0]].sort(), [31, 33, 34, 35])
 })
 test("privacy is checked even on warm reads for matches and faces", async () => {
 	const { db, getSimilarTaste } = await fixture()

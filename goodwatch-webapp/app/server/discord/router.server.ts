@@ -1,5 +1,14 @@
 import { detailId, parseDetail } from "./custom-id.ts"
 import { arrivalsCard, localBrands, newCard, scorecard } from "./addition-cards.ts"
+import type { TasteTwins } from "../community/similar-taste.server.ts"
+import {
+	drawTwin,
+	noTwinsCard,
+	parseTwinsId,
+	sameDraw,
+	twinCard,
+	type Shown,
+} from "./twins-cards.ts"
 import {
 	extend,
 	parseTrailId,
@@ -137,6 +146,7 @@ export interface Dependencies extends PlaceDependencies {
 	detailSource?: typeof AdditionReads.detailSource
 	examples?: typeof AdditionReads.examples
 	tropeIntros?: typeof AdditionReads.tropeIntros
+	tasteTwins?: (userId: string) => Promise<TasteTwins>
 	providers?: typeof AdditionReads.providers
 	newTitles?: typeof AdditionReads.newTitles
 	wishlist?: typeof AdditionReads.wishlist
@@ -193,6 +203,7 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 		(await import("./addition-reads.server.ts")).detailSource(...args),
 	examples: async (tag) => (await import("./addition-reads.server.ts")).examples(tag),
 	tropeIntros: async (ids) => (await import("./addition-reads.server.ts")).tropeIntros(ids),
+	tasteTwins: async (id) => (await import("../community/similar-taste.server.ts")).tasteTwins(id),
 	providers: async (country) => (await import("./addition-reads.server.ts")).providers(country),
 	newTitles: async (...args) => (await import("./addition-reads.server.ts")).newTitles(...args),
 	wishlist: async (...args) => (await import("./addition-reads.server.ts")).wishlist(...args),
@@ -420,6 +431,7 @@ export async function routeInteraction(
 	const arrivalPage = /^gw1:arrivals:(\d{1,4})$/.exec(customId)
 	const detail = parseDetail(customId)
 	const trailPress = parseTrailId(customId)
+	const twinsPress = parseTwinsId(customId)
 	let opened: string | undefined
 	const another = parseAnotherId(customId)
 	const parsed = parseCustomId(customId),
@@ -453,7 +465,13 @@ export async function routeInteraction(
 				...(interaction.type === 3
 					? {
 							action:
-								(arrivalPage ? "arrivals" : trailPress ? "trail" : detail?.action) ??
+								(arrivalPage
+									? "arrivals"
+									: trailPress
+										? "trail"
+										: twinsPress
+											? "twins"
+											: detail?.action) ??
 								parsed?.action ??
 								list?.action ??
 								together?.action ??
@@ -826,6 +844,21 @@ export async function routeInteraction(
 			back: back?.kind === "chain" || back?.kind === "trail" ? undefined : back,
 		})
 	}
+	/** A /twins draw for the linked member: a fresh one (avoiding `last`) or, for Back, the one shown before. */
+	const twins = async (last?: Shown, same = false) => {
+		const discordId = interaction.member?.user?.id ?? interaction.user?.id
+		// Never fall back to a guest: the pool is the member's own.
+		memberId = discordId ? await deps.linkedUser(discordId) : null
+		if (!memberId)
+			return linkPromptCard(
+				new URL("/discord/link", appOrigin()).href,
+				"Link your account to meet your Taste twins.",
+			)
+		const data = await deps.tasteTwins(memberId)
+		const draw = (same && last && sameDraw(data.twins, last)) || drawTwin(data.twins, last)
+		opened = "twins"
+		return draw ? twinCard(draw, appOrigin()) : noTwinsCard(data.starter, appOrigin())
+	}
 	const newOn = async (value: string) => {
 		const brand = localBrands(await deps.providers(country)).find(
 			(b) => b.slug === value || b.name.toLowerCase() === value.toLowerCase(),
@@ -840,6 +873,8 @@ export async function routeInteraction(
 				return newOn(ref.slug)
 			case "trail":
 				return trail(ref.titleId, ref.tag, ref.parent, ref.country)
+			case "twin":
+				return twins({ handle: ref.handle, titleId: ref.titleId }, true)
 			case "chain": {
 				const state = parseTrailState(ref.state)
 				return state ? chain(state) : textCard("This trail expired. Press Trope trail again.")
@@ -1277,6 +1312,21 @@ export async function routeInteraction(
 			)
 		}
 
+		if ((interaction.type === 2 && interaction.data?.name === "twins") || twinsPress) {
+			if (!interaction.application_id || !interaction.token)
+				return reply(textCard("Invalid interaction."), "invalid")
+			return deferred(
+				async () =>
+					supplied.length
+						? textCard("Run /twins without options.")
+						: twins(twinsPress ?? undefined),
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				twinsPress && (interaction.message?.flags ?? 0) & EPHEMERAL
+					? { type: 7, loading: loading(loadingLine("another Taste twin")) }
+					: { type: 5, ephemeral: true },
+			)
+		}
 		if (
 			(interaction.type === 2 && interaction.data?.name === "arrivals") ||
 			(interaction.type === 3 && arrivalPage)

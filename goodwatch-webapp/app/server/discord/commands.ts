@@ -193,6 +193,11 @@ export function defineCommands() {
 			options: [],
 		},
 		{
+			name: "twins",
+			description: "A favorite from one of your Taste twins that you haven't scored yet",
+			options: [],
+		},
+		{
 			name: "watch",
 			description: "Get a pick to watch",
 			options: discover.options.slice(0, 2),

@@ -65,6 +65,8 @@ export type ListRef =
 	| { kind: "trail"; titleId: string; tag: string; country?: string; parent?: ListRef }
 	/** A step on the endless Trope trail: the trail's own state (trope-trail.ts), at most 88 characters. */
 	| { kind: "chain"; state: string }
+	/** A /twins draw: the twin's handle and the title shown. */
+	| { kind: "twin"; handle: string; titleId: string }
 	| { kind: "discover" | "search"; key: string; page: number }
 	| { kind: "similar"; titleId: string }
 	| { kind: "person"; personId: number }
@@ -81,6 +83,8 @@ export function formatListRef(ref: ListRef): string {
 			return "b:" + ref.slug
 		case "chain":
 			return "k:" + ref.state
+		case "twin":
+			return `w:${ref.handle}:${ref.titleId}`
 		case "trail": {
 			const base = `t:${ref.titleId}:${ref.tag}` + (ref.country ? ":c" + ref.country : "")
 			// A single parent keeps Back bounded even when following multiple trails.
@@ -105,6 +109,8 @@ export function formatListRef(ref: ListRef): string {
 /** The characters of a trail state: step codes, a country and the list the trail started from. */
 export const CHAIN_STATE = /^[a-z0-9.]{1,88}(?::c[A-Z]{2})?(?::[A-Za-z0-9_:.-]+)?$/
 export function parseListRef(value: string): ListRef | null {
+	const twin = /^w:([a-z][a-z0-9_]{2,29}):((?:movie|show):[1-9]\d{0,9})$/.exec(value)
+	if (twin) return { kind: "twin", handle: twin[1], titleId: twin[2] }
 	if (value.startsWith("k:"))
 		return value.length <= 90 && CHAIN_STATE.test(value.slice(2)) && !value.includes(":k:")
 			? { kind: "chain", state: value.slice(2) }

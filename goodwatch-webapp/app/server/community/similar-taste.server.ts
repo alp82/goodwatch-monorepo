@@ -366,3 +366,53 @@ export async function getSimilarTaste(
 	}
 }
 export type SimilarTasteData = Awaited<ReturnType<typeof getSimilarTaste>>
+
+/**
+ * Taste twins for Discord's /twins, read fresh on every draw: the ranking re-checks blocks, opt-outs and who shares
+ * Taste with members, and each twin's 9–10 favorites drop any the viewer has scored since the ranking was cached.
+ * Twins left without a favorite are left out. One keyed score read and one keyed display read, however many twins.
+ */
+export async function tasteTwins(userId: string) {
+	const data = await ranking(userId)
+	if (!data) return { starter: true, twins: [] }
+	const twins = data.matches.filter((m) => m.tier === "Taste twins" && m.picks.length)
+	const keys = [...new Set(twins.flatMap((t) => t.picks.map((p) => p.key)))]
+	const ids = [...new Set(keys.map((key) => parseTitleKey(key).tmdbId))]
+	const scored = new Set<number>()
+	if (ids.length) {
+		const rows = await query<{ media_type: MediaType; tmdb_id: number }>(
+			`SELECT media_type,tmdb_id FROM doc.user_score WHERE user_id=? AND tmdb_id IN (${ids.map(() => "?").join(",")}) AND score IS NOT NULL LIMIT ${ids.length * 2}`,
+			[userId, ...ids],
+		)
+		for (const row of rows) scored.add(titleKey(row.media_type, Number(row.tmdb_id)))
+	}
+	const titles = await titleDisplays([
+		...keys.filter((key) => !scored.has(key)),
+		...twins.flatMap((t) => t.both.slice(0, 1)),
+	])
+	const display = (key: number) => {
+		const info = titles.get(key)
+		if (!info) return null
+		const { mediaType, tmdbId } = parseTitleKey(key)
+		return {
+			id: `${mediaType}:${tmdbId}`,
+			name: info.title,
+			year: info.year,
+			poster: info.poster,
+			gw: info.gw ?? null,
+		}
+	}
+	return {
+		starter: false,
+		twins: twins.flatMap(({ handle, shared, tier, both, picks }) => {
+			const open = picks.flatMap(({ key, score }) => {
+				const title = scored.has(key) ? null : display(key)
+				return title ? [{ ...title, score }] : []
+			})
+			return open.length
+				? [{ handle, shared, tier, both: both.length ? display(both[0]) : null, picks: open }]
+				: []
+		}),
+	}
+}
+export type TasteTwins = Awaited<ReturnType<typeof tasteTwins>>
