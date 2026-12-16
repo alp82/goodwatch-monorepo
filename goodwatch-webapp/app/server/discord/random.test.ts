@@ -660,6 +660,7 @@ test("/random next never inherits guild services when a linked member has no sav
 				guild_id: "guild-1",
 				country: "GB",
 				service_ids: [8, 9],
+				digest_channel_id: null,
 				updated_by: "admin",
 				updated_at: 1,
 			}),

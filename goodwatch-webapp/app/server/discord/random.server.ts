@@ -362,7 +362,11 @@ export const DEFINING_TITLES_SQL =
 	"SELECT media_type, media_tmdb_id FROM trope WHERE url = ? AND media_type IN ('movie', 'show') AND content_length > 0 ORDER BY content_length DESC LIMIT 200"
 
 interface DefiningDeps {
-	query: <T>(sql: string, params: unknown[], options?: { timeoutMs?: number }) => Promise<T[]>
+	query: <T extends {}>(
+		sql: string,
+		params?: (string | number | Date)[],
+		options?: { timeoutMs?: number },
+	) => Promise<T[]>
 	getTitleSnapshot: () => {
 		facts(
 			key: number,
