@@ -388,7 +388,7 @@ export async function tasteTwins(userId: string) {
 	}
 	const titles = await titleDisplays([
 		...keys.filter((key) => !scored.has(key)),
-		...twins.flatMap((t) => t.both.slice(0, 1)),
+		...twins.flatMap((t) => t.both),
 	])
 	const display = (key: number) => {
 		const info = titles.get(key)
@@ -399,6 +399,7 @@ export async function tasteTwins(userId: string) {
 			name: info.title,
 			year: info.year,
 			poster: info.poster,
+			backdrop: info.backdrop ?? null,
 			gw: info.gw ?? null,
 		}
 	}
@@ -410,7 +411,15 @@ export async function tasteTwins(userId: string) {
 				return title ? [{ ...title, score }] : []
 			})
 			return open.length
-				? [{ handle, shared, tier, both: both.length ? display(both[0]) : null, picks: open }]
+				? [
+						{
+							handle,
+							shared,
+							tier,
+							both: both.flatMap((key) => display(key) ?? []),
+							picks: open,
+						},
+					]
 				: []
 		}),
 	}

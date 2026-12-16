@@ -35,3 +35,17 @@ export function canShareTwin(audience: TwinAudience | null, draw: Draw) {
 		[9, 10].includes(audience.score)
 	)
 }
+
+/**
+ * The presser's handle when the shared post may name them: a handle, a profile that isn't opted out, and Taste
+ * shown to everyone. Naming them also shows the titles both loved, so this is the sharer's half of that rule (the
+ * twin's half is canShareTwin). Null keeps the post to the twin's pick.
+ */
+export function publicSharer(sender: ShareAudience) {
+	return sender.handle &&
+		!sender.blocked &&
+		!isOptedOut(sender.visibility) &&
+		canSee(sender.visibility, "taste", "guest")
+		? sender.handle
+		: null
+}

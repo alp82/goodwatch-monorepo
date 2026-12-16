@@ -1,4 +1,4 @@
-import { twinAudience, canShareTwin } from "./twins-share.server.ts"
+import { twinAudience, canShareTwin, publicSharer } from "./twins-share.server.ts"
 import { parseFrameAction, frameCard, parseTropeShare } from "./random-cards.ts"
 import { parseListShare } from "./share-ids.ts"
 import { detailId, parseDetail } from "./custom-id.ts"
@@ -978,7 +978,9 @@ export async function routeInteraction(
 		const data = await deps.tasteTwins(memberId)
 		const draw = (same && last && sameDraw(data.twins, last)) || drawTwin(data.twins, last)
 		opened = "twins"
-		return draw ? twinCard(draw, appOrigin()) : noTwinsCard(data.starter, appOrigin())
+		return draw
+			? twinCard(draw, appOrigin(), await emojis())
+			: noTwinsCard(data.starter, appOrigin())
 	}
 	const newOn = async (value: string) => {
 		const brand = localBrands(await deps.providers(country)).find(
@@ -1586,7 +1588,7 @@ export async function routeInteraction(
 							const draw = sameDraw(data.twins, twinsPress)
 							if (!draw) return null
 							const audience = await deps.twinAudience(twinsPress, interaction.guild_id)
-							return canShareTwin(audience, draw) ? draw : null
+							return canShareTwin(audience, draw) ? { draw, sharer: publicSharer(sender) } : null
 						})(),
 						9000,
 						null,
@@ -1598,7 +1600,10 @@ export async function routeInteraction(
 					await deps.followup(
 						interaction.application_id!,
 						interaction.token!,
-						sharedTwinCard(approved.twin.handle, approved.title, appOrigin()),
+						sharedTwinCard(approved.draw, appOrigin(), {
+							sharer: approved.sharer,
+							emojis: await emojis(),
+						}),
 					)
 					return textCard("Shared to the channel.")
 				},

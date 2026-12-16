@@ -13,16 +13,26 @@ const film = (n: number, score = 9) => ({
 	name: "Film " + n,
 	year: 2000 + n,
 	poster: "/p" + n + ".jpg",
+	backdrop: "/b" + n + ".jpg",
 	gw: 80,
 	score,
+})
+const loved = (n: number) => ({
+	id: "movie:" + (90 + n),
+	name: n ? "Both Loved " + n : "Both Loved",
+	year: 2008,
+	poster: "/l" + n + ".jpg",
+	backdrop: null,
+	gw: 90,
 })
 const twin = (handle: string, picks: number[], both = true): Twin => ({
 	handle,
 	shared: 270,
 	tier: "Taste twins",
-	both: both ? { id: "movie:99", name: "Both Loved", year: 2008, poster: null, gw: 90 } : null,
+	both: both ? [loved(0), loved(1), loved(2), loved(3), loved(4)] : [],
 	picks: picks.map((n) => film(n)),
 })
+const emojis = { GoodWatchScore8: "8008", GoodWatchScore9: "9009" }
 
 test("A draw picks a twin uniformly, then a title, so twins with more favorites don't win more often", () => {
 	const twins = [twin("big_fan", [1, 2, 3, 4]), twin("small", [5])]
@@ -64,6 +74,18 @@ test("Twin first: handle, tier and overlap, a shared favorite, then the unscored
 	)
 	assert.match(json, /You both loved \*\*Both Loved\*\*/)
 	assert.match(json, /Film 1 \(2001\).*They gave it \*\*10\/10\*\*\. You haven’t scored it yet\./)
+	// The pick as a title: its backdrop, its poster beside it and its GoodWatch score with the emoji and word.
+	const scored = twinCard(
+		{ twin: twin("anna", [1]), title: film(1, 10), single: false },
+		undefined,
+		emojis,
+	)
+	const parts = all(scored.components)
+	const hero = parts.find((c) => c.type === 12)?.items as { media: { url: string } }[]
+	assert.equal(hero[0].media.url, "https://image.tmdb.org/t/p/w780/b1.jpg")
+	const poster = parts.find((c) => c.type === 9)?.accessory?.media as { url: string }
+	assert.equal(poster.url, "https://image.tmdb.org/t/p/w342/p1.jpg")
+	assert.match(JSON.stringify(scored), /<:GoodWatchScore8:8008> \*\*80 · Great\*\*/)
 	const labels = all(card.components)
 		.map((c) => c.label)
 		.filter(Boolean)
@@ -198,11 +220,44 @@ test("/twins shares only the named public score, and refuses stale or hidden pic
 	assert.deepEqual(result.ack, { type: 5, data: { flags: EPHEMERAL } })
 	assert.equal(posts.length, 1)
 	assert.equal((posts[0] as { flags: number }).flags & EPHEMERAL, 0)
-	assert.match(JSON.stringify(posts), /@anna gave this 9\/10.*Film 1/)
-	assert.doesNotMatch(
-		JSON.stringify(posts),
-		/Share to channel|Random|owner|in common|Both Loved|haven’t scored|w:anna/,
-	)
+	// Both Tastes are public: both members named and linked, the titles both loved as posters with their scores,
+	// then the twin's pick with its poster and score.
+	const post = JSON.stringify(posts)
+	assert.match(post, /@owner and @anna are Taste twins\\n-# 270 ratings in common/)
+	assert.match(post, /They both loved.*Both Loved \(2008\)/)
+	const strip = all((posts[0] as { components: Component[] }).components).find((c) => c.type === 12)
+	assert.equal((strip?.items as unknown[] | undefined)?.length, 4)
+	assert.match(post, /### Film 1 \(2001\)\\n\*\*80 · Great\*\*\\n@anna gave it \*\*9\/10\*\*/)
+	assert.match(post, /w342\/p1\.jpg/)
+	assert.match(post, /goodwatch\.app\/u\/owner/)
+	assert.match(post, /goodwatch\.app\/u\/anna/)
+	assert.doesNotMatch(post, /Share to channel|"label":"Random"|haven’t scored|w:anna/)
+	// A sharer whose profile or Taste isn't public stays unnamed: the twin's pick alone, still with poster and score.
+	for (const sender of [
+		{
+			...audience,
+			user: "owner",
+			handle: "owner",
+			visibility: setOptOut(DEFAULT_VISIBILITY, true),
+		},
+		{
+			...audience,
+			user: "owner",
+			handle: "owner",
+			visibility: { ...DEFAULT_VISIBILITY, taste: "members" as const },
+		},
+		{ ...audience, user: "owner", handle: null },
+	]) {
+		const before: number = posts.length
+		await run({ custom_id }, { ...deps, shareAudience: async () => sender }, EPHEMERAL)
+		assert.equal(posts.length, before + 1)
+		const alone = JSON.stringify(posts.at(-1))
+		assert.match(alone, /@anna gave this 9\/10/)
+		assert.match(alone, /w342\/p1\.jpg/)
+		assert.match(alone, /\*\*80 · Great\*\*/)
+		assert.doesNotMatch(alone, /owner|in common|Both Loved|haven’t scored/)
+	}
+	posts.length = 1
 	for (const change of [
 		{
 			twinAudience: async () => ({ ...audience, visibility: setOptOut(DEFAULT_VISIBILITY, true) }),

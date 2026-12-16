@@ -3,17 +3,24 @@
 import type { TasteTwins } from "../community/similar-taste.server.ts"
 import {
 	AMBER,
+	backdropHero,
 	shareButton,
 	container,
 	displayText,
 	message,
+	posterGallery,
 	QUIET_GREY,
+	scoreLine,
+	separator,
+	titlePageUrl,
 	type Component,
+	type EmojiIds,
 } from "./cards.ts"
 import { detailId } from "./custom-id.ts"
 
 export type Twin = TasteTwins["twins"][number]
 export type TwinPick = Twin["picks"][number]
+export type TwinTitle = Twin["both"][number]
 export interface Draw {
 	twin: Twin
 	title: TwinPick
@@ -60,37 +67,69 @@ export function parseTwinsId(id: string) {
 
 const text = (content: string): Component => ({ type: 10, content })
 const escape = (value: string) => displayText(value).replace(/([\\*_~`|>#[\]])/g, "\\$1")
+const named = (title: Pick<TwinPick, "name" | "year">) =>
+	escape(title.name).slice(0, 200) + (title.year ? ` (${title.year})` : "")
+const tmdb = (path: string | null | undefined, size: string) =>
+	path ? "https://image.tmdb.org/t/p/" + size + path : null
+/** A handle Discord copy shows intact; one with an underscore would turn into italics. */
+const clean = (handle: string) => displayText(handle) === handle
+/** A twin title in the shape the shared card pieces take. */
+const asTitle = (t: TwinTitle) => ({
+	id: t.id,
+	name: t.name,
+	year: t.year,
+	poster_url: tmdb(t.poster, "w342"),
+	backdrop_url: tmdb(t.backdrop, "w780"),
+	goodwatch_score: t.gw,
+})
+/** The pick's poster beside its name and GoodWatch score, with `lines` under them. */
+function pickSection(title: TwinPick, lines: string[], emojis: EmojiIds): Component {
+	const content = [`### ${named(title)}`, scoreLine(title.gw, emojis), ...lines].join("\n")
+	const poster = tmdb(title.poster, "w342")
+	return poster
+		? {
+				type: 9,
+				components: [text(content)],
+				accessory: {
+					type: 11,
+					media: { url: poster },
+					description: `${displayText(title.name)} poster`.slice(0, 200),
+				},
+			}
+		: text(content)
+}
+const profileButton = (handle: string, origin: string, fallback: string): Component => ({
+	type: 2,
+	style: 5,
+	label: clean(handle) ? "@" + handle : fallback,
+	url: `${origin}/u/${handle}`,
+})
 
-export function twinCard(draw: Draw, origin = "https://goodwatch.app") {
+/** The twin, then their 9–10 favorite as a title: its backdrop, poster and GoodWatch score. Private. */
+export function twinCard(draw: Draw, origin = "https://goodwatch.app", emojis: EmojiIds = {}) {
 	const { twin, title, single } = draw
 	const shown = { handle: twin.handle, titleId: title.id }
-	const name = "### " + escape(title.name).slice(0, 200) + (title.year ? ` (${title.year})` : "")
-	const why = `They gave it **${title.score}/10**. You haven’t scored it yet.`
-	const poster = title.poster ? "https://image.tmdb.org/t/p/w342" + title.poster : null
 	return message([
 		container(
 			[
 				text(
 					// Discord copy keeps underscores out, so a handle that can't show intact gets a neutral label.
-					(displayText(twin.handle) === twin.handle ? "## @" + twin.handle : "## A Taste twin") +
+					(clean(twin.handle) ? "## @" + twin.handle : "## A Taste twin") +
 						"\n-# " +
 						twin.tier +
 						" · " +
 						twin.shared.toLocaleString("en-US") +
 						" ratings in common",
 				),
-				twin.both ? text("You both loved **" + escape(twin.both.name).slice(0, 200) + "**.") : null,
-				poster
-					? {
-							type: 9,
-							components: [text(name + "\n" + why)],
-							accessory: {
-								type: 11,
-								media: { url: poster },
-								description: displayText(title.name).slice(0, 200),
-							},
-						}
-					: text(name + "\n" + why),
+				twin.both[0]
+					? text("You both loved **" + escape(twin.both[0].name).slice(0, 200) + "**.")
+					: null,
+				backdropHero(asTitle(title)),
+				pickSection(
+					title,
+					[`They gave it **${title.score}/10**. You haven’t scored it yet.`],
+					emojis,
+				),
 				single ? text("-# This is your only Taste twin pick right now.") : null,
 				{
 					type: 1,
@@ -118,23 +157,57 @@ export function twinCard(draw: Draw, origin = "https://goodwatch.app") {
 	])
 }
 
-/** No overlap, private navigation, shared favorite, or information about the presser. */
-export function sharedTwinCard(handle: string, title: TwinPick, origin: string) {
-	const heading = displayText(handle) === handle ? "@" + handle : "A GoodWatch member"
-	const name = escape(title.name).slice(0, 200) + (title.year ? ` (${title.year})` : "")
+/**
+ * The public post. With `sharer` (the presser's handle, only when their profile and Taste are public) it names both
+ * members, shows the titles they both loved as posters with their GoodWatch scores, and links both profiles. Without
+ * it, only the twin's pick: its poster, score and the twin's profile. Never the presser's private data or navigation.
+ */
+export function sharedTwinCard(
+	draw: Pick<Draw, "twin" | "title">,
+	origin: string,
+	options: { sharer?: string | null; emojis?: EmojiIds } = {},
+) {
+	const { twin, title } = draw
+	const emojis = options.emojis ?? {}
+	const sharer = options.sharer ?? null
+	const them = clean(twin.handle) ? "@" + twin.handle : "A GoodWatch member"
+	const loves = sharer ? twin.both.filter((t) => t.poster).slice(0, 4) : []
+	const buttons: Component[] = [
+		{ type: 2, style: 2, label: "Open title", custom_id: detailId("title", title.id, 0) },
+		{
+			type: 2,
+			style: 5,
+			label: "Open on GoodWatch",
+			url: titlePageUrl({ id: title.id, name: title.name }),
+		},
+		...(sharer ? [profileButton(sharer, origin, "Sharer’s profile")] : []),
+		profileButton(twin.handle, origin, "Twin’s profile"),
+	]
+	const pick = pickSection(title, [`${them} gave it **${title.score}/10**`], emojis)
 	return message(
 		[
 			container(
-				[
-					text(`## ${heading} gave this ${title.score}/10\n### ${name}`),
-					{
-						type: 1,
-						components: [
-							{ type: 2, style: 2, label: "Open title", custom_id: detailId("title", title.id, 0) },
-							{ type: 2, style: 5, label: "View profile", url: `${origin}/u/${handle}` },
+				sharer
+					? [
+							text(
+								`## ${clean(sharer) ? "@" + sharer : "A GoodWatch member"} and ${them} are Taste twins\n-# ${twin.shared.toLocaleString("en-US")} ratings in common`,
+							),
+							posterGallery(loves.map(asTitle)),
+							loves.length
+								? text(
+										"**They both loved**\n" +
+											loves.map((t) => `${named(t)}  ·  ${scoreLine(t.gw, emojis)}`).join("\n"),
+									)
+								: null,
+							separator(),
+							pick,
+							{ type: 1, components: buttons },
+						]
+					: [
+							text(`## ${them} gave this ${title.score}/10`),
+							pick,
+							{ type: 1, components: buttons },
 						],
-					},
-				],
 				AMBER,
 			),
 		],
