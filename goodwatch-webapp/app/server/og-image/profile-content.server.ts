@@ -387,3 +387,33 @@ export async function recapCardContent(
 		},
 	}
 }
+
+/**
+ * The /recap Year-in-Numbers teaser card (/og/u/<handle>/recap/<year>/teaser.jpg, owner Q232): reads only a saved
+ * recap for a member whose profile/recap is public and not opted out, never freezes or reveals the #1 title.
+ */
+export async function recapTeaserCardContent(
+	handle: string,
+	year: number,
+): Promise<import("~/ui/og-image/recap-teaser-model").OgRecapTeaserContent | null> {
+	const { recapOpen, recapFor, recapReadable } = await import("~/server/recap/model")
+	const preview = process.env.NODE_ENV !== "production"
+	if (recapOpen(year, Date.now(), preview) === "closed") return null
+	const view = await loadGuestView(handle)
+	if (!view || !recapReadable("guest", view.shell.visibility)) return null
+	const { storedRecap, computeRecap } = await import("~/server/recap/recap.server")
+	const open = recapOpen(year, Date.now(), false) === "open"
+	// Production reads saved recaps only (never freezes or computes on demand); dev preview can compute in memory.
+	const data = open
+		? await storedRecap(view.ownerId, year)
+		: ((await storedRecap(view.ownerId, year)) ?? (await computeRecap(view.ownerId, year)))
+	if (!data) return null
+	const recap = recapFor(data, {
+		viewer: "guest",
+		visibility: view.shell.visibility,
+		twinVisible: false,
+	})
+	if (!recap?.cards.length) return null
+	const { buildRecapTeaserContent } = await import("~/ui/og-image/recap-teaser-model")
+	return buildRecapTeaserContent(view.shell.handle, data, view.shell.visibility, recap.cards.length)
+}

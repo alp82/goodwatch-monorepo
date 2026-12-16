@@ -11,6 +11,17 @@ import {
 	type InviteData,
 } from "./invite-cards.ts"
 import {
+	latestCompletedRecapYear,
+	parseRecapAction,
+	recapClosedCard,
+	recapGuestCard,
+	recapReply,
+	recapSharePost,
+	recapSharePreview,
+	recapShareRefusal,
+	type RecapCommandData,
+} from "./recap-cards.ts"
+import {
 	drawTwin,
 	noTwinsCard,
 	parseTwinsId,
@@ -157,6 +168,12 @@ export interface Dependencies extends PlaceDependencies {
 	tropeIntros?: typeof AdditionReads.tropeIntros
 	tasteTwins?: (userId: string) => Promise<TasteTwins>
 	inviteData?: (discordUser: string, guild?: string) => Promise<InviteData | null>
+	recapData?: (
+		discordUser: string,
+		guild: string | undefined,
+		year: number,
+	) => Promise<RecapCommandData | null>
+	now?: () => number
 	/** Sends a separate message for this interaction (a public copy after a private confirmation). */
 	followup?: (app: string, token: string, body: unknown) => Promise<unknown>
 	providers?: typeof AdditionReads.providers
@@ -217,6 +234,8 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 	tropeIntros: async (ids) => (await import("./addition-reads.server.ts")).tropeIntros(ids),
 	tasteTwins: async (id) => (await import("../community/similar-taste.server.ts")).tasteTwins(id),
 	inviteData: async (...args) => (await import("./invite.server.ts")).inviteData(...args),
+	recapData: async (...args) => (await import("./recap.server.ts")).recapData(...args),
+	now: () => Date.now(),
 	followup: (...args) => discordRest().followup(...args),
 	providers: async (country) => (await import("./addition-reads.server.ts")).providers(country),
 	newTitles: async (...args) => (await import("./addition-reads.server.ts")).newTitles(...args),
@@ -448,6 +467,7 @@ export async function routeInteraction(
 	const twinsPress = parseTwinsId(customId)
 	const invitePress =
 		customId === INVITE_OPEN || customId === INVITE_CANCEL || parseInvitePost(customId)
+	const recapPress = parseRecapAction(customId)
 	let opened: string | undefined
 	const another = parseAnotherId(customId)
 	const parsed = parseCustomId(customId),
@@ -493,7 +513,9 @@ export async function routeInteraction(
 													: customId === INVITE_CANCEL
 														? "invite-cancel"
 														: "invite-post"
-												: detail?.action) ??
+												: recapPress
+													? `recap-${recapPress.kind}`
+													: detail?.action) ??
 								parsed?.action ??
 								list?.action ??
 								together?.action ??
@@ -1334,6 +1356,59 @@ export async function routeInteraction(
 			)
 		}
 
+		// /recap: private Year-in-Numbers teaser card, plus two-step neutral channel share.
+		if (
+			(interaction.type === 2 && interaction.data?.name === "recap") ||
+			(interaction.type === 3 && recapPress)
+		) {
+			if (!interaction.application_id || !interaction.token)
+				return reply(textCard("Invalid interaction."), "invalid")
+			if (recapPress?.kind === "cancel") return reply(textCard("Nothing was posted."), "ok", 7)
+			return deferred(
+				async () => {
+					const now = deps.now()
+					const latest = latestCompletedRecapYear(now)
+					if (!recapPress) {
+						if (supplied.length) return textCard("Run /recap without options.")
+						if (!latest) {
+							memberId = await deps.linkedUser(user)
+							return memberId ? recapClosedCard() : recapGuestCard(appOrigin())
+						}
+						const data = await deps.recapData(user, interaction.guild_id, latest)
+						memberId = data?.user ?? null
+						if (!data) return recapGuestCard(appOrigin())
+						opened = "recap"
+						return recapReply(data, { now, origin: appOrigin() })
+					}
+					if (!latest || recapPress.year > latest) return recapClosedCard()
+					// Read link, visibility, blocks and saved recap fresh on every share press.
+					const data = await deps.recapData(user, interaction.guild_id, recapPress.year)
+					memberId = data?.user ?? null
+					if (!data) return recapGuestCard(appOrigin())
+					const refusal = recapShareRefusal(data, appOrigin())
+					if (refusal) return refusal
+					if (recapPress.kind === "preview") {
+						opened = "recap preview"
+						return recapSharePreview(data, appOrigin())
+					}
+					await deps.followup(
+						interaction.application_id!,
+						interaction.token!,
+						recapSharePost(data, appOrigin()),
+					)
+					opened = "recap shared"
+					return textCard("Shared to the channel.")
+				},
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				recapPress && (interaction.message?.flags ?? 0) & EPHEMERAL
+					? {
+							type: 7,
+							loading: loading(recapPress.kind === "post" ? "Sharing…" : loadingLine("your recap")),
+						}
+					: { type: 5, ephemeral: true },
+			)
+		}
 		// The taste invitation: a private preview of up to three variations, then one public copy of the chosen one.
 		if (interaction.type === 3 && invitePress) {
 			if (!interaction.application_id || !interaction.token)

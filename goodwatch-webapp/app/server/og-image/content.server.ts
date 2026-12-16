@@ -17,7 +17,11 @@ import { blogCardContent, canonicalBlogPath } from "~/server/og-image/blog-conte
 import { hotCardContent } from "~/server/og-image/hot-content.server"
 import { statsCardContent } from "~/server/og-image/stats-content.server"
 import { canonicalNewPath, newServicesContent } from "~/server/og-image/new-services-content.server"
-import { profileCardContent, recapCardContent } from "~/server/og-image/profile-content.server"
+import {
+	profileCardContent,
+	recapCardContent,
+	recapTeaserCardContent,
+} from "~/server/og-image/profile-content.server"
 import { parsePairCode } from "~/domain/taste-invite"
 import {
 	type TitleSubPage,
@@ -112,11 +116,13 @@ export function canonicalOgPath(path: string): string | null {
 		const tab = third === "taste" ? "stats" : third === "want" ? "wishlist" : third
 		// The Tropes tab has no card of its own yet: its link preview is the profile's card.
 		if (tab === "tropes" && !fourth) return `/u/${handle}`
-		// A year recap's card is its top 5 (#821).
-		if (tab === "recap")
-			return segments.length === 4 && /^\d{4}$/.test(fourth ?? "")
-				? `/u/${handle}/recap/${fourth}`
-				: null
+		// A year recap's card is its top 5 (#821); /teaser is its Year-in-Numbers Discord teaser (owner Q232).
+		if (tab === "recap") {
+			if (!/^\d{4}$/.test(fourth ?? "")) return null
+			if (segments.length === 4) return `/u/${handle}/recap/${fourth}`
+			if (segments.length === 5 && fifth === "teaser") return `/u/${handle}/recap/${fourth}/teaser`
+			return null
+		}
 		if (tab === "scores" && (fourth === "not-rated" || fourth === "rate") && segments.length === 4)
 			return `/u/${handle}/scores`
 		// The taste invitation's Contrasts picture: two chosen groups (/stats/sides/2-4).
@@ -527,7 +533,10 @@ export async function resolveOgContent(path: string): Promise<OgContent | null> 
 		})
 	if (first === "movie" || first === "show") return titleContent(first, Number(second))
 	if (first === "person") return personContent(Number(second))
-	if (first === "u" && third === "recap") return recapCardContent(second, Number(fourth))
+	if (first === "u" && third === "recap")
+		return fifth === "teaser"
+			? recapTeaserCardContent(second, Number(fourth))
+			: recapCardContent(second, Number(fourth))
 	if (first === "u") return profileCardContent(second, third, fourth, fifth)
 	if (first === "movies" || first === "shows") return browseContent(path)
 	if (first === "new") return newServicesContent(path, newDeps)

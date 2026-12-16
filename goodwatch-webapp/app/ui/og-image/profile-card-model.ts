@@ -30,11 +30,11 @@ export const profileCardPaths = (handle: string, now = Date.now()) => [
 	)
 		.flat()
 		.filter((path): path is string => Boolean(path)),
-	// Every open year recap (#821): its top-5 card goes too when the member changes who sees what.
+	// Every open year recap (#821): its top-5 and teaser cards go too when the member changes who sees what.
 	...Array.from(
 		{ length: Math.max(0, new Date(now).getUTCFullYear() - FIRST_RECAP_YEAR) },
-		(_, i) => `/u/${handle}/recap/${FIRST_RECAP_YEAR + i}`,
-	),
+		(_, i) => FIRST_RECAP_YEAR + i,
+	).flatMap((year) => [`/u/${handle}/recap/${year}`, `/u/${handle}/recap/${year}/teaser`]),
 ]
 
 /**

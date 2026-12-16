@@ -26,6 +26,7 @@ import { ChatCard } from "~/ui/og-image/ChatCard"
 import { DiscoveryCard, type DiscoveryFeature } from "~/ui/og-image/DiscoveryCard"
 import { ForYouCard, type OgForYouContent } from "~/ui/og-image/ForYouCard"
 import { HotCard, type OgHotContent } from "~/ui/og-image/HotCard"
+import { type OgRecapTeaserContent, RecapTeaserCard } from "~/ui/og-image/RecapTeaserCard"
 import { type OgStatsContent, StatsCard } from "~/ui/og-image/StatsCard"
 import { NewServicesCard, type OgNewServicesContent } from "~/ui/og-image/NewServicesCard"
 import {
@@ -131,6 +132,7 @@ export type {
 	OgAwardsContent,
 	OgHotContent,
 	OgStatsContent,
+	OgRecapTeaserContent,
 	OgTropesContent,
 	OgTasteQuizContent,
 	OgNewServicesContent,
@@ -148,6 +150,7 @@ export type OgContent =
 	| OgAwardsContent
 	| OgHotContent
 	| OgStatsContent
+	| OgRecapTeaserContent
 	| OgTropesContent
 	| OgTasteQuizContent
 	| OgNewServicesContent
@@ -332,6 +335,7 @@ export function OgCard({ content }: { content: OgContent }) {
 	if (content.kind === "awards") return <AwardsCard content={content} />
 	if (content.kind === "hot") return <HotCard content={content} />
 	if (content.kind === "stats") return <StatsCard content={content} />
+	if (content.kind === "recap-teaser") return <RecapTeaserCard content={content} />
 	if (content.kind === "tropes") return <TropesCard />
 	if (content.kind === "new-services") return <NewServicesCard content={content} />
 	if (content.kind === "profile") return <ProfileCard content={content} />

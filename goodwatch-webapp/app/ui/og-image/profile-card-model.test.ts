@@ -252,14 +252,19 @@ test("a taste invitation picture never falls back to the main card", async () =>
 	assert.equal(await pickProfileCard({ ...pair, tab: "scores" }, drawn({})), null)
 })
 
-test("the first recap card path appears on 2027-01-01, then one more each year", () => {
+test("the first recap card paths appear on 2027-01-01, then one pair each year", () => {
 	const recaps = (iso: string) =>
 		profileCardPaths("film_fan", Date.parse(iso)).filter((p) => p.includes("/recap/"))
 	assert.deepEqual(recaps("2026-12-31T23:59:59Z"), [])
-	assert.deepEqual(recaps("2027-01-01T00:00:00Z"), ["/u/film_fan/recap/2026"])
+	assert.deepEqual(recaps("2027-01-01T00:00:00Z"), [
+		"/u/film_fan/recap/2026",
+		"/u/film_fan/recap/2026/teaser",
+	])
 	assert.deepEqual(recaps("2028-03-01T00:00:00Z"), [
 		"/u/film_fan/recap/2026",
+		"/u/film_fan/recap/2026/teaser",
 		"/u/film_fan/recap/2027",
+		"/u/film_fan/recap/2027/teaser",
 	])
 })
 

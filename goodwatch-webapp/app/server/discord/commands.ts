@@ -203,6 +203,7 @@ export function defineCommands() {
 			options: discover.options.slice(0, 2),
 		},
 		{ name: "next", description: "Next episodes from Watch next", options: [] },
+		{ name: "recap", description: "Open and share your GoodWatch year recap", options: [] },
 		{ name: "badges", description: "Share your latest public GoodWatch badge", options: [] },
 		{
 			name: "profile",

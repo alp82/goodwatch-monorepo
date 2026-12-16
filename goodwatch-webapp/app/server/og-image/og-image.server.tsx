@@ -143,6 +143,7 @@ async function inlineImages(content: OgContent): Promise<OgContent> {
 			return { ...content, poster: await toDataUri(content.poster) }
 		case "hot":
 		case "stats":
+		case "recap-teaser":
 		case "tropes":
 			return content
 		default:

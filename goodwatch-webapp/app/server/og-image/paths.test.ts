@@ -62,10 +62,13 @@ test("old and new map and wishlist image addresses keep their cards", () => {
 	assert.equal(canonicalOgPath("/watch/shows"), "/watch/shows")
 })
 
-test("a recap's address has its own card; other years and paths don't", () => {
+test("a recap's address and teaser address have their own cards; other years and paths don't", () => {
 	assert.equal(canonicalOgPath("/u/Ana/recap/2026"), "/u/ana/recap/2026")
+	assert.equal(canonicalOgPath("/u/Ana/recap/2026/teaser"), "/u/ana/recap/2026/teaser")
 	assert.equal(canonicalOgPath("/u/ana/recap/26"), null)
+	assert.equal(canonicalOgPath("/u/ana/recap/26/teaser"), null)
 	assert.equal(canonicalOgPath("/u/ana/recap/2026/x"), null)
+	assert.equal(canonicalOgPath("/u/ana/recap/2026/teaser/extra"), null)
 })
 
 // Movies go through canonicalTitleId, which this bundle leaves out: shows only.
