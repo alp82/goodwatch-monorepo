@@ -423,6 +423,31 @@ export function discoverHeading(args: DiscoverState["args"]) {
 		(details.length ? ` · ${details.join(" · ")}` : "")
 	)
 }
+
+// Backend errors can echo queries, SQL, or webhook URLs. Keep only known diagnostic messages
+// and V8 source locations, skipping the whole message even when it spans several lines.
+function interactionError(error: unknown) {
+	if (!(error instanceof Error)) return
+	const safe = [
+		/^get(?:DisplayFields|TitleCards|CachedDisplayFields) takes at most \d{1,4} titles$/,
+		/^CrateDB did not respond within \d{1,8} ms$/,
+		/^Discord REST status \d{3}$/,
+		/^Discord (?:component|text|label|custom ID|button URL|container|media gallery|action row|select) limit exceeded$/,
+		/^Invalid (?:frame title ID|(?:random |reveal )?custom ID)$/,
+		/^(?:Market unavailable|Availability unavailable|Search timed out|fetch failed)$/,
+	]
+	const message = safe.some((pattern) => pattern.test(error.message)) ? error.message : "[redacted]"
+	const stack = (error.stack ?? "")
+		.split("\n")
+		.slice(error.message.split("\n").length)
+		.map((line) => line.trim())
+		.filter((line) =>
+			/^at (?:[\w.$<> ]+ \()?(?:file:\/\/|node:|\/)[\w./:@-]+:\d+:\d+\)?$/.test(line),
+		)
+		.slice(0, 4)
+	return { message, stack }
+}
+
 export async function routeInteraction(
 	interaction: Interaction,
 	overrides: Partial<Dependencies> = {},
@@ -483,7 +508,7 @@ export async function routeInteraction(
 		list = parseListId(customId),
 		undo = parseUndoId(customId),
 		together = parseTogetherId(customId)
-	const finish = (outcome: string) => {
+	const finish = (outcome: string, error?: unknown) => {
 		if (logged) return
 		logged = true
 		if (outcome === "ok" && memberId && opened) deps.trackCard(memberId, opened)
@@ -550,6 +575,7 @@ export async function routeInteraction(
 				viewer: memberId ? "member" : "guest",
 				duration_ms: Date.now() - start,
 				outcome,
+				error: interactionError(error),
 			})}`,
 		)
 	}
@@ -1990,8 +2016,10 @@ export async function routeInteraction(
 			),
 			"unsupported",
 		)
-	} catch {
-		if (interaction.type === 4) return reply({ choices: [] }, "error", 8)
-		return reply(errorCard(ERROR_TEXT, await keepRetry()), "error")
+	} catch (error) {
+		finish("error", error)
+		return interaction.type === 4
+			? { type: 8, data: { choices: [] } }
+			: { type: 4, data: errorCard(ERROR_TEXT, await keepRetry()) }
 	}
 }

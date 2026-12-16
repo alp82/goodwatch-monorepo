@@ -1,15 +1,5 @@
-import {
-	EPHEMERAL,
-	textCard,
-	errorCard,
-	ERROR_TEXT,
-	TIMEOUT_TEXT,
-} from "./cards.ts"
-export async function within<T>(
-	work: Promise<T>,
-	milliseconds: number,
-	fallback: T,
-): Promise<T> {
+import { EPHEMERAL, textCard, errorCard, ERROR_TEXT, TIMEOUT_TEXT } from "./cards.ts"
+export async function within<T>(work: Promise<T>, milliseconds: number, fallback: T): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined
 	try {
 		return await Promise.race([
@@ -28,7 +18,7 @@ const LOADING_RETRY_MS = 1000
 export function defer(
 	work: () => Promise<ReturnType<typeof textCard>>,
 	edit: (body: unknown) => Promise<void>,
-	finish: (outcome: string) => void,
+	finish: (outcome: string, error?: unknown) => void,
 	options: {
 		/** 5 answers in a new message, 6 updates the pressed message silently, 7 shows `loading` on it first. */
 		type?: 5 | 6 | 7
@@ -42,8 +32,7 @@ export function defer(
 ) {
 	// A press on a message without components to show falls back to the silent update.
 	const type = options.type === 7 && !options.loading ? 6 : options.type
-	const sleep =
-		options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+	const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
 	const started = Date.now()
 	const send = (body: ReturnType<typeof textCard>) =>
 		edit(
@@ -67,35 +56,24 @@ export function defer(
 	const failed = async (text: string) =>
 		errorCard(
 			text,
-			options.retry
-				? await within(options.retry(), 500, null).catch(() => null)
-				: null,
+			options.retry ? await within(options.retry(), 500, null).catch(() => null) : null,
 		)
 	const TIMED_OUT = Symbol("timed out")
 	setTimeout(() => {
 		void (async () => {
 			try {
-				const result = await within<ReturnType<typeof textCard> | symbol>(
-					work(),
-					12_000,
-					TIMED_OUT,
-				)
+				const result = await within<ReturnType<typeof textCard> | symbol>(work(), 12_000, TIMED_OUT)
 				const timedOut = result === TIMED_OUT
-				await patch(
-					timedOut
-						? await failed(TIMEOUT_TEXT)
-						: (result as ReturnType<typeof textCard>),
-				)
+				await patch(timedOut ? await failed(TIMEOUT_TEXT) : (result as ReturnType<typeof textCard>))
 				finish(timedOut ? "timeout" : "ok")
 			} catch (error) {
-				// Log only the error class, never messages that could carry user input.
 				const kind = error instanceof Error ? error.name : "unknown"
 				try {
 					await patch(await failed(ERROR_TEXT))
 				} catch {
 					/* The interaction webhook may be unavailable. */
 				}
-				finish(`error:${kind}`)
+				finish(`error:${kind}`, error)
 			}
 		})()
 	}, 0)

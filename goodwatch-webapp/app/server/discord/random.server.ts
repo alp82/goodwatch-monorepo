@@ -73,6 +73,9 @@ export interface RandomRequest {
 /** Draws per call before a pool counts as empty: each failed recheck costs one keyed title read. */
 const TRIES = 4
 
+// readDiscover sends each page to getDisplayFields in one call (title-cards.server.ts MAX_KEYS).
+const DISCOVER_PAGE_SIZE = 60
+
 const ids = (result: Record<string, unknown>) =>
 	((result.items ?? []) as { id?: unknown }[])
 		.map((item) => item.id)
@@ -231,7 +234,7 @@ export async function randomCard(req: RandomRequest) {
 				min_votes: 1000,
 				max_votes: 9999,
 				order: "score",
-				limit: 60,
+				limit: DISCOVER_PAGE_SIZE,
 				...(req.service
 					? { providers: services }
 					: services.length
@@ -289,7 +292,7 @@ export async function randomCard(req: RandomRequest) {
 				wishlist_only: true,
 				on_my_services: true,
 				order: "popularity",
-				limit: 100,
+				limit: DISCOVER_PAGE_SIZE,
 			}
 			const accept = async (id: string) => {
 				const read = await titleOf(id)
@@ -341,7 +344,7 @@ export async function randomCard(req: RandomRequest) {
 					type: "movie",
 					order: "popularity",
 					min_votes: 50000,
-					limit: 100,
+					limit: DISCOVER_PAGE_SIZE,
 				}),
 			)
 			// Only movies with checked stills take part, so a run of uncovered popular movies can't use up the tries.

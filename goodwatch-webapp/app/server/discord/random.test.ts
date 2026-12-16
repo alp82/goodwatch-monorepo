@@ -1,6 +1,8 @@
 import "../title-filter/test-alias.ts"
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
 import { test } from "node:test"
+import { parseFrameStills } from "./frame-stills.server.ts"
 import { EPHEMERAL, type Component, type GuestTitle } from "./cards.ts"
 import { commands } from "./commands.ts"
 import { TROPES } from "../../domain/tropes/catalog.ts"
@@ -588,6 +590,7 @@ const { routeInteraction } = await import("./router.server.ts")
 async function run(interaction: Partial<Interaction>, deps: Partial<Dependencies>) {
 	let body!: { flags: number; components: Component[] }
 	const tracked: string[] = []
+	let log = ""
 	let done!: () => void
 	const finished = new Promise<void>((resolve) => {
 		done = resolve
@@ -619,13 +622,16 @@ async function run(interaction: Partial<Interaction>, deps: Partial<Dependencies
 			edit: async (_a, _t, b) => {
 				body = b as typeof body
 			},
-			log: () => done(),
+			log: (line) => {
+				log = line
+				done()
+			},
 			randomReads: { similarPicks: async () => [] },
 			...deps,
 		},
 	)
 	await finished
-	return { ack, body, tracked }
+	return { ack, body, tracked, log }
 }
 
 test("/random answers privately after a deferral, Random redraws in place, and opens are tracked for the member", async () => {
@@ -708,12 +714,14 @@ test("/random next draws every Wishlist position with the same chance, wrapping 
 		const card = await randomCard(
 			request({
 				kind: "next",
+				country: "DE",
 				memberId: "me",
 				services: [8],
 				last,
 				random: () => r,
 				member: async (name, args) => {
 					if (name === "discover_titles") {
+						assert.ok((args.limit ?? 40) <= 60, "getDisplayFields takes at most 60 titles")
 						cursors.push(String(args.cursor ?? "offset:0") + "/" + args.limit)
 						const from = Number(String(args.cursor ?? "offset:0").slice(7))
 						return {
@@ -816,4 +824,93 @@ test("/random frame only draws popular movies that have checked stills, however 
 		}),
 	)
 	assert.match(JSON.stringify(none), /No frames to guess right now/)
+})
+
+test("/random frame respects the display limit and reveals a movie from the shipped stills", async () => {
+	const stills = parseFrameStills(
+		await readFile(new URL("../../../server-data/frame-stills.json.gz", import.meta.url)),
+	)
+	const pool = [...stills.keys()].slice(0, 100)
+	assert.equal(pool.length, 100)
+	const card = await randomCard(
+		request({
+			kind: "frame",
+			country: "DE",
+			memberId: "me",
+			services: [8],
+			guest: async (_, args) => {
+				const items = pool.slice(0, args.limit ?? 40).map((id) => ({ id }))
+				assert.ok(items.length <= 60, "getDisplayFields takes at most 60 titles")
+				return { items, total: pool.length }
+			},
+			reads: { frames: async (id) => [...(stills.get(id) ?? [])] },
+		}),
+	)
+	const reveal = parseRandomId(String(button(card, "Reveal title")?.custom_id))
+	assert.equal(reveal?.last, pool[0])
+	assert.equal(reveal?.image, stills.get(pool[0])![0])
+})
+
+test("/random next acknowledges privately before starting the member's Wishlist read", async () => {
+	let acknowledged = false
+	let finish!: () => void
+	const finished = new Promise<void>((resolve) => {
+		finish = resolve
+	})
+	let body: unknown
+	const ack = await routeInteraction(
+		{
+			type: 2,
+			application_id: "app",
+			token: "token",
+			user: { id: "user" },
+			guild_id: "guild",
+			data: { name: "random", options: [{ name: "next" }] },
+		},
+		{
+			take: async () => ({ allowed: true, store: "memory" }),
+			linkedUser: async () => "member",
+			emojis: async () => ({}),
+			memberRead: async (_, name) => {
+				if (name === "get_settings") return { country: "DE", service_ids: [8] }
+				assert.ok(acknowledged)
+				return name === "discover_titles"
+					? { items: [{ id: "movie:603" }], total: 1 }
+					: { title: film("movie:603", "Wishlist pick", { availability: netflix }) }
+			},
+			trackCard: () => {},
+			edit: async (_, _token, result) => {
+				body = result
+			},
+			log: () => finish(),
+		},
+	)
+	assert.deepEqual(ack, { type: 5, data: { flags: EPHEMERAL } })
+	acknowledged = true
+	await finished
+	assert.match(JSON.stringify(body), /Wishlist pick/)
+})
+
+test("interaction errors log safe messages and stack frames without leaking input or tokens", async () => {
+	const data = { name: "random", options: [{ name: "frame" }] }
+	const failure = (message: string) =>
+		run(
+			{ data },
+			{
+				read: async () => {
+					throw new Error(message)
+				},
+				retryStore: async () => {
+					throw new Error("offline")
+				},
+			},
+		)
+	const message = "getDisplayFields takes at most 60 titles"
+	const result = await failure(message)
+	assert.match(result.log, /getDisplayFields takes at most 60 titles/)
+	assert.match(result.log, /random.test.ts:\d+:\d+/)
+	assert.doesNotMatch(JSON.stringify(result.body), /getDisplayFields/)
+	const unsafe = await failure("private query token\n    at fake (secret.ts:1:2)")
+	assert.doesNotMatch(unsafe.log, /private query|token|secret.ts/)
+	assert.match(unsafe.log, /random.test.ts:\d+:\d+/)
 })
