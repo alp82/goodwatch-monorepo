@@ -106,6 +106,10 @@ export async function randomCard(req: RandomRequest) {
 	const random = req.random ?? Math.random
 	const reads = { ...randomReads, ...req.reads }
 	const memberId = req.memberId
+	const guestTitleOf = async (id: string, place?: Place) => {
+		const result = await req.guest("get_title", { title_id: id }, place)
+		return result.title ? (result.title as GuestTitle) : null
+	}
 	/** The title as the viewer sees it: a member's read carries their marks and their saved services' offers. */
 	const titleOf = async (id: string, place?: Place) => {
 		const result = memberId
@@ -229,18 +233,24 @@ export async function randomCard(req: RandomRequest) {
 							? { on_my_services: true }
 							: { providers: services }
 						: { any_service: true }),
-				...(memberId ? { exclude_seen: true } : {}),
+				...(memberId
+					? { exclude_seen: true, ...(req.service ? { streaming_country: req.country } : {}) }
+					: {}),
 			}
 			const pool = ids(
-				memberId && !req.service
+				memberId
 					? await req.member("discover_titles", args)
 					: await req.guest("discover_titles", args, place),
 			)
 			// Discover's availability index can trail the live offers: show only a title playable on those services now.
+			// Member get_title only checks the member's saved services, so an explicit service or empty saved-service
+			// scope must recheck availability via the guest read with that exact place.
 			const drawn = await drawUntil(pool, req.last, random, async (id) => {
-				const read =
-					memberId && !req.service ? await titleOf(id) : await titleOf(id, place).catch(() => null)
-				return read ? live(read.title, services) : null
+				const title =
+					memberId && !req.service && services.length
+						? ((await titleOf(id))?.title ?? null)
+						: await guestTitleOf(id, place).catch(() => null)
+				return title ? live(title, services) : null
 			})
 			if (!drawn)
 				return textCard(

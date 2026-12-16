@@ -356,6 +356,82 @@ test("/random gem uses a member's saved services and refuses a service from else
 	assert.match(JSON.stringify(refused), /Choose a service from \/random gem/)
 })
 
+test("/random gem for a linked member with an explicit service or no saved services keeps exclude_seen and checks live offers for that scope", async () => {
+	const prime = {
+		state: "available",
+		offers: [
+			{
+				service_id: 9,
+				name: "Prime Video",
+				offer_type: "flatrate",
+				stream_link: "",
+				url: "https://www.amazon.com/dp/1",
+			},
+		],
+	}
+	const memberAsked: Record<string, unknown>[] = []
+	const guestTitlePlaces: unknown[] = []
+	const picked = await randomCard(
+		request({
+			kind: "gem",
+			memberId: "me",
+			country: "DE",
+			services: [8],
+			service: 9,
+			member: async (name, args) => {
+				if (name === "discover_titles") {
+					memberAsked.push({ ...args })
+					return { items: [{ id: "movie:41" }] }
+				}
+				// Member get_title only evaluates saved services ([8]), never Prime Video ([9]).
+				return {
+					title: film("movie:41", "Prime gem", { availability: { offers: [] } }),
+					member: {},
+				}
+			},
+			guest: async (name, args, place) => {
+				if (name === "get_discover_filters") return { providers: [{ id: 9, name: "Prime Video" }] }
+				if (name === "get_title") {
+					guestTitlePlaces.push(place)
+					return { title: film(String(args.title_id), "Prime gem", { availability: prime }) }
+				}
+				throw new Error("Unexpected guest discover for linked member: " + name)
+			},
+		}),
+	)
+	assert.equal(memberAsked.length, 1)
+	assert.deepEqual(memberAsked[0].providers, [9])
+	assert.equal(memberAsked[0].exclude_seen, true)
+	assert.equal(memberAsked[0].streaming_country, "DE")
+	assert.deepEqual(guestTitlePlaces, [{ country: "DE", services: [9] }])
+	assert.match(JSON.stringify(picked), /Prime gem/)
+	assert.match(JSON.stringify(picked), /Prime Video · Germany/)
+
+	const anyServicePlaces: unknown[] = []
+	const noSaved = await randomCard(
+		request({
+			kind: "gem",
+			memberId: "me",
+			country: "US",
+			services: [],
+			member: async (name) => {
+				if (name === "discover_titles") return { items: [{ id: "movie:42" }] }
+				// Without saved services, member get_title returns needs_selection (no offers).
+				return { title: film("movie:42", "Any gem", { availability: { offers: [] } }), member: {} }
+			},
+			guest: async (name, args, place) => {
+				if (name === "get_title") {
+					anyServicePlaces.push(place)
+					return { title: film(String(args.title_id), "Any gem", { availability: netflix }) }
+				}
+				return { items: [] }
+			},
+		}),
+	)
+	assert.deepEqual(anyServicePlaces, [{ country: "US", services: [] }])
+	assert.match(JSON.stringify(noSaved), /Any gem/)
+})
+
 test("/random next spins only a linked member's Wishlist on their services; guests get the link hint", async () => {
 	const guest = await randomCard(request({ kind: "next" }))
 	assert.match(JSON.stringify(guest), /Link GoodWatch/)
