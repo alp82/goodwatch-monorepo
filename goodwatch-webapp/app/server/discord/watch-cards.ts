@@ -1,3 +1,4 @@
+import { listShareId } from "./share-ids.ts"
 import { episodeCode } from "../../domain/episode-label.ts"
 import {
 	type GuestTitle,
@@ -9,6 +10,7 @@ import {
 	whereToWatch,
 	streamLinks,
 	titleButtons,
+	shareButton,
 	memberBlock,
 	memberButtons,
 	message,
@@ -30,9 +32,8 @@ export function watchCard(
 		episode?: { code: string; name: string | null } | null
 	},
 ) {
-	const buttons = titleButtons(title).components!.filter(
-		(b) =>
-			b.label !== "Similar" && (options.member === undefined || b.label !== "Share to channel"),
+	const buttons = titleButtons(title, false, undefined, country).components!.filter(
+		(b) => b.label !== "Similar",
 	)
 	buttons.unshift({
 		type: 2,
@@ -134,6 +135,20 @@ export function nextCard(
 					{},
 					{ kind: "next" },
 				),
+				shown.length
+					? {
+							type: 1,
+							components: [
+								shareButton(
+									listShareId(
+										"next",
+										country,
+										shown.map((r) => r.title),
+									),
+								),
+							],
+						}
+					: null,
 				!shown.length
 					? {
 							type: 10,

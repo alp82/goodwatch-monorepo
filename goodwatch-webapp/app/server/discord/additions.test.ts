@@ -206,7 +206,7 @@ test("New folds local tiers, revalidates the country and opens the full service 
 		/another service/,
 	)
 })
-test("Arrivals rechecks the owner and saved services on paging, uses redirects, never offers sharing", async () => {
+test("Arrivals rechecks the owner and saved services on paging, uses redirects, offers sharing", async () => {
 	const command = { name: "arrivals" }
 	assert.match(JSON.stringify((await run(command)).body), /Link GoodWatch/)
 	const deps: Partial<Dependencies> = {
@@ -236,7 +236,7 @@ test("Arrivals rechecks the owner and saved services on paging, uses redirects, 
 	}
 	const result = (await run(command, deps)).body
 	assert.match(JSON.stringify(result), /Pick 2.*go\/stream\/show\/42\/8/)
-	assert.doesNotMatch(JSON.stringify(result), /Pick 3|Share|since/)
+	assert.doesNotMatch(JSON.stringify(result), /Pick 3|since/)
 	const next = {
 		custom_id: String(all(result.components).find((c) => c.label === "Next")?.custom_id),
 	}

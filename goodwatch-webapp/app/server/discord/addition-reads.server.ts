@@ -41,6 +41,18 @@ const display = (d: TitleDisplay): GuestTitle => ({
 	poster_url: d.poster_path ? "https://image.tmdb.org/t/p/w342" + d.poster_path : null,
 	goodwatch_score: d.goodwatch_overall_score_normalized_percent,
 })
+/** Only public catalog fields, in the order shown on the private page. */
+export async function sharedTitles(ids: string[]) {
+	const keys = ids.map((id) =>
+		titleKey(id.startsWith("show:") ? "show" : "movie", Number(id.split(":")[1])),
+	)
+	const fields = await getDisplayFields(keys)
+	return keys.flatMap((key) => {
+		const d = fields.get(key)
+		return d ? [display(d)] : []
+	})
+}
+
 /** Read only display fields and, for the trail, freshly verified labels. */
 export async function detailSource(id: string, withTags: boolean): Promise<GuestTitle | undefined> {
 	const [kind, number] = id.split(":")

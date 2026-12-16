@@ -1,5 +1,5 @@
 // /random draws: which pool each subcommand draws from, bounded reads, and the recheck before a draw is shown.
-// Cards and custom IDs: random-cards.ts. Every answer is private; nothing is written or shared.
+// Cards and custom IDs: random-cards.ts. Draws start private. Shares use public reads only.
 import { tropeUrlOf, type Trope } from "../../domain/tropes/catalog.ts"
 import { tropePath } from "../../domain/tropes/destination.ts"
 import {
@@ -196,6 +196,7 @@ export async function randomCard(req: RandomRequest) {
 			return randomTitleCard(drawn.value, source, {
 				only: drawn.only,
 				emojis: req.emojis,
+				country: req.country,
 				linkUrl: req.linkUrl,
 			})
 		}
@@ -359,6 +360,7 @@ export async function randomCard(req: RandomRequest) {
 				return textCard("No frames to guess right now. Try /random frame again in a minute.")
 			// Only the ID is needed until Reveal: the card never carries the name or year.
 			return frameCard({ id: drawn.id, name: "", year: null }, drawn.value.image, {
+				country: req.country,
 				revealed: false,
 				only: drawn.only,
 				emojis: req.emojis,
@@ -370,12 +372,24 @@ export async function randomCard(req: RandomRequest) {
 			const result = await req.guest("get_title", { title_id: req.last })
 			if (!result.title) return textCard("Could not load this movie. Try /random frame again.")
 			return frameCard(result.title as GuestTitle, req.image, {
+				country: req.country,
 				revealed: true,
 				only: false,
 				emojis: req.emojis,
 			})
 		}
 	}
+}
+
+export async function sharedTrope(trope: Trope, overrides: Partial<RandomReads>) {
+	const reads = { ...randomReads, ...overrides }
+	const paragraph = (await reads.tropeIntros()).get(trope.id)
+	if (!paragraph) return textCard("Trope unavailable.")
+	return randomTropeCard(trope, paragraph, await reads.definingTitles(trope), {
+		share: true,
+		only: false,
+		url: GOODWATCH_ORIGIN + tropePath(tropeUrlOf(trope.id)),
+	})
 }
 
 // ---------- reads ----------

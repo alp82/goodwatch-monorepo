@@ -1,3 +1,5 @@
+import { parseFrameAction, frameCard, parseTropeShare } from "./random-cards.ts"
+import { parseListShare } from "./share-ids.ts"
 import { detailId, parseDetail } from "./custom-id.ts"
 import { arrivalsCard, localBrands, newCard, scorecard } from "./addition-cards.ts"
 import type { TasteTwins } from "../community/similar-taste.server.ts"
@@ -183,6 +185,7 @@ export interface Dependencies extends PlaceDependencies {
 	/** Sends a separate message for this interaction (a public copy after a private confirmation). */
 	followup?: (app: string, token: string, body: unknown) => Promise<unknown>
 	providers?: typeof AdditionReads.providers
+	sharedTitles?: typeof AdditionReads.sharedTitles
 	newTitles?: typeof AdditionReads.newTitles
 	wishlist?: typeof AdditionReads.wishlist
 	ratings?: typeof AdditionReads.ratings
@@ -246,6 +249,7 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 	now: () => Date.now(),
 	followup: (...args) => discordRest().followup(...args),
 	providers: async (country) => (await import("./addition-reads.server.ts")).providers(country),
+	sharedTitles: async (ids) => (await import("./addition-reads.server.ts")).sharedTitles(ids),
 	newTitles: async (...args) => (await import("./addition-reads.server.ts")).newTitles(...args),
 	wishlist: async (...args) => (await import("./addition-reads.server.ts")).wishlist(...args),
 	ratings: async (...args) => (await import("./addition-reads.server.ts")).ratings(...args),
@@ -495,6 +499,7 @@ export async function routeInteraction(
 	let logged = false
 	let memberId: string | null = null
 	const customId = typeof interaction.data?.custom_id === "string" ? interaction.data.custom_id : ""
+	const listShare = parseListShare(customId)
 	const arrivalPage = /^gw1:arrivals:(\d{1,4})$/.exec(customId)
 	const detail = parseDetail(customId)
 	const trailPress = parseTrailId(customId)
@@ -535,6 +540,7 @@ export async function routeInteraction(
 				...(interaction.type === 3
 					? {
 							action:
+								listShare?.kind ??
 								(arrivalPage
 									? "arrivals"
 									: trailPress
@@ -1498,6 +1504,30 @@ export async function routeInteraction(
 					: { type: 5, ephemeral: true },
 			)
 		}
+		if (interaction.type === 3 && listShare) {
+			if (!interaction.application_id || !interaction.token)
+				return reply(textCard("Invalid interaction."), "invalid")
+			return deferred(
+				async () => {
+					const { kind, country, ids, slug } = listShare
+					const titles = await deps.sharedTitles(ids)
+					if (!titles.length) return textCard("Titles unavailable.")
+					if (kind === "new") {
+						const brand = localBrands(await deps.providers(country)).find((b) => b.slug === slug)
+						if (!brand) return textCard("Service unavailable.")
+						return newCard(country, brand, titles, await emojis(), true)
+					}
+					return titleListCard(kind === "next" ? "Shows to watch" : "New arrivals", titles, {
+						subtitle: countryName(country).replace(/^the /, ""),
+						share: true,
+						emojis: await emojis(),
+					})
+				},
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				{ type: 5, ephemeral: false },
+			)
+		}
 		if ((interaction.type === 2 && interaction.data?.name === "twins") || twinsPress) {
 			if (!interaction.application_id || !interaction.token)
 				return reply(textCard("Invalid interaction."), "invalid")
@@ -1551,6 +1581,59 @@ export async function routeInteraction(
 				arrivalPage && (interaction.message?.flags ?? 0) & EPHEMERAL
 					? { type: 7, loading: loading(loadingLine("Wishlist arrivals")) }
 					: { type: 5, ephemeral: true },
+			)
+		}
+		if (
+			interaction.type === 3 &&
+			(customId.startsWith("gw1:fs:") || customId.startsWith("gw1:fr:"))
+		) {
+			const frame = parseFrameAction(customId)
+			if (!frame) return reply(textCard("This frame expired. Try /random frame."), "invalid")
+			const { country, titleId, image } = frame
+			if (frame.share)
+				return reply(
+					frameCard({ id: titleId, name: "", year: null }, image, {
+						country,
+						share: true,
+						revealed: false,
+						only: false,
+						emojis: {},
+					}),
+				)
+			if (!interaction.application_id || !interaction.token)
+				return reply(textCard("Invalid interaction."), "invalid")
+			// Update the channel game for everyone. Never resolve the presser's link or settings.
+			return defer(
+				async () => {
+					const result = await deps.read(
+						{ country, services: [] },
+						"https://goodwatch.app",
+						"get_title",
+						{ title_id: titleId },
+					)
+					if (!result.title) return textCard("Movie unavailable.")
+					return frameCard(result.title as GuestTitle, image, {
+						country,
+						share: true,
+						revealed: true,
+						only: false,
+						emojis: await emojis(),
+					})
+				},
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				{ type: 6 },
+			)
+		}
+		const tropeShare = parseTropeShare(customId)
+		if (interaction.type === 3 && tropeShare) {
+			if (!interaction.application_id || !interaction.token)
+				return reply(textCard("Invalid interaction."), "invalid")
+			return deferred(
+				async () => (await import("./random.server.ts")).sharedTrope(tropeShare, deps.randomReads),
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				{ type: 5, ephemeral: false },
 			)
 		}
 		if (

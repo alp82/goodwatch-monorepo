@@ -245,13 +245,9 @@ test("member watch uses get_tonight with filters and personal context and reuses
 		exclude_title_ids: [],
 	})
 	assert.match(text(body), /93% taste match/)
-	for (const label of ["Want to see", "Seen", "Rate"])
+	for (const label of ["Want to see", "Seen", "Rate", "Share to channel"])
 		assert(buttons(body).some((b) => b.label === label))
-	assert(
-		!buttons(body).some(
-			(b) => b.label === "Share to channel" || String(b.label).startsWith("Link GoodWatch"),
-		),
-	)
+	assert(!buttons(body).some((b) => String(b.label).startsWith("Link GoodWatch")))
 	assert.match(text(body), /United Kingdom/)
 })
 test("Another retains filters and five recent picks for guests and members", async () => {

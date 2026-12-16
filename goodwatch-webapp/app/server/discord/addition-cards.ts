@@ -1,8 +1,10 @@
+import { listShareId } from "./share-ids.ts"
 import {
 	AMBER,
 	countryName,
 	streamLinks,
 	titleListCard,
+	shareButton,
 	type EmojiIds,
 	container,
 	separator,
@@ -90,6 +92,7 @@ export function newCard(
 	brand: (typeof brands)[number],
 	titles: GuestTitle[],
 	emojis: EmojiIds,
+	share = false,
 ) {
 	return titleListCard("New on " + brand.name, titles.slice(0, 3), {
 		subtitle:
@@ -99,7 +102,12 @@ export function newCard(
 				? "Best scores in the last 14 days"
 				: "No arrivals in the last 14 days. Choose another service with /new."),
 		url: "https://goodwatch.app/new/" + country.toLowerCase() + "/" + brand.slug,
-		ref: { kind: "new", slug: brand.slug },
+		share,
+		shareId:
+			!share && titles.length
+				? listShareId("new", country, titles.slice(0, 3), brand.slug)
+				: undefined,
+		ref: share ? undefined : { kind: "new", slug: brand.slug },
 		emojis,
 	})
 }
@@ -114,11 +122,13 @@ export function arrivalsCard(
 	const shown = titles.slice(page * 3, page * 3 + 3)
 	// Each entry is one block: its service button sits beside its own title (the section's accessory), and a divider
 	// separates entries, so a button can never read as belonging to the next title.
+	const visible: GuestTitle[] = []
 	const entries = shown.flatMap((t) => {
 		const watch = streamLinks(t, country, { emojis }).find(
 			(r) => r.type === 1 && r.components?.[0].type === 2,
 		)?.components?.[0]
 		if (!watch) return []
+		visible.push(t)
 		const date = t.exact
 			? " since " +
 				new Date(t.at).toLocaleDateString("en-GB", {
@@ -156,6 +166,7 @@ export function arrivalsCard(
 		separator(),
 		...parts,
 		parts.length ? null : text("No new Wishlist titles on your saved services."),
+		visible.length ? row(shareButton(listShareId("arrivals", country, visible))) : null,
 		navigation(page, titles.length > (page + 1) * 3, (p) => "gw1:arrivals:" + p),
 	)
 }

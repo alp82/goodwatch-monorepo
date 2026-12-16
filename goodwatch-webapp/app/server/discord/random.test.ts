@@ -198,7 +198,7 @@ test("/random title draws a similar member first, then one of their favorites, a
 	assert.match(json, /Someone with similar taste loved this/)
 	assert.doesNotMatch(json, /Scored since|@/)
 	assert.deepEqual(reads, ["get_title movie:2", "get_title movie:3"])
-	assert.deepEqual(labels(card), ["Random", "Open title"])
+	assert.deepEqual(labels(card), ["Random", "Open title", "Share to channel"])
 	assert.deepEqual(parseRandomId(String(button(card, "Random")!.custom_id)), {
 		kind: "title",
 		last: "movie:3",
@@ -240,7 +240,7 @@ test("/random title without similar members uses the member's own taste, and gue
 	assert.equal(guestArgs[0].order, "popularity")
 	assert.equal(guestArgs[0].minimum_score, 75)
 	assert.match(JSON.stringify(guest), /Popular and well rated/)
-	assert.deepEqual(labels(guest), ["Random", "Open title", "Link GoodWatch"])
+	assert.deepEqual(labels(guest), ["Random", "Open title", "Link GoodWatch", "Share to channel"])
 	assert.equal(button(guest, "Link GoodWatch")!.url, "https://goodwatch.app/discord/link")
 })
 
@@ -283,7 +283,7 @@ test("/random trope leads with the intro's first paragraph and lists defining ti
 		/\[Airplane! \(1980\)\]\(https:\/\/goodwatch\.app\/movie\/11-airplane\)/,
 	)
 	assert.doesNotMatch(JSON.stringify(card), /First trope paragraph/)
-	assert.deepEqual(labels(card), ["Random", "Open trope"])
+	assert.deepEqual(labels(card), ["Random", "Open trope", "Share to channel"])
 	assert.match(String(button(card, "Open trope")!.url), /^https:\/\/goodwatch\.app\//)
 })
 
@@ -393,7 +393,7 @@ test("/random gem asks Discover for 75+ titles with 1,000 to 9,999 ratings and r
 	assert.match(json, /Quiet gem/)
 	assert.match(json, /4,321 ratings/)
 	assert.doesNotMatch(json, /Gone gem/)
-	assert.deepEqual(labels(card), ["Random", "Netflix", "Open title"])
+	assert.deepEqual(labels(card), ["Random", "Netflix", "Open title", "Share to channel"])
 	assert.deepEqual(parseRandomId(String(button(card, "Random")!.custom_id)), {
 		kind: "gem",
 		last: "movie:22",
@@ -533,7 +533,7 @@ test("/random next spins only a linked member's Wishlist on their services; gues
 	const json = JSON.stringify(card)
 	assert.match(json, /## Random next/)
 	assert.match(json, /Wished show/)
-	assert.deepEqual(labels(card), ["Random", "Netflix", "Open title"])
+	assert.deepEqual(labels(card), ["Random", "Netflix", "Open title", "Share to channel"])
 	assert.equal(button(card, "Random")!.disabled, true)
 })
 
@@ -560,7 +560,7 @@ test("/random frame shows a textless backdrop without naming the movie, and Reve
 			description: "Mystery movie frame",
 		},
 	])
-	assert.deepEqual(labels(card), ["Reveal title", "Random"])
+	assert.deepEqual(labels(card), ["Reveal title", "Random", "Share to channel"])
 	const reveal = parseRandomId(String(button(card, "Reveal title")!.custom_id))!
 	let memberCalled = false
 	const revealed = await randomCard(
@@ -581,7 +581,7 @@ test("/random frame shows a textless backdrop without naming the movie, and Reve
 	assert.match(shown, /The Matrix \(1999\)/)
 	assert.match(shown, /icmmSD4vTTDKOq2vvdulafOGw93/)
 	assert.doesNotMatch(JSON.stringify(all(revealed.components).find((c) => c.type === 12)), /Matrix/)
-	assert.deepEqual(labels(revealed), ["Open title", "Random"])
+	assert.deepEqual(labels(revealed), ["Open title", "Random", "Share to channel"])
 	const expired = await randomCard(request({ kind: "reveal", guest }))
 	assert.match(JSON.stringify(expired), /This frame expired/)
 })
@@ -739,12 +739,12 @@ test("/random next draws every Wishlist position with the same chance, wrapping 
 		return { json: JSON.stringify(card), cursors }
 	}
 	// The draw position is floor(r × total): the first, a middle one and the very last are all reachable.
-	assert.match((await spin(0)).json, /gw1:watch:show:1"/)
-	assert.match((await spin(0.5)).json, /gw1:watch:show:126"/)
+	assert.match((await spin(0)).json, /gw1:watch:show:1:cDE"/)
+	assert.match((await spin(0.5)).json, /gw1:watch:show:126:cDE"/)
 	const end = await spin(0.999)
-	assert.match(end.json, /gw1:watch:show:250"/)
+	assert.match(end.json, /gw1:watch:show:250:cDE"/)
 	// Past the end, the next candidates wrap to the start of the Wishlist.
-	assert.match((await spin(0.999, "show:250")).json, /gw1:watch:show:1"/)
+	assert.match((await spin(0.999, "show:250")).json, /gw1:watch:show:1:cDE"/)
 	assert.ok(
 		end.cursors.every((c) => !c.startsWith("offset:") || Number(c.slice(7).split("/")[0]) < total),
 	)

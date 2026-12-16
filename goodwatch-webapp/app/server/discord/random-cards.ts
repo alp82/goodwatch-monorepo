@@ -10,6 +10,7 @@ import {
 	displayText,
 	message,
 	scoreLine,
+	shareButton,
 	separator,
 	streamLinks,
 	titlePageUrl,
@@ -108,6 +109,26 @@ export function revealId(titleId: string, image: string) {
 	if (!parseRandomId(id)?.last) throw new Error("Invalid reveal custom ID")
 	return id
 }
+// Keep the full image path within Discord's 100 characters. Separate contexts prevent
+// switching a share into a reveal, swapping the still, or changing the market.
+function frameAction(action: "fs" | "fr", titleId: string, image: string, country: string) {
+	const token = sealFrame(titleId, action + ":" + country + ":" + image)
+	const id = `gw1:${action}:${country}:${token}:${image.slice(1)}`
+	if (!parseFrameAction(id)) throw new Error("Invalid reveal custom ID")
+	return id
+}
+export function parseFrameAction(id: string) {
+	const m = /^gw1:(fs|fr):([A-Z]{2}):([A-Za-z0-9_-]{26}):([A-Za-z0-9]{8,48}\.(?:jpg|png))$/.exec(id)
+	if (!m) return null
+	const image = "/" + m[4]
+	const titleId = unsealFrame(m[3], m[1] + ":" + m[2] + ":" + image)
+	return titleId ? { share: m[1] === "fs", country: m[2], titleId, image } : null
+}
+export function parseTropeShare(id: string) {
+	const m = /^gw1:trope-share:([A-Za-z0-9]{1,60})$/.exec(id)
+	return m ? RANDOM_TROPES.find((t) => t.id === m[1]) : undefined
+}
+
 export type RandomPress = {
 	kind: RandomKind | "reveal"
 	last?: string
@@ -158,7 +179,10 @@ export function pickOne<T>(
 
 const text = (content: string): Component => ({ type: 10, content })
 const row = (...components: Component[]): Component => ({ type: 1, components })
-const panel = (...parts: (Component | null | undefined)[]) => message([container(parts, AMBER)])
+const panel = (share: boolean, ...parts: (Component | null | undefined)[]) =>
+	message([container(parts, AMBER)], !share)
+const shareTitle = (title: GuestTitle, country: string) =>
+	shareButton(formatCustomId("share", title.id, undefined, country))
 const escape = (value: string) =>
 	displayText(value)
 		.replace(/[\\*~`|>#[\]]/g, "\\$&")
@@ -175,11 +199,11 @@ const randomButton = (id: string, only: boolean): Component => ({
 	...(only ? { disabled: true } : {}),
 })
 /** Opens the private title card in place of the draw. */
-const openButton = (title: GuestTitle): Component => ({
+const openButton = (title: GuestTitle, country: string): Component => ({
 	type: 2,
 	style: 2,
 	label: "Open title",
-	custom_id: formatCustomId("watch", title.id),
+	custom_id: formatCustomId("watch", title.id, undefined, country),
 })
 const linkButton = (label: string, url: string): Component => ({ type: 2, style: 5, label, url })
 const side = (title: GuestTitle, copy: string): Component =>
@@ -194,7 +218,7 @@ const side = (title: GuestTitle, copy: string): Component =>
 				},
 			}
 		: text(copy)
-/** The title's service buttons (at most three, for one row with Random and Open title). */
+/** The title's service buttons (at most three, moving Share to a new row when full). */
 function serviceButtons(title: GuestTitle, country: string, emojis: EmojiIds) {
 	const links = streamLinks(title, country, { emojis }).find(
 		(c) => c.type === 1 && c.components?.[0]?.type === 2,
@@ -202,12 +226,23 @@ function serviceButtons(title: GuestTitle, country: string, emojis: EmojiIds) {
 	return (links?.components ?? []).slice(0, 3)
 }
 
+function drawRows(
+	title: GuestTitle,
+	options: { country: string; emojis: EmojiIds; only: boolean },
+	id: string,
+) {
+	const services = serviceButtons(title, options.country, options.emojis)
+	const buttons = [randomButton(id, options.only), ...services, openButton(title, options.country)]
+	const share = shareTitle(title, options.country)
+	return buttons.length === 5 ? [row(...buttons), row(share)] : [row(...buttons, share)]
+}
+
 export type TitleSource = "similar" | "taste" | "popular"
 /** A: a title you could like. Members see why it was drawn; nobody sees who loved it. */
 export function randomTitleCard(
 	title: GuestTitle,
 	source: TitleSource,
-	options: { only: boolean; emojis: EmojiIds; linkUrl: string },
+	options: { country: string; only: boolean; emojis: EmojiIds; linkUrl: string },
 ) {
 	const why = {
 		similar: "Someone with similar taste loved this. You haven’t scored it yet.",
@@ -215,6 +250,7 @@ export function randomTitleCard(
 		popular: "Popular and well rated on GoodWatch. Link GoodWatch for picks from your own taste.",
 	}[source]
 	return panel(
+		false,
 		text(source === "popular" ? "## A crowd favorite" : "## A wildcard for your taste"),
 		backdropHero(title),
 		side(
@@ -223,8 +259,9 @@ export function randomTitleCard(
 		),
 		row(
 			randomButton(randomId("title", title.id), options.only),
-			openButton(title),
+			openButton(title, options.country),
 			...(source === "popular" ? [linkButton("Link GoodWatch", options.linkUrl)] : []),
+			shareTitle(title, options.country),
 		),
 	)
 }
@@ -234,10 +271,11 @@ export function randomTropeCard(
 	trope: Trope,
 	paragraph: string,
 	titles: GuestTitle[],
-	options: { only: boolean; url: string },
+	options: { only: boolean; url: string; share?: boolean },
 ) {
 	const shown = titles.slice(0, 3)
 	return panel(
+		!!options.share,
 		text("## " + escape(trope.label.replace(/'/g, "’")) + "\n-# Random trope"),
 		text(paragraph.slice(0, 1500)),
 		shown.length ? separator() : null,
@@ -248,8 +286,9 @@ export function randomTropeCard(
 				)
 			: null,
 		row(
-			randomButton(randomId("trope", trope.id), options.only),
+			...(options.share ? [] : [randomButton(randomId("trope", trope.id), options.only)]),
 			linkButton("Open trope", options.url),
+			...(options.share ? [] : [shareButton("gw1:trope-share:" + trope.id)]),
 		),
 	)
 }
@@ -267,6 +306,7 @@ export function randomGemCard(
 	},
 ) {
 	return panel(
+		false,
 		text("## Under the radar\n-# " + options.where),
 		side(
 			title,
@@ -276,11 +316,7 @@ export function randomGemCard(
 				scoreLine(title.goodwatch_score, options.emojis) +
 				(options.ratings ? "\n" + options.ratings.toLocaleString("en-US") + " ratings" : ""),
 		),
-		row(
-			randomButton(randomId("gem", title.id, options.service), options.only),
-			...serviceButtons(title, options.country, options.emojis),
-			openButton(title),
-		),
+		...drawRows(title, options, randomId("gem", title.id, options.service)),
 	)
 }
 
@@ -290,14 +326,11 @@ export function randomNextCard(
 	options: { country: string; only: boolean; emojis: EmojiIds },
 ) {
 	return panel(
+		false,
 		text("## Random next\n-# From your Wishlist, on your services"),
 		backdropHero(title),
 		side(title, "### " + named(title) + "\n" + scoreLine(title.goodwatch_score, options.emojis)),
-		row(
-			randomButton(randomId("next", title.id), options.only),
-			...serviceButtons(title, options.country, options.emojis),
-			openButton(title),
-		),
+		...drawRows(title, options, randomId("next", title.id)),
 	)
 }
 
@@ -305,9 +338,10 @@ export function randomNextCard(
 export function frameCard(
 	title: GuestTitle,
 	image: string,
-	options: { revealed: boolean; only: boolean; emojis: EmojiIds },
+	options: { country: string; share?: boolean; revealed: boolean; only: boolean; emojis: EmojiIds },
 ) {
 	return panel(
+		!!options.share,
 		text("## Name the movie"),
 		{
 			type: 12,
@@ -325,9 +359,21 @@ export function frameCard(
 		),
 		row(
 			options.revealed
-				? openButton(title)
-				: { type: 2, style: 2, label: "Reveal title", custom_id: revealId(title.id, image) },
-			randomButton(randomId("frame", title.id), options.only),
+				? openButton(title, options.country)
+				: {
+						type: 2,
+						style: 2,
+						label: "Reveal title",
+						custom_id: options.share
+							? frameAction("fr", title.id, image, options.country)
+							: revealId(title.id, image),
+					},
+			...(options.share
+				? []
+				: [
+						randomButton(randomId("frame", title.id), options.only),
+						shareButton(frameAction("fs", title.id, image, options.country)),
+					]),
 		),
 	)
 }

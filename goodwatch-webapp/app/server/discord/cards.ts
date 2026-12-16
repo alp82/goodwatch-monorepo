@@ -586,6 +586,13 @@ export function streamLinks(
 	]
 }
 
+export const shareButton = (custom_id: string): Component => ({
+	type: 2,
+	style: 2,
+	label: "Share to channel",
+	custom_id,
+})
+
 /** `back` is the custom ID of the list the title was opened from; it puts Back first. */
 export function titleButtons(
 	title: GuestTitle,
@@ -604,13 +611,7 @@ export function titleButtons(
 		},
 		linkButton("Open on GoodWatch", titlePageUrl(title)),
 	]
-	if (!share)
-		buttons.push({
-			type: 2,
-			style: 2,
-			label: "Share to channel",
-			custom_id: formatCustomId("share", title.id, ref, country),
-		})
+	if (!share) buttons.push(shareButton(formatCustomId("share", title.id, ref, country)))
 	return { type: 1, components: buttons }
 }
 
@@ -960,13 +961,7 @@ export function titleListCard(
 		)
 	}
 	if (options.url) buttons.push(linkButton("Open on GoodWatch", options.url))
-	if (!options.share && options.shareId)
-		buttons.push({
-			type: 2,
-			style: 2,
-			label: "Share to channel",
-			custom_id: options.shareId,
-		})
+	if (!options.share && options.shareId) buttons.push(shareButton(options.shareId))
 	return message(
 		[
 			container(
