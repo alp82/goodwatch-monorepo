@@ -844,23 +844,65 @@ export function titleSelect(
 		: []
 }
 
-/** One ranked line: rank, score emoji, name, score, year, runtime. */
+/** One ranked line: rank, name and year, the full score line, runtime. */
 export function rankedLine(t: GuestTitle, rank: number, emojis: EmojiIds, nameLimit = 180) {
-	const score = hasGoodwatchScore(t.goodwatch_score)
-		? goodwatchScoreDisplay(t.goodwatch_score)
-		: null
-	const emoji = score === null ? "" : scoreEmoji(score, emojis)
 	return (
 		[
-			`**${rank}**  ${emoji ? `${emoji}  ` : ""}**${escape(t.name).slice(0, nameLimit)}**`,
-			score === null ? null : String(score),
-			t.year ? String(t.year) : null,
+			`**${rank}**  **${escape(t.name).slice(0, nameLimit)}**${t.year ? ` (${t.year})` : ""}`,
+			hasGoodwatchScore(t.goodwatch_score) ? scoreLine(t.goodwatch_score, emojis) : null,
 			isMovie(t) && t.runtime_minutes ? runtime(t.runtime_minutes) : null,
 		]
 			.filter(Boolean)
 			.join("  ·  ") +
 		(reasonsLine(t.reasons) ? `\n-# ${escape(reasonsLine(t.reasons)).slice(0, 80)}` : "")
 	)
+}
+
+/** "<emoji> **83 · Great**  ·  2h 35m  ·  <service logos>", the facts of a title row with its poster beside it. */
+export function rowFacts(t: GuestTitle, emojis: EmojiIds, options: { services?: boolean } = {}) {
+	const providers = watchProviders((t.availability?.offers ?? []).filter(subscriptionOffer))
+	return [
+		scoreLine(t.goodwatch_score, emojis),
+		isMovie(t) ? (t.runtime_minutes ? runtime(t.runtime_minutes) : null) : "TV show",
+		options.services !== false && providers.length ? serviceLogos(t, emojis) : null,
+	]
+		.filter(Boolean)
+		.join("  ·  ")
+}
+
+/**
+ * A title row with its poster beside it: "### 1 · Name (year)", the score line and facts, then `lines` (the row's own
+ * detail, such as an episode or where it arrived). Without a poster, the text alone.
+ */
+export function posterRow(
+	t: GuestTitle,
+	emojis: EmojiIds,
+	options: {
+		rank?: number
+		lines?: (string | null | undefined)[]
+		services?: boolean
+		/** Name characters, for cards that budget Discord's 4000 across many rows. */
+		nameLimit?: number
+	} = {},
+): Component {
+	const content = [
+		`### ${options.rank ? `${options.rank} · ` : ""}${escape(t.name).slice(0, options.nameLimit ?? 150)}${t.year ? ` (${t.year})` : ""}`,
+		rowFacts(t, emojis, options),
+		...(options.lines ?? []),
+	]
+		.filter(Boolean)
+		.join("\n")
+	return t.poster_url
+		? {
+				type: 9,
+				components: [text(content)],
+				accessory: {
+					type: 11,
+					media: { url: t.poster_url },
+					description: `${displayText(t.name)} poster`.slice(0, 1024),
+				},
+			}
+		: text(content)
 }
 
 /** Up to ten posters as one media gallery, or null when none of the titles has a poster. */
@@ -987,14 +1029,17 @@ export interface GuestPerson {
 	known_for?: GuestTitle[]
 }
 
-/** The person's portrait beside their name and department, their known-for posters, the ranked titles, and the menu. */
+/**
+ * The person's portrait beside their name and department, then each known-for title with its poster and score beside
+ * it, and the menu. Rows stop where Discord's 40 components would be exceeded.
+ */
 export function personCard(
 	person: GuestPerson,
 	share = false,
 	options: { note?: string; emojis?: EmojiIds } = {},
 ) {
 	const emojis = options.emojis ?? {}
-	const titles = (person.known_for ?? []).slice(0, 10)
+	const known = (person.known_for ?? []).slice(0, 10)
 	const heading = text(
 		`## ${escape(person.name).slice(0, 200)}${
 			person.known_for_department ? `\n-# ${escape(person.known_for_department)}` : ""
@@ -1009,35 +1054,34 @@ export function personCard(
 			label: "Share to channel",
 			custom_id: listCustomId("person-share", String(person.person_id)),
 		})
+	const head: Component[] = person.profile_url
+		? [
+				{
+					type: 9,
+					components: [heading, ...(note ? [note] : [])],
+					accessory: {
+						type: 11,
+						media: { url: person.profile_url },
+						description: person.name.slice(0, 100),
+					},
+				},
+			]
+		: [heading, ...(note ? [note] : [])]
+	const menu = titleSelect(known, share, emojis, { kind: "person", personId: person.person_id })
+	// Each row is a section, its text and its poster. The container, the heading, the "Known for" line, the menu and
+	// the button row take the rest.
+	const room = 40 - 1 - componentCount(head) - 1 - componentCount(menu) - (1 + buttons.length)
+	const rows = known.slice(0, Math.max(0, Math.floor(room / 3)))
 	return message(
 		[
 			container(
 				[
-					...(person.profile_url
-						? [
-								{
-									type: 9,
-									components: [heading, ...(note ? [note] : [])],
-									accessory: {
-										type: 11,
-										media: { url: person.profile_url },
-										description: person.name.slice(0, 100),
-									},
-								},
-							]
-						: [heading, note]),
-					posterGallery(titles),
-					text(
-						`-# Known for\n${
-							titles.length
-								? titles.map((t, i) => rankedLine(t, i + 1, emojis)).join("\n")
-								: "No known-for titles available."
-						}`,
-					),
-					...titleSelect(titles, share, emojis, {
-						kind: "person",
-						personId: person.person_id,
-					}),
+					...head,
+					text("-# Known for"),
+					...(rows.length
+						? rows.map((t, i) => posterRow(t, emojis, { rank: i + 1, services: false }))
+						: [text("No known-for titles available.")]),
+					...menu,
 					{ type: 1, components: buttons },
 				],
 				AMBER,

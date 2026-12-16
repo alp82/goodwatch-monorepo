@@ -326,7 +326,7 @@ test("Opened arrival keeps the full title action row and a separate Back row wit
 		[["Season scores", "Trope trail", "Talk about it"], ["Back"]],
 	)
 })
-test("Each arrival keeps its service button inside its own entry, with a divider between entries", async () => {
+test("Each arrival shows its poster and score, then its own service button, with a divider between entries", async () => {
 	const { arrivalsCard } = await import("./addition-cards.ts")
 	const offer = (name: string, id: number) => ({
 		availability: {
@@ -340,43 +340,60 @@ test("Each arrival keeps its service button inside its own entry, with a divider
 			...show,
 			id: "show:1",
 			name: "Interview",
+			poster_url: "https://image.tmdb.org/t/p/w342/a.jpg",
+			goodwatch_score: 83,
 			at: Date.UTC(2026, 11, 4),
 			exact: true,
 			...offer("Netflix", 8),
 		},
-		{ ...show, id: "movie:2", name: "Shrek", at: 1, exact: false, ...offer("Peacock", 386) },
+		{
+			...show,
+			id: "movie:2",
+			name: "Shrek",
+			poster_url: "https://image.tmdb.org/t/p/w342/b.jpg",
+			goodwatch_score: 84,
+			at: 1,
+			exact: false,
+			...offer("Peacock", 386),
+		},
 	]
-	const parts = arrivalsCard("US", titles, 0, {}).components[0].components!
+	const emojis = { GoodWatchScore8: "8008", Netflix: "1001" }
+	const parts = arrivalsCard("US", titles, 0, emojis).components[0].components!
 	const entries = parts.filter((p) => p.type === 9)
 	assert.equal(entries.length, 2)
 	for (const [i, entry] of entries.entries()) {
-		const name = titles[i].name
-		const service = titles[i].availability.offers[0].name
-		// The title takes the full width right above its entry (beside the button it wraps on a phone); the entry
-		// names the service and its button is that entry's accessory.
-		const title = parts[parts.indexOf(entry) - 1]
-		assert.equal(title.type, 10)
-		assert.equal(title.content, "### " + name)
-		assert.match(String(entry.components![0].content), new RegExp("Now on " + service))
-		assert.equal(entry.accessory?.type, 2)
-		assert.equal(entry.accessory?.style, 5)
-		assert.match(String(entry.accessory?.label), new RegExp(service))
+		const content = String(entry.components![0].content)
+		// The poster sits beside the title, the score line with its word, and where it arrived.
+		assert.equal(entry.accessory?.type, 11)
+		assert.match(content, new RegExp("^### " + titles[i].name))
+		assert.match(content, /<:GoodWatchScore8:8008> \*\*8\d · Great\*\*/)
+		assert.match(content, new RegExp("Now on .*" + titles[i].availability.offers[0].name))
+		// Its own watch button follows right under it.
+		const buttons = parts[parts.indexOf(entry) + 1]
+		assert.equal(buttons.type, 1)
+		assert.equal(buttons.components![0].style, 5)
+		assert.match(
+			String(buttons.components![0].label),
+			new RegExp(titles[i].availability.offers[0].name),
+		)
 	}
-	assert.match(String(entries[0].components![0].content), /since 4 December/)
-	// Each service button carries the service's logo when the bot has it; without one the label stands alone.
-	const logos = arrivalsCard("US", titles, 0, { Netflix: "1001" }).components[0].components!.filter(
-		(p) => p.type === 9,
+	assert.match(
+		String(entries[0].components![0].content),
+		/Now on <:Netflix:1001> Netflix since 4 December/,
 	)
-	assert.deepEqual(logos[0].accessory?.emoji, { id: "1001", name: "Netflix" })
-	assert.equal(logos[1].accessory?.emoji, undefined)
-	assert.equal(logos[1].accessory?.label, "Peacock")
-	// No loose button rows between entries: only a divider, then the next title.
-	const between = parts.slice(parts.indexOf(entries[0]) + 1, parts.indexOf(entries[1]))
+	assert.deepEqual(parts[parts.indexOf(entries[0]) + 1].components![0].emoji, {
+		id: "1001",
+		name: "Netflix",
+	})
+	assert.equal(parts[parts.indexOf(entries[1]) + 1].components![0].emoji, undefined)
+	// Between entries: the first entry's button row, then only a divider.
 	assert.deepEqual(
-		between.map((p) => [p.type, p.divider]),
+		parts
+			.slice(parts.indexOf(entries[0]) + 1, parts.indexOf(entries[1]))
+			.map((p) => [p.type, p.divider]),
 		[
+			[1, undefined],
 			[14, true],
-			[10, undefined],
 		],
 	)
 })

@@ -4,7 +4,6 @@ import {
 	type GuestTitle,
 	type MemberMarks,
 	type EmojiIds,
-	type Component,
 	container,
 	titleHero,
 	whereToWatch,
@@ -17,6 +16,8 @@ import {
 	scoreAccent,
 	titleSelect,
 	displayText,
+	countryName,
+	posterRow,
 	AMBER,
 } from "./cards.ts"
 
@@ -87,76 +88,80 @@ export interface NextEpisode {
 	number: number
 	name: string | null
 }
+/**
+ * The member's next episodes: each show with its poster, GoodWatch score, the episode, and where to watch it. The
+ * channel copy (`share`) keeps the posters, scores and episodes and shows every service instead of the member's.
+ */
 export function nextCard(
-	rows: { title: GuestTitle; episode: NextEpisode }[],
+	rows: { title: GuestTitle; episode?: NextEpisode | null }[],
 	country: string,
 	allServices: boolean,
 	emojis: EmojiIds = {},
+	share = false,
 ) {
-	// Each entry costs at most four components. Eight entries leave space for the heading and menu.
+	// Each entry costs three components (section, text, poster). Eight entries leave space for the heading and menu.
 	const shown = rows.slice(0, 8)
 	const clean = (value: string, max: number) =>
 		displayText(value)
 			.replace(/@/g, "＠")
 			.replace(/[\\*_~`|>#[\]]/g, "\\$&")
 			.slice(0, max)
-	return message([
-		container(
-			[
-				{ type: 10, content: "## Watch next" },
-				...shown.map(({ title, episode }): Component => {
-					const text: Component = {
+	return message(
+		[
+			container(
+				[
+					{
 						type: 10,
-						content: `### ${clean(title.name, 100)}\n${episodeCode(episode)}${
-							episode.name ? ` · ${clean(episode.name, 100)}` : ""
-						}\n${whereToWatch(title, country, {
-							allServices,
-							emojis,
-							providerTextLimit: 160,
-						})}`,
-					}
-					const image = title.poster_url ?? title.backdrop_url
-					return image
-						? {
-								type: 9,
-								components: [text],
-								accessory: {
-									type: 11,
-									media: { url: image },
-									description: displayText(title.name).slice(0, 100),
-								},
-							}
-						: text
-				}),
-				// A title opened from here offers Back to this list.
-				...titleSelect(
-					shown.map((r) => r.title),
-					false,
-					{},
-					{ kind: "next" },
-				),
-				shown.length
-					? {
-							type: 1,
-							components: [
-								shareButton(
-									listShareId(
-										"next",
-										country,
-										shown.map((r) => r.title),
-									),
-								),
+						content: share
+							? "## Shows to watch\n-# " + countryName(country).replace(/^the /, "")
+							: "## Watch next",
+					},
+					...shown.map(({ title, episode }) =>
+						posterRow(title, emojis, {
+							// Eight rows with long names, episodes and logos stay within Discord's 4000 characters.
+							nameLimit: 100,
+							services: share,
+							lines: [
+								episode
+									? `${episodeCode(episode)}${episode.name ? ` · ${clean(episode.name, 80)}` : ""}`
+									: null,
+								share
+									? null
+									: whereToWatch(title, country, { allServices, emojis, providerTextLimit: 160 }),
 							],
-						}
-					: null,
-				!shown.length
-					? {
-							type: 10,
-							content: "No next episodes right now. Add shows on GoodWatch to start watching.",
-						}
-					: null,
-			],
-			AMBER,
-		),
-	])
+						}),
+					),
+					// A title opened from here offers Back to this list.
+					...titleSelect(
+						shown.map((r) => r.title),
+						share,
+						emojis,
+						share ? undefined : { kind: "next" },
+					),
+					shown.length && !share
+						? {
+								type: 1,
+								components: [
+									shareButton(
+										listShareId(
+											"next",
+											country,
+											shown.map((r) => r.title),
+										),
+									),
+								],
+							}
+						: null,
+					!shown.length
+						? {
+								type: 10,
+								content: "No next episodes right now. Add shows on GoodWatch to start watching.",
+							}
+						: null,
+				],
+				AMBER,
+			),
+		],
+		!share,
+	)
 }

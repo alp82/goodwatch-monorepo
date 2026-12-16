@@ -1,4 +1,6 @@
-import { listShareId } from "./share-ids.ts"
+import { arrivalDay, dayStart, listShareId, type Arrival } from "./share-ids.ts"
+import { providerIdentity } from "./provider-aliases.ts"
+import { PROVIDER_EMOJI_BY_ID, PROVIDER_EMOJIS } from "./provider-emojis.ts"
 import {
 	AMBER,
 	countryName,
@@ -12,6 +14,12 @@ import {
 	type GuestTitle,
 	type Component,
 	displayText,
+	backdropHero,
+	posterRow,
+	scoreLine,
+	subscriptionOffer,
+	titleSelect,
+	watchProviders,
 } from "./cards.ts"
 import { detailId, type ListRef } from "./custom-id.ts"
 import { tropeUrlOf } from "../../domain/tropes/catalog.ts"
@@ -44,20 +52,36 @@ export function scorecard(
 	back?: ListRef,
 	summaryPage = 0,
 	country?: string,
+	emojis: EmojiIds = {},
 ) {
 	const summary = season === undefined
 	const target = (p: number) => detailId("scores", title.id, p, season, back, country)
 	const shown = ratings.slice(page * 25, page * 25 + 25)
 	const label = (n: number) =>
 		summary ? (n < 0 ? "Additional episodes" : "Season " + n) : "Episode " + n
+	const heading = text(
+		"## " +
+			displayText(title.name).slice(0, 200) +
+			(title.year ? " (" + title.year + ")" : "") +
+			"\n" +
+			scoreLine(title.goodwatch_score, emojis) +
+			"\n-# " +
+			(summary ? "Season scores" : season < 0 ? "Additional episodes" : "Season " + season) +
+			" · IMDb out of 10",
+	)
 	return panel(
-		text(
-			"## " +
-				displayText(title.name).slice(0, 200) +
-				"\n-# " +
-				(summary ? "Season scores" : season < 0 ? "Additional episodes" : "Season " + season) +
-				" · IMDb out of 10",
-		),
+		backdropHero(title),
+		title.poster_url
+			? {
+					type: 9,
+					components: [heading],
+					accessory: {
+						type: 11,
+						media: { url: title.poster_url },
+						description: (displayText(title.name) + " poster").slice(0, 1024),
+					},
+				}
+			: heading,
 		separator(),
 		text(
 			shown
@@ -94,8 +118,10 @@ export function newCard(
 	emojis: EmojiIds,
 	share = false,
 ) {
+	const logo = PROVIDER_EMOJI_BY_ID[brand.logo]
 	return titleListCard("New on " + brand.name, titles.slice(0, 3), {
 		subtitle:
+			(logo && emojis[logo] ? `<:${logo}:${emojis[logo]}> ` : "") +
 			countryName(country).replace(/^the /, "") +
 			" · " +
 			(titles.length
@@ -113,6 +139,32 @@ export function newCard(
 }
 
 export type WishlistArrival = GuestTitle & { at: number; exact: boolean }
+const sinceDay = (at: number) =>
+	new Date(at).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long" })
+/** "Now on <logo> Netflix since 4 December", with the brand alone while its logo isn't uploaded. */
+function arrivedLine(service: number | undefined, at: number | undefined, emojis: EmojiIds) {
+	const identity = service ? providerIdentity(service, "") : null
+	const emoji = identity?.id !== undefined ? PROVIDER_EMOJI_BY_ID[identity.id] : undefined
+	// A known channel or tier has its brand; otherwise the logo's own brand names the service.
+	const brand = identity?.name || PROVIDER_EMOJIS.find((p) => p.name === emoji)?.brand
+	if (!brand) return at === undefined ? null : "-# Arrived " + sinceDay(at)
+	return (
+		"-# Now on " +
+		(emoji && emojis[emoji] ? `<:${emoji}:${emojis[emoji]}> ` : "") +
+		brand +
+		(at === undefined ? "" : " since " + sinceDay(at))
+	)
+}
+/** The service a title's first watch button opens: the brand that button names. */
+const buttonService = (t: GuestTitle, label: unknown) =>
+	watchProviders((t.availability?.offers ?? []).filter(subscriptionOffer)).find(
+		(p) => displayText(p.brand).slice(0, 80) === label,
+	)?.id
+
+/**
+ * Wishlist titles that arrived on the member's services: each with its poster, score, where and since when it
+ * arrived, and its watch button right under it, so a button never reads as the next title's. Three a page.
+ */
 export function arrivalsCard(
 	country: string,
 	titles: WishlistArrival[],
@@ -120,39 +172,24 @@ export function arrivalsCard(
 	emojis: EmojiIds,
 ) {
 	const shown = titles.slice(page * 3, page * 3 + 3)
-	// Each entry is one block: its service button sits beside its own title (the section's accessory), and a divider
-	// separates entries, so a button can never read as belonging to the next title.
-	const visible: GuestTitle[] = []
+	const visible: (GuestTitle & Arrival)[] = []
 	const entries = shown.flatMap((t) => {
 		const watch = streamLinks(t, country, { emojis }).find(
 			(r) => r.type === 1 && r.components?.[0].type === 2,
 		)?.components?.[0]
 		if (!watch) return []
-		visible.push(t)
-		const date = t.exact
-			? " since " +
-				new Date(t.at).toLocaleDateString("en-GB", {
-					timeZone: "UTC",
-					day: "numeric",
-					month: "long",
-				})
-			: ""
-		// The title gets the full width (beside the button a long one wraps on a phone); the button sits right under it.
+		const service = buttonService(t, watch.label)
+		visible.push({ ...t, service, ...(t.exact ? { day: arrivalDay(t.at) } : {}) })
 		return [
 			[
-				text("### " + displayText(t.name).slice(0, 200)),
-				{
-					type: 9,
-					components: [
-						text(
-							[t.year, t.id.startsWith("show:") ? "TV show" : "Movie"].filter(Boolean).join(" · ") +
-								"\n-# Now on " +
-								watch.label +
-								date,
-						),
+				posterRow(t, emojis, {
+					services: false,
+					lines: [
+						arrivedLine(service, t.exact ? t.at : undefined, emojis) ??
+							"-# Now on " + String(watch.label),
 					],
-					accessory: watch,
-				},
+				}),
+				row(watch),
 			],
 		]
 	})
@@ -168,5 +205,48 @@ export function arrivalsCard(
 		parts.length ? null : text("No new Wishlist titles on your saved services."),
 		visible.length ? row(shareButton(listShareId("arrivals", country, visible))) : null,
 		navigation(page, titles.length > (page + 1) * 3, (p) => "gw1:arrivals:" + p),
+	)
+}
+
+/**
+ * The channel copy of /arrivals: the same titles with their posters, scores, and where and since when they arrived,
+ * from the Share button's snapshot. Public catalog facts only; the title menu opens each one.
+ */
+export function sharedArrivalsCard(
+	country: string,
+	titles: GuestTitle[],
+	arrivals: ReadonlyMap<string, Arrival>,
+	emojis: EmojiIds,
+) {
+	const shown = titles.slice(0, 3)
+	return message(
+		[
+			container(
+				[
+					text(
+						"## New arrivals\n-# " + countryName(country).replace(/^the /, "") + " · Last 14 days",
+					),
+					...shown.flatMap((t, i) => {
+						const arrival = arrivals.get(t.id) ?? {}
+						return [
+							...(i ? [separator()] : []),
+							posterRow(t, emojis, {
+								services: false,
+								lines: [
+									arrivedLine(
+										arrival.service,
+										arrival.day === undefined ? undefined : dayStart(arrival.day),
+										emojis,
+									),
+								],
+							}),
+						]
+					}),
+					...titleSelect(shown, true, emojis),
+				],
+				AMBER,
+			),
+		],
+		false,
 	)
 }

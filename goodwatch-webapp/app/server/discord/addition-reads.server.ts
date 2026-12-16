@@ -39,6 +39,7 @@ const display = (d: TitleDisplay): GuestTitle => ({
 	year: d.release_year,
 	runtime_minutes: d.runtime,
 	poster_url: d.poster_path ? "https://image.tmdb.org/t/p/w342" + d.poster_path : null,
+	backdrop_url: d.backdrop_path ? "https://image.tmdb.org/t/p/w780" + d.backdrop_path : null,
 	goodwatch_score: d.goodwatch_overall_score_normalized_percent,
 })
 /** Only public catalog fields, in the order shown on the private page. */

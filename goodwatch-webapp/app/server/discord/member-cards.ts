@@ -25,6 +25,20 @@ const escape = (text: string) =>
 		.replace(/[\\*_~`|>#[\]]/g, "\\$&")
 		.replace(/@/g, "＠")
 const nameOf = (title: GuestTitle) => escape(title.name.slice(0, 250))
+/** The poster beside a short heading, or the heading alone. */
+const titleBlock = (content: string, title: GuestTitle) => [
+	title.poster_url
+		? {
+				type: 9,
+				components: [{ type: 10, content }],
+				accessory: {
+					type: 11,
+					media: { url: title.poster_url },
+					description: `${displayText(title.name)} poster`.slice(0, 1024),
+				},
+			}
+		: { type: 10, content },
+]
 export function linkPrompt(origin: string) {
 	return message([
 		{
@@ -69,20 +83,20 @@ export function ratePicker(
 	return message([
 		container(
 			[
-				{
-					type: 10,
-					content: `### Rate ${nameOf(title)}${
-						title.year ? ` (${title.year})` : ""
-					}`,
-				},
+				...titleBlock(
+					`### Rate ${nameOf(title)}${title.year ? ` (${title.year})` : ""}\n${scoreLine(
+						title.goodwatch_score,
+						emojis,
+					)}`,
+					title,
+				),
 				{
 					type: 1,
 					components: [
 						{
 							type: 3,
 							custom_id: formatCustomId("rate-submit", title.id, back),
-							placeholder:
-								current != null ? `Your score: ${current}` : "Choose a score",
+							placeholder: current != null ? `Your score: ${current}` : "Choose a score",
 							min_values: 1,
 							max_values: 1,
 							options: Array.from({ length: 10 }, (_, i) => {
@@ -121,10 +135,11 @@ export function writeConfirmation(
 	score?: number,
 	wanted = true,
 	back?: ListRef,
+	emojis: EmojiIds = {},
 ) {
 	const confirmation =
 		action === "rate"
-			? `Rated ${scoreLine(score, {}, "member")}`
+			? `Rated ${scoreLine(score, emojis, "member")}`
 			: action === "seen"
 				? "Logged a watch today"
 				: wanted
@@ -133,7 +148,7 @@ export function writeConfirmation(
 	return message([
 		container(
 			[
-				...titleHero(title, {}, { eyebrow: confirmation }),
+				...titleHero(title, emojis, { eyebrow: confirmation }),
 				{
 					type: 1,
 					components: [

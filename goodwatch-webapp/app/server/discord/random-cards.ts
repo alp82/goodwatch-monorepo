@@ -9,6 +9,7 @@ import {
 	container,
 	displayText,
 	message,
+	posterGallery,
 	scoreLine,
 	shareButton,
 	separator,
@@ -266,23 +267,37 @@ export function randomTitleCard(
 	)
 }
 
-/** B: the trope's first intro paragraph, then a few titles that define it. */
+/** B: the trope's first intro paragraph, then a few titles that define it as posters with their scores. */
 export function randomTropeCard(
 	trope: Trope,
 	paragraph: string,
 	titles: GuestTitle[],
-	options: { only: boolean; url: string; share?: boolean },
+	options: { only: boolean; url: string; share?: boolean; emojis?: EmojiIds },
 ) {
 	const shown = titles.slice(0, 3)
+	const emojis = options.emojis ?? {}
 	return panel(
 		!!options.share,
 		text("## " + escape(trope.label.replace(/'/g, "’")) + "\n-# Random trope"),
 		text(paragraph.slice(0, 1500)),
 		shown.length ? separator() : null,
+		shown.length ? posterGallery(shown) : null,
 		shown.length
 			? text(
 					"**Defining titles**\n" +
-						shown.map((t) => "- [" + named(t) + "](" + titlePageUrl(t) + ")").join("\n"),
+						shown
+							.map(
+								(t, i) =>
+									"**" +
+									(i + 1) +
+									"**  [" +
+									named(t) +
+									"](" +
+									titlePageUrl(t) +
+									")  ·  " +
+									scoreLine(t.goodwatch_score, emojis),
+							)
+							.join("\n"),
 				)
 			: null,
 		row(
@@ -308,6 +323,7 @@ export function randomGemCard(
 	return panel(
 		false,
 		text("## Under the radar\n-# " + options.where),
+		backdropHero(title),
 		side(
 			title,
 			"### " +
@@ -352,11 +368,9 @@ export function frameCard(
 				},
 			],
 		},
-		text(
-			options.revealed
-				? "### " + named(title) + "\n" + scoreLine(title.goodwatch_score, options.emojis)
-				: "One frame. What’s your guess?",
-		),
+		options.revealed
+			? side(title, "### " + named(title) + "\n" + scoreLine(title.goodwatch_score, options.emojis))
+			: text("One frame. What’s your guess?"),
 		row(
 			options.revealed
 				? openButton(title, options.country)

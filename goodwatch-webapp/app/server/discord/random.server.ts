@@ -208,6 +208,7 @@ export async function randomCard(req: RandomRequest) {
 				return textCard("No tropes to draw right now. Try /random trope again in a minute.")
 			const titles = await reads.definingTitles(trope).catch(() => [])
 			return randomTropeCard(trope, intros.get(trope.id)!, titles, {
+				emojis: req.emojis,
 				only: pool.length === 1,
 				url: GOODWATCH_ORIGIN + tropePath(tropeUrlOf(trope.id)),
 			})
@@ -381,11 +382,16 @@ export async function randomCard(req: RandomRequest) {
 	}
 }
 
-export async function sharedTrope(trope: Trope, overrides: Partial<RandomReads>) {
+export async function sharedTrope(
+	trope: Trope,
+	overrides: Partial<RandomReads>,
+	emojis: EmojiIds = {},
+) {
 	const reads = { ...randomReads, ...overrides }
 	const paragraph = (await reads.tropeIntros()).get(trope.id)
 	if (!paragraph) return textCard("Trope unavailable.")
 	return randomTropeCard(trope, paragraph, await reads.definingTitles(trope), {
+		emojis,
 		share: true,
 		only: false,
 		url: GOODWATCH_ORIGIN + tropePath(tropeUrlOf(trope.id)),

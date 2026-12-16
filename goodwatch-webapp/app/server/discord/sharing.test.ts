@@ -83,7 +83,7 @@ async function press(card: Card, over: Partial<Dependencies> = {}, label = "Shar
 	assert.equal(result.flags & EPHEMERAL, 0)
 	assert.doesNotMatch(
 		JSON.stringify(result),
-		/Share to channel|"label":"Random"|gw1:rate:|gw1:want:|gw1:seen:|taste match|Wishlist|Saved provider|your services|Another|haven’t scored|Secret episode|ratings in common/i,
+		/Share to channel|"label":"Random"|gw1:rate:|gw1:want:|gw1:seen:|taste match|Wishlist|Saved provider|your services|Another|haven’t scored/i,
 	)
 	return { result, ack }
 }
@@ -175,20 +175,69 @@ for (const [kind, card] of [
 ] as const)
 	test("/" + kind + " shares exactly the visible titles without personal fields", async () => {
 		const id = button(card)
-		assert.deepEqual(parseListShare(id), {
-			kind,
-			country: "DE",
-			ids: [title.id],
-			slug: kind === "new" ? "netflix" : undefined,
-		})
+		const parsed = parseListShare(id)
+		assert.deepEqual(
+			[parsed?.kind, parsed?.country, parsed?.ids, parsed?.slug],
+			[kind, "DE", [title.id], kind === "new" ? "netflix" : undefined],
+		)
+		// /arrivals keeps where and since when each title arrived (public catalog facts) for the channel copy.
+		if (kind === "arrivals") assert.deepEqual(parsed?.arrivals, [{ service: 8 }])
 		assert.equal(parseListShare(id + "!"), null)
 		const { result } = await press(card, {
 			providers: async () => [8],
 			sharedTitles: async (ids) => ids.map((id) => ({ id, name: "Example", year: 2026 })),
 		})
 		assert.match(JSON.stringify(result), /Germany.*Example/)
-		assert.doesNotMatch(JSON.stringify(result), /gw1:arrivals:|gw1:open:n|S1 E4|98%/)
+		// The presser here isn't linked, so the channel copy has no episodes; nothing private either way.
+		assert.doesNotMatch(
+			JSON.stringify(result),
+			/gw1:arrivals:|gw1:open:n|S1 E4|Secret episode|98%|ratings in common/,
+		)
 	})
+test("Shared /arrivals and /next show posters, scores, where it arrived, and the presser's next episodes", async () => {
+	const shown = {
+		...title,
+		poster_url: "https://image.tmdb.org/t/p/w342/p.jpg",
+		goodwatch_score: 83,
+	}
+	const titles = async (ids: string[]) => ids.map((id) => ({ ...shown, id }))
+	const day = Date.UTC(2026, 11, 4)
+	const arrivals = arrivalsCard("DE", [{ ...shown, at: day, exact: true }], 0, {})
+	const arrivedCard = (await press(arrivals, { sharedTitles: titles })).result
+	assert.equal(arrivedCard.flags & 64, 0)
+	const arrived = JSON.stringify(arrivedCard)
+	assert.match(arrived, /p\.jpg/)
+	assert.match(arrived, /\*\*83 · Great\*\*/)
+	assert.match(arrived, /Now on Netflix since 4 December/)
+	assert.doesNotMatch(arrived, /Share to channel|gw1:arrivals:/)
+	const next = nextCard(
+		[{ title: shown, episode: { season: 1, number: 4, name: "Secret episode" } }],
+		"DE",
+		false,
+	)
+	const shared = await press(next, {
+		sharedTitles: titles,
+		linkedUser: async () => "member",
+		memberRead: async (_id, name) =>
+			name === "get_my_shows"
+				? {
+						items: [
+							{ id: shown.id, next_episode: { season: 1, number: 4, name: "Secret episode" } },
+						],
+					}
+				: {},
+	})
+	const json = JSON.stringify(shared.result)
+	assert.match(json, /p\.jpg/)
+	assert.match(json, /\*\*83 · Great\*\*/)
+	assert.match(json, /S1 E4 · Secret episode/)
+	assert.doesNotMatch(json, /Share to channel|Where to watch on your/)
+	// Unlinked or slow: the shows alone, still with poster and score.
+	const plain = JSON.stringify((await press(next, { sharedTitles: titles })).result)
+	assert.match(plain, /\*\*83 · Great\*\*/)
+	assert.doesNotMatch(plain, /S1 E4/)
+})
+
 test("A full next page fits and invalid snapshots are refused", () => {
 	const titles = Array.from({ length: 8 }, (_, i) => ({ ...title, id: "show:" + (9999999999 - i) }))
 	assert.deepEqual(

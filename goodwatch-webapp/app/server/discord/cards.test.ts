@@ -414,7 +414,7 @@ test("4D list card: poster gallery above the ranked list, then the menu and pagi
 	assert.equal(lines.length, 10)
 	assert.equal(
 		lines[0],
-		`**1**  <:GoodWatchScore9:${emojis.GoodWatchScore9}>  **Title 1**  ·  90  ·  2000  ·  1h 35m`,
+		`**1**  **Title 1** (2000)  ·  <:GoodWatchScore9:${emojis.GoodWatchScore9}> **90 · Excellent**  ·  1h 35m`,
 	)
 	const select = selectRow.components![0]
 	assert.equal(select.type, 3)
@@ -446,7 +446,7 @@ test("4D list card: poster gallery above the ranked list, then the menu and pagi
 		parts.some((c) => c.type === 12),
 		false,
 	)
-	assert.equal(String(parts[1].content).split("\n")[0], "**1**  **Title 1**  ·  2000  ·  1h 35m")
+	assert.equal(String(parts[1].content).split("\n")[0], "**1**  **Title 1** (2000)  ·  1h 35m")
 	assert.equal((parts[2].components![0].options as { emoji?: unknown }[])[0].emoji, undefined)
 })
 

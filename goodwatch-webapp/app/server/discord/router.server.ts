@@ -2,7 +2,13 @@ import { twinAudience, canShareTwin } from "./twins-share.server.ts"
 import { parseFrameAction, frameCard, parseTropeShare } from "./random-cards.ts"
 import { parseListShare } from "./share-ids.ts"
 import { detailId, parseDetail } from "./custom-id.ts"
-import { arrivalsCard, localBrands, newCard, scorecard } from "./addition-cards.ts"
+import {
+	arrivalsCard,
+	localBrands,
+	newCard,
+	scorecard,
+	sharedArrivalsCard,
+} from "./addition-cards.ts"
 import type { TasteTwins } from "../community/similar-taste.server.ts"
 import {
 	INVITE_CANCEL,
@@ -827,6 +833,21 @@ export async function routeInteraction(
 			...(mine?.title ? { member: (mine.member ?? {}) as MemberMarks } : {}),
 		})
 	}
+	/** The presser's next episode per show, for the channel copy of /next. Empty when unlinked or slow. */
+	const sharedEpisodes = async () => {
+		const discordId = interaction.member?.user?.id ?? interaction.user?.id
+		const rows = await within(
+			(async () => {
+				const id = discordId ? await deps.linkedUser(discordId) : null
+				if (!id) return []
+				const result = await deps.memberRead(id, "get_my_shows", { limit: 8 })
+				return (result.items ?? []) as { id: string; next_episode?: NextEpisode | null }[]
+			})(),
+			1500,
+			[],
+		).catch(() => [])
+		return new Map(rows.flatMap((r) => (r.next_episode ? [[r.id, r.next_episode] as const] : [])))
+	}
 	const next = async () => {
 		if (!memberId)
 			return linkPromptCard(
@@ -843,8 +864,9 @@ export async function routeInteraction(
 		const episodes = rows
 			.filter((row) => ["continue", "pick_up"].includes(row.group ?? "") && row.next_episode)
 			.slice(0, 8)
-		const cards = episodes.map((row) => ({
-			title: row,
+		const titles = await withDisplays(episodes as GuestTitle[])
+		const cards = episodes.map((row, i) => ({
+			title: titles[i],
 			episode: row.next_episode!,
 		}))
 		return nextCard(cards, country, allServices(), await emojis())
@@ -923,6 +945,7 @@ export async function routeInteraction(
 				state,
 				source,
 				await deps.tropeIntros(tropes.slice(0, TROPES_SHOWN + 1).map((t) => t.id)),
+				await emojis(),
 			)
 		}
 		const [titles, intros] = await Promise.all([
@@ -1395,6 +1418,7 @@ export async function routeInteraction(
 						items?.[0]?.changes?.score?.[1] ?? score,
 						items?.[0]?.changes?.want_to_see?.[1] ?? wanted,
 						back,
+						await emojis(),
 					)
 				},
 				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
@@ -1516,18 +1540,31 @@ export async function routeInteraction(
 			return deferred(
 				async () => {
 					const { kind, country, ids, slug } = listShare
-					const titles = await deps.sharedTitles(ids)
+					// The shared /next keeps the presser's own next episodes, read fresh; without them, the shows alone.
+					const [titles, episodes] = await Promise.all([
+						deps.sharedTitles(ids),
+						kind === "next" ? sharedEpisodes() : new Map<string, NextEpisode>(),
+					])
 					if (!titles.length) return textCard("Titles unavailable.")
 					if (kind === "new") {
 						const brand = localBrands(await deps.providers(country)).find((b) => b.slug === slug)
 						if (!brand) return textCard("Service unavailable.")
 						return newCard(country, brand, titles, await emojis(), true)
 					}
-					return titleListCard(kind === "next" ? "Shows to watch" : "New arrivals", titles, {
-						subtitle: countryName(country).replace(/^the /, ""),
-						share: true,
-						emojis: await emojis(),
-					})
+					if (kind === "arrivals")
+						return sharedArrivalsCard(
+							country,
+							titles,
+							new Map(ids.map((id, i) => [id, listShare.arrivals?.[i] ?? {}])),
+							await emojis(),
+						)
+					return nextCard(
+						titles.map((title) => ({ title, episode: episodes.get(title.id) })),
+						country,
+						true,
+						await emojis(),
+						true,
+					)
 				},
 				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
 				finish,
@@ -1672,7 +1709,12 @@ export async function routeInteraction(
 			if (!interaction.application_id || !interaction.token)
 				return reply(textCard("Invalid interaction."), "invalid")
 			return deferred(
-				async () => (await import("./random.server.ts")).sharedTrope(tropeShare, deps.randomReads),
+				async () =>
+					(await import("./random.server.ts")).sharedTrope(
+						tropeShare,
+						deps.randomReads,
+						await emojis(),
+					),
 				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
 				finish,
 				{ type: 5, ephemeral: false },
@@ -2077,6 +2119,7 @@ export async function routeInteraction(
 							back,
 							result.summaryPage,
 							detail.country,
+							await emojis(),
 						)
 					}
 					if (another) return watch(another)

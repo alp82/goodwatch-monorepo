@@ -12,6 +12,7 @@ import {
 	message,
 	posterGallery,
 	rankedLine,
+	scoreLine,
 	separator,
 	type Component,
 	type EmojiIds,
@@ -177,6 +178,7 @@ export function titleStep(
 	trail: Trail,
 	title: GuestTitle,
 	intros: ReadonlyMap<string, string>,
+	emojis: EmojiIds = {},
 ): ReturnType<typeof message> {
 	const arrived = trail.steps.at(-2)
 	const through = arrived?.kind === "trope" ? arrived.trope : undefined
@@ -190,6 +192,8 @@ export function titleStep(
 	const heading =
 		"## Trope trail\n### " +
 		name +
+		"\n" +
+		scoreLine(title.goodwatch_score, emojis) +
 		"\n-# " +
 		(through
 			? "Found through " + through.label + ". Pick a trope to keep going."
