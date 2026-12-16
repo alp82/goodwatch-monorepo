@@ -476,6 +476,8 @@ export interface RandomContext {
 	user: string
 	/** The router's quick place: the member when the link lookup answered in time, and their or the server's place. */
 	memberId: string | null
+	/** True when `viewer` already came from the linked member's own saved settings (never guild services). */
+	memberPlace?: boolean
 	viewer: Viewer
 	linkedUser: (discordId: string) => Promise<string | null>
 	memberRead: (
@@ -520,13 +522,15 @@ export async function randomInteraction(interaction: Pressed, ctx: RandomContext
 	if (!press) return { card: textCard("Choose a draw from /random."), memberId: ctx.memberId }
 	if (press.kind === "reveal" && (!press.last || !press.image))
 		return { card: textCard("This frame expired. Try /random frame."), memberId: ctx.memberId }
-	// A slow link lookup must not turn a member into a guest, least of all for their own Wishlist.
+	// A slow link lookup or missing saved country must never turn a member into a guest or inherit guild services.
 	const memberId = ctx.memberId ?? (await ctx.linkedUser(ctx.user))
 	let viewer = ctx.viewer
-	if (memberId && !ctx.memberId) {
+	if (memberId && !ctx.memberPlace) {
 		const settings = await ctx.memberRead(memberId, "get_settings", {})
-		if (typeof settings.country === "string")
-			viewer = { country: settings.country, services: settings.service_ids as number[] | undefined }
+		viewer = {
+			country: typeof settings.country === "string" ? settings.country : viewer.country,
+			services: Array.isArray(settings.service_ids) ? (settings.service_ids as number[]) : [],
+		}
 	}
 	const services = (viewer.services ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
 	const card = await randomCard({

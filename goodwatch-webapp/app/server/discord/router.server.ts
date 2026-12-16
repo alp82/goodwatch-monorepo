@@ -618,6 +618,7 @@ export async function routeInteraction(
 		if (needsMarket && !member) throw new Error("Market unavailable")
 		return {
 			memberId: member?.id ?? null,
+			memberPlace: !!member?.place,
 			viewer: await resolveViewerPlace(interaction, {
 				...deps,
 				resolveMemberPlace: deps.resolveMemberPlace ?? (async () => member?.place ?? null),
@@ -1529,12 +1530,14 @@ export async function routeInteraction(
 				return reply(textCard("Invalid interaction."), "invalid")
 			return deferred(
 				async () => {
-					usePlace(await place())
+					const resolved = await place()
+					usePlace(resolved)
 					const drawn = await (
 						await import("./random.server.ts")
 					).randomInteraction(interaction as Parameters<typeof randomInteraction>[0], {
 						user,
 						memberId,
+						memberPlace: resolved.memberPlace,
 						viewer,
 						linkedUser: deps.linkedUser,
 						memberRead: deps.memberRead,

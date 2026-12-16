@@ -577,3 +577,26 @@ test("/random answers privately after a deferral, Random redraws in place, and o
 	assert.equal(again.ack.type, 7)
 	assert.match(JSON.stringify(again.body), /Routed pick/)
 })
+
+test("/random next never inherits guild services when a linked member has no saved country or services", async () => {
+	const result = await run(
+		{
+			guild_id: "guild-1",
+			data: { name: "random", options: [{ name: "next", type: 1, options: [] }] as never },
+		},
+		{
+			getGuild: async () => ({
+				guild_id: "guild-1",
+				country: "GB",
+				service_ids: [8, 9],
+				updated_by: "admin",
+				updated_at: 1,
+			}),
+			memberRead: async (_user, name) => {
+				if (name === "get_settings") return { country: null, service_ids: [] }
+				throw new Error("Should not query Wishlist with guild services: " + name)
+			},
+		},
+	)
+	assert.match(JSON.stringify(result.body), /Save your streaming services/)
+})
