@@ -353,41 +353,80 @@ export async function randomCard(req: RandomRequest) {
 const tmdb = (path: string | null | undefined, size: string) =>
 	path ? "https://image.tmdb.org/t/p/" + size + path : null
 let intros: Promise<ReadonlyMap<string, string>> | null = null
-/** Defining titles per trope (at most the random pool's size), kept for half a day. */
-const defining = new Map<string, { at: number; titles: Promise<GuestTitle[]> }>()
 const DEFINING_TTL_MS = 12 * 60 * 60 * 1000
 /** Well known enough to recognize from a name. */
 const DEFINING_MIN_VOTES = 20000
 
-/** The titles where the trope matters most: the longest write-ups among well-known titles, one per name. */
-async function readDefining(trope: Trope): Promise<GuestTitle[]> {
-	const [{ query }, { getTitleSnapshot }, { getDisplayFields }, { titleKey }] = await Promise.all([
-		import("../../utils/crate"),
-		import("../title-snapshot/index.server"),
-		import("../title-cards.server"),
-		import("../../utils/title-key.ts"),
-	])
-	const snapshot = getTitleSnapshot()
-	if (!snapshot) return []
-	const rows = await query<{ media_type: "movie" | "show"; media_tmdb_id: number }>(
-		"SELECT media_type, media_tmdb_id, max(char_length(content)) AS n FROM trope WHERE url = ? GROUP BY media_type, media_tmdb_id ORDER BY n DESC LIMIT 200",
+/** Uses the precomputed columnar integer length instead of scanning full FULLTEXT `content` strings with GROUP BY. */
+export const DEFINING_TITLES_SQL =
+	"SELECT media_type, media_tmdb_id FROM trope WHERE url = ? AND media_type IN ('movie', 'show') AND content_length > 0 ORDER BY content_length DESC LIMIT 200"
+
+interface DefiningDeps {
+	query: <T>(sql: string, params: unknown[], options?: { timeoutMs?: number }) => Promise<T[]>
+	getTitleSnapshot: () => {
+		facts(
+			key: number,
+		): { adult: boolean; hasPoster: boolean; score: number | null; votes: number } | null
+	} | null
+	getDisplayFields: (keys: number[]) => Promise<
+		Map<
+			number,
+			{
+				media_type: "movie" | "show"
+				tmdb_id: number
+				title: string
+				release_year: number | null
+				poster_path: string | null
+				goodwatch_overall_score_normalized_percent: number | null
+			}
+		>
+	>
+}
+
+/** The titles where the trope matters most: longest write-ups among well-known titles, one per name. Null before snapshot loads. */
+export async function loadDefiningTitles(
+	trope: Trope,
+	deps?: DefiningDeps,
+): Promise<GuestTitle[] | null> {
+	const { titleKey } = await import("../../utils/title-key.ts")
+	const resolved: DefiningDeps =
+		deps ??
+		(await Promise.all([
+			import("../../utils/crate"),
+			import("../title-snapshot/index.server"),
+			import("../title-cards.server"),
+		]).then(([crate, snap, cards]) => ({
+			query: crate.query,
+			getTitleSnapshot: snap.getTitleSnapshot,
+			getDisplayFields: cards.getDisplayFields,
+		})))
+	const snapshot = resolved.getTitleSnapshot()
+	if (!snapshot) return null
+	const rows = await resolved.query<{ media_type: "movie" | "show"; media_tmdb_id: number }>(
+		DEFINING_TITLES_SQL,
 		[tropeUrlOf(trope.id)],
 		{ timeoutMs: 4000 },
 	)
-	const keys = rows
-		.map((r) => titleKey(r.media_type, Number(r.media_tmdb_id)))
-		.filter((key) => {
-			const facts = snapshot.facts(key)
-			return (
-				!!facts &&
-				!facts.adult &&
-				facts.hasPoster &&
-				facts.score != null &&
-				facts.votes >= DEFINING_MIN_VOTES
-			)
-		})
-		.slice(0, 8)
-	const displays = await getDisplayFields(keys)
+	const seen = new Set<number>()
+	const keys: number[] = []
+	for (const r of rows) {
+		const key = titleKey(r.media_type, Number(r.media_tmdb_id))
+		if (seen.has(key)) continue
+		seen.add(key)
+		const facts = snapshot.facts(key)
+		if (
+			facts &&
+			!facts.adult &&
+			facts.hasPoster &&
+			facts.score != null &&
+			facts.votes >= DEFINING_MIN_VOTES
+		) {
+			keys.push(key)
+			if (keys.length === 8) break
+		}
+	}
+	if (!keys.length) return []
+	const displays = await resolved.getDisplayFields(keys)
 	const names = new Set<string>()
 	return keys
 		.flatMap((key) => {
@@ -406,6 +445,37 @@ async function readDefining(trope: Trope): Promise<GuestTitle[]> {
 		})
 		.slice(0, 3)
 }
+
+/** Caches defining titles per trope for half a day, skipping cache writes when the snapshot wasn't ready yet. */
+export function cachedDefiningTitles(
+	load: (trope: Trope) => Promise<GuestTitle[] | null>,
+	ttlMs = DEFINING_TTL_MS,
+) {
+	const cache = new Map<string, { at: number; titles: Promise<GuestTitle[]> }>()
+	return (trope: Trope) => {
+		const hit = cache.get(trope.id)
+		if (hit && Date.now() - hit.at < ttlMs) return hit.titles
+		const entry: { at: number; titles: Promise<GuestTitle[]> } = {
+			at: Date.now(),
+			titles: load(trope)
+				.then((titles) => {
+					if (titles === null) {
+						if (cache.get(trope.id) === entry) cache.delete(trope.id)
+						return []
+					}
+					return titles
+				})
+				.catch((error) => {
+					if (cache.get(trope.id) === entry) cache.delete(trope.id)
+					throw error
+				}),
+		}
+		cache.set(trope.id, entry)
+		return entry.titles
+	}
+}
+
+const definingTitles = cachedDefiningTitles((trope) => loadDefiningTitles(trope))
 
 export const randomReads: RandomReads = {
 	similarPicks: async (memberId) => {
@@ -436,16 +506,7 @@ export const randomReads: RandomReads = {
 			if (!ownTropeDescriptionsLoaded()) intros = null
 			return result
 		})()),
-	definingTitles: (trope) => {
-		const hit = defining.get(trope.id)
-		if (hit && Date.now() - hit.at < DEFINING_TTL_MS) return hit.titles
-		const titles = readDefining(trope).catch((error) => {
-			defining.delete(trope.id)
-			throw error
-		})
-		defining.set(trope.id, { at: Date.now(), titles })
-		return titles
-	},
+	definingTitles,
 	frames: async (titleId) => {
 		const { query } = await import("../../utils/crate")
 		const [kind, id] = titleId.split(":")

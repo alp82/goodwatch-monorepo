@@ -9,7 +9,8 @@ import type { RandomRequest } from "./random.server.ts"
 // After the alias above: the trope filters import extensionless paths.
 const { RANDOM_TROPES, parseRandomId, randomId, revealId, titleCode, titleOfCode, pickOne } =
 	await import("./random-cards.ts")
-const { randomCard } = await import("./random.server.ts")
+const { DEFINING_TITLES_SQL, cachedDefiningTitles, loadDefiningTitles, randomCard } =
+	await import("./random.server.ts")
 
 function all(parts: Component[]): Component[] {
 	return parts.flatMap((p) => [
@@ -282,6 +283,76 @@ test("/random trope leads with the intro's first paragraph and lists defining ti
 	assert.doesNotMatch(JSON.stringify(card), /First trope paragraph/)
 	assert.deepEqual(labels(card), ["Random", "Open trope"])
 	assert.match(String(button(card, "Open trope")!.url), /^https:\/\/goodwatch\.app\//)
+})
+
+test("Defining titles read uses indexed content_length without GROUP BY, deduplicates rows, and never caches before snapshot loads", async () => {
+	assert.match(DEFINING_TITLES_SQL, /content_length/)
+	assert.doesNotMatch(DEFINING_TITLES_SQL, /char_length\s*\(\s*content\s*\)|GROUP BY/i)
+	assert.match(DEFINING_TITLES_SQL, /LIMIT 200\b/)
+
+	let ready = false
+	let calls = 0
+	const read = cachedDefiningTitles(async (trope) => {
+		calls++
+		return loadDefiningTitles(trope, {
+			query: async () =>
+				[
+					{ media_type: "movie", media_tmdb_id: 11 },
+					{ media_type: "movie", media_tmdb_id: 11 }, // duplicate under another trope name
+					{ media_type: "movie", media_tmdb_id: 12 }, // adult
+					{ media_type: "show", media_tmdb_id: 2 },
+				] as never,
+			getTitleSnapshot: () =>
+				ready
+					? {
+							facts: (key) =>
+								key === 1_000_000_000_012
+									? { adult: true, hasPoster: true, score: 80, votes: 50000 }
+									: { adult: false, hasPoster: true, score: 85, votes: 50000 },
+						}
+					: null,
+			getDisplayFields: async (keys) =>
+				new Map(
+					keys.map((key) => [
+						key,
+						key >= 2e12
+							? {
+									media_type: "show" as const,
+									tmdb_id: 2,
+									title: "Arrested Development",
+									release_year: 2003,
+									poster_path: "/ad.jpg",
+									goodwatch_overall_score_normalized_percent: 88,
+								}
+							: {
+									media_type: "movie" as const,
+									tmdb_id: 11,
+									title: "Airplane!",
+									release_year: 1980,
+									poster_path: "/ap.jpg",
+									goodwatch_overall_score_normalized_percent: 80,
+								},
+					]),
+				),
+		})
+	})
+
+	const trope = RANDOM_TROPES[0]
+	assert.deepEqual(await read(trope), [])
+	assert.equal(calls, 1)
+	ready = true
+	const titles = await read(trope)
+	assert.deepEqual(
+		titles.map((t) => t.id),
+		["movie:11", "show:2"],
+	)
+	assert.equal(calls, 2)
+	// Cached on the next call once snapshot was ready.
+	assert.deepEqual(
+		(await read(trope)).map((t) => t.id),
+		["movie:11", "show:2"],
+	)
+	assert.equal(calls, 2)
 })
 
 test("/random gem asks Discover for 75+ titles with 1,000 to 9,999 ratings and rechecks offers on the chosen service", async () => {
