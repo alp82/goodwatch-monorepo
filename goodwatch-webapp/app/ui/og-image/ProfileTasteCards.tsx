@@ -389,14 +389,15 @@ export function TasteContrastCard({ content }: { content: OgTasteContrastContent
 							<div
 								style={{
 									display: "flex",
-									fontSize: 50,
+									// Long names step down so the whole name fits on one line of the half.
+									fontSize: half.rest.length > 24 ? 36 : half.rest.length > 19 ? 42 : 50,
 									fontWeight: 700,
 									color: "#fff7df",
 									lineHeight: 1.05,
 									marginTop: 6,
 								}}
 							>
-								{clip(half.rest, 22)}
+								{clip(half.rest, 32)}
 							</div>
 						) : null}
 						<div
