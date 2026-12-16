@@ -145,15 +145,16 @@ export function invitePost(data: InviteData, code: string, now = Date.now(), ori
 				[
 					text("## " + inviteQuestion + "\n-# " + whose),
 					variant ? gallery(data, variant, now) : null,
+					// The pair and the genres each get their own line, so a phone never runs one into the other.
 					variant || data.genres.length
 						? text(
-								"-# " +
-									[
-										variant ? pairLine(variant) : null,
-										data.genres.length ? "Genres · " + data.genres.map(escape).join(" · ") : null,
-									]
-										.filter(Boolean)
-										.join("  ·  "),
+								[
+									variant ? pairLine(variant) : null,
+									data.genres.length ? "Genres · " + data.genres.map(escape).join(" · ") : null,
+								]
+									.filter(Boolean)
+									.map((line) => "-# " + line)
+									.join("\n"),
 							)
 						: null,
 					text(

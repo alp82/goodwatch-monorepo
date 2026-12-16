@@ -352,18 +352,25 @@ test("Each arrival keeps its service button inside its own entry, with a divider
 	for (const [i, entry] of entries.entries()) {
 		const name = titles[i].name
 		const service = titles[i].availability.offers[0].name
-		// The service is named on the title's own lines and its button is that entry's accessory.
-		assert.match(String(entry.components![0].content), new RegExp(name + "[\\s\\S]*" + service))
+		// The title takes the full width right above its entry (beside the button it wraps on a phone); the entry
+		// names the service and its button is that entry's accessory.
+		const title = parts[parts.indexOf(entry) - 1]
+		assert.equal(title.type, 10)
+		assert.equal(title.content, "### " + name)
+		assert.match(String(entry.components![0].content), new RegExp("Now on " + service))
 		assert.equal(entry.accessory?.type, 2)
 		assert.equal(entry.accessory?.style, 5)
 		assert.match(String(entry.accessory?.label), new RegExp(service))
 	}
 	assert.match(String(entries[0].components![0].content), /since 4 December/)
-	// No loose button rows between entries: only a divider separates them.
+	// No loose button rows between entries: only a divider, then the next title.
 	const between = parts.slice(parts.indexOf(entries[0]) + 1, parts.indexOf(entries[1]))
 	assert.deepEqual(
 		between.map((p) => [p.type, p.divider]),
-		[[14, true]],
+		[
+			[14, true],
+			[10, undefined],
+		],
 	)
 })
 test("Country headings on both arrival cards fit the approved phone copy", async () => {

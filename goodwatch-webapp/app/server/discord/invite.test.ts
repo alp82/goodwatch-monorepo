@@ -76,7 +76,8 @@ test("The public copy carries the chosen picture, the question and a web link th
 	assert.doesNotMatch(json, /sides\/1-3/)
 	assert.match(
 		json,
-		/Big, loud action.*Quiet character studies.*Genres · Science Fiction · Animation · Family/,
+		// The pair and the genres sit on separate lines.
+		/-# \*\*Big, loud action\*\* & \*\*Quiet character studies\*\*\\n-# Genres · Science Fiction · Animation · Family"/,
 	)
 	assert.match(
 		json,

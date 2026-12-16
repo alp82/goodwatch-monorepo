@@ -127,25 +127,26 @@ export function arrivalsCard(
 					month: "long",
 				})
 			: ""
+		// The title gets the full width (beside the button a long one wraps on a phone); the button sits right under it.
 		return [
-			{
-				type: 9,
-				components: [
-					text(
-						"### " +
-							displayText(t.name).slice(0, 200) +
-							"\n" +
+			[
+				text("### " + displayText(t.name).slice(0, 200)),
+				{
+					type: 9,
+					components: [
+						text(
 							[t.year, t.id.startsWith("show:") ? "TV show" : "Movie"].filter(Boolean).join(" · ") +
-							"\n-# Now on " +
-							watch.label +
-							date,
-					),
-				],
-				accessory: watch,
-			},
+								"\n-# Now on " +
+								watch.label +
+								date,
+						),
+					],
+					accessory: watch,
+				},
+			],
 		]
 	})
-	const parts = entries.flatMap((entry, i) => (i ? [separator(), entry] : [entry]))
+	const parts = entries.flatMap((entry, i) => (i ? [separator(), ...entry] : entry))
 	return panel(
 		text(
 			"## New from your Wishlist\n-# " +
