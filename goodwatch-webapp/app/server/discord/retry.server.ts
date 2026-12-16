@@ -7,16 +7,22 @@ import type { Interaction } from "./router.server.ts"
 export const RETRY_TTL = 900
 const KEY = /^[a-f0-9]{18}$/
 
-const optionSchema = z.object({
+const leafOptionSchema = z.object({
 	name: z.string().max(32),
 	value: z.union([z.string().max(200), z.number()]).optional(),
+})
+const optionSchema = leafOptionSchema.extend({
+	options: z.array(leafOptionSchema).max(25).optional(),
 })
 const entrySchema = z
 	.object({
 		/** The Discord user who ran the command or pressed the button. */
 		user: z.string().min(1).max(32),
 		/** The original interaction's ID, so a retried write keeps its idempotency key. */
-		id: z.string().regex(/^[A-Za-z0-9_-]{1,65}$/).optional(),
+		id: z
+			.string()
+			.regex(/^[A-Za-z0-9_-]{1,65}$/)
+			.optional(),
 		type: z.union([z.literal(2), z.literal(3), z.literal(5)]),
 		data: z
 			.object({
@@ -71,6 +77,14 @@ export function retryEntry(interaction: Interaction): RetryEntry | null {
 					options: data.options.map((o) => ({
 						name: o.name,
 						...(o.value !== undefined ? { value: o.value } : {}),
+						...(o.options
+							? {
+									options: o.options.map((sub) => ({
+										name: sub.name,
+										...(sub.value !== undefined ? { value: sub.value } : {}),
+									})),
+								}
+							: {}),
 					})),
 				}
 			: {}),
@@ -104,10 +118,7 @@ export async function saveRetry(entry: RetryEntry, store: RetryStore) {
 	return key
 }
 
-export async function loadRetry(
-	key: string,
-	store: RetryStore,
-): Promise<RetryEntry | null> {
+export async function loadRetry(key: string, store: RetryStore): Promise<RetryEntry | null> {
 	if (!KEY.test(key)) return null
 	const raw = await store.get(storeKey(key))
 	if (!raw) return null
@@ -122,9 +133,7 @@ export async function loadRetry(
 /** Valkey with the shared command deadline; throws when this process has none, so no button is offered. */
 export async function valkeyRetryStore(): Promise<RetryStore> {
 	if (!process.env.REDIS_HOST) throw new Error("Retry storage unavailable")
-	const { getRedisCluster, withRedisDeadline } = await import(
-		"../../utils/cache"
-	)
+	const { getRedisCluster, withRedisDeadline } = await import("../../utils/cache")
 	const redis = getRedisCluster()
 	if (!redis) throw new Error("Retry storage unavailable")
 	return {

@@ -4,13 +4,7 @@ import { test, mock } from "node:test"
 import { routeInteraction, type Dependencies, type Interaction } from "./router.server.ts"
 import { defer } from "./respond.server.ts"
 import { textCard, type GuestTitle } from "./cards.ts"
-import {
-	loadRetry,
-	parseRetryId,
-	retryEntry,
-	RETRY_TTL,
-	type RetryStore,
-} from "./retry.server.ts"
+import { loadRetry, parseRetryId, retryEntry, RETRY_TTL, type RetryStore } from "./retry.server.ts"
 
 const title: GuestTitle = {
 	id: "movie:42",
@@ -45,8 +39,7 @@ function harness(fail = 1) {
 			throw new Error("Unexpected member read")
 		},
 		read: async (_viewer, _origin, name) => {
-			if (name === "get_similar_titles" && reads++ < fail)
-				throw new Error("private failure")
+			if (name === "get_similar_titles" && reads++ < fail) throw new Error("private failure")
 			return name === "get_similar_titles"
 				? { source: { name: "A title" }, items: [title] }
 				: { title }
@@ -95,9 +88,7 @@ const press = (customId: string, user = "111"): Interaction => ({
 			{ type: 10, content: "Something went wrong. Please try again." },
 			{
 				type: 1,
-				components: [
-					{ type: 2, style: 2, label: "Try again", custom_id: customId },
-				],
+				components: [{ type: 2, style: 2, label: "Try again", custom_id: customId }],
 			},
 		],
 	},
@@ -168,10 +159,7 @@ test("only the person who ran it can try again", async () => {
 	await edited
 	const answer = await h.run(press(retryIdIn(h.edits[0])!, "222"))
 	assert.equal(answer.type, 4)
-	assert.match(
-		JSON.stringify(answer.data),
-		/Only the person who ran this can try again\./,
-	)
+	assert.match(JSON.stringify(answer.data), /Only the person who ran this can try again\./)
 	assert.equal(h.edits.length, 1)
 })
 
@@ -200,11 +188,29 @@ test("a failed press keeps its custom ID and selected values", () => {
 		type: 3,
 		data: { custom_id: "gw1:open:s:movie:42", values: ["movie:7"] },
 	})
-	assert.equal(
-		retryEntry({ type: 3, user: { id: "3" }, data: { custom_id: "gw1:retry:x" } }),
-		null,
-	)
+	assert.equal(retryEntry({ type: 3, user: { id: "3" }, data: { custom_id: "gw1:retry:x" } }), null)
 	assert.equal(retryEntry({ type: 4, user: { id: "3" }, data: {} }), null)
+})
+
+test("a failed subcommand keeps its nested options for Try again", () => {
+	const entry = retryEntry({
+		type: 2,
+		id: "2",
+		user: { id: "444" },
+		data: {
+			name: "random",
+			options: [{ name: "gem", options: [{ name: "service", value: "8" }] }],
+		},
+	})
+	assert.deepEqual(entry, {
+		user: "444",
+		id: "2",
+		type: 2,
+		data: {
+			name: "random",
+			options: [{ name: "gem", options: [{ name: "service", value: "8" }] }],
+		},
+	})
 })
 
 test("a timed-out deferral says so and offers Try again", async () => {

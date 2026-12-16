@@ -160,7 +160,12 @@ export interface Interaction {
 			components?: { custom_id?: string; values?: string[] }[]
 		}[]
 		values?: string[]
-		options?: { name: string; value?: string | number; focused?: boolean }[]
+		options?: {
+			name: string
+			value?: string | number
+			focused?: boolean
+			options?: { name: string; value?: string | number; focused?: boolean }[]
+		}[]
 	}
 }
 export interface Dependencies extends PlaceDependencies {
