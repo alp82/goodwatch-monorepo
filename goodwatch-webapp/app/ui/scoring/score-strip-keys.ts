@@ -20,6 +20,21 @@ export function stripPress(score: Score, value: Score | null, canClear: boolean)
 }
 
 /**
+ * Held keys that would otherwise fire repeated saves or immediately clear a just-picked score (Enter and Space
+ * synthesize repeated button clicks; digits, Delete and Backspace must not repeat or bubble).
+ */
+export function blocksRepeat(press: Pick<Press, "key" | "repeat">): boolean {
+	if (!press.repeat) return false
+	return (
+		press.key === "Enter" ||
+		press.key === " " ||
+		press.key === "Delete" ||
+		press.key === "Backspace" ||
+		/^[0-9]$/.test(press.key)
+	)
+}
+
+/**
  * A keydown inside the strip, with `focused` the key that has the focus (null when none does). Null for a key the
  * strip doesn't take, for a held key's repeat (a held digit never scores twice) and for keys with a modifier.
  */

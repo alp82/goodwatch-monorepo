@@ -12,7 +12,7 @@ import type { Score } from "~/server/scores.server"
 import { ScorePill } from "~/ui/poster-card/ScorePill"
 import { getVibeColorValue, scoreLabels } from "~/utils/ratings"
 import { SCORES } from "./score-model"
-import { stripKey, stripPress } from "./score-strip-keys"
+import { blocksRepeat, stripKey, stripPress } from "./score-strip-keys"
 
 /** The keys' height: `regular` for a page or a dialog, `compact` for a row in a long list or a selection bar. */
 export type ScoreStripSize = "regular" | "compact"
@@ -95,6 +95,11 @@ export function ScoreStrip({
 						style={scoreKeyStyle(n, picked)}
 						onClick={() => act(stripPress(n, value, canClear))}
 						onKeyDown={(e) => {
+							if (blocksRepeat(e)) {
+								e.preventDefault()
+								e.stopPropagation()
+								return
+							}
 							const intent = stripKey(e, value, n, canClear)
 							if (!intent) return
 							// The page's own keys (the rating flow's digits) leave a press the strip took alone.

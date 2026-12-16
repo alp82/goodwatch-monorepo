@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { stripKey, stripPress } from "./score-strip-keys.ts"
+import { blocksRepeat, stripKey, stripPress } from "./score-strip-keys.ts"
 
 const key = (
 	k: string,
@@ -68,4 +68,13 @@ test("a held key's repeat and keys with a modifier answer nothing", () => {
 	assert.equal(stripKey(key("7", { ctrlKey: true }), null, null, true), null)
 	assert.equal(stripKey(key("7", { altKey: true }), null, null, true), null)
 	assert.equal(stripKey(key("x"), null, null, true), null)
+})
+
+test("blocksRepeat stops held Enter, Space, digits, Delete and Backspace, never arrows or fresh presses", () => {
+	for (const k of ["Enter", " ", "0", "7", "Delete", "Backspace"]) {
+		assert.equal(blocksRepeat(key(k, { repeat: true })), true)
+		assert.equal(blocksRepeat(key(k)), false)
+	}
+	for (const k of ["ArrowLeft", "ArrowRight", "Home", "End", "Tab", "Escape"])
+		assert.equal(blocksRepeat(key(k, { repeat: true })), false)
 })
