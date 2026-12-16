@@ -65,6 +65,8 @@ async function press(card: Card, over: Partial<Dependencies> = {}, label = "Shar
 			linkedUser: async () => null,
 			emojis: async () => ({}),
 			getGuild: async () => null,
+			nextServices: async () => new Map(),
+			serviceNames: async () => new Map(),
 			titleStore: async () => null,
 			read: async (place, _origin, _name, args) => {
 				assert.deepEqual(place, { country: "DE", services: [] })
@@ -216,6 +218,19 @@ test("Shared /arrivals and /next show posters, scores, where it arrived, and the
 		false,
 	)
 	const shared = await press(next, {
+		emojis: async () => ({ Netflix: "1001" }),
+		nextServices: async (ids, country, services) => {
+			assert.deepEqual([ids, country, services], [[shown.id], "DE", []])
+			return new Map([
+				[
+					shown.id,
+					{
+						state: "watchable",
+						offers: [{ name: "Netflix", service_id: 8, offer_type: "flatrate", stream_link: "" }],
+					},
+				],
+			])
+		},
 		sharedTitles: titles,
 		linkedUser: async (user, options) => (user === "other" && options?.fresh ? "member" : null),
 		memberRead: async (_id, name) =>
@@ -235,6 +250,7 @@ test("Shared /arrivals and /next show posters, scores, where it arrived, and the
 	assert.match(json, /p\.jpg/)
 	assert.match(json, /\*\*83 · Great\*\*/)
 	assert.match(json, /S1 E4 · Secret episode/)
+	assert.match(json, /<:Netflix:1001>/)
 	assert.doesNotMatch(json, /Share to channel|Where to watch on your/)
 	// A show moved off Watch next since the preview must lose its episode on share.
 	const paused = await press(next, {
@@ -253,6 +269,31 @@ test("Shared /arrivals and /next show posters, scores, where it arrived, and the
 	assert.doesNotMatch(plain, /S1 E4/)
 })
 
+test("An arrival without a logo keeps its public catalog name and date", async () => {
+	const entry = {
+		...title,
+		at: Date.UTC(2026, 11, 4),
+		exact: true,
+		availability: {
+			offers: [
+				{
+					...title.availability!.offers[0],
+					service_id: 99999,
+					name: "Local Cinema",
+				},
+			],
+		},
+	}
+	const card = arrivalsCard("DE", [entry], 0, {})
+	assert.match(JSON.stringify(card), /Now on Local Cinema since 4 December/)
+	const { result } = await press(card, {
+		sharedTitles: async () => [{ id: title.id, name: "Example", year: 2026 }],
+		serviceNames: async (ids) => new Map(ids.map((id) => [id, "Local Cinema"])),
+	})
+	assert.match(JSON.stringify(result), /Now on Local Cinema since 4 December/)
+	assert.deepEqual(result.allowed_mentions, { parse: [] })
+})
+
 test("A full next page fits and invalid snapshots are refused", () => {
 	const titles = Array.from({ length: 8 }, (_, i) => ({ ...title, id: "show:" + (9999999999 - i) }))
 	assert.deepEqual(
@@ -261,7 +302,12 @@ test("A full next page fits and invalid snapshots are refused", () => {
 	)
 	for (const invalid of [
 		"next-share:DE:m0",
+		"next-share:DE:m1",
 		"arrivals-share:DE:m1.m2.m3.m4",
+		"arrivals-share:DE:m1~8~k2p~extra",
+		"arrivals-share:DE:m1~0",
+		"arrivals-share:DE:m1~@everyone",
+		"arrivals-share:DE:m1~8~[x](https://example.org)",
 		"new-share:DE:s1",
 		"next-share:us:m1",
 	])

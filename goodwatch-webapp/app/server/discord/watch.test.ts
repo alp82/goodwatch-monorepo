@@ -58,6 +58,7 @@ function fixture(member = false, overrides: Partial<Dependencies> = {}) {
 	const guests: { place: unknown; options: WatchOptions }[] = []
 	let serial = 42
 	const deps: Partial<Dependencies> = {
+		nextServices: async () => new Map(),
 		getGuild: async () => ({
 			guild_id: "guild",
 			country: "DE",
@@ -385,6 +386,7 @@ test("next uses the canonical episode label for the display-season sentinel and 
 			{
 				title: {
 					...title,
+					id: "show:42",
 					availability: {
 						offers: [
 							{ name: "First_service", stream_link: "https://example.test/1" },
@@ -491,11 +493,24 @@ test("/watch's service button and Watch next's services show the service's logo"
 	assert.match(text(nextCard(rows, "US", false)), /\*\*Netflix\*\*/)
 	const f = fixture(true, {
 		emojis: async () => ids,
+		nextServices: async (ids, country, services) => {
+			assert.deepEqual([ids, country, services], [["show:12"], "US", [8]])
+			return new Map([["show:12", { ...onNetflix.availability, state: "watchable" }]])
+		},
 		memberRead: async (_user, name) =>
 			name === "get_settings"
-				? { country: "US" }
+				? { country: "US", service_ids: [8] }
 				: name === "get_my_shows"
-					? { items: [{ ...rows[0].title, group: "continue", next_episode: rows[0].episode }] }
+					? {
+							items: [
+								{
+									...rows[0].title,
+									availability: undefined,
+									group: "continue",
+									next_episode: rows[0].episode,
+								},
+							],
+						}
 					: {},
 	})
 	assert.match(text((await f.run(2, { name: "next" })).body), /<:Netflix:1001>/)

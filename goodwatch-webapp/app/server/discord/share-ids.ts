@@ -37,13 +37,15 @@ export function parseListShare(id: string) {
 	const m = /^gw1:(next|arrivals|new)-share:([A-Z]{2}):([a-z0-9.~]+)(?::([a-z0-9-]+))?$/.exec(id)
 	if (!m || (m[1] === "new") !== !!m[4]) return null
 	const parts = m[3].split(".").map((part) => part.split("~"))
+	if (parts.some((p) => p.length > 3)) return null
 	if (parts.some((p) => p.length > 1) && m[1] !== "arrivals") return null
 	const ids = parts.map((p) => titleOfCode(p[0]))
 	if (parts.length > (m[1] === "next" ? 8 : 3) || !ids.every((v): v is string => !!v)) return null
+	if (m[1] === "next" && ids.some((id) => !id.startsWith("show:"))) return null
 	const arrivals: Arrival[] = []
 	for (const [, service, day] of parts) {
-		if (service !== undefined && !/^[0-9a-z]{1,6}$/.test(service)) return null
-		if (day !== undefined && !/^[0-9a-z]{1,5}$/.test(day)) return null
+		if (service !== undefined && !/^[1-9a-z][0-9a-z]{0,5}$/.test(service)) return null
+		if (day !== undefined && !/^[1-9a-z][0-9a-z]{0,4}$/.test(day)) return null
 		arrivals.push({
 			...(service ? { service: parseInt(service, 36) } : {}),
 			...(day ? { day: parseInt(day, 36) } : {}),

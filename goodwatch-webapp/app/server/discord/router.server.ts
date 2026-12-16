@@ -197,6 +197,8 @@ export interface Dependencies extends PlaceDependencies {
 	followup?: (app: string, token: string, body: unknown) => Promise<unknown>
 	providers?: typeof AdditionReads.providers
 	sharedTitles?: typeof AdditionReads.sharedTitles
+	nextServices?: typeof AdditionReads.nextServices
+	serviceNames?: (ids: number[]) => Promise<Map<number, string>>
 	newTitles?: typeof AdditionReads.newTitles
 	wishlist?: typeof AdditionReads.wishlist
 	ratings?: typeof AdditionReads.ratings
@@ -263,6 +265,12 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 	now: () => Date.now(),
 	followup: (...args) => discordRest().followup(...args),
 	providers: async (country) => (await import("./addition-reads.server.ts")).providers(country),
+	nextServices: async (...args) =>
+		(await import("./addition-reads.server.ts")).nextServices(...args),
+	serviceNames: async (ids) => {
+		const { getServiceList } = await import("../title-cards.server")
+		return new Map((await getServiceList(ids)).map((s) => [s.id, s.name]))
+	},
 	sharedTitles: async (ids) => (await import("./addition-reads.server.ts")).sharedTitles(ids),
 	newTitles: async (...args) => (await import("./addition-reads.server.ts")).newTitles(...args),
 	wishlist: async (...args) => (await import("./addition-reads.server.ts")).wishlist(...args),
@@ -835,6 +843,8 @@ export async function routeInteraction(
 			...(mine?.title ? { member: (mine.member ?? {}) as MemberMarks } : {}),
 		})
 	}
+	const nextServices = (ids: string[], country: string, services: number[]) =>
+		within(deps.nextServices(ids, country, services), 1500, null).catch(() => null)
 	const nextEpisodes = async (id: string) => {
 		const result = await deps.memberRead(id, "get_my_shows", { limit: 8 })
 		const rows = (result.items ?? []) as (GuestTitle & {
@@ -868,9 +878,19 @@ export async function routeInteraction(
 				"Link your account to see your next episodes with /next.",
 			)
 		const episodes = await nextEpisodes(memberId)
-		const titles = await withDisplays(episodes.map((row) => row.title))
+		const [titles, availability] = await Promise.all([
+			withDisplays(episodes.map((row) => row.title)),
+			nextServices(
+				episodes.map((row) => row.title.id),
+				country,
+				viewer.services ?? [],
+			),
+		])
 		const cards = episodes.map((row, i) => ({
-			title: titles[i],
+			title: {
+				...titles[i],
+				availability: availability?.get(row.title.id) ?? row.title.availability,
+			},
 			episode: row.episode,
 		}))
 		return nextCard(cards, country, allServices(), await emojis())
@@ -1547,9 +1567,10 @@ export async function routeInteraction(
 				async () => {
 					const { kind, country, ids, slug } = listShare
 					// The shared /next keeps the presser's own next episodes, read fresh; without them, the shows alone.
-					const [titles, episodes] = await Promise.all([
+					const [titles, episodes, availability] = await Promise.all([
 						deps.sharedTitles(ids),
 						kind === "next" ? sharedEpisodes(user) : new Map<string, NextEpisode>(),
+						kind === "next" ? nextServices(ids, country, []) : null,
 					])
 					if (!titles.length) return textCard("Titles unavailable.")
 					if (kind === "new") {
@@ -1557,15 +1578,25 @@ export async function routeInteraction(
 						if (!brand) return textCard("Service unavailable.")
 						return newCard(country, brand, titles, await emojis(), true)
 					}
-					if (kind === "arrivals")
+					if (kind === "arrivals") {
+						const services =
+							listShare.arrivals?.flatMap((a) => (a.service ? [a.service] : [])) ?? []
+						const names = await within(deps.serviceNames(services), 1000, undefined).catch(
+							() => undefined,
+						)
 						return sharedArrivalsCard(
 							country,
 							titles,
 							new Map(ids.map((id, i) => [id, listShare.arrivals?.[i] ?? {}])),
 							await emojis(),
+							names,
 						)
+					}
 					return nextCard(
-						titles.map((title) => ({ title, episode: episodes.get(title.id) })),
+						titles.map((title) => ({
+							title: { ...title, availability: availability?.get(title.id) },
+							episode: episodes.get(title.id),
+						})),
 						country,
 						true,
 						await emojis(),

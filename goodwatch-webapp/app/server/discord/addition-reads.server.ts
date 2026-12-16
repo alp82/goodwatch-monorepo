@@ -5,6 +5,7 @@ import { type WishlistArrival, safeTags } from "./addition-cards.ts"
 import { TRAIL_TROPES } from "./trope-trail.ts"
 import { tropeIntro } from "../../domain/tropes/intro.ts"
 import {
+	getCardServices,
 	getServiceCards,
 	MAX_KEYS,
 	getDisplayFields,
@@ -52,6 +53,35 @@ export async function sharedTitles(ids: string[]) {
 		const d = fields.get(key)
 		return d ? [display(d)] : []
 	})
+}
+
+/** Subscription logos for Watch next. The public card always requests the whole country. */
+export async function nextServices(
+	ids: string[],
+	country: string,
+	services: number[],
+): Promise<Map<string, NonNullable<GuestTitle["availability"]>>> {
+	const own = new Set(services.flatMap(providerFamily))
+	const lists = await getCardServices(
+		country,
+		ids.map((id) => titleKey("show", Number(id.split(":")[1]))),
+		[...own],
+	)
+	return new Map(
+		ids.flatMap((id, i) => {
+			const list = lists[i]
+			if (!list) return []
+			const offers = list
+				.filter((s) => !own.size || own.has(s.id))
+				.map((s) => ({
+					service_id: s.id,
+					name: s.name,
+					stream_link: "",
+					offer_type: "flatrate",
+				}))
+			return [[id, { offers, state: offers.length ? "watchable" : "no_match" }] as const]
+		}),
+	)
 }
 
 /** Read only display fields and, for the trail, freshly verified labels. */

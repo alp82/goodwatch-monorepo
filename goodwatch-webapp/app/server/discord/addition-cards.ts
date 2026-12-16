@@ -17,9 +17,7 @@ import {
 	backdropHero,
 	posterRow,
 	scoreLine,
-	subscriptionOffer,
 	titleSelect,
-	watchProviders,
 } from "./cards.ts"
 import { detailId, type ListRef } from "./custom-id.ts"
 import { tropeUrlOf } from "../../domain/tropes/catalog.ts"
@@ -142,11 +140,18 @@ export type WishlistArrival = GuestTitle & { at: number; exact: boolean }
 const sinceDay = (at: number) =>
 	new Date(at).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long" })
 /** "Now on <logo> Netflix since 4 December", with the brand alone while its logo isn't uploaded. */
-function arrivedLine(service: number | undefined, at: number | undefined, emojis: EmojiIds) {
+function arrivedLine(
+	service: number | undefined,
+	at: number | undefined,
+	emojis: EmojiIds,
+	name?: string,
+) {
 	const identity = service ? providerIdentity(service, "") : null
 	const emoji = identity?.id !== undefined ? PROVIDER_EMOJI_BY_ID[identity.id] : undefined
 	// A known channel or tier has its brand; otherwise the logo's own brand names the service.
-	const brand = identity?.name || PROVIDER_EMOJIS.find((p) => p.name === emoji)?.brand
+	// Unknown brands come from the service catalog, never from button text in a Share ID.
+	const fallback = name && /^[\p{L}\p{M}\p{N} &+’'!()-]{1,80}$/u.test(name) ? name : undefined
+	const brand = identity?.name || PROVIDER_EMOJIS.find((p) => p.name === emoji)?.brand || fallback
 	if (!brand) return at === undefined ? null : "-# Arrived " + sinceDay(at)
 	return (
 		"-# Now on " +
@@ -155,12 +160,6 @@ function arrivedLine(service: number | undefined, at: number | undefined, emojis
 		(at === undefined ? "" : " since " + sinceDay(at))
 	)
 }
-/** The service a title's first watch button opens: the brand that button names. */
-const buttonService = (t: GuestTitle, label: unknown) =>
-	watchProviders((t.availability?.offers ?? []).filter(subscriptionOffer)).find(
-		(p) => displayText(p.brand).slice(0, 80) === label,
-	)?.id
-
 /**
  * Wishlist titles that arrived on the member's services: each with its poster, score, where and since when it
  * arrived, and its watch button right under it, so a button never reads as the next title's. Three a page.
@@ -178,16 +177,14 @@ export function arrivalsCard(
 			(r) => r.type === 1 && r.components?.[0].type === 2,
 		)?.components?.[0]
 		if (!watch) return []
-		const service = buttonService(t, watch.label)
+		// The arrivals reader supplies just the one verified offer for this stay.
+		const service = t.availability?.offers[0]?.service_id
 		visible.push({ ...t, service, ...(t.exact ? { day: arrivalDay(t.at) } : {}) })
 		return [
 			[
 				posterRow(t, emojis, {
 					services: false,
-					lines: [
-						arrivedLine(service, t.exact ? t.at : undefined, emojis) ??
-							"-# Now on " + String(watch.label),
-					],
+					lines: [arrivedLine(service, t.exact ? t.at : undefined, emojis, String(watch.label))],
 				}),
 				row(watch),
 			],
@@ -217,6 +214,7 @@ export function sharedArrivalsCard(
 	titles: GuestTitle[],
 	arrivals: ReadonlyMap<string, Arrival>,
 	emojis: EmojiIds,
+	names: ReadonlyMap<number, string> = new Map(),
 ) {
 	const shown = titles.slice(0, 3)
 	return message(
@@ -237,6 +235,7 @@ export function sharedArrivalsCard(
 										arrival.service,
 										arrival.day === undefined ? undefined : dayStart(arrival.day),
 										emojis,
+										arrival.service ? names.get(arrival.service) : undefined,
 									),
 								],
 							}),
