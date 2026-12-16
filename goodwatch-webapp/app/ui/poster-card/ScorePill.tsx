@@ -57,9 +57,7 @@ export function PillMarkIcon({ mark, className = "" }: { mark: PillMark; classNa
 const LOOK = {
 	S: {
 		h: "h-5",
-		lh: "leading-5",
 		num: "text-[12px]",
-		you: "text-[9px]",
 		icon: "size-3.5",
 		px: "px-1",
 		markPx: "px-1",
@@ -67,9 +65,7 @@ const LOOK = {
 	},
 	M: {
 		h: "h-6",
-		lh: "leading-6",
 		num: "text-[14px]",
-		you: "text-[10px]",
 		icon: "size-4",
 		px: "px-1",
 		markPx: "px-1",
@@ -77,9 +73,7 @@ const LOOK = {
 	},
 	L: {
 		h: "h-7",
-		lh: "leading-7",
 		num: "text-[16px]",
-		you: "text-[11px]",
 		icon: "size-[18px]",
 		px: "px-2",
 		markPx: "px-1.5",
@@ -87,9 +81,7 @@ const LOOK = {
 	},
 	auto: {
 		h: "poster-score-height",
-		lh: "leading-5 @min-[6.5rem]/card:leading-6",
 		num: "poster-score-number",
-		you: "text-[9px] @min-[6.5rem]/card:text-[10px]",
 		icon: "size-3.5 @min-[6.5rem]/card:size-4",
 		px: "px-1",
 		markPx: "px-1",
@@ -138,11 +130,12 @@ export function ScorePill({
 	)
 	const you = scored && (
 		<span
-			// On one baseline, not centred: centred, the small lowercase "you" sits lower than the digit.
-			className={`inline-flex ${p.h} ${p.lh} items-baseline gap-1 ${p.px} ${p.num} font-black tabular-nums`}
+			// The label and the number centred on one line, each box as tall as its glyphs (leading-none). At three quarters
+			// of the number's size, "you" (x-height and descender) spans about the digit's height at every pill size.
+			className={`inline-flex ${p.h} items-center gap-1 ${p.px} ${p.num} font-black leading-none tabular-nums`}
 			style={{ color: vibe(score) }}
 		>
-			<span className={`${parts.label} ${p.you} font-bold text-gray-300`}>
+			<span className={`${parts.label} text-[0.75em] font-bold leading-none text-gray-300`}>
 				you<span className="sr-only">r score</span>
 			</span>
 			{score}

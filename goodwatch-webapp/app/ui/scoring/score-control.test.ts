@@ -70,6 +70,18 @@ test("Clear adds nothing without a score; with one, the score pill and a hairlin
 	assert.doesNotMatch(rendered.clearOnly, /w-px/)
 })
 
+test("the you chip centres its label on the number, the label three quarters of the number's size", () => {
+	const chip = rendered.clearPill.match(
+		/<span[^>]*class="([^"]*)"[^>]*style="color:[^"]*"><span[^>]*class="([^"]*)"[^>]*>you/,
+	)
+	assert.ok(chip, "the you chip")
+	assert.match(chip[1], /\bitems-center\b/)
+	assert.match(chip[1], /\bleading-none\b/)
+	assert.doesNotMatch(chip[1], /items-baseline/)
+	assert.match(chip[2], /text-\[0\.75em\]/)
+	assert.match(chip[2], /\bleading-none\b/)
+})
+
 test("pending submission disables every score key for keyboard as well as pointer", () => {
 	assert.equal(buttons(rendered.busy).length, 10)
 	assert.match(rendered.busy, /<fieldset disabled=""/)

@@ -1,6 +1,7 @@
 // "I watched it" on the hero: records the watch, removes the title from Want to See, and opens the score prompt. When
 // the prompt closes, a toast names the title that rose into the hero, with Undo. Undo removes the watch, restores
-// Want to See with its original added-at time, and takes back a score given in the prompt.
+// Want to See with its original added-at time, and takes back a score given in the prompt. The prompt's Seen switch,
+// turned off, does the same before any score.
 // Members go through /api/watch-next/watched; a guest's Wishlist lives in the browser, so it changes there.
 import { useQueryClient } from "@tanstack/react-query"
 import { useCallback, useRef, useState } from "react"
@@ -51,8 +52,7 @@ export function useFinish() {
 	const latest = useRef<Finished | null>(null)
 
 	const refreshAll = useCallback(async () => {
-		if (user)
-			await client.invalidateQueries({ queryKey: getQueryKeyUserData(user.id) })
+		if (user) await client.invalidateQueries({ queryKey: getQueryKeyUserData(user.id) })
 		await refresh()
 	}, [client, refresh, user])
 
@@ -60,9 +60,7 @@ export function useFinish() {
 		(title: WatchNextTitle) => {
 			const { media_type: mediaType, tmdb_id: tmdbId } = title
 			const scoreBefore =
-				(userData?.scores[`${mediaType}-${tmdbId}`]?.score as
-					| Score
-					| undefined) ?? null
+				(userData?.scores[`${mediaType}-${tmdbId}`]?.score as Score | undefined) ?? null
 			const finished: Finished = {
 				id: Date.now(),
 				title,
@@ -73,10 +71,7 @@ export function useFinish() {
 			}
 			if (user) {
 				finished.undo = post({ key: title.key })
-					.then(
-						async (response) =>
-							((await response.json()) as { undo: FinishUndo }).undo,
-					)
+					.then(async (response) => ((await response.json()) as { undo: FinishUndo }).undo)
 					.catch(() => null)
 					.finally(() => refreshAll())
 			} else {
@@ -98,21 +93,35 @@ export function useFinish() {
 		if (finished) setToast({ ...finished, scored, id: Date.now() })
 	}, [])
 
+	/** Takes a finish back: the watch, Want to See, and a score given in the prompt. */
+	const takeBack = useCallback(
+		async (finished: Finished) => {
+			const { media_type: mediaType, tmdb_id: tmdbId } = finished.title
+			if (!user) {
+				restoreGuestInteractions(mediaType, tmdbId, finished.guestBefore ?? [])
+				return
+			}
+			const token = await finished.undo
+			if (token) await post({ undo: token }).catch(() => null)
+			if (finished.scored) updateScore({ mediaType, tmdbId, score: finished.scoreBefore })
+			await refreshAll()
+		},
+		[user, updateScore, refreshAll],
+	)
+
+	/** Undo on the toast. */
 	const undo = useCallback(async () => {
 		const finished = toast
 		setToast(null)
-		if (!finished) return
-		const { media_type: mediaType, tmdb_id: tmdbId } = finished.title
-		if (!user) {
-			restoreGuestInteractions(mediaType, tmdbId, finished.guestBefore ?? [])
-			return
-		}
-		const token = await finished.undo
-		if (token) await post({ undo: token }).catch(() => null)
-		if (finished.scored)
-			updateScore({ mediaType, tmdbId, score: finished.scoreBefore })
-		await refreshAll()
-	}, [toast, user, updateScore, refreshAll])
+		if (finished) await takeBack(finished)
+	}, [toast, takeBack])
+
+	/** The prompt's Seen switch turned off: the finish is taken back and the prompt closes, with no toast. */
+	const unwatch = useCallback(async () => {
+		const finished = latest.current
+		setPrompt(null)
+		if (finished) await takeBack({ ...finished, scored: false })
+	}, [takeBack])
 
 	return {
 		finish,
@@ -121,5 +130,6 @@ export function useFinish() {
 		toast,
 		dismissToast: useCallback(() => setToast(null), []),
 		undo,
+		unwatch,
 	}
 }

@@ -9,10 +9,7 @@ import type { TitleCard } from "~/server/title-cards.server"
 import type { WatchNext } from "~/server/watch-next.server"
 import { SignUpPrompt } from "~/ui/sign-up-prompt/SignUpPrompt"
 import { UndoToast } from "~/ui/title-actions/UndoToast"
-import {
-	type HideFeedback,
-	HideFeedbackContext,
-} from "~/ui/title-actions/hide-feedback"
+import { type HideFeedback, HideFeedbackContext } from "~/ui/title-actions/hide-feedback"
 import { DockedStrip } from "./DockedStrip"
 import { FinishPrompt, FinishToast } from "./FinishPrompt"
 import { type MoodControl, refusalText } from "./MoodPicker"
@@ -22,29 +19,19 @@ import { MoviesPageContext, WatchNextHero } from "./WatchNextHero"
 import { pickName } from "./labels"
 import { WRAP } from "./style"
 import { useFinish } from "./useFinish"
-import {
-	useRefreshAfterMarks,
-	useRefreshWatchNext,
-	useWatchNext,
-} from "./useWatchNext"
+import { useRefreshAfterMarks, useRefreshWatchNext, useWatchNext } from "./useWatchNext"
 
 /** What My movies (#385) adds to this page, from the route that owns it (ui/my-movies/). */
 export interface MoviesPageParts {
 	/** The page's head: its name, how many movies, and the ways to the other pages. */
 	head: (data: WatchNext | null) => ReactNode
 	/** "How long?" in the desktop strip. */
-	timeControl: (
-		time: number | null,
-		setTime: (time: number | null) => void,
-	) => ReactNode
+	timeControl: (time: number | null, setTime: (time: number | null) => void) => ReactNode
 	/** "How long?" on phones: what its button in the slab shows, and its drawer. */
 	phoneTime: {
 		label: (time: number | null) => string
 		icon: (time: number | null) => ReactNode
-		drawer: (
-			time: number | null,
-			setTime: (time: number | null) => void,
-		) => ReactNode
+		drawer: (time: number | null, setTime: (time: number | null) => void) => ReactNode
 	}
 }
 
@@ -96,9 +83,7 @@ export function WatchNextPage({
 				setRefused({ name, at: Date.now() })
 				// A trailing space when the text repeats, so screen readers announce it again.
 				setAnnouncement((before) =>
-					before === refusalText(name)
-						? `${refusalText(name)} `
-						: refusalText(name),
+					before === refusalText(name) ? `${refusalText(name)} ` : refusalText(name),
 				)
 				return
 			}
@@ -106,8 +91,7 @@ export function WatchNextPage({
 			setChoice({
 				...result.picks,
 				taste: result.picks.taste.flatMap(
-					(n) =>
-						data.picker.groups.find((g) => g.id === groupChoice(n))?.key ?? [],
+					(n) => data.picker.groups.find((g) => g.id === groupChoice(n))?.key ?? [],
 				),
 			})
 		},
@@ -116,9 +100,7 @@ export function WatchNextPage({
 
 	const want = useCallback(
 		(card: TitleCard) => {
-			const on = Boolean(
-				userData?.wishlist[`${card.media_type}-${card.tmdb_id}`],
-			)
+			const on = Boolean(userData?.wishlist[`${card.media_type}-${card.tmdb_id}`])
 			updateWishlist(
 				{
 					mediaType: card.media_type,
@@ -171,15 +153,10 @@ export function WatchNextPage({
 			/>
 		)
 
-	const guestStage =
-		data?.bestMatch.prompt === "signUpToKeep" ? "keep" : "learn"
+	const guestStage = data?.bestMatch.prompt === "signUpToKeep" ? "keep" : "learn"
 
 	const page = (
-		<div
-			className="overflow-x-clip pb-24"
-			data-watch-next
-			data-my-movies={movies ? "" : undefined}
-		>
+		<div className="overflow-x-clip pb-24" data-watch-next data-my-movies={movies ? "" : undefined}>
 			{movies ? movies.head(data) : <h1 className="sr-only">Watch next</h1>}
 			<output aria-live="polite" className="sr-only">
 				{announcement}
@@ -244,6 +221,7 @@ export function WatchNextPage({
 			<FinishPrompt
 				finished={finishing.prompt}
 				onClose={finishing.closePrompt}
+				onUnwatch={finishing.unwatch}
 			/>
 			<FinishToast
 				toast={finishing.toast}
@@ -262,9 +240,5 @@ export function WatchNextPage({
 			/>
 		</div>
 	)
-	return movies ? (
-		<MoviesPageContext.Provider value>{page}</MoviesPageContext.Provider>
-	) : (
-		page
-	)
+	return movies ? <MoviesPageContext.Provider value>{page}</MoviesPageContext.Provider> : page
 }

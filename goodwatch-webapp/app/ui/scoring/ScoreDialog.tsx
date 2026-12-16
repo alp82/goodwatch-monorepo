@@ -32,7 +32,7 @@ export default function ScoreDialog({
 	title: string
 	/** Its stacking layer: a surface that is itself an overlay (For you) opens it above. */
 	layer?: string
-	/** Beside the title: a movie's Seen switch. */
+	/** In the title's place, at the left of the heading: a movie's Seen switch. */
 	aside?: ReactNode
 	/** In place of the score picker: the next question after a score. */
 	step?: ReactNode
@@ -178,9 +178,12 @@ function Panel({
 					aria-hidden="true"
 				/>
 				<div className="mb-3 flex items-center justify-between gap-3">
-					<h2 className="min-w-0 flex-1 text-base font-bold md:text-xl">{title}</h2>
+					{/* The Seen switch, where there is one, takes the title's place: the opener already names the title. */}
+					<h2 className={aside ? "sr-only" : "min-w-0 flex-1 text-base font-bold md:text-xl"}>
+						{title}
+					</h2>
+					{aside && <div className="flex min-w-0 flex-1 items-center">{aside}</div>}
 					{!step && <ScoreStripClear value={value} onClear={onClear} pill={pill} busy={busy} />}
-					{aside}
 					<button
 						type="button"
 						data-score-dialog-close

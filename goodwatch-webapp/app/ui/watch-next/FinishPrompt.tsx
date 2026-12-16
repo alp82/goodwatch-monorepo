@@ -1,7 +1,8 @@
-// After "I watched it": the score control in a dialog, with Rate later, and the toast that names what rose into the
-// hero, with Undo.
+// After "I watched it": the score control in a dialog, its Seen switch on (off takes the watch back), with Rate later,
+// and the toast that names what rose into the hero, with Undo.
 import { Suspense, lazy, useMemo } from "react"
 import type { WatchNext } from "~/server/watch-next.server"
+import { SeenSwitch } from "~/ui/details/hero/seen-score-faces"
 import { UndoToast } from "~/ui/title-actions/UndoToast"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import type { Finished } from "./useFinish"
@@ -14,9 +15,12 @@ const WatchedLine = lazy(reloadOnStaleChunk(() => import("~/ui/watch-log/Watched
 export function FinishPrompt({
 	finished,
 	onClose,
+	onUnwatch,
 }: {
 	finished: Finished | null
 	onClose: (scored: boolean) => void
+	/** The Seen switch turned off: take the watch back. */
+	onUnwatch: () => void
 }) {
 	const title = finished?.title
 	// One promise per "I watched it", so the line doesn't start over when the dialog renders again.
@@ -36,7 +40,7 @@ export function FinishPrompt({
 				onClose={() => onClose(false)}
 				onRated={() => onClose(true)}
 				pill
-				aside={<span className="text-xs text-green-300">✓ Seen</span>}
+				aside={<SeenSwitch on onPress={onUnwatch} />}
 				footer={
 					<>
 						{title.media_type === "movie" && watchId && (
