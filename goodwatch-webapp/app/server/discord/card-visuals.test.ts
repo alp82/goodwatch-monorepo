@@ -52,6 +52,7 @@ function check(card: Card, options: { posters?: string[]; hero?: string; score?:
 				? (p.items as { media: { url: string } }[]).map((i) => i.media.url)
 				: [],
 	)
+	for (const picture of pictures) assert.equal(new URL(picture).protocol, "https:")
 	for (const poster of options.posters ?? []) assert.ok(pictures.includes(poster), poster)
 	if (options.hero) assert.equal(parts.find((p) => p.type === 12) && pictures[0], options.hero)
 	assert.match(JSON.stringify(card), options.score ?? /<:GoodWatchScore8:8008> \*\*83 · Great\*\*/)

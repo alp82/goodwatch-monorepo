@@ -254,7 +254,7 @@ export function shortOverview(value: string | null | undefined, max = 180) {
 	return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[,.;:\\]+$/, "")}…`
 }
 
-/** The wide backdrop at the top of 1C-style cards, or null without a backdrop. */
+/** The wide backdrop at the top of title cards, or null without a backdrop. */
 export function backdropHero(title: Pick<GuestTitle, "name" | "backdrop_url">): Component | null {
 	return title.backdrop_url
 		? {
@@ -949,7 +949,7 @@ const pageButtons = (page: number, hasNext: boolean, id: (page: number) => strin
 export const listHeading = (heading: string) => `### ${escape(heading).slice(0, 200)}`
 
 /**
- * 4D list card for /discover, /search, /similar, and /person lists: up to ten posters as one media gallery, the ranked
+ * List card for /discover, /search, /similar and /new: up to ten posters as one media gallery, the ranked
  * list below, then the title menu and paging. Lists without posters skip the gallery.
  */
 export function titleListCard(
@@ -1293,7 +1293,7 @@ export function hotCard(
 	)
 }
 
-/** 8B link prompt: three concrete benefits and the Link GoodWatch button. `reason` names the command that needs it. */
+/** Link prompt: three concrete benefits and the Link GoodWatch button. `reason` names the command that needs it. */
 export function linkPromptCard(url: string, reason?: string) {
 	return message([
 		container(
@@ -1311,7 +1311,7 @@ export function linkPromptCard(url: string, reason?: string) {
 	])
 }
 
-/** 9B slow down: a quiet grey card with the limit and a countdown in each viewer's own time. */
+/** Slow down: a quiet grey card with the limit and a countdown in each viewer's own time. */
 export function slowDownCard(retryAfterSeconds: number, now = Date.now()) {
 	const at = Math.ceil(now / 1000) + Math.max(1, Math.ceil(retryAfterSeconds))
 	return message([

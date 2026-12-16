@@ -21,7 +21,7 @@ import {
 	AMBER,
 } from "./cards.ts"
 
-/** 3C: wide backdrop, with a small invitation to link beneath a guest's pick. */
+/** Wide backdrop, with a small invitation to link beneath a guest's pick. */
 export function watchCard(
 	title: GuestTitle,
 	country: string,

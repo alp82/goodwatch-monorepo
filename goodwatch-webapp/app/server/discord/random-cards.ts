@@ -239,7 +239,7 @@ function drawRows(
 }
 
 export type TitleSource = "similar" | "taste" | "popular"
-/** A: a title you could like. Members see why it was drawn; nobody sees who loved it. */
+/** A title you could like. Members see why it was drawn; nobody sees who loved it. */
 export function randomTitleCard(
 	title: GuestTitle,
 	source: TitleSource,
@@ -267,7 +267,7 @@ export function randomTitleCard(
 	)
 }
 
-/** B: the trope's first intro paragraph, then a few titles that define it as posters with their scores. */
+/** The trope's first intro paragraph, then a few titles that define it as posters with their scores. */
 export function randomTropeCard(
 	trope: Trope,
 	paragraph: string,
@@ -308,7 +308,7 @@ export function randomTropeCard(
 	)
 }
 
-/** C: a well-scored title few people have rated, on the chosen services. */
+/** A well-scored title few people have rated, on the chosen services. */
 export function randomGemCard(
 	title: GuestTitle,
 	options: {
@@ -336,7 +336,7 @@ export function randomGemCard(
 	)
 }
 
-/** E: Random next spins the member's own Wishlist among titles on their services. */
+/** Random next spins the member's own Wishlist among titles on their services. */
 export function randomNextCard(
 	title: GuestTitle,
 	options: { country: string; only: boolean; emojis: EmojiIds },
@@ -350,7 +350,7 @@ export function randomNextCard(
 	)
 }
 
-/** F: one textless frame. The title only appears after Reveal, and never in the picture's description. */
+/** One textless frame. The title only appears after Reveal, and never in the picture's description. */
 export function frameCard(
 	title: GuestTitle,
 	image: string,
