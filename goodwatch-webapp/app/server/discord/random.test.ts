@@ -65,7 +65,7 @@ function request(over: Partial<RandomRequest>): RandomRequest {
 	}
 }
 
-test("One /random command with four subcommands (frame waits for real stills) joins the registry for both installs and all contexts", () => {
+test("One /random command with the five subcommands joins the registry for both installs and all contexts", () => {
 	assert.equal(commands.length, 20)
 	const random = commands.find((c) => c.name === "random")!
 	assert.deepEqual(random.integration_types, [0, 1])
@@ -73,7 +73,7 @@ test("One /random command with four subcommands (frame waits for real stills) jo
 	const subs = random.options as { name: string; type: number; options?: unknown[] }[]
 	assert.deepEqual(
 		subs.map((s) => s.name),
-		["title", "trope", "gem", "next"],
+		["title", "trope", "gem", "next", "frame"],
 	)
 	assert.ok(subs.every((s) => s.type === 1))
 	assert.deepEqual(subs.find((s) => s.name === "gem")!.options, [
@@ -757,33 +757,63 @@ test("/random trope headings use the intro's curly apostrophe", async () => {
 	assert.equal(heading.split("\n")[0], "## " + gun.label.replace(/'/g, "’"))
 })
 
-test("Frame is not offered yet: its command and its buttons answer with the /random menu and read nothing", async () => {
+test("/random frame and its Reveal answer from the command and the buttons, drawing a checked still", async () => {
 	const { randomInteraction } = await import("./random.server.ts")
-	const reads: string[] = []
 	const ctx = {
 		user: "user",
 		memberId: null,
 		viewer: { country: "US" },
 		linkedUser: async () => null,
-		memberRead: async () => {
-			reads.push("member")
-			return {}
-		},
-		read: (async () => {
-			reads.push("guest")
-			return {}
-		}) as never,
+		memberRead: async () => ({}),
+		read: (async (_place: unknown, _origin: string, name: string, args: Record<string, unknown>) =>
+			name === "discover_titles"
+				? { items: [{ id: "movie:603" }] }
+				: { title: film(String(args.title_id), "The Matrix", { year: 1999 }) }) as never,
 		emojis: {},
 		linkUrl: "https://goodwatch.app/discord/link",
-		reads: { frames: async () => (reads.push("frames"), []) },
+		reads: { frames: async () => ["/icmmSD4vTTDKOq2vvdulafOGw93.jpg"] },
+		random: first,
 	}
 	for (const interaction of [
 		{ type: 2, data: { options: [{ name: "frame", options: [] }] } },
-		{ type: 3, data: { custom_id: randomId("frame", "movie:603") } },
-		{ type: 3, data: { custom_id: revealId("movie:603", "/icmmSD4vTTDKOq2vvdulafOGw93.jpg") } },
+		{ type: 3, data: { custom_id: randomId("frame", "movie:604") } },
 	]) {
 		const drawn = await randomInteraction(interaction, ctx)
-		assert.match(JSON.stringify(drawn.card), /Choose a draw from \/random/)
+		assert.equal(drawn.opened, "random frame")
+		assert.match(JSON.stringify(drawn.card), /Mystery movie frame/)
+		assert.doesNotMatch(JSON.stringify(drawn.card), /Matrix|603/)
 	}
-	assert.deepEqual(reads, [])
+	const revealed = await randomInteraction(
+		{ type: 3, data: { custom_id: revealId("movie:603", "/icmmSD4vTTDKOq2vvdulafOGw93.jpg") } },
+		ctx,
+	)
+	assert.equal(revealed.opened, "random frame reveal")
+	assert.match(JSON.stringify(revealed.card), /The Matrix \(1999\)/)
+})
+
+test("/random frame only draws popular movies that have checked stills, however many come first without", async () => {
+	const pool = Array.from({ length: 12 }, (_, i) => ({ id: "movie:" + (i + 1) }))
+	const asked: string[] = []
+	const card = await randomCard(
+		request({
+			kind: "frame",
+			guest: async () => ({ items: pool }),
+			reads: {
+				frames: async (id) => (
+					asked.push(id),
+					id === "movie:12" ? ["/lastmoviestill1234.jpg"] : []
+				),
+			},
+		}),
+	)
+	assert.match(JSON.stringify(card), /lastmoviestill1234/)
+	assert.equal(asked.length, 12)
+	const none = await randomCard(
+		request({
+			kind: "frame",
+			guest: async () => ({ items: pool }),
+			reads: { frames: async () => [] },
+		}),
+	)
+	assert.match(JSON.stringify(none), /No frames to guess right now/)
 })

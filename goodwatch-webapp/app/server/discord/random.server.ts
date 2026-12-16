@@ -7,7 +7,6 @@ import {
 	RANDOM_TROPES,
 	frameCard,
 	parseRandomId,
-	type RandomPress,
 	pickOne,
 	randomGemCard,
 	randomNextCard,
@@ -40,7 +39,7 @@ export interface RandomReads {
 	tropeIntros(): Promise<ReadonlyMap<string, string>>
 	/** Up to three well-known titles where the trope matters most. */
 	definingTitles(trope: Trope): Promise<GuestTitle[]>
-	/** A movie's textless backdrops, most liked first, as TMDB file paths. */
+	/** A movie's backdrops checked offline to be real frames from the film, as TMDB file paths. */
 	frames(titleId: string): Promise<string[]>
 	/** How many ratings a title's GoodWatch score is built on. */
 	votes(titleId: string): Promise<number | null>
@@ -345,9 +344,12 @@ export async function randomCard(req: RandomRequest) {
 					limit: 100,
 				}),
 			)
-			const drawn = await drawUntil(pool, req.last, random, async (id) => {
-				const frames = await reads.frames(id)
-				const image = frames[Math.min(frames.length - 1, Math.floor(random() * frames.length))]
+			// Only movies with checked stills take part, so a run of uncovered popular movies can't use up the tries.
+			const frames = await Promise.all(pool.map((id) => reads.frames(id)))
+			const covered = pool.filter((_, i) => frames[i].length)
+			const drawn = await drawUntil(covered, req.last, random, async (id) => {
+				const stills = frames[pool.indexOf(id)]
+				const image = stills[Math.min(stills.length - 1, Math.floor(random() * stills.length))]
 				return image ? { image } : null
 			})
 			if (!drawn)
@@ -537,14 +539,8 @@ export const randomReads: RandomReads = {
 		})()),
 	definingTitles,
 	frames: async (titleId) => {
-		const { query } = await import("../../utils/crate")
-		const [kind, id] = titleId.split(":")
-		const rows = await query<{ url_path: string }>(
-			"SELECT url_path FROM media_image WHERE media_type = ? AND media_tmdb_id = ? AND image_type = 'backdrops' AND language_code = '' AND width >= 1280 ORDER BY tmdb_vote_count DESC LIMIT 6",
-			[kind, Number(id)],
-			{ timeoutMs: 2000 },
-		)
-		return rows.map((r) => r.url_path).filter((p) => /^\/[A-Za-z0-9]{8,48}\.(?:jpg|png)$/.test(p))
+		const { frameStills } = await import("./frame-stills.server.ts")
+		return [...((await frameStills()).get(titleId) ?? [])]
 	},
 	votes: async (titleId) => {
 		const [{ getTitleSnapshot }, { titleKey }] = await Promise.all([
@@ -560,9 +556,6 @@ export const randomReads: RandomReads = {
 }
 
 // ---------- interactions ----------
-
-/** The draws members can use now. */
-const RELEASED_KINDS: readonly RandomPress["kind"][] = ["title", "trope", "gem", "next"]
 
 type Viewer = { country: string; services?: number[] }
 export interface RandomContext {
@@ -612,9 +605,7 @@ export async function randomInteraction(interaction: Pressed, ctx: RandomContext
 			}
 		}
 	}
-	// Frame and its Reveal are built but not offered until they use real stills (owner Q247); add them here then.
-	if (!press || !RELEASED_KINDS.includes(press.kind))
-		return { card: textCard("Choose a draw from /random."), memberId: ctx.memberId }
+	if (!press) return { card: textCard("Choose a draw from /random."), memberId: ctx.memberId }
 	if (press.kind === "reveal" && (!press.last || !press.image))
 		return { card: textCard("This frame expired. Try /random frame."), memberId: ctx.memberId }
 	// A slow link lookup or missing saved country must never turn a member into a guest or inherit guild services.
