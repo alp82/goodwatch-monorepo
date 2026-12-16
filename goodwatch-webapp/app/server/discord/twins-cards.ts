@@ -1,5 +1,5 @@
 // /twins: a random Taste twin and one of their 9–10 favorites the member hasn't scored, private until explicitly shared.
-// Spec: docs/implementation/discord-bot/README.md (K · /twins, layout B "Twin first"). Pure.
+// Spec: docs/implementation/discord-bot/README.md (K · /twins). Pure.
 import type { TasteTwins } from "../community/similar-taste.server.ts"
 import {
 	AMBER,

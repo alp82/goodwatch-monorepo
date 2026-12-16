@@ -214,6 +214,10 @@ test("/twins shares only the named public score, and refuses stale or hidden pic
 		shareAudience: async () => ({ ...audience, user: "owner", handle: "owner" }),
 		tasteTwins: async () => ({ starter: false, twins: [twin("anna", [1])] }),
 		twinAudience: async () => audience,
+		mutualTens: async (sender, other, titles) => {
+			assert.deepEqual([sender, other], ["owner", "twin"])
+			return titles.slice(1)
+		},
 		followup: async (_a, _t, body) => posts.push(body),
 	}
 	const result = await run({ custom_id }, deps, EPHEMERAL)
@@ -224,7 +228,8 @@ test("/twins shares only the named public score, and refuses stale or hidden pic
 	// then the twin's pick with its poster and score.
 	const post = JSON.stringify(posts)
 	assert.match(post, /@owner and @anna are Taste twins\\n-# 270 ratings in common/)
-	assert.match(post, /They both loved.*Both Loved \(2008\)/)
+	assert.match(post, /They both loved.*Both Loved 1 \(2008\)/)
+	assert.doesNotMatch(post, /Both Loved \(2008\)|w342\/l0\.jpg/)
 	const strip = all((posts[0] as { components: Component[] }).components).find((c) => c.type === 12)
 	assert.equal((strip?.items as unknown[] | undefined)?.length, 4)
 	assert.match(post, /### Film 1 \(2001\)\\n\*\*80 · Great\*\*\\n@anna gave it \*\*9\/10\*\*/)
@@ -249,7 +254,15 @@ test("/twins shares only the named public score, and refuses stale or hidden pic
 		{ ...audience, user: "owner", handle: null },
 	]) {
 		const before: number = posts.length
-		await run({ custom_id }, { ...deps, shareAudience: async () => sender }, EPHEMERAL)
+		await run(
+			{ custom_id },
+			{
+				...deps,
+				shareAudience: async () => sender,
+				mutualTens: async () => assert.fail("hidden Taste"),
+			},
+			EPHEMERAL,
+		)
 		assert.equal(posts.length, before + 1)
 		const alone = JSON.stringify(posts.at(-1))
 		assert.match(alone, /@anna gave this 9\/10/)
@@ -260,6 +273,11 @@ test("/twins shares only the named public score, and refuses stale or hidden pic
 	}
 	posts.length = 1
 	for (const change of [
+		{
+			mutualTens: async () => {
+				throw new Error("unavailable")
+			},
+		},
 		{
 			twinAudience: async () => ({ ...audience, visibility: setOptOut(DEFAULT_VISIBILITY, true) }),
 		},

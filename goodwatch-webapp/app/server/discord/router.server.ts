@@ -1,4 +1,4 @@
-import { twinAudience, canShareTwin, publicSharer } from "./twins-share.server.ts"
+import { twinAudience, canShareTwin, publicSharer, mutualTens } from "./twins-share.server.ts"
 import { parseFrameAction, frameCard, parseTropeShare } from "./random-cards.ts"
 import { parseListShare } from "./share-ids.ts"
 import { detailId, parseDetail } from "./custom-id.ts"
@@ -184,6 +184,7 @@ export interface Dependencies extends PlaceDependencies {
 	tropeIntros?: typeof AdditionReads.tropeIntros
 	shareAudience?: typeof shareAudience
 	twinAudience?: typeof twinAudience
+	mutualTens?: typeof mutualTens
 	tasteTwins?: (userId: string) => Promise<TasteTwins>
 	inviteData?: (discordUser: string, guild?: string) => Promise<InviteData | null>
 	recapData?: (
@@ -209,7 +210,7 @@ export interface Dependencies extends PlaceDependencies {
 	/** The member's profile handle (null without one) and who sees which part, for /profile. */
 	memberProfile?: (userId: string) => Promise<MemberProfile>
 	together?: Partial<TogetherDependencies>
-	linkedUser: (discordId: string) => Promise<string | null>
+	linkedUser: (discordId: string, options?: { fresh?: boolean }) => Promise<string | null>
 	unlink: (target: { byDiscordUserId: string }) => Promise<void>
 	memberRead: (
 		userId: string,
@@ -255,6 +256,7 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 	tropeIntros: async (ids) => (await import("./addition-reads.server.ts")).tropeIntros(ids),
 	shareAudience,
 	twinAudience,
+	mutualTens,
 	tasteTwins: async (id) => (await import("../community/similar-taste.server.ts")).tasteTwins(id),
 	inviteData: async (...args) => (await import("./invite.server.ts")).inviteData(...args),
 	recapData: async (...args) => (await import("./recap.server.ts")).recapData(...args),
@@ -302,7 +304,7 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 		}
 	},
 	together: {},
-	linkedUser: async (id) => (await import("./link.server.ts")).getLinkedUserId(id),
+	linkedUser: async (...args) => (await import("./link.server.ts")).getLinkedUserId(...args),
 	unlink: async (target) => (await import("./link.server.ts")).unlink(target),
 	memberRead: async (userId, name, args) => {
 		const data = await (
@@ -833,20 +835,31 @@ export async function routeInteraction(
 			...(mine?.title ? { member: (mine.member ?? {}) as MemberMarks } : {}),
 		})
 	}
-	/** The presser's next episode per show, for the channel copy of /next. Empty when unlinked or slow. */
-	const sharedEpisodes = async () => {
-		const discordId = interaction.member?.user?.id ?? interaction.user?.id
+	const nextEpisodes = async (id: string) => {
+		const result = await deps.memberRead(id, "get_my_shows", { limit: 8 })
+		const rows = (result.items ?? []) as (GuestTitle & {
+			group?: string
+			next_episode?: NextEpisode | null
+		})[]
+		return rows
+			.flatMap((row) =>
+				(row.group === "continue" || row.group === "pick_up") && row.next_episode
+					? [{ title: row, episode: row.next_episode }]
+					: [],
+			)
+			.slice(0, 8)
+	}
+	/** Only current Watch next rows from the account still linked at press time. */
+	const sharedEpisodes = async (user: string) => {
 		const rows = await within(
 			(async () => {
-				const id = discordId ? await deps.linkedUser(discordId) : null
-				if (!id) return []
-				const result = await deps.memberRead(id, "get_my_shows", { limit: 8 })
-				return (result.items ?? []) as { id: string; next_episode?: NextEpisode | null }[]
+				const id = await deps.linkedUser(user, { fresh: true })
+				return id ? nextEpisodes(id) : []
 			})(),
 			1500,
 			[],
 		).catch(() => [])
-		return new Map(rows.flatMap((r) => (r.next_episode ? [[r.id, r.next_episode] as const] : [])))
+		return new Map(rows.map(({ title, episode }) => [title.id, episode]))
 	}
 	const next = async () => {
 		if (!memberId)
@@ -854,20 +867,11 @@ export async function routeInteraction(
 				new URL("/discord/link", appOrigin()).href,
 				"Link your account to see your next episodes with /next.",
 			)
-		const result = await deps.memberRead(memberId, "get_my_shows", {
-			limit: 8,
-		})
-		const rows = (result.items ?? []) as (GuestTitle & {
-			group?: string
-			next_episode?: NextEpisode | null
-		})[]
-		const episodes = rows
-			.filter((row) => ["continue", "pick_up"].includes(row.group ?? "") && row.next_episode)
-			.slice(0, 8)
-		const titles = await withDisplays(episodes as GuestTitle[])
+		const episodes = await nextEpisodes(memberId)
+		const titles = await withDisplays(episodes.map((row) => row.title))
 		const cards = episodes.map((row, i) => ({
 			title: titles[i],
-			episode: row.next_episode!,
+			episode: row.episode,
 		}))
 		return nextCard(cards, country, allServices(), await emojis())
 	}
@@ -1545,7 +1549,7 @@ export async function routeInteraction(
 					// The shared /next keeps the presser's own next episodes, read fresh; without them, the shows alone.
 					const [titles, episodes] = await Promise.all([
 						deps.sharedTitles(ids),
-						kind === "next" ? sharedEpisodes() : new Map<string, NextEpisode>(),
+						kind === "next" ? sharedEpisodes(user) : new Map<string, NextEpisode>(),
 					])
 					if (!titles.length) return textCard("Titles unavailable.")
 					if (kind === "new") {
@@ -1588,7 +1592,12 @@ export async function routeInteraction(
 							const draw = sameDraw(data.twins, twinsPress)
 							if (!draw) return null
 							const audience = await deps.twinAudience(twinsPress, interaction.guild_id)
-							return canShareTwin(audience, draw) ? { draw, sharer: publicSharer(sender) } : null
+							if (!audience || !canShareTwin(audience, draw)) return null
+							const sharer = publicSharer(sender)
+							const both = sharer
+								? await deps.mutualTens(sender.user, audience.user, draw.twin.both)
+								: []
+							return { draw: { title: draw.title, twin: { ...draw.twin, both } }, sharer }
 						})(),
 						9000,
 						null,

@@ -54,11 +54,7 @@ export function createLinkStore(deps: Store) {
 	return {
 		// Keep the primary key in this predicate: bot reads must not depend on index refreshes.
 		getLinkedUserId: (id: string) =>
-			guard(
-				async () =>
-					(await rows("discord_user_id = ?", [id]))[0]?.user_id ?? null,
-				null,
-			),
+			guard(async () => (await rows("discord_user_id = ?", [id]))[0]?.user_id ?? null, null),
 		getUserLink: (id: string) =>
 			guard(async () => (await rows("user_id = ?", [id]))[0] ?? null, null),
 		available: () =>
@@ -70,13 +66,8 @@ export function createLinkStore(deps: Store) {
 			guard(() =>
 				deps.exclusive(async () => {
 					await refresh()
-					const previous = await rows("(user_id = ? OR discord_user_id = ?)", [
-						userId,
-						discordId,
-					])
-					const affected = [
-						...new Set([discordId, ...previous.map((r) => r.discord_user_id)]),
-					]
+					const previous = await rows("(user_id = ? OR discord_user_id = ?)", [userId, discordId])
+					const affected = [...new Set([discordId, ...previous.map((r) => r.discord_user_id)])]
 					try {
 						await deps.execute(
 							`UPDATE ${TABLE} SET deleted_at = ? WHERE (user_id = ? OR discord_user_id = ?) AND deleted_at IS NULL`,
@@ -100,12 +91,8 @@ export function createLinkStore(deps: Store) {
 				() =>
 					deps.exclusive(async () => {
 						await refresh()
-						const field =
-							"byDiscordUserId" in target ? "discord_user_id" : "user_id"
-						const id =
-							"byDiscordUserId" in target
-								? target.byDiscordUserId
-								: target.byUserId
+						const field = "byDiscordUserId" in target ? "discord_user_id" : "user_id"
+						const id = "byDiscordUserId" in target ? target.byDiscordUserId : target.byUserId
 						const previous = await rows(`${field} = ?`, [id])
 						try {
 							await deps.execute(
@@ -116,9 +103,7 @@ export function createLinkStore(deps: Store) {
 							try {
 								await refresh()
 							} finally {
-								await Promise.all(
-									previous.map((r) => deps.invalidate(r.discord_user_id)),
-								)
+								await Promise.all(previous.map((r) => deps.invalidate(r.discord_user_id)))
 							}
 						}
 					}),
@@ -146,14 +131,12 @@ async function runtime() {
 			)
 				throw new Error("Could not refresh the Discord link. Please try again.")
 		},
-		warn: () =>
-			console.warn("Discord linking: user_discord_link is not installed yet"),
+		warn: () => console.warn("Discord linking: user_discord_link is not installed yet"),
 		exclusive: async (work) => {
 			const redis = cache.getRedisCluster()
 			const key = "discord:link:writer:v1"
 			const token = randomUUID()
-			if (!redis)
-				throw new Error("Linking is temporarily unavailable. Please try again.")
+			if (!redis) throw new Error("Linking is temporarily unavailable. Please try again.")
 			if ((await redis.set(key, token, "PX", 120_000, "NX")) !== "OK")
 				throw new Error("Linking is busy. Please try again.")
 			try {
@@ -172,8 +155,10 @@ async function runtime() {
 }
 export async function getLinkedUserId(
 	discordUserId: string,
+	options: { fresh?: boolean } = {},
 ): Promise<string | null> {
 	const { store, cache } = await runtime()
+	if (options.fresh) return store.getLinkedUserId(discordUserId)
 	const result = await cache.cached({
 		...CACHE,
 		params: { discordUserId },
@@ -189,11 +174,7 @@ export async function getUserLink(userId: string) {
 export async function linkingAvailable() {
 	return (await runtime()).store.available()
 }
-export async function linkAccounts(
-	discordUserId: string,
-	userId: string,
-	username: string,
-) {
+export async function linkAccounts(discordUserId: string, userId: string, username: string) {
 	return (await runtime()).store.linkAccounts(discordUserId, userId, username)
 }
 export async function unlink(target: UnlinkTarget) {

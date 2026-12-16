@@ -217,12 +217,16 @@ test("Shared /arrivals and /next show posters, scores, where it arrived, and the
 	)
 	const shared = await press(next, {
 		sharedTitles: titles,
-		linkedUser: async () => "member",
+		linkedUser: async (user, options) => (user === "other" && options?.fresh ? "member" : null),
 		memberRead: async (_id, name) =>
 			name === "get_my_shows"
 				? {
 						items: [
-							{ id: shown.id, next_episode: { season: 1, number: 4, name: "Secret episode" } },
+							{
+								id: shown.id,
+								group: "continue",
+								next_episode: { season: 1, number: 4, name: "Secret episode" },
+							},
 						],
 					}
 				: {},
@@ -232,6 +236,17 @@ test("Shared /arrivals and /next show posters, scores, where it arrived, and the
 	assert.match(json, /\*\*83 · Great\*\*/)
 	assert.match(json, /S1 E4 · Secret episode/)
 	assert.doesNotMatch(json, /Share to channel|Where to watch on your/)
+	// A show moved off Watch next since the preview must lose its episode on share.
+	const paused = await press(next, {
+		sharedTitles: titles,
+		linkedUser: async () => "member",
+		memberRead: async () => ({
+			items: [
+				{ id: shown.id, group: "on_hold", next_episode: { season: 1, number: 4, name: "Paused" } },
+			],
+		}),
+	})
+	assert.doesNotMatch(JSON.stringify(paused.result), /S1 E4|Paused/)
 	// Unlinked or slow: the shows alone, still with poster and score.
 	const plain = JSON.stringify((await press(next, { sharedTitles: titles })).result)
 	assert.match(plain, /\*\*83 · Great\*\*/)

@@ -4,6 +4,21 @@ import type { Draw, Shown } from "./twins-cards.ts"
 
 type TwinAudience = ShareAudience & { score: number }
 
+/** Ranking candidates include mutual 8s and 9s and can be stale. Only publish current mutual 10s. */
+export async function mutualTens(sender: string, twin: string, titles: Draw["twin"]["both"]) {
+	if (!titles.length || sender === twin) return []
+	const { query } = await import("../../utils/crate")
+	const ids = titles.map((t) => Number(t.id.split(":")[1]))
+	const rows = await query<{ media_type: string; tmdb_id: number }>(
+		`SELECT media_type,tmdb_id FROM doc.user_score
+		 WHERE user_id IN (?,?) AND tmdb_id IN (${ids.map(() => "?").join(",")}) AND score=10
+		 GROUP BY media_type,tmdb_id HAVING COUNT(DISTINCT user_id)=2`,
+		[sender, twin, ...ids],
+	)
+	const current = new Set(rows.map((row) => row.media_type + ":" + row.tmdb_id))
+	return titles.filter((title) => current.has(title.id))
+}
+
 /** Verify the current score too, since the ranking can contain a cached favorite. */
 export async function twinAudience(shown: Shown, guild?: string): Promise<TwinAudience | null> {
 	const { query } = await import("../../utils/crate")
