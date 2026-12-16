@@ -218,7 +218,7 @@ export function defineCommands() {
 				["trope", "A trope and the titles that define it"],
 				["gem", "A hidden gem on a streaming service"],
 				["next", "Spin your Wishlist for what to watch next"],
-				["frame", "Name the movie from a single frame"],
+				// ["frame", "Name the movie from a single frame"] returns with real stills (owner Q247).
 			].map(([name, description]) => ({
 				name,
 				description,

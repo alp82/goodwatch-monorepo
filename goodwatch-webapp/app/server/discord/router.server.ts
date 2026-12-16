@@ -1558,14 +1558,7 @@ export async function routeInteraction(
 				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
 				finish,
 				interaction.type === 3 && (interaction.message?.flags ?? 0) & EPHEMERAL
-					? {
-							type: 7,
-							loading: loading(
-								customId.startsWith("gw1:random:reveal:")
-									? "Revealing title…"
-									: loadingLine("another draw"),
-							),
-						}
+					? { type: 7, loading: loading(loadingLine("another draw")) }
 					: { type: 5, ephemeral: true },
 			)
 		}

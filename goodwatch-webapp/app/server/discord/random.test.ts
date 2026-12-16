@@ -65,7 +65,7 @@ function request(over: Partial<RandomRequest>): RandomRequest {
 	}
 }
 
-test("One /random command with the five subcommands joins the registry for both installs and all contexts", () => {
+test("One /random command with four subcommands (frame waits for real stills) joins the registry for both installs and all contexts", () => {
 	assert.equal(commands.length, 18)
 	const random = commands.find((c) => c.name === "random")!
 	assert.deepEqual(random.integration_types, [0, 1])
@@ -73,7 +73,7 @@ test("One /random command with the five subcommands joins the registry for both 
 	const subs = random.options as { name: string; type: number; options?: unknown[] }[]
 	assert.deepEqual(
 		subs.map((s) => s.name),
-		["title", "trope", "gem", "next", "frame"],
+		["title", "trope", "gem", "next"],
 	)
 	assert.ok(subs.every((s) => s.type === 1))
 	assert.deepEqual(subs.find((s) => s.name === "gem")!.options, [
@@ -755,4 +755,35 @@ test("/random trope headings use the intro's curly apostrophe", async () => {
 	)
 	const heading = String(all(card.components).find((c) => c.type === 10)!.content)
 	assert.equal(heading.split("\n")[0], "## " + gun.label.replace(/'/g, "’"))
+})
+
+test("Frame is not offered yet: its command and its buttons answer with the /random menu and read nothing", async () => {
+	const { randomInteraction } = await import("./random.server.ts")
+	const reads: string[] = []
+	const ctx = {
+		user: "user",
+		memberId: null,
+		viewer: { country: "US" },
+		linkedUser: async () => null,
+		memberRead: async () => {
+			reads.push("member")
+			return {}
+		},
+		read: (async () => {
+			reads.push("guest")
+			return {}
+		}) as never,
+		emojis: {},
+		linkUrl: "https://goodwatch.app/discord/link",
+		reads: { frames: async () => (reads.push("frames"), []) },
+	}
+	for (const interaction of [
+		{ type: 2, data: { options: [{ name: "frame", options: [] }] } },
+		{ type: 3, data: { custom_id: randomId("frame", "movie:603") } },
+		{ type: 3, data: { custom_id: revealId("movie:603", "/icmmSD4vTTDKOq2vvdulafOGw93.jpg") } },
+	]) {
+		const drawn = await randomInteraction(interaction, ctx)
+		assert.match(JSON.stringify(drawn.card), /Choose a draw from \/random/)
+	}
+	assert.deepEqual(reads, [])
 })

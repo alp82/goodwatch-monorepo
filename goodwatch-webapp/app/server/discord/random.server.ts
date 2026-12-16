@@ -7,6 +7,7 @@ import {
 	RANDOM_TROPES,
 	frameCard,
 	parseRandomId,
+	type RandomPress,
 	pickOne,
 	randomGemCard,
 	randomNextCard,
@@ -560,6 +561,9 @@ export const randomReads: RandomReads = {
 
 // ---------- interactions ----------
 
+/** The draws members can use now. */
+const RELEASED_KINDS: readonly RandomPress["kind"][] = ["title", "trope", "gem", "next"]
+
 type Viewer = { country: string; services?: number[] }
 export interface RandomContext {
 	user: string
@@ -608,7 +612,9 @@ export async function randomInteraction(interaction: Pressed, ctx: RandomContext
 			}
 		}
 	}
-	if (!press) return { card: textCard("Choose a draw from /random."), memberId: ctx.memberId }
+	// Frame and its Reveal are built but not offered until they use real stills (owner Q247); add them here then.
+	if (!press || !RELEASED_KINDS.includes(press.kind))
+		return { card: textCard("Choose a draw from /random."), memberId: ctx.memberId }
 	if (press.kind === "reveal" && (!press.last || !press.image))
 		return { card: textCard("This frame expired. Try /random frame."), memberId: ctx.memberId }
 	// A slow link lookup or missing saved country must never turn a member into a guest or inherit guild services.
