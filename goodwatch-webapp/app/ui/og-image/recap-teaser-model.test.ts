@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { DEFAULT_VISIBILITY, setOptOut } from "../../domain/profile.ts"
-import { RECAP_VERSION, type RecapData } from "../../server/recap/model.ts"
+import { RECAP_VERSION, type RecapData, recapFor } from "../../server/recap/model.ts"
 import { buildRecapTeaserContent } from "./recap-teaser-model.ts"
 
 const sampleRecap = (over: Partial<RecapData> = {}): RecapData => ({
@@ -60,13 +60,20 @@ const sampleRecap = (over: Partial<RecapData> = {}): RecapData => ({
 	...over,
 })
 
+/** The story cards a signed-out visitor sees, as the OG route passes them. */
+const guestCards = (data: RecapData, visibility = DEFAULT_VISIBILITY) =>
+	recapFor(data, { viewer: "guest", visibility, twinVisible: false })?.cards ?? []
+const build = (data: RecapData, visibility = DEFAULT_VISIBILITY) =>
+	buildRecapTeaserContent("ana", data, visibility, guestCards(data, visibility))
+
 test("builds Year-in-Numbers teaser rows from real saved recap stats without revealing the #1 title", () => {
-	const content = buildRecapTeaserContent("alperortac", sampleRecap(), DEFAULT_VISIBILITY, 24)
+	const data = sampleRecap()
+	const content = buildRecapTeaserContent("alperortac", data, DEFAULT_VISIBILITY, guestCards(data))
 	assert.ok(content)
 	assert.equal(content.kind, "recap-teaser")
 	assert.equal(content.handle, "alperortac")
 	assert.equal(content.year, 2026)
-	assert.equal(content.cardCount, 24)
+	assert.equal(content.cardCount, guestCards(data).length)
 	assert.deepEqual(content.lines, [
 		{ n: "34", words: "titles scored" },
 		{ n: "16", words: "countries" },
@@ -76,40 +83,38 @@ test("builds Year-in-Numbers teaser rows from real saved recap stats without rev
 })
 
 test("returns null when profile is opted out or recap has no scored titles", () => {
-	assert.equal(
-		buildRecapTeaserContent("ana", sampleRecap(), setOptOut(DEFAULT_VISIBILITY, true), 24),
-		null,
-	)
-	assert.equal(
-		buildRecapTeaserContent("ana", sampleRecap({ scored: 0 }), DEFAULT_VISIBILITY, 0),
-		null,
-	)
+	assert.equal(build(sampleRecap(), setOptOut(DEFAULT_VISIBILITY, true)), null)
+	assert.equal(build(sampleRecap({ scored: 0 })), null)
 })
 
-test("falls back cleanly on sparse recaps and respects hidden hours visibility", () => {
-	const sparse = sampleRecap({
+test("a full recap without a passport falls back to hours, then decades, as the story shows them", () => {
+	const noPassport = sampleRecap({ passport: null, minutes: 900 })
+	assert.deepEqual(build(noPassport)?.lines, [
+		{ n: "34", words: "titles scored" },
+		{ n: "15", words: "hours watched" },
+		{ n: "12", words: "titles in October", short: "in October" },
+	])
+	assert.deepEqual(build(noPassport, { ...DEFAULT_VISIBILITY, hours: "me" })?.lines, [
+		{ n: "34", words: "titles scored" },
+		{ n: "2", words: "decades explored" },
+		{ n: "12", words: "titles in October", short: "in October" },
+	])
+})
+
+test("a short recap teases only figures its short story shows: no countries, decades or peak month", () => {
+	const short = sampleRecap({
 		scored: 12,
 		short: true,
-		passport: null,
 		minutes: 900,
 		months: [0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 	})
-	const withHours = buildRecapTeaserContent("ana", sparse, DEFAULT_VISIBILITY, 3)
+	const withHours = build(short)
+	assert.equal(withHours?.cardCount, 3)
 	assert.deepEqual(withHours?.lines, [
 		{ n: "12", words: "titles scored" },
 		{ n: "15", words: "hours watched" },
-		{ n: "5", words: "titles in March", short: "in March" },
 	])
-
-	const hoursHidden = buildRecapTeaserContent(
-		"ana",
-		sparse,
-		{ ...DEFAULT_VISIBILITY, hours: "me" },
-		3,
-	)
-	assert.deepEqual(hoursHidden?.lines, [
+	assert.deepEqual(build(short, { ...DEFAULT_VISIBILITY, hours: "me" })?.lines, [
 		{ n: "12", words: "titles scored" },
-		{ n: "2", words: "decades explored" },
-		{ n: "5", words: "titles in March", short: "in March" },
 	])
 })

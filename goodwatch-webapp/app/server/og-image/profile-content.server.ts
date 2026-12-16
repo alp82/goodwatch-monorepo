@@ -415,5 +415,5 @@ export async function recapTeaserCardContent(
 	})
 	if (!recap?.cards.length) return null
 	const { buildRecapTeaserContent } = await import("~/ui/og-image/recap-teaser-model")
-	return buildRecapTeaserContent(view.shell.handle, data, view.shell.visibility, recap.cards.length)
+	return buildRecapTeaserContent(view.shell.handle, data, view.shell.visibility, recap.cards)
 }
