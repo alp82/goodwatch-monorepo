@@ -7,6 +7,7 @@ import {
 	container,
 	titleHero,
 	whereToWatch,
+	watchProviders,
 	streamLinks,
 	titleButtons,
 	shareButton,
@@ -88,6 +89,12 @@ export interface NextEpisode {
 	number: number
 	name: string | null
 }
+/** With saved services, a show checked and found on none of them; unknown availability isn't this. */
+const notOnServices = (title: GuestTitle, allServices: boolean) =>
+	!allServices &&
+	title.availability?.state === "no_match" &&
+	!watchProviders(title.availability.offers).length
+
 /**
  * The member's next episodes: each show with its poster, GoodWatch score, the episode, and where to watch it. The
  * channel copy (`share`) keeps the posters, scores and episodes and shows every service instead of the member's.
@@ -127,7 +134,9 @@ export function nextCard(
 									: null,
 								share
 									? null
-									: whereToWatch(title, country, { allServices, emojis, providerTextLimit: 160 }),
+									: notOnServices(title, allServices)
+										? `-# Not on your services in ${countryName(country)}`
+										: whereToWatch(title, country, { allServices, emojis, providerTextLimit: 160 }),
 							],
 						}),
 					),

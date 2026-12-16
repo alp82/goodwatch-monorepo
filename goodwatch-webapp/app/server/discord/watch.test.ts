@@ -514,6 +514,28 @@ test("/watch's service button and Watch next's services show the service's logo"
 					: {},
 	})
 	assert.match(text((await f.run(2, { name: "next" })).body), /<:Netflix:1001>/)
+	// With saved services, a show on none of them says so; without saved services, the old wording stays.
+	const nowhere = [
+		{ ...rows[0], title: { ...rows[0].title, availability: { state: "no_match", offers: [] } } },
+	]
+	const mine = text(nextCard(nowhere as typeof rows, "DE", false))
+	assert.match(mine, /-# Not on your services in Germany/)
+	assert.doesNotMatch(mine, /No current offers found|Where to watch/)
+	assert.match(text(nextCard(nowhere as typeof rows, "DE", true)), /No current offers found/)
+	// Unknown availability isn't "not on your services".
+	const unknown = [{ ...rows[0], title: { ...rows[0].title, availability: undefined } }]
+	assert.match(text(nextCard(unknown, "DE", false)), /Availability unknown/)
+	// The router passes the filtered catalog result through.
+	const off = fixture(true, {
+		nextServices: async () => new Map([["show:12", { state: "no_match", offers: [] }]]),
+		memberRead: async (_user, name) =>
+			name === "get_settings"
+				? { country: "DE", service_ids: [8] }
+				: name === "get_my_shows"
+					? { items: [{ ...rows[0].title, group: "continue", next_episode: rows[0].episode }] }
+					: {},
+	})
+	assert.match(text((await off.run(2, { name: "next" })).body), /Not on your services in Germany/)
 })
 
 test("Watch next stays within Discord's 4000 text characters with eight long rows of service logos", async () => {
