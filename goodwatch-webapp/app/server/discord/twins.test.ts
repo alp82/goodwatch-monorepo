@@ -253,6 +253,7 @@ test("/twins shares only the named public score, and refuses stale or hidden pic
 		assert.equal(posts.length, before + 1)
 		const alone = JSON.stringify(posts.at(-1))
 		assert.match(alone, /@anna gave this 9\/10/)
+		assert.doesNotMatch(alone, /gave it/)
 		assert.match(alone, /w342\/p1\.jpg/)
 		assert.match(alone, /\*\*80 · Great\*\*/)
 		assert.doesNotMatch(alone, /owner|in common|Both Loved|haven’t scored/)

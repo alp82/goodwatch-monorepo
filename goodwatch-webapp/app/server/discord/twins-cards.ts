@@ -183,7 +183,8 @@ export function sharedTwinCard(
 		...(sharer ? [profileButton(sharer, origin, "Sharer’s profile")] : []),
 		profileButton(twin.handle, origin, "Twin’s profile"),
 	]
-	const pick = pickSection(title, [`${them} gave it **${title.score}/10**`], emojis)
+	// Without the pair heading, the heading already says who gave it what.
+	const pick = pickSection(title, sharer ? [`${them} gave it **${title.score}/10**`] : [], emojis)
 	return message(
 		[
 			container(
