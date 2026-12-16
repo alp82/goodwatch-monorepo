@@ -1,8 +1,8 @@
 // /random: one private draw per call, with Random to draw again in place. Cards and custom IDs only; the reads are in
 // random.server.ts. Spec: docs/implementation/discord-bot/README.md ("Optional /random subcommands").
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
-import { TROPES, type Trope } from "../../domain/tropes/catalog.ts"
-import { mayLead } from "../../domain/tropes/sensitive.ts"
+import type { Trope } from "../../domain/tropes/catalog.ts"
+import { TRAIL_TROPES, titleCode, titleOfCode } from "./trope-trail.ts"
 import {
 	AMBER,
 	backdropHero,
@@ -22,19 +22,9 @@ import { formatCustomId } from "./custom-id.ts"
 export const RANDOM_KINDS = ["title", "trope", "gem", "next", "frame"] as const
 export type RandomKind = (typeof RANDOM_KINDS)[number]
 
-/** Tropes a draw may show: no endings, no tropes whose write-ups are spoilers as a whole, nothing sensitive or crude. */
-export const RANDOM_TROPES: readonly Trope[] = TROPES.filter(
-	(t) => t.group !== "endings" && !t.spoilersOff && mayLead(t),
-)
-
-/** "movie:603" is "mgr", "show:1399" is "s12v". */
-export const titleCode = (id: string) =>
-	(id.startsWith("movie:") ? "m" : "s") + Number(id.split(":")[1]).toString(36)
-export function titleOfCode(code: string) {
-	const m = /^([ms])([0-9a-z]{1,7})$/.exec(code)
-	const n = m ? parseInt(m[2], 36) : 0
-	return m && n >= 1 && n <= 9_999_999_999 ? (m[1] === "m" ? "movie:" : "show:") + n : null
-}
+/** Tropes a draw may show: the trope trail's safe set (no endings, no whole-spoiler write-ups, nothing sensitive or crude). */
+export const RANDOM_TROPES: readonly Trope[] = TRAIL_TROPES
+export { titleCode, titleOfCode }
 
 const fallbackFrameKey = randomBytes(32)
 function frameKey() {

@@ -66,7 +66,7 @@ function request(over: Partial<RandomRequest>): RandomRequest {
 }
 
 test("One /random command with four subcommands (frame waits for real stills) joins the registry for both installs and all contexts", () => {
-	assert.equal(commands.length, 18)
+	assert.equal(commands.length, 20)
 	const random = commands.find((c) => c.name === "random")!
 	assert.deepEqual(random.integration_types, [0, 1])
 	assert.deepEqual(random.contexts, [0, 1, 2])
