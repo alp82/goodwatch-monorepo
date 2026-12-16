@@ -8,9 +8,10 @@ import { useFloatSurface } from "~/ui/details/tint-surface"
 import { NESTED_OVERLAY, useOverlayRoot } from "~/ui/overlay"
 import { useAnchoredPanel } from "~/ui/scoring/anchor"
 import { ScoreStrip, ScoreStripClear } from "~/ui/scoring/ScoreStrip"
+import { blocksRepeat, stripKey } from "~/ui/scoring/score-strip-keys"
 
 const FOCUSABLE =
-	"button:enabled, input:enabled, select:enabled, textarea:enabled, [href], [tabindex]:not([tabindex='-1'])"
+	"button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex='-1'])"
 
 export default function ScoreDialog({
 	title,
@@ -91,6 +92,8 @@ function Panel({
 	)
 	const closeRef = useRef(onClose)
 	closeRef.current = onClose
+	const stripRef = useRef({ value, busy, step: Boolean(step), onRate, onClear })
+	stripRef.current = { value, busy, step: Boolean(step), onRate, onClear }
 
 	// It comes up from the bottom edge on a phone and fades in from md up; neither with "reduce motion".
 	useLayoutEffect(() => {
@@ -129,6 +132,27 @@ function Panel({
 				event.preventDefault()
 				return closeRef.current()
 			}
+			if (
+				!stripRef.current.step &&
+				!stripRef.current.busy &&
+				document.activeElement === panel.current
+			) {
+				if (blocksRepeat(event)) {
+					event.preventDefault()
+					return
+				}
+				const intent = stripKey(event, stripRef.current.value, null, true)
+				if (intent) {
+					event.preventDefault()
+					if (intent.type === "clear") stripRef.current.onClear()
+					else if (intent.type === "pick") stripRef.current.onRate(intent.score)
+					else
+						panel.current
+							?.querySelector<HTMLButtonElement>(`[data-score-strip] [data-give="${intent.score}"]`)
+							?.focus()
+					return
+				}
+			}
 			if (event.key !== "Tab") return
 			// The focus stays in the dialog while it is up.
 			const stops = [...(panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter(
@@ -138,8 +162,12 @@ function Panel({
 			const first = stops[0]
 			const last = stops[stops.length - 1]
 			const at = document.activeElement
+			const outside = !panel.current?.contains(at)
 			if (
-				event.shiftKey ? at === first || at === panel.current : at === last || at === panel.current
+				outside ||
+				(event.shiftKey
+					? at === first || at === panel.current
+					: at === last || at === panel.current)
 			) {
 				event.preventDefault()
 				;(event.shiftKey ? last : first).focus()
@@ -152,6 +180,18 @@ function Panel({
 			if (from?.isConnected) from.focus({ preventScroll: true })
 		}
 	}, [opener])
+
+	// When Clear unmounts after taking a score back and the dialog stays open, keep focus inside the modal.
+	const hadValue = useRef(value != null)
+	useEffect(() => {
+		const cleared = hadValue.current && value == null
+		hadValue.current = value != null
+		if (!cleared || !panel.current || panel.current.contains(document.activeElement)) return
+		const dialogs = [
+			...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'),
+		]
+		if (dialogs.at(-1) === panel.current) panel.current.focus({ preventScroll: true })
+	}, [value])
 
 	const surface = useFloatSurface("bg-stone-900")
 	if (!root) return null
