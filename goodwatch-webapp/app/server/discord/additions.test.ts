@@ -363,6 +363,13 @@ test("Each arrival keeps its service button inside its own entry, with a divider
 		assert.match(String(entry.accessory?.label), new RegExp(service))
 	}
 	assert.match(String(entries[0].components![0].content), /since 4 December/)
+	// Each service button carries the service's logo when the bot has it; without one the label stands alone.
+	const logos = arrivalsCard("US", titles, 0, { Netflix: "1001" }).components[0].components!.filter(
+		(p) => p.type === 9,
+	)
+	assert.deepEqual(logos[0].accessory?.emoji, { id: "1001", name: "Netflix" })
+	assert.equal(logos[1].accessory?.emoji, undefined)
+	assert.equal(logos[1].accessory?.label, "Peacock")
 	// No loose button rows between entries: only a divider, then the next title.
 	const between = parts.slice(parts.indexOf(entries[0]) + 1, parts.indexOf(entries[1]))
 	assert.deepEqual(

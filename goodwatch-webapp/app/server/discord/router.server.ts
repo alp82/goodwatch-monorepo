@@ -771,7 +771,7 @@ export async function routeInteraction(
 			title: row,
 			episode: row.next_episode!,
 		}))
-		return nextCard(cards, country, allServices())
+		return nextCard(cards, country, allServices(), await emojis())
 	}
 
 	const similar = async (id: string, share = false) => {

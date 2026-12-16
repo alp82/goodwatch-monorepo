@@ -1,25 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import {
-	routeInteraction,
-	type Dependencies,
-	type Interaction,
-} from "./router.server.ts"
+import { routeInteraction, type Dependencies, type Interaction } from "./router.server.ts"
 import { commands } from "./commands.ts"
 import { guestWatchPick } from "./watch-picks.server.ts"
-import {
-	watchOptions,
-	anotherId,
-	parseAnotherId,
-	type WatchOptions,
-} from "./watch-id.ts"
+import { watchOptions, anotherId, parseAnotherId, type WatchOptions } from "./watch-id.ts"
 import { watchCard, nextCard } from "./watch-cards.ts"
-import {
-	componentCount,
-	EPHEMERAL,
-	type Component,
-	type GuestTitle,
-} from "./cards.ts"
+import { componentCount, EPHEMERAL, type Component, type GuestTitle } from "./cards.ts"
 import type { Taste } from "../taste/index.server.ts"
 import type { ViewerContext } from "../viewer.server.ts"
 const title: GuestTitle = {
@@ -84,8 +70,7 @@ function fixture(member = false, overrides: Partial<Dependencies> = {}) {
 		memberRead: async (_user, name, args) => {
 			reads.push({ name, args })
 			if (name === "get_settings") return { country: "GB", service_ids: [9] }
-			if (name === "get_tonight")
-				return { pick: { title: { ...title, id: `movie:${serial++}` } } }
+			if (name === "get_tonight") return { pick: { title: { ...title, id: `movie:${serial++}` } } }
 			if (name === "get_my_shows")
 				return {
 					items: [
@@ -128,17 +113,11 @@ function fixture(member = false, overrides: Partial<Dependencies> = {}) {
 		log: () => {},
 		...overrides,
 	}
-	async function run(
-		type: number,
-		data: Interaction["data"],
-		extra: Partial<Interaction> = {},
-	) {
+	async function run(type: number, data: Interaction["data"], extra: Partial<Interaction> = {}) {
 		let finish!: (body: { flags: number; components: Component[] }) => void
-		const edited = new Promise<{ flags: number; components: Component[] }>(
-			(resolve) => {
-				finish = resolve
-			},
-		)
+		const edited = new Promise<{ flags: number; components: Component[] }>((resolve) => {
+			finish = resolve
+		})
 		const response = await routeInteraction(
 			{
 				type,
@@ -238,15 +217,11 @@ test("guest watch defers ephemerally, resolves server then locale, and offers Sh
 		options: { type: "movie", mood: "feelgood", recent: [] },
 	})
 	assert(buttons(body).some((b) => b.label === "Share to channel"))
-	assert(
-		buttons(body).some((b) => b.url === "https://goodwatch.app/discord/link"),
-	)
+	assert(buttons(body).some((b) => b.url === "https://goodwatch.app/discord/link"))
 	assert(!buttons(body).some((b) => b.label === "Rate"))
 	assert(!text(body).includes("Link GoodWatch for picks"))
 	assert.equal(
-		buttons(body).filter(
-			(b) => b.label === "Link GoodWatch for picks that fit your taste",
-		).length,
+		buttons(body).filter((b) => b.label === "Link GoodWatch for picks that fit your taste").length,
 		1,
 	)
 	const fallback = fixture(false, { getGuild: async () => null })
@@ -274,9 +249,7 @@ test("member watch uses get_tonight with filters and personal context and reuses
 		assert(buttons(body).some((b) => b.label === label))
 	assert(
 		!buttons(body).some(
-			(b) =>
-				b.label === "Share to channel" ||
-				String(b.label).startsWith("Link GoodWatch"),
+			(b) => b.label === "Share to channel" || String(b.label).startsWith("Link GoodWatch"),
 		),
 	)
 	assert.match(text(body), /United Kingdom/)
@@ -290,9 +263,7 @@ test("Another retains filters and five recent picks for guests and members", asy
 		})
 		const seen: string[] = []
 		for (let i = 0; i < 8; i++) {
-			const id = String(
-				buttons(body).find((b) => b.label === "Another")!.custom_id,
-			)
+			const id = String(buttons(body).find((b) => b.label === "Another")!.custom_id)
 			const options = parseAnotherId(id)!
 			const current = options.recent.at(-1)!
 			assert(!seen.includes(current))
@@ -304,8 +275,7 @@ test("Another retains filters and five recent picks for guests and members", asy
 			body = result.body
 			if (member)
 				assert.deepEqual(
-					f.reads.filter((r) => r.name === "get_tonight").at(-1)!.args
-						.exclude_title_ids,
+					f.reads.filter((r) => r.name === "get_tonight").at(-1)!.args.exclude_title_ids,
 					seen.slice(-5),
 				)
 			else assert.deepEqual(f.guests.at(-1)!.options.recent, seen.slice(-5))
@@ -327,9 +297,7 @@ test("Another retains filters and five recent picks for guests and members", asy
 test("Share posts a fresh public guest card with no member fields", async () => {
 	const f = fixture()
 	const initial = await f.run(2, { name: "watch" })
-	const share = buttons(initial.body).find(
-		(b) => b.label === "Share to channel",
-	)!
+	const share = buttons(initial.body).find((b) => b.label === "Share to channel")!
 	const { response, body } = await f.run(3, {
 		custom_id: String(share.custom_id),
 	})
@@ -338,9 +306,7 @@ test("Share posts a fresh public guest card with no member fields", async () => 
 	assert(!text(body).includes("taste match"))
 	assert(
 		!buttons(body).some((b) =>
-			["Rate", "Seen", "Want to see", "Share to channel"].includes(
-				String(b.label),
-			),
+			["Rate", "Seen", "Want to see", "Share to channel"].includes(String(b.label)),
 		),
 	)
 })
@@ -379,19 +345,12 @@ test("next shows guests a link prompt and members next episodes with images, ser
 	assert(buttons(opened.body).some((b) => b.custom_id === "gw1:want:show:12:n"))
 	const returned = await f.run(3, { custom_id: String(back.custom_id) })
 	assert.match(text(returned.body), /Watch next/)
-	assert(
-		f.reads.some(
-			(r) => r.name === "get_title" && r.args.title_id === "show:12",
-		),
-	)
+	assert(f.reads.some((r) => r.name === "get_title" && r.args.title_id === "show:12"))
 	const empty = fixture(true, {
 		memberRead: async (_user, name) =>
 			name === "get_settings" ? { country: "DE" } : { items: [] },
 	})
-	assert.match(
-		text((await empty.run(2, { name: "next" })).body),
-		/No next episodes/,
-	)
+	assert.match(text((await empty.run(2, { name: "next" })).body), /No next episodes/)
 })
 test("watch and next cards stay within Discord limits and scrub displayed identifiers", () => {
 	const large: GuestTitle = {
@@ -420,11 +379,7 @@ test("watch and next cards stay within Discord limits and scrub displayed identi
 		false,
 	)
 	assert(componentCount(body.components) <= 40)
-	assert.equal(
-		(flatten(body.components).find((c) => c.type === 3)!.options as unknown[])
-			.length,
-		8,
-	)
+	assert.equal((flatten(body.components).find((c) => c.type === 3)!.options as unknown[]).length, 8)
 	assert(!text(body).includes("show:123"))
 })
 
@@ -437,7 +392,7 @@ test("next uses the canonical episode label for the display-season sentinel and 
 					availability: {
 						offers: [
 							{ name: "First_service", stream_link: "https://example.test/1" },
-							{ name: "*".repeat(60), stream_link: "https://example.test/2" },
+							{ name: "*".repeat(80), stream_link: "https://example.test/2" },
 							{ name: "Other_service", stream_link: "https://example.test/3" },
 						],
 					},
@@ -504,3 +459,82 @@ for (const failure of ["reject", "unavailable"] as const) {
 		assert.ok(buttons(body).some((button) => button.label === "Another"))
 	})
 }
+
+const onNetflix = {
+	availability: {
+		offers: [
+			{
+				service_id: 8,
+				name: "Netflix",
+				offer_type: "flatrate",
+				url: "https://n.example",
+				stream_link: "[n](https://n.example)",
+			},
+		],
+	},
+}
+test("/watch's service button and Watch next's services show the service's logo", async () => {
+	const ids = { Netflix: "1001" }
+	const pick = watchCard({ ...title, ...onNetflix }, "US", {
+		another: anotherId(watchOptions()!, title.id),
+		origin: "https://goodwatch.app",
+		emojis: ids,
+	})
+	assert.deepEqual(buttons(pick).find((b) => b.label === "Netflix")?.emoji, {
+		id: "1001",
+		name: "Netflix",
+	})
+	const rows = [
+		{
+			title: { ...title, ...onNetflix, id: "show:12" },
+			episode: { season: 2, number: 5, name: "E" },
+		},
+	]
+	assert.match(text(nextCard(rows, "US", false, ids)), /<:Netflix:1001>/)
+	// Without the logo the name stands in.
+	assert.match(text(nextCard(rows, "US", false)), /\*\*Netflix\*\*/)
+	const f = fixture(true, {
+		emojis: async () => ids,
+		memberRead: async (_user, name) =>
+			name === "get_settings"
+				? { country: "US" }
+				: name === "get_my_shows"
+					? { items: [{ ...rows[0].title, group: "continue", next_episode: rows[0].episode }] }
+					: {},
+	})
+	assert.match(text((await f.run(2, { name: "next" })).body), /<:Netflix:1001>/)
+})
+
+test("Watch next stays within Discord's 4000 text characters with eight long rows of service logos", async () => {
+	const { PROVIDER_EMOJIS, PROVIDER_EMOJI_BY_ID } = await import("./provider-emojis.ts")
+	const ids = Object.fromEntries(PROVIDER_EMOJIS.map((e) => [e.name, "1".repeat(19)]))
+	const offers = Object.entries(PROVIDER_EMOJI_BY_ID)
+		.slice(0, 20)
+		.map(([id, name]) => ({
+			service_id: Number(id),
+			name: PROVIDER_EMOJIS.find((e) => e.name === name)!.brand,
+			offer_type: "flatrate",
+			url: "https://s.example",
+			stream_link: "",
+		}))
+	const rows = Array.from({ length: 8 }, (_, i) => ({
+		title: { ...title, id: `show:${i + 1}`, name: "N".repeat(300), availability: { offers } },
+		episode: { season: 2, number: 5, name: "E".repeat(300) },
+	}))
+	for (const allServices of [false, true]) {
+		const body = nextCard(rows, "GB", allServices, ids)
+		const chars = flatten(body.components)
+			.filter((c) => c.type === 10)
+			.reduce((n, c) => n + String(c.content).length, 0)
+		assert(chars <= 4000, String(chars))
+		// Four whole logos fit each row.
+		assert.equal(
+			(
+				text(body)
+					.split("\n")
+					.find((l) => l.startsWith("<:")) ?? ""
+			).split(" ").length,
+			4,
+		)
+	}
+})

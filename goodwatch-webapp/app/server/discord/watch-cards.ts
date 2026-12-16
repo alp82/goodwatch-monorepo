@@ -32,8 +32,7 @@ export function watchCard(
 ) {
 	const buttons = titleButtons(title).components!.filter(
 		(b) =>
-			b.label !== "Similar" &&
-			(options.member === undefined || b.label !== "Share to channel"),
+			b.label !== "Similar" && (options.member === undefined || b.label !== "Share to channel"),
 	)
 	buttons.unshift({
 		type: 2,
@@ -76,13 +75,7 @@ export function watchCard(
 			title.backdrop_url ? undefined : scoreAccent(title.goodwatch_score),
 		),
 		...(options.member !== undefined
-			? [
-					memberBlock(
-						title,
-						options.member,
-						memberButtons(title, options.member),
-					),
-				]
+			? [memberBlock(title, options.member, memberButtons(title, options.member))]
 			: []),
 	])
 }
@@ -97,6 +90,7 @@ export function nextCard(
 	rows: { title: GuestTitle; episode: NextEpisode }[],
 	country: string,
 	allServices: boolean,
+	emojis: EmojiIds = {},
 ) {
 	// Each entry costs at most four components. Eight entries leave space for the heading and menu.
 	const shown = rows.slice(0, 8)
@@ -116,7 +110,8 @@ export function nextCard(
 							episode.name ? ` · ${clean(episode.name, 100)}` : ""
 						}\n${whereToWatch(title, country, {
 							allServices,
-							providerTextLimit: 120,
+							emojis,
+							providerTextLimit: 160,
 						})}`,
 					}
 					const image = title.poster_url ?? title.backdrop_url
@@ -142,8 +137,7 @@ export function nextCard(
 				!shown.length
 					? {
 							type: 10,
-							content:
-								"No next episodes right now. Add shows on GoodWatch to start watching.",
+							content: "No next episodes right now. Add shows on GoodWatch to start watching.",
 						}
 					: null,
 			],

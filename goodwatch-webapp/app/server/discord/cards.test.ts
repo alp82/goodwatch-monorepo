@@ -777,3 +777,50 @@ test("subscription buttons preserve incoming country popularity, exclude paid an
 	assert.equal(new Set(choices.map((o) => o.value)).size, choices.length)
 	assert.ok(String(menu.custom_id).length <= 100)
 })
+
+test("every service with a logo emoji gets it on its button, and a service without one keeps a plain label", async () => {
+	const { PROVIDER_EMOJIS, PROVIDER_EMOJI_BY_ID } = await import("./provider-emojis.ts")
+	const ids = Object.fromEntries(PROVIDER_EMOJIS.map((e, i) => [e.name, String(5000 + i)]))
+	const missing: string[] = []
+	for (const { name, brand } of PROVIDER_EMOJIS) {
+		const serviceIds = Object.entries(PROVIDER_EMOJI_BY_ID)
+			.filter(([, emoji]) => emoji === name)
+			.map(([id]) => Number(id))
+		assert.ok(serviceIds.length, name)
+		for (const service_id of serviceIds) {
+			const offer = {
+				service_id,
+				name: brand,
+				offer_type: "flatrate",
+				url: "https://s.example",
+				stream_link: "",
+			}
+			const button = all(
+				streamLinks({ ...title, availability: { state: "watchable", offers: [offer] } }, "US", {
+					emojis: ids,
+				}),
+			).find((c) => c.type === 2 && c.style === 5)
+			if (JSON.stringify(button?.emoji) !== JSON.stringify({ id: ids[name], name }))
+				missing.push(`${service_id} ${brand}`)
+		}
+	}
+	assert.deepEqual(missing, [])
+	const local = {
+		service_id: 424242,
+		name: "Tiny Local Service",
+		offer_type: "free",
+		url: "https://t.example",
+		stream_link: "",
+	}
+	const plain = all(
+		streamLinks({ ...title, availability: { state: "watchable", offers: [local] } }, "US", {
+			emojis: ids,
+		}),
+	).find((c) => c.type === 2 && c.style === 5)
+	assert.deepEqual(plain, {
+		type: 2,
+		style: 5,
+		label: "Tiny Local Service",
+		url: "https://t.example",
+	})
+})
