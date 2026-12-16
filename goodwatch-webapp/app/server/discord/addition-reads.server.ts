@@ -1,7 +1,9 @@
 export { ratings } from "./score-reads.server.ts"
 import { query } from "../../utils/crate"
 import { tropeUrlOf, type Trope } from "../../domain/tropes/catalog.ts"
-import { type WishlistArrival, reviewed, safeTags } from "./addition-cards.ts"
+import { type WishlistArrival, safeTags } from "./addition-cards.ts"
+import { TRAIL_TROPES } from "./trope-trail.ts"
+import { tropeIntro } from "../../domain/tropes/intro.ts"
 import {
 	getServiceCards,
 	MAX_KEYS,
@@ -24,9 +26,9 @@ import { liveArrivals, playable, wishlistLandings } from "./wishlist-arrivals.ts
 
 export async function tags(id: string) {
 	const [kind, key] = id.split(":")
-	const urls = reviewed.map((t) => tropeUrlOf(t.id))
+	const urls = TRAIL_TROPES.map((t) => tropeUrlOf(t.id))
 	const rows = await query<{ url: string }>(
-		"SELECT DISTINCT url FROM trope WHERE media_type=? AND media_tmdb_id=? AND url=ANY(?) LIMIT 25",
+		"SELECT DISTINCT url FROM trope WHERE media_type=? AND media_tmdb_id=? AND url=ANY(?) LIMIT 100",
 		[kind, Number(key), urls as never],
 	)
 	return safeTags(rows.map((r) => r.url))
@@ -48,16 +50,34 @@ export async function detailSource(id: string, withTags: boolean): Promise<Guest
 	return source ? { ...display(source), tags: labels } : undefined
 }
 
+/**
+ * The first paragraph of our own intro for each trope, as plain text. A paragraph holding a spoiler gives only the
+ * sentences before it; a trope without our own intro is left out (the card falls back to its one-liner).
+ */
+export async function tropeIntros(ids: string[]): Promise<Map<string, string>> {
+	const { ownTropeDescriptions } = await import("../browse/trope-descriptions.server")
+	const own = await ownTropeDescriptions()
+	const out = new Map<string, string>()
+	for (const id of ids) {
+		const raw = own.get(id)
+		if (!raw) continue
+		const intro = tropeIntro("", raw)
+		const first = intro.marks?.prose[0]?.spoilers.length ? intro.opening : intro.prose[0]
+		if (first) out.set(id, first)
+	}
+	return out
+}
+
 export async function examples(tag: Trope) {
 	const rows = await Promise.all(
 		(["movie", "show"] as const).map(async (kind) => {
 			const ids = await query<{ media_tmdb_id: number }>(
-				`SELECT media_tmdb_id FROM trope WHERE url=? AND media_type=? ORDER BY media_tmdb_id LIMIT 30`,
+				`SELECT media_tmdb_id FROM trope WHERE url=? AND media_type=? ORDER BY media_tmdb_id LIMIT 60`,
 				[tropeUrlOf(tag.id), kind],
 			)
 			if (!ids.length) return []
 			const safe = await query<{ tmdb_id: number }>(
-				`SELECT tmdb_id FROM ${kind} WHERE adult=false AND tmdb_id=ANY(?) LIMIT 30`,
+				`SELECT tmdb_id FROM ${kind} WHERE adult=false AND tmdb_id=ANY(?) LIMIT 60`,
 				[ids.map((r) => r.media_tmdb_id) as never],
 			)
 			return safe.map((r) => titleKey(kind, r.tmdb_id))

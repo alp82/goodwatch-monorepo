@@ -1,12 +1,15 @@
 import { detailId, parseDetail } from "./custom-id.ts"
+import { arrivalsCard, localBrands, newCard, scorecard } from "./addition-cards.ts"
 import {
-	arrivalsCard,
-	localBrands,
-	newCard,
-	scorecard,
-	trailCard,
-	tropeMenu,
-} from "./addition-cards.ts"
+	extend,
+	parseTrailId,
+	parseTrailState,
+	titleStep,
+	TRAIL_TROPES,
+	TROPES_SHOWN,
+	tropeStep,
+	type Trail,
+} from "./trope-trail.ts"
 import type * as AdditionReads from "./addition-reads.server.ts"
 import { badgeData, badgeReply } from "./badge-cards.server.ts"
 import { record } from "../badges/record.server.ts"
@@ -133,6 +136,7 @@ export interface Interaction {
 export interface Dependencies extends PlaceDependencies {
 	detailSource?: typeof AdditionReads.detailSource
 	examples?: typeof AdditionReads.examples
+	tropeIntros?: typeof AdditionReads.tropeIntros
 	providers?: typeof AdditionReads.providers
 	newTitles?: typeof AdditionReads.newTitles
 	wishlist?: typeof AdditionReads.wishlist
@@ -188,6 +192,7 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 	detailSource: async (...args) =>
 		(await import("./addition-reads.server.ts")).detailSource(...args),
 	examples: async (tag) => (await import("./addition-reads.server.ts")).examples(tag),
+	tropeIntros: async (ids) => (await import("./addition-reads.server.ts")).tropeIntros(ids),
 	providers: async (country) => (await import("./addition-reads.server.ts")).providers(country),
 	newTitles: async (...args) => (await import("./addition-reads.server.ts")).newTitles(...args),
 	wishlist: async (...args) => (await import("./addition-reads.server.ts")).wishlist(...args),
@@ -414,6 +419,7 @@ export async function routeInteraction(
 	const customId = typeof interaction.data?.custom_id === "string" ? interaction.data.custom_id : ""
 	const arrivalPage = /^gw1:arrivals:(\d{1,4})$/.exec(customId)
 	const detail = parseDetail(customId)
+	const trailPress = parseTrailId(customId)
 	let opened: string | undefined
 	const another = parseAnotherId(customId)
 	const parsed = parseCustomId(customId),
@@ -447,7 +453,7 @@ export async function routeInteraction(
 				...(interaction.type === 3
 					? {
 							action:
-								(arrivalPage ? "arrivals" : detail?.action) ??
+								(arrivalPage ? "arrivals" : trailPress ? "trail" : detail?.action) ??
 								parsed?.action ??
 								list?.action ??
 								together?.action ??
@@ -789,14 +795,36 @@ export async function routeInteraction(
 			},
 		)
 	}
-	const trail = async (id: string, value?: string, back?: ListRef, sourceCountry?: string) => {
-		const source = await deps.detailSource(id, true)
-		if (!source) return textCard("Title unavailable.")
-		const tag = source.tags?.find((t) => t.id === value)
-		opened = tag ? "trope examples" : "trope menu"
-		return tag
-			? trailCard(source, tag, await deps.examples(tag), await emojis(), back, sourceCountry)
-			: tropeMenu(source, back, sourceCountry)
+	/** One step of the Trope trail: a title's tropes, or titles with a trope. */
+	const chain = async (state: Trail) => {
+		const last = state.steps.at(-1)!
+		if (last.kind === "title") {
+			const source = await deps.detailSource(last.id, true)
+			if (!source) return textCard("Title unavailable.")
+			const tropes = source.tags ?? []
+			opened = "trope menu"
+			return titleStep(
+				state,
+				source,
+				await deps.tropeIntros(tropes.slice(0, TROPES_SHOWN + 1).map((t) => t.id)),
+			)
+		}
+		const [titles, intros] = await Promise.all([
+			deps.examples(last.trope),
+			deps.tropeIntros([last.trope.id]),
+		])
+		opened = "trope examples"
+		return tropeStep(state, last.trope, titles, intros.get(last.trope.id), await emojis())
+	}
+	/** The trail from a title card's Trope trail button, or an older trail button (a trope page name as the value). */
+	const trail = (id: string, value?: string, back?: ListRef, sourceCountry?: string) => {
+		const trope = value === undefined ? undefined : TRAIL_TROPES.find((t) => t.id === value)
+		if (value !== undefined && !trope) return textCard("Choose a trope from the menu.")
+		return chain({
+			steps: [{ kind: "title", id }, ...(trope ? [{ kind: "trope" as const, trope }] : [])],
+			country: sourceCountry,
+			back: back?.kind === "chain" || back?.kind === "trail" ? undefined : back,
+		})
 	}
 	const newOn = async (value: string) => {
 		const brand = localBrands(await deps.providers(country)).find(
@@ -812,6 +840,10 @@ export async function routeInteraction(
 				return newOn(ref.slug)
 			case "trail":
 				return trail(ref.titleId, ref.tag, ref.parent, ref.country)
+			case "chain": {
+				const state = parseTrailState(ref.state)
+				return state ? chain(state) : textCard("This trail expired. Press Trope trail again.")
+			}
 			case "discover":
 				return discover(ref.key, ref.page)
 			case "search":
@@ -1595,7 +1627,7 @@ export async function routeInteraction(
 				finish,
 			)
 		}
-		if (interaction.type === 3 && (parsed || list || another || detail)) {
+		if (interaction.type === 3 && (parsed || list || another || detail || trailPress)) {
 			if (!interaction.application_id || !interaction.token)
 				return reply(textCard("Invalid interaction."), "invalid")
 			/** What this press loads, for the loading line: "Similar", the chosen title, "the next page". */
@@ -1617,6 +1649,10 @@ export async function routeInteraction(
 			return deferred(
 				async () => {
 					usePlace(await place())
+					if (trailPress) {
+						const next = extend(trailPress, interaction.data?.values?.[0])
+						return next ? chain(next) : textCard("Choose from the menu.")
+					}
 					if (detail) {
 						const { id, page, back } = detail
 						if (detail.action === "tags")

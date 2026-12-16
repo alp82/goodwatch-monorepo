@@ -1,7 +1,7 @@
 // Tropes that never lead: no spotlight, no group's lead, no rail of best-known tropes. They are about suicide or
 // self-harm, sexual violence, child abuse, slurs, or gore. Search and the full lists have them. A name that says who
 // somebody is (a faith, an origin, an orientation) isn't held back. The only place that says so; pure.
-import { isCrudeTrope } from "./crude"
+import { isCrudeTrope } from "./crude.ts"
 
 /** Read from the trope's page name, its name and our one-liner. */
 const ABOUT = new RegExp(

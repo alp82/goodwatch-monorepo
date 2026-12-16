@@ -12,7 +12,8 @@ import {
 	displayText,
 } from "./cards.ts"
 import { detailId, type ListRef } from "./custom-id.ts"
-import { TROPES, tropeUrlOf, type Trope } from "../../domain/tropes/catalog.ts"
+import { tropeUrlOf } from "../../domain/tropes/catalog.ts"
+import { TRAIL_TROPES } from "./trope-trail.ts"
 import brands from "../../domain/new-on-services-brands.json" with { type: "json" }
 
 const text = (content: string) => ({ type: 10, content })
@@ -79,71 +80,8 @@ export function scorecard(
 	)
 }
 
-// Only labels reviewed for the Discord menu. Never derive labels from a write-up.
-const approved = ["BrickJoke", "CoolCar", "RunningGag"]
-export const reviewed = TROPES.filter(
-	(t) => approved.includes(t.id) && t.group !== "endings" && !t.spoilersOff,
-).sort((a, b) => a.label.localeCompare(b.label))
-export const safeTags = (urls: string[]) => reviewed.filter((t) => urls.includes(tropeUrlOf(t.id)))
-function side(title: GuestTitle, copy: string): Component {
-	return title.poster_url
-		? {
-				type: 9,
-				components: [text(copy)],
-				accessory: {
-					type: 11,
-					media: { url: title.poster_url },
-					description: displayText(title.name).slice(0, 200),
-				},
-			}
-		: text(copy)
-}
-export function tropeMenu(title: GuestTitle, back?: ListRef, country?: string) {
-	const tags = title.tags ?? []
-	return panel(
-		side(
-			title,
-			"## Trope trail\n" +
-				displayText(title.name).slice(0, 200) +
-				"\n-# " +
-				(tags.length ? "Choose a trope to find three more examples." : "No tropes available."),
-		),
-		tags.length
-			? menu(
-					"Choose a trope",
-					detailId("tags", title.id, 0, undefined, back, country),
-					tags.map((t) => ({ label: t.label, value: t.id })),
-				)
-			: null,
-		row(button("Back", detailId("title", title.id, 0, undefined, back, country))),
-	)
-}
-export function trailCard(
-	source: GuestTitle,
-	tag: Trope,
-	candidates: GuestTitle[],
-	emojis: EmojiIds,
-	back?: ListRef,
-	country?: string,
-) {
-	const seen = new Set([source.id])
-	const matches = candidates
-		.filter((t) => {
-			if (seen.has(t.id) || !t.tags?.some((x) => x.id === tag.id)) return false
-			seen.add(t.id)
-			return true
-		})
-		.slice(0, 3)
-	const list = titleListCard(tag.label, matches, {
-		subtitle: "More like " + displayText(source.name),
-		emojis,
-		ref: { kind: "trail", titleId: source.id, tag: tag.id, country, parent: back },
-	})
-	return panel(
-		...list.components[0].components!,
-		row(button("Back", detailId("tags", source.id, 0, undefined, back, country))),
-	)
-}
+export const safeTags = (urls: string[]) =>
+	TRAIL_TROPES.filter((t) => urls.includes(tropeUrlOf(t.id)))
 
 export const localBrands = (ids: number[]) =>
 	brands.filter((b) => b.ids.some((id) => ids.includes(id)))

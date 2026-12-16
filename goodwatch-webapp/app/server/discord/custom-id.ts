@@ -63,6 +63,8 @@ const PAGE = "\\d{1,6}"
 export type ListRef =
 	| { kind: "new"; slug: string }
 	| { kind: "trail"; titleId: string; tag: string; country?: string; parent?: ListRef }
+	/** A step on the endless Trope trail: the trail's own state (trope-trail.ts), at most 88 characters. */
+	| { kind: "chain"; state: string }
 	| { kind: "discover" | "search"; key: string; page: number }
 	| { kind: "similar"; titleId: string }
 	| { kind: "person"; personId: number }
@@ -77,6 +79,8 @@ export function formatListRef(ref: ListRef): string {
 	switch (ref.kind) {
 		case "new":
 			return "b:" + ref.slug
+		case "chain":
+			return "k:" + ref.state
 		case "trail": {
 			const base = `t:${ref.titleId}:${ref.tag}` + (ref.country ? ":c" + ref.country : "")
 			// A single parent keeps Back bounded even when following multiple trails.
@@ -98,7 +102,13 @@ export function formatListRef(ref: ListRef): string {
 	}
 }
 
+/** The characters of a trail state: step codes, a country and the list the trail started from. */
+export const CHAIN_STATE = /^[a-z0-9.]{1,88}(?::c[A-Z]{2})?(?::[A-Za-z0-9_:.-]+)?$/
 export function parseListRef(value: string): ListRef | null {
+	if (value.startsWith("k:"))
+		return value.length <= 90 && CHAIN_STATE.test(value.slice(2)) && !value.includes(":k:")
+			? { kind: "chain", state: value.slice(2) }
+			: null
 	if (/^b:[a-z-]{1,30}$/.test(value)) return { kind: "new", slug: value.slice(2) }
 	const trail =
 		/^t:((?:movie|show):[1-9]\d{0,9}):([A-Za-z]{1,24})(?::c([A-Z]{2}))?(?::(.+))?$/.exec(value)

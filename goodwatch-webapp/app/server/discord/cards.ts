@@ -844,7 +844,7 @@ export function titleSelect(
 }
 
 /** One ranked line: rank, score emoji, name, score, year, runtime. */
-function rankedLine(t: GuestTitle, rank: number, emojis: EmojiIds, nameLimit = 180) {
+export function rankedLine(t: GuestTitle, rank: number, emojis: EmojiIds, nameLimit = 180) {
 	const score = hasGoodwatchScore(t.goodwatch_score)
 		? goodwatchScoreDisplay(t.goodwatch_score)
 		: null
@@ -863,7 +863,7 @@ function rankedLine(t: GuestTitle, rank: number, emojis: EmojiIds, nameLimit = 1
 }
 
 /** Up to ten posters as one media gallery, or null when none of the titles has a poster. */
-function posterGallery(titles: GuestTitle[]): Component | null {
+export function posterGallery(titles: GuestTitle[]): Component | null {
 	const posters = titles.filter((t) => t.poster_url).slice(0, 10)
 	return posters.length
 		? {

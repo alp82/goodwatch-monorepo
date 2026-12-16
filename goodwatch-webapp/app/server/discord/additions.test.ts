@@ -3,7 +3,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { titleCard, EPHEMERAL, type Component } from "./cards.ts"
 import type { Dependencies, Interaction } from "./router.server.ts"
-import { scorecard, safeTags, trailCard } from "./addition-cards.ts"
+import { scorecard, safeTags } from "./addition-cards.ts"
+import { tropeCode, tropeStep } from "./trope-trail.ts"
 import { tropeUrlOf } from "../../domain/tropes/catalog.ts"
 import { commands } from "./commands.ts"
 
@@ -70,6 +71,7 @@ async function run(
 			titleStore: async () => null,
 			read: async () => ({ title: show }),
 			detailSource: async () => show,
+			tropeIntros: async () => new Map(),
 			edit: async (_a, _t, b) => {
 				body = b as typeof body
 			},
@@ -107,7 +109,7 @@ test("A public Season scores button defers privately and requests episode rows o
 	assert.deepEqual(requested, [undefined, 4])
 	assert.match(JSON.stringify(result.body), /Episode 4/)
 })
-test("Trope trail requires a reviewed canonical tag on both sides and excludes the source and duplicates", async () => {
+test("Trope trail keeps only safe catalog tropes, excludes visited titles and duplicates", async () => {
 	const tags = safeTags(
 		["CoolCar", "BittersweetEnding", "Unknown", "DeathOfAChild", "CoolCar"].map(tropeUrlOf),
 	)
@@ -117,10 +119,16 @@ test("Trope trail requires a reviewed canonical tag on both sides and excludes t
 	)
 	const source = { ...show, tags }
 	const match = { ...source, id: "movie:7", name: "Safe", synopsis: "spoiler" }
-	const result = trailCard(
-		source,
+	const result = tropeStep(
+		{
+			steps: [
+				{ kind: "title", id: source.id },
+				{ kind: "trope", trope: tags[0] },
+			],
+		},
 		tags[0],
 		[source, match, match, { ...show, id: "show:2", name: "Other" }],
+		undefined,
 		{},
 	)
 	assert.doesNotMatch(JSON.stringify(result), /Other|spoiler/)
@@ -149,10 +157,10 @@ test("Trope trail requires a reviewed canonical tag on both sides and excludes t
 			)
 		).body
 	const choices = await press("Trope trail", titleCard(source, "US", { share: true }))
-	const list = await press("Choose a trope", choices, ["CoolCar"])
+	const list = await press("Follow a trope", choices, [tropeCode("CoolCar")])
 	assert.match(JSON.stringify(list), /Safe/)
 	const menu = await press("Back", list)
-	assert.match(JSON.stringify(menu), /Choose a trope/)
+	assert.match(JSON.stringify(menu), /Follow a trope/)
 	assert.match(JSON.stringify(await press("Back", menu)), /Talk about it/)
 })
 test("Only new and arrivals join the registry, with both installs and all contexts", () => {
@@ -454,8 +462,10 @@ test("Returning from a trail example restores the source country and its origina
 	let card = titleCard(source, "DE", { back: { kind: "new", slug: "netflix" } })
 	for (const [label, value] of [
 		["Trope trail"],
-		["Choose a trope", "CoolCar"],
-		["Open a title", example.id],
+		["Follow a trope", tropeCode("CoolCar")],
+		["Continue the trail with a title", "m7"],
+		["Open title"],
+		["Back"],
 		["Back"],
 		["Back"],
 		["Back"],
