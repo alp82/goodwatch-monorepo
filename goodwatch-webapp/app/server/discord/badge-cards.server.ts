@@ -37,7 +37,12 @@ export async function shareAudience(
 		[discord],
 	)
 	if (!link) return null
-	const user = link.user_id
+	return memberAudience(link.user_id, guild)
+}
+
+// A Taste twin may not have linked Discord. Check their audience by GoodWatch ID.
+export async function memberAudience(user: string, guild?: string): Promise<ShareAudience> {
+	const { query } = await import("../../utils/crate")
 	const [[profile], [setting], blocks] = await Promise.all([
 		query<{ handle: string | null }>(
 			"SELECT handle FROM doc.user_profile WHERE user_id=? AND deleted_at IS NULL",

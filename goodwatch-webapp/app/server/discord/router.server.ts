@@ -1,3 +1,4 @@
+import { twinAudience, canShareTwin } from "./twins-share.server.ts"
 import { parseFrameAction, frameCard, parseTropeShare } from "./random-cards.ts"
 import { parseListShare } from "./share-ids.ts"
 import { detailId, parseDetail } from "./custom-id.ts"
@@ -28,6 +29,7 @@ import {
 	noTwinsCard,
 	parseTwinsId,
 	sameDraw,
+	sharedTwinCard,
 	twinCard,
 	type Shown,
 } from "./twins-cards.ts"
@@ -43,7 +45,7 @@ import {
 } from "./trope-trail.ts"
 import type * as AdditionReads from "./addition-reads.server.ts"
 import type { RandomReads, randomInteraction } from "./random.server.ts"
-import { badgeData, badgeReply } from "./badge-cards.server.ts"
+import { badgeData, badgeReply, shareAudience } from "./badge-cards.server.ts"
 import { record } from "../badges/record.server.ts"
 import { discordPick } from "../badges/discord.ts"
 import { themeChoices, styleChoices, releasedChoices } from "./filter-options.ts"
@@ -174,6 +176,8 @@ export interface Dependencies extends PlaceDependencies {
 	detailSource?: typeof AdditionReads.detailSource
 	examples?: typeof AdditionReads.examples
 	tropeIntros?: typeof AdditionReads.tropeIntros
+	shareAudience?: typeof shareAudience
+	twinAudience?: typeof twinAudience
 	tasteTwins?: (userId: string) => Promise<TasteTwins>
 	inviteData?: (discordUser: string, guild?: string) => Promise<InviteData | null>
 	recapData?: (
@@ -243,6 +247,8 @@ const defaults: Required<Omit<Dependencies, "resolveMemberPlace">> = {
 		(await import("./addition-reads.server.ts")).detailSource(...args),
 	examples: async (tag) => (await import("./addition-reads.server.ts")).examples(tag),
 	tropeIntros: async (ids) => (await import("./addition-reads.server.ts")).tropeIntros(ids),
+	shareAudience,
+	twinAudience,
 	tasteTwins: async (id) => (await import("../community/similar-taste.server.ts")).tasteTwins(id),
 	inviteData: async (...args) => (await import("./invite.server.ts")).inviteData(...args),
 	recapData: async (...args) => (await import("./recap.server.ts")).recapData(...args),
@@ -1526,6 +1532,42 @@ export async function routeInteraction(
 				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
 				finish,
 				{ type: 5, ephemeral: false },
+			)
+		}
+		if (interaction.type === 3 && twinsPress?.share) {
+			if (!interaction.application_id || !interaction.token)
+				return reply(textCard("Invalid interaction."), "invalid")
+			// A private acknowledgement keeps refusals private, even for slow or failed checks.
+			return deferred(
+				async () => {
+					const approved = await within(
+						(async () => {
+							const sender = await deps.shareAudience(user, interaction.guild_id)
+							if (!sender || sender.blocked) return null
+							memberId = sender.user
+							const data = await deps.tasteTwins(sender.user)
+							const draw = sameDraw(data.twins, twinsPress)
+							if (!draw) return null
+							const audience = await deps.twinAudience(twinsPress, interaction.guild_id)
+							return canShareTwin(audience, draw) ? draw : null
+						})(),
+						9000,
+						null,
+					).catch(() => null)
+					if (!approved) return textCard("This Taste twin pick can’t be shared here.")
+					// Complete the private deferral first. Otherwise Discord can consume the
+					// first follow-up as the original ephemeral response.
+					await deps.edit(interaction.application_id!, interaction.token!, textCard("Sharing…"))
+					await deps.followup(
+						interaction.application_id!,
+						interaction.token!,
+						sharedTwinCard(approved.twin.handle, approved.title, appOrigin()),
+					)
+					return textCard("Shared to the channel.")
+				},
+				(body) => deps.edit(interaction.application_id!, interaction.token!, body),
+				finish,
+				{ type: 5, ephemeral: true },
 			)
 		}
 		if ((interaction.type === 2 && interaction.data?.name === "twins") || twinsPress) {

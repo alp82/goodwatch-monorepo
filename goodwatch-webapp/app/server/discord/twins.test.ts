@@ -51,7 +51,7 @@ test("Random avoids the last twin and title when another exists, and reports a s
 	assert.equal(sameDraw(twins, { handle: "anna", titleId: "movie:2" })!.title.id, "movie:2")
 })
 
-test("Twin first: handle, tier and overlap, a shared favorite, then the unscored title; private, never shared", () => {
+test("Twin first: handle, tier and overlap, a shared favorite, then the unscored title; private preview", () => {
 	const card = twinCard({ twin: twin("film_fan", [1]), title: film(1, 10), single: false })
 	const json = JSON.stringify(card)
 	assert.ok(card.flags & EPHEMERAL)
@@ -67,8 +67,7 @@ test("Twin first: handle, tier and overlap, a shared favorite, then the unscored
 	const labels = all(card.components)
 		.map((c) => c.label)
 		.filter(Boolean)
-	assert.deepEqual(labels, ["Random", "Open title", "View profile"])
-	assert.doesNotMatch(json, /Share/)
+	assert.deepEqual(labels, ["Random", "Open title", "Share to channel", "View profile"])
 	assert.match(json, /goodwatch.app\/u\/film_fan/)
 	const noBoth = JSON.stringify(
 		twinCard({ twin: twin("anna", [1], false), title: film(1), single: true }),
@@ -170,4 +169,64 @@ test("Guests get Link GoodWatch; members reroll in place, rereading the pool on 
 		{ ...deps, tasteTwins: async () => ({ starter: true, twins: [] }) },
 	)
 	assert.match(JSON.stringify(starter.body), /No Taste twins yet/)
+})
+
+test("/twins shares only the named public score, and refuses stale or hidden picks privately", async () => {
+	const { DEFAULT_VISIBILITY, setOptOut } = await import("../../domain/profile.ts")
+	const { parseTwinsId } = await import("./twins-cards.ts")
+	const preview = twinCard(drawTwin([twin("anna", [1])])!)
+	const custom_id = String(
+		all(preview.components).find((c) => c.label === "Share to channel")?.custom_id,
+	)
+	assert.deepEqual(parseTwinsId(custom_id), { handle: "anna", titleId: "movie:1", share: true })
+	assert.equal(parseTwinsId(custom_id + "!"), null)
+	const audience = {
+		user: "twin",
+		handle: "anna",
+		visibility: DEFAULT_VISIBILITY,
+		blocked: false,
+		score: 9,
+	}
+	const posts: unknown[] = []
+	const deps: Partial<Dependencies> = {
+		shareAudience: async () => ({ ...audience, user: "owner", handle: "owner" }),
+		tasteTwins: async () => ({ starter: false, twins: [twin("anna", [1])] }),
+		twinAudience: async () => audience,
+		followup: async (_a, _t, body) => posts.push(body),
+	}
+	const result = await run({ custom_id }, deps, EPHEMERAL)
+	assert.deepEqual(result.ack, { type: 5, data: { flags: EPHEMERAL } })
+	assert.equal(posts.length, 1)
+	assert.equal((posts[0] as { flags: number }).flags & EPHEMERAL, 0)
+	assert.match(JSON.stringify(posts), /@anna gave this 9\/10.*Film 1/)
+	assert.doesNotMatch(
+		JSON.stringify(posts),
+		/Share to channel|Random|owner|in common|Both Loved|haven’t scored|w:anna/,
+	)
+	for (const change of [
+		{
+			twinAudience: async () => ({ ...audience, visibility: setOptOut(DEFAULT_VISIBILITY, true) }),
+		},
+		{
+			twinAudience: async () => ({
+				...audience,
+				visibility: { ...DEFAULT_VISIBILITY, taste: "members" as const },
+			}),
+		},
+		{ twinAudience: async () => ({ ...audience, blocked: true }) },
+		{ twinAudience: async () => ({ ...audience, score: 10 }) },
+		{ twinAudience: async () => null },
+		{
+			twinAudience: async () => {
+				throw new Error("unavailable")
+			},
+		},
+		{ shareAudience: async () => ({ ...audience, blocked: true }) },
+		{ tasteTwins: async () => ({ starter: false, twins: [twin("bert", [1])] }) },
+	]) {
+		const refused = await run({ custom_id }, { ...deps, ...change }, EPHEMERAL)
+		assert.ok(refused.body.flags & EPHEMERAL)
+		assert.match(JSON.stringify(refused.body), /can’t be shared/)
+		assert.equal(posts.length, 1)
+	}
 })

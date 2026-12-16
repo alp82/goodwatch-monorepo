@@ -1,7 +1,15 @@
-// /twins: a random Taste twin and one of their 9–10 favorites the member hasn't scored, private and never shared.
+// /twins: a random Taste twin and one of their 9–10 favorites the member hasn't scored, private until explicitly shared.
 // Spec: docs/implementation/discord-bot/README.md (K · /twins, layout B "Twin first"). Pure.
 import type { TasteTwins } from "../community/similar-taste.server.ts"
-import { AMBER, container, displayText, message, QUIET_GREY, type Component } from "./cards.ts"
+import {
+	AMBER,
+	shareButton,
+	container,
+	displayText,
+	message,
+	QUIET_GREY,
+	type Component,
+} from "./cards.ts"
 import { detailId } from "./custom-id.ts"
 
 export type Twin = TasteTwins["twins"][number]
@@ -45,9 +53,9 @@ export function sameDraw(twins: Twin[], shown: Shown): Draw | null {
 }
 
 export const twinsRandomId = (shown: Shown) => `gw1:twins:${shown.handle}:${shown.titleId}`
-export function parseTwinsId(id: string): Shown | null {
-	const m = /^gw1:twins:([a-z][a-z0-9_]{2,29}):((?:movie|show):[1-9]\d{0,9})$/.exec(id)
-	return m ? { handle: m[1], titleId: m[2] } : null
+export function parseTwinsId(id: string) {
+	const m = /^gw1:twins(-share)?:([a-z][a-z0-9_]{2,29}):((?:movie|show):[1-9]\d{0,9})$/.exec(id)
+	return m ? { handle: m[2], titleId: m[3], share: !!m[1] } : null
 }
 
 const text = (content: string): Component => ({ type: 10, content })
@@ -100,6 +108,7 @@ export function twinCard(draw: Draw, origin = "https://goodwatch.app") {
 							label: "Open title",
 							custom_id: detailId("title", title.id, 0, undefined, { kind: "twin", ...shown }),
 						},
+						shareButton(`gw1:twins-share:${shown.handle}:${shown.titleId}`),
 						{ type: 2, style: 5, label: "View profile", url: `${origin}/u/${twin.handle}` },
 					],
 				},
@@ -107,6 +116,30 @@ export function twinCard(draw: Draw, origin = "https://goodwatch.app") {
 			AMBER,
 		),
 	])
+}
+
+/** No overlap, private navigation, shared favorite, or information about the presser. */
+export function sharedTwinCard(handle: string, title: TwinPick, origin: string) {
+	const heading = displayText(handle) === handle ? "@" + handle : "A GoodWatch member"
+	const name = escape(title.name).slice(0, 200) + (title.year ? ` (${title.year})` : "")
+	return message(
+		[
+			container(
+				[
+					text(`## ${heading} gave this ${title.score}/10\n### ${name}`),
+					{
+						type: 1,
+						components: [
+							{ type: 2, style: 2, label: "Open title", custom_id: detailId("title", title.id, 0) },
+							{ type: 2, style: 5, label: "View profile", url: `${origin}/u/${handle}` },
+						],
+					},
+				],
+				AMBER,
+			),
+		],
+		false,
+	)
 }
 
 /** No twin with a favorite left to draw, said privately. */
