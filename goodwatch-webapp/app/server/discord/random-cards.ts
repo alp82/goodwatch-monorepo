@@ -1,5 +1,6 @@
 // /random: one private draw per call, with Random to draw again in place. Cards and custom IDs only; the reads are in
 // random.server.ts. Spec: docs/implementation/discord-bot/README.md ("Optional /random subcommands").
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import { TROPES, type Trope } from "../../domain/tropes/catalog.ts"
 import { mayLead } from "../../domain/tropes/sensitive.ts"
 import {
@@ -35,18 +36,86 @@ export function titleOfCode(code: string) {
 	return m && n >= 1 && n <= 9_999_999_999 ? (m[1] === "m" ? "movie:" : "show:") + n : null
 }
 
-/** `gw1:random:<kind>[:<last draw>][:s<service>]`, where the last draw is a title code or a trope's page name. */
+const fallbackFrameKey = randomBytes(32)
+function frameKey() {
+	const secret = process.env.DISCORD_CLIENT_SECRET || process.env.DISCORD_BOT_TOKEN
+	return secret
+		? createHash("sha256").update("gw1:random:frame:v1:").update(secret).digest()
+		: fallbackFrameKey
+}
+/** Seals a movie ID with a 6-byte nonce and 8-byte MAC (26 base64url chars), bound to its context. */
+function sealFrame(titleId: string, context: string) {
+	if (!/^movie:[1-9]\d{0,9}$/.test(titleId)) throw new Error("Invalid frame title ID")
+	const plain = Buffer.alloc(5)
+	plain.writeUIntBE(Number(titleId.slice(6)), 0, 5)
+	const nonce = randomBytes(6)
+	const key = frameKey()
+	const mask = createHmac("sha256", key)
+		.update("enc:")
+		.update(nonce)
+		.update(":")
+		.update(context)
+		.digest()
+	const ct = Buffer.alloc(5)
+	for (let i = 0; i < 5; i++) ct[i] = plain[i] ^ mask[i]
+	const tag = createHmac("sha256", key)
+		.update("mac:")
+		.update(nonce)
+		.update(ct)
+		.update(":")
+		.update(context)
+		.digest()
+		.subarray(0, 8)
+	return Buffer.concat([nonce, ct, tag]).toString("base64url")
+}
+function unsealFrame(token: string, context: string) {
+	if (!/^[A-Za-z0-9_-]{26}$/.test(token)) return null
+	const raw = Buffer.from(token, "base64url")
+	if (raw.length !== 19) return null
+	const nonce = raw.subarray(0, 6)
+	const ct = raw.subarray(6, 11)
+	const tag = raw.subarray(11, 19)
+	const key = frameKey()
+	const expected = createHmac("sha256", key)
+		.update("mac:")
+		.update(nonce)
+		.update(ct)
+		.update(":")
+		.update(context)
+		.digest()
+		.subarray(0, 8)
+	if (!timingSafeEqual(tag, expected)) return null
+	const mask = createHmac("sha256", key)
+		.update("enc:")
+		.update(nonce)
+		.update(":")
+		.update(context)
+		.digest()
+	const plain = Buffer.alloc(5)
+	for (let i = 0; i < 5; i++) plain[i] = ct[i] ^ mask[i]
+	const n = plain.readUIntBE(0, 5)
+	return n >= 1 && n <= 9_999_999_999 ? "movie:" + n : null
+}
+
+/** `gw1:random:<kind>[:<last draw>][:s<service>]`, where the last draw is a title code, trope name, or sealed frame. */
 export function randomId(kind: RandomKind, last?: string, service?: number) {
-	const code = last ? (kind === "trope" ? last : titleCode(last)) : "-"
+	const code = last
+		? kind === "trope"
+			? last
+			: kind === "frame"
+				? sealFrame(last, "frame")
+				: titleCode(last)
+		: "-"
 	const id =
 		"gw1:random:" + kind + (last || service ? ":" + code : "") + (service ? ":s" + service : "")
 	if (!parseRandomId(id)) throw new Error("Invalid random custom ID")
 	return id
 }
-/** The frame quiz's Reveal: the title and the very frame shown, so the answer stays out of the message itself. */
+/** The frame quiz's Reveal: sealed movie ID bound to the exact frame shown, so the answer stays out of custom_id. */
 export function revealId(titleId: string, image: string) {
-	const id = "gw1:random:reveal:" + titleCode(titleId) + ":" + image.slice(1)
-	if (!parseRandomId(id)) throw new Error("Invalid reveal custom ID")
+	if (!/^\/[A-Za-z0-9]{8,48}\.(?:jpg|png)$/.test(image)) throw new Error("Invalid reveal custom ID")
+	const id = "gw1:random:reveal:" + sealFrame(titleId, "reveal:" + image) + ":" + image.slice(1)
+	if (!parseRandomId(id)?.last) throw new Error("Invalid reveal custom ID")
 	return id
 }
 export type RandomPress = {
@@ -57,15 +126,20 @@ export type RandomPress = {
 }
 export function parseRandomId(id: string): RandomPress | null {
 	if (id.length > 100) return null
-	const reveal = /^gw1:random:reveal:([ms][0-9a-z]{1,7}):([A-Za-z0-9]{8,48}\.(?:jpg|png))$/.exec(id)
+	const reveal = /^gw1:random:reveal:([A-Za-z0-9_-]{26}):([A-Za-z0-9]{8,48}\.(?:jpg|png))$/.exec(id)
 	if (reveal) {
-		const last = titleOfCode(reveal[1])
-		return last ? { kind: "reveal", last, image: "/" + reveal[2] } : null
+		const image = "/" + reveal[2]
+		const last = unsealFrame(reveal[1], "reveal:" + image)
+		return last ? { kind: "reveal", last, image } : { kind: "reveal" }
+	}
+	const frame = /^gw1:random:frame(?::(-|[A-Za-z0-9_-]{26}))?$/.exec(id)
+	if (frame) {
+		const last =
+			frame[1] && frame[1] !== "-" ? (unsealFrame(frame[1], "frame") ?? undefined) : undefined
+		return { kind: "frame", ...(last ? { last } : {}) }
 	}
 	const m =
-		/^gw1:random:(title|trope|gem|next|frame)(?::(-|[A-Za-z0-9]{1,60}))?(?::s([1-9]\d{0,8}))?$/.exec(
-			id,
-		)
+		/^gw1:random:(title|trope|gem|next)(?::(-|[A-Za-z0-9]{1,60}))?(?::s([1-9]\d{0,8}))?$/.exec(id)
 	if (!m) return null
 	const kind = m[1] as RandomKind
 	if (m[3] && kind !== "gem") return null

@@ -106,15 +106,37 @@ test("Random custom IDs round-trip, stay within 100 characters and reject anythi
 		})
 	}
 	const reveal = revealId("movie:603", "/icmmSD4vTTDKOq2vvdulafOGw93.jpg")
+	assert.ok(reveal.length <= 100)
+	assert.doesNotMatch(reveal, /mgr|603/)
 	assert.deepEqual(parseRandomId(reveal), {
 		kind: "reveal",
 		last: "movie:603",
 		image: "/icmmSD4vTTDKOq2vvdulafOGw93.jpg",
 	})
+	const longReveal = revealId("movie:9999999999", "/" + "a".repeat(48) + ".jpg")
+	assert.ok(longReveal.length <= 100)
+	assert.deepEqual(parseRandomId(longReveal), {
+		kind: "reveal",
+		last: "movie:9999999999",
+		image: "/" + "a".repeat(48) + ".jpg",
+	})
+	// Forged image swap or tampered token cannot reveal a movie.
+	const swappedImage = reveal.replace("icmmSD4vTTDKOq2vvdulafOGw93.jpg", "otherframe1234567890.jpg")
+	assert.deepEqual(parseRandomId(swappedImage), { kind: "reveal" })
+	const tamperedToken = "gw1:random:reveal:" + (reveal[18] === "A" ? "B" : "A") + reveal.slice(19)
+	assert.deepEqual(parseRandomId(tamperedToken), { kind: "reveal" })
+	// Unrevealed frame reroll hides the movie ID too, and a stale token still allows drawing again.
+	const frameBtn = randomId("frame", "movie:603")
+	assert.ok(frameBtn.length <= 100)
+	assert.doesNotMatch(frameBtn, /mgr|603/)
+	assert.deepEqual(parseRandomId(frameBtn), { kind: "frame", last: "movie:603" })
+	assert.deepEqual(parseRandomId("gw1:random:frame:" + "A".repeat(26)), { kind: "frame" })
 	for (const bad of [
 		"gw1:random:wheel",
 		"gw1:random:title:x1",
 		"gw1:random:trope:Not-A-Trope",
+		"gw1:random:frame:mgr",
+		"gw1:random:reveal:mgr:icmmSD4vTTDKOq2vvdulafOGw93.jpg",
 		"gw1:random:reveal:m1",
 		"gw1:random:reveal:m1:../a.jpg",
 		"gw1:random:gem:-:s0",
@@ -381,7 +403,7 @@ test("/random frame shows a textless backdrop without naming the movie, and Reve
 		}),
 	)
 	const json = JSON.stringify(card)
-	assert.doesNotMatch(json, /Matrix|1999/)
+	assert.doesNotMatch(json, /Matrix|1999|mgr|603/)
 	const gallery = all(card.components).find((c) => c.type === 12)!
 	assert.deepEqual(gallery.items, [
 		{
@@ -391,14 +413,28 @@ test("/random frame shows a textless backdrop without naming the movie, and Reve
 	])
 	assert.deepEqual(labels(card), ["Reveal title", "Random"])
 	const reveal = parseRandomId(String(button(card, "Reveal title")!.custom_id))!
+	let memberCalled = false
 	const revealed = await randomCard(
-		request({ kind: "reveal", last: reveal.last, image: reveal.image, guest }),
+		request({
+			kind: "reveal",
+			memberId: "me",
+			last: reveal.last,
+			image: reveal.image,
+			guest,
+			member: async () => {
+				memberCalled = true
+				throw new Error("Reveal should use public title read")
+			},
+		}),
 	)
+	assert.equal(memberCalled, false)
 	const shown = JSON.stringify(revealed)
 	assert.match(shown, /The Matrix \(1999\)/)
 	assert.match(shown, /icmmSD4vTTDKOq2vvdulafOGw93/)
 	assert.doesNotMatch(JSON.stringify(all(revealed.components).find((c) => c.type === 12)), /Matrix/)
 	assert.deepEqual(labels(revealed), ["Open title", "Random"])
+	const expired = await randomCard(request({ kind: "reveal", guest }))
+	assert.match(JSON.stringify(expired), /This frame expired/)
 })
 
 const { routeInteraction } = await import("./router.server.ts")

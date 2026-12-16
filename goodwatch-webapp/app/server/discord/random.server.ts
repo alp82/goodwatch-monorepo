@@ -327,9 +327,13 @@ export async function randomCard(req: RandomRequest) {
 		case "reveal": {
 			if (!req.last?.startsWith("movie:") || !req.image)
 				return textCard("This frame expired. Try /random frame.")
-			const read = await titleOf(req.last)
-			if (!read) return textCard("Could not load this movie. Try /random frame again.")
-			return frameCard(read.title, req.image, { revealed: true, only: false, emojis: req.emojis })
+			const result = await req.guest("get_title", { title_id: req.last })
+			if (!result.title) return textCard("Could not load this movie. Try /random frame again.")
+			return frameCard(result.title as GuestTitle, req.image, {
+				revealed: true,
+				only: false,
+				emojis: req.emojis,
+			})
 		}
 	}
 }
@@ -504,6 +508,8 @@ export async function randomInteraction(interaction: Pressed, ctx: RandomContext
 		}
 	}
 	if (!press) return { card: textCard("Choose a draw from /random."), memberId: ctx.memberId }
+	if (press.kind === "reveal" && (!press.last || !press.image))
+		return { card: textCard("This frame expired. Try /random frame."), memberId: ctx.memberId }
 	// A slow link lookup must not turn a member into a guest, least of all for their own Wishlist.
 	const memberId = ctx.memberId ?? (await ctx.linkedUser(ctx.user))
 	let viewer = ctx.viewer
