@@ -164,3 +164,50 @@ export function combineBursts(rows: ActivityRow[]) {
 	}
 	return out
 }
+
+export const SESSION_MS = 3 * 3600000
+const SESSION_KINDS: ActivityKind[] = ["rated", "finished", "badge"]
+type SessionRow = Pick<ActivityRow, "handle" | "kind" | "at" | "id">
+
+/**
+ * Input is newest first. A member's ratings, finished shows and badges within SESSION_MS of each other, on one feed
+ * day, become one session at its newest row, even when someone else's row lands in between. Reviews and share lists
+ * stay on their own.
+ */
+export function activitySessions<T extends SessionRow>(rows: T[], now: number) {
+	const out: T[][] = []
+	const open = new Map<string, T[]>()
+	for (const row of rows) {
+		if (!SESSION_KINDS.includes(row.kind)) {
+			out.push([row])
+			continue
+		}
+		const session = open.get(row.handle)
+		const last = session?.[session.length - 1]
+		if (
+			session &&
+			last &&
+			last.at - row.at <= SESSION_MS &&
+			activityDay(last.at, now) === activityDay(row.at, now)
+		) {
+			session.push(row)
+			continue
+		}
+		const next = [row]
+		open.set(row.handle, next)
+		out.push(next)
+	}
+	return out
+}
+
+/** One row per badge (ids are `badge:<badge>:<step>`), keeping the newest step: 10 titles hides 5 and 1. */
+export function newestBadgeSteps<T extends SessionRow>(rows: T[]) {
+	const seen = new Set<string>()
+	return rows.filter((row) => {
+		if (row.kind !== "badge") return false
+		const badge = row.id.split(":")[1] ?? row.id
+		if (seen.has(badge)) return false
+		seen.add(badge)
+		return true
+	})
+}

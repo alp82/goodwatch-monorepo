@@ -217,7 +217,12 @@ test("title opened keeps the opens source for feature adoption (badge spec, Post
 			source: "watch-next",
 			result_position: 2,
 		}),
-		{ media_type: "movie", tmdb_id: 1, source: "watch-next", result_position: 2 },
+		{
+			media_type: "movie",
+			tmdb_id: 1,
+			source: "watch-next",
+			result_position: 2,
+		},
 	)
 })
 
@@ -250,11 +255,11 @@ test("the handle input and echoed empty result share a replay and autocapture ma
 test("replay and autocapture masks include activity authors and scores on both surfaces", () => {
 	for (const path of ["community/ActivityRows", "start/member/MembersThisWeek"]) {
 		const source = readFileSync(new URL("../ui/" + path + ".tsx", import.meta.url), "utf8")
-		const row = source
-			.split("<li")
-			.find((fragment) => fragment.split("</li>")[0].includes("<ScoreChip"))
-		assert.ok(row)
-		assert.match(row.split(">")[0], /className="[^"]*ph-no-capture/)
-		assert.ok(row.split("</li>")[0].includes("<ProfileAvatar"))
+		// Each surface renders one kind of row, so its scores and authors are all inside that masked <li>.
+		const rows = source.split("<li").slice(1)
+		assert.equal(rows.length, 1)
+		assert.ok(source.includes("<ScoreChip"))
+		assert.match(rows[0].split(">")[0], /className="[^"]*ph-no-capture/)
+		assert.ok(rows[0].split("</li>")[0].includes("<ProfileAvatar"))
 	}
 })

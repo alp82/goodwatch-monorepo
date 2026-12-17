@@ -5,6 +5,8 @@ import {
 	combineBursts,
 	activityDay,
 	activityScope,
+	activitySessions,
+	newestBadgeSteps,
 	type ActivityRow,
 } from "./activity.ts"
 
@@ -59,4 +61,44 @@ test("day headings use UTC calendar days and start a week on Monday", () => {
 	assert.equal(activityDay(now - 2 * hour, now), "Yesterday")
 	assert.equal(activityDay(now - 48 * hour, now), "Earlier this week")
 	assert.match(activityDay(now - 72 * hour, now), /Dec/)
+})
+
+test("a member's ratings, finishes and badges within three hours become one session across other members", () => {
+	const now = 24 * hour - 1
+	const sessions = activitySessions(
+		[
+			row(1, 20),
+			row(2, 19.5, "bob"),
+			row(3, 19, "alice", "badge"),
+			row(4, 18, "alice", "review"),
+			row(5, 17, "alice", "finished"),
+			row(6, 13, "alice", "finished"),
+		],
+		now,
+	)
+	assert.deepEqual(
+		sessions.map((s) => s.map((r) => r.id)),
+		[["1", "3", "5"], ["2"], ["4"], ["6"]],
+	)
+})
+test("a session never spans two feed days", () => {
+	const now = 30 * hour
+	const sessions = activitySessions([row(1, 25), row(2, 23, "alice", "badge")], now)
+	assert.equal(sessions.length, 2)
+})
+test("badge steps keep the newest step of each badge", () => {
+	const badge = (id: string, hours: number) => ({
+		...row(0, hours, "alice", "badge"),
+		id,
+	})
+	const kept = newestBadgeSteps([
+		badge("badge:happy-surprise:10", 3),
+		badge("badge:story:100", 2),
+		badge("badge:happy-surprise:5", 1),
+		row(9, 1),
+	])
+	assert.deepEqual(
+		kept.map((r) => r.id),
+		["badge:happy-surprise:10", "badge:story:100"],
+	)
 })
