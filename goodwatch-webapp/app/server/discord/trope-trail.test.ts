@@ -122,6 +122,7 @@ test("A title step describes up to five tropes with their first paragraph and of
 
 test("A paragraph is cut at a sentence end and a trope without an intro uses its one-liner", () => {
 	assert.equal(trail.clip("One. Two. Three.", 10), "One. Two.")
+	assert.equal(trail.clip("One.\nTwo. Three.", 10), "One.\nTwo.")
 	assert.equal(trail.clip("Short.", 100), "Short.")
 	assert.ok(trail.clip("word ".repeat(200), 50).endsWith("…"))
 	const [t] = TRAIL_TROPES
@@ -155,4 +156,33 @@ test("A paragraph is cut at a sentence end and a trope without an intro uses its
 	const first = String(all(long.components).find((c) => c.type === 10)!.content).split("\n")
 	assert.ok(first.slice(1).every((line) => line.startsWith("### ")))
 	assert.ok(textLength(long.components) <= 4000)
+})
+
+test("Both trail steps escape write-ups and keep five heavily marked paragraphs within budget", () => {
+	const tags = TRAIL_TROPES.slice(0, 5)
+	const intro = "### First\n@here " + "*".repeat(490)
+	const start = { kind: "title", id: "movie:1" } as const
+	const title = trail.titleStep(
+		{ steps: [start] },
+		{ id: start.id, name: "One", year: 2001, tags },
+		new Map(tags.map((t) => [t.id, intro])),
+	)
+	const next = trail.tropeStep(
+		{ steps: [start, { kind: "trope", trope: tags[0] }] },
+		tags[0],
+		[],
+		intro,
+		{},
+	)
+	for (const card of [title, next]) {
+		const descriptions = all(card.components).filter(
+			(c) => c.type === 10 && String(c.content).includes("First"),
+		)
+		assert.equal(descriptions.length, card === title ? 5 : 1)
+		for (const c of descriptions) {
+			assert.match(String(c.content), /^## .+\n### First\n### ＠here \\\*/)
+			assert.doesNotMatch(String(c.content), /### ###|\*\*/)
+		}
+		assert.ok(textLength(card.components) <= 4000)
+	}
 })

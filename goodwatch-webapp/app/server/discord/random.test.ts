@@ -319,6 +319,33 @@ test("/random trope shows its write-up heading sized on every line, within Disco
 	assert.match(texts.at(-1)!, /^\*\*Defining titles\*\*\n/)
 })
 
+test("Private and shared trope headings escape copy and fit even with hundreds of short lines", () => {
+	const [trope] = RANDOM_TROPES
+	const titles = [1, 2, 3].map((i) => film("movie:" + i, "Long title ".repeat(30)))
+	for (const share of [false, true]) {
+		const card = randomTropeCard(
+			trope,
+			"### Already headed\n**bold** @everyone [link](https://example.com)\n" + "x\n".repeat(750),
+			titles,
+			{
+				only: false,
+				share,
+				url: "https://goodwatch.app/tropes/x",
+			},
+		)
+		const texts = all(card.components)
+			.filter((c) => c.type === 10)
+			.map((c) => String(c.content))
+		const lines = texts[1].split("\n")
+		assert.equal(lines[0], "### Already headed")
+		assert.equal(lines[1], "### \\*\\*bold\\*\\* ＠everyone \\[link\\](https://example.com)")
+		assert.ok(lines.slice(2).every((line) => /^### .+/.test(line)))
+		assert.match(texts[2], /Defining titles/)
+		assert.ok(textLength(card.components) <= 4000)
+		assert.deepEqual(card.allowed_mentions, { parse: [] })
+	}
+})
+
 test("Defining titles read uses indexed content_length without GROUP BY, deduplicates rows, and never caches before snapshot loads", async () => {
 	assert.match(DEFINING_TITLES_SQL, /content_length/)
 	assert.doesNotMatch(DEFINING_TITLES_SQL, /char_length\s*\(\s*content\s*\)|GROUP BY/i)

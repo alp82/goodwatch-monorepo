@@ -280,7 +280,7 @@ export function randomTropeCard(
 	return panel(
 		!!options.share,
 		text("## " + escape(trope.label.replace(/'/g, "’")) + "\n-# Random trope"),
-		text(headingLines(paragraph.slice(0, 1500))),
+		text(headingLines(paragraph.trim() || trope.line, 1500 + 4)),
 		shown.length ? separator() : null,
 		shown.length ? posterGallery(shown) : null,
 		shown.length

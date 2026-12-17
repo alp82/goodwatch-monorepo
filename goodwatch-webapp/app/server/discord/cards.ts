@@ -143,17 +143,33 @@ export const discordText = (value: string) =>
 		)
 		.map((part, i) => (i % 2 ? part : displayText(part)))
 		.join("")
-/** Copy at heading size (a trope's write-up). Markdown headings cover one line, so each non-empty line gets the
- * prefix; blank lines stay blank. */
-export const headingLines = (copy: string) =>
-	copy
-		.split("\n")
-		.map((line) => (line.trim() ? "### " + line.trim() : ""))
-		.join("\n")
 const escape = (text: string) =>
 	discordText(text)
 		.replace(/[\\*~`|>#[\]]/g, "\\$&")
 		.replace(/@/g, "＠")
+
+/** Keep a trope's write-up within its text budget, counting escapes and each line's heading marker. */
+export function headingLines(copy: string, max: number) {
+	const lines: string[] = []
+	let remaining = max
+	for (const raw of copy.split("\n")) {
+		if (lines.length) remaining-- // newline
+		if (remaining < 5) break // marker and at least one character
+		const line = escape(raw.trim().replace(/^(?:#{1,3}\s+)+/, "")).trim()
+		if (!line) {
+			lines.push("")
+			continue
+		}
+		const heading = "### " + line
+		if (heading.length > remaining) {
+			lines.push(heading.slice(0, remaining - 1).replace(/[\\\uD800-\uDBFF]+$/, "") + "…")
+			break
+		}
+		lines.push(heading)
+		remaining -= heading.length
+	}
+	return lines.join("\n").trimEnd()
+}
 
 // ---------- shared pieces (title, /watch, /together and write cards reuse these) ----------
 

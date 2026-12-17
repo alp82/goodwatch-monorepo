@@ -142,14 +142,15 @@ export function openId(trail: Trail, id: string) {
 
 /** A paragraph cut at a sentence end within `max` characters (a word end when its first sentence is longer). */
 export function clip(paragraph: string, max: number) {
-	const text = paragraph.replace(/\s+/g, " ").trim()
+	const text = paragraph.trim().replace(/[^\S\n]+/g, " ")
 	if (text.length <= max) return text
-	let out = ""
-	for (const s of sentencesOf(text)) {
-		if ((out ? out.length + 1 : 0) + s.length > max) break
-		out += (out ? " " : "") + s
+	let end = 0
+	for (const sentence of sentencesOf(text)) {
+		const next = text.indexOf(sentence, end) + sentence.length
+		if (next > max) break
+		end = next
 	}
-	return out || text.slice(0, max - 1).replace(/\s+\S*$/, "") + "…"
+	return text.slice(0, end) || text.slice(0, max - 1).replace(/\s+\S*$/, "") + "…"
 }
 
 const text = (content: string): Component => ({ type: 10, content })
@@ -168,6 +169,12 @@ const escape = (value: string) => displayText(value).replace(/([*_~`|>#-])/g, "\
 /** How many tropes a title step describes; its menu offers all of them (25 at most). */
 export const TROPES_SHOWN = 5
 const PARAGRAPH = 520
+
+function description(trope: Trope, intro?: string) {
+	const copy = clip(intro?.trim() || trope.line, PARAGRAPH)
+	return text("## " + escape(trope.label) + "\n" + headingLines(copy, PARAGRAPH + 4))
+}
+
 /** How many titles a trope step shows and offers. */
 export const TITLES_SHOWN = 6
 
@@ -218,14 +225,7 @@ export function titleStep(
 			[
 				header,
 				described.length ? separator() : null,
-				...described.map((t) =>
-					text(
-						"## " +
-							escape(t.label) +
-							"\n" +
-							headingLines(clip(intros.get(t.id) ?? t.line, PARAGRAPH)),
-					),
-				),
+				...described.map((t) => description(t, intros.get(t.id))),
 				tropes.length
 					? menu(
 							"Follow a trope",
@@ -265,9 +265,7 @@ export function tropeStep(
 	return message([
 		container(
 			[
-				text(
-					"## " + escape(trope.label) + "\n" + headingLines(clip(intro ?? trope.line, PARAGRAPH)),
-				),
+				description(trope, intro),
 				separator(),
 				text("### Titles " + escape(trope.say)),
 				posterGallery(titles),
