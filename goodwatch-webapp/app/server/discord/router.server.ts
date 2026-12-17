@@ -1737,14 +1737,8 @@ export async function routeInteraction(
 			// Only the member whose Share press posted this message may reveal it. Discord sets interaction_metadata on
 			// the message it created for that press, so nothing a presser sends can claim it; without it, refuse.
 			const sharer = interaction.message?.interaction_metadata?.user?.id
-			const presser = interaction.member?.user?.id ?? interaction.user?.id
-			if (!sharer || !presser || sharer !== presser)
-				return reply(
-					textCard(
-						`Only ${sharer && /^\d{1,20}$/.test(sharer) ? `<@${sharer}>` : "the person who shared it"} can reveal this frame.`,
-					),
-					"refused",
-				)
+			if (!sharer || sharer !== user)
+				return reply(textCard("Only the person who shared it can reveal this frame."), "refused")
 			if (!interaction.application_id || !interaction.token)
 				return reply(textCard("Invalid interaction."), "invalid")
 			// Update the channel game for everyone. Never resolve the presser's link or settings.

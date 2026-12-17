@@ -147,6 +147,14 @@ async function pressReveal(
 	const logged = new Promise<void>((done) => {
 		resolve = done
 	})
+	const metadata = who.sharer
+		? {
+				type: 3,
+				id: "333333333333333333",
+				interacted_message_id: "444444444444444444",
+				user: { id: who.sharer },
+			}
+		: undefined
 	const ack = await routeInteraction(
 		{
 			type: 3,
@@ -154,10 +162,7 @@ async function pressReveal(
 			...(who.member ? { guild_id: "guild", member: { user: { id: who.member } } } : {}),
 			application_id: "app",
 			token: "token",
-			message: {
-				...card,
-				...(who.sharer ? { interaction_metadata: { user: { id: who.sharer } } } : {}),
-			},
+			message: { ...card, interaction_metadata: metadata },
 			data: { custom_id: button(card, "Reveal title") },
 		},
 		{
@@ -191,7 +196,8 @@ test("/random frame posts a sealed game even after private Reveal and only the s
 		const id = button(card)
 		assert.deepEqual(parseFrameAction(id), { titleId: movie.id, image, share: true, country: "DE" })
 		assert.equal(parseFrameAction(id.replace(":fs:", ":fr:")), null)
-		const { result, logs } = await press(card)
+		const { result, ack, logs } = await press(card)
+		assert.equal(ack.type, 4)
 		assert.match(logs[0], /"action":"frame-share"/)
 		assert.doesNotMatch(JSON.stringify(result), /Example|movie:603|2026/)
 		const reveal = button(result, "Reveal title")
@@ -206,7 +212,7 @@ test("/random frame posts a sealed game even after private Reveal and only the s
 		let lookups = 0
 		const answer = await pressReveal(
 			result,
-			{ sharer: "111", member: "111" },
+			revealed ? { sharer: "111", member: "111" } : { sharer: "111", user: "111" },
 			{
 				linkedUser: async () => {
 					lookups++
@@ -230,11 +236,13 @@ test("Shared /random frame refuses Reveal from anyone but the sharer, privately 
 		share: true,
 		revealed: false,
 	})
-	for (const [who, line] of [
-		[{ sharer: "111", member: "222" }, "Only <@111> can reveal this frame."],
-		[{ sharer: "111", user: "222" }, "Only <@111> can reveal this frame."],
-		[{ member: "111" }, "Only the person who shared it can reveal this frame."],
-	] as const) {
+	const sharer = "111111111111111111"
+	const other = "222222222222222222"
+	for (const who of [
+		{ sharer, member: other, user: sharer },
+		{ sharer, user: other },
+		{ member: sharer },
+	]) {
 		let reads = 0
 		const { ack, edited, log } = await pressReveal(shared, who, {
 			read: async () => {
@@ -248,10 +256,17 @@ test("Shared /random frame refuses Reveal from anyone but the sharer, privately 
 		const card = (ack as { data: Card }).data
 		assert.equal(card.flags & EPHEMERAL, EPHEMERAL)
 		assert.deepEqual(card.allowed_mentions, { parse: [] })
-		assert.deepEqual(card.components, [{ type: 10, content: line }])
+		assert.deepEqual(card.components, [
+			{ type: 10, content: "Only the person who shared it can reveal this frame." },
+		])
 		assert.deepEqual([log.action, log.outcome, log.viewer], ["frame-reveal", "refused", "guest"])
-		assert.doesNotMatch(JSON.stringify(log), /111|222/)
+		assert.doesNotMatch(JSON.stringify(log), /\d{15,20}/)
 	}
+	const { ack, edited, log } = await pressReveal(shared, { sharer })
+	assert.equal(edited, undefined)
+	assert.equal(ack.type, 4)
+	assert.equal((ack as { data: Card }).data.flags & EPHEMERAL, EPHEMERAL)
+	assert.equal(log.outcome, "invalid")
 })
 
 for (const [kind, card] of [
