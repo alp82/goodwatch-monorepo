@@ -9,6 +9,7 @@ import {
 	AMBER,
 	container,
 	displayText,
+	headingLines,
 	message,
 	posterGallery,
 	rankedLine,
@@ -218,7 +219,12 @@ export function titleStep(
 				header,
 				described.length ? separator() : null,
 				...described.map((t) =>
-					text("**" + escape(t.label) + "**\n" + clip(intros.get(t.id) ?? t.line, PARAGRAPH)),
+					text(
+						"## " +
+							escape(t.label) +
+							"\n" +
+							headingLines(clip(intros.get(t.id) ?? t.line, PARAGRAPH)),
+					),
 				),
 				tropes.length
 					? menu(
@@ -259,7 +265,9 @@ export function tropeStep(
 	return message([
 		container(
 			[
-				text("## " + escape(trope.label) + "\n" + clip(intro ?? trope.line, PARAGRAPH)),
+				text(
+					"## " + escape(trope.label) + "\n" + headingLines(clip(intro ?? trope.line, PARAGRAPH)),
+				),
 				separator(),
 				text("### Titles " + escape(trope.say)),
 				posterGallery(titles),

@@ -8,6 +8,7 @@ import {
 	backdropHero,
 	container,
 	displayText,
+	headingLines,
 	message,
 	posterGallery,
 	scoreLine,
@@ -279,7 +280,7 @@ export function randomTropeCard(
 	return panel(
 		!!options.share,
 		text("## " + escape(trope.label.replace(/'/g, "’")) + "\n-# Random trope"),
-		text(paragraph.slice(0, 1500)),
+		text(headingLines(paragraph.slice(0, 1500))),
 		shown.length ? separator() : null,
 		shown.length ? posterGallery(shown) : null,
 		shown.length

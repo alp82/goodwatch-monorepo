@@ -9,8 +9,17 @@ import { TROPES } from "../../domain/tropes/catalog.ts"
 import type { Dependencies, Interaction } from "./router.server.ts"
 import type { RandomRequest } from "./random.server.ts"
 // After the alias above: the trope filters import extensionless paths.
-const { RANDOM_TROPES, parseRandomId, randomId, revealId, titleCode, titleOfCode, pickOne } =
-	await import("./random-cards.ts")
+const {
+	RANDOM_TROPES,
+	parseRandomId,
+	randomId,
+	randomTropeCard,
+	revealId,
+	titleCode,
+	titleOfCode,
+	pickOne,
+} = await import("./random-cards.ts")
+const { textLength } = await import("./cards.ts")
 const { DEFINING_TITLES_SQL, cachedDefiningTitles, loadDefiningTitles, randomCard } =
 	await import("./random.server.ts")
 
@@ -276,7 +285,7 @@ test("/random trope leads with the intro's first paragraph and lists defining ti
 		.filter((c) => c.type === 10)
 		.map((c) => String(c.content))
 	assert.match(texts[0], new RegExp("^## " + b.label))
-	assert.equal(texts[1], "A joke that keeps coming back, each time a little funnier.")
+	assert.equal(texts[1], "### A joke that keeps coming back, each time a little funnier.")
 	assert.match(texts.at(-1)!, /Defining titles/)
 	assert.match(
 		texts.at(-1)!,
@@ -285,6 +294,29 @@ test("/random trope leads with the intro's first paragraph and lists defining ti
 	assert.doesNotMatch(JSON.stringify(card), /First trope paragraph/)
 	assert.deepEqual(labels(card), ["Random", "Open trope", "Share to channel"])
 	assert.match(String(button(card, "Open trope")!.url), /^https:\/\/goodwatch\.app\//)
+})
+
+test("/random trope shows its write-up heading sized on every line, within Discord's text limit", () => {
+	const [trope] = RANDOM_TROPES
+	const lines = ["First line of the write-up.", "", "  ", "Second line, " + "and more ".repeat(400)]
+	const card = randomTropeCard(trope, lines.join("\n"), [film("movie:11", "Airplane!")], {
+		only: false,
+		url: "https://goodwatch.app/tropes/x",
+	})
+	const texts = all(card.components)
+		.filter((c) => c.type === 10)
+		.map((c) => String(c.content))
+	assert.match(texts[0], /^## .+\n-# Random trope$/)
+	const body = texts[1].split("\n")
+	assert.equal(body.length, 4)
+	assert.deepEqual(
+		body.filter((line) => line.trim()),
+		body.filter((line) => line.startsWith("### ") && line.length > 4),
+	)
+	assert.deepEqual(body.slice(1, 3), ["", ""])
+	assert.doesNotMatch(texts[1], /###\s*(\n|$)/)
+	assert.ok(textLength(card.components) <= 4000)
+	assert.match(texts.at(-1)!, /^\*\*Defining titles\*\*\n/)
 })
 
 test("Defining titles read uses indexed content_length without GROUP BY, deduplicates rows, and never caches before snapshot loads", async () => {

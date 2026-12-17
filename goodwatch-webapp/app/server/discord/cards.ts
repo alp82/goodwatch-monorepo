@@ -143,6 +143,13 @@ export const discordText = (value: string) =>
 		)
 		.map((part, i) => (i % 2 ? part : displayText(part)))
 		.join("")
+/** Copy at heading size (a trope's write-up). Markdown headings cover one line, so each non-empty line gets the
+ * prefix; blank lines stay blank. */
+export const headingLines = (copy: string) =>
+	copy
+		.split("\n")
+		.map((line) => (line.trim() ? "### " + line.trim() : ""))
+		.join("\n")
 const escape = (text: string) =>
 	discordText(text)
 		.replace(/[\\*~`|>#[\]]/g, "\\$&")

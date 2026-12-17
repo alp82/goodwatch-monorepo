@@ -101,6 +101,15 @@ test("A title step describes up to five tropes with their first paragraph and of
 	assert.equal(options.at(-1)!.value, tropeCode(through.id))
 	assert.doesNotMatch(json, new RegExp("Intro of " + through.label))
 	assert.match(json, /Found through/)
+	// Each described trope: its name as a heading, then its write-up heading sized.
+	const described = all(card.components)
+		.filter((c) => c.type === 10 && String(c.content).includes("Intro of "))
+		.map((c) => String(c.content).split("\n"))
+	assert.equal(described.length, 5)
+	for (const [name, ...body] of described) {
+		assert.match(name, /^## \S/)
+		assert.ok(body.length > 0 && body.every((line) => line.startsWith("### ")))
+	}
 	assert.ok(textLength(card.components) <= 4000)
 	assert.ok(componentCount(card.components) <= 40)
 	const labels = all(card.components).map((c) => c.label)
@@ -133,4 +142,17 @@ test("A paragraph is cut at a sentence end and a trope without an intro uses its
 		new RegExp(t.line.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").slice(0, 20)),
 	)
 	assert.match(JSON.stringify(card), /No other titles/)
+	const lead = String(all(card.components).find((c) => c.type === 10)!.content).split("\n")
+	assert.match(lead[0], /^## \S/)
+	assert.deepEqual(lead.slice(1), ["### " + trail.clip(t.line, 520)])
+	const long = trail.tropeStep(
+		{ steps: [{ kind: "trope", trope: t }] },
+		t,
+		[],
+		"Opening. " + "Another sentence here. ".repeat(200),
+		{},
+	)
+	const first = String(all(long.components).find((c) => c.type === 10)!.content).split("\n")
+	assert.ok(first.slice(1).every((line) => line.startsWith("### ")))
+	assert.ok(textLength(long.components) <= 4000)
 })
