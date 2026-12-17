@@ -153,7 +153,13 @@ export interface Interaction {
 	app_permissions?: string
 	channel_id?: string
 	channel?: { type: number }
-	message?: { flags?: number; id?: string; components?: Component[] }
+	message?: {
+		flags?: number
+		id?: string
+		components?: Component[]
+		/** Set by Discord on a message an interaction created: who pressed or ran it. */
+		interaction_metadata?: { user?: { id?: string } }
+	}
 	user?: { id: string; username?: string; global_name?: string }
 	member?: {
 		nick?: string
@@ -587,7 +593,11 @@ export async function routeInteraction(
 										? "undo"
 										: customId.startsWith("gw1:random:")
 											? "random"
-											: "unknown"),
+											: customId.startsWith("gw1:fs:")
+												? "frame-share"
+												: customId.startsWith("gw1:fr:")
+													? "frame-reveal"
+													: "unknown"),
 						}
 					: {
 							command: commands.some((c) => c.name === interaction.data?.name)
@@ -1723,6 +1733,17 @@ export async function routeInteraction(
 						only: false,
 						emojis: {},
 					}),
+				)
+			// Only the member whose Share press posted this message may reveal it. Discord sets interaction_metadata on
+			// the message it created for that press, so nothing a presser sends can claim it; without it, refuse.
+			const sharer = interaction.message?.interaction_metadata?.user?.id
+			const presser = interaction.member?.user?.id ?? interaction.user?.id
+			if (!sharer || !presser || sharer !== presser)
+				return reply(
+					textCard(
+						`Only ${sharer && /^\d{1,20}$/.test(sharer) ? `<@${sharer}>` : "the person who shared it"} can reveal this frame.`,
+					),
+					"refused",
 				)
 			if (!interaction.application_id || !interaction.token)
 				return reply(textCard("Invalid interaction."), "invalid")

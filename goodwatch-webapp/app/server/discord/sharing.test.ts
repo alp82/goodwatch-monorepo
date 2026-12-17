@@ -47,6 +47,7 @@ const title: GuestTitle = {
 const options = { country: "DE", emojis: {}, only: false }
 async function press(card: Card, over: Partial<Dependencies> = {}, label = "Share to channel") {
 	let edited: Card | undefined
+	const logs: string[] = []
 	let resolve!: () => void
 	const promise = new Promise<void>((done) => {
 		resolve = done
@@ -75,7 +76,10 @@ async function press(card: Card, over: Partial<Dependencies> = {}, label = "Shar
 			edit: async (_a, _t, b) => {
 				edited = b as Card
 			},
-			log: () => resolve(),
+			log: (line) => {
+				logs.push(String(line))
+				resolve()
+			},
 			...over,
 		},
 	)
@@ -87,7 +91,7 @@ async function press(card: Card, over: Partial<Dependencies> = {}, label = "Shar
 		JSON.stringify(result),
 		/Share to channel|"label":"Random"|gw1:rate:|gw1:want:|gw1:seen:|taste match|Wishlist|Saved provider|your services|Another|haven’t scored/i,
 	)
-	return { result, ack }
+	return { result, ack, logs }
 }
 
 for (const [kind, card] of [
@@ -131,7 +135,55 @@ test("/random trope shares the chosen safe trope without redraw", async () => {
 	assert.match(JSON.stringify(result), /Intro.*Example/)
 })
 
-test("/random frame posts a sealed game even after private Reveal and anyone can reveal it in place", async () => {
+/** Presses the shared frame's Reveal; `sharer` is who Discord says pressed the Share that posted the message. */
+async function pressReveal(
+	card: Card,
+	who: { sharer?: string; user?: string; member?: string },
+	over: Partial<Dependencies> = {},
+) {
+	const logs: string[] = []
+	let edited: Card | undefined
+	let resolve!: () => void
+	const logged = new Promise<void>((done) => {
+		resolve = done
+	})
+	const ack = await routeInteraction(
+		{
+			type: 3,
+			...(who.user ? { user: { id: who.user } } : {}),
+			...(who.member ? { guild_id: "guild", member: { user: { id: who.member } } } : {}),
+			application_id: "app",
+			token: "token",
+			message: {
+				...card,
+				...(who.sharer ? { interaction_metadata: { user: { id: who.sharer } } } : {}),
+			},
+			data: { custom_id: button(card, "Reveal title") },
+		},
+		{
+			take: async () => ({ allowed: true, store: "memory" }),
+			linkedUser: async () => null,
+			emojis: async () => ({}),
+			getGuild: async () => null,
+			read: async (place, _origin, _name, args) => {
+				assert.deepEqual(place, { country: "DE", services: [] })
+				return { title: { id: args.title_id, name: "Example", year: 2026 } }
+			},
+			edit: async (_a, _t, b) => {
+				edited = b as Card
+			},
+			log: (line) => {
+				logs.push(String(line))
+				resolve()
+			},
+			...over,
+		},
+	)
+	await logged
+	return { ack, edited, log: JSON.parse(logs[0].replace(/^DISCORD interaction: /, "")) }
+}
+
+test("/random frame posts a sealed game even after private Reveal and only the sharer can reveal it in place", async () => {
 	const image = "/" + "a".repeat(48) + ".jpg"
 	const movie = { ...title, id: "movie:603" }
 	for (const revealed of [true, false]) {
@@ -139,7 +191,8 @@ test("/random frame posts a sealed game even after private Reveal and anyone can
 		const id = button(card)
 		assert.deepEqual(parseFrameAction(id), { titleId: movie.id, image, share: true, country: "DE" })
 		assert.equal(parseFrameAction(id.replace(":fs:", ":fr:")), null)
-		const { result } = await press(card)
+		const { result, logs } = await press(card)
+		assert.match(logs[0], /"action":"frame-share"/)
 		assert.doesNotMatch(JSON.stringify(result), /Example|movie:603|2026/)
 		const reveal = button(result, "Reveal title")
 		assert.deepEqual(parseFrameAction(reveal), {
@@ -151,19 +204,53 @@ test("/random frame posts a sealed game even after private Reveal and anyone can
 		assert.equal(parseFrameAction(reveal.replace("aaa", "baa")), null)
 		assert.equal(parseFrameAction(reveal.replace(":DE:", ":US:")), null)
 		let lookups = 0
-		const answer = await press(
+		const answer = await pressReveal(
 			result,
+			{ sharer: "111", member: "111" },
 			{
 				linkedUser: async () => {
 					lookups++
 					return "member"
 				},
 			},
-			"Reveal title",
 		)
 		assert.equal(lookups, 0)
 		assert.equal(answer.ack.type, 6)
-		assert.match(JSON.stringify(answer.result), /Example.*gw1:watch:movie:603:cDE/)
+		assert.ok(answer.edited)
+		assert.equal(answer.edited.flags & EPHEMERAL, 0)
+		assert.match(JSON.stringify(answer.edited), /Example.*gw1:watch:movie:603:cDE/)
+		assert.deepEqual([answer.log.action, answer.log.outcome], ["frame-reveal", "ok"])
+	}
+})
+
+test("Shared /random frame refuses Reveal from anyone but the sharer, privately and without editing", async () => {
+	const image = "/" + "b".repeat(48) + ".jpg"
+	const shared = frameCard({ ...title, id: "movie:603" }, image, {
+		...options,
+		share: true,
+		revealed: false,
+	})
+	for (const [who, line] of [
+		[{ sharer: "111", member: "222" }, "Only <@111> can reveal this frame."],
+		[{ sharer: "111", user: "222" }, "Only <@111> can reveal this frame."],
+		[{ member: "111" }, "Only the person who shared it can reveal this frame."],
+	] as const) {
+		let reads = 0
+		const { ack, edited, log } = await pressReveal(shared, who, {
+			read: async () => {
+				reads++
+				return {}
+			},
+		})
+		assert.equal(edited, undefined)
+		assert.equal(reads, 0)
+		assert.equal(ack.type, 4)
+		const card = (ack as { data: Card }).data
+		assert.equal(card.flags & EPHEMERAL, EPHEMERAL)
+		assert.deepEqual(card.allowed_mentions, { parse: [] })
+		assert.deepEqual(card.components, [{ type: 10, content: line }])
+		assert.deepEqual([log.action, log.outcome, log.viewer], ["frame-reveal", "refused", "guest"])
+		assert.doesNotMatch(JSON.stringify(log), /111|222/)
 	}
 })
 
