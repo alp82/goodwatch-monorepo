@@ -40,6 +40,9 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
+      # Scripts, flows and every schedule: the .schedule.yaml files in git are the source of truth, and a schedule
+      # changed only in Windmill is reset to git's version on the next push. --keep-deleted leaves a live schedule
+      # that has no file alone.
       - name: Push workspace
         working-directory: goodwatch-flows/windmill
         env:
@@ -62,60 +65,7 @@ jobs:
             --skip-secrets \
             --skip-resources \
             --skip-resource-types \
-            --workspace "$WMILL_WORKSPACE" \
-            --token "$WMILL_TOKEN" \
-            --base-url "$WMILL_URL"
-
-      - name: Push TVDB schedules
-        working-directory: goodwatch-flows/windmill
-        env:
-          WMILL_TOKEN: ${{ secrets.WMILL_TOKEN }}
-        run: |
-          npx --yes "windmill-cli@${WMILL_CLI_VERSION}" sync push \
-            --yes \
-            --keep-deleted \
-            --skip-variables \
-            --skip-secrets \
-            --skip-resources \
-            --skip-resource-types \
             --include-schedules \
-            --includes 'f/tvdb/*.schedule.yaml' \
-            --workspace "$WMILL_WORKSPACE" \
-            --token "$WMILL_TOKEN" \
-            --base-url "$WMILL_URL"
-
-      - name: Push shared award schedules
-        working-directory: goodwatch-flows/windmill
-        env:
-          WMILL_TOKEN: ${{ secrets.WMILL_TOKEN }}
-        run: |
-          npx --yes "windmill-cli@${WMILL_CLI_VERSION}" sync push \
-            --yes \
-            --keep-deleted \
-            --skip-variables \
-            --skip-secrets \
-            --skip-resources \
-            --skip-resource-types \
-            --include-schedules \
-            --includes 'f/awards/*.schedule.yaml' \
-            --workspace "$WMILL_WORKSPACE" \
-            --token "$WMILL_TOKEN" \
-            --base-url "$WMILL_URL"
-
-      - name: Push website monitor schedules
-        working-directory: goodwatch-flows/windmill
-        env:
-          WMILL_TOKEN: ${{ secrets.WMILL_TOKEN }}
-        run: |
-          npx --yes "windmill-cli@${WMILL_CLI_VERSION}" sync push \
-            --yes \
-            --keep-deleted \
-            --skip-variables \
-            --skip-secrets \
-            --skip-resources \
-            --skip-resource-types \
-            --include-schedules \
-            --includes 'f/monitoring/site*.schedule.yaml' \
             --workspace "$WMILL_WORKSPACE" \
             --token "$WMILL_TOKEN" \
             --base-url "$WMILL_URL"

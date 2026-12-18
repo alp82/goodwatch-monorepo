@@ -1,15 +1,16 @@
 summary: Website daily crawler evidence
-schedule: 20 15 7 * * *
-timezone: UTC
-script_path: f/monitoring/site_check
-is_flow: false
 args:
   daily_crawler: true
   notify: true
+cron_version: v2
 enabled: true
+is_flow: false
 no_flow_overlap: true
 retry:
   constant:
     attempts: 6
     seconds: 180
-cron_version: v2
+schedule: 20 15 7 * * *
+script_path: f/monitoring/site_check
+timezone: UTC
+ws_error_handler_muted: false

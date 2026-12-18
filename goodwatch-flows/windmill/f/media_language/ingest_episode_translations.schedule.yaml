@@ -1,0 +1,13 @@
+summary: Nightly additive season/episode translations (three-hour budget)
+args:
+  dry_run: false
+  max_seconds: 10800
+  nightly: true
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: false
+schedule: 0 0 0 * * *
+script_path: f/media_language/ingest_episode_translations
+timezone: UTC
+ws_error_handler_muted: false

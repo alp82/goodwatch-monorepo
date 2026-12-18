@@ -1,0 +1,10 @@
+summary: ''
+args: {}
+cron_version: v2
+enabled: true
+is_flow: true
+no_flow_overlap: false
+schedule: 0 0 3 * * *
+script_path: f/dna/initialize_dna
+timezone: Europe/Berlin
+ws_error_handler_muted: false

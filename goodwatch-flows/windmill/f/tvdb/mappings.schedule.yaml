@@ -1,11 +1,12 @@
 summary: TVDB mappings
-schedule: 0 2/5 * * * *
-timezone: UTC
-script_path: f/tvdb/mappings
-is_flow: false
 args:
-  max_minutes: 4
   max_items: 1000
-enabled: true
-no_flow_overlap: true
+  max_minutes: 4
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 2/5 * * * *
+script_path: f/tvdb/mappings
+timezone: UTC
+ws_error_handler_muted: false

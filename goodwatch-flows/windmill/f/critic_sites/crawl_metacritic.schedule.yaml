@@ -1,0 +1,16 @@
+summary: 'Metacritic crawl: shows, then movies, 25 min every 30 min (#152)'
+args:
+  batch_size: 25
+  kinds:
+    - tv
+    - movie
+  max_minutes: 25
+  site: metacritic
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 10/30 * * * *
+script_path: f/critic_sites/crawl
+timezone: Europe/Berlin
+ws_error_handler_muted: false

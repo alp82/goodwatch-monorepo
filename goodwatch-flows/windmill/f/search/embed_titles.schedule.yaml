@@ -1,0 +1,12 @@
+description: Embed titles whose search text changed and points without text
+  vectors (incremental mode).
+args:
+  mode: incremental
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: false
+schedule: 0 45 5/6 * * *
+script_path: f/search/embed_titles
+timezone: Europe/Berlin
+ws_error_handler_muted: false

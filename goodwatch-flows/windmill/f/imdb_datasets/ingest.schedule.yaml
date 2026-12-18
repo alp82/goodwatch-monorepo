@@ -1,0 +1,10 @@
+summary: Daily IMDb dataset ingest, after IMDb exports around 00:40 UTC
+args: {}
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 0 4 * * *
+script_path: f/imdb_datasets/ingest
+timezone: Europe/Berlin
+ws_error_handler_muted: false

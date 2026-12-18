@@ -1,0 +1,14 @@
+args:
+  baseline_max_memberships: 570000
+  baseline_max_requests: 120000
+  dry_run: false
+  max_requests: 350000
+  requests_per_second: 15
+cron_version: v2
+enabled: true
+is_flow: true
+no_flow_overlap: false
+schedule: 0 0 14 * * *
+script_path: f/tmdb_api/read_daily_provider_lists
+timezone: UTC
+ws_error_handler_muted: false

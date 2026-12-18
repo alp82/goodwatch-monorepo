@@ -1,12 +1,13 @@
 summary: Shared awards wikidata
-schedule: 0 2/15 * * * *
-timezone: UTC
-script_path: f/awards/wikidata
-is_flow: false
 args:
-  max_minutes: 12
-  max_categories: 100
   discovery: false
-enabled: true
-no_flow_overlap: true
+  max_categories: 100
+  max_minutes: 12
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 2/15 * * * *
+script_path: f/awards/wikidata
+timezone: UTC
+ws_error_handler_muted: false

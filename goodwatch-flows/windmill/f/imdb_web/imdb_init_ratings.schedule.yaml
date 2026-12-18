@@ -1,0 +1,14 @@
+args: {}
+cron_version: v1
+enabled: false
+is_flow: true
+no_flow_overlap: true
+on_failure_exact: false
+on_failure_times: 1
+on_recovery_extra_args: {}
+on_recovery_times: 1
+on_success_extra_args: {}
+schedule: 0 0 11 * * *
+script_path: f/imdb_web/imdb_init_ratings
+timezone: Europe/Berlin
+ws_error_handler_muted: false

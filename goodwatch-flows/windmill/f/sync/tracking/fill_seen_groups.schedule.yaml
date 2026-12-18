@@ -1,0 +1,15 @@
+args:
+  dry_run: false
+cron_version: v1
+enabled: true
+is_flow: false
+no_flow_overlap: true
+on_failure_exact: false
+on_failure_times: 1
+on_recovery_extra_args: {}
+on_recovery_times: 1
+on_success_extra_args: {}
+schedule: 0 10 7 * * *
+script_path: f/sync/tracking/fill_seen_groups
+timezone: Europe/Berlin
+ws_error_handler_muted: false

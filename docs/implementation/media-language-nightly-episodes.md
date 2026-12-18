@@ -4,11 +4,9 @@ Owner authorization: 2026-10-15, including production enablement and a three-hou
 budget per run. Entry point: `f/media_language/ingest_episode_translations`, with
 `nightly: true`, `dry_run: false`, `max_seconds: 10800`.
 
-Schedules are managed in Windmill, following the existing sitemap and other
-schedules. `wmill.yaml` and `push-windmill-workspace.yml` intentionally exclude
-schedules; do not add `--include-schedules`. Scripts and their locks deploy through
-the existing GitHub action after a fast-forward push to main. Create the new
-schedule through Windmill only after the supervised run passes.
+Since 2026-12-18 every schedule is a `.schedule.yaml` file in git, and
+`push-windmill-workspace.yml` pushes them with the scripts and their locks
+(`--include-schedules`). Add the schedule file only after the supervised run passes.
 
 Daily window: **00:00–03:00 UTC**, cron `0 0 0 * * *`, timezone `UTC`.
 Production schedule inspection on 2026-10-15 found `populate_crate` at 19:00

@@ -1,0 +1,9 @@
+args: {}
+cron_version: v1
+enabled: true
+is_flow: false
+no_flow_overlap: false
+schedule: 0 0 0/12 * * *
+script_path: f/utils/visit_goodwatch_and_populate_cache
+timezone: Europe/Berlin
+ws_error_handler_muted: false

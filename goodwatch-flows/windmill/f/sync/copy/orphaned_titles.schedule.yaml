@@ -1,0 +1,11 @@
+description: Weekly sweep of Crate rows of titles missing from Mongo (#165)
+args:
+  dry_run: false
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 0 11 * * SUN
+script_path: f/sync/copy/orphaned_titles
+timezone: Europe/Berlin
+ws_error_handler_muted: false

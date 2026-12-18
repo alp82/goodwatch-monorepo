@@ -1,12 +1,13 @@
 summary: Discover Wikidata award categories
-schedule: 0 20 2 * * SUN
-timezone: UTC
-script_path: f/awards/wikidata
-is_flow: false
 args:
   discovery: true
-  max_minutes: 12
   max_categories: 100
-enabled: true
-no_flow_overlap: true
+  max_minutes: 12
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 20 2 * * SUN
+script_path: f/awards/wikidata
+timezone: UTC
+ws_error_handler_muted: false

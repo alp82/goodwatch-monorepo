@@ -1,0 +1,11 @@
+summary: Rebuild personal order for members whose ratings changed
+args:
+  dirty_only: true
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: false
+schedule: 0 */3 * * * *
+script_path: f/sync/copy/personal_order_trigger
+timezone: UTC
+ws_error_handler_muted: false

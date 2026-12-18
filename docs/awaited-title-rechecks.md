@@ -140,7 +140,8 @@ publish on its own.
    `f/tmdb_api/awaited_titles` is pushed with it; should `next` arrive first, its runs fail until the module is
    there, seconds later.
 2. **Check the details flow** in Windmill: the runs after the push succeed as before.
-3. **Create the schedule** (schedules are not in the repository), once an hour on the hour. `no_flow_overlap`
+3. **Create the schedule** (in 2026-10 schedules were not in the repository; since 2026-12-18 a `.schedule.yaml`
+   file in git is the way, and the commands below are only the record of what was done), once an hour on the hour. `no_flow_overlap`
    as on the other scheduled jobs; a run can't reach the next one anyway, since the script's timeout is 2 minutes.
    ```sh
    curl -sS -X POST "$WMILL_URL/api/w/goodwatch/schedules/create" \

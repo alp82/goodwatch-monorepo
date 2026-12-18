@@ -1,0 +1,10 @@
+args:
+  dry_run: false
+cron_version: v2
+enabled: true
+is_flow: true
+no_flow_overlap: false
+schedule: 0 20 3 * * MON
+script_path: f/anime_mapping/weekly
+timezone: UTC
+ws_error_handler_muted: false

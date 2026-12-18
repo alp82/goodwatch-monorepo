@@ -1,9 +1,10 @@
 summary: Daily buzz with hourly Wikimedia catch-up, 02:30–23:30 UTC
-schedule: 0 30 2-23 * * *
-timezone: UTC
-script_path: f/buzz/daily
-is_flow: true
 args: {}
-enabled: true
-no_flow_overlap: true
 cron_version: v2
+enabled: true
+is_flow: true
+no_flow_overlap: true
+schedule: 0 30 2-23 * * *
+script_path: f/buzz/daily
+timezone: UTC
+ws_error_handler_muted: false

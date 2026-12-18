@@ -1,12 +1,12 @@
 summary: Continuous Letterboxd backfill
-schedule: 0 * * * * *
-timezone: UTC
-script_path: f/letterboxd/backfill
-is_flow: false
 args:
-  max_hours: 24
   batch_size: 100
-# First sweep completed on 2026-12-03; ordinary crawl handles new titles and refreshes.
-enabled: false
-no_flow_overlap: true
+  max_hours: 24
 cron_version: v2
+enabled: false
+is_flow: false
+no_flow_overlap: true
+schedule: 0 * * * * *
+script_path: f/letterboxd/backfill
+timezone: UTC
+ws_error_handler_muted: false

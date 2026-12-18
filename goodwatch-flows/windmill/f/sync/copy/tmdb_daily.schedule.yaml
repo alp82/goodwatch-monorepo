@@ -1,0 +1,15 @@
+description: ''
+args: {}
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+on_failure_exact: false
+on_failure_times: 1
+on_recovery_extra_args: {}
+on_recovery_times: 1
+on_success_extra_args: {}
+schedule: 0 0 10/12 * * *
+script_path: f/sync/copy/tmdb_daily
+timezone: Europe/Berlin
+ws_error_handler_muted: false

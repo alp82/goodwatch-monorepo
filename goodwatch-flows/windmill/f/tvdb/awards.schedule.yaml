@@ -1,11 +1,12 @@
 summary: TVDB awards
-schedule: 0 4 * * * *
-timezone: UTC
-script_path: f/tvdb/awards
-is_flow: false
 args:
-  max_minutes: 12
   max_categories: 1000
-enabled: true
-no_flow_overlap: true
+  max_minutes: 12
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 4 * * * *
+script_path: f/tvdb/awards
+timezone: UTC
+ws_error_handler_muted: false

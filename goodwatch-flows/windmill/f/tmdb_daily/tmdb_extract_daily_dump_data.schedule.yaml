@@ -1,0 +1,13 @@
+args: {}
+cron_version: v1
+enabled: true
+is_flow: true
+no_flow_overlap: false
+on_failure_exact: false
+on_failure_times: 1
+on_recovery_extra_args: {}
+on_recovery_times: 1
+schedule: 0 5/30 * * * *
+script_path: f/tmdb_daily/tmdb_extract_daily_dump_data
+timezone: Europe/Berlin
+ws_error_handler_muted: false

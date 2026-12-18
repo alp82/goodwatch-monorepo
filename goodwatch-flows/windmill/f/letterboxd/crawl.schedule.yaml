@@ -1,11 +1,12 @@
 summary: Crawl and publish Letterboxd movie scores
-schedule: 0 15,45 * * * *
-timezone: UTC
-script_path: f/letterboxd/crawl
-is_flow: false
 args:
-  max_minutes: 25
   batch_size: 25
-enabled: true
-no_flow_overlap: true
+  max_minutes: 25
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 15,45 * * * *
+script_path: f/letterboxd/crawl
+timezone: UTC
+ws_error_handler_muted: false

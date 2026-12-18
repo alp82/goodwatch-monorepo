@@ -1,0 +1,12 @@
+description: Build the search index files and the reference profiles daily,
+  after the night's credit copy (04:00), DNA copy (05:00) and embedding run
+  (05:45).
+args: {}
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 15 6 * * *
+script_path: f/search/build_indexes
+timezone: Europe/Berlin
+ws_error_handler_muted: false

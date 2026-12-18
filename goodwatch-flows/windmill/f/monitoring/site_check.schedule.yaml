@@ -1,11 +1,12 @@
 summary: Website minute availability
-schedule: 40 * * * * *
-timezone: UTC
-script_path: f/monitoring/site_check
-is_flow: false
 args:
   daily_crawler: false
   notify: true
-enabled: true
-no_flow_overlap: true
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 40 * * * * *
+script_path: f/monitoring/site_check
+timezone: UTC
+ws_error_handler_muted: false

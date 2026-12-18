@@ -19,6 +19,15 @@ Install dependencies:
 pdm install
 ```
 
+## Schedules
+
+Every Windmill schedule is a `<script or flow path>.schedule.yaml` file next to its script, and git is the source
+of truth: `.github/workflows/push-windmill-workspace.yml` pushes them with the scripts on each push to main
+(`--include-schedules`). A schedule changed only in the Windmill UI or API is reset to git's version on the next
+push, so change the file instead. `--keep-deleted` leaves a live schedule without a file alone; to remove one, delete
+it in Windmill and its file in git. The files were exported from the live workspace on 2026-12-18 with
+`wmill sync pull --include-schedules`, which writes the keys in its own order.
+
 ## TODO
 * install deno
 * `deno install --unstable -A https://deno.land/x/wmill/main.ts`

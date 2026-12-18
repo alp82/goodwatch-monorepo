@@ -1,0 +1,14 @@
+args: {}
+cron_version: v1
+enabled: true
+is_flow: true
+no_flow_overlap: true
+on_failure_exact: false
+on_failure_times: 1
+on_recovery_extra_args: {}
+on_recovery_times: 1
+on_success_extra_args: {}
+schedule: 10/15 * * * * *
+script_path: f/tmdb_api/tmdb_fetch_details_from_api
+timezone: Europe/Berlin
+ws_error_handler_muted: false

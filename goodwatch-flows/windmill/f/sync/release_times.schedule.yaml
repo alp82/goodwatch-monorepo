@@ -1,9 +1,10 @@
 summary: Copy episode release times from Trakt every 2 hours
-schedule: 0 20 */2 * * *
-timezone: UTC
-script_path: f/sync/release_times
-is_flow: false
 args: {}
-enabled: true
-no_flow_overlap: true
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 20 */2 * * *
+script_path: f/sync/release_times
+timezone: UTC
+ws_error_handler_muted: false

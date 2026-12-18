@@ -1,0 +1,15 @@
+summary: Social bluesky discovery hourly
+args:
+  days: 2
+  max_posts: 400
+  pages: 2
+  source: bluesky
+  vector_enabled: true
+cron_version: v2
+enabled: true
+is_flow: true
+no_flow_overlap: true
+schedule: 0 40 * * * *
+script_path: f/social/discover
+timezone: UTC
+ws_error_handler_muted: false

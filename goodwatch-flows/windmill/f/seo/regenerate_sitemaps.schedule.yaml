@@ -1,0 +1,11 @@
+summary: Weekly checked sitemap regeneration
+args:
+  dry_run: false
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: false
+schedule: 0 0 3 * * 6
+script_path: f/seo/regenerate_sitemaps
+timezone: UTC
+ws_error_handler_muted: false

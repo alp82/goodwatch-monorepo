@@ -1,9 +1,10 @@
 summary: Shared awards health
-schedule: 0 9/15 * * * *
-timezone: UTC
-script_path: f/awards/health
-is_flow: false
 args: {}
-enabled: true
-no_flow_overlap: true
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 9/15 * * * *
+script_path: f/awards/health
+timezone: UTC
+ws_error_handler_muted: false

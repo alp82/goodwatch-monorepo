@@ -1,0 +1,15 @@
+description: ''
+args: {}
+cron_version: v1
+enabled: false
+is_flow: true
+no_flow_overlap: true
+on_failure_exact: false
+on_failure_times: 1
+on_recovery_extra_args: {}
+on_recovery_times: 1
+on_success_extra_args: {}
+schedule: 16 * * * * *
+script_path: f/tvtropes_web/tvtropes_crawl_tags
+timezone: Europe/Berlin
+ws_error_handler_muted: false

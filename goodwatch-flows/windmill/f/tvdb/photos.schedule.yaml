@@ -1,9 +1,10 @@
 summary: TVDB photos
-schedule: 0 4/5 * * * *
-timezone: UTC
-script_path: f/tvdb/photos
-is_flow: false
 args: {}
-enabled: true
-no_flow_overlap: true
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 4/5 * * * *
+script_path: f/tvdb/photos
+timezone: UTC
+ws_error_handler_muted: false

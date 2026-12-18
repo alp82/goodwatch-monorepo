@@ -1,0 +1,11 @@
+summary: Alert on schedules whose recent runs keep failing
+args:
+  notify: true
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: false
+schedule: 0 */10 * * * *
+script_path: f/monitoring/failing_schedules
+timezone: Europe/Berlin
+ws_error_handler_muted: false

@@ -1,0 +1,12 @@
+summary: Social deletion and opt-out sync every six hours
+args:
+  limit: 2000
+  source: all
+cron_version: v2
+enabled: true
+is_flow: true
+no_flow_overlap: true
+schedule: 0 50 */6 * * *
+script_path: f/social/deletion_sync
+timezone: UTC
+ws_error_handler_muted: false

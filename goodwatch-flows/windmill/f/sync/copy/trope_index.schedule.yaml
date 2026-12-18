@@ -1,9 +1,10 @@
 summary: Reconcile one daily slice of the Browse trope index
-schedule: 0 17 23 * * *
-timezone: Europe/Berlin
-script_path: f/sync/copy/trope_index
-is_flow: false
 args: {}
-enabled: true
-no_flow_overlap: true
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 17 23 * * *
+script_path: f/sync/copy/trope_index
+timezone: Europe/Berlin
+ws_error_handler_muted: false

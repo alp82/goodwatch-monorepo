@@ -1,10 +1,12 @@
 summary: Hourly provider detector shadow, 00:00–11:00 UTC
-schedule: 0 0 0-11 * * *
-timezone: UTC
-script_path: f/tmdb_api/provider_detector
-is_flow: false
 args:
+  max_seconds: 3300
   mode: shadow
-enabled: false
-no_flow_overlap: true
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 0 0-11 * * *
+script_path: f/tmdb_api/provider_detector
+timezone: UTC
+ws_error_handler_muted: false

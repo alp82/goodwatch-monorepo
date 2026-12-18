@@ -1,0 +1,10 @@
+summary: Weekly Wikidata backfill of IMDb, Rotten Tomatoes and Metacritic ids (#150)
+args: {}
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: false
+schedule: 0 30 3 * * SUN
+script_path: f/external_ids/wikidata_backfill
+timezone: Europe/Berlin
+ws_error_handler_muted: false

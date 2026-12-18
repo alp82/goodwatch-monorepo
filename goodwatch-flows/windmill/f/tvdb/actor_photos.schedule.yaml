@@ -1,10 +1,11 @@
 summary: TVDB actor_photos
-schedule: 0 1/5 * * * *
-timezone: UTC
-script_path: f/tvdb/actor_photos
-is_flow: false
 args:
   limit: 1000
-enabled: true
-no_flow_overlap: true
 cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 1/5 * * * *
+script_path: f/tvdb/actor_photos
+timezone: UTC
+ws_error_handler_muted: false
