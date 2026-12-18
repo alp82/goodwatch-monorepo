@@ -2,15 +2,12 @@
 // `trope` table per day for the whole fleet (about 70k url × kind groups counted by distinct title, around ten seconds),
 // shared through Redis and served stale while it refreshes, so resolving a slug never scans the table: a crawl over
 // every trope page costs one read, not one per page. SELECT only.
-import type { Kind } from "~/domain/browse/address"
 import { tropeSlugOf } from "~/domain/tropes/catalog"
 import {
 	TV_TROPES_MAIN,
 	type TropeEntry,
-	entryCount,
 	isTropeSlug,
 	tropeDirectory,
-	uncataloguedIndexable,
 } from "~/domain/tropes/uncatalogued"
 import { type CachedParams, cached } from "~/utils/cache"
 import { query } from "~/utils/crate"
@@ -92,16 +89,4 @@ async function directory(): Promise<Map<string, TropeEntry>> {
 export async function resolveTropeSlug(slug: string): Promise<TropeEntry | null> {
 	if (!isTropeSlug(slug)) return null
 	return (await directory()).get(slug) ?? null
-}
-
-/** Uncatalogued tropes whose page for this kind is indexed, with their title counts. */
-export async function indexedUncataloguedTropes(
-	kind: Kind,
-): Promise<{ id: string; slug: string; count: number }[]> {
-	const out: { id: string; slug: string; count: number }[] = []
-	for (const [slug, e] of await directory()) {
-		const count = entryCount(e, kind)
-		if (uncataloguedIndexable(kind, count)) out.push({ id: e.id, slug, count })
-	}
-	return out
 }

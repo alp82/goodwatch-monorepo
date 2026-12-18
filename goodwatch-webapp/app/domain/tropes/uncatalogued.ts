@@ -13,9 +13,6 @@ import {
 
 export const TV_TROPES_MAIN = "https://tvtropes.org/pmwiki/pmwiki.php/Main/"
 
-/** An uncatalogued trope's page is indexed from this many titles of its kind with a write-up of it. */
-export const UNCATALOGUED_INDEX_MIN = 250
-
 /** One uncatalogued trope: its TV Tropes Main page and how many titles of each kind carry it. */
 export interface TropeEntry {
 	id: string
@@ -26,11 +23,6 @@ export interface TropeEntry {
 
 export const entryCount = (e: TropeEntry, kind: Kind) =>
 	kind === "movie" ? e.movie : kind === "show" ? e.show : e.movie + e.show
-
-/** Whether an uncatalogued trope's page may be indexed: never under `/all`, and only with enough titles. */
-export function uncataloguedIndexable(kind: Kind, count: number): boolean {
-	return kind !== "all" && count >= UNCATALOGUED_INDEX_MIN
-}
 
 /** Slugs a URL path can name: what `tropeSlugOf` makes of a Main page id. */
 export const isTropeSlug = (slug: string) => /^[a-z0-9][a-z0-9-]{0,150}$/.test(slug)

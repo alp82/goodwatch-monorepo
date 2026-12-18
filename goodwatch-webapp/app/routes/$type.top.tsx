@@ -73,7 +73,8 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 			image: `https://goodwatch.app/images/heroes/hero-${data.kind === "show" ? "shows" : "movies"}.png`,
 			alt: data.heading,
 		},
-		robots: indexable ? "index, follow" : "noindex, follow",
+		// Listed by its canonical address: the sitemap has the first page of each kind's list.
+		robots: indexable ? undefined : "noindex, follow",
 		breadcrumbs: crumbs,
 		itemList: { paths: data.rows.map((r) => r.title.to), first: data.first },
 		pages: { prev: data.prev, next: data.next },

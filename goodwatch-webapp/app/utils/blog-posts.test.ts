@@ -1,13 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import posts from "../content/blog/posts.json" with { type: "json" }
-import {
-	blogIndexRobots,
-	isDraft,
-	lastUpdated,
-	listedPosts,
-	postRobots,
-} from "./blog-posts.ts"
+import { isDraft, lastUpdated, listedPosts, postRobots } from "./blog-posts.ts"
 import type { BlogPost } from "./blog-structured-data.ts"
 import { rssFeed } from "./rss.ts"
 
@@ -34,22 +28,14 @@ test("a draft is left out of the listed posts, which are newest first", () => {
 	)
 })
 
-test("a draft is noindex, nofollow; a published post is indexed", () => {
+test("a draft is noindex, nofollow; a published post follows the sitemap", () => {
 	assert.equal(postRobots(post("wip", "2026-10-19", true)), "noindex, nofollow")
-	assert.equal(postRobots(post("live", "2026-10-19")), "index, follow")
-})
-
-test("/blog is noindex until it lists a post", () => {
-	assert.equal(blogIndexRobots([]), "noindex, follow")
-	assert.equal(blogIndexRobots([post("live", "2026-10-19")]), "index, follow")
+	assert.equal(postRobots(post("live", "2026-10-19")), undefined)
 })
 
 test("the feed's date comes from listed posts only, and an empty feed is still valid", () => {
 	assert.equal(lastUpdated([]), null)
-	assert.equal(
-		lastUpdated([post("a", "2026-10-01"), post("b", "2026-10-12")]),
-		"2026-10-12",
-	)
+	assert.equal(lastUpdated([post("a", "2026-10-01"), post("b", "2026-10-12")]), "2026-10-12")
 	const xml = rssFeed({
 		title: "GoodWatch blog",
 		url: "https://goodwatch.app/blog",

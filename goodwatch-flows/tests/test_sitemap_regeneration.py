@@ -203,47 +203,17 @@ class SitemapRegenerationTests(unittest.TestCase):
         state = json.loads(again[worker.STATE])
         self.assertEqual(state["urls"]["https://goodwatch.app/movie/7-example"]["date"], "2026-10-25")
 
-    def test_a_failing_profile_is_left_out_not_fatal(self):
-        # A profile that fails its live check after the list was read is left out: the rest still publishes.
-        files = self.run_real_generator(lambda url: 404 if "/u/" in url else 200, 200, profiles=0)
-        self.assertNotIn(worker.OUTPUT + "sitemap_profiles.xml", files)
-        self.assertNotIn(b"sitemap_profiles.xml", files[worker.OUTPUT + "sitemap.xml"])
+    def test_people_profiles_and_new_pages_are_never_listed(self):
+        # The indexable set is small: a member with enough scores, thirty substantive people and the site's pages
+        # index are all there, and none of them is listed.
+        files = self.run_real_generator(lambda url: 200, 200)
+        index = files[worker.OUTPUT + "sitemap.xml"].decode()
+        for name in ("sitemap_people.xml", "sitemap_profiles.xml", "sitemap_new.xml"):
+            self.assertNotIn(worker.OUTPUT + name, files)
+            self.assertNotIn(name, index)
 
-    def test_a_profile_that_now_answers_noindex_is_removed(self):
-        files = self.run_real_generator(lambda url: 200, 200, profiles=0, noindex_profiles=True)
-        self.assertNotIn(worker.OUTPUT + "sitemap_profiles.xml", files)
-        self.assertNotIn(b"sitemap_profiles.xml", files[worker.OUTPUT + "sitemap.xml"])
-
-    def test_a_profile_that_answers_503_fails_the_run(self):
-        # A 503 says nothing about the profile: nothing is committed, so the published profiles file stays.
-        self.run_real_generator(lambda url: 503 if "/u/" in url else 200, 503)
-
-    def test_a_failing_new_on_services_page_is_left_out_not_fatal(self):
-        # A /new page whose titles aged out of its window answers noindex: the rest still publishes (#489 C).
-        files = self.run_real_generator(lambda url: 404 if "/new/" in url else 200, 200, new_pages=0, new_rows=True)
-        self.assertNotIn(worker.OUTPUT + "sitemap_new.xml", files)
-        self.assertNotIn(b"sitemap_new.xml", files[worker.OUTPUT + "sitemap.xml"])
-
-    def test_new_on_services_pages_with_titles_are_listed(self):
-        files = self.run_real_generator(lambda url: 200, 200, new_pages=2, new_rows=True)
-        new = files[worker.OUTPUT + "sitemap_new.xml"].decode()
-        self.assertIn("<loc>https://goodwatch.app/new/us</loc>", new)
-        self.assertIn("<loc>https://goodwatch.app/new/us/netflix</loc>", new)
-        self.assertIn(b"sitemap_new.xml", files[worker.OUTPUT + "sitemap.xml"])
-
-    def test_a_failing_or_incomplete_pages_index_keeps_the_previous_new_on_services_file(self):
-        # The site answers 503 when a country's read failed, or an index lists nothing: the replay keeps the last
-        # sitemap_new.xml byte for byte instead of deleting or shortening it (#489 C).
-        for replay in ("error", "incomplete", "empty"):
-            with self.subTest(replay=replay):
-                files = self.run_real_generator(lambda url: 200, 200, new_pages=2, new_rows=True, replay_index=replay)
-                self.assertIn(worker.OUTPUT + "sitemap_new.xml", files)
-
-    def test_a_failing_index_and_failing_live_checks_publish_nothing(self):
-        # The index answers 503, the previous file is restored, and its URLs answer 503 too: that says nothing about
-        # the pages, so the run fails and nothing is committed, keeping the published sitemap_new.xml (#489 C).
-        self.run_real_generator(lambda url: 200, 200, new_pages=2, new_rows=True, replay_index="error",
-                                replay_status_of=lambda url: 503 if "/new/" in url else 200)
+    def test_failing_live_checks_on_a_replay_publish_nothing(self):
+        self.run_real_generator(lambda url: 200, 200, replay_status_of=lambda url: 503 if "/movie/" in url else 200)
 
     def test_only_a_gone_or_noindex_new_page_is_left_out(self):
         for reason, left in [
@@ -271,8 +241,7 @@ class SitemapRegenerationTests(unittest.TestCase):
                 self.assertEqual(worker.new_on_services_sitemap(generator, root), {"pages": [], "lastmod": None})
             generator.write_new_sitemap.assert_not_called()
 
-    def run_real_generator(self, status_of, status, profiles=1, new_pages=0, new_rows=False, replay_index=None,
-                           replay_status_of=None, replay_changed=None, noindex_profiles=False):
+    def run_real_generator(self, status_of, status, replay_status_of=None, replay_changed=None):
         import shutil
         repo = Path(__file__).resolve().parents[2]
         files = None
@@ -312,9 +281,6 @@ class SitemapRegenerationTests(unittest.TestCase):
                 generation_day = [date(2026, 10, 18)]
 
                 generators = []
-                # The site's pages index (sitemap_new.py): Netflix in the United States has enough titles for the
-                # sitemap, from the generator's own minimum.
-                index_mode = ["full"]
                 live = [status_of]
                 # The landing pages' route files in the pinned tree (their blob hashes fingerprint them).
                 route_blobs = {f"goodwatch-webapp/app/routes/{name}": f"blob-{name}" for name in (
@@ -324,28 +290,16 @@ class SitemapRegenerationTests(unittest.TestCase):
                 # Each URL's content version; a replay can change one page's.
                 changed = [lambda url: 1]
 
-                def new_index(minimum):
-                    if index_mode[0] == "error":
-                        raise HTTPError("https://goodwatch.app/api/new-on-services/pages", 503, "incomplete", {}, None)
-                    pages = [
-                        {"path": "/new/us/netflix", "titles": minimum, "latest": 1792713600000},
-                        {"path": "/new/us", "titles": minimum + 1, "latest": 1792713600000},
-                    ] if new_rows and index_mode[0] != "empty" else []
-                    failed = ["SE"] if index_mode[0] == "incomplete" else []
-                    return json.dumps({"pages": pages, "failed": failed}).encode()
-
                 def load(name, path):
                     module = original_load(name, path)
                     if name == "sitemap_generator":
                         generators.append(module)
                         history_class = module.SitemapHistory
                         module.SitemapHistory = lambda directory: history_class(directory, today=generation_day[0])
-                        minimum = sys.modules["sitemap_new"].MIN_TITLES
-                        sys.modules["sitemap_new"].fetch_index = lambda url=None: new_index(minimum)
                     if name == "sitemap_checker":
                         # The page fingerprint: the URL's content version (sitemap_fingerprint.py reads it from the page).
                         module.fetch = lambda url: (live[0](url), f'<link rel="canonical" href="{url}">', None,
-                                                    ("noindex",) if noindex_profiles and "/u/" in url else (), None,
+                                                    (), None,
                                                     f"{url}@{changed[0](url)}" if "/movie/" in url or "/show/" in url
                                                     or "/person/" in url else None)
                         module.fetch_robots = lambda: (module.RobotsRules("User-agent: *\nDisallow: /api/\n"), None)
@@ -362,13 +316,12 @@ class SitemapRegenerationTests(unittest.TestCase):
                       patch("builtins.print")):
                     if status == 200:
                         count, files = worker.generate_and_check(root, route_blobs)
-                        # Titles, people, static pages (with the Top lists), blog pages, profiles and the
-                        # new-on-services pages. Static pages come from the generator's own list, so a new landing page
-                        # doesn't make this count stale. The Browse pages are listed by the site itself
-                        # (sitemap_browse.xml), so no file here holds them.
+                        # Titles, static pages (with the Top lists) and blog pages. Static pages come from the
+                        # generator's own list, so a new landing page doesn't make this count stale. The Browse pages
+                        # are listed by the site itself (sitemap_browse.xml), so no file here holds them.
                         generator = generators[-1]
                         static_pages = len(generator.STATIC_ROUTES) + 3
-                        self.assertEqual(count, 700 + 300 + 30 + static_pages + profiles + new_pages)
+                        self.assertEqual(count, 700 + 300 + static_pages)
                         index = files[worker.OUTPUT + "sitemap.xml"].decode()
                         self.assertIn("/sitemaps/sitemap_browse.xml</loc>\n    <lastmod>2026-10-17</lastmod>", index)
                         self.assertNotIn("sitemap_categories", index)
@@ -381,12 +334,12 @@ class SitemapRegenerationTests(unittest.TestCase):
                         self.assertEqual(static.count("<lastmod>"), 3 + len(generator.STATIC_ROUTES))
                         self.assertIn("<loc>https://goodwatch.app/hot</loc>\n    <lastmod>2026-09-01</lastmod>", static)
                         for path, content in files.items():
-                            if "detail_0" in path or "people" in path:
-                                # The first fingerprint run dates every title and person with its own day.
+                            if "detail_0" in path:
+                                # The first fingerprint run dates every title with its own day.
                                 self.assertEqual(content.count(b"<url>"), content.count(b"<lastmod>2026-10-18</lastmod>"))
                         self.assertLess(static.index("/use-with-ai<"), static.index("/blog<"))
                         self.assertLess(static.index("/blog/a-post<"), static.index("/blog/b-post<"))
-                        self.assertEqual(len(files), 8 + profiles + (1 if new_pages else 0))
+                        self.assertEqual(len(files), 7)
                         self.assertIn(worker.STATE, files)
                         # Replay from the exact generated artifacts: history and cohort
                         # state must preserve every byte on an unchanged rerun.
@@ -396,8 +349,6 @@ class SitemapRegenerationTests(unittest.TestCase):
                             (previous / Path(path).name).write_bytes(content)
                         shutil.rmtree(root / worker.OUTPUT)
                         generation_day[0] = date(2026, 10, 25)
-                        if replay_index:
-                            index_mode[0] = replay_index
                         if replay_changed:
                             changed[0] = lambda url: 2 if replay_changed in url else 1
                         if replay_status_of:

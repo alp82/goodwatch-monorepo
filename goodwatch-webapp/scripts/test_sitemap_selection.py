@@ -1,5 +1,6 @@
 import unittest
 from datetime import date
+from unittest.mock import patch
 from sitemap_selection import select_titles, state_comment
 
 
@@ -12,6 +13,7 @@ def xml(selected, state):
             ''.join(f'<url><loc>https://goodwatch.app/movie/{r[0]}-title</loc></url>' for r in selected) + '</urlset>').encode()
 
 
+@patch.dict("sitemap_query.PINNED", {"movie": (), "show": ()})
 class SelectionTest(unittest.TestCase):
     def test_initial_core_votes_and_attention_popularity(self):
         selected, state = select_titles(rows(), 'movie', today=date(2026, 10, 18))
@@ -26,14 +28,23 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(new, state)
         self.assertEqual([r[0] for r in after], [r[0] for r in selected])
 
-    def test_monthly_attention_rotation_capped_at_five_percent(self):
+    def test_a_new_month_swaps_no_attention_title_while_the_cohort_is_frozen(self):
         selected, state = select_titles(rows(), 'movie', today=date(2026, 10, 18))
         changed = [r[:6] + (1001-r[0],) for r in rows()]
         after, new = select_titles(changed, 'movie', xml(selected, state), date(2026, 11, 1))
         self.assertEqual(new['core'], state['core'])
-        self.assertEqual(len(set(new['attention']) - set(state['attention'])), 35)
+        self.assertEqual(new['attention'], state['attention'])
+        self.assertEqual(new['attention_month'], '2026-11')
         _, again = select_titles(changed, 'movie', xml(after, new), date(2026, 11, 8))
         self.assertEqual(again, new)
+
+    def test_monthly_attention_rotation_when_swaps_are_allowed(self):
+        selected, state = select_titles(rows(), 'movie', today=date(2026, 10, 18))
+        changed = [r[:6] + (1001-r[0],) for r in rows()]
+        with patch("sitemap_selection.ATTENTION_SWAPS", 35):
+            _, new = select_titles(changed, 'movie', xml(selected, state), date(2026, 11, 1))
+        self.assertEqual(new['core'], state['core'])
+        self.assertEqual(len(set(new['attention']) - set(state['attention'])), 35)
 
     def test_ineligible_members_replaced_without_waiting_for_month(self):
         selected, state = select_titles(rows(), 'movie', today=date(2026, 10, 18))
@@ -51,7 +62,8 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(state['attention'], list(range(271, 301)))
         baseline = xml(selected, state).replace(b'/movie/', b'/show/')
         changed = [r[:6] + (r[0],) for r in pool]
-        _, new = select_titles(changed, 'show', baseline, date(2026, 11, 1))
+        with patch("sitemap_selection.ATTENTION_SWAPS", 15):
+            _, new = select_titles(changed, 'show', baseline, date(2026, 11, 1))
         self.assertEqual(len(set(new['attention']) - set(state['attention'])), 15)
         self.assertEqual(new['core'], state['core'])
 
@@ -61,3 +73,30 @@ class SelectionTest(unittest.TestCase):
         selected, state = select_titles(rows(), 'movie', today=date(2026, 10, 18))
         with self.assertRaisesRegex(ValueError, 'does not match'):
             select_titles(rows(), 'movie', xml(selected[:-1], state))
+
+
+@patch.dict("sitemap_query.PINNED", {"movie": (863, 999), "show": ()})
+class PinnedTest(unittest.TestCase):
+    def test_a_pinned_title_outside_the_cohort_takes_the_last_core_place(self):
+        selected, state = select_titles(rows(), 'movie', today=date(2026, 10, 18))
+        self.assertEqual(len(state['core']), 630)
+        self.assertEqual(state['core'][-2:], [999, 863])
+        self.assertNotIn(629, state['core'])
+        self.assertNotIn(630, state['core'])
+        self.assertNotIn(999, state['attention'])
+        self.assertEqual(len({r[0] for r in selected}), 700)
+
+    def test_a_pinned_title_stays_through_months_and_ranking_changes(self):
+        selected, state = select_titles(rows(), 'movie', today=date(2026, 10, 18))
+        changed = [r[:5] + (r[0], 1001 - r[0]) for r in rows()]
+        _, new = select_titles(changed, 'movie', xml(selected, state), date(2027, 3, 1))
+        self.assertIn(863, new['core'])
+        self.assertIn(999, new['core'] + new['attention'])
+
+    def test_a_pinned_title_that_left_the_eligible_pool_stays_when_the_query_returns_it(self):
+        selected, state = select_titles(rows(), 'movie', today=date(2026, 10, 18))
+        pool = rows() + [(5000, 'Pinned', '', None, None, 0, 0)]
+        with patch.dict("sitemap_query.PINNED", {"movie": (863, 999, 5000)}):
+            _, new = select_titles(pool, 'movie', xml(selected, state), date(2026, 10, 25))
+        self.assertIn(5000, new['core'])
+        self.assertEqual(len(new['core']), 630)

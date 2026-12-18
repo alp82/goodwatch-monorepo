@@ -59,16 +59,16 @@ test("restricted profile tabs stay out of search for every viewer", () => {
 				}
 })
 
-test("eligible public tabs and overview keep their canonical and indexing policy", () => {
+test("public tabs and overview keep their canonical, follow their links and stay out of the index", () => {
 	for (const tab of ["overview", ...parts.map(([tab]) => tab)] as const) {
 		const profile = shell()
-		assert.deepEqual(robots(profile, tab), ["index, follow"])
+		assert.deepEqual(robots(profile, tab), ["noindex, follow"])
 		assert.ok(profileMeta(profile, tab).some((tag) => "rel" in tag && tag.rel === "canonical"))
 		profile.indexable = false
 		assert.deepEqual(robots(profile, tab), ["noindex, nofollow"])
 	}
 	const profile = shell()
 	profile.visibility.wishlist = "me"
-	assert.deepEqual(robots(profile, "overview"), ["index, follow"])
+	assert.deepEqual(robots(profile, "overview"), ["noindex, follow"])
 	assert.ok(profileMeta(profile, "overview").some((tag) => "script:ld+json" in tag))
 })

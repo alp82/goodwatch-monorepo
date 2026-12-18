@@ -59,7 +59,9 @@ test("a show sitemap ignores addresses of another kind", () => {
 test("the committed sitemaps hold the cohort the lists show", () => {
 	const movies = parseTitleSitemap(sitemap("sitemap_movie_detail_0.xml"), "movie")
 	const shows = parseTitleSitemap(sitemap("sitemap_show_detail_0.xml"), "show")
-	const people = parsePeopleSitemap(sitemap("sitemap_people.xml"))
+	const people = parsePeopleSitemap(
+		readFileSync(new URL("../content/people-cohort.xml", import.meta.url), "utf8"),
+	)
 	assert.equal(movies.paths.size, 700)
 	assert.equal(shows.paths.size, 300)
 	assert.equal(people.size, 30)

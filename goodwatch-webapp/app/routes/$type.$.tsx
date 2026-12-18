@@ -24,7 +24,7 @@ import {
 } from "~/domain/browse/address"
 import { copyFor } from "~/domain/browse/copy-lookup"
 import { notFound } from "~/domain/browse/not-found"
-import { browseCrumbs, isIndexable } from "~/domain/browse/indexing"
+import { browseCrumbs } from "~/domain/browse/indexing"
 import { browseRedirect, finalAddress, legacyGenreFallback } from "~/domain/browse/redirects"
 import { loadAddEntry } from "~/server/browse/add-entry.server"
 import { peekOf } from "~/server/browse/blend.server"
@@ -33,6 +33,7 @@ import { indexPageOf, loadIndexPage, pageCards } from "~/server/browse/index-pag
 import { placeDisplayData } from "~/server/browse/place-display.server"
 import { loadPlacePage } from "~/server/browse/place-page.server"
 import { PlacesNotReady, openPlaces } from "~/server/browse/places.server"
+import { isListedBrowsePath } from "~/server/browse/sitemap.server"
 import { streamingRoute } from "~/server/browse/streaming-page.server"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { BrowseRow } from "~/ui/browse/BrowseRow"
@@ -42,11 +43,7 @@ import { isTuned, settingsWithFine } from "~/domain/browse/tune"
 import { rankedStageTitles, stagePosterPreloads } from "~/ui/browse/place/stage-posters"
 import { PlacePage } from "~/ui/browse/place/PlacePage"
 import { ensureTropes } from "~/server/browse/tropes.server"
-import {
-	ensureAddressTropes,
-	ensureWrittenTropes,
-	namesWrittenTrope,
-} from "~/server/browse/written-tropes.server"
+import { ensureAddressTropes, ensureWrittenTropes } from "~/server/browse/written-tropes.server"
 import {
 	tropeListRoute,
 	tropesRoute,
@@ -124,7 +121,12 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 
 	// The streaming index of a country (one service alone is a room page, below).
 	const stream = await streamingRoute(atlas, address, notFound)
-	if (stream) return { page: "stream" as const, route: stream }
+	if (stream)
+		return {
+			page: "stream" as const,
+			route: stream,
+			listed: await isListedBrowsePath(request, canonicalPath(address)),
+		}
 
 	// The pantry's preview: a few posters of the blend with one more ingredient (the Add button asks with `?peek=1`).
 	if (url.searchParams.get("peek") === "1" && address.view === "place")
@@ -140,8 +142,11 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 	if (isPlacePage(address)) {
 		const args = { request, url, address, atlas }
 		const data = placeDisplayData(await loadPlacePage(args))
-		const count = atlas.count(address.parts)
 		const lead = address.parts[0]
+		const canonical =
+			address.page && address.parts.length === 1 && categoryPagePath(pathname)
+				? canonicalPath({ ...address, page: undefined }) + "?page=" + address.page
+				: canonicalPath(address)
 		return {
 			page: "place" as const,
 			address,
@@ -153,11 +158,8 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 				(address.parts.length === 1 ? copyFor(kind, lead.family, lead.slug)?.lede : null) ??
 				data.dz.lede ??
 				"",
-			canonical:
-				address.page && address.parts.length === 1 && categoryPagePath(pathname)
-					? canonicalPath({ ...address, page: undefined }) + "?page=" + address.page
-					: canonicalPath(address),
-			indexable: isIndexable(address, count) && !namesWrittenTrope(address),
+			canonical,
+			listed: await isListedBrowsePath(request, canonical),
 		}
 	}
 	const index = indexPageOf(address)
@@ -195,8 +197,7 @@ const canonicalLoader = async ({ params, request }: LoaderFunctionArgs) => {
 					: null) ??
 				"",
 			canonical: canonicalPath(address),
-			// The room pages of a decade, a country or a service are single places; the family indexes are listed.
-			indexable: isIndexable(address, lead ? atlas.count(address.parts) : 0),
+			listed: await isListedBrowsePath(request, canonicalPath(address)),
 		}
 	}
 	throw notFound()
@@ -219,7 +220,7 @@ export const loader = presentCatalogLoader(boundedFilterLoader(canonicalLoader),
 export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 	if (!data || data.page === "peek") return [{ title: "Page Not Found | GoodWatch" }]
 	if (isTropesPage(data)) return buildMeta(data.meta)
-	if (data.page === "stream") return streamingMeta(data.route)
+	if (data.page === "stream") return streamingMeta(data.route, data.listed)
 	if (data.page === "index")
 		return buildMeta({
 			pageMeta: {
@@ -230,7 +231,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 				alt: data.title,
 			},
 			breadcrumbs: browseCrumbs(data.address, data.title),
-			robots: data.indexable ? undefined : "noindex, follow",
+			listed: data.listed,
 		})
 	const crumbs = crumbsOf(data.data, data.address, (a) => browsePath(a)).map((c) => ({
 		label: c.label,
@@ -245,7 +246,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 			alt: data.title,
 		},
 		breadcrumbs: crumbs,
-		robots: data.indexable ? undefined : "noindex, follow",
+		listed: data.listed,
 	})
 	const { dz, list, pool } = data.data
 	const settings = settingsWithFine(dz.dials, location.search)

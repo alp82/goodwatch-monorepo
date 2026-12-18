@@ -126,25 +126,6 @@ export function pageProse(d: TropeDescription, resolve: ResolveLinks): TropePros
 	}
 }
 
-/** Read only the text needed to decide inclusion, once per id across both kinds. */
-export async function sitemapTropeIntros(ids: string[]): Promise<Map<string, TropeIntro>> {
-	const result = new Map<string, TropeIntro>()
-	const originals = await ownTropeDescriptions()
-	for (let i = 0; i < ids.length; i += 200) {
-		const batch = ids.slice(i, i + 200)
-		const urls = batch.map(tropeUrlOf)
-		const rows = await query<{ url: string; description: string | null }>(
-			`SELECT url, substr(description, 1, ${PROSE_READ}) AS description FROM trope_catalog_page WHERE url IN (${urls.map(() => "?").join(",")}) LIMIT ${urls.length}`,
-			urls,
-			{ timeoutMs: 6000 },
-		)
-		const raw = new Map(rows.map((row) => [row.url, row.description]))
-		for (const id of batch)
-			result.set(id, tropeIntro(raw.get(tropeUrlOf(id)) ?? "", originals.get(id)))
-	}
-	return result
-}
-
 /** The selected description: our own intro when there is one, else TV Tropes' row by its address; kept for half a day. */
 export async function tropeDescription(id: string): Promise<TropeDescription> {
 	const own = await ownTropeDescriptions()

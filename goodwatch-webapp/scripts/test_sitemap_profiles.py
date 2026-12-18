@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from test_sitemap_blog import create_sitemaps
 from unittest.mock import Mock, patch
+import sitemap_profiles
 from sitemap_profiles import MIN_SCORES, PUBLIC_SINCE_MS, select_profiles, valid_handle
 
 DAY = 1792713600000  # 2026-10-21 UTC, as Crate returns timestamps
@@ -13,6 +14,20 @@ NEW = PUBLIC_SINCE_MS  # a profile created with the release or later
 OLD = DAY  # a profile that went public with the release
 
 
+class OffTest(unittest.TestCase):
+    def test_no_profile_is_listed_while_the_indexable_set_is_small(self):
+        cursor = Mock()
+        self.assertEqual(select_profiles(cursor), [])
+        cursor.execute.assert_not_called()
+        with TemporaryDirectory() as directory, patch.object(create_sitemaps, "SITEMAP_DIR", directory):
+            result = create_sitemaps.write_profile_sitemap([("https://goodwatch.app/u/amy", date.today())])
+            self.assertEqual(result["total_url_count"], 0)
+            self.assertFalse((Path(directory) / "sitemap_profiles.xml").exists())
+
+
+# The selection stays for when profiles return to the sitemap.
+@patch.object(sitemap_profiles, "PROFILES_IN_SITEMAP", True)
+@patch.object(create_sitemaps, "PROFILES_IN_SITEMAP", True)
 class ProfilesTest(unittest.TestCase):
     def test_only_live_profiles_with_twenty_scored_titles_enter_the_index(self):
         # Exercise the actual selection SQL including the threshold. Only the settings query uses Crate's ANY.

@@ -64,7 +64,8 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 		article: { published: post.published, modified: post.updated },
 		structuredData,
 		breadcrumbs: trail(post),
-		// A draft renders for a preview but stays out of the index, and its links aren't followed.
+		// The sitemap lists every post that isn't a draft (scripts/sitemap_blog.py).
+		listed: !isDraft(post),
 		robots: postRobots(post),
 	})
 }

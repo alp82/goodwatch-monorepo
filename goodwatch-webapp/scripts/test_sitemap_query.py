@@ -1,5 +1,5 @@
 import unittest
-from sitemap_query import detail_query, DETAILS_MAX_AGE_DAYS
+from sitemap_query import detail_query, DETAILS_MAX_AGE_DAYS, PINNED
 
 
 class DetailQueryTest(unittest.TestCase):
@@ -26,3 +26,8 @@ class DetailQueryTest(unittest.TestCase):
     def test_rejects_other_tables(self):
         with self.assertRaises(ValueError):
             detail_query('person')
+
+    def test_the_pinned_titles_are_read_whatever_their_eligibility(self):
+        self.assertIn("OR tmdb_id IN (157336, 27205, 155, 496243, 238, 863)", detail_query('movie'))
+        self.assertIn("OR tmdb_id IN (108978, 2316, 456, 1416)", detail_query('show'))
+        self.assertEqual(len(PINNED['movie']) + len(PINNED['show']), 10)

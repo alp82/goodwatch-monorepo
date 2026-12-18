@@ -1,13 +1,22 @@
 // The pure part of the Browse sitemap: how it stays inside one file, and the XML.
 // The URL list itself comes from the loaded snapshot (~/server/browse/sitemap.server).
-import { type TropeIntro, showsIntro } from "../tropes/intro"
 import type { Family } from "./address"
+import { MIN_INDEXED_TITLES } from "./indexing"
 
 /** A sitemap file holds at most 50,000 URLs. */
 export const SITEMAP_URL_LIMIT = 50_000
 
-/** The families with a place page and an index of their own (streaming is per country, below). */
-export const PLACE_FAMILIES: readonly Family[] = ["mood", "trope", "genre", "decade", "country"]
+/**
+ * The families whose index and place pages the sitemap lists (streaming is per country, below). Trope pages are left
+ * out, and so say noindex, to keep the indexable set small.
+ */
+export const LISTED_FAMILIES: readonly Family[] = ["mood", "genre", "decade", "country"]
+
+/**
+ * A listed place stays listed down to this many well-known titles, and a new one needs MIN_INDEXED_TITLES: the band
+ * keeps a place whose count moves around the line from flipping between index and noindex with each snapshot.
+ */
+export const KEEP_LISTED_TITLES = MIN_INDEXED_TITLES - 4
 
 export interface BrowseUrl {
 	path: string
@@ -18,24 +27,6 @@ export interface BrowseUrl {
 	 * popularity, which moves every day), an index's places, or an uncatalogued trope's size. See lastmodsOf.
 	 */
 	print?: string
-}
-
-/**
- * A trope page is listed only while it shows no intro text at all. Copied TV Tropes text is never listed; our own
- * intros drop noindex but stay off the list until the owner's SEO gate decides (December 18, 2026). Most written
- * tropes decide the same for both layouts; only when the two differ is their title membership loaded to tell which
- * layout the page has.
- */
-export async function listTrope(
-	short: TropeIntro,
-	full: TropeIntro | undefined,
-	hasFullPage: () => Promise<boolean>,
-): Promise<boolean> {
-	const allowShort = !showsIntro(short, "short")
-	if (!full) return allowShort
-	const allowFull = !showsIntro(full, "full")
-	if (allowFull === allowShort) return allowFull
-	return (await hasFullPage()) ? allowFull : allowShort
 }
 
 /** Keeps the URL list inside one sitemap file: family indexes first, then the pages with the most titles. */

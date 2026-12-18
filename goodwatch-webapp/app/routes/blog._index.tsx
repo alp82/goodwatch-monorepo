@@ -8,7 +8,7 @@ import { blogPosts, listedBlogPosts } from "~/server/blog/posts.server"
 import { Kicker } from "~/ui/info-page"
 import Breadcrumbs from "~/ui/nav/Breadcrumbs"
 import type { Crumb } from "~/ui/nav/breadcrumb-trail"
-import { blogIndexRobots, isDraft } from "~/utils/blog-posts"
+import { isDraft } from "~/utils/blog-posts"
 import { buildMeta, ogImageUrl } from "~/utils/meta"
 import { PageTitle } from "~/ui/heading"
 
@@ -34,7 +34,8 @@ export const loader = ({ request }: LoaderFunctionArgs) => {
 	const withDrafts = new URL(request.url).searchParams.has("drafts")
 	const posts = withDrafts ? blogPosts : listedBlogPosts
 	return json({
-		robots: withDrafts ? ("noindex, follow" as const) : blogIndexRobots(listedBlogPosts),
+		// The sitemap lists /blog once it lists a post (scripts/sitemap_blog.py); the drafts view never.
+		listed: !withDrafts && listedBlogPosts.length > 0,
 		posts: posts.map((post) => ({
 			slug: post.slug,
 			draft: isDraft(post),
@@ -58,7 +59,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) =>
 			image: ogImageUrl(BLOG_URL),
 			alt: "The GoodWatch blog",
 		},
-		robots: data?.robots ?? "noindex, follow",
+		listed: data?.listed ?? false,
 		breadcrumbs: TRAIL,
 	})
 

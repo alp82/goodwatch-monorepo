@@ -377,10 +377,6 @@ export function countryOffer(
 
 export type PageKind = "service" | "country" | "member"
 
-/** An empty page stays out of search engines until it has titles; the member's page always does. */
-export const robotsFor = (kind: PageKind, count: number) =>
-	kind === "member" || count === 0 ? ("noindex, follow" as const) : ("index, follow" as const)
-
 /** The head of a share link (/new/netflix) for a link preview: the service, in whichever country the reader is. */
 export function shareCopy(brand: string): {
 	heading: string

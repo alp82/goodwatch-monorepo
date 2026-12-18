@@ -1,5 +1,5 @@
-// Which Browse pages search engines may index, and the breadcrumb trail every Browse page describes in its structured
-// data. One rule for the page's robots tag and for the sitemap, so the sitemap never lists a page that says noindex.
+// Which Browse pages the sitemap may list, and the breadcrumb trail every Browse page describes in its structured data.
+// A page's robots tag follows the sitemap itself (domain/listed-pages.ts).
 // docs/implementation/explore-rethink/spec.md, section 4.
 import {
 	type Address,
@@ -21,20 +21,21 @@ export const MIN_INDEXED_TITLES = 24
 const UNLISTED: ReadonlySet<Family> = new Set(["theme", "style", "trait"])
 
 /**
- * Whether a Browse page may be indexed. `count` is how many well-known titles the page's place or blend has (ignored
- * for the hub and the family indexes).
+ * Whether a Browse page may be listed in the sitemap, which then decides its robots tag (server/browse/sitemap.server).
+ * `count` is how many well-known titles the page's place or blend has (ignored for the hub and the family indexes), and
+ * `min` the fewest it needs.
  *
- * Indexed: the hubs and family indexes for movies and shows, single places and two-part path blends with a full page.
- * Not indexed (noindex, follow): anything under `/all`, `?with=` blends (three or more parts, or a pair the path
- * doesn't hold), theme and style pages, and places or blends under the minimum.
+ * Listable: the hubs and family indexes for movies and shows, single places and two-part path blends with a full page.
+ * Never listed: anything under `/all`, `?with=` blends (three or more parts, or a pair the path doesn't hold), theme
+ * and style pages, and places or blends under the minimum.
  */
-export function isIndexable(a: Address, count: number): boolean {
+export function isIndexable(a: Address, count: number, min = MIN_INDEXED_TITLES): boolean {
 	if (a.kind === "all") return false
 	if (a.view === "hub") return true
 	if (a.view === "family") return !a.family || !UNLISTED.has(a.family)
 	if (a.view !== "place") return false
 	if (!a.parts.length || a.parts.some((p) => UNLISTED.has(p.family))) return false
-	if (count < MIN_INDEXED_TITLES) return false
+	if (count < min) return false
 	return splitParts(a.parts).rest.length === 0
 }
 

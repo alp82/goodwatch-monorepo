@@ -1,15 +1,10 @@
 // The head of a "New on your services" page (#489 Part C): title, description, canonical address, robots, the
-// breadcrumb and the ranked list as structured data. An empty page and the member's page answer noindex.
-import type {
-	NewPageData,
-	NewPreviewData,
-} from "~/server/new-on-services-page.server"
+// breadcrumb and the ranked list as structured data. No page is in the sitemap, so every one says noindex, follow.
+import type { NewPageData, NewPreviewData } from "~/server/new-on-services-page.server"
 import { buildMeta } from "~/utils/meta"
 import { crumbsOf } from "./NewOnServicesPage"
 
-export function newOnServicesMeta(
-	data: NewPageData | NewPreviewData | undefined,
-) {
+export function newOnServicesMeta(data: NewPageData | NewPreviewData | undefined) {
 	if (!data) return [{ title: "Page Not Found | GoodWatch" }]
 	// A link preview of /new or a share link: the link's own title and card, never listed.
 	if (data.kind === "preview")
@@ -32,7 +27,6 @@ export function newOnServicesMeta(
 			alt: data.copy.heading,
 		},
 		breadcrumbs: crumbsOf(data),
-		robots: data.robots,
 		itemList:
 			data.kind === "member"
 				? undefined

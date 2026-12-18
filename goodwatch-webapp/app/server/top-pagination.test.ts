@@ -64,7 +64,7 @@ const pageData = (
 	...extra,
 })
 
-test("Top's paged canonicals and prev/next relations stay on adjacent pages", () => {
+test("Top's paged canonicals and prev/next relations stay on adjacent pages, and only page 1 is indexed", () => {
 	for (const [kind, listKind] of [
 		["movie", "movies"],
 		["show", "shows"],
@@ -80,7 +80,8 @@ test("Top's paged canonicals and prev/next relations stay on adjacent pages", ()
 				href(tags, "next"),
 				page < 12 ? `https://goodwatch.app${path(listKind, page + 1)}` : undefined,
 			)
-			assert.equal(robots(tags), "index, follow")
+			// The sitemap lists the first page of each list; a later page is linked from it.
+			assert.equal(robots(tags), page === 1 ? "index, follow" : "noindex, follow")
 		}
 	}
 })

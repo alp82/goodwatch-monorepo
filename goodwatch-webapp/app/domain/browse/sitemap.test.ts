@@ -2,24 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../../server/title-filter/test-alias.ts"
 
-const { tropeIntro } = await import("../tropes/intro.ts")
-const { listTrope, capUrls, lastmodsOf, sitemapXml } = await import("./sitemap.ts")
-
-test("a trope page with any intro text stays off the sitemap, copied or our own, including short pages", async () => {
-	const raw = "The original TV Tropes paragraph is long enough to show on both layouts."
-	const copied = tropeIntro(raw)
-	const own = tropeIntro(raw, "GoodWatch description.")
-	const unexpected = async (): Promise<boolean> => assert.fail("unnecessary membership read")
-	assert.equal(await listTrope(copied, copied, unexpected), false)
-	assert.equal(await listTrope(copied, undefined, unexpected), false)
-	// Our own intros wait for the SEO gate (December 18) before trope pages return to the sitemap.
-	assert.equal(await listTrope(own, own, unexpected), false)
-	assert.equal(await listTrope(own, undefined, unexpected), false)
-	assert.equal(await listTrope(tropeIntro(""), undefined, unexpected), true)
-	const late = tropeIntro("This page " + "x".repeat(950) + "\n\n" + raw)
-	assert.equal(await listTrope(late, late, async () => true), false)
-	assert.equal(await listTrope(late, late, async () => false), true)
-})
+const { capUrls, lastmodsOf, sitemapXml } = await import("./sitemap.ts")
 
 test("four-segment paths leave the sitemap without displacing shorter pages", () => {
 	const paths = [

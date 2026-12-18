@@ -17,7 +17,8 @@ export function StreamingPage({ data }: { data: StreamingRoute }) {
 
 const ORIGIN = "https://goodwatch.app"
 
-export function streamingMeta(data: StreamingRoute) {
+/** `listed`: whether the Browse sitemap lists the page (server/browse/sitemap.server, isListedBrowsePath). */
+export function streamingMeta(data: StreamingRoute, listed: boolean) {
 	const { address } = data
 	const seg = kindSeg(address.kind)
 	const noun = kindNoun(address.kind)
@@ -28,9 +29,7 @@ export function streamingMeta(data: StreamingRoute) {
 		{ label: "Streaming", path: index },
 	]
 	const image = `${ORIGIN}/images/heroes/hero-${address.kind === "show" ? "shows" : "movies"}.png`
-	// Movies and shows together repeat two indexable pages.
-	const robots = address.kind === "all" ? ("noindex, follow" as const) : undefined
-	const { country, services } = data.index
+	const { country } = data.index
 	return buildMeta({
 		pageMeta: {
 			title: `Streaming services in ${country.name}: what each one has | GoodWatch`,
@@ -40,6 +39,6 @@ export function streamingMeta(data: StreamingRoute) {
 			alt: `Streaming in ${country.name}`,
 		},
 		breadcrumbs: crumbs,
-		robots: services.length ? robots : "noindex, follow",
+		listed,
 	})
 }

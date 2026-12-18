@@ -12,8 +12,9 @@ until then (owesProfilesStrip)."""
 from datetime import date, datetime, timezone
 from typing import List, Optional, Tuple
 
-# This affects sitemap inclusion only; profile pages keep their indexing policy.
-PROFILES_IN_SITEMAP = True
+# Off while the indexable set is kept small: no profile is listed, and the profile pages say noindex
+# (app/ui/profile/meta.ts).
+PROFILES_IN_SITEMAP = False
 
 BASE_URL = "https://goodwatch.app"
 # INDEX_MIN_SCORES in app/server/profile/search-eligibility.server.ts (owner decision Q5).

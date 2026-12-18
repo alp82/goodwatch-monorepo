@@ -18,10 +18,13 @@ export function detailsMetaTags(
 	breadcrumb: readonly Crumb[] = [],
 	country?: string,
 	reviews?: readonly Record<string, unknown>[],
+	/** Whether the sitemap lists the page (server/listed-titles.server.ts). */
+	listed = false,
 ) {
 	const pageMeta = detailsPageMeta(media)
 	return buildMeta({
 		pageMeta,
+		listed,
 		item: media,
 		country,
 		reviews,

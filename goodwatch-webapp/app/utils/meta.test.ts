@@ -293,16 +293,36 @@ test("a category page's title, description, and image description carry no emoji
 	)
 })
 
-test("a page has one robots tag: index by default, or the directive it asks for", () => {
-	const robots = (tags: Record<string, unknown>[]) =>
-		tags.filter((tag) => tag.name === "robots").map((tag) => tag.content)
-	assert.deepEqual(robots(buildMeta({ pageMeta: page })), ["index, follow"])
-	assert.deepEqual(robots(buildMeta({ pageMeta: page, robots: "noindex, follow" })), [
-		"noindex, follow",
-	])
-	assert.deepEqual(robots(buildMeta({ pageMeta: page, robots: "noindex, nofollow" })), [
+const robotsOf = (tags: Record<string, unknown>[]) =>
+	tags.filter((tag) => tag.name === "robots").map((tag) => tag.content)
+
+test("a page has one robots tag: index while the sitemap lists it, or the directive it asks for", () => {
+	assert.deepEqual(robotsOf(buildMeta({ pageMeta: page, listed: true })), ["index, follow"])
+	assert.deepEqual(robotsOf(buildMeta({ pageMeta: page })), ["noindex, follow"])
+	assert.deepEqual(robotsOf(buildMeta({ pageMeta: page, listed: false })), ["noindex, follow"])
+	assert.deepEqual(
+		robotsOf(buildMeta({ pageMeta: page, listed: true, robots: "noindex, follow" })),
+		["noindex, follow"],
+	)
+	assert.deepEqual(robotsOf(buildMeta({ pageMeta: page, robots: "noindex, nofollow" })), [
 		"noindex, nofollow",
 	])
+})
+
+test("a landing page is indexed by its canonical address alone", () => {
+	const at = (url: string) => robotsOf(buildMeta({ pageMeta: { ...page, url } }))
+	assert.deepEqual(at("https://goodwatch.app/streaming-changes"), ["index, follow"])
+	assert.deepEqual(at("https://goodwatch.app"), ["index, follow"])
+	assert.deepEqual(at("https://goodwatch.app/movies/top?page=2"), ["noindex, follow"])
+	assert.deepEqual(at("https://goodwatch.app/terms"), ["noindex, follow"])
+	assert.deepEqual(at("https://goodwatch.app/person/287-brad-pitt"), ["noindex, follow"])
+	assert.deepEqual(at("https://goodwatch.app/movies/tropes/final-girl"), ["noindex, follow"])
+	// A listed page asks with its own list, never by the landing set.
+	const discover = buildMeta({
+		pageMeta: { ...page, url: "https://goodwatch.app/discover" },
+		listed: false,
+	})
+	assert.deepEqual(robotsOf(discover), ["noindex, follow"])
 })
 
 test("a ranked list page carries its entries as an ItemList and links its neighbor pages", () => {
@@ -337,7 +357,8 @@ test("a ranked list page carries its entries as an ItemList and links its neighb
 	assert.equal(link("canonical"), "https://goodwatch.app/movies/top?page=2")
 	assert.equal(link("prev"), "https://goodwatch.app/movies/top")
 	assert.equal(link("next"), "https://goodwatch.app/movies/top?page=3")
-	assert.equal(tags.find((tag) => tag.name === "robots")?.content, "index, follow")
+	// A later page of a list is not in the sitemap.
+	assert.equal(tags.find((tag) => tag.name === "robots")?.content, "noindex, follow")
 })
 
 test("a page without list entries or neighbors has no ItemList and no prev or next link", () => {

@@ -1,6 +1,7 @@
 // The splat route's part for tropes: the tropes page (`/<kind>/tropes`), its lists (`/<kind>/tropes/groups/<group>`,
 // `/<kind>/tropes/letters/<letter>`) and a single trope's page (`/<kind>/tropes/<slug>`). A trope blended with anything
-// else is a place page and isn't handled here. Returns null for every other address.
+// else is a place page and isn't handled here. Returns null for every other address. No trope page is in the sitemap,
+// so none is indexed: each says noindex, follow (domain/listed-pages.ts).
 import { redirect } from "@remix-run/node"
 import {
 	type Address,
@@ -13,24 +14,15 @@ import {
 	place,
 } from "~/domain/browse/address"
 import { isCrudeTrope } from "~/domain/tropes/crude"
-import { hubListIndexable, hubListPath, hubPath, parseHubList } from "~/domain/tropes/hub-address"
+import { hubListPath, hubPath, parseHubList } from "~/domain/tropes/hub-address"
 import { hubGroup, tagline } from "~/domain/tropes/hub"
-import { uncataloguedIndexable } from "~/domain/tropes/uncatalogued"
 import { notFound } from "~/domain/browse/not-found"
 import type { MetaOptions } from "~/utils/meta"
 import { loadAddEntry } from "./add-entry.server"
-import { MIN_PAGE, type Places } from "./places.server"
-import { tropeMembers } from "./trope-members.server"
+import type { Places } from "./places.server"
 import { hubState, loadTropesHub } from "./tropes-hub/start.server"
 import { loadTropePage, loadTropesIndex } from "./tropes-page.server"
 import { loadUncataloguedTropePage } from "./uncatalogued-trope-page.server"
-
-/** Every title of the kind with a write-up of the trope (its members are loaded). */
-function tropeCount(id: string, kind: Kind): number {
-	const m = tropeMembers(id)
-	if (!m) return 0
-	return kind === "movie" ? m.movies.length : kind === "show" ? m.shows.length : m.size
-}
 
 const site = (path: string) => `https://goodwatch.app${path}`
 const NOUN = { movie: "movies", show: "shows", all: "movies and shows" } as const
@@ -44,7 +36,6 @@ async function tropesPageRoute(atlas: Places, address: Address, search: URLSearc
 	const start = await loadTropesHub(kind, null, search)
 	const canonical = canonicalPath(address)
 	const title = `Tropes in ${NOUN[kind]}, named and explained`
-	const state = hubState(search)
 	const meta: MetaOptions = {
 		pageMeta: {
 			title: `${title} | GoodWatch`,
@@ -57,8 +48,7 @@ async function tropesPageRoute(atlas: Places, address: Address, search: URLSearc
 			{ label: KIND_LABEL[kind], path: browsePath(hub(kind)) },
 			{ label: "Tropes", path: canonical },
 		],
-		// A search and a picked title are states of this page.
-		robots: kind === "all" || state.q || state.title ? "noindex, follow" : undefined,
+		robots: "noindex, follow",
 	}
 	const page = { address, meta, entry: null, country: atlas.viewer.country.toLowerCase() }
 	return start
@@ -100,7 +90,7 @@ export async function tropeListRoute(
 			{ label: "Tropes", path: hubPath(kind) },
 			{ label: group ? name : title, path: canonical },
 		],
-		robots: !q && hubListIndexable(kind, view, list.total) ? undefined : "noindex, follow",
+		robots: "noindex, follow",
 	}
 	return {
 		page: "tropes-hub" as const,
@@ -145,13 +135,7 @@ export async function tropesRoute(atlas: Places, address: Address, search: URLSe
 				{ label: "Tropes", path: browsePath(familyPage(kind, "trope")) },
 				{ label: crude ? title : t.label, path: canonical },
 			],
-			robots:
-				!data.copiedIntro &&
-				(data.written
-					? uncataloguedIndexable(kind, tropeCount(t.id, kind))
-					: kind !== "all" && t.n >= MIN_PAGE)
-					? undefined
-					: "noindex, follow",
+			robots: "noindex, follow",
 		}
 		return {
 			page: "trope" as const,
@@ -192,8 +176,7 @@ export async function uncataloguedTropeRoute(atlas: Places, kind: Kind, slug: st
 			{ label: "Tropes", path: browsePath(familyPage(kind, "trope")) },
 			{ label: crude ? title : t.label, path: canonical },
 		],
-		robots:
-			!data.copiedIntro && uncataloguedIndexable(kind, t.count) ? undefined : "noindex, follow",
+		robots: "noindex, follow",
 	}
 	return {
 		page: "trope-uncatalogued" as const,

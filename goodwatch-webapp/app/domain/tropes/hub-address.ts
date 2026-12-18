@@ -2,7 +2,6 @@
 // under a letter (`/movies/tropes/letters/b`), a page at a time (`?at=24`). Which of them search engines may index.
 // Pure.
 import { type Kind, browsePath, familyPage } from "~/domain/browse/address"
-import { MIN_INDEXED_TITLES } from "~/domain/browse/indexing"
 import { type HubGroupId, type HubListOf, LETTERS, isHubGroup } from "./hub"
 
 /** Rows per page of a list. */
@@ -45,10 +44,3 @@ export function parseListAt(value: string | null): number {
 	const n = Number(value)
 	return Number.isInteger(n) && n > 0 ? pageStart(n) : 0
 }
-
-/**
- * Whether a list may be indexed: a group with a name of its own and enough tropes, for movies or shows. A letter only
- * cuts the same names another way, and the leftovers are no subject.
- */
-export const hubListIndexable = (kind: Kind, of: HubListOf, count: number) =>
-	kind !== "all" && "group" in of && of.group !== "none" && count >= MIN_INDEXED_TITLES

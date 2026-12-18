@@ -10,8 +10,9 @@ import { query } from "~/utils/crate"
 import type { PresentedMedia } from "~/utils/media-presentation"
 // The data of the Top lists and the people list (domain/top-lists.ts): the sitemap cohort joined with the catalog.
 // The sitemap files are bundled into the server build, so a deploy lists exactly the files it ships under /sitemaps/.
+// The people are the thirty the people sitemap last listed, kept as they were when person pages left the sitemap.
+import peopleSitemap from "../content/people-cohort.xml?raw"
 import movieSitemap from "../../public/sitemaps/sitemap_movie_detail_0.xml?raw"
-import peopleSitemap from "../../public/sitemaps/sitemap_people.xml?raw"
 import showSitemap from "../../public/sitemaps/sitemap_show_detail_0.xml?raw"
 
 /** A list entry. The loader's title overlay adds the viewer's language (`presentation`). */

@@ -2,15 +2,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../../server/title-filter/test-alias.ts"
 
-const {
-	tropeDirectory,
-	uncataloguedIndexable,
-	entryCount,
-	isTropeSlug,
-	tropeProfile,
-	writtenTropes,
-	TV_TROPES_MAIN,
-} = await import("./uncatalogued.ts")
+const { tropeDirectory, entryCount, isTropeSlug, tropeProfile, writtenTropes, TV_TROPES_MAIN } =
+	await import("./uncatalogued.ts")
 const { tropePath } = await import("./destination.ts")
 
 const M = TV_TROPES_MAIN
@@ -47,13 +40,6 @@ test("ids that differ only in case share a slug; the one more titles carry wins"
 		{ url: `${M}SCHMUCKBait`, media_type: "movie", n: 2 },
 	])
 	assert.equal(dir.get("schmuck-bait")?.id, "SchmuckBait")
-})
-
-test("uncatalogued pages are indexed from 250 titles of the kind, never under /all", () => {
-	assert.equal(uncataloguedIndexable("movie", 250), true)
-	assert.equal(uncataloguedIndexable("movie", 249), false)
-	assert.equal(uncataloguedIndexable("show", 5000), true)
-	assert.equal(uncataloguedIndexable("all", 5000), false)
 })
 
 test("slugs and the default profile", () => {

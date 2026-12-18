@@ -1,6 +1,7 @@
 import type { MovieDetails, TVDetails } from "~/server/details.server"
 import { jsonLdAwards } from "~/server/title-awards"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
+import { isListedLanding } from "~/domain/listed-pages"
 import { OG_IMAGE } from "~/ui/og-image/format"
 import { type Crumb, breadcrumbJsonLd } from "~/ui/nav/breadcrumb-trail"
 import { personPath } from "~/utils/helpers"
@@ -31,9 +32,9 @@ export const pagedUrl = (url: string, search: string) => {
 }
 
 /**
- * What a crawler may do with a page. A public page is indexed. A page that is personal, transactional, or empty
- * without the visitor's own data is kept out of the index, and its links are still followed. The page stays
- * crawlable (no robots.txt rule), or a crawler never reads this tag.
+ * What a crawler may do with a page. A page the sitemap lists is indexed (domain/listed-pages.ts). Every other page is
+ * kept out of the index, and its links are still followed. The page stays crawlable (no robots.txt rule), or a crawler
+ * never reads this tag.
  */
 export type RobotsDirective = "index, follow" | "noindex, follow" | "noindex, nofollow"
 
@@ -68,8 +69,16 @@ export interface MetaOptions {
 	items?: PageItem[]
 	/** The page's trail, the page itself last, for BreadcrumbList structured data. */
 	breadcrumbs?: readonly Crumb[]
-	/** One directive per page: a second robots tag only makes the page's intent unclear. */
-	robots?: RobotsDirective
+	/**
+	 * A page that must stay out of the index whatever the sitemap says (personal, empty, a draft). One directive per
+	 * page: a second robots tag only makes the page's intent unclear.
+	 */
+	robots?: Exclude<RobotsDirective, "index, follow">
+	/**
+	 * Whether the sitemap lists this page, for pages whose list the server holds (titles, Browse, blog posts). Unset,
+	 * a landing page is listed by its canonical address. An unlisted page says `noindex, follow`.
+	 */
+	listed?: boolean
 	/** The country the title page shows offers for: its WatchActions are that country's. */
 	country?: string
 	/**
@@ -86,6 +95,9 @@ export interface MetaOptions {
 	/** Structured data the page builds itself, such as a blog post's BlogPosting and Dataset. */
 	structuredData?: readonly Record<string, unknown>[]
 }
+
+const robotsOf = ({ listed, pageMeta }: MetaOptions): RobotsDirective =>
+	(listed ?? isListedLanding(pageMeta.url)) ? "index, follow" : "noindex, follow"
 
 export const buildMeta = (params: MetaOptions) => {
 	const image = ogImageUrl(params.pageMeta.url)
@@ -111,7 +123,7 @@ export const buildMeta = (params: MetaOptions) => {
 		},
 
 		// Additional SEO tags
-		{ name: "robots", content: params.robots ?? "index, follow" },
+		{ name: "robots", content: params.robots ?? robotsOf(params) },
 		{ name: "google", content: "notranslate" },
 
 		// Open Graph

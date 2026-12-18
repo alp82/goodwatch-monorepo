@@ -4,8 +4,7 @@ import "../../server/title-filter/test-alias.ts"
 
 const { HUB_GROUPS, countWords, distinctFeels, letterOf, sortName } = await import("./hub.ts")
 const { coversTitles, isCovered, mayOpenTitle } = await import("./covered.ts")
-const { hubListIndexable, hubListPath, parseHubList, parseListAt } =
-	await import("./hub-address.ts")
+const { hubListPath, parseHubList, parseListAt } = await import("./hub-address.ts")
 const { tellingScore } = await import("./telling.ts")
 const { explainedOpening } = await import("./explains.ts")
 
@@ -120,14 +119,6 @@ test("every list address parses back", () => {
 		const segs = hubListPath("movie", { group: g.id }).split("/").slice(3)
 		assert.deepEqual(parseHubList(segs), { group: g.id })
 	}
-})
-
-test("named groups with enough tropes are indexed, for movies and shows only", () => {
-	assert.equal(hubListIndexable("movie", { group: "villains" }, 24), true)
-	assert.equal(hubListIndexable("show", { group: "villains" }, 23), false)
-	assert.equal(hubListIndexable("all", { group: "villains" }, 999), false)
-	assert.equal(hubListIndexable("movie", { group: "none" }, 999), false)
-	assert.equal(hubListIndexable("movie", { letter: "A" }, 999), false)
 })
 
 test("an opening explains when it defines", () => {

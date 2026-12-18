@@ -23,9 +23,7 @@ from sitemap_fingerprint import (ROUTES_DIR, STATE_FILE, STATIC_ROUTE_FILES, adv
 # More title and person pages than this share without a fingerprint means the page data changed shape (a renamed
 # route, another way of embedding it): the run fails rather than freezing every date.
 MAX_UNREAD_SHARE = 0.05
-from sitemap_people import select_people
 from sitemap_profiles import PROFILES_IN_SITEMAP, select_profiles
-from sitemap_new import select_new_pages
 from utils import title_to_dashed
 
 load_dotenv()
@@ -135,11 +133,12 @@ def create_landing_sitemaps():
     }
 
 
+# The indexable set is kept small: the homepage, the landing pages, Browse and the title cohort. Person pages, member
+# profiles and the "New on your services" pages are left out of the sitemap, and the site marks them noindex. The three
+# functions below stay, writing nothing, because the weekly Windmill job (f/seo/regenerate_sitemaps) calls them by name.
 def create_person_sitemap(crate_cursor, title_ids):
-    filename = "sitemap_people.xml"
-    people = select_people(crate_cursor, title_ids, PREVIOUS_SITEMAPS.files.get(filename))
-    lastmod = write_urlset(filename, [url_entry(p["url"]) for p in people])
-    return {"total_url_count": len(people), "lastmod": lastmod, "people": people}
+    """Person pages are not listed (sitemap_people.py holds the earlier selection)."""
+    return {"total_url_count": 0, "lastmod": None, "people": []}
 
 
 def create_profile_sitemap(crate_cursor):
@@ -163,22 +162,16 @@ def write_profile_sitemap(profiles, skip=frozenset()):
 
 
 def create_new_sitemap(fetch=None):
-    """The "New on your services" pages that have titles, as the site's pages index lists them (sitemap_new.py)."""
-    return write_new_sitemap(select_new_pages(fetch))
+    """The "New on your services" pages are not listed (sitemap_new.py holds the earlier selection)."""
+    return write_new_sitemap([])
 
 
 def write_new_sitemap(pages, skip=frozenset()):
-    """Writes sitemap_new.xml from (URL, lastmod) pairs, leaving out the URLs in `skip` (pages that failed the live
-    check: their titles aged out of the window since the list was read). No page means no file, as for profiles."""
-    filename = "sitemap_new.xml"
-    kept = [(loc, day) for loc, day in pages if loc not in skip]
-    path = os.path.join(SITEMAP_DIR, filename)
-    if not kept:
-        if os.path.exists(path):
-            os.remove(path)
-        return {"total_url_count": 0, "lastmod": None, "pages": kept}
-    lastmod = write_urlset(filename, [url_entry(loc, day) for loc, day in kept])
-    return {"total_url_count": len(kept), "lastmod": lastmod, "pages": kept}
+    """Writes no sitemap_new.xml: the pages are not listed."""
+    path = os.path.join(SITEMAP_DIR, "sitemap_new.xml")
+    if os.path.exists(path):
+        os.remove(path)
+    return {"total_url_count": 0, "lastmod": None, "pages": []}
 
 
 def create_master_sitemap_index(file_lastmods: dict):
@@ -190,13 +183,10 @@ def create_master_sitemap_index(file_lastmods: dict):
         (BROWSE_SITEMAP, file_lastmods.get("browse")),
         ("sitemap_movie_detail_0.xml", file_lastmods["movie"]),
         ("sitemap_show_detail_0.xml", file_lastmods["show"]),
-        ("sitemap_people.xml", file_lastmods["people"]),
     ]
     # Also guard callers with stale profile results (including the weekly Windmill wrapper).
     if PROFILES_IN_SITEMAP and file_lastmods.get("profiles"):
         sitemap_files.append(("sitemap_profiles.xml", file_lastmods["profiles"]))
-    if file_lastmods.get("new"):
-        sitemap_files.append(("sitemap_new.xml", file_lastmods["new"]))
     write_sitemap_index("sitemap.xml", sitemap_files)
     return {
         "master_index_created": True,

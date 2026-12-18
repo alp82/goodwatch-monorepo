@@ -1,6 +1,7 @@
 // The profile pages' meta: title "@handle · GoodWatch" (a tab adds its name), a description from the bio, the canonical
-// address, the link-preview card (/og/u/<handle>…, or a section's own card for a shared section address), noindex unless the profile has enough public scores, and ProfilePage
-// structured data on an indexable Overview.
+// address, the link-preview card (/og/u/<handle>…, or a section's own card for a shared section address), and ProfilePage
+// structured data on a public Overview. No profile is in the sitemap, so none is indexed: a public profile (enough public
+// scores) says noindex, follow, any other noindex, nofollow.
 import type { MetaDescriptor } from "@remix-run/node"
 import { type ProfilePart, type ProfileShell, canSee, seesPart } from "~/domain/profile"
 import { profileLinkUrl as linkUrl } from "~/domain/profile-settings"
@@ -37,11 +38,11 @@ export function profileMeta(
 	const name = TAB_NAMES[tab]
 	const title = name ? `${name} · @${handle} · GoodWatch` : `@${handle} · GoodWatch`
 	const description = line || shell.bio || fallbackDescription(shell)
-	const indexable =
+	const open =
 		shell.indexable &&
 		PROFILE_TAB_PARTS[tab].every((part) => canSee(shell.visibility, part, "guest"))
 	const profilePage =
-		indexable && tab === "overview"
+		open && tab === "overview"
 			? [
 					{
 						"@context": "https://schema.org",
@@ -71,7 +72,7 @@ export function profileMeta(
 			image: "",
 			alt: `@${handle}'s profile on GoodWatch`,
 		},
-		robots: indexable ? "index, follow" : "noindex, nofollow",
+		robots: open ? "noindex, follow" : "noindex, nofollow",
 		structuredData: profilePage,
 	}) as MetaDescriptor[]
 	if (!section) return meta

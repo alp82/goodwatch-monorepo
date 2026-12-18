@@ -198,7 +198,6 @@ test("a country's page lists every brand of the country from the country's one r
 	const page = asData(await loadWherePage(request("/new/us"), "us", fake))
 	assert.equal(page.kind, "country")
 	assert.equal(page.path, "/new/us")
-	assert.equal(page.robots, "index, follow")
 	assert.equal(page.copy.heading, "New on streaming in the United States")
 	assert.equal(page.share, null)
 	assert.equal(page.total, 4)
@@ -224,7 +223,6 @@ test("a service's page ranks by score, lists day by day, and may be listed by se
 	const page = asData(await loadServicePage(request("/new/us/netflix"), "us", "netflix", deps()))
 	assert.equal(page.kind, "service")
 	assert.equal(page.path, "/new/us/netflix")
-	assert.equal(page.robots, "index, follow")
 	assert.equal(page.share, "/new/netflix")
 	assert.equal(page.brand?.name, "Netflix")
 	assert.equal(page.brand?.logo_path, "/netflix.png")
@@ -250,7 +248,6 @@ test("a service's page ranks by score, lists day by day, and may be listed by se
 test("an empty page still opens but is kept out of search engines", async () => {
 	const page = asData(await loadServicePage(request("/new/de/hulu"), "de", "hulu", deps()))
 	assert.equal(page.total, 0)
-	assert.equal(page.robots, "noindex, follow")
 	assert.equal(page.copy.tally, "Nothing new in the last 14 days")
 	assert.equal(page.hero, null)
 })
@@ -331,7 +328,6 @@ test("a link never leads to an empty page: every linked page renders indexable",
 				? await loadServicePage(request("/"), country.toLowerCase(), brand, fake)
 				: await loadWherePage(request("/"), country.toLowerCase(), fake),
 		)
-		assert.equal(page.robots, "index, follow", `${country} ${brand}`)
 		assert.ok(page.total > 0)
 	}
 })
@@ -353,7 +349,6 @@ test("without the counts in time, a page renders without its links and is marked
 	)
 	// The page's own titles and robots don't depend on the links.
 	assert.equal(page.total, 3)
-	assert.equal(page.robots, "index, follow")
 })
 
 test("the pages index lists every page with titles, with its address, count and latest arrival", async () => {
@@ -423,7 +418,6 @@ test("a title without a name is left out, and its page, the links and the pages 
 	const page = asData(await loadServicePage(request("/new/ie/netflix"), "ie", "netflix", fake))
 	assert.equal(page.total, 1)
 	assert.equal(page.incomplete, false)
-	assert.equal(page.robots, "index, follow")
 	const index = await loadPagesIndex(fake)
 	assert.ok(index.pages.some(({ path, titles }) => path === "/new/ie/netflix" && titles === 1))
 	assert.ok(index.pages.some(({ path }) => path === "/new/us/netflix"))
@@ -561,7 +555,6 @@ test("/new is the member's own page: their services, their titles first, never l
 	})
 	const page = asData(await loadMemberPage(request("/new"), fake))
 	assert.equal(page.kind, "member")
-	assert.equal(page.robots, "noindex, follow")
 	assert.equal(page.copy.heading, "New on your services")
 	assert.ok(
 		![...page.ranked, ...page.days.flatMap((day) => day.titles)].some((t) => t.tmdb_id === 1),

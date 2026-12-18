@@ -29,7 +29,6 @@ const {
 	sharePath,
 	shareTarget,
 	countryOffer,
-	robotsFor,
 	pageCopy,
 } = await import("./new-on-services.ts")
 const { baseService } = await import("./newly-available.ts")
@@ -86,7 +85,10 @@ test("each brand is one service, and its id is the one the rest of the app count
 })
 
 test("reading a brand reads every id it has, and a service outside the brands reads its duplicates", () => {
-	assert.deepEqual(serviceIdsOf([NETFLIX]).sort((a, b) => a - b), [8, 1796])
+	assert.deepEqual(
+		serviceIdsOf([NETFLIX]).sort((a, b) => a - b),
+		[8, 1796],
+	)
 	assert.deepEqual(
 		serviceIdsOf([NETFLIX_ADS, HULU]).sort((a, b) => a - b),
 		[8, 15, 1796],
@@ -111,8 +113,7 @@ test("brands use the site's slugs and names: the streaming pages' slugs, the tit
 		],
 	)
 	// The streaming category pages (ui/explore/category/streaming.ts) already use these three slugs.
-	for (const slug of ["netflix", "amazon-prime", "disney-plus"])
-		assert.ok(brandBySlug(slug), slug)
+	for (const slug of ["netflix", "amazon-prime", "disney-plus"]) assert.ok(brandBySlug(slug), slug)
 	assert.equal(brandBySlug("prime-video"), null)
 })
 
@@ -131,10 +132,7 @@ test("the window holds today and the 13 days before it, and starts no earlier th
 
 test("a landing day after today is never listed", () => {
 	const arrivals = arrivalsOf(
-		[
-			stay({ key: dune, landedOn: ago(0) }),
-			stay({ key: arcane, landedOn: ago(-1) }),
-		],
+		[stay({ key: dune, landedOn: ago(0) }), stay({ key: arcane, landedOn: ago(-1) })],
 		{ services: [NETFLIX], since: ago(13), until: NOW },
 	)
 	assert.deepEqual(
@@ -202,9 +200,7 @@ test("a return that joins an older stay takes that stay's day and precision", ()
 		],
 		{ services: [NETFLIX], since: ago(13) },
 	)
-	assert.deepEqual(arrivals, [
-		{ key: dune, service: NETFLIX, at: ago(9), exact: false },
-	])
+	assert.deepEqual(arrivals, [{ key: dune, service: NETFLIX, at: ago(9), exact: false }])
 })
 
 // ---------------------------------------------------------------------------------------------------------
@@ -224,10 +220,10 @@ test("a backfilled offer is not an arrival, and keeps a later offer of the same 
 })
 
 test("a title that moves from one service to another is new on the second service's page", () => {
-	const arrivals = arrivalsOf(
-		[stay({ key: dune, service: NETFLIX, landedOn: ago(2) })],
-		{ services: [NETFLIX], since: ago(13) },
-	)
+	const arrivals = arrivalsOf([stay({ key: dune, service: NETFLIX, landedOn: ago(2) })], {
+		services: [NETFLIX],
+		since: ago(13),
+	})
 	assert.equal(arrivals.length, 1)
 })
 
@@ -305,10 +301,7 @@ test("one read of a country gives each brand's page and the country's page, each
 	]
 	const since = ago(13)
 	const { brands, all } = countryArrivalsOf(stays, { since, until: NOW })
-	assert.deepEqual(
-		brands.netflix,
-		arrivalsOf(stays, { services: [NETFLIX], since, until: NOW }),
-	)
+	assert.deepEqual(brands.netflix, arrivalsOf(stays, { services: [NETFLIX], since, until: NOW }))
 	assert.deepEqual(
 		brands.netflix.map(({ key }) => key),
 		[arcane, dune],
@@ -405,18 +398,11 @@ test("the line under the heading counts the titles and today's exact arrivals", 
 		media_type: kind,
 	})
 	assert.equal(
-		tallyWords(
-			[t(true, ago(0)), t(false, ago(0)), t(true, ago(3), "show")],
-			since,
-			NOW,
-		),
+		tallyWords([t(true, ago(0)), t(false, ago(0)), t(true, ago(3), "show")], since, NOW),
 		"3 movies and shows in the last 14 days, 1 of them today",
 	)
 	assert.equal(tallyWords([t(true, ago(3))], since, NOW), "1 movie in the last 14 days")
-	assert.equal(
-		tallyWords([t(true, ago(1), "show")], ago(4), NOW),
-		"1 show in the last 5 days",
-	)
+	assert.equal(tallyWords([t(true, ago(1), "show")], ago(4), NOW), "1 show in the last 5 days")
 	assert.equal(tallyWords([], since, NOW), "Nothing new in the last 14 days")
 })
 
@@ -480,14 +466,6 @@ test("a country page opened from another country offers the visitor's own", () =
 // ---------------------------------------------------------------------------------------------------------
 // Search engines
 
-test("an empty page and the member's own page are kept out of search engines", () => {
-	assert.equal(robotsFor("service", 0), "noindex, follow")
-	assert.equal(robotsFor("country", 0), "noindex, follow")
-	assert.equal(robotsFor("service", 1), "index, follow")
-	assert.equal(robotsFor("country", 12), "index, follow")
-	assert.equal(robotsFor("member", 12), "noindex, follow")
-})
-
 test("a page's title and heading answer the search it is for", () => {
 	assert.deepEqual(
 		pageCopy({
@@ -514,10 +492,7 @@ test("a page's title and heading answer the search it is for", () => {
 		count: 0,
 	})
 	assert.equal(empty.heading, "New on streaming in Germany")
-	assert.equal(
-		empty.title,
-		"New on streaming in Germany: the latest movies and shows | GoodWatch",
-	)
+	assert.equal(empty.title, "New on streaming in Germany: the latest movies and shows | GoodWatch")
 	assert.equal(
 		empty.description,
 		"What's new on streaming in Germany. Nothing new in the last 14 days. Updated daily.",

@@ -8,7 +8,7 @@ import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { getRedisCluster, withRedisDeadline } from "~/utils/cache"
 import { query } from "~/utils/crate"
 import { parseTitleKey, type TitleKey } from "~/utils/title-key"
-import peopleSitemap from "../../public/sitemaps/sitemap_people.xml?raw"
+import peopleSitemap from "../content/people-cohort.xml?raw"
 
 interface Person {
 	tmdb_id: number

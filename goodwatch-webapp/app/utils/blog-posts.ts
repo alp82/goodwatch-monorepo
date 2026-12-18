@@ -7,24 +7,16 @@ import type { BlogPost } from "./blog-structured-data.ts"
 export const isDraft = (post: Pick<BlogPost, "draft">) => post.draft === true
 
 /** Newest first, then by slug. */
-export const byNewest = <P extends Pick<BlogPost, "published" | "slug">>(
-	posts: readonly P[],
-) =>
-	[...posts].sort(
-		(a, b) =>
-			b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug),
-	)
+export const byNewest = <P extends Pick<BlogPost, "published" | "slug">>(posts: readonly P[]) =>
+	[...posts].sort((a, b) => b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug))
 
 /** The posts /blog, the feed and the sitemap list: every post that isn't a draft, newest first. */
 export const listedPosts = <P extends BlogPost>(posts: readonly P[]) =>
 	byNewest(posts.filter((post) => !isDraft(post)))
 
+/** A draft renders for a preview but stays out of the index, and its links aren't followed. */
 export const postRobots = (post: Pick<BlogPost, "draft">) =>
-	isDraft(post) ? ("noindex, nofollow" as const) : ("index, follow" as const)
-
-/** /blog without a listed post is an empty page: crawlers may follow its links, but not index it. */
-export const blogIndexRobots = (listed: readonly unknown[]) =>
-	listed.length > 0 ? ("index, follow" as const) : ("noindex, follow" as const)
+	isDraft(post) ? ("noindex, nofollow" as const) : undefined
 
 /** The newest day a listed post changed, or null when none is listed. */
 export const lastUpdated = (posts: readonly Pick<BlogPost, "updated">[]) =>

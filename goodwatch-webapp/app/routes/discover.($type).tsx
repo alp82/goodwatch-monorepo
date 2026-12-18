@@ -69,7 +69,12 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 
 	const cards = data?.browse.initial?.pages[0]?.cards ?? []
 	return [
-		...buildMeta({ pageMeta, items }),
+		// The sitemap lists /discover alone: a kind, a filter or a query is another page, kept out of the index.
+		...buildMeta({
+			pageMeta,
+			items,
+			listed: location.pathname === "/discover" && !location.search,
+		}),
 		...(data?.dehydratedState ? [] : discoverPosterPreloads(cards)),
 	]
 }

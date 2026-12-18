@@ -26,7 +26,6 @@ import {
 	pageCopy,
 	rankByScore,
 	readWhere,
-	robotsFor,
 	servicePath,
 	shareCopy,
 	sharePath,
@@ -180,7 +179,6 @@ export interface NewPageData {
 	updatedAt: number | null
 	now: number
 	copy: { heading: string; title: string; description: string; tally: string }
-	robots: "index, follow" | "noindex, follow"
 	member: { hasServices: boolean } | null
 	/** The links between pages weren't ready: the page leaves them out and isn't stored. */
 	incomplete: boolean
@@ -571,7 +569,6 @@ async function buildPage({
 			}),
 			tally,
 		},
-		robots: robotsFor(kind, titles.length),
 		member: viewer.member ? { hasServices: viewer.member.services.length > 0 } : null,
 		// Without the links, or before the country's availability is read (the cards would miss the services a title is
 		// on besides the one it arrived on), the page is incomplete and no cache keeps it.

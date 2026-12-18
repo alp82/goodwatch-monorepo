@@ -55,6 +55,7 @@ import { type PageNameHandle, titlePageName } from "~/ui/navigation/page-name"
 import { getUserIdFromRequest } from "~/utils/auth"
 import { detailsMetaTags } from "~/utils/detailsMeta"
 import { reviewJsonLd } from "~/utils/title-jsonld"
+import { isListedTitle } from "~/server/listed-titles.server"
 import { canonicalTitleId } from "~/utils/title-identity"
 import { type EpisodeGridWire, packEpisodeGrid, unpackEpisodeGrid } from "~/utils/episode-grid-wire"
 import { titleRedirectPath } from "~/utils/helpers"
@@ -83,6 +84,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 		data.breadcrumb,
 		data.params.country,
 		reviewJsonLd(data.talkPreview?.cards ?? []),
+		data.listed,
 	)
 }
 
@@ -95,6 +97,8 @@ type LoaderData = {
 		country: string
 	}
 	countryIsFallback: boolean
+	/** Whether the sitemap lists the page: only a listed title page is indexed. */
+	listed: boolean
 	/** Whether the viewer gets the "Talked about now" section (TALKED_ABOUT_NOW_TITLE). */
 	talkedAboutNow: boolean
 	/** Where the title sits in the signed-in member's taste (taste groups); null for everyone else. */
@@ -310,6 +314,8 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		talkPreview: talk === "late" ? null : talk,
 		sides,
 		breadcrumb: titleBreadcrumb("show", media.details.genres),
+		// After the redirect above, the request path is the canonical one.
+		listed: isListedTitle(url.pathname),
 		dehydratedState,
 		...(related.relatedMap && { relatedMap: related.relatedMap }),
 		...(genre && genre !== "late" && { genreRow: genre }),
