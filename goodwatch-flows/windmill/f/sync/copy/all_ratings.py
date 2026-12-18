@@ -254,13 +254,18 @@ def copy_media(
                 valid_counts = [count for count in counts if count is not None]
                 return sum(valid_counts)
 
+            def voted(rating, score_field):
+                """A source's score, unless the source says nobody voted for it."""
+                prefix = score_field.removesuffix("_normalized_percent")
+                return None if rating.get(f"{prefix}_vote_count") == 0 else rating.get(score_field)
+
             # User score percents and counts
             user_score_percents = [
                 tmdb_user_score_normalized_percent,
-                imdb_rating.get("user_score_normalized_percent"),
-                meta_rating.get("user_score_normalized_percent"),
-                rotten_rating.get("audience_score_normalized_percent"),
-                letterboxd_rating.get("user_score_normalized_percent"),
+                voted(imdb_rating, "user_score_normalized_percent"),
+                voted(meta_rating, "user_score_normalized_percent"),
+                voted(rotten_rating, "audience_score_normalized_percent"),
+                voted(letterboxd_rating, "user_score_normalized_percent"),
             ]
             goodwatch_user_score_normalized_percent = calculate_average(
                 user_score_percents
@@ -277,8 +282,8 @@ def copy_media(
 
             # Official score percents and counts
             official_score_percents = [
-                meta_rating.get("meta_score_normalized_percent"),
-                rotten_rating.get("tomato_score_normalized_percent"),
+                voted(meta_rating, "meta_score_normalized_percent"),
+                voted(rotten_rating, "tomato_score_normalized_percent"),
             ]
             goodwatch_official_score_normalized_percent = calculate_average(
                 official_score_percents

@@ -247,6 +247,31 @@ class MetacriticParserTests(unittest.TestCase):
                          ("movie", "tt15398776", 90, 8.4, 2274))
         self.assertEqual(page.seasons, [])
 
+    def test_a_user_score_shown_as_tbd_is_missing(self):
+        # Metacritic shows "tbd" below 4 user ratings, and its payload then says 0.
+        product = {"type": "movie", "title": "Dune: Part Three", "slug": "dune-part-three", "premiereYear": 2026,
+                   "criticScoreSummary": summary("/movie/dune-part-three/critic-reviews/", 68, 47),
+                   "imdbId": "tt31378509"}
+        for count in (0, 3):
+            html = mc_page("https://www.metacritic.com/movie/dune-part-three/", product,
+                           [{"item": summary("/movie/dune-part-three/user-reviews/", 0, count, 10)}])
+            page = mc.parse_title_page(html)
+            self.assertEqual((page.critic_score, page.audience_score, page.audience_count), (68, None, None))
+        season = mc_page("https://www.metacritic.com/tv/the-bear/season-4/", BEAR_PRODUCT,
+                         [{"item": summary("/tv/the-bear/user-reviews/?season=season-4", 0, 2, 10)}],
+                         BEAR_SEASONS)
+        scores = mc.parse_season_page(season, 4)
+        self.assertEqual((scores.audience_score, scores.audience_count), (None, None))
+
+    def test_a_zero_user_score_from_enough_ratings_is_kept(self):
+        product = {"type": "movie", "title": "Oppenheimer", "slug": "oppenheimer", "premiereYear": 2023,
+                   "criticScoreSummary": summary("/movie/oppenheimer/critic-reviews/", 90, 69),
+                   "imdbId": "tt15398776"}
+        html = mc_page("https://www.metacritic.com/movie/oppenheimer/", product,
+                       [{"item": summary("/movie/oppenheimer/user-reviews/", 0, 5, 10)}])
+        page = mc.parse_title_page(html)
+        self.assertEqual((page.audience_score, page.audience_count), (0, 5))
+
     def test_page_without_nuxt_payload_is_unparseable(self):
         self.assertIsNone(mc.parse_title_page("<html><title>Just a moment...</title></html>"))
 

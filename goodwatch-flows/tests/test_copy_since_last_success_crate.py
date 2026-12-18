@@ -129,6 +129,21 @@ class RatingsCopyTests(CopyTests):
         self.assertEqual(state(self.db, "all_ratings", "movie")["last_run"]["counts"],
                          {"selected": 1, "skipped_flagged": 0, "records_received": 1, "rows_upserted": 1})
 
+    def test_a_score_from_no_votes_is_left_out_of_the_goodwatch_score(self):
+        # Dune: Part Three before release: Metacritic stored a user score of 0 from 0 ratings.
+        self.details("movie", 1, NOW - HOUR, vote_average=7.24, vote_count=218)
+        self.rating("movie", 1, "imdb", NOW - HOUR, user_score_normalized_percent=79.0, user_score_vote_count=21000)
+        self.rating("movie", 1, "metacritic", NOW - HOUR, user_score_normalized_percent=0.0, user_score_vote_count=0,
+                    meta_score_normalized_percent=68.0, meta_score_vote_count=47)
+        self.rating("movie", 1, "rotten_tomatoes", NOW - HOUR, tomato_score_normalized_percent=78.0,
+                    tomato_score_vote_count=100)
+
+        self.run_main()
+
+        movie = self.crate.records["movie"][0]
+        self.assertAlmostEqual(movie.goodwatch_user_score_normalized_percent, (72.4 + 79.0) / 2)
+        self.assertAlmostEqual(movie.goodwatch_overall_score_normalized_percent, ((72.4 + 79.0) / 2 + 73.0) / 2)
+
     def test_a_rating_stamped_long_before_it_was_written_is_still_copied(self):
         self.run_main()
 

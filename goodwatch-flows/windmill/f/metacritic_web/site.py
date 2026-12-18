@@ -30,6 +30,8 @@ CANONICAL = re.compile(r'<link[^>]+rel="canonical"[^>]+href="([^"]+)"')
 NUXT = re.compile(r'<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', re.S)
 WRAPPERS = {"Reactive", "ShallowReactive", "Ref", "ShallowRef"}
 KINDS = {"show": "tv", "movie": "movie"}
+# Metacritic shows "tbd" until a title has this many user ratings; the payload then says 0.
+MIN_USER_RATINGS = 4
 
 
 def fetch_url(url: str) -> str:
@@ -132,6 +134,13 @@ def _seasons(nuxt: Nuxt) -> list[SeasonListing]:
     return [seasons[number] for number in sorted(seasons)]
 
 
+def _user_score(user: dict) -> tuple[Optional[float], Optional[int]]:
+    score, count = to_float(user.get("score")), to_int(user.get("reviewCount"))
+    if score is None or (score == 0 and (count or 0) < MIN_USER_RATINGS):
+        return None, None
+    return score, count
+
+
 def parse_title_page(html: str) -> Optional[ParsedTitle]:
     nuxt = _nuxt(html)
     product = _product(nuxt) if nuxt else None
@@ -142,13 +151,13 @@ def parse_title_page(html: str) -> Optional[ParsedTitle]:
     user = _summary(nuxt, f"{PATH_PREFIX[kind]}{product['slug']}/user-reviews/")
     critic = product["critic"]
     critic_score = to_float(critic.get("score"))
-    user_score = to_float(user.get("score"))
+    user_score, user_count = _user_score(user)
     imdb_id = product["imdb_id"] if isinstance(product["imdb_id"], str) and product["imdb_id"] else None
     return ParsedTitle(
         canonical_url=canonical_url(canonical.group(1)), kind=kind, title=product["title"],
         year=product["year"], imdb_id=imdb_id,
         critic_score=critic_score, critic_count=to_int(critic.get("reviewCount")) if critic_score is not None else None,
-        audience_score=user_score, audience_count=to_int(user.get("reviewCount")) if user_score is not None else None,
+        audience_score=user_score, audience_count=user_count,
         seasons=_seasons(nuxt) if kind == "tv" else [],
     )
 
@@ -160,12 +169,12 @@ def parse_season_page(html: str, season_number: int) -> Optional[SeasonScores]:
         return None
     season = next((listing for listing in _seasons(nuxt) if listing.number == season_number), None)
     user = _summary(nuxt, f"/tv/{product['slug']}/user-reviews/?season=season-{season_number}")
-    user_score = to_float(user.get("score"))
+    user_score, user_count = _user_score(user)
     return SeasonScores(
         critic_score=season.critic_score if season else None,
         critic_count=season.critic_count if season else None,
         audience_score=user_score,
-        audience_count=to_int(user.get("reviewCount")) if user_score is not None else None,
+        audience_count=user_count,
     )
 
 

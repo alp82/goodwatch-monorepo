@@ -76,7 +76,6 @@ locks:
   f/main_db/populate/tmdb/languages: 25bf04c433f633a4d1297d9b0360417754eecfe82170bbe9a61073d09b063e2e
   f/main_db/populate/tmdb/providers: 0a1cb1d214863a1e052576ada305a1666dce2a5cd8b6d9b5a9edddacd4ae8d5f
   f/main_db/populate/tmdb/timezones: 6da4dd9ebdb5b6db97fca8216d8bc0a2acc976c8b45ae1d2b19aa97933fc5f1e
-  f/main_db/sync/movies_and_shows: f2a9ea612bdc064a3c59ed1751bf39e44e3aa634b30bb111ce90408b662d5428
   f/metacritic_web/crawl_all_by_id.flow:
     __flow_hash: 44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a
   f/metacritic_web/metacritic_crawl_ratings.flow:
