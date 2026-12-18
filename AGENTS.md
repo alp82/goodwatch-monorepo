@@ -32,6 +32,10 @@ See docs/agents/domain.md.
 
 ## Infrastructure
 
+### Windmill
+Change Windmill scripts, flows, schedules and Crate columns through git.
+See docs/agents/windmill.md.
+
 ### Firewall rules
 Every firewall rule on every host carries a short comment that names the owner and the purpose.
 Example: `gw-webapp: coolify network to local Qdrant HTTP`.

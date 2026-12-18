@@ -19,24 +19,22 @@ Install dependencies:
 pdm install
 ```
 
-## Schedules
+## Changing Windmill
 
-Every Windmill schedule is a `<script or flow path>.schedule.yaml` file next to its script, and git is the source
-of truth: `.github/workflows/push-windmill-workspace.yml` pushes them with the scripts on each push to main
-(`--include-schedules`). A schedule changed only in the Windmill UI or API is reset to git's version on the next
-push, so change the file instead. `--keep-deleted` leaves a live schedule without a file alone; to remove one, delete
-it in Windmill and its file in git. The files were exported from the live workspace on 2026-12-18 with
-`wmill sync pull --include-schedules`, which writes the keys in its own order.
+Scripts, flows, schedules and Crate columns change through git: see
+[Changing Windmill](../docs/agents/windmill.md).
 
-## TODO
-* install deno
-* `deno install --unstable -A https://deno.land/x/wmill/main.ts`
+## Automatic workspace deployment
 
-* `wmill workspace add flickvibe flickvibe http://coinmatica.net:9000`
-* `cd goodwatch-flows/windmill`
-* `wmill sync pull --json --yes`
+Pushes to `main` that change `goodwatch-flows/**` automatically sync this folder
+to the `goodwatch` Windmill workspace. The workflow can also be run manually from
+GitHub's Actions page.
 
-* `wmill sync push --json --yes`
+The repository must have:
+
+- a `WMILL_URL` Actions secret containing the publicly reachable Windmill URL
+- a `WMILL_TOKEN` Actions secret containing a Windmill user token with permission
+  to sync the workspace
 
 ## IDE Setup
 
@@ -51,18 +49,6 @@ BASE_INTERNAL_URL = https://app.windmill.dev
 WM_TOKEN = ThisIsAToken
 WM_WORKSPACE= workspace_id
 ```
-
-## Automatic workspace deployment
-
-Pushes to `main` that change `goodwatch-flows/**` automatically sync this folder
-to the `goodwatch` Windmill workspace. The workflow can also be run manually from
-GitHub's Actions page.
-
-The repository must have:
-
-- a `WMILL_URL` Actions secret containing the publicly reachable Windmill URL
-- a `WMILL_TOKEN` Actions secret containing a Windmill user token with permission
-  to sync the workspace
 
 ## Daily buzz score
 
