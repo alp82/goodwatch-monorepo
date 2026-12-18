@@ -40,7 +40,7 @@ field of an episode is kept, so each stored episode has TMDB's `overview`.
 **Crate `episode`**: key `(show_id, tmdb_id)`, clustered by `show_id`, so one show's list is one routed read. Specials
 are `season_number = 0`. `removed_at` is set when TMDB no longer lists the episode. `imdb_id` and `tvdb_id` exist for
 later imports; the copy never writes them. `release_at` is when the episode comes out, from Trakt
-(`f/sync/release_times`, every 6 hours), kept only within a day before and 36 hours after midnight UTC of `air_date`;
+(`f/sync/release_times`, every 2 hours), kept only within a day before and 36 hours after midnight UTC of `air_date`;
 the copy never writes it either. Readers count an episode as aired from the later of the two (tracking data model, C4).
 `show.episodes_updated_at` is the fetch time of the copied state; `NULL`
 means the show was not crawled yet, a value with no rows means TMDB lists no episodes.

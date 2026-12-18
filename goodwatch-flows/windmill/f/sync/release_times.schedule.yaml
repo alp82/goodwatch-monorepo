@@ -1,5 +1,5 @@
-summary: Copy episode release times from Trakt every 6 hours
-schedule: 0 20 */6 * * *
+summary: Copy episode release times from Trakt every 2 hours
+schedule: 0 20 */2 * * *
 timezone: UTC
 script_path: f/sync/release_times
 is_flow: false

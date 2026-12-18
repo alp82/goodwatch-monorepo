@@ -455,7 +455,7 @@ C4. The database and the API know one calendar, UTC. The member's time zone exis
   is known, has passed (`released` in `machine.ts`). The machine's set of aired episodes, "up to date", and the new
   episodes, the Next episode and the waiting shows' return dates in lists all use this. `show.aired_episode_count`,
   which only My library reads, still goes by the date alone.
-- **Release times.** `episode.release_at` is when an episode comes out, copied every 6 hours from Trakt's calendar,
+- **Release times.** `episode.release_at` is when an episode comes out, copied every 2 hours from Trakt's calendar,
   and from Trakt's seasons for followed shows the calendar leaves out (`f/sync/release_times`). TMDB stays the source
   of which episodes exist and of their date; the flow writes only `release_at`, matched by the episode's TMDB id, and
   keeps it only while it lies between a day before and 36 hours after midnight UTC of the air date. A release time
@@ -1997,7 +1997,7 @@ for this. `POST /api/newly-available` writes the row; nothing else does. Account
 
 **When a title landed is derived, from `streaming_availability.created_at`,** the time a row first appeared. No
 request reads it: the availability index, which already holds what is on which service per country in memory, reads
-the times with each of its loads (every 6 hours for a country in use), and only for offers that first appeared since
+the times with each of its loads (every 2 hours for a country in use), and only for offers that first appeared since
 the launch, at most 90 days back.
 
 ```sql
