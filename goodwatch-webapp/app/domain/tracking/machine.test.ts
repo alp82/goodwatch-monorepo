@@ -15,6 +15,7 @@ import {
 	episodeLabel,
 	newRecord,
 	offer,
+	released,
 	seenButton,
 	serverShow,
 	showAiredBy,
@@ -59,15 +60,12 @@ function run(key: string, actions: Action[]) {
 	return {
 		...played,
 		states: played.steps.map((s) => s?.to ?? "catalog"),
-		rows: played.steps.map((s) =>
-			s ? (s.refused ? "refused" : (s.row?.id ?? "-")) : "catalog",
-		),
+		rows: played.steps.map((s) => (s ? (s.refused ? "refused" : (s.row?.id ?? "-")) : "catalog")),
 		view: derive(played.world),
 	}
 }
-const nextLabel = (view: {
-	next: { season: number; number: number } | null
-}) => (view.next ? episodeLabel(view.next) : "none")
+const nextLabel = (view: { next: { season: number; number: number } | null }) =>
+	view.next ? episodeLabel(view.next) : "none"
 
 test("the table is well formed", () => {
 	assert.equal(new Set(TABLE.map((row) => row.id)).size, TABLE.length)
@@ -84,38 +82,20 @@ test("the table is well formed", () => {
 	TABLE.forEach((row, index) => {
 		for (const from of row.from) {
 			const shadow = TABLE.slice(0, index).find(
-				(above) =>
-					above.event === row.event &&
-					above.from.includes(from) &&
-					!above.guard,
+				(above) => above.event === row.event && above.from.includes(from) && !above.guard,
 			)
-			assert.equal(
-				shadow,
-				undefined,
-				`row ${row.id} is shadowed by row ${shadow?.id} from ${from}`,
-			)
+			assert.equal(shadow, undefined, `row ${row.id} is shadowed by row ${shadow?.id} from ${from}`)
 		}
 	})
 })
 
 test("watching through an ended show: Watching with the first tick, Seen with the last", () => {
 	const r = run("ended", [w(1, 1), w(1, 2), w(1, 3), w(2, 1), w(2, 2), w(2, 3)])
-	assert.deepEqual(r.states, [
-		"watching",
-		"watching",
-		"watching",
-		"watching",
-		"watching",
-		"seen",
-	])
+	assert.deepEqual(r.states, ["watching", "watching", "watching", "watching", "watching", "seen"])
 	assert.deepEqual(r.rows, ["3", "3", "3", "3", "3", "2"])
 	assert.equal(r.view.label, "Seen")
 	assert.equal(r.view.next, null)
-	assert.equal(
-		seenButton(r.world).event,
-		null,
-		"Seen by ticking has no press to take back",
-	)
+	assert.equal(seenButton(r.world).event, null, "Seen by ticking has no press to take back")
 	assert.deepEqual(
 		r.world.record.watches.map((x) => [x.id, x.origin, x.group, x.pass]),
 		[1, 2, 3, 4, 5, 6].map((n) => [`id-${n}`, "single", null, 1]),
@@ -137,21 +117,9 @@ test("catching up on a running show, then episodes air", () => {
 		"catalog",
 		"watching",
 	])
-	assert.deepEqual(r.rows, [
-		"3",
-		"3",
-		"3",
-		"3",
-		"2",
-		"catalog",
-		"4",
-		"catalog",
-		"catalog",
-		"5",
-	])
+	assert.deepEqual(r.rows, ["3", "3", "3", "3", "2", "catalog", "4", "catalog", "catalog", "5"])
 	const labels = actions.map(
-		(_, index) =>
-			derive(play(findShow("weekly"), actions.slice(0, index + 1)).world).label,
+		(_, index) => derive(play(findShow("weekly"), actions.slice(0, index + 1)).world).label,
 	)
 	assert.deepEqual(labels.slice(4), [
 		"Caught up",
@@ -172,11 +140,7 @@ test("a Seen show reads Caught up while it runs and Seen once it has ended, and 
 	const ended = run("weekly", [...actions, { type: "showEnds" }])
 	assert.equal(ended.view.label, "Seen")
 	assert.equal(ended.view.state, "seen")
-	const fresh = run("ended", [
-		SEEN,
-		{ type: "seasonAirs" },
-		{ type: "showEnds" },
-	])
+	const fresh = run("ended", [SEEN, { type: "seasonAirs" }, { type: "showEnds" }])
 	assert.equal(fresh.view.label, "3 new episodes")
 })
 
@@ -230,9 +194,7 @@ test("a Seen press on a Seen show marks only the new episodes, and its undo keep
 	assert.deepEqual(r.states, ["seen", "catalog", "seen", "seen"])
 	assert.equal(r.view.label, "1 new episode")
 	assert.equal(r.world.record.watches.length, 5)
-	const button = seenButton(
-		play(findShow("weekly"), [SEEN, { type: "episodeAirs" }]).world,
-	)
+	const button = seenButton(play(findShow("weekly"), [SEEN, { type: "episodeAirs" }]).world)
 	assert.deepEqual(button, { event: "pressSeen", newEpisodes: 1 })
 })
 
@@ -264,23 +226,14 @@ test("taking a press back can be undone: the press stands again with exactly its
 		assert.deepEqual(step(put.world, AGAIN).world.record, taken.world.record)
 		// Sent again, when it stands and when only its watches were written: the same record.
 		const resend = { resend: true }
-		assert.deepEqual(
-			step(put.world, restore, "", resend).world.record,
-			put.world.record,
-		)
+		assert.deepEqual(step(put.world, restore, "", resend).world.record, put.world.record)
 		const half: World = {
 			show: pressed.show,
 			record: { ...taken.world.record, watches: put.world.record.watches },
 		}
-		assert.deepEqual(
-			byId(step(half, restore, "", resend).world),
-			byId(put.world),
-		)
+		assert.deepEqual(byId(step(half, restore, "", resend).world), byId(put.world))
 		// Without the option the machine is strict: a press that stands is not put back twice.
-		assert.equal(
-			step(put.world, restore).refused,
-			"That Seen press stands already.",
-		)
+		assert.equal(step(put.world, restore).refused, "That Seen press stands already.")
 	}
 })
 
@@ -296,18 +249,9 @@ test("a press is put back only onto what taking it back left", () => {
 	refused(step(taken, { type: "hold" }).world)
 	refused(step(taken, { type: "drop" }).world)
 	// Another press stands.
-	refused(
-		step(taken, { type: "pressSeen" }, "other").world,
-		"Another Seen press stands.",
-	)
+	refused(step(taken, { type: "pressSeen" }, "other").world, "Another Seen press stands.")
 	// The show went on to another pass.
-	const again = play(findShow("ended"), [
-		w(1, 1),
-		SEEN,
-		AGAIN,
-		SEEN,
-		{ type: "watchAgain" },
-	]).world
+	const again = play(findShow("ended"), [w(1, 1), SEEN, AGAIN, SEEN, { type: "watchAgain" }]).world
 	assert.deepEqual([again.record.state, again.record.pass], ["watching", 2])
 	refused(again)
 	// A press that was made on an On hold show is not put back on one that is Watching again.
@@ -335,13 +279,7 @@ test("an unmarked season that is put back (rows 32 to 34): the same watches, and
 		["ended", [w(1, 1), SEEN], 2, "7", "32"],
 		["ended", [SEEN], 1, "7", "32"],
 		// Seen by the ticks, with no press.
-		[
-			"ended",
-			[w(1, 1), w(1, 2), w(1, 3), w(2, 1), w(2, 2), w(2, 3)],
-			1,
-			"7",
-			"32",
-		],
+		["ended", [w(1, 1), w(1, 2), w(1, 3), w(2, 1), w(2, 2), w(2, 3)], 1, "7", "32"],
 		// Seen with episodes that aired since: Seen again, and they are new as before.
 		["weekly", [SEEN, { type: "episodeAirs" }], 1, "7", "32"],
 		// Watching: with other watches left, and with none.
@@ -368,20 +306,12 @@ test("an unmarked season that is put back (rows 32 to 34): the same watches, and
 		assert.deepEqual(derive(put.world), derive(before), said)
 		// Sent again, when it is back and when only its watches were written: the same record.
 		const resend = { resend: true }
-		assert.deepEqual(
-			step(put.world, restore, "", resend).world.record,
-			put.world.record,
-			said,
-		)
+		assert.deepEqual(step(put.world, restore, "", resend).world.record, put.world.record, said)
 		const half: World = {
 			show: before.show,
 			record: { ...unmarked.world.record, watches: put.world.record.watches },
 		}
-		assert.deepEqual(
-			byId(step(half, restore, "", resend).world),
-			byId(put.world),
-			said,
-		)
+		assert.deepEqual(byId(step(half, restore, "", resend).world), byId(put.world), said)
 		// Without the option the machine is strict: a season that is back is not put back twice.
 		assert.equal(step(put.world, restore).refused, SEASON_NOT_RESTORABLE, said)
 	}
@@ -400,12 +330,7 @@ test("a season is put back only onto what unmarking it left", () => {
 	refused(step(unmarked, { type: "drop" }).world)
 	refused(step(unmarked, { type: "pressSeen" }, "press").world)
 	// The show went on to another pass.
-	const again = play(findShow("ended"), [
-		w(2, 1),
-		SEEN,
-		{ type: "watchAgain" },
-		w(2, 2),
-	]).world
+	const again = play(findShow("ended"), [w(2, 1), SEEN, { type: "watchAgain" }, w(2, 2)]).world
 	assert.deepEqual([again.record.state, again.record.pass], ["watching", 2])
 	refused(again)
 	// A season that was unmarked on an On hold show is not put back on one that is Watching again.
@@ -423,10 +348,7 @@ test("a season is put back only onto what unmarking it left", () => {
 	// Specials are not a season's to lose, and nothing is not a season.
 	const special = { ...restore.watches[0], season: 0 }
 	for (const watches of [[special], []])
-		assert.equal(
-			step(unmarked, { ...restore, watches }).refused,
-			"A season has regular episodes.",
-		)
+		assert.equal(step(unmarked, { ...restore, watches }).refused, "A season has regular episodes.")
 	// Putting a season back takes the show off the lists, as its watches did.
 	const listed: World = {
 		show: unmarked.show,
@@ -438,19 +360,9 @@ test("a season is put back only onto what unmarking it left", () => {
 
 test("On hold and back", () => {
 	const r = run("weekly", findPreset("on-hold").steps)
-	assert.deepEqual(r.states, [
-		"watching",
-		"watching",
-		"on_hold",
-		"watching",
-		"on_hold",
-		"watching",
-	])
+	assert.deepEqual(r.states, ["watching", "watching", "on_hold", "watching", "on_hold", "watching"])
 	assert.deepEqual(r.rows, ["3", "3", "18", "20", "18", "3"])
-	assert.equal(
-		offer(play(findShow("weekly"), []).world, { type: "hold" }).ok,
-		false,
-	)
+	assert.equal(offer(play(findShow("weekly"), []).world, { type: "hold" }).ok, false)
 })
 
 test("a Seen show with new episodes can be put on hold or dropped: the watches stay and the press ends (rows 28, 29)", () => {
@@ -462,20 +374,13 @@ test("a Seen show with new episodes can be put on hold or dropped: the watches s
 		// Nothing new: a show the member has seen all of is neither set aside nor given up.
 		const upToDate = run("weekly", [SEEN, { type }])
 		assert.deepEqual(upToDate.rows, ["11", "refused"], type)
-		assert.equal(
-			offer(play(findShow("weekly"), [SEEN]).world, { type }).ok,
-			false,
-		)
+		assert.equal(offer(play(findShow("weekly"), [SEEN]).world, { type }).ok, false)
 		const before: World = play(findShow("weekly"), [SEEN, AIRS]).world
 		assert.equal(offer(before, { type }).ok, true, type)
 		const r = run("weekly", [SEEN, AIRS, { type }])
 		assert.deepEqual(r.rows, ["11", "catalog", id])
 		assert.equal(r.view.state, to)
-		assert.deepEqual(
-			r.world.record.watches,
-			before.record.watches,
-			"no watch is touched",
-		)
+		assert.deepEqual(r.world.record.watches, before.record.watches, "no watch is touched")
 		assert.equal(r.world.record.seenPress, null, "the press ends")
 		assert.deepEqual([r.view.watched, r.view.aired], [5, 6])
 		// The rows that leave On hold and Dropped apply as for any other show.
@@ -487,11 +392,7 @@ test("a Seen show with new episodes can be put on hold or dropped: the watches s
 		const some = run("weekly", [SEEN, AIRS, AIRS, { type }, w(2, 3)])
 		assert.deepEqual([some.rows[4], some.view.state], ["3", "watching"])
 	}
-	const dropped = run("weekly", [
-		SEEN,
-		{ type: "episodeAirs" },
-		{ type: "drop" },
-	])
+	const dropped = run("weekly", [SEEN, { type: "episodeAirs" }, { type: "drop" }])
 	assert.equal(dropped.view.hiddenFromRecommendations, true)
 	assert.equal(dropped.view.next, null)
 	const held = run("weekly", [SEEN, { type: "episodeAirs" }, { type: "hold" }])
@@ -508,10 +409,7 @@ test("a Seen show with new episodes can be put on hold or dropped: the watches s
 		},
 		{ type: "hold" },
 	)
-	assert.deepEqual(
-		[none.row?.id, none.to, none.world.record.seenPress],
-		["28", "on_hold", null],
-	)
+	assert.deepEqual([none.row?.id, none.to, none.world.record.seenPress], ["28", "on_hold", null])
 })
 
 test("Dropped with nothing watched, then Want to See, then the first tick", () => {
@@ -520,21 +418,13 @@ test("Dropped with nothing watched, then Want to See, then the first tick", () =
 	assert.deepEqual(r.rows, ["19", "24", "3"])
 	const wanted = play(findShow("ended"), [{ type: "drop" }, WANT]).world
 	assert.equal(wanted.record.wantToSee, true)
+	assert.equal(r.world.record.wantToSee, false, "the first tick clears Want to See")
 	assert.equal(
-		r.world.record.wantToSee,
-		false,
-		"the first tick clears Want to See",
-	)
-	assert.equal(
-		derive(play(findShow("ended"), [{ type: "drop" }]).world)
-			.hiddenFromRecommendations,
+		derive(play(findShow("ended"), [{ type: "drop" }]).world).hiddenFromRecommendations,
 		true,
 	)
 	// With something watched, Resume is the way back, and taking a title off the Wishlist never moves a state.
-	assert.equal(
-		run("ended", [w(1, 1), { type: "drop" }, WANT]).rows[2],
-		"refused",
-	)
+	assert.equal(run("ended", [w(1, 1), { type: "drop" }, WANT]).rows[2], "refused")
 	assert.equal(
 		run("ended", [{ type: "drop" }, { type: "wantToSee", on: false }]).rows[1],
 		"refused",
@@ -561,10 +451,7 @@ test("before the first watch the page offers Not interested, and Drop from the f
 	assert.deepEqual([back.notInterested, back.wantToSee], [true, false])
 	const off = run("ended", [WANT, { type: "wantToSee", on: false }])
 	assert.deepEqual([off.rows[1], off.world.record.wantToSee], ["23", false])
-	assert.equal(
-		derive(play(findShow("ended"), [NOPE]).world).hiddenFromRecommendations,
-		true,
-	)
+	assert.equal(derive(play(findShow("ended"), [NOPE]).world).hiddenFromRecommendations, true)
 })
 
 test("rating never changes the state, and asks once on a never-started show", () => {
@@ -574,59 +461,32 @@ test("rating never changes the state, and asks once on a never-started show", ()
 	assert.equal(r.view.seenQuestion, true)
 	assert.equal(r.view.countsAsSeen, true)
 	assert.equal(r.view.hiddenByNotSeenYet, true)
-	assert.equal(
-		r.view.next,
-		null,
-		"a scored, never-started show has no next episode",
-	)
+	assert.equal(r.view.next, null, "a scored, never-started show has no next episode")
 	// The three answers.
 	const yes = run("ended", [{ type: "rate", score: 8 }, SEEN])
-	assert.deepEqual(
-		[yes.view.state, yes.world.record.seenQuestion],
-		["seen", "answered"],
-	)
+	assert.deepEqual([yes.view.state, yes.world.record.seenQuestion], ["seen", "answered"])
 	const partway = run("ended", [
 		{ type: "rate", score: 8 },
 		{ type: "answerSeenQuestion", answer: "partway" },
 	])
-	assert.deepEqual(
-		[partway.view.state, partway.view.seenQuestion],
-		["not_started", false],
-	)
+	assert.deepEqual([partway.view.state, partway.view.seenQuestion], ["not_started", false])
 	const just = run("ended", [
 		{ type: "rate", score: 8 },
 		{ type: "answerSeenQuestion", answer: "just_rating" },
 		{ type: "rate", score: 6 },
 	])
-	assert.deepEqual(
-		[just.view.state, just.view.seenQuestion],
-		["not_started", false],
-		"asked once",
-	)
+	assert.deepEqual([just.view.state, just.view.seenQuestion], ["not_started", false], "asked once")
 	// A tick answers it too.
 	assert.equal(
-		run("ended", [{ type: "rate", score: 8 }, w(1, 1)]).world.record
-			.seenQuestion,
+		run("ended", [{ type: "rate", score: 8 }, w(1, 1)]).world.record.seenQuestion,
 		"answered",
 	)
 	// Not asked on a started show, when the score is cleared, or for a score that was not given by hand.
-	assert.equal(
-		run("ended", [w(1, 1), { type: "rate", score: 8 }]).view.seenQuestion,
-		false,
-	)
-	assert.equal(
-		run("ended", [{ type: "rate", score: null }]).view.seenQuestion,
-		false,
-	)
-	assert.equal(
-		run("ended", [{ type: "rate", score: 8, byHand: false }]).view.seenQuestion,
-		false,
-	)
+	assert.equal(run("ended", [w(1, 1), { type: "rate", score: 8 }]).view.seenQuestion, false)
+	assert.equal(run("ended", [{ type: "rate", score: null }]).view.seenQuestion, false)
+	assert.equal(run("ended", [{ type: "rate", score: 8, byHand: false }]).view.seenQuestion, false)
 	// A score clears Not interested; clearing a score does not.
-	assert.equal(
-		run("ended", [NOPE, { type: "rate", score: 8 }]).world.record.notInterested,
-		false,
-	)
+	assert.equal(run("ended", [NOPE, { type: "rate", score: 8 }]).world.record.notInterested, false)
 	const reach: [State, Action[]][] = [
 		["watching", [w(1, 1)]],
 		["on_hold", [w(1, 1), { type: "hold" }]],
@@ -634,20 +494,14 @@ test("rating never changes the state, and asks once on a never-started show", ()
 		["seen", [SEEN]],
 	]
 	for (const [state, actions] of reach)
-		assert.equal(
-			run("ended", [...actions, { type: "rate", score: 3 }]).view.state,
-			state,
-		)
+		assert.equal(run("ended", [...actions, { type: "rate", score: 3 }]).view.state, state)
 })
 
 test("Want to rewatch: a Seen show goes on the Wishlist and stays Seen, until it leaves Seen (row 31)", () => {
 	const REWATCH: Action[] = [SEEN, WANT]
 	const wanted = run("weekly", REWATCH)
 	assert.deepEqual(wanted.rows, ["11", "31"])
-	assert.deepEqual(
-		[wanted.view.state, wanted.world.record.wantToSee],
-		["seen", true],
-	)
+	assert.deepEqual([wanted.view.state, wanted.world.record.wantToSee], ["seen", true])
 	// It only bookmarks: no watch is added or removed, and the press still stands.
 	assert.equal(
 		wanted.world.record.watches.length,
@@ -655,10 +509,7 @@ test("Want to rewatch: a Seen show goes on the Wishlist and stays Seen, until it
 	)
 	assert.ok(wanted.world.record.seenPress)
 	const off = run("weekly", [...REWATCH, { type: "wantToSee", on: false }])
-	assert.deepEqual(
-		[off.rows[2], off.view.state, off.world.record.wantToSee],
-		["31", "seen", false],
-	)
+	assert.deepEqual([off.rows[2], off.view.state, off.world.record.wantToSee], ["31", "seen", false])
 	// What leaves Seen takes it off the Wishlist: Watch again, taking the press back, a removed watch.
 	const leaves: Action[][] = [[{ type: "watchAgain" }], [AGAIN], [u(1, 1)]]
 	for (const actions of leaves) {
@@ -667,15 +518,8 @@ test("Want to rewatch: a Seen show goes on the Wishlist and stays Seen, until it
 		assert.equal(left.world.record.wantToSee, false, JSON.stringify(actions))
 	}
 	// What keeps the show Seen keeps it: a score, and the episodes that are new marked by a tick or a press.
-	assert.equal(
-		run("weekly", [...REWATCH, { type: "rate", score: 8 }]).world.record
-			.wantToSee,
-		true,
-	)
-	const newer = play(findShow("weekly"), [
-		...REWATCH,
-		{ type: "episodeAirs" },
-	]).world
+	assert.equal(run("weekly", [...REWATCH, { type: "rate", score: 8 }]).world.record.wantToSee, true)
+	const newer = play(findShow("weekly"), [...REWATCH, { type: "episodeAirs" }]).world
 	const next = derive(newer).next
 	assert.ok(next)
 	for (const event of [SEEN, w(next.season, next.number)]) {
@@ -700,17 +544,11 @@ test("a rewatch: pass 2 has its own progress and next episode, and pass 1 stays 
 	assert.equal(r.view.pass, 2)
 	assert.deepEqual([r.view.watched, r.view.aired], [2, 6])
 	assert.equal(nextLabel(r.view), "S1 E3")
-	assert.equal(
-		r.world.record.watches.filter((watch) => watch.pass === 1).length,
-		6,
-	)
+	assert.equal(r.world.record.watches.filter((watch) => watch.pass === 1).length, 6)
 	assert.equal(r.world.record.seenPress, null)
 	// Right after Watch again nothing of the new pass is watched, and the next episode is the first.
 	const started = run("ended", [SEEN, { type: "watchAgain" }])
-	assert.deepEqual(
-		[started.view.watched, nextLabel(started.view)],
-		[0, "S1 E1"],
-	)
+	assert.deepEqual([started.view.watched, nextLabel(started.view)], [0, "S1 E1"])
 	// Finishing pass 2 is Seen again.
 	const done = run("ended", [
 		SEEN,
@@ -752,17 +590,9 @@ test("Watch again needs a watched regular episode", () => {
 	}
 	assert.ok(step(withSpecial, { type: "watchAgain" }).refused)
 	// Only from Seen.
-	assert.equal(
-		run("ended", [w(1, 1), { type: "watchAgain" }]).rows[1],
-		"refused",
-	)
+	assert.equal(run("ended", [w(1, 1), { type: "watchAgain" }]).rows[1], "refused")
 	// An earlier pass's watch is enough for the next one.
-	const third = run("ended", [
-		SEEN,
-		{ type: "watchAgain" },
-		SEEN,
-		{ type: "watchAgain" },
-	])
+	const third = run("ended", [SEEN, { type: "watchAgain" }, SEEN, { type: "watchAgain" }])
 	assert.deepEqual([third.view.state, third.view.pass], ["watching", 3])
 })
 
@@ -779,9 +609,7 @@ test("a re-added episode: the watch counts by season and number", () => {
 	assert.deepEqual(r.rows, ["3", "3", "3", "catalog"])
 	assert.deepEqual([r.view.watched, r.view.aired], [3, 5])
 	assert.equal(nextLabel(r.view), "S2 E1")
-	const readded = r.world.show.episodes.find(
-		(e) => e.season === 1 && e.number === 3,
-	)
+	const readded = r.world.show.episodes.find((e) => e.season === 1 && e.number === 3)
 	assert.notEqual(readded?.id, episodeId("weekly", 1, 3))
 	assert.equal(
 		r.world.record.watches[2].episodeId,
@@ -828,19 +656,13 @@ test("a show with no episode list", () => {
 	assert.equal(r.world.record.wantToSee, false, "Seen clears Want to See")
 	assert.deepEqual([r.view.watched, r.view.aired, r.view.label], [0, 0, "Seen"])
 	assert.equal(run("nolist", [w(1, 1)]).rows[0], "refused")
-	assert.equal(
-		run("nolist", [{ type: "drop" }, { type: "resume" }]).view.state,
-		"not_started",
-	)
+	assert.equal(run("nolist", [{ type: "drop" }, { type: "resume" }]).view.state, "not_started")
 	assert.equal(run("nolist", [SEEN]).view.ratePrompt, true)
 })
 
 test("the prompt to rate: three episodes or a Seen press, once, and never with a score", () => {
 	assert.equal(run("specials", [w(1, 1), w(1, 2)]).view.ratePrompt, false)
-	assert.equal(
-		run("specials", [w(1, 1), w(1, 2), w(1, 3)]).view.ratePrompt,
-		true,
-	)
+	assert.equal(run("specials", [w(1, 1), w(1, 2), w(1, 3)]).view.ratePrompt, true)
 	assert.equal(
 		run("specials", [w(1, 1), w(1, 2), w(0, 1)]).view.ratePrompt,
 		false,
@@ -848,18 +670,12 @@ test("the prompt to rate: three episodes or a Seen press, once, and never with a
 	)
 	assert.equal(run("specials", [SEEN]).view.ratePrompt, true)
 	assert.equal(
-		run("specials", [
-			w(1, 1),
-			w(1, 2),
-			w(1, 3),
-			{ type: "dismissRatePrompt" },
-			w(1, 4),
-		]).view.ratePrompt,
+		run("specials", [w(1, 1), w(1, 2), w(1, 3), { type: "dismissRatePrompt" }, w(1, 4)]).view
+			.ratePrompt,
 		false,
 	)
 	assert.equal(
-		run("specials", [w(1, 1), w(1, 2), w(1, 3), { type: "rate", score: 7 }])
-			.view.ratePrompt,
+		run("specials", [w(1, 1), w(1, 2), w(1, 3), { type: "rate", score: 7 }]).view.ratePrompt,
 		false,
 	)
 })
@@ -883,23 +699,14 @@ test("a special is only its own mark", () => {
 test("unticking: Seen and Watching fall back, On hold and Dropped stay", () => {
 	const seen = run("ended", [SEEN, u(2, 3)])
 	assert.deepEqual([seen.rows[1], seen.view.state], ["7", "watching"])
-	assert.equal(
-		seenButton(seen.world).event,
-		"pressSeen",
-		"the press can no longer be taken back",
-	)
+	assert.equal(seenButton(seen.world).event, "pressSeen", "the press can no longer be taken back")
 	assert.equal(seen.world.record.seenPress, null)
 	assert.deepEqual(run("ended", [w(1, 1), u(1, 1)]).rows, ["3", "8"])
 	assert.equal(run("ended", [w(1, 1), u(1, 1)]).view.state, "not_started")
 	const held = run("weekly", [w(1, 1), w(1, 2), { type: "hold" }, u(1, 2)])
 	assert.deepEqual([held.rows[3], held.view.state], ["9", "on_hold"])
 	const keep = run("weekly", findPreset("unwatch-on-hold").steps)
-	assert.deepEqual(keep.states, [
-		"watching",
-		"on_hold",
-		"on_hold",
-		"not_started",
-	])
+	assert.deepEqual(keep.states, ["watching", "on_hold", "on_hold", "not_started"])
 	assert.deepEqual(keep.rows, ["3", "18", "10", "21"])
 	const dropped = run("weekly", [w(1, 1), { type: "drop" }, u(1, 1)])
 	assert.deepEqual([dropped.rows[2], dropped.view.state], ["10", "dropped"])
@@ -910,14 +717,8 @@ test("unticking: Seen and Watching fall back, On hold and Dropped stay", () => {
 })
 
 test("Dropped and On hold end with a tick, and the last aired episode makes any state Seen", () => {
-	assert.equal(
-		run("ended", [w(1, 1), { type: "drop" }, w(1, 2)]).view.state,
-		"watching",
-	)
-	assert.equal(
-		run("ended", [w(1, 1), { type: "drop" }, { type: "resume" }]).view.state,
-		"watching",
-	)
+	assert.equal(run("ended", [w(1, 1), { type: "drop" }, w(1, 2)]).view.state, "watching")
+	assert.equal(run("ended", [w(1, 1), { type: "drop" }, { type: "resume" }]).view.state, "watching")
 	const last = run("ended", [
 		w(1, 1),
 		w(1, 2),
@@ -939,11 +740,7 @@ test("Dropped and On hold end with a tick, and the last aired episode makes any 
 test("what the filters read", () => {
 	const fresh = derive({ show: findShow("ended"), record: newRecord() })
 	assert.deepEqual(
-		[
-			fresh.countsAsSeen,
-			fresh.hiddenByNotSeenYet,
-			fresh.hiddenFromRecommendations,
-		],
+		[fresh.countsAsSeen, fresh.hiddenByNotSeenYet, fresh.hiddenFromRecommendations],
 		[false, false, false],
 	)
 	for (const [actions, hidden] of [
@@ -953,11 +750,7 @@ test("what the filters read", () => {
 		[[SEEN], true],
 		[[WANT], false],
 	] as [Action[], boolean][])
-		assert.equal(
-			run("ended", actions).view.hiddenByNotSeenYet,
-			hidden,
-			JSON.stringify(actions),
-		)
+		assert.equal(run("ended", actions).view.hiddenByNotSeenYet, hidden, JSON.stringify(actions))
 	assert.equal(run("ended", [w(1, 1)]).view.countsAsSeen, false)
 })
 
@@ -1005,10 +798,7 @@ test("Mark season: one watch per aired episode of the season not yet watched, as
 		]).rows[1],
 		"refused",
 	)
-	assert.equal(
-		run("specials", [{ type: "markSeason", season: 0 }]).rows[0],
-		"refused",
-	)
+	assert.equal(run("specials", [{ type: "markSeason", season: 0 }]).rows[0], "refused")
 })
 
 test("Watched up to here: every aired episode up to it, and Want to See is cleared as by a tick", () => {
@@ -1016,36 +806,20 @@ test("Watched up to here: every aired episode up to it, and Want to See is clear
 	assert.deepEqual([r.view.state, r.view.watched], ["watching", 4])
 	assert.equal(r.world.record.wantToSee, false)
 	assert.ok(
-		r.world.record.watches.every(
-			(x) => x.origin === "upto" && x.group === "id-2" && x.pass === 1,
-		),
+		r.world.record.watches.every((x) => x.origin === "upto" && x.group === "id-2" && x.pass === 1),
 	)
 	assert.equal(nextLabel(r.view), "S2 E2")
-	assert.equal(
-		run("ended", [{ type: "watchUpTo", season: 2, number: 3 }]).view.state,
-		"seen",
-	)
+	assert.equal(run("ended", [{ type: "watchUpTo", season: 2, number: 3 }]).view.state, "seen")
 })
 
 test("a group mark of two or more episodes on a Seen show ends the standing press", () => {
-	const many = run("weekly", [
-		SEEN,
-		{ type: "seasonAirs" },
-		{ type: "markSeason", season: 3 },
-	])
+	const many = run("weekly", [SEEN, { type: "seasonAirs" }, { type: "markSeason", season: 3 }])
 	assert.deepEqual(
 		many.steps[2]?.rows.map((x) => x.id),
 		["5", "3", "2"],
 	)
-	assert.deepEqual(
-		[many.view.state, many.world.record.seenPress],
-		["seen", null],
-	)
-	const one = run("weekly", [
-		SEEN,
-		{ type: "episodeAirs" },
-		{ type: "markSeason", season: 2 },
-	])
+	assert.deepEqual([many.view.state, many.world.record.seenPress], ["seen", null])
+	const one = run("weekly", [SEEN, { type: "episodeAirs" }, { type: "markSeason", season: 2 }])
 	assert.equal(one.steps[2]?.row?.id, "4")
 	assert.equal(one.world.record.seenPress?.group, "id-1")
 })
@@ -1053,11 +827,7 @@ test("a group mark of two or more episodes on a Seen show ends the standing pres
 test("Unmark season and the undo of a group mark are that many unwatches", () => {
 	const unmarked = run("ended", [SEEN, { type: "unmarkSeason", season: 2 }])
 	assert.deepEqual(
-		[
-			unmarked.view.state,
-			unmarked.view.watched,
-			unmarked.world.record.seenPress,
-		],
+		[unmarked.view.state, unmarked.view.watched, unmarked.world.record.seenPress],
 		["watching", 3, null],
 	)
 	assert.deepEqual(
@@ -1069,16 +839,9 @@ test("Unmark season and the undo of a group mark are that many unwatches", () =>
 		{ type: "unmarkSeason", season: 1 },
 	])
 	assert.deepEqual([all.view.state, all.rows[1]], ["not_started", "8"])
-	assert.equal(
-		run("ended", [{ type: "unmarkSeason", season: 1 }]).rows[0],
-		"refused",
-	)
+	assert.equal(run("ended", [{ type: "unmarkSeason", season: 1 }]).rows[0], "refused")
 	// On hold stays On hold with nothing watched.
-	const held = run("ended", [
-		w(1, 1),
-		{ type: "hold" },
-		{ type: "unmarkSeason", season: 1 },
-	])
+	const held = run("ended", [w(1, 1), { type: "hold" }, { type: "unmarkSeason", season: 1 }])
 	assert.deepEqual([held.view.state, held.rows[2]], ["on_hold", "10"])
 	// Undo removes the group's watches and leaves the ticks made before it.
 	const undone = run("ended", [
@@ -1090,10 +853,7 @@ test("Unmark season and the undo of a group mark are that many unwatches", () =>
 		[undone.view.state, undone.world.record.watches.map((x) => x.id)],
 		["watching", ["id-1"]],
 	)
-	assert.equal(
-		run("ended", [{ type: "undoGroup", group: "nothing" }]).rows[0],
-		"refused",
-	)
+	assert.equal(run("ended", [{ type: "undoGroup", group: "nothing" }]).rows[0], "refused")
 	// Undoing the group of the standing Seen press is Seen pressed again.
 	const press = run("ended", [SEEN, { type: "undoGroup", group: "id-1" }])
 	assert.deepEqual([press.rows[1], press.view.state], ["17", "not_started"])
@@ -1110,10 +870,7 @@ test("deleting a watch in the log: an unwatch when it was the episode's last of 
 		[seen.rows[1], seen.view.state, seen.world.record.seenPress],
 		["7", "watching", null],
 	)
-	assert.equal(
-		run("ended", [{ type: "deleteWatch", watchId: "nothing" }]).rows[0],
-		"refused",
-	)
+	assert.equal(run("ended", [{ type: "deleteWatch", watchId: "nothing" }]).rows[0], "refused")
 	// A watch of an earlier pass: the current pass is untouched, so the state stays...
 	const earlier = run("ended", [
 		SEEN,
@@ -1153,10 +910,7 @@ test("deleting a watch in the log: an unwatch when it was the episode's last of 
 		},
 	}
 	const kept = step(twice, { type: "deleteWatch", watchId: "again" })
-	assert.deepEqual(
-		[kept.to, kept.row, kept.world.record.seenPress?.group],
-		["seen", null, "id-1"],
-	)
+	assert.deepEqual([kept.to, kept.row, kept.world.record.seenPress?.group], ["seen", null, "id-1"])
 	// A watch whose episode TMDB no longer lists can still be deleted.
 	const gone: World = {
 		show: findShow("nolist"),
@@ -1176,17 +930,11 @@ test("deleting a watch in the log: an unwatch when it was the episode's last of 
 			],
 		},
 	}
-	assert.equal(
-		step(gone, { type: "deleteWatch", watchId: "x" }).to,
-		"not_started",
-	)
+	assert.equal(step(gone, { type: "deleteWatch", watchId: "x" }).to, "not_started")
 })
 
 test("a group mark does not depend on the order of its episodes", () => {
-	const marked = run("weekly", [
-		w(1, 2),
-		{ type: "watchUpTo", season: 2, number: 2 },
-	])
+	const marked = run("weekly", [w(1, 2), { type: "watchUpTo", season: 2, number: 2 }])
 	const byHand = run("weekly", [w(1, 2), w(2, 2), w(2, 1), w(1, 3), w(1, 1)])
 	assert.equal(marked.view.state, byHand.view.state)
 	assert.deepEqual(
@@ -1236,17 +984,8 @@ test("sent again, an event that already wrote its watches gives the same record"
 	same(ticked, { type: "markSeason", season: 2 }, "c")
 	same(ticked, { type: "watchUpTo", season: 2, number: 3 }, "d")
 	// The last aired episode: sent again it is still Seen, not refused as already watched.
-	const five = play(findShow("ended"), [
-		w(1, 1),
-		w(1, 2),
-		w(1, 3),
-		w(2, 1),
-		w(2, 2),
-	])
-	assert.equal(
-		same(five.world, { type: "watch", season: 2, number: 3 }, "e").record.state,
-		"seen",
-	)
+	const five = play(findShow("ended"), [w(1, 1), w(1, 2), w(1, 3), w(2, 1), w(2, 2)])
+	assert.equal(same(five.world, { type: "watch", season: 2, number: 3 }, "e").record.state, "seen")
 	// Without the option the machine is strict, which is what the browser runs.
 	assert.ok(step(ticked, { type: "watch", season: 1, number: 1 }, "a").refused)
 })
@@ -1269,17 +1008,11 @@ test("sent again, an event whose watches are already deleted still moves the sta
 	const two = play(findShow("ended"), [w(1, 1), w(1, 2)]).world
 	const seen = play(findShow("ended"), [SEEN]).world
 	// The only watched episode: Not started.
-	assert.deepEqual(
-		...afterDelete(one, { type: "unwatch", season: 1, number: 1 }),
-	)
+	assert.deepEqual(...afterDelete(one, { type: "unwatch", season: 1, number: 1 }))
 	assert.deepEqual(...afterDelete(one, { type: "unmarkSeason", season: 1 }))
-	assert.deepEqual(
-		...afterDelete(one, { type: "deleteWatch", watchId: "id-1" }),
-	)
+	assert.deepEqual(...afterDelete(one, { type: "deleteWatch", watchId: "id-1" }))
 	// From Seen: an unwatch and an unmark leave Seen and end the press.
-	assert.deepEqual(
-		...afterDelete(seen, { type: "unwatch", season: 2, number: 3 }),
-	)
+	assert.deepEqual(...afterDelete(seen, { type: "unwatch", season: 2, number: 3 }))
 	assert.deepEqual(...afterDelete(seen, { type: "unmarkSeason", season: 2 }))
 	// Seen pressed again.
 	assert.deepEqual(...afterDelete(seen, { type: "undoSeen" }))
@@ -1301,8 +1034,7 @@ test("sent again, an event whose watches are already deleted still moves the sta
 	// Sent again after it was applied in full, an unwatch changes nothing.
 	const done = step(two, { type: "unwatch", season: 1, number: 2 }).world
 	assert.deepEqual(
-		step(done, { type: "unwatch", season: 1, number: 2 }, "", resend).world
-			.record,
+		step(done, { type: "unwatch", season: 1, number: 2 }, "", resend).world.record,
 		done.record,
 	)
 })
@@ -1326,6 +1058,70 @@ test("aired is the air date on or before the day, and an episode without a date 
 	assert.equal(showAiredBy(LIST, "2026-10-07", true).running, true)
 })
 
+// Tulsa King S4E10: dated December 18, out on Paramount+ at 3 am ET (08:00 UTC). At 04:35 UTC (9:35 pm on the 17th
+// in Arizona) the date has come in UTC but the episode is not out.
+const RELEASED: ListedEpisode[] = [
+	{
+		id: 9,
+		season: 4,
+		number: 9,
+		airDate: "2026-12-11",
+		releaseAt: Date.parse("2026-12-11T08:00:00Z"),
+	},
+	{
+		id: 10,
+		season: 4,
+		number: 10,
+		airDate: "2026-12-18",
+		releaseAt: Date.parse("2026-12-18T08:00:00Z"),
+	},
+	{ id: 11, season: 4, number: 11, airDate: "2026-12-18" },
+]
+const EVENING = Date.parse("2026-12-18T04:35:00Z")
+
+test("the server counts an episode with a release time as aired once that time has passed", () => {
+	assert.deepEqual(airedIds(showAiredBy(RELEASED, "2026-12-18", false, EVENING)), [9, 11])
+	assert.deepEqual(
+		airedIds(showAiredBy(RELEASED, "2026-12-18", false, Date.parse("2026-12-18T08:00:00Z"))),
+		[9, 10, 11],
+	)
+	assert.equal(released(RELEASED[1], EVENING), false)
+	assert.equal(released(RELEASED[2], EVENING), true)
+})
+
+test("a release time never brings an episode forward of midnight UTC of its date", () => {
+	const early = { airDate: "2026-12-18", releaseAt: Date.parse("2026-12-17T15:00:00Z") }
+	assert.equal(released(early, Date.parse("2026-12-17T16:00:00Z")), false)
+	assert.equal(released(early, Date.parse("2026-12-18T00:00:00Z")), true)
+})
+
+test("the browser's date alone still lets the member tick an episode before its release time", () => {
+	assert.deepEqual(airedIds(showAiredBy(RELEASED, "2026-12-18")), [9, 10, 11])
+	// A group action goes by the browser's date, as the page showed it; anything else by the release time.
+	assert.deepEqual(
+		airedIds(
+			serverShow(
+				RELEASED,
+				{ type: "pressSeen", today: "2026-12-18" },
+				"2026-12-18",
+				false,
+				EVENING,
+			),
+		),
+		[9, 10, 11],
+	)
+	assert.deepEqual(
+		airedIds(serverShow(RELEASED, { type: "hold" }, "2026-12-18", false, EVENING)),
+		[9, 11],
+	)
+	assert.deepEqual(
+		airedIds(
+			serverShow(RELEASED, { type: "watch", season: 4, number: 10 }, "2026-12-18", false, EVENING),
+		),
+		[9, 10, 11],
+	)
+})
+
 test("the server reads aired by the UTC date, and accepts a tick of an episode that airs one day later", () => {
 	const utc = "2026-10-07"
 	assert.deepEqual(airedIds(serverShow(LIST, { type: "hold" }, utc)), [1, 2])
@@ -1334,10 +1130,7 @@ test("the server reads aired by the UTC date, and accepts a tick of an episode t
 		airedIds(serverShow(LIST, { type: "watch", season: 1, number: 3 }, utc)),
 		[1, 2, 3],
 	)
-	assert.deepEqual(
-		airedIds(serverShow(LIST, { type: "watch", season: 1, number: 2 }, utc)),
-		[1, 2],
-	)
+	assert.deepEqual(airedIds(serverShow(LIST, { type: "watch", season: 1, number: 2 }, utc)), [1, 2])
 	// The day after tomorrow, and an undated episode, are refused.
 	for (const number of [4, 5]) {
 		const event: TrackingEvent = { type: "watch", season: 1, number }
@@ -1349,10 +1142,7 @@ test("the server reads aired by the UTC date, and accepts a tick of an episode t
 	}
 	// The first watch of a premiere gives the same state on both sides: with it, everything aired is watched.
 	const premiere: TrackingEvent = { type: "watch", season: 1, number: 3 }
-	const before = play(serverShow(LIST, { type: "hold" }, utc), [
-		w(1, 1),
-		w(1, 2),
-	])
+	const before = play(serverShow(LIST, { type: "hold" }, utc), [w(1, 1), w(1, 2)])
 	assert.equal(before.world.record.state, "seen")
 	const ticked = step(
 		{ show: serverShow(LIST, premiere, utc), record: before.world.record },
@@ -1398,33 +1188,17 @@ test("a group action marks by the later of the UTC date and the device's date, a
 		today,
 	})
 	assert.deepEqual(airedIds(serverShow(LIST, press(), utc)), [1, 2])
-	assert.deepEqual(
-		airedIds(serverShow(LIST, press("2026-10-08"), utc)),
-		[1, 2, 3],
-	)
+	assert.deepEqual(airedIds(serverShow(LIST, press("2026-10-08"), utc)), [1, 2, 3])
 	assert.deepEqual(airedIds(serverShow(LIST, press("2026-10-06"), utc)), [1, 2])
-	assert.deepEqual(
-		airedIds(serverShow(LIST, press("2026-10-20"), utc)),
-		[1, 2, 3],
-	)
+	assert.deepEqual(airedIds(serverShow(LIST, press("2026-10-20"), utc)), [1, 2, 3])
 	assert.deepEqual(airedIds(serverShow(LIST, press("tomorrow"), utc)), [1, 2])
 	assert.deepEqual(
-		airedIds(
-			serverShow(
-				LIST,
-				{ type: "markSeason", season: 1, today: "2026-10-08" },
-				utc,
-			),
-		),
+		airedIds(serverShow(LIST, { type: "markSeason", season: 1, today: "2026-10-08" }, utc)),
 		[1, 2, 3],
 	)
 	assert.deepEqual(
 		airedIds(
-			serverShow(
-				LIST,
-				{ type: "watchUpTo", season: 1, number: 4, today: "2026-10-08" },
-				utc,
-			),
+			serverShow(LIST, { type: "watchUpTo", season: 1, number: 4, today: "2026-10-08" }, utc),
 		),
 		[1, 2, 3],
 	)
@@ -1492,11 +1266,7 @@ test("no change of the catalog changes what is stored for a member", () => {
 			// The member acts a few times...
 			for (let i = 0; i < 4; i++) {
 				const options = memberEvents(world)
-				world = step(
-					world,
-					options[Math.floor(next() * options.length)],
-					`a-${++made}`,
-				).world
+				world = step(world, options[Math.floor(next() * options.length)], `a-${++made}`).world
 			}
 			reached.add(world.record.state)
 			// ...then only the catalog changes, any number of times.
@@ -1512,11 +1282,7 @@ test("no change of the catalog changes what is stored for a member", () => {
 			}
 		}
 	}
-	assert.deepEqual(
-		[...reached].sort(),
-		[...STATES].sort(),
-		"the walk reached every state",
-	)
+	assert.deepEqual([...reached].sort(), [...STATES].sort(), "the walk reached every state")
 	assert.ok(changes > 5000)
 })
 
@@ -1540,21 +1306,15 @@ test("every event ends in a state the table names, and the record's invariants h
 				world = { show: changeCatalog(world, action), record: world.record }
 				continue
 			}
-			if (action.type === "undoSeen" && world.record.seenPress)
-				back = restoreOf(world.record)
+			if (action.type === "undoSeen" && world.record.seenPress) back = restoreOf(world.record)
 			const done = step(world, action, `a-${seed}-${i}`)
 			// The same for the last season that was unmarked.
 			if (action.type === "unmarkSeason" && action.season > 0 && !done.refused)
 				back = seasonRestoreOf(world.record, done.world.record)
 			for (const r of done.rows) used.add(r.id)
 			assert.ok(STATES.includes(done.to))
-			if (done.refused)
-				assert.equal(done.world, world, "a refused event changes nothing")
-			if (
-				action.type === "watch" &&
-				done.to === "seen" &&
-				done.from !== "seen"
-			) {
+			if (done.refused) assert.equal(done.world, world, "a refused event changes nothing")
+			if (action.type === "watch" && done.to === "seen" && done.from !== "seen") {
 				const view = derive(done.world)
 				assert.equal(view.watched, view.aired)
 			}
@@ -1562,27 +1322,18 @@ test("every event ends in a state the table names, and the record's invariants h
 			const regular = record.watches.filter((x) => x.season > 0).length
 			if (record.state === "not_started")
 				assert.equal(regular, 0, "Not started has no regular watch")
-			if (record.state === "watching")
-				assert.ok(regular > 0, "Watching has a watch")
-			if (record.seenPress)
-				assert.equal(record.state, "seen", "a press stands only on a Seen show")
+			if (record.state === "watching") assert.ok(regular > 0, "Watching has a watch")
+			if (record.seenPress) assert.equal(record.state, "seen", "a press stands only on a Seen show")
 			if (record.state !== "not_started")
-				assert.ok(
-					!record.notInterested,
-					"a started show is never Not interested",
-				)
+				assert.ok(!record.notInterested, "a started show is never Not interested")
 			if (record.state !== "not_started" && record.state !== "seen")
-				assert.ok(
-					!record.wantToSee,
-					"only a show that is Not started or Seen is on the Wishlist",
-				)
+				assert.ok(!record.wantToSee, "only a show that is Not started or Seen is on the Wishlist")
 			assert.equal(
 				new Set(record.watches.map((x) => x.id)).size,
 				record.watches.length,
 				"watch ids are unique",
 			)
-			for (const x of record.watches)
-				assert.ok(x.pass >= 1 && x.pass <= record.pass)
+			for (const x of record.watches) assert.ok(x.pass >= 1 && x.pass <= record.pass)
 			world = done.world
 		}
 	}
@@ -1613,10 +1364,7 @@ test("an import can start Watching, put On hold or Drop a show without inventing
 		used.add(result.row.id)
 		assert.deepEqual(result.world.record.watches, [])
 		assert.equal(result.world.record.wantToSee, false)
-		assert.equal(
-			derive(result.world).hiddenFromRecommendations,
-			status === "dropped",
-		)
+		assert.equal(derive(result.world).hiddenFromRecommendations, status === "dropped")
 	}
 })
 
@@ -1694,19 +1442,26 @@ test("every row of the table was walked, except the catalog's, which no code tak
 
 test("inclusive ranges use native group watches, skip watched and unaired episodes, and retain other seasons", () => {
 	const world: World = { show: findShow("weekly"), record: newRecord() }
-	const first = step(world, { type: "watch", season: 2, number: 1, when: { precision: "unknown" } }, "single-first")
+	const first = step(
+		world,
+		{ type: "watch", season: 2, number: 1, when: { precision: "unknown" } },
+		"single-first",
+	)
 	const range = step(first.world, { type: "markRange", season: 2, from: 1, to: 4 }, "range-id")
 	assert.equal(range.refused, null)
-	const made = range.world.record.watches.filter(w => w.group === "range-id")
+	const made = range.world.record.watches.filter((w) => w.group === "range-id")
 	assert.equal(made.length, 1)
 	assert.equal(made[0].episodeId, episodeId("weekly", 2, 2))
 	assert.equal(made[0].origin, "season")
 	assert.equal(range.world.record.watches.length, 2)
-	const retry = step(range.world, { type: "markRange", season: 2, from: 1, to: 4 }, "range-id", { resend: true })
+	const retry = step(range.world, { type: "markRange", season: 2, from: 1, to: 4 }, "range-id", {
+		resend: true,
+	})
 	assert.deepEqual(retry.world.record.watches, range.world.record.watches)
 	for (const event of [
 		{ type: "markRange" as const, season: 0, from: 1, to: 2 },
 		{ type: "markRange" as const, season: 2, from: 4, to: 1 },
 		{ type: "markRange" as const, season: 2, from: 1, to: 99 },
-	]) assert.ok(step(world, event, "bad-range").refused)
+	])
+		assert.ok(step(world, event, "bad-range").refused)
 })

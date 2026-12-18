@@ -53,7 +53,7 @@ Decided by the owner on October 7, 2026. The label in the first column is the on
 | C1 | The new state table replaces `user_watch_history`, which stayed untouched as the backup until it was dropped on 2026-10-11 (planned: 30 days after the switch; the owner decided to drop it earlier) | Adding columns to the old table, where every reader takes a row to mean Seen; or keeping it for good |
 | C2 | Rating a movie that has no watch records one: no date, origin `score`. Clearing the score deletes it; a watch the member logs replaces it. Rating a show records nothing and never changes its state. Scoring an episode is not rating the show: since October 24, 2026 it records one undated watch of the episode when no pass has one (see "An episode score's watch") | A scored title with no row at all, Seen only where the score is read (the proposal's recommendation); or today's rule, a watch dated "now" for movies and shows alike |
 | C3 | "Active in the last 90 days" is the later of two times. The last watch: the latest of the dated watches' dates and, for undated watches not from an import, the time they were recorded. And the member's own move of the show to Watching, by Resume or Watch again: the time the state changed to Watching. An import and the migration never count, and neither does taking watches or a Seen press away. (30 days and watches only until 2026-10-12, when the owner decided both; section 10, "Activity") | Dated watches only (a "Watched up to here" tonight would not count); or the time anything was recorded (an import of a 2019 history would fill Continue); or watches only (a show whose last season was unmarked today went to the shows not watched for 30 days) |
-| C4 | UTC in the database and the API, the member's time zone only in the interface. The browser decides "aired for you" by the later of the date on the device and the UTC date; the server accepts a watch for an episode that airs up to one day after the UTC date | Aired by UTC everywhere (a device ahead of UTC could not tick tonight's episode); or aired by the member's date on the server (a count per time zone can't be stored) |
+| C4 | UTC in the database and the API, the member's time zone only in the interface. The server counts an episode as aired from midnight UTC of its air date, or from its release time where Trakt gives one later than that (since 2026-12-18). The browser decides "aired for you" by the later of the date on the device and the UTC date; the server accepts a watch for an episode that airs up to one day after the UTC date | Aired by UTC everywhere (a device ahead of UTC could not tick tonight's episode); or aired by the member's date on the server (a count per time zone can't be stored) |
 | C5 | A show marked Seen while it had no episode list gets the press's group filled once the list exists: undated watches for the regular episodes that had aired by the day of the press | Leaving it Seen with every episode reading as new, as the machine alone would |
 | C6 | An import inserts log rows. It sets the state only for a show that had no row before the import, or whose state is Not started or Watching. On hold, Dropped and Seen set here are never changed by an import | Replaying the file as if the member acted now, so that an old watch resumes an On hold or Dropped show |
 | F1 | A watch marked on its own has origin `single` | `hand` |
@@ -451,14 +451,25 @@ shows:
 
 C4. The database and the API know one calendar, UTC. The member's time zone exists only in the interface.
 
-- **The server.** An episode has aired when its air date is on or before the UTC date. `show.aired_episode_count`,
-  the machine's set of aired episodes, "up to date", and the new episodes and the Next episode in lists all use this.
+- **The server.** An episode has aired when its air date is on or before the UTC date and its release time, where one
+  is known, has passed (`released` in `machine.ts`). The machine's set of aired episodes, "up to date", and the new
+  episodes, the Next episode and the waiting shows' return dates in lists all use this. `show.aired_episode_count`,
+  which only My library reads, still goes by the date alone.
+- **Release times.** `episode.release_at` is when an episode comes out, copied every 6 hours from Trakt's calendar,
+  and from Trakt's seasons for followed shows the calendar leaves out (`f/sync/release_times`). TMDB stays the source
+  of which episodes exist and of their date; the flow writes only `release_at`, matched by the episode's TMDB id, and
+  keeps it only while it lies between a day before and 36 hours after midnight UTC of the air date. A release time
+  only holds an episode back (a member's report, December 18, 2026: Tulsa King's episode dated December 18 read
+  "1 new" at 9:35 pm Arizona time, and Paramount+ released it at 3 am ET); it never makes one out before midnight
+  UTC of its date, so the browser's date always covers what the server counts. A US broadcast's time is its East
+  Coast airing, for every member.
 - **The browser.** The episode list carries each episode's air date. The browser decides "aired for you" by the later
   of the device's date and the UTC date (`airedThrough` in `machine.ts`): what can be ticked and what is greyed, and
   the optimistic result of an action on the show page. An air date has no time, and streaming releases come out from
   midnight UTC of it, the evening before in the Americas, so a member there can tick the episode while watching it
   (a member's report, November 25, 2026: an episode dated November 26 was out at 8:51 pm US time and locked). The
-  watch menu's dates ("Watched today", the date picker) still use the device's date.
+  watch menu's dates ("Watched today", the date picker) still use the device's date. The browser ignores release
+  times, so an episode can be ticked before it comes out, as the owner decided on December 18, 2026.
 - **The tolerance.** The server accepts a watch for an episode whose air date is at most one day after the UTC date.
   No time zone is more than 14 hours ahead of UTC, so a device's date is never more than one day ahead, and a tick
   the browser offers is never refused. In the step that records it, the ticked episode counts as aired, so the first
@@ -471,7 +482,8 @@ What a member can observe while the two dates differ:
 | The device is | When | What differs |
 | --- | --- | --- |
 | Ahead of UTC (Europe, Asia, the Pacific) | From local midnight until midnight UTC: one or two hours in central Europe, nine in Japan | An episode dated today on the device can be ticked on the show page. Home and My shows do not count it as aired yet: no "1 new", and it is not the Next episode there. Once ticked, a list shows the progress capped ("26 of 26") until midnight UTC. Ticking the episode before it reads Watching for an instant in the browser (one is left, for you) and the response sets Seen, shown as Caught up; the new episode stays tickable |
-| Behind UTC (the Americas) | From midnight UTC until local midnight: the last four to ten hours of the evening | Nothing: the browser and the server both count tomorrow's episode as aired, so it can be ticked on the show page, and home can show it as the Next episode or as "1 new" |
+| Behind UTC (the Americas) | From midnight UTC until local midnight: the last four to ten hours of the evening | Tomorrow's episode can be ticked on the show page. Without a release time the server counts it as aired too, so home can show it as the Next episode or as "1 new"; with a later release time (Paramount+ and Netflix at 3 am ET) it is neither until then |
+| Any, before a release time | From midnight UTC of the air date until the release time | The episode can be ticked on the show page; home and My shows do not count it as aired yet, as for a device ahead of UTC |
 
 In both cases the response's row replaces the optimistic state, and the difference ends at the next midnight. TMDB's
 air dates are calendar dates of the first broadcast without a time zone, so neither side is the true one.

@@ -91,6 +91,7 @@ const TABLES: Record<string, Table> = {
 			"episode_number",
 			"name",
 			"air_date",
+			"release_at",
 			"runtime",
 			"still_path",
 			"episode_type",
@@ -234,9 +235,7 @@ export class FakeTrackingCrate {
 	 * Called before every statement, with how many statements arrived before it. Throwing here is a crash or a
 	 * timeout at that statement.
 	 */
-	before:
-		| ((statement: Statement, index: number) => void | Promise<void>)
-		| undefined
+	before: ((statement: Statement, index: number) => void | Promise<void>) | undefined
 	/** How many statements have arrived, also those that `before` stopped. */
 	arrived = 0
 	private writes = 0
@@ -253,8 +252,7 @@ export class FakeTrackingCrate {
 	/** Puts rows into a table as if they had been written and refreshed. */
 	seed(name: string, rows: Row[]) {
 		const table = this.table(name)
-		for (const row of rows)
-			table.push({ _seq_no: ++this.writes, _primary_term: 1, ...stored(row) })
+		for (const row of rows) table.push({ _seq_no: ++this.writes, _primary_term: 1, ...stored(row) })
 		this.refresh(name)
 	}
 
@@ -272,13 +270,15 @@ export class FakeTrackingCrate {
 	/** The logical state row of a member's title, hiding empty receipts and storage metadata. */
 	state(userId: string, mediaType: string, tmdbId: number): Row | null {
 		const found = this.table("user_watch_state").find(
-			(r) =>
-				r.user_id === userId &&
-				r.media_type === mediaType &&
-				r.tmdb_id === tmdbId,
+			(r) => r.user_id === userId && r.media_type === mediaType && r.tmdb_id === tmdbId,
 		)
-		if (!found || (found.state === "not_started" && found.pass === 1 &&
-			found.rate_prompt_dismissed_at == null && found.seen_question == null))
+		if (
+			!found ||
+			(found.state === "not_started" &&
+				found.pass === 1 &&
+				found.rate_prompt_dismissed_at == null &&
+				found.seen_question == null)
+		)
 			return null
 		const { _seq_no, _primary_term, insert_token, ...row } = found
 		return row
@@ -332,10 +332,7 @@ export class FakeTrackingCrate {
 				for (const column of table.columns) row[column] = null
 				for (const column of columns) row[column] = take()
 				constrain(name, table, row)
-				if (
-					this.table(name).some((r) => table.key.every((k) => r[k] === row[k]))
-				)
-					continue
+				if (this.table(name).some((r) => table.key.every((k) => r[k] === row[k]))) continue
 				this.table(name).push({
 					...row,
 					_seq_no: ++this.writes,
@@ -360,9 +357,7 @@ export class FakeTrackingCrate {
 			const row: Row = {}
 			for (const column of table.columns) row[column] = null
 			for (const column of columns) row[column] = take()
-			const old = this.table(name).find((r) =>
-				table.key.every((k) => r[k] === row[k]),
-			)
+			const old = this.table(name).find((r) => table.key.every((k) => r[k] === row[k]))
 			if (old) {
 				for (const assignment of assignments.split(", ")) {
 					const [column, value] = names(assignment.replace(" = ", ", "))
@@ -389,11 +384,7 @@ export class FakeTrackingCrate {
 				const [column, value] = assignment.split(" = ")
 				column_(table, column, sql, false)
 				changes[column] =
-					value === "?"
-						? take()
-						: value === "CURRENT_TIMESTAMP"
-							? Date.now()
-							: literal(value, sql)
+					value === "?" ? take() : value === "CURRENT_TIMESTAMP" ? Date.now() : literal(value, sql)
 			}
 			const matched = this.match(name, table, where, take, sql)
 			for (const row of matched) {
@@ -421,25 +412,28 @@ export class FakeTrackingCrate {
 		if (select) {
 			const [, columnList, name, where, groupBy] = select
 			const table = known(name, sql)
-			const airedThrough = columnList === "show_id, count(*) FILTER (WHERE air_date <= ?) AS aired" ? Number(take()) : null
+			const counted =
+				columnList ===
+				"show_id, count(*) FILTER (WHERE air_date <= ? AND (release_at IS NULL OR release_at <= ?)) AS aired"
+			const airedThrough = counted ? Number(take()) : null
+			const releasedBy = counted ? Number(take()) : null
 			const matched = this.match(name, table, where, take, sql)
 			if (groupBy) {
 				if (name === "episode" && groupBy === " GROUP BY show_id") {
 					const counts = new Map<unknown, number>()
 					for (const row of matched) {
-						const aired = airedThrough === null || (row.air_date != null && Number(row.air_date) <= airedThrough)
+						const aired =
+							airedThrough === null ||
+							(row.air_date != null &&
+								Number(row.air_date) <= airedThrough &&
+								(row.release_at == null || Number(row.release_at) <= Number(releasedBy)))
 						counts.set(row.show_id, (counts.get(row.show_id) ?? 0) + Number(aired))
 					}
 					return done([...counts].map(([show_id, aired]) => ({ show_id, aired })))
 				}
-				if (
-					name !== "user_watch_log" ||
-					groupBy !== " GROUP BY tmdb_id, media_type, pass"
-				)
+				if (name !== "user_watch_log" || groupBy !== " GROUP BY tmdb_id, media_type, pass")
 					throw new Error(`Unknown grouping: ${sql}`)
-				return done(
-					groupedQuery(matched as unknown as LogRow[]) as unknown as Row[],
-				)
+				return done(groupedQuery(matched as unknown as LogRow[]) as unknown as Row[])
 			}
 			if (columnList === "DISTINCT tmdb_id")
 				return done(
@@ -457,7 +451,8 @@ export class FakeTrackingCrate {
 				structuredClone(
 					matched.map((row) =>
 						Object.fromEntries(
-							columns.map(({ column, name }) => [name, row[column]]),
+							// A column the row never had reads NULL, as in Crate.
+							columns.map(({ column, name }) => [name, row[column] ?? null]),
 						),
 					),
 				),
@@ -474,18 +469,12 @@ export class FakeTrackingCrate {
 		take: () => unknown,
 		sql: string,
 	): Row[] {
-		const conditions = where
-			.split(" AND ")
-			.map((text) => condition(table, text, take, sql))
-		const byKey = table.key.every((column) =>
-			conditions.some((c) => c.column === column && c.pins),
-		)
+		const conditions = where.split(" AND ").map((text) => condition(table, text, take, sql))
+		const byKey = table.key.every((column) => conditions.some((c) => c.column === column && c.pins))
 		const fits = (row: Row) => conditions.every((c) => c.test(row[c.column]))
 		const live = this.table(name)
 		if (byKey) return live.filter(fits)
-		const visible = new Set(
-			(this.refreshed.get(name) ?? []).map((row) => keyOf(table, row)),
-		)
+		const visible = new Set((this.refreshed.get(name) ?? []).map((row) => keyOf(table, row)))
 		const seen = (this.refreshed.get(name) ?? []).filter(fits)
 		// A write by a condition that is not the key works on the rows the last refresh showed and that still exist.
 		if (/^(UPDATE|DELETE)/.test(sql))
@@ -494,29 +483,21 @@ export class FakeTrackingCrate {
 	}
 }
 
-const keyOf = (table: Table, row: Row) =>
-	JSON.stringify(table.key.map((column) => row[column]))
+const keyOf = (table: Table, row: Row) => JSON.stringify(table.key.map((column) => row[column]))
 
 /** Values as Crate stores them: a timestamp is milliseconds. */
 function stored<T extends Row>(row: T): T {
 	const out: Row = {}
 	for (const [column, value] of Object.entries(row))
-		out[column] =
-			value instanceof Date
-				? value.getTime()
-				: value === undefined
-					? null
-					: value
+		out[column] = value instanceof Date ? value.getTime() : value === undefined ? null : value
 	return out as T
 }
 
-const names = (list: string) =>
-	list.split(", ").map((name) => name.replace(/"/g, ""))
+const names = (list: string) => list.split(", ").map((name) => name.replace(/"/g, ""))
 
 function known(name: string, sql: string): Table {
 	const table = TABLES[name]
-	if (!table)
-		throw new Error(`RelationUnknown[Relation '${name}' unknown]: ${sql}`)
+	if (!table) throw new Error(`RelationUnknown[Relation '${name}' unknown]: ${sql}`)
 	return table
 }
 
@@ -533,12 +514,7 @@ function literal(text: string, sql: string): unknown {
 	throw new Error(`Unknown value ${text}: ${sql}`)
 }
 
-function condition(
-	table: Table,
-	text: string,
-	take: () => unknown,
-	sql: string,
-): Condition {
+function condition(table: Table, text: string, take: () => unknown, sql: string): Condition {
 	const isNull = text.match(/^(\w+) IS (NOT )?NULL$/)
 	if (isNull) {
 		column_(table, isNull[1], sql, false)
@@ -560,8 +536,7 @@ function condition(
 		const [, column, operator, right] = compare
 		column_(table, column, sql, true)
 		const value = right === "?" ? take() : literal(right, sql)
-		if (operator === "=")
-			return { column, pins: true, test: (v) => v === value }
+		if (operator === "=") return { column, pins: true, test: (v) => v === value }
 		// A comparison with NULL is never true.
 		const given = (v: unknown) => v !== null && v !== undefined
 		const order: Record<string, (v: never) => boolean> = {
@@ -583,14 +558,10 @@ function condition(
 function constrain(name: string, table: Table, row: Row) {
 	for (const column of [...table.key, ...(table.notNull ?? [])])
 		if (row[column] === null || row[column] === undefined)
-			throw new Error(
-				`SQLParseException["${column}" must not be null] in ${name}`,
-			)
+			throw new Error(`SQLParseException["${column}" must not be null] in ${name}`)
 	for (const [column, allowed] of Object.entries(table.checks ?? {}))
 		if (row[column] !== null && !allowed.includes(row[column] as string))
-			throw new Error(
-				`Failed CONSTRAINT CHECK on ${name}.${column}: ${String(row[column])}`,
-			)
+			throw new Error(`Failed CONSTRAINT CHECK on ${name}.${column}: ${String(row[column])}`)
 }
 
 const summary = (sql: string) => {

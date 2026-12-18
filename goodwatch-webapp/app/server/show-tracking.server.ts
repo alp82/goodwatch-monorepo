@@ -5,13 +5,7 @@ import { overlayEpisodeText } from "./episode-text-overlay.server.ts"
 // what an Undo puts back.
 import { z } from "zod"
 import { matchEpisodeRatings } from "~/domain/tracking/episode-ratings"
-import {
-	STATES,
-	isDay,
-	utcDay,
-	showAiredBy,
-	groupWatchId,
-} from "~/domain/tracking/machine"
+import { STATES, isDay, utcDay, showAiredBy, groupWatchId } from "~/domain/tracking/machine"
 import type {
 	ActionAnswer,
 	PageAction,
@@ -39,8 +33,7 @@ import { canonicalTitleId } from "~/utils/title-identity"
 
 type GridLoader = (showId: number) => Promise<EpisodeGrid | null>
 
-const loadGrid: GridLoader = (showId) =>
-	getEpisodeGrid({ showId: String(showId) })
+const loadGrid: GridLoader = (showId) => getEpisodeGrid({ showId: String(showId) })
 
 /** TMDB's statuses of a show that has no more episodes to come. */
 const OVER = ["Ended", "Canceled"]
@@ -87,6 +80,7 @@ export async function getShowTrackingPage(
 						episode_number: e.number,
 						name: e.name,
 						air_date: e.airDate ?? null,
+						release_at: e.releaseAt ?? null,
 						runtime: e.runtime ?? null,
 						still_path: e.still ?? null,
 						overview: e.overview ?? null,
@@ -133,6 +127,7 @@ export async function getShowTrackingPage(
 				number: row.episode_number,
 				name: row.name,
 				airDate: row.air_date === null ? null : utcDay(row.air_date),
+				releaseAt: row.release_at ?? null,
 				runtime: row.runtime,
 				still: row.still_path,
 				overview: row.overview || null,
@@ -162,18 +157,13 @@ export async function getShowTrackingPage(
 							)
 						: Object.fromEntries(
 								[
-									...new Set(
-										list
-											.filter((e) => e.season_number > 0)
-											.map((e) => e.season_number),
-									),
+									...new Set(list.filter((e) => e.season_number > 0).map((e) => e.season_number)),
 								].map((number) => {
 									const own = list.filter((e) => e.season_number === number)
 									return [
 										String(number),
 										{
-											rated: own.filter((e) => matched.byEpisode.has(e.tmdb_id))
-												.length,
+											rated: own.filter((e) => matched.byEpisode.has(e.tmdb_id)).length,
 											total: own.length,
 										},
 									]
@@ -188,49 +178,42 @@ export async function getShowTrackingPage(
 					),
 				)
 			: Object.fromEntries(
-					[
-						...new Set(
-							list
-								.filter((e) => e.season_number > 0)
-								.map((e) => e.season_number),
-						),
-					].flatMap((number) => {
-						const own = list.filter((e) => e.season_number === number)
-						const scored = own.map((e) => matched.byEpisode.get(e.tmdb_id))
-						if (
-							own.some(
-								(e) =>
-									e.air_date !== null &&
-									utcDay(e.air_date) <= utcDay(Date.now()) &&
-									!matched.byEpisode.has(e.tmdb_id),
+					[...new Set(list.filter((e) => e.season_number > 0).map((e) => e.season_number))].flatMap(
+						(number) => {
+							const own = list.filter((e) => e.season_number === number)
+							const scored = own.map((e) => matched.byEpisode.get(e.tmdb_id))
+							if (
+								own.some(
+									(e) =>
+										e.air_date !== null &&
+										utcDay(e.air_date) <= utcDay(Date.now()) &&
+										!matched.byEpisode.has(e.tmdb_id),
+								)
 							)
-						)
-							return []
-						const votes = scored.reduce((n, e) => n + (e?.votes ?? 0), 0)
-						return votes > 0
-							? [
-									[
-										String(number),
-										Math.round(
-											(scored.reduce(
-												(n, e) => n + (e?.score ?? 0) * (e?.votes ?? 0),
-												0,
-											) /
-												votes) *
-												100,
-										) / 100,
-									],
-								]
-							: []
-					}),
+								return []
+							const votes = scored.reduce((n, e) => n + (e?.votes ?? 0), 0)
+							return votes > 0
+								? [
+										[
+											String(number),
+											Math.round(
+												(scored.reduce((n, e) => n + (e?.score ?? 0) * (e?.votes ?? 0), 0) /
+													votes) *
+													100,
+											) / 100,
+										],
+									]
+								: []
+						},
+					),
 				),
 		notes: presentation
 			? {}
-			: Object.fromEntries(
-					[...matched.notes].map(([season, note]) => [String(season), note]),
-				),
+			: Object.fromEntries([...matched.notes].map(([season, note]) => [String(season), note])),
 	}
-	return language ? { ...page, episodes: await overlayEpisodeText("episode", id, page.episodes, language) } : page
+	return language
+		? { ...page, episodes: await overlayEpisodeText("episode", id, page.episodes, language) }
+		: page
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -394,24 +377,21 @@ export function parseShowAction(body: unknown): ShowAction | null {
 export async function applyShowTrackingAction(
 	userId: string,
 	action: ShowAction,
-): Promise<ActionAnswer & {
-	wishlistWritten?: { value: boolean; updatedAt: string | null }
-}> {
+): Promise<
+	ActionAnswer & {
+		wishlistWritten?: { value: boolean; updatedAt: string | null }
+	}
+> {
 	const title: TrackedTitle = {
 		mediaType: "show",
 		tmdbId: canonicalTitleId("show", action.id),
 	}
 	const { event } = action
 	if (event.type === "markEpisodes" || event.type === "unmarkEpisodes") {
-		const presentation = await getEpisodePresentation(title.tmdbId).catch(
-			() => null,
-		)
+		const presentation = await getEpisodePresentation(title.tmdbId).catch(() => null)
 		const utcToday = utcDay(Date.now())
 		const limit = utcDay(Date.now() + 86400000)
-		const through =
-			event.type === "markEpisodes" && isDay(event.today)
-				? event.today
-				: utcToday
+		const through = event.type === "markEpisodes" && isDay(event.today) ? event.today : utcToday
 		const members =
 			presentation?.episodes.filter(
 				(e) => e.season > 0 && e.displaySeason === event.displaySeason,

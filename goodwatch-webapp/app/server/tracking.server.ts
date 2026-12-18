@@ -699,6 +699,8 @@ export interface EpisodeListRow {
 	name: string | null
 	/** Midnight UTC of TMDB's air date, in milliseconds; null when unknown. */
 	air_date: number | null
+	/** When the episode comes out, from Trakt, in milliseconds; null: from midnight UTC of `air_date` (`released`). */
+	release_at?: number | null
 	runtime: number | null
 	still_path: string | null
 	episode_type: string | null
@@ -747,7 +749,12 @@ const listed = (rows: readonly EpisodeListRow[]): ListedEpisode[] =>
 		season: row.season_number,
 		number: row.episode_number,
 		airDate: row.air_date === null ? null : utcDay(row.air_date),
+		releaseAt: row.release_at ?? null,
 	}))
+
+/** The show as the server counts it at `now`: aired by the UTC date and the release time (`released`). */
+const airedAt = (rows: readonly EpisodeListRow[], now: number) =>
+	showAiredBy(listed(rows), utcDay(now), false, now)
 
 // ---------------------------------------------------------------------------------------------------------
 // The writer
@@ -1035,7 +1042,7 @@ async function applyShowEventStored(
 		// 3. The machine, in memory. The server can't tell a first request from one sent again, so it always runs
 		// with `resend`. Which lists the title is on is not read: the event says which ones it clears.
 		const now = Date.now()
-		const schedule = serverShow(listed(episodes), event, utcDay(now))
+		const schedule = serverShow(listed(episodes), event, utcDay(now), false, now)
 		const applied = applyShowEvent({
 			showId: title.tmdbId,
 			show: schedule,
@@ -1762,7 +1769,7 @@ export async function nextForGrid(userId: string, showId: number) {
 	])
 	if (state?.state !== "watching") return null
 	return nextEpisode(
-		showAiredBy(listed(episodes), utcDay(Date.now())),
+		airedAt(episodes, Date.now()),
 		recordFromRows(state, log, { score: null, wantToSee: false, notInterested: false }),
 	)
 }
@@ -2082,7 +2089,7 @@ export async function prepareImportTrackingPlan(input: {
 			notInterested: false,
 		})
 		if (!beforeState) current.pass = Math.max(1, ...plan.watches.map((row) => row.pass))
-		const progress = facts(showAiredBy(listed(episodes), utcDay(input.now)), current)
+		const progress = facts(airedAt(episodes, input.now), current)
 		if (progress.watchRemains) {
 			current.state = progress.upToDate ? "seen" : "watching"
 			current.seenQuestion = "answered"
@@ -2099,7 +2106,7 @@ export async function prepareImportTrackingPlan(input: {
 		if (!beforeState) record.pass = Math.max(1, ...plan.watches.map((row) => row.pass))
 		const status = plan.statusItem.showStatus
 		if (isApplicableStatus(status)) {
-			const show = showAiredBy(listed(await getSourceEpisodeList(title.tmdbId)), utcDay(input.now))
+			const show = airedAt(await getSourceEpisodeList(title.tmdbId), input.now)
 			const result = importShowStatus(
 				{ show, record },
 				status,
@@ -2301,7 +2308,7 @@ export async function applyImportTrackingPlan(
 			})
 			if (!current) record.pass = Math.max(1, ...combined.map((row) => row.pass))
 			const progress = facts(
-				showAiredBy(listed(await getSourceEpisodeList(plan.title.tmdbId)), utcDay(Date.now())),
+				airedAt(await getSourceEpisodeList(plan.title.tmdbId), Date.now()),
 				record,
 			)
 			if (!progress.watchRemains) break
@@ -2414,7 +2421,7 @@ export async function undoImportTrackingPlan(
 				})
 				record.pass = Math.max(1, ...remaining.map((row) => row.pass))
 				record.state = facts(
-					showAiredBy(listed(await getSourceEpisodeList(plan.title.tmdbId)), utcDay(Date.now())),
+					airedAt(await getSourceEpisodeList(plan.title.tmdbId), Date.now()),
 					record,
 				).upToDate
 					? "seen"

@@ -21,12 +21,7 @@ import {
 	showAiredBy,
 	watchedIds,
 } from "./machine.ts"
-import {
-	type DateWords,
-	PLAIN_DATES,
-	type SeenPress,
-	seenPressOf,
-} from "./seen-press.ts"
+import { type DateWords, PLAIN_DATES, type SeenPress, seenPressOf } from "./seen-press.ts"
 import { type MenuEntry, statusMenu } from "./status-menu.ts"
 import {
 	type LogRow,
@@ -150,9 +145,7 @@ export function applyLocally(
 		return {
 			copy: {
 				...copy,
-				log: copy.log.map((row) =>
-					row.watch_id === action.watchId ? { ...row, ...date } : row,
-				),
+				log: copy.log.map((row) => (row.watch_id === action.watchId ? { ...row, ...date } : row)),
 			},
 			refused: null,
 		}
@@ -165,9 +158,7 @@ export function applyLocally(
 		return {
 			copy: {
 				...copy,
-				log: copy.log.map((row) =>
-					row.group_id === action.group ? { ...row, ...date } : row,
-				),
+				log: copy.log.map((row) => (row.group_id === action.group ? { ...row, ...date } : row)),
 			},
 			refused: null,
 		}
@@ -187,10 +178,7 @@ export function applyLocally(
 	return {
 		copy: {
 			state: applied.changes.state,
-			log: [
-				...copy.log.filter((row) => !gone.has(row.watch_id)),
-				...applied.changes.insert,
-			],
+			log: [...copy.log.filter((row) => !gone.has(row.watch_id)), ...applied.changes.insert],
 		},
 		refused: null,
 	}
@@ -251,6 +239,8 @@ export function viewOf(
 	episodes: readonly ListedEpisode[],
 	context: {
 		today: string
+		/** On the server: the time of the read, so that an episode whose release time is to come has not aired. */
+		now?: number
 		running: boolean
 		score: number | null
 		/** The show is on the Wishlist, as the member data says. The menu of a Seen show reads it (Want to rewatch). */
@@ -259,7 +249,7 @@ export function viewOf(
 		words?: DateWords
 	},
 ): ShowView {
-	const show = showAiredBy(episodes, context.today, context.running)
+	const show = showAiredBy(episodes, context.today, context.running, context.now)
 	const record = recordFromRows(copy.state, copy.log, {
 		score: context.score,
 		wantToSee: context.wantToSee === true,
@@ -283,8 +273,7 @@ export function viewOf(
 		list.sort(
 			(a, b) =>
 				b.pass - a.pass ||
-				(b.watched_at ?? Number.NEGATIVE_INFINITY) -
-					(a.watched_at ?? Number.NEGATIVE_INFINITY) ||
+				(b.watched_at ?? Number.NEGATIVE_INFINITY) - (a.watched_at ?? Number.NEGATIVE_INFINITY) ||
 				b.created_at - a.created_at,
 		)
 	const press = seenPressOf(copy, episodes)
@@ -307,17 +296,11 @@ export function viewOf(
 		menu,
 		press,
 		wantToSee: offer(world, { type: "wantToSee", on: true }),
-		ratePrompt: !derived.ratePrompt
-			? null
-			: derived.state === "seen"
-				? "all"
-				: "partway",
+		ratePrompt: !derived.ratePrompt ? null : derived.state === "seen" ? "all" : "partway",
 		watched,
 		watchesOf,
 		unaired: regular.length - airedRegular(show).length,
-		specialsWatched: show.episodes.filter(
-			(e) => e.season === 0 && watched.has(e.id),
-		).length,
+		specialsWatched: show.episodes.filter((e) => e.season === 0 && watched.has(e.id)).length,
 	}
 }
 
@@ -328,8 +311,7 @@ export function viewOf(
 const EPISODE_KEY = 100000
 const latest = (values: (number | null)[]) =>
 	values.reduce<number | null>(
-		(max, value) =>
-			value === null ? max : max === null || value > max ? value : max,
+		(max, value) => (value === null ? max : max === null || value > max ? value : max),
 		null,
 	)
 
@@ -343,28 +325,18 @@ export function watchStateEntryOf(copy: ShowCopy): WatchStateEntry | null {
 	const pass = copy.state?.pass ?? 1
 	const keys = copy.log
 		.filter((row) => row.pass === pass && (row.season_number ?? 0) > 0)
-		.map(
-			(row) =>
-				(row.season_number ?? 0) * EPISODE_KEY + (row.episode_number ?? 0),
-		)
+		.map((row) => (row.season_number ?? 0) * EPISODE_KEY + (row.episode_number ?? 0))
 	const furthest = keys.length ? Math.max(...keys) : null
 	const at = latest(copy.log.map((row) => row.watched_at))
 	const moment = latest(
-		copy.log.map((row) =>
-			row.watched_at_precision === "moment" ? row.watched_at : null,
-		),
+		copy.log.map((row) => (row.watched_at_precision === "moment" ? row.watched_at : null)),
 	)
 	const activity = latest(
-		copy.log.map(
-			(row) =>
-				row.watched_at ?? (row.origin !== "import" ? row.created_at : null),
-		),
+		copy.log.map((row) => row.watched_at ?? (row.origin !== "import" ? row.created_at : null)),
 	)
 	// C3: the member's own move to Watching counts, an import's does not (`watchingSinceOf` in storage.ts).
 	const changed = copy.state?.state_changed_at ?? null
-	const imported = latest(
-		copy.log.map((row) => (row.origin === "import" ? row.created_at : null)),
-	)
+	const imported = latest(copy.log.map((row) => (row.origin === "import" ? row.created_at : null)))
 	const watchingSince =
 		state !== "watching" ||
 		changed === null ||
@@ -380,9 +352,7 @@ export function watchStateEntryOf(copy: ShowCopy): WatchStateEntry | null {
 		pass,
 		episodesWatched: new Set(keys).size,
 		furthest:
-			furthest === null
-				? null
-				: [Math.floor(furthest / EPISODE_KEY), furthest % EPISODE_KEY],
+			furthest === null ? null : [Math.floor(furthest / EPISODE_KEY), furthest % EPISODE_KEY],
 		lastActivityAt: activity === null ? null : new Date(activity),
 		watchingSince: watchingSince === null ? null : new Date(watchingSince),
 	}

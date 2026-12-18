@@ -42,7 +42,7 @@ ORDER BY season_number, episode_number, watched_at DESC NULLS LAST
 LIMIT 20000`
 
 const episodeListQuery = (columns: string) => `
-SELECT tmdb_id, season_number, episode_number, name, air_date, runtime, still_path, episode_type${columns}
+SELECT tmdb_id, season_number, episode_number, name, air_date, release_at, runtime, still_path, episode_type${columns}
 FROM episode
 WHERE show_id = ? AND removed_at IS NULL
 ORDER BY season_number, episode_number`
@@ -54,11 +54,13 @@ export const EPISODE_LIST_QUERY = episodeListQuery(", overview")
 export const EPISODE_LIST_WITHOUT_OVERVIEW_QUERY = episodeListQuery("")
 
 /**
- * Q8. The regular episodes of some shows that air after the UTC date: when the member's waiting shows return. One
- * statement for all of them; the last parameter is midnight UTC of today. Public data.
+ * Q8. The regular episodes of some shows dated after a UTC date: when the member's waiting shows return. One
+ * statement for all of them; the last parameter is midnight UTC of a day two days back, so that an episode dated
+ * today or yesterday whose release time is still to come is read too. The caller keeps the ones not out yet. Public
+ * data.
  */
 export const upcomingEpisodesQuery = (shows: number) => `
-SELECT show_id, tmdb_id, season_number, episode_number, name, air_date
+SELECT show_id, tmdb_id, season_number, episode_number, name, air_date, release_at
 FROM episode
 WHERE show_id IN (${Array.from({ length: shows }, () => "?").join(", ")})
   AND season_number > 0 AND removed_at IS NULL AND air_date > ?

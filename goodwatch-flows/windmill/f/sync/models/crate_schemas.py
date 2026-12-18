@@ -476,6 +476,9 @@ SCHEMAS = {
             "episode_number": "INTEGER",
             "name": "TEXT",
             "air_date": "TIMESTAMP",  # midnight UTC of TMDB's date, NULL when unknown
+            # When the episode comes out, from Trakt (f/sync/release_times), kept only within a day or so of
+            # air_date. NULL means "from midnight UTC of air_date". The TMDB copy never writes it.
+            "release_at": "TIMESTAMP",
             "runtime": "INTEGER",
             "still_path": "TEXT",
             "episode_type": "TEXT",  # standard, mid_season, finale

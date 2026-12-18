@@ -1,11 +1,7 @@
 import "./tracking-loader.test-support.ts"
 import assert from "node:assert/strict"
 import { afterEach, beforeEach, test } from "node:test"
-import {
-	PLAIN_DATES,
-	seenPressLine,
-	seenPressOf,
-} from "../domain/tracking/seen-press.ts"
+import { PLAIN_DATES, seenPressLine, seenPressOf } from "../domain/tracking/seen-press.ts"
 import { seasonRestore, seenPressRestore } from "../domain/tracking/storage.ts"
 import { CacheTestRedis } from "../utils/cache-test-redis.ts"
 import { FakeTrackingCrate } from "./tracking-fake-crate.ts"
@@ -55,8 +51,7 @@ const user = "member-A"
 // ---------------------------------------------------------------------------------------------------------
 
 const DAY = 86_400_000
-const midnight = (offsetDays: number) =>
-	Math.floor(Date.now() / DAY) * DAY + offsetDays * DAY
+const midnight = (offsetDays: number) => Math.floor(Date.now() / DAY) * DAY + offsetDays * DAY
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 const LONG_AGO = Date.UTC(2020, 0, 1)
 
@@ -141,21 +136,12 @@ const newId = () => `act-${String(++made).padStart(6, "0")}`
 
 const act = (event: TrackingAction, actionId = newId(), title = show) =>
 	applyTrackingEvent(user, title, event, actionId)
-const tick = (
-	season: number,
-	number: number,
-	actionId = newId(),
-	title = show,
-) => act({ type: "watch", season, number }, actionId, title)
+const tick = (season: number, number: number, actionId = newId(), title = show) =>
+	act({ type: "watch", season, number }, actionId, title)
 
-const stateOf = (title: TrackedTitle = show) =>
-	db.state(user, title.mediaType, title.tmdbId)
+const stateOf = (title: TrackedTitle = show) => db.state(user, title.mediaType, title.tmdbId)
 const logOf = (title: TrackedTitle = show) =>
-	db
-		.log(user)
-		.filter(
-			(r) => r.media_type === title.mediaType && r.tmdb_id === title.tmdbId,
-		)
+	db.log(user).filter((r) => r.media_type === title.mediaType && r.tmdb_id === title.tmdbId)
 const ticks = (title: TrackedTitle = show) =>
 	logOf(title)
 		.map((r) => `${r.season_number}.${r.episode_number}`)
@@ -182,9 +168,7 @@ function wantAndNotInterested(title: TrackedTitle = show) {
 }
 const userDataKey = cacheEntryKey("user-data-v2", { user_id: user })
 const resets = () =>
-	redis.calls.filter(
-		(c) => c.command === "gwCacheReset" && c.args[0] === userDataKey,
-	).length
+	redis.calls.filter((c) => c.command === "gwCacheReset" && c.args[0] === userDataKey).length
 const tasteTouched = () => redis.values.has(`taste:touched:${user}`)
 
 /** The statements one action sent, as "INSERT user_watch_log" and the like. */
@@ -196,8 +180,7 @@ async function sentBy<T>(run: () => Promise<T>): Promise<[T, string[]]> {
 	const all = db.sent("INSERT", "UPDATE", "DELETE", "SELECT", "REFRESH")
 	return [result, all.slice(all.length - sent.length)]
 }
-const writes = (sent: string[]) =>
-	sent.filter((s) => /^(INSERT|UPDATE|DELETE)/.test(s))
+const writes = (sent: string[]) => sent.filter((s) => /^(INSERT|UPDATE|DELETE)/.test(s))
 
 /** Everything stored for the member, with the times a run can't repeat replaced by whether they are set. */
 function stored() {
@@ -214,15 +197,13 @@ function stored() {
 			.sort((a, b) => a.watch_id.localeCompare(b.watch_id)),
 		states: db
 			.table("user_watch_state")
-			.map(
-				({ _seq_no, _primary_term, insert_token, ...r }): Row => ({
-					...r,
-					state_changed_at: "set",
-					rate_prompt_dismissed_at: set(r.rate_prompt_dismissed_at),
-					created_at: "set",
-					updated_at: "set",
-				}),
-			)
+			.map(({ _seq_no, _primary_term, insert_token, ...r }): Row => ({
+				...r,
+				state_changed_at: "set",
+				rate_prompt_dismissed_at: set(r.rate_prompt_dismissed_at),
+				created_at: "set",
+				updated_at: "set",
+			}))
 			.sort((a, b) => Number(a.tmdb_id) - Number(b.tmdb_id)),
 		wishlist: db.table("user_wishlist").map((r) => r.tmdb_id),
 		notInterested: db.table("user_not_interested").map((r) => r.tmdb_id),
@@ -236,9 +217,7 @@ function stored() {
 test("the first tick: refresh, read, the log row, the state row, the clears, the reset, in that order", async () => {
 	db.seed("user_wishlist", [titleRow(show)])
 	const before = Date.now()
-	const [result, sent] = await sentBy(() =>
-		tick(1, 1, "0193f6a2-7c1e-7b3a-9d44-5e0c1a2b3c4d"),
-	)
+	const [result, sent] = await sentBy(() => tick(1, 1, "0193f6a2-7c1e-7b3a-9d44-5e0c1a2b3c4d"))
 	assert.deepEqual(sent, [
 		// 1
 		"REFRESH TABLE user_watch_log",
@@ -333,18 +312,10 @@ test("a refused action writes nothing and resets nothing", async () => {
 		[{ type: "watch", season: 1, number: -1 }, "act-000099", show],
 		[{ type: "watch" }, "act-000099", show],
 		[{ type: "watch", season: 9, number: 9 }, "act-000099", show],
-		[
-			{ type: "watch", when: { precision: "day", day: "2026-02-30x" } },
-			"act-000099",
-			movie,
-		],
+		[{ type: "watch", when: { precision: "day", day: "2026-02-30x" } }, "act-000099", movie],
 		[{ type: "hold" }, "act-000099", movie],
 		[{ type: "pressSeen" }, "act-000099", movie],
-		[
-			{ type: "watch", season: 1, number: 1 },
-			"act-000099",
-			{ mediaType: "show", tmdbId: 0.5 },
-		],
+		[{ type: "watch", season: 1, number: 1 }, "act-000099", { mediaType: "show", tmdbId: 0.5 }],
 	] as [TrackingAction, string | undefined, TrackedTitle][]) {
 		const refused = await applyTrackingEvent(user, title, event, id)
 		assert.equal(refused.status, "refused", JSON.stringify([event, id]))
@@ -364,10 +335,7 @@ test("Watch an episode: one single row in the current pass, the state by the row
 	const [special, specialSent] = await sentBy(() => tick(0, 1))
 	assert.deepEqual([special.row, special.state, stateOf()], ["1", null, null])
 	assert.deepEqual(writes(specialSent), ["INSERT user_watch_log"])
-	assert.deepEqual(
-		[onWishlist(), notInterested(), tasteTouched()],
-		[true, true, false],
-	)
+	assert.deepEqual([onWishlist(), notInterested(), tasteTouched()], [true, true, false])
 	assert.deepEqual(special.cleared, {
 		wantToSeeAddedAt: null,
 		notInterested: false,
@@ -375,10 +343,7 @@ test("Watch an episode: one single row in the current pass, the state by the row
 	// A regular episode: Watching (row 3), and both lists cleared.
 	const first = await tick(1, 1)
 	assert.deepEqual([first.row, stateOf()?.state], ["3", "watching"])
-	assert.deepEqual(
-		[onWishlist(), notInterested(), tasteTouched()],
-		[false, false, true],
-	)
+	assert.deepEqual([onWishlist(), notInterested(), tasteTouched()], [false, false, true])
 	assert.deepEqual(first.cleared, {
 		wantToSeeAddedAt: new Date(1_000).toISOString(),
 		notInterested: true,
@@ -387,26 +352,17 @@ test("Watch an episode: one single row in the current pass, the state by the row
 	const changedAt = stateOf()?.state_changed_at
 	const [second, secondSent] = await sentBy(() => tick(1, 2))
 	assert.equal(second.row, "3")
-	assert.deepEqual(writes(secondSent), [
-		"INSERT user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	assert.deepEqual(writes(secondSent), ["INSERT user_watch_log", "UPDATE user_watch_state"])
 	assert.equal(stateOf()?.state_changed_at, changedAt)
 	// The last aired episode: Seen (row 2), with no press to take back.
 	await tick(1, 3)
 	await tick(2, 1)
 	const last = await tick(2, 2)
-	assert.deepEqual(
-		[last.row, stateOf()?.state, stateOf()?.seen_press_group],
-		["2", "seen", null],
-	)
+	assert.deepEqual([last.row, stateOf()?.state, stateOf()?.seen_press_group], ["2", "seen", null])
 	assert.ok((stateOf()?.state_changed_at as number) >= (changedAt as number))
 	assert.ok(
 		logOf().every(
-			(r) =>
-				r.origin === "single" &&
-				r.pass === 1 &&
-				r.watched_at_precision === "moment",
+			(r) => r.origin === "single" && r.pass === 1 && r.watched_at_precision === "moment",
 		),
 	)
 	// Already watched in this pass.
@@ -418,24 +374,14 @@ test("Watch an episode on a Seen show (rows 4 and 5): all new ones keeps Seen an
 	airs(episode(SHOW, 206, 2, 6, LONG_AGO))
 	const all = await tick(2, 6)
 	assert.deepEqual(
-		[
-			all.row,
-			stateOf()?.state,
-			stateOf()?.seen_press_group,
-			stateOf()?.seen_press_from,
-		],
+		[all.row, stateOf()?.state, stateOf()?.seen_press_group, stateOf()?.seen_press_from],
 		["4", "seen", "press-0001", "not_started"],
 	)
 	airs(episode(SHOW, 207, 2, 7, LONG_AGO))
 	airs(episode(SHOW, 208, 2, 8, LONG_AGO))
 	const some = await tick(2, 7)
 	assert.deepEqual(
-		[
-			some.row,
-			stateOf()?.state,
-			stateOf()?.seen_press_group,
-			stateOf()?.seen_press_from,
-		],
+		[some.row, stateOf()?.state, stateOf()?.seen_press_group, stateOf()?.seen_press_from],
 		["5", "watching", null, null],
 	)
 })
@@ -453,67 +399,34 @@ test("Unwatch an episode: deletes the episode's rows of the current pass by thei
 			import_id: "imp_1",
 		},
 	])
-	const [untick, sent] = await sentBy(() =>
-		act({ type: "unwatch", season: 1, number: 2 }),
-	)
-	assert.deepEqual(writes(sent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	const [untick, sent] = await sentBy(() => act({ type: "unwatch", season: 1, number: 2 }))
+	assert.deepEqual(writes(sent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
 	assert.deepEqual(untick.deleted.sort(), ["i-5b1e0c9a7d2f4e6a", "tick-s1e2"])
-	const remove = db.statements.find((s) =>
-		s.sql.startsWith("DELETE FROM user_watch_log"),
-	)
-	assert.equal(
-		remove?.sql,
-		"DELETE FROM user_watch_log WHERE user_id = ? AND watch_id IN (?, ?)",
-	)
-	assert.deepEqual(
-		[untick.row, stateOf()?.state, ticks()],
-		["7", "watching", ["0.1", "1.1"]],
-	)
+	const remove = db.statements.find((s) => s.sql.startsWith("DELETE FROM user_watch_log"))
+	assert.equal(remove?.sql, "DELETE FROM user_watch_log WHERE user_id = ? AND watch_id IN (?, ?)")
+	assert.deepEqual([untick.row, stateOf()?.state, ticks()], ["7", "watching", ["0.1", "1.1"]])
 	// A special (row 6) changes nothing else.
 	assert.equal((await act({ type: "unwatch", season: 0, number: 1 })).row, "6")
 	assert.equal(stateOf()?.state, "watching")
 	// The only watched episode (row 8): Not started, and the row goes because it remembers nothing.
-	const [only, onlySent] = await sentBy(() =>
-		act({ type: "unwatch", season: 1, number: 1 }),
-	)
-	assert.deepEqual(writes(onlySent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
-	assert.deepEqual(
-		[only.row, only.state, stateOf(), logOf()],
-		["8", null, null, []],
-	)
+	const [only, onlySent] = await sentBy(() => act({ type: "unwatch", season: 1, number: 1 }))
+	assert.deepEqual(writes(onlySent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
+	assert.deepEqual([only.row, only.state, stateOf(), logOf()], ["8", null, null, []])
 })
 
 test("Unwatch: leaving Seen ends the press; On hold and Dropped stay, also with nothing watched (rows 7, 9, 10)", async () => {
 	await act({ type: "pressSeen" }, "press-0001")
 	const left = await act({ type: "unwatch", season: 2, number: 2 })
 	assert.deepEqual(
-		[
-			left.row,
-			stateOf()?.state,
-			stateOf()?.seen_press_group,
-			stateOf()?.seen_press_from,
-		],
+		[left.row, stateOf()?.state, stateOf()?.seen_press_group, stateOf()?.seen_press_from],
 		["7", "watching", null, null],
 	)
 	await tick(1, 1, newId(), short)
 	await tick(1, 2, newId(), short)
 	await act({ type: "unwatch", season: 1, number: 2 }, undefined, short)
 	await act({ type: "hold" }, undefined, short)
-	const held = await act(
-		{ type: "unwatch", season: 1, number: 1 },
-		undefined,
-		short,
-	)
-	assert.deepEqual(
-		[held.row, stateOf(short)?.state, logOf(short)],
-		["10", "on_hold", []],
-	)
+	const held = await act({ type: "unwatch", season: 1, number: 1 }, undefined, short)
+	assert.deepEqual([held.row, stateOf(short)?.state, logOf(short)], ["10", "on_hold", []])
 })
 
 test("Mark a season and Watched up to here: one insert, one group, no dates, and the state as if each were watched in turn", async () => {
@@ -529,10 +442,7 @@ test("Mark a season and Watched up to here: one insert, one group, no dates, and
 		"DELETE user_wishlist",
 		"DELETE user_not_interested",
 	])
-	assert.deepEqual(season.inserted, [
-		"g-group-season-1-101",
-		"g-group-season-1-103",
-	])
+	assert.deepEqual(season.inserted, ["g-group-season-1-101", "g-group-season-1-103"])
 	assert.deepEqual(
 		logOf()
 			.filter((r) => r.group_id)
@@ -546,49 +456,21 @@ test("Mark a season and Watched up to here: one insert, one group, no dates, and
 				r.episode_tmdb_id,
 			]),
 		[
-			[
-				"g-group-season-1-101",
-				"season",
-				"group-season-1",
-				null,
-				"unknown",
-				1,
-				101,
-			],
-			[
-				"g-group-season-1-103",
-				"season",
-				"group-season-1",
-				null,
-				"unknown",
-				1,
-				103,
-			],
+			["g-group-season-1-101", "season", "group-season-1", null, "unknown", 1, 101],
+			["g-group-season-1-103", "season", "group-season-1", null, "unknown", 1, 103],
 		],
 	)
 	assert.equal(stateOf()?.state, "watching")
 	// Up to S2 E4: the aired ones only, and the last aired episode makes the show Seen without a press.
-	const upTo = await act(
-		{ type: "watchUpTo", season: 2, number: 4 },
-		"group-upto-22",
-	)
-	assert.deepEqual(upTo.inserted, [
-		"g-group-upto-22-201",
-		"g-group-upto-22-202",
-	])
+	const upTo = await act({ type: "watchUpTo", season: 2, number: 4 }, "group-upto-22")
+	assert.deepEqual(upTo.inserted, ["g-group-upto-22-201", "g-group-upto-22-202"])
 	assert.ok(
 		logOf()
 			.filter((r) => r.group_id === "group-upto-22")
 			.every((r) => r.origin === "upto" && r.watched_at === null),
 	)
-	assert.deepEqual(
-		[upTo.row, stateOf()?.state, stateOf()?.seen_press_group],
-		["2", "seen", null],
-	)
-	assert.equal(
-		(await act({ type: "markSeason", season: 1 }, "group-again")).status,
-		"refused",
-	)
+	assert.deepEqual([upTo.row, stateOf()?.state, stateOf()?.seen_press_group], ["2", "seen", null])
+	assert.equal((await act({ type: "markSeason", season: 1 }, "group-again")).status, "refused")
 })
 
 test("Set a date on a group: the group's rows get the day, and the state row is not touched", async () => {
@@ -605,11 +487,7 @@ test("Set a date on a group: the group's rows get the day, and the state row is 
 		"UPDATE user_watch_log SET watched_at = ?, watched_at_precision = 'day', updated_at = ? WHERE user_id = ? AND group_id = ? AND media_type = ? AND tmdb_id = ?",
 	)
 	assert.deepEqual(
-		logOf().map((r) => [
-			r.watch_id,
-			r.watched_at_precision,
-			r.watched_at === Date.UTC(2026, 9, 5),
-		]),
+		logOf().map((r) => [r.watch_id, r.watched_at_precision, r.watched_at === Date.UTC(2026, 9, 5)]),
 		[
 			["g-group-season-1-101", "day", true],
 			["g-group-season-1-102", "day", true],
@@ -620,13 +498,11 @@ test("Set a date on a group: the group's rows get the day, and the state row is 
 	assert.deepEqual(db.table("user_watch_state"), before)
 	assert.equal(resets(), 3)
 	assert.equal(
-		(await act({ type: "setGroupDate", group: "nothing", day: "2026-10-05" }))
-			.status,
+		(await act({ type: "setGroupDate", group: "nothing", day: "2026-10-05" })).status,
 		"refused",
 	)
 	assert.equal(
-		(await act({ type: "setGroupDate", group: "group-season-1", day: "5 Oct" }))
-			.status,
+		(await act({ type: "setGroupDate", group: "group-season-1", day: "5 Oct" })).status,
 		"refused",
 	)
 })
@@ -635,29 +511,19 @@ test("Unmark a season and Undo of a group mark: one delete, and the state as if 
 	await tick(1, 1, "tick-s1e1")
 	await act({ type: "watchUpTo", season: 2, number: 2 }, "group-upto-22")
 	assert.equal(stateOf()?.state, "seen")
-	const [undo, undoSent] = await sentBy(() =>
-		act({ type: "undoGroup", group: "group-upto-22" }),
-	)
-	assert.deepEqual(writes(undoSent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	const [undo, undoSent] = await sentBy(() => act({ type: "undoGroup", group: "group-upto-22" }))
+	assert.deepEqual(writes(undoSent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
 	assert.equal(undo.deleted.length, 4)
 	assert.deepEqual([stateOf()?.state, ticks()], ["watching", ["1.1"]])
 	await act({ type: "markSeason", season: 1 }, "group-season-1")
-	const [unmark, unmarkSent] = await sentBy(() =>
-		act({ type: "unmarkSeason", season: 1 }),
-	)
+	const [unmark, unmarkSent] = await sentBy(() => act({ type: "unmarkSeason", season: 1 }))
 	// The season's rows of the pass, whoever made them: the tick by hand too.
 	assert.deepEqual(unmark.deleted.sort(), [
 		"g-group-season-1-102",
 		"g-group-season-1-103",
 		"tick-s1e1",
 	])
-	assert.deepEqual(writes(unmarkSent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	assert.deepEqual(writes(unmarkSent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
 	assert.deepEqual([unmark.row, stateOf(), logOf()], ["8", null, []])
 })
 
@@ -667,9 +533,7 @@ test("Press Seen (row 11): one row per aired regular episode not yet watched, an
 	await tick(1, 2, "tick-s1e2")
 	wantAndNotInterested()
 	await act({ type: "hold" })
-	const [press, sent] = await sentBy(() =>
-		act({ type: "pressSeen" }, "press-0001"),
-	)
+	const [press, sent] = await sentBy(() => act({ type: "pressSeen" }, "press-0001"))
 	assert.deepEqual(writes(sent), [
 		"INSERT user_watch_log",
 		"UPDATE user_watch_state",
@@ -695,20 +559,12 @@ test("Press Seen (row 11): one row per aired regular episode not yet watched, an
 			),
 	)
 	assert.deepEqual(
-		[
-			press.row,
-			stateOf()?.state,
-			stateOf()?.seen_press_group,
-			stateOf()?.seen_press_from,
-		],
+		[press.row, stateOf()?.state, stateOf()?.seen_press_group, stateOf()?.seen_press_from],
 		["11", "seen", "press-0001", "on_hold"],
 	)
 	assert.deepEqual([onWishlist(), notInterested()], [false, false])
 	// Seen with everything watched and a press standing: another press is refused; the button takes it back.
-	assert.equal(
-		(await act({ type: "pressSeen" }, "press-0002")).status,
-		"refused",
-	)
+	assert.equal((await act({ type: "pressSeen" }, "press-0002")).status, "refused")
 })
 
 test("Press Seen on a Seen show with new episodes (row 12): a group of its own, pressed from Seen", async () => {
@@ -717,12 +573,7 @@ test("Press Seen on a Seen show with new episodes (row 12): a group of its own, 
 	const again = await act({ type: "pressSeen" }, "press-0002")
 	assert.deepEqual(again.inserted, ["g-press-0002-206"])
 	assert.deepEqual(
-		[
-			again.row,
-			stateOf()?.state,
-			stateOf()?.seen_press_group,
-			stateOf()?.seen_press_from,
-		],
+		[again.row, stateOf()?.state, stateOf()?.seen_press_group, stateOf()?.seen_press_from],
 		["12", "seen", "press-0002", "seen"],
 	)
 	// Taking it back (row 13) leaves the show Seen and the first group in place.
@@ -738,46 +589,27 @@ test("Press Seen again (rows 14 to 17): the group's rows go and the state return
 	// With nothing else watched: Not started, and no row is left (17).
 	await act({ type: "pressSeen" }, "press-0001")
 	const [none, sent] = await sentBy(() => act({ type: "undoSeen" }))
-	assert.deepEqual(writes(sent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	assert.deepEqual(writes(sent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
 	assert.equal(
-		db.statements.find((s) => s.sql.startsWith("DELETE FROM user_watch_log"))
-			?.sql,
+		db.statements.find((s) => s.sql.startsWith("DELETE FROM user_watch_log"))?.sql,
 		"DELETE FROM user_watch_log WHERE user_id = ? AND watch_id IN (?, ?, ?, ?, ?)",
 	)
-	assert.deepEqual(
-		[none.row, none.deleted.length, stateOf(), logOf()],
-		["17", 5, null, []],
-	)
+	assert.deepEqual([none.row, none.deleted.length, stateOf(), logOf()], ["17", 5, null, []])
 	// With a tick made before (14): Watching, with that tick.
 	await tick(1, 1, "tick-s1e1")
 	await act({ type: "pressSeen" }, "press-0002")
 	const some = await act({ type: "undoSeen" })
 	assert.deepEqual(
-		[
-			some.row,
-			stateOf()?.state,
-			stateOf()?.seen_press_group,
-			stateOf()?.seen_press_from,
-			ticks(),
-		],
+		[some.row, stateOf()?.state, stateOf()?.seen_press_group, stateOf()?.seen_press_from, ticks()],
 		["14", "watching", null, null, ["1.1"]],
 	)
 	// Pressed on an On hold show (15) and on a Dropped one (16): back to exactly that.
 	await act({ type: "hold" })
 	await act({ type: "pressSeen" }, "press-0003")
-	assert.deepEqual(
-		[(await act({ type: "undoSeen" })).row, stateOf()?.state],
-		["15", "on_hold"],
-	)
+	assert.deepEqual([(await act({ type: "undoSeen" })).row, stateOf()?.state], ["15", "on_hold"])
 	await act({ type: "drop" })
 	await act({ type: "pressSeen" }, "press-0004")
-	assert.deepEqual(
-		[(await act({ type: "undoSeen" })).row, stateOf()?.state],
-		["16", "dropped"],
-	)
+	assert.deepEqual([(await act({ type: "undoSeen" })).row, stateOf()?.state], ["16", "dropped"])
 	assert.equal((await act({ type: "undoSeen" })).status, "refused")
 })
 
@@ -823,10 +655,7 @@ test("Undo of taking a press back (row 30): the same rows under the same ids, th
 	assert.equal(before.log.length, 6)
 	const restore = await pressUndo()
 	const taken = await act({ type: "undoSeen" })
-	assert.deepEqual(
-		[taken.row, stateOf()?.state, ticks()],
-		["15", "on_hold", ["0.1", "1.2"]],
-	)
+	assert.deepEqual([taken.row, stateOf()?.state, ticks()], ["15", "on_hold", ["0.1", "1.2"]])
 	wantAndNotInterested()
 	const [put, sent] = await sentBy(() => act(restore, undefined))
 	assert.deepEqual(writes(sent), [
@@ -917,10 +746,7 @@ test("Undo of taking a migrated press back: the rows of 2024 again, with the day
 		return press && seenPressLine(press, PLAIN_DATES)
 	}
 	const said = await line()
-	assert.equal(
-		said,
-		"Marked Seen on 19 Oct 2024 · season 1 (3 episodes), no dates recorded",
-	)
+	assert.equal(said, "Marked Seen on 19 Oct 2024 · season 1 (3 episodes), no dates recorded")
 	const restore = await pressUndo()
 	assert.deepEqual(
 		[restore.group, restore.from, restore.changedAt, restore.watches.length],
@@ -931,10 +757,7 @@ test("Undo of taking a migrated press back: the rows of 2024 again, with the day
 	assert.equal(await line(), null)
 
 	const [put, sent] = await sentBy(() => act(restore, undefined))
-	assert.deepEqual(writes(sent), [
-		"INSERT user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	assert.deepEqual(writes(sent), ["INSERT user_watch_log", "UPDATE user_watch_state"])
 	assert.deepEqual([put.status, put.row], ["applied", "30"])
 	assert.deepEqual(storedExactly(), before)
 	assert.ok(logOf().every((r) => r.created_at === PRESSED))
@@ -978,10 +801,7 @@ test("a press is not put back when the show has changed since, or when it could 
 	await refusedFor(withWatch({ watchedAt: 5, precision: "unknown" }), NOT)
 	await refusedFor(withWatch({ watchedAt: null, precision: "day" }), NOT)
 	await refusedFor(withWatch({ watchedAt: 12_345, precision: "day" }), NOT)
-	await refusedFor(
-		withWatch({ watchedAt: Date.now() + 3 * DAY, precision: "moment" }),
-		NOT,
-	)
+	await refusedFor(withWatch({ watchedAt: Date.now() + 3 * DAY, precision: "moment" }), NOT)
 	await refusedFor({ ...restore, watches: [...restore.watches, one] }, NOT)
 	// A movie has no press.
 	assert.equal((await act(restore, undefined, movie)).status, "refused")
@@ -991,11 +811,7 @@ test("a press is not put back when the show has changed since, or when it could 
 	const changed = await act(restore, undefined)
 	assert.deepEqual(
 		[changed.status, changed.refused, ticks()],
-		[
-			"refused",
-			"The show has changed since, so the Seen press can't be put back.",
-			["1.1", "1.2"],
-		],
+		["refused", "The show has changed since, so the Seen press can't be put back.", ["1.1", "1.2"]],
 	)
 })
 
@@ -1031,32 +847,18 @@ test("Unmark season on a Seen show and its Undo (rows 7 and 32): the season's ro
 	assert.equal(before.log.length, 6)
 
 	const [{ result, restore }, sent] = await sentBy(() => unmark(1))
-	assert.deepEqual(writes(sent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	assert.deepEqual(writes(sent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
 	// The season's rows of the pass, whoever made them. The other season's and the special stay.
-	assert.deepEqual(result.deleted.sort(), [
-		"g-press-0001-101",
-		"g-press-0001-103",
-		"tick-s1e2",
-	])
+	assert.deepEqual(result.deleted.sort(), ["g-press-0001-101", "g-press-0001-103", "tick-s1e2"])
 	assert.deepEqual(
 		[result.row, stateOf()?.state, stateOf()?.seen_press_group, ticks()],
 		["7", "watching", null, ["0.1", "2.1", "2.2"]],
 	)
 
 	const [put, putSent] = await sentBy(() => act(restore, undefined))
-	assert.deepEqual(writes(putSent), [
-		"INSERT user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	assert.deepEqual(writes(putSent), ["INSERT user_watch_log", "UPDATE user_watch_state"])
 	assert.deepEqual([put.status, put.row, put.deleted], ["applied", "32", []])
-	assert.deepEqual(put.inserted.sort(), [
-		"g-press-0001-101",
-		"g-press-0001-103",
-		"tick-s1e2",
-	])
+	assert.deepEqual(put.inserted.sort(), ["g-press-0001-101", "g-press-0001-103", "tick-s1e2"])
 	assert.deepEqual(storedExactly(), before)
 	assert.deepEqual(
 		[
@@ -1103,15 +905,9 @@ test("Unmark season on an On hold and on a Dropped show (rows 9, 10) and its Und
 	await act({ type: "hold" })
 	const held = storedExactly()
 	const some = await unmark(2)
-	assert.deepEqual(
-		[some.result.row, stateOf()?.state, ticks()],
-		["9", "on_hold", ["1.1"]],
-	)
+	assert.deepEqual([some.result.row, stateOf()?.state, ticks()], ["9", "on_hold", ["1.1"]])
 	const last = await unmark(1)
-	assert.deepEqual(
-		[last.result.row, stateOf()?.state, ticks()],
-		["10", "on_hold", []],
-	)
+	assert.deepEqual([last.result.row, stateOf()?.state, ticks()], ["10", "on_hold", []])
 	assert.equal((await act(last.restore, undefined)).row, "34")
 	assert.equal((await act(some.restore, undefined)).row, "34")
 	assert.deepEqual(storedExactly(), held)
@@ -1165,10 +961,7 @@ test("a season is not put back when the show has changed since, or when its rows
 		restore.watches.find((w) => w.id === "g-group-season-1-102"),
 	]
 	assert.ok(byHand && byGroup)
-	const withWatch = (
-		watch: object,
-		base: object = byGroup,
-	): TrackingAction => ({
+	const withWatch = (watch: object, base: object = byGroup): TrackingAction => ({
 		...restore,
 		watches: [{ ...base, ...watch } as (typeof restore.watches)[number]],
 	})
@@ -1182,10 +975,7 @@ test("a season is not put back when the show has changed since, or when its rows
 	// A press stands only on a Seen show, under an id the browser or this show's migration made.
 	const press = { group: "press-0001", from: "watching" as const }
 	await refusedFor({ ...restore, press }, NOT)
-	await refusedFor(
-		{ ...restore, from: "seen", press: { ...press, group: "g-press" } },
-		NOT,
-	)
+	await refusedFor({ ...restore, from: "seen", press: { ...press, group: "g-press" } }, NOT)
 	await refusedFor(
 		{
 			...restore,
@@ -1210,10 +1000,7 @@ test("a season is not put back when the show has changed since, or when its rows
 	await refusedFor(withWatch({ watchedAt: 5, precision: "unknown" }), NOT)
 	await refusedFor(withWatch({ watchedAt: null, precision: "day" }), NOT)
 	await refusedFor(withWatch({ watchedAt: 12_345, precision: "day" }), NOT)
-	await refusedFor(
-		withWatch({ watchedAt: Date.now() + 3 * DAY, precision: "moment" }),
-		NOT,
-	)
+	await refusedFor(withWatch({ watchedAt: Date.now() + 3 * DAY, precision: "moment" }), NOT)
 	// An imported watch names an import of this member.
 	const fromImport = {
 		id: imported,
@@ -1232,20 +1019,14 @@ test("a season is not put back when the show has changed since, or when its rows
 	await act({ type: "resume" })
 	await tick(1, 2, "tick-s1e2")
 	const changed = await act(restore, undefined)
-	assert.deepEqual(
-		[changed.status, changed.refused, ticks()],
-		["refused", CHANGED, ["1.2", "2.1"]],
-	)
+	assert.deepEqual([changed.status, changed.refused, ticks()], ["refused", CHANGED, ["1.2", "2.1"]])
 	await act({ type: "unwatch", season: 1, number: 2 })
 
 	// A row an import made goes back as it was, beside the member's own.
 	const all = await act(
 		{
 			...restore,
-			watches: [
-				...restore.watches,
-				{ ...byHand, ...fromImport, number: 2, episodeId: null },
-			],
+			watches: [...restore.watches, { ...byHand, ...fromImport, number: 2, episodeId: null }],
 		},
 		undefined,
 	)
@@ -1300,21 +1081,13 @@ test("Put on hold and drop a Seen show with new episodes (rows 28, 29): only the
 		const [done, sent] = await sentBy(() => act({ type }))
 		assert.deepEqual(writes(sent), ["UPDATE user_watch_state"], type)
 		assert.deepEqual(
-			[
-				done.row,
-				stateOf()?.state,
-				stateOf()?.seen_press_group,
-				stateOf()?.seen_press_from,
-			],
+			[done.row, stateOf()?.state, stateOf()?.seen_press_group, stateOf()?.seen_press_from],
 			[row, to, null, null],
 		)
 		assert.deepEqual(logOf(), log, "no watch is touched")
 		assert.deepEqual([done.inserted, done.deleted], [[], []])
 		// Sent again: nothing more happens.
-		assert.equal(
-			(await act({ type })).status,
-			type === "drop" ? "applied" : "refused",
-		)
+		assert.equal((await act({ type })).status, type === "drop" ? "applied" : "refused")
 		assert.deepEqual(logOf(), log)
 		// From there the rows of any On hold or Dropped show: Resume (20), and the tick that makes it Seen (2).
 		assert.equal((await act({ type: "resume" })).row, "20")
@@ -1338,19 +1111,12 @@ test("Put on hold and drop a Seen show with new episodes (rows 28, 29): only the
 test("Rate a show (row 22): the state is unchanged, and a first score by hand on a never-started show opens the question", async () => {
 	db.seed("user_not_interested", [titleRow(show)])
 	const [rated, sent] = await sentBy(() => act({ type: "rate", score: 8 }))
-	assert.deepEqual(writes(sent), [
-		"INSERT user_watch_state",
-		"DELETE user_not_interested",
-	])
+	assert.deepEqual(writes(sent), ["INSERT user_watch_state", "DELETE user_not_interested"])
 	assert.deepEqual(
 		[rated.row, stateOf()?.state, stateOf()?.seen_question, stateOf()?.pass],
 		["22", "not_started", "open", 1],
 	)
-	assert.equal(
-		db.table("user_score").length,
-		0,
-		"the score is written by updateScores",
-	)
+	assert.equal(db.table("user_score").length, 0, "the score is written by updateScores")
 	// Asked once: answered stays answered.
 	await act({ type: "answerSeenQuestion", answer: "just_rating" })
 	await act({ type: "rate", score: 6 })
@@ -1361,30 +1127,20 @@ test("Rate a show (row 22): the state is unchanged, and a first score by hand on
 	assert.equal(stateOf(short), null)
 	await tick(1, 1, newId(), short)
 	await act({ type: "rate", score: 8 }, undefined, short)
-	assert.deepEqual(
-		[stateOf(short)?.state, stateOf(short)?.seen_question],
-		["watching", null],
-	)
+	assert.deepEqual([stateOf(short)?.state, stateOf(short)?.seen_question], ["watching", null])
 	assert.deepEqual(logOf().length, 0)
 })
 
 test("Want to See (rows 23, 24) and Not interested (row 25): no state but Dropped to Not started, and each clears the other", async () => {
 	// Row 23: no state row. The Wishlist row itself is added by updateWishList; Not interested is cleared here.
 	db.seed("user_not_interested", [titleRow(show)])
-	const [want, wantSent] = await sentBy(() =>
-		act({ type: "wantToSee", on: true }),
-	)
+	const [want, wantSent] = await sentBy(() => act({ type: "wantToSee", on: true }))
 	assert.deepEqual([want.status, want.row, stateOf()], ["applied", "23", null])
 	assert.deepEqual(writes(wantSent), ["DELETE user_not_interested"])
 	// Row 25: Not interested takes the title off the Wishlist.
 	db.seed("user_wishlist", [titleRow(show)])
-	const [nope, nopeSent] = await sentBy(() =>
-		act({ type: "notInterested", on: true }),
-	)
-	assert.deepEqual(
-		[nope.row, stateOf(), onWishlist(), tasteTouched()],
-		["25", null, false, true],
-	)
+	const [nope, nopeSent] = await sentBy(() => act({ type: "notInterested", on: true }))
+	assert.deepEqual([nope.row, stateOf(), onWishlist(), tasteTouched()], ["25", null, false, true])
 	assert.deepEqual(writes(nopeSent), ["DELETE user_wishlist"])
 	// Taking a title off the Wishlist is row 23 too.
 	db.seed("user_wishlist", [titleRow(show)])
@@ -1397,10 +1153,7 @@ test("Want to See (rows 23, 24) and Not interested (row 25): no state but Droppe
 	// A started show is on neither list.
 	await tick(1, 1)
 	assert.equal((await act({ type: "wantToSee", on: true })).status, "refused")
-	assert.equal(
-		(await act({ type: "notInterested", on: true })).status,
-		"refused",
-	)
+	assert.equal((await act({ type: "notInterested", on: true })).status, "refused")
 })
 
 test("Watch again (row 26): the next pass, Watching, the press gone, and no log row", async () => {
@@ -1436,9 +1189,7 @@ test("Watch again (row 26): the next pass, Watching, the press gone, and no log 
 
 test("Not now on the prompt to rate, and the answers to the question, are remembered on the row", async () => {
 	const before = Date.now()
-	const [dismissed, sent] = await sentBy(() =>
-		act({ type: "dismissRatePrompt" }),
-	)
+	const [dismissed, sent] = await sentBy(() => act({ type: "dismissRatePrompt" }))
 	assert.deepEqual(writes(sent), ["INSERT user_watch_state"])
 	assert.equal(dismissed.row, null)
 	assert.equal(stateOf()?.state, "not_started")
@@ -1447,18 +1198,12 @@ test("Not now on the prompt to rate, and the answers to the question, are rememb
 	// It keeps its time through later events.
 	await tick(1, 1)
 	await act({ type: "dismissRatePrompt" })
-	assert.deepEqual(
-		[stateOf()?.state, stateOf()?.rate_prompt_dismissed_at],
-		["watching", at],
-	)
+	assert.deepEqual([stateOf()?.state, stateOf()?.rate_prompt_dismissed_at], ["watching", at])
 	// "Have you seen all of it?": "Yes, all of it" is a Seen press, which answers it.
 	await act({ type: "rate", score: 8 }, undefined, short)
 	assert.equal(stateOf(short)?.seen_question, "open")
 	await act({ type: "pressSeen" }, "press-0001", short)
-	assert.deepEqual(
-		[stateOf(short)?.state, stateOf(short)?.seen_question],
-		["seen", "answered"],
-	)
+	assert.deepEqual([stateOf(short)?.state, stateOf(short)?.seen_question], ["seen", "answered"])
 })
 
 test("Edit a watch's date in the log: the row gets a day or no date, and no state row is touched", async () => {
@@ -1490,10 +1235,7 @@ test("Edit a watch's date in the log: the row gets a day or no date, and no stat
 		watchId: "tick-s1e1",
 		when: { precision: "unknown" },
 	})
-	assert.deepEqual(
-		[logOf()[0].watched_at, logOf()[0].watched_at_precision],
-		[null, "unknown"],
-	)
+	assert.deepEqual([logOf()[0].watched_at, logOf()[0].watched_at_precision], [null, "unknown"])
 	assert.deepEqual(db.table("user_watch_state"), before)
 	// A time is never set here, and a watch of another title is not found.
 	const moment = {
@@ -1533,19 +1275,10 @@ test("Delete a watch in the log: an unwatch when it was the episode's only watch
 	const [one, sent] = await sentBy(() =>
 		act({ type: "deleteWatch", watchId: "i-5b1e0c9a7d2f4e6a" }),
 	)
-	assert.deepEqual(writes(sent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
-	assert.deepEqual(
-		[one.deleted, one.row, ticks()],
-		[["i-5b1e0c9a7d2f4e6a"], null, ["1.1", "1.2"]],
-	)
+	assert.deepEqual(writes(sent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
+	assert.deepEqual([one.deleted, one.row, ticks()], [["i-5b1e0c9a7d2f4e6a"], null, ["1.1", "1.2"]])
 	// The episode's only watch: its row of the table.
-	assert.equal(
-		(await act({ type: "deleteWatch", watchId: "tick-s1e2" })).row,
-		"7",
-	)
+	assert.equal((await act({ type: "deleteWatch", watchId: "tick-s1e2" })).row, "7")
 	const last = await act({ type: "deleteWatch", watchId: "tick-s1e1" })
 	assert.deepEqual([last.row, stateOf(), logOf()], ["8", null, []])
 	assert.equal(
@@ -1556,10 +1289,7 @@ test("Delete a watch in the log: an unwatch when it was the episode's only watch
 	// From Seen: leaving Seen ends the press.
 	await act({ type: "pressSeen" }, "press-0001")
 	await act({ type: "deleteWatch", watchId: "g-press-0001-202" })
-	assert.deepEqual(
-		[stateOf()?.state, stateOf()?.seen_press_group],
-		["watching", null],
-	)
+	assert.deepEqual([stateOf()?.state, stateOf()?.seen_press_group], ["watching", null])
 })
 
 test("Scoring an episode records one undated watch through the machine, none when any pass has one, and clearing takes back only the score's", async () => {
@@ -1593,10 +1323,7 @@ test("Scoring an episode records one undated watch through the machine, none whe
 	assert.equal(await removeScoredEpisodeWatch(user, SHOW, 102), "score-e102")
 	assert.equal(await removeScoredEpisodeWatch(user, SHOW, 102), null)
 	assert.equal(await removeScoredEpisodeWatch(user, SHOW, 101), null)
-	assert.deepEqual(
-		[ticks(), stateOf()?.state],
-		[["1.1"], "watching"],
-	)
+	assert.deepEqual([ticks(), stateOf()?.state], [["1.1"], "watching"])
 
 	// A date the member sets makes the score's watch theirs: clearing the score leaves it.
 	assert.equal((await markScoredEpisodeWatched(user, SHOW, 103))?.watchId, "score-e103")
@@ -1619,10 +1346,7 @@ test("Scoring an episode records one undated watch through the machine, none whe
 	assert.equal(await removeScoredEpisodeWatch(user, SHORT, 301), "score-e301")
 	assert.deepEqual([stateOf(short), logOf(short)], [null, []])
 	// The browser can't name a watch with the score's id.
-	assert.equal(
-		(await act({ type: "watch", season: 1, number: 2 }, "score-e102")).status,
-		"refused",
-	)
+	assert.equal((await act({ type: "watch", season: 1, number: 2 }, "score-e102")).status, "refused")
 })
 
 test("Taking back a score's watch removes only the exact watch that score recorded, while it is undated and still the score's (#759 review)", async () => {
@@ -1633,25 +1357,16 @@ test("Taking back a score's watch removes only the exact watch that score record
 	await new Promise((resolve) => setTimeout(resolve, 3))
 	const second = await markScoredEpisodeWatched(user, SHOW, 102)
 	assert.ok(second && second.createdAt !== first.createdAt)
-	assert.equal(
-		await removeScoredEpisodeWatch(user, SHOW, 102, first.createdAt),
-		null,
-	)
+	assert.equal(await removeScoredEpisodeWatch(user, SHOW, 102, first.createdAt), null)
 	assert.deepEqual(ticks(), ["1.2"])
-	assert.equal(
-		await removeScoredEpisodeWatch(user, SHOW, 102, second.createdAt),
-		"score-e102",
-	)
+	assert.equal(await removeScoredEpisodeWatch(user, SHOW, 102, second.createdAt), "score-e102")
 	assert.deepEqual(ticks(), [])
 
 	// The member dates the watch after the check read it: the delete finds it changed and leaves it.
 	await markScoredEpisodeWatched(user, SHOW, 103)
 	let dated = false
 	db.before = async (statement) => {
-		if (
-			!dated &&
-			statement.sql.startsWith("REFRESH TABLE user_watch_log")
-		) {
+		if (!dated && statement.sql.startsWith("REFRESH TABLE user_watch_log")) {
 			dated = true
 			db.before = undefined
 			await act({
@@ -1736,13 +1451,8 @@ test("A score's watch is known by the time its own insert recorded, never by a l
 	// The member clears and scores again while the first write is finishing: a replacement under the same id.
 	let replaced = 0
 	db.before = async (statement) => {
-		if (
-			!replaced &&
-			/^(INSERT INTO|UPDATE) user_watch_state/.test(statement.sql)
-		) {
-			const row = db
-				.table("user_watch_log")
-				.find((r) => r.watch_id === "score-e102")
+		if (!replaced && /^(INSERT INTO|UPDATE) user_watch_state/.test(statement.sql)) {
+			const row = db.table("user_watch_log").find((r) => r.watch_id === "score-e102")
 			if (!row) return
 			replaced = Number(row.created_at) + 5_000
 			Object.assign(row, { created_at: replaced })
@@ -1751,10 +1461,7 @@ test("A score's watch is known by the time its own insert recorded, never by a l
 	}
 	const first = await markScoredEpisodeWatched(user, SHOW, 102)
 	assert.ok(first && replaced && first.createdAt !== replaced)
-	assert.equal(
-		await removeScoredEpisodeWatch(user, SHOW, 102, first.createdAt),
-		null,
-	)
+	assert.equal(await removeScoredEpisodeWatch(user, SHOW, 102, first.createdAt), null)
 	assert.deepEqual(ticks(), ["1.2"])
 })
 
@@ -1817,10 +1524,7 @@ test("An import's score watch that a tick overtook between the check and the ins
 		logOf().map((r) => [r.watch_id, r.origin]),
 		[["tick-s1e1", "single"]],
 	)
-	assert.deepEqual(
-		[plan.watches, plan.keptKeys],
-		[[], [`episode-score:${SHOW}:101`]],
-	)
+	assert.deepEqual([plan.watches, plan.keptKeys], [[], [`episode-score:${SHOW}:101`]])
 })
 
 test("A resumed import still owns the score watch it inserted before it stopped (#759 review 2)", async () => {
@@ -1890,10 +1594,7 @@ test("A score's watch whose insert landed but whose answer was lost is still thi
 	}
 	const recorded = await markScoredEpisodeWatched(user, SHOW, 102)
 	assert.equal(recorded?.watchId, "score-e102")
-	assert.equal(
-		await removeScoredEpisodeWatch(user, SHOW, 102, recorded?.createdAt),
-		"score-e102",
-	)
+	assert.equal(await removeScoredEpisodeWatch(user, SHOW, 102, recorded?.createdAt), "score-e102")
 	assert.deepEqual(ticks(), [])
 })
 
@@ -2049,22 +1750,17 @@ for (const failAt of [1, 2])
 
 // ---- movies ------------------------------------------------------------------------------------------------
 
-const movieAct = (event: TrackingAction, actionId = newId()) =>
-	act(event, actionId, movie)
+const movieAct = (event: TrackingAction, actionId = newId()) => act(event, actionId, movie)
 const score = (value: number | null) => {
 	db.rows.set("user_score", [])
-	if (value !== null)
-		db.seed("user_score", [titleRow(movie, { score: value, review: null })])
+	if (value !== null) db.seed("user_score", [titleRow(movie, { score: value, review: null })])
 }
-const movieLog = () =>
-	logOf(movie).map((r) => [r.watch_id, r.origin, r.watched_at_precision])
+const movieLog = () => logOf(movie).map((r) => [r.watch_id, r.origin, r.watched_at_precision])
 
 test("Movie: Seen in one tap inserts one single watch now, makes the state row, and clears both lists", async () => {
 	wantAndNotInterested(movie)
 	const before = Date.now()
-	const [seen, sent] = await sentBy(() =>
-		movieAct({ type: "watch" }, "movie-watch-1"),
-	)
+	const [seen, sent] = await sentBy(() => movieAct({ type: "watch" }, "movie-watch-1"))
 	assert.deepEqual(sent, [
 		"INSERT user_watch_log",
 		"REFRESH TABLE user_watch_log",
@@ -2102,11 +1798,7 @@ test("Movie: Seen in one tap inserts one single watch now, makes the state row, 
 	)
 	assert.ok((row.watched_at as number) >= before)
 	assert.deepEqual(
-		[
-			stateOf(movie)?.state,
-			stateOf(movie)?.pass,
-			stateOf(movie)?.seen_press_group,
-		],
+		[stateOf(movie)?.state, stateOf(movie)?.pass, stateOf(movie)?.seen_press_group],
 		["seen", 1, null],
 	)
 	assert.deepEqual(
@@ -2119,9 +1811,7 @@ test("Movie: Seen in one tap inserts one single watch now, makes the state row, 
 	})
 	assert.deepEqual([resets(), tasteTouched()], [1, true])
 	// A second watch is a second row; the state row is there already.
-	const [, again] = await sentBy(() =>
-		movieAct({ type: "watch" }, "movie-watch-2"),
-	)
+	const [, again] = await sentBy(() => movieAct({ type: "watch" }, "movie-watch-2"))
 	assert.deepEqual(writes(again), ["INSERT user_watch_log", "UPDATE user_watch_state"])
 	assert.equal(logOf(movie).length, 2)
 })
@@ -2131,10 +1821,7 @@ test("Movie: add a watch in the log with a chosen day or no date, and it replace
 	await movieAct({ type: "rate", score: 8 })
 	assert.deepEqual(movieLog(), [[`score-${MOVIE}`, "score", "unknown"]])
 	const [, sent] = await sentBy(() =>
-		movieAct(
-			{ type: "watch", when: { precision: "day", day: "2019-03-12" } },
-			"movie-watch-1",
-		),
+		movieAct({ type: "watch", when: { precision: "day", day: "2019-03-12" } }, "movie-watch-1"),
 	)
 	assert.deepEqual(writes(sent), [
 		"INSERT user_watch_log",
@@ -2143,10 +1830,7 @@ test("Movie: add a watch in the log with a chosen day or no date, and it replace
 	])
 	assert.deepEqual(movieLog(), [["movie-watch-1", "single", "day"]])
 	assert.equal(logOf(movie)[0].watched_at, Date.UTC(2019, 2, 12))
-	await movieAct(
-		{ type: "watch", when: { precision: "unknown" } },
-		"movie-watch-2",
-	)
+	await movieAct({ type: "watch", when: { precision: "unknown" } }, "movie-watch-2")
 	assert.deepEqual(
 		logOf(movie)
 			.map((r) => [r.watch_id, r.watched_at])
@@ -2208,13 +1892,8 @@ test("Movie: clearing the score removes the score's watch and logically clears S
 	score(8)
 	await movieAct({ type: "rate", score: 8 })
 	score(null)
-	const [cleared, sent] = await sentBy(() =>
-		movieAct({ type: "rate", score: null }),
-	)
-	assert.deepEqual(writes(sent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	const [cleared, sent] = await sentBy(() => movieAct({ type: "rate", score: null }))
+	assert.deepEqual(writes(sent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
 	assert.deepEqual(
 		[cleared.deleted, cleared.state, logOf(movie), stateOf(movie)],
 		[["score-603"], null, [], null],
@@ -2249,10 +1928,7 @@ test("Movie: setting a date on the score's watch makes it the member's own, whic
 			when: { precision: "day", day: "2024-05-01" },
 		}),
 	)
-	assert.deepEqual(writes(sent), [
-		"UPDATE user_watch_log",
-		"UPDATE user_watch_log",
-	])
+	assert.deepEqual(writes(sent), ["UPDATE user_watch_log", "UPDATE user_watch_log"])
 	assert.equal(
 		db.statements[db.statements.length - 3].sql,
 		"UPDATE user_watch_log SET origin = 'single', updated_at = ? WHERE user_id = ? AND watch_id = ? AND origin = 'score'",
@@ -2260,10 +1936,7 @@ test("Movie: setting a date on the score's watch makes it the member's own, whic
 	assert.deepEqual(movieLog(), [["score-603", "single", "day"]])
 	score(null)
 	await movieAct({ type: "rate", score: null })
-	assert.deepEqual(
-		[movieLog(), stateOf(movie)?.state],
-		[[["score-603", "single", "day"]], "seen"],
-	)
+	assert.deepEqual([movieLog(), stateOf(movie)?.state], [[["score-603", "single", "day"]], "seen"])
 })
 
 test("Movie: deleting a watch in the log; the last one of a rated movie brings the score's watch back", async () => {
@@ -2273,18 +1946,12 @@ test("Movie: deleting a watch in the log; the last one of a rated movie brings t
 		movieAct({ type: "deleteWatch", watchId: "movie-watch-2" }),
 	)
 	assert.deepEqual(writes(sent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
-	assert.deepEqual(
-		[one.deleted, stateOf(movie)?.state],
-		[["movie-watch-2"], "seen"],
-	)
+	assert.deepEqual([one.deleted, stateOf(movie)?.state], [["movie-watch-2"], "seen"])
 	// The last watch of an unrated movie: not Seen, and the row goes.
 	const [last, lastSent] = await sentBy(() =>
 		movieAct({ type: "deleteWatch", watchId: "movie-watch-1" }),
 	)
-	assert.deepEqual(writes(lastSent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	assert.deepEqual(writes(lastSent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
 	assert.deepEqual([last.state, logOf(movie), stateOf(movie)], [null, [], null])
 	// The last watch of a rated movie: the score's watch comes back and the movie stays Seen.
 	score(8)
@@ -2313,14 +1980,8 @@ test("Movie: a second and a third watch are recorded beside the first, each unde
 		{ type: "watch", when: { precision: "day", day: "2024-05-01" } },
 		"movie-watch-2",
 	)
-	assert.deepEqual(
-		[again.status, again.inserted],
-		["applied", ["movie-watch-2"]],
-	)
-	await movieAct(
-		{ type: "watch", when: { precision: "unknown" } },
-		"movie-watch-3",
-	)
+	assert.deepEqual([again.status, again.inserted], ["applied", ["movie-watch-2"]])
+	await movieAct({ type: "watch", when: { precision: "unknown" } }, "movie-watch-3")
 	assert.deepEqual(movieLog(), [
 		["movie-watch-1", "single", "moment"],
 		["movie-watch-2", "single", "day"],
@@ -2377,15 +2038,9 @@ test("Movie: the score's watch that a date made the member's own can be deleted 
 
 test("Movie: removing all watches deletes every watch the member logged in one statement; a rated movie stays Seen", async () => {
 	await movieAct({ type: "watch" }, "movie-watch-1")
-	await movieAct(
-		{ type: "watch", when: { precision: "unknown" } },
-		"movie-watch-2",
-	)
+	await movieAct({ type: "watch", when: { precision: "unknown" } }, "movie-watch-2")
 	const [all, sent] = await sentBy(() => movieAct({ type: "removeWatches" }))
-	assert.deepEqual(writes(sent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	assert.deepEqual(writes(sent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
 	assert.deepEqual(
 		[all.status, [...all.deleted].sort(), logOf(movie), stateOf(movie)],
 		["applied", ["movie-watch-1", "movie-watch-2"], [], null],
@@ -2403,10 +2058,7 @@ test("Movie: removing all watches deletes every watch the member logged in one s
 	assert.equal((await act({ type: "removeWatches" })).status, "refused")
 })
 
-const restored = (
-	watchId: string,
-	parts: Partial<RestoredWatch> = {},
-): RestoredWatch => ({
+const restored = (watchId: string, parts: Partial<RestoredWatch> = {}): RestoredWatch => ({
 	watchId,
 	watchedAt: Date.UTC(2024, 4, 1),
 	precision: "day",
@@ -2415,33 +2067,24 @@ const restored = (
 	createdAt: Date.UTC(2024, 4, 2, 9),
 	...parts,
 })
-const restore = (...rows: RestoredWatch[]) =>
-	movieAct({ type: "restoreWatches", rows })
+const restore = (...rows: RestoredWatch[]) => movieAct({ type: "restoreWatches", rows })
 
 test("Movie: Undo of a delete inserts the same row again, with its id, its date and when it was recorded", async () => {
-	await movieAct(
-		{ type: "watch", when: { precision: "day", day: "2024-05-01" } },
-		"movie-watch-1",
-	)
+	await movieAct({ type: "watch", when: { precision: "day", day: "2024-05-01" } }, "movie-watch-1")
 	const [before] = logOf(movie)
 	await movieAct({ type: "deleteWatch", watchId: "movie-watch-1" })
 	assert.equal(stateOf(movie), null)
 	const [back, sent] = await sentBy(() =>
 		restore(restored("movie-watch-1", { createdAt: before.created_at })),
 	)
-	assert.deepEqual(writes(sent), [
-		"INSERT user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	assert.deepEqual(writes(sent), ["INSERT user_watch_log", "UPDATE user_watch_state"])
 	assert.deepEqual([back.status, back.inserted], ["applied", ["movie-watch-1"]])
 	const { updated_at: _, ...row } = logOf(movie)[0]
 	const { updated_at: __, ...was } = before
 	assert.deepEqual(row, was)
 	assert.equal(stateOf(movie)?.state, "seen")
 	// Sent twice, it is there once and nothing is overwritten.
-	const twice = await restore(
-		restored("movie-watch-1", { watchedAt: null, precision: "unknown" }),
-	)
+	const twice = await restore(restored("movie-watch-1", { watchedAt: null, precision: "unknown" }))
 	assert.deepEqual([twice.status, twice.inserted], ["applied", []])
 	assert.equal(logOf(movie)[0].watched_at, Date.UTC(2024, 4, 1))
 })
@@ -2470,10 +2113,7 @@ test("Movie: Undo restores several watches at once, takes the place of the score
 		["mig-movie-603", "single", "day"],
 		["movie-watch-1", "single", "moment"],
 	])
-	assert.equal(
-		logOf(movie).find((r) => r.origin === "import")?.import_id,
-		"imp-1",
-	)
+	assert.equal(logOf(movie).find((r) => r.origin === "import")?.import_id, "imp-1")
 	assert.deepEqual(back.deleted, ["score-603"])
 	assert.equal(onWishlist(movie), true)
 })
@@ -2496,9 +2136,7 @@ test("Movie: Undo of the deleted watch that carried the score's id makes the sco
 })
 
 test("Movie: a row that could not have been in this movie's log is not restored", async () => {
-	db.seed("user_import", [
-		{ id: "imp-other", user_id: "member-B", source: "trakt" },
-	])
+	db.seed("user_import", [{ id: "imp-other", user_id: "member-B", source: "trakt" }])
 	const refusedRows: [string, RestoredWatch[]][] = [
 		["no row", []],
 		["a show's group watch", [restored("g-0193f6a3-64122")]],
@@ -2509,14 +2147,8 @@ test("Movie: a row that could not have been in this movie's log is not restored"
 			"an origin only the server gives",
 			[restored("movie-watch-1", { origin: "score" as "single" })],
 		],
-		[
-			"a group origin",
-			[restored("movie-watch-1", { origin: "seen" as "single" })],
-		],
-		[
-			"an import without its id",
-			[restored("movie-watch-1", { origin: "import" })],
-		],
+		["a group origin", [restored("movie-watch-1", { origin: "seen" as "single" })]],
+		["an import without its id", [restored("movie-watch-1", { origin: "import" })]],
 		[
 			"an import of another member",
 			[
@@ -2530,40 +2162,17 @@ test("Movie: a row that could not have been in this movie's log is not restored"
 			"an import id on a watch marked by hand",
 			[restored("movie-watch-1", { importId: "imp-other" })],
 		],
-		[
-			"a day with a time",
-			[restored("movie-watch-1", { watchedAt: Date.UTC(2024, 4, 1, 12) })],
-		],
-		[
-			"a date marked unknown",
-			[restored("movie-watch-1", { precision: "unknown" })],
-		],
+		["a day with a time", [restored("movie-watch-1", { watchedAt: Date.UTC(2024, 4, 1, 12) })]],
+		["a date marked unknown", [restored("movie-watch-1", { precision: "unknown" })]],
 		[
 			"a moment without a time",
 			[restored("movie-watch-1", { precision: "moment", watchedAt: null })],
 		],
-		[
-			"a watch from the future",
-			[restored("movie-watch-1", { watchedAt: midnight(3) })],
-		],
-		[
-			"recorded in the future",
-			[restored("movie-watch-1", { createdAt: Date.now() + 3 * DAY })],
-		],
-		[
-			"a precision that is none",
-			[restored("movie-watch-1", { precision: "week" as "day" })],
-		],
-		[
-			"too many",
-			Array.from({ length: 201 }, (_, i) =>
-				restored(`movie-watch-${1000 + i}`),
-			),
-		],
-		[
-			"the same id twice",
-			[restored("movie-watch-1"), restored("movie-watch-1")],
-		],
+		["a watch from the future", [restored("movie-watch-1", { watchedAt: midnight(3) })]],
+		["recorded in the future", [restored("movie-watch-1", { createdAt: Date.now() + 3 * DAY })]],
+		["a precision that is none", [restored("movie-watch-1", { precision: "week" as "day" })]],
+		["too many", Array.from({ length: 201 }, (_, i) => restored(`movie-watch-${1000 + i}`))],
+		["the same id twice", [restored("movie-watch-1"), restored("movie-watch-1")]],
 	]
 	for (const [why, rows] of refusedRows) {
 		const result = await restore(...rows)
@@ -2572,8 +2181,7 @@ test("Movie: a row that could not have been in this movie's log is not restored"
 	assert.deepEqual([logOf(movie), stateOf(movie)], [[], null])
 	// A show has no watch to restore this way, and one member's rows never land in another's log.
 	assert.equal(
-		(await act({ type: "restoreWatches", rows: [restored("movie-watch-1")] }))
-			.status,
+		(await act({ type: "restoreWatches", rows: [restored("movie-watch-1")] })).status,
 		"refused",
 	)
 	await restore(restored("movie-watch-1"))
@@ -2585,12 +2193,7 @@ test("settleMovie is the rule for the paths that write a score themselves: it se
 	score(9)
 	const settled = await settleMovie(user, MOVIE)
 	assert.deepEqual(
-		[
-			settled.seen,
-			settled.byScoreAlone,
-			settled.inserted,
-			settled.state?.state,
-		],
+		[settled.seen, settled.byScoreAlone, settled.inserted, settled.state?.state],
 		[true, true, ["score-603"], "seen"],
 	)
 	assert.deepEqual(await settleMovie(user, MOVIE), { ...settled, inserted: [] })
@@ -2606,10 +2209,7 @@ test("settleMovie is the rule for the paths that write a score themselves: it se
 	// A retired movie id is the movie it was merged into.
 	score(null)
 	db.seed("user_score", [
-		titleRow(
-			{ mediaType: "movie", tmdbId: 658039 },
-			{ score: 5, review: null },
-		),
+		titleRow({ mediaType: "movie", tmdbId: 658039 }, { score: 5, review: null }),
 	])
 	await settleMovie(user, 5338654)
 	assert.deepEqual(
@@ -2626,43 +2226,23 @@ test("a Seen press on a 327-episode show is one insert statement, and its undo o
 	db.seed(
 		"episode",
 		Array.from({ length: 327 }, (_, index) =>
-			episode(
-				LONG,
-				50_000 + index,
-				1 + Math.floor(index / 23),
-				1 + (index % 23),
-				LONG_AGO,
-			),
+			episode(LONG, 50_000 + index, 1 + Math.floor(index / 23), 1 + (index % 23), LONG_AGO),
 		),
 	)
 	const long: TrackedTitle = { mediaType: "show", tmdbId: LONG }
-	const [press, sent] = await sentBy(() =>
-		act({ type: "pressSeen" }, "press-long-1", long),
-	)
-	assert.deepEqual(writes(sent), [
-		"INSERT user_watch_log",
-		"INSERT user_watch_state",
-	])
+	const [press, sent] = await sentBy(() => act({ type: "pressSeen" }, "press-long-1", long))
+	assert.deepEqual(writes(sent), ["INSERT user_watch_log", "INSERT user_watch_state"])
 	// Seven to nine statements whatever the number of episodes; resetUserDataCache refreshes in two.
 	assert.equal(sent.length, 10)
-	const insert = db.statements.find((s) =>
-		s.sql.startsWith("INSERT INTO user_watch_log"),
-	)
+	const insert = db.statements.find((s) => s.sql.startsWith("INSERT INTO user_watch_log"))
 	assert.equal(insert?.params.length, 327 * 15)
-	assert.ok(
-		insert?.sql.endsWith('ON CONFLICT ("user_id", "watch_id") DO NOTHING'),
-	)
+	assert.ok(insert?.sql.endsWith('ON CONFLICT ("user_id", "watch_id") DO NOTHING'))
 	assert.deepEqual(
 		[press.inserted.length, logOf(long).length, stateOf(long)?.state],
 		[327, 327, "seen"],
 	)
-	const [undo, undoSent] = await sentBy(() =>
-		act({ type: "undoSeen" }, undefined, long),
-	)
-	assert.deepEqual(writes(undoSent), [
-		"DELETE user_watch_log",
-		"UPDATE user_watch_state",
-	])
+	const [undo, undoSent] = await sentBy(() => act({ type: "undoSeen" }, undefined, long))
+	assert.deepEqual(writes(undoSent), ["DELETE user_watch_log", "UPDATE user_watch_state"])
 	assert.deepEqual([undo.deleted.length, logOf(long).length], [327, 0])
 	// 1,200 episodes are three statements of 500, 500 and 200 rows.
 	db.seed(
@@ -2692,11 +2272,7 @@ test("a Seen press on a 327-episode show is one insert statement, and its undo o
 
 test("the same action with the same id again writes nothing twice", async () => {
 	wantAndNotInterested()
-	const again = async (
-		event: TrackingAction,
-		id: string | undefined,
-		title = show,
-	) => {
+	const again = async (event: TrackingAction, id: string | undefined, title = show) => {
 		const first = await act(event, id, title)
 		assert.equal(first.status, "applied", event.type)
 		const before = stored()
@@ -2711,11 +2287,7 @@ test("the same action with the same id again writes nothing twice", async () => 
 	await again({ type: "unwatch", season: 1, number: 3 }, undefined)
 	await again({ type: "pressSeen" }, "press-0001")
 	await again({ type: "watch" }, "movie-watch-1", movie)
-	await again(
-		{ type: "deleteWatch", watchId: "movie-watch-1" },
-		undefined,
-		movie,
-	)
+	await again({ type: "deleteWatch", watchId: "movie-watch-1" }, undefined, movie)
 	score(8)
 	await again({ type: "rate", score: 8 }, undefined, movie)
 	await again({ type: "dismissRatePrompt" }, undefined, short)
@@ -2861,13 +2433,7 @@ const SCENARIOS: Scenario[] = [
 
 for (const scenario of SCENARIOS)
 	test(`stopped before any of its statements, then sent again: ${scenario.name} ends as if it had run once`, async () => {
-		const run = () =>
-			applyTrackingEvent(
-				user,
-				scenario.title ?? show,
-				scenario.event,
-				scenario.id,
-			)
+		const run = () => applyTrackingEvent(user, scenario.title ?? show, scenario.event, scenario.id)
 		await scenario.setup?.()
 		const from = db.arrived
 		assert.equal((await run()).status, "applied")
@@ -2887,9 +2453,7 @@ for (const scenario of SCENARIOS)
 				throw new Error("the server stopped")
 			}
 			// The last statements are refreshes whose failure the writer survives; every other stop is an error.
-			await run().catch((error) =>
-				assert.match(String(error), /the server stopped/),
-			)
+			await run().catch((error) => assert.match(String(error), /the server stopped/))
 			assert.equal(stopped, true, `stop ${stop}`)
 			const half = JSON.stringify(stored().states)
 			await run()
@@ -2917,14 +2481,8 @@ test("what a stopped action leaves behind, as the data model's table says", asyn
 	assert.deepEqual([ticks(), stateOf()], [["1.1"], null])
 	// The same action with the same ids: step 4 inserts nothing, step 5 writes the row.
 	const [retry, sent] = await sentBy(() => tick(1, 1, "tick-s1e1"))
-	assert.deepEqual(
-		[retry.inserted, stateOf()?.state, logOf().length],
-		[[], "watching", 1],
-	)
-	assert.deepEqual(
-		writes(sent),
-		["INSERT user_watch_log", "INSERT user_watch_state"].slice(1),
-	)
+	assert.deepEqual([retry.inserted, stateOf()?.state, logOf().length], [[], "watching", 1])
+	assert.deepEqual(writes(sent), ["INSERT user_watch_log", "INSERT user_watch_state"].slice(1))
 	// After step 4, a Seen press: the group's rows, the state before the press, no standing press.
 	stopAt("UPDATE user_watch_state")
 	await assert.rejects(act({ type: "pressSeen" }, "press-0001"))
@@ -2945,18 +2503,12 @@ test("what a stopped action leaves behind, as the data model's table says", asyn
 		[["1.1"], "seen", "press-0001"],
 	)
 	await act({ type: "undoSeen" })
-	assert.deepEqual(
-		[stateOf()?.state, stateOf()?.seen_press_group],
-		["watching", null],
-	)
+	assert.deepEqual([stateOf()?.state, stateOf()?.seen_press_group], ["watching", null])
 	// After step 5: the state is right, and Want to See is still set on a started show.
 	wantAndNotInterested(short)
 	stopAt("SELECT created_at, updated_at FROM user_wishlist")
 	await assert.rejects(tick(1, 1, "tick-short", short))
-	assert.deepEqual(
-		[stateOf(short)?.state, onWishlist(short)],
-		["watching", true],
-	)
+	assert.deepEqual([stateOf(short)?.state, onWishlist(short)], ["watching", true])
 	await tick(1, 1, "tick-short", short)
 	assert.deepEqual([onWishlist(short), notInterested(short)], [false, false])
 })
@@ -2969,15 +2521,10 @@ test("a deleted watch or group that is sent again after its rows went can't move
 			throw new Error("the server stopped")
 		}
 	}
-	await assert.rejects(
-		act({ type: "deleteWatch", watchId: "g-press-0001-202" }),
-	)
+	await assert.rejects(act({ type: "deleteWatch", watchId: "g-press-0001-202" }))
 	const retry = await act({ type: "deleteWatch", watchId: "g-press-0001-202" })
 	// Run once it would be Watching. Seen with one episode unwatched is a pair the machine allows, so it stays.
-	assert.deepEqual(
-		[retry.status, stateOf()?.state, logOf().length],
-		["applied", "seen", 4],
-	)
+	assert.deepEqual([retry.status, stateOf()?.state, logOf().length], ["applied", "seen", 4])
 })
 
 test("the log write that timed out is sent again and inserts once", async () => {
@@ -2990,10 +2537,7 @@ test("the log write that timed out is sent again and inserts once", async () => 
 		}
 	}
 	const result = await act({ type: "pressSeen" }, "press-0001")
-	assert.deepEqual(
-		[result.status, logOf().length, stateOf()?.state],
-		["applied", 5, "seen"],
-	)
+	assert.deepEqual([result.status, logOf().length, stateOf()?.state], ["applied", 5, "seen"])
 })
 
 // ---------------------------------------------------------------------------------------------------------
@@ -3016,37 +2560,24 @@ test("two ticks at once that together are the last aired episodes end Seen, wher
 	meanwhile("INSERT INTO user_watch_log", () => tick(2, 2, "other-device"))
 	const [first, sent] = await sentBy(() => tick(2, 1, "this-device"))
 	// The first round's update found the row changed and wrote nothing; the second round read both ticks.
-	assert.equal(
-		sent.filter((s) => s === "REFRESH TABLE user_watch_log").length,
-		3,
-	)
+	assert.equal(sent.filter((s) => s === "REFRESH TABLE user_watch_log").length, 3)
 	assert.equal(sent.filter((s) => s === "UPDATE user_watch_state").length, 3)
-	assert.deepEqual(
-		[first.status, first.row, stateOf()?.state],
-		["applied", "2", "seen"],
-	)
+	assert.deepEqual([first.status, first.row, stateOf()?.state], ["applied", "2", "seen"])
 	assert.deepEqual(ticks(), ["1.1", "1.2", "1.3", "2.1", "2.2"])
 	assert.equal(logOf().filter((r) => r.watch_id === "this-device").length, 1)
 })
 
 test("two first ticks at once: the second insert of the state row writes nothing and the action starts again", async () => {
-	meanwhile("INSERT INTO user_watch_log", () =>
-		tick(1, 2, "other-device", short),
-	)
+	meanwhile("INSERT INTO user_watch_log", () => tick(1, 2, "other-device", short))
 	const first = await tick(1, 1, "this-device", short)
-	assert.deepEqual(
-		[first.row, stateOf(short)?.state, ticks(short)],
-		["2", "seen", ["1.1", "1.2"]],
-	)
+	assert.deepEqual([first.row, stateOf(short)?.state, ticks(short)], ["2", "seen", ["1.1", "1.2"]])
 	assert.equal(db.table("user_watch_state").length, 1)
 })
 
 test("an action whose show was changed under it is judged again from the new state", async () => {
 	// On hold while the only episode is unticked on another device: the row is gone, and there is nothing to hold.
 	await tick(1, 1, "tick-s1e1")
-	meanwhile("UPDATE user_watch_state", () =>
-		act({ type: "unwatch", season: 1, number: 1 }),
-	)
+	meanwhile("UPDATE user_watch_state", () => act({ type: "unwatch", season: 1, number: 1 }))
 	const hold = await act({ type: "hold" })
 	assert.deepEqual([hold.status, stateOf(), logOf()], ["refused", null, []])
 	// A tick while the show is dropped on another device: the tick's row from the first round is taken out, the
@@ -3061,10 +2592,7 @@ test("an action whose show was changed under it is judged again from the new sta
 		"DELETE user_watch_log",
 		"INSERT user_watch_log",
 	])
-	assert.deepEqual(
-		[resumed.row, stateOf()?.state, ticks()],
-		["3", "watching", ["1.1", "1.2"]],
-	)
+	assert.deepEqual([resumed.row, stateOf()?.state, ticks()], ["3", "watching", ["1.1", "1.2"]])
 	// A Seen press while Watch again starts the next pass elsewhere: its rows land in the pass that is current.
 	fresh()
 	await act({ type: "pressSeen" }, "press-0001")
@@ -3072,18 +2600,10 @@ test("an action whose show was changed under it is judged again from the new sta
 	meanwhile("UPDATE user_watch_state", () => act({ type: "watchAgain" }))
 	const press = await act({ type: "pressSeen" }, "press-0002")
 	assert.deepEqual(
-		[
-			press.status,
-			stateOf()?.state,
-			stateOf()?.pass,
-			stateOf()?.seen_press_from,
-		],
+		[press.status, stateOf()?.state, stateOf()?.pass, stateOf()?.seen_press_from],
 		["applied", "seen", 2, "watching"],
 	)
-	assert.equal(
-		logOf().filter((r) => r.group_id === "press-0002" && r.pass === 2).length,
-		6,
-	)
+	assert.equal(logOf().filter((r) => r.group_id === "press-0002" && r.pass === 2).length, 6)
 	assert.equal(logOf().filter((r) => r.pass === 1).length, 5)
 })
 
@@ -3101,19 +2621,13 @@ test("an action that is overtaken every time gives up after three more rounds, a
 		await assert.rejects(tick(1, 2, "tick-s1e2"), TrackingConflictError)
 	})
 	assert.equal(overtaken, 4)
-	assert.equal(
-		sent.filter((s) => s === "REFRESH TABLE user_watch_log").length,
-		4,
-	)
+	assert.equal(sent.filter((s) => s === "REFRESH TABLE user_watch_log").length, 4)
 	assert.equal(resets(), 2, "the member data is reset, because the log changed")
 	// What is left is a state one step behind its log rows.
 	assert.deepEqual([ticks(), stateOf()?.state], [["1.1", "1.2"], "watching"])
 	db.before = undefined
 	const retry = await tick(1, 2, "tick-s1e2")
-	assert.deepEqual(
-		[retry.status, retry.inserted, ticks()],
-		["applied", [], ["1.1", "1.2"]],
-	)
+	assert.deepEqual([retry.status, retry.inserted, ticks()], ["applied", [], ["1.1", "1.2"]])
 })
 
 // ---------------------------------------------------------------------------------------------------------
@@ -3125,34 +2639,21 @@ test("the server accepts a tick of the episode that airs tomorrow by UTC, and co
 	assert.equal(stateOf()?.state, "seen")
 	// With tomorrow's episode ticked, everything aired for this step is watched: still Seen (row 4).
 	const tomorrow = await tick(2, 3)
-	assert.deepEqual(
-		[tomorrow.status, tomorrow.row, stateOf()?.state],
-		["applied", "4", "seen"],
-	)
+	assert.deepEqual([tomorrow.status, tomorrow.row, stateOf()?.state], ["applied", "4", "seen"])
 	assert.equal((await tick(2, 4)).refused, "It has not aired yet.")
 	assert.equal((await tick(2, 5)).refused, "It has not aired yet.")
-	assert.equal(
-		(await tick(1, 9)).refused,
-		"The show lists no such episode.",
-		"TMDB removed it",
-	)
+	assert.equal((await tick(1, 9)).refused, "The show lists no such episode.", "TMDB removed it")
 })
 
 test("a group action marks by the device's date, at most one day after the UTC date", async () => {
 	const utc = await act({ type: "pressSeen" }, "press-0001")
 	assert.equal(utc.inserted.length, 5)
 	await act({ type: "undoSeen" })
-	const ahead = await act(
-		{ type: "pressSeen", today: iso(midnight(1)) },
-		"press-0002",
-	)
+	const ahead = await act({ type: "pressSeen", today: iso(midnight(1)) }, "press-0002")
 	assert.equal(ahead.inserted.length, 6)
 	assert.ok(ahead.inserted.includes("g-press-0002-203"))
 	await act({ type: "undoSeen" })
-	const far = await act(
-		{ type: "pressSeen", today: iso(midnight(30)) },
-		"press-0003",
-	)
+	const far = await act({ type: "pressSeen", today: iso(midnight(30)) }, "press-0003")
 	assert.equal(far.inserted.length, 6)
 	await act({ type: "undoSeen" })
 	const season = await act(
@@ -3180,14 +2681,10 @@ test("without the Not interested table the writer still works", async () => {
 		if (statement.sql.includes("user_not_interested"))
 			throw new Error("RelationUnknown[Relation 'user_not_interested' unknown]")
 	}
-	for (const method of ["error"] as const)
-		test.mock.method(console, method, () => {})
+	for (const method of ["error"] as const) test.mock.method(console, method, () => {})
 	db.seed("user_wishlist", [titleRow(show)])
 	const result = await tick(1, 1)
-	assert.deepEqual(
-		[result.status, stateOf()?.state, onWishlist()],
-		["applied", "watching", false],
-	)
+	assert.deepEqual([result.status, stateOf()?.state, onWishlist()], ["applied", "watching", false])
 	assert.deepEqual(result.cleared, {
 		wantToSeeAddedAt: new Date(1_000).toISOString(),
 		notInterested: false,
@@ -3205,6 +2702,7 @@ test("the episode list is read once per show and then comes from the cache", asy
 		episode_number: 1,
 		name: "S0 E1",
 		air_date: LONG_AGO,
+		release_at: null,
 		runtime: 45,
 		still_path: null,
 		episode_type: "standard",
@@ -3227,10 +2725,7 @@ test("the show page's reads: the state row in real time, and every watch of the 
 	await act({ type: "markSeason", season: 2 }, "group-season-2")
 	await tick(1, 1, "tick-short", short)
 	const [page, sent] = await sentBy(() => getShowTracking(user, SHOW))
-	assert.deepEqual(sent.sort(), [
-		"SELECT user_watch_log",
-		"SELECT user_watch_state",
-	])
+	assert.deepEqual(sent.sort(), ["SELECT user_watch_log", "SELECT user_watch_state"])
 	assert.deepEqual(page.state, {
 		state: "watching",
 		state_changed_at: stateOf()?.state_changed_at,
@@ -3255,28 +2750,8 @@ test("the show page's reads: the state row in real time, and every watch of the 
 		[
 			["tick-special", "show", SHOW, 100, 0, 1, "single", null, 1],
 			["tick-s1e1", "show", SHOW, 101, 1, 1, "single", null, 1],
-			[
-				"g-group-season-2-201",
-				"show",
-				SHOW,
-				201,
-				2,
-				1,
-				"season",
-				"group-season-2",
-				1,
-			],
-			[
-				"g-group-season-2-202",
-				"show",
-				SHOW,
-				202,
-				2,
-				2,
-				"season",
-				"group-season-2",
-				1,
-			],
+			["g-group-season-2-201", "show", SHOW, 201, 2, 1, "season", "group-season-2", 1],
+			["g-group-season-2-202", "show", SHOW, 202, 2, 2, "season", "group-season-2", 1],
 		],
 	)
 	assert.equal(typeof page.log[0].watched_at, "number")
@@ -3290,10 +2765,7 @@ test("the show page's reads: the state row in real time, and every watch of the 
 })
 
 test("the movie page's read: the state row and the watch log", async () => {
-	await movieAct(
-		{ type: "watch", when: { precision: "day", day: "2019-03-12" } },
-		"movie-watch-1",
-	)
+	await movieAct({ type: "watch", when: { precision: "day", day: "2019-03-12" } }, "movie-watch-1")
 	const page = await getMovieTracking(user, MOVIE)
 	assert.equal(page.state?.state, "seen")
 	assert.deepEqual(
@@ -3307,18 +2779,7 @@ test("the movie page's read: the state row and the watch log", async () => {
 			r.pass,
 			r.season_number,
 		]),
-		[
-			[
-				"movie-watch-1",
-				"movie",
-				MOVIE,
-				Date.UTC(2019, 2, 12),
-				"day",
-				"single",
-				1,
-				null,
-			],
-		],
+		[["movie-watch-1", "movie", MOVIE, Date.UTC(2019, 2, 12), "day", "single", 1, null]],
 	)
 })
 
@@ -3331,10 +2792,7 @@ test("the grouped query and the states give the member data entry of every title
 	await tick(1, 1, "pass2-s1e1")
 	await tick(1, 3, "pass2-s1e3")
 	await tick(0, 1, "tick-special", short)
-	await movieAct(
-		{ type: "watch", when: { precision: "day", day: "2019-03-12" } },
-		"movie-watch-1",
-	)
+	await movieAct({ type: "watch", when: { precision: "day", day: "2019-03-12" } }, "movie-watch-1")
 	await movieAct({ type: "watch" }, "movie-watch-2")
 	const rated: TrackedTitle = { mediaType: "movie", tmdbId: 680 }
 	db.seed("user_score", [titleRow(rated, { score: 9, review: null })])
@@ -3348,10 +2806,7 @@ test("the grouped query and the states give the member data entry of every title
 	)
 
 	const [entries, sent] = await sentBy(() => getWatchState(user))
-	assert.deepEqual(sent.sort(), [
-		"SELECT user_watch_log",
-		"SELECT user_watch_state",
-	])
+	assert.deepEqual(sent.sort(), ["SELECT user_watch_log", "SELECT user_watch_state"])
 	const grouped = db.statements.find((s) => s.sql.includes("GROUP BY"))
 	assert.deepEqual(grouped?.params, [user])
 	assert.ok(
@@ -3359,8 +2814,7 @@ test("the grouped query and the states give the member data entry of every title
 			"FROM user_watch_log WHERE user_id = ? GROUP BY tmdb_id, media_type, pass",
 		),
 	)
-	const second = logOf().find((r) => r.watch_id === "pass2-s1e3")
-		?.watched_at as number
+	const second = logOf().find((r) => r.watch_id === "pass2-s1e3")?.watched_at as number
 	const scoreAt = logOf(rated)[0].created_at as number
 	assert.deepEqual(entries, {
 		[`show-${SHOW}`]: {
@@ -3378,8 +2832,7 @@ test("the grouped query and the states give the member data entry of every title
 		[`movie-${MOVIE}`]: {
 			state: "seen",
 			watchedAt: new Date(
-				logOf(movie).find((r) => r.watch_id === "movie-watch-2")
-					?.watched_at as number,
+				logOf(movie).find((r) => r.watch_id === "movie-watch-2")?.watched_at as number,
 			),
 			precision: "moment",
 			count: 2,
@@ -3387,8 +2840,7 @@ test("the grouped query and the states give the member data entry of every title
 			episodesWatched: 0,
 			furthest: null,
 			lastActivityAt: new Date(
-				logOf(movie).find((r) => r.watch_id === "movie-watch-2")
-					?.watched_at as number,
+				logOf(movie).find((r) => r.watch_id === "movie-watch-2")?.watched_at as number,
 			),
 			watchingSince: null,
 		},
@@ -3438,10 +2890,7 @@ test("the grouped query and the states give the member data entry of every title
 		watchingSince: null,
 	})
 	assert.deepEqual(
-		[
-			totals.get(`show-${SHOW}`)?.startedEver,
-			totals.get(`movie-${MOVIE}`)?.firstWatchedAt,
-		],
+		[totals.get(`show-${SHOW}`)?.startedEver, totals.get(`movie-${MOVIE}`)?.firstWatchedAt],
 		[true, Date.UTC(2019, 2, 12)],
 	)
 })
@@ -3566,9 +3015,7 @@ test("imported episode watches preserve On hold and undo preserves later user ac
 		importId: "later-action",
 		source: "trakt",
 		...show,
-		items: [
-			{ ...nativeWatch("first-episode", 1), tmdbId: SHOW, episodeTmdbId: 101 },
-		],
+		items: [{ ...nativeWatch("first-episode", 1), tmdbId: SHOW, episodeTmdbId: 101 }],
 		watchDates: "preserve",
 		now: Date.now() - 1000,
 	})
@@ -3580,11 +3027,7 @@ test("imported episode watches preserve On hold and undo preserves later user ac
 
 test("same-minute source plays stay distinct and an existing viewing consumes only one", async () => {
 	const imports = await import("./imports/tracking.server.ts")
-	await act(
-		{ type: "watch", when: { precision: "day", day: "2020-04-02" } },
-		newId(),
-		movie,
-	)
+	await act({ type: "watch", when: { precision: "day", day: "2020-04-02" } }, newId(), movie)
 	const items = ["play-one", "play-two"].map((key, index) => ({
 		...nativeWatch(key, 1),
 		mediaType: "movie" as const,
@@ -3638,13 +3081,9 @@ test("a concurrent duplicate import cannot take ownership of a interrupted impor
 		importId: "duplicate",
 	})
 	db.before = ({ sql }) => {
-		if (/INSERT INTO user_watch_state/.test(sql))
-			throw new Error("process stopped")
+		if (/INSERT INTO user_watch_state/.test(sql)) throw new Error("process stopped")
 	}
-	await assert.rejects(
-		imports.applyImportTrackingPlan(user, first),
-		/process stopped/,
-	)
+	await assert.rejects(imports.applyImportTrackingPlan(user, first), /process stopped/)
 	db.before = undefined
 	assert.equal((await imports.applyImportTrackingPlan(user, second)).added, 0)
 	await imports.applyImportTrackingPlan(user, first)
@@ -3691,8 +3130,7 @@ const entryOf = async (title: TrackedTitle = show) =>
 	(await getWatchState(user))[`show-${title.tmdbId}`]
 /** Everything stored so far happened long ago. */
 function longAgo() {
-	for (const row of db.table("user_watch_state"))
-		row.state_changed_at = LONG_AGO
+	for (const row of db.table("user_watch_state")) row.state_changed_at = LONG_AGO
 	for (const row of db.table("user_watch_log")) row.created_at = LONG_AGO
 }
 
@@ -3740,10 +3178,7 @@ test("resuming a show and watching it again each make it Watching since then", a
 	longAgo()
 	before = Date.now()
 	await act({ type: "watchAgain" })
-	assert.deepEqual(
-		[(await entryOf())?.state, (await entryOf())?.pass],
-		["watching", 2],
-	)
+	assert.deepEqual([(await entryOf())?.state, (await entryOf())?.pass], ["watching", 2])
 	assert.ok(((await entryOf())?.watchingSince?.getTime() ?? 0) >= before)
 })
 
@@ -3762,10 +3197,7 @@ test("an import that makes a show Watching is not the member's move, and resumin
 	const imported = await entryOf(short)
 	assert.equal(imported?.state, "watching")
 	// Neither the import's time nor its undated watch says the member was active.
-	assert.deepEqual(
-		[imported?.watchingSince, imported?.lastActivityAt],
-		[null, null],
-	)
+	assert.deepEqual([imported?.watchingSince, imported?.lastActivityAt], [null, null])
 	await act({ type: "hold" }, newId(), short)
 	const before = Date.now()
 	await act({ type: "resume" }, newId(), short)
@@ -3822,27 +3254,18 @@ for (const mutation of ["update", "delete"] as const)
 			}
 			setCrateClientForTest(db)
 			const result = await act(
-				mutation === "update"
-					? { type: "drop" }
-					: { type: "unwatch", season: 1, number: 1 },
+				mutation === "update" ? { type: "drop" } : { type: "unwatch", season: 1, number: 1 },
 			)
 			assert.equal(result.status, "applied")
 			assert.deepEqual(ticks(), mutation === "update" ? ["1.1"] : [])
-			assert.equal(
-				stateOf()?.state,
-				mutation === "update" ? "dropped" : undefined,
-			)
+			assert.equal(stateOf()?.state, mutation === "update" ? "dropped" : undefined)
 			assert.equal(calls, outcome === "applied" ? 1 : 2)
 		})
 	}
 
 for (const [mutation, first, second] of [
 	["update", { type: "drop" }, { type: "resume" }],
-	[
-		"delete",
-		{ type: "unwatch", season: 1, number: 1 },
-		{ type: "watch", season: 1, number: 1 },
-	],
+	["delete", { type: "unwatch", season: 1, number: 1 }, { type: "watch", season: 1, number: 1 }],
 ] as const) {
 	test(`a lost CAS ${mutation} response superseded by the next action fails rather than applying again over it`, async () => {
 		await tick(1, 1, "initial-watch")
@@ -3868,11 +3291,7 @@ for (const [mutation, first, second] of [
 	})
 }
 
-for (const afterInsert of [
-	"unchanged",
-	"unwatch",
-	"unwatch-and-rewatch",
-] as const) {
+for (const afterInsert of ["unchanged", "unwatch", "unwatch-and-rewatch"] as const) {
 	test(`first state INSERT response lost: ${afterInsert} never replays over the next action`, async () => {
 		const original = db.execute.bind(db)
 		let intercepted = false
@@ -3884,10 +3303,7 @@ for (const afterInsert of [
 					intercepted = true
 					await original(sql, params)
 					if (afterInsert !== "unchanged")
-						assert.equal(
-							(await act({ type: "unwatch", season: 1, number: 1 })).status,
-							"applied",
-						)
+						assert.equal((await act({ type: "unwatch", season: 1, number: 1 })).status, "applied")
 					if (afterInsert === "unwatch-and-rewatch")
 						assert.equal((await tick(1, 2, "later-watch")).status, "applied")
 					throw Object.assign(new Error("fixture first INSERT response lost"), {
@@ -3902,26 +3318,15 @@ for (const afterInsert of [
 		const tracking = await getShowTracking(user, SHOW)
 		assert.deepEqual(
 			ticks(),
-			afterInsert === "unwatch"
-				? []
-				: afterInsert === "unwatch-and-rewatch"
-					? ["1.2"]
-					: ["1.1"],
+			afterInsert === "unwatch" ? [] : afterInsert === "unwatch-and-rewatch" ? ["1.2"] : ["1.1"],
 		)
-		assert.equal(
-			tracking.state?.state,
-			afterInsert === "unwatch" ? undefined : "watching",
-		)
+		assert.equal(tracking.state?.state, afterInsert === "unwatch" ? undefined : "watching")
 		assert.equal(inserts, 1, "Confirmed first INSERT is never submitted again")
 	})
 }
 
 for (const code of ["ECONNRESET", "ETIMEDOUT"] as const) {
-	for (const disposition of [
-		"not-applied",
-		"pending",
-		"second-response-lost",
-	] as const) {
+	for (const disposition of ["not-applied", "pending", "second-response-lost"] as const) {
 		test(`first state INSERT ${code}, ${disposition}: bounded recovery creates one state without a member error`, async () => {
 			const original = db.execute.bind(db)
 			let sends = 0
@@ -3932,10 +3337,7 @@ for (const code of ["ECONNRESET", "ETIMEDOUT"] as const) {
 					sends++
 					if (sends === 1) {
 						if (disposition === "pending") pending = () => original(sql, params)
-						throw Object.assign(
-							new Error("fixture first INSERT response lost"),
-							{ code },
-						)
+						throw Object.assign(new Error("fixture first INSERT response lost"), { code })
 					}
 					if (pending) {
 						await pending()
@@ -3943,10 +3345,7 @@ for (const code of ["ECONNRESET", "ETIMEDOUT"] as const) {
 					}
 					const result = await original(sql, params)
 					if (disposition === "second-response-lost")
-						throw Object.assign(
-							new Error("fixture second INSERT response lost"),
-							{ code },
-						)
+						throw Object.assign(new Error("fixture second INSERT response lost"), { code })
 					return result
 				}
 				return original(sql, params)
@@ -3957,8 +3356,7 @@ for (const code of ["ECONNRESET", "ETIMEDOUT"] as const) {
 			assert.equal(db.table("user_watch_state").length, 1)
 			assert.equal((await getShowTracking(user, SHOW)).state?.state, "watching")
 			assert.deepEqual(ticks(), ["1.1"])
-			if (pending)
-				assert.equal(db.table("user_watch_state")[0]._seq_no, appliedVersion)
+			if (pending) assert.equal(db.table("user_watch_state")[0]._seq_no, appliedVersion)
 		})
 	}
 }
@@ -3982,10 +3380,7 @@ for (const duplicate of [false, true]) {
 				// Readback said absent; the original lands and is then unwatched before the resend arrives.
 				later = true
 				await pending?.()
-				assert.equal(
-					(await act({ type: "unwatch", season: 1, number: 1 })).status,
-					"applied",
-				)
+				assert.equal((await act({ type: "unwatch", season: 1, number: 1 })).status, "applied")
 				removedVersion = db.table("user_watch_state")[0]?._seq_no
 				const result = await original(sql, params)
 				if (duplicate) await pending?.()
@@ -4041,10 +3436,7 @@ test("an indeterminate first INSERT never reruns its event over a different crea
 		return original(sql, params)
 	}
 	setCrateClientForTest(db)
-	await assert.rejects(
-		tick(1, 1, "first-watch"),
-		/fixture first INSERT response lost/,
-	)
+	await assert.rejects(tick(1, 1, "first-watch"), /fixture first INSERT response lost/)
 	assert.equal((await getShowTracking(user, SHOW)).state?.state, "dropped")
 	assert.deepEqual(ticks(), ["1.1", "1.2"])
 })
@@ -4118,10 +3510,7 @@ test("a status-only import is not recent activity and undo restores an earlier W
 	})
 	await imports.applyImportTrackingPlan(user, start)
 	assert.deepEqual(
-		[
-			(await entryOf(short))?.watchingSince,
-			(await entryOf(short))?.lastActivityAt,
-		],
+		[(await entryOf(short))?.watchingSince, (await entryOf(short))?.lastActivityAt],
 		[null, null],
 	)
 	const drop = await imports.prepareImportTrackingPlan({
@@ -4187,11 +3576,7 @@ test("imported Dropped clears intentions without watches; a later member move su
 	const dropped = await getShowTracking(user, SHORT)
 	assert.equal(dropped.state?.state, "dropped")
 	assert.deepEqual(dropped.log, [])
-	const watched = await act(
-		{ type: "watch", season: 1, number: 1 },
-		newId(),
-		short,
-	)
+	const watched = await act({ type: "watch", season: 1, number: 1 }, newId(), short)
 	assert.deepEqual(watched.cleared, {
 		wantToSeeAddedAt: null,
 		notInterested: false,
@@ -4391,11 +3776,7 @@ for (const scenario of ["normal", "interrupted", "later intention"] as const)
 			])
 		await imports.undoImportTrackingPlan(user, plan)
 		await imports.undoImportTrackingPlan(user, plan)
-		const watched = await act(
-			{ type: "watch", season: 1, number: 1 },
-			newId(),
-			short,
-		)
+		const watched = await act({ type: "watch", season: 1, number: 1 }, newId(), short)
 		assert.deepEqual(watched.cleared, {
 			wantToSeeAddedAt: new Date(
 				LONG_AGO + (scenario === "later intention" ? 1000 : 0),
@@ -4436,10 +3817,8 @@ for (const event of [
 		const entry = await entryOf(short)
 		assert.equal(entry?.watchingSince, null)
 		assert.equal(entry?.lastActivityAt, null)
-		if (event.type === "dismissRatePrompt")
-			assert.ok(tracked.state?.rate_prompt_dismissed_at)
-		if (event.type === "answerSeenQuestion")
-			assert.equal(tracked.state?.seen_question, "answered")
+		if (event.type === "dismissRatePrompt") assert.ok(tracked.state?.rate_prompt_dismissed_at)
+		if (event.type === "answerSeenQuestion") assert.equal(tracked.state?.seen_question, "answered")
 		// A later watch-only import and its Undo retain the undated Watching choice.
 		const watches = await imports.prepareImportTrackingPlan({
 			userId: user,
@@ -4476,7 +3855,10 @@ for (const bulk of [false, true]) {
 				}
 				if (sends === 2) {
 					await pending?.()
-					await original("DELETE FROM user_watch_log WHERE user_id = ? AND watch_id = ?", [user, "movie-delayed"])
+					await original("DELETE FROM user_watch_log WHERE user_id = ? AND watch_id = ?", [
+						user,
+						"movie-delayed",
+					])
 					if (bulk) await settleMovies(user, [MOVIE])
 					else await settleMovie(user, MOVIE)
 				}
@@ -4513,11 +3895,16 @@ for (const removal of ["unwatch", "unmarkSeason"] as const) {
 				return original(sql, params)
 			}
 			setCrateClientForTest(db)
-			const result = await act(removal === "unwatch"
-				? { type: "unwatch", season: 1, number: 1 }
-				: { type: "unmarkSeason", season: 1 }).catch((error) => error)
+			const result = await act(
+				removal === "unwatch"
+					? { type: "unwatch", season: 1, number: 1 }
+					: { type: "unmarkSeason", season: 1 },
+			).catch((error) => error)
 			assert.deepEqual(ticks(), ["1.1"])
-			assert.deepEqual(logOf().map((row) => row.watch_id), [replacementId])
+			assert.deepEqual(
+				logOf().map((row) => row.watch_id),
+				[replacementId],
+			)
 			assert.ok(result instanceof TrackingConflictError)
 			assert.equal((await getShowTracking(user, SHOW)).state?.state, "watching")
 		})

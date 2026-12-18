@@ -19,11 +19,7 @@ import { FakeTrackingCrate } from "./tracking-fake-crate.ts"
 // The same stubs as show-tracking.test.ts: the keys of two route files, no auth, and no title snapshot.
 const { registerHooks } = nodeModule as unknown as {
 	registerHooks(hooks: {
-		load(
-			url: string,
-			context: unknown,
-			next: (url: string, context: unknown) => unknown,
-		): unknown
+		load(url: string, context: unknown, next: (url: string, context: unknown) => unknown): unknown
 	}): void
 }
 registerHooks({
@@ -67,18 +63,12 @@ process.env.TASTE_REDIS_URL = ""
 const { holdTasteRebuildsForTest } = await import("./taste/member.server.ts")
 holdTasteRebuildsForTest()
 const { setCrateClientForTest } = await import("../utils/crate.ts")
-const { setRedisClusterForTest, resetPendingResetsForTest } = await import(
-	"../utils/cache.ts"
-)
+const { setRedisClusterForTest, resetPendingResetsForTest } = await import("../utils/cache.ts")
 const { getMyShows, getGuestMyShows } = await import("./my-shows.server.ts")
 const { memberHome } = await import("./living-room/tv-home.server.ts")
 const { placedWords } = await import("../domain/my-shows.ts")
-const { getLibraryPage, forgetTitlesForTest } = await import(
-	"./my-library.server.ts"
-)
-const { getNewShows, recordMyShowsVisit } = await import(
-	"./new-episodes.server.ts"
-)
+const { getLibraryPage, forgetTitlesForTest } = await import("./my-library.server.ts")
+const { getNewShows, recordMyShowsVisit } = await import("./new-episodes.server.ts")
 
 class Redis extends CacheTestRedis {
 	async set(key: string, value: string) {
@@ -165,7 +155,12 @@ const title = (mediaType: string, id: number, at = daysAgo(3)): Row => ({
 	created_at: at,
 	updated_at: at,
 })
-const show = (id: number, name: string, aired: number | null, status = "Returning Series"): Row => ({
+const show = (
+	id: number,
+	name: string,
+	aired: number | null,
+	status = "Returning Series",
+): Row => ({
 	tmdb_id: id,
 	status,
 	aired_episode_count: aired,
@@ -191,7 +186,9 @@ const episode = (showId: number, season: number, number: number, airDate: number
 })
 const season = (showId: number, count: number, upcoming = 0) => [
 	...Array.from({ length: count }, (_, i) => episode(showId, 1, i + 1, daysAgo(100 - i))),
-	...Array.from({ length: upcoming }, (_, i) => episode(showId, 1, count + i + 1, NOW + (i + 3) * DAY)),
+	...Array.from({ length: upcoming }, (_, i) =>
+		episode(showId, 1, count + i + 1, NOW + (i + 3) * DAY),
+	),
 ]
 const selects = (table: string) =>
 	db.statements.filter((s) => s.sql.startsWith("SELECT") && s.sql.includes(`FROM ${table} `))
@@ -277,7 +274,11 @@ test("My shows answers in the page's groups: Continue, Pick up, Start, waiting, 
 	const page = await getMyShows(viewer, { now: NOW })
 	const names = (rows: { title: string }[]) => rows.map((row) => row.title)
 	// The next episode aired most recently on the returning show, followed by the two Watching shows.
-	assert.deepEqual(names(page.continue), ["Only Murders in the Building", "Slow Horses", "Severance"])
+	assert.deepEqual(names(page.continue), [
+		"Only Murders in the Building",
+		"Slow Horses",
+		"Severance",
+	])
 	// Not watched for 90 days.
 	assert.deepEqual(names(page.pickUp), ["Shōgun"])
 	assert.deepEqual(names(page.waiting), ["The White Lotus"])
@@ -314,10 +315,7 @@ test("a Continue row carries its Next episode from the cached episode list, and 
 	seedShows()
 	const page = await getMyShows(viewer, { now: NOW })
 	const [murders, slow, severance] = page.continue
-	assert.deepEqual(
-		[slow.kind, slow.watched, slow.aired, slow.left],
-		["next", 3, 6, 3],
-	)
+	assert.deepEqual([slow.kind, slow.watched, slow.aired, slow.left], ["next", 3, 6, 3])
 	assert.deepEqual(slow.next, {
 		id: 101104,
 		season: 1,
@@ -416,7 +414,7 @@ test("a Watching show with a newer next episode precedes a Seen show with new ep
 		page.continue.map((row) => row.title),
 		["Star Trek: Picard", "Only Murders in the Building", "Slow Horses", "Severance"],
 	)
-	const picard = page.continue.find(row => row.id === 109)!
+	const picard = page.continue.find((row) => row.id === 109)!
 	assert.deepEqual(
 		[picard.kind, picard.watched, picard.left, picard.next?.number],
 		["next", 18, 12, 19],
@@ -443,11 +441,24 @@ test("a show an import made Watching is one to pick up: the import's time is no 
 /** The first show of a member's My shows on the TV's home, from what its loader reads. */
 const firstToContinue = (shows: Awaited<ReturnType<typeof getMyShows>>) => {
 	const home = memberHome(
-		{ shows, movieCount: 0, movies: [], movieFits: true, movieByMatch: true, newOn: { movie: null, start: null } },
+		{
+			shows,
+			movieCount: 0,
+			movies: [],
+			movieFits: true,
+			movieByMatch: true,
+			newOn: { movie: null, start: null },
+		},
 		[],
 	)
 	const first = home.shows?.next[0]
-	return first && { title: first.title, backdrop_path: first.backdrop_path, episode: first.episode && { code: first.episode.code, name: first.episode.name } }
+	return (
+		first && {
+			title: first.title,
+			backdrop_path: first.backdrop_path,
+			episode: first.episode && { code: first.episode.code, name: first.episode.name },
+		}
+	)
 }
 
 test("home's My shows leads with the newest next episode", async () => {
@@ -458,7 +469,13 @@ test("home's My shows leads with the newest next episode", async () => {
 		backdrop_path: "/b109.jpg",
 		episode: { code: "S1 E19", name: "Episode 1.19" },
 	})
-	assert.equal(placedWords(shows.continue.find(row => row.id === 109)!, NOW), "Watching since today")
+	assert.equal(
+		placedWords(
+			shows.continue.find((row) => row.id === 109)!,
+			NOW,
+		),
+		"Watching since today",
+	)
 	// Three more in Continue, two to pick up.
 	assert.equal(shows.continue.length + shows.pickUp.length - 1, 5)
 })
@@ -481,7 +498,12 @@ test("without a show in Continue, home's My shows leads with the first show to p
 test("home resolves all Continue candidates before ordering, even when it displays one row", async () => {
 	seedShows()
 	const page = await getMyShows(viewer, { now: NOW, episodeLists: 1, upcoming: false })
-	assert.deepEqual(selects("episode").filter(s => s.sql.includes("WHERE show_id = ?")).map((s) => s.params[0]), [101, 108, 103])
+	assert.deepEqual(
+		selects("episode")
+			.filter((s) => s.sql.includes("WHERE show_id = ?"))
+			.map((s) => s.params[0]),
+		[101, 108, 103],
+	)
 	assert.equal(page.continue[0].next?.number, 7)
 	assert.equal(page.continue[1].next?.number, 4)
 	assert.equal(selects("user_watch_log").length, 2)
@@ -502,7 +524,9 @@ function seedWaiting() {
 		show(205, "Shrinking", 3),
 	])
 	db.seed("episode", [
-		...[201, 202, 203, 204, 205].flatMap((id) => [1, 2, 3].map((n) => episode(id, 1, n, at(-30 + n)))),
+		...[201, 202, 203, 204, 205].flatMap((id) =>
+			[1, 2, 3].map((n) => episode(id, 1, n, at(-30 + n))),
+		),
 		episode(201, 1, 4, at(5)),
 		episode(201, 1, 5, at(12)),
 		// A season dropped on one day, and a special before it, which is not a regular episode.
@@ -516,11 +540,15 @@ function seedWaiting() {
 	])
 	db.seed(
 		"user_watch_state",
-		[201, 202, 203, 205].map((id) => stateRow("show", id, "seen")).concat(stateRow("show", 204, "watching")),
+		[201, 202, 203, 205]
+			.map((id) => stateRow("show", id, "seen"))
+			.concat(stateRow("show", 204, "watching")),
 	)
 	db.seed(
 		"user_watch_log",
-		[201, 202, 203, 204, 205].flatMap((id, i) => [1, 2, 3].map((n) => watch(id, 1, n, daysAgo(10 + i)))),
+		[201, 202, 203, 204, 205].flatMap((id, i) =>
+			[1, 2, 3].map((n) => watch(id, 1, n, daysAgo(10 + i))),
+		),
 	)
 }
 
@@ -530,8 +558,14 @@ test("a waiting show says which episode airs next and when, and the group comes 
 	assert.deepEqual(
 		page.waiting.map((row) => [row.title, row.upcoming]),
 		[
-			["The Diplomat", { id: 202201, season: 2, number: 1, name: "Episode 2.1", airDate: "2026-10-09" }],
-			["Severance", { id: 201104, season: 1, number: 4, name: "Episode 1.4", airDate: "2026-10-13" }],
+			[
+				"The Diplomat",
+				{ id: 202201, season: 2, number: 1, name: "Episode 2.1", airDate: "2026-10-09" },
+			],
+			[
+				"Severance",
+				{ id: 201104, season: 1, number: 4, name: "Episode 1.4", airDate: "2026-10-13" },
+			],
 			["Fallout", { id: 204104, season: 1, number: 4, name: "Episode 1.4", airDate: "2026-10-28" }],
 			// Without a date, in the order they had: the show watched last first.
 			["Silo", null],
@@ -539,19 +573,51 @@ test("a waiting show says which episode airs next and when, and the group comes 
 	)
 })
 
+test("an episode dated today waits for its release time: not new yet, and its show says it comes today", async () => {
+	seedWaiting()
+	// Shrinking 1.4 is dated today; with a release time three hours on, it is not out at NOW.
+	db.table("episode").find((row) => row.show_id === 205 && row.episode_number === 4)!.release_at =
+		NOW + 3 * 3_600_000
+	db.refresh("episode")
+	const before = await getMyShows(viewer, { now: NOW })
+	const waiting = before.waiting.find((row) => row.title === "Shrinking")
+	assert.deepEqual(waiting?.upcoming, {
+		id: 205104,
+		season: 1,
+		number: 4,
+		name: "Episode 1.4",
+		airDate: "2026-10-08",
+	})
+	const after = await getMyShows(viewer, { now: NOW + 4 * 3_600_000 })
+	assert.equal(
+		after.waiting.find((row) => row.title === "Shrinking"),
+		undefined,
+	)
+})
+
 test("the next air dates of all waiting shows are one read, and no waiting show's episode list is read", async () => {
 	seedWaiting()
 	await getMyShows(viewer, { now: NOW })
-	const episodes = selects("episode").filter(s => s.sql.includes("air_date > ?"))
+	const episodes = selects("episode").filter((s) => s.sql.includes("air_date > ?"))
 	assert.equal(episodes.length, 1)
-	assert.match(episodes[0].sql, /WHERE show_id IN \(\?, \?, \?, \?\) AND season_number > 0 AND removed_at IS NULL AND air_date > \?/)
-	assert.deepEqual([...episodes[0].params].sort(), [201, 202, 203, 204, Date.parse("2026-10-08T00:00:00Z")].sort())
+	assert.match(
+		episodes[0].sql,
+		/WHERE show_id IN \(\?, \?, \?, \?\) AND season_number > 0 AND removed_at IS NULL AND air_date > \?/,
+	)
+	assert.deepEqual(
+		[...episodes[0].params].sort(),
+		[201, 202, 203, 204, Date.parse("2026-10-06T00:00:00Z")].sort(),
+	)
 })
 
 test("when the read of the next air dates fails, My shows still answers, without the days", async () => {
 	seedWaiting()
 	db.before = (statement) => {
-		if (statement.sql.includes("FROM episode WHERE show_id IN") && statement.sql.includes("air_date > ?")) throw new Error("Crate is busy")
+		if (
+			statement.sql.includes("FROM episode WHERE show_id IN") &&
+			statement.sql.includes("air_date > ?")
+		)
+			throw new Error("Crate is busy")
 	}
 	const errors = console.error
 	console.error = () => {}
@@ -567,8 +633,11 @@ test("when the read of the next air dates fails, My shows still answers, without
 test("home's doors do not ask when waiting shows return", async () => {
 	seedWaiting()
 	const page = await getMyShows(viewer, { now: NOW, episodeLists: 1, upcoming: false })
-	assert.equal(selects("episode").filter(s => s.sql.includes("air_date > ?")).length, 0)
-	assert.deepEqual(page.waiting.map((row) => row.upcoming), [null, null, null, null])
+	assert.equal(selects("episode").filter((s) => s.sql.includes("air_date > ?")).length, 0)
+	assert.deepEqual(
+		page.waiting.map((row) => row.upcoming),
+		[null, null, null, null],
+	)
 })
 
 test("a member who tracks nothing has an empty page, and the catalog is not read", async () => {
@@ -641,7 +710,13 @@ function seedNew() {
 }
 const visited = (at: number) =>
 	db.seed("user_setting", [
-		{ user_id: user, key: "my_shows_visited_at", value: new Date(at).toISOString(), created_at: at, updated_at: at },
+		{
+			user_id: user,
+			key: "my_shows_visited_at",
+			value: new Date(at).toISOString(),
+			created_at: at,
+			updated_at: at,
+		},
 	])
 
 test("the shows whose Next episode aired after the member last opened My shows are new", async () => {
@@ -650,8 +725,24 @@ test("the shows whose Next episode aired after the member last opened My shows a
 	assert.deepEqual(await getNewShows(user, { now: NOW }), {
 		since: { day: "2026-10-01", visited: true },
 		shows: [
-			{ id: 402, title: "Wednesday", season: 2, number: 1, airDate: "2026-10-07", episodes: 8, token: "show_release:402:1:200001" },
-			{ id: 401, title: "Slow Horses", season: 1, number: 4, airDate: "2026-10-06", episodes: 1, token: "show_release:401:1:100004" },
+			{
+				id: 402,
+				title: "Wednesday",
+				season: 2,
+				number: 1,
+				airDate: "2026-10-07",
+				episodes: 8,
+				token: "show_release:402:1:200001",
+			},
+			{
+				id: 401,
+				title: "Slow Horses",
+				season: 1,
+				number: 4,
+				airDate: "2026-10-06",
+				episodes: 1,
+				token: "show_release:401:1:100004",
+			},
 		],
 	})
 })
@@ -662,27 +753,39 @@ test("what is new is found with one read of the episodes aired since, and a list
 	await getNewShows(user, { now: NOW })
 	const [since, ...lists] = selects("episode")
 	// The Watching and Seen shows; the On hold show is not asked for.
-	assert.match(since.sql, /^SELECT show_id FROM episode WHERE show_id IN \(\?, \?, \?, \?, \?\) AND season_number > 0 AND removed_at IS NULL AND air_date > \? AND air_date <= \?/)
-	assert.deepEqual([...since.params].sort(), [401, 402, 403, 404, 406, day("2026-10-01"), day("2026-10-08")].sort())
+	assert.match(
+		since.sql,
+		/^SELECT show_id FROM episode WHERE show_id IN \(\?, \?, \?, \?, \?\) AND season_number > 0 AND removed_at IS NULL AND air_date > \? AND air_date <= \?/,
+	)
+	assert.deepEqual(
+		[...since.params].sort(),
+		[401, 402, 403, 404, 406, day("2026-10-01"), day("2026-10-08")].sort(),
+	)
 	assert.deepEqual(lists.map((s) => s.params[0]).sort(), [401, 402, 403, 404])
 	// The catalog is asked for the names of the new shows only, and the log for nothing but the member data.
-	assert.deepEqual(selects("show").map((s) => [...s.params].sort()), [[401, 402]])
+	assert.deepEqual(
+		selects("show").map((s) => [...s.params].sort()),
+		[[401, 402]],
+	)
 	assert.equal(selects("user_watch_log").length, 2)
 })
 
 test("opening My shows preserves episode announcements while recording the visit for streaming arrivals", async () => {
- seedNew()
- const before = await getNewShows(user, { now: NOW })
- await recordMyShowsVisit(user, NOW)
- assert.deepEqual(await getNewShows(user, { now: NOW }), before)
- assert.ok(db.table("user_setting").some(row => row.key === "my_shows_visited_at"))
+	seedNew()
+	const before = await getNewShows(user, { now: NOW })
+	await recordMyShowsVisit(user, NOW)
+	assert.deepEqual(await getNewShows(user, { now: NOW }), before)
+	assert.ok(db.table("user_setting").some((row) => row.key === "my_shows_visited_at"))
 })
 
 test("a member who never opened My shows is shown what aired in the last seven days", async () => {
 	seedNew()
 	const fresh = await getNewShows(user, { now: NOW })
 	assert.deepEqual(fresh.since, { day: "2026-10-01", visited: true })
-	assert.deepEqual(fresh.shows.map((s) => s.title), ["Wednesday", "Slow Horses"])
+	assert.deepEqual(
+		fresh.shows.map((s) => s.title),
+		["Wednesday", "Slow Horses"],
+	)
 })
 
 test("a member without a Watching or Seen show has nothing new, and nothing is read for them", async () => {
@@ -712,8 +815,17 @@ const score = (mediaType: string, id: number, value: number): Row => ({
 })
 
 function seedLibrary() {
-	db.seed("movie", [movie(10, "The Matrix"), movie(11, "Alien"), movie(12, "A Quiet Place"), movie(900, "Heat")])
-	db.seed("show", [show(20, "Dark", 26, "Ended"), show(21, "Severance", 19), show(30, "Chernobyl", 5, "Ended")])
+	db.seed("movie", [
+		movie(10, "The Matrix"),
+		movie(11, "Alien"),
+		movie(12, "A Quiet Place"),
+		movie(900, "Heat"),
+	])
+	db.seed("show", [
+		show(20, "Dark", 26, "Ended"),
+		show(21, "Severance", 19),
+		show(30, "Chernobyl", 5, "Ended"),
+	])
 	db.seed("user_watch_state", [
 		stateRow("movie", 10, "seen"),
 		stateRow("movie", 11, "seen"),
@@ -737,7 +849,14 @@ const seen = { status: "seen" as const, sort: null, kind: "all" as const, q: "" 
 test("the library answers every status's count and one step of the chosen list", async () => {
 	seedLibrary()
 	const page = await getLibraryPage(user, seen)
-	assert.deepEqual(page.counts, { want: 1, seen: 5, watching: 1, on_hold: 0, dropped: 0, unrated: 2 })
+	assert.deepEqual(page.counts, {
+		want: 1,
+		seen: 5,
+		watching: 1,
+		on_hold: 0,
+		dropped: 0,
+		unrated: 2,
+	})
 	assert.equal(page.sort, "last")
 	assert.deepEqual(
 		page.items.map((item) => item.title),
@@ -770,10 +889,7 @@ test("a Seen item carries the last watch, the number of watches and the member's
 	// An imported watch without a date stays without one.
 	assert.equal(page.items[3].watchedAt, null)
 	// A rated show without a state: no watch, the score.
-	assert.deepEqual(
-		[page.items[4].state, page.items[4].watches, page.items[4].score],
-		[null, 0, 8],
-	)
+	assert.deepEqual([page.items[4].state, page.items[4].watches, page.items[4].score], [null, 0, 8])
 })
 
 test("a show in progress carries its progress against the aired count", async () => {
@@ -790,8 +906,20 @@ test("Not rated, My score, the kind filter and the search narrow and order the l
 	const names = async (choice: Record<string, unknown>) =>
 		(await getLibraryPage(user, { ...seen, ...choice } as never)).items.map((item) => item.title)
 	assert.deepEqual(await names({ status: "unrated" }), ["Alien", "Dark"])
-	assert.deepEqual(await names({ sort: "score" }), ["The Matrix", "Chernobyl", "A Quiet Place", "Alien", "Dark"])
-	assert.deepEqual(await names({ sort: "title" }), ["Alien", "Chernobyl", "Dark", "The Matrix", "A Quiet Place"])
+	assert.deepEqual(await names({ sort: "score" }), [
+		"The Matrix",
+		"Chernobyl",
+		"A Quiet Place",
+		"Alien",
+		"Dark",
+	])
+	assert.deepEqual(await names({ sort: "title" }), [
+		"Alien",
+		"Chernobyl",
+		"Dark",
+		"The Matrix",
+		"A Quiet Place",
+	])
 	assert.deepEqual(await names({ kind: "show" }), ["Dark", "Chernobyl"])
 	assert.deepEqual(await names({ q: "qui" }), ["A Quiet Place"])
 	assert.deepEqual(await names({ status: "want" }), ["Heat"])
@@ -805,19 +933,40 @@ test("the library reads no watch log beyond the member data, and titles only for
 	assert.equal(selects("user_watch_log").length, 1)
 	// Two steps, each one read of `movie` and one of `show` for its cards.
 	assert.equal(selects("movie").length, 2)
-	assert.ok(selects("movie").every((s) => /^SELECT tmdb_id, title, poster_path, release_year, goodwatch_overall_score_normalized_percent FROM movie/.test(s.sql)))
+	assert.ok(
+		selects("movie").every((s) =>
+			/^SELECT tmdb_id, title, poster_path, release_year, goodwatch_overall_score_normalized_percent FROM movie/.test(
+				s.sql,
+			),
+		),
+	)
 	await getLibraryPage(user, { ...seen, sort: "title" })
-	assert.equal(selects("movie").filter((s) => s.sql.startsWith("SELECT tmdb_id, title FROM")).length, 1)
+	assert.equal(
+		selects("movie").filter((s) => s.sql.startsWith("SELECT tmdb_id, title FROM")).length,
+		1,
+	)
 	// The titles are kept: a search right after reads only its cards.
 	await getLibraryPage(user, { ...seen, q: "matrix" })
-	assert.equal(selects("movie").filter((s) => s.sql.startsWith("SELECT tmdb_id, title FROM")).length, 1)
+	assert.equal(
+		selects("movie").filter((s) => s.sql.startsWith("SELECT tmdb_id, title FROM")).length,
+		1,
+	)
 })
 
 test("1,500 Seen titles are answered in steps of 60, each reading only its own cards", async () => {
 	const ids = Array.from({ length: 1500 }, (_, i) => i + 1)
-	db.seed("movie", ids.map((id) => movie(id, `Movie ${String(id).padStart(4, "0")}`)))
-	db.seed("user_watch_state", ids.map((id) => stateRow("movie", id, "seen")))
-	db.seed("user_watch_log", ids.map((id) => movieWatch(id, daysAgo(id))))
+	db.seed(
+		"movie",
+		ids.map((id) => movie(id, `Movie ${String(id).padStart(4, "0")}`)),
+	)
+	db.seed(
+		"user_watch_state",
+		ids.map((id) => stateRow("movie", id, "seen")),
+	)
+	db.seed(
+		"user_watch_log",
+		ids.map((id) => movieWatch(id, daysAgo(id))),
+	)
 	const first = await getLibraryPage(user, seen)
 	assert.equal(first.counts.seen, 1500)
 	assert.equal(first.counts.unrated, 1500)
@@ -878,7 +1027,10 @@ test("My movies plans only the Wishlist's movies; Watch next keeps the shows", (
 	assert.equal(all.head[0].key, S + 9)
 	const movies = planWatchNext(wishCtx(), taste as never, { sort: "top", kind: "movie" }, OUTSIDE)
 	assert.equal(movies.total, 4)
-	assert.deepEqual(movies.head.map((e) => e.key - M), [1, 2, 3, 4])
+	assert.deepEqual(
+		movies.head.map((e) => e.key - M),
+		[1, 2, 3, 4],
+	)
 	assert.equal(movies.time, null)
 })
 
@@ -891,7 +1043,10 @@ test("a movie that runs over the time goes to Not tonight's fit, the least over 
 		RUNTIMES,
 	)
 	// 95 minutes fits, and so does the movie without a known runtime. 121 runs 1 over, 155 runs 35 over.
-	assert.deepEqual(plan.head.map((e) => e.key - M), [2, 4])
+	assert.deepEqual(
+		plan.head.map((e) => e.key - M),
+		[2, 4],
+	)
 	assert.equal(plan.fitting, 2)
 	assert.deepEqual(tiersOf(plan), { notTonightsFit: [3, 1] })
 	assert.deepEqual(
@@ -916,11 +1071,20 @@ test("when every movie runs over, the hero is the one that runs over the least, 
 	)
 	assert.equal(plan.fitting, 0)
 	assert.equal(plan.heroNote, "nothingInTime")
-	assert.deepEqual(plan.head.map((e) => e.key - M), [2, 3, 1, 4])
+	assert.deepEqual(
+		plan.head.map((e) => e.key - M),
+		[2, 3, 1, 4],
+	)
 })
 
 test("Watch next ignores a time: the choice belongs to My movies", () => {
-	const plan = planWatchNext(wishCtx(), taste as never, { sort: "top", time: 90 }, OUTSIDE, RUNTIMES)
+	const plan = planWatchNext(
+		wishCtx(),
+		taste as never,
+		{ sort: "top", time: 90 },
+		OUTSIDE,
+		RUNTIMES,
+	)
 	assert.equal(plan.total, 5)
 	assert.equal(plan.fitting, 5)
 	assert.deepEqual(Object.keys(tiersOf(plan)), ["upNext"])
@@ -956,17 +1120,12 @@ function fakeGroups() {
 				return close[key] ?? []
 			},
 			numberOf: (ref: string) =>
-				({ "movie-11": 1, "movie-22": 2, "movie-33": 3, "1": 1, "2": 2 })[
-					ref
-				] ?? null,
+				({ "movie-11": 1, "movie-22": 2, "movie-33": 3, "1": 1, "2": 2 })[ref] ?? null,
 			lovedPicture: () => null,
 		},
 	}
 }
-const plan680 = (
-	options: Record<string, unknown>,
-	groups = fakeGroups().groups,
-) =>
+const plan680 = (options: Record<string, unknown>, groups = fakeGroups().groups) =>
 	planWatchNext(
 		wishCtx(),
 		taste as never,
@@ -976,8 +1135,7 @@ const plan680 = (
 		undefined,
 		groups,
 	)
-const named = (keys: number[]) =>
-	keys.map((key) => (key > S ? `S${key - S}` : `M${key - M}`))
+const named = (keys: number[]) => keys.map((key) => (key > S ? `S${key - S}` : `M${key - M}`))
 const tiers680 = (plan: { tiers: { key: string; keys: number[] }[] }) =>
 	Object.fromEntries(plan.tiers.map((tier) => [tier.key, named(tier.keys)]))
 
@@ -1071,10 +1229,7 @@ test("a link names a taste group by its key; older links by size order; unknown 
 	// Two names for one group count once.
 	assert.deepEqual(plan680({ taste: ["movie-11", "1"] }).picks.taste, [1])
 	// Without groups (a guest), a taste pick is dropped.
-	assert.deepEqual(
-		plan680({ taste: ["movie-11"] }, null as never).picks.taste,
-		[],
-	)
+	assert.deepEqual(plan680({ taste: ["movie-11"] }, null as never).picks.taste, [])
 })
 
 test("the edges aren't asked for without a taste group picked", () => {
@@ -1088,83 +1243,100 @@ test("the edges aren't asked for without a taste group picked", () => {
 })
 
 test("a returning Seen show uses the episode calendar even when the catalog count is stale", async () => {
- seedNew()
- db.table("show").find(row => row.tmdb_id === 402)!.aired_episode_count = 3
- const page = await getMyShows(viewer, { now: NOW })
- const returning = page.continue.find(row => row.id === 402)
- assert.ok(returning, "returning show must be in Continue, not Waiting")
- assert.equal(returning.left, 8)
- assert.equal(returning.next?.season, 2)
- assert.equal(page.continue[0].id, 402)
- assert.ok(!page.waiting.some(row => row.id === 402))
+	seedNew()
+	db.table("show").find((row) => row.tmdb_id === 402)!.aired_episode_count = 3
+	const page = await getMyShows(viewer, { now: NOW })
+	const returning = page.continue.find((row) => row.id === 402)
+	assert.ok(returning, "returning show must be in Continue, not Waiting")
+	assert.equal(returning.left, 8)
+	assert.equal(returning.next?.season, 2)
+	assert.equal(page.continue[0].id, 402)
+	assert.ok(!page.waiting.some((row) => row.id === 402))
 })
 
 test("pending announcements survive page visits and the initial seven-day window", async () => {
- seedNew()
- const first = await getNewShows(user, { now: NOW })
- await recordMyShowsVisit(user, NOW + 10 * DAY)
- const later = await getNewShows(user, { now: NOW + 10 * DAY })
- assert.deepEqual(later.shows, first.shows)
+	seedNew()
+	const first = await getNewShows(user, { now: NOW })
+	await recordMyShowsVisit(user, NOW + 10 * DAY)
+	const later = await getNewShows(user, { now: NOW + 10 * DAY })
+	assert.deepEqual(later.shows, first.shows)
 })
 
 test("dismissal covers one release batch, keeps Continue, and a later release can announce again", async () => {
- seedNew()
- const { acknowledgeRelease } = await import("./show-announcements.server.ts")
- const first = (await getNewShows(user, { now: NOW })).shows.find(show => show.id === 402)!
- assert.equal(await acknowledgeRelease("another-member", first.token), false)
- assert.equal(await acknowledgeRelease(user, "invalid"), false)
- assert.equal(await acknowledgeRelease(user, first.token), true)
- assert.ok(!(await getNewShows(user, { now: NOW })).shows.some(show => show.id === 402))
- assert.ok((await getMyShows(viewer, { now: NOW })).continue.some(show => show.id === 402))
- const { resetUserDataCache } = await import("./userData.server.ts")
- db.seed("user_watch_log", Array.from({length: 8}, (_, i) => watch(402, 2, i + 1, NOW)))
- await resetUserDataCache({ user_id: user })
- db.seed("episode", [episode(402, 3, 1, NOW + 2 * DAY)])
- setRedisClusterForTest(new Redis())
- const later = (await getNewShows(user, { now: NOW + 3 * DAY })).shows.find(show => show.id === 402)!
- assert.ok(later)
- assert.notEqual(later.token, first.token)
- // A stale tab dismissing the old batch does not acknowledge the later one.
- await acknowledgeRelease(user, first.token)
- assert.ok((await getNewShows(user, { now: NOW + 3 * DAY })).shows.some(show => show.token === later.token))
+	seedNew()
+	const { acknowledgeRelease } = await import("./show-announcements.server.ts")
+	const first = (await getNewShows(user, { now: NOW })).shows.find((show) => show.id === 402)!
+	assert.equal(await acknowledgeRelease("another-member", first.token), false)
+	assert.equal(await acknowledgeRelease(user, "invalid"), false)
+	assert.equal(await acknowledgeRelease(user, first.token), true)
+	assert.ok(!(await getNewShows(user, { now: NOW })).shows.some((show) => show.id === 402))
+	assert.ok((await getMyShows(viewer, { now: NOW })).continue.some((show) => show.id === 402))
+	const { resetUserDataCache } = await import("./userData.server.ts")
+	db.seed(
+		"user_watch_log",
+		Array.from({ length: 8 }, (_, i) => watch(402, 2, i + 1, NOW)),
+	)
+	await resetUserDataCache({ user_id: user })
+	db.seed("episode", [episode(402, 3, 1, NOW + 2 * DAY)])
+	setRedisClusterForTest(new Redis())
+	const later = (await getNewShows(user, { now: NOW + 3 * DAY })).shows.find(
+		(show) => show.id === 402,
+	)!
+	assert.ok(later)
+	assert.notEqual(later.token, first.token)
+	// A stale tab dismissing the old batch does not acknowledge the later one.
+	await acknowledgeRelease(user, first.token)
+	assert.ok(
+		(await getNewShows(user, { now: NOW + 3 * DAY })).shows.some(
+			(show) => show.token === later.token,
+		),
+	)
 })
 
 test("watching any first episode of the announced batch acknowledges its entire season", async () => {
- seedNew()
- await getNewShows(user, { now: NOW })
- db.seed("user_watch_log", [watch(402, 2, 3, NOW)])
- const fresh = await getNewShows(user, { now: NOW })
- assert.ok(!fresh.shows.some(show => show.id === 402))
- assert.ok((await getMyShows(viewer, { now: NOW })).continue.some(show => show.id === 402))
+	seedNew()
+	await getNewShows(user, { now: NOW })
+	db.seed("user_watch_log", [watch(402, 2, 3, NOW)])
+	const fresh = await getNewShows(user, { now: NOW })
+	assert.ok(!fresh.shows.some((show) => show.id === 402))
+	assert.ok((await getMyShows(viewer, { now: NOW })).continue.some((show) => show.id === 402))
 })
 
 test("undated and future episodes do not promote a caught-up show, even with an inflated show count", async () => {
- seedWaiting()
- db.table("show").find(row => row.tmdb_id === 203)!.aired_episode_count = 4
- const page = await getMyShows(viewer, { now: NOW })
- assert.ok(page.waiting.some(row => row.id === 203))
- assert.ok(!page.continue.some(row => row.id === 203))
- assert.ok(!(await getNewShows(user, { now: NOW })).shows.some(show => show.id === 203))
+	seedWaiting()
+	db.table("show").find((row) => row.tmdb_id === 203)!.aired_episode_count = 4
+	const page = await getMyShows(viewer, { now: NOW })
+	assert.ok(page.waiting.some((row) => row.id === 203))
+	assert.ok(!page.continue.some((row) => row.id === 203))
+	assert.ok(!(await getNewShows(user, { now: NOW })).shows.some((show) => show.id === 203))
 })
-
 
 test("Watching with only future or undated episodes waits instead of offering something to watch", async () => {
- db.seed("show", [show(407, "Future show", 2)])
- db.seed("episode", [episode(407, 1, 1, NOW + DAY), episode(407, 1, 2, null)])
- db.seed("user_watch_state", [stateRow("show", 407, "watching", NOW)])
- const page = await getMyShows(viewer, {now: NOW})
- assert.deepEqual(page.continue, [])
- assert.deepEqual(page.pickUp, [])
- assert.equal(page.waiting[0]?.id, 407)
- assert.equal(page.waiting[0]?.aired, 0)
+	db.seed("show", [show(407, "Future show", 2)])
+	db.seed("episode", [episode(407, 1, 1, NOW + DAY), episode(407, 1, 2, null)])
+	db.seed("user_watch_state", [stateRow("show", 407, "watching", NOW)])
+	const page = await getMyShows(viewer, { now: NOW })
+	assert.deepEqual(page.continue, [])
+	assert.deepEqual(page.pickUp, [])
+	assert.equal(page.waiting[0]?.id, 407)
+	assert.equal(page.waiting[0]?.aired, 0)
 })
 
-
 test("a fresh weekly episode leads a returning season, while a show behind on older episodes stays below both", async () => {
- seedNew()
- db.table("episode").find(row => row.show_id === 401 && row.season_number === 1 && row.episode_number === 4)!.air_date = day("2026-10-08")
- db.refresh("episode")
- const page = await getMyShows(viewer, {now: NOW})
- assert.deepEqual(page.continue.map(row => row.id), [401, 402, 403])
- assert.deepEqual(page.continue.map(row => row.next?.airDate), ["2026-10-08", "2026-10-07", "2026-07-08"])
+	seedNew()
+	db
+		.table("episode")
+		.find(
+			(row) => row.show_id === 401 && row.season_number === 1 && row.episode_number === 4,
+		)!.air_date = day("2026-10-08")
+	db.refresh("episode")
+	const page = await getMyShows(viewer, { now: NOW })
+	assert.deepEqual(
+		page.continue.map((row) => row.id),
+		[401, 402, 403],
+	)
+	assert.deepEqual(
+		page.continue.map((row) => row.next?.airDate),
+		["2026-10-08", "2026-10-07", "2026-07-08"],
+	)
 })

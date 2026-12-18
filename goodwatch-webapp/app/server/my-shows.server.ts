@@ -16,13 +16,9 @@ import {
 	planMyShows,
 	orderContinue,
 } from "~/domain/my-shows"
-import {
-	type UpcomingEpisode,
-	firstUpcoming,
-	soonestFirst,
-} from "~/domain/new-episodes"
+import { type UpcomingEpisode, firstUpcoming, soonestFirst } from "~/domain/new-episodes"
 import { getEpisodePresentation } from "~/server/episode-presentation.server"
-import { utcDay } from "~/domain/tracking/machine"
+import { released as isReleased, utcDay } from "~/domain/tracking/machine"
 import { servicesFor } from "~/server/availability-index.server"
 import type { Taste } from "~/server/taste/index.server"
 import { getServiceList } from "~/server/title-cards.server"
@@ -112,9 +108,7 @@ interface CatalogRow {
 const BATCH = 500
 
 /** Q5. The catalog's side of some shows, by key. Public data. */
-export async function readShows(
-	ids: number[],
-): Promise<Map<number, CatalogRow>> {
+export async function readShows(ids: number[]): Promise<Map<number, CatalogRow>> {
 	const rows = new Map<number, CatalogRow>()
 	for (let i = 0; i < ids.length; i += BATCH) {
 		const batch = ids.slice(i, i + BATCH)
@@ -127,17 +121,12 @@ export async function readShows(
 		for (const row of found) rows.set(Number(row.tmdb_id), row)
 	}
 	const presentations = await Promise.all(
-		[...rows.keys()].map(
-			async (id) => [id, await getEpisodePresentation(id)] as const,
-		),
+		[...rows.keys()].map(async (id) => [id, await getEpisodePresentation(id)] as const),
 	)
 	for (const [id, presentation] of presentations)
 		if (presentation) {
 			const row = rows.get(id)
-			if (row)
-				row.number_of_seasons = presentation.seasons.filter(
-					(s) => s.number > 0,
-				).length
+			if (row) row.number_of_seasons = presentation.seasons.filter((s) => s.number > 0).length
 		}
 	return rows
 }
@@ -147,10 +136,7 @@ export async function readWatchedEpisodes(
 	userId: string,
 	ids: number[],
 ): Promise<Map<number, { season: number; number: number; pass: number }[]>> {
-	const found = new Map<
-		number,
-		{ season: number; number: number; pass: number }[]
-	>()
+	const found = new Map<number, { season: number; number: number; pass: number }[]>()
 	if (!ids.length) return found
 	const rows = await query<{
 		tmdb_id: number
@@ -182,24 +168,18 @@ export async function readWatchedEpisodes(
  * Q8. When some shows return: of each, the dated episode that airs first after `today`. Public data. The days are
  * an addition to the page: when the read fails, the shows still wait, without a day.
  */
-async function readUpcoming(
-	ids: number[],
-	today: string,
-): Promise<Map<number, UpcomingEpisode>> {
+async function readUpcoming(ids: number[], now: number): Promise<Map<number, UpcomingEpisode>> {
 	try {
-		return await readUpcomingEpisodes(ids, today)
+		return await readUpcomingEpisodes(ids, now)
 	} catch (error) {
-		console.error(
-			"My shows: reading when the waiting shows return failed:",
-			error,
-		)
+		console.error("My shows: reading when the waiting shows return failed:", error)
 		return new Map()
 	}
 }
 
 async function readUpcomingEpisodes(
 	ids: number[],
-	today: string,
+	now: number,
 ): Promise<Map<number, UpcomingEpisode>> {
 	const listed = new Map<number, UpcomingEpisode[]>()
 	if (!ids.length) return new Map()
@@ -210,19 +190,24 @@ async function readUpcomingEpisodes(
 		episode_number: number
 		name: string | null
 		air_date: number
+		release_at?: number | null
 	}>(upcomingEpisodesQuery(ids.length), [
 		...ids,
-		Date.parse(`${today}T00:00:00Z`),
+		Date.parse(`${utcDay(now)}T00:00:00Z`) - 2 * 86_400_000,
 	])
 	for (const row of rows) {
-		const list = listed.get(Number(row.show_id)) ?? []
-		list.push({
+		const episode = {
 			...(row.tmdb_id ? { id: row.tmdb_id } : {}),
 			season: row.season_number,
 			number: row.episode_number,
 			name: row.name,
 			airDate: utcDay(row.air_date),
-		})
+			releaseAt: row.release_at ?? null,
+		}
+		if (isReleased(episode, now)) continue
+		const { releaseAt: _, ...shown } = episode
+		const list = listed.get(Number(row.show_id)) ?? []
+		list.push(shown)
 		listed.set(Number(row.show_id), list)
 	}
 	const first = new Map<number, UpcomingEpisode>()
@@ -258,53 +243,48 @@ const showIds = (entries: Record<string, unknown>) =>
 const listed = (
 	rows: readonly Pick<
 		EpisodeListRow,
-		| "tmdb_id"
-		| "season_number"
-		| "episode_number"
-		| "name"
-		| "air_date"
-		| "runtime"
+		"tmdb_id" | "season_number" | "episode_number" | "name" | "air_date" | "release_at" | "runtime"
 	>[],
 	presentation: Awaited<ReturnType<typeof getEpisodePresentation>>,
 ) =>
 	rows.map((row) => ({
 		...(() => {
 			const e = presentation?.episodes.find((e) => e.id === row.tmdb_id)
-			return e
-				? { displaySeason: e.displaySeason, displayNumber: e.displayNumber }
-				: {}
+			return e ? { displaySeason: e.displaySeason, displayNumber: e.displayNumber } : {}
 		})(),
 		id: row.tmdb_id,
 		season: row.season_number,
 		number: row.episode_number,
 		name: row.name,
 		airDate: row.air_date === null ? null : utcDay(row.air_date),
+		releaseAt: row.release_at ?? null,
 		runtime: row.runtime,
 	}))
 
+/** An episode as the page gets it: the release time only decides what is out, on the server. */
+const withoutRelease = <E extends { releaseAt?: number | null }>(
+	episode: E | null,
+): Omit<E, "releaseAt"> | null => {
+	if (!episode) return null
+	const { releaseAt: _, ...shown } = episode
+	return shown
+}
+
 /** The page's plan and what it was made from, without any episode list: enough for the counts. */
-async function plan(
-	viewer: Pick<MyShowsViewer, "taste">,
-	userData: UserData,
-	now: number,
-) {
+async function plan(viewer: Pick<MyShowsViewer, "taste">, userData: UserData, now: number) {
 	const tracked = showIds(userData.watchState)
-	const wanted = showIds(userData.wishlist).filter(
-		(id) => !(`show-${id}` in userData.watchState),
-	)
+	const wanted = showIds(userData.wishlist).filter((id) => !(`show-${id}` in userData.watchState))
 	const catalog = await readShows([...new Set([...tracked, ...wanted])])
 	// Grouping and the signal use the same UTC episode calendar, not the stale show count.
 	const counts = tracked.length
 		? await query<{ show_id: number; aired: number }>(
-				`SELECT show_id, count(*) FILTER (WHERE air_date <= ?) AS aired FROM episode
+				`SELECT show_id, count(*) FILTER (WHERE air_date <= ? AND (release_at IS NULL OR release_at <= ?)) AS aired FROM episode
 				 WHERE show_id IN (${tracked.map(() => "?").join(", ")})
 				 AND season_number > 0 AND removed_at IS NULL GROUP BY show_id`,
-				[Date.parse(`${utcDay(now)}T00:00:00Z`), ...tracked],
+				[Date.parse(`${utcDay(now)}T00:00:00Z`), now, ...tracked],
 			)
 		: []
-	const aired = new Map(
-		counts.map((row) => [Number(row.show_id), Number(row.aired)]),
-	)
+	const aired = new Map(counts.map((row) => [Number(row.show_id), Number(row.aired)]))
 	for (const id of tracked) {
 		const row = catalog.get(id)
 		if (row) row.aired_episode_count = aired.get(id) ?? null
@@ -358,8 +338,9 @@ export async function readNextEpisodes(
 	userId: string,
 	userData: UserData,
 	shows: readonly { id: number; furthest: [number, number] | null }[],
-	today: string,
+	now: number,
 ): Promise<Map<number, NextOfShow>> {
+	const today = utcDay(now)
 	const lists = new Map(
 		await Promise.all(
 			shows.map(async (show) => {
@@ -371,6 +352,7 @@ export async function readNextEpisodes(
 							episode_number: e.number,
 							name: e.name,
 							air_date: e.airDate ?? null,
+							release_at: e.releaseAt ?? null,
 							runtime: e.runtime ?? null,
 						}))
 					: await getEpisodeList(show.id)
@@ -383,12 +365,11 @@ export async function readNextEpisodes(
 	for (const show of shows) {
 		const list = lists.get(show.id) ?? []
 		const released = list.filter(
-			(e): e is typeof e & { airDate: string } =>
-				e.season > 0 && e.airDate !== null && e.airDate <= today,
+			(e): e is typeof e & { airDate: string } => e.season > 0 && isReleased(e, now),
 		)
 		const aired = released.length
-		const after = nextEpisodeAfter(list, show.furthest, today)
-		found.set(show.id, { next: after, aired, released })
+		const after = nextEpisodeAfter(list, show.furthest, today, now)
+		found.set(show.id, { next: withoutRelease(after), aired, released })
 		const watched = userData.watchState[`show-${show.id}`]?.episodesWatched ?? 0
 		if (!after && list.length && watched < aired) gaps.push(show.id)
 	}
@@ -401,10 +382,10 @@ export async function readNextEpisodes(
 					.filter((watch) => watch.pass === pass)
 					.map((watch) => episodeKey(watch.season, watch.number)),
 			)
-			const inGap = nextEpisodeInGap(lists.get(id) ?? [], keys, today)
+			const inGap = nextEpisodeInGap(lists.get(id) ?? [], keys, today, now)
 			if (inGap)
 				found.set(id, {
-					next: inGap,
+					next: withoutRelease(inGap),
 					aired: found.get(id)?.aired ?? 0,
 					released: found.get(id)?.released ?? [],
 				})
@@ -459,7 +440,6 @@ async function showsOf(
 ): Promise<MyShows> {
 	const now = options.now ?? Date.now()
 	const { shows, catalog, matchOf } = await plan(viewer, userData, now)
-	const today = utcDay(now)
 
 	// Resolve every Continue candidate before ordering it. Truncating this read first
 	// could hide the freshest episode below the cut-off. Pick up keeps its display budget.
@@ -469,13 +449,13 @@ async function showsOf(
 	]
 	const [next, upcoming] = await Promise.all([
 		viewer.userId
-			? readNextEpisodes(viewer.userId, userData, named, today)
+			? readNextEpisodes(viewer.userId, userData, named, now)
 			: new Map<number, NextOfShow>(),
 		options.upcoming === false
 			? new Map<number, UpcomingEpisode>()
 			: readUpcoming(
 					shows.waiting.map((row) => row.id),
-					today,
+					now,
 				),
 	])
 
@@ -486,9 +466,7 @@ async function showsOf(
 		? servicesFor(viewer.country, startKeys)
 		: startKeys.map(() => null)
 	const own = new Set(viewer.services)
-	const names = new Map(
-		(await getServiceList(viewer.services)).map((s) => [s.id, s.name]),
-	)
+	const names = new Map((await getServiceList(viewer.services)).map((s) => [s.id, s.name]))
 	const serviceOf = (ids: number[] | null) => {
 		const id = ids?.find((service) => own.has(service) && names.has(service))
 		return id === undefined ? null : (names.get(id) ?? null)
@@ -528,15 +506,52 @@ async function showsOf(
 	}
 	if (!viewer.language) return page
 	const localized = await localizeTitlePayload(page, viewer.language, "show")
-	const items = [...localized.continue, ...localized.pickUp, ...localized.waiting, ...localized.onHold, ...localized.dropped]
-	const nextGroups = await overlayEpisodeTextGroups("episode", items.map(show => ({ showId: show.id, rows: [show.next, show.upcoming].filter((episode): episode is NextEpisode => episode !== null) })), viewer.language)
-	const byShow = new Map(nextGroups.map(group => [group.showId, new Map(group.rows.filter(episode => episode.id).map(episode => [episode.id, episode]))]))
-	const textFor = <T extends { id?: number; name: string | null }>(row: T | null, showId: number) => {
+	const items = [
+		...localized.continue,
+		...localized.pickUp,
+		...localized.waiting,
+		...localized.onHold,
+		...localized.dropped,
+	]
+	const nextGroups = await overlayEpisodeTextGroups(
+		"episode",
+		items.map((show) => ({
+			showId: show.id,
+			rows: [show.next, show.upcoming].filter(
+				(episode): episode is NextEpisode => episode !== null,
+			),
+		})),
+		viewer.language,
+	)
+	const byShow = new Map(
+		nextGroups.map((group) => [
+			group.showId,
+			new Map(group.rows.filter((episode) => episode.id).map((episode) => [episode.id, episode])),
+		]),
+	)
+	const textFor = <T extends { id?: number; name: string | null }>(
+		row: T | null,
+		showId: number,
+	) => {
 		const text = row?.id ? byShow.get(showId)?.get(row.id) : null
-		return row && text ? { ...row, name: text.name ?? row.name, textPresentation: text.textPresentation } : row
+		return row && text
+			? { ...row, name: text.name ?? row.name, textPresentation: text.textPresentation }
+			: row
 	}
-	const copy = (rows: MyShowsRow[]) => rows.map(show => ({ ...show, next: textFor(show.next, show.id), upcoming: textFor(show.upcoming, show.id) }))
-	return { ...localized, continue: copy(localized.continue), pickUp: copy(localized.pickUp), waiting: copy(localized.waiting), onHold: copy(localized.onHold), dropped: copy(localized.dropped) }
+	const copy = (rows: MyShowsRow[]) =>
+		rows.map((show) => ({
+			...show,
+			next: textFor(show.next, show.id),
+			upcoming: textFor(show.upcoming, show.id),
+		}))
+	return {
+		...localized,
+		continue: copy(localized.continue),
+		pickUp: copy(localized.pickUp),
+		waiting: copy(localized.waiting),
+		onHold: copy(localized.onHold),
+		dropped: copy(localized.dropped),
+	}
 }
 
 export type { MyShowsPlan }

@@ -17,13 +17,7 @@
 // States
 // ---------------------------------------------------------------------------------------------------------
 
-export const STATES = [
-	"not_started",
-	"watching",
-	"on_hold",
-	"dropped",
-	"seen",
-] as const
+export const STATES = ["not_started", "watching", "on_hold", "dropped", "seen"] as const
 export type State = (typeof STATES)[number]
 
 /** Existing decisions an import must keep, including Seen produced by its own watches. */
@@ -116,9 +110,7 @@ export function importShowStatus(
 	if (PROTECTED_STATES.includes(world.record.state))
 		return { world, refused: "Your GoodWatch show status is kept." }
 	const progress = facts(world.show, world.record)
-	const startedSeasons = new Set(
-		airedRegular(world.show).map((episode) => episode.season),
-	)
+	const startedSeasons = new Set(airedRegular(world.show).map((episode) => episode.season))
 	const seasonAiring = world.show.episodes.some(
 		(episode) => !episode.aired && startedSeasons.has(episode.season),
 	)
@@ -134,12 +126,10 @@ export function importShowStatus(
 		if (completionScope !== "show")
 			return {
 				world,
-				refused:
-					"Completed does not establish completion of the whole TMDB show.",
+				refused: "Completed does not establish completion of the whole TMDB show.",
 			}
 		const completed = step(world, { type: "pressSeen" }, identity)
-		if (completed.refused)
-			return { world: completed.world, refused: completed.refused }
+		if (completed.refused) return { world: completed.world, refused: completed.refused }
 		const existing = new Set(world.record.watches.map((w) => w.id))
 		return {
 			world: {
@@ -299,10 +289,7 @@ export type TableEvent =
 	| "import_dropped"
 	| "import_completed"
 
-type TableMemberEvent = Extract<
-	TrackingEvent,
-	{ type: Exclude<TableEvent, "catalog"> }
->
+type TableMemberEvent = Extract<TrackingEvent, { type: Exclude<TableEvent, "catalog"> }>
 
 export const EVENT_LABEL: Record<TableEvent, string> = {
 	watch: "watch an episode",
@@ -330,14 +317,10 @@ export const EVENT_LABEL: Record<TableEvent, string> = {
 // ---------------------------------------------------------------------------------------------------------
 
 export const isSpecial = (episode: { season: number }) => episode.season === 0
-export const displaySeason = (episode: {
-	season: number
-	displaySeason?: number
-}) => episode.displaySeason ?? episode.season
-export const displayNumber = (episode: {
-	number: number
-	displayNumber?: number
-}) => episode.displayNumber ?? episode.number
+export const displaySeason = (episode: { season: number; displaySeason?: number }) =>
+	episode.displaySeason ?? episode.season
+export const displayNumber = (episode: { number: number; displayNumber?: number }) =>
+	episode.displayNumber ?? episode.number
 export const episodeLabel = (episode: {
 	season: number
 	number: number
@@ -349,10 +332,8 @@ export const episodeLabel = (episode: {
 		: displaySeason(episode) < 0
 			? `TMDB S${episode.season} E${episode.number}`
 			: `S${displaySeason(episode)} E${displayNumber(episode)}`
-const inOrder = (
-	a: { season: number; number: number },
-	b: { season: number; number: number },
-) => a.season - b.season || a.number - b.number
+const inOrder = (a: { season: number; number: number }, b: { season: number; number: number }) =>
+	a.season - b.season || a.number - b.number
 
 /** A: the aired regular episodes, in order. */
 export const airedRegular = (show: Show) =>
@@ -367,18 +348,12 @@ export function countedEpisode(show: Show, watch: Watch): Episode | null {
 		const byId = show.episodes.find((e) => e.id === watch.episodeId)
 		if (byId) return byId
 	}
-	const same = show.episodes.filter(
-		(e) => e.season === watch.season && e.number === watch.number,
-	)
+	const same = show.episodes.filter((e) => e.season === watch.season && e.number === watch.number)
 	return same.length === 1 ? same[0] : null
 }
 
 /** The ids of the listed episodes watched in one pass. */
-export function watchedIds(
-	show: Show,
-	record: TrackingRecord,
-	pass = record.pass,
-): Set<number> {
+export function watchedIds(show: Show, record: TrackingRecord, pass = record.pass): Set<number> {
 	const ids = new Set<number>()
 	for (const watch of record.watches) {
 		if (watch.pass !== pass) continue
@@ -503,12 +478,7 @@ export interface Row {
 }
 
 const ANY = STATES
-const BEFORE_SEEN: readonly State[] = [
-	"not_started",
-	"watching",
-	"on_hold",
-	"dropped",
-]
+const BEFORE_SEEN: readonly State[] = ["not_started", "watching", "on_hold", "dropped"]
 
 export const TABLE: readonly Row[] = [
 	{
@@ -841,8 +811,7 @@ export const findEpisode = (show: Show, season: number, number: number) =>
 	show.episodes.find((e) => e.season === season && e.number === number) ?? null
 
 /** The watch id of one episode of a group action. */
-export const groupWatchId = (group: string, episodeId: number) =>
-	`g-${group}-${episodeId}`
+export const groupWatchId = (group: string, episodeId: number) => `g-${group}-${episodeId}`
 
 const answered = (record: TrackingRecord) =>
 	record.seenQuestion === "open" ? "answered" : record.seenQuestion
@@ -851,8 +820,7 @@ const answered = (record: TrackingRecord) =>
  * Want to See on a Seen show is "Want to rewatch" (row 31): a watch or a press that finds the show Seen leaves it
  * on the Wishlist. From any other state they take it off. `step` takes it off when the show leaves Seen.
  */
-const rewatch = (record: TrackingRecord) =>
-	record.state === "seen" && record.wantToSee
+const rewatch = (record: TrackingRecord) => record.state === "seen" && record.wantToSee
 
 function effect(
 	show: Show,
@@ -875,8 +843,7 @@ function effect(
 				pass: record.pass,
 			}
 			// A special is only its own mark.
-			if (isSpecial(episode))
-				return { ...record, watches: [...record.watches, watch] }
+			if (isSpecial(episode)) return { ...record, watches: [...record.watches, watch] }
 			return {
 				...record,
 				watches: [...record.watches, watch],
@@ -891,11 +858,7 @@ function effect(
 			return {
 				...record,
 				watches: record.watches.filter(
-					(w) =>
-						!(
-							w.pass === record.pass &&
-							countedEpisode(show, w)?.id === episode.id
-						),
+					(w) => !(w.pass === record.pass && countedEpisode(show, w)?.id === episode.id),
 				),
 			}
 		}
@@ -924,9 +887,7 @@ function effect(
 		case "undoSeen":
 			return {
 				...record,
-				watches: record.watches.filter(
-					(w) => w.group !== record.seenPress?.group,
-				),
+				watches: record.watches.filter((w) => w.group !== record.seenPress?.group),
 				seenPress: null,
 			}
 		case "restoreSeen": {
@@ -1005,8 +966,7 @@ function effect(
 export const PRESS_NOT_RESTORABLE =
 	"The show has changed since, so the Seen press can't be put back."
 
-export const SEASON_NOT_RESTORABLE =
-	"The show has changed since, so the season can't be put back."
+export const SEASON_NOT_RESTORABLE = "The show has changed since, so the season can't be put back."
 
 /** One of these watches' episodes has a watch in the record's current pass. */
 const watchedInPass = (
@@ -1015,9 +975,7 @@ const watchedInPass = (
 ) => {
 	const mine = record.watches.filter((w) => w.pass === record.pass)
 	return watches.some((x) =>
-		mine.some(
-			(w) => w.id === x.id || (w.season === x.season && w.number === x.number),
-		),
+		mine.some((w) => w.id === x.id || (w.season === x.season && w.number === x.number)),
 	)
 }
 
@@ -1040,15 +998,13 @@ function whyNot(
 			const episode = findEpisode(show, event.season, event.number)
 			if (!episode) return "The show lists no such episode."
 			if (!episode.aired) return "It has not aired yet."
-			if (watchedIds(show, record).has(episode.id))
-				return "Already watched in this pass."
+			if (watchedIds(show, record).has(episode.id)) return "Already watched in this pass."
 			return null
 		}
 		case "unwatch": {
 			const episode = findEpisode(show, event.season, event.number)
 			if (!episode) return "The show lists no such episode."
-			if (!resend && !watchedIds(show, record).has(episode.id))
-				return "Not watched in this pass."
+			if (!resend && !watchedIds(show, record).has(episode.id)) return "Not watched in this pass."
 			return null
 		}
 		case "pressSeen":
@@ -1059,9 +1015,7 @@ function whyNot(
 				? "Pressing Seen again takes the press back."
 				: "It is Seen because every aired episode is ticked. Untick one to change that."
 		case "undoSeen":
-			return state === "seen" && record.seenPress
-				? null
-				: "There is no Seen press to take back."
+			return state === "seen" && record.seenPress ? null : "There is no Seen press to take back."
 		case "restoreSeen": {
 			if (!event.group) return "A Seen press has a group."
 			if (record.seenPress)
@@ -1071,14 +1025,10 @@ function whyNot(
 			// Only onto what taking the press back left: the state rows 13 to 17 lead to, the same pass, and none
 			// of its episodes watched since.
 			const left =
-				event.from === "seen" ||
-				event.from === "on_hold" ||
-				event.from === "dropped"
+				event.from === "seen" || event.from === "on_hold" || event.from === "dropped"
 					? state === event.from
 					: state === "watching" || state === "not_started"
-			return left &&
-				event.pass === record.pass &&
-				!watchedInPass(record, event.watches)
+			return left && event.pass === record.pass && !watchedInPass(record, event.watches)
 				? null
 				: PRESS_NOT_RESTORABLE
 		}
@@ -1093,10 +1043,7 @@ function whyNot(
 					: (event.from === "watching" || event.from === "seen") &&
 						(state === "watching" || state === "not_started")
 			const press = !event.press || event.from === "seen"
-			return left &&
-				press &&
-				event.pass === record.pass &&
-				!watchedInPass(record, event.watches)
+			return left && press && event.pass === record.pass && !watchedInPass(record, event.watches)
 				? null
 				: SEASON_NOT_RESTORABLE
 		}
@@ -1105,8 +1052,7 @@ function whyNot(
 			// Seen with episodes aired since: the member is in the middle of it again.
 			if (state === "seen" && hasNewEpisodes(show, record)) return null
 			return {
-				not_started:
-					"Nothing is watched yet, so there is nothing to put on hold.",
+				not_started: "Nothing is watched yet, so there is nothing to put on hold.",
 				on_hold: "It is on hold already.",
 				dropped: "It is dropped. Resume it first.",
 				seen: "On hold is for a show you are in the middle of.",
@@ -1131,14 +1077,12 @@ function whyNot(
 			return "You have started it, so it lives under Watching and not in the Wishlist."
 		case "notInterested":
 			if (state === "not_started") return null
-			if (state === "dropped")
-				return "Dropped hides it from recommendations already."
+			if (state === "dropped") return "Dropped hides it from recommendations already."
 			return state === "seen"
 				? "You have seen it."
 				: "Once an episode is watched, Drop takes its place."
 		case "watchAgain":
-			if (state !== "seen")
-				return "Only a show you have seen can be watched again."
+			if (state !== "seen") return "Only a show you have seen can be watched again."
 			return facts(show, record).watchRemains
 				? null
 				: "No episode of it is watched, so there is nothing to watch again."
@@ -1184,17 +1128,11 @@ export interface StepOptions {
 	origin?: "score"
 }
 
-function findRow(
-	from: State,
-	event: TableEvent,
-	input: GuardInput,
-): Row | null {
+function findRow(from: State, event: TableEvent, input: GuardInput): Row | null {
 	return (
 		TABLE.find(
 			(r) =>
-				r.event === event &&
-				r.from.includes(from) &&
-				(!r.guard || GUARDS[r.guard].test(input)),
+				r.event === event && r.from.includes(from) && (!r.guard || GUARDS[r.guard].test(input)),
 		) ?? null
 	)
 }
@@ -1248,10 +1186,7 @@ function single(
 const isRegular = (watch: { season: number }) => watch.season > 0
 
 /** A Watching or Seen show with no watch of a regular episode left is Not started (row 8). */
-function withoutWatchNotStarted(
-	record: TrackingRecord,
-	rows: Row[],
-): TrackingRecord {
+function withoutWatchNotStarted(record: TrackingRecord, rows: Row[]): TrackingRecord {
 	if (record.state !== "watching" && record.state !== "seen") return record
 	if (record.watches.some(isRegular)) return record
 	rows.push(row("8"))
@@ -1284,18 +1219,21 @@ export function step(
 	if (
 		(event.type === "markEpisodes" || event.type === "unmarkEpisodes") &&
 		(new Set(event.episodeIds).size !== event.episodeIds.length ||
-			event.episodeIds.some(
-				(id) => !world.show.episodes.some((e) => e.id === id && e.season > 0),
-			))
+			event.episodeIds.some((id) => !world.show.episodes.some((e) => e.id === id && e.season > 0)))
 	)
 		return nothing("Those episodes are not in this show.")
-	if (event.type === "markRange" && (
-		!Number.isSafeInteger(event.season) || event.season < 1 ||
-		!Number.isSafeInteger(event.from) || event.from < 1 ||
-		!Number.isSafeInteger(event.to) || event.to < event.from ||
-		!world.show.episodes.some(e => e.season === event.season && e.number === event.from) ||
-		!world.show.episodes.some(e => e.season === event.season && e.number === event.to)
-	)) return nothing("Choose a valid range of regular episodes in this show.")
+	if (
+		event.type === "markRange" &&
+		(!Number.isSafeInteger(event.season) ||
+			event.season < 1 ||
+			!Number.isSafeInteger(event.from) ||
+			event.from < 1 ||
+			!Number.isSafeInteger(event.to) ||
+			event.to < event.from ||
+			!world.show.episodes.some((e) => e.season === event.season && e.number === event.from) ||
+			!world.show.episodes.some((e) => e.season === event.season && e.number === event.to))
+	)
+		return nothing("Choose a valid range of regular episodes in this show.")
 
 	const done = (after: TrackingRecord, rows: Row[]): Step => {
 		// Want to rewatch lasts while the show stays Seen: Watch again, taking Seen back, On hold, Drop and a
@@ -1341,12 +1279,7 @@ export function step(
 	}
 	const unwatchEach = (start: World, episodes: Episode[]) =>
 		inTurn(start, episodes, (at, e) =>
-			single(
-				at,
-				{ type: "unwatch", season: e.season, number: e.number },
-				"",
-				false,
-			),
+			single(at, { type: "unwatch", season: e.season, number: e.number }, "", false),
 		)
 	/** Removes watches by id: an unwatch for every episode that loses its last watch of the pass, then row 8. */
 	const remove = (ids: Set<string>): Step => {
@@ -1381,9 +1314,7 @@ export function step(
 	const nothingLeft = (): Step => {
 		const rows: Row[] = []
 		return done(
-			world.record.state === "watching"
-				? withoutWatchNotStarted(world.record, rows)
-				: world.record,
+			world.record.state === "watching" ? withoutWatchNotStarted(world.record, rows) : world.record,
 			rows,
 		)
 	}
@@ -1407,13 +1338,12 @@ export function step(
 						? event.episodeIds.includes(e.id)
 						: event.type === "markRange"
 							? e.season === event.season && e.number >= event.from && e.number <= event.to
-						: event.type === "markSeason"
-							? e.season === event.season
-							: e.season < event.season ||
-								(e.season === event.season && e.number <= event.number)),
+							: event.type === "markSeason"
+								? e.season === event.season
+								: e.season < event.season ||
+									(e.season === event.season && e.number <= event.number)),
 			)
-			if (!targets.length)
-				return nothing("Every aired episode of it is watched in this pass.")
+			if (!targets.length) return nothing("Every aired episode of it is watched in this pass.")
 			const made = {
 				origin: event.type === "watchUpTo" ? "upto" : "season",
 				group: actionId,
@@ -1451,8 +1381,7 @@ export function step(
 					episode: {
 						season:
 							event.type === "unmarkEpisodes"
-								? (show.episodes.find((e) => event.episodeIds.includes(e.id))
-										?.season ?? 1)
+								? (show.episodes.find((e) => event.episodeIds.includes(e.id))?.season ?? 1)
 								: event.season,
 					},
 				})
@@ -1474,11 +1403,8 @@ export function step(
 		case "undoGroup": {
 			if (world.record.seenPress?.group === event.group)
 				return step(world, { type: "undoSeen" }, actionId, options)
-			const ids = world.record.watches
-				.filter((w) => w.group === event.group)
-				.map((w) => w.id)
-			if (!ids.length)
-				return resend ? nothingLeft() : nothing("That group has no watch left.")
+			const ids = world.record.watches.filter((w) => w.group === event.group).map((w) => w.id)
+			if (!ids.length) return resend ? nothingLeft() : nothing("That group has no watch left.")
 			return remove(new Set(ids))
 		}
 		case "deleteWatch": {
@@ -1488,14 +1414,10 @@ export function step(
 		}
 		default: {
 			let base = world
-			if (resend && event.type === "watch")
-				base = without((w) => w.id === actionId)
+			if (resend && event.type === "watch") base = without((w) => w.id === actionId)
 			// Dropped already: the state is written. What Drop clears may not be.
 			if (resend && event.type === "drop" && from === "dropped")
-				return done(
-					{ ...world.record, wantToSee: false, notInterested: false },
-					[],
-				)
+				return done({ ...world.record, wantToSee: false, notInterested: false }, [])
 			if (resend && event.type === "pressSeen") {
 				// The press already stands: its watches and the state are written. What it clears may not be.
 				if (actionId && world.record.seenPress?.group === actionId)
@@ -1503,9 +1425,7 @@ export function step(
 						{
 							...world.record,
 							// A press made on a Seen show (its new episodes) left Want to rewatch standing.
-							wantToSee:
-								world.record.seenPress.from === "seen" &&
-								world.record.wantToSee,
+							wantToSee: world.record.seenPress.from === "seen" && world.record.wantToSee,
 							notInterested: false,
 							seenQuestion: answered(world.record),
 						},
@@ -1533,8 +1453,7 @@ export function step(
 				if (
 					stored.length === ids.size &&
 					from === event.from &&
-					(world.record.seenPress?.group ?? null) ===
-						(event.press?.group ?? null)
+					(world.record.seenPress?.group ?? null) === (event.press?.group ?? null)
 				)
 					return done(
 						{
@@ -1568,11 +1487,7 @@ export function step(
 export type DisplayState = State | "caught_up" | "new_episodes"
 
 /** Seen retains the member's decision; its display state follows aired progress. */
-export function displayState(
-	state: State,
-	running: boolean,
-	newEpisodes: number,
-): DisplayState {
+export function displayState(state: State, running: boolean, newEpisodes: number): DisplayState {
 	if (state !== "seen") return state
 	if (newEpisodes > 0) return "new_episodes"
 	return running ? "caught_up" : "seen"
@@ -1601,18 +1516,13 @@ export interface Derived {
 	seenQuestion: boolean
 }
 
-const plural = (count: number, word: string) =>
-	`${count} ${word}${count === 1 ? "" : "s"}`
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
 /**
  * The display label. Seen with unwatched aired episodes says how many are new; otherwise a running Seen show is Caught up.
  * Shared by the show page (exact counts) and the lists (counts from the grouped query).
  */
-export function stateLabel(
-	state: State,
-	running: boolean,
-	newEpisodes: number,
-): string {
+export function stateLabel(state: State, running: boolean, newEpisodes: number): string {
 	const display = displayState(state, running, newEpisodes)
 	if (display === "new_episodes") return plural(newEpisodes, "new episode")
 	if (display === "caught_up") return "Caught up"
@@ -1623,10 +1533,7 @@ export function stateLabel(
  * The first aired regular episode after the furthest one watched in the current pass that is not watched in this
  * pass; with nothing after it, the earliest one not watched in this pass.
  */
-export function nextEpisode(
-	show: Show,
-	record: TrackingRecord,
-): Episode | null {
+export function nextEpisode(show: Show, record: TrackingRecord): Episode | null {
 	const aired = airedRegular(show)
 	const ids = watchedIds(show, record)
 	let furthest = -1
@@ -1648,8 +1555,7 @@ export function derive(world: World): Derived {
 	const hasNext = state === "watching" || state === "on_hold" || newEpisodes > 0
 	const rated = record.score !== null
 	const countsAsSeen = state === "seen" || rated
-	const hasStatus =
-		state === "watching" || state === "on_hold" || state === "dropped"
+	const hasStatus = state === "watching" || state === "on_hold" || state === "dropped"
 	const regularWatches = new Set(
 		record.watches.filter(isRegular).map((w) => `${w.season}.${w.number}`),
 	).size
@@ -1673,9 +1579,7 @@ export function derive(world: World): Derived {
 					? ["drop"]
 					: [],
 		ratePrompt:
-			!rated &&
-			!record.ratePromptDismissed &&
-			(regularWatches >= 3 || record.seenPress !== null),
+			!rated && !record.ratePromptDismissed && (regularWatches >= 3 || record.seenPress !== null),
 		seenQuestion: record.seenQuestion === "open",
 	}
 }
@@ -1685,10 +1589,7 @@ export function derive(world: World): Derived {
 // ---------------------------------------------------------------------------------------------------------
 
 /** Whether the page offers an event now. The machine accepts a little more: an import can drop a never-started show. */
-export function offer(
-	world: World,
-	event: TrackingEvent,
-): { ok: boolean; why: string } {
+export function offer(world: World, event: TrackingEvent): { ok: boolean; why: string } {
 	if (event.type === "drop" && world.record.state === "not_started")
 		return {
 			ok: false,
@@ -1715,7 +1616,11 @@ export function seenButton(world: World): {
 // Aired: UTC on the server, `airedThrough` in the browser (C4 of the data model)
 // ---------------------------------------------------------------------------------------------------------
 
-/** An episode as the catalog lists it. `airDate` is TMDB's calendar date, "YYYY-MM-DD", or null when unknown. */
+/**
+ * An episode as the catalog lists it. `airDate` is TMDB's calendar date, "YYYY-MM-DD", or null when unknown.
+ * `releaseAt` is when it comes out, in milliseconds, where Trakt says (`episode.release_at`); absent or null: from
+ * midnight UTC of `airDate`.
+ */
 export interface ListedEpisode {
 	displaySeason?: number
 	displayNumber?: number
@@ -1723,20 +1628,17 @@ export interface ListedEpisode {
 	season: number
 	number: number
 	airDate: string | null
+	releaseAt?: number | null
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 export const isDay = (value: unknown): value is string =>
-	typeof value === "string" &&
-	DAY.test(value) &&
-	!Number.isNaN(Date.parse(`${value}T00:00:00Z`))
+	typeof value === "string" && DAY.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
 
 /** The calendar date of an instant in UTC. */
-export const utcDay = (at: Date | number) =>
-	new Date(at).toISOString().slice(0, 10)
+export const utcDay = (at: Date | number) => new Date(at).toISOString().slice(0, 10)
 
-const dayAfter = (day: string) =>
-	utcDay(Date.parse(`${day}T00:00:00Z`) + 86_400_000)
+const dayAfter = (day: string) => utcDay(Date.parse(`${day}T00:00:00Z`) + 86_400_000)
 
 /** The calendar date on the device at `now`, or in `timeZone` when given. */
 const deviceDay = (now: number, timeZone?: string) => {
@@ -1762,11 +1664,25 @@ export function airedThrough(now: number, timeZone?: string): string {
 	return device > utc ? device : utc
 }
 
-/** The show with every episode aired whose air date is on or before `day`. The browser passes `airedThrough`. */
+/**
+ * Whether an episode is out at `now`, as the server counts it: its air date is the UTC date or earlier, and its
+ * release time, where one is known, has passed. A release time only ever holds an episode back from midnight UTC of
+ * its date (a Paramount+ episode at 3 am ET), never brings it forward, so the browser's `airedThrough` always covers
+ * at least what the server counts.
+ */
+export const released = (e: Pick<ListedEpisode, "airDate" | "releaseAt">, now: number) =>
+	e.airDate !== null && e.airDate <= utcDay(now) && (e.releaseAt == null || e.releaseAt <= now)
+
+/**
+ * The show with every episode aired whose air date is on or before `day`. The browser passes `airedThrough`, by the
+ * date alone. The server passes `now` too, so that an episode dated today whose release time is still to come has
+ * not aired (`released`).
+ */
 export function showAiredBy(
 	episodes: readonly ListedEpisode[],
 	day: string,
 	running = false,
+	now?: number,
 ): Show {
 	return {
 		running,
@@ -1777,14 +1693,17 @@ export function showAiredBy(
 			...(e.displaySeason === undefined
 				? {}
 				: { displaySeason: e.displaySeason, displayNumber: e.displayNumber }),
-			aired: e.airDate !== null && e.airDate <= day,
+			aired:
+				e.airDate !== null &&
+				e.airDate <= day &&
+				(now === undefined || e.releaseAt == null || e.releaseAt <= now),
 		})),
 	}
 }
 
 /**
- * The show as the server reads it for one event. Aired goes by the UTC date, with the tolerance that lets a device
- * ahead of UTC act on what it shows: the episode of a `watch` counts as aired when it airs at most one day after
+ * The show as the server reads it for one event. Aired goes by the UTC date and, given `now`, the release time
+ * (`released`), with the tolerance that lets a device ahead of UTC act on what it shows: the episode of a `watch` counts as aired when it airs at most one day after
  * the UTC date, and a group action marks by the later of the UTC date and the device's `today`, at most one day on.
  * `hold` and `drop` go by the same date, so that a Seen show whose new episode the device already shows can be set
  * aside or dropped.
@@ -1794,6 +1713,7 @@ export function serverShow(
 	event: TrackingEvent,
 	utcToday: string,
 	running = false,
+	now?: number,
 ): Show {
 	const limit = dayAfter(utcToday)
 	const device =
@@ -1806,19 +1726,15 @@ export function serverShow(
 			event.type === "drop") &&
 		isDay(event.today)
 			? event.today
-			: utcToday
-	const through =
-		device <= utcToday ? utcToday : device < limit ? device : limit
-	const show = showAiredBy(episodes, through, running)
+			: null
+	const through = device === null || device <= utcToday ? utcToday : device < limit ? device : limit
+	// A group action marks by the browser's date, as the browser showed it; anything else by `released` at `now`.
+	const show = showAiredBy(episodes, through, running, device === null ? now : undefined)
 	if (event.type !== "watch") return show
-	const ticked = episodes.find(
-		(e) => e.season === event.season && e.number === event.number,
-	)
+	const ticked = episodes.find((e) => e.season === event.season && e.number === event.number)
 	if (!ticked || ticked.airDate === null || ticked.airDate > limit) return show
 	return {
 		running,
-		episodes: show.episodes.map((e) =>
-			e.id === ticked.id ? { ...e, aired: true } : e,
-		),
+		episodes: show.episodes.map((e) => (e.id === ticked.id ? { ...e, aired: true } : e)),
 	}
 }

@@ -463,8 +463,9 @@ export async function readMemberTool(
 			wantToSee: key in user.wishlist,
 			notInterested: key in user.notInterested,
 		})
+		const now = Date.now()
 		const derived = derive({
-			show: showAiredBy(tracking.episodes, utcDay(Date.now()), tracking.running),
+			show: showAiredBy(tracking.episodes, utcDay(now), tracking.running, now),
 			record,
 		})
 		const next = derived.next

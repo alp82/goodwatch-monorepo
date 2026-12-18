@@ -5,6 +5,8 @@ export interface CatalogEpisode {
 	number: number
 	name: string | null
 	airDate?: number | null
+	/** When the episode comes out, from Trakt, in milliseconds (`released`). */
+	releaseAt?: number | null
 	runtime?: number | null
 	still?: string | null
 	overview?: string | null
@@ -52,13 +54,10 @@ export type EpisodePresentation = {
 		unresolved: number
 	}[]
 }
-const norm = (name: string | null) =>
-	(name ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")
+const norm = (name: string | null) => (name ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")
 const position = (e: CatalogEpisode) => [e.season, e.number] as const
-const compare = (a: readonly number[], b: readonly number[]) =>
-	a[0] - b[0] || a[1] - b[1]
-const unique = (values: readonly (number | string)[]) =>
-	new Set(values).size === values.length
+const compare = (a: readonly number[], b: readonly number[]) => a[0] - b[0] || a[1] - b[1]
+const unique = (values: readonly (number | string)[]) => new Set(values).size === values.length
 
 /** A snapshot identifier for stale-action detection; membership is separately checked by the server. */
 function version(
@@ -71,8 +70,7 @@ function version(
 		.sort((a, b) => a.id - b.id)
 		.map((e) => `${e.id}:${e.season}:${e.number}:${e.airDate ?? ""}`)
 		.join(";")
-	for (const char of shape)
-		hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
+	for (const char of shape) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
 	return `${mapping.version}-${active ? "aligned" : "canonical"}-${(hash >>> 0).toString(36)}`
 }
 
@@ -97,8 +95,7 @@ export function buildEpisodePresentation(
 				e.display.every((n) => Number.isInteger(n) && n > 0),
 		)
 	const monotonic = ordered.every(
-		(e, index) =>
-			index === 0 || compare(ordered[index - 1].display, e.display) < 0,
+		(e, index) => index === 0 || compare(ordered[index - 1].display, e.display) < 0,
 	)
 	const active =
 		validEntries &&
@@ -106,24 +103,15 @@ export function buildEpisodePresentation(
 		unique(catalog.map((e) => e.id)) &&
 		unique(catalog.map((e) => position(e).join(":"))) &&
 		entries.every(
-			(e) =>
-				!byId.has(e.id) ||
-				compare(position(byId.get(e.id)!), e.canonical) === 0,
+			(e) => !byId.has(e.id) || compare(position(byId.get(e.id)!), e.canonical) === 0,
 		) &&
 		catalog.every(
-			(e) =>
-				e.season === 0 ||
-				mapped.has(e.id) ||
-				Boolean(last && compare(position(e), last) > 0),
+			(e) => e.season === 0 || mapped.has(e.id) || Boolean(last && compare(position(e), last) > 0),
 		)
 	const positions = new Map<string, number>()
-	const ratingPosition = (e: ImdbEpisodeRating) =>
-		`${e.parentId}:${e.season}:${e.number}`
+	const ratingPosition = (e: ImdbEpisodeRating) => `${e.parentId}:${e.season}:${e.number}`
 	for (const e of imdb)
-		positions.set(
-			ratingPosition(e),
-			(positions.get(ratingPosition(e)) ?? 0) + 1,
-		)
+		positions.set(ratingPosition(e), (positions.get(ratingPosition(e)) ?? 0) + 1)
 	const rated = new Map<string, ImdbEpisodeRating | null>()
 	for (const e of imdb) rated.set(e.id, rated.has(e.id) ? null : e)
 	let additional = 0
@@ -134,37 +122,29 @@ export function buildEpisodePresentation(
 			const source = entry && rated.get(entry.imdbId)
 			const resolved = Boolean(
 				validEntries &&
-					entry &&
-					source &&
-					source.parentId === mapping.imdbParentId &&
-					positions.get(ratingPosition(source)) === 1 &&
-					source.season === entry.display[0] &&
-					source.number === entry.display[1] &&
-					(norm(source.name) === norm(e.name) ||
-						(norm(e.name) === norm(entry.reviewedNames[0]) &&
-							norm(source.name) === norm(entry.reviewedNames[1]))),
+				entry &&
+				source &&
+				source.parentId === mapping.imdbParentId &&
+				positions.get(ratingPosition(source)) === 1 &&
+				source.season === entry.display[0] &&
+				source.number === entry.display[1] &&
+				(norm(source.name) === norm(e.name) ||
+					(norm(e.name) === norm(entry.reviewedNames[0]) &&
+						norm(source.name) === norm(entry.reviewedNames[1]))),
 			)
-			const score =
-				resolved && source?.score && source.score > 0 ? source.score : null
+			const score = resolved && source?.score && source.score > 0 ? source.score : null
 			return {
 				...e,
-				displaySeason:
-					e.season === 0 ? 0 : active ? (entry?.display[0] ?? -1) : e.season,
+				displaySeason: e.season === 0 ? 0 : active ? (entry?.display[0] ?? -1) : e.season,
 				displayNumber:
-					e.season === 0
-						? e.number
-						: active
-							? (entry?.display[1] ?? ++additional)
-							: e.number,
+					e.season === 0 ? e.number : active ? (entry?.display[1] ?? ++additional) : e.number,
 				rating: score,
 				votes: score !== null ? Math.max(0, source?.votes ?? 0) : 0,
 				resolved: e.season === 0 || resolved,
 			}
 		})
 	const numbers = [
-		...new Set(
-			episodes.filter((e) => e.season > 0).map((e) => e.displaySeason),
-		),
+		...new Set(episodes.filter((e) => e.season > 0).map((e) => e.displaySeason)),
 	].sort((a, b) => Number(a < 0) - Number(b < 0) || a - b)
 	const seasons = numbers.map((number) => {
 		const members = episodes.filter((e) => e.displaySeason === number)
@@ -179,11 +159,8 @@ export function buildEpisodePresentation(
 			unresolved,
 			score:
 				!unresolved && votes > 0
-					? Math.round(
-							(scored.reduce((sum, e) => sum + e.rating! * e.votes, 0) /
-								votes) *
-								100,
-						) / 100
+					? Math.round((scored.reduce((sum, e) => sum + e.rating! * e.votes, 0) / votes) * 100) /
+						100
 					: null,
 		}
 	})

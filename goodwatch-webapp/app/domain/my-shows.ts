@@ -84,12 +84,8 @@ const time = (value: Date | string | number | null | undefined) =>
 	value === null || value === undefined ? null : new Date(value).getTime()
 
 // Most recent first; shows without an activity date last, then by id so the order never flickers.
-const byActivity = (
-	a: Pick<ShowRow, "id" | "activeAt">,
-	b: Pick<ShowRow, "id" | "activeAt">,
-) =>
-	(b.activeAt ?? Number.NEGATIVE_INFINITY) -
-		(a.activeAt ?? Number.NEGATIVE_INFINITY) || a.id - b.id
+const byActivity = (a: Pick<ShowRow, "id" | "activeAt">, b: Pick<ShowRow, "id" | "activeAt">) =>
+	(b.activeAt ?? Number.NEGATIVE_INFINITY) - (a.activeAt ?? Number.NEGATIVE_INFINITY) || a.id - b.id
 
 /** One ordering rule for every Continue show, independent of its stored state. */
 export function orderContinue<
@@ -98,9 +94,7 @@ export function orderContinue<
 	},
 >(rows: readonly T[]): T[] {
 	return [...rows].sort(
-		(a, b) =>
-			(b.next?.airDate ?? "").localeCompare(a.next?.airDate ?? "") ||
-			byActivity(a, b),
+		(a, b) => (b.next?.airDate ?? "").localeCompare(a.next?.airDate ?? "") || byActivity(a, b),
 	)
 }
 
@@ -124,13 +118,9 @@ export function planMyShows(input: {
 		tracked.add(id)
 		const aired = catalog?.airedEpisodes ?? null
 		// A device ahead of UTC can hold one watched episode more than has aired (C4): lists cap the count.
-		const watched =
-			aired === null
-				? entry.episodesWatched
-				: Math.min(entry.episodesWatched, aired)
+		const watched = aired === null ? entry.episodesWatched : Math.min(entry.episodesWatched, aired)
 		const lastActivityAt = time(entry.lastActivityAt)
-		const watchingSince =
-			entry.state === "watching" ? time(entry.watchingSince) : null
+		const watchingSince = entry.state === "watching" ? time(entry.watchingSince) : null
 		const row: ShowRow = {
 			id,
 			state: entry.state,
@@ -159,16 +149,10 @@ export function planMyShows(input: {
 		else plan.pickUp.push({ ...row, kind: "next" })
 	}
 	plan.continue.sort(byActivity)
-	for (const group of [plan.pickUp, plan.waiting, plan.onHold, plan.dropped])
-		group.sort(byActivity)
+	for (const group of [plan.pickUp, plan.waiting, plan.onHold, plan.dropped]) group.sort(byActivity)
 	plan.start = input.starts
 		.filter((show) => !tracked.has(show.id))
-		.sort(
-			(a, b) =>
-				(b.match ?? -1) - (a.match ?? -1) ||
-				b.addedAt - a.addedAt ||
-				a.id - b.id,
-		)
+		.sort((a, b) => (b.match ?? -1) - (a.match ?? -1) || b.addedAt - a.addedAt || a.id - b.id)
 		.map(({ id, match }) => ({ id, match }))
 	plan.total =
 		plan.continue.length +
@@ -189,14 +173,24 @@ export interface ListedShowEpisode {
 	name: string | null
 	/** TMDB's calendar date, "YYYY-MM-DD"; null when unknown, and then the episode has not aired. */
 	airDate: string | null
+	/** When it comes out, from Trakt, in milliseconds; absent or null: from midnight UTC of `airDate`. */
+	releaseAt?: number | null
 }
 
+/** The regular episodes out by `utcToday` and, given `now`, by their release time (`released` in machine.ts). */
 const airedRegular = <E extends ListedShowEpisode>(
 	episodes: readonly E[],
 	utcToday: string,
+	now?: number,
 ) =>
 	episodes
-		.filter((e) => e.season > 0 && e.airDate !== null && e.airDate <= utcToday)
+		.filter(
+			(e) =>
+				e.season > 0 &&
+				e.airDate !== null &&
+				e.airDate <= utcToday &&
+				(now === undefined || e.releaseAt == null || e.releaseAt <= now),
+		)
 		.sort((a, b) => a.season - b.season || a.number - b.number)
 
 /**
@@ -208,29 +202,26 @@ export function nextEpisodeAfter<E extends ListedShowEpisode>(
 	episodes: readonly E[],
 	furthest: readonly [number, number] | null,
 	utcToday: string,
+	now?: number,
 ): E | null {
-	const aired = airedRegular(episodes, utcToday)
+	const aired = airedRegular(episodes, utcToday, now)
 	if (!furthest) return aired[0] ?? null
 	const [season, number] = furthest
-	return (
-		aired.find(
-			(e) => e.season > season || (e.season === season && e.number > number),
-		) ?? null
-	)
+	return aired.find((e) => e.season > season || (e.season === season && e.number > number)) ?? null
 }
 
 /** The key of an episode in a set of watched episodes: `<season>-<number>`. */
-export const episodeKey = (season: number, number: number) =>
-	`${season}-${number}`
+export const episodeKey = (season: number, number: number) => `${season}-${number}`
 
 /** The earliest aired regular episode the member has not watched in the current pass. */
 export function nextEpisodeInGap<E extends ListedShowEpisode>(
 	episodes: readonly E[],
 	watched: ReadonlySet<string>,
 	utcToday: string,
+	now?: number,
 ): E | null {
 	return (
-		airedRegular(episodes, utcToday).find(
+		airedRegular(episodes, utcToday, now).find(
 			(e) => !watched.has(episodeKey(e.season, e.number)),
 		) ?? null
 	)
@@ -266,8 +257,7 @@ export function tonightsPickOf(
 /** "S2 E3". */
 export { episodeCode } from "./episode-label.ts"
 
-const plural = (n: number, one: string, many = `${one}s`) =>
-	`${n} ${n === 1 ? one : many}`
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 // By the calendar (UTC), as a watch's day reads elsewhere: last evening is yesterday, not "today".
 const daysSince = (at: number, now: number) =>
@@ -301,10 +291,7 @@ export function placedWords(
 	now: number,
 ): string {
 	const since = row.watchingSince
-	if (
-		since === null ||
-		(row.lastActivityAt ?? Number.NEGATIVE_INFINITY) >= since
-	)
+	if (since === null || (row.lastActivityAt ?? Number.NEGATIVE_INFINITY) >= since)
 		return activityWords(row.lastActivityAt, now)
 	const days = daysSince(since, now)
 	if (days < 1) return "Watching since today"
