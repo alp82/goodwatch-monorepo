@@ -1,6 +1,6 @@
 summary: Media language episode translations helpers
 description: Pure rules; no main entry point and no automatic production calls.
-lock: ''
+lock: '!inline f/media_language/episode_translations.script.lock'
 kind: script
 schema:
   $schema: https://json-schema.org/draft/2020-12/schema

@@ -40,7 +40,7 @@ value:
       value:
         type: rawscript
         language: python3
-        lock: ''
+        lock: '!inline report.inline_script.lock'
         input_transforms:
           plan:
             type: javascript

@@ -3,8 +3,8 @@
 The `goodwatch` Windmill workspace (http://10.0.0.10:9000) runs what is on `main` under
 `goodwatch-flows/windmill/f/`. Git is the source of truth for scripts, flows, their locks and their schedules: a push
 to `main` that touches `goodwatch-flows/**` runs `.github/workflows/push-windmill-workspace.yml`, which syncs them all
-(`wmill sync push --include-schedules --keep-deleted`). A change made only in the Windmill UI or API is overwritten
-by the next such push, so every change goes through a commit.
+(`wmill sync push --include-schedules`). A change made only in the Windmill UI or API is overwritten by the next
+such push, and an item under `f/` that has no file in git is deleted, so every change goes through a commit.
 
 ## A script or flow
 
@@ -25,8 +25,12 @@ Variables and secrets are not synced: set them in Windmill, and read them with `
 
 A schedule is `<script or flow path>.schedule.yaml` next to its script (keys: `schedule`, a six-field cron with
 seconds; `timezone`; `script_path`; `is_flow`; `args`; `enabled`; `no_flow_overlap`; `summary`). Add, change, pause
-(`enabled: false`) or re-time it in the file and push. To delete one, delete it in Windmill and remove its file:
-`--keep-deleted` leaves a live schedule without a file running.
+(`enabled: false`) or re-time it in the file and push. To delete one, remove its file and push.
+
+## Deleting a script, flow or folder
+
+Remove its files and push; the sync deletes it from Windmill. Check first that nothing else calls it
+(`git grep` its path, and the flows and schedules that name it).
 
 To check that the live schedules match git, read each with `GET /api/w/goodwatch/schedules/get/<path>`; the list
 endpoint leaves out `args`.

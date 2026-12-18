@@ -40,9 +40,8 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      # Scripts, flows and every schedule: the .schedule.yaml files in git are the source of truth, and a schedule
-      # changed only in Windmill is reset to git's version on the next push. --keep-deleted leaves a live schedule
-      # that has no file alone.
+      # Scripts, flows, folders and every schedule under f/: git is the source of truth. An item changed only in
+      # Windmill is reset to git's version on the next push, and one without a file in git is deleted.
       - name: Push workspace
         working-directory: goodwatch-flows/windmill
         env:
@@ -60,7 +59,6 @@ jobs:
 
           npx --yes "windmill-cli@${WMILL_CLI_VERSION}" sync push \
             --yes \
-            --keep-deleted \
             --skip-variables \
             --skip-secrets \
             --skip-resources \

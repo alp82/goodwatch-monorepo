@@ -1,6 +1,6 @@
 summary: Nightly episode translation seed
 description: Preserve-existing ingestion with durable canonical-crawl state.
-lock: ''
+lock: '!inline f/media_language/episode_translation_seed.script.lock'
 kind: script
 schema:
   type: object

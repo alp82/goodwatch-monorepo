@@ -1,0 +1,6 @@
+summary: Site availability and crawler evidence helpers
+lock: '!inline f/monitoring/site_health.script.lock'
+kind: script
+schema:
+  type: object
+  properties: {}

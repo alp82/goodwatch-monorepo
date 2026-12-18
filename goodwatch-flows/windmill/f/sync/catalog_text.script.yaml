@@ -1,6 +1,6 @@
 summary: Normalize published catalog prose punctuation
 description: Pure helpers; keeps names, identifiers, source captures and structured text offsets intact.
-lock: ''
+lock: '!inline f/sync/catalog_text.script.lock'
 kind: script
 schema:
   $schema: https://json-schema.org/draft/2020-12/schema
