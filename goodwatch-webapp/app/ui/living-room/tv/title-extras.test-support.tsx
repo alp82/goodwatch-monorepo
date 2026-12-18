@@ -21,25 +21,17 @@ const ctx = tvContextOf(
 	},
 	null,
 )
-const state = readTvState(
-	new URLSearchParams("tv=title&title=movie-603"),
-	ctx,
-	1,
-)
+const state = readTvState(new URLSearchParams("tv=title&title=movie-603"), ctx, 1)
 for (const panel of ["fingerprint", "trailer"] as const) {
 	const opened = transition(state, { type: "choose", item: panel }, ctx)
 	assert.equal(opened.history, "push")
 	assert.deepEqual(opened.effects, [])
 	assert.deepEqual(
-		readTvState(writeTvParams(opened.state.screen, new URLSearchParams()), ctx)
-			.screen,
+		readTvState(writeTvParams(opened.state.screen, new URLSearchParams()), ctx).screen,
 		opened.state.screen,
 	)
 	assert.equal(transition(opened.state, { type: "back" }, ctx).history, "back")
-	const linked = readTvState(
-		new URLSearchParams(`tv=title&title=movie-603&panel=${panel}`),
-		ctx,
-	)
+	const linked = readTvState(new URLSearchParams(`tv=title&title=movie-603&panel=${panel}`), ctx)
 	const closed = transition(linked, { type: "choose", item: "close" }, ctx)
 	assert.equal(closed.history, "replace")
 	assert.equal(closed.state.focus, panel)
@@ -57,22 +49,17 @@ assert.equal(primaryOffer([rent], [{ id: 2 }]), null)
 assert.equal(primaryOffer([{ ...offer, id: 9 }, offer], [{ id: 8 }]), offer)
 assert.equal(primaryOffer([{ ...offer, type: "ads" }], [])?.type, "ads")
 const details = {
-	streaming_services: [
-		{ tmdb_id: 8, name: "Netflix", logo: "", order_default: 0 },
-	],
-	streaming_availabilities: [
-		"",
-		"javascript:alert(1)",
-		"/invented",
-		offer.url,
-	].map((stream_url) => ({
-		streaming_service_id: 8,
-		streaming_type: "flatrate" as const,
-		stream_url,
-		tmdb_link: "",
-		price_dollar: 0,
-		quality: "HD",
-	})),
+	streaming_services: [{ tmdb_id: 8, name: "Netflix", logo: "", order_default: 0 }],
+	streaming_availabilities: ["", "javascript:alert(1)", "/invented", offer.url].map(
+		(stream_url) => ({
+			streaming_service_id: 8,
+			streaming_type: "flatrate" as const,
+			stream_url,
+			tmdb_link: "",
+			price_dollar: 0,
+			quality: "HD",
+		}),
+	),
 }
 // The service's logo comes along when the catalog has one.
 assert.deepEqual(directOffers(details), [{ ...offer, logo: null }])
@@ -96,10 +83,10 @@ assert.deepEqual(whereRows([service(2, "Apple TV", "rent")], []), {
 	rows: [],
 	more: true,
 })
-assert.deepEqual(
-	whereRows([service(9, "Prime Video"), service(8, "Netflix")], [{ id: 8 }]),
-	{ rows: [service(8, "Netflix"), service(9, "Prime Video")], more: false },
-)
+assert.deepEqual(whereRows([service(9, "Prime Video"), service(8, "Netflix")], [{ id: 8 }]), {
+	rows: [service(8, "Netflix"), service(9, "Prime Video")],
+	more: false,
+})
 assert.deepEqual(
 	whereRows(
 		[service(8, "Netflix"), service(8, "Netflix", "ads"), service(9, "Prime Video")],
@@ -107,33 +94,32 @@ assert.deepEqual(
 	).rows.map((row) => row.name),
 	["Netflix", "Prime Video"],
 )
-const four = [
-	service(1, "One"),
-	service(2, "Two"),
-	service(3, "Three"),
-	service(4, "Four"),
-]
+const four = [service(1, "One"), service(2, "Two"), service(3, "Three"), service(4, "Four")]
 assert.deepEqual(whereRows(four, [{ id: 4 }]), {
 	rows: [service(4, "Four"), service(1, "One")],
 	more: true,
 })
 assert.deepEqual(whereRows(four.slice(0, 3), []).more, false)
 
-// The source scores, written as the title page's chips write them.
+// The source scores, written as the title page's chips write them. A 0 is a real score (Princess in Love's
+// Popcornmeter is 0% from 500+ ratings); only a missing score has no chip.
 assert.deepEqual(
-	sourceScores({
-		imdb_user_score_original: 8.66,
-		metacritic_meta_score_original: 73.9,
-		metacritic_user_score_original: 8.25,
-		rotten_tomatoes_tomato_score_original: 88.4,
-		rotten_tomatoes_audience_score_original: 0,
-	} as never, "show"),
+	sourceScores(
+		{
+			imdb_user_score_original: 8.66,
+			metacritic_meta_score_original: 73.9,
+			metacritic_user_score_original: null,
+			rotten_tomatoes_tomato_score_original: 88.4,
+			rotten_tomatoes_audience_score_original: 0,
+		} as never,
+		"show",
+	),
 	{
 		imdb: "8.7",
 		mc: "73",
-		mcUser: "8.3",
+		mcUser: null,
 		rt: "88%",
-		rtUser: null,
+		rtUser: "0%",
 		lb: null,
 		lbCount: null,
 	},
@@ -189,21 +175,35 @@ assert.ok(!/role="slider"|type="range"/.test(fingerprint))
 const text = fingerprint.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'")
 assert.ok(text.includes(segmentText(composeHeadline(matrix))))
 for (const group of SCALE_GROUPS)
-	for (const sc of group.scales)
-		assert.ok(text.includes(readScale(sc, matrix).word), sc.name)
+	for (const sc of group.scales) assert.ok(text.includes(readScale(sc, matrix).word), sc.name)
 for (const area of ["Energy", "Heart", "Humor", "World", "Craft", "Style"])
 	assert.ok(text.includes(area))
 
 // A phone must remain readable even if malformed state reaches it without the URL parser.
-const phonePanel = (group: number | undefined) => renderToStaticMarkup(
-	<TvViewProvider value={{ canvas: { edition: "phone", w: 390, h: 600, scale: 1 }, focused: "close", dispatch: () => {} }}>
-		<TitlePanel title={{ ...title, panel: "fingerprint", group }} items={["close", "group:-1", "group:0", "group:1", "group:2"]} />
-	</TvViewProvider>,
-)
+const phonePanel = (group: number | undefined) =>
+	renderToStaticMarkup(
+		<TvViewProvider
+			value={{
+				canvas: { edition: "phone", w: 390, h: 600, scale: 1 },
+				focused: "close",
+				dispatch: () => {},
+			}}
+		>
+			<TitlePanel
+				title={{ ...title, panel: "fingerprint", group }}
+				items={["close", "group:-1", "group:0", "group:1", "group:2"]}
+			/>
+		</TvViewProvider>,
+	)
 for (const group of [undefined, -1, 0.5, -0.5, Number.NaN, Infinity, -2, 3, 99]) {
 	const rendered = phonePanel(group)
 	assert.match(rendered, /data-tv-item="group:-1"[^>]*aria-pressed="true"/)
-	assert.ok(rendered.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").includes(segmentText(composeHeadline(matrix))))
+	assert.ok(
+		rendered
+			.replace(/<[^>]+>/g, "")
+			.replace(/&#x27;/g, "'")
+			.includes(segmentText(composeHeadline(matrix))),
+	)
 	assert.ok(!rendered.includes("<dl"))
 }
 for (const group of [0, 1, 2]) {
@@ -222,15 +222,31 @@ for (const group of [0, 1, 2]) {
 	const offers = [at(15, "Stan"), at(20, "Paramount+")]
 	const member = { scope: { country: "AU", services: [8, 337, 20] } }
 	const remoteKeys = [8, 337].map((id) => ({ id }))
-	assert.equal(primaryOffer(offers, remoteKeys)?.id, 15, "the keys alone miss the third saved service")
+	assert.equal(
+		primaryOffer(offers, remoteKeys)?.id,
+		15,
+		"the keys alone miss the third saved service",
+	)
 	const mine = ownedServices(member, true)
 	assert.deepEqual(mine, [8, 337, 20])
-	assert.equal(primaryOffer(offers, mine.map((id) => ({ id })))?.id, 20)
+	assert.equal(
+		primaryOffer(
+			offers,
+			mine.map((id) => ({ id })),
+		)?.id,
+		20,
+	)
 	// A default key is no subscription: saved Disney+ alone, so the Remote pads with Netflix. A title on Netflix
 	// first and Disney+ second plays on Disney+.
 	const padded = [at(8, "Netflix"), at(337, "Disney+")]
 	const one = ownedServices({ scope: { country: "US", services: [337] } }, true)
-	assert.equal(primaryOffer(padded, one.map((id) => ({ id })))?.id, 337)
+	assert.equal(
+		primaryOffer(
+			padded,
+			one.map((id) => ({ id })),
+		)?.id,
+		337,
+	)
 	// A guest owns nothing here, whatever the Remote's default keys are: the first streaming offer.
 	assert.deepEqual(ownedServices(member, false), [])
 	assert.equal(primaryOffer(padded, [])?.id, 8)

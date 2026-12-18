@@ -5,7 +5,8 @@ import metacriticLogoIcon from "~/img/metacritic-logo-icon-64.webp?no-inline"
 import rottenLogoIcon from "~/img/rotten-logo-icon-64.webp?no-inline"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { assetUrl } from "~/utils/asset-url"
-import { letterboxdScore, letterboxdStars, letterboxdTitle } from "~/utils/letterboxd"
+import { sourceScores } from "~/ui/living-room/tv/title-extras"
+import { letterboxdScore, letterboxdTitle } from "~/utils/letterboxd"
 
 // IMDb, Letterboxd (movies only), Metacritic (critics | audience), and Rotten Tomatoes (critics | audience) as compact
 // brand-colored chips in a wrapping row. A site with no score at all is left out.
@@ -22,25 +23,7 @@ export default function RatingChips({
 	return (
 		<RatingChipRow
 			fill={fill}
-			lb={lb && letterboxdStars(lb.stars)}
-			lbCount={lb?.count ?? null}
-			imdb={d.imdb_user_score_original ? d.imdb_user_score_original.toFixed(1) : null}
-			mc={
-				d.metacritic_meta_score_original
-					? String(Math.floor(d.metacritic_meta_score_original))
-					: null
-			}
-			mcUser={d.metacritic_user_score_original ? d.metacritic_user_score_original.toFixed(1) : null}
-			rt={
-				d.rotten_tomatoes_tomato_score_original
-					? `${Math.floor(d.rotten_tomatoes_tomato_score_original)}%`
-					: null
-			}
-			rtUser={
-				d.rotten_tomatoes_audience_score_original
-					? `${Math.floor(d.rotten_tomatoes_audience_score_original)}%`
-					: null
-			}
+			{...sourceScores(d, media.mediaType)}
 			urls={{
 				imdb: d.imdb_url,
 				mc: d.metacritic_url,

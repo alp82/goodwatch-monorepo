@@ -1,15 +1,7 @@
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import type { TitleInput } from "~/ui/fingerprint/fingerprintText"
-import {
-	type LetterboxdFields,
-	letterboxdScore,
-	letterboxdStars,
-} from "~/utils/letterboxd"
-import {
-	brandName,
-	getShorterProviderLabel,
-	ignoredProviders,
-} from "~/utils/streaming-links"
+import { type LetterboxdFields, letterboxdScore, letterboxdStars } from "~/utils/letterboxd"
+import { brandName, getShorterProviderLabel, ignoredProviders } from "~/utils/streaming-links"
 
 export type TvOffer = {
 	id: number
@@ -45,6 +37,11 @@ export type TvTitleExtras = {
 	}
 }
 
+/** A score as its chip writes it, or null when the site has none. 0 is a real score: 0% from 500 ratings is shown. */
+function shown(score: number | null | undefined, format: (score: number) => string): string | null {
+	return score == null ? null : format(score)
+}
+
 /** The source scores of a title's details, as the title page's chips write them. */
 export function sourceScores(
 	d: Pick<
@@ -60,19 +57,11 @@ export function sourceScores(
 ): TvSourceScores {
 	const lb = letterboxdScore({ mediaType, details: d })
 	return {
-		imdb: d.imdb_user_score_original ? d.imdb_user_score_original.toFixed(1) : null,
-		mc: d.metacritic_meta_score_original
-			? String(Math.floor(d.metacritic_meta_score_original))
-			: null,
-		mcUser: d.metacritic_user_score_original
-			? d.metacritic_user_score_original.toFixed(1)
-			: null,
-		rt: d.rotten_tomatoes_tomato_score_original
-			? `${Math.floor(d.rotten_tomatoes_tomato_score_original)}%`
-			: null,
-		rtUser: d.rotten_tomatoes_audience_score_original
-			? `${Math.floor(d.rotten_tomatoes_audience_score_original)}%`
-			: null,
+		imdb: shown(d.imdb_user_score_original, (n) => n.toFixed(1)),
+		mc: shown(d.metacritic_meta_score_original, (n) => String(Math.floor(n))),
+		mcUser: shown(d.metacritic_user_score_original, (n) => n.toFixed(1)),
+		rt: shown(d.rotten_tomatoes_tomato_score_original, (n) => `${Math.floor(n)}%`),
+		rtUser: shown(d.rotten_tomatoes_audience_score_original, (n) => `${Math.floor(n)}%`),
 		lb: lb && letterboxdStars(lb.stars),
 		lbCount: lb?.count ?? null,
 	}
@@ -80,21 +69,11 @@ export function sourceScores(
 
 /** Only catalog offer URLs may claim to open a provider. Missing links remain on Where to watch. */
 export function directOffers(
-	media: Pick<
-		MovieResult | ShowResult,
-		"streaming_availabilities" | "streaming_services"
-	>,
+	media: Pick<MovieResult | ShowResult, "streaming_availabilities" | "streaming_services">,
 ): TvOffer[] {
 	return (media.streaming_availabilities ?? []).flatMap((offer) => {
-		const service = media.streaming_services?.find(
-			(s) => s.tmdb_id === offer.streaming_service_id,
-		)
-		if (
-			!service ||
-			ignoredProviders.includes(service.tmdb_id) ||
-			!offer.stream_url
-		)
-			return []
+		const service = media.streaming_services?.find((s) => s.tmdb_id === offer.streaming_service_id)
+		if (!service || ignoredProviders.includes(service.tmdb_id) || !offer.stream_url) return []
 		try {
 			const url = new URL(offer.stream_url)
 			if (url.protocol !== "https:" && url.protocol !== "http:") return []
