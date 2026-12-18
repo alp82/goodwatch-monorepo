@@ -50,7 +50,7 @@ import { mergeDehydratedStates } from "~/utils/title-extras"
 import { canonicalTitleId } from "~/utils/title-identity"
 import { titleKey } from "~/utils/title-key"
 import { reviewJsonLd } from "~/utils/title-jsonld"
-import { isListedTitle } from "~/server/listed-titles.server"
+import { isListedTitle } from "~/server/listed-pages.server"
 
 export { pageHeaders as headers } from "~/utils/headers"
 // The page paints from the server's HTML alone; its scripts start after that (utils/start-after-paint.ts). A tap

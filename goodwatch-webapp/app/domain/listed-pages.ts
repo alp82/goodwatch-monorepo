@@ -1,6 +1,6 @@
 // Which pages search engines may index: only the pages the sitemap lists, to keep the indexable set small. The sitemap
 // decides, and a page reads its answer from the same lists: the landing pages below (sitemap_static.xml), the title
-// files (server/listed-titles.server.ts) and the Browse sitemap the site builds (server/browse/sitemap.server.ts).
+// files (server/listed-pages.server.ts) and the Browse sitemap the site builds (server/browse/sitemap.server.ts).
 // buildMeta (utils/meta.ts) then writes `index, follow` for a listed page and `noindex, follow` for every other one.
 // docs/sitemap.md, section "One list for the sitemap and the robots tag".
 

@@ -11,6 +11,7 @@ import { postComponents } from "~/ui/blog/mdx-components"
 import { Kicker } from "~/ui/info-page"
 import Breadcrumbs from "~/ui/nav/Breadcrumbs"
 import type { Crumb } from "~/ui/nav/breadcrumb-trail"
+import { isListedStatic } from "~/server/listed-pages.server"
 import { isDraft, postRobots } from "~/utils/blog-posts"
 import {
 	type BlogPost,
@@ -46,7 +47,7 @@ export const loader = ({ params }: LoaderFunctionArgs) => {
 	const dataset = blogDataset(post.slug)
 	const structuredData: Record<string, unknown>[] = [blogPostingJsonLd(post, ogImageUrl(url))]
 	if (dataset) structuredData.push(datasetJsonLd(post, dataset))
-	return json({ post, structuredData })
+	return json({ post, structuredData, listed: isListedStatic(`/blog/${post.slug}`) })
 }
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
@@ -64,8 +65,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 		article: { published: post.published, modified: post.updated },
 		structuredData,
 		breadcrumbs: trail(post),
-		// The sitemap lists every post that isn't a draft (scripts/sitemap_blog.py).
-		listed: !isDraft(post),
+		listed: data.listed,
 		robots: postRobots(post),
 	})
 }

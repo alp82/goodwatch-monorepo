@@ -8,6 +8,7 @@ import { blogPosts, listedBlogPosts } from "~/server/blog/posts.server"
 import { Kicker } from "~/ui/info-page"
 import Breadcrumbs from "~/ui/nav/Breadcrumbs"
 import type { Crumb } from "~/ui/nav/breadcrumb-trail"
+import { isListedStatic } from "~/server/listed-pages.server"
 import { isDraft } from "~/utils/blog-posts"
 import { buildMeta, ogImageUrl } from "~/utils/meta"
 import { PageTitle } from "~/ui/heading"
@@ -34,8 +35,8 @@ export const loader = ({ request }: LoaderFunctionArgs) => {
 	const withDrafts = new URL(request.url).searchParams.has("drafts")
 	const posts = withDrafts ? blogPosts : listedBlogPosts
 	return json({
-		// The sitemap lists /blog once it lists a post (scripts/sitemap_blog.py); the drafts view never.
-		listed: !withDrafts && listedBlogPosts.length > 0,
+		// The drafts view is never listed.
+		listed: !withDrafts && isListedStatic("/blog"),
 		posts: posts.map((post) => ({
 			slug: post.slug,
 			draft: isDraft(post),

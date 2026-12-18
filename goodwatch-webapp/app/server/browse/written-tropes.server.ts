@@ -51,7 +51,3 @@ export async function ensureAddressTropes(address: Pick<Address, "parts">): Prom
 		}),
 	)
 }
-
-/** Whether an address names a written trope (its blends aren't indexed). */
-export const namesWrittenTrope = (address: Pick<Address, "parts">) =>
-	address.parts.some((p) => p.family === "trope" && bySlug.has(p.slug))

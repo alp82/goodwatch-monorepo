@@ -59,7 +59,7 @@ def select_titles(rows, kind, previous=None, today=None):
     """
     month = (today or datetime.now(timezone.utc).date()).strftime('%Y-%m')
     by_id = {r[0]: r for r in rows}
-    ranked = sorted(rows, key=lambda r: (-r[5], r[0]))
+    ranked = sorted(rows, key=lambda r: (-(r[5] or 0), r[0]))
     core_limit, total = CORE_LIMIT[kind], TITLE_LIMIT[kind]
     if len(by_id) < total:
         raise ValueError(f'Not enough eligible {kind} titles: {len(by_id)} < {total}')
@@ -95,7 +95,7 @@ def select_titles(rows, kind, previous=None, today=None):
     if state and state['attention_month'] != month:
         desired = popular[:slots]
         incoming = [i for i in desired if i not in attention]
-        outgoing = [i for i in reversed(attention) if i not in desired]
+        outgoing = [i for i in reversed(attention) if i not in desired and i not in PINNED[kind]]
         for old, new in list(zip(outgoing, incoming))[:ATTENTION_SWAPS]:
             attention[attention.index(old)] = new
     state = dict(policy=POLICY, core=core, attention=attention, attention_month=month)

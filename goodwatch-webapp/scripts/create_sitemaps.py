@@ -43,7 +43,7 @@ def prepare_sitemaps(previous_dir):
 BLOG_POSTS = os.path.join(SCRIPT_DIR, "../app/content/blog/posts.json")
 BASE_URL = "https://goodwatch.app"
 
-# The Browse pages (moods, genres, decades, countries, tropes, streaming, and the two-part blends with a full page) are
+# The Browse pages (moods, genres, decades, countries and the streaming indexes; no tropes, no blends) are
 # listed by the webapp itself, from the title snapshot it has loaded: /sitemaps/sitemap_browse.xml
 # (app/server/browse/sitemap.server.ts). It's never a file here, so a file can't shadow it.
 BROWSE_SITEMAP = "sitemap_browse.xml"

@@ -6,53 +6,19 @@
 // The hubs and Top live in the static sitemap. docs/implementation/explore-rethink/spec.md, section 4.
 // Each URL's <lastmod> is the day what its page shows last changed (BrowseUrl.print, sitemap-lastmod.server):
 // docs/sitemap.md, section Dates.
-import {
-	type Address,
-	type Ingredient,
-	type Kind,
-	browsePath,
-	familyPage,
-	ing,
-	place,
-} from "~/domain/browse/address"
-import { MIN_INDEXED_TITLES, isIndexable } from "~/domain/browse/indexing"
-import {
-	type BrowseUrl,
-	KEEP_LISTED_TITLES,
-	LISTED_FAMILIES,
-	capUrls,
-	sitemapXml,
-} from "~/domain/browse/sitemap"
+import { type Kind, browsePath, familyPage } from "~/domain/browse/address"
+import { type BrowseUrl, capUrls, sitemapXml } from "~/domain/browse/sitemap"
 import { sitemapPaths } from "~/domain/listed-pages"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
-import { breathe } from "./breathe"
 import { browseLastmods, readSharedSitemap, storeSharedSitemap } from "./sitemap-lastmod.server"
+import { indexPrint, placeUrls } from "./sitemap-places"
 import type { Places } from "./places.server"
 import { openPlaces } from "./places.server"
 import { streamingCountries } from "./streaming-stats.server"
 
-async function addPage(
-	out: BrowseUrl[],
-	a: Address,
-	count: number,
-	atlas: Places,
-	parts: Ingredient[],
-	listedBefore: ReadonlySet<string>,
-) {
-	const path = browsePath(a)
-	const min = listedBefore.has(path) ? KEEP_LISTED_TITLES : MIN_INDEXED_TITLES
-	if (!isIndexable(a, count, min)) return
-	await breathe()
-	out.push({ path, weight: count, print: atlas.memberKeys(parts).join(",") })
-}
-
-/** An index page's print: its places (their counts move whenever a title in any of them crosses the vote line). */
-const indexPrint = (refs: { slug: string }[]) => refs.map((ref) => ref.slug).join(",")
-
 /**
- * The listed Browse pages of one kind, at the US address (streaming per country). `listedBefore` holds the paths of
- * the sitemap answered so far: a listed place stays down to KEEP_LISTED_TITLES, and a listed streaming index stays
- * while its country's availability loads.
+ * The listed Browse pages of one kind: placeUrls, then the streaming index of each country. A listed streaming index
+ * stays while its country's availability loads.
  */
 export async function browseUrls(
 	places: (country: string) => Promise<Places>,
@@ -60,20 +26,8 @@ export async function browseUrls(
 	loading: { streaming: boolean } = { streaming: false },
 	listedBefore: ReadonlySet<string> = new Set(),
 ): Promise<BrowseUrl[]> {
-	const out: BrowseUrl[] = []
 	const us = await places("us")
-	for (const family of LISTED_FAMILIES) {
-		const members = us.members(family)
-		out.push({
-			path: browsePath(familyPage(kind, family)),
-			weight: Number.MAX_SAFE_INTEGER,
-			print: indexPrint(members),
-		})
-		for (const ref of members) {
-			const parts: Ingredient[] = [ing(family, ref.slug)]
-			await addPage(out, place(kind, parts), us.count(parts), us, parts, listedBefore)
-		}
-	}
+	const out = await placeUrls(us, kind, listedBefore)
 	// Streaming country indexes only.
 	for (const { code } of await streamingCountries()) {
 		const country = code.toLowerCase()
@@ -91,56 +45,53 @@ export async function browseUrls(
 }
 
 let built: { version: string; xml: Promise<string>; until?: number; done?: boolean } | null = null
-// The last finished sitemap. While a new one builds (a new snapshot, or a retry), requests get this one at once instead
-// of waiting several seconds for the build.
+// This process's last finished build: the answer only while no instance has stored a complete one.
 let served: string | null = null
 let shared: Promise<string | null> | null = null
 let sharedAt = 0
-// A process that hasn't built a sitemap reads the one an instance stored this often, so that its pages follow it.
+// Every process reads the stored sitemap again this often, so that all of them answer, and index, the same pages.
 const SHARED_REFRESH_MS = 10 * 60_000
 const sharedSitemap = () => {
-	if (Date.now() - sharedAt > SHARED_REFRESH_MS) {
+	if (shared === null || Date.now() - sharedAt > SHARED_REFRESH_MS) {
 		sharedAt = Date.now()
 		shared = readSharedSitemap().catch(() => null)
 	}
-	return shared!
+	return shared
 }
 // An incomplete build (no stored dates, or a country's availability still loading) is served this long before the next
 // try, so a lasting Valkey failure doesn't rebuild every listed page on each request.
 const RETRY_INCOMPLETE_MS = 10 * 60_000
 
 /**
- * The Browse sitemap for the loaded snapshot, built once per snapshot version (a failed build isn't kept). While a
- * build runs, the previous finished sitemap is answered.
+ * The Browse sitemap the site answers and its pages follow: the last complete one any instance stored, else this
+ * process's own last build. An incomplete build (a country's availability still loading) is never stored, so it never
+ * replaces a complete one.
+ */
+const currentSitemap = async () => (await sharedSitemap()) ?? served
+
+/**
+ * The Browse sitemap, built once per snapshot version (a failed build isn't kept). While a build runs, the current
+ * sitemap is answered; only a process with none waits for its build.
  */
 export async function browseSitemap(request: Request): Promise<string> {
-	// A new process answers the last complete sitemap any instance stored while it builds its own: its first build
-	// runs before the countries' availability loads, lists few streaming pages, and takes seconds.
-	if (served === null) {
-		const stored = await sharedSitemap()
-		if (served === null && stored !== null) served = stored
-	}
+	const current = await currentSitemap()
 	const version = String(getTitleSnapshot()?.version ?? "none")
-	if (built?.version === version && !(built.until && Date.now() > built.until))
-		return !built.done && served !== null ? Promise.resolve(served) : built.xml
-	const previous = served
-	const next = buildSitemap(
-		request,
-		version,
-		new Set(previous === null ? [] : sitemapPaths(previous)),
-	)
-	return previous !== null ? Promise.resolve(previous) : next
+	const fresh = built?.version === version && !(built.until && Date.now() > built.until)
+	const next = fresh
+		? built!.xml
+		: buildSitemap(request, version, new Set(current === null ? [] : sitemapPaths(current)))
+	return current ?? next
 }
 
 let listedOf: { xml: string; paths: ReadonlySet<string> } | null = null
 
 /**
  * Whether the Browse sitemap lists the page at this canonical path (`/movies/moods/cozy`): only a listed Browse page is
- * indexed (domain/listed-pages.ts). The page follows the sitemap this process answers, or the one an instance stored
- * while this process has answered none. With neither, nothing is listed, and a build starts for the next request.
+ * indexed (domain/listed-pages.ts). The page follows the sitemap the site answers now (currentSitemap). With none,
+ * nothing is listed, and a build starts for the next request.
  */
 export async function isListedBrowsePath(request: Request, path: string): Promise<boolean> {
-	const xml = served ?? (await sharedSitemap())
+	const xml = await currentSitemap()
 	if (xml === null) {
 		// Built for a guest, as for a crawler's request: a member's own settings never shape the list.
 		const guest = new Request(new URL("/sitemaps/sitemap_browse.xml", request.url))
@@ -199,7 +150,14 @@ function buildSitemap(
 		(text) => {
 			entry.done = true
 			served = text
-			if (!incomplete) void storeSharedSitemap(text).catch(() => {})
+			if (!incomplete)
+				void storeSharedSitemap(text).then(
+					() => {
+						shared = Promise.resolve(text)
+						sharedAt = Date.now()
+					},
+					() => {},
+				)
 			else if (built?.xml === xml) built.until = Date.now() + RETRY_INCOMPLETE_MS
 		},
 		() => {

@@ -80,9 +80,9 @@ class Response(NamedTuple):
 
 
 # Sitemap files the site builds itself, from the data it has loaded, instead of a file in the directory: the Browse
-# sitemap (app/server/browse/sitemap.server.ts) lists only pages its own robots rule indexes.
+# sitemap (app/server/browse/sitemap.server.ts), whose list each Browse page follows for its robots tag.
 SERVED_BY_THE_SITE = frozenset({"sitemap_browse.xml"})
-# The site indexes a title page only while the title sitemap it serves lists it (app/server/listed-titles.server.ts).
+# The site indexes a title page only while the title sitemap it serves lists it (app/server/listed-pages.server.ts).
 # A title the new files add answers noindex until the deploy that serves them, so for a title the live files don't list
 # yet, noindex is expected and every other rule still applies.
 TITLE_SITEMAPS = ("sitemap_movie_detail_0.xml", "sitemap_show_detail_0.xml")

@@ -10,7 +10,7 @@ import { getRedisCluster, withRedisDeadline } from "~/utils/cache"
 export const BROWSE_LASTMOD_KEY = "sitemap:browse-lastmod:v1"
 // The last complete Browse sitemap, for a new process to answer while it builds its own (sitemap.server). It expires
 // after a week, so the cache may evict it; a process without it builds as before.
-export const BROWSE_XML_KEY = "sitemap:browse-xml:v3"
+export const BROWSE_XML_KEY = "sitemap:browse-xml:v2"
 const XML_TTL_SECONDS = 7 * 24 * 3600
 // Fields written per HSET, so no command carries thousands of them.
 const BATCH = 500

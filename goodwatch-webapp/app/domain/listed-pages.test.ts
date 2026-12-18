@@ -7,13 +7,11 @@ import "../server/title-filter/test-alias.ts"
 const { LANDING_PATHS, PINNED_TITLE_PATHS, isListedLanding, listedTitlePaths, sitemapPaths } =
 	await import("./listed-pages.ts")
 const { buildMeta } = await import("../utils/meta.ts")
-const { default: posts } = await import("../content/blog/posts.json", { with: { type: "json" } })
-const { listedPosts } = await import("../utils/blog-posts.ts")
 
 const SITE = "https://goodwatch.app"
 const SITEMAPS = join(import.meta.dirname, "../../public/sitemaps")
 const read = (name: string) => readFileSync(join(SITEMAPS, name), "utf8")
-// What server/listed-titles.server.ts bundles.
+// What server/listed-pages.server.ts bundles.
 const listedTitles = listedTitlePaths(
 	read("sitemap_movie_detail_0.xml"),
 	read("sitemap_show_detail_0.xml"),
@@ -27,7 +25,7 @@ const robots = (url: string, listed?: boolean) =>
 		}[]
 	).find((tag) => tag.name === "robots")?.content
 
-/** What a title page says: its loader asks the title sitemaps (server/listed-titles.server.ts). */
+/** What a title page says: its loader asks the title sitemaps (server/listed-pages.server.ts). */
 const titleRobots = (path: string) => robots(SITE + path, listedTitles.has(path))
 
 test("a title the sitemap lists is indexed", () => {
@@ -74,15 +72,9 @@ test("every URL in the committed sitemap files is indexed", () => {
 		"/sitemaps/sitemap_movie_detail_0.xml",
 		"/sitemaps/sitemap_show_detail_0.xml",
 	])
-	const blog = new Set(
-		listedPosts(posts as Parameters<typeof listedPosts>[0]).length
-			? [
-					"/blog",
-					...listedPosts(posts as Parameters<typeof listedPosts>[0]).map((p) => `/blog/${p.slug}`),
-				]
-			: [],
-	)
 	const statics = sitemapPaths(read("sitemap_static.xml"))
+	// Blog pages ask the bundled static file itself (server/listed-pages.server.ts, isListedStatic).
+	const blog = new Set(statics.filter((path) => path === "/blog" || path.startsWith("/blog/")))
 	for (const path of statics)
 		assert.equal(robots(SITE + path, blog.has(path) || undefined), "index, follow", path)
 	// The landing set is the static file without the blog: no page is indexed that the file lacks.
