@@ -10,7 +10,7 @@ services:
     volumes:
       - uptime-kuma-data:/app/data
     ports:
-      - 4801:3001
+      - "10.0.0.10:4801:3001"
     restart: always
     logging: *default-logging
 
