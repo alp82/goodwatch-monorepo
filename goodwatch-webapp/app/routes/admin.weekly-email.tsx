@@ -31,7 +31,6 @@ import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
 import { Caption } from "~/ui/eyebrow"
 import { PageTitle, SectionHeading } from "~/ui/heading"
-import { WRAP } from "~/ui/my-pages/style"
 import { query } from "~/utils/crate"
 
 export { pageHeaders as headers } from "~/utils/headers"
@@ -351,16 +350,15 @@ function Status() {
 
 export default function WeeklyEmailAdmin() {
 	return (
-		<div className={`${WRAP} flex flex-col gap-6 pt-8 pb-16`}>
+		<div className="flex flex-col gap-6">
 			<div>
-				<Caption>Admin</Caption>
-				<PageTitle className="mt-1 text-3xl text-white">Weekly email</PageTitle>
+				<PageTitle className="text-3xl text-white">Weekly email</PageTitle>
 				<p className="mt-2 max-w-2xl text-gray-300">
 					Only you can open this page. "Send it to me" sends the preview to your own address, as
 					often as you like, and never touches the sent log.
 				</p>
 			</div>
-			<div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+			<div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
 				<Preview />
 				<Status />
 			</div>

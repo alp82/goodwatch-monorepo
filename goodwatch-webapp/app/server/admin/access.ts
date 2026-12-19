@@ -14,12 +14,13 @@ export function ownerId(env: Env) {
 	)
 }
 
+const overviewPage = { id: "admin", label: "Overview", href: "/admin" }
 const weeklyPage = { id: "admin-weekly-email", label: "Weekly email", href: "/admin/weekly-email" }
 export type AdminPage = typeof weeklyPage
 
 /** The admin pages this member may open, for the account menu's Admin group; none for everyone but the owner. */
 export function adminPages(userId: string | null | undefined, env: Env): AdminPage[] {
-	return userId && userId === ownerId(env) ? [weeklyPage] : []
+	return userId && userId === ownerId(env) ? [overviewPage, weeklyPage] : []
 }
 
 /**

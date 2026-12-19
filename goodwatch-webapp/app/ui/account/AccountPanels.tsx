@@ -6,6 +6,7 @@ import { sharedLink } from "~/utils/shared-link"
 // listed by the server in the account summary, so nobody else's menu ever names those pages. Guests on phones get
 // GuestPanel: search, the main pages and Sign in / Sign up.
 import {
+	ChartBarIcon,
 	EnvelopeIcon,
 	EyeIcon,
 	PencilSquareIcon,
@@ -130,7 +131,10 @@ function AdminGroup({ close, big, className = "" }: PanelProps & { className?: s
 		<div className={className}>
 			<Group
 				name="Admin"
-				places={admin.map((page) => ({ ...page, icon: EnvelopeIcon }))}
+				places={admin.map((page) => ({
+					...page,
+					icon: page.id === "admin" ? ChartBarIcon : EnvelopeIcon,
+				}))}
 				close={close}
 				big={big}
 			/>

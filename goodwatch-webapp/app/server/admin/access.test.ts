@@ -13,8 +13,9 @@ test("the owner is the first id in the staff list; no list, no owner", () => {
 	assert.equal(ownerId({ FEEDBACK_STAFF_MEMBER_IDS: " , " }), null)
 })
 
-test("the menu's Admin pages: the owner gets the Weekly email page, nobody else gets any", () => {
+test("the menu's Admin pages: the owner gets the Overview and the Weekly email, nobody else gets any", () => {
 	assert.deepEqual(adminPages("owner", env), [
+		{ id: "admin", label: "Overview", href: "/admin" },
 		{ id: "admin-weekly-email", label: "Weekly email", href: "/admin/weekly-email" },
 	])
 	for (const who of [null, undefined, "", "staff-2", "member", " owner"])
