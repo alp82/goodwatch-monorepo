@@ -45,7 +45,7 @@ import { ANIME_NAMES, ANIME_STATE_NAMES, type AnimeChoice } from "~/domain/title
 export interface SortOption<K extends string = string> {
 	key: K
 	label: string
-	hint: string
+	hint?: string
 	/** Taste decides this sort (Best match): the sort control marks it amber. */
 	taste?: boolean
 	/** Shown but not pickable; `hint` says why. */

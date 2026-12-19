@@ -17,11 +17,18 @@ interface CardRow {
 	genres: string[] | null
 	gw: number | null
 	backdrop_path?: string | null
+	released?: Date | string | number | null
+	popularity?: number | null
 }
 
 export async function getMyScores(
 	userId: string,
-	options: { backdrops?: boolean; data?: Pick<UserData, "scores" | "watchState"> } = {},
+	options: {
+		backdrops?: boolean
+		/** The release date and popularity, which Review more sorts by. */
+		queue?: boolean
+		data?: Pick<UserData, "scores" | "watchState">
+	} = {},
 ): Promise<(ScoredTitle & { backdrop_path?: string | null })[]> {
 	const data = options.data ?? (await getUserData({ user_id: userId }))
 	const keys = Object.keys(data.scores) as MediaKey[]
@@ -36,7 +43,7 @@ export async function getMyScores(
 			for (let i = 0; i < ids[type].length; i += BATCH) {
 				const batch = ids[type].slice(i, i + BATCH)
 				const rows = await query<CardRow>(
-					`SELECT tmdb_id, title, poster_path, release_year, genres,${options.backdrops ? " backdrop_path," : ""}
+					`SELECT tmdb_id, title, poster_path, release_year, genres,${options.backdrops ? " backdrop_path," : ""}${options.queue ? ` ${type === "movie" ? "release_date" : "first_air_date"} AS released, popularity,` : ""}
 					        goodwatch_overall_score_normalized_percent AS gw
 					 FROM ${type} WHERE tmdb_id IN (${batch.map(() => "?").join(", ")})`,
 					batch,
@@ -59,6 +66,9 @@ export async function getMyScores(
 				title: card.title ?? "",
 				poster_path: card.poster_path,
 				...(options.backdrops ? { backdrop_path: card.backdrop_path ?? null } : {}),
+				...(options.queue
+					? { released: iso(card.released), popularity: card.popularity || null }
+					: {}),
 				release_year: card.release_year,
 				genres: card.genres ?? [],
 				gw: card.gw == null ? null : Math.round(card.gw),
@@ -73,7 +83,7 @@ export async function getMyScores(
 /** Use the same catalog-backed list for the shortcut and the owner's queue. Never send review text. */
 export async function getReviewQueue(userId: string) {
 	const data = await getUserData({ user_id: userId })
-	const titles = await getMyScores(userId, { data })
+	const titles = await getMyScores(userId, { data, queue: true })
 	return { titles, queue: titles.filter((t) => !data.scores[t.key]?.review?.trim()) }
 }
 

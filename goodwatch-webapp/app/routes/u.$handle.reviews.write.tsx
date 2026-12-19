@@ -26,7 +26,6 @@ export const loader = presentCatalogLoader(
 				private: true,
 			})
 		const { queue } = await getReviewQueue(ownerId)
-		queue.sort((a, b) => (b.ratedAt ?? "").localeCompare(a.ratedAt ?? ""))
 		return json({ ownerId, titles: queue }, { headers: { "Cache-Control": "private, no-store" } })
 	},
 	{ live: true },

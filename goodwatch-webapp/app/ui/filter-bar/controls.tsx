@@ -315,7 +315,7 @@ export function SortItems<K extends string>({
 							<span className={`block text-sm font-bold ${on ? "text-white" : "text-gray-300"}`}>
 								{s.label}
 							</span>
-							<span className="block text-xs text-gray-500">{s.hint}</span>
+							{s.hint && <span className="block text-xs text-gray-500">{s.hint}</span>}
 						</span>
 						{/* Amber marks what taste decides. */}
 						<CheckIcon
@@ -502,7 +502,16 @@ export function SortControl<K extends string>({
 					animate={{ opacity: 1, y: 0, scale: 1 }}
 					exit={{ opacity: 0, y: -4, scale: 0.98 }}
 					transition={{ duration: 0.16 }}
-					style={portal && box ? box : undefined}
+					style={
+						// A long list scrolls inside the menu instead of running off the screen.
+						portal && box
+							? {
+									...box,
+									maxHeight: `max(16rem, calc(100dvh - ${box.top + 12}px))`,
+									overflowY: "auto",
+								}
+							: undefined
+					}
 					className={`${portal ? "fixed z-[70]" : `absolute z-40 mt-2 ${align === "right" ? "right-0" : "left-0"}`} ${menuClassName} max-w-[calc(100vw-1.5rem)] ${align === "right" ? "origin-top-right" : "origin-top-left"} p-1.5 ${MENU}`}
 				>
 					<SortItems

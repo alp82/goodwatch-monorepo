@@ -20,6 +20,9 @@ export interface ScoredTitle extends PresentedMedia {
 	ratedAt: string | null
 	/** The latest dated watch (ISO); null without one. */
 	watchedAt: string | null
+	/** Only for Review more: when a movie came out or a show started (ISO), and TMDB popularity. */
+	released?: string | null
+	popularity?: number | null
 }
 
 /** Scores changed in one request of /api/update-scores-batch; the page sends a larger selection in several. */
@@ -77,7 +80,7 @@ export type FilterGroup = "scores" | "kind" | "versus" | "genres" | "minGw" | "d
 
 // Lower case and without accents, so "elite" finds "Élite"; a leading article doesn't count for the order.
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
-const sortName = (title: string) => fold(title).replace(/^(the|an|a) (?=\S)/, "")
+export const sortName = (title: string) => fold(title).replace(/^(the|an|a) (?=\S)/, "")
 
 /** How a title stands now: its score, and whether it was rescored on this page. */
 export interface Standing {
@@ -86,14 +89,21 @@ export interface Standing {
 }
 
 /** Whether a title passes the filters. `skip` leaves one group out, for that group's option counts. */
-export function passes(title: ScoredTitle, f: ScoreFilters, now: Standing, skip?: FilterGroup): boolean {
+export function passes(
+	title: ScoredTitle,
+	f: ScoreFilters,
+	now: Standing,
+	skip?: FilterGroup,
+): boolean {
 	return (
 		(skip === "scores" || !f.scores.length || f.scores.includes(now.score)) &&
 		(skip === "kind" || f.kind === "all" || title.mediaType === f.kind) &&
 		(skip === "genres" || !f.genres.length || f.genres.some((g) => title.genres.includes(g))) &&
 		(skip === "minGw" || !f.minGw || (title.gw ?? 0) >= f.minGw) &&
 		(skip === "decades" || !f.decades.length || f.decades.includes(decadeOf(title))) &&
-		(skip === "versus" || !f.versus.length || f.versus.includes(versusOf(title, now.score) as Versus)) &&
+		(skip === "versus" ||
+			!f.versus.length ||
+			f.versus.includes(versusOf(title, now.score) as Versus)) &&
 		(skip === "rated" || !f.rated.length || f.rated.includes(ratedYearOf(title))) &&
 		(!f.changedOnly || now.changed) &&
 		(!f.q.trim() || fold(title.title).includes(fold(f.q)))
@@ -228,7 +238,12 @@ export function arrange(
 			const decade = decadeOf(t)
 			add(String(decade), decade ? `${decade}s` : "Year unknown", -decade, t)
 		} else if (grouping === "kind")
-			add(t.mediaType, t.mediaType === "movie" ? "Movies" : "Shows", t.mediaType === "movie" ? 0 : 1, t)
+			add(
+				t.mediaType,
+				t.mediaType === "movie" ? "Movies" : "Shows",
+				t.mediaType === "movie" ? 0 : 1,
+				t,
+			)
 		else if (grouping === "rated") {
 			const year = Number(ratedYearOf(t) || 0)
 			add(String(year), year ? `Rated in ${year}` : "Date unknown", -year, t)

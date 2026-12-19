@@ -1,13 +1,15 @@
 import { CheckIcon } from "@heroicons/react/20/solid"
 import { useBlocker } from "@remix-run/react"
 import { useQueryClient } from "@tanstack/react-query"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { ScoredTitle } from "~/domain/my-scores"
+import { QUEUE_SORTS, type QueueSort, sortQueue } from "~/domain/review-queue"
 import { codeSteps, LIMITS, MAX_CHARS, MIN_WORDS, REFUSAL_COPY } from "~/domain/talk"
 import { getQueryKeyUserData } from "~/routes/api.user-data"
 import type { Score } from "~/server/scores.server"
 import { Poster, WRAP, plural } from "~/ui/my-pages/bits"
 import { TabHead } from "~/ui/profile/ProfileFrame"
+import { SortSelect } from "~/ui/profile/parts"
 import { answerOutcome, SpoilerToggle, TALK_PILL, useGate } from "~/ui/talk/Composer"
 import {
 	onReviewDraftsChange,
@@ -126,6 +128,9 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 	const [done, setDone] = useState<string[]>([])
 	const [filter, setFilter] = useState<(typeof filters)[number]>("All")
 	const [query, setQuery] = useState("")
+	/** The seed draws a new order each time Shuffle is picked. */
+	const [sort, setSort] = useState<{ by: QueueSort; seed: number }>({ by: "rated", seed: 0 })
+	const sorted = useMemo(() => sortQueue(titles, sort.by, sort.seed), [titles, sort])
 	const [limit, setLimit] = useState(40)
 	const [selected, setSelected] = useState<string[]>([])
 	const dialog = useRef<HTMLDialogElement>(null)
@@ -133,7 +138,7 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 	const [result, setResult] = useState<string[]>([])
 	const gate = useGate()
 	const cache = useQueryClient()
-	const remaining = titles.filter((t) => !done.includes(t.key))
+	const remaining = sorted.filter((t) => !done.includes(t.key))
 	const started = remaining.filter((t) => drafts[t.key]?.text.trim())
 	const ready = started.filter((t) => codeSteps(drafts[t.key].text, "review", "publish").ok)
 	const batch = ready.filter((t) => selected.includes(t.key))
@@ -252,6 +257,16 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 								setLimit(40)
 							}}
 						/>
+						<div className="ml-auto sm:ml-0">
+							<SortSelect
+								options={[...QUEUE_SORTS]}
+								value={sort.by}
+								onChange={(by) => {
+									setSort({ by, seed: Math.random() })
+									setLimit(40)
+								}}
+							/>
+						</div>
 					</div>
 				)}
 				{shown.length ? (
