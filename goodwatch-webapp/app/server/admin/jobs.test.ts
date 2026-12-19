@@ -20,6 +20,21 @@ test("failing jobs come first with their failures in a row", () => {
 	)
 })
 
+test("a streak whose latest run didn't fail is an earlier failure", () => {
+	const streak = { status: "unhealthy", consecutive_failures: 64, attention_job_id: "old" }
+	const jobs = jobList([
+		{ path: "back", ...streak, latest_job_id: "new" },
+		{ path: "down", ...streak, latest_job_id: "old" },
+	])
+	assert.deepEqual(
+		jobs.map((j) => [j.path, j.state, j.failures]),
+		[
+			["down", "failing", 64],
+			["back", "earlier", 0],
+		],
+	)
+})
+
 test("the last run is the last due time that has a run", () => {
 	const [job] = jobList([
 		{

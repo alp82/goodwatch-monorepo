@@ -46,6 +46,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 const STATE: Record<Job["state"], [string, string]> = {
 	failing: ["Failing", "text-red-300"],
+	earlier: ["Failed earlier", "text-gray-300"],
 	ok: ["OK", "text-gray-300"],
 	unknown: ["No result", "text-sky-300"],
 }
