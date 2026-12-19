@@ -79,10 +79,10 @@ test("search, detail, settings and plain pages", () => {
 	assert.equal(bar("/").kind, "home")
 })
 
-test("Community names the active tab and offers only Activity and Find members to guests and members", () => {
-	const labels = ["Activity", "Find members"]
+test("Community names the active tab and offers only Overview, Activity and Find members to guests and members", () => {
+	const labels = ["Overview", "Activity", "Find members"]
 	for (const viewer of [me, GUEST]) {
-		for (const [i, path] of ["/community", "/community/find/"].entries()) {
+		for (const [i, path] of ["/community", "/community/activity", "/community/find/"].entries()) {
 			const page = bar(path, viewer)
 			assert.equal(page.area, "community")
 			assert.equal(page.eyebrow, "Community")

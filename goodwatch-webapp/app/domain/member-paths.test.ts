@@ -35,27 +35,15 @@ test("Taste paths: profile, tabs, Rate more's query", () => {
 	assert.equal(tastePath("ana", "tropes"), "/u/ana/tropes")
 	assert.equal(tastePath("ana", "scores"), "/u/ana/scores")
 	assert.equal(tastePath("ana", "not-rated"), "/u/ana/scores/not-rated")
-	assert.equal(
-		tastePath("ana", "rate", { mode: "quick" }),
-		"/u/ana/scores/rate?mode=quick",
-	)
-	assert.equal(
-		tastePath("ana", "rate", { view: "taste" }),
-		"/u/ana/scores/rate?view=taste",
-	)
+	assert.equal(tastePath("ana", "rate", { mode: "quick" }), "/u/ana/scores/rate?mode=quick")
+	assert.equal(tastePath("ana", "rate", { view: "taste" }), "/u/ana/scores/rate?view=taste")
 	assert.equal(tastePath("ana", "stats"), "/u/ana/stats")
 	assert.equal(tastePath("ana", "lists"), "/u/ana/lists")
-	assert.equal(
-		tastePath("ana", "seen", { as: "visitor", x: undefined }),
-		"/u/ana/seen?as=visitor",
-	)
+	assert.equal(tastePath("ana", "seen", { as: "visitor", x: undefined }), "/u/ana/seen?as=visitor")
 	assert.equal(tasteHome(ANA), "/u/ana")
 	assert.equal(tasteHome(NO_HANDLE), "/taste")
 	assert.equal(tasteHome(GUEST), "/taste")
-	assert.equal(
-		ratePath(ANA, { mode: "quick" }),
-		"/u/ana/scores/rate?mode=quick",
-	)
+	assert.equal(ratePath(ANA, { mode: "quick" }), "/u/ana/scores/rate?mode=quick")
 	assert.equal(ratePath(NO_HANDLE, { mode: "quick" }), "/taste/quiz?mode=quick")
 	assert.equal(ratePath(GUEST), "/taste/quiz")
 })
@@ -105,17 +93,9 @@ const SHARED_ROWS: [string, string, string][] = [
 	["/my-movies", "", "/watch/movies"],
 	["/for-you", "?mood=cozy", "/watch/for-you?mood=cozy"],
 	["/for-you/tropes", "?trope=AntiHero", "/watch/for-you/tropes?trope=AntiHero"],
-	[
-		"/my-library/want",
-		"?sort=title&type=show",
-		"/watch/shows/not-started?sort=title",
-	],
+	["/my-library/want", "?sort=title&type=show", "/watch/shows/not-started?sort=title"],
 	["/my-library/want", "?type=movie", "/watch/movies/want"],
-	[
-		"/my-library/seen",
-		"?type=show&sort=score",
-		"/watch/seen?type=show&sort=score",
-	],
+	["/my-library/seen", "?type=show&sort=score", "/watch/seen?type=show&sort=score"],
 	["/my-library/seen", "?type=movie", "/watch/seen?type=movie"],
 	["/my-library/seen", "?q=alien", "/watch/seen?q=alien"],
 	["/my-library/watching", "", "/watch/shows/watching"],
@@ -125,11 +105,7 @@ const SHARED_ROWS: [string, string, string][] = [
 	["/settings/hidden", "", "/settings/not-interested"],
 	["/watch-next", "?sort=top", "/watch/movies?sort=top"],
 	["/my-library", "?status=watching", "/watch/shows/watching"],
-	[
-		"/my-library",
-		"?status=seen&type=show&sort=score",
-		"/watch/seen?type=show&sort=score",
-	],
+	["/my-library", "?status=seen&type=show&sort=score", "/watch/seen?type=show&sort=score"],
 	["/my-library", "?status=want&q=dune", "/watch/movies/want?q=dune"],
 	["/my-library", "?status=nonsense", "/watch/movies/want"],
 ]
@@ -142,13 +118,7 @@ for (const [from, search, to] of SHARED_ROWS)
 
 // Rows that depend on who asks: [old, query, guest, member without a handle, member with handle "ana"]. Null: no
 // redirect, the page stays.
-const PERSONAL_ROWS: [
-	string,
-	string,
-	string | null,
-	string | null,
-	string | null,
-][] = [
+const PERSONAL_ROWS: [string, string, string | null, string | null, string | null][] = [
 	["/my-library", "", "/watch/shows", "/taste", "/u/ana"],
 	[
 		"/taste/everyone",
@@ -157,13 +127,7 @@ const PERSONAL_ROWS: [
 		"/taste?view=taste#everyone",
 		"/u/ana?view=taste#everyone",
 	],
-	[
-		"/taste/fingerprint",
-		"",
-		"/taste#fingerprint",
-		"/taste#fingerprint",
-		"/u/ana#fingerprint",
-	],
+	["/taste/fingerprint", "", "/taste#fingerprint", "/taste#fingerprint", "/u/ana#fingerprint"],
 	[
 		"/my-library",
 		"?status=unrated&sort=title",
@@ -171,20 +135,8 @@ const PERSONAL_ROWS: [
 		"/taste",
 		"/u/ana/scores/not-rated?sort=title",
 	],
-	[
-		"/my-library/scores",
-		"?sort=rated",
-		"/taste",
-		"/taste",
-		"/u/ana/scores?sort=rated",
-	],
-	[
-		"/my-library/not-rated",
-		"?type=movie",
-		"/taste",
-		"/taste",
-		"/u/ana/scores/not-rated",
-	],
+	["/my-library/scores", "?sort=rated", "/taste", "/taste", "/u/ana/scores?sort=rated"],
+	["/my-library/not-rated", "?type=movie", "/taste", "/taste", "/u/ana/scores/not-rated"],
 	["/taste", "?side=you", null, null, "/u/ana?side=you"],
 	["/taste/quiz", "?mode=quick", null, null, "/u/ana/scores/rate?mode=quick"],
 	["/taste/quiz", "?view=taste", null, null, "/u/ana/scores/rate?view=taste"],
@@ -207,24 +159,15 @@ for (const [from, search, ...targets] of PERSONAL_ROWS)
 
 test("the owner's /u/:h/seen, /wishlist and /shows go to Watch; visitors and ?as=visitor stay", () => {
 	assert.deepEqual(oldToNew("/u/ana/seen", "", ANA), personal("/watch/seen"))
-	assert.deepEqual(
-		oldToNew("/u/ana/seen", "?type=show", ANA),
-		personal("/watch/seen?type=show"),
-	)
+	assert.deepEqual(oldToNew("/u/ana/seen", "?type=show", ANA), personal("/watch/seen?type=show"))
 	assert.deepEqual(
 		oldToNew("/u/Ana/wishlist", "?type=show", ANA),
 		personal("/watch/shows/not-started"),
 	)
-	assert.deepEqual(
-		oldToNew("/u/ana/shows", "", ANA),
-		personal("/watch/shows/watching"),
-	)
+	assert.deepEqual(oldToNew("/u/ana/shows", "", ANA), personal("/watch/shows/watching"))
 	assert.equal(oldToNew("/u/ana/seen", "?as=visitor", ANA), null)
 	assert.equal(oldToNew("/u/ana/seen", "", member("bo")), null)
-	assert.deepEqual(
-		oldToNew("/u/ana/wishlist", "", NO_HANDLE),
-		shared("/u/ana/want"),
-	)
+	assert.deepEqual(oldToNew("/u/ana/wishlist", "", NO_HANDLE), shared("/u/ana/want"))
 	assert.equal(oldToNew("/u/ana/shows", "", GUEST), null)
 })
 
@@ -243,10 +186,7 @@ test("new addresses and pages that stay answer null", () => {
 })
 
 test("a trailing slash and a leading ? both work", () => {
-	assert.deepEqual(
-		oldToNew("/my-shows/", "from=menu", GUEST),
-		shared("/watch/shows?from=menu"),
-	)
+	assert.deepEqual(oldToNew("/my-shows/", "from=menu", GUEST), shared("/watch/shows?from=menu"))
 	assert.deepEqual(
 		oldToNew("/taste/", new URLSearchParams("side=x"), ANA),
 		personal("/u/ana?side=x"),
@@ -275,9 +215,7 @@ test("every redirect lands in one hop", () => {
 		"/taste/everyone?view=taste",
 		"/taste/fingerprint",
 		...["seen", "wishlist", "want", "shows"].flatMap((tab) =>
-			["", "?type=show&sort=title", "?as=visitor"].map(
-				(q) => `/u/ana/${tab}${q}`,
-			),
+			["", "?type=show&sort=title", "?as=visitor"].map((q) => `/u/ana/${tab}${q}`),
 		),
 		"/lists/new",
 		"/u/bo/lists/new",
@@ -311,16 +249,24 @@ test("branch-only addresses have no compatibility redirects", () => {
 
 test("wishlist legacy sort maps only Recently added", () => {
 	for (const [, viewer] of VIEWERS) {
-		const move = oldToNew(
-			"/wishlist",
-			"?sortBy=most_recently_added&q=dune",
-			viewer,
-		)!
-		assert.equal(
-			new URL(move.to, "https://goodwatch.app").search,
-			"?q=dune&sort=added",
-		)
+		const move = oldToNew("/wishlist", "?sortBy=most_recently_added&q=dune", viewer)!
+		assert.equal(new URL(move.to, "https://goodwatch.app").search, "?q=dune&sort=added")
 		assert.equal(move.status, 302)
 		assert.equal(move.private, true)
+	}
+})
+
+test("the old Activity addresses (filtered /community) move to /community/activity with their query", () => {
+	for (const [, viewer] of VIEWERS) {
+		assert.deepEqual(
+			oldToNew("/community", "?scope=everyone&show=reviews", viewer),
+			shared("/community/activity?scope=everyone&show=reviews"),
+		)
+		assert.deepEqual(
+			oldToNew("/community/", "?show=ratings", viewer),
+			shared("/community/activity?show=ratings"),
+		)
+		assert.equal(oldToNew("/community", "", viewer), null, "the Overview stays")
+		assert.equal(oldToNew("/community", "?utm_source=x", viewer), null)
 	}
 })

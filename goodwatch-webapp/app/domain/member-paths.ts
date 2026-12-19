@@ -329,6 +329,10 @@ export function oldToNew(
 	const fixed = FIXED[path]
 	if (fixed) return shared(carry(fixed, params))
 
+	// Activity was the Community page until the Overview took its place; its filters say which one was meant.
+	if (path === COMMUNITY_PATHS.overview && (params.has("scope") || params.has("show")))
+		return shared(carry(COMMUNITY_PATHS.activity, params))
+
 	const section = TASTE_SECTIONS[path]
 	if (section) {
 		const destination = handle ? section.replace("/taste", tastePath(handle)) : section
@@ -415,7 +419,8 @@ export function moveResponse(move: Move): Response {
 export const SHOW_COMMUNITY_LEADERBOARDS = false
 
 export const COMMUNITY_PATHS = {
-	activity: "/community",
+	overview: "/community",
+	activity: "/community/activity",
 	leaderboards: "/community/leaderboards",
 	find: "/community/find",
 } as const

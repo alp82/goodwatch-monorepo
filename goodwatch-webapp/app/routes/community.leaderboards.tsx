@@ -10,7 +10,7 @@ export { pageHeaders as headers } from "~/utils/headers"
 
 export async function loader({ request }: LoaderFunctionArgs) {
 	if (!SHOW_COMMUNITY_LEADERBOARDS) {
-		throw redirect(COMMUNITY_PATHS.activity, { headers: { "Cache-Control": "no-store" } })
+		throw redirect(COMMUNITY_PATHS.overview, { headers: { "Cache-Control": "no-store" } })
 	}
 	return json(await loadLeaderboards(request), {
 		headers: { "Cache-Control": "private, no-store" },

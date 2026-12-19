@@ -1,0 +1,160 @@
+/* The Community Overview (/community). Motion is transform and opacity only; under reduced motion everything stands
+   still and complete. */
+
+/* Chapters below the window rise in as they scroll into view (useRise adds and removes .cov-wait). */
+@media (prefers-reduced-motion: no-preference) {
+	.cov-rise {
+		transition:
+			opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+			transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+	}
+	.cov-rise.cov-wait {
+		opacity: 0;
+		transform: translate3d(0, 32px, 0);
+	}
+	.cov-bar {
+		transform-origin: bottom center;
+		transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+	}
+	.cov-wait .cov-bar {
+		transform: scaleY(0);
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The header: ten score columns, 10 on the left down to 1, the week's posters rising out of each score's floor. */
+
+.cov-rain {
+	--cw: calc((100vw - 2.5rem - 4 * 8px) / 5);
+	--gap: 8px;
+	--win: 19.5rem;
+}
+@media (min-width: 640px) {
+	.cov-rain {
+		--cw: 4.4rem;
+		--gap: 10px;
+		--win: 21rem;
+		--qf: 0.5;
+	}
+}
+@media (min-width: 1024px) {
+	.cov-rain {
+		--cw: 5.75rem;
+		--gap: 14px;
+		--win: 22rem;
+		--qf: 0.62;
+	}
+}
+@media (min-width: 1280px) {
+	.cov-rain {
+		--cw: 6.75rem;
+	}
+}
+@media (min-width: 1440px) {
+	.cov-rain {
+		--cw: 7.25rem;
+		--gap: 16px;
+		--win: 22.5rem;
+	}
+}
+.cov-rain-col {
+	width: var(--cw);
+}
+.cov-rain-quiet {
+	width: calc(var(--cw) * var(--qf, 0.62));
+}
+/* The wall fades out at both sides, so it never ends on a hard edge on wide screens. */
+.cov-rain-field {
+	-webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+	mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+.cov-rain-window {
+	height: var(--win);
+	-webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 88%, transparent);
+	mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 88%, transparent);
+}
+.cov-rain-chip > span {
+	height: 2.25rem;
+	min-width: 2.5rem;
+	font-size: 1rem;
+	border-radius: 0.7rem;
+	box-shadow: 0 6px 24px -6px rgb(0 0 0 / 0.6);
+}
+@media (min-width: 1024px) {
+	.cov-rain-chip > span {
+		height: 2.75rem;
+		min-width: 3.1rem;
+		font-size: 1.25rem;
+		border-radius: 0.85rem;
+	}
+}
+.cov-rain-chip {
+	transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cov-rain-col:hover .cov-rain-chip,
+.cov-rain-col:focus-within .cov-rain-chip {
+	transform: translate3d(0, -3px, 0) scale(1.08);
+}
+.cov-rain-quiet .cov-rain-chip {
+	opacity: 0.5;
+}
+.cov-rain-card {
+	padding-bottom: var(--gap, 14px);
+}
+@media (prefers-reduced-motion: no-preference) {
+	/* The track holds two copies of a column's cards, so one loop is -50%. */
+	@keyframes cov-rain-rise {
+		from {
+			transform: translate3d(0, 0, 0);
+		}
+		to {
+			transform: translate3d(0, -50%, 0);
+		}
+	}
+	.cov-rain-track {
+		animation: cov-rain-rise var(--dur) linear infinite;
+		animation-delay: var(--delay);
+		will-change: transform;
+	}
+	.cov-rain-poster {
+		transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+	}
+	.cov-rain-card a:hover .cov-rain-poster,
+	.cov-rain-card a:focus-visible .cov-rain-poster {
+		transform: translate3d(0, -4px, 0);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.cov-rain-chip {
+		transition: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Fun across members: bars grow from the baseline once the chapter rises, ranges stretch out from their start. */
+
+@media (prefers-reduced-motion: no-preference) {
+	.cov-fun-bar {
+		transform-origin: bottom center;
+		transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+	}
+	.cov-wait .cov-fun-bar {
+		transform: scaleY(0);
+	}
+	.cov-fun-range {
+		transform-origin: left center;
+		transition:
+			opacity 0.6s ease-out 0.2s,
+			transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+	}
+	.cov-wait .cov-fun-range {
+		opacity: 0;
+		transform: scaleX(0.15);
+	}
+	.cov-fun-pin {
+		transition: opacity 0.5s ease-out 0.5s;
+	}
+	.cov-wait .cov-fun-pin {
+		opacity: 0;
+	}
+}

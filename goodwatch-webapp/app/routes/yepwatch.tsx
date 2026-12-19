@@ -7,6 +7,7 @@ import { Kicker, MoreLink, Question } from "~/ui/info-page"
 import { WRAP } from "~/ui/my-pages/style"
 import { assetUrl } from "~/utils/asset-url"
 import { buildMeta } from "~/utils/meta"
+import { YEPWATCH_ANDROID_URL, YEPWATCH_IOS_URL, YEPWATCH_WEB_URL } from "~/ui/yepwatch/links"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
@@ -25,9 +26,6 @@ export const meta: MetaFunction = () =>
 function trackLink(action: "browser" | "android" | "testflight") {
 	captureProductEvent("yepwatch link clicked", { action })
 }
-const web = "https://yepwatch.com/"
-const android = "https://yepwatch.com/android-test.html"
-const ios = "https://testflight.apple.com/join/V2gzwSFA"
 const steps = [
 	["02-couch-setup", "Invite friends", "Choose your streaming services, then share a room link."],
 	["03-yep", "Vote in private", "Everyone swipes Yep or Nope on their own phone."],
@@ -65,7 +63,7 @@ export default function YepWatch() {
 						browser without signing up.
 					</p>
 					<PrimaryButton
-						href={web}
+						href={YEPWATCH_WEB_URL}
 						onClick={() => trackLink("browser")}
 						target="_blank"
 						rel="noreferrer"
@@ -75,10 +73,10 @@ export default function YepWatch() {
 						Open YepWatch in your browser
 					</PrimaryButton>
 					<div className="mt-1.5 -mb-2.5 flex flex-wrap gap-x-6 text-sm [&_a]:min-h-10">
-						<MoreLink to={android} onClick={() => trackLink("android")}>
+						<MoreLink to={YEPWATCH_ANDROID_URL} onClick={() => trackLink("android")}>
 							Android · Google Play beta
 						</MoreLink>
-						<MoreLink to={ios} onClick={() => trackLink("testflight")}>
+						<MoreLink to={YEPWATCH_IOS_URL} onClick={() => trackLink("testflight")}>
 							iPhone · TestFlight
 						</MoreLink>
 					</div>

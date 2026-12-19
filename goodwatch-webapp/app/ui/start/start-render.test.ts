@@ -292,7 +292,7 @@ test("Community this week links to Community, the profile and the title, and dis
 	assert.match(rendered.activity, />See all<\/a>/)
 	assert.deepEqual(
 		[...new Set(links(rendered.activity))],
-		["/community", "/u/ana", "/movie/1-dune"],
+		["/community/activity", "/u/ana", "/movie/1-dune"],
 	)
 	assert.match(rendered.activity, /Scored 8/)
 })

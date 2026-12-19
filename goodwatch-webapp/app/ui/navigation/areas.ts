@@ -104,7 +104,7 @@ export function areaKeys(viewer: PathViewer): AreaDef[] {
 		{
 			key: "community",
 			label: "Community",
-			href: COMMUNITY_PATHS.activity,
+			href: COMMUNITY_PATHS.overview,
 			icon: UserGroupIcon,
 			iconOn: UserGroupSolid,
 		},
@@ -141,7 +141,7 @@ const TASTE_PREFIXES = ["/u", "/settings", "/taste", "/lists"]
  * areas: home, title and person pages, Help and the apps pages.
  */
 export function areaOf(pathname: string): AreaKey | null {
-	if (under(pathname, COMMUNITY_PATHS.activity)) return "community"
+	if (under(pathname, COMMUNITY_PATHS.overview)) return "community"
 	if (under(pathname, WATCH_PREFIX)) return "watch"
 	if (EXPLORE_PREFIXES.some((p) => under(pathname, p))) return "explore"
 	if (TASTE_PREFIXES.some((p) => under(pathname, p))) return "taste"
@@ -311,6 +311,7 @@ const isBrowse = (path: string) => BROWSE_KINDS.some((k) => under(path, k)) && !
 
 export const COMMUNITY_TABS = (
 	[
+		{ key: "overview", label: "Overview", icon: SparklesIcon },
 		{ key: "activity", label: "Activity", icon: ClockIcon },
 		{ key: "leaderboards", label: "Leaderboards", icon: TrophyIcon },
 		{ key: "find", label: "Find members", icon: MagnifyingGlassIcon },

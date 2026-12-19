@@ -237,7 +237,7 @@ function browsePages(): PalettePage[] {
  */
 const PAGES: Entry[] = [
 	// The main places (destinations.ts).
-	page("community", "Community", COMMUNITY_PATHS.activity, UserGroupIcon, {
+	page("community", "Community", COMMUNITY_PATHS.overview, UserGroupIcon, {
 		destination: "community",
 		words: COMMUNITY_TABS.map((tab) => tab.label),
 	}),

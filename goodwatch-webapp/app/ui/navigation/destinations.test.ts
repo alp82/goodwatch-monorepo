@@ -44,7 +44,12 @@ test("a search goes to Discover's search", () => {
 })
 
 test("Community covers each tab", () => {
-	for (const path of ["/community", "/community/find", "/community/leaderboards"])
+	for (const path of [
+		"/community",
+		"/community/activity",
+		"/community/find",
+		"/community/leaderboards",
+	])
 		assert.equal(currentDestination(path), "community")
 	assert.equal(currentDestination("/community-other"), null)
 })

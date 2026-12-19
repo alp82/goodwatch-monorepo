@@ -4,7 +4,7 @@ import { captureProductEvent } from "~/telemetry/product-analytics"
 import { useUser } from "~/utils/auth"
 
 export function useCommunityOpened(
-	tab: "activity" | "leaderboards" | "find",
+	tab: "overview" | "activity" | "leaderboards" | "find",
 	scope: ActivityScope | undefined,
 ) {
 	const { user, loading } = useUser()
