@@ -42,8 +42,6 @@ export type WeekOverview = {
 	/** The headline: members who did anything this week, and the titles they rated. */
 	members: number
 	ratings: number
-	/** Members whose ratings a guest may see this week. */
-	publicRaters: number
 	/** Public scores this week: index 0 holds the 1s, index 9 the 10s. */
 	scores: number[]
 	average: number | null
@@ -220,12 +218,10 @@ export function weekOverview(
 	const scores = scoreSpread(week)
 	const scored = scores.reduce((a, b) => a + b, 0)
 	const mostWatched = tallyTitles(week)
-	const raters = new Set(week.filter((r) => r.kind === "rated").map((r) => r.handle))
 	return {
 		since,
 		members: totals.members ?? new Set(week.map((r) => r.handle)).size,
 		ratings: totals.ratings ?? scored,
-		publicRaters: raters.size,
 		scores,
 		average: scored ? round1(scores.reduce((a, n, i) => a + n * (i + 1), 0) / scored) : null,
 		rain: rainByScore(week),

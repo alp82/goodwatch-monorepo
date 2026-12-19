@@ -154,7 +154,6 @@ test("the week counts from Monday; the headline prefers the anonymous totals and
 	const week = weekOverview(rows, MONDAY, {})
 	assert.equal(week.members, 3)
 	assert.equal(week.ratings, 2)
-	assert.equal(week.publicRaters, 2)
 	assert.equal(week.scores[9], 0, "last week's 10 is not this week's")
 	assert.equal(week.average, 8.5)
 	const withTotals = weekOverview(rows, MONDAY, { members: 41, ratings: 1168 })

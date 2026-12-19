@@ -13,7 +13,7 @@ import { Kicker } from "~/ui/info-page"
 import { PosterImg, ScoreChip, vibe } from "~/ui/profile/parts"
 import { scoreLabels } from "~/utils/ratings"
 import { MiniFace } from "./parts"
-import { Say, countOf, num, sinceMonday } from "./words"
+import { countOf, num, sinceMonday } from "./words"
 
 /** Columns with fewer posters than this space them out so they rise one at a time. */
 const SPARSE = 6
@@ -27,7 +27,7 @@ const FAST = 8.5
 const SLOW = 15
 const SCORES = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
 
-type Week = Pick<WeekOverview, "since" | "members" | "ratings" | "publicRaters" | "scores" | "rain">
+type Week = Pick<WeekOverview, "since" | "members" | "ratings" | "scores" | "rain">
 type Column = { score: number; cards: Card[]; count: number }
 
 /** A score colour at some strength, for glows (never over a poster). */
@@ -248,21 +248,15 @@ export function ScoreRain({ week }: { week: Week }) {
 			aria-labelledby="week-h"
 			className="cov-rain relative mx-auto max-w-[1600px] pt-12 sm:pt-14 lg:pt-9"
 		>
-			<div className="mx-auto flex max-w-[78rem] flex-col items-center gap-4 px-5 text-center sm:px-8 xl:flex-row xl:items-end xl:justify-between xl:gap-12 xl:text-left">
-				<div className="flex flex-col items-center gap-4 xl:shrink-0 xl:items-start">
-					<Kicker>This week · since {sinceMonday(week.since)}</Kicker>
-					<PageTitle
-						id="week-h"
-						className="text-4xl leading-[1.08] tracking-tight text-balance text-white sm:text-5xl lg:text-[3.1rem]"
-					>
-						{num(week.members)} members rated{" "}
-						<span className="text-amber-400">{num(week.ratings)} titles</span> this week.
-					</PageTitle>
-				</div>
-				<p className="max-w-sm text-balance text-gray-400 sm:text-lg xl:max-w-[21rem] xl:pb-1.5 xl:text-right xl:text-base">
-					{Say(week.publicRaters)} of them rated in public. Each score has its own column; the
-					busier the score, the quicker it flows.
-				</p>
+			<div className="mx-auto flex max-w-[78rem] flex-col items-center gap-4 px-5 text-center sm:px-8 xl:items-start xl:text-left">
+				<Kicker>This week · since {sinceMonday(week.since)}</Kicker>
+				<PageTitle
+					id="week-h"
+					className="text-4xl leading-[1.08] tracking-tight text-balance text-white sm:text-5xl lg:text-[3.1rem]"
+				>
+					{num(week.members)} members rated{" "}
+					<span className="text-amber-400">{num(week.ratings)} titles</span> this week.
+				</PageTitle>
 			</div>
 			<div className="cov-rain-field mt-6 sm:mt-8 xl:mt-6">
 				<ul
