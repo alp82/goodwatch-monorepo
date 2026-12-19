@@ -268,7 +268,7 @@ export function ScoreRain({ week }: { week: Week }) {
 					))}
 				</ul>
 				<p className="mt-4 px-5 text-center text-sm text-gray-500 sm:hidden">
-					Plus {num(rest)} scores from 5 down to 1.
+					{num(rest)} lower scores
 				</p>
 			</div>
 		</header>

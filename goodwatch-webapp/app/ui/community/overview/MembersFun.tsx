@@ -1,7 +1,7 @@
-// "Fun across members": one chapter, then up to four facts with one shape each (a small caps label, a sentence, a
-// quiet line, a way onward) and one small picture labelled where it's drawn, so nothing needs a legend: the trope that
-// wins members over and the one that doesn't, the taste most share and the one that splits them, the title everyone
-// agrees on and the one nobody does, and where members part ways with IMDb. Anonymous throughout; the numbers come
+// What members like and don't like, over all time: one chapter, then up to four facts with one shape each (a small
+// caps label, one plain sentence, a way onward) and one small picture labelled where it's drawn: the trope members
+// score highest and lowest, the taste most share and the one that splits them, the titles they agree on most and
+// least, and where their scores differ from IMDb. Anonymous throughout; the numbers come
 // from the daily /stats snapshot (server/community/members-fun.server.ts).
 import { Link } from "@remix-run/react"
 import type { ReactNode } from "react"
@@ -82,13 +82,11 @@ function SmallPoster({
 function Fact({
 	label,
 	say,
-	line,
 	more,
 	children,
 }: {
 	label: string
 	say: ReactNode
-	line: ReactNode
 	more: { to: string; label: string }
 	children: ReactNode
 }) {
@@ -101,7 +99,6 @@ function Fact({
 				<h3 className="mt-3 text-lg leading-snug font-light text-pretty text-gray-300 sm:text-xl">
 					{say}
 				</h3>
-				<p className="mt-3 text-sm leading-relaxed text-pretty text-gray-400">{line}</p>
 			</div>
 			<div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">{children}</div>
 			<MoreLink to={more.to} className="text-sm lg:col-start-1 lg:row-start-2">
@@ -117,7 +114,7 @@ function Fact({
 
 function TropeHalf({ side, up }: { side: FunTropeView; up: boolean }) {
 	return (
-		<div className="row-span-4 grid grid-rows-subgrid">
+		<div className="row-span-3 grid grid-rows-subgrid">
 			<p className={`flex items-center gap-1.5 ${CUE}`}>
 				<Arrow up={up} />
 				<span className="sm:hidden">{up ? "Scored higher" : "Scored lower"}</span>
@@ -140,7 +137,6 @@ function TropeHalf({ side, up }: { side: FunTropeView; up: boolean }) {
 					→
 				</span>
 			</Link>
-			<p className="text-sm text-pretty text-gray-400">{side.line}</p>
 			<ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
 				{side.titles.slice(0, 3).map((t, i) => (
 					<li key={t.href} className={i === 2 ? "max-sm:hidden" : ""}>
@@ -159,14 +155,12 @@ function Tropes({ tropes }: { tropes: NonNullable<Fun["tropes"]> }) {
 			label="Tropes"
 			say={
 				<>
-					Stories <W>{up.say}</W> win members over. Stories {down.say}?{" "}
-					<span className="whitespace-nowrap text-amber-400">Not so much.</span>
+					Members like stories <W>{up.say}</W> more than stories <W>{down.say}</W>.
 				</>
 			}
-			line={`${cap(share(up.above))} members score ${up.label} stories above their own usual. For ${down.label}, only ${share(down.above)} do.`}
 			more={{ to: up.href, label: `More ${up.label} stories` }}
 		>
-			<div className="grid grid-cols-2 grid-rows-[repeat(4,auto)] gap-x-4 gap-y-1 sm:gap-x-8">
+			<div className="grid grid-cols-2 grid-rows-[repeat(3,auto)] gap-x-4 gap-y-1 sm:gap-x-8">
 				<TropeHalf side={up} up />
 				<TropeHalf side={down} up={false} />
 			</div>
@@ -219,7 +213,7 @@ function TasteStrip({ s, max, first }: { s: FunTasteView; max: number; first: bo
 						aria-hidden
 						className="absolute left-1/2 -translate-x-1/2 text-xs text-gray-500 max-sm:hidden"
 					>
-						No real difference
+						No difference
 					</span>
 				)}
 				<span className="text-gray-400">
@@ -242,13 +236,11 @@ function Taste({ taste }: { taste: NonNullable<Fun["taste"]> }) {
 			label="Taste"
 			say={
 				<>
-					{shared.rewards >= 0.6 ? "Most members" : cap(share(shared.rewards))} reward{" "}
-					<Hue color={shared.color}>{shared.phrase}</Hue>.{" "}
-					<Hue color={split.color}>{cap(split.phrase)}</Hue> splits the room, and{" "}
-					<Hue color={punished.color}>{punished.phrase}</Hue> mostly loses.
+					Members like <Hue color={shared.color}>{shared.phrase}</Hue> most and{" "}
+					<Hue color={punished.color}>{punished.phrase}</Hue> least. They disagree on{" "}
+					<Hue color={split.color}>{split.phrase}</Hue>.
 				</>
 			}
-			line={`From the ${num(taste.members)} members who share their Taste: how their scores move as a title has more of each.`}
 			more={{ to: COMMUNITY_PATHS.find, label: "Find members with your taste" }}
 		>
 			<div className="flex flex-col gap-7 sm:gap-8">
@@ -269,7 +261,6 @@ const RANGE_ROW =
 	"grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-6"
 
 function RangeRow({ t, label }: { t: RangeTitle; label: string }) {
-	const narrow = t.high - t.low <= 2
 	return (
 		<li className={`${RANGE_ROW} items-center`}>
 			<SmallPoster t={t} className="w-full" />
@@ -298,12 +289,11 @@ function RangeRow({ t, label }: { t: RangeTitle; label: string }) {
 					/>
 				</div>
 				<p className="mt-3 text-sm text-gray-400">
-					{narrow ? "Most give it " : "Anything from "}
+					Most scores{" "}
 					<b className="font-semibold text-gray-200">
-						a {t.low} to {narrow ? "" : "a "}
-						{t.high}
+						{t.low} to {t.high}
 					</b>
-					<span className="text-gray-500"> · {t.average.toFixed(1)} on average</span>
+					<span className="text-gray-500"> · average {t.average.toFixed(1)}</span>
 				</p>
 			</div>
 		</li>
@@ -316,17 +306,15 @@ function Agree({ agree }: { agree: NonNullable<Fun["agree"]> }) {
 			label="Agreement"
 			say={
 				<>
-					Everyone agrees on <W>{agree.agreed.title}</W>. Nobody agrees on{" "}
-					<span className="text-amber-400">{agree.split.title}</span>.
+					Members agree most on <W>{agree.agreed.title}</W> and least on <W>{agree.split.title}</W>.
 				</>
 			}
-			line={`${num(agree.agreed.members)} members scored ${agree.agreed.title}, ${num(agree.split.members)} scored ${agree.split.title}.`}
-			more={{ to: MEMBER_STATS, label: "More in member stats" }}
+			more={{ to: MEMBER_STATS, label: "More member stats" }}
 		>
 			<div className="flex flex-col gap-4">
 				<ul className="flex flex-col gap-7">
-					<RangeRow t={agree.agreed} label="Everyone agrees" />
-					<RangeRow t={agree.split} label="Nobody agrees" />
+					<RangeRow t={agree.agreed} label="Most agreed" />
+					<RangeRow t={agree.split} label="Least agreed" />
 				</ul>
 				<div className={RANGE_ROW} aria-hidden>
 					<span />
@@ -400,10 +388,11 @@ function Imdb({ imdb }: { imdb: NonNullable<Fun["imdb"]> }) {
 	const [best] = imdb.above
 	const say = imdb.showsTougher ? (
 		<>
-			Members are <W>tougher on shows</W> than IMDb is
+			Members score <W>shows</W> lower than IMDb
 			{imdb.franchise ? (
 				<>
-					, and a little <span className="text-amber-400">softer on {imdb.franchise}</span>.
+					{" "}
+					and <span className="text-amber-400">{imdb.franchise}</span> higher.
 				</>
 			) : (
 				"."
@@ -416,15 +405,10 @@ function Imdb({ imdb }: { imdb: NonNullable<Fun["imdb"]> }) {
 		</>
 	)
 	return (
-		<Fact
-			label="Versus IMDb"
-			say={say}
-			line={`${worst.title} gets ${worst.here.toFixed(1)} here and ${worst.imdb.toFixed(1)} on IMDb, the widest gap of all.`}
-			more={{ to: MEMBER_STATS, label: "Every gap in member stats" }}
-		>
+		<Fact label="Versus IMDb" say={say} more={{ to: MEMBER_STATS, label: "More member stats" }}>
 			<div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
-				<GapList label="Members score it lower than IMDb" rows={imdb.below} kinder={false} />
-				<GapList label="Members score it higher than IMDb" rows={imdb.above} kinder />
+				<GapList label="Lower than IMDb" rows={imdb.below} kinder={false} />
+				<GapList label="Higher than IMDb" rows={imdb.above} kinder />
 			</div>
 		</Fact>
 	)
@@ -441,19 +425,18 @@ export function MembersFun({ fun }: { fun: Fun }) {
 				{fun.members ? (
 					<SectionHead
 						id="fun-h"
-						eyebrow="Fun across members"
+						eyebrow="All time"
 						lead="What"
 						accent={`${num(fun.members)} members`}
-						tail="reward, punish and can't agree on."
-						sub="From every score ever given here, not just this week's."
+						tail="like and don't like."
 					/>
 				) : (
 					<SectionHead
 						id="fun-h"
-						eyebrow="Fun across members"
+						eyebrow="All time"
 						lead="What members"
-						accent="agree on"
-						tail="and what splits them."
+						accent="like and don't like"
+						tail="."
 					/>
 				)}
 			</div>

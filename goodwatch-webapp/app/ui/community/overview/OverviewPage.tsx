@@ -10,7 +10,6 @@ import { MembersFun } from "./MembersFun"
 import { JoinStrip, SlimJoin, useRise } from "./parts"
 import { ScoreRain } from "./ScoreRain"
 import { Finished, Loved, Said, Watched } from "./WeekChapters"
-import { Say, num } from "./words"
 
 export function OverviewPage({
 	week,
@@ -43,12 +42,7 @@ export function OverviewPage({
 				<Said week={week} />
 				{fun && <MembersFun fun={fun} />}
 				<KeepWatching discord={discord} email={email} guest={guest} invite={invite} />
-				{guest && (
-					<JoinStrip
-						title={`${Say(week.members)} members made this week. Make it ${num(week.members + 1)}.`}
-						line="Sign up, rate a few titles, and you're part of the next one."
-					/>
-				)}
+				{guest && <JoinStrip />}
 			</div>
 		</div>
 	)

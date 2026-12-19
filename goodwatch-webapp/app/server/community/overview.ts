@@ -32,8 +32,6 @@ export type QuotedReview = Face & {
 	text: string
 	href: string
 	title: ActivityItem
-	/** The review is about one of the week's most watched titles. */
-	mostWatched: boolean
 }
 
 export type WeekOverview = {
@@ -186,7 +184,6 @@ export function pickReview(rows: WeekRow[], mostWatched: TitleTally[]): QuotedRe
 		text: pick.review,
 		href: pick.href ?? title.href,
 		title,
-		mostWatched: watched.has(title.href),
 	}
 }
 

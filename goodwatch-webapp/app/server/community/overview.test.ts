@@ -138,7 +138,6 @@ test("the quoted review is never behind a spoiler warning and prefers a title of
 	const newest = review("cy", "Cats")
 	const onDune = review("bo", "Dune")
 	assert.equal(pickReview([spoiler, newest, onDune], watched)?.text, "bo on Dune")
-	assert.equal(pickReview([spoiler, newest, onDune], watched)?.mostWatched, true)
 	assert.equal(pickReview([spoiler, newest], watched)?.handle, "cy")
 	assert.equal(pickReview([spoiler], watched), null)
 	assert.equal(

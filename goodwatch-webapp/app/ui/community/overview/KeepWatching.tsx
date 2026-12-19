@@ -53,8 +53,7 @@ function YepWatchBand() {
 						Find a movie you all want to watch.
 					</h3>
 					<p className="mt-4 max-w-md leading-relaxed text-gray-300 sm:text-lg">
-						Our app for movie night. Share a room, vote on your own phones and see what you agree
-						on. Friends join in a browser, no sign-up.
+						Everyone votes on their own phone. Friends don't need to sign up.
 					</p>
 					<PrimaryButton
 						href={YEPWATCH_WEB_URL}
@@ -211,9 +210,9 @@ function WeeklyEmail({ email, guest }: { email: WeeklyEmailHead | null; guest: b
 					<Kicker>Weekly email</Kicker>
 				</div>
 				<h3 className="font-display text-2xl leading-[1.15] font-bold tracking-tight text-balance text-white sm:text-3xl">
-					Every Wednesday, your week in one email.
+					Your week by email, every Wednesday.
 				</h3>
-				<div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+				<div className="mt-1">
 					<PrimaryButton
 						to={guest ? href("sign-up") : SETTINGS_PATHS.inbox}
 						variant="rect"
@@ -221,9 +220,6 @@ function WeeklyEmail({ email, guest }: { email: WeeklyEmailHead | null; guest: b
 					>
 						{guest ? "Sign up to get it" : "Turn on the Weekly email"}
 					</PrimaryButton>
-					<p className="text-sm text-gray-400">
-						{guest ? "Free. Off with one tap." : "Or choose what's in it."}
-					</p>
 				</div>
 			</div>
 			{email && (
@@ -235,7 +231,7 @@ function WeeklyEmail({ email, guest }: { email: WeeklyEmailHead | null; guest: b
 					/>
 					<WeeklyEmailMail
 						email={email}
-						className="relative [zoom:0.74] transition-transform duration-500 ease-out motion-reduce:transition-none sm:-rotate-1 sm:hover:rotate-0 lg:[zoom:0.68]"
+						className="relative [zoom:0.74] transition-transform duration-500 ease-out motion-reduce:transition-none sm:-rotate-1 sm:hover:rotate-0 lg:[zoom:0.6]"
 					/>
 				</div>
 			)}
@@ -258,7 +254,7 @@ function QuietLines({ invite }: { invite: string | null }) {
 						key: "invite",
 						icon: <UsersIcon className="size-5" />,
 						title: "How similar is our taste?",
-						text: "Send a friend your link. They rate a few titles and you both see how close you are.",
+						text: "Send a friend your link and compare.",
 						to: invite,
 						link: "Get your link",
 					},
@@ -268,7 +264,7 @@ function QuietLines({ invite }: { invite: string | null }) {
 			key: "github",
 			icon: <GitHubMark className="size-5" />,
 			title: "Open source",
-			text: "Every line of GoodWatch is on GitHub. Read it, file an issue, or send a fix.",
+			text: "The code is on GitHub.",
 			to: GITHUB_URL,
 			link: "See the code",
 		},
@@ -313,10 +309,10 @@ export function KeepWatching({
 		>
 			<SectionHead
 				id="elsewhere-h"
-				eyebrow="Keep watching together"
-				lead="The story goes on"
-				accent="outside this page."
-				sub="Pick tonight's movie with friends, talk it over on Discord, or get your week by email."
+				eyebrow="More from GoodWatch"
+				lead="Keep watching"
+				accent="together"
+				tail="."
 			/>
 			<YepWatchBand />
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">

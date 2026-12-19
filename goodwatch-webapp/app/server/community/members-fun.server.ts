@@ -15,12 +15,9 @@ import { titlePath } from "~/utils/helpers"
 export type FunTitle = { title: string; poster: string | null; href: string }
 export type FunTropeView = {
 	label: string
-	line: string
 	say: string
 	color: string
 	href: string
-	above: number
-	members: number
 	titles: FunTitle[]
 }
 export type FunTasteView = {
@@ -31,14 +28,14 @@ export type FunTasteView = {
 	punishes: number
 	bins: number[]
 }
-export type RangeTitle = FunTitle & { low: number; high: number; average: number; members: number }
+export type RangeTitle = FunTitle & { low: number; high: number; average: number }
 export type VersusTitle = FunTitle & { here: number; imdb: number }
 
 export type MembersFun = {
 	/** Members who scored anything, or null when the snapshot didn't count the patterns. */
 	members: number | null
 	tropes: { up: FunTropeView; down: FunTropeView } | null
-	taste: { members: number; strips: FunTasteView[] } | null
+	taste: { strips: FunTasteView[] } | null
 	agree: { agreed: RangeTitle; split: RangeTitle } | null
 	imdb: {
 		below: VersusTitle[]
@@ -68,12 +65,9 @@ function tropes(fun: MemberStats["fun"]): MembersFun["tropes"] {
 		if (!trope) return null
 		return {
 			label: trope.label,
-			line: trope.line,
 			say: trope.say,
 			color: groupOf(trope.group).color,
 			href: tropePath(tropeUrlOf(trope.id)),
-			above: side.above,
-			members: side.members,
 			titles: side.titles.map(titleOf),
 		}
 	}
@@ -85,7 +79,6 @@ function tropes(fun: MemberStats["fun"]): MembersFun["tropes"] {
 function taste(fun: MemberStats["fun"]): MembersFun["taste"] {
 	if (!fun?.taste) return null
 	return {
-		members: fun.taste.members,
 		strips: fun.taste.strips.map((s) => ({
 			key: s.key,
 			phrase: phrase(s.key),
@@ -103,7 +96,6 @@ function agree(m: MemberStats): MembersFun["agree"] {
 		average: round1(t.average),
 		low: Math.max(1, Math.round(t.average - t.spread)),
 		high: Math.min(10, Math.round(t.average + t.spread)),
-		members: t.members,
 	})
 	return m.agreed[0] && m.split[0]
 		? { agreed: ranged(m.agreed[0]), split: ranged(m.split[0]) }

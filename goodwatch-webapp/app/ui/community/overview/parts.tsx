@@ -50,7 +50,6 @@ export function Chapter({
 	lead,
 	accent,
 	tail,
-	sub,
 	children,
 	className = "",
 }: {
@@ -59,7 +58,6 @@ export function Chapter({
 	lead: string
 	accent: string
 	tail?: string
-	sub?: string
 	children: ReactNode
 	className?: string
 }) {
@@ -69,14 +67,7 @@ export function Chapter({
 			aria-labelledby={`${id}-h`}
 			className={`cov-rise flex flex-col gap-8 sm:gap-10 ${className}`}
 		>
-			<SectionHead
-				id={`${id}-h`}
-				eyebrow={kicker}
-				lead={lead}
-				accent={accent}
-				tail={tail}
-				sub={sub}
-			/>
+			<SectionHead id={`${id}-h`} eyebrow={kicker} lead={lead} accent={accent} tail={tail} />
 			{children}
 		</section>
 	)
@@ -266,10 +257,7 @@ export function SlimJoin() {
 			className="flex flex-col gap-4 rounded-2xl bg-white/[0.035] px-5 py-4 ring-1 ring-white/10 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:py-3.5 sm:pr-3.5 sm:pl-6"
 		>
 			<p className="text-pretty text-gray-300">
-				<span className="font-semibold text-white">
-					Rate what you watch, and next week's story has you in it.
-				</span>{" "}
-				It's free.
+				<span className="font-semibold text-white">Rate what you watch.</span> It's free.
 			</p>
 			<div className="flex shrink-0 items-center gap-x-5">
 				<Link
@@ -290,8 +278,8 @@ export function SlimJoin() {
 	)
 }
 
-/** Guests only, at the end: the invitation to be part of next week's story. */
-export function JoinStrip({ title, line }: { title: string; line: string }) {
+/** Guests only, at the end: the way in once more. */
+export function JoinStrip() {
 	const href = useAuthHref()
 	return (
 		<aside
@@ -299,8 +287,10 @@ export function JoinStrip({ title, line }: { title: string; line: string }) {
 			className={`${PANEL} flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-8 sm:py-7`}
 		>
 			<div className="flex max-w-2xl flex-col gap-1.5">
-				<p className="text-lg font-semibold text-balance text-white sm:text-xl">{title}</p>
-				<p className="text-gray-400">{line}</p>
+				<p className="text-lg font-semibold text-balance text-white sm:text-xl">
+					Find people who like what you like.
+				</p>
+				<p className="text-gray-400">Sign up and rate a few titles.</p>
 			</div>
 			<div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3">
 				<PrimaryButton

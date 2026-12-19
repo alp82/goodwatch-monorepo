@@ -135,7 +135,7 @@ function Said({ m }: { m: Message }) {
 
 function Counts({ counts }: { counts: DiscordCounts }) {
 	if (counts.members == null && counts.online == null)
-		return <p className="text-sm text-gray-300">Open to everyone, members or not.</p>
+		return <p className="text-sm text-gray-300">Open to everyone.</p>
 	return (
 		<p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-300">
 			{counts.online != null && counts.online > 0 && (
@@ -195,9 +195,6 @@ export function DiscordCard({
 					</span>
 				</a>
 			</div>
-			<p className="-mt-1 max-w-xl leading-relaxed text-gray-300">
-				Recommendations, what everyone's watching, and the people who build GoodWatch.
-			</p>
 			<DiscordWindow label="A conversation on the GoodWatch Discord" className="!pt-0">
 				<div
 					className={`-mr-3 flex h-11 items-center gap-1.5 border-b border-black/25 px-4 sm:-mr-4 ${HEADING}`}

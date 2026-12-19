@@ -77,16 +77,14 @@ function ScoredPoster({
 export function Watched({ week }: { week: Week }) {
 	const top = week.mostWatched
 	if (top.length < 3) return null
-	const [a, b] = top
-	const tie = a.members === b.members
+	const [a] = top
 	return (
 		<Chapter
 			id="watched"
-			kicker="What everyone watched"
-			lead={tie ? `${Say(a.members)} members each watched` : `${Say(a.members)} members watched`}
+			kicker="Most watched"
+			lead={`${Say(a.members)} members watched`}
 			accent={a.title}
-			tail={tie ? `and ${b.title}.` : ", more than anything else."}
-			sub="The titles the most members rated or finished this week, with their average score."
+			tail="."
 		>
 			<FitGrid
 				items={top}
@@ -154,14 +152,11 @@ function AlsoLoved({ items }: { items: Tally[] }) {
 
 /** This week's scores in one small card. */
 function ScoreCard({ week }: { week: Week }) {
-	const common = week.scores.indexOf(Math.max(...week.scores)) + 1
 	return (
 		<div className={`${PANEL} flex w-full flex-col gap-1 px-4 pt-3.5 pb-3`}>
 			<p className="text-sm text-gray-400">
-				<span className="font-semibold text-white">
-					Every score this week: most landed on {say(common)}.
-				</span>
-				{week.average != null ? ` ${week.average} on average.` : ""}
+				<span className="font-semibold text-white">All scores this week</span>
+				{week.average != null ? ` · average ${week.average}` : ""}
 			</p>
 			<CompactBars scores={week.scores} />
 		</div>
@@ -172,11 +167,7 @@ export function Loved({ week }: { week: Week }) {
 	const scored = week.scores.reduce((a, b) => a + b, 0)
 	const star = week.mostLoved[0]
 	if (scored < SCORE_CARD_MIN && !star) return null
-	const watched = new Set(week.mostWatched.map((t) => t.href))
-	const also = week.mostLoved
-		.slice(1)
-		.filter((t) => !watched.has(t.href))
-		.slice(0, 4)
+	const also = week.mostLoved.slice(1, 5)
 	const card = scored >= SCORE_CARD_MIN ? <ScoreCard week={week} /> : null
 	const faces = star && (
 		<Faces
@@ -192,10 +183,10 @@ export function Loved({ week }: { week: Week }) {
 	return (
 		<Chapter
 			id="loved"
-			kicker="What everyone loved"
-			lead="Members handed out"
+			kicker="Most loved"
+			lead="Members gave"
 			accent={`${num(week.scores[9])} perfect 10s`}
-			tail={star ? `, and ${star.title} got the most love.` : "."}
+			tail="this week."
 		>
 			{star ? (
 				<div className="flex flex-col gap-10 lg:flex-row lg:gap-14">
@@ -209,23 +200,11 @@ export function Loved({ week }: { week: Week }) {
 						/>
 						<div className="flex min-w-0 flex-1 flex-col justify-between gap-8 max-sm:self-center">
 							<div className="flex flex-col gap-2.5 sm:gap-3.5 sm:pt-1">
-								<Caption>Most loved this week</Caption>
 								<h3 className="font-display text-2xl leading-[1.08] font-bold tracking-tight text-balance text-white sm:text-[2.6rem]">
 									<Link to={star.href} prefetch="intent" className="hover:underline">
 										{star.title}
 									</Link>
 								</h3>
-								<p className="max-w-lg text-sm text-pretty text-gray-300 sm:text-lg">
-									{Say(star.members)} members gave it an 8 or higher
-									{star.average != null ? (
-										<>
-											, for an average of{" "}
-											<strong className="font-semibold text-white">{star.average}</strong>.
-										</>
-									) : (
-										"."
-									)}
-								</p>
 								<div className="mt-1 max-sm:hidden">{faces}</div>
 							</div>
 							{card && <div className="max-w-md max-sm:hidden">{card}</div>}
@@ -252,10 +231,10 @@ export function Finished({ week }: { week: Week }) {
 	return (
 		<Chapter
 			id="finished"
-			kicker="Shows people finished"
-			lead="Members saw"
+			kicker="Finished shows"
+			lead="Members finished"
 			accent={`${say(shows.length)} shows`}
-			tail={`through to the last episode, from ${shows[0].title} to ${shows[shows.length - 1].title}.`}
+			tail="this week."
 		>
 			<FitGrid
 				items={shows}
@@ -293,16 +272,15 @@ export function Said({ week }: { week: Week }) {
 	const review = week.review
 	if (!review) return null
 	const t = review.title
-	const thisWeek = review.at >= week.since
 	return (
 		<Chapter
 			id="said"
-			kicker="What someone had to say"
-			lead={
-				review.mostWatched ? "Why one member gives the week's most watched" : `@${review.handle} on`
+			kicker="Reviews"
+			lead={week.reviews > 0 ? "Members wrote" : "A review of"}
+			accent={
+				week.reviews > 0 ? `${say(week.reviews)} review${week.reviews === 1 ? "" : "s"}` : t.title
 			}
-			accent={review.mostWatched && t.score ? `a ${t.score}` : t.title}
-			tail="."
+			tail={week.reviews > 0 ? "this week." : "."}
 			className="sm:gap-12"
 		>
 			<figure className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-x-8">
@@ -336,13 +314,6 @@ export function Said({ week }: { week: Week }) {
 							<Link to={t.href} className="font-semibold text-white hover:underline">
 								{t.title}
 							</Link>
-							<span className="mt-1 block text-sm text-gray-400">
-								{!thisWeek
-									? "A recent review"
-									: week.reviews > 1
-										? `One of ${say(week.reviews)} reviews written this week`
-										: "Written this week"}
-							</span>
 						</span>
 					</figcaption>
 					<MoreLink to={`${COMMUNITY_PATHS.activity}?show=reviews`} className="mt-7">
@@ -366,11 +337,7 @@ export function Said({ week }: { week: Week }) {
 			{week.lists.length > 0 && (
 				<div className="grid grid-cols-2 gap-x-4 gap-y-6 border-t border-white/10 pt-10 sm:gap-x-6 lg:grid-cols-4 lg:gap-8">
 					<div className="col-span-2 flex flex-col gap-3 lg:pt-2 lg:pr-10">
-						<p className="text-xl font-semibold text-white">And the lists made this week</p>
-						<p className="max-w-md leading-relaxed text-gray-400">
-							A share list is a member's picks on one card, ready to post anywhere. Borrow one for
-							your next movie night, or make your own.
-						</p>
+						<p className="text-xl font-semibold text-white">Share lists made this week</p>
 						<MoreLink to={COMMUNITY_PATHS.find} className="mt-1">
 							More share lists
 						</MoreLink>
