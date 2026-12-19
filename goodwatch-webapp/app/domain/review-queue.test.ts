@@ -58,6 +58,6 @@ test("every sort orders the queue, titles without the value last in both directi
 })
 
 test("shuffle keeps its order for a seed, and another seed draws another", () => {
-	assert.equal(order("shuffle", 0.3), order("shuffle", 0.3))
-	assert.ok(new Set([0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((s) => order("shuffle", s))).size > 1)
+	assert.equal(order("shuffle", 3), order("shuffle", 3))
+	assert.ok(new Set([1, 2, 3, 4, 5, 6].map((s) => order("shuffle", s))).size > 1)
 })

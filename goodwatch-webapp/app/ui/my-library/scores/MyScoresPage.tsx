@@ -13,8 +13,8 @@ import {
 	ChevronDownIcon,
 	ChevronRightIcon,
 } from "@heroicons/react/20/solid"
-import { useSearchParams } from "@remix-run/react"
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { replaceUrlParams, useUrlParams } from "~/hooks/useUrlSort"
 import { FOLLOW_PHONE_BAR, STICKY_BAR } from "~/ui/layers"
 import { UNDER_SUBNAV } from "~/ui/navigation/AreaTabs"
 import {
@@ -63,7 +63,8 @@ const SORTS: { key: ScoreSort; label: string; hint: string }[] = [
 	{ key: "gw", label: "GoodWatch", hint: "Highest first" },
 	{ key: "gap", label: "Gap", hint: "Where you like it more first" },
 ]
-const isSort = (value: string | null): value is ScoreSort => SORTS.some((o) => o.key === value)
+const isSort = (value: string | null): value is ScoreSort =>
+	value === "kind" || SORTS.some((o) => o.key === value)
 
 /** Rows drawn at first and added per step while scrolling. */
 const ROWS_STEP = 120
@@ -175,11 +176,21 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 	const s = useScores(titles)
 	const [f, setF] = useState<ScoreFilters>(NO_FILTERS)
 	// ?sort=rated opens the list last scored first (Quick list's link).
-	const [params] = useSearchParams()
+	const params = useUrlParams()
 	const [sort, setSort] = useState<{ by: ScoreSort; dir: Direction }>(() => {
-		const by = params.get("sort")
-		return isSort(by) ? { by, dir: FIRST_DIRECTION[by] } : { by: "score", dir: "desc" }
+		const by = params().get("sort")
+		const dir = params().get("dir")
+		return isSort(by)
+			? { by, dir: dir === "asc" || dir === "desc" ? dir : FIRST_DIRECTION[by] }
+			: { by: "score", dir: "desc" }
 	})
+	const sortBy = useCallback((next: { by: ScoreSort; dir: Direction }) => {
+		setSort(next)
+		replaceUrlParams({
+			sort: next.by,
+			dir: next.dir === FIRST_DIRECTION[next.by] ? null : next.dir,
+		})
+	}, [])
 	const [grouping, setGrouping] = useState<ScoreGrouping>("none")
 	const [sheet, setSheet] = useState(false)
 	const [checked, setChecked] = useState<Set<string>>(new Set())
@@ -255,7 +266,7 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 		rescoreMany(picked, to)
 	}
 
-	const onSort = useCallback((by: ScoreSort) => setSort((current) => nextSort(current, by)), [])
+	const onSort = useCallback((by: ScoreSort) => sortBy(nextSort(sort, by)), [sort, sortBy])
 	const toggleIn = (set: Set<string>, key: string) => {
 		const next = new Set(set)
 		next.has(key) ? next.delete(key) : next.add(key)
@@ -296,7 +307,7 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 							icon={ArrowsUpDownIcon}
 							options={SORTS}
 							value={sort.by}
-							onChange={(by) => setSort({ by, dir: FIRST_DIRECTION[by] })}
+							onChange={(by) => sortBy({ by, dir: FIRST_DIRECTION[by] })}
 						/>
 						<GroupControl options={GROUPINGS} value={grouping} onChange={setGrouping} />
 						<FiltersButton

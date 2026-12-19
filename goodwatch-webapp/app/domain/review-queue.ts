@@ -42,7 +42,7 @@ const ORDER: Record<
 
 /** A number for a title that only changes with the seed. */
 function draw(key: string, seed: number) {
-	let h = Math.floor(seed * 2 ** 32) | 0
+	let h = Math.imul(seed + 1, 0x9e3779b1)
 	for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 0x5bd1e995) ^ (h >>> 13)
 	h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
 	return (h ^ (h >>> 16)) >>> 0

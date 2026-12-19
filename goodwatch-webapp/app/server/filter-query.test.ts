@@ -44,3 +44,12 @@ test("Remix can fetch a canonical sort, offset, or both without another redirect
 		assert.equal(parseFilterTarget(location)!.target, location)
 	}
 })
+
+test("the streaming services page takes its own sorts, a service's titles don't", () => {
+	assert.equal(
+		parseFilterTarget("/movies/streaming/us?sort=name")?.target,
+		"/movies/streaming/us?sort=name",
+	)
+	for (const target of ["/movies/streaming/us?sort=top", "/movies/streaming/us/netflix?sort=name"])
+		assert.throws(() => parseFilterTarget(target))
+})

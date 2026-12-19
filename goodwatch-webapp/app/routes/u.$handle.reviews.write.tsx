@@ -1,5 +1,5 @@
 import { json, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/node"
-import { useLoaderData } from "@remix-run/react"
+import { type ShouldRevalidateFunction, useLoaderData } from "@remix-run/react"
 import { moveResponse, tastePath } from "~/domain/member-paths"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { getReviewQueue } from "~/server/my-scores.server"
@@ -30,6 +30,14 @@ export const loader = presentCatalogLoader(
 	},
 	{ live: true },
 )
+
+// The page keeps the scores it changed: reading the list again after a save would move rows under the pointer.
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+	currentUrl,
+	nextUrl,
+	formMethod,
+	defaultShouldRevalidate,
+}) => (formMethod && currentUrl.pathname === nextUrl.pathname ? false : defaultShouldRevalidate)
 
 export default function ProfileReviewMore() {
 	const { ownerId, titles } = useLoaderData<typeof loader>()

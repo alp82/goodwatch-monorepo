@@ -6,13 +6,14 @@ import { useMemo, useState } from "react"
 // site's poster cards with the same controls as everywhere, the Wishlist bookmark included.
 import type { LibraryKind } from "~/domain/my-library"
 import type { ProfileShell, ProfileTitle, ProfileWishlistPage } from "~/domain/profile"
+import { useUrlSort } from "~/hooks/useUrlSort"
 import { ImportCta } from "../ImportCta"
 import { ProfileCard } from "../ProfileCard"
 import { SortSelect, TILE, count, shortDate } from "../parts"
 import { SectionHeading } from "~/ui/heading"
 
 type Kind = LibraryKind
-type Sort = "added" | "title"
+const SORTS = ["added", "title"] as const
 const FIRST = 48
 
 export function WishlistPage({
@@ -25,7 +26,7 @@ export function WishlistPage({
 	you: Record<string, number> | null
 }) {
 	const [kind, setKind] = useState<Kind>("all")
-	const [sort, setSort] = useState<Sort>("added")
+	const [sort, setSort] = useUrlSort(SORTS, "added")
 	const [all, setAll] = useState(false)
 	const owner = shell.viewer === "owner"
 	const rest = useMemo(() => {

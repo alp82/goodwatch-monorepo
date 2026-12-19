@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useLocation } from "@remix-run/react"
 import { type ReactNode, Suspense, lazy, useEffect, useRef, useState } from "react"
 import { SHOW_TALK_EPISODE_PICKER, type Sort } from "~/domain/talk"
+import { useUrlSort } from "~/hooks/useUrlSort"
 import type { TalkPreview } from "~/server/talk/stream.server"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { captureProductEvent } from "~/telemetry/product-analytics"
@@ -24,6 +25,8 @@ import {
 	talkAnchor,
 	talkKey,
 } from "./talk-api"
+
+const SORTS: readonly Sort[] = ["best", "newest", "following"]
 
 export interface TalkExtras {
 	/** The composer and the import prompt above the stream (members). */
@@ -79,7 +82,9 @@ export function TalkStream({
 	const { user } = useUser()
 	const signedIn = Boolean(user?.id)
 	const queryClient = useQueryClient()
-	const [sort, setSort] = useState<Sort>("best")
+	const [picked, setSort] = useUrlSort(SORTS, "best", baseScope === "list" ? "sort" : "talk-sort")
+	// A guest follows nobody.
+	const sort = picked === "following" && !signedIn ? "best" : picked
 	const [episode, setEpisode] = useState<{
 		tmdbId: number
 		season: number

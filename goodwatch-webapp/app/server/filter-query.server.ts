@@ -9,6 +9,10 @@ const browseKeys = new Set(
 const personKeys = new Set(
 	"type anime role genre decade trait minScore group order expand".split(" "),
 )
+const titleSorts = ["popular", "top", "newest"]
+// A country's streaming services, which the browser sorts itself (ui/browse/streaming/pieces.tsx).
+const streamingIndex = /^\/(?:movies|shows|all)\/streaming\/[a-z]{2}\/?$/
+const streamingSorts = ["popular", "titles", "great", "new", "name"]
 export const filterRoute = (path: string) =>
 	/^\/(?:movies|shows|all)(?:\/|$)/.test(path) || /^\/person\/[^/]+\/?$/.test(path)
 
@@ -45,7 +49,11 @@ export function parseFilterTarget(target: string) {
 				Number(value) > new Date().getFullYear() + 10)
 		)
 			bad()
-		if (key === "sort" && !["popular", "top", "newest"].includes(value)) bad()
+		if (
+			key === "sort" &&
+			!(streamingIndex.test(path) ? streamingSorts : titleSorts).includes(value)
+		)
+			bad()
 		if (key === "level" && !["touch", "plenty", "full"].includes(value)) bad()
 		if (["mine", "unseen", "peek"].includes(key) && value !== "1") bad()
 		if (

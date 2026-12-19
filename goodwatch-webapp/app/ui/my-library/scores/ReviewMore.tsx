@@ -5,8 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { ScoredTitle } from "~/domain/my-scores"
 import { QUEUE_SORTS, type QueueSort, sortQueue } from "~/domain/review-queue"
 import { codeSteps, LIMITS, MAX_CHARS, MIN_WORDS, REFUSAL_COPY } from "~/domain/talk"
+import { replaceUrlParams, useUrlParams } from "~/hooks/useUrlSort"
 import { getQueryKeyUserData } from "~/routes/api.user-data"
 import type { Score } from "~/server/scores.server"
+import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
 import { Poster, WRAP, plural } from "~/ui/my-pages/bits"
 import { TabHead } from "~/ui/profile/ProfileFrame"
 import { SortSelect } from "~/ui/profile/parts"
@@ -18,7 +20,7 @@ import {
 } from "~/ui/talk/review-draft-store"
 import { sendTalk, talkKey } from "~/ui/talk/talk-api"
 import { TitleSearchField } from "~/ui/talk/TitleSearchField"
-import { getVibeColorValue, scoreLabels } from "~/utils/ratings"
+import { useScores } from "./useScores"
 
 type Draft = { text: string; spoiler: boolean; error?: string }
 const blank: Draft = { text: "", spoiler: false }
@@ -29,10 +31,16 @@ const filters = ["All", "Movies", "Shows", "Started"] as const
 
 function ReviewRow({
 	title: t,
+	score,
+	scoreFailed,
+	rescore,
 	draft,
 	change,
 }: {
 	title: ScoredTitle
+	score: Score
+	scoreFailed: boolean
+	rescore: (score: Score) => void
 	draft: Draft
 	change: (draft: Draft) => void
 }) {
@@ -53,22 +61,21 @@ function ReviewRow({
 							{t.release_year && " · " + t.release_year}
 						</p>
 					</div>
-					<span
-						title={scoreLabels[t.score]}
-						className="inline-flex items-center gap-1 rounded-md bg-gray-950 px-2 py-1 text-sm font-bold"
-					>
-						<span
-							aria-hidden
-							className="size-2 rounded-full"
-							style={{ background: getVibeColorValue(t.score as Score) }}
-						/>
-						<span className="sr-only">Your score </span>
-						{t.score}
-						<span className="font-normal text-gray-400">/10</span>
-					</span>
 				</div>
 			</div>
 			<div className="min-w-0 flex-1">
+				<ScoreStrip
+					value={score}
+					size="compact"
+					label={"Your score for " + t.title}
+					onPick={rescore}
+					className="mb-3 sm:max-w-sm"
+				/>
+				{scoreFailed && (
+					<p role="alert" className="mb-2 text-sm text-red-300">
+						The score didn't save. Try again.
+					</p>
+				)}
 				<textarea
 					rows={2}
 					placeholder="Write a review…"
@@ -128,9 +135,24 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 	const [done, setDone] = useState<string[]>([])
 	const [filter, setFilter] = useState<(typeof filters)[number]>("All")
 	const [query, setQuery] = useState("")
+	const params = useUrlParams()
 	/** The seed draws a new order each time Shuffle is picked. */
-	const [sort, setSort] = useState<{ by: QueueSort; seed: number }>({ by: "rated", seed: 0 })
-	const sorted = useMemo(() => sortQueue(titles, sort.by, sort.seed), [titles, sort])
+	const [sort, setSort] = useState<{ by: QueueSort; seed: number }>(() => ({
+		by: QUEUE_SORTS.find((s) => s.key === params().get("sort"))?.key ?? "rated",
+		seed: Number(params().get("seed")) || 0,
+	}))
+	const { scoreOf, placeOf, rescore, settle } = useScores(titles)
+	const [scoreFailed, setScoreFailed] = useState<string | null>(null)
+	// A rescored row stays where it is until another sort is picked.
+	const sorted = useMemo(
+		() =>
+			sortQueue(
+				titles.map((t) => ({ ...t, score: placeOf(t) })),
+				sort.by,
+				sort.seed,
+			),
+		[titles, sort, placeOf],
+	)
 	const [limit, setLimit] = useState(40)
 	const [selected, setSelected] = useState<string[]>([])
 	const dialog = useRef<HTMLDialogElement>(null)
@@ -262,7 +284,10 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 								options={[...QUEUE_SORTS]}
 								value={sort.by}
 								onChange={(by) => {
-									setSort({ by, seed: Math.random() })
+									const seed = Math.floor(Math.random() * 1e6)
+									setSort({ by, seed })
+									replaceUrlParams({ sort: by, seed: by === "shuffle" ? String(seed) : null })
+									settle()
 									setLimit(40)
 								}}
 							/>
@@ -275,6 +300,12 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 							<ReviewRow
 								key={t.key}
 								title={t}
+								score={scoreOf(t) as Score}
+								scoreFailed={scoreFailed === t.key}
+								rescore={(n) => {
+									setScoreFailed(null)
+									rescore(t, n)?.catch(() => setScoreFailed(t.key))
+								}}
 								draft={drafts[t.key] ?? blank}
 								change={(d) => change(t, d)}
 							/>
@@ -375,7 +406,7 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 								/>
 								<span className="min-w-0">
 									<strong>
-										{t.title} · {t.score}/10
+										{t.title} · {scoreOf(t)}/10
 									</strong>
 									{d.spoiler && <span className="ml-2 text-amber-300">Spoilers</span>}
 									<span className="mt-1 block break-words whitespace-pre-wrap text-gray-300">

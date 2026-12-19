@@ -7,6 +7,7 @@ import { TitleKindControl } from "~/ui/title-kind/TitleKindControl"
 import { ChevronRightIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
 import { type ReactNode, Suspense, lazy, useEffect, useMemo, useState } from "react"
+import { useUrlSort } from "~/hooks/useUrlSort"
 import { MovieTvCard } from "~/ui/MovieTvCard"
 import { CAPTION } from "~/ui/details/page-ui"
 import { SortControl } from "~/ui/filter-bar/controls"
@@ -152,7 +153,8 @@ export function ExpandedShelf({
 	)
 }
 
-type Sort = "shelf" | "best" | "new"
+const SORTS = ["shelf", "best", "new"] as const
+type Sort = (typeof SORTS)[number]
 
 function CardGrid({
 	id,
@@ -183,7 +185,8 @@ function CardGrid({
 	controls?: ReactNode
 }) {
 	const cols = useCols()
-	const [sort, setSort] = useState<Sort>("shelf")
+	// Several blocks share the page, so each has a param of its own.
+	const [sort, setSort] = useUrlSort(SORTS, "shelf", `sort-${id}`)
 	const [type, setType] = useState<"all" | "movie" | "show">("all")
 	const movies = titles.filter((t) => t.type === "movie").length
 	const mixed = movies > 0 && movies < titles.length

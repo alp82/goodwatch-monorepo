@@ -1,5 +1,6 @@
 // The streaming index's parts: the head with its country picker, the control row (what it costs, find, sort), the
 // state behind them, and the small parts every service shows (logo, poster fan, how much changed this month).
+import { useUrlSort } from "~/hooks/useUrlSort"
 import { TmdbImage } from "~/ui/TmdbImage"
 import { count } from "~/domain/browse/count"
 import { Link } from "@remix-run/react"
@@ -349,6 +350,7 @@ const SORTS: { id: Sort; label: string }[] = [
 	{ id: "new", label: "Most new this month" },
 	{ id: "name", label: "A to Z" },
 ]
+const SORT_KEYS = SORTS.map((s) => s.id)
 type Cost = "all" | "plan" | "free"
 const COSTS: { id: Cost; label: string }[] = [
 	{ id: "all", label: "All" },
@@ -357,7 +359,7 @@ const COSTS: { id: Cost; label: string }[] = [
 ]
 
 export function useDirectory(services: StreamService[], first: number) {
-	const [sort, setSort] = useState<Sort>("popular")
+	const [sort, setSort] = useUrlSort(SORT_KEYS, "popular")
 	const [cost, setCost] = useState<Cost>("all")
 	const [find, setFind] = useState("")
 	const [more, setMore] = useState(false)

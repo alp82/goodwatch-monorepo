@@ -1,5 +1,6 @@
 // The Tropes tab's filter state: the filters, the titles they keep, the ranked and sorted tropes, and each choice
 // with its count, picture and toggle for the filter bar.
+import { useUrlSort } from "~/hooks/useUrlSort"
 import { useMemo, useState } from "react"
 import type { TropesPreview } from "~/server/profile/tropes-preview"
 import type { ProfileTropes } from "~/server/profile/tropes.server"
@@ -8,6 +9,7 @@ import {
 	KINDS,
 	MINS,
 	NO_FACETS,
+	SORTS,
 	NO_HUE,
 	choiceStats,
 	eraLabel,
@@ -31,16 +33,19 @@ export interface Choice {
 	toggle: () => void
 }
 
+const SORT_KEYS = SORTS.map((s) => s.key)
+
 export type TropeFacets = ReturnType<typeof useTropeFacets>
 
-export function useTropeFacets(
-	data: ProfileTropes,
-	owner: boolean,
-	preview?: TropesPreview,
-) {
+export function useTropeFacets(data: ProfileTropes, owner: boolean, preview?: TropesPreview) {
 	const { pool, titles } = data
-	const [f, setF] = useState<Facets>(NO_FACETS)
-	const set = (patch: Partial<Facets>) => setF((now) => ({ ...now, ...patch }))
+	const [sort, setSort] = useUrlSort(SORT_KEYS, NO_FACETS.sort)
+	const [facets, setF] = useState<Facets>(NO_FACETS)
+	const f = useMemo(() => ({ ...facets, sort }), [facets, sort])
+	const set = (patch: Partial<Facets>) => {
+		if (patch.sort) setSort(patch.sort)
+		setF((now) => ({ ...now, ...patch }))
+	}
 	const seenSet = useMemo(() => new Set(data.seen), [data.seen])
 	const seen = (key: string) => seenSet.has(key)
 
@@ -51,30 +56,20 @@ export function useTropeFacets(
 		[subset, preview],
 	)
 	const { ranked, usual } = useMemo(
-		() =>
-			preview
-				? { ranked: preview.ranked, usual: preview.usual }
-				: rankTropes(data, subset),
+		() => (preview ? { ranked: preview.ranked, usual: preview.usual } : rankTropes(data, subset)),
 		[data, subset, preview],
 	)
 	const tropes = useMemo(() => sortTropes(ranked, f.sort), [ranked, f.sort])
 	const eras = useMemo(() => preview?.eras ?? erasOf(pool), [pool, preview])
-	const stats = (
-		id: string,
-		skip: keyof Facets,
-		test: Parameters<typeof choiceStats>[4],
-	) => preview?.choices[id] ?? choiceStats(pool, titles, f, skip, test)
+	const stats = (id: string, skip: keyof Facets, test: Parameters<typeof choiceStats>[4]) =>
+		preview?.choices[id] ?? choiceStats(pool, titles, f, skip, test)
 
 	const kindChoices: Choice[] = KINDS.map((k) => ({
 		id: k.key,
 		label: k.label,
 		on: f.kind === k.key,
 		hue: NO_HUE,
-		...stats(
-			k.key,
-			"kind",
-			(t) => k.key === "all" || t.m === (k.key === "movie" ? 0 : 1),
-		),
+		...stats(k.key, "kind", (t) => k.key === "all" || t.m === (k.key === "movie" ? 0 : 1)),
 		toggle: () => set({ kind: k.key }),
 	}))
 	const genreChoices: Choice[] = data.genres
@@ -87,9 +82,7 @@ export function useTropeFacets(
 			toggle: () =>
 				setF((now) => ({
 					...now,
-					genres: now.genres.includes(i)
-						? now.genres.filter((g) => g !== i)
-						: [...now.genres, i],
+					genres: now.genres.includes(i) ? now.genres.filter((g) => g !== i) : [...now.genres, i],
 				})),
 		}))
 		.sort((a, b) => b.count - a.count)
@@ -102,22 +95,15 @@ export function useTropeFacets(
 		toggle: () =>
 			setF((now) => ({
 				...now,
-				eras: now.eras.includes(e)
-					? now.eras.filter((x) => x !== e)
-					: [...now.eras, e],
+				eras: now.eras.includes(e) ? now.eras.filter((x) => x !== e) : [...now.eras, e],
 			})),
 	}))
 	const minChoices: Choice[] = MINS.map((m) => ({
 		id: m.key,
-		label:
-			m.key === "any" ? m.label : `${owner ? "You" : "They"} scored ${m.label}`,
+		label: m.key === "any" ? m.label : `${owner ? "You" : "They"} scored ${m.label}`,
 		on: f.min === m.key,
 		hue: NO_HUE,
-		...stats(
-			`min-${m.key}`,
-			"min",
-			(t) => m.key === "any" || t.s >= Number(m.key),
-		),
+		...stats(`min-${m.key}`, "min", (t) => m.key === "any" || t.s >= Number(m.key)),
 		toggle: () => set({ min: m.key }),
 	}))
 
@@ -138,7 +124,7 @@ export function useTropeFacets(
 		ready: !preview,
 		f,
 		set,
-		reset: () => setF((now) => ({ ...NO_FACETS, sort: now.sort })),
+		reset: () => setF(NO_FACETS),
 		subset,
 		carrying,
 		tropes,
