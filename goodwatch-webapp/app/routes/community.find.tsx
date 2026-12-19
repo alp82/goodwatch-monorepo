@@ -3,7 +3,7 @@ import { json, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/nod
 import { Link, useLoaderData } from "@remix-run/react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { tastePath, tasteHome } from "~/domain/member-paths"
+import { COMMUNITY_PATHS, tastePath, tasteHome } from "~/domain/member-paths"
 import {
 	memberLists,
 	type MemberLists,
@@ -25,12 +25,20 @@ import { similarTasteCards } from "~/ui/taste/portrait/similar-taste-cards"
 import { SimilarTasteCard } from "~/ui/taste/portrait/SimilarTaste"
 import { useUser, getUserIdFromRequest } from "~/utils/auth"
 import { HANDLE_MAX, normalizeHandle } from "~/utils/handles"
+import { buildMeta } from "~/utils/meta"
 export { pageHeaders as headers } from "~/utils/headers"
 
-export const meta: MetaFunction = () => [
-	{ title: "Find members · GoodWatch" },
-	{ name: "robots", content: "noindex, follow" },
-]
+export const meta: MetaFunction = () =>
+	buildMeta({
+		pageMeta: {
+			title: "Find members · GoodWatch",
+			description: "Find GoodWatch members who rate movies and shows like you.",
+			url: `https://goodwatch.app${COMMUNITY_PATHS.find}`,
+			image: "",
+			alt: "Find people who rate like you on GoodWatch",
+		},
+		robots: "noindex, follow",
+	}) as ReturnType<MetaFunction>
 
 export async function loader({ request }: LoaderFunctionArgs) {
 	if (await getUserIdFromRequest({ request }))

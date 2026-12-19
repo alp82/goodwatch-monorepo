@@ -9,7 +9,7 @@ import {
 	type MetaFunction,
 } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
-import { GUEST, handleOf, moveResponse, oldToNew } from "~/domain/member-paths"
+import { COMMUNITY_PATHS, GUEST, handleOf, moveResponse, oldToNew } from "~/domain/member-paths"
 import { discordCounts } from "~/server/community/discord-counts.server"
 import { membersFun } from "~/server/community/members-fun.server"
 import { communityOverview } from "~/server/community/overview.server"
@@ -19,13 +19,21 @@ import { OverviewPage } from "~/ui/community/overview/OverviewPage"
 import { useCommunityOpened } from "~/ui/community/useCommunityOpened"
 import { usePathViewer } from "~/ui/navigation/NavigationContext"
 import { assetBase, assetUrl } from "~/utils/asset-url"
+import { buildMeta } from "~/utils/meta"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
-export const meta: MetaFunction = () => [
-	{ title: "Community · GoodWatch" },
-	{ name: "robots", content: "noindex, follow" },
-]
+export const meta: MetaFunction = () =>
+	buildMeta({
+		pageMeta: {
+			title: "Community · GoodWatch",
+			description: "What GoodWatch members rated, loved and finished this week.",
+			url: `https://goodwatch.app${COMMUNITY_PATHS.overview}`,
+			image: "",
+			alt: "This week's ratings on GoodWatch, by score",
+		},
+		robots: "noindex, follow",
+	}) as ReturnType<MetaFunction>
 
 export const links: LinksFunction = () => [
 	{

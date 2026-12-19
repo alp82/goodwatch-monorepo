@@ -4,6 +4,7 @@ import { useLoaderData, useSearchParams } from "@remix-run/react"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { ACTIVITY_FILTERS, activityFilter, type ActivityScope } from "~/domain/activity"
+import { COMMUNITY_PATHS } from "~/domain/member-paths"
 import { readActivity, type ActivityPage } from "~/server/community/activity.server"
 import { weekStats, type WeekStats } from "~/server/community/week.server"
 import type { SimilarTasteData } from "~/server/community/similar-taste.server"
@@ -14,11 +15,19 @@ import { CommunitySignIn } from "~/ui/community/CommunitySignIn"
 import { WRAP } from "~/ui/my-pages/style"
 import { Segmented } from "~/ui/selection/Segmented"
 import { getUserIdFromRequest, useUser } from "~/utils/auth"
+import { buildMeta } from "~/utils/meta"
 export { pageHeaders as headers } from "~/utils/headers"
-export const meta: MetaFunction = () => [
-	{ title: "Activity · GoodWatch" },
-	{ name: "robots", content: "noindex, follow" },
-]
+export const meta: MetaFunction = () =>
+	buildMeta({
+		pageMeta: {
+			title: "Activity · GoodWatch",
+			description: "The newest ratings, reviews and finished shows from GoodWatch members.",
+			url: `https://goodwatch.app${COMMUNITY_PATHS.activity}`,
+			image: "",
+			alt: "The newest ratings from GoodWatch members",
+		},
+		robots: "noindex, follow",
+	}) as ReturnType<MetaFunction>
 
 export async function loader({ request }: LoaderFunctionArgs) {
 	if (await getUserIdFromRequest({ request }))
