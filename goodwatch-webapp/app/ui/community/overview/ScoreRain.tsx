@@ -1,9 +1,9 @@
 // The Overview's header: the week's ratings rising out of their scores. Ten columns, 10 on the left down to 1 on the
 // right, each standing on its score: a big score chip, the GoodWatch word for it and how many ratings got it this week,
 // with a soft glow in the score's colour. Posters rise out of that floor, each with the member's face and handle; the
-// busier a score was this week, the quicker its column flows. A column with a few posters stands still at the floor, a
-// score nobody gave in public is a quiet slot that still says how many gave it. Pointing at the wall eases it to a
-// stop, and it rests while off screen. Reduced motion: the same wall standing, its columns staggered. Phones show the
+// busier a score was this week, the quicker its column flows. A column with only a few posters flows too, its posters
+// spaced out so they rise one at a time; a score nobody gave in public is a quiet slot that still says how many gave
+// it. Pointing at a column eases that column to a stop, and each column rests while off screen. Reduced motion: the same wall standing, its columns staggered. Phones show the
 // columns 10 to 6 and a line for the rest.
 import { Link } from "@remix-run/react"
 import { type CSSProperties, type RefObject, useEffect, useRef } from "react"
@@ -15,10 +15,13 @@ import { scoreLabels } from "~/utils/ratings"
 import { MiniFace } from "./parts"
 import { Say, countOf, num, sinceMonday } from "./words"
 
-/** Columns with at least this many posters flow; fewer stand still at the floor. */
-const FLOWS = 6
-/** A flowing column repeats its posters up to this many, so the loop outruns the window. */
+/** Columns with fewer posters than this space them out so they rise one at a time. */
+const SPARSE = 6
+/** A column repeats its posters up to this many, so the loop outruns the window (sparse posters are spaced out). */
 const LOOP_MIN = 8
+const SPARSE_LOOP_MIN = 4
+/** A sparse poster travels its own height plus the gap after it, so it needs more time to keep a calm pace. */
+const SPARSE_TRAVEL = 1.8
 /** Seconds per card for the busiest score and the quietest one. */
 const FAST = 8.5
 const SLOW = 15
@@ -178,12 +181,15 @@ function Floor({ column, share }: { column: Column; share: number }) {
 }
 
 function ScoreColumn({ column, max, index }: { column: Column; max: number; index: number }) {
+	const self = useRef<HTMLLIElement>(null)
+	useHold(self)
 	const share = column.count / max
 	const onPhone = column.score < 6 ? "max-sm:hidden" : ""
 	const label = `${scoreLabels[column.score]}, ${countOf(column.score, column.count)}`
 	if (column.cards.length === 0)
 		return (
 			<li
+				ref={self}
 				className={`cov-rain-quiet flex shrink-0 flex-col ${onPhone}`}
 				aria-label={`${label}, none in public`}
 			>
@@ -193,10 +199,13 @@ function ScoreColumn({ column, max, index }: { column: Column; max: number; inde
 				<Floor column={column} share={share} />
 			</li>
 		)
-	const flows = column.cards.length >= FLOWS
+	const sparse = column.cards.length < SPARSE
 	// A slot is a card's place in the loop: the loop repeats cards, so neither title nor member tells two apart.
-	const slots = loop(column.cards, LOOP_MIN).map((card, slot) => ({ card, slot }))
-	const secs = slots.length * (SLOW - (SLOW - FAST) * share)
+	const slots = loop(column.cards, sparse ? SPARSE_LOOP_MIN : LOOP_MIN).map((card, slot) => ({
+		card,
+		slot,
+	}))
+	const secs = slots.length * (SLOW - (SLOW - FAST) * share) * (sparse ? SPARSE_TRAVEL : 1)
 	// Each column starts somewhere else in its loop, and the standing wall is staggered the same way.
 	const style = {
 		"--dur": `${secs.toFixed(1)}s`,
@@ -204,30 +213,22 @@ function ScoreColumn({ column, max, index }: { column: Column; max: number; inde
 	} as CSSProperties
 	const lift = ((index * 0.41) % 1) * 160
 	return (
-		<li className={`cov-rain-col flex shrink-0 flex-col ${onPhone}`} aria-label={label}>
+		<li ref={self} className={`cov-rain-col flex shrink-0 flex-col ${onPhone}`} aria-label={label}>
 			<div className="cov-rain-window relative overflow-hidden">
-				{flows ? (
-					<div style={{ transform: `translate3d(0, -${lift.toFixed(0)}px, 0)` }}>
-						<ul className="cov-rain-track" style={style}>
-							{[0, 1].map((copy) =>
-								slots.map(({ card, slot }) => (
-									<RainPoster
-										key={`${copy}:${slot}`}
-										card={card}
-										eager={copy === 0 && slot < 3}
-										hidden={copy === 1}
-									/>
-								)),
-							)}
-						</ul>
-					</div>
-				) : (
-					<ul className="absolute inset-x-0 bottom-0">
-						{column.cards.map((card) => (
-							<RainPoster key={`${card.href}-${card.handle}`} card={card} eager />
-						))}
+				<div style={{ transform: `translate3d(0, -${lift.toFixed(0)}px, 0)` }}>
+					<ul className={`cov-rain-track ${sparse ? "cov-rain-sparse" : ""}`} style={style}>
+						{[0, 1].map((copy) =>
+							slots.map(({ card, slot }) => (
+								<RainPoster
+									key={`${copy}:${slot}`}
+									card={card}
+									eager={copy === 0 && slot < 3}
+									hidden={copy === 1}
+								/>
+							)),
+						)}
 					</ul>
-				)}
+				</div>
 			</div>
 			<Floor column={column} share={share} />
 		</li>
@@ -235,8 +236,6 @@ function ScoreColumn({ column, max, index }: { column: Column; max: number; inde
 }
 
 export function ScoreRain({ week }: { week: Week }) {
-	const field = useRef<HTMLDivElement>(null)
-	useHold(field)
 	const columns = SCORES.map((score) => ({
 		score,
 		cards: week.rain[score - 1] ?? [],
@@ -265,7 +264,7 @@ export function ScoreRain({ week }: { week: Week }) {
 					busier the score, the quicker it flows.
 				</p>
 			</div>
-			<div ref={field} className="cov-rain-field mt-6 sm:mt-8 xl:mt-6">
+			<div className="cov-rain-field mt-6 sm:mt-8 xl:mt-6">
 				<ul
 					className="flex justify-center gap-[var(--gap)] px-5 sm:px-8"
 					aria-label="This week's ratings by score"

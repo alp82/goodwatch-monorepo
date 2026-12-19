@@ -101,6 +101,10 @@
 .cov-rain-card {
 	padding-bottom: var(--gap, 14px);
 }
+/* A column with only a few posters spaces them out, so they rise one at a time instead of repeating close together. */
+.cov-rain-sparse .cov-rain-card {
+	padding-bottom: calc(var(--win) * 0.55);
+}
 @media (prefers-reduced-motion: no-preference) {
 	/* The track holds two copies of a column's cards, so one loop is -50%. */
 	@keyframes cov-rain-rise {
