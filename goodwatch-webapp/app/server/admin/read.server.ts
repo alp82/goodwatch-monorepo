@@ -1,7 +1,6 @@
 // What the admin pages read. Member saves come from Crate with the webapp's own user; sign-up days and last visits
 // come from the sign-in tables, which only the auth user may read. The two fail apart: without the second the pages
 // still show everything else. Kept in this process for five minutes, since only the owner asks.
-import { feedbackStatusSchema } from "~/server/feedback/schema"
 import { query } from "~/utils/crate"
 import { type AuthSql, crateAuthTransport } from "~/server/auth/crate-adapter.server"
 import { type MemberDays, type SaveKind, type SaveRow, memberDays } from "./member-days"
@@ -202,9 +201,15 @@ export interface FeedbackRow {
 	id: string
 	kind: string
 	message: string
-	status: string
 	at: number
 	member: { id: string; handle: string | null } | null
+	/** The page it was sent from, or where the reported post is. */
+	page: string | null
+	screenshot: boolean
+	/** Whether there is an address to answer. */
+	canReply: boolean
+	/** A post the spam check is holding back. */
+	held: boolean
 }
 /** Feedback that nobody finished, newest first. Addresses a member wrote into it are blanked. */
 export async function openFeedback(people: AdminData["profiles"]): Promise<FeedbackRow[]> {
@@ -212,23 +217,33 @@ export async function openFeedback(people: AdminData["profiles"]): Promise<Feedb
 		id: string
 		kind: string
 		message: string
-		status: string
 		at: number
 		member_id: string | null
+		metadata: { url?: unknown; held?: unknown } | null
+		has_screenshot: boolean
+		has_address: boolean
 	}>(
-		"SELECT id, kind, message, status, created_at::bigint AS at, member_id FROM doc.feedback_report WHERE status IN ('new', 'in_progress') ORDER BY created_at DESC LIMIT 50",
+		`SELECT id, kind, message, created_at::bigint AS at, member_id, metadata, has_screenshot,
+			sender_email IS NOT NULL AS has_address
+		FROM doc.feedback_report WHERE status IN ('new', 'in_progress') ORDER BY created_at DESC LIMIT 50`,
 	)
 	return withoutAddresses(
-		rows.map((r) => ({
-			id: r.id,
-			kind: r.kind,
-			message: r.message,
-			status: feedbackStatusSchema.parse(r.status),
-			at: dayOf(Number(r.at)),
-			member: r.member_id
-				? { id: r.member_id, handle: people.get(r.member_id)?.handle ?? null }
-				: null,
-		})),
+		rows.map((r) => {
+			const url = r.metadata?.url
+			return {
+				id: r.id,
+				kind: r.kind,
+				message: r.message,
+				at: dayOf(Number(r.at)),
+				member: r.member_id
+					? { id: r.member_id, handle: people.get(r.member_id)?.handle ?? null }
+					: null,
+				page: typeof url === "string" && /^\/(?!\/)/.test(url) ? url : null,
+				screenshot: r.has_screenshot,
+				canReply: r.kind !== "talk" && (r.has_address || r.member_id !== null),
+				held: r.metadata?.held === true,
+			}
+		}),
 	)
 }
 

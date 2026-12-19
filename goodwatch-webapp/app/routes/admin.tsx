@@ -5,6 +5,7 @@ import { json } from "@remix-run/node"
 import { NavLink, Outlet, useLocation } from "@remix-run/react"
 import { useEffect, useRef } from "react"
 import { adminHeaders as headers, requireOwner } from "~/server/admin/owner.server"
+import { Controls } from "~/ui/admin/controls"
 import { Caption } from "~/ui/eyebrow"
 import { WRAP } from "~/ui/my-pages/style"
 import { NAV_PILL } from "~/ui/selection/selected"
@@ -66,7 +67,9 @@ export default function Admin() {
 				</div>
 			</nav>
 			<div className="flex min-w-0 flex-col gap-4">
-				<Outlet />
+				<Controls>
+					<Outlet />
+				</Controls>
 			</div>
 		</div>
 	)

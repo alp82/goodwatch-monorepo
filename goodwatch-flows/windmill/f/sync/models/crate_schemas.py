@@ -1382,6 +1382,24 @@ SCHEMAS = {
         "timestamps": False,
         "replicas": "0-1",
     },
+    # What the owner did on the webapp's /admin pages: one line per action, written before it runs. `detail` is JSON
+    # with what Undo needs; members appear by id only, never by name or address.
+    "admin_action": {
+        "columns": {
+            "id": "TEXT",
+            "actor": "TEXT NOT NULL",
+            "action": "TEXT NOT NULL",
+            "target": "TEXT NOT NULL",
+            "detail": "TEXT INDEX OFF",
+            "state": "TEXT NOT NULL",
+            "created_at": "TIMESTAMP WITH TIME ZONE NOT NULL",
+            "undone_at": "TIMESTAMP WITH TIME ZONE",
+        },
+        "primary_key": ["id"],
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
     "feedback_screenshot": {
         "columns": {
             "report_id": "TEXT",

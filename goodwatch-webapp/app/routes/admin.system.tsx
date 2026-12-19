@@ -1,12 +1,15 @@
 // Admin, System: scheduled jobs, what AI search costs, and the state of the database, backups and search.
 import { type LoaderFunctionArgs, json } from "@remix-run/node"
-import { useLoaderData } from "@remix-run/react"
+import { Link, useLoaderData } from "@remix-run/react"
 import { useState } from "react"
 import { system } from "~/server/admin/areas.server"
+import { canUndo } from "~/server/admin/controls"
+import { adminLog } from "~/server/admin/controls.server"
 import type { Job } from "~/server/admin/jobs"
 import { requireOwner, adminHeaders as headers } from "~/server/admin/owner.server"
 import { dayOf } from "~/server/admin/read.server"
 import { COLOR, DayChart } from "~/ui/admin/charts"
+import { Act } from "~/ui/admin/controls"
 import { clock, shortDay } from "~/ui/admin/days"
 import { Facts, Head, LINE, Panel, TWO, Unread, useRange } from "~/ui/admin/parts"
 
@@ -15,7 +18,30 @@ export { pageHeaders as headers } from "~/utils/headers"
 export async function loader({ request }: LoaderFunctionArgs) {
 	await requireOwner(request)
 	const today = dayOf(Date.now())
-	return json({ today, ...(await system(today)) }, { headers })
+	const [data, log] = await Promise.all([
+		system(today),
+		adminLog().catch((error) => {
+			console.error("Admin: the log couldn't be read:", error)
+			return null
+		}),
+	])
+	return json(
+		{
+			today,
+			...data,
+			log:
+				log?.map((line) => ({
+					id: line.id,
+					action: line.action,
+					target: line.target,
+					state: line.state,
+					at: line.created_at,
+					undone: line.undone_at !== null,
+					canUndo: canUndo(line),
+				})) ?? null,
+		},
+		{ headers },
+	)
 }
 
 const STATE: Record<Job["state"], [string, string]> = {
@@ -68,6 +94,64 @@ function Jobs({ list }: { list: Job[] }) {
 				{all ? "Show failing jobs" : `Show all ${list.length} jobs`}
 			</button>
 		</>
+	)
+}
+
+const DID: Record<string, string> = {
+	"status:new": "Opened feedback again",
+	"status:in_progress": "Started on feedback",
+	"status:done": "Marked feedback done",
+	"status:wont_fix": "Closed feedback without a fix",
+	"status:duplicate": "Closed feedback as a duplicate",
+	reply: "Replied to feedback",
+	"talk:keep": "Kept a reported post",
+	"talk:cover": "Covered a reported post",
+	"talk:hide": "Hid a reported post",
+	"talk:block": "Hid a post and blocked its author",
+	"talk:release": "Released a held post",
+	photo: "Removed a photo",
+	"mail:confirmation": "Sent a confirmation email",
+	"mail:password": "Sent a password email",
+	refresh: "Refreshed a title",
+}
+function Log() {
+	const { log } = useLoaderData<typeof loader>()
+	if (!log) return <Unread what="The log" />
+	if (!log.length) return <p className="text-gray-400">Nothing yet.</p>
+	return (
+		<ul className="max-h-96 overflow-y-auto text-sm">
+			{log.map((line) => {
+				const [kind] = line.action.split(":")
+				const name = DID[line.action] ?? line.action
+				const href =
+					kind === "photo" || kind === "mail"
+						? `/admin/members/${line.target}`
+						: kind === "refresh"
+							? `/${line.target.replace(":", "/")}`
+							: null
+				return (
+					<li key={line.id} className={`${LINE} flex min-h-13 flex-wrap items-center gap-x-4 py-2`}>
+						<span className="min-w-0 flex-1 text-white">
+							{href ? (
+								<Link to={href} className="hover:text-amber-300">
+									{name}
+								</Link>
+							) : (
+								name
+							)}
+						</span>
+						{line.state !== "done" && (
+							<span className="text-red-300">
+								{line.state === "failed" ? "Didn't work" : "Not finished"}
+							</span>
+						)}
+						{line.undone && <span className="text-gray-400">Undone</span>}
+						<span className="text-gray-400">{clock(line.at)}</span>
+						{line.canUndo && <Act label="Undo" fields={{ intent: "undo", line: line.id }} />}
+					</li>
+				)
+			})}
+		</ul>
 	)
 }
 
@@ -151,6 +235,9 @@ export default function AdminSystem() {
 					/>
 				</Panel>
 			</div>
+			<Panel title="What you did">
+				<Log />
+			</Panel>
 		</>
 	)
 }

@@ -1,6 +1,7 @@
 // Admin, Overview: the headline numbers, active members, open feedback and the newest members.
 import { type LoaderFunctionArgs, json } from "@remix-run/node"
 import { useLoaderData } from "@remix-run/react"
+import { HELD_ACTIONS, REPORTED_ACTIONS, STAFF_LABELS } from "~/domain/talk"
 import { adminHeaders as headers, requireOwner } from "~/server/admin/owner.server"
 import {
 	type FeedbackRow,
@@ -10,6 +11,7 @@ import {
 	openFeedback,
 } from "~/server/admin/read.server"
 import { COLOR, DayChart, Legend, type Line } from "~/ui/admin/charts"
+import { Act, Reply } from "~/ui/admin/controls"
 import { ago } from "~/ui/admin/days"
 import { Head, LINE, MemberLink, Panel, TWO, Tile, Unread, useRange } from "~/ui/admin/parts"
 
@@ -41,21 +43,56 @@ const KIND: Record<string, string> = {
 	idea: "Idea",
 	data: "Data",
 	contact: "Contact",
-	talk: "Review",
+	talk: "Reported post",
+}
+
+function Decide({ row }: { row: FeedbackRow }) {
+	if (row.kind === "talk")
+		return (row.held ? HELD_ACTIONS : REPORTED_ACTIONS).map((action) => (
+			<Act
+				key={action}
+				label={STAFF_LABELS[action]}
+				ask={action === "block" ? "Block them for 7 days?" : undefined}
+				fields={{ intent: "talk", id: row.id, action }}
+			/>
+		))
+	return (
+		<>
+			<Act label="Done" fields={{ intent: "status", id: row.id, status: "done" }} />
+			<Act label="Won't fix" fields={{ intent: "status", id: row.id, status: "wont_fix" }} />
+			{row.canReply && <Reply id={row.id} />}
+		</>
+	)
 }
 
 function Feedback({ rows, today }: { rows: FeedbackRow[]; today: number }) {
 	if (!rows.length) return <p className="text-gray-400">No open feedback.</p>
 	return (
-		<ul className="max-h-96 overflow-y-auto text-sm">
+		<ul className="max-h-[36rem] overflow-y-auto text-sm">
 			{rows.map((row) => (
-				<li key={row.id} className={`${LINE} py-3`}>
+				<li key={row.id} className={`${LINE} py-4`}>
 					<p className="mb-1 flex flex-wrap gap-x-3 text-xs text-gray-400">
 						<span>{KIND[row.kind] ?? row.kind}</span>
 						{row.member && <MemberLink member={row.member} />}
+						{row.page && (
+							<a href={row.page} className="font-semibold text-amber-300">
+								Open page
+							</a>
+						)}
+						{row.screenshot && (
+							<a
+								href={`/api/feedback/${encodeURIComponent(row.id)}/screenshot`}
+								className="font-semibold text-amber-300"
+							>
+								Screenshot
+							</a>
+						)}
 						<span className="ml-auto">{ago(row.at, today)}</span>
 					</p>
 					<p className="whitespace-pre-line break-words text-gray-200">{row.message}</p>
+					<div className="mt-3 flex flex-wrap gap-2">
+						<Decide row={row} />
+					</div>
 				</li>
 			))}
 		</ul>

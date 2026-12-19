@@ -7,6 +7,7 @@ import { requireOwner, adminHeaders as headers } from "~/server/admin/owner.serv
 import { dayOf } from "~/server/admin/read.server"
 import { topPages } from "~/server/admin/visits.server"
 import { BarList, COLOR, DayChart, Legend } from "~/ui/admin/charts"
+import { RefreshTitle } from "~/ui/admin/controls"
 import { importName, rangeOf } from "~/ui/admin/days"
 import { Head, Panel, TWO, Unread, useRange } from "~/ui/admin/parts"
 import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
@@ -124,6 +125,9 @@ export default function AdminProduct() {
 				) : (
 					<Unread what="Searches" />
 				)}
+			</Panel>
+			<Panel title="Refresh a title">
+				<RefreshTitle />
 			</Panel>
 			<div className={TWO}>
 				<Panel title="All imports">

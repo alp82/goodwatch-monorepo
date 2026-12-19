@@ -9,7 +9,9 @@ import {
 	memberImports,
 	memberRow,
 } from "~/server/admin/read.server"
+import { avatarVersion } from "~/server/profile/avatar.server"
 import { heat } from "~/ui/admin/charts"
+import { Act } from "~/ui/admin/controls"
 import { ago, count, importName, longDay, savedText } from "~/ui/admin/days"
 import { LINE, Panel, TWO, Unread, memberName } from "~/ui/admin/parts"
 import { PageTitle } from "~/ui/heading"
@@ -34,6 +36,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 				.filter(([day]) => day > data.today - WEEKS * 7)
 				.sort((a, b) => b[0] - a[0]),
 			lastSave: saves?.last ?? null,
+			photo: Boolean(await avatarVersion(id).catch(() => null)),
 			imports: await memberImports(id).catch((): MemberImport[] | null => null),
 		},
 		{ headers },
@@ -49,7 +52,8 @@ const IMPORT_STATUS: Record<string, string> = {
 }
 
 export default function AdminMember() {
-	const { today, member, visited, totals, days, lastSave, imports } = useLoaderData<typeof loader>()
+	const { today, member, visited, totals, days, lastSave, imports, photo } =
+		useLoaderData<typeof loader>()
 	const sums = new Map(
 		days.map(([day, saved]) => [day, Object.values(saved).reduce((a, b) => a + b, 0)]),
 	)
@@ -134,6 +138,27 @@ export default function AdminMember() {
 								<dd className="text-white">{member.country ?? "–"}</dd>
 							</div>
 						</dl>
+					</Panel>
+					<Panel title="Actions">
+						<div className="flex flex-wrap gap-2">
+							<Act
+								label="Send confirmation email"
+								fields={{ intent: "mail", kind: "confirmation", member: member.id }}
+								ask="Email this member?"
+							/>
+							<Act
+								label="Send password email"
+								fields={{ intent: "mail", kind: "password", member: member.id }}
+								ask="Email this member?"
+							/>
+							{photo && (
+								<Act
+									label="Remove photo"
+									fields={{ intent: "photo", member: member.id }}
+									ask="Remove it for good?"
+								/>
+							)}
+						</div>
 					</Panel>
 					<Panel title="Imports">
 						{!imports && <Unread what="Imports" />}
