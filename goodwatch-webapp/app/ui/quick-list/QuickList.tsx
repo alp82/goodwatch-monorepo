@@ -38,29 +38,12 @@ export function QuickList({ titles, member }: { titles: ScoringMedia[]; member: 
 	const selects = useSelectsRows()
 	const [sheet, setSheet] = useState(false)
 
-	// After a score on one row, Say why floats over the key pressed; any other answer takes it away.
+	// After a score on one row is saved, Say why floats over the key pressed; any other answer takes it away.
 	const why = useSayWhy({ member })
 	const { scored, clear } = why
 	const rows = useRef(q.rows)
 	rows.current = q.rows
 	const answerRows = q.answer
-	const settled = q.settled
-	/**
-	 * A change from the score picker of Say why, as a row's answer (with its Undo): after the title's write on its way
-	 * settles, so it is never dropped as busy. Rejects when it isn't saved.
-	 */
-	const change = useCallback(
-		async (key: string, a: QuickAnswer | null) => {
-			for (;;) {
-				await settled(key)
-				const done = answerRows([key], a)
-				if (done.busy.length) continue
-				if (!(await done.saved)) throw new Error("The change was not saved")
-				return
-			}
-		},
-		[answerRows, settled],
-	)
 	const answer = useCallback(
 		(keys: readonly string[], a: QuickAnswer | null) => {
 			const done = answerRows(keys, a)
@@ -71,15 +54,12 @@ export function QuickList({ titles, member }: { titles: ScoringMedia[]; member: 
 					{ mediaType: t.mediaType, tmdbId: t.tmdbId, title: t.title },
 					score,
 					() => pressedKey(`[data-quick-table] [data-row="${t.key}"]`, score),
-					{
-						rate: (n) => change(t.key, { type: "score", score: n }),
-						clear: () => change(t.key, null),
-					},
+					done.saved,
 				)
 			} else if (done.written.length) clear()
 			return done
 		},
-		[answerRows, change, scored, clear],
+		[answerRows, scored, clear],
 	)
 
 	// U takes the latest change back: not while typing, not while the filter sheet or any other dialog is open, and not

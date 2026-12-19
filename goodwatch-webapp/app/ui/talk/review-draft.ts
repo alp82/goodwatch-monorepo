@@ -17,14 +17,16 @@ export interface ReviewDraft {
 }
 
 /**
- * Nothing to save: the words and the spoiler mark are the review's own. A private note long enough for Talk (an
- * imported review kept private) is a change even unchanged: Post publishes it.
+ * Nothing to save: the words and the spoiler mark are the review's own. Only for an explicit Post (`publishing`), a
+ * private note long enough for Talk (an imported review kept private) is a change even unchanged: Post publishes it.
+ * Done (the one sheet of Finished it) never publishes words that didn't change.
  */
 export function unchangedReview(
 	review: { text: string; spoiler: boolean; state: ReviewState } | null,
 	draft: ReviewDraft,
+	publishing: boolean,
 ) {
 	if (review == null) return false
-	if (review.state === "private" && destinationOf(draft.text) === "talk") return false
+	if (publishing && review.state === "private" && destinationOf(draft.text) === "talk") return false
 	return draft.text.trim() === review.text.trim() && draft.spoiler === review.spoiler
 }

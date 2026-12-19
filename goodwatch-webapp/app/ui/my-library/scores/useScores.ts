@@ -29,7 +29,7 @@ export type SaveState =
 export function useScores(titles: readonly ScoredTitle[]) {
 	const client = useQueryClient()
 	const { user } = useUser()
-	const { mutate: rate } = useScoreMutation()
+	const { mutateAsync: rate } = useScoreMutation()
 	const [scores, setScores] = useState<Record<string, number>>({})
 	const [placed, setPlaced] = useState<Record<string, number>>({})
 	const [changes, setChanges] = useState<Change[]>([])
@@ -63,30 +63,31 @@ export function useScores(titles: readonly ScoredTitle[]) {
 	}, [client, user?.id])
 
 	/**
-	 * Saves one title's score; puts the old one back when the save fails, and drops the change it came from. Settles
-	 * when saved; rejects when not.
+	 * Saves one title's score; when the save fails, puts the old one back (unless a newer score came since) and drops
+	 * the change it came from. Each save is followed on its own promise, since a mutation's per-call callbacks reach
+	 * only the latest call. Settles when saved; rejects when not.
 	 */
 	const writeOne = useCallback(
-		(title: ScoredTitle, to: number, from: number, change: Change | null) =>
-			new Promise<void>((resolve, reject) => {
-				apply([{ key: title.key, score: to }])
-				rate(
-					{ mediaType: title.mediaType, tmdbId: title.tmdbId, score: to as Score },
-					{
-						onSettled: (result, error) => {
-							if (!error && result?.status !== "failed") {
-								client.invalidateQueries({ queryKey: libraryQueryKey })
-								resolve()
-								return
-							}
-							apply([{ key: title.key, score: from }])
-							if (change) setChanges((c) => c.filter((other) => other !== change))
-							setSave({ kind: "failed", label: title.title })
-							reject(error ?? new Error("The score was not saved"))
-						},
-					},
-				)
-			}),
+		(title: ScoredTitle, to: number, from: number, change: Change | null) => {
+			apply([{ key: title.key, score: to }])
+			const saved = rate({
+				mediaType: title.mediaType,
+				tmdbId: title.tmdbId,
+				score: to as Score,
+			}).then(
+				() => {
+					client.invalidateQueries({ queryKey: libraryQueryKey })
+				},
+				(error: unknown) => {
+					if (live.current[title.key] === to) apply([{ key: title.key, score: from }])
+					if (change) setChanges((c) => c.filter((other) => other !== change))
+					setSave({ kind: "failed", label: title.title })
+					throw error
+				},
+			)
+			saved.catch(() => {})
+			return saved
+		},
 		[apply, rate, client],
 	)
 
@@ -146,17 +147,15 @@ export function useScores(titles: readonly ScoredTitle[]) {
 		[apply, refresh],
 	)
 
-	/** One title to a score, as a change Undo takes back; settles when saved, rejects when not. */
+	/** One title to a score, as a change Undo takes back: its save (rejecting when not saved), or null when unchanged. */
 	const rescore = useCallback(
-		(title: ScoredTitle, to: number): Promise<void> => {
+		(title: ScoredTitle, to: number) => {
 			const from = live.current[title.key] ?? title.score
-			if (from === to) return Promise.resolve()
+			if (from === to) return null
 			setSave((now) => (now.kind === "saving" ? now : { kind: "idle" }))
 			const change: Change = { items: [{ title, from }], to, label: title.title }
 			setChanges((c) => [change, ...c])
-			const saved = writeOne(title, to, from, change)
-			saved.catch(() => {})
-			return saved
+			return writeOne(title, to, from, change)
 		},
 		[writeOne],
 	)
@@ -179,8 +178,7 @@ export function useScores(titles: readonly ScoredTitle[]) {
 				label,
 			}
 			setChanges((c) => [change, ...c])
-			if (items.length === 1)
-				writeOne(items[0].title, items[0].to, items[0].from, change).catch(() => {})
+			if (items.length === 1) writeOne(items[0].title, items[0].to, items[0].from, change)
 			else void writeMany(items, change)
 		},
 		[writeOne, writeMany],
@@ -195,8 +193,7 @@ export function useScores(titles: readonly ScoredTitle[]) {
 		const items = last.items
 			.map(({ title, from }) => ({ title, to: from, from: live.current[title.key] ?? title.score }))
 			.filter((i) => i.to !== i.from)
-		if (items.length === 1)
-			writeOne(items[0].title, items[0].to, items[0].from, null).catch(() => {})
+		if (items.length === 1) writeOne(items[0].title, items[0].to, items[0].from, null)
 		else if (items.length) void writeMany(items, null)
 	}, [changes, writeOne, writeMany])
 

@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 import { MIN_WORDS, countWords } from "~/domain/talk"
 import type { Score } from "~/server/scores.server"
 import { type ScoreSave, saveLine } from "~/ui/scoring/review-ask"
+import { focusInView } from "~/ui/community/FollowGate"
 import { scoreLabels, selectedScoreStyle } from "~/utils/ratings"
 import {
 	OutcomeLine,
@@ -134,16 +135,17 @@ export function WhyField({
 		const frame = requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
 		return () => cancelAnimationFrame(frame)
 	}, [focusOnOpen])
-	// The gate's notice closed: back to the words.
+	// The gate's notice closed: back to the words, in view.
 	const gateShown = useRef(gate.shown)
 	useEffect(() => {
-		if (gateShown.current && !gate.shown) field.current?.focus({ preventScroll: true })
+		if (gateShown.current && !gate.shown) focusInView(field.current)
 		gateShown.current = gate.shown
 	}, [gate.shown])
 
 	const n = countWords(text)
 	const to = destinationOf(text)
-	const unchanged = unchangedReview(review, draft)
+	// Only Post publishes an unchanged private note; Done keeps it as it is.
+	const unchanged = unchangedReview(review, draft, mode === "post")
 	const label =
 		mode === "done"
 			? "Done"
@@ -232,7 +234,9 @@ export function WhyField({
 
 /**
  * The score picker's next question after a score: the score, saved, with Change score; then "What made it great?"
- * and the field. Skip is one press: the score stays saved whatever happens here.
+ * and the field. Skip is one press: the score stays saved whatever happens here. Without `onChangeScore` the score
+ * only shows (a page that scores many titles has keys of its own). `children` takes the field's place: a review
+ * already written, open.
  */
 export function WhyStep({
 	title,
@@ -247,6 +251,7 @@ export function WhyStep({
 	draft,
 	onDraft,
 	lookup,
+	children,
 }: {
 	title: ReviewTitle
 	score: Score
@@ -254,15 +259,16 @@ export function WhyStep({
 	save: ScoreSave | null
 	review: MyReview | null
 	origin: ReviewOrigin
-	onChangeScore: () => void
+	onChangeScore?: () => void
 	/** Sends the score again after its save failed. */
-	onRetry: () => void
+	onRetry?: () => void
 	onDone: () => void
 	onSkip: () => void
 	draft: ReviewDraft
 	onDraft: (draft: ReviewDraft) => void
 	/** The member's review is still read (the field waits), or the read failed (the field would be blank over it). */
 	lookup?: { state: "pending" } | { state: "failed"; retrying: boolean; retry: () => void }
+	children?: ReactNode
 }) {
 	const failed = save?.status === "failed"
 	return (
@@ -278,7 +284,7 @@ export function WhyStep({
 					</p>
 					<p className="truncate text-sm font-bold text-white">{scoreLabels[score]}</p>
 				</div>
-				{failed && (
+				{failed && onRetry && (
 					<button
 						type="button"
 						onClick={onRetry}
@@ -287,18 +293,22 @@ export function WhyStep({
 						Try again
 					</button>
 				)}
-				<button
-					type="button"
-					onClick={onChangeScore}
-					className="h-8 shrink-0 cursor-pointer rounded px-2 text-sm font-semibold text-gray-300 hover:bg-white/10 hover:text-white"
-				>
-					Change score
-				</button>
+				{onChangeScore && (
+					<button
+						type="button"
+						onClick={onChangeScore}
+						className="h-8 shrink-0 cursor-pointer rounded px-2 text-sm font-semibold text-gray-300 hover:bg-white/10 hover:text-white"
+					>
+						Change score
+					</button>
+				)}
 			</div>
 			{lookup?.state === "pending" ? (
 				<div aria-busy className="h-40" />
 			) : lookup?.state === "failed" ? (
 				<ReviewLookupFailed retrying={lookup.retrying} onRetry={lookup.retry} onSkip={onSkip} />
+			) : children ? (
+				children
 			) : (
 				<WhyField
 					title={title}

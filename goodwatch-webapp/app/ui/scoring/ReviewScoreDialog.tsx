@@ -6,6 +6,9 @@
 // The score is saved at once. While the member's review is still read, the question waits for it, and a review
 // already written then ends it; a read that failed says so with Try again, never a blank field that could overwrite
 // the review. The words being written outlast Change score. The decisions are in review-ask.ts.
+//
+// Pages that score many titles (One at a time, Quick list, Your scores) have their own keys: their picker opens at the
+// question with the score shown as given (`fixedScore`), with no keys, Change score or Clear.
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react"
 import type { Score } from "~/server/scores.server"
 import { TALK_PILL } from "~/ui/talk/Composer"
@@ -30,6 +33,8 @@ export interface AskWhy {
 	together?: boolean
 	/** Opened to write (Say why, Write a review): the question at once, or the review already written, open. */
 	startWithWhy?: boolean
+	/** The page's score, saved by the page: shown, never changed or cleared here. Opens at the question. */
+	fixedScore?: Score
 }
 
 type DialogProps = ComponentProps<typeof ScoreDialog>
@@ -45,8 +50,8 @@ export default function ReviewScoreDialog({
 	ask: AskWhy | null
 	/** Saves the score; false when it wasn't sent (a guest at the limit), else the save. */
 	onRate: (score: Score) => ScoreSent
-	/** Takes the score back; without it there is no Clear. */
-	onClear?: () => unknown
+	/** Takes the score back; where it answers with the save, a rejection shows the score again. */
+	onClear: () => ScoreSent | void
 	/**
 	 * The score was given and the picker is done with it: at once, or after its question is answered or skipped.
 	 * `before` is the score the title had before this picker changed it. Without it the picker closes.
@@ -76,8 +81,10 @@ function Asking({
 	const review = mine.data ?? null
 	const lookup: ReviewLookup =
 		!member || mine.isSuccess ? "loaded" : mine.isError ? "failed" : "pending"
-	const [phase, setPhase] = useState<"keys" | "why">(ask?.startWithWhy ? "why" : "keys")
-	const [expanded, setExpanded] = useState(Boolean(ask?.startWithWhy))
+	const fixed = member ? (ask?.fixedScore ?? null) : null
+	const startWithWhy = Boolean(ask?.startWithWhy) || fixed != null
+	const [phase, setPhase] = useState<"keys" | "why">(startWithWhy ? "why" : "keys")
+	const [expanded, setExpanded] = useState(startWithWhy)
 	/** The score given in this picker, until the member data has it; gone when its save fails. */
 	const [given, setGiven] = useState<Score | null>(null)
 	/** The save of the latest score given here. */
@@ -100,8 +107,8 @@ function Asking({
 
 	// The question waits on the review read; a review already written ends it (or opens, when opened to write).
 	const settles = onReviewRead({
-		waiting: phase === "why" && (ratedHere != null || Boolean(ask?.startWithWhy)),
-		startWithWhy: Boolean(ask?.startWithWhy),
+		waiting: phase === "why" && (ratedHere != null || startWithWhy),
+		startWithWhy,
 		lookup,
 		hasReview: review != null,
 	})
@@ -142,7 +149,46 @@ function Asking({
 
 	let whyStep: ReactNode
 	let words: ReactNode = null
-	if (member && ask && !step) {
+	const lookupLine =
+		lookup === "pending"
+			? ({ state: "pending" } as const)
+			: lookup === "failed"
+				? ({ state: "failed", retrying: mine.isFetching, retry: retryLookup } as const)
+				: undefined
+	if (fixed != null && ask && !step) {
+		// The page's score, as it is: only the question, or the review already written, open.
+		const title = { mediaType: ask.mediaType, tmdbId: ask.tmdbId }
+		whyStep = (
+			<WhyStep
+				title={title}
+				score={fixed}
+				save={null}
+				review={null}
+				origin={ask.origin}
+				onDone={onClose}
+				onSkip={() => {
+					reviewPromptSkipped(ask.mediaType, ask.tmdbId, ask.origin, fixed)
+					onClose()
+				}}
+				draft={draft}
+				onDraft={setDraft}
+				lookup={lookupLine}
+			>
+				{review && (
+					<ReviewPreview
+						title={title}
+						score={fixed}
+						review={review}
+						origin={ask.origin}
+						open={expanded}
+						onOpen={() => setExpanded(true)}
+						onFold={() => setExpanded(false)}
+						onSaved={onClose}
+					/>
+				)}
+			</WhyStep>
+		)
+	} else if (member && ask && !step) {
 		const title = { mediaType: ask.mediaType, tmdbId: ask.tmdbId }
 		// The score as given here (also when its save failed, which the question says), else the title's.
 		const shown = save?.score ?? score
@@ -164,13 +210,7 @@ function Asking({
 					onSkip={skip}
 					draft={draft}
 					onDraft={setDraft}
-					lookup={
-						lookup === "pending"
-							? { state: "pending" }
-							: lookup === "failed"
-								? { state: "failed", retrying: mine.isFetching, retry: retryLookup }
-								: undefined
-					}
+					lookup={lookupLine}
 				/>
 			)
 		}
@@ -245,17 +285,21 @@ function Asking({
 			open
 			value={score}
 			onClose={onClose}
-			onClear={
-				onClear
-					? () => {
-							// A save still on its way for an earlier score no longer speaks for the picker.
-							sends.current += 1
-							setGiven(null)
-							setSave(null)
-							onClear()
-						}
-					: undefined
-			}
+			onClear={() => {
+				// A save still on its way for an earlier score no longer speaks for the picker.
+				const n = ++sends.current
+				const was = { given, save }
+				setGiven(null)
+				setSave(null)
+				const sent = onClear()
+				// Not cleared: the picker shows the score as it was, unless another score came since.
+				if (sent instanceof Promise)
+					sent.catch(() => {
+						if (sends.current !== n) return
+						setGiven(was.given)
+						setSave(was.save)
+					})
+			}}
 			aside={whyStep ? undefined : aside}
 			step={step ?? whyStep}
 			footer={

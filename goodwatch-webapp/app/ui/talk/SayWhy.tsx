@@ -1,8 +1,9 @@
 // Pages for scoring many titles in a row (One at a time, Quick list, Your scores) ask nothing by themselves after a
-// score. A small "Say why" floats just above the key that was pressed instead: over the page, so nothing in the list
-// or the flow moves, and gone with the next score. Pressing it opens the score picker at its question
-// (ReviewScoreDialog). "Ask why after each score", off until switched on in this browser, opens the picker after
-// every score instead. Members only.
+// score. Once the score is saved, a small "Say why" floats just above the key that was pressed: over the page, so
+// nothing in the list or the flow moves, and gone with the next score. A score that didn't save gets none. Pressing it
+// opens the score picker at its question (ReviewScoreDialog), the score shown as given: the page's keys change it,
+// never the picker. "Ask why after each score", off until switched on in this browser, opens the picker after every
+// saved score instead. Members only.
 import {
 	Suspense,
 	lazy,
@@ -37,21 +38,11 @@ interface Scored {
 	n: number
 	/** The key that was pressed, wherever it is now. */
 	key: () => HTMLElement | null
-	/** Saves a change made in the picker the page's own way; without it, the title's score is changed as anywhere. */
-	writer?: ScoreWriter
 }
 
 /**
- * A page's own way to change a score it gave: `rate` saves a new one, `clear` takes it back (without it the picker
- * offers no Clear). Each answers false when nothing was sent, else the save, which rejects when it isn't saved.
- */
-export interface ScoreWriter {
-	rate: (score: Score) => false | Promise<unknown>
-	clear?: () => false | Promise<unknown>
-}
-
-/**
- * The page's Say why: call `scored` after each score that was saved, `clear` after any other answer. `ui` is the
+ * The page's Say why: call `scored` after each score with its save (without one, the score is saved already), `clear`
+ * after any other answer. Say why comes once the save settles saved, and only for the latest score. `ui` is the
  * floater and the picker; `auto` and `setAuto` are the switch's.
  */
 export function useSayWhy({ member, named = false }: { member: boolean; named?: boolean }) {
@@ -75,18 +66,27 @@ export function useSayWhy({ member, named = false }: { member: boolean; named?: 
 
 	const count = useRef(0)
 	const scored = useCallback(
-		(t: SaidTitle, score: Score, key: () => HTMLElement | null, writer?: ScoreWriter) => {
+		(t: SaidTitle, score: Score, key: () => HTMLElement | null, saved?: Promise<unknown>) => {
 			if (!member) return
-			count.current += 1
-			const next = { t, score, key, writer, n: count.current }
-			if (autoNow.current) {
-				setLast(null)
-				setAsking({ ...next, origin: "score" })
-			} else setLast(next)
+			const n = ++count.current
+			// The floater of an earlier score goes at once; this one's waits for its save.
+			setLast(null)
+			const show = () => {
+				// Another score or answer came since.
+				if (count.current !== n) return
+				const next = { t, score, key, n }
+				if (autoNow.current) setAsking({ ...next, origin: "score" })
+				else setLast(next)
+			}
+			if (saved) saved.then(show, () => {})
+			else show()
 		},
 		[member],
 	)
-	const clear = useCallback(() => setLast(null), [])
+	const clear = useCallback(() => {
+		count.current += 1
+		setLast(null)
+	}, [])
 
 	const ui = (
 		<>
@@ -110,9 +110,7 @@ export function useSayWhy({ member, named = false }: { member: boolean; named?: 
 							details: { tmdb_id: asking.t.tmdbId, title: asking.t.title },
 						}}
 						origin={asking.origin}
-						startWithWhy
-						scoreGiven={asking.score}
-						writer={asking.writer}
+						fixedScore={asking.score}
 						onClose={() => setAsking(null)}
 					/>
 				</Suspense>

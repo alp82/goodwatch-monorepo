@@ -260,18 +260,6 @@ export function useRatingCore({
 		() => give({ kind: "not-interested" }, saveNotInterested),
 		[give, saveNotInterested],
 	)
-	/**
-	 * Changes or clears the score of a title scored before in this flow (the score picker of Say why): saved the flow's
-	 * way (a quiz score, recorded in this visit's answers) after the title's writes on their way settle. Rejects when
-	 * it isn't saved.
-	 */
-	const rescore = useCallback(
-		(media: ScoringMedia, score: Score | null) =>
-			titleWrites.queue(keyOf(media), () =>
-				score === null ? clearAnswer(media, "score") : saveScore(media, score),
-			),
-		[titleWrites, clearAnswer, saveScore],
-	)
 	/** After a failed save: on to the next title without saving the answer. */
 	const pass = useCallback(() => {
 		if (title) ack.pass(keyOf(title), advance)
@@ -356,7 +344,6 @@ export function useRatingCore({
 		/** "Haven't seen it" with Want to See. */
 		wantToSee,
 		notInterested,
-		rescore,
 		pass,
 		/** The last answers, newest first (up to flow.ts's LAST_ANSWERED), for the top row. */
 		recent,

@@ -5,7 +5,7 @@
 // quiet sign-up line under the bar from a few ratings on, and at the limit a locked panel in place of the score
 // control. /taste/quiz shows it as the page; a member's Taste start (/taste) shows it as its rating step. State:
 // flow.ts; binding: use-rating-flow.ts.
-import { type ReactNode, useEffect, useRef } from "react"
+import { type ReactNode, useCallback, useEffect, useRef } from "react"
 import type { Score } from "~/server/scores.server"
 import type { ScoringMedia } from "~/ui/scoring/types"
 import { AskWhySwitch, useSayWhy } from "~/ui/talk/SayWhy"
@@ -141,25 +141,38 @@ function RateView({
 	const re = flow.reopened
 	// Scores wait for sign-up, unless this is a title opened again that has one (changing it adds no rating).
 	const locked = flow.locked && re?.answer?.type !== "score"
-	// After a score the next title comes at once; Say why floats over the key pressed, naming the title just scored.
+	// After a score the next title comes at once; once the score is saved, Say why floats over the key pressed, naming
+	// the title just scored. A score that didn't save gets none.
 	const why = useSayWhy({ member: flow.member, named: true })
 	const strip = useRef<HTMLDivElement>(null)
+	/** The score given, until its save settles. */
+	const pending = useRef<{ key: string; score: Score; title: string } | null>(null)
+	const { scored, clear: clearWhy } = why
+	const clear = useCallback(() => {
+		pending.current = null
+		clearWhy()
+	}, [clearWhy])
 	const rate = (score: Score) => {
 		// A press while an answer is on its way or held changes nothing.
-		if (!t || a.busy) return
+		if (!t || !tKey || a.busy) return
+		clear()
+		pending.current = { key: tKey, score, title: t.title }
 		flow.rate(score)
-		why.scored(
-			{ mediaType: t.media_type, tmdbId: t.tmdb_id, title: t.title },
-			score,
-			() => strip.current?.querySelector<HTMLElement>(`[data-give="${score}"]`) ?? null,
-			// A change in the picker is saved the flow's way: a quiz score in this visit's answers, one write at a time.
-			{ rate: (n) => flow.rescore(t, n), clear: () => flow.rescore(t, null) },
-		)
 	}
-	const { clear } = why
+	// Saved: the answer holds before the next title (a.leaving). Failed: nothing to say why about.
 	useEffect(() => {
-		if (a.failed) clear()
-	}, [a.failed, clear])
+		const p = pending.current
+		if (!p || p.key !== tKey) return
+		if (a.failed) pending.current = null
+		else if (a.leaving && t) {
+			pending.current = null
+			scored(
+				{ mediaType: t.media_type, tmdbId: t.tmdb_id, title: p.title },
+				p.score,
+				() => strip.current?.querySelector<HTMLElement>(`[data-give="${p.score}"]`) ?? null,
+			)
+		}
+	}, [a.leaving, a.failed, tKey, t, scored])
 	useFlowKeys(flow, { locked, rate, marked: clear })
 	useReplayedTap("rate")
 	const shownScore = a.score ?? (re?.answer?.type === "score" ? (re.answer.score ?? null) : null)
@@ -281,15 +294,15 @@ function RateView({
 									replayKey={`rate:${tKey}`}
 									disabled={a.busy}
 									onUnseen={() => {
-										why.clear()
+										clear()
 										flow.unseen()
 									}}
 									onNotInterested={() => {
-										why.clear()
+										clear()
 										flow.notInterested()
 									}}
 									onWant={() => {
-										why.clear()
+										clear()
 										flow.wantToSee()
 									}}
 								/>

@@ -102,31 +102,3 @@ test("the same answer again saves nothing only when the store is confirmed to ho
 	assert.equal(answerPlan({ before: eight, given: plan, member: false, stored: false }), "save")
 	assert.equal(answerPlan({ before: null, given: eight, member: true, stored: true }), "save")
 })
-
-test("a queued change waits for the write on its way, saved or not, then runs as the newest answer", async () => {
-	const log: string[] = []
-	const writes = new TitleWrites()
-	const first = deferred(log, "score 7")
-	const change = deferred(log, "score 9")
-	const running = writes.run("movie-1", first.write)
-	assert.ok(running)
-	const queued = writes.queue("movie-1", change.write)
-	await tick()
-	assert.deepEqual(log, ["score 7 sent"])
-	first.reject(new Error("refused"))
-	await assert.rejects(running, /refused/)
-	await tick()
-	assert.deepEqual(log, ["score 7 sent", "score 9 sent"])
-	assert.equal(writes.busy("movie-1"), true)
-	change.resolve()
-	await queued
-	assert.equal(writes.busy("movie-1"), false)
-	// Nothing on its way: settled at once, and a queued write runs at once.
-	await writes.settled("movie-1")
-	const now = deferred(log, "clear")
-	const cleared = writes.queue("movie-1", now.write)
-	await tick()
-	assert.equal(log.at(-1), "clear sent")
-	now.resolve()
-	await cleared
-})

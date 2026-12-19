@@ -82,8 +82,19 @@ export function FollowGate({
 }
 
 /**
+ * Focuses `el` and scrolls the sheet it is in just enough to show it: focus alone with preventScroll can leave it below
+ * the visible part of a scrolling sheet. Smooth unless the member asks for less motion.
+ */
+export function focusInView(el: HTMLElement | null) {
+	if (!el) return
+	el.focus({ preventScroll: true })
+	const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+	el.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" })
+}
+
+/**
  * The same gate in place, for a form inside another dialog (the score picker's question): a dialog of its own would
- * open under it. It takes the focus when it shows; Close gives it back to the form.
+ * open under it. It takes the focus and scrolls into view when it shows; Close gives the focus back to the form.
  */
 export function GateNotice({
 	gate,
@@ -96,9 +107,7 @@ export function GateNotice({
 }) {
 	const box = useRef<HTMLDivElement>(null)
 	const id = useId()
-	useEffect(() => {
-		box.current?.focus({ preventScroll: true })
-	}, [])
+	useEffect(() => focusInView(box.current), [])
 	return (
 		<div
 			ref={box}

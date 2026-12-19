@@ -228,16 +228,15 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 		return () => observer.disconnect()
 	}, [more])
 
-	// After a score, Say why floats over the key pressed (the row's, or its opened strip's); gone with the next change.
+	// After a score is saved, Say why floats over the key pressed (the row's, or its opened strip's); gone with the next
+	// change.
 	const why = useSayWhy({ member: true })
 	const { scored, clear } = why
 	const { rescore, rescoreMany, undo } = s
-	const scoreOf = useRef(s.scoreOf)
-	scoreOf.current = s.scoreOf
 	const onPick = useCallback(
 		(t: ScoredTitle, n: number) => {
-			if (scoreOf.current(t) === n) return
-			rescore(t, n)
+			const saved = rescore(t, n)
+			if (!saved) return
 			scored(
 				{ mediaType: t.mediaType, tmdbId: t.tmdbId, title: t.title },
 				n as Score,
@@ -246,8 +245,7 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 						`[data-scores-table] [data-row="${t.key}"], [data-scores-table] [data-opened="${t.key}"]`,
 						n as Score,
 					),
-				// Your scores has no Clear: a title here keeps a score.
-				{ rate: (m) => rescore(t, m) },
+				saved,
 			)
 		},
 		[rescore, scored],

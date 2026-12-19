@@ -306,7 +306,7 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 
 	/**
 	 * Runs the writes of one change: one by itself; many a few at a time, the member data read once after all of them
-	 * settled. `failed` runs for each write that wasn't saved. Settles with whether every write was saved.
+	 * settled. `failed` runs for each write that wasn't saved. Settles when all are saved; rejects when one isn't.
 	 */
 	const runWrites = useCallback(
 		(
@@ -316,39 +316,35 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 			failed: (i: Change, t: QuickTitle) => void,
 		) => {
 			const bulk = items.length > 1
-			const running: Promise<boolean>[] = []
+			const running: Promise<unknown>[] = []
 			for (const i of items) {
 				const t = met.current.get(i.key)
 				if (!t) continue
 				const w = write(t, from(i), to(i), bulk)
 				if (!w) continue
-				running.push(
-					w.then(
-						() => true,
-						() => {
-							failed(i, t)
-							return false
-						},
-					),
-				)
+				running.push(w)
+				w.catch(() => failed(i, t))
 			}
-			const all = Promise.all(running).then((saved) => saved.every(Boolean))
 			if (bulk && member && running.length)
-				void all.then(() => queryClient.invalidateQueries({ queryKey: queryKeyUserData }))
-			return all
+				void Promise.allSettled(running).then(() =>
+					queryClient.invalidateQueries({ queryKey: queryKeyUserData }),
+				)
+			const saved = Promise.all(running).then(() => {})
+			saved.catch(() => {})
+			return saved
 		},
 		[write, member, queryClient],
 	)
 
 	/**
 	 * Gives `to` to the rows with `keys` (null: takes a score back). Rows with a write on its way are left as they are:
-	 * `busy` names them, `written` the rows answered, and `saved` settles with whether all of theirs were saved.
+	 * `busy` names them, `written` the rows answered; `saved` settles once their writes are saved, rejecting when not.
 	 */
 	const answer = useCallback(
 		(
 			keys: readonly string[],
 			to: QuickAnswer | null,
-		): { written: string[]; busy: string[]; saved: Promise<boolean> } => {
+		): { written: string[]; busy: string[]; saved?: Promise<void> } => {
 			const s = stateNow.current
 			const known = keys.filter((k) => met.current.has(k))
 			const busy = known.filter((k) => titleWrites.busy(k))
@@ -365,7 +361,7 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 			const items = ks
 				.map((key) => ({ key, before: answerOf(s, held, key), after: to }))
 				.filter((i) => !sameAnswer(i.before, i.after))
-			if (!items.length) return { written: [], busy, saved: Promise.resolve(true) }
+			if (!items.length) return { written: [], busy }
 			setError(null)
 			const id = ++stepId.current
 			dispatch({ type: "answer", id, items })
@@ -444,8 +440,6 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 		latest: state.latest,
 		back: state.back,
 		busy: (key: string) => titleWrites.busy(key),
-		/** Settles once no write for the title is on its way. */
-		settled: titleWrites.settled.bind(titleWrites),
 		answer,
 		undo,
 		/** The change Undo takes back next, with the title it names. */
