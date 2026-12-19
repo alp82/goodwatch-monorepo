@@ -533,18 +533,17 @@ async function hotContent() {
 
 // A Community page's card, from the same public data the page reads (community-content.server.ts).
 async function communityContent(page: CommunityCardPage) {
-	const [{ communityOverview }, { readActivity, readPublicWeek }, { cardFace }] = await Promise.all(
-		[
-			import("~/server/community/overview.server"),
-			import("~/server/community/activity.server"),
-			import("~/server/og-image/member-photo.server"),
-		],
-	)
+	const [{ communityOverview }, { readPublicWeek }, { cardFace }] = await Promise.all([
+		import("~/server/community/overview.server"),
+		import("~/server/community/activity.server"),
+		import("~/server/og-image/member-photo.server"),
+	])
 	const now = Date.now()
 	return communityCardContent(page, {
 		now,
 		week: () => communityOverview(now),
-		feed: async () => (await readActivity(null, { kinds: [] })).rows,
+		// The cached week keeps the newest public ratings, so the card never waits on the live feed.
+		feed: async () => (await communityOverview(now)).newest,
 		publicWeek: () => readPublicWeek(now),
 		picture: cardFace,
 	})

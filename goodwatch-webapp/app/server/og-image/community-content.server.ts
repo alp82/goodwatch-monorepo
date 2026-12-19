@@ -24,7 +24,7 @@ export interface CommunityCardDeps {
 	now: number
 	/** The Overview's week: public scores and score columns, index 0 holding the 1s. */
 	week: () => Promise<{ scores: number[]; rain: RainCard[][] }>
-	/** The guest's Activity feed, newest first. */
+	/** The week's newest public ratings, newest first (what a guest sees on Activity). */
 	feed: () => Promise<CommunityRow[]>
 	/** The week's public rows, for the Find pair. */
 	publicWeek: () => Promise<CommunityRow[]>

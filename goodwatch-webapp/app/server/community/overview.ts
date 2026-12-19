@@ -55,6 +55,8 @@ export type WeekOverview = {
 	/** Reviews written this week. */
 	reviews: number
 	review: QuotedReview | null
+	/** The newest public ratings this week, newest first (the Activity link card reads them). */
+	newest: WeekRow[]
 }
 
 /** Titles a tally lists, faces a title keeps, cards a score column keeps, shows the finished row keeps. */
@@ -232,7 +234,24 @@ export function weekOverview(
 		finished: finishedShows(week),
 		reviews: week.filter((r) => r.kind === "review").length,
 		review: pickReview(rows, mostWatched),
+		newest: newestRated(week),
 	}
+}
+
+/** How many members' newest ratings the week keeps for the Activity card. */
+const NEWEST = 10
+
+/** Each member's newest public rating this week, newest first, for the NEWEST most recent members. */
+export function newestRated(rows: WeekRow[]): WeekRow[] {
+	const seen = new Set<string>()
+	const out: WeekRow[] = []
+	for (const r of rows.filter((r) => r.kind === "rated").sort((a, b) => b.at - a.at)) {
+		if (seen.has(r.handle)) continue
+		seen.add(r.handle)
+		out.push(r)
+		if (out.length >= NEWEST) break
+	}
+	return out
 }
 
 /** Share lists made this week. A card's date is its UTC day ("Dec 18, 2026"), and the week starts at a UTC midnight. */

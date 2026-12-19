@@ -31,7 +31,7 @@ async function buildOverview({ start }: { start: number }) {
 
 export function communityOverview(now = Date.now()) {
 	return cached({
-		name: "community-overview-v1",
+		name: "community-overview-v3",
 		params: { start: monday(now) },
 		ttlMinutes: 10,
 		staleMinutes: 60,

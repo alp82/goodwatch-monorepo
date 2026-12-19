@@ -7,6 +7,7 @@ import {
 	TITLE_FACES,
 	type WeekRow,
 	listsThisWeek,
+	newestRated,
 	pickReview,
 	rainByScore,
 	scoreSpread,
@@ -170,5 +171,31 @@ test("only share lists made this week (card dates are UTC days)", () => {
 	assert.deepEqual(
 		listsThisWeek(lists, MONDAY).map((l) => l.handle),
 		["ana", "cy"],
+	)
+})
+
+test("the week keeps each member's newest public rating, newest first", () => {
+	const row = (handle: string, at: number, kind: "rated" | "finished" = "rated"): WeekRow => ({
+		handle,
+		avatar: null,
+		id: `${kind}:${handle}:${at}`,
+		kind,
+		at,
+		items: [{ title: "T", poster: "/p.jpg", score: 8, href: "/movie/1-t" }],
+	})
+	const newest = newestRated([
+		row("a", 10),
+		row("b", 30),
+		row("c", 20, "finished"),
+		row("d", 40),
+		row("d", 35),
+	])
+	assert.deepEqual(
+		newest.map((r) => [r.handle, r.at]),
+		[
+			["d", 40],
+			["b", 30],
+			["a", 10],
+		],
 	)
 })
