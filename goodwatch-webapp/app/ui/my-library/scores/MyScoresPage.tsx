@@ -42,6 +42,7 @@ import {
 } from "./ScoreFilters"
 import { ScoreRow, TickBox } from "./ScoreRow"
 import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
+import { AskWhySwitch, pressedKey, useSayWhy } from "~/ui/talk/SayWhy"
 import { type Change, type SaveState, useScores } from "./useScores"
 
 const GROUPINGS: { key: ScoreGrouping; label: string; hint: string }[] = [
@@ -227,6 +228,34 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 		return () => observer.disconnect()
 	}, [more])
 
+	// After a score, Say why floats over the key pressed (the row's, or its opened strip's); gone with the next change.
+	const why = useSayWhy({ member: true })
+	const { scored, clear } = why
+	const { rescore, rescoreMany, undo } = s
+	const scoreOf = useRef(s.scoreOf)
+	scoreOf.current = s.scoreOf
+	const onPick = useCallback(
+		(t: ScoredTitle, n: number) => {
+			if (scoreOf.current(t) === n) return
+			rescore(t, n)
+			scored(
+				{ mediaType: t.mediaType, tmdbId: t.tmdbId, title: t.title },
+				n as Score,
+				() =>
+					pressedKey(
+						`[data-scores-table] [data-row="${t.key}"], [data-scores-table] [data-opened="${t.key}"]`,
+						n as Score,
+					),
+				(m) => rescore(t, m),
+			)
+		},
+		[rescore, scored],
+	)
+	const changeMany = (picked: ScoredTitle[], to: number | ((now: number) => number)) => {
+		clear()
+		rescoreMany(picked, to)
+	}
+
 	const onSort = useCallback((by: ScoreSort) => setSort((current) => nextSort(current, by)), [])
 	const toggleIn = (set: Set<string>, key: string) => {
 		const next = new Set(set)
@@ -279,12 +308,15 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 					</div>
 				</div>
 				<FilterChips f={f} set={setF} />
-				<p className="text-xs text-gray-500" aria-live="polite" data-result>
-					{visible.length === titles.length
-						? `${count(titles.length)} titles.`
-						: `${count(visible.length)} of ${count(titles.length)} titles.`}{" "}
-					Press a title to select it; the arrow opens it.
-				</p>
+				<div className="flex flex-wrap items-center justify-between gap-x-6">
+					<p className="text-xs text-gray-500" aria-live="polite" data-result>
+						{visible.length === titles.length
+							? `${count(titles.length)} titles.`
+							: `${count(visible.length)} of ${count(titles.length)} titles.`}{" "}
+						Press a title to select it; the arrow opens it.
+					</p>
+					<AskWhySwitch on={why.auto} onChange={why.setAuto} />
+				</div>
 
 				{picked.length > 0 && (
 					<div
@@ -300,19 +332,19 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 								value={null}
 								size="compact"
 								label="Set the selected titles to"
-								onPick={(n) => s.rescoreMany(picked, n)}
+								onPick={(n) => changeMany(picked, n)}
 							/>
 						</div>
 						<button
 							type="button"
-							onClick={() => s.rescoreMany(picked, (now) => now + 1)}
+							onClick={() => changeMany(picked, (now) => now + 1)}
 							className="h-8 cursor-pointer rounded-md bg-white/[0.08] px-2 text-xs font-bold hover:bg-white/20"
 						>
 							+1
 						</button>
 						<button
 							type="button"
-							onClick={() => s.rescoreMany(picked, (now) => now - 1)}
+							onClick={() => changeMany(picked, (now) => now - 1)}
 							className="h-8 cursor-pointer rounded-md bg-white/[0.08] px-2 text-xs font-bold hover:bg-white/20"
 						>
 							−1
@@ -460,7 +492,7 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 												span={span}
 												onCheck={onCheck}
 												onOpen={onOpen}
-												onPick={s.rescore}
+												onPick={onPick}
 											/>
 										)
 									})}
@@ -485,7 +517,15 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 				standingOf={s.standingOf}
 				shown={visible.length}
 			/>
-			<ChangeBar changes={s.changes} save={s.save} onUndo={s.undo} />
+			<ChangeBar
+				changes={s.changes}
+				save={s.save}
+				onUndo={() => {
+					clear()
+					undo()
+				}}
+			/>
+			{why.ui}
 		</div>
 	)
 }

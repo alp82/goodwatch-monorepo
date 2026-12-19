@@ -15,6 +15,7 @@ export const PRODUCT_EVENTS = [
 	"rating saved",
 	"rating cleared",
 	"review saved",
+	"review prompt skipped",
 	"want to see added",
 	"want to see removed",
 	"title skipped",

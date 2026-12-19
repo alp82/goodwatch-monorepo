@@ -2,15 +2,22 @@
 // answered, to score what they've seen and mark the rest. Above the table: the mode switch, the taste strip with the
 // flow's milestones (and a guest's sign-up line, then the locked panel at the limit), the search of the whole catalog
 // and the filters. Under it, the undo bar. State: model.ts; binding: use-quick-list.ts; rows: QuickTable.tsx.
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { activeFilterCount } from "~/domain/my-scores"
-import { FilterChips, FiltersButton, FiltersSheet, RowSearch } from "~/ui/my-library/scores/ScoreFilters"
+import {
+	FilterChips,
+	FiltersButton,
+	FiltersSheet,
+	RowSearch,
+} from "~/ui/my-library/scores/ScoreFilters"
 import { WRAP } from "~/ui/my-pages/bits"
 import { pastCounting, showsSignUpLine } from "~/ui/rating-flow/flow"
 import { LockedPanel, SignUpLine, ghostButton } from "~/ui/rating-flow/parts"
 import { WORDS } from "~/ui/rating-flow/words"
+import type { Score } from "~/server/scores.server"
 import type { ScoringMedia } from "~/ui/scoring/types"
-import { FILTER_GROUPS } from "./model"
+import { AskWhySwitch, pressedKey, useSayWhy } from "~/ui/talk/SayWhy"
+import { FILTER_GROUPS, type QuickAnswer } from "./model"
 import { ModeSwitch, QUICK_PATH, TasteStrip, UndoBar, inField, useSelectsRows } from "./parts"
 import { QuickTable } from "./QuickTable"
 import { useQuickList } from "./use-quick-list"
@@ -20,18 +27,48 @@ const NO_STANDING = () => ({ score: 0, changed: false })
 
 /** A dialog or sheet is open somewhere on the page (the filter sheet, a menu's sheet, a prompt): one that is drawn. */
 const dialogOpen = () =>
-	[...document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"]')].some(
-		(el) => el.getClientRects().length > 0,
-	)
+	[
+		...document.querySelectorAll(
+			'dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"]',
+		),
+	].some((el) => el.getClientRects().length > 0)
 
 export function QuickList({ titles, member }: { titles: ScoringMedia[]; member: boolean }) {
 	const q = useQuickList({ titles, member })
 	const selects = useSelectsRows()
 	const [sheet, setSheet] = useState(false)
 
+	// After a score on one row, Say why floats over the key pressed; any other answer takes it away.
+	const why = useSayWhy({ member })
+	const { scored, clear } = why
+	const rows = useRef(q.rows)
+	rows.current = q.rows
+	const answerRows = q.answer
+	const answer = useCallback(
+		(keys: readonly string[], a: QuickAnswer | null) => {
+			const done = answerRows(keys, a)
+			const t = keys.length === 1 ? rows.current.find((r) => r.key === keys[0]) : null
+			if (t && a?.type === "score" && done.written.includes(t.key)) {
+				const score = a.score as Score
+				scored(
+					{ mediaType: t.mediaType, tmdbId: t.tmdbId, title: t.title },
+					score,
+					() => pressedKey(`[data-quick-table] [data-row="${t.key}"]`, score),
+					(n) => answerRows([t.key], { type: "score", score: n }),
+				)
+			} else if (done.written.length) clear()
+			return done
+		},
+		[answerRows, scored, clear],
+	)
+
 	// U takes the latest change back: not while typing, not while the filter sheet or any other dialog is open, and not
 	// for a key something else already took.
-	const { undo } = q
+	const undoStep = q.undo
+	const undo = useCallback(() => {
+		clear()
+		undoStep()
+	}, [clear, undoStep])
 	const sheetOpen = useRef(sheet)
 	sheetOpen.current = sheet
 	useEffect(() => {
@@ -57,24 +94,46 @@ export function QuickList({ titles, member }: { titles: ScoringMedia[]; member: 
 					<ModeSwitch mode="quick" />
 					{q.tally && (
 						<div className="min-w-0 flex-1 basis-72 sm:max-w-md md:ml-auto">
-							<TasteStrip tally={q.tally} step={q.next} lit={q.lit} toScores={pastCounting(q.tally, member)} />
+							<TasteStrip
+								tally={q.tally}
+								step={q.next}
+								lit={q.lit}
+								toScores={pastCounting(q.tally, member)}
+							/>
 						</div>
 					)}
 				</div>
 				{q.tally && showsSignUpLine(q.tally, member) && <SignUpLine rated={q.tally.rated} />}
 				{q.locked && q.tally && <LockedPanel rated={q.tally.rated} returnTo={QUICK_PATH} />}
-				<div className="mt-2">
-					<h1 className="text-xs font-bold uppercase tracking-wider text-amber-400/90">{QUICK_WORDS.head}</h1>
-					<p className="mt-1 text-sm text-gray-400">{QUICK_WORDS.line}</p>
+				<div className="mt-2 flex flex-wrap items-end justify-between gap-x-6">
+					<div>
+						<h1 className="text-xs font-bold uppercase tracking-wider text-amber-400/90">
+							{QUICK_WORDS.head}
+						</h1>
+						<p className="mt-1 text-sm text-gray-400">{QUICK_WORDS.line}</p>
+					</div>
+					{why.member && <AskWhySwitch on={why.auto} onChange={why.setAuto} />}
 				</div>
 				<div className="flex flex-wrap items-center gap-2.5" data-controls>
-					<RowSearch q={q.filters.q} onChange={(text) => q.setFilters((f) => ({ ...f, q: text }))} placeholder={QUICK_WORDS.search} />
+					<RowSearch
+						q={q.filters.q}
+						onChange={(text) => q.setFilters((f) => ({ ...f, q: text }))}
+						placeholder={QUICK_WORDS.search}
+					/>
 					<div className="flex min-w-0 items-center gap-2.5 sm:ml-auto">
-						<FiltersButton count={activeFilterCount(q.filters)} expanded={sheet} onClick={() => setSheet(true)} />
+						<FiltersButton
+							count={activeFilterCount(q.filters)}
+							expanded={sheet}
+							onClick={() => setSheet(true)}
+						/>
 					</div>
 				</div>
 				<FilterChips f={q.filters} set={q.setFilters} />
-				<p className={`min-h-4 text-xs ${q.searchError || q.error ? "text-red-300" : "text-gray-500"}`} aria-live="polite" data-note>
+				<p
+					className={`min-h-4 text-xs ${q.searchError || q.error ? "text-red-300" : "text-gray-500"}`}
+					aria-live="polite"
+					data-note
+				>
 					{q.error ?? note}
 				</p>
 				{waiting ? (
@@ -92,18 +151,18 @@ export function QuickList({ titles, member }: { titles: ScoringMedia[]; member: 
 					</div>
 				) : (
 					<QuickTable
-							rows={q.rows}
-							answers={q.answers}
-							latest={q.latest}
-							leaving={q.leaving}
-							back={q.back}
-							order={q.order}
-							onOrder={q.setOrder}
-							selects={selects}
-							locked={q.locked}
-							busy={q.busy}
-							onAnswer={q.answer}
-						/>
+						rows={q.rows}
+						answers={q.answers}
+						latest={q.latest}
+						leaving={q.leaving}
+						back={q.back}
+						order={q.order}
+						onOrder={q.setOrder}
+						selects={selects}
+						locked={q.locked}
+						busy={q.busy}
+						onAnswer={answer}
+					/>
 				)}
 				{!waiting && q.rows.length > 0 && (
 					<div className="flex min-h-12 flex-col items-center justify-center py-4" data-list-end>
@@ -131,9 +190,10 @@ export function QuickList({ titles, member }: { titles: ScoringMedia[]; member: 
 				shown={null}
 				only={FILTER_GROUPS}
 			/>
+			{why.ui}
 			{q.last && (
 				<div className="pointer-events-none fixed inset-x-2 bottom-[calc(var(--nav-dock-height,0px)+0.5rem)] z-40 flex justify-center lg:bottom-6">
-					<UndoBar label={q.last.label} answer={q.last.answer} busy={q.last.busy} onUndo={q.undo} />
+					<UndoBar label={q.last.label} answer={q.last.answer} busy={q.last.busy} onUndo={undo} />
 				</div>
 			)}
 		</div>
@@ -149,9 +209,12 @@ function EndWatch({ onReach, rows }: { onReach: () => void; rows: number }) {
 	useEffect(() => {
 		const el = end.current
 		if (!el) return
-		const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && onReach(), {
-			rootMargin: "0px 0px 100% 0px",
-		})
+		const observer = new IntersectionObserver(
+			(entries) => entries.some((e) => e.isIntersecting) && onReach(),
+			{
+				rootMargin: "0px 0px 100% 0px",
+			},
+		)
 		observer.observe(el)
 		return () => observer.disconnect()
 	}, [onReach, rows])

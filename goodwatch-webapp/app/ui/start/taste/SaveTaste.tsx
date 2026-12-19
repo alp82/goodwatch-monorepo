@@ -4,6 +4,7 @@
 // the taste's heading in the dock does.
 import { FingerPrintIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
+import type { ReactNode } from "react"
 
 export const SAVE_TITLE = "Save your taste"
 export const SAVE_LINE = "It's free"
@@ -17,19 +18,60 @@ export function SaveButton({
 	onClick,
 }: { to?: string; onClick?: () => void } = {}) {
 	return (
+		<CtaPill
+			to={to}
+			onClick={onClick}
+			icon={<FingerPrintIcon />}
+			label={SAVE_LABEL}
+			data-start-save="button"
+		>
+			Create account
+		</CtaPill>
+	)
+}
+
+/**
+ * The site's showy amber call to action, as a link or a button: its icon on a dark disc, then its words. Its look is
+ * cta-go.css, which taste.css brings; a page without those styles imports it.
+ */
+export function CtaPill({
+	to,
+	onClick,
+	icon,
+	label,
+	children,
+	...data
+}: {
+	to?: string
+	onClick?: () => void
+	icon: ReactNode
+	/** What a screen reader hears, where the words alone don't say enough. */
+	label?: string
+	children: ReactNode
+} & { [data: `data-${string}`]: string }) {
+	const inner = (
+		<>
+			<span className="taste-cta-go-icon" aria-hidden>
+				{icon}
+			</span>
+			<span className="taste-cta-go-label">{children}</span>
+		</>
+	)
+	return to ? (
 		<Link
 			to={to}
 			onClick={onClick}
 			discover="none"
 			className="taste-cta-go"
-			aria-label={SAVE_LABEL}
-			data-start-save="button"
+			aria-label={label}
+			{...data}
 		>
-			<span className="taste-cta-go-icon" aria-hidden>
-				<FingerPrintIcon />
-			</span>
-			<span className="taste-cta-go-label">Create account</span>
+			{inner}
 		</Link>
+	) : (
+		<button type="button" onClick={onClick} className="taste-cta-go" aria-label={label} {...data}>
+			{inner}
+		</button>
 	)
 }
 

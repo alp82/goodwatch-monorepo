@@ -9,6 +9,8 @@
    come up). The page's root gives `--roll-foot` (where the dock stands over the screen's foot) and the band's and
    the recommendations' surfaces (`--roll-warm`, `--roll-warm-top`, `--roll-warm-line`, `--roll-cool`). */
 
+@import "./cta-go.css";
+
 @keyframes taste-fade {
 	from {
 		opacity: 0;
@@ -1443,68 +1445,6 @@
 	line-height: 18px;
 	color: rgb(156 163 175);
 }
-/* The button that saves the taste: the site's showy amber pill (flat amber-400, near-black bold text, a dark disc
-   with the icon, a shadow with an amber glow, a slow float), at this row's height. */
-.taste-cta-go {
-	display: inline-flex;
-	flex: none;
-	align-items: center;
-	gap: 10px;
-	height: 48px;
-	padding: 0 20px 0 7px;
-	border-radius: 999px;
-	cursor: pointer;
-	text-shadow: none;
-	color: rgb(3 7 18);
-	background: rgb(251 191 36);
-	box-shadow:
-		0 10px 24px rgb(0 0 0 / 0.5),
-		0 6px 24px rgb(251 191 36 / 0.32);
-	outline: none;
-	animation: taste-cta-float 4.5s ease-in-out infinite;
-	transition:
-		scale 0.25s cubic-bezier(0.22, 0.75, 0.18, 1),
-		background-color 0.15s ease-out;
-}
-.taste-cta-go:hover {
-	scale: 1.03;
-	background: rgb(252 211 77);
-}
-.taste-cta-go:active {
-	scale: 0.98;
-}
-.taste-cta-go:focus-visible {
-	box-shadow:
-		0 0 0 3px #fff,
-		0 10px 24px rgb(0 0 0 / 0.5);
-}
-@keyframes taste-cta-float {
-	50% {
-		translate: 0 -5px;
-	}
-}
-.taste-cta-go-icon {
-	display: grid;
-	flex: none;
-	place-items: center;
-	width: 34px;
-	height: 34px;
-	border-radius: 999px;
-	color: rgb(252 211 77);
-	background: rgb(3 7 18);
-}
-.taste-cta-go-icon svg {
-	width: 20px;
-	height: 20px;
-}
-.taste-cta-go-label {
-	white-space: nowrap;
-	font-family: Gabarito, ui-sans-serif, system-ui, sans-serif;
-	font-size: 17px;
-	font-weight: 700;
-	line-height: 1.1;
-	letter-spacing: -0.02em;
-}
 /* The line along the horizon, from a trait's mark to the cards that have the trait (from 1024 px). */
 .taste-run {
 	position: absolute;
@@ -1814,8 +1754,7 @@
 		animation: taste-fade 0.2s ease-out both;
 		animation-delay: 0ms;
 	}
-	.taste-recs[aria-busy] .taste-rec:not([data-on]) .taste-ghost,
-	.taste-cta-go {
+	.taste-recs[aria-busy] .taste-rec:not([data-on]) .taste-ghost {
 		animation: none;
 	}
 	.taste-card,
@@ -1824,8 +1763,7 @@
 	.taste-mark,
 	.taste-say,
 	.taste-bar,
-	.taste-ghost,
-	.taste-cta-go {
+	.taste-ghost {
 		transition: none;
 	}
 	.taste-rec[data-start-hit] .taste-card,

@@ -6,13 +6,21 @@ import { Composer } from "./Composer"
 import { ImportPrompt } from "./ImportPrompt"
 import { ReactionBar, ReplySlot, openReply } from "./Reactions"
 import { TalkStream, type TalkExtras } from "./TalkStream"
+import { WriteReview } from "./WriteReview"
 
-/** What members can do in a title's Talk: the import prompt and the composer on top, each card's menu. */
+/**
+ * What members can do in a title's Talk: the import prompt and Write a review on top (an episode's comment field),
+ * each card's menu.
+ */
 export const TITLE_EXTRAS: TalkExtras = {
 	top: (ctx) => (
 		<>
 			<ImportPrompt ctx={ctx} />
-			<Composer ctx={ctx} />
+			{"listId" in ctx.place || ctx.place.episode ? (
+				<Composer ctx={ctx} />
+			) : (
+				<WriteReview ctx={ctx} mediaType={ctx.place.mediaType} tmdbId={ctx.place.tmdbId} />
+			)}
 		</>
 	),
 	footer: (card) => <ReactionBar card={card} onReply={() => openReply(card.target)} />,

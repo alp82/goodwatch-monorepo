@@ -5,7 +5,8 @@
 // - Seen on a movie that isn't Seen records a watch for now (the watch log's toast offers another date), then asks
 //   for the score; the picker then offers to change the watch's date. On a Seen movie it opens the watch log, as
 //   before: pressing Seen never removes a watch.
-// - The score half opens the score picker (ScoreDialog). For a movie, the picker's title carries a Seen switch: on
+// - The score half opens the score picker (ScoreDialog), which asks a member why after a score
+//   (ReviewScoreDialog). For a movie, the picker's title carries a Seen switch: on
 //   records a watch, off asks first (NotSeenConfirm), because the score and the logged watches go with it. Clear
 //   score asks the same when the score's watch is the movie's only one, since the movie stops being Seen with it.
 // - A score marks a movie Seen (rating records a watch). A show's score never changes its status: after a first
@@ -31,10 +32,7 @@ import {
 	SplitFrame,
 	StatusFace,
 } from "~/ui/details/hero/seen-score-faces"
-import {
-	SEEN_INSTRUCTIONS,
-	useTitleActions,
-} from "~/ui/title-actions/useTitleActions"
+import { SEEN_INSTRUCTIONS, useTitleActions } from "~/ui/title-actions/useTitleActions"
 import { useEpisodeTracking } from "~/ui/tracking/gate"
 import { STATUS_LOOK } from "~/ui/tracking/status-look"
 import { useScoreAction } from "~/ui/user/actions/ScoreAction"
@@ -45,25 +43,19 @@ import { scoreLabels } from "~/utils/ratings"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import { useReplayedTap } from "~/utils/useReplayedTap"
 
-const loadScoreDialog = () => import("~/ui/scoring/ScoreDialog")
+const loadScoreDialog = () => import("~/ui/scoring/ReviewScoreDialog")
 const ScoreDialog = lazy(reloadOnStaleChunk(loadScoreDialog))
 const preloadScoreDialog = () => {
 	void loadScoreDialog().catch(() => {})
 }
-const NotSeenConfirm = lazy(
-	reloadOnStaleChunk(() => import("~/ui/details/hero/NotSeenConfirm")),
-)
+const NotSeenConfirm = lazy(reloadOnStaleChunk(() => import("~/ui/details/hero/NotSeenConfirm")))
 const loadHeroStatus = () => import("~/ui/tracking/HeroStatus")
 const HeroStatus = lazy(reloadOnStaleChunk(loadHeroStatus))
 const HowFar = lazy(
-	reloadOnStaleChunk(() =>
-		loadHeroStatus().then((module) => ({ default: module.HowFar })),
-	),
+	reloadOnStaleChunk(() => loadHeroStatus().then((module) => ({ default: module.HowFar }))),
 )
 const TrackingHost = lazy(
-	reloadOnStaleChunk(() =>
-		loadHeroStatus().then((module) => ({ default: module.TrackingHost })),
-	),
+	reloadOnStaleChunk(() => loadHeroStatus().then((module) => ({ default: module.TrackingHost }))),
 )
 
 /** Sent on `window` to open the picker from elsewhere on the page: the prompt to rate of a tracked show. */
@@ -168,8 +160,7 @@ export default function SeenScore({
 	const [due, setDue] = useState<"partway" | "all" | null>(null)
 	useEffect(() => {
 		if (!onPage) return
-		const onDue = (event: Event) =>
-			setDue((event as CustomEvent<"partway" | "all" | null>).detail)
+		const onDue = (event: Event) => setDue((event as CustomEvent<"partway" | "all" | null>).detail)
 		window.addEventListener(RATE_DUE_EVENT, onDue)
 		return () => window.removeEventListener(RATE_DUE_EVENT, onDue)
 	}, [onPage])
@@ -219,14 +210,12 @@ export default function SeenScore({
 	const seenToggle = useSeenToggle(mediaType, tmdbId)
 	const pressSwitch = () => {
 		if (!a.seen) a.toggleSeen(null, null)
-		else if (score === null && seenToggle.watches <= 1)
-			seenToggle.toggle("remove")
+		else if (score === null && seenToggle.watches <= 1) seenToggle.toggle("remove")
 		else setConfirming("switch")
 	}
 	// Clearing the score takes its watch: a movie with no other watch stops being Seen, so that asks first.
 	const clearScore = () => {
-		if (movie && user && score !== null && seenToggle.watches <= 1)
-			setConfirming("clear")
+		if (movie && user && score !== null && seenToggle.watches <= 1) setConfirming("clear")
 		else rate(null)
 	}
 
@@ -237,11 +226,7 @@ export default function SeenScore({
 				type="button"
 				aria-pressed={a.seen}
 				aria-label={
-					a.seen
-						? movie
-							? "Seen. Open your watches"
-							: "Seen. Take it back"
-						: "Mark as Seen"
+					a.seen ? (movie ? "Seen. Open your watches" : "Seen. Take it back") : "Mark as Seen"
 				}
 				data-seen-half={a.seen ? "on" : "off"}
 				data-replay-tap={`seen:${a.seen ? "on" : "off"}`}
@@ -278,12 +263,7 @@ export default function SeenScore({
 		seenHalf
 	) : hydrated ? (
 		<Suspense fallback={firstStatus}>
-			<HeroStatus
-				media={media}
-				first={firstStatus}
-				seenHalf={seenHalf}
-				onSeen={seenFromStatus}
-			/>
+			<HeroStatus media={media} first={firstStatus} seenHalf={seenHalf} onSeen={seenFromStatus} />
 		</Suspense>
 	) : (
 		firstStatus
@@ -341,13 +321,11 @@ export default function SeenScore({
 						busy={isPending}
 						opener={scoreButton}
 						layer={layer}
+						// A member is asked why after a score (ui/scoring/ReviewScoreDialog.tsx).
+						ask={user ? { mediaType, tmdbId, origin: "score" } : null}
 						aside={
 							movie && user && !howFar ? (
-								<SeenSwitch
-									on={a.seen}
-									disabled={a.seenPending}
-									onPress={pressSwitch}
-								/>
+								<SeenSwitch on={a.seen} disabled={a.seenPending} onPress={pressSwitch} />
 							) : undefined
 						}
 						step={
@@ -369,10 +347,7 @@ export default function SeenScore({
 												onClick={() => {
 													// The watch log opens beside the Seen half, where its date is changed.
 													close()
-													a.toggleSeen(
-														{ currentTarget: seenButton.current },
-														null,
-													)
+													a.toggleSeen({ currentTarget: seenButton.current }, null)
 												}}
 												className="cursor-pointer font-semibold text-white underline decoration-white/30 underline-offset-2 hover:decoration-white"
 											>
@@ -394,14 +369,18 @@ export default function SeenScore({
 							) : undefined
 						}
 						onRate={(value) => {
-							// A guest at the rating limit gets the sign-up prompt instead; either way the picker is done.
+							// A guest at the rating limit gets the sign-up prompt instead, and the picker is done.
 							const sent = rate(value)
-							if (sent) {
-								seenLater.current = false
-								setAwaitSeen(false)
-								onChange?.("scored")
+							if (!sent) {
+								close()
+								return false
 							}
-							if (sent && tracked && !entry && score === null) setHowFar(true)
+							seenLater.current = false
+							setAwaitSeen(false)
+							onChange?.("scored")
+						}}
+						onRated={(before) => {
+							if (tracked && !entry && before === null) setHowFar(true)
 							else close()
 						}}
 						onClear={clearScore}
@@ -415,11 +394,7 @@ export default function SeenScore({
 						media={media}
 						score={score}
 						poster={media.details.poster_path || null}
-						year={
-							media.details.release_year
-								? String(media.details.release_year)
-								: null
-						}
+						year={media.details.release_year ? String(media.details.release_year) : null}
 						onDone={() => setConfirming(null)}
 						anchor={() =>
 							document.querySelector(

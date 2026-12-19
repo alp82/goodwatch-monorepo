@@ -6,7 +6,9 @@
 // control. /taste/quiz shows it as the page; a member's Taste start (/taste) shows it as its rating step. State:
 // flow.ts; binding: use-rating-flow.ts.
 import { type ReactNode, useEffect, useRef } from "react"
+import type { Score } from "~/server/scores.server"
 import type { ScoringMedia } from "~/ui/scoring/types"
+import { AskWhySwitch, useSayWhy } from "~/ui/talk/SayWhy"
 import { ScoreStrip } from "~/ui/scoring/ScoreStrip"
 import { HiddenTileContext } from "~/ui/title-actions/hide-feedback"
 import { MIN_LIKED } from "~/domain/taste-rules"
@@ -88,6 +90,10 @@ export function RatingFlow({
 type FlowKeys = {
 	/** Scores wait for sign-up: digits do nothing. */
 	locked: boolean
+	/** Gives a score the way a press on its key does. */
+	rate: (score: Score) => void
+	/** Before another answer than a score. */
+	marked: () => void
 }
 
 function useFlowKeys(flow: RatingFlowModel, keys: FlowKeys) {
@@ -96,16 +102,21 @@ function useFlowKeys(flow: RatingFlowModel, keys: FlowKeys) {
 			if (e.defaultPrevented) return
 			if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]"))
 				return
+			// The score picker asking why is over the flow: its keys are its own.
+			if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
 			if (!flow.title) return
 			const intent = readFlowPress(e)
 			if (!intent) return
 			e.preventDefault()
 			if (intent === "held") return
 			if (intent.type === "score") {
-				if (!keys.locked) flow.rate(intent.score)
-			} else if (intent.type === "want") flow.wantToSee()
-			else if (intent.type === "unseen") flow.unseen()
-			else flow.notInterested()
+				if (!keys.locked) keys.rate(intent.score)
+			} else {
+				keys.marked()
+				if (intent.type === "want") flow.wantToSee()
+				else if (intent.type === "unseen") flow.unseen()
+				else flow.notInterested()
+			}
 		}
 		window.addEventListener("keydown", onKey)
 		return () => window.removeEventListener("keydown", onKey)
@@ -130,7 +141,24 @@ function RateView({
 	const re = flow.reopened
 	// Scores wait for sign-up, unless this is a title opened again that has one (changing it adds no rating).
 	const locked = flow.locked && re?.answer?.type !== "score"
-	useFlowKeys(flow, { locked })
+	// After a score the next title comes at once; Say why floats over the key pressed, naming the title just scored.
+	const why = useSayWhy({ member: flow.member, named: true })
+	const strip = useRef<HTMLDivElement>(null)
+	const rate = (score: Score) => {
+		// A press while an answer is on its way or held changes nothing.
+		if (!t || a.busy) return
+		flow.rate(score)
+		why.scored(
+			{ mediaType: t.media_type, tmdbId: t.tmdb_id, title: t.title },
+			score,
+			() => strip.current?.querySelector<HTMLElement>(`[data-give="${score}"]`) ?? null,
+		)
+	}
+	const { clear } = why
+	useEffect(() => {
+		if (a.failed) clear()
+	}, [a.failed, clear])
+	useFlowKeys(flow, { locked, rate, marked: clear })
 	useReplayedTap("rate")
 	const shownScore = a.score ?? (re?.answer?.type === "score" ? (re.answer.score ?? null) : null)
 	const bar = flow.tally && (
@@ -232,7 +260,7 @@ function RateView({
 							>
 								{line}
 							</p>
-							<div className="mt-2">
+							<div ref={strip} className="mt-2">
 								{locked && flow.tally ? (
 									<LockedPanel rated={flow.tally.rated} />
 								) : (
@@ -241,7 +269,7 @@ function RateView({
 										replayGroup={`rate:${tKey}`}
 										value={shownScore}
 										acknowledged={a.score != null}
-										onPick={flow.rate}
+										onPick={rate}
 										label={`Your score for ${t.title}`}
 									/>
 								)}
@@ -250,11 +278,21 @@ function RateView({
 								<Marks
 									replayKey={`rate:${tKey}`}
 									disabled={a.busy}
-									onUnseen={flow.unseen}
-									onNotInterested={flow.notInterested}
-									onWant={flow.wantToSee}
+									onUnseen={() => {
+										why.clear()
+										flow.unseen()
+									}}
+									onNotInterested={() => {
+										why.clear()
+										flow.notInterested()
+									}}
+									onWant={() => {
+										why.clear()
+										flow.wantToSee()
+									}}
 								/>
 							</div>
+							{why.member && <AskWhySwitch on={why.auto} onChange={why.setAuto} className="mt-2" />}
 							{/* A save that failed: on without saving it. */}
 							{a.failed && (
 								<button type="button" className={`${ghostButton} mt-3`} onClick={flow.pass}>
@@ -267,6 +305,7 @@ function RateView({
 					</div>
 				)}
 			</section>
+			{why.ui}
 		</div>
 	)
 }

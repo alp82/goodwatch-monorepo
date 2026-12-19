@@ -3,7 +3,7 @@
 // chips with a dot where there's talk) whose episode discussions wait behind a gate until watched. Guests and the
 // first paint read the cached preview from the loader; members get their own stream from /api/talk after paint.
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link, useLocation } from "@remix-run/react"
+import { useLocation } from "@remix-run/react"
 import { type ReactNode, Suspense, lazy, useEffect, useRef, useState } from "react"
 import { SHOW_TALK_EPISODE_PICKER, type Sort } from "~/domain/talk"
 import type { TalkPreview } from "~/server/talk/stream.server"
@@ -14,6 +14,7 @@ import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 import { HiddenLine, type HiddenHow } from "./Report"
 import { StaticPills, TalkCard } from "./TalkCard"
 import { firstView, readsStream } from "./stream-view"
+import { GuestInvite } from "./WriteReview"
 import {
 	type Card,
 	type MemberStream,
@@ -235,16 +236,7 @@ export function TalkStream({
 					{extras.top?.(ctx)}
 				</div>
 			) : (
-				baseScope === "title" && (
-					<p className="text-sm text-gray-400">
-						<Link
-							to={`/sign-in?redirectTo=${encodeURIComponent(location.pathname + "#talk")}`}
-							className="font-semibold text-amber-300 underline-offset-4 hover:underline"
-						>
-							Sign in to join in
-						</Link>
-					</p>
-				)
+				baseScope === "title" && <GuestInvite titleName={titleName} posts={total} />
 			)}
 			{stream?.gate ? (
 				<EpisodeGate
@@ -372,8 +364,16 @@ export function TalkStream({
 						</div>
 					) : sort === "following" ? (
 						<Empty title="Nobody you follow has talked about it yet." />
-					) : empty === null ? null : (
-						<Empty title={empty?.title ?? `Nobody has talked about ${titleName} yet.`}>
+					) : empty === null || (!signedIn && scope === "title") ? null : (
+						// A guest's invitation above already says nobody has reviewed it yet.
+						<Empty
+							title={
+								empty?.title ??
+								(scope === "title"
+									? "No reviews yet. Yours would be the first."
+									: `Nobody has talked about ${titleName} yet.`)
+							}
+						>
 							{empty?.body}
 						</Empty>
 					)}

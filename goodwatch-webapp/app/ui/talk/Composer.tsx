@@ -1,4 +1,5 @@
-// Titles have one editable review per member. Episodes and lists keep their discussion posts.
+// Titles have one editable review per member (WriteReview.tsx, ReviewField). Episodes and lists keep their discussion
+// posts.
 import { useId, useState } from "react"
 import type { GateFailure } from "~/domain/community"
 import { MAX_CHARS, MIN_WORDS, countWords } from "~/domain/talk"
@@ -98,40 +99,20 @@ export function SpoilerToggle({ on, onChange }: { on: boolean; onChange: (on: bo
 	)
 }
 
-const FIELD =
+/** Talk's text field, its amber Post pill and its quiet Cancel: the review asked after a score uses them too. */
+export const TALK_PILL =
+	"h-10 shrink-0 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-gray-400"
+export const TALK_QUIET =
+	"h-10 cursor-pointer rounded-full px-4 text-sm font-semibold text-gray-300 hover:bg-white/10"
+export const TALK_FIELD =
 	"block w-full resize-none rounded-xl bg-gray-950/60 px-3 py-2.5 text-[15px] leading-relaxed text-white ring-1 ring-white/10 placeholder:text-gray-500 focus:outline-none focus:ring-amber-400/60"
 
+/** The comment field of a list or an episode. A title's own review is written from WriteReview.tsx. */
 export function Composer({ ctx }: { ctx: TalkContext }) {
 	const place = ctx.place
-	const [editPrivate, setEditPrivate] = useState(false)
-	if (!("listId" in place) && !place.episode) {
-		if (!ctx.stream) return null
-		const review = ctx.stream.myReview
-		if (review && review.state !== "private") return null
-		if (review && !editPrivate)
-			return (
-				<button
-					type="button"
-					className="w-fit cursor-pointer text-sm font-semibold text-amber-300"
-					onClick={() => setEditPrivate(true)}
-				>
-					Edit private review
-				</button>
-			)
-	}
 	return (
 		<div className="rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10 sm:p-4">
-			{"listId" in place || place.episode ? (
-				<CommentField ctx={ctx} key={"listId" in place ? place.listId : place.episode?.tmdbId} />
-			) : (
-				<ReviewField
-					close={editPrivate ? () => setEditPrivate(false) : undefined}
-					key={place.mediaType + ":" + place.tmdbId}
-					ctx={ctx}
-					mediaType={place.mediaType}
-					tmdbId={place.tmdbId}
-				/>
-			)}
+			<CommentField ctx={ctx} key={"listId" in place ? place.listId : place.episode?.tmdbId} />
 		</div>
 	)
 }
@@ -181,7 +162,7 @@ function CommentField({ ctx }: { ctx: TalkContext }) {
 				rows={text.length > 80 ? 4 : 2}
 				maxLength={1000}
 				placeholder={placeholder}
-				className={FIELD}
+				className={TALK_FIELD}
 			/>
 			<div className="mt-2 flex flex-wrap items-center justify-between gap-3">
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -192,11 +173,7 @@ function CommentField({ ctx }: { ctx: TalkContext }) {
 						</span>
 					)}
 				</div>
-				<button
-					type="submit"
-					disabled={busy || more > 0}
-					className="h-10 shrink-0 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-gray-400"
-				>
+				<button type="submit" disabled={busy || more > 0} className={TALK_PILL}>
 					{busy ? "Posting…" : "Post"}
 				</button>
 			</div>
@@ -306,7 +283,7 @@ export function ReviewField({
 				}}
 				rows={4}
 				placeholder={`What did you think of ${ctx.titleName}?`}
-				className={`${FIELD} mt-3`}
+				className={`${TALK_FIELD} mt-3`}
 			/>
 			<div className="mt-2 flex flex-wrap items-center justify-between gap-3">
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -325,20 +302,11 @@ export function ReviewField({
 				</div>
 				<div className="flex items-center gap-2">
 					{close && (
-						<button
-							type="button"
-							disabled={busy}
-							onClick={close}
-							className="h-10 cursor-pointer rounded-full px-4 text-sm font-semibold text-gray-300 hover:bg-white/10"
-						>
+						<button type="button" disabled={busy} onClick={close} className={TALK_QUIET}>
 							Cancel
 						</button>
 					)}
-					<button
-						type="submit"
-						disabled={disabled}
-						className="h-10 shrink-0 cursor-pointer rounded-full bg-amber-400 px-5 text-sm font-bold text-gray-950 transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-gray-400"
-					>
+					<button type="submit" disabled={disabled} className={TALK_PILL}>
 						{busy
 							? "Saving…"
 							: review?.state === "pending" || review?.state === "private"

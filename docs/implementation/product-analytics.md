@@ -59,6 +59,7 @@ MCP operations carry `source: "mcp"` through the same writers.
 | `sign in failed` | Failed browser email sign-in; records only a broad failure category, with anonymous identity when no member is known. |
 | `taste quiz started`, `taste quiz completed` | Quiz entry and a goal reached through successfully saved scores. Existing member ratings do not count as a newly completed quiz. |
 | `rating saved`, `rating cleared`, `review saved` | Scores saved, changed, cleared, imported or restored by import undo. Review presence is a boolean; review text is excluded. |
+| `review prompt skipped` | Skip on the question asked after a score ("What made it great?"). `origin` says where it was asked: `score`, `finish`, `say-why` or `talk`. |
 | `want to see added/removed`, `title skipped/unskipped`, `not interested added/removed`, `favorite added/removed` | Confirmed list/mark changes, including guest progress stored in the browser. |
 | `discovery results shown`, `discovery filters changed` | Presented results and navigation between filter configurations. Results include actual applied services, moods, sort and For you state. TV and MCP result delivery have their own source. |
 | `title opened` | Title-link activation or a title presented on the living room TV. The clicked grid position is recorded when available. |

@@ -254,9 +254,9 @@ export default function CardActions({
 					open
 					onClose={closeDialog}
 					opener={opener}
-					onRated={() => {
+					onRated={(before) => {
 						// A first score on a show that isn't started asks how far, as on the title page.
-						if (tracked && !status && a.score === null) {
+						if (tracked && !status && before === null) {
 							void loadShowStatus().catch(() => {})
 							setTrackingUsed(true)
 							setHowFar(true)
