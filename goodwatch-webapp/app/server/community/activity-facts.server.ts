@@ -2,6 +2,7 @@
 import { ACTIVITY_DAYS, type ActivityKind } from "~/domain/activity"
 import type { Spoiler, MediaType } from "~/domain/talk"
 import { cached } from "~/utils/cache"
+import { publicReviewText } from "../talk/public-review"
 import { query } from "~/utils/crate"
 import { titleKey, parseTitleKey } from "~/utils/title-key"
 import { ACTIVITY_CACHE } from "./activity-cache.server"
@@ -40,7 +41,7 @@ export async function snapshot(now: number) {
 
 type List = { id: string; user_id: string; title: string; items: Subject[] }
 type Score = Key & { score: number | null; review: string | null }
-type Review = Key & { spoiler: Spoiler }
+type Review = Key & { spoiler: Spoiler; state: string }
 async function titleFacts<T extends Key>(rows: Key[], select: string) {
 	const found = new Map<string, T>()
 	const keys = [...new Map(rows.map((r) => [actorKey(r), r])).values()]
@@ -126,8 +127,13 @@ export async function currentFacts(rows: Event[], compact = false) {
 	])
 	const reviews = await titleFacts<Review>(
 		[...scores.values()].filter((r) => r.review?.trim()),
-		"SELECT user_id,media_type,tmdb_id,spoiler FROM doc.talk_review WHERE media_type IN ('movie','show') AND state='live' AND published_at IS NOT NULL AND deleted_at IS NULL AND",
+		"SELECT user_id,media_type,tmdb_id,spoiler,state FROM doc.talk_review WHERE media_type IN ('movie','show') AND state='live' AND published_at IS NOT NULL AND deleted_at IS NULL AND",
 	)
+	for (const [key, score] of scores) {
+		const review = publicReviewText(reviews.get(key)?.state, score.review)
+		if (review !== score.review) scores.set(key, { ...score, review })
+		if (!review) reviews.delete(key)
+	}
 	const cards = new Map(lists.map((l) => [l.user_id + ":list:" + l.id, l]))
 	const badges = new Set(steps.map((b) => b.user_id + ":badge:" + b.badge + ":" + b.step))
 	const live = rows.filter((r) => {
@@ -137,9 +143,7 @@ export async function currentFacts(rows: Event[], compact = false) {
 		if (!onTitle(r)) return false
 		if (r.kind === "finished") return finished.has(id)
 		const score = scores.get(actorKey(r))
-		return r.kind === "rated"
-			? (score?.score ?? 0) > 0
-			: !!score?.review?.trim() && reviews.has(actorKey(r))
+		return r.kind === "rated" ? (score?.score ?? 0) > 0 : reviews.has(actorKey(r))
 	})
 	return { live, cards, scores, reviews }
 }

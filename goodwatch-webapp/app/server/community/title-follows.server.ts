@@ -12,6 +12,7 @@ import { repo } from "~/server/talk/repo.server"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { parseMediaKey } from "~/types/user-data"
 import { hasWatched } from "~/server/talk/stream.server"
+import { publicReviewText } from "../talk/public-review"
 import { query } from "~/utils/crate"
 import { profilesOf } from "./followed-profiles.server"
 import { titleKey } from "~/utils/title-key"
@@ -160,6 +161,8 @@ export async function followsOnTitle(
 			: Promise.resolve([]),
 	])
 	const live = reviews.filter((r) => r.state === "live" && r.deleted_at == null)
+	const states = new Map(live.map((r) => [r.user_id, r.state]))
+	for (const row of rows) row.review = publicReviewText(states.get(row.userId), row.review)
 	const [hiddenForMe, watched] = await Promise.all([
 		viewer
 			? repo.hiddenFor(

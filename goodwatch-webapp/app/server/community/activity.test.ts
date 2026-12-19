@@ -55,7 +55,7 @@ export async function query(sql,args){
  }
  if(db.titles){
  if(sql.includes("doc.user_score"))return db.titles
- if(sql.includes("doc.talk_review"))return db.liveReviews??db.titles
+ if(sql.includes("doc.talk_review"))return (db.liveReviews??db.titles).map(r=>({state:"live",...r}))
  if(sql.includes("doc.user_watch_")){
  db.reads++
  if(db.fail||args[0]!=="viewer"||!sql.includes("LIMIT"))throw Error("tracking unavailable")
@@ -179,10 +179,10 @@ test("current lists and reviews are required, list audiences and spoiler covers 
 	]
 	db.list = true
 	db.live = true
-	db.review = "Secret words"
+	db.review = "Secret words about this movie"
 	const rows = async (viewer: string | null) => (await readActivity(viewer, {})).rows
 	assert.equal((await rows(null)).length, 3)
-	assert.doesNotMatch(JSON.stringify(await rows("viewer")), /Secret words/)
+	assert.doesNotMatch(JSON.stringify(await rows("viewer")), /Secret words about this movie/)
 	db.visibility = { lists: "members" }
 	assert.equal((await rows(null)).length, 2)
 	assert.equal((await rows("viewer")).length, 3)
@@ -270,7 +270,7 @@ test("following ten members pages twelve at a time even with tied timestamps", a
 test("a published review without a score is visible without inventing a rating", async () => {
 	const { db, readActivity } = await fixture()
 	db.score = null
-	db.review = "Published from an import"
+	db.review = "Published from an old import"
 	db.live = true
 	db.extra = [
 		{
@@ -297,7 +297,7 @@ test("spoiler checks batch one page by viewer, distinguish shows and movies and 
 		media_type,
 		user_id: "ana",
 		tmdb_id: 10 + Math.floor(i / 2),
-		review: "Secret " + i,
+		review: "Secret words for title " + i,
 		spoiler: "author",
 		score: 7,
 	}))
@@ -313,7 +313,12 @@ test("spoiler checks batch one page by viewer, distinguish shows and movies and 
 		)
 	assert.deepEqual(await read(null), [null, null, null, null])
 	assert.equal(db.reads, 0)
-	assert.deepEqual(await read("viewer"), ["Secret 0", null, "Secret 2", null])
+	assert.deepEqual(await read("viewer"), [
+		"Secret words for title 0",
+		null,
+		"Secret words for title 2",
+		null,
+	])
 	assert.equal(db.reads, 2)
 	const { rows } = await readActivity("viewer", { kinds: ["review"] })
 	assert.equal(rows[0].spoiler, true)
@@ -330,12 +335,12 @@ test("a live review of an unknown media type cannot publish a private show revie
 	const { db, readActivity } = await fixture()
 	const show = { user_id: "ana", media_type: "show", tmdb_id: 10 }
 	db.extra = [{ ...show, kind: "review", id: "review:show:10", occurred_at: Date.now() - 1000 }]
-	db.titles = [{ ...show, score: 8, review: "Private show review" }]
+	db.titles = [{ ...show, score: 8, review: "Private review of the show" }]
 	db.liveReviews = [{ ...show, media_type: "episode", spoiler: "none" }]
 	const feed = () => readActivity(null, { kinds: ["review"] })
 	assert.deepEqual((await feed()).rows, [])
 	db.liveReviews = [{ ...show, spoiler: "none" }]
-	assert.equal((await feed()).rows[0].review, "Private show review")
+	assert.equal((await feed()).rows[0].review, "Private review of the show")
 })
 
 test("Activity batches score and review keys without OR chains and drops unrelated pairs", async () => {
@@ -348,7 +353,8 @@ test("Activity batches score and review keys without OR chains and drops unrelat
 		id: "review:movie:" + i,
 		at: 1,
 		score: 8,
-		review: "Published",
+		review: "Published review of this movie",
+		state: "live",
 		spoiler: "none",
 	}))
 	db.batch = [
@@ -423,7 +429,14 @@ test("start bounds live reads before hydration and reserves room for older follo
 		occurred_at: Date.now() - 2000 - i,
 	}))
 	db.batch = [
-		{ user_id: "ana", tmdb_id: 10, media_type: "movie", score: 7, review: "Secret" },
+		{
+			user_id: "ana",
+			tmdb_id: 10,
+			media_type: "movie",
+			score: 7,
+			state: "live",
+			review: "Secret words about this movie",
+		},
 		{ ...db.extra.at(-1), score: 9 },
 	]
 	const response = await loader({
@@ -449,7 +462,7 @@ test("start checks live sources and hidden reviews without fetching list items",
 	const { db, loader } = await fixture()
 	db.score = 0
 	db.live = true
-	db.review = "Secret"
+	db.review = "Secret words about this movie"
 	db.list = true
 	db.queries = []
 	db.extra = [
@@ -635,7 +648,7 @@ test("covered reviews require a member reveal for this review version before rea
 		},
 	]
 	db.live = true
-	db.review = "Secret words"
+	db.review = "Secret words about this movie"
 	db.reactions = [{ target, user_id: "ben", reaction: "🔥" }]
 	const read = async (viewer: string | null) =>
 		(await readActivity(viewer, { kinds: ["review"] })).rows[0]
@@ -658,10 +671,13 @@ test("covered reviews require a member reveal for this review version before rea
 	const response = await reveal()
 	assert.equal(response.headers.get("Cache-Control"), "private, no-store")
 	const { text, proof } = await response.json()
-	assert.equal(text, "Secret words")
+	assert.equal(text, "Secret words about this movie")
 	assert.equal(await activityOwner("viewer", target, proof), "ana")
 	assert.equal(await activityOwner("other", target, proof), null)
-	db.review = "Updated spoiler"
+	db.review = "A private note now"
+	assert.equal(await read(null), undefined)
+	assert.equal((await reveal()).status, 404)
+	db.review = "Updated spoiler about this movie"
 	assert.equal(await activityOwner("viewer", target, proof), null)
 	db.hidden = ["ana"]
 	assert.equal((await reveal()).status, 404)

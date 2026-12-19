@@ -1,6 +1,6 @@
 // Talk's reads and writes, and nothing else: every rule is in domain/talk.ts and store.server.ts. Each function is
 // one statement or a small fixed group, so the store can be tested against an in-memory copy of this interface.
-import { countWords, MIN_WORDS } from "~/domain/talk"
+import { publicReviewText } from "./public-review"
 import type {
 	Audience,
 	FirstClaim,
@@ -106,9 +106,9 @@ export async function withScores(rows: ReviewRow[], scored = false): Promise<Rev
 	for (const row of rows) {
 		const score = byKey.get(scoreKey(row.user_id, row.media_type, row.tmdb_id))
 		if (scored && !score) continue
-		// A live row can predate a concurrent edit to a private note. Never pair it with the new short text.
+		// Owners and moderators still need the text of non-public rows.
 		const text = score?.review ?? null
-		const review = row.state === "live" && text && countWords(text) < MIN_WORDS ? null : text
+		const review = row.state === "live" ? publicReviewText(row.state, text) : text
 		out.push({ ...row, review, score: score?.score ?? null })
 	}
 	return out

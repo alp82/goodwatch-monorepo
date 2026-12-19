@@ -252,6 +252,16 @@ test("an unfollow shows on the next load", async () => {
 	)
 })
 
+test("a stale live review cannot expose a private note beside the score", async () => {
+	const { loader, db } = await fixture()
+	seed(db)
+	db.scores[0].review = "A private note now"
+	const body = await (await ask(loader)).json()
+	const ana = body.people.find((p: { handle: string }) => p.handle === "ana_x")
+	assert.equal(ana.score, 8)
+	assert.equal(ana.review, undefined)
+})
+
 test("a review hidden for the viewer in Talk drops its preview but keeps the score", async () => {
 	const { loader, db } = await fixture()
 	seed(db)
