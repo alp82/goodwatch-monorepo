@@ -5,6 +5,7 @@ import { PencilSquareIcon } from "@heroicons/react/20/solid"
 import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 import { MIN_WORDS, countWords } from "~/domain/talk"
 import type { Score } from "~/server/scores.server"
+import { type ScoreSave, saveLine } from "~/ui/scoring/review-ask"
 import { scoreLabels, selectedScoreStyle } from "~/utils/ratings"
 import {
 	OutcomeLine,
@@ -22,6 +23,7 @@ import {
 	destinationOf,
 	useSaveReview,
 } from "./my-review"
+import { type ReviewDraft, unchangedReview } from "./review-draft"
 import { when } from "./talk-api"
 
 /** The question in the score's own word: "What made it great?", "What made it a masterpiece?". */
@@ -92,6 +94,8 @@ export function WhyField({
 	onQuiet,
 	onDone,
 	focusOnOpen = false,
+	draft: kept,
+	onDraft,
 }: {
 	title: ReviewTitle
 	score: Score | null
@@ -105,10 +109,20 @@ export function WhyField({
 	/** The words are saved, or there was nothing to save. */
 	onDone: () => void
 	focusOnOpen?: boolean
+	/** The words kept by the host, so they outlast this field (with `onDraft`); else the field keeps its own. */
+	draft?: ReviewDraft
+	onDraft?: (draft: ReviewDraft) => void
 }) {
 	const save = useSaveReview(title.mediaType, title.tmdbId)
-	const [text, setText] = useState(review?.text ?? "")
-	const [spoiler, setSpoiler] = useState(review?.spoiler ?? false)
+	const [own, setOwn] = useState<ReviewDraft>(
+		() => kept ?? { text: review?.text ?? "", spoiler: review?.spoiler ?? false },
+	)
+	const draft = kept && onDraft ? kept : own
+	const setDraft = (next: ReviewDraft) => {
+		setOwn(next)
+		onDraft?.(next)
+	}
+	const { text, spoiler } = draft
 	const [busy, setBusy] = useState(false)
 	const [outcome, setOutcome] = useState<ReturnType<typeof answerOutcome>>(null)
 	const gate = useGate()
@@ -120,11 +134,16 @@ export function WhyField({
 		const frame = requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
 		return () => cancelAnimationFrame(frame)
 	}, [focusOnOpen])
+	// The gate's notice closed: back to the words.
+	const gateShown = useRef(gate.shown)
+	useEffect(() => {
+		if (gateShown.current && !gate.shown) field.current?.focus({ preventScroll: true })
+		gateShown.current = gate.shown
+	}, [gate.shown])
 
 	const n = countWords(text)
 	const to = destinationOf(text)
-	const unchanged =
-		review != null && text.trim() === review.text.trim() && spoiler === review.spoiler
+	const unchanged = unchangedReview(review, draft)
 	const label =
 		mode === "done"
 			? "Done"
@@ -170,7 +189,7 @@ export function WhyField({
 				value={text}
 				disabled={busy}
 				onChange={(e) => {
-					setText(e.target.value)
+					setDraft({ text: e.target.value, spoiler })
 					if (outcome?.tone === "error") setOutcome(null)
 				}}
 				onKeyDown={(e) => {
@@ -192,7 +211,7 @@ export function WhyField({
 				{statusLine(to, n, review)}
 			</p>
 			<div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-				<SpoilerToggle on={spoiler} onChange={setSpoiler} />
+				<SpoilerToggle on={spoiler} onChange={(on) => setDraft({ text, spoiler: on })} />
 				<div className="ml-auto flex items-center gap-1">
 					{onQuiet && quietLabel && (
 						<button type="button" disabled={busy} onClick={onQuiet} className={TALK_QUIET}>
@@ -205,7 +224,8 @@ export function WhyField({
 				</div>
 			</div>
 			<OutcomeLine outcome={outcome} />
-			{gate.dialog}
+			{/* In place: this field is always inside a dialog or a sheet, which a dialog of its own would open under. */}
+			{gate.notice}
 		</form>
 	)
 }
@@ -217,30 +237,56 @@ export function WhyField({
 export function WhyStep({
 	title,
 	score,
+	save,
 	review,
 	origin,
 	onChangeScore,
+	onRetry,
 	onDone,
 	onSkip,
+	draft,
+	onDraft,
+	lookup,
 }: {
 	title: ReviewTitle
 	score: Score
+	/** The score's save, where the picker sent it; null where the page did. */
+	save: ScoreSave | null
 	review: MyReview | null
 	origin: ReviewOrigin
 	onChangeScore: () => void
+	/** Sends the score again after its save failed. */
+	onRetry: () => void
 	onDone: () => void
 	onSkip: () => void
+	draft: ReviewDraft
+	onDraft: (draft: ReviewDraft) => void
+	/** The member's review is still read (the field waits), or the read failed (the field would be blank over it). */
+	lookup?: { state: "pending" } | { state: "failed"; retrying: boolean; retry: () => void }
 }) {
+	const failed = save?.status === "failed"
 	return (
 		<div className="score-ack-enter">
 			<div className="mb-4 flex items-center gap-3">
 				<ScoreSquare score={score} />
 				<div className="min-w-0 flex-1 leading-tight">
-					<p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-400">
-						Your score · saved
+					<p
+						aria-live="polite"
+						className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${failed ? "text-red-300" : "text-gray-400"}`}
+					>
+						{saveLine(save)}
 					</p>
 					<p className="truncate text-sm font-bold text-white">{scoreLabels[score]}</p>
 				</div>
+				{failed && (
+					<button
+						type="button"
+						onClick={onRetry}
+						className="h-8 shrink-0 cursor-pointer rounded px-2 text-sm font-semibold text-amber-300 hover:bg-white/10"
+					>
+						Try again
+					</button>
+				)}
 				<button
 					type="button"
 					onClick={onChangeScore}
@@ -249,19 +295,65 @@ export function WhyStep({
 					Change score
 				</button>
 			</div>
-			<WhyField
-				title={title}
-				score={score}
-				review={review}
-				origin={origin}
-				mode="post"
-				question={whyQuestion(score)}
-				quietLabel="Skip"
-				onQuiet={onSkip}
-				onDone={onDone}
-				focusOnOpen
-			/>
+			{lookup?.state === "pending" ? (
+				<div aria-busy className="h-40" />
+			) : lookup?.state === "failed" ? (
+				<ReviewLookupFailed retrying={lookup.retrying} onRetry={lookup.retry} onSkip={onSkip} />
+			) : (
+				<WhyField
+					title={title}
+					score={score}
+					review={review}
+					origin={origin}
+					mode="post"
+					question={whyQuestion(score)}
+					quietLabel="Skip"
+					onQuiet={onSkip}
+					onDone={onDone}
+					focusOnOpen
+					draft={draft}
+					onDraft={onDraft}
+				/>
+			)}
 		</div>
+	)
+}
+
+/**
+ * The member's review couldn't be read: a blank field could overwrite one already written, so this says so and reads
+ * it again on Try again. `onSkip` leaves the question (the score stays).
+ */
+export function ReviewLookupFailed({
+	retrying,
+	onRetry,
+	onSkip,
+}: {
+	retrying: boolean
+	onRetry: () => void
+	onSkip?: () => void
+}) {
+	return (
+		<output
+			data-review-lookup-failed
+			className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-white/[0.04] px-3 py-2.5 text-sm text-gray-300 ring-1 ring-inset ring-white/10"
+		>
+			<span>Couldn't load your review.</span>
+			<span className="ml-auto flex items-center gap-1">
+				{onSkip && (
+					<button type="button" onClick={onSkip} className={TALK_QUIET}>
+						Skip
+					</button>
+				)}
+				<button
+					type="button"
+					disabled={retrying}
+					onClick={onRetry}
+					className="h-10 cursor-pointer rounded-full px-4 text-sm font-semibold text-amber-300 hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
+				>
+					{retrying ? "Trying…" : "Try again"}
+				</button>
+			</span>
+		</output>
 	)
 }
 
@@ -300,14 +392,25 @@ export function ReviewPreview({
 }) {
 	// The field stays after folding so the fold can play; a fresh one with the saved words each time it opens.
 	const [opened, setOpened] = useState(open ? 1 : 0)
+	const preview = useRef<HTMLButtonElement>(null)
+	const box = useRef<HTMLDivElement>(null)
+	const wasOpen = useRef(open)
 	useEffect(() => {
 		if (open) setOpened((n) => n + 1)
+		// Folded (Cancel, or saved in place): the focus was in the field, now inert, so it goes back to the preview.
+		else if (wasOpen.current) {
+			const at = document.activeElement
+			if (!at || at === document.body || box.current?.contains(at))
+				preview.current?.focus({ preventScroll: true })
+		}
+		wasOpen.current = open
 	}, [open])
 	return (
-		<div data-review-preview={open ? "open" : "closed"}>
+		<div ref={box} data-review-preview={open ? "open" : "closed"}>
 			<div className={fold(!open)} {...(open ? { inert: "" } : {})}>
 				<div className="min-h-0 overflow-hidden">
 					<button
+						ref={preview}
 						type="button"
 						onClick={onOpen}
 						aria-expanded={open}

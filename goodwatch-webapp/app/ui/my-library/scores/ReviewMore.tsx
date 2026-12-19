@@ -30,7 +30,7 @@ function ReviewRow({
 	draft: Draft
 	change: (draft: Draft) => void
 }) {
-	const check = codeSteps(draft.text, "review")
+	const check = codeSteps(draft.text, "review", "publish")
 	return (
 		<li className="flex flex-col gap-4 p-4 focus-within:bg-white/[0.025] sm:flex-row sm:p-5">
 			<div className="flex items-center gap-4 sm:w-68 sm:shrink-0 sm:self-start">
@@ -131,7 +131,7 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 	const cache = useQueryClient()
 	const remaining = titles.filter((t) => !done.includes(t.key))
 	const started = remaining.filter((t) => drafts[t.key]?.text.trim())
-	const ready = started.filter((t) => codeSteps(drafts[t.key].text, "review").ok)
+	const ready = started.filter((t) => codeSteps(drafts[t.key].text, "review", "publish").ok)
 	const batch = ready.filter((t) => selected.includes(t.key))
 	const term = query.trim().toLowerCase()
 	const shown = (filter === "Started" ? started : remaining).filter(

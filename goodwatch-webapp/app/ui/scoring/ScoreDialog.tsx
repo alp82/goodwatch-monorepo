@@ -45,7 +45,8 @@ export default function ScoreDialog({
 	/** What opened it: the focus returns there. */
 	opener?: RefObject<HTMLElement | null>
 	onRate: (score: Score) => void
-	onClear: () => void
+	/** Without it the score can't be cleared here: no Clear, and Delete does nothing. */
+	onClear?: () => void
 	onClose: () => void
 }) {
 	if (!open) return null
@@ -141,10 +142,15 @@ function Panel({
 					event.preventDefault()
 					return
 				}
-				const intent = stripKey(event, stripRef.current.value, null, true)
+				const intent = stripKey(
+					event,
+					stripRef.current.value,
+					null,
+					stripRef.current.onClear != null,
+				)
 				if (intent) {
 					event.preventDefault()
-					if (intent.type === "clear") stripRef.current.onClear()
+					if (intent.type === "clear") stripRef.current.onClear?.()
 					else if (intent.type === "pick") stripRef.current.onRate(intent.score)
 					else
 						panel.current
@@ -154,9 +160,9 @@ function Panel({
 				}
 			}
 			if (event.key !== "Tab") return
-			// The focus stays in the dialog while it is up.
+			// The focus stays in the dialog while it is up, on what can take it: nothing inside a folded (inert) part.
 			const stops = [...(panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter(
-				(el) => el.getClientRects().length > 0,
+				(el) => !el.closest("[inert]") && el.getClientRects().length > 0,
 			)
 			if (!stops.length) return
 			const first = stops[0]
@@ -223,7 +229,9 @@ function Panel({
 						{title}
 					</h2>
 					{aside && <div className="flex min-w-0 flex-1 items-center">{aside}</div>}
-					{!step && <ScoreStripClear value={value} onClear={onClear} pill={pill} busy={busy} />}
+					{!step && onClear && (
+						<ScoreStripClear value={value} onClear={onClear} pill={pill} busy={busy} />
+					)}
 					<button
 						type="button"
 						data-score-dialog-close

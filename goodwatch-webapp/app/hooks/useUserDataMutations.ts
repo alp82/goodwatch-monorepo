@@ -15,6 +15,7 @@ import { createMediaKey } from "~/types/user-data"
 import { getQueryKeyUserData } from "~/routes/api.user-data"
 import type { Score } from "~/server/scores.server"
 import { useUser } from "~/utils/auth"
+import { SCORE_MUTATION_KEY } from "./score-writes"
 
 interface MutationResult {
 	status: "success" | "failed"
@@ -191,6 +192,8 @@ export const useScoreMutation = () => {
 	const userDataQueryKey = getQueryKeyUserData(user?.id)
 
 	return useMutation<MutationResult, Error, UseScoreMutationParams, MutationContext>({
+		// Lets a later write wait for the title's writes on their way (score-writes.ts).
+		mutationKey: SCORE_MUTATION_KEY,
 		mutationFn: async ({ mediaType, tmdbId, score, review, byHand, celebrate, accountId }) => {
 			if (!user) {
 				// Over the guest limit nothing is saved (and the limit prompt opens): a rejection, not a success.

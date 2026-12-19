@@ -4,29 +4,15 @@
 // shared acknowledgement (ui/scoring/score-ack.ts), the totals, milestones and the guest lock (flow.ts), and the last
 // answers, any of which opens again to be changed or cleared. `useFlowPicks` adds the picks the person's scores make.
 // Each surface draws from what these return, in its own layout.
-import {
-	useCallback,
-	useEffect,
-	useMemo,
-	useReducer,
-	useRef,
-	useState,
-} from "react"
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
 import { fetchSmartTitles } from "~/routes/api.smart-titles"
 import { useUserData } from "~/routes/api.user-data"
 import type { Score } from "~/server/scores.server"
-import {
-	useProductAnalytics,
-	useProductExposure,
-} from "~/telemetry/useProductAnalytics"
+import { useProductAnalytics, useProductExposure } from "~/telemetry/useProductAnalytics"
 import { ACK_FAILED, type AckAnswer } from "~/ui/scoring/score-ack"
 import type { ScoringMedia } from "~/ui/scoring/types"
 import { ackView, useScoreAck } from "~/ui/scoring/use-score-ack"
-import {
-	accountAnsweredKeys,
-	excludeIdsFor,
-	storedAnswerIs,
-} from "~/ui/taste/answered"
+import { accountAnsweredKeys, excludeIdsFor, storedAnswerIs } from "~/ui/taste/answered"
 import { useTasteScoring } from "~/ui/taste/hooks/useTasteScoring"
 import { useTitleQueue } from "~/ui/taste/hooks/useTitleQueue"
 import { useKeptCards } from "~/ui/title-actions/hide-feedback"
@@ -50,21 +36,14 @@ import { TitleWrites, answerPlan } from "./title-writes"
 import { usePicks } from "./use-picks"
 import { WORDS } from "./words"
 
-const keyOf = (i: { media_type: string; tmdb_id: number }) =>
-	`${i.media_type}-${i.tmdb_id}`
+const keyOf = (i: { media_type: string; tmdb_id: number }) => `${i.media_type}-${i.tmdb_id}`
 
 /** What the line under the title says while an answer is on its way, held, or failed to save. */
-function answerLine(
-	answer: AckAnswer,
-	failed: boolean,
-	scoreLine: string | null,
-) {
+function answerLine(answer: AckAnswer, failed: boolean, scoreLine: string | null) {
 	if (failed) return ACK_FAILED
 	if (answer.kind === "skip") return `${WORDS.unseen}. ${WORDS.unseenHint}`
-	if (answer.kind === "want")
-		return `${WORDS.wantToSee}. ${WORDS.wantToSeeHint}`
-	if (answer.kind === "not-interested")
-		return `${WORDS.notInterested}. ${WORDS.notInterestedHint}`
+	if (answer.kind === "want") return `${WORDS.wantToSee}. ${WORDS.wantToSeeHint}`
+	if (answer.kind === "not-interested") return `${WORDS.notInterested}. ${WORDS.notInterestedHint}`
 	return scoreLine
 }
 
@@ -109,14 +88,8 @@ export function useRatingCore({
 }) {
 	const track = useProductAnalytics({ source })
 	useProductExposure("taste quiz started", exposure, { source })
-	const {
-		interactions,
-		saveScore,
-		saveSkip,
-		saveNotInterested,
-		saveWantToSee,
-		clearAnswer,
-	} = useTasteScoring({ isAuthenticated: member })
+	const { interactions, saveScore, saveSkip, saveNotInterested, saveWantToSee, clearAnswer } =
+		useTasteScoring({ isAuthenticated: member })
 	// A member's account, or a guest's browser progress in the same shape.
 	const { data: userData } = useUserData()
 	// The account as of the latest draw, read when a save starts (the same answer again saves nothing only when the
@@ -132,10 +105,7 @@ export function useRatingCore({
 	// (the score mutation puts a new one in at once).
 	const known = member ? userData !== undefined : hydrated
 	const scores = userData?.scores
-	const totals = useMemo(
-		() => tallyOf(Object.values(scores ?? {}).map((s) => s?.score)),
-		[scores],
-	)
+	const totals = useMemo(() => tallyOf(Object.values(scores ?? {}).map((s) => s?.score)), [scores])
 	const [state, send] = useReducer(ratingFlow, INITIAL_FLOW)
 	useEffect(() => {
 		if (known) send({ type: "tally", tally: totals, member })
@@ -220,12 +190,10 @@ export function useRatingCore({
 	}, [reopened, queue.advance])
 	// The queue can fill before the person's marks arrive: step past titles already answered, but not the one whose
 	// answer was just given (it stays while held or failed, and the hold moves on), nor one opened again.
-	const answering =
-		ack.state.phase !== "idle" && title && ack.state.key === keyOf(title)
+	const answering = ack.state.phase !== "idle" && title && ack.state.key === keyOf(title)
 	const current = queue.current
 	useEffect(() => {
-		if (!reopened && current && !answering && answeredKeys.has(keyOf(current)))
-			queue.advance()
+		if (!reopened && current && !answering && answeredKeys.has(keyOf(current))) queue.advance()
 	}, [reopened, current, answering, answeredKeys, queue.advance])
 
 	/** The latest answer of a title, as this flow knows it (a guest's browser, a member's answers in this visit). */
@@ -233,11 +201,7 @@ export function useRatingCore({
 		(key: string) => {
 			let found: TasteInteraction | undefined
 			for (const i of interactions)
-				if (
-					keyOf(i) === key &&
-					(!found || (i.timestamp ?? 0) >= (found.timestamp ?? 0))
-				)
-					found = i
+				if (keyOf(i) === key && (!found || (i.timestamp ?? 0) >= (found.timestamp ?? 0))) found = i
 			return found ?? null
 		},
 		[interactions],
@@ -270,8 +234,7 @@ export function useRatingCore({
 							stored: storedAnswerIs(latestUserData.current, key, mark, score),
 						})
 						if (plan === "nothing") return
-						if (plan === "clear-then-save" && before)
-							await clearAnswer(title, before.type)
+						if (plan === "clear-then-save" && before) await clearAnswer(title, before.type)
 						await save(title)
 					}) ?? Promise.reject(new Error("A write for this title is on its way")),
 				advance,
@@ -291,17 +254,23 @@ export function useRatingCore({
 		},
 		[title, member, give, saveScore],
 	)
-	const unseen = useCallback(
-		() => give({ kind: "skip" }, saveSkip),
-		[give, saveSkip],
-	)
-	const wantToSee = useCallback(
-		() => give({ kind: "want" }, saveWantToSee),
-		[give, saveWantToSee],
-	)
+	const unseen = useCallback(() => give({ kind: "skip" }, saveSkip), [give, saveSkip])
+	const wantToSee = useCallback(() => give({ kind: "want" }, saveWantToSee), [give, saveWantToSee])
 	const notInterested = useCallback(
 		() => give({ kind: "not-interested" }, saveNotInterested),
 		[give, saveNotInterested],
+	)
+	/**
+	 * Changes or clears the score of a title scored before in this flow (the score picker of Say why): saved the flow's
+	 * way (a quiz score, recorded in this visit's answers) after the title's writes on their way settle. Rejects when
+	 * it isn't saved.
+	 */
+	const rescore = useCallback(
+		(media: ScoringMedia, score: Score | null) =>
+			titleWrites.queue(keyOf(media), () =>
+				score === null ? clearAnswer(media, "score") : saveScore(media, score),
+			),
+		[titleWrites, clearAnswer, saveScore],
 	)
 	/** After a failed save: on to the next title without saving the answer. */
 	const pass = useCallback(() => {
@@ -344,9 +313,7 @@ export function useRatingCore({
 	const clear = useCallback(() => {
 		if (!reopened || !reopenedAnswer || ack.busy) return
 		const key = keyOf(reopened)
-		const clearing = titleWrites.run(key, () =>
-			clearAnswer(reopened, reopenedAnswer.type),
-		)
+		const clearing = titleWrites.run(key, () => clearAnswer(reopened, reopenedAnswer.type))
 		if (!clearing) return
 		setClearFailed(null)
 		clearing.then(
@@ -357,9 +324,7 @@ export function useRatingCore({
 
 	const shown = ackView(ack.state, title ? keyOf(title) : null)
 	const given =
-		ack.state.phase !== "idle" && title && ack.state.key === keyOf(title)
-			? ack.state.answer
-			: null
+		ack.state.phase !== "idle" && title && ack.state.key === keyOf(title) ? ack.state.answer : null
 	const answered = {
 		...shown,
 		/** Whether an answer is on its way or held, or a write for the title on show is: the marks wait. */
@@ -375,9 +340,7 @@ export function useRatingCore({
 		/** Totals known yet: until then the strips stay empty rather than say 0. */
 		tally: state.tally,
 		ready: state.tally ? isReady(state.tally) : false,
-		next: state.tally
-			? nextStep(state.tally, state.lastMilestoneAt, member)
-			: null,
+		next: state.tally ? nextStep(state.tally, state.lastMilestoneAt, member) : null,
 		/** A guest at the limit: more scores wait for sign-up (members never). Changing a score still goes through. */
 		locked,
 		lit: litMilestone(state),
@@ -393,6 +356,7 @@ export function useRatingCore({
 		/** "Haven't seen it" with Want to See. */
 		wantToSee,
 		notInterested,
+		rescore,
 		pass,
 		/** The last answers, newest first (up to flow.ts's LAST_ANSWERED), for the top row. */
 		recent,

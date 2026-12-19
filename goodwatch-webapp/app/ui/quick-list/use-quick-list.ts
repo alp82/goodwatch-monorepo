@@ -147,7 +147,8 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 	// Every title met (the list and searches), for the saves and the undo bar.
 	const met = useRef(new Map<string, QuickTitle>())
 	for (const t of pool) if (!met.current.has(t.key)) met.current.set(t.key, t)
-	for (const t of search.answer?.titles ?? []) if (!met.current.has(t.key)) met.current.set(t.key, t)
+	for (const t of search.answer?.titles ?? [])
+		if (!met.current.has(t.key)) met.current.set(t.key, t)
 
 	const answeredKeys = useMemo(() => accountAnsweredKeys(userData), [userData])
 	const held = useCallback((key: string) => heldAnswer(latestUserData.current, key), [])
@@ -162,14 +163,20 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 	const [state, dispatch] = useReducer(quickList, INITIAL_QUICK)
 	const stateNow = useRef(state)
 	stateNow.current = state
-	const fill = useMemo(() => fillOf(list, state, answeredKeys, inSearch), [list, state, answeredKeys, inSearch])
+	const fill = useMemo(
+		() => fillOf(list, state, answeredKeys, inSearch),
+		[list, state, answeredKeys, inSearch],
+	)
 	const fillNow = useRef(fill)
 	fillNow.current = fill
 
 	// Deliberate dependencies: a new list (its id) or the first moment the rows can show
 	useEffect(() => {
 		if (!ready) return
-		dispatch({ type: "rows", fill: fillOf(list, { ...stateNow.current, shown: [], gone: [] }, answeredKeys, inSearch) })
+		dispatch({
+			type: "rows",
+			fill: fillOf(list, { ...stateNow.current, shown: [], gone: [] }, answeredKeys, inSearch),
+		})
 	}, [listId, ready])
 	useEffect(() => {
 		if (ready && state.shown.length < state.cap && fill.length) dispatch({ type: "fill", fill })
@@ -177,7 +184,10 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 	/** Scrolling reached the end of the rows: 20 more, from the titles behind them (more are fetched as they run low). */
 	const showMore = useCallback(() => dispatch({ type: "more", fill: fillNow.current }), [])
 	// Rows answered somewhere else (a guest's browser read late, another tab) go.
-	const stale = useMemo(() => staleRows(state, answeredKeys, inSearch), [state, answeredKeys, inSearch])
+	const stale = useMemo(
+		() => staleRows(state, answeredKeys, inSearch),
+		[state, answeredKeys, inSearch],
+	)
 	useEffect(() => {
 		if (stale.length) dispatch({ type: "settle", keys: stale, fill: fillNow.current })
 	}, [stale])
@@ -194,9 +204,20 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 		[scoring.interactions],
 	)
 	// The next request names every title known, so it never brings back one the list has (moreRequest).
-	const request = useMemo(() => moreRequest(answeredInOrder, pool.map((t) => t.key)), [answeredInOrder, pool])
+	const request = useMemo(
+		() =>
+			moreRequest(
+				answeredInOrder,
+				pool.map((t) => t.key),
+			),
+		[answeredInOrder, pool],
+	)
 	const wantsMore =
-		ready && !inSearch && fill.length < SPARE && pool.length < POOL_MAX && mayAsk(paging, request.exclusion)
+		ready &&
+		!inSearch &&
+		fill.length < SPARE &&
+		pool.length < POOL_MAX &&
+		mayAsk(paging, request.exclusion)
 	const requestNow = useRef(request)
 	requestNow.current = request
 	useEffect(() => {
@@ -207,14 +228,19 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 		fetchSmartTitles({ count: BATCH, language: locale.language, excludeIds }).then(
 			(more) => {
 				const added = uniqueTitles(more.map(fromScoring)).filter((t) => !have.has(t.key))
-				const passing = listOf(added, filters, SOURCE_ORDER).filter((t) => !answeredKeys.has(t.key)).length
+				const passing = listOf(added, filters, SOURCE_ORDER).filter(
+					(t) => !answeredKeys.has(t.key),
+				).length
 				setPool((p) => uniqueTitles([...p, ...added]))
 				setPaging((p) => afterBatch(p, exclusion, added.length, passing))
 			},
 			() => setPaging((p) => ({ ...p, fetching: false, failed: true })),
 		)
 	}, [wantsMore])
-	const lookFurther = useCallback(() => setPaging((p) => lookFurtherFrom(p, requestNow.current.exclusion)), [])
+	const lookFurther = useCallback(
+		() => setPaging((p) => lookFurtherFrom(p, requestNow.current.exclusion)),
+		[],
+	)
 
 	// ---------------------------------------------------------------- answers and Undo
 
@@ -249,7 +275,12 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 					before: from,
 					given: to,
 					member,
-					stored: storedAnswerIs(latestUserData.current, t.key, to.type, to.type === "score" ? to.score : undefined),
+					stored: storedAnswerIs(
+						latestUserData.current,
+						t.key,
+						to.type,
+						to.type === "score" ? to.score : undefined,
+					),
 				})
 				if (plan === "nothing") return
 				if (plan === "clear-then-save" && from) await clearAnswer(t.media, from.type, options)
@@ -261,47 +292,80 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 			// The title is busy from the press on, also while its save waits its turn.
 			return titleWrites.run(t.key, bulk ? () => bulkGate(save) : save)
 		},
-		[titleWrites, bulkGate, member, clearAnswer, saveScore, saveSkip, saveWantToSee, saveNotInterested],
+		[
+			titleWrites,
+			bulkGate,
+			member,
+			clearAnswer,
+			saveScore,
+			saveSkip,
+			saveWantToSee,
+			saveNotInterested,
+		],
 	)
 
 	/**
 	 * Runs the writes of one change: one by itself; many a few at a time, the member data read once after all of them
-	 * settled. `failed` runs for each write that wasn't saved.
+	 * settled. `failed` runs for each write that wasn't saved. Settles with whether every write was saved.
 	 */
 	const runWrites = useCallback(
-		(items: readonly Change[], from: (i: Change) => QuickAnswer | null, to: (i: Change) => QuickAnswer | null, failed: (i: Change, t: QuickTitle) => void) => {
+		(
+			items: readonly Change[],
+			from: (i: Change) => QuickAnswer | null,
+			to: (i: Change) => QuickAnswer | null,
+			failed: (i: Change, t: QuickTitle) => void,
+		) => {
 			const bulk = items.length > 1
-			const running: Promise<unknown>[] = []
+			const running: Promise<boolean>[] = []
 			for (const i of items) {
 				const t = met.current.get(i.key)
 				if (!t) continue
 				const w = write(t, from(i), to(i), bulk)
 				if (!w) continue
-				running.push(w.catch(() => failed(i, t)))
+				running.push(
+					w.then(
+						() => true,
+						() => {
+							failed(i, t)
+							return false
+						},
+					),
+				)
 			}
+			const all = Promise.all(running).then((saved) => saved.every(Boolean))
 			if (bulk && member && running.length)
-				void Promise.allSettled(running).then(() => queryClient.invalidateQueries({ queryKey: queryKeyUserData }))
+				void all.then(() => queryClient.invalidateQueries({ queryKey: queryKeyUserData }))
+			return all
 		},
 		[write, member, queryClient],
 	)
 
 	/**
 	 * Gives `to` to the rows with `keys` (null: takes a score back). Rows with a write on its way are left as they are:
-	 * `busy` names them, `written` the rows answered.
+	 * `busy` names them, `written` the rows answered, and `saved` settles with whether all of theirs were saved.
 	 */
 	const answer = useCallback(
-		(keys: readonly string[], to: QuickAnswer | null): { written: string[]; busy: string[] } => {
+		(
+			keys: readonly string[],
+			to: QuickAnswer | null,
+		): { written: string[]; busy: string[]; saved: Promise<boolean> } => {
 			const s = stateNow.current
 			const known = keys.filter((k) => met.current.has(k))
 			const busy = known.filter((k) => titleWrites.busy(k))
 			let ks = known.filter((k) => !titleWrites.busy(k))
 			// A guest's scores stop at the limit; a title scored already is a change.
 			if (to?.type === "score")
-				ks = scorable(ks, (k) => answerOf(s, held, k)?.type === "score", totals.rated, GUEST_RATING_LIMIT, member)
+				ks = scorable(
+					ks,
+					(k) => answerOf(s, held, k)?.type === "score",
+					totals.rated,
+					GUEST_RATING_LIMIT,
+					member,
+				)
 			const items = ks
 				.map((key) => ({ key, before: answerOf(s, held, key), after: to }))
 				.filter((i) => !sameAnswer(i.before, i.after))
-			if (!items.length) return { written: [], busy }
+			if (!items.length) return { written: [], busy, saved: Promise.resolve(true) }
 			setError(null)
 			const id = ++stepId.current
 			dispatch({ type: "answer", id, items })
@@ -310,9 +374,12 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 			const going = to ? s.latest.filter((k) => !given.has(k) && !s.leaving.includes(k)) : []
 			if (going.length)
 				timers.current.push(
-					window.setTimeout(() => dispatch({ type: "settle", keys: going, fill: fillNow.current, left: true }), LEAVE_MS),
+					window.setTimeout(
+						() => dispatch({ type: "settle", keys: going, fill: fillNow.current, left: true }),
+						LEAVE_MS,
+					),
 				)
-			runWrites(
+			const saved = runWrites(
 				items,
 				(i) => i.before,
 				(i) => i.after,
@@ -321,7 +388,7 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 					setError(QUICK_WORDS.saveFailed(t.title))
 				},
 			)
-			return { written: items.map((i) => i.key), busy }
+			return { written: items.map((i) => i.key), busy, saved }
 		},
 		[titleWrites, held, totals.rated, member, runWrites],
 	)
@@ -377,6 +444,8 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 		latest: state.latest,
 		back: state.back,
 		busy: (key: string) => titleWrites.busy(key),
+		/** Settles once no write for the title is on its way. */
+		settled: titleWrites.settled.bind(titleWrites),
 		answer,
 		undo,
 		/** The change Undo takes back next, with the title it names. */
@@ -395,7 +464,8 @@ export function useQuickList({ titles, member }: { titles: ScoringMedia[]; membe
 		/** Asking for more of the person's titles: on its way, failed, or stopped for now (filters let nothing through). */
 		loadingMore: paging.fetching,
 		moreFailed: paging.failed,
-		moreStopped: !atEnd(paging, request.exclusion) && paging.misses >= MISSES_MAX && pool.length < POOL_MAX,
+		moreStopped:
+			!atEnd(paging, request.exclusion) && paging.misses >= MISSES_MAX && pool.length < POOL_MAX,
 		lookFurther,
 		showMore,
 		/** Rows fill their cap, so scrolling to the end may show more. */

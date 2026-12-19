@@ -152,6 +152,8 @@ function RateView({
 			{ mediaType: t.media_type, tmdbId: t.tmdb_id, title: t.title },
 			score,
 			() => strip.current?.querySelector<HTMLElement>(`[data-give="${score}"]`) ?? null,
+			// A change in the picker is saved the flow's way: a quiz score in this visit's answers, one write at a time.
+			{ rate: (n) => flow.rescore(t, n), clear: () => flow.rescore(t, null) },
 		)
 	}
 	const { clear } = why

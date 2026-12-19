@@ -378,6 +378,7 @@ export default function SeenScore({
 							seenLater.current = false
 							setAwaitSeen(false)
 							onChange?.("scored")
+							return sent
 						}}
 						onRated={(before) => {
 							if (tracked && !entry && before === null) setHowFar(true)

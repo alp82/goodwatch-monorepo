@@ -14,23 +14,25 @@ export interface ScoredMedia {
 /**
  * Scoring a title, with everything that goes with it: a guest at the rating limit gets the sign-up prompt instead.
  * The server records what a score means for Seen with the score itself: a rated movie is Seen through the watch its
- * score owns, and a show's score records no watch. `rate` answers whether the score was sent.
+ * score owns, and a show's score records no watch. `rate` answers false when the score wasn't sent, else the save:
+ * it settles when the score is saved and rejects when it isn't (a caller may leave it; its rejection is handled).
  */
 export function useScoreAction(media: ScoredMedia) {
 	const { user } = useUser()
 	const { mediaType } = media
 	const tmdbId = media.details.tmdb_id
 
-	const { mutate: updateScore, isPending } = useScoreMutation()
+	const { mutateAsync: updateScore, isPending } = useScoreMutation()
 
 	const rate = useCallback(
-		(score: Score | null) => {
+		(score: Score | null): false | Promise<void> => {
 			if (!user && score !== null && !canGuestRate(mediaType, tmdbId)) {
 				window.dispatchEvent(new Event(guestLimitEvent))
 				return false
 			}
-			updateScore({ mediaType, tmdbId, score, celebrate: true })
-			return true
+			const saved = updateScore({ mediaType, tmdbId, score, celebrate: true }).then(() => {})
+			saved.catch(() => {})
+			return saved
 		},
 		[user, mediaType, tmdbId, updateScore],
 	)

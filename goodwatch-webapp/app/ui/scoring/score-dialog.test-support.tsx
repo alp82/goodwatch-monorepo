@@ -46,12 +46,15 @@ const root = createRoot(host)
 const events: string[] = []
 let setVal!: (v: Score | null) => void
 let setStep!: (show: boolean) => void
+let setFolded!: (show: boolean) => void
 
 function Harness({ initial }: { initial: Score | null }) {
 	const [value, _setVal] = useState<Score | null>(initial)
 	const [withStep, _setStep] = useState(false)
+	const [folded, _setFolded] = useState(false)
 	setVal = _setVal
 	setStep = _setStep
+	setFolded = _setFolded
 	return createElement(ScoreDialog, {
 		title: "The Dark Knight",
 		open: true,
@@ -66,7 +69,21 @@ function Harness({ initial }: { initial: Score | null }) {
 			_setVal(null)
 		},
 		onClose: () => events.push("close"),
-		step: withStep ? createElement("div", { "data-step": "" }, "How far?") : undefined,
+		step: folded
+			? createElement(
+					"div",
+					null,
+					createElement("button", { type: "button", "data-live": "" }, "Edit"),
+					// A folded editor (ReviewPreview's after Cancel): its buttons are in the DOM but inert.
+					createElement(
+						"div",
+						{ inert: "" },
+						createElement("button", { type: "button", "data-inert": "" }, "Update"),
+					),
+				)
+			: withStep
+				? createElement("div", { "data-step": "" }, "How far?")
+				: undefined,
 	})
 }
 
@@ -134,6 +151,18 @@ const tabTrappedFromBody = {
 	inDialog: Boolean(panel()?.contains(document.activeElement)),
 }
 
+// 7. A folded (inert) part's buttons are no Tab stops: Tab on the last live one goes round to the first.
+await act(async () => setFolded(true))
+document.querySelector<HTMLElement>("[data-live]")?.focus()
+const tabPastFold = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true })
+await act(async () => {
+	window.dispatchEvent(tabPastFold)
+})
+const tabSkipsInert = {
+	prevented: tabPastFold.defaultPrevented,
+	onClose: document.activeElement?.hasAttribute("data-score-dialog-close") ?? false,
+}
+
 await act(async () => root.unmount())
 process.stdout.write(
 	`__SCORE_DIALOG__${JSON.stringify({
@@ -146,6 +175,7 @@ process.stdout.write(
 		stepTriggered,
 		activeAfterClear,
 		tabTrappedFromBody,
+		tabSkipsInert,
 	})}`,
 )
 process.exit(0)

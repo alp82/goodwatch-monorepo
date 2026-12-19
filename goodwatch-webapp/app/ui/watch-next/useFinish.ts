@@ -1,10 +1,12 @@
 // "I watched it" on the hero: records the watch, removes the title from Want to See, and opens the score prompt. When
 // the prompt closes, a toast names the title that rose into the hero, with Undo. Undo removes the watch, restores
 // Want to See with its original added-at time, and takes back a score given in the prompt. The prompt's Seen switch,
-// turned off, does the same before any score.
+// turned off, does the same (a member's prompt stays open after a score, for its "Why?"). The score before comes back
+// after the score writes on their way for the title settle, so a late one can't win.
 // Members go through /api/watch-next/watched; a guest's Wishlist lives in the browser, so it changes there.
 import { useQueryClient } from "@tanstack/react-query"
 import { useCallback, useRef, useState } from "react"
+import { scoreWritesSettled } from "~/hooks/score-writes"
 import { useScoreMutation } from "~/hooks/useUserDataMutations"
 import { getQueryKeyUserData, useUserData } from "~/routes/api.user-data"
 import type { FinishUndo } from "~/server/finish-title.server"
@@ -103,10 +105,13 @@ export function useFinish() {
 			}
 			const token = await finished.undo
 			if (token) await post({ undo: token }).catch(() => null)
-			if (finished.scored) updateScore({ mediaType, tmdbId, score: finished.scoreBefore })
+			if (finished.scored) {
+				await scoreWritesSettled(client, mediaType, tmdbId)
+				updateScore({ mediaType, tmdbId, score: finished.scoreBefore })
+			}
 			await refreshAll()
 		},
-		[user, updateScore, refreshAll],
+		[user, client, updateScore, refreshAll],
 	)
 
 	/** Undo on the toast. */
@@ -116,12 +121,18 @@ export function useFinish() {
 		if (finished) await takeBack(finished)
 	}, [toast, takeBack])
 
-	/** The prompt's Seen switch turned off: the finish is taken back and the prompt closes, with no toast. */
-	const unwatch = useCallback(async () => {
-		const finished = latest.current
-		setPrompt(null)
-		if (finished) await takeBack({ ...finished, scored: false })
-	}, [takeBack])
+	/**
+	 * The prompt's Seen switch turned off: the finish is taken back and the prompt closes, with no toast. `scored`: a
+	 * score was given in the prompt, which goes back too.
+	 */
+	const unwatch = useCallback(
+		async (scored: boolean) => {
+			const finished = latest.current
+			setPrompt(null)
+			if (finished) await takeBack({ ...finished, scored })
+		},
+		[takeBack],
+	)
 
 	return {
 		finish,

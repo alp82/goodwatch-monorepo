@@ -2,12 +2,13 @@
 // through `run`, so a clear on its way can't delete a newer score, and a score on its way can't bring back an answer
 // that was cleared. A second write for a title with one on its way is turned down (the page shows it as busy) rather
 // than queued, so the person never sees an answer they didn't give last. The lock ends only when the write settles:
-// ending the acknowledgement (score-ack.ts, `cancel`) or opening the title again doesn't end it.
+// ending the acknowledgement (score-ack.ts, `cancel`) or opening the title again doesn't end it. A change asked for
+// from elsewhere (the score picker of Say why) waits its turn instead (`queue`): it is the newest answer given.
 //
 // No React, so the tests run it as it is; `use-rating-core.ts` holds one per flow.
 
 export class TitleWrites {
-	private readonly pending = new Set<string>()
+	private readonly pending = new Map<string, Promise<unknown>>()
 	private readonly changed: () => void
 
 	/** `changed` runs whenever a title's lock starts or ends, so the page can draw it as busy. */
@@ -26,8 +27,6 @@ export class TitleWrites {
 	 */
 	run<T>(key: string, write: () => Promise<T>): Promise<T> | null {
 		if (this.pending.has(key)) return null
-		this.pending.add(key)
-		this.changed()
 		const release = () => {
 			this.pending.delete(key)
 			this.changed()
@@ -38,7 +37,7 @@ export class TitleWrites {
 		} catch (error) {
 			running = Promise.reject(error)
 		}
-		return running.then(
+		const settled = running.then(
 			(value) => {
 				release()
 				return value
@@ -48,6 +47,27 @@ export class TitleWrites {
 				throw error
 			},
 		)
+		this.pending.set(key, settled)
+		this.changed()
+		return settled
+	}
+
+	/** Settles once no write for the title with `key` is on its way (at once when none is). */
+	async settled(key: string): Promise<void> {
+		for (let running = this.pending.get(key); running; running = this.pending.get(key))
+			await running.then(
+				() => {},
+				() => {},
+			)
+	}
+
+	/** Runs `write` for the title with `key` after the writes on their way for it settle: a change that must not be lost. */
+	async queue<T>(key: string, write: () => Promise<T>): Promise<T> {
+		for (;;) {
+			const running = this.run(key, write)
+			if (running) return running
+			await this.settled(key)
+		}
 	}
 }
 
@@ -73,10 +93,8 @@ export function answerPlan({
 }): "nothing" | "save" | "clear-then-save" {
 	if (!before) return "save"
 	const same =
-		before.type === given.type &&
-		(given.type !== "score" || before.score === given.score)
+		before.type === given.type && (given.type !== "score" || before.score === given.score)
 	if (same) return !member || stored ? "nothing" : "save"
-	if (member && !(before.type === "score" && given.type === "score"))
-		return "clear-then-save"
+	if (member && !(before.type === "score" && given.type === "score")) return "clear-then-save"
 	return "save"
 }

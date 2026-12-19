@@ -24,6 +24,7 @@ const ui = JSON.parse(
 	stepTriggered: number
 	activeAfterClear: { inDialog: boolean; isBody: boolean }
 	tabTrappedFromBody: { prevented: boolean; inDialog: boolean }
+	tabSkipsInert: { prevented: boolean; onClose: boolean }
 }
 
 test("ScoreDialog takes digits, Delete and arrow focus right on open, without tabbing first", () => {
@@ -39,4 +40,8 @@ test("ScoreDialog takes digits, Delete and arrow focus right on open, without ta
 test("clearing via the Clear button while the dialog stays open keeps focus trapped inside the dialog", () => {
 	assert.deepEqual(ui.activeAfterClear, { inDialog: true, isBody: false })
 	assert.deepEqual(ui.tabTrappedFromBody, { prevented: true, inDialog: true })
+})
+
+test("Tab skips the buttons of a folded (inert) part: they are no stops of the focus trap", () => {
+	assert.deepEqual(ui.tabSkipsInert, { prevented: true, onClose: true })
 })

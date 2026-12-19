@@ -1,7 +1,8 @@
-import type { ComponentProps } from "react"
+import { type ComponentProps, useEffect, useState } from "react"
 import { useUserScore } from "~/hooks/useUserDataAccessors"
 import type { Score } from "~/server/scores.server"
 import type { ReviewOrigin } from "~/ui/talk/my-review"
+import type { ScoreWriter } from "~/ui/talk/SayWhy"
 import { type ScoredMedia, useScoreAction } from "~/ui/user/actions/ScoreAction"
 import ReviewScoreDialog from "./ReviewScoreDialog"
 
@@ -16,7 +17,7 @@ export default function TitleScoreDialog({
 	together = false,
 	startWithWhy = false,
 	scoreGiven = null,
-	rate: rateHere,
+	writer,
 	...props
 }: {
 	media: ScoredMedia
@@ -30,21 +31,29 @@ export default function TitleScoreDialog({
 	startWithWhy?: boolean
 	/** A score just given elsewhere that the member data may not have yet. */
 	scoreGiven?: Score | null
-	/** Saves a score in the host's own way (Your scores, Quick list), in place of the title's. */
-	rate?: (score: Score) => void
+	/**
+	 * Changes the score in the host's own way (One at a time, Quick list, Your scores), in place of the title's, so
+	 * the host's state, Undo and write lock follow. Without its `clear` there is no Clear here.
+	 */
+	writer?: ScoreWriter
 } & Omit<
 	ComponentProps<typeof ReviewScoreDialog>,
 	"title" | "value" | "busy" | "onRate" | "onClear" | "ask" | "onRated"
 >) {
-	const score =
-		(useUserScore(media.mediaType, media.details.tmdb_id)?.score as Score | undefined) ?? scoreGiven
+	const held = useUserScore(media.mediaType, media.details.tmdb_id)?.score as Score | undefined
+	// The score given elsewhere shows until the member data has the title's score, and never after a clear.
+	const [fallback, setFallback] = useState(scoreGiven)
+	useEffect(() => {
+		if (held !== undefined) setFallback(null)
+	}, [held])
 	const { rate, isPending } = useScoreAction(media)
 	const mediaType = media.mediaType === "show" ? "show" : "movie"
+	const clear = writer ? writer.clear : () => rate(null)
 	return (
 		<ReviewScoreDialog
 			{...props}
 			title={media.details.title}
-			value={score}
+			value={held ?? fallback}
 			busy={isPending}
 			ask={
 				origin
@@ -57,12 +66,16 @@ export default function TitleScoreDialog({
 						}
 					: null
 			}
-			onRate={(value) => {
-				if (!rateHere) return rate(value)
-				rateHere(value)
-			}}
+			onRate={(value) => (writer ? writer.rate(value) : rate(value))}
 			onRated={onRated}
-			onClear={() => rate(null)}
+			onClear={
+				clear
+					? () => {
+							setFallback(null)
+							return clear()
+						}
+					: undefined
+			}
 		/>
 	)
 }

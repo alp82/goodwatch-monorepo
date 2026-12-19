@@ -246,7 +246,8 @@ export function MyScoresPage({ titles }: { titles: ScoredTitle[] }) {
 						`[data-scores-table] [data-row="${t.key}"], [data-scores-table] [data-opened="${t.key}"]`,
 						n as Score,
 					),
-				(m) => rescore(t, m),
+				// Your scores has no Clear: a title here keeps a score.
+				{ rate: (m) => rescore(t, m) },
 			)
 		},
 		[rescore, scored],

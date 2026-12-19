@@ -37,8 +37,17 @@ interface Scored {
 	n: number
 	/** The key that was pressed, wherever it is now. */
 	key: () => HTMLElement | null
-	/** Saves a new score the page's own way, when it is changed in the picker. */
-	rate?: (score: Score) => void
+	/** Saves a change made in the picker the page's own way; without it, the title's score is changed as anywhere. */
+	writer?: ScoreWriter
+}
+
+/**
+ * A page's own way to change a score it gave: `rate` saves a new one, `clear` takes it back (without it the picker
+ * offers no Clear). Each answers false when nothing was sent, else the save, which rejects when it isn't saved.
+ */
+export interface ScoreWriter {
+	rate: (score: Score) => false | Promise<unknown>
+	clear?: () => false | Promise<unknown>
 }
 
 /**
@@ -66,10 +75,10 @@ export function useSayWhy({ member, named = false }: { member: boolean; named?: 
 
 	const count = useRef(0)
 	const scored = useCallback(
-		(t: SaidTitle, score: Score, key: () => HTMLElement | null, rate?: (score: Score) => void) => {
+		(t: SaidTitle, score: Score, key: () => HTMLElement | null, writer?: ScoreWriter) => {
 			if (!member) return
 			count.current += 1
-			const next = { t, score, key, rate, n: count.current }
+			const next = { t, score, key, writer, n: count.current }
 			if (autoNow.current) {
 				setLast(null)
 				setAsking({ ...next, origin: "score" })
@@ -103,7 +112,7 @@ export function useSayWhy({ member, named = false }: { member: boolean; named?: 
 						origin={asking.origin}
 						startWithWhy
 						scoreGiven={asking.score}
-						rate={asking.rate}
+						writer={asking.writer}
 						onClose={() => setAsking(null)}
 					/>
 				</Suspense>

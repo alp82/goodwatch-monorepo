@@ -8,7 +8,7 @@ import { useScoreMutation } from "~/hooks/useUserDataMutations"
 import type { Score } from "~/server/scores.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { Switch } from "~/ui/toggle/Switch"
-import { FollowGate } from "~/ui/community/FollowGate"
+import { FollowGate, GateNotice } from "~/ui/community/FollowGate"
 import { ScoreStrip, ScoreStripClear } from "~/ui/scoring/ScoreStrip"
 import type { TalkContext } from "./TalkStream"
 import { type TalkAnswer, sendTalk } from "./talk-api"
@@ -80,10 +80,11 @@ export function useGate(purpose: "talk" | "react" = "talk") {
 		}
 		return false
 	}
-	const dialog = gate ? (
-		<FollowGate gate={gate} close={() => setGate(null)} purpose={purpose} />
-	) : null
-	return { check, dialog }
+	const close = () => setGate(null)
+	const dialog = gate ? <FollowGate gate={gate} close={close} purpose={purpose} /> : null
+	/** The same gate in place, for a form inside another dialog (FollowGate.tsx, GateNotice). */
+	const notice = gate ? <GateNotice gate={gate} close={close} purpose={purpose} /> : null
+	return { check, dialog, notice, shown: gate != null }
 }
 
 export function SpoilerToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {

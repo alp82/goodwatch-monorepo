@@ -21,7 +21,10 @@ export interface Change {
 	label: string
 }
 
-export type SaveState = { kind: "idle" } | { kind: "saving"; done: number; of: number } | { kind: "failed"; label: string }
+export type SaveState =
+	| { kind: "idle" }
+	| { kind: "saving"; done: number; of: number }
+	| { kind: "failed"; label: string }
 
 export function useScores(titles: readonly ScoredTitle[]) {
 	const client = useQueryClient()
@@ -59,25 +62,31 @@ export function useScores(titles: readonly ScoredTitle[]) {
 		client.invalidateQueries({ queryKey: libraryQueryKey })
 	}, [client, user?.id])
 
-	/** Saves one title's score; puts the old one back when the save fails, and drops the change it came from. */
+	/**
+	 * Saves one title's score; puts the old one back when the save fails, and drops the change it came from. Settles
+	 * when saved; rejects when not.
+	 */
 	const writeOne = useCallback(
-		(title: ScoredTitle, to: number, from: number, change: Change | null) => {
-			apply([{ key: title.key, score: to }])
-			rate(
-				{ mediaType: title.mediaType, tmdbId: title.tmdbId, score: to as Score },
-				{
-					onSettled: (result, error) => {
-						if (!error && result?.status !== "failed") {
-							client.invalidateQueries({ queryKey: libraryQueryKey })
-							return
-						}
-						apply([{ key: title.key, score: from }])
-						if (change) setChanges((c) => c.filter((other) => other !== change))
-						setSave({ kind: "failed", label: title.title })
+		(title: ScoredTitle, to: number, from: number, change: Change | null) =>
+			new Promise<void>((resolve, reject) => {
+				apply([{ key: title.key, score: to }])
+				rate(
+					{ mediaType: title.mediaType, tmdbId: title.tmdbId, score: to as Score },
+					{
+						onSettled: (result, error) => {
+							if (!error && result?.status !== "failed") {
+								client.invalidateQueries({ queryKey: libraryQueryKey })
+								resolve()
+								return
+							}
+							apply([{ key: title.key, score: from }])
+							if (change) setChanges((c) => c.filter((other) => other !== change))
+							setSave({ kind: "failed", label: title.title })
+							reject(error ?? new Error("The score was not saved"))
+						},
 					},
-				},
-			)
-		},
+				)
+			}),
 		[apply, rate, client],
 	)
 
@@ -94,7 +103,11 @@ export function useScores(titles: readonly ScoredTitle[]) {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
 						body: JSON.stringify({
-							items: chunk.map((c) => ({ tmdb_id: c.title.tmdbId, media_type: c.title.mediaType, score: c.to })),
+							items: chunk.map((c) => ({
+								tmdb_id: c.title.tmdbId,
+								media_type: c.title.mediaType,
+								score: c.to,
+							})),
 						}),
 					})
 					if (!response.ok) throw new Error(`Batch answered ${response.status}`)
@@ -114,25 +127,36 @@ export function useScores(titles: readonly ScoredTitle[]) {
 							? c.filter((other) => other !== change)
 							: c.map((other) =>
 									other === change
-										? { ...other, items: other.items.filter((i) => !failed.some((f) => f.title.key === i.title.key)) }
+										? {
+												...other,
+												items: other.items.filter(
+													(i) => !failed.some((f) => f.title.key === i.title.key),
+												),
+											}
 										: other,
 								),
 					)
-				setSave({ kind: "failed", label: failed.length === 1 ? failed[0].title.title : `${failed.length} titles` })
+				setSave({
+					kind: "failed",
+					label: failed.length === 1 ? failed[0].title.title : `${failed.length} titles`,
+				})
 			} else setSave({ kind: "idle" })
 			refresh()
 		},
 		[apply, refresh],
 	)
 
+	/** One title to a score, as a change Undo takes back; settles when saved, rejects when not. */
 	const rescore = useCallback(
-		(title: ScoredTitle, to: number) => {
+		(title: ScoredTitle, to: number): Promise<void> => {
 			const from = live.current[title.key] ?? title.score
-			if (from === to) return
+			if (from === to) return Promise.resolve()
 			setSave((now) => (now.kind === "saving" ? now : { kind: "idle" }))
 			const change: Change = { items: [{ title, from }], to, label: title.title }
 			setChanges((c) => [change, ...c])
-			writeOne(title, to, from, change)
+			const saved = writeOne(title, to, from, change)
+			saved.catch(() => {})
+			return saved
 		},
 		[writeOne],
 	)
@@ -155,7 +179,8 @@ export function useScores(titles: readonly ScoredTitle[]) {
 				label,
 			}
 			setChanges((c) => [change, ...c])
-			if (items.length === 1) writeOne(items[0].title, items[0].to, items[0].from, change)
+			if (items.length === 1)
+				writeOne(items[0].title, items[0].to, items[0].from, change).catch(() => {})
 			else void writeMany(items, change)
 		},
 		[writeOne, writeMany],
@@ -170,9 +195,22 @@ export function useScores(titles: readonly ScoredTitle[]) {
 		const items = last.items
 			.map(({ title, from }) => ({ title, to: from, from: live.current[title.key] ?? title.score }))
 			.filter((i) => i.to !== i.from)
-		if (items.length === 1) writeOne(items[0].title, items[0].to, items[0].from, null)
+		if (items.length === 1)
+			writeOne(items[0].title, items[0].to, items[0].from, null).catch(() => {})
 		else if (items.length) void writeMany(items, null)
 	}, [changes, writeOne, writeMany])
 
-	return { scoreOf, placeOf, standingOf, changed, settle, rescore, rescoreMany, undo, changes, save, original }
+	return {
+		scoreOf,
+		placeOf,
+		standingOf,
+		changed,
+		settle,
+		rescore,
+		rescoreMany,
+		undo,
+		changes,
+		save,
+		original,
+	}
 }

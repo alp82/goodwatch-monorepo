@@ -3,7 +3,7 @@
 // Talk's own API, so the checks are the same as in Talk.
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback } from "react"
-import { MIN_WORDS, type ReviewState, countWords } from "~/domain/talk"
+import type { ReviewState } from "~/domain/talk"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { useUser } from "~/utils/auth"
 import { type TalkAnswer, sendTalk, talkKey } from "./talk-api"
@@ -15,13 +15,7 @@ export interface MyReview {
 	updatedAt: number
 }
 
-/** Where words go when saved: nowhere (empty), a private note (1 to 4 words), or Talk. */
-export type ReviewDestination = "none" | "private" | "talk"
-
-export const destinationOf = (text: string): ReviewDestination => {
-	const n = countWords(text)
-	return n === 0 ? "none" : n < MIN_WORDS ? "private" : "talk"
-}
+export { type ReviewDestination, destinationOf } from "./review-draft"
 
 /** Where the person was asked: after a score, on Watch next's Finished it, from Say why, or in Talk. */
 export type ReviewOrigin = "score" | "finish" | "say-why" | "talk"
@@ -29,13 +23,18 @@ export type ReviewOrigin = "score" | "finish" | "say-why" | "talk"
 export const myReviewKey = (mediaType: "movie" | "show", tmdbId: number) =>
 	["my-review", mediaType, tmdbId] as const
 
-/** The member's review of the title, or null; nothing is read for a guest. */
+/**
+ * The member's review of the title, or null when there is none; nothing is read for a guest. A failed read is an
+ * error, never null: a blank field over a review that exists would overwrite it.
+ */
 export function useMyReview(mediaType: "movie" | "show", tmdbId: number, enabled = true) {
 	const { user } = useUser()
 	return useQuery({
 		queryKey: [...myReviewKey(mediaType, tmdbId), user?.id ?? null],
 		enabled: enabled && Boolean(user?.id) && tmdbId > 0,
 		staleTime: 60_000,
+		// The score picker's question waits for this read; a failure says so (with Try again) instead of waiting long.
+		retry: 1,
 		queryFn: async (): Promise<MyReview | null> => {
 			const response = await fetch(`/api/talk/my-review?mediaType=${mediaType}&tmdbId=${tmdbId}`, {
 				credentials: "same-origin",
@@ -57,7 +56,8 @@ export function useSaveReview(mediaType: "movie" | "show", tmdbId: number) {
 		): Promise<TalkAnswer> => {
 			const answer = await sendTalk({ action: "review", mediaType, tmdbId, text, spoiler })
 			if (answer.ok) {
-				captureProductEvent("review saved", {
+				// "review saved" is the server's (with its first-review marks); this one says where the words were asked.
+				captureProductEvent("review prompt posted", {
 					tmdb_id: tmdbId,
 					media_type: mediaType,
 					origin: telemetry.origin,

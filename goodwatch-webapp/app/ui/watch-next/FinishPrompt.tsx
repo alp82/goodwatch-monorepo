@@ -21,8 +21,8 @@ export function FinishPrompt({
 }: {
 	finished: Finished | null
 	onClose: (scored: boolean) => void
-	/** The Seen switch turned off: take the watch back. */
-	onUnwatch: () => void
+	/** The Seen switch turned off: take the watch back, and the score when one was given here (`scored`). */
+	onUnwatch: (scored: boolean) => void
 }) {
 	const title = finished?.title
 	const { user } = useUser()
@@ -51,7 +51,7 @@ export function FinishPrompt({
 				origin={user ? "finish" : null}
 				together
 				pill
-				aside={<SeenSwitch on onPress={onUnwatch} />}
+				aside={<SeenSwitch on onPress={() => onUnwatch(scoredHere)} />}
 				footer={
 					<>
 						{title.media_type === "movie" && watchId && (
