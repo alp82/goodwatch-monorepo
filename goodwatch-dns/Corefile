@@ -1,0 +1,19 @@
+# Exact private zones: never fall back to public A/AAAA answers for these names.
+coolify.goodwatch.app uptime.goodwatch.app convex-aistack.goodwatch.app convex-manaschmiede.goodwatch.app {
+    errors
+    hosts /etc/coredns/private.hosts {
+        ttl 60
+        reload 5s
+        no_reverse
+    }
+    cache 60
+    reload
+}
+
+. {
+    errors
+    forward . 1.1.1.1 9.9.9.9
+    cache 300
+    loop
+    reload
+}

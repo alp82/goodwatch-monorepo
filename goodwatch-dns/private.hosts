@@ -1,0 +1,5 @@
+# Owner: gw-admin. HTTPS terminates at the private proxy on crate-01.
+10.0.0.11 coolify.goodwatch.app
+10.0.0.11 uptime.goodwatch.app
+10.0.0.11 convex-aistack.goodwatch.app
+10.0.0.11 convex-manaschmiede.goodwatch.app
