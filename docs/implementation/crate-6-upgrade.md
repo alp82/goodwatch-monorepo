@@ -471,6 +471,8 @@ If path/labels/runtime differ, stop. Hosts01/02/03 are10.0.0.11/.12/.13.
 
    For each later matrix row change only the selected host/node and pinnedimage; no completed row is replayed. Never useCompose to stop a running target, never
    `down -v`, never reinitialize a missing volume. New container ID is expected; persistent node ID is not.
+   **Superseded 2026-12-19:** the override was retired after the upgrade. All three nodes now use only
+   `docker-compose.yml`, with the image pinned by `CRATE_VERSION` in `.env`. The rest of this step is history.
    Preserve the override **durably** and add/verify `COMPOSE_FILE=docker-compose.yml:docker-compose.q53.yml`
    in the host-private `.env`, as the checked byte-preserving code above does; CRATE_VERSION also holds
    the matchingversion@digest. No broadsed/source/echo of secrets.
