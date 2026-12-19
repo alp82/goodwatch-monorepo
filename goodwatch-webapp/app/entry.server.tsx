@@ -56,6 +56,7 @@ import { startRollPool } from "~/server/start-page/roll-pool.server"
 import { startStallProfiler } from "~/server/stall-profiler.server"
 import { startStaticFiles } from "~/server/static-files.server"
 import { startStatsRefresh } from "~/server/stats/stats.server"
+import { startOverviewRefresh } from "~/server/community/overview.server"
 import { startHotOnSocialsWarmup } from "~/server/talked-about-now/startup.server"
 import { startTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { startCrateDiagnostics } from "~/utils/crate-diagnostics"
@@ -109,6 +110,8 @@ startHotOnSocialsWarmup()
 if (processRole() !== "search") startNewPagesRefresh()
 // The /stats snapshot: its metrics, and its daily refresh on a deployed server (see stats.server.ts).
 if (processRole() !== "search") startStatsRefresh()
+// The Community Overview's week, kept warm on a deployed server (see community/overview.server.ts).
+if (processRole() !== "search") startOverviewRefresh()
 // The leaderboards snapshot, hourly on a deployed server (see leaderboards/snapshot.server.ts).
 if (processRole() !== "search") startBoardsRefresh()
 // The recap's catalog trope counts, warmed in the background on a deployed server (see recap/trope-counts.server.ts).
