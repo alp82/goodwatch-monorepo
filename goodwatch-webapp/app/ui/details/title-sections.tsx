@@ -154,7 +154,6 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 	const tropes = tropeNames(media)
 	const glanceRows = glanceRowLabels(media, country, questions)
 	const talkCount = talkPeek(useTalkPreview())
-	// Talk: after Episodes on shows, after At a glance on movies (spec, section 7).
 	const talk: TitleSection = {
 		id: "talk",
 		label: "Talk",
@@ -182,6 +181,7 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 				/>
 			),
 		},
+		talk,
 		shareLists
 			? {
 					id: "share-lists",
@@ -272,12 +272,5 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 			body: () => <MoreLikeThis media={media} genreRow={genreRow} similar={input.similar} />,
 		},
 	]
-	const present = sections.filter((s): s is TitleSection => Boolean(s))
-	const after =
-		media.mediaType === "show"
-			? ["episodes", "tropes", "at-a-glance"]
-			: ["at-a-glance", "fingerprint"]
-	const anchor = after.map((id) => present.findIndex((s) => s.id === id)).find((i) => i >= 0) ?? 0
-	present.splice(anchor + 1, 0, talk)
-	return present
+	return sections.filter((s): s is TitleSection => Boolean(s))
 }

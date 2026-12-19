@@ -79,7 +79,7 @@ function Jobs({ list }: { list: Job[] }) {
 											href={windmill(`run/${job.run}`)}
 											target="_blank"
 											rel="noreferrer"
-											className="hover:text-amber-300"
+											className="underline decoration-white/25 underline-offset-4 hover:text-amber-300"
 										>
 											{job.path.replace(/^f\//, "")}
 										</a>
@@ -149,7 +149,10 @@ function Log() {
 					<li key={line.id} className={`${LINE} flex min-h-13 flex-wrap items-center gap-x-4 py-2`}>
 						<span className="min-w-0 flex-1 text-white">
 							{href ? (
-								<Link to={href} className="hover:text-amber-300">
+								<Link
+									to={href}
+									className="underline decoration-white/25 underline-offset-4 hover:text-amber-300"
+								>
 									{name}
 								</Link>
 							) : (

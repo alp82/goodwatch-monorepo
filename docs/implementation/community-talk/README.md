@@ -69,7 +69,7 @@ Not in the brief; each is easy to change in review.
 | Hide for me | Any post, from its menu, undoable |
 | Shows | A post on the show as a whole covers like a title post: until the reader marks the show Seen or has watched every aired episode |
 | Guests | Read everything not covered; covered text is never in the HTML |
-| Placement | Talk after Episodes (shows) or At a glance (movies); "In members' share lists" right below Where to watch |
+| Placement | Talk right below Where to watch; "In members' share lists" after it |
 | Check outage | Every post is held for its author until the check answers; nothing goes live unchecked |
 | Rate limits | Comments 10 an hour and 30 a day; replies 30 an hour; reactions 120 an hour; reports 20 a day; the same text twice in 24 hours is refused |
 | Refused reactions | A short list of emoji that read as a dig at a person (starting with 🖕), refused like a dig in text |
@@ -322,10 +322,10 @@ reporting need sign-in only (Q100).
 
 ### Placement and caching
 
-- A new `talk` section in `useTitleSections` (`ui/details/title-sections.tsx:152-258`), after Episodes on shows and
-  after At a glance on movies, with a reserved height in `sectionHeight` (`ui/details/section-heights.ts:86`) and an
+- A new `talk` section in `useTitleSections` (`ui/details/title-sections.tsx`), right below Where to
+  watch, with a reserved height in `sectionHeight` (`ui/details/section-heights.ts:86`) and an
   "On this page" entry.
-- A `share-lists` section right below Where to watch (section 9).
+- A `share-lists` section below Talk (section 9).
 - Title pages are cached hard: anonymous HTML up to 2.5 hours in the page cache (`docs/page-cache.md:282-292`), title
   data up to 24 hours (`server/title-details-cache.ts:18-22`), and a loader that sends `private`, `no-store` or a cookie
   turns the whole page private (`utils/headers.ts:28-39`). No document request may `defer`
