@@ -1,0 +1,169 @@
+---
+# Turns a bare Ubuntu server into a Windmill worker host like worker1-3.
+# Run it through `make setup-worker HOSTS=worker4,worker5`. Safe to run again.
+# It only reads from the reference host and from hq.
+- name: Set up Windmill worker hosts
+  hosts: "{{ target }}"
+  remote_user: root
+  gather_facts: yes
+  any_errors_fatal: true
+  vars:
+    reference_host: worker3
+    hq_address: 10.0.0.10
+    repo: /root/goodwatch/goodwatch-monorepo
+  tasks:
+    - name: Refuse hosts that aren't worker hosts
+      assert:
+        that: inventory_hostname is match('worker[0-9]+$') and inventory_hostname != reference_host
+
+    # Pin the build: the `main` tag moves, and a worker must not be newer than the server.
+    # `raw` because hq's Python 3.8 is too old for current Ansible modules.
+    - name: Find the Windmill image that the hq server runs
+      raw: >-
+        docker image inspect --format '{{ '{{' }}index .RepoDigests 0{{ '}}' }}'
+        "$(docker inspect --format '{{ '{{' }}.Image{{ '}}' }}' goodwatch-hq-windmill_server-1)"
+      delegate_to: "{{ hq_address }}"
+      register: windmill_image
+      changed_when: false
+      check_mode: false
+      failed_when: windmill_image.rc != 0 or '@sha256:' not in windmill_image.stdout
+
+    - name: Read the files to copy from the reference host
+      slurp:
+        src: "{{ item }}"
+      delegate_to: "{{ reference_host }}"
+      loop:
+        - /root/.ssh/authorized_keys
+        - "{{ repo }}/goodwatch-remote/.env"
+        - "{{ repo }}/goodwatch-metrics/.env"
+      register: reference_files
+      no_log: true
+
+    - name: Authorize the same SSH keys, hq included
+      lineinfile:
+        path: /root/.ssh/authorized_keys
+        line: "{{ item }}"
+        mode: "0600"
+      loop: "{{ (reference_files.results[0].content | b64decode).splitlines() | select('match', '^(ssh|ecdsa|sk)-') | list }}"
+      loop_control:
+        label: "{{ item.split() | last }}"
+
+    - name: Allow SSH with keys only
+      copy:
+        dest: /etc/ssh/sshd_config.d/99-goodwatch-hardening.conf
+        mode: "0644"
+        content: |
+          PermitRootLogin prohibit-password
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+        validate: sshd -t -f %s
+      register: sshd_config
+
+    - name: Reload SSH
+      command: systemctl try-reload-or-restart ssh
+      when: sshd_config is changed
+
+    - name: Read the effective SSH settings
+      command: sshd -T
+      register: sshd_effective
+      changed_when: false
+      check_mode: false
+
+    - name: Check that password logins are off
+      assert:
+        that: "'passwordauthentication no' in sshd_effective.stdout_lines"
+      when: not ansible_check_mode
+
+    - name: Install base packages
+      apt:
+        name: [ca-certificates, curl, git, htop, make, ufw]
+        update_cache: yes
+
+    - name: Set up the firewall
+      command: "{{ item }}"
+      loop:
+        - "ufw allow from 10.0.0.0/24 comment 'gw-admin: private network to all ports'"
+        - "ufw allow from 172.16.0.0/12 comment 'gw-admin: Docker containers to host services'"
+        - ufw default deny incoming
+        - ufw default allow outgoing
+        - ufw --force enable
+      register: ufw
+      changed_when: "'added' in ufw.stdout or 'updated' in ufw.stdout"
+
+    - name: Create the apt keyring directory
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Install Docker's apt key
+      get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Add Docker's apt repository
+      copy:
+        dest: /etc/apt/sources.list.d/docker.list
+        mode: "0644"
+        content: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ ansible_facts['distribution_release'] }} stable\n"
+
+    - name: Install Docker
+      apt:
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+        update_cache: yes
+
+    - name: Start Docker now and at boot
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Clone the repository
+      git:
+        repo: https://github.com/alp82/goodwatch-monorepo.git
+        dest: "{{ repo }}"
+        update: no
+
+    - name: Write the worker settings
+      copy:
+        dest: "{{ repo }}/goodwatch-remote/.env"
+        content: "{{ reference_files.results[1].content | b64decode }}"
+        mode: "0600"
+      no_log: true
+
+    - name: Write the metrics settings
+      copy:
+        dest: "{{ repo }}/goodwatch-metrics/.env"
+        content: "{{ reference_files.results[2].content | b64decode | regex_replace('(?m)^VPS_INSTANCE_NAME=.*$', 'VPS_INSTANCE_NAME=gw-' ~ inventory_hostname) }}"
+        mode: "0600"
+      no_log: true
+
+    - name: Start the metrics containers
+      command: docker compose up -d
+      args:
+        chdir: "{{ repo }}/goodwatch-metrics"
+
+    - name: Build the worker image (takes several minutes)
+      command: docker compose build default_worker
+      args:
+        chdir: "{{ repo }}/goodwatch-remote"
+      environment:
+        WM_IMAGE: "{{ windmill_image.stdout | trim }}"
+
+    - name: Start the worker
+      command: docker compose up -d --no-build --pull never
+      args:
+        chdir: "{{ repo }}/goodwatch-remote"
+      environment:
+        WM_IMAGE: "{{ windmill_image.stdout | trim }}"
+
+    - name: Give the worker time to connect
+      pause:
+        seconds: 30
+
+    - name: Check the worker container
+      command: docker inspect --format '{{ '{{' }}.State.Status{{ '}}' }} {{ '{{' }}.RestartCount{{ '}}' }}' windmill-default_worker-1
+      register: worker_state
+      changed_when: false
+      failed_when: worker_state.stdout != 'running 0'

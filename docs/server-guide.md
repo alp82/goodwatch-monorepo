@@ -29,6 +29,16 @@ ansible-playbook -i inventory.ini playbook.yml
 
 TODO
 
+## Adding a Windmill worker host
+
+1. Add the host to `goodwatch-hq/ansible/hosts.ini` and `goodwatch-hq/zellij/goodwatch.kdl`.
+2. From a machine whose SSH key reaches the host (not hq, which has no access yet), run
+   `make setup-worker HOSTS=worker4,worker5` in `goodwatch-hq/`.
+
+The playbook copies SSH keys and both `.env` files from worker3, installs Docker, sets up the firewall and
+keys-only SSH, and starts the metrics and the worker. The worker runs the same Windmill build as the hq server.
+Existing hosts aren't changed. Public SSH is closed afterwards: use the private address.
+
 ## Adding a new Server
 
 ### Install Packages
