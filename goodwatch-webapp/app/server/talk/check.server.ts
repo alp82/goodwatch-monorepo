@@ -109,7 +109,7 @@ export async function checkText(input: {
 	now?: () => Date
 }): Promise<{ step: CodeStep; outcome: Outcome; result: CheckResult }> {
 	const now = () => (input.now?.() ?? new Date()).toISOString()
-	const step = codeSteps(input.text, input.kind)
+	const step = codeSteps(input.text, input.kind, "publish")
 	const base = { answers: null, model: null, tokens: null, checked_at: now() }
 	if (!step.ok) {
 		return {

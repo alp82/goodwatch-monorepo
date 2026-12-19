@@ -127,7 +127,7 @@ export function createModeration(ctx: {
 		if (!parsed) return null
 		if (parsed.kind === "review") {
 			const row = await repo.getReview(parsed.userId, parsed.mediaType, parsed.tmdbId)
-			if (!row || row.deleted_at) return null
+			if (!row || row.deleted_at || row.state === "private" || row.state === "pending") return null
 			return {
 				target,
 				kind: "review",

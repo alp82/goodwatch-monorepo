@@ -5,6 +5,8 @@ import {
 	type Audience,
 	HELD_COPY,
 	LIMITS,
+	MIN_WORDS,
+	countWords,
 	type MediaType,
 	PUBLISH_BATCH,
 	type Outcome,
@@ -109,7 +111,7 @@ export type WriteResult =
 	| {
 			ok: true
 			target: string
-			state: "live" | "held"
+			state: "live" | "held" | "private"
 			spoiler: Spoiler
 			message?: string
 			held?: keyof typeof HELD_COPY
@@ -673,9 +675,21 @@ export function createTalkStore(deps: TalkDeps) {
 			return { spoiler: on }
 		},
 
+		async myReview(userId: string | null, mediaType: MediaType, tmdbId: number) {
+			if (!userId) return null
+			const row = await repo.getReview(userId, mediaType, tmdbId)
+			if (!row?.review || row.deleted_at) return null
+			return {
+				text: row.review,
+				spoiler: row.spoiler === "author",
+				state: row.state,
+				updatedAt: Number(row.edited_at ?? row.published_at ?? row.created_at),
+			}
+		},
+
 		/**
 		 * Write or change your title review, with or without a score; empty text takes it down. Refused text isn't saved ("Not saved: …"),
-		 * the score stays as it is. Saving publishes: the review goes live (or held) with published_at set once.
+		 * the score stays as it is. Short notes stay private. Longer reviews go through the publication check.
 		 */
 		async saveReview(
 			me: Member,
@@ -712,6 +726,52 @@ export function createTalkStore(deps: TalkDeps) {
 			if (refusedEarly) return refusedEarly
 			await mayPost(me, "review")
 			const target = reviewTarget(me.id, input.mediaType, input.tmdbId)
+			const now = deps.now()
+			const wasLive = existing?.state === "live" && !existing.deleted_at
+			const author = input.spoiler ?? existing?.spoiler === "author"
+			const staff = existing?.spoiler === "staff" && !existing.deleted_at
+			const base = {
+				user_id: me.id,
+				media_type: input.mediaType,
+				tmdb_id: input.tmdbId,
+				source: existing?.source ?? "web",
+				written_at: existing?.written_at ?? null,
+				created_at: existing?.created_at ?? now,
+				edited_at: existing ? now : null,
+				deleted_at: null,
+			}
+			const writeText = async () => {
+				const stored = await repo.writeReviewText(
+					me.id,
+					input.mediaType,
+					input.tmdbId,
+					input.text.trim(),
+					createOnly,
+				)
+				if (!stored) fail(409, changed)
+			}
+			if (countWords(input.text) < MIN_WORDS) {
+				const spoiler: Spoiler = staff ? "staff" : author ? "author" : "none"
+				// Visibility and words are separate writes. Withdraw an existing review before changing its words.
+				const note: ReviewRow = {
+					...base,
+					state: "private",
+					spoiler,
+					published_at: existing?.published_at ?? null,
+					check_result: null,
+					hidden_at: null,
+					hidden_by: null,
+				}
+				if (existing && !existing.deleted_at) {
+					await repo.putReview(note)
+					if (wasLive) await clear({ mediaType: input.mediaType, tmdbId: input.tmdbId })
+					await writeText()
+				} else {
+					await writeText()
+					await repo.putReview(note)
+				}
+				return { ok: true, target, state: "private", spoiler }
+			}
 			const { outcome, result, more } = await check(
 				me.id,
 				input.text,
@@ -720,37 +780,16 @@ export function createTalkStore(deps: TalkDeps) {
 				target,
 			)
 			if (outcome.kind === "refused") return refusal(outcome, "review", more)
-			const placed = placement(
-				outcome,
-				input.spoiler ?? existing?.spoiler === "author",
-				existing?.spoiler === "staff" && !existing.deleted_at,
-			)
-			const now = deps.now()
+			const placed = placement(outcome, author, staff)
 			const firstLive = placed.state === "live" && !existing?.published_at
-			const wasLive = existing?.state === "live" && !existing.deleted_at
-			const stored = await repo.writeReviewText(
-				me.id,
-				input.mediaType,
-				input.tmdbId,
-				input.text.trim(),
-				createOnly,
-			)
-			if (!stored) fail(409, changed)
+			await writeText()
 			await repo.putReview({
-				user_id: me.id,
-				media_type: input.mediaType,
-				tmdb_id: input.tmdbId,
+				...base,
+				...placed,
 				published_at: existing?.published_at ?? (placed.state === "live" ? now : null),
-				spoiler: placed.spoiler,
-				state: placed.state,
-				source: existing?.source ?? "web",
 				check_result: result as unknown as Record<string, unknown>,
-				written_at: existing?.written_at ?? null,
-				created_at: existing?.created_at ?? now,
 				edited_at: wasLive ? now : (existing?.edited_at ?? null),
-				deleted_at: null,
 				hidden_at: placed.state === "held" ? now : null,
-				hidden_by: placed.hidden_by,
 			})
 			const firsts = firstLive
 				? await firstLiveReview(

@@ -296,12 +296,57 @@ test("a review without a rating can be published, replied to, edited and removed
 	assert.equal(w.scores.get(key)?.review, null)
 })
 
-test("reviews: need 5 words, refused text isn't saved, published_at set once, edits marked", async () => {
+test("short reviews stay private until expanded and can be made private again", async () => {
 	const w = world()
 	const talk = await store(w)
 	w.scores.set("me|movie|438631", { score: 9, review: null })
-	const short = await talk.saveReview(me, { ...dune, text: "Great" })
-	assert.equal(short.ok, false)
+	const mine = () => talk.myReview(me.id, dune.mediaType, dune.tmdbId)
+	assert.equal(await mine(), null)
+	const short = await talk.saveReview(me, {
+		...dune,
+		text: " Great ",
+		spoiler: true,
+		scoredOwner: me.id,
+	})
+	assert.deepEqual(short, {
+		ok: true,
+		target: "review:me:movie:438631",
+		state: "private",
+		spoiler: "author",
+	})
+	assert.deepEqual(await mine(), {
+		text: "Great",
+		spoiler: true,
+		state: "private",
+		updatedAt: w.clock,
+	})
+	assert.equal(await talk.myReview(null, "movie", dune.tmdbId), null)
+	assert.equal(await talk.myReview(ana.id, "movie", dune.tmdbId), null)
+	assert.equal(w.reviews.get("me|movie|438631")!.published_at, null)
+	w.clock += 1000
+	await talk.saveReview(me, { ...dune, text: "The music was great" })
+	assert.equal((await mine())?.updatedAt, w.clock)
+	assert.equal(w.reads.length, 0)
+	assert.deepEqual(w.publications, [])
+	await talk.answerImported(me, [dune], "publish", "talk")
+	assert.equal((await mine())?.state, "private")
+	w.clock += 1000
+	await talk.saveReview(me, { ...dune, text: "The music was really great" })
+	assert.equal((await mine())?.state, "live")
+	assert.equal(w.reads.length, 1)
+	assert.equal(w.publications.length, 1)
+	await talk.saveReview(me, { ...dune, text: "Lovely" })
+	assert.equal((await mine())?.state, "private")
+	assert.deepEqual(w.invalidated, [dune])
+	await talk.saveReview(me, { ...dune, text: "" })
+	assert.equal(await mine(), null)
+})
+
+test("reviews: refused text isn't saved, published_at set once, edits marked", async () => {
+	const w = world()
+	const talk = await store(w)
+	w.scores.set("me|movie|438631", { score: 9, review: null })
+	assert.equal((await talk.saveReview(me, { ...dune, text: "cinema.com" })).ok, false)
 	const link = await talk.saveReview(me, { ...dune, text: "more on my blog at cinema.com for you" })
 	assert.equal(
 		link.ok === false && link.message,

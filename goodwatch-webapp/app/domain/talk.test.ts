@@ -22,14 +22,18 @@ import {
 	ulid,
 } from "./talk.ts"
 
-test("comments and reviews need five words in any language, replies one", () => {
+test("comments and published reviews need five words, notes and replies can be shorter", () => {
 	assert.deepEqual(codeSteps("Loved it so much", "comment"), {
 		ok: false,
 		reason: "short",
 		more: 1,
 	})
 	assert.equal(codeSteps("Loved it so much honestly", "comment").ok, true)
-	assert.equal(codeSteps("Loved it so much", "review").ok, false)
+	assert.equal(codeSteps("Loved it so much", "review").ok, true)
+	assert.equal(codeSteps("Loved it so much", "review", "publish").ok, false)
+	assert.equal(codeSteps("   ", "review").ok, false)
+	assert.deepEqual(codeSteps("cinema.com", "review"), { ok: false, reason: "link" })
+	assert.deepEqual(codeSteps("a".repeat(2001), "review"), { ok: false, reason: "long" })
 	assert.equal(codeSteps("Same", "reply").ok, true)
 	assert.equal(codeSteps("   ", "reply").ok, false)
 	assert.equal(countWords("Das Ende hat mich wirklich überrascht"), 6)

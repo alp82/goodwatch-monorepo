@@ -145,11 +145,16 @@ export type CodeStep =
 	| { ok: true; shouting: boolean; words: number }
 
 /** Steps 1, 2 and 6 of the check: length, links, shouting. Repeats need the store, the rest need Jev. */
-export function codeSteps(text: string, kind: PostKind): CodeStep {
+export function codeSteps(
+	text: string,
+	kind: PostKind,
+	mode: "save" | "publish" = "save",
+): CodeStep {
 	const trimmed = text.trim()
 	const n = countWords(trimmed)
-	if (!trimmed || (kind !== "reply" && n < MIN_WORDS))
-		return { ok: false, reason: "short", more: kind === "reply" ? 1 : MIN_WORDS - n }
+	const minimum = kind === "review" && mode === "save" ? 1 : MIN_WORDS
+	if (!trimmed || (kind !== "reply" && n < minimum))
+		return { ok: false, reason: "short", more: kind === "reply" ? 1 : minimum - n }
 	if ([...trimmed].length > MAX_CHARS[kind]) return { ok: false, reason: "long" }
 	if (hasLink(trimmed)) return { ok: false, reason: "link" }
 	return { ok: true, shouting: isShouting(trimmed), words: n }
