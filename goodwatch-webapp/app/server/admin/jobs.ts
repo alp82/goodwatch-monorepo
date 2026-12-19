@@ -20,6 +20,8 @@ export interface Job {
 	/** When it last ran, and when it runs next, in ms. */
 	ran: number | null
 	next: number | null
+	/** Its latest run in Windmill; while it is failing, that is the failed one. */
+	run: string | null
 }
 const time = (iso: string | null | undefined) => {
 	const ms = Date.parse(iso ?? "")
@@ -55,6 +57,7 @@ export function jobList(reports: JobReport[]): Job[] {
 				failures: failedEarlier(r) ? 0 : failures,
 				ran: time(r.coverage?.filter((c) => c.root_ids.length).at(-1)?.due_at),
 				next: time(r.next_due),
+				run: r.latest_job_id ?? null,
 			}
 		})
 		.sort((a, b) => order[a.state] - order[b.state] || a.path.localeCompare(b.path))

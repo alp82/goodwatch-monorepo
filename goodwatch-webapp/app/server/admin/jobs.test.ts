@@ -27,10 +27,10 @@ test("a streak whose latest run didn't fail is an earlier failure", () => {
 		{ path: "down", ...streak, latest_job_id: "old" },
 	])
 	assert.deepEqual(
-		jobs.map((j) => [j.path, j.state, j.failures]),
+		jobs.map((j) => [j.path, j.state, j.failures, j.run]),
 		[
-			["down", "failing", 64],
-			["back", "earlier", 0],
+			["down", "failing", 64, "old"],
+			["back", "earlier", 0, "new"],
 		],
 	)
 })

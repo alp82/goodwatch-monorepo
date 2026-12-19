@@ -44,6 +44,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
 	)
 }
 
+const windmill = (page: string) => `https://windmill.goodwatch.app/${page}?workspace=goodwatch`
+
 const STATE: Record<Job["state"], [string, string]> = {
 	failing: ["Failing", "text-red-300"],
 	earlier: ["Failed earlier", "text-gray-300"],
@@ -71,7 +73,20 @@ function Jobs({ list }: { list: Job[] }) {
 					<tbody className="text-gray-300">
 						{shown.map((job) => (
 							<tr key={job.path} className="border-t border-white/10">
-								<td className="py-2 pr-3 break-all text-white">{job.path.replace(/^f\//, "")}</td>
+								<td className="py-2 pr-3 break-all text-white">
+									{job.run ? (
+										<a
+											href={windmill(`run/${job.run}`)}
+											target="_blank"
+											rel="noreferrer"
+											className="hover:text-amber-300"
+										>
+											{job.path.replace(/^f\//, "")}
+										</a>
+									) : (
+										job.path.replace(/^f\//, "")
+									)}
+								</td>
 								<td className={`py-2 pr-3 ${STATE[job.state][1]}`}>
 									{STATE[job.state][0]}
 									{job.failures > 1 && `, ${job.failures} in a row`}
@@ -166,7 +181,19 @@ export default function AdminSystem() {
 	return (
 		<>
 			<Head title="System" />
-			<Panel title={failing ? `Failing jobs (${failing})` : "Jobs"}>
+			<Panel
+				title={failing ? `Failing jobs (${failing})` : "Jobs"}
+				aside={
+					<a
+						href={windmill("schedules")}
+						target="_blank"
+						rel="noreferrer"
+						className="text-sm font-semibold text-amber-300"
+					>
+						Open Windmill
+					</a>
+				}
+			>
 				{jobs ? <Jobs list={jobs.list} /> : <Unread what="Jobs" />}
 			</Panel>
 			<Panel
