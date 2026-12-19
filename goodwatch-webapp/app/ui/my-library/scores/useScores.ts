@@ -37,6 +37,8 @@ export function useScores(titles: readonly ScoredTitle[]) {
 	// Rows are memoized: the callbacks stay the same functions and read the scores from a ref.
 	const live = useRef(scores)
 	live.current = scores
+	/** Each title's last score the server saved, for putting back after a failed save. */
+	const confirmed = useRef<Record<string, number>>({})
 
 	const original = useMemo(() => new Map(titles.map((t) => [t.key, t.score])), [titles])
 	const scoreOf = useCallback((t: ScoredTitle) => scores[t.key] ?? t.score, [scores])
@@ -74,18 +76,33 @@ export function useScores(titles: readonly ScoredTitle[]) {
 				mediaType: title.mediaType,
 				tmdbId: title.tmdbId,
 				score: to as Score,
-			}).then(
-				() => {
-					client.invalidateQueries({ queryKey: libraryQueryKey })
-				},
-				(error: unknown) => {
-					if (live.current[title.key] === to) apply([{ key: title.key, score: from }])
-					if (change) setChanges((c) => c.filter((other) => other !== change))
-					setSave({ kind: "failed", label: title.title })
-					throw error
-				},
-			)
-			saved.catch(() => {})
+			}).then((result) => {
+				if ((result as { status?: string } | undefined)?.status === "failed")
+					throw new Error("Score not saved")
+				confirmed.current[title.key] = to
+				client.invalidateQueries({ queryKey: libraryQueryKey })
+			})
+			saved.catch(() => {
+				// Back to the last score that was saved, unless a newer score came since. A later change that started from
+				// this unsaved score now starts from the saved one, so Undo can't write a score that never saved.
+				const kept = confirmed.current[title.key] ?? title.score
+				if (live.current[title.key] === to) apply([{ key: title.key, score: kept }])
+				setChanges((c) =>
+					c
+						.filter((other) => other !== change)
+						.map((other) =>
+							other.items.some((i) => i.title.key === title.key && i.from === to)
+								? {
+										...other,
+										items: other.items.map((i) =>
+											i.title.key === title.key && i.from === to ? { ...i, from: kept } : i,
+										),
+									}
+								: other,
+						),
+				)
+				setSave({ kind: "failed", label: title.title })
+			})
 			return saved
 		},
 		[apply, rate, client],
@@ -119,6 +136,8 @@ export function useScores(titles: readonly ScoredTitle[]) {
 				}
 				setSave({ kind: "saving", done: Math.min(items.length, i + MAX_ITEMS), of: items.length })
 			}
+			for (const item of items)
+				if (!failed.includes(item)) confirmed.current[item.title.key] = item.to
 			if (failed.length) {
 				apply(failed.map((f) => ({ key: f.title.key, score: f.from })))
 				// Undo takes back only what was saved.

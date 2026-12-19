@@ -262,7 +262,10 @@ function RateView({
 								<ReopenedNote
 									answer={re.answer}
 									clearing={re.clearing}
-									onClear={flow.clear}
+									onClear={() => {
+										clear()
+										flow.clear()
+									}}
 									onClose={flow.closeReopened}
 								/>
 							)}

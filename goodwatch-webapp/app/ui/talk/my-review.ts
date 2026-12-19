@@ -2,6 +2,7 @@
 // words or more goes on Talk; one to four words stay a private note that only its writer sees. Saving goes through
 // Talk's own API, so the checks are the same as in Talk.
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { MIN_WORDS, countWords } from "~/domain/talk"
 import { useCallback } from "react"
 import type { ReviewState } from "~/domain/talk"
 import { captureProductEvent } from "~/telemetry/product-analytics"
@@ -54,7 +55,16 @@ export function useSaveReview(mediaType: "movie" | "show", tmdbId: number) {
 			spoiler: boolean,
 			telemetry: { origin: ReviewOrigin; score: number | null },
 		): Promise<TalkAnswer> => {
-			const answer = await sendTalk({ action: "review", mediaType, tmdbId, text, spoiler })
+			// What the field offered decides: "Save for me" stays private even where the server counts words differently.
+			const note = Boolean(text.trim()) && countWords(text) < MIN_WORDS
+			const answer = await sendTalk({
+				action: "review",
+				mediaType,
+				tmdbId,
+				text,
+				spoiler,
+				...(note ? { private: true } : {}),
+			})
 			if (answer.ok) {
 				// "review saved" is the server's (with its first-review marks); this one says where the words were asked.
 				captureProductEvent("review prompt posted", {

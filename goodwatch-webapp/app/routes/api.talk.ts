@@ -64,6 +64,7 @@ const body = z.discriminatedUnion("action", [
 		tmdbId: z.number().int().positive(),
 		text,
 		spoiler: z.boolean().optional(),
+		private: z.boolean().optional(),
 	}),
 	z.object({
 		action: z.literal("imported"),
@@ -170,6 +171,7 @@ export async function action({ request }: ActionFunctionArgs) {
 						tmdbId: input.tmdbId,
 						text: input.text,
 						spoiler: input.spoiler,
+						private: input.private,
 					})
 				case "imported":
 					return talk.answerImported(me, input.items, input.answer, input.where)

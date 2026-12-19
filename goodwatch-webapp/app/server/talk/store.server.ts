@@ -699,6 +699,8 @@ export function createTalkStore(deps: TalkDeps) {
 				text: string
 				spoiler?: boolean
 				scoredOwner?: string
+				/** The writer chose a private note: it stays private whatever the word count. */
+				private?: boolean
 			},
 		): Promise<WriteResult | { ok: true; removed: true }> {
 			const createOnly = input.scoredOwner !== undefined
@@ -750,7 +752,7 @@ export function createTalkStore(deps: TalkDeps) {
 				)
 				if (!stored) fail(409, changed)
 			}
-			if (countWords(input.text) < MIN_WORDS) {
+			if (input.private || countWords(input.text) < MIN_WORDS) {
 				const spoiler: Spoiler = staff ? "staff" : author ? "author" : "none"
 				// Visibility and words are separate writes. Withdraw an existing review before changing its words.
 				const note: ReviewRow = {

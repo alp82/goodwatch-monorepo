@@ -338,6 +338,11 @@ test("short reviews stay private until expanded and can be made private again", 
 	await talk.saveReview(me, { ...dune, text: "Lovely" })
 	assert.equal((await mine())?.state, "private")
 	assert.deepEqual(w.invalidated, [dune])
+	// A note the writer meant to keep stays private even when the server counts five words.
+	const reads = w.reads.length
+	await talk.saveReview(me, { ...dune, text: "good-but-flawed and slow, still", private: true })
+	assert.equal((await mine())?.state, "private")
+	assert.equal(w.reads.length, reads)
 	await talk.saveReview(me, { ...dune, text: "" })
 	assert.equal(await mine(), null)
 })
