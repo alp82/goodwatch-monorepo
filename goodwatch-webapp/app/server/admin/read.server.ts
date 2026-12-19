@@ -20,7 +20,8 @@ const berlinDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }
 /** The Berlin calendar day of an instant, as a day number since 1970. */
 export const dayOf = (ms: number) => Date.parse(berlinDay.format(ms)) / DAY_MS
 
-const day = (column: string) => `date_trunc('day', 'Europe/Berlin', ${column})::bigint`
+/** A timestamp column as its Berlin day, in ms. */
+export const day = (column: string) => `date_trunc('day', 'Europe/Berlin', ${column})::bigint`
 const since = (column: string) => `${column} > '2024-05-01'`
 
 async function saveRows(): Promise<SaveRow[]> {
@@ -71,7 +72,7 @@ async function saveRows(): Promise<SaveRow[]> {
 }
 
 let authSql: AuthSql | undefined
-function readAuth(): AuthSql {
+export function readAuth(): AuthSql {
 	if (authSql) return authSql
 	const { AUTH_CRATEDB_ORIGINS, AUTH_CRATEDB_USERNAME, AUTH_CRATEDB_PASSWORD } = process.env
 	if (!AUTH_CRATEDB_ORIGINS || !AUTH_CRATEDB_USERNAME || !AUTH_CRATEDB_PASSWORD)

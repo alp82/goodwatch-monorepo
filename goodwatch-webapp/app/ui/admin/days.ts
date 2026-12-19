@@ -1,3 +1,5 @@
+import { IMPORT_SOURCE_NAMES } from "../../domain/imports.ts"
+
 // Day numbers (days since 1970) as the admin pages write them, and ranges cut from a series that ends today.
 const DAY_MS = 86_400_000
 const format = (options: Intl.DateTimeFormatOptions) => {
@@ -6,6 +8,22 @@ const format = (options: Intl.DateTimeFormatOptions) => {
 }
 export const shortDay = format({ month: "short", day: "numeric" })
 export const longDay = format({ weekday: "long", month: "long", day: "numeric", year: "numeric" })
+const clockFormat = new Intl.DateTimeFormat("en-US", {
+	timeZone: "Europe/Berlin",
+	month: "short",
+	day: "numeric",
+	hour: "2-digit",
+	minute: "2-digit",
+	hourCycle: "h23",
+})
+/** A moment in Berlin time: "Dec 19, 14:10". */
+export const clock = (ms: number) => clockFormat.format(ms)
+const IMPORTS: Record<string, string> = {
+	...IMPORT_SOURCE_NAMES,
+	imdb: "IMDb",
+	imdb_list: "IMDb list",
+}
+export const importName = (source: string) => IMPORTS[source] ?? source
 const monthOf = format({ month: "short", year: "numeric" })
 export const ago = (day: number, today: number) => {
 	const days = today - day

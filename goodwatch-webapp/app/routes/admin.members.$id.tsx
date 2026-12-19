@@ -1,7 +1,6 @@
 // Admin, one member: what they saved day by day, when they joined and last came, and their imports.
 import { type LoaderFunctionArgs, json } from "@remix-run/node"
 import { Link, useLoaderData } from "@remix-run/react"
-import { IMPORT_SOURCE_NAMES } from "~/domain/imports"
 import { adminHeaders as headers, requireOwner } from "~/server/admin/owner.server"
 import {
 	type MemberImport,
@@ -11,7 +10,7 @@ import {
 	memberRow,
 } from "~/server/admin/read.server"
 import { heat } from "~/ui/admin/charts"
-import { ago, count, longDay, savedText } from "~/ui/admin/days"
+import { ago, count, importName, longDay, savedText } from "~/ui/admin/days"
 import { LINE, Panel, TWO, Unread, memberName } from "~/ui/admin/parts"
 import { PageTitle } from "~/ui/heading"
 
@@ -41,7 +40,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 	)
 }
 
-const SOURCE: Record<string, string> = { ...IMPORT_SOURCE_NAMES, imdb: "IMDb" }
 const IMPORT_STATUS: Record<string, string> = {
 	preview: "Not confirmed",
 	running: "Running",
@@ -143,7 +141,7 @@ export default function AdminMember() {
 						<ul className="text-sm">
 							{imports?.map((row) => (
 								<li key={row.id} className={`${LINE} flex gap-4 py-2`}>
-									<span className="flex-1 text-white">{SOURCE[row.source] ?? row.source}</span>
+									<span className="flex-1 text-white">{importName(row.source)}</span>
 									<span className="text-gray-300">{IMPORT_STATUS[row.status] ?? row.status}</span>
 									<span className="text-gray-400">{ago(row.at, today)}</span>
 								</li>

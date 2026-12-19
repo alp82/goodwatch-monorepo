@@ -28,6 +28,18 @@ export function Panel({
 	)
 }
 
+/** Names with their value, one a line. */
+export const Facts = ({ rows }: { rows: [string, string][] }) => (
+	<dl className="text-sm">
+		{rows.map(([name, value]) => (
+			<div key={name} className={`${LINE} flex justify-between gap-4 py-2`}>
+				<dt className="text-gray-400">{name}</dt>
+				<dd className="text-right tabular-nums text-white">{value}</dd>
+			</div>
+		))}
+	</dl>
+)
+
 export const useRange = () => rangeOf(useSearchParams()[0])
 
 export function Head({ title, range = true }: { title: string; range?: boolean }) {
