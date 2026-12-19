@@ -128,6 +128,8 @@ function Panel({
 				...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'),
 			]
 			if (dialogs.at(-1) !== panel.current) return
+			// A confirmation above it (ui/talk/Confirm.tsx) makes it inert while it asks, wherever it sits in the document.
+			if (panel.current?.closest("[inert]")) return
 			if (event.key === "Escape") {
 				event.preventDefault()
 				return closeRef.current()

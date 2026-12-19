@@ -74,7 +74,7 @@ function Harness({ initial }: { initial: Score | null }) {
 					"div",
 					null,
 					createElement("button", { type: "button", "data-live": "" }, "Edit"),
-					// A folded editor (ReviewPreview's after Cancel): its buttons are in the DOM but inert.
+					// A folded part (as Talk's ReviewPreview folds): its buttons are in the DOM but inert.
 					createElement(
 						"div",
 						{ inert: "" },

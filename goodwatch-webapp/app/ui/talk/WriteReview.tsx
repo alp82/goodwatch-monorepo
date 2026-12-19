@@ -1,5 +1,5 @@
 // Talk's invitation to review a title, at the top of its stream. A member without a review gets "Write a review",
-// which opens the score picker at its question (ReviewScoreDialog), or at the keys first without a score. A member's
+// which opens the score picker with its review field open under the keys (ReviewScoreDialog). A member's
 // review already written shows small (ReviewPreview) and opens in place. A guest gets "Be the first to review" with
 // the site's Create account call to action.
 import { FingerPrintIcon, PencilSquareIcon } from "@heroicons/react/20/solid"

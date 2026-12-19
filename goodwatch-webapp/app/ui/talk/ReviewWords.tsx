@@ -1,11 +1,12 @@
-// A member's words on a title, wherever a score is given: the question after a score (WhyStep), Talk's review field
-// with the question over it (WhyField), and a review already written, small (ReviewPreview), which opens into the
-// field in place. Five words or more go on Talk; one to four stay a note only the writer sees (my-review.ts).
+// A member's words on a title, wherever a score is given: Talk's review field with a question over it (WhyField), open
+// under the score picker's keys and filled with the review already written; the question with the score shown as a
+// page gave it (WhyStep); and, in Talk, a review already written, small (ReviewPreview), which opens into the field in
+// place. Five words or more go on Talk; one to four stay a note only the writer sees (my-review.ts). A review already
+// written can be deleted from the field, after a confirmation.
 import { PencilSquareIcon } from "@heroicons/react/20/solid"
 import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 import { MIN_WORDS, countWords } from "~/domain/talk"
 import type { Score } from "~/server/scores.server"
-import { type ScoreSave, saveLine } from "~/ui/scoring/review-ask"
 import { focusInView } from "~/ui/community/FollowGate"
 import { scoreLabels, selectedScoreStyle } from "~/utils/ratings"
 import {
@@ -17,6 +18,7 @@ import {
 	answerOutcome,
 	useGate,
 } from "./Composer"
+import { Confirm } from "./Confirm"
 import {
 	type MyReview,
 	type ReviewDestination,
@@ -30,6 +32,10 @@ import { when } from "./talk-api"
 /** The question in the score's own word: "What made it great?", "What made it a masterpiece?". */
 export const whyQuestion = (score: Score) =>
 	score === 10 ? "What made it a masterpiece?" : `What made it ${scoreLabels[score].toLowerCase()}?`
+
+/** Over the field: the question once there is a score, else just what the field is. */
+export const reviewHeading = (score: Score | null) =>
+	score == null ? "Your review" : whyQuestion(score)
 
 const placeholderFor = (score: Score | null) =>
 	score == null
@@ -94,7 +100,7 @@ export function WhyField({
 	quietLabel,
 	onQuiet,
 	onDone,
-	focusOnOpen = false,
+	focus = 0,
 	draft: kept,
 	onDraft,
 }: {
@@ -109,7 +115,8 @@ export function WhyField({
 	onQuiet?: () => void
 	/** The words are saved, or there was nothing to save. */
 	onDone: () => void
-	focusOnOpen?: boolean
+	/** The field takes the focus when this changes to more than 0: on open, or once a score asks its question. */
+	focus?: number
 	/** The words kept by the host, so they outlast this field (with `onDraft`); else the field keeps its own. */
 	draft?: ReviewDraft
 	onDraft?: (draft: ReviewDraft) => void
@@ -126,15 +133,16 @@ export function WhyField({
 	const { text, spoiler } = draft
 	const [busy, setBusy] = useState(false)
 	const [outcome, setOutcome] = useState<ReturnType<typeof answerOutcome>>(null)
+	const [deleting, setDeleting] = useState(false)
 	const gate = useGate()
 	const id = useId()
 	const field = useRef<HTMLTextAreaElement>(null)
 	// The question was just asked: the field is the answer. After the frame, once the dialog has taken the focus.
 	useEffect(() => {
-		if (!focusOnOpen) return
+		if (!focus) return
 		const frame = requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
 		return () => cancelAnimationFrame(frame)
-	}, [focusOnOpen])
+	}, [focus])
 	// The gate's notice closed: back to the words, in view.
 	const gateShown = useRef(gate.shown)
 	useEffect(() => {
@@ -156,6 +164,20 @@ export function WhyField({
 					: "Post"
 	// Nothing to post yet; a review already written isn't taken down from here.
 	const disabled = busy || (mode === "post" && to === "none")
+
+	// Deleting is saving no words: the server takes the review down (Talk's store, saveReview).
+	const remove = async () => {
+		setOutcome(null)
+		try {
+			const answer = await save("", false, { origin, score })
+			if (!answer.ok) return setOutcome(answerOutcome(answer, "review"))
+			setDraft({ text: "", spoiler: false })
+			setOutcome({ tone: "done", text: "Review deleted." })
+			field.current?.focus({ preventScroll: true })
+		} catch {
+			setOutcome({ tone: "error", text: "The review wasn't deleted. Try again." })
+		}
+	}
 
 	const submit = async () => {
 		if (disabled) return
@@ -206,12 +228,22 @@ export function WhyField({
 				aria-label={question ? undefined : "Why"}
 				className={TALK_FIELD}
 			/>
-			<p
-				aria-live="polite"
-				className={`mt-1.5 text-xs ${to === "private" ? "text-amber-200/90" : "text-gray-500"}`}
-			>
-				{statusLine(to, n, review)}
-			</p>
+			<div className="mt-1.5 flex items-start justify-between gap-3 text-xs">
+				<p aria-live="polite" className={to === "private" ? "text-amber-200/90" : "text-gray-500"}>
+					{statusLine(to, n, review)}
+				</p>
+				{review && (
+					<button
+						type="button"
+						data-delete-review
+						disabled={busy}
+						onClick={() => setDeleting(true)}
+						className="-my-1 shrink-0 cursor-pointer rounded px-1.5 py-1 font-semibold text-red-300 hover:bg-white/10 hover:text-red-200 disabled:cursor-wait disabled:opacity-50"
+					>
+						Delete review
+					</button>
+				)}
+			</div>
 			<div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 				<SpoilerToggle on={spoiler} onChange={(on) => setDraft({ text, spoiler: on })} />
 				<div className="ml-auto flex items-center gap-1">
@@ -228,87 +260,62 @@ export function WhyField({
 			<OutcomeLine outcome={outcome} />
 			{/* In place: this field is always inside a dialog or a sheet, which a dialog of its own would open under. */}
 			{gate.notice}
+			{deleting && (
+				<Confirm
+					title="Delete your review?"
+					body={`${review?.state === "private" ? "Your note goes." : "It leaves Talk and your profile."}${score == null ? "" : " Your score stays."}`}
+					action="Delete"
+					layer="z-[1300]"
+					close={() => setDeleting(false)}
+					run={remove}
+				/>
+			)}
 		</form>
 	)
 }
 
 /**
- * The score picker's next question after a score: the score, saved, with Change score; then "What made it great?"
- * and the field. Skip is one press: the score stays saved whatever happens here. Without `onChangeScore` the score
- * only shows (a page that scores many titles has keys of its own). `children` takes the field's place: a review
- * already written, open.
+ * The question with the score as a page gave it (One at a time, Quick list, Your scores have keys of their own): the
+ * score, then "What made it great?" and the field, with the review already written in it. Skip is one press: the
+ * score stays saved whatever happens here.
  */
 export function WhyStep({
 	title,
 	score,
-	save,
 	review,
 	origin,
-	onChangeScore,
-	onRetry,
 	onDone,
 	onSkip,
 	draft,
 	onDraft,
 	lookup,
-	children,
 }: {
 	title: ReviewTitle
 	score: Score
-	/** The score's save, where the picker sent it; null where the page did. */
-	save: ScoreSave | null
 	review: MyReview | null
 	origin: ReviewOrigin
-	onChangeScore?: () => void
-	/** Sends the score again after its save failed. */
-	onRetry?: () => void
 	onDone: () => void
 	onSkip: () => void
 	draft: ReviewDraft
 	onDraft: (draft: ReviewDraft) => void
 	/** The member's review is still read (the field waits), or the read failed (the field would be blank over it). */
 	lookup?: { state: "pending" } | { state: "failed"; retrying: boolean; retry: () => void }
-	children?: ReactNode
 }) {
-	const failed = save?.status === "failed"
 	return (
 		<div className="score-ack-enter">
 			<div className="mb-4 flex items-center gap-3">
 				<ScoreSquare score={score} />
 				<div className="min-w-0 flex-1 leading-tight">
-					<p
-						aria-live="polite"
-						className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${failed ? "text-red-300" : "text-gray-400"}`}
-					>
-						{saveLine(save)}
+					<p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-400">
+						Your score
 					</p>
 					<p className="truncate text-sm font-bold text-white">{scoreLabels[score]}</p>
 				</div>
-				{failed && onRetry && (
-					<button
-						type="button"
-						onClick={onRetry}
-						className="h-8 shrink-0 cursor-pointer rounded px-2 text-sm font-semibold text-amber-300 hover:bg-white/10"
-					>
-						Try again
-					</button>
-				)}
-				{onChangeScore && (
-					<button
-						type="button"
-						onClick={onChangeScore}
-						className="h-8 shrink-0 cursor-pointer rounded px-2 text-sm font-semibold text-gray-300 hover:bg-white/10 hover:text-white"
-					>
-						Change score
-					</button>
-				)}
 			</div>
 			{lookup?.state === "pending" ? (
 				<div aria-busy className="h-40" />
 			) : lookup?.state === "failed" ? (
 				<ReviewLookupFailed retrying={lookup.retrying} onRetry={lookup.retry} onSkip={onSkip} />
-			) : children ? (
-				children
 			) : (
 				<WhyField
 					title={title}
@@ -320,7 +327,7 @@ export function WhyStep({
 					quietLabel="Skip"
 					onQuiet={onSkip}
 					onDone={onDone}
-					focusOnOpen
+					focus={1}
 					draft={draft}
 					onDraft={onDraft}
 				/>
@@ -372,8 +379,8 @@ const fold = (shown: boolean) =>
 	`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${shown ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`
 
 /**
- * A review already written, small: when, who sees it, and two lines of it. Pressing it opens Talk's field in its place
- * with the words in it; Cancel folds it back. Changing the score never opens it.
+ * Talk's own: a review already written, small: when, who sees it, and two lines of it. Pressing it opens the field in
+ * its place with the words in it; Cancel folds it back. (The score picker shows the field open instead.)
  */
 export function ReviewPreview({
 	title,
@@ -384,7 +391,6 @@ export function ReviewPreview({
 	onOpen,
 	onFold,
 	onSaved,
-	mode = "post",
 	lead,
 }: {
 	title: ReviewTitle
@@ -394,9 +400,8 @@ export function ReviewPreview({
 	open: boolean
 	onOpen: () => void
 	onFold: () => void
-	/** After Update (or Done). */
+	/** After Update. */
 	onSaved: () => void
-	mode?: "post" | "done"
 	/** Before the label: the score, where nothing beside it shows it. */
 	lead?: ReactNode
 }) {
@@ -451,12 +456,12 @@ export function ReviewPreview({
 							score={score}
 							review={review}
 							origin={origin}
-							mode={mode}
+							mode="post"
 							question="Your review"
 							quietLabel="Cancel"
 							onQuiet={onFold}
 							onDone={onSaved}
-							focusOnOpen
+							focus={1}
 						/>
 					)}
 				</div>

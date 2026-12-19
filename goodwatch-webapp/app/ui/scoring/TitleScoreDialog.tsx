@@ -23,9 +23,9 @@ export default function TitleScoreDialog({
 	onRated?: (before: Score | null) => void
 	/** Where the question is asked, for its telemetry; null asks nothing. */
 	origin?: ReviewOrigin | null
-	/** Score and Why on one sheet, with one Done (Watch next's Finished it). */
+	/** Score and the review field on one sheet, with one Done (Watch next's Finished it). */
 	together?: boolean
-	/** Opened to write: the question, or the review already written, open. */
+	/** Opened to write: with a score, the review field takes the focus at once. */
 	startWithWhy?: boolean
 	/**
 	 * A score the page gave and saved itself (One at a time, Quick list, Your scores): only asks why, showing it. The

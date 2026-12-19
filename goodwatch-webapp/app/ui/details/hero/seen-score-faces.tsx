@@ -3,11 +3,7 @@
 // something (NotSeenConfirm.tsx) draw the same faces, so the preview shows the control itself.
 import type { ReactNode } from "react"
 import type { Score } from "~/server/scores.server"
-import {
-	getVibeColorValue,
-	scoreLabels,
-	selectedScoreStyle,
-} from "~/utils/ratings"
+import { getVibeColorValue, scoreLabels, selectedScoreStyle } from "~/utils/ratings"
 
 /** Keyboard focus inside a half, drawn inset so the frame's rounded corners don't cut it. */
 export const HALF_FOCUS =
@@ -17,11 +13,9 @@ export const HALF_FOCUS =
  * The corners and the width of what makes up the left half, from the frame's half down to the face: the left end of
  * the row, or, stacked (the `stacked` variant in tailwind.css), the whole top row.
  */
-export const LEFT_HALF =
-	"rounded-l-xl stacked:flex-1 stacked:rounded-bl-none stacked:rounded-tr-xl"
+export const LEFT_HALF = "rounded-l-xl stacked:flex-1 stacked:rounded-bl-none stacked:rounded-tr-xl"
 /** The right half's corners: the right end of the row, or, stacked, the bottom row. */
-export const RIGHT_HALF =
-	"rounded-r-xl stacked:rounded-tr-none stacked:rounded-bl-xl"
+export const RIGHT_HALF = "rounded-r-xl stacked:rounded-tr-none stacked:rounded-bl-xl"
 
 /**
  * One rounded control, 48px high, in two halves with a line between. A score colours the whole frame. A tracked
@@ -59,10 +53,7 @@ export function SplitFrame({
 		>
 			{/* Not clipped: the status half's menu opens from it. Each face rounds its own corners instead. */}
 			<div className={`flex shrink-0 ${LEFT_HALF}`}>{left}</div>
-			<span
-				className="w-px shrink-0 bg-white/15 stacked:h-px stacked:w-auto"
-				aria-hidden="true"
-			/>
+			<span className="w-px shrink-0 bg-white/15 stacked:h-px stacked:w-auto" aria-hidden="true" />
 			<div
 				className={`flex min-w-0 flex-1 overflow-hidden stacked:h-14 stacked:flex-none ${RIGHT_HALF}`}
 			>
@@ -76,12 +67,7 @@ export function SplitFrame({
 // chunk that every page loads.
 export function EyeIcon({ className = "" }: { className?: string }) {
 	return (
-		<svg
-			viewBox="0 0 20 20"
-			fill="currentColor"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
 			<path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
 			<path
 				fillRule="evenodd"
@@ -94,12 +80,7 @@ export function EyeIcon({ className = "" }: { className?: string }) {
 
 export function EyeSlashIcon({ className = "" }: { className?: string }) {
 	return (
-		<svg
-			viewBox="0 0 20 20"
-			fill="currentColor"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
 			<path
 				fillRule="evenodd"
 				clipRule="evenodd"
@@ -112,12 +93,7 @@ export function EyeSlashIcon({ className = "" }: { className?: string }) {
 
 function StarIcon({ className = "" }: { className?: string }) {
 	return (
-		<svg
-			viewBox="0 0 20 20"
-			fill="currentColor"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
 			<path
 				fillRule="evenodd"
 				clipRule="evenodd"
@@ -143,10 +119,7 @@ function ChevronIcon() {
 }
 
 /** The Seen half's face: green with "Seen", or an outlined eye that asks. */
-export function SeenFace({
-	seen,
-	count = null,
-}: { seen: boolean; count?: string | null }) {
+export function SeenFace({ seen, count = null }: { seen: boolean; count?: string | null }) {
 	return (
 		<span
 			className={`flex h-full w-[4.5rem] flex-col rounded-l-xl items-center justify-center gap-0.5 text-[11px] font-semibold lg:group-data-[big]/split:w-20 lg:group-data-[big]/split:text-xs ${seen ? "bg-green-500 text-black" : "text-gray-200"}`}
@@ -156,21 +129,13 @@ export function SeenFace({
 			/>
 			<span>
 				{seen ? "Seen" : "Seen?"}
-				{count && (
-					<span className="ml-0.5 tabular-nums opacity-70">{count}</span>
-				)}
+				{count && <span className="ml-0.5 tabular-nums opacity-70">{count}</span>}
 			</span>
 		</span>
 	)
 }
 
-export type StatusTone =
-	| "none"
-	| "watching"
-	| "on_hold"
-	| "dropped"
-	| "seen"
-	| "new_episodes"
+export type StatusTone = "none" | "watching" | "on_hold" | "dropped" | "seen" | "new_episodes"
 
 const STATUS_TONE: Record<StatusTone, string> = {
 	none: "text-gray-200",
@@ -296,6 +261,32 @@ export function ScoreFace({
 	)
 }
 
+function PencilIcon({ className = "" }: { className?: string }) {
+	return (
+		<svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
+			<path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" />
+			<path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" />
+		</svg>
+	)
+}
+
+/**
+ * Beside a score, the way to its review: "Review it" while there is none, "Edit review" once there is. One width for
+ * both, so nothing moves when the review comes or goes.
+ */
+export function ReviewFace({ reviewed }: { reviewed: boolean }) {
+	return (
+		<span className="flex h-full w-[4.5rem] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold lg:group-data-[big]/split:w-20 lg:group-data-[big]/split:text-xs">
+			<PencilIcon
+				className={`h-4 w-4 lg:group-data-[big]/split:h-5 lg:group-data-[big]/split:w-5 ${reviewed ? "text-gray-400" : "text-amber-300"}`}
+			/>
+			<span className={reviewed ? "text-gray-300" : "text-white"}>
+				{reviewed ? "Edit review" : "Review it"}
+			</span>
+		</span>
+	)
+}
+
 /**
  * A movie's Seen as a switch, for the score dialog: a pill with a knob that carries the word and slides to the other
  * end. Only transform and opacity move. The track is 128px with 4px padding and the knob 84px, so it travels 36px.
@@ -304,7 +295,11 @@ export function SeenSwitch({
 	on,
 	onPress,
 	disabled = false,
-}: { on: boolean; onPress: () => void; disabled?: boolean }) {
+}: {
+	on: boolean
+	onPress: () => void
+	disabled?: boolean
+}) {
 	const face =
 		"absolute inset-0 flex items-center justify-center gap-1 rounded-full transition-opacity duration-200"
 	return (
@@ -325,15 +320,11 @@ export function SeenSwitch({
 			<span
 				className={`relative h-7 w-[5.25rem] rounded-full shadow-[0_2px_8px_rgba(0,0,0,.45)] transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] ${on ? "translate-x-9" : "translate-x-0"}`}
 			>
-				<span
-					className={`${face} bg-stone-600 text-gray-100 ${on ? "opacity-0" : "opacity-100"}`}
-				>
+				<span className={`${face} bg-stone-600 text-gray-100 ${on ? "opacity-0" : "opacity-100"}`}>
 					<EyeSlashIcon className="h-3.5 w-3.5" />
 					Not seen
 				</span>
-				<span
-					className={`${face} bg-green-500 text-black ${on ? "opacity-100" : "opacity-0"}`}
-				>
+				<span className={`${face} bg-green-500 text-black ${on ? "opacity-100" : "opacity-0"}`}>
 					<EyeIcon className="h-3.5 w-3.5" />
 					Seen
 				</span>

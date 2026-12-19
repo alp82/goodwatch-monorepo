@@ -1,18 +1,11 @@
 // A card's menu (spec, section 7): Edit and Delete on your own posts; Report and Hide for me on others' (sign-in only,
 // not the gate), then any items other parts add. Edits run the check again and show "edited".
-import {
-	Dialog,
-	DialogPanel,
-	DialogTitle,
-	Menu,
-	MenuButton,
-	MenuItem,
-	MenuItems,
-} from "@headlessui/react"
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react"
 import { EllipsisHorizontalIcon } from "@heroicons/react/24/outline"
-import { type ReactNode, useId, useState } from "react"
+import { useId, useState } from "react"
 import { MIN_WORDS, countWords } from "~/domain/talk"
 import { OutcomeLine, SpoilerToggle, answerOutcome, useGate } from "./Composer"
+import { Confirm } from "./Confirm"
 import { ReportDialog } from "./Report"
 import type { TalkContext } from "./TalkStream"
 import { type Card, sendTalk } from "./talk-api"
@@ -177,53 +170,5 @@ export function PostEditor({
 			<OutcomeLine outcome={outcome} />
 			{gate.dialog}
 		</form>
-	)
-}
-
-export function Confirm({
-	title,
-	body,
-	action,
-	close,
-	run,
-}: {
-	title: string
-	body?: ReactNode
-	action: string
-	close: () => void
-	run: () => Promise<void>
-}) {
-	const [busy, setBusy] = useState(false)
-	return (
-		<Dialog open onClose={close} className="relative z-[100]">
-			<div className="fixed inset-0 grid place-items-center bg-black/60 p-4">
-				<DialogPanel className="w-full max-w-sm rounded-2xl bg-gray-900 p-5 shadow-xl ring-1 ring-white/15">
-					<DialogTitle className="text-lg font-bold text-white">{title}</DialogTitle>
-					{body && <p className="mt-2 text-sm text-gray-400">{body}</p>}
-					<div className="mt-4 flex justify-end gap-2">
-						<button
-							type="button"
-							onClick={close}
-							className="h-10 cursor-pointer rounded-full px-4 text-sm font-semibold text-gray-300 hover:bg-white/10"
-						>
-							Cancel
-						</button>
-						<button
-							type="button"
-							disabled={busy}
-							onClick={async () => {
-								setBusy(true)
-								await run()
-								setBusy(false)
-								close()
-							}}
-							className="h-10 cursor-pointer rounded-full bg-red-500/90 px-5 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-50"
-						>
-							{action}
-						</button>
-					</div>
-				</DialogPanel>
-			</div>
-		</Dialog>
 	)
 }

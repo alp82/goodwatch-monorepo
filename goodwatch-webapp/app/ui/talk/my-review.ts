@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { MIN_WORDS, countWords } from "~/domain/talk"
 import { useCallback } from "react"
 import type { ReviewState } from "~/domain/talk"
+import { queryKeyUserData } from "~/routes/api.user-data"
+import { type UserData, createMediaKey } from "~/types/user-data"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { useUser } from "~/utils/auth"
 import { type TalkAnswer, sendTalk, talkKey } from "./talk-api"
@@ -46,7 +48,7 @@ export function useMyReview(mediaType: "movie" | "show", tmdbId: number, enabled
 	})
 }
 
-/** Saves the words as the title's review and reads the review and the title's Talk again. */
+/** Saves the words as the title's review (no words take it down) and reads the review and the title's Talk again. */
 export function useSaveReview(mediaType: "movie" | "show", tmdbId: number) {
 	const client = useQueryClient()
 	return useCallback(
@@ -67,13 +69,28 @@ export function useSaveReview(mediaType: "movie" | "show", tmdbId: number) {
 			})
 			if (answer.ok) {
 				// "review saved" is the server's (with its first-review marks); this one says where the words were asked.
-				captureProductEvent("review prompt posted", {
-					tmdb_id: tmdbId,
-					media_type: mediaType,
-					origin: telemetry.origin,
-					score: telemetry.score,
-					to_state: typeof answer.data.state === "string" ? answer.data.state : null,
-				})
+				if (text.trim())
+					captureProductEvent("review prompt posted", {
+						tmdb_id: tmdbId,
+						media_type: mediaType,
+						origin: telemetry.origin,
+						score: telemetry.score,
+						to_state: typeof answer.data.state === "string" ? answer.data.state : null,
+					})
+				// The member data carries the review's words beside the score (the hero's Review it reads them): set
+				// them in place rather than read all of it again.
+				const key = createMediaKey(mediaType, tmdbId)
+				client.setQueriesData<UserData>({ queryKey: queryKeyUserData }, (data) =>
+					data?.scores[key]
+						? {
+								...data,
+								scores: {
+									...data.scores,
+									[key]: { ...data.scores[key], review: text.trim() || null },
+								},
+							}
+						: data,
+				)
 				await Promise.all([
 					client.invalidateQueries({ queryKey: myReviewKey(mediaType, tmdbId) }),
 					client.invalidateQueries({ queryKey: talkKey({ mediaType, tmdbId }) }),

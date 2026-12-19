@@ -1,5 +1,5 @@
 // After "I watched it": the score control in a dialog, its Seen switch on (off takes the watch back), with Rate later,
-// and the toast that names what rose into the hero, with Undo. A member gets an optional "Why?" under the score on the
+// and the toast that names what rose into the hero, with Undo. A member gets the review field under the score on the
 // same sheet, with one Done (ui/scoring/ReviewScoreDialog.tsx); a guest's dialog closes with the score.
 import { Suspense, lazy, useMemo, useState } from "react"
 import type { WatchNext } from "~/server/watch-next.server"

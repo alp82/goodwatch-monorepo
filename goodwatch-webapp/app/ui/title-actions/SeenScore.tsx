@@ -5,8 +5,8 @@
 // - Seen on a movie that isn't Seen records a watch for now (the watch log's toast offers another date), then asks
 //   for the score; the picker then offers to change the watch's date. On a Seen movie it opens the watch log, as
 //   before: pressing Seen never removes a watch.
-// - The score half opens the score picker (ScoreDialog), which asks a member why after a score
-//   (ReviewScoreDialog). For a movie, the picker's title carries a Seen switch: on
+// - The score half opens the score picker (ScoreDialog), with a member's review field open under its keys
+//   (ReviewScoreDialog). Beside a member's score, "Review it" (or "Edit review") opens it with the field focused. For a movie, the picker's title carries a Seen switch: on
 //   records a watch, off asks first (NotSeenConfirm), because the score and the logged watches go with it. Clear
 //   score asks the same when the score's watch is the movie's only one, since the movie stops being Seen with it.
 // - A score marks a movie Seen (rating records a watch). A show's score never changes its status: after a first
@@ -26,6 +26,7 @@ import {
 	HALF_FOCUS,
 	LEFT_HALF,
 	RIGHT_HALF,
+	ReviewFace,
 	ScoreFace,
 	SeenFace,
 	SeenSwitch,
@@ -113,13 +114,17 @@ export default function SeenScore({
 	const movie = mediaType === "movie"
 	const { user } = useUser()
 	const hydrated = useHydrated()
-	const score = useUserScore(mediaType, tmdbId)?.score ?? null
+	const scored = useUserScore(mediaType, tmdbId)
+	const score = scored?.score ?? null
+	const reviewed = Boolean(scored?.review?.trim())
 	const entry = useWatchState(mediaType, tmdbId)
 	const tracked = useEpisodeTracking(media)
 	const { rate, isPending } = useScoreAction(media)
 	const a = useTitleActions(media)
 
 	const [open, setOpen] = useState(false)
+	/** The picker was opened from Review it: the field takes the focus. */
+	const [writing, setWriting] = useState(false)
 	/** The picker was opened by marking the title Seen: it offers to skip. */
 	const [afterSeen, setAfterSeen] = useState(false)
 	/** A first score on a show that isn't started: the picker asks how far next. */
@@ -137,6 +142,7 @@ export default function SeenScore({
 	const [awaitSeen, setAwaitSeen] = useState(false)
 	const close = () => {
 		setOpen(false)
+		setWriting(false)
 		setAfterSeen(false)
 		setHowFar(false)
 		if (seenLater.current) {
@@ -214,8 +220,9 @@ export default function SeenScore({
 		else setConfirming("switch")
 	}
 	// Clearing the score takes its watch: a movie with no other watch stops being Seen, so that asks first.
+	const clearAsks = movie && Boolean(user) && score !== null && seenToggle.watches <= 1
 	const clearScore = () => {
-		if (movie && user && score !== null && seenToggle.watches <= 1) setConfirming("clear")
+		if (clearAsks) setConfirming("clear")
 		else rate(null)
 	}
 
@@ -285,26 +292,47 @@ export default function SeenScore({
 				score={score}
 				left={left}
 				right={
-					<button
-						ref={scoreButton}
-						type="button"
-						data-own-score={score ?? "none"}
-						data-replay-tap={`score:${score ?? "none"}`}
-						aria-haspopup="dialog"
-						aria-expanded={open}
-						aria-label={
-							score
-								? `${score}. Your score. ${scoreLabels[score]}. Change it`
-								: `Rate this ${mediaType}. Your score. ${ask}`
-						}
-						onClick={() => setOpen(true)}
-						onPointerEnter={preloadScoreDialog}
-						onTouchStart={preloadScoreDialog}
-						onFocus={preloadScoreDialog}
-						className={`flex min-w-0 flex-1 cursor-pointer hover:bg-white/[0.06] ${RIGHT_HALF} ${HALF_FOCUS}`}
-					>
-						<ScoreFace score={score} ask={ask} due={Boolean(due) && !score} />
-					</button>
+					<>
+						<button
+							ref={scoreButton}
+							type="button"
+							data-own-score={score ?? "none"}
+							data-replay-tap={`score:${score ?? "none"}`}
+							aria-haspopup="dialog"
+							aria-expanded={open}
+							aria-label={
+								score
+									? `${score}. Your score. ${scoreLabels[score]}. Change it`
+									: `Rate this ${mediaType}. Your score. ${ask}`
+							}
+							onClick={() => setOpen(true)}
+							onPointerEnter={preloadScoreDialog}
+							onTouchStart={preloadScoreDialog}
+							onFocus={preloadScoreDialog}
+							className={`flex min-w-0 flex-1 cursor-pointer hover:bg-white/[0.06] ${user && score ? "stacked:rounded-bl-xl" : RIGHT_HALF} ${HALF_FOCUS}`}
+						>
+							<ScoreFace score={score} ask={ask} due={Boolean(due) && !score} />
+						</button>
+						{user && score && (
+							<button
+								type="button"
+								data-review-it={reviewed ? "edit" : "new"}
+								aria-haspopup="dialog"
+								aria-label={reviewed ? "Edit your review" : "Review it"}
+								onClick={() => {
+									preloadScoreDialog()
+									setWriting(true)
+									setOpen(true)
+								}}
+								onPointerEnter={preloadScoreDialog}
+								onTouchStart={preloadScoreDialog}
+								onFocus={preloadScoreDialog}
+								className={`flex shrink-0 cursor-pointer rounded-r-xl border-l border-white/10 hover:bg-white/[0.06] stacked:rounded-tr-none ${HALF_FOCUS}`}
+							>
+								<ReviewFace reviewed={reviewed} />
+							</button>
+						)}
+					</>
 				}
 			/>
 			{tracked && hydrated && !onPage && (
@@ -322,7 +350,8 @@ export default function SeenScore({
 						opener={scoreButton}
 						layer={layer}
 						// A member is asked why after a score (ui/scoring/ReviewScoreDialog.tsx).
-						ask={user ? { mediaType, tmdbId, origin: "score" } : null}
+						ask={user ? { mediaType, tmdbId, origin: "score", startWithWhy: writing } : null}
+						clearConfirmed={clearAsks}
 						aside={
 							movie && user && !howFar ? (
 								<SeenSwitch on={a.seen} disabled={a.seenPending} onPress={pressSwitch} />
