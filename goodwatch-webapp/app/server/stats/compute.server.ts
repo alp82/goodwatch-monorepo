@@ -2,6 +2,7 @@
 // runs it in the background; scripts/stats-snapshot.ts runs it by hand and prints each statement's time.
 import type { StatsSnapshot } from "~/domain/stats/snapshot"
 import { buildStatsSnapshot, missingParts } from "./build"
+import { readMemberFun } from "./fun.server"
 import { memberAggregates, memberCounts, memberStats } from "./members"
 import {
 	type Reader,
@@ -24,20 +25,19 @@ export async function computeStatsSnapshot(
 ): Promise<{ snapshot: StatsSnapshot; timings: Timing[] }> {
 	// Four statements at a time at most, catalog and member reads alike.
 	const gate = limiter(4, signal)
-	const [catalog, members] = await Promise.all([
-		readCatalog(db, gate, now),
-		readMembers(db, gate),
-	])
+	const [catalog, members] = await Promise.all([readCatalog(db, gate, now), readMembers(db, gate)])
 	const counts = memberCounts(members.visibility)
 	const aggregates = memberAggregates(members, counts)
-	const titles = await readMemberTitles(db, gate, aggregates)
+	const [titles, fun] = await Promise.all([
+		readMemberTitles(db, gate, aggregates),
+		readMemberFun(db, gate, aggregates, counts),
+	])
 	const snapshot = buildStatsSnapshot(
 		catalog,
-		memberStats(members, counts, aggregates, titles, now),
+		{ ...memberStats(members, counts, aggregates, titles, now), fun },
 		now,
 	)
 	const missing = missingParts(snapshot)
-	if (missing.length)
-		throw new Error(`Stats snapshot is incomplete: ${missing.join(", ")}`)
+	if (missing.length) throw new Error(`Stats snapshot is incomplete: ${missing.join(", ")}`)
 	return { snapshot, timings: db.timings }
 }

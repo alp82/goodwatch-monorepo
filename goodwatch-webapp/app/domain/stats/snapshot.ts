@@ -253,7 +253,44 @@ export interface MemberStats {
 	}
 	imports: { source: string; titles: number }[]
 	countries: { code: string; members: number }[]
+	/** Patterns across members for the Community Overview; null when this snapshot couldn't count them. */
+	fun: MemberFun | null
 }
+
+/**
+ * A catalog trope members score above (or below) their own usual: per member, the average gap between their scores on
+ * titles with the trope and all their scores. Counts members with three or more such titles.
+ */
+export interface FunTrope {
+	/** The TV Tropes page name, as `~/domain/tropes/catalog` keys it. */
+	id: string
+	/** Share of the counted members who score it above their usual. */
+	above: number
+	members: number
+	/** Titles that play the trope straight, scored by ten or more members, most scored first. */
+	titles: StatsTitle[]
+}
+
+/** How members' scores follow one fingerprint attribute, from members who share their Taste with everyone. */
+export interface FunTaste {
+	key: string
+	role: "shared" | "split" | "punished"
+	/** Shares of the drawn members whose scores rise (r > 0.1) and fall (r < -0.1) with it. */
+	rewards: number
+	punishes: number
+	/** Members per bin of their correlation, FUN_BINS bins from -FUN_REACH to FUN_REACH (further ones in the end bins). */
+	bins: number[]
+}
+
+export interface MemberFun {
+	/** Members who scored anything, private ones included. */
+	members: number
+	tropes: { up: FunTrope; down: FunTrope } | null
+	taste: { members: number; strips: FunTaste[] } | null
+}
+
+export const FUN_BINS = 29
+export const FUN_REACH = 0.7
 
 export interface StatsSnapshot {
 	/** Bumped when the shape changes, so a stored snapshot of an older shape is computed again. */
@@ -273,4 +310,4 @@ export interface StatsSnapshot {
 	members: MemberStats
 }
 
-export const STATS_SNAPSHOT_VERSION = 1
+export const STATS_SNAPSHOT_VERSION = 2

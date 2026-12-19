@@ -221,7 +221,7 @@ export function memberStats(
 	agg: MemberAggregates,
 	titles: MemberTitleRow[],
 	now: number,
-): MemberStats {
+): Omit<MemberStats, "fun"> {
 	const byKey = new Map(titles.map((t) => [titleKey(t.type, t.tmdbId), t]))
 	const named = <T extends { type: MediaType; tmdbId: number }>(rows: T[]) =>
 		rows.flatMap((row) => {
