@@ -14,6 +14,8 @@
 // - Awards pages: the hub and a category have a row of winners' posters under the headline, a ceremony its year as a
 //   giant number beside the top winner's poster (AwardsCard.tsx); a body and a one-winner category use the movie card.
 // - Hot on socials: amber headline beside the ranking's top five on ink, each with its daily reads (HotCard.tsx).
+// - Community pages: /community's week as score columns under a "COMMUNITY / THIS WEEK" header; Activity's newest
+//   ratings and Find's pitch beside an amber strip that names the page (CommunityCards.tsx).
 // - GoodWatch in numbers: four of the page's numbers on ink beside an amber "Stats" strip (StatsCard.tsx).
 // - By your tropes: a cloud of twelve trope names in three sizes on amber, the same for every link (TropesCard.tsx).
 // - A title's sub-pages: its fingerprint (the poster beside its strongest feelings on ink), tropes (a cloud of the
@@ -23,6 +25,7 @@
 // Image fields hold data URIs, so satori never fetches anything itself.
 import { AwardsCard, type OgAwardsContent } from "~/ui/og-image/AwardsCard"
 import { ChatCard } from "~/ui/og-image/ChatCard"
+import { CommunityCard, type OgCommunityContent } from "~/ui/og-image/CommunityCards"
 import { DiscoveryCard, type DiscoveryFeature } from "~/ui/og-image/DiscoveryCard"
 import { ForYouCard, type OgForYouContent } from "~/ui/og-image/ForYouCard"
 import { HotCard, type OgHotContent } from "~/ui/og-image/HotCard"
@@ -132,6 +135,7 @@ export type {
 	OgAwardsContent,
 	OgHotContent,
 	OgStatsContent,
+	OgCommunityContent,
 	OgRecapTeaserContent,
 	OgTropesContent,
 	OgTasteQuizContent,
@@ -150,6 +154,7 @@ export type OgContent =
 	| OgAwardsContent
 	| OgHotContent
 	| OgStatsContent
+	| OgCommunityContent
 	| OgRecapTeaserContent
 	| OgTropesContent
 	| OgTasteQuizContent
@@ -335,6 +340,7 @@ export function OgCard({ content }: { content: OgContent }) {
 	if (content.kind === "awards") return <AwardsCard content={content} />
 	if (content.kind === "hot") return <HotCard content={content} />
 	if (content.kind === "stats") return <StatsCard content={content} />
+	if (content.kind === "community") return <CommunityCard content={content} />
 	if (content.kind === "recap-teaser") return <RecapTeaserCard content={content} />
 	if (content.kind === "tropes") return <TropesCard />
 	if (content.kind === "new-services") return <NewServicesCard content={content} />

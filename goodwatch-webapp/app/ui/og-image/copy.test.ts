@@ -57,3 +57,21 @@ test("the By your tropes cloud holds twelve different tropes in three sizes", as
 		[1, 2, 3],
 	)
 })
+
+test("the Community cards name their page, count scores as the Overview does, and have their own versions", async () => {
+	const { COMMUNITY_CARD_COPY } = await import("./copy.ts")
+	const { cardVersion } = await import("./card-versions.ts")
+	assert.deepEqual(COMMUNITY_CARD_COPY.strip, {
+		overview: "Community",
+		activity: "Activity",
+		find: "Find",
+	})
+	assert.equal(COMMUNITY_CARD_COPY.countOf(10, 101), "101 tens")
+	assert.equal(COMMUNITY_CARD_COPY.countOf(9, 1), "a single 9")
+	assert.equal(COMMUNITY_CARD_COPY.countOf(5, 0), "no fives")
+	assert.equal(COMMUNITY_CARD_COPY.sameScore(1204), "Same score on 1,204 titles this week")
+	// Each pitch is set as two lines, so no word is left alone on a third.
+	for (const lines of Object.values(COMMUNITY_CARD_COPY.pitch)) assert.equal(lines.length, 2)
+	for (const path of ["/community", "/community/activity", "/community/find"])
+		assert.equal(cardVersion(path), 1, path)
+})

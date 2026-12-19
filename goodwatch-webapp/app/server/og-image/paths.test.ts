@@ -148,3 +148,16 @@ test("the taste invitation's picture has an address for two distinct groups only
 		assert.equal(canonicalOgPath(bad), null, bad)
 	assert.equal(canonicalOgPath("/u/ana/stats/sides"), "/u/ana/stats/sides")
 })
+
+test("the Community Overview, Activity and Find each keep their own card; other Community pages share the home card", () => {
+	for (const page of ["/community", "/community/activity", "/community/find"]) {
+		assert.equal(canonicalOgPath(page), page)
+		assert.equal(canonicalOgPath(`${page}/`), page)
+	}
+	for (const address of [
+		"/community/leaderboards",
+		"/community/find/extra",
+		"/community/activity/x",
+	])
+		assert.equal(canonicalOgPath(address), "/", address)
+})

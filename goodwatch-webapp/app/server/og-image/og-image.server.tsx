@@ -1,9 +1,11 @@
 // Open Graph cards for every page: resolve what the card shows, render it in the card renderer, and keep it in the
 // card store (store.server.ts). Also the generic card that a request gets when its own card can't be drawn in time.
+import { COMMUNITY_PATHS } from "~/domain/member-paths"
 import { counter } from "~/server/metrics/registry.server"
 import { canonicalOgPath, resolveOgContent } from "~/server/og-image/content.server"
 import { renderOgCard, toDataUri } from "~/server/og-image/render.server"
 import { type CardFreshness, createOgStore } from "~/server/og-image/store.server"
+import type { OgCommunityFace } from "~/ui/og-image/CommunityCards"
 import { OgCard, type OgContent } from "~/ui/og-image/OgCard"
 import { HOME_COPY } from "~/ui/og-image/copy"
 import { getRedisCluster } from "~/utils/cache"
@@ -141,6 +143,37 @@ async function inlineImages(content: OgContent): Promise<OgContent> {
 		case "title-tropes":
 		case "title-glance":
 			return { ...content, poster: await toDataUri(content.poster) }
+		case "community": {
+			const face = async (f: OgCommunityFace) => ({ ...f, avatar: await inlineAvatar(f.avatar) })
+			if (content.page === "overview")
+				return {
+					...content,
+					columns: await Promise.all(
+						content.columns.map(async (c) => ({
+							...c,
+							posters: await Promise.all(
+								c.posters.map(async (p) => ({ ...p, src: await toDataUri(p.src) })),
+							),
+						})),
+					),
+				}
+			if (content.page === "activity")
+				return {
+					...content,
+					lines: await Promise.all(
+						content.lines.map(async (l) => ({ ...l, face: await face(l.face) })),
+					),
+				}
+			return content.pair
+				? {
+						...content,
+						pair: {
+							...content.pair,
+							faces: [await face(content.pair.faces[0]), await face(content.pair.faces[1])],
+						},
+					}
+				: content
+		}
 		case "hot":
 		case "stats":
 		case "recap-teaser":
@@ -184,11 +217,16 @@ function lifetime(value: string | undefined) {
 	const seconds = Number(value)
 	return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined
 }
-// The Hot on socials ranking and the /stats snapshot are made once a day. A request more than an hour after its card's render redraws it in the
-// background, and a card more than a day old isn't shown: it is drawn again while the request waits.
+// The Hot on socials ranking and the /stats snapshot are made once a day, and the Community pages show the week as it
+// happens. A request more than an hour after its card's render redraws it in the background, and a card more than a
+// day old isn't shown: it is drawn again while the request waits.
+const HOURLY: CardFreshness = { freshMs: 60 * 60 * 1000, maxAgeMs: 24 * 60 * 60 * 1000 }
 const DAILY_CARDS: Record<string, CardFreshness> = {
-	"/hot": { freshMs: 60 * 60 * 1000, maxAgeMs: 24 * 60 * 60 * 1000 },
-	"/stats": { freshMs: 60 * 60 * 1000, maxAgeMs: 24 * 60 * 60 * 1000 },
+	"/hot": HOURLY,
+	"/stats": HOURLY,
+	[COMMUNITY_PATHS.overview]: HOURLY,
+	[COMMUNITY_PATHS.activity]: HOURLY,
+	[COMMUNITY_PATHS.find]: HOURLY,
 }
 const store = createOgStore({
 	firstSeconds: lifetime(process.env.OG_CARD_FIRST_SECONDS),

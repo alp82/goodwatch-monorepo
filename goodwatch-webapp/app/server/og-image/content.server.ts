@@ -14,6 +14,7 @@ import {
 import { newDeps } from "~/server/new-on-services.server"
 import { awardsContent, canonicalAwardsPath } from "~/server/og-image/awards-content.server"
 import { blogCardContent, canonicalBlogPath } from "~/server/og-image/blog-content.server"
+import { communityCardContent } from "~/server/og-image/community-content.server"
 import { hotCardContent } from "~/server/og-image/hot-content.server"
 import { statsCardContent } from "~/server/og-image/stats-content.server"
 import { canonicalNewPath, newServicesContent } from "~/server/og-image/new-services-content.server"
@@ -36,6 +37,7 @@ import { mainHierarchy, mainNavigation } from "~/ui/explore/main-nav"
 import type { OgContent } from "~/ui/og-image/OgCard"
 import {
 	AI_CHAT_COPY,
+	type CommunityCardPage,
 	DEPARTMENT_LABELS,
 	DISCOVERY_COPY,
 	HOME_COPY,
@@ -53,7 +55,7 @@ import { PROFILE_CARD_TABS, PROFILE_CARD_VIEWS } from "~/ui/og-image/profile-car
 import { hasGoodwatchScore } from "~/utils/ratings"
 import { canonicalTitleId } from "~/utils/title-identity"
 import { tmdbImageUrl } from "~/utils/tmdb-image"
-import { WATCH_PATHS } from "../../domain/member-paths.ts"
+import { COMMUNITY_PATHS, WATCH_PATHS } from "../../domain/member-paths.ts"
 
 type Category = keyof typeof mainHierarchy
 
@@ -77,6 +79,13 @@ const positiveId = (segment: string | undefined) => {
 
 /** The last segment of a title's sub-page address (ui/details/sub-page/paths.ts, title-sub-page-content.server.ts). */
 const TITLE_SUB_PAGES = ["fingerprint", "tropes", "at-a-glance"]
+
+/** The Community pages with a card of their own, by canonical path. */
+const COMMUNITY_CARD_PAGES: Record<string, CommunityCardPage> = {
+	[COMMUNITY_PATHS.overview]: "overview",
+	[COMMUNITY_PATHS.activity]: "activity",
+	[COMMUNITY_PATHS.find]: "find",
+}
 
 /**
  * Turns any page path into the canonical path its card is cached under, such as
@@ -156,6 +165,8 @@ export function canonicalOgPath(path: string): string | null {
 	if ((first === "explorer" || first === "map") && segments.length === 1) return "/map"
 
 	const clean = `/${segments.join("/")}`
+	// The Community Overview, Activity and Find each have their own card; the other Community pages share the home card.
+	if (hasKey(COMMUNITY_CARD_PAGES, clean)) return clean
 	return hasKey(STATIC_PAGE_COPY, clean) ? clean : "/"
 }
 
@@ -520,6 +531,25 @@ async function hotContent() {
 	})
 }
 
+// A Community page's card, from the same public data the page reads (community-content.server.ts).
+async function communityContent(page: CommunityCardPage) {
+	const [{ communityOverview }, { readActivity, readPublicWeek }, { cardFace }] = await Promise.all(
+		[
+			import("~/server/community/overview.server"),
+			import("~/server/community/activity.server"),
+			import("~/server/og-image/member-photo.server"),
+		],
+	)
+	const now = Date.now()
+	return communityCardContent(page, {
+		now,
+		week: () => communityOverview(now),
+		feed: async () => (await readActivity(null, { kinds: [] })).rows,
+		publicWeek: () => readPublicWeek(now),
+		picture: cardFace,
+	})
+}
+
 /**
  * What the card for a canonical path (see canonicalOgPath) shows, or null when the page has
  * no data. Throws when the data can't be loaded.
@@ -546,6 +576,7 @@ export async function resolveOgContent(path: string): Promise<OgContent | null> 
 		return statsCardContent({
 			snapshot: async () => (await import("~/server/stats/stats.server")).readStatsSnapshot(),
 		})
+	if (hasKey(COMMUNITY_CARD_PAGES, path)) return communityContent(COMMUNITY_CARD_PAGES[path])
 	if (first === "awards")
 		return awardsContent(path, {
 			body: getAwardBody,

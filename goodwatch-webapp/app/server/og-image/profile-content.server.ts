@@ -2,11 +2,9 @@
 // sees the profile: the same shell, tab loaders and portrait views the pages use, so a hidden part never reaches a
 // card. A tab or view whose part is hidden or empty gets the main card. No counts and no viewer type (owner decision,
 // 2026-10-23).
-import sharp from "sharp"
 import { type ProfileShell, seesPart } from "~/domain/profile"
 import { googleAvatarPath } from "~/server/profile/google-photo"
-import { readProviderAvatar } from "~/server/profile/provider-avatar.server"
-import { readAvatar } from "~/server/profile/avatar.server"
+import { photoDataUri } from "~/server/og-image/member-photo.server"
 import {
 	loadProfileLists,
 	loadProfileScores,
@@ -48,14 +46,6 @@ import { parsePairCode } from "~/domain/taste-invite"
 
 const poster = (path: string | null | undefined) =>
 	path ? (path.startsWith("http") ? path : `https://image.tmdb.org/t/p/w342${path}`) : null
-
-/** The photo as a JPEG data URI: satori can't decode the WebP it's stored as. */
-async function photoDataUri(userId: string, provider: boolean): Promise<string | null> {
-	const photo = provider ? await readProviderAvatar(userId) : await readAvatar(userId)
-	if (!photo) return null
-	const jpeg = await sharp(photo.data).jpeg({ quality: 85 }).toBuffer()
-	return `data:image/jpeg;base64,${jpeg.toString("base64")}`
-}
 
 interface Loaded {
 	ownerId: string

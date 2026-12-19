@@ -10,9 +10,11 @@ import { MOOD_BY_KEY } from "../../domain/moods.ts"
 // - Score words such as "Masterpiece": scoreLabels in app/utils/ratings.ts.
 // - Titles, names, years, and runtimes: the database.
 // - A blog post's kind, headline and preview line: app/content/blog/posts.json.
+// - The Community card's score counts ("101 tens"): the Overview's own words, app/ui/community/overview/words.ts.
 
 // Relative with the extension, because copy.test.ts runs this file in plain Node.
 import { type TopKind, listName, listNoun } from "../../domain/top-lists.ts"
+import { countOf } from "../community/overview/words.ts"
 import { TONIGHT_ASK } from "../connector/example-prompts.ts"
 
 export const BRAND_NAME = "GoodWatch"
@@ -352,6 +354,37 @@ export const STATS_CARD_COPY = {
 	longestShort: "the longest movie",
 	hours: (hours: number) => `${hours} h`,
 } as const
+
+export type CommunityCardPage = "overview" | "activity" | "find"
+
+// The cards of the Community pages (CommunityCards.tsx): /community's score columns under "COMMUNITY / THIS WEEK", and
+// beside an amber strip that names the page, Activity's newest ratings and Find's pitch with two members who scored
+// alike (faces only, no names). Titles, handles and counts come from the week's public data. A week too thin to draw
+// shows the strip with the page's pitch alone.
+export const COMMUNITY_CARD_COPY = {
+	community: "Community",
+	/** /community's header, after "COMMUNITY /". */
+	header: "This week",
+	/** Under each score chip, as the Overview says it: "101 tens", "a single 9", "no fives". */
+	countOf,
+	/** The strip's big word, and the line under it. */
+	strip: { overview: "Community", activity: "Activity", find: "Find" },
+	stripLine: { overview: "This week", activity: "As it happens", find: "Members like you" },
+	/** The headline on ink when there is no list to show: always on Find, on the others when the week is thin. Set as
+	 * written, one line each. */
+	pitch: {
+		overview: ["What members", "rate this week"],
+		activity: ["What members are", "rating right now"],
+		find: ["Find people who", "rate like you"],
+	},
+	/** Find: beside the two members' faces. */
+	sameScore: (titles: number) => `Same score on ${titles.toLocaleString("en-US")} titles this week`,
+} as const satisfies {
+	strip: Record<CommunityCardPage, string>
+	stripLine: Record<CommunityCardPage, string>
+	pitch: Record<CommunityCardPage, readonly string[]>
+	[key: string]: unknown
+}
 
 // The card of By your tropes (/watch/for-you/tropes, TropesCard.tsx): a cloud of trope names in three sizes. A shared
 // link has no viewer, so the cloud is a fixed set: four epic, four hilarious and four relatable tropes, in the order
