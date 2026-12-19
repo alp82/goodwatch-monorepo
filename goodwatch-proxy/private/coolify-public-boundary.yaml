@@ -1,0 +1,31 @@
+# Install as a separate Coolify dynamic configuration, not its generated coolify.yaml.
+# High-priority catch-all routers override generated dashboard routes on both entrypoints.
+# A higher-priority exception retains shared deployment hooks without per-app rules.
+http:
+  routers:
+    gw-admin-public-deny-http:
+      entryPoints: [http]
+      rule: Host(`coolify.goodwatch.app`)
+      priority: 10000
+      service: noop@internal
+      middlewares: [gw-admin-deny]
+    gw-admin-public-deny-https:
+      entryPoints: [https]
+      rule: Host(`coolify.goodwatch.app`)
+      priority: 10000
+      service: noop@internal
+      middlewares: [gw-admin-deny]
+      tls:
+        certResolver: letsencrypt
+    gw-admin-git-events:
+      entryPoints: [https]
+      rule: 'Host(`coolify.goodwatch.app`) && Method(`POST`) && PathRegexp(`^/webhooks/source/(github|gitlab|bitbucket|gitea)/events(/manual)?$`)'
+      priority: 10001
+      service: coolify
+      tls:
+        certResolver: letsencrypt
+  middlewares:
+    gw-admin-deny:
+      ipAllowList:
+        # RFC 5737 documentation address; no legitimate client uses this source.
+        sourceRange: ["192.0.2.1/32"]

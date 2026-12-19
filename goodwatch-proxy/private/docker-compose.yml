@@ -1,0 +1,26 @@
+name: goodwatch-private-proxy
+
+services:
+  caddy:
+    build: .
+    image: goodwatch-private-proxy:2.11.7-cloudflare-0.2.4
+    restart: unless-stopped
+    # A distinct private address prevents public Host/SNI spoofing from reaching this listener.
+    ports:
+      - "${PRIVATE_BIND_IP:-10.0.0.11}:443:443/tcp"
+    environment:
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?Set the scoped Cloudflare token in the private .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - private_caddy_data:/data
+      - private_caddy_config:/config
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  private_caddy_data:
+  private_caddy_config:

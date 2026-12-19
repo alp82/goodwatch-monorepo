@@ -1,0 +1,9 @@
+# Merge into /root/manaschmiede/docker-compose.yml or include persistently in COMPOSE_FILE.
+services:
+  backend:
+    ports: !override
+      - "10.0.0.20:3220:3210"
+      - "10.0.0.20:3221:3211"
+  dashboard:
+    ports: !override
+      - "10.0.0.20:6801:6791"

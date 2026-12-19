@@ -1,0 +1,40 @@
+{
+    # Clients use HTTPS directly; no public HTTP listener is required for DNS-01.
+    auto_https disable_redirects
+}
+
+(private_tls) {
+    tls {
+        dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+        resolvers 1.1.1.1 9.9.9.9
+    }
+}
+
+coolify.goodwatch.app {
+    import private_tls
+    @realtime path /app /app/* /apps /apps/*
+    handle @realtime {
+        reverse_proxy 10.0.0.10:6001
+    }
+    handle /terminal/ws* {
+        reverse_proxy 10.0.0.10:6002
+    }
+    handle {
+        reverse_proxy 10.0.0.10:8000
+    }
+}
+
+uptime.goodwatch.app {
+    import private_tls
+    reverse_proxy 10.0.0.10:4801
+}
+
+convex-aistack.goodwatch.app {
+    import private_tls
+    reverse_proxy 10.0.0.20:6791
+}
+
+convex-manaschmiede.goodwatch.app {
+    import private_tls
+    reverse_proxy 10.0.0.20:6801
+}

@@ -1,0 +1,10 @@
+# Merge into /root/aistack/docker-compose.yml or include persistently in COMPOSE_FILE.
+# The public Caddy still reaches these backends through the private network.
+services:
+  backend:
+    ports: !override
+      - "10.0.0.20:3210:3210"
+      - "10.0.0.20:3211:3211"
+  dashboard:
+    ports: !override
+      - "10.0.0.20:6791:6791"
