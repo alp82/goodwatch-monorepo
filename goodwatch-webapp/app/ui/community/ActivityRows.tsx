@@ -79,7 +79,7 @@ function Posters({
 	return (
 		<div
 			ref={box}
-			className={`mt-2 flex items-start gap-2 sm:gap-3 ${all ? "flex-wrap" : "overflow-hidden"}`}
+			className={`mt-2 flex shrink-0 items-start gap-2 sm:gap-3 ${all ? "flex-wrap" : "overflow-hidden"}`}
 		>
 			{shown.map((item) => (
 				<Link
@@ -205,12 +205,12 @@ function ReviewText({
 				text={shown?.text ?? row.review ?? null}
 				load={uncover}
 				cover={row.reveal ? "Spoiler · tap to show" : null}
-				className="mt-1 line-clamp-5 text-sm leading-6 break-words text-gray-300"
+				className="mt-1 line-clamp-6 text-sm leading-6 break-words text-gray-300"
 			/>
 		</div>
 	) : (
 		<Link
-			className="mt-1 line-clamp-5 max-w-prose text-sm leading-6 text-gray-300 hover:text-white"
+			className="mt-1 line-clamp-6 max-w-prose text-sm leading-6 break-words text-gray-300 hover:text-white"
 			to={row.href}
 			{...pick}
 			onClick={open}
@@ -266,14 +266,16 @@ function ActivityLine({
 				</>
 			),
 			body: (
-				<>
+				<div className={lead.kind === "review" ? "flex items-start gap-3 sm:gap-4" : undefined}>
 					{!!lead.items.length && (
 						<Posters items={lead.items} link={lead.href} big={lead.kind === "review"} {...links} />
 					)}
 					{lead.kind === "review" && (
-						<ReviewText row={lead} now={now} shown={revealed} setShown={setRevealed} {...links} />
+						<div className="min-w-0 flex-1">
+							<ReviewText row={lead} now={now} shown={revealed} setShown={setRevealed} {...links} />
+						</div>
 					)}
-				</>
+				</div>
 			),
 		})
 	} else {

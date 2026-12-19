@@ -1,7 +1,8 @@
 // Talk's invitation to review a title, at the top of its stream. A member without a review gets "Write a review",
-// which opens the score picker with its review field open under the keys (ReviewScoreDialog). A member's
-// review already written shows small (ReviewPreview) and opens in place. A guest gets "Be the first to review" with
-// the site's Create account call to action.
+// which opens the score picker with its review field open under the keys (ReviewScoreDialog). A review already on Talk
+// shows nothing here: its card in the stream has it, with Edit and Delete, and an imported one waits in ImportPrompt.
+// Only a private note, which has no card, shows small (ReviewPreview) and opens in place. A guest gets "Be the first to
+// review" with the site's Create account call to action.
 import { FingerPrintIcon, PencilSquareIcon } from "@heroicons/react/20/solid"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, useLocation } from "@remix-run/react"
@@ -30,7 +31,8 @@ export function WriteReview({
 	tmdbId: number
 }) {
 	const client = useQueryClient()
-	const score = (useUserScore(mediaType, tmdbId)?.score as Score | undefined) ?? null
+	const scored = useUserScore(mediaType, tmdbId)
+	const score = (scored?.score as Score | undefined) ?? null
 	const mine = useMyReview(mediaType, tmdbId)
 	const [writing, setWriting] = useState(false)
 	const [editing, setEditing] = useState(false)
@@ -44,7 +46,11 @@ export function WriteReview({
 			void client.invalidateQueries({ queryKey: myReviewKey(mediaType, tmdbId) })
 	}, [ownNow, client, mediaType, tmdbId])
 
-	if (mine.isPending) return <div aria-busy className="h-24 rounded-2xl bg-white/[0.03]" />
+	const state = ctx.stream?.myReview?.state ?? mine.data?.state
+	if (state && state !== "private") return null
+	// With words written there is usually nothing to show here, so no placeholder that would fold away again.
+	if (mine.isPending)
+		return scored?.review ? null : <div aria-busy className="h-24 rounded-2xl bg-white/[0.03]" />
 	const title = { mediaType, tmdbId }
 	if (mine.data)
 		return (
