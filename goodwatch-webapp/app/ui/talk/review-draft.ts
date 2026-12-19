@@ -30,3 +30,12 @@ export function unchangedReview(
 	if (publishing && review.state === "private" && destinationOf(draft.text) === "talk") return false
 	return draft.text.trim() === review.text.trim() && draft.spoiler === review.spoiler
 }
+
+/**
+ * The field's words once a delete is answered: empty, unless the member wrote something else while it was on its way
+ * (`deleting` is what the field held when it was sent). Those words are theirs to keep.
+ */
+export const draftAfterDelete = (now: ReviewDraft, deleting: ReviewDraft): ReviewDraft =>
+	now.text === deleting.text && now.spoiler === deleting.spoiler
+		? { text: "", spoiler: false }
+		: now

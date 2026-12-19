@@ -53,6 +53,10 @@ export default function ReviewScoreDialog({
 	onRated?: (before: Score | null) => void
 	/** The host asks before Clear score itself (SeenScore's NotSeenConfirm): the picker doesn't ask again. */
 	clearConfirmed?: boolean
+	/** Words a host kept from an earlier opening (SeenScore's Change date): the field starts with them. */
+	keptDraft?: ReviewDraft | null
+	/** Hears the words as they are written, so a host can keep them past the picker. */
+	onDraft?: (draft: ReviewDraft) => void
 }) {
 	if (!open) return null
 	// A fresh question each time it opens.
@@ -67,6 +71,8 @@ function Asking({
 	onClear,
 	onClose,
 	clearConfirmed = false,
+	keptDraft = null,
+	onDraft,
 	step,
 	footer,
 	aside,
@@ -89,7 +95,11 @@ function Asking({
 	/** The title's score before this picker first changed it, kept across changes. */
 	const kept = useRef<{ before: Score | null } | null>(null)
 	/** The words written so far; until the member types, the review already written. */
-	const [draft, setDraft] = useState<ReviewDraft | null>(null)
+	const [draft, keepDraft] = useState<ReviewDraft | null>(keptDraft)
+	const setDraft = (next: ReviewDraft) => {
+		keepDraft(next)
+		onDraft?.(next)
+	}
 	const words = draft ?? { text: review?.text ?? "", spoiler: review?.spoiler ?? false }
 	/** Moves the focus to the field: at once when opened to write a title with a score, then after a first score. */
 	const [focus, setFocus] = useState(ask?.startWithWhy && value != null ? 1 : 0)
@@ -227,6 +237,7 @@ function Asking({
 						member &&
 						clearAsks({
 							hasScore: score != null,
+							lookup,
 							hasReview: review != null,
 							hostAsks: clearConfirmed,
 						})
@@ -267,9 +278,12 @@ function Asking({
 			{confirmingClear && (
 				<Confirm
 					title="Clear your score?"
-					body="Your review stays, without a score."
+					body={
+						lookup === "loaded"
+							? "Your review stays, without a score."
+							: "A review you wrote stays, without a score."
+					}
 					action="Clear"
-					layer="z-[1300]"
 					close={() => setConfirmingClear(false)}
 					run={async () => clear()}
 				/>

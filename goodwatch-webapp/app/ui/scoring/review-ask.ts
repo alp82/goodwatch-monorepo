@@ -35,15 +35,18 @@ export const keepBefore = (kept: { before: Score | null } | null, value: Score |
 export type ScoreSave = { score: Score; status: "saving" | "saved" | "failed" }
 
 /**
- * Clear score asks first when the title has a review: the score goes, the review stays without it. Not where the
- * host asks already (a movie whose only watch goes with the score: SeenScore's NotSeenConfirm), so never twice.
+ * Clear score asks first when the title may have a review: the score goes, the review stays without it. While the
+ * review is still read, or the read failed, there may be one, so it asks then too. Not where the host asks already (a
+ * movie whose only watch goes with the score: SeenScore's NotSeenConfirm), so never twice.
  */
 export const clearAsks = ({
 	hasScore,
+	lookup,
 	hasReview,
 	hostAsks,
 }: {
 	hasScore: boolean
+	lookup: ReviewLookup
 	hasReview: boolean
 	hostAsks: boolean
-}) => hasScore && hasReview && !hostAsks
+}) => hasScore && !hostAsks && (lookup !== "loaded" || hasReview)

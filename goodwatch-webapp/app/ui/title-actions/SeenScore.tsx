@@ -38,6 +38,7 @@ import { useEpisodeTracking } from "~/ui/tracking/gate"
 import { STATUS_LOOK } from "~/ui/tracking/status-look"
 import { useScoreAction } from "~/ui/user/actions/ScoreAction"
 import { useUser } from "~/utils/auth"
+import type { ReviewDraft } from "~/ui/talk/review-draft"
 import { useOpenedOnce } from "~/utils/first-use"
 import { useHydrated } from "~/utils/hydrated"
 import { scoreLabels } from "~/utils/ratings"
@@ -136,11 +137,22 @@ export default function SeenScore({
 	const seenButton = useRef<HTMLButtonElement>(null)
 	const root = useRef<HTMLDivElement>(null)
 
+	/** The words written in the picker's review field while it is open. */
+	const written = useRef<ReviewDraft | null>(null)
+	/**
+	 * Words carried past the picker while Change date has it closed for the watch log: the next opening for this
+	 * title starts with them. Any other close lets them go, as closing does.
+	 */
+	const carried = useRef<{ key: string; draft: ReviewDraft } | null>(null)
+	const draftKey = `${mediaType}:${tmdbId}`
+
 	/** Seen was marked and the picker asked for the score: the surface hears of it once the picker is done. */
 	const seenLater = useRef(false)
 	/** The picker that Seen opened is done: "seen" is said once the title is Seen (at once, when it already is). */
 	const [awaitSeen, setAwaitSeen] = useState(false)
 	const close = () => {
+		written.current = null
+		carried.current = null
 		setOpen(false)
 		setWriting(false)
 		setAfterSeen(false)
@@ -305,7 +317,11 @@ export default function SeenScore({
 									? `${score}. Your score. ${scoreLabels[score]}. Change it`
 									: `Rate this ${mediaType}. Your score. ${ask}`
 							}
-							onClick={() => setOpen(true)}
+							onClick={() => {
+								// Words carried past Change date: back in the field, with the focus.
+								if (carried.current?.key === draftKey) setWriting(true)
+								setOpen(true)
+							}}
 							onPointerEnter={preloadScoreDialog}
 							onTouchStart={preloadScoreDialog}
 							onFocus={preloadScoreDialog}
@@ -352,6 +368,10 @@ export default function SeenScore({
 						// A member is asked why after a score (ui/scoring/ReviewScoreDialog.tsx).
 						ask={user ? { mediaType, tmdbId, origin: "score", startWithWhy: writing } : null}
 						clearConfirmed={clearAsks}
+						keptDraft={carried.current?.key === draftKey ? carried.current.draft : null}
+						onDraft={(draft) => {
+							written.current = draft
+						}}
 						aside={
 							movie && user && !howFar ? (
 								<SeenSwitch on={a.seen} disabled={a.seenPending} onPress={pressSwitch} />
@@ -374,8 +394,11 @@ export default function SeenScore({
 												type="button"
 												data-change-date
 												onClick={() => {
-													// The watch log opens beside the Seen half, where its date is changed.
+													// The watch log opens beside the Seen half, where its date is changed. The words
+													// written so far wait for the picker's next opening.
+													const words = written.current
 													close()
+													if (words) carried.current = { key: draftKey, draft: words }
 													a.toggleSeen({ currentTarget: seenButton.current }, null)
 												}}
 												className="cursor-pointer font-semibold text-white underline decoration-white/30 underline-offset-2 hover:decoration-white"

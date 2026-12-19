@@ -88,6 +88,7 @@ export function CardMenu({
 								: null
 					}
 					action="Delete"
+					busyAction="Deleting…"
 					close={() => setConfirm(false)}
 					run={async () => {
 						await sendTalk({ action: "delete", target: card.target })

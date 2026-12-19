@@ -28,9 +28,16 @@ test("the score before the picker changed it outlasts later scores", () => {
 	assert.equal(keepBefore(null, 6).before, 6)
 })
 
-test("Clear score asks first only with a review, and never on top of the host's own question", () => {
-	assert.equal(clearAsks({ hasScore: true, hasReview: true, hostAsks: false }), true)
-	assert.equal(clearAsks({ hasScore: true, hasReview: false, hostAsks: false }), false)
-	assert.equal(clearAsks({ hasScore: true, hasReview: true, hostAsks: true }), false)
-	assert.equal(clearAsks({ hasScore: false, hasReview: true, hostAsks: false }), false)
+test("Clear score asks first when there may be a review, and never on top of the host's own question", () => {
+	const loaded = { hasScore: true, lookup: "loaded", hostAsks: false } as const
+	assert.equal(clearAsks({ ...loaded, hasReview: true }), true)
+	assert.equal(clearAsks({ ...loaded, hasReview: false }), false)
+	assert.equal(clearAsks({ ...loaded, hasReview: true, hostAsks: true }), false)
+	assert.equal(clearAsks({ ...loaded, hasScore: false, hasReview: true }), false)
+	// The review isn't read yet, or its read failed: there may be one, so it asks.
+	for (const lookup of ["pending", "failed"] as const) {
+		assert.equal(clearAsks({ ...loaded, lookup, hasReview: false }), true)
+		assert.equal(clearAsks({ ...loaded, lookup, hasReview: false, hostAsks: true }), false)
+		assert.equal(clearAsks({ ...loaded, lookup, hasScore: false, hasReview: false }), false)
+	}
 })

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { destinationOf, unchangedReview } from "./review-draft.ts"
+import { destinationOf, draftAfterDelete, unchangedReview } from "./review-draft.ts"
 
 const five = "Quiet, patient and very sad"
 
@@ -26,4 +26,16 @@ test("Done on an unchanged private note saves nothing, so it is never published"
 	assert.equal(unchangedReview(note, { text: ` ${five} `, spoiler: false }, false), true)
 	// A change is still saved by Done.
 	assert.equal(unchangedReview(note, { text: `${five} indeed`, spoiler: false }, false), false)
+})
+
+test("a delete empties the field, unless other words were written while it was on its way", () => {
+	const review = { text: five, spoiler: true }
+	assert.deepEqual(draftAfterDelete(review, review), { text: "", spoiler: false })
+	assert.deepEqual(draftAfterDelete({ ...review }, review), { text: "", spoiler: false })
+	const typed = { text: "Something new", spoiler: false }
+	assert.deepEqual(draftAfterDelete(typed, review), typed)
+	assert.deepEqual(draftAfterDelete({ text: five, spoiler: false }, review), {
+		text: five,
+		spoiler: false,
+	})
 })

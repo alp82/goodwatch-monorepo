@@ -128,7 +128,7 @@ function Panel({
 				...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'),
 			]
 			if (dialogs.at(-1) !== panel.current) return
-			// A confirmation above it (ui/talk/Confirm.tsx) makes it inert while it asks, wherever it sits in the document.
+			// A Headless UI dialog above it makes it inert while it is up, wherever it sits in the document.
 			if (panel.current?.closest("[inert]")) return
 			if (event.key === "Escape") {
 				event.preventDefault()

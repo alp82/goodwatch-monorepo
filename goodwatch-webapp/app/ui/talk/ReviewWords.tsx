@@ -26,7 +26,7 @@ import {
 	destinationOf,
 	useSaveReview,
 } from "./my-review"
-import { type ReviewDraft, unchangedReview } from "./review-draft"
+import { type ReviewDraft, draftAfterDelete, unchangedReview } from "./review-draft"
 import { when } from "./talk-api"
 
 /** The question in the score's own word: "What made it great?", "What made it a masterpiece?". */
@@ -131,6 +131,9 @@ export function WhyField({
 		onDraft?.(next)
 	}
 	const { text, spoiler } = draft
+	/** The words as they are now, for a delete that answers after the member typed on. */
+	const latest = useRef(draft)
+	latest.current = draft
 	const [busy, setBusy] = useState(false)
 	const [outcome, setOutcome] = useState<ReturnType<typeof answerOutcome>>(null)
 	const [deleting, setDeleting] = useState(false)
@@ -168,10 +171,11 @@ export function WhyField({
 	// Deleting is saving no words: the server takes the review down (Talk's store, saveReview).
 	const remove = async () => {
 		setOutcome(null)
+		const deleted = latest.current
 		try {
 			const answer = await save("", false, { origin, score })
 			if (!answer.ok) return setOutcome(answerOutcome(answer, "review"))
-			setDraft({ text: "", spoiler: false })
+			setDraft(draftAfterDelete(latest.current, deleted))
 			setOutcome({ tone: "done", text: "Review deleted." })
 			field.current?.focus({ preventScroll: true })
 		} catch {
@@ -265,7 +269,7 @@ export function WhyField({
 					title="Delete your review?"
 					body={`${review?.state === "private" ? "Your note goes." : "It leaves Talk and your profile."}${score == null ? "" : " Your score stays."}`}
 					action="Delete"
-					layer="z-[1300]"
+					busyAction="Deleting…"
 					close={() => setDeleting(false)}
 					run={remove}
 				/>
