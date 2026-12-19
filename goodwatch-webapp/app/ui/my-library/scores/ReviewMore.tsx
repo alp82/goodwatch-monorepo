@@ -1,4 +1,4 @@
-import { CheckIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid"
+import { CheckIcon } from "@heroicons/react/20/solid"
 import { useBlocker } from "@remix-run/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
@@ -6,12 +6,16 @@ import type { ScoredTitle } from "~/domain/my-scores"
 import { codeSteps, LIMITS, MAX_CHARS, MIN_WORDS, REFUSAL_COPY } from "~/domain/talk"
 import { getQueryKeyUserData } from "~/routes/api.user-data"
 import type { Score } from "~/server/scores.server"
-import { FOLLOW_PHONE_BAR, STICKY_BAR } from "~/ui/layers"
 import { Poster, WRAP, plural } from "~/ui/my-pages/bits"
-import { UNDER_SUBNAV } from "~/ui/navigation/AreaTabs"
 import { TabHead } from "~/ui/profile/ProfileFrame"
-import { answerOutcome, SpoilerToggle, useGate } from "~/ui/talk/Composer"
+import { answerOutcome, SpoilerToggle, TALK_PILL, useGate } from "~/ui/talk/Composer"
+import {
+	onReviewDraftsChange,
+	readReviewDrafts,
+	writeReviewDraft,
+} from "~/ui/talk/review-draft-store"
 import { sendTalk, talkKey } from "~/ui/talk/talk-api"
+import { TitleSearchField } from "~/ui/talk/TitleSearchField"
 import { getVibeColorValue, scoreLabels } from "~/utils/ratings"
 
 type Draft = { text: string; spoiler: boolean; error?: string }
@@ -140,22 +144,20 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 			(filter !== "Shows" || t.mediaType === "show") &&
 			t.title.toLowerCase().includes(term),
 	)
-	const dirty = started.length > 0
-	const blocker = useBlocker(dirty)
+	// Drafts outlast the page (review-draft-store.ts); only a run that is posting holds the member here.
+	const blocker = useBlocker(progress !== "")
 	useEffect(() => {
-		if (blocker.state !== "blocked") return
-		if (!progress && window.confirm("Leave and discard your unsent reviews?")) blocker.proceed()
-		else blocker.reset()
-	}, [blocker, progress])
+		if (blocker.state === "blocked") blocker.reset()
+	}, [blocker])
 	useEffect(() => {
-		if (!dirty) return
-		const warn = (e: BeforeUnloadEvent) => {
-			e.preventDefault()
-			e.returnValue = true
-		}
-		window.addEventListener("beforeunload", warn)
-		return () => window.removeEventListener("beforeunload", warn)
-	}, [dirty])
+		const read = () => setDrafts(readReviewDrafts(ownerId))
+		read()
+		return onReviewDraftsChange(ownerId, read)
+	}, [ownerId])
+	const change = (t: ScoredTitle, draft: Draft) => {
+		setDrafts((old) => ({ ...old, [t.key]: draft }))
+		writeReviewDraft(ownerId, t, draft)
+	}
 
 	// Keep the dialog stable until the run ends. Only acknowledged saves leave the queue.
 	async function post() {
@@ -186,6 +188,7 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 					continue
 				}
 				saved.push(key)
+				writeReviewDraft(ownerId, t, null)
 				delete updates[key]
 				if (outcome) notes.push(title + " — " + outcome.text)
 				void cache.invalidateQueries({ queryKey: talkKey(t) })
@@ -218,29 +221,9 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 		<>
 			<TabHead
 				title="Review more"
-				line="Add reviews to titles you’ve scored. Drafts stay on this page until you leave."
+				line={plural(remaining.length, "scored title") + " without a review"}
 			/>
 			<div className={WRAP + " pb-24 text-white"}>
-				<div
-					className={`sticky ${UNDER_SUBNAV.one} ${STICKY_BAR} ${FOLLOW_PHONE_BAR} mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-white/10 bg-gray-950/95 py-3 backdrop-blur`}
-				>
-					<div className="flex flex-1 flex-wrap gap-x-3 text-sm sm:text-base">
-						<span>{remaining.length} left</span>
-						<span className="text-gray-400">{started.length - ready.length} unfinished</span>
-						<span className="text-emerald-400">{ready.length} ready</span>
-					</div>
-					<button
-						type="button"
-						disabled={!ready.length}
-						className={primary + " max-sm:px-3 max-sm:text-sm"}
-						onClick={() => {
-							setSelected(ready.slice(0, maxBatch).map((t) => t.key))
-							dialog.current?.showModal()
-						}}
-					>
-						Preview batch ({ready.length})
-					</button>
-				</div>
 				<output className="mb-4 block rounded-xl bg-gray-900 p-4 whitespace-pre-line text-gray-200 empty:hidden">
 					{result.join("\n")}
 				</output>
@@ -262,20 +245,13 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 								</button>
 							))}
 						</div>
-						<label className="flex w-full items-center gap-2 rounded-xl bg-gray-900 px-3 py-2.5 text-gray-400 focus-within:ring-1 focus-within:ring-amber-400 sm:ml-auto sm:w-64">
-							<MagnifyingGlassIcon className="size-5" />
-							<input
-								type="search"
-								aria-label="Search scored titles"
-								className="min-w-0 flex-1 text-white outline-none"
-								placeholder="Search scored titles"
-								value={query}
-								onChange={(e) => {
-									setQuery(e.target.value)
-									setLimit(40)
-								}}
-							/>
-						</label>
+						<TitleSearchField
+							value={query}
+							onChange={(e) => {
+								setQuery(e.target.value)
+								setLimit(40)
+							}}
+						/>
 					</div>
 				)}
 				{shown.length ? (
@@ -285,7 +261,7 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 								key={t.key}
 								title={t}
 								draft={drafts[t.key] ?? blank}
-								change={(d) => setDrafts((old) => ({ ...old, [t.key]: d }))}
+								change={(d) => change(t, d)}
 							/>
 						))}
 					</ul>
@@ -318,6 +294,28 @@ export function ReviewMore({ titles, ownerId }: { titles: ScoredTitle[]; ownerId
 					>
 						Show more ({shown.length - limit} left)
 					</button>
+				)}
+				{started.length > 0 && (
+					<div className="fixed inset-x-2 bottom-[calc(var(--nav-dock-height,0px)+0.5rem)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-gray-950 py-2 pr-2 pl-4 text-sm shadow-2xl ring-1 ring-white/20 lg:bottom-6">
+						<p className="min-w-0 flex-1 text-gray-400" aria-live="polite">
+							{ready.length > 0 && (
+								<span className="font-semibold text-emerald-400">{ready.length} ready</span>
+							)}
+							{ready.length > 0 && ready.length < started.length && " · "}
+							{ready.length < started.length && started.length - ready.length + " unfinished"}
+						</p>
+						<button
+							type="button"
+							disabled={!ready.length}
+							className={TALK_PILL}
+							onClick={() => {
+								setSelected(ready.slice(0, maxBatch).map((t) => t.key))
+								dialog.current?.showModal()
+							}}
+						>
+							{ready.length ? "Preview " + plural(ready.length, "review") : "Preview"}
+						</button>
+					</div>
 				)}
 				<dialog
 					ref={dialog}

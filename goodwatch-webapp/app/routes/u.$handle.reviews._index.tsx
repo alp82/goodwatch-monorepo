@@ -1,4 +1,3 @@
-import { MagnifyingGlassIcon } from "@heroicons/react/20/solid"
 import { json, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/node"
 import { Form, Link, useLoaderData, useSubmit } from "@remix-run/react"
 import { useEffect, useRef } from "react"
@@ -9,6 +8,7 @@ import { profileReviewPage } from "~/server/talk/profile-reviews.server"
 import { WRAP } from "~/ui/my-pages/style"
 import { profileMeta } from "~/ui/profile/meta"
 import { ReviewRow } from "~/ui/talk/ProfileReviews"
+import { TitleSearchField } from "~/ui/talk/TitleSearchField"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
@@ -144,34 +144,21 @@ function Filters({
 					</label>
 				))}
 			</div>
-			<div className="relative order-last w-full sm:order-none sm:ml-auto sm:w-56">
-				<button
-					type="submit"
-					className="absolute inset-y-0 left-0 px-3 text-gray-400 hover:text-white"
-					aria-label="Search"
-				>
-					<MagnifyingGlassIcon className="size-4" />
-				</button>
-				<input
-					type="search"
-					ref={input}
-					name="q"
-					maxLength={200}
-					aria-label="Search titles"
-					placeholder="Search titles"
-					defaultValue={filters.q}
-					onChange={(e) => {
-						const form = e.currentTarget.form
-						clearTimeout(timer.current)
-						if (form)
-							timer.current = setTimeout(
-								() => submit(form, { replace: true, preventScrollReset: true }),
-								350,
-							)
-					}}
-					className="h-10 w-full rounded-xl bg-white/5 pr-3 pl-9 ring-1 ring-white/10"
-				/>
-			</div>
+			<TitleSearchField
+				submits
+				ref={input}
+				name="q"
+				defaultValue={filters.q}
+				onChange={(e) => {
+					const form = e.currentTarget.form
+					clearTimeout(timer.current)
+					if (form)
+						timer.current = setTimeout(
+							() => submit(form, { replace: true, preventScrollReset: true }),
+							350,
+						)
+				}}
+			/>
 			<select
 				aria-label="Sort reviews"
 				key={filters.sort}

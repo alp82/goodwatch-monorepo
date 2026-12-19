@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 import { MIN_WORDS, countWords } from "~/domain/talk"
 import type { Score } from "~/server/scores.server"
 import { focusInView } from "~/ui/community/FollowGate"
+import { useUser } from "~/utils/auth"
 import { scoreLabels, selectedScoreStyle } from "~/utils/ratings"
 import {
 	OutcomeLine,
@@ -27,6 +28,7 @@ import {
 	useSaveReview,
 } from "./my-review"
 import { type ReviewDraft, draftAfterDelete, unchangedReview } from "./review-draft"
+import { readReviewDraft, writeReviewDraft } from "./review-draft-store"
 import { when } from "./talk-api"
 
 /** The question in the score's own word: "What made it great?", "What made it a masterpiece?". */
@@ -122,12 +124,19 @@ export function WhyField({
 	onDraft?: (draft: ReviewDraft) => void
 }) {
 	const save = useSaveReview(title.mediaType, title.tmdbId)
+	const userId = useUser().user?.id
 	const [own, setOwn] = useState<ReviewDraft>(
-		() => kept ?? { text: review?.text ?? "", spoiler: review?.spoiler ?? false },
+		() =>
+			kept ??
+			readReviewDraft(userId, title, review) ?? {
+				text: review?.text ?? "",
+				spoiler: review?.spoiler ?? false,
+			},
 	)
 	const draft = kept && onDraft ? kept : own
 	const setDraft = (next: ReviewDraft) => {
 		setOwn(next)
+		writeReviewDraft(userId, title, next, review)
 		onDraft?.(next)
 	}
 	const { text, spoiler } = draft
@@ -411,6 +420,7 @@ export function ReviewPreview({
 }) {
 	// The field stays after folding so the fold can play; a fresh one with the saved words each time it opens.
 	const [opened, setOpened] = useState(open ? 1 : 0)
+	const userId = useUser().user?.id
 	const preview = useRef<HTMLButtonElement>(null)
 	const box = useRef<HTMLDivElement>(null)
 	const wasOpen = useRef(open)
@@ -463,7 +473,11 @@ export function ReviewPreview({
 							mode="post"
 							question="Your review"
 							quietLabel="Cancel"
-							onQuiet={onFold}
+							onQuiet={() => {
+								// Cancel drops the edit; closing any other way keeps it.
+								writeReviewDraft(userId, title, null)
+								onFold()
+							}}
 							onDone={onSaved}
 							focus={1}
 						/>

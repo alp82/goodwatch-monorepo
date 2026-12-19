@@ -14,6 +14,7 @@ import type { Score } from "~/server/scores.server"
 import { Confirm } from "~/ui/talk/Confirm"
 import { type ReviewOrigin, reviewPromptSkipped, useMyReview } from "~/ui/talk/my-review"
 import type { ReviewDraft } from "~/ui/talk/review-draft"
+import { readReviewDraft } from "~/ui/talk/review-draft-store"
 import { ReviewLookupFailed, WhyField, WhyStep, reviewHeading } from "~/ui/talk/ReviewWords"
 import { useUser } from "~/utils/auth"
 import { type ReviewLookup, type ScoreSave, afterScore, clearAsks, keepBefore } from "./review-ask"
@@ -94,13 +95,17 @@ function Asking({
 	const [ratedHere, setRatedHere] = useState<{ before: Score | null } | null>(null)
 	/** The title's score before this picker first changed it, kept across changes. */
 	const kept = useRef<{ before: Score | null } | null>(null)
-	/** The words written so far; until the member types, the review already written. */
+	/** The words written so far; until the member types, the ones left unsaved earlier, else the review. */
 	const [draft, keepDraft] = useState<ReviewDraft | null>(keptDraft)
 	const setDraft = (next: ReviewDraft) => {
 		keepDraft(next)
 		onDraft?.(next)
 	}
-	const words = draft ?? { text: review?.text ?? "", spoiler: review?.spoiler ?? false }
+	const words = draft ??
+		(mine.isSuccess && ask ? readReviewDraft(user?.id, ask, review) : null) ?? {
+			text: review?.text ?? "",
+			spoiler: review?.spoiler ?? false,
+		}
 	/** Moves the focus to the field: at once when opened to write a title with a score, then after a first score. */
 	const [focus, setFocus] = useState(ask?.startWithWhy && value != null ? 1 : 0)
 	const [confirmingClear, setConfirmingClear] = useState(false)

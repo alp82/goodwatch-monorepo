@@ -6,11 +6,13 @@ import { MAX_CHARS, MIN_WORDS, countWords } from "~/domain/talk"
 import { useUserScore } from "~/hooks/useUserDataAccessors"
 import { useScoreMutation } from "~/hooks/useUserDataMutations"
 import type { Score } from "~/server/scores.server"
+import { useUser } from "~/utils/auth"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { Switch } from "~/ui/toggle/Switch"
 import { FollowGate, GateNotice } from "~/ui/community/FollowGate"
 import { ScoreStrip, ScoreStripClear } from "~/ui/scoring/ScoreStrip"
 import type { TalkContext } from "./TalkStream"
+import { readReviewDraft, writeReviewDraft } from "./review-draft-store"
 import { type TalkAnswer, sendTalk } from "./talk-api"
 
 type Outcome = { tone: "error" | "note" | "done"; text: string; undoCover?: string } | null
@@ -206,8 +208,19 @@ export function ReviewField({
 	const review = ctx.stream?.myReview
 	const [selection, setPicked] = useState<Score | null>()
 	const picked = selection === undefined ? score : selection
-	const [text, setText] = useState(review?.text ?? "")
-	const [spoiler, setSpoiler] = useState(review?.spoiler ?? false)
+	const userId = useUser().user?.id
+	const title = { mediaType, tmdbId }
+	const [{ text, spoiler }, setWords] = useState(
+		() =>
+			readReviewDraft(userId, title) ?? {
+				text: review?.text ?? "",
+				spoiler: review?.spoiler ?? false,
+			},
+	)
+	const write = (next: { text: string; spoiler: boolean }) => {
+		setWords(next)
+		writeReviewDraft(userId, title, next, review)
+	}
 	const [busy, setBusy] = useState(false)
 	const [outcome, setOutcome] = useState<Outcome>(null)
 	const scoreMutation = useScoreMutation()
@@ -238,6 +251,7 @@ export function ReviewField({
 				setOutcome(answerOutcome(answer, "review"))
 				return
 			}
+			writeReviewDraft(userId, title, null)
 			captureProductEvent("review saved", {
 				tmdb_id: tmdbId,
 				media_type: mediaType,
@@ -279,7 +293,7 @@ export function ReviewField({
 				id={id}
 				value={text}
 				onChange={(e) => {
-					setText(e.target.value)
+					write({ text: e.target.value, spoiler })
 					setOutcome(null)
 				}}
 				rows={4}
@@ -288,7 +302,7 @@ export function ReviewField({
 			/>
 			<div className="mt-2 flex flex-wrap items-center justify-between gap-3">
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-					<SpoilerToggle on={spoiler} onChange={setSpoiler} />
+					<SpoilerToggle on={spoiler} onChange={(on) => write({ text, spoiler: on })} />
 					{more > 0 && (
 						<span className="text-xs text-gray-500 tabular-nums">
 							{more} more {more === 1 ? "word" : "words"}
@@ -303,7 +317,15 @@ export function ReviewField({
 				</div>
 				<div className="flex items-center gap-2">
 					{close && (
-						<button type="button" disabled={busy} onClick={close} className={TALK_QUIET}>
+						<button
+							type="button"
+							disabled={busy}
+							onClick={() => {
+								writeReviewDraft(userId, title, null)
+								close()
+							}}
+							className={TALK_QUIET}
+						>
 							Cancel
 						</button>
 					)}

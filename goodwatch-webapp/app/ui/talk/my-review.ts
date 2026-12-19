@@ -9,6 +9,7 @@ import { queryKeyUserData } from "~/routes/api.user-data"
 import { type UserData, createMediaKey } from "~/types/user-data"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { useUser } from "~/utils/auth"
+import { writeReviewDraft } from "./review-draft-store"
 import { type TalkAnswer, sendTalk, talkKey } from "./talk-api"
 
 export interface MyReview {
@@ -51,6 +52,7 @@ export function useMyReview(mediaType: "movie" | "show", tmdbId: number, enabled
 /** Saves the words as the title's review (no words take it down) and reads the review and the title's Talk again. */
 export function useSaveReview(mediaType: "movie" | "show", tmdbId: number) {
 	const client = useQueryClient()
+	const userId = useUser().user?.id
 	return useCallback(
 		async (
 			text: string,
@@ -68,6 +70,7 @@ export function useSaveReview(mediaType: "movie" | "show", tmdbId: number) {
 				...(note ? { private: true } : {}),
 			})
 			if (answer.ok) {
+				writeReviewDraft(userId, { mediaType, tmdbId }, null)
 				// "review saved" is the server's (with its first-review marks); this one says where the words were asked.
 				if (text.trim())
 					captureProductEvent("review prompt posted", {
@@ -98,7 +101,7 @@ export function useSaveReview(mediaType: "movie" | "show", tmdbId: number) {
 			}
 			return answer
 		},
-		[client, mediaType, tmdbId],
+		[client, mediaType, tmdbId, userId],
 	)
 }
 
