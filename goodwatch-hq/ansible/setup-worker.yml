@@ -9,7 +9,8 @@
   any_errors_fatal: true
   vars:
     reference_host: worker3
-    hq_address: 10.0.0.10
+    # On hq itself, use the inventory's local connection instead of SSH.
+    hq_address: "{{ 'localhost' if ' 10.0.0.10/' in lookup('pipe', 'ip -br address') else '10.0.0.10' }}"
     repo: /root/goodwatch/goodwatch-monorepo
   tasks:
     - name: Refuse hosts that aren't worker hosts
@@ -97,10 +98,10 @@
         mode: "0755"
 
     - name: Install Docker's apt key
-      get_url:
-        url: https://download.docker.com/linux/ubuntu/gpg
-        dest: /etc/apt/keyrings/docker.asc
-        mode: "0644"
+      # Not get_url: the one in hq's old Ansible breaks on Python 3.12 and newer.
+      command: curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+      args:
+        creates: /etc/apt/keyrings/docker.asc
 
     - name: Add Docker's apt repository
       copy:

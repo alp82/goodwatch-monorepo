@@ -32,7 +32,7 @@ TODO
 ## Adding a Windmill worker host
 
 1. Add the host to `goodwatch-hq/ansible/hosts.ini` and `goodwatch-hq/zellij/goodwatch.kdl`.
-2. From a machine whose SSH key reaches the host (not hq, which has no access yet), run
+2. From hq or another machine whose SSH key is authorized on the host, run
    `make setup-worker HOSTS=worker4,worker5` in `goodwatch-hq/`.
 
 The playbook copies SSH keys and both `.env` files from worker3, installs Docker, sets up the firewall and
