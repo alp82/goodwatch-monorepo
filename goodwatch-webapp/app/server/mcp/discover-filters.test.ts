@@ -39,9 +39,7 @@ test("every Discover parameter uses the site's URL codec and preserves its meani
 		exclude_seen: true,
 	}
 	assert.ok(
-		schema.safeParse(
-			filterArgs({ ...args, for_you: undefined, exclude_seen: undefined }),
-		).success,
+		schema.safeParse(filterArgs({ ...args, for_you: undefined, exclude_seen: undefined })).success,
 	)
 	const view = discoverView(args, false)
 	const params = discoverParams(args, false)
@@ -53,12 +51,7 @@ test("every Discover parameter uses the site's URL codec and preserves its meani
 	assert.equal(params.get("foryou"), "0")
 	assert.equal(view.state.runtime?.min, 20)
 	assert.equal(view.state.minScore, 75)
-	const result = withPageLink(
-		"https://goodwatch.app",
-		"discover_titles",
-		args,
-		{},
-	)
+	const result = withPageLink("https://goodwatch.app", "discover_titles", args, {})
 	const url = new URL(String(result.page_url))
 	assert.equal(url.pathname, "/discover")
 	assert.equal(url.searchParams.get("services"), "8,9")
@@ -83,10 +76,7 @@ test("default discovery and every ordering use site semantics", () => {
 		assert.equal(discoverView({ order, for_you: true }, false).forYou, true)
 	}
 	assert.equal(discoverView({}, true).sort, "relevance")
-	assert.equal(
-		discoverParams({ on_my_services: true }, false).get("services"),
-		"mine",
-	)
+	assert.equal(discoverParams({ on_my_services: true }, false).get("services"), "mine")
 })
 test("every new parameter rejects invalid input, ranges and conflicting services", () => {
 	for (const [key, value] of Object.entries({
@@ -158,9 +148,7 @@ test("cache keys cover every filter and contain no query or paging selectors", (
 test("blank search dispatches discovery while ranked cursors inherit their query", async () => {
 	const { isDiscoverySearch } = await import("./discover-filters.ts")
 	const { readToolDefinitions } = await import("./tools.server.ts")
-	const search = readToolDefinitions.find(
-		(tool) => tool.name === "search_titles",
-	)!.schema
+	const search = readToolDefinitions.find((tool) => tool.name === "search_titles")!.schema
 	for (const args of [
 		{},
 		{ query: "" },
@@ -178,23 +166,15 @@ test("blank search dispatches discovery while ranked cursors inherit their query
 		assert.equal(isDiscoverySearch(search.parse(args)), false)
 	}
 	assert.equal(
-		search.safeParse({ query: "Arrival", ranked: true, cursor: "offset:40" })
-			.success,
+		search.safeParse({ query: "Arrival", ranked: true, cursor: "offset:40" }).success,
 		false,
 	)
-	assert.equal(
-		search.safeParse({ cursor: `ranked:${"a".repeat(32)}:40` }).success,
-		false,
-	)
+	assert.equal(search.safeParse({ cursor: `ranked:${"a".repeat(32)}:40` }).success, false)
 })
 
 test("single genre names normalize to the same filter model as arrays", () => {
-	assert.deepEqual(
-		schema.parse({ genres: " Comedy " }),
-		schema.parse({ genres: ["Comedy"] }),
-	)
-	for (const genres of ["", "  ", 3])
-		assert.equal(schema.safeParse({ genres }).success, false)
+	assert.deepEqual(schema.parse({ genres: " Comedy " }), schema.parse({ genres: ["Comedy"] }))
+	for (const genres of ["", "  ", 3]) assert.equal(schema.safeParse({ genres }).success, false)
 })
 
 test("MCP exposes source scores, gap and any-service through the shared codec", () => {
@@ -208,14 +188,8 @@ test("MCP exposes source scores, gap and any-service through the shared codec", 
 	assert.equal(view.state.scoreGap, "critics")
 	assert.equal(view.state.anyService, true)
 	assert.equal(view.state.onMyServices, false)
-	assert.equal(
-		schema.safeParse({ any_service: true, on_my_services: true }).success,
-		false,
-	)
-	assert.equal(
-		schema.safeParse({ source_scores: { imdb: 101 } }).success,
-		false,
-	)
+	assert.equal(schema.safeParse({ any_service: true, on_my_services: true }).success, false)
+	assert.equal(schema.safeParse({ source_scores: { imdb: 101 } }).success, false)
 	assert.notEqual(discoverViewKey(args), discoverViewKey({}))
 })
 
@@ -231,24 +205,10 @@ test("match_all round trips through page_url and separates cache identities", ()
 		filterStateFromParams(params, { onMyServices: false, notSeenYet: false }),
 		discoverView(args, false).state,
 	)
-	const result = withPageLink(
-		"https://goodwatch.app",
-		"discover_titles",
-		args,
-		{},
-	)
-	assert.equal(
-		new URL(String(result.page_url)).searchParams.get("all"),
-		"moods,genres",
-	)
-	assert.notEqual(
-		discoverViewKey(args),
-		discoverViewKey({ ...args, match_all: undefined }),
-	)
-	assert.equal(
-		discoverViewKey(args),
-		discoverViewKey({ ...args, match_all: ["moods", "genres"] }),
-	)
+	const result = withPageLink("https://goodwatch.app", "discover_titles", args, {})
+	assert.equal(new URL(String(result.page_url)).searchParams.get("all"), "moods,genres")
+	assert.notEqual(discoverViewKey(args), discoverViewKey({ ...args, match_all: undefined }))
+	assert.equal(discoverViewKey(args), discoverViewKey({ ...args, match_all: ["moods", "genres"] }))
 	assert.equal(
 		discoverViewKey({ moods: ["funny"], match_all: ["moods"] }),
 		discoverViewKey({ moods: ["funny"] }),
@@ -271,13 +231,8 @@ test("MCP mood descriptions publish shared names beside the stable keys", () => 
 test("list and taste steps validate and round trip through both tools' page URLs", async () => {
 	const { readToolDefinitions } = await import("./tools.server.ts")
 	for (const name of ["search_titles", "discover_titles"] as const) {
-		const toolSchema = readToolDefinitions.find(
-			(tool) => tool.name === name,
-		)!.schema
-		assert.equal(
-			toolSchema.safeParse({ seen_only: true, exclude_seen: true }).success,
-			false,
-		)
+		const toolSchema = readToolDefinitions.find((tool) => tool.name === name)!.schema
+		assert.equal(toolSchema.safeParse({ seen_only: true, exclude_seen: true }).success, false)
 		for (const args of [
 			{ seen_only: true, wishlist_only: true },
 			{ wishlist_only: true, exclude_seen: true },
@@ -295,11 +250,7 @@ test("list and taste steps validate and round trip through both tools' page URLs
 			assert.equal(params.get("wishlist"), "wishlist_only" in args ? "1" : null)
 			assert.equal(
 				params.get("match"),
-				"outside_usual" in args
-					? "outside"
-					: "minimum_match" in args
-						? "60"
-						: null,
+				"outside_usual" in args ? "outside" : "minimum_match" in args ? "60" : null,
 			)
 		}
 	}
@@ -335,20 +286,11 @@ test("MCP Metacritic users share normalized bounds, page URLs and cache identity
 		filterStateFromParams(params, { onMyServices: false, notSeenYet: false }),
 		discoverView(args, false).state,
 	)
-	assert.notEqual(
-		discoverViewKey(args),
-		discoverViewKey({ source_scores: { imdb: 65 } }),
-	)
+	assert.notEqual(discoverViewKey(args), discoverViewKey({ source_scores: { imdb: 65 } }))
 	for (const value of [0, 60, 70, 80, 90, 100])
-		assert.equal(
-			schema.safeParse({ source_scores: { metacriticUsers: value } }).success,
-			true,
-		)
+		assert.equal(schema.safeParse({ source_scores: { metacriticUsers: value } }).success, true)
 	for (const value of [-1, 101, 7.5])
-		assert.equal(
-			schema.safeParse({ source_scores: { metacriticUsers: value } }).success,
-			false,
-		)
+		assert.equal(schema.safeParse({ source_scores: { metacriticUsers: value } }).success, false)
 })
 
 test("MCP Letterboxd minimums are described, carried in page URLs and validated like other sources", () => {
@@ -363,18 +305,12 @@ test("MCP Letterboxd minimums are described, carried in page URLs and validated 
 		filterStateFromParams(params, { onMyServices: false, notSeenYet: false }),
 		discoverView(args, false).state,
 	)
-	assert.equal(
-		schema.safeParse({ source_scores: { letterboxd: 101 } }).success,
-		false,
-	)
+	assert.equal(schema.safeParse({ source_scores: { letterboxd: 101 } }).success, false)
 })
 
 test("rating_country is normalized, carried in links, and separates view identities", () => {
 	assert.equal(schema.parse({ rating_country: " de " }).rating_country, "DE")
-	assert.equal(
-		discoverView({ rating_country: "DE" }, false).state.ratingCountry,
-		"DE",
-	)
+	assert.equal(discoverView({ rating_country: "DE" }, false).state.ratingCountry, "DE")
 	assert.equal(discoverView({}, false).state.ratingCountry, undefined)
 	for (const code of ["D", "DEU", "12"])
 		assert.equal(schema.safeParse({ rating_country: code }).success, false)
@@ -384,10 +320,7 @@ test("rating_country is normalized, carried in links, and separates view identit
 		discoverViewKey({ rating_country: "DE" }),
 		discoverViewKey({ rating_country: "US" }),
 	)
-	assert.notEqual(
-		discoverViewKey({ rating_country: "DE" }),
-		discoverViewKey({}),
-	)
+	assert.notEqual(discoverViewKey({ rating_country: "DE" }), discoverViewKey({}))
 })
 
 test("episode bounds and Rest of the world validate and travel in page URLs", () => {
@@ -399,23 +332,14 @@ test("episode bounds and Rest of the world validate and travel in page URLs", ()
 	}
 	assert.equal(schema.safeParse(args).success, true)
 	assert.equal(
-		schema.safeParse({ min_episode_runtime: 40, max_episode_runtime: 35 })
-			.success,
+		schema.safeParse({ min_episode_runtime: 40, max_episode_runtime: 35 }).success,
 		false,
 	)
 	for (const value of [-1, 1.5, 10001])
-		assert.equal(
-			schema.safeParse({ max_episode_runtime: value }).success,
-			false,
-		)
+		assert.equal(schema.safeParse({ max_episode_runtime: value }).success, false)
 	const params = discoverParams(args, false)
 	assert.equal(params.get("episodeRuntime"), "20-35")
-	const page = withPageLink(
-		"https://goodwatch.app",
-		"discover_titles",
-		args,
-		{},
-	)
+	const page = withPageLink("https://goodwatch.app", "discover_titles", args, {})
 	const pageParams = new URL(String(page.page_url)).searchParams
 	assert.equal(pageParams.get("episodeRuntime"), "20-35")
 	assert.equal(pageParams.get("restOfWorld"), "1")
@@ -426,18 +350,9 @@ test("episode bounds and Rest of the world validate and travel in page URLs", ()
 	})
 	assert.deepEqual(state.episodeRuntime, { min: 20, max: 35 })
 	assert.equal(state.restOfWorld, true)
-	assert.notEqual(
-		discoverViewKey(args),
-		discoverViewKey({ ...args, max_episode_runtime: 45 }),
-	)
-	assert.notEqual(
-		discoverViewKey(args),
-		discoverViewKey({ ...args, rest_of_world: false }),
-	)
-	assert.equal(
-		discoverView({ max_runtime: 120 }, false).state.episodeRuntime,
-		undefined,
-	)
+	assert.notEqual(discoverViewKey(args), discoverViewKey({ ...args, max_episode_runtime: 45 }))
+	assert.notEqual(discoverViewKey(args), discoverViewKey({ ...args, rest_of_world: false }))
+	assert.equal(discoverView({ max_runtime: 120 }, false).state.episodeRuntime, undefined)
 })
 
 test("popularity MCP ranges validate and reach page_url through the shared codec", () => {
@@ -451,20 +366,12 @@ test("popularity MCP ranges validate and reach page_url through the shared codec
 	const view = discoverView(args, false)
 	assert.deepEqual(view.state.votes, { min: 10000, max: 100000 })
 	assert.deepEqual(view.state.popularityRank, { min: 1, max: 1000 })
-	const page = withPageLink(
-		"https://goodwatch.app",
-		"discover_titles",
-		args,
-		{},
-	)
+	const page = withPageLink("https://goodwatch.app", "discover_titles", args, {})
 	const params = new URL(page.page_url as string).searchParams
 	assert.equal(params.get("votes"), "10000-100000")
 	assert.equal(params.get("rank"), "1-1000")
 	assert.deepEqual(filterArgs(args), args)
-	assert.notEqual(
-		discoverViewKey(args),
-		discoverViewKey({ ...args, max_votes: 99999 }),
-	)
+	assert.notEqual(discoverViewKey(args), discoverViewKey({ ...args, max_votes: 99999 }))
 	for (const invalid of [
 		{ min_votes: 10, max_votes: 9 },
 		{ min_popularity_rank: 10, max_popularity_rank: 9 },
@@ -500,9 +407,7 @@ test("budget and shows MCP arguments preserve units and validate ranges", () => 
 	assert.equal(state.returns, "hit")
 	assert.equal(state.showStatus, "ended")
 	for (const name of ["budget_musd", "box_office_musd", "seasons", "hours"]) {
-		assert.ok(
-			!schema.safeParse({ [`min_${name}`]: 20, [`max_${name}`]: 10 }).success,
-		)
+		assert.ok(!schema.safeParse({ [`min_${name}`]: 20, [`max_${name}`]: 10 }).success)
 		assert.ok(!schema.safeParse({ [`min_${name}`]: -1 }).success)
 	}
 	assert.ok(!schema.safeParse({ returns: "unknown" }).success)
@@ -585,10 +490,7 @@ test("unlimited episodes have a distinct cursor view only when movie bounds othe
 		discoverViewKey({ max_runtime: 120, unlimited_episode_runtime: true }),
 		discoverViewKey({ max_runtime: 120 }),
 	)
-	assert.equal(
-		discoverViewKey({ unlimited_episode_runtime: true }),
-		discoverViewKey({}),
-	)
+	assert.equal(discoverViewKey({ unlimited_episode_runtime: true }), discoverViewKey({}))
 	const args = schema.parse({
 		more_like: ["movie:603"],
 		less_like: ["movie:603"],
@@ -602,4 +504,44 @@ test("unlimited episodes have a distinct cursor view only when movie bounds othe
 		}),
 		view.state,
 	)
+})
+
+test("list modes preserve defaults, reject conflicts and filter before paging", async () => {
+	const { listModes, listVisibility } = await import("./discover-filters.ts")
+	const ctx = {
+		hidden: new Set([2, 5]),
+		notInterested: new Set([2]),
+		wishlist: new Map([
+			[3, true],
+			[7, true],
+		]),
+	}
+	const results = (args: Parameters<typeof listModes>[0]) => {
+		const v = listVisibility(args, ctx)
+		return [1, 2, 3, 4, 5, 6, 7, 8].filter(
+			(k) => (v.includeNotInterested || !ctx.hidden.has(k)) && (v.keep?.(k) ?? true),
+		)
+	}
+	assert.deepEqual(results({}), [1, 3, 4, 6, 7, 8])
+	assert.deepEqual(results({ not_interested: "include" }), [1, 2, 3, 4, 6, 7, 8])
+	assert.deepEqual(results({ not_interested: "only" }), [2])
+	const keys = results({ wishlist: "exclude" })
+	const { discoverPage } = await import("./discover-filters.ts")
+	const result = { keys, total: keys.length }
+	const first = discoverPage(result, { limit: 2 })
+	const second = discoverPage(result, { limit: 2, cursor: first.next_cursor! })
+	assert.deepEqual([...first.keys, ...second.keys], [1, 4, 6, 8])
+	assert.equal(second.next_cursor, null)
+	assert.equal(discoverView({ seen: "exclude", wishlist: "exclude" }, false).state.notSeenYet, true)
+	assert.deepEqual(keys, [1, 4, 6, 8])
+	assert.equal(results({}).length - keys.length, 2)
+	assert.equal(schema.safeParse({ wishlist: "exclude", wishlist_only: true }).success, false)
+	assert.equal(validDiscoverRanges({ seen: "only", exclude_seen: true }), false)
+	assert.deepEqual(listModes({ seen_only: true, wishlist_only: true }), {
+		seen: "only",
+		wishlist: "only",
+		not_interested: "exclude",
+	})
+	assert.notEqual(discoverViewKey({ wishlist: "exclude" }), discoverViewKey({}))
+	assert.equal(discoverParams({ not_interested: "include" }, false).get("showNotInterested"), "1")
 })

@@ -1,4 +1,4 @@
-import { discoveryVisibility, visibleTitles } from "../../domain/show-not-interested.ts"
+import { visibleTitles } from "../../domain/show-not-interested.ts"
 import { titleKey } from "../../utils/title-key"
 import { loadTaste } from "../taste/index.server"
 import { filterTitles } from "../title-filter/index.server"
@@ -8,6 +8,8 @@ import {
 	discoverView,
 	discoverViewKey,
 	filterArgs,
+	listVisibility,
+	listModes,
 	hasDiscoverFilters,
 } from "./discover-filters.ts"
 import { searchView } from "./search-view.ts"
@@ -32,7 +34,7 @@ export async function prepareSearchView(
 		const result = await filterTitles({
 			tasteGroups: selection?.tasteFilter,
 			universe: titles.map((t) => titleKey(t.media_type, t.tmdb_id)),
-			...(ranked ? discoveryVisibility(ctx, true) : { includeNotInterested: true }),
+			...listVisibility(args, ctx, true, !ranked),
 			state: view.state,
 			sort: !ranked && !args.order ? "relevance" : view.sort,
 			forYou: ranked && view.forYou ? "search" : null,
@@ -54,7 +56,7 @@ export async function prepareSearchView(
 						: view.state.services?.length
 							? ("providers" as const)
 							: ("everywhere" as const),
-				filters: filterArgs(args),
+				filters: { ...filterArgs(args), ...listModes(args, !ranked) },
 				filter_key: discoverViewKey(args),
 			},
 		}

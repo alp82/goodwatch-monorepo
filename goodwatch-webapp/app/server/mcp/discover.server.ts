@@ -1,15 +1,18 @@
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
-import {
-	getStreamingProviders,
-	slimStreamingProviders,
-} from "../streaming-providers.server"
+import { getStreamingProviders, slimStreamingProviders } from "../streaming-providers.server"
 import { loadTaste } from "../taste/index.server"
 import { getDisplayFields } from "../title-cards.server"
 import { filterTitles } from "../title-filter/index.server"
 import { getTitleSnapshot } from "../title-snapshot/index.server"
 import { type ViewerContext, getMemberViewerContext } from "../viewer.server"
 import { summary } from "./data.server.ts"
-import { discoverView, filterArgs } from "./discover-filters.ts"
+import {
+	discoverPage,
+	discoverView,
+	filterArgs,
+	listVisibility,
+	listModes,
+} from "./discover-filters.ts"
 import { discoverMetadata } from "./discover-metadata.ts"
 import { discoverGroupSelection } from "./discover-taste.server.ts"
 import type { ReadArgs } from "./tools.server.ts"
@@ -22,9 +25,7 @@ export async function readDiscover(
 	guest?: ViewerContext,
 ) {
 	const saved = guest ?? (await getMemberViewerContext(userId, "US"))
-	const ctx = args.streaming_country
-		? { ...saved, country: args.streaming_country }
-		: saved
+	const ctx = args.streaming_country ? { ...saved, country: args.streaming_country } : saved
 	if (name === "get_discover_filters") {
 		const snapshot = getTitleSnapshot()
 		if (!snapshot)
@@ -57,15 +58,14 @@ export async function readDiscover(
 	const result = await filterTitles({
 		tasteGroups: selection?.tasteFilter,
 		universe: "catalog",
+		...listVisibility(args, ctx),
 		state: view.state,
 		sort: view.sort,
 		forYou: view.forYou ? "browse" : null,
 		viewer: ctx,
 		taste,
 	})
-	const offset = Number(args.cursor?.slice(7) ?? 0)
-	const limit = args.limit ?? 40
-	const keys = result.keys.slice(offset, offset + limit)
+	const { keys, next_cursor } = discoverPage(result, args)
 	const displays = await getDisplayFields(keys)
 	if (!guest)
 		captureProductEvent(userId, "discovery results shown", {
@@ -100,8 +100,7 @@ export async function readDiscover(
 		}),
 		total: result.total,
 		returned: keys.length,
-		next_cursor:
-			offset + limit < result.total ? `offset:${offset + limit}` : null,
+		next_cursor,
 		country: ctx.country,
 		availability: view.state.anyService
 			? "any"
@@ -115,7 +114,7 @@ export async function readDiscover(
 		for_you_applied: !!result.moved,
 		order: args.order ?? "for_you",
 		sort_used: result.sortUsed,
-		filters: filterArgs(args),
+		filters: { ...filterArgs(args), ...listModes(args) },
 		approximate_availability: result.approximate,
 		facts_available: result.facts !== false,
 	}

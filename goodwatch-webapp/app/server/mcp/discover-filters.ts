@@ -1,3 +1,4 @@
+import { discoveryVisibility } from "../../domain/show-not-interested.ts"
 import * as z from "zod4"
 import { titleKey } from "../../utils/title-key.ts"
 import { CONTENT_KINDS, MAX_AGE } from "../../domain/age-content.ts"
@@ -16,10 +17,7 @@ import { MOODS, MOOD_KEYS } from "../../domain/moods.ts"
 import { STYLE_KEYS, THEME_KEYS } from "../../domain/themes-styles.ts"
 
 /** Ranked cursors inherit their query; every other blank query is catalog discovery. */
-export function isDiscoverySearch(args: {
-	query?: string
-	cursor?: string
-}): boolean {
+export function isDiscoverySearch(args: { query?: string; cursor?: string }): boolean {
 	return !args.query?.trim() && !args.cursor?.startsWith("ranked:")
 }
 
@@ -28,9 +26,7 @@ const countryCode = z
 	.trim()
 	.toUpperCase()
 	.regex(/^[A-Z]{2}$/)
-const titleIds = z
-	.array(z.string().regex(/^(movie|show):[1-9]\d{0,9}$/))
-	.max(10)
+const titleIds = z.array(z.string().regex(/^(movie|show):[1-9]\d{0,9}$/)).max(10)
 const titleKeys = (values: string[]) => [
 	...new Set(
 		values.map((value) => {
@@ -174,9 +170,7 @@ export const discoverFilters = {
 		.min(0)
 		.max(Number.MAX_SAFE_INTEGER)
 		.optional()
-		.describe(
-			"Inclusive rating count minimum; catalog eligibility starts at 1,000 ratings.",
-		),
+		.describe("Inclusive rating count minimum; catalog eligibility starts at 1,000 ratings."),
 	max_votes: z
 		.number()
 		.int()
@@ -248,9 +242,7 @@ export const discoverFilters = {
 		.min(1800)
 		.max(2100)
 		.optional()
-		.describe(
-			"Inclusive release-year minimum; explicit years override released presets.",
-		),
+		.describe("Inclusive release-year minimum; explicit years override released presets."),
 	max_year: z
 		.number()
 		.int()
@@ -291,9 +283,7 @@ export const discoverFilters = {
 		.min(0)
 		.max(10000)
 		.optional()
-		.describe(
-			"Inclusive maximum episode minutes; independent of movie runtime.",
-		),
+		.describe("Inclusive maximum episode minutes; independent of movie runtime."),
 	rest_of_world: z
 		.boolean()
 		.optional()
@@ -344,26 +334,32 @@ export const discoverFilters = {
 		.array(z.enum(THEME_KEYS))
 		.max(3)
 		.optional()
-		.describe(
-			"Match any selected themes; include themes in match_all to require every pick.",
-		),
+		.describe("Match any selected themes; include themes in match_all to require every pick."),
 	styles: z
 		.array(z.enum(STYLE_KEYS))
 		.max(3)
 		.optional()
-		.describe(
-			"Match any selected styles; include styles in match_all to require every pick.",
-		),
+		.describe("Match any selected styles; include styles in match_all to require every pick."),
+	seen: z
+		.enum(["include", "exclude", "only"])
+		.optional()
+		.describe("Seen titles. Default include. Replaces seen_only and exclude_seen."),
+	wishlist: z
+		.enum(["include", "exclude", "only"])
+		.optional()
+		.describe("Saved titles. Default include. Replaces wishlist_only."),
+	not_interested: z
+		.enum(["include", "exclude", "only"])
+		.optional()
+		.describe("Default exclude on Discover and ranked search, include on name lookup."),
 	seen_only: z
 		.boolean()
 		.optional()
-		.describe("Seen before; mutually exclusive with exclude_seen=true."),
+		.describe("Deprecated. Seen before; mutually exclusive with exclude_seen=true."),
 	wishlist_only: z
 		.boolean()
 		.optional()
-		.describe(
-			"Only titles on your Wishlist; combines with seen_only or exclude_seen.",
-		),
+		.describe("Deprecated. Only titles on your Wishlist; combines with seen_only or exclude_seen."),
 	outside_usual: z
 		.boolean()
 		.optional()
@@ -397,9 +393,7 @@ export const discoverFilters = {
 		.min(0)
 		.max(MAX_AGE)
 		.optional()
-		.describe(
-			"Uses rating_country or the viewing country's age-rating ladder, when available.",
-		),
+		.describe("Uses rating_country or the viewing country's age-rating ladder, when available."),
 	hide_content: z
 		.array(z.enum(CONTENT_KINDS))
 		.max(CONTENT_KINDS.length)
@@ -421,14 +415,11 @@ export const discoverFilters = {
 			"Default For you (popular with the site's taste adjustment). Other orders disable that adjustment unless for_you=true is explicitly supplied. Match uses the site's Best match order.",
 		),
 }
-export interface DiscoverFilterArgs
-	extends z.infer<z.ZodObject<typeof discoverFilters>> {
+export interface DiscoverFilterArgs extends z.infer<z.ZodObject<typeof discoverFilters>> {
 	for_you?: boolean
 	exclude_seen?: boolean
 }
-export const filterArgNames = Object.keys(
-	discoverFilters,
-) as (keyof typeof discoverFilters)[]
+export const filterArgNames = Object.keys(discoverFilters) as (keyof typeof discoverFilters)[]
 export const hasDiscoverFilters = (args: DiscoverFilterArgs) =>
 	filterArgNames.some((key) => args[key] !== undefined)
 export function validDiscoverRanges(args: DiscoverFilterArgs) {
@@ -480,30 +471,29 @@ export function validDiscoverRanges(args: DiscoverFilterArgs) {
 		) &&
 		!(
 			args.unlimited_episode_runtime &&
-			(args.min_episode_runtime !== undefined ||
-				args.max_episode_runtime !== undefined)
+			(args.min_episode_runtime !== undefined || args.max_episode_runtime !== undefined)
 		) &&
 		!(args.seen_only && args.exclude_seen) &&
+		!(
+			args.seen &&
+			((args.seen_only && args.seen !== "only") || (args.exclude_seen && args.seen !== "exclude"))
+		) &&
+		!(args.wishlist && args.wishlist_only && args.wishlist !== "only") &&
 		!(args.on_my_services && args.providers?.length) &&
 		!(args.any_service && (args.on_my_services || args.providers?.length))
 	)
 }
 export function discoverView(args: DiscoverFilterArgs, searching: boolean) {
+	const lists = listModes(args)
 	const state: FilterState = {
 		...defaultFilterState({ onMyServices: false, notSeenYet: false }),
 		type: args.type ?? "all",
-		...(args.taste_groups?.length
-			? { tasteGroups: [...new Set(args.taste_groups)] }
-			: {}),
-		...(args.streaming_country
-			? { streamingCountry: args.streaming_country }
-			: {}),
+		...(args.taste_groups?.length ? { tasteGroups: [...new Set(args.taste_groups)] } : {}),
+		...(args.streaming_country ? { streamingCountry: args.streaming_country } : {}),
 		...(args.production_countries?.length
 			? { productionCountries: [...new Set(args.production_countries)] }
 			: {}),
-		...(args.similar_to?.length
-			? { similarTo: titleKeys(args.similar_to) }
-			: {}),
+		...(args.similar_to?.length ? { similarTo: titleKeys(args.similar_to) } : {}),
 		...(args.people?.length ? { people: [...new Set(args.people)] } : {}),
 		...(args.less_like?.length ? { disliked: titleKeys(args.less_like) } : {}),
 		...(args.more_like?.length
@@ -519,9 +509,9 @@ export function discoverView(args: DiscoverFilterArgs, searching: boolean) {
 		...(args.source_scores ? { sourceScores: args.source_scores } : {}),
 		...(args.score_gap ? { scoreGap: args.score_gap } : {}),
 		...(args.providers?.length ? { services: args.providers } : {}),
-		notSeenYet: args.seen_only ? false : (args.exclude_seen ?? false),
-		...(args.seen_only ? { seenBefore: true } : {}),
-		...(args.wishlist_only ? { onWishlist: true } : {}),
+		notSeenYet: lists.seen === "exclude",
+		...(lists.seen === "only" ? { seenBefore: true } : {}),
+		...(lists.wishlist === "only" ? { onWishlist: true } : {}),
 		...(args.outside_usual ? { outsideUsual: true } : {}),
 		genres: args.genres ?? [],
 		moods: args.moods ?? [],
@@ -530,28 +520,18 @@ export function discoverView(args: DiscoverFilterArgs, searching: boolean) {
 		minScore: args.minimum_score ?? 0,
 		minMatch: args.outside_usual ? 0 : (args.minimum_match ?? 0),
 		released: args.released ?? "any",
-		...(args.rating_country
-			? { ratingCountry: args.rating_country.trim().toUpperCase() }
-			: {}),
+		...(args.rating_country ? { ratingCountry: args.rating_country.trim().toUpperCase() } : {}),
 		...(args.age_limit === undefined ? {} : { ageLimit: args.age_limit }),
 	}
 	if (args.rest_of_world) state.restOfWorld = true
-	if (
-		args.min_episode_runtime !== undefined ||
-		args.max_episode_runtime !== undefined
-	)
+	if (args.min_episode_runtime !== undefined || args.max_episode_runtime !== undefined)
 		state.episodeRuntime = {
-			...(args.min_episode_runtime === undefined
-				? {}
-				: { min: args.min_episode_runtime }),
-			...(args.max_episode_runtime === undefined
-				? {}
-				: { max: args.max_episode_runtime }),
+			...(args.min_episode_runtime === undefined ? {} : { min: args.min_episode_runtime }),
+			...(args.max_episode_runtime === undefined ? {} : { max: args.max_episode_runtime }),
 		}
 	if (args.unlimited_episode_runtime) state.episodeRuntime = null
 	const allOf = TAG_GROUPS.filter(
-		(group) =>
-			args.match_all?.includes(group) && new Set(state[group]).size >= 2,
+		(group) => args.match_all?.includes(group) && new Set(state[group]).size >= 2,
 	)
 	if (allOf.length) state.allOf = allOf
 	if (args.min_year !== undefined || args.max_year !== undefined) {
@@ -595,9 +575,7 @@ export function discoverView(args: DiscoverFilterArgs, searching: boolean) {
 			match: "match",
 		} as const
 	)[args.order ?? "for_you"]
-	const forYou =
-		args.for_you ??
-		(!args.order || args.order === "for_you" || args.order === "match")
+	const forYou = args.for_you ?? (!args.order || args.order === "for_you" || args.order === "match")
 	if (state.loved && !state.loved.length) delete state.loved
 	return { state, sort, forYou }
 }
@@ -611,11 +589,14 @@ export function discoverParams(args: DiscoverFilterArgs, searching: boolean) {
 		}),
 	)
 	params.set("foryou", view.forYou ? "1" : "0")
+	if (args.not_interested && args.not_interested !== "exclude") params.set("showNotInterested", "1")
 	return params
 }
 /** Stable cache/cursor identity, independent of JSON object key order. */
 export const discoverViewKey = (args: DiscoverFilterArgs) =>
-	discoverParams(args, true).toString()
+	discoverParams(args, true).toString() +
+	(args.wishlist === "exclude" ? "&wishlist=exclude" : "") +
+	(args.not_interested === "only" ? "&dismissed=only" : "")
 /** Only view arguments enter cached metadata; never persist query text, paging or library selectors here. */
 export function filterArgs(args: DiscoverFilterArgs): DiscoverFilterArgs {
 	return Object.fromEntries(
@@ -623,4 +604,45 @@ export function filterArgs(args: DiscoverFilterArgs): DiscoverFilterArgs {
 			.filter((key) => args[key as keyof DiscoverFilterArgs] !== undefined)
 			.map((key) => [key, args[key as keyof DiscoverFilterArgs]]),
 	) as DiscoverFilterArgs
+}
+
+export function listModes(args: DiscoverFilterArgs, lookup = false) {
+	return {
+		seen: args.seen ?? (args.seen_only ? "only" : args.exclude_seen ? "exclude" : "include"),
+		wishlist: args.wishlist ?? (args.wishlist_only ? "only" : "include"),
+		not_interested: args.not_interested ?? (lookup ? "include" : "exclude"),
+	} as const
+}
+export function listVisibility(
+	args: DiscoverFilterArgs,
+	viewer: {
+		hidden: ReadonlySet<number>
+		notInterested: ReadonlySet<number>
+		wishlist: ReadonlyMap<number, unknown>
+	},
+	searching = false,
+	lookup = false,
+) {
+	const modes = listModes(args, lookup)
+	const visibility = discoveryVisibility(viewer, searching, modes.not_interested !== "exclude")
+	if (modes.wishlist !== "exclude" && modes.not_interested !== "only") return visibility
+	return {
+		...visibility,
+		keep: (key: number) =>
+			(visibility.keep?.(key) ?? true) &&
+			(modes.wishlist !== "exclude" || !viewer.wishlist.has(key)) &&
+			(modes.not_interested !== "only" || viewer.notInterested.has(key)),
+	}
+}
+
+export function discoverPage<T>(
+	result: { keys: T[]; total: number },
+	args: { cursor?: string; limit?: number },
+) {
+	const offset = Number(args.cursor?.slice(7) ?? 0)
+	const end = offset + (args.limit ?? 40)
+	return {
+		keys: result.keys.slice(offset, end),
+		next_cursor: end < result.total ? `offset:${end}` : null,
+	}
 }

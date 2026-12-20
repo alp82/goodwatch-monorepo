@@ -1,19 +1,12 @@
 import { CONTENT_KINDS } from "../../domain/age-content.ts"
 import { THEMES, STYLES } from "../../domain/themes-styles.ts"
 import { BIG_EIGHT, INDUSTRIES, REGIONS } from "../../domain/film-industries.ts"
-import {
-	type FilterRange,
-	MIN_MATCHES,
-	TAG_GROUPS,
-} from "../../domain/filter-state.ts"
+import { type FilterRange, MIN_MATCHES, TAG_GROUPS } from "../../domain/filter-state.ts"
 import { MOODS } from "../../domain/moods.ts"
 import * as scales from "../../domain/title-scales.ts"
 
 /** Public guidance only: every preset supplies existing MCP arguments, never a new argument. */
-export function discoverMetadata(
-	factsAvailable: boolean,
-	now = scales.currentYear(),
-) {
+export function discoverMetadata(factsAvailable: boolean, now = scales.currentYear()) {
 	const rangeArgs = (range: FilterRange, min: string, max: string) => ({
 		...(range.min === undefined ? {} : { [min]: range.min }),
 		...(range.max === undefined ? {} : { [max]: range.max }),
@@ -40,8 +33,7 @@ export function discoverMetadata(
 			{
 				name: "Format",
 				arguments: ["type", "anime"],
-				useful_for:
-					"Movies versus shows, anime-only nights, or excluding anime.",
+				useful_for: "Movies versus shows, anime-only nights, or excluding anime.",
 			},
 			{
 				name: "Search steering",
@@ -57,12 +49,7 @@ export function discoverMetadata(
 			},
 			{
 				name: "Where to watch",
-				arguments: [
-					"streaming_country",
-					"on_my_services",
-					"providers",
-					"any_service",
-				],
+				arguments: ["streaming_country", "on_my_services", "providers", "any_service"],
 				useful_for:
 					"Your subscriptions, specific providers, any available service, or a trip abroad. These do not change saved settings; saved, explicit, and any-service selections are mutually exclusive.",
 			},
@@ -98,23 +85,13 @@ export function discoverMetadata(
 			},
 			{
 				name: "Age and content",
-				arguments: [
-					"rating_country",
-					"age_limit",
-					"hide_content",
-					"show_content",
-				],
+				arguments: ["rating_country", "age_limit", "hide_content", "show_content"],
 				useful_for:
 					"A country-specific age ceiling and explicit content choices. Showing a content kind never lifts the age ceiling.",
 			},
 			{
 				name: "Popularity",
-				arguments: [
-					"min_votes",
-					"max_votes",
-					"min_popularity_rank",
-					"max_popularity_rank",
-				],
+				arguments: ["min_votes", "max_votes", "min_popularity_rank", "max_popularity_rank"],
 				useful_for:
 					"Well-known titles, hidden gems, popular now, or deep cuts. Rating count measures familiarity; rank measures current catalog popularity, with 1 first.",
 			},
@@ -132,13 +109,7 @@ export function discoverMetadata(
 			},
 			{
 				name: "Shows",
-				arguments: [
-					"min_seasons",
-					"max_seasons",
-					"min_hours",
-					"max_hours",
-					"show_status",
-				],
+				arguments: ["min_seasons", "max_seasons", "min_hours", "max_hours", "show_status"],
 				useful_for:
 					"A short completed show versus a long-running series, using known season, production-status and time-to-finish facts.",
 			},
@@ -148,6 +119,9 @@ export function discoverMetadata(
 					"taste_groups",
 					"minimum_match",
 					"outside_usual",
+					"seen",
+					"wishlist",
+					"not_interested",
 					"seen_only",
 					"wishlist_only",
 					"order",
@@ -155,7 +129,7 @@ export function discoverMetadata(
 					"exclude_seen",
 				],
 				useful_for:
-					"A taste group, familiar territory or a small stretch; unseen titles, Wishlist or rewatches. Taste groups are member-specific options in taste_groups. Filters and hints do not mark titles or save ratings.",
+					"Discover and ranked search exclude Not interested by default. Name lookup includes them. A taste group, familiar territory or a small stretch; unseen titles, Wishlist or rewatches. Taste groups are member-specific options in taste_groups. Filters and hints do not mark titles or save ratings.",
 			},
 		],
 		examples: [
@@ -175,8 +149,7 @@ export function discoverMetadata(
 				args: { similar_to: ["movie:603"], themes: ["future"], for_you: true },
 			},
 			{
-				use_case:
-					"Lean toward Severance and away from The Avengers for this request",
+				use_case: "Lean toward Severance and away from The Avengers for this request",
 				args: {
 					more_like: ["show:95396"],
 					less_like: ["movie:24428"],
@@ -224,13 +197,11 @@ export function discoverMetadata(
 				},
 			},
 			{
-				use_case:
-					"Movies under two hours while leaving shows unrestricted by episode length",
+				use_case: "Movies under two hours while leaving shows unrestricted by episode length",
 				args: { max_runtime: 120, unlimited_episode_runtime: true },
 			},
 			{
-				use_case:
-					"An age-12 ceiling using German ratings, with explicit content choices",
+				use_case: "An age-12 ceiling using German ratings, with explicit content choices",
 				args: {
 					rating_country: "DE",
 					age_limit: 12,
@@ -300,13 +271,7 @@ export function discoverMetadata(
 			},
 		},
 		votes: {
-			...range(
-				scales.VOTES_SCALE,
-				scales.VOTES_PRESETS,
-				"min_votes",
-				"max_votes",
-				"rating count",
-			),
+			...range(scales.VOTES_SCALE, scales.VOTES_PRESETS, "min_votes", "max_votes", "rating count"),
 			eligibility_min: 1000,
 		},
 		popularity_rank: {
@@ -358,18 +323,12 @@ export function discoverMetadata(
 					key,
 					label,
 					args:
-						key === "last-2"
-							? { released: "recent" }
-							: rangeArgs(years, "min_year", "max_year"),
+						key === "last-2" ? { released: "recent" } : rangeArgs(years, "min_year", "max_year"),
 				})),
 				...scales.decadeStarts(now).map((start) => ({
 					key: `${start}s`,
 					label: scales.decadeLabel(start),
-					args: rangeArgs(
-						scales.decadeYears(start, now),
-						"min_year",
-						"max_year",
-					),
+					args: rangeArgs(scales.decadeYears(start, now), "min_year", "max_year"),
 				})),
 				...scales.afterYearPresets(now).map(({ key, label, years }) => ({
 					key,
@@ -434,10 +393,12 @@ export function discoverMetadata(
 			note: "Requires member taste; otherwise does not narrow. outside_usual supersedes minimum_match; 0 means no minimum.",
 		},
 		list_filters: {
-			seen_only:
-				"Seen before; requires a member; mutually exclusive with exclude_seen=true.",
-			wishlist_only:
-				"On your Wishlist; requires a member; combines with either seen choice.",
+			seen: "include (default), exclude or only seen titles.",
+			wishlist: "include (default), exclude or only saved titles.",
+			not_interested:
+				"exclude (default on Discover and ranked search), include (default for name lookup) or only dismissed titles.",
+			seen_only: "Seen before; requires a member; mutually exclusive with exclude_seen=true.",
+			wishlist_only: "On your Wishlist; requires a member; combines with either seen choice.",
 		},
 		match_all: {
 			groups: TAG_GROUPS,

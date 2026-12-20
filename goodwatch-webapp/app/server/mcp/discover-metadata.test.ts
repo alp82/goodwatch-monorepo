@@ -3,14 +3,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import * as z from "zod4"
 const { discoverMetadata } = await import("./discover-metadata.ts")
-const { discoverFilters, validDiscoverRanges } = await import(
-	"./discover-filters.ts"
-)
+const { discoverFilters, validDiscoverRanges } = await import("./discover-filters.ts")
 const scales = await import("../../domain/title-scales.ts")
 const { MOODS } = await import("../../domain/moods.ts")
-const { BIG_EIGHT, INDUSTRIES, REGIONS } = await import(
-	"../../domain/film-industries.ts"
-)
+const { BIG_EIGHT, INDUSTRIES, REGIONS } = await import("../../domain/film-industries.ts")
 const schema = z
 	.object({
 		...discoverFilters,
@@ -26,11 +22,7 @@ test("every advertised preset uses accepted existing MCP arguments, in a compact
 	function visit(value: unknown) {
 		if (!value || typeof value !== "object") return
 		if ("args" in value) {
-			assert.equal(
-				schema.safeParse(value.args).success,
-				true,
-				JSON.stringify(value),
-			)
+			assert.equal(schema.safeParse(value.args).success, true, JSON.stringify(value))
 			presets++
 		}
 		for (const child of Object.values(value)) visit(child)
@@ -43,13 +35,7 @@ test("every advertised preset uses accepted existing MCP arguments, in a compact
 test("range guidance preserves shared stops, inclusive seams, units and argument names", () => {
 	const m = discoverMetadata(true, 2026)
 	for (const [actual, stops, presets, min, max] of [
-		[
-			m.votes,
-			scales.VOTES_STEPS,
-			scales.VOTES_PRESETS,
-			"min_votes",
-			"max_votes",
-		],
+		[m.votes, scales.VOTES_STEPS, scales.VOTES_PRESETS, "min_votes", "max_votes"],
 		[
 			m.popularity_rank,
 			scales.POPULARITY_RANK_STEPS,
@@ -57,13 +43,7 @@ test("range guidance preserves shared stops, inclusive seams, units and argument
 			"min_popularity_rank",
 			"max_popularity_rank",
 		],
-		[
-			m.budget,
-			scales.BUDGET_STEPS,
-			scales.BUDGET_PRESETS,
-			"min_budget_musd",
-			"max_budget_musd",
-		],
+		[m.budget, scales.BUDGET_STEPS, scales.BUDGET_PRESETS, "min_budget_musd", "max_budget_musd"],
 		[
 			m.box_office,
 			scales.BOX_OFFICE_STEPS,
@@ -71,27 +51,9 @@ test("range guidance preserves shared stops, inclusive seams, units and argument
 			"min_box_office_musd",
 			"max_box_office_musd",
 		],
-		[
-			m.seasons,
-			scales.SEASONS_STEPS,
-			scales.SEASONS_PRESETS,
-			"min_seasons",
-			"max_seasons",
-		],
-		[
-			m.time_to_finish,
-			scales.HOURS_STEPS,
-			scales.HOURS_PRESETS,
-			"min_hours",
-			"max_hours",
-		],
-		[
-			m.length.movies,
-			[],
-			scales.MOVIE_LENGTH_PRESETS,
-			"min_runtime",
-			"max_runtime",
-		],
+		[m.seasons, scales.SEASONS_STEPS, scales.SEASONS_PRESETS, "min_seasons", "max_seasons"],
+		[m.time_to_finish, scales.HOURS_STEPS, scales.HOURS_PRESETS, "min_hours", "max_hours"],
+		[m.length.movies, [], scales.MOVIE_LENGTH_PRESETS, "min_runtime", "max_runtime"],
 		[
 			m.length.episodes,
 			[],
@@ -139,9 +101,7 @@ test("source scores keep normalized arguments and native display notation", () =
 			notation,
 		})),
 	)
-	const letterboxd = m.scores.source_scores.sources.find(
-		(source) => source.key === "letterboxd",
-	)
+	const letterboxd = m.scores.source_scores.sources.find((source) => source.key === "letterboxd")
 	assert.deepEqual(
 		letterboxd?.steps.map(({ label }) => label),
 		["3.0+", "3.5+", "4.0+", "4.5+"],
@@ -234,11 +194,14 @@ test("facts presence and taste, list, all-of and rating-country semantics are di
 		max: 59,
 	})
 	assert.match(m.match.note, /supersedes minimum_match/)
-	assert.deepEqual(Object.keys(m.list_filters), ["seen_only", "wishlist_only"])
-	assert.match(
-		m.list_filters.seen_only,
-		/mutually exclusive with exclude_seen=true/,
-	)
+	assert.deepEqual(Object.keys(m.list_filters), [
+		"seen",
+		"wishlist",
+		"not_interested",
+		"seen_only",
+		"wishlist_only",
+	])
+	assert.match(m.list_filters.seen_only, /mutually exclusive with exclude_seen=true/)
 	assert.deepEqual(m.match_all.groups, ["moods", "themes", "styles", "genres"])
 	assert.match(m.rating_country.note, /independent of streaming/)
 	assert.match(m.rating_country.note, /fall back to the viewing country/)
@@ -247,25 +210,15 @@ test("facts presence and taste, list, all-of and rating-country semantics are di
 test("the guide covers every public filter and every example parses as a real tool call", async () => {
 	const { readToolDefinitions } = await import("./tools.server.ts")
 	const metadata = discoverMetadata(true)
-	const described = new Set(
-		metadata.filter_groups.flatMap((group) => group.arguments),
-	)
+	const described = new Set(metadata.filter_groups.flatMap((group) => group.arguments))
 	assert.deepEqual(
 		[...described].sort(),
 		[...Object.keys(discoverFilters), "for_you", "exclude_seen"].sort(),
 	)
-	const discover = readToolDefinitions.find(
-		(tool) => tool.name === "discover_titles",
-	)!.schema
-	const search = readToolDefinitions.find(
-		(tool) => tool.name === "search_titles",
-	)!.schema
+	const discover = readToolDefinitions.find((tool) => tool.name === "discover_titles")!.schema
+	const search = readToolDefinitions.find((tool) => tool.name === "search_titles")!.schema
 	for (const example of metadata.examples) {
-		assert.equal(
-			discover.safeParse(example.args).success,
-			true,
-			example.use_case,
-		)
+		assert.equal(discover.safeParse(example.args).success, true, example.use_case)
 		assert.equal(
 			search.safeParse({
 				...example.args,
@@ -276,10 +229,7 @@ test("the guide covers every public filter and every example parses as a real to
 			example.use_case,
 		)
 	}
-	for (const option of [
-		...metadata.origin.industries,
-		...metadata.origin.regions,
-	]) {
+	for (const option of [...metadata.origin.industries, ...metadata.origin.regions]) {
 		assert.deepEqual(option.args.production_countries, option.codes)
 		assert.equal(discover.safeParse(option.args).success, true)
 	}

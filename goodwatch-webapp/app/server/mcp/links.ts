@@ -81,6 +81,15 @@ export function withPageLink(
 			note = !searching
 				? undefined
 				: "Discover searches this query using the website's ranking and filters; its results can differ from this tool's catalog lookup."
+			if (filters.wishlist === "exclude" || filters.not_interested === "only")
+				note = [
+					note,
+					filters.wishlist === "exclude" && "The website may include saved titles.",
+					filters.not_interested === "only" &&
+						"The website also includes titles outside Not interested.",
+				]
+					.filter(Boolean)
+					.join(" ")
 			break
 		}
 		case "get_title": {
