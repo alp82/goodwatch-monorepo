@@ -599,7 +599,7 @@ test("Search, library and Watch next expose the requested client contract", asyn
 	assert.equal(search.inputSchema.properties.exclude_seen.type, "boolean")
 	assert.match(
 		search.description,
-		/exclude_seen=true returns only unseen results, filtered before pagination/,
+		/seen=exclude returns only unseen results, filtered before pagination/,
 	)
 	const library = tools.find((tool: { name: string }) => tool.name === "get_library")
 	assert.deepEqual(library.inputSchema.properties.sort.enum, [

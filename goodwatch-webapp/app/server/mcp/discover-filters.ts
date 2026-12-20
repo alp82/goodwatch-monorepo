@@ -78,7 +78,7 @@ export const discoverFilters = {
 		.max(250)
 		.optional()
 		.describe(
-			"Made in any selected ISO alpha-2 production countries; co-productions match each country. Use industry/region args from get_discover_filters. Joins rest_of_world with OR; independent of streaming_country and rating_country.",
+			"Made in any selected ISO alpha-2 production countries; co-productions match each country. Does not filter language. Use industry/region args from get_discover_filters. Joins rest_of_world with OR; independent of streaming_country and rating_country.",
 		),
 	streaming_country: countryCode
 		.optional()
@@ -343,11 +343,15 @@ export const discoverFilters = {
 	seen: z
 		.enum(["include", "exclude", "only"])
 		.optional()
-		.describe("Seen titles. Default include. Replaces seen_only and exclude_seen."),
+		.describe(
+			"Seen titles. Include (default) applies no restriction, exclude uses Not seen yet, only uses Seen before. Replaces seen_only and exclude_seen.",
+		),
 	wishlist: z
 		.enum(["include", "exclude", "only"])
 		.optional()
-		.describe("Saved titles. Default include. Replaces wishlist_only."),
+		.describe(
+			"Wishlist. Include (default) applies no restriction, exclude removes saved titles, only requires saved titles. Replaces wishlist_only.",
+		),
 	not_interested: z
 		.enum(["include", "exclude", "only"])
 		.optional()

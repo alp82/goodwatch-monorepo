@@ -199,6 +199,7 @@ test("facts presence and taste, list, all-of and rating-country semantics are di
 		"wishlist",
 		"not_interested",
 		"seen_only",
+		"exclude_seen",
 		"wishlist_only",
 	])
 	assert.match(m.list_filters.seen_only, /mutually exclusive with exclude_seen=true/)
@@ -233,5 +234,16 @@ test("the guide covers every public filter and every example parses as a real to
 		assert.deepEqual(option.args.production_countries, option.codes)
 		assert.equal(discover.safeParse(option.args).success, true)
 	}
-	assert.equal(metadata.examples.length, 14)
+	for (const { args } of metadata.examples)
+		for (const key of ["seen_only", "wishlist_only", "exclude_seen"]) assert.ok(!(key in args))
+	for (const args of [
+		{ seen: "exclude", wishlist: "exclude" },
+		{ seen: "exclude", wishlist: "only" },
+		{ not_interested: "only" },
+	])
+		assert.ok(
+			metadata.examples.some((e) =>
+				Object.entries(args).every(([k, v]) => Reflect.get(e.args, k) === v),
+			),
+		)
 })

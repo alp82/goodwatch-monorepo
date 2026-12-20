@@ -1,3 +1,5 @@
+import { getEpisodeList } from "../tracking.server"
+import { episodeDates } from "./title-facts.ts"
 import { MOOD_BY_KEY, moodsOf } from "../../domain/moods"
 import { THEMES, themeMaskOf } from "../../domain/themes-styles"
 import { getEpisodeGrid } from "../episode-grid.server"
@@ -19,7 +21,7 @@ export async function richerTitleDetails(
 ) {
 	const include = args.include ?? [...DEFAULT_TITLE_INCLUDE]
 	const partBudgetMs = 1000
-	const [analysis, creators, grid] = await Promise.all([
+	const [analysis, creators, grid, schedule] = await Promise.all([
 		include.includes("analysis")
 			? optionalTitlePart(
 					"analysis",
@@ -32,7 +34,7 @@ export async function richerTitleDetails(
 							signal,
 						),
 					partBudgetMs,
-			  )
+				)
 			: null,
 		include.includes("cast") && media.mediaType === "show"
 			? optionalTitlePart(
@@ -57,21 +59,31 @@ export async function richerTitleDetails(
 						)
 					},
 					partBudgetMs,
-			  )
+				)
 			: null,
-		media.mediaType === "show" &&
-		(include.includes("seasons") || include.includes("episodes"))
+		media.mediaType === "show" && (include.includes("seasons") || include.includes("episodes"))
 			? optionalTitlePart(
 					"episode grid",
 					() => getEpisodeGrid({ showId: String(media.details.tmdb_id) }),
 					partBudgetMs,
-			  )
+				)
+			: null,
+		media.mediaType === "show" && include.length > 0
+			? optionalTitlePart(
+					"episode dates",
+					() => getEpisodeList(media.details.tmdb_id),
+					partBudgetMs,
+				)
 			: null,
 	])
+	const air = schedule?.complete ? episodeDates(schedule.value) : null
 	const fp = media.fingerprint
 	const themeMask = themeMaskOf(fp?.scores, media.details.genres)
 	return {
 		...compactTitleDetails(media, origin, args),
+		...(media.mediaType === "show" && include.length > 0
+			? { newest_ep: air?.newest_ep ?? null, next_ep: air?.next_ep ?? null }
+			: {}),
 		...(creators?.complete
 			? { creators: creators.value.map((person) => personLink(person, origin)) }
 			: {}),
@@ -80,23 +92,19 @@ export async function richerTitleDetails(
 					title_analysis: {
 						available: !!fp,
 						// The summary needs a query and can be late; moods, tags, and tropes come from memory.
-						summary: analysis?.complete
-							? (analysis.value[0]?.essence_text ?? null)
-							: null,
+						summary: analysis?.complete ? (analysis.value[0]?.essence_text ?? null) : null,
 						tags: fp?.essenceTags ?? [],
-						moods: moodsOf(fp?.scores, media.details.genres).map(
-							(key) => MOOD_BY_KEY[key].name,
-						),
+						moods: moodsOf(fp?.scores, media.details.genres).map((key) => MOOD_BY_KEY[key].name),
 						themes: THEMES.filter((_, i) => (themeMask & (1 << i)) !== 0).map(
 							(theme) => theme.name,
 						),
 						tropes: media.details.tropes ?? [],
 						trope_count: media.details.tropes_count ?? 0,
 					},
-			  }
+				}
 			: {}),
 		...(media.mediaType === "show" && grid?.complete
-			? titleSeasons(media, grid.value, { ...args, include })
+			? titleSeasons(media, grid.value, { ...args, include }, air?.dates)
 			: {}),
 	}
 }

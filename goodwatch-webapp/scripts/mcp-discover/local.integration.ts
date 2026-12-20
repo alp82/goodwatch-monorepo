@@ -34,9 +34,7 @@ const sql = async (stmt: string, args: unknown[] = []) => {
 	assert.ok(response.ok, await response.clone().text())
 	return response.json()
 }
-assert.deepEqual((await sql("SELECT name FROM sys.cluster")).rows, [
-	["gw-mcp-search-discover"],
-])
+assert.deepEqual((await sql("SELECT name FROM sys.cluster")).rows, [["gw-mcp-search-discover"]])
 const redis = new Redis("redis://127.0.0.1:16867")
 const fixture = Array.from({ length: 72 }, (_, i) => {
 	const type = i < 64 ? ("movie" as const) : ("show" as const)
@@ -55,9 +53,7 @@ const fixture = Array.from({ length: 72 }, (_, i) => {
 })
 const insert = async (table: string, row: Record<string, unknown>) =>
 	sql(
-		`INSERT INTO ${table} (${Object.keys(row).join(",")}) VALUES (${Object.keys(
-			row,
-		)
+		`INSERT INTO ${table} (${Object.keys(row).join(",")}) VALUES (${Object.keys(row)
 			.map(() => "?")
 			.join(
 				",",
@@ -103,9 +99,21 @@ for (const f of fixture)
 		streaming_availabilities: [f.id % 2 ? "DE_9" : "DE_8", "US_9"],
 	})
 for (const f of fixture)
-	for (const [country, provider] of [["DE", f.id % 2 ? 9 : 8], ["US", 9]] as const)
-		await sql("INSERT INTO streaming_availability (media_tmdb_id,media_type,country_code,streaming_service_id,streaming_type) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", [f.id, f.type, country, provider, "flatrate"])
-for (const table of ["movie", "show", "streaming_service", "user_setting", "streaming_availability"])
+	for (const [country, provider] of [
+		["DE", f.id % 2 ? 9 : 8],
+		["US", 9],
+	] as const)
+		await sql(
+			"INSERT INTO streaming_availability (media_tmdb_id,media_type,country_code,streaming_service_id,streaming_type) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING",
+			[f.id, f.type, country, provider, "flatrate"],
+		)
+for (const table of [
+	"movie",
+	"show",
+	"streaming_service",
+	"user_setting",
+	"streaming_availability",
+])
 	await sql(`REFRESH TABLE ${table}`)
 const version = `mcp-discover-${Date.now()}`
 const rows = fixture.map((f, i) => ({
@@ -147,30 +155,19 @@ const ratings = encodeRatings({
 	},
 })
 manifest.ratings = ratings.manifest
-for (const [i, chunk] of chunks.entries())
-	await redis.set(chunkKey(version, i), Buffer.from(chunk))
+for (const [i, chunk] of chunks.entries()) await redis.set(chunkKey(version, i), Buffer.from(chunk))
 for (const [i, chunk] of ratings.chunks.entries())
 	await redis.set(ratingsChunkKey(version, i), Buffer.from(chunk))
 await redis.set(CURRENT_KEY, JSON.stringify(manifest))
-const { getTitleSnapshot, stopTitleSnapshot } = await import(
-	"../../app/server/title-snapshot/index.server"
-)
+const { getTitleSnapshot, stopTitleSnapshot } =
+	await import("../../app/server/title-snapshot/index.server")
 const deadline = Date.now() + 20000
-while (!getTitleSnapshot() && Date.now() < deadline)
-	await new Promise((r) => setTimeout(r, 100))
+while (!getTitleSnapshot() && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100))
 assert.ok(getTitleSnapshot(), "Real snapshot loader must finish")
-const { getMemberViewerContext } = await import(
-	"../../app/server/viewer.server"
-)
-const { loadTaste, stopTasteStore } = await import(
-	"../../app/server/taste/index.server"
-)
-const { filterTitles } = await import(
-	"../../app/server/title-filter/index.server"
-)
-const { createRankedSearch } = await import(
-	"../../app/server/mcp/ranked.server"
-)
+const { getMemberViewerContext } = await import("../../app/server/viewer.server")
+const { loadTaste, stopTasteStore } = await import("../../app/server/taste/index.server")
+const { filterTitles } = await import("../../app/server/title-filter/index.server")
+const { createRankedSearch } = await import("../../app/server/mcp/ranked.server")
 let runs = 0
 const rankedSearch = createRankedSearch({
 	redis: () => redis,
@@ -189,10 +186,12 @@ const rankedSearch = createRankedSearch({
 		}
 	},
 })
-const {countryServices, availabilityLoaded} = await import("../../app/server/availability-index.server")
-countryServices("DE"); countryServices("US")
-assert.equal(await availabilityLoaded("DE",5000),true)
-assert.equal(await availabilityLoaded("US",5000),true)
+const { countryServices, availabilityLoaded } =
+	await import("../../app/server/availability-index.server")
+countryServices("DE")
+countryServices("US")
+assert.equal(await availabilityLoaded("DE", 5000), true)
+assert.equal(await availabilityLoaded("US", 5000), true)
 const resource = "http://localhost:3336/mcp"
 let id = 0
 let memberId = "mcp-member-A"
@@ -217,11 +216,7 @@ const handler = createReadMcpHandler({
 		},
 	},
 })
-async function call(
-	name: string,
-	args: Record<string, unknown> = {},
-	error = false,
-) {
+async function call(name: string, args: Record<string, unknown> = {}, error = false) {
 	const response = await handler(
 		new Request(resource, {
 			method: "POST",
@@ -246,15 +241,10 @@ async function call(
 			: JSON.parse(text)
 	).result
 	assert.equal(!!answer.isError, error, JSON.stringify(answer))
-	if (!error)
-		assert.deepEqual(
-			JSON.parse(answer.content[0].text),
-			answer.structuredContent,
-		)
+	if (!error) assert.deepEqual(JSON.parse(answer.content[0].text), answer.structuredContent)
 	return answer.structuredContent
 }
-const ids = (data: { items: { id: string }[] }) =>
-	data.items.map((item) => item.id)
+const ids = (data: { items: { id: string }[] }) => data.items.map((item) => item.id)
 const keyIds = (keys: number[]) =>
 	keys.map((key) => {
 		const { mediaType, tmdbId } = parseTitleKey(key)
@@ -266,27 +256,28 @@ try {
 	assert.equal(new URL(options.page_url).pathname, "/discover")
 	assert.ok(options.genres.includes("Drama"))
 	assert.ok(
-		options.providers.some(
-			(p: { id: number; name: string }) => p.id === 8 && p.name === "Netflix",
-		),
+		options.providers.some((p: { id: number; name: string }) => p.id === 8 && p.name === "Netflix"),
 	)
 	assert.ok(options.saved_provider_ids.includes(8))
 	assert.equal(options.facts_available, false) // This fixture has no facts sidecar.
-	assert.equal(options.examples.length, 14)
+	assert.ok(
+		options.examples.some((e: { args: { wishlist?: string } }) => e.args.wishlist === "exclude"),
+	)
 	assert.ok(Array.isArray(options.taste_groups))
-	assert.deepEqual(options.origin.industries.find((p: {id:string}) => p.id === "japanese").args, {production_countries:["JP"]})
+	assert.deepEqual(
+		options.origin.industries.find((p: { id: string }) => p.id === "japanese").args,
+		{ production_countries: ["JP"] },
+	)
 	assert.equal(options.moods.length, 16)
 	assert.deepEqual(options.match.minimum_match, [0, 60, 70, 80, 90])
 	assert.deepEqual(options.budget.presets[0].args, { max_budget_musd: 4.999 })
-	assert.deepEqual(
-		options.released.presets.find((p: { key: string }) => p.key === "last-2")
-			.args,
-		{ released: "recent" },
-	)
+	assert.deepEqual(options.released.presets.find((p: { key: string }) => p.key === "last-2").args, {
+		released: "recent",
+	})
 	assert.deepEqual(options.origin.rest_of_world.args, { rest_of_world: true })
-	const abroad = await call("get_discover_filters", {streaming_country:"US"})
-	assert.equal(abroad.country,"US")
-	assert.equal((await getMemberViewerContext("mcp-member-A","US")).country,"DE")
+	const abroad = await call("get_discover_filters", { streaming_country: "US" })
+	assert.equal(abroad.country, "US")
+	assert.equal((await getMemberViewerContext("mcp-member-A", "US")).country, "DE")
 	const first = await call("discover_titles")
 	assert.equal(first.items.length, 40)
 	assert.equal(first.total, 72)
@@ -325,12 +316,7 @@ try {
 		{},
 	]) {
 		const expected = await call("discover_titles", args)
-		for (const extra of [
-			{},
-			{ query: "  " },
-			{ ranked: true },
-			{ query: "", ranked: true },
-		]) {
+		for (const extra of [{}, { query: "  " }, { ranked: true }, { query: "", ranked: true }]) {
 			const actual = await call("search_titles", { ...args, ...extra })
 			assert.deepEqual(
 				actual,
@@ -429,16 +415,10 @@ try {
 			taste,
 		})
 		const actual = await call("discover_titles", args)
-		assert.deepEqual(
-			ids(actual),
-			keyIds(expected.keys.slice(0, 40)),
-			JSON.stringify(args),
-		)
+		assert.deepEqual(ids(actual), keyIds(expected.keys.slice(0, 40)), JSON.stringify(args))
 		assert.equal(actual.total, expected.total)
 		const fromUrl = new URL(actual.page_url).searchParams
-		const { filterStateFromParams, sortFromParams } = await import(
-			"../../app/domain/filter-state"
-		)
+		const { filterStateFromParams, sortFromParams } = await import("../../app/domain/filter-state")
 		assert.deepEqual(
 			filterStateFromParams(fromUrl, { onMyServices: true, notSeenYet: true }),
 			view.state,
@@ -466,20 +446,11 @@ try {
 	}
 	memberId = "mcp-taste-A"
 	const personal = await call("discover_titles", { order: "match" })
-	assert.ok(
-		personal.items.every(
-			(item: { match: number | null }) => item.match !== null,
-		),
-	)
+	assert.ok(personal.items.every((item: { match: number | null }) => item.match !== null))
 	const tasteCtx = await getMemberViewerContext(memberId, "US")
 	const populated = await loadTaste(tasteCtx.viewer)
 	assert.equal(populated.signal, "some")
-	for (const args of [
-		{},
-		{ for_you: false },
-		{ minimum_match: 80 },
-		{ order: "match" },
-	]) {
+	for (const args of [{}, { for_you: false }, { minimum_match: 80 }, { order: "match" }]) {
 		const view = discoverView(args as never, false)
 		const expected = await filterTitles({
 			universe: "catalog",
@@ -489,10 +460,7 @@ try {
 			viewer: tasteCtx,
 			taste: populated,
 		})
-		assert.deepEqual(
-			ids(await call("discover_titles", args)),
-			keyIds(expected.keys.slice(0, 40)),
-		)
+		assert.deepEqual(ids(await call("discover_titles", args)), keyIds(expected.keys.slice(0, 40)))
 	}
 	memberId = "mcp-member-A"
 	// The catalog's little-known 22-minute Arrival has neither votes nor a poster/snapshot row.
@@ -515,11 +483,7 @@ try {
 	})
 	assert.deepEqual(ids(feature), ["movie:329865"])
 	const onMine = await call("discover_titles", { on_my_services: true })
-	assert.ok(
-		onMine.items.every(
-			(item: { id: string }) => Number(item.id.split(":")[1]) % 2 === 0,
-		),
-	)
+	assert.ok(onMine.items.every((item: { id: string }) => Number(item.id.split(":")[1]) % 2 === 0))
 	const runtime = await call("discover_titles", {
 		type: "show",
 		min_runtime: 125,
@@ -554,11 +518,7 @@ try {
 		genres: ["Comedy"],
 	})
 	assert.equal(changed.charged_nano, 0)
-	assert.equal(
-		runs,
-		1,
-		"Changed filters must reuse the raw cache without paid work",
-	)
+	assert.equal(runs, 1, "Changed filters must reuse the raw cache without paid work")
 	console.log(
 		JSON.stringify({
 			ok: true,

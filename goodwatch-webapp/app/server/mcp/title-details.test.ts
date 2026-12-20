@@ -2,11 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { MovieResult, ShowResult } from "../types/details-types.tsx"
 import type { EpisodeGrid } from "../episode-grid.server.ts"
-import {
-	compactTitleDetails,
-	personLink,
-	titleSeasons,
-} from "./title-details.ts"
+import { compactTitleDetails, personLink, titleSeasons } from "./title-details.ts"
 import { similarTitles, titleDetails, titleDetailsOutput } from "./schemas.ts"
 import { summarizeTitleAwards } from "../title-awards.ts"
 
@@ -132,22 +128,14 @@ test("get_title includes partial awards even with include=[], and omits them wit
 			has_nomination: true,
 		},
 	])
-	const title = compactTitleDetails(
-		{ ...media, awards },
-		"https://goodwatch.app",
-		{ include: [] },
-	)
+	const title = compactTitleDetails({ ...media, awards }, "https://goodwatch.app", { include: [] })
 	assert.deepEqual(title.awards, awards)
-	assert.ok(
-		!("awards" in compactTitleDetails(media, "https://goodwatch.app", {})),
-	)
+	assert.ok(!("awards" in compactTitleDetails(media, "https://goodwatch.app", {})))
 	assert.deepEqual(titleDetailsOutput.parse({ title, member: {} }), {
 		title,
 		member: {},
 	})
-	assert.ok(
-		titleDetailsOutput.safeParse({ status: "data_unavailable" }).success,
-	)
+	assert.ok(titleDetailsOutput.safeParse({ status: "data_unavailable" }).success)
 	assert.ok(
 		!titleDetailsOutput.safeParse({
 			title: { awards: { ...awards, coverage: "complete" } },
@@ -169,28 +157,25 @@ test("Compact title details preserve provider scales, five billed actors, linked
 	assert.equal(result.scores?.metacritic_audience.out_of, 10)
 	assert.equal(result.scores?.rotten_tomatoes_audience.score, null)
 	assert.ok(result.scores && !("letterboxd" in result.scores))
-	assert.equal(
-		result.trailer_url,
-		"https://www.youtube.com/watch?v=abcdefghijk",
-	)
-	assert.equal(
-		result.directors?.[0].url,
-		"https://goodwatch.app/person/100-jane-director",
-	)
-	assert.match(
-		personLink({ id: 1, name: "A [B]" }, "https://goodwatch.app").link,
-		/\\\[B\\\]/,
-	)
+	assert.equal(result.trailer_url, "https://www.youtube.com/watch?v=abcdefghijk")
+	assert.equal(result.directors?.[0].url, "https://goodwatch.app/person/100-jane-director")
+	assert.match(personLink({ id: 1, name: "A [B]" }, "https://goodwatch.app").link, /\\\[B\\\]/)
 	assert.deepEqual(
-		Object.keys(
-			compactTitleDetails(media, "https://goodwatch.app", { include: [] }),
-		),
-		["trailer_url"],
+		Object.keys(compactTitleDetails(media, "https://goodwatch.app", { include: [] })),
+		[
+			"original_language",
+			"production_countries",
+			"age_certifications",
+			"series_status",
+			"year_range",
+			"trailer_url",
+		],
 	)
 })
 test("MCP keeps all five selected director credits", () => {
 	const directors = Array.from({ length: 5 }, (_, id) => ({
-		id, name: `Director ${id}`,
+		id,
+		name: `Director ${id}`,
 	}))
 	const result = compactTitleDetails(
 		{ ...media, credits: { ...media.credits, directors } },
@@ -227,14 +212,10 @@ test("Season scores use the site's grid, missing scores stay null, episode pagin
 	)
 	assert.equal(page.episodes?.next_cursor, null)
 	assert.equal(
-		titleSeasons(media, grid, { include: ["episodes"], season_number: 2 })
-			.episodes?.total,
+		titleSeasons(media, grid, { include: ["episodes"], season_number: 2 }).episodes?.total,
 		0,
 	)
-	assert.equal(
-		titleSeasons(media, null, { include: ["episodes"] }).episodes?.total,
-		0,
-	)
+	assert.equal(titleSeasons(media, null, { include: ["episodes"] }).episodes?.total, 0)
 })
 test("Reviewed presentation seasons do not borrow unrelated TMDB labels or counts", () => {
 	const result = titleSeasons(
@@ -261,10 +242,7 @@ test("Additional episodes keep their website label/order and accept their displa
 		include: ["seasons", "episodes"],
 		season_number: -1,
 	})
-	assert.equal(
-		result.seasons?.[result.seasons.length - 1]?.name,
-		"Additional episodes",
-	)
+	assert.equal(result.seasons?.[result.seasons.length - 1]?.name, "Additional episodes")
 	assert.ok(result.episodes?.items.every((e) => e.season_number === -1))
 	assert.ok(
 		titleDetails.safeParse({
@@ -287,21 +265,67 @@ test("Movies carry Letterboxd on its five-star scale; shows leave the key out", 
 		credits: { actors: [], directors: [] },
 		videos: { trailers: [] },
 	} as unknown as MovieResult
-	assert.deepEqual(
-		compactTitleDetails(movie, "https://goodwatch.app", {}).scores?.letterboxd,
-		{
-			score: 4.18,
-			out_of: 5,
-			url: "https://letterboxd.com/film/the-matrix/",
-		},
-	)
+	assert.deepEqual(compactTitleDetails(movie, "https://goodwatch.app", {}).scores?.letterboxd, {
+		score: 4.18,
+		out_of: 5,
+		url: "https://letterboxd.com/film/the-matrix/",
+	})
 	const unmatched = {
 		...movie,
 		details: { imdb_user_score_original: 7 },
 	} as unknown as MovieResult
+	assert.deepEqual(compactTitleDetails(unmatched, "https://goodwatch.app", {}).scores?.letterboxd, {
+		score: null,
+		out_of: 5,
+		url: null,
+	})
+})
+
+test("title facts and dated episodes use canonical ids and respect release times", async () => {
+	const { episodeDates, titleFacts } = await import("./title-facts.ts")
+	const facts = titleFacts({
+		...media,
+		details: {
+			...media.details,
+			status: "Returning Series",
+			first_air_date: "2021-01-02",
+			last_air_date: "2025-03-01",
+			original_language_code: "he",
+			production_country_codes: ["IL", "US"],
+			age_certifications: ["US_TV-MA"],
+		},
+	})
+	assert.deepEqual(facts, {
+		series_status: "Returning Series",
+		year_range: { first: 2021, last_aired: 2025 },
+		original_language: "he",
+		production_countries: ["IL", "US"],
+		age_certifications: ["US_TV-MA"],
+	})
+	const now = Date.parse("2025-03-01")
+	const { dates, next_ep, newest_ep } = episodeDates(
+		[2, 1].map((n) => ({
+			tmdb_id: n,
+			season_number: 1,
+			episode_number: n,
+			air_date: now,
+			release_at: n === 2 ? now + 1000 : null,
+		})),
+		now,
+	)
+	assert.equal(next_ep?.episode_number, 2)
+	assert.equal(newest_ep?.episode_number, 1)
+	const mapped = {
+		...grid,
+		seasons: grid.seasons.map((s) => ({
+			...s,
+			episodes: s.episodes.map((e) => ({ ...e, tmdbId: e.number === 1 ? 2 : undefined })),
+		})),
+	}
 	assert.deepEqual(
-		compactTitleDetails(unmatched, "https://goodwatch.app", {}).scores
-			?.letterboxd,
-		{ score: null, out_of: 5, url: null },
+		titleSeasons(media, mapped, { include: ["episodes"] }, dates).episodes?.items.map(
+			(e) => e.air_date,
+		),
+		["2025-03-01", null, null],
 	)
 })

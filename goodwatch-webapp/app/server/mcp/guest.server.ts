@@ -1,3 +1,4 @@
+import { titleFacts } from "./title-facts.ts"
 import { getDetailsForMovie, getDetailsForShow } from "../details.server"
 import { guestContext, type ViewerContext } from "../viewer.server"
 import { getDisplayFields } from "../title-cards.server"
@@ -17,8 +18,7 @@ export type GuestToolName =
 	| "get_person"
 
 export async function readGuestTool(
-	viewer: Pick<ViewerContext, "country"> &
-		Partial<Pick<ViewerContext, "services">>,
+	viewer: Pick<ViewerContext, "country"> & Partial<Pick<ViewerContext, "services">>,
 	origin: string,
 	name: GuestToolName,
 	args: ReadArgs,
@@ -49,10 +49,7 @@ export async function readGuestTool(
 	if (name === "search_people" || name === "get_person") {
 		if (name === "search_people" && !args.query?.trim())
 			throw new Error("search_people requires a nonblank query")
-		if (
-			name === "get_person" &&
-			!validPersonId(args.person_id ?? 0)
-		)
+		if (name === "get_person" && !validPersonId(args.person_id ?? 0))
 			throw new Error("get_person requires person_id")
 		return (await import("./people.server.ts")).readPeople(
 			"",
@@ -95,6 +92,7 @@ export async function readGuestTool(
 		return {
 			title: {
 				...summary(title, origin),
+				...titleFacts(media),
 				synopsis: media.details.synopsis ?? null,
 				genres: media.details.genres,
 				...(media.awards ? { awards: media.awards } : {}),
@@ -105,14 +103,12 @@ export async function readGuestTool(
 				backdrop_url: display?.backdrop_path
 					? `https://image.tmdb.org/t/p/w780${display.backdrop_path}`
 					: null,
-				goodwatch_score:
-					display?.goodwatch_overall_score_normalized_percent ?? null,
+				goodwatch_score: display?.goodwatch_overall_score_normalized_percent ?? null,
 				availability,
 			},
 		}
 	} catch (error) {
-		if (error instanceof Response && error.status === 404)
-			return { status: "title_not_found" }
+		if (error instanceof Response && error.status === 404) return { status: "title_not_found" }
 		throw error
 	}
 }

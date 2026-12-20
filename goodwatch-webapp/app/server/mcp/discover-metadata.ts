@@ -129,17 +129,24 @@ export function discoverMetadata(factsAvailable: boolean, now = scales.currentYe
 					"exclude_seen",
 				],
 				useful_for:
-					"Discover and ranked search exclude Not interested by default. Name lookup includes them. A taste group, familiar territory or a small stretch; unseen titles, Wishlist or rewatches. Taste groups are member-specific options in taste_groups. Filters and hints do not mark titles or save ratings.",
+					"For seen, wishlist and not_interested, include applies no restriction, exclude removes matches and only requires a match. Seen and Wishlist default to include. Discover and ranked search exclude Not interested by default. Name lookup includes them. A taste group, familiar territory or a small stretch; unseen titles, Wishlist or rewatches. Taste groups are member-specific options in taste_groups. Filters and hints do not mark titles or save ratings.",
 			},
 		],
 		examples: [
 			{
-				use_case: "An unseen funny movie under 90 minutes on my services",
+				use_case: "Fresh picks I haven't seen or saved",
+				args: { seen: "exclude", wishlist: "exclude" },
+			},
+			{ use_case: "Unwatched titles on my Wishlist", args: { seen: "exclude", wishlist: "only" } },
+			{ use_case: "Reconsider titles I marked Not interested", args: { not_interested: "only" } },
+			{
+				use_case:
+					"An unseen funny movie up to 90 minutes on my services with a score of at least 70",
 				args: {
 					type: "movie",
 					moods: ["funny"],
 					on_my_services: true,
-					exclude_seen: true,
+					seen: "exclude",
 					max_runtime: 90,
 					minimum_score: 70,
 				},
@@ -170,11 +177,11 @@ export function discoverMetadata(factsAvailable: boolean, now = scales.currentYe
 				},
 			},
 			{
-				use_case: "Any streaming offer while visiting France",
+				use_case: "Unseen titles streaming in France",
 				args: {
 					streaming_country: "FR",
 					any_service: true,
-					exclude_seen: true,
+					seen: "exclude",
 				},
 			},
 			{
@@ -228,8 +235,8 @@ export function discoverMetadata(factsAvailable: boolean, now = scales.currentYe
 			{
 				use_case: "A rewatch from my Wishlist just outside my usual taste",
 				args: {
-					wishlist_only: true,
-					seen_only: true,
+					wishlist: "only",
+					seen: "only",
 					outside_usual: true,
 					order: "match",
 				},
@@ -363,7 +370,7 @@ export function discoverMetadata(factsAvailable: boolean, now = scales.currentYe
 			),
 		},
 		origin: {
-			note: "Production country sets, co-productions included (any listed code). Pass production_countries directly, or use args from an industry or region. rest_of_world joins country picks with OR. streaming_country and rating_country do not select production origin.",
+			note: "Production countries do not filter original language. Production country sets, co-productions included (any listed code). Pass production_countries directly, or use args from an industry or region. rest_of_world joins country picks with OR. streaming_country and rating_country do not select production origin.",
 			industries: INDUSTRIES.map((option) => ({
 				...option,
 				args: { production_countries: option.codes },
@@ -397,8 +404,11 @@ export function discoverMetadata(factsAvailable: boolean, now = scales.currentYe
 			wishlist: "include (default), exclude or only saved titles.",
 			not_interested:
 				"exclude (default on Discover and ranked search), include (default for name lookup) or only dismissed titles.",
-			seen_only: "Seen before; requires a member; mutually exclusive with exclude_seen=true.",
-			wishlist_only: "On your Wishlist; requires a member; combines with either seen choice.",
+			seen_only:
+				"Deprecated alias for seen=only. Seen before; requires a member; mutually exclusive with exclude_seen=true.",
+			exclude_seen: "Deprecated alias for seen=exclude when true.",
+			wishlist_only:
+				"Deprecated alias for wishlist=only. On your Wishlist; requires a member; combines with either seen choice.",
 		},
 		match_all: {
 			groups: TAG_GROUPS,

@@ -9,17 +9,13 @@ let stalled = ""
 let rejectPart = false
 let emptyCredits = false
 Object.assign(globalThis, {
-	__titleEnrichmentQuery: async (
-		sql: string,
-		args: unknown[],
-		signal?: AbortSignal,
-	) => {
+	__titleEnrichmentQuery: async (sql: string, args: unknown[], signal?: AbortSignal) => {
 		statements.push({ sql, args, signal })
 		const part = sql.includes("essence_text")
 			? "analysis"
 			: sql.includes("person_worked_on")
-			? "creators"
-			: "people"
+				? "creators"
+				: "people"
 		if (stalled === part) {
 			if (rejectPart) throw new Error("backend unavailable")
 			return new Promise(() => {})
@@ -31,8 +27,7 @@ Object.assign(globalThis, {
 				{ id: 9, name: "Creator I" },
 			]
 		if (part === "creators" && emptyCredits) return []
-		if (part === "creators")
-			return [{ id: 9 }, { id: 2 }, { id: 9 }, { id: 404 }]
+		if (part === "creators") return [{ id: 9 }, { id: 2 }, { id: 9 }, { id: 404 }]
 		return [
 			{ id: 2, name: "Creator B" },
 			{ id: 9, name: "Creator I" },
@@ -59,16 +54,18 @@ registerHooks({
 	resolve(specifier, context, next) {
 		if (!context.parentURL?.endsWith("/mcp/title-details.server.ts"))
 			return next(specifier, context)
-		const body = specifier.includes("combined-search/catalog.server")
-			? "export const searchQuery=(...args)=>globalThis.__titleEnrichmentQuery(...args)"
-			: specifier.includes("episode-grid.server")
-			? "export const getEpisodeGrid=()=>globalThis.__titleEnrichmentGrid()"
-			: null
+		const body = specifier.includes("tracking.server")
+			? "export const getEpisodeList=async()=>[]"
+			: specifier.includes("combined-search/catalog.server")
+				? "export const searchQuery=(...args)=>globalThis.__titleEnrichmentQuery(...args)"
+				: specifier.includes("episode-grid.server")
+					? "export const getEpisodeGrid=()=>globalThis.__titleEnrichmentGrid()"
+					: null
 		return body
 			? {
 					url: `data:text/javascript,${encodeURIComponent(body)}`,
 					shortCircuit: true,
-			  }
+				}
 			: next(specifier, context)
 	},
 })
@@ -88,17 +85,11 @@ test("richerTitleDetails never joins person; creators retain distinct ordered li
 		include: ["cast", "analysis", "seasons", "episodes"],
 	})
 	assert.ok(statements.length > 0)
-	for (const { sql } of statements)
-		assert.doesNotMatch(sql, /\bJOIN\s+(?:doc\.)?person\b/i)
-	const credits = statements.find(({ sql }) =>
-		sql.includes("person_worked_on"),
-	)!
+	for (const { sql } of statements) assert.doesNotMatch(sql, /\bJOIN\s+(?:doc\.)?person\b/i)
+	const credits = statements.find(({ sql }) => sql.includes("person_worked_on"))!
 	assert.deepEqual(credits.args, [42])
 	assert.match(credits.sql, /SELECT DISTINCT person_tmdb_id AS id/)
-	assert.match(
-		credits.sql,
-		/media_type = 'show'.*media_tmdb_id = \?.*job = 'Creator'/s,
-	)
+	assert.match(credits.sql, /media_type = 'show'.*media_tmdb_id = \?.*job = 'Creator'/s)
 	assert.doesNotMatch(credits.sql, /LIMIT/i)
 	const people = statements.find(({ sql }) => /FROM person WHERE/.test(sql))!
 	assert.deepEqual(people.args, [9, 2, 404])
@@ -120,9 +111,7 @@ test("richerTitleDetails never joins person; creators retain distinct ordered li
 
 for (const part of ["analysis", "creators", "people", "grid"]) {
 	for (const fails of [false, true]) {
-		test(`${part} ${
-			fails ? "failure" : "timeout"
-		} drops only that enrichment`, async (t) => {
+		test(`${part} ${fails ? "failure" : "timeout"} drops only that enrichment`, async (t) => {
 			stalled = part
 			rejectPart = fails
 			statements.length = 0
@@ -144,10 +133,7 @@ for (const part of ["analysis", "creators", "people", "grid"]) {
 				// A late summary keeps the in-memory analysis and leaves only the summary empty.
 				assert.ok(result.title_analysis)
 				if (part === "analysis") assert.equal(result.title_analysis.summary, null)
-				assert.equal(
-					"creators" in result,
-					part !== "creators" && part !== "people",
-				)
+				assert.equal("creators" in result, part !== "creators" && part !== "people")
 				assert.equal("seasons" in result, part !== "grid")
 				assert.equal("episodes" in result, part !== "grid")
 				if (!fails && part !== "grid") {
@@ -156,8 +142,8 @@ for (const part of ["analysis", "creators", "people", "grid"]) {
 							part === "analysis"
 								? sql.includes("essence_text")
 								: part === "people"
-								? /FROM person WHERE/.test(sql)
-								: sql.includes("person_worked_on"),
+									? /FROM person WHERE/.test(sql)
+									: sql.includes("person_worked_on"),
 						)?.signal?.aborted,
 						true,
 					)
@@ -169,7 +155,6 @@ for (const part of ["analysis", "creators", "people", "grid"]) {
 		})
 	}
 }
-
 
 test("no creator credits skips the person lookup and returns an empty creators list", async () => {
 	statements.length = 0
@@ -188,7 +173,14 @@ test("empty include skips enrichment; movies never look up show creators", async
 	statements.length = 0
 	const compact = await richerTitleDetails(media, origin, { include: [] })
 	assert.equal(statements.length, 0)
-	assert.deepEqual(Object.keys(compact), ["trailer_url"])
+	assert.deepEqual(Object.keys(compact), [
+		"original_language",
+		"production_countries",
+		"age_certifications",
+		"series_status",
+		"year_range",
+		"trailer_url",
+	])
 	const movie = { ...media, mediaType: "movie" } as unknown as MovieResult
 	const result = await richerTitleDetails(movie, origin, {})
 	assert.equal(statements.length, 1)
