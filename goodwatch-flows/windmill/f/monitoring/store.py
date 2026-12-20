@@ -7,10 +7,17 @@ from uuid import uuid4
 from f.db.cratedb import CrateConnector
 
 
+# Shared by every monitor: recording incidents and sending them to Discord.
+# Hold it only for that, so a slow monitor doesn't delay another one's alerts.
+DELIVERY_LEASE = "checker-lease"
+# The five-minute check alone: keeps two of its polls from collecting at once.
+COLLECTION_LEASE = "collection-lease"
+
+
 class MonitoringStore:
     def __init__(self, db: Any = None):
         self.db = db if db is not None else CrateConnector()
-        self.owner: str | None = None
+        self.owners: dict[str, str] = {}
 
     def initialize(self) -> None:
         self.db.run("""CREATE TABLE IF NOT EXISTS workflow_monitoring (
@@ -20,16 +27,16 @@ class MonitoringStore:
             lease_token TEXT, lease_expires_at TIMESTAMP WITH TIME ZONE
         ) CLUSTERED INTO 1 SHARDS WITH (number_of_replicas = '1')""")
         self.db.run("""INSERT INTO workflow_monitoring (monitor_key, kind, payload)
-            VALUES ('checker-lease', 'lease', '{}')
+            VALUES ('checker-lease', 'lease', '{}'), ('collection-lease', 'lease', '{}')
             ON CONFLICT (monitor_key) DO NOTHING""")
 
-    def acquire(self) -> bool:
+    def acquire(self, lease: str = DELIVERY_LEASE) -> bool:
         owner = str(uuid4())
         for _ in range(5):
             rows = self.db.select("""SELECT _seq_no, _primary_term,
                 CAST(lease_expires_at AS BIGINT) AS expires,
                 CAST(current_timestamp AS BIGINT) AS now
-                FROM workflow_monitoring WHERE monitor_key = 'checker-lease'""")
+                FROM workflow_monitoring WHERE monitor_key = ?""", (lease,))
             if not rows:
                 raise RuntimeError("Monitoring lease row unavailable")
             row = rows[0]
@@ -37,36 +44,41 @@ class MonitoringStore:
                 return False
             self.db.run("""UPDATE workflow_monitoring
                 SET lease_token = ?, lease_expires_at = ?
-                WHERE monitor_key = 'checker-lease'
+                WHERE monitor_key = ?
                 AND _seq_no = ? AND _primary_term = ?""",
-                (owner, row["now"] + 600000, row["_seq_no"], row["_primary_term"]))
+                (owner, row["now"] + 600000, lease, row["_seq_no"], row["_primary_term"]))
             if self.db.cur.rowcount == 1:
-                self.owner = owner
+                self.owners[lease] = owner
                 return True
         return False
 
     def assert_owner(self) -> None:
-        rows = self.db.select("""SELECT lease_token,
-            CAST(lease_expires_at AS BIGINT) - CAST(current_timestamp AS BIGINT)
-                AS remaining
-            FROM workflow_monitoring WHERE monitor_key = 'checker-lease'""")
-        if (not self.owner or not rows or rows[0]["lease_token"] != self.owner
-                or rows[0]["remaining"] < 30000):
+        """Every lease taken must still be held, and there must be one."""
+        if not self.owners:
             raise RuntimeError("Monitoring lease lost or near expiry")
+        for lease, owner in self.owners.items():
+            rows = self.db.select("""SELECT lease_token,
+                CAST(lease_expires_at AS BIGINT) - CAST(current_timestamp AS BIGINT)
+                    AS remaining
+                FROM workflow_monitoring WHERE monitor_key = ?""", (lease,))
+            if (not rows or rows[0]["lease_token"] != owner
+                    or rows[0]["remaining"] < 30000):
+                raise RuntimeError("Monitoring lease lost or near expiry")
 
     def release(self) -> None:
-        if self.owner:
+        """Release every lease taken, the last one first."""
+        while self.owners:
+            lease, owner = self.owners.popitem()
             # Full-primary-key reads are realtime; a token search predicate can
             # miss our just-acquired lease before the next index refresh.
             rows = self.db.select("""SELECT lease_token, _seq_no, _primary_term
-                FROM workflow_monitoring WHERE monitor_key = 'checker-lease'""")
-            if rows and rows[0]["lease_token"] == self.owner:
+                FROM workflow_monitoring WHERE monitor_key = ?""", (lease,))
+            if rows and rows[0]["lease_token"] == owner:
                 self.db.run("""UPDATE workflow_monitoring
                     SET lease_token = NULL, lease_expires_at = NULL
-                    WHERE monitor_key = 'checker-lease'
+                    WHERE monitor_key = ?
                     AND _seq_no = ? AND _primary_term = ?""",
-                    (rows[0]["_seq_no"], rows[0]["_primary_term"]))
-            self.owner = None
+                    (lease, rows[0]["_seq_no"], rows[0]["_primary_term"]))
 
     def get(self, key: str) -> dict[str, Any] | None:
         rows = self.db.select(

@@ -6,7 +6,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from time import monotonic
+from time import monotonic, sleep as wait
 from typing import Any, Callable
 from urllib.parse import urlencode
 
@@ -17,7 +17,11 @@ from f.monitoring.health import (assess_pipeline, assess_upstream, apply_upstrea
                                  empty_history, fold_history, schedule_cadence,
                                  timestamp)
 from f.monitoring.incidents import record_incident
+from f.monitoring.store import COLLECTION_LEASE, MonitoringStore
 
+# Collecting may take 220 of the job's 300 seconds.
+DELIVERY_LEASE_WAIT_SECONDS = 30
+DELIVERY_LEASE_RETRY_SECONDS = 2
 OBSERVATION_START = datetime(2026, 9, 9, 21, 1, 10, tzinfo=timezone.utc)
 DAILY_PATHS = {
     "f/sync/populate_crate",
@@ -265,6 +269,7 @@ def poll(
     ]
     | None = None,
     cluster_collector: Callable[[Any, float], dict[str, Any]] | None = None,
+    sleep: Callable[[float], None] = wait,
 ) -> dict[str, Any]:
     started_clock = clock()
     deadline = started_clock + budget_seconds
@@ -274,8 +279,8 @@ def poll(
         - (20 if cluster_collector else 0)
     )
     store.initialize()
-    if not store.acquire():
-        return {"status": "overlap", "reason": "checker_lease_busy"}
+    if not store.acquire(COLLECTION_LEASE):
+        return {"status": "overlap", "reason": "collection_lease_busy"}
     infrastructure = {"windmill_api": "ok", "cratedb": "ok"}
 
     def bounded_api(path: str) -> Any:
@@ -531,6 +536,14 @@ def poll(
                 "",
                 cluster_result["progress"],
             )
+        # Collection is done. Only recording and sending need the shared lease,
+        # which the other monitors hold for about a second.
+        waited = 0
+        while not store.acquire():
+            if waited >= DELIVERY_LEASE_WAIT_SECONDS:
+                raise RuntimeError("Monitoring delivery lease busy; reports not recorded")
+            sleep(DELIVERY_LEASE_RETRY_SECONDS)
+            waited += DELIVERY_LEASE_RETRY_SECONDS
         upstream_report = assess_upstream(snapshots["country"], backlog_now) if backlog_result else None
         reports = []
         for path, plan in plans.items():
@@ -644,7 +657,6 @@ def poll(
 def main(notify: bool = True) -> dict[str, Any]:
     import wmill
     import httpx
-    from f.monitoring.store import MonitoringStore
     from f.monitoring.backlog_collection import collect_backlogs
     from f.monitoring.cluster_collection import collect_cluster
 

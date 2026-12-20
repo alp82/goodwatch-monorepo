@@ -10,7 +10,7 @@ retry:
   constant:
     attempts: 6
     seconds: 180
-schedule: 20 15 7 * * *
+schedule: 20 19 7 * * *
 script_path: f/monitoring/site_check
 timezone: UTC
 ws_error_handler_muted: false

@@ -18,7 +18,7 @@ from f.monitoring.incidents import record_incident
 # Measured on October 5, 2026: 15 to 90 seconds. The Windmill job timeout is
 # 600 seconds and covers this read plus the wait for the lease.
 READ_TIMEOUT_SECONDS = 240
-# The five-minute check holds the lease for about 140 seconds of every 300.
+# Other monitors hold the lease only while they record and send, for seconds.
 LEASE_WAIT_SECONDS = 240
 LEASE_RETRY_SECONDS = 10
 

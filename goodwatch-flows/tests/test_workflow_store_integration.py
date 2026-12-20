@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "windmill"))
-from f.monitoring.store import MonitoringStore
+from f.monitoring.store import COLLECTION_LEASE, MonitoringStore
 
 URL = os.environ.get("TEST_CRATE_URL")
 
@@ -87,6 +87,28 @@ class WorkflowStoreIntegrationTests(unittest.TestCase):
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(claim, range(2)))
         self.assertEqual(sum(results), 1)
+
+    def test_collection_lease_leaves_the_shared_lease_free(self):
+        self.assertTrue(self.store.acquire(COLLECTION_LEASE))
+        other = MonitoringStore(LocalCrate(self.table))
+        self.assertFalse(other.acquire(COLLECTION_LEASE))
+        self.assertTrue(other.acquire())
+        self.store.put("collected", "progress", "", {"ok": True})
+        self.assertFalse(self.store.acquire())
+        other.release()
+        self.assertTrue(self.store.acquire())
+        self.store.put("sent", "report", "", {"ok": True})
+        self.store.release()
+        self.assertTrue(other.acquire(COLLECTION_LEASE))
+        self.assertTrue(other.acquire())
+
+    def test_losing_either_lease_stops_writes(self):
+        self.assertTrue(self.store.acquire(COLLECTION_LEASE))
+        self.assertTrue(self.store.acquire())
+        self.db.run("UPDATE workflow_monitoring SET lease_expires_at = 0 "
+                    "WHERE monitor_key = 'collection-lease'")
+        with self.assertRaisesRegex(RuntimeError, "lease"):
+            self.store.put("stale", "report", "", {})
 
     def test_expired_owner_cannot_write_or_release_replacement(self):
         self.assertTrue(self.store.acquire())

@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "windmill"))
 from f.monitoring.check import poll
+from f.monitoring.store import COLLECTION_LEASE, DELIVERY_LEASE
 
 NOW = datetime(2026, 9, 11, 12, tzinfo=timezone.utc)
 PIPELINE = "f/tmdb_web/tmdb_init_providers"
@@ -31,7 +32,7 @@ class MemoryStore:
     def initialize(self) -> None:
         pass
 
-    def acquire(self) -> bool:
+    def acquire(self, lease=None) -> bool:
         return True
 
     def assert_owner(self) -> None:
@@ -85,6 +86,66 @@ class Api:
         if path.startswith("jobs_u/get/"):
             return self.executions[path.rsplit("/", 1)[-1]]
         raise AssertionError(path)
+
+
+class LeaseStore(MemoryStore):
+    """Records which leases are held when the check reads and writes."""
+
+    def __init__(self, busy=None) -> None:
+        super().__init__()
+        self.busy = busy or {}
+        self.held = set()
+        self.writes = {}
+
+    def acquire(self, lease=DELIVERY_LEASE) -> bool:
+        if self.busy.get(lease, 0) > 0:
+            self.busy[lease] -= 1
+            return False
+        self.held.add(lease)
+        return True
+
+    def release(self) -> None:
+        super().release()
+        self.held.clear()
+
+    def put(self, key, kind, pipeline, value):
+        self.writes[key] = set(self.held)
+        super().put(key, kind, pipeline, value)
+
+
+class MonitorLeaseTests(unittest.TestCase):
+    def test_shared_lease_is_free_while_collecting(self) -> None:
+        store = LeaseStore()
+        held = []
+
+        def cluster(_store, _remaining):
+            held.append(set(store.held))
+            return {"complete": False}
+
+        result = poll(Api(), store, NOW, notify=False, cluster_collector=cluster)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(held, [{COLLECTION_LEASE}])
+        self.assertEqual(store.writes["crate-cluster-progress"], {COLLECTION_LEASE})
+        both = {COLLECTION_LEASE, DELIVERY_LEASE}
+        self.assertEqual(store.writes["pipeline:" + PIPELINE], both)
+        self.assertEqual(store.writes["latest-report"], both)
+        self.assertEqual(store.held, set())
+
+    def test_waits_for_another_monitor_to_finish_sending(self) -> None:
+        store = LeaseStore({DELIVERY_LEASE: 2})
+        waits = []
+        result = poll(Api(), store, NOW, notify=False, sleep=waits.append)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(len(waits), 2)
+
+    def test_fails_visibly_when_the_shared_lease_stays_busy(self) -> None:
+        store = LeaseStore({DELIVERY_LEASE: 1000})
+        waits = []
+        with self.assertRaisesRegex(RuntimeError, "delivery lease busy"):
+            poll(Api(), store, NOW, notify=False, sleep=waits.append)
+        self.assertEqual(sum(waits), 30)
+        self.assertNotIn("latest-report", store.writes)
+        self.assertEqual(store.held, set())
 
 
 class MonitorCheckTests(unittest.TestCase):
@@ -164,7 +225,7 @@ class MonitorCheckTests(unittest.TestCase):
 
     def test_lease_overlap_does_not_call_api(self) -> None:
         store = MemoryStore()
-        store.acquire = lambda: False
+        store.acquire = lambda lease: False
         api = Api()
         self.assertEqual(poll(api, store, NOW)["status"], "overlap")
         self.assertEqual(api.calls, [])
