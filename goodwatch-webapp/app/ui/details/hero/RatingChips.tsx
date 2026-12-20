@@ -136,7 +136,7 @@ export function RatingChipRow({
 				rottenLogoIcon,
 				"Rotten Tomatoes",
 				pair(rt, rtUser),
-				"bg-rotten text-black",
+				"bg-rotten text-white",
 				`Rotten Tomatoes: critics ${rt ?? "–"}, audience ${rtUser ?? "–"}`,
 			),
 	].filter(Boolean)
