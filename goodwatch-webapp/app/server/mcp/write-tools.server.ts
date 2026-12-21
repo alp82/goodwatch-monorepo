@@ -7,9 +7,9 @@ import { type BatchToolName, IMPORT_PATH, MAX_BATCH_ITEMS, isBatchTool } from ".
 import { titleLink } from "./links.ts"
 import { writeToolEnabled } from "./policy.server.ts"
 import { writeSelected } from "./schemas.ts"
-import type { ReadArgs } from "./tools.server.ts"
+import type { TitleSelector } from "./tools.server.ts"
 import type { WriteToolName } from "./write-names.ts"
-export interface WriteArgs extends ReadArgs {
+export interface WriteArgs extends TitleSelector {
 	/** A batch: up to MAX_BATCH_ITEMS titles, each with this tool's fields; the top-level fields are defaults. */
 	items?: Omit<WriteArgs, "action_id" | "items" | "batch_id">[]
 	/** undo_watch only: the batch whose changes to take back. */
@@ -19,8 +19,8 @@ export interface WriteArgs extends ReadArgs {
 	list_id?: string
 	list_name?: string
 	visibility?: "public" | "unlisted"
-	titles?: ReadArgs[]
-	add_titles?: ReadArgs[]
+	titles?: TitleSelector[]
+	add_titles?: TitleSelector[]
 	remove_title_ids?: string[]
 	episode_end?: number
 	whole_season?: boolean

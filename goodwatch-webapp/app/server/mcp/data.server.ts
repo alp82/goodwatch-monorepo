@@ -18,7 +18,7 @@ import { getUserData } from "../userData.server"
 import { getMemberViewerContext } from "../viewer.server"
 import { hasDiscoverFilters, isDiscoverySearch } from "./discover-filters.ts"
 import { type CatalogTitle, summary } from "./links.ts"
-import type { ReadArgs, ReadToolName } from "./tools.server.ts"
+import type { ReadArgs, ReadToolName, TitleSelector } from "./tools.server.ts"
 import { watchAvailability } from "./watch-links.server.ts"
 
 export { type CatalogTitle, summary } from "./links.ts"
@@ -213,7 +213,7 @@ export async function lookup(
 }
 
 export async function resolve(
-	args: ReadArgs,
+	args: TitleSelector,
 	origin: string,
 ): Promise<{ title: CatalogTitle } | { result: Record<string, unknown> }> {
 	let titles: CatalogTitle[]

@@ -30,7 +30,7 @@ import {
 	restorePartScore,
 } from "./title-write.server.ts"
 import { removeScoredEpisodeWatch } from "../tracking.server"
-import type { ReadArgs } from "./tools.server"
+import type { TitleSelector } from "./tools.server"
 import type { WriteToolName } from "./write-names.ts"
 import { type WriteArgs, itemSchemas } from "./write-tools.server.ts"
 
@@ -136,7 +136,7 @@ export async function writeMemberTool(
 		const { title_name: _name, year: _year, ...byId } = args
 		args = byId
 	}
-	const normalizeSelector = (selector: ReadArgs) => {
+	const normalizeSelector = <T extends TitleSelector>(selector: T) => {
 		if (!selector.title_id) return selector
 		const { title_name: _name, year: _year, ...byId } = selector
 		return byId

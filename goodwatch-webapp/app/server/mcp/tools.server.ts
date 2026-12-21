@@ -65,7 +65,13 @@ export type ReadToolName =
 	| "get_my_lists"
 	| "get_list"
 	| "get_settings"
-export interface ReadArgs extends DiscoverFilterArgs {
+/** The fields that name one title, in read and write calls alike. */
+export interface TitleSelector {
+	title_id?: string
+	title_name?: string
+	year?: number
+}
+export interface ReadArgs extends DiscoverFilterArgs, TitleSelector {
 	/** Internal callers can avoid recent picks; not exposed by the MCP schema. */
 	exclude_title_ids?: string[]
 	cursor?: string
@@ -89,9 +95,6 @@ export interface ReadArgs extends DiscoverFilterArgs {
 	person_id?: number
 	role?: "all" | "acting" | "directing" | "writing"
 	list_id?: string
-	title_id?: string
-	title_name?: string
-	year?: number
 	include?: ("cast" | "scores" | "analysis" | "seasons" | "episodes")[]
 	season_number?: number
 	episode_cursor?: string

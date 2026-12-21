@@ -16,7 +16,7 @@ import type { CatalogTitle } from "./data.server.ts"
 import type { restoreTitleMark } from "./title-mark-store.server.ts"
 import type { TitleMark, TitleMarksWritten } from "./title-marks.ts"
 import type { PartTarget, Snapshot, TitleWrite } from "./title-write.server.ts"
-import type { ReadArgs } from "./tools.server.ts"
+import type { TitleSelector } from "./tools.server.ts"
 import type { WriteToolName } from "./write-names.ts"
 import type { WriteArgs } from "./write-tools.server.ts"
 
@@ -47,7 +47,7 @@ type Summary = ReturnType<Ports["summary"]>
 export interface Ports {
 	restoreTitleMark: typeof restoreTitleMark
 	/** A title by ID, or by name and optional year as search_titles finds it. A batch passes only names. */
-	resolve(selector: ReadArgs, origin: string): Promise<Resolved>
+	resolve(selector: TitleSelector, origin: string): Promise<Resolved>
 	/** Catalog titles by canonical key ("movie:603"), at most 60 per call; missing keys are absent. */
 	titlesById(
 		keys: { media_type: "movie" | "show"; tmdb_id: number }[],
@@ -187,9 +187,7 @@ const partArgs = (name: BatchToolName, args: WriteArgs): PartTarget | null =>
 			}
 		: null
 const partText = (part: PartTarget) =>
-	part.episode === undefined
-		? `Season ${part.season}`
-		: `S${part.season} E${part.episode}`
+	part.episode === undefined ? `Season ${part.season}` : `S${part.season} E${part.episode}`
 /** What differs between two reads of a title, as [before, after] per mark: all a result needs, and all undo uses. */
 function changesOf(before: Snapshot, after: Snapshot) {
 	const changes: Partial<Record<Mark, [unknown, unknown]>> = {}
@@ -200,7 +198,7 @@ function changesOf(before: Snapshot, after: Snapshot) {
 	}
 	return changes
 }
-const selectorOf = (item: ReadArgs) =>
+const selectorOf = (item: TitleSelector) =>
 	Object.fromEntries(
 		(["title_id", "title_name", "year"] as const)
 			.filter((key) => item[key] !== undefined)
@@ -231,8 +229,7 @@ function alreadySet(name: BatchToolName, args: WriteArgs, before: Snapshot) {
 			? (before as { part_score?: number | null }).part_score === args.score
 			: before.score === args.score
 	if (name === "set_want_to_see") return before.want_to_see === args.want_to_see
-	if (name === "set_not_interested")
-		return before.not_interested === args.not_interested
+	if (name === "set_not_interested") return before.not_interested === args.not_interested
 	return false
 }
 
@@ -247,12 +244,7 @@ function dedupeKey(name: BatchToolName, args: WriteArgs, title: CatalogTitle) {
 			: key
 }
 
-function watchChanges(
-	name: BatchToolName,
-	before: Snapshot,
-	after: Snapshot,
-	actionId: string,
-) {
+function watchChanges(name: BatchToolName, before: Snapshot, after: Snapshot, actionId: string) {
 	return {
 		added: after.watches.filter(
 			(watch) =>
@@ -286,10 +278,8 @@ export async function runBatch(
 	itemActionId: (index: number) => string,
 ): Promise<Data> {
 	const items = args.items ?? []
-	if (items.length > MAX_BATCH_ITEMS)
-		return { outcome: "refused", message: splitMessage(origin) }
-	if (!items.length)
-		return { outcome: "refused", message: "The items list is empty." }
+	if (items.length > MAX_BATCH_ITEMS) return { outcome: "refused", message: splitMessage(origin) }
+	if (!items.length) return { outcome: "refused", message: "The items list is empty." }
 	const { items: _items, action_id, ...defaults } = args
 	const rows: Row[] = items.map((item, index) => {
 		const row: Row = {
@@ -317,9 +307,7 @@ export async function runBatch(
 	})
 	const found = new Map<string, CatalogTitle>()
 	for (let start = 0; start < keys.length; start += 60)
-		for (const [key, title] of await ports.titlesById(
-			keys.slice(start, start + 60),
-		))
+		for (const [key, title] of await ports.titlesById(keys.slice(start, start + 60)))
 			found.set(key, title)
 	byId.forEach((row, i) => {
 		const title = found.get(`${keys[i].media_type}:${keys[i].tmdb_id}`)
@@ -341,16 +329,13 @@ export async function runBatch(
 				row.title = resolved.title
 				return
 			}
-			const choices = Array.isArray(resolved.result.choices)
-				? resolved.result.choices
-				: []
+			const choices = Array.isArray(resolved.result.choices) ? resolved.result.choices : []
 			if (resolved.result.status === "ambiguous_title" && choices.length) {
 				row.status = "ambiguous"
 				row.message =
 					"Several catalog titles match. Nothing was written; retry this item with one title_id."
 				row.candidates = choices.slice(0, CANDIDATES)
-				row.more_candidates =
-					choices.length > CANDIDATES || resolved.result.more === true
+				row.more_candidates = choices.length > CANDIDATES || resolved.result.more === true
 			} else {
 				row.status = "not_found"
 				row.message = "No matching catalog title. Nothing was written."
@@ -370,18 +355,12 @@ export async function runBatch(
 		}
 	}
 
-	const live = rows.filter(
-		(row): row is Row & { title: CatalogTitle; args: WriteArgs } =>
-			Boolean(row.title && row.args && !row.status),
+	const live = rows.filter((row): row is Row & { title: CatalogTitle; args: WriteArgs } =>
+		Boolean(row.title && row.args && !row.status),
 	)
 	const before = await ports.userData(userId)
 	await mapPool(live, 5, async (row) => {
-		row.before = await ports.snapshot(
-			userId,
-			row.title,
-			before,
-			partArgs(name, row.args),
-		)
+		row.before = await ports.snapshot(userId, row.title, before, partArgs(name, row.args))
 	})
 
 	for (const row of live) {
@@ -426,16 +405,12 @@ export async function runBatch(
 		if (name === "set_want_to_see") {
 			// A show's Want to See (or Want to rewatch) goes through its tracking first, as on the site.
 			await bulk(
-				pending.filter(
-					(row) => row.args.want_to_see && row.title.media_type === "movie",
-				),
-				(titles) =>
-					ports.wishlistMany({ user_id: userId, titles, action: "add" }),
+				pending.filter((row) => row.args.want_to_see && row.title.media_type === "movie"),
+				(titles) => ports.wishlistMany({ user_id: userId, titles, action: "add" }),
 			)
 			await bulk(
 				pending.filter((row) => !row.args.want_to_see),
-				(titles) =>
-					ports.wishlistMany({ user_id: userId, titles, action: "remove" }),
+				(titles) => ports.wishlistMany({ user_id: userId, titles, action: "remove" }),
 			)
 		}
 		if (name === "set_not_interested")
@@ -470,19 +445,14 @@ export async function runBatch(
 		if (pending.length) await ports.resetUserData(userId)
 	})
 	// Season and episode scores change nothing taste reads.
-	if (pending.some((row) => !partArgs(name, row.args)))
-		await ports.markTasteChanged(userId)
+	if (pending.some((row) => !partArgs(name, row.args))) await ports.markTasteChanged(userId)
 
 	// Without the shared read, each title reads the member data itself: the items still report what landed.
-	const after = pending.length
-		? await ports.userData(userId).catch(() => undefined)
-		: before
+	const after = pending.length ? await ports.userData(userId).catch(() => undefined) : before
 	const results = await mapPool(rows, 5, async (row) => {
 		const base: Data = {
 			index: row.index,
-			...(row.title
-				? { title: ports.summary(row.title, origin) }
-				: { requested: row.requested }),
+			...(row.title ? { title: ports.summary(row.title, origin) } : { requested: row.requested }),
 		}
 		if (row.status)
 			return {
@@ -500,13 +470,10 @@ export async function runBatch(
 			return {
 				...base,
 				status: "error",
-				message:
-					row.write.refused ?? "This change was refused. Nothing was written.",
+				message: row.write.refused ?? "This change was refused. Nothing was written.",
 			}
 		const part = row.args ? partArgs(name, row.args) : null
-		const now = await ports
-			.snapshot(userId, title, after, part)
-			.catch(() => null)
+		const now = await ports.snapshot(userId, title, after, part).catch(() => null)
 		const unconfirmed = {
 			...base,
 			status: "error",
@@ -545,17 +512,9 @@ export async function runBatch(
 					: {}
 			: all
 		const landed =
-			Object.keys(changes).length > 0 ||
-			watches.added.length > 0 ||
-			watches.removed.length > 0
-		if (!landed)
-			return row.write === "failed"
-				? unconfirmed
-				: { ...base, status: "already_set" }
-		const event =
-			typeof row.write === "object" && "event" in row.write
-				? row.write.event
-				: null
+			Object.keys(changes).length > 0 || watches.added.length > 0 || watches.removed.length > 0
+		if (!landed) return row.write === "failed" ? unconfirmed : { ...base, status: "already_set" }
+		const event = typeof row.write === "object" && "event" in row.write ? row.write.event : null
 		const group = watches.added.some((w) => w.group_id === row.actionId)
 		// A movie's score watch goes with its score. An episode's (#759 follow-up) is the one this item's own write says
 		// it recorded, kept with the time it was recorded, so Undo never takes a later score's watch under the same id.
@@ -580,9 +539,7 @@ export async function runBatch(
 			...(!part
 				? {
 						title_written: Object.fromEntries(
-							Object.entries(titleWritten ?? {}).filter(
-								([key]) => key in changes,
-							),
+							Object.entries(titleWritten ?? {}).filter(([key]) => key in changes),
 						),
 					}
 				: {}),
@@ -608,9 +565,7 @@ export async function runBatch(
 				? { want_to_see_added_at: was.want_to_see_added_at }
 				: {}),
 			...(watches.added.length ? { watches_added: watches.added.length } : {}),
-			...(watches.removed.length
-				? { watches_removed: watches.removed.length }
-				: {}),
+			...(watches.removed.length ? { watches_removed: watches.removed.length } : {}),
 			...(group || watchIds.length || event || scoreWatch
 				? {
 						undo: {
@@ -623,8 +578,7 @@ export async function runBatch(
 				: {}),
 		}
 	})
-	const count = (status: string) =>
-		results.filter((item) => item.status === status).length
+	const count = (status: string) => results.filter((item) => item.status === status).length
 	const summary = {
 		total: rows.length,
 		done: count("done"),
@@ -635,11 +589,7 @@ export async function runBatch(
 	}
 	const unresolved = summary.not_found + summary.ambiguous + summary.error
 	return {
-		outcome: summary.done
-			? "applied"
-			: unresolved
-				? "not_applied"
-				: "unchanged",
+		outcome: summary.done ? "applied" : unresolved ? "not_applied" : "unchanged",
 		action_id,
 		batch: true,
 		batch_id: action_id,
@@ -674,9 +624,7 @@ const receiptItem = z.object({
 			year: z.number().nullable(),
 		})
 		.optional(),
-	changes: z
-		.partialRecord(z.enum(MARKS), z.tuple([markValue, markValue]))
-		.optional(),
+	changes: z.partialRecord(z.enum(MARKS), z.tuple([markValue, markValue])).optional(),
 	want_to_see_added_at: z.unknown().optional(),
 	title_written: z
 		.partialRecord(
@@ -734,8 +682,7 @@ export async function undoBatch(
 	if (!stored)
 		return {
 			outcome: "refused",
-			message:
-				"No batch with this batch_id in your history. Use the batch_id of a batch result.",
+			message: "No batch with this batch_id in your history. Use the batch_id of a batch result.",
 		}
 	if (stored.outcome === "indeterminate")
 		return {
@@ -755,14 +702,9 @@ export async function undoBatch(
 		title: NonNullable<z.infer<typeof receiptItem>["title"]>
 	}
 	const done = parsed.data.items.filter(
-		(item): item is DoneItem =>
-			item.status === "done" && item.title !== undefined,
+		(item): item is DoneItem => item.status === "done" && item.title !== undefined,
 	)
-	const titleOf = (
-		id: string,
-		name: string,
-		year: number | null,
-	): CatalogTitle => {
+	const titleOf = (id: string, name: string, year: number | null): CatalogTitle => {
 		const [type, raw] = id.split(":")
 		const media_type = type === "show" ? ("show" as const) : ("movie" as const)
 		return {
@@ -807,31 +749,17 @@ export async function undoBatch(
 			} = { skipped: [], failed: false, notes: [] }
 			outcomes.set(item.index, result)
 			// What to do with one mark the batch changed: nothing, put it back, or keep the member's newer value.
-			const field = (
-				key:
-					| "score"
-					| "part_score"
-					| "want_to_see"
-					| "not_interested"
-					| "status",
-			) => {
+			const field = (key: "score" | "part_score" | "want_to_see" | "not_interested" | "status") => {
 				const change = changes[key]
 				if (!change) return "same"
 				const now = markOf(current, key)
-				return now === change[0]
-					? "same"
-					: now === change[1]
-						? "revert"
-						: "changed"
+				return now === change[0] ? "same" : now === change[1] ? "revert" : "changed"
 			}
 			const was = (key: Mark) => changes[key]?.[0]
 			try {
 				// 1. Watches the item added, through the native undo of their group or watch.
 				const undo = item.undo
-				if (
-					undo?.group &&
-					current.watches.some((w) => w.group_id === undo.group)
-				) {
+				if (undo?.group && current.watches.some((w) => w.group_id === undo.group)) {
 					wrote = tasteWrite = true
 					const answer = await ports.showEvent(userId, title.tmdb_id, {
 						type: "undoGroup",
@@ -839,17 +767,12 @@ export async function undoBatch(
 					})
 					if (answer.status !== "applied")
 						result.notes.push(answer.refused ?? "Could not remove its watches.")
-					else
-						for (const w of current.watches)
-							if (w.group_id === undo.group) removed.add(w.id)
+					else for (const w of current.watches) if (w.group_id === undo.group) removed.add(w.id)
 				}
 				// The watch the item's episode score recorded: only that very watch, while it is undated and the score's.
 				// One the member dated since is theirs, as on the site, and one a later score recorded isn't the batch's.
 				const scoreWatch = undo?.score_watch
-				if (
-					scoreWatch &&
-					current.watches.some((w) => w.id === scoreWatch.id)
-				) {
+				if (scoreWatch && current.watches.some((w) => w.id === scoreWatch.id)) {
 					if (
 						await ports.removeEpisodeScoreWatch({
 							user_id: userId,
@@ -877,10 +800,7 @@ export async function undoBatch(
 					else removed.add(watchId)
 				}
 				// 2. A show state change that made no watches: its native opposite.
-				if (
-					undo?.event &&
-					["hold", "drop", "resume", "watchAgain"].includes(undo.event)
-				) {
+				if (undo?.event && ["hold", "drop", "resume", "watchAgain"].includes(undo.event)) {
 					const state = field("status")
 					if (undo.event === "watchAgain")
 						result.notes.push(
@@ -897,9 +817,7 @@ export async function undoBatch(
 									: "resume",
 						})
 						if (answer.status !== "applied")
-							result.notes.push(
-								answer.refused ?? "Could not restore the show status.",
-							)
+							result.notes.push(answer.refused ?? "Could not restore the show status.")
 					} else if (state === "changed") result.skipped.push("status")
 				}
 				// 3. A season or episode score (#759), apart from the title's score.
@@ -958,13 +876,9 @@ export async function undoBatch(
 						was(key) === true &&
 						(scoreAfter !== null ||
 							result.notes.length ||
-							current.watches.some(
-								(w) => !removed.has(w.id) && w.origin !== "score",
-							) ||
+							current.watches.some((w) => !removed.has(w.id) && w.origin !== "score") ||
 							(title.media_type === "show" &&
-								(field("status") === "revert"
-									? was("status")
-									: current.status) !== "not_started"))
+								(field("status") === "revert" ? was("status") : current.status) !== "not_started"))
 					) {
 						result.notes.push(
 							"Not interested isn't put back on a title you have rated, watched or started.",
@@ -991,8 +905,7 @@ export async function undoBatch(
 						mark: key,
 						expected,
 						value: value as number | boolean | null,
-						...(key === "want_to_see" &&
-						typeof item.want_to_see_added_at === "string"
+						...(key === "want_to_see" && typeof item.want_to_see_added_at === "string"
 							? { addedAt: item.want_to_see_added_at }
 							: {}),
 					})
@@ -1012,13 +925,9 @@ export async function undoBatch(
 	})
 	// A season or episode score alone changes nothing taste reads.
 	if (tasteWrite) await ports.markTasteChanged(userId)
-	const fresh = wrote
-		? await ports.userData(userId).catch(() => undefined)
-		: user
+	const fresh = wrote ? await ports.userData(userId).catch(() => undefined) : user
 	const items = await mapPool(rows, 5, async ({ item, title, current }) => {
-		const now = await ports
-			.snapshot(userId, title, fresh, item.part_target)
-			.catch(() => null)
+		const now = await ports.snapshot(userId, title, fresh, item.part_target).catch(() => null)
 		const outcome = outcomes.get(item.index) ?? {
 			skipped: [],
 			failed: true,
@@ -1046,8 +955,7 @@ export async function undoBatch(
 			return {
 				...base,
 				status: "error",
-				message:
-					"Could not confirm this item's undo. Read the title before trying again.",
+				message: "Could not confirm this item's undo. Read the title before trying again.",
 			}
 		const watchesLeft = now.watches.some(
 			(w) =>
@@ -1058,13 +966,7 @@ export async function undoBatch(
 		)
 		// Only what the batch changed counts: the member may have changed other marks of the title since.
 		const mismatched = (
-			[
-				"score",
-				"part_score",
-				"want_to_see",
-				"not_interested",
-				"status",
-			] as const
+			["score", "part_score", "want_to_see", "not_interested", "status"] as const
 		).filter(
 			(key) =>
 				changes[key] !== undefined &&
@@ -1075,10 +977,7 @@ export async function undoBatch(
 		)
 		const nothingDone = !Object.keys(undone).length
 		const problems =
-			outcome.skipped.length +
-			mismatched.length +
-			outcome.notes.length +
-			(watchesLeft ? 1 : 0)
+			outcome.skipped.length + mismatched.length + outcome.notes.length + (watchesLeft ? 1 : 0)
 		const status = !problems
 			? nothingDone
 				? "already_undone"
@@ -1101,8 +1000,7 @@ export async function undoBatch(
 			...(outcome.notes.length ? { notes: outcome.notes } : {}),
 		}
 	})
-	const count = (status: string) =>
-		items.filter((item) => item.status === status).length
+	const count = (status: string) => items.filter((item) => item.status === status).length
 	const summary = {
 		total: rows.length,
 		undone: count("undone"),
