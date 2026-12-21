@@ -134,7 +134,13 @@ vector1 has 16 cores and 30 GB, with about 14 GB available on October 9, 2026, a
 
 ## Deploy the roles after a change to search
 
-A push to `main` deploys the page instances and leaves the roles alone. Deploy the roles when the smoke check warns that they're behind, or when a change is meant for them.
+Coolify builds once and updates the page instances on abio and then vector1. On vector1, `goodwatch-follow-page.timer` watches the local page every 30 seconds. Once a single healthy page holds the same image tag across two checks, it runs the existing rolling deploy below. Both roles must be healthy before it starts. The Production rollout workflow checks the public page readiness and MCP OAuth challenge for two distinct processes each, all on the pushed SHA. Authenticated tool tests use test identities in CI. A green check does not establish that production member data is complete.
+
+Check `journalctl -u goodwatch-follow-page.service` when a rollout stalls. The script leaves `.failed-rollout` after failure. Inspect both roles, fix the cause, then remove that file to retry. For manual recovery, first stop the timer and wait for any active service run to finish. Create `.pause-rollout` in the host search directory before rolling back manually. Remove the pause file and start the timer after the pages and search roles agree.
+
+Install from reviewed files on vector1. Copy `follow-page.sh` beside the existing `deploy.sh` in `/root/goodwatch/goodwatch-monorepo/goodwatch-search`. Install both `goodwatch-follow-page.*` units under `/etc/systemd/system`, run `systemctl daemon-reload` and `systemctl enable --now goodwatch-follow-page.timer`. The timer never pulls repository scripts. Update those files explicitly when changing deployment logic.
+
+### Manual recovery
 
 This includes MCP changes: `/mcp` runs on the search roles. MCP analytics also needs
 `POSTHOG_API_KEY`, `POSTHOG_HOST`, and `POSTHOG_DISABLED` in the roles' `.env`, copied

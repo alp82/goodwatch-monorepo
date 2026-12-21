@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the deployed GoodWatch page image on vector1
+
+[Timer]
+OnActiveSec=15s
+OnUnitInactiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

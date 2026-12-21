@@ -1,0 +1,10 @@
+[Unit]
+Description=Roll GoodWatch search and MCP forward after the page rollout
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/goodwatch/goodwatch-monorepo/goodwatch-search
+ExecStart=/root/goodwatch/goodwatch-monorepo/goodwatch-search/follow-page.sh
+TimeoutStartSec=20min

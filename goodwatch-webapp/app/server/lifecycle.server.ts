@@ -1,3 +1,4 @@
+import { rolloutHeaders } from "./rollout.server.ts"
 // The process's start and end, as the proxy and the container runtime see them: whether it is ready for requests, and
 // a shutdown that finishes what it has accepted and then exits.
 //
@@ -79,9 +80,7 @@ const state = shared[key]
 
 const setting = (name: string, fallback: number) => {
 	const value = Number(process.env[name])
-	return process.env[name] && Number.isFinite(value) && value >= 0
-		? value
-		: fallback
+	return process.env[name] && Number.isFinite(value) && value >= 0 ? value : fallback
 }
 
 /** Registers what must stop before the process exits: a timer, a listener, a client. A name registers once. */
@@ -109,8 +108,7 @@ export function readiness(uptimeMs = process.uptime() * 1000): {
 	status: "ready" | "starting" | "draining"
 	waitingFor: string[]
 } {
-	if (state.phase !== "running")
-		return { ready: false, status: "draining", waitingFor: [] }
+	if (state.phase !== "running") return { ready: false, status: "draining", waitingFor: [] }
 	const waitingFor: string[] = []
 	for (const [name, check] of state.checks) {
 		let passed = false
@@ -121,8 +119,7 @@ export function readiness(uptimeMs = process.uptime() * 1000): {
 		}
 		if (!passed) waitingFor.push(name)
 	}
-	const ready =
-		!waitingFor.length || uptimeMs >= setting("READY_MAX_WAIT_MS", 30_000)
+	const ready = !waitingFor.length || uptimeMs >= setting("READY_MAX_WAIT_MS", 30_000)
 	return { ready, status: ready ? "ready" : "starting", waitingFor }
 }
 
@@ -138,14 +135,13 @@ function answerHealth(request: IncomingMessage, response: ServerResponse) {
 	const at = (request.url as string).indexOf("?")
 	const pathname = at < 0 ? request.url : (request.url as string).slice(0, at)
 	const report =
-		pathname === LIVE_PATH
-			? { ready: true, status: "live", waitingFor: [] }
-			: readiness()
+		pathname === LIVE_PATH ? { ready: true, status: "live", waitingFor: [] } : readiness()
 	const body = JSON.stringify({
 		status: report.status,
 		waitingFor: report.waitingFor,
 	})
 	response.writeHead(report.ready ? 200 : 503, {
+		...rolloutHeaders(),
 		"Content-Type": "application/json; charset=utf-8",
 		"Content-Length": String(Buffer.byteLength(body)),
 		"Cache-Control": "private, no-store",
@@ -159,13 +155,9 @@ function putHealthFirst(server: Server): void {
 	const listeners = server.listeners("request")
 	server.removeAllListeners("request")
 	server.on("request", (request: IncomingMessage, response: ServerResponse) => {
-		if (
-			(request.method === "GET" || request.method === "HEAD") &&
-			isHealthPath(request.url)
-		)
+		if ((request.method === "GET" || request.method === "HEAD") && isHealthPath(request.url))
 			return answerHealth(request, response)
-		for (const listener of listeners)
-			Reflect.apply(listener, server, [request, response])
+		for (const listener of listeners) Reflect.apply(listener, server, [request, response])
 	})
 }
 
@@ -180,15 +172,13 @@ function requestEnded(this: ServerResponse) {
 	for (const resolve of state.onRequestEnd.splice(0)) resolve()
 }
 
-const sleep = (ms: number) =>
-	new Promise<false>((resolve) => setTimeout(() => resolve(false), ms))
+const sleep = (ms: number) => new Promise<false>((resolve) => setTimeout(() => resolve(false), ms))
 
 // How long until every request in flight has been in flight for at least `drainMs`: 0 when none is more recent.
 function untilNoneRecent(drainMs: number): number {
 	let wait = 0
 	const now = performance.now()
-	for (const began of state.responses.values())
-		wait = Math.max(wait, began + drainMs - now)
+	for (const began of state.responses.values()) wait = Math.max(wait, began + drainMs - now)
 	return wait
 }
 
@@ -215,8 +205,7 @@ function describe(response: ServerResponse, began: number): string {
 }
 
 // The real close: `close` on the server itself does nothing once a shutdown has begun.
-const stopListening = (server: Server) =>
-	HttpServer.prototype.close.call(server)
+const stopListening = (server: Server) => HttpServer.prototype.close.call(server)
 
 async function shutDown(signal: NodeJS.Signals): Promise<void> {
 	if (state.phase !== "running") {
@@ -238,9 +227,7 @@ async function shutDown(signal: NodeJS.Signals): Promise<void> {
 	for (const response of state.responses.keys())
 		if (!response.headersSent) response.setHeader("Connection", "close")
 	const delayMs =
-		signal === "SIGTERM" && state.servers.size
-			? setting("SHUTDOWN_DELAY_MS", 8_000)
-			: 0
+		signal === "SIGTERM" && state.servers.size ? setting("SHUTDOWN_DELAY_MS", 8_000) : 0
 	console.info(
 		`Shutdown: ${signal} received with ${state.inFlight} requests in flight; serving for ${delayMs} ms more, not ready`,
 	)
@@ -254,9 +241,7 @@ async function shutDown(signal: NodeJS.Signals): Promise<void> {
 		for (const server of servers) stopListening(server)
 		// Ends by itself after at most drainMs: by then every request in flight is older than that.
 		await noneRecent(drainMs, drainMs)
-		const cut = [...state.responses].map(([response, began]) =>
-			describe(response, began),
-		)
+		const cut = [...state.responses].map(([response, began]) => describe(response, began))
 		for (const server of servers) server.closeAllConnections()
 		console.info(
 			`Shutdown: stopped listening after ${closedAt} ms, closed the connections after ${elapsed()} ms, ${cut.length} requests cut${cut.length ? ` (${cut.slice(0, 10).join(", ")})` : ""}`,
@@ -270,10 +255,7 @@ async function shutDown(signal: NodeJS.Signals): Promise<void> {
 				failed.push(name)
 			}
 		})
-		const stopped = await Promise.race([
-			Promise.all(stops).then(() => true),
-			sleep(STOPS_MS),
-		])
+		const stopped = await Promise.race([Promise.all(stops).then(() => true), sleep(STOPS_MS)])
 		console.info(
 			`Shutdown: ${state.stops.size} stops ${stopped ? "ran" : "timed out"}${failed.length ? ` (failed: ${failed.join(", ")})` : ""}; exit 0 after ${elapsed()} ms`,
 		)

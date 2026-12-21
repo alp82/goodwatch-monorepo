@@ -24,6 +24,7 @@ See docs/agents/domain.md.
 ## Git worktrees
 
 - Ship routine GoodWatch webapp fixes to `main` after verification. Confirm the production rollout using the [webapp deploy runbook](docs/webapp-deploys.md) and its [smoke checks](goodwatch-benchmark/README.md#smoke-check-after-a-deploy).
+- For production releases, verify both page and both search/MCP instances with `node goodwatch-search/verify-release.mjs <full-commit>` and the public smoke run. Check the [search rollout runbook](docs/search-role-deploy.md) if any role is missing or stale.
 - Before repository work, run `git fetch origin main`. Base new task branches and worktrees on the fetched `origin/main`; preserve existing local work.
 - Before shipping, fetch again and integrate `origin/main`, then run the checks affected by the integration.
 - After shipping, move to a retained checkout and remove the task's clean, idle worktree and its local branch once its commits are reachable from `origin/main`.

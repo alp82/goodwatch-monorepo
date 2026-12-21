@@ -363,7 +363,7 @@ let processStartedAt = null
 
 if (!local) {
 	const hostname = new URL(baseUrl).hostname
-	const publicHost = process.env.SMOKE_SSH_HOST || (await lookup(hostname)).address
+	const publicHost = process.env.SMOKE_SSH_HOST || (hostname === "goodwatch.app" ? process.env.BENCH_RESOLVE_IP || "10.0.0.21" : (await lookup(hostname)).address)
 	if (options.host) {
 		// The named host is on the private network. SSH jumps through BENCH_SSH_JUMP, or through the host that the
 		// target's name resolves to. That host itself (abio) needs no jump.
@@ -606,7 +606,9 @@ finish()
 async function checkSearchRoles() {
 	if (local || options.host) return
 	if (skipped.has("search-roles")) return report("skip", "search-roles", "skipped with --skip")
-	const listed = parseSearchRoles(process.env.SMOKE_SEARCH_ROLES)
+	const production = new URL(baseUrl).hostname === "goodwatch.app"
+ const listed = parseSearchRoles(process.env.SMOKE_SEARCH_ROLES ?? (production ? "vector1:goodwatch-search-a,vector1:goodwatch-search-b" : ""))
+ if (production && new Set(listed.map(item => item.item)).size < 2) return report("fail", "search-roles", "Expected both production search roles")
 	if (!listed.length) return report("skip", "search-roles", "no search role is listed: set SMOKE_SEARCH_ROLES in config.env once the search roles run")
 	for (const { item, host, container: name, valid } of listed) {
 		const id = `search-role:${item}`
@@ -616,6 +618,7 @@ async function checkSearchRoles() {
 		}
 		const args = [fileURLToPath(import.meta.url), "--host", host, "--container-prefix", name, "--role", "search", "--deploy-timeout", options["deploy-timeout"], "--log-wait", options["log-wait"]]
 		if (container?.commit) args.push("--page-commit", container.commit)
+  if (production && options.commit) args.push("--commit", options.commit)
 		if (options.skip) args.push("--skip", options.skip)
 		console.log(`\n---- search role ${item} ----`)
 		// The role's lines pass through as they come. They are also read here, for the warning about its commit.
