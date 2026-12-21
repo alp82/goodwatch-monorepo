@@ -25,10 +25,7 @@ export const titleAwardsOutput = z.object({
 // Preserve existing catalog/member fields and non-title responses (disambiguation, unavailable).
 export const titleDetailsOutput = z
 	.object({
-		title: z
-			.object({ awards: titleAwardsOutput.optional() })
-			.passthrough()
-			.optional(),
+		title: z.object({ awards: titleAwardsOutput.optional() }).passthrough().optional(),
 	})
 	.passthrough()
 
@@ -64,9 +61,7 @@ export const writeSelected = z
 		title_name: selector.title_name.describe(
 			"Required only without title_id. Ignored when an ID is supplied.",
 		),
-		year: selector.year.describe(
-			"Optional name disambiguation, used only without title_id.",
-		),
+		year: selector.year.describe("Optional name disambiguation, used only without title_id."),
 	})
 	.strict()
 	.refine(
@@ -102,10 +97,32 @@ export const titleDetails = selected
 		"Episode filters and paging require include=episodes",
 	)
 
-export const similarTitles = selected.safeExtend({
-	...paging,
-	limit: z.number().int().min(1).max(40).default(40),
-	for_you: z.boolean().default(true),
-	exclude_seen: z.boolean().default(false),
-	kind: z.enum(["all", "movie", "show"]).default("all"),
-})
+export const memberListParams = {
+	seen: z
+		.enum(["include", "exclude", "only"])
+		.optional()
+		.describe("Default include. Exclude uses Not seen yet, only requires Seen before."),
+	wishlist: z
+		.enum(["include", "exclude", "only"])
+		.optional()
+		.describe("Default include. Exclude removes saved titles, only requires saved titles."),
+	not_interested: z
+		.enum(["include", "exclude", "only"])
+		.optional()
+		.describe(
+			"Titles marked Not interested. Default exclude for similar titles and include for filmographies.",
+		),
+	exclude_seen: z.boolean().default(false).describe("Deprecated alias for seen=exclude when true."),
+}
+export function validMemberLists(args: { seen?: string; exclude_seen?: boolean }) {
+	return !args.exclude_seen || !args.seen || args.seen === "exclude"
+}
+export const similarTitles = selected
+	.safeExtend({
+		...paging,
+		limit: z.number().int().min(1).max(40).default(40),
+		for_you: z.boolean().default(true),
+		...memberListParams,
+		kind: z.enum(["all", "movie", "show"]).default("all"),
+	})
+	.refine(validMemberLists, "exclude_seen=true requires seen=exclude or no seen argument")

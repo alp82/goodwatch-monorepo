@@ -16,10 +16,7 @@ import { MEDIA_COLLECTION, recommend } from "~/utils/qdrant"
 import { type TitleKey, parseTitleKey, titleKey } from "~/utils/title-key"
 import { MIN_VOTES } from "./order.server"
 
-import {
-	rangeScoreConditions,
-	type RangeScoreFilter,
-} from "./range-score-conditions.server"
+import { rangeScoreConditions, type RangeScoreFilter } from "./range-score-conditions.server"
 
 const KEEP_SECONDS = 30 * 60
 // Bump when a set's meaning changes, so cached sets of the old meaning are never read.
@@ -53,9 +50,7 @@ async function cachedKeys(
 	params: unknown,
 	load: () => Promise<TitleKey[]>,
 ): Promise<Set<TitleKey>> {
-	const id = createHash("sha256")
-		.update(JSON.stringify(params))
-		.digest("base64url")
+	const id = createHash("sha256").update(JSON.stringify(params)).digest("base64url")
 	const key = `${CACHE_PREFIX}:${kind}:${id}`
 	let pending = loading.get(key)
 	if (!pending) {
@@ -70,9 +65,7 @@ async function cachedKeys(
 			const keys = await load()
 			redis
 				?.set(key, JSON.stringify(keys), "EX", KEEP_SECONDS)
-				.catch((error) =>
-					console.error(`Title filter: caching ${key} failed`, error),
-				)
+				.catch((error) => console.error(`Title filter: caching ${key} failed`, error))
 			return keys
 		})().finally(() => loading.delete(key))
 		loading.set(key, pending)
@@ -87,8 +80,7 @@ export function tropeTitles(url: string): Promise<Set<TitleKey>> {
 			"SELECT reference_url FROM trope_catalog_reference WHERE canonical_url = ? LIMIT 10001",
 			[url],
 		)
-		if (aliases.length > 10000)
-			throw new Error("Trope references exceed supported limit")
+		if (aliases.length > 10000) throw new Error("Trope references exceed supported limit")
 		const urls = [
 			...new Set([
 				url,
@@ -105,8 +97,7 @@ export function tropeTitles(url: string): Promise<Set<TitleKey>> {
 			`SELECT media_type,media_tmdb_id FROM trope WHERE url IN (${urls.map(() => "?").join(",")}) GROUP BY media_type,media_tmdb_id LIMIT 100001`,
 			urls,
 		)
-		if (rows.length > 100000)
-			throw new Error("Trope membership exceeds supported limit")
+		if (rows.length > 100000) throw new Error("Trope membership exceeds supported limit")
 		return rows.map((r) => titleKey(r.media_type, r.media_tmdb_id))
 	})
 }
@@ -132,16 +123,12 @@ export function similarTitles(seed: TitleKey): Promise<Set<TitleKey>> {
 			hnswEf: 128,
 			exact: false,
 		})
-		return results
-			.map((result) => Number(result.id))
-			.filter((id) => Number.isFinite(id))
+		return results.map((result) => Number(result.id)).filter((id) => Number.isFinite(id))
 	})
 }
 
 /** All listed production countries count, including each country in a co-production. No language fallback. */
-export function productionCountryTitles(
-	country: string,
-): Promise<Set<TitleKey>> {
+export function productionCountryTitles(country: string): Promise<Set<TitleKey>> {
 	return cachedKeys("production-country", country, async () => {
 		const found = await Promise.all(
 			(["movie", "show"] as const).map(async (type) => {
@@ -173,10 +160,7 @@ export function personTitles(personId: number): Promise<Set<TitleKey>> {
 		return [
 			...new Set(
 				[...cast, ...crew].map((row) =>
-					titleKey(
-						row.media_type === "show" ? "show" : "movie",
-						Number(row.media_tmdb_id),
-					),
+					titleKey(row.media_type === "show" ? "show" : "movie", Number(row.media_tmdb_id)),
 				),
 			),
 		]
@@ -187,12 +171,8 @@ export function personTitles(personId: number): Promise<Set<TitleKey>> {
 export function awardTitles(filter: AwardFilter): Promise<Set<TitleKey>> {
 	return cachedKeys("awards", awardParam(filter), async () => {
 		const { sql, params } = awardTitlesQuery(filter, AWARDS_LIMIT)
-		const rows = await query<{ media_type: string; media_tmdb_id: number }>(
-			sql,
-			params,
-		)
-		if (rows.length >= AWARDS_LIMIT)
-			throw new Error("Award title set exceeds its read limit")
+		const rows = await query<{ media_type: string; media_tmdb_id: number }>(sql, params)
+		if (rows.length >= AWARDS_LIMIT) throw new Error("Award title set exceeds its read limit")
 		return rows.flatMap((row) =>
 			row.media_type === "movie" || row.media_type === "show"
 				? [titleKey(row.media_type, Number(row.media_tmdb_id))]
@@ -261,9 +241,7 @@ export function titlesOnServicesByColumn(
 	country: string,
 	services: number[],
 ): Promise<Set<TitleKey>> {
-	const patterns = [...new Set(services)]
-		.sort((a, b) => a - b)
-		.map((id) => `${country}_${id}`)
+	const patterns = [...new Set(services)].sort((a, b) => a - b).map((id) => `${country}_${id}`)
 	if (!patterns.length) return Promise.resolve(new Set())
 	return cachedKeys("services", patterns, async () => {
 		const found = await Promise.all(
@@ -311,8 +289,7 @@ export function rangeScoreTitles(
 					`SELECT tmdb_id FROM ${type} WHERE ${eligible} ${conditions.length ? `AND ${conditions.join(" AND ")}` : ""} LIMIT ${limit}`,
 					params,
 				)
-				if (rows.length >= limit)
-					throw new Error(`${name} title set exceeds its read limit`)
+				if (rows.length >= limit) throw new Error(`${name} title set exceeds its read limit`)
 				return rows.map((row) => titleKey(type, Number(row.tmdb_id)))
 			}),
 		)
@@ -330,13 +307,29 @@ export function titlesOnAnyService(country: string): Promise<Set<TitleKey>> {
 			 GROUP BY media_type, media_tmdb_id LIMIT ${limit}`,
 			[country],
 		)
-		if (rows.length >= limit)
-			throw new Error("Any service title set exceeds its read limit")
+		if (rows.length >= limit) throw new Error("Any service title set exceeds its read limit")
 		return rows.map((row) =>
-			titleKey(
-				row.media_type === "show" ? "show" : "movie",
-				Number(row.media_tmdb_id),
-			),
+			titleKey(row.media_type === "show" ? "show" : "movie", Number(row.media_tmdb_id)),
 		)
+	})
+}
+
+/** Older snapshots may lack the optional language column. */
+export function originalLanguageTitles(codes: string[]) {
+	const languages = [...new Set(codes)].sort()
+	return cachedKeys("original-languages", languages, async () => {
+		const found = await Promise.all(
+			(["movie", "show"] as const).map(async (type) => {
+				const limit = 1_000_000
+				const rows = await query<{ tmdb_id: number }>(
+					`SELECT tmdb_id FROM ${type} WHERE lower(original_language_code) IN (${languages.map(() => "?").join(",")}) LIMIT ${limit}`,
+					languages,
+				)
+				if (rows.length >= limit)
+					throw new Error("Original language title set exceeds its read limit")
+				return rows.map((row) => titleKey(type, Number(row.tmdb_id)))
+			}),
+		)
+		return found.flat()
 	})
 }

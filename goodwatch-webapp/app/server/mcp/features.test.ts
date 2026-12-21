@@ -14,15 +14,9 @@ const parse = (name: string, args: object) =>
 		.schema.safeParse(args)
 
 test("people, list and settings schemas enforce selectors, defaults and strict boundaries", () => {
-	assert.equal(
-		parse("search_people", { query: "  Greta Gerwig " }).success,
-		true,
-	)
+	assert.equal(parse("search_people", { query: "  Greta Gerwig " }).success, true)
 	assert.equal(parse("search_people", { query: "g" }).success, false)
-	assert.equal(
-		parse("search_people", { query: "Greta", cursor: "ranked:123:0" }).success,
-		false,
-	)
+	assert.equal(parse("search_people", { query: "Greta", cursor: "ranked:123:0" }).success, false)
 	assert.deepEqual(parse("get_person", { person_id: 516 }).data, {
 		person_id: 516,
 		role: "all",
@@ -102,14 +96,8 @@ test("every new mutation is write scoped and requires a durable action ID", () =
 		{ country: "Germany" },
 		{ language: "de", service_ids: [8] },
 	])
-		assert.equal(
-			parse("set_settings", { ...args, action_id: "x" }).success,
-			false,
-		)
-	assert.equal(
-		parse("set_settings", { action_id: "x", language: "browser" }).success,
-		true,
-	)
+		assert.equal(parse("set_settings", { ...args, action_id: "x" }).success, false)
+	assert.equal(parse("set_settings", { action_id: "x", language: "browser" }).success, true)
 	assert.equal(
 		writeToolDefinitions
 			.find((tool) => tool.name === "set_settings")!
@@ -139,10 +127,13 @@ test("episode ranges and whole seasons require unambiguous ascending regular epi
 
 test("list edits preserve rank and five distinct titles; invalid changes cannot shrink or duplicate the list", () => {
 	const current = ["movie:1", "show:1", "movie:2", "movie:3", "movie:4"]
-	assert.deepEqual(
-		editListKeys(current, ["movie:5", "movie:6"], ["show:1", "movie:3"]),
-		["movie:1", "movie:2", "movie:4", "movie:5", "movie:6"],
-	)
+	assert.deepEqual(editListKeys(current, ["movie:5", "movie:6"], ["show:1", "movie:3"]), [
+		"movie:1",
+		"movie:2",
+		"movie:4",
+		"movie:5",
+		"movie:6",
+	])
 	for (const [add, remove] of [
 		[["movie:5"], []],
 		[[], ["movie:1"]],
@@ -207,12 +198,25 @@ test("filmography sorts and filters the full set, preserves missing-score credit
 		["movie:2", "movie:1", "show:1"],
 	)
 	assert.deepEqual(
-		filmographyView(credits, { role: "writing", exclude_seen: true }, [
-			titleKey("movie", 2),
-		]).map((c) => c.key),
+		filmographyView(credits, { role: "writing", exclude_seen: true }, [titleKey("movie", 2)]).map(
+			(c) => c.key,
+		),
 		["show:1"],
 	)
 	assert.equal(filmographyView(credits, { role: "acting" }).length, 1)
+	const lists = { wishlist: [titleKey("movie", 2)], notInterested: [titleKey("movie", 1)] }
+	assert.deepEqual(
+		filmographyView(credits, { wishlist: "only" }, [], matches, lists).map((c) => c.key),
+		["movie:2"],
+	)
+	assert.deepEqual(
+		filmographyView(credits, { not_interested: "only" }, [], matches, lists).map((c) => c.key),
+		["movie:1"],
+	)
+	assert.equal(
+		filmographyView(credits, { seen: "only" }, [titleKey("show", 1)], matches, lists).length,
+		1,
+	)
 	assert.equal(credits[0].key, "movie:1")
 })
 
@@ -233,19 +237,12 @@ test("filmography canonicalizes aliases before taste order, seen filtering and p
 		tmdb_id: 872517,
 		roles: ["Writing"],
 	}
-	const found = filmographyView(
-		[original, canonical],
-		{},
-		[],
-		new Map([["movie:872517", 0.95]]),
-	)
+	const found = filmographyView([original, canonical], {}, [], new Map([["movie:872517", 0.95]]))
 	assert.equal(found.length, 1)
 	assert.equal(found[0].key, "movie:872517")
 	assert.deepEqual(found[0].roles, ["Acting", "Writing"])
 	assert.equal(
-		filmographyView([original], { exclude_seen: true }, [
-			titleKey("movie", 872517),
-		]).length,
+		filmographyView([original], { exclude_seen: true }, [titleKey("movie", 872517)]).length,
 		0,
 	)
 })

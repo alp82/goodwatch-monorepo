@@ -120,6 +120,7 @@ Episode bounds and Rest of the world use the shared filter state and are carried
 | `similar_to` | Up to ten canonical `movie:ID` / `show:ID` values; a hard similarity filter matching any seed. Resolve IDs with `search_titles` or `get_title`. |
 | `more_like`, `less_like` | Up to ten title IDs per direction; request-only taste hints. Use `order: "match"` or `for_you: true` for ordering. Overlaps favor `less_like`; no rating, Wishlist or Not interested state changes. |
 | `people` | Up to twenty person IDs from `search_people` / `get_person`; match any person in cast or crew. |
+| `original_languages` | One to twenty ISO 639-1 codes. Matches any requested original language and excludes unknown languages. Combine with `production_countries` to require both. The website link omits language and carries a page note. |
 | `production_countries` | ISO alpha-2 country codes; co-productions match each country. Industry/region presets supply the same argument. Combines with Rest of the world using OR. |
 | `streaming_country` | Request-only viewing country for offers and providers; independent of production origin. Ratings inherit this country unless `rating_country` is explicitly supplied. |
 | `taste_groups` | Up to three member-specific stable keys from metadata. Uses the website's group resolver and saved taste; unresolved selections do not narrow results. Never invent or reuse another member's keys. |
@@ -128,3 +129,7 @@ Episode bounds and Rest of the world use the shared filter state and are carried
 Examples returned by metadata include unseen funny movies under 90 minutes on saved services, similar titles with a futuristic theme, positive/negative title steering, selected cast/crew, 1990s Japanese or Korean mysteries, streaming abroad, hidden gems outside the current popular top ten thousand, short completed shows, independent movie/episode lengths, German age ratings and content choices, critic/audience disagreements, small-budget box-office hits, Wishlist rewatches outside usual taste, and all-of mood combinations.
 
 All filters use the website's shared `FilterState`, URL codec and title-filter engine for both discovery and filtered search. Country, title, person and group selections enter cursor/cache identity and canonical Discover links. Filter application never changes saved settings or library marks. The metadata test checks that every public filter is covered and that all example calls and industry/region argument sets pass both strict schemas.
+
+## List filters on related titles and credits
+
+`get_similar_titles` and `get_person` accept the same `seen`, `wishlist` and `not_interested` modes before paging. Both include seen and saved titles by default. Similar titles exclude dismissed titles by default. Filmographies include them by default. The response echoes the effective modes under `filters`. Repeat the same arguments with each offset cursor. The legacy `exclude_seen=true` requires `seen=exclude` or an omitted `seen`.

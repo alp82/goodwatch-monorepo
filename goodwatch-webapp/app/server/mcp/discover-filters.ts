@@ -1,4 +1,6 @@
 import { discoveryVisibility } from "../../domain/show-not-interested.ts"
+import { listModes } from "./member-lists.ts"
+export { listModes } from "./member-lists.ts"
 import * as z from "zod4"
 import { titleKey } from "../../utils/title-key.ts"
 import { CONTENT_KINDS, MAX_AGE } from "../../domain/age-content.ts"
@@ -72,6 +74,20 @@ export const discoverFilters = {
 		.optional()
 		.describe(
 			"TMDB person IDs from search_people/get_person. Keep titles featuring any selected person in cast or crew, combined with other filters.",
+		),
+	original_languages: z
+		.array(
+			z
+				.string()
+				.trim()
+				.regex(/^[a-zA-Z]{2}$/)
+				.toLowerCase(),
+		)
+		.min(1)
+		.max(20)
+		.optional()
+		.describe(
+			"Any listed original language (ISO 639-1, e.g. en or ko). Independent of production country, subtitles and dubbing. Unknown languages do not match.",
 		),
 	production_countries: z
 		.array(countryCode)
@@ -600,7 +616,10 @@ export function discoverParams(args: DiscoverFilterArgs, searching: boolean) {
 export const discoverViewKey = (args: DiscoverFilterArgs) =>
 	discoverParams(args, true).toString() +
 	(args.wishlist === "exclude" ? "&wishlist=exclude" : "") +
-	(args.not_interested === "only" ? "&dismissed=only" : "")
+	(args.not_interested === "only" ? "&dismissed=only" : "") +
+	(args.original_languages?.length
+		? "&languages=" + [...new Set(args.original_languages)].sort().join(",")
+		: "")
 /** Only view arguments enter cached metadata; never persist query text, paging or library selectors here. */
 export function filterArgs(args: DiscoverFilterArgs): DiscoverFilterArgs {
 	return Object.fromEntries(
@@ -610,13 +629,6 @@ export function filterArgs(args: DiscoverFilterArgs): DiscoverFilterArgs {
 	) as DiscoverFilterArgs
 }
 
-export function listModes(args: DiscoverFilterArgs, lookup = false) {
-	return {
-		seen: args.seen ?? (args.seen_only ? "only" : args.exclude_seen ? "exclude" : "include"),
-		wishlist: args.wishlist ?? (args.wishlist_only ? "only" : "include"),
-		not_interested: args.not_interested ?? (lookup ? "include" : "exclude"),
-	} as const
-}
 export function listVisibility(
 	args: DiscoverFilterArgs,
 	viewer: {

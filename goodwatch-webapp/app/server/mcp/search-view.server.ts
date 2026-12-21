@@ -36,6 +36,7 @@ export async function prepareSearchView(
 			universe: titles.map((t) => titleKey(t.media_type, t.tmdb_id)),
 			...listVisibility(args, ctx, true, !ranked),
 			state: view.state,
+			originalLanguages: args.original_languages,
 			sort: !ranked && !args.order ? "relevance" : view.sort,
 			forYou: ranked && view.forYou ? "search" : null,
 			viewer: ctx,

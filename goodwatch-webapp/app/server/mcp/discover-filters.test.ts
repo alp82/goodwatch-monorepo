@@ -545,3 +545,16 @@ test("list modes preserve defaults, reject conflicts and filter before paging", 
 	assert.notEqual(discoverViewKey({ wishlist: "exclude" }), discoverViewKey({}))
 	assert.equal(discoverParams({ not_interested: "include" }, false).get("showNotInterested"), "1")
 })
+
+test("original language filters normalize codes and distinguish ranked cursors", () => {
+	const args = schema.parse({ original_languages: ["EN", "ko"], production_countries: ["US"] })
+	assert.deepEqual(args.original_languages, ["en", "ko"])
+	assert.ok(!schema.safeParse({ original_languages: ["English"] }).success)
+	assert.equal(
+		discoverViewKey(args),
+		discoverViewKey({ ...args, original_languages: ["ko", "en"] }),
+	)
+	assert.notEqual(discoverViewKey(args), discoverViewKey({ ...args, original_languages: ["en"] }))
+	const page = withPageLink("https://goodwatch.app", "discover_titles", args, {})
+	assert.match(String(page.page_note), /original language/)
+})

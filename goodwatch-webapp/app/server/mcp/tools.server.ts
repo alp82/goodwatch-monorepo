@@ -19,7 +19,15 @@ import { readToolEnabled, writeToolEnabled } from "./policy.server.ts"
 import { registerPrompts } from "./prompts.server.ts"
 import { POSTER_GRID_TOOLS, posterGridToolMeta, registerPosterGrid } from "./poster-grid.server.ts"
 import type { RankedSearch } from "./ranked.server.ts"
-import { paging, selected, similarTitles, titleDetails, titleDetailsOutput } from "./schemas.ts"
+import {
+	memberListParams,
+	validMemberLists,
+	paging,
+	selected,
+	similarTitles,
+	titleDetails,
+	titleDetailsOutput,
+} from "./schemas.ts"
 import type { enrichTitleResults } from "./title-results.server.ts"
 import { registerWriteTools, writeToolDefinitions } from "./write-tools.server.ts"
 
@@ -99,7 +107,7 @@ export const readToolDefinitions: {
 		name: "search_titles",
 		title: "Search titles by name",
 		description:
-			"Search movie and show names across the GoodWatch catalog, separate from your library. For seen, wishlist and not_interested, include applies no restriction, exclude removes matches and only requires a match. Seen and Wishlist default to include. Name lookup includes Not interested by default. Ranked and Discover exclude them. Legacy seen_only, wishlist_only and exclude_seen are deprecated. Name lookup by default; for descriptive queries, explicitly set ranked=true for an optional smarter match, ordered For you by default. Defaults to everywhere and includes seen titles. get_discover_filters describes every filter group, scales, presets, names and example calls. similar_to filters similar titles; more_like/less_like add temporary taste hints; people filters cast/crew; production_countries matches any production country, including co-productions, regardless of language, streaming_country selects viewing availability, and rating_country selects age ratings independently. Use the shared Discover filters to narrow by type, genres, years, runtime, score, services, moods and more; filters accept catalog genre and provider IDs. Tag groups match any pick by default; match_all requires all picks in the named groups. Repeat filters with offset cursors; ranked cursors inherit their view. Except when paging with a ranked cursor, a missing, empty or whitespace-only query runs the native Discover path, filters and For you default; ranked is ignored and no smarter-match attempt is charged. seen=exclude returns only unseen results, filtered before pagination. Returns up to 40 results by default; limit bounds the page size. Different works can share a name and year: use runtime_minutes to distinguish them. Smarter matches allow 20 uncached attempts per member per UTC day, one in flight, normalized queries cached for 60 seconds and paging is free.",
+			"Search movie and show names across the GoodWatch catalog, separate from your library. For seen, wishlist and not_interested, include applies no restriction, exclude removes matches and only requires a match. Seen and Wishlist default to include. Name lookup includes Not interested by default. Ranked and Discover exclude them. Legacy seen_only, wishlist_only and exclude_seen are deprecated. Name lookup by default; for descriptive queries, explicitly set ranked=true for an optional smarter match, ordered For you by default. Defaults to everywhere and includes seen titles. get_discover_filters describes every filter group, scales, presets, names and example calls. similar_to filters similar titles; more_like/less_like add temporary taste hints; people filters cast/crew; original_languages selects original language codes such as en, production_countries matches any production country, including co-productions, regardless of language, streaming_country selects viewing availability, and rating_country selects age ratings independently. Use the shared Discover filters to narrow by type, genres, years, runtime, score, services, moods and more; filters accept catalog genre and provider IDs. Tag groups match any pick by default; match_all requires all picks in the named groups. Repeat filters with offset cursors; ranked cursors inherit their view. Except when paging with a ranked cursor, a missing, empty or whitespace-only query runs the native Discover path, filters and For you default; ranked is ignored and no smarter-match attempt is charged. seen=exclude returns only unseen results, filtered before pagination. Returns up to 40 results by default; limit bounds the page size. Different works can share a name and year: use runtime_minutes to distinguish them. Smarter matches allow 20 uncached attempts per member per UTC day, one in flight, normalized queries cached for 60 seconds and paging is free.",
 		schema: z
 			.object({
 				...discoverFilters,
@@ -152,7 +160,7 @@ export const readToolDefinitions: {
 		name: "discover_titles",
 		title: "Discover movies and shows",
 		description:
-			"Discover without a query using the same catalog, filters and ordering as GoodWatch Discover/Explore. get_discover_filters describes every filter group, scales, presets, names and example calls. similar_to filters similar titles; more_like/less_like add temporary taste hints; people filters cast/crew; production_countries matches any production country, including co-productions, regardless of language, streaming_country selects viewing availability, and rating_country selects age ratings independently. For you by default; everywhere and seen titles included. Choose popularity, newest, score or match ordering. Use on_my_services=true for saved services, or providers for specific services, in your saved country. Tag groups match any pick by default; match_all requires all picks in the named groups. Not interested titles are excluded by default. For seen, wishlist and not_interested, include applies no restriction, exclude removes matches and only requires a match. Seen and Wishlist default to include. Legacy seen_only, wishlist_only and exclude_seen are deprecated. Use minimum_match=60 for 60%+, or outside_usual for taste match 50–59. Filters apply before pagination. Repeat filters when paging with offset cursors. Returns up to 40 titles and a Discover page_url. See page_note when the website cannot reproduce wishlist=exclude or not_interested=only.",
+			"Discover without a query using the same catalog, filters and ordering as GoodWatch Discover/Explore. get_discover_filters describes every filter group, scales, presets, names and example calls. similar_to filters similar titles; more_like/less_like add temporary taste hints; people filters cast/crew; original_languages selects original language codes such as en, production_countries matches any production country, including co-productions, regardless of language, streaming_country selects viewing availability, and rating_country selects age ratings independently. For you by default; everywhere and seen titles included. Choose popularity, newest, score or match ordering. Use on_my_services=true for saved services, or providers for specific services, in your saved country. Tag groups match any pick by default; match_all requires all picks in the named groups. Not interested titles are excluded by default. For seen, wishlist and not_interested, include applies no restriction, exclude removes matches and only requires a match. Seen and Wishlist default to include. Legacy seen_only, wishlist_only and exclude_seen are deprecated. Use minimum_match=60 for 60%+, or outside_usual for taste match 50–59. Filters apply before pagination. Repeat filters when paging with offset cursors. Returns up to 40 titles and a Discover page_url. See page_note when the website cannot reproduce wishlist=exclude or not_interested=only.",
 		schema: z
 			.object({
 				...discoverFilters,
@@ -188,7 +196,7 @@ export const readToolDefinitions: {
 		name: "get_similar_titles",
 		title: "More like this",
 		description:
-			"Find more like a movie or show from GoodWatch’s own title-page fingerprint neighbors (up to 80 candidates), with each result’s GoodWatch taste match and posters. Ordered For you by default; for_you=false keeps similarity order. Similarity describes the source title, never your taste match. Searches everywhere and includes seen titles by default; exclude_seen=true applies Not seen yet before paging. Not interested and Dropped are always hidden. kind filters all/movie/show. Keep title and filters unchanged when paging. No paid descriptive search is used.",
+			"Find more like a movie or show from GoodWatch’s own title-page fingerprint neighbors (up to 80 candidates), with each result’s GoodWatch taste match and posters. Ordered For you by default; for_you=false keeps similarity order. Similarity describes the source title, never your taste match. Searches everywhere and includes seen titles by default. For seen, wishlist and not_interested use include (unrestricted), exclude or only. Seen and Wishlist default to include. Not interested defaults to exclude. Dropped shows remain hidden unless also marked Not interested and explicitly included. exclude_seen is deprecated. kind filters all/movie/show. Keep title and filters unchanged when paging. No paid descriptive search is used.",
 		schema: similarTitles,
 	},
 	{
@@ -283,16 +291,17 @@ export const readToolDefinitions: {
 		name: "get_person",
 		title: "Get a person's filmography",
 		description:
-			"A person's catalog credits with your GoodWatch taste match. Returns the subject’s person link and a link for each credited title. Includes every title, even without a poster or score. Defaults to For you, everywhere, including seen titles. Newest and score sort the whole filmography before paging; exclude_seen uses the site's Not seen yet rule. Links open the person's real GoodWatch page; its grouping can differ.",
+			"A person's catalog credits with your GoodWatch taste match. Returns the subject’s person link and a link for each credited title. Includes every title, even without a poster or score. Defaults to For you, everywhere, including seen titles. Newest and score sort the whole filmography before paging; seen, wishlist and not_interested default to include (unrestricted). Use exclude to remove matches or only to require them. exclude_seen is deprecated. Links open the person's real GoodWatch page; its grouping can differ.",
 		schema: z
 			.object({
 				person_id: z.number().int().positive().max(2_000_000_000),
 				role: z.enum(["all", "acting", "directing", "writing"]).default("all"),
 				sort: z.enum(["for_you", "newest", "score"]).default("for_you"),
-				exclude_seen: z.boolean().default(false),
+				...memberListParams,
 				...paging,
 			})
-			.strict(),
+			.strict()
+			.refine(validMemberLists, "exclude_seen=true conflicts with seen"),
 	},
 	{
 		name: "get_my_lists",

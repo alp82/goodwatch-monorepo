@@ -247,3 +247,21 @@ test("the guide covers every public filter and every example parses as a real to
 			),
 		)
 })
+
+test("similar titles and filmography accept all list modes and reject conflicting legacy flags", async () => {
+	const { readToolDefinitions } = await import("./tools.server.ts")
+	for (const tool of readToolDefinitions.filter((t) =>
+		["get_similar_titles", "get_person"].includes(t.name),
+	)) {
+		const selector = tool.name === "get_person" ? { person_id: 123 } : { title_id: "movie:123" }
+		for (const mode of ["include", "exclude", "only"])
+			assert.ok(
+				tool.schema.safeParse({ ...selector, seen: mode, wishlist: mode, not_interested: mode })
+					.success,
+			)
+		assert.equal(
+			tool.schema.safeParse({ ...selector, seen: "only", exclude_seen: true }).success,
+			false,
+		)
+	}
+})

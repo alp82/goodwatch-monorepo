@@ -60,6 +60,7 @@ export async function readDiscover(
 		universe: "catalog",
 		...listVisibility(args, ctx),
 		state: view.state,
+		originalLanguages: args.original_languages,
 		sort: view.sort,
 		forYou: view.forYou ? "browse" : null,
 		viewer: ctx,

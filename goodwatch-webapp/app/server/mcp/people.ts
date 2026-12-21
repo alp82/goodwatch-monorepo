@@ -1,9 +1,7 @@
+import { memberFilter, type MemberLists } from "./member-lists.ts"
+import type { DiscoverFilterArgs } from "./discover-filters.ts"
 import { canonicalTitleId } from "../../utils/title-identity.ts"
-import {
-	parseTitleKey,
-	type TitleKey,
-	titleKey,
-} from "../../utils/title-key.ts"
+import { type TitleKey, titleKey } from "../../utils/title-key.ts"
 
 import { personLink } from "./title-details.ts"
 
@@ -20,25 +18,18 @@ interface Credit {
 /** Filter and sort the complete filmography before selecting a page; never mutate the cached credits. */
 export function filmographyView<T extends Credit>(
 	credits: readonly T[],
-	args: { role?: string; sort?: string; exclude_seen?: boolean },
+	args: DiscoverFilterArgs & { role?: string; sort?: string },
 	seen: Iterable<TitleKey> = [],
 	percentiles = new Map<string, number | null>(),
+	lists: MemberLists = {},
 ): T[] {
-	const blocked = new Set(
-		[...seen].map((key) => {
-			const { mediaType, tmdbId } = parseTitleKey(key)
-			return titleKey(mediaType, canonicalTitleId(mediaType, tmdbId))
-		}),
-	)
-	const role = { acting: "Acting", directing: "Directing", writing: "Writing" }[
-		args.role ?? "all"
-	]
+	const { keep } = memberFilter(args, seen, lists)
+	const role = { acting: "Acting", directing: "Directing", writing: "Writing" }[args.role ?? "all"]
 	const distinct = new Map<string, T>()
 	for (const credit of credits) {
 		if (role && !credit.roles.includes(role)) continue
 		const id = canonicalTitleId(credit.media_type, credit.tmdb_id)
-		if (args.exclude_seen && blocked.has(titleKey(credit.media_type, id)))
-			continue
+		if (!keep(titleKey(credit.media_type, id))) continue
 		const key = `${credit.media_type}:${id}`
 		const existing = distinct.get(key)
 		if (existing) {
@@ -48,10 +39,8 @@ export function filmographyView<T extends Credit>(
 			})
 		} else distinct.set(key, { ...credit, key, tmdb_id: id })
 	}
-	const metric = (
-		a: number | null | undefined,
-		b: number | null | undefined,
-	) => (a == null || b == null ? (a === b ? 0 : a == null ? 1 : -1) : b - a)
+	const metric = (a: number | null | undefined, b: number | null | undefined) =>
+		a == null || b == null ? (a === b ? 0 : a == null ? 1 : -1) : b - a
 	return [...distinct.values()].sort((a, b) => {
 		const order =
 			args.sort === "newest"
@@ -76,10 +65,7 @@ export interface Person {
 }
 
 export const personSummary = (person: Person, origin: string) => {
-	const { id, ...linked } = personLink(
-		{ id: person.tmdb_id, name: person.name },
-		origin,
-	)
+	const { id, ...linked } = personLink({ id: person.tmdb_id, name: person.name }, origin)
 	return {
 		...linked,
 		person_id: id,

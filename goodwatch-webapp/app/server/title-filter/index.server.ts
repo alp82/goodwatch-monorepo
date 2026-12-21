@@ -1,3 +1,4 @@
+import { originalLanguageRows } from "./original-language.ts"
 import type { FilterOptionCounts } from "~/domain/filter-state"
 import { inlineTaste } from "~/server/taste/inline.server"
 // The title filter: the in-memory engine behind the filter bar on Discover, Watch next, and Explorer. It filters and
@@ -13,18 +14,11 @@ import {
 	type Released,
 	type SortKey,
 } from "~/domain/filter-state"
-import {
-	BROWSE_QUALITY_FLOOR,
-	type ForYouSurface,
-	rankForYou,
-} from "~/domain/for-you"
+import { BROWSE_QUALITY_FLOOR, type ForYouSurface, rankForYou } from "~/domain/for-you"
 import { GENRE_FOLDS } from "~/domain/genre-fold"
 import { MOOD_KEYS } from "~/domain/moods"
 import { STYLE_KEYS, THEME_KEYS, maskOfKeys } from "~/domain/themes-styles"
-import {
-	type CountryServices,
-	countryServices,
-} from "~/server/availability-index.server"
+import { type CountryServices, countryServices } from "~/server/availability-index.server"
 import type { Taste } from "~/server/taste/index.server"
 import {
 	type TitleSnapshot,
@@ -41,6 +35,7 @@ import {
 	rangeScoreTitles,
 	titlesOnAnyService,
 	personTitles,
+	originalLanguageTitles,
 	productionCountryTitles,
 	similarTitles,
 	titlesOnServicesByColumn,
@@ -147,6 +142,7 @@ export interface FilterInput {
 	universe: Iterable<TitleKey> | "catalog"
 	/** Text search keeps hidden titles findable. */
 	includeNotInterested?: boolean
+	originalLanguages?: string[]
 	state: FilterState
 	sort: SortKey
 	/**
@@ -184,8 +180,7 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 		? { ...input.viewer, country: state.streamingCountry }
 		: input.viewer
 	// Materialize once: ranked/Wishlist universes may be single-use iterables.
-	const universeKeys =
-		input.universe === "catalog" ? "catalog" : [...input.universe]
+	const universeKeys = input.universe === "catalog" ? "catalog" : [...input.universe]
 
 	const [
 		similarTo,
@@ -214,10 +209,7 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 			})),
 		),
 		state.legacy
-			? legacyTitles(
-					state.legacy,
-					universeKeys === "catalog" ? undefined : universeKeys,
-				)
+			? legacyTitles(state.legacy, universeKeys === "catalog" ? undefined : universeKeys)
 			: null,
 		servicesFilterBase(state, viewer),
 		Promise.all(
@@ -228,18 +220,10 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 		),
 		snapshot.columns.facts
 			? null
-			: rangeScoreTitles(
-					state,
-					"years",
-					universeKeys === "catalog" ? undefined : universeKeys,
-				),
+			: rangeScoreTitles(state, "years", universeKeys === "catalog" ? undefined : universeKeys),
 		snapshot.columns.facts
 			? null
-			: rangeScoreTitles(
-					state,
-					"runtime",
-					universeKeys === "catalog" ? undefined : universeKeys,
-				),
+			: rangeScoreTitles(state, "runtime", universeKeys === "catalog" ? undefined : universeKeys),
 		snapshot.columns.facts?.sources
 			? null
 			: rangeScoreTitles(
@@ -249,11 +233,7 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 				),
 		snapshot.columns.facts?.sources
 			? null
-			: rangeScoreTitles(
-					state,
-					"scoreGap",
-					universeKeys === "catalog" ? undefined : universeKeys,
-				),
+			: rangeScoreTitles(state, "scoreGap", universeKeys === "catalog" ? undefined : universeKeys),
 		// Without the award view (Crate down, read timed out) the filter keeps no title rather than failing the page: an
 		// empty result never claims a title has awards.
 		state.awards
@@ -266,11 +246,7 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 
 	const contextualTaste = inlineTaste(input.taste, state, snapshot)
 	const taste = contextualTaste?.signal === "some" ? contextualTaste : null
-	const sortUsed = sortToUse(
-		input.sort,
-		taste !== null,
-		universeKeys !== "catalog",
-	)
+	const sortUsed = sortToUse(input.sort, taste !== null, universeKeys !== "catalog")
 	// Best match reorders the Top rated order, so titles with the same match go by GoodWatch score.
 	let { rows, keys } = universeInOrder(
 		snapshot,
@@ -279,15 +255,22 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 	)
 	// Remove pure hides before computing recoveries and counts: no filter can bring them back.
 	if (!input.includeNotInterested && viewer.hidden.size) {
-		const kept = Array.from(keys, (_, i) => i).filter(
-			(i) => !viewer.hidden.has(keys[i]),
-		)
+		const kept = Array.from(keys, (_, i) => i).filter((i) => !viewer.hidden.has(keys[i]))
 		rows = Int32Array.from(kept, (i) => rows[i])
 		keys = Float64Array.from(kept, (i) => keys[i])
 	}
-	if (input.keep) {
-		const keep = input.keep
-		const kept = Array.from(keys, (_, i) => i).filter((i) => keep(keys[i]))
+	const languages = input.originalLanguages?.length
+		? new Set(input.originalLanguages.map((code) => code.toLowerCase()))
+		: null
+	const column = snapshot.columns.originalLanguages
+	const matchesLanguage = languages && column ? originalLanguageRows(column, languages) : null
+	const fallback = languages && !column ? await originalLanguageTitles([...languages]) : null
+	if (input.keep || languages) {
+		const kept = Array.from(keys, (_, i) => i).filter((i) => {
+			if (input.keep && !input.keep(keys[i])) return false
+			if (!languages) return true
+			return matchesLanguage ? matchesLanguage(rows[i]) : fallback?.has(keys[i])
+		})
 		rows = Int32Array.from(kept, (i) => rows[i])
 		keys = Float64Array.from(kept, (i) => keys[i])
 	}
@@ -299,10 +282,7 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 		return b < 0 ? bits : bits | (1 << b)
 	}, 0)
 
-	const seenOrSkipped = titleSet(
-		new Set([...viewer.seen, ...viewer.skipped]),
-		snapshot,
-	)
+	const seenOrSkipped = titleSet(new Set([...viewer.seen, ...viewer.skipped]), snapshot)
 	const ladder = viewerLadder(input.viewer, state, snapshot)
 	const sets = (list: { option: string; keys: Set<TitleKey> }[]) =>
 		list.map(({ option, keys }) => ({
@@ -355,24 +335,16 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 					},
 		notSeen: state.notSeenYet ? seenOrSkipped : null,
 		seenOrSkipped,
-		seen:
-			viewer.viewer.kind === "member"
-				? titleSet(viewer.seen, snapshot)
-				: undefined,
+		seen: viewer.viewer.kind === "member" ? titleSet(viewer.seen, snapshot) : undefined,
 		seenBefore: viewer.viewer.kind === "member" && state.seenBefore,
 		wishlist:
-			viewer.viewer.kind === "member"
-				? titleSet(new Set(viewer.wishlist.keys()), snapshot)
-				: null,
+			viewer.viewer.kind === "member" ? titleSet(new Set(viewer.wishlist.keys()), snapshot) : null,
 		onWishlist: state.onWishlist,
 		outsideUsual: state.outsideUsual,
 		outsideUsualAvailable: viewer.viewer.kind === "member",
 		type: state.type,
 		anime: state.anime,
-		moods: state.moods.reduce(
-			(mask, mood) => mask | (1 << MOOD_KEYS.indexOf(mood)),
-			0,
-		),
+		moods: state.moods.reduce((mask, mood) => mask | (1 << MOOD_KEYS.indexOf(mood)), 0),
 		themes: maskOfKeys(THEME_KEYS, state.themes),
 		styles: maskOfKeys(STYLE_KEYS, state.styles),
 		allOf: state.allOf,
@@ -384,9 +356,7 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 				!GENRE_FOLDS.some(
 					(fold) =>
 						fold.names.includes(name) &&
-						fold.names.some((partner) =>
-							snapshot.columns.genreNames.includes(partner),
-						),
+						fold.names.some((partner) => snapshot.columns.genreNames.includes(partner)),
 				),
 		),
 		genres: genreBits,
@@ -397,8 +367,7 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 		released: state.years ? null : releasedOptions[state.released],
 		yearRange: state.years,
 		movieRange: state.runtime,
-		episodeRange:
-			state.episodeRuntime === undefined ? state.runtime : state.episodeRuntime,
+		episodeRange: state.episodeRuntime === undefined ? state.runtime : state.episodeRuntime,
 		years: years && titleSet(years, snapshot),
 		runtime: runtime && titleSet(runtime, snapshot),
 		sourceMinimums: state.sourceScores,
@@ -420,9 +389,7 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 	})
 
 	const inOrder =
-		sortUsed === "match" && universe
-			? byMatch(passing, universe.percentiles)
-			: passing
+		sortUsed === "match" && universe ? byMatch(passing, universe.percentiles) : passing
 	let ordered = Array.from(inOrder, (i) => keys[i])
 	let personalOrder: PersonalOrderExposure | undefined
 	if (
@@ -437,9 +404,7 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 			: { data: null, fallbackReason: null }
 		personalOrder = personalOrderExposure(read)
 		if (member) {
-			const next = read.data
-				? orderPersonalOrder(ordered, read.data, snapshot)
-				: null
+			const next = read.data ? orderPersonalOrder(ordered, read.data, snapshot) : null
 			logPersonalOrder(member, "discover", personalOrder)
 			if (next) {
 				personalOrder.titles = next.titles
@@ -460,24 +425,14 @@ export async function filterTitles(input: FilterInput): Promise<FilterResult> {
 			const i = inOrder[j]
 			const row = rows[i]
 			percentileInOrder[j] = universe.percentiles[i]
-			if (
-				row >= 0 &&
-				scores[row] !== UNKNOWN_SCORE &&
-				scores[row] >= BROWSE_QUALITY_FLOOR
-			)
+			if (row >= 0 && scores[row] !== UNKNOWN_SCORE && scores[row] >= BROWSE_QUALITY_FLOOR)
 				liftable[j] = 1
 		}
-		const ranking = rankForYou(
-			ordered,
-			percentileInOrder,
-			input.forYou,
-			liftable,
-		)
+		const ranking = rankForYou(ordered, percentileInOrder, input.forYou, liftable)
 		moved = []
 		for (let j = 0; j < ranking.order.length; j++) {
 			ordered[j] = ranking.order[j]
-			if (ranking.moved[j] !== 0)
-				moved.push({ key: ordered[j], by: ranking.moved[j] })
+			if (ranking.moved[j] !== 0) moved.push({ key: ordered[j], by: ranking.moved[j] })
 		}
 		movedUp = ranking.movedUp
 	}
@@ -517,8 +472,7 @@ function universeInOrder(
 	universe: Iterable<TitleKey> | "catalog",
 	sort: PlainSort | "relevance",
 ): { rows: Int32Array; keys: Float64Array } {
-	if (universe === "catalog")
-		return catalogRows(snapshot, sort === "relevance" ? "popular" : sort)
+	if (universe === "catalog") return catalogRows(snapshot, sort === "relevance" ? "popular" : sort)
 	let found = [...new Set(universe)].map((key) => ({
 		key,
 		row: snapshot.rowOf(key),
@@ -545,25 +499,20 @@ type ServicesBase =
 // The viewer's saved services are already expanded through duplicateProviderMapping; explicit choices are expanded
 // here, so both match the availability index's base services and the streaming column's provider ids alike.
 const expand = (ids: number[]) => [
-	...new Set(
-		ids.flatMap((id) => [id, ...(duplicateProviderMapping[id] ?? [])]),
-	),
+	...new Set(ids.flatMap((id) => [id, ...(duplicateProviderMapping[id] ?? [])])),
 ]
 
 async function servicesFilterBase(
 	state: FilterState,
 	viewer: ViewerContext,
 ): Promise<ServicesBase> {
-	const explicit =
-		state.anyService || state.onMyServices ? [] : expand(state.services ?? [])
+	const explicit = state.anyService || state.onMyServices ? [] : expand(state.services ?? [])
 	// On my services without saved services has nothing to keep by: it doesn't narrow.
 	const kept = state.onMyServices ? viewer.services : explicit
 	const index = countryServices(viewer.country)
 	if (index) {
 		const indexes = (ids: number[]) => [
-			...new Set(
-				ids.map((id) => index.indexOfService(id)).filter((at) => at >= 0),
-			),
+			...new Set(ids.map((id) => index.indexOfService(id)).filter((at) => at >= 0)),
 		]
 		const keptIndexes = indexes(kept)
 		return {
@@ -602,11 +551,7 @@ function availabilityRows(
 	keys: Float64Array,
 ): Int32Array {
 	let cache = availabilityRowCache.get(country)
-	if (
-		!cache ||
-		cache.loadedAt !== index.loadedAt ||
-		cache.version !== snapshot.version
-	) {
+	if (!cache || cache.loadedAt !== index.loadedAt || cache.version !== snapshot.version) {
 		cache = {
 			loadedAt: index.loadedAt,
 			version: snapshot.version,

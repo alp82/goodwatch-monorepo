@@ -61,9 +61,9 @@ export function discoverMetadata(factsAvailable: boolean, now = scales.currentYe
 			},
 			{
 				name: "Made in",
-				arguments: ["production_countries", "rest_of_world"],
+				arguments: ["original_languages", "production_countries", "rest_of_world"],
 				useful_for:
-					"Explore a film industry, region or less represented countries, independently of viewing and rating country.",
+					"Select original languages by two-letter code, independent of production countries. Explore a film industry, region or less represented countries, independently of viewing and rating country.",
 			},
 			{
 				name: "Release",
@@ -133,6 +133,10 @@ export function discoverMetadata(factsAvailable: boolean, now = scales.currentYe
 			},
 		],
 		examples: [
+			{
+				use_case: "English-language shows with a US production credit",
+				args: { type: "show", original_languages: ["en"], production_countries: ["US"] },
+			},
 			{
 				use_case: "Fresh picks I haven't seen or saved",
 				args: { seen: "exclude", wishlist: "exclude" },
@@ -370,7 +374,7 @@ export function discoverMetadata(factsAvailable: boolean, now = scales.currentYe
 			),
 		},
 		origin: {
-			note: "Production countries do not filter original language. Production country sets, co-productions included (any listed code). Pass production_countries directly, or use args from an industry or region. rest_of_world joins country picks with OR. streaming_country and rating_country do not select production origin.",
+			note: "Use original_languages for any listed two-letter original language code. Combine with production_countries to require both. Production country sets, co-productions included (any listed code). Pass production_countries directly, or use args from an industry or region. rest_of_world joins country picks with OR. streaming_country and rating_country do not select production origin.",
 			industries: INDUSTRIES.map((option) => ({
 				...option,
 				args: { production_countries: option.codes },

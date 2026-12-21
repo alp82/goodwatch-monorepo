@@ -28,8 +28,9 @@ export async function similarTitles(
 		source,
 		args,
 		ctx.hidden,
-		[...ctx.seen, ...ctx.skipped],
+		ctx.seen,
 		taste?.signal === "some" ? (keys) => taste.percentile(keys) : undefined,
+		{ skipped: ctx.skipped, wishlist: ctx.wishlist.keys(), notInterested: ctx.notInterested },
 	)
 	// Guest reads serve the Discord list card, which shows posters, runtimes and scores. Member output is unchanged.
 	const displays = guest
@@ -51,8 +52,7 @@ export async function similarTitles(
 								? `https://image.tmdb.org/t/p/w342${display.poster_path}`
 								: null,
 							runtime_minutes: display?.runtime ?? null,
-							goodwatch_score:
-								display?.goodwatch_overall_score_normalized_percent ?? null,
+							goodwatch_score: display?.goodwatch_overall_score_normalized_percent ?? null,
 						}
 					: {}),
 			}
@@ -62,8 +62,7 @@ export async function similarTitles(
 		candidate_limit: 80,
 		...(!pack
 			? {
-					message:
-						"No title analysis fingerprint neighbors are available for this title.",
+					message: "No title analysis fingerprint neighbors are available for this title.",
 				}
 			: {}),
 	}

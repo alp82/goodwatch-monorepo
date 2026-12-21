@@ -81,9 +81,15 @@ export function withPageLink(
 			note = !searching
 				? undefined
 				: "Discover searches this query using the website's ranking and filters; its results can differ from this tool's catalog lookup."
-			if (filters.wishlist === "exclude" || filters.not_interested === "only")
+			if (
+				filters.original_languages?.length ||
+				filters.wishlist === "exclude" ||
+				filters.not_interested === "only"
+			)
 				note = [
 					note,
+					filters.original_languages?.length &&
+						"The website does not apply the original language filter.",
 					filters.wishlist === "exclude" && "The website may include saved titles.",
 					filters.not_interested === "only" &&
 						"The website also includes titles outside Not interested.",
@@ -103,7 +109,7 @@ export function withPageLink(
 			if (!source?.url) return data
 			path = `${source.url}#related`
 			note =
-				"The title page shows GoodWatch’s related neighborhood. This tool applies its own For you, type and seen filters to the first 80 neighbors; the page can show a broader set in a different order."
+				"The title page shows GoodWatch’s related neighborhood. This tool applies its own For you, type and list filters to the first 80 neighbors; the page can show a broader set in a different order."
 			break
 		}
 		case "get_library": {

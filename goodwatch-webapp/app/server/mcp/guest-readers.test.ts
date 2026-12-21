@@ -45,17 +45,12 @@ const { registerHooks } = nodeModule as unknown as {
 }
 registerHooks({
 	resolve(specifier, context, next) {
-		if (
-			!/\/mcp\/(similar-titles|discover|people)\.server\.ts$/.test(
-				context.parentURL ?? "",
-			)
-		)
+		if (!/\/mcp\/(similar-titles|discover|people)\.server\.ts$/.test(context.parentURL ?? ""))
 			return next(specifier, context)
-		const log =
-			"const log=(kind,...args)=>globalThis.__guestReaderCalls.push({kind,args});"
+		const log = "const log=(kind,...args)=>globalThis.__guestReaderCalls.push({kind,args});"
 		let body: string | undefined
 		if (specifier.includes("viewer.server"))
-			body = `${log}export const getMemberViewerContext=async(...args)=>{log("member",...args);return {viewer:{kind:"member",userId:args[0]},country:"US",services:[8],hidden:[],seen:[],skipped:[]}}`
+			body = `${log}export const getMemberViewerContext=async(...args)=>{log("member",...args);return {viewer:{kind:"member",userId:args[0]},country:"US",services:[8],hidden:[],seen:[],skipped:[],wishlist:new Map(),notInterested:new Set()}}`
 		if (specifier.includes("taste/index.server"))
 			body = `${log}export const loadTaste=async(...args)=>{log("taste",...args);return {signal:"none",percentile:keys=>keys.map(()=>null)}}`
 		if (specifier.includes("data.server"))
@@ -96,7 +91,7 @@ registerHooks({
 			? {
 					url: `data:text/javascript,${encodeURIComponent(body)}`,
 					shortCircuit: true,
-			  }
+				}
 			: next(specifier, context)
 	},
 })
@@ -134,9 +129,7 @@ test("member similar output keeps its fields and reads no display rows", async (
 	const result = await similarTitles("member-id", "https://goodwatch.app", {
 		title_id: "movie:42",
 	})
-	assert.deepEqual(result.items, [
-		{ id: "movie:42", name: "A title", year: 2024, similarity: 0.8 },
-	])
+	assert.deepEqual(result.items, [{ id: "movie:42", name: "A title", year: 2024, similarity: 0.8 }])
 	assert.equal(
 		calls.some((c) => c.kind === "displays"),
 		false,
@@ -165,13 +158,7 @@ test("guest discovery uses local viewer and guest taste, without member telemetr
 		calls.some((c) => c.kind === "member" || c.kind === "capture"),
 		false,
 	)
-	const filters = await readDiscover(
-		"",
-		"https://goodwatch.app",
-		"get_discover_filters",
-		{},
-		ctx,
-	)
+	const filters = await readDiscover("", "https://goodwatch.app", "get_discover_filters", {}, ctx)
 	assert.ok("genres" in filters)
 	assert.deepEqual(filters.genres, ["Drama"])
 	assert.equal(filters.facts_available, false)
@@ -181,23 +168,14 @@ test("guest discovery uses local viewer and guest taste, without member telemetr
 })
 test("guest person uses canonical known-for IDs and profile links without member reads", async () => {
 	calls.length = 0
-	const result = await readPeople(
-		"",
-		"https://goodwatch.app",
-		{ person_id: 12 },
-		ctx,
-	)
+	const result = await readPeople("", "https://goodwatch.app", { person_id: 12 }, ctx)
 	assert.ok("person" in result)
 	if (!result.person) return
 	assert.match(result.person.url, /person/)
 	assert.match(result.person.profile_url ?? "", /w185\/person.jpg/)
-	assert.deepEqual(result.person.known_for, [
-		{ id: "movie:42", name: "A title", year: 2024 },
-	])
+	assert.deepEqual(result.person.known_for, [{ id: "movie:42", name: "A title", year: 2024 }])
 	assert.equal(
-		calls.some((c) =>
-			["member", "taste", "credits", "filmography"].includes(c.kind),
-		),
+		calls.some((c) => ["member", "taste", "credits", "filmography"].includes(c.kind)),
 		false,
 	)
 	assert.deepEqual(result.items, [])
@@ -208,15 +186,8 @@ test("existing member branches keep member context, taste, telemetry and known-f
 	assert.ok(calls.some((c) => c.kind === "member" && c.args[0] === "member-id"))
 	assert.ok(calls.some((c) => c.kind === "taste"))
 	calls.length = 0
-	await readDiscover(
-		"member-id",
-		"https://goodwatch.app",
-		"discover_titles",
-		{},
-	)
-	assert.ok(
-		calls.some((c) => c.kind === "capture" && c.args[0] === "member-id"),
-	)
+	await readDiscover("member-id", "https://goodwatch.app", "discover_titles", {})
+	assert.ok(calls.some((c) => c.kind === "capture" && c.args[0] === "member-id"))
 	assert.ok(calls.some((c) => c.kind === "member"))
 	calls.length = 0
 	const result = await readPeople("member-id", "https://goodwatch.app", {
