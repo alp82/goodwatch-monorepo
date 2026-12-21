@@ -3,6 +3,7 @@ import { test } from "node:test"
 import {
 	activityFilter,
 	combineBursts,
+	lastSevenDays,
 	activityDay,
 	activityScope,
 	activitySessions,
@@ -54,6 +55,11 @@ test("filters and default scope respect current follows and guest access", () =>
 	assert.equal(activityScope("everyone", 2, true), "everyone")
 	assert.equal(activityScope("following", 0, true), "following")
 	assert.equal(activityScope("following", 0, false), "everyone")
+})
+test("the last seven days are today and the six before, also on a Monday", () => {
+	const start = Date.UTC(2026, 11, 15)
+	assert.equal(lastSevenDays(Date.UTC(2026, 11, 21)), start)
+	assert.equal(lastSevenDays(Date.UTC(2026, 11, 21, 23, 59)), start)
 })
 test("day headings use UTC calendar days and start a week on Monday", () => {
 	const now = Date.UTC(2026, 11, 16, 1)

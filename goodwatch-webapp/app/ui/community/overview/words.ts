@@ -22,8 +22,8 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** "Three", "1,204". */
 export const Say = (n: number) => cap(say(n))
 
-/** "Monday, December 14": the week's first day as the kicker says it. */
-export const sinceMonday = (since: number) =>
+/** "Tuesday, December 15": the first of the seven days as the kicker says it. */
+export const sinceDay = (since: number) =>
 	new Date(since).toLocaleDateString("en-US", {
 		weekday: "long",
 		month: "long",

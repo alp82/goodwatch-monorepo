@@ -203,7 +203,7 @@ export function CompactBars({ scores }: { scores: number[] }) {
 	const total = scores.reduce((a, b) => a + b, 0)
 	return (
 		<figure className="flex flex-col gap-2">
-			<ul className="flex h-[4.75rem] items-end gap-1 pt-5" aria-label="Scores this week">
+			<ul className="flex h-[4.75rem] items-end gap-1 pt-5" aria-label="Scores in the last 7 days">
 				{scores.map((n, i) => {
 					const score = i + 1
 					const ten = score === 10
@@ -243,7 +243,7 @@ export function CompactBars({ scores }: { scores: number[] }) {
 					</span>
 				))}
 			</div>
-			<figcaption className="sr-only">{total} scores this week, from 1 to 10.</figcaption>
+			<figcaption className="sr-only">{total} scores in the last 7 days, from 1 to 10.</figcaption>
 		</figure>
 	)
 }

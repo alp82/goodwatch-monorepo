@@ -12,7 +12,7 @@ export function ThisWeek({ week }: { week: WeekStats }) {
 	if (!Object.values(week).some(Boolean)) return null
 	return (
 		<section>
-			<SectionHeading size="group">This week</SectionHeading>
+			<SectionHeading size="group">Last 7 days</SectionHeading>
 			<dl className="mt-3 flex flex-wrap gap-2">
 				{(
 					[

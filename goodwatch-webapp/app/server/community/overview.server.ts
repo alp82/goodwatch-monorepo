@@ -1,7 +1,7 @@
 // The Community Overview's week, built in one go and kept in the shared cache: ten minutes fresh, then served stale for
 // up to an hour while one refresh runs in the background, so a request waits only when nothing is there at all. A
 // deployed page server refreshes it every few minutes on its own (startOverviewRefresh), so visitors never do.
-import { monday } from "~/domain/activity"
+import { lastSevenDays } from "~/domain/activity"
 import { isDeployed } from "~/server/deployed.server"
 import { cached } from "~/utils/cache"
 import { readPublicWeek } from "./activity.server"
@@ -32,7 +32,7 @@ async function buildOverview({ start }: { start: number }) {
 export function communityOverview(now = Date.now()) {
 	return cached({
 		name: "community-overview-v3",
-		params: { start: monday(now) },
+		params: { start: lastSevenDays(now) },
 		ttlMinutes: 10,
 		staleMinutes: 60,
 		target: buildOverview,

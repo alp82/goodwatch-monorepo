@@ -5,7 +5,7 @@
 // older than a day (og-image.server.tsx). Data that can't be loaded throws, so the generic card is served and nothing
 // is stored; a week too thin to draw gives an empty list, which the card draws as the page's pitch.
 // Plain Node runs the test on this file, so its imports are relative with the extension.
-import { monday } from "../../domain/activity.ts"
+import { lastSevenDays } from "../../domain/activity.ts"
 import type { ActivityItem, ActivityKind } from "../../domain/activity.ts"
 import type { Face, RainCard } from "../community/overview.ts"
 import type {
@@ -138,7 +138,7 @@ export async function communityCardContent(
 		)
 		return { kind: "community", page, lines }
 	}
-	const best = sameScorePair(await deps.publicWeek(), monday(deps.now))
+	const best = sameScorePair(await deps.publicWeek(), lastSevenDays(deps.now))
 	// Faces only: the pair's handles stay out of the card (owner Q18).
 	const pair: OgSameScorePair | null = best && {
 		faces: [await face(best.a, deps), await face(best.b, deps)],

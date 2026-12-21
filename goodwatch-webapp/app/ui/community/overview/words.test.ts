@@ -1,7 +1,7 @@
 // How the Overview says its numbers.
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { Say, countOf, lovedBy, say, share, sinceMonday } from "./words.ts"
+import { Say, countOf, lovedBy, say, share, sinceDay } from "./words.ts"
 
 test("small numbers in words, larger ones as figures", () => {
 	assert.equal(say(0), "no")
@@ -29,6 +29,6 @@ test("loved by: two names, then how many more", () => {
 	assert.equal(lovedBy(["ana", "bo", "cy"], 5), "Loved by @ana, @bo and three more")
 })
 
-test("the kicker's Monday is the UTC day", () => {
-	assert.equal(sinceMonday(Date.UTC(2026, 11, 14)), "Monday, December 14")
+test("the kicker's day is the UTC day", () => {
+	assert.equal(sinceDay(Date.UTC(2026, 11, 14)), "Monday, December 14")
 })

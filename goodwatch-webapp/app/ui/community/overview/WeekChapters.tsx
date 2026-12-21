@@ -155,7 +155,7 @@ function ScoreCard({ week }: { week: Week }) {
 	return (
 		<div className={`${PANEL} flex w-full flex-col gap-1 px-4 pt-3.5 pb-3`}>
 			<p className="text-sm text-gray-400">
-				<span className="font-semibold text-white">All scores this week</span>
+				<span className="font-semibold text-white">All scores, last 7 days</span>
 				{week.average != null ? ` · average ${week.average}` : ""}
 			</p>
 			<CompactBars scores={week.scores} />
@@ -186,7 +186,7 @@ export function Loved({ week }: { week: Week }) {
 			kicker="Most loved"
 			lead="Members gave"
 			accent={`${num(week.scores[9])} perfect 10s`}
-			tail="this week."
+			tail="in the last 7 days."
 		>
 			{star ? (
 				<div className="flex flex-col gap-10 lg:flex-row lg:gap-14">
@@ -234,7 +234,7 @@ export function Finished({ week }: { week: Week }) {
 			kicker="Finished shows"
 			lead="Members finished"
 			accent={`${say(shows.length)} shows`}
-			tail="this week."
+			tail="in the last 7 days."
 		>
 			<FitGrid
 				items={shows}
@@ -280,7 +280,7 @@ export function Said({ week }: { week: Week }) {
 			accent={
 				week.reviews > 0 ? `${say(week.reviews)} review${week.reviews === 1 ? "" : "s"}` : t.title
 			}
-			tail={week.reviews > 0 ? "this week." : "."}
+			tail={week.reviews > 0 ? "in the last 7 days." : "."}
 			className="sm:gap-12"
 		>
 			<figure className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-x-8">
@@ -337,7 +337,7 @@ export function Said({ week }: { week: Week }) {
 			{week.lists.length > 0 && (
 				<div className="grid grid-cols-2 gap-x-4 gap-y-6 border-t border-white/10 pt-10 sm:gap-x-6 lg:grid-cols-4 lg:gap-8">
 					<div className="col-span-2 flex flex-col gap-3 lg:pt-2 lg:pr-10">
-						<p className="text-xl font-semibold text-white">Share lists made this week</p>
+						<p className="text-xl font-semibold text-white">Share lists made in the last 7 days</p>
 						<MoreLink to={COMMUNITY_PATHS.find} className="mt-1">
 							More share lists
 						</MoreLink>

@@ -11,9 +11,9 @@ import type { CommunityCardDeps, CommunityRow } from "./community-content.server
 const { communityCardContent, sameScorePair, MIN_COLUMNS, MIN_SAME } =
 	await import("./community-content.server.ts")
 
-// Saturday, December 19, 2026; its week starts on Monday, December 14.
+// Saturday, December 19, 2026; the last seven days start on Sunday, December 13.
 const NOW = Date.UTC(2026, 11, 19, 12)
-const MONDAY = Date.UTC(2026, 11, 14)
+const WEEK = Date.UTC(2026, 11, 13)
 
 const face = (handle: string, photo = false): Face => ({
 	handle,
@@ -138,9 +138,9 @@ test("Find's pair is the two members with the same score on the most titles this
 		rated(face("zoe", true), titles(5)),
 		rated(face("amy"), titles(5)),
 		rated(face("bob"), [...titles(3), item("/movie/3", 2), item("/movie/4", 2)]),
-		// Last week's agreement doesn't count.
-		rated(face("bob"), titles(5, 8, 10), MONDAY - 1),
-		rated(face("amy"), titles(5, 8, 10), MONDAY - 1),
+		// Agreement from before the last seven days doesn't count.
+		rated(face("bob"), titles(5, 8, 10), WEEK - 1),
+		rated(face("amy"), titles(5, 8, 10), WEEK - 1),
 	]
 	const content = await communityCardContent("find", deps({ publicWeek: async () => rows }))
 	assert.ok(content.page === "find" && content.pair)
@@ -164,11 +164,11 @@ test("a tie goes to the pair with more photos, then to handle order", () => {
 		rated(face("bob"), titles(4)),
 		rated(face("cat", true), titles(4)),
 	]
-	const best = sameScorePair(rows, MONDAY)
+	const best = sameScorePair(rows, WEEK)
 	assert.deepEqual([best?.a.handle, best?.b.handle], ["amy", "cat"])
 	const plain = sameScorePair(
 		rows.map((r) => ({ ...r, avatar: null })),
-		MONDAY,
+		WEEK,
 	)
 	assert.deepEqual([plain?.a.handle, plain?.b.handle], ["amy", "bob"])
 })

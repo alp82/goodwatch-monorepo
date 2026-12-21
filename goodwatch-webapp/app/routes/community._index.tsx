@@ -27,7 +27,7 @@ export const meta: MetaFunction = () =>
 	buildMeta({
 		pageMeta: {
 			title: "Community · GoodWatch",
-			description: "What GoodWatch members rated, loved and finished this week.",
+			description: "What GoodWatch members rated, loved and finished in the last 7 days.",
 			url: `https://goodwatch.app${COMMUNITY_PATHS.overview}`,
 			image: "",
 			alt: "This week's ratings on GoodWatch, by score",

@@ -1,4 +1,4 @@
-import { monday, type ActivityKind } from "../../domain/activity.ts"
+import { lastSevenDays, type ActivityKind } from "../../domain/activity.ts"
 import { MIN_TITLE_MEMBERS } from "../stats/members.ts"
 
 type Fact = {
@@ -9,7 +9,7 @@ type Fact = {
 	score?: number | null
 }
 export function weeklyCounts(events: Fact[], now: number) {
-	const since = monday(now)
+	const since = lastSevenDays(now)
 	const week = events.filter((e) => e.at >= since && e.at <= now)
 	const people = (rows: Fact[]) => new Set(rows.map((r) => r.userId)).size
 	const members = people(week)

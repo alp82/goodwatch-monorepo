@@ -13,7 +13,7 @@ import { Kicker } from "~/ui/info-page"
 import { PosterImg, ScoreChip, vibe } from "~/ui/profile/parts"
 import { scoreLabels } from "~/utils/ratings"
 import { MiniFace } from "./parts"
-import { countOf, num, sinceMonday } from "./words"
+import { countOf, num, sinceDay } from "./words"
 
 /** Columns with fewer posters than this space them out so they rise one at a time. */
 const SPARSE = 6
@@ -249,19 +249,19 @@ export function ScoreRain({ week }: { week: Week }) {
 			className="cov-rain relative mx-auto max-w-[1600px] pt-12 sm:pt-14 lg:pt-9"
 		>
 			<div className="mx-auto flex max-w-[78rem] flex-col items-center gap-4 px-5 text-center sm:px-8 xl:items-start xl:text-left">
-				<Kicker>This week · since {sinceMonday(week.since)}</Kicker>
+				<Kicker>Since {sinceDay(week.since)}</Kicker>
 				<PageTitle
 					id="week-h"
 					className="text-4xl leading-[1.08] tracking-tight text-balance text-white sm:text-5xl lg:text-[3.1rem]"
 				>
 					{num(week.members)} members rated{" "}
-					<span className="text-amber-400">{num(week.ratings)} titles</span> this week.
+					<span className="text-amber-400">{num(week.ratings)} titles</span> in the last 7 days.
 				</PageTitle>
 			</div>
 			<div className="cov-rain-field mt-6 sm:mt-8 xl:mt-6">
 				<ul
 					className="flex justify-center gap-[var(--gap)] px-5 sm:px-8"
-					aria-label="This week's ratings by score"
+					aria-label="Ratings by score in the last 7 days"
 				>
 					{columns.map((column, i) => (
 						<ScoreColumn key={column.score} column={column} max={max} index={i} />

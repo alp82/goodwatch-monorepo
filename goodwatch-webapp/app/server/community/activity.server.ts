@@ -3,6 +3,7 @@ import {
 	ACTIVITY_DAYS,
 	ACTIVITY_KINDS,
 	activityScope,
+	lastSevenDays,
 	monday,
 	type ActivityScope,
 	combineBursts,
@@ -370,12 +371,12 @@ export async function readStartActivity(viewer: string) {
 export type StartActivity = Awaited<ReturnType<typeof readStartActivity>>
 
 /**
- * The guest's Everyone feed for the Overview, in one read: every event since Monday plus the reviews of the whole
+ * The guest's Everyone feed for the Overview, in one read: every event of the last seven days plus the reviews of the whole
  * Activity window, one row per event (bursts stay apart) with each member's face. The rules are the feed's: only
  * what a guest may see.
  */
 export async function readPublicWeek(now: number) {
-	const since = monday(now)
+	const since = lastSevenDays(now)
 	const events = (await snapshot(now)).filter(
 		(r) => ACTIVITY_KINDS.includes(r.kind) && (r.at >= since || r.kind === "review"),
 	)

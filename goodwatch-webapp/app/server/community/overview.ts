@@ -1,5 +1,5 @@
 // The /community Overview's week, counted from the guest's Everyone feed (readPublicWeek in activity.server.ts): what
-// members rated, loved and finished since Monday, the ratings by score for the header, and one review to quote.
+// members rated, loved and finished in the last seven days ("the week"), the ratings by score for the header, and one review to quote.
 // overview.server.ts reads and caches it; this file is pure, so plain Node runs its tests.
 //
 // Privacy: only rows a guest may see reach this module, so every face, title and score here is already public on
@@ -35,7 +35,7 @@ export type QuotedReview = Face & {
 }
 
 export type WeekOverview = {
-	/** Monday 00:00 UTC, epoch ms. */
+	/** The first of the last seven days, 00:00 UTC, epoch ms. */
 	since: number
 	/** The headline: members who did anything this week, and the titles they rated. */
 	members: number

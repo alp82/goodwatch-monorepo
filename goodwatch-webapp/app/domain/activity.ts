@@ -121,6 +121,10 @@ const DAY = 86400000
 export function monday(now: number) {
 	return Math.floor(now / DAY) * DAY - ((new Date(now).getUTCDay() + 6) % 7) * DAY
 }
+/** Where the last seven days start: today and the six days before it, from 00:00 UTC. */
+export function lastSevenDays(now: number) {
+	return Math.floor(now / DAY) * DAY - 6 * DAY
+}
 export function activityDay(at: number, now: number) {
 	const today = Math.floor(now / DAY) * DAY
 	if (at >= today) return "Today"

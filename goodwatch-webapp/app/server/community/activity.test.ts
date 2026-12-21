@@ -14,7 +14,10 @@ test("each weekly measure needs ten distinct members independently, including hi
 		titleKey: 123,
 	}))
 	const nine = ratings.slice(1)
-	assert.deepEqual(weeklyCounts([...nine, ...nine, { ...ratings[0], at: now - 3600001 }], now), {})
+	assert.deepEqual(
+		weeklyCounts([...nine, ...nine, { ...ratings[0], at: Date.UTC(2026, 11, 8) - 1 }], now),
+		{},
+	)
 	const result = weeklyCounts(
 		[...ratings, ...nine.map((r) => ({ ...r, kind: "finished" as const }))],
 		now,

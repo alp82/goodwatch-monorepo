@@ -1,4 +1,4 @@
-import { monday } from "~/domain/activity"
+import { lastSevenDays } from "~/domain/activity"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { cached } from "~/utils/cache"
 import { titlePath } from "~/utils/helpers"
@@ -9,7 +9,7 @@ import { weeklyCounts } from "./activity-week"
 
 // Anonymous totals include private activity. Never return the underlying member identifiers.
 export async function weekStats(now = Date.now()) {
-	const start = monday(now)
+	const start = lastSevenDays(now)
 	return cached({
 		name: "community-week-v1",
 		ttlMinutes: 60,
