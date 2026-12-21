@@ -329,3 +329,23 @@ test("title facts and dated episodes use canonical ids and respect release times
 		["2025-03-01", null, null],
 	)
 })
+
+test("episode dates survive live Crate timestamps and JSON cache hits", async () => {
+	const { episodeDates } = await import("./title-facts.ts")
+	const row = {
+		tmdb_id: 11,
+		season_number: 1,
+		episode_number: 1,
+		air_date: new Date("2024-11-14"),
+		release_at: new Date("2024-11-14T08:00:00Z"),
+	}
+	for (const source of [row, JSON.parse(JSON.stringify(row))]) {
+		const result = episodeDates([source], Date.parse("2024-11-14T01:00Z"))
+		assert.equal(result.dates.get(11), "2024-11-14")
+		assert.equal(result.newest_ep, null)
+		assert.equal(result.next_ep?.episode_tmdb_id, 11)
+		assert.equal(episodeDates([source], Date.parse("2024-11-15")).newest_ep?.air_date, "2024-11-14")
+	}
+	for (const air_date of [null, "", new Date(NaN)])
+		assert.equal(episodeDates([{ ...row, air_date }]).dates.size, 0)
+})

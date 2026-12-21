@@ -24,16 +24,24 @@ export function titleFacts(media: MovieResult | ShowResult) {
 			: {}),
 	}
 }
-type DatedRow = Pick<
-	EpisodeListRow,
-	"tmdb_id" | "episode_number" | "season_number" | "air_date" | "release_at"
->
+// Crate timestamps can be Dates on a fresh read and ISO strings after a JSON cache hit.
+type Timestamp = number | string | Date | null
+function milliseconds(value: Timestamp | undefined) {
+	if (value == null) return null
+	const ms = new Date(value).getTime()
+	return Number.isFinite(ms) ? ms : null
+}
+type DatedRow = Pick<EpisodeListRow, "tmdb_id" | "episode_number" | "season_number"> & {
+	air_date: Timestamp
+	release_at?: Timestamp
+}
 export function episodeDates(rows: DatedRow[], now = Date.now()) {
 	const dates = new Map<number, string>()
 	const regular = rows
 		.flatMap((row) => {
-			if (row.air_date == null || !Number.isFinite(row.air_date)) return []
-			const airDate = utcDay(row.air_date)
+			const air = milliseconds(row.air_date)
+			if (air === null) return []
+			const airDate = utcDay(air)
 			dates.set(row.tmdb_id, airDate)
 			if (row.season_number <= 0 || row.episode_number <= 0) return []
 			const episode = {
@@ -42,7 +50,9 @@ export function episodeDates(rows: DatedRow[], now = Date.now()) {
 				episode_number: row.episode_number,
 				air_date: airDate,
 			}
-			return [{ episode, aired: released({ airDate, releaseAt: row.release_at ?? null }, now) }]
+			return [
+				{ episode, aired: released({ airDate, releaseAt: milliseconds(row.release_at) }, now) },
+			]
 		})
 		.sort(
 			(a, b) =>
