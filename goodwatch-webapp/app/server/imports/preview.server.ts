@@ -57,6 +57,11 @@ import {
 } from "./wishlist-evidence.server.ts"
 
 const key = (type: "movie" | "show", id: number) => `${type}:${id}`
+/**
+ * Each watched title needs a few small reads of the member's history. One title at a time, a library of 3,000 films
+ * took longer than the 100 seconds the proxy waits for the preview.
+ */
+const WATCHED_TITLES_IN_FLIGHT = 16
 
 export async function matchCatalog(
 	source: ImportSource,
@@ -413,9 +418,9 @@ async function classifyWatchDuplicates(
 	const plans = new Map<string, ImportTrackingPlan>()
 	if (!groups.size) return plans
 	const { prepareImportTrackingPlan } = await import("./tracking.server.ts")
-	for (const group of groups.values()) {
+	const check = async (group: ImportItem[]) => {
 		const first = group[0]
-		if (!first || first.tmdbId === null) continue
+		if (!first || first.tmdbId === null) return
 		const plan = await prepareImportTrackingPlan({
 			userId,
 			importId: id,
@@ -436,6 +441,8 @@ async function classifyWatchDuplicates(
 					.join(" ")
 			}
 	}
+	for (const batch of chunks([...groups.values()], WATCHED_TITLES_IN_FLIGHT))
+		await Promise.all(batch.map(check))
 	return plans
 }
 

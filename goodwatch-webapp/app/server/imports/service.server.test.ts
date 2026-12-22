@@ -1503,6 +1503,38 @@ it("a Letterboxd export with thousands of films is matched in a few dozen querie
 	assert.equal(db.catalogQueries.length, 60)
 })
 
+it("the preview checks the watch history of several films at a time", async () => {
+	const db = new ImportDb()
+	db.catalog = Array.from({ length: 40 }, (_, i) => ({
+		tmdb_id: i + 1,
+		imdb_id: null,
+		title: `Film ${i}`,
+		release_year: 2000,
+	}))
+	const crate = new FakeTrackingCrate()
+	let reading = 0
+	let most = 0
+	setCrateClientForTest({
+		async execute(sql, params) {
+			most = Math.max(most, ++reading)
+			await new Promise((resolve) => setImmediate(resolve))
+			reading--
+			return crate.execute(sql, params)
+		},
+	})
+	setImportDbForTest(db)
+	const preview = await previewImport(
+		"member",
+		"letterboxd",
+		"letterboxd-member.zip",
+		zipFixture({
+			"watched.csv": `Date,Name,Year,Letterboxd URI\n${db.catalog.map((film, i) => `2026-10-09,${film.title},2000,https://boxd.it/${i}`).join("\n")}\n`,
+		}),
+	)
+	assert.equal(preview.counts.new, 40)
+	assert.ok(most >= 16, `at most ${most} statements ran at once`)
+})
+
 it("CSV preview matches IDs in priority order and only unique exact title/year, then applies and undoes its receipt", async () => {
 	const db = new ImportDb()
 	db.catalog = [
