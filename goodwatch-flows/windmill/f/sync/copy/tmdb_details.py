@@ -36,7 +36,9 @@ from f.sync.models.crate_models import (
 )
 from f.sync.models.crate_schemas import SCHEMAS
 
-BATCH_SIZE = 15000
+# Titles held in memory at once. 15,000 peaked at 6-7 GB, and gw-vector1's highperf
+# worker was OOM-killed when the host had less than that free.
+BATCH_SIZE = 3000
 SUB_BATCH_SIZE = 50000
 # Window of a recent copy restricted by a selector. A scheduled run reads from its last
 # successful run instead (f/sync/copy/sync_state).
