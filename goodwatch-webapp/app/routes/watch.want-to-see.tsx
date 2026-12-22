@@ -1,8 +1,7 @@
-// Watch › Want to See. The member's whole list, movies and shows, with Discover's filters,
-// sorts and grid over it (server/want-to-see-list.server.ts).
+// Watch › Want to See. The member's whole list, movies and shows (ui/want-to-see/WantToSeePage.tsx).
 import type { LoaderFunctionArgs, MetaFunction } from "@remix-run/node"
 import { type ShouldRevalidateFunction, useLoaderData } from "@remix-run/react"
-import { filterQuery, filterStateFromParams, listSortFromParams } from "~/domain/filter-state"
+import { filterQuery, listSortFromParams, listStateFromParams } from "~/domain/filter-state"
 import {
 	SnapshotNotLoaded,
 	discoverFilterDefaults,
@@ -11,11 +10,11 @@ import {
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { getViewerContext } from "~/server/viewer.server"
 import { wantToSeeList } from "~/server/want-to-see-list.server"
-import { DiscoverPage, wantQuery } from "~/ui/discover/DiscoverPage"
 import { type InitialBrowse, browseKey } from "~/ui/discover/useDiscoverBrowse"
-
 import { WRAP } from "~/ui/my-pages/bits"
 import { SignUpPrompt } from "~/ui/sign-up-prompt/SignUpPrompt"
+import { WantToSeePage } from "~/ui/want-to-see/WantToSeePage"
+import { wantQuery } from "~/ui/want-to-see/list-query"
 
 export { pageHeaders as headers } from "~/utils/headers"
 
@@ -36,7 +35,7 @@ async function canonicalLoader({ request }: LoaderFunctionArgs) {
 	const params = new URL(request.url).searchParams
 	const ctx = await getViewerContext(request)
 	const defaults = discoverFilterDefaults(ctx)
-	const state = filterStateFromParams(params, defaults)
+	const state = listStateFromParams(params, defaults)
 	const sort = listSortFromParams(params)
 	const list = await wantToSeeList(ctx, params, sort)
 	let initial: InitialBrowse | null = null
@@ -65,8 +64,6 @@ async function canonicalLoader({ request }: LoaderFunctionArgs) {
 	return {
 		initial,
 		member: ctx.viewer.kind === "member",
-		hasServices: ctx.services.length > 0,
-		savedForYou: ctx.forYou,
 		searchScope: { country: ctx.country, services: ctx.services },
 	}
 }
@@ -89,5 +86,5 @@ export default function WantToSee() {
 				/>
 			</div>
 		)
-	return <DiscoverPage {...data} list="want" />
+	return <WantToSeePage initial={data.initial} searchScope={data.searchScope} />
 }

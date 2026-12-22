@@ -41,10 +41,7 @@ import {
 	getServiceCards,
 	getTitleCards,
 } from "~/server/title-cards.server"
-import {
-	type TitleSnapshot,
-	getTitleSnapshot,
-} from "~/server/title-snapshot/index.server"
+import { type TitleSnapshot, getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import { VALID_FINGERPRINT_KEYS } from "~/server/utils/fingerprint"
 import type { ViewerContext } from "~/server/viewer.server"
 import type { TasteGroups } from "~/server/watch-next-taste-picker.server"
@@ -269,10 +266,7 @@ export async function sortFactsOutsideSnapshot(
 					const row = read.get(id)
 					const facts = row
 						? {
-								releaseDay:
-									row.day === null
-										? null
-										: Math.floor(Number(row.day) / DAY_MS),
+								releaseDay: row.day === null ? null : Math.floor(Number(row.day) / DAY_MS),
 								// As the snapshot stores it: rounded down.
 								score: row.score === null ? null : Math.floor(row.score),
 								popularity: row.popularity ?? 0,
@@ -290,24 +284,16 @@ export async function sortFactsOutsideSnapshot(
 }
 
 /** Best match needs taste; guests hear why and are asked to sign up. */
-export function bestMatchOf(
-	ctx: ViewerContext,
-	taste: Taste,
-): WatchNext["bestMatch"] {
+export function bestMatchOf(ctx: ViewerContext, taste: Taste): WatchNext["bestMatch"] {
 	const guest = ctx.viewer.kind === "guest"
-	if (taste.signal === "some")
-		return { available: true, prompt: guest ? "signUpToKeep" : null }
-	if (guest && taste.ratings < 5)
-		return { available: false, prompt: "signUpToLearn" }
+	if (taste.signal === "some") return { available: true, prompt: guest ? "signUpToKeep" : null }
+	if (guest && taste.ratings < 5) return { available: false, prompt: "signUpToLearn" }
 	return { available: false, prompt: "rateMore" }
 }
 
 function sortValue(
 	sort: WatchNextSort,
-	entry: Omit<
-		Entry,
-		"value" | "fit" | "over" | "masks" | "group" | "closeToTaste"
-	>,
+	entry: Omit<Entry, "value" | "fit" | "over" | "masks" | "group" | "closeToTaste">,
 	today: number,
 ): number | null {
 	switch (sort) {
@@ -318,9 +304,7 @@ function sortValue(
 		case "added":
 			return entry.addedAt
 		case "newest":
-			return entry.releaseDay === null || entry.releaseDay > today
-				? null
-				: entry.releaseDay
+			return entry.releaseDay === null || entry.releaseDay > today ? null : entry.releaseDay
 		case "top":
 			return entry.score
 		case "popular":
@@ -357,9 +341,7 @@ export function planWatchNext(
 	const bestMatch = bestMatchOf(ctx, taste)
 	const defaultSort: WatchNextSort = bestMatch.available ? "match" : "added"
 	const sort =
-		options.sort && (options.sort !== "match" || bestMatch.available)
-			? options.sort
-			: defaultSort
+		options.sort && (options.sort !== "match" || bestMatch.available) ? options.sort : defaultSort
 	// Up to three picks of any kind; a taste group the member doesn't have is left out.
 	const picks: Picks = trimPicks({
 		moods: options.moods ?? [],
@@ -382,18 +364,14 @@ export function planWatchNext(
 	const today = Math.floor(Date.now() / DAY_MS)
 
 	const keys = [...ctx.wishlist.keys()].filter(
-		(key) =>
-			outside.get(key) !== null &&
-			(!movies || parseTitleKey(key).mediaType === "movie"),
+		(key) => outside.get(key) !== null && (!movies || parseTitleKey(key).mediaType === "movie"),
 	)
 	const percentiles = taste.percentile(keys)
 	let servicesPending = false
 	const entries: Entry[] = keys.map((key, i) => {
 		const facts = snapshot?.facts(key) ?? null
 		const sortFacts = facts ?? outside.get(key) ?? null
-		const onServices = hasServices
-			? isOnServices(ctx.country, ctx.services, key)
-			: false
+		const onServices = hasServices ? isOnServices(ctx.country, ctx.services, key) : false
 		if (hasServices && onServices === null) servicesPending = true
 		const base = {
 			key,
@@ -485,15 +463,12 @@ export function planWatchNext(
 			)
 			const replace = new Set(fittingKeys)
 			let i = 0
-			next = next.map((e) =>
-				replace.has(e.key) ? byKey.get(mix.keys[i++])! : e,
-			)
+			next = next.map((e) => (replace.has(e.key) ? byKey.get(mix.keys[i++])! : e))
 			// The composed franchise grouping metadata is cached. This plan's fitting mix must not mutate it.
 			personalOrder.titles = new Map(
 				[...franchiseGroups.titles].map(([key, value]) => [key, { ...value }]),
 			)
-			for (const key of mix.placed)
-				personalOrder.titles.get(key)!.mixPlaced = true
+			for (const key of mix.placed) personalOrder.titles.get(key)!.mixPlaced = true
 			logPersonalOrder(
 				ctx.viewer.kind === "member" ? ctx.viewer.userId : "",
 				"watch-next",
@@ -514,11 +489,11 @@ export function planWatchNext(
 	const inHead = new Set(head.map((e) => e.key))
 	const rest = ranked.filter((e) => !inHead.has(e.key))
 
-	const tier = (
-		key: WatchNextTierKey,
-		size: WatchNextTierSize,
-		list: Entry[],
-	) => ({ key, size, keys: list.map((e) => e.key) })
+	const tier = (key: WatchNextTierKey, size: WatchNextTierSize, list: Entry[]) => ({
+		key,
+		size,
+		keys: list.map((e) => e.key),
+	})
 	let tiers: {
 		key: WatchNextTierKey
 		size: WatchNextTierSize
@@ -579,10 +554,7 @@ export function planWatchNext(
 	// Mood counts and pictures follow the services choice but not the other picked moods.
 	const counted = entries.filter((e) => !onMyServices || e.onServices !== false)
 	const moodCounts = Object.fromEntries(
-		MOOD_KEYS.map((mood, bit) => [
-			mood,
-			counted.filter((e) => e.moodMask & (1 << bit)).length,
-		]),
+		MOOD_KEYS.map((mood, bit) => [mood, counted.filter((e) => e.moodMask & (1 << bit)).length]),
 	) as Record<MoodKey, number>
 	// Pictures in Best match order; without taste, in the default sort's (Last added), which needs no facts.
 	const pictureOrder =
@@ -678,22 +650,17 @@ function suggestionPool(snapshot: TitleSnapshot): SuggestionPool {
 }
 
 // The mean of the Wishlist's unit-length fingerprints, as a unit vector; null without any.
-function wishlistDirection(
-	snapshot: TitleSnapshot,
-	keys: Iterable<TitleKey>,
-): Float32Array | null {
+function wishlistDirection(snapshot: TitleSnapshot, keys: Iterable<TitleKey>): Float32Array | null {
 	const sum = new Float64Array(VALID_FINGERPRINT_KEYS.length)
 	let n = 0
 	for (const key of keys) {
 		const fp = snapshot.fingerprint(key)
 		if (!fp) continue
 		let squares = 0
-		for (let k = 0; k < fp.length; k++)
-			if (fp[k] !== MISSING_SCORE) squares += fp[k] ** 2
+		for (let k = 0; k < fp.length; k++) if (fp[k] !== MISSING_SCORE) squares += fp[k] ** 2
 		if (!squares) continue
 		const inverse = 1 / Math.sqrt(squares)
-		for (let k = 0; k < fp.length; k++)
-			if (fp[k] !== MISSING_SCORE) sum[k] += fp[k] * inverse
+		for (let k = 0; k < fp.length; k++) if (fp[k] !== MISSING_SCORE) sum[k] += fp[k] * inverse
 		n++
 	}
 	if (!n) return null
@@ -725,21 +692,14 @@ export function worthwhileSuggestions(
 		const key = keys[i]
 		if (moodMask && !(moodMasks[i] & moodMask)) continue
 		if (options.kind && parseTitleKey(key).mediaType !== options.kind) continue
-		if (
-			ctx.hidden.has(key) ||
-			ctx.wishlist.has(key) ||
-			ctx.seen.has(key) ||
-			ctx.skipped.has(key)
-		)
+		if (ctx.hidden.has(key) || ctx.wishlist.has(key) || ctx.seen.has(key) || ctx.skipped.has(key))
 			continue
 		// While the country's availability loads, services don't narrow.
-		if (onMyServices && isOnServices(ctx.country, ctx.services, key) === false)
-			continue
+		if (onMyServices && isOnServices(ctx.country, ctx.services, key) === false) continue
 		if (options.fits && !options.fits(key)) continue
 		eligible.push(i)
 	}
-	const direction =
-		taste.vector ?? wishlistDirection(snapshot, ctx.wishlist.keys())
+	const direction = taste.vector ?? wishlistDirection(snapshot, ctx.wishlist.keys())
 	if (!direction) return eligible.slice(0, options.count).map((i) => keys[i])
 	const scored = eligible.map((i) => ({
 		key: keys[i],
@@ -762,8 +722,7 @@ function pictureKeys(plan: Plan, snapshot: TitleSnapshot | null) {
 		// A mood without Wishlist titles shows its most popular worthwhile title.
 		if (fallback)
 			for (let i = 0; i < fallback.keys.length && candidates.length < 40; i++)
-				if (fallback.moodMasks[i] & (1 << bit))
-					candidates.push(fallback.keys[i])
+				if (fallback.moodMasks[i] & (1 << bit)) candidates.push(fallback.keys[i])
 		const pick = candidates.find((key) => !used.has(key)) ?? candidates[0]
 		if (pick !== undefined) {
 			used.add(pick)
@@ -790,8 +749,7 @@ function pickerOf(plan: Plan, moodPictures: Set<TitleKey>) {
 			.filter((e) => e.hasBackdrop && hasChoice(e, choice.id))
 			.map((e) => e.key)
 		const number = groupNumber(choice.id)
-		const loved =
-			number === null ? null : (plan.groups?.lovedPicture(number) ?? null)
+		const loved = number === null ? null : (plan.groups?.lovedPicture(number) ?? null)
 		if (loved !== null) candidates.push(loved)
 		const pick = candidates.find((key) => !used.has(key)) ?? candidates[0]
 		if (pick === undefined) continue
@@ -799,6 +757,47 @@ function pickerOf(plan: Plan, moodPictures: Set<TitleKey>) {
 		pictures.set(choice.id, pick)
 	}
 	return { counts, groups, pictures }
+}
+
+/** The taste picker as the page gets it: the choices with their counts, each with its picture's path. */
+function pickerAnswer(
+	plan: Plan,
+	picker: ReturnType<typeof pickerOf>,
+	moodPictures: ReturnType<typeof pictureKeys>,
+	backdrops: Awaited<ReturnType<typeof getDisplayFields>>,
+): WatchNextPicker {
+	return {
+		picks: plan.pickIds,
+		fitting: picker.counts.fitting,
+		groups: picker.groups.map(({ carries: _, ...g }) => g),
+		choices: picker.counts.choices.map((choice) => {
+			const key = choice.id.startsWith("m:")
+				? moodPictures[WORD_BY_ID[choice.id].key as MoodKey]
+				: picker.pictures.get(choice.id)
+			return {
+				...choice,
+				picture: key === undefined ? null : (backdrops.get(key)?.backdrop_path ?? null),
+			}
+		}),
+		forYou: picker.counts.forYou,
+		narrow: picker.counts.narrow,
+	}
+}
+
+/** The taste picker alone, over the titles of `ctx.wishlist`: the Want to See page's Mood menu. */
+export async function getTastePicker(
+	ctx: ViewerContext,
+	options: Pick<WatchNextOptions, "moods" | "themes" | "styles" | "taste" | "onMyServices">,
+): Promise<WatchNextPicker> {
+	// The order doesn't matter here; Last added reads nothing for it.
+	const plan = await planFor(ctx, await loadTaste(ctx.viewer), { ...options, sort: "added" })
+	const pictures = pictureKeys(plan, getTitleSnapshot())
+	const picker = pickerOf(plan, new Set(Object.values(pictures)))
+	const backdrops = await getDisplayFields([
+		...Object.values(pictures),
+		...picker.pictures.values(),
+	])
+	return pickerAnswer(plan, picker, pictures, backdrops)
 }
 
 /** The picked taste groups by their key in the URL. */
@@ -833,20 +832,14 @@ function wishlistTitle(plan: Plan, card: TitleCard): WatchNextTitle {
 }
 
 /** The plan for the viewer's options, with the reads it needs: sort facts outside the snapshot, and, once a time is chosen on My movies, the runtimes. */
-async function planFor(
-	ctx: ViewerContext,
-	taste: Taste,
-	options: WatchNextOptions,
-) {
+async function planFor(ctx: ViewerContext, taste: Taste, options: WatchNextOptions) {
 	const timed = options.kind === "movie" && options.time
 	const [outside, runtimes] = await Promise.all([
 		sortFactsOutsideSnapshot(ctx.wishlist.keys()),
 		timed ? movieRuntimes(ctx.wishlist.keys()) : undefined,
 	])
 	const member = ctx.viewer.kind === "member" ? ctx.viewer.userId : null
-	const match =
-		(!options.sort || options.sort === "match") &&
-		bestMatchOf(ctx, taste).available
+	const match = (!options.sort || options.sort === "match") && bestMatchOf(ctx, taste).available
 	const snapshot = getTitleSnapshot()
 	const [personalOrderRead, groups] = await Promise.all([
 		member && match ? loadPersonalOrder(member, snapshot) : undefined,
@@ -861,15 +854,7 @@ async function planFor(
 					})
 			: null,
 	])
-	return planWatchNext(
-		ctx,
-		taste,
-		options,
-		outside,
-		runtimes,
-		personalOrderRead,
-		groups,
-	)
+	return planWatchNext(ctx, taste, options, outside, runtimes, personalOrderRead, groups)
 }
 
 /** Watch next for the viewer: the hero, its Then column, the tiers, mood counts and pictures, and suggestions. */
@@ -913,11 +898,10 @@ export async function getWatchNext(
 			: []
 	const pictures = pictureKeys(plan, snapshot)
 	const picker = pickerOf(plan, new Set(Object.values(pictures)))
-	const cardKeys = [
-		...plan.head.map((e) => e.key),
-		...shown.flat(),
-		...suggestions,
-	].slice(0, MAX_KEYS)
+	const cardKeys = [...plan.head.map((e) => e.key), ...shown.flat(), ...suggestions].slice(
+		0,
+		MAX_KEYS,
+	)
 	const [cards, backdrops, myServices] = await Promise.all([
 		getTitleCards(cardKeys, ctx, taste),
 		getDisplayFields([...Object.values(pictures), ...picker.pictures.values()]),
@@ -957,12 +941,7 @@ export async function getWatchNext(
 		listId,
 		planId:
 			ctx.viewer.kind === "member"
-				? plans.put(
-						ctx.viewer.userId,
-						planChoice(options),
-						plan,
-						plan.entries.size,
-					)
+				? plans.put(ctx.viewer.userId, planChoice(options), plan, plan.entries.size)
 				: null,
 		sort: plan.sort,
 		defaultSort: plan.defaultSort,
@@ -981,35 +960,13 @@ export async function getWatchNext(
 		themes: plan.picks.themes,
 		styles: plan.picks.styles,
 		taste: tasteKeys(plan),
-		picker: {
-			picks: plan.pickIds,
-			fitting: picker.counts.fitting,
-			groups: picker.groups.map(({ carries: _, ...g }) => g),
-			choices: picker.counts.choices.map((choice) => {
-				const key = choice.id.startsWith("m:")
-					? pictures[WORD_BY_ID[choice.id].key as MoodKey]
-					: picker.pictures.get(choice.id)
-				return {
-					...choice,
-					picture:
-						key === undefined
-							? null
-							: (backdrops.get(key)?.backdrop_path ?? null),
-				}
-			}),
-			forYou: picker.counts.forYou,
-			narrow: picker.counts.narrow,
-		},
+		picker: pickerAnswer(plan, picker, pictures, backdrops),
 		moodCounts: plan.moodCounts,
 		moodPictures: Object.fromEntries(
 			MOOD_KEYS.map((mood) => {
 				const key = pictures[mood]
-				const backdropPath =
-					key === undefined ? null : backdrops.get(key)?.backdrop_path
-				return [
-					mood,
-					key !== undefined && backdropPath ? { key, backdropPath } : null,
-				]
+				const backdropPath = key === undefined ? null : backdrops.get(key)?.backdrop_path
+				return [mood, key !== undefined && backdropPath ? { key, backdropPath } : null]
 			}),
 		) as WatchNext["moodPictures"],
 		start,
@@ -1041,9 +998,7 @@ export async function getWatchNextCardsPage(
 }> {
 	let retained: Plan | null = null
 	if (ctx.viewer.kind === "member") {
-		retained = planId
-			? plans.get(planId, ctx.viewer.userId, planChoice(options))
-			: null
+		retained = planId ? plans.get(planId, ctx.viewer.userId, planChoice(options)) : null
 		// Fail closed: never attach a newly composed plan's provenance to old browser keys.
 		if (!retained || keys.some((key) => !retained!.entries.has(key)))
 			return { titles: [], listId: null, refreshRequired: true }

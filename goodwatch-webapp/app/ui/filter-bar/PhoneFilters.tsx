@@ -14,6 +14,7 @@ export function FilterSummaryRow({
 	open,
 	onOpen,
 	disabled,
+	className = "mx-auto max-w-7xl px-4 pt-3 sm:px-6",
 }: {
 	/** The filters in use, as short words; none says "No filters". */
 	active: string[]
@@ -22,10 +23,12 @@ export function FilterSummaryRow({
 	open: boolean
 	onOpen: () => void
 	disabled?: boolean
+	/** The row's own spacing; by default that of a page's full width. */
+	className?: string
 }) {
 	const words = active.length ? active.join(" · ") : "No filters"
 	return (
-		<div className="mx-auto w-full max-w-7xl px-4 pt-3 sm:px-6 lg:hidden">
+		<div className={`w-full lg:hidden ${className}`}>
 			<button
 				type="button"
 				aria-haspopup="dialog"

@@ -1,33 +1,21 @@
 import { sharedLink } from "~/utils/shared-link"
-// The account menu's contents. Members get a profile card (avatar and handle, Edit profile, View as visitor and Share
-// profile, then the Want to See, Seen, Lists and Rate more counts), six tiles and the setup rows (ui/navigation/areas.ts
-// menuTiles and MENU_SETUP), and a footer with Feedback, How it works, About and Sign out. Desktop and phones draw the
-// same menu; a phone's rows are taller. The owner also gets an Admin group, listed by the server in the account summary,
-// so nobody else's menu ever names those pages. Guests on phones get GuestPanel: search, the main pages and Sign in /
-// Sign up.
+// The account menu's contents: the member's own profile and settings, nothing the header's areas already hold. Members
+// get a profile card (avatar and handle, Edit profile, View as visitor and Share profile), the profile's tabs as tiles
+// and the setup rows (ui/navigation/areas.ts menuTiles and MENU_SETUP), and a footer with Feedback, How it works, About
+// and Sign out. Desktop and phones draw the same menu; a phone's rows are taller. The owner also gets an Admin group,
+// listed by the server in the account summary, so nobody else's menu ever names those pages. Guests on phones get
+// GuestPanel: search, the main pages and Sign in / Sign up.
 import {
 	ChartBarIcon,
 	EnvelopeIcon,
 	EyeIcon,
 	PencilSquareIcon,
 	ShareIcon,
-	StarIcon,
 } from "@heroicons/react/24/outline"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/solid"
 import { Link } from "@remix-run/react"
-import { useQuery } from "@tanstack/react-query"
 import { type MouseEvent, type ReactNode, useMemo, useState } from "react"
-import {
-	EDIT_PROFILE_PATH,
-	RATE_FALLBACK_PATH,
-	WATCH_PATHS,
-	member,
-	ratePath,
-	tasteHome,
-	tastePath,
-} from "~/domain/member-paths"
-import { libraryCounts } from "~/domain/my-library"
-import { useUserData } from "~/routes/api.user-data"
+import { EDIT_PROFILE_PATH, member, tasteHome, tastePath } from "~/domain/member-paths"
 import { useSignOut } from "~/ui/auth/useSignOut"
 import { openFeedback } from "~/ui/feedback/FeedbackTab"
 import { DiscordMark } from "~/ui/footer/links"
@@ -35,16 +23,12 @@ import { useNavigation } from "~/ui/navigation/NavigationContext"
 import { holdKeyboardForSearch } from "~/ui/navigation/Search"
 import { MENU_FOOTER, MENU_SETUP, MENU_START, type Place, menuTiles } from "~/ui/navigation/areas"
 import { guestMenuPages, palettePages } from "~/ui/navigation/palette-pages"
-import { useWatchNews } from "~/ui/navigation/useWhatsNew"
 import { profilePath } from "~/ui/share-card/links"
-import { useUser } from "~/utils/auth"
 import { useAuthHref } from "~/utils/auth-href"
 import { AccountAvatar } from "./AccountAvatar"
 import { useAccountSummary } from "./useAccountSummary"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
 import { Caption } from "~/ui/eyebrow"
-
-const count = (n: number) => n.toLocaleString("en-US")
 
 const ROW =
 	"flex w-full cursor-pointer items-center gap-3 px-5 text-left text-[15px] font-medium text-gray-200 hover:bg-white/[0.06] hover:text-white focus-visible:bg-white/[0.06] focus-visible:outline-hidden"
@@ -63,17 +47,6 @@ function feedbackFrom(close: () => void) {
 		close()
 		if (!openFeedback(opener)) window.location.assign("/support")
 	}
-}
-
-/** The menu uses the same per-page news as the Watch tabs and phone sheet. */
-function NewsBadge({ kind }: { kind: "shows" | "movies" }) {
-	const news = useWatchNews()[kind]
-	return news ? (
-		<span className="rounded-full bg-sky-400 px-1.5 text-[11px] font-black text-black">
-			<span aria-hidden>{news.badge}</span>
-			<span className="sr-only">{news.label}</span>
-		</span>
-	) : null
 }
 
 /** A place as a link, or as a button when it acts (Feedback). */
@@ -115,15 +88,10 @@ function PlaceTile({ place, close }: PanelProps & { place: Place }) {
 		<PlaceLink
 			place={place}
 			close={close}
-			className="relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-white/[0.04] px-1.5 py-2.5 text-center text-[12.5px] leading-tight font-semibold text-gray-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+			className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-white/[0.04] px-1.5 py-2.5 text-center text-[12.5px] leading-tight font-semibold text-gray-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-white"
 		>
 			<place.icon className="size-6 text-amber-400" aria-hidden />
 			{place.label}
-			{place.news && (
-				<span className="absolute top-1.5 right-1.5 flex">
-					<NewsBadge kind={place.news} />
-				</span>
-			)}
 		</PlaceLink>
 	)
 }
@@ -215,55 +183,10 @@ function IconLink({
 	)
 }
 
-/** How many lists the member has. The menu asks when it opens, so the number stays off the page's first load. */
-function useListCount(): number | null {
-	const { user } = useUser()
-	const { data } = useQuery<{ count: number | null }>({
-		queryKey: ["account-lists", user?.id],
-		queryFn: async () => (await fetch("/api/account-lists")).json(),
-		enabled: Boolean(user?.id),
-	})
-	return data?.count ?? null
-}
-
-interface Stat {
-	label: string
-	to: string
-	/** The number; null while it loads. Rate more has none: its list never ends. */
-	value: number | null
-	star?: boolean
-}
-
-/** Who you are: avatar and handle (your profile), the three profile actions, and four counts. */
+/** Who you are: avatar and handle (your profile) and the three profile actions. */
 function ProfileCard({ close, big }: PanelProps) {
 	const me = useAccountSummary()
-	const { data } = useUserData()
-	const lists = useListCount()
-	const library = useMemo(() => (data ? libraryCounts(data) : null), [data])
 	const handle = me.handle
-	const stats: Stat[] = [
-		{
-			label: "Want to See",
-			to: WATCH_PATHS.wantToSee,
-			value: library?.want ?? null,
-		},
-		{
-			label: "Seen",
-			to: handle ? tastePath(handle, "seen") : WATCH_PATHS.showsSeen,
-			value: library?.seen ?? null,
-		},
-		{
-			label: "Lists",
-			to: handle ? tastePath(handle, "lists") : "/lists/mine",
-			value: lists,
-		},
-		{
-			label: "Rate more",
-			to: handle ? ratePath(member(handle)) : RATE_FALLBACK_PATH,
-			value: null,
-			star: true,
-		},
-	]
 	return (
 		<div className="m-2 rounded-2xl bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-1 ring-1 ring-white/10">
 			<div className="flex items-center gap-1 pr-1">
@@ -302,26 +225,6 @@ function ProfileCard({ close, big }: PanelProps) {
 						<ShareKey handle={handle} big={big} />
 					</>
 				)}
-			</div>
-			<div className="grid grid-cols-4 gap-1 px-1 pb-1">
-				{stats.map((stat) => (
-					<Link
-						key={stat.label}
-						to={stat.to}
-						prefetch="intent"
-						onClick={close}
-						className="flex flex-col items-center rounded-xl py-2 hover:bg-white/[0.06]"
-					>
-						{stat.star ? (
-							<StarIcon className="h-[22.5px] w-[22.5px] text-amber-400" aria-hidden />
-						) : (
-							<b className="text-lg leading-tight tabular-nums text-white">
-								{stat.value != null ? count(stat.value) : "–"}
-							</b>
-						)}
-						<span className="text-[12px] text-gray-400">{stat.label}</span>
-					</Link>
-				))}
 			</div>
 		</div>
 	)

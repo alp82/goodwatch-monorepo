@@ -143,8 +143,7 @@ export function ReadingLine({
 	/** Only in Advanced: Easy never opens a panel. */
 	onOpen?: (chip: BarChip) => void
 	onRemove: (chip: BarChip) => void
-	/** Without it the line has no Movies & Shows switch (the Want to See page has one of its own). */
-	onType?: (type: FilterState["type"]) => void
+	onType: (type: FilterState["type"]) => void
 	onMood: (mood: string) => void
 }) {
 	const picker = state.type !== "all"
@@ -156,7 +155,7 @@ export function ReadingLine({
 	)
 	// A guest's Ready covers services only: Not seen yet waits for an account.
 	const lockedUnseen = !member && state.onMyServices
-	const typePicker = picker && onType && <TitleKindControl value={state.type} onChange={onType} />
+	const typePicker = picker && <TitleKindControl value={state.type} onChange={onType} />
 	const line = "flex h-8 min-w-0 flex-1 items-center gap-4 overflow-x-auto [scrollbar-width:none]"
 	if (!qualities.length && !filters.length)
 		return (

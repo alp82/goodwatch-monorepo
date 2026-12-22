@@ -3,13 +3,7 @@ import { test } from "node:test"
 // The navigation's areas: which area each page belongs to, the tabs and which one is current, Watch's chips and its
 // To watch | Seen switch, the Taste row for owners, visitors and members without a handle, and the places list.
 import { CheckBadgeIcon, TrophyIcon } from "@heroicons/react/24/outline"
-import {
-	GUEST,
-	RATE_FALLBACK_PATH,
-	SETTINGS_PATHS,
-	WATCH_PATHS,
-	member,
-} from "../../domain/member-paths.ts"
+import { GUEST, RATE_FALLBACK_PATH, SETTINGS_PATHS, member } from "../../domain/member-paths.ts"
 import {
 	MENU_FOOTER,
 	MENU_SETUP,
@@ -17,6 +11,7 @@ import {
 	SETTINGS_PLACES,
 	areaKeys,
 	areaOf,
+	communityTabs,
 	exploreTabs,
 	litArea,
 	menuTiles,
@@ -354,22 +349,33 @@ test("Scores switch: Scored, Not rated and Rate more stay together", () => {
 	assert.equal(scoresSwitch("ana", "/u/ana/stats"), null)
 })
 
-test("Menu: six tiles, the ones with news marked; without a handle My reviews leads to picking one", () => {
+test("Menu: the tiles are the profile's tabs, and repeat nothing the areas already show", () => {
 	assert.deepEqual(
-		menuTiles(ANA).map((p) => [p.label, p.href, p.news]),
+		menuTiles(ANA).map((p) => [p.label, p.href]),
 		[
-			["Next episodes", WATCH_PATHS.nextEpisodes, "shows"],
-			["Next movie", WATCH_PATHS.tonight, "movies"],
-			["For you", WATCH_PATHS.forYou, undefined],
-			["New on my services", "/new", undefined],
-			["My reviews", "/u/ana/reviews", undefined],
-			["My services", SETTINGS_PATHS.services, undefined],
+			["Tropes", "/u/ana/tropes"],
+			["Scores", "/u/ana/scores"],
+			["Reviews", "/u/ana/reviews"],
+			["Lists", "/u/ana/lists"],
+			["Badges", "/u/ana/badges"],
+			["Stats", "/u/ana/stats"],
 		],
 	)
-	assert.equal(
-		menuTiles(NO_HANDLE).find((p) => p.id === "my-reviews")?.href,
-		SETTINGS_PATHS.profile,
+	// Without a handle the picture leads to picking one, so Taste has a tile too.
+	assert.deepEqual(
+		menuTiles(NO_HANDLE).map((p) => [p.label, p.href]),
+		[
+			["Taste", "/taste"],
+			["Rate more", "/taste/quiz"],
+			["Lists", "/lists/mine"],
+		],
 	)
+	const areas = new Set([
+		...areaKeys(ANA).map((area) => area.href),
+		...[...watchTabs("/"), ...exploreTabs("/"), ...communityTabs("/")].map((tab) => tab.href),
+	])
+	for (const place of [...menuTiles(ANA), ...menuTiles(NO_HANDLE), ...MENU_SETUP])
+		assert.ok(!areas.has(place.href ?? ""), place.id)
 })
 
 test("Menu: Set up has one Settings row; the Settings column keeps every settings row", () => {

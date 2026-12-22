@@ -1,17 +1,15 @@
 // Finds a title by name in the Want to See list, as you type.
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/20/solid"
-import { type RefObject, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const PAUSE_MS = 250
 
 export function FindInList({
 	value,
 	onChange,
-	inputRef,
 }: {
 	value: string
 	onChange: (text: string) => void
-	inputRef: RefObject<HTMLInputElement>
 }) {
 	const [text, setText] = useState(value)
 	const sent = useRef(value)
@@ -30,10 +28,9 @@ export function FindInList({
 		onChange(words)
 	}
 	return (
-		<label className="flex h-[60px] min-w-0 flex-1 items-center gap-3 pr-2 lg:h-[68px]">
+		<label className="flex h-11 min-w-0 flex-1 items-center gap-3 lg:h-9 lg:min-w-36">
 			<MagnifyingGlassIcon className="size-5 shrink-0 text-amber-400" aria-hidden />
 			<input
-				ref={inputRef}
 				type="search"
 				value={text}
 				autoComplete="off"
@@ -54,7 +51,7 @@ export function FindInList({
 						send("")
 					}
 				}}
-				className="font-display w-full min-w-0 border-0 bg-transparent p-0 text-[18px] font-bold text-white outline-none placeholder:text-gray-500 focus:ring-0 lg:text-[21px] [&::-webkit-search-cancel-button]:hidden"
+				className="w-full min-w-0 border-0 bg-transparent p-0 text-base font-semibold text-white outline-none placeholder:text-gray-500 focus:ring-0 lg:text-[15px] [&::-webkit-search-cancel-button]:hidden"
 			/>
 			{text && (
 				<button

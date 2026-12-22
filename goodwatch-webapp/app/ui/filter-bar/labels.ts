@@ -140,13 +140,11 @@ export const wantSorts = (taste: TasteState = "ready"): SortOption<ListSort>[] =
 		hint: "What you saved first",
 		icon: BookmarkIcon,
 	},
-	...discoverSorts(false, taste).map((sort) =>
-		sort.key === "newest" ? { ...sort, label: "Newest releases" } : sort,
-	),
+	...discoverSorts(false, taste),
 	{
 		key: "title",
-		label: "A to Z",
-		hint: "By name",
+		label: "Title",
+		hint: "A to Z",
 		icon: BarsArrowDownIcon,
 	},
 ]

@@ -32,7 +32,7 @@ import {
 	withSearchFilters,
 } from "~/domain/discover-search"
 import {
-	type ListSort,
+	type SortKey,
 	filterQuery,
 	filterStateFromParams,
 	secondaryFilterCount,
@@ -51,15 +51,12 @@ import type { ReadRow } from "~/ui/discover-bar/FilterMix"
 import { useDesktop, useDiscoverBar } from "~/ui/discover-bar/useDiscoverBar"
 import { NextPageLink } from "~/ui/explore/GridUtils"
 import { BestMatchSignUp } from "~/ui/filter-bar/SignUpPanel"
-import { discoverSorts, sortShown, tasteStateOf, wantSorts } from "~/ui/filter-bar/labels"
+import { discoverSorts, sortShown, tasteStateOf } from "~/ui/filter-bar/labels"
 import type { FilterBarCounts, ForYouControl } from "~/ui/filter-bar/types"
 import { useFilterState } from "~/ui/filter-bar/useFilterState"
 import { SearchPeople } from "~/ui/search/SearchPeople"
 import { Spinner } from "~/ui/wait/Spinner"
-import { useUserData } from "~/routes/api.user-data"
-import { type TitleKey, titleKey } from "~/utils/title-key"
-import { FindInList } from "./FindInList"
-import { WantKinds } from "./WantKinds"
+import type { TitleKey } from "~/utils/title-key"
 import { DiscoverGrid } from "./DiscoverGrid"
 import { DiscoverRoles } from "./DiscoverRoles"
 import { HiddenTitles } from "./HiddenTitles"
@@ -116,10 +113,6 @@ function countedName(item: ReadItem) {
  * as the server's discoverFilterDefaults.
  */
 
-/** The results endpoint's query for the Want to See list, with the name typed into it. */
-export const wantQuery = (query: string, find: string) =>
-	`${query}&list=want${find ? `&find=${encodeURIComponent(find)}` : ""}`
-
 /** How long the per-card movement marks show after For you flips. */
 const MARKS_MS = 2600
 
@@ -132,8 +125,6 @@ export interface DiscoverPageProps {
 	savedForYou: boolean
 	/** Where a search's On my services looks: the viewer's country and saved services (guests choose theirs). */
 	searchScope: SearchScope
-	/** The member's whole Want to See list in place of the catalog (routes/watch.want-to-see.tsx). */
-	list?: "want"
 }
 
 // A For you flip in progress: where each title was before, and when the new order landed.
@@ -154,18 +145,11 @@ const ids = (value: string | null | undefined) =>
 		.map(Number)
 		.filter((id) => Number.isSafeInteger(id) && id > 0)
 
-export function DiscoverPage({
-	initial,
-	member,
-	savedForYou,
-	searchScope,
-	list,
-}: DiscoverPageProps) {
+export function DiscoverPage({ initial, member, savedForYou, searchScope }: DiscoverPageProps) {
 	const [params, setParams] = useSearchParams()
-	const find = list ? (params.get("find") ?? "") : ""
 	const hydrated = useHydrated()
 	// The words as typed. An older link keeps them in `asked`, with what they read as the person's own filters.
-	const fullTyped = list ? null : searchText(params.get("asked") ?? params.get("q"))
+	const fullTyped = searchText(params.get("asked") ?? params.get("q"))
 	const invocationLocation = useLocation()
 	const invocationNavigation = useNavigationType()
 	const attribution = navigationSearchOrigin(
@@ -182,28 +166,10 @@ export function DiscoverPage({
 	const allTitles = params.get("allTitles") === "1"
 
 	const guest = useGuestBody(member)
-	const { data: mine } = useUserData()
-	// The panel counts its moods and titles within the list, as it does within a search.
-	const wantKeys = useMemo(
-		() =>
-			list && mine
-				? Object.keys(mine.wishlist ?? {}).map((key) => {
-						const [type, id] = key.split("-")
-						return titleKey(type as "movie" | "show", Number(id))
-					})
-				: null,
-		[list, mine],
-	)
-	const onList = useMemo(() => {
-		if (!list) return undefined
-		const still = wantKeys && new Set(wantKeys)
-		return (key: TitleKey) => !still || still.has(key)
-	}, [list, wantKeys])
 	const filters = useFilterState({
 		defaults: DISCOVER_DEFAULTS,
 		member,
 		searching,
-		listed: Boolean(list),
 	})
 	// What the search reads from the words, and how it uses it (docs/implementation/search-preferences.md).
 	const existing = useMemo(() => {
@@ -239,8 +205,7 @@ export function DiscoverPage({
 			: plan.branch === "title"
 				? (settled?.text ?? null)
 				: settled?.words || null
-	// A list keeps its own order: without For you there is nothing to write into its address.
-	const forYou = useForYou({ member, saved: list ? true : savedForYou })
+	const forYou = useForYou({ member, saved: savedForYou })
 	const bar = useDiscoverBar(filters.state)
 	const desktop = useDesktop()
 	const { renderSubTab, renderFind } = useSubTabContent(bar.panel.open !== null)
@@ -307,10 +272,7 @@ export function DiscoverPage({
 	// This opt-in belongs to the current search only. A new search or page load starts hidden.
 	const [showNotInterested, setShowNotInterested] = useState(false)
 	const listQuery = useMemo(() => {
-		if (!searching || !plan) {
-			const plain = withNotInterested(filters.query, showNotInterested)
-			return list ? wantQuery(plain, find) : plain
-		}
+		if (!searching || !plan) return withNotInterested(filters.query, showNotInterested)
 		const out = new URLSearchParams(filterQuery(listState, filters.sort, filters.defaults))
 		if (!catalogue && plan.preferences.length) out.set("prefer", preferencesParam(plan.preferences))
 		if (!catalogue && search.current?.originalSet)
@@ -331,21 +293,18 @@ export function DiscoverPage({
 		listState,
 		search.current?.originalSet,
 		search.current?.identitySet,
-		list,
-		find,
 	])
 	const shownFilters = useReadFilters(filters, reading.items, searching, listQuery)
 
 	const browse = useDiscoverBrowse({
 		query: listQuery,
-		forYou: !list && forYou.on,
+		forYou: forYou.on,
 		member,
 		guest,
 		initial,
 		ranked: searching && !catalogue ? (search.current?.ranked ?? null) : undefined,
 		searchSet: searching && !catalogue ? search.current?.searchSet : undefined,
 		provisional: searching && !catalogue && search.partial,
-		onList,
 	})
 
 	// Entering a search chooses Relevance; clearing it returns to the sort used before.
@@ -355,7 +314,6 @@ export function DiscoverPage({
 	// stays behind as the person's own filter. Entering a search chooses Relevance.
 	const onSearch = (text: string, trigger: SearchTrigger = "selection") => {
 		if (!text) return clearSearch()
-		if (list) return setFind(text)
 		setShowNotInterested(false)
 		const entering = !searching
 		if (entering) browseSort.current = params.get("sort")
@@ -377,20 +335,7 @@ export function DiscoverPage({
 			},
 		)
 	}
-	/** The Want to See list: titles by name, in the address like every other filter. */
-	const setFind = (text: string) =>
-		setParams(
-			(previous) => {
-				const out = new URLSearchParams(previous)
-				if (text) out.set("find", text)
-				else out.delete("find")
-				out.delete("page")
-				return out
-			},
-			{ replace: true, preventScrollReset: true },
-		)
 	const clearSearch = () => {
-		if (list) return setFind("")
 		setShowNotInterested(false)
 		const sort = browseSort.current
 		browseSort.current = null
@@ -408,13 +353,7 @@ export function DiscoverPage({
 
 	const pages = browse.data?.pages ?? []
 	const first: DiscoverResults | null = pages[0] ?? null
-	// Each title once: a page may repeat one when the list changed between the two requests.
-	const cards = useMemo(
-		() => [
-			...new Map(pages.flatMap((page) => page.cards).map((card) => [card.key, card])).values(),
-		],
-		[pages],
-	)
+	const cards = useMemo(() => pages.flatMap((page) => page.cards), [pages])
 	const answered = !browse.isPlaceholderData && Boolean(first)
 	const stale = searching ? (catalogue ? !answered : !first?.searching || !answered) : false
 	// From the first keystroke until the results are painted, the field's line runs and the old results dim.
@@ -451,9 +390,9 @@ export function DiscoverPage({
 		{
 			...discoveryProperties(params),
 			result_count: cards.length,
-			source: list ? "want to see" : searching ? "search" : "discover",
+			source: searching ? "search" : "discover",
 			on_my_services: filters.state.onMyServices,
-			for_you: !list && forYou.on,
+			for_you: forYou.on,
 			sort: filters.sort,
 			moods: filters.state.moods,
 			country: scope.country,
@@ -585,7 +524,7 @@ export function DiscoverPage({
 			: ranked
 				? `${listQuery}&ranked=${ranked.join(",")}`
 				: listQuery,
-		forYou: !list && forYou.on,
+		forYou: forYou.on,
 		guest: guest ?? null,
 		counts: bar.counts,
 		enabled: bar.counts.length > 0 && guest !== undefined && (!searching || !!ranked || catalogue),
@@ -673,7 +612,6 @@ export function DiscoverPage({
 		)
 	const page = useMemo<DiscoverPageContext>(
 		() => ({
-			list: Boolean(list),
 			notInterested: first?.hasNotInterested
 				? {
 						show: showNotInterested,
@@ -684,7 +622,7 @@ export function DiscoverPage({
 			searchSet,
 			originalSet: searching && !catalogue ? search.current?.originalSet : undefined,
 			identitySet: searching && !catalogue ? search.current?.identitySet : undefined,
-			ranked: list ? wantKeys : searching && !search.partial ? ranked : null,
+			ranked: searching && !search.partial ? ranked : null,
 			cards,
 			countsFresh: extraShown
 				? !extra.isPlaceholderData && (!searching || !search.partial)
@@ -702,8 +640,6 @@ export function DiscoverPage({
 			searching,
 			search.partial,
 			ranked,
-			list,
-			wantKeys,
 			cards,
 			extraShown,
 			extra.isPlaceholderData,
@@ -745,29 +681,23 @@ export function DiscoverPage({
 					<DiscoverControls
 						heading={
 							<PageTitle className="text-[23px] leading-tight text-white lg:text-[34px]">
-								{list ? "Want to See" : "Discover"}
+								Discover
 							</PageTitle>
 						}
 						className="mt-3 lg:mt-5"
-						field={
-							list
-								? (inputRef) => <FindInList value={find} inputRef={inputRef} onChange={setFind} />
-								: undefined
-						}
-						headingEnd={list ? <WantKinds counts={counts} /> : undefined}
 						bar={bar}
 						filters={{ ...shownFilters, query: listQuery }}
 						counts={counts}
 						member={member}
 						query={q}
-						typedQuery={list ? find || null : fullTyped}
+						typedQuery={fullTyped}
 						searchPending={pending}
 						onUnsentWords={unsent.set}
 						reading={search.reading ?? undefined}
 						onSearch={onSearch}
 						onClearSearch={clearSearch}
 						page={page}
-						forYou={list ? undefined : forYouControl}
+						forYou={forYouControl}
 						renderSubTab={renderSubTab}
 						renderFind={renderFind}
 						readStrip={
@@ -810,10 +740,10 @@ export function DiscoverPage({
 						keepChip={searching ? keepChip : undefined}
 						readRows={searching ? readRows : undefined}
 						sort={{
-							options: list ? wantSorts(taste) : discoverSorts(searching, taste),
-							value: sortShown(filters.sort, searching || Boolean(list), taste),
-							onChange: (key) => filters.setSort(key as ListSort),
-							footnote: searching || list ? undefined : "Relevance joins once you search.",
+							options: discoverSorts(searching, taste),
+							value: sortShown(filters.sort, searching, taste),
+							onChange: (key) => filters.setSort(key as SortKey),
+							footnote: searching ? undefined : "Relevance joins once you search.",
 							signUp: taste === "signUp" ? <BestMatchSignUp /> : undefined,
 						}}
 					/>

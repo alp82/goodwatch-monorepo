@@ -591,6 +591,20 @@ export function sortFromParams(params: URLSearchParams, searching: boolean): Sor
 export const listSortFromParams = (params: URLSearchParams): ListSort =>
 	oneOf(LIST_SORT_KEYS, params.get("sort")) ?? sortFromParams(params, true)
 
+// What the page of a member's own list has controls for, besides its services switch.
+const LIST_FILTER_PARAMS = ["type", "moods", "themes", "styles", "taste"] as const
+
+/** The filters of a member's own list. Any other filter in its address has no control there, so it doesn't apply. */
+export function listStateFromParams(
+	params: URLSearchParams,
+	defaults: FilterDefaults,
+): FilterState {
+	const own = new URLSearchParams()
+	for (const key of LIST_FILTER_PARAMS) own.set(key, params.get(key) ?? "")
+	if (params.get("services") === "mine") own.set("services", "mine")
+	return filterStateFromParams(own, defaults, true)
+}
+
 /** Resolve newly enabled, mutually exclusive choices after a state change. */
 export function resolveFilterChange(previous: FilterState, next: FilterState): FilterState {
 	if (next.seenBefore && !previous.seenBefore) next = { ...next, notSeenYet: false }

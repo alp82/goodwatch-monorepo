@@ -14,15 +14,7 @@ import type { SearchTrigger } from "~/domain/search-attribution"
 import { MagnifyingGlassIcon } from "@heroicons/react/20/solid"
 import { useSearchParams } from "@remix-run/react"
 import { AnimatePresence, MotionConfig, motion } from "framer-motion"
-import {
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from "react"
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react"
 import type { SearchScope } from "~/domain/discover-search"
 import type { ReadingChip } from "~/server/combined-search/reading-retrieval.server"
 import type { TitleCard } from "~/server/title-cards.server"
@@ -77,8 +69,6 @@ import {
 
 /** What the page knows beyond the filter state: where its search looks, what it ranked and shows, whose it is. */
 export interface DiscoverPageContext {
-	/** The page is one of the member's lists, not the catalog. */
-	list?: boolean
 	notInterested?: { show: boolean; set: (on: boolean) => void }
 	/** Where a search's On my services looks: the viewer's country and saved services. */
 	scope: SearchScope
@@ -166,10 +156,6 @@ export interface DiscoverControlsProps {
 	/** For the search field: a search is running, and the words its typing pause will send (ui/discover/search-pending.ts). */
 	searchPending?: boolean
 	onUnsentWords?: (words: string | null) => void
-	/** A list page's own field in place of the search field. The filter bar then always shows. */
-	field?: (inputRef: RefObject<HTMLInputElement>) => ReactNode
-	/** At the title row's end in place of Easy | Advanced. */
-	headingEnd?: ReactNode
 }
 
 export function DiscoverControls(props: DiscoverControlsProps) {
@@ -205,8 +191,6 @@ function DiscoverControlsContent({
 	typedQuery,
 	searchPending,
 	onUnsentWords,
-	field: listField,
-	headingEnd,
 }: DiscoverControlsProps) {
 	// All chip actions use the same binding, including the count popover's temporary off/on switches.
 	const inclusion = page.notInterested
@@ -273,7 +257,7 @@ function DiscoverControlsContent({
 	})
 	const openChip = (chip: BarChip) => chip.opens && openTab(tabOfSubTab(chip.opens), chip.opens)
 	const { mode, setMode } = useDiscoverMode()
-	const advanced = mode === "advanced" || Boolean(listField)
+	const advanced = mode === "advanced"
 	const changeMode = (next: DiscoverMode) => {
 		if (next === "easy") bar.close()
 		setMode(next)
@@ -405,31 +389,21 @@ function DiscoverControlsContent({
 							readRows={readRows}
 						/>
 					</div>
-					{headingEnd ?? <ModeSwitch mode={mode} onChange={changeMode} large={desktop} />}
+					<ModeSwitch mode={mode} onChange={changeMode} large={desktop} />
 				</div>
 			)}
 			<div className={className}>
-				{listField ? (
-					<div className="flex items-stretch rounded-t-[22px] bg-white/[0.045] pl-4 shadow-[inset_0_1px_0_rgba(255,255,255,.05)] ring-1 ring-white/10 transition focus-within:bg-white/[0.07] lg:rounded-t-[32px] lg:pl-8">
-						{listField(describeField)}
-						<span className="hidden w-px shrink-0 self-stretch bg-white/10 lg:block" aria-hidden />
-						<div className="hidden items-center pr-3 pl-1.5 lg:flex">
-							<ReadySwitch on={readyOn} onChange={setReady} member={member} field />
-						</div>
-					</div>
-				) : (
-					<DescribeField
-						typed={asked}
-						searchParams={params}
-						onSearch={onSearch}
-						onClear={clearAllNow}
-						flatBottom={advanced}
-						ready={<ReadySwitch on={readyOn} onChange={setReady} member={member} field />}
-						inputRef={describeField}
-						pending={searchPending}
-						onUnsent={onUnsentWords}
-					/>
-				)}
+				<DescribeField
+					typed={asked}
+					searchParams={params}
+					onSearch={onSearch}
+					onClear={clearAllNow}
+					flatBottom={advanced}
+					ready={<ReadySwitch on={readyOn} onChange={setReady} member={member} field />}
+					inputRef={describeField}
+					pending={searchPending}
+					onUnsent={onUnsentWords}
+				/>
 				<AnimatePresence initial={false}>
 					{advanced && (
 						<motion.div
@@ -572,7 +546,7 @@ function DiscoverControlsContent({
 								member={member}
 								onOpen={advanced ? openChip : undefined}
 								onRemove={removeChip}
-								onType={listField ? undefined : (type) => filters.set({ type })}
+								onType={(type) => filters.set({ type })}
 								onMood={(mood) => filters.set({ moods: [mood as MoodKey] })}
 							/>
 						)}

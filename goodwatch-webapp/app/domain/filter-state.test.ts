@@ -12,6 +12,8 @@ const {
 	filterQuery,
 	filterStateFromParams,
 	filterStateToParams,
+	listSortFromParams,
+	listStateFromParams,
 	secondaryFilterCount,
 	sortFromParams,
 	stateAsApplied,
@@ -817,4 +819,28 @@ test("canonical trope filters round-trip, clear independently, and reject unrela
 	assert.equal(filterStateToParams(state, defaults).get("trope"), url)
 	assert.equal(dropFilter(state, "trope").trope, undefined)
 	assert.equal(parse("trope=https%3A%2F%2Fevil.example%2FMain%2FFoo").trope, undefined)
+})
+
+test("a member's own list takes only the filters its page has controls for", () => {
+	const list = (query: string) => listStateFromParams(new URLSearchParams(query), defaults)
+	assert.deepEqual(
+		list("type=show&services=mine&moods=funny&themes=war&styles=animated&taste=movie-603"),
+		parse("type=show&services=mine&moods=funny&themes=war&styles=animated&taste=movie-603"),
+	)
+	// From an old link, or one made for Discover.
+	assert.deepEqual(
+		list("services=8,337&anime=only&genres=Drama&maxRuntime=90&score=80&seen=1&unseen=1&all=moods"),
+		defaultFilterState(defaults),
+	)
+})
+
+test("a list keeps its own order unless its address names another", () => {
+	const sort = (query: string) => listSortFromParams(new URLSearchParams(query))
+	assert.deepEqual(["", "sort=waiting", "sort=title", "sort=match", "sort=nonsense"].map(sort), [
+		"relevance",
+		"waiting",
+		"title",
+		"match",
+		"relevance",
+	])
 })

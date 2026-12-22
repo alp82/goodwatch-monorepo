@@ -294,12 +294,10 @@ function YourLists({ view }: { view: SubTabView }) {
 						]}
 					/>
 				</fieldset>
-				{!view.page.list && (
-					<fieldset disabled={locked}>
-						<legend>Want to See</legend>
-						<Choice options={[wishlist(false), wishlist(true)]} />
-					</fieldset>
-				)}
+				<fieldset disabled={locked}>
+					<legend>Want to See</legend>
+					<Choice options={[wishlist(false), wishlist(true)]} />
+				</fieldset>
 				{marked && (
 					<fieldset>
 						<legend>Not interested?</legend>

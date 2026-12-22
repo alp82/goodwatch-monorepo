@@ -30,8 +30,7 @@ export function CombosTab({ view }: { view: SubTabView }) {
 				rows: Object.values(tab.rows).flat(),
 				state,
 				total: tab.inputs.total,
-				// A list's moods are counted within it, as a search's are.
-				searching: Boolean(view.query?.trim()) || Boolean(view.page.list),
+				searching: Boolean(view.query?.trim()),
 				slots: layout.slots,
 			})
 		: null

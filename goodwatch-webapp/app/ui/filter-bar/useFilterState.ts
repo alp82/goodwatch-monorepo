@@ -13,6 +13,7 @@ import {
 	filterStateFromParams,
 	filterStateToParams,
 	listSortFromParams,
+	listStateFromParams,
 	secondaryFilterCount,
 	sortFromParams,
 } from "~/domain/filter-state"
@@ -59,7 +60,7 @@ export function useFilterState({
 	defaults: FilterDefaults
 	member: boolean
 	searching?: boolean
-	/** The page shows one of the member's lists: its own order is the default sort. */
+	/** The page shows one of the member's lists: its few filters, with its own order as the default sort. */
 	listed?: boolean
 }): FilterStateBinding {
 	const [params, setParams] = useSearchParams()
@@ -73,7 +74,9 @@ export function useFilterState({
 	const fromUrl = useMemo(() => {
 		const query = new URLSearchParams(urlKey)
 		return {
-			state: filterStateFromParams(query, { onMyServices, notSeenYet }, member),
+			state: listed
+				? listStateFromParams(query, { onMyServices, notSeenYet })
+				: filterStateFromParams(query, { onMyServices, notSeenYet }, member),
 			sort: listed ? listSortFromParams(query) : sortFromParams(query, searching),
 		}
 	}, [urlKey, onMyServices, notSeenYet, member, searching, listed])

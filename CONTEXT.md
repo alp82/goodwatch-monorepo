@@ -98,7 +98,7 @@ A feature-length title in the catalog, as opposed to a show.
 _Avoid_: Film
 
 **Want to See list**:
-The person's collection of titles marked Want to See, movies and shows together, on a page of its own under Watch (`/watch/want-to-see`) with Discover's filters. It has no manual order: last added first, unless the person chooses a sort. My movies picks from its movies and My shows lists its shows to start. Code, tables, the Discord bot and the MCP tools still say Wishlist.
+The person's collection of titles marked Want to See, movies and shows together, on a page of its own under Watch (`/watch/want-to-see`): find by name, Movies & Shows, Mood, My services and a sort. It has no manual order: last added first, unless the person chooses a sort. My movies picks from its movies and My shows lists its shows to start. Code, tables, the Discord bot and the MCP tools still say Wishlist.
 _Avoid_: Wishlist, Want to Watch, Watchlist
 
 **Watch next**:
@@ -127,11 +127,11 @@ _Avoid_: Upcoming, Schedule, Release calendar
 A member opening My shows. The time of the last one is stored per member, and it clears Newly available streaming-service news. It never acknowledges New episodes. Loading the page ahead of a tap is not a visit.
 
 **New episodes signal**:
-The number outside My shows that counts shows with pending episode announcements: on Watch in the header and the phone dock, the My shows tab, the picture menu's Next episodes tile and the My shows tile on the TV's home. The first read considers releases in the last seven days and freezes that starting day. A show qualifies when its Next episode aired after that day; a Watching show must also have last been active before that episode aired. On hold, Dropped and shows already behind do not qualify. A release snapshot persists until explicitly dismissed or the member watches any episode in that snapshot. Opening My shows or title details does not clear it. Dismissal covers only that snapshot; a later release can announce again after the member catches up. One show counts once. Streaming-service news joins the same signal under its own visit rule.
+The number outside My shows that counts shows with pending episode announcements: on Watch in the header and the phone dock, the My shows tab and the My shows tile on the TV's home. The first read considers releases in the last seven days and freezes that starting day. A show qualifies when its Next episode aired after that day; a Watching show must also have last been active before that episode aired. On hold, Dropped and shows already behind do not qualify. A release snapshot persists until explicitly dismissed or the member watches any episode in that snapshot. Opening My shows or title details does not clear it. Dismissal covers only that snapshot; a later release can announce again after the member catches up. One show counts once. Streaming-service news joins the same signal under its own visit rule.
 _Avoid_: Notification, Unread count, Alert, Badge
 
 **Newly available**:
-A member's Want to See title, or a show they are Watching or have On hold, that was on none of their saved services in their saved country and is now on one, by a subscription or a free offer. A further service for a title that was already watchable is not newly available. It is news when the title landed after the member last opened the page it lives on, My movies for a movie and My shows for a show, and it joins the New episodes signal: the same number on the Browse button and the phone dock's key, on the tile of its page and, for a show, on the My shows tile on the TV's home. A member without a saved country or a saved service has none. One title is named with its service; several are counted.
+A member's Want to See title, or a show they are Watching or have On hold, that was on none of their saved services in their saved country and is now on one, by a subscription or a free offer. A further service for a title that was already watchable is not newly available. It is news when the title landed after the member last opened the page it lives on, My movies for a movie and My shows for a show, and it joins the New episodes signal: the same number on Watch in the header and the phone dock, on the tab of its page and, for a show, on the My shows tile on the TV's home. A member without a saved country or a saved service has none. One title is named with its service; several are counted.
 _Avoid_: Arrival (the member arriving on a page), Notification, Alert, Release
 
 **Recently landed**:

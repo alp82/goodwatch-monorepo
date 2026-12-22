@@ -37,7 +37,6 @@ import {
 	MapIcon,
 	NoSymbolIcon,
 	PencilSquareIcon,
-	PlayCircleIcon,
 	PlayIcon,
 	PuzzlePieceIcon,
 	QuestionMarkCircleIcon,
@@ -646,8 +645,6 @@ export interface Place {
 	tag?: string
 	/** The count after the label, read by the caller: Not interested's number of titles. */
 	count?: "not-interested"
-	/** What is new behind the place, read by the caller: the shows' number or the movies' (useWatchNews). */
-	news?: "shows" | "movies"
 }
 
 /** Settings rows, most used first. */
@@ -734,45 +731,20 @@ export const DATA_PLACES: Place[] = [
 ]
 
 export const MENU_START: Place = { id: "start", label: "Start", icon: HomeIcon, href: "/" }
-/** The account menu's tiles: the member's own pages worth one tap from everywhere. */
+/**
+ * The account menu's tiles: the tabs of the member's own profile. Taste, the first, opens from the picture and handle
+ * above them; without a handle that is where one is picked, so then Taste has its tile.
+ */
 export const menuTiles = (viewer: PathViewer): Place[] => {
-	const handle = handleOf(viewer)
-	return [
-		{
-			id: "next-episodes",
-			label: "Next episodes",
-			icon: TvIcon,
-			href: WATCH_PATHS.nextEpisodes,
-			news: "shows",
-		},
-		{
-			id: "next-movie",
-			label: "Next movie",
-			icon: FilmIcon,
-			href: WATCH_PATHS.tonight,
-			news: "movies",
-		},
-		{ id: "for-you", label: "For you", icon: SparklesIcon, href: WATCH_PATHS.forYou },
-		{
-			id: "new-on-services",
-			label: "New on my services",
-			icon: CalendarDaysIcon,
-			href: "/new",
-		},
-		{
-			id: "my-reviews",
-			label: "My reviews",
-			icon: ChatBubbleLeftEllipsisIcon,
-			// Reviews live on the profile; without a handle, Edit profile is where one is picked.
-			href: handle ? tastePath(handle, "reviews") : SETTINGS_PATHS.profile,
-		},
-		{
-			id: "my-services",
-			label: "My services",
-			icon: PlayCircleIcon,
-			href: SETTINGS_PATHS.services,
-		},
-	]
+	const row = tasteRow({ pathname: TASTE_FALLBACK_PATH, viewer })
+	return (row?.tabs ?? [])
+		.filter((tab) => tab.key !== "profile" || !handleOf(viewer))
+		.map((tab) => ({
+			id: tab.key,
+			label: tab.label,
+			icon: tab.icon ?? UserCircleIcon,
+			href: tab.href,
+		}))
 }
 
 /** The account menu's rows under the tiles: Settings, Import, and GoodWatch in AI apps. */
