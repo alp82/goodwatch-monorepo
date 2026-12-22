@@ -75,7 +75,8 @@ const supportedImportSql = new Set([
 	"SELECT score, review, created_at, updated_at, _seq_no, _primary_term FROM user_score WHERE user_id = ? AND tmdb_id = ? AND media_type = ?",
 	"SELECT tmdb_id, imdb_id, title, release_year FROM movie WHERE imdb_id IN (?)",
 	"SELECT tmdb_id, imdb_id, title, release_year FROM show WHERE imdb_id IN (?)",
-	"SELECT tmdb_id, imdb_id, title, release_year FROM movie WHERE lower(title) = lower(?) AND release_year = ? LIMIT 2",
+	"SELECT tmdb_id, imdb_id, title, release_year FROM movie WHERE (title and year)",
+	"SELECT tmdb_id, imdb_id, title, release_year FROM show WHERE (title and year)",
 	"SELECT tmdb_id, imdb_id, title, release_year FROM movie WHERE tmdb_id IN (?)",
 	"SELECT tmdb_id, imdb_id, title, release_year FROM show WHERE tmdb_id IN (?)",
 	"SELECT tmdb_id, imdb_id, title, release_year FROM show WHERE lower(title) = lower(?) LIMIT 2",
@@ -162,6 +163,25 @@ for (const watch of ["", " AND kind = 'watch'"]) {
 	)
 	supportedImportSql.add(`SELECT count(*) AS n FROM doc.user_import_item WHERE ${where}`)
 }
+/** One title of a title and year lookup: by the full-text index, or by the whole title when it has no word. */
+const TITLE_YEAR =
+	/\(release_year = \? AND (?:MATCH\(title, \?\) USING phrase|lower\(title\) = lower\(\?\))\)/g
+const wordsOf = (title: unknown) =>
+	` ${(
+		String(title)
+			.toLowerCase()
+			.match(/[\p{L}\p{N}]+/gu) ?? []
+	).join(" ")} `
+/** Answers like Crate: a phrase also finds longer titles that contain it. */
+function matchesTitleYear(row: Row, sql: string, params: Param[]) {
+	return [...sql.matchAll(TITLE_YEAR)].some(([condition], index) => {
+		const [year, title] = params.slice(index * 2, index * 2 + 2)
+		if (row.release_year !== year) return false
+		return condition.includes("MATCH")
+			? wordsOf(row.title).includes(wordsOf(title))
+			: String(row.title).toLowerCase() === String(title).toLowerCase()
+	})
+}
 function assertSupportedImportSql(sql: string) {
 	// Crate rejects non-key predicates on an OCC write, even with the full PK.
 	// The real database regression is resolution-store.integration.ts.
@@ -171,7 +191,11 @@ function assertSupportedImportSql(sql: string) {
 		sql.includes("kind =")
 	)
 		throw new Error("VersioningValidationException: non-key predicate on OCC write")
-	const shape = sql.replace(/\?(?:,\?)+/g, "?").replace(/\(\?\)(?:,\(\?\))+/g, "(?)")
+	const shape = sql
+		.replace(TITLE_YEAR, "(title and year)")
+		.replace(/\(title and year\)(?: OR \(title and year\))+/g, "(title and year)")
+		.replace(/\?(?:,\?)+/g, "?")
+		.replace(/\(\?\)(?:,\(\?\))+/g, "(?)")
 	if (!supportedImportSql.has(shape)) throw new Error(`Unexpected import SQL: ${sql}`)
 }
 
@@ -361,8 +385,9 @@ export class ImportDb {
 						? params.includes(Number(row.tmdb_id))
 						: s.includes("imdb_id IN")
 							? params.includes(String(row.imdb_id))
-							: String(row.title).toLowerCase() === String(params[0]).toLowerCase() &&
-								(!s.includes("release_year = ?") || row.release_year === params[1]),
+							: s.includes("release_year = ?")
+								? matchesTitleYear(row, s, params)
+								: String(row.title).toLowerCase() === String(params[0]).toLowerCase(),
 				)
 			return rows as T[]
 		}

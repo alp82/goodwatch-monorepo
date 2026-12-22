@@ -5,6 +5,7 @@ import type { ImportOptions } from "../../domain/imports.ts"
 import { FakeTrackingCrate } from "../tracking-fake-crate.ts"
 import { ImportDb } from "./import-db.test-support.ts"
 import { memoryImportTalk } from "./import-talk.test-support.ts"
+import { zipFixture } from "./zip-fixture.test-support.ts"
 
 process.env.REDIS_HOST = ""
 process.env.TASTE_REDIS_URL = ""
@@ -1475,6 +1476,33 @@ describe("import and Undo result", () => {
 	})
 })
 
+it("a Letterboxd export with thousands of films is matched in a few dozen queries", async () => {
+	const db = new ImportDb()
+	const films = Array.from({ length: 3000 }, (_, i) => ({
+		title: `Film ${i}`,
+		year: 1960 + (i % 60),
+	}))
+	db.catalog = films.map((film, i) => ({
+		tmdb_id: i + 1,
+		imdb_id: null,
+		title: film.title,
+		release_year: film.year,
+	}))
+	setCrateClientForTest(new FakeTrackingCrate())
+	setImportDbForTest(db)
+	const preview = await previewImport(
+		"member",
+		"letterboxd",
+		"letterboxd-member.zip",
+		zipFixture({
+			"watched.csv": `Date,Name,Year,Letterboxd URI\n${films.map((film, i) => `2026-10-09,${film.title},${film.year},https://boxd.it/${i}`).join("\n")}\n`,
+		}),
+	)
+	assert.equal(preview.counts.new, 3000)
+	// One query per film kept the member waiting for longer than the proxy does, so no export got to its preview.
+	assert.equal(db.catalogQueries.length, 60)
+})
+
 it("CSV preview matches IDs in priority order and only unique exact title/year, then applies and undoes its receipt", async () => {
 	const db = new ImportDb()
 	db.catalog = [
@@ -1516,16 +1544,8 @@ it("CSV preview matches IDs in priority order and only unique exact title/year, 
 			params: ["tt0087884"],
 		},
 		{
-			sql: "SELECT tmdb_id, imdb_id, title, release_year FROM movie WHERE lower(title) = lower(?) AND release_year = ? LIMIT 2",
-			params: ["Toy Story", 1995],
-		},
-		{
-			sql: "SELECT tmdb_id, imdb_id, title, release_year FROM movie WHERE lower(title) = lower(?) AND release_year = ? LIMIT 2",
-			params: ["Ambiguous", 2000],
-		},
-		{
-			sql: "SELECT tmdb_id, imdb_id, title, release_year FROM movie WHERE lower(title) = lower(?) AND release_year = ? LIMIT 2",
-			params: ["Missing", 2000],
+			sql: `SELECT tmdb_id, imdb_id, title, release_year FROM movie WHERE ${Array(3).fill("(release_year = ? AND MATCH(title, ?) USING phrase)").join(" OR ")}`,
+			params: [1995, "Toy Story", 2000, "Ambiguous", 2000, "Missing"],
 		},
 	])
 	assert.equal(preview.counts.new, 3)

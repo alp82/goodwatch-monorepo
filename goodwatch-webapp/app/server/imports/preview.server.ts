@@ -42,6 +42,7 @@ import {
 	select,
 	summarize,
 } from "./store.server.ts"
+import { type CatalogRow, findByTitleAndYear } from "./title-year-lookup.server.ts"
 import {
 	TVDB_LOOKUP_LIMITS,
 	type TvdbLookup,
@@ -56,12 +57,6 @@ import {
 } from "./wishlist-evidence.server.ts"
 
 const key = (type: "movie" | "show", id: number) => `${type}:${id}`
-type CatalogRow = {
-	tmdb_id: number
-	imdb_id: string | null
-	title: string
-	release_year: number | null
-}
 
 export async function matchCatalog(
 	source: ImportSource,
@@ -237,32 +232,26 @@ export async function matchCatalog(
 			}
 		}
 		// Letterboxd has no stable ID in some CSVs. Exact title and year is the sole safe fallback.
-		const titleMatches = new Map<string, CatalogRow[]>()
-		if (source === "letterboxd" || source === "csv" || source === "wishlist")
-			for (const x of typed) {
-				if (
-					x.row.problem ||
-					found.has(x.index) ||
-					x.row.wishlistResolution ||
-					x.row.year === null ||
-					!x.row.title.trim()
-				)
-					continue
-				const lookup = `${x.row.title.trim().toLocaleLowerCase()}:${x.row.year}`
-				let result = titleMatches.get(lookup)
-				if (!result) {
-					result = await select<CatalogRow>(
-						`SELECT tmdb_id, imdb_id, title, release_year FROM ${type} WHERE lower(title) = lower(?) AND release_year = ? LIMIT 2`,
-						[x.row.title.trim(), x.row.year],
-					)
-					titleMatches.set(lookup, result)
-				}
-				if (result.length === 1)
-					found.set(x.index, {
-						tmdbId: canonicalTitleId(type, Number(result[0].tmdb_id)),
+		if (source === "letterboxd" || source === "csv" || source === "wishlist") {
+			const untraced = typed.flatMap(({ row, index }) =>
+				row.problem ||
+				found.has(index) ||
+				row.wishlistResolution ||
+				row.year === null ||
+				!row.title.trim()
+					? []
+					: [{ index, title: row.title, year: row.year }],
+			)
+			const match = await findByTitleAndYear(type, untraced)
+			for (const item of untraced) {
+				const title = match(item)
+				if (title)
+					found.set(item.index, {
+						tmdbId: canonicalTitleId(type, Number(title.tmdb_id)),
 						mediaType: type,
 					})
 			}
+		}
 	}
 	for (const [index, row] of rows.entries())
 		if (unavailableParents.has(row) && !found.has(index)) row.problem = unavailableParents.get(row)
