@@ -1,7 +1,8 @@
-// Which pages search engines may index: only the pages the sitemap lists, to keep the indexable set small. The sitemap
-// decides, and a page reads its answer from the same lists: the landing pages below (sitemap_static.xml), the title
-// files (server/listed-pages.server.ts) and the Browse sitemap the site builds (server/browse/sitemap.server.ts).
-// buildMeta (utils/meta.ts) then writes `index, follow` for a listed page and `noindex, follow` for every other one.
+// Which pages search engines may index, to keep the indexable set small: the pages the sitemap lists, and the frozen
+// title cohort, which no sitemap lists (owner decision Q158, 2026-12-22). A page reads its answer from the same lists:
+// the landing pages below (sitemap_static.xml), the Browse sitemap the site builds (server/browse/sitemap.server.ts)
+// and the cohort files (app/content/title-cohort-*.xml, read by server/listed-pages.server.ts). buildMeta
+// (utils/meta.ts) then writes `index, follow` for a listed page and `noindex, follow` for every other one.
 // docs/sitemap.md, section "One list for the sitemap and the robots tag".
 
 const SITE = "https://goodwatch.app"
@@ -12,30 +13,26 @@ const SITE = "https://goodwatch.app"
  */
 export const LANDING_PATHS: ReadonlySet<string> = new Set([
 	"/",
-	"/movies",
-	"/movies/top",
-	"/shows",
-	"/shows/top",
-	"/people",
-	"/awards",
 	"/discover",
 	"/map",
 	"/hot",
-	"/how-it-works",
-	"/about",
 	"/stats",
 	"/streaming-changes",
-	"/disclaimer",
-	"/privacy",
-	"/support",
+	"/awards",
+	"/movies/top",
+	"/shows/top",
+	"/movies",
+	"/shows",
+	"/how-it-works",
 	"/use-with-ai",
-	"/discord",
 	"/yepwatch",
+	"/community",
+	"/about",
 ])
 
 /**
- * Title pages that stay listed whatever the selection says: the owner's test set, watched in Search Console. The
- * generator pins the same titles (scripts/sitemap_selection.py, PINNED).
+ * Title pages that stay indexed whatever the cohort files say: the owner's test set, watched in Search Console. The
+ * selection pinned the same titles (scripts/sitemap_query.py, PINNED).
  */
 export const PINNED_TITLE_PATHS: ReadonlySet<string> = new Set([
 	"/show/108978-reacher",
@@ -56,7 +53,7 @@ export function isListedLanding(url: string): boolean {
 	return origin === SITE && search === "" && LANDING_PATHS.has(pathname)
 }
 
-/** The title paths the title sitemap files list, with the pinned titles. */
+/** The title paths the cohort files list (in sitemap format), with the pinned titles. */
 export const listedTitlePaths = (...files: string[]): ReadonlySet<string> =>
 	new Set([...PINNED_TITLE_PATHS, ...files.flatMap(sitemapPaths)])
 

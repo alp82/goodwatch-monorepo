@@ -48,9 +48,13 @@ const p95 = comparison.groups.find(g => g.title === 'Route: home').rows.find(r =
 assert.equal(p95.delta, -30); assert.equal(p95.delta_pct, -20);
 assert.match(readFileSync(`${dir}/a/summary.md`, 'utf8'), /Smoke run\. Not a baseline\./);
 const sitemapDir = resolve(root, '../goodwatch-webapp/public/sitemaps');
+const cohortDir = resolve(root, '../goodwatch-webapp/app/content');
 const locations = new Set();
-for (const name of readdirSync(sitemapDir).filter(n => /^sitemap_.*\.xml$/.test(n))) {
-  const xml = readFileSync(`${sitemapDir}/${name}`, 'utf8');
+for (const path of [
+  ...readdirSync(sitemapDir).filter(n => /^sitemap_.*\.xml$/.test(n)).map(n => `${sitemapDir}/${n}`),
+  ...readdirSync(cohortDir).filter(n => /^title-cohort-.*\.xml$/.test(n)).map(n => `${cohortDir}/${n}`),
+]) {
+  const xml = readFileSync(path, 'utf8');
   if (!xml.includes('<urlset')) continue;
   for (const match of xml.matchAll(/<loc>(.*?)<\/loc>/gs)) locations.add(match[1]);
 }

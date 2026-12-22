@@ -8,12 +8,13 @@ import {
 } from "~/domain/top-lists"
 import { query } from "~/utils/crate"
 import type { PresentedMedia } from "~/utils/media-presentation"
-// The data of the Top lists and the people list (domain/top-lists.ts): the sitemap cohort joined with the catalog.
-// The sitemap files are bundled into the server build, so a deploy lists exactly the files it ships under /sitemaps/.
-// The people are the thirty the people sitemap last listed, kept as they were when person pages left the sitemap.
+// The data of the Top lists and the people list (domain/top-lists.ts): the indexed title cohort joined with the
+// catalog. The cohort files are bundled into the server build (app/content/title-cohort-*.xml, the same files the title
+// pages' robots tag reads). The people are the thirty the people sitemap last listed, kept as they were when person
+// pages left the sitemap.
 import peopleSitemap from "../content/people-cohort.xml?raw"
-import movieSitemap from "../../public/sitemaps/sitemap_movie_detail_0.xml?raw"
-import showSitemap from "../../public/sitemaps/sitemap_show_detail_0.xml?raw"
+import movieSitemap from "../content/title-cohort-movies.xml?raw"
+import showSitemap from "../content/title-cohort-shows.xml?raw"
 
 /** A list entry. The loader's title overlay adds the viewer's language (`presentation`). */
 export interface ListTitle extends PresentedMedia {

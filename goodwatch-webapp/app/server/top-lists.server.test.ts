@@ -29,9 +29,9 @@ Object.assign(globalThis, {
 })
 stubModules({
 	"~/utils/crate": "export const query = globalThis.topListQuery",
-	"../../public/sitemaps/sitemap_movie_detail_0.xml?raw": sitemap("movie"),
-	"../../public/sitemaps/sitemap_show_detail_0.xml?raw": sitemap("show"),
-	"../../public/sitemaps/sitemap_people.xml?raw": sitemap("person"),
+	"../content/title-cohort-movies.xml?raw": sitemap("movie"),
+	"../content/title-cohort-shows.xml?raw": sitemap("show"),
+	"../content/people-cohort.xml?raw": sitemap("person"),
 })
 const { getRankedList, getListPeople } = await import("./top-lists.server.ts")
 

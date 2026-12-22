@@ -1,10 +1,10 @@
 // The Top lists (`/movies/top`, `/shows/top`, `/all/top`) and the people list (`/people`): what they hold, in what order,
 // on which page, and what their copy says.
 //
-// They hold exactly the sitemap cohort, read from the committed sitemap files: the movie and show sitemaps carry the
-// selection state (`goodwatch-selection`: core and attention IDs) and every title's address, the people sitemap every
-// person's address. The weekly sitemap job commits new files to main, and the deploy that ships them ships these lists
-// too, so the two never disagree. Each link is the sitemap's own address. See
+// They hold exactly the indexed title cohort, read from the committed cohort files (app/content/title-cohort-*.xml, in
+// sitemap format, no longer listed in the sitemap since 2026-12-22): they carry the selection state
+// (`goodwatch-selection`: core and attention IDs) and every title's address; app/content/people-cohort.xml every
+// person's address. Each link is the cohort file's own address. See
 // docs/research/discovery-search/best-of-lists/proposal.md.
 
 export type ListKind = "movies" | "shows"

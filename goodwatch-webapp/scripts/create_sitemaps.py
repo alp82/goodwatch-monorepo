@@ -1,7 +1,7 @@
 """Writes the sitemap files. How and when to run it: docs/sitemap.md.
   uv run create_sitemaps.py [--output-dir <directory>]"""
 from datetime import date
-from typing import Callable, Dict, Literal, List, Optional
+from typing import Callable, Dict, List, Optional
 from xml.sax.saxutils import escape
 import argparse
 import glob
@@ -14,9 +14,7 @@ from dotenv import load_dotenv
 
 from sitemap_blog import blog_urls, read_blog_posts
 from sitemap_crate import connect_args
-from sitemap_lastmod import SitemapHistory, title_lastmod
-from sitemap_query import detail_query
-from sitemap_selection import select_titles, state_comment
+from sitemap_lastmod import SitemapHistory
 from sitemap_fingerprint import (ROUTES_DIR, STATE_FILE, STATIC_ROUTE_FILES, advance, fingerprinted, read_state,
                                  static_fingerprint, write_state)
 
@@ -24,7 +22,6 @@ from sitemap_fingerprint import (ROUTES_DIR, STATE_FILE, STATIC_ROUTE_FILES, adv
 # route, another way of embedding it): the run fails rather than freezing every date.
 MAX_UNREAD_SHARE = 0.05
 from sitemap_profiles import PROFILES_IN_SITEMAP, select_profiles
-from utils import title_to_dashed
 
 load_dotenv()
 
@@ -43,19 +40,17 @@ def prepare_sitemaps(previous_dir):
 BLOG_POSTS = os.path.join(SCRIPT_DIR, "../app/content/blog/posts.json")
 BASE_URL = "https://goodwatch.app"
 
-# The Browse pages (moods, genres, decades, countries and the streaming indexes; no tropes, no blends) are
-# listed by the webapp itself, from the title snapshot it has loaded: /sitemaps/sitemap_browse.xml
+# The Browse pages (the mood, genre, decade and country indexes and the mood pages) are listed by the webapp itself, from the title snapshot it has loaded: /sitemaps/sitemap_browse.xml
 # (app/server/browse/sitemap.server.ts). It's never a file here, so a file can't shadow it.
 BROWSE_SITEMAP = "sitemap_browse.xml"
 
-# Only canonical public pages. Search is noindex; Taste may redirect guests to
-# the quiz. The Top lists list only their first page; later pages are linked from it. The awards hub stands for
-# the awards pages: a body's ceremonies are published by a density check, so they are linked from it, not listed. Auth, quiz, /living-room (301), and TV-state URLs are left out.
+# The showcase pages unique to GoodWatch (owner decision Q158, 2026-12-22); every other page says noindex, follow,
+# /people, /disclaimer, /privacy, /support and /discord included. The Top lists list only their first page; later pages
+# are linked from it. The awards hub stands for the awards pages: a body's ceremonies are published by a density
+# check, so they are linked from it, not listed. Keep equal to LANDING_PATHS in app/domain/listed-pages.ts.
 STATIC_ROUTES = [
-    "/", "/movies", "/movies/top", "/shows", "/shows/top", "/people", "/awards", "/discover",
-    "/map", "/hot", "/how-it-works",
-    "/about", "/stats", "/streaming-changes", "/disclaimer", "/privacy", "/support", "/use-with-ai",
-    "/discord", "/yepwatch"
+    "/", "/discover", "/map", "/hot", "/stats", "/streaming-changes", "/awards", "/movies/top", "/shows/top",
+    "/movies", "/shows", "/how-it-works", "/use-with-ai", "/yepwatch", "/community", "/about",
 ]
 
 
@@ -66,12 +61,10 @@ def url_entry(loc: str, lastmod: Optional[date] = None) -> str:
     return entry + "  </url>\n"
 
 
-def write_urlset(filename: str, entries: List[str], selection=None):
+def write_urlset(filename: str, entries: List[str]):
     with open(os.path.join(SITEMAP_DIR, filename), "w", encoding="utf-8") as sitemap_file:
         sitemap_file.write('<?xml version="1.0" encoding="UTF-8"?>\n')
         sitemap_file.write('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        if selection is not None:
-            sitemap_file.write(state_comment(selection))
         sitemap_file.writelines(entries)
         sitemap_file.write('</urlset>\n')
     with open(os.path.join(SITEMAP_DIR, filename), 'rb') as generated:
@@ -92,33 +85,6 @@ def write_sitemap_index(filename: str, sitemaps: List[tuple]):
         index_file.write('</sitemapindex>\n')
 
 
-def create_detail_sitemaps(crate_cursor, table_name: Literal["movie", "show"]):
-    """Create the stable core and attention title cohorts."""
-    # Which titles are listed, and why: see sitemap_query.py.
-    crate_cursor.execute(detail_query(table_name))
-    sitemap_filename = f"sitemap_{table_name}_detail_0.xml"
-    rows, selection = select_titles(crate_cursor.fetchall(), table_name,
-                                    PREVIOUS_SITEMAPS.files.get(sitemap_filename))
-
-    entries = []
-    for tmdb_id, title, original_title, details_updated_at, dna_updated_at, votes, popularity in rows:
-        # Same slug as the canonical URL in app/routes/movie.$movieKey.tsx and show.$showKey.tsx
-        slug = title_to_dashed(title or original_title or "")
-        lastmod = title_lastmod(dna_updated_at)
-        entries.append(url_entry(f"{BASE_URL}/{table_name}/{tmdb_id}-{slug}", lastmod))
-
-    # Filenames stay stable because Search Console has them submitted
-    sitemap_filename = f"sitemap_{table_name}_detail_0.xml"
-    index_lastmod = write_urlset(sitemap_filename, entries, selection)
-    write_sitemap_index(f"sitemap_index_{table_name}_detail.xml", [(sitemap_filename, index_lastmod)])
-
-    return {
-        "total_url_count": len(entries),
-        "title_ids": [r[0] for r in rows],
-        "lastmod": index_lastmod,
-    }
-
-
 def create_landing_sitemaps():
     """Create sitemaps for main landing pages, then the blog index and its posts."""
     # Landing pages stay undated. Blog URLs carry the posts' updated dates, see docs/sitemap.md.
@@ -133,9 +99,10 @@ def create_landing_sitemaps():
     }
 
 
-# The indexable set is kept small: the homepage, the landing pages, Browse and the title cohort. Person pages, member
-# profiles and the "New on your services" pages are left out of the sitemap, and the site marks them noindex. The three
-# functions below stay, writing nothing, because the weekly Windmill job (f/seo/regenerate_sitemaps) calls them by name.
+# The indexable set is kept small: the landing pages, Browse, and the frozen title cohort, which the site indexes
+# without a sitemap (app/content/title-cohort-*.xml, owner decision Q158). Title, person and "New on your services"
+# pages and member profiles are left out of the sitemap. The functions below stay, writing nothing, because the weekly
+# Windmill job (f/seo/regenerate_sitemaps) calls them by name.
 def create_person_sitemap(crate_cursor, title_ids):
     """Person pages are not listed (sitemap_people.py holds the earlier selection)."""
     return {"total_url_count": 0, "lastmod": None, "people": []}
@@ -176,13 +143,11 @@ def write_new_sitemap(pages, skip=frozenset()):
 
 def create_master_sitemap_index(file_lastmods: dict):
     """Create a master sitemap index that links to all other sitemap files."""
-    # Link to URL sets directly: Google does not support nested sitemap indexes.
-    # Keep the legacy detail indexes for their existing Search Console submissions.
+    # Link to URL sets directly: Google does not support nested sitemap indexes. The title files and their legacy
+    # indexes left on 2026-12-22 and answer 410 (app/routes/sitemaps.$file.tsx).
     sitemap_files = [
         ("sitemap_static.xml", file_lastmods["static"]),
         (BROWSE_SITEMAP, file_lastmods.get("browse")),
-        ("sitemap_movie_detail_0.xml", file_lastmods["movie"]),
-        ("sitemap_show_detail_0.xml", file_lastmods["show"]),
     ]
     # Also guard callers with stale profile results (including the weekly Windmill wrapper).
     if PROFILES_IN_SITEMAP and file_lastmods.get("profiles"):
@@ -195,9 +160,8 @@ def create_master_sitemap_index(file_lastmods: dict):
 
 
 # The files whose URL entries get a <lastmod> from their fingerprints (sitemap_fingerprint.py). The blog URLs in the
-# static file and the new-on-services pages carry their own dates already.
-DATED_FILES = {"movie": "sitemap_movie_detail_0.xml", "show": "sitemap_show_detail_0.xml",
-               "people": "sitemap_people.xml", "static": "sitemap_static.xml"}
+# static file carry their own dates already.
+DATED_FILES = {"static": "sitemap_static.xml"}
 UNDATED_ENTRY = re.compile(r"    <loc>([^<]*)</loc>\n(?!    <lastmod>)")
 
 
@@ -261,9 +225,6 @@ def apply_lastmods(fingerprints: Dict[str, Optional[str]], file_lastmods: dict, 
     write_state(state_path, state)
     lastmods = dict(file_lastmods)
     lastmods.update(date_urls(dates))
-    for kind in ("movie", "show"):
-        if kind in lastmods:
-            write_sitemap_index(f"sitemap_index_{kind}_detail.xml", [(DATED_FILES[kind], lastmods[kind])])
     lastmods["browse"] = browse_index_lastmod(browse_lastmod)
     create_master_sitemap_index(lastmods)
     return lastmods
@@ -331,21 +292,11 @@ if __name__ == "__main__":
     os.makedirs(SITEMAP_DIR, exist_ok=True)
     remove_old_sitemaps()
 
-    # Generate sitemaps for movie detail pages
-    movies_result = create_detail_sitemaps(crate_cursor, table_name="movie")
-    print(f"Movies Detail Sitemap Result: {movies_result}")
-
-    # Generate sitemaps for show detail pages
-    show_result = create_detail_sitemaps(crate_cursor, table_name="show")
-    print(f"Show Detail Sitemap Result: {show_result}")
-
     # Generate sitemap for static navigation
     static_result = create_landing_sitemaps()
     print(f"Static Sitemap Result: {static_result}")
 
-    people_result = create_person_sitemap(crate_cursor, {
-        "movie": movies_result["title_ids"], "show": show_result["title_ids"],
-    })
+    people_result = create_person_sitemap(crate_cursor, {"movie": [], "show": []})
     print(f"People Sitemap Result: {people_result}")
 
     profiles_result = create_profile_sitemap(crate_cursor)
@@ -356,8 +307,6 @@ if __name__ == "__main__":
 
     # Create master sitemap index
     master_result = create_master_sitemap_index({
-        "movie": movies_result["lastmod"],
-        "show": show_result["lastmod"],
         "static": static_result["lastmod"],
         "people": people_result["lastmod"],
         "profiles": profiles_result["lastmod"],

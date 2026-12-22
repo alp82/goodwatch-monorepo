@@ -8,7 +8,7 @@ sitemaps:
 	uv run create_sitemaps.py
 
 # The weekly command: writes the files to a temporary directory, checks every listed URL against the live site
-# (about 50 minutes), and replaces public/sitemaps only when all of them pass. A failed run changes nothing and
+# (a few minutes), and replaces public/sitemaps only when all of them pass. A failed run changes nothing and
 # keeps its files for a look.
 sitemaps-checked:
 	@set -e; \

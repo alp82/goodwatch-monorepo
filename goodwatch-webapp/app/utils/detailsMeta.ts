@@ -18,7 +18,7 @@ export function detailsMetaTags(
 	breadcrumb: readonly Crumb[] = [],
 	country?: string,
 	reviews?: readonly Record<string, unknown>[],
-	/** Whether the sitemap lists the page (server/listed-pages.server.ts). */
+	/** Whether the title is in the indexed cohort (server/listed-pages.server.ts). */
 	listed = false,
 ) {
 	const pageMeta = detailsPageMeta(media)

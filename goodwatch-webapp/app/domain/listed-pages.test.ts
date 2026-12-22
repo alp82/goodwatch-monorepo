@@ -11,10 +11,12 @@ const { buildMeta } = await import("../utils/meta.ts")
 const SITE = "https://goodwatch.app"
 const SITEMAPS = join(import.meta.dirname, "../../public/sitemaps")
 const read = (name: string) => readFileSync(join(SITEMAPS, name), "utf8")
+const CONTENT = join(import.meta.dirname, "../content")
+const cohort = (name: string) => readFileSync(join(CONTENT, name), "utf8")
 // What server/listed-pages.server.ts bundles.
 const listedTitles = listedTitlePaths(
-	read("sitemap_movie_detail_0.xml"),
-	read("sitemap_show_detail_0.xml"),
+	cohort("title-cohort-movies.xml"),
+	cohort("title-cohort-shows.xml"),
 )
 
 const robots = (url: string, listed?: boolean) =>
@@ -25,18 +27,20 @@ const robots = (url: string, listed?: boolean) =>
 		}[]
 	).find((tag) => tag.name === "robots")?.content
 
-/** What a title page says: its loader asks the title sitemaps (server/listed-pages.server.ts). */
+/** What a title page says: its loader asks the cohort files (server/listed-pages.server.ts). */
 const titleRobots = (path: string) => robots(SITE + path, listedTitles.has(path))
 
-test("a title the sitemap lists is indexed", () => {
-	const [first] = sitemapPaths(read("sitemap_movie_detail_0.xml"))
-	assert.match(first, /^\/movie\/\d+-/)
-	assert.equal(titleRobots(first), "index, follow")
-	const [show] = sitemapPaths(read("sitemap_show_detail_0.xml"))
-	assert.equal(titleRobots(show), "index, follow")
+test("every title of the frozen cohort is indexed, though no sitemap lists it", () => {
+	const titles = [
+		...sitemapPaths(cohort("title-cohort-movies.xml")),
+		...sitemapPaths(cohort("title-cohort-shows.xml")),
+	]
+	assert.equal(titles.length, 1000)
+	assert.match(titles[0], /^\/movie\/\d+-/)
+	for (const path of titles) assert.equal(titleRobots(path), "index, follow", path)
 })
 
-test("a title outside the sitemap is noindex, follow", () => {
+test("a title outside the cohort is noindex, follow", () => {
 	assert.equal(titleRobots("/movie/1-not-a-listed-title"), "noindex, follow")
 	assert.equal(titleRobots("/show/2-not-a-listed-show"), "noindex, follow")
 })
@@ -50,11 +54,11 @@ test("person pages and trope pages are noindex, follow", () => {
 	assert.equal(robots(`${SITE}/people?page=2`), "noindex, follow")
 })
 
-test("the five-page test titles are listed in the committed sitemap and indexed whatever it says", () => {
+test("the five-page test titles are in the cohort files and indexed whatever they say", () => {
 	assert.equal(PINNED_TITLE_PATHS.size, 10)
 	const committed = new Set([
-		...sitemapPaths(read("sitemap_movie_detail_0.xml")),
-		...sitemapPaths(read("sitemap_show_detail_0.xml")),
+		...sitemapPaths(cohort("title-cohort-movies.xml")),
+		...sitemapPaths(cohort("title-cohort-shows.xml")),
 	])
 	for (const path of PINNED_TITLE_PATHS) {
 		assert.ok(committed.has(path), path)
@@ -64,14 +68,9 @@ test("the five-page test titles are listed in the committed sitemap and indexed 
 	assert.deepEqual(listedTitlePaths(empty, empty), PINNED_TITLE_PATHS)
 })
 
-test("every URL in the committed sitemap files is indexed", () => {
+test("the sitemap lists the static and Browse files only, and every static URL is indexed", () => {
 	const index = sitemapPaths(read("sitemap.xml"))
-	assert.deepEqual(index, [
-		"/sitemaps/sitemap_static.xml",
-		"/sitemaps/sitemap_browse.xml",
-		"/sitemaps/sitemap_movie_detail_0.xml",
-		"/sitemaps/sitemap_show_detail_0.xml",
-	])
+	assert.deepEqual(index, ["/sitemaps/sitemap_static.xml", "/sitemaps/sitemap_browse.xml"])
 	const statics = sitemapPaths(read("sitemap_static.xml"))
 	// Blog pages ask the bundled static file itself (server/listed-pages.server.ts, isListedStatic).
 	const blog = new Set(statics.filter((path) => path === "/blog" || path.startsWith("/blog/")))
@@ -79,12 +78,11 @@ test("every URL in the committed sitemap files is indexed", () => {
 		assert.equal(robots(SITE + path, blog.has(path) || undefined), "index, follow", path)
 	// The landing set is the static file without the blog: no page is indexed that the file lacks.
 	assert.deepEqual(new Set(statics.filter((path) => !blog.has(path))), LANDING_PATHS)
-	const titles = [
-		...sitemapPaths(read("sitemap_movie_detail_0.xml")),
-		...sitemapPaths(read("sitemap_show_detail_0.xml")),
-	]
-	assert.equal(titles.length, 1000)
-	for (const path of titles) assert.equal(titleRobots(path), "index, follow", path)
+	assert.equal(LANDING_PATHS.size, 16)
+	// Owner decision Q158: these left the sitemap and say noindex, follow.
+	for (const path of ["/people", "/disclaimer", "/privacy", "/support", "/discord"])
+		assert.equal(robots(SITE + path), "noindex, follow", path)
+	assert.equal(robots(`${SITE}/community`), "index, follow")
 })
 
 test("a landing page is listed by its exact canonical address", () => {

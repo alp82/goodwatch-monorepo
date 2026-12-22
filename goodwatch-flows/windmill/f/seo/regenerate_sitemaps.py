@@ -188,16 +188,13 @@ def generate_and_check(root, existing=None, head=None):
             )
             cursor = connection.cursor()
             try:
-                movies = generator.create_detail_sitemaps(cursor, "movie")
-                shows = generator.create_detail_sitemaps(cursor, "show")
+                # No title files since 2026-12-22 (owner decision Q158): the frozen title cohort stays indexed
+                # without a sitemap (goodwatch-webapp/app/content/title-cohort-*.xml).
                 static = generator.create_landing_sitemaps()
-                people = generator.create_person_sitemap(cursor, {
-                    "movie": movies["title_ids"], "show": shows["title_ids"],
-                })
+                people = generator.create_person_sitemap(cursor, {"movie": [], "show": []})
                 profiles = generator.create_profile_sitemap(cursor)
                 new_pages = new_on_services_sitemap(generator, root)
                 lastmods = {
-                    "movie": movies["lastmod"], "show": shows["lastmod"],
                     "static": static["lastmod"], "people": people["lastmod"],
                     "profiles": profiles["lastmod"],
                     "new": new_pages["lastmod"],
@@ -292,7 +289,7 @@ def publish(head, tree, changes, existing=None):
     token = wmill.get_variable(TOKEN_VARIABLE)
     if not token:
         raise RuntimeError(f"Missing secret workspace variable {TOKEN_VARIABLE}")
-    # Do not rebase stale generation over a newer main: when main changed during the live check (about an hour), the
+    # Do not rebase stale generation over a newer main: when main changed during the live check (minutes), the
     # commit goes on top of it only if no generator source and no sitemap file changed, so the generated files are what
     # the new main would generate. The final non-force ref update also rejects a race after this check, preserving
     # concurrent changes.

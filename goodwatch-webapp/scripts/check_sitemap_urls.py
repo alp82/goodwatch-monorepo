@@ -3,7 +3,8 @@ a redirect, the page's <link rel="canonical"> equals the listed URL, neither a r
 header says noindex, and the live robots.txt lets Googlebot fetch it. A page whose HTML is larger than Google reads
 gets a warning. How and when to run it: docs/sitemap.md.
   uv run check_sitemap_urls.py [<directory>] [--delay <seconds>]
-robots.txt and then each URL are requested once, with a pause between requests, so about 1,350 URLs take 55 minutes.
+robots.txt and then each URL are requested once, with a pause between requests (the Browse sitemap is the site's
+own and isn't checked here, so the 16 landing URLs take about a minute).
 A URL that gets a busy answer (the site shedding load, 429, 502-504, no answer) is asked again in later rounds, up to
 about 21 minutes later. Exits 0 when every URL passes and 1 otherwise. Warnings don't change the exit code."""
 from html.parser import HTMLParser
@@ -82,12 +83,6 @@ class Response(NamedTuple):
 # Sitemap files the site builds itself, from the data it has loaded, instead of a file in the directory: the Browse
 # sitemap (app/server/browse/sitemap.server.ts), whose list each Browse page follows for its robots tag.
 SERVED_BY_THE_SITE = frozenset({"sitemap_browse.xml"})
-# The site indexes a title page only while the title sitemap it serves lists it (app/server/listed-pages.server.ts).
-# A title the new files add answers noindex until the deploy that serves them, so for a title the live files don't list
-# yet, noindex is expected and every other rule still applies.
-TITLE_SITEMAPS = ("sitemap_movie_detail_0.xml", "sitemap_show_detail_0.xml")
-TITLE_URL = re.compile(rf"^https://{re.escape(SITE_HOST)}/(movie|show)/\d+-")
-NOINDEX_REASON = re.compile(r"^(robots meta tag|X-Robots-Tag) says ")
 
 
 def read_sitemap_urls(directory: str) -> Tuple[List[str], List[str]]:
@@ -179,19 +174,17 @@ def header_says_noindex(value: str) -> bool:
 
 
 def judge(loc: str, status: int, html: str, location: Optional[str] = None,
-          robots_headers: Tuple[str, ...] = (), size: Optional[int] = None,
-          noindex_expected: bool = False) -> Optional[str]:
-    """The reason the URL fails, or None when it passes. The size only warns, see warn(). With `noindex_expected` (a
-    title the live sitemap doesn't list yet), a noindex robots rule doesn't fail the page."""
+          robots_headers: Tuple[str, ...] = (), size: Optional[int] = None) -> Optional[str]:
+    """The reason the URL fails, or None when it passes. The size only warns, see warn()."""
     if 300 <= status < 400:
         return f"status {status}, redirects to {location or 'an unnamed URL'}"
     if status != 200:
         return f"status {status}"
     noindex_headers = [value for value in robots_headers if header_says_noindex(value)]
-    if noindex_headers and not noindex_expected:
+    if noindex_headers:
         return f"X-Robots-Tag says {noindex_headers[0]!r}, a sitemap lists pages to index"
     noindex_meta = [content for content in find_robots_meta(html) if says_noindex(content)]
-    if noindex_meta and not noindex_expected:
+    if noindex_meta:
         return f"robots meta tag says {noindex_meta[0]!r}, a sitemap lists pages to index"
     canonicals = find_canonicals(html)
     if not canonicals:
@@ -268,18 +261,14 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
                robots: Optional[RobotsRules] = None,
                warnings: Optional[List[Tuple[str, str]]] = None,
                wait: Optional[Callable[[float], None]] = None,
-               fingerprints: Optional[Dict[str, Optional[str]]] = None,
-               live_titles: Optional[Callable[[], Optional[frozenset]]] = None) -> List[Tuple[str, str]]:
+               fingerprints: Optional[Dict[str, Optional[str]]] = None) -> List[Tuple[str, str]]:
     """Requests each URL, pausing between requests. Returns (URL, reason) for every URL that fails, and adds
     (URL, warning) to `warnings` for a URL that passes with one. With `robots`, a URL that robots.txt keeps Googlebot
     from fails without being requested: a compliant crawler wouldn't request it either. A URL that gets a busy answer
     (BUSY_STATUSES, or none) is asked again after the first pass, after each of RETRY_COOLDOWNS_SECONDS, and fails only
     when every answer was busy; `wait(seconds)` sleeps for those cooldowns and BUSY_PAUSE_SECONDS. With
-    `fingerprints`, each URL that passes is added with its answer's fingerprint (sitemap_fingerprint.py).
-    `live_titles()` gives the title URLs the live site's title sitemaps list, or None when they can't be read (default:
-    read_live_titles, once): a title outside them may answer noindex (TITLE_SITEMAPS). The weekly Windmill job
-    (goodwatch-flows/windmill/f/seo/regenerate_sitemaps.py) calls this from the file on main, so its signature only
-    grows."""
+    `fingerprints`, each URL that passes is added with its answer's fingerprint (sitemap_fingerprint.py). The weekly
+    Windmill job (goodwatch-flows/windmill/f/seo/regenerate_sitemaps.py) calls this from the file on main."""
     failures: List[Tuple[str, str]] = []
     if warnings is None:
         warnings = []
@@ -289,15 +278,6 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
     last_busy = False
     # URL -> the reason of its last busy answer.
     busy: dict = {}
-    if live_titles is None:
-        live_titles = once(read_live_titles)
-
-    def new_title(url: str, reason: Optional[str]) -> bool:
-        """Whether the URL is a title the live sitemaps don't list yet, failing only for its expected noindex."""
-        if not reason or not NOINDEX_REASON.match(reason) or not TITLE_URL.match(url):
-            return False
-        listed = live_titles()
-        return listed is not None and url not in listed
 
     def ask(url: str) -> Tuple[Optional[str], Optional[str], bool]:
         """Requests the URL after the pause. Returns the reason it fails, its warning, and whether the answer was busy."""
@@ -315,10 +295,6 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
         last_busy = response.status in BUSY_STATUSES
         try:
             reason = judge(url, *response[:5])
-            if new_title(url, reason):
-                reason = judge(url, *response[:5], noindex_expected=True)
-                if not reason:
-                    report(f"NEW {url}: noindex until the deploy that serves the new title sitemap")
             if not reason and fingerprints is not None:
                 fingerprints[url] = response.fingerprint
             return reason, None if reason else warn(response), last_busy
@@ -381,32 +357,6 @@ def check_urls(urls: List[str], fetch: Callable[[str], tuple], pause: Callable[[
         count = tries[url]
         record(url, f"busy on every try ({count} answer{'s' if count != 1 else ''}, the last {reason})", None)
     return failures
-
-
-def once(read: Callable[[], Optional[frozenset]]) -> Callable[[], Optional[frozenset]]:
-    """`read`, called on first use only."""
-    memo: list = []
-
-    def cached():
-        if not memo:
-            memo.append(read())
-        return memo[0]
-    return cached
-
-
-def read_live_titles(base: str = f"https://{SITE_HOST}") -> Optional[frozenset]:
-    """The title URLs the live site's title sitemaps list, or None when one can't be read: then no title may answer
-    noindex."""
-    urls = set()
-    for name in TITLE_SITEMAPS:
-        request = urllib.request.Request(f"{base}/sitemaps/{name}", headers={"User-Agent": USER_AGENT})
-        try:
-            with build_opener().open(request, timeout=TIMEOUT_SECONDS) as response:
-                root = ElementTree.fromstring(response.read(MAX_HEAD_BYTES))
-        except Exception:
-            return None
-        urls.update((loc.text or "").strip() for loc in root.iter(f"{NAMESPACE}loc"))
-    return frozenset(urls)
 
 
 def summary(url_count: int, failures: List[Tuple[str, str]], problems: List[str],

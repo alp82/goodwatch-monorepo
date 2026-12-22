@@ -3,13 +3,8 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import "../title-filter/test-alias.ts"
 
-const {
-	GENRE_ROW_SIZE,
-	genreRowHeading,
-	pickGenreRow,
-	rankGenreRow,
-	sitemapSelection,
-} = await import("./pick.ts")
+const { GENRE_ROW_SIZE, genreRowHeading, pickGenreRow, rankGenreRow, sitemapSelection } =
+	await import("./pick.ts")
 const { titleGenrePage } = await import("../title-breadcrumb.server.ts")
 
 const MOVIE = 1e12
@@ -92,11 +87,7 @@ test("a genre with few sitemap titles fills from its other titles, and a small g
 		exclude: new Set(),
 	})
 	assert.equal(short.length, GENRE_ROW_SIZE)
-	assert.equal(
-		short.filter((title) => title.key < MOVIE + 500).length,
-		3,
-		"every sitemap title",
-	)
+	assert.equal(short.filter((title) => title.key < MOVIE + 500).length, 3, "every sitemap title")
 
 	const tiny = pickGenreRow({
 		page: MOVIE + 1,
@@ -132,9 +123,7 @@ test("the row is the first titles of a longer ranking that the later exclusion l
 		...keys(early.slice(0, 10)).filter((_, at) => at % 2 === 0),
 		MOVIE + 129,
 	])
-	const row = keys(
-		pickGenreRow({ page, preferred, fallback, exclude: related }),
-	)
+	const row = keys(pickGenreRow({ page, preferred, fallback, exclude: related }))
 	const fromEarly = keys(early)
 		.filter((key) => !related.has(key))
 		.slice(0, GENRE_ROW_SIZE)
@@ -143,9 +132,7 @@ test("the row is the first titles of a longer ranking that the later exclusion l
 
 test("across pages, the sitemap titles get about the same number of links", () => {
 	const preferred = titles(100, 200)
-	const counts = new Map<number, number>(
-		preferred.map((title) => [title.key, 0]),
-	)
+	const counts = new Map<number, number>(preferred.map((title) => [title.key, 0]))
 	const pages = 2000
 	for (let page = 0; page < pages; page++)
 		for (const title of pickGenreRow({
@@ -161,38 +148,26 @@ test("across pages, the sitemap titles get about the same number of links", () =
 	assert.ok(Math.max(...values) <= 115, `most ${Math.max(...values)}`)
 })
 
-test("the sitemap files name their 700 movies and 300 shows in the selection comment", () => {
+test("the cohort files name their 700 movies and 300 shows in the selection comment", () => {
 	for (const [kind, count] of [
 		["movie", 700],
 		["show", 300],
 	] as const) {
 		const xml = readFileSync(
-			new URL(
-				`../../../public/sitemaps/sitemap_${kind}_detail_0.xml`,
-				import.meta.url,
-			),
+			new URL(`../../content/title-cohort-${kind}s.xml`, import.meta.url),
 			"utf8",
 		)
 		const ids = sitemapSelection(xml)
 		assert.equal(ids.length, count, kind)
-		const listed = [...xml.matchAll(new RegExp(`/${kind}/(\\d+)`, "g"))].map(
-			(m) => Number(m[1]),
-		)
-		assert.deepEqual(
-			new Set(ids),
-			new Set(listed),
-			`${kind}: the comment matches the URLs`,
-		)
+		const listed = [...xml.matchAll(new RegExp(`/${kind}/(\\d+)`, "g"))].map((m) => Number(m[1]))
+		assert.deepEqual(new Set(ids), new Set(listed), `${kind}: the comment matches the URLs`)
 	}
 	assert.deepEqual(sitemapSelection("<urlset></urlset>"), [])
 })
 
 test("the heading names the breadcrumb's genre and the media type", () => {
 	assert.equal(genreRowHeading("Drama", "movie"), "More drama movies")
-	assert.equal(
-		genreRowHeading("Sci-Fi & Fantasy", "show"),
-		"More sci-fi & fantasy shows",
-	)
+	assert.equal(genreRowHeading("Sci-Fi & Fantasy", "show"), "More sci-fi & fantasy shows")
 	assert.equal(genreRowHeading("Talk Shows", "show"), "More talk shows")
 	assert.equal(genreRowHeading("Animation", "show"), "More animated shows")
 	assert.equal(genreRowHeading("TV Movie", "movie"), "More TV movies")

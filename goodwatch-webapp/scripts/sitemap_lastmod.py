@@ -1,19 +1,7 @@
 """Dates supported by evidence, independent of the database and generator."""
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Optional
 import xml.etree.ElementTree as ET
-
-
-def title_lastmod(dna_updated_at: Optional[int]) -> Optional[date]:
-    """DNA updated_at also advances for vector repairs, without visible changes.
-
-    Neither it nor TMDB refresh times are evidence of a page modification, so
-    generation writes no title date. After the live check, apply_lastmods
-    (create_sitemaps.py) dates each title by its content fingerprint
-    (sitemap_fingerprint.py). There is no synthetic floor.
-    """
-    return None
 
 
 class SitemapHistory:

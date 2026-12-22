@@ -16,8 +16,8 @@ import {
 	roleLabel,
 } from "./top-lists.ts"
 
-const sitemap = (file: string) =>
-	readFileSync(new URL(`../../public/sitemaps/${file}`, import.meta.url), "utf8")
+const content = (file: string) =>
+	readFileSync(new URL(`../content/${file}`, import.meta.url), "utf8")
 
 const xml = (selection: string, locs: string[]) =>
 	`<?xml version="1.0" encoding="UTF-8"?>\n<urlset>\n${selection}${locs.map((loc) => `  <url>\n    <loc>https://goodwatch.app${loc}</loc>\n  </url>\n`).join("")}</urlset>`
@@ -56,9 +56,9 @@ test("a show sitemap ignores addresses of another kind", () => {
 	assert.deepEqual([...cohort.paths.keys()], [1396])
 })
 
-test("the committed sitemaps hold the cohort the lists show", () => {
-	const movies = parseTitleSitemap(sitemap("sitemap_movie_detail_0.xml"), "movie")
-	const shows = parseTitleSitemap(sitemap("sitemap_show_detail_0.xml"), "show")
+test("the committed cohort files hold the cohort the lists show", () => {
+	const movies = parseTitleSitemap(content("title-cohort-movies.xml"), "movie")
+	const shows = parseTitleSitemap(content("title-cohort-shows.xml"), "show")
 	const people = parsePeopleSitemap(
 		readFileSync(new URL("../content/people-cohort.xml", import.meta.url), "utf8"),
 	)

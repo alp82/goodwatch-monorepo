@@ -18,7 +18,7 @@ const heading = (mediaType: "movie" | "show", genres: string[], pages = listed) 
 	)
 }
 
-test("the sitemap lists the Kids and Family genre pages a row may link to", () => {
+test("Browse has the Kids and Family genre pages a row may link to", () => {
 	assert.ok(listed.has("/shows/genres/kids"))
 	assert.ok(listed.has("/shows/genres/family"))
 	assert.ok(listed.has("/movies/genres/family"))

@@ -18,7 +18,7 @@ export interface RowGenre {
 }
 
 /**
- * The genre row's genre page: Kids, then Family, when the sitemap lists its page for the media type, else the
+ * The genre row's genre page: Kids, then Family, when Browse has its page for the media type, else the
  * breadcrumb's genre (the first in TMDB's order with a page).
  */
 export function rowGenre(

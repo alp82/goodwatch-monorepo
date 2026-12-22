@@ -14,19 +14,6 @@ from check_sitemap_urls import (GOOGLE_HTML_LIMIT_BYTES, Response, RobotsRules, 
                                 find_robots_meta, header_says_noindex, judge, read_page, read_sitemap_urls, summary,
                                 warn)
 
-import check_sitemap_urls
-from unittest.mock import patch
-
-# No test reads the live title sitemaps: a title that answers noindex fails unless a test says it is new.
-_offline = patch.object(check_sitemap_urls, "read_live_titles", lambda: None)
-
-
-def setUpModule():
-    _offline.start()
-
-
-def tearDownModule():
-    _offline.stop()
 
 
 XMLNS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
@@ -154,38 +141,6 @@ class JudgeTest(unittest.TestCase):
 
 
 class CheckUrlsTest(unittest.TestCase):
-    def test_a_title_the_live_sitemap_does_not_list_yet_may_answer_noindex(self):
-        new = "https://goodwatch.app/movie/1-new-title"
-        lines, fingerprints = [], {}
-
-        def fetch(url):
-            return Response(200, page(url, "noindex, follow"), None, (), 100, f"print of {url}")
-
-        failures = check_urls([MOVIE, new], fetch, lambda: None, lines.append,
-                              live_titles=lambda: frozenset({MOVIE}), fingerprints=fingerprints)
-        self.assertEqual(failures, [(MOVIE, "robots meta tag says 'noindex, follow', a sitemap lists pages to index")])
-        self.assertEqual(fingerprints, {new: f"print of {new}"})
-        self.assertIn(f"NEW {new}: noindex until the deploy that serves the new title sitemap", lines)
-
-    def test_a_new_title_still_needs_its_canonical_and_a_200(self):
-        new = "https://goodwatch.app/show/2-new-show"
-        answers = {new: (200, page(MOVIE, "noindex, follow"), None)}
-        failures = check_urls([new], answers.get, lambda: None, live_titles=lambda: frozenset())
-        self.assertEqual(failures, [(new, f"canonical is {MOVIE}")])
-
-    def test_only_titles_may_be_new_and_only_when_the_live_files_were_read(self):
-        person = "https://goodwatch.app/person/287-brad-pitt"
-        landing = "https://goodwatch.app/streaming-changes"
-        new = "https://goodwatch.app/movie/1-new-title"
-
-        def fetch(url):
-            return 200, page(url, "noindex, follow"), None
-
-        failures = check_urls([person, landing], fetch, lambda: None, live_titles=lambda: frozenset())
-        self.assertEqual([url for url, _ in failures], [person, landing])
-        failures = check_urls([new], fetch, lambda: None, live_titles=lambda: None)
-        self.assertEqual([url for url, _ in failures], [new])
-
     def test_requests_each_url_once_and_pauses_between_requests(self):
         events = []
 

@@ -5,30 +5,6 @@
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://goodwatch.app/movies</loc>
-    <lastmod>2026-12-19</lastmod>
-  </url>
-  <url>
-    <loc>https://goodwatch.app/movies/top</loc>
-    <lastmod>2026-12-19</lastmod>
-  </url>
-  <url>
-    <loc>https://goodwatch.app/shows</loc>
-    <lastmod>2026-12-19</lastmod>
-  </url>
-  <url>
-    <loc>https://goodwatch.app/shows/top</loc>
-    <lastmod>2026-12-19</lastmod>
-  </url>
-  <url>
-    <loc>https://goodwatch.app/people</loc>
-    <lastmod>2026-11-21</lastmod>
-  </url>
-  <url>
-    <loc>https://goodwatch.app/awards</loc>
-    <lastmod>2026-11-06</lastmod>
-  </url>
-  <url>
     <loc>https://goodwatch.app/discover</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
@@ -41,14 +17,6 @@
     <lastmod>2026-12-12</lastmod>
   </url>
   <url>
-    <loc>https://goodwatch.app/how-it-works</loc>
-    <lastmod>2026-11-18</lastmod>
-  </url>
-  <url>
-    <loc>https://goodwatch.app/about</loc>
-    <lastmod>2026-11-18</lastmod>
-  </url>
-  <url>
     <loc>https://goodwatch.app/stats</loc>
     <lastmod>2026-11-15</lastmod>
   </url>
@@ -57,27 +25,43 @@
     <lastmod>2026-12-14</lastmod>
   </url>
   <url>
-    <loc>https://goodwatch.app/disclaimer</loc>
-    <lastmod>2026-12-04</lastmod>
+    <loc>https://goodwatch.app/awards</loc>
+    <lastmod>2026-11-06</lastmod>
   </url>
   <url>
-    <loc>https://goodwatch.app/privacy</loc>
-    <lastmod>2026-11-18</lastmod>
-  </url>
-  <url>
-    <loc>https://goodwatch.app/support</loc>
+    <loc>https://goodwatch.app/movies/top</loc>
     <lastmod>2026-12-19</lastmod>
+  </url>
+  <url>
+    <loc>https://goodwatch.app/shows/top</loc>
+    <lastmod>2026-12-19</lastmod>
+  </url>
+  <url>
+    <loc>https://goodwatch.app/movies</loc>
+    <lastmod>2026-12-19</lastmod>
+  </url>
+  <url>
+    <loc>https://goodwatch.app/shows</loc>
+    <lastmod>2026-12-19</lastmod>
+  </url>
+  <url>
+    <loc>https://goodwatch.app/how-it-works</loc>
+    <lastmod>2026-11-18</lastmod>
   </url>
   <url>
     <loc>https://goodwatch.app/use-with-ai</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://goodwatch.app/discord</loc>
-    <lastmod>2026-11-18</lastmod>
+    <loc>https://goodwatch.app/yepwatch</loc>
+    <lastmod>2026-12-22</lastmod>
   </url>
   <url>
-    <loc>https://goodwatch.app/yepwatch</loc>
-    <lastmod>2026-12-14</lastmod>
+    <loc>https://goodwatch.app/community</loc>
+    <lastmod>2026-12-22</lastmod>
+  </url>
+  <url>
+    <loc>https://goodwatch.app/about</loc>
+    <lastmod>2026-11-18</lastmod>
   </url>
 </urlset>

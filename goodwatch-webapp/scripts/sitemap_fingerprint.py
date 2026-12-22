@@ -129,12 +129,10 @@ ROUTES = (("/movie/", "routes/movie.$movieKey", title_fields), ("/show/", "route
 # Landing pages and the route module whose source dates them (goodwatch-webapp/app/routes/).
 STATIC_ROUTE_FILES = {
     "/": "_index.tsx", "/movies": "$type._index.tsx", "/movies/top": "$type.top.tsx", "/shows": "$type._index.tsx",
-    "/shows/top": "$type.top.tsx", "/people": "people.tsx", "/awards": "awards._index.tsx",
+    "/shows/top": "$type.top.tsx", "/awards": "awards._index.tsx",
     "/discover": "discover.($type).tsx", "/map": "map.tsx", "/hot": "hot.tsx", "/how-it-works": "how-it-works.tsx",
     "/about": "about.tsx", "/stats": "stats.tsx", "/streaming-changes": "streaming-changes.tsx",
-    "/disclaimer": "disclaimer.tsx", "/privacy": "privacy.tsx",
-    "/support": "support.tsx", "/use-with-ai": "use-with-ai.tsx", "/discord": "discord._index.tsx",
-    "/yepwatch": "yepwatch.tsx",
+    "/use-with-ai": "use-with-ai.tsx", "/yepwatch": "yepwatch.tsx", "/community": "community._index.tsx",
 }
 ROUTES_DIR = "goodwatch-webapp/app/routes/"
 

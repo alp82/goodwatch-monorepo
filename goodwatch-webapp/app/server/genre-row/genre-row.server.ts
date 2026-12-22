@@ -2,7 +2,7 @@
 // genre page; for a Kids or Family title, its own kind (row-genre.ts). pick.ts chooses the titles; this module hands
 // it the genre's titles and what their cards show.
 //
-// A render reads nothing of its own: the sitemap's titles come with the build (the sitemap files' selection comment),
+// A render reads nothing of its own: the cohort's titles come with the build (the cohort files' selection comment),
 // the genre's titles from the title snapshot in memory (kept per snapshot version), and their cards' names and posters
 // from a store in memory that a genre's first page fills in the background and that renews after six hours, like the
 // title cards' cache it reads from. Until the store holds a card, the render reads it from that cache (memory, then
@@ -16,8 +16,8 @@ import { MAX_KEYS, type TitleDisplay, getDisplayFields } from "~/server/title-ca
 import { type TitleSnapshot, getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import type { MediaPresentation } from "~/utils/media-presentation"
 import { type TitleKey, titleKey } from "~/utils/title-key"
-import movieSitemap from "../../../public/sitemaps/sitemap_movie_detail_0.xml?raw"
-import showSitemap from "../../../public/sitemaps/sitemap_show_detail_0.xml?raw"
+import movieSitemap from "../../content/title-cohort-movies.xml?raw"
+import showSitemap from "../../content/title-cohort-shows.xml?raw"
 import {
 	GENRE_ROW_SIZE,
 	genreRowHeading,

@@ -1,4 +1,5 @@
-"""The sitemap lists only the small indexable set: no person, profile or "New on your services" file."""
+"""The sitemap lists only the small indexable set: the landing pages and Browse. No title, person, profile or "New on
+your services" file (owner decisions Q154 and Q158)."""
 import unittest
 from datetime import date
 from pathlib import Path
@@ -9,7 +10,7 @@ from test_sitemap_blog import create_sitemaps
 
 
 class SmallSetTest(unittest.TestCase):
-    def test_the_index_lists_static_browse_and_the_title_files_only(self):
+    def test_the_index_lists_static_and_browse_only(self):
         with TemporaryDirectory() as directory, patch.object(create_sitemaps, "SITEMAP_DIR", directory), \
                 patch.object(create_sitemaps, "PREVIOUS_SITEMAPS", create_sitemaps.SitemapHistory(directory)):
             for name in ("sitemap_people.xml", "sitemap_new.xml"):
@@ -22,14 +23,15 @@ class SmallSetTest(unittest.TestCase):
             create_sitemaps.create_master_sitemap_index({
                 "movie": day, "show": day, "static": day, "people": day, "profiles": day, "new": day})
             index = (Path(directory) / "sitemap.xml").read_text()
-            self.assertEqual(index.count("<sitemap>"), 4)
-            for name in ("sitemap_static.xml", "sitemap_browse.xml", "sitemap_movie_detail_0.xml",
-                         "sitemap_show_detail_0.xml"):
+            self.assertEqual(index.count("<sitemap>"), 2)
+            for name in ("sitemap_static.xml", "sitemap_browse.xml"):
                 self.assertIn(f"/sitemaps/{name}</loc>", index)
             self.assertFalse((Path(directory) / "sitemap_new.xml").exists())
 
-    def test_streaming_changes_is_a_landing_page(self):
-        self.assertIn("/streaming-changes", create_sitemaps.STATIC_ROUTES)
+    def test_the_sixteen_showcase_pages_are_the_landing_pages(self):
+        self.assertEqual(create_sitemaps.STATIC_ROUTES, [
+            "/", "/discover", "/map", "/hot", "/stats", "/streaming-changes", "/awards", "/movies/top", "/shows/top",
+            "/movies", "/shows", "/how-it-works", "/use-with-ai", "/yepwatch", "/community", "/about"])
 
 
 if __name__ == "__main__":

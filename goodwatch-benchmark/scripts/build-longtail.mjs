@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 export async function build(args = process.argv.slice(2)) {
   const options = {
     sitemaps: fileURLToPath(new URL("../../goodwatch-webapp/public/sitemaps/", import.meta.url)),
+    // The indexed title cohort, which no sitemap lists since 2026-12-22 (title-cohort-*.xml, in sitemap format).
+    cohort: fileURLToPath(new URL("../../goodwatch-webapp/app/content/", import.meta.url)),
     out: fileURLToPath(new URL("../urls/longtail.json", import.meta.url)),
     limit: Infinity,
     seed: "1",
@@ -33,8 +35,17 @@ export async function build(args = process.argv.slice(2)) {
       .replace(/&gt;/g, ">")
       .replace(/&quot;/g, '"')
       .replace(/&apos;/g, "'");
-  for (const file of (await readdir(options.sitemaps)).filter((f) => /^sitemap_.*\.xml$/.test(f)).sort()) {
-    const xml = await readFile(resolve(options.sitemaps, file), "utf8");
+  const xmlFiles = async (dir, pattern) =>
+    (await readdir(dir))
+      .filter((f) => pattern.test(f))
+      .sort()
+      .map((f) => resolve(dir, f));
+  const sources = [
+    ...(await xmlFiles(options.sitemaps, /^sitemap_.*\.xml$/)),
+    ...(await xmlFiles(options.cohort, /^title-cohort-.*\.xml$/)),
+  ];
+  for (const source of sources) {
+    const xml = await readFile(source, "utf8");
     // Sitemap indexes contain document locations, not request targets.
     if (!/<(?:\w+:)?urlset\b/.test(xml)) continue;
     for (const match of xml.matchAll(/<(?:\w+:)?loc>\s*([^<]+)\s*<\/(?:\w+:)?loc>/g)) {
@@ -75,7 +86,7 @@ export async function build(args = process.argv.slice(2)) {
     JSON.stringify(
       {
         name: "longtail",
-        description: `Seed ${options.seed}; ${entries.length} entries from checked-in sitemaps.`,
+        description: `Seed ${options.seed}; ${entries.length} entries from checked-in sitemaps and the title cohort.`,
         entries,
       },
       null,

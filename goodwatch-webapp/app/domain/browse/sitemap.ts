@@ -7,10 +7,16 @@ import { MIN_INDEXED_TITLES } from "./indexing"
 export const SITEMAP_URL_LIMIT = 50_000
 
 /**
- * The families whose index and place pages the sitemap lists (streaming is per country, below). Trope pages are left
- * out, and so say noindex, to keep the indexable set small.
+ * The families whose index pages (`/movies/moods`, `/shows/genres`) the sitemap lists. Streaming and trope pages are
+ * left out, and so say noindex, to keep the indexable set small (owner decision Q158, 2026-12-22).
  */
 export const LISTED_FAMILIES: readonly Family[] = ["mood", "genre", "decade", "country"]
+
+/**
+ * The families whose place pages the sitemap lists: the moods only (`/movies/moods/cozy`), the pages unique to
+ * GoodWatch. Genre, decade and country places say noindex, follow (owner decision Q158, 2026-12-22).
+ */
+export const LISTED_PLACE_FAMILIES: readonly Family[] = ["mood"]
 
 /**
  * A listed place stays listed down to this many well-known titles, and a new one needs MIN_INDEXED_TITLES: the band

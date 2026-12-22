@@ -97,7 +97,7 @@ type LoaderData = {
 		country: string
 	}
 	countryIsFallback: boolean
-	/** Whether the sitemap lists the page: only a listed title page is indexed. */
+	/** Whether the title is in the indexed cohort (server/listed-pages.server.ts): only such a title page is indexed. */
 	listed: boolean
 	/** Whether the viewer gets the "Talked about now" section (TALKED_ABOUT_NOW_TITLE). */
 	talkedAboutNow: boolean

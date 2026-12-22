@@ -4,14 +4,10 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from sitemap_lastmod import SitemapHistory, title_lastmod
+from sitemap_lastmod import SitemapHistory
 
 
 class LastmodTest(unittest.TestCase):
-    def test_refresh_or_dna_timestamp_cannot_prove_visible_change(self):
-        self.assertIsNone(title_lastmod(None))
-        self.assertIsNone(title_lastmod(1792303054840))
-
     def test_changed_new_and_unchanged_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

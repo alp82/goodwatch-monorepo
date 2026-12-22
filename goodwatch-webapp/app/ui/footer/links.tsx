@@ -122,7 +122,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 			},
 		],
 	},
-	// The sitemap's titles and people, each list one link from every page. The icons are ones the page already draws
+	// The title cohort's lists and the people list, each one link from every page. The icons are ones the page already draws
 	// (Movies, Shows, and the header's Sign in), so the column adds no new image to every page's HTML.
 	{
 		title: "Top",

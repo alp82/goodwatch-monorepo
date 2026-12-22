@@ -32,7 +32,6 @@ export const meta: MetaFunction = () =>
 			image: "",
 			alt: "This week's ratings on GoodWatch, by score",
 		},
-		robots: "noindex, follow",
 	}) as ReturnType<MetaFunction>
 
 export const links: LinksFunction = () => [

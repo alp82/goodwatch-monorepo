@@ -1,7 +1,7 @@
 // Which titles a title page's genre row ("More drama movies") shows. Pure, so tests can run it without the title
 // snapshot: genre-row.server.ts hands it the genre's titles.
 //
-// Titles in the sitemap come first, so that the links reach the pages Google is asked to index. A hash of the page
+// Titles of the indexed cohort come first, so that the links reach the title pages Google may index. A hash of the page
 // and the candidate picks among them, so that every candidate gets about the same number of links across pages and a
 // page always gets the same row: the page cache and Google see one row. The row then lists its picks by votes.
 import { seededRandomMixed } from "~/utils/random"
@@ -27,8 +27,7 @@ export interface GenreRowPick {
 }
 
 /** The page's place for a candidate: the same for the same page and candidate, spread evenly between pages. */
-const draw = (page: TitleKey, key: TitleKey) =>
-	seededRandomMixed(`${page}:${key}`)
+const draw = (page: TitleKey, key: TitleKey) => seededRandomMixed(`${page}:${key}`)
 
 /**
  * The candidates in the order the row takes them, up to `size`: the sitemap titles by the page's draw, then the
@@ -65,7 +64,7 @@ export function pickGenreRow(input: GenreRowPick): GenreRowCandidate[] {
 }
 
 /**
- * The titles a sitemap file lists, from its `goodwatch-selection` comment (scripts/sitemap_selection.py writes it):
+ * The titles a cohort file lists, from its `goodwatch-selection` comment (scripts/sitemap_selection.py wrote it):
  * the core titles and this month's attention titles. Empty when the file has no such comment.
  */
 export function sitemapSelection(xml: string): number[] {

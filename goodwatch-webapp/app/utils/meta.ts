@@ -32,8 +32,8 @@ export const pagedUrl = (url: string, search: string) => {
 }
 
 /**
- * What a crawler may do with a page. A page the sitemap lists is indexed (domain/listed-pages.ts). Every other page is
- * kept out of the index, and its links are still followed. The page stays crawlable (no robots.txt rule), or a crawler
+ * What a crawler may do with a page. A page the sitemap lists, or a title of the frozen cohort, is indexed
+ * (domain/listed-pages.ts). Every other page is kept out of the index, and its links are still followed. The page stays crawlable (no robots.txt rule), or a crawler
  * never reads this tag.
  */
 export type RobotsDirective = "index, follow" | "noindex, follow" | "noindex, nofollow"
@@ -75,7 +75,7 @@ export interface MetaOptions {
 	 */
 	robots?: Exclude<RobotsDirective, "index, follow">
 	/**
-	 * Whether the sitemap lists this page, for pages whose list the server holds (titles, Browse, blog posts). Unset,
+	 * Whether this page is listed, for pages whose list the server holds (the title cohort, Browse, blog posts). Unset,
 	 * a landing page is listed by its canonical address. An unlisted page says `noindex, follow`.
 	 */
 	listed?: boolean
